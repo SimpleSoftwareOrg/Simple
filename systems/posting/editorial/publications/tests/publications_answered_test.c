@@ -24,6 +24,7 @@ static const answered_row answered_rows[] = {
     {ANSWERED_DUE, CHANNELS_OP_CHECK, EDITORIAL_PUB_IN_FLIGHT_STATE, CHANNELS_RESULT_LIVE, 0u},
     {ANSWERED_DUE, CHANNELS_OP_CHECK, EDITORIAL_PUB_UNKNOWN_STATE, CHANNELS_RESULT_LIVE, 0u},
     {ANSWERED_DUE, CHANNELS_OP_SEND, EDITORIAL_PUB_UNKNOWN_STATE, CHANNELS_RESULT_LIVE, 0u},
+    {ANSWERED_DUE, CHANNELS_OP_PUBLISH_STEP, EDITORIAL_PUB_IN_FLIGHT_STATE, CHANNELS_RESULT_LIVE, 1u},
     {ANSWERED_DUE, CHANNELS_OP_EDIT, EDITORIAL_PUB_IN_FLIGHT_STATE, CHANNELS_RESULT_LIVE, 0u},
     {0, CHANNELS_OP_SEND, EDITORIAL_PUB_IN_FLIGHT_STATE, CHANNELS_RESULT_LIVE, 0u},
     {ANSWERED_DUE, CHANNELS_OP_SEND, EDITORIAL_PUB_IN_FLIGHT_STATE, CHANNELS_RESULT_UNKNOWN, 0u},
@@ -75,7 +76,8 @@ static void t_answered_never_by_a_look_or_a_person(ctest_t *test) {
     for (uint32_t index = 0; index < 2u; index++) {
         CHECK(test, answered_open(&answered_rows[2]) && answered_live(actors[index], "live1"));
         CHECK_EQ_U64(test, answered_record()->is_number_answered, 0u);
-        CHECK_EQ_U64(test, answered_record()->is_number_typed, index);
+        CHECK_EQ_U64(test, answered_record()->is_number_typed, 1u);
+        CHECK_EQ_U64(test, answered_record()->is_number_found, 1u - index);
     }
 }
 

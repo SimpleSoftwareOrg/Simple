@@ -46,6 +46,7 @@ void publications_book_on_pub_waits_person(void *state, const ev_head *head, con
 void publications_book_on_rejected(void *state, const ev_head *head, const editorial_rejected *event);
 void publications_book_on_channel_set(void *state, const ev_head *head, const editorial_channel_set *event);
 void publications_book_on_channel_desc(void *state, const ev_head *head, const editorial_channel_desc *event);
+bool publications_keeps_number(const publications_book *book, const publications_record *record, uint8_t actor, core_str_t number);
 void publications_note_number(publications_book *book, uint32_t slot, uint8_t actor, core_str_t number);
 void publications_offer_taken(publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 void publications_offer_ended(publications_book *book, const channels_ended *event);

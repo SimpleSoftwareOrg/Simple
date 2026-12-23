@@ -139,7 +139,7 @@ static void club_unclear_t_a_withdrawn_one_found_online_is_deleted_by_hand(ctest
     CHECK(test, !club_unclear_resolve(",\"outcome\":\"send_again\""));
     club_unclear_takes_no_other_place(test);
     CHECK(test, club_unclear_resolve(",\"outcome\":\"online\",\"url\":\"https://t.me/c/9998887776/42\""));
-    CHECK(test, club_unclear_says("Simple does not delete a message whose number was typed by hand"));
+    CHECK(test, club_unclear_says("Simple does not delete a message whose number was typed by hand or found by a look"));
     club_unclear_deleted_by_hand(test);
 }
 

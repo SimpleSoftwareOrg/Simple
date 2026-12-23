@@ -5,6 +5,14 @@ record layouts for `editorial.pub_follow_op`, `editorial.pub_follow_alert`, and 
 The catalog package defines the matching entries and lock; this package exposes their types and limits, and
 `editorial_pub_follow_op_valid`: the one check of an edit or deletion fact for its readers in `pub_follow` and `posting_content`.
 
+## Reasons
+
+- `editorial.pub_follow_alert` 10 (`POSSIBLE`): a look found a message that may be this post. It has nothing to do with a waiting change.
+- `editorial.pub_follow_closed` 3 (`NOT_THIS`): a person said that a message found by a look is not this post, or not online. No later look
+  opens it again.
+
+A build that does not know a reason ignores the event.
+
 ## Limits
 
 - `editorial.pub_follow_op` is 64 B fixed with a remote id tail of at most 128 B.

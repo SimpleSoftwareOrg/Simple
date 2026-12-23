@@ -20,8 +20,22 @@ static week_batch_outlook outlook_of(const posting_view_ctx *ctx, const uint8_t 
     return outlook;
 }
 
+static bool goes_out_as_a_post(const posting_content_state *content, const uint8_t *post_id) {
+    posting_content_approval found;
+    if (posting_content_open_match(content, post_id) != NULL) return false;
+    return posting_content_approval_of(content, post_id, &found) && found.edits_live == 0 && found.older_live == 0;
+}
+
+static bool is_left_to_a_person(const posting_view_facts *facts, const uint8_t *post_id) {
+    const posts_entry *entry = posts_find(facts->posts, post_id);
+    if (entry == NULL || !rules_week_batch_enabled(facts->rules, entry->channel)) return false;
+    return posting_content_is_planned_by_hand(facts->content, post_id) && goes_out_as_a_post(facts->content, post_id);
+}
+
 void posting_view_say_approved(posting_view_buf *buf, const posting_view_ctx *ctx, uint32_t own, uint32_t approved) {
-    week_batch_outlook outlook = outlook_of(ctx, ctx->scratch->approved_ids[own], approved);
+    const uint8_t *post_id = ctx->scratch->approved_ids[own];
+    week_batch_outlook outlook = outlook_of(ctx, post_id, approved);
+    if (is_left_to_a_person(&ctx->facts, post_id)) posting_view_buf_cstr(buf, "; the week's batch does not plan this post: call schedule");
     if (outlook.kind == WEEK_BATCH_OUTLOOK_NONE) return;
     posting_view_buf_cstr(buf, "; ");
     put_outlook(buf, ctx->facts.rules, &outlook);

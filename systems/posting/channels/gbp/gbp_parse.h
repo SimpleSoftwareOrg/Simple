@@ -66,6 +66,7 @@ typedef struct gbp_parse_scratch {
 typedef struct gbp_check_expect {
     core_str_t title;
     core_str_t own_id;
+    const uint8_t *title_hash;
     int64_t call_start_utc;
     chan_whose_look look;
     gbp_civil start_local;

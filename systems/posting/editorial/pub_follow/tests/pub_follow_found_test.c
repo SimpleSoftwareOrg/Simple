@@ -208,8 +208,6 @@ static void t_found_a_text_that_fits_leaves_its_message_open(ctest_t *test) {
     editorial_pub_follow_closed closed = {.channel = FOUND_CHANNEL};
     found_seed(test, EDITORIAL_POST_APPROVED_STATE);
     found_id(0x30u, 2u, closed.pub_id);
-    found_close(test, 2u, EDITORIAL_FOLLOW_CLOSED_UNUSED);
-    CHECK(test, pub_follow_mark_for(pub_follow_bench_follow(), closed.pub_id, FOUND_CHANNEL) == NULL);
     found_close(test, 2u, EDITORIAL_FOLLOW_CLOSED_TEXT_FITS);
     CHECK(test, pub_follow_mark_for(pub_follow_bench_follow(), closed.pub_id, FOUND_CHANNEL) == NULL);
 }

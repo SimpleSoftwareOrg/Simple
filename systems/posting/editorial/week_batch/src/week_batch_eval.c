@@ -73,7 +73,8 @@ void week_batch_emit_wake(ev_out *out, const clock_tick *tick, const week_batch_
 static bool is_new_approval(const week_batch_eval *eval, const posts_entry *entry) {
     const week_batch_override *override = eval->scan.override;
     return override != NULL && override->has_post != 0u && override->post_state == EDITORIAL_POST_APPROVED_STATE &&
-           override->revision == entry->revision && memcmp(override->post_id, entry->post_id, EDITORIAL_ID_BYTES) == 0;
+           override->revision == entry->revision && memcmp(override->post_id, entry->post_id, EDITORIAL_ID_BYTES) == 0 &&
+           week_batch_effective_state(&eval->scan, entry) == EDITORIAL_POST_APPROVED_STATE;
 }
 
 static week_batch_plan plan_for(const week_batch_eval *eval, const week_batch_group *group, int64_t deadline_utc) {

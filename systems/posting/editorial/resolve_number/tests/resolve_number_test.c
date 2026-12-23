@@ -35,6 +35,7 @@ static void t_num_a_refusal_has_the_words_of_its_service(ctest_t *test) {
     CHECK_EQ_U64(test, num_send(MESSAGE_NUMBER_BOT, "4a", &number), RESOLVE_WORDS_NO_NUMBER);
     CHECK_EQ_U64(test, num_send(MESSAGE_NUMBER_FEED, "4a", &number), RESOLVE_WORDS_NO_FEED_NUMBER);
     CHECK_EQ_U64(test, num_send(MESSAGE_NUMBER_BUSINESS, "77:a", &number), RESOLVE_WORDS_NO_BUSINESS_NUMBER);
+    CHECK_EQ_U64(test, num_send(MESSAGE_NUMBER_PHOTO, "4a", &number), RESOLVE_WORDS_NO_NUMBER);
     CHECK_EQ_U64(test, resolve_number_of_send(&other, &number), RESOLVE_WORDS_NO_ELSEWHERE);
     other.given.url = num_text("https://t.me/example/42");
     CHECK_EQ_U64(test, resolve_number_of_send(&other, &number), RESOLVE_WORDS_NO_COMPARE);

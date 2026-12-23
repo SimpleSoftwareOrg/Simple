@@ -78,7 +78,7 @@ static void right_put_right(ctest_t *test, const right_row *row) {
     CHECK(test, right_alert(test, "look first whether message 42 is this post,"));
     CHECK(test, approval_kit_says("; if this post has another number, give resolve that number as message"));
     CHECK(test, right_resolve(test, 2u, RIGHT_OTHER));
-    CHECK(test, approval_kit_says("Simple has message 43 noted for it, a number typed by hand."));
+    CHECK(test, approval_kit_says("Simple has message 43 noted for it, a number typed by hand or found by a look."));
     right_wait(test);
     if (row->is_seen) right_seen(test, 1u, "-1009998887776:42");
     if (row->is_seen) right_seen(test, 2u, "-1009998887776:43");

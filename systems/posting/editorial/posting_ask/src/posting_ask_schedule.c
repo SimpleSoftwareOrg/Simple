@@ -117,11 +117,11 @@ static bool plan_is_closed(const posting_ask_run *run, const posts_entry *entry,
            closed_way(schedule_find(run->facts.schedule, entry->post_id)) == POSTING_WHEN_CLOSED_SENT;
 }
 
-static void refuse_closed(const posting_ask_run *run, const posts_entry *entry) {
+static void refuse_closed(const posting_ask_run *run, const posts_entry *entry, bool is_change) {
     const schedule_entry *plan = schedule_find(run->facts.schedule, entry->post_id);
     posting_when_moment due = schedule_choice_moment(run->facts.rules, plan == NULL ? 0 : plan->due_utc);
     posting_view_buf words = words_of(run);
-    posting_when_say_closed(&words, closed_way(plan), &due);
+    posting_when_say_closed(&words, is_change ? POSTING_WHEN_CLOSED_CHANGE : closed_way(plan), &due);
     posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);
 }
 
@@ -143,8 +143,10 @@ static void schedule_approved(const posting_ask_run *run, const posts_entry *ent
         (void)posting_ask_say_approval(run, entry, "Not planned: ");
     } else if (run->scratch->approval.edits_live == 0 && posting_ask_pictures_missing(&run->facts, entry, &least)) {
         posting_ask_refuse_pictures(run, wish->post_id);
+    } else if (publications_is_held_change(run->facts.pubs, entry)) {
+        refuse_closed(run, entry, true);
     } else if (plan_is_closed(run, entry, wish)) {
-        refuse_closed(run, entry);
+        refuse_closed(run, entry, false);
     } else if (wish->form == POSTING_WHEN_FORM_UTC) {
         schedule_utc(run, entry, wish->due_utc);
     } else if (wish->form == POSTING_WHEN_FORM_RHYTHM && waits_for_week(run, entry, &latest_utc)) {
@@ -159,7 +161,7 @@ static void finish_schedule(const posting_ask_run *run, const posting_request_ti
     if (entry == NULL) {
         posting_ask_refuse(run, wish->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
     } else if (post_may_be_scheduled(run, entry, wish->due_utc)) {
-        schedule_approved(run, entry, wish);
+        if (!posting_ask_match_first(run, entry)) schedule_approved(run, entry, wish);
     } else if (wish->form == POSTING_WHEN_FORM_UTC) {
         posting_ask_refuse(run, wish->post_id, POSTING_OUTCOME_REFUSED, run->scratch->rejected.reason);
     } else {

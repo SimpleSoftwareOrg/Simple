@@ -168,7 +168,8 @@ static void refused_first_pub(void) {
 
 static bool refused_names_both_ways(ctest_t *test) {
     bool named = refused_alerts_say(test, "alerts: 1 ", " reason=the channel refused to change it: the old text is still online, unless the message is gone ",
-                                    " do=correct the text there by hand, then call resolve with outcome \"online\"; or call withdraw to take"
+                                    " do=correct the text there by hand"
+                                   " (also the date and time, if the channel shows them), then call resolve with outcome \"online\"; or call withdraw to take"
                                     " it down, then edit, approve and schedule it: it goes out as a new post ");
     refused_read_pub(test);
     return named;
@@ -260,7 +261,8 @@ static void t_refused_change_on_a_channel_that_cannot_delete_names_the_hand_twic
     approval_kit_answer(test, REFUSED_ONLINE);
     refused_move_and_refuse(test);
     CHECK(test, refused_alerts_say(test, "alerts: 1 ", " action=resolve pub_id=",
-                                   " do=correct the text there by hand, then call resolve with outcome \"online\"; or delete it there by hand"
+                                   " do=correct the text there by hand"
+                                   " (also the date and time, if the channel shows them), then call resolve with outcome \"online\"; or delete it there by hand"
                                    " and call withdraw, then edit, approve and schedule it: it goes out as a new post "));
 }
 
@@ -268,7 +270,8 @@ static void t_refused_change_after_the_event_began_names_no_new_post(ctest_t *te
     refused_change(test);
     CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, REFUSED_BEGUN_S), EVSTEP_DONE);
     CHECK(test, refused_alerts_say(test, "alerts: 1 ", " action=resolve pub_id=",
-                                   " do=correct the text there by hand, then call resolve with outcome \"online\"; or call withdraw to take"
+                                   " do=correct the text there by hand"
+                                   " (also the date and time, if the channel shows them), then call resolve with outcome \"online\"; or call withdraw to take"
                                    " it down message=42 date="));
     refused_read_pub(test);
     CHECK(test, refused_resolve(test, ",\"outcome\":\"online\"") && refused_alerts_say(test, "alerts: 0 ", "", ""));

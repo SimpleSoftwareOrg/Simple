@@ -61,6 +61,7 @@ static bool state_counts_active(uint8_t state) {
 
 uint8_t week_batch_effective_state(const week_batch_scan_ctx *scan, const posts_entry *entry) {
     uint8_t state = state_with(scan->override, entry);
+    if (state == EDITORIAL_POST_APPROVED_STATE && posting_content_is_planned_by_hand(scan->content, entry->post_id)) return 0u;
     if (state == EDITORIAL_POST_SCHEDULED_STATE || entry->revision <= 1u || !state_counts_active(state)) {
         return state;
     }
@@ -200,7 +201,8 @@ bool week_batch_post_held(const week_batch_query *query, week_batch_counts *coun
         return false;
     }
     entry = posts_find(query->posts, query->post_id);
-    if (entry == NULL || entry->state != EDITORIAL_POST_APPROVED_STATE) {
+    if (entry == NULL || entry->state != EDITORIAL_POST_APPROVED_STATE ||
+        posting_content_is_planned_by_hand(query->content, entry->post_id)) {
         *counts_out = counts;
         return false;
     }

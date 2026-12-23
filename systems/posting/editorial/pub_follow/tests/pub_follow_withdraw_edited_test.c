@@ -113,7 +113,7 @@ static void t_edited_message_without_delete_is_told_to_a_person(ctest_t *test) {
 }
 
 static void t_edited_alert_of_an_edit_does_not_stop_the_deletion(ctest_t *test) {
-    static const uint32_t deletes[EDITORIAL_FOLLOW_ALERT_MAX + 1] = {0u, 1u, 0u, 0u, 1u, 0u, 1u, 1u};
+    static const uint32_t deletes[EDITORIAL_FOLLOW_ALERT_MAX + 1] = {0u, 1u, 0u, 0u, 1u, 0u, 1u, 1u, 0u, 0u, 1u};
     for (uint8_t reason = EDITORIAL_FOLLOW_ALERT_CHANGED; reason <= EDITORIAL_FOLLOW_ALERT_MAX; reason++) {
         CHECK(test, edited_open(EDITED_CAN_BOTH, "edited"));
         CHECK(test, edited_fold_alert(reason));

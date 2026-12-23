@@ -113,6 +113,17 @@ static void t_number_of_a_business_is_kept_short(ctest_t *test) {
     number_check(test, MESSAGE_NUMBER_BUSINESS, &(number_row){"100001", NUMBER_FULL, "", "77-a", MESSAGE_NUMBER_ASK});
 }
 
+static void t_number_of_a_picture_is_digits_without_a_place(ctest_t *test) {
+    static const number_row ROWS[] = {{"", "17900000000000041", "", "17900000000000041", MESSAGE_NUMBER_OK},
+                                      {"178", "12345678901234567890", "", "12345678901234567890", MESSAGE_NUMBER_OK},
+                                      {"", "123456789012345678901", "", "", MESSAGE_NUMBER_BAD},
+                                      {"", "041", "", "", MESSAGE_NUMBER_BAD},
+                                      {"", "4.2", "", "", MESSAGE_NUMBER_BAD},
+                                      {"", "", "https://www.example.test/p/42/", "", MESSAGE_NUMBER_OK},
+                                      {"", "", "", "", MESSAGE_NUMBER_OK}};
+    for (size_t index = 0; index < sizeof ROWS / sizeof ROWS[0]; index++) number_check(test, MESSAGE_NUMBER_PHOTO, &ROWS[index]);
+}
+
 static void t_number_of_no_service_or_no_place_is_not_kept(ctest_t *test) {
     message_number_place place = {.service = MESSAGE_NUMBER_FEED, .is_unknown = 1};
     message_number_given given = {.message = core_str_from_cstr("100000000001_42")};
@@ -179,6 +190,7 @@ CTEST_SUITE("message_number",
             {"of_a_bot_is_digits", t_number_of_a_bot_is_digits},
             {"of_a_feed_names_its_page", t_number_of_a_feed_names_its_page},
             {"of_a_business_is_kept_short", t_number_of_a_business_is_kept_short},
+            {"of_a_picture_is_digits_without_a_place", t_number_of_a_picture_is_digits_without_a_place},
             {"of_no_service_or_no_place_is_not_kept", t_number_of_no_service_or_no_place_is_not_kept},
             {"too_long_to_send_is_not_kept", t_number_too_long_to_send_is_not_kept},
             {"and_chat_are_compared_together", t_number_and_chat_are_compared_together},

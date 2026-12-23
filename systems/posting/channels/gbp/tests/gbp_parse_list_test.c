@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/channels/gbp/tests/gbp_parse_bench.h"
 
 enum {
@@ -238,6 +239,41 @@ static void t_gbp_list_a_second_event_at_the_old_time_keeps_its_post(ctest_t *te
     CHECK_EQ_U64(test, list_rows(test, early, ""), CHANNELS_CHECK_UNSURE);
 }
 
+static void t_gbp_list_two_that_fit_are_unsure(ctest_t *test) {
+    static const char known[] = "7000000000000000001";
+    static char second[512];
+    posting_content_pub *other = NULL;
+    const char *refused = list_row("REJECTED", "2026-01-31T20:05:10Z", list_start);
+    list_open(test);
+    memcpy(second, list_ours, sizeof list_ours);
+    second[sizeof "{\"name\":\"accounts/100001/locations/200002/localPosts/7" - 2u] = '8';
+    CHECK_EQ_U64(test, list_rows(test, list_ours, second), CHANNELS_CHECK_UNSURE);
+    CHECK_EQ_U64(test, list_rows(test, second, list_ours), CHANNELS_CHECK_UNSURE);
+    CHECK_EQ_U64(test, gbp_pbench_done_of(&list_result).remote_id_bytes, 0);
+    CHECK_EQ_U64(test, list_rows(test, refused, "7"), CHANNELS_CHECK_UNSURE);
+    other = &gbp_pbench_content()->pubs[5];
+    *other = (posting_content_pub){.pub_id = {0x48u}, .used = 1u, .remote_id_bytes = sizeof known - 1u, .is_match = 1u};
+    memcpy(other->remote_id, known, sizeof known - 1u);
+    CHECK_EQ_U64(test, list_rows(test, list_ours, ""), CHANNELS_CHECK_UNSURE);
+    CHECK_EQ_U64(test, list_rows(test, list_ours, second), CHANNELS_CHECK_UNSURE);
+    other->is_closed = 1u;
+    CHECK_EQ_U64(test, list_rows(test, list_ours, ""), CHANNELS_CHECK_ABSENT);
+    CHECK_EQ_U64(test, list_rows(test, list_ours, second), CHANNELS_CHECK_PRESENT);
+}
+
+static void t_gbp_list_ours_is_found_by_the_title_that_was_sent(ctest_t *test) {
+    posting_book_sent *sent = NULL;
+    list_open(test);
+    sent = &gbp_pbench_content()->pubs[0].sent;
+    CHECK(test, sha256_of("Winter Show", 11u, sent->title_hash));
+    sent->known = POSTING_BOOK_SENT_TITLE;
+    gbp_pbench_content()->events[0].name[0] = 'M';
+    CHECK_EQ_U64(test, list_rows(test, list_ours, ""), CHANNELS_CHECK_PRESENT);
+    CHECK_EQ_U64(test, list_answer(test, "", 200, "{\"localPosts\":[]}"), CHANNELS_CHECK_UNSURE);
+    sent->title_hash[0] ^= 1u;
+    CHECK_EQ_U64(test, list_rows(test, list_ours, ""), CHANNELS_CHECK_UNSURE);
+}
+
 static void t_gbp_list_not_read_to_the_end_is_not_absent(ctest_t *test) {
     list_open(test);
     CHECK_EQ_U64(test, list_answer(test, "", 200, "{\"localPosts\":[]}"), CHANNELS_CHECK_ABSENT);
@@ -281,6 +317,8 @@ CTEST_SUITE("gbp_parse_list",
             {"ours_is_found_by_the_time_that_was_sent", t_gbp_list_ours_is_found_by_the_time_that_was_sent},
             {"a_new_title_is_never_absent", t_gbp_list_a_new_title_is_never_absent},
             {"a_second_event_at_the_old_time_keeps_its_post", t_gbp_list_a_second_event_at_the_old_time_keeps_its_post},
+            {"two_that_fit_are_unsure", t_gbp_list_two_that_fit_are_unsure},
+            {"ours_is_found_by_the_title_that_was_sent", t_gbp_list_ours_is_found_by_the_title_that_was_sent},
             {"not_read_to_the_end_is_not_absent", t_gbp_list_not_read_to_the_end_is_not_absent},
             {"without_the_start_of_the_send_nothing_is_absent", t_gbp_list_without_the_start_of_the_send_nothing_is_absent},
             {"a_known_post_is_looked_at_by_name", t_gbp_list_a_known_post_is_looked_at_by_name})

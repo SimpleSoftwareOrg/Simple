@@ -99,7 +99,7 @@ static void note_change_left_to_person(pub_follow_state *book, const ev_head *he
 void pub_follow_book_on_alert(void *state, const ev_head *head, const editorial_pub_follow_alert *event) {
     pub_follow_state *book = state;
     pub_follow_action *item;
-    if (book == NULL || !alert_fields_valid(head, event)) return;
+    if (book == NULL || !alert_fields_valid(head, event) || event->reason == EDITORIAL_FOLLOW_ALERT_POSSIBLE) return;
     note_change_left_to_person(book, head, event);
     item = pub_follow_alloc_action(book, event->pub_id, event->channel);
     if (item == NULL) return;
@@ -115,7 +115,7 @@ void pub_follow_book_on_alert(void *state, const ev_head *head, const editorial_
 }
 
 static bool closed_reason_valid(uint8_t reason) {
-    return reason >= EDITORIAL_FOLLOW_CLOSED_SUPERSEDED && reason <= EDITORIAL_FOLLOW_CLOSED_MAX && reason != EDITORIAL_FOLLOW_CLOSED_UNUSED;
+    return reason >= EDITORIAL_FOLLOW_CLOSED_SUPERSEDED && reason <= EDITORIAL_FOLLOW_CLOSED_MAX;
 }
 
 static bool closed_fields_valid(const ev_head *head, const editorial_pub_follow_closed *event) {
@@ -133,14 +133,14 @@ static uint8_t closed_mark_for(const pub_follow_state *book, const editorial_pub
     key_index = pub_follow_find_mark(book, event->pub_id, event->channel);
     if (key_index < PUB_FOLLOW_MARK_CAP && book->marks[key_index].state == PUB_FOLLOW_MARK_SUPERSEDED)
         return PUB_FOLLOW_MARK_SUPERSEDED;
-    return PUB_FOLLOW_MARK_WITHDRAWN;
+    return event->reason == EDITORIAL_FOLLOW_CLOSED_NOT_THIS ? PUB_FOLLOW_MARK_NOT_THIS : PUB_FOLLOW_MARK_WITHDRAWN;
 }
 
 static void closed_update_action(pub_follow_state *book, const ev_head *head,
                                  const editorial_pub_follow_closed *event) {
     uint32_t key_index = pub_follow_find_action_key(book, event->pub_id, event->channel);
     uint32_t old_index = pub_follow_find_action_old(book, event->pub_id, event->channel);
-    if (key_index < PUB_FOLLOW_ACTION_CAP && event->reason == EDITORIAL_FOLLOW_CLOSED_WITHDRAWN &&
+    if (key_index < PUB_FOLLOW_ACTION_CAP && event->reason != EDITORIAL_FOLLOW_CLOSED_SUPERSEDED &&
         book->actions[key_index].status != PUB_FOLLOW_STATUS_MANUAL) {
         book->actions[key_index].status = PUB_FOLLOW_STATUS_WITHDRAWN;
     }

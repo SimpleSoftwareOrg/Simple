@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "resolve_words",
-    srcs = ["src/resolve_words.c"],
+    srcs = glob(["src/*.c"]),
     headers = ["resolve_words.h"],
     deps = [
         "//systems/posting/editorial/sent_place:sent_place",

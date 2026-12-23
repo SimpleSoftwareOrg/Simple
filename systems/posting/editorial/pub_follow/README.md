@@ -81,6 +81,11 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   mark; the deletion failed, was given up or was never possible), every further withdrawal emits its alert again: the withdrawal closes
   the alerts of the post, and nothing else would name the message that is still online. A lost or running deletion is passed over. An edit never stops the deletion, whatever became of it,
   and neither does the alert of a refused edit. When the publication holds no message id, the id of its edit is used.
+- **A message that a look found is a possible match** (`is_number_found`), handled like one with a typed number. The first `editorial.pub_live` that brings
+  it (`publications_first_found`) asks for one `pub_follow_alert` `POSSIBLE`, also for a post that was withdrawn meanwhile: nothing is deleted. The words of the
+  alert follow the post (`../live_words`).
+  Later looks say nothing. When a person refuses it (`pub_follow_closed` `NOT_THIS`), the mark `PUB_FOLLOW_MARK_NOT_THIS` stays: later looks
+  neither open it again nor stop the new text. When a person confirms it and the post has changed since, the alert `CHANGED` says so once.
 - **A message whose number a person typed is neither changed nor deleted** (`pub_follow_number_is_typed`): Simple did not look whether the
   number is right, and it may be a message of somebody else. An approved change becomes a refused one without a call: `pub_due`,
   `pub_failed_report` `CONTENT_REFUSED` and `pub_follow_alert` `CHANGE_REFUSED` with the new revision. The fold of that alert notes the
@@ -92,6 +97,10 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   `pub_follow_typed_number` gives `posting_ask` and `posting_facts` the number of such a message that is still online, or nothing.
   `pub_follow_next_change` says what an approval does now: the number of the newest live message, as `typed` (a person has to change it) or
   as `own` (Simple changes it), a typed one that is online `beside` an own one, and whether the channel has another destination since then.
+  `pub_follow_open_match` gives `posting_ask` the found message of a post on one channel that no person has settled yet, or NULL.
+  While it is open, an approved new text makes no change record: one `pub_follow_alert` `POSSIBLE` asks the question once more. After `online`
+  the next tick leaves the change to a person, after `not_online` the text can be scheduled as a new post.
+  The weekly batch does not hold back that alert: it plans no such post.
   Words about one message ask `pub_follow_typed_number_of` with its publication, never the post.
 - `editorial.pub_live` of a post that was withdrawn while its call ran is treated like a withdrawal of a live post: `DELETE`
   when the channel can, else the alert with the withdrawal's own reason. The message id comes from the event, because the book

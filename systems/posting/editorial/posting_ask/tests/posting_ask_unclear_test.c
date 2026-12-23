@@ -346,7 +346,7 @@ static void t_ask_unc_a_refused_deletion_of_a_typed_number_is_not_repeated(ctest
         ask_unc_withdraw_gives(test, 0u, 0u, 0u);
         CHECK(test, posting_ask_bench_payload(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert));
         CHECK_EQ_U64(test, alert.reason, EDITORIAL_FOLLOW_ALERT_PERSON);
-        CHECK(test, strstr(ask_unc_words, "Simple has deleted nothing: the number of this message was typed by hand") != NULL);
+        CHECK(test, strstr(ask_unc_words, "Simple has deleted nothing: the number of this message was typed by hand or found by a look") != NULL);
         posting_ask_bench_follow()->actions[0].status = PUB_FOLLOW_STATUS_FAILED;
         posting_ask_bench_follow()->actions[0].asked_again = 1u;
         ask_unc_withdraw_gives(test, 0u, 1u, 0u);

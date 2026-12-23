@@ -145,6 +145,18 @@ static void t_plans_a_message_that_is_gone_is_lost_once(ctest_t *test) {
     CHECK(test, posting_plans_gone(&plans_book, pub_id) == NULL);
 }
 
+static void t_plans_let_go_of_a_message_that_is_not_theirs(ctest_t *test) {
+    static const uint8_t pub_id[EDITORIAL_ID_BYTES] = {9};
+    memset(&plans_book, 0, sizeof plans_book);
+    plans_plan(1, 500, 100);
+    posting_plans_went_out(&plans_book, plans_id(1), pub_id);
+    CHECK(test, plans_loses(1));
+    posting_plans_let_go(&plans_book, pub_id);
+    CHECK(test, posting_plans_is_live(&plans_book, pub_id) == NULL);
+    CHECK(test, posting_plans_gone(&plans_book, pub_id) == NULL);
+    CHECK(test, posting_plans_lost(&plans_book, plans_id(1)) != NULL);
+}
+
 static void t_plans_know_what_the_text_online_was_written_from(ctest_t *test) {
     editorial_post_drafted event = {.source_hash = {1, 2, 3, 4}};
     static const uint8_t first[EDITORIAL_HASH_BYTES] = {1, 2, 3, 4};
@@ -196,6 +208,7 @@ static void t_plans_keep_the_text_that_was_sent(ctest_t *test) {
 
 CTEST_SUITE("posting_plans",
             {"know_what_the_text_online_was_written_from", t_plans_know_what_the_text_online_was_written_from},
+            {"let_go_of_a_message_that_is_not_theirs", t_plans_let_go_of_a_message_that_is_not_theirs},
             {"a_message_that_is_gone_is_lost_once", t_plans_a_message_that_is_gone_is_lost_once},
             {"keep_the_time_and_the_approved_start", t_plans_keep_the_time_and_the_approved_start},
             {"are_lost_once_until_the_next_time", t_plans_are_lost_once_until_the_next_time},

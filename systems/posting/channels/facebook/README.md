@@ -123,6 +123,8 @@ The list holds the 10 newest posts. How a row is judged:
 - A row whose id is stored for another publication is not ours.
 - Else the first 64 bytes of the text must match and `created_time` must not be before the start of the send less 300 s
   (`"channels.sends"`, read slot 2). When the start is not known, the verdict is `UNSURE`.
+- When two rows with different ids fit, or the one that fits may belong to another publication (`CHAN_WHOSE_MAYBE`), the verdict is `UNSURE`
+  without an id. One that fits is a possible match, never proof: see `../../editorial/publications`, "Who gave the number".
 - When ours is not among 10 rows, the verdict is `UNSURE`: the list may go on.
 
 A miss in the list is not certain: the service answered about the list and not about this one message, so Simple records the post as not found and never as taken down by the service.

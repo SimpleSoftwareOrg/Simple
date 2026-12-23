@@ -63,6 +63,7 @@ static void requeue_due_record(publications_book *book, uint32_t slot, const edi
     record->state = EDITORIAL_PUB_DUE_STATE; record->outcome = 0; record->retryable = 0;
     record->http_status = 0; record->reason = 0; record->text_bytes = 0; record->offer = PUBLICATIONS_OFFER_NONE;
     record->is_number_answered = 0;
+    record->is_number_found = 0;
     memset(book->texts[slot], 0, EDITORIAL_ERROR_MAX);
 }
 
@@ -121,9 +122,13 @@ void publications_book_on_pub_in_flight(void *state, const ev_head *head, const 
 static void apply_live_data(publications_book *book, uint32_t slot, const editorial_pub_live *event, ev_bytes tail) {
     ev_bytes remote = {.bytes = tail.bytes, .len = event->remote_id_bytes};
     ev_bytes url = {.bytes = tail.bytes != NULL ? tail.bytes + event->remote_id_bytes : NULL, .len = event->url_bytes};
+    const core_str_t number = {(const char *)remote.bytes, remote.len};
     bool was_live = book->records[slot].state == EDITORIAL_PUB_LIVE_STATE;
-    publications_note_number(book, slot, event->actor, (core_str_t){(const char *)remote.bytes, remote.len});
-    if (!was_live || event->remote_id_bytes != 0) store_text(book->remote_ids[slot], EDITORIAL_REMOTE_ID_MAX, remote, &book->records[slot].remote_id_bytes);
+    const bool is_kept = publications_keeps_number(book, &book->records[slot], event->actor, number);
+    if (!is_kept) publications_note_number(book, slot, event->actor, number);
+    if (!was_live || (event->remote_id_bytes != 0 && !is_kept)) {
+        store_text(book->remote_ids[slot], EDITORIAL_REMOTE_ID_MAX, remote, &book->records[slot].remote_id_bytes);
+    }
     if (!was_live || event->url_bytes != 0) store_text(book->urls[slot], EDITORIAL_URL_MAX, url, &book->records[slot].url_bytes);
     book->records[slot].live_utc = event->live_utc; book->records[slot].person = event->person;
     book->records[slot].actor = event->actor; book->records[slot].confirmed = event->confirmed;

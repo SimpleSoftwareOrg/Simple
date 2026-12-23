@@ -66,7 +66,8 @@ typedef struct resolve_words_case {
     uint8_t is_typed;
     uint8_t may_edit;
     uint8_t is_begun;
-    uint8_t reserved[4];
+    uint8_t is_behind;
+    uint8_t reserved[3];
 } resolve_words_case;
 
 typedef struct resolve_words_deletion {
@@ -117,6 +118,9 @@ void resolve_words_ask_number(posting_view_buf *buf, const resolve_words_case *i
 void resolve_words_online(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_again(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_left(posting_view_buf *buf, const resolve_words_case *item);
+void resolve_words_match_first(posting_view_buf *buf, const char *lead, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+void resolve_words_ask_match(posting_view_buf *buf, const resolve_words_case *item);
+void resolve_words_no_match(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_gone(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_two_online(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES], core_str_t typed_number);
 void resolve_words_old_gone(posting_view_buf *buf);

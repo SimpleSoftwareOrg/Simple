@@ -168,8 +168,12 @@ static bool chan_ended_applies(const publications_book *book, const publications
     if (has_pending_op(book, event->pub_id, PUBLICATIONS_OP_FLIGHT)) return true;
     return rec->state == EDITORIAL_PUB_UNKNOWN_STATE && settles;
 }
+static bool answers_a_send(const publications_record *rec, const channels_ended *event) {
+    if (event->operation != CHANNELS_OP_SEND && event->operation != CHANNELS_OP_PUBLISH_STEP) return false;
+    return event->result == CHANNELS_RESULT_LIVE && event->remote_id_bytes != 0 && rec->due_utc != 0;
+}
 static void note_answered_number(publications_book *book, const publications_record *rec, const channels_ended *event) {
-    if (event->operation != CHANNELS_OP_SEND || event->result != CHANNELS_RESULT_LIVE || event->remote_id_bytes == 0 || rec->due_utc == 0) return;
+    if (!answers_a_send(rec, event)) return;
     if (rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE && !has_pending_op(book, event->pub_id, PUBLICATIONS_OP_FLIGHT)) return;
     book->records[publications_find_slot(book, event->pub_id)].is_number_answered = 1u;
 }

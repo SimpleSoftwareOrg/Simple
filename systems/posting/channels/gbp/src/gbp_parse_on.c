@@ -55,6 +55,12 @@ static void expect_own_post(const posting_content_view *item, gbp_parse_input *i
     input->has_expect = 1u;
 }
 
+static const uint8_t *sent_title_of(const posting_content_state *content, const uint8_t pub_id[CHANNELS_ID_BYTES]) {
+    uint32_t slot = posting_book_find_pub(content->pubs, pub_id);
+    if (slot >= POSTING_BOOK_PUBS || (content->pubs[slot].sent.known & POSTING_BOOK_SENT_TITLE) == 0) return NULL;
+    return content->pubs[slot].sent.title_hash;
+}
+
 static void fill_gbp_check_expect(const ev_view *evview, const gbp_parse_book *book,
                                   posting_content_view *item, gbp_parse_input *input) {
     int64_t from_utc = chan_sends_from(gbp_read_sends(evview), book->pub_id);
@@ -68,6 +74,7 @@ static void fill_gbp_check_expect(const ev_view *evview, const gbp_parse_book *b
     if (!gbp_utc_to_civil(item->sent_start_utc, item->sent_offset_s, &input->expect.start_local)) return;
     input->is_live = item->pub_state == EDITORIAL_PUB_LIVE_STATE ? 1u : 0u;
     input->expect.title = item->event_title;
+    input->expect.title_hash = sent_title_of(gbp_read_content(evview), book->pub_id);
     input->expect.call_start_utc = from_utc;
     input->expect.look = (chan_whose_look){.content = gbp_read_content(evview), .pub_id = book->pub_id};
     input->expect.has_start = 1u;

@@ -13,7 +13,8 @@ typedef enum message_number_service {
     MESSAGE_NUMBER_NONE = 0,
     MESSAGE_NUMBER_BOT = 1,
     MESSAGE_NUMBER_FEED = 2,
-    MESSAGE_NUMBER_BUSINESS = 3
+    MESSAGE_NUMBER_BUSINESS = 3,
+    MESSAGE_NUMBER_PHOTO = 4
 } message_number_service;
 
 typedef enum message_number_why {

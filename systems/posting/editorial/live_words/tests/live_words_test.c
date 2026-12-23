@@ -58,8 +58,17 @@ static void t_live_words_leave_a_typed_number_to_the_hand(ctest_t *test) {
     CHECK(test, strstr(live_says(item), "remove it by hand in the channel and call withdraw") != NULL);
     item.reason = POSTING_ALERT_REASON_EVENT_HIDDEN;
     CHECK(test, strstr(live_says(item), "Simple does not delete it; if it should not stay online, look first whether ") != NULL);
-    CHECK(test, strstr(live_room, "because its number was typed by hand") != NULL);
+    CHECK(test, strstr(live_room, "because its number was typed by hand or found by a look") != NULL);
     CHECK(test, strstr(live_room, "remove it by hand in the channel and call withdraw") != NULL);
+}
+
+static void t_live_words_name_the_week_only_when_the_text_waits_for_it(ctest_t *test) {
+    live_words_case item = {.post_state = EDITORIAL_POST_APPROVED_STATE, .can_edit = 1, .is_typed = 1};
+    CHECK(test, strstr(live_left_says(item), "nothing yet; when the other posts of the week are approved, look first whether ") != NULL);
+    item.is_soon = 1;
+    CHECK_EQ_STR(test, live_left_says(item), "nothing yet; in a few minutes this alert says what to do");
+    item.is_typed = 0;
+    CHECK_EQ_STR(test, live_left_says(item), "nothing, the new version is approved and replaces the old text by itself");
 }
 
 static void t_live_words_look_first_whether_the_number_is_right(ctest_t *test) {
@@ -67,8 +76,42 @@ static void t_live_words_look_first_whether_the_number_is_right(ctest_t *test) {
     live_words_case item = {.number = core_str_from_cstr("42"), .is_typed = 1};
     live_words_typed_step(&buf, &item, "");
     live_room[buf.used] = '\0';
-    CHECK_EQ_STR(test, live_room, "look first whether message 42 is this post, because its number was typed by hand; if it is not, leave that"
-                                  " message alone and find this post on the channel. Then ");
+    CHECK_EQ_STR(test, live_room, "look first whether message 42 is this post, because its number was typed by hand or found by a look; if it is not,"
+                                  " leave that message alone and find this post on the channel. Then ");
+}
+
+static const char *live_match_says(live_words_match item, void (*put)(posting_view_buf *buf, const live_words_match *item)) {
+    posting_view_buf buf = {.data = live_room, .cap = sizeof live_room - 1u};
+    memset(live_room, 0, sizeof live_room);
+    item.number = core_str_from_cstr("42");
+    put(&buf, &item);
+    return buf.overflow ? "" : live_room;
+}
+
+static void t_live_words_of_a_possible_match_say_what_was_found(ctest_t *test) {
+    live_words_match item = {.text = core_str_from_cstr("Come")};
+    CHECK_EQ_STR(test, live_match_says(item, live_words_found),
+                 "a look found a message that may be this post; Simple does not know whether it is its own post, so it neither"
+                 " changes nor deletes it message=42 begins=\"Come\"");
+    item.is_cut = 1u;
+    item.is_new_held = 1u;
+    CHECK(test, strstr(live_match_says(item, live_words_found), " begins=\"Come...\"") != NULL);
+    CHECK(test, strstr(live_room, "nor deletes it, and the new text was not sent message=42") != NULL);
+    item.text = (core_str_t){NULL, 0};
+    CHECK(test, strstr(live_match_says(item, live_words_found), "begins") == NULL);
+}
+
+static void t_live_words_of_a_possible_match_name_every_way(ctest_t *test) {
+    live_words_match item = {0};
+    CHECK(test, strstr(live_match_says(item, live_words_found_do), "look whether message 42 is this post: if it is, call resolve with") != NULL);
+    CHECK(test, strstr(live_room, "if it is not, leave it alone and call resolve with outcome \"not_online\"") != NULL);
+    CHECK(test, strstr(live_room, "delete it there by hand and call resolve with outcome \"not_online\"") != NULL);
+    item.is_changed = 1u;
+    CHECK(test, strstr(live_match_says(item, live_words_found_do), "if it is, correct it there by hand") != NULL);
+    item.is_withdrawn = 1u;
+    CHECK_EQ_STR(test, live_match_says(item, live_words_found_do),
+                 "look whether message 42 is this post: it was withdrawn, so if the message is this post, delete it there by hand; if it is"
+                 " not, leave it alone. Then call resolve with outcome \"not_online\"");
 }
 
 static void t_live_words_of_an_old_post_that_stayed(ctest_t *test) {
@@ -140,7 +183,10 @@ CTEST_SUITE("live_words",
             {"lead_to_the_new_version", t_live_words_lead_to_the_new_version},
             {"name_the_hand_only_when_nothing_else_works", t_live_words_name_the_hand_only_when_nothing_else_works},
             {"leave_a_typed_number_to_the_hand", t_live_words_leave_a_typed_number_to_the_hand},
+            {"name_the_week_only_when_the_text_waits_for_it", t_live_words_name_the_week_only_when_the_text_waits_for_it},
             {"look_first_whether_the_number_is_right", t_live_words_look_first_whether_the_number_is_right},
+            {"of_a_possible_match_say_what_was_found", t_live_words_of_a_possible_match_say_what_was_found},
+            {"of_a_possible_match_name_every_way", t_live_words_of_a_possible_match_name_every_way},
             {"of_an_old_post_that_stayed", t_live_words_of_an_old_post_that_stayed},
             {"cover_only_a_changed_event", t_live_words_cover_only_a_changed_event},
             {"a_refused_change_leads_to_a_new_post", t_live_words_a_refused_change_leads_to_a_new_post},

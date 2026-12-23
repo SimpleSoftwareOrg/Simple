@@ -108,7 +108,8 @@ static void club_life_lost_facebook_overtaken_then_the_event_is_cancelled(ctest_
 
 static void club_life_lost_facebook_overtaken_then_a_person_withdraws(ctest_t *test) {
     static const club_life_after_case story = {.state = CLUB_LIFE_AFTER_OVERTAKEN, .act = CLUB_LIFE_AFTER_WITHDRAW,
-                                               .online = 0, .channel = CLUB_LIFE_TWINS_FACEBOOK};
+                                               .online = 0, .channel = CLUB_LIFE_TWINS_FACEBOOK,
+                                               .alerts = {"pub_attention"}};
     CHECK_EQ_U64(test, club_life_after_run(&story, false), 0);
     CHECK_EQ_U64(test, club_life_after_run(&story, true), 0);
 }

@@ -19,12 +19,16 @@ static core_str_t number_fuzz_part(const char **text, size_t *left) {
     return part;
 }
 
+static bool number_fuzz_is_bare(message_number_service service) {
+    return service == MESSAGE_NUMBER_BUSINESS || service == MESSAGE_NUMBER_PHOTO;
+}
+
 static void number_fuzz_kept(const message_number_place *place, core_str_t kept) {
     core_str_t shown = message_number_shown(kept);
     if (kept.len == 0) return;
     number_fuzz_require(kept.len <= MESSAGE_NUMBER_MAX && place->is_unknown == 0 && place->service != MESSAGE_NUMBER_NONE);
     number_fuzz_require(shown.len > 0 && message_number_same(kept, kept, true));
-    if (place->service == MESSAGE_NUMBER_BUSINESS) {
+    if (number_fuzz_is_bare(place->service)) {
         number_fuzz_require(shown.len == kept.len);
         return;
     }
@@ -39,9 +43,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     message_number_given given;
     message_number kept;
     if (size < 2u) return 0;
-    if (data[0] % 4u == 1u) place.service = MESSAGE_NUMBER_BOT;
-    if (data[0] % 4u == 2u) place.service = MESSAGE_NUMBER_FEED;
-    if (data[0] % 4u == 3u) place.service = MESSAGE_NUMBER_BUSINESS;
+    if (data[0] % 5u == 1u) place.service = MESSAGE_NUMBER_BOT;
+    if (data[0] % 5u == 2u) place.service = MESSAGE_NUMBER_FEED;
+    if (data[0] % 5u == 3u) place.service = MESSAGE_NUMBER_BUSINESS;
+    if (data[0] % 5u == 4u) place.service = MESSAGE_NUMBER_PHOTO;
     place.is_unknown = data[1] % 8u == 7u ? 1u : 0u;
     text += 2;
     left -= 2u;

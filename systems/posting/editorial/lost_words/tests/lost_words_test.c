@@ -174,7 +174,27 @@ static void t_lost_words_ask_for_a_missing_number_first(ctest_t *test) {
     CHECK(test, lost_words_settle(&lost_content, lost_post).pub_id == NULL);
 }
 
+static void t_lost_words_ask_first_whose_message_a_look_found(ctest_t *test) {
+    static const uint8_t states[3] = {EDITORIAL_POST_STALE_STATE, EDITORIAL_POST_DRAFT, EDITORIAL_POST_APPROVED_STATE};
+    lost_open(0);
+    lost_send_is_lost(EDITORIAL_PUB_LIVE_STATE);
+    lost_content.posts[0].channel = 1;
+    lost_content.posts[0].older_live = 1;
+    lost_content.channels[0] = (posting_content_channel){.has_desc = 1, .desc = {.flags = EDITORIAL_CHAN_CAN_EDIT, .mode = EDITORIAL_MODE_API}};
+    lost_content.pubs[0].remote_id_bytes = 2;
+    lost_content.pubs[0].is_match = 1;
+    for (uint32_t index = 0; index < 3u; index++) {
+        lost_words_step step = lost_words_next(&lost_content, lost_post, states[index]);
+        CHECK_EQ_STR(test, step.action, "resolve");
+        CHECK(test, strstr(step.todo, "a look found a message that may be this post") != NULL);
+        CHECK(test, step.pub_id != NULL && step.pub_id[0] == 9);
+    }
+    lost_content.pubs[0].is_match = 0;
+    CHECK(test, lost_words_settle(&lost_content, lost_post).pub_id == NULL);
+}
+
 CTEST_SUITE("lost_words",
+            {"ask_first_whose_message_a_look_found", t_lost_words_ask_first_whose_message_a_look_found},
             {"replace_a_post_the_channel_cannot_change", t_lost_words_replace_a_post_the_channel_cannot_change},
             {"ask_for_a_missing_number_first", t_lost_words_ask_for_a_missing_number_first},
             {"lead_a_draft_of_another_date_to_edit", t_lost_words_lead_a_draft_of_another_date_to_edit},

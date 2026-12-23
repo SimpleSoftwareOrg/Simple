@@ -16,7 +16,7 @@ static const char NO_NUMBER_WORDS[] = "Simple cannot change the post that is onl
 static const char NO_NUMBER_ONLINE[] = ",\"outcome\":\"online\"";
 static const char NO_NUMBER_GIVEN[] = ",\"outcome\":\"online\",\"message\":\"42\"";
 static const char NO_NUMBER_GONE[] = ",\"outcome\":\"not_online\"";
-static const char NO_NUMBER_NOTHING[] = "Simple has deleted nothing: the number of this message was typed by hand";
+static const char NO_NUMBER_NOTHING[] = "Simple has deleted nothing: the number of this message was typed by hand or found by a look";
 static const char NO_NUMBER_LEFT[] = "Simple has changed nothing";
 static const char NO_NUMBER_AGAIN[] = ",\"outcome\":\"send_again\"";
 
@@ -146,7 +146,8 @@ static void no_number_names_the_change(ctest_t *test) {
     no_number_name_of(2u, hex);
     (void)snprintf(step, sizeof step, " action=resolve pub_id=%s", hex);
     CHECK(test, no_number_alert(test, step) && approval_kit_says(NO_NUMBER_LEFT));
-    CHECK(test, no_number_both(" do=look first whether message 42 is this post,", ". Then correct the text there by hand, then call resolve with"));
+    CHECK(test, no_number_both(" do=look first whether message 42 is this post,", ". Then correct the text there by hand"
+                                 " (also the date and time, if the channel shows them), then call resolve with"));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && no_number_both(step, NO_NUMBER_LEFT));
 }
 
@@ -228,7 +229,7 @@ static void t_no_number_nothing_waits_nothing_is_closed(ctest_t *test) {
 
 static void t_no_number_a_typed_number_is_never_deleted(ctest_t *test) {
     no_number_lose(test);
-    CHECK(test, no_number_answers(test, NO_NUMBER_GIVEN, "Simple does not change or delete it, because its number was typed by hand"));
+    CHECK(test, no_number_answers(test, NO_NUMBER_GIVEN, "Simple does not change or delete it, because its number was typed by hand or found by a look"));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_says(NO_NUMBER_NOTHING));
     no_number_wait(test);
     CHECK_EQ_U64(test, approval_kit_calls(), 1);

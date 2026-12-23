@@ -60,6 +60,10 @@ when Simple could not change or delete the message. The reasons of `E.pub_attent
 2 (removed) 11, 3 (cancelled) 12, 4 (hidden) 13. Entries already in the log read the same way. These records keep
 the start the online text was written for in `due_utc`, also when the event changes again. `posting_view` writes the step (`../live_words`).
 
+Follow alert reason 10 (a look found a message that may be this post) is 17. It closes when a person gives the number with `resolve`, and with
+`E.pub_follow_closed`; reason 3 there (it is not this post) opens no `approval_lost` for a post that did not change, because the answer of
+`resolve` has said what to do.
+
 A look that finds a message sends `E.pub_live` once more. It answers whether the message is online and nothing else, so it closes a
 `pub_wait`, but not an alert about a message that has to be changed or removed, nor a lost deletion
 (`posting_alerts_stays_while_online`). When an edit replaced the message, `E.pub_follow_closed` closes the alert of the old one.

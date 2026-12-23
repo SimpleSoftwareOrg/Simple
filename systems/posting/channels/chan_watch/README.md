@@ -68,6 +68,7 @@ Each publication gets about `1 + 14 * 4 = 57` checks over a default 14-day watch
     the list owed.
 - **Unsure (`CHANNELS_CHECK_UNSURE`) or error:** preserves state, clears `absent_count`; retries with 60 s doubling
   backoff capped at 900 s.
+- **Closed by a person or a newer version** (`chan_whose_is_closed`): no alert about it any more.
 - **Not seen online in time:** one `channels.alert` (`CHANNELS_ALERT_NOT_SEEN`, with the `pub_id`, `stopped = 0`) for a post that no
   look has found yet. It comes with an answered look that is `UNSURE`, at least one hour after the post went live, when its event
   starts in less than 24 hours or 48 hours have passed. It comes once per post (`unseen_told`), never after a look has found the

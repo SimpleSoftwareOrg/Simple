@@ -188,7 +188,7 @@ alone.
   table's sentence is used. An accepted `schedule` prints the tail's words above its `Scheduled post`
   line. With the weekly batch on, `approve` and each approved line of `approve_period` end with what happens next (held with
   counts and latest time, planned time, or no free time), and `schedule` says that a post stays held or leaves the batch
-  (`src/posting_view_week.c`). Code `6` on `approve` of a stale post is answered with `Refused: this draft is stale; use edit to make a new revision, then approve that one.`
+  (`src/posting_view_week.c`), or, for a post of which a look once found a possible match, that the batch does not plan it: call `schedule` (not said when the text only changes the message online). Code `6` on `approve` of a stale post is answered with `Refused: this draft is stale; use edit to make a new revision, then approve that one.`
 - `mail.waiting_for_posting` fields: `waiting_count` above 1024 or `replies_pending_count` above 256 is ignored and the
   previous summary stays; `oldest_age_s` is 0 when the count is 0, when the oldest time is `INT64_MIN`, or when it is
   later than the answer's time.

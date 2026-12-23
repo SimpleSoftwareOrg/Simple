@@ -37,19 +37,31 @@ static bool item_text_matches(list_walk *walk, const list_item *item) {
     return item->has_caption != 0 && item->caption_match != 0;
 }
 
-static void finish_item(list_walk *walk) {
+static bool is_found_item(const list_walk *walk) {
+    const instagram_list_verdict *dest = walk->dest;
+    return walk->found != 0 && dest->remote_bytes == walk->item.id_bytes && memcmp(dest->remote_id, walk->item.remote_id, dest->remote_bytes) == 0;
+}
+
+static void take_item(list_walk *walk) {
     const list_item *item = &walk->item;
-    chan_whose_kind whose = CHAN_WHOSE_OPEN;
-    walk->rows += 1u;
-    if (walk->found != 0) return;
-    if (item->has_id != 0) whose = chan_whose_of(&walk->look, (core_str_t){item->remote_id, item->id_bytes});
-    if (whose == CHAN_WHOSE_OTHER) return;
-    if (whose == CHAN_WHOSE_OPEN && !item_text_matches(walk, item)) return;
     walk->found = 1;
     walk->dest->remote_bytes = item->id_bytes;
     memcpy(walk->dest->remote_id, item->remote_id, item->id_bytes);
     walk->dest->permalink_bytes = item->permalink_bytes;
     if (item->permalink_bytes > 0) memcpy(walk->dest->permalink, item->permalink, item->permalink_bytes);
+}
+
+static void finish_item(list_walk *walk) {
+    const list_item *item = &walk->item;
+    chan_whose_kind whose = CHAN_WHOSE_OPEN;
+    walk->rows += 1u;
+    if (item->has_id != 0) whose = chan_whose_of(&walk->look, (core_str_t){item->remote_id, item->id_bytes});
+    if (whose == CHAN_WHOSE_OTHER || walk->is_own != 0) return;
+    if (whose != CHAN_WHOSE_OWN && !item_text_matches(walk, item)) return;
+    if (is_found_item(walk)) return;
+    if (whose == CHAN_WHOSE_MAYBE || walk->found != 0) walk->is_doubtful = 1;
+    walk->is_own = whose == CHAN_WHOSE_OWN ? 1u : 0u;
+    take_item(walk);
 }
 
 static void store_item_id(list_item *item, const jpull_tok_t *tok) {
@@ -174,9 +186,16 @@ static void run_list_walk(core_str_t body, instagram_parse_work *work, list_walk
 }
 
 static uint8_t list_verdict_of(const list_walk *walk) {
-    if (walk->found != 0) return CHANNELS_CHECK_PRESENT;
-    if (walk->had_unsure != 0 || walk->rows >= LIST_ROWS_ASKED) return CHANNELS_CHECK_UNSURE;
+    if (walk->found != 0 && (walk->is_doubtful == 0 || walk->is_own != 0)) return CHANNELS_CHECK_PRESENT;
+    if (walk->found != 0 || walk->had_unsure != 0 || walk->rows >= LIST_ROWS_ASKED) return CHANNELS_CHECK_UNSURE;
     return CHANNELS_CHECK_ABSENT;
+}
+
+static void settle_list(const list_walk *walk, instagram_list_verdict *dest) {
+    dest->verdict = list_verdict_of(walk);
+    if (dest->verdict == CHANNELS_CHECK_PRESENT) return;
+    dest->remote_bytes = 0;
+    dest->permalink_bytes = 0;
 }
 
 static bool target_is_known(const instagram_check_target *target) {
@@ -199,5 +218,5 @@ void instagram_parse_list_body(core_str_t body, const instagram_check_target *ta
     walk->look = work->look;
     run_list_walk(body, work, walk);
     if (walk->dest->malformed || walk->seen_data == 0 || walk->has_error != 0) { dest->malformed = true; return; }
-    dest->verdict = list_verdict_of(walk);
+    settle_list(walk, dest);
 }

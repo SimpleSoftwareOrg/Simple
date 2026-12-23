@@ -149,7 +149,9 @@ core_str_t publications_text(const publications_book *book, const publications_r
 size_t publications_by_post(const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES],
                             publications_channel_view *out, size_t cap);
 bool publications_typed_by(const publications_book *book, const publications_record *record, uint8_t actor, core_str_t number);
+bool publications_first_found(const publications_book *book, const publications_record *record, uint8_t actor, core_str_t number);
 bool publications_unclear(const publications_record *record);
+bool publications_is_held_change(const publications_book *book, const posts_entry *entry);
 size_t publications_waiting_person(const publications_book *book, const publications_record **out, size_t cap);
 size_t publications_unknown_list(const publications_book *book, publications_unknown_view *out, size_t cap);
 const publications_channel *publications_channel_of(const publications_book *book, uint8_t channel);

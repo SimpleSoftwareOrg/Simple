@@ -4,6 +4,7 @@
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/pub_follow/pub_follow_left_words.h"
 #include "systems/posting/editorial/schedule/schedule_choice.h"
+#include "systems/posting/editorial/resolve_case/resolve_case.h"
 #include "systems/posting/editorial/resolve_number/resolve_number.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
@@ -20,7 +21,9 @@ typedef struct posting_ask_unclear {
     message_number number;
     const publications_record *owner;
     uint8_t service;
-    uint8_t reserved[7];
+    uint8_t is_match;
+    uint8_t is_kept;
+    uint8_t reserved[5];
 } posting_ask_unclear;
 
 typedef void (*posting_ask_settle_fn)(const posting_ask_run *run, posting_ask_unclear *item);
@@ -75,10 +78,18 @@ static void settle_left(const posting_ask_run *run, posting_ask_unclear *item) {
 static message_number_service service_of(uint8_t service) {
     if (service == CHANNELS_SERVICE_BOT) return MESSAGE_NUMBER_BOT;
     if (service == CHANNELS_SERVICE_SOCIAL_FEED) return MESSAGE_NUMBER_FEED;
+    if (service == CHANNELS_SERVICE_PHOTO_NET) return MESSAGE_NUMBER_PHOTO;
     return service == CHANNELS_SERVICE_BUSINESS ? MESSAGE_NUMBER_BUSINESS : MESSAGE_NUMBER_NONE;
 }
 
-static resolve_words_no read_number(const posting_ask_run *run, posting_ask_unclear *item) {
+static bool keeps_found(posting_ask_unclear *item) {
+    const core_str_t given = item->request.message;
+    if (item->is_match == 0) return false;
+    if (given.len > 0 && !core_str_eq(given, item->words.number)) return false;
+    return message_number_keep(item->words.number, &item->number);
+}
+
+static resolve_words_no name_number(const posting_ask_run *run, posting_ask_unclear *item) {
     const publications_record *record = item->record;
     core_str_t known = {NULL, 0};
     resolve_number_wish wish = {.given = {item->request.message, item->request.url}};
@@ -87,8 +98,14 @@ static resolve_words_no read_number(const posting_ask_run *run, posting_ask_uncl
     (void)sent_place_of(&(sent_place_source){.content = run->facts.content}, record, service_of(item->service), &wish.place);
     if (item->words.is_edit != 0) known = pub_follow_number_before(run->facts.pubs, record);
     why = item->words.is_edit != 0 ? resolve_number_of_edit(&wish, known, &item->number) : resolve_number_of_send(&wish, &item->number);
-    if (why != RESOLVE_WORDS_NO_CLEAR || message_number_same(message_number_text(&item->number), known, true)) return why;
-    item->owner = pub_follow_number_owner(run->facts.follow, run->facts.pubs, record, message_number_text(&item->number));
+    if (why == RESOLVE_WORDS_NO_CLEAR && message_number_same(message_number_text(&item->number), known, true)) item->is_kept = 1u;
+    return why;
+}
+
+static resolve_words_no read_number(const posting_ask_run *run, posting_ask_unclear *item) {
+    const resolve_words_no why = keeps_found(item) ? RESOLVE_WORDS_NO_CLEAR : name_number(run, item);
+    if (why != RESOLVE_WORDS_NO_CLEAR || item->is_kept != 0) return why;
+    item->owner = pub_follow_number_owner(run->facts.follow, run->facts.pubs, item->record, message_number_text(&item->number));
     return item->owner == NULL ? why : RESOLVE_WORDS_NO_TAKEN;
 }
 
@@ -189,6 +206,37 @@ static void settle_number(const posting_ask_run *run, posting_ask_unclear *item)
     else if (outcome < sizeof SETTLE / sizeof SETTLE[0]) SETTLE[outcome](run, item);
 }
 
+static void match_look(const posting_ask_run *run, posting_ask_unclear *item) {
+    resolve_words_ask_match(&item->buf, &item->words);
+    if (item->request.outcome == POSTING_REQUEST_LOOK) answer_settled(run, item);
+    else posting_ask_refuse_saying(run, item->record->post_id, POSTING_REASON_BAD_TRANSITION, &item->buf);
+}
+
+static void match_gone(const posting_ask_run *run, posting_ask_unclear *item) {
+    if (resolve_case_new_text_waits(item->entry, item->record) && !posting_ask_leave_to_person(run, item->record, EDITORIAL_FOLLOW_ALERT_CHANGED)) return;
+    if (!posting_ask_close_on_word(run, item->record)) return;
+    resolve_words_no_match(&item->buf, &item->words);
+    answer_settled(run, item);
+}
+
+static bool says_online(const posting_ask_unclear *item) {
+    if (item->request.outcome != POSTING_REQUEST_ONLINE || item->words.is_withdrawn != 0) return false;
+    return item->request.message.len > 0 || item->request.url.len == 0;
+}
+
+static void settle_match(const posting_ask_run *run, posting_ask_unclear *item) {
+    item->is_match = 1u;
+    item->words.number = message_number_shown(publications_remote_id(run->facts.pubs, item->record));
+    item->words.is_behind = resolve_case_is_behind(item->entry, item->record) ? 1u : 0u;
+    if (item->request.outcome == POSTING_REQUEST_NOT_ONLINE) {
+        match_gone(run, item);
+    } else if (says_online(item)) {
+        settle_online(run, item);
+    } else {
+        match_look(run, item);
+    }
+}
+
 static bool time_is_over(const posting_ask_run *run, posting_ask_unclear *item, const approval_words_post *post) {
     posting_when_answer *answer = &run->scratch->when_answer;
     *answer = (posting_when_answer){.due = item->words.due, .now_utc = item->words.now_utc,
@@ -202,13 +250,6 @@ static bool time_is_over(const posting_ask_run *run, posting_ask_unclear *item, 
     if (!posting_when_say_late(&item->buf, answer, schedule_missed_limit(run->facts.schedule))) return false;
     resolve_words_give_up(&item->buf);
     return true;
-}
-
-static resolve_words_no again_refusal(const posting_ask_unclear *item) {
-    if (item->words.is_edit != 0) return RESOLVE_WORDS_NO_EDIT_AGAIN;
-    if (item->record->mode != EDITORIAL_MODE_API) return RESOLVE_WORDS_NO_DESK_AGAIN;
-    if (item->words.is_withdrawn != 0) return RESOLVE_WORDS_NO_WITHDRAWN;
-    return item->words.is_newer != 0 ? RESOLVE_WORDS_NO_NEWER : RESOLVE_WORDS_NO_CLEAR;
 }
 
 static bool emit_again(const posting_ask_run *run, const publications_record *record) {
@@ -238,7 +279,7 @@ static bool may_go_again(const posting_ask_run *run, posting_ask_unclear *item) 
 }
 
 static void settle_again(const posting_ask_run *run, posting_ask_unclear *item) {
-    resolve_words_no why = again_refusal(item);
+    resolve_words_no why = resolve_case_no_second_send(&item->words, item->record->mode);
     if (why != RESOLVE_WORDS_NO_CLEAR) {
         refuse_why(run, item, why, POSTING_REASON_BAD_TRANSITION);
         return;
@@ -246,11 +287,6 @@ static void settle_again(const posting_ask_run *run, posting_ask_unclear *item) 
     if (!may_go_again(run, item) || !emit_again(run, item->record)) return;
     resolve_words_again(&item->buf, &item->words);
     answer_settled(run, item);
-}
-
-static uint8_t next_step(const posts_entry *entry) {
-    if (entry->state == EDITORIAL_POST_DRAFT) return RESOLVE_WORDS_NEXT_APPROVE;
-    return entry->state == EDITORIAL_POST_STALE_STATE ? RESOLVE_WORDS_NEXT_EDIT : RESOLVE_WORDS_NEXT_NONE;
 }
 
 static void fill_channel(const posting_ask_run *run, posting_ask_unclear *item) {
@@ -278,7 +314,7 @@ static void fill_case(const posting_ask_run *run, posting_ask_unclear *item) {
     if (item->entry == NULL) return;
     item->words.place = posting_ask_place_of(&run->facts, item->entry);
     item->words.text = posts_text_of(run->facts.posts, item->entry->post_id);
-    item->words.next = next_step(item->entry);
+    item->words.next = resolve_case_next_step(item->entry);
     item->words.is_begun = has_begun(run, item->entry->post_id);
     item->words.is_moved = sent_place_stands(&(sent_place_source){.content = run->facts.content}, record);
     item->words.place_changed = schedule_choice_moment(run->facts.rules, sent_place_changed_utc(item->words.is_moved, &run->scratch->approval));
@@ -358,14 +394,23 @@ static bool settle_text(const posting_ask_run *run, posting_ask_unclear *item) {
     return true;
 }
 
+static bool settle_two_messages(const posting_ask_run *run, posting_ask_unclear *item, const pub_follow_left *left) {
+    if (pub_follow_left_beside_new(left)) {
+        settle_double(run, item);
+        return true;
+    }
+    if (item->entry == NULL || !resolve_case_is_match(run->facts.follow, item->record)) return false;
+    settle_match(run, item);
+    return true;
+}
+
 static void settle(const posting_ask_run *run, posting_ask_unclear *item) {
     fill_case(run, item);
     const pub_follow_left left = left_of(run, item);
     const bool is_refused = pub_follow_left_unchanged(&left);
     const bool lacks_number = (item->words.can_edit | item->words.can_delete) != 0u && pub_follow_left_unnumbered(&left);
-    if (pub_follow_left_beside_new(&left)) {
-        settle_double(run, item);
-    } else if (!is_refused && pub_follow_left_to_the_hand(&left)) {
+    if (settle_two_messages(run, item, &left)) return;
+    if (!is_refused && pub_follow_left_to_the_hand(&left)) {
         settle_left_there(run, item);
     } else if (!is_refused && !pub_follow_is_unclear(run->facts.follow, item->record) && !lacks_number) {
         if (!settle_text(run, item)) refuse_why(run, item, why_not_unclear(item->record), POSTING_REASON_BAD_TRANSITION);

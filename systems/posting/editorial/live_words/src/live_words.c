@@ -50,6 +50,10 @@ static void put_version_step(posting_view_buf *buf, const live_words_case *item)
         posting_view_buf_cstr(buf, new_version_step(item->post_state, item->is_kept != 0));
         return;
     }
+    if (is_approved(item->post_state) && item->is_soon != 0) {
+        posting_view_buf_cstr(buf, "nothing yet; in a few minutes this alert says what to do");
+        return;
+    }
     if (is_approved(item->post_state)) posting_view_buf_cstr(buf, "nothing yet; when the other posts of the week are approved");
     else posting_view_buf_cstr(buf, new_version_step(item->post_state, item->is_kept != 0));
     posting_view_buf_cstr(buf, ", ");
@@ -57,17 +61,18 @@ static void put_version_step(posting_view_buf *buf, const live_words_case *item)
 }
 
 void live_words_typed_change(posting_view_buf *buf) {
-    posting_view_buf_cstr(buf, "Simple has changed nothing: the number of the message was typed by hand; the old text is still online, unless the"
-                               " message is gone");
+    posting_view_buf_cstr(buf, "Simple has changed nothing: the number of the message was typed by hand or found by a look; the old text is"
+                               " still online, unless the message is gone");
 }
 
 void live_words_typed_left(posting_view_buf *buf) {
     posting_view_buf_cstr(buf, "the old post is still online, as far as Simple knows: Simple has deleted nothing, because the number of the message"
-                               " was typed by hand");
+                               " was typed by hand or found by a look");
 }
 
 void live_words_typed_not_found(posting_view_buf *buf) {
-    posting_view_buf_cstr(buf, "a look did not find the message whose number was typed by hand; the post may be online under another number");
+    posting_view_buf_cstr(buf, "a look did not find the message whose number was typed by hand or found by a look; the post may be online under"
+                               " another number");
 }
 
 static const char NEW_POST[] = ", then edit, approve and schedule it: it goes out as a new post";

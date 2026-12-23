@@ -374,7 +374,7 @@ static void target_row_holds(ctest_t *test, const target_row *row) {
 }
 
 static void t_target_a_call_goes_out_only_for_an_own_number(ctest_t *test) {
-    static const target_row rows[] = {{target_answered, 1u, 0u}, {target_seen, 1u, 1u}, {target_seen_again, 1u, 1u}, {target_typed, 0u, 0u},
+    static const target_row rows[] = {{target_answered, 1u, 0u}, {target_seen, 0u, 1u}, {target_seen_again, 0u, 1u}, {target_typed, 0u, 0u},
                                       {target_typed_twice, 0u, 0u}, {target_typed_and_seen, 0u, 0u}, {target_no_number, 0u, 0u}};
     for (uint32_t index = 0; index < TARGET_SERVICES * (sizeof rows / sizeof rows[0]); index++) {
         target = &target_services[index % TARGET_SERVICES];
@@ -398,7 +398,8 @@ static void target_says_both(ctest_t *test, const char *before) {
     static const char *const numbers[TARGET_SERVICES][2] = {{"77", "42"}, {"live77", "live42"}, {"100000000001_77", "100000000001_42"}};
     const char *const *said = numbers[target - target_services];
     char words[200];
-    (void)snprintf(words, sizeof words, "%schanges the post that is live, message %s; message %s is online too: its number was typed by hand", before,
+    (void)snprintf(words, sizeof words,
+                   "%schanges the post that is live, message %s; message %s is online too: its number was typed by hand or found by a look", before,
                    said[0], said[1]);
     CHECK(test, approval_kit_says(words) && !approval_kit_says("Simple has changed nothing") && !approval_kit_says("Look first"));
 }

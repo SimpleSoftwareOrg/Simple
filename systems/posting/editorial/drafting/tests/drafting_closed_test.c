@@ -117,13 +117,13 @@ static void t_a_text_that_fits_stays_online_and_is_asked_anew(ctest_t *test) {
     memcpy(attention.post_id, post_id, 16);
     CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_PUB_ATTENTION_NEEDED, &attention, sizeof attention, true), EVTEST_OK);
     CHECK(test, drafting_text_is_asked(drafting_bench_state(), attention.pub_id));
-    closed_down(test, post_id, EDITORIAL_FOLLOW_CLOSED_UNUSED);
-    CHECK(test, closed_is_live(CLOSED_OLD) && drafting_text_is_asked(drafting_bench_state(), attention.pub_id));
     closed_down(test, post_id, EDITORIAL_FOLLOW_CLOSED_TEXT_FITS);
     CHECK(test, closed_is_live(CLOSED_OLD) && !drafting_text_is_asked(drafting_bench_state(), attention.pub_id));
     CHECK(test, drafting_text_is_settled(drafting_bench_state(), post_id, 1u) && !drafting_text_is_settled(drafting_bench_state(), post_id, 2u));
     CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_PUB_ATTENTION_NEEDED, &attention, sizeof attention, true), EVTEST_OK);
     CHECK(test, !drafting_text_is_settled(drafting_bench_state(), post_id, 1u));
+    closed_down(test, post_id, EDITORIAL_FOLLOW_CLOSED_NOT_THIS);
+    CHECK(test, !closed_is_live(CLOSED_OLD));
 }
 
 static void t_a_bad_closing_is_not_applied(ctest_t *test) {

@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -73,6 +74,20 @@ static void t_list_clean_without_match_is_absent(ctest_t *test) {
     CHECK_EQ_U64(test, done_of(out).check_verdict, CHANNELS_CHECK_ABSENT);
 }
 
+static void t_list_two_that_fit_are_unsure_and_name_none(ctest_t *test) {
+    static const char row_of_one[] = "{\"id\":\"new_1\",\"caption\":\"Wanted\",\"timestamp\":\"2026-01-31T20:00:00+0000\"}";
+    static const char *const seconds[2] = {"new_1", "new_2"};
+    static char body[400];
+    instagram_check_target target = bench_make_target(1769889600, "Wanted", 6);
+    for (uint32_t index = 0; index < 2u; index++) {
+        (void)snprintf(body, sizeof body, "{\"data\":[%s,{\"id\":\"%s\",\"caption\":\"Wanted\",\"timestamp\":\"2026-01-31T20:01:00+0000\"}]}",
+                       row_of_one, seconds[index]);
+        const channels_done_arg done = done_of(parse_list_into(&target, body, &outcome_buf));
+        CHECK_EQ_U64(test, done.check_verdict, index == 0 ? CHANNELS_CHECK_PRESENT : CHANNELS_CHECK_UNSURE);
+        CHECK_EQ_U64(test, done.remote_id_bytes, index == 0 ? 5u : 0u);
+    }
+}
+
 static void t_list_empty_data_is_absent(ctest_t *test) {
     instagram_check_target target = bench_make_target(1769889600, "Wanted", 6);
     const instagram_parse_outcome *out = parse_list_into(&target, "{\"data\":[]}", &outcome_buf);
@@ -118,6 +133,7 @@ CTEST_SUITE("instagram_list",
             {"list_matches_64_byte_prefix_and_returns_permalink",
              t_list_matches_64_byte_prefix_and_returns_permalink},
             {"list_clean_without_match_is_absent", t_list_clean_without_match_is_absent},
+            {"two_that_fit_are_unsure_and_name_none", t_list_two_that_fit_are_unsure_and_name_none},
             {"list_empty_data_is_absent", t_list_empty_data_is_absent},
             {"list_malformed_item_or_no_target_is_unsure", t_list_malformed_item_or_no_target_is_unsure},
             {"list_bad_shape_is_bad_answer", t_list_bad_shape_is_bad_answer},

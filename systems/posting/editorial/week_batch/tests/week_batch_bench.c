@@ -42,6 +42,8 @@ static const ev_kind_ref week_batch_bench_inputs[] = {
     {EDITORIAL_POST_APPROVED, &editorial_post_approved_entry},
     {EDITORIAL_POST_REJECTED, &editorial_post_rejected_entry},
     {EDITORIAL_POST_WITHDRAWN, &editorial_post_withdrawn_entry},
+    {EDITORIAL_PUB_DUE, &editorial_pub_due_entry},
+    {EDITORIAL_PUB_LIVE, &editorial_pub_live_entry},
     {EDITORIAL_RULE_ZONE_SET, &editorial_rule_zone_set_entry},
     {EDITORIAL_RULE_CADENCE_SET, &editorial_rule_cadence_set_entry},
     {EDITORIAL_RULE_QUIET_DATE_SET, &editorial_rule_quiet_date_set_entry},
@@ -185,6 +187,20 @@ evtest_rc week_batch_bench_withdraw(uint32_t num, int64_t time_us) {
     event.actor = EDITORIAL_ORIGIN_PERSON;
     return week_batch_bench_step_event(EDITORIAL_POST_WITHDRAWN, &event,
                                        week_batch_bench_u32(sizeof event), time_us);
+}
+
+evtest_rc week_batch_bench_found(uint32_t num, uint8_t channel) {
+    static _Alignas(8) unsigned char payload[sizeof(editorial_pub_live) + 8u];
+    editorial_pub_due due = {.pub_id = {0x30u}, .due_utc = 1, .revision = 1u, .channel = channel, .mode = EDITORIAL_MODE_API};
+    editorial_pub_live live = {.pub_id = {0x30u}, .channel = channel, .actor = EDITORIAL_PUB_ACTOR_SYSTEM, .confirmed = 1u,
+                               .remote_id_bytes = 2u};
+    evtest_rc planned;
+    week_batch_bench_post_id(due.post_id, num);
+    planned = week_batch_bench_step_event(EDITORIAL_PUB_DUE, &due, week_batch_bench_u32(sizeof due), 0);
+    if (planned != EVTEST_OK) return planned;
+    memcpy(payload, &live, sizeof live);
+    memcpy(payload + sizeof live, "42", 2u);
+    return week_batch_bench_step_event(EDITORIAL_PUB_LIVE, payload, week_batch_bench_u32(sizeof live + 2u), 0);
 }
 
 evtest_rc week_batch_bench_tick(int64_t time_us, uint32_t at_s) {

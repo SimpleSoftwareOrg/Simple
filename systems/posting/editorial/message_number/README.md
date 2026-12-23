@@ -8,6 +8,7 @@ state and knows no channel; the caller gives the place and stores the result as 
 | `BOT` | digits | `https://t.me/<name>/<n>`, `https://t.me/c/<id>/<n>`, with or without a topic before `<n>` | `<chat>:<n>` |
 | `FEED` | `<page>_<post>` | not read | `<page>_<post>` |
 | `BUSINESS` | the short id, or `accounts/<a>/locations/<l>/localPosts/<id>` | not read | `<id>` |
+| `PHOTO` | digits | not read | `<id>` |
 | `NONE` | not read | not read | nothing |
 
 | Answer | Meaning |

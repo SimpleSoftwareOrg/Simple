@@ -140,6 +140,7 @@ void posting_ask_do_approve(const posting_ask_run *run);
 void posting_ask_do_approve_period(const posting_ask_run *run);
 void posting_ask_do_reject(const posting_ask_run *run);
 void posting_ask_do_withdraw(const posting_ask_run *run);
+bool posting_ask_match_first(const posting_ask_run *run, const posts_entry *entry);
 void posting_ask_do_schedule(const posting_ask_run *run);
 void posting_ask_do_alerts(const posting_ask_run *run);
 void posting_ask_do_waiting_all(const posting_ask_run *run);
@@ -149,6 +150,7 @@ const uint8_t *posting_ask_unclear_pub(const posting_ask_run *run, const uint8_t
 bool posting_ask_refuse_lost_change(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_ask_refuse_lost_deletion(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_ask_close(const posting_ask_run *run, const publications_record *record, uint8_t reason);
+bool posting_ask_leave_to_person(const posting_ask_run *run, const publications_record *record, uint8_t reason);
 bool posting_ask_close_on_word(const posting_ask_run *run, const publications_record *record);
 uint32_t posting_ask_settle(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words);
 bool posting_ask_refuse_unclear(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);

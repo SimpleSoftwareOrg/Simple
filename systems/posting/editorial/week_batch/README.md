@@ -20,6 +20,8 @@ data, no I/O, and no clock read.
   scheduled post in every state: it blocks nothing, is not held, releases no batch and gets no due second. `pub_follow` sends the edit
   on the approval. The answer to `approve` uses the same question. Without the edit right nothing is
   sent while the old post is online, so it holds up nothing either; once the old post is down the new text is a post like any other.
+- An approved post of which a look once found a possible match (`posting_content_is_planned_by_hand`) is neither held nor planned, and not counted: while
+  the match is open it could be online twice, and after the answer a person calls `schedule`. This ends when a later send of it was answered.
 - When no blocking post remains, all approved posts of that channel and week are released together: each gets an
   `editorial.post_scheduled` whose due second comes from `rules_schedule_post` (quiet days, cadence order, lead
   time, slots), or else is the next free time: the first day from today to the event's day that is not quiet, has room
@@ -73,5 +75,5 @@ planned. `week_batch_state` is 16,400 bytes
 - `src/week_batch_plan.c` — the due second of one post: deadline, cadence, next free time, daily limit.
 - `src/week_batch_outlook.c` — the same plan as an answer for a person.
 - `src/week_batch_on.c` — handlers for post, rule, and clock events.
-- `src/week_batch_glue.c` — selector, fold thunks, reads, module descriptor.
+- `src/week_batch_glue.c` — selector, fold thunks, reads (posts, rules, its own records, `posting.content`), module descriptor.
 - `tests/` — release, boundary, liveness, outlook, capacity, state refusal, query refusal, handler refusal, and fuzz tests.

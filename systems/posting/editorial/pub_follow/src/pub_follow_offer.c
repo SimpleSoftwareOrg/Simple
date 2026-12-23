@@ -95,7 +95,7 @@ bool pub_follow_channel_can(const ev_view *view, const pub_follow_action *action
 
 static const char *words_of_hold(pub_follow_hold hold) {
     if (hold == PUB_FOLLOW_HOLD_NONE) return "the post was withdrawn, lost its approval or has a newer text";
-    if (hold == PUB_FOLLOW_HOLD_TYPED) return "the number of the message was typed by hand";
+    if (hold == PUB_FOLLOW_HOLD_TYPED) return "the number of the message was typed by hand or found by a look";
     if (hold == PUB_FOLLOW_HOLD_CHANNEL) return "this channel can no longer change a message";
     return "this channel has another destination since then";
 }

@@ -156,7 +156,7 @@ static const pub_follow_action *pub_follow_action_before(const pub_follow_state 
     return pub_follow_action_for(follow, action->old_pub_id, action->channel);
 }
 
-static core_str_t pub_follow_live_remote(const ev_view *view, const editorial_pub_live *event) {
+core_str_t pub_follow_live_remote(const ev_view *view, const editorial_pub_live *event) {
     uint32_t bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &bytes);
     if (tail == NULL || bytes < event->remote_id_bytes) return (core_str_t){NULL, 0};

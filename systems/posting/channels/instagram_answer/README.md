@@ -16,6 +16,9 @@ below the 2,000-line limit; the module includes `instagram_answer.h` and calls `
   valid id, a UTC time at or after the target, and a caption equal to the short target or starting with the 64-byte
   target prefix. With `by_name` only the id of this publication matches. Ids of other publications never match, and 10 rows
   without a match are unsure. With `is_moved` (the route has another user than at the send) every listing is unsure.
+  Two items with different ids that match, or one that may belong to another publication
+  (`CHAN_WHOSE_MAYBE`), are unsure without an id. One match is a possible match, never proof: see `../../editorial/publications`,
+  "Who gave the number".
 - `CHECK` step 0, ref `"quota"`, 2xx: JSON quota object (`quota_usage`, `config.quota_total`). `error_code` is the
   usage and `expires_in_s` is the total.
 - Any non-2xx: JSON `"error"` object. `190` is auth; `4`, `17`, `32`, `613`, `429`, `9` with `2207042` are limited;

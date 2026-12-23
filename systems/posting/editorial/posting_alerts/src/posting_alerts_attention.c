@@ -54,6 +54,7 @@ void posting_alerts_list_on_pub_attention(posting_alerts_state *state, const ev_
 static uint8_t reason_of_follow(uint8_t reason) {
     if (reason == EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED) return POSTING_ALERT_REASON_CHANGE_REFUSED;
     if (reason == EDITORIAL_FOLLOW_ALERT_PLACE_MOVED) return POSTING_ALERT_REASON_PLACE_MOVED;
+    if (reason == EDITORIAL_FOLLOW_ALERT_POSSIBLE) return POSTING_ALERT_REASON_POSSIBLE;
     return reason == EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE ? POSTING_ALERT_REASON_CANNOT_DELETE : reason;
 }
 
@@ -79,6 +80,11 @@ static void settle_lost_plan(posting_alerts_state *state, const uint8_t post_id[
     posting_alerts_close_subject(state, POSTING_ALERT_APPROVAL_LOST, post_id);
 }
 
+static bool is_match_open(const posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    const posting_alert_record *open = posting_alerts_record_of(state, POSTING_ALERT_PUB_ATTENTION, pub_id);
+    return open != NULL && open->reason == POSTING_ALERT_REASON_POSSIBLE;
+}
+
 static void settle_replaced(posting_alerts_state *state, const editorial_pub_follow_closed *event) {
     posting_alerts_close_subject(state, POSTING_ALERT_POST_GONE, event->pub_id);
     settle_lost_plan(state, event->post_id);
@@ -94,7 +100,12 @@ static bool closed_is_valid(const editorial_pub_follow_closed *event) {
     if (posting_alerts_zero(event->pub_id, EDITORIAL_ID_BYTES) || posting_alerts_zero(event->post_id, EDITORIAL_ID_BYTES)) return false;
     if (event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX) return false;
     if (event->reason < EDITORIAL_FOLLOW_CLOSED_SUPERSEDED || event->reason > EDITORIAL_FOLLOW_CLOSED_MAX) return false;
-    return event->reason != EDITORIAL_FOLLOW_CLOSED_UNUSED && posting_alerts_zero(event->reserved, sizeof event->reserved);
+    return posting_alerts_zero(event->reserved, sizeof event->reserved);
+}
+
+static void settle_closed(posting_alerts_state *state, const ev_head *head, const editorial_pub_follow_closed *event) {
+    if (event->reason == EDITORIAL_FOLLOW_CLOSED_SUPERSEDED) settle_replaced(state, event);
+    else if (!is_match_open(state, event->pub_id)) posting_alerts_raise_gone(state, head, event->pub_id);
 }
 
 void posting_alerts_list_on_follow_closed(posting_alerts_state *state, const ev_head *head,
@@ -107,9 +118,9 @@ void posting_alerts_list_on_follow_closed(posting_alerts_state *state, const ev_
         close_question(state, event->pub_id);
         return;
     }
+    settle_closed(state, head, event);
+    if (event->reason == EDITORIAL_FOLLOW_CLOSED_NOT_THIS) posting_plans_let_go(&state->plans, event->pub_id);
     posting_alerts_close_subject(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id);
     posting_alerts_close_subject(state, POSTING_ALERT_UNKNOWN_GAVE_UP, event->pub_id);
     posting_alerts_close_subject(state, POSTING_ALERT_PUB_WAIT, event->pub_id);
-    if (event->reason == EDITORIAL_FOLLOW_CLOSED_WITHDRAWN) posting_alerts_raise_gone(state, head, event->pub_id);
-    else settle_replaced(state, event);
 }

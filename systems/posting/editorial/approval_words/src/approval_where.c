@@ -1,4 +1,5 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/resolve_words/resolve_words.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
@@ -49,7 +50,7 @@ void approval_words_goes_to(posting_view_buf *buf, const posting_content_approva
 }
 
 void approval_words_by_hand(posting_view_buf *buf, core_str_t number) {
-    posting_view_buf_cstr(buf, "; Simple has changed nothing: the number of the message online was typed by hand. ");
+    posting_view_buf_cstr(buf, "; Simple has changed nothing: the number of the message online was typed by hand or found by a look. ");
     posting_view_put_look_first(buf, number, POSTING_LINES_LOOK_SENTENCE);
     posting_view_buf_cstr(buf, "change it there by hand and call resolve as `alerts` says");
 }
@@ -65,8 +66,15 @@ void approval_words_beside(posting_view_buf *buf, const pub_follow_next *next) {
     posting_view_buf_plain(buf, next->own.ptr, next->own.len);
     posting_view_buf_cstr(buf, "; message ");
     posting_view_buf_plain(buf, next->beside.ptr, next->beside.len);
-    posting_view_buf_cstr(buf, " is online too: its number was typed by hand, so Simple does not change it. If it is an old copy of this post, delete it"
-                               " there by hand; if it is not, leave it alone. Then call resolve as `alerts` says");
+    posting_view_buf_cstr(buf, " is online too: its number was typed by hand or found by a look, so Simple does not change it. If it is an old copy of"
+                               " this post, delete it there by hand; if it is not, leave it alone. Then call resolve as `alerts` says");
+}
+
+void approval_words_match(posting_view_buf *buf, const char *lead, const approval_words_post *post, const posting_content_approval *found) {
+    resolve_words_match_first(buf, lead, posting_content_open_match(post->content, post->post_id));
+    if (found->is_live != 0) return;
+    posting_view_buf_cstr(buf, " After \"not_online\" this text can be scheduled: it ");
+    approval_words_goes_to(buf, found);
 }
 
 bool approval_words_hidden_online(const approval_words_post *post, const posting_content_approval *found) {
@@ -76,6 +84,10 @@ bool approval_words_hidden_online(const approval_words_post *post, const posting
 
 void approval_words_hidden(posting_view_buf *buf, const approval_words_post *post) {
     const bool is_ours = post->next.typed.len == 0 && post->next.is_moved == 0;
+    if (posting_content_open_match(post->content, post->post_id) != NULL) {
+        posting_view_buf_cstr(buf, "the event is hidden in the calendar; whether this post is still online is the question about the message above");
+        return;
+    }
     posting_view_buf_cstr(buf, "the event is hidden in the calendar, but this post is still online. To take it down, ");
     if (!is_ours || !sent_place_channel_can(post->content, post->channel, EDITORIAL_CHAN_CAN_DELETE)) {
         posting_view_buf_cstr(buf, "delete it there by hand, then ");
@@ -84,6 +96,10 @@ void approval_words_hidden(posting_view_buf *buf, const approval_words_post *pos
 }
 
 static void put_approved_for(posting_view_buf *buf, const approval_words_post *post, const posting_content_approval *found) {
+    if (posting_content_open_match(post->content, post->post_id) != NULL) {
+        approval_words_match(buf, "; it waits for one question and does not go out before that: ", post, found);
+        return;
+    }
     if (found->edits_live != 0 && post->next.typed.len > 0u) {
         approval_words_by_hand(buf, post->next.typed);
         return;

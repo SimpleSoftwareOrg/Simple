@@ -102,7 +102,7 @@ static void reported_waits(ctest_t *test, const reported_case *story) {
     CHECK(test, reported_push(story) && club_life_pass(CLUB_LIFE_HOUR_S * 3u));
     CHECK_EQ_U64(test, club_life_twins_online(CLUB_LIFE_THIS_WEEK), 1);
     CHECK_EQ_U64(test, club_life_twins_text(reported_new_words), 0);
-    CHECK(test, reported_one_alert("the old post is still online, so the new text was not sent"));
+    CHECK(test, reported_one_alert("neither changes nor deletes it, and the new text was not sent"));
     CHECK(test, club_life_advice_follow_all(REPORTED_STEPS, false));
     reported_ends_well(test);
 }

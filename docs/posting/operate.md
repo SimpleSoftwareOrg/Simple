@@ -491,7 +491,7 @@ is being sent, the deletion waits for its end and then follows by itself. That s
 ### When the channel's answer was lost
 
 A call can end without an answer. Then nobody knows whether the message is online, and Simple never sends it a second time on
-its own. Google, Facebook and Instagram are looked at first; when that does not settle it, and at once on Telegram, `alerts`,
+its own. Google, Facebook and Instagram are looked at first (see "When a look finds a message that may be the post"); when that does not settle it, and at once on Telegram, `alerts`,
 `waiting`, `waiting_all` and `show` name the action `resolve`, the first three with the `pub_id`. An approver does this:
 
 1. Call `resolve` with the `pub_id` alone. It changes nothing and says which channel to open, near which time to look, and how the
@@ -502,7 +502,7 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
 
 | `outcome` | When | What happens |
 |---|---|---|
-| `online` | The message is there | The post is live. Give `message` (its number; Telegram: digits only) or `url`. Simple never changes or deletes a message whose number was typed by hand, because it does not look whether that number is right (see "A message whose number was typed by hand"). Without a number it can do neither either, and the answer says so. The same holds when the channel has another destination by now: change or delete the message by hand |
+| `online` | The message is there | The post is live. Give `message` (its number; Telegram: digits only) or `url`. Simple never changes or deletes a message whose number was typed by hand or found by a look (see "A message whose number was typed by hand"). Without a number it can do neither either, and the answer says so. The same holds when the channel has another destination by now: change or delete the message by hand |
 | `send_again` | It is not there and shall go out | It goes out once more, at once, or at its time when that is still ahead. The approval, the pictures, the missed limit and the event's start are checked anew, with the same sentences as `schedule` |
 | `not_online` | It is not there and nothing shall be sent | The publication is closed. To post it later: `withdraw`, `edit`, `approve`, `schedule`. Once the event has begun there is nothing more to do, and the answer says so |
 
@@ -510,7 +510,7 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
   looked, and the answer says so. The new text then goes out as a new post. If the old one is still there, two posts are online, and
   Simple does not notice it by itself, because a look at the channel knows only the newest version of a post.
 - **When the system reports the old post as online after all,** there is one alert with its number. As long as the new text has not
-  gone out, it is stopped: approve the new text (after `edit`, when the alert says so) and it replaces the old one, or call `withdraw`.
+  gone out, it is stopped: the alert says how to answer (see the next section), and Simple itself changes and deletes nothing.
   When the new one is out or on its way, the alert says that two posts are online: delete the old one by hand, then call `resolve` with
   its `pub_id` and `not_online`.
 - The first answer counts. A second one, by the same or another person, is refused and changes nothing.
@@ -534,6 +534,33 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
   `not_online`. Do not call `withdraw`, because that takes down the new text.
 - **`resolve` on a message that was to be deleted** says why it stays and what to do. `online` changes nothing there, and the alert stays.
   `not_online` closes it on your word when a new text is approved or online; otherwise `withdraw` closes it.
+
+### When a look finds a message that may be the post
+
+After a lost answer Simple looks at Google, Facebook and Instagram for a post with the same text or title and time. One that fits is a
+**possible match**: a person may have posted the same text by hand. Only a number that the service gave as the answer to Simple's own call
+is Simple's own. So a match is never changed or deleted by Simple, and as long as it is there nothing is sent a second time.
+
+One alert says `a look found a message that may be this post`, with its number (`message=`), the beginning of the text
+(`begins=`) and when it was found (`found=`). The staff chat gets the same alert without number and text. An approver looks at the
+message and calls `resolve` with the `pub_id` of the alert, also after the event's start:
+
+| What it is | `outcome` | Then |
+|---|---|---|
+| It is this post | `online` | The number counts as typed by hand. When the post has changed since, correct the message there by hand first |
+| It is not this post | `not_online` | Leave the message alone. Simple says nothing more about it. The answer says how to post the text after all |
+| It is this post and shall not stay | `not_online` | Delete the message there by hand first |
+
+- When the event or the text changes while the match is open or confirmed, the alert says once that the message has to be corrected by hand.
+- While the match is open, `approve` takes a new text and says that it waits for this question, and `schedule` (also `at=now`) is refused with the
+  same question. After `not_online`, `schedule` sends the approved text as a new post. After `online`, `alerts` asks to correct the message by hand.
+- The weekly batch never plans such a post, neither while the match is open nor after the answer: a person calls `schedule`,
+  and the answer to `approve` says so.
+- On Instagram `message` is the number of the post, digits only, not the link. Without `message`, `online` keeps the number that the look found.
+- A message that was refused with `not_online` stays refused: later looks see it, close no alert and never take it for this post again.
+- When the post was withdrawn, delete the message by hand if it is this post, then answer `not_online`.
+- When two messages fit, Simple takes none: the post stays unclear, and `alerts` asks as for any lost answer.
+- Telegram and Viber cannot be looked at.
 
 ### When the channel refuses to change or delete a message
 
@@ -559,7 +586,7 @@ the line `refused:` of `show` name the step.
 - **A refused correction** has an alert with `action=resolve pub_id=...`. Either correct the text there by hand and call `resolve`
   with outcome `online`: the approved text then counts as the one online, and nothing is sent. Or call `withdraw` to take the
   post down, then `edit`, `approve` and `schedule` it: it goes out as a new post.
-- **A message whose number was typed by hand** (`resolve` with `message` or `url`) is neither changed nor deleted by Simple, on any channel:
+- **A message whose number was typed by hand** (`resolve` with `message` or `url`) **or found by a look** is neither changed nor deleted by Simple, on any channel:
   it may be a message of somebody else.
   - New text: approve it. The answer and the alert say `Simple has changed nothing`. Look first
     whether that number really is this post: if it is not, leave that message alone and find this post on the channel. Change it there by hand,

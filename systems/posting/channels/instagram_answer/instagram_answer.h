@@ -143,9 +143,11 @@ typedef struct instagram_list_walk {
     uint8_t had_unsure;
     uint8_t found;
     uint8_t expect;
-    uint8_t reserved;
+    uint8_t is_own;
     chan_whose_look look;
     uint32_t rows;
+    uint8_t is_doubtful;
+    uint8_t reserved[3];
 } instagram_list_walk;
 
 typedef struct instagram_parse_scratch {

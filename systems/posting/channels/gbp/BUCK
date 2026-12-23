@@ -45,6 +45,7 @@ c_library(
     deps = [
         "//lib/fmt/jlex:jlex",
         "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/sha256:sha256",
     ],
     exported_deps = [
         "//systems/posting/channels/gbp_common:gbp_common",
@@ -214,7 +215,7 @@ c_fuzz(
 c_test(
     name = "gbp_parse_list_test",
     srcs = ["tests/gbp_parse_list_test.c"],
-    deps = [":parse_bench"],
+    deps = [":parse_bench", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(

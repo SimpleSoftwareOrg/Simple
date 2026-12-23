@@ -10,10 +10,14 @@ events: `posting_content` keeps the two tables and calls these functions.
 - `posting_book_count`: how many rows are used, and how many publications are final.
 - `posting_book_note_live` marks the post of a publication that is online: its text of now, or an older one.
 - `posting_book_set_number` replaces the number of the message; one that is too long changes nothing.
+- `posting_book_take_live`: what `pub_live` says (`posting_book_seen`). A number of a look (`is_match`) is a possible match, unless Simple's own call
+  was answered (`is_sent_number`); a look never replaces a number that is there, except by its other spelling. A look opens a closed
+  publication again, but not one whose match a person refused (`is_refused`). `was_match` stays when the match is settled.
+  The answer to a change (`due_utc` 0) is no look: a change has the mark of the message it changes, from `editorial.pub_follow_op`.
 - `posting_book_place_post`: the row of a known post, else a free row, else the oldest stale, rejected or withdrawn post,
   else the oldest post. A post with a publication that is not final keeps its row; past the table when every post has one.
 - `posting_book_place_pub`: the row of a known publication, else a free row, else the oldest failed one, else the oldest
-  final one; past the table when none is final.
+  final one that is no open match (it stops a second send), else the oldest final one; past the table when none is final.
 - `posting_book_is_unclear`: the answer to this send was lost, or (`with_answer`) it is known to the channel and not yet told, or a
   worker of a desk run holds it. `posting_book_other_send`: such a publication of another revision of the post, or `NULL`.
 - `posting_book_online`: the publication is live and was not closed as deleted by hand (`is_closed`).

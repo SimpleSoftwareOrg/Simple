@@ -8,6 +8,7 @@ static void club_life_pairs_unclear_facebook_sent_unheard_then_withdrawn_refused
         .gap = CLUB_LIFE_PAIRS_LOST,
         .second = CLUB_LIFE_PAIRS_WITHDRAW,
         .answers = CLUB_LIFE_PAIRS_REFUSED,
+        .calls_nothing = true,
     };
     CHECK_EQ_U64(test, club_life_pairs_play(CLUB_LIFE_TWINS_FACEBOOK, &set), 0);
 }
@@ -18,6 +19,7 @@ static void club_life_pairs_unclear_facebook_sent_unheard_then_withdrawn_lost(ct
         .gap = CLUB_LIFE_PAIRS_LOST,
         .second = CLUB_LIFE_PAIRS_WITHDRAW,
         .answers = CLUB_LIFE_PAIRS_NOT_DONE_UNHEARD,
+        .calls_nothing = true,
     };
     CHECK_EQ_U64(test, club_life_pairs_play(CLUB_LIFE_TWINS_FACEBOOK, &set), 0);
 }
@@ -28,6 +30,7 @@ static void club_life_pairs_unclear_facebook_sent_unheard_then_moved_well(ctest_
         .gap = CLUB_LIFE_PAIRS_LOST,
         .second = CLUB_LIFE_PAIRS_MOVE,
         .answers = CLUB_LIFE_PAIRS_WELL,
+        .calls_nothing = true,
     };
     CHECK_EQ_U64(test, club_life_pairs_play(CLUB_LIFE_TWINS_FACEBOOK, &set), 0);
 }
@@ -38,6 +41,7 @@ static void club_life_pairs_unclear_facebook_sent_unheard_then_moved_refused(cte
         .gap = CLUB_LIFE_PAIRS_LOST,
         .second = CLUB_LIFE_PAIRS_MOVE,
         .answers = CLUB_LIFE_PAIRS_REFUSED,
+        .calls_nothing = true,
     };
     CHECK_EQ_U64(test, club_life_pairs_play(CLUB_LIFE_TWINS_FACEBOOK, &set), 0);
 }
@@ -48,6 +52,7 @@ static void club_life_pairs_unclear_facebook_sent_unheard_then_moved_unheard(cte
         .gap = CLUB_LIFE_PAIRS_LOST,
         .second = CLUB_LIFE_PAIRS_MOVE,
         .answers = CLUB_LIFE_PAIRS_DONE_UNHEARD,
+        .calls_nothing = true,
     };
     CHECK_EQ_U64(test, club_life_pairs_play(CLUB_LIFE_TWINS_FACEBOOK, &set), 0);
 }
@@ -58,6 +63,7 @@ static void club_life_pairs_unclear_facebook_sent_unheard_then_moved_lost(ctest_
         .gap = CLUB_LIFE_PAIRS_LOST,
         .second = CLUB_LIFE_PAIRS_MOVE,
         .answers = CLUB_LIFE_PAIRS_NOT_DONE_UNHEARD,
+        .calls_nothing = true,
     };
     CHECK_EQ_U64(test, club_life_pairs_play(CLUB_LIFE_TWINS_FACEBOOK, &set), 0);
 }
@@ -68,6 +74,7 @@ static void club_life_pairs_unclear_facebook_sent_unheard_looked_then_edited_wel
         .gap = CLUB_LIFE_PAIRS_LOOK,
         .second = CLUB_LIFE_PAIRS_EDIT,
         .answers = CLUB_LIFE_PAIRS_WELL,
+        .calls_nothing = true,
     };
     CHECK_EQ_U64(test, club_life_pairs_play(CLUB_LIFE_TWINS_FACEBOOK, &set), 0);
 }
@@ -78,6 +85,7 @@ static void club_life_pairs_unclear_facebook_sent_unheard_looked_then_edited_unh
         .gap = CLUB_LIFE_PAIRS_LOOK,
         .second = CLUB_LIFE_PAIRS_EDIT,
         .answers = CLUB_LIFE_PAIRS_DONE_UNHEARD,
+        .calls_nothing = true,
     };
     CHECK_EQ_U64(test, club_life_pairs_play(CLUB_LIFE_TWINS_FACEBOOK, &set), 0);
 }
@@ -88,6 +96,7 @@ static void club_life_pairs_unclear_facebook_sent_unheard_looked_then_edited_los
         .gap = CLUB_LIFE_PAIRS_LOOK,
         .second = CLUB_LIFE_PAIRS_EDIT,
         .answers = CLUB_LIFE_PAIRS_NOT_DONE_UNHEARD,
+        .calls_nothing = true,
     };
     CHECK_EQ_U64(test, club_life_pairs_play(CLUB_LIFE_TWINS_FACEBOOK, &set), 0);
 }
@@ -98,6 +107,7 @@ static void club_life_pairs_unclear_facebook_sent_unheard_looked_then_withdrawn_
         .gap = CLUB_LIFE_PAIRS_LOOK,
         .second = CLUB_LIFE_PAIRS_WITHDRAW,
         .answers = CLUB_LIFE_PAIRS_WELL,
+        .calls_nothing = true,
     };
     CHECK_EQ_U64(test, club_life_pairs_play(CLUB_LIFE_TWINS_FACEBOOK, &set), 0);
 }
@@ -108,6 +118,7 @@ static void club_life_pairs_unclear_facebook_sent_unheard_looked_then_withdrawn_
         .gap = CLUB_LIFE_PAIRS_LOOK,
         .second = CLUB_LIFE_PAIRS_WITHDRAW,
         .answers = CLUB_LIFE_PAIRS_REFUSED,
+        .calls_nothing = true,
     };
     CHECK_EQ_U64(test, club_life_pairs_play(CLUB_LIFE_TWINS_FACEBOOK, &set), 0);
 }
@@ -118,6 +129,7 @@ static void club_life_pairs_unclear_facebook_sent_unheard_looked_then_withdrawn_
         .gap = CLUB_LIFE_PAIRS_LOOK,
         .second = CLUB_LIFE_PAIRS_WITHDRAW,
         .answers = CLUB_LIFE_PAIRS_DONE_UNHEARD,
+        .calls_nothing = true,
     };
     CHECK_EQ_U64(test, club_life_pairs_play(CLUB_LIFE_TWINS_FACEBOOK, &set), 0);
 }
@@ -128,6 +140,7 @@ static void club_life_pairs_unclear_facebook_sent_unheard_looked_then_withdrawn_
         .gap = CLUB_LIFE_PAIRS_LOOK,
         .second = CLUB_LIFE_PAIRS_WITHDRAW,
         .answers = CLUB_LIFE_PAIRS_NOT_DONE_UNHEARD,
+        .calls_nothing = true,
     };
     CHECK_EQ_U64(test, club_life_pairs_play(CLUB_LIFE_TWINS_FACEBOOK, &set), 0);
 }

@@ -80,6 +80,13 @@ const posting_plan *posting_plans_is_live(posting_plans *plans, const uint8_t pu
     return NULL;
 }
 
+void posting_plans_let_go(posting_plans *plans, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    for (uint32_t slot = 0; slot < plans->count && slot < POSTING_PLANS_CAP; slot++) {
+        posting_plan *plan = &plans->rows[slot];
+        if (memcmp(plan->pub_id, pub_id, EDITORIAL_ID_BYTES) == 0) memset(plan->pub_id, 0, sizeof plan->pub_id);
+    }
+}
+
 const posting_plan *posting_plans_gone(posting_plans *plans, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
     for (uint32_t slot = 0; slot < plans->count && slot < POSTING_PLANS_CAP; slot++) {
         posting_plan *plan = &plans->rows[slot];

@@ -14,7 +14,8 @@ typedef struct number_step {
     uint8_t is_typed;
     uint8_t post;
     uint8_t channel;
-    uint8_t reserved[2];
+    uint8_t is_found;
+    uint8_t reserved;
 } number_step;
 
 typedef struct number_end {
@@ -22,27 +23,38 @@ typedef struct number_end {
     char number[NUMBER_BYTES];
 } number_end;
 
-static const number_step number_own[][NUMBER_STEPS] = {
-    {{"live7", 1, 0, NUMBER_ANSWER, 0, 1, 1, {0}}, {"live7", 2, 1, NUMBER_ANSWER, 0, 1, 1, {0}}, {"live7", 3, 1, NUMBER_LOOK, 0, 1, 1, {0}},
-     {"live7", 4, 1, NUMBER_PERSON, 0, 1, 1, {0}}, {"live7", 5, 1, NUMBER_ANSWER, 0, 1, 1, {0}}},
-    {{"live7", 1, 0, NUMBER_LOOK, 0, 1, 1, {0}}, {"live7", 2, 1, NUMBER_ANSWER, 0, 1, 1, {0}}, {"live7", 3, 1, NUMBER_ANSWER, 0, 1, 1, {0}}},
-    {{"live4", 1, 0, NUMBER_PERSON, 1, 1, 1, {0}}, {"live7", 2, 0, NUMBER_LOOK, 0, 1, 1, {0}}, {"live7", 3, 1, NUMBER_ANSWER, 0, 1, 1, {0}},
-     {"live7", 4, 1, NUMBER_PERSON, 0, 1, 1, {0}}},
-    {{"live4", 1, 0, NUMBER_PERSON, 1, 1, 1, {0}}, {"live4", 2, 0, NUMBER_ANSWER, 0, 1, 1, {0}}, {"live4", 3, 1, NUMBER_ANSWER, 0, 1, 1, {0}}},
-    {{"live4", 1, 0, NUMBER_PERSON, 1, 2, 1, {0}}, {"live4", 1, 0, NUMBER_ANSWER, 0, 1, 1, {0}}, {"live4", 2, 1, NUMBER_ANSWER, 0, 1, 1, {0}}},
+typedef struct number_story {
+    number_step steps[NUMBER_STEPS];
+} number_story;
+
+static const number_story number_own[] = {
+    {{{"live7", 1, 0, NUMBER_ANSWER, 0, 1, 1, 0, 0}, {"live7", 2, 1, NUMBER_ANSWER, 0, 1, 1, 0, 0}, {"live7", 3, 1, NUMBER_LOOK, 0, 1, 1, 0, 0},
+     {"live7", 4, 1, NUMBER_PERSON, 0, 1, 1, 0, 0}, {"live7", 5, 1, NUMBER_ANSWER, 0, 1, 1, 0, 0}}},
+    {{{"live4", 1, 0, NUMBER_PERSON, 1, 1, 1, 0, 0}, {"live4", 2, 0, NUMBER_ANSWER, 0, 1, 1, 0, 0}, {"live4", 3, 1, NUMBER_ANSWER, 0, 1, 1, 0, 0}}},
+    {{{"live4", 1, 0, NUMBER_PERSON, 1, 2, 1, 0, 0}, {"live4", 1, 0, NUMBER_ANSWER, 0, 1, 1, 0, 0}, {"live4", 2, 1, NUMBER_ANSWER, 0, 1, 1, 0, 0}}},
 };
 
-static const number_step number_typed[][NUMBER_STEPS] = {
-    {{"live4", 1, 0, NUMBER_PERSON, 1, 1, 1, {0}}, {"live4", 2, 1, NUMBER_ANSWER, 1, 1, 1, {0}}, {"live4", 3, 1, NUMBER_LOOK, 1, 1, 1, {0}},
-     {"live4", 4, 1, NUMBER_PERSON, 1, 1, 1, {0}}, {"place/live4", 5, 1, NUMBER_ANSWER, 1, 1, 1, {0}},
-     {"live6", 6, 1, NUMBER_ANSWER, 1, 1, 1, {0}}},
-    {{"live7", 1, 0, NUMBER_ANSWER, 0, 1, 1, {0}}, {"live9", 2, 1, NUMBER_PERSON, 1, 1, 1, {0}}, {"live9", 3, 1, NUMBER_ANSWER, 1, 1, 1, {0}},
-     {"live8", 4, 0, NUMBER_ANSWER, 0, 1, 1, {0}}, {"live9", 5, 1, NUMBER_ANSWER, 1, 1, 1, {0}}, {"live8", 6, 1, NUMBER_ANSWER, 0, 1, 1, {0}}},
-    {{"live4", 1, 0, NUMBER_PERSON, 1, 1, 1, {0}}, {"live4", 2, 0, NUMBER_LOOK, 1, 1, 1, {0}}, {"live4", 3, 1, NUMBER_ANSWER, 1, 1, 1, {0}}},
-    {{"live7", 1, 0, NUMBER_ANSWER, 0, 1, 1, {0}}, {"live7", 2, 0, NUMBER_PERSON, 1, 1, 1, {0}}, {"live7", 3, 1, NUMBER_ANSWER, 1, 1, 1, {0}}},
-    {{"live7", 1, 0, NUMBER_ANSWER, 0, 2, 1, {0}}, {"live7", 2, 1, NUMBER_PERSON, 1, 1, 1, {0}}, {"live7", 3, 1, NUMBER_ANSWER, 1, 1, 1, {0}}},
-    {{"live7", 1, 0, NUMBER_ANSWER, 0, 1, 2, {0}}, {"live7", 2, 1, NUMBER_PERSON, 1, 1, 1, {0}}, {"live7", 3, 1, NUMBER_ANSWER, 1, 1, 1, {0}}},
-    {{"live7", 5, 0, NUMBER_ANSWER, 0, 1, 1, {0}}, {"live7", 3, 1, NUMBER_PERSON, 1, 1, 1, {0}}},
+static const number_story number_typed[] = {
+    {{{"live4", 1, 0, NUMBER_PERSON, 1, 1, 1, 0, 0}, {"live4", 2, 1, NUMBER_ANSWER, 1, 1, 1, 0, 0}, {"live4", 3, 1, NUMBER_LOOK, 1, 1, 1, 0, 0},
+     {"live4", 4, 1, NUMBER_PERSON, 1, 1, 1, 0, 0}, {"place/live4", 5, 1, NUMBER_ANSWER, 1, 1, 1, 0, 0},
+     {"live6", 6, 1, NUMBER_ANSWER, 1, 1, 1, 1, 0}}},
+    {{{"live7", 1, 0, NUMBER_ANSWER, 0, 1, 1, 0, 0}, {"live9", 2, 1, NUMBER_PERSON, 1, 1, 1, 0, 0}, {"live9", 3, 1, NUMBER_ANSWER, 1, 1, 1, 0, 0},
+     {"live8", 4, 0, NUMBER_ANSWER, 0, 1, 1, 0, 0}, {"live9", 5, 1, NUMBER_ANSWER, 1, 1, 1, 0, 0}, {"live8", 6, 1, NUMBER_ANSWER, 0, 1, 1, 0, 0}}},
+    {{{"live4", 1, 0, NUMBER_PERSON, 1, 1, 1, 0, 0}, {"live4", 2, 0, NUMBER_LOOK, 1, 1, 1, 0, 0}, {"live4", 3, 1, NUMBER_ANSWER, 1, 1, 1, 0, 0}}},
+    {{{"live7", 1, 0, NUMBER_ANSWER, 0, 1, 1, 0, 0}, {"live7", 2, 0, NUMBER_PERSON, 1, 1, 1, 0, 0}, {"live7", 3, 1, NUMBER_ANSWER, 1, 1, 1, 0, 0}}},
+    {{{"live7", 1, 0, NUMBER_ANSWER, 0, 2, 1, 0, 0}, {"live7", 2, 1, NUMBER_PERSON, 1, 1, 1, 0, 0}, {"live7", 3, 1, NUMBER_ANSWER, 1, 1, 1, 0, 0}}},
+    {{{"live7", 1, 0, NUMBER_ANSWER, 0, 1, 2, 0, 0}, {"live7", 2, 1, NUMBER_PERSON, 1, 1, 1, 0, 0}, {"live7", 3, 1, NUMBER_ANSWER, 1, 1, 1, 0, 0}}},
+    {{{"live7", 5, 0, NUMBER_ANSWER, 0, 1, 1, 0, 0}, {"live7", 3, 1, NUMBER_PERSON, 1, 1, 1, 0, 0}}},
+};
+
+static const number_story number_found[] = {
+    {{{"live7", 1, 0, NUMBER_LOOK, 1, 1, 1, 1, 0}, {"live7", 2, 1, NUMBER_ANSWER, 1, 1, 1, 1, 0}, {"live7", 3, 1, NUMBER_LOOK, 1, 1, 1, 1, 0}}},
+    {{{"live4", 1, 0, NUMBER_PERSON, 1, 1, 1, 0, 0}, {"live7", 2, 0, NUMBER_LOOK, 1, 1, 1, 1, 0}, {"place/live7", 3, 1, NUMBER_ANSWER, 1, 1, 1, 1, 0},
+     {"live7", 4, 1, NUMBER_PERSON, 1, 1, 1, 0, 0}, {"live7", 5, 1, NUMBER_ANSWER, 1, 1, 1, 0, 0}}},
+    {{{"live7", 1, 0, NUMBER_LOOK, 1, 1, 1, 1, 0}, {"live8", 2, 0, NUMBER_ANSWER, 0, 1, 1, 0, 0}, {"live8", 3, 1, NUMBER_ANSWER, 0, 1, 1, 0, 0},
+     {"live7", 4, 1, NUMBER_ANSWER, 1, 1, 1, 1, 0}}},
+    {{{"live7", 1, 1, NUMBER_LOOK, 1, 1, 1, 1, 0}}},
+    {{{"live7", 1, 0, NUMBER_ANSWER, 0, 1, 1, 0, 0}, {"live8", 2, 1, NUMBER_ANSWER, 1, 1, 1, 1, 0}, {"live7", 3, 1, NUMBER_ANSWER, 0, 1, 1, 0, 0}}},
 };
 
 static const publications_record *number_record(const number_step *step) {
@@ -77,12 +89,13 @@ static bool number_told(const number_step *step) {
     return bench_seed_to_state(&due, state, 0u) && number_ends(step) && number_live(step);
 }
 
-static void number_story_holds(ctest_t *test, const number_step (*story)[NUMBER_STEPS]) {
+static void number_story_holds(ctest_t *test, const number_story *story) {
     CHECK(test, bench_open());
-    for (uint32_t index = 0; index < NUMBER_STEPS && (*story)[index].number != NULL; index++) {
-        const number_step *step = &(*story)[index];
+    for (uint32_t index = 0; index < NUMBER_STEPS && story->steps[index].number != NULL; index++) {
+        const number_step *step = &story->steps[index];
         CHECK(test, number_told(step));
         CHECK_EQ_U64(test, number_record(step)->is_number_typed, step->is_typed);
+        CHECK_EQ_U64(test, number_record(step)->is_number_found, step->is_found);
         CHECK_EQ_U64(test, number_record(step)->state, EDITORIAL_PUB_LIVE_STATE);
     }
 }
@@ -95,6 +108,11 @@ static void t_number_a_person_gave_stays_typed(ctest_t *test) {
     for (uint32_t index = 0; index < sizeof number_typed / sizeof number_typed[0]; index++) number_story_holds(test, &number_typed[index]);
 }
 
+static void t_number_a_look_found_is_not_its_own(ctest_t *test) {
+    for (uint32_t index = 0; index < sizeof number_found / sizeof number_found[0]; index++) number_story_holds(test, &number_found[index]);
+}
+
 CTEST_SUITE("publications_number",
             {"simple_got_stays_its_own", t_number_simple_got_stays_its_own},
-            {"a_person_gave_stays_typed", t_number_a_person_gave_stays_typed})
+            {"a_person_gave_stays_typed", t_number_a_person_gave_stays_typed},
+            {"a_look_found_is_not_its_own", t_number_a_look_found_is_not_its_own})

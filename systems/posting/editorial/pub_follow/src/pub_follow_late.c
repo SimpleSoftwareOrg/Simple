@@ -20,13 +20,17 @@ static bool pub_follow_told_already(const pub_follow_state *follow, const public
     return pub_follow_action_for(follow, record->pub_id, record->channel) != NULL;
 }
 
-static void pub_follow_tell_changed(const ev_view *view, const publications_record *record, const posts_entry *post, ev_out *out) {
-    editorial_pub_follow_alert alert = {.revision = record->revision, .channel = record->channel};
-    if (record->mode != EDITORIAL_MODE_DESK) return;
-    if (pub_follow_told_already(pub_follow_read_follow(view), record)) return;
-    alert.reason = pub_follow_late_reason(post, record->revision);
-    if (alert.reason == 0) alert.reason = pub_follow_event_reason(view, record->post_id);
-    if (alert.reason == 0) return;
+static uint8_t pub_follow_changed_reason(const ev_view *view, const publications_record *record, const posts_entry *post) {
+    uint8_t reason;
+    if (record->mode != EDITORIAL_MODE_DESK && record->is_number_found == 0) return 0;
+    if (pub_follow_told_already(pub_follow_read_follow(view), record)) return 0;
+    reason = pub_follow_late_reason(post, record->revision);
+    return reason != 0 ? reason : pub_follow_event_reason(view, record->post_id);
+}
+
+static void pub_follow_send_alert(const publications_record *record, const posts_entry *post, uint8_t reason, ev_out *out) {
+    editorial_pub_follow_alert alert = {.revision = record->revision, .channel = record->channel, .reason = reason};
+    if (reason == 0) return;
     memcpy(alert.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
     memcpy(alert.post_id, record->post_id, EDITORIAL_ID_BYTES);
     memcpy(alert.event_id, post->event_id, EDITORIAL_ID_BYTES);
@@ -41,6 +45,11 @@ bool pub_follow_is_found(const pub_follow_state *state, const editorial_pub_live
     return action == NULL || action->operation != CHANNELS_OP_DELETE;
 }
 
+static bool pub_follow_is_seen_again(const pub_follow_state *state, const publications_record *record, const editorial_pub_live *event) {
+    if (record->is_number_found == 0 || record->state != EDITORIAL_PUB_LIVE_STATE) return false;
+    return event->actor == EDITORIAL_PUB_ACTOR_SYSTEM && !pub_follow_is_found(state, event);
+}
+
 static bool pub_follow_is_planned(const posts_entry *post) {
     return post->state == EDITORIAL_POST_APPROVED_STATE || post->state == EDITORIAL_POST_SCHEDULED_STATE;
 }
@@ -51,17 +60,11 @@ static void pub_follow_stop_new_send(const ev_head *head, const posts_entry *pos
     (void)pub_follow_emit_post_stale(out, &stale);
 }
 
-static void pub_follow_tell_found(const ev_view *view, const ev_head *head, const publications_record *record, ev_out *out) {
+static uint8_t pub_follow_found_reason(const ev_view *view, const ev_head *head, const publications_record *record, ev_out *out) {
     const posts_entry *post = posts_find(pub_follow_read_posts(view), record->post_id);
-    editorial_pub_follow_alert alert = {.revision = record->revision, .channel = record->channel,
-                                        .reason = EDITORIAL_FOLLOW_ALERT_CHANGED};
-    bool is_out = pub_follow_newer_is_out(pub_follow_read_follow(view), pub_follow_read_publications(view), record);
-    if (post->state == EDITORIAL_POST_WITHDRAWN_STATE) alert.reason = EDITORIAL_FOLLOW_ALERT_PERSON;
+    const bool is_out = pub_follow_newer_is_out(pub_follow_read_follow(view), pub_follow_read_publications(view), record);
     if (!is_out && pub_follow_is_planned(post)) pub_follow_stop_new_send(head, post, out);
-    memcpy(alert.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
-    memcpy(alert.post_id, record->post_id, EDITORIAL_ID_BYTES);
-    memcpy(alert.event_id, post->event_id, EDITORIAL_ID_BYTES);
-    (void)pub_follow_emit_pub_follow_alert(out, &alert);
+    return post->state == EDITORIAL_POST_WITHDRAWN_STATE ? EDITORIAL_FOLLOW_ALERT_PERSON : EDITORIAL_FOLLOW_ALERT_CHANGED;
 }
 
 void pub_follow_tell_late(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out) {
@@ -69,12 +72,14 @@ void pub_follow_tell_late(const ev_view *view, const ev_head *head, const editor
     const posts_state *posts = pub_follow_read_posts(view);
     const publications_record *record = book == NULL ? NULL : publications_by_id(book, event->pub_id);
     const posts_entry *post = record == NULL || posts == NULL ? NULL : posts_find(posts, record->post_id);
-    if (post == NULL) return;
+    if (post == NULL || pub_follow_is_seen_again(pub_follow_read_follow(view), record, event)) return;
     if (pub_follow_is_found(pub_follow_read_follow(view), event)) {
-        pub_follow_tell_found(view, head, record, out);
+        pub_follow_send_alert(record, post, pub_follow_found_reason(view, head, record, out), out);
+    } else if (publications_first_found(book, record, event->actor, pub_follow_live_remote(view, event))) {
+        pub_follow_send_alert(record, post, EDITORIAL_FOLLOW_ALERT_POSSIBLE, out);
     } else if (post->state == EDITORIAL_POST_WITHDRAWN_STATE) {
         pub_follow_withdraw_late(view, event, post, out);
     } else {
-        pub_follow_tell_changed(view, record, post, out);
+        pub_follow_send_alert(record, post, pub_follow_changed_reason(view, record, post), out);
     }
 }

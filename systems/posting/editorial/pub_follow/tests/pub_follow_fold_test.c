@@ -433,7 +433,7 @@ static void t_fold_a_refused_change_of_a_message_that_has_to_go_is_closed(ctest_
     memcpy(alert.post_id, change.post_id, EDITORIAL_ID_BYTES);
     for (uint8_t reason = EDITORIAL_FOLLOW_ALERT_CHANGED; reason <= EDITORIAL_FOLLOW_ALERT_MAX; reason++) {
         bool has_to_go = reason == EDITORIAL_FOLLOW_ALERT_REMOVED || reason == EDITORIAL_FOLLOW_ALERT_CANCELLED || reason == EDITORIAL_FOLLOW_ALERT_PERSON ||
-                          reason >= EDITORIAL_FOLLOW_ALERT_PLACE_MOVED;
+                          (reason >= EDITORIAL_FOLLOW_ALERT_PLACE_MOVED && reason != EDITORIAL_FOLLOW_ALERT_POSSIBLE);
         alert.reason = reason;
         pub_follow_init(&fold_state);
         CHECK(test, fold_op(&fold_state, &change, "remote") && fold_change_ended(&change, 4u));

@@ -1,5 +1,6 @@
 #include "apps/club/app/tests/club_life_twins.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -13,6 +14,9 @@ enum {
     LIFE_TWINS_GENERAL_CALLS = 14,
     LIFE_TWINS_FIRST_DAY = 5,
     LIFE_TWINS_WEEK_DAYS = 7,
+    LIFE_TWINS_HOURS = 8,
+    LIFE_TWINS_ZONE_H = 2,
+    LIFE_TWINS_DAY_H = 24,
     LIFE_TWINS_EVENING_S = 36000,
     LIFE_TWINS_NIGHT_S = 28800,
     LIFE_TWINS_ARGUMENTS = 256,
@@ -282,6 +286,14 @@ static void life_twins_plain(const char *text, const life_twins_shown *shown) {
     shown->body[used] = '\0';
 }
 
+static bool life_twins_correct_time(const life_twins_shown *shown) {
+    const uint32_t number = strstr(shown->body, life_twins_bands[CLUB_LIFE_LAST_WEEK]) != NULL ? CLUB_LIFE_LAST_WEEK : CLUB_LIFE_THIS_WEEK;
+    const int64_t hour = (life_twins_words[number].start_utc / CLUB_LIFE_HOUR_S + LIFE_TWINS_ZONE_H) % LIFE_TWINS_DAY_H;
+    char hours[LIFE_TWINS_HOURS];
+    (void)snprintf(hours, sizeof hours, "%" PRId64 ",", hour);
+    return life_twins_swap(shown, "\"startTime\":{\"hours\":", hours);
+}
+
 void club_life_twins_told(const char *hours, const char *title) {
     (void)snprintf(life_twins_told_hours, sizeof life_twins_told_hours, "%s", hours);
     (void)snprintf(life_twins_told_title, sizeof life_twins_told_title, "%s", title);
@@ -300,7 +312,8 @@ bool club_life_twins_is_as_told(const char *words) {
 }
 
 static bool life_twins_start_as_told(const life_twins_shown *shown) {
-    return life_twins_told_hours[0] == '\0' || life_twins_swap(shown, "\"startTime\":{\"hours\":", life_twins_told_hours);
+    if (life_twins_told_hours[0] == '\0') return life_twins_correct_time(shown);
+    return life_twins_swap(shown, "\"startTime\":{\"hours\":", life_twins_told_hours);
 }
 
 static bool life_twins_title_as_told(const life_twins_shown *shown, const char *text) {

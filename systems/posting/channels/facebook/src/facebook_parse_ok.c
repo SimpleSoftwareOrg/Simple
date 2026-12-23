@@ -28,7 +28,9 @@ typedef struct check_state {
     bool matched;
     bool saw_unusable;
     uint8_t matched_len;
-    uint8_t pad;
+    bool is_own;
+    bool is_doubtful;
+    uint8_t pad[3];
     uint32_t rows;
     char matched_id[FACEBOOK_DONE_REMOTE_ID_MAX];
 } check_state;
@@ -179,18 +181,26 @@ static bool row_text_matches(const facebook_parse_input *input, const check_row 
     return memcmp(row->msg_prefix, input->prefix, input->prefix_bytes) == 0;
 }
 
+static bool is_matched_row(const check_state *state, const check_row *row) {
+    return state->matched && state->matched_len == row->id_len && memcmp(state->matched_id, row->row_id, row->id_len) == 0;
+}
+
+static bool row_fits(const facebook_parse_input *input, const check_row *row, chan_whose_kind whose, check_state *state) {
+    if (whose == CHAN_WHOSE_OWN) return true;
+    if (!row_is_usable(row) || !text_expected(input)) {
+        state->saw_unusable = true;
+        return false;
+    }
+    return row_text_matches(input, row);
+}
+
 static void judge_row(const facebook_parse_input *input, const check_row *row, check_state *state) {
     core_str_t row_id = {row->row_id, row->id_len};
     chan_whose_kind whose = row->id_len > 0 ? chan_whose_of(&input->look, row_id) : CHAN_WHOSE_OPEN;
-    if (whose == CHAN_WHOSE_OTHER) return;
-    if (whose == CHAN_WHOSE_OPEN) {
-        if (!row_is_usable(row) || !text_expected(input)) {
-            state->saw_unusable = true;
-            return;
-        }
-        if (!row_text_matches(input, row)) return;
-    }
-    if (state->matched) return;
+    if (whose == CHAN_WHOSE_OTHER || state->is_own) return;
+    if (!row_fits(input, row, whose, state) || is_matched_row(state, row)) return;
+    state->is_own = whose == CHAN_WHOSE_OWN;
+    if (whose == CHAN_WHOSE_MAYBE || state->matched) state->is_doubtful = true;
     state->matched = true;
     state->matched_len = row->id_len;
     memcpy(state->matched_id, row->row_id, row->id_len);
@@ -228,12 +238,13 @@ static bool read_data_array(facebook_parse_work *work, const facebook_parse_inpu
 
 static void store_check_verdict(const facebook_parse_input *input, const check_state *state, channels_done_arg *done) {
     bool unread = state->saw_unusable || state->rows >= FACEBOOK_CHECK_ROWS || (!input->by_name && !text_expected(input));
-    if (state->matched) {
+    const bool has_doubt = state->is_doubtful && !state->is_own;
+    if (state->matched && !has_doubt) {
         done->check_verdict = CHANNELS_CHECK_PRESENT;
         done->remote_id_bytes = state->matched_len;
         memcpy(done->remote_id, state->matched_id, state->matched_len);
     } else {
-        done->check_verdict = unread ? CHANNELS_CHECK_UNSURE : CHANNELS_CHECK_ABSENT;
+        done->check_verdict = unread || has_doubt ? CHANNELS_CHECK_UNSURE : CHANNELS_CHECK_ABSENT;
     }
 }
 

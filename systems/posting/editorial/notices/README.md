@@ -80,14 +80,14 @@ While on, the module asks for the clock 120 s after an event that can raise an a
   and invisible characters become one space. Other events have only their date.
 - No text of a post, no id, no address and no words of a platform are in a message. A reason of `alerts` ends at its first field
   (`name=value`), so a number of a message that stands there never comes into the chat. Where a step of `alerts` names a number
-  that was typed by hand, the chat says "the message that Simple knows". How often Simple looked at a waiting post is left out.
+  that was typed by hand or found by a look, the chat says "the message that Simple knows". How often Simple looked at a waiting post is left out.
 
 ## Tests
 
 `notice_words_step_test` compares the step with the rendered `alerts` row for every kind and reason.
 `notices_shown_test` compares the choice and the count with the rows of `alerts`, for every kind, with the event ahead, begun
 and over.
-`notice_words_typed_test` goes over every kind and reason with a number typed by hand, and over the alerts of a look.
+`notice_words_typed_test` goes over every kind and reason with a number typed by hand or found by a look, and over the alerts of a look.
 `notice_words_line_test` covers titles, grouping, counts and the length limit. `notices_choose_test` goes over every kind,
 `notices_first_test` over the first message, `notices_send_test` over storms, limits and a restart, `notices_end_test` over every
 end of a message, `notices_time_test` over quiet hours and both clock changes.

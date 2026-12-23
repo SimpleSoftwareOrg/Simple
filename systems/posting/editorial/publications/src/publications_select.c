@@ -18,6 +18,13 @@ bool publications_unclear(const publications_record *record) {
     if (record->state == EDITORIAL_PUB_UNKNOWN_STATE) return true;
     return record->state == EDITORIAL_PUB_WAITS_PERSON_STATE && record->reason == EDITORIAL_WAIT_UNKNOWN;
 }
+bool publications_is_held_change(const publications_book *book, const posts_entry *entry) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    const publications_record *record;
+    if (book == NULL || !publications_key(entry->post_id, entry->revision, entry->channel, pub_id)) return false;
+    record = publications_by_id(book, pub_id);
+    return record != NULL && record->state == EDITORIAL_PUB_FAILED_STATE && record->due_utc == 0;
+}
 static size_t slot_of_record(const publications_book *book, const publications_record *record) {
     uint32_t count = publications_safe_count(book);
     if (book == NULL || record == NULL) return PUBLICATIONS_NO_SLOT;

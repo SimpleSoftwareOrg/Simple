@@ -90,6 +90,12 @@ void posting_alerts_list_on_pub_due(posting_alerts_state *state, const ev_head *
     posting_alerts_close_subject(state, POSTING_ALERT_POST_FAILED, event->post_id);
 }
 
+static void close_possible(posting_alerts_state *state, const editorial_pub_live *event) {
+    const posting_alert_record *open = posting_alerts_record_of(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id);
+    if (event->actor == EDITORIAL_PUB_ACTOR_SYSTEM || event->remote_id_bytes == 0) return;
+    if (open != NULL && open->reason == POSTING_ALERT_REASON_POSSIBLE) posting_alerts_close_subject(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id);
+}
+
 void posting_alerts_list_on_pub_live(posting_alerts_state *state, const ev_head *head,
                                                const editorial_pub_live *event) {
     const posting_plan *plan;
@@ -100,6 +106,7 @@ void posting_alerts_list_on_pub_live(posting_alerts_state *state, const ev_head 
         return;
     }
     posting_alerts_close_online(state, event->pub_id);
+    close_possible(state, event);
     plan = posting_plans_is_live(&state->plans, event->pub_id);
     if (plan != NULL) posting_alerts_close_subject(state, POSTING_ALERT_APPROVAL_LOST, plan->post_id);
 }

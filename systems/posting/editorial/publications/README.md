@@ -115,7 +115,11 @@ All selectors clamp stored counts to 4,096 and stored text lengths to catalog ca
 
 ### Who gave the number
 
-`publications_record.is_number_typed` says whether a person gave the stored `remote_id`. It is written in one place, where the number is
+Only a number that the service gave as the answer to Simple's own call is Simple's own; only such a message is ever changed or deleted. A
+number that a look found is a **possible match**: it is shown to a person, stops a second send, and is used for nothing else.
+
+`publications_record.is_number_typed` says that the stored `remote_id` is not Simple's own: a person gave it, or a look found it. `is_number_found`
+says which of the two: it is set for a look. Both are written in one place, where the number is
 stored: `publications_note_number`, called by the fold of `editorial.pub_live`. `publications_typed_by` holds the rule and stores nothing;
 `pub_follow` asks it about a number that the book does not hold yet. The rows are read from the top, the first that fits decides:
 
@@ -123,17 +127,23 @@ stored: `publications_note_number`, called by the fold of `editorial.pub_live`. 
 |---|---|
 | nobody: the event has none, or it is the one stored already | stays as it is |
 | the service's own answer to a send of Simple's (`is_number_answered`) | own |
-| the system, for a record whose number a person gave | typed: a look says that a post with this number exists, not that it is ours |
+| the system, for a record whose number a person gave or a look found | as before: a look says that a post with this number exists, not that it is ours |
 | a person, for a send | typed |
 | an earlier publication of the same post and channel, the newest with this number | the mark of that publication |
 | a person, for a change | typed |
-| a look, for a send | own |
+| a look, for a send | found |
 | the system, for a change whose number is new in its form | the mark of the newest earlier publication with a number |
 
 So a number that a person gave stays typed in every later change that takes it over, and Simple's own number stays its own when a person
-only confirms it. `is_number_answered` is set by `channels.ended` of a `SEND` in flight. A check, a look, a person, a restart and the
+only confirms it. `is_number_answered` is set by `channels.ended` of a `SEND` or a `PUBLISH_STEP` in flight, and that call only. A check, a look, a person, a restart and the
 answer to an edit never set it, another number from a person clears it. `actor` says who spoke last, so it cannot answer this question.
-Both marks are in no event: they follow from the events, also in an old log.
+The marks are in no event: they follow from the events, also in an old log, where a number of a look counts as found too.
+
+A look never replaces a number that is stored already (`publications_keeps_number`), except by its other spelling.
+`publications_first_found` answers whether a `pub_live` brings a possible match for the first time: `pub_follow` then tells a person. A person's
+`resolve` with the number makes it typed.
+
+Not used yet: a service that names the program that made a post in its list could prove that a found post is Simple's own.
 
 ## Desk content check design
 

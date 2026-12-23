@@ -254,8 +254,16 @@ static bool is_settled_first(const approval_words_case *item) {
     return item->settle_pub != NULL && (item->why == POSTING_APPROVAL_UNCLEAR || item->why == POSTING_APPROVAL_NO_NUMBER);
 }
 
+static bool is_match_first(const approval_words_case *item) {
+    return item->why == POSTING_APPROVAL_UNCLEAR && item->settle_pub == NULL && item->match_pub != NULL;
+}
+
 void approval_words_say(posting_view_buf *buf, const approval_words_case *item) {
     if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_BEGUN) return;
+    if (is_match_first(item)) {
+        resolve_words_match_first(buf, item->lead, item->match_pub);
+        return;
+    }
     posting_view_buf_cstr(buf, item->lead);
     approval_words_put_why(buf, item);
     if (is_settled_first(item)) resolve_words_settle(buf, item->settle_pub);

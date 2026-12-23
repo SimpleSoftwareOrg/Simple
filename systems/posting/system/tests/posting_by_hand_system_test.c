@@ -199,7 +199,7 @@ static bool by_hand_where_says(ctest_t *test, const char *words, const char *uns
 static void t_by_hand_a_number_that_was_not_found_is_not_gone(ctest_t *test) {
     by_hand_not_found(test);
     by_hand_read_all(test);
-    CHECK(test, by_hand_shows(test, "state: live, but a look did not find message 100000000001_42, a number typed by hand"));
+    CHECK(test, by_hand_shows(test, "state: live, but a look did not find message 100000000001_42, a number typed by hand or found by a look"));
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
     CHECK(test, approval_kit_says("the post may be online under another number"));
     CHECK(test, by_hand_where_says(test, " not_found=1 ", " gone=1 "));

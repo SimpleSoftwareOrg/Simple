@@ -64,7 +64,7 @@ A desk run counts from the moment a worker holds it, because nobody can tell whe
 `without_number` is the publication that is online without a known number, on a channel that can edit
 (`posting_content_without_number`). An approval would then replace nothing, or make a second message, so the cause is
 `POSTING_APPROVAL_NO_NUMBER` until `resolve` gets the number or hears that the message is gone. In the second case
-`editorial.pub_follow_closed` 2 marks the publication as closed, the post counts as not online, and the next approval is for a new post.
+`editorial.pub_follow_closed` 2 or 3 marks the publication as closed (with `NOT_THIS` also as refused, so no later look opens it again), the post counts as not online, and the next approval is for a new post.
 A change that is closed as `SUPERSEDED` while nothing newer is online went into a message that is being deleted: the post counts as
 not online as well.
 A confirmed `editorial.pub_live` by the system opens it again: the old message is online, so nothing new may go out beside it.
@@ -96,6 +96,10 @@ An approval in an older form holds for nothing: it asks for a new one. An approv
 channel that can edit, is for the edit. `is_live` and `older_live` are cleared when a person withdraws the post, and when the deletion of the
 publication is asked while no newer one is live. On a channel that
 can edit but not delete, `older_live` is then `POSTING_CONTENT_LIVE_KEPT`: the post is still online, so approvals stay edits.
+While the message online is a possible match that no person has settled (`posting_content_open_match`), an approval is for a send, not for
+an edit: Simple never changes that message, and after `not_online` the text goes out as a new post. Until then its cause is `POSTING_APPROVAL_UNCLEAR`:
+it does not go out, whoever planned it. `posting_content_is_planned_by_hand` is true from the first such match until a later send of the post was answered,
+also after `not_online`: nothing plans the post by itself.
 
 `pc_take_approval` keeps the setup of the channel with the approval. Every fact that can change it (routes, ids, story, the event's brand and
 kind) is compared for all approved posts that are not live (`pc_note_changes`), in the order of the log. The picture base, the

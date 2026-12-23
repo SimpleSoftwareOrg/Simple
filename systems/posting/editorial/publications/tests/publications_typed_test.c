@@ -1,7 +1,14 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/publications/tests/publications_bench.h"
+
+typedef enum typed_giver {
+    TYPED_OWN = 0,
+    TYPED_HAND = 1,
+    TYPED_LOOK = 2
+} typed_giver;
 
 typedef struct typed_report {
     const char *number;
@@ -58,24 +65,66 @@ static void t_typed_a_person_who_keeps_the_number_keeps_the_mark(ctest_t *test) 
     CHECK(test, typed_person("live4") && typed_is(1u, "live4"));
 }
 
+static bool typed_answered(const char *number) {
+    unsigned char bytes[sizeof(channels_ended) + 8u] = {0};
+    channels_ended end = {.call = 7u, .operation = CHANNELS_OP_SEND, .attempt = 1u, .channel = 1u, .result = CHANNELS_RESULT_LIVE};
+    const size_t length = strlen(number);
+    if (length > 8u) return false;
+    end.remote_id_bytes = (uint16_t)length;
+    memcpy(end.pub_id, typed_record()->pub_id, sizeof end.pub_id);
+    memcpy(bytes, &end, sizeof end);
+    memcpy(bytes + sizeof end, number, length);
+    return bench_fold_event(CHANNELS_ENDED, bytes, (uint32_t)(sizeof end + length)) &&
+           typed_tell(&(typed_report){number, EDITORIAL_PUB_ACTOR_SYSTEM, 0u});
+}
+
+static bool typed_as(typed_giver giver, const char *number) {
+    return typed_is(giver == TYPED_OWN ? 0u : 1u, number) && (typed_record()->is_number_found != 0) == (giver == TYPED_LOOK);
+}
+
+static bool typed_then_look(bool was_told, const char *number) {
+    return was_told && typed_look(number);
+}
+
 static void t_typed_a_number_simple_got_itself_has_no_mark(ctest_t *test) {
     CHECK(test, typed_open(EDITORIAL_PUB_IN_FLIGHT_STATE));
-    CHECK(test, typed_tell(&(typed_report){"live1", EDITORIAL_PUB_ACTOR_SYSTEM, 0u}) && typed_is(0u, "live1"));
+    CHECK(test, typed_answered("live1") && typed_as(TYPED_OWN, "live1"));
     CHECK(test, typed_person("live1") && typed_is(0u, "live1"));
     CHECK(test, typed_person(NULL) && typed_is(0u, "live1"));
-    CHECK(test, typed_person("live2") && typed_is(1u, "live2"));
+    CHECK(test, typed_person("live2") && typed_as(TYPED_HAND, "live2"));
 }
 
 static void t_typed_online_without_a_number_types_nothing(ctest_t *test) {
     CHECK(test, typed_open(EDITORIAL_PUB_UNKNOWN_STATE));
-    CHECK(test, typed_person(NULL) && typed_is(0u, ""));
-    CHECK(test, typed_look("live1") && typed_is(0u, "live1"));
+    CHECK(test, typed_person(NULL) && typed_as(TYPED_OWN, ""));
+    CHECK(test, typed_look("live1") && typed_as(TYPED_LOOK, "live1"));
     CHECK(test, typed_open(EDITORIAL_PUB_UNKNOWN_STATE));
-    CHECK(test, typed_person(NULL) && typed_person("live3") && typed_is(1u, "live3"));
+    CHECK(test, typed_person(NULL) && typed_person("live3") && typed_as(TYPED_HAND, "live3"));
+}
+
+static void t_typed_a_found_number_is_held_until_a_person_says_it(ctest_t *test) {
+    static const char *const said[] = {"live1", "live2"};
+    for (uint32_t index = 0; index < 2u; index++) {
+        CHECK(test, typed_open(EDITORIAL_PUB_UNKNOWN_STATE));
+        CHECK(test, typed_look("live1") && typed_as(TYPED_LOOK, "live1"));
+        CHECK(test, typed_then_look(typed_look("live1"), NULL) && typed_person(NULL) && typed_as(TYPED_LOOK, "live1"));
+        CHECK(test, typed_person(said[index]) && typed_as(TYPED_HAND, said[index]));
+    }
+}
+
+static void t_typed_a_look_never_replaces_a_number(ctest_t *test) {
+    CHECK(test, typed_open(EDITORIAL_PUB_IN_FLIGHT_STATE));
+    CHECK(test, typed_then_look(typed_answered("live1"), "live9") && typed_as(TYPED_OWN, "live1"));
+    CHECK(test, typed_open(EDITORIAL_PUB_UNKNOWN_STATE));
+    CHECK(test, typed_then_look(typed_look("live1"), "live9") && typed_as(TYPED_LOOK, "live1"));
+    CHECK(test, typed_open(EDITORIAL_PUB_UNKNOWN_STATE));
+    CHECK(test, typed_then_look(typed_person("live1"), "live9") && typed_as(TYPED_HAND, "live1"));
 }
 
 CTEST_SUITE("publications_typed",
             {"a_look_never_clears_the_mark", t_typed_a_look_never_clears_the_mark},
             {"a_person_who_keeps_the_number_keeps_the_mark", t_typed_a_person_who_keeps_the_number_keeps_the_mark},
             {"a_number_simple_got_itself_has_no_mark", t_typed_a_number_simple_got_itself_has_no_mark},
-            {"online_without_a_number_types_nothing", t_typed_online_without_a_number_types_nothing})
+            {"online_without_a_number_types_nothing", t_typed_online_without_a_number_types_nothing},
+            {"a_found_number_is_held_until_a_person_says_it", t_typed_a_found_number_is_held_until_a_person_says_it},
+            {"a_look_never_replaces_a_number", t_typed_a_look_never_replaces_a_number})

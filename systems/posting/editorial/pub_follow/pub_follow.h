@@ -72,6 +72,8 @@ bool pub_follow_number_is_typed(const publications_book *book, const publication
 bool pub_follow_newer_is_out(const pub_follow_state *state, const publications_book *book, const publications_record *old);
 const publications_record *pub_follow_left_online(const pub_follow_state *state, const publications_book *book,
                                                   const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+const publications_record *pub_follow_open_match(const pub_follow_state *state, const publications_book *book,
+                                                const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t channel);
 core_str_t pub_follow_typed_number_of(const publications_book *book, const publications_record *record);
 core_str_t pub_follow_typed_number(const pub_follow_state *state, const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 pub_follow_next pub_follow_next_change(const pub_follow_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t channel);

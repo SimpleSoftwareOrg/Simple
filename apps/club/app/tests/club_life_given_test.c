@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "apps/club/app/tests/club_life_advice.h"
@@ -57,7 +58,23 @@ static void given_approval_says_so(ctest_t *test) {
 static void given_alert_says_so(ctest_t *test) {
     CHECK(test, club_life_advice_row(0, given_row) && strstr(given_row, "reason=Simple has changed nothing: the number") != NULL);
     CHECK(test, strstr(given_row, "do=look first whether message ") != NULL && strstr(given_row, "leave that message alone") != NULL);
-    CHECK(test, strstr(given_row, " on the channel. Then correct the text there by hand, then call resolve with outcome \\\"online\\\"") != NULL);
+    CHECK(test, strstr(given_row, " on the channel. Then correct the text there by hand (also the date and time, if the channel shows them), then call"
+                                   " resolve with outcome \\\"online\\\"") != NULL);
+}
+
+static void given_moves_the_hour(void) {
+    static const char field[] = "\"startTime\":{\"hours\":";
+    static char after[CLUB_LIFE_GOOGLE_BODY];
+    char *place = strstr(given_before, field);
+    char *end = NULL;
+    unsigned long hour;
+    size_t head;
+    if (place == NULL) return;
+    place += strlen(field);
+    hour = strtoul(place, &end, 10);
+    (void)snprintf(after, sizeof after, "%s", end);
+    head = (size_t)(place - given_before);
+    (void)snprintf(place, sizeof given_before - head, "%lu%s", hour + 1u, after);
 }
 
 static void given_right(ctest_t *test, const given_case *story) {
@@ -69,6 +86,7 @@ static void given_right(ctest_t *test, const given_case *story) {
     given_alert_says_so(test);
     given_nothing_was_touched(test, story);
     given_ends_well(test);
+    given_moves_the_hour();
     given_nothing_was_touched(test, story);
 }
 

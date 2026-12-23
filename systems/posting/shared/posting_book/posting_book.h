@@ -126,6 +126,11 @@ typedef struct posting_book_pub {
     uint8_t wait_reason;
     uint8_t is_answered;
     uint8_t is_closed;
+    uint8_t is_sent_number;
+    uint8_t is_match;
+    uint8_t is_refused;
+    uint8_t was_match;
+    uint8_t reserved[4];
     char remote_id[POSTING_BOOK_REMOTE_ID_MAX];
     posting_book_sent sent;
 } posting_book_pub;
@@ -181,6 +186,15 @@ const posting_route_ids *posting_book_sent_place(const posting_book_pub *pub);
 void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 void posting_book_fill_sent(posting_book_sent *sent, const posting_book_words *words);
 void posting_book_note_live(posting_book_post *posts, const posting_book_pub *pub);
+typedef struct posting_book_seen {
+    const void *number;
+    uint16_t number_bytes;
+    uint8_t is_look;
+    uint8_t is_confirmed;
+    uint8_t reserved[4];
+} posting_book_seen;
+
+void posting_book_take_live(posting_book_pub *pub, const posting_book_seen *seen);
 void posting_book_set_number(posting_book_pub *pub, const void *number, uint16_t number_bytes);
 
 void posting_book_start_post(posting_book_post *post, const posting_book_new_post *draft);

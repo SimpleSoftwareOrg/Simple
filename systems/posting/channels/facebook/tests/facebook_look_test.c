@@ -86,6 +86,23 @@ static void t_facebook_look_leaves_the_post_of_another_publication(ctest_t *test
     CHECK_EQ_U64(test, look_verdict(test, look_ours), CHANNELS_CHECK_ABSENT);
 }
 
+static void t_facebook_look_that_sees_two_posts_that_fit_is_unsure(ctest_t *test) {
+    static const char two[] =
+        "{\"data\":[{\"id\":\"100000000001_222\",\"message\":\"Winter show tonight\",\"created_time\":\"2026-01-31T20:00:05+0000\"},"
+        "{\"id\":\"100000000001_333\",\"message\":\"Winter show tonight\",\"created_time\":\"2026-01-31T20:00:09+0000\"}]}";
+    look_open(test, BENCH_TIME_S);
+    CHECK_EQ_U64(test, look_verdict(test, two), CHANNELS_CHECK_UNSURE);
+    look_known(7u, 0xABu, "100000000001_222");
+    CHECK_EQ_U64(test, look_verdict(test, two), CHANNELS_CHECK_PRESENT);
+    bench_content()->pubs[7].is_match = 1u;
+    CHECK_EQ_U64(test, look_verdict(test, two), CHANNELS_CHECK_UNSURE);
+    CHECK_EQ_U64(test, look_verdict(test, look_ours), CHANNELS_CHECK_UNSURE);
+    bench_content()->pubs[7].is_closed = 1u;
+    CHECK_EQ_U64(test, look_verdict(test, look_ours), CHANNELS_CHECK_ABSENT);
+    look_known(0u, 0xAAu, "100000000001_333");
+    CHECK_EQ_U64(test, look_verdict(test, two), CHANNELS_CHECK_PRESENT);
+}
+
 static void t_facebook_look_at_a_full_page_is_not_absent(ctest_t *test) {
     static char body[1024];
     size_t used = strlen("{\"data\":[");
@@ -107,4 +124,5 @@ CTEST_SUITE("facebook_look",
             {"without_a_start_is_unsure", t_facebook_look_without_a_start_is_unsure},
             {"goes_by_name_when_it_is_known", t_facebook_look_goes_by_name_when_it_is_known},
             {"leaves_the_post_of_another_publication", t_facebook_look_leaves_the_post_of_another_publication},
+            {"that_sees_two_posts_that_fit_is_unsure", t_facebook_look_that_sees_two_posts_that_fit_is_unsure},
             {"at_a_full_page_is_not_absent", t_facebook_look_at_a_full_page_is_not_absent})

@@ -137,9 +137,10 @@ static void t_ask_res_the_service_decides_how_a_number_is_read(ctest_t *test) {
     ask_res_expect_refused(test, ",\"outcome\":\"online\",\"message\":\"4.2\"", POSTING_REASON_BAD_ARGS, "must be the id of the post");
     ask_res_setup(test, &pub);
     posting_ask_bench_content()->channels[0].desc.service = CHANNELS_SERVICE_PHOTO_NET;
-    CHECK_EQ_U64(test, ask_res_call_by(test, 5u, ",\"outcome\":\"online\",\"message\":\"4.2\"").outcome, POSTING_OUTCOME_OK);
+    ask_res_expect_refused(test, ",\"outcome\":\"online\",\"message\":\"4.2\"", POSTING_REASON_BAD_ARGS, "written with digits only");
+    CHECK_EQ_U64(test, ask_res_call_by(test, 5u, ",\"outcome\":\"online\",\"message\":\"42\"").outcome, POSTING_OUTCOME_OK);
     CHECK(test, posting_ask_bench_payload(&ask_res_bench, EDITORIAL_PUB_LIVE_REPORT, &report, sizeof report));
-    CHECK_EQ_U64(test, report.remote_id_bytes, 0);
+    CHECK_EQ_U64(test, report.remote_id_bytes, 2);
 }
 
 static void t_ask_res_send_again_wants_the_same_time(ctest_t *test) {

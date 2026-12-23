@@ -175,8 +175,9 @@ void chan_watch_apply_done_to_book(chan_watch_book *book, const ev_head *head, c
 }
 
 static void emit_alert_for(chan_watch_done_ctx *ctx, uint8_t reason) {
+    const chan_whose_look look = {.content = ctx->content, .pub_id = ctx->snapshot.pub_id};
     channels_alert alert;
-    if (ctx->snapshot.alert_sent != 0) return;
+    if (ctx->snapshot.alert_sent != 0 || chan_whose_is_closed(&look)) return;
     memset(&alert, 0, sizeof alert);
     memcpy(alert.pub_id, ctx->snapshot.pub_id, CHANNELS_ID_BYTES);
     alert.http_status = ctx->parsed.http_status;
@@ -202,6 +203,7 @@ static bool unseen_too_long(const chan_watch_done_ctx *ctx) {
     int64_t now_utc = chan_watch_time_utc(&ctx->after->head);
     int64_t live_utc = ctx->snapshot.live_utc;
     int64_t start_utc;
+    if (chan_whose_is_closed(&look)) return false;
     if (live_utc < 0 || now_utc < live_utc || now_utc - live_utc < UNSEEN_LEAST_S) return false;
     if (now_utc - live_utc >= UNSEEN_AFTER_S) return true;
     start_utc = chan_whose_event_start(&look);

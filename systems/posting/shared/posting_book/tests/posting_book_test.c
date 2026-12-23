@@ -78,6 +78,20 @@ static void t_book_gives_the_oldest_failed_send_away_first(ctest_t *test) {
     CHECK(test, book_test_new_pub() >= POSTING_BOOK_PUBS);
 }
 
+static void t_book_keeps_an_open_match_as_long_as_it_can(ctest_t *test) {
+    book_test_fill();
+    book_test_pubs[127].is_match = 1;
+    book_test_pubs[126].is_match = 1;
+    CHECK_EQ_U64(test, book_test_new_pub(), 125);
+    book_test_pubs[30].state = POSTING_BOOK_PUB_FAILED;
+    CHECK_EQ_U64(test, book_test_new_pub(), 30);
+    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
+        book_test_pubs[slot].state = BOOK_TEST_LIVE;
+        book_test_pubs[slot].is_match = 1;
+    }
+    CHECK_EQ_U64(test, book_test_new_pub(), 127);
+}
+
 static void t_book_a_new_revision_keeps_what_is_online(ctest_t *test) {
     posting_book_post *post = &book_test_posts[5];
     book_test_fill();
@@ -153,6 +167,59 @@ static void t_book_a_number_replaces_the_whole_old_one(ctest_t *test) {
     CHECK(test, memcmp(pub->remote_id, "42", 3) == 0);
     posting_book_set_number(pub, NULL, 0);
     CHECK_EQ_U64(test, (uint64_t)pub->remote_id_bytes + (uint64_t)(pub->remote_id[0] != 0), 0);
+}
+
+static void book_is_seen(posting_book_pub *pub, const char *number, uint8_t is_look) {
+    const posting_book_seen seen = {.number = number, .number_bytes = (uint16_t)strlen(number), .is_look = is_look, .is_confirmed = is_look};
+    posting_book_take_live(pub, &seen);
+}
+
+static void t_book_a_number_of_a_look_is_a_match(ctest_t *test) {
+    posting_book_pub *pub = &book_test_pubs[4];
+    book_test_fill();
+    pub->state = POSTING_BOOK_PUB_UNKNOWN;
+    pub->due_utc = 5;
+    book_is_seen(pub, "", 1u);
+    CHECK_EQ_U64(test, (uint64_t)pub->state + pub->is_match, POSTING_BOOK_PUB_LIVE);
+    book_is_seen(pub, "42", 1u);
+    CHECK_EQ_U64(test, pub->is_match, 1);
+    book_is_seen(pub, "77", 1u);
+    CHECK_EQ_MEM(test, pub->remote_id, pub->remote_id_bytes, "42", 2u);
+    book_is_seen(pub, "942", 1u);
+    CHECK_EQ_MEM(test, pub->remote_id, pub->remote_id_bytes, "42", 2u);
+    book_is_seen(pub, "accounts/1/42", 1u);
+    CHECK_EQ_U64(test, (uint64_t)pub->remote_id_bytes + pub->is_match, 14);
+    book_is_seen(pub, "accounts/2/42", 1u);
+    CHECK_EQ_MEM(test, pub->remote_id, pub->remote_id_bytes, "accounts/1/42", 13u);
+    book_is_seen(pub, "77", 0u);
+    CHECK_EQ_MEM(test, pub->remote_id, pub->remote_id_bytes, "77", 2u);
+    CHECK_EQ_U64(test, pub->is_match, 0);
+    CHECK_EQ_U64(test, pub->was_match, 1);
+}
+
+static void t_book_the_answer_to_a_change_is_no_match(ctest_t *test) {
+    posting_book_pub *pub = &book_test_pubs[4];
+    book_test_fill();
+    pub->state = POSTING_BOOK_PUB_IN_FLIGHT;
+    book_is_seen(pub, "42", 1u);
+    CHECK_EQ_MEM(test, pub->remote_id, pub->remote_id_bytes, "42", 2u);
+    CHECK_EQ_U64(test, (uint64_t)pub->is_match + pub->was_match, 0);
+}
+
+static void t_book_a_sent_number_is_no_match_and_a_refused_one_stays_closed(ctest_t *test) {
+    posting_book_pub *pub = &book_test_pubs[4];
+    book_test_fill();
+    pub->state = POSTING_BOOK_PUB_IN_FLIGHT;
+    pub->is_sent_number = 1u;
+    book_is_seen(pub, "42", 1u);
+    CHECK_EQ_U64(test, (uint64_t)pub->is_match + pub->was_match, 0);
+    pub->is_closed = 1u;
+    book_is_seen(pub, "42", 1u);
+    CHECK_EQ_U64(test, pub->is_closed, 0);
+    pub->is_closed = 1u;
+    pub->is_refused = 1u;
+    book_is_seen(pub, "42", 1u);
+    CHECK_EQ_U64(test, pub->is_closed, 1);
 }
 
 static void t_book_names_the_place_of_a_send_only_when_it_is_known(ctest_t *test) {
@@ -238,10 +305,15 @@ CTEST_SUITE("posting_book",
             {"keeps_a_known_row_and_takes_a_free_one", t_book_keeps_a_known_row_and_takes_a_free_one},
             {"gives_the_oldest_ended_post_away_first", t_book_gives_the_oldest_ended_post_away_first},
             {"gives_the_oldest_failed_send_away_first", t_book_gives_the_oldest_failed_send_away_first},
+            {"keeps_an_open_match_as_long_as_it_can", t_book_keeps_an_open_match_as_long_as_it_can},
             {"a_new_revision_keeps_what_is_online", t_book_a_new_revision_keeps_what_is_online},
             {"finds_a_post_only_with_its_revision", t_book_finds_a_post_only_with_its_revision},
             {"counts_what_is_used_and_final", t_book_counts_what_is_used_and_final},
             {"notes_which_revision_is_online", t_book_notes_which_revision_is_online},
+            {"a_number_of_a_look_is_a_match", t_book_a_number_of_a_look_is_a_match},
+            {"the_answer_to_a_change_is_no_match", t_book_the_answer_to_a_change_is_no_match},
+            {"a_sent_number_is_no_match_and_a_refused_one_stays_closed",
+             t_book_a_sent_number_is_no_match_and_a_refused_one_stays_closed},
             {"a_number_replaces_the_whole_old_one", t_book_a_number_replaces_the_whole_old_one},
             {"names_the_place_of_a_send_only_when_it_is_known", t_book_names_the_place_of_a_send_only_when_it_is_known},
             {"a_send_by_a_worker_counts_while_it_is_held", t_book_a_send_by_a_worker_counts_while_it_is_held})

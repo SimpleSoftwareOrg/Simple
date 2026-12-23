@@ -12,6 +12,8 @@ post, because that stays true when the event is published again.
 `lost_words_settle` comes before every other step: while the answer to a send of this post is lost, the action is `resolve` with
 the `pub_id`, and only after it the new text, the approval and the time. Otherwise its `pub_id` is `NULL`.
 The same step comes first when the number of the post that is online is not known: `resolve`, then the approval.
+It also comes first while a look has found a message that may be this post and nobody has said whose it is: every other step would be
+about a message that may belong to somebody else.
 `lost_words_put_action` writes ` action=` with the id that belongs to it.
 
 `lost_words_next` names the next step, for the alerts, for `waiting` and for `show`. `../post_moves` chooses it; here it gets its words:

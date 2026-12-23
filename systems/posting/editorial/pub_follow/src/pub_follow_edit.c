@@ -200,11 +200,16 @@ static pub_follow_hold hold_of_change(const ev_view *view, const publications_re
 }
 
 static void pub_follow_leave_change_to_person(const ev_view *view, ev_out *out, uint32_t revision, const publications_record *old) {
-    const editorial_pub_follow_alert alert = {.revision = revision, .channel = old->channel, .reason = EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED};
+    editorial_pub_follow_alert alert = {.revision = revision, .channel = old->channel, .reason = EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED};
     uint8_t new_pub_id[EDITORIAL_ID_BYTES];
+    if (old->is_number_found != 0) {
+        alert.reason = EDITORIAL_FOLLOW_ALERT_POSSIBLE;
+        pub_follow_emit_approved_alert(out, view, old, alert);
+        return;
+    }
     if (!publications_key(old->post_id, revision, old->channel, new_pub_id)) return;
     if (!pub_follow_emit_due_for(out, new_pub_id, revision, old)) return;
-    pub_follow_give_up_change(out, new_pub_id, old->channel, "the number of the message was typed by hand");
+    pub_follow_give_up_change(out, new_pub_id, old->channel, "the number of the message was typed by hand or found by a look");
     pub_follow_emit_approved_alert(out, view, old, alert);
 }
 
@@ -265,7 +270,7 @@ static bool follow_candidate_pending(const ev_view *view, const posts_entry *pos
     if (post->state != EDITORIAL_POST_APPROVED_STATE && post->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
     if (pub_follow_text_is_late(view, post->post_id)) return false;
     old = pub_follow_pick_live_old(view, post->post_id, post->channel, post->revision);
-    if (old == NULL) return false;
+    if (old == NULL || old->is_number_found != 0) return false;
     if (!publications_key(post->post_id, post->revision, post->channel, new_pub_id)) return false;
     if (old_is_taken(view, old, new_pub_id)) return false;
     return !follow_action_exists(follow, new_pub_id, old->channel);

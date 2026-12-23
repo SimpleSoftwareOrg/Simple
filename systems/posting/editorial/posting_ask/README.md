@@ -154,6 +154,7 @@ only says how to check. It emits a request that `publications` checks once more,
   `url`, and for a change from the message that was changed. A number that another live post of the channel has is refused.
   When the channel has another destination now than the one the message went to, the post is noted as online without a
   number: Simple never changes or deletes a message there, and the answer says to do it by hand.
+  For a possible match `online` without `message`, or with the number that the look found, keeps that number, on every channel. With only a `url` the question is asked again.
 - `send_again`: `pub_due_wanted` with the first `due_utc`. Refused for a change, a desk run, a withdrawn post, a newer text, an approval
   that does not hold, too few pictures, a time past the missed limit, after the event's start, and without a known time.
 - `not_online`: `pub_failed_report` by the person. It raises no alert.
@@ -226,6 +227,11 @@ a post and of its publication: each has an action that is accepted, and each act
 - `approve`, `approve_period` and every form of `schedule` refuse a post with fewer pictures than its channel
   descriptor's `image_min` with reason `53`. The tail says both numbers in words; a refused `approve_period` line carries
   them as `<pictures> <least>`. A channel without a descriptor has no minimum.
+- `schedule` refuses every form while a look has found a message that may be this post on that channel and no person has settled it
+  (`pub_follow_open_match`): the post could be online twice. The tail names `resolve` and both
+  answers; `approve` takes the text and says that it waits for that question. After `not_online`, `schedule` sends it as a new post.
+- `schedule` refuses a text that was approved as a change of a live post and was not sent (`publications_is_held_change`), because it would
+  not go out: the tail names the way, `withdraw`, `edit`, `approve`, `schedule`.
 - `schedule` takes `post_id` and at most one of `at` and `due_utc`; the due time comes from `schedule/schedule_choice.h`:
   - `post_id` alone: the time of the channel's rhythm (`rules_schedule_post`), with the call's own time as "now"; a post
     that waits for the weekly batch (`week_batch_outlook_of`) stays held: no `schedule_wanted`, and the answer has outcome

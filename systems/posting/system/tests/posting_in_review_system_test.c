@@ -152,7 +152,17 @@ static void t_in_review_a_corrected_post_is_looked_at_again(ctest_t *test) {
     CHECK_EQ_U64(test, changed->confirmed, 1);
 }
 
-static void review_withdrawn_then_found(ctest_t *test, uint16_t status, const char *body) {
+static void review_withdrawn_then_answered(ctest_t *test, uint16_t status, const char *body) {
+    review_send(test);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    review_answer_state(test, "LIVE");
+    CHECK_EQ_U64(test, review_record()->state, EDITORIAL_PUB_LIVE_STATE);
+    CHECK_EQ_I64(test, e2e_tick_channels(approval_kit_bench(), 1), EVSTEP_DONE);
+    CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_PUB_FOLLOW_OP), 1);
+    review_answer(test, status, body);
+}
+
+static void review_withdrawn_then_found(ctest_t *test) {
     review_send(test);
     review_answer(test, 503, "{}");
     CHECK_EQ_I64(test, e2e_tick_channels(approval_kit_bench(), 1), EVSTEP_DONE);
@@ -161,8 +171,7 @@ static void review_withdrawn_then_found(ctest_t *test, uint16_t status, const ch
     review_answer_list(test, "LIVE");
     CHECK_EQ_U64(test, review_record()->state, EDITORIAL_PUB_LIVE_STATE);
     CHECK_EQ_I64(test, e2e_tick_channels(approval_kit_bench(), 1), EVSTEP_DONE);
-    CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_PUB_FOLLOW_OP), 1);
-    review_answer(test, status, body);
+    CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_PUB_FOLLOW_OP), 0);
 }
 
 static void review_stays_quiet(ctest_t *test) {
@@ -177,14 +186,14 @@ static void review_stays_quiet(ctest_t *test) {
 }
 
 static void t_in_review_a_post_that_simple_deleted_is_not_told_as_gone(ctest_t *test) {
-    review_withdrawn_then_found(test, 200, "{}");
+    review_withdrawn_then_answered(test, 200, "{}");
     CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_PUB_FOLLOW_CLOSED), 1);
     review_stays_quiet(test);
     CHECK_EQ_U64(test, posting_alerts_active(posting_bench_alerts(approval_kit_bench())), 0);
 }
 
 static void t_in_review_a_lost_deletion_has_one_alert_that_a_person_closes(ctest_t *test) {
-    review_withdrawn_then_found(test, 503, "{}");
+    review_withdrawn_then_answered(test, 503, "{}");
     CHECK_EQ_U64(test, review_rows(POSTING_ALERT_UNKNOWN_GAVE_UP), 1);
     approval_kit_restart(test);
     review_stays_quiet(test);
@@ -225,7 +234,7 @@ static bool review_resolve(ctest_t *test, const char *rest) {
 static void t_in_review_a_refused_deletion_stays_told_until_a_person_ends_it(ctest_t *test) {
     static const char refusal[] = "{\"error\":{\"code\":400,\"status\":\"INVALID_ARGUMENT\"}}";
     uint32_t calls;
-    review_withdrawn_then_found(test, 400, refusal);
+    review_withdrawn_then_answered(test, 400, refusal);
     CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_PUB_FOLLOW_CLOSED), 0);
     review_alert_stays(test, "alert kind=pub_attention");
     calls = approval_kit_calls();
@@ -239,7 +248,7 @@ static void t_in_review_a_refused_deletion_stays_told_until_a_person_ends_it(cte
 }
 
 static void t_in_review_a_person_who_still_sees_the_post_closes_nothing(ctest_t *test) {
-    review_withdrawn_then_found(test, 503, "{}");
+    review_withdrawn_then_answered(test, 503, "{}");
     CHECK(test, !review_resolve(test, ",\"outcome\":\"online\""));
     CHECK(test, approval_kit_says("Nothing changed. The channel's answer to the deletion of this message was lost."));
     CHECK(test, approval_kit_says("if the message is still there, delete it by hand on the channel, then call withdraw."));
@@ -271,7 +280,15 @@ static void t_in_review_a_typed_number_stays_told_until_a_person_ends_it(ctest_t
     review_person_closes(test);
 }
 
+static void t_in_review_a_post_that_a_look_found_is_not_deleted(ctest_t *test) {
+    review_withdrawn_then_found(test);
+    review_alert_stays(test, "delete it there by hand");
+    CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_PUB_FOLLOW_OP), 0);
+    review_person_closes(test);
+}
+
 CTEST_SUITE("posting_in_review_system",
+            {"a_post_that_a_look_found_is_not_deleted", t_in_review_a_post_that_a_look_found_is_not_deleted},
             {"a_refused_deletion_stays_told_until_a_person_ends_it",
              t_in_review_a_refused_deletion_stays_told_until_a_person_ends_it},
             {"a_person_who_still_sees_the_post_closes_nothing", t_in_review_a_person_who_still_sees_the_post_closes_nothing},

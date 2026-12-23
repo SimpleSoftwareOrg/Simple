@@ -44,6 +44,21 @@ an older build while any channel is on.
 - **Check afterwards:** look on the channel for a second post of the same event. Once the newer build is back,
   `posting_show` must say that the post is live.
 
+### A post found by a look is a possible match (from the change "a post found by a look is a possible match, not Simple's own post")
+
+- **Applies** while Google, Facebook or Instagram is on and any look has found a post after a lost answer, also when a
+  person has answered the question since. If unsure, treat it as applying. To see whether a build contains the change: the
+  name `EDITORIAL_FOLLOW_CLOSED_NOT_THIS` in `systems/posting/editorial/editorial_follow`.
+- **What happens:** the older build reads the log, but takes every such message for Simple's own, also one that a person
+  has refused with `resolve` and `not_online`. `withdraw`, or a cancelled or removed event (in some builds
+  also a hidden one), then deletes that message on Google or Facebook, and an edit overwrites it. It may be somebody
+  else's post.
+- **Instead:** repair forward. If the older build runs, keep these channels off, and do not call `withdraw` or `edit` for
+  a post of theirs. A deletion that the older build has queued goes out as soon as the channel is on again, also on a
+  newer build.
+- **Check afterwards:** before a channel is switched on again, read `alerts` and `posting_show` of its posts for a
+  deletion that waits, and look on the channel whether every other post is still there.
+
 ## Safe for the log, but with a trap
 
 ### Correcting a live post (from the change "a live post is corrected in place until the event is over")

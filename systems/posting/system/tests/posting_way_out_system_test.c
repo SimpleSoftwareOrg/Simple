@@ -22,6 +22,8 @@ static const char *const WAY_AFTER_A_NEW_TEXT[] = {"sclwceapxcl", "sclwceapxclm"
 
 static const char *const WAY_REFUSED_ONCE[WAY_REFUSALS] = {"sclwcfw", "sclwcfew", "sclwcferw", "sclwcfeaw", "sclwcfeapw", "sclwcfeapclw"};
 
+static const char WAY_BY_HAND[] = "by hand (also the date and time, if the channel shows them), then call resolve with outcome \"online\"";
+
 static way_step way_steps[WAY_STEPS];
 static uint32_t way_step_count;
 static uint16_t way_flags = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE;
@@ -109,7 +111,7 @@ static void way_note(const char *name, const char *row) {
     way_copy_word(name, step.name, sizeof step.name);
     if (strcmp(step.name, "resolve") == 0 && pub_id != NULL) way_copy_word(pub_id + strlen("action=resolve pub_id="), step.pub_id, sizeof step.pub_id);
     else if (strcmp(step.name, "resolve") == 0 && strncmp(row, "pub ", 4) == 0) way_copy_word(row + 4, step.pub_id, sizeof step.pub_id);
-    step.by_hand = strstr(row, "by hand, then call resolve with outcome \"online\"") != NULL ? 1 : 0;
+    step.by_hand = strstr(row, WAY_BY_HAND) != NULL ? 1 : 0;
     for (uint32_t index = 0; index < way_step_count; index++) {
         if (memcmp(&way_steps[index], &step, sizeof step) == 0) return;
     }

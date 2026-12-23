@@ -80,9 +80,9 @@ static void t_resolve_words_long_text_is_cut_between_letters(ctest_t *test) {
 
 static void t_resolve_words_online_says_what_works_then(ctest_t *test) {
     static const char *const CAN[4] = {" Simple cannot change or delete posts on this channel.",
-                                       " Simple does not change or delete it, because its number was typed by hand.",
-                                       " Simple does not change or delete it, because its number was typed by hand.",
-                                       " Simple does not change or delete it, because its number was typed by hand."};
+                                       " Simple does not change or delete it, because its number was typed by hand or found by a look.",
+                                       " Simple does not change or delete it, because its number was typed by hand or found by a look.",
+                                       " Simple does not change or delete it, because its number was typed by hand or found by a look."};
     static const char *const KNOWN[4] = {" Simple cannot change or delete posts on this channel.",
                                          " Simple can change that message, but not delete it.",
                                          " Simple can delete that message, but not change it.",
@@ -121,9 +121,10 @@ static void t_resolve_words_online_of_a_withdrawn_post(ctest_t *test) {
     item.is_withdrawn = 1;
     CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), "delete the message by hand, then call withdraw once more.") != NULL);
     item.number = core_str_from_cstr("42");
-    CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), "Simple does not delete a message whose number was typed by hand") != NULL);
+    CHECK(test, strstr(resolve_words_of(resolve_words_online, &item),
+                       "Simple does not delete a message whose number was typed by hand or found by a look") != NULL);
     CHECK(test, strstr(resolve_words_room, "Then delete it there by hand and call withdraw once more.") != NULL);
-    CHECK(test, strstr(resolve_words_of_typed(), "Simple has deleted nothing: the number of this message was typed by hand") != NULL);
+    CHECK(test, strstr(resolve_words_of_typed(), "Simple has deleted nothing: the number of this message was typed by hand or found by a look") != NULL);
     item.can_delete = 0;
     CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), "Simple cannot delete on this channel. Look first whether message 42 ") != NULL);
     item.is_edit = 1;
@@ -273,13 +274,14 @@ static void t_resolve_words_a_refused_change_is_corrected_by_hand(ctest_t *test)
                  "Noted: the text was corrected by hand on channel 2. Simple sends nothing. It is still message 42.");
     item.is_typed = 1;
     CHECK_EQ_STR(test, resolve_words_of(resolve_words_ask, &item),
-                 "Simple has changed nothing, because the number of this message was typed by hand: the old text is still online, unless the"
+                 "Simple has changed nothing, because the number of this message was typed by hand or found by a look: the old text is still online, unless the"
                  " message is gone, on channel 2. Look first whether message 42 is this post; if it is not, leave that message alone and find"
                  " this post on the channel. Then either correct it there by hand, so that it is a post that begins \"Blue Party tonight\", then call"
                  " resolve with pub_id=30000000000000000000000000000001 and outcome \"online\" (with its number as message, if it is another one);"
                  " or call withdraw, then delete it there by hand.");
     CHECK_EQ_STR(test, resolve_words_of(resolve_words_online, &item),
-                 "Noted: the text was corrected by hand on channel 2. Simple sends nothing. Simple has message 42 noted for it, a number typed by hand.");
+                 "Noted: the text was corrected by hand on channel 2. Simple sends nothing. Simple has message 42 noted for it, a number typed by hand"
+                 " or found by a look.");
 }
 
 static void t_resolve_words_a_repeated_deletion_says_what_to_do_when_it_fails(ctest_t *test) {
@@ -344,7 +346,7 @@ static void t_resolve_words_a_missing_number_names_both_ways(ctest_t *test) {
                  "This post is online on channel 2, but its number is not known, so Simple cannot change or delete it. How to check:"
                  " open channel 2 and look for a post of this event with an earlier text, sent soon after due_utc 1800000000. Then"
                  " call resolve with pub_id=30000000000000000000000000000001 and outcome \"online\" and its message number or url."
-                 " Simple does not change or delete a message whose number was typed by hand: when the new text is approved, change"
+                 " Simple does not change or delete a message whose number was typed by hand or found by a look: when the new text is approved, change"
                  " the message there by hand. Or delete it by hand and call resolve with outcome \"not_online\";"
                  " the new text goes out as a new post when it is approved and scheduled.");
     item.can_edit = 0;
@@ -387,6 +389,43 @@ static void t_resolve_words_a_taken_number_names_its_post(ctest_t *test) {
                                            " (post_id=10000000000000000000000000000000). Look for this post's own message.");
 }
 
+static void t_resolve_words_a_possible_match_is_asked(ctest_t *test) {
+    resolve_words_case item = resolve_words_plain();
+    item.number = core_str_from_cstr("42");
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_ask_match, &item),
+                 "The channel's answer was lost, and a look found message 42. Simple does not know whether it is this post, so it"
+                 " neither changes nor deletes it, and it sends nothing again. How to check: open channel 2 and look for a post that"
+                 " begins \"Blue Party tonight\", sent soon after due_utc 1800000000. If it is this post, call resolve with"
+                 " pub_id=30000000000000000000000000000001 and outcome \"online\". If it is not, leave it alone and answer"
+                 " \"not_online\". If it is this post and shall not stay online, delete it there by hand and answer \"not_online\".");
+    item.is_newer = 1;
+    CHECK(test, strstr(resolve_words_of(resolve_words_ask_match, &item), "a post of this event with an earlier text") != NULL);
+    CHECK(test, strstr(resolve_words_of(resolve_words_ask_match, &item), " If it is this post, call resolve") != NULL);
+    item.is_behind = 1;
+    CHECK(test, strstr(resolve_words_of(resolve_words_ask_match, &item), " If it is this post, correct it there by hand (also the date and time,"
+                        " if the channel shows them) and call") != NULL);
+    item.is_withdrawn = 1;
+    CHECK(test, strstr(resolve_words_of(resolve_words_ask_match, &item), "\"online\"") == NULL);
+}
+
+static void t_resolve_words_a_refused_match_names_the_way_to_a_new_post(ctest_t *test) {
+    static const char *const ways[] = {[RESOLVE_WORDS_NEXT_NONE] = " To post it after all, call withdraw, then edit,",
+                                       [RESOLVE_WORDS_NEXT_APPROVE] = " To post the new text, approve and schedule it",
+                                       [RESOLVE_WORDS_NEXT_EDIT] = " To post it, edit, approve and schedule it"};
+    resolve_words_case item = resolve_words_plain();
+    item.number = core_str_from_cstr("42");
+    for (uint8_t next = 0; next < sizeof ways / sizeof ways[0]; next++) {
+        item.next = next;
+        CHECK(test, strstr(resolve_words_of(resolve_words_no_match, &item), "Simple leaves message 42 alone and says nothing") != NULL);
+        CHECK(test, strstr(resolve_words_room, ways[next]) != NULL);
+    }
+    item.is_begun = 1;
+    CHECK(test, strstr(resolve_words_of(resolve_words_no_match, &item), "The event has begun, so nothing more has to be done.") != NULL);
+    item.is_withdrawn = 1;
+    CHECK(test, strstr(resolve_words_of(resolve_words_no_match, &item), "Nothing is sent now.") != NULL);
+    CHECK(test, strstr(resolve_words_room, "The event has begun") == NULL);
+}
+
 static void t_resolve_words_two_online_name_the_step(ctest_t *test) {
     static const uint8_t pub_id[EDITORIAL_ID_BYTES] = {0x30u};
     static char room[512];
@@ -421,6 +460,8 @@ static void t_resolve_words_find_by_what_was_sent_and_correct_to_what_is_now(cte
 CTEST_SUITE("resolve_words",
             {"find_by_what_was_sent_and_correct_to_what_is_now", t_resolve_words_find_by_what_was_sent_and_correct_to_what_is_now},
             {"a_taken_number_names_its_post", t_resolve_words_a_taken_number_names_its_post},
+            {"a_possible_match_is_asked", t_resolve_words_a_possible_match_is_asked},
+            {"a_refused_match_names_the_way_to_a_new_post", t_resolve_words_a_refused_match_names_the_way_to_a_new_post},
             {"two_online_name_the_step", t_resolve_words_two_online_name_the_step},
             {"name_the_step_to_the_new_text", t_resolve_words_name_the_step_to_the_new_text},
             {"a_missing_number_names_both_ways", t_resolve_words_a_missing_number_names_both_ways},

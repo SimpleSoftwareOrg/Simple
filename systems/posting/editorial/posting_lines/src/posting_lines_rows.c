@@ -39,6 +39,6 @@ void posting_view_put_look_first(posting_view_buf *buf, core_str_t number, posti
     posting_view_buf_cstr(buf, how == POSTING_LINES_LOOK_STEP ? "look first whether " : "Look first whether ");
     posting_view_buf_cstr(buf, is_known ? "message " : "the message with that number");
     if (is_known) posting_view_buf_plain(buf, number.ptr, number.len);
-    posting_view_buf_cstr(buf, how == POSTING_LINES_LOOK_STEP ? " is this post, because its number was typed by hand" : " is this post");
+    posting_view_buf_cstr(buf, how == POSTING_LINES_LOOK_STEP ? " is this post, because its number was typed by hand or found by a look" : " is this post");
     posting_view_buf_cstr(buf, "; if it is not, leave that message alone and find this post on the channel. Then ");
 }

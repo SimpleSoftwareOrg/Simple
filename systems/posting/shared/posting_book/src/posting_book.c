@@ -63,13 +63,20 @@ uint32_t posting_book_find_pub(const posting_book_pub *pubs, const uint8_t pub_i
     return BOOK_NONE;
 }
 
-static uint32_t oldest_pub(const posting_book_pub *pubs, bool failed_only) {
+typedef enum book_pub_pass {
+    BOOK_PASS_FAILED = 0,
+    BOOK_PASS_SETTLED = 1,
+    BOOK_PASS_ANY = 2
+} book_pub_pass;
+
+static uint32_t oldest_pub(const posting_book_pub *pubs, book_pub_pass pass) {
     uint32_t best = BOOK_NONE;
     uint64_t best_order = UINT64_MAX;
     for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
         const posting_book_pub *pub = &pubs[slot];
-        if (pub->used == 0 || pub->is_final == 0) continue;
-        if ((failed_only && pub->state != POSTING_BOOK_PUB_FAILED) || pub->final_order >= best_order) continue;
+        if (pub->used == 0 || pub->is_final == 0 || pub->final_order >= best_order) continue;
+        if (pass == BOOK_PASS_FAILED && pub->state != POSTING_BOOK_PUB_FAILED) continue;
+        if (pass == BOOK_PASS_SETTLED && pub->is_match != 0) continue;
         best_order = pub->final_order;
         best = slot;
     }
@@ -82,8 +89,9 @@ uint32_t posting_book_place_pub(const posting_book_pub *pubs, const uint8_t pub_
     for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
         if (pubs[slot].used == 0) return slot;
     }
-    place = oldest_pub(pubs, true);
-    return place != BOOK_NONE ? place : oldest_pub(pubs, false);
+    place = oldest_pub(pubs, BOOK_PASS_FAILED);
+    if (place == BOOK_NONE) place = oldest_pub(pubs, BOOK_PASS_SETTLED);
+    return place != BOOK_NONE ? place : oldest_pub(pubs, BOOK_PASS_ANY);
 }
 
 typedef struct book_marks {

@@ -49,7 +49,8 @@ static bool put_gone(posting_view_buf *buf, const posting_view_facts *facts, con
     }
     posting_view_buf_cstr(buf, "live, but a look did not find message ");
     put_number(buf, facts, rec);
-    posting_view_buf_cstr(buf, ", a number typed by hand: look on the channel whether this post is online, and call withdraw only if it is not");
+    posting_view_buf_cstr(buf, ", a number typed by hand or found by a look: look on the channel whether this post is online, and call withdraw only"
+                               " if it is not");
     return true;
 }
 
@@ -124,6 +125,7 @@ const char *posting_view_pub_word(const posting_view_facts *facts, const publica
     if (service_has_no(facts, item->pub_id, item->channel)) return "gone, the service no longer has the post";
     if (mark != NULL && mark->state == PUB_FOLLOW_MARK_WITHDRAWN) return "withdrawn";
     if (record != NULL && pub_follow_lost_is_moot(facts->follow, record)) return "withdrawn";
+    if (mark != NULL && mark->state == PUB_FOLLOW_MARK_NOT_THIS) return "not online";
     return posting_view_pub_state_name(item->state);
 }
 

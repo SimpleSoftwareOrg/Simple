@@ -106,7 +106,8 @@ static const char *const ATTENTION_REASONS[POSTING_ALERT_REASON_ATTENTION_MAX + 
     "the event is hidden in the calendar; its post is still online",
     "the channel refused to change it: the old text is still online, unless the message is gone",
     "still online, to be deleted there by hand: this channel has another destination since it went out",
-    "still online: Simple has deleted nothing, delete it there by hand; this channel can no longer delete"
+    "still online: Simple has deleted nothing, delete it there by hand; this channel can no longer delete",
+    "a look found a message that may be this post; Simple does not know whether it is its own, so it neither changes nor deletes it"
 };
 
 static const char *const DESK_STOP_REASONS[12] = {

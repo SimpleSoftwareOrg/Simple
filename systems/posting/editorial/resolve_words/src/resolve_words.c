@@ -37,7 +37,7 @@ static const char *const NO_WORDS[RESOLVE_WORDS_NO_MAX + 1] = {
                                " url out.",
     [RESOLVE_WORDS_NO_REFUSED] = "Nothing changed: the channel refused this change, so the old text is still online, unless the"
                                  " message is gone. Correct it there by hand, then call resolve with outcome \"online\"; or call withdraw to take it down.",
-    [RESOLVE_WORDS_NO_TYPED] = "Nothing changed: the number of this message was typed by hand, so Simple did not change it, and the old"
+    [RESOLVE_WORDS_NO_TYPED] = "Nothing changed: the number of this message was typed by hand or found by a look, so Simple did not change it, and the old"
                                " text is still online, unless the message is gone.",
     [RESOLVE_WORDS_NO_ONLY_NUMBER] = "Nothing changed: this post is online, only its number is missing. Call resolve with only pub_id;"
                                      " it says what can be done.",
@@ -88,7 +88,7 @@ static void put_message(posting_view_buf *buf, const resolve_words_deletion *tol
 }
 
 static const char *const DELETION_WORDS[] = {
-    "Simple has deleted nothing: the number of this message was typed by hand, and Simple did not look whether it"
+    "Simple has deleted nothing: the number of this message was typed by hand or found by a look, and Simple did not look whether it"
     " is right.",
     "Simple has deleted nothing: it cannot delete posts on this channel. Delete the message there by hand, then call"
     " withdraw once more.",
@@ -117,8 +117,8 @@ void resolve_words_put_deletion(posting_view_buf *buf, const resolve_words_delet
 }
 
 static void put_correct_there(posting_view_buf *buf, core_str_t number) {
-    posting_view_buf_cstr(buf, "Not changed: this post is live, and the number of its message was typed by hand, so Simple does not change or"
-                               " delete it. ");
+    posting_view_buf_cstr(buf, "Not changed: this post is live, and the number of its message was typed by hand or found by a look, so Simple"
+                               " does not change or delete it. ");
     put_sentence_look(buf, number);
     posting_view_buf_cstr(buf, "correct it there by hand.");
 }
@@ -136,7 +136,7 @@ void resolve_words_typed_number_edit(posting_view_buf *buf, core_str_t number) {
 
 void resolve_words_typed_number_left(posting_view_buf *buf, core_str_t number) {
     posting_view_buf_cstr(buf, "Not changed: the message of this withdrawn post is still online, as far as Simple knows, and its number was typed by"
-                               " hand, so Simple does not change or delete it.");
+                               " hand or found by a look, so Simple does not change or delete it.");
     put_delete_and_withdraw(buf, number);
     posting_view_buf_cstr(buf, " After that, edit it.");
 }
@@ -228,8 +228,8 @@ static void put_answers(posting_view_buf *buf, const resolve_words_case *item) {
 }
 
 static void ask_refused(posting_view_buf *buf, const resolve_words_case *item) {
-    posting_view_buf_cstr(buf, item->is_typed != 0 ? "Simple has changed nothing, because the number of this message was typed by hand: the old"
-                                                     " text is still online, unless the message is gone, on "
+    posting_view_buf_cstr(buf, item->is_typed != 0 ? "Simple has changed nothing, because the number of this message was typed by hand or found by a"
+                                                     " look: the old text is still online, unless the message is gone, on "
                                                    : "The channel refused to change this message, so the old text is still online, unless the"
                                                      " message is gone, on ");
     posting_when_put_channel(buf, &item->place);
@@ -297,7 +297,8 @@ void resolve_words_ask_number(posting_view_buf *buf, const resolve_words_case *i
         return;
     }
     posting_view_buf_cstr(buf, item->can_edit != 0 ? ". Simple does not change or delete a message whose number was"
-                                                     " typed by hand: when the new text is approved, change the message there by hand." : ".");
+                                                     " typed by hand or found by a look: when the new text is approved, change the message"
+                                                     " there by hand." : ".");
     posting_view_buf_cstr(buf, " Or delete it by hand and call resolve with outcome \"not_online\"; the new text goes out as a new post"
                                " when it is approved and scheduled.");
 }
@@ -365,7 +366,7 @@ static void put_can(posting_view_buf *buf, const resolve_words_case *item) {
         return;
     }
     if (has_typed_number(item) && (item->can_edit != 0 || item->can_delete != 0)) {
-        posting_view_buf_cstr(buf, " Simple does not change or delete it, because its number was typed by hand.");
+        posting_view_buf_cstr(buf, " Simple does not change or delete it, because its number was typed by hand or found by a look.");
         return;
     }
     if (item->can_edit != 0 && item->can_delete != 0) posting_view_buf_cstr(buf, " Simple can change and delete that message.");
@@ -376,7 +377,7 @@ static void put_can(posting_view_buf *buf, const resolve_words_case *item) {
 
 static void put_withdrawn_typed(posting_view_buf *buf, const resolve_words_case *item) {
     if (item->can_delete == 0) posting_view_buf_cstr(buf, " This post was withdrawn, and Simple cannot delete on this channel.");
-    else posting_view_buf_cstr(buf, " This post was withdrawn. Simple does not delete a message whose number was typed by hand.");
+    else posting_view_buf_cstr(buf, " This post was withdrawn. Simple does not delete a message whose number was typed by hand or found by a look.");
     put_delete_and_withdraw(buf, item->number);
 }
 
@@ -419,7 +420,7 @@ static void put_corrected(posting_view_buf *buf, const resolve_words_case *item)
     if (item->number.len == 0 || item->number.ptr == NULL) return;
     posting_view_buf_cstr(buf, item->is_typed != 0 ? " Simple has message " : " It is still message ");
     posting_view_buf_plain(buf, item->number.ptr, item->number.len);
-    posting_view_buf_cstr(buf, item->is_typed != 0 ? " noted for it, a number typed by hand." : ".");
+    posting_view_buf_cstr(buf, item->is_typed != 0 ? " noted for it, a number typed by hand or found by a look." : ".");
 }
 
 void resolve_words_online(posting_view_buf *buf, const resolve_words_case *item) {

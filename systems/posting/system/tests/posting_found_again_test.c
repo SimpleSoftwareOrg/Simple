@@ -111,7 +111,8 @@ static bool found_one_alert(ctest_t *test, const char *said) {
 }
 
 static bool found_still_online(ctest_t *test) {
-    return found_one_alert(test, "reason=Simple has changed nothing: the old post is still online, so the new text was not sent old_message=old41 ");
+    return found_one_alert(test, "reason=a look found a message that may be this post; ") && approval_kit_says(" message=old41 ") &&
+           approval_kit_says(", and the new text was not sent");
 }
 
 static bool found_two_online(ctest_t *test) {
@@ -134,20 +135,18 @@ static void found_no_new_send(ctest_t *test) {
     CHECK(test, found_still_online(test));
 }
 
-static void found_replaced(ctest_t *test) {
+static void found_nothing_is_changed(ctest_t *test) {
     uint32_t calls = approval_kit_calls();
     CHECK(test, approval_kit_approve(test));
-    CHECK(test, approval_kit_says("; it changes the post that is live"));
+    CHECK(test, approval_kit_says("it waits for one question") && approval_kit_says("\"online\" if it is ours, or \"not_online\" if it is not ours"));
     approval_kit_run_to_call(test);
-    CHECK_EQ_U64(test, approval_kit_calls(), calls + 1u);
-    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "PATCH"));
-    found_answer(test, 200, "{\"name\":\"accounts/100001/locations/200002/localPosts/old41\",\"state\":\"LIVE\"}");
-    CHECK(test, found_nothing_open(test));
+    CHECK_EQ_U64(test, approval_kit_calls(), calls);
+    CHECK(test, found_one_alert(test, "old41"));
 }
 
 static void found_edited(ctest_t *test) {
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"New words\""));
-    found_replaced(test);
+    found_nothing_is_changed(test);
 }
 
 static void found_new_goes(ctest_t *test) {
@@ -156,14 +155,14 @@ static void found_new_goes(ctest_t *test) {
     approval_kit_run_to_call(test);
 }
 
-static void t_found_again_a_draft_is_told_and_replaces_it(ctest_t *test) {
+static void t_found_again_a_draft_is_told_and_replaces_nothing(ctest_t *test) {
     found_closed(test);
     found_confirmed(test);
     CHECK(test, found_still_online(test));
-    CHECK(test, approval_kit_says("then approve it; it replaces the old text there; or call withdraw to take the old post down"));
+    CHECK(test, approval_kit_says(" action=resolve pub_id=") && approval_kit_says("and call resolve with outcome \"online\""));
     approval_kit_restart(test);
     CHECK(test, found_still_online(test));
-    found_replaced(test);
+    found_nothing_is_changed(test);
 }
 
 static void t_found_again_an_approved_text_does_not_go_out(ctest_t *test) {
@@ -186,21 +185,21 @@ static void t_found_again_a_planned_send_stops(ctest_t *test) {
     found_edited(test);
 }
 
-static void t_found_again_withdraw_takes_it_down(ctest_t *test) {
+static void t_found_again_withdraw_deletes_nothing(ctest_t *test) {
     found_closed(test);
     CHECK(test, approval_kit_approve(test));
     found_confirmed(test);
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
     approval_kit_run_to_call(test);
-    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "DELETE"));
-    found_answer(test, 200, "{}");
-    CHECK(test, found_nothing_open(test));
+    CHECK(test, !e2e_area_has_request_text(approval_kit_bench(), "DELETE"));
+    CHECK(test, found_one_alert(test, "message old41"));
 }
 
 static void found_settle_double(ctest_t *test) {
     CHECK(test, found_two_online(test));
     CHECK(test, approval_kit_says(" action=resolve pub_id="));
-    CHECK(test, found_resolve(test, "") && approval_kit_says("Two posts are online: this old one and the new one. Delete the old one by hand"));
+    CHECK(test, found_resolve(test, "") &&
+                    approval_kit_says("Two posts are online: this old one and the new one. Look first whether message old41 is this post"));
     CHECK(test, !found_resolve(test, ",\"outcome\":\"online\""));
     CHECK(test, found_two_online(test));
     CHECK(test, found_resolve(test, ",\"outcome\":\"not_online\"") && approval_kit_says("The new post stays online."));
@@ -218,7 +217,7 @@ static void t_found_again_beside_the_new_one(ctest_t *test) {
     found_settle_double(test);
     found_confirmed(test);
     approval_kit_restart(test);
-    found_settle_double(test);
+    CHECK(test, found_nothing_open(test));
     CHECK_EQ_U64(test, approval_kit_calls(), calls);
 }
 
@@ -237,7 +236,7 @@ static void t_found_again_and_the_new_one_was_refused(ctest_t *test) {
     found_confirmed(test);
     found_answer(test, 400, "{\"error\":{\"code\":400,\"status\":\"INVALID_ARGUMENT\",\"message\":\"no\"}}");
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
-    CHECK(test, approval_kit_says("reason=Simple has changed nothing: the old post is still online"));
+    CHECK(test, approval_kit_says("reason=a look found a message that may be this post; ") && approval_kit_says(" message=old41 "));
     found_edited(test);
 }
 
@@ -307,10 +306,10 @@ static void t_found_again_no_answer_is_taken_while_a_look_is_under_way(ctest_t *
 CTEST_SUITE("posting_found_again",
             {"no_answer_is_taken_while_a_look_is_under_way", t_found_again_no_answer_is_taken_while_a_look_is_under_way},
             {"no_look_after_not_online", t_found_again_no_look_after_not_online},
-            {"a_draft_is_told_and_replaces_it", t_found_again_a_draft_is_told_and_replaces_it},
+            {"a_draft_is_told_and_replaces_nothing", t_found_again_a_draft_is_told_and_replaces_nothing},
             {"an_approved_text_does_not_go_out", t_found_again_an_approved_text_does_not_go_out},
             {"a_planned_send_stops", t_found_again_a_planned_send_stops},
-            {"withdraw_takes_it_down", t_found_again_withdraw_takes_it_down},
+            {"withdraw_deletes_nothing", t_found_again_withdraw_deletes_nothing},
             {"beside_the_new_one", t_found_again_beside_the_new_one},
             {"while_the_new_one_is_on_its_way", t_found_again_while_the_new_one_is_on_its_way},
             {"and_the_new_one_was_refused", t_found_again_and_the_new_one_was_refused},

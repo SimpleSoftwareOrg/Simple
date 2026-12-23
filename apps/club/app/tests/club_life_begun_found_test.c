@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/app/tests/club_life_advice.h"
 #include "apps/club/app/tests/club_life_begun.h"
 #include "apps/club/app/tests/club_life_change.h"
 #include "ctest/ctest.h"
@@ -8,6 +9,13 @@
 enum { BEGUN_FOUND_LEAD_S = 160, BEGUN_FOUND_CALLS = 2, BEGUN_FOUND_ARGUMENTS = 128 };
 
 static const char begun_found_key[] = "0123456789abcdef0123456789abcdef";
+
+static void begun_found_is_settled(ctest_t *test) {
+    CHECK_EQ_U64(test, club_life_advice_open(), 1);
+    CHECK(test, club_life_told("\"action\":\"alerts\"", "a look found a message that may be this post"));
+    CHECK(test, club_life_advice_follow_all(1, false) && club_life_begun_settled(1));
+    CHECK_EQ_U64(test, club_life_change.calls, BEGUN_FOUND_CALLS);
+}
 
 static void begun_found(ctest_t *test, uint8_t channel) {
     uint32_t looks;
@@ -17,9 +25,9 @@ static void begun_found(ctest_t *test, uint8_t channel) {
     CHECK(test, club_life_twins_plan(CLUB_LIFE_THIS_WEEK) && club_life_begun_go_to(0));
     CHECK(test, club_life_twins_show(CLUB_LIFE_THIS_WEEK, "state=unknown"));
     CHECK_EQ_U64(test, club_life_twins_looks(), looks);
-    CHECK(test, club_life_begun_settled(1) && club_life_begun_lists_are_clean());
+    CHECK(test, club_life_pass(CLUB_LIFE_BEGUN_SETTLE_S) && club_life_begun_lists_are_clean());
     CHECK(test, club_life_twins_looks() > looks && club_life_twins_show(CLUB_LIFE_THIS_WEEK, "state=live"));
-    CHECK_EQ_U64(test, club_life_change.calls, BEGUN_FOUND_CALLS);
+    begun_found_is_settled(test);
 }
 
 static bool begun_found_approved(uint8_t channel, char post[CLUB_LIFE_POST_CHARS]) {

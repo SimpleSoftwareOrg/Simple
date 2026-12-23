@@ -51,8 +51,16 @@ static lost_words_step number_step(const posting_content_state *content, const u
     return step;
 }
 
+static lost_words_step match_step(const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    return (lost_words_step){.action = "resolve", .pub_id = pub_id,
+                             .todo = "a look found a message that may be this post, and Simple does not know whether it is its own: call resolve, it"
+                                     " says how to check and what to answer; after that, call show for the next step"};
+}
+
 lost_words_step lost_words_settle(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     lost_words_step step = {.pub_id = posting_content_unclear_pub(content, post_id, 0u)};
+    const uint8_t *match = step.pub_id == NULL ? posting_content_open_match(content, post_id) : NULL;
+    if (match != NULL) return match_step(match);
     if (step.pub_id == NULL) return number_step(content, post_id);
     step.action = "resolve";
     step.todo = "look whether this post is online and call resolve; after that, call edit for the new text and approve it, and schedule it"

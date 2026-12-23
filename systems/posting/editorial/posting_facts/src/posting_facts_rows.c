@@ -90,7 +90,7 @@ static bool told_as_left_online(const posting_view_facts *facts, const posting_a
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *other = &facts->alerts->records[slot];
         if (other->active == 0 || memcmp(other->post_id, lost->post_id, EDITORIAL_ID_BYTES) != 0) continue;
-        if (posting_facts_left_online(facts, other)) return true;
+        if (posting_facts_waits_for_hands(facts, other)) return true;
     }
     return false;
 }
@@ -98,7 +98,7 @@ static bool told_as_left_online(const posting_view_facts *facts, const posting_a
 bool posting_rows_alert_shown(const posting_view_facts *facts, const posting_alert_record *record) {
     if (record->active == 0) return false;
     if (posting_alerts_not_sent(record)) return posting_alerts_leads_line(facts->alerts, record, facts->now_utc);
-    if (event_has_no_news(facts, record)) return false;
+    if (event_has_no_news(facts, record)) return posting_facts_is_match(facts, record);
     if (record->kind == POSTING_ALERT_APPROVAL_LOST && told_as_left_online(facts, record)) return false;
     return !posting_facts_text_is_moot(facts, record) && !ends_now(facts, record);
 }

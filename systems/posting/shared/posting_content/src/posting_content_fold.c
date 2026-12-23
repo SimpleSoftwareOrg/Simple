@@ -213,12 +213,19 @@ void posting_content_book_on_pflt(void *raw, const ev_head *head, const editoria
     state->pubs[slot].is_final = 0;
 }
 
+static bool is_sent_number(const posting_content_pub *pub, const channels_ended *event) {
+    if (event->operation != CHANNELS_OP_SEND && event->operation != CHANNELS_OP_PUBLISH_STEP) return false;
+    if (event->result != CHANNELS_RESULT_LIVE || event->remote_id_bytes == 0 || pub->due_utc == 0) return false;
+    return pub->state == EDITORIAL_PUB_DUE_STATE || pub->state == EDITORIAL_PUB_IN_FLIGHT_STATE;
+}
+
 void posting_content_book_on_ended(void *raw, const ev_head *head, const channels_ended *event) {
     posting_content_state *state = raw;
     uint32_t slot = pc_find_pub(state, event->pub_id);
     (void)head;
     if (slot == PC_NO_SLOT) return;
     state->pubs[slot].is_answered = event->result == CHANNELS_RESULT_LIVE || event->result == CHANNELS_RESULT_UNKNOWN ? 1u : 0u;
+    if (is_sent_number(&state->pubs[slot], event)) state->pubs[slot].is_sent_number = 1u;
 }
 
 static bool pub_live_valid(const editorial_pub_live *event, ev_bytes tail) {
@@ -237,12 +244,12 @@ void posting_content_book_on_plive(void *raw, const ev_head *head, const editori
     slot = pc_find_pub(state, event->pub_id);
     if (slot == PC_NO_SLOT) return;
     pub = &state->pubs[slot];
-    pub->state = EDITORIAL_PUB_LIVE_STATE;
-    if (event->confirmed != 0 && event->actor == EDITORIAL_PUB_ACTOR_SYSTEM) pub->is_closed = 0;
-    posting_book_note_live(state->posts, pub);
+    posting_book_take_live(pub, &(posting_book_seen){.number = tail.bytes, .number_bytes = event->remote_id_bytes,
+                                                     .is_look = event->actor == EDITORIAL_PUB_ACTOR_SYSTEM ? 1u : 0u,
+                                                     .is_confirmed = event->confirmed});
+    if (pub->is_refused == 0) posting_book_note_live(state->posts, pub);
     pub->is_final = 1;
     pub->final_order = pc_take_order(state);
-    if (event->remote_id_bytes > 0 && tail.bytes != NULL) posting_book_set_number(pub, tail.bytes, event->remote_id_bytes);
 }
 
 void posting_content_book_on_pfail(void *raw, const ev_head *head, const editorial_pub_failed *event,

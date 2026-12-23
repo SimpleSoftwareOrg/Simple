@@ -98,6 +98,24 @@ static void t_week_batch_withdrawn_draft_does_not_block(ctest_t *test) {
     CHECK(test, week_batch_test_released(test, 20619, 0u, 1u));
 }
 
+static void t_week_batch_leaves_a_possible_match_to_a_person(ctest_t *test) {
+    int64_t approval = week_batch_test_monday(20619, 0) * 1000000;
+    for (uint8_t is_first = 0; is_first < 2u; is_first++) {
+        week_batch_test_configure(test, 86400u, 9u);
+        if (is_first != 0) CHECK_EQ_I64(test, week_batch_bench_rule(1u, 1u, approval), EVTEST_OK);
+        week_batch_test_three_drafts(test);
+        CHECK_EQ_I64(test, week_batch_bench_found(2u, 1u), EVTEST_OK);
+        CHECK_EQ_I64(test, week_batch_bench_approve(3u, approval), EVTEST_OK);
+        CHECK_EQ_I64(test, week_batch_bench_approve(1u, approval + 1000), EVTEST_OK);
+        CHECK_EQ_I64(test, week_batch_bench_approve(2u, approval + 2000), EVTEST_OK);
+        if (is_first == 0) CHECK_EQ_I64(test, week_batch_bench_rule(1u, 1u, approval + 3000), EVTEST_OK);
+        CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_POST_SCHEDULED), 2);
+        CHECK(test, week_batch_test_has_due(test, 1u, week_batch_test_monday(20620, 9)));
+        CHECK(test, week_batch_test_has_due(test, 3u, week_batch_test_monday(20624, 9)));
+        CHECK(test, week_batch_test_released(test, 20619, 0u, 2u));
+    }
+}
+
 static void t_week_batch_liveness_releases_approved_and_alerts(ctest_t *test) {
     int64_t approval = week_batch_test_monday(20619, 0);
     int64_t deadline = week_batch_test_monday(20621, 17);
@@ -235,6 +253,7 @@ static void t_week_batch_waits_five_minutes_when_the_time_is_near(ctest_t *test)
 }
 
 CTEST_SUITE("week_batch_release",
+            {"leaves_a_possible_match_to_a_person", t_week_batch_leaves_a_possible_match_to_a_person},
             {"waits_five_minutes_when_the_time_is_near", t_week_batch_waits_five_minutes_when_the_time_is_near},
             {"second_week_has_its_own_time", t_week_batch_second_week_has_its_own_time},
             {"unplanned_post_wakes_nobody", t_week_batch_unplanned_post_wakes_nobody},

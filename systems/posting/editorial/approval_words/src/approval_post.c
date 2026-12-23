@@ -94,6 +94,7 @@ static approval_words_case case_of(const approval_words_post *post, posting_cont
     if (look_up(post, found)) item.why = post_why(post, found);
     item.composed = composed_with_one_picture(post);
     item.settle_pub = item.why == POSTING_APPROVAL_NO_NUMBER ? posting_content_without_number(post->content, post->post_id) : blocked_by(post);
+    item.match_pub = posting_content_open_match(post->content, post->post_id);
     item.form = approval_words_picture_form(post->content, post->post_id);
     item.too_long = approval_words_picture_too_long(post->content, post->post_id) ? 1u : 0u;
     return item;
@@ -158,6 +159,7 @@ static void say_state(posting_view_buf *buf, const approval_words_post *post, po
     approval_words_case item = case_of(post, found);
     if (say_rejected(buf, post, found)) return;
     item.online = found->is_live != 0 || found->older_live != 0 || found->without_number != 0 ? 1u : 0u;
+    if (item.why == POSTING_APPROVAL_UNCLEAR && item.settle_pub == NULL) return;
     if (only_says_online(&item, post, found)) {
         say_online(buf, &item);
         return;
@@ -168,17 +170,30 @@ static void say_state(posting_view_buf *buf, const approval_words_post *post, po
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
+static void put_question(posting_view_buf *buf, const approval_words_post *post, const posting_content_approval *found) {
+    approval_words_match(buf, "place: waits for one question: ", post, found);
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+static void put_next_place(posting_view_buf *buf, const approval_words_post *post, const posting_content_approval *found) {
+    posting_view_buf_cstr(buf, "place: ");
+    if (post->next.is_moved != 0) approval_words_moved(buf, &post->next);
+    else approval_words_goes_to(buf, found);
+    if (post->next.is_moved == 0) approval_words_beside(buf, &post->next);
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
 static void put_place(posting_view_buf *buf, const approval_words_post *post, const posting_content_approval *found) {
+    if (posting_content_open_match(post->content, post->post_id) != NULL) {
+        put_question(buf, post, found);
+        return;
+    }
     if (found->edits_live == 0 || found->without_number != 0) {
         approval_words_place_line(buf, post->content, found);
         return;
     }
     if (post->next.typed.len == 0) {
-        posting_view_buf_cstr(buf, "place: ");
-        if (post->next.is_moved != 0) approval_words_moved(buf, &post->next);
-        else approval_words_goes_to(buf, found);
-        if (post->next.is_moved == 0) approval_words_beside(buf, &post->next);
-        posting_view_buf_raw(buf, "\n", 1u);
+        put_next_place(buf, post, found);
         return;
     }
     posting_view_buf_cstr(buf, "place: Simple changes nothing in the post that is live; after the approval, ");

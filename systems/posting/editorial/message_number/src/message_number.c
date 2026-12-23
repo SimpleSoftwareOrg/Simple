@@ -91,9 +91,17 @@ static message_number_why read_business(const message_number_place *place, const
     return whole && !placed ? MESSAGE_NUMBER_ASK : MESSAGE_NUMBER_OK;
 }
 
+static message_number_why read_photo(const message_number_given *given, message_number *dest) {
+    if (given->message.len == 0) return MESSAGE_NUMBER_OK;
+    if (!only_signs(given->message, DIGITS, POST_DIGITS_MAX) || given->message.ptr[0] == '0') return MESSAGE_NUMBER_BAD;
+    join(dest, (core_str_t){NULL, 0}, ':', given->message);
+    return MESSAGE_NUMBER_OK;
+}
+
 static message_number_why read_for(const message_number_place *place, const message_number_given *given, message_number *dest) {
     if (place->service == MESSAGE_NUMBER_BOT) return read_bot(place, given, dest);
     if (place->service == MESSAGE_NUMBER_FEED) return read_feed(place, given, dest);
+    if (place->service == MESSAGE_NUMBER_PHOTO) return read_photo(given, dest);
     return place->service == MESSAGE_NUMBER_BUSINESS ? read_business(place, given, dest) : MESSAGE_NUMBER_OK;
 }
 

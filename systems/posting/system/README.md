@@ -74,6 +74,10 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - `tests/posting_own_text_system_test.c` — the event of a live post that a person wrote has changed: the question, the answer that
   the text online still fits, and what the answer refuses.
 - `tests/posting_walk_event_system_test.c` — stories of the walk in which the event of a post changes.
+- `tests/posting_match_system_test.c` — a message that a look found on Google, Facebook or Instagram: one alert, no change, no deletion and
+  no second send, also with the week rule and after a restart, until a person says "online" or "not online", and what each answer leads to.
+- `tests/posting_own_corrected_test.c` — Simple's own post after its own correction is no such question, on Telegram, Google and Facebook:
+  the next change goes out, and after a withdrawal the week rule plans the new text.
 - `tests/posting_drafting_test.c` — routed calendar events, stale vs refreshed drafts, withdraw and attention.
 - `tests/posting_e2e_api_test.c` — end-to-end API flows with scripted answers: `telegram` live (+ restart),
   switch off (+ restart), rate limit 429 (+ restart), content refusal reaching a person with far-side words,

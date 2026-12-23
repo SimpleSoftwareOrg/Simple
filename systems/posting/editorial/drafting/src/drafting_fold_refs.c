@@ -94,7 +94,6 @@ void drafting_state_on_pub_live(void *state, const ev_head *head, const editoria
 static bool valid_closed_event(const editorial_pub_follow_closed *event) {
     if (event->channel < 1u || event->channel > DRAFTING_CHANNELS_CAP) return false;
     if (event->reason < EDITORIAL_FOLLOW_CLOSED_SUPERSEDED || event->reason > EDITORIAL_FOLLOW_CLOSED_MAX) return false;
-    if (event->reason == EDITORIAL_FOLLOW_CLOSED_UNUSED) return false;
     return drafting_is_zero(event->reserved, sizeof event->reserved);
 }
 void drafting_state_on_pub_closed(void *state, const ev_head *head, const editorial_pub_follow_closed *event) {

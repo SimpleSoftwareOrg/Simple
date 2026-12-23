@@ -55,11 +55,26 @@ static void t_notice_of_a_later_kind_never_shows_the_number(ctest_t *test) {
 
 static void t_notice_a_lost_typed_message_is_not_called_gone(ctest_t *test) {
     CHECK(test, strstr(typed_line(POSTING_ALERT_POST_GONE, 0u),
-                       ": a look did not find the message whose number was typed by hand; the post may be online under another number.") != NULL);
+                       ": a look did not find the message whose number was typed by hand or found by a look; the post may be online"
+                       " under another number.") != NULL);
     CHECK(test, strstr(typed_bench.text, "no longer online") == NULL);
     notice_bench_open(&typed_bench);
     (void)notice_bench_add(&typed_bench, 1u, POSTING_ALERT_POST_GONE, 0u);
     CHECK(test, strstr(notice_bench_write(&typed_bench), ": the post is no longer online.") != NULL);
+}
+
+static void t_notice_of_a_possible_match_has_no_number_and_no_text(ctest_t *test) {
+    const char *row;
+    notice_bench_open(&typed_bench);
+    typed_seed(1u);
+    posting_view_bench_pubs()->records[0].is_number_found = 1u;
+    (void)notice_bench_add(&typed_bench, 1u, POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_POSSIBLE);
+    row = notice_bench_tool(&typed_bench);
+    CHECK(test, strstr(row, "changes nor deletes it; this post has changed since message=77341 begins=\"") != NULL);
+    CHECK(test, strstr(row, " do=look whether message 77341 is this post: ") != NULL);
+    CHECK(test, strstr(notice_bench_write(&typed_bench), "nor deletes it; this post has changed since."
+                        " Next: look whether the message that Simple knows is this post: ") != NULL);
+    CHECK(test, strstr(typed_bench.text, TYPED_NUMBER) == NULL && strstr(typed_bench.text, "begins") == NULL);
 }
 
 static void t_notice_an_old_post_left_online_has_no_number(ctest_t *test) {
@@ -106,6 +121,7 @@ CTEST_SUITE("notice_words_typed",
             {"never_holds_the_number_of_a_message", t_notice_never_holds_the_number_of_a_message},
             {"of_a_later_kind_never_holds_the_number", t_notice_of_a_later_kind_never_shows_the_number},
             {"a_lost_typed_message_is_not_called_gone", t_notice_a_lost_typed_message_is_not_called_gone},
+            {"of_a_possible_match_has_no_number_and_no_text", t_notice_of_a_possible_match_has_no_number_and_no_text},
             {"an_old_post_left_online_has_no_number", t_notice_an_old_post_left_online_has_no_number},
             {"says_what_a_look_found", t_notice_says_what_a_look_found},
             {"waiting_posts_are_one_line_however_often_looked", t_notice_waiting_posts_are_one_line_however_often_looked})

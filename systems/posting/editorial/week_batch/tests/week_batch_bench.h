@@ -25,6 +25,7 @@ evtest_rc week_batch_bench_rule(uint8_t channel, uint8_t enabled, int64_t time_u
 evtest_rc week_batch_bench_draft(uint32_t num, uint8_t channel, int64_t event_start_utc, const char *text);
 evtest_rc week_batch_bench_approve(uint32_t num, int64_t time_us);
 evtest_rc week_batch_bench_withdraw(uint32_t num, int64_t time_us);
+evtest_rc week_batch_bench_found(uint32_t num, uint8_t channel);
 evtest_rc week_batch_bench_tick(int64_t time_us, uint32_t at_s);
 uint32_t week_batch_bench_output_count(uint16_t kind);
 bool week_batch_bench_kind_output(uint16_t kind, uint32_t index, ev_head *head, const unsigned char **payload);

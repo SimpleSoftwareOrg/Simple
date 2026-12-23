@@ -32,6 +32,7 @@ typedef struct advice_step {
     bool no_number;
     bool old_by_hand;
     bool writes;
+    bool asks_whose;
 } advice_step;
 
 typedef struct advice_way {
@@ -295,10 +296,17 @@ static bool advice_correct_by_hand(const advice_step *step) {
     return done && advice_resolve_as(step, ",\"outcome\":\"online\"");
 }
 
+static bool advice_delete_by_hand(const advice_step *step) {
+    return club_life_twins_remove(step->message) && advice_resolve_as(step, ",\"outcome\":\"not_online\"");
+}
+
 static bool advice_resolve_by_text(const advice_step *step) {
     bool again;
     if (!advice_resolve_as(step, "")) return strstr(club_life_reply(), "Simple is still looking") != NULL;
     if (strstr(club_life_reply(), "by hand, so that it is a post that begins ") != NULL) return advice_correct_by_hand(step);
+    if (strstr(club_life_reply(), " If it is this post, correct it there by hand (also the date and time,"
+                  " if the channel shows them) and call resolve ") != NULL) return advice_correct_by_hand(step);
+    if (strstr(club_life_reply(), "if that message is this post, delete it there by hand") != NULL) return advice_delete_by_hand(step);
     if (advice_sees_the_text()) return false;
     if (strstr(club_life_reply(), "that begins ") == NULL && club_life_twins_online(step->number) > 0u) return false;
     again = advice_wants && strstr(club_life_reply(), "send_again") != NULL;
@@ -309,7 +317,7 @@ static bool advice_resolve(const advice_step *step) {
     uint32_t message = club_life_twins_message(step->number);
     char more[ADVICE_WORD * 2] = ",\"outcome\":\"online\"";
     if (step->number == 0u) return false;
-    if (advice_reads && advice_resolve_by_text(step)) return true;
+    if ((advice_reads || step->asks_whose) && advice_resolve_by_text(step)) return true;
     if (step->no_number && message == 0u) return advice_send_anew(step);
     if (club_life_twins_online(step->number) == 0u) return advice_resolve_as(step, ",\"outcome\":\"not_online\"");
     if (message != 0u) (void)snprintf(more, sizeof more, ",\"outcome\":\"online\",\"message\":\"%u\"", (unsigned)message);
@@ -360,6 +368,8 @@ static void advice_read(const char *row, advice_step *step) {
     step->plan_again = strstr(row, "schedule it again") != NULL;
     step->nothing = strstr(row, "do=nothing") != NULL;
     step->no_number = strstr(row, "Simple does not know its number: call resolve") != NULL;
+    step->asks_whose = strstr(row, "a look found a message that may be this post") != NULL ||
+                       strstr(row, "Then correct the text there by hand") != NULL;
     step->number = step->post[0] != '\0' ? advice_number(step->post) : advice_number_of_pub(step->pub);
 }
 

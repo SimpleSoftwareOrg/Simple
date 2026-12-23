@@ -29,7 +29,8 @@ enum {
 enum {
     PUB_FOLLOW_MARK_NONE = 0,
     PUB_FOLLOW_MARK_SUPERSEDED = 1,
-    PUB_FOLLOW_MARK_WITHDRAWN = 2
+    PUB_FOLLOW_MARK_WITHDRAWN = 2,
+    PUB_FOLLOW_MARK_NOT_THIS = 3
 };
 
 typedef struct pub_follow_action {

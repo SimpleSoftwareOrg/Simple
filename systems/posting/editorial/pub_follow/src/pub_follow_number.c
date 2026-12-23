@@ -82,6 +82,17 @@ core_str_t pub_follow_typed_number(const pub_follow_state *state, const publicat
     return (core_str_t){NULL, 0};
 }
 
+const publications_record *pub_follow_open_match(const pub_follow_state *state, const publications_book *book,
+                                                const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t channel) {
+    uint32_t count = publications_count(book);
+    for (uint32_t index = 0; index < count; index++) {
+        const publications_record *record = publications_at(book, index);
+        if (!is_live_of(record, post_id) || record->is_number_found == 0 || record->channel != channel) continue;
+        if (pub_follow_mark_for(state, record->pub_id, channel) == NULL) return record;
+    }
+    return NULL;
+}
+
 static bool is_replaced(const pub_follow_state *state, const publications_record *record) {
     const pub_follow_mark *mark = pub_follow_mark_for(state, record->pub_id, record->channel);
     return mark != NULL && mark->state == PUB_FOLLOW_MARK_SUPERSEDED;
@@ -92,7 +103,8 @@ const publications_record *pub_follow_number_owner(const pub_follow_state *state
     uint32_t count = publications_count(book);
     for (uint32_t index = 0; index < count; index++) {
         const publications_record *other = publications_at(book, index);
-        if (other == NULL || other->state != EDITORIAL_PUB_LIVE_STATE || is_replaced(state, other)) continue;
+        if (other == NULL || other == record || other->state != EDITORIAL_PUB_LIVE_STATE || is_replaced(state, other)) continue;
+        if (other->is_number_found != 0) continue;
         if (message_number_same(publications_remote_id(book, other), number, other->channel == record->channel)) return other;
     }
     return NULL;

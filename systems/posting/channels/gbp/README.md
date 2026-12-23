@@ -118,7 +118,7 @@ of this holds:
 
 - its name is not stored for another publication;
 - `createTime` is not before the start of the send less 300 s (`channels.sends`);
-- the title is the event's, and the start date and time are those the post was sent with, also when the event has moved since. Google leaves out a zero, so a missing
+- the title is the one that was sent (its hash in `posting.content`; the event's title of today when that is not known), and the start date and time are those the post was sent with, also when the event has moved since. Google leaves out a zero, so a missing
   hour or minute counts as 0.
 
 `expect` is filled from `"posting.content"` (a post that was approved) and `channels.sends`. When the title, the time of the event or the start of
@@ -140,7 +140,11 @@ A row of ours without a name or a state gives `UNSURE`. Rows of other posts are 
 is not there and a row cannot be read, the whole answer is `BAD_ANSWER`, not `ABSENT`.
 
 When the approval no longer fits, because the event has another time or title than at the send, the verdict is never `ABSENT`:
-`UNSURE` when no row or more than one row fits. A changed title is therefore `UNSURE`; the title that was sent is not kept.
+`UNSURE` when no row fits.
+
+When two rows with different names fit, or the one that fits may belong to another publication (`CHAN_WHOSE_MAYBE`), the verdict is `UNSURE` and no
+name is given: nothing is taken, nothing is sent again, and a person is asked. One that fits is a possible match, never proof: see
+`../../editorial/publications`, "Who gave the number".
 
 `ABSENT` does not say that the post was not made: Google's pages do not say how soon a new post is listed. `chan_sync` looks again
 and then asks a person; it never sends a second time.

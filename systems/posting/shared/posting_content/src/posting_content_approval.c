@@ -50,7 +50,29 @@ bool pc_channel_has(const posting_content_state *state, uint8_t channel, uint16_
     return desc != NULL && (desc->flags & flag) != 0;
 }
 
+const uint8_t *posting_content_open_match(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posting_content_pub *online = state == NULL || post_id == NULL ? NULL : posting_book_online(state->pubs, post_id);
+    return online != NULL && online->is_match != 0 ? online->pub_id : NULL;
+}
+
+static bool pc_is_known_send(const posting_content_pub *pub, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    if (pub->used == 0 || memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) != 0) return false;
+    return pub->was_match != 0 || pub->is_sent_number != 0;
+}
+
+bool posting_content_is_planned_by_hand(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posting_content_pub *newest = NULL;
+    if (state == NULL || post_id == NULL) return false;
+    for (uint32_t slot = 0; slot < POSTING_CONTENT_PUBS_CAP; slot++) {
+        const posting_content_pub *pub = &state->pubs[slot];
+        if (!pc_is_known_send(pub, post_id)) continue;
+        if (newest == NULL || pub->revision > newest->revision) newest = pub;
+    }
+    return newest != NULL && newest->was_match != 0;
+}
+
 static bool pc_replaces_live(const posting_content_state *state, const posting_content_post *post) {
+    if (posting_content_open_match(state, post->post_id) != NULL) return false;
     return post->older_live != 0 && pc_channel_has(state, post->channel, EDITORIAL_CHAN_CAN_EDIT);
 }
 
@@ -127,6 +149,11 @@ static uint8_t pc_new_send_why(const posting_content_state *state, const posting
     return found->marks != 0 ? POSTING_APPROVAL_SETUP_CHANGED : POSTING_APPROVAL_OK;
 }
 
+static bool pc_waits_for_word(const posting_content_state *state, const posting_content_post *post) {
+    if (posting_content_unclear_pub(state, post->post_id, post->revision) != NULL) return true;
+    return post->is_live == 0 && posting_content_open_match(state, post->post_id) != NULL;
+}
+
 static uint8_t pc_send_why(const posting_content_state *state, const posting_content_post *post,
                            const posting_content_approval *found) {
     if (found->edit_why == POSTING_APPROVAL_NOT_APPROVED || found->edit_why == POSTING_APPROVAL_OLD_FORM) {
@@ -135,7 +162,7 @@ static uint8_t pc_send_why(const posting_content_state *state, const posting_con
     if (found->event_why != POSTING_APPROVAL_OK) return found->event_why;
     if (found->edit_why != POSTING_APPROVAL_OK) return found->edit_why;
     if (post->approval_form != PC_FORM_SEND || pc_replaces_live(state, post)) return POSTING_APPROVAL_EDIT_ONLY;
-    if (posting_content_unclear_pub(state, post->post_id, post->revision) != NULL) return POSTING_APPROVAL_UNCLEAR;
+    if (pc_waits_for_word(state, post)) return POSTING_APPROVAL_UNCLEAR;
     return post->is_live != 0 ? POSTING_APPROVAL_OK : pc_new_send_why(state, post, found);
 }
 

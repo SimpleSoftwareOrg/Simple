@@ -58,6 +58,28 @@ static void t_cunclear_another_revision_waits_for_the_answer(ctest_t *test) {
     CHECK(test, posting_content_unclear_pub(NULL, cunclear_post, 2u) == NULL);
 }
 
+static void cunclear_live(uint8_t pub_num, uint8_t actor, const char *number) {
+    static _Alignas(8) unsigned char bytes[sizeof(editorial_pub_live) + 8];
+    editorial_pub_live live = {.pub_id = {pub_num}, .channel = CUNCLEAR_CHANNEL, .actor = actor, .confirmed = 1, .remote_id_bytes = 2};
+    memcpy(bytes, &live, sizeof live);
+    memcpy(bytes + sizeof live, number, 2u);
+    cunclear_fold(EDITORIAL_PUB_LIVE, bytes, sizeof live + 2u);
+}
+
+static void t_cunclear_a_possible_match_waits_for_a_word(ctest_t *test) {
+    editorial_pub_follow_closed closed = {.pub_id = {5}, .reason = EDITORIAL_FOLLOW_CLOSED_NOT_THIS};
+    cunclear_open(test, CUNCLEAR_DUE);
+    CHECK(test, !posting_content_is_planned_by_hand(&cunclear_state, cunclear_post));
+    cunclear_live(5, EDITORIAL_PUB_ACTOR_SYSTEM, "42");
+    CHECK(test, posting_content_open_match(&cunclear_state, cunclear_post) != NULL);
+    CHECK(test, posting_content_is_planned_by_hand(&cunclear_state, cunclear_post));
+    CHECK(test, !posting_content_is_planned_by_hand(&cunclear_state, cunclear_pub));
+    CHECK(test, !posting_content_is_planned_by_hand(&cunclear_state, NULL) && !posting_content_is_planned_by_hand(NULL, cunclear_post));
+    cunclear_fold(EDITORIAL_PUB_FOLLOW_CLOSED, &closed, sizeof closed);
+    CHECK(test, posting_content_open_match(&cunclear_state, cunclear_post) == NULL);
+    CHECK(test, posting_content_is_planned_by_hand(&cunclear_state, cunclear_post));
+}
+
 static void t_cunclear_only_a_lost_send_counts(ctest_t *test) {
     editorial_pub_failed failed = {.pub_id = {5}, .channel = CUNCLEAR_CHANNEL};
     for (uint8_t reason = 0; reason <= EDITORIAL_WAIT_UNKNOWN + 2; reason++) {
@@ -104,6 +126,20 @@ static void t_cunclear_a_worker_may_hold_the_last_text_already(ctest_t *test) {
     cunclear_next(test, 0);
     CHECK(test, cunclear_may_go(6));
     cunclear_mode = EDITORIAL_MODE_API;
+}
+
+static void t_cunclear_a_new_text_waits_for_the_word_on_a_match(ctest_t *test) {
+    editorial_post_drafted fact = {.post_id = {9}, .event_id = {7}, .event_start_utc = CUNCLEAR_START, .revision = 2,
+                                   .text_bytes = 4, .channel = CUNCLEAR_CHANNEL, .brand = 1, .lang = {'e', 'n'}};
+    editorial_pub_follow_closed closed = {.pub_id = {5}, .reason = EDITORIAL_FOLLOW_CLOSED_NOT_THIS};
+    cunclear_open(test, CUNCLEAR_DUE);
+    cunclear_live(5, EDITORIAL_PUB_ACTOR_SYSTEM, "42");
+    CHECK(test, posting_content_kit_post(&cunclear_state, &fact, "Next"));
+    CHECK(test, posting_content_kit_approve(&cunclear_state, cunclear_post));
+    CHECK_EQ_U64(test, cunclear_why(test, 2u), POSTING_APPROVAL_UNCLEAR);
+    cunclear_fold(EDITORIAL_PUB_FOLLOW_CLOSED, &closed, sizeof closed);
+    CHECK_EQ_U64(test, cunclear_why(test, 2u), POSTING_APPROVAL_OK);
+    CHECK(test, posting_content_is_planned_by_hand(&cunclear_state, cunclear_post));
 }
 
 static void cunclear_ended(uint8_t result) {
@@ -217,6 +253,8 @@ static void t_cunclear_a_post_without_an_event_may_go_after_its_own_time(ctest_t
 
 CTEST_SUITE("posting_content_unclear",
             {"another_revision_waits_for_the_answer", t_cunclear_another_revision_waits_for_the_answer},
+            {"a_possible_match_waits_for_a_word", t_cunclear_a_possible_match_waits_for_a_word},
+            {"a_new_text_waits_for_the_word_on_a_match", t_cunclear_a_new_text_waits_for_the_word_on_a_match},
             {"only_a_lost_send_counts", t_cunclear_only_a_lost_send_counts},
             {"an_answer_counts_before_it_is_told", t_cunclear_an_answer_counts_before_it_is_told},
             {"a_send_that_waits_for_its_next_try_does_not_count", t_cunclear_a_send_that_waits_for_its_next_try_does_not_count},

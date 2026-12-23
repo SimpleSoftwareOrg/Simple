@@ -15,6 +15,7 @@ One row per post, 2,048 rows, as many as `posts` holds, so a post never lacks on
 | `posting_plans_note_sent` | the same, when it is known what that text was written from | that, also when a newer draft waits by now |
 | `posting_plans_online_from` | reading | whether the text online was written from these facts of the event |
 | `posting_plans_gone` | `pub_follow_closed`, deleted by hand | a post that was online becomes a lost plan; returns it, else NULL |
+| `posting_plans_let_go` | `pub_follow_closed`, a person said the found message is not this post | forgets the publication, so a later look at that message ends no plan and loses none |
 | `posting_plans_ended` | `post_withdrawn`, `post_rejected` | no plan |
 | `posting_plans_lose` | `post_stale` | a planned post becomes lost and keeps the start that was approved; else NULL |
 | `posting_plans_stop` | `post_stale` 7 | as `posting_plans_lose`, and also a post without a planned time (`due_utc` 0); NULL when it is online |

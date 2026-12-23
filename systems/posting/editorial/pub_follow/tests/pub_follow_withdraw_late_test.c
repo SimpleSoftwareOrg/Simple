@@ -20,6 +20,7 @@ static bool withdrawn_late_open(uint16_t flags, uint8_t post_state) {
     pub_follow_bench_posts()->entries[0].actor = EDITORIAL_ORIGIN_SYSTEM;
     pub_follow_bench_seed_pub(late_pub_id, late_post_id, NULL);
     pub_follow_bench_pubs()->records[0].state = EDITORIAL_PUB_IN_FLIGHT_STATE;
+    pub_follow_bench_pubs()->records[0].is_number_answered = 1u;
     return true;
 }
 
@@ -111,6 +112,41 @@ static void t_withdrawn_late_the_second_report_asks_for_nothing_more(ctest_t *te
     CHECK_EQ_U64(test, pub_follow_bench_outputs(), 0u);
 }
 
+static void found_by_look_open(ctest_t *test, uint8_t post_state) {
+    CHECK(test, withdrawn_late_open(EDITORIAL_CHAN_CAN_DELETE, post_state));
+    pub_follow_bench_pubs()->records[0].is_number_answered = 0;
+    pub_follow_bench_pubs()->records[0].state = EDITORIAL_PUB_UNKNOWN_STATE;
+}
+
+static void t_withdrawn_late_a_number_of_a_look_is_told_and_not_deleted(ctest_t *test) {
+    static const uint8_t states[] = {EDITORIAL_POST_WITHDRAWN_STATE, EDITORIAL_POST_SCHEDULED_STATE, EDITORIAL_POST_STALE_STATE};
+    for (size_t index = 0; index < sizeof states; index++) {
+        editorial_pub_follow_alert alert = {0};
+        found_by_look_open(test, states[index]);
+        CHECK(test, withdrawn_goes_live());
+        CHECK_EQ_U64(test, pub_follow_bench_outputs(), 1u);
+        CHECK_EQ_U64(test, withdrawn_outputs_of(EDITORIAL_PUB_FOLLOW_ALERT, (unsigned char *)&alert, sizeof alert), 1u);
+        CHECK_EQ_U64(test, alert.reason, EDITORIAL_FOLLOW_ALERT_POSSIBLE);
+        CHECK_EQ_MEM(test, alert.pub_id, EDITORIAL_ID_BYTES, late_pub_id, EDITORIAL_ID_BYTES);
+    }
+}
+
+static void t_withdrawn_late_a_number_a_person_refused_stays_refused(ctest_t *test) {
+    static const uint8_t states[] = {EDITORIAL_POST_WITHDRAWN_STATE, EDITORIAL_POST_SCHEDULED_STATE, EDITORIAL_POST_DRAFT};
+    for (size_t index = 0; index < sizeof states; index++) {
+        editorial_pub_follow_closed closed = {.channel = 1u, .reason = EDITORIAL_FOLLOW_CLOSED_NOT_THIS};
+        found_by_look_open(test, states[index]);
+        memcpy(closed.pub_id, late_pub_id, EDITORIAL_ID_BYTES);
+        memcpy(closed.post_id, late_post_id, EDITORIAL_ID_BYTES);
+        CHECK_EQ_I64(test, pub_follow_bench_fold(EDITORIAL_PUB_FOLLOW_CLOSED, &closed, sizeof closed), EVTEST_OK);
+        pub_follow_bench_pubs()->records[0].state = EDITORIAL_PUB_LIVE_STATE;
+        pub_follow_bench_pubs()->records[0].is_number_found = 1u;
+        pub_follow_bench_pubs()->records[0].is_number_typed = 1u;
+        CHECK(test, withdrawn_goes_live());
+        CHECK_EQ_U64(test, pub_follow_bench_outputs(), 0u);
+    }
+}
+
 static void t_withdrawn_late_a_post_that_is_still_wanted_stays(ctest_t *test) {
     CHECK(test, withdrawn_late_open(EDITORIAL_CHAN_CAN_DELETE, EDITORIAL_POST_SCHEDULED_STATE));
     CHECK(test, withdrawn_goes_live());
@@ -146,6 +182,8 @@ static void t_withdrawn_late_a_delete_takes_the_edited_message_with_it(ctest_t *
 CTEST_SUITE("pub_follow_withdraw_late",
             {"a_withdrawn_post_that_goes_live_is_deleted", t_withdrawn_late_a_withdrawn_post_that_goes_live_is_deleted},
             {"a_number_a_person_types_is_not_deleted", t_withdrawn_late_a_number_a_person_types_is_not_deleted},
+            {"a_number_of_a_look_is_told_and_not_deleted", t_withdrawn_late_a_number_of_a_look_is_told_and_not_deleted},
+            {"a_number_a_person_refused_stays_refused", t_withdrawn_late_a_number_a_person_refused_stays_refused},
             {"without_delete_a_person_gets_the_alert", t_withdrawn_late_without_delete_a_person_gets_the_alert},
             {"the_second_report_asks_for_nothing_more", t_withdrawn_late_the_second_report_asks_for_nothing_more},
             {"a_post_that_is_still_wanted_stays", t_withdrawn_late_a_post_that_is_still_wanted_stays},

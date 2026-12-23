@@ -26,7 +26,7 @@ static bool ask_to_delete_again(const posting_ask_run *run, const publications_r
     return true;
 }
 
-static bool leave_to_a_person(const posting_ask_run *run, const publications_record *record, uint8_t reason) {
+bool posting_ask_leave_to_person(const posting_ask_run *run, const publications_record *record, uint8_t reason) {
     const posts_entry *entry = posts_find(run->facts.posts, record->post_id);
     editorial_pub_follow_alert alert = {.revision = record->revision, .channel = record->channel, .reason = reason};
     memcpy(alert.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
@@ -43,14 +43,14 @@ bool posting_ask_close(const posting_ask_run *run, const publications_record *re
 }
 
 bool posting_ask_close_on_word(const posting_ask_run *run, const publications_record *record) {
-    return posting_ask_close(run, record, EDITORIAL_FOLLOW_CLOSED_WITHDRAWN);
+    return posting_ask_close(run, record, record->is_number_found != 0 ? EDITORIAL_FOLLOW_CLOSED_NOT_THIS : EDITORIAL_FOLLOW_CLOSED_WITHDRAWN);
 }
 
 static bool take_step(const posting_ask_run *run, const publications_record *record, uint32_t step) {
     if (step == PUB_FOLLOW_STEP_ASK) return ask_to_delete_again(run, record);
-    if (step == PUB_FOLLOW_STEP_MOVED) return leave_to_a_person(run, record, EDITORIAL_FOLLOW_ALERT_PLACE_MOVED);
-    if (step == PUB_FOLLOW_STEP_TYPED) return leave_to_a_person(run, record, EDITORIAL_FOLLOW_ALERT_PERSON);
-    if (step == PUB_FOLLOW_STEP_LEFT) return leave_to_a_person(run, record, EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE);
+    if (step == PUB_FOLLOW_STEP_MOVED) return posting_ask_leave_to_person(run, record, EDITORIAL_FOLLOW_ALERT_PLACE_MOVED);
+    if (step == PUB_FOLLOW_STEP_TYPED) return posting_ask_leave_to_person(run, record, EDITORIAL_FOLLOW_ALERT_PERSON);
+    if (step == PUB_FOLLOW_STEP_LEFT) return posting_ask_leave_to_person(run, record, EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE);
     return step == PUB_FOLLOW_STEP_WAITS || posting_ask_close_on_word(run, record);
 }
 

@@ -16,7 +16,13 @@ While that refused text is the approved one, `../posting_facts` names `resolve` 
 for two posts, and the step while the new text has not gone out. After the start, on a channel that cannot change the post, that step names no
 new post: correct it by hand, or take it down; else the row ends with the event.
 
-"By hand" appears only where the channel cannot delete a post either, or where a person typed the number of the message (`is_typed`):
+`live_words_found` and `live_words_found_do` are for a possible match, a message that a look found: its number, the beginning of the text,
+that Simple does not know whether it is its own post, and the step for each answer (it is this post, it is not, it shall not stay).
+
+While the approved text of such a post waits for the other posts of its week, the step says so; `is_soon` says that nothing holds it: then the next tick
+makes the alert that names the step.
+
+"By hand" appears only where the channel cannot delete a post either, or where a person typed the number of the message or a look found it (`is_typed`):
 Simple never changes or deletes such a message, and `live_words_typed_change` says so when its new text was approved.
 `live_words_typed_step` puts `posting_view_put_look_first` (`../posting_lines`) before such a step: a mistyped number may name another
 message, which must be neither overwritten nor deleted. `tests/by_hand_words_test.c` goes through every sentence of this module,

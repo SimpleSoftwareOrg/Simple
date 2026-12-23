@@ -38,6 +38,11 @@ void posting_when_say_closed(posting_view_buf *buf, uint8_t way, const posting_w
         posting_view_buf_cstr(buf, ". Call show to see how it went.");
         return;
     }
+    if (way == POSTING_WHEN_CLOSED_CHANGE) {
+        posting_view_buf_cstr(buf, "Not planned: this text was approved to change the post that was online, so it does not go out on its own. If `alerts` still"
+                                   " names that post, settle that first. To send this text as a new post, call withdraw, then edit, approve and schedule it.");
+        return;
+    }
     posting_view_buf_cstr(buf, "Not planned: the schedule does not take this post. Nothing was changed.");
 }
 

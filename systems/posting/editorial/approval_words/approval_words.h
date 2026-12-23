@@ -20,6 +20,7 @@ typedef struct approval_words_case {
     const posting_content_state *content;
     const posting_content_approval *found;
     const uint8_t *settle_pub;
+    const uint8_t *match_pub;
     core_str_t typed_number;
     uint8_t why;
     uint8_t composed;
@@ -64,6 +65,7 @@ void approval_words_hidden(posting_view_buf *buf, const approval_words_post *pos
 void approval_words_by_hand(posting_view_buf *buf, core_str_t number);
 void approval_words_beside(posting_view_buf *buf, const pub_follow_next *next);
 void approval_words_moved(posting_view_buf *buf, const pub_follow_next *next);
+void approval_words_match(posting_view_buf *buf, const char *lead, const approval_words_post *post, const posting_content_approval *found);
 void approval_words_times(posting_view_buf *buf, const posting_content_state *content, const uint8_t *event_id);
 void approval_words_online(posting_view_buf *buf, const approval_words_case *item);
 void approval_words_picture_stays(posting_view_buf *buf, const posting_content_state *content,
