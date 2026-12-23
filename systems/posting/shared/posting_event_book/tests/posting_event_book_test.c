@@ -175,7 +175,7 @@ static void t_events_an_ended_event_with_a_post_goes_after_one_without(ctest_t *
     CHECK_EQ_U64(test, events_put(101, POSTING_EVENT_CORE, EVENTS_NOW_S + EVENTS_HOUR_S), 3);
 }
 
-static void t_events_a_route_is_chosen_by_the_event_as_it_is_now(ctest_t *test) {
+static void t_events_a_post_without_an_event_needs_no_route(ctest_t *test) {
     posting_route_subject subject;
     events_clear();
     events_post = (posting_book_post){.channel = 2, .brand = 1, .kind = 3, .lang = {'b', 'g'}};
@@ -186,6 +186,12 @@ static void t_events_a_route_is_chosen_by_the_event_as_it_is_now(ctest_t *test) 
     CHECK_EQ_U64(test, subject.kind, 3);
     CHECK_EQ_U64(test, subject.is_named, 1);
     CHECK(test, posting_event_book_has_event_of(events_rows, &events_post));
+}
+
+static void t_events_a_route_is_chosen_by_the_event_as_it_is_now(ctest_t *test) {
+    posting_route_subject subject;
+    events_clear();
+    events_post = (posting_book_post){.channel = 2, .brand = 1, .kind = 3, .lang = {'b', 'g'}};
     CHECK_EQ_U64(test, events_put(1, POSTING_EVENT_NAME, 0), 0);
     memcpy(events_post.event_id, events_id_of(1), sizeof events_post.event_id);
     CHECK(test, !posting_event_book_has_event_of(events_rows, &events_post));
@@ -216,4 +222,5 @@ CTEST_SUITE("posting_event_book",
             {"a_row_of_another_event_is_cleared", t_events_a_row_of_another_event_is_cleared},
             {"each_fact_has_its_place", t_events_each_fact_has_its_place},
             {"a_removal_keeps_only_what_is_newer", t_events_a_removal_keeps_only_what_is_newer},
+            {"a_post_without_an_event_needs_no_route", t_events_a_post_without_an_event_needs_no_route},
             {"a_route_is_chosen_by_the_event_as_it_is_now", t_events_a_route_is_chosen_by_the_event_as_it_is_now})
