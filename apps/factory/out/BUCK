@@ -1,0 +1,70 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "out_lib",
+    srcs = [
+        "src/out_child.c",
+        "src/out_count.c",
+        "src/out_loop.c",
+        "src/out_options.c",
+        "src/out_sys.c",
+    ],
+    headers = [
+        "factory_out.h",
+        "src/out_internal.h",
+    ],
+    exported_deps = [
+        "//lib/io/posix_proc:posix_proc",
+        "//lib/io/posix_unix:posix_unix",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "factory-out",
+    srcs = ["src/main.c"],
+    deps = [":out_lib"],
+)
+
+c_library(
+    name = "out_kit",
+    srcs = [],
+    headers = ["tests/out_kit.h"],
+    exported_deps = [":out_lib"],
+)
+
+c_test(
+    name = "out_options_test",
+    srcs = ["tests/out_options_test.c"],
+    deps = [":out_lib"],
+)
+
+c_test(
+    name = "out_count_test",
+    srcs = ["tests/out_count_test.c"],
+    deps = [":out_lib"],
+)
+
+c_test(
+    name = "out_loop_test",
+    srcs = [
+        "tests/out_kit.c",
+        "tests/out_loop_test.c",
+    ],
+    deps = [
+        ":out_kit",
+        ":out_lib",
+    ],
+)
+
+c_test(
+    name = "out_real_test",
+    srcs = ["tests/out_real_test.c"],
+    deps = [":out_lib"],
+)
+
+c_fuzz(
+    name = "out_count_fuzz",
+    srcs = ["tests/out_count_fuzz.c"],
+    deps = [":out_lib"],
+)
