@@ -208,7 +208,9 @@ static bool put_gone_action(posting_view_buf *buf, const posting_view_facts *fac
 
 static void put_left_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const live_words_case item = live_case_of(facts, record);
+    const posts_entry *entry = posts_find(facts->posts, record->post_id);
     if (put_gone_action(buf, facts, record)) return;
+    if (entry != NULL && posting_facts_put_nowhere_change(buf, facts, entry, &item)) return;
     if (posting_facts_is_double(facts, record)) {
         posting_view_buf_id(buf, " action=resolve pub_id=", record->subject);
         posting_view_buf_cstr(buf, " do=");

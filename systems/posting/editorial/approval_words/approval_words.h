@@ -61,6 +61,7 @@ void approval_words_place_line(posting_view_buf *buf, const posting_content_stat
 void approval_words_put_nowhere(posting_view_buf *buf, const approval_words_post *post);
 void approval_words_put_nowhere_note(posting_view_buf *buf, const approval_words_post *post);
 void approval_words_nowhere_step(posting_view_buf *buf, const approval_words_post *post);
+void approval_words_nowhere_change(posting_view_buf *buf, uint8_t channel, uint16_t route_id);
 void approval_words_nowhere_too_late(posting_view_buf *buf, const approval_words_post *post);
 void approval_words_approved_for(posting_view_buf *buf, const approval_words_post *post);
 bool approval_words_hidden_online(const approval_words_post *post, const posting_content_approval *found);

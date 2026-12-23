@@ -3,6 +3,7 @@
 
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/posting/editorial/change_held/change_held.h"
+#include "systems/posting/editorial/live_words/live_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 
@@ -27,6 +28,7 @@ change_held_why posting_facts_held_deletion(const posting_view_facts *facts, con
 change_held_why posting_facts_held_edit(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_deletion_needs_person(const posting_view_facts *facts, const publications_record *rec);
 void posting_facts_put_leaving_wait(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
+bool posting_facts_put_nowhere_change(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const live_words_case *item);
 lost_words_step posting_facts_first(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const posts_entry *entry);

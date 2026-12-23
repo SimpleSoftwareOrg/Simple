@@ -35,20 +35,30 @@ void approval_words_put_nowhere_note(posting_view_buf *buf, const approval_words
     put_call(buf, post->channel, route_id);
 }
 
+static void put_set(posting_view_buf *buf, uint8_t channel, uint16_t route_id) {
+    put_missing(buf, channel, route_id);
+    posting_view_buf_cstr(buf, " action=route_ids_set route_id=");
+    posting_view_buf_u64(buf, route_id);
+    posting_view_buf_cstr(buf, " channel=");
+    posting_view_buf_u64(buf, channel);
+    posting_view_buf_cstr(buf, " do=set it with route_ids_set, route_id ");
+    posting_view_buf_u64(buf, route_id);
+    posting_view_buf_cstr(buf, " and channel ");
+    posting_view_buf_u64(buf, channel);
+}
+
 static void put_step(posting_view_buf *buf, const approval_words_post *post, const char *then) {
     uint16_t route_id = 0;
     if (!posting_content_has_no_place(post->content, post->post_id, &route_id)) return;
     posting_view_buf_cstr(buf, "this post goes nowhere: ");
-    put_missing(buf, post->channel, route_id);
-    posting_view_buf_cstr(buf, " action=route_ids_set route_id=");
-    posting_view_buf_u64(buf, route_id);
-    posting_view_buf_cstr(buf, " channel=");
-    posting_view_buf_u64(buf, post->channel);
-    posting_view_buf_cstr(buf, " do=set it with route_ids_set, route_id ");
-    posting_view_buf_u64(buf, route_id);
-    posting_view_buf_cstr(buf, " and channel ");
-    posting_view_buf_u64(buf, post->channel);
+    put_set(buf, post->channel, route_id);
     posting_view_buf_cstr(buf, then);
+}
+
+void approval_words_nowhere_change(posting_view_buf *buf, uint8_t channel, uint16_t route_id) {
+    posting_view_buf_cstr(buf, "; ");
+    put_set(buf, channel, route_id);
+    posting_view_buf_cstr(buf, ", to the one it had when the post went out; then call edit and approve, and Simple changes the old post");
 }
 
 void approval_words_nowhere_step(posting_view_buf *buf, const approval_words_post *post) {

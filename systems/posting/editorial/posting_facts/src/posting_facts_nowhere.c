@@ -1,6 +1,7 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/sent_place/sent_place.h"
 
 static const publications_record *handed_over(const posting_view_facts *facts, const posts_entry *entry) {
     uint8_t pub_id[EDITORIAL_ID_BYTES];
@@ -46,4 +47,13 @@ void posting_view_put_nowhere_alert(posting_view_buf *buf, const posting_view_fa
         (void)posting_names_append_time(buf, facts, due_utc, " planned=");
     }
     posting_facts_put_nowhere_row(buf, facts, entry);
+}
+
+bool posting_facts_put_nowhere_change(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const live_words_case *item) {
+    uint16_t route_id = 0;
+    if (entry->state != EDITORIAL_POST_APPROVED_STATE && entry->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
+    if (item->is_ended == 0 || item->is_moved != SENT_PLACE_MOVED || (item->is_typed | item->is_begun) != 0) return false;
+    if (!posting_content_change_has_no_place(facts->content, entry->post_id, &route_id)) return false;
+    approval_words_nowhere_change(buf, entry->channel, route_id);
+    return true;
 }

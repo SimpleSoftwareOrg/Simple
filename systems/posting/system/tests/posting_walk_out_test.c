@@ -42,9 +42,24 @@ static void t_a_correction_that_cannot_go_out_keeps_its_row(ctest_t *test) {
     out_ends_with_text(test, "nlead", 0);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
     CHECK(test, approval_kit_says("alerts: 1 ") && approval_kit_says("Simple has changed nothing: the old post is still online"));
+    CHECK(test, approval_kit_says("; channel 1 has no default destination action=route_ids_set route_id=0 channel=1 do=set it"));
+    CHECK(test, !approval_kit_says("remove") && !approval_kit_says("withdraw") && !approval_kit_says("by hand in"));
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
     CHECK(test, approval_kit_says("waiting: 1\n") && approval_kit_says(" rev=2 ch=1 state=failed "));
     CHECK(test, walk_play(test, "nlead") && !walk_act(test, 'c'));
+}
+
+static void t_a_failed_correction_goes_out_after_its_step(ctest_t *test) {
+    static const char STEPS[] = "eacl";
+    out_ends_with_text(test, "nlead", 0);
+    CHECK(test, walk_act(test, 'U'));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && !approval_kit_says("route_ids_set") && !approval_kit_says("remove"));
+    for (size_t index = 0; STEPS[index] != 0; index++) CHECK(test, walk_act(test, STEPS[index]));
+    walk_settle(test);
+    CHECK_EQ_U64(test, walk_online(), 1u);
+    CHECK_EQ_U64(test, walk_now()->messages[0].text, 2u);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 0 "));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says("waiting: 0\n"));
 }
 
 static void t_a_correction_on_its_way_arrives(ctest_t *test) {
@@ -65,5 +80,6 @@ CTEST_SUITE("posting_walk_out",
             {"a_new_text_keeps_its_row", t_a_new_text_keeps_its_row},
             {"a_lost_correction_keeps_its_row", t_a_lost_correction_keeps_its_row},
             {"a_correction_that_cannot_go_out_keeps_its_row", t_a_correction_that_cannot_go_out_keeps_its_row},
+            {"a_failed_correction_goes_out_after_its_step", t_a_failed_correction_goes_out_after_its_step},
             {"a_correction_on_its_way_arrives", t_a_correction_on_its_way_arrives},
             {"a_post_that_never_left_keeps_its_row", t_a_post_that_never_left_keeps_its_row})

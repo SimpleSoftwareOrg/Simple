@@ -180,6 +180,7 @@ const uint8_t *posting_content_unclear_pub(const posting_content_state *state, c
                                            uint32_t revision);
 const uint8_t *posting_content_without_number(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_content_has_no_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t *route_id);
+bool posting_content_change_has_no_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t *route_id);
 bool posting_content_goes_nowhere(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 core_str_t posting_content_find_route_id(const posting_content_view *view, uint8_t kind);
 bool posting_content_channel_of(const posting_content_state *state, uint8_t channel,

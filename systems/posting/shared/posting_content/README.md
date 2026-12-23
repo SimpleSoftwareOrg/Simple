@@ -91,6 +91,7 @@ route's form has an empty `parts` list, was made without a text on purpose.
 gives the route whose ids are missing: 0 is the channel's default, another number is a route that has ids, but none that names a place.
 `posting_content_goes_nowhere(state, post_id)` is true when such a post is approved or planned and nothing else holds it. It reads the same
 applied route as the approval check, so the lists, `schedule` and `approve` cannot disagree. Manual and desk channels never ask for a place.
+`posting_content_change_has_no_place` answers the same for a post that is online in an older version: a correction needs the old destination.
 
 `posting_content_sent_place(state, pub_id)` gives the place a publication was sent to, or `NULL` when it is not known.
 `posting_content_place_held(state, pub_id)` answers whether the route of its post still names that place. It compares the ids, so a

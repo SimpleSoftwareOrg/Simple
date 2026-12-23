@@ -32,3 +32,13 @@ bool posting_content_goes_nowhere(const posting_content_state *state, const uint
     if (post == NULL || found.send_why != POSTING_APPROVAL_OK) return false;
     return post->state == EDITORIAL_POST_APPROVED_STATE || post->state == EDITORIAL_POST_SCHEDULED_STATE;
 }
+
+bool posting_content_change_has_no_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t *route_id) {
+    posting_content_approval found;
+    const uint32_t slot = pc_find_post(state, post_id);
+    if (slot == PC_NO_SLOT) return false;
+    pc_check_approval(state, &state->posts[slot], &found);
+    if (found.older_live == 0 || found.route.has_place != 0) return false;
+    *route_id = pc_route_ids_for(state, &state->posts[slot])->route_id;
+    return true;
+}
