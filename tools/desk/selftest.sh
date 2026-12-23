@@ -206,15 +206,49 @@ starting=
 desk_running && wrong "the guest runs on after its start was broken off"
 [ -z "$(ls "$run"/*.sock "$run/qemu.pid" 2> /dev/null)" ] || wrong "sockets are left"
 passed "the guest ends with it, nothing is left"
+# QEMU as somebody else's child: the start cannot learn its number, as when it comes too late.
+mkdir "$work/late"
+printf '#!/bin/bash\n%s "$@" &\nwait\n' "$(command -v bwrap)" > "$work/late/bwrap"
+chmod +x "$work/late/bwrap"
+PATH="$work/late:$PATH" "$here/start.sh" --key "$work/key" --run "$run" "${options[@]}" 8>&- > "$work/late/said" 2>&1 & # not start(): kill would only end the shell around it
+starting=$!
+for _ in {1..1800}; do grep -aqs '^desk: ready' "$run/console.log" || ! kill -0 $starting 2> /dev/null && break; sleep 0.1; done
+scope=$(desk_scope_of "$run") && desk_scope_runs "$scope" || wrong "the guest without a number did not run: $(tail -n 2 "$work/late/said")"
+sleep 2
+kill -0 $starting 2> /dev/null && [ ! -s "$work/late/said" ] || wrong "a start reports ready without the guest's number"
+[ ! -s "$run/qemu.pid" ] || wrong "the start knows the number after all; this test proves nothing"
+kill $starting
+wait $starting && wrong "a start that was broken off reports success"
+starting=
+for _ in {1..50}; do desk_running || break; sleep 0.1; done
+desk_running && wrong "the guest whose number nobody knew runs on"
+desk_scope_runs "$scope" && wrong "something of the guest is left in $scope"
+passed "a guest whose number nobody knows is never reported ready, and ends too"
 
 echo "== first start"
 seconds() { local now; now=$(date +%s%N); echo "$(((now - $1) / 100000000))" | sed 's/.$/.&/; s/^\./0./'; }
+# What a guest that was taken over could leave: links to files of the user in the places that the next start writes to.
+echo untouched > "$work/secret"
+chmod 640 "$work/secret"
+mkdir "$work/theirs"
+rm -rf "$run/config"
+ln -s "$work/theirs" "$run/config"
+mkdir -p "$run/shots"
+ln -sfn "$work/secret" "$run/shots/screen.png"
+shots=$(stat -c %i "$run/shots")
+for name in hosts console.log qemu.log qemu.pid scope; do ln -sfn "$work/secret" "$run/$name"; done
+for name in policy.json start.new start.html; do ln -s "$work/secret" "$work/theirs/$name"; done
 began=$(date +%s%N)
-start | sed 's/^/  /'
+start 47< "$work/theirs" | sed 's/^/  /'
 first_start=$(seconds "$began")
 guest=$(cat "$run/qemu.pid")
+[ "$(cat "$work/secret")" = untouched ] && [ "$(stat -c %a "$work/secret")" = 640 ] || wrong "the start wrote through a link that an earlier guest left"
+[ ! -L "$run/config" ] && [ ! -L "$run/hosts" ] && [ ! -L "$run/console.log" ] || wrong "a link of an earlier guest is still there"
+passed "links that an earlier guest left are not followed"
+[ -z "$(ls -A "$run/shots")" ] && [ "$(stat -c %i "$run/shots")" = "$shots" ] || wrong "shots is not the same folder, emptied"
+passed "shots is emptied and stays the same folder: who has it open sees the next pictures"
 [ "$(stat -c %a "$run")" = 700 ] || wrong "the folder is open to others"
-[ "$(stat -c %a "$run"/*.sock | sort -u)" = 600 ] || wrong "a socket is open to others"
+[ "$(stat -L -c %a "$run"/*.sock | sort -u)" = 600 ] || wrong "a socket is open to others"
 passed "folder 0700, sockets 0600"
 message=$(start 2>&1) && wrong "a second guest started"
 [[ $message == *"a guest is running already"* ]] || wrong "unclear message: $message"
@@ -225,6 +259,11 @@ root=/proc/$guest/root
 for space in pid net ipc mnt user; do [ "$(readlink "/proc/$guest/ns/$space")" != "$(readlink /proc/$$/ns/$space)" ] || wrong "QEMU shares the host's space: $space"; done
 [ "$(awk 'NR > 2 {print $1}' "/proc/$guest/net/dev")" = lo: ] || wrong "QEMU has a network"
 passed "QEMU sees its own files only, no network and no other process"
+[ "$(cd "$root$run" && ls -A | LC_ALL=C sort | tr '\n' ' ')" = "config console.log media qemu.pid qmp.sock read.sock shots stop.sock vnc.sock " ] || wrong "QEMU sees more of the run folder than it needs: $(ls -A "$root$run" | tr '\n' ' ')"
+awk -v run="$run" '$5 == run "/config" || $5 == run "/media" {found++; if ($6 !~ /^ro(,|$)/) bad = 1} END {exit bad || found != 2}' "/proc/$guest/mountinfo" || wrong "QEMU can write to config or media"
+passed "of the run folder QEMU may write its sockets, console.log and shots, nothing that the scripts write"
+for handle in /proc/"$guest"/fd/*; do [ "$(readlink "$handle")" != "$work/theirs" ] || wrong "a folder that the caller had open went through the wall"; done
+passed "a folder that the caller of start.sh has open does not reach QEMU"
 if grep -qaF -f "$work/key" /proc/[0-9]*/cmdline 2> /dev/null; then wrong "a process shows the key"; fi
 passed "no process shows the key"
 group=/sys/fs/cgroup$(cut -d: -f3- "/proc/$guest/cgroup")

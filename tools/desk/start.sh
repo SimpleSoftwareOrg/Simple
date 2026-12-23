@@ -45,10 +45,12 @@ umask 077
 mkdir -p "$run"
 chmod 700 "$run"
 touch "$run/$DESK_MARK"
-mkdir -p "$run/config" "$run/media"
+# Nothing that an earlier run left is written through or read: only the pictures for the page stay.
+desk_clear_run "$run"
+mkdir "$run/config" "$run/qemu"
 chmod 755 "$run/config" "$run/media"
-desk_clear_sockets "$run"
-rm -f "$run/console.log" "$run/config/person"
+: > "$run/console.log"
+for name in "${DESK_SOCKETS[@]}"; do ln -s "qemu/$name" "$run/$name"; done
 cp "$hosts" "$run/hosts"
 desk_write_policy "$run/hosts" "$here/guest/policy.json" "$run/config/policy.json"
 desk_write_page "$page" "$run/config"
@@ -56,18 +58,18 @@ desk_write_page "$page" "$run/config"
 # shut-down: socat's "-" would not tell the guest that the filter's side has ended.
 outside="socat -t 300 FD:0,,shut-down UNIX-CONNECT:$out"
 
-# Until the guest is ready, whatever ends this script ends the guest too.
-guest= inner=
+# Until the guest is ready, whatever ends this script ends the guest too. bwrap's end does not end QEMU, so the whole scope is ended, whoever is in it.
+guest= inner= scope=desk-$$-$RANDOM.scope
 undo() {
   local code=$?
   trap - EXIT INT TERM HUP
   if [ -n "$guest" ]; then
-    # QEMU is the first process of its own space: a plain kill does nothing until it has its own handler. bwrap ends when QEMU has ended.
-    kill "${inner:-$guest}" 2> /dev/null || true
     exec 9>&-
-    for _ in {1..50}; do kill -0 "$guest" 2> /dev/null || break; sleep 0.1; done
-    kill -9 "${inner:-$guest}" 2> /dev/null || true
+    desk_scope_kill "$scope" TERM || kill "$guest" 2> /dev/null || true
+    for _ in {1..50}; do kill -0 "$guest" 2> /dev/null || desk_scope_runs "$scope" || break; sleep 0.1; done
+    kill -9 "$guest" 2> /dev/null || true # first the one that could still make the scope, then the scope
     wait "$guest" 2> /dev/null || true
+    for _ in {1..50}; do desk_scope_kill "$scope" KILL || break; sleep 0.1; done
     desk_tidy "$run"
   fi
   exit $code
@@ -82,18 +84,20 @@ trap 'exit 130' INT TERM HUP
 # No file it writes grows over 4 GB: the profile disk stays below 3, and console.log cannot fill the disk.
 [ "$state" = none ] || desk_profile_say "$profile" used
 
-# QEMU sees the system's programs, the image, the key, the profile, the run folder, the filter's socket and /dev/kvm. No home, no socket of the user's
-# session or of a container service, no other process, no network. Its own number for itself is no use outside, so it writes that into inner.pid.
-# Both files are made here: bwrap would make qemu.pid read only.
-: > "$run/inner.pid"
-: > "$run/qemu.pid"
-wall=(bwrap --unshare-user --unshare-pid --unshare-net --unshare-ipc --unshare-uts --die-with-parent --new-session --as-pid-1
+# QEMU sees the system's programs, the image, the key, the profile, the filter's socket and /dev/kvm. No home, no socket of the user's session or of a
+# container service, no other process, no network. For it the run folder is run/qemu: there it makes its sockets, and it reaches nothing that the scripts
+# write or read, but for console.log and the folder shots, which it may fill, and config and media, which it may read.
+wall=(bwrap --unshare-user --disable-userns --unshare-pid --unshare-net --unshare-ipc --unshare-uts --new-session --as-pid-1
   --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --proc /proc --dev /dev --dev-bind /dev/kvm /dev/kvm --tmpfs /tmp
-  --ro-bind "$DESK_IMAGE" "$DESK_IMAGE" --ro-bind "$key" "$key" --bind "$run" "$run" --bind "$run/inner.pid" "$run/qemu.pid" --bind "$profile" "$profile"
-  --ro-bind "${out%/*}" "${out%/*}" --clearenv --setenv PATH /usr/bin)
+  --ro-bind "$DESK_IMAGE" "$DESK_IMAGE" --ro-bind "$key" "$key" --bind "$profile" "$profile" --ro-bind "${out%/*}" "${out%/*}"
+  --bind "$run/qemu" "$run" --ro-bind "$run/config" "$run/config" --ro-bind "$run/media" "$run/media" --bind "$run/shots" "$run/shots"
+  --bind "$run/console.log" "$run/console.log" --clearenv --setenv PATH /usr/bin)
+# Whoever calls this script can have a folder or a socket open, and that would go through the wall. Only the desk's lock does.
+close_the_rest() { local handle; for handle in /proc/$BASHPID/fd/*; do handle=${handle##*/}; case $handle in 0 | 1 | 2 | 9) ;; *) exec {handle}>&- ;; esac; done; }
+echo "$scope" > "$run/scope"
 ulimit -c 0
 ulimit -f 4194304
-setsid systemd-run --user --scope --quiet --collect -p MemorySwapMax=0 -p MemoryMax=4G -p TasksMax=1024 \
+(close_the_rest; umask 177; exec setsid systemd-run --user --scope --unit "$scope" --quiet --collect -p MemorySwapMax=0 -p MemoryMax=4G -p TasksMax=1024 \
   setpriv --no-new-privs "${wall[@]}" -- qemu-system-x86_64 \
   -name guest=desk -machine q35,accel=kvm,i8042=off,dump-guest-core=off -cpu host -smp 4 -m 3072 -nodefaults -no-user-config \
   -sandbox on,obsolete=deny,resourcecontrol=deny \
@@ -108,13 +112,15 @@ setsid systemd-run --user --scope --quiet --collect -p MemorySwapMax=0 -p Memory
   -virtfs "local,path=$run/media,mount_tag=media,security_model=none,readonly=on" \
   -device virtio-serial-pci -chardev "socket,id=read,path=$run/read.sock,server=on,wait=off" -device virtserialport,chardev=read,name=desk.read \
   -qmp "unix:$run/qmp.sock,server=on,wait=off" -qmp "unix:$run/stop.sock,server=on,wait=off" -vnc "unix:$run/vnc.sock" \
-  -trace enable=virtio_input_queue_full -pidfile "$run/qemu.pid" < /dev/null > "$run/qemu.log" 2>&1 &
+  -trace enable=virtio_input_queue_full -pidfile "$run/qemu.pid") < /dev/null > "$run/qemu.log" 2>&1 &
 guest=$!
-# bwrap's child becomes QEMU. The scripts need QEMU's number as the host sees it.
-for _ in {1..100}; do inner=$(cat "/proc/$guest/task/$guest/children" 2> /dev/null || true); [ -z "$inner" ] || break; sleep 0.05; done
-inner=${inner%% *}
-[ -z "$inner" ] || echo "$inner" > "$run/qemu.pid"
-
+# The scripts need QEMU's number as the host sees it. It is a child of bwrap, and on a busy host it can come late.
+find_qemu() {
+  local child
+  for child in $(cat "/proc/$guest/task/$guest/children" 2> /dev/null); do
+    [[ $(readlink "/proc/$child/exe") != */qemu-system-x86_64 ]] || { inner=$child; echo "$inner" > "$run/qemu.pid"; }
+  done
+}
 limit=$((SECONDS + 180))
 while [ $SECONDS -lt $limit ]; do
   if ! kill -0 $guest 2> /dev/null; then
@@ -122,8 +128,8 @@ while [ $SECONDS -lt $limit ]; do
     grep -a '^desk:' "$run/console.log" 2> /dev/null | tail -5 >&2 || true
     desk_fail "the guest ended during its start; see $run/qemu.log and $run/console.log"
   fi
-  if grep -aq '^desk: ready' "$run/console.log" 2> /dev/null; then
-    for name in "${DESK_SOCKETS[@]}"; do chmod 600 "$run/$name"; done
+  [ -n "$inner" ] || find_qemu
+  if [ -n "$inner" ] && grep -aq '^desk: ready' "$run/console.log"; then
     trap - EXIT INT TERM HUP
     echo "desk: ready, process $inner, folder $run"
     exit 0

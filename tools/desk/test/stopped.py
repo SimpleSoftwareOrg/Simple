@@ -35,8 +35,7 @@ def windows(run):
 def main(run, failure):
     if not only_the_test_site(run):
         raise Stop("this is not the guest of a test")
-    Input(run).command("screendump", filename=run + "/screen.png", format="png")
-    os.replace(run + "/screen.png", failure + "/screen.png")
+    Input(run).screen(failure + "/screen.png")
     with open(failure + "/windows.txt", "w", encoding="utf-8") as file:
         for text in windows(run):
             print(text, file=file, flush=True)
