@@ -233,22 +233,45 @@ way_out --requests 3
 check "a second start leaves the inner HAProxy alive" 0 "$(kill -0 "$bridge" 2> /dev/null; echo $?)"
 check "a second start keeps the certificate" "$sum" "$(sha256sum < "$dir/box/ca.crt")"
 codes=""
+for _ in 1 2 3 4 5; do codes+="$(ask "$sign" /own-check) "; done
+check "our question, before the count is full" "403 403 403 403 403 " "$codes"
+codes=""
 for _ in 1 2 3 4 5; do codes+="$(ask "$sign" /token -d a=b) "; done
-check "the limit of requests" "200 200 200 429 429 " "$codes"
+check "the limit of requests: our questions did not count" "200 200 200 429 429 " "$codes"
+check "at a full count our question is told so" 429 "$(ask "$sign" /own-check)"
+check "again: asking does not change it" 429 "$(ask "$sign" /own-check)"
+check "a request that only looks like it is not told: another name" 403 "$(ask "$model" /own-check)"
+check "another method" 403 "$(ask "$sign" /own-check -d a=b)"
+check "our greeting, another host" 403 "$(ask "$sign" /own-check -H "Host: $model")"
 settled
 check "is in the log" 2 "$(grep -c '^[0-9]* refused 429 POST' "$log")"
+stop "$out"
+way_out --requests 3
+codes=""
+for _ in 1 2; do codes+="$(ask "$sign" /token -d a=b) "; done
+codes+="$(ask "$model" /own-check) $(ask "$sign" /token -d a=b) $(ask "$sign" /own-check)"
+check "a request that only looks like it counts as any other" "200 200 403 429 429" "$codes"
+stop "$out"
+way_out
 stop "$out"
 stop "$far"
 way_out
 check "the real server is away" 503 "$(ask "$sign" /token -d a=b)"
+settled
+own="$(grep -c '^[0-9]* refused 403 own-check ' "$log" || true)"
 check "what we ask before a start is refused" 403 "$(ask "$sign" /own-check)"
 settled
-check "and the log calls it our own" 1 "$(grep -c '^[0-9]* refused 403 own-check ' "$log" || true)"
+check "and the log calls it our own" $((own + 1)) "$(grep -c '^[0-9]* refused 403 own-check ' "$log" || true)"
 check "a request that only looks like it" 403 "$(ask "$model" /own-check)"
 check "with another method" 403 "$(ask "$sign" /own-check -d a=b)"
 check "with more behind it" 403 "$(ask "$sign" /own-check/more)"
 settled
-check "is not called our own" 1 "$(grep -c 'own-check' "$log" || true)"
+check "is not called our own" $((own + 1)) "$(grep -c '^[0-9]* refused 403 own-check ' "$log" || true)"
+questions=()
+for _ in $(seq 250); do questions+=("https://$sign/own-check"); done
+curl -s -m 60 --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 -o /dev/null "${questions[@]}"
+settled
+check "our question is logged 200 times an hour, not without end" 200 "$(($(grep -c '^[0-9]* refused 403 own-check ' "$log") - own))"
 kill -KILL "$out"
 wait "$out" 2> /dev/null || true
 check "killed hard, it leaves its socket behind" 0 "$(test -S "$dir/box/out.sock"; echo $?)"

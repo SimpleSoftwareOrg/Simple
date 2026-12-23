@@ -88,20 +88,26 @@ frontend names
   log-format "%Ts %[var(txn.verdict)] %ST %[var(txn.line)] %B"
   tcp-request connection track-sc0 int(1) table count
   tcp-request connection reject if { sc0_conn_rate gt 600 }
-  http-request set-log-level silent if { sc0_http_req_rate gt $((requests + 200)) }
   http-request set-var(txn.name) req.hdr(host),lower
   http-request set-var(txn.verdict) str(refused)
   http-request set-var-fmt(txn.want) "%[method] %[var(txn.name)] %[path]"
   http-request set-var-fmt(txn.line) "not listed %[var(txn.want),sha2(256),hex,bytes(0,16)]"
+  acl own var(txn.want) -m str "GET oauth2.googleapis.com /own-check"
+  acl own_greeting ssl_fc_sni,lower -m str oauth2.googleapis.com
+  http-request track-sc1 int(1) table asked unless own own_greeting
+  http-request track-sc2 int(1) table owns if own own_greeting
+  http-request set-log-level silent if { sc1_http_req_rate gt $((requests + 200)) }
+  http-request set-log-level silent if { sc2_http_req_rate gt 200 }
   http-request deny deny_status 403 unless { ssl_fc_sni,lower,strcmp(txn.name) eq 0 }
-  http-request set-var(txn.line) str(own-check) if { var(txn.want) -m str "GET oauth2.googleapis.com /own-check" }
+  http-request set-var(txn.line) str(own-check) if own
+  http-request deny deny_status 429 if own { int(1),table_http_req_rate(asked) ge $requests }
   http-request deny deny_status 403 unless { var(txn.want) -m reg -f $dir/private/paths.lst }
   http-request set-var(txn.line) var(txn.want)
   http-request deny deny_status 400 if { req.hdr(upgrade) -m found }
   http-request return status 411 if { req.hdr(transfer-encoding) -m found }
   http-request return status 411 if { method POST } !{ req.hdr(content-length) -m found }
   http-request deny deny_status 413 if { req.hdr(content-length),add(0) gt 16777216 }
-  http-request deny deny_status 429 if { sc0_http_req_rate gt $requests }
+  http-request deny deny_status 429 if { sc1_http_req_rate gt $requests }
   http-request set-var(txn.verdict) str(passed)
   http-request set-log-level info
   use_backend %[var(txn.name),map($dir/private/names.map)]
@@ -111,7 +117,11 @@ frontend lost
   http-request use-service prometheus-exporter if { path /metrics }
   http-request deny
 backend count
-  stick-table type integer size 1 expire 1h store http_req_rate(1h),conn_rate(1m)
+  stick-table type integer size 1 expire 1h store conn_rate(1m)
+backend asked
+  stick-table type integer size 1 expire 1h store http_req_rate(1h)
+backend owns
+  stick-table type integer size 1 expire 1h store http_req_rate(1h)
 C
   for name in $(names); do
     echo "backend to_$name"
