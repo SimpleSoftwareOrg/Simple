@@ -131,12 +131,14 @@ static bool walk_reject(ctest_t *test) {
 }
 
 static bool walk_withdraw(ctest_t *test) {
-    const uint32_t before = walk_now()->read_to;
+    walk_world *world = walk_now();
+    const uint32_t before = world->read_to;
     if (!walk_post_tool(test, POSTING_TOOL_WITHDRAW, "")) return false;
-    CHECK(test, walk_now()->read_to == before);
+    CHECK(test, world->read_to == before);
     walk_all_may_go();
-    walk_now()->is_withdrawn = 1;
-    walk_now()->is_told = strstr(approval_kit_reply(), "by hand") != NULL ? 1 : 0;
+    for (uint32_t index = 0; index < world->message_count; index++) world->messages[index].is_taken_back = 1;
+    world->is_withdrawn = 1;
+    world->is_told = strstr(approval_kit_reply(), "by hand") != NULL ? 1 : 0;
     return true;
 }
 
@@ -157,7 +159,7 @@ static void walk_event_changed(void) {
     if (world->is_rejected == 0 || walk_online() == 0) return;
     world->is_rejected = 0;
     for (uint32_t index = 0; index < world->message_count; index++) {
-        if (world->messages[index].is_online != 0) world->wanted_text = world->messages[index].text;
+        if (walk_is_own(&world->messages[index])) world->wanted_text = world->messages[index].text;
     }
 }
 
@@ -172,8 +174,13 @@ static bool walk_hide(ctest_t *test) {
     return walk_now()->status == WALK_PUBLISHED && walk_event_is(test, WALK_HIDDEN);
 }
 
+static bool walk_complete(ctest_t *test) {
+    return walk_now()->status == WALK_PUBLISHED && walk_event_is(test, WALK_COMPLETED);
+}
+
 static bool walk_publish(ctest_t *test) {
-    return walk_now()->status == WALK_HIDDEN && walk_event_is(test, WALK_PUBLISHED);
+    const uint8_t status = walk_now()->status;
+    return (status == WALK_HIDDEN || status == WALK_COMPLETED) && walk_event_is(test, WALK_PUBLISHED);
 }
 
 static bool walk_cancel(ctest_t *test) {
@@ -200,8 +207,9 @@ static bool walk_rename(ctest_t *test) {
 }
 
 static bool walk_channel_keeps(ctest_t *test, uint16_t flags) {
-    const e2e_chan_spec chan = {.channel = walk_now()->channel, .mode = 1, .service = walk_now()->channel, .flags = flags, .image_max = 4,
-                                .outcome_class = walk_now()->channel == WALK_TELEGRAM ? 2 : 1};
+    const uint8_t channel = walk_now()->channel;
+    const uint8_t outcomes = channel == WALK_TELEGRAM ? 2 : 1;
+    const e2e_chan_spec chan = {.channel = channel, .mode = 1, .service = channel, .flags = flags, .image_max = 4, .outcome_class = outcomes};
     if (walk_now()->flags == flags) return false;
     walk_now()->flags = flags;
     CHECK_EQ_I64(test, e2e_set_channel(approval_kit_bench(), &chan), EVSTEP_DONE);
@@ -250,16 +258,16 @@ static const walk_letter WALK_LETTERS[] = {
     {'c', walk_call_goes}, {'l', walk_ok}, {'f', walk_refused}, {'x', walk_lost}, {'y', walk_lost_but_done},
     {'v', walk_show}, {'b', walk_approve_shown}, {'a', walk_approve}, {'e', walk_edit}, {'r', walk_reject},
     {'w', walk_withdraw}, {'p', walk_schedule_now}, {'m', walk_move}, {'R', walk_rename}, {'H', walk_hide},
-    {'P', walk_publish}, {'k', walk_cancel}, {'z', walk_remove}, {'C', walk_loses_its_edit}, {'D', walk_loses_its_deletion},
+    {'E', walk_complete}, {'P', walk_publish}, {'k', walk_cancel}, {'z', walk_remove}, {'C', walk_loses_its_edit}, {'D', walk_loses_its_deletion},
     {'T', walk_begins}, {'O', walk_is_over}, {'S', walk_restart}, {'Y', walk_restart_after_it_was_done},
     {'N', walk_neighbour_approved}, {'X', walk_neighbour_withdrawn},
-    {'B', walk_week_goes_out}};
+    {'B', walk_week_goes_out}, {'M', walk_somebody_posts_the_same}};
 
 bool walk_act(ctest_t *test, char letter) {
     for (size_t index = 0; index < sizeof WALK_LETTERS / sizeof WALK_LETTERS[0]; index++) {
         bool is_done = false;
         if (WALK_LETTERS[index].letter != letter) continue;
-        if (walk_has_no_event() && strchr("mRHPkz", letter) != NULL) return false;
+        if (walk_has_no_event() && strchr("mRHEPkz", letter) != NULL) return false;
         is_done = WALK_LETTERS[index].act(test);
         walk_judge_words("the tool: ", approval_kit_reply());
         if (is_done) walk_read_log();
@@ -323,6 +331,7 @@ static void walk_plan(ctest_t *test) {
 static void walk_open(ctest_t *test, uint8_t channel, char kind) {
     walk_world *world = walk_now();
     memset(world, 0, sizeof *world);
+    world->test = test;
     world->start_utc = APPROVAL_KIT_START;
     world->status = WALK_PUBLISHED;
     world->kind = kind;

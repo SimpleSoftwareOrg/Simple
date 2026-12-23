@@ -31,9 +31,15 @@ static walk_message *walk_message_of(uint32_t number) {
     return NULL;
 }
 
+bool walk_is_own(const walk_message *message) {
+    return message->is_online != 0 && message->is_foreign == 0;
+}
+
 uint32_t walk_online(void) {
     uint32_t online = 0;
-    for (uint32_t index = 0; index < walk_state.message_count; index++) online += walk_state.messages[index].is_online;
+    for (uint32_t index = 0; index < walk_state.message_count; index++) {
+        if (walk_is_own(&walk_state.messages[index])) online += 1u;
+    }
     return online;
 }
 
@@ -80,10 +86,20 @@ void walk_all_may_go(void) {
     for (uint32_t index = 0; index < walk_state.message_count; index++) walk_state.messages[index].may_go = 1;
 }
 
+uint32_t walk_own_number(void) {
+    uint32_t number = 0;
+    for (uint32_t index = 0; index < walk_state.message_count; index++) {
+        if (walk_is_own(&walk_state.messages[index])) number = walk_state.messages[index].number;
+    }
+    return number;
+}
+
 void walk_delete_by_hand(uint32_t number) {
     for (uint32_t index = 0; index < walk_state.message_count; index++) {
         walk_message *message = &walk_state.messages[index];
         if (number != 0 && message->number != number) continue;
+        if (number != 0 && message->is_foreign != 0) walk_note(WALK_RULE_DELETED_UNASKED, "a person is told to delete somebody else's post", "");
+        if (message->is_foreign != 0) continue;
         message->is_online = 0;
         walk_settle_losses(message->number, true);
     }
@@ -91,6 +107,7 @@ void walk_delete_by_hand(uint32_t number) {
 
 void walk_correct_by_hand(void) {
     for (uint32_t index = 0; index < walk_state.message_count; index++) {
+        if (walk_state.messages[index].is_foreign != 0) continue;
         walk_state.messages[index].text = walk_state.draft_text;
         walk_state.messages[index].version = walk_state.version;
     }
@@ -108,7 +125,7 @@ static const char *walk_find(const rawfile_record *record, const char *needle) {
 static void walk_judge_send(void) {
     for (uint32_t index = 0; index < walk_state.message_count; index++) {
         const walk_message *message = &walk_state.messages[index];
-        if (message->is_online == 0 || message->is_refused != 0) continue;
+        if (!walk_is_own(message) || message->is_refused != 0) continue;
         walk_note(WALK_RULE_SECOND_SEND, "a second post is sent while one is online", "");
         return;
     }
@@ -140,6 +157,7 @@ static void walk_read_request(const rawfile_record *record) {
     if (call.method == WALK_LOOK || call.method == WALK_NO_CALL) return;
     memcpy(call.pub_id, walk_state.started, sizeof call.pub_id);
     message = walk_message_of(call.number);
+    if (message != NULL && message->is_foreign != 0) walk_note(WALK_RULE_DELETED_UNASKED, "somebody else's post is changed or deleted", "");
     if (call.method == WALK_SEND) walk_judge_send();
     if (call.method == WALK_DELETE && message != NULL) walk_judge_deletion(message);
     walk_state.call = call;
@@ -203,6 +221,7 @@ static void walk_done_there(const walk_call *call) {
     if (call->method == WALK_DELETE) return;
     message->text = call->text;
     message->version = call->version;
+    message->is_taken_back = walk_state.is_withdrawn;
     memcpy(message->said, call->said, sizeof message->said);
 }
 
