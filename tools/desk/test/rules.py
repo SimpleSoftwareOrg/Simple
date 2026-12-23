@@ -311,3 +311,16 @@ for name, made in (("while a person is there", pictured([READ, READ], person=Tru
 told = pictured([READ, READ], link=os.path.abspath(__file__))
 check("picture: a link in the place of QEMU's file is not followed", not told[0] and "symbolic links" in told[1] and os.listdir(os.path.join(work, "run/shots")) == [])
 shutil.rmtree(work)
+
+
+def not_taken(answers):
+    """What a stop says when the effect of a click is not seen and the reader answers like this, again and again."""
+    waiting = [answers[number % len(answers)] for number in range(100)]
+    try:
+        desk.taken(SimpleNamespace(wait=lambda *all: desk.Reader.wait(SimpleNamespace(ask=lambda: waiting.pop(0)), *all)), "the click", lambda _, rows: rows, 0.5)
+    except desk.NotTaken as why:
+        return re.sub("[0-9]+", lambda one: "0" if one[0] == "0" else "N", str(why))
+
+
+for name, answers, silent in (("the page without the effect", [READ], "0"), ("no answer at all", [None], "N")):
+    check(f"not taken: the stop tells {name} from the other", not_taken(answers) == f"not taken: the click; it was done once and is not done again; did not see: the click (the reader was asked N times and gave no answer {silent} times)")
