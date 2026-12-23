@@ -6,6 +6,7 @@ c_library(
     headers = ["schedule.h", "schedule_choice.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/mod/clock/catalog:wake",
+        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
@@ -30,6 +31,7 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//lib/sim/simclock:simclock",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
     ],
 )

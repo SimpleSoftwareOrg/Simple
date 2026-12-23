@@ -151,6 +151,7 @@ typedef struct posting_content_view {
     uint8_t approved_edit;
     uint8_t pictures_why;
     uint8_t live_picture;
+    uint8_t starts_past;
     core_str_t text;
     core_str_t remote_id;
     core_str_t event_title;

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
+#include "systems/posting/shared/posting_missed/posting_missed.h"
 
 _Static_assert(POSTING_CONTENT_ROUTE_ID_BYTES == POSTING_BUTTON_BASE_MAX, "a button base is one route id");
 _Static_assert(CALENDAR_TEXT_MAX == POSTING_APPROVAL_TITLE_MAX, "an approval covers the whole event title");
@@ -96,9 +97,16 @@ bool posting_content_place_held(const posting_content_state *state, const uint8_
     return post != PC_NO_SLOT && posting_book_place_held(&state->posts[post], &state->pubs[pub]);
 }
 
+static int64_t pc_start_of(const posting_content_approval *found) {
+    return found->event_start_utc != 0 ? found->event_start_utc : found->written_start_utc;
+}
+
 static bool pc_begun(const posting_content_state *state, const posting_content_approval *found) {
-    int64_t start_utc = found->event_start_utc != 0 ? found->event_start_utc : found->written_start_utc;
-    return start_utc != 0 && posting_event_times_now(&state->times) > start_utc;
+    return posting_missed_begun(pc_start_of(found), posting_event_times_now(&state->times));
+}
+
+bool pc_past_start(const posting_content_state *state, const posting_content_approval *found, int64_t due_utc) {
+    return found->is_live == 0 && posting_missed_past_start(due_utc, pc_start_of(found), posting_event_times_now(&state->times));
 }
 
 static uint8_t pc_new_send_why(const posting_content_state *state, const posting_content_post *post,
