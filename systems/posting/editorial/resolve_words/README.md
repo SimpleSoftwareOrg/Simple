@@ -20,6 +20,7 @@ module; the caller fills `resolve_words_case`. `posting_ask` uses it for `resolv
 | `resolve_words_typed_number_edit` | The answer of an `edit` of such a live post: the way to a corrected one |
 | `resolve_words_close_first`, `resolve_words_give_up` | What is left when the post cannot be sent again |
 | `resolve_words_refuse` | One sentence for each `RESOLVE_WORDS_NO_*` |
+| `resolve_words_taken` | The refusal of a number that belongs to another post, with the title, the start and the id of that post |
 | `resolve_words_typed_number_left` | The answer of an `edit` of a withdrawn post whose message with a typed number is still online |
 
 With `is_refused` the case is a change the channel refused: `ask` and `online` then speak of a correction by hand. `is_typed` says that no channel was

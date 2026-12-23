@@ -77,7 +77,8 @@ static void no_number_lose(ctest_t *test) {
 
 static bool no_number_shows_the_way_out(ctest_t *test) {
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("state: withdrawn"));
-    return approval_kit_says("state: withdrawn, the message is still on the channel: delete it there by hand, then call withdraw again\n");
+    return approval_kit_says("state: withdrawn, as far as Simple knows the message is still on the channel: look first whether message 42 is this post,") &&
+           approval_kit_says(" Then delete it there by hand and call withdraw again\n");
 }
 
 static void no_number_by_hand_only(ctest_t *test) {
@@ -169,7 +170,7 @@ static void no_number_approve_by_hand(ctest_t *test) {
 static void t_no_number_the_given_number_leaves_the_change_to_a_person(ctest_t *test) {
     no_number_moved(test);
     CHECK(test, no_number_resolve(test, NO_NUMBER_GIVEN));
-    CHECK(test, no_number_both("message 42", "approve the new text. Then change the message there by hand"));
+    CHECK(test, no_number_both("message 42", "approve the new text. Look first whether message 42 is this post;"));
     no_number_wait(test);
     CHECK(test, no_number_alert(test, " action=approve "));
     CHECK(test, !approval_kit_says(" action=resolve "));
@@ -281,7 +282,7 @@ static void t_no_number_the_next_text_is_left_to_a_person_too(ctest_t *test) {
     no_number_corrected_by_hand(test);
     approval_kit_event(test, APPROVAL_KIT_START + 2 * NO_NUMBER_DAY_S, 1);
     no_number_wait(test);
-    CHECK(test, no_number_alert(test, "then change the message there by hand"));
+    CHECK(test, no_number_alert(test, " Then change the message there by hand"));
     no_number_approve_by_hand(test);
     CHECK(test, no_number_alert(test, "alerts: 1 ") && no_number_both(" action=resolve pub_id=", NO_NUMBER_LEFT));
 }
@@ -311,12 +312,17 @@ static void t_no_number_a_new_text_after_a_typed_number_goes_out_anew(ctest_t *t
     CHECK(test, !e2e_area_has_request_text(approval_kit_bench(), "/editMessage"));
 }
 
+static void no_number_says_the_steps(ctest_t *test) {
+    CHECK(test, no_number_both("Look first whether message 42 is this post;", "Then delete it there by hand and call withdraw once more."));
+    CHECK(test, approval_kit_says(" After that, edit it."));
+}
+
 static void t_no_number_a_new_text_before_the_hand_deleted_it_opens_no_second_post(ctest_t *test) {
     no_number_lose(test);
     CHECK(test, no_number_resolve(test, NO_NUMBER_GIVEN));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
     CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Second text\""));
-    CHECK(test, no_number_both("Delete the message by hand on the channel, then call withdraw once more.", "After that, edit it."));
+    no_number_says_the_steps(test);
     CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_WITHDRAWN_STATE);
     CHECK(test, no_number_shows_the_way_out(test));
     no_number_by_hand_only(test);

@@ -33,3 +33,12 @@ void posting_view_put_more(posting_view_buf *buf, size_t left, size_t next_offse
     posting_view_buf_u64(buf, next_offset);
     posting_view_buf_raw(buf, "\n", 1u);
 }
+
+void posting_view_put_look_first(posting_view_buf *buf, core_str_t number, posting_lines_look how) {
+    const bool is_known = number.ptr != NULL && number.len > 0u;
+    posting_view_buf_cstr(buf, how == POSTING_LINES_LOOK_STEP ? "look first whether " : "Look first whether ");
+    posting_view_buf_cstr(buf, is_known ? "message " : "the message with that number");
+    if (is_known) posting_view_buf_plain(buf, number.ptr, number.len);
+    posting_view_buf_cstr(buf, how == POSTING_LINES_LOOK_STEP ? " is this post, because its number was typed by hand" : " is this post");
+    posting_view_buf_cstr(buf, "; if it is not, leave that message alone and find this post on the channel. Then ");
+}

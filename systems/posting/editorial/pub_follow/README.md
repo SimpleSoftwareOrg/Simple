@@ -68,7 +68,7 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   failed `EDIT` when there is none, so `resolve` "online" closes it as corrected by hand. For a deletion the alert goes out as on a channel that cannot delete, also for every later edit of that message. The mark of
   the send decides (`due_utc` set, `is_number_typed` in its publication), never a comparison of numbers and never who spoke last: the
   channel may name the same place in another way after an edit, and a look that finds the number does not make the message ours. A send that was taken down no longer counts.
-  `pub_follow_is_deleted_by_hand` tells `posting_ask` and `posting_facts` that such a message is still online.
+  `pub_follow_typed_number` gives `posting_ask` and `posting_facts` the number of such a message that is still online, or nothing.
 - `editorial.pub_live` of a post that was withdrawn while its call ran is treated like a withdrawal of a live post: `DELETE`
   when the channel can, else the alert with the withdrawal's own reason. The message id comes from the event, because the book
   does not have it yet. A second report of a live publication asks for nothing. When an edit goes live after the withdrawal

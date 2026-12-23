@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/posting/editorial/message_number/message_number.h"
 #include "systems/posting/editorial/pub_follow/src/pub_follow_internal.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
 
@@ -162,14 +163,19 @@ pub_follow_hold pub_follow_change_hold(const pub_follow_state *state, const publ
     return sent_place_holds(&(sent_place_source){.content = content}, record) ? PUB_FOLLOW_HOLD_NONE : PUB_FOLLOW_HOLD_PLACE;
 }
 
-bool pub_follow_is_deleted_by_hand(const pub_follow_state *state, const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+core_str_t pub_follow_typed_number_of(const pub_follow_state *state, const publications_book *book, const publications_record *record) {
+    if (!pub_follow_number_is_typed(state, book, record)) return (core_str_t){NULL, 0};
+    return message_number_shown(publications_remote_id(book, record));
+}
+
+core_str_t pub_follow_typed_number(const pub_follow_state *state, const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     uint32_t count = publications_count(book);
     for (uint32_t index = 0; index < count; index++) {
         const publications_record *record = publications_at(book, index);
         if (!is_live_of(record, post_id) || pub_follow_mark_for(state, record->pub_id, record->channel) != NULL) continue;
-        if (pub_follow_number_is_typed(state, book, record)) return true;
+        if (pub_follow_number_is_typed(state, book, record)) return pub_follow_typed_number_of(state, book, record);
     }
-    return false;
+    return (core_str_t){NULL, 0};
 }
 
 static bool may_be_online(const publications_record *record) {

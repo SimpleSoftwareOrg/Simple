@@ -159,7 +159,9 @@ A change that the channel refused (`pub_follow_change_refused`) is `failed`, not
 `online` says that the person corrected the message by hand: `pub_live_report` by the person makes the approved revision the one
 online, the alert closes, a later change of the event is followed as usual, and nothing is sent. `send_again` and `not_online` are
 refused, and without `outcome` both ways are named: correct it by hand, or `withdraw`. An approved change of a message whose number a
-person typed is such a refused change from the start: no call goes out.
+person typed is such a refused change from the start: no call goes out. For such a message `online` also takes another number, because the
+first one may have been mistyped: it is read in the place of the known message (`src/posting_ask_number.c`), and refused when a live
+message of another post has it (the answer names that post). The number stays typed, so Simple neither changes nor deletes that message.
 
 It also settles a live post whose number is not known, on a channel that can edit or delete: `online` with the number (Simple
 then neither changes nor deletes the message: an approved new text is put there by hand), or, while a new text waits, `not_online` after the person deleted the message by hand

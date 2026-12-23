@@ -18,14 +18,21 @@ static message_number_place place_of(const posting_ask_run *run, const posting_a
     return place;
 }
 
-static bool is_taken(const posting_ask_run *run, const publications_record *record, core_str_t number) {
+static bool is_replaced(const posting_ask_run *run, const publications_record *record) {
+    const pub_follow_mark *mark = pub_follow_mark_for(run->facts.follow, record->pub_id, record->channel);
+    return mark != NULL && mark->state == PUB_FOLLOW_MARK_SUPERSEDED;
+}
+
+static resolve_words_no judge_owner(const posting_ask_run *run, posting_ask_number_wish *wish, core_str_t number) {
     uint32_t count = publications_count(run->facts.pubs);
     for (uint32_t index = 0; index < count; index++) {
         const publications_record *other = publications_at(run->facts.pubs, index);
-        if (other == NULL || other->state != EDITORIAL_PUB_LIVE_STATE) continue;
-        if (message_number_same(publications_remote_id(run->facts.pubs, other), number, other->channel == record->channel)) return true;
+        if (other == NULL || other->state != EDITORIAL_PUB_LIVE_STATE || is_replaced(run, other)) continue;
+        if (!message_number_same(publications_remote_id(run->facts.pubs, other), number, other->channel == wish->record->channel)) continue;
+        wish->owner = other;
+        return RESOLVE_WORDS_NO_TAKEN;
     }
-    return false;
+    return RESOLVE_WORDS_NO_CLEAR;
 }
 
 static core_str_t number_before_edit(const posting_ask_run *run, const publications_record *record) {
@@ -49,28 +56,30 @@ static resolve_words_no why_not(message_number_service service, message_number_w
     return place < sizeof WORDS / sizeof WORDS[0] ? WORDS[place] : RESOLVE_WORDS_NO_ARGS;
 }
 
-static resolve_words_no keep_known(const posting_ask_run *run, const posting_ask_number_wish *wish, message_number *dest) {
+static resolve_words_no keep_known(const posting_ask_run *run, posting_ask_number_wish *wish, message_number *dest) {
     core_str_t known = number_before_edit(run, wish->record);
     core_str_t home = message_number_home(known);
     message_number_place place = place_of(run, wish);
     message_number_why why;
     memset(dest, 0, sizeof *dest);
-    if (known.len == 0) return wish->given.message.len > 0 || wish->given.url.len > 0 ? RESOLVE_WORDS_NO_KNOWN : RESOLVE_WORDS_NO_CLEAR;
+    if (known.len == 0) return wish->given.message.len + wish->given.url.len > 0 ? RESOLVE_WORDS_NO_KNOWN : RESOLVE_WORDS_NO_CLEAR;
     if (home.len > 0) place.home = home;
     place.is_unknown = 0;
     why = message_number_read(&place, &wish->given, dest);
-    if (why != MESSAGE_NUMBER_OK && why != MESSAGE_NUMBER_ASK) return RESOLVE_WORDS_NO_KNOWN;
-    if (message_number_text(dest).len > 0 && !message_number_same(message_number_text(dest), known, true)) return RESOLVE_WORDS_NO_KNOWN;
+    if (why != MESSAGE_NUMBER_OK && why != MESSAGE_NUMBER_ASK) return wish->is_corrected != 0 ? why_not(place.service, why) : RESOLVE_WORDS_NO_KNOWN;
+    if (message_number_text(dest).len > 0 && !message_number_same(message_number_text(dest), known, true)) {
+        return wish->is_corrected != 0 ? judge_owner(run, wish, message_number_text(dest)) : RESOLVE_WORDS_NO_KNOWN;
+    }
     (void)message_number_keep(known, dest);
     return RESOLVE_WORDS_NO_CLEAR;
 }
 
-resolve_words_no posting_ask_number_of(const posting_ask_run *run, const posting_ask_number_wish *wish, message_number *dest) {
+resolve_words_no posting_ask_number_of(const posting_ask_run *run, posting_ask_number_wish *wish, message_number *dest) {
     message_number_place place;
     message_number_why why;
     if (wish->is_edit != 0) return keep_known(run, wish, dest);
     place = place_of(run, wish);
     why = message_number_read(&place, &wish->given, dest);
     if (why != MESSAGE_NUMBER_OK) return why_not(place.service, why);
-    return is_taken(run, wish->record, message_number_text(dest)) ? RESOLVE_WORDS_NO_TAKEN : RESOLVE_WORDS_NO_CLEAR;
+    return judge_owner(run, wish, message_number_text(dest));
 }

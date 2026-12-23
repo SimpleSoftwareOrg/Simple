@@ -484,10 +484,16 @@ the line `refused:` of `show` name the step.
   - New text: approve it. The answer and the alert say `Simple has changed nothing`. Look first
     whether that number really is this post: if it is not, leave that message alone and find this post on the channel. Change it there by hand,
     then call `resolve` with
-    the `pub_id` of the alert and outcome `online`.
-  - Take it down: call `withdraw`. The answer says `Simple has deleted nothing`, and `show` says: delete it there by hand, then call withdraw
-    again. The second `withdraw` closes the alert on your word. Until then `edit` refuses a new text, because it would go out as a second
-    post beside the old one.
+    the `pub_id` of the alert and outcome `online`. If the post has another number than the one typed first, give it as `message`: Simple
+    notes that one from then on, and still neither changes nor deletes the message. A number that belongs to another post is refused,
+    and the answer names that post.
+  - Take it down: call `withdraw`. The answer says `Simple has deleted nothing`. A deleted message cannot be brought back, so look first
+    whether that number really is this post: if it is not, leave that message alone and find this post on the channel. Delete it there by
+    hand, then call `withdraw` again: that closes the alert on your word. The answer, the alert and `show` say the same steps with the
+    number. Until then `edit` refuses a new text, because it would go out as a second post beside the old one.
+  - A look that does not find that number says nothing about the post, because the number may be wrong. `show` then says
+    `live, but a look did not find message ...` instead of `gone`, and `where` says `not_found=1` instead of `gone=1`. Look on the channel;
+    call `withdraw` only if the post is not there.
 - **A wrong or expired key** (401) stops the channel, also when the call was a deletion. The alert then says that the message is still
   online; its deletion runs by itself once the channel is switched on with the right key.
 
@@ -586,7 +592,8 @@ Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_
 `rejected`, `withdrawn`). After that it says what became of the message, in the words of the table below: `live`, `failed, ...`,
 `waiting, the channel is stopped: ...`. `gone, the message is no longer on the channel` means that somebody removed it there.
 A withdrawn post whose message was not deleted yet says `withdrawn, the message is still on the channel`; when its number was typed
-by hand, `: delete it there by hand, then call withdraw again` follows. Its publication line
+by hand, it says `withdrawn, as far as Simple knows the message is still on the channel`, whether the last look did not find it, and the
+steps: look first whether that message is this post, then delete it there by hand and call `withdraw` again. Its publication line
 says how far the deletion is (`follow=delete_pending`, `delete_failed`, `manual_remove`), and `state=withdrawn` when it is done.
 When the answer to the deletion was lost, it says `withdrawn, it is not known whether the message is still on the channel`.
 

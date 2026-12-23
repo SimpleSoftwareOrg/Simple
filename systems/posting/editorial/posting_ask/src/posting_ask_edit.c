@@ -19,8 +19,8 @@ static void emit_edit_request(const posting_ask_run *run, const posting_request_
 static void refuse_closed_post(const posting_ask_run *run, const posts_entry *entry) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
     approval_words_post post = posting_ask_words_post(run, entry);
-    if (pub_follow_is_deleted_by_hand(run->facts.follow, run->facts.pubs, entry->post_id)) {
-        resolve_words_typed_number_edit(&words);
+    if (post.typed_number.len > 0u) {
+        resolve_words_typed_number_edit(&words, post.typed_number);
         posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);
         return;
     }
@@ -33,9 +33,9 @@ static void refuse_closed_post(const posting_ask_run *run, const posts_entry *en
 
 static bool typed_message_is_left(const posting_ask_run *run, const posts_entry *entry) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
-    if (entry->state != EDITORIAL_POST_WITHDRAWN_STATE) return false;
-    if (!pub_follow_is_deleted_by_hand(run->facts.follow, run->facts.pubs, entry->post_id)) return false;
-    resolve_words_typed_number_left(&words);
+    const core_str_t number = pub_follow_typed_number(run->facts.follow, run->facts.pubs, entry->post_id);
+    if (entry->state != EDITORIAL_POST_WITHDRAWN_STATE || number.len == 0u) return false;
+    resolve_words_typed_number_left(&words, number);
     posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);
     return true;
 }

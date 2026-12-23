@@ -4,16 +4,30 @@
 #include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
 
 static const char *way_to_correct(const approval_words_case *item) {
-    if (item->found->can_edit == 0) {
-        return " To correct it, change it by hand in the channel, or call withdraw, then edit, approve and schedule to send a new one.";
-    }
-    if (item->state == EDITORIAL_POST_DRAFT) {
-        return item->is_typed != 0 ? " To correct it, approve this new text, then change the message there by hand." : " To correct it, approve this new text.";
-    }
+    if (item->state == EDITORIAL_POST_DRAFT) return "approve this new text";
     if (item->state == EDITORIAL_POST_APPROVED_STATE || item->state == EDITORIAL_POST_SCHEDULED_STATE) {
-        return " To correct it, call withdraw, then edit, approve and schedule: it goes out as a new post.";
+        return "call withdraw, then edit, approve and schedule: it goes out as a new post";
     }
-    return item->is_typed != 0 ? " To correct it, call edit, then approve, then change the message there by hand." : " To correct it, call edit, then approve.";
+    return "call edit, then approve";
+}
+
+static bool is_approved_text(const approval_words_case *item) {
+    return item->state == EDITORIAL_POST_APPROVED_STATE || item->state == EDITORIAL_POST_SCHEDULED_STATE;
+}
+
+static void put_way(posting_view_buf *buf, const approval_words_case *item) {
+    const bool is_typed = item->typed_number.len > 0;
+    posting_view_buf_cstr(buf, " To correct it, ");
+    if (item->found->can_edit != 0) posting_view_buf_cstr(buf, way_to_correct(item));
+    if (is_typed && item->found->can_edit != 0 && !is_approved_text(item)) posting_view_buf_cstr(buf, ", then ");
+    if (is_typed && (item->found->can_edit == 0 || !is_approved_text(item))) {
+        posting_view_put_look_first(buf, item->typed_number, POSTING_LINES_LOOK_STEP);
+        posting_view_buf_cstr(buf, "change it there by hand");
+    } else if (item->found->can_edit == 0) {
+        posting_view_buf_cstr(buf, "change it by hand in the channel");
+    }
+    if (item->found->can_edit == 0) posting_view_buf_cstr(buf, ", or call withdraw, then edit, approve and schedule to send a new one");
+    posting_view_buf_cstr(buf, ".");
 }
 
 void approval_words_online(posting_view_buf *buf, const approval_words_case *item) {
@@ -24,7 +38,7 @@ void approval_words_online(posting_view_buf *buf, const approval_words_case *ite
     posting_view_buf_cstr(buf, item->why == POSTING_APPROVAL_EVENT_MOVED
                                    ? " If the text online names the old time, it is wrong now."
                                    : " Nothing has to be done unless the text online is wrong.");
-    posting_view_buf_cstr(buf, way_to_correct(item));
+    put_way(buf, item);
 }
 
 static const char *new_picture_way(const posting_content_approval *found) {

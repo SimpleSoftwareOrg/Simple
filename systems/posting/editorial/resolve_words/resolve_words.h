@@ -76,8 +76,8 @@ void resolve_words_blocked(posting_view_buf *buf, const char *lead, const uint8_
 void resolve_words_change_lost(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void resolve_words_deletion_lost(posting_view_buf *buf);
 void resolve_words_put_deletion(posting_view_buf *buf, const resolve_words_deletion *told);
-void resolve_words_typed_number_edit(posting_view_buf *buf);
-void resolve_words_typed_number_left(posting_view_buf *buf);
+void resolve_words_typed_number_edit(posting_view_buf *buf, core_str_t number);
+void resolve_words_typed_number_left(posting_view_buf *buf, core_str_t number);
 void resolve_words_look(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_ask(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_ask_number(posting_view_buf *buf, const resolve_words_case *item);
@@ -85,10 +85,13 @@ void resolve_words_online(posting_view_buf *buf, const resolve_words_case *item)
 void resolve_words_again(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_left(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_gone(posting_view_buf *buf, const resolve_words_case *item);
-void resolve_words_two_online(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+void resolve_words_two_online(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES], core_str_t typed_number);
 void resolve_words_old_gone(posting_view_buf *buf);
 void resolve_words_close_first(posting_view_buf *buf);
 void resolve_words_give_up(posting_view_buf *buf);
 void resolve_words_refuse(posting_view_buf *buf, resolve_words_no why);
+void resolve_words_taken(posting_view_buf *buf, const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_when_place *owner,
+                         const posting_when_moment *start);
+void resolve_words_typed_kept(posting_view_buf *buf, core_str_t number);
 
 #endif

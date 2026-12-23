@@ -78,7 +78,8 @@ static void render_schedule(posting_view_buf *buf, const posting_view_ctx *ctx) 
 static void put_what_goes_out(posting_view_buf *buf, const posting_view_ctx *ctx) {
     posting_content_approval found;
     const bool is_change = posting_content_approval_of(ctx->facts.content, ctx->answer->post_id, &found) && found.edits_live != 0;
-    if (is_change && posting_facts_is_typed(&ctx->facts, ctx->answer->post_id)) approval_words_by_hand(buf);
+    const core_str_t typed = posting_facts_typed_number(&ctx->facts, ctx->answer->post_id);
+    if (is_change && typed.len > 0u) approval_words_by_hand(buf, typed);
     else approval_words_approved_for(buf, ctx->facts.content, ctx->answer->post_id);
 }
 

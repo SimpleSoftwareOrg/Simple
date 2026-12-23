@@ -6,6 +6,7 @@ c_library(
     headers = ["pub_follow.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/mod/clock/catalog:wake",
+        "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/sent_place:sent_place",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/week_batch:week_batch",

@@ -87,7 +87,7 @@ static void append_show_approval(const posting_view_ctx *ctx, const posts_entry 
     approval_words_post post = {.content = ctx->facts.content, .post_id = entry->post_id, .event_id = entry->event_id,
                                 .event_start_utc = entry->event_start_utc, .revision = entry->revision,
                                 .channel = entry->channel, .state = entry->state, .reason = entry->reason,
-                                .is_typed = posting_facts_is_typed(&ctx->facts, entry->post_id) ? 1u : 0u};
+                                .typed_number = posting_facts_typed_number(&ctx->facts, entry->post_id)};
     if (posting_view_no_step(&ctx->facts, entry) != NULL) return;
     posting_view_put_need(reply, &ctx->facts, entry, &labels);
     posting_view_say_proposed(reply, ctx, entry);

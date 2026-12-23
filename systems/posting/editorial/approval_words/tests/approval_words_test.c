@@ -62,7 +62,7 @@ static void t_cancelled_and_removed_read_differently(ctest_t *test) {
 }
 
 static void t_every_cause_has_its_own_words(ctest_t *test) {
-    posting_content_approval found = {.written_start_utc = 1, .event_start_utc = 2};
+    static const posting_content_approval found = {.written_start_utc = 1, .event_start_utc = 2};
     memset(&words_content, 0, sizeof words_content);
     CHECK_EQ_U64(test, words_of_case(0, &found).len, 0);
     CHECK_EQ_U64(test, words_of_case(24, &found).len, 0);
