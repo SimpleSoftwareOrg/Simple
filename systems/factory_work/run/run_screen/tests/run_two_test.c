@@ -152,7 +152,8 @@ static void t_the_older_run_stays_when_it_ends_last(ctest_t *test) {
 }
 
 static bool starts(const char *places) {
-    return draw() && core_str_starts_with(children_of("run_page"), core_str_from_cstr(places));
+    if (!draw() || !core_str_starts_with(children_of("run_page"), core_str_from_cstr(places))) return false;
+    return !holds(places, "run_card") || core_str_starts_with(children_of("run_run"), core_str_from_cstr("[\"run_status\",\"run_buttons\","));
 }
 
 static void t_one_place_keeps_the_card_on_top(ctest_t *test) {

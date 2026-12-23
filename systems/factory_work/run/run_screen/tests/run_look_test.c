@@ -215,14 +215,14 @@ static void t_the_page_follows_the_run(ctest_t *test) {
     CHECK(test, has("\"children\":[\"run_log_area\"]}"));
     look_kit_view.verb = RUN_VERB_START;
     look_kit_view.answer = RUN_ANSWER_BUSY;
-    CHECK(test, emits(&look_kit_sight) && has("\"run_status\",\"run_answer\",\"run_buttons\""));
+    CHECK(test, emits(&look_kit_sight) && has("\"run_status\",\"run_buttons\",\"run_answer\""));
 }
 
 static void t_a_published_run_fills_the_page(ctest_t *test) {
     open_result(RUN_PHASE_PUBLISHED)->pull = PULL;
     CHECK(test, emits(&look_kit_sight));
     CHECK(test, has("[\"run_card\",\"run_title\","));
-    CHECK(test, has("[\"run_status\",\"run_result\",\"run_pull\",\"run_why\",\"run_buttons\",\"run_body\"]"));
+    CHECK(test, has("[\"run_status\",\"run_buttons\",\"run_result\",\"run_pull\",\"run_why\",\"run_body\"]"));
     CHECK(test, has("[\"run_log_area\",\"run_side\"]") && has("\"child\":\"run_run\",\"weight\":2"));
 }
 
