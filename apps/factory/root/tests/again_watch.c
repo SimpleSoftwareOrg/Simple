@@ -3,6 +3,10 @@
 #include <stddef.h>
 #include <string.h>
 
+typedef struct watch_words {
+    char text[AGAIN_WATCH_WORDS];
+} watch_words;
+
 typedef struct watch_row {
     const char *program;
     const char *word;
@@ -43,7 +47,7 @@ static const watch_row rows[] = {
 static pproc_sys_t table;
 static const char *hidden;
 static char steps[AGAIN_WATCH_STEPS];
-static char words_of[AGAIN_WATCH_LETTERS][AGAIN_WATCH_WORDS];
+static watch_words words_of[AGAIN_WATCH_LETTERS];
 static uint32_t used;
 static uint32_t leaks;
 
@@ -105,9 +109,9 @@ static int64_t watch_execve(void *ctx, const char *path, char *const argv[], cha
         steps[used] = letter;
         used++;
     }
-    keep_words(words_of[(unsigned char)letter % AGAIN_WATCH_LETTERS], argv);
+    keep_words(words_of[(unsigned char)letter % AGAIN_WATCH_LETTERS].text, argv);
     leaks += hidden_in(argv) + hidden_in(envp);
-    return simproc_table()->execve(ctx, path, argv, envp);
+    return simproc_sys_execve(ctx, path, argv, envp);
 }
 
 const pproc_sys_t *again_watch_table(void) {
@@ -127,7 +131,7 @@ uint32_t again_watch_count(char letter) {
 }
 
 const char *again_watch_words(char letter) {
-    return words_of[(unsigned char)letter % AGAIN_WATCH_LETTERS];
+    return words_of[(unsigned char)letter % AGAIN_WATCH_LETTERS].text;
 }
 
 uint32_t again_watch_leaks(void) {
