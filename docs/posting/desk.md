@@ -27,7 +27,7 @@ All paths and names below are placeholders; real values live in the private depl
 | QMP monitor socket | No | Read/write | No | No | Unix socket, `desk-vm:desk-qmp`, mode `0660` |
 | Console (VNC display) | SSH tunnel | Lock probe only | No | No | Unix socket, `desk-vm:desk-console`, mode `0660` |
 | Console lock file | Holds lock | Read/probe only | No | No | `desk-console:desk-lock`, mode `0640`; non-blocking |
-| Guest network | No edits | No edits | No | No | Root-owned `nftables` rules on guest tap interface |
+| Guest network | No edits | No edits | No | No | No network card on the host; one way out, the filter's Unix socket |
 | Shared media folder | No | Write copy | No | No | `desk-app:desk-vm`, mode `0750`; read-only in guest |
 | Evidence blobs | Via report | Append/read | Hashes only | No | `desk-app:desk-app`, dir `0700`, files `0400` |
 | Raw event file | Via status | Append/read | No | No | `events.raw`, `desk-app:desk-app`, mode `0600` |
@@ -104,16 +104,18 @@ If an operator allows a site that needs saved passwords instead of session cooki
 
 ## 4. Guest network
 
-Every guest packet crosses a dedicated host tap interface filtered by a default-drop host firewall.
-The guest has no direct route to the host, the LAN, the club server, or any proxy.
+The guest has no network card on the host. QEMU gives it a closed network of its own (`restrict=on`) with one address and one port,
+and joins every connection to that port with the Unix socket of a filter, one per site (`tools/desk/filter`).
+The guest has no direct route to the host, the LAN, the club server, or any other proxy.
 
-- **Allow list source:** the host allow list is generated directly from approved playbooks (page hosts and declared media hosts).
-- **Default drop:** any destination outside the generated allow list is dropped at the tap interface on the host.
-- **DNS control:** the guest queries only a local host forwarder limited to the same allow list; direct port 53 traffic elsewhere is dropped.
-- **Private ranges dropped:** loopback, RFC 1918, link-local, metadata (`169.254.0.0/16`), and IPv6 equivalents are always dropped.
-- **Egress identity:** traffic leaves from the operator's normal host address with no proxy, VPN, or address rotation.
-- **Atomic update:** updating playbooks regenerates both `URLAllowlist` and the host firewall rules before the desk runs again.
-- **Enforcement outside the guest:** a redirect or guest bug cannot reach an unlisted host because the host drops the packet.
+- **Allow list:** the filter passes on connections to the hosts of that site's list and refuses all others.
+- **By name:** the filter compares the name in the request with the one in the TLS greeting. It never opens TLS, and the guest
+  trusts no certificate of ours.
+- **No DNS:** the guest has no name server. The filter looks names up.
+- **Private ranges refused:** loopback, private, link-local and metadata addresses, also behind a listed name.
+- **Egress identity:** traffic leaves from the operator's normal host address with no VPN or address rotation.
+- **Same list twice:** Chrome's `URLAllowlist` is written from the filter's list when the guest starts.
+- **Enforcement outside the guest:** a redirect or guest bug cannot reach an unlisted host, because the filter refuses it.
 
 ## 5. Stop rules
 

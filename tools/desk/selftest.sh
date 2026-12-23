@@ -24,6 +24,9 @@ finish() {
   for folder in "$run" "$work/other"; do "$here/stop.sh" --run "$folder" > /dev/null 2>&1 || true; done
   [ -z "$stranger" ] || pkill -P "$stranger" 2> /dev/null || true
   for helper in $site $stranger $holder $starting; do kill "$helper" 2> /dev/null || true; done
+  [ $code = 0 ] || "$here/filter/filter.sh" log selftest > "$failure/filter.log" 2> /dev/null || true
+  "$here/filter/filter.sh" stop selftest > /dev/null 2>&1 || true
+  "$here/filter/world.sh" stop desk-world-selftest || true
   rm -rf "$work"
   exit $code
 }
@@ -81,20 +84,12 @@ no_for "page: http on a real host" page 'http://www.site.invalid/'
 no_for "page: a user part" page 'https://www.site.invalid@other.invalid/'
 no_for "page: a quote" page 'https://www.site.invalid/"onclick='
 no_for "page: another host" page 'https://other.invalid/'
-
-logs=$work/logtry
-mkdir "$logs"
-yes_for "log: nothing to move at the first start" desk_move_log "$logs/proxy.log"
-printf 'today\n' > "$logs/proxy.log"
-desk_move_log "$logs/proxy.log"
-[ "$(ls "$logs")" = proxy.log ] || wrong "a small log was moved"
-passed "log: a small log goes on"
-printf 'older\n' > "$logs/proxy.log.1"
-truncate -s 1048577 "$logs/proxy.log"
-desk_move_log "$logs/proxy.log"
-[ "$(ls "$logs")" = proxy.log.1 ] && [ "$(stat -c %s "$logs/proxy.log.1")" = 1048577 ] || wrong "a log over 1 MB was not moved to proxy.log.1"
-passed "log: over 1 MB it moves to proxy.log.1, so a new desktop always has room"
-grep -q '^desk_move_log "$run/proxy.log"$' "$here/start.sh" || wrong "start.sh does not move the log"
+warnings() { printf "$1" > "$work/try"; desk_write_policy "$work/try" "$here/guest/policy.json" "$work/policy"; grep -o '"SSLErrorOverride.*' "$work/policy" | tr -d '\n'; }
+none='"SSLErrorOverrideAllowed": false,"SSLErrorOverrideAllowedForOrigins": '
+[ "$(warnings 'www.site.invalid\n*.test.example\nform.test.example.site.invalid\n')" = "$none[]," ] || wrong "a warning about a certificate can be passed on a real host"
+passed "certificate: on a real host nobody may pass Chrome's warning"
+[ "$(warnings 'www.site.invalid\nform.test.example\n')" = "$none[\"https://form.test.example\"]," ] || wrong "the stand-in's certificate cannot be passed"
+passed "certificate: only a name below test.example may, for the stand-in"
 
 message=$(env -u DESK_HOME "$here/stop.sh" 2>&1) && wrong "a script ran without DESK_HOME"
 [[ $message == "desk: set DESK_HOME "* && $message != *$'\n'* ]] || wrong "unclear message: $message"
@@ -172,10 +167,15 @@ printf 'form.test.example\n' > "$work/hosts"
 "$here/profile.sh" new "$work/key" "$work/profile.qcow2" > /dev/null
 head -c 32 /dev/urandom | base64 -w0 > "$work/wrong-key"
 printf 'Test-%s' "$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')" > "$work/password"
-"$here/test/site.py" "$work/site.sock" "$work/site.log" > "$work/site-errors.log" 2>&1 8>&- &
+mkdir "$work/site"
+"$here/test/site.py" "$work/site/sock" "$work/site.log" > "$work/site-errors.log" 2>&1 8>&- &
 site=$!
-options=(--hosts "$work/hosts" --page http://form.test.example/ --proxy "$here/test/proxy.py" --profile "$work/profile.qcow2"
-  --test-host form.test.example "$work/site.sock")
+options=(--page https://form.test.example/ --filter "$DESK_HOME/filter/selftest" --profile "$work/profile.qcow2")
+message=$("$here/start.sh" --key "$work/key" --run "$run" "${options[@]}" 2>&1 8>&-) && wrong "a guest started without a filter"
+[[ $message == *"no filter answers in "* ]] || wrong "unclear message: $message"
+passed "without a filter no guest starts"
+"$here/filter/world.sh" start desk-world-selftest desk-filter:current "$work/world" "$work/site/sock"
+DESK_FILTER_NETWORK=container:desk-world-selftest "$here/filter/filter.sh" start selftest "$work/hosts" | sed 's/^/  /'
 start() { "$here/start.sh" --key "${1:-$work/key}" --run "${2:-$run}" "${options[@]}" 8>&-; }
 message=$(unset DESK_NO_START_HOURS; start 2>&1) && wrong "a guest started without DESK_NO_START_HOURS"
 [ "$message" = "desk: $DESK_HOURS_MISSING" ] || wrong "unclear message: $message"
