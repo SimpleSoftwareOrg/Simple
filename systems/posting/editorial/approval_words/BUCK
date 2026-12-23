@@ -33,7 +33,10 @@ c_test(
 c_test(
     name = "approval_words_test",
     srcs = ["tests/approval_words_test.c"],
-    deps = [":approval_words"],
+    deps = [
+        ":approval_words",
+        "//systems/posting/shared/posting_picture_form:posting_picture_form",
+    ],
 )
 
 c_fuzz(

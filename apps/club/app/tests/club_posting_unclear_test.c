@@ -32,7 +32,7 @@ static void club_unclear_lose(ctest_t *test) {
 
 static void club_unclear_find_pub(ctest_t *test) {
     const char *row;
-    CHECK(test, club_life_show(club_unclear_post) && club_unclear_says("state=waits_person confirmed=0 action=resolve"));
+    CHECK(test, club_life_show(club_unclear_post) && club_unclear_says("state=waits_person action=resolve"));
     CHECK(test, club_life_told("\"action\":\"alerts\"", "action=resolve pub_id="));
     CHECK(test, club_life_told("\"action\":\"waiting\"", "state=waits_person action=resolve"));
     row = strstr(club_life_reply(), "pub ");
@@ -77,7 +77,15 @@ static void club_unclear_t_a_withdrawal_says_that_the_message_may_be_online(ctes
     CHECK(test, club_life_told("\"action\":\"alerts\"", " action=resolve pub_id="));
 }
 
-static void club_unclear_t_online_with_its_number_is_like_any_other(ctest_t *test) {
+static void club_unclear_deleted_by_hand(ctest_t *test) {
+    CHECK(test, club_life_pass(CLUB_UNCLEAR_WAIT_S));
+    CHECK(test, club_life_told("\"action\":\"alerts\"", "remove it by hand"));
+    CHECK(test, club_life_withdraw(club_unclear_post) && club_life_pass(CLUB_UNCLEAR_WAIT_S));
+    CHECK_EQ_U64(test, club_life_telegram.deletes, 0u);
+    CHECK(test, club_life_told("\"action\":\"alerts\"", "alerts: 0"));
+}
+
+static void club_unclear_t_online_with_a_typed_number_is_live_and_never_deleted(ctest_t *test) {
     club_unclear_lose(test);
     club_unclear_find_pub(test);
     CHECK(test, club_unclear_resolve(",\"outcome\":\"online\",\"message\":\"42\""));
@@ -85,10 +93,8 @@ static void club_unclear_t_online_with_its_number_is_like_any_other(ctest_t *tes
     CHECK(test, club_life_pass(CLUB_UNCLEAR_WAIT_S));
     CHECK(test, club_life_told("\"action\":\"alerts\"", "alerts: 0"));
     CHECK(test, club_life_show(club_unclear_post) && club_unclear_says("state: live"));
-    CHECK(test, club_life_withdraw(club_unclear_post));
-    CHECK(test, club_life_pass(CLUB_UNCLEAR_WAIT_S));
-    CHECK_EQ_U64(test, club_life_telegram.deletes, 1u);
-    CHECK(test, strstr(club_life_telegram.body, "\"message_id\":42") != NULL);
+    CHECK(test, club_life_withdraw(club_unclear_post) && club_unclear_says("Simple has deleted nothing"));
+    club_unclear_deleted_by_hand(test);
     CHECK_EQ_U64(test, club_life_telegram.sends, 1u);
 }
 
@@ -126,18 +132,15 @@ static void club_unclear_takes_no_other_place(ctest_t *test) {
     CHECK(test, club_unclear_says("not a message in the place this post was sent to"));
 }
 
-static void club_unclear_t_a_withdrawn_one_found_online_is_deleted(ctest_t *test) {
+static void club_unclear_t_a_withdrawn_one_found_online_is_deleted_by_hand(ctest_t *test) {
     club_unclear_lose(test);
     CHECK(test, club_life_withdraw(club_unclear_post));
     club_unclear_find_pub(test);
     CHECK(test, !club_unclear_resolve(",\"outcome\":\"send_again\""));
     club_unclear_takes_no_other_place(test);
     CHECK(test, club_unclear_resolve(",\"outcome\":\"online\",\"url\":\"https://t.me/c/9998887776/42\""));
-    CHECK(test, club_unclear_says("Simple deletes message 42 now"));
-    CHECK(test, club_life_pass(CLUB_UNCLEAR_WAIT_S));
-    CHECK_EQ_U64(test, club_life_telegram.deletes, 1u);
-    CHECK(test, strstr(club_life_telegram.body, "\"message_id\":42") != NULL);
-    CHECK(test, club_life_told("\"action\":\"alerts\"", "alerts: 0"));
+    CHECK(test, club_unclear_says("Simple does not delete a message whose number was typed by hand"));
+    club_unclear_deleted_by_hand(test);
 }
 
 static void club_unclear_t_not_online_closes_and_frees_the_post(ctest_t *test) {
@@ -159,8 +162,8 @@ CTEST_SUITE("club_posting_unclear",
             {"a_changed_text_never_makes_a_second_message", club_unclear_t_a_changed_text_never_makes_a_second_message},
             {"a_withdrawal_says_that_the_message_may_be_online",
              club_unclear_t_a_withdrawal_says_that_the_message_may_be_online},
-            {"online_with_its_number_is_like_any_other", club_unclear_t_online_with_its_number_is_like_any_other},
+            {"online_with_a_typed_number_is_live_and_never_deleted", club_unclear_t_online_with_a_typed_number_is_live_and_never_deleted},
             {"send_again_sends_once_also_after_two_calls_and_a_restart",
              club_unclear_t_send_again_sends_once_also_after_two_calls_and_a_restart},
-            {"a_withdrawn_one_found_online_is_deleted", club_unclear_t_a_withdrawn_one_found_online_is_deleted},
+            {"a_withdrawn_one_found_online_is_deleted_by_hand", club_unclear_t_a_withdrawn_one_found_online_is_deleted_by_hand},
             {"not_online_closes_and_frees_the_post", club_unclear_t_not_online_closes_and_frees_the_post})

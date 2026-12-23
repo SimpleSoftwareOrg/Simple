@@ -8,7 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
-#include "systems/posting/channels/gbp/gbp_common.h"
+#include "systems/posting/channels/gbp_common/gbp_common.h"
 
 enum {
     GBP_REQUEST_SCRATCH_BYTES = 34816,

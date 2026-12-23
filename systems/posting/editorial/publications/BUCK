@@ -9,6 +9,7 @@ c_library(
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/pub_fields:pub_fields",
     ],
     exported_deps = [
@@ -61,6 +62,24 @@ c_test(
     srcs = ["tests/publications_fold_test.c"],
     deps = [":bench", "//lib/mod/clock/catalog:catalog", "//lib/rt/evtest:evtest",
             "//systems/posting/channels/catalog:catalog"],
+)
+
+c_test(
+    name = "publications_answered_test",
+    srcs = ["tests/publications_answered_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "publications_typed_test",
+    srcs = ["tests/publications_typed_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "publications_number_test",
+    srcs = ["tests/publications_number_test.c"],
+    deps = [":bench", "//systems/posting/channels/catalog:catalog"],
 )
 
 c_test(

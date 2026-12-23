@@ -2,6 +2,7 @@
 #define APPS_CLUB_APP_TESTS_CLUB_LIFE_GOOGLE_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "apps/club/app/tests/club_sim.h"
@@ -32,6 +33,8 @@ typedef struct club_life_google_far {
     uint32_t refused;
     uint32_t not_reached;
     uint32_t cut_answers;
+    uint32_t lose_changes;
+    bool refuse_deletes;
     uint32_t behind_s;
     uint32_t edits;
     uint32_t deletes;
@@ -47,5 +50,7 @@ bool club_life_google_serves(const https_exchange *call);
 https_outcome club_life_google_answer(const https_exchange *call, https_reply *reply);
 bool club_life_google_setup(void);
 uint32_t club_life_google_online(const char *words);
+void club_life_google_by_hand(const char *words);
+void club_life_google_time(int64_t wall_s, char *out, size_t room);
 
 #endif

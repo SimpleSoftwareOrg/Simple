@@ -3,11 +3,11 @@
 #include <string.h>
 
 #include "systems/posting/editorial/pub_follow/src/pub_follow_internal.h"
-#include "systems/posting/editorial/sent_place/sent_place.h"
 
 typedef struct pub_follow_message {
     const publications_record *record;
     core_str_t remote;
+    bool is_typed;
 } pub_follow_message;
 
 static uint32_t pub_follow_u32(size_t value) {
@@ -66,12 +66,6 @@ static void pub_follow_emit_withdraw_alert(const ev_view *view, ev_out *out,
     (void)pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
-bool pub_follow_left_to_person(const pub_follow_action *action) {
-    if (action == NULL || action->status != PUB_FOLLOW_STATUS_MANUAL) return false;
-    return action->reason == EDITORIAL_FOLLOW_ALERT_PERSON || action->reason == EDITORIAL_FOLLOW_ALERT_REMOVED ||
-           action->reason == EDITORIAL_FOLLOW_ALERT_CANCELLED || action->reason >= EDITORIAL_FOLLOW_ALERT_PLACE_MOVED;
-}
-
 static bool pub_follow_down_already(const pub_follow_state *follow, const publications_record *record) {
     const pub_follow_mark *mark = pub_follow_mark_for(follow, record->pub_id, record->channel);
     const pub_follow_action *action = pub_follow_action_for(follow, record->pub_id, record->channel);
@@ -86,22 +80,26 @@ static core_str_t pub_follow_edited_remote(const pub_follow_state *follow, const
     return (core_str_t){action->remote_id, action->remote_id_bytes};
 }
 
+static pub_follow_hold pub_follow_hold_of(const ev_view *view, const pub_follow_message *message) {
+    if (message->is_typed) return PUB_FOLLOW_HOLD_TYPED;
+    return pub_follow_deletion_hold(pub_follow_read_publications(view), pub_follow_read_content(view),
+                                    message->record);
+}
+
 static void pub_follow_take_down(const ev_view *view, ev_out *out, const editorial_post_withdrawn *event,
                                  const pub_follow_message *message) {
     const pub_follow_state *follow = pub_follow_read_follow(view);
     const publications_record *record = message->record;
-    const posting_content_state *content = pub_follow_read_content(view);
+    const pub_follow_hold hold = pub_follow_hold_of(view, message);
     core_str_t remote = message->remote;
     uint8_t reason = pub_follow_withdraw_alert_reason(event);
     if (pub_follow_down_already(follow, record)) return;
     if (!pub_follow_delete_remote_valid(remote)) remote = pub_follow_edited_remote(follow, record);
-    if (sent_place_channel_can(content, record->channel, EDITORIAL_CHAN_CAN_DELETE) && pub_follow_delete_remote_valid(remote)) {
-        if (sent_place_holds(&(sent_place_source){.content = content}, record)) {
-            (void)pub_follow_emit_delete_request(out, record, remote);
-            return;
-        }
-        reason = EDITORIAL_FOLLOW_ALERT_PLACE_MOVED;
+    if (pub_follow_delete_remote_valid(remote) && hold == PUB_FOLLOW_HOLD_NONE) {
+        (void)pub_follow_emit_delete_request(out, record, remote);
+        return;
     }
+    if (pub_follow_delete_remote_valid(remote) && hold == PUB_FOLLOW_HOLD_PLACE) reason = EDITORIAL_FOLLOW_ALERT_PLACE_MOVED;
     pub_follow_emit_withdraw_alert(view, out, record, reason);
 }
 
@@ -155,6 +153,7 @@ void pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *eve
     if (message.record->channel != event->channel || message.record->state == EDITORIAL_PUB_LIVE_STATE) return;
     memcpy(withdrawn.post_id, post->post_id, EDITORIAL_ID_BYTES);
     message.remote = pub_follow_live_remote(view, event);
+    message.is_typed = publications_typed_by(pub_follow_read_publications(view), message.record, event->actor, message.remote);
     if (pub_follow_left_to_person(before)) {
         pub_follow_emit_withdraw_alert(view, out, message.record, pub_follow_withdraw_alert_reason(&withdrawn));
     } else if (!pub_follow_deletion_holds(before)) {
@@ -178,10 +177,16 @@ static void pub_follow_close_replaced(const ev_view *view, const editorial_pub_l
 }
 
 void pub_follow_on_pub_live(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out) {
-    (void)head;
     if (event == NULL) return;
     pub_follow_close_replaced(view, event, out);
-    pub_follow_tell_late(view, event, out);
+    pub_follow_tell_late(view, head, event, out);
+}
+
+static uint8_t refused_reason(const ev_view *view, const pub_follow_action *action) {
+    bool is_known = publications_by_id(pub_follow_read_publications(view), action->old_pub_id) != NULL;
+    if (is_known && !pub_follow_place_holds(view, action)) return pub_follow_reason_of(action->operation, PUB_FOLLOW_HOLD_PLACE);
+    if (is_known && !pub_follow_channel_can(view, action)) return pub_follow_reason_of(action->operation, PUB_FOLLOW_HOLD_CHANNEL);
+    return action->operation == CHANNELS_OP_DELETE ? EDITORIAL_FOLLOW_ALERT_FAILED : EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED;
 }
 
 static void pub_follow_emit_failed_alert(const ev_view *view, ev_out *out, const pub_follow_action *action,
@@ -196,7 +201,7 @@ static void pub_follow_emit_failed_alert(const ev_view *view, ev_out *out, const
     if (post != NULL) memcpy(alert.event_id, post->event_id, EDITORIAL_ID_BYTES);
     alert.revision = action->revision;
     alert.channel = event->channel;
-    alert.reason = action->operation == CHANNELS_OP_DELETE ? EDITORIAL_FOLLOW_ALERT_FAILED : EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED;
+    alert.reason = refused_reason(view, action);
     (void)pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
@@ -220,7 +225,8 @@ static void pub_follow_handle_ended(const ev_view *view, ev_out *out, const pub_
         const pub_follow_action *edit = pub_follow_action_for_old(pub_follow_read_follow(view), action->pub_id, action->channel);
         pub_follow_emit_ended_closed(out, action, event);
         if (pub_follow_edit_went_with_it(edit)) pub_follow_emit_ended_closed(out, edit, event);
-    } else if (event->result == CHANNELS_RESULT_CONTENT_REFUSED) {
+    } else if (event->result == CHANNELS_RESULT_CONTENT_REFUSED && !pub_follow_is_settled(action)) {
+        if (pub_follow_is_replaced_or_withdrawn(view, action)) return;
         pub_follow_emit_failed_alert(view, out, action, event);
     }
 }

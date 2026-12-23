@@ -10,6 +10,8 @@ c_embed(name = "keys_script", src = "page/keys.js", symbol = "clubd_keys_script"
 
 c_embed(name = "keys_style", src = "page/keys.css", symbol = "clubd_keys_style", max_bytes = 8192)
 
+c_embed(name = "keys_shell", src = "page/page_shell.js", symbol = "clubd_keys_shell", max_bytes = 8192)
+
 c_library(
     name = "keys",
     srcs = ["clubd_keys.c"],
@@ -17,6 +19,7 @@ c_library(
     deps = [
         ":keys_page",
         ":keys_script",
+        ":keys_shell",
         ":keys_style",
         "//apps/club/app:app",
         "//lib/rt/evcat:evcat",
@@ -104,8 +107,10 @@ c_test(
     srcs = ["tests/keys_test.c"],
     deps = [
         ":keys",
+        ":keys_kit",
         ":keys_page",
         ":keys_script",
+        ":keys_shell",
         ":keys_style",
         ":root",
         "//systems/posting/channels/catalog:catalog",
@@ -144,6 +149,7 @@ c_test(
     deps = [
         ":keys_page",
         ":keys_script",
+        ":keys_shell",
         ":keys_style",
         ":media_page",
         ":media_script",

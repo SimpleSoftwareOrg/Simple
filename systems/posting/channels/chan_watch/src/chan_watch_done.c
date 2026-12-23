@@ -2,10 +2,18 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/posting/channels/chan_whose/chan_whose.h"
 #include "systems/posting/channels/chan_watch/src/chan_watch_glue.h"
+
+enum {
+    UNSEEN_LEAST_S = 3600,
+    UNSEEN_BEFORE_S = 86400,
+    UNSEEN_AFTER_S = 172800
+};
 
 typedef struct chan_watch_done_ctx {
     chan_watch_after *after;
+    const posting_content_state *content;
     chan_watch_item snapshot;
     chan_watch_parsed_done parsed;
     ev_out *out;
@@ -44,11 +52,17 @@ static void classify_ok_verdict(const chan_watch_policy *policy, const chan_watc
     }
 }
 
+static void classify_sight(const outcall_done *event, chan_watch_parsed_done *parsed) {
+    if (event->outcome == OUTCALL_OUTCOME_OK) parsed->answered = 1;
+    else if (event->outcome != OUTCALL_OUTCOME_LIMITED) parsed->blind = 1;
+}
+
 void chan_watch_classify_done(const chan_watch_policy *policy, const chan_watch_item *item, const outcall_done *event,
                          chan_watch_parsed_done *parsed) {
     channels_done_arg arg;
     memset(parsed, 0, sizeof *parsed);
     memcpy(&arg, event->done_arg, sizeof arg);
+    classify_sight(event, parsed);
     parsed->http_status = event->http_status <= CHANNELS_HTTP_STATUS_MAX ? event->http_status : 0;
     if (event->outcome == OUTCALL_OUTCOME_LIMITED && event->attempts == 0) {
         parsed->action = CHAN_WATCH_ACT_QUEUE_BUSY;
@@ -63,6 +77,11 @@ void chan_watch_classify_done(const chan_watch_policy *policy, const chan_watch_
         parsed->action = CHAN_WATCH_ACT_RETRY;
         parsed->wait_s = chan_watch_backoff_s(CHAN_WATCH_RETRY_BASE_S, CHAN_WATCH_RETRY_CAP_S, item->error_count);
     }
+}
+
+static void count_blind(chan_watch_item *item, const chan_watch_parsed_done *parsed) {
+    if (parsed->answered != 0) item->blind_looks = 0;
+    if (parsed->blind != 0 && item->blind_looks < UINT8_MAX) item->blind_looks += 1;
 }
 
 static void apply_confirmed_action(chan_watch_item *item, int64_t now_utc, const chan_watch_parsed_done *parsed) {
@@ -106,6 +125,7 @@ static void apply_item_action(chan_watch_channel *chan, chan_watch_item *item, i
                               const chan_watch_parsed_done *parsed) {
     item->flying = 0;
     item->call = 0;
+    count_blind(item, parsed);
     if (parsed->action == CHAN_WATCH_ACT_CONFIRMED) {
         apply_confirmed_action(item, now_utc, parsed);
     } else if (parsed->action == CHAN_WATCH_ACT_RATE_LIMITED) {
@@ -135,6 +155,40 @@ static void emit_alert_for(chan_watch_done_ctx *ctx, uint8_t reason) {
     alert.channel = ctx->snapshot.channel;
     alert.reason = reason;
     alert.stopped = 0;
+    if (chan_watch_emit_alert(ctx->out, &alert)) chan_watch_book_on_alert(&ctx->after->book, &ctx->after->head, &alert);
+}
+
+static void emit_blind_for(chan_watch_done_ctx *ctx) {
+    channels_alert alert;
+    if (ctx->parsed.blind == 0 || ctx->snapshot.blind_looks != CHAN_WATCH_BLIND_LOOKS - 1) return;
+    memset(&alert, 0, sizeof alert);
+    alert.failure_count = CHAN_WATCH_BLIND_LOOKS;
+    alert.http_status = ctx->parsed.http_status;
+    alert.channel = ctx->snapshot.channel;
+    alert.reason = CHANNELS_ALERT_LOOK_FAILED;
+    if (chan_watch_emit_alert(ctx->out, &alert)) chan_watch_book_on_alert(&ctx->after->book, &ctx->after->head, &alert);
+}
+
+static bool unseen_too_long(const chan_watch_done_ctx *ctx) {
+    chan_whose_look look = {.content = ctx->content, .pub_id = ctx->snapshot.pub_id};
+    int64_t now_utc = chan_watch_time_utc(&ctx->after->head);
+    int64_t live_utc = ctx->snapshot.live_utc;
+    int64_t start_utc;
+    if (live_utc < 0 || now_utc < live_utc || now_utc - live_utc < UNSEEN_LEAST_S) return false;
+    if (now_utc - live_utc >= UNSEEN_AFTER_S) return true;
+    start_utc = chan_whose_event_start(&look);
+    return start_utc > now_utc && start_utc - now_utc < UNSEEN_BEFORE_S;
+}
+
+static void emit_unseen_for(chan_watch_done_ctx *ctx) {
+    channels_alert alert;
+    if (ctx->parsed.action != CHAN_WATCH_ACT_RETRY) return;
+    if (ctx->snapshot.state != CHAN_WATCH_STATE_WAITING || ctx->snapshot.unseen_told != 0 || !unseen_too_long(ctx)) return;
+    memset(&alert, 0, sizeof alert);
+    memcpy(alert.pub_id, ctx->snapshot.pub_id, CHANNELS_ID_BYTES);
+    alert.http_status = ctx->parsed.http_status;
+    alert.channel = ctx->snapshot.channel;
+    alert.reason = CHANNELS_ALERT_NOT_SEEN;
     if (chan_watch_emit_alert(ctx->out, &alert)) chan_watch_book_on_alert(&ctx->after->book, &ctx->after->head, &alert);
 }
 
@@ -196,22 +250,31 @@ static void emit_done_outcome(chan_watch_done_ctx *ctx) {
     if (ctx->parsed.action == CHAN_WATCH_ACT_CONFIRMED) emit_confirmed_for(ctx);
     else if (ctx->parsed.action == CHAN_WATCH_ACT_GONE) emit_gone_for(ctx);
     else if (ctx->parsed.action == CHAN_WATCH_ACT_REJECTED_AFTER) emit_rejected_for(ctx);
+    else if (ctx->parsed.blind != 0) emit_blind_for(ctx);
+    else emit_unseen_for(ctx);
+}
+
+static void judge_look(chan_watch_done_ctx *ctx, const ev_view *view, const ev_head *head, const outcall_done *event) {
+    chan_watch_policy policy = chan_watch_policy_of(&ctx->after->book);
+    ctx->content = chan_watch_read_content(view);
+    chan_watch_classify_done(&policy, &ctx->snapshot, event, &ctx->parsed);
+    chan_watch_apply_done_to_book(&ctx->after->book, head, event, &ctx->parsed);
+    emit_done_outcome(ctx);
 }
 
 void chan_watch_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
     chan_watch_done_ctx ctx;
-    chan_watch_policy policy;
     uint32_t index;
     ctx.after = chan_watch_begin(view, head, out);
     ctx.out = out;
     if (ctx.after == NULL || event->call == 0) return;
     if (event->service < 1 || event->service > CHANNELS_SERVICES_MAX) return;
     index = chan_watch_find_flying_for_done(&ctx.after->book, event);
-    if (index == CHAN_WATCH_CAP) return;
+    if (index == CHAN_WATCH_CAP) {
+        if (chan_watch_free_reactor(&ctx.after->book, event)) chan_watch_wake_after_step(out);
+        return;
+    }
     ctx.snapshot = ctx.after->book.items[index];
-    policy = chan_watch_policy_of(&ctx.after->book);
-    chan_watch_classify_done(&policy, &ctx.snapshot, event, &ctx.parsed);
-    chan_watch_apply_done_to_book(&ctx.after->book, head, event, &ctx.parsed);
-    emit_done_outcome(&ctx);
+    judge_look(&ctx, view, head, event);
     chan_watch_wake_after_step(out);
 }

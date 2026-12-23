@@ -11,7 +11,7 @@ static const char *const STEPS[NEED_WORDS_MAX + 1] = {
     "look at it with show, then approve it, or reject it",
     "look at it with show, then call edit and approve the new revision",
     "open the channel and look; only if the post is really gone: withdraw it, call edit, approve it and schedule it again",
-    "withdraw it, call edit, approve it and schedule it again; or only withdraw it",
+    "open the channel and look whether it is still online; then withdraw it, call edit, approve it and schedule it again; or only withdraw it",
     "add a picture with edit, then approve it",
     "call show, it names the step that repairs this; then approve it"
 };
@@ -54,10 +54,11 @@ void need_words_put_why(posting_view_buf *buf, const need_words_post *post) {
     uint8_t need = need_words_of(post);
     if (need == NEED_WORDS_PICTURE || need == NEED_WORDS_PICTURE_BY_EDIT) put_pictures(buf, post);
     if (need == NEED_WORDS_PICTURE_REFUSED) posting_view_buf_cstr(buf, post->picture_refused);
+    if (need == NEED_WORDS_PICTURE_REFUSED && post->picture_format != NULL) posting_view_buf_cstr(buf, post->picture_format);
     if (need == NEED_WORDS_APPROVAL) posting_view_buf_cstr(buf, "it waits for approval");
     if (need == NEED_WORDS_NEW_LOOK) posting_view_buf_cstr(buf, "it needs a new look: something changed after it was written");
     if (need == NEED_WORDS_GONE) posting_view_buf_cstr(buf, "a later look did not find it on the channel");
-    if (need == NEED_WORDS_REJECTED) posting_view_buf_cstr(buf, "the channel took it down after it was online");
+    if (need == NEED_WORDS_REJECTED) posting_view_buf_cstr(buf, "the channel has rejected it and does not say whether an older version is online");
 }
 
 bool need_words_lacks_picture(uint8_t need) {

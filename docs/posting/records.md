@@ -63,7 +63,7 @@ Remaining Post entries (offset, size, field, type, role/range):
 
 - `editorial.post_stale` (32 B fixed, no tail, 64 B total):
   0,16 `post_id` `u8[16]`; 16,8 `cause_event_seq` `u64`; 24,4 `revision` `u32`;
-  28,1 `reason` `u8` 1..5; 29,3 `reserved` `u8[3]`.
+  28,1 `reason` `u8` 1..6; 29,3 `reserved` `u8[3]`.
 - `editorial.post_approved` (56 B fixed, no tail, 88 B total):
   0,16 `post_id` `u8[16]`; 16,4 `revision` `u32`;
   20,4 `person` `u32` 1..4,294,967,295; 24,32 `content_hash` `u8[32]`.
@@ -79,7 +79,7 @@ Remaining Post entries (offset, size, field, type, role/range):
 
 Field values:
 
-- `post_stale.reason`: 1 event changed, 2 event removed, 3 event cancelled, 4 rule changed, 5 channel disabled.
+- `post_stale.reason`: 1 event changed, 2 event removed, 3 event cancelled, 4 rule changed, 5 channel disabled, 6 a person edits.
 - `post_approved.content_hash`: SHA-256 of the draft's `text`, resolved `calendar.event_images_set` rows (`variant`
   and public `https://` `url`) for `images[0..image_count)`, and `lang`.
 - `post_rejected.reason`: 1 person declined, 2 quiet day, 3 restricted term, 4 cadence limit. `actor`: 1 system, 2 person.

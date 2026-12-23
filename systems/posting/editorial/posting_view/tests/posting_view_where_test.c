@@ -90,6 +90,116 @@ static void t_where_shows_gone_and_unwatched(ctest_t *test) {
     CHECK(test, strstr(posting_view_where_bench.rendered, "ch=3 ") != NULL);
 }
 
+static void posting_view_where_seed_unseen(ctest_t *test, editorial_posting_answered *ans) {
+    posting_view_where_open(test, ans, 53u);
+    posting_view_where_seed_channel(1u, EDITORIAL_CLASS_LISTING, CHANNELS_SERVICE_BUSINESS);
+    posting_view_where_seed_channel(2u, EDITORIAL_CLASS_LISTING, CHANNELS_SERVICE_SOCIAL_FEED);
+    posting_view_where_seed_channel(3u, EDITORIAL_CLASS_LISTING + 1u, CHANNELS_SERVICE_BOT);
+    for (uint8_t num = 1u; num <= 3u; num++) {
+        posting_view_where_seed_post(num, num, 3u, ans->event_id);
+        posting_view_where_seed_pub(num, num, EDITORIAL_PUB_LIVE_STATE, NULL);
+    }
+}
+
+static void posting_view_where_render(ctest_t *test, const editorial_posting_answered *ans) {
+    CHECK_EQ_I64(test, posting_view_bench_render(&posting_view_where_bench, ans, NULL, 0), EVTEST_OK);
+}
+
+static void t_where_says_who_has_not_seen_the_post_yet(ctest_t *test) {
+    editorial_posting_answered ans;
+    publications_book *pubs = posting_view_bench_pubs();
+    posting_view_where_seed_unseen(test, &ans);
+    posting_view_where_render(test, &ans);
+    CHECK_EQ_U64(test, posting_view_where_count_text(" confirmed=0"), 2u);
+    CHECK_EQ_U64(test, posting_view_where_count_text("state=live confirmed=0 note=in review by Google, not yet seen online"), 1u);
+    CHECK_EQ_U64(test, posting_view_where_count_text("state=live confirmed=0 note=not yet seen online, look there"), 1u);
+    for (uint32_t idx = 0; idx < 3u; idx++) pubs->records[idx].confirmed = 1u;
+    posting_view_where_render(test, &ans);
+    CHECK_EQ_U64(test, posting_view_where_count_text(" confirmed=1"), 2u);
+    CHECK_EQ_U64(test, posting_view_where_count_text(" note="), 0u);
+}
+
+static bool posting_view_where_waiting_says(ctest_t *test, uint8_t action, const char *words) {
+    editorial_posting_answered ans = {.call = {.ticket = {.conn = 1, .person = 1, .caller = 1}, .address = {.system = 1, .slot = 1}},
+                                      .action = action, .outcome = 1, .count = 16};
+    posting_view_where_render(test, &ans);
+    return strstr(posting_view_where_bench.rendered, words) != NULL;
+}
+
+static void t_waiting_counts_posts_that_nobody_has_seen_yet(ctest_t *test) {
+    static const char both[] = "\nnot_seen_online count=2 in_review_by_google=1 action=none (";
+    editorial_posting_answered ans;
+    publications_book *pubs = posting_view_bench_pubs();
+    posting_view_where_seed_unseen(test, &ans);
+    CHECK(test, posting_view_where_waiting_says(test, POSTING_TOOL_WAITING, both));
+    CHECK_EQ_U64(test, posting_view_where_count_text("\npub "), 0u);
+    CHECK(test, posting_view_where_waiting_says(test, POSTING_TOOL_WAITING_ALL, both));
+    pubs->records[0].confirmed = 1u;
+    CHECK(test, posting_view_where_waiting_says(test, POSTING_TOOL_WAITING_ALL, "\nnot_seen_online count=1 in_review_by_google=0 "));
+    pubs->records[1].confirmed = 1u;
+    CHECK(test, !posting_view_where_waiting_says(test, POSTING_TOOL_WAITING_ALL, "not_seen_online"));
+}
+
+static void t_a_post_of_an_event_that_is_over_is_not_looked_for(ctest_t *test) {
+    editorial_posting_answered ans;
+    posts_entry *entries = posting_view_bench_posts()->entries;
+    posting_view_where_seed_unseen(test, &ans);
+    for (uint32_t idx = 0; idx < 3u; idx++) {
+        memset(entries[idx].event_id, 0, EDITORIAL_ID_BYTES);
+        entries[idx].event_id[0] = 0x77u;
+        entries[idx].event_start_utc = POSTING_VIEW_BENCH_BASE_US / 1000000 - 10 * 86400;
+    }
+    CHECK(test, !posting_view_where_waiting_says(test, POSTING_TOOL_WAITING, "not_seen_online"));
+}
+
+static void t_where_does_not_look_for_a_post_that_is_gone_or_not_live(ctest_t *test) {
+    editorial_posting_answered ans;
+    publications_book *pubs = posting_view_bench_pubs();
+    posting_view_where_seed_unseen(test, &ans);
+    posting_view_where_seed_gone(test, pubs->records[0].pub_id, 1u, 12345);
+    pubs->records[1].state = EDITORIAL_PUB_IN_FLIGHT_STATE;
+    posting_view_where_render(test, &ans);
+    CHECK_EQ_U64(test, posting_view_where_count_text(" confirmed=0"), 2u);
+    CHECK_EQ_U64(test, posting_view_where_count_text(" note="), 0u);
+}
+
+static void t_where_says_nothing_about_a_channel_that_is_run_by_hand(ctest_t *test) {
+    editorial_posting_answered ans;
+    posting_view_where_seed_unseen(test, &ans);
+    posting_view_bench_content()->channels[0].desc.mode = EDITORIAL_MODE_DESK;
+    posting_view_where_render(test, &ans);
+    CHECK_EQ_U64(test, posting_view_where_count_text(" confirmed="), 1u);
+    CHECK_EQ_U64(test, posting_view_where_count_text("in review by Google"), 0u);
+}
+
+static void t_where_still_looks_for_a_post_while_its_event_runs(ctest_t *test) {
+    editorial_posting_answered ans;
+    posting_view_where_seed_unseen(test, &ans);
+    for (uint32_t idx = 0; idx < 3u; idx++) {
+        posting_view_bench_posts()->entries[idx].event_start_utc = POSTING_VIEW_BENCH_BASE_US / 1000000 - 60;
+    }
+    posting_view_where_render(test, &ans);
+    CHECK_EQ_U64(test, posting_view_where_count_text(" note="), 2u);
+}
+
+static void t_where_does_not_look_for_a_withdrawn_post(ctest_t *test) {
+    editorial_posting_answered ans;
+    posting_view_where_seed_unseen(test, &ans);
+    posting_view_bench_posts()->entries[0].state = EDITORIAL_POST_WITHDRAWN_STATE;
+    posting_view_where_render(test, &ans);
+    CHECK_EQ_U64(test, posting_view_where_count_text("in review by Google"), 0u);
+    CHECK_EQ_U64(test, posting_view_where_count_text("note=not yet seen online"), 1u);
+}
+
+static void t_where_keeps_the_note_when_the_channel_is_switched_off(ctest_t *test) {
+    editorial_posting_answered ans;
+    posting_view_where_seed_unseen(test, &ans);
+    posting_view_bench_content()->channels[0].desc.enabled = 0u;
+    posting_view_where_render(test, &ans);
+    CHECK_EQ_U64(test, posting_view_where_count_text("note=in review by Google"), 1u);
+    CHECK_EQ_U64(test, posting_view_where_count_text("watch=unwatched"), 2u);
+}
+
 static void t_where_shows_wait_reasons_in_plain_words(ctest_t *test) {
     static const char *const reasons[5] = {"reason=manual channel", "reason=the channel's answer was lost",
                                            "reason=login or challenge", "reason=auth failed",
@@ -220,6 +330,19 @@ static bool posting_view_where_fold_alert(const uint8_t pub_id[EDITORIAL_ID_BYTE
     return pub_follow_fold(posting_view_bench_follow(), &head, &alert);
 }
 
+static void t_where_a_withdrawn_or_replaced_post_is_not_looked_for(ctest_t *test) {
+    static const uint8_t reasons[2] = {EDITORIAL_FOLLOW_CLOSED_SUPERSEDED, EDITORIAL_FOLLOW_CLOSED_WITHDRAWN};
+    editorial_posting_answered ans;
+    const publications_record *rec = &posting_view_bench_pubs()->records[0];
+    for (uint32_t idx = 0; idx < 2u; idx++) {
+        posting_view_where_seed_unseen(test, &ans);
+        CHECK(test, posting_view_where_fold_closed(rec->pub_id, rec->post_id, reasons[idx]));
+        posting_view_where_render(test, &ans);
+        CHECK_EQ_U64(test, posting_view_where_count_text("in review by Google"), 0u);
+        CHECK_EQ_U64(test, posting_view_where_count_text("note=not yet seen online"), 1u);
+    }
+}
+
 static void t_where_shows_follow_mark_and_manual_action(ctest_t *test) {
     editorial_posting_answered ans;
     publications_book *pubs = posting_view_bench_pubs();
@@ -294,6 +417,15 @@ static void t_a_long_where_list_says_it_too(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_view_where",
+            {"says_who_has_not_seen_the_post_yet", t_where_says_who_has_not_seen_the_post_yet},
+            {"says_nothing_about_a_channel_that_is_run_by_hand", t_where_says_nothing_about_a_channel_that_is_run_by_hand},
+            {"still_looks_for_a_post_while_its_event_runs", t_where_still_looks_for_a_post_while_its_event_runs},
+            {"a_withdrawn_or_replaced_post_is_not_looked_for", t_where_a_withdrawn_or_replaced_post_is_not_looked_for},
+            {"does_not_look_for_a_withdrawn_post", t_where_does_not_look_for_a_withdrawn_post},
+            {"waiting_counts_posts_that_nobody_has_seen_yet", t_waiting_counts_posts_that_nobody_has_seen_yet},
+            {"a_post_of_an_event_that_is_over_is_not_looked_for", t_a_post_of_an_event_that_is_over_is_not_looked_for},
+            {"does_not_look_for_a_post_that_is_gone_or_not_live", t_where_does_not_look_for_a_post_that_is_gone_or_not_live},
+            {"keeps_the_note_when_the_channel_is_switched_off", t_where_keeps_the_note_when_the_channel_is_switched_off},
             {"where_shows_gone_and_unwatched", t_where_shows_gone_and_unwatched},
             {"where_shows_wait_reasons_in_plain_words", t_where_shows_wait_reasons_in_plain_words},
             {"where_stays_small_with_every_table_full", t_where_stays_small_with_every_table_full},

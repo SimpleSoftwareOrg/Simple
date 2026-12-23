@@ -11,6 +11,7 @@ c_library(
         "//systems/posting/editorial/draft_text:draft_text",
     ],
     exported_deps = [
+        "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/draft_event:draft_event",

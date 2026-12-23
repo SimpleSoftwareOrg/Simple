@@ -43,7 +43,8 @@ const declare_tool sources_submit_rows[SOURCES_SUBMIT_TOOLS] = {
     {.name = "inbox_source_set",
      .title = "Configure an inbox source",
      .description = "Switches one source on or off and updates its bounded settings (telegram, reviews, hooks, or "
-                    "submit). Owners only. Every call is audited.",
+                    "submit). Reviews need account_id and location_id, the two numbers of the business profile. "
+                    "Owners only. Every call is audited.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"source\":{\"type\":\"string\",\"enum\":[\"telegram\",\"reviews\",\"hooks\",\"submit\"]},"
                "\"enabled\":{\"type\":\"boolean\"},"
@@ -51,6 +52,8 @@ const declare_tool sources_submit_rows[SOURCES_SUBMIT_TOOLS] = {
                "\"timeout_s\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":60},"
                "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":64},"
                "\"cold_start_days\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":90},"
+               "\"account_id\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":32,\"pattern\":\"^[0-9]+$\"},"
+               "\"location_id\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":32,\"pattern\":\"^[0-9]+$\"},"
                "\"dm_window_s\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":31536000},"
                "\"comment_window_s\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":31536000},"
                "\"rate_per_hour\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":256},"

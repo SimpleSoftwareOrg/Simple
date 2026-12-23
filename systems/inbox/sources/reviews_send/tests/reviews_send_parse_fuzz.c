@@ -47,6 +47,26 @@ static void reviews_send_fuzz_fill_spec(const uint8_t *data, size_t size, review
     reviews_send_fuzz_fill_body(body, body_len, spec);
 }
 
+static void reviews_send_fuzz_token(const uint8_t *data, size_t size, const uint8_t reply_id[16]) {
+    const reviews_send_item *item = reviews_send_find_reply(reviews_send_bench_book(), reply_id);
+    outcall_answered event = {0};
+    bool taken;
+    if (size < 2U || item == NULL || item->token_step != REVIEWS_SEND_TOKEN_ASKED) return;
+    reviews_send_fuzz_require(reviews_send_bench_go_for(item));
+    reviews_send_fuzz_require(reviews_send_bench_count_kind(SOURCES_OUTCALL_REQUEST) == 1U);
+    item = reviews_send_find_reply(reviews_send_bench_book(), reply_id);
+    reviews_send_fuzz_require(item != NULL);
+    event.go_seq = item->go_seq;
+    event.status = reviews_send_fuzz_status((uint8_t)(data[0] / 6U));
+    event.outcome = (uint8_t)(data[size - 1U] % 10U);
+    event.captured = (data[size - 1U] & 0x80U) != 0U ? 1U : 0U;
+    event.exchanged = (data[size - 1U] & 0x40U) != 0U ? 1U : 0U;
+    taken = event.outcome == 0U && event.status == 200U && event.captured != 0U;
+    reviews_send_fuzz_require(reviews_send_bench_answer_token(&event));
+    reviews_send_fuzz_require(reviews_send_bench_count_kind(SOURCES_OUTCALL_RESULT) == 1U);
+    reviews_send_fuzz_require(reviews_send_bench_count_kind(SOURCES_OUTCALL_WANT) == (taken ? 1U : 0U));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     sources_send_wanted wanted;
     const reviews_send_item *item;
@@ -60,6 +80,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     reviews_send_fuzz_require(item != NULL);
     reviews_send_fuzz_fill_spec(data, size, &spec);
     reviews_send_fuzz_require(reviews_send_bench_answer(&spec, item->go_seq));
+    reviews_send_fuzz_token(data, size, wanted.reply_id);
     (void)reviews_send_busy(reviews_send_bench_book());
     (void)reviews_send_pending_count(reviews_send_bench_book());
     memcpy(&reviews_send_fuzz_snapshot, reviews_send_bench_book(), sizeof reviews_send_fuzz_snapshot);

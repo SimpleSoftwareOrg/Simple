@@ -36,7 +36,7 @@ range field verdict 1 4
 5 channels.alert 31fc9e6828b0c00ef3570b5d1c005331c9529074605812487208d34f2600dd7c
 range field http_status 0 599
 range field channel 1 16
-range field reason 1 6
+range field reason 1 8
 range field stopped 0 1
 6 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 7 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803

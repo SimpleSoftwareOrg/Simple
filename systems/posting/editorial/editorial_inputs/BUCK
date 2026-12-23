@@ -6,6 +6,7 @@ c_library(
     headers = [
         "editorial_forms.h",
         "editorial_inputs.h",
+        "editorial_notices.h",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",

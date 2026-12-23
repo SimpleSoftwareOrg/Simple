@@ -276,6 +276,23 @@ static void seed_pub(void) {
     pub->post_id[0] = 0xBBu;
     pub->revision = 1u;
     pub->channel = GBP_CHANNEL_SLOT;
+    pub->order = 1000u;
+}
+
+static void seed_message(void) {
+    posting_content_pub *pub = &bench_pc_state.pubs[1];
+    pub->used = 1u;
+    pub->pub_id[0] = 0xCCu;
+    pub->post_id[0] = 0xBBu;
+    pub->revision = 1u;
+    pub->channel = GBP_CHANNEL_SLOT;
+    pub->order = 1000u;
+    pub->remote_id_bytes = 5u;
+    memcpy(pub->remote_id, "live1", 5);
+}
+
+void gbp_bench_move_place(void) {
+    bench_pc_state.posts[0].place_order = 2000u;
 }
 
 void gbp_bench_seed(const gbp_post_input *input, bool with_ids, bool approved) {
@@ -293,6 +310,7 @@ void gbp_bench_seed(const gbp_post_input *input, bool with_ids, bool approved) {
     post->text_bytes = bench_u16(sum_len);
     if (sum_len > 0) memcpy(post->text, input->summary.ptr, sum_len);
     seed_pub();
+    seed_message();
     seed_event(input);
     seed_route_ids(with_ids);
     if (input->has_local_time != 0) (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);

@@ -12,6 +12,10 @@ static const char *cause_text(uint8_t cause) {
 }
 
 void missed_words_why(posting_view_buf *buf, uint8_t cause, uint32_t limit_s) {
+    if (cause == MISSED_WORDS_BEGUN) {
+        posting_view_buf_cstr(buf, "the event has already begun");
+        return;
+    }
     posting_view_buf_cstr(buf, cause_text(cause));
     posting_view_buf_cstr(buf, "it was more than ");
     posting_view_buf_length(buf, limit_s);

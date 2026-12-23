@@ -119,7 +119,7 @@ static void club_first_t_a_withdrawn_post_is_not_called_live(ctest_t *test) {
     CHECK(test, club_life_pass(CLUB_FIRST_WAIT_S));
     CHECK_EQ_U64(test, club_life_telegram.deletes, 0u);
     CHECK(test, club_first_shows(post, "state: withdrawn, the message is still on the channel\\u000a"));
-    CHECK(test, strstr(club_life_reply(), "state=live confirmed=1 follow=delete_pending") != NULL);
+    CHECK(test, strstr(club_life_reply(), "state=live follow=delete_pending") != NULL);
     club_first_check_deleted_later(test, post);
     CHECK(test, club_sim_stopped());
 }

@@ -116,14 +116,23 @@ Do steps 1 through 10 in order.
    Example: `{"missed_limit_s":3600,"planning_window_days":30}`.
    Refusal: `Refused: provide missed_limit_s (60..604800) or planning_window_days (1..365).`.
    `posting_rule_set` takes `kind` in `zone`, `cadence`, `quiet_date_add`, `quiet_date_remove`, `term_add`,
-   `term_remove`, `slot_set`, `slot_remove`, `week_batch_add`, `week_batch_remove`, `route_story`, `route_form`, `image_form`.
+   `term_remove`, `slot_set`, `slot_remove`, `week_batch_add`, `week_batch_remove`, `route_story`, `route_form`, `image_form`,
+   `notices`.
    `route_form` sets how the drafts of one route look; the answer says it in words, and `setup_show` names it under the route
    (`as before` without one). `parts` take `title`, `date`, `short`, `full`, `lineup`, `dress`, `prices`; `date_style` is `short` or `long`; parts need `title` or `date`;
    `lang_two`, `text_max_chars` and `variants` are optional (a length is 0 or at least 80, with two languages 167). More pictures or a longer text than the channel takes are refused.
    Example form: `{"kind":"route_form","route_id":1,"channel":1,"parts":["title","date"],"date_style":"short","image_max":1,`
    `"variants":["square"]}`. `{"kind":"route_form","route_id":1,"channel":1,"enabled":false}` removes it.
    `image_form` sets the picture prefix of a channel: `{"kind":"image_form","channel":1,"prefix":"as=jpeg/"}`; `""` clears it.
-   Viber looks at the ending of the address, and a prefix does not change it: give Viber finished `.jpg` or `.jpeg` pictures.
+   Viber looks at the ending of the address. `jpeg/*.jpeg` changes it: `*` is the path of the picture, so `poster/one.webp` goes out as
+   `jpeg/poster/one.webp.jpeg`. First make sure that the picture host answers there with a JPEG; Simple does not look. Any other `*` is refused.
+   Without a prefix, Telegram and Google take only `.jpg`, `.jpeg` and `.png`, Facebook also `.gif`, `.bmp` and `.tiff`, and Instagram only
+   `.jpg` and `.jpeg`: a `.webp` is refused before the approval. An address without a known ending passes, and `show` says so.
+   `notices` is about the messages that tell people of open alerts. **They are off, and nothing can switch them on yet: the
+   sending part does not exist.** `{"kind":"notices"}` shows the times, what is missing and the text the next message would
+   have. `{"kind":"notices","daily":"10:00","quiet_from":"23:00","quiet_to":"09:00"}` sets the times (local, each one alone is
+   fine). In the quiet hours nothing goes out, urgent alerts wait too; the same time twice means no quiet hours, and `daily`
+   must not lie in them.
    Example story: `{"kind":"route_story","route_id":1,"channel":1,"story":true}`; `route_id` belongs to this kind only.
    Set `zone` before `slot_set` (offsets `-64800..64800`; equal offsets with months `0/0` for a fixed zone).
    Example zone: `{"kind":"zone","std_offset_s":7200,"dst_offset_s":10800,"dst_start_month":3,"dst_start_hour_utc":1,`
@@ -179,7 +188,7 @@ Do steps 1 through 10 in order.
 Google (3) needs two more things. Each of its three keys has a host line `oauth2.googleapis.com`, and one line lets the fetched
 token pass on: `GBP_TAKEN_HOSTS=oauth2.googleapis.com,mybusiness.googleapis.com`. Without that line the token is fetched and no
 post leaves. An account or place number may stand in the credentials file as well as in the channel's addresses: a number is not taken
-for a leaked key. The keys for posts (`GBP_*`) and for reviews (`GMB_*`) must come from a Google account that may do both.
+for a leaked key. Posts and reviews use the same `GBP_*` keys; they must come from a Google account that may do both.
 
 The API demands a registered webhook. Simple serves none. The owner registers one once, by hand, at an HTTPS
 address outside Simple that the owner controls and that answers 200; nothing Simple needs arrives there.
@@ -404,6 +413,19 @@ and `posting_status` shows the channel's last refusal as `fail_class`, `fail_rea
 `withdraw`, `edit`, `approve` and `schedule`, or only `withdraw`. A new time alone is refused, because the same text would be
 refused again.
 
+Simple looks at live posts again and again. When no look at a channel gets an answer for about a day, `alerts` has one `look_failed`
+row for that channel: look yourself whether its posts are online, and check its key. The row goes when a look finds a post again, or
+when a person switches the channel on.
+
+Some channels check a post before they show it. When no look has seen a post online, `alerts` has one `not_seen` row for it: on the
+day before its event, or two days after it was sent. Look at the channel: if the post is online, there is nothing to do; if it is
+not, withdraw it and post it by hand. The row goes when a look finds the post.
+
+For such a channel `show` and `where` say whether a look has seen the post: `confirmed=1`, or `confirmed=0` with
+`note=in review by Google, not yet seen online` or `note=not yet seen online, look there`. Channels that Simple cannot ask, such as
+a Telegram channel, have no `confirmed` in these answers: `state=live` there means that the channel took the message.
+`waiting` and `waiting_all` count such posts in the line `not_seen_online`; it asks nothing of you.
+
 **A post withdrawn while it is being sent:** when the message still goes live, Simple deletes it where the channel can delete.
 Else `alerts` has a `pub_attention` row with the message's address, and a person deletes it. The same holds when the event is
 cancelled or removed while the post is being sent.
@@ -419,17 +441,25 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
 
 1. Call `resolve` with the `pub_id` alone. It changes nothing and says which channel to open, near which time to look, and how the
    post begins.
+   When Simple has looked itself, the row in `alerts` says how often and when last: `Simple looked 5 times, last at ..., and could not settle it`.
 2. Look at the channel, then call `resolve` with one `outcome`:
 
 | `outcome` | When | What happens |
 |---|---|---|
-| `online` | The message is there | The post is live. Give `message` (its number; Telegram: digits only) or `url`; then Simple can change and delete it like any other. Without a number it cannot, and the answer says so. The same holds when the channel has another destination by now: change or delete the message by hand |
+| `online` | The message is there | The post is live. Give `message` (its number; Telegram: digits only) or `url`. Simple never changes or deletes a message whose number was typed by hand, because it does not look whether that number is right (see "A message whose number was typed by hand"). Without a number it can do neither either, and the answer says so. The same holds when the channel has another destination by now: change or delete the message by hand |
 | `send_again` | It is not there and shall go out | It goes out once more, at once, or at its time when that is still ahead. The approval, the pictures, the missed limit and the event's start are checked anew, with the same sentences as `schedule` |
 | `not_online` | It is not there and nothing shall be sent | The publication is closed. To post it later: `withdraw`, `edit`, `approve`, `schedule` |
 
+- **A live post without a known number, whose new text waits,** is settled the same way. `not_online` counts on your word: Simple has not
+  looked, and the answer says so. The new text then goes out as a new post. If the old one is still there, two posts are online, and
+  Simple does not notice it by itself, because a look at the channel knows only the newest version of a post.
+- **When the system reports the old post as online after all,** there is one alert with its number. As long as the new text has not
+  gone out, it is stopped: approve the new text (after `edit`, when the alert says so) and it replaces the old one, or call `withdraw`.
+  When the new one is out or on its way, the alert says that two posts are online: delete the old one by hand, then call `resolve` with
+  its `pub_id` and `not_online`.
 - The first answer counts. A second one, by the same or another person, is refused and changes nothing.
 - While a post waits for this, `edit`, `approve` and `schedule` refuse it, because a new text would be a second message.
-  `withdraw` works, and says that the message may still be online; when it is found (`online` with its number), Simple deletes it.
+  `withdraw` works, and says that the message may still be online; when it is found, delete it by hand, then call `withdraw` once more.
 - If the first message appears after `send_again`, delete one of the two by hand. Simple does not find this by itself.
 - **A correction whose answer was lost** is settled the same way: `online` when the new text is there, `not_online` when the old one
   is. `send_again` is refused: change the message by hand.
@@ -458,13 +488,29 @@ the line `refused:` of `show` name the step.
 - **A refused correction** has an alert with `action=resolve pub_id=...`. Either correct the text there by hand and call `resolve`
   with outcome `online`: the approved text then counts as the one online, and nothing is sent. Or call `withdraw` to take the
   post down, then `edit`, `approve` and `schedule` it: it goes out as a new post.
+- **A message whose number was typed by hand** (`resolve` with `message` or `url`) is neither changed nor deleted by Simple, on any channel:
+  it may be a message of somebody else.
+  - New text: approve it. The answer and the alert say `Simple has changed nothing`. Look first
+    whether that number really is this post: if it is not, leave that message alone and find this post on the channel. Change it there by hand,
+    then call `resolve` with
+    the `pub_id` of the alert and outcome `online`. If the post has another number than the one typed first, give it as `message`: Simple
+    notes that one from then on, and still neither changes nor deletes the message. A number that belongs to another post is refused,
+    and the answer names that post.
+  - Take it down: call `withdraw`. The answer says `Simple has deleted nothing`. A deleted message cannot be brought back, so look first
+    whether that number really is this post: if it is not, leave that message alone and find this post on the channel. Delete it there by
+    hand, then call `withdraw` again: that closes the alert on your word. The answer, the alert and `show` say the same steps with the
+    number. Until then `edit` refuses a new text, because it would go out as a second post beside the old one.
+  - A look that does not find that number says nothing about the post, because the number may be wrong. `show` then says
+    `live, but a look did not find message ...` instead of `gone`, and `where` says `not_found=1` instead of `gone=1`. Look on the channel;
+    call `withdraw` only if the post is not there.
 - **A wrong or expired key** (401) stops the channel, also when the call was a deletion. The alert then says that the message is still
   online; its deletion runs by itself once the channel is switched on with the right key.
 
 `approve`, `approve_period` and `schedule` refuse a post with fewer pictures than its channel needs and name both numbers.
 They also refuse a post with more pictures than its channel sends in one post (Instagram 10, a story 1, the others 1), and a
 post with a picture that has no address under the picture base. For Viber they refuse a picture whose address does not end in
-`.jpg` or `.jpeg`, and `show` names it before the approval. A post never goes out with fewer pictures than approved.
+`.jpg` or `.jpeg` (with the form `jpeg/*.jpeg` it does); for Telegram, Google,
+Facebook and Instagram a format the service does not document, such as `.webp`, unless the channel has a picture prefix (`image_form`). `show` and `waiting` name it before the approval. A post never goes out with fewer pictures than approved.
 
 ### What a post needs from you
 
@@ -477,7 +523,7 @@ post with a picture that has no address under the picture base. For Viber they r
 | `this channel takes only pictures ...` | The channel cannot take this picture: `show` names the step |
 | `state=stale` | `show` says what changed; call `edit`, then approve the new revision |
 | `action=schedule` | The post is approved and has no time, or it missed its time: call `schedule` |
-| `the channel took it down after it was online` | `withdraw`, `edit`, `approve` and `schedule` |
+| `the channel has rejected it and does not say whether an older version is online` | Open the channel and look whether the post is still online. Then `withdraw`, `edit`, `approve` and `schedule` |
 | the post is gone from its channel | Open the channel and look first. Only if the post is really gone: `withdraw`, `edit`, `approve` and `schedule` |
 | `action=manual_posted` | A post that a person puts up by hand: `manual_pack` shows it, then `manual_posted`, or `manual_skip` if it will not be posted. After the event the pack stays until one of the two is called |
 
@@ -489,7 +535,7 @@ weekly batch it is the time that `approve` gives, or `with the week's batch, at 
 post can take the day first. Without a rhythm there is no proposal.
 
 **Groups of `waiting_all`:** each row of `waiting` is in one group, so the counts of these groups add up to the number that `waiting` names:
-`pictures_missing`, `drafts`, `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `no_time` (approved, without a
+`pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `no_time` (approved, without a
 time), `posts_missed`, `plans_lost`, `posts_failed` and `event_begun` (missed or refused, and the event has begun: nothing to do).
 `desk_runs` and `channels_halted` are not posts and are counted apart.
 
@@ -555,7 +601,9 @@ Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_
 **The state in `show` and `where`:** until something is sent it is the post's own (`draft`, `approved`, `scheduled`, `stale`,
 `rejected`, `withdrawn`). After that it says what became of the message, in the words of the table below: `live`, `failed, ...`,
 `waiting, the channel is stopped: ...`. `gone, the message is no longer on the channel` means that somebody removed it there.
-A withdrawn post whose message was not deleted yet says `withdrawn, the message is still on the channel`; its publication line
+A withdrawn post whose message was not deleted yet says `withdrawn, the message is still on the channel`; when its number was typed
+by hand, it says `withdrawn, as far as Simple knows the message is still on the channel`, whether the last look did not find it, and the
+steps: look first whether that message is this post, then delete it there by hand and call `withdraw` again. Its publication line
 says how far the deletion is (`follow=delete_pending`, `delete_failed`, `manual_remove`), and `state=withdrawn` when it is done.
 When the answer to the deletion was lost, it says `withdrawn, it is not known whether the message is still on the channel`.
 
@@ -566,7 +614,7 @@ When the answer to the deletion was lost, it says `withdrawn, it is not known wh
 | `due` | Waiting for switch, slot, hold, or worker claim | Not in `waiting`; check switch/watch/desk status |
 | `in_flight` | Call or desk lease is currently running | Wait for settlement or lease expiry |
 | `waiting, the channel is stopped: <reason>` | `due` or `in_flight`, and the channel stopped itself | `switch_set` after the cause is removed |
-| `live` | Published (`confirmed = 1` on watch check or desk live report) | None; terminal state |
+| `live` | Published (`confirmed` is 0 after the send, 1 after a look has seen the post or a desk live report with evidence) | None; terminal state |
 | `failed`, then the refusal in words when one is stored | Did not publish; a planned post also has a `post_failed` alert | `show`, which says the next step |
 | `unknown` | May have published; never sent again without a person | `resolve`; while Simple still looks at the channel it answers that you should wait |
 | `waits_person` | Stopped for a person | `manual_posted` (1), `resolve` (2), `complete_challenge` (3), `refresh_auth` (4), `review` |
@@ -786,7 +834,10 @@ Configure sources with `inbox_source_set`, `inbox_caller_add`, `inbox_caller_rem
   `limit` (`1..64`, default `20`). Allowed chats: up to `64` 64-hex `chat_hash` digests.
   Host secret: `TELEGRAM_BOT_TOKEN`.
 - `reviews` (channel `2`): `enabled`, `period_s` (`60..86400`, default `3600`), `cold_start_days` (`0..90`, default `7`).
-  Host secrets/ids: `GMB_CLIENT_ID`, `GMB_CLIENT_SECRET`, `GMB_REFRESH_TOKEN`, `GMB_ACCOUNT_ID`, `GMB_LOCATION_ID`.
+  `account_id` and `location_id` are the two numbers of the business profile, digits only, set together the first time. The
+  same two numbers stand in the route of the posts. Without them no review is read and no reply is sent.
+  `inbox_source_settings` shows `numbers_set` 1 when both are set. Host secrets: the `GBP_*` keys of the posts.
+  After a refused key, switch the source off and on again.
 - `hooks` (channels `3` page DM, `4` page comment, `5` IG DM, `6` IG comment): `enabled`, `dm_window_s` (`1..31536000`,
   default `86400`), `comment_window_s` (`1..31536000`, default `604800`).
   Own accounts: up to `8` `(product: 1|2, account_hash: 64-hex)` pairs. No public webhook endpoint exists yet.
@@ -925,7 +976,9 @@ HTTP answer and nothing is stored.
 | `Refused: no picture folder is set; ...` | `compose` with `image_url` before `image_base` is set | The owner sets it with `posting_setup` |
 | `Refused: this address is not inside the picture folder; ...` | `image_url` elsewhere | Put the picture in the folder |
 | `Refused: image_url must ...` | Wrong scheme, length, ending or character | Give the plain address of the file |
-| `Not approved: this channel takes only pictures whose address ends in .jpg or .jpeg, ...` | Viber, and the calendar picture is another kind; a prefix does not help | Give the event a `.jpg` or `.jpeg` picture, or name another picture with `edit`; then approve |
+| `Not approved: this channel takes only pictures whose address ends in .jpg or .jpeg, ...` | Viber, and the calendar picture is another kind | The owner sets `image_form` to `jpeg/*.jpeg` when the picture host answers there; or give the event a `.jpg` or `.jpeg` picture, or name another picture with `edit`; then approve |
+| `Not approved: Google does not take WebP pictures, ...` (also Telegram, Facebook, Instagram, and other formats) | The calendar picture has a format the service does not document, and the channel has no picture prefix | The owner sets `image_form` for the channel with a prefix that makes the picture host answer in JPEG |
+| `picture: the format of a picture could not be judged, ...` in `show` | The address ends in no known picture format; nothing is refused | Open the address and look, then approve |
 | `Not approved: this channel takes only JPEG pictures, and its setting media_formats leaves JPEG out.` | Viber with `media_formats` 2, 4 or 6 | The owner sets `media_formats` to 1 |
 | `Refused: this channel takes only .jpg or .jpeg pictures; ...` | `.png` for a JPEG-only channel | Save it as JPEG |
 | `Refused: the text has <n> characters; with a picture ...` | Caption too long | Shorten the text or leave out the picture |
@@ -970,7 +1023,7 @@ Checked against: `systems/posting/editorial/posting_ask/README.md`, `posting_set
 | `publish.md` §7: person-only `channels.switch_set` event | `posting_switch_set` needs an active seeded owner |
 | `channels.md` §2: Viber cap 768; no mention cap | Viber falls back to 7,000 without descriptor; Instagram caps 20 mentions |
 | `channels.md` §2: Viber JPEG 1 MB cap | Checks `.jpg`/`.jpeg` suffix and URL bytes only; no image byte size |
-| `publish.md` §1: `pub_live` `confirmed = 0`, read-back sets 1 | `desk_jobs` sets `confirmed = 1` on live and `UNKNOWN_LOST` (2) on unknown |
+| `publish.md` §1: `pub_live` `confirmed = 0`, read-back sets 1 | `desk_jobs` sets `confirmed = 1` on live with evidence and `UNKNOWN_LOST` (2) on unknown |
 | `playbooks.md` §1: guest types post text up to 8,192 B | `guest.input_type_wanted` caps text at 2,048 B (`GUEST_TEXT_MAX`) |
 | `reading.md` §8: approved reply swept 90 d after send | Code sweeps 90 d after `approved_utc` (earlier safe anchor) |
 | `reading.md` §3: `thread.linked`; `link_thread_person` | `mail.thread_linked`; `inbox_link_thread_person`/`inbox_unlink_thread_person` |

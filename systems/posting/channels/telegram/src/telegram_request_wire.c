@@ -6,6 +6,11 @@
 #include "lib/base/core/buf.h"
 #include "lib/fmt/cred/cred.h"
 #include "systems/posting/channels/telegram/src/telegram_request_part.h"
+#include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
+
+_Static_assert((int)TELEGRAM_SERVICE == (int)POSTING_PICTURE_FORM_TELEGRAM, "the picture rule means this service");
+_Static_assert((int)POSTING_PICTURE_FORM_TELEGRAM_TAKES == (1 << (int)POSTING_PICTURE_FORM_JPEG | 1 << (int)POSTING_PICTURE_FORM_PNG),
+               "the picture formats this adapter states");
 
 static const char tg_method[] = "POST";
 static const char tg_host[] = "api.telegram.org";
@@ -183,6 +188,7 @@ static uint32_t validate_media_and_text(const posting_content_view *content, tel
 
 static bool resolve_message_id(const posting_content_view *content, const channels_call_arg *arg,
                                core_str_t chat_id, uint64_t *message_id) {
+    if (content->message_moved != 0) return false;
     if (arg->ref_bytes > 0) return telegram_request_message_id_of(arg, chat_id, message_id);
     if (content->has_remote_id == 0) return false;
     return telegram_request_message_id_text(content->remote_id, chat_id, message_id);

@@ -33,6 +33,8 @@ typedef struct factory_procs_room {
     char key[FACTORY_KEY_BYTES + 1];
     char gh_setting[CLONE_ROWS_PATH_MAX + 1];
     char label[LIST_ROWS_LABEL_MAX + 1];
+    char disk_roots[DISK_ROWS_ROOTS_MAX + 1];
+    disk_rows disk_check;
     char work_root[ROOT_PATH_BYTES];
     char login[ROOT_PATH_BYTES];
     char login_said[ROOT_PATH_BYTES + FACTORY_LOGIN_WORDS];
@@ -50,6 +52,7 @@ static const char FACTORY_GH_LOGIN[] = "/hosts.yml";
 static const char FACTORY_LABEL_SETTING[] = "FACTORY_ISSUE_LABEL";
 static const char FACTORY_LABEL_REFUSED[] =
     "factory: FACTORY_ISSUE_LABEL must be 1 to 48 letters, digits, _ and -, and must not begin with -\n";
+static const char FACTORY_DISK_SETTING[] = "FACTORY_DISK_ROOTS";
 static const char FACTORY_GIT[] = "/usr/bin/git";
 static const char FACTORY_USAGE[] = "/usr/bin/du";
 static const char FACTORY_GH[] = "/usr/bin/gh";
@@ -161,6 +164,22 @@ static bool factory_procs_label(const root_crew *crew) {
     return list_rows_label_ok(factory_procs.label) || factory_procs_refuse(crew, FACTORY_LABEL_REFUSED);
 }
 
+static bool factory_procs_disk(const root_crew *crew) {
+    core_str_t value = factory_procs_setting(crew, FACTORY_DISK_SETTING);
+    disk_rows_spec spec;
+    if (value.len > DISK_ROWS_ROOTS_MAX) {
+        return factory_procs_refuse(crew, disk_rows_refusal_text(DISK_ROWS_ERR_ROOTS_LEN));
+    }
+    if (value.len > 0u && memchr(value.ptr, 0, value.len) != NULL) {
+        return factory_procs_refuse(crew, disk_rows_refusal_text(DISK_ROWS_ERR_ROOTS_WORD));
+    }
+    if (value.len > 0u) memcpy(factory_procs.disk_roots, value.ptr, value.len);
+    factory_procs.disk_roots[value.len] = 0;
+    spec = factory_agent_disk(&factory_procs.agent, factory_procs.work_root, factory_procs.disk_roots);
+    if (disk_rows_build(&spec, &factory_procs.disk_check)) return true;
+    return factory_procs_refuse(crew, disk_rows_refusal_text(factory_procs.disk_check.err));
+}
+
 static bool factory_procs_agent(const root_crew *crew) {
     factory_agent_settings given = {.image = factory_procs_setting(crew, factory_agent_image_setting),
                                     .key = factory_procs_setting(crew, factory_agent_key_setting),
@@ -195,6 +214,7 @@ static void factory_procs_code_rows(factory_programs_spec *spec) {
                                     .hooks = places[FACTORY_PLACE_HOOKS], .gate = places[FACTORY_PLACE_GATE]};
     spec->scan = factory_agent_scan(&factory_procs.agent, places[FACTORY_PLACE_BLOBS]);
     spec->said = factory_agent_said(&factory_procs.agent, places[FACTORY_PLACE_BLOBS]);
+    spec->disk = factory_agent_disk(&factory_procs.agent, factory_procs.work_root, factory_procs.disk_roots);
     spec->discard = (discard_rows_spec){.remove = FACTORY_REMOVE, .work = factory_procs.work_root};
 }
 
@@ -231,7 +251,8 @@ static bool factory_procs_start(const root_crew *crew) {
     if (!factory_procs_places(crew->memory->args.dir)) return false;
     if (!factory_procs_key(factory_procs.key, crew->memory->data, crew->world->random)) return false;
     if (!factory_procs_gh(crew) || !factory_procs_agent(crew) || !factory_procs_login(crew)) return false;
-    if (!factory_procs_label(crew) || !factory_procs_rows() || !factory_procs_hooks()) return false;
+    if (!factory_procs_label(crew) || !factory_procs_disk(crew)) return false;
+    if (!factory_procs_rows() || !factory_procs_hooks()) return false;
     config = factory_procs_config(crew);
     return procd_init(&factory_procs.driver, &config);
 }

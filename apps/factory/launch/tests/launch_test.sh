@@ -184,6 +184,15 @@ check "a missing factory-said is refused" 2 "$code"
 grep -q 'no factory-said program beside' "$work/out" || fail "factory-said is not named"
 ln -s stand_in "$work/bin/factory-said"
 
+cp "$work/settings" "$work/settings.kept"
+echo 'FACTORY_DISK_ROOTS=/srv/disk:50:1' >> "$work/settings"
+run
+ended
+check "disk roots without factory-disk are refused" 2 "$code"
+grep -q 'FACTORY_DISK_ROOTS needs the factory-disk program beside' "$work/out" || fail "factory-disk is not named"
+mv "$work/settings.kept" "$work/settings"
+ln -s stand_in "$work/bin/factory-disk"
+
 : > "$work/settings"
 rm -rf "$work/dir"
 run
@@ -270,6 +279,7 @@ FACTORY_TOOLCHAINS=$work/toolchains
 FACTORY_GH_CONFIG_DIR=$work/gh
 FACTORY_JUI_URL=$source
 FACTORY_ISSUE_LABEL=night_shift
+FACTORY_DISK_ROOTS=/srv/disk:50:1
 FACTORY_GATE_URL=$work/gate
 SETTINGS
 mkdir -p "$work/dir/work"
@@ -279,6 +289,7 @@ git -C "$mirror" cat-file -e "$pull" || fail "the old mirror does not hold the p
 run --no-window --refresh 1
 await test -s "$work/factory.pid"
 check "the label is handed on" FACTORY_ISSUE_LABEL=night_shift "$(grep '^FACTORY_ISSUE_LABEL=' "$work/dir/credentials")"
+check "the disk roots are handed on" FACTORY_DISK_ROOTS=/srv/disk:50:1 "$(grep '^FACTORY_DISK_ROOTS=' "$work/dir/credentials")"
 check "the mirror holds main alone" refs/heads/main "$(git -C "$mirror" for-each-ref --format='%(refname)')"
 check "the gate mirror holds main alone" refs/heads/main "$(git -C "$work/dir/work/gate-mirror" for-each-ref --format='%(refname)')"
 absent "$mirror" "${unmerged[@]}"

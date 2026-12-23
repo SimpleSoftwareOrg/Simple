@@ -21,6 +21,7 @@ void drafting_state_on_post_stale(void *state, const ev_head *head, const editor
     (void)head;
     if (state == NULL || event == NULL || drafting_refused(state, drafting_valid_stale(event))) return;
     update_post_state(state, event->post_id, event->revision, EDITORIAL_POST_STALE_STATE);
+    if (event->reason == EDITORIAL_STALE_EVENT_CHANGED) drafting_mark_overtaken(state, event);
 }
 void drafting_state_on_post_appr(void *state, const ev_head *head, const editorial_post_approved *event) {
     (void)head;
@@ -87,6 +88,18 @@ void drafting_state_on_pub_live(void *state, const ev_head *head, const editoria
     slot = drafting_find_pub_slot(data, event->pub_id);
     if (slot.found) { data->pubs[slot.index].state = EDITORIAL_PUB_LIVE_STATE; return; }
     init_live_entry(data, event, &entry); insert_pub(data, &entry);
+}
+static bool valid_closed_event(const editorial_pub_follow_closed *event) {
+    if (event->channel < 1u || event->channel > DRAFTING_CHANNELS_CAP) return false;
+    if (event->reason < EDITORIAL_FOLLOW_CLOSED_SUPERSEDED || event->reason > EDITORIAL_FOLLOW_CLOSED_MAX) return false;
+    return drafting_is_zero(event->reserved, sizeof event->reserved);
+}
+void drafting_state_on_pub_closed(void *state, const ev_head *head, const editorial_pub_follow_closed *event) {
+    drafting_state *data = state; drafting_slot slot; (void)head;
+    if (data == NULL || event == NULL || drafting_refused(state, valid_closed_event(event))) return;
+    slot = drafting_find_pub_slot(data, event->pub_id);
+    if (!slot.found) return;
+    memset(&data->pubs[slot.index], 0, sizeof data->pubs[slot.index]); data->pub_count -= 1u;
 }
 static bool valid_attention_event(const editorial_pub_attention *event) {
     if (event->revision == 0 || event->channel < 1u || event->channel > DRAFTING_CHANNELS_CAP) return false;

@@ -9,6 +9,7 @@
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
+#include "systems/inbox/sources/reviews_shared/reviews_shared.h"
 
 enum {
     REVIEWS_IN_SCRATCH_BYTES = 49152,
@@ -133,6 +134,7 @@ reviews_in_counts reviews_in_last_counts(const reviews_in_poll *poll);
 bool reviews_in_stopped(const reviews_in_poll *poll, uint8_t *out_reason);
 reviews_in_rating_summary reviews_in_summary(const reviews_in_poll *poll);
 bool reviews_in_in_flight(const reviews_in_poll *poll);
+bool reviews_in_target(const reviews_in_poll *poll, reviews_shared_target *out_target);
 bool reviews_in_poll_settings(const reviews_in_poll *poll, sources_reviews_settings *out_settings);
 
 bool reviews_in_thread_hash(core_str_t review_id, uint8_t out_hash[SOURCES_HASH_BYTES]);

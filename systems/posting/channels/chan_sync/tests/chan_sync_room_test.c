@@ -48,6 +48,25 @@ static bool room_told(uint32_t nth, uint8_t channel, uint16_t operation) {
            ended.operation == operation && memcmp(ended.pub_id, none, sizeof none) == 0;
 }
 
+static void t_room_a_change_waits_for_its_order(ctest_t *test) {
+    editorial_pub_due due = {.revision = 2, .channel = 1, .mode = EDITORIAL_MODE_API};
+    CHECK(test, chan_sync_bench_open());
+    CHECK(test, bench_set_gap(1, 0));
+    CHECK(test, bench_set_switch(1, 1));
+    bench_make_id(due.pub_id, 7);
+    bench_make_id(due.post_id, 7);
+    CHECK(test, bench_step(BENCH_PUB_DUE_KIND, &due, sizeof due));
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 0);
+    room_tick(test);
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+    CHECK_EQ_U64(test, bench_book()->dropped, 0);
+    room_delete(test, 7, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 1);
+    room_tick(test);
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
+    CHECK_EQ_U64(test, room_want.operation, CHANNELS_OP_DELETE);
+}
+
 static void t_room_sixteen_places_are_kept_for_edits_and_deletes(ctest_t *test) {
     room_fill(test, ROOM_SENDS + 1);
     CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 48);
@@ -191,6 +210,7 @@ static void t_room_limits_are_pinned(ctest_t *test) {
 }
 
 CTEST_SUITE("chan_sync_room",
+            {"a_change_waits_for_its_order", t_room_a_change_waits_for_its_order},
             {"sixteen_places_are_kept_for_edits_and_deletes", t_room_sixteen_places_are_kept_for_edits_and_deletes},
             {"one_channel_holds_15_edits_and_deletes", t_room_one_channel_holds_15_edits_and_deletes},
             {"a_repeated_delete_keeps_its_place_and_wait", t_room_a_repeated_delete_keeps_its_place_and_wait},

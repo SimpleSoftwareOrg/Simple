@@ -17,12 +17,14 @@
 extern int32_t clock_gettime(int32_t clock_id, struct timespec *stamp);
 extern int32_t nanosleep(const struct timespec *req, struct timespec *rem);
 extern int64_t syscall(int64_t number, ...);
+extern int32_t openat(int32_t dir_fd, const char *path, int32_t flags, ...);
 extern int32_t fstatat(int32_t dir_fd, const char *path, struct stat *buf, int32_t flags);
 
 enum {
     DISK_O_DIRECTORY = 00200000,
     DISK_O_NOFOLLOW = 00400000,
     DISK_O_CLOEXEC = 02000000,
+    DISK_O_NONBLOCK = 00004000,
     DISK_AT_SYMLINK_NOFOLLOW = 0x100,
     DISK_CLOCK_MONOTONIC = 1,
     DISK_FLAG_TIME = 1,
@@ -119,7 +121,7 @@ static int64_t disk_change_us(const struct stat *facts) {
     return seconds * DISK_US_PER_SEC + (int64_t)(facts->st_mtimensec / DISK_NS_PER_US);
 }
 
-static void disk_count_stat(disk_result_t *result, const struct stat *facts) {
+static uint64_t disk_count_stat(disk_result_t *result, const struct stat *facts) {
     uint64_t blocks = facts->st_blocks > 0 ? (uint64_t)facts->st_blocks : 0u;
     uint64_t bytes = blocks > UINT64_MAX / DISK_BLOCK_BYTES ? UINT64_MAX : blocks * DISK_BLOCK_BYTES;
     if (!S_ISDIR(facts->st_mode) && facts->st_nlink > 1u) {
@@ -131,6 +133,58 @@ static void disk_count_stat(disk_result_t *result, const struct stat *facts) {
     if (change_us > result->newest_us) {
         result->newest_us = change_us;
     }
+    return bytes;
+}
+
+static void disk_count_child_dir(disk_walk_state_t *walk, const struct stat *facts) {
+    uint64_t bytes = disk_count_stat(walk->result, facts);
+    disk_tag_add(&walk->cfg->room->frames[walk->top - 1u].tag, bytes);
+}
+
+static bool disk_read_tag_head(int file_fd, unsigned char *buf, size_t need) {
+    size_t total = 0u;
+    while (total < need) {
+        ssize_t got = read(file_fd, buf + total, need - total);
+        if (got < 0 && errno == EINTR) {
+            continue;
+        }
+        if (got <= 0) {
+            return false;
+        }
+        total += (size_t)got;
+    }
+    return true;
+}
+
+static bool disk_check_tag_fd(int file_fd, const struct stat *facts) {
+    struct stat opened;
+    unsigned char buf[DISK_TAG_SIG_LEN];
+    if (fstat(file_fd, &opened) != 0 || !S_ISREG(opened.st_mode)) {
+        return false;
+    }
+    if (opened.st_dev != facts->st_dev || opened.st_ino != facts->st_ino) {
+        return false;
+    }
+    if (!disk_read_tag_head(file_fd, buf, sizeof buf)) {
+        return false;
+    }
+    return disk_tag_is_signature(buf, sizeof buf);
+}
+
+static bool disk_is_tag_entry(int parent_fd, const char *name, const struct stat *facts) {
+    if (strcmp(name, "CACHEDIR.TAG") != 0) {
+        return false;
+    }
+    if (!S_ISREG(facts->st_mode) || facts->st_size < DISK_TAG_SIG_LEN) {
+        return false;
+    }
+    int file_fd = openat(parent_fd, name, O_RDONLY | DISK_O_NOFOLLOW | DISK_O_CLOEXEC | DISK_O_NONBLOCK);
+    if (file_fd < 0) {
+        return false;
+    }
+    bool valid = disk_check_tag_fd(file_fd, facts);
+    (void)close(file_fd);
+    return valid;
 }
 
 static void disk_pop_frame(disk_walk_state_t *walk) {
@@ -138,7 +192,11 @@ static void disk_pop_frame(disk_walk_state_t *walk) {
         return;
     }
     walk->top--;
-    (void)close((int)walk->cfg->room->frames[walk->top].descriptor);
+    disk_frame_t *child = &walk->cfg->room->frames[walk->top];
+    (void)close((int)child->descriptor);
+    if (walk->top > 0u) {
+        disk_tag_fold(&walk->cfg->room->frames[walk->top - 1u].tag, &child->tag);
+    }
 }
 
 static void disk_close_all(disk_walk_state_t *walk) {
@@ -223,32 +281,42 @@ static const char *disk_next_name(disk_walk_state_t *walk, disk_frame_t *frame) 
     return name;
 }
 
-static void disk_push_frame(disk_walk_state_t *walk, int child_fd) {
+static void disk_push_frame(disk_walk_state_t *walk, int child_fd, uint64_t own_bytes) {
     disk_frame_t *frame = &walk->cfg->room->frames[walk->top];
     frame->descriptor = (int32_t)child_fd;
     frame->pos = 0u;
     frame->len = 0u;
+    disk_tag_init(&frame->tag, own_bytes);
     walk->top++;
 }
 
 static void disk_enter_dir(disk_walk_state_t *walk, int parent_fd, const char *name, const struct stat *facts) {
     disk_child_t child;
     if (walk->top >= DISK_DEPTH_MAX) {
-        disk_count_stat(walk->result, facts);
+        disk_count_child_dir(walk, facts);
         walk->flags |= DISK_FLAG_DEPTH;
         return;
     }
     disk_open_t outcome = disk_open_child(parent_fd, name, facts, &child);
     if (outcome == DISK_OPEN_DONE) {
-        disk_count_stat(walk->result, &child.facts);
-        disk_push_frame(walk, child.descriptor);
+        uint64_t own_bytes = disk_count_stat(walk->result, &child.facts);
+        disk_push_frame(walk, child.descriptor, own_bytes);
         return;
     }
     if (outcome == DISK_OPEN_CLOSED) {
-        disk_count_stat(walk->result, facts);
+        disk_count_child_dir(walk, facts);
     }
     if (disk_open_is_gap(outcome)) {
         walk->flags |= DISK_FLAG_UNREADABLE;
+    }
+}
+
+static void disk_count_leaf(disk_walk_state_t *walk, int parent_fd, const char *name, const struct stat *facts) {
+    uint64_t entry_bytes = disk_count_stat(walk->result, facts);
+    disk_tag_frame_t *tag = &walk->cfg->room->frames[walk->top - 1u].tag;
+    disk_tag_add(tag, entry_bytes);
+    if (disk_is_tag_entry(parent_fd, name, facts)) {
+        disk_tag_mark(tag);
     }
 }
 
@@ -270,7 +338,7 @@ static void disk_handle_entry(disk_walk_state_t *walk, int parent_fd, const char
         disk_enter_dir(walk, parent_fd, name, &facts);
         return;
     }
-    disk_count_stat(walk->result, &facts);
+    disk_count_leaf(walk, parent_fd, name, &facts);
 }
 
 static disk_state_t disk_final_state(uint32_t flags) {
@@ -297,12 +365,7 @@ static bool disk_open_root(disk_walk_state_t *walk, const char *path) {
         return false;
     }
     walk->root_dev = (uint64_t)facts.st_dev;
-    disk_count_stat(walk->result, &facts);
-    disk_frame_t *frame = &walk->cfg->room->frames[0];
-    frame->descriptor = (int32_t)root_fd;
-    frame->pos = 0u;
-    frame->len = 0u;
-    walk->top = 1u;
+    disk_push_frame(walk, root_fd, disk_count_stat(walk->result, &facts));
     return true;
 }
 
@@ -326,6 +389,7 @@ static void disk_walk_loop(disk_walk_state_t *walk) {
 void disk_walk_measure(const disk_walk_cfg_t *cfg, const char *path, disk_result_t *result) {
     disk_walk_state_t walk = {.cfg = cfg, .result = result};
     result->bytes = 0u;
+    result->rebuild = 0u;
     result->entries = 0u;
     result->newest_us = 0;
     result->state = DISK_LEAST_UNREADABLE;
@@ -335,5 +399,9 @@ void disk_walk_measure(const disk_walk_cfg_t *cfg, const char *path, disk_result
     disk_pace_start(&walk.pace, cfg->sys->now_ms(cfg->ctx), cfg->limit_ms);
     disk_walk_loop(&walk);
     disk_close_all(&walk);
+    result->rebuild = walk.cfg->room->frames[0].tag.rebuild;
+    if (result->rebuild > result->bytes) {
+        result->rebuild = result->bytes;
+    }
     result->state = disk_final_state(walk.flags);
 }

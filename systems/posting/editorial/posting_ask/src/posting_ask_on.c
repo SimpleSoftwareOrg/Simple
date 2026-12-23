@@ -186,12 +186,20 @@ void posting_ask_copy_identity(editorial_post_drafted *dst, const posts_entry *e
     memcpy(dst->source_hash, entry->source_hash, EDITORIAL_HASH_BYTES);
 }
 
+static void note_facts_of_today(const posting_ask_run *run, const posts_entry *entry, editorial_post_drafted *fact) {
+    draft_form_aim aim = {.content = run->facts.content, .channel = entry->channel, .lang = {entry->lang[0], entry->lang[1]}};
+    const drafting_event *event = drafting_event_find(run->facts.drafting, entry->event_id);
+    uint8_t now[EDITORIAL_HASH_BYTES];
+    if (event != NULL && event->has_core != 0 && drafting_source_hash(event, aim, now)) memcpy(fact->source_hash, now, sizeof now);
+}
+
 static void build_edit_req(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                            const posts_entry *entry, const char *text) {
     posts_draft_req *req = &run->scratch->draft_req;
     approval_words_post post = posting_ask_words_post(run, entry);
     memset(req, 0, sizeof *req);
     posting_ask_copy_identity(&req->fact, entry);
+    note_facts_of_today(run, entry, &req->fact);
     req->fact.event_start_utc = approval_words_start(&post);
     req->fact.revision = event->revision;
     req->fact.editor = event->call.ticket.person;

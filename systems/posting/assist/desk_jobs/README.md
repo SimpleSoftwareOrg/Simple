@@ -45,7 +45,7 @@ No credential, token, or secret field exists in any request, view, state, or eve
   a claimed job when `now_utc >= lease_end_utc`.
 - Expiry: an expired job moves to closed history (`DESK_JOB_EXPIRED`) and emits `editorial.pub_unknown` with reason
   `EDITORIAL_UNKNOWN_LEASE_EXPIRED` (`5`). Its `pub_id` is never reopened as due.
-- Reports: mapped to `editorial.pub_live` (`actor = 3`, `confirmed = 1`), `editorial.pub_failed` (`actor = 3`,
+- Reports: mapped to `editorial.pub_live` (`actor = 3`, `confirmed` 1 only with an evidence hash), `editorial.pub_failed` (`actor = 3`,
   `retryable = submitted == 0`), or `editorial.pub_unknown` (`reason = 2`). A `stopped` report never comes from the
   worker as a publication state: `desk_jobs` emits `editorial.pub_failed` (`actor = 1`, `retryable = 1`) when
   `submitted == 0`, or `editorial.pub_waits_person` (mapped stop reason) when `submitted == 1`.

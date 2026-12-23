@@ -16,7 +16,16 @@ events: `posting_content` keeps the two tables and calls these functions.
   final one; past the table when none is final.
 - `posting_book_is_unclear`: the answer to this send was lost, or (`with_answer`) it is known to the channel and not yet told, or a
   worker of a desk run holds it. `posting_book_other_send`: such a publication of another revision of the post, or `NULL`.
+- `posting_book_online`: the publication is live and was not closed as deleted by hand (`is_closed`).
+- `posting_book_without_number`: the newest such publication of a draft or stale post on an API channel that has no number, or `NULL`.
+- `posting_book_message_of`: the row that holds the number of the message: its own, or for an edit the newest of the same post and channel.
 - `posting_book_place_held`: no approval for another place came after this publication was planned.
+- `posting_book_event_is_pinned`: a post in the table still names this event.
 - `posting_book_start_revision` clears a row for the next text of a post and keeps what is still true: what is online, the
   approved button, the settings at the approval, since when its place is approved, and why an earlier approval was lost. A
   row of another post keeps nothing.
+
+`posting_book_verdict.h` holds `posting_content_approval`, what `posting_content` answers about the approval of a post, and the parts of
+that answer that only need the row: `posting_book_note_post` copies what the row knows, `posting_book_edit_why` says why an edit may not
+go out, `posting_book_start_of` is the event's start, else the one the text was written for, `posting_book_pictures_kind` says whose
+pictures a post has, and `posting_book_waits_to_go` is true for an approved send that is not online yet.

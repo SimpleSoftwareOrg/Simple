@@ -8,6 +8,7 @@ import os
 import re
 import socketserver
 import sys
+import urllib.parse
 
 HOST = "form.test.example"
 EVENTS = {}
@@ -45,8 +46,41 @@ VALUES = """<!doctype html><title>Values</title><h1>Values</h1><label>Title <inp
 REGION = """<!doctype html><title>Region</title><h1>Region</h1><div contenteditable role=textbox aria-label=Region>
 SECRET-around <input type=password aria-label=Inner value=SECRET-inner> after</div>"""
 TOKEN = """<!doctype html><title>Token</title><h1>Token</h1><script>history.replaceState(0,'','/token?code=SECRET-query#key=SECRET-hash')</script>"""
+# Where links lead: to be given without what follows ? or #, and not at all for the last four.
+COVER = """<!doctype html><meta charset=utf-8><title>Cover</title><style>body{margin:0}a,button,div{position:absolute}a,button{left:20px}div{left:0;width:400px;height:40px}</style>
+<a href=/hit/free style="top:20px">Free</a>
+<a href=/hit/wrapped style="top:60px;width:300px"><p><span>Wrapped</span></p></a>
+<div style="top:100px"><a href=/hit/around style="top:10px">Around</a></div>
+<a href=/hit/through style="top:160px">Through</a><div style="top:150px;pointer-events:none"></div>
+<a href=/hit/white style="top:210px">White</a><div style="top:200px;background:#fff"></div>
+<a href=/hit/clear style="top:260px">Clear</a><div style="top:250px;opacity:0"></div>
+<div style="top:300px;z-index:1;background:#ddd"></div><a href=/hit/earlier style="top:310px">Earlier</a>
+<button style="top:360px">Button</button><a href=/hit/over style="left:0;top:350px;width:400px;height:40px"></a>
+<div style="top:400px;height:60px;overflow:auto"><p style="height:200px"></p><a href=/hit/cut style="top:100px">Cut</a></div>
+<div style="position:fixed;top:auto;bottom:0;width:100%;height:64px;background:#333"></div><a href=/hit/bar style="top:760px;z-index:-1">Bar</a>
+<style>.in{left:0;width:200px;height:24px;margin:0;display:block}</style>
+<a href=/hit/parts aria-label=Parts style="top:480px;width:200px"><b class="in part">a word</b></a>
+<a href=/hit/card aria-label=Card style="top:530px;width:200px;height:24px"><button class=in>Delete</button></a>
+<a href=/hit/script aria-label=Script style="top:580px;width:200px;height:24px"><span class=in>a word</span></a>
+<a href=/hit/tick aria-label=Tick style="top:630px;width:200px;height:24px"><input type=checkbox class=in aria-label=Choose></a>
+<a href=/hit/label aria-label=Label style="top:680px;width:200px;height:24px"><label class=in><input type=checkbox>words to tick the box</label></a>
+<a href=/hit/switch aria-label=Switch style="left:500px;top:20px;width:200px;height:24px" onclick="event.preventDefault()"><label class="in part"><input type=checkbox style="display:none">a switch</label></a>
+<a href=/hit/press aria-label=Press style="left:500px;top:70px;width:200px;height:24px"><span class="in part" onmousedown="this.parentNode.removeAttribute('href')">a word</span></a>
+<a href=/hit/stop aria-label=Stop style="left:500px;top:120px;width:200px;height:24px"><span class="in part" tabindex=0 onpointerdown="this.parentNode.removeAttribute('href')">a word</span></a>
+<script>for(const own of document.querySelectorAll('.in:not(.part)'))own.addEventListener('click',event=>event.preventDefault())</script>
+"""
+# Three places where the browser opens a window of its own, and a link that lies below two of them.
+OWN = """<!doctype html><meta charset=utf-8><title>Own</title><style>body{margin:0}*{position:absolute;left:20px}</style>
+<select aria-label=Pick style="top:20px;width:200px"><option>one<option>two<option>three</select><a href=/other style="top:60px">Under</a>
+<input type=date aria-label=Day style="top:200px"><a href=/other title="A tip" style="top:400px">Hint</a>"""
+LINKS = """<!doctype html><title>Links</title><h1>Links</h1><a href="/other?code=SECRET-query#key=SECRET-hash">Ours</a>
+<a href="https://shop.test.example">Bare</a><a href="https://someone:SECRET-user@form.test.example/x">User</a>
+<a href="mailto:SECRET-user@form.test.example">Mail</a><a href="javascript:void('SECRET-user')">Script</a><span role=link tabindex=0>Fake</span>"""
 # What a person can leave on the screen after a sign-in: a secret, but no password field.
 RECOVERY = "<!doctype html><title>Recovery</title><h1>Your recovery codes</h1><p>SECRET-recovery</p>"
+# For the viewer's test: tells the log what was typed. Only test characters are typed here, never the marker word.
+TYPING = """<!doctype html><title>Typing</title><style>input{position:absolute;left:100px;top:150px;width:900px;height:30px}</style><h1>Typing</h1>
+<input aria-label=Text autocomplete=off spellcheck=false id=t oninput="fetch('/text?'+encodeURIComponent(this.value))">"""
 QUESTIONS = """<!doctype html><title>Questions</title><a href=/other><img alt=Logo width=80 height=40
 src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></a><label>When <input type=date id=d></label><button onclick="alert('hello')">Ask</button>
 <button onclick="document.getElementById('d').value='2027-01-16'">Fill</button>
@@ -91,15 +125,18 @@ class Page(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path_only()
+        if path.startswith("/text?"):
+            self.log_line(typed=urllib.parse.unquote(path[6:]))
+            return self.answer("noted")
         self.log_line(get=path, cookie="desk_test=signed-in" in self.headers.get("Cookie", ""))
-        fixed = {"/": FORM, "/login": LOGIN, "/code": CODE, "/values": VALUES, "/region": REGION, "/token": TOKEN, "/recovery": RECOVERY,
+        fixed = {"/": FORM, "/login": LOGIN, "/code": CODE, "/values": VALUES, "/region": REGION, "/links": LINKS, "/cover": COVER, "/own": OWN, "/token": TOKEN, "/recovery": RECOVERY, "/typing": TYPING,
                  "/challenge": CHALLENGE, "/questions": QUESTIONS, "/other": "<!doctype html><title>Other</title><h1>Other</h1>",
                  "/leave": "<!doctype html><title>Leave</title><a href='http://refused.test.example/'>Away</a><img src='http://refused.test.example/x.png'>"}
         if path == "/box":
             self.answer("<!doctype html><title>Refused</title><h1>Refused</h1>", 401, [("WWW-Authenticate", 'Basic realm="House"')])
         elif path in fixed:
             self.answer(fixed[path])
-        elif re.fullmatch(r"/(typed|shown)/[0-9]+", path):
+        elif re.fullmatch(r"/(typed|shown)/[0-9]+|/hit/[a-z]+", path):
             self.answer("noted")
         elif re.fullmatch(r"/rows/[0-9]{1,4}", path):
             self.answer(rows_page(int(path[6:])))

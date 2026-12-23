@@ -14,5 +14,7 @@ bool posting_missed_limit_valid(uint32_t limit_s);
 uint32_t posting_missed_limit(uint32_t stored_s);
 int64_t posting_missed_last(int64_t due_utc, uint32_t stored_s);
 bool posting_missed_is_late(int64_t due_utc, int64_t now_utc, uint32_t stored_s);
+bool posting_missed_begun(int64_t start_utc, int64_t now_utc);
+bool posting_missed_past_start(int64_t due_utc, int64_t start_utc, int64_t now_utc);
 
 #endif

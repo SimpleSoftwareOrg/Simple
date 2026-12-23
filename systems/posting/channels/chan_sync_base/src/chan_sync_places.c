@@ -14,8 +14,7 @@ typedef struct place_use {
 
 static uint8_t place_kind(const chan_sync_item *item) {
     if (item->phase == CHAN_PHASE_FREE || item->operation == CHANNELS_OP_TOKEN_REFRESH) return 0;
-    if (item->operation == CHANNELS_OP_EDIT || item->operation == CHANNELS_OP_DELETE) return CHAN_NO_ROOM_FOLLOW;
-    return item->operation == CHANNELS_OP_SEND && item->due_utc == 0 ? CHAN_NO_ROOM_FOLLOW : CHAN_NO_ROOM_SEND;
+    return item->operation == CHANNELS_OP_EDIT || item->operation == CHANNELS_OP_DELETE ? CHAN_NO_ROOM_FOLLOW : CHAN_NO_ROOM_SEND;
 }
 
 static void place_count(const chan_sync_book *book, uint8_t kind, place_use *use) {

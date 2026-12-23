@@ -100,7 +100,10 @@ static bool has_valid_msg_result(const telegram_json_doc *doc) {
 }
 
 static void finish_msg_ok(tg_verdict_ctx *ctx) {
-    telegram_parse_format_remote(ctx->doc, ctx->done.remote_id, &ctx->done.remote_id_bytes);
+    if (ctx->input->operation == CHANNELS_OP_EDIT && ctx->doc->has_chat_id == 0) copy_ref(ctx->input->call_ref, &ctx->done);
+    if (ctx->done.remote_id_bytes == 0) {
+        telegram_parse_format_remote(ctx->doc, ctx->done.remote_id, &ctx->done.remote_id_bytes);
+    }
     ctx->parsed->has_ok_true = 1;
     ctx->parsed->has_message_id = 1;
     ctx->parsed->message_id = ctx->doc->message_id;
@@ -118,7 +121,8 @@ static void judge_ok_true(tg_verdict_ctx *ctx) {
         finish(ctx, OUTCALL_OUTCOME_OK, 1u);
         return;
     }
-    if ((operation == CHANNELS_OP_SEND || operation == CHANNELS_OP_EDIT) && has_valid_msg_result(ctx->doc)) {
+    if ((operation == CHANNELS_OP_SEND || operation == CHANNELS_OP_EDIT) && has_valid_msg_result(ctx->doc) &&
+        telegram_parse_names_the_message(ctx->input, ctx->doc)) {
         finish_msg_ok(ctx);
         return;
     }

@@ -70,27 +70,3 @@ uint8_t posting_ask_reason_from_rules(uint8_t rules_reason) {
     if (rules_reason == RULES_REFUSE_INVALID_UTF8) return POSTING_REASON_INVALID_UTF8;
     return POSTING_REASON_BAD_RULE;
 }
-
-uint16_t posting_ask_cut_mask_of(const posting_ask_facts *facts, const posts_entry *entry) {
-    const drafting_event *event = drafting_event_find(facts->drafting, entry->event_id);
-    if (event == NULL) return 0;
-    if (drafting_has_field_lengths(event)) return drafting_event_cut_mask(event);
-    return drafting_cut_mask_for_lang(event, entry->lang);
-}
-
-uint16_t posting_ask_used_fields_of(const posting_ask_facts *facts, const posts_entry *entry,
-                                    uint8_t *has_used) {
-    draft_form_aim aim = {.content = facts->content, .channel = entry->channel, .lang = {entry->lang[0], entry->lang[1]}};
-    const drafting_event *event;
-    if (entry->has_used_fields != 0) {
-        *has_used = 1u;
-        return entry->used_fields;
-    }
-    event = drafting_event_find(facts->drafting, entry->event_id);
-    if (!drafting_has_field_lengths(event)) {
-        *has_used = 0u;
-        return 0u;
-    }
-    *has_used = 1u;
-    return drafting_used_fields(event, aim, entry->image_count);
-}

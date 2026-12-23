@@ -18,6 +18,7 @@ posting_bench *approval_kit_bench(void);
 void approval_kit_open(ctest_t *test, uint8_t channel, uint16_t flags);
 void approval_kit_address(ctest_t *test, const char *base);
 void approval_kit_move_place(ctest_t *test);
+void approval_kit_set_place(ctest_t *test, const char *value);
 void approval_kit_slug(ctest_t *test, const char *slug);
 void approval_kit_slug_of(ctest_t *test, uint32_t event_num, const char *slug);
 void approval_kit_name(ctest_t *test, const char *name);

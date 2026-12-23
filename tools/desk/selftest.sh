@@ -35,13 +35,15 @@ ulimit -Sc "$(ulimit -Hc)"  # start.sh must forbid core dumps itself
 mkdir -p "$work" "$failure"
 export DESK_FAILURE=$failure
 
-passed() { echo "  ok  $*"; }
+passed() { echo "  ok  $*" | tee -a "$work/checks"; }
 wrong() { echo "  FAILED  $*"; exit 1; }
 # In a subshell, so that a setting made for one check does not reach the guests that are started later.
 yes_for() { local name=$1; shift; ("$@") > /dev/null || wrong "$name"; passed "$name"; }
 no_for() { local name=$1; shift; ("$@") > /dev/null && wrong "$name"; passed "$name"; }
 
 callers_hours=$DESK_NO_START_HOURS
+judged=$(desk_judged "$here")
+echo "== judged: $judged"
 echo "== rules of the scripts"
 hosts() { printf "$1" > "$work/try"; desk_hosts_ok "$work/try"; }
 page() { desk_page_ok "$1" "$work/try"; }
@@ -57,6 +59,20 @@ no_for "hosts: a capital letter is refused" hosts 'Form.test.example\n'
 no_for "hosts: a wildcard needs two labels" hosts '*.example\n'
 no_for "hosts: an empty file is refused" hosts ''
 no_for "hosts: an empty line is refused" hosts 'form.test.example\n\n'
+label=$(printf 'a%.0s' {1..57})
+name=$label.$label.test.example
+no_bad_line() { printf "$1" > "$work/try"; desk_hosts_problem "$work/try"; }
+yes_for "hosts: names of 128 characters" hosts "$name\\n*.$name\\n"
+message=$(no_bad_line "form.test.example\\n*.b$name\\n") && wrong "a name of 129 characters is accepted"
+[ "$message" = "line 2 of the hosts file has a name over 128 characters: $work/try" ] || wrong "unclear message: $message"
+passed "$message"
+no_for "hosts: a part of 64 characters is refused" hosts "aaaaaaa$label.test.example\\n"
+no_for "hosts: a letter outside a to z is refused" hosts '\303\244.test.example\n'
+no_for "hosts: an address is refused" hosts '10.0.0.1\n'
+no_for "hosts: 257 lines are refused" hosts "$(printf 'form.test.example\\n%.0s' {1..257})"
+message=$(no_bad_line 'form.test.example\n\n') && wrong "an empty line is accepted"
+[ "$message" = "line 2 of the hosts file is not a lowercase host name: $work/try" ] || wrong "unclear message: $message"
+passed "$message"
 yes_for "hosts: names and wildcards" hosts 'www.site.invalid\n*.pictures.invalid\nform.test.example\n'
 yes_for "page: https on a listed host" page 'https://www.site.invalid/new?a=1'
 yes_for "page: below a wildcard" page 'https://a.b.pictures.invalid/'
@@ -66,6 +82,20 @@ no_for "page: a user part" page 'https://www.site.invalid@other.invalid/'
 no_for "page: a quote" page 'https://www.site.invalid/"onclick='
 no_for "page: another host" page 'https://other.invalid/'
 
+logs=$work/logtry
+mkdir "$logs"
+yes_for "log: nothing to move at the first start" desk_move_log "$logs/proxy.log"
+printf 'today\n' > "$logs/proxy.log"
+desk_move_log "$logs/proxy.log"
+[ "$(ls "$logs")" = proxy.log ] || wrong "a small log was moved"
+passed "log: a small log goes on"
+printf 'older\n' > "$logs/proxy.log.1"
+truncate -s 1048577 "$logs/proxy.log"
+desk_move_log "$logs/proxy.log"
+[ "$(ls "$logs")" = proxy.log.1 ] && [ "$(stat -c %s "$logs/proxy.log.1")" = 1048577 ] || wrong "a log over 1 MB was not moved to proxy.log.1"
+passed "log: over 1 MB it moves to proxy.log.1, so a new desktop always has room"
+grep -q '^desk_move_log "$run/proxy.log"$' "$here/start.sh" || wrong "start.sh does not move the log"
+
 message=$(env -u DESK_HOME "$here/stop.sh" 2>&1) && wrong "a script ran without DESK_HOME"
 [[ $message == "desk: set DESK_HOME "* && $message != *$'\n'* ]] || wrong "unclear message: $message"
 passed "without DESK_HOME nothing runs"
@@ -73,7 +103,7 @@ if grep -rnE '/data/|/home/[a-z]+' "$here" --exclude-dir=guest --exclude=selftes
 passed "no path of one machine in the files"
 [ "$(bash -c '. "$1/lib.sh"; ulimit -Sc' _ "$here")" = 0 ] || wrong "a program that gets the key can leave a core dump"
 passed "no core dump of the programs that get the key"
-"$here/test/rules.py"
+desk_checks "$work/checks" "$here/test/rules.py"
 
 [ "$DESK_NO_START_HOURS" = "$callers_hours" ] || wrong "the checks changed the caller's hours"
 passed "the caller's hours still hold for the guests below"
@@ -200,7 +230,7 @@ tr '\0' '\n' < "/proc/$guest/cmdline" | grep -q 'dump-guest-core=off' || wrong "
 passed "the guest's memory: no swap, no core dump"
 [ "$(awk '/^Max file size/ {print $4}' "/proc/$guest/limits")" = 4294967296 ] || wrong "console.log can fill the disk"
 passed "no file of the guest grows over 4 GB"
-"$here/test/run.py" first "$work"
+desk_checks "$work/checks" "$here/test/run.py" first "$work"
 
 # Everything QEMU has open for writing on a disk: only the encrypted profile and the logs.
 for handle in /proc/"$guest"/fd/*; do
@@ -224,12 +254,12 @@ cp "$run"/*.log "$work/logs/"
 began=$(date +%s%N)
 start | sed 's/^/  /'
 second_start=$(seconds "$began")
-"$here/test/run.py" again "$work"
+desk_checks "$work/checks" "$here/test/run.py" again "$work"
 kill -9 "$(cat "$run/qemu.pid")"
 sleep 1
 "$here/stop.sh" --run "$run" | sed 's/^/  /'
 start | sed 's/^/  /'
-"$here/test/run.py" again "$work" | sed 's/second start/start after a crash/'
+desk_checks "$work/checks" "$here/test/run.py" again "$work" | sed 's/second start/start after a crash/'
 "$here/stop.sh" --run "$run" > /dev/null
 
 echo "== logs"
@@ -237,7 +267,9 @@ for secret in key password; do
   if grep -rqaF -f "$work/$secret" "$work/logs" "$run" "$work"/site*.log; then wrong "a log holds the $secret"; fi
 done
 passed "no log holds the key or the text of the password field"
+[ "$(desk_judged "$here")" = "$judged" ] || wrong "the image or the scripts changed during the run"
+count=$(grep -c '^  ok ' "$work/checks")
 disk=$(du -sm "$work" | cut -f1)
 rm -rf "$failure"
-echo "== PASSED  start $first_start s, second start $second_start s, stop $stop_time s, peak memory $memory GB," \
+echo "== PASSED to the end: $count checks; $judged; start $first_start s, second start $second_start s, stop $stop_time s, peak memory $memory GB," \
   "disk: image $(du -sm "$DESK_IMAGE" | cut -f1) MB, profile and logs $disk MB; free now $(desk_free_gb "$DESK_HOME") GB"

@@ -19,11 +19,21 @@ static char list_body[LIST_BODY_BYTES];
 static char list_long[400];
 static outcall_result list_result;
 
+static bool list_last_result(void) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    uint32_t count = gbp_pbench_outputs();
+    if (count == 0 || !gbp_pbench_output(count - 1u, &head, &payload)) return false;
+    if (head.kind != CHANNELS_OUTCALL_RESULT || head.len != sizeof list_result) return false;
+    memcpy(&list_result, payload, sizeof list_result);
+    return true;
+}
+
 static uint8_t list_answer(ctest_t *test, const char *ref, uint16_t status, const char *body) {
     outcall_answered answered = {.status = status, .exchanged = 1u};
     answered.go_seq = gbp_pbench_fold_go_ref(GBP_SERVICE, CHANNELS_OP_CHECK, GBP_PBENCH_CALL, ref);
     CHECK_EQ_I64(test, gbp_pbench_step_answered(&answered, core_str_from_cstr(body)), EVTEST_OK);
-    CHECK(test, gbp_pbench_result(&list_result));
+    CHECK(test, list_last_result());
     if (list_result.outcome != OUTCALL_OUTCOME_OK) return LIST_NOT_READ;
     return gbp_pbench_done_of(&list_result).check_verdict;
 }
@@ -47,18 +57,71 @@ static const char *list_row(const char *state, const char *created, const char *
     return row;
 }
 
+typedef struct list_state_row {
+    const char *state;
+    uint8_t after_send;
+    uint8_t known;
+} list_state_row;
+
+static const list_state_row list_states[7] = {
+    {"LIVE", CHANNELS_CHECK_PRESENT, CHANNELS_CHECK_PRESENT},
+    {"RECURRING", CHANNELS_CHECK_PRESENT, CHANNELS_CHECK_PRESENT},
+    {"PROCESSING", CHANNELS_CHECK_PRESENT, CHANNELS_CHECK_UNSURE},
+    {"SCHEDULED", CHANNELS_CHECK_PRESENT, CHANNELS_CHECK_UNSURE},
+    {"REJECTED", CHANNELS_CHECK_REJECTED_AFTER, CHANNELS_CHECK_REJECTED_AFTER},
+    {"LOCAL_POST_STATE_UNSPECIFIED", CHANNELS_CHECK_UNSURE, CHANNELS_CHECK_UNSURE},
+    {"BRAND_NEW", CHANNELS_CHECK_UNSURE, CHANNELS_CHECK_UNSURE}
+};
+
+static const char list_start[] = "{\"startDate\":{\"year\":2026,\"month\":2,\"day\":1},\"startTime\":{\"hours\":22,\"minutes\":0}}";
+
 static void t_gbp_list_every_state_is_read(ctest_t *test) {
-    static const char *const states[6] = {"LIVE", "PROCESSING", "SCHEDULED", "RECURRING", "LOCAL_POST_STATE_UNSPECIFIED", "BRAND_NEW"};
-    static const char start[] = "{\"startDate\":{\"year\":2026,\"month\":2,\"day\":1},\"startTime\":{\"hours\":22,\"minutes\":0}}";
     list_open(test);
-    for (uint32_t index = 0; index < 6u; index++) {
-        const char *row = list_row(states[index], "2026-01-31T20:05:10Z", start);
-        CHECK_EQ_U64(test, list_rows(test, row, ""), CHANNELS_CHECK_PRESENT);
-        row = list_row(states[index], "2026-01-31T19:59:59Z", start);
+    for (uint32_t index = 0; index < 7u; index++) {
+        const list_state_row *state = &list_states[index];
+        const char *row = list_row(state->state, "2026-01-31T20:05:10Z", list_start);
+        CHECK_EQ_U64(test, list_rows(test, row, ""), state->after_send);
+        CHECK_EQ_U64(test, list_rows(test, row, list_ours), state->after_send);
+        row = list_row(state->state, "2026-01-31T19:59:59Z", list_start);
         CHECK_EQ_U64(test, list_rows(test, row, ""), CHANNELS_CHECK_ABSENT);
         CHECK_EQ_U64(test, list_rows(test, row, list_ours), CHANNELS_CHECK_PRESENT);
         CHECK_EQ_U64(test, list_rows(test, list_ours, row), CHANNELS_CHECK_PRESENT);
     }
+}
+
+static void t_gbp_list_a_live_post_is_seen_only_when_it_is_online(ctest_t *test) {
+    list_open(test);
+    for (uint32_t index = 0; index < 7u; index++) {
+        const list_state_row *state = &list_states[index];
+        const char *row = list_row(state->state, "2026-01-31T20:05:10Z", list_start);
+        CHECK_EQ_U64(test, list_answer(test, "7000000000000000001", 200, row), state->known);
+        gbp_pbench_content()->pubs[0].state = EDITORIAL_PUB_LIVE_STATE;
+        CHECK_EQ_U64(test, list_rows(test, row, ""), state->known);
+        gbp_pbench_content()->pubs[0].state = EDITORIAL_PUB_UNKNOWN_STATE;
+        CHECK_EQ_U64(test, list_rows(test, row, ""), state->after_send);
+    }
+}
+
+static uint32_t list_refusals(void) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < gbp_pbench_outputs(); index++) {
+        if (gbp_pbench_output(index, &head, &payload) && head.kind == CHANNELS_REFUSAL_TEXT) found += 1u;
+    }
+    return found;
+}
+
+static void t_gbp_list_a_rejected_post_says_why(ctest_t *test) {
+    const char *row = list_row("REJECTED", "2026-01-31T20:05:10Z", list_start);
+    list_open(test);
+    CHECK_EQ_U64(test, list_rows(test, row, ""), CHANNELS_CHECK_REJECTED_AFTER);
+    CHECK_EQ_U64(test, list_refusals(), 1);
+    CHECK_EQ_U64(test, list_rows(test, list_ours, ""), CHANNELS_CHECK_PRESENT);
+    CHECK_EQ_U64(test, list_refusals(), 0);
+    gbp_pbench_content()->pubs[0].state = EDITORIAL_PUB_LIVE_STATE;
+    CHECK_EQ_U64(test, list_rows(test, row, ""), CHANNELS_CHECK_REJECTED_AFTER);
+    CHECK_EQ_U64(test, list_refusals(), 0);
 }
 
 static void t_gbp_list_a_broken_foreign_post_spoils_nothing(ctest_t *test) {
@@ -208,6 +271,8 @@ static void t_gbp_list_a_known_post_is_looked_at_by_name(ctest_t *test) {
 
 CTEST_SUITE("gbp_parse_list",
             {"every_state_is_read", t_gbp_list_every_state_is_read},
+            {"a_live_post_is_seen_only_when_it_is_online", t_gbp_list_a_live_post_is_seen_only_when_it_is_online},
+            {"a_rejected_post_says_why", t_gbp_list_a_rejected_post_says_why},
             {"a_broken_foreign_post_spoils_nothing", t_gbp_list_a_broken_foreign_post_spoils_nothing},
             {"a_long_foreign_post_spoils_nothing", t_gbp_list_a_long_foreign_post_spoils_nothing},
             {"the_same_title_on_another_day_or_hour_is_another_post",

@@ -12,11 +12,13 @@ c_library(
         "//systems/posting/editorial/failed_words:failed_words",
         "//systems/posting/editorial/live_words:live_words",
         "//systems/posting/editorial/lost_words:lost_words",
+        "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/missed_words:missed_words",
         "//systems/posting/editorial/need_words:need_words",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_missed:posting_missed",
         "//systems/posting/shared/posting_phase:posting_phase",
+        "//systems/posting/shared/posting_picture_form:posting_picture_form",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",

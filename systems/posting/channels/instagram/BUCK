@@ -11,6 +11,7 @@ c_library(
     ],
     deps = [
         "//lib/fmt/jutf8:jutf8",
+        "//systems/posting/shared/posting_picture_form:posting_picture_form",
     ],
     exported_deps = [
         "//lib/base/core:core",

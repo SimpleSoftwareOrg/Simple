@@ -66,8 +66,9 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - `tests/posting_flow_test.c` — drafting, approval, scheduling, simulated ticks, overdue, and restart refolds.
 - `tests/posting_token_system_test.c` — the Google channel fetches its token: the post, a change meanwhile, a side that is down,
   a restart, a lost answer, and the alert for each wrong key.
-- `tests/posting_watch_system_test.c` — the later look at a live Google post: a rejected draft leaves it watched, a withdrawal
-  ends the watch also with a newer draft, and a refused or lost deletion keeps its own alert until a person settles it.
+- `tests/posting_watch_system_test.c` — the later look at a live Google post: it fetches its token after a restart, a rejected
+  draft leaves it watched, a withdrawal ends the watch also with a newer draft, and a refused or lost deletion keeps its own
+  alert until a person settles it.
 - `tests/posting_drafting_test.c` — routed calendar events, stale vs refreshed drafts, withdraw and attention.
 - `tests/posting_e2e_api_test.c` — end-to-end API flows with scripted answers: `telegram` live (+ restart),
   switch off (+ restart), rate limit 429 (+ restart), content refusal reaching a person with far-side words,
@@ -97,6 +98,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - `tests/posting_gone_system_test.c` — a live post, two clean absent checks, its `pub_marks` gone mark, `where`
   showing it while the publication stays live, no resend on due paths, restart and replay, and the gone alert
   closed by a person withdraw.
+- `tests/posting_no_number_test.c` — a live post without a known number and a new text: `approve` is refused until the
+  number is given, then the text is put there by hand and no call leaves; a withdrawn post says how to go on until the second `withdraw`; a message deleted by hand is followed by one new post, and an alert is open all the while.
 - `tests/posting_follow_system_test.c` — end-to-end live edit via `CAN_EDIT`/`remote_id`, story change attention
   without follow edit, unsupported edit alert and new publication, cancel delete success on 404, cancel without
   delete alert and alert clear via withdraw, person withdraw delete, unknown outcome never repeated, and restart
@@ -119,6 +122,9 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   and `waiting_all`, planned again by a person over restarts with exactly one message, withdrawn, and a channel switched off.
 - `tests/posting_moved_system_test.c` — a live message whose channel got another destination, or can no longer delete: no call goes out and
   the alert leads a person to the end.
+- `tests/posting_message_rule_test.c` — two tables of eight rows, for the deletion and for the change of a live message: can the channel do
+  it, does the route still name the same place, did a person type the number. One row sends a call; in the other seven no call leaves and
+  Simple says that it has done nothing.
 - `tests/posting_refused_system_test.c` — the channel refuses to change or delete a live message (403): the channel goes on, the alert and
   `show` name the step, `withdraw` asks once more, and `resolve` "online" closes a refused change only.
 - `tests/posting_way_out_system_test.c` — every state in which a person is asked has a named step that leads out of it.

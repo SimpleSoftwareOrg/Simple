@@ -5,7 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["pub_follow.h"] + glob(["src/*.h"]),
     deps = [
-        "//systems/posting/editorial/sent_place:sent_place",
+        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/week_batch:week_batch",
     ],
@@ -15,8 +15,11 @@ c_library(
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/posts:posts",
+        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
         "//systems/posting/editorial/publications:publications",
+        "//systems/posting/editorial/sent_place:sent_place",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
@@ -82,8 +85,26 @@ c_test(
 )
 
 c_test(
+    name = "pub_follow_person_test",
+    srcs = ["tests/pub_follow_person_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "pub_follow_offer_test",
     srcs = ["tests/pub_follow_offer_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "pub_follow_found_test",
+    srcs = ["tests/pub_follow_found_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "pub_follow_release_test",
+    srcs = ["tests/pub_follow_release_test.c"],
     deps = [":bench"],
 )
 
@@ -97,4 +118,16 @@ c_fuzz(
     name = "pub_follow_fuzz",
     srcs = ["tests/pub_follow_fuzz.c"],
     deps = [":pub_follow"],
+)
+
+c_test(
+    name = "pub_follow_number_test",
+    srcs = ["tests/pub_follow_number_test.c"],
+    deps = [":pub_follow"],
+)
+
+c_test(
+    name = "pub_follow_left_test",
+    srcs = ["tests/pub_follow_left_test.c"],
+    deps = [":bench"],
 )

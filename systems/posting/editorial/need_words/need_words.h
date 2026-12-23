@@ -6,6 +6,7 @@
 
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
+#include "systems/posting/editorial/posting_when/posting_when.h"
 
 enum {
     NEED_WORDS_NOTHING = 0,
@@ -29,6 +30,7 @@ typedef struct need_words_post {
     uint8_t no_event;
     uint8_t reserved[3];
     const char *picture_refused;
+    const char *picture_format;
 } need_words_post;
 
 typedef struct need_words_drafts {
@@ -45,5 +47,6 @@ const char *need_words_do(uint8_t need);
 bool need_words_lacks_picture(uint8_t need);
 const char *need_words_pack(bool event_ahead);
 void need_words_put_drafts(posting_view_buf *buf, const need_words_drafts *drafts);
+void need_words_refuse_pictures(posting_view_buf *buf, const need_words_post *post, const posting_when_place *place);
 
 #endif

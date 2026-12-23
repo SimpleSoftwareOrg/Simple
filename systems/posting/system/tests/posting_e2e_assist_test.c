@@ -62,7 +62,7 @@ static void t_desk_channel_opened_claimed_reported_live(ctest_t *test) {
     rec = publications_by_id(posting_bench_pubs(&bench), pub_id);
     CHECK(test, rec != NULL);
     CHECK_EQ_U64(test, rec->state, 3u);
-    CHECK_EQ_U64(test, rec->confirmed, 1u);
+    CHECK_EQ_U64(test, rec->confirmed, 0u);
     CHECK(test, core_str_eq(publications_url(posting_bench_pubs(&bench), rec), core_str_from_cstr(url)));
 }
 
