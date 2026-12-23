@@ -309,6 +309,16 @@ static void t_telegram_refusal_name_and_number_are_one_chat(ctest_t *test) {
     CHECK(test, !telegram_request_message_id_text(core_str_from_cstr(":42"), name, &message_id));
 }
 
+static void t_telegram_refusal_an_unknown_account_takes_no_key(ctest_t *test) {
+    static const uint8_t unknown[] = {0, 3, 255};
+    outcall_go event = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    telegram_refusal_default_content(&telegram_refusal_content);
+    for (size_t index = 0; index < sizeof unknown / sizeof unknown[0]; index++) {
+        telegram_refusal_content.account = unknown[index];
+        telegram_refusal_expect(test, &telegram_refusal_content, &event, CHANNELS_REFUSE_BAD_ROUTE);
+    }
+}
+
 static void t_telegram_refusal_moved_message_is_neither_edited_nor_deleted(ctest_t *test) {
     static const uint16_t changes[] = {CHANNELS_OP_EDIT, CHANNELS_OP_DELETE};
     outcall_go event;
@@ -362,6 +372,7 @@ static void t_telegram_refusal_count_utf16_refusals(ctest_t *test) {
 }
 
 CTEST_SUITE("telegram_request_refusal",
+            {"an_unknown_account_takes_no_key", t_telegram_refusal_an_unknown_account_takes_no_key},
             {"request_build_null_built", t_telegram_refusal_request_build_null_built},
             {"request_build_null_arguments", t_telegram_refusal_request_build_null_arguments},
             {"request_build_unbound_work", t_telegram_refusal_request_build_unbound_work},

@@ -25,6 +25,7 @@ The seven texts of an event are checked and cut out by `../posting_event_texts`,
   stand where the route points now, or nobody knows. A codec asks `message_moved` right before an edit or a deletion; it means nothing for a send
   - `posting_route` decides which route fits, for the event as it is now: its brand, extra brands, kind and whether it has a name.
     Only when the event is not held do the brand and kind written in the post decide.
+- `account`: 1 when the channel works with its test account, 2 with its live account. The codec takes the key of that account and never the other
 - `story`: `1` when a matching enabled route's `editorial.route_story_set` is 1, or its explicit 0/1 override is absent and the channel default (`route_id = 0`) is 1; `0` otherwise
 - `remote_id`: stored from `editorial.pub_live` when available
 - `event_slug`: the newest `calendar.event_slugged` text (at most 56 bytes), empty until one is folded
@@ -64,7 +65,12 @@ A desk run counts from the moment a worker holds it, because nobody can tell whe
 (`posting_content_without_number`). An approval would then replace nothing, or make a second message, so the cause is
 `POSTING_APPROVAL_NO_NUMBER` until `resolve` gets the number or hears that the message is gone. In the second case
 `editorial.pub_follow_closed` marks the publication as closed, the post counts as not online, and the next approval is for a new post.
+A change that is closed as `SUPERSEDED` while nothing newer is online went into a message that is being deleted: the post counts as
+not online as well.
 A confirmed `editorial.pub_live` by the system opens it again: the old message is online, so nothing new may go out beside it.
+
+While an older text of the post is online (`older_live`) and the channel cannot edit it, `send_why` is `POSTING_APPROVAL_OLD_ONLINE`: a
+send now would be a second message, whoever asks for it. It ends when the post is withdrawn or its message is deleted.
 
 A post whose text is empty, or holds nothing anybody can see (`posting_utf8_says_something`), does not go out: the cause is
 `POSTING_APPROVAL_NO_TEXT` in `route_why`, when no picture problem holds the post already, and in `send_why` and `edit_why`
@@ -75,6 +81,9 @@ route's form has an empty `parts` list, was made without a text on purpose.
 `posting_content_sent_place(state, pub_id)` gives the place a publication was sent to, or `NULL` when it is not known.
 `posting_content_place_held(state, pub_id)` answers whether the route of its post still names that place. It compares the ids, so a
 place that was changed and changed back holds again, whatever was approved in between. Not known counts as not held. Without this a number that a person gives for an old message would be read as a message of the new chat.
+`posting_content_is_beside_live(state, post_id)` answers whether an older revision of the post is online. Its new text either changes
+that message or, without the edit right, is not sent while it is there. The weekly batch asks it, so such a text neither waits for the
+week nor holds it up, and no time is proposed for it.
 
 `sent_again` is set when a publication whose answer was lost is made due again, and when a
 person says that a post counted as online is gone. A new revision keeps it. From then on `send_why` is
@@ -180,6 +189,11 @@ longer matches, and an unknown event does not hold, so `approved` is 0 and chann
 override (`route_id` 1..64) or channel default (`0`). `posting_content_route_story_of` returns 1 for a story setting
 with route precedence over channel default, 0 for explicit false or unset/out-of-range, and invalid events bump
 `unapplied`.
+
+`editorial.channel_account` (8 B: `channel` 1..16, `account` 1 test or 2 live, zero `reserved[6]`) says which account of the service the
+channel works with. A channel without it works with its live account, as every channel did before the entry existed. The test account is
+part of the place of `posting_route`. So a post approved for one account does not go to the other (`place_moved`, a new approval is
+needed), and a message of one account is neither edited nor deleted with the other's key (`message_moved`).
 
 ## Limits and failure cases
 

@@ -35,6 +35,7 @@ static bool holds_the_message(const pub_follow_action *item) {
 bool pub_follow_is_overtaken(const pub_follow_state *state, const pub_follow_action *landed, core_str_t number) {
     const uint32_t count = pub_follow_count(state);
     if (landed_elsewhere(landed, number)) return false;
+    if (pub_follow_deletion_waits(state, landed->old_pub_id, landed->channel)) return true;
     if (pub_follow_mark_for(state, landed->pub_id, landed->channel) != NULL) return false;
     for (uint32_t index = 0; index < count; index++) {
         const pub_follow_action *item = &state->actions[index];

@@ -9,6 +9,8 @@ static const char bot_one[] = "123456:fakefakefakefakefakefakefakefake01";
 static const char bot_one_again[] = "123456:fakefakefakefakefakefakefakefake02";
 static const char bot_two[] = "1234567:fakefakefakefakefakefakefakefake03";
 
+static const char bot_three[] = "12345678:fakefakefakefakefakefakefakefake04";
+
 static const keybook_rule twin_rules[] = {
     {TWIN_TEST, 1, KEYBOOK_FORM_BOT_TOKEN, KEYBOOK_ACCOUNT_TEST, "BOT_TEST", {"api.example.com", NULL, NULL, NULL}, "Bot", "Token", "paste"},
     {TWIN_LIVE, 1, KEYBOOK_FORM_BOT_TOKEN, KEYBOOK_ACCOUNT_LIVE, "BOT_LIVE", {"api.example.com", NULL, NULL, NULL}, "Bot", "Token", "paste"},
@@ -18,6 +20,9 @@ static const keybook_rule twin_rules[] = {
 
 static const char twin_file[] = "BOT_LIVE=123456:fakefakefakefakefakefakefakefake01\nBOT_LIVE_HOSTS=api.example.com\n"
                                 "BOT_STAFF=123456:fakefakefakefakefakefakefakefake02\nBOT_STAFF_HOSTS=api.example.com\n";
+static const char twin_three[] = "BOT_LIVE=123456:fakefakefakefakefakefakefakefake01\nBOT_LIVE_HOSTS=api.example.com\n"
+                                 "BOT_TEST=123456:fakefakefakefakefakefakefakefake02\nBOT_TEST_HOSTS=api.example.com\n"
+                                 "BOT_STAFF=123456:fakefakefakefakefakefakefakefake05\nBOT_STAFF_HOSTS=api.example.com\n";
 static const char twin_host[] = "api.example.com";
 
 static core_str_t twin_given(const char *name) {
@@ -49,7 +54,29 @@ static void t_secrets_the_staff_bot_is_a_bot_of_its_own(ctest_t *test) {
     CHECK(test, !kit_store_holds(bot_one_again));
     CHECK_EQ_I64(test, book_kit_set(TWIN_STAFF, bot_two), SECRETS_KEY_OK);
     CHECK_EQ_I64(test, book_kit_set(TWIN_TEST, bot_two), SECRETS_KEY_E_TWIN);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_TEST, bot_one), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, book_kit_set(TWIN_TEST, bot_three), SECRETS_KEY_OK);
+}
+
+static void t_secrets_the_test_bot_is_not_the_live_bot(ctest_t *test) {
+    CHECK(test, twin_open("NOTHING=fake\n"));
+    CHECK_EQ_I64(test, book_kit_set(TWIN_LIVE, bot_one), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, book_kit_set(TWIN_TEST, bot_one_again), SECRETS_KEY_E_TWIN);
+    CHECK_EQ_I64(test, book_kit_set(TWIN_TEST, bot_two), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, book_kit_set(TWIN_LIVE, bot_two), SECRETS_KEY_E_TWIN);
+    CHECK(test, core_str_eq(twin_given("BOT_LIVE"), core_str_from_cstr(bot_one)));
+    CHECK(test, core_str_eq(twin_given("BOT_TEST"), core_str_from_cstr(bot_two)));
+}
+
+static void t_secrets_equal_bots_in_the_file_leave_the_live_one(ctest_t *test) {
+    CHECK(test, twin_open(twin_three));
+    CHECK(test, core_str_eq(twin_given("BOT_LIVE"), core_str_from_cstr(bot_one)));
+    CHECK_EQ_U64(test, twin_given("BOT_TEST").len, 0u);
+    CHECK_EQ_U64(test, twin_given("BOT_STAFF").len, 0u);
+    CHECK_EQ_I64(test, book_kit_set(TWIN_LIVE, bot_two), SECRETS_KEY_OK);
+    CHECK_EQ_U64(test, twin_given("BOT_TEST").len, sizeof bot_one_again - 1u);
+    CHECK_EQ_U64(test, twin_given("BOT_STAFF").len, 0u);
+    CHECK_EQ_I64(test, book_kit_set(TWIN_STAFF, bot_three), SECRETS_KEY_OK);
+    CHECK(test, core_str_eq(twin_given("BOT_STAFF"), core_str_from_cstr(bot_three)));
 }
 
 static void t_secrets_a_previous_value_cannot_bring_the_twin_back(ctest_t *test) {
@@ -110,7 +137,7 @@ static void t_secrets_a_removed_key_cannot_bring_the_twin_of_the_file_back(ctest
     CHECK(test, twin_open(twin_file));
     CHECK_EQ_I64(test, book_kit_set(TWIN_LIVE, bot_two), SECRETS_KEY_OK);
     CHECK(test, core_str_eq(twin_given("BOT_STAFF"), core_str_from_cstr(bot_one_again)));
-    CHECK_EQ_I64(test, book_kit_set(TWIN_TEST, bot_two), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, book_kit_set(TWIN_TEST, bot_three), SECRETS_KEY_OK);
     CHECK_EQ_I64(test, book_kit_apply(SECRETS_KEY_REMOVE, TWIN_LIVE, ""), SECRETS_KEY_OK);
     CHECK_EQ_U64(test, twin_given("BOT_LIVE").len, 0u);
     CHECK(test, core_str_eq(twin_given("BOT_STAFF"), core_str_from_cstr(bot_one_again)));
@@ -118,6 +145,8 @@ static void t_secrets_a_removed_key_cannot_bring_the_twin_of_the_file_back(ctest
 
 CTEST_SUITE("secrets_twin",
             {"the_staff_bot_is_a_bot_of_its_own", t_secrets_the_staff_bot_is_a_bot_of_its_own},
+            {"the_test_bot_is_not_the_live_bot", t_secrets_the_test_bot_is_not_the_live_bot},
+            {"equal_bots_in_the_file_leave_the_live_one", t_secrets_equal_bots_in_the_file_leave_the_live_one},
             {"a_previous_value_cannot_bring_the_twin_back", t_secrets_a_previous_value_cannot_bring_the_twin_back},
             {"a_key_in_the_file_counts_too", t_secrets_a_key_in_the_file_counts_too},
             {"other_forms_are_not_compared", t_secrets_other_forms_are_not_compared},

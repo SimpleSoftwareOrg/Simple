@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/answer_words/answer_words.h"
+#include "systems/posting/editorial/edit_fact/edit_fact.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
 static uint8_t check_rules_for_post(const posting_ask_run *run, const posts_entry *entry) {
@@ -123,9 +124,9 @@ static bool draft_again(const posting_ask_run *run, const uint8_t post_id[EDITOR
     if (entry == NULL) return false;
     *draft = (editorial_post_drafted){.revision = entry->revision + 1u, .editor = run->call->ticket.person,
                                       .text_bytes = entry->text_bytes, .image_count = entry->image_count};
-    posting_ask_copy_identity(draft, entry);
+    edit_fact_copy_identity(draft, entry);
     memcpy(draft->images, entry->images, EDITORIAL_IMAGES_BYTES);
-    posting_ask_pack_edit(&wanted, draft);
+    edit_fact_pack(&wanted, draft);
     tail = posting_ask_emit_edit_wanted(run->out, &wanted, draft->text_bytes);
     if (tail == NULL) return false;
     if (text.len > 0) memcpy(tail, text.ptr, text.len);

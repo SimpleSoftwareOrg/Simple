@@ -1,7 +1,7 @@
 # posting.editorial catalog
 
 The catalog of the `editorial` subsystem of `systems/posting` (system 7, scope 1, kinds from 4096).
-It has 73 entries and lists the `clock`, `call`, `declare`, and `io` libraries.
+It has 74 entries and lists the `clock`, `call`, `declare`, and `io` libraries.
 Entries 0..15 are the original fact entries, unchanged in index, name, and bytes.
 Entries 16..38 are external request, report, rule-setting, and missed-window entries.
 Entries 39..40 are internal handoff entries inside `editorial` so `posts` checks post state before `schedule` and
@@ -22,6 +22,8 @@ external) for the form of a route's posts, a channel's picture prefix and the pi
 `posting_content` fold `editorial.post_images_set`; no module folds the other two yet.
 Entries 70..72 append `editorial.notices_set`, `editorial.notice_wanted` (both external) and `editorial.notices_told`
 (internal) for `notices`, the messages that tell people about open alerts.
+Entry 73 appends `editorial.channel_account` (external): whether a channel works with its test account (1) or its live account (2).
+A channel without the entry works with its live account.
 
 Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) and
 [docs/posting/channels.md](../../../../docs/posting/channels.md).
@@ -103,6 +105,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | 70 | 4166 | `editorial.notices_set` | external | 24 | none | 56 |
 | 71 | 4167 | `editorial.notice_wanted` | external | 16 | text 1,200 | 1,248 |
 | 72 | 4168 | `editorial.notices_told` | internal | 8 | up to 512 rows of 40: 20,480 | 20,520 |
+| 73 | 4169 | `editorial.channel_account` | external | 8 | none | 40 |
 
 ## Decisions
 

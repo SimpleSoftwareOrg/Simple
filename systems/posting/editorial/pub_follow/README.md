@@ -15,7 +15,7 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 | folds | `editorial.pub_follow_op`, `editorial.pub_follow_alert`, `editorial.pub_follow_closed`, `editorial.pub_live`,
   `editorial.pub_failed`, `editorial.pub_unknown`, `channels.started`, `channels.ended` |
 | reads | `editorial.publications`, `editorial.posts`, `editorial.drafting`, `posting.content`,
-  `editorial.pub_follow`, `editorial.rules`, `editorial.week_batch` |
+  `editorial.pub_follow` |
 | state | 4,096 actions (216 B each), 4,096 marks (32 B each), counts and `dropped` |
 | scratch | `pub_follow_scratch` (8,872 B) for the draft made by `drafting_build` (text, pictures, hash) and one `editorial.edit_wanted` request |
 
@@ -60,9 +60,9 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   An edit that nobody wants any more ends without an alert. A refusal that comes after the deletion was left to a person or closed changes nothing.
 - Going back to a build before `PLACE_MOVED` and `CHANGE_REFUSED`: that build does not know the way from `failed` to `live`, so after a
   `resolve` "online" of a refused edit its `withdraw` deletes nothing. Do not go back once a real channel is on.
-- `editorial.post_approved` for an edit waits while the weekly batch rule holds that channel week by another
-  blocking draft; `editorial.week_batch_released` only asks for a tick (`editorial.clock.wake`, one second), so that a step that
-  releases many batches stays small. The next `editorial.clock.tick` checks everything anew and emits one pending edit, also for an old
+- `editorial.post_approved` for an edit asks for the edit at once; the weekly batch rule never holds it (`../week_batch`).
+  `editorial.week_batch_released` only asks for a tick (`editorial.clock.wake`, one second), for an edit that an older build held.
+  The next `editorial.clock.tick` checks everything anew and emits one pending edit, also for an old
   post that a person was told about because it is online after all, as long as the new text was never sent as a post of its own. While
   another edit waits it asks for one more tick, unless the actions are full. The first tick after a start does the same, so a restart
   between the two loses nothing.
@@ -71,10 +71,15 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   names the same old publication names the one that landed instead, so each landing closes exactly the one before it. When a correction is
   found online after a newer one was applied (or its deletion was asked), `pub_follow_closed` `SUPERSEDED` names the late one itself. An
   answer with the number of another message changes neither.
+- **A lost correction ends with its message** (`src/pub_follow_lost.c`). `pub_follow_lost_is_moot` is true for an unclear publication that has
+  a `WITHDRAWN` mark, whose `EDIT` action names an old publication with one, or whose message (by its number) went with a later
+  correction. Nobody has to answer for it any more: the lists, `show`, `where` and `resolve` ask `pub_follow_is_unclear`. The publication itself keeps its state, because nobody learned how the call ended.
 - `editorial.post_withdrawn` visits every live publication of the withdrawn post. When `CAN_DELETE` is set on an
   API channel and the old remote id is valid it emits `editorial.pub_follow_op` operation `DELETE`; otherwise it
   emits `editorial.pub_follow_alert` with `PERSON`, `REMOVED`, or `CANCELLED`. A deletion is asked once: a publication with a mark, with
-  a `DELETE` action, or already left to a person by a withdrawal is passed over. An edit never stops the deletion, whatever became of it,
+  a `DELETE` action, or already left to a person by a withdrawal is not asked again. When such a message still waits for a person (no
+  mark; the deletion failed, was given up or was never possible), every further withdrawal emits its alert again: the withdrawal closes
+  the alerts of the post, and nothing else would name the message that is still online. A lost or running deletion is passed over. An edit never stops the deletion, whatever became of it,
   and neither does the alert of a refused edit. When the publication holds no message id, the id of its edit is used.
 - **A message whose number a person typed is neither changed nor deleted** (`pub_follow_number_is_typed`): Simple did not look whether the
   number is right, and it may be a message of somebody else. An approved change becomes a refused one without a call: `pub_due`,
@@ -110,6 +115,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   and `CONTENT_REFUSED` emits `editorial.pub_follow_alert` reason `FAILED` for a deletion, `CHANGE_REFUSED` for an edit. Neither is
   asked again by itself. `AUTH_REFUSED` changes nothing: the edit or
   delete stays queued in `chan_sync` and goes out after a person switches the channel on.
+  While the deletion of that old message waits or is out (`pub_follow_deletion_waits`), the change itself is closed instead: the
+  message is on its way down, the old publication keeps its deletion, and no second one is asked.
 - `editorial.pub_live` on a desk channel for a post that went stale or got a newer revision, or whose event
   was cancelled, moved or removed meanwhile, emits `editorial.pub_follow_alert` (`src/pub_follow_late.c`): the desk
   submitted it before it heard of the change, so something is online. A follow record that already exists is not repeated.

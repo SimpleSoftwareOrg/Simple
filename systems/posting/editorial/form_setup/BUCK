@@ -14,6 +14,7 @@ c_library(
 c_library(
     name = "form_setup",
     srcs = [
+        "src/form_setup_account.c",
         "src/form_setup_glue.c",
         "src/form_setup_image.c",
         "src/form_setup_limits.c",
@@ -30,6 +31,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
+        "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/draft_form:draft_form",
         "//systems/posting/editorial/drafting:drafting",
@@ -67,6 +69,12 @@ c_library(
 c_test(
     name = "form_setup_route_test",
     srcs = ["tests/form_setup_route_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "form_setup_account_test",
+    srcs = ["tests/form_setup_account_test.c"],
     deps = [":bench"],
 )
 

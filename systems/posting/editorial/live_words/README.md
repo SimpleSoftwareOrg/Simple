@@ -13,7 +13,8 @@ The step that helps when the event of a live post changed. No state, no events, 
 While that refused text is the approved one, `../posting_facts` names `resolve` instead: correct it by hand, or take it down.
 
 `live_words_left` and `live_words_left_do` are for an old post that is online after a person had said it is not: the reason, for one or
-for two posts, and the step while the new text has not gone out.
+for two posts, and the step while the new text has not gone out. After the start, on a channel that cannot change the post, that step names no
+new post: correct it by hand, or take it down; else the row ends with the event.
 
 "By hand" appears only where the channel cannot delete a post either, or where a person typed the number of the message (`is_typed`):
 Simple never changes or deletes such a message, and `live_words_typed_change` says so when its new text was approved.

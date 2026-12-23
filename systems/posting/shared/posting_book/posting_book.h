@@ -104,7 +104,8 @@ typedef struct posting_book_words {
     uint32_t title_bytes;
     uint8_t has_title;
     uint8_t has_start;
-    uint8_t reserved[2];
+    uint8_t is_test;
+    uint8_t reserved;
 } posting_book_words;
 
 typedef struct posting_book_pub {

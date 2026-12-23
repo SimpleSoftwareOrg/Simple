@@ -319,7 +319,23 @@ static void t_an_edit_of_an_approved_post_names_the_way(ctest_t *test) {
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, PERSON_OWN));
 }
 
+static void t_an_approved_correction_is_not_held_for_the_week(ctest_t *test) {
+    const editorial_rule_week_batch rule = {.channel = 1, .enabled = 1};
+    const posting_bench_call other = {.num = 77u, .rev = 1u, .person = 7u, .text = "Other night", .actor = EDITORIAL_ORIGIN_PERSON};
+    person_go_live_on(test, PERSON_CAN_EDIT | PERSON_CAN_DELETE);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_WEEK_BATCH_SET, &rule, sizeof rule), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_draft(approval_kit_bench(), &other), EVSTEP_DONE);
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_EDIT, PERSON_OWN_RETIMED));
+    CHECK(test, place_kit_drafted_approve(test));
+    CHECK(test, approval_kit_says("it changes the post that is live"));
+    CHECK(test, !approval_kit_says("held for the week"));
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 2u);
+    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "/editMessage"));
+}
+
 CTEST_SUITE("posting_follow_person",
+            {"an_approved_correction_is_not_held_for_the_week", t_an_approved_correction_is_not_held_for_the_week},
             {"a_moved_start_keeps_the_words_of_a_person", t_a_moved_start_keeps_the_words_of_a_person},
             {"nothing_goes_out_before_the_choice", t_nothing_goes_out_before_the_choice},
             {"the_own_words_go_out_with_the_new_time", t_the_own_words_go_out_with_the_new_time},

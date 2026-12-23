@@ -122,7 +122,7 @@ Do steps 1 through 10 in order.
    Refusal: `Refused: provide missed_limit_s (60..604800) or planning_window_days (1..365).`.
    `posting_rule_set` takes `kind` in `zone`, `cadence`, `quiet_date_add`, `quiet_date_remove`, `term_add`,
    `term_remove`, `slot_set`, `slot_remove`, `week_batch_add`, `week_batch_remove`, `route_story`, `route_form`, `image_form`,
-   `notices`.
+   `test_account`, `notices`.
    `route_form` sets how the drafts of one route look; the answer says it in words, and `setup_show` names it under the route
    (`as before` without one). `parts` take `title`, `date`, `short`, `full`, `lineup`, `dress`, `prices`; `date_style` is `short` or `long`; parts need `title` or `date`;
    `lang_two`, `text_max_chars` and `variants` are optional (a length is 0 or at least 80, with two languages 167). More pictures or a longer text than the channel takes are refused.
@@ -133,6 +133,20 @@ Do steps 1 through 10 in order.
    `jpeg/poster/one.webp.jpeg`. First make sure that the picture host answers there with a JPEG; Simple does not look. Any other `*` is refused.
    Without a prefix, Telegram and Google take only `.jpg`, `.jpeg` and `.png`, Facebook also `.gif`, `.bmp` and `.tiff`, and Instagram only
    `.jpg` and `.jpeg`: a `.webp` is refused before the approval. An address without a known ending passes, and `show` says so.
+   `test_account` says which bot a Telegram channel posts with: `{"kind":"test_account","channel":1,"enabled":true}` is the test bot
+   (`TELEGRAM_BOT_TOKEN_TEST`), `false` the live bot (`TELEGRAM_BOT_TOKEN`). Without this setting it is the live bot. A missing key is never
+   replaced by the other one: nothing goes out, and the channel stops as `not configured`. `setup_show` has `account=TEST`, `waiting` and
+   `where` have `bot=TEST`, and `show` and the answer of `approve` end the place with `with the TEST bot`; the live bot is not named.
+   Two channels, one for each bot, are the usual way: the test bot in a test chat, the live bot in the real one. To change the bot of one
+   channel: switch the channel off, save the key of the new bot on the key page, add that bot to the chat as an administrator, set
+   `test_account`, approve the posts again, switch the channel on. The setting is refused while posts of the channel wait for their time, are being
+   sent, have a lost answer, or are online before their event: one bot cannot change or delete the messages of another. The answer names
+   the first of these posts; withdraw it, or wait until the event has begun (a post without an event
+   counts until it is withdrawn). A post approved for one bot needs a new approval for the other, and
+   `approve` refuses a `content_hash` that was shown before the change: call `show` again. **Before the server goes back to a build from
+   before this setting, switch every channel with `account=TEST` off:** that build does not know the mark and would post with the live bot. The live
+   bot, the test bot and the staff bot must be three bots: the key page refuses the same bot twice, and of two equal ones in the
+   credentials file only the first of live, test, staff gets its key.
    `notices` is about the messages that tell people of open alerts in a private Telegram group of the staff. **They are off until
    an owner switches them on.** First make a bot of its own, add it to the group and enter its key as `TELEGRAM_STAFF_BOT_TOKEN`;
    then `{"kind":"notices","chat":"-1001234567890","enabled":true}` with the number of the group. A group in which posts go out is
@@ -194,7 +208,7 @@ Do steps 1 through 10 in order.
 
 | Channel (`service`) | Secret names (`CRED_SECRET`) | Identity fallbacks (`CRED_IDENTITY`) | Permission note in README |
 |---|---|---|---|
-| `telegram` (1) | `TELEGRAM_BOT_TOKEN` | none (uses route id kind `1`) | Not named; must call send/edit/delete |
+| `telegram` (1) | `TELEGRAM_BOT_TOKEN`; with the test bot `TELEGRAM_BOT_TOKEN_TEST` | none (uses route id kind `1`) | Not named; must call send/edit/delete |
 | `viber` (2) | `VIBER_AUTH_TOKEN` | none (uses route id kind `5`) | Super-admin `member_id`; JPEG only; `.jpg`/`.jpeg` URL; image size not checked |
 | `gbp` (3) | `GBP_CLIENT_ID`, `GBP_CLIENT_SECRET`, `GBP_REFRESH_TOKEN` | `GBP_ACCOUNT_ID`, `GBP_LOCATION_ID` | Not named; must call localPosts + refresh |
 | `facebook` (4) | `FACEBOOK_PAGE_TOKEN` | `FACEBOOK_PAGE_ID` | Not named; Page token for feed/photos/delete |
@@ -390,6 +404,9 @@ goes out only when a person then calls `schedule` with `at`.
 **Weekly batch:** with `rule_set`, kind `week_batch_add`, the approved posts of one channel and week wait for each other:
 
 - They are planned together, by the channel's rhythm, when the last draft of that week is approved or withdrawn.
+- A correction of a post that is live is not part of this: a waiting or stale correction holds up no other post, and an approved
+  one changes the post at once. On a channel that cannot change a post, the new text holds up nothing while the
+  old post is online; after `withdraw` it is a new post and waits like any other.
 - The latest time is the start of the week's first event minus the channel's lead. A post approved before it goes out then,
   unless its event has started, the day is quiet or full, or the channel has no rhythm. Such a post stays approved and
   unplanned, and the alert `week_batch_incomplete` counts it.
@@ -468,7 +485,8 @@ Else `alerts` has a `pub_attention` row with the message's address, and a person
 cancelled or removed while the post is being sent.
 
 **A post that Simple has corrected** is deleted like any other when it is withdrawn or its event is cancelled. While a correction
-is being sent, the deletion waits for its end and then follows by itself.
+is being sent, the deletion waits for its end and then follows by itself. That stays so when somebody writes a new text in between:
+`show` says that the message is being taken down, it is deleted once, and the new text goes out as a new post after its approval.
 
 ### When the channel's answer was lost
 
@@ -506,6 +524,8 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
   is. Here `not_online` means only that the change did not arrive, not that the post is gone: it still counts as online, with its old text.
   `send_again` is refused. After `not_online`, `edit` and `approve` send the new text once more, until the event is over. Until then `show`
   and `where` say `the old version, the change did not arrive`, and which start the message names if it is another one than now.
+  Once the message itself is gone (deleted by Simple after `withdraw`, or by a person who said so), the question is settled: the
+  alert closes, and `resolve` answers that nothing changed.
 - **A deletion whose answer was lost** has an alert with `action=withdraw post_id=...`: look at the channel. If the old
   message is still there, delete it by hand, then call `withdraw` once more. That closes the alert on your word: Simple deletes
   nothing with this call, and its answer says so. Until then `edit` refuses a new text. A text that was written meanwhile and not
@@ -586,7 +606,8 @@ An approved or planned post cannot be edited. Call `withdraw` first, then `edit`
 **When a draft would go out:** `show` has a line `proposed: Sunday, 24 January 2027 at 09:00, when it is approved and then scheduled`,
 and the draft's row in `waiting` and `alerts` has `proposed=<date and time>`. It is the time that `schedule` without a time gives. On a channel with the
 weekly batch it is the time that `approve` gives, or `with the week's batch, at the latest on ...`. The time is a proposal: another
-post can take the day first. Without a rhythm there is no proposal.
+post can take the day first. Without a rhythm there is no proposal. A correction of a live post has none either: it goes out on the approval,
+or not at all while the old post is online on a channel that cannot change it.
 
 **Groups of `waiting_all`:** each row of `waiting` is in one group, so the counts of these groups add up to the number that `waiting` names:
 `pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `no_time` (approved, without a
@@ -648,6 +669,7 @@ is refused with the way to the new one.
 - Simple changes only a message whose number it noted itself. When the number was typed by hand, when a later look did not find the post, or when
   the channel cannot change a message (Instagram, Viber), nothing is sent: correct it by hand in the channel. Before the start such a
   post can also be replaced: `withdraw`, `edit`, `approve`, `schedule`. After the start no new post goes out.
+  Until the old post is withdrawn, `schedule` is refused and no plan sends the new text beside it.
 - When the event changed while a person's text waited, that text is kept, and `show` says so; read it again before you approve.
 
 **A live post and its picture.** `show` says `online: ...`: what is online stays as it is, and nothing has to be done unless the text

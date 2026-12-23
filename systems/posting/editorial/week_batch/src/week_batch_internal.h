@@ -38,6 +38,7 @@ typedef struct week_batch_override {
 typedef struct week_batch_scan_ctx {
     const posts_state *posts;
     const rules_state *rules;
+    const posting_content_state *content;
     const week_batch_override *override;
 } week_batch_scan_ctx;
 
@@ -102,7 +103,7 @@ typedef struct week_batch_eval {
 void week_batch_note_unapplied(week_batch_state *state);
 bool week_batch_time_utc(int64_t time_us, int64_t *out_utc);
 bool week_batch_rule_on(const rules_state *rules, const week_batch_override *override, uint8_t channel);
-uint8_t week_batch_effective_state(const week_batch_override *override, const posts_entry *entry);
+uint8_t week_batch_effective_state(const week_batch_scan_ctx *scan, const posts_entry *entry);
 int64_t week_batch_effective_approved_us(const week_batch_override *override, const posts_entry *entry, int64_t now_us);
 bool week_batch_group_scan(const week_batch_scan_ctx *scan, uint8_t channel, int32_t week_day, week_batch_group *group);
 bool week_batch_entry_group(const week_batch_scan_ctx *scan, const posts_entry *entry, week_batch_group *group);
@@ -121,6 +122,7 @@ void week_batch_run(week_batch_eval *eval);
 const posts_state *week_batch_read_posts(const ev_view *view);
 const rules_state *week_batch_read_rules(const ev_view *view);
 const week_batch_state *week_batch_read_state(const ev_view *view);
+const posting_content_state *week_batch_read_content(const ev_view *view);
 
 void week_batch_state_on_released(void *state, const ev_head *head, const editorial_week_batch_released *event);
 void week_batch_state_on_clock_tick(void *state, const ev_head *head, const clock_tick *event);

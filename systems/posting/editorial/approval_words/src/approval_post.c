@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
@@ -28,18 +29,24 @@ static bool is_held_up(const posting_content_approval *found) {
     return found->pictures_why != POSTING_APPROVAL_OK;
 }
 
-static bool is_as_shown(const posting_content_approval *found, const uint8_t asked[EDITORIAL_HASH_BYTES]) {
-    uint8_t shown[EDITORIAL_HASH_BYTES];
-    posting_book_shown_hash(found, shown);
-    return found->has_hash != 0 && memcmp(shown, asked, sizeof shown) == 0;
+bool approval_words_sheet_hash(const posting_content_approval *found, uint8_t out[EDITORIAL_HASH_BYTES]) {
+    static const char bot[] = "posting.test_account";
+    uint8_t whole[sizeof bot + EDITORIAL_HASH_BYTES];
+    if (found->has_hash == 0) return false;
+    posting_book_shown_hash(found, out);
+    if (found->route.is_test == 0) return true;
+    memcpy(whole, bot, sizeof bot);
+    memcpy(whole + sizeof bot, out, EDITORIAL_HASH_BYTES);
+    return sha256_of(whole, sizeof whole, out);
 }
 
 uint8_t approval_words_check(const approval_words_post *post, const uint8_t asked[EDITORIAL_HASH_BYTES],
                              posting_content_approval *found) {
+    uint8_t shown[EDITORIAL_HASH_BYTES];
     if (!look_up(post, found) || blocked_by(post) != NULL || found->without_number != 0) return POSTING_REASON_APPROVAL_REFUSED;
     if (approval_words_too_late(found) != POSTING_APPROVAL_OK) return POSTING_REASON_APPROVAL_REFUSED;
     if (is_held_up(found) || found->route_why != POSTING_APPROVAL_OK) return POSTING_REASON_APPROVAL_REFUSED;
-    if (!is_as_shown(found, asked)) return POSTING_REASON_STALE_HASH;
+    if (!approval_words_sheet_hash(found, shown) || memcmp(shown, asked, sizeof shown) != 0) return POSTING_REASON_STALE_HASH;
     return POSTING_REASON_OK;
 }
 
@@ -112,6 +119,7 @@ int64_t approval_words_start(const approval_words_post *post) {
 
 static const char *lead_of(const approval_words_case *item) {
     if (item->why == POSTING_APPROVAL_UNCLEAR && item->state != EDITORIAL_POST_DRAFT) return "not settled: ";
+    if (item->why == POSTING_APPROVAL_OLD_ONLINE) return "online: ";
     if (item->why == POSTING_APPROVAL_NO_NUMBER) return "online: this post is live and stays online as it is. ";
     if (item->online != 0) return "online: this post is live and stays online as it is. Changed since then: ";
     return item->state == EDITORIAL_POST_DRAFT ? "cannot go out: " : "not sent: ";
@@ -178,19 +186,12 @@ static void put_place(posting_view_buf *buf, const approval_words_post *post, co
     posting_view_buf_cstr(buf, "change it there by hand\n");
 }
 
-static void put_hash(posting_view_buf *buf, const posting_content_approval *found) {
-    uint8_t shown[EDITORIAL_HASH_BYTES];
-    posting_book_shown_hash(found, shown);
-    posting_view_buf_hex(buf, shown, sizeof shown);
-}
-
 void approval_words_show(posting_view_buf *buf, const approval_words_post *post) {
     posting_content_approval found;
     posting_view_buf_cstr(buf, "content_hash: ");
-    if (!look_up(post, &found) || found.has_hash == 0) {
+    if (!look_up(post, &found) || !approval_words_put_hash(buf, &found)) {
         posting_view_buf_cstr(buf, "none\n");
     } else {
-        put_hash(buf, &found);
         posting_view_buf_cstr(buf, "\nbutton: ");
         approval_words_button(buf, &found.current);
         posting_view_buf_raw(buf, "\n", 1u);

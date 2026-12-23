@@ -104,7 +104,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   is still a draft, when it was written (`src/posting_view_written.c`). It reads the version before the new one: `answered` is handled
   before the new draft is folded. `show` names the writer of a waiting text in the line `written:`.
 - What a post needs from a person comes from `../need_words` (`../posting_facts/src/posting_facts_need.c`), and the proposed time of a draft from
-  `posting_view_plan_for`, which asks the functions behind `approve` and `schedule`.
+  `posting_view_plan_for`, which asks the functions behind `approve` and `schedule`. A correction that changes a live post has no proposed time.
 - `alerts`: two or more drafts of a channel that are not near share one `drafts_wait` line; a near or single draft keeps its own row.
   Open alerts ordered by event (see "Long lists"), then newest first, with kind, subject, severity, plain reason words, first and last UTC seconds,
   count, and resolving action with its argument by name. A `desk_stopped` row prints `site=<n> event=<32 hex>` and

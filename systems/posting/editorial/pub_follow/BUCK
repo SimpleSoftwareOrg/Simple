@@ -7,7 +7,6 @@ c_library(
     deps = [
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
-        "//systems/posting/editorial/week_batch:week_batch",
     ],
     exported_deps = [
         "//lib/base/core:core",

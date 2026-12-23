@@ -9,9 +9,9 @@
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
-    APPROVAL_WORDS_NOT_HELD = 23,
-    APPROVAL_WORDS_PICTURE_FORM = 24,
-    APPROVAL_WORDS_BEGUN = 25,
+    APPROVAL_WORDS_NOT_HELD = 24,
+    APPROVAL_WORDS_PICTURE_FORM = 25,
+    APPROVAL_WORDS_BEGUN = 26,
     APPROVAL_WORDS_MAX = 640
 };
 
@@ -43,6 +43,8 @@ typedef struct approval_words_post {
     uint8_t for_send;
 } approval_words_post;
 
+bool approval_words_sheet_hash(const posting_content_approval *found, uint8_t out[EDITORIAL_HASH_BYTES]);
+bool approval_words_put_hash(posting_view_buf *buf, const posting_content_approval *found);
 uint8_t approval_words_check(const approval_words_post *post, const uint8_t asked[EDITORIAL_HASH_BYTES],
                              posting_content_approval *found);
 bool approval_words_may_plan(const approval_words_post *post, posting_content_approval *found);

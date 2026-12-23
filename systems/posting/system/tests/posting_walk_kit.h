@@ -1,0 +1,200 @@
+#ifndef SYSTEMS_POSTING_SYSTEM_TESTS_POSTING_WALK_KIT_H
+#define SYSTEMS_POSTING_SYSTEM_TESTS_POSTING_WALK_KIT_H
+
+#include "systems/posting/system/tests/posting_approval_kit.h"
+
+enum {
+    WALK_MESSAGES = 8,
+    WALK_LOST = 6,
+    WALK_REPLY = 8192,
+    WALK_HASH = 64,
+    WALK_HEX = 2 * EDITORIAL_ID_BYTES + 1,
+    WALK_FINDINGS = 8,
+    WALK_WORDS = 320,
+    WALK_TRAIL = 96,
+    WALK_SAID = 480,
+    WALK_TELEGRAM = 1,
+    WALK_GOOGLE = 3,
+    WALK_FACEBOOK = 4,
+    WALK_LENGTH_S = 7200,
+    WALK_LATER_S = 3600,
+    WALK_HALF_HOUR_LOOKS = 40,
+    WALK_LOOK_S = 60,
+    WALK_FIRST_NUMBER = 42,
+    WALK_BY_HAND = 'h',
+    WALK_NO_EVENT = 'n',
+    WALK_IN_A_WEEK = 'W',
+    WALK_WEEK_NO_EVENT = 'Q',
+    WALK_FOR_LATER = 'Z'
+};
+
+static const char WALK_NEIGHBOUR_TEXT[] = "Neighbour dances";
+
+typedef enum walk_status {
+    WALK_REMOVED = 0,
+    WALK_PUBLISHED = 1,
+    WALK_CANCELLED = 3,
+    WALK_HIDDEN = 4
+} walk_status;
+
+typedef enum walk_neighbour {
+    WALK_NEIGHBOUR_WAITS = 0,
+    WALK_NEIGHBOUR_APPROVED = 1,
+    WALK_NEIGHBOUR_WITHDRAWN = 2
+} walk_neighbour;
+
+typedef enum walk_method {
+    WALK_NO_CALL = 0,
+    WALK_SEND = 1,
+    WALK_EDIT = 2,
+    WALK_DELETE = 3,
+    WALK_LOOK = 4
+} walk_method;
+
+typedef enum walk_answer {
+    WALK_OK = 0,
+    WALK_REFUSED = 1,
+    WALK_LOST_UNDONE = 2,
+    WALK_LOST_BUT_DONE = 3
+} walk_answer;
+
+typedef enum walk_rule {
+    WALK_RULE_SHOWN = 1,
+    WALK_RULE_ONE_DELETION = 2,
+    WALK_RULE_NOTHING_TO_DO = 3,
+    WALK_RULE_DELETED_UNASKED = 4,
+    WALK_RULE_SECOND_SEND = 5,
+    WALK_RULE_WITHDRAW = 6,
+    WALK_RULE_LOST_POST = 7,
+    WALK_RULE_NAMED_STEP = 8,
+    WALK_RULE_NO_END = 9,
+    WALK_RULE_NO_EVENT = 10
+} walk_rule;
+
+typedef struct walk_message {
+    uint32_t number;
+    uint32_t text;
+    uint32_t version;
+    uint8_t is_online;
+    uint8_t is_asked_to_go;
+    uint8_t may_go;
+    uint8_t is_refused;
+    int64_t made_utc;
+    char said[WALK_SAID];
+} walk_message;
+
+typedef struct walk_call {
+    uint64_t go_seq;
+    uint32_t number;
+    uint32_t text;
+    uint32_t version;
+    uint8_t method;
+    uint8_t is_open;
+    uint8_t was_done;
+    uint8_t may_go;
+    char pub_id[WALK_HEX];
+    uint8_t is_photo;
+    char reserved[2];
+    char said[WALK_SAID];
+} walk_call;
+
+typedef struct walk_reply {
+    uint32_t number;
+    uint8_t method;
+    bool is_gone;
+    bool is_refused;
+    bool is_photo;
+} walk_reply;
+
+typedef struct walk_finding {
+    uint32_t rule;
+    char words[WALK_WORDS];
+    char trail[WALK_TRAIL];
+} walk_finding;
+
+typedef struct walk_world {
+    walk_message messages[WALK_MESSAGES];
+    walk_finding findings[WALK_FINDINGS];
+    walk_call lost[WALK_LOST];
+    walk_call call;
+    int64_t start_utc;
+    uint64_t look_seq;
+    uint32_t message_count;
+    uint32_t finding_count;
+    uint32_t lost_count;
+    uint32_t read_to;
+    uint32_t texts;
+    uint32_t names;
+    uint32_t version;
+    uint32_t deletions;
+    uint32_t looked_at;
+    uint32_t waited_for;
+    uint32_t draft_text;
+    uint32_t wanted_text;
+    uint32_t shown_version;
+    uint32_t approved_version;
+    uint16_t flags;
+    uint8_t status;
+    uint8_t has_shown;
+    uint8_t is_withdrawn;
+    uint8_t is_rejected;
+    uint8_t is_told;
+    uint8_t is_unapproved;
+    uint8_t is_approved_late;
+    uint8_t neighbour_state;
+    uint8_t neighbour_sent;
+    uint8_t neighbour_calls;
+    uint8_t channel;
+    uint8_t operation;
+    uint8_t is_looking;
+    char kind;
+    char neighbour[WALK_HEX];
+    char started[WALK_HEX];
+    char trail[WALK_TRAIL];
+    char hash[WALK_HASH + 1];
+    char shown[WALK_REPLY];
+} walk_world;
+
+walk_world *walk_now(void);
+void walk_note(uint32_t rule, const char *words, const char *more);
+void walk_read_log(void);
+void walk_pass(uint32_t seconds);
+void walk_run(void);
+bool walk_answer_call(ctest_t *test, walk_answer answer);
+void walk_lose_the_call(uint8_t was_done);
+walk_call *walk_open_loss(const char *pub_id);
+uint32_t walk_online(void);
+bool walk_event_is_over(void);
+int64_t walk_clock(void);
+void walk_all_may_go(void);
+void walk_simple_has_seen(void);
+void walk_delete_by_hand(uint32_t number);
+void walk_correct_by_hand(void);
+
+void walk_hex(const uint8_t bytes[EDITORIAL_ID_BYTES], char words[WALK_HEX]);
+bool walk_has_no_event(void);
+bool walk_is_in_a_week(void);
+
+void walk_open_the_week(ctest_t *test);
+bool walk_neighbour_approved(ctest_t *test);
+bool walk_neighbour_withdrawn(ctest_t *test);
+bool walk_week_goes_out(ctest_t *test);
+bool walk_is_the_neighbour(const char *words);
+void walk_neighbour_sent(void);
+void walk_answer_neighbour(void);
+bool walk_week_is_left_behind(void);
+
+void walk_read_call(walk_call *call, const char *bytes, size_t length);
+void walk_name_message(char *name, size_t size, uint32_t number);
+uint16_t walk_service_body(char *body, size_t size, const walk_reply *reply);
+void walk_answer_look(void);
+evstep_rc walk_answer_to(uint64_t go_seq, const e2e_answer_spec *spec);
+
+void walk_draft_without_event(ctest_t *test, uint32_t number, const char *text);
+bool walk_post_tool(ctest_t *test, uint16_t tool, const char *more);
+uint32_t walk_shown_text(const char *shown);
+void walk_judge_words(const char *where, const char *words);
+bool walk_act(ctest_t *test, char letter);
+bool walk_play(ctest_t *test, const char *story);
+
+#endif

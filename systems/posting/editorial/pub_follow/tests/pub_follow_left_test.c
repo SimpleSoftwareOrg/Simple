@@ -153,7 +153,84 @@ static void t_an_approval_changes_no_message_that_is_closed(ctest_t *test) {
     CHECK(test, left_next("", "", ""));
 }
 
-CTEST_SUITE("pub_follow_left", {"an_approval_changes_the_newest_message_that_is_live", t_an_approval_changes_the_newest_message_that_is_live},
+static publications_record *left_change(ctest_t *test, const publications_record *old, uint32_t revision, const char *number) {
+    editorial_pub_follow_op operation = {.revision = revision, .operation = EDITORIAL_FOLLOW_OP_EDIT, .channel = LEFT_CHANNEL, .remote_id_bytes = 2u};
+    unsigned char bytes[sizeof operation + 2u];
+    publications_record *change = left_send(revision, NULL);
+    change->due_utc = 0;
+    memcpy(operation.pub_id, change->pub_id, EDITORIAL_ID_BYTES);
+    memcpy(operation.old_pub_id, old->pub_id, EDITORIAL_ID_BYTES);
+    memcpy(operation.post_id, old->post_id, EDITORIAL_ID_BYTES);
+    memcpy(bytes, &operation, sizeof operation);
+    memcpy(bytes + sizeof operation, number, 2u);
+    CHECK_EQ_I64(test, pub_follow_bench_fold(EDITORIAL_PUB_FOLLOW_OP, bytes, sizeof bytes), EVTEST_OK);
+    return change;
+}
+
+static publications_record *left_lost_change(ctest_t *test, const publications_record *old) {
+    publications_record *change = left_change(test, old, 2u, "42");
+    change->state = EDITORIAL_PUB_WAITS_PERSON_STATE;
+    change->reason = EDITORIAL_WAIT_UNKNOWN;
+    return change;
+}
+
+static bool left_asks(const publications_record *record) {
+    const bool is_unclear = pub_follow_is_unclear(pub_follow_bench_follow(), record);
+    return is_unclear && !pub_follow_lost_is_moot(pub_follow_bench_follow(), record);
+}
+
+static void t_a_lost_change_is_no_question_once_its_message_is_gone(ctest_t *test) {
+    publications_record *old;
+    publications_record *change;
+    CHECK(test, pub_follow_bench_open());
+    old = left_send(1u, "42");
+    change = left_lost_change(test, old);
+    CHECK(test, left_asks(change));
+    CHECK(test, !left_asks(old) && !pub_follow_lost_is_moot(pub_follow_bench_follow(), old));
+    left_close(test, old);
+    CHECK(test, !left_asks(change) && pub_follow_lost_is_moot(pub_follow_bench_follow(), change));
+    CHECK(test, !pub_follow_lost_is_moot(pub_follow_bench_follow(), old));
+    change->state = EDITORIAL_PUB_LIVE_STATE;
+    CHECK(test, !pub_follow_lost_is_moot(pub_follow_bench_follow(), change));
+}
+
+static void t_a_lost_change_that_was_closed_itself_is_no_question(ctest_t *test) {
+    publications_record *change;
+    CHECK(test, pub_follow_bench_open());
+    change = left_lost_change(test, left_send(1u, "42"));
+    left_close(test, change);
+    CHECK(test, !left_asks(change) && pub_follow_lost_is_moot(pub_follow_bench_follow(), change));
+}
+
+static void t_a_lost_change_ends_with_the_later_change_of_its_message(ctest_t *test) {
+    static const char *const numbers[2] = {"42", "43"};
+    for (uint32_t index = 0; index < 2u; index++) {
+        const publications_record *old;
+        const publications_record *change;
+        CHECK(test, pub_follow_bench_open());
+        old = left_send(1u, "42");
+        change = left_lost_change(test, old);
+        left_close(test, left_change(test, old, 3u, numbers[index]));
+        CHECK(test, left_asks(change) == (index == 1u));
+    }
+}
+
+static void t_a_lost_first_post_that_was_closed_is_no_question(ctest_t *test) {
+    publications_record *first;
+    CHECK(test, pub_follow_bench_open());
+    first = left_send(1u, NULL);
+    first->state = EDITORIAL_PUB_WAITS_PERSON_STATE;
+    first->reason = EDITORIAL_WAIT_UNKNOWN;
+    CHECK(test, left_asks(first));
+    left_close(test, first);
+    CHECK(test, !left_asks(first) && pub_follow_lost_is_moot(pub_follow_bench_follow(), first));
+}
+
+CTEST_SUITE("pub_follow_left", {"a_lost_first_post_that_was_closed_is_no_question", t_a_lost_first_post_that_was_closed_is_no_question},
+            {"a_lost_change_ends_with_the_later_change_of_its_message", t_a_lost_change_ends_with_the_later_change_of_its_message},
+            {"a_lost_change_is_no_question_once_its_message_is_gone", t_a_lost_change_is_no_question_once_its_message_is_gone},
+            {"a_lost_change_that_was_closed_itself_is_no_question", t_a_lost_change_that_was_closed_itself_is_no_question},
+            {"an_approval_changes_the_newest_message_that_is_live", t_an_approval_changes_the_newest_message_that_is_live},
             {"an_approval_changes_no_message_that_is_closed", t_an_approval_changes_no_message_that_is_closed},
             {"a_number_typed_on_another_channel_says_nothing_here", t_a_number_typed_on_another_channel_says_nothing_here},
             {"a_closed_message_has_no_typed_number_to_show", t_a_closed_message_has_no_typed_number_to_show},

@@ -127,7 +127,18 @@ const char *live_words_left(bool is_double) {
     return "Simple has changed nothing: the old post is still online, so the new text was not sent";
 }
 
+static void put_left_after_start(posting_view_buf *buf, const live_words_case *item) {
+    posting_view_buf_cstr(buf, "the new text can not go out any more, because the event has begun; if the text online is wrong, ");
+    live_words_typed_step(buf, item, "correct it there by hand");
+    posting_view_buf_cstr(buf, simple_deletes(item) ? ", or call withdraw to take the post down" : ", or delete it there by hand and call withdraw");
+    posting_view_buf_cstr(buf, "; otherwise this row ends with the event");
+}
+
 void live_words_left_do(posting_view_buf *buf, const live_words_case *item) {
+    if (item->can_edit == 0 && item->is_begun != 0) {
+        put_left_after_start(buf, item);
+        return;
+    }
     if (item->can_edit == 0) {
         put_new_post_step(buf, item);
         return;

@@ -75,6 +75,18 @@ static void t_cancelled_and_removed_read_differently(ctest_t *test) {
                                    " still live, call withdraw to take it down."));
 }
 
+static void t_a_new_text_beside_the_old_post_is_not_planned(ctest_t *test) {
+    static posting_content_approval found;
+    found = (posting_content_approval){.older_live = 1, .phase = POSTING_PHASE_AHEAD};
+    CHECK(test, words_are(POSTING_APPROVAL_OLD_ONLINE, &found,
+                          "Not planned: this channel cannot change the post that is online, so the new text is not sent. Take the old post down first:"
+                          " call withdraw; if an alert then says that it is still online, do what the alert says. Then call edit, approve and schedule."));
+    found.phase = POSTING_PHASE_BEGUN;
+    CHECK(test, words_are(POSTING_APPROVAL_OLD_ONLINE, &found,
+                          "Not planned: this channel cannot change the post that is online, so the new text is not sent. The post that is online stays as"
+                          " it is; withdraw would take it back."));
+}
+
 static void t_every_cause_has_its_own_words(ctest_t *test) {
     static const posting_content_approval found = {.written_start_utc = 1, .event_start_utc = 2};
     memset(&words_content, 0, sizeof words_content);
@@ -251,6 +263,7 @@ static void t_a_message_simple_cannot_delete_is_deleted_by_hand(ctest_t *test) {
 }
 
 CTEST_SUITE("approval_words",
+            {"a_new_text_beside_the_old_post_is_not_planned", t_a_new_text_beside_the_old_post_is_not_planned},
             {"the_end_of_an_event_outweighs_its_start", t_the_end_of_an_event_outweighs_its_start},
             {"a_message_simple_cannot_delete_is_deleted_by_hand", t_a_message_simple_cannot_delete_is_deleted_by_hand},
             {"a_lost_place_is_not_called_a_change", t_a_lost_place_is_not_called_a_change},

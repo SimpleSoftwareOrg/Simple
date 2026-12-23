@@ -9,8 +9,12 @@ static bool chan_event_valid(uint8_t channel) {
 }
 
 static void finish_edit_success(pub_follow_state *state, pub_follow_action *item, const ev_head *head, core_str_t number) {
-    pub_follow_mark_value value = {.changed_us = head->time_us, .state = PUB_FOLLOW_MARK_SUPERSEDED};
+    const pub_follow_mark_value value = {.changed_us = head->time_us, .state = PUB_FOLLOW_MARK_SUPERSEDED};
     item->status = PUB_FOLLOW_STATUS_APPLIED;
+    if (pub_follow_deletion_waits(state, item->old_pub_id, item->channel)) {
+        pub_follow_set_mark(state, item->pub_id, item->channel, value);
+        return;
+    }
     pub_follow_set_mark(state, item->old_pub_id, item->channel, value);
     pub_follow_point_newer_at(state, item, number);
 }
@@ -80,10 +84,7 @@ static void finish_ended_success(pub_follow_state *book, uint32_t index, const e
         item->status = PUB_FOLLOW_STATUS_WITHDRAWN;
         pub_follow_set_mark(book, item->pub_id, item->channel, value);
     } else {
-        pub_follow_mark_value value = {.changed_us = head->time_us, .state = PUB_FOLLOW_MARK_SUPERSEDED};
-        item->status = PUB_FOLLOW_STATUS_APPLIED;
-        pub_follow_set_mark(book, item->old_pub_id, item->channel, value);
-        pub_follow_point_newer_at(book, item, (core_str_t){NULL, 0});
+        finish_edit_success(book, item, head, (core_str_t){NULL, 0});
     }
     item->changed_us = head->time_us;
 }

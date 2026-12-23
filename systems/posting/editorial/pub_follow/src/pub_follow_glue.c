@@ -219,8 +219,6 @@ static const ev_read pub_follow_reads[] = {
     {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
     {.selector = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)},
-    {.selector = "editorial.rules", .bytes = sizeof(rules_state)},
-    {.selector = "editorial.week_batch", .bytes = sizeof(week_batch_state)},
 };
 
 const ev_module pub_follow_module = {
@@ -253,14 +251,6 @@ const posting_content_state *pub_follow_read_content(const ev_view *view) {
 
 const pub_follow_state *pub_follow_read_follow(const ev_view *view) {
     return ev_view_state(view, 4, sizeof(pub_follow_state));
-}
-
-const rules_state *pub_follow_read_rules(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(rules_state));
-}
-
-const week_batch_state *pub_follow_read_week_batch(const ev_view *view) {
-    return ev_view_state(view, 6, sizeof(week_batch_state));
 }
 
 bool pub_follow_emit_post_stale(ev_out *out, const editorial_post_stale *event) {

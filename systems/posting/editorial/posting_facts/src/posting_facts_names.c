@@ -89,6 +89,7 @@ void posting_names_append_tail(posting_view_buf *buf, const posting_view_facts *
     if (entry == NULL) return;
     channel = names_channel(facts, entry->channel);
     if (channel.len > 0) names_text(buf, channel_label, channel);
+    if (posting_route_account_of(&facts->content->places, entry->channel) == EDITORIAL_ACCOUNT_TEST) posting_view_buf_cstr(buf, " bot=TEST");
     (void)posting_names_append_time(buf, facts, names_start_utc(facts, entry), " date=");
     names_text(buf, " title=", names_title(facts, entry));
 }

@@ -20,7 +20,7 @@ static core_str_t keys_look_fuzz_text(const uint8_t *data, size_t size, size_t o
 
 static void keys_look_fuzz_key(keys_look_key *key, const uint8_t *data, size_t size, size_t offset) {
     uint8_t flags = offset < size ? data[offset] : 0u;
-    *key = keys_look_kit_key(flags, flags % 3u);
+    *key = keys_look_kit_key(flags, flags % (KEYBOOK_ACCOUNT_STAFF + 1u));
     key->service = keys_look_fuzz_text(data, size, offset + 1u);
     key->title = keys_look_fuzz_text(data, size, offset + 9u);
     key->hint = keys_look_fuzz_text(data, size, offset + 17u);
