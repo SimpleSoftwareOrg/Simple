@@ -1977,3 +1977,30 @@ c_test(
         ":sim_kit",
     ],
 )
+
+c_test(
+    name = "club_life_pairs_time_live_test",
+    srcs = ["tests/club_life_pairs_time_live_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_time_draft_test",
+    srcs = ["tests/club_life_pairs_time_draft_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_time_typed_test",
+    srcs = ["tests/club_life_pairs_time_typed_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
