@@ -15,7 +15,7 @@ static void fill_call_arg(const chan_watch_item *item, outcall_want *want) {
     arg.channel = item->channel;
     arg.step = item->step;
     if (ref_len > CHANNELS_CALL_REF_MAX) ref_len = CHANNELS_CALL_REF_MAX;
-    if (ref_len > 0) {
+    if (ref_len > 0 && item->owes_list == 0) {
         memcpy(&arg.ref_bytes, &ref_len, 1);
         memcpy(arg.ref, item->remote_id, ref_len);
     }
@@ -51,14 +51,24 @@ static bool start_check(chan_watch_after *after, const chan_watch_item *item, ev
     return true;
 }
 
-static bool pick_for_channel(chan_watch_after *after, uint8_t channel, ev_out *out) {
+static bool may_ask_list(const ev_view *view, uint8_t channel) {
+    const chan_sync_book *sync = chan_watch_read_sync(view);
+    const chan_sync_channel *chan = chan_sync_channel_of(sync, channel);
+    return chan_sync_switch_is_on(sync, channel) && chan != NULL && chan->halted == 0;
+}
+
+static bool pick_for_channel(const ev_view *view, chan_watch_after *after, uint8_t channel, ev_out *out) {
     const chan_watch_channel *chan = &after->book.channels[channel - 1];
     uint32_t index;
     if (!chan_watch_chan_watchable(chan) || chan->reactor_flying != 0) return false;
     if (chan_watch_chan_flying(&after->book, channel) || chan->wait_s > 0) return false;
     index = chan_watch_pick_ready(&after->book, channel);
     if (index == CHAN_WATCH_CAP) return false;
-    return start_check(after, &after->book.items[index], out);
+    if (after->book.items[index].owes_list == 0 || may_ask_list(view, channel)) {
+        return start_check(after, &after->book.items[index], out);
+    }
+    chan_watch_tell_gone_unread(after, index, out);
+    return true;
 }
 
 void chan_watch_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -68,7 +78,7 @@ void chan_watch_on_clock_tick(const ev_view *view, const ev_head *head, const cl
     chan_watch_book_on_clock_tick(&after->book, head, event);
     if (head->time_us != INT64_MIN) {
         for (uint8_t channel = 1; channel <= CHANNELS_CHANNELS_MAX && started < CHAN_WATCH_MAX_PER_TICK; channel++) {
-            if (pick_for_channel(after, channel, out)) started += 1;
+            if (pick_for_channel(view, after, channel, out)) started += 1;
         }
     }
     chan_watch_wake_after_tick(out, event);

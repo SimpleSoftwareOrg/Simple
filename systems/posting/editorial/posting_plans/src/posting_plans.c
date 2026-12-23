@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "systems/posting/shared/posting_phase/posting_phase.h"
+
 static uint32_t plan_slot(const posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     for (uint32_t slot = 0; slot < plans->count && slot < POSTING_PLANS_CAP; slot++) {
         if (memcmp(plans->rows[slot].post_id, post_id, EDITORIAL_ID_BYTES) == 0) return slot;
@@ -31,7 +33,7 @@ static posting_plan *plan_for(posting_plans *plans, const uint8_t post_id[EDITOR
 void posting_plans_drafted(posting_plans *plans, const editorial_post_drafted *event) {
     posting_plan *plan = plan_for(plans, event->post_id);
     if (plan == NULL) return;
-    plan->start_utc = event->event_start_utc;
+    plan->start_utc = posting_phase_start_of(event->event_id, event->event_start_utc);
     memcpy(plan->written_from, event->source_hash, sizeof plan->written_from);
     plan->channel = event->channel;
 }
@@ -91,6 +93,11 @@ const posting_plan *posting_plans_gone(posting_plans *plans, const uint8_t pub_i
 void posting_plans_note_online(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_plan *plan = plan_of(plans, post_id);
     if (plan != NULL) memcpy(plan->online_from, plan->written_from, sizeof plan->online_from);
+}
+
+void posting_plans_note_sent(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES], const uint8_t sent_from[POSTING_PLANS_MARK_BYTES]) {
+    posting_plan *plan = plan_of(plans, post_id);
+    if (plan != NULL) memcpy(plan->online_from, sent_from, sizeof plan->online_from);
 }
 
 bool posting_plans_online_from(const posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES], const uint8_t source_hash[EDITORIAL_HASH_BYTES]) {

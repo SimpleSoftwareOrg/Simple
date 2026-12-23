@@ -8,7 +8,8 @@
 #include "apps/club/app/tests/club_life_facebook.h"
 #include "apps/club/app/tests/club_life_twins.h"
 
-enum { PAIRS_TURN_S = 5, PAIRS_TURNS = 60, PAIRS_LONG_S = 2700, PAIRS_STEPS = 6, PAIRS_HOURS = 40, PAIRS_START_HOUR = 20, PAIRS_LEAD_S = 180 };
+enum { PAIRS_TURN_S = 5, PAIRS_TURNS = 60, PAIRS_LONG_S = 2700, PAIRS_STEPS = 6, PAIRS_HOURS = 40, PAIRS_START_HOUR = 20, PAIRS_LEAD_S = 180,
+       PAIRS_ARGUMENTS = 128 };
 
 static const char pairs_first_text[] = "Person wrote Band 02";
 static const char pairs_last_text[] = "Last word Band 02";
@@ -24,6 +25,7 @@ static bool pairs_has_hand;
 static bool pairs_said_no;
 static uint32_t pairs_moves;
 static bool pairs_is_renamed;
+static bool pairs_is_over;
 
 static void pairs_rename(char *text) {
     char *place = strstr(text, "Band 02");
@@ -135,10 +137,19 @@ static bool pairs_event_goes_out(const club_life_pairs_case *story, uint32_t bef
     return story->gap == CLUB_LIFE_PAIRS_AT_ONCE || (pairs_send() && pairs_until_called(before));
 }
 
+static bool pairs_reject(void) {
+    char post[CLUB_LIFE_POST_CHARS];
+    char arguments[PAIRS_ARGUMENTS];
+    if (!club_life_twins_draft(CLUB_LIFE_THIS_WEEK, pairs_first_text) || !club_life_twins_id(CLUB_LIFE_THIS_WEEK, post)) return false;
+    (void)snprintf(arguments, sizeof arguments, "\"action\":\"reject\",\"post_id\":\"%s\"", post);
+    return club_life_call("posting", arguments) && club_life_pass(PAIRS_LONG_S);
+}
+
 static bool pairs_first(const club_life_pairs_case *story) {
     uint32_t before;
     if (story->first == CLUB_LIFE_PAIRS_TYPED) return club_life_pairs_typed(story->channel);
     if (!pairs_live(story->first)) return false;
+    if (story->first == CLUB_LIFE_PAIRS_REJECTED) return pairs_reject();
     before = club_life_change.calls;
     club_life_change.next = story->gap == CLUB_LIFE_PAIRS_AT_ONCE ? CLUB_LIFE_CHANGE_WELL : CLUB_LIFE_CHANGE_LOST;
     if (!pairs_do(story->first, pairs_first_text)) return false;
@@ -147,15 +158,37 @@ static bool pairs_first(const club_life_pairs_case *story) {
 
 static bool pairs_wait(club_life_pairs_clock clock) {
     if (clock == CLUB_LIFE_PAIRS_BEFORE) return true;
+    pairs_is_over = clock == CLUB_LIFE_PAIRS_OVER;
+    if (pairs_is_over) return club_life_begun_go_to(CLUB_LIFE_BEGUN_OVER_S);
     return club_life_begun_go_to(clock == CLUB_LIFE_PAIRS_ACROSS ? -PAIRS_LEAD_S : (int32_t)CLUB_LIFE_BEGUN_AFTER_S);
+}
+
+static bool pairs_is_left_alone(const char *row) {
+    return strstr(row, "othing to do") != NULL;
+}
+
+static bool pairs_nothing_is_true(void) {
+    static char row[CLUB_LIFE_ADVICE_BYTES];
+    uint32_t alone = 0;
+    uint32_t steps = 0;
+    for (uint32_t index = 0; club_life_advice_row(index, row); index++) {
+        if (pairs_is_left_alone(row)) alone++;
+        else steps++;
+    }
+    if (alone == 0u) return true;
+    return steps == 0u && !(pairs_is_renamed && club_life_twins_has_old_title(CLUB_LIFE_THIS_WEEK));
 }
 
 static bool pairs_one_step(void) {
     static char row[CLUB_LIFE_ADVICE_BYTES];
+    static char waits[CLUB_LIFE_ADVICE_BYTES];
+    waits[0] = '\0';
     for (uint32_t index = 0; club_life_advice_row(index, row); index++) {
+        if (pairs_is_left_alone(row)) continue;
         if (strstr(row, "kind=pub_wait ") == NULL) return club_life_advice_follow(row);
+        if (waits[0] == '\0') memcpy(waits, row, sizeof waits);
     }
-    return !club_life_advice_row(0, row) || club_life_advice_follow(row);
+    return waits[0] == '\0' || club_life_advice_follow(waits);
 }
 
 static bool pairs_second(const club_life_pairs_case *story, club_life_pairs_seen *seen) {
@@ -167,12 +200,13 @@ static bool pairs_second(const club_life_pairs_case *story, club_life_pairs_seen
     }
     club_life_advice_wants(pairs_online);
     if (!pairs_until_called(before) && club_life_advice_open() > 0u) {
+        if (!pairs_nothing_is_true()) pairs_said_no = true;
         if (!pairs_one_step()) pairs_said_no = true;
         (void)pairs_until_called(before);
     }
     seen->no_call = club_life_change.calls == before;
     club_life_change.next = CLUB_LIFE_CHANGE_WELL;
-    return club_life_pass(PAIRS_LONG_S);
+    return club_life_pass(PAIRS_LONG_S) && !(seen->simple_refused && story->second == CLUB_LIFE_PAIRS_WITHDRAW);
 }
 
 static bool pairs_is_known(void) {
@@ -207,7 +241,7 @@ static uint32_t pairs_judge_others(void) {
 
 static uint32_t pairs_judge_event(void) {
     uint32_t faults = 0;
-    if (club_life_advice_names(CLUB_LIFE_THIS_WEEK)) return faults;
+    if (pairs_is_over || club_life_advice_names(CLUB_LIFE_THIS_WEEK)) return faults;
     if (!pairs_time_is_right()) faults |= CLUB_LIFE_PAIRS_OLD_TIME;
     if (pairs_is_renamed && club_life_twins_has_old_title(CLUB_LIFE_THIS_WEEK)) faults |= CLUB_LIFE_PAIRS_OLD_TITLE;
     return faults;
@@ -237,6 +271,7 @@ static uint32_t pairs_end(void) {
     if (!club_life_advice_follow_all(PAIRS_STEPS, false)) faults |= CLUB_LIFE_PAIRS_ADVICE_FAILS;
     if (!club_life_pass(PAIRS_LONG_S)) return faults | CLUB_LIFE_PAIRS_NOT_REACHED;
     if (club_life_advice_left() != 0u) faults |= CLUB_LIFE_PAIRS_STILL_OPEN;
+    if (!pairs_nothing_is_true()) faults |= CLUB_LIFE_PAIRS_ADVICE_FAILS;
     pairs_not_sent_in_time();
     if (club_life_twins_online(CLUB_LIFE_THIS_WEEK) != (pairs_online ? 1u : 0u)) faults |= CLUB_LIFE_PAIRS_WRONG_COUNT;
     return faults | pairs_judge();
@@ -249,6 +284,7 @@ static void pairs_clear(void) {
     pairs_said_no = false;
     pairs_moves = 0;
     pairs_is_renamed = false;
+    pairs_is_over = false;
     club_life_advice_wants(false);
 }
 

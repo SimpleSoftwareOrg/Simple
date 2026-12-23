@@ -105,16 +105,41 @@ static bool is_desk(const drafting_emit_ctx *ctx, uint8_t channel) {
     return slot->mode == EDITORIAL_MODE_DESK || slot->desc.mode == EDITORIAL_MODE_DESK;
 }
 
+static uint8_t overtaken_reason(const drafting_emit_ctx *ctx, const drafting_pub *pub) {
+    const drafting_post *post = drafting_post_find(ctx->state, pub->post_id);
+    const drafting_event *event = post == NULL ? NULL : drafting_event_find(ctx->state, post->event_id);
+    const bool is_hidden = event != NULL && event->has_core != 0 && event->core.status == DRAFTING_STATUS_HIDDEN;
+    return is_hidden ? EDITORIAL_ATTENTION_EVENT_HIDDEN : EDITORIAL_ATTENTION_EVENT_CHANGED;
+}
+
 static bool pub_is_overtaken(const drafting_emit_ctx *ctx, const drafting_pub *pub) {
+    const bool is_told_hidden = (pub->attention_mask & DRAFTING_ATTENTION_BITS[EDITORIAL_ATTENTION_EVENT_HIDDEN]) != 0;
     const drafting_post *post;
-    if (pub->used == 0 || pub->attention_mask != DRAFTING_PUB_OVERTAKEN || is_desk(ctx, pub->channel)) return false;
+    if (pub->used == 0 || is_desk(ctx, pub->channel)) return false;
     post = drafting_post_find(ctx->state, pub->post_id);
-    return post != NULL && post->state != EDITORIAL_POST_WITHDRAWN_STATE;
+    if (post == NULL || post->state == EDITORIAL_POST_WITHDRAWN_STATE) return false;
+    if (pub->attention_mask == DRAFTING_PUB_OVERTAKEN) return true;
+    return !is_told_hidden && overtaken_reason(ctx, pub) == EDITORIAL_ATTENTION_EVENT_HIDDEN;
 }
 
 bool drafting_was_overtaken(const drafting_emit_ctx *ctx, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
     drafting_slot slot = drafting_find_pub_slot(ctx->state, pub_id);
     return slot.found && pub_is_overtaken(ctx, &ctx->state->pubs[slot.index]);
+}
+
+static bool send_is_open(const posting_book_pub *pub) {
+    if (pub->state == POSTING_BOOK_PUB_DUE || pub->state == POSTING_BOOK_PUB_IN_FLIGHT) return true;
+    return posting_book_is_unclear(pub, true) || (pub->state == POSTING_BOOK_PUB_LIVE && pub->is_closed == 0);
+}
+
+bool drafting_may_be_online(const drafting_emit_ctx *ctx, const drafting_post *post) {
+    if (drafting_post_has_live(ctx->state, post->post_id, post->revision)) return true;
+    for (size_t index = 0; ctx->content != NULL && index < POSTING_BOOK_PUBS; index++) {
+        const posting_book_pub *pub = &ctx->content->pubs[index];
+        if (pub->used == 0 || memcmp(pub->post_id, post->post_id, EDITORIAL_ID_BYTES) != 0) continue;
+        if (send_is_open(pub)) return true;
+    }
+    return false;
 }
 
 void drafting_tell_overtaken(drafting_emit_ctx *ctx) {
@@ -125,6 +150,6 @@ void drafting_tell_overtaken(drafting_emit_ctx *ctx) {
             ctx->need_wake = true;
             return;
         }
-        drafting_ask_attention(ctx, pub, EDITORIAL_ATTENTION_EVENT_CHANGED);
+        drafting_ask_attention(ctx, pub, overtaken_reason(ctx, pub));
     }
 }

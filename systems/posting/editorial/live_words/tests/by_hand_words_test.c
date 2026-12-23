@@ -105,6 +105,9 @@ static void hand_two_online(ctest_t *test) {
     posting_view_buf buf = hand_open();
     resolve_words_two_online(&buf, HAND_PUB, core_str_from_cstr("42"));
     hand_judge(test, &buf);
+    buf = hand_open();
+    resolve_words_stays(&buf, &(resolve_words_old){.typed_number = core_str_from_cstr("42")});
+    hand_judge(test, &buf);
 }
 
 static void t_by_hand_every_refusal_looks_first(ctest_t *test) {

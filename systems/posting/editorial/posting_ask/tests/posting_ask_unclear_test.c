@@ -56,6 +56,11 @@ static uint32_t ask_unc_sends(void) {
            posting_ask_bench_count(&ask_unc_bench, EDITORIAL_APPROVE_WANTED);
 }
 
+static const char *ask_unc_why_not(uint8_t state) {
+    if (state == EDITORIAL_PUB_UNKNOWN_STATE) return "still looking";
+    return state == EDITORIAL_PUB_DUE_STATE || state == EDITORIAL_PUB_IN_FLIGHT_STATE ? "it is not known yet how" : "it is known how";
+}
+
 static void t_ask_unc_only_an_unclear_one_can_be_settled(ctest_t *test) {
     static const char *const OUTCOMES[] = {"", ",\"outcome\":\"online\"", ",\"outcome\":\"send_again\"",
                                            ",\"outcome\":\"not_online\""};
@@ -67,7 +72,7 @@ static void t_ask_unc_only_an_unclear_one_can_be_settled(ctest_t *test) {
             CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_RESOLVE, ASK_UNC_PUB, OUTCOMES[index]),
                          POSTING_REASON_BAD_TRANSITION);
             CHECK_EQ_U64(test, evtest_output_count(&ask_unc_bench.kit.bench) > 0, 1);
-            CHECK(test, strstr(ask_unc_words, state == EDITORIAL_PUB_UNKNOWN_STATE ? "still looking" : "it is known how") != NULL);
+            CHECK(test, strstr(ask_unc_words, ask_unc_why_not(state)) != NULL);
         }
     }
 }
@@ -153,6 +158,12 @@ static void t_ask_unc_withdraw_asks_for_the_look(ctest_t *test) {
     ask_unc_setup(test, &pub);
     CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_WITHDRAW, ASK_UNC_POST, ""), 0);
     CHECK(test, strstr(ask_unc_words, "Simple has deleted nothing: it cannot delete posts on this channel.") != NULL);
+    ask_unc_setup(test, &pub);
+    ask_unc_channel(EDITORIAL_CHAN_CAN_DELETE);
+    CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_WITHDRAW, ASK_UNC_POST, ""), 0);
+    CHECK_EQ_STR(test, ask_unc_words, "Simple has deleted nothing: the number of this message is not known. Delete the message there by hand, then call"
+                                      " withdraw once more.");
+    pub.remote_id = "42";
     ask_unc_setup(test, &pub);
     ask_unc_channel(EDITORIAL_CHAN_CAN_DELETE);
     CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_WITHDRAW, ASK_UNC_POST, ""), 0);

@@ -122,6 +122,17 @@ static void t_the_place_is_named_without_its_id(ctest_t *test) {
     CHECK(test, setup_goes("is online already"));
 }
 
+static void t_the_test_bot_is_named_after_the_place(ctest_t *test) {
+    setup_open(true);
+    setup_found.subject.brand = 2;
+    setup_found.route = (posting_route_applied){.has_place = 1, .has_own = 1, .is_test = 1};
+    CHECK(test, setup_goes("goes to the place set for brand 2, as a feed post, with the TEST bot"));
+    setup_found.route.is_story = 1;
+    CHECK(test, setup_goes("goes to the place set for brand 2, as a story, with the TEST bot"));
+    setup_found.is_live = 1;
+    CHECK(test, setup_goes("is online already"));
+}
+
 static void t_the_place_line_says_when_the_place_was_changed(ctest_t *test) {
     posting_view_buf buf = {.data = setup_room, .cap = sizeof setup_room};
     setup_open(true);
@@ -217,12 +228,34 @@ static void t_a_new_picture_for_a_live_post_is_refused(ctest_t *test) {
     CHECK(test, !approval_words_no_new_picture(&buf, &setup_content, setup_content.posts[0].post_id));
 }
 
+static void t_the_hash_on_the_sheet_is_another_one_for_the_test_bot(ctest_t *test) {
+    uint8_t live[EDITORIAL_HASH_BYTES];
+    uint8_t of_test[EDITORIAL_HASH_BYTES];
+    uint8_t again[EDITORIAL_HASH_BYTES];
+    setup_open(true);
+    CHECK(test, !approval_words_sheet_hash(&setup_found, live));
+    setup_found.has_hash = 1;
+    memset(setup_found.hash, 7, sizeof setup_found.hash);
+    CHECK(test, approval_words_sheet_hash(&setup_found, live));
+    CHECK(test, memcmp(live, setup_found.hash, sizeof live / 2u) == 0);
+    setup_found.route.is_test = 1;
+    CHECK(test, approval_words_sheet_hash(&setup_found, of_test));
+    CHECK(test, memcmp(live, of_test, sizeof live) != 0);
+    CHECK(test, approval_words_sheet_hash(&setup_found, again));
+    CHECK(test, memcmp(again, of_test, sizeof again) == 0);
+    setup_found.hash[0] = 8;
+    CHECK(test, approval_words_sheet_hash(&setup_found, again));
+    CHECK(test, memcmp(again, of_test, sizeof again) != 0);
+}
+
 CTEST_SUITE("approval_setup",
+            {"the_hash_on_the_sheet_is_another_one_for_the_test_bot", t_the_hash_on_the_sheet_is_another_one_for_the_test_bot},
             {"every_changed_setting_has_its_own_words", t_every_changed_setting_has_its_own_words},
             {"two_changed_settings_are_both_named", t_two_changed_settings_are_both_named},
             {"a_brand_without_a_place_is_named", t_a_brand_without_a_place_is_named},
             {"an_event_posting_does_not_hold_gets_no_wrong_advice", t_an_event_posting_does_not_hold_gets_no_wrong_advice},
             {"the_place_is_named_without_its_id", t_the_place_is_named_without_its_id},
+            {"the_test_bot_is_named_after_the_place", t_the_test_bot_is_named_after_the_place},
             {"the_place_line_says_when_the_place_was_changed", t_the_place_line_says_when_the_place_was_changed},
             {"a_live_post_asks_for_nothing", t_a_live_post_asks_for_nothing},
             {"a_channel_that_cannot_take_down_gets_another_way", t_a_channel_that_cannot_take_down_gets_another_way},

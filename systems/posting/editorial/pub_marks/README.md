@@ -19,6 +19,7 @@ the post stays shown as gone until a person withdraws it or publishes a new appr
 | `pub_marks_ignored` | Gone records dropped or rejected during folds. |
 | `pub_marks_at` | Stored mark by slot index. |
 | `pub_marks_find` | Stored mark for one `(pub_id, channel)` or NULL. |
+| `pub_marks_service_has_no` | True when the gone record had `absent_count` of 3 or more: the service answered for this one post. |
 | `pub_marks_gone_utc` | UTC second the publication was found gone, or false when no mark exists. |
 
 `pub_marks_module` exposes selector `editorial.pub_marks` folding `channels.gone` only, with state
@@ -28,7 +29,7 @@ the post stays shown as gone until a person withdraws it or publishes a new appr
 
 | Part | Bytes | Content |
 |---|---:|---|
-| `records` | 131,072 | 4,096 marks of 32 B: `pub_id[16]`, `gone_utc` i64, `channel` u8, `used` u8, `reserved[6]` |
+| `records` | 131,072 | 4,096 marks of 32 B: `pub_id[16]`, `gone_utc` i64, `channel` u8, `used` u8, `is_certain` u8, `reserved[5]` |
 | `index` | 16,384 | 8,192 `uint16_t` slots mapping `(pub_id, channel)` to `slot + 1`; zero is empty |
 | `count` | 4 | used mark slots |
 | `ignored` | 4 | rejected or dropped records, saturating |

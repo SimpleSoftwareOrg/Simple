@@ -13,6 +13,7 @@ c_library(
         "//systems/posting/editorial/answer_words:answer_words",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/correct_words:correct_words",
+        "//systems/posting/editorial/edit_fact:edit_fact",
         "//systems/posting/editorial/need_words:need_words",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_fields:posting_fields",
@@ -40,7 +41,9 @@ c_library(
         "//systems/posting/editorial/posting_rights:posting_rights",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posts:posts",
+        "//systems/posting/editorial/sent_words:sent_words",
         "//systems/posting/shared/posting_desk_json:posting_desk_json",
+        "//systems/posting/shared/posting_phase:posting_phase",
     ],
     visibility = ["PUBLIC"],
 )

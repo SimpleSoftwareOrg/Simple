@@ -16,10 +16,12 @@ static void fill_text(posting_book_sent *sent, const posting_book_post *post) {
     sent->known |= POSTING_BOOK_SENT_TEXT;
 }
 
-static void fill_place(posting_book_sent *sent, const posting_route_ids *place) {
+static void fill_place(posting_book_sent *sent, const posting_book_words *words) {
+    const posting_route_ids *place = words->place;
     memset(&sent->place, 0, sizeof sent->place);
     sent->place.present = place->present;
     sent->place.channel = place->channel;
+    sent->place.is_test = words->is_test;
     sent->place.route_id = place->route_id;
     for (uint32_t index = 0; index < place->count && index < POSTING_ROUTE_IDS; index++) {
         if (place->items[index].kind == 0 || place->items[index].kind > POSTING_ROUTE_PLACE_KINDS) continue;
@@ -45,7 +47,7 @@ static void fill_title(posting_book_sent *sent, const posting_book_words *words)
 }
 
 void posting_book_fill_sent(posting_book_sent *sent, const posting_book_words *words) {
-    if (words->place != NULL && wants(sent, POSTING_BOOK_SENT_PLACE)) fill_place(sent, words->place);
+    if (words->place != NULL && wants(sent, POSTING_BOOK_SENT_PLACE)) fill_place(sent, words);
     if (words->post == NULL) return;
     fill_start(sent, words);
     fill_title(sent, words);

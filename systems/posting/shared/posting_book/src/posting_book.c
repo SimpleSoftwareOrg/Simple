@@ -113,7 +113,6 @@ static void book_put_marks(posting_book_post *post, const book_marks *marks) {
 void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {
     posting_content_button approved = post->approved_button;
     posting_route_setup setup = post->setup;
-    uint64_t place_order = post->place_order;
     book_marks marks = book_marks_of(post);
     bool same = post->used != 0 && memcmp(post->post_id, post_id, POSTING_BOOK_ID_BYTES) == 0;
     memset(post, 0, sizeof *post);
@@ -121,7 +120,6 @@ void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[
     book_put_marks(post, &marks);
     post->approved_button = approved;
     post->setup = setup;
-    post->place_order = place_order;
 }
 
 static bool may_have_left(const posting_book_pub *pub) {
@@ -181,8 +179,8 @@ const posting_book_pub *posting_book_message_of(const posting_book_pub *pubs, co
     return best;
 }
 
-bool posting_book_place_held(const posting_book_post *post, const posting_book_pub *pub) {
-    return same_id(post->post_id, pub->post_id) && post->channel == pub->channel && post->place_order < pub->order;
+const posting_route_ids *posting_book_sent_place(const posting_book_pub *pub) {
+    return pub == NULL || (pub->sent.known & POSTING_BOOK_SENT_PLACE) == 0 ? NULL : &pub->sent.place;
 }
 
 posting_book_counts posting_book_count(const posting_book_post *posts, const posting_book_pub *pubs) {

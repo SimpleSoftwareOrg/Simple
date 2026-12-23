@@ -50,7 +50,9 @@ Capture rules: `TAKEN access_token` and `PLAIN_NUMBER expires_in` (max 86,400, p
 - The approval covers the button's address: after a change of the kind 8 id or the slug the post needs a new approval.
 - `SEND` needs `posting_content_view.approved`, `EDIT` needs `approved_edit`.
 - `EDIT` and `DELETE` are refused with `BAD_ROUTE` when `posting_content_view.message_moved` is set: the message stands at another place
-  than the route names.
+  than the route names. The same holds for a stored full name of another location.
+- The account and the location of the route may hold only letters, digits, `-` and `_`; any other value is refused with `BAD_ROUTE` for every
+  call. It is never replaced by the default account.
 - Schedule: requires `has_event_time != 0` and `has_offsets != 0`, `0 < utc < 7258032000`, offset `-43200..50400`, `end_utc > start_utc`.
 - `EDIT` and `DELETE` read `arg.ref` first and fall back to `posting.content.remote_id`. `arg.ref` holds 31 bytes; when it is
   the cut beginning of the stored id, the whole stored id is used. `CHECK` by name does the same.
@@ -97,6 +99,18 @@ An over-long `error.message` keeps its first bytes up to 128, cut on a UTF-8 bou
 On `REFUSED` with non-empty `error.message`, `gbp_module` emits sanitized `channels.refusal_text` (control bytes replaced with spaces,
 at most 128 bytes) directly before `outcall.result`.
 
+## An answer about something else
+
+`src/gbp_parse_place.c` compares each answer with what was asked. The location decides, not the account, because one location can be
+reached through several accounts. A route without a location is not compared.
+
+| Answer | Outcome |
+|---|---|
+| `SEND` or `EDIT` names a post of another location | `BAD_ANSWER`, no number is taken |
+| `EDIT` names another post than the stored number | `BAD_ANSWER`, the old number stays |
+| `CHECK` finds or names another location or another post | `UNSURE` |
+| any `CHECK` while the route has another destination than at the send | `UNSURE`: the new place says nothing about a post at the old one |
+
 ## The look after a lost answer
 
 `localPosts.create` takes no key of the caller, so a post without an answer must be found in the list. A row is ours when all
@@ -109,6 +123,10 @@ of this holds:
 
 `expect` is filled from `"posting.content"` (a post that was approved) and `channels.sends`. When the title, the time of the event or the start of
 the send is not known, the verdict is `UNSURE`. It is also `UNSURE` when the list has a `nextPageToken` and ours was not found.
+
+A list asked for a publication whose id is known (the second look after a 404 by name) is judged by the id alone: a row
+with that id is `PRESENT`, or `REJECTED_AFTER` when its state says rejected; a whole list without it is `ABSENT`; a list
+with a `nextPageToken` without it is `UNSURE`.
 The state of our post decides the verdict:
 
 | State | After a lost send | Post that is live for Simple |
@@ -178,7 +196,8 @@ stand in Google's pages as built here. Different or open:
 - `gbp_parse_check_test`: check list matching, absent, unsure and malformed list answers.
 - `gbp_parse_list_test`: the verdict of every state, before and after a post is live, a rejected post, broken and long foreign rows, same title on another day or hour, posts of other
   publications, more pages, unknown start, an event that moved or was renamed since the send and the look by name.
-- `gbp_request_named_test`: the look by name, the list without a name and an unsafe name.
+- `gbp_request_named_test`: the look by name, the list without a name, an unsafe name, a name of another location and an unusable route.
+- `gbp_parse_place_test`: answers that name another location, another account or another post, a look after a move, and a redirect.
 - `gbp_parse_error_test`: error statuses, messages, retry clamp and driver outcomes.
 - `gbp_parse_module_test`: module answer folds, check verdicts, refusal text and address recording.
 - `gbp_parse_refusal_test`: parser refusals, malformed shapes, duplicate event key, overlong message prefix, driver

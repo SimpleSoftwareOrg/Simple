@@ -14,7 +14,7 @@ no I/O, and no mutable static data.
 - Refusals return a specific `a2ui_view_rc_t` (`A2UI_VIEW_CAP_COMPONENTS`, `A2UI_VIEW_CAP_PROPS`,
   `A2UI_VIEW_CAP_DATA`, `A2UI_VIEW_CAP_TEXT`, `A2UI_VIEW_DUP_ID`, `A2UI_VIEW_DUP_PROP`, `A2UI_VIEW_DUP_PATH`,
   `A2UI_VIEW_BAD_JSON`, `A2UI_VIEW_BAD_UTF8`, `A2UI_VIEW_DEPTH`, `A2UI_VIEW_OVERFLOW`, `A2UI_VIEW_BAD_PATH`,
-  `A2UI_VIEW_MIXED_CONTAINER`, `A2UI_VIEW_BAD_ARG`) and leave the surface unchanged and the output buffer
+  `A2UI_VIEW_MIXED_CONTAINER`, `A2UI_VIEW_SECRET_FIELD`, `A2UI_VIEW_BAD_ARG`) and leave the surface unchanged and the output buffer
   length unchanged (never a cut line).
 - After any refusal, the caller must keep its previous description as the current one and advance to `next`
   only after the emit returns `A2UI_VIEW_OK` and the bytes are sent.
@@ -26,6 +26,9 @@ no I/O, and no mutable static data.
   `id`, `component`, then properties in the order described by the caller.
 - Property keys `"id"` and `"component"` are reserved and refused with `A2UI_VIEW_DUP_PROP`; nothing is added
   or emitted.
+- No password field: `"variant"` with `"obscured"`, or with an object (a binding or a call that could give it later), is
+  refused with `A2UI_VIEW_SECRET_FIELD`. A renderer keeps what is typed into such a field and sends it back as an action,
+  which the server stores. A secret is typed into the native field of the key page, which the server never sees.
 - Property and data-model JSON fragments are validated and compacted via `lib/fmt/jpull` and `lib/fmt/jw`
   before storage. Data-model paths must be valid RFC 6901 JSON Pointers starting with `/` (for example `/count`).
 - Build-time data-path refusals (typed, leaving the surface unchanged and emitting nothing):

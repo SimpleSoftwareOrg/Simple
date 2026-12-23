@@ -46,3 +46,7 @@ const char *missed_words_over(uint8_t phase) {
     if (phase == POSTING_PHASE_BEGUN) return "the event has begun, nothing to do";
     return NULL;
 }
+
+const char *missed_words_unclear(bool looks) {
+    return looks ? "nothing yet: Simple is still looking whether the post is online" : "look whether this post is online and call resolve";
+}

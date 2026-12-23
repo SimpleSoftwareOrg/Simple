@@ -17,9 +17,8 @@ static posting_ask_bench_pub_spec ask_res_unclear(void) {
                                         .mode = EDITORIAL_MODE_API};
 }
 
-static void ask_res_setup(ctest_t *test, const posting_ask_bench_pub_spec *pub) {
-    posting_ask_bench_post_spec spec = {.num = 1u, .channel = 1u, .text = "Blue Party",
-                                        .start_utc = POSTING_ASK_BENCH_START_UTC + ASK_RES_EVENT_S};
+static void ask_res_setup_at(ctest_t *test, const posting_ask_bench_pub_spec *pub, int64_t start_utc) {
+    posting_ask_bench_post_spec spec = {.num = 1u, .channel = 1u, .text = "Blue Party", .start_utc = start_utc};
     posting_content_channel *channel;
     CHECK(test, posting_ask_bench_open(&ask_res_bench));
     CHECK_EQ_I64(test, posting_ask_bench_set_editor(&ask_res_bench, 5, 2), EVTEST_OK);
@@ -34,6 +33,10 @@ static void ask_res_setup(ctest_t *test, const posting_ask_bench_pub_spec *pub) 
     channel->desc.service = CHANNELS_SERVICE_BOT;
     channel->desc.flags = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE;
     CHECK(test, posting_ask_bench_seed_pub(pub));
+}
+
+static void ask_res_setup(ctest_t *test, const posting_ask_bench_pub_spec *pub) {
+    ask_res_setup_at(test, pub, POSTING_ASK_BENCH_START_UTC + ASK_RES_EVENT_S);
 }
 
 static uint32_t ask_res_changes(void) {
@@ -188,6 +191,13 @@ static void t_ask_res_nothing_goes_out_after_the_start(ctest_t *test) {
     CHECK_EQ_U64(test, ask_res_call_by(test, 5u, ",\"outcome\":\"not_online\"").outcome, POSTING_OUTCOME_OK);
 }
 
+static void t_ask_res_an_event_with_a_start_of_zero_has_started(ctest_t *test) {
+    posting_ask_bench_pub_spec pub = ask_res_unclear();
+    ask_res_setup_at(test, &pub, 0);
+    ask_res_expect_refused(test, ",\"outcome\":\"send_again\"", POSTING_REASON_TIME_REFUSED, "already started on");
+    CHECK_EQ_U64(test, ask_res_changes(), 0);
+}
+
 static void t_ask_res_a_wrong_clock_sends_nothing(ctest_t *test) {
     posting_ask_bench_pub_spec pub = ask_res_unclear();
     ask_res_setup(test, &pub);
@@ -221,5 +231,6 @@ CTEST_SUITE("posting_ask_resolve",
             {"send_again_asks_the_approval_anew", t_ask_res_send_again_asks_the_approval_anew},
             {"send_again_has_the_limit_of_the_schedule", t_ask_res_send_again_has_the_limit_of_the_schedule},
             {"nothing_goes_out_after_the_start", t_ask_res_nothing_goes_out_after_the_start},
+            {"an_event_with_a_start_of_zero_has_started", t_ask_res_an_event_with_a_start_of_zero_has_started},
             {"a_wrong_clock_sends_nothing", t_ask_res_a_wrong_clock_sends_nothing},
             {"not_online_reports_the_failure", t_ask_res_not_online_reports_the_failure})

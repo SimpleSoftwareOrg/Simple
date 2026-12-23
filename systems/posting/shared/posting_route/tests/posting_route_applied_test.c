@@ -97,7 +97,12 @@ static void set_route_story(uint8_t second) {
     applied_table.route_story[2] = second != 0 ? 2 : 1;
 }
 
+static void set_account(uint8_t second) {
+    (void)posting_route_take_account(&applied_table, APPLIED_CHANNEL, second != 0 ? POSTING_ROUTE_ACCOUNT_TEST : POSTING_ROUTE_ACCOUNT_LIVE);
+}
+
 static const applied_fact APPLIED_FACTS[] = {
+    {.what = "the channel's account", .set = set_account, .marks = POSTING_ROUTE_PLACE_CHANGED},
     {.what = "the channel's own place", .set = set_channel_place, .marks = POSTING_ROUTE_PLACE_CHANGED},
     {.what = "the rule's place", .set = set_route_place, .marks = POSTING_ROUTE_PLACE_CHANGED},
     {.what = "the kind of the rule's place", .set = set_route_kind_of_id, .marks = POSTING_ROUTE_PLACE_CHANGED},
@@ -154,6 +159,45 @@ static void t_what_does_not_concern_the_post_marks_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, applied_note(&setup, &now), 0);
 }
 
+static bool applied_is(const posting_route_applied *expected) {
+    posting_route_applied now;
+    return posting_route_apply(&applied_table, &applied_post, &now) && memcmp(&now, expected, sizeof now) == 0;
+}
+
+static void t_only_the_test_account_changes_the_place(ctest_t *test) {
+    posting_route_applied before;
+    applied_open();
+    CHECK_EQ_U64(test, posting_route_account_of(&applied_table, APPLIED_CHANNEL), POSTING_ROUTE_ACCOUNT_LIVE);
+    CHECK(test, posting_route_apply(&applied_table, &applied_post, &before));
+    CHECK(test, posting_route_take_account(&applied_table, APPLIED_CHANNEL, POSTING_ROUTE_ACCOUNT_LIVE));
+    CHECK(test, applied_is(&before));
+    CHECK(test, posting_route_take_account(&applied_table, APPLIED_CHANNEL + 1, POSTING_ROUTE_ACCOUNT_TEST));
+    CHECK(test, applied_is(&before));
+    CHECK_EQ_U64(test, posting_route_account_of(&applied_table, APPLIED_CHANNEL + 1), POSTING_ROUTE_ACCOUNT_TEST);
+}
+
+static void t_the_test_bot_is_known_before_there_is_a_route(ctest_t *test) {
+    posting_route_applied now;
+    applied_open();
+    memset(applied_table.routes, 0, sizeof applied_table.routes);
+    applied_post.needs_route = 1;
+    CHECK(test, posting_route_take_account(&applied_table, APPLIED_CHANNEL, POSTING_ROUTE_ACCOUNT_TEST));
+    CHECK(test, posting_route_apply(&applied_table, &applied_post, &now));
+    CHECK_EQ_U64(test, now.has_route, 0);
+    CHECK_EQ_U64(test, now.has_place, 0);
+    CHECK_EQ_U64(test, now.is_test, 1);
+}
+
+static void t_an_account_out_of_range_is_not_taken(ctest_t *test) {
+    applied_open();
+    CHECK(test, !posting_route_take_account(&applied_table, APPLIED_CHANNEL, 0));
+    CHECK(test, !posting_route_take_account(&applied_table, APPLIED_CHANNEL, 3));
+    CHECK(test, !posting_route_take_account(&applied_table, 0, POSTING_ROUTE_ACCOUNT_TEST));
+    CHECK(test, !posting_route_take_account(&applied_table, POSTING_ROUTE_CHANNELS + 1, POSTING_ROUTE_ACCOUNT_TEST));
+    CHECK_EQ_U64(test, posting_route_account_of(&applied_table, 0), 0);
+    CHECK_EQ_U64(test, posting_route_account_of(&applied_table, POSTING_ROUTE_CHANNELS + 1), 0);
+}
+
 static void t_the_first_change_of_a_place_gives_the_date(ctest_t *test) {
     posting_route_setup setup = {0};
     posting_route_applied now;
@@ -208,9 +252,45 @@ static void t_base_and_prefix_concern_posts_with_pictures(ctest_t *test) {
     CHECK_EQ_U64(test, posting_route_marks(&setup, &now, POSTING_ROUTE_PICTURES_NONE), 9);
 }
 
+static void t_the_same_place_is_told_by_its_ids(ctest_t *test) {
+    static const posting_route_ids first = {.present = 1, .count = 2, .items = {{.kind = 3, .len = 2, .value = "10"}, {.kind = 4, .len = 2, .value = "20"}}};
+    static const posting_route_ids turned = {.present = 1, .count = 3,
+                                             .items = {{.kind = 4, .len = 2, .value = "20"}, {.kind = 3, .len = 2, .value = "10"},
+                                                       {.kind = 8, .len = 1, .value = "x"}}};
+    static posting_route_ids other;
+    other = first;
+    CHECK(test, posting_route_same_place(&first, &turned));
+    other.items[1].value[1] = '1';
+    CHECK(test, !posting_route_same_place(&first, &other));
+    other.count = 1;
+    CHECK(test, !posting_route_same_place(&first, &other));
+    CHECK(test, !posting_route_same_place(&other, &first));
+    CHECK(test, !posting_route_same_place(NULL, &first));
+    CHECK(test, !posting_route_same_place(&first, NULL));
+}
+
+static void t_the_same_place_looks_at_every_kind(ctest_t *test) {
+    static const posting_route_ids none = {.present = 1};
+    static posting_route_ids one;
+    memset(&one, 0, sizeof one);
+    one.present = 1;
+    one.count = 1;
+    one.items[0].len = 1;
+    for (uint8_t kind = 1; kind <= POSTING_ROUTE_PLACE_KINDS; kind++) {
+        one.items[0].kind = kind;
+        CHECK(test, !posting_route_same_place(&one, &none));
+    }
+    CHECK(test, posting_route_same_place(&none, &none));
+}
+
 CTEST_SUITE("posting_route_applied",
+            {"the_same_place_is_told_by_its_ids", t_the_same_place_is_told_by_its_ids},
+            {"the_same_place_looks_at_every_kind", t_the_same_place_looks_at_every_kind},
             {"every_fact_marks_once_and_the_same_value_never", t_every_fact_marks_once_and_the_same_value_never},
             {"what_does_not_concern_the_post_marks_nothing", t_what_does_not_concern_the_post_marks_nothing},
+            {"only_the_test_account_changes_the_place", t_only_the_test_account_changes_the_place},
+            {"the_test_bot_is_known_before_there_is_a_route", t_the_test_bot_is_known_before_there_is_a_route},
+            {"an_account_out_of_range_is_not_taken", t_an_account_out_of_range_is_not_taken},
             {"the_first_change_of_a_place_gives_the_date", t_the_first_change_of_a_place_gives_the_date},
             {"a_post_says_where_it_goes", t_a_post_says_where_it_goes},
             {"base_and_prefix_concern_posts_with_pictures", t_base_and_prefix_concern_posts_with_pictures})

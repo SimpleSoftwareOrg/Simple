@@ -12,7 +12,7 @@ static void put_outlook(posting_view_buf *buf, const rules_state *rules, const w
 
 static week_batch_outlook outlook_of(const posting_view_ctx *ctx, const uint8_t *post_id, uint32_t approved) {
     week_batch_query query = {.posts = ctx->facts.posts, .rules = ctx->facts.rules, .batch = ctx->facts.week_batch,
-                              .post_id = post_id};
+                              .content = ctx->facts.content, .post_id = post_id};
     week_batch_approvals approvals = {.post_ids = ctx->scratch->approved_ids, .room = &ctx->scratch->plan_room,
                                       .now_us = ctx->now_us, .count = approved};
     week_batch_outlook outlook;
@@ -42,7 +42,7 @@ bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *c
 
 posting_when_plan posting_view_proposal_of(const posting_view_ctx *ctx, const posts_entry *entry) {
     const posting_view_facts *facts = &ctx->facts;
-    posting_view_plan_facts asked = {.rules = facts->rules, .posts = facts->posts, .pubs = facts->pubs,
+    posting_view_plan_facts asked = {.rules = facts->rules, .posts = facts->posts, .pubs = facts->pubs, .content = facts->content,
                                         .schedule = facts->schedule, .week_batch = facts->week_batch,
                                         .room = &ctx->scratch->plan_room, .week_ids = ctx->scratch->approved_ids, .now_us = ctx->now_us};
     return posting_view_plan_for(&asked, entry);

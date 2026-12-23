@@ -31,6 +31,7 @@ typedef struct drafting_emit_ctx {
     bool by_setting;
     bool in_tick;
     bool only_pictures;
+    bool asks_anew;
 } drafting_emit_ctx;
 
 bool drafting_needs_stale(uint8_t state);
@@ -45,6 +46,7 @@ void drafting_mark_off(drafting_state *data);
 void drafting_state_on_zone(void *state, const ev_head *head, const editorial_rule_zone_set *event);
 void drafting_ask_marked(drafting_emit_ctx *ctx);
 void drafting_ask_attention(drafting_emit_ctx *ctx, const drafting_pub *pub, uint8_t reason);
+bool drafting_may_be_online(const drafting_emit_ctx *ctx, const drafting_post *post);
 void drafting_tell_overtaken(drafting_emit_ctx *ctx);
 void drafting_mark_overtaken(drafting_state *data, const editorial_post_stale *event);
 bool drafting_was_overtaken(const drafting_emit_ctx *ctx, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
@@ -87,6 +89,7 @@ void drafting_on_form(const ev_view *view, const ev_head *head, const editorial_
 void drafting_on_zone(const ev_view *view, const ev_head *head, const editorial_rule_zone_set *event, ev_out *out);
 void drafting_on_pub_live(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out);
 void drafting_on_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out);
+void drafting_on_account(const ev_view *view, const ev_head *head, const editorial_channel_account *event, ev_out *out);
 void drafting_on_desc(const ev_view *view, const ev_head *head, const editorial_channel_desc *event, ev_out *out);
 void drafting_on_story(const ev_view *view, const ev_head *head, const editorial_route_story_set *event, ev_out *out);
 void drafting_on_base(const ev_view *view, const ev_head *head, const editorial_image_base_set *event, ev_out *out);

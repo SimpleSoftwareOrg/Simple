@@ -223,12 +223,18 @@ static bool copy_container_id(const instagram_call_record *record, const instagr
     return true;
 }
 
+static bool names_the_container(const instagram_call_record *record, const instagram_status_verdict *parsed) {
+    if (parsed->state == INSTAGRAM_STATUS_PUBLISHED || parsed->id_bytes == 0 || record->ref_bytes == 0) return true;
+    return core_str_eq((core_str_t){parsed->remote_id, parsed->id_bytes}, (core_str_t){record->ref, record->ref_bytes});
+}
+
 static void fill_container_verdict(const instagram_call_record *record, const instagram_status_verdict *parsed,
                                    instagram_parse_outcome *outcome, channels_done_arg *done) {
     outcome->container_state = parsed->state;
     done->error_code = (uint32_t)parsed->state;
     outcome->result.outcome = OUTCALL_OUTCOME_OK;
-    if (parsed->state == INSTAGRAM_STATUS_IN_PROGRESS) done->check_verdict = CHANNELS_CHECK_UNSURE;
+    if (!names_the_container(record, parsed)) outcome->result.outcome = OUTCALL_OUTCOME_BAD_ANSWER;
+    else if (parsed->state == INSTAGRAM_STATUS_IN_PROGRESS) done->check_verdict = CHANNELS_CHECK_UNSURE;
     else if (parsed->state == INSTAGRAM_STATUS_ERROR || parsed->state == INSTAGRAM_STATUS_EXPIRED) {
         done->check_verdict = CHANNELS_CHECK_ABSENT;
     } else if (!copy_container_id(record, parsed, done)) {
@@ -274,8 +280,8 @@ static void handle_check_list_ok(const instagram_parse_input *input, instagram_p
         }
         outcome->result.outcome = OUTCALL_OUTCOME_BAD_ANSWER;
     } else {
-        done->check_verdict = list->verdict;
-        if (list->verdict == CHANNELS_CHECK_PRESENT) copy_list_match(list, outcome, done);
+        done->check_verdict = input->is_moved != 0 ? CHANNELS_CHECK_UNSURE : list->verdict;
+        if (done->check_verdict == CHANNELS_CHECK_PRESENT) copy_list_match(list, outcome, done);
         outcome->result.outcome = OUTCALL_OUTCOME_OK;
     }
     memcpy(outcome->result.done_arg, done, sizeof *done);

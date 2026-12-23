@@ -47,6 +47,8 @@ uint32_t club_life_twins_online(uint32_t number);
 void club_life_twins_by_hand(uint32_t number);
 uint32_t club_life_twins_message(uint32_t number);
 bool club_life_twins_remove(const char *message);
+void club_life_twins_told(const char *hours, const char *title);
+bool club_life_twins_is_as_told(const char *words);
 bool club_life_twins_correct(uint32_t number, const char *text);
 bool club_life_twins_correct_named(const char *message, const char *text);
 bool club_life_twins_has_old_title(uint32_t number);

@@ -75,7 +75,9 @@ static void pub_follow_book_thunk_closed(void *state, const ev_head *head, const
 static void pub_follow_book_thunk_pub_live(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_pub_live event;
     memcpy(&event, payload, sizeof event);
-    pub_follow_book_on_pub_live(state, head, &event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    pub_follow_book_on_pub_live(state, head, &event, tail);
 }
 
 static void pub_follow_book_thunk_pub_failed(void *state, const ev_head *head, const unsigned char *payload) {
@@ -101,6 +103,17 @@ static void pub_follow_book_thunk_chan_ended(void *state, const ev_head *head, c
     memcpy(&event, payload, sizeof event);
     pub_follow_book_on_chan_ended(state, head, &event);
 }
+
+static void pub_follow_thunk_gone(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                  ev_out *out) {
+    channels_gone event;
+    memcpy(&event, payload, sizeof event);
+    pub_follow_on_gone(view, head, &event, out);
+}
+
+static const ev_emit pub_follow_gone_emits[] = {
+    {.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .most = 1, .entry = &editorial_pub_follow_closed_entry},
+};
 
 static const ev_emit pub_follow_attention_emits[] = {
     {.kind = EDITORIAL_POST_STALE, .most = 1, .entry = &editorial_post_stale_entry},
@@ -170,6 +183,9 @@ static const ev_handler pub_follow_handlers[] = {
     {.kind = CHANNELS_ENDED, .least = sizeof(channels_ended),
      .entry = &channels_ended_entry, .handle = pub_follow_thunk_chan_ended,
      .emits = pub_follow_ended_emits, .emit_count = 4},
+    {.kind = CHANNELS_GONE, .least = sizeof(channels_gone),
+     .entry = &channels_gone_entry, .handle = pub_follow_thunk_gone,
+     .emits = pub_follow_gone_emits, .emit_count = 1},
 };
 
 static const ev_fold pub_follow_book_folds[] = {
@@ -203,8 +219,6 @@ static const ev_read pub_follow_reads[] = {
     {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
     {.selector = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)},
-    {.selector = "editorial.rules", .bytes = sizeof(rules_state)},
-    {.selector = "editorial.week_batch", .bytes = sizeof(week_batch_state)},
 };
 
 const ev_module pub_follow_module = {
@@ -237,14 +251,6 @@ const posting_content_state *pub_follow_read_content(const ev_view *view) {
 
 const pub_follow_state *pub_follow_read_follow(const ev_view *view) {
     return ev_view_state(view, 4, sizeof(pub_follow_state));
-}
-
-const rules_state *pub_follow_read_rules(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(rules_state));
-}
-
-const week_batch_state *pub_follow_read_week_batch(const ev_view *view) {
-    return ev_view_state(view, 6, sizeof(week_batch_state));
 }
 
 bool pub_follow_emit_post_stale(ev_out *out, const editorial_post_stale *event) {

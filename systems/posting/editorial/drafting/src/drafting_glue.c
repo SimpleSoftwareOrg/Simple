@@ -116,6 +116,9 @@ static void drafting_thunk_window(const ev_view *view, const ev_head *head, cons
 static void drafting_thunk_ids(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     editorial_route_ids_set event; memcpy(&event, payload, sizeof event); drafting_on_ids(view, head, &event, out);
 }
+static void drafting_thunk_account(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    editorial_channel_account event; memcpy(&event, payload, sizeof event); drafting_on_account(view, head, &event, out);
+}
 static void drafting_thunk_desc(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     editorial_channel_desc event; memcpy(&event, payload, sizeof event); drafting_on_desc(view, head, &event, out);
 }
@@ -211,6 +214,8 @@ static const ev_handler drafting_handlers[] = {
      .handle = drafting_thunk_pub_live, .emits = drafting_setup_emits, .emit_count = 1},
     {.kind = EDITORIAL_ROUTE_IDS_SET, .least = sizeof(editorial_route_ids_set), .entry = &editorial_route_ids_set_entry,
      .handle = drafting_thunk_ids, .emits = drafting_setup_emits, .emit_count = 1},
+    {.kind = EDITORIAL_CHANNEL_ACCOUNT, .least = sizeof(editorial_channel_account), .entry = &editorial_channel_account_entry,
+     .handle = drafting_thunk_account, .emits = drafting_setup_emits, .emit_count = 1},
     {.kind = EDITORIAL_ROUTE_FORM_SET, .least = sizeof(editorial_route_form_set), .entry = &editorial_route_form_set_entry,
      .handle = drafting_thunk_form, .emits = drafting_route_emits, .emit_count = 2},
     {.kind = EDITORIAL_RULE_ZONE_SET, .least = sizeof(editorial_rule_zone_set), .entry = &editorial_rule_zone_set_entry,

@@ -187,7 +187,8 @@ typedef struct instagram_parse_input {
     const outcall_answered *event;
     instagram_parse_scratch *scratch;
     uint8_t media_count;
-    uint8_t reserved[7];
+    uint8_t is_moved;
+    uint8_t reserved[6];
     core_str_t body;
 } instagram_parse_input;
 

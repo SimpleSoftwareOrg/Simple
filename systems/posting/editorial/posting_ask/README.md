@@ -8,7 +8,8 @@ metadata-only `editorial.posting_audited` entry per call.
 Parts without state are in their own packages: the book of rights and audits in `../posting_rights`, hexadecimal ids and
 picture names in `../posting_fields`, the arguments of every action in `../posting_request`,
 reading and wording a time in `../posting_when`, the lines of `approve_period` in `../answer_words`, and the sentences of
-`resolve` in `../resolve_words`, with the number a person names in `../resolve_number`.
+`resolve` in `../resolve_words`, with the number a person names in `../resolve_number`, and what an edit takes over from the post in
+`../edit_fact`.
 
 Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20, 21 and 23 are `alerts`, `waiting_all`,
 `clear` and `resolve`).
@@ -27,7 +28,7 @@ Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20,
 | 19 | `posting_alerts` | `alerts` | reader (1+) | `posting_answered`, `posting_audited` |
 | 20 | `posting_waiting_all` | `waiting_all` | reader (1+) | `posting_answered`, `posting_audited` |
 | 21 | `posting_clear` | `clear` | approver right | `desk_cleared`, `posting_answered`, `posting_audited` |
-| 23 | `posting_resolve` | `resolve` | approver right | `pub_live_report`, `pub_due_wanted` or `pub_failed_report`, `posting_answered`, `posting_audited` |
+| 23 | `posting_resolve` | `resolve` | approver right | `pub_live_report`, `pub_due_wanted`, `pub_failed_report` or `pub_follow_closed`, `posting_answered`, `posting_audited` |
 
 `unschedule` is not implemented because `editorial.schedule`, `editorial.posts`, and `docs/posting/records.md`
 define no unschedule transition; use `withdraw` to stop a scheduled post or `schedule` to move its time.
@@ -149,7 +150,7 @@ only says how to check. It emits a request that `publications` checks once more,
 
 - `online`: `pub_live_report` by the person, with the number of the message. The number is taken from `message`, else from the end of
   `url`, and for a change from the message that was changed. A number that another live post of the channel has is refused.
-  When the channel has another destination now, or an approval since then was for another one, the post is noted as online without a
+  When the channel has another destination now than the one the message went to, the post is noted as online without a
   number: Simple never changes or deletes a message there, and the answer says to do it by hand.
 - `send_again`: `pub_due_wanted` with the first `due_utc`. Refused for a change, a desk run, a withdrawn post, a newer text, an approval
   that does not hold, too few pictures, a time past the missed limit, after the event's start, and without a known time.
@@ -195,9 +196,11 @@ a post and of its publication: each has an action that is accepted, and each act
 - `reject`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Only a draft post may be rejected;
   any other state is refused with reason `6`.
 - `withdraw`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Draft, stale, approved, and
-  scheduled posts emit `withdraw_wanted`. A rejected post is refused with reason `6` when no message of it is left to a person.
+  scheduled posts emit `withdraw_wanted`; so does a rejected one while a message of it is or may be online (the rejected text was a
+  correction). Otherwise a rejected post is refused with reason `6` when no message of it is left to a person.
   A message whose deletion the channel refused gets `pub_follow_op` `DELETE` once more (`src/posting_ask_settle.c`; `pub_follow_step_of` decides). For a withdrawn
   or rejected post that happens once; when it is refused again, the next `withdraw` closes it on the person's word.
+  One call closes at most 16 (`POSTING_ASK_SETTLED_MAX`) revisions, the ones that are not closed yet first, so a further `withdraw` ends the rest.
   When the route names another place since then, nothing is asked, also when the deletion still waits:
   `pub_follow_alert` reason `PLACE_MOVED`, and the next `withdraw` closes it.
   The same for a number that a person typed (reason `PERSON`), also when a deletion of an older log waits. The first `withdraw` names each
@@ -227,7 +230,8 @@ a post and of its publication: each has an action that is accepted, and each act
     ok, `period_from_utc` 0 and the batch's latest time in `period_to_utc`;
   - `at` `"YYYY-MM-DD HH:MM"`: that local time of the venue;
   - `at` `"now"`: the call's own time;
-  - `due_utc`: that UTC second, unchecked against the event's start, quiet days and the daily limit. A time that passed longer
+  - `due_utc`: that UTC second, unchecked against quiet days and the daily limit. A time after the event's start is refused with
+    reason `52` and the sentence of `at`; a post without an event has no such limit. A time that passed longer
     ago than the missed limit is refused with reason `52`, because the post would never go out, and with reason `6` when the
     schedule already handed the post over.
   The first three are refused with reason `52` and a sentence that names the cause and the nearest time that works. They

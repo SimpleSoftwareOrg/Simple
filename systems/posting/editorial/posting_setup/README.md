@@ -24,6 +24,7 @@ This module handles tool indices 9..18 directly after `posting_ask`'s 0..8, with
   `enabled`, `langs`, `name`, and optional limits.
 - 12 `route_set` (`posting_route_set`): `{route_id: 1..64, channel: 1..16, brand: 0..8, kind_mask: 0..15, enabled: bool, lang: [a-z]{2}, lead_s?, flags?}`.
 - 13 `route_ids_set` (`posting_route_ids_set`): `{route_id: 0..64, channel: 1..16, destinations: 0..4 of {kind: 1..8, value: printable ASCII 1..64}}`.
+  A page (kind 2) must be digits; an account, a location and a user (kinds 3, 4, 7) may hold only letters, digits, `-` and `_`.
   With a staff chat set (`editorial.notices_set`, folded as `staff_chat`) a chat destination that is this chat, or a name, is refused.
   Service 6 belongs to the messages about alerts and is refused in a channel descriptor.
 - 14 `image_base_set` (`posting_image_base_set`): `{base_url: "" or https:// printable 9..256}`.
@@ -32,9 +33,10 @@ This module handles tool indices 9..18 directly after `posting_ask`'s 0..8, with
 - 17 `approvers_set` (`posting_approvers_set`): `{person: 1..u32max, enabled: bool}` (cap 64 active).
 - 18 `rule_set` (`posting_rule_set`): `kind` in `zone`, `cadence`, `quiet_date_add`, `quiet_date_remove`, `term_add`,
   `term_remove`, `slot_set`, `slot_remove`; `week_batch_add`, `week_batch_remove`, and `route_story` (`route_id`
-  0..64, `channel` 1..16, `story` boolean) are dispatched by `week_rule_setup` with the same owner gate; `route_form` and
-  `image_form` by `form_setup`. `setup_show` prints under each route the form of its drafts (`as before` without one) and, under
-  the channels, the picture prefixes.
+  0..64, `channel` 1..16, `story` boolean) are dispatched by `week_rule_setup` with the same owner gate; `route_form`,
+  `image_form` and `test_account` by `form_setup`. `setup_show` prints under each route the form of its drafts (`as before` without one) and, under
+  the channels, the picture prefixes. A channel that posts with the test bot has `account=TEST` in its row, and `channel_desc_set`
+  refuses to make it a channel of another service.
 
 ## Credentials
 

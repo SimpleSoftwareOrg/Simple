@@ -1,15 +1,24 @@
 #include <string.h>
 
 #include "systems/posting/editorial/schedule/schedule_choice.h"
+#include "systems/posting/shared/posting_phase/posting_phase.h"
 
 enum { MICROS_PER_SECOND = 1000000 };
 
-static schedule_choice_span span_of(const schedule_choice_facts *facts, const posts_entry *entry, int64_t now_utc) {
-    return (schedule_choice_span){.now_utc = now_utc,
-                                   .start_utc = entry->event_start_utc,
-                                   .first_day = rules_local_day(&facts->rules->zone, now_utc),
-                                   .last_day = rules_local_day(&facts->rules->zone, entry->event_start_utc),
-                                   .channel = entry->channel};
+static int32_t later_day(int32_t left, int32_t right) { return left > right ? left : right; }
+
+static schedule_choice_span span_of(const schedule_choice_facts *facts, const posts_entry *entry, int64_t now_utc,
+                                    const rules_local_time *local) {
+    schedule_choice_span span = {.now_utc = now_utc,
+                                 .start_utc = entry->event_start_utc,
+                                 .first_day = rules_local_day(&facts->rules->zone, now_utc),
+                                 .last_day = rules_local_day(&facts->rules->zone, entry->event_start_utc),
+                                 .channel = entry->channel};
+    if (posting_phase_never_starts(entry->event_id)) {
+        span.start_utc = INT64_MAX;
+        span.last_day = later_day(span.last_day, later_day(span.first_day + RULES_DAYS_SEARCH_MAX, local->local_day));
+    }
+    return span;
 }
 
 static uint8_t time_refusal(const rules_state *room, const schedule_choice_span *span, int64_t due_utc) {
@@ -92,13 +101,14 @@ static void note_ways_out(const rules_state *room, const schedule_choice_span *s
 
 static uint8_t choose_form(const schedule_choice_facts *facts, const schedule_choice_wish *ask,
                            const rules_local_time *local, posting_when_answer *answer) {
-    schedule_choice_span span = span_of(facts, ask->entry, answer->now_utc);
+    schedule_choice_span span = span_of(facts, ask->entry, answer->now_utc, local);
     if (ask->form == POSTING_WHEN_FORM_RHYTHM) {
         return choose_rhythm(facts->room, ask->entry, answer);
     }
     if (ask->form == POSTING_WHEN_FORM_LOCAL) {
         return choose_local(facts->room, &span, local, answer);
     }
+    if (ask->form == POSTING_WHEN_FORM_UTC) return POSTING_WHEN_AFTER_START;
     answer->due.utc = answer->now_utc;
     return time_refusal(facts->room, &span, answer->due.utc);
 }
@@ -115,6 +125,7 @@ static bool read_local(core_str_t text, rules_local_time *local) {
 
 static uint8_t read_clocks(const schedule_choice_facts *facts, const schedule_choice_wish *ask, rules_local_time *local,
                            posting_when_answer *answer) {
+    int64_t shown_utc = 0;
     if (ask->form == POSTING_WHEN_FORM_LOCAL && !read_local(ask->local, local)) {
         return POSTING_WHEN_BAD_TEXT;
     }
@@ -125,7 +136,8 @@ static uint8_t read_clocks(const schedule_choice_facts *facts, const schedule_ch
         return POSTING_WHEN_NO_CLOCK;
     }
     answer->now_utc = ask->now_us / MICROS_PER_SECOND;
-    if (ask->form != POSTING_WHEN_FORM_LOCAL && !rules_utc_to_local(&facts->rules->zone, answer->now_utc, local)) {
+    shown_utc = ask->form == POSTING_WHEN_FORM_UTC ? ask->due_utc : answer->now_utc;
+    if (ask->form != POSTING_WHEN_FORM_LOCAL && !rules_utc_to_local(&facts->rules->zone, shown_utc, local)) {
         return POSTING_WHEN_NO_CLOCK;
     }
     return POSTING_WHEN_OK;
@@ -142,7 +154,7 @@ posting_when_moment schedule_choice_moment(const rules_state *rules, int64_t utc
 
 static void choose_on_days(const schedule_choice_facts *facts, const schedule_choice_wish *ask,
                            const rules_local_time *local, posting_when_answer *answer) {
-    schedule_choice_span span = span_of(facts, ask->entry, answer->now_utc);
+    schedule_choice_span span = span_of(facts, ask->entry, answer->now_utc, local);
     if (!schedule_choice_book_days(facts, ask->entry, &span)) {
         answer->outcome = POSTING_WHEN_TOO_MANY;
         return;
@@ -154,12 +166,17 @@ static void choose_on_days(const schedule_choice_facts *facts, const schedule_ch
     }
 }
 
+static int64_t start_to_keep(const schedule_choice_wish *ask) {
+    const bool has_no_end = ask->form != POSTING_WHEN_FORM_RHYTHM && posting_phase_never_starts(ask->entry->event_id);
+    return has_no_end ? INT64_MAX : ask->entry->event_start_utc;
+}
+
 void schedule_choice_make(const schedule_choice_facts *facts, const schedule_choice_wish *ask,
                              posting_when_answer *answer) {
     rules_local_time local = {0};
     memset(answer, 0, sizeof *answer);
     answer->form = ask->form;
-    answer->start.utc = ask->entry->event_start_utc;
+    answer->start.utc = start_to_keep(ask);
     answer->outcome = read_clocks(facts, ask, &local, answer);
     if (answer->outcome == POSTING_WHEN_OK) {
         choose_on_days(facts, ask, &local, answer);
@@ -168,4 +185,17 @@ void schedule_choice_make(const schedule_choice_facts *facts, const schedule_cho
     answer->other = schedule_choice_moment(facts->rules, answer->other.utc);
     answer->start = schedule_choice_moment(facts->rules, answer->start.utc);
     answer->next = schedule_choice_moment(facts->rules, answer->next.utc);
+}
+
+bool schedule_choice_refuses_utc(const schedule_choice_facts *facts, const schedule_choice_wish *ask,
+                                 posting_when_answer *answer) {
+    const posts_entry *entry = ask->entry;
+    int64_t now_utc = ask->now_us / MICROS_PER_SECOND;
+    if (posting_phase_never_starts(entry->event_id)) return false;
+    if (ask->due_utc <= entry->event_start_utc && now_utc <= entry->event_start_utc) return false;
+    schedule_choice_make(facts, ask, answer);
+    answer->due = schedule_choice_moment(facts->rules, ask->due_utc);
+    answer->now_utc = now_utc;
+    answer->outcome = POSTING_WHEN_AFTER_START;
+    return true;
 }

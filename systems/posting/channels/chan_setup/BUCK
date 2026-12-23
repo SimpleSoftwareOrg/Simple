@@ -145,5 +145,6 @@ c_test(
     deps = [
         ":bench",
         "//lib/view/args:args",
+        "//systems/posting/shared/posting_approval:posting_approval",
     ],
 )

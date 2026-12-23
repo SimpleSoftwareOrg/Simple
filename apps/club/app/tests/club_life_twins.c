@@ -26,6 +26,8 @@ typedef struct life_twins_shown {
 
 const char club_life_twins_title[] = "Blue Party";
 static const char life_twins_new_title[] = "Red Party";
+static char life_twins_told_hours[8];
+static char life_twins_told_title[32];
 static club_order_words life_twins_words[CLUB_LIFE_THIS_WEEK + 1];
 static char life_twins_arguments[LIFE_TWINS_ARGUMENTS];
 static uint8_t life_twins_channel;
@@ -280,14 +282,39 @@ static void life_twins_plain(const char *text, const life_twins_shown *shown) {
     shown->body[used] = '\0';
 }
 
+void club_life_twins_told(const char *hours, const char *title) {
+    (void)snprintf(life_twins_told_hours, sizeof life_twins_told_hours, "%s", hours);
+    (void)snprintf(life_twins_told_title, sizeof life_twins_told_title, "%s", title);
+}
+
+bool club_life_twins_is_as_told(const char *words) {
+    char start[48];
+    (void)snprintf(start, sizeof start, "\"startTime\":{\"hours\":%s", life_twins_told_hours);
+    if (life_twins_channel != CLUB_LIFE_TWINS_GOOGLE || life_twins_told_hours[0] == '\0') return club_life_twins_text(words) > 0u;
+    for (uint32_t place = 0; place < CLUB_LIFE_GOOGLE_POSTS; place++) {
+        life_twins_shown shown = life_twins_at(place);
+        if (shown.body == NULL || strstr(shown.body, words) == NULL || strstr(shown.body, start) == NULL) continue;
+        if (strstr(shown.body, life_twins_told_title) != NULL) return true;
+    }
+    return false;
+}
+
+static bool life_twins_start_as_told(const life_twins_shown *shown) {
+    return life_twins_told_hours[0] == '\0' || life_twins_swap(shown, "\"startTime\":{\"hours\":", life_twins_told_hours);
+}
+
+static bool life_twins_title_as_told(const life_twins_shown *shown, const char *text) {
+    const char *title = strstr(text, life_twins_new_title) != NULL ? life_twins_new_title : life_twins_told_title;
+    return title[0] == '\0' || life_twins_swap(shown, "\"title\":\"", title);
+}
+
 static bool life_twins_correct_one(const life_twins_shown *shown, const char *text) {
-    bool renamed = strstr(text, life_twins_new_title) != NULL;
     if (life_twins_channel == CLUB_LIFE_TWINS_TELEGRAM) {
         return life_twins_swap(shown, "\"caption\":\"", text) || life_twins_swap(shown, "\"text\":\"", text);
     }
     if (life_twins_channel == CLUB_LIFE_TWINS_GOOGLE) {
-        return life_twins_swap(shown, "\"summary\":\"", text) &&
-               (!renamed || life_twins_swap(shown, "\"title\":\"", life_twins_new_title));
+        return life_twins_swap(shown, "\"summary\":\"", text) && life_twins_start_as_told(shown) &&
+               life_twins_title_as_told(shown, text);
     }
     life_twins_plain(text, shown);
     return true;

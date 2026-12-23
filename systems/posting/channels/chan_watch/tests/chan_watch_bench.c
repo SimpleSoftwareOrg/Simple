@@ -52,6 +52,17 @@ static const ev_module bench_content_module = {
     .state_bytes = sizeof(posting_content_state),
 };
 
+static chan_sync_book bench_sync_state;
+
+static const ev_selector bench_sync_selectors[] = {
+    {.name = "channels.sync", .offset = 0, .bytes = sizeof(chan_sync_book), .folds = NULL, .fold_count = 0},
+};
+
+static const ev_module bench_sync_module = {
+    .name = "channels.sync", .selectors = bench_sync_selectors, .selector_count = 1,
+    .state_bytes = sizeof(chan_sync_book),
+};
+
 static const ev_instance bench_shared[] = {
     {.module = &bench_content_module, .state = &bench_content_state, .state_bytes = sizeof bench_content_state},
 };
@@ -59,13 +70,14 @@ static const ev_instance bench_shared[] = {
 static const ev_instance bench_instances[] = {
     {.module = &chan_watch_module, .state = &bench_state, .state_bytes = sizeof bench_state,
      .binds = bench_binds, .bind_count = 6},
+    {.module = &bench_sync_module, .state = &bench_sync_state, .state_bytes = sizeof bench_sync_state},
 };
 
 static const ev_subsystem bench_subsystem = {
     .name = "channels",
     .catalog = &channels_catalog,
     .instances = bench_instances,
-    .instance_count = 1,
+    .instance_count = 2,
 };
 
 static const ev_kind_ref bench_inputs[] = {
@@ -102,6 +114,14 @@ static const evtest_need_config bench_need_config = {
     .cross_count = 0,
 };
 
+void chan_watch_bench_switch(bool is_on, bool is_halted) {
+    memset(&bench_sync_state, 0, sizeof bench_sync_state);
+    for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) {
+        bench_sync_state.channels[index].switch_on = is_on ? 1u : 0u;
+        bench_sync_state.channels[index].halted = is_halted ? 1u : 0u;
+    }
+}
+
 bool chan_watch_bench_open(void) {
     evwire_report report;
     evtest_config config = {.system_name = "posting", .subsystem = &bench_subsystem, .foreign = &bench_foreign,
@@ -118,6 +138,7 @@ bool chan_watch_bench_open(void) {
     bench_time_us = (int64_t)CHAN_WATCH_BENCH_BASE_TIME_S * CHAN_WATCH_BENCH_MICROS;
     bench_at_s = 0;
     bench_opened = evtest_kit_open(&bench_kit, &config, &extra, &report) == EVTEST_OK;
+    chan_watch_bench_switch(true, false);
     return bench_opened;
 }
 

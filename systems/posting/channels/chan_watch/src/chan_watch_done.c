@@ -52,13 +52,32 @@ static void classify_ok_verdict(const chan_watch_policy *policy, const chan_watc
     }
 }
 
+static void judge_first_answer(chan_watch_parsed_done *parsed) {
+    if (parsed->action == CHAN_WATCH_ACT_GONE && parsed->http_status == CHAN_WATCH_HTTP_NOT_FOUND) {
+        parsed->action = CHAN_WATCH_ACT_ASK_LIST;
+        parsed->wait_s = 0;
+    }
+}
+
+static void judge_list_answer(const chan_watch_item *item, chan_watch_parsed_done *parsed) {
+    if (parsed->action != CHAN_WATCH_ACT_RETRY) return;
+    parsed->action = CHAN_WATCH_ACT_GONE;
+    parsed->absent_count = item->absent_count;
+    parsed->wait_s = 0;
+}
+
+static void judge_answer(const chan_watch_item *item, chan_watch_parsed_done *parsed) {
+    if (item->owes_list != 0) judge_list_answer(item, parsed);
+    else judge_first_answer(parsed);
+}
+
 static void classify_sight(const outcall_done *event, chan_watch_parsed_done *parsed) {
     if (event->outcome == OUTCALL_OUTCOME_OK) parsed->answered = 1;
     else if (event->outcome != OUTCALL_OUTCOME_LIMITED) parsed->blind = 1;
 }
 
-void chan_watch_classify_done(const chan_watch_policy *policy, const chan_watch_item *item, const outcall_done *event,
-                         chan_watch_parsed_done *parsed) {
+static void classify_look(const chan_watch_policy *policy, const chan_watch_item *item, const outcall_done *event,
+                          chan_watch_parsed_done *parsed) {
     channels_done_arg arg;
     memset(parsed, 0, sizeof *parsed);
     memcpy(&arg, event->done_arg, sizeof arg);
@@ -79,6 +98,12 @@ void chan_watch_classify_done(const chan_watch_policy *policy, const chan_watch_
     }
 }
 
+void chan_watch_classify_done(const chan_watch_policy *policy, const chan_watch_item *item, const outcall_done *event,
+                         chan_watch_parsed_done *parsed) {
+    classify_look(policy, item, event, parsed);
+    judge_answer(item, parsed);
+}
+
 static void count_blind(chan_watch_item *item, const chan_watch_parsed_done *parsed) {
     if (parsed->answered != 0) item->blind_looks = 0;
     if (parsed->blind != 0 && item->blind_looks < UINT8_MAX) item->blind_looks += 1;
@@ -86,6 +111,7 @@ static void count_blind(chan_watch_item *item, const chan_watch_parsed_done *par
 
 static void apply_confirmed_action(chan_watch_item *item, int64_t now_utc, const chan_watch_parsed_done *parsed) {
     item->state = CHAN_WATCH_STATE_CONFIRMED;
+    item->owes_list = 0;
     item->confirmed_utc = now_utc;
     item->absent_count = 0;
     item->error_count = 0;
@@ -97,6 +123,7 @@ static void apply_confirmed_action(chan_watch_item *item, int64_t now_utc, const
 static void apply_terminal_action(chan_watch_item *item, int64_t now_utc, const chan_watch_parsed_done *parsed) {
     item->wait_s = 0;
     item->fresh = 0;
+    item->owes_list = 0;
     item->gone_utc = now_utc;
     if (parsed->action == CHAN_WATCH_ACT_GONE) {
         item->state = CHAN_WATCH_STATE_GONE;
@@ -113,7 +140,8 @@ static void apply_terminal_action(chan_watch_item *item, int64_t now_utc, const 
 static void apply_wait_action(chan_watch_item *item, const chan_watch_parsed_done *parsed) {
     item->wait_s = parsed->wait_s;
     item->fresh = parsed->wait_s > 0 ? 1 : 0;
-    if (parsed->action == CHAN_WATCH_ACT_ABSENT_FIRST) {
+    if (parsed->action == CHAN_WATCH_ACT_ABSENT_FIRST || parsed->action == CHAN_WATCH_ACT_ASK_LIST) {
+        item->owes_list = parsed->action == CHAN_WATCH_ACT_ASK_LIST ? 1u : 0u;
         item->absent_count = parsed->absent_count;
     } else if (parsed->action == CHAN_WATCH_ACT_RETRY) {
         item->absent_count = 0;
@@ -223,6 +251,13 @@ static void emit_gone_for(chan_watch_done_ctx *ctx) {
         chan_watch_book_on_gone(&ctx->after->book, &ctx->after->head, &event);
         emit_alert_for(ctx, CHANNELS_ALERT_POST_GONE);
     }
+}
+
+void chan_watch_tell_gone_unread(chan_watch_after *after, uint32_t index, ev_out *out) {
+    chan_watch_done_ctx ctx = {.after = after, .out = out, .snapshot = after->book.items[index]};
+    ctx.parsed.absent_count = ctx.snapshot.absent_count;
+    ctx.parsed.http_status = CHAN_WATCH_HTTP_NOT_FOUND;
+    emit_gone_for(&ctx);
 }
 
 static void emit_rejected_for(chan_watch_done_ctx *ctx) {

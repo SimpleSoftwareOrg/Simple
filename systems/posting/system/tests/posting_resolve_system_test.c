@@ -210,7 +210,8 @@ static void t_settle_a_lost_edit_that_is_not_online(ctest_t *test) {
     uint8_t pub_id[EDITORIAL_ID_BYTES];
     settle_lose_edit(test, pub_id);
     settle_call(test, POSTING_TOOL_RESOLVE, pub_id, ",\"outcome\":\"not_online\"");
-    CHECK(test, settle_said("Closed: the message keeps its old text. Nothing is sent. To send the new text after all, call edit with it, then approve."));
+    CHECK(test, settle_said("Closed: the change did not arrive. The post still counts as online, with its old text. Nothing is sent. To send the new text"
+                          " after all, call edit with it, then approve."));
     e2e_drain_editorial(&settle_bench, 3u);
     CHECK_EQ_U64(test, settle_state(2u, pub_id), EDITORIAL_PUB_FAILED_STATE);
     CHECK_EQ_U64(test, settle_alerts(POSTING_ALERT_PUB_WAIT) + settle_alerts(POSTING_ALERT_POST_FAILED), 0);
@@ -331,7 +332,7 @@ static void settle_step(const uint8_t pub_id[EDITORIAL_ID_BYTES], char step[80])
 static void t_settle_every_list_names_resolve_first(ctest_t *test) {
     static const settle_line LINES[] = {
         {"alert kind=approval_lost", POSTING_TOOL_ALERTS, true},
-        {" do=look whether this post is online and call resolve; after that", POSTING_TOOL_ALERTS, true},
+        {" do=first settle whether the post is online: see the alert with pub_id=", POSTING_TOOL_ALERTS, true},
         {" action=edit", POSTING_TOOL_ALERTS, false},
         {" action=approve", POSTING_TOOL_ALERTS, false},
         {" action=edit", POSTING_TOOL_WAITING, false},

@@ -9,7 +9,7 @@ bool posting_view_facts_post_held(const posting_view_facts *facts, const posts_e
         return false;
     }
     query = (week_batch_query){.posts = facts->posts, .rules = facts->rules, .batch = facts->week_batch,
-                               .post_id = entry->post_id};
+                               .content = facts->content, .post_id = entry->post_id};
     return week_batch_post_held(&query, counts);
 }
 

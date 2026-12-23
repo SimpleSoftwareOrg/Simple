@@ -16,12 +16,14 @@ static const editorial_route_ids_set SETUP_IDS = {.channel = SETUP_CHANNEL};
 static const editorial_route_story_set SETUP_STORY = {.channel = SETUP_CHANNEL, .story = 1};
 static const editorial_image_base_set SETUP_BASE = {0};
 static const editorial_image_form_set SETUP_PREFIX = {.channel = SETUP_CHANNEL};
+static const editorial_channel_account SETUP_ACCOUNT = {.channel = SETUP_CHANNEL, .account = EDITORIAL_ACCOUNT_TEST};
 static const editorial_rule_zone_set SETUP_ZONE = {.std_offset_s = 7200, .dst_offset_s = 7200};
 static const setup_fact SETUP_FACTS[] = {
     {&SETUP_IDS, sizeof SETUP_IDS, EDITORIAL_ROUTE_IDS_SET, {0}},
     {&SETUP_STORY, sizeof SETUP_STORY, EDITORIAL_ROUTE_STORY_SET, {0}},
     {&SETUP_BASE, sizeof SETUP_BASE, EDITORIAL_IMAGE_BASE_SET, {0}},
     {&SETUP_PREFIX, sizeof SETUP_PREFIX, EDITORIAL_IMAGE_FORM_SET, {0}},
+    {&SETUP_ACCOUNT, sizeof SETUP_ACCOUNT, EDITORIAL_CHANNEL_ACCOUNT, {0}},
     {&SETUP_ZONE, sizeof SETUP_ZONE, EDITORIAL_RULE_ZONE_SET, {0}},
 };
 

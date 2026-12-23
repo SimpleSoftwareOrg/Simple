@@ -29,7 +29,7 @@ Editorial catalog entries (`posting.editorial`):
 - `editorial.route_set`, `editorial.channel_set`, `editorial.planning_window_set`
 - `editorial.channel_desc` (heard, not kept: the limits of a channel are part of a draft made with a form)
 - `editorial.route_form_set`, `editorial.rule_zone_set`, `editorial.route_ids_set`, `editorial.route_story_set`,
-  `editorial.image_base_set`, `editorial.image_form_set` (heard, not kept: `posting.content` keeps them)
+  `editorial.image_base_set`, `editorial.image_form_set`, `editorial.channel_account` (heard, not kept: `posting.content` keeps them)
 - `editorial.post_drafted`, `editorial.post_stale`, `editorial.post_approved`, `editorial.post_scheduled`,
   `editorial.post_rejected`, `editorial.post_withdrawn`
 - `editorial.pub_due`, `editorial.pub_live`, `editorial.pub_attention_needed`
@@ -113,9 +113,12 @@ one event, and its drafts are still written in its own step.
 - A change of the pictures alone says nothing about a live post: no channel gets a new picture for a live message, so there is no
   `editorial.pub_attention_needed` and no new draft. For a live post every calendar fact is judged by what this fact changes, so the
   old picture is not told later by a fact that does not concern the post.
-- Cancelled, hidden, or removed events withdraw non-live posts (also live posts on removal or cancellation,
-  except hidden) and emit `editorial.pub_attention_needed` for live publications (never deleting anything on any
-  channel).
+- A cancelled or removed event withdraws its posts, live ones too, also after a rejected correction; `pub_follow` then takes the
+  message down. A hidden event withdraws only a post that has nothing online and no send under way. A live post stays online with one
+  `editorial.pub_attention_needed`, also when a correction waits, is approved or is under way: a waiting correction stays a draft,
+  an approved one goes stale. If the answer of a first send comes after the hiding, the attention follows on the next tick. A
+  correction that lands while the event is hidden is told on the next tick too: its landing closes the alert of the message it
+  replaced. Hiding and showing again ask anew each time (`asks_anew`), whatever this publication was told before.
 - After a change of an event's core, slug or pictures, of the route ids, or after an update of the program, the next tick checks
   every approved and planned post with `editorial/approval_watch`, also posts without a route. A post whose approval no
   longer holds goes stale once; a live one gets one attention and stays as it is. At most 4 in one tick, then a wake of 1 s.

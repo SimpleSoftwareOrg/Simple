@@ -130,6 +130,19 @@ static bool kit_hold_event(posting_content_state *state, posting_content_post *p
     return posting_content_kit_rule(state, post->channel, post->lang);
 }
 
+void posting_content_kit_sent_here(posting_content_state *state) {
+    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
+        posting_content_pub *pub = &state->pubs[slot];
+        static posting_content_approval found;
+        posting_book_words words = {0};
+        if (pub->used == 0 || posting_book_sent_place(pub) != NULL) continue;
+        if (!posting_content_approval_of(state, pub->post_id, &found)) continue;
+        words.place = posting_route_ids_for(&state->places, &found.subject);
+        words.is_test = pc_is_test(state, pub->channel);
+        if (words.place != NULL) posting_book_fill_sent(&pub->sent, &words);
+    }
+}
+
 bool posting_content_kit_approve_held(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     uint32_t slot = pc_find_post(state, post_id);
     posting_content_post *post;
@@ -142,5 +155,6 @@ bool posting_content_kit_approve_held(posting_content_state *state, const uint8_
     if (!kit_hold_event(state, post) || !posting_content_kit_approve(state, post_id)) return false;
     post->state = post_state;
     post->has_approval = has_approval;
+    posting_content_kit_sent_here(state);
     return true;
 }

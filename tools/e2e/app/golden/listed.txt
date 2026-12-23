@@ -698,7 +698,7 @@ case listed
  \\u000a- desk_lease_set (posting_desk_lease_set): Set the desk job lease length in minutes (1 to 120). Arguments: lease_minutes (required).
  \\u000a- playbook_set (posting_playbook_set): Bind a channel to a named playbook and its SHA-256 hash. Arguments: channel (required), name (required), playbook_hash (required).
  \\u000a- manual_list (posting_manual_list): List waiting manual posting packs oldest first without post text. Arguments: offset, limit.
- \\u000a- manual_pack (posting_manual_pack): Show one manual pack with text by blob reference, images, checklist and due time. Arguments: pub_id (required).
+ \\u000a- manual_pack (posting_manual_pack): Show one manual pack with its text, character limits, images, checklist and due time. Arguments: pub_id (required).
  \\u000a- manual_posted (posting_manual_posted): Record the live HTTPS address of a manually posted publication. Arguments: pub_id (required), url (required), checklist_checked.
  \\u000a- manual_skip (posting_manual_skip): Close a waiting manual pack without posting, with a reason code. Arguments: pub_id (required), close_reason (required).
  \\u000a- desk_blob (posting_desk_blob): Fetch the approved text blob of the desk job held under a live lease. Arguments: job_id (required), lease_seq (required), hash (required).
@@ -744,7 +744,7 @@ case listed
  "section":{"type":"string","enum":["all","channels","routes","rules","limits","access"],"description":"setup_show."},
  "channel":{"type":"integer","minimum":1,"maximum":16,"description":"channel_set, channel_desc_set, route_set, route_ids_set, rule_set, chan_setup_show, switch_set, watch_set, desk_setup_show, desk_site_set, playbook_set, status, compose."},
  "mode":{"type":"integer","minimum":1,"maximum":3,"description":"channel_set, channel_desc_set."},
- "enabled":{"type":"boolean","description":"channel_set, channel_desc_set, route_set, approvers_set, switch_set, desk_caller_set. rule_set: route_form: false removes it. notices: true sends."},
+ "enabled":{"type":"boolean","description":"channel_set, channel_desc_set, route_set, approvers_set, switch_set, desk_caller_set. rule_set: route_form: false removes it. notices: true sends. test_account: true is the test bot, false the live bot."},
  "lang_count":{"type":"integer","minimum":1,"maximum":4,"description":"channel_set."},
  "name":{"type":"string","minLength":1,"maxLength":32,"description":"channel_set, channel_desc_set, playbook_set."},
  "outcome_class":{"type":"integer","minimum":0,"maximum":4,"description":"channel_desc_set."},
@@ -785,7 +785,7 @@ case listed
  "planning_window_days":{"type":"integer","minimum":1,"maximum":365,"description":"limits_set."},
  "person":{"type":"integer","minimum":1,"description":"editors_set, approvers_set, desk_caller_set."},
  "role":{"type":"integer","minimum":0,"maximum":2,"description":"editors_set."},
- "kind":{"type":"string","enum":["zone","cadence","quiet_date_add","quiet_date_remove","term_add","term_remove","slot_set","slot_remove","week_batch_add","week_batch_remove","route_story","route_form","image_form","notices"],"description":"rule_set."},
+ "kind":{"type":"string","enum":["zone","cadence","quiet_date_add","quiet_date_remove","term_add","term_remove","slot_set","slot_remove","week_batch_add","week_batch_remove","route_story","route_form","image_form","test_account","notices"],"description":"rule_set."},
  "std_offset_s":{"type":"integer","minimum":-64800,"maximum":64800,"description":"rule_set."},
  "dst_offset_s":{"type":"integer","minimum":-64800,"maximum":64800,"description":"rule_set."},
  "dst_start_month":{"type":"integer","minimum":0,"maximum":12,"description":"rule_set."},

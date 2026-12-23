@@ -12,9 +12,11 @@ holds for one post. `posting.content` keeps the table in its state.
   says. `posting_route_story_of(table, route_id, channel)` asks one route.
 - `posting_route_apply(table, subject, &applied)`: all that holds for a post now: a digest of its place (the ids of kinds 1 to 7;
   kind 8 is the button's base, which the approval's hash covers), feed post or story, whether a route fits at all, and whether
-  its brand has a place of its own on this channel. A subject with `needs_route` and without a fitting route has no place.
+  its brand has a place of its own on this channel. A channel that posts with the test bot (`posting_route_take_account`) has another
+  digest and `is_test`; the digest of every other channel is the same as before there were accounts. A subject with `needs_route` and without a fitting route has no place.
 - `posting_route_note(setup, applied, time)`: compares it with what held at the approval and marks a post whose place or form is
   another one. A mark stays, also when the old value comes back. The same value again marks nothing.
+- `posting_route_same_place(left, right)`: both name the same ids of kinds 1 to 7. The button base (kind 8) and the order do not count.
 - `posting_route_marks(setup, counts, pictures)`: these marks and those of the picture folder (posts with pictures), the picture
   prefix (posts with calendar pictures) and the time zone (every post). They are counted, because they hold for all posts.
 - `posting_route_read_ids(input, ids)`: up to 4 ids of kinds 1 to 8, each 1 to 64 printable bytes; all of them or none.

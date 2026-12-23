@@ -10,11 +10,16 @@ bool posting_facts_left_online(const posting_view_facts *facts, const posting_al
 bool posting_facts_is_double(const posting_view_facts *facts, const posting_alert_record *record);
 int64_t posting_rows_start_online(const posting_view_facts *facts, const posting_alert_record *record);
 const uint8_t *posting_facts_lost_change(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+const char *posting_facts_unclear_words(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_facts_is_gone(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_facts_is_online(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const char *posting_facts_unsent_text(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_text_ends(const posting_view_facts *facts, const posting_alert_record *record, uint8_t phase);
 bool posting_facts_text_is_moot(const posting_view_facts *facts, const posting_alert_record *record);
+bool posting_facts_put_settle_first(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record,
+                                    const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+bool posting_facts_put_answer_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
+bool posting_facts_put_answer_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 lost_words_step posting_facts_first(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_entry *entry);
 

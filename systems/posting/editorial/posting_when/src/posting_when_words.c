@@ -206,6 +206,7 @@ static void say_after_start(posting_view_buf *buf, const posting_when_place *pla
     posting_view_buf_cstr(buf, answer->start.utc < answer->now_utc ? "already started on " : "starts before that, on ");
     posting_when_put_time(buf, &answer->start);
     posting_view_buf_cstr(buf, ".");
+    if (answer->form == POSTING_WHEN_FORM_UTC && answer->has_next == 0 && answer->start.utc >= answer->now_utc) return;
     put_next(buf, answer);
 }
 
