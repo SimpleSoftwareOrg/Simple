@@ -115,6 +115,13 @@ static void refuse_desk_untypeable(const posting_ask_run *run, const uint8_t pos
     posting_ask_emit_reply(run, &spec);
 }
 
+static void refuse_price(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    const rules_text_answer *found = &run->scratch->text_answer;
+    answer_words_price(&words, posts_text_of(run->facts.posts, post_id), found->match_offset, found->match_len);
+    posting_ask_refuse_saying(run, post_id, POSTING_REASON_FORBIDDEN_PRICE, &words);
+}
+
 static bool draft_again(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const posts_entry *entry = posts_find(run->facts.posts, post_id);
     core_str_t text = posts_text_of(run->facts.posts, post_id);
@@ -139,19 +146,31 @@ static bool emit_approval(const posting_ask_run *run, const editorial_approve_wa
     return posting_ask_emit_approve_wanted(run->out, wanted);
 }
 
+static bool refused_in_own_words(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                 uint8_t reason) {
+    if (reason == POSTING_REASON_DESK_UNTYPEABLE) {
+        refuse_desk_untypeable(run, post_id);
+        return true;
+    }
+    if (reason == POSTING_REASON_FORBIDDEN_PRICE) {
+        refuse_price(run, post_id);
+        return true;
+    }
+    if (reason == POSTING_REASON_TOO_FEW_PICTURES) {
+        posting_ask_refuse_pictures(run, post_id);
+        return true;
+    }
+    return reason == POSTING_REASON_APPROVAL_REFUSED &&
+           posting_ask_say_approval(run, posts_find(run->facts.posts, post_id), "Not approved: ");
+}
+
 static void finish_single_approve(const posting_ask_run *run, const posting_request_pair *pair) {
     editorial_approve_wanted wanted;
     uint32_t rev = 0;
     uint8_t reason = posting_ask_check_approve_one(run, pair, &wanted, &rev);
     uint8_t outcome = reason == POSTING_REASON_POST_NOT_FOUND ? POSTING_OUTCOME_NOT_FOUND : POSTING_OUTCOME_REFUSED;
     posting_ask_answer_spec spec;
-    if (reason == POSTING_REASON_DESK_UNTYPEABLE) { refuse_desk_untypeable(run, pair->post_id); return; }
-    if (reason == POSTING_REASON_TOO_FEW_PICTURES) {
-        posting_ask_refuse_pictures(run, pair->post_id);
-        return;
-    }
-    if (reason == POSTING_REASON_APPROVAL_REFUSED &&
-        posting_ask_say_approval(run, posts_find(run->facts.posts, pair->post_id), "Not approved: ")) return;
+    if (refused_in_own_words(run, pair->post_id, reason)) return;
     if (reason != POSTING_REASON_OK) { posting_ask_refuse(run, pair->post_id, outcome, reason); return; }
     if (!emit_approval(run, &wanted)) return;
     spec = (posting_ask_answer_spec){.post_id = pair->post_id, .revision = rev,

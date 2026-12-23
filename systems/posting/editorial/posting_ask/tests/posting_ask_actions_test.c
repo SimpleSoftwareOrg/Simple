@@ -138,6 +138,15 @@ static void t_posting_ask_approve_checks(ctest_t *test) {
     CHECK_EQ_U64(test, ans.reason, 5);
 }
 
+static void posting_ask_act_check_words(ctest_t *test, const char *want) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    CHECK(test, evtest_output(&ask_act_bench.kit.bench, 0u, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, EDITORIAL_POSTING_ANSWERED);
+    CHECK_EQ_U64(test, head.len, (uint32_t)sizeof(editorial_posting_answered) + strlen(want));
+    CHECK_EQ_MEM(test, payload + sizeof(editorial_posting_answered), strlen(want), want, strlen(want));
+}
+
 static void t_posting_ask_approve_rules_refusals(ctest_t *test) {
     editorial_posting_answered ans;
     uint8_t hash[32];
@@ -151,6 +160,7 @@ static void t_posting_ask_approve_rules_refusals(ctest_t *test) {
     posting_ask_act_seed(2, 100, "entry 25 EUR", hash);
     posting_ask_act_approve_num(test, 2, hash, &ans);
     CHECK_EQ_U64(test, ans.reason, 46);
+    posting_ask_act_check_words(test, "Refused: post text contains a forbidden price: \"25 EUR\".");
     posting_ask_act_seed(3, 100, "bad \xFF byte", hash);
     posting_ask_act_approve_num(test, 3, hash, &ans);
     CHECK_EQ_U64(test, ans.reason, 47);

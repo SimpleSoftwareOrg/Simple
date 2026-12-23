@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
 #include "systems/posting/editorial/posting_length/posting_length.h"
@@ -54,19 +55,13 @@ static bool channel_takes_drafts(const posting_compose_run *run, uint8_t channel
     return false;
 }
 
-static size_t shown_bytes(const char *words, size_t length) {
-    size_t shown = length;
-    if (shown <= POSTING_COMPOSE_FOUND_MAX) return shown;
-    shown = POSTING_COMPOSE_FOUND_MAX;
-    while (shown > 0 && ((uint8_t)words[shown] & 0xC0u) == 0x80u) shown -= 1u;
-    return shown;
-}
-
 static void refuse_price(const posting_compose_run *run, const posting_compose_input *input,
                          const rules_text_answer *found) {
-    const char *words = input->text.ptr + found->match_offset;
-    posting_compose_answer answer = {.audit_outcome = POSTING_AUDIT_REFUSED, .reason = POSTING_REASON_FORBIDDEN_PRICE,
-                                     .found_price = {.ptr = words, .len = shown_bytes(words, found->match_len)}};
+    posting_view_buf words = {.data = run->scratch->words, .cap = sizeof run->scratch->words};
+    posting_compose_answer answer = {.audit_outcome = POSTING_AUDIT_REFUSED, .reason = POSTING_REASON_FORBIDDEN_PRICE};
+    answer_words_price(&words, input->text, found->match_offset, found->match_len);
+    posting_view_buf_raw(&words, "\n", 1u);
+    answer.words = (core_str_t){.ptr = words.data, .len = words.used};
     posting_compose_answer_call(run, &answer);
 }
 

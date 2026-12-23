@@ -4,6 +4,10 @@
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
 
+enum {
+    PRICE_QUOTE_MAX = 80
+};
+
 static uint32_t parse_decimal_u32(const unsigned char *bytes, size_t len) {
     uint64_t value = 0u;
     uint32_t out = 0u;
@@ -35,6 +39,21 @@ void answer_words_desk(posting_view_buf *buf, uint32_t count, core_str_t field) 
     posting_view_buf_cstr(buf, count == 1u ? " character, first field " : " characters, first field ");
     posting_view_buf_plain(buf, field.ptr, field.len);
     posting_view_buf_cstr(buf, ").\n");
+}
+
+static size_t quoted_bytes(const char *found, size_t length) {
+    size_t shown = length;
+    if (shown <= PRICE_QUOTE_MAX) return shown;
+    shown = PRICE_QUOTE_MAX;
+    while (shown > 0 && ((uint8_t)found[shown] & 0xC0u) == 0x80u) shown -= 1u;
+    return shown;
+}
+
+void answer_words_price(posting_view_buf *buf, core_str_t text, uint32_t offset, uint32_t length) {
+    if (offset > text.len || length > text.len - offset) return;
+    posting_view_buf_cstr(buf, "Refused: post text contains a forbidden price: \"");
+    posting_view_buf_plain(buf, text.ptr + offset, quoted_bytes(text.ptr + offset, length));
+    posting_view_buf_cstr(buf, "\".");
 }
 
 static void format_period_desk_refusal(posting_view_buf *buf, const unsigned char *rest, size_t len) {
