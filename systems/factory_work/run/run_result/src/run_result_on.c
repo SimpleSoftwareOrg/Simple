@@ -297,6 +297,7 @@ void run_result_on_refused(const ev_view *view, const ev_head *head, const run_r
     (void)head;
     if (slot == NULL) fail_step(view, event->run_id, RUN_RESULT_WHY_REFUSED, out);
     else if (event->reason != RUN_REFUSED_AT_CAPACITY || slot->reported != 0u) removal_given_up(view, slot, out);
+    else ask_retry(view, out);
 }
 
 void run_result_on_lost(const ev_view *view, const ev_head *head, const run_lost *event, ev_out *out) {
@@ -308,6 +309,10 @@ void run_result_on_lost(const ev_view *view, const ev_head *head, const run_lost
     else fail_step(view, event->run_id, RUN_RESULT_WHY_ENDED, out);
 }
 
+static uint8_t clock_field(const run_result_slot *slot) {
+    return slot->state == RUN_RESULT_SLOT_QUEUED ? STEPS_AGENT_CLEAR : STEPS_AGENT_CLEAR_AGAIN;
+}
+
 static clockwake_need retry_due(const run_result_table *table, const ev_head *head, const clock_tick *tick,
                                 ev_out *out) {
     clockwake_need need = {.seconds = 0, .data_time = false};
@@ -315,9 +320,9 @@ static clockwake_need retry_due(const run_result_table *table, const ev_head *he
     for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
         const run_result_slot *slot = &table->slots[index];
         clockwake_need left = {.seconds = run_result_left_after(slot, tick), .data_time = false};
-        if (slot->state != RUN_RESULT_SLOT_HELD) continue;
+        if (!run_result_waits(slot)) continue;
         if (left.seconds == 0u) {
-            remove_container(out, slot, head->seq + sent, STEPS_AGENT_CLEAR_AGAIN);
+            remove_container(out, slot, head->seq + sent, clock_field(slot));
             sent++;
         }
         need = clockwake_least(need, left);

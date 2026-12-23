@@ -37,7 +37,8 @@ progress", for the agent's container as for the harvest's. So a held run sends t
 after the last failure and then every 30 seconds, until it succeeds (`clock.wake` only while a slot is held). Each such
 try is one try with a step id made of the tick's record number; a tick while a try is on its way sends nothing, a try
 refused for a place is held again and waits for the clock, and reason 12 is not recorded again. A removal refused for a
-place before its second failure is not held: it is queued, and goes out when another step ends. A start of the factory sends the removal at
+place before its second failure is not held: it is queued, and goes out when another step ends, or by the clock after 30
+seconds when none does. A start of the factory sends the removal at
 once, under a step id made of the start's record number. Where one start or one tick sends several removals, the number is
 counted up by one for each, so no two removals share an id. That is safe because a step that sends k removals writes at
 least k records, so the first end that can arrive has a higher number than any of those ids. A run is not over before the removal is confirmed, so a factory that was killed in between sends it again at its

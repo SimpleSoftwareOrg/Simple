@@ -44,6 +44,10 @@ bool run_result_task_held(const run_result_table *table, uint64_t task_id) {
     return false;
 }
 
+bool run_result_waits(const run_result_slot *slot) {
+    return slot->state == RUN_RESULT_SLOT_HELD || slot->state == RUN_RESULT_SLOT_QUEUED;
+}
+
 uint8_t run_result_left_after(const run_result_slot *slot, const clock_tick *tick) {
     if (slot->fresh != 0u) return slot->left_s;
     if (tick->missed >= slot->left_s) return 0;
@@ -56,7 +60,7 @@ clockwake_need run_result_need(const run_result_table *table) {
     for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
         const run_result_slot *slot = &table->slots[index];
         clockwake_need left = {.seconds = slot->fresh != 0u ? 1u : slot->left_s, .data_time = false};
-        if (slot->state == RUN_RESULT_SLOT_HELD) need = clockwake_least(need, left);
+        if (run_result_waits(slot)) need = clockwake_least(need, left);
     }
     return need;
 }

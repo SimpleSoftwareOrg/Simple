@@ -98,7 +98,7 @@ static void two_rows(uint8_t first, uint8_t second, uint32_t limit) {
 
 static void busy_with(ctest_t *test, uint8_t verb, uint32_t issue, uint64_t run_id) {
     run_asked asked = {.issue = issue, .verb = verb, .source = RUN_SOURCE_SCREEN};
-    run_order_choice choice = run_order_choose(&book, &asked, NEW);
+    run_order_choice choice = chosen(&book, &asked);
     CHECK_EQ_U64(test, choice.answer, RUN_ANSWER_BUSY);
     CHECK_EQ_U64(test, choice.run_id, run_id);
 }
@@ -134,8 +134,8 @@ static void t_a_call_between_two_working_runs_must_name_one(ctest_t *test) {
     two_rows(RUN_PHASE_RUNNING, RUN_PHASE_PREPARING, 2);
     for (uint8_t verb = RUN_VERB_STOP; verb <= RUN_VERB_RETRY; verb++) {
         run_asked asked = {.verb = verb, .source = RUN_SOURCE_TOOL};
-        CHECK_EQ_U64(test, run_order_choose(&book, &asked, NEW).answer, RUN_ANSWER_UNKNOWN_RUN);
-        CHECK(test, run_order_choose(&book, &asked, NEW).row == NULL);
+        CHECK_EQ_U64(test, chosen(&book, &asked).answer, RUN_ANSWER_UNKNOWN_RUN);
+        CHECK(test, chosen(&book, &asked).row == NULL);
     }
 }
 

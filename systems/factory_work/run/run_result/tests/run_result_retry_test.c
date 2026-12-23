@@ -201,6 +201,17 @@ static void t_two_held_containers_are_removed_at_the_next_start(ctest_t *test) {
     removed_and_harvested(test, 1u, second);
 }
 
+static void t_a_queued_removal_is_sent_by_the_clock_when_nothing_else_ends(ctest_t *test) {
+    cut_short(test, RUN_AGENT_CAUSE_WALL);
+    CHECK_EQ_U64(test, result_bench_refused_step(steps_id(7, STEPS_AGENT_CLEAR), RUN_REFUSED_AT_CAPACITY), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_QUEUED);
+    CHECK_EQ_U64(test, result_bench_overdue(steps_id(99, STEPS_PULL)), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_tick(1u), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_tick(RUN_RESULT_RETRY_S), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 1u);
+    CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_REMOVING);
+}
+
 CTEST_SUITE("run_result_retry",
             {"a_removal_that_cannot_start_gets_a_second_try",
              t_a_removal_that_cannot_start_gets_a_second_try_before_it_holds},
@@ -212,4 +223,5 @@ CTEST_SUITE("run_result_retry",
             {"every_slot_held_is_tried_in_one_tick", t_every_slot_held_is_tried_in_one_tick},
             {"the_younger_keeps_its_own_clock", t_the_younger_keeps_its_own_clock},
             {"a_held_container_is_removed_again_at_the_next_start", t_a_held_container_is_removed_again_at_the_next_start},
-            {"two_held_containers_are_removed_at_the_next_start", t_two_held_containers_are_removed_at_the_next_start})
+            {"two_held_containers_are_removed_at_the_next_start", t_two_held_containers_are_removed_at_the_next_start},
+            {"a_queued_removal_is_sent_by_the_clock", t_a_queued_removal_is_sent_by_the_clock_when_nothing_else_ends})
