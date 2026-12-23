@@ -95,7 +95,7 @@ static bool rcnt_qcodes_in_order(const char *const *qcodes, uint32_t count) {
 static void rcnt_check_no_leaked_content(ctest_t *test) {
     static const uint16_t raw_band_seq[4] = {GUEST_KEY_B, GUEST_KEY_A, GUEST_KEY_N, GUEST_KEY_D};
     static const uint16_t raw_band_ev[4] = {GUEST_KEY_SHIFT, GUEST_KEY_B, GUEST_KEY_B, GUEST_KEY_SHIFT};
-    static const uint16_t raw_body_seq[4] = {GUEST_KEY_H, GUEST_KEY_I, GUEST_KEY_ENTER, GUEST_KEY_G};
+    static const uint16_t raw_body_seq[4] = {GUEST_KEY_H, GUEST_KEY_I, GUEST_KEY_SPACE, GUEST_KEY_G};
     CHECK(test, !desk_kit_scan_events_for(&rcnt_kit, "Band!"));
     CHECK(test, !desk_kit_scan_events_for(&rcnt_kit, "Hi"));
     CHECK(test, !desk_kit_scan_events_raw(&rcnt_kit, raw_band_seq, sizeof raw_band_seq));
@@ -164,11 +164,11 @@ static void rcnt_check_all_requests_have_headers(ctest_t *test) {
 }
 
 static void t_desk_root_content_types_bytes_and_clears_media(ctest_t *test) {
-    static const char text_json[] = "{\"title\":\"Band!\",\"body_text\":\"Hi\\nGo\"}";
+    static const char text_json[] = "{\"title\":\"Band!\",\"body_text\":\"Hi Go\"}";
     static const char img_bytes[] = "PNGTESTDATA99";
     static const char *const want_qcodes[] = {
         "shift", "b", "b", "shift", "a", "a", "n", "n", "d", "d", "shift", "1", "1", "shift",
-        "shift", "h", "h", "shift", "i", "i", "ret", "ret", "shift", "g", "g", "shift", "o", "o"
+        "shift", "h", "h", "shift", "i", "i", "spc", "spc", "shift", "g", "g", "shift", "o", "o"
     };
     uint8_t text_hash[32], img_hash[32];
     rcnt_claim_spec spec;

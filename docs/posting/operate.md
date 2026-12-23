@@ -734,7 +734,7 @@ max `32,768` B (`160` B per line). Read-back scripts are max `4,096` B (`readbac
 | `console_landmark` | `console_landmark SITE SHA256HEX CODE` | Max `32`; without landmarks console stays locked (`no_landmark`) |
 | `input_caps` | `input_caps ACTIONS RUNS SUBMITS` | Per run / per UTC day / per site per UTC day |
 | `input_frame` | `input_frame W H` | `1..16384` |
-| `input_seed` | `input_seed SEED` | Unsigned 64-bit pacing seed |
+| `input_seed` | `input_seed SEED` | Read and ignored: the input pace is fixed (old settings files still load) |
 | `screen_size` | `screen_size W H` | `1..16384` |
 
 Made-up example (use real reviewed SHA-256 digests from your canonical files):
@@ -775,6 +775,7 @@ Exit codes: `0` ok, `1` not running / stale / failure, `2` bad CLI usage.
   `unknown`, `probe_timeout`, `rest`, `no_landmark`, `landmark_pending`, `signin`).
 - `monitor`: `up` or `down`.
 - `input_events_since_lock`, `capture_events_since_lock`: must both be `0` while locked.
+- `half_typed`: shown only when the desk left a half-typed character open; click into the guest and press Escape once.
 - `job`, `job_step`, `job_phase`: active job hex id or `none`, step index, and phase (`idle`, `act`, `capture`,
   `check`, `waiting_readback`, `at_gate`, `waiting_person`, `done`, `stopped`, `unknown`).
 - `last_claim_utc` / `last_claim_outcome` (`none`, `job`, `empty`, `bad_job`, `refused`, `failed`),

@@ -5,31 +5,30 @@ Holds no writable static data, performs no I/O, and reads no clock or random sou
 
 ## Behaviour
 
-- **Pointer moves:** `guest.input_move_wanted` plans a quadratic Bezier path from the last pointer position to
-  the target inside the framebuffer set by `guest.input_frame_set`, clamped to 1..16 move events.
-  It carries no button or flags field and emits only `guest.input_pointer_move`, never a button or key event.
-- **Pointer clicks:** `guest.input_click_wanted` plans the same bounded Bezier path (1..16 moves), followed by
-  button down (`pressed = 1`) and button up (`pressed = 0`).
-- **Typing:** `guest.input_type_wanted` decodes strict UTF-8 (1..2048 bytes) and emits key press/release events.
-  US layout printable ASCII (plus `\n`, `\t`) maps directly with Shift where required.
-  Non-ASCII code points use the guest input method sequence: `Ctrl+Shift+U`, minimal lowercase hex digits,
-  `Enter`. An event tail over 2,048 bytes or a `text_bytes` value that differs from the tail length is rejected by
-  the event layout (`EVTEST_INVALID`) before this module runs, with no output and no state change. Empty text,
-  invalid UTF-8, and control bytes other than `\n` and `\t` emit `guest.input_refused` (`GUEST_REFUSE_BAD_TEXT`, 5).
+- **Pointer moves:** `guest.input_move_wanted` emits one straight `guest.input_pointer_move` to the target inside
+  the framebuffer set by `guest.input_frame_set`. It carries no button or flags field and never emits a button or key
+  event.
+- **Pointer clicks:** `guest.input_click_wanted` emits one move to the target, then button down (`pressed = 1`) and
+  button up (`pressed = 0`).
+- **Typing:** `guest.input_type_wanted` decodes strict UTF-8 (1..2048 bytes) and emits the key press/release events
+  of `systems/desk/shared/key_plan`: an ASCII key, the guest's right Alt layer, or Ctrl+Shift+U and the number.
+  An event tail over 2,048 bytes or a `text_bytes` value that differs from the tail length is rejected by the event
+  layout (`EVTEST_INVALID`) before this module runs, with no output and no state change. Empty text, invalid UTF-8,
+  and control characters other than `\n` and `\t` emit `guest.input_refused` (`GUEST_REFUSE_BAD_TEXT`, 5).
 - **Refused chords:** `guest.input_key_wanted` allows only the closed `key_name` set: `Enter`, `Tab`, `Shift+Tab`,
   `Escape`, `Backspace`, `ArrowDown`, `ArrowUp`, and `Space`. It refuses `Ctrl`, `Alt`, and `Super` modifiers,
   `F1..F12`, `Super`, and `Shift` with any key other than `Tab` (`GUEST_REFUSE_CHORD`, 2), including all developer
   tools, address bar, reload, quit, new tab/window, close, downloads/history, view source, print/save, and
   window/terminal switching chords. Any other key code, including unlisted keys and bad modifier bits, is refused
   with `GUEST_REFUSE_BAD_KEY` (3).
-- **Pacing:** delays in microseconds come from a `splitmix64` generator seeded by `guest.input_seed_set`.
-  Move delays: 4,000..18,000 us. Button delays: 25,000..90,000 us. Key delays: 20,000..85,000 us.
+- **Pacing:** fixed. Every pointer move and key event waits 20,000 us, every button event 40,000 us. A
+  `guest.input_seed_set` is still taken, so that old logs replay, and changes nothing.
 - **Caps:** `guest.input_caps_set` sets `actions_per_run`, `runs_per_day`, and `submits_per_site_per_day`
   (strict once set). At most 32 distinct sites are tracked per day. The day comes from `head->time_us` (floor
   division by 86,400,000,000 us). Until `guest.input_caps_set` arrives, no cap applies. Past a cap, intents
   emit `guest.input_refused` until a new run or day.
   - `actions_per_run` counts accepted intents (`move`, `click`, `type`, `key`): one per intent, regardless of
-    how many Bezier points or key packets are emitted, and not decremented on `guest.input_failed`.
+    how many key packets are emitted, and not decremented on `guest.input_failed`.
   - `runs_per_day` counts accepted `guest.input_run_started` events per UTC day.
   - `submits_per_site_per_day` counts accepted `click` or `key` intents carrying `GUEST_INPUT_FLAG_SUBMIT` per
     site per UTC day (fail-closed: kept on `guest.input_failed`). `move` has no `flags` or `button` field, so a

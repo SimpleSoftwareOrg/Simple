@@ -7,22 +7,23 @@ static bool input_emit_refused(ev_out *out, uint16_t reason, uint16_t detail) {
     return input_emit_guest_input_refused(out, &event);
 }
 
-static void input_emit_move_step(const input_state *state, const input_click_plan *plan, uint32_t step_num,
-                                 ev_out *out) {
-    uint32_t pair[2] = {0, 0};
+uint64_t input_effective_next_req(const input_state *state) {
+    return state->next_request_id == 0 ? 1u : state->next_request_id;
+}
+
+static void input_emit_move(const input_state *state, const input_click_plan *plan, ev_out *out) {
     guest_input_pointer_move move = {0};
-    input_point_at(state, plan, step_num, pair);
     move.request_id = input_effective_next_req(state);
-    move.pos_x = pair[0];
-    move.pos_y = pair[1];
-    move.delay_us = input_delay_in(input_effective_rng(state), INPUT_MOVE_DELAY_MIN_US, INPUT_MOVE_DELAY_MAX_US);
+    move.pos_x = plan->target_x;
+    move.pos_y = plan->target_y;
+    move.delay_us = INPUT_MOVE_DELAY_US;
     (void)input_emit_pointer_move(out, &move);
 }
 
 static void input_emit_button_step(const input_state *state, uint8_t pressed, ev_out *out) {
     guest_input_button button = {0};
     button.request_id = input_effective_next_req(state);
-    button.delay_us = input_delay_in(input_effective_rng(state), INPUT_BUTTON_DELAY_MIN_US, INPUT_BUTTON_DELAY_MAX_US);
+    button.delay_us = INPUT_BUTTON_DELAY_US;
     button.button = state->click.button;
     button.pressed = pressed;
     (void)input_emit_button(out, &button);
@@ -31,7 +32,7 @@ static void input_emit_button_step(const input_state *state, uint8_t pressed, ev
 static void input_emit_key_step(const input_state *state, const input_key_step *step, ev_out *out) {
     guest_input_key key_event = {0};
     key_event.request_id = input_effective_next_req(state);
-    key_event.delay_us = input_delay_in(input_effective_rng(state), INPUT_KEY_DELAY_MIN_US, INPUT_KEY_DELAY_MAX_US);
+    key_event.delay_us = INPUT_KEY_DELAY_US;
     key_event.key_code = step->key_code;
     key_event.pressed = step->pressed;
     (void)input_emit_key(out, &key_event);
@@ -48,8 +49,8 @@ void input_on_move_wanted(const ev_view *view, const ev_head *head, const guest_
         (void)input_emit_refused(out, problem.reason, problem.detail);
         return;
     }
-    input_plan_move(state, event->pos_x, event->pos_y, &plan);
-    input_emit_move_step(state, &plan, 1u, out);
+    plan = (input_click_plan){.target_x = event->pos_x, .target_y = event->pos_y};
+    input_emit_move(state, &plan, out);
 }
 
 void input_on_click_wanted(const ev_view *view, const ev_head *head, const guest_input_click_wanted *event,
@@ -63,19 +64,16 @@ void input_on_click_wanted(const ev_view *view, const ev_head *head, const guest
         (void)input_emit_refused(out, problem.reason, problem.detail);
         return;
     }
-    input_plan_click(state, event, &plan);
-    input_emit_move_step(state, &plan, 1u, out);
+    plan = (input_click_plan){.target_x = event->pos_x, .target_y = event->pos_y, .button = event->button};
+    input_emit_move(state, &plan, out);
 }
 
 static void input_emit_first_type_char(const input_state *state, const unsigned char *tail, uint32_t tail_bytes,
                                        ev_out *out) {
-    uint32_t consumed = 0;
     uint32_t code_point = 0;
     input_key_step queue[INPUT_QUEUE_MAX];
-    uint32_t queue_len = 0;
-    if (!input_decode_utf8(tail, tail_bytes, &consumed, &code_point)) return;
-    input_fill_codepoint(code_point, queue, &queue_len);
-    if (queue_len > 0) input_emit_key_step(state, &queue[0], out);
+    if (key_plan_decode(tail, tail_bytes, &code_point) == 0) return;
+    if (key_plan_code_point(code_point, queue) > 0) input_emit_key_step(state, &queue[0], out);
 }
 
 void input_on_type_wanted(const ev_view *view, const ev_head *head, const guest_input_type_wanted *event,
@@ -111,7 +109,7 @@ static void input_emit_blob_key_step(const input_state *state, const input_blob_
     event.offset = slice->offset;
     event.length = slice->length;
     event.key_index = slice->key_index;
-    event.delay_us = input_delay_in(input_effective_rng(state), INPUT_KEY_DELAY_MIN_US, INPUT_KEY_DELAY_MAX_US);
+    event.delay_us = INPUT_KEY_DELAY_US;
     (void)input_emit_blob_key(out, &event);
 }
 
@@ -145,19 +143,7 @@ void input_on_key_wanted(const ev_view *view, const ev_head *head, const guest_i
     if (queue_len > 0) input_emit_key_step(state, &queue[0], out);
 }
 
-static void input_continue_move(const input_state *state, ev_out *out) {
-    if (state->phase == INPUT_PHASE_RUNNING && state->click.step_index < state->click.path_points &&
-        state->click.path_points <= INPUT_PATH_MAX_POINTS) {
-        input_emit_move_step(state, &state->click, state->click.step_index + 1u, out);
-    }
-}
-
 static void input_continue_click(const input_state *state, ev_out *out) {
-    if (state->phase == INPUT_PHASE_RUNNING && state->click.step_index < state->click.path_points &&
-        state->click.path_points <= INPUT_PATH_MAX_POINTS) {
-        input_emit_move_step(state, &state->click, state->click.step_index + 1u, out);
-        return;
-    }
     if (state->phase == INPUT_PHASE_PRESS) {
         input_emit_button_step(state, 1u, out);
         return;
@@ -173,7 +159,6 @@ static void input_continue_blob_type(const input_state *state, ev_out *out) {
 }
 
 static void input_continue_active(const input_state *state, ev_out *out) {
-    if (state->active_kind == INPUT_ACTIVE_MOVE) { input_continue_move(state, out); return; }
     if (state->active_kind == INPUT_ACTIVE_CLICK) { input_continue_click(state, out); return; }
     if (state->active_kind == INPUT_ACTIVE_BLOB_TYPE) { input_continue_blob_type(state, out); return; }
     if (state->phase == INPUT_PHASE_RUNNING && state->queue_pos < state->queue_len &&
@@ -215,20 +200,17 @@ void input_on_run_started(const ev_view *view, const ev_head *head, const guest_
 }
 
 static void input_load_type_char(input_state *state) {
-    uint32_t consumed = 0;
     uint32_t code_point = 0;
-    if (state->text_bytes > GUEST_TEXT_MAX || state->text_pos >= state->text_bytes) {
-        state->phase = INPUT_PHASE_WAIT_DONE;
-        return;
+    uint32_t used = 0;
+    state->queue_len = 0;
+    if (state->text_bytes <= GUEST_TEXT_MAX && state->text_pos < state->text_bytes) {
+        used = key_plan_decode(state->text + state->text_pos, state->text_bytes - state->text_pos, &code_point);
     }
-    if (!input_decode_utf8(state->text + state->text_pos, (uint32_t)(state->text_bytes - state->text_pos), &consumed,
-                           &code_point)) {
-        state->phase = INPUT_PHASE_WAIT_DONE;
-        return;
+    if (used > 0) {
+        state->text_char_len = used;
+        state->queue_pos = 0;
+        state->queue_len = key_plan_code_point(code_point, state->queue);
     }
-    state->text_char_len = consumed;
-    state->queue_pos = 0;
-    input_fill_codepoint(code_point, state->queue, &state->queue_len);
     if (state->queue_len == 0) state->phase = INPUT_PHASE_WAIT_DONE;
 }
 
@@ -251,7 +233,7 @@ void input_state_on_move_wanted(input_state *state, const ev_head *head, const g
     if (input_move_problem(state, head, event).reason != 0) return;
     input_apply_day(state, head->time_us);
     if (state->actions_in_run < UINT32_MAX) state->actions_in_run += 1u;
-    input_plan_move(state, event->pos_x, event->pos_y, &state->click);
+    state->click = (input_click_plan){.target_x = event->pos_x, .target_y = event->pos_y};
     state->active_kind = INPUT_ACTIVE_MOVE;
     state->phase = INPUT_PHASE_RUNNING;
 }
@@ -261,7 +243,7 @@ void input_state_on_click_wanted(input_state *state, const ev_head *head, const 
     input_apply_day(state, head->time_us);
     if (state->actions_in_run < UINT32_MAX) state->actions_in_run += 1u;
     if ((event->flags & GUEST_INPUT_FLAG_SUBMIT) != 0) input_record_submit(state, event->site_id);
-    input_plan_click(state, event, &state->click);
+    state->click = (input_click_plan){.target_x = event->pos_x, .target_y = event->pos_y, .button = event->button};
     state->active_kind = INPUT_ACTIVE_CLICK;
     state->phase = INPUT_PHASE_RUNNING;
 }
@@ -308,7 +290,6 @@ void input_state_on_key_wanted(input_state *state, const ev_head *head, const gu
 static void input_step_request(input_state *state, uint64_t request_id) {
     state->last_request_id = request_id;
     state->next_request_id = request_id == UINT64_MAX ? 1u : request_id + 1u;
-    state->rng_state = input_advance_rng(input_effective_rng(state));
 }
 
 void input_state_on_pointer_move(input_state *state, const ev_head *head, const guest_input_pointer_move *event) {
@@ -316,12 +297,9 @@ void input_state_on_pointer_move(input_state *state, const ev_head *head, const 
     state->last_x = event->pos_x;
     state->last_y = event->pos_y;
     input_step_request(state, event->request_id);
-    if (state->active_kind != INPUT_ACTIVE_CLICK && state->active_kind != INPUT_ACTIVE_MOVE) return;
     if (state->phase != INPUT_PHASE_RUNNING) return;
-    if (state->click.step_index < state->click.path_points) state->click.step_index += 1u;
-    if (state->click.step_index >= state->click.path_points) {
-        state->phase = state->active_kind == INPUT_ACTIVE_MOVE ? INPUT_PHASE_WAIT_DONE : INPUT_PHASE_PRESS;
-    }
+    if (state->active_kind == INPUT_ACTIVE_MOVE) state->phase = INPUT_PHASE_WAIT_DONE;
+    if (state->active_kind == INPUT_ACTIVE_CLICK) state->phase = INPUT_PHASE_PRESS;
 }
 
 void input_state_on_button(input_state *state, const ev_head *head, const guest_input_button *event) {
@@ -384,9 +362,9 @@ void input_state_on_caps_set(input_state *state, const ev_head *head, const gues
 }
 
 void input_state_on_seed_set(input_state *state, const ev_head *head, const guest_input_seed_set *event) {
+    (void)state;
     (void)head;
-    state->rng_seed = event->seed;
-    state->rng_state = input_mix(event->seed);
+    (void)event;
 }
 
 void input_state_on_frame_set(input_state *state, const ev_head *head, const guest_input_frame_set *event) {

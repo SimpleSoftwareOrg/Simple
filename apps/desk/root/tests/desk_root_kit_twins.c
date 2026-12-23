@@ -81,6 +81,27 @@ static void desk_kit_format_ok_reply(desk_root_kit *kit, uint64_t cmd_id) {
     kit->qmp.step_pos = 0u;
 }
 
+static void desk_kit_format_error_reply(desk_root_kit *kit, uint64_t cmd_id) {
+    core_buf_t out;
+    (void)core_buf_init(&out, kit->qmp_line_buf, sizeof kit->qmp_line_buf);
+    core_buf_put_str(&out, core_str_from_cstr("{\"error\":{\"class\":\"GenericError\",\"desc\":\"refused\"},\"id\":"));
+    core_buf_put_u64(&out, cmd_id);
+    core_buf_put_char(&out, '}');
+    kit->qmp_reply_step = (qmpsim_step){QMPSIM_STEP_LINE, core_buf_str(&out)};
+    kit->qmp.config.steps = &kit->qmp_reply_step;
+    kit->qmp.config.step_count = 1u;
+    kit->qmp.step_pos = 0u;
+}
+
+static void desk_kit_answer_command(desk_root_kit *kit, const char *text, size_t len, uint64_t cmd_id) {
+    if (kit->qmp_refuse_ups != 0u && desk_kit_has_bytes(text, len, "\"down\":false")) {
+        kit->qmp_refuse_ups--;
+        desk_kit_format_error_reply(kit, cmd_id);
+        return;
+    }
+    desk_kit_format_ok_reply(kit, cmd_id);
+}
+
 static qmp_io_rc desk_kit_qmp_connect(void *context, core_str_t socket_path) {
     desk_root_kit *kit = context;
     kit->qmp_after_greeting = 0u;
@@ -119,7 +140,7 @@ static qmp_io_rc desk_kit_qmp_send(void *context, const void *buf, size_t len, s
         kit->qmp.config.step_count = 1u;
         kit->qmp.step_pos = 0u;
     } else {
-        desk_kit_format_ok_reply(kit, cmd_id);
+        desk_kit_answer_command(kit, text, len, cmd_id);
     }
     return qmpsim_send(&kit->qmp, buf, len, sent);
 }

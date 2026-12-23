@@ -7,7 +7,6 @@ c_library(
         "src/input_core.c",
         "src/input_glue.c",
         "src/input_keys.c",
-        "src/input_path.c",
     ],
     headers = [
         "input.h",
@@ -19,6 +18,7 @@ c_library(
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/shared/key_plan:key_plan",
     ],
     visibility = ["PUBLIC"],
 )
@@ -32,6 +32,7 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//systems/desk/guest/catalog:catalog",
     ],
+    visibility = ["//systems/desk/guest/..."],
 )
 
 c_test(

@@ -208,6 +208,9 @@ static void desk_st_put_header(const desk_app *app, const desk_ctl_state *ctl, c
     desk_ctl_status_put_kv(out, "monitor", run != NULL && !run_monitor_is_down(run) ? "up" : "down");
     desk_ctl_status_put_u64(out, "input_events_since_lock", ctl->obs.input_since_lock);
     desk_ctl_status_put_u64(out, "capture_events_since_lock", ctl->obs.capture_since_lock);
+    if (desk_app_half_typed(app)) {
+        desk_ctl_status_put_kv(out, "half_typed", "a half-typed character is open, press Escape once");
+    }
     desk_st_put_job(out, club, run);
 }
 

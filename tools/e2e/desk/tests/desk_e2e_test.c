@@ -54,7 +54,7 @@ static void desk_stage_check_seed_outcome(ctest_t *test) {
 }
 
 static void desk_stage_check_seed_listing(ctest_t *test) {
-    CHECK(test, strcmp(core_buf_cstr(&stage_buf_first), core_buf_cstr(&stage_buf_third)) != 0);
+    CHECK(test, strcmp(core_buf_cstr(&stage_buf_first), core_buf_cstr(&stage_buf_third)) == 0);
 }
 
 static void desk_stage_check_case_determinism(ctest_t *test, uint32_t case_id) {
@@ -81,7 +81,7 @@ static void desk_stage_check_pacing(ctest_t *test) {
     record = desk_scene_qmp_text(&stage_scene);
     CHECK(test, record.len > 0u && record.len <= sizeof stage_qmp_second);
     memcpy(stage_qmp_second, record.ptr, record.len);
-    CHECK(test, strcmp(stage_qmp_first, stage_qmp_second) != 0);
+    CHECK(test, strcmp(stage_qmp_first, stage_qmp_second) == 0);
 }
 
 static void desk_stage_check_success_club(ctest_t *test) {

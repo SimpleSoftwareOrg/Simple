@@ -151,7 +151,6 @@ static void desk_old_log_check_state(ctest_t *test) {
     if (input == NULL || screen == NULL || console == NULL) return;
     CHECK_EQ_U64(test, input->frame_width, 1280);
     CHECK_EQ_U64(test, input->frame_height, 800);
-    CHECK_EQ_U64(test, input->rng_seed, 42);
     CHECK_EQ_U64(test, input->actions_cap, 64);
     CHECK_EQ_U64(test, input->runs_cap, 5);
     CHECK_EQ_U64(test, input->submits_cap, 2);
