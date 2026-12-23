@@ -144,5 +144,5 @@ c_fuzz(
 c_test(
     name = "view_shifts_mine_rows_test",
     srcs = ["tests/view_shifts_mine_rows_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
 )

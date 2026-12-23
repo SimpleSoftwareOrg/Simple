@@ -1,13 +1,27 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "ctest/ctest.h"
+#include "lib/fmt/jw/jw.h"
 #include "systems/venue/staff/view_shifts/tests/view_shifts_bench.h"
 
 enum { FULL_TEXT_BYTES = 23764, CALENDAR_NIGHTS = 200, BOOKED = 704, ID_TEXT = 40 };
 
 static const uint64_t full_text_hash = 11345157737949305845u;
+
+static const char golden_columns[] =
+    "[{\"event\":\"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\",\"title\":\"Velvet Friday\",\"day_words\":\"Tomorrow, F"
+    "ri 4 Dec\",\"time_words\":\"21:00 to 06:00\",\"position\":\"barman\"},"
+    "{\"event\":\"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\",\"title\":\"Velvet Friday\",\"day_words\":\"Tomorrow, Fr"
+    "i 4 Dec\",\"time_words\":\"21:30 to 05:00\",\"position\":\"host\"},"
+    "{\"event\":\"3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99\",\"title\":\"Late Lounge (cancelled)\",\"day_words\":\"To"
+    "morrow, Fri 4 Dec\",\"time_words\":\"23:00 to 03:00\",\"position\":\"door\"},"
+    "{\"event\":\"0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00\",\"title\":\"Quiet Sunday\",\"day_words\":\"Sun 6 Dec\","
+    "\"time_words\":\"18:00 to 22:00\",\"position\":\"security\"},"
+    "{\"event\":\"7e1d2c3b-4a59-4687-9a6b-5c4d3e2f1a10\",\"title\":\"(removed from the calendar)\",\"day_words\":"
+    "\"(no date)\",\"time_words\":\"no times\",\"position\":\"barman\"}]";
 
 static const char golden_mine[] =
     "4 upcoming shifts for Sam Sample (#2).\n"
@@ -80,5 +94,129 @@ static void t_the_text_of_a_full_book_is_unchanged(ctest_t *test) {
     CHECK_EQ_U64(test, hash_of(vb_text(&is_error)), full_text_hash);
 }
 
+enum { ROWS_ASKED = 10, PLACE_BYTES = 65488, JSON_BYTES = 65536, CLEAN_BYTES = 512, ROUNDS = 50, NANOS = 1000000000 };
+
+static unsigned char mine_place[PLACE_BYTES];
+static uint32_t mine_bytes;
+static char mine_json[JSON_BYTES];
+static char mine_clean[CLEAN_BYTES];
+
+static core_str_t mine_shown(void *context, uint8_t kind, core_str_t text) {
+    (void)context;
+    (void)kind;
+    return text;
+}
+
+static view_shifts_mine_read mine_read(uint32_t person) {
+    size_t scratch_bytes = 0;
+    view_shifts_mine_read read = {.roster = vb_roster(), .calendar = vb_calendar(), .people = vb_people(),
+                                  .now_utc = vb_local("2026-12-03", 12, 0), .person = person, .rows = ROWS_ASKED};
+    read.scratch = (view_shifts_scratch *)vb_scratch(&scratch_bytes);
+    return read;
+}
+
+static bool mine_collect(uint32_t person) {
+    view_shifts_mine_read read = mine_read(person);
+    return view_shifts_mine_collect(&read, mine_place, sizeof mine_place, &mine_bytes);
+}
+
+static bool mine_rows_json(const rows_data *data, json_writer_t *writer) {
+    rows_words words = {.place = mine_clean, .capacity = sizeof mine_clean, .shown = mine_shown,
+                        .broken = core_str_from_cstr("?")};
+    rows_place place = {0};
+    bool written = true;
+    json_w_begin_array(writer);
+    while (written && rows_data_next(data, &place)) written = rows_data_write(data, place, &words, writer);
+    json_w_end_array(writer);
+    return written && json_w_ok(writer);
+}
+
+static const char *mine_written(void) {
+    rows_data data;
+    json_writer_t writer;
+    core_buf_t out;
+    rows_place unnamed;
+    if (!rows_data_open(&data, mine_place, mine_bytes, &view_shifts_mine_table)) return "not open";
+    if (rows_data_unnamed(&data, &unnamed)) return "unnamed";
+    if (!core_buf_init(&out, mine_json, sizeof mine_json) || !json_w_init(&writer, &out)) return "no writer";
+    if (!mine_rows_json(&data, &writer)) return "not written";
+    mine_json[core_buf_str(&out).len] = 0;
+    return mine_json;
+}
+
+static void t_my_shifts_gives_named_columns(ctest_t *test) {
+    CHECK(test, crew() && mine_collect(VB_SAM));
+    CHECK_EQ_STR(test, mine_written(), golden_columns);
+}
+
+static bool mine_holds(const char *part) {
+    return strstr(mine_json, part) != NULL;
+}
+
+static bool mine_column_is_safe(const char *name) {
+    return strstr(name, "pay") == NULL && strstr(name, "note") == NULL && strstr(name, "money") == NULL;
+}
+
+static bool mine_has_no_money_column(void) {
+    bool safe = view_shifts_mine_table.column_count > 0;
+    for (uint16_t index = 0; index < view_shifts_mine_table.column_count; index++) {
+        safe = safe && mine_column_is_safe(view_shifts_mine_table.columns[index].name);
+    }
+    return safe;
+}
+
+static bool mine_bytes_hold(const char *part) {
+    size_t length = strlen(part);
+    for (size_t place = 0; place + length <= mine_bytes; place++) {
+        if (memcmp(mine_place + place, part, length) == 0) return true;
+    }
+    return false;
+}
+
+static bool mine_json_is_clean(void) {
+    static const char *const parts[] = {"EUR", "70.00", "65.00", "no pay", "guest list", "note"};
+    bool clean = true;
+    for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) clean = clean && !mine_holds(parts[index]);
+    return clean;
+}
+
+static bool mine_tail_is_clean(void) {
+    return !mine_bytes_hold("EUR") && !mine_bytes_hold("guest list") && !mine_bytes_hold("70.00");
+}
+
+static void t_neither_pay_nor_a_note_reaches_a_column(ctest_t *test) {
+    CHECK(test, crew() && mine_collect(VB_SAM));
+    CHECK(test, strcmp(mine_written(), "[]") != 0);
+    CHECK(test, mine_json_is_clean());
+    CHECK(test, mine_tail_is_clean());
+    CHECK(test, mine_has_no_money_column());
+}
+
+static void t_a_person_sees_only_their_own_rows(ctest_t *test) {
+    CHECK(test, crew() && mine_collect(VB_KIM));
+    CHECK_EQ_STR(test, mine_written(), "[]");
+}
+
+static int64_t mine_nanos(void) {
+    struct timespec now;
+    (void)timespec_get(&now, TIME_UTC);
+    return (int64_t)now.tv_sec * NANOS + now.tv_nsec;
+}
+
+static void t_a_full_book_is_collected_and_measured(ctest_t *test) {
+    CHECK(test, full_book());
+    int64_t before = mine_nanos();
+    bool collected = true;
+    for (int round = 0; round < ROUNDS; round++) collected = collected && mine_collect(VB_SAM);
+    fprintf(stderr, "MEASURE shifts.mine: %lld us each, %u bytes\n", (long long)((mine_nanos() - before) / ROUNDS / 1000),
+            mine_bytes);
+    CHECK(test, collected);
+    CHECK(test, mine_written()[0] == '[' && mine_holds("A night with a rather long name"));
+}
+
 CTEST_SUITE("view_shifts_mine_rows", {"the_text_of_my_shifts_is_unchanged", t_the_text_of_my_shifts_is_unchanged},
-            {"the_text_of_a_full_book_is_unchanged", t_the_text_of_a_full_book_is_unchanged})
+            {"the_text_of_a_full_book_is_unchanged", t_the_text_of_a_full_book_is_unchanged},
+            {"my_shifts_gives_named_columns", t_my_shifts_gives_named_columns},
+            {"neither_pay_nor_a_note_reaches_a_column", t_neither_pay_nor_a_note_reaches_a_column},
+            {"a_person_sees_only_their_own_rows", t_a_person_sees_only_their_own_rows},
+            {"a_full_book_is_collected_and_measured", t_a_full_book_is_collected_and_measured})

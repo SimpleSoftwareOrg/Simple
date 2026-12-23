@@ -48,7 +48,7 @@ static size_t view_shifts_collect_nights(const view_shifts_subject *subject, uin
     return kept;
 }
 
-static size_t view_shifts_collect_upcoming(const view_shifts_subject *subject, uint32_t person) {
+size_t view_shifts_collect_upcoming(const view_shifts_subject *subject, uint32_t person) {
     shifts_reader reader = view_shifts_reader(subject);
     shifts_query query = {.person = person, .from_utc = subject->now_utc, .to_utc = INT64_MAX};
     size_t found = shifts_of_person(&reader, &query, subject->scratch->mine, VIEW_SHIFTS_MINE_CAP);

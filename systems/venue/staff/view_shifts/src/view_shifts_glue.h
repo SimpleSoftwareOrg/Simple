@@ -106,6 +106,7 @@ void view_shifts_put_more(rows *builder, size_t left, const char *what, size_t n
 bool view_shifts_fits(const rows *builder);
 shifts_event view_shifts_event_named(const view_shifts_subject *subject, const uint8_t identity[STAFF_ID_BYTES]);
 
+size_t view_shifts_collect_upcoming(const view_shifts_subject *subject, uint32_t person);
 void view_shifts_put_person_list(rows *builder, const view_shifts_subject *subject, const view_shifts_span *span);
 void view_shifts_put_overlaps(rows *builder, const view_shifts_subject *subject, const shifts_event *event,
                               shifts_place place);
