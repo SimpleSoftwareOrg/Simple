@@ -385,8 +385,20 @@ static void t_named_a_live_post_stays_when_its_new_text_can_not_go_out(ctest_t *
     }
 }
 
+static void t_named_an_alert_takes_down_no_live_post_that_may_be_right(ctest_t *test) {
+    static const char *const LATE[] = {"scleaCb", "scleaCo", "scleCab"};
+    for (size_t story = 0; story < sizeof LATE / sizeof LATE[0]; story++) {
+        for (uint32_t kind = 1; kind < NAMED_KINDS; kind += 2u) {
+            named_reach(test, LATE[story], KINDS[kind]);
+            CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+            CHECK(test, !approval_kit_says("action=withdraw"));
+        }
+    }
+}
+
 CTEST_SUITE("posting_named_step",
             {"a_lost_post_is_offered_once_more_when_it_may_go", t_named_a_lost_post_is_offered_once_more_when_it_may_go},
+            {"an_alert_takes_down_no_live_post_that_may_be_right", t_named_an_alert_takes_down_no_live_post_that_may_be_right},
             {"a_live_post_stays_when_its_new_text_can_not_go_out", t_named_a_live_post_stays_when_its_new_text_can_not_go_out},
             {"a_new_destination_after_its_time_asks_for_a_new_approval", t_named_a_new_destination_after_its_time_asks_for_a_new_approval},
             {"a_plan_after_its_time_tells_a_new_destination_before_it_is_due",

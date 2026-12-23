@@ -109,6 +109,7 @@ static void t_live_words_a_refused_change_leads_to_a_new_post(ctest_t *test) {
     item.can_delete = 0;
     CHECK(test, strstr(live_says(item), "delete it there by hand and call withdraw, then edit, approve and schedule it") != NULL);
     item.is_begun = 1;
+    CHECK_EQ_STR(test, live_words_action(&item), "show");
     CHECK_EQ_STR(test, live_says(item), "Simple cannot change this post; if its text is wrong, correct it there by hand");
 }
 

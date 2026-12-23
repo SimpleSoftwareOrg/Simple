@@ -19,6 +19,7 @@ static bool is_open_refusal(const live_words_case *item) {
 
 const char *live_words_action(const live_words_case *item) {
     if (is_open_refusal(item)) return "show";
+    if (item->reason == POSTING_ALERT_REASON_CHANGE_REFUSED && item->is_begun != 0) return "show";
     return item->reason == POSTING_ALERT_REASON_EVENT ? "show" : "withdraw";
 }
 
