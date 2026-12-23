@@ -75,7 +75,9 @@ static void pub_follow_book_thunk_closed(void *state, const ev_head *head, const
 static void pub_follow_book_thunk_pub_live(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_pub_live event;
     memcpy(&event, payload, sizeof event);
-    pub_follow_book_on_pub_live(state, head, &event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    pub_follow_book_on_pub_live(state, head, &event, tail);
 }
 
 static void pub_follow_book_thunk_pub_failed(void *state, const ev_head *head, const unsigned char *payload) {

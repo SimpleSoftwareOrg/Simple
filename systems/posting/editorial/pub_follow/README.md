@@ -66,6 +66,11 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   post that a person was told about because it is online after all, as long as the new text was never sent as a post of its own. While
   another edit waits it asks for one more tick, unless the actions are full. The first tick after a start does the same, so a restart
   between the two loses nothing.
+- **One message has one live publication** (`src/pub_follow_quick.c`). A correction can be approved while an earlier one is still on its way;
+  both then change the same old publication. When the earlier one lands, every newer `EDIT` action of that post and channel that still
+  names the same old publication names the one that landed instead, so each landing closes exactly the one before it. When a correction is
+  found online after a newer one was applied (or its deletion was asked), `pub_follow_closed` `SUPERSEDED` names the late one itself. An
+  answer with the number of another message changes neither.
 - `editorial.post_withdrawn` visits every live publication of the withdrawn post. When `CAN_DELETE` is set on an
   API channel and the old remote id is valid it emits `editorial.pub_follow_op` operation `DELETE`; otherwise it
   emits `editorial.pub_follow_alert` with `PERSON`, `REMOVED`, or `CANCELLED`. A deletion is asked once: a publication with a mark, with
