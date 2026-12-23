@@ -33,6 +33,8 @@ systemctl --user show-environment > /dev/null 2>&1 || desk_fail "no systemd user
 [ -f "$profile" ] || desk_fail "no profile disk at $profile; make one with profile.sh"
 problem=$(desk_key_ok "$key") || desk_fail "$problem"
 
+command -v bwrap > /dev/null || desk_fail "bwrap is missing; QEMU does not start without a wall around it"
+
 exec 9> "$DESK_LOCK"
 flock -n 9 || desk_fail "a guest is running already"
 desk_profile_opens "$profile" "$key" || desk_fail "the key does not open the profile disk; nothing was started"
@@ -53,15 +55,16 @@ desk_write_page "$page" "$run/config"
 outside="socat -t 300 FD:0,,shut-down UNIX-CONNECT:$out"
 
 # Until the guest is ready, whatever ends this script ends the guest too.
-guest=
+guest= inner=
 undo() {
   local code=$?
   trap - EXIT INT TERM HUP
   if [ -n "$guest" ]; then
-    kill "$guest" 2> /dev/null || true
+    # QEMU is the first process of its own space: a plain kill does nothing until it has its own handler. bwrap ends when QEMU has ended.
+    kill "${inner:-$guest}" 2> /dev/null || true
     exec 9>&-
     for _ in {1..50}; do kill -0 "$guest" 2> /dev/null || break; sleep 0.1; done
-    kill -9 "$guest" 2> /dev/null || true
+    kill -9 "${inner:-$guest}" 2> /dev/null || true
     wait "$guest" 2> /dev/null || true
     desk_tidy "$run"
   fi
@@ -75,10 +78,19 @@ trap 'exit 130' INT TERM HUP
 # The guest's memory holds sessions, passwords and the disk's key: no swap, no core dumps, and a system disk that cannot be written.
 # Processes and threads of QEMU and the proxies: the most we saw was 37, on public pages with many pictures. 1024 is a stop for a fault, not a budget.
 # No file it writes grows over 4 GB: the profile disk stays below 3, and console.log cannot fill the disk.
+# QEMU sees the system's programs, the image, the key, the profile, the run folder, the filter's socket and /dev/kvm. No home, no socket of the user's
+# session or of a container service, no other process, no network. Its own number for itself is no use outside, so it writes that into inner.pid.
+# Both files are made here: bwrap would make qemu.pid read only.
+: > "$run/inner.pid"
+: > "$run/qemu.pid"
+wall=(bwrap --unshare-user --unshare-pid --unshare-net --unshare-ipc --unshare-uts --die-with-parent --new-session --as-pid-1
+  --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --proc /proc --dev /dev --dev-bind /dev/kvm /dev/kvm --tmpfs /tmp
+  --ro-bind "$DESK_IMAGE" "$DESK_IMAGE" --ro-bind "$key" "$key" --bind "$run" "$run" --bind "$run/inner.pid" "$run/qemu.pid" --bind "$profile" "$profile"
+  --ro-bind "${out%/*}" "${out%/*}" --clearenv --setenv PATH /usr/bin)
 ulimit -c 0
 ulimit -f 4194304
 setsid systemd-run --user --scope --quiet --collect -p MemorySwapMax=0 -p MemoryMax=4G -p TasksMax=1024 \
-  setpriv --no-new-privs qemu-system-x86_64 \
+  setpriv --no-new-privs "${wall[@]}" -- qemu-system-x86_64 \
   -name guest=desk -machine q35,accel=kvm,i8042=off,dump-guest-core=off -cpu host -smp 4 -m 3072 -nodefaults -no-user-config \
   -sandbox on,obsolete=deny,resourcecontrol=deny \
   -kernel "$DESK_IMAGE/vmlinuz" -initrd "$DESK_IMAGE/initrd.img" -append "console=ttyS0 quiet net.ifnames=0 panic=5" -no-reboot \
@@ -94,6 +106,10 @@ setsid systemd-run --user --scope --quiet --collect -p MemorySwapMax=0 -p Memory
   -qmp "unix:$run/qmp.sock,server=on,wait=off" -qmp "unix:$run/stop.sock,server=on,wait=off" -vnc "unix:$run/vnc.sock" \
   -trace enable=virtio_input_queue_full -pidfile "$run/qemu.pid" < /dev/null > "$run/qemu.log" 2>&1 &
 guest=$!
+# bwrap's child becomes QEMU. The scripts need QEMU's number as the host sees it.
+for _ in {1..100}; do inner=$(cat "/proc/$guest/task/$guest/children" 2> /dev/null || true); [ -z "$inner" ] || break; sleep 0.05; done
+inner=${inner%% *}
+[ -z "$inner" ] || echo "$inner" > "$run/qemu.pid"
 
 limit=$((SECONDS + 180))
 while [ $SECONDS -lt $limit ]; do
@@ -105,7 +121,7 @@ while [ $SECONDS -lt $limit ]; do
   if grep -aq '^desk: ready' "$run/console.log" 2> /dev/null; then
     for name in "${DESK_SOCKETS[@]}"; do chmod 600 "$run/$name"; done
     trap - EXIT INT TERM HUP
-    echo "desk: ready, process $guest, folder $run"
+    echo "desk: ready, process $inner, folder $run"
     exit 0
   fi
   sleep 0.1

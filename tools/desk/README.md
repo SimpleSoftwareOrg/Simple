@@ -154,8 +154,10 @@ or when you do not know which keys are down, run `release.py RUN_FOLDER`, which 
 
 ## Before the first real account
 
-- **Run QEMU under a user of its own, without rights to containers or root**, or on a small separate computer (O3). QEMU is the only wall between a
-  hostile page and the host.
+- **QEMU stands behind `bwrap`**: it sees the system's programs (read only), the image, the key, the profile, its run folder and the filter's socket. No home, no socket
+  of a container service or of the user's session, no other process, no network. It is still the same user on the same kernel: a fault in the kernel gets past it, and whatever
+  runs as this user outside the wall can reach the run folder. A user of its own without rights to containers or root, or a small separate computer (O3), is stronger.
+  A host that forbids user namespaces to ordinary programs must allow them for `bwrap`; without `bwrap` the desk does not start.
 - **The key** is typed by a person and kept in memory only. Until then: a file under `/run/user`, deleted after the start.
 - `qmp.sock` and `stop.sock` both give full control of the guest: keys, screen, memory. Every program of this user can open them.
 - The filter refuses private addresses, and the viewer makes `config/person`.

@@ -221,6 +221,12 @@ passed "folder 0700, sockets 0600"
 message=$(start 2>&1) && wrong "a second guest started"
 [[ $message == *"a guest is running already"* ]] || wrong "unclear message: $message"
 passed "a second start is refused"
+root=/proc/$guest/root
+[ -d "$root$run/config" ] || wrong "nobody can say what QEMU sees"
+[ ! -e "$root$here/selftest.sh" ] && [ ! -e "$root/run" ] && [ ! -e "$root/etc" ] && [ ! -e "$root/var" ] || wrong "QEMU sees more files than it needs"
+for space in pid net ipc mnt user; do [ "$(readlink "/proc/$guest/ns/$space")" != "$(readlink /proc/$$/ns/$space)" ] || wrong "QEMU shares the host's space: $space"; done
+[ "$(awk 'NR > 2 {print $1}' "/proc/$guest/net/dev")" = lo: ] || wrong "QEMU has a network"
+passed "QEMU sees its own files only, no network and no other process"
 if grep -qaF -f "$work/key" /proc/[0-9]*/cmdline 2> /dev/null; then wrong "a process shows the key"; fi
 passed "no process shows the key"
 group=/sys/fs/cgroup$(cut -d: -f3- "/proc/$guest/cgroup")
