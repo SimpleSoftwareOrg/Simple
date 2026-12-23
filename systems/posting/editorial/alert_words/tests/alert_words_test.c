@@ -32,6 +32,25 @@ static void t_alert_words_without_a_post_the_step_names_the_publication(ctest_t 
     CHECK_EQ_U64(test, without.arg, POSTING_ALERT_ARG_PUB);
 }
 
+static void t_alert_words_every_kind_says_what_ends_it(ctest_t *test) {
+    static const uint8_t ends[POSTING_ALERT_MAX + 1] = {0, 1, 3, 3, 4, 4, 3, 3, 3, 0, 0, 3, 0, 1, 1, 1};
+    for (uint8_t kind = 0u; kind <= POSTING_ALERT_MAX; kind++) {
+        CHECK_EQ_U64(test, posting_alerts_closes_with(kind, POSTING_ALERT_CLOSES_WITH_POST), ends[kind] & 1u);
+        CHECK_EQ_U64(test, posting_alerts_closes_with(kind, POSTING_ALERT_CLOSES_WITH_PUB), (ends[kind] >> 1u) & 1u);
+        CHECK_EQ_U64(test, posting_alerts_closes_with(kind, POSTING_ALERT_CLOSES_WITH_CHANNEL), (ends[kind] >> 2u) & 1u);
+    }
+    CHECK(test, !posting_alerts_closes_with(UINT8_MAX, UINT8_MAX));
+}
+
+static void t_alert_words_only_a_desk_job_is_for_information(ctest_t *test) {
+    for (uint8_t kind = 1u; kind <= POSTING_ALERT_MAX; kind++) {
+        uint8_t wanted = kind == POSTING_ALERT_DESK_JOB ? POSTING_ALERT_SEVERITY_INFO : POSTING_ALERT_SEVERITY_PERSON;
+        CHECK_EQ_U64(test, posting_alerts_severity(kind), wanted);
+    }
+    CHECK_EQ_U64(test, posting_alerts_severity(0u), 0u);
+    CHECK_EQ_U64(test, posting_alerts_severity(POSTING_ALERT_MAX + 1u), 0u);
+}
+
 static void t_alert_words_a_changed_address_asks_for_an_edit(ctest_t *test) {
     posting_alert_action action = posting_alerts_action(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_ADDRESS, true);
     CHECK_EQ_STR(test, action.name, "edit");
@@ -55,6 +74,8 @@ CTEST_SUITE("alert_words",
             {"every_kind_has_its_words", t_alert_words_every_kind_has_its_words},
             {"a_number_that_is_no_kind_is_unknown", t_alert_words_a_number_that_is_no_kind_is_unknown},
             {"without_a_post_the_step_names_the_publication", t_alert_words_without_a_post_the_step_names_the_publication},
+            {"every_kind_says_what_ends_it", t_alert_words_every_kind_says_what_ends_it},
+            {"only_a_desk_job_is_for_information", t_alert_words_only_a_desk_job_is_for_information},
             {"a_changed_event_is_shown_not_deleted", t_alert_words_a_changed_event_is_shown_not_deleted},
             {"a_changed_address_asks_for_an_edit", t_alert_words_a_changed_address_asks_for_an_edit},
             {"a_failed_renewal_counts_as_a_halted_channel", t_alert_words_a_failed_renewal_counts_as_a_halted_channel})

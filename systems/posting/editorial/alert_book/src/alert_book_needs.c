@@ -1,4 +1,4 @@
-#include "systems/posting/editorial/posting_alerts/posting_alerts.h"
+#include "systems/posting/editorial/alert_book/alert_book.h"
 
 static bool need_after(const posting_alert_record *record, const posting_alerts_need_cursor *cursor) {
     if (cursor->active == 0) return true;

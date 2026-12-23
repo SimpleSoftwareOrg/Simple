@@ -1,14 +1,6 @@
 #include <string.h>
 
-#include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
-
-static const uint8_t ALERT_SEVERITIES[POSTING_ALERT_MAX + 1] = {
-    0, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON,
-    POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON,
-    POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_INFO,
-    POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON,
-    POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON
-};
+#include "systems/posting/editorial/alert_book/alert_book_write.h"
 
 void posting_alerts_init(posting_alerts_state *state) {
     if (state != NULL) memset(state, 0, sizeof *state);
@@ -30,11 +22,6 @@ bool posting_alerts_zero(const void *bytes, size_t count) {
 void posting_alerts_channel_id(uint8_t channel, uint8_t out[EDITORIAL_ID_BYTES]) {
     memset(out, 0, EDITORIAL_ID_BYTES);
     out[0] = channel;
-}
-
-uint8_t posting_alerts_severity(uint8_t kind) {
-    if (kind == 0 || kind > POSTING_ALERT_MAX) return 0;
-    return ALERT_SEVERITIES[kind];
 }
 
 static uint32_t find_record(const posting_alerts_state *state, uint8_t kind,
@@ -142,27 +129,13 @@ void posting_alerts_close_subject(posting_alerts_state *state, uint8_t kind,
     if (slot < POSTING_ALERTS_CAP) state->records[slot].active = 0;
 }
 
-static bool closes_with_post(uint8_t kind) {
-    return kind == POSTING_ALERT_DRAFT_WAIT || kind == POSTING_ALERT_PUB_WAIT ||
-           kind == POSTING_ALERT_UNKNOWN_GAVE_UP || kind == POSTING_ALERT_POST_GONE ||
-           kind == POSTING_ALERT_REJECTED_AFTER || kind == POSTING_ALERT_MANUAL_PACK ||
-           kind == POSTING_ALERT_PUB_ATTENTION || kind == POSTING_ALERT_POST_MISSED ||
-           kind == POSTING_ALERT_APPROVAL_LOST || kind == POSTING_ALERT_POST_FAILED;
-}
-
 void posting_alerts_close_post(posting_alerts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     if (state == NULL || post_id == NULL || posting_alerts_zero(post_id, EDITORIAL_ID_BYTES)) return;
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         posting_alert_record *record = &state->records[slot];
-        if (record->active == 0 || !closes_with_post(record->kind)) continue;
+        if (record->active == 0 || !posting_alerts_closes_with(record->kind, POSTING_ALERT_CLOSES_WITH_POST)) continue;
         if (memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) == 0) record->active = 0;
     }
-}
-
-static bool pub_subject_kind(uint8_t kind) {
-    return kind == POSTING_ALERT_PUB_WAIT || kind == POSTING_ALERT_UNKNOWN_GAVE_UP ||
-           kind == POSTING_ALERT_POST_GONE || kind == POSTING_ALERT_REJECTED_AFTER ||
-           kind == POSTING_ALERT_MANUAL_PACK || kind == POSTING_ALERT_PUB_ATTENTION;
 }
 
 void posting_alerts_close_pub(posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
@@ -170,9 +143,8 @@ void posting_alerts_close_pub(posting_alerts_state *state, const uint8_t pub_id[
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         posting_alert_record *record = &state->records[slot];
         if (record->active == 0) continue;
-        if (pub_subject_kind(record->kind) && memcmp(record->subject, pub_id, EDITORIAL_ID_BYTES) == 0) {
-            record->active = 0;
-        }
+        if (!posting_alerts_closes_with(record->kind, POSTING_ALERT_CLOSES_WITH_PUB)) continue;
+        if (memcmp(record->subject, pub_id, EDITORIAL_ID_BYTES) == 0) record->active = 0;
     }
 }
 
@@ -181,85 +153,29 @@ void posting_alerts_close_channel(posting_alerts_state *state, uint8_t channel) 
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         posting_alert_record *record = &state->records[slot];
         if (record->active == 0 || record->channel != channel) continue;
-        if (record->kind == POSTING_ALERT_CHANNEL_HALTED || record->kind == POSTING_ALERT_REFRESH_FAILED) {
-            record->active = 0;
-        }
+        if (posting_alerts_closes_with(record->kind, POSTING_ALERT_CLOSES_WITH_CHANNEL)) record->active = 0;
     }
 }
 
-static void link_store(posting_alerts_state *state, const posting_alert_link *value) {
-    uint32_t slot;
-    if (state == NULL || value == NULL || posting_alerts_zero(value->key, EDITORIAL_ID_BYTES)) return;
-    slot = state->link_head % POSTING_ALERTS_LINKS;
-    state->links[slot] = *value;
-    state->links[slot].used = 1u;
-    state->link_head = (slot + 1u) % POSTING_ALERTS_LINKS;
-    if (state->link_count < POSTING_ALERTS_LINKS) state->link_count += 1u;
+void posting_alerts_desk_subject(uint16_t site_id, uint8_t reason, uint8_t out[EDITORIAL_ID_BYTES]) {
+    uint32_t low = (uint32_t)site_id & 0xFFu;
+    uint32_t high = ((uint32_t)site_id >> 8) & 0xFFu;
+    memset(out, 0, EDITORIAL_ID_BYTES);
+    memcpy(&out[0], &low, 1u);
+    memcpy(&out[1], &high, 1u);
+    memcpy(&out[2], &reason, 1u);
 }
 
-static void link_value(posting_alert_link *value, uint8_t link_kind, const uint8_t key[EDITORIAL_ID_BYTES]) {
-    memset(value, 0, sizeof *value);
-    memcpy(value->key, key, EDITORIAL_ID_BYTES);
-    value->kind = link_kind;
-    value->used = 1u;
-}
-
-void posting_alerts_link_pub(posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                             const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    posting_alert_link value;
-    if (pub_id == NULL) return;
-    link_value(&value, POSTING_ALERT_LINK_PUB, pub_id);
-    memcpy(value.pub_id, pub_id, EDITORIAL_ID_BYTES);
-    if (post_id != NULL) memcpy(value.post_id, post_id, EDITORIAL_ID_BYTES);
-    link_store(state, &value);
-}
-
-void posting_alerts_link_job(posting_alerts_state *state, const uint8_t job_id[EDITORIAL_ID_BYTES],
-                             const uint8_t pub_id[EDITORIAL_ID_BYTES], const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    posting_alert_link value;
-    if (job_id == NULL) return;
-    link_value(&value, POSTING_ALERT_LINK_JOB, job_id);
-    if (pub_id != NULL) memcpy(value.pub_id, pub_id, EDITORIAL_ID_BYTES);
-    if (post_id != NULL) memcpy(value.post_id, post_id, EDITORIAL_ID_BYTES);
-    link_store(state, &value);
-}
-
-const posting_alert_link *posting_alerts_link_find(const posting_alerts_state *state, uint8_t link_kind,
-                                                   const uint8_t key[EDITORIAL_ID_BYTES]) {
-    if (state == NULL || key == NULL) return NULL;
-    for (uint32_t slot = 0; slot < POSTING_ALERTS_LINKS; slot++) {
-        const posting_alert_link *link = &state->links[slot];
-        if (link->used == 0 || link->kind != link_kind) continue;
-        if (memcmp(link->key, key, EDITORIAL_ID_BYTES) == 0) return link;
-    }
-    return NULL;
-}
-
-bool posting_alerts_linked_pub_is(const posting_alerts_state *state, const uint8_t job_id[EDITORIAL_ID_BYTES],
-                                  const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
-    const posting_alert_link *link = posting_alerts_link_find(state, POSTING_ALERT_LINK_JOB, job_id);
-    return link != NULL && memcmp(link->pub_id, pub_id, EDITORIAL_ID_BYTES) == 0;
-}
-
-bool posting_alerts_linked_post_is(const posting_alerts_state *state, const uint8_t job_id[EDITORIAL_ID_BYTES],
-                                   const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    const posting_alert_link *link = posting_alerts_link_find(state, POSTING_ALERT_LINK_JOB, job_id);
-    return link != NULL && memcmp(link->post_id, post_id, EDITORIAL_ID_BYTES) == 0;
-}
-
-uint32_t posting_alerts_active(const posting_alerts_state *state) {
-    uint32_t total = 0;
-    if (state == NULL) return 0;
+void posting_alerts_close_site_reason(posting_alerts_state *state, uint16_t site_id, uint8_t reason,
+                                      uint32_t person) {
+    uint8_t subject[EDITORIAL_ID_BYTES];
+    if (state == NULL) return;
+    posting_alerts_desk_subject(site_id, reason, subject);
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
-        if (state->records[slot].active != 0) total += 1u;
+        posting_alert_record *record = &state->records[slot];
+        if (record->active == 0 || record->kind != POSTING_ALERT_DESK_STOPPED) continue;
+        if (memcmp(record->subject, subject, EDITORIAL_ID_BYTES) != 0) continue;
+        record->active = 0;
+        record->person = person;
     }
-    return total;
-}
-
-uint32_t posting_alerts_dropped(const posting_alerts_state *state) {
-    return state == NULL ? 0u : state->dropped;
-}
-
-uint32_t posting_alerts_unapplied(const posting_alerts_state *state) {
-    return state == NULL ? 0u : state->unapplied;
 }

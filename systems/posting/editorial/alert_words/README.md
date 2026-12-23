@@ -5,6 +5,8 @@ alerts and includes this header, so a reader of alerts needs no second include.
 
 | Function | Answer |
 |---|---|
+| `posting_alerts_severity` | for information, or for a person |
+| `posting_alerts_closes_with` | whether the end of the post, of the publication or of the channel's stop closes it |
 | `posting_alerts_kind_name` | the name in the row, for example `post_failed`; `unknown` for a number that is no kind |
 | `posting_alerts_reason_text` | why, in plain words, by kind and reason |
 | `posting_alerts_action` | the tool action that resolves it and the argument it needs |
@@ -12,8 +14,9 @@ alerts and includes this header, so a reader of alerts needs no second include.
 | `posting_alerts_stop_action_text` | the step after a stopped desk run |
 | `posting_alerts_stop_kind` | the kind a stopped channel is counted under |
 
-An action that names a post becomes `review` with the publication when no post is known. A new kind needs a line in every table;
+An action that names a post becomes `review` with the publication when no post is known. A new kind is its number
+in `alert_words.h` and one row of `KINDS`: name, reason, action with its argument, severity, what closes it and the advice.
 `tests/alert_words_test.c` checks that no kind is without a name, a reason and an action.
 
 The reasons of a stopped channel and of a stopped desk run come from the catalogs of `channels` and `assist`, which a helper may not
-read. This package has its own numbers; `../posting_alerts/src/posting_alerts_lines.c` asserts that they are the same.
+read. This package has its own numbers; `../posting_alerts/src/posting_alerts_fold_channels.c` and `_fold_assist.c` assert that they are the same.

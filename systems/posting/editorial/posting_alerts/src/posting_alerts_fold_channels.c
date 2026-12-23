@@ -1,7 +1,15 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
+#include "systems/posting/shared/posting_halt/posting_halt.h"
 #include "systems/posting/shared/posting_renew/posting_renew.h"
+
+_Static_assert(POSTING_HALT_KEY_REFUSED == CHANNELS_ALERT_AUTH_EXPIRED, "a refused key is the first stop reason");
+_Static_assert(POSTING_HALT_NOT_CONFIGURED == CHANNELS_ALERT_NOT_CONFIGURED, "a missing key is the second stop reason");
+_Static_assert(POSTING_HALT_REPEATED_FAILURE == CHANNELS_ALERT_REPEATED_FAILURE, "repeated failure is the third stop reason");
+_Static_assert(POSTING_ALERT_CHANNEL_UNKNOWN_GAVE_UP == CHANNELS_ALERT_UNKNOWN_GAVE_UP, "the words know the lost answer by its number");
+_Static_assert(POSTING_ALERT_CHANNEL_POST_GONE == CHANNELS_ALERT_POST_GONE, "the words know the missing post by its number");
+_Static_assert(POSTING_ALERT_CHANNEL_REJECTED_AFTER == CHANNELS_ALERT_REJECTED_AFTER, "the words know the late refusal by its number");
 
 static bool nonzero_channel_id(const uint8_t *value) {
     return !posting_alerts_zero(value, CHANNELS_ID_BYTES);
@@ -49,7 +57,7 @@ void posting_alerts_list_on_switch_set(posting_alerts_state *state, const ev_hea
         posting_alerts_note_unapplied(state);
         return;
     }
-    posting_alerts_note_switch(state, event);
+    posting_alerts_note_switch(state, event->channel, event->enabled == 1u);
     if (event->enabled == 1u) posting_alerts_close_channel(state, event->channel);
 }
 
