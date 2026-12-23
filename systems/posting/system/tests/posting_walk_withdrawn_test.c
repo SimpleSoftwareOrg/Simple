@@ -96,6 +96,29 @@ static void t_walk_a_cancelled_event_offers_no_new_post(ctest_t *test) {
     }
 }
 
+static void walk_the_approved_text_is_for_a_new_post(ctest_t *test, const char *story, const char *why) {
+    walk_alerts_name_the_new_post(test, story, why);
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("its message is still online. To end it, delete it there by hand."));
+    CHECK(test, !approval_kit_says("changes the post that is live"));
+    CHECK(test, !approval_kit_says("is wanted again"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says(" rev=2 "));
+    CHECK_EQ_U64(test, walk_online(), 1);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+}
+
+static void t_walk_an_approval_does_only_what_its_sheet_said(ctest_t *test) {
+    static const char *const BACK[] = {"ldwUea", "nlVweVa", "nlVwVea"};
+    static const char *const MOVED[] = {"ldwUead", "ldwUeaV", "ldwUeaVD"};
+    CHECK(test, walk_shows(test, "ldwUe", "place: goes to the channel's main place"));
+    for (size_t index = 0; index < sizeof BACK / sizeof BACK[0]; index++) {
+        walk_the_approved_text_is_for_a_new_post(test, BACK[index], "the new text is for a new post, so Simple does not change the old post");
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says(" action=schedule "));
+    }
+    for (size_t index = 0; index < sizeof MOVED / sizeof MOVED[0]; index++) {
+        walk_the_approved_text_is_for_a_new_post(test, MOVED[index], "this channel has another destination since then");
+    }
+}
+
 static void t_walk_a_withdrawn_post_is_to_go_until_an_approval(ctest_t *test) {
     static const char *const STORIES[] = {"lVwe", "lVweR", "lVwer", "lVweRe", "lVweaw", "lVweaRw", "lVweak", "nlVwe", "lDke"};
     for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
@@ -140,6 +163,7 @@ CTEST_SUITE("posting_walk_withdrawn",
             {"an_old_message_beside_a_new_one_is_closed_alone", t_walk_an_old_message_beside_a_new_one_is_closed_alone},
             {"a_text_approved_after_a_withdrawal_stays_wanted", t_walk_a_text_approved_after_a_withdrawal_stays_wanted},
             {"a_cancelled_event_offers_no_new_post", t_walk_a_cancelled_event_offers_no_new_post},
+            {"an_approval_does_only_what_its_sheet_said", t_walk_an_approval_does_only_what_its_sheet_said},
             {"a_withdrawn_post_is_to_go_until_an_approval", t_walk_a_withdrawn_post_is_to_go_until_an_approval},
             {"a_wanted_post_is_not_to_be_removed", t_walk_a_wanted_post_is_not_to_be_removed},
             {"a_changed_event_leaves_an_approved_post_wanted", t_walk_a_changed_event_leaves_an_approved_post_wanted},
