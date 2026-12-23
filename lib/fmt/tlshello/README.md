@@ -14,6 +14,7 @@ It joins a ClientHello message (type 1) split across multiple records without co
 When the greeting ends cleanly at the end of a record within `TLSHELLO_RAW_MAX` (16,384) bytes, it returns `TLSHELLO_READY`.
 `facts->used` is the raw byte count up to the end of that record.
 Bytes after that record are ignored.
+It reads one greeting. A later one in the same connection, as after a retry request of the server, is the caller's business.
 `facts->name` holds the visible server name as sent, with a trailing zero byte.
 `facts->encrypted` is 1 when extension 65037 or 65486 is present, and 0 otherwise.
 
