@@ -92,6 +92,7 @@ c_library(
         "//apps/factory/clone_rows:clone_rows",
         "//apps/factory/container:container",
         "//apps/factory/discard_rows:discard_rows",
+        "//apps/factory/disk_rows:disk_rows",
         "//apps/factory/harvest_rows:harvest_rows",
         "//apps/factory/list_rows:list_rows",
         "//apps/factory/publish_rows:publish_rows",

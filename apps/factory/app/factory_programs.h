@@ -7,6 +7,7 @@
 #include "apps/factory/clone_rows/clone_rows.h"
 #include "apps/factory/container/container.h"
 #include "apps/factory/discard_rows/discard_rows.h"
+#include "apps/factory/disk_rows/disk_rows.h"
 #include "apps/factory/harvest_rows/harvest_rows.h"
 #include "apps/factory/list_rows/list_rows.h"
 #include "apps/factory/publish_rows/publish_rows.h"
@@ -32,7 +33,8 @@ enum {
     FACTORY_PROGRAM_DISCARD = FACTORY_PROGRAM_PUBLISH + PUBLISH_ROWS_COUNT,
     FACTORY_PROGRAM_PULL = FACTORY_PROGRAM_DISCARD + DISCARD_ROWS_COUNT,
     FACTORY_PROGRAM_SAID = FACTORY_PROGRAM_PULL + 1,
-    FACTORY_PROGRAMS = FACTORY_PROGRAM_SAID + 1
+    FACTORY_PROGRAM_DISK = FACTORY_PROGRAM_SAID + 1,
+    FACTORY_PROGRAMS = FACTORY_PROGRAM_DISK + 1
 };
 
 enum { FACTORY_LIVE_RUNS = 2, FACTORY_PULL_LOOKS = 1, FACTORY_ISSUE_LOOKS = 1 };
@@ -59,6 +61,7 @@ typedef struct factory_programs {
     discard_rows discard;
     pull_rows pull;
     said_rows said;
+    disk_rows disk;
     procd_template templates[FACTORY_PROGRAM_BRIEF][PROCD_TEMPLATES_MAX];
     procd_program rows[FACTORY_PROGRAMS];
 } factory_programs;
@@ -73,6 +76,7 @@ typedef struct factory_programs_spec {
     discard_rows_spec discard;
     pull_rows_spec pull;
     said_rows_spec said;
+    disk_rows_spec disk;
 } factory_programs_spec;
 
 bool factory_programs_build(factory_programs *programs, const factory_programs_spec *spec);
