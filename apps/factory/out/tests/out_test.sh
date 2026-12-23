@@ -67,7 +67,7 @@ sum_of() {
 settled() {
   turns=$((turns + 1))
   ask "$sign" "/settled-$turns" > /dev/null
-  wait_for grep -q "^refused 403 not listed $(sum_of "GET $sign /settled-$turns") " "$log"
+  wait_for grep -q "^[0-9]* refused 403 not listed $(sum_of "GET $sign /settled-$turns") " "$log"
 }
 arrived() {
   wc -l < "$work/arrived"
@@ -134,7 +134,7 @@ refused "websocket asked for" 400 "$(raw "${switch}Connection: Upgrade\r\nUpgrad
 check "the server changes the protocol unasked" 502 "$(raw "$switch\r\n$behind" "$web")"
 check "what comes behind it does not arrive" 0 "$(grep -c secret "$work/arrived" || true)"
 settled
-check "the log names the reason of what could not be read" "0 yes" "$(grep -c Success "$log" || true) $(grep -q '^refused unread .* no-valid-request' "$log" && echo yes)"
+check "the log names the reason of what could not be read" "0 yes" "$(grep -c Success "$log" || true) $(grep -q '^[0-9]* refused unread .* no-valid-request' "$log" && echo yes)"
 refused "a tunnel" 403 "$(raw "CONNECT $other:443 HTTP/1.1\r\nHost: $other:443\r\n\r\n")"
 
 second_version() {
@@ -182,14 +182,19 @@ begin="$SECONDS"
 check "a body that does not come" 400 "$(timeout 80 openssl s_client -quiet -connect 127.0.0.1:443 -servername "$sign" -CAfile "$dir/box/ca.crt" \
   < <(printf '%b' "${start}Content-Length: 100\r\n\r\n"; exec sleep 85) 2> /dev/null | head -n 1 | cut -d' ' -f2 || true)"
 [ $((SECONDS - begin)) -lt 70 ] || fail "a body that does not come holds its place for $((SECONDS - begin)) s"
+begin="$(date +%s)"
 check "an answer after 60 s of silence comes through" 200 "$(ask "$model" /v1internal:fetchAdminControls -m 90 -d a=b)"
+[ $(($(date +%s) - begin)) -ge 60 ] || fail "the slow answer was not slow"
+settled
+at="$(sed -n "s/^\([0-9]*\) passed 200 POST $model \/v1internal:fetchAdminControls .*/\1/p" "$log")"
+check "its line has the time it came in, not the time it ended" yes "$([ "${at:-0}" -ge "$begin" ] && [ "$at" -le $((begin + 5)) ] && echo yes)"
 ask "$sign" "/made-up-token-as-a-path" -X MADE-UP-METHOD > /dev/null
 ask made-up-token-as-a-name /token > /dev/null
 ask "$sign" /token -H "Host: made-up-token-as-a-host" > /dev/null
 settled
 check "the log says no text that is not on the list" 0 "$(grep -c -i -e made-up -e secret -e telemetry -e uploadMedia "$log" || true)"
 known="$(sum_of "POST $model /v1internal:uploadMedia")"
-check "but its sum, to compare" 1 "$(grep -c "^refused 403 not listed $known " "$log")"
+check "but its sum, to compare" 1 "$(grep -c "^[0-9]* refused 403 not listed $known " "$log")"
 check "3 MB come through" 200 "$(ask "$model" /v1internal:generateContent --data-binary "@$work/large")"
 check "whole" 3000000 "$(tail -n 1 "$work/arrived" | jq .size)"
 seen=0
@@ -231,14 +236,14 @@ codes=""
 for _ in 1 2 3 4 5; do codes+="$(ask "$sign" /token -d a=b) "; done
 check "the limit of requests" "200 200 200 429 429 " "$codes"
 settled
-check "is in the log" 2 "$(grep -c '^refused 429 POST' "$log")"
+check "is in the log" 2 "$(grep -c '^[0-9]* refused 429 POST' "$log")"
 stop "$out"
 stop "$far"
 way_out
 check "the real server is away" 503 "$(ask "$sign" /token -d a=b)"
 check "what we ask before a start is refused" 403 "$(ask "$sign" /own-check)"
 settled
-check "and the log calls it our own" 1 "$(grep -c '^refused 403 own-check ' "$log" || true)"
+check "and the log calls it our own" 1 "$(grep -c '^[0-9]* refused 403 own-check ' "$log" || true)"
 check "a request that only looks like it" 403 "$(ask "$model" /own-check)"
 check "with another method" 403 "$(ask "$sign" /own-check -d a=b)"
 check "with more behind it" 403 "$(ask "$sign" /own-check/more)"
@@ -265,7 +270,8 @@ check "a server with the right name and a certificate nobody signed" 503 "$(ask 
 check "gets nothing either" "$before" "$(arrived)"
 
 settled
-unread="$(grep -c '^refused unread ' "$log" || true)"
+check "every line starts with its time" 0 "$(grep -cvE '^[0-9]{10} ' "$log" || true)"
+unread="$(grep -c '^[0-9]* refused unread ' "$log" || true)"
 first="$(head -n 1 "$log")"
 lines="$(wc -l < "$log")"
 for signal in TERM KILL KILL; do
@@ -275,22 +281,22 @@ for signal in TERM KILL KILL; do
   way_out
 done
 settled
-check "three more starts on one log: every request is in it, whole" 12 "$(grep -cE "^refused 403 not listed $(sum_of "GET $sign /kept") [0-9]+$" "$log")"
+check "three more starts on one log: every request is in it, whole" 12 "$(grep -cE "^[0-9]* refused 403 not listed $(sum_of "GET $sign /kept") [0-9]+$" "$log")"
 check "with everything from before" "$first $((lines + 13))" "$(head -n 1 "$log") $(wc -l < "$log")"
 stop "$out"
 way_out
 python3 -I "$here/tests/flood.py" "$dir/box" "$sign" 3000 700
 lines_of() {
-  grep -c "^refused $1 " "$log" || true
+  grep -c "^[0-9]* refused $1 " "$log" || true
 }
 sum="$(sum_of "GET $sign /flood")"
-wait_for grep -q "^refused unread" "$log"
+wait_for grep -q "^[0-9]* refused unread" "$log"
 sleep 1
 check "3,000 refused requests on one connection: 1,200 lines" 1200 "$(lines_of "403 not listed $sum")"
 check "700 connections at once: 600 are taken" 599 "$(($(lines_of unread) - unread))"
 stop "$out"
 way_out --requests 100000
-lines="$(grep -c "^refused 403 not listed $sum [0-9]*$" "$log")"
+lines="$(grep -c "^[0-9]* refused 403 not listed $sum [0-9]*$" "$log")"
 for _ in $(seq 20); do
   clients=()
   for _ in $(seq 8); do
@@ -301,7 +307,7 @@ for _ in $(seq 20); do
   settled
 done
 check "8 clients at once, 20 times 1,000 requests, which fit into the pipe: every line is there, whole" 20000 \
-  "$(($(grep -c "^refused 403 not listed $sum [0-9]*$" "$log") - lines))"
+  "$(($(grep -c "^[0-9]* refused 403 not listed $sum [0-9]*$" "$log") - lines))"
 stop "$out"
 child_of() {
   local list
@@ -357,7 +363,7 @@ for signal in TERM KILL; do
   wait_for gone "$writer"
   check "ended by $signal, its writer ends too and sends nothing" 2 "$(signals)"
 done
-check "nothing was said about lost lines so far" 0 "$(grep -c '^LOST' "$log" || true)"
+check "nothing was said about lost lines so far" 0 "$(grep -c '^[0-9]* LOST' "$log" || true)"
 way_out --requests 100000
 settled
 lines="$(wc -l < "$log")"
@@ -365,7 +371,7 @@ stopped="$(cat_of "$(child_of "$out")")"
 kill -STOP "$stopped"
 python3 -I "$here/tests/flood.py" "$dir/box" "$sign" 5000 0
 said_lost() {
-  sed -n 's/^LOST \([0-9]*\) lines .*/\1/p' "$log" | tail -n 1
+  sed -n 's/^[0-9]* LOST \([0-9]*\) lines .*/\1/p' "$log" | tail -n 1
 }
 for _ in $(seq 30); do
   [ -z "$(said_lost)" ] || break
@@ -376,15 +382,15 @@ check "a writer that hangs: the log says that lines are lost" yes "$([ "${missin
 check "and so does the service's own output" 1 "$(grep -c "^factory-out: $missing lines of this log" "$work/said-by-out" || true)"
 kill -CONT "$stopped"
 settled
-kept="$(tail -n "+$((lines + 1))" "$log" | grep -c "^refused 403 not listed $sum " || true)"
+kept="$(tail -n "+$((lines + 1))" "$log" | grep -c "^[0-9]* refused 403 not listed $sum " || true)"
 check "the lost ones and the kept ones are all" 5000 "$((missing + kept))"
 sleep 12
-check "it is said once, not at every look" 1 "$(grep -c '^LOST' "$log")"
+check "it is said once, not at every look" 1 "$(grep -c '^[0-9]* LOST' "$log")"
 kill -STOP "$out"
 sleep 50
 kill -CONT "$out"
 sleep 12
-check "HAProxy does not answer: that is said once, and nothing new when it answers again" "1 2" "$(grep -c '^LOST unknown' "$log") $(grep -c '^LOST' "$log")"
+check "HAProxy does not answer: that is said once, and nothing new when it answers again" "1 2" "$(grep -c '^[0-9]* LOST unknown' "$log") $(grep -c '^[0-9]* LOST' "$log")"
 check "others cannot ask for the count" 600 "$(stat -c %a "$dir/private/lost.sock")"
 stop "$out"
 truncate -s 33554432 "$log"
@@ -399,4 +405,50 @@ for turn in 1 2; do
   check "a larger one is moved aside, turn $turn" "33554532 1 2" \
     "$(stat -c %s "$log.old") $(wc -l < "$log") $(find "$dir/private" -name 'requests.log*' | wc -l)"
 done
+
+place_ask() {
+  curl -s -m 3 --unix-socket "$work/place$1/box/out.sock" --cacert "$work/place$1/box/ca.crt" -o /dev/null -w '%{http_code}' \
+    "https://$sign/token" -d a=b || true
+}
+place_start() {
+  "$here/factory-out" --dir "$work/place$1" --haproxy "$tree" --to 127.0.0.1:9443 --roots "$work/real.crt" >> "$work/said-by-out" 2>&1 &
+  places[$1]=$!
+  wait_for test -S "$work/place$1/box/out.sock"
+}
+declare -a places
+place_start 1
+place_start 2
+trap 'kill $far $out $bridge "${places[@]}" 2> /dev/null; rm -rf "$work"' EXIT
+check "two places side by side" "200 200" "$(place_ask 1) $(place_ask 2)"
+python3 -I -c '
+import socket, sys, time
+held = []
+for _ in range(200):
+    one = socket.socket(socket.AF_UNIX)
+    one.connect(sys.argv[1])
+    held.append(one)
+print(len(held), flush=True)
+time.sleep(30)
+' "$work/place1/box/out.sock" > "$work/held" &
+holder=$!
+wait_for grep -q '^200$' "$work/held"
+sleep 1
+check "200 connections that say nothing fill one place only" "000 200" "$(place_ask 1) $(place_ask 2)"
+kill "$holder"
+wait "$holder" 2> /dev/null || true
+wait_for bash -c "[ \"\$(curl -s -m 3 --unix-socket '$work/place1/box/out.sock' --cacert '$work/place1/box/ca.crt' -o /dev/null -w '%{http_code}' https://$sign/token -d a=b)\" = 200 ]"
+python3 -I "$here/tests/flood.py" "$work/place1/box" "$sign" 3000 0
+check "3,000 refused requests use up one place's hour only" "429 200" "$(place_ask 1) $(place_ask 2)"
+python3 -I "$here/tests/flood.py" "$work/place1/box" "$sign" 0 700 &
+flooder=$!
+check "700 connections at once on one place leave the other alone" 200 "$(place_ask 2)"
+wait "$flooder" 2> /dev/null || true
+check "and after them" 200 "$(place_ask 2)"
+kill -KILL "${places[1]}"
+wait "${places[1]}" 2> /dev/null || true
+check "one place killed hard, the other goes on" "000 200" "$(place_ask 1) $(place_ask 2)"
+check "each place has its own log, every line with its time" "0 0" \
+  "$(grep -cvE '^[0-9]{10} ' "$work/place1/private/requests.log" || true) $(grep -cvE '^[0-9]{10} ' "$work/place2/private/requests.log" || true)"
+kill "${places[2]}"
+wait "${places[2]}" 2> /dev/null || true
 echo "out_test: ok"
