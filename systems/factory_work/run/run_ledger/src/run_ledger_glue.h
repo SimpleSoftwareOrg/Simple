@@ -13,6 +13,7 @@
 uint32_t run_ledger_index(const run_ledger_book *book, uint64_t run_id);
 
 void run_ledger_book_on_answered(run_ledger_book *book, const ev_head *head, const run_answered *event);
+void run_ledger_book_on_follows(run_ledger_book *book, const ev_head *head, const run_follows *event);
 void run_ledger_book_on_limit(run_ledger_book *book, const ev_head *head, const run_limit *event);
 void run_ledger_book_on_limits_set(run_ledger_book *book, const ev_head *head, const run_limits_set *event);
 void run_ledger_book_on_limits_reached(run_ledger_book *book, const ev_head *head, const run_limits_reached *event);

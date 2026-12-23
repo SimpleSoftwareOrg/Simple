@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "systems/factory_work/run/run_order/run_order.h"
 
@@ -59,6 +60,13 @@ static const run_ledger_row *row_of(const run_ledger_book *book, const run_order
     return run_ledger_newest(book);
 }
 
+static void check_publish_busy(run_order_choice *choice, const run_ledger_book *book, const run_ledger_row *row) {
+    const run_ledger_row *follower = run_ledger_continued_by(book, row->run_id);
+    if (follower == NULL) return;
+    choice->answer = RUN_ANSWER_BUSY;
+    choice->run_id = follower->run_id;
+}
+
 static void choose_row(run_order_choice *choice, const run_ledger_book *book, const run_order_ask *asked) {
     const run_ledger_row *row = row_of(book, asked);
     choice->row = row;
@@ -70,7 +78,38 @@ static void choose_row(run_order_choice *choice, const run_ledger_book *book, co
     choice->run_id = row->run_id;
     choice->issue = row->issue;
     if (!run_ledger_can(row, asked->verb)) choice->answer = RUN_ANSWER_WRONG_STATE;
+    else if (asked->verb == RUN_VERB_PUBLISH) check_publish_busy(choice, book, row);
     if (asked->verb == RUN_VERB_RETRY) keep_limits(choice, row);
+}
+
+static bool same_patch(const run_ledger_row *row, const unsigned char *patch) {
+    return memcmp(row->patch, patch, sizeof row->patch) == 0;
+}
+
+static void check_again_busy(run_order_choice *choice, const run_ledger_book *book, const run_ledger_row *row) {
+    const run_ledger_row *other = in_the_way(book, row->issue);
+    if (other == NULL) return;
+    choice->answer = RUN_ANSWER_BUSY;
+    choice->run_id = other->run_id;
+}
+
+static void check_again_row(run_order_choice *choice, const run_ledger_book *book, const run_again_asked *asked) {
+    const run_ledger_row *row = choice->row;
+    choice->issue = row->issue;
+    keep_limits(choice, row);
+    if (!run_ledger_may_follow(row) || !same_patch(row, asked->patch)) choice->answer = RUN_ANSWER_WRONG_STATE;
+    else if (row->tries >= RUN_TRIES_MAX) choice->answer = RUN_ANSWER_TRIES;
+    else check_again_busy(choice, book, row);
+}
+
+run_order_choice run_order_choose_again(const run_ledger_book *book, const run_again_asked *asked, uint64_t new_id) {
+    run_order_choice choice = {.run_id = asked->run_id, .wall_limit_ms = RUN_ASKED_WALL_DEFAULT_MS,
+                               .steps = RUN_STEPS_DEFAULT, .answer = RUN_ANSWER_TAKEN};
+    choice.row = asked->run_id == 0u ? NULL : run_ledger_find(book, asked->run_id);
+    if (choice.row == NULL) choice.answer = RUN_ANSWER_UNKNOWN_RUN;
+    else check_again_row(&choice, book, asked);
+    if (choice.answer == RUN_ANSWER_TAKEN) choice.run_id = new_id;
+    return choice;
 }
 
 bool run_order_over(const run_ledger_row *row, uint32_t steps) {

@@ -29,15 +29,12 @@ static bool holds(const char *part) {
     return !core_buf_overflow(&text) && core_str_find(core_buf_str(&text), core_str_from_cstr(part)) != CORE_NPOS;
 }
 
-static run_ledger_row full_row(void) {
-    run_ledger_row row = {.run_id = 1234, .asked_us = now_us - 900ll * SECOND_US, .ended_us = now_us - 436ll * SECOND_US,
-                          .tokens = {1, 22, 333, 4444, 55555}, .cost_micro = 1020304, .issue = 576,
-                          .wall_limit_ms = 3600000, .added = 120, .removed = 4, .patch_bytes = 5321, .pull = 812,
-                          .files = 3, .total = 31, .passed = 28, .failed = 1, .phase = RUN_PHASE_PUBLISHED,
-                          .outcome = RUN_AGENT_SUCCESS, .pull_state = RUN_PULL_OPEN, .has_report = 1, .met = 5, .not_met = 1, .not_checked = 2};
-    memcpy(row.base, base_hex, sizeof row.base);
-    return row;
-}
+static const run_ledger_row full_row = {.run_id = 1234, .asked_us = (int64_t)NOW_S * SECOND_US - 900ll * SECOND_US,
+    .ended_us = (int64_t)NOW_S * SECOND_US - 436ll * SECOND_US,
+    .tokens = {1, 22, 333, 4444, 55555}, .cost_micro = 1020304, .issue = 576,
+    .wall_limit_ms = 3600000, .added = 120, .removed = 4, .patch_bytes = 5321, .pull = 812,
+    .files = 3, .total = 31, .passed = 28, .failed = 1, .phase = RUN_PHASE_PUBLISHED,
+    .outcome = RUN_AGENT_SUCCESS, .pull_state = RUN_PULL_OPEN, .has_report = 1, .met = 5, .not_met = 1, .not_checked = 2};
 
 static void t_issues_are_listed_with_their_age(ctest_t *test) {
     static const char rows[] = "576\tREADME claims\n618\tLayout marker\n";
@@ -58,7 +55,8 @@ static void t_issues_are_listed_with_their_age(ctest_t *test) {
 }
 
 __attribute__((noinline)) static void put_full_row(run_ledger_row *row) {
-    *row = full_row();
+    *row = full_row;
+    memcpy(row->base, base_hex, sizeof row->base);
 }
 
 static void t_no_issues_says_ask_again(ctest_t *test) {

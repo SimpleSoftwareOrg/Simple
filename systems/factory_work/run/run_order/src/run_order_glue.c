@@ -17,6 +17,12 @@ static void run_order_thunk_start_asked(const ev_view *view, const ev_head *head
     run_order_on_start_asked(view, head, &event, out);
 }
 
+static void run_order_thunk_again_asked(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_again_asked event;
+    memcpy(&event, payload, sizeof event);
+    run_order_on_again_asked(view, head, &event, out);
+}
+
 static void run_order_thunk_agent_read(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     run_agent_read event;
     memcpy(&event, payload, sizeof event);
@@ -45,6 +51,13 @@ static const ev_emit run_order_start_asked_emits[] = {
     {.kind = RUN_BRIEF_WANTED, .most = 1, .entry = &run_brief_wanted_entry},
 };
 
+static const ev_emit run_order_again_asked_emits[] = {
+    {.kind = RUN_ANSWERED, .most = 1, .entry = &run_answered_entry},
+    {.kind = RUN_FOLLOWS, .most = 1, .entry = &run_follows_entry},
+    {.kind = RUN_LIMITS_SET, .most = 1, .entry = &run_limits_set_entry},
+    {.kind = RUN_BRIEF_WANTED, .most = 1, .entry = &run_brief_wanted_entry},
+};
+
 static const ev_emit run_order_agent_read_emits[] = {
     {.kind = RUN_LIMITS_REACHED, .most = 1, .entry = &run_limits_reached_entry},
     {.kind = RUN_CONTAINER_STOP, .most = 1, .entry = &run_container_stop_entry},
@@ -61,6 +74,9 @@ static const ev_handler run_order_handlers[] = {
     {.kind = RUN_START_ASKED, .least = sizeof(run_start_asked), .entry = &run_start_asked_entry,
      .handle = run_order_thunk_start_asked, .emits = run_order_start_asked_emits,
      .emit_count = sizeof run_order_start_asked_emits / sizeof run_order_start_asked_emits[0]},
+    {.kind = RUN_AGAIN_ASKED, .least = sizeof(run_again_asked), .entry = &run_again_asked_entry,
+     .handle = run_order_thunk_again_asked, .emits = run_order_again_asked_emits,
+     .emit_count = sizeof run_order_again_asked_emits / sizeof run_order_again_asked_emits[0]},
     {.kind = RUN_AGENT_READ, .least = sizeof(run_agent_read), .entry = &run_agent_read_entry,
      .handle = run_order_thunk_agent_read, .emits = run_order_agent_read_emits,
      .emit_count = sizeof run_order_agent_read_emits / sizeof run_order_agent_read_emits[0]},
@@ -101,6 +117,13 @@ bool run_order_emit_answered(ev_out *out, const run_answered *event) {
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *run_order_emit_follows(ev_out *out, const run_follows *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, RUN_FOLLOWS, RUN_FOLLOWS_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }
 
 bool run_order_emit_limits(ev_out *out, const run_limits_set *event) {

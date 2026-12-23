@@ -8,7 +8,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { FUZZ_OP_COUNT = 20, FUZZ_OPS_MAX = 96, FUZZ_CHUNK = 8, FUZZ_RUNS = 6 };
+enum { FUZZ_OP_COUNT = 21, FUZZ_OPS_MAX = 96, FUZZ_CHUNK = 8, FUZZ_RUNS = 6 };
 
 typedef evtest_rc (*fuzz_op)(const uint8_t *code);
 
@@ -133,11 +133,20 @@ static evtest_rc op_asked(const uint8_t *code) {
     return ledger_bench_fold_stored(RUN_ASKED, &event, sizeof event, time_of(code));
 }
 
+static evtest_rc op_follows(const uint8_t *code) {
+    unsigned char payload[RUN_FOLLOWS_BYTES + 1u];
+    run_follows event = {.run_id = run_of(code), .parent = code[2] % (FUZZ_RUNS + 1u),
+                         .patch_bytes = code[3], .note_bytes = 1u, .tries = (code[4] % RUN_TRIES_MAX + 1u) & UINT8_MAX};
+    (void)memcpy(payload, &event, sizeof event);
+    payload[sizeof event] = 'n';
+    return ledger_bench_fold_stored(RUN_FOLLOWS, payload, sizeof payload, time_of(code));
+}
+
 static const fuzz_op fuzz_ops[FUZZ_OP_COUNT] = {
     op_answered, op_brief_wanted, op_clone_based, op_proc_started, op_brief_failed, op_clone_failed,
     op_usage, op_ended, op_patch_ready, op_patch_failed, op_publish_wanted, op_published,
     op_publish_failed, op_pull_seen, op_discard_wanted, op_discarded, op_asked,
-    op_pull_merge, op_report_read, op_said,
+    op_pull_merge, op_report_read, op_said, op_follows,
 };
 
 static bool book_holds(const run_ledger_book *book) {
@@ -147,6 +156,9 @@ static bool book_holds(const run_ledger_book *book) {
         if (row->phase > RUN_PHASE_DISCARDED || row->stage > RUN_STAGE_DISCARD) return false;
         if (run_ledger_find(book, row->run_id) != row) return false;
         (void)run_ledger_can(row, index & UINT8_MAX);
+        (void)run_ledger_may_follow(row);
+        (void)run_ledger_follower(book, row->run_id);
+        (void)run_ledger_continued_by(book, row->run_id);
         (void)run_ledger_seconds(row, (int64_t)index);
     }
     if (run_ledger_newest(book) != (book->used == 0u ? NULL : &book->rows[book->used - 1u])) return false;
