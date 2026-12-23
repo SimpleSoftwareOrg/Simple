@@ -25,5 +25,7 @@ The same step comes first when the number of the post that is online is not know
 | publish the event | `show` | publish the event in the calendar first, then show again; or withdraw |
 | withdraw | `withdraw` | nothing can go out for this event any more |
 | reject | `reject` | the new text can not go out any more; the post that is online stays |
+| replace | `withdraw` | the channel cannot change the post that is online: if its text is wrong, withdraw (and do what an alert then says about the old message), then edit, approve, schedule; a draft may also be rejected |
+| leave | `show` | the new text can not go out any more; the post that is online stays |
 
 While a post is online, the words of every step say that `withdraw` takes back that post, and a draft is closed with `reject`.

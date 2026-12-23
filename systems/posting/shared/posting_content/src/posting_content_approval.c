@@ -116,6 +116,7 @@ bool pc_past_start(const posting_content_state *state, const posting_content_pos
 
 static uint8_t pc_new_send_why(const posting_content_state *state, const posting_content_post *post,
                                const posting_content_approval *found) {
+    if (post->older_live != 0) return POSTING_APPROVAL_OLD_ONLINE;
     if (post->sent_again != 0 && pc_begun(state, post, found)) return POSTING_APPROVAL_EVENT_BEGUN;
     if (found->route_why == POSTING_APPROVAL_NO_ROUTE) return POSTING_APPROVAL_NO_ROUTE;
     return found->marks != 0 ? POSTING_APPROVAL_SETUP_CHANGED : POSTING_APPROVAL_OK;

@@ -15,7 +15,9 @@ typedef enum post_moves_step {
     POST_MOVES_PUBLISH_EVENT = 5,
     POST_MOVES_WITHDRAW = 6,
     POST_MOVES_REJECT = 7,
-    POST_MOVES_STEPS = 8
+    POST_MOVES_REPLACE = 8,
+    POST_MOVES_LEAVE = 9,
+    POST_MOVES_STEPS = 10
 } post_moves_step;
 
 bool post_moves_is_online(const posting_content_approval *found);

@@ -24,19 +24,22 @@ same functions, and the facts come from `posting_content_approval_of`, the check
 | `approval_words_start` | The event's present start, for a new revision made by a person. |
 
 A picture the channel does not take (Viber: any ending but `.jpg` and `.jpeg`; the others: a format their adapter does not list, sent
-without a picture prefix) is cause 20, `APPROVAL_WORDS_PICTURE_FORM`. It lives here
+without a picture prefix) is cause 25, `APPROVAL_WORDS_PICTURE_FORM`. It lives here
 and not in the facts: `approve`, `approve_period`, `schedule` and `show` say it, and the call itself is still stopped by the codec.
 The cause is not asked for a post that is live.
 
 When the number of the post that is online is not known, on a channel that can edit, the cause is 21, `POSTING_APPROVAL_NO_NUMBER`:
 `approve` is refused, and `show` and the refusal name `resolve` and the `pub_id`.
 
-A new post whose event has begun is cause 25, `APPROVAL_WORDS_BEGUN`: `approve` is refused, and the refusal and `show` name `withdraw`, because a new post goes out
+A new post whose event has begun is cause 26, `APPROVAL_WORDS_BEGUN`: `approve` is refused, and the refusal and `show` name `withdraw`, because a new post goes out
 only before the start (`approval_words_too_late`). A correction of a live post is not refused for that. When a post is online that the
 channel can not edit, the refusal of a draft names `reject` instead: `withdraw` would take back that post.
 
 While a post is online and its event is hidden, `show` has the line `hidden:` and the answer of `approve` ends with the same words: the post is
 still online, and `withdraw` takes it down (`approval_words_hidden`).
+
+While an older text of the post is online and the channel cannot change it, the cause is 23, `POSTING_APPROVAL_OLD_ONLINE`: `schedule` is refused,
+and the answer of `approve` says that the new text is not sent.
 
 A post without a text is cause 22, `POSTING_APPROVAL_NO_TEXT`: `approve` is refused, and `show` and the refusal name `edit`.
 
