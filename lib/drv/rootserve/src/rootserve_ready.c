@@ -59,3 +59,8 @@ void root_ready_check(const root_crew *crew) {
     memory->ready_late = true;
     memory->ready_look_ms = now + ROOT_READY_AGAIN_MS;
 }
+
+void root_ready_begin(const root_crew *crew) {
+    crew->memory->ready_look_ms = crew->world->mono.ops->now_ms(crew->world->mono.ctx) + ROOT_READY_WITHIN_MS;
+    root_ready_check(crew);
+}

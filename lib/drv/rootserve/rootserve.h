@@ -32,6 +32,7 @@ int32_t root_settings_push(const root_crew *crew);
 bool root_settings_retry(root_memory *memory);
 bool root_settings_holding(const root_memory *memory);
 uint32_t root_settings_stop_cause(const root_memory *memory);
+void root_ready_begin(const root_crew *crew);
 void root_ready_check(const root_crew *crew);
 int32_t root_turn_one(const root_crew *crew);
 int32_t root_serve_all(const root_crew *crew);

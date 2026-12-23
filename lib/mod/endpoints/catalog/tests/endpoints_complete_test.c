@@ -212,6 +212,10 @@ static void t_the_missing_rows_are_counted_and_the_first_named(ctest_t *test) {
     gap = endpoints_missing(&state, &front_table);
     CHECK_EQ_U64(test, gap.held, 6u);
     CHECK(test, gap.first != NULL && strcmp(gap.first, "lamps") == 0);
+}
+
+static void t_an_action_tool_that_is_not_served_is_named(ctest_t *test) {
+    endpoints_gap gap;
     reset();
     CHECK(test, declare_front_but(0) && declare_one(&venue_table, venue_address, DECLARE_TOOL, 0) == ENDPOINTS_ACCEPTED);
     gap = endpoints_missing(&state, &front_table);
@@ -234,4 +238,5 @@ CTEST_SUITE("endpoints_complete",
             {"a_retired_row_is_complete_once_retired", t_a_retired_row_is_complete_once_retired},
             {"spans_past_the_texts_are_never_read", t_spans_past_the_texts_are_never_read},
             {"counts_past_the_caps_are_never_complete", t_counts_past_the_caps_are_never_complete},
-            {"the_missing_rows_are_counted_and_the_first_named", t_the_missing_rows_are_counted_and_the_first_named})
+            {"the_missing_rows_are_counted_and_the_first_named", t_the_missing_rows_are_counted_and_the_first_named},
+            {"an_action_tool_that_is_not_served_is_named", t_an_action_tool_that_is_not_served_is_named})
