@@ -6,13 +6,17 @@ At startup it tries to set nice 19 and idle I/O class. Failure to do so is ignor
 
 Output is one line per folder on stdout:
 
-`BYTES<tab>ENTRIES<tab>NEWEST<tab>STATE<tab>DIR`
+`BYTES<tab>REBUILD<tab>ENTRIES<tab>NEWEST<tab>STATE<tab>DIR`
 
 `BYTES` is the sum of `st_blocks * 512` for the folder and entries below it on the same device.
+`REBUILD` is the part of `BYTES` inside folders that hold a regular file `CACHEDIR.TAG` whose first 43 bytes are `Signature: 8a477f597d28d172789f06886806bc55`.
+`REBUILD` includes the tagged folder itself and everything counted below it, with the same share for second names.
+A tagged folder inside a tagged folder counts once. `REBUILD` is never over `BYTES`.
+A link, folder, pipe, short file or unreadable file named `CACHEDIR.TAG` is no tag.
 `ENTRIES` counts the folder itself and every counted entry below it.
 `NEWEST` is the largest change time (`st_mtime`) in whole seconds since 1970. Inside, `newest_us` has microseconds.
 Bytes in `DIR` below 32 or equal to 127 are printed as `?`.
-Links are counted as links and never followed. A missing or non-folder `DIR` prints `0	0	0	least:unreadable	DIR`.
+Links are counted as links and never followed. A missing or non-folder `DIR` prints `0	0	0	0	least:unreadable	DIR`.
 Exit status is 0 when every line is written, or 2 for bad arguments or a write error.
 
 ## States
@@ -38,6 +42,10 @@ A non-folder with `st_nlink > 1` adds `bytes / st_nlink`.
 No inode table is kept, so a file with several names counts about once across the whole tree (up to `st_nlink - 1` bytes less).
 Measured one folder at a time, each folder gets its share.
 A reflink copy shares blocks on disk but has separate inodes with `st_nlink == 1`, so each copy is counted in full.
+
+## Watch
+
+`factory-disk watch SECONDS LIST ROOT...` is described in `apps/factory/disk_watch`.
 
 ## Not covered
 

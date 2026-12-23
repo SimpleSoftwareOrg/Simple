@@ -3,12 +3,16 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 #include <sys/resource.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 
 #include "apps/factory/disk/disk_cli.h"
 #include "apps/factory/disk/disk_walk.h"
+#include "apps/factory/disk_watch/disk_watch_cli.h"
+#include "apps/factory/disk_watch/disk_watch_plan.h"
+#include "apps/factory/disk_watch/disk_watch_sys.h"
 
 extern int64_t syscall(int64_t number, ...);
 
@@ -23,6 +27,9 @@ enum {
 };
 
 static disk_walk_room_t main_room;
+static disk_watch_args_t main_watch_args;
+static disk_watch_state_t main_watch_state;
+static disk_watch_sys_ctx_t main_watch_sys;
 
 static void disk_main_lower_priority(void) {
     int nice_err = setpriority(PRIO_PROCESS, 0u, DISK_MAIN_NICE_IDLE);
@@ -47,17 +54,31 @@ static bool disk_main_write_dir(const char *dir) {
 }
 
 static bool disk_main_write_row(const disk_result_t *res, const char *dir) {
-    int wrote = fprintf(stdout, "%" PRIu64 "\t%" PRIu64 "\t%" PRId64 "\t%s\t", res->bytes, res->entries,
-                        res->newest_us / DISK_MAIN_US_PER_SEC, disk_walk_state_name(res->state));
+    int wrote = fprintf(stdout, "%" PRIu64 "\t%" PRIu64 "\t%" PRIu64 "\t%" PRId64 "\t%s\t", res->bytes, res->rebuild,
+                        res->entries, res->newest_us / DISK_MAIN_US_PER_SEC, disk_walk_state_name(res->state));
     if (wrote < 0 || !disk_main_write_dir(dir) || fputc('\n', stdout) == EOF) {
         return false;
     }
     return fflush(stdout) == 0;
 }
 
+static int32_t disk_main_watch(int32_t argc, char **argv) {
+    if (!disk_watch_cli_parse(argc, argv, &main_watch_args)) {
+        (void)fputs(disk_watch_usage_line(), stderr);
+        return DISK_MAIN_USAGE_EXIT;
+    }
+    disk_main_lower_priority();
+    disk_watch_ignore_sigpipe();
+    main_watch_sys.room = &main_room;
+    return disk_watch_run(&main_watch_args, &disk_watch_ops_real, &main_watch_sys, &main_watch_state);
+}
+
 int main(int argc, char **argv) {
     disk_args_t args;
     disk_result_t res;
+    if (argc >= 2 && argv[1] != NULL && strcmp(argv[1], "watch") == 0) {
+        return (int)disk_main_watch((int32_t)argc, argv);
+    }
     if (!disk_cli_parse((int32_t)argc, argv, &args)) {
         (void)fputs("usage: factory-disk size SECONDS DIR...\n", stderr);
         return DISK_MAIN_USAGE_EXIT;
