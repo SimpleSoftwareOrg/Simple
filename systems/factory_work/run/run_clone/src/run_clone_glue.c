@@ -66,10 +66,28 @@ static void run_clone_thunk_stop(const ev_view *view, const ev_head *head, const
     run_clone_on_stop(view, head, &event, out);
 }
 
+static void run_clone_thunk_check(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_clone_check event;
+    memcpy(&event, payload, sizeof event);
+    run_clone_on_check(view, head, &event, out);
+}
+
 static void run_clone_table_thunk_wanted(void *state, const ev_head *head, const unsigned char *payload) {
     run_clone_wanted event;
     memcpy(&event, payload, sizeof event);
     run_clone_table_on_wanted(state, head, &event);
+}
+
+static void run_clone_table_thunk_follows(void *state, const ev_head *head, const unsigned char *payload) {
+    run_follows event;
+    memcpy(&event, payload, sizeof event);
+    run_clone_table_on_follows(state, head, &event);
+}
+
+static void run_clone_table_thunk_stored(void *state, const ev_head *head, const unsigned char *payload) {
+    proc_output_stored event;
+    memcpy(&event, payload, sizeof event);
+    run_clone_table_on_stored(state, head, &event);
 }
 
 static void run_clone_table_thunk_based(void *state, const ev_head *head, const unsigned char *payload) {
@@ -90,6 +108,12 @@ static void run_clone_table_thunk_failed(void *state, const ev_head *head, const
     run_clone_table_on_failed(state, head, &event);
 }
 
+static void run_clone_table_thunk_brief_failed(void *state, const ev_head *head, const unsigned char *payload) {
+    run_brief_failed event;
+    memcpy(&event, payload, sizeof event);
+    run_clone_table_on_brief_failed(state, head, &event);
+}
+
 static void run_clone_table_thunk_exited(void *state, const ev_head *head, const unsigned char *payload) {
     proc_exited event;
     memcpy(&event, payload, sizeof event);
@@ -105,6 +129,7 @@ static const ev_emit run_clone_exited_emits[] = {
     {.kind = RUN_CLONE_FAILED, .most = 1, .entry = &run_clone_failed_entry},
     {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
     {.kind = RUN_CONTAINER_WANTED, .most = 1, .entry = &run_container_wanted_entry},
+    {.kind = RUN_CLONE_CHECK, .most = 1, .entry = &run_clone_check_entry},
 };
 
 static const ev_emit run_clone_stored_emits[] = {
@@ -141,6 +166,11 @@ static const ev_emit run_clone_stop_emits[] = {
     {.kind = RUN_PROC_KILL_WANTED, .most = 1, .entry = &proc_kill_wanted_entry},
 };
 
+static const ev_emit run_clone_check_emits[] = {
+    {.kind = RUN_CLONE_FAILED, .most = 1, .entry = &run_clone_failed_entry},
+    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
+};
+
 static const ev_handler run_clone_handlers[] = {
     {.kind = RUN_CLONE_WANTED, .least = sizeof(run_clone_wanted), .entry = &run_clone_wanted_entry,
      .handle = run_clone_thunk_wanted, .emits = run_clone_wanted_emits,
@@ -172,17 +202,26 @@ static const ev_handler run_clone_handlers[] = {
     {.kind = RUN_CONTAINER_STOP, .least = sizeof(run_container_stop), .entry = &run_container_stop_entry,
      .handle = run_clone_thunk_stop, .emits = run_clone_stop_emits,
      .emit_count = sizeof run_clone_stop_emits / sizeof run_clone_stop_emits[0]},
+    {.kind = RUN_CLONE_CHECK, .least = sizeof(run_clone_check), .entry = &run_clone_check_entry,
+     .handle = run_clone_thunk_check, .emits = run_clone_check_emits,
+     .emit_count = sizeof run_clone_check_emits / sizeof run_clone_check_emits[0]},
 };
 
 static const ev_fold run_clone_table_folds[] = {
     {.kind = RUN_CLONE_WANTED, .least = sizeof(run_clone_wanted), .entry = &run_clone_wanted_entry,
      .fold = run_clone_table_thunk_wanted},
+    {.kind = RUN_FOLLOWS, .least = sizeof(run_follows), .entry = &run_follows_entry,
+     .fold = run_clone_table_thunk_follows},
+    {.kind = RUN_PROC_OUTPUT_STORED, .least = sizeof(proc_output_stored), .entry = &proc_output_stored_entry,
+     .fold = run_clone_table_thunk_stored},
     {.kind = RUN_CLONE_BASED, .least = sizeof(run_clone_based), .entry = &run_clone_based_entry,
      .fold = run_clone_table_thunk_based},
     {.kind = RUN_CLONE_SIZED, .least = sizeof(run_clone_sized), .entry = &run_clone_sized_entry,
      .fold = run_clone_table_thunk_sized},
     {.kind = RUN_CLONE_FAILED, .least = sizeof(run_clone_failed), .entry = &run_clone_failed_entry,
      .fold = run_clone_table_thunk_failed},
+    {.kind = RUN_BRIEF_FAILED, .least = sizeof(run_brief_failed), .entry = &run_brief_failed_entry,
+     .fold = run_clone_table_thunk_brief_failed},
     {.kind = RUN_PROC_EXITED, .least = sizeof(proc_exited), .entry = &proc_exited_entry,
      .fold = run_clone_table_thunk_exited},
 };
@@ -206,6 +245,7 @@ const ev_module run_clone_module = {
     .selectors = run_clone_selectors,
     .selector_count = sizeof run_clone_selectors / sizeof run_clone_selectors[0],
     .state_bytes = sizeof(run_clone_state),
+    .scratch_bytes = RUN_CLONE_SCRATCH_BYTES,
 };
 
 const run_clone_table *run_clone_read_clones(const ev_view *view) {
@@ -257,6 +297,14 @@ bool run_clone_emit_container(ev_out *out, const run_container_wanted *event) {
 
 bool run_clone_emit_kill(ev_out *out, const proc_kill_wanted *event) {
     unsigned char *payload = ev_reserve(out, RUN_PROC_KILL_WANTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_clone_emit_check(ev_out *out, const run_clone_check *event) {
+    unsigned char *payload = ev_reserve(out, RUN_CLONE_CHECK, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

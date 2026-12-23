@@ -40,6 +40,7 @@ extern const ev_module run_order_module;
 run_order_ask run_order_of_asked(const run_asked *asked);
 run_order_ask run_order_of_start(const run_start_asked *asked);
 run_order_choice run_order_choose(const run_ledger_book *book, const run_order_ask *ask, uint64_t new_id);
+run_order_choice run_order_choose_again(const run_ledger_book *book, const run_again_asked *asked, uint64_t new_id);
 bool run_order_over(const run_ledger_row *row, uint32_t steps);
 bool run_order_frees(const run_ledger_row *row, const run_pull_seen *event);
 

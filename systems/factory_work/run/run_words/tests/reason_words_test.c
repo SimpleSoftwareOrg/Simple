@@ -18,6 +18,18 @@ static core_buf_t *fresh(void) {
 static void t_a_stage_has_its_own_reasons(ctest_t *test) {
     run_words_reason(fresh(), RUN_STAGE_CLONE, RUN_CLONE_WHY_STOPPED);
     CHECK_EQ_STR(test, core_buf_cstr(&into), "it was stopped");
+    run_words_reason(fresh(), RUN_STAGE_CLONE, RUN_CLONE_WHY_STORE);
+    CHECK_EQ_STR(test, core_buf_cstr(&into),
+                 "the patch of the earlier run is no longer stored as it was, start the issue again");
+    run_words_reason(fresh(), RUN_STAGE_CLONE, RUN_CLONE_WHY_CONTENT);
+    CHECK_EQ_STR(test, core_buf_cstr(&into),
+                 "the patch of the earlier run breaks a rule of today, start the issue again");
+    run_words_reason(fresh(), RUN_STAGE_CLONE, RUN_CLONE_WHY_DIFFERENT);
+    CHECK_EQ_STR(test, core_buf_cstr(&into),
+                 "the earlier patch did not come out the same, start the issue again");
+    run_words_reason(fresh(), RUN_STAGE_CLONE, RUN_CLONE_WHY_PIECES);
+    CHECK_EQ_STR(test, core_buf_cstr(&into),
+                 "the comparison with the earlier patch was cut short, try again");
     run_words_reason(fresh(), RUN_STAGE_CLONE, RUN_WHY_EXIT);
     CHECK_EQ_STR(test, core_buf_cstr(&into), "a program failed");
     run_words_reason(fresh(), RUN_STAGE_BRIEF, RUN_BRIEF_WHY_OUTSIDER);

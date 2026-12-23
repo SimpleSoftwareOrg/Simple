@@ -6,7 +6,8 @@
 #include "apps/factory/clone_rows/clone_rows.h"
 
 const char *const clone_rows_programs[CLONE_ROWS_STEPS] = {"git-clone", "git-sparse", "git-switch", "git-unremote",
-                                                           "git-base", "du-size", "git-gate"};
+                                                           "git-base", "du-size", "git-gate", "git-follow",
+                                                           "git-follow-diff"};
 const char *const clone_rows_environment[CLONE_ROWS_ENV_COUNT] = {
     "LC_ALL=C", "PATH=/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_TERMINAL_PROMPT=0"};
 
@@ -53,5 +54,5 @@ bool clone_rows_spec_ok(const clone_rows_spec *spec) {
     if (spec == NULL) return false;
     if (!clone_rows_path_ok(spec->git) || !clone_rows_path_ok(spec->usage)) return false;
     if (!clone_rows_path_ok(spec->mirror) || !clone_rows_path_ok(spec->hooks)) return false;
-    return clone_rows_path_ok(spec->gate);
+    return clone_rows_path_ok(spec->gate) && clone_rows_path_ok(spec->blobs);
 }

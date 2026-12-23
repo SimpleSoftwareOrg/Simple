@@ -56,7 +56,28 @@ uint8_t run_clone_refusal(const run_clone_table *table, const run_clone_wanted *
     if (!clone_run_id_ok(want->run_id) || !run_clone_asked_ok(want)) return RUN_CLONE_WHY_BAD;
     if (run_clone_index(table, want->run_id) < RUN_CLONE_SLOTS) return RUN_CLONE_WHY_TAKEN;
     if (run_clone_room(table) >= RUN_CLONE_SLOTS) return RUN_CLONE_WHY_FULL;
+    if (want->run_id <= table->unplaced && run_clone_follow_index(table, want->run_id) >= RUN_CLONE_SLOTS) {
+        return RUN_CLONE_WHY_FULL;
+    }
     return 0;
+}
+
+uint32_t run_clone_follow_index(const run_clone_table *table, uint64_t run_id) {
+    if (table == NULL || run_id == 0u) return RUN_CLONE_SLOTS;
+    for (uint32_t index = 0; index < RUN_CLONE_SLOTS; index++) {
+        if (table->follows[index].run_id == run_id) return index;
+    }
+    return RUN_CLONE_SLOTS;
+}
+
+uint32_t run_clone_follow_room(const run_clone_table *table, uint64_t run_id) {
+    uint32_t existing = run_clone_follow_index(table, run_id);
+    if (table == NULL || run_id == 0u) return RUN_CLONE_SLOTS;
+    if (existing < RUN_CLONE_SLOTS) return existing;
+    for (uint32_t index = 0; index < RUN_CLONE_SLOTS; index++) {
+        if (table->follows[index].run_id == 0u) return index;
+    }
+    return RUN_CLONE_SLOTS;
 }
 
 static bool base_differs(const run_clone_slot *slot) {
@@ -64,9 +85,18 @@ static bool base_differs(const run_clone_slot *slot) {
 }
 
 uint8_t run_clone_verdict(const run_clone_slot *slot, const proc_exited *exited) {
-    if (exited->term_kind != PROC_TERM_EXITED || exited->exit_code != 0) return RUN_CLONE_WHY_EXIT;
+    if (exited->term_kind != PROC_TERM_EXITED || exited->exit_code != 0) {
+        return slot->step == CLONE_STEP_APPLY ? RUN_CLONE_WHY_DIFFERENT : RUN_CLONE_WHY_EXIT;
+    }
     if (slot->step == CLONE_STEP_BASE && slot->base[0] == '\0') return RUN_CLONE_WHY_OUTPUT;
     if (slot->step == CLONE_STEP_BASE && base_differs(slot)) return RUN_CLONE_WHY_MISMATCH;
     if (slot->step == CLONE_STEP_SIZE && slot->sized == 0u) return RUN_CLONE_WHY_OUTPUT;
+    return 0;
+}
+
+uint8_t run_clone_diff_verdict(const run_clone_follow *follow) {
+    if (follow == NULL) return RUN_CLONE_WHY_DIFFERENT;
+    if (follow->pieces > 1u) return RUN_CLONE_WHY_PIECES;
+    if (follow->same == 0u) return RUN_CLONE_WHY_DIFFERENT;
     return 0;
 }
