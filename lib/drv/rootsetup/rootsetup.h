@@ -42,6 +42,8 @@ enum {
     ROOT_START_EXCHANGES = 4,
     ROOT_START_TURNS = 256,
     ROOT_LOW_SPACE_EVERY_MS = 60000,
+    ROOT_READY_WITHIN_MS = 120000,
+    ROOT_READY_AGAIN_MS = 10000,
     ROOT_LOCK_DEADLINE = 1,
     ROOT_MODE_ENFORCE = 1,
     ROOT_MODE_LOG = 2
@@ -200,10 +202,13 @@ typedef struct root_memory {
     ports_kfs_t blob_files;
     uint64_t push_mark;
     uint64_t low_said_ms;
+    uint64_t ready_look_ms;
     uint64_t dropped;
     bool low_space;
     bool locked;
     bool listening;
+    bool ready_said;
+    bool ready_late;
     uint8_t driver_count;
     uint16_t identifier_count;
     uint16_t setting_count;

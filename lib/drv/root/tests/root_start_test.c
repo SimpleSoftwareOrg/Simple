@@ -35,9 +35,12 @@ static void t_the_serving_line_goes_to_standard_output(ctest_t *test) {
     const fx_line *line;
     root_fx_reset();
     CHECK_EQ_I64(test, fx_serve(2), ROOT_EXIT_OK);
-    line = fx_line_at(fx_line_count() - 1u);
+    line = fx_line_at(fx_line_count() - 2u);
     CHECK(test, line != NULL && !line->error);
     CHECK_EQ_STR(test, line->text, "serving http://127.0.0.1:8080/mcp, events replayed 0, torn bytes cut 0");
+    line = fx_line_at(fx_line_count() - 1u);
+    CHECK(test, line != NULL && !line->error);
+    CHECK_EQ_STR(test, line->text, "ready");
 }
 
 static void stub_counts(void *context, char *text, uint32_t capacity) {
@@ -50,8 +53,8 @@ static void t_the_tool_counts_come_before_the_serving_line(ctest_t *test) {
     root_fx_reset();
     fx_config.counts = stub_counts;
     CHECK_EQ_I64(test, fx_serve(2), ROOT_EXIT_OK);
-    CHECK(test, fx_line_count() >= 2u);
-    line = fx_line_at(fx_line_count() - 2u);
+    CHECK(test, fx_line_count() >= 3u);
+    line = fx_line_at(fx_line_count() - 3u);
     CHECK(test, line != NULL && !line->error);
     CHECK_EQ_STR(test, line->text, "tools 3 of 192");
 }

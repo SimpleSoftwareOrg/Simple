@@ -85,6 +85,12 @@ loop runs until it would wait, with no issuer or setting held, or four exchanges
 row; its path goes into `serving http://127.0.0.1:<port><path>, events replayed <n>, torn bytes cut <n>`. Before it comes
 the text of `root_config.counts` when that is not NULL; the club says how full its tool tables are: `tools 160 of 192, actions 160 of 192, families 20 of 24, list bytes 89738 of 131072`.
 
+**Ready.** After the serving line the root prints `ready`, once per start, when the front's endpoint state holds every row
+of its `declare.table` (the test the front's 503 uses); at once when it does already. A new state needs some seconds: the
+rows are announced 8 a step, one step a second. Until `ready` the front answers 503. After 120 s without it, one line on
+standard error says `not ready after 120 s: <held> of <wanted> rows accepted, first one not: <name>`; the server goes on,
+looks again every 10 s and prints `ready` if the table completes.
+
 The root takes the real lock itself before the blob sweep and hands `evhost` a hold port that answers "held" from the
 root's own `locked` flag (set when the real lock was taken), without calling the world's lock.
 

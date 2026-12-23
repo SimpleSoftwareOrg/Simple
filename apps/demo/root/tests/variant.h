@@ -10,5 +10,6 @@ extern const char VARIANT_FRONT_PATH[];
 const root_config *variant_tally_root(void);
 const root_config *variant_front_root(void);
 const root_config *variant_refusing_front_root(void);
+const root_config *variant_unready_root(void);
 
 #endif

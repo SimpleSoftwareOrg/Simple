@@ -96,6 +96,7 @@ int32_t root_turn_one(const root_crew *crew) {
     result = drvloop_turn(&crew->memory->loop);
     if (result != DRVLOOP_OK && result != DRVLOOP_LOW_SPACE) return host_failed(crew);
     space_note(crew, result);
+    root_ready_check(crew);
     return ROOT_GOING;
 }
 
@@ -116,6 +117,7 @@ static int32_t listen_now(const root_crew *crew) {
     root_line_put(&line, ", torn bytes cut ");
     core_buf_put_u64(&line, memory->report.torn_bytes);
     root_line_say(crew, &line, false);
+    memory->ready_look_ms = crew->world->mono.ops->now_ms(crew->world->mono.ctx) + ROOT_READY_WITHIN_MS;
     return ROOT_GOING;
 }
 
@@ -123,6 +125,7 @@ int32_t root_serve_all(const root_crew *crew) {
     int32_t code = listen_now(crew);
     if (code == ROOT_GOING) root_media_listen(crew);
     if (code == ROOT_GOING) root_hooks_listen(crew);
+    if (code == ROOT_GOING) root_ready_check(crew);
     while (code == ROOT_GOING) code = root_turn_one(crew);
     return code;
 }
