@@ -12,8 +12,8 @@ static const char clone_rows_dashes[] = "--";
 static const char clone_rows_here[] = ".";
 
 static const char *const copy_words[] = {"clone", "--quiet", "--no-checkout", "--no-hardlinks", "--template="};
-static const char *const sparse_words[] = {"sparse-checkout", "set", "--no-cone", "*", "!AGENTS.md", "!CLAUDE.md",
-                                           "!opencode.json", "!opencode.jsonc", "!.opencode/", "!.claude/", "!.agents/"};
+static const char *const sparse_words[] = {"sparse-checkout", "set", "--no-cone", "/*", "!AGENTS.md", "!CLAUDE.md",
+                                           "!opencode.json", "!opencode.jsonc", "!.opencode", "!.claude", "!.agents"};
 static const char *const switch_words[] = {"switch", "--quiet", "--detach"};
 static const char *const unremote_words[] = {"remote", "remove", "origin"};
 static const char *const base_words[] = {"rev-parse", "--verify", "HEAD"};

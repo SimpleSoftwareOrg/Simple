@@ -291,6 +291,9 @@ jobs:
       - name: The factory launcher and factory-call, with stand-ins and the real git (apps/factory/launch/tests/launch_test.sh)
         if: env.TESTED != 'true'
         run: timeout 300 apps/factory/launch/tests/launch_test.sh
+      - name: What a run's clone hides from the agent, with the real git (apps/factory/clone_rows/tests/sparse_test.sh)
+        if: env.TESTED != 'true'
+        run: timeout 300 apps/factory/clone_rows/tests/sparse_test.sh
       - name: Base to check against
         env:
           BEFORE: ${{ github.event.before }}
