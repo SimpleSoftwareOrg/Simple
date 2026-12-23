@@ -117,13 +117,16 @@ static bool named_take(ctest_t *test, const char *word) {
     if (strcmp(word, "edit") == 0) return approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Third text\"");
     if (strcmp(word, "schedule") == 0) return approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
     if (strcmp(word, "reject") == 0) return approval_kit_post_tool(test, POSTING_TOOL_REJECT, "");
+    if (strcmp(word, "resolve") == 0) return approval_kit_deleted_by_hand(test);
     return strcmp(word, "show") == 0 && approval_kit_post_tool(test, POSTING_TOOL_SHOW, "");
 }
 
 static bool named_is_online(void) {
     const posting_content_state *content = posting_bench_content(approval_kit_bench());
     for (uint32_t index = 0; index < POSTING_CONTENT_POSTS_CAP; index++) {
-        if (content->posts[index].used != 0 && (content->posts[index].is_live != 0 || content->posts[index].older_live != 0)) return true;
+        if (content->posts[index].used != 0 && (content->posts[index].is_live != 0 || content->posts[index].older_live != 0)) {
+            return content->posts[index].older_live != POSTING_CONTENT_LIVE_LEAVING;
+        }
     }
     return false;
 }
@@ -157,10 +160,11 @@ static void t_named_steps_work_on_a_channel_that_can_do_both(ctest_t *test) { na
 
 static void t_named_approve_refuses_what_can_never_go_out(ctest_t *test) {
     for (uint32_t kind = 0; kind < NAMED_KINDS; kind++) {
-        const bool stays_online = KINDS[kind] == EDITORIAL_CHAN_CAN_EDIT;
+        const bool can_edit = KINDS[kind] == EDITORIAL_CHAN_CAN_EDIT;
+        const bool can_delete = (KINDS[kind] & EDITORIAL_CHAN_CAN_DELETE) != 0;
         named_reach(test, "sclwbe", KINDS[kind]);
-        CHECK_EQ_U64(test, approval_kit_approve(test), stays_online);
-        CHECK_EQ_U64(test, approval_kit_says("nothing can go out for it any more. Call withdraw to close this post."), !stays_online);
+        CHECK_EQ_U64(test, approval_kit_approve(test), can_edit);
+        CHECK_EQ_U64(test, approval_kit_says("nothing can go out for it any more. Call withdraw to close this post."), can_delete);
         CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
     }
 }
@@ -186,10 +190,11 @@ static void t_named_hidden_event_of_a_live_post_is_said(ctest_t *test) {
         named_reach(test, "sclHe", KINDS[kind]);
         CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
         CHECK(test, approval_kit_says(SAID) && !approval_kit_says("Publish it there first"));
-        CHECK_EQ_U64(test, approval_kit_says("delete it there by hand, then call withdraw."), (KINDS[kind] & EDITORIAL_CHAN_CAN_DELETE) == 0);
+        CHECK_EQ_U64(test, approval_kit_says("delete it there by hand, then call withdraw and do what its answer says."),
+                     (KINDS[kind] & EDITORIAL_CHAN_CAN_DELETE) == 0);
         CHECK_EQ_U64(test, approval_kit_approve(test), can_edit);
         CHECK_EQ_U64(test, approval_kit_says(SAID), can_edit);
-        CHECK_EQ_U64(test, approval_kit_says("delete it there by hand, then call withdraw"),
+        CHECK_EQ_U64(test, approval_kit_says("delete it there by hand, then call withdraw and do what its answer says"),
                      can_edit && (KINDS[kind] & EDITORIAL_CHAN_CAN_DELETE) == 0);
         CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
         CHECK(test, approval_kit_says(SAID));

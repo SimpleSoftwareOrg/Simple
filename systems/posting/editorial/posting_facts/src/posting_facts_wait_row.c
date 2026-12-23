@@ -60,6 +60,14 @@ lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const p
     return step;
 }
 
+static bool put_what_it_waits_for(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    const lost_words_step first = posting_facts_first(facts, entry);
+    if (first.action == NULL || first.todo == NULL || strcmp(first.action, "show") != 0) return false;
+    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_cstr(buf, first.todo);
+    return true;
+}
+
 static void format_wait_post(const posting_view_facts *facts, const posts_entry *entry, const posting_when_plan *proposed,
                              posting_view_buf *buf) {
     static const posting_view_labels labels = {" reason=", " do=", "", false};
@@ -71,7 +79,7 @@ static void format_wait_post(const posting_view_facts *facts, const posts_entry 
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, step.action);
     if (step.pub_id != NULL) posting_view_buf_id(buf, " pub_id=", step.pub_id);
-    posting_view_put_need(buf, facts, entry, &labels);
+    if (!put_what_it_waits_for(buf, facts, entry)) posting_view_put_need(buf, facts, entry, &labels);
     posting_view_put_proposed(buf, proposed);
     posting_names_append_tail(buf, facts, entry, " channel=");
     posting_view_buf_raw(buf, "\n", 1u);

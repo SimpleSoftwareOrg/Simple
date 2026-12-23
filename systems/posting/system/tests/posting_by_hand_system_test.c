@@ -147,11 +147,19 @@ static void by_hand_new_text(ctest_t *test) {
     by_hand_read_all(test);
 }
 
-static void by_hand_taken_down(ctest_t *test) {
+static void by_hand_withdraw(ctest_t *test) {
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_says("Simple has deleted nothing"));
+}
+
+static void by_hand_read_withdrawn(ctest_t *test) {
     by_hand_judge(test);
-    by_hand_read_all(test);
     by_hand_refused_edit(test);
+    by_hand_read_all(test);
+}
+
+static void by_hand_taken_down(ctest_t *test) {
+    by_hand_withdraw(test);
+    by_hand_read_withdrawn(test);
 }
 
 static void by_hand_ends(ctest_t *test, uint32_t least) {
@@ -203,8 +211,10 @@ static void t_by_hand_a_number_that_was_not_found_is_not_gone(ctest_t *test) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
     CHECK(test, approval_kit_says("the post may be online under another number"));
     CHECK(test, by_hand_where_says(test, " not_found=1 ", " gone=1 "));
-    by_hand_taken_down(test);
+    by_hand_withdraw(test);
     CHECK(test, by_hand_shows(test, "still on the channel, but a look did not find message 100000000001_42: look first"));
+    by_hand_read_withdrawn(test);
+    CHECK(test, by_hand_shows(test, "state: withdrawn\n"));
     CHECK(test, by_hand_sent >= 5);
     by_hand_sent = 0;
 }

@@ -256,7 +256,7 @@ static bool words_hidden_by_hand(const char *typed, uint8_t is_moved) {
     approval_words_hidden(&buf, &post);
     return core_str_eq((core_str_t){words_room, buf.used},
                        core_str_from_cstr("the event is hidden in the calendar, but this post is still online. To take it down, delete it there by hand,"
-                                          " then call withdraw"));
+                                          " then call withdraw and do what its answer says"));
 }
 
 static void t_a_message_simple_cannot_delete_is_deleted_by_hand(ctest_t *test) {

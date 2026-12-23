@@ -29,6 +29,7 @@ enum {
     POSTING_CONTENT_IMAGES_MAX = EDITORIAL_IMAGES_MAX,
     POSTING_CONTENT_ROUTE_IDS_MAX = EDITORIAL_ROUTE_IDS_MAX,
     POSTING_CONTENT_LIVE_KEPT = POSTING_BOOK_LIVE_KEPT,
+    POSTING_CONTENT_LIVE_LEAVING = POSTING_BOOK_LIVE_LEAVING,
     POSTING_CONTENT_ROUTE_ID_BYTES = EDITORIAL_ROUTE_ID_BYTES_MAX,
     POSTING_CONTENT_IMAGE_BASE_MAX = EDITORIAL_IMAGE_BASE_MAX,
     POSTING_CONTENT_SLUG_BYTES = POSTING_BUTTON_SLUG_MAX,
@@ -173,6 +174,7 @@ bool posting_content_approval_of(const posting_content_state *state, const uint8
                                  posting_content_approval *out);
 const posting_route_ids *posting_content_sent_place(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_content_is_beside_live(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_content_stays_online(const posting_content_approval *found);
 bool posting_content_place_held(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 const uint8_t *posting_content_unclear_pub(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                            uint32_t revision);

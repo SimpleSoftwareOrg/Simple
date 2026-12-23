@@ -65,12 +65,19 @@ A desk run counts from the moment a worker holds it, because nobody can tell whe
 (`posting_content_without_number`). An approval would then replace nothing, or make a second message, so the cause is
 `POSTING_APPROVAL_NO_NUMBER` until `resolve` gets the number or hears that the message is gone. In the second case
 `editorial.pub_follow_closed` marks the publication as closed, the post counts as not online, and the next approval is for a new post.
-A change that is closed as `SUPERSEDED` while nothing newer is online went into a message that is being deleted: the post counts as
-not online as well.
+A change that is closed as `SUPERSEDED` went into a message that a newer one replaces, or that is being deleted. In the second case the
+message stays on the way out: the change does not make it a live post again.
 A confirmed `editorial.pub_live` by the system opens it again: the old message is online, so nothing new may go out beside it.
 
-While an older text of the post is online (`older_live`) and the channel cannot edit it, `send_why` is `POSTING_APPROVAL_OLD_ONLINE`: a
-send now would be a second message, whoever asks for it. It ends when the post is withdrawn or its message is deleted.
+**May an older message of this post still be online?** `older_live` is the one answer, and every way out asks it: `approve`, `schedule`, the
+week, the rhythm, and once more right before the call. Unless the new text replaces that message, `send_why` is then
+`POSTING_APPROVAL_OLD_ONLINE`: a send now would be a second message, whoever asks for it. It ends when the message is known to be gone:
+`editorial.pub_follow_closed` `WITHDRAWN`, after a confirmed deletion, a certain look, or the word of a person (`resolve` `not_online`).
+Asking for the deletion is no proof, and neither is `withdraw`. A post that was withdrawn while its send was on its way counts the same
+(`posting_book_withdrawn_send`): its message may come online any moment, and it is deleted then. A send is on its way from
+`channels.started` until `channels.ended` says that nothing went out; one that was withdrawn before never starts, and holds nothing back. Other posts on the channel are not held back.
+`posting_content_stays_online` is the narrower question for words, lengths and pictures: is a message online that is to stay? A message on the
+way out holds back the new text, but that text is a new post, with its own picture and its own steps.
 Where the channel can edit it and the approval was given for a new post, `send_why` is `POSTING_APPROVAL_OLD_CAME`: the older message came
 online, or was found, after the approval. `EDIT_ONLY` stays for an approval that was given for a change.
 
@@ -95,9 +102,9 @@ A post without an event has no start that ends it: `phase` is always `POSTING_PH
 looks at the time it was written for. How late its call may leave is bounded by the missed limit alone.
 
 An approval in an older form holds for nothing: it asks for a new one. An approval given while an older revision is live, on a
-channel that can edit, is for the edit. `is_live` and `older_live` are cleared when a person withdraws the post, and when the deletion of the
-publication is asked while no newer one is live. On a channel that
-can edit but not delete, `older_live` is then `POSTING_CONTENT_LIVE_KEPT`: the post is still online, so approvals stay edits.
+channel that can edit, is for the edit. When a person withdraws the post, or the deletion of the publication is asked while no newer one is
+live, `older_live` becomes `POSTING_CONTENT_LIVE_LEAVING`: an approval is then no edit, because that message is to go. On a channel that
+cannot delete it becomes `POSTING_CONTENT_LIVE_KEPT`: the post is still online, so approvals stay edits where the channel can edit.
 
 `pc_take_approval` keeps the setup of the channel with the approval. Every fact that can change it (routes, ids, story, the event's brand and
 kind) is compared for all approved posts that are not live (`pc_note_changes`), in the order of the log. The picture base, the

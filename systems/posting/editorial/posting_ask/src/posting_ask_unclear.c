@@ -41,8 +41,9 @@ bool posting_ask_refuse_unclear(const posting_ask_run *run, const uint8_t post_i
 
 bool posting_ask_refuse_lost_deletion(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
-    if (pub_follow_open_loss(run->facts.follow, run->facts.pubs, post_id) == NULL) return false;
-    resolve_words_deletion_lost(&words);
+    const publications_record *lost = pub_follow_open_loss(run->facts.follow, run->facts.pubs, post_id);
+    if (lost == NULL) return false;
+    resolve_words_deletion_lost(&words, lost->pub_id);
     posting_ask_refuse_saying(run, post_id, POSTING_REASON_UNCLEAR, &words);
     return true;
 }

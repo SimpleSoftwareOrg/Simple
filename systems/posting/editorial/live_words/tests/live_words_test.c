@@ -93,7 +93,8 @@ static void t_live_words_leave_a_good_post_online_after_the_start(ctest_t *test)
     CHECK_EQ_STR(test, live_left_says(item), "the new text can not go out any more, because the event has begun; if the text online is wrong, correct it"
                                              " there by hand, or call withdraw to take the post down; otherwise this row ends with the event");
     item.can_delete = 0;
-    CHECK(test, strstr(live_left_says(item), "correct it there by hand, or delete it there by hand and call withdraw; otherwise") != NULL);
+    CHECK(test, strstr(live_left_says(item), "correct it there by hand, or delete it there by hand, call withdraw and do what its answer says;"
+                                             " otherwise") != NULL);
 }
 
 static void t_live_words_cover_only_a_changed_event(ctest_t *test) {
@@ -111,11 +112,14 @@ static void t_live_words_a_refused_change_leads_to_a_new_post(ctest_t *test) {
     live_words_case item = {.reason = POSTING_ALERT_REASON_CHANGE_REFUSED, .can_delete = 1};
     live_words_case moved = {.reason = POSTING_ALERT_REASON_PLACE_MOVED, .can_edit = 1, .can_delete = 1};
     CHECK_EQ_STR(test, live_words_action(&moved), "withdraw");
-    CHECK_EQ_STR(test, live_says(moved), "delete it there by hand, then call withdraw: that closes it");
+    CHECK_EQ_STR(test, live_says(moved), "delete it there by hand, then call withdraw, then do what its answer says");
+    moved.can_delete = 0;
+    moved.is_moved = 1;
+    CHECK_EQ_STR(test, live_says(moved), "delete it there by hand, then call withdraw, then do what its answer says");
     CHECK_EQ_STR(test, live_words_action(&item), "withdraw");
     CHECK_EQ_STR(test, live_says(item), "call withdraw to take it down, then edit, approve and schedule it: it goes out as a new post");
     item.can_delete = 0;
-    CHECK(test, strstr(live_says(item), "delete it there by hand and call withdraw, then edit, approve and schedule it") != NULL);
+    CHECK(test, strstr(live_says(item), "delete it there by hand and call withdraw, then do what its answer says, then edit, approve and schedule it") != NULL);
     item.is_begun = 1;
     CHECK_EQ_STR(test, live_words_action(&item), "show");
     CHECK_EQ_STR(test, live_says(item), "Simple cannot change this post; if its text is wrong, correct it there by hand");

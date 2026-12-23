@@ -167,13 +167,17 @@ static pub_follow_left left_of(const posting_ask_run *run, const posting_ask_unc
                           .entry = item->entry, .record = item->record};
 }
 
+static void say_left(const posting_ask_run *run, posting_ask_unclear *item, const pub_follow_left *left) {
+    if (item->request.outcome != 0) posting_view_buf_cstr(&item->buf, "Nothing changed. ");
+    pub_follow_left_say(&item->buf, left);
+    if (item->request.outcome == 0) answer_settled(run, item);
+    else posting_ask_refuse_saying(run, item->record->post_id, POSTING_REASON_BAD_TRANSITION, &item->buf);
+}
+
 static void settle_left_there(const posting_ask_run *run, posting_ask_unclear *item) {
     const pub_follow_left left = left_of(run, item);
-    if (item->request.outcome != POSTING_REQUEST_NOT_ONLINE || !pub_follow_left_spares_new(&left)) {
-        if (item->request.outcome != 0) posting_view_buf_cstr(&item->buf, "Nothing changed. ");
-        pub_follow_left_say(&item->buf, &left);
-        if (item->request.outcome == 0) answer_settled(run, item);
-        else posting_ask_refuse_saying(run, item->record->post_id, POSTING_REASON_BAD_TRANSITION, &item->buf);
+    if (item->request.outcome != POSTING_REQUEST_NOT_ONLINE || (!pub_follow_left_by_word(&left) && !pub_follow_left_spares_new(&left))) {
+        say_left(run, item, &left);
         return;
     }
     if (!posting_ask_close_on_word(run, item->record)) return;

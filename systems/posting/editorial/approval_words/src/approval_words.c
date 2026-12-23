@@ -43,6 +43,11 @@ static const char KEPT[] = " This channel cannot take a post down, so the approv
 static const char OLD_DOWN_FIRST[] = " Take the old post down first: call withdraw; if an alert then says that it is still online, do what the"
                                      " alert says. Then call edit, approve and schedule.";
 
+static const char OLD_LEAVING[] = "the old post was withdrawn, and it is not certain yet that it is gone, so the new text is not sent.";
+
+static const char WAIT_FOR_OLD[] = " If `alerts` says that the old post may still be online, do what it says; otherwise wait until it is deleted. Then"
+                                   " approve the new text, if nobody has yet, and call schedule.";
+
 static const char WRITE_TEXT[] = " Call edit with text set to the whole text of the post, then approve, then schedule.";
 
 static const char TOO_LONG[] = "with this channel's picture prefix, the address of a picture is too long, so the post would go out"
@@ -206,7 +211,12 @@ static const char *begun_advice(const approval_words_case *item) {
     return item->state == EDITORIAL_POST_DRAFT ? REJECT_IT : LEAVE_IT;
 }
 
+static bool is_leaving(const approval_words_case *item) {
+    return item->why == POSTING_APPROVAL_OLD_ONLINE && item->found != NULL && item->found->older_live == POSTING_CONTENT_LIVE_LEAVING;
+}
+
 static const char *old_post_advice(const approval_words_case *item) {
+    if (is_leaving(item) && item->found->phase == POSTING_PHASE_AHEAD) return WAIT_FOR_OLD;
     if (item->why == POSTING_APPROVAL_EDIT_ONLY && item->found->older_live == POSTING_CONTENT_LIVE_KEPT) return KEPT;
     if (item->why == POSTING_APPROVAL_OLD_ONLINE && item->found->phase != POSTING_PHASE_AHEAD) return LEAVE_IT;
     return what_to_do(item->why);
@@ -220,6 +230,7 @@ static const char *advice_of(const approval_words_case *item) {
 }
 
 static const char *plain_words_of(const approval_words_case *item) {
+    if (is_leaving(item)) return OLD_LEAVING;
     return item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->too_long != 0 ? TOO_LONG : PLAIN_WORDS[item->why];
 }
 
@@ -258,6 +269,6 @@ void approval_words_say(posting_view_buf *buf, const approval_words_case *item) 
     posting_view_buf_cstr(buf, item->lead);
     approval_words_put_why(buf, item);
     if (is_settled_first(item)) resolve_words_settle(buf, item->settle_pub);
-    else if (item->online != 0) approval_words_online(buf, item);
+    else if (item->online != 0 && !is_leaving(item)) approval_words_online(buf, item);
     else posting_view_buf_cstr(buf, advice_of(item));
 }

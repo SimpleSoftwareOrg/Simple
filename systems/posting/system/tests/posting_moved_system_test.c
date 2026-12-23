@@ -8,7 +8,7 @@ enum { MOVED_GOOGLE = 3, MOVED_SOON = POSTING_BENCH_START_UTC + 50, MOVED_LATER_
 static const char MOVED_ONLINE[] = "{\"name\":\"accounts/100001/locations/200002/localPosts/live99\",\"state\":\"LIVE\"}";
 static const char MOVED_NO_RIGHT[] = "{\"error\":{\"code\":403,\"message\":\"not allowed\",\"status\":\"PERMISSION_DENIED\"}}";
 static const char MOVED_ALERT[] = " reason=still online, to be deleted there by hand: this channel has another destination since it went out ";
-static const char MOVED_STEP[] = " do=delete it there by hand, then call withdraw: that closes it ";
+static const char MOVED_GONE[] = " do=delete it there by hand, then call resolve with outcome not_online; until then it counts as online ";
 
 static const char MOVED_CHANGE[] = " do=this channel has another destination since then, so Simple cannot change the old post; if its text is wrong, ";
 
@@ -40,10 +40,11 @@ static void moved_alerts_say(ctest_t *test, const char *count, const char *reaso
 }
 
 static void moved_person_closes(ctest_t *test, uint32_t calls) {
-    moved_alerts_say(test, "alerts: 1 ", MOVED_ALERT, MOVED_STEP);
+    moved_alerts_say(test, "alerts: 1 ", MOVED_ALERT, MOVED_GONE);
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("\nrefused: "));
-    moved_withdraw(test, calls);
-    CHECK(test, approval_kit_says("Simple has deleted nothing with this call."));
+    CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_says("call resolve with pub_id="));
+    moved_alerts_say(test, "alerts: 1 ", MOVED_ALERT, MOVED_GONE);
+    CHECK(test, approval_kit_deleted_by_hand(test));
     moved_alerts_say(test, "alerts: 0 ", "", "");
     moved_no_call_leaves(test, calls);
 }
@@ -63,7 +64,7 @@ static void t_moved_refused_deletion_is_not_repeated_at_the_new_place(ctest_t *t
     approval_kit_move_place(test);
     moved_withdraw(test, 2);
     CHECK(test, approval_kit_says("This channel has another destination since the message went out, so Simple does not ask it to delete the"
-                                  " message. Delete it there by hand, then call withdraw again."));
+                                  " message. Delete it there by hand, then call resolve with pub_id="));
     moved_no_call_leaves(test, 2);
     moved_person_closes(test, 2);
 }
@@ -120,14 +121,16 @@ static void t_moved_queued_deletion_of_a_channel_that_cannot_delete_is_told(ctes
     moved_channel_becomes_manual(test);
     CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), MOVED_GOOGLE, 1), EVSTEP_DONE);
     moved_withdraw(test, 1);
-    CHECK(test, approval_kit_says("Simple has deleted nothing, delete it there by hand: this channel can no longer delete. Then call withdraw again."
-                                  " The number of the message: live99"));
+    CHECK(test, approval_kit_says("Simple has deleted nothing: it cannot delete posts on this channel any more. Delete the message there by hand,"
+                                  " then call resolve with pub_id="));
     moved_show_says_online(test, true);
     moved_no_call_leaves(test, 1);
     moved_alerts_say(test, "alerts: 1 ", " reason=still online: Simple has deleted nothing, delete it there by hand;"
-                                        " this channel can no longer delete ", MOVED_STEP);
+                                        " this channel can no longer delete ", MOVED_GONE);
     CHECK(test, approval_kit_says(" message=live99"));
-    moved_withdraw(test, 1);
+    CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    moved_show_says_online(test, true);
+    CHECK(test, approval_kit_deleted_by_hand(test));
     moved_show_says_online(test, false);
     moved_alerts_say(test, "alerts: 0 ", "", "");
 }
