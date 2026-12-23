@@ -139,18 +139,44 @@ static void answer_part(tools_turn *turn) {
     else answer_said(turn, row, asked.part);
 }
 
+static void emit_again(const tools_turn *turn, const run_again_asked *asked, const char *note) {
+    unsigned char *tail = run_tools_emit_again(turn->out, asked, asked->note_bytes);
+    if (tail == NULL) return;
+    memcpy(tail, note, asked->note_bytes);
+    ev_commit(turn->out);
+}
+
+static void send_again(tools_turn *turn) {
+    run_again_asked asked = {.call_seq = turn->head->seq};
+    core_str_t note = {.ptr = NULL, .len = 0};
+    const run_ledger_row *row;
+    if (!run_tools_read_again(&turn->reader, &asked, &note)) {
+        refuse(turn, core_buf_cstr(&turn->text));
+        return;
+    }
+    row = run_ledger_find(run_tools_read_ledger(turn->view), asked.run_id);
+    if (!run_ledger_has_patch(row)) {
+        refuse_text(turn, row, " has no stored patch: ");
+        return;
+    }
+    if (!has_place(turn)) return;
+    memcpy(asked.patch, row->patch, sizeof asked.patch);
+    emit_again(turn, &asked, note.ptr);
+}
+
 static bool reads_its_own(uint16_t tool) {
-    return tool == RUN_TOOLS_START || tool == RUN_TOOLS_PATCH || tool == RUN_TOOLS_SAID;
+    return tool == RUN_TOOLS_START || tool == RUN_TOOLS_AGAIN || tool == RUN_TOOLS_PATCH || tool == RUN_TOOLS_SAID;
 }
 
 static void answer_own(tools_turn *turn) {
     if (turn->call->ticket.tool == RUN_TOOLS_START) send_start(turn);
+    else if (turn->call->ticket.tool == RUN_TOOLS_AGAIN) send_again(turn);
     else answer_part(turn);
 }
 
 static uint8_t say_run(tools_turn *turn) {
     run_tools_row_view shown = {.row = row_of(turn, turn->order.run_id), .patch = run_tools_read_patch(turn->view),
-                                .now_us = turn->head->time_us};
+                                .book = run_tools_read_ledger(turn->view), .now_us = turn->head->time_us};
     run_tools_say_run(&turn->text, &shown);
     return shown.row == NULL ? 1 : 0;
 }

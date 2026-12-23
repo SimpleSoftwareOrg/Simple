@@ -33,6 +33,14 @@ static const char part_arguments[] =
     "\"description\":\"Which part of the text. Default 1. The reply says how many there are.\"}},"
     "\"required\":[\"run\"],\"additionalProperties\":false}";
 
+static const char again_arguments[] =
+    "{\"type\":\"object\",\"properties\":{"
+    "\"run\":{\"type\":\"integer\",\"minimum\":1,"
+    "\"description\":\"The number of the run whose patch is to be repaired, as actions 'start' and 'runs' give it.\"},"
+    "\"note\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":2048,"
+    "\"description\":\"What is wrong with the patch, with file and line, and how one can see that it is right. At most 2048 bytes.\"}},"
+    "\"required\":[\"run\",\"note\"],\"additionalProperties\":false}";
+
 const declare_tool run_tools_rows[] = {
     [RUN_TOOLS_ISSUES] =
         {.name = "factory_issues",
@@ -125,7 +133,8 @@ const declare_tool run_tools_rows[] = {
          .title = "Retry a run",
          .description =
              "Starts a new run for the issue of a run that ended; the old run stays as it is. The new run begins from "
-             "nothing and knows nothing of the old one. Returns the new run's number: 'run 1300 started for issue 576'. "
+             "nothing and knows nothing of the old one. To repair its patch, use action 'again'. "
+             "Returns the new run's number: 'run 1300 started for issue 576'. "
              "Next: actions 'run' and 'log', as after action 'start'.",
          .schema = run_arguments,
          .annotations = 0},
@@ -170,6 +179,19 @@ const declare_tool run_tools_rows[] = {
              "Next: action 'runs' for the runs behind the numbers.",
          .schema = no_arguments,
          .annotations = DECLARE_READ_ONLY},
+    [RUN_TOOLS_AGAIN] =
+        {.name = "factory_again",
+         .title = "Try a run again with a note",
+         .description =
+             "Starts a new run that continues the patch of a run that is ready. The new agent gets the old patch, already "
+             "applied, and your note, and repairs what the note says. Say what is wrong, with file and line, and how one can see "
+             "that it is right. The note goes to the model's provider. The factory does not put it into the pull request, but the "
+             "agent may repeat parts of it in its report, which is shown before 'publish'. Read the patch first with action "
+             "'patch'. At most three times in a row from one start. While the new run works, the old one cannot be published; "
+             "afterwards each can, by its own 'publish'. Returns 'run 1300 started for issue 576'. Next: action 'run', which says "
+             "what it continues, and 'log'.",
+         .schema = again_arguments,
+         .annotations = 0},
 };
 
 const declare_table run_tools_table = {

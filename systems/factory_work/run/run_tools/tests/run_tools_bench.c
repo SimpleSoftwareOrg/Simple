@@ -234,6 +234,15 @@ bool run_tools_bench_started(run_start_asked *start) {
     return true;
 }
 
+bool run_tools_bench_again(run_again_asked *asked, core_str_t *note) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (!find_output(RUN_AGAIN_ASKED, &head, &payload) || head.len < sizeof *asked) return false;
+    memcpy(asked, payload, sizeof *asked);
+    *note = (core_str_t){.ptr = (const char *)payload + sizeof *asked, .len = head.len - sizeof *asked};
+    return true;
+}
+
 bool run_tools_bench_shown(run_show_read *event) {
     ev_head head;
     const unsigned char *payload = NULL;

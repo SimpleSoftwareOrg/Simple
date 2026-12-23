@@ -29,6 +29,7 @@ static const char run_wrong[] = "run must be a run number, a positive integer; l
 static const char named_wrong[] = "run must be a run number, a positive integer";
 static const char run_missing[] = "run is required: the number of the run, as in runs";
 static const char no_arguments[] = "unknown argument; this tool takes no arguments";
+static const char note_empty[] = "note says nothing: say what is wrong with the patch";
 static const char only_run[] = "unknown argument; the only argument is run";
 
 static const args_case bad_cases[] = {
@@ -67,6 +68,16 @@ static const args_case bad_cases[] = {
     {RUN_TOOLS_SAID, "{\"run\":7,\"part\":1001}", "part must be an integer from 1 to 1000"},
     {RUN_TOOLS_SAID, "{\"lines\":1}", "unknown argument; the arguments are run and part"},
     {RUN_TOOLS_SAID, "{\"run\":7}", "no such run"},
+    {RUN_TOOLS_AGAIN, "{}", run_missing},
+    {RUN_TOOLS_AGAIN, "{\"note\":\"fix a.c:3\"}", run_missing},
+    {RUN_TOOLS_AGAIN, "{\"run\":0,\"note\":\"fix\"}", named_wrong},
+    {RUN_TOOLS_AGAIN, "{\"run\":7}", "note is required: say what is wrong with the patch"},
+    {RUN_TOOLS_AGAIN, "{\"run\":7,\"note\":5}", "note must be a text"},
+    {RUN_TOOLS_AGAIN, "{\"run\":7,\"note\":\"\"}", note_empty},
+    {RUN_TOOLS_AGAIN, "{\"run\":7,\"note\":\" \\n\\t\"}", note_empty},
+    {RUN_TOOLS_AGAIN, "{\"run\":7,\"note\":\"\\u200b\\u202e\"}", note_empty},
+    {RUN_TOOLS_AGAIN, "{\"run\":7,\"note\":\"fix\",\"part\":1}", "unknown argument; the arguments are run and note"},
+    {RUN_TOOLS_AGAIN, "{\"run\":7,\"note\":\"fix\"}", "no such run"},
     {RUN_TOOLS_COUNT, "{}", "no such tool"},
 };
 
@@ -143,6 +154,9 @@ static void t_the_table_is_well_formed(ctest_t *test) {
     CHECK_EQ_U64(test, run_tools_rows[RUN_TOOLS_DISCARD].annotations, DECLARE_DESTRUCTIVE);
     CHECK_EQ_U64(test, run_tools_rows[RUN_TOOLS_START].annotations, 0);
     CHECK_EQ_U64(test, run_tools_rows[RUN_TOOLS_PUBLISH].annotations, 0);
+    CHECK_EQ_STR(test, run_tools_rows[RUN_TOOLS_AGAIN].name, "factory_again");
+    CHECK_EQ_U64(test, run_tools_rows[RUN_TOOLS_AGAIN].annotations, 0);
+    CHECK(test, strstr(run_tools_rows[RUN_TOOLS_RETRY].description, "To repair its patch, use action 'again'.") != NULL);
 }
 
 CTEST_SUITE("run_tools_args",

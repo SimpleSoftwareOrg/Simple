@@ -12,7 +12,7 @@ static void say_taken(core_buf_t *text, const run_answered *answer) {
     if (verb == RUN_VERB_START || verb == RUN_VERB_RETRY) core_buf_put_u64(text, answer->issue);
 }
 
-static void say_wrong_state(core_buf_t *text, const run_answered *answer, const run_ledger_row *row) {
+static void say_state_now(core_buf_t *text, const run_answered *answer, const run_ledger_row *row) {
     bool ended = run_ledger_ending(row) != RUN_ENDING_NONE;
     run_tools_put_number(text, "run ", answer->run_id, ended ? ": " : " is ");
     run_tools_put(text, row == NULL ? "gone" : run_tools_state_word(row));
@@ -24,13 +24,38 @@ static void say_wrong_state(core_buf_t *text, const run_answered *answer, const 
     run_tools_put(text, ": this is not possible now");
 }
 
+static void say_no_repair(core_buf_t *text, const run_answered *answer) {
+    run_tools_put_number(text, "run ", answer->run_id, " cannot be continued: it has no patch that can still be published, ");
+    run_tools_put(text, "or its patch has changed since you read it; look at the run again");
+}
+
+static void say_continued(core_buf_t *text, const run_ledger_row *follower) {
+    run_tools_put_number(text, "run ", follower->parent, " is being continued by run ");
+    run_tools_put_number(text, "", follower->run_id, "; publish is possible when that has ended, or stop it");
+}
+
 static void say_busy(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
     const run_ledger_row *other = run_ledger_find(book, answer->run_id);
+    if (answer->verb == RUN_VERB_PUBLISH && other != NULL && other->parent != 0u) {
+        say_continued(text, other);
+        return;
+    }
     run_tools_put_number(text, "busy: run ", answer->run_id, " is working");
     if (other == NULL || run_ledger_limit(book) == RUN_RUNS_DEFAULT) return;
     run_tools_put(text, " on issue ");
     core_buf_put_u64(text, other->issue);
     if (other->issue != answer->issue) run_tools_put(text, ", and no more runs start at once");
+}
+
+static void say_wrong_state(core_buf_t *text, const run_answered *answer, const run_ledger_row *row) {
+    if (answer->verb == RUN_VERB_RETRY && run_ledger_can(row, RUN_VERB_RETRY)) say_no_repair(text, answer);
+    else say_state_now(text, answer, row);
+}
+
+static void say_no_try(core_buf_t *text, const run_answered *answer) {
+    bool gone = answer->answer == RUN_ANSWER_GONE;
+    run_tools_put_number(text, gone ? "the patch of run " : "run ", answer->run_id, gone ? " is no longer stored" : " is the third try in a row");
+    run_tools_put(text, ", start the issue again");
 }
 
 void run_tools_say_answer(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
@@ -41,5 +66,6 @@ void run_tools_say_answer(core_buf_t *text, const run_answered *answer, const ru
     else if (answer->answer == RUN_ANSWER_WRONG_STATE) say_wrong_state(text, answer, row);
     else if (answer->answer == RUN_ANSWER_BAD_ISSUE) run_tools_put(text, "issue must be an integer from 1 to 99999999");
     else if (answer->answer == RUN_ANSWER_BAD_LIMIT) run_tools_put(text, "refused: minutes go from 1 to 60, steps from 1 to 500");
+    else if (answer->answer == RUN_ANSWER_TRIES || answer->answer == RUN_ANSWER_GONE) say_no_try(text, answer);
     else run_tools_put(text, "refused: a value was not allowed");
 }

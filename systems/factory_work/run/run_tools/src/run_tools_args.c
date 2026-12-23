@@ -2,11 +2,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "systems/factory_work/run/brief/brief.h"
 #include "systems/factory_work/run/run_tools/src/run_tools_glue.h"
+
+_Static_assert(BRIEF_NOTE_MAX == RUN_NOTE_MAX, "the brief takes every note the event takes");
 
 static const char *const start_names[] = {"issue", "minutes", "steps"};
 static const char *const run_names[] = {"run"};
 static const char *const part_names[] = {"run", "part"};
+static const char *const again_names[] = {"run", "note"};
 
 static const args_keys start_keys = {.names = start_names, .count = 3, .echo = ARGS_ECHO_NONE,
                                      .before = "unknown argument; the arguments are issue, minutes and steps", .after = ""};
@@ -14,6 +18,8 @@ static const args_keys run_keys = {.names = run_names, .count = 1, .echo = ARGS_
                                    .before = "unknown argument; the only argument is run", .after = ""};
 static const args_keys part_keys = {.names = part_names, .count = 2, .echo = ARGS_ECHO_NONE,
                                     .before = "unknown argument; the arguments are run and part", .after = ""};
+static const args_keys again_keys = {.names = again_names, .count = 2, .echo = ARGS_ECHO_NONE,
+                                     .before = "unknown argument; the arguments are run and note", .after = ""};
 static const args_keys no_keys = {.names = run_names, .count = 0, .echo = ARGS_ECHO_NONE,
                                   .before = "unknown argument; this tool takes no arguments", .after = ""};
 
@@ -34,6 +40,9 @@ static const args_field named_field = {.name = "run", .missing = "run is require
                                        .wrong = "run must be a run number, a positive integer", .bad = NULL, .low = 1, .high = INT64_MAX};
 static const args_field part_field = {.name = "part", .missing = NULL, .wrong = "part must be an integer from 1 to 1000", .bad = NULL,
                                       .low = 1, .high = RUN_TOOLS_PARTS_MAX};
+
+static const args_field note_field = {.name = "note", .missing = "note is required: say what is wrong with the patch",
+                                      .wrong = "note must be a text", .bad = NULL, .low = 0, .high = 0};
 
 static const uint8_t tool_verbs[RUN_TOOLS_COUNT] = {
     [RUN_TOOLS_START] = RUN_VERB_START, [RUN_TOOLS_STOP] = RUN_VERB_STOP, [RUN_TOOLS_PUBLISH] = RUN_VERB_PUBLISH,
@@ -66,6 +75,27 @@ bool run_tools_read_part(args_reader *reader, run_show_read *asked) {
     (void)args_u64(reader, &named_field, &asked->run_id);
     (void)args_u64(reader, &part_field, &part);
     asked->part = (part - 1u) & UINT32_MAX;
+    return !args_failing(reader);
+}
+
+static void check_note(args_reader *reader, core_str_t note) {
+    if (args_failing(reader)) return;
+    if (note.len > RUN_NOTE_MAX) {
+        args_fail(reader, "note is ");
+        run_tools_put_number(reader->text, "", note.len, " bytes, at most ");
+        core_buf_put_u64(reader->text, RUN_NOTE_MAX);
+    } else if (!brief_note_ok(note.ptr, note.len)) {
+        args_fail(reader, "note says nothing: say what is wrong with the patch");
+    }
+}
+
+bool run_tools_read_again(args_reader *reader, run_again_asked *asked, core_str_t *note) {
+    (void)args_known(reader, &again_keys);
+    (void)args_u64(reader, &named_field, &asked->run_id);
+    (void)args_string(reader, &note_field, note);
+    check_note(reader, *note);
+    asked->note_bytes = note->len & UINT16_MAX;
+    asked->source = RUN_SOURCE_TOOL;
     return !args_failing(reader);
 }
 
