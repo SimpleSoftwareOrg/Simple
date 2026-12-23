@@ -128,6 +128,27 @@ static void fold_same_updates_read_and_changed(ctest_t *test) {
     CHECK_EQ_U64(test, fold_book.odd, 0u);
 }
 
+static void fold_same_on_a_row_never_read(ctest_t *test) {
+    uint64_t nums[2] = {1u, 2u};
+    ev_bytes payload;
+    ev_head head;
+    const disk_book_row *row;
+    disk_book_init(&fold_book);
+    bench_add_root(&fold_book, 0u, "/fake/r0", BENCH_EPOCH);
+    put_size_rec(1u, 0u, RUN_DISK_STATE_FOUND, BENCH_EPOCH + 10);
+    put_size_rec(2u, 0u, RUN_DISK_STATE_WHOLE, BENCH_EPOCH + 10);
+    payload = bench_pack_same(nums, 2u);
+    head = bench_head(BENCH_EPOCH + 500, payload.len);
+    disk_book_on_same(&fold_book, &head, payload);
+    CHECK_EQ_U64(test, fold_book.odd, 1u);
+    CHECK_EQ_U64(test, disk_book_find(&fold_book, 1u)->read_us, 0u);
+    CHECK_EQ_U64(test, disk_book_find(&fold_book, 2u)->read_us, (uint64_t)(BENCH_EPOCH + 500));
+    put_size_rec(1u, 0u, RUN_DISK_STATE_WHOLE, BENCH_EPOCH + 600);
+    row = disk_book_find(&fold_book, 1u);
+    CHECK_EQ_U64(test, row->base_bytes, 1000u);
+    CHECK_EQ_U64(test, row->base_us, (uint64_t)(BENCH_EPOCH + 600));
+}
+
 static void fold_replace_swap_move_gone(ctest_t *test) {
     run_disk_free gone_rec;
     ev_bytes payload;
@@ -233,6 +254,24 @@ static void fold_marks_move_after_half_an_hour(ctest_t *test) {
     CHECK_EQ_U64(test, root->mark_free, 700u);
     CHECK_EQ_U64(test, root->mark_us, (uint64_t)(BENCH_EPOCH + half_hour));
     CHECK_EQ_U64(test, root->next_free, 600u);
+}
+
+static void fold_marks_after_a_quiet_time(ctest_t *test) {
+    const disk_book_root *root = &fold_book.roots[0];
+    int64_t minute = (int64_t)BENCH_MIN_US;
+    disk_book_init(&fold_book);
+    put_free_rec(900u, RUN_DISK_STATE_WHOLE, BENCH_EPOCH);
+    put_free_rec(800u, RUN_DISK_STATE_WHOLE, BENCH_EPOCH + 5 * minute);
+    put_free_rec(700u, RUN_DISK_STATE_WHOLE, BENCH_EPOCH + 60 * minute - 1);
+    CHECK_EQ_U64(test, root->mark_free, 900u);
+    CHECK_EQ_U64(test, root->mark_us, (uint64_t)BENCH_EPOCH);
+    disk_book_init(&fold_book);
+    put_free_rec(900u, RUN_DISK_STATE_WHOLE, BENCH_EPOCH);
+    put_free_rec(800u, RUN_DISK_STATE_WHOLE, BENCH_EPOCH + 5 * minute);
+    put_free_rec(700u, RUN_DISK_STATE_WHOLE, BENCH_EPOCH + 60 * minute);
+    CHECK_EQ_U64(test, root->mark_free, 800u);
+    CHECK_EQ_U64(test, root->mark_us, (uint64_t)(BENCH_EPOCH + 30 * minute));
+    CHECK_EQ_U64(test, root->next_free, 700u);
 }
 
 static void check_odd_case(ctest_t *test, const run_disk_size *bad, const char *name, uint32_t bad_len) {
@@ -355,6 +394,8 @@ CTEST_SUITE(
     {"found_keeps_existing_values", fold_found_keeps_existing_values},
     {"max_name_48_and_path_64", fold_max_name_48_and_path_64},
     {"same_updates_read_and_changed", fold_same_updates_read_and_changed},
+    {"same_on_a_row_never_read", fold_same_on_a_row_never_read},
+    {"marks_after_a_quiet_time", fold_marks_after_a_quiet_time},
     {"replace_swap_move_gone", fold_replace_swap_move_gone},
     {"swap_paths", fold_swap_paths},
     {"row_switches_root", fold_row_switches_root},

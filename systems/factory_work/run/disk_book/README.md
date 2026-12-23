@@ -50,5 +50,8 @@ Every time comes from `ev_head.time_us` or the caller's `now_us` parameter.
 - A free record with a new path empties the old rows of that place, and any other place holding that path.
 - A free record with state gone empties the place and its rows.
 - A free record of an unreadable root changes only its state, level and time: the last known free space and the marks stay.
+- Folders of a place that is gone or cannot be read are never due, so they cannot fill the list of the other places.
+- A mark is a value that was true at its time. After 60 minutes or more without a shift, the last recorded free space counts as true until 30 minutes ago, because no record means no move of 1 GiB. After a stop of the factory this may warn too early; that is the safe side.
+- `run.disk.same` for a folder that was never read is odd and changes nothing.
 - Odd records increment `odd`; an odd size record naming an existing row sets its label to unknown with reason 0.
 - All arithmetic is safe up to `UINT64_MAX`.

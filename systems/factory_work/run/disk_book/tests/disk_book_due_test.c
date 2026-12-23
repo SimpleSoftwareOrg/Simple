@@ -78,6 +78,41 @@ static void due_40_rows_give_right_32(ctest_t *test) {
     CHECK_EQ_U64(test, due_items[31].number, 126u);
 }
 
+static void put_root_state(uint8_t root, const char *path, uint8_t state, int64_t time_us) {
+    run_disk_free rec;
+    ev_bytes payload;
+    ev_head head;
+    (void)memset(&rec, 0, sizeof rec);
+    rec.path_bytes = 8u;
+    rec.root = root;
+    rec.state = state;
+    payload = bench_pack_free(&rec, path);
+    head = bench_head(time_us, payload.len);
+    disk_book_on_free(&due_table, &head, payload);
+}
+
+static void due_unreadable_root_starves_nobody(ctest_t *test) {
+    int64_t now = BENCH_EPOCH + (int64_t)(UINT64_C(10) * BENCH_DAY_US);
+    due_row_spec good = {900u, 100u, 100u, now - (int64_t)BENCH_DAY_US, 1000u, 4u};
+    uint32_t idx;
+    disk_book_init(&due_table);
+    bench_add_root(&due_table, 3u, "/fake/r3", BENCH_EPOCH);
+    bench_add_root(&due_table, 4u, "/fake/r4", BENCH_EPOCH);
+    for (idx = 0u; idx < 40u; idx++) {
+        due_row_spec old = {100u + idx, 100u, 100u, BENCH_EPOCH + 2000, 1000u, 3u};
+        put_read_row(&old);
+    }
+    put_read_row(&good);
+    CHECK_EQ_U64(test, disk_book_due(&due_table, now, due_items, DISK_BOOK_DUE_MAX), 41u);
+    put_root_state(3u, "/fake/r3", RUN_DISK_STATE_UNREADABLE, now);
+    CHECK_EQ_U64(test, disk_book_due(&due_table, now, due_items, DISK_BOOK_DUE_MAX), 1u);
+    CHECK_EQ_U64(test, due_items[0].number, 900u);
+    put_root_state(3u, "/fake/r3", RUN_DISK_STATE_WHOLE, now);
+    CHECK_EQ_U64(test, disk_book_due(&due_table, now, due_items, DISK_BOOK_DUE_MAX), 41u);
+    due_table.roots[3].state = RUN_DISK_STATE_GONE;
+    CHECK_EQ_U64(test, disk_book_due(&due_table, now, due_items, DISK_BOOK_DUE_MAX), 1u);
+}
+
 static void due_limits(ctest_t *test) {
     int64_t now = BENCH_EPOCH + (int64_t)BENCH_DAY_US;
     due_row_spec row1 = {1u, 100u, 100u, now - (int64_t)(BENCH_HOUR_US + 3u), 1000u, 0u};
@@ -166,6 +201,7 @@ CTEST_SUITE(
     "disk_book_due",
     {"borders_one_second", due_borders_one_second},
     {"rows_40_give_right_32", due_40_rows_give_right_32},
+    {"unreadable_root_starves_nobody", due_unreadable_root_starves_nobody},
     {"limits", due_limits},
     {"base_and_growth", due_base_and_growth},
     {"growth_guards_and_uint64_max", due_growth_guards_and_uint64_max},

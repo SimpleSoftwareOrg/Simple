@@ -108,6 +108,42 @@ static void level_no_flapping_borders(ctest_t *test) {
     CHECK(test, floor_recs <= 1u);
 }
 
+static uint8_t fall_look(disk_book *book, uint64_t free_gib, int64_t now) {
+    core_str_t path = {.ptr = "/fake/fall", .len = 10u};
+    run_disk_free rec;
+    (void)memset(&rec, 0, sizeof rec);
+    rec.free = free_gib * BENCH_GIB;
+    rec.size = UINT64_C(500) * BENCH_GIB;
+    rec.floor = UINT64_C(72) * BENCH_GIB;
+    rec.path_bytes = 10u;
+    rec.level = disk_book_level(&book->roots[0], rec.free, RUN_DISK_STATE_WHOLE, now);
+    if (disk_book_free_news(&book->roots[0], &rec, path)) {
+        disk_book_on_free(book, &(ev_head){.len = RUN_DISK_FREE_BYTES + 10u, .time_us = now}, bench_pack_free(&rec, path.ptr));
+    }
+    return rec.level;
+}
+
+static void level_fall_after_ten_quiet_hours(ctest_t *test) {
+    static disk_book book;
+    int64_t start = BENCH_EPOCH + (int64_t)(UINT64_C(10) * BENCH_HOUR_US);
+    uint64_t minute = 0u;
+    uint64_t expected = 1u;
+    uint8_t level = RUN_DISK_ENOUGH;
+    disk_book_init(&book);
+    CHECK_EQ_U64(test, fall_look(&book, 167u, BENCH_EPOCH), RUN_DISK_ENOUGH);
+    CHECK_EQ_U64(test, fall_look(&book, 167u, start), RUN_DISK_ENOUGH);
+    while (level == RUN_DISK_ENOUGH && minute < 19u) {
+        minute++;
+        level = fall_look(&book, 167u - 5u * minute, start + (int64_t)(minute * BENCH_MIN_US));
+    }
+    while ((167u - 5u * expected - 72u) * (expected + 29u) > 5u * expected * 60u) {
+        expected++;
+    }
+    CHECK_EQ_U64(test, level, RUN_DISK_WARNING);
+    CHECK_EQ_U64(test, minute, expected);
+    CHECK_EQ_U64(test, minute, 8u);
+}
+
 static void level_backwards_and_uint64_max(ctest_t *test) {
     uint64_t top = UINT64_MAX;
     disk_book_root root = make_root(top - 10u, top, BENCH_EPOCH, RUN_DISK_ENOUGH);
@@ -128,5 +164,6 @@ CTEST_SUITE(
     {"fall_59_60_61_and_9_min", level_fall_59_60_61_and_9_min},
     {"way_back_border", level_way_back_border},
     {"no_flapping_borders", level_no_flapping_borders},
+    {"fall_after_ten_quiet_hours", level_fall_after_ten_quiet_hours},
     {"backwards_and_uint64_max", level_backwards_and_uint64_max}
 )

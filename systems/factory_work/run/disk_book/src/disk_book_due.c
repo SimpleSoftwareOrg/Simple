@@ -22,24 +22,26 @@ static uint64_t disk_book_interval_us(const disk_book_row *row) {
     return DISK_BOOK_DAY_US;
 }
 
-static bool disk_book_row_due(const disk_book_row *row, int64_t now_us, disk_book_cand *cand, uint32_t row_idx) {
-    uint64_t age;
+static bool disk_book_row_reachable(const disk_book *book, const disk_book_row *row) {
+    const disk_book_root *root;
     if (!row->used || row->root >= DISK_BOOK_ROOTS) {
         return false;
     }
-    cand->row_idx = row_idx;
-    cand->valid = 1u;
-    if (row->read_us == 0) {
-        cand->never = 1u;
-        cand->age_us = 0u;
-        return true;
-    }
-    age = disk_book_age_us(now_us, row->read_us);
-    if (age < disk_book_interval_us(row)) {
+    root = &book->roots[row->root];
+    return disk_book_root_active(root) && root->state != RUN_DISK_STATE_UNREADABLE;
+}
+
+static bool disk_book_row_due(const disk_book *book, uint32_t row_idx, int64_t now_us, disk_book_cand *cand) {
+    const disk_book_row *row = &book->rows[row_idx];
+    bool never = row->read_us == 0;
+    uint64_t age = never ? 0u : disk_book_age_us(now_us, row->read_us);
+    if (!disk_book_row_reachable(book, row)) {
         return false;
     }
-    cand->never = 0u;
-    cand->age_us = age;
+    if (!never && age < disk_book_interval_us(row)) {
+        return false;
+    }
+    *cand = (disk_book_cand){.age_us = age, .row_idx = row_idx, .never = never ? 1u : 0u, .valid = 1u};
     return true;
 }
 
@@ -70,7 +72,7 @@ static bool disk_book_pick_next(const disk_book *book, int64_t now_us, const dis
     best->valid = 0u;
     for (idx = 0u; idx < DISK_BOOK_ROWS; idx++) {
         disk_book_cand cur = {0};
-        if (!disk_book_row_due(&book->rows[idx], now_us, &cur, idx)) {
+        if (!disk_book_row_due(book, idx, now_us, &cur)) {
             continue;
         }
         if (prev->valid != 0u && !disk_book_cand_better(prev, &cur)) {
@@ -88,7 +90,7 @@ static uint32_t disk_book_count_due(const disk_book *book, int64_t now_us) {
     uint32_t total = 0u;
     for (idx = 0u; idx < DISK_BOOK_ROWS; idx++) {
         disk_book_cand cur = {0};
-        if (disk_book_row_due(&book->rows[idx], now_us, &cur, idx)) {
+        if (disk_book_row_due(book, idx, now_us, &cur)) {
             total++;
         }
     }

@@ -77,23 +77,26 @@ static bool disk_book_free_valid(const run_disk_free *event, uint32_t len) {
     return event->root <= RUN_DISK_ROOT_MAX && event->state <= RUN_DISK_STATE_GONE && event->level <= RUN_DISK_BELOW;
 }
 
-static void disk_book_set_marks(disk_book_root *root, uint64_t free_bytes, int64_t time_us) {
+static void disk_book_set_marks(disk_book_root *root, uint64_t last_free, int64_t time_us) {
+    uint64_t age = disk_book_age_us(time_us, root->next_us);
     if (root->mark_us == 0) {
-        root->mark_free = free_bytes;
+        root->mark_free = root->free;
         root->mark_us = time_us;
-        root->next_free = free_bytes;
-        root->next_us = time_us;
+    } else if (age < DISK_BOOK_MARK_STEP_US) {
         return;
-    }
-    if (disk_book_age_us(time_us, root->next_us) >= DISK_BOOK_MARK_STEP_US) {
+    } else if (age < 2u * DISK_BOOK_MARK_STEP_US) {
         root->mark_free = root->next_free;
         root->mark_us = root->next_us;
-        root->next_free = free_bytes;
-        root->next_us = time_us;
+    } else {
+        root->mark_free = last_free;
+        root->mark_us = time_us - (int64_t)DISK_BOOK_MARK_STEP_US;
     }
+    root->next_free = root->free;
+    root->next_us = time_us;
 }
 
 static void disk_book_write_root(disk_book_root *root, const run_disk_free *event, int64_t time_us) {
+    uint64_t last_free = root->free;
     root->floor = event->floor;
     root->seen_us = time_us;
     root->state = event->state;
@@ -103,7 +106,7 @@ static void disk_book_write_root(disk_book_root *root, const run_disk_free *even
     }
     root->free = event->free;
     root->size = event->size;
-    disk_book_set_marks(root, event->free, time_us);
+    disk_book_set_marks(root, last_free, time_us);
 }
 
 static void disk_book_apply_free(disk_book *book, const ev_head *head, const run_disk_free *event, const unsigned char *path) {
@@ -327,7 +330,9 @@ static void disk_book_apply_same(disk_book *book, int64_t time_us, const unsigne
         uint32_t idx;
         (void)memcpy(&number, tail + item * RUN_DISK_SEEN_BYTES, sizeof number);
         idx = disk_book_find_idx(book, number);
-        if (idx < DISK_BOOK_ROWS) {
+        if (idx < DISK_BOOK_ROWS && book->rows[idx].read_us == 0) {
+            disk_book_sat_inc(&book->odd);
+        } else if (idx < DISK_BOOK_ROWS) {
             book->rows[idx].read_us = time_us;
             book->rows[idx].changed = 0u;
         }
