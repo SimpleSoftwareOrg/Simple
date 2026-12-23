@@ -7,7 +7,7 @@ One line format between `factory-disk` and the factory. Pure: no I/O, no allocat
 | Kind | Letter | Fields in order |
 |---|---|---|
 | `DISKLINE_FREE` | `F` | `root` (0..7), `state` (0 or 2), `free` (u64), `size` (u64), `floor` (u64) |
-| `DISKLINE_SIZE` | `S` | `root` (0..7), `state` (0..3), `number` (u64, non-zero), `bytes` (u64), `rebuild` (u64 <= `bytes`), `entries` (u64), `newest` (i64 >= 0), `took_ms` (u32), `hidden` (0 or 1), `cut` (0 or 1), `name` |
+| `DISKLINE_SIZE` | `S` | `root` (0..7), `state` (0..3), `number` (u64, non-zero), `bytes` (u64), `rebuild` (u64 <= `bytes`), `entries` (u64), `newest_us` (i64 >= 0), `took_ms` (u32), `hidden` (0 or 1), `cut` (0 or 1), `name` |
 | `DISKLINE_FOUND` | `N` | `root` (0..7), `number` (u64, non-zero), `hidden` (0 or 1), `cut` (0 or 1), `name` |
 | `DISKLINE_GONE` | `G` | `root` (0..7), `number` (u64, non-zero) |
 | `DISKLINE_END` | `E` | `folders` (u32: the S, N and G lines before it), `done` (0 or 1) |
@@ -20,6 +20,7 @@ One line format between `factory-disk` and the factory. Pure: no I/O, no allocat
 - `number` is exactly 16 lower-case hex digits and never zero.
 - A `FREE` line with state 2 (unreadable) has `free` 0 and `size` 0. State 0 (whole) has `size > 0` and `free <= size`.
 - `SIZE` states: 0 whole, 1 least by time, 2 least unreadable, 3 least by depth.
+- `newest_us` is the newest change below the folder in microseconds since 1970-01-01 UTC, `took_ms` milliseconds, `free`, `size`, `floor`, `bytes` and `rebuild` bytes.
 - A `FOUND` line names a folder that was seen but not read yet.
 - A hidden folder has `hidden` 1, `cut` 0, length 0, and wire token `-`.
 - A shown name is 1 to 48 bytes without NUL or `/`, and never `.` or `..`.

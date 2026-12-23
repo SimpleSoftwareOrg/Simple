@@ -74,7 +74,7 @@ static void dkline_put_free(core_buf_t *into, const diskline *line) {
 
 static void dkline_put_size_tail(core_buf_t *into, const diskline *line) {
     dkline_put_u64_space(into, line->entries);
-    dkline_put_u64_space(into, (uint64_t)line->newest);
+    dkline_put_u64_space(into, (uint64_t)line->newest_us);
     dkline_put_u64_space(into, line->took_ms);
     dkline_put_name_fields(into, line);
 }

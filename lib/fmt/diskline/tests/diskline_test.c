@@ -18,9 +18,9 @@ static core_buf_t test_buf;
 static const char example_free[] =
     "dk1 F 0 0 53687091200 107374182400 10737418240 .\n";
 static const char example_size[] =
-    "dk1 S 1 0 00c0ffee00c0ffee 4096 0 1 1700000000 12 0 0 build-output .\n";
+    "dk1 S 1 0 00c0ffee00c0ffee 4096 0 1 1700000000123456 12 0 0 build-output .\n";
 static const char example_hidden[] =
-    "dk1 S 1 0 00c0ffee00c0ffee 4096 0 1 1700000000 12 1 0 - .\n";
+    "dk1 S 1 0 00c0ffee00c0ffee 4096 0 1 1700000000123456 12 1 0 - .\n";
 static const char example_found[] =
     "dk1 N 1 00c0ffee00c0ffee 0 1 %20made%0Aup .\n";
 static const char example_gone[] =
@@ -111,7 +111,7 @@ static void diskline_test_make_longest(diskline *item) {
     item->bytes = UINT64_MAX;
     item->rebuild = UINT64_MAX;
     item->entries = UINT64_MAX;
-    item->newest = INT64_MAX;
+    item->newest_us = INT64_MAX;
     item->took_ms = UINT32_MAX;
     item->hidden = 0;
     item->cut = 1;
@@ -135,7 +135,7 @@ static void diskline_test_examples_match(ctest_t *test) {
     item.number = 0x00c0ffee00c0ffeeULL;
     item.bytes = 4096;
     item.entries = 1;
-    item.newest = 1700000000;
+    item.newest_us = 1700000000123456;
     item.took_ms = 12;
     diskline_test_set_name(&item, "build-output");
     CHECK(test, diskline_test_roundtrip(test, &item));
@@ -150,7 +150,7 @@ static void diskline_test_more_examples(ctest_t *test) {
     item.number = 0x00c0ffee00c0ffeeULL;
     item.bytes = 4096;
     item.entries = 1;
-    item.newest = 1700000000;
+    item.newest_us = 1700000000123456;
     item.took_ms = 12;
     item.hidden = 1;
     CHECK(test, diskline_test_roundtrip(test, &item));
@@ -388,9 +388,9 @@ static void diskline_test_writer_invalid_size(ctest_t *test) {
     item.rebuild = 6;
     diskline_test_writer_refuses(test, &item);
     item.rebuild = 0;
-    item.newest = -1;
+    item.newest_us = -1;
     diskline_test_writer_refuses(test, &item);
-    item.newest = 0;
+    item.newest_us = 0;
     diskline_test_set_name(&item, ".");
     diskline_test_writer_refuses(test, &item);
     diskline_test_set_name(&item, "..");

@@ -57,7 +57,7 @@ static bool dkline_folder_valid(const diskline *line) {
 }
 
 static bool dkline_size_valid(const diskline *line) {
-    if (line->state > DISKLINE_STATE_DEPTH || line->rebuild > line->bytes || line->newest < 0) {
+    if (line->state > DISKLINE_STATE_DEPTH || line->rebuild > line->bytes || line->newest_us < 0) {
         return false;
     }
     return dkline_folder_valid(line);

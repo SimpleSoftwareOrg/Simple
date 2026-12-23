@@ -217,7 +217,7 @@ static bool dkline_read_found(core_str_t rest, diskline *line) {
 
 static bool dkline_read_size(core_str_t rest, diskline *line) {
     return dkline_read_size_head(&rest, line)
-        && dkline_take_i64_nonneg(&rest, &line->newest)
+        && dkline_take_i64_nonneg(&rest, &line->newest_us)
         && dkline_take_u32(&rest, &line->took_ms)
         && dkline_read_name_fields(rest, line);
 }

@@ -50,7 +50,7 @@ typedef struct diskline {
     uint64_t bytes;
     uint64_t rebuild;
     uint64_t entries;
-    int64_t newest;
+    int64_t newest_us;
     uint8_t name[DISKLINE_NAME_MAX];
 } diskline;
 
