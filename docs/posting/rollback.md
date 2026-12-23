@@ -32,6 +32,18 @@ an older build while any channel is on.
 - **Instead:** repair forward. If the older build runs, do not rely on `resolve` or `withdraw`: delete by hand.
 - **Check afterwards:** for every post that was withdrawn, look on the channel and delete by hand what is still there.
 
+### "The text still fits" about a corrected post (from the change "a person is asked whether a text written by hand still fits")
+
+- **Applies** as soon as one question about a text written by hand was answered with `resolve` and `online` while the
+  post was live with a corrected text (revision 2 or higher). If unsure, treat it as applying. To see whether a build
+  contains the change: the name `EDITORIAL_FOLLOW_CLOSED_TEXT_FITS` in `systems/posting/editorial/editorial_follow`.
+- **What happens:** the older build reads the log, but takes the answer for the end of the message. Its book has the post
+  offline although it is online, so a new text for it can go out as a second post.
+- **Instead:** repair forward. If the older build runs, do not edit, approve or schedule such a post on it. Correct or
+  delete the message by hand on the channel.
+- **Check afterwards:** look on the channel for a second post of the same event. Once the newer build is back,
+  `posting_show` must say that the post is live.
+
 ## Safe for the log, but with a trap
 
 ### Correcting a live post (from the change "a live post is corrected in place until the event is over")
