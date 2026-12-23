@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/message_number/message_number.h"
 #include "systems/posting/editorial/pub_follow/src/pub_follow_internal.h"
+#include "systems/posting/editorial/sent_place/sent_place.h"
 
 static bool is_live_of(const publications_record *record, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     return record != NULL && record->state == EDITORIAL_PUB_LIVE_STATE && memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) == 0;
@@ -61,7 +62,9 @@ pub_follow_next pub_follow_next_change(const pub_follow_facts *facts, const uint
     const publications_record *live = pub_follow_live_before(facts->follow, facts->pubs, post_id, before);
     pub_follow_next next = {0};
     if (live == NULL) return next;
-    next.is_moved = pub_follow_change_hold(facts->pubs, facts->content, live) == PUB_FOLLOW_HOLD_PLACE ? 1u : 0u;
+    if (pub_follow_change_hold(facts->pubs, facts->content, live) == PUB_FOLLOW_HOLD_PLACE) {
+        next.is_moved = sent_place_stands(&(sent_place_source){.content = facts->content}, live);
+    }
     next.typed = pub_follow_typed_number_of(facts->pubs, live);
     if (next.typed.len != 0) return next;
     next.own = message_number_shown(publications_remote_id(facts->pubs, source_of(facts->pubs, live)));

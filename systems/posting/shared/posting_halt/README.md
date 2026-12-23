@@ -16,3 +16,5 @@ and `show` all take them from here, so they always say the same. No state, no ev
 
 400 stays open on purpose: Telegram answers it for an unknown channel and for a missing right, others for an expired key.
 Any other reason gives `none` and an empty step.
+
+`posting_halt_bot(reason, is_test)` names the key of the test bot, for reasons 1 and 2 of a channel that posts with it; else it is empty.

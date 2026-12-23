@@ -266,6 +266,14 @@ static void fill_check_expect(const ev_view *evview, const facebook_book_entry *
     input->prefix_bytes = copy_len & UINT8_MAX;
 }
 
+static void fill_asked_page(const ev_view *evview, const facebook_book_entry *entry, facebook_scratch *scratch,
+                            facebook_parse_input *input) {
+    const posting_content_state *content = facebook_read_content(evview);
+    if (!posting_content_lookup(content, entry->pub_id, &scratch->view_room)) return;
+    input->is_moved = !posting_content_place_held(content, entry->pub_id);
+    if (!input->is_moved) input->page = posting_content_find_route_id(&scratch->view_room, EDITORIAL_ROUTE_ID_PAGE);
+}
+
 void facebook_on_outcall_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event,
                                   ev_out *evout) {
     const facebook_book *book = facebook_read_book(evview);
@@ -279,6 +287,7 @@ void facebook_on_outcall_answered(const ev_view *evview, const ev_head *head, co
     fill_parse_input(evview, entry, event, &input);
     fill_send_photo_fallback(evview, entry, scratch, &input);
     fill_check_expect(evview, entry, scratch, &input);
+    fill_asked_page(evview, entry, scratch, &input);
     facebook_parse_answer(&input, &scratch->parse, &scratch->parsed);
     emit_fb_refusal(evout, entry, scratch);
     (void)facebook_emit_result(evout, &scratch->parsed.result);

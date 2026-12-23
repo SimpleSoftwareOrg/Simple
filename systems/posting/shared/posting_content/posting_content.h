@@ -127,8 +127,17 @@ typedef struct posting_content_view {
     posting_content_route_ids route_ids;
     uint8_t place_moved;
     uint8_t message_moved;
-    uint8_t reserved[6];
+    uint8_t account;
+    uint8_t is_written;
+    uint8_t reserved[4];
 } posting_content_view;
+
+typedef struct posting_content_busy {
+    uint32_t scheduled;
+    uint32_t under_way;
+    uint32_t live;
+    uint8_t first_post[EDITORIAL_ID_BYTES];
+} posting_content_busy;
 
 typedef struct posting_content_pictures {
     uint8_t named;
@@ -163,6 +172,8 @@ bool posting_content_post_hash(const posting_content_state *state, const uint8_t
                                uint32_t revision, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
 bool posting_content_approval_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                  posting_content_approval *out);
+const posting_route_ids *posting_content_sent_place(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+bool posting_content_is_beside_live(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_content_place_held(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 const uint8_t *posting_content_unclear_pub(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                            uint32_t revision);
@@ -185,6 +196,7 @@ posting_pictures_why posting_content_pictures_check(const posting_content_state 
                                                     ev_bytes tail);
 bool posting_content_picture_out(const posting_content_state *state, const posting_content_picture *picture,
                                  posting_route_address *dest);
+posting_content_busy posting_content_busy_of(const posting_content_state *state, uint8_t channel);
 uint8_t posting_content_role_of(const posting_content_state *state, uint32_t person);
 
 #endif

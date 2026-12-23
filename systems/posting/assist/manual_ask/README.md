@@ -12,7 +12,7 @@ Tool indices live at `8..11` directly after `desk_setup`'s `3..7` (`desk_ask` us
 | Index | Tool | Action | Purpose |
 |---:|---|---|---|
 | 8 | `posting_manual_list` | `manual_list` | Lists waiting manual packs oldest first (max 16 per page, no text). |
-| 9 | `posting_manual_pack` | `manual_pack` | Returns approved text by blob reference, images, checklist, site name, and due time. Refuses with `bad_content` when the approval no longer holds or a picture is missing its address. |
+| 9 | `posting_manual_pack` | `manual_pack` | Returns the approved text, also as a blob reference, the character limits, images, checklist, site name, and due time. Refuses with `bad_content` when the approval no longer holds or a picture is missing its address. |
 | 10 | `posting_manual_posted` | `manual_posted` | Records a live `https://` URL and emits `assist.manual_link_recorded`. |
 | 11 | `posting_manual_skip` | `manual_skip` | Closes an open pack with `close_reason` `1..5` and emits `assist.manual_closed`. |
 
@@ -41,8 +41,10 @@ All replies are compact JSON encoded through `lib/view/rows`.
 - `manual_list`: `{"status":"ok","total":N,"offset":O,"items":[{"pub_id":"...","post_id":"...","channel":C,
   "revision":R,"due_utc":T,"attempt":A,"alerted":true|false}]}`.
 - `manual_pack`: `{"status":"ok","pub_id":"...","post_id":"...","channel":C,"site":"...","revision":R,
-  "due_utc":T,"approval_hash":"...","text_hash":"...","text_bytes":B,"images":[{"variant":"...","url":"..."}],
-  "checklist":[...]}`. When `text_bytes > 0`, emits `io.blob_part` and `io.blob_close`; text is never inline.
+  "due_utc":T,"approval_hash":"...","text_hash":"...","text_bytes":B,"title_max_chars":H,"text_max_chars":L,
+  "images":[{"variant":"...","url":"..."}],"checklist":[...]}`. When `text_bytes > 0`, emits `io.blob_part` and `io.blob_close`,
+  and after the JSON the answer holds a line `text:` and then the text as it was approved, to copy from. `H` and `L` are the
+  channel's limits from its description; 0 says that the description sets none.
 - `manual_posted`: `{"status":"ok","duplicate":false|true,"pub_id":"...","url":"..."}`.
   Repeating the exact same address acknowledges with `duplicate:true` and emits no link event.
   A different address on a linked pack returns `already_posted`.

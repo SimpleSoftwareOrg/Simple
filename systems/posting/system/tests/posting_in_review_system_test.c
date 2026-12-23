@@ -241,6 +241,8 @@ static void t_in_review_a_refused_deletion_stays_told_until_a_person_ends_it(cte
 static void t_in_review_a_person_who_still_sees_the_post_closes_nothing(ctest_t *test) {
     review_withdrawn_then_found(test, 503, "{}");
     CHECK(test, !review_resolve(test, ",\"outcome\":\"online\""));
+    CHECK(test, approval_kit_says("Nothing changed. The channel's answer to the deletion of this message was lost."));
+    CHECK(test, approval_kit_says("if the message is still there, delete it by hand on the channel, then call withdraw."));
     CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Own words\""));
     CHECK(test, approval_kit_says("if the old message is still there, delete it by hand, then call withdraw"));
     review_alert_stays(test, "alert kind=unknown_gave_up");

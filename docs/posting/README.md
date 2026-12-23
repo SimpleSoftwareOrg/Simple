@@ -20,6 +20,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 9. [verifier-options.md](verifier-options.md) — verifier deployment options, work independent of the choice, and owner questions.
 10. [image-facts.md](image-facts.md) — image fact needs, options, approval hash effects, and owner questions.
 11. [operate.md](operate.md) — operator guide for posting, the desk, and the inbox as built today.
+12. [rollback.md](rollback.md) — which older builds must never run again while a channel is on, and why.
 
 ## Glossary
 

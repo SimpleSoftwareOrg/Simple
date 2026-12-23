@@ -184,12 +184,20 @@ static bool read_error_code(const jpull_tok_t *tok, facebook_error_info *info) {
     return true;
 }
 
+static bool read_error_subcode(const jpull_tok_t *tok, facebook_error_info *info) {
+    if (info->has_subcode || tok->kind != JP_NUMBER || tok->overlong) return false;
+    info->has_subcode = true;
+    return facebook_pull_read_u32(tok->text, &info->subcode);
+}
+
 static bool read_error_field(facebook_parse_work *work, core_str_t key, facebook_error_info *info) {
     bool is_code = key_equals(key, "code");
+    bool is_subcode = key_equals(key, "error_subcode");
     bool is_message = key_equals(key, "message");
     jpull_tok_t tok;
     if (jpull_next(&work->pull, &tok) == JP_ERROR) return false;
     if (is_code) return read_error_code(&tok, info);
+    if (is_subcode) return read_error_subcode(&tok, info);
     if (is_message) {
         if (info->has_message || tok.kind != JP_STRING) return false;
         info->has_message = true;

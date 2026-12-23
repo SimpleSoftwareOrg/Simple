@@ -11,7 +11,7 @@ static const uint8_t *unclear_pub(const posting_ask_run *run, const uint8_t post
     uint32_t count = publications_count(run->facts.pubs);
     for (uint32_t index = 0; index < count; index++) {
         const publications_record *record = publications_at(run->facts.pubs, index);
-        if (!is_of_post(record, post_id) || !publications_unclear(record)) continue;
+        if (!is_of_post(record, post_id) || !pub_follow_is_unclear(run->facts.follow, record)) continue;
         if ((record->due_utc == 0) == is_change) return record->pub_id;
     }
     return NULL;

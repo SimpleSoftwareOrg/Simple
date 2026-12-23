@@ -49,6 +49,8 @@ static void t_missed_words_have_no_step_after_the_start(ctest_t *test) {
     CHECK(test, missed_words_over(POSTING_PHASE_AHEAD) == NULL);
     CHECK_EQ_STR(test, missed_words_over(POSTING_PHASE_BEGUN), "the event has begun, nothing to do");
     CHECK_EQ_STR(test, missed_words_over(POSTING_PHASE_OVER), "the event is over, nothing to do");
+    CHECK_EQ_STR(test, missed_words_unclear(false), "look whether this post is online and call resolve");
+    CHECK_EQ_STR(test, missed_words_unclear(true), "nothing yet: Simple is still looking whether the post is online");
 }
 
 CTEST_SUITE("missed_words",

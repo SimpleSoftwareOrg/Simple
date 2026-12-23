@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_POSTING_EDITORIAL_MISSED_WORDS_MISSED_WORDS_H
 #define SYSTEMS_POSTING_EDITORIAL_MISSED_WORDS_MISSED_WORDS_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
@@ -23,5 +24,6 @@ typedef struct missed_words_old {
 void missed_words_why(posting_view_buf *buf, uint8_t cause, uint32_t limit_s);
 void missed_words_not_sent(posting_view_buf *buf, const missed_words_old *old);
 const char *missed_words_over(uint8_t phase);
+const char *missed_words_unclear(bool looks);
 
 #endif

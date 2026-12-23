@@ -1,7 +1,8 @@
 # editorial.form_setup
 
-The `route_form` and `image_form` kinds of `posting_rule_set`: how the draft of one route looks, and the picture prefix of a channel.
-It has its own handler on `call_asked` of tool 18; `posting_setup` leaves these two kinds to it.
+The `route_form`, `image_form` and `test_account` kinds of `posting_rule_set`: how the draft of one route looks, the picture prefix of
+a channel, and which bot a Telegram channel posts with.
+It has its own handler on `call_asked` of tool 18; `posting_setup` leaves these three kinds to it.
 
 ## Arguments
 
@@ -12,8 +13,10 @@ It has its own handler on `call_asked` of tool 18; `posting_setup` leaves these 
 - `route_form` with `"enabled":false` removes the form and takes only `route_id` and `channel`.
 - `image_form`: `channel` 1..16 and `prefix`, at most 160 bytes; `""` clears it. A folder such as `as=jpeg/` stands before the
   picture's path; in `jpeg/*.jpeg` the `*` is that path. Any other `*` is refused.
+- `test_account`: `channel` 1..16 and `enabled`: true is the test bot (`TELEGRAM_BOT_TOKEN_TEST`), false the live bot
+  (`TELEGRAM_BOT_TOKEN`). A channel without this setting has the live bot. The same value again writes no new entry.
 
-It writes `editorial.route_form_set` or `editorial.image_form_set`, one `editorial.setup_audited` (setting kind 18) and one reply. The reply
+It writes `editorial.route_form_set`, `editorial.image_form_set` or `editorial.channel_account`, one `editorial.setup_audited` (setting kind 18) and one reply. The reply
 says in words what the next draft will look like, and how many drafts are written in the next seconds (`form_setup_ahead_words`, counted
 with `drafting_look_ahead`; nothing at 0). `posting_setup` prints both settings in `setup_show`, using `:words` from here.
 
@@ -25,6 +28,10 @@ with `drafting_look_ahead`; nothing at 0). `posting_setup` prints both settings 
 - `lang_two` that adds no language: one of the two must be `bg` and the other not.
 - When the channel is described: more pictures than it sends, fewer than it needs, or a text limit above its own (the caption limit when the
   form has a picture). A channel that is not described is not checked here; `approve` checks again.
+- `test_account` true for a channel described with another service, or with a mode other than API.
+- Another bot while posts of the channel are under way (`posting_content_busy_of`): waiting for their time, being sent, with a lost
+  answer, or online before the event. A written post without an event counts until it is withdrawn. The answer says how many and names
+  the first one. The mark is part of the place of a post, so an approval for one bot never holds for the other.
 
 ## Limits
 

@@ -28,6 +28,13 @@ static void write_event(json_writer_t *writer, core_str_t title, const gbp_civil
     json_w_end_object(writer); json_w_end_object(writer);
 }
 
+static void write_kind(json_writer_t *writer, const gbp_post_input *input, const gbp_civil *start_local,
+                       const gbp_civil *end_local) {
+    const char *kind = input->is_written != 0 ? "STANDARD" : "EVENT";
+    json_w_key(writer, core_str_from_cstr("topicType")); json_w_string(writer, core_str_from_cstr(kind));
+    if (input->is_written == 0) write_event(writer, input->title, start_local, end_local);
+}
+
 static void write_media(json_writer_t *writer, core_str_t url) {
     json_w_key(writer, core_str_from_cstr("media")); json_w_begin_array(writer);
     json_w_begin_object(writer); json_w_key(writer, core_str_from_cstr("mediaFormat"));
@@ -55,8 +62,8 @@ gbp_req_reason gbp_req_write_post_json(const gbp_post_input *input, const gbp_ci
     if (!json_w_init(&writer, out)) return GBP_REQ_BAD_ARG; json_w_begin_object(&writer);
     json_w_key(&writer, core_str_from_cstr("languageCode")); json_w_string(&writer, lang);
     write_summary(&writer, input->summary);
-    json_w_key(&writer, core_str_from_cstr("topicType")); json_w_string(&writer, core_str_from_cstr("EVENT"));
-    write_event(&writer, input->title, start_local, end_local); if (input->media_count == 1) write_media(&writer, input->media_url);
+    write_kind(&writer, input, start_local, end_local);
+    if (input->media_count == 1) write_media(&writer, input->media_url);
     if (input->cta_url.len > 0) write_cta(&writer, input->cta_url); json_w_end_object(&writer);
     return json_w_done(&writer) ? GBP_REQ_OK : GBP_REQ_TOO_LARGE;
 }

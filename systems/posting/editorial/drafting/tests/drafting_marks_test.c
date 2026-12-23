@@ -362,6 +362,56 @@ static void t_marks_tell_every_overtaken_send_over_the_ticks(ctest_t *test) {
     CHECK_EQ_U64(test, marks_told(test), 0u);
 }
 
+static uint32_t marks_set_status(ctest_t *test, uint8_t status, uint8_t reason) {
+    calendar_event_set event = {.start_utc = DRAFTING_BENCH_START_UTC + 86400, .brand = 1u, .status = status};
+    editorial_pub_attention told = {0};
+    const unsigned char *bytes;
+    uint32_t count;
+    uint32_t len = 0;
+    event.end_utc = event.start_utc + 3600;
+    drafting_bench_event_id(event.event_id, MARKS_FIRST_EVENT);
+    drafting_bench_forget();
+    CHECK_EQ_I64(test, drafting_bench_put_event(&event), EVTEST_OK);
+    count = drafting_bench_count(EDITORIAL_PUB_ATTENTION_NEEDED);
+    bytes = count == 0 ? NULL : drafting_bench_record(EDITORIAL_PUB_ATTENTION_NEEDED, 0u, &len);
+    if (bytes != NULL && len == sizeof told) memcpy(&told, bytes, sizeof told);
+    CHECK_EQ_U64(test, told.reason, count == 0 ? 0u : reason);
+    return count;
+}
+
+static void t_marks_tell_when_a_correction_lands_while_hidden(ctest_t *test) {
+    uint8_t first[EDITORIAL_ID_BYTES] = {0};
+    uint8_t second[EDITORIAL_ID_BYTES] = {0};
+    marks_open(test);
+    marks_approve(test, 0u);
+    marks_send(test, 0u, first);
+    CHECK_EQ_U64(test, marks_goes_live(test, first), 0u);
+    CHECK_EQ_U64(test, marks_set_status(test, DRAFTING_STATUS_HIDDEN, EDITORIAL_ATTENTION_EVENT_HIDDEN), 1u);
+    marks_edit(test, 0u);
+    marks_approve(test, 0u);
+    marks_send(test, 0u, second);
+    CHECK_EQ_U64(test, marks_told(test), 0u);
+    CHECK_EQ_U64(test, marks_goes_live(test, second), 1u);
+    CHECK_EQ_U64(test, marks_wake_s(), 1u);
+    CHECK_EQ_U64(test, marks_told(test), 1u);
+    CHECK_EQ_U64(test, marks_told(test), 0u);
+    CHECK_EQ_U64(test, marks_goes_live(test, second), 0u);
+}
+
+static void t_marks_tell_every_time_the_event_is_hidden(ctest_t *test) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES] = {0};
+    marks_open(test);
+    marks_approve(test, 0u);
+    marks_send(test, 0u, pub_id);
+    CHECK_EQ_U64(test, marks_goes_live(test, pub_id), 0u);
+    for (uint32_t round = 0; round < 2u; round++) {
+        CHECK_EQ_U64(test, marks_set_status(test, DRAFTING_STATUS_HIDDEN, EDITORIAL_ATTENTION_EVENT_HIDDEN), 1u);
+        CHECK_EQ_U64(test, marks_set_status(test, DRAFTING_STATUS_HIDDEN, EDITORIAL_ATTENTION_EVENT_HIDDEN), 0u);
+        CHECK(test, marks_set_status(test, DRAFTING_STATUS_PUBLISHED, EDITORIAL_ATTENTION_EVENT_CHANGED) > 0u);
+        CHECK_EQ_U64(test, marks_set_status(test, DRAFTING_STATUS_PUBLISHED, EDITORIAL_ATTENTION_EVENT_CHANGED), 0u);
+    }
+}
+
 CTEST_SUITE("drafting_marks",
             {"a_moved_clock_reaches_all_eighty", t_a_moved_clock_reaches_all_eighty},
             {"a_moved_clock_reaches_eighty_edited_drafts", t_a_moved_clock_reaches_eighty_edited_drafts},
@@ -374,4 +424,6 @@ CTEST_SUITE("drafting_marks",
             {"tell_when_a_new_draft_came_before_the_answer", t_marks_tell_when_a_new_draft_came_before_the_answer},
             {"tell_when_the_event_changes_while_a_correction_waits", t_marks_tell_when_the_event_changes_while_a_correction_waits},
             {"stay_quiet_when_nothing_overtook_it", t_marks_stay_quiet_when_nothing_overtook_it},
-            {"tell_every_overtaken_send_over_the_ticks", t_marks_tell_every_overtaken_send_over_the_ticks})
+            {"tell_every_overtaken_send_over_the_ticks", t_marks_tell_every_overtaken_send_over_the_ticks},
+            {"tell_when_a_correction_lands_while_hidden", t_marks_tell_when_a_correction_lands_while_hidden},
+            {"tell_every_time_the_event_is_hidden", t_marks_tell_every_time_the_event_is_hidden})

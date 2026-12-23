@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "systems/posting/editorial/edit_fact/edit_fact.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/posting_length/posting_length.h"
 #include "systems/posting/shared/posting_utf8/posting_utf8.h"
@@ -154,40 +155,6 @@ void posting_ask_on_call_asked(const ev_view *view, const ev_head *head, const c
     dispatch_call(view, &run, &work);
 }
 
-static bool edit_blob_matches(const unsigned char *blob, uint32_t blob_bytes,
-                              const editorial_posting_edit_blob *event, uint8_t *out_reason) {
-    uint8_t digest[SHA256_BYTES];
-    if (event->text_bytes == 0) {
-        if (!sha256_of("", 0, digest) || memcmp(digest, event->blob_hash, SHA256_BYTES) != 0) {
-            *out_reason = POSTING_REASON_BLOB_MISMATCH;
-            return false;
-        }
-        return true;
-    }
-    if (blob == NULL || blob_bytes != event->text_bytes) {
-        *out_reason = POSTING_REASON_BLOB_MISSING;
-        return false;
-    }
-    if (!sha256_of(blob, blob_bytes, digest) || memcmp(digest, event->blob_hash, SHA256_BYTES) != 0) {
-        *out_reason = POSTING_REASON_BLOB_MISMATCH;
-        return false;
-    }
-    return true;
-}
-
-void posting_ask_copy_identity(editorial_post_drafted *dst, const posts_entry *entry) {
-    memcpy(dst->post_id, entry->post_id, EDITORIAL_ID_BYTES);
-    memcpy(dst->event_id, entry->event_id, EDITORIAL_ID_BYTES);
-    dst->event_start_utc = entry->event_start_utc;
-    dst->channel = entry->channel;
-    dst->brand = entry->brand;
-    dst->kind = entry->kind;
-    dst->lang[0] = entry->lang[0];
-    dst->lang[1] = entry->lang[1];
-    dst->origin = EDITORIAL_ORIGIN_PERSON;
-    memcpy(dst->source_hash, entry->source_hash, EDITORIAL_HASH_BYTES);
-}
-
 static void note_facts_of_today(const posting_ask_run *run, const posts_entry *entry, editorial_post_drafted *fact) {
     draft_form_aim aim = {.content = run->facts.content, .channel = entry->channel, .lang = {entry->lang[0], entry->lang[1]}};
     const drafting_event *event = drafting_event_find(run->facts.drafting, entry->event_id);
@@ -200,7 +167,7 @@ static void build_edit_req(const posting_ask_run *run, const editorial_posting_e
     posts_draft_req *req = &run->scratch->draft_req;
     approval_words_post post = posting_ask_words_post(run, entry);
     memset(req, 0, sizeof *req);
-    posting_ask_copy_identity(&req->fact, entry);
+    edit_fact_copy_identity(&req->fact, entry);
     note_facts_of_today(run, entry, &req->fact);
     req->fact.event_start_utc = approval_words_start(&post);
     req->fact.revision = event->revision;
@@ -211,15 +178,6 @@ static void build_edit_req(const posting_ask_run *run, const editorial_posting_e
     req->text = text;
     req->actor = POSTS_ACTOR_PERSON;
     req->corrects_live = posting_ask_online(run, entry) != NULL ? 1u : 0u;
-}
-
-_Static_assert(offsetof(editorial_draft_wanted, actor) == sizeof(editorial_post_drafted),
-               "editorial_draft_wanted starts with editorial_post_drafted");
-
-void posting_ask_pack_edit(editorial_draft_wanted *wanted, const editorial_post_drafted *fact) {
-    memset(wanted, 0, sizeof *wanted);
-    memcpy(wanted, fact, sizeof *fact);
-    wanted->actor = POSTS_ACTOR_PERSON;
 }
 
 static bool leave_approval(const posting_ask_run *run, const posts_entry *entry) {
@@ -235,7 +193,7 @@ static void emit_edit_ok(const posting_ask_run *run, const editorial_posting_edi
     unsigned char *tail;
     posting_ask_answer_spec spec;
     if (!leave_approval(run, entry)) return;
-    posting_ask_pack_edit(&wanted, &run->scratch->draft_fact);
+    edit_fact_pack(&wanted, &run->scratch->draft_fact);
     tail = posting_ask_emit_edit_wanted(run->out, &wanted, event->text_bytes);
     if (tail == NULL) return;
     if (event->text_bytes > 0) memcpy(tail, text, event->text_bytes);
@@ -298,7 +256,7 @@ void posting_ask_on_posting_edit_blob(const ev_view *view, const ev_head *head,
         return;
     }
     if (event->text_bytes > 0) blob = ev_view_blob(view, event->blob_hash, &blob_bytes);
-    if (!edit_blob_matches(blob, blob_bytes, event, &reason)) {
+    if (!edit_fact_text_matches(blob, blob_bytes, event, &reason)) {
         posting_ask_refuse(&run, event->post_id, POSTING_OUTCOME_REFUSED, reason);
         return;
     }

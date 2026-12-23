@@ -4,6 +4,7 @@ c_library(
     name = "posting_phase",
     srcs = ["src/posting_phase.c"],
     headers = ["posting_phase.h"],
+    exported_deps = ["//systems/posting/shared/posting_approval:posting_approval"],
     visibility = ["PUBLIC"],
 )
 

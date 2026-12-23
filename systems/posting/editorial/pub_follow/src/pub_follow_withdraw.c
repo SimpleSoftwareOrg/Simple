@@ -103,11 +103,30 @@ static void pub_follow_take_down(const ev_view *view, ev_out *out, const editori
     pub_follow_emit_withdraw_alert(view, out, record, reason);
 }
 
+static uint8_t refused_reason(const ev_view *view, const pub_follow_action *action) {
+    bool is_known = publications_by_id(pub_follow_read_publications(view), action->old_pub_id) != NULL;
+    if (is_known && !pub_follow_place_holds(view, action)) return pub_follow_reason_of(action->operation, PUB_FOLLOW_HOLD_PLACE);
+    if (is_known && !pub_follow_channel_can(view, action)) return pub_follow_reason_of(action->operation, PUB_FOLLOW_HOLD_CHANNEL);
+    return action->operation == CHANNELS_OP_DELETE ? EDITORIAL_FOLLOW_ALERT_FAILED : EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED;
+}
+
+static bool pub_follow_tell_again(const ev_view *view, ev_out *out, const publications_record *record) {
+    const pub_follow_state *follow = pub_follow_read_follow(view);
+    const pub_follow_action *action = pub_follow_action_for(follow, record->pub_id, record->channel);
+    const bool is_given_up = pub_follow_deletion_refused(follow, record->pub_id, record->channel);
+    if (!pub_follow_waits_for_a_person(follow, record->pub_id, record->channel)) return false;
+    if (!is_given_up && !pub_follow_left_to_person(action)) return false;
+    pub_follow_emit_withdraw_alert(view, out, record,
+                                   is_given_up && !pub_follow_is_settled(action) ? refused_reason(view, action) : action->reason);
+    return true;
+}
+
 static void pub_follow_withdraw_record(const ev_view *view, ev_out *out, const editorial_post_withdrawn *event,
                                        const publications_record *record) {
     pub_follow_message message = {.record = record};
     if (record->state != EDITORIAL_PUB_LIVE_STATE) return;
     if (memcmp(record->post_id, event->post_id, EDITORIAL_ID_BYTES) != 0) return;
+    if (pub_follow_tell_again(view, out, record)) return;
     message.remote = publications_remote_id(pub_follow_read_publications(view), record);
     pub_follow_take_down(view, out, event, &message);
 }
@@ -161,32 +180,28 @@ void pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *eve
     }
 }
 
-static void pub_follow_close_replaced(const ev_view *view, const editorial_pub_live *event, ev_out *out) {
+static bool pub_follow_close_replaced(const ev_view *view, const editorial_pub_live *event, ev_out *out) {
     const pub_follow_state *follow = pub_follow_read_follow(view);
     const pub_follow_action *action;
     editorial_pub_follow_closed closed;
-    if (follow == NULL) return;
+    bool is_overtaken;
+    if (follow == NULL) return false;
     action = pub_follow_action_for(follow, event->pub_id, event->channel);
-    if (action == NULL || action->operation != CHANNELS_OP_EDIT) return;
+    if (action == NULL || action->operation != CHANNELS_OP_EDIT) return false;
+    is_overtaken = pub_follow_is_overtaken(follow, action, pub_follow_live_remote(view, event));
     memset(&closed, 0, sizeof closed);
-    memcpy(closed.pub_id, action->old_pub_id, EDITORIAL_ID_BYTES);
+    memcpy(closed.pub_id, is_overtaken ? action->pub_id : action->old_pub_id, EDITORIAL_ID_BYTES);
     memcpy(closed.post_id, action->post_id, EDITORIAL_ID_BYTES);
     closed.channel = action->channel;
     closed.reason = EDITORIAL_FOLLOW_CLOSED_SUPERSEDED;
     (void)pub_follow_emit_pub_follow_closed(out, &closed);
+    return is_overtaken;
 }
 
 void pub_follow_on_pub_live(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out) {
     if (event == NULL) return;
-    pub_follow_close_replaced(view, event, out);
+    if (pub_follow_close_replaced(view, event, out)) return;
     pub_follow_tell_late(view, head, event, out);
-}
-
-static uint8_t refused_reason(const ev_view *view, const pub_follow_action *action) {
-    bool is_known = publications_by_id(pub_follow_read_publications(view), action->old_pub_id) != NULL;
-    if (is_known && !pub_follow_place_holds(view, action)) return pub_follow_reason_of(action->operation, PUB_FOLLOW_HOLD_PLACE);
-    if (is_known && !pub_follow_channel_can(view, action)) return pub_follow_reason_of(action->operation, PUB_FOLLOW_HOLD_CHANNEL);
-    return action->operation == CHANNELS_OP_DELETE ? EDITORIAL_FOLLOW_ALERT_FAILED : EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED;
 }
 
 static void pub_follow_emit_failed_alert(const ev_view *view, ev_out *out, const pub_follow_action *action,

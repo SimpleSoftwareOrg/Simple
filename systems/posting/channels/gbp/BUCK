@@ -35,6 +35,7 @@ c_library(
         "src/gbp_parse_error.c",
         "src/gbp_parse_event.c",
         "src/gbp_parse_json.c",
+        "src/gbp_parse_place.c",
         "src/gbp_parse_verdict.c",
     ],
     headers = [
@@ -93,6 +94,7 @@ c_library(
         "//systems/posting/channels/chan_sends:kit",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [
@@ -220,4 +222,16 @@ c_test(
     name = "gbp_request_named_test",
     srcs = ["tests/gbp_request_named_test.c"],
     deps = [":req_bench"],
+)
+
+c_test(
+    name = "gbp_parse_place_test",
+    srcs = ["tests/gbp_parse_place_test.c"],
+    deps = [":parse_bench"],
+)
+
+c_test(
+    name = "gbp_parse_own_test",
+    srcs = ["tests/gbp_parse_own_test.c"],
+    deps = [":parse_bench"],
 )

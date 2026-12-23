@@ -135,6 +135,18 @@ static void t_lost_words_settle_a_lost_answer_first(ctest_t *test) {
     CHECK(test, lost_words_next(&lost_content, lost_post, EDITORIAL_POST_STALE_STATE).pub_id == NULL);
 }
 
+static void t_lost_words_replace_a_post_the_channel_cannot_change(ctest_t *test) {
+    lost_open(0);
+    lost_content.posts[0].channel = 1;
+    lost_content.posts[0].older_live = 1;
+    lost_content.channels[0] = (posting_content_channel){.has_desc = 1, .desc = {.flags = EDITORIAL_CHAN_CAN_DELETE, .mode = EDITORIAL_MODE_API}};
+    lost_event(1800093600);
+    lost_content.events[0].status = POSTING_CONTENT_STATUS_PUBLISHED;
+    CHECK(test, lost_step(EDITORIAL_POST_APPROVED_STATE, "withdraw",
+                          "call withdraw (if an alert then says that the old post is still online, do what it says first), then edit"));
+    CHECK(test, lost_step(EDITORIAL_POST_DRAFT, "withdraw", "if its text is right, reject the new one"));
+}
+
 static void t_lost_words_ask_for_a_missing_number_first(ctest_t *test) {
     lost_words_step step;
     lost_open(LOST_MOVED);
@@ -151,6 +163,7 @@ static void t_lost_words_ask_for_a_missing_number_first(ctest_t *test) {
 }
 
 CTEST_SUITE("lost_words",
+            {"replace_a_post_the_channel_cannot_change", t_lost_words_replace_a_post_the_channel_cannot_change},
             {"ask_for_a_missing_number_first", t_lost_words_ask_for_a_missing_number_first},
             {"lead_a_draft_of_another_date_to_edit", t_lost_words_lead_a_draft_of_another_date_to_edit},
             {"settle_a_lost_answer_first", t_lost_words_settle_a_lost_answer_first},

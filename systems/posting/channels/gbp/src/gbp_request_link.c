@@ -1,6 +1,7 @@
 #include "systems/posting/channels/gbp/src/gbp_request_part.h"
 
 gbp_req_reason gbp_req_add_button(posting_content_button *button, const posting_content_view *item, gbp_post_input *input) {
+    if (item->is_written != 0) return GBP_REQ_OK;
     core_str_t base = posting_content_find_route_id(item, EDITORIAL_ROUTE_ID_OTHER);
     posting_content_button_of(base, item->event_slug, button);
     if (button->status == POSTING_CONTENT_BUTTON_NONE) return GBP_REQ_OK;

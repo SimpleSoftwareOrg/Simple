@@ -54,6 +54,16 @@ void posting_content_book_on_rstory(void *raw, const ev_head *head, const editor
     pc_note_changes(state, head->time_us);
 }
 
+void posting_content_book_on_account(void *raw, const ev_head *head, const editorial_channel_account *event) {
+    posting_content_state *state = raw;
+    if (!pc_all_zero(event->reserved, sizeof event->reserved) ||
+        !posting_route_take_account(&state->places, event->channel, event->account)) {
+        pc_bump_unapplied(state);
+        return;
+    }
+    pc_note_changes(state, head->time_us);
+}
+
 void posting_content_book_on_rform(void *raw, const ev_head *head, const editorial_route_form_set *event) {
     posting_content_state *state = raw;
     posting_route_form form;

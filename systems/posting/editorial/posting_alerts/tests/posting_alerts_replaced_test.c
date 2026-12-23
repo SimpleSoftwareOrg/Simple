@@ -38,6 +38,20 @@ static void t_replaced_alert_stays_when_nothing_took_its_place(ctest_t *test) {
     CHECK_EQ_U64(test, replaced_alert_open_after(test, EDITORIAL_FOLLOW_CLOSED_WITHDRAWN), 1);
 }
 
+static void t_replaced_alert_of_a_lost_answer_closes_when_its_message_is_gone(ctest_t *test) {
+    editorial_pub_follow_closed closed = {.channel = REPLACED_ALERT_CHANNEL, .reason = EDITORIAL_FOLLOW_CLOSED_WITHDRAWN, .pub_id = {0x30u},
+                                          .post_id = {0x10u}};
+    editorial_pub_waits_person wait = {.reason = EDITORIAL_WAIT_UNKNOWN, .channel = REPLACED_ALERT_CHANNEL, .pub_id = {0x31u}};
+    posting_alerts_init(&replaced_alert_state);
+    replaced_alert_fold(test, EDITORIAL_PUB_WAITS_PERSON, sizeof wait, &wait);
+    wait.pub_id[0] = closed.pub_id[0];
+    replaced_alert_fold(test, EDITORIAL_PUB_WAITS_PERSON, sizeof wait, &wait);
+    CHECK_EQ_U64(test, posting_alerts_active(&replaced_alert_state), 2);
+    replaced_alert_fold(test, EDITORIAL_PUB_FOLLOW_CLOSED, sizeof closed, &closed);
+    CHECK_EQ_U64(test, posting_alerts_active(&replaced_alert_state), 1);
+}
+
 CTEST_SUITE("posting_alerts_replaced",
             {"closes_when_a_newer_version_took_its_place", t_replaced_alert_closes_when_a_newer_version_took_its_place},
-            {"stays_when_nothing_took_its_place", t_replaced_alert_stays_when_nothing_took_its_place})
+            {"stays_when_nothing_took_its_place", t_replaced_alert_stays_when_nothing_took_its_place},
+            {"of_a_lost_answer_closes_when_its_message_is_gone", t_replaced_alert_of_a_lost_answer_closes_when_its_message_is_gone})

@@ -32,7 +32,8 @@ typedef struct gbp_request_work {
     uint8_t account_len;
     uint8_t location_len;
     uint8_t has_cta;
-    uint8_t reserved[3];
+    uint8_t is_written;
+    uint8_t reserved[2];
     posting_content_button button;
     char account_id[64];
     char location_id[64];

@@ -81,26 +81,41 @@ static void parse_driver_failure(const facebook_parse_input *input, facebook_par
 
 static bool is_rate_error(uint32_t code) {
     return code == FACEBOOK_ERR_RATE_APP || code == FACEBOOK_ERR_RATE_USER || code == FACEBOOK_ERR_RATE_PAGE ||
-           code == FACEBOOK_ERR_RATE_CUSTOM;
+           code == FACEBOOK_ERR_RATE_CUSTOM || code == FACEBOOK_ERR_RATE_PAGE_CALLS;
 }
 
-static bool is_missing_right(uint32_t code) {
-    return code == FACEBOOK_ERR_PERMISSION || (code >= FACEBOOK_ERR_PERM_FIRST && code <= FACEBOOK_ERR_PERM_LAST);
+static bool is_missing_right(const facebook_error_info *info) {
+    if (info->code == FACEBOOK_ERR_API_UNKNOWN_1) return info->subcode == FACEBOOK_SUBCODE_NO_PAGE_RIGHT;
+    return info->code == FACEBOOK_ERR_CAPABILITY || info->code == FACEBOOK_ERR_PERMISSION ||
+           (info->code >= FACEBOOK_ERR_PERM_FIRST && info->code <= FACEBOOK_ERR_PERM_LAST);
+}
+
+static bool is_bad_token(uint32_t code) {
+    return code == FACEBOOK_ERR_TOKEN || code == FACEBOOK_ERR_SESSION || code == FACEBOOK_ERR_SIGNATURE;
+}
+
+static bool is_refused_content(uint32_t code) {
+    static const uint32_t refused[] = {FACEBOOK_ERR_PARAM, FACEBOOK_ERR_IMAGE, FACEBOOK_ERR_POLICY, FACEBOOK_ERR_DUPLICATE,
+                                       FACEBOOK_ERR_LINK};
+    for (size_t index = 0; index < sizeof refused / sizeof refused[0]; index++) {
+        if (code == refused[index]) return true;
+    }
+    return false;
 }
 
 static bool changes_a_post(uint16_t operation) {
     return operation == CHANNELS_OP_EDIT || operation == CHANNELS_OP_DELETE;
 }
 
-static uint8_t classify_error_code(uint32_t code, const facebook_parse_input *input, uint32_t *wait_s) {
+static uint8_t classify_error_code(const facebook_error_info *info, const facebook_parse_input *input, uint32_t *wait_s) {
     *wait_s = 0u;
-    if (code == FACEBOOK_ERR_TOKEN) return OUTCALL_OUTCOME_UNAUTHORIZED;
-    if (is_missing_right(code)) return changes_a_post(input->operation) ? OUTCALL_OUTCOME_REFUSED : OUTCALL_OUTCOME_UNAUTHORIZED;
-    if (is_rate_error(code)) {
+    if (is_bad_token(info->code)) return OUTCALL_OUTCOME_UNAUTHORIZED;
+    if (is_missing_right(info)) return changes_a_post(input->operation) ? OUTCALL_OUTCOME_REFUSED : OUTCALL_OUTCOME_UNAUTHORIZED;
+    if (is_rate_error(info->code)) {
         *wait_s = clamp_wait(input->retry_after_s, true);
         return OUTCALL_OUTCOME_LIMITED;
     }
-    if (code == FACEBOOK_ERR_PARAM || code == FACEBOOK_ERR_POLICY) return OUTCALL_OUTCOME_REFUSED;
+    if (is_refused_content(info->code)) return OUTCALL_OUTCOME_REFUSED;
     return OUTCALL_OUTCOME_UNKNOWN;
 }
 
@@ -109,7 +124,7 @@ static void finish_4xx(const facebook_parse_input *input, const facebook_error_i
     uint32_t wait_s = 0u;
     uint8_t outcome;
     copy_error_info(info, reply);
-    outcome = classify_error_code(info->code, input, &wait_s);
+    outcome = classify_error_code(info, input, &wait_s);
     if (outcome == OUTCALL_OUTCOME_UNKNOWN) mark_check_unsure(input, reply);
     finish_result(input, outcome, wait_s, reply);
 }
@@ -140,6 +155,16 @@ static void parse_5xx(const facebook_parse_input *input, facebook_parse_work *wo
     finish_result(input, OUTCALL_OUTCOME_UNKNOWN, input->retry_after_s, reply);
 }
 
+static bool answers_for_the_page(const facebook_parse_input *input, facebook_parse_output *reply) {
+    core_str_t named = {reply->done_arg.remote_id, reply->done_arg.remote_id_bytes};
+    bool is_check = input->operation == CHANNELS_OP_CHECK;
+    if (facebook_is_post_of(named, input->page) && !(is_check && input->is_moved)) return true;
+    memset(reply->done_arg.remote_id, 0, sizeof reply->done_arg.remote_id);
+    reply->done_arg.remote_id_bytes = 0u;
+    mark_check_unsure(input, reply);
+    return is_check;
+}
+
 static void parse_2xx(const facebook_parse_input *input, facebook_parse_work *work, facebook_parse_output *reply) {
     bool parsed = false;
     reply->done_arg.flags = CHANNELS_DONE_FLAG_EXCHANGED;
@@ -152,6 +177,7 @@ static void parse_2xx(const facebook_parse_input *input, facebook_parse_work *wo
         parsed = facebook_parse_check_ok(work, input, &reply->done_arg);
     }
     if (!parsed) mark_check_unsure(input, reply);
+    else parsed = answers_for_the_page(input, reply);
     finish_result(input, parsed ? OUTCALL_OUTCOME_OK : OUTCALL_OUTCOME_BAD_ANSWER, 0u, reply);
 }
 

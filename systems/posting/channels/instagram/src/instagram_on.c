@@ -17,9 +17,9 @@ static instagram_parse_work *parse_work_of(ev_out *out) {
 }
 
 uint32_t instagram_refuse_code(instagram_refuse_reason reason) {
-    static const uint8_t CODE_MAP[INSTAGRAM_REFUSE_STORY_MANY_IMAGES + 1u] = {
-        0u, 4u, 1u, 2u, 2u, 2u, 3u, 3u, 3u, 4u, 3u, 2u, 2u, 2u, 3u, 5u, 6u};
-    if ((uint32_t)reason > (uint32_t)INSTAGRAM_REFUSE_STORY_MANY_IMAGES) return CHANNELS_REFUSE_CONTENT_MISSING;
+    static const uint8_t CODE_MAP[INSTAGRAM_REFUSE_BAD_USER_ID + 1u] = {
+        0u, 4u, 1u, 2u, 2u, 2u, 3u, 3u, 3u, 4u, 3u, 2u, 2u, 2u, 3u, 5u, 6u, 4u};
+    if ((uint32_t)reason > (uint32_t)INSTAGRAM_REFUSE_BAD_USER_ID) return CHANNELS_REFUSE_CONTENT_MISSING;
     return CODE_MAP[reason];
 }
 
@@ -165,6 +165,12 @@ static uint8_t media_count_for(const ev_view *evview, const instagram_call_recor
     return count <= INSTAGRAM_CAROUSEL_MAX ? count : 0;
 }
 
+static uint8_t place_is_moved(const ev_view *evview, const instagram_call_record *row, instagram_parse_work *work) {
+    const posting_content_state *content = instagram_read_content(evview);
+    if (row->operation != CHANNELS_OP_CHECK || !posting_content_lookup(content, row->pub_id, &work->view_room)) return 0;
+    return posting_content_place_held(content, row->pub_id) ? 0u : 1u;
+}
+
 static void instagram_on_answered_answer(ev_out *evout, const instagram_call_record *row,
                                          instagram_parse_input *input, instagram_parse_work *work) {
     instagram_parse_answer(input, &work->outcome);
@@ -187,6 +193,7 @@ void instagram_on_answered(const ev_view *evview, const ev_head *head, const out
     input = (instagram_parse_input){.record = row, .event = event, .scratch = raw_scratch,
                                     .body = body_of(evview, event)};
     input.media_count = media_count_for(evview, row, work);
+    input.is_moved = place_is_moved(evview, row, work);
     input.target = calls->target.has_target != 0 ? &calls->target
                                                  : fill_ig_check_target(evview, row, work, &target_room);
     instagram_on_answered_answer(evout, row, &input, work);

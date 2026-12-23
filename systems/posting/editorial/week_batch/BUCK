@@ -14,6 +14,7 @@ c_library(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posts:posts",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )

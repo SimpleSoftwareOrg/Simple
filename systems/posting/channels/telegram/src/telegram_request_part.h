@@ -25,7 +25,8 @@ typedef struct telegram_req_plan {
     uint16_t operation;
     uint8_t method_code;
     uint8_t has_photo;
-    uint8_t reserved[4];
+    uint8_t account;
+    uint8_t reserved[3];
 } telegram_req_plan;
 
 bool telegram_req_write_body(const telegram_req_plan *plan, telegram_req_work *work, uint32_t *refuse_reason);

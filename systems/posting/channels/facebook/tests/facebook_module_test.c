@@ -81,7 +81,7 @@ static void t_module_leaves_a_message_of_another_place_alone(ctest_t *test) {
         const unsigned char *payload = NULL;
         CHECK(test, bench_open());
         load_send_view(FX_PAGE_ID, "Approved text", 1u);
-        if (is_moved) bench_content()->posts[0].place_order = 2000u;
+        if (is_moved) bench_content()->pubs[1].sent.place.items[0].value[0] ^= 1;
         CHECK(test, bench_step_go(&change_go, NULL));
         CHECK_EQ_U64(test, bench_out_count(), 1);
         CHECK(test, bench_out_at(0, &head, &payload));

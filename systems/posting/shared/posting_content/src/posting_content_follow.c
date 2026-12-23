@@ -7,14 +7,21 @@
 
 _Static_assert(EDITORIAL_FOLLOW_CHANNELS_MAX == EDITORIAL_CHANNELS_MAX, "a follow-up names any channel of the catalog");
 
+static bool is_change_of_a_message(const posting_content_state *state, uint32_t slot) {
+    return slot != PC_NO_SLOT && state->pubs[slot].due_utc == 0 && state->pubs[slot].remote_id_bytes > 0;
+}
+
 void posting_content_book_on_closed(void *raw, const ev_head *head, const editorial_pub_follow_closed *event) {
     posting_content_state *state = raw;
     uint32_t slot;
     (void)head;
-    if (event->reason != EDITORIAL_FOLLOW_CLOSED_WITHDRAWN) return;
     slot = pc_find_pub(state, event->pub_id);
-    if (slot != PC_NO_SLOT) state->pubs[slot].is_closed = 1;
-    posting_book_note_told_gone(state->posts, event->post_id);
+    if (event->reason != EDITORIAL_FOLLOW_CLOSED_WITHDRAWN) {
+        if (!is_change_of_a_message(state, slot)) return;
+    } else {
+        if (slot != PC_NO_SLOT) state->pubs[slot].is_closed = 1;
+        posting_book_note_told_gone(state->posts, event->post_id);
+    }
     posting_book_take_offline(state->posts, state->pubs, event->post_id, slot == PC_NO_SLOT ? 0 : state->pubs[slot].revision);
 }
 

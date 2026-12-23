@@ -62,6 +62,11 @@ static void set_story(uint8_t value) {
     mark_fold(EDITORIAL_ROUTE_STORY_SET, &story, sizeof story);
 }
 
+static void set_account(uint8_t value) {
+    editorial_channel_account account = {.channel = MARK_CHANNEL, .account = value != 0 ? EDITORIAL_ACCOUNT_TEST : EDITORIAL_ACCOUNT_LIVE};
+    mark_fold(EDITORIAL_CHANNEL_ACCOUNT, &account, sizeof account);
+}
+
 static void set_event(uint8_t brand, uint8_t extra_brands, uint8_t kind) {
     uint8_t event_id[CALENDAR_ID_BYTES];
     calendar_event_set event;
@@ -116,6 +121,7 @@ static const mark_step MARK_STEPS[] = {
     {.what = "main place", .set = set_main_place, .marks = POSTING_ROUTE_PLACE_CHANGED, .why = POSTING_APPROVAL_SETUP_CHANGED},
     {.what = "place of the rule", .set = set_rule_place, .marks = POSTING_ROUTE_PLACE_CHANGED, .why = POSTING_APPROVAL_SETUP_CHANGED},
     {.what = "rule on or off", .set = set_rule, .marks = POSTING_ROUTE_PLACE_CHANGED, .why = POSTING_APPROVAL_NO_ROUTE},
+    {.what = "account", .set = set_account, .marks = POSTING_ROUTE_PLACE_CHANGED, .why = POSTING_APPROVAL_SETUP_CHANGED},
     {.what = "story", .set = set_story, .marks = POSTING_ROUTE_FORM_CHANGED, .why = POSTING_APPROVAL_SETUP_CHANGED},
     {.what = "event brand", .set = set_event_brand, .marks = POSTING_ROUTE_PLACE_CHANGED, .why = POSTING_APPROVAL_NO_ROUTE},
     {.what = "extra brand", .set = set_event_extra_brand, .marks = POSTING_ROUTE_PLACE_CHANGED, .why = POSTING_APPROVAL_NO_ROUTE},
@@ -226,7 +232,7 @@ static void t_a_live_post_is_left_alone(ctest_t *test) {
 }
 
 static void mark_go_live(ctest_t *test) {
-    editorial_pub_due due = {.pub_id = {5}, .post_id = {9}, .revision = 1, .channel = MARK_CHANNEL, .mode = 1};
+    editorial_pub_due due = {.due_utc = 1000, .pub_id = {5}, .post_id = {9}, .revision = 1, .channel = MARK_CHANNEL, .mode = 1};
     editorial_pub_live live = {.pub_id = {5}, .remote_id_bytes = 2};
     mark_open(test, true, 1);
     set_rule_place(0);
@@ -255,7 +261,7 @@ static void t_the_view_says_that_the_message_has_moved(ctest_t *test) {
     CHECK(test, posting_content_kit_approve(&mark_state, mark_post));
     mark_moves_are(test, 5, 0, 1);
     set_rule_place(0);
-    mark_moves_are(test, 5, 1, 1);
+    mark_moves_are(test, 5, 1, 0);
 }
 
 static void t_an_edit_asks_for_the_place_of_the_message_it_changes(ctest_t *test) {
@@ -284,7 +290,32 @@ static void t_an_older_text_keeps_the_place_of_its_rule(ctest_t *test) {
     CHECK_EQ_U64(test, view.message_moved, 1);
 }
 
+static uint8_t mark_account(ctest_t *test) {
+    static posting_content_view view;
+    static const uint8_t pub_id[EDITORIAL_ID_BYTES] = {5};
+    CHECK(test, posting_content_lookup(&mark_state, pub_id, &view));
+    return view.account;
+}
+
+static void t_a_publication_names_the_account_of_its_channel(ctest_t *test) {
+    editorial_pub_due due = {.pub_id = {5}, .post_id = {9}, .revision = 1, .channel = MARK_CHANNEL, .mode = 1};
+    const editorial_channel_account bad[] = {{.channel = 0, .account = 1}, {.channel = 17, .account = 1}, {.channel = MARK_CHANNEL},
+                                             {.channel = MARK_CHANNEL, .account = 3}, {.channel = MARK_CHANNEL, .account = 1, .reserved = {1}}};
+    mark_open(test, true, 0);
+    mark_state.places.channel_account[MARK_CHANNEL - 1] = 0;
+    mark_fold(EDITORIAL_PUB_DUE, &due, sizeof due);
+    CHECK_EQ_U64(test, mark_account(test), EDITORIAL_ACCOUNT_LIVE);
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) mark_fold(EDITORIAL_CHANNEL_ACCOUNT, &bad[index], sizeof bad[index]);
+    CHECK_EQ_U64(test, posting_content_counts_of(&mark_state).unapplied, 5);
+    CHECK_EQ_U64(test, mark_account(test), EDITORIAL_ACCOUNT_LIVE);
+    set_account(1);
+    CHECK_EQ_U64(test, mark_account(test), EDITORIAL_ACCOUNT_TEST);
+    set_account(0);
+    CHECK_EQ_U64(test, mark_account(test), EDITORIAL_ACCOUNT_LIVE);
+}
+
 CTEST_SUITE("posting_content_marks",
+            {"a_publication_names_the_account_of_its_channel", t_a_publication_names_the_account_of_its_channel},
             {"the_view_says_that_the_message_has_moved", t_the_view_says_that_the_message_has_moved},
             {"an_edit_asks_for_the_place_of_the_message_it_changes", t_an_edit_asks_for_the_place_of_the_message_it_changes},
             {"an_older_text_keeps_the_place_of_its_rule", t_an_older_text_keeps_the_place_of_its_rule},

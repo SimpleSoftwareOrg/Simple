@@ -62,11 +62,15 @@ static gbp_req_reason check_target(const gbp_post_input *input, bool needs_name)
     return gbp_req_safe_ref(input->post_id_ref) ? GBP_REQ_OK : GBP_REQ_BAD_NAME;
 }
 
+static bool title_fits(const gbp_post_input *input, size_t chars) {
+    return input->is_written != 0 || (chars > 0 && chars <= GBP_TITLE_MAX_CHARS);
+}
+
 static gbp_req_reason check_text_limits(const gbp_post_input *input) {
     size_t summary_chars = 0; size_t title_chars = 0;
     if (!gbp_utf8_count(input->summary, &summary_chars)) return GBP_REQ_INVALID_UTF8;
     if (!gbp_utf8_count(input->title, &title_chars)) return GBP_REQ_INVALID_UTF8; if (summary_chars > GBP_SUMMARY_MAX_CHARS) return GBP_REQ_TEXT_LIMIT;
-    if (title_chars == 0 || title_chars > GBP_TITLE_MAX_CHARS) return GBP_REQ_TITLE_LIMIT; return GBP_REQ_OK;
+    return title_fits(input, title_chars) ? GBP_REQ_OK : GBP_REQ_TITLE_LIMIT;
 }
 
 gbp_req_reason gbp_request_check_post(const gbp_post_input *input, bool needs_name) {
@@ -75,5 +79,6 @@ gbp_req_reason gbp_request_check_post(const gbp_post_input *input, bool needs_na
     reason = check_target(input, needs_name); if (reason != GBP_REQ_OK) return reason;
     if (!valid_lang(input->lang)) return GBP_REQ_BAD_LANG; reason = check_text_limits(input);
     if (reason != GBP_REQ_OK) return reason; reason = check_media_and_cta(input);
-    if (reason != GBP_REQ_OK) return reason; return gbp_req_check_times(input, &start_local, &end_local);
+    if (reason != GBP_REQ_OK) return reason;
+    return input->is_written != 0 ? GBP_REQ_OK : gbp_req_check_times(input, &start_local, &end_local);
 }

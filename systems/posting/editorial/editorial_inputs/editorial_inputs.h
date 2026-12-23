@@ -48,7 +48,8 @@ enum {
     EDITORIAL_IMAGE_BASE_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 46,
     EDITORIAL_RULE_WEEK_BATCH_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 61,
     EDITORIAL_WEEK_BATCH_RELEASED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 62,
-    EDITORIAL_ROUTE_STORY_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 66
+    EDITORIAL_ROUTE_STORY_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 66,
+    EDITORIAL_CHANNEL_ACCOUNT = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 73
 };
 
 enum {
@@ -120,8 +121,11 @@ enum {
     EDITORIAL_IMAGE_BASE_SET_BYTES = 8,
     EDITORIAL_RULE_WEEK_BATCH_BYTES = 8,
     EDITORIAL_WEEK_BATCH_RELEASED_BYTES = 12,
-    EDITORIAL_ROUTE_STORY_SET_BYTES = 8
+    EDITORIAL_ROUTE_STORY_SET_BYTES = 8,
+    EDITORIAL_CHANNEL_ACCOUNT_BYTES = 8
 };
+
+enum { EDITORIAL_ACCOUNT_TEST = 1, EDITORIAL_ACCOUNT_LIVE = 2 };
 
 typedef struct editorial_draft_wanted {
     uint8_t post_id[EDITORIAL_ID_BYTES];
@@ -363,6 +367,12 @@ typedef struct editorial_route_story_set {
     uint8_t reserved[4];
 } editorial_route_story_set;
 
+typedef struct editorial_channel_account {
+    uint8_t channel;
+    uint8_t account;
+    uint8_t reserved[6];
+} editorial_channel_account;
+
 _Static_assert(sizeof(editorial_draft_wanted) == EDITORIAL_DRAFT_WANTED_BYTES, "editorial.draft_wanted is 232 bytes");
 _Static_assert(sizeof(editorial_approve_wanted) == EDITORIAL_APPROVE_WANTED_BYTES,
                "editorial.approve_wanted is 64 bytes");
@@ -410,6 +420,7 @@ _Static_assert(sizeof(editorial_week_batch_released) == EDITORIAL_WEEK_BATCH_REL
                "editorial.week_batch_released is 12 bytes");
 _Static_assert(sizeof(editorial_route_story_set) == EDITORIAL_ROUTE_STORY_SET_BYTES,
                "editorial.route_story_set is 8 bytes");
-
+_Static_assert(sizeof(editorial_channel_account) == EDITORIAL_CHANNEL_ACCOUNT_BYTES,
+               "editorial.channel_account is 8 bytes");
 
 #endif
