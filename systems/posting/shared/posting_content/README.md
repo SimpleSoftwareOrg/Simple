@@ -69,6 +69,9 @@ A change that is closed as `SUPERSEDED` while nothing newer is online went into 
 not online as well.
 A confirmed `editorial.pub_live` by the system opens it again: the old message is online, so nothing new may go out beside it.
 
+While an older text of the post is online (`older_live`) and the channel cannot edit it, `send_why` is `POSTING_APPROVAL_OLD_ONLINE`: a
+send now would be a second message, whoever asks for it. It ends when the post is withdrawn or its message is deleted.
+
 A post whose text is empty, or holds nothing anybody can see (`posting_utf8_says_something`), does not go out: the cause is
 `POSTING_APPROVAL_NO_TEXT` in `route_why`, when no picture problem holds the post already, and in `send_why` and `edit_why`
 where the post would otherwise go, also for an approval given before this rule.

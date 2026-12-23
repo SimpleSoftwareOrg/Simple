@@ -143,16 +143,20 @@ static void target_typed_and_restarted(ctest_t *test) {
     approval_kit_restart(test);
 }
 
-static void target_typed_and_seen(ctest_t *test) {
+static void target_look_finds(ctest_t *test, uint32_t revision, const char *number) {
     target_report report = {.fact = {.live_utc = TARGET_SOON, .confirmed = 1u, .channel = target->channel,
                                      .actor = EDITORIAL_PUB_ACTOR_SYSTEM, .sender = EDITORIAL_PUB_ACTOR_SYSTEM}};
-    target_typed(test);
-    (void)snprintf(report.number, sizeof report.number, "%s%s", target->seen, target->wrong);
+    (void)snprintf(report.number, sizeof report.number, "%s%s", target->seen, number);
     report.fact.remote_id_bytes = (uint16_t)strlen(report.number);
-    CHECK(test, publications_key(approval_kit_post()->post_id, 1u, target->channel, report.fact.pub_id));
+    CHECK(test, publications_key(approval_kit_post()->post_id, revision, target->channel, report.fact.pub_id));
     CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_PUB_LIVE_REPORT, &report,
                                           (uint32_t)sizeof report.fact + report.fact.remote_id_bytes), EVSTEP_DONE);
     target_wait(test);
+}
+
+static void target_typed_and_seen(ctest_t *test) {
+    target_typed(test);
+    target_look_finds(test, 1u, target->wrong);
 }
 
 static void target_own_then_typed(ctest_t *test) {
@@ -266,25 +270,47 @@ static void t_target_a_refused_change_keeps_the_own_number(ctest_t *test) {
     }
 }
 
-static void target_beside(ctest_t *test, uint32_t days) {
+static uint32_t target_plans_new(ctest_t *test, uint32_t days) {
+    const uint32_t old_revision = approval_kit_post()->revision;
     target_rights(test, 0u);
-    target_change(test, days);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    approval_kit_event(test, APPROVAL_KIT_START + (int64_t)days * TARGET_DAY_S, 1);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"A newer text\"") && approval_kit_approve(test));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    return old_revision;
+}
+
+static void target_beside(ctest_t *test, uint32_t days, const char *number) {
+    const uint32_t old_revision = target_plans_new(test, days);
     target_wait(test);
     approval_kit_answer(test, target->online);
     target_wait(test);
+    target_look_finds(test, old_revision, number);
     target_rights(test, TARGET_CAN_BOTH);
+}
+
+static void t_target_a_plan_ends_when_the_old_post_is_found(ctest_t *test) {
+    for (uint32_t index = 0; index < TARGET_SERVICES; index++) {
+        target = &target_services[index];
+        target_typed(test);
+        target_look_finds(test, target_plans_new(test, 1u), target->wrong);
+        target_wait(test);
+        target_calls(test, 1u, 0u, 0u);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("so the new text was not sent") &&
+                        approval_kit_says("action=withdraw "));
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says("action=withdraw "));
+    }
 }
 
 static void t_target_a_number_given_to_a_refused_change_is_never_deleted(ctest_t *test) {
     for (uint32_t index = 0; index < TARGET_SERVICES; index++) {
         target = &target_services[index];
         target_typed(test);
-        target_beside(test, 1u);
+        target_beside(test, 1u, target->wrong);
         target_change(test, 2u);
         target_refused(test);
         (void)target_types_again(test);
-        target_beside(test, 3u);
+        target_beside(test, 3u, target->right);
         (void)target_settle(test, 1u, ",\"outcome\":\"not_online\"");
         CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
         target_wait(test);
@@ -385,7 +411,7 @@ static void target_alerts_say(ctest_t *test, const char *changed, const char *ne
 
 static void target_approves_beside(ctest_t *test) {
     target_typed(test);
-    target_beside(test, 1u);
+    target_beside(test, 1u, target->wrong);
     target_change(test, 2u);
     target_says_both(test, "revision=3; it ");
     target_calls(test, 2u, 1u, 0u);
@@ -416,6 +442,7 @@ static void t_target_an_approval_names_both_messages(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_typed_target",
+            {"a_plan_ends_when_the_old_post_is_found", t_target_a_plan_ends_when_the_old_post_is_found},
             {"an_approval_names_both_messages", t_target_an_approval_names_both_messages},
             {"a_typed_number_is_never_changed_or_deleted", t_target_a_typed_number_is_never_changed_or_deleted},
             {"a_call_goes_out_only_for_an_own_number", t_target_a_call_goes_out_only_for_an_own_number},

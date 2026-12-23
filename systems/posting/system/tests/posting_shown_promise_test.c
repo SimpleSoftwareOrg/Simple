@@ -90,7 +90,7 @@ static void t_promise_a_new_post_never_becomes_a_correction(ctest_t *test) {
         const promise_online *online = &promise_onlines[row];
         char more[PROMISE_MORE] = "";
         promise_waits(test, online, PROMISE_DELETES);
-        promise_show(test, "place: goes to ", more);
+        promise_show(test, "place: is not sent while the old post is online", more);
         promise_flags(test, online->channel, PROMISE_BOTH);
         promise_is_refused(test, more);
     }

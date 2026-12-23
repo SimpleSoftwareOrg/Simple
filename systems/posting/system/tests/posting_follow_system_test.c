@@ -300,7 +300,7 @@ static void t_story_change_alerts_without_follow_edit(ctest_t *test) {
     CHECK_EQ_U64(test, e2e_area_count_kind(&follow_bench, CHANNELS_OUTCALL_REQUEST), 1u);
 }
 
-static void t_edit_unsupported_alerts_and_publishes_new(ctest_t *test) {
+static void t_edit_unsupported_alerts_and_sends_nothing_beside(ctest_t *test) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
     uint8_t pub1[EDITORIAL_ID_BYTES];
     uint8_t pub2[EDITORIAL_ID_BYTES];
@@ -315,13 +315,11 @@ static void t_edit_unsupported_alerts_and_publishes_new(ctest_t *test) {
     CHECK_EQ_I64(test, follow_schedule(post_id, 2u, POSTING_BENCH_START_UTC + 60), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_tick_kind(&follow_bench, EDITORIAL_CLOCK_TICK, 100u), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_tick_channels(&follow_bench, 1u), EVSTEP_DONE);
-    CHECK_EQ_U64(test, e2e_area_count_kind(&follow_bench, CHANNELS_OUTCALL_REQUEST), 2u);
-    CHECK(test, e2e_area_has_request_text(&follow_bench, "Second body"));
-    CHECK_EQ_I64(test, follow_answer(follow_tg_ok), EVSTEP_DONE);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&follow_bench, CHANNELS_OUTCALL_REQUEST), 1u);
+    CHECK(test, !e2e_area_has_request_text(&follow_bench, "Second body"));
     e2e_drain_editorial(&follow_bench, 3u);
     (void)publications_key(post_id, 2u, 1u, pub2);
-    record = publications_by_id(posting_bench_pubs(&follow_bench), pub2);
-    CHECK(test, record != NULL && record->state == EDITORIAL_PUB_LIVE_STATE);
+    CHECK(test, publications_by_id(posting_bench_pubs(&follow_bench), pub2) == NULL);
     record = publications_by_id(posting_bench_pubs(&follow_bench), pub1);
     CHECK(test, record != NULL && record->state == EDITORIAL_PUB_LIVE_STATE);
     CHECK(test, follow_state() != NULL);
@@ -478,7 +476,7 @@ CTEST_SUITE("posting_follow",
             {"live_change_approval_edits", t_live_change_approval_edits},
             {"edit_after_a_move_is_written_for_the_new_time", t_edit_after_a_move_is_written_for_the_new_time},
             {"story_change_alerts_without_follow_edit", t_story_change_alerts_without_follow_edit},
-            {"edit_unsupported_alerts_and_publishes_new", t_edit_unsupported_alerts_and_publishes_new},
+            {"edit_unsupported_alerts_and_sends_nothing_beside", t_edit_unsupported_alerts_and_sends_nothing_beside},
             {"cancel_deletes_live_and_404_is_success", t_cancel_deletes_live_and_404_is_success},
             {"cancel_without_delete_alerts", t_cancel_without_delete_alerts},
             {"person_withdraw_deletes_live_with_can_delete", t_person_withdraw_deletes_live_with_can_delete},

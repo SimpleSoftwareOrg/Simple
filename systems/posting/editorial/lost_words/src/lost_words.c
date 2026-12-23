@@ -67,8 +67,13 @@ static const lost_words_step STEPS[POST_MOVES_STEPS] = {
     [POST_MOVES_PUBLISH_EVENT] = {.action = "show",
                                   .todo = "publish the event in the calendar first, then call show again; or withdraw it"},
     [POST_MOVES_WITHDRAW] = {.action = "withdraw", .todo = "nothing can go out for this event any more; call withdraw to close this post"},
-    [POST_MOVES_REJECT] = {.action = "reject", .todo = "reject it"}
+    [POST_MOVES_REJECT] = {.action = "reject", .todo = "reject it"},
+    [POST_MOVES_REPLACE] = {.action = "withdraw", .todo = "withdraw it, then edit, approve and schedule it"},
+    [POST_MOVES_LEAVE] = {.action = "show", .todo = "nothing can go out for this event any more"}
 };
+
+static const char REPLACE[] = "this channel cannot change the post that is online; if its text is wrong, call withdraw (if an alert then says that the old"
+                              " post is still online, do what it says first), then edit, approve and schedule it: it goes out as a new post";
 
 static const char *const TODO_ONLINE[POST_MOVES_STEPS] = {
     [POST_MOVES_EDIT] = "look at it with show, then call edit, approve it and schedule it again; withdraw would take back the post that is online",
@@ -78,8 +83,14 @@ static const char *const TODO_ONLINE[POST_MOVES_STEPS] = {
     [POST_MOVES_COMPOSE] = "withdraw it, which takes back the post that is online; to post it all the same, write it with compose",
     [POST_MOVES_PUBLISH_EVENT] = "publish the event in the calendar first, then call show again; withdraw would take back the post that is online",
     [POST_MOVES_WITHDRAW] = "nothing can go out for this event any more; call withdraw to close this post, it also takes back the post that is online",
-    [POST_MOVES_REJECT] = "the new text can not go out any more; call reject to close it, then the post that is online stays as it is"
+    [POST_MOVES_REJECT] = "the new text can not go out any more; call reject to close it, then the post that is online stays as it is",
+    [POST_MOVES_REPLACE] = REPLACE,
+    [POST_MOVES_LEAVE] = "the new text can not go out any more; the post that is online stays as it is, withdraw would take it back"
 };
+
+static const char REPLACE_DRAFT[] = "this channel cannot change the post that is online; if its text is right, reject the new one; if it is wrong,"
+                                    " call withdraw (if an alert then says that the old post is still online, do what it says first), then edit,"
+                                    " approve and schedule it: it goes out as a new post";
 
 lost_words_step lost_words_next(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state) {
     const lost_words_step settle = lost_words_settle(content, post_id);
@@ -90,6 +101,7 @@ lost_words_step lost_words_next(const posting_content_state *content, const uint
     (void)posting_content_approval_of(content, post_id, &found);
     named = post_moves_named(&found, post_state);
     step = STEPS[named];
-    if (post_moves_is_online(&found)) step.todo = TODO_ONLINE[named];
+    if (!post_moves_is_online(&found)) return step;
+    step.todo = named == POST_MOVES_REPLACE && post_state == EDITORIAL_POST_DRAFT ? REPLACE_DRAFT : TODO_ONLINE[named];
     return step;
 }

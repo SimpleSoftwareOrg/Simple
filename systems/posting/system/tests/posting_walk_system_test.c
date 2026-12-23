@@ -125,6 +125,16 @@ static void t_walk_a_withdrawal_stays_wanted(ctest_t *test) {
     CHECK(test, walk_is_clean(test, "leackel"));
 }
 
+static void t_walk_no_second_post_goes_out_beside_a_live_one(ctest_t *test) {
+    static const char *const STORIES[] = {"leCa", "hleCa", "nleCa", "lCRa", "lCma", "leaceCa"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) CHECK(test, walk_is_clean(test, STORIES[index]));
+}
+
+static void t_walk_no_row_takes_down_a_good_live_post(ctest_t *test) {
+    static const char *const STORIES[] = {"leCaT", "hleCaT", "leaCT", "leaCO", "lDwe", "nlDwe", "lDwea", "leC"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) CHECK(test, walk_is_clean(test, STORIES[index]));
+}
+
 CTEST_SUITE("posting_walk_system",
             {"planned_post", t_walk_from_a_planned_post},
             {"live_post", t_walk_from_a_live_post},
@@ -147,4 +157,6 @@ CTEST_SUITE("posting_walk_system",
             {"an_old_hash_approves_nothing_else", t_walk_an_old_hash_approves_nothing_else},
             {"a_rejected_correction_can_be_withdrawn", t_walk_a_rejected_correction_can_be_withdrawn},
             {"a_lost_correction_ends_with_its_message", t_walk_a_lost_correction_ends_with_its_message},
-            {"a_withdrawal_stays_wanted", t_walk_a_withdrawal_stays_wanted})
+            {"a_withdrawal_stays_wanted", t_walk_a_withdrawal_stays_wanted},
+            {"no_second_post_goes_out_beside_a_live_one", t_walk_no_second_post_goes_out_beside_a_live_one},
+            {"no_row_takes_down_a_good_live_post", t_walk_no_row_takes_down_a_good_live_post})

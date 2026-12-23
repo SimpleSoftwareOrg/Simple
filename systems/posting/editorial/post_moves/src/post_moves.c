@@ -21,8 +21,10 @@ typedef struct moves_row {
 
 static const moves_row ROWS[] = {
     {TEXT_DRAFT, EVENT_OVER | EVENT_BEGUN, SENDS_CORRECTION | SENDS_BESIDE, POST_MOVES_REJECT},
+    {TEXT_ANY, EVENT_OVER | EVENT_BEGUN, SENDS_CORRECTION | SENDS_BESIDE, POST_MOVES_LEAVE},
     {TEXT_ANY, EVENT_REMOVED | EVENT_OVER | EVENT_BEGUN, SENDS_ANY, POST_MOVES_WITHDRAW},
     {TEXT_ANY, EVENT_HIDDEN, SENDS_NEW | SENDS_BESIDE, POST_MOVES_PUBLISH_EVENT},
+    {TEXT_ANY, EVENT_FINE | EVENT_MOVED, SENDS_BESIDE, POST_MOVES_REPLACE},
     {TEXT_APPROVED, EVENT_MOVED, SENDS_ANY, POST_MOVES_WRITE_AGAIN},
     {TEXT_ANY, EVENT_MOVED, SENDS_ANY, POST_MOVES_EDIT},
     {TEXT_DRAFT, EVENT_ANY, SENDS_ANY, POST_MOVES_APPROVE},
@@ -36,6 +38,15 @@ static uint8_t text_of(const posting_content_approval *found, uint8_t post_state
     return found->approve_again != 0 ? TEXT_SETTING : TEXT_OLD;
 }
 
+bool post_moves_is_online(const posting_content_approval *found) {
+    return found->is_live != 0 || found->older_live != 0;
+}
+
+static uint8_t sends_of(const posting_content_approval *found) {
+    if (found->edits_live != 0 || (found->is_live != 0 && found->can_edit != 0)) return SENDS_CORRECTION;
+    return post_moves_is_online(found) ? SENDS_BESIDE : SENDS_NEW;
+}
+
 static uint8_t event_of(const posting_content_approval *found) {
     switch (found->event_why) {
     case POSTING_APPROVAL_EVENT_GONE:
@@ -44,18 +55,9 @@ static uint8_t event_of(const posting_content_approval *found) {
     default: break;
     }
     if (found->phase == POSTING_PHASE_OVER) return EVENT_OVER;
-    if (found->phase == POSTING_PHASE_BEGUN && found->edits_live == 0) return EVENT_BEGUN;
+    if (found->phase == POSTING_PHASE_BEGUN && sends_of(found) != SENDS_CORRECTION) return EVENT_BEGUN;
     if (found->event_why == POSTING_APPROVAL_EVENT_NOT_PUBLIC) return EVENT_HIDDEN;
     return found->event_why == POSTING_APPROVAL_EVENT_MOVED ? EVENT_MOVED : EVENT_FINE;
-}
-
-bool post_moves_is_online(const posting_content_approval *found) {
-    return found->is_live != 0 || found->older_live != 0;
-}
-
-static uint8_t sends_of(const posting_content_approval *found) {
-    if (found->edits_live != 0) return SENDS_CORRECTION;
-    return post_moves_is_online(found) ? SENDS_BESIDE : SENDS_NEW;
 }
 
 post_moves_step post_moves_named(const posting_content_approval *found, uint8_t post_state) {

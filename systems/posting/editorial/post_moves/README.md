@@ -12,11 +12,12 @@ A text goes out as a new post, or it corrects the post that is online (the chann
 | moved | `edit`; approved: withdraw, then edit | the same |
 | hidden | publish the event first | as for a public event: a wrong text online is worse than a corrected one |
 | begun | `withdraw`: a new post goes out only before the start | as for a public event |
-| over | `withdraw` | draft: `reject`; else `withdraw` |
+| over | `withdraw` | draft: `reject`; else leave it: `show`, nothing goes out and the post that is online stays |
 | cancelled or removed | `withdraw` | `withdraw` |
 
-While a post is online that the channel can not edit any more, a new text counts as a new post, but a draft of a begun event is closed with
-`reject`: `withdraw` would take back the post that is online, and that post is right.
+While a post is online that the channel can not edit any more, a new text is not sent beside it. Before the start the step is "replace":
+`withdraw` takes the old post down, then edit, approve and schedule. After the start a draft is closed with `reject`, and an approved text is
+left (`show`): `withdraw` would take back the post that is online, and that post may be right.
 
 A post without an event has no start that ends it: its phase is always "ahead" (`posting_phase_start_of`).
 

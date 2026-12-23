@@ -665,6 +665,7 @@ is refused with the way to the new one.
 - Simple changes only a message whose number it noted itself. When the number was typed by hand, when a later look did not find the post, or when
   the channel cannot change a message (Instagram, Viber), nothing is sent: correct it by hand in the channel. Before the start such a
   post can also be replaced: `withdraw`, `edit`, `approve`, `schedule`. After the start no new post goes out.
+  Until the old post is withdrawn, `schedule` is refused and no plan sends the new text beside it.
 - When the event changed while a person's text waited, that text is kept, and `show` says so; read it again before you approve.
 
 **A live post and its picture.** `show` says `online: ...`: what is online stays as it is, and nothing has to be done unless the text

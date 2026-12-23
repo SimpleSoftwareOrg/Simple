@@ -128,6 +128,19 @@ static void t_a_withdrawn_post_is_sent_as_new_where_it_was_taken_down(ctest_t *t
     }
 }
 
+static void t_a_new_text_is_not_sent_while_the_old_post_is_online(ctest_t *test) {
+    online_open(EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0);
+    online_draft(2, 0);
+    online_state.channels[ONLINE_CHANNEL - 1].desc.flags = EDITORIAL_CHAN_CAN_DELETE;
+    CHECK(test, posting_content_kit_approve(&online_state, online_post) && online_look());
+    CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_OLD_ONLINE);
+    CHECK_EQ_U64(test, online_found.edits_live, 0);
+    online_withdraw(2);
+    online_draft(3, 0);
+    CHECK(test, posting_content_kit_approve(&online_state, online_post) && online_look());
+    CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_OK);
+}
+
 static void online_delete(uint8_t number, uint32_t revision) {
     editorial_pub_follow_op follow = {.pub_id = {number}, .old_pub_id = {number}, .post_id = {9}, .revision = revision,
                                       .operation = EDITORIAL_FOLLOW_OP_DELETE, .channel = ONLINE_CHANNEL};
@@ -281,6 +294,7 @@ static void t_a_correction_goes_out_until_the_event_is_over(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_content_live",
+            {"a_new_text_is_not_sent_while_the_old_post_is_online", t_a_new_text_is_not_sent_while_the_old_post_is_online},
             {"a_correction_without_an_event_goes_out_at_any_later_time", t_a_correction_without_an_event_goes_out_at_any_later_time},
             {"a_correction_goes_out_until_the_event_is_over", t_a_correction_goes_out_until_the_event_is_over},
             {"only_a_find_by_the_system_opens_a_closed_message_again", t_only_a_find_by_the_system_opens_a_closed_message_again},
