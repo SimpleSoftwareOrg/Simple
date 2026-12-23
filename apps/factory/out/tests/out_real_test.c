@@ -163,7 +163,7 @@ static void check_all_die(ctest_t *test, void (*start)(void), int below) {
     }
     int sock = real_connect_wait();
     CHECK(test, sock >= 0 && real_wait_file(real_log) && real_wait_file(real_ready));
-    CHECK_EQ_I64(test, kill(child, SIGKILL), 0);
+    CHECK_EQ_I64(test, pproc_sys_libc.kill(NULL, child, SIGKILL), 0);
     for (int num = 0; num <= below; num++) {
         int status = 0;
         CHECK(test, waitpid(-1, &status, 0) > 0);
