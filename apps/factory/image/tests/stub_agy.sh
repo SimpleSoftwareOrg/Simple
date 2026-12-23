@@ -9,9 +9,14 @@ kept="$(< "$own")"
 [ "${*:3}" = "--output-format stream-json --no-server --dangerously-skip-permissions --settings /etc/factory/agy.json --model gemini-test" ] || exit 91
 [ "$AGY_CLI_FORCE_FILE_TOKEN_STORAGE" = 1 ] && [ -r /etc/factory/agy.json ] && [ -z "${OPENCODE_API_KEY:-}" ] || exit 92
 [ "$SSL_CERT_FILE" = /run/factory/out/ca.crt ] && (: < /dev/tcp/127.0.0.1/443) || exit 89
-[ "$TMPDIR" = /tmp/factory-agy/tmp ] && [ -d "$TMPDIR" ] && [ -d /work/repo/.git/factory ] && [ "$PWD" = /work/repo ] || exit 93
+[ "$TMPDIR" = /run/factory/tmp ] && [ -d "$TMPDIR" ] && [ -d /work/repo/.git/factory ] && [ "$PWD" = /work/repo ] || exit 93
 [ "$(stat -c '%a %a' "$own" | cut -d' ' -f1)" = 600 ] && [ "$(stat -c %a "$HOME/.gemini")" = 700 ] || exit 94
 [ "$(stat -f -c %T "$own")" = tmpfs ] && [ "$(df --output=target "$own" | tail -n 1)" = /tmp ] || exit 95
+starts() { printf '#!/bin/sh\n' > "$1/probe" && chmod 700 "$1/probe" && "$1/probe" 2> /dev/null; }
+starts "$TMPDIR" || exit 97
+if starts "$HOME" || starts "$HOME/.gemini" || starts "${own%/*}"; then exit 98; fi
+rm -f "$TMPDIR/probe" "$HOME/probe" "$HOME/.gemini/probe" "${own%/*}/probe"
+[ "${JUI_TOOLS_CACHE:-}" = "${STUB_TOOLS:-}" ] || exit 99
 if echo planted 2> /dev/null > /run/factory/agy-login/planted; then exit 96; fi
 access="$(jq -r .token.access_token <<< "$kept")"
 refresh="$(jq -r .token.refresh_token <<< "$kept")"

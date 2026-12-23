@@ -21,6 +21,7 @@ The factory runs an image by digest (`<name>@sha256:<64 hex>`, the Id `build.sh`
 | `/run/factory/model.key` | the model key, read-only, for `factory-agent` only: the bare key, or one `OPENCODE_API_KEY=KEY` line |
 | `/run/factory/agy-login` | in place of the key, for `factory-agent agy` only: the folder with agy's login, read-only |
 | `/run/factory/out`, `/etc/hosts` | for `factory-agent agy` only: the way out and the names that lead to it, read-only |
+| `/run/factory/tmp` | for `factory-agent agy` only: `TMPDIR`, a memory disk on which programs start |
 | `/work/repo/gate/toolchains/prefetched` | prefetched toolchain trees, read-only. Make the directory in the clone first, else Docker makes it as root |
 
 ## Chrome for web tests
@@ -48,8 +49,12 @@ login; 69: no way out; 70: the event stream could not be read; otherwise agy's e
 before the start, because the page tells what to do about it: when the agent itself ends with 69, that is passed on as 1 and the log has the true one.
 
 - **The login.** agy renews its login in place, so it gets a copy: the mounted folder is copied to `$HOME/.gemini`. The original is never
-  written. The start is refused when `$HOME` or `/tmp/factory-agy` is not on a memory disk, and agy's temporary files go there too
-  (`TMPDIR`), so they count against the 1 GiB of `/tmp`. The copy is removed after the run, and it is gone with the container in any case.
+  written. The start is refused when `$HOME`, `/tmp/factory-agy` or `/run/factory/tmp` is not on a memory disk. The copy is removed after
+  the run, and it is gone with the container in any case.
+- **Temporary files.** `TMPDIR` is `/run/factory/tmp`, a memory disk of 2 GiB on which programs start, so that a build can run what it
+  made (#839). The start is refused (66, nothing copied) when nothing starts there, or when something starts in `$HOME`, beside the login.
+- **JUI's tools.** When the toolchains folder holds `jui-tools` (`../launch/tools-folder` makes such a folder), `JUI_TOOLS_CACHE` names it:
+  JUI's checks then download nothing.
 - **The way out.** The container has no network. `/run/factory/out` is the folder of `apps/factory/out`: the start opens port 443 of the loopback
   address as its inner end and asks for an address that is not listed until the refusal (403) comes, for up to 10 seconds. An open port
   alone says nothing: the inner end opens it also when nobody is behind it. agy trusts that way's own certificate (`SSL_CERT_FILE`).

@@ -373,3 +373,4 @@ check "a mirror of main is kept" 1 "$(asides)"
 kill -TERM "$runner"
 ended
 echo "launch_test: ok"
+"$here/tools_folder_test.sh"

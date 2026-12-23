@@ -33,6 +33,7 @@ static const char guard_read_only[] = "--read-only";
 static const char guard_tmpfs[] = "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824";
 static const char guard_network[] = "--network=bridge";
 const char container_offline[] = "--network=none";
+const char container_login_disk[] = "--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777";
 static const char guard_home[] = "--env=HOME=/tmp/home";
 static const char flag_volume[] = "--volume=";
 static const char word_run[] = "run";
@@ -62,6 +63,7 @@ const container_rule container_rules[CONTAINER_RULES] = {
     {container_offline, CONTAINER_EXACT, CONTAINER_OFFLINE},
     {"--env-file=", CONTAINER_PREFIX, CONTAINER_ALLOWED},
     {flag_volume, CONTAINER_PREFIX, CONTAINER_ALLOWED},
+    {container_login_disk, CONTAINER_EXACT, CONTAINER_WITH_LOGIN},
     {"--privileged", CONTAINER_PREFIX, CONTAINER_NEVER},
     {"--pid=", CONTAINER_PREFIX, CONTAINER_NEVER},
     {"--network=", CONTAINER_PREFIX, CONTAINER_NEVER},
@@ -257,14 +259,15 @@ static bool needed(const policy_seen *seen, uint32_t rule) {
     if (need == CONTAINER_HARVEST) return seen->harvest;
     if (need == CONTAINER_ONLINE) return !sealed(seen);
     if (need == CONTAINER_OFFLINE) return sealed(seen);
+    if (need == CONTAINER_WITH_LOGIN) return used_for(seen, CONTAINER_LOGIN) > 0u;
     return need == CONTAINER_REQUIRED;
 }
 
-static bool wrong_network(const policy_seen *seen) {
+static bool out_of_place(const policy_seen *seen) {
     for (uint32_t index = 0; index < CONTAINER_RULES; index++) {
         uint8_t need = container_rules[index].need;
-        bool network = need == CONTAINER_ONLINE || need == CONTAINER_OFFLINE;
-        if (network && seen->rules[index] > 0u && !needed(seen, index)) return true;
+        bool of_a_kind = need == CONTAINER_ONLINE || need == CONTAINER_OFFLINE || need == CONTAINER_WITH_LOGIN;
+        if (of_a_kind && seen->rules[index] > 0u && !needed(seen, index)) return true;
     }
     return false;
 }
@@ -277,7 +280,7 @@ static bool half_a_login(const policy_seen *seen) {
 }
 
 static container_verdict missing(const policy_seen *seen) {
-    if (wrong_network(seen)) return CONTAINER_POLICY_FORBIDDEN;
+    if (out_of_place(seen)) return CONTAINER_POLICY_FORBIDDEN;
     if (half_a_login(seen)) return CONTAINER_POLICY_MISSING;
     for (uint32_t index = 0; index < CONTAINER_RULES; index++) {
         if (needed(seen, index) && seen->rules[index] == 0u) return CONTAINER_POLICY_MISSING;
@@ -297,11 +300,19 @@ static container_verdict judged(policy_scan scan, policy_seen seen) {
     return missing(&seen);
 }
 
-bool container_place_private(const char *target) {
+static uint8_t use_of(const char *target) {
     for (uint32_t index = 0; target != NULL && index < CONTAINER_PLACES; index++) {
-        if (container_places[index].use != CONTAINER_SHARED && strcmp(container_places[index].target, target) == 0) return true;
+        if (strcmp(container_places[index].target, target) == 0) return container_places[index].use;
     }
-    return false;
+    return CONTAINER_SHARED;
+}
+
+bool container_place_private(const char *target) {
+    return use_of(target) != CONTAINER_SHARED;
+}
+
+bool container_place_login(const char *target) {
+    return use_of(target) == CONTAINER_LOGIN;
 }
 
 container_verdict container_policy_check(const char *bytes, size_t len, uint64_t run_id) {

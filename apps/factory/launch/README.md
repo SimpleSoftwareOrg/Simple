@@ -49,6 +49,20 @@ from 2 to 1 while two runs work, both go on to their end, and nothing new starts
 want 16 GiB of memory for the two agents and their harvests, and 20 GiB when a harvest overlaps the other agent. With two runs the launch warns when less than 20 GiB are
 available, and starts anyway.
 
+## The toolchains folder for agy
+
+JUI's checks start programs that they download, and agy's container has no network. This makes a folder that brings them along:
+
+```
+apps/factory/launch/tools-folder TREE TOOLCHAINS PACKAGE OUT
+```
+
+`TREE` is JUI's main, checked out by you and never an agent's tree: the esbuild version and SHA-512 in its `tools/web/minify.sh`, read
+as text, decide what is taken. `PACKAGE` is npm's `@esbuild/linux-x64` package of that version, which you download. `TOOLCHAINS` is
+the folder of prefetched toolchain trees; `OUT` is a new folder with copies of them and `jui-tools/`, and `FACTORY_TOOLCHAINS` names it.
+The script downloads nothing, and when the sum is wrong or `OUT` exists, it makes nothing. When JUI raises its esbuild version, make the
+folder anew from the new main.
+
 ## Start and stop
 
 ```
