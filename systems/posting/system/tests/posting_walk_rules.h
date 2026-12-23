@@ -3,7 +3,16 @@
 
 #include "systems/posting/system/tests/posting_walk_kit.h"
 
-enum { WALK_STORY = 64, WALK_FOUND = 24 };
+enum { WALK_STORY = 64, WALK_FOUND = 24, WALK_NAME = 16, WALK_ROW = 1024 };
+
+typedef struct walk_step {
+    char name[WALK_NAME];
+    char pub_id[WALK_HEX];
+    char row[WALK_ROW];
+    uint8_t is_alert;
+    uint8_t is_first;
+    uint8_t reserved[5];
+} walk_step;
 
 typedef struct walk_verdict {
     walk_finding found[WALK_FOUND];
@@ -11,6 +20,9 @@ typedef struct walk_verdict {
     uint32_t is_played;
 } walk_verdict;
 
+bool walk_says(const char *row, const char *words);
+bool walk_take(ctest_t *test, const walk_step *step);
+void walk_settle(ctest_t *test);
 bool walk_take_first(ctest_t *test);
 const walk_verdict *walk_judge(ctest_t *test, const char *story);
 bool walk_is_clean(ctest_t *test, const char *story);
