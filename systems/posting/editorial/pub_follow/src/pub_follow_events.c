@@ -8,10 +8,11 @@ static bool chan_event_valid(uint8_t channel) {
     return channel >= 1 && channel <= CHANNELS_CHANNELS_MAX;
 }
 
-static void finish_edit_success(pub_follow_state *state, pub_follow_action *item, const ev_head *head) {
+static void finish_edit_success(pub_follow_state *state, pub_follow_action *item, const ev_head *head, core_str_t number) {
     pub_follow_mark_value value = {.changed_us = head->time_us, .state = PUB_FOLLOW_MARK_SUPERSEDED};
     item->status = PUB_FOLLOW_STATUS_APPLIED;
     pub_follow_set_mark(state, item->old_pub_id, item->channel, value);
+    pub_follow_point_newer_at(state, item, number);
 }
 
 static void reopen_found(pub_follow_state *state, const editorial_pub_live *event) {
@@ -20,7 +21,12 @@ static void reopen_found(pub_follow_state *state, const editorial_pub_live *even
     memset(&state->marks[index], 0, sizeof state->marks[index]);
 }
 
-void pub_follow_book_on_pub_live(void *state, const ev_head *head, const editorial_pub_live *event) {
+static core_str_t number_in(const editorial_pub_live *event, ev_bytes tail) {
+    if (tail.bytes == NULL || tail.len < event->remote_id_bytes) return (core_str_t){NULL, 0};
+    return (core_str_t){(const char *)tail.bytes, event->remote_id_bytes};
+}
+
+void pub_follow_book_on_pub_live(void *state, const ev_head *head, const editorial_pub_live *event, ev_bytes tail) {
     pub_follow_state *book = state;
     uint32_t index;
     if (book == NULL || head == NULL || event == NULL || !chan_event_valid(event->channel)) return;
@@ -28,7 +34,7 @@ void pub_follow_book_on_pub_live(void *state, const ev_head *head, const editori
     index = pub_follow_find_action_key(book, event->pub_id, event->channel);
     if (index == PUB_FOLLOW_ACTION_CAP) return;
     if (book->actions[index].operation != CHANNELS_OP_EDIT) return;
-    finish_edit_success(book, &book->actions[index], head);
+    finish_edit_success(book, &book->actions[index], head, number_in(event, tail));
 }
 
 void pub_follow_book_on_pub_failed(void *state, const ev_head *head, const editorial_pub_failed *event) {
@@ -77,6 +83,7 @@ static void finish_ended_success(pub_follow_state *book, uint32_t index, const e
         pub_follow_mark_value value = {.changed_us = head->time_us, .state = PUB_FOLLOW_MARK_SUPERSEDED};
         item->status = PUB_FOLLOW_STATUS_APPLIED;
         pub_follow_set_mark(book, item->old_pub_id, item->channel, value);
+        pub_follow_point_newer_at(book, item, (core_str_t){NULL, 0});
     }
     item->changed_us = head->time_us;
 }
@@ -142,7 +149,8 @@ static bool fold_fixed_event(pub_follow_state *state, const ev_head *head, const
 static bool fold_tailed_other(pub_follow_state *state, const ev_head *head, const unsigned char *raw) {
     if (head->kind == EDITORIAL_PUB_LIVE && head->len >= sizeof(editorial_pub_live)) {
         editorial_pub_live event; memcpy(&event, raw, sizeof event);
-        pub_follow_book_on_pub_live(state, head, &event);
+        uint32_t fixed = sizeof event;
+        pub_follow_book_on_pub_live(state, head, &event, (ev_bytes){.bytes = raw + fixed, .len = head->len - fixed});
         return true;
     }
     if (head->kind == EDITORIAL_PUB_FAILED && head->len >= sizeof(editorial_pub_failed)) {
