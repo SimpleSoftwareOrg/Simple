@@ -108,7 +108,7 @@ void walk_delete_by_hand(uint32_t number) {
 void walk_correct_by_hand(void) {
     for (uint32_t index = 0; index < walk_state.message_count; index++) {
         if (walk_state.messages[index].is_foreign != 0) continue;
-        walk_state.messages[index].text = walk_state.draft_text;
+        walk_state.messages[index].text = walk_state.approved_text;
         walk_state.messages[index].version = walk_state.version;
     }
 }
@@ -125,7 +125,7 @@ static const char *walk_find(const rawfile_record *record, const char *needle) {
 static void walk_judge_send(void) {
     for (uint32_t index = 0; index < walk_state.message_count; index++) {
         const walk_message *message = &walk_state.messages[index];
-        if (!walk_is_own(message) || message->is_refused != 0) continue;
+        if (!walk_is_own(message)) continue;
         walk_note(WALK_RULE_SECOND_SEND, "a second post is sent while one is online", "");
         return;
     }
@@ -159,6 +159,7 @@ static void walk_read_request(const rawfile_record *record) {
     message = walk_message_of(call.number);
     if (message != NULL && message->is_foreign != 0) walk_note(WALK_RULE_DELETED_UNASKED, "somebody else's post is changed or deleted", "");
     if (call.method == WALK_SEND) walk_judge_send();
+    walk_judge_words_sent(&call, message);
     if (call.method == WALK_DELETE && message != NULL) walk_judge_deletion(message);
     walk_state.call = call;
 }
@@ -213,7 +214,8 @@ static void walk_done_there(const walk_call *call) {
     walk_message *message = walk_message_of(call->number);
     if (call->method == WALK_SEND && walk_state.message_count < WALK_MESSAGES) {
         message = &walk_state.messages[walk_state.message_count];
-        *message = (walk_message){.number = WALK_FIRST_NUMBER + walk_state.message_count, .is_online = 1, .may_go = call->may_go, .made_utc = walk_clock()};
+        *message = (walk_message){.number = WALK_FIRST_NUMBER + walk_state.message_count, .is_online = 1, .may_go = call->may_go,
+                                  .is_taken_back = call->is_taken_back, .made_utc = walk_clock()};
         walk_state.message_count += 1u;
     }
     if (message == NULL) return;
@@ -221,7 +223,6 @@ static void walk_done_there(const walk_call *call) {
     if (call->method == WALK_DELETE) return;
     message->text = call->text;
     message->version = call->version;
-    message->is_taken_back = walk_state.is_withdrawn;
     memcpy(message->said, call->said, sizeof message->said);
 }
 

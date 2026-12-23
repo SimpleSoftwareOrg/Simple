@@ -1292,8 +1292,10 @@ c_test(
         "tests/posting_walk_kit.c",
         "tests/posting_walk_rules.c",
         "tests/posting_walk_service.c",
+        "tests/posting_walk_steps.c",
         "tests/posting_walk_story.c",
         "tests/posting_walk_week.c",
+        "tests/posting_walk_wish.c",
         "tests/posting_approval_kit.c",
     ],
     deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
@@ -1311,8 +1313,10 @@ c_test(
         "tests/posting_walk_kit.c",
         "tests/posting_walk_rules.c",
         "tests/posting_walk_service.c",
+        "tests/posting_walk_steps.c",
         "tests/posting_walk_story.c",
         "tests/posting_walk_week.c",
+        "tests/posting_walk_wish.c",
         "tests/posting_approval_kit.c",
     ],
     deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
@@ -1330,8 +1334,10 @@ c_test(
         "tests/posting_walk_kit.c",
         "tests/posting_walk_rules.c",
         "tests/posting_walk_service.c",
+        "tests/posting_walk_steps.c",
         "tests/posting_walk_story.c",
         "tests/posting_walk_week.c",
+        "tests/posting_walk_wish.c",
         "tests/posting_approval_kit.c",
     ],
     deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
@@ -1349,8 +1355,10 @@ c_test(
         "tests/posting_walk_kit.c",
         "tests/posting_walk_rules.c",
         "tests/posting_walk_service.c",
+        "tests/posting_walk_steps.c",
         "tests/posting_walk_story.c",
         "tests/posting_walk_week.c",
+        "tests/posting_walk_wish.c",
         "tests/posting_approval_kit.c",
     ],
     deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [

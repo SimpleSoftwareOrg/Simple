@@ -82,7 +82,8 @@ typedef struct walk_message {
     uint8_t is_refused;
     uint8_t is_foreign;
     uint8_t is_taken_back;
-    uint8_t reserved[2];
+    uint8_t is_number_typed;
+    uint8_t reserved[1];
     int64_t made_utc;
     char said[WALK_SAID];
 } walk_message;
@@ -98,7 +99,8 @@ typedef struct walk_call {
     uint8_t may_go;
     char pub_id[WALK_HEX];
     uint8_t is_photo;
-    char reserved[2];
+    uint8_t is_taken_back;
+    char reserved[1];
     char said[WALK_SAID];
 } walk_call;
 
@@ -135,7 +137,7 @@ typedef struct walk_world {
     uint32_t looked_at;
     uint32_t waited_for;
     uint32_t draft_text;
-    uint32_t wanted_text;
+    uint32_t approved_text;
     uint32_t shown_version;
     uint32_t approved_version;
     uint16_t flags;
@@ -174,9 +176,18 @@ uint32_t walk_online(void);
 bool walk_event_is_over(void);
 int64_t walk_clock(void);
 void walk_all_may_go(void);
+void walk_take_back(void);
+void walk_approved_as_shown(void);
+bool walk_is_wanted(void);
+bool walk_waits_for_approval(void);
+bool walk_is_to_go(void);
+bool walk_by_hand_is_fair(void);
+const char *walk_old_words(void);
+void walk_judge_words_sent(const walk_call *call, const walk_message *message);
 void walk_simple_has_seen(void);
 void walk_delete_by_hand(uint32_t number);
 void walk_correct_by_hand(void);
+void walk_number_is_typed(void);
 
 void walk_hex(const uint8_t bytes[EDITORIAL_ID_BYTES], char words[WALK_HEX]);
 bool walk_has_no_event(void);
