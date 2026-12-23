@@ -51,6 +51,7 @@ typedef struct screendoc_press {
     const char *const *takes;
     const char *word;
     const char *says;
+    const char *shown;
     uint16_t take_count;
     bool names_screen;
     uint8_t reserved[5];

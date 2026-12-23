@@ -66,6 +66,7 @@ static bool rows_column_good(const rows_table *table, const rows_field *column) 
     core_str_t name = core_str_from_cstr(column->name);
     if (!rows_name_sound(name) || rows_shape_level(table, column->shape) == 0) return false;
     if (column->kind < ROWS_COLUMN_WORDS || column->kind > ROWS_COLUMN_SWITCH) return false;
+    if (rows_id_named(name) && column->kind != ROWS_COLUMN_IDENTITY) return false;
     if (rows_column_of(table, column->shape, column->key) != column) return false;
     return rows_table_column(table, column->shape, name) == column && rows_table_list(table, column->shape, name) == NULL;
 }

@@ -141,10 +141,12 @@ static void t_a_switch_is_true_or_false_and_no_cells_give_an_empty_object(ctest_
                  "[{\"event\":4,\"title\":\"One\",\"posts\":[],\"switch\":[{\"enabled\":true},{\"enabled\":false},{}]}]");
 }
 
+static uint32_t data_kinds[ROWS_COLUMN_SWITCH + 1];
+
 static core_str_t data_shout(void *context, uint8_t kind, core_str_t text) {
-    static const char *const cleaned[] = {"no kind", "words", "identity", "picture", "switch"};
     (void)context;
-    return text.len == 0 ? text : core_str_from_cstr(cleaned[kind]);
+    data_kinds[kind]++;
+    return kind == ROWS_COLUMN_WORDS ? core_str_from_cstr("words") : text;
 }
 
 static void t_every_text_goes_through_the_callers_function_with_its_kind(ctest_t *test) {
@@ -155,8 +157,33 @@ static void t_every_text_goes_through_the_callers_function_with_its_kind(ctest_t
     rows_text_data(&builder, 3, core_str_from_cstr("/screens/pictures/a.jpg"));
     rows_cents(&builder, 4, 5);
     CHECK_EQ_STR(test, data_json_with(&builder, data_shout),
-                 "[{\"event\":\"identity\",\"title\":\"words\",\"picture\":\"picture\",\"price\":\"words\",\"posts\":[],"
+                 "[{\"event\":\"id-1\",\"title\":\"words\",\"picture\":\"/screens/pictures/a.jpg\",\"price\":\"words\",\"posts\":[],"
                  "\"switch\":[]}]");
+    CHECK_EQ_U64(test, data_kinds[ROWS_COLUMN_WORDS], 2);
+    CHECK_EQ_U64(test, data_kinds[ROWS_COLUMN_IDENTITY], 1);
+    CHECK_EQ_U64(test, data_kinds[ROWS_COLUMN_PICTURE], 1);
+}
+
+static core_str_t data_short(void *context, uint8_t kind, core_str_t text) {
+    (void)context;
+    (void)kind;
+    return core_str_from_cstr(text.ptr[0] == 'a' ? "ab" : "/a.jpg");
+}
+
+static void t_an_identity_or_a_picture_that_cleaning_changes_is_the_mark(ctest_t *test) {
+    rows builder = data_builder();
+    rows_begin(&builder, DATA_NIGHT);
+    rows_text(&builder, 1, core_str_from_cstr("ab"));
+    rows_text(&builder, 3, core_str_from_cstr("/a.jpg"));
+    rows_begin(&builder, DATA_NIGHT);
+    rows_text(&builder, 1, core_str_from_cstr("a\xE2\x80\x8B" "b"));
+    rows_text(&builder, 3, core_str_from_cstr("/b.jpg"));
+    rows_begin(&builder, DATA_NIGHT);
+    rows_unsigned_data(&builder, 1, UINT64_MAX);
+    CHECK_EQ_STR(test, data_json_with(&builder, data_short),
+                 "[{\"event\":\"ab\",\"picture\":\"/a.jpg\",\"posts\":[],\"switch\":[]},"
+                 "{\"event\":\"(broken)\",\"picture\":\"(broken)\",\"posts\":[],\"switch\":[]},"
+                 "{\"event\":\"(broken)\",\"posts\":[],\"switch\":[]}]");
 }
 
 static void t_of_two_cells_with_one_name_the_first_counts(ctest_t *test) {
@@ -262,7 +289,12 @@ static void t_a_mask_holds_in_every_kind_of_column(ctest_t *test) {
     rows_begin(&builder, DATA_NIGHT);
     rows_text_masked(&builder, 1, (core_str_t){"a\033\nb", 4}, ROWS_MASK_QUESTION);
     rows_text_spaced(&builder, 3, (core_str_t){"/a\tb", 4});
-    CHECK_EQ_STR(test, data_json(&builder), "[{\"event\":\"a??b\",\"picture\":\"/a b\",\"posts\":[],\"switch\":[]}]");
+    rows_begin(&builder, DATA_NIGHT);
+    rows_text_masked(&builder, 1, core_str_from_cstr("ab"), ROWS_MASK_QUESTION);
+    rows_text_spaced(&builder, 3, core_str_from_cstr("/a"));
+    rows_text_masked(&builder, 4, core_str_from_cstr("a\033b"), ROWS_MASK_QUESTION);
+    CHECK_EQ_STR(test, data_json(&builder), "[{\"event\":\"(broken)\",\"picture\":\"(broken)\",\"posts\":[],\"switch\":[]},"
+                 "{\"event\":\"ab\",\"picture\":\"/a\",\"price\":\"a?b\",\"posts\":[],\"switch\":[]}]");
 }
 
 static void t_text_in_a_switch_fails_the_write(ctest_t *test) {
@@ -351,6 +383,7 @@ CTEST_SUITE("rows_data",
             {"a_damaged_tail_or_table_is_never_opened", t_a_damaged_tail_or_table_is_never_opened},
             {"no_room_fails_the_whole_write", t_no_room_fails_the_whole_write},
             {"a_mask_holds_in_every_kind_of_column", t_a_mask_holds_in_every_kind_of_column},
+            {"an_identity_or_a_picture_that_cleaning_changes_is_the_mark", t_an_identity_or_a_picture_that_cleaning_changes_is_the_mark},
             {"text_in_a_switch_fails_the_write", t_text_in_a_switch_fails_the_write},
             {"one_broken_byte_marks_its_cell_and_keeps_the_row", t_one_broken_byte_marks_its_cell_and_keeps_the_row},
             {"nothing_is_written_without_a_cleaner_a_place_and_a_mark", t_nothing_is_written_without_a_cleaner_a_place_and_a_mark})

@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -17,7 +18,9 @@ enum {
     FUZZ_KEYS = 4,
     FUZZ_SHAPES = 6,
     FUZZ_TAGS = 9,
-    FUZZ_CUT = 5
+    FUZZ_CUT = 5,
+    FUZZ_ID_BYTES = 32,
+    FUZZ_CENTS = 100
 };
 
 static const rows_field fuzz_columns[] = {
@@ -34,16 +37,30 @@ static const rows_list fuzz_lists[] = {
 static const rows_table fuzz_table = {
     .columns = fuzz_columns, .lists = fuzz_lists, .shape = 1, .column_count = 7, .list_count = 3};
 static const rows_field fuzz_plain_columns[] = {
-    {.name = "event", .shape = 1, .key = 0, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "id", .shape = 1, .key = 0, .kind = ROWS_COLUMN_IDENTITY},
     {.name = "title", .shape = 1, .key = 1, .kind = ROWS_COLUMN_WORDS},
     {.name = "picture", .shape = 1, .key = 2, .kind = ROWS_COLUMN_PICTURE},
     {.name = "text", .shape = 2, .key = 0, .kind = ROWS_COLUMN_WORDS},
+    {.name = "id", .shape = 2, .key = 2, .kind = ROWS_COLUMN_IDENTITY},
 };
 static const rows_left fuzz_plain_left[] = {
     {.shape = 3, .whole = true}, {.shape = 2, .key = 1}, {.words = " paid", .shape = 2}};
 static const rows_table fuzz_plain = {.columns = fuzz_plain_columns, .lists = fuzz_lists, .left = fuzz_plain_left, .shape = 1,
-                                      .column_count = 4, .list_count = 1, .left_count = 3};
+                                      .column_count = 5, .list_count = 1, .left_count = 3};
 
+typedef struct fuzz_id {
+    uint32_t parent;
+    uint32_t shape;
+    uint32_t length;
+    bool given;
+    uint8_t reserved[3];
+    char text[FUZZ_ID_BYTES];
+} fuzz_id;
+
+static fuzz_id fuzz_ids[FUZZ_TAIL_BYTES];
+static uint32_t fuzz_id_count;
+static uint32_t fuzz_parent;
+static bool fuzz_id_open;
 static unsigned char fuzz_tail[FUZZ_TAIL_BYTES];
 static uint16_t fuzz_shape;
 static uint32_t fuzz_keys;
@@ -110,6 +127,7 @@ static void fuzz_unnamed(const rows_data *data) {
     rows_place place = {0};
     while (rows_data_next(data, &place)) require(rows_data_rest(data, place, 2) <= all);
     if (rows_data_unnamed(data, &found)) require(found.start < found.end && found.end <= data->bytes);
+    if (rows_data_idless(data, &found)) require(found.start < found.end && found.end <= data->bytes);
 }
 
 static void fuzz_check(uint32_t bytes, const rows_table *table) {
@@ -128,18 +146,70 @@ static void fuzz_literal(rows *builder, uint8_t key) {
     if (!named || fuzz_shape == 0) fuzz_lost = true;
 }
 
+static void fuzz_id_row(uint16_t shape) {
+    fuzz_id_open = shape == 1 || shape == 2;
+    if (!fuzz_id_open) return;
+    if (shape == 1) fuzz_parent = fuzz_id_count;
+    fuzz_ids[fuzz_id_count] = (fuzz_id){.shape = shape, .parent = shape == 1 ? 0 : fuzz_parent};
+    fuzz_id_count++;
+}
+
+static void fuzz_id_cell(uint8_t key, core_str_t text) {
+    fuzz_id *own = fuzz_id_open ? &fuzz_ids[fuzz_id_count - 1] : NULL;
+    if (own == NULL || own->given || key != (own->shape == 1 ? 0 : 2)) return;
+    own->given = true;
+    own->length = (uint32_t)text.len;
+    require(text.len <= FUZZ_ID_BYTES);
+    if (text.len > 0) memcpy(own->text, text.ptr, text.len);
+}
+
+static bool fuzz_id_good(uint32_t index) {
+    const fuzz_id *own = &fuzz_ids[index];
+    for (uint32_t place = 0; place < own->length; place++) {
+        if (own->text[place] <= ' ' || own->text[place] > '~') return false;
+    }
+    for (uint32_t other = 0; other < index; other++) {
+        const fuzz_id *earlier = &fuzz_ids[other];
+        if (earlier->shape != own->shape || earlier->parent != own->parent || earlier->length != own->length) continue;
+        if (memcmp(earlier->text, own->text, own->length) == 0) return false;
+    }
+    return own->given && own->length > 0;
+}
+
+static bool fuzz_ids_good(void) {
+    for (uint32_t index = 0; index < fuzz_id_count; index++) {
+        if (!fuzz_id_good(index)) return false;
+    }
+    return true;
+}
+
 static void fuzz_row(uint16_t shape, uint16_t known) {
     fuzz_shape = shape;
     fuzz_keys = 0;
+    fuzz_id_row(shape);
     if (known < 1 || known > 3) fuzz_lost = true;
 }
 
 static void fuzz_key(uint8_t key) {
-    uint32_t named = fuzz_shape == 1 ? 7u : fuzz_shape == 2 ? 1u : 0u;
+    uint32_t named = fuzz_shape == 1 ? 7u : fuzz_shape == 2 ? 5u : 0u;
     uint32_t bit = 1u << key;
     if (fuzz_shape == 3 || (fuzz_shape == 2 && key == 1)) return;
     if ((named & bit) == 0 || (fuzz_keys & bit) != 0) fuzz_lost = true;
     fuzz_keys |= bit;
+}
+
+static void fuzz_number(rows *builder, const uint8_t *data, uint8_t key) {
+    char digits[FUZZ_ID_BYTES];
+    uint64_t value = (uint64_t)data[0] << (data[0] % 57u);
+    bool cents = data[0] % FUZZ_TAGS == 6;
+    if (cents) {
+        rows_cents(builder, key, -(int64_t)data[0]);
+        (void)snprintf(digits, sizeof digits, "-%u.%02u", data[0] / FUZZ_CENTS, data[0] % FUZZ_CENTS);
+    } else {
+        rows_unsigned_data(builder, key, value);
+        (void)snprintf(digits, sizeof digits, "%llu", (unsigned long long)value);
+    }
+    fuzz_id_cell(key, core_str_from_cstr(digits));
 }
 
 static uint32_t fuzz_sign(rows *builder, const uint8_t *data, uint8_t key) {
@@ -149,8 +219,8 @@ static uint32_t fuzz_sign(rows *builder, const uint8_t *data, uint8_t key) {
         rows_begin(builder, shape);
         fuzz_row(shape, shape);
         break;
-    case 5: rows_unsigned_data(builder, key, (uint64_t)data[0] << (data[0] % 57u)); break;
-    case 6: rows_cents(builder, key, -(int64_t)data[0]); break;
+    case 5:
+    case 6: fuzz_number(builder, data, key); break;
     case 7:
         rows_rest(builder, shape, data[0]);
         fuzz_row(ROWS_SHAPE_REST, shape);
@@ -165,6 +235,7 @@ static uint32_t fuzz_cell(rows *builder, const uint8_t *data, uint32_t left) {
     uint32_t length = left - 1 < data[0] % FUZZ_TEXT_MAX ? left - 1 : data[0] % FUZZ_TEXT_MAX;
     core_str_t text = {(const char *)data + 1, length};
     if (data[0] % FUZZ_TAGS != 0 && data[0] % FUZZ_TAGS < 7) fuzz_key(key);
+    if (data[0] % FUZZ_TAGS != 0 && data[0] % FUZZ_TAGS < 5) fuzz_id_cell(key, text);
     switch (data[0] % FUZZ_TAGS) {
     case 1: rows_text(builder, key, text); break;
     case 2: rows_text_spaced(builder, key, text); break;
@@ -180,11 +251,13 @@ static uint32_t fuzz_build(const uint8_t *data, uint32_t size) {
     rows_place found;
     rows_data opened;
     uint32_t offset = 0;
+    fuzz_id_count = 0;
     fuzz_row(0, 1);
     fuzz_lost = false;
     while (offset < size) offset += fuzz_cell(&builder, data + offset, size - offset);
     bool open = !builder.overflow && rows_data_open(&opened, fuzz_tail, builder.used, &fuzz_plain);
     if (open) require(rows_data_unnamed(&opened, &found) == fuzz_lost);
+    if (open) require(rows_data_idless(&opened, &found) == !fuzz_ids_good());
     return builder.used;
 }
 

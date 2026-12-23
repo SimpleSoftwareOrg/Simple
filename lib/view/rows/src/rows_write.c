@@ -53,10 +53,11 @@ static core_str_t rows_masked_text(rows_pen *pen, const rows_item *item) {
     return (core_str_t){pen->words->place, item->length};
 }
 
-static void rows_write_clean(rows_pen *pen, uint8_t kind, core_str_t text) {
+static void rows_write_clean(rows_pen *pen, uint8_t kind, core_str_t text, core_str_t raw) {
     core_str_t clean = pen->words->broken;
     if (rows_letters_good(text)) clean = pen->words->shown(pen->words->context, kind, text);
-    json_w_string(pen->writer, rows_letters_good(clean) ? clean : pen->words->broken);
+    bool kept = rows_letters_good(clean) && (kind == ROWS_COLUMN_WORDS || core_str_eq(clean, raw));
+    json_w_string(pen->writer, kept ? clean : pen->words->broken);
 }
 
 static bool rows_item_exact(const rows_item *item) {
@@ -73,7 +74,7 @@ static void rows_write_number(rows_pen *pen, uint8_t kind, const rows_item *item
     } else if (kind != ROWS_COLUMN_WORDS && rows_item_exact(item)) {
         json_w_number_text(pen->writer, text);
     } else {
-        rows_write_clean(pen, kind, text);
+        rows_write_clean(pen, kind, text, text);
     }
 }
 
@@ -84,7 +85,8 @@ static void rows_write_cell(rows_pen *pen, const rows_field *column, const rows_
     } else if (column->kind == ROWS_COLUMN_SWITCH) {
         pen->failed = true;
     } else {
-        rows_write_clean(pen, column->kind, rows_masked_text(pen, item));
+        core_str_t raw = {(const char *)item->payload, item->length};
+        rows_write_clean(pen, column->kind, rows_masked_text(pen, item), raw);
     }
 }
 

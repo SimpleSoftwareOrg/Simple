@@ -172,6 +172,8 @@ core_str_t rows_data_text(const rows_data *data, rows_place place, core_str_t na
 bool rows_data_write(const rows_data *data, rows_place place, const rows_words *words, json_writer_t *writer);
 uint64_t rows_data_rest(const rows_data *data, rows_place place, uint16_t shape);
 bool rows_data_unnamed(const rows_data *data, rows_place *found);
+bool rows_table_ids(const rows_table *table, uint32_t shape);
+bool rows_data_idless(const rows_data *data, rows_place *found);
 
 const char *rows_closed_why(const rows_closed *closed, uint32_t count, core_str_t read);
 rows_sources_rc rows_sources_check(const rows_sources *all, uint32_t *place);

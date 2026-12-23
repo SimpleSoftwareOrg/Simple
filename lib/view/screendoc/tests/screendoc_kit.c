@@ -15,14 +15,16 @@ static const rows_field kit_alert_columns[] = {
     {.name = "channel", .shape = ALERT, .key = 3, .kind = ROWS_COLUMN_IDENTITY},
     {.name = "what", .shape = ALERT, .key = 4, .kind = ROWS_COLUMN_WORDS},
     {.name = "why", .shape = ALERT, .key = 5, .kind = ROWS_COLUMN_WORDS},
+    {.name = "id", .shape = ALERT, .key = 6, .kind = ROWS_COLUMN_IDENTITY},
     {.name = "words", .shape = ALERT_STEP, .key = 1, .kind = ROWS_COLUMN_WORDS},
     {.name = "step", .shape = ALERT_STEP, .key = 2, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "id", .shape = ALERT_STEP, .key = 3, .kind = ROWS_COLUMN_IDENTITY},
 };
 static const rows_list kit_alert_lists[] = {
     {.name = "steps", .shape = ALERT_STEP, .parent = ALERT},
 };
 static const rows_table kit_alert_table = {
-    .columns = kit_alert_columns, .shape = ALERT, .column_count = 7, .lists = kit_alert_lists, .list_count = 1};
+    .columns = kit_alert_columns, .shape = ALERT, .column_count = 9, .lists = kit_alert_lists, .list_count = 1};
 
 static const rows_field kit_waiting_columns[] = {
     {.name = "post", .shape = WAITING, .key = 1, .kind = ROWS_COLUMN_IDENTITY},
@@ -32,6 +34,7 @@ static const rows_field kit_waiting_columns[] = {
     {.name = "title", .shape = WAITING, .key = 5, .kind = ROWS_COLUMN_WORDS},
     {.name = "beginning", .shape = WAITING, .key = 6, .kind = ROWS_COLUMN_WORDS},
     {.name = "goes_out", .shape = WAITING, .key = 7, .kind = ROWS_COLUMN_WORDS},
+    {.name = "id", .shape = WAITING, .key = 8, .kind = ROWS_COLUMN_IDENTITY},
     {.name = "picture", .shape = WAITING_PICTURE, .key = 1, .kind = ROWS_COLUMN_PICTURE},
     {.name = "picture_words", .shape = WAITING_PICTURE, .key = 2, .kind = ROWS_COLUMN_WORDS},
     {.name = "text", .shape = WAITING_NOTE, .key = 1, .kind = ROWS_COLUMN_WORDS},
@@ -39,6 +42,7 @@ static const rows_field kit_waiting_columns[] = {
     {.name = "words_long", .shape = WAITING_LOOK, .key = 2, .kind = ROWS_COLUMN_WORDS},
     {.name = "post", .shape = WAITING_LOOK, .key = 3, .kind = ROWS_COLUMN_IDENTITY},
     {.name = "content_hash", .shape = WAITING_LOOK, .key = 4, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "id", .shape = WAITING_LOOK, .key = 5, .kind = ROWS_COLUMN_IDENTITY},
     {.name = "text", .shape = WAITING_NEED, .key = 1, .kind = ROWS_COLUMN_WORDS},
 };
 static const rows_list kit_waiting_lists[] = {
@@ -48,7 +52,7 @@ static const rows_list kit_waiting_lists[] = {
     {.name = "needs", .shape = WAITING_NEED, .parent = WAITING},
 };
 static const rows_table kit_waiting_table = {
-    .columns = kit_waiting_columns, .shape = WAITING, .column_count = 15, .lists = kit_waiting_lists, .list_count = 4};
+    .columns = kit_waiting_columns, .shape = WAITING, .column_count = 17, .lists = kit_waiting_lists, .list_count = 4};
 
 static const rows_field kit_shift_columns[] = {
     {.name = "title", .shape = SHIFT, .key = 1, .kind = ROWS_COLUMN_WORDS},
@@ -71,12 +75,15 @@ static const rows_field kit_channel_columns[] = {
     {.name = "last_words", .shape = CHANNEL, .key = 2, .kind = ROWS_COLUMN_WORDS},
     {.name = "next_words", .shape = CHANNEL, .key = 3, .kind = ROWS_COLUMN_WORDS},
     {.name = "channel", .shape = CHANNEL, .key = 4, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "id", .shape = CHANNEL, .key = 5, .kind = ROWS_COLUMN_IDENTITY},
     {.name = "text", .shape = CHANNEL_STOPPED, .key = 1, .kind = ROWS_COLUMN_WORDS},
     {.name = "words", .shape = CHANNEL_STEP, .key = 1, .kind = ROWS_COLUMN_WORDS},
     {.name = "step", .shape = CHANNEL_STEP, .key = 2, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "id", .shape = CHANNEL_STEP, .key = 3, .kind = ROWS_COLUMN_IDENTITY},
     {.name = "words", .shape = CHANNEL_SWITCH, .key = 1, .kind = ROWS_COLUMN_WORDS},
     {.name = "channel", .shape = CHANNEL_SWITCH, .key = 2, .kind = ROWS_COLUMN_IDENTITY},
     {.name = "enabled", .shape = CHANNEL_SWITCH, .key = 3, .kind = ROWS_COLUMN_SWITCH},
+    {.name = "id", .shape = CHANNEL_SWITCH, .key = 4, .kind = ROWS_COLUMN_IDENTITY},
 };
 static const rows_list kit_channel_lists[] = {
     {.name = "on", .shape = CHANNEL_ON, .parent = CHANNEL},
@@ -86,12 +93,13 @@ static const rows_list kit_channel_lists[] = {
     {.name = "switch", .shape = CHANNEL_SWITCH, .parent = CHANNEL},
 };
 static const rows_table kit_channel_table = {
-    .columns = kit_channel_columns, .shape = CHANNEL, .column_count = 10, .lists = kit_channel_lists, .list_count = 5};
+    .columns = kit_channel_columns, .shape = CHANNEL, .column_count = 13, .lists = kit_channel_lists, .list_count = 5};
 
 static const rows_field kit_week_columns[] = {
     {.name = "title", .shape = WEEK, .key = 1, .kind = ROWS_COLUMN_WORDS},
     {.name = "day_words", .shape = WEEK, .key = 2, .kind = ROWS_COLUMN_WORDS},
     {.name = "channel_name", .shape = WEEK_POST, .key = 1, .kind = ROWS_COLUMN_WORDS},
+    {.name = "id", .shape = WEEK_POST, .key = 2, .kind = ROWS_COLUMN_IDENTITY},
     {.name = "text", .shape = WEEK_READY, .key = 1, .kind = ROWS_COLUMN_WORDS},
     {.name = "text", .shape = WEEK_WAIT, .key = 1, .kind = ROWS_COLUMN_WORDS},
     {.name = "text", .shape = WEEK_TROUBLE, .key = 1, .kind = ROWS_COLUMN_WORDS},
@@ -103,7 +111,7 @@ static const rows_list kit_week_lists[] = {
     {.name = "trouble", .shape = WEEK_TROUBLE, .parent = WEEK_POST},
 };
 static const rows_table kit_week_table = {
-    .columns = kit_week_columns, .shape = WEEK, .column_count = 6, .lists = kit_week_lists, .list_count = 4};
+    .columns = kit_week_columns, .shape = WEEK, .column_count = 7, .lists = kit_week_lists, .list_count = 4};
 
 static const char *const kit_choose_alerts[] = {"channel", "kind"};
 static const char *const kit_choose_channel[] = {"channel"};
@@ -123,18 +131,18 @@ static const rows_closed kit_closed[] = {
     {.tool = "rota", .except = "rota.mine", .why = "nobody decided yet who may see this."},
 };
 static const char *const kit_takes_approve[] = {"post", "content_hash"};
-static const char *const kit_takes_withdraw[] = {"post"};
+static const char *const kit_takes_withdraw[] = {"post", "content_hash"};
 static const char *const kit_takes_switch[] = {"channel", "enabled"};
 static const char *const kit_takes_step[] = {"step"};
 static const char *const kit_takes_words[] = {"title", "pictures"};
 static const char *const kit_takes_open[] = {"screen"};
 static const screendoc_press kit_presses[] = {
-    {.name = "desk.approve", .takes = kit_takes_approve, .word = "Approve", .says = "words", .take_count = 2},
+    {.name = "desk.approve", .takes = kit_takes_approve, .word = "Approve", .says = "words", .shown = "content_hash", .take_count = 2},
     {.name = "desk.switch", .takes = kit_takes_switch, .take_count = 2},
     {.name = "screens.step", .takes = kit_takes_step, .take_count = 1},
     {.name = "screens.open", .takes = kit_takes_open, .take_count = 1, .names_screen = true},
     {.name = "desk.tell", .takes = kit_takes_words, .take_count = 2},
-    {.name = "desk.withdraw", .takes = kit_takes_withdraw, .word = "Withdraw", .take_count = 1},
+    {.name = "desk.withdraw", .takes = kit_takes_withdraw, .word = "Withdraw", .shown = "content_hash", .take_count = 2},
 };
 const screendoc_rules screendoc_kit_rules = {
     .reads = kit_reads, .closed = kit_closed, .presses = kit_presses, .read_count = 6, .closed_count = 3, .press_count = 6};

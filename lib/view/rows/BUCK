@@ -8,6 +8,7 @@ c_library(
         "src/rows_closed.c",
         "src/rows_collect.c",
         "src/rows_data.c",
+        "src/rows_ids.c",
         "src/rows_left.c",
         "src/rows_render.c",
         "src/rows_reply.c",
@@ -78,6 +79,8 @@ c_test(name = "rows_columns_test", srcs = ["tests/rows_columns_test.c"], deps = 
 c_test(name = "rows_data_test", srcs = ["tests/rows_data_test.c"], deps = [":rows"])
 
 c_test(name = "rows_rest_test", srcs = ["tests/rows_rest_test.c"], deps = [":rows"])
+
+c_test(name = "rows_ids_test", srcs = ["tests/rows_ids_test.c"], deps = [":rows"])
 
 c_test(name = "rows_closed_test", srcs = ["tests/rows_closed_test.c"], deps = [":rows"])
 

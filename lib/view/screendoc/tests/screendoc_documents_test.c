@@ -58,7 +58,7 @@ static const documents_case documents_wrong[] = {
      "part alert_b, children: \"alerts\" already stands somewhere else. A part has one place."},
     {"{\"id\":\"post_title\",\"component\":\"Text\",\"text\":{\"@path\":\"title\"}}",
      "{\"id\":\"post_title\",\"component\":\"Text\",\"text\":{\"@path\":\"name\"}}",
-     "part post_title, text: the row has no \"name\". It has: post, content_hash, channel, channel_name, title, beginning, goes_out, pictures, "},
+     "part post_title, text: the row has no \"name\". It has: post, content_hash, channel, channel_name, title, beginning, goes_out, id, pictures, "},
 };
 
 static void t_every_wrong_document_is_told_what_to_write(ctest_t *test) {

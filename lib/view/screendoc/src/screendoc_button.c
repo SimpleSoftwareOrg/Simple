@@ -46,6 +46,13 @@ static void button_judge(screendoc_judge *judge, uint32_t place) {
     screendoc_refuse(judge, where, &reason);
 }
 
+static void button_row(screendoc_judge *judge, const screendoc_part *button) {
+    if (button->scope != SCREENDOC_ROW || rows_table_ids(button->table, button->shape)) return;
+    screendoc_say(judge, (screendoc_where){.what = "part", .name = button->name},
+                  "is a button in rows without an \"id\", so a press could reach the row beside it. Each of these rows, and each row around them, "
+                  "needs a column \"id\" from its read. Until then put the button outside the list.");
+}
+
 void screendoc_buttons(screendoc_judge *judge) {
     const screendoc *doc = judge->doc;
     for (uint32_t index = 0; index < doc->part_count; index++) {
@@ -53,6 +60,7 @@ void screendoc_buttons(screendoc_judge *judge) {
         if (!screendoc_is(part->value, "Button")) continue;
         if (part->button == 0) {
             button_judge(judge, index);
+            button_row(judge, part);
             continue;
         }
         screendoc_reason reason = {.before = "stands inside the button ", .given = doc->parts[part->button - 1].name};

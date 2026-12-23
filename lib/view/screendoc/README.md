@@ -23,6 +23,14 @@ nobody sees; more than two empty lines in a row or 12 lines in one text; more th
 - **A button** holds a Text with something to read or an Icon, and no other button. `screendoc_press.word` names what the action does, such
   as "Approve". A button of this action needs a Text that says only this word, or shows the column `says` of the button's own row, where the
   server writes it. The author's own words can stand beside it.
+- **A button in rows** needs rows that keep their press: they, and every row around them, have a column `id` (`rows_table_ids`). The lists `none` and
+  `may` need none: `none` has only the column `text` and `may` has no columns, so a button there can take nothing from a row. It can only open a
+  screen by its written name, which is the same for every row. A `TextField` or a `DataGrid` is not in the table of parts; whoever adds one extends `screendoc_buttons`
+  first: a field needs the same `id`, a grid a `rowKey` bound to it.
+- **What a press sends** is identities and switches of its own row, never the number of a row. An action with a `word` changes something for good, so
+  `screendoc_press.shown` names the taken column with the state, such as a hash of the content, and the server refuses when the thing has another
+  state by then. `screendoc_rules_sound` is false without it, and for an action that names a screen with it. **That alone does not prove what the
+  person saw:** the value is read when the finger lifts. It does so only together with an `id` that changes with the state (see `rows`).
 
 Written words can still say something wrong, and the `label` for screen readers can differ from the text. That is acceptable only because
 the server asks on a page of its own before anything happens. An application must not start an action from a screen without that page.

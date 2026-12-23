@@ -28,13 +28,22 @@ static bool rules_read(const screendoc_rules *rules, const screendoc_read *read)
     return rules_arguments(read) && rules_columns(read);
 }
 
+static bool rules_shown(const screendoc_press *press) {
+    if (press->names_screen && (press->word != NULL || press->shown != NULL)) return false;
+    if (press->shown == NULL) return press->word == NULL;
+    for (uint32_t index = 0; index < press->take_count; index++) {
+        if (core_str_eq(core_str_from_cstr(press->takes[index]), core_str_from_cstr(press->shown))) return true;
+    }
+    return false;
+}
+
 static bool rules_press(const screendoc_press *press) {
     for (uint32_t index = 0; index < press->take_count; index++) {
         if (!rules_text(press->takes[index])) return false;
     }
     if (press->word == NULL ? press->says != NULL : !rules_text(press->word)) return false;
     if (press->says != NULL && !rules_text(press->says)) return false;
-    return rules_text(press->name) && press->take_count > 0;
+    return rules_text(press->name) && press->take_count > 0 && rules_shown(press);
 }
 
 bool screendoc_rules_sound(const screendoc_rules *rules) {

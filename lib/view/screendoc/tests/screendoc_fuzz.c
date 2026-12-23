@@ -63,6 +63,28 @@ static void fuzz_edit(char *into, const char *from, const uint8_t *edit) {
     screendoc_fuzz_require(!core_buf_overflow(&text));
 }
 
+static bool fuzz_row_named(const rows_table *table, uint32_t shape) {
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        if (table->columns[index].shape == shape && strcmp(table->columns[index].name, "id") == 0) return true;
+    }
+    return false;
+}
+
+static void fuzz_button(const screendoc_part *part) {
+    core_str_t component = {0};
+    json_get_str(json_obj_get(part->value, core_str_from_cstr("component")), &component);
+    if (part->scope != 1 || !core_str_eq(component, core_str_from_cstr("Button"))) return;
+    uint32_t shape = part->shape;
+    screendoc_fuzz_require(fuzz_row_named(part->table, shape));
+    for (uint32_t index = part->table->list_count; index > 0; index--) {
+        const rows_list *list = &part->table->lists[index - 1];
+        if (list->shape != shape) continue;
+        shape = list->parent;
+        screendoc_fuzz_require(fuzz_row_named(part->table, shape));
+    }
+    screendoc_fuzz_require(shape == part->table->shape);
+}
+
 static void screendoc_fuzz_counts(void) {
     uint64_t found[SCREENDOC_SOURCES_MAX];
     screendoc *doc = screendoc_kit_read();
@@ -74,6 +96,7 @@ static void screendoc_fuzz_counts(void) {
     for (uint32_t index = 0; index < SCREENDOC_SOURCES_MAX; index++) screendoc_fuzz_require((found[index] & ~UINT64_C(3)) == 0);
     for (uint32_t index = 0; index < doc->part_count; index++) {
         screendoc_fuzz_require(doc->parts[index].button <= doc->part_count && doc->parts[index].placed);
+        fuzz_button(&doc->parts[index]);
     }
 }
 

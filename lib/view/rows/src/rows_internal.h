@@ -61,6 +61,7 @@ uint8_t rows_item_number_tag(const rows_item *item);
 uint32_t rows_item_shape(const unsigned char *place);
 uint8_t rows_item_key(const unsigned char *place);
 bool rows_name_sound(core_str_t name);
+bool rows_id_named(core_str_t name);
 bool rows_left_row(const rows_table *table, uint32_t shape);
 bool rows_left_cell(const rows_table *table, uint32_t shape, uint8_t key);
 bool rows_left_words(const rows_table *table, uint32_t shape, core_str_t words);

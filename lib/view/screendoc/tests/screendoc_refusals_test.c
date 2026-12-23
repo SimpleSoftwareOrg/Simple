@@ -307,9 +307,10 @@ static void t_words_of_another_button_do_not_help(ctest_t *test) {
                        "{\"id\":\"pair\",\"component\":\"Column\",\"children\":[\"word\",\"go\",\"other\"]},"
                        "{\"id\":\"word\",\"component\":\"Text\",\"text\":\"Withdraw\"},"
                        "{\"id\":\"go\",\"component\":\"Button\",\"child\":\"in\",\"action\":{\"event\":{\"name\":\"desk.withdraw\",\"context\":"
-                       "{\"post\":{\"@path\":\"post\"}}}}},"
+                       "{\"post\":{\"@path\":\"post\"},\"content_hash\":{\"@path\":\"content_hash\"}}}}},"
                        "{\"id\":\"other\",\"component\":\"Button\",\"child\":\"said\",\"action\":{\"event\":{\"name\":\"desk.withdraw\",\"context\":"
-                       "{\"post\":{\"@path\":\"post\"}}}}},{\"id\":\"said\",\"component\":\"Text\",\"text\":\"Withdraw\"},";
+                       "{\"post\":{\"@path\":\"post\"},\"content_hash\":{\"@path\":\"content_hash\"}}}}},"
+                       "{\"id\":\"said\",\"component\":\"Text\",\"text\":\"Withdraw\"},";
     const char *source = "\"waiting\":{\"read\":\"desk.waiting\"}";
     const char *plain = screendoc_kit_joined(pair, "{\"id\":\"in\",\"component\":\"Text\",\"text\":\"Read more\"}", "");
     const char *silent = screendoc_kit_joined(pair, "{\"id\":\"in\",\"component\":\"Divider\"}", "");
@@ -317,6 +318,31 @@ static void t_words_of_another_button_do_not_help(ctest_t *test) {
                  "part go: needs a Text of its own that says only \"Withdraw\", because the button does that. Other words can stand beside it.\n");
     CHECK_EQ_STR(test, screendoc_kit_reasons(screendoc_kit_small(source, silent), "today"),
                  "part go: is a button without words. Put a Text or an Icon into it.\n");
+}
+
+static const char *refusals_open_in(const char *read, const char *list, const char *inner) {
+    const char *source = screendoc_kit_joined("\"one\":{\"read\":\"", read, "\"}");
+    const char *root = screendoc_kit_joined("{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/one/", list,
+                                            "\",\"componentId\":\"box\"}},");
+    const char *box = screendoc_kit_joined("{\"id\":\"box\",\"component\":\"Column\",\"children\":", inner, "},");
+    const char *week = "{\"id\":\"say\",\"component\":\"Text\",\"text\":\"Week\"},{\"id\":\"go\",\"component\":\"Button\",\"child\":\"say\","
+                       "\"action\":{\"event\":{\"name\":\"screens.open\",\"context\":{\"screen\":\"week\"}}}}";
+    return screendoc_kit_reasons(screendoc_kit_small(source, screendoc_kit_joined(root, box, week)), "today");
+}
+
+static void t_a_button_stands_only_in_rows_that_have_an_id(ctest_t *test) {
+    const char *refused = "part go: is a button in rows without an \"id\", so a press could reach the row beside it. Each of these rows, and each row "
+                          "around them, needs a column \"id\" from its read. Until then put the button outside the list.\n";
+    const char *steps = "{\"path\":\"steps\",\"componentId\":\"go\"}";
+    const char *posts = "{\"path\":\"posts\",\"componentId\":\"go\"}";
+    const char *needs = "{\"path\":\"needs\",\"componentId\":\"go\"}";
+    CHECK_EQ_STR(test, refusals_open_in("desk.week", "rows", "[\"go\"]"), refused);
+    CHECK_EQ_STR(test, refusals_open_in("desk.week", "rows", posts), refused);
+    CHECK_EQ_STR(test, refusals_open_in("desk.waiting", "rows", needs), refused);
+    CHECK_EQ_STR(test, refusals_open_in("desk.waiting", "rows", "[\"go\"]"), "");
+    CHECK_EQ_STR(test, refusals_open_in("desk.alerts", "rows", steps), "");
+    CHECK_EQ_STR(test, refusals_open_in("desk.week", "none", "[\"go\"]"), "");
+    CHECK_EQ_STR(test, refusals_open_in("desk.week", "may", "[\"go\"]"), "");
 }
 
 static void t_a_formatted_text_holds_only_columns_of_its_row(ctest_t *test) {
@@ -356,5 +382,6 @@ CTEST_SUITE("screendoc_refusals", {"wrong_values_are_refused_at_every_level", t_
             {"a_press_takes_only_identities_switches_and_a_screen_s_name", t_a_press_takes_only_identities_switches_and_a_screen_s_name},
             {"a_button_says_something_and_holds_no_other_button", t_a_button_says_something_and_holds_no_other_button},
             {"a_button_that_approves_says_so_beside_other_words", t_a_button_that_approves_says_so_beside_other_words},
+            {"a_button_stands_only_in_rows_that_have_an_id", t_a_button_stands_only_in_rows_that_have_an_id},
             {"words_of_another_button_do_not_help", t_words_of_another_button_do_not_help},
             {"what_a_document_says_comes_back_only_in_plain_letters", t_what_a_document_says_comes_back_only_in_plain_letters})

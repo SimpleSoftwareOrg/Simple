@@ -126,6 +126,39 @@ static bool limits_press_sound(const char *word, const char *says) {
     return screendoc_rules_sound(&rules);
 }
 
+static bool limits_shown_sound(const char *word, const char *shown) {
+    screendoc_press press = screendoc_kit_rules.presses[0];
+    screendoc_rules rules = screendoc_kit_rules;
+    press.word = word;
+    press.says = NULL;
+    press.shown = shown;
+    rules.presses = &press;
+    rules.press_count = 1;
+    return screendoc_rules_sound(&rules);
+}
+
+static void t_an_action_with_a_word_takes_the_state_that_was_shown(ctest_t *test) {
+    CHECK(test, limits_shown_sound("Approve", "content_hash"));
+    CHECK(test, !limits_shown_sound("Approve", NULL));
+    CHECK(test, !limits_shown_sound("Approve", ""));
+    CHECK(test, !limits_shown_sound("Approve", "channel"));
+    CHECK(test, limits_shown_sound(NULL, NULL));
+    CHECK(test, limits_shown_sound(NULL, "content_hash"));
+    CHECK(test, !limits_shown_sound(NULL, "channel"));
+}
+
+static void t_an_action_that_names_a_screen_has_no_word_and_no_state(ctest_t *test) {
+    screendoc_press press = {.name = "screens.open", .takes = (const char *const[]){"screen"}, .take_count = 1, .names_screen = true};
+    screendoc_rules rules = screendoc_kit_rules;
+    rules.presses = &press;
+    rules.press_count = 1;
+    CHECK(test, screendoc_rules_sound(&rules));
+    press.shown = "screen";
+    CHECK(test, !screendoc_rules_sound(&rules));
+    press.word = "Approve";
+    CHECK(test, !screendoc_rules_sound(&rules));
+}
+
 static void t_unsound_reads_are_noticed(ctest_t *test) {
     screendoc_read read = screendoc_kit_rules.reads[0];
     CHECK(test, screendoc_rules_sound(&screendoc_kit_rules));
@@ -165,4 +198,6 @@ CTEST_SUITE("screendoc_limits", {"a_hundred_and_sixty_parts_are_the_most", t_a_h
             {"the_arena_holds_every_document_within_the_limits", t_the_arena_holds_every_document_within_the_limits},
             {"written_words_that_alone_fill_the_page_are_refused", t_written_words_that_alone_fill_the_page_are_refused},
             {"unsound_reads_are_noticed", t_unsound_reads_are_noticed},
+            {"an_action_with_a_word_takes_the_state_that_was_shown", t_an_action_with_a_word_takes_the_state_that_was_shown},
+            {"an_action_that_names_a_screen_has_no_word_and_no_state", t_an_action_that_names_a_screen_has_no_word_and_no_state},
             {"unsound_presses_are_noticed", t_unsound_presses_are_noticed})

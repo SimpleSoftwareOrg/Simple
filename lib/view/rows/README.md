@@ -223,7 +223,7 @@ static const rows_list week_lists[] = {{.name = "posts", .shape = WEEK_POST, .pa
 | Kind | The cell in JSON |
 |---|---|
 | `ROWS_COLUMN_WORDS` | always a string, as the reply shows it (`-12.50`, control bytes masked), after the caller's cleaner |
-| `ROWS_COLUMN_IDENTITY` | a number up to 9,007,199,254,740,991 on both sides of zero; above that its digits as a string, because a browser would round it; a text masked and cleaned as words are |
+| `ROWS_COLUMN_IDENTITY` | a number up to 9,007,199,254,740,991 on both sides of zero; above that its digits as a string, because a browser would round it; a text goes through mask and cleaner, and when they change anything it is the mark `broken` |
 | `ROWS_COLUMN_PICTURE` | as an identity |
 | `ROWS_COLUMN_SWITCH` | `true` or `false` for a number cell; a text fails the write |
 
@@ -253,8 +253,22 @@ static const rows_list week_lists[] = {{.name = "posts", .shape = WEEK_POST, .pa
 - **`rows_words`** is needed for every write: `place` and `capacity`, bytes in which masked text is prepared; `shown`, the cleaner every text goes
   through (hidden marks, line breaks), with the kind of its column, so that it breaks lines in words and never in an identity; `broken`, the mark
   that stands for a cell nobody can read. Without one of them nothing is written.
+- **Rows a person can press in have an `id`.** The renderer keeps a held press and the focus on a row by the field `id` of its JSON. Without it they
+  belong to the place, and a row that arrives in front moves them to the neighbour. So a table gives such rows, and every row around them, a
+  column with the name `id`; it must be an identity. `rows_table_ids(table, shape)` says whether they have it. The view writes in it what the
+  thing itself is called, such as the post with its channel, and never the number of the row.
+- **A row whose button changes something has the shown state in its `id` too:** `12.telegram.` and 32 digits of the content's hash, `telegram.on`,
+  `al-7.missed.open`. The renderer reads the values of a press when the finger lifts. If the row keeps its id while its content changes under the
+  finger, the press sends the new hash, which fits, for a content the person never saw. With another id it sends nothing. Only the innermost row,
+  the one that holds the button, does this. The rows around it keep the id of the thing, so that focus and place stay. No function here can see
+  whether a view does it: every such read has a test that changes the state between two reads and compares the ids.
+- **`rows_data_idless`** finds the first row of a table with `id` whose id is missing, not 1 to 64 plain bytes (0x21 to 0x7E, which no mask changes;
+  the caller's cleaner must leave them alone too), or used before in the same list. Every read with an `id` has a test that calls it on a full
+  reply, and the page calls it before it draws: a reply in which it finds something is not drawn. It compares each row with those before it in
+  its list, so call it on the shortened rows of a page, not on thousands.
 - **One broken byte costs one cell.** The cleaner gets valid UTF-8 only. A cell that is not, or a cleaner that gives back something that is not,
-  becomes the mark, and the row stays. An identity or a picture's address that became the mark is found nowhere, so nothing can be done with it.
+  becomes the mark, and the row stays. So does an identity or a picture's address that the mask or the cleaner changes at all: otherwise "ab" and
+  "a<hidden mark>b" were both "ab", and a press on the second row reached the first. An identity or a picture's address that became the mark is found nowhere, so nothing can be done with it.
 - `rows_data_write` returns false when there is no room or a switch holds text. Then the JSON must be thrown away.
 - `rows_data_text` gives the bytes as they are stored, before mask and cleaner. A filter compares these.
 
@@ -308,6 +322,7 @@ Lines are the view's functions, from signature to closing brace; fixtures, oracl
 | `rows_data_test.c` | the JSON of nested rows, empty lists, unknown rows and keys, masked words, exact numbers and their limit, switches, the cleaner and the kinds it gets, masks in every kind, the mark for a broken cell, nothing without a cleaner, the first of two cells, an inner row alone, every cut of a tail, no room |
 | `rows_closed_test.c` | a closed tool closes all its reads but one; similar names stay open; the first fault among sources; every broken or missing list closes all |
 | `rows_rest_test.c` | a shortened list says how many are missing, in one row and in all, and never in a text reply; what a table does not name is found, what it leaves out on purpose is not |
-| `rows_data_fuzz.c` | arbitrary tails and built rows: opened or refused; what is written is JSON for another reader (`jdom`), with one element for each outer row |
+| `rows_ids_test.c` | whose rows have an id, in the row and around it; an id is an identity; the same id twice in a list, also as number and text; missing, empty, too long, not plain |
+| `rows_data_fuzz.c` | arbitrary tails and built rows: opened or refused; the first thing without a name and the first row without an id as a second model finds them; what is written is JSON for another reader (`jdom`), with one element for each outer row |
 | `rows_render_fuzz.c` | `rows_render` over arbitrary tails, and over arbitrary bytes wrapped as a spaced text, as a masked text with every rule byte and as a flat literal: a defined result, nothing written unless rendered, the same result twice, a small buffer agrees, wrapped bytes render as the model says |
 | `rows_model_fuzz.c` | rows built from generated cells (all kinds, pads, right-aligned numbers, marks and restores, masked texts, runs of small cells that force the flat form) through `rows_prepare` and `rows_fill` with guard bytes, rendered and compared with a model formatted by `snprintf` |
