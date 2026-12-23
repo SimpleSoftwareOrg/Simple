@@ -16,6 +16,7 @@
 enum { ORDER_BENCH_CALL = 77 };
 
 bool order_bench_open(void);
+void order_bench_every(int64_t step_us);
 bool order_bench_rows(const uint8_t *phases, uint32_t count);
 bool order_bench_pulls(const uint32_t *pulls, uint32_t count);
 bool order_bench_opened(uint32_t row, uint32_t parts, uint32_t read);

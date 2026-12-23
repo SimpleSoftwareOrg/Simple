@@ -118,7 +118,7 @@ static bool started_with(uint32_t issue, uint32_t wall_limit_ms, uint16_t step_l
 }
 
 static void t_start_in_the_list_takes_the_limits_of_the_form(ctest_t *test) {
-    static const form_field fields[FORM_FIELDS] = {{"/issue", "999"}, {"/minutes", "30"}, {"/steps", "200"}, {"n", "576"}};
+    static const form_field fields[FORM_FIELDS] = {{"/issue", "999"}, {"/minutes", "30"}, {"/steps", "200"}, {"id", "576"}};
     CHECK(test, start_factory());
     CHECK(test, pressed("issue_start", fields));
     CHECK(test, started_with(576u, 1800000u, 200u));
@@ -126,7 +126,7 @@ static void t_start_in_the_list_takes_the_limits_of_the_form(ctest_t *test) {
 }
 
 static void t_start_in_the_form_takes_its_limits(ctest_t *test) {
-    static const form_field fields[FORM_FIELDS] = {{"/issue", "576"}, {"/minutes", "1"}, {"/steps", "500"}, {"n", "999"}};
+    static const form_field fields[FORM_FIELDS] = {{"/issue", "576"}, {"/minutes", "1"}, {"/steps", "500"}, {"id", "999"}};
     CHECK(test, start_factory());
     CHECK(test, pressed("run_start", fields));
     CHECK(test, started_with(576u, 60000u, 500u));
@@ -134,7 +134,7 @@ static void t_start_in_the_form_takes_its_limits(ctest_t *test) {
 }
 
 static void t_empty_fields_give_the_defaults_the_form_names(ctest_t *test) {
-    static const form_field fields[FORM_FIELDS] = {{"/issue", "576"}, {"/minutes", ""}, {"/steps", ""}, {"n", "577"}};
+    static const form_field fields[FORM_FIELDS] = {{"/issue", "576"}, {"/minutes", ""}, {"/steps", ""}, {"id", "577"}};
     CHECK(test, start_factory());
     CHECK(test, pressed("run_start", fields));
     CHECK(test, started_with(576u, 3600000u, 150u));
@@ -146,7 +146,7 @@ static void t_empty_fields_give_the_defaults_the_form_names(ctest_t *test) {
 }
 
 static void t_a_limit_over_the_most_starts_nothing(ctest_t *test) {
-    static const form_field fields[FORM_FIELDS] = {{"/issue", "576"}, {"/minutes", "60"}, {"/steps", "501"}, {"n", "576"}};
+    static const form_field fields[FORM_FIELDS] = {{"/issue", "576"}, {"/minutes", "60"}, {"/steps", "501"}, {"id", "576"}};
     CHECK(test, start_factory());
     CHECK(test, pressed("issue_start", fields));
     CHECK(test, !started_with(576u, 3600000u, 501u) && !started_with(576u, 3600000u, 150u));
