@@ -89,6 +89,7 @@ uint32_t week_batch_unapplied(const week_batch_state *state);
 bool week_batch_is_released(const week_batch_state *state, uint8_t channel, int32_t week_day);
 const week_batch_record *week_batch_find_record(const week_batch_state *state, uint8_t channel, int32_t week_day);
 bool week_batch_post_held(const week_batch_query *query, week_batch_counts *out);
+const posts_entry *week_batch_missing_beside(const week_batch_query *query);
 bool week_batch_group_counts(const week_batch_query *query, uint8_t channel, int32_t week_day, week_batch_counts *out);
 void week_batch_outlook_of(const week_batch_query *query, const week_batch_approvals *approvals,
                            week_batch_outlook *answer);

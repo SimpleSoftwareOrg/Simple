@@ -53,8 +53,8 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
 - `waiting`: ordered by event (see "Long lists"), then oldest first, across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
   each with its resolving action (`approve`, `edit`, `show`, `resolve`, `manual_posted`,
   `complete_challenge`, `refresh_auth`, `fix_desk_content`). An approved post held by the weekly batch rule also
-  appears as `pub <pub_id> post=<post_id> ... state=held action=approve reason=held for the week's batch: N of M
-  approved`. Publications waiting with `EDITORIAL_WAIT_DESK_CONTENT` (5) also print `reason=desk_content` and the
+  appears as `pub <pub_id> post=<post_id> ... state=held action=<step> post_id=<missing> do=... reason=held for the week's batch: N of M
+  approved`. The step is the one of the post it waits for, never of the approved post itself; `held_batches` in `waiting_all` names the same post. Publications waiting with `EDITORIAL_WAIT_DESK_CONTENT` (5) also print `reason=desk_content` and the
   metadata-only note (counts and field name).
   A `due` or `in_flight` API publication of a stopped channel prints `state=waiting, the channel is stopped: <reason>
   action=switch_set channel=<n>`; `show` and `where` use the same words, and `never sent, the post was withdrawn or

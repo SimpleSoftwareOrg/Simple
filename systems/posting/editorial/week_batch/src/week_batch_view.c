@@ -211,3 +211,26 @@ bool week_batch_post_held(const week_batch_query *query, week_batch_counts *coun
     *counts_out = counts;
     return true;
 }
+
+static const posts_entry *first_missing(const week_batch_scan_ctx *scan, const posts_entry *held, int32_t week_day) {
+    const uint32_t count = scan->posts->count > POSTS_CAP ? POSTS_CAP : scan->posts->count;
+    const posts_entry *first = NULL;
+    for (uint32_t index = 0u; index < count; index++) {
+        const posts_entry *entry = &scan->posts->entries[index];
+        if (!state_counts_blocking(entry_week_state(scan, entry, held->channel, week_day))) continue;
+        if (first == NULL || entry->event_start_utc < first->event_start_utc) first = entry;
+    }
+    return first;
+}
+
+const posts_entry *week_batch_missing_beside(const week_batch_query *query) {
+    week_batch_counts counts;
+    week_batch_scan_ctx scan;
+    const posts_entry *held = NULL;
+    int32_t week_day = 0;
+    if (!week_batch_post_held(query, &counts)) return NULL;
+    held = posts_find(query->posts, query->post_id);
+    if (held == NULL || !rules_week_day(query->rules, held->event_start_utc, &week_day)) return NULL;
+    scan = (week_batch_scan_ctx){.posts = query->posts, .rules = query->rules, .content = query->content};
+    return first_missing(&scan, held, week_day);
+}

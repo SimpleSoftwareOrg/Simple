@@ -651,6 +651,9 @@ weekly batch it is the time that `approve` gives, or `with the week's batch, at 
 post can take the day first. Without a rhythm there is no proposal. A correction of a live post has none either: it goes out on the approval,
 or not at all while the old post is online on a channel that cannot change it.
 
+**A post held for the week's batch:** its row in `waiting` names the post it still waits for, `state=held action=approve post_id=<the other post> do=this post is
+approved already and waits for post ...`. Approve that one, or withdraw it, and the batch gets its times. To send the approved post on its own, call `schedule`.
+
 **Groups of `waiting_all`:** each row of `waiting` is in one group, so the counts of these groups add up to the number that `waiting` names:
 `pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `no_time` (approved, without a
 time), `posts_missed`, `plans_lost`, `posts_failed` and `event_begun` (missed or refused, and the event has begun: nothing to do).
