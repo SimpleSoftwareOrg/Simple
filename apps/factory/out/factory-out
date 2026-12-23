@@ -84,8 +84,8 @@ frontend names
   bind unix@$dir/box/out.sock mode 666 ssl crt $dir/private/box.pem alpn http/1.1 strict-sni
   option disable-h2-upgrade
   log stdout format raw daemon info
-  error-log-format "refused unread %[ssl_fc_sni,sha2(256),hex,bytes(0,16)] %[fc_err_str,regsub(Success,no-valid-request)]"
-  log-format "%[var(txn.verdict)] %ST %[var(txn.line)] %B"
+  error-log-format "%Ts refused unread %[ssl_fc_sni,sha2(256),hex,bytes(0,16)] %[fc_err_str,regsub(Success,no-valid-request)]"
+  log-format "%Ts %[var(txn.verdict)] %ST %[var(txn.line)] %B"
   tcp-request connection track-sc0 int(1) table count
   tcp-request connection reject if { sc0_conn_rate gt 600 }
   http-request set-log-level silent if { sc0_http_req_rate gt $((requests + 200)) }
@@ -156,7 +156,7 @@ lost() {
 }
 say_lost() {
   echo "factory-out: $*" >&2
-  echo "LOST $*" >> "$log"
+  echo "$(date +%s) LOST $*" >> "$log"
 }
 count_lost() {
   local before=0 now silent=0
