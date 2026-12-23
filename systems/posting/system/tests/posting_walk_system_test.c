@@ -144,6 +144,19 @@ static void t_walk_an_event_shown_again_asks_for_no_withdrawal(ctest_t *test) {
     CHECK(test, walk_is_clean(test, "lRHP"));
 }
 
+static void t_walk_a_withdrawal_that_simple_forgets_is_a_finding(ctest_t *test) {
+    static const char *const STARTS[] = {"", "n", "h", "Z"};
+    for (size_t index = 0; index < sizeof STARTS / sizeof STARTS[0]; index++) {
+        CHECK(test, walk_play(test, STARTS[index]));
+        walk_take_back();
+        walk_run();
+        if (walk_now()->call.is_open == 0) (void)walk_week_goes_out(test);
+        walk_run();
+        CHECK_EQ_U64(test, walk_now()->finding_count, 1);
+        CHECK_EQ_U64(test, walk_now()->findings[0].rule, WALK_RULE_WITHDRAW);
+    }
+}
+
 CTEST_SUITE("posting_walk_system",
             {"planned_post", t_walk_from_a_planned_post},
             {"live_post", t_walk_from_a_live_post},
@@ -172,4 +185,5 @@ CTEST_SUITE("posting_walk_system",
             {"no_row_takes_down_a_good_live_post", t_walk_no_row_takes_down_a_good_live_post},
             {"a_message_that_stays_is_told_after_every_withdrawal", t_walk_a_message_that_stays_is_told_after_every_withdrawal},
             {"a_hidden_event_is_told_while_its_post_is_online", t_walk_a_hidden_event_is_told_while_its_post_is_online},
+            {"a_withdrawal_that_simple_forgets_is_a_finding", t_walk_a_withdrawal_that_simple_forgets_is_a_finding},
             {"an_event_shown_again_asks_for_no_withdrawal", t_walk_an_event_shown_again_asks_for_no_withdrawal})

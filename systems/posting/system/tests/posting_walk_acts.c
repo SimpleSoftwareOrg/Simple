@@ -97,11 +97,7 @@ static bool walk_approve_shown(ctest_t *test) {
     (void)snprintf(more, sizeof more, ",\"content_hash\":\"%s\"", world->hash);
     if (!walk_post_tool(test, POSTING_TOOL_APPROVE, more)) return false;
     if (other != NULL) walk_note(WALK_RULE_SHOWN, "approved, but this was shown otherwise: ", other);
-    world->approved_version = world->shown_version;
-    world->is_unapproved = 0;
-    world->is_approved_late = walk_clock() >= world->start_utc ? 1 : 0;
-    world->is_withdrawn = 0;
-    world->is_rejected = 0;
+    walk_approved_as_shown();
     return true;
 }
 
@@ -116,9 +112,7 @@ static bool walk_edit(ctest_t *test) {
     if (!walk_post_tool(test, POSTING_TOOL_EDIT, more)) return false;
     world->texts += 1u;
     world->draft_text = world->texts;
-    world->wanted_text = world->texts;
     world->is_rejected = 0;
-    world->is_withdrawn = 0;
     world->is_told = 0;
     world->is_unapproved = 1;
     return true;
@@ -127,18 +121,15 @@ static bool walk_edit(ctest_t *test) {
 static bool walk_reject(ctest_t *test) {
     if (!walk_post_tool(test, POSTING_TOOL_REJECT, ",\"note\":\"no\"")) return false;
     walk_now()->is_rejected = 1;
+    walk_now()->is_unapproved = 0;
     return true;
 }
 
 static bool walk_withdraw(ctest_t *test) {
-    walk_world *world = walk_now();
-    const uint32_t before = world->read_to;
+    const uint32_t before = walk_now()->read_to;
     if (!walk_post_tool(test, POSTING_TOOL_WITHDRAW, "")) return false;
-    CHECK(test, world->read_to == before);
-    walk_all_may_go();
-    for (uint32_t index = 0; index < world->message_count; index++) world->messages[index].is_taken_back = 1;
-    world->is_withdrawn = 1;
-    world->is_told = strstr(approval_kit_reply(), "by hand") != NULL ? 1 : 0;
+    CHECK(test, walk_now()->read_to == before);
+    walk_take_back();
     return true;
 }
 
@@ -156,11 +147,7 @@ static bool walk_event_is(ctest_t *test, uint8_t status) {
 static void walk_event_changed(void) {
     walk_world *world = walk_now();
     world->version += 1u;
-    if (world->is_rejected == 0 || walk_online() == 0) return;
-    world->is_rejected = 0;
-    for (uint32_t index = 0; index < world->message_count; index++) {
-        if (walk_is_own(&world->messages[index])) world->wanted_text = world->messages[index].text;
-    }
+    if (walk_online() > 0) world->is_rejected = 0;
 }
 
 static bool walk_move(ctest_t *test) {
