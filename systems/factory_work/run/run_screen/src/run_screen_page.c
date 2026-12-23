@@ -4,6 +4,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "systems/factory_work/run/run_screen/src/run_screen_data.h"
 #include "systems/factory_work/run/run_screen/src/run_screen_page.h"
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 
@@ -64,11 +65,12 @@ static void part_children(run_screen_children *list, const run_screen_sight *sig
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     bool many = patch != NULL && patch->parts > 1u;
     bool said = patch != NULL && patch->what == RUN_SHOW_SAID;
-    add(list, "patch_publish", !said);
-    add(list, "patch_show", said);
-    add(list, "patch_said", !said);
+    const run_ledger_row *row = patch == NULL ? NULL : run_ledger_find(sight->ledger, patch->run_id);
     add(list, "patch_back", many);
     add(list, "patch_next", many);
+    add(list, "patch_publish", run_screen_patch_publish(sight));
+    add(list, "patch_show", said && run_ledger_has_patch(row));
+    add(list, "patch_said", !said && run_ledger_has_words(row));
     add(list, "patch_close", true);
 }
 
@@ -85,7 +87,7 @@ static void page_children(run_screen_children *list, const run_screen_sight *sig
         add(list, "patch_card", true);
         return;
     }
-    add(list, "run_form", true);
+    add(list, "run_form", !run_screen_active(sight));
     add(list, "run_answer", idle && answered);
     add(list, "run_listing", true);
     add(list, "run_lists", !run_screen_active(sight) || run_screen_earlier(sight) > 0u);
@@ -97,13 +99,29 @@ static void lists_children(run_screen_children *list, const run_screen_sight *si
     add(list, "run_earlier", run_screen_earlier(sight) > 0u);
 }
 
-static void run_children(run_screen_children *list, const run_screen_spoken *spoken) {
+static void button_children(run_screen_children *list, const run_screen_sight *sight) {
+    const run_ledger_row *row = run_screen_row(sight);
+    add(list, "run_stop", run_screen_can(sight, RUN_VERB_STOP) || run_screen_stopping(sight));
+    add(list, "run_publish", run_screen_can(sight, RUN_VERB_PUBLISH));
+    add(list, "run_show", run_ledger_has_patch(row));
+    add(list, "run_said", run_ledger_has_words(row));
+    add(list, "run_retry", run_screen_can(sight, RUN_VERB_RETRY));
+    add(list, "run_discard", run_screen_can(sight, RUN_VERB_DISCARD));
+}
+
+static bool has_buttons(const run_screen_sight *sight) {
+    run_screen_children list = {.count = 0};
+    button_children(&list, sight);
+    return list.count > 0u;
+}
+
+static void run_children(run_screen_children *list, const run_screen_spoken *spoken, bool buttons) {
     add(list, "run_status", true);
     add(list, "run_result", spoken->result);
     add(list, "run_pull", spoken->pull);
     add(list, "run_why", spoken->why);
     add(list, "run_answer", spoken->answer);
-    add(list, "run_buttons", true);
+    add(list, "run_buttons", buttons);
     add(list, "run_body", true);
 }
 
@@ -127,6 +145,10 @@ static a2ui_view_rc_t put_variant(const uiscreens_draw *draw, const char *name) 
     return a2ui_view_prop_str(draw->out, draw->scratch, core_str_from_cstr("variant"), core_str_from_cstr(name));
 }
 
+static a2ui_view_rc_t put_weight(const uiscreens_draw *draw, bool active) {
+    return a2ui_view_prop_json(draw->out, draw->scratch, core_str_from_cstr("weight"), core_str_from_cstr(active ? "4" : "2"));
+}
+
 static const char *publish_variant(const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     const run_ledger_row *row = patch == NULL ? run_screen_row(sight) : run_ledger_find(sight->ledger, patch->run_id);
@@ -145,13 +167,15 @@ static a2ui_view_rc_t put_children(const uiscreens_draw *draw, const run_screen_
     if (live == RUN_SCREEN_LIVE_PARTS) part_children(&list, sight);
     if (live == RUN_SCREEN_LIVE_PAGE) page_children(&list, sight, spoken.answer);
     if (live == RUN_SCREEN_LIVE_LISTS) lists_children(&list, sight);
-    if (live == RUN_SCREEN_LIVE_RUN) run_children(&list, &spoken);
+    if (live == RUN_SCREEN_LIVE_RUN) run_children(&list, &spoken, has_buttons(sight));
+    if (live == RUN_SCREEN_LIVE_BUTTONS) button_children(&list, sight);
     if (live == RUN_SCREEN_LIVE_BODY) body_children(&list, run_screen_row(sight));
     return a2ui_view_prop_children(draw->out, draw->scratch, list.names, list.count);
 }
 
 a2ui_view_rc_t run_screen_put_live(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
     const run_ledger_row *row = run_screen_row(sight);
+    if (live == RUN_SCREEN_LIVE_CARD) return put_weight(draw, run_screen_active(sight));
     if (live == RUN_SCREEN_LIVE_TONE) return put_variant(draw, tone_of(row));
     if (live == RUN_SCREEN_LIVE_PUBLISH) return put_variant(draw, publish_variant(sight));
     if (live == RUN_SCREEN_LIVE_START) return put_variant(draw, run_ledger_can(row, RUN_VERB_PUBLISH) ? "default" : "primary");

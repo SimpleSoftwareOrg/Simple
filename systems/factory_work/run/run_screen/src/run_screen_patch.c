@@ -38,6 +38,15 @@ static bool is_refused(const run_screen_patch *patch, const run_ledger_row *row)
     return !is_said(patch) && row != NULL && row->refused != 0u;
 }
 
+static bool can_publish(const run_screen_patch *patch, const run_ledger_row *row) {
+    return is_read(patch) && is_same(patch, row) && run_ledger_can(row, RUN_VERB_PUBLISH);
+}
+
+bool run_screen_patch_publish(const run_screen_sight *sight) {
+    const run_screen_patch *patch = run_screen_shown_patch(sight);
+    return patch != NULL && can_publish(patch, run_ledger_find(sight->ledger, patch->run_id));
+}
+
 bool run_screen_patch_named(const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     return patch != NULL && !is_said(patch) && run_ledger_can(run_ledger_find(sight->ledger, patch->run_id), RUN_VERB_PUBLISH);
@@ -158,7 +167,7 @@ static void put_flag(json_writer_t *writer, const char *key, bool lit) {
 
 static void put_flags(json_writer_t *writer, const run_screen_patch *patch, const run_ledger_row *row) {
     bool whole = is_whole(patch);
-    put_flag(writer, "publish", is_read(patch) && is_same(patch, row) && run_ledger_can(row, RUN_VERB_PUBLISH));
+    put_flag(writer, "publish", can_publish(patch, row));
     put_flag(writer, "earlier", whole && patch->part > 0u);
     put_flag(writer, "later", whole && patch->part + 1u < patch->parts);
     put_flag(writer, "said", run_ledger_has_words(row));

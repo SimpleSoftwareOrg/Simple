@@ -51,7 +51,7 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
     CHECK(test, emits());
     CHECK(test, has("\"children\":[\"run_title\",\"patch_card\"]"));
     CHECK(test, has("\"children\":[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
-    CHECK(test, has("\"children\":[\"patch_publish\",\"patch_said\",\"patch_back\",\"patch_next\",\"patch_close\"]"));
+    CHECK(test, has("\"children\":[\"patch_back\",\"patch_next\",\"patch_close\"]"));
     CHECK(test, has("\"maxLines\":0,\"followTail\":false"));
     CHECK(test, has("\"patch\":{\"run\":\"1000\",\"title\":\"Patch of run 1000, #576: Ready\","
                     "\"facts\":\"Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4. Part 2 of 3, 2 shown."
@@ -154,7 +154,7 @@ static void t_a_lost_patch_shows_no_text_and_no_publish(ctest_t *test) {
     (void)open_ready();
     look_kit_patch(0, 0)->status = RUN_SHOW_LOST;
     CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
-    CHECK(test, has("\"children\":[\"patch_publish\",\"patch_said\",\"patch_close\"]"));
+    CHECK(test, has("\"children\":[\"patch_close\"]"));
     CHECK(test, has("\"note\":\"The stored patch is missing or does not match this hash, so its text is not shown and Publish is off.\""));
     CHECK(test, has("\"publish\":false,\"earlier\":false,\"later\":false,"));
     CHECK(test, has("Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4\""));
@@ -205,14 +205,24 @@ static void t_a_run_refused_for_good_promises_no_publish(ctest_t *test) {
     CHECK(test, emits() && !has("Publish is off for good"));
 }
 
+static void t_the_agents_words_are_offered_when_there_are_some(ctest_t *test) {
+    open_ready()->has_report = 1;
+    look_kit_ledger.rows[0].said.status = RUN_SAID_UNREAD;
+    (void)look_kit_patch(0, 2);
+    CHECK(test, shows("\"children\":[\"patch_back\",\"patch_next\",\"patch_said\",\"patch_close\"]"));
+    look_kit_ledger.rows[0].has_report = 0;
+    CHECK(test, shows("\"children\":[\"patch_back\",\"patch_next\",\"patch_close\"]"));
+}
+
 static void t_the_ends_have_no_further_part(ctest_t *test) {
     (void)open_ready();
     (void)look_kit_patch(0, 2);
     CHECK(test, shows("\"earlier\":false,\"later\":true,"));
     (void)look_kit_patch(1, 2);
     CHECK(test, shows("\"earlier\":true,\"later\":false,"));
+    CHECK(test, has("\"children\":[\"patch_back\",\"patch_next\",\"patch_publish\",\"patch_close\"]"));
     (void)look_kit_patch(0, 1);
-    CHECK(test, shows("\"children\":[\"patch_publish\",\"patch_said\",\"patch_close\"]"));
+    CHECK(test, shows("\"children\":[\"patch_publish\",\"patch_close\"]"));
 }
 
 static void t_an_answer_shows_on_the_page(ctest_t *test) {
@@ -236,7 +246,7 @@ static void t_the_words_of_the_agent_have_their_own_page(ctest_t *test) {
     look_kit_view.patch.marked = 3;
     CHECK(test, emits());
     CHECK(test, has("\"children\":[\"patch_title\",\"patch_facts\",\"patch_note\",\"patch_buttons\",\"run_log_area\"]"));
-    CHECK(test, has("\"children\":[\"patch_show\",\"patch_back\",\"patch_next\",\"patch_close\"]"));
+    CHECK(test, has("\"children\":[\"patch_back\",\"patch_next\",\"patch_show\",\"patch_close\"]"));
     CHECK(test, has("\"title\":\"What the agent says, run 1000, #576: Ready\","
                     "\"facts\":\"Words of the agent, not checked by the factory. Part 1 of 2.\""));
     CHECK(test, has("\"note\":\"Places that look like a key or a path of this machine: 3. "));
@@ -292,6 +302,7 @@ CTEST_SUITE("run_patch_look",
             {"publish_belongs_to_this_run_and_this_hash", t_publish_belongs_to_this_run_and_this_hash},
             {"an_earlier_run_is_published_from_its_own_page", t_an_earlier_run_is_published_from_its_own_page},
             {"a_run_refused_for_good_promises_no_publish", t_a_run_refused_for_good_promises_no_publish},
+            {"the_agents_words_are_offered_when_there_are_some", t_the_agents_words_are_offered_when_there_are_some},
             {"the_ends_have_no_further_part", t_the_ends_have_no_further_part},
             {"an_answer_shows_on_the_page", t_an_answer_shows_on_the_page},
             {"the_words_of_the_agent_have_their_own_page", t_the_words_of_the_agent_have_their_own_page},

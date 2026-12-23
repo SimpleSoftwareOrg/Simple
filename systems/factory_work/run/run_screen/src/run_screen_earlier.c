@@ -79,7 +79,7 @@ static void put_row(json_writer_t *writer, const run_screen_sight *sight, const 
     core_buf_truncate(words, 0);
     core_buf_put_u64(words, row->run_id);
     digits = core_buf_len(words);
-    run_screen_say_earlier(words, row);
+    run_screen_say_earlier(words, sight, row);
     json_w_begin_object(writer);
     run_screen_put_member(writer, "t", (core_str_t){core_buf_cstr(words) + digits, core_buf_len(words) - digits});
     put_acts(writer, sight, row, (core_str_t){core_buf_cstr(words), digits});

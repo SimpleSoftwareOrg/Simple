@@ -153,6 +153,8 @@ static run_ledger_row *open_fullest(uint8_t phase, uint8_t stage, uint8_t reason
     row->reason = reason;
     row->issue = PULL_MOST;
     row->tokens[0] = UINT64_MAX;
+    row->title_bytes = sizeof row->title;
+    memset(row->title, 'W', sizeof row->title);
     row->outcome = RUN_AGENT_CRASHED;
     row->cause = RUN_AGENT_CAUSE_REFUSED;
     row->files = FILES_MOST;

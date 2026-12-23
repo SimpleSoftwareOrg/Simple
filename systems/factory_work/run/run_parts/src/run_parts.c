@@ -122,7 +122,6 @@ static const run_screen_prop earlier_retry_label_props[] = {
 };
 static const run_screen_prop run_card_props[] = {
     {"child", "\"run_run\""},
-    {"weight", "2"},
 };
 static const run_screen_prop run_status_props[] = {
     {"@catalogId", "\"io.github.simplesoftwareorg.jui.display.v1\""},
@@ -148,9 +147,6 @@ static const run_screen_prop run_why_props[] = {
 };
 static const run_screen_prop run_answer_props[] = {
     {"text", "{\"@path\":\"/answer\"}"},
-};
-static const run_screen_prop run_buttons_props[] = {
-    {"children", "[\"run_stop\",\"run_publish\",\"run_discard\",\"run_retry\",\"run_show\",\"run_said\"]"},
 };
 static const run_screen_prop run_stop_props[] = {
     {"child", "\"run_stop_label\""},
@@ -338,7 +334,7 @@ static const run_screen_part run_screen_parts[] = {
     {"earlier_retries", "Row", earlier_retries_props, sizeof earlier_retries_props / sizeof earlier_retries_props[0], RUN_SCREEN_FIXED},
     {"earlier_retry", "Button", earlier_retry_props, sizeof earlier_retry_props / sizeof earlier_retry_props[0], RUN_SCREEN_FIXED},
     {"earlier_retry_label", "Text", earlier_retry_label_props, sizeof earlier_retry_label_props / sizeof earlier_retry_label_props[0], RUN_SCREEN_FIXED},
-    {"run_card", "Card", run_card_props, sizeof run_card_props / sizeof run_card_props[0], RUN_SCREEN_FIXED},
+    {"run_card", "Card", run_card_props, sizeof run_card_props / sizeof run_card_props[0], RUN_SCREEN_LIVE_CARD},
     {"run_run", "Column", NULL, 0, RUN_SCREEN_LIVE_RUN},
     {"run_status", "Timeline", run_status_props, sizeof run_status_props / sizeof run_status_props[0], RUN_SCREEN_FIXED},
     {"run_phase", "TimelineItem", run_phase_props, sizeof run_phase_props / sizeof run_phase_props[0], RUN_SCREEN_LIVE_TONE},
@@ -347,7 +343,7 @@ static const run_screen_part run_screen_parts[] = {
     {"run_pull", "Text", run_pull_props, sizeof run_pull_props / sizeof run_pull_props[0], RUN_SCREEN_FIXED},
     {"run_why", "Text", run_why_props, sizeof run_why_props / sizeof run_why_props[0], RUN_SCREEN_FIXED},
     {"run_answer", "Text", run_answer_props, sizeof run_answer_props / sizeof run_answer_props[0], RUN_SCREEN_FIXED},
-    {"run_buttons", "Row", run_buttons_props, sizeof run_buttons_props / sizeof run_buttons_props[0], RUN_SCREEN_FIXED},
+    {"run_buttons", "Row", NULL, 0, RUN_SCREEN_LIVE_BUTTONS},
     {"run_stop", "Button", run_stop_props, sizeof run_stop_props / sizeof run_stop_props[0], RUN_SCREEN_FIXED},
     {"run_stop_label", "Text", run_stop_label_props, sizeof run_stop_label_props / sizeof run_stop_label_props[0], RUN_SCREEN_FIXED},
     {"run_publish", "Button", run_publish_props, sizeof run_publish_props / sizeof run_publish_props[0], RUN_SCREEN_LIVE_PUBLISH},
