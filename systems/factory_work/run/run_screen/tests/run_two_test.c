@@ -83,7 +83,7 @@ static void refuse(uint8_t verb, uint8_t answer, uint64_t run_id, uint32_t issue
 static void t_the_other_run_has_its_own_row_and_stop(ctest_t *test) {
     open_two(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING);
     CHECK(test, draw());
-    CHECK_EQ_STR(test, value_of("/other"), "[{\"t\":\"Run 1000, issue #576: Running, 0 s, its log is not shown\",\"stop\":[{\"run\":\"1000\"}]}]");
+    CHECK_EQ_STR(test, value_of("/other"), "[{\"id\":\"1000\",\"t\":\"Run 1000, issue #576: Running, 0 s, its log is not shown\",\"stop\":[{\"id\":\"1000\"}]}]");
     CHECK_EQ_STR(test, value_of("/stop"), "\"Stop run 1001\"");
     CHECK(test, holds_str(children_of("run_page"), "\"run_other\",\"run_card\""));
     CHECK_EQ_STR(test, value_of("/active"), "true");
@@ -151,6 +151,36 @@ static void t_the_older_run_stays_when_it_ends_last(ctest_t *test) {
     stays_above_the_card(test, "Run 1000, issue #576: Failed");
 }
 
+static bool starts(const char *places) {
+    return draw() && core_str_starts_with(children_of("run_page"), core_str_from_cstr(places));
+}
+
+static void t_one_place_keeps_the_card_on_top(ctest_t *test) {
+    (void)look_kit_open(RUN_PHASE_FREE);
+    (void)add(OLDER, LOOK_KIT_ISSUE, RUN_PHASE_RUNNING);
+    CHECK(test, starts("[\"run_card\",\"run_title\","));
+    end(0, RUN_PHASE_FAILED);
+    CHECK(test, starts("[\"run_card\",\"run_title\",\"run_form\","));
+    add(MIDDLE, OTHER_ISSUE, RUN_PHASE_RUNNING)->asked_us = 3 * LOOK_KIT_SECOND;
+    CHECK(test, starts("[\"run_card\",\"run_title\","));
+}
+
+static void t_two_places_keep_row_and_card_until_a_new_run(ctest_t *test) {
+    static const char both[] = "[\"run_other\",\"run_card\",\"run_title\",";
+    (void)look_kit_open(RUN_PHASE_FREE);
+    look_kit_ledger.limit = RUN_RUNS_MAX;
+    (void)add(OLDER, LOOK_KIT_ISSUE, RUN_PHASE_RUNNING);
+    CHECK(test, starts("[\"run_card\",\"run_title\",\"run_form\","));
+    (void)add(MIDDLE, OTHER_ISSUE, RUN_PHASE_RUNNING);
+    CHECK(test, starts(both));
+    end(0, RUN_PHASE_FAILED);
+    CHECK(test, starts(both));
+    end(1, RUN_PHASE_FAILED);
+    CHECK(test, starts(both));
+    add(NEWEST, LAST_ISSUE, RUN_PHASE_RUNNING)->asked_us = 3 * LOOK_KIT_SECOND;
+    CHECK(test, starts("[\"run_card\",\"run_title\",\"run_form\","));
+}
+
 static void t_a_run_that_had_ended_before_has_no_row(ctest_t *test) {
     open_two(RUN_PHASE_FAILED, RUN_PHASE_RUNNING);
     look_kit_ledger.rows[0].ended_us = LOOK_KIT_SECOND;
@@ -162,7 +192,7 @@ static void t_a_setting_back_at_one_keeps_both_rows(ctest_t *test) {
     open_two(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING);
     look_kit_ledger.limit = RUN_RUNS_DEFAULT;
     CHECK(test, draw());
-    CHECK(test, holds(value_of("/other"), "\"stop\":[{\"run\":\"1000\"}]"));
+    CHECK(test, holds(value_of("/other"), "\"stop\":[{\"id\":\"1000\"}]"));
     CHECK_EQ_STR(test, value_of("/can/stop"), "true");
     CHECK_EQ_STR(test, value_of("/stop"), "\"Stop run 1001\"");
     CHECK_EQ_STR(test, value_of("/active"), "true");
@@ -194,6 +224,8 @@ CTEST_SUITE("run_two",
             {"the_row_says_the_state_as_the_card_does", t_the_row_says_the_state_as_the_card_does},
             {"the_row_stays_while_the_card_shows_its_neighbour", t_the_row_stays_while_the_card_shows_its_neighbour},
             {"the_older_run_stays_when_it_ends_last", t_the_older_run_stays_when_it_ends_last},
+            {"one_place_keeps_the_card_on_top", t_one_place_keeps_the_card_on_top},
+            {"two_places_keep_row_and_card_until_a_new_run", t_two_places_keep_row_and_card_until_a_new_run},
             {"a_run_that_had_ended_before_has_no_row", t_a_run_that_had_ended_before_has_no_row},
             {"a_setting_back_at_one_keeps_both_rows", t_a_setting_back_at_one_keeps_both_rows},
             {"a_refused_start_says_which_is_in_the_way", t_a_refused_start_says_which_is_in_the_way},

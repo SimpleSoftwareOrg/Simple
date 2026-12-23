@@ -54,7 +54,7 @@ static bool form_is(uint32_t limit, uint32_t working, bool there, const char *li
     look_kit_ledger.limit = limit;
     for (uint32_t index = 0; index < working; index++) row[index].phase = RUN_PHASE_RUNNING;
     if (!look_kit_emits() || !look_kit_has(line)) return false;
-    if (look_kit_has("[\"run_title\",\"run_form\",") != there || look_kit_has("\"n\":\"576\"") != there) return false;
+    if (look_kit_has("\"run_title\",\"run_form\",") != there || look_kit_has("\"n\":\"576\"") != there) return false;
     return look_kit_has("\"active\":false") == there;
 }
 

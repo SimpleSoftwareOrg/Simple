@@ -62,7 +62,7 @@ static const char *const live_parts[] = {
     "\"path\":\"/phase\",\"value\":\"Stopped\"", "Publish is off: the patch is empty.",
     "Publish was refused: that run is not in a state for it any more."};
 static const char *const late_parts[] = {
-    "[\"run_title\",\"run_form\",\"run_listing\",\"run_lists\",\"run_card\"]", "\"active\":false", "\"phase\":\"Stopped\"",
+    "[\"run_card\",\"run_title\",\"run_form\",\"run_listing\",\"run_lists\"]", "\"active\":false", "\"phase\":\"Stopped\"",
     "Publish was refused: that run is not in a state for it any more.",
     "\"componentId\":\"run_log\",\"lines\":[\"one\",\"two\",\"three\"]}}\n"};
 

@@ -90,7 +90,7 @@ static void add_button(const char *node_id, const char *child) {
     if (strncmp(node_id, "patch_", strlen("patch_")) == 0) return;
     if (strncmp(node_id, "issue_", strlen("issue_")) == 0) add_rows(pattern, "{\"", "n", "\":\"");
     else if (strncmp(node_id, earlier, sizeof earlier - 1u) == 0) add_rows(pattern, "\"", node_id + sizeof earlier - 1u, "\":[{\"run\":\"");
-    else if (strncmp(node_id, "other_", strlen("other_")) == 0) add_rows("Stop run ${run}", "\"", "stop", "\":[{\"run\":\"");
+    else if (strncmp(node_id, "other_", strlen("other_")) == 0) add_rows("Stop run ${id}", "\"", "stop", "\":[{\"id\":\"");
     else add_name(pattern, "");
 }
 

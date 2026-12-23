@@ -210,7 +210,7 @@ static void t_an_ended_run_is_pinned(ctest_t *test) {
 static void t_the_page_follows_the_run(ctest_t *test) {
     (void)open_run(RUN_PHASE_RUNNING);
     CHECK(test, emits(&look_kit_sight));
-    CHECK(test, has("[\"run_title\",\"run_listing\",\"run_card\"]"));
+    CHECK(test, has("[\"run_card\",\"run_title\",\"run_listing\"]"));
     CHECK(test, has("[\"run_status\",\"run_buttons\",\"run_body\"]") && has("\"children\":[\"run_stop\"]") && has("\"child\":\"run_run\",\"weight\":4"));
     CHECK(test, has("\"children\":[\"run_log_area\"]}"));
     look_kit_view.verb = RUN_VERB_START;
@@ -221,7 +221,7 @@ static void t_the_page_follows_the_run(ctest_t *test) {
 static void t_a_published_run_fills_the_page(ctest_t *test) {
     open_result(RUN_PHASE_PUBLISHED)->pull = PULL;
     CHECK(test, emits(&look_kit_sight));
-    CHECK(test, has("\"run_listing\",\"run_lists\",\"run_card\"]"));
+    CHECK(test, has("[\"run_card\",\"run_title\","));
     CHECK(test, has("[\"run_status\",\"run_result\",\"run_pull\",\"run_why\",\"run_buttons\",\"run_body\"]"));
     CHECK(test, has("[\"run_log_area\",\"run_side\"]") && has("\"child\":\"run_run\",\"weight\":2"));
 }
@@ -310,7 +310,7 @@ static void t_earlier_runs_have_only_the_buttons_that_make_sense(ctest_t *test) 
 static void t_no_retry_is_offered_while_a_run_is_live(ctest_t *test) {
     (void)open_two(RUN_PHASE_READY, RUN_PHASE_RUNNING);
     CHECK(test, emits(&look_kit_sight));
-    CHECK(test, has("\"run_listing\",\"run_lists\",\"run_card\"]") && has("\"children\":[\"run_earlier\"]"));
+    CHECK(test, has("[\"run_card\",\"run_title\",") && has("\"children\":[\"run_earlier\"]"));
     CHECK(test, has("\"publish\":[{\"run\":\"990\"}],\"discard\":[{\"run\":\"990\"}],\"retry\":[]}]"));
 }
 

@@ -42,7 +42,9 @@ that a later chunk continues is shown up to the end of its first chunk only.
 
 The components and their fixed properties are the table of `../run_parts`.
 
-The page is a card, for a margin at the window's edge; the current run is a card of its own inside it. All components are always
+The page is a card, for a margin at the window's edge; the current run is a card of its own inside it. From the top: the other
+run's row, the run's card, then the heading with the form, the open issues and the earlier runs; what comes and goes stands below, so
+neither the row nor the card's buttons move when the form comes back. All components are always
 sent; what the page, the run's card and its body hold (`src/run_screen_page.c`) follows the run, so a text with nothing to say takes
 no room: no card before the first run, no form and no issue list while no further run may start, no file list without files. The free height goes to the
 issue list and the run's card, one part to two, and one to four while no further run may start (as many
@@ -54,7 +56,7 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"n", "t"}`) |
 | The run: its state as a coloured heading, its time, issue with its title (at most 80 bytes; 40 in "Earlier runs") and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
-| A second run at work (the run that works and is not the card's): one row above the card with its state, time and its own Stop, "Stop run N"; its log is not shown. The row stays, without its Stop, until a new run is the card's, so the card does not move under the pointer. While both work the card's button says "Stop run N" too | `/other`: `{"t", "stop": [{"run"}]}`, `/stop` |
+| A second run at work (the run that works and is not the card's): one row above the card, in a Column so that no scroll bar lies over its button, with its state, time and its own Stop, "Stop run N"; its log is not shown. The row stays, without its Stop, until a new run is the card's, so the card does not move under the pointer. While both work the card's button says "Stop run N" too | `/other`: `{"id", "t", "stop": [{"id"}]}`, `/stop` |
 | Stop, Publish, Patch, Agent says, Retry, Discard: only those that can be pressed now, and no row without one | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
 | Earlier runs: 5 of the runs other than the newest, first those that can be published, then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
 | Patch, on the card | `/can/patch` |

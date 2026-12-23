@@ -86,13 +86,13 @@ static void page_children(run_screen_children *list, const run_screen_sight *sig
         add(list, "patch_card", true);
         return;
     }
+    add(list, "run_other", run_screen_other(sight) != NULL);
+    add(list, "run_card", !idle);
     add(list, "run_title", true);
     add(list, "run_form", !run_screen_full(sight));
     add(list, "run_answer", idle && answered);
     add(list, "run_listing", true);
     add(list, "run_lists", !run_screen_full(sight) || run_screen_earlier(sight) > 0u);
-    add(list, "run_other", run_screen_other(sight) != NULL);
-    add(list, "run_card", !idle);
 }
 
 static void lists_children(run_screen_children *list, const run_screen_sight *sight) {

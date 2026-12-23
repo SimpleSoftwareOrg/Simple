@@ -137,7 +137,7 @@ static const run_screen_prop run_other_props[] = {
 };
 static const run_screen_prop other_row_props[] = {
     {"align", "\"center\""},
-    {"children", "[\"other_text\",\"other_stops\",\"issue_end\"]"},
+    {"children", "[\"other_text\",\"other_stops\"]"},
 };
 static const run_screen_prop other_text_props[] = {
     {"text", "{\"@path\":\"t\"}"},
@@ -148,10 +148,10 @@ static const run_screen_prop other_stops_props[] = {
 };
 static const run_screen_prop other_stop_props[] = {
     {"child", "\"other_stop_label\""},
-    {"action", "{\"event\":{\"name\":\"stop\",\"context\":{\"run\":{\"@path\":\"run\"}}}}"},
+    {"action", "{\"event\":{\"name\":\"stop\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
 };
 static const run_screen_prop other_stop_label_props[] = {
-    {"text", "{\"@call\":\"formatString\",\"args\":{\"value\":\"Stop run ${run}\"}}"},
+    {"text", "{\"@call\":\"formatString\",\"args\":{\"value\":\"Stop run ${id}\"}}"},
 };
 static const run_screen_prop run_card_props[] = {
     {"child", "\"run_run\""},
@@ -369,7 +369,7 @@ static const run_screen_part run_screen_parts[] = {
     {"earlier_retries", "Row", earlier_retries_props, sizeof earlier_retries_props / sizeof earlier_retries_props[0], RUN_SCREEN_FIXED},
     {"earlier_retry", "Button", earlier_retry_props, sizeof earlier_retry_props / sizeof earlier_retry_props[0], RUN_SCREEN_FIXED},
     {"earlier_retry_label", "Text", earlier_retry_label_props, sizeof earlier_retry_label_props / sizeof earlier_retry_label_props[0], RUN_SCREEN_FIXED},
-    {"run_other", "List", run_other_props, sizeof run_other_props / sizeof run_other_props[0], RUN_SCREEN_FIXED},
+    {"run_other", "Column", run_other_props, sizeof run_other_props / sizeof run_other_props[0], RUN_SCREEN_FIXED},
     {"other_row", "Row", other_row_props, sizeof other_row_props / sizeof other_row_props[0], RUN_SCREEN_FIXED},
     {"other_text", "Text", other_text_props, sizeof other_text_props / sizeof other_text_props[0], RUN_SCREEN_FIXED},
     {"other_stops", "Row", other_stops_props, sizeof other_stops_props / sizeof other_stops_props[0], RUN_SCREEN_FIXED},
