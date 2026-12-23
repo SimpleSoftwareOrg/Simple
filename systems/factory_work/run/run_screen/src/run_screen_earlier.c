@@ -18,15 +18,10 @@ static const run_screen_act run_screen_acts[] = {
     {.key = "publish", .verb = RUN_VERB_PUBLISH},
     {.key = "discard", .verb = RUN_VERB_DISCARD}, {.key = "retry", .verb = RUN_VERB_RETRY}};
 
-static const run_ledger_row *left_out(const run_screen_sight *sight) {
-    const run_ledger_row *other = run_screen_other(sight);
-    return other != NULL && run_ledger_works(other) ? other : NULL;
-}
-
 uint32_t run_screen_earlier(const run_screen_sight *sight) {
     const run_ledger_row *newest = run_screen_row(sight);
     uint32_t others = newest == NULL ? 0u : sight->ledger->used - 1u;
-    if (left_out(sight) != NULL) others--;
+    if (run_screen_other(sight) != NULL) others--;
     return others < RUN_SCREEN_EARLIER_MAX ? others : RUN_SCREEN_EARLIER_MAX;
 }
 
@@ -34,20 +29,34 @@ typedef struct run_screen_picks {
     const run_ledger_row *rows[RUN_SCREEN_EARLIER_MAX];
     uint32_t count;
     uint32_t left;
+    uint32_t pending;
+    uint32_t reserved;
 } run_screen_picks;
 
+static bool is_in_flight(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_PUBLISHING || row->phase == RUN_PHASE_DISCARDING;
+}
+
+static uint32_t in_flight(const run_screen_sight *sight) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index + 1u < sight->ledger->used; index++) count += is_in_flight(&sight->ledger->rows[index]) ? 1u : 0u;
+    return count;
+}
+
 static void keep(run_screen_picks *picks, const run_ledger_row *row, bool ready) {
-    if (picks->count == RUN_SCREEN_EARLIER_MAX) {
+    bool flight = is_in_flight(row);
+    if (picks->count == RUN_SCREEN_EARLIER_MAX || (!flight && picks->count + picks->pending >= RUN_SCREEN_EARLIER_MAX)) {
         if (ready) picks->left++;
         return;
     }
+    if (flight && picks->pending > 0u) picks->pending--;
     picks->rows[picks->count] = row;
     picks->count++;
 }
 
 static void pick(run_screen_picks *picks, const run_screen_sight *sight, bool ready) {
     const run_ledger_book *ledger = sight->ledger;
-    const run_ledger_row *above = left_out(sight);
+    const run_ledger_row *above = run_screen_other(sight);
     for (uint32_t place = ledger->used - 1u; place > 0u; place--) {
         const run_ledger_row *row = &ledger->rows[place - 1u];
         if (row == above || run_ledger_can(row, RUN_VERB_PUBLISH) != ready) continue;
@@ -58,6 +67,7 @@ static void pick(run_screen_picks *picks, const run_screen_sight *sight, bool re
 static run_screen_picks picks_of(const run_screen_sight *sight) {
     run_screen_picks picks = {.count = 0};
     if (run_screen_earlier(sight) == 0u) return picks;
+    picks.pending = in_flight(sight);
     pick(&picks, sight, true);
     pick(&picks, sight, false);
     return picks;

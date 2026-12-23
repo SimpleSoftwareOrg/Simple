@@ -45,12 +45,10 @@ static const char DIFF_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"skeleton\",\"path\":\"/count\",\"value\":";
 static const char DIFF_END[] = "}}\n";
 static const char RUN_IDLE[] =
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":"
-    "{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,\"stopping\":false,\"asking\":false,\"run\":\"\","
-    "\"phase\":\"\",\"time\":\"\",\"facts\":\"\","
-    "\"why\":\"\",\"answer\":\"\",\"listing\":\"No run yet: choose an issue and press Start. The open issues could not be read: "
-    "a program could not start. Open issues listed: 0.\","
-    "\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"patch\":{}}}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,"
+    "\"stopping\":false,\"asking\":false,\"run\":\"\",\"phase\":\"\",\"time\":\"\",\"facts\":\"\",\"why\":\"\",\"other_why\":\"\",\"answer\":\"\""
+    ",\"listing\":\"No run yet: choose an issue and press Start. The open issues could not be read: a program could not start. Open issues listed"
+    ": 0.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"card\":[],\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"

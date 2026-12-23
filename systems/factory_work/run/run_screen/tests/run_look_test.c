@@ -22,10 +22,10 @@ typedef struct look_arena {
 } look_arena;
 
 static const char IDLE_DATA[] =
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,\"sto"
-    "pping\":false,\"asking\":false,\"run\":\"\",\"phase\":\"\",\"time\":\"\",\"facts\":\"\",\"why\":\"\",\"answer\":"
-    "\"\",\"listing\":\"No run yet: choose an issue and press Start. Open issues listed: 0.\",\"issues\":[],\"result"
-    "\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"patch\":{}}}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,"
+    "\"stopping\":false,\"asking\":false,\"run\":\"\",\"phase\":\"\",\"time\":\"\",\"facts\":\"\",\"why\":\"\",\"other_why\":\"\",\"answer\":\"\""
+    ",\"listing\":\"No run yet: choose an issue and press Start. Open issues listed: 0.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":["
+    "],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"card\":[],\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
@@ -33,11 +33,11 @@ static const char IDLE_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/said\",\"value\":false}}\n";
 static const char PREPARING_DATA[] =
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":true,\"stop"
-    "ping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Preparing\",\"time\":\"0 s\",\"facts\":\"Issue #576 README"
-    ": name the licence, 0 tokens\",\"why\":\"\",\"answer\":\"\",\"listing\":\"One run is at "
-    "work. The form and the open issues come back here when it has ended.\",\"issues\":[],\""
-    "result\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"patch\":{}}}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":true,\""
+    "stopping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Preparing\",\"time\":\"0 s\",\"facts\":\"Issue #576 README: name the licence,"
+    " 0 tokens\",\"why\":\"\",\"other_why\":\"\",\"answer\":\"\",\"listing\":\"One run is at work. The form and the open issues come back here wh"
+    "en it has ended.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"card\":[{\"id\":"
+    "\"1000\"}],\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
@@ -45,12 +45,11 @@ static const char PREPARING_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/said\",\"value\":false}}\n";
 static const char RUNNING_DATA[] =
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":true,\"stop"
-    "ping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Running\",\"time\":\"0 s\",\"facts\":\"Issue #576 README"
-    ": name the licence, 0 tokens\",\"why\":\"\",\"answer\":\"Start was refused: ano"
-    "ther run is going.\",\"listing\":\"One run is at work. "
-    "The form and the open issues come back here when it has ended.\",\"issues\":[],\"resu"
-    "lt\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"patch\":{}}}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":true,\""
+    "stopping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Running\",\"time\":\"0 s\",\"facts\":\"Issue #576 README: name the licence, 0"
+    " tokens\",\"why\":\"\",\"other_why\":\"\",\"answer\":\"Start was refused: another run is going.\",\"listing\":\"One run is at work. The form"
+    " and the open issues come back here when it has ended.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"other\":["
+    "],\"stop\":\"Stop\",\"card\":[{\"id\":\"1000\"}],\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
@@ -58,12 +57,12 @@ static const char RUNNING_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/said\",\"value\":false}}\n";
 static const char READY_DATA[] =
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,\"sto"
-    "pping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Ready\",\"time\":\"0 s\",\"facts\":\"Issue #576 README"
-    ": name the licence, 0 tokens\",\"why\":\"\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"id\":\"576\",\"t\":\"R"
-    "EADME: name the licence\"},{\"id\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, patch che"
-    "ck passed, with a report\",\"pull\":\"\",\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":\"A +20 -2 docs/b.md"
-    "\"},{\"t\":\"(1 more)\"}],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"patch\":{}}}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,"
+    "\"stopping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Ready\",\"time\":\"0 s\",\"facts\":\"Issue #576 README: name the licence, 0"
+    " tokens\",\"why\":\"\",\"other_why\":\"\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"id\":\"576\",\"t\":\"README:"
+    " name the licence\"},{\"id\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, patch check passed, with a report\",\"pull"
+    "\":\"\",\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":\"A +20 -2 docs/b.md\"},{\"t\":\"(1 more)\"}],\"earlier\":[],\"other\":[],\"stop\""
+    ":\"Stop\",\"card\":[{\"id\":\"1000\"}],\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":true}}\n"
@@ -71,13 +70,13 @@ static const char READY_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/said\",\"value\":true}}\n";
 static const char REFUSED_DATA[] =
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,\"sto"
-    "pping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"The patch was refused\",\"time\":\"0 s\",\"facts\":"
-    "\"Issue #576 README: name the licence, 0 tokens\",\"why\":\"Publish is off: the patch has a symbolic link. Retry starts the issue again, "
-    "Discard removes the files of this run.\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"id"
-    "\":\"576\",\"t\":\"README: name the licence\"},{\"id\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files"
-    ", +120 -4, patch check failed, with a report\",\"pull\":\"\",\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":"
-    "\"A +20 -2 docs/b.md\"},{\"t\":\"(1 more)\"}],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"patch\":{}}}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,"
+    "\"stopping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"The patch was refused\",\"time\":\"0 s\",\"facts\":\"Issue #576 README: nam"
+    "e the licence, 0 tokens\",\"why\":\"Publish is off: the patch has a symbolic link. Retry starts the issue again, Discard removes the files o"
+    "f this run.\",\"other_why\":\"\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"id\":\"576\",\"t\":\"README: name the"
+    " licence\"},{\"id\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, patch check failed, with a report\",\"pull\":\"\","
+    "\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":\"A +20 -2 docs/b.md\"},{\"t\":\"(1 more)\"}],\"earlier\":[],\"other\":[],\"stop\":\"Stop"
+    "\",\"card\":[{\"id\":\"1000\"}],\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":true}}\n"
@@ -85,14 +84,13 @@ static const char REFUSED_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/said\",\"value\":true}}\n";
 static const char PUBLISHED_DATA[] =
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,\"sto"
-    "pping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Published\",\"time\":\"0 s\",\"facts\":\"Issue #576 README"
-    ": name the licence, 0 tokens\",\"why\":\"This run has its pull request. Discard removes its local files only; the pull request and "
-    "its branch stay.\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"id\":\"576\",\"t\":\"README: name the "
-    "licence\"},{\"id\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, patch check passed, with "
-    "a report\",\"pull\":\"Pull request #812 open, 28 of 31 checks passed: https://github.com/SimpleSoftwareOrg/jui/p"
-    "ull/812\",\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":\"A +20 -2 docs/b.md\"},{\"t\":\"(1 more)\"}],\"earl"
-    "ier\":[],\"other\":[],\"stop\":\"Stop\",\"patch\":{}}}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,"
+    "\"stopping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Published\",\"time\":\"0 s\",\"facts\":\"Issue #576 README: name the licenc"
+    "e, 0 tokens\",\"why\":\"This run has its pull request. Discard removes its local files only; the pull request and its branch stay.\",\"other"
+    "_why\":\"\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"id\":\"576\",\"t\":\"README: name the licence\"},{\"id\":"
+    "\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, patch check passed, with a report\",\"pull\":\"Pull request #812 open, "
+    "28 of 31 checks passed: https://github.com/SimpleSoftwareOrg/jui/pull/812\",\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":\"A +20 -2 doc"
+    "s/b.md\"},{\"t\":\"(1 more)\"}],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"card\":[{\"id\":\"1000\"}],\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":true}}\n"
@@ -367,7 +365,7 @@ static bool same_props(const a2ui_view_comp_t *left, const a2ui_view_comp_t *rig
 }
 
 static void t_six_components_follow_the_run(ctest_t *test) {
-    static const char *const moving[] = {"run_page", "run_start", "run_run", "run_phase", "run_buttons", "run_body"};
+    static const char *const moving[] = {"run_page", "run_start", "run_run", "run_phase", "run_acts", "run_body"};
     size_t moved = 0;
     (void)look_kit_open(RUN_PHASE_FREE);
     CHECK(test, emits(&look_kit_sight));

@@ -114,6 +114,16 @@ void run_screen_put_state(core_buf_t *into, const run_ledger_row *row) {
     put_unfinished(into, row, ", ");
 }
 
+static bool is_held(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_HARVESTING && row->stage == RUN_STAGE_HARVEST;
+}
+
+static void say_held_container(core_buf_t *into, const run_ledger_row *row, bool full) {
+    run_words_put(into, full ? "Nothing is collected and nothing new starts: " : "Nothing is collected: ");
+    run_words_reason(into, row->stage, row->reason);
+    run_words_put(into, ". The factory tries again every 30 seconds.");
+}
+
 static const char *state_of_other(const run_ledger_row *row) {
     if (row->halt != RUN_HALT_NONE && row->phase != RUN_PHASE_HARVESTING) return run_screen_stopped_word;
     return phase_words(NULL, row);
@@ -126,6 +136,11 @@ void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const
     run_words_put(into, ", ");
     run_words_span(into, run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us));
     run_words_put(into, ", its log is not shown");
+}
+
+void run_screen_say_other_why(core_buf_t *into, const run_screen_sight *sight) {
+    const run_ledger_row *row = run_screen_other(sight);
+    if (row != NULL && is_held(row)) say_held_container(into, row, run_screen_full(sight));
 }
 
 void run_screen_say_stop_label(core_buf_t *into, const run_screen_sight *sight) {
@@ -213,13 +228,6 @@ static void say_ready(core_buf_t *into, const run_ledger_row *row) {
     run_words_put(into, ".");
 }
 
-static void say_held_container(core_buf_t *into, const run_ledger_row *row) {
-    if (row->stage != RUN_STAGE_HARVEST) return;
-    run_words_put(into, " Nothing is collected and nothing new starts: ");
-    run_words_reason(into, row->stage, row->reason);
-    run_words_put(into, ". The factory tries again every 30 seconds.");
-}
-
 static bool is_undiscarded(const run_ledger_row *row) {
     return row->stage == RUN_STAGE_DISCARD && (row->phase == RUN_PHASE_READY || row->phase == RUN_PHASE_PUBLISHED);
 }
@@ -236,7 +244,10 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     uint8_t phase = row == NULL || row->phase > RUN_PHASE_DISCARDED ? RUN_PHASE_FREE : row->phase;
     run_words_put(into, run_screen_whys[phase]);
     if (phase == RUN_PHASE_FAILED) say_failed(into, row->stage, row->reason);
-    if (phase == RUN_PHASE_HARVESTING) say_held_container(into, row);
+    if (row != NULL && is_held(row)) {
+        run_words_put(into, " ");
+        say_held_container(into, row, run_screen_full(sight));
+    }
     if (phase == RUN_PHASE_READY) say_ready(into, row);
     say_undiscarded(into, row);
 }

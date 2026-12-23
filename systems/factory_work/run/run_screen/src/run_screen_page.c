@@ -20,6 +20,7 @@ typedef struct run_screen_spoken {
     bool pull;
     bool why;
     bool answer;
+    bool other;
 } run_screen_spoken;
 
 static void add(run_screen_children *list, const char *name, bool wanted) {
@@ -46,6 +47,8 @@ static run_screen_spoken spoken_of(const uiscreens_draw *draw, const run_screen_
     spoken.why = is_said(&words);
     run_screen_say_answer(&words, sight);
     spoken.answer = is_said(&words);
+    run_screen_say_other_why(&words, sight);
+    spoken.other = is_said(&words);
     return spoken;
 }
 
@@ -88,17 +91,18 @@ static a2ui_view_rc_t put_log(const uiscreens_draw *draw, const run_screen_patch
     return a2ui_view_prop_json(draw->out, draw->scratch, core_str_from_cstr("diff"), core_str_from_cstr(coloured ? "true" : "false"));
 }
 
-static void page_children(run_screen_children *list, const run_screen_sight *sight, bool answered) {
+static void page_children(run_screen_children *list, const run_screen_sight *sight, const run_screen_spoken *spoken) {
     bool idle = run_screen_row(sight) == NULL;
     if (run_screen_shown_patch(sight) != NULL) {
         add(list, "patch_card", true);
         return;
     }
     add(list, "run_other", run_screen_other(sight) != NULL);
+    add(list, "run_other_why", spoken->other);
     add(list, "run_card", !idle);
     add(list, "run_title", true);
     add(list, "run_form", !run_screen_full(sight));
-    add(list, "run_answer", idle && answered);
+    add(list, "run_answer", idle && spoken->answer);
     add(list, "run_listing", true);
     add(list, "run_lists", !run_screen_full(sight) || run_screen_earlier(sight) > 0u);
 }
@@ -183,7 +187,7 @@ static a2ui_view_rc_t put_children(const uiscreens_draw *draw, const run_screen_
     if (live == RUN_SCREEN_LIVE_PATCH) patch_children(&list, sight, spoken.answer);
     if (live == RUN_SCREEN_LIVE_PARTS) part_children(&list, sight);
     if (live == RUN_SCREEN_LIVE_END) end_children(&list, sight);
-    if (live == RUN_SCREEN_LIVE_PAGE) page_children(&list, sight, spoken.answer);
+    if (live == RUN_SCREEN_LIVE_PAGE) page_children(&list, sight, &spoken);
     if (live == RUN_SCREEN_LIVE_LISTS) lists_children(&list, sight);
     if (live == RUN_SCREEN_LIVE_RUN) run_children(&list, &spoken, has_buttons(sight));
     if (live == RUN_SCREEN_LIVE_BUTTONS) button_children(&list, sight);

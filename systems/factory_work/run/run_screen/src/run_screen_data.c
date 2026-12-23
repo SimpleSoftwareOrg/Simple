@@ -65,6 +65,9 @@ static a2ui_view_rc_t data_run(const uiscreens_draw *draw, const run_screen_sigh
     run_screen_say_why(words, sight);
     step_rc = put_words(draw, "/why", words);
     core_buf_truncate(words, 0);
+    run_screen_say_other_why(words, sight);
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/other_why", words);
+    core_buf_truncate(words, 0);
     run_screen_say_answer(words, sight);
     if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/answer", words);
     core_buf_truncate(words, 0);
@@ -206,6 +209,22 @@ static a2ui_view_rc_t data_other(const uiscreens_draw *draw, const run_screen_si
     return step_rc;
 }
 
+static a2ui_view_rc_t data_card(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
+    const run_ledger_row *row = run_screen_row(sight);
+    core_buf_t json;
+    json_writer_t *writer = json_open(draw, &json);
+    json_w_begin_array(writer);
+    if (row != NULL) {
+        core_buf_truncate(words, 0);
+        core_buf_put_u64(words, row->run_id);
+        json_w_begin_object(writer);
+        run_screen_put_member(writer, "id", core_buf_str(words));
+        json_w_end_object(writer);
+    }
+    json_w_end_array(writer);
+    return json_close(draw, "/card", &json);
+}
+
 static a2ui_view_rc_t data_patch(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
     core_buf_t json;
     run_screen_put_patch(json_open(draw, &json), sight, words);
@@ -220,7 +239,7 @@ static a2ui_view_rc_t data_form(const uiscreens_draw *draw) {
 }
 
 a2ui_view_rc_t run_screen_data(const uiscreens_draw *draw, const run_screen_sight *sight) {
-    static const run_screen_part parts[] = {data_status, data_run, data_issues, data_result, data_files, data_earlier, data_other, data_patch};
+    static const run_screen_part parts[] = {data_status, data_run, data_issues, data_result, data_files, data_earlier, data_other, data_card, data_patch};
     core_buf_t words;
     a2ui_view_rc_t step_rc = data_form(draw);
     (void)core_buf_init(&words, (char *)draw->scratch->wire.room + RUN_SCREEN_JSON_MAX, RUN_SCREEN_WORDS_MAX);
