@@ -182,14 +182,15 @@ class Reader:
 
     def wait(self, what, test, seconds=15):
         """Asks until test(address, items) gives something."""
-        limit = time.monotonic() + seconds
+        limit, asked, silent = time.monotonic() + seconds, 0, 0
         while time.monotonic() < limit:
             page = self.ask()
+            asked, silent = asked + 1, silent + (page is None)
             found = page and test(*page)
             if found:
                 return found
             time.sleep(0.2)
-        raise Stop(f"did not see: {what}")
+        raise Stop(f"did not see: {what} (the reader was asked {asked} times and gave no answer {silent} times)")
 
 
 def settled(reader, seconds=30):
@@ -207,11 +208,11 @@ def settled(reader, seconds=30):
 
 
 def taken(reader, what, test, seconds=15):
-    """After a click or a text: looks whether its effect shows. If not, NotTaken."""
+    """After a click or a text: looks whether its effect shows. If not, NotTaken. It says how often the reader was silent: then the effect may be there, unseen."""
     try:
         return reader.wait(what, test, seconds)
-    except Stop:
-        raise NotTaken(f"not taken: {what}; it was done once and is not done again") from None
+    except Stop as why:
+        raise NotTaken(f"not taken: {what}; it was done once and is not done again; {why}") from None
 
 
 def reached(reader, row, point):
