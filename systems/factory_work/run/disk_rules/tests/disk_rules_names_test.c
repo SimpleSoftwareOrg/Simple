@@ -145,11 +145,53 @@ static void test_words_unknown_reasons(ctest_t *test) {
     }
 }
 
+typedef struct name_reason {
+    const char *words;
+    uint8_t number;
+    uint8_t reason;
+} name_reason;
+
+static const name_reason name_reasons[] = {
+    {"No rule matches.", 0u, DISK_REASON_NONE},
+    {"The name is not a valid run number.", 1u, DISK_REASON_NOT_RUN_NUMBER},
+    {"The run is no longer in the ledger.", 2u, DISK_REASON_NO_LEDGER_ROW},
+    {"The entry is older than the run of this number.", 3u, DISK_REASON_OLDER_THAN_RUN},
+    {"The run is still at work.", 4u, DISK_REASON_AT_WORK},
+    {"The run was discarded.", 5u, DISK_REASON_DISCARDED},
+    {"The pull request is merged.", 6u, DISK_REASON_PULL_MERGED},
+    {"The pull request is not merged.", 7u, DISK_REASON_PULL_NOT_MERGED},
+    {"The run is ready and waiting to go out.", 8u, DISK_REASON_NOT_PUBLISHED},
+    {"The run failed, so a person decides.", 9u, DISK_REASON_FAILED},
+    {"The factory needs this entry.", 10u, DISK_REASON_FACTORY_NEEDS},
+    {"A copy set aside and unchanged for seven days.", 11u, DISK_REASON_MIRROR_ASIDE},
+    {"A copy set aside or changed in the last seven days.", 12u, DISK_REASON_MIRROR_TOO_NEW},
+    {"The current copy was not read whole.", 13u, DISK_REASON_MIRROR_NOT_WHOLE},
+    {"A run is currently preparing.", 14u, DISK_REASON_RUN_PREPARING},
+    {"Most of the size can be rebuilt.", 15u, DISK_REASON_REBUILDABLE},
+    {"The entry was not read to the end.", 16u, DISK_REASON_NOT_WHOLE},
+    {"The entry changed since the last reading.", 17u, DISK_REASON_CHANGED},
+};
+
+static void test_stored_numbers_never_move(ctest_t *test) {
+    CHECK_EQ_U64(test, DISK_REASON_COUNT, sizeof name_reasons / sizeof name_reasons[0]);
+    for (size_t index = 0u; index < sizeof name_reasons / sizeof name_reasons[0]; index++) {
+        const name_reason *pinned = &name_reasons[index];
+        CHECK_EQ_U64(test, pinned->number, index);
+        CHECK_EQ_U64(test, pinned->reason, pinned->number);
+        CHECK(test, core_str_eq(disk_rules_words(pinned->number), core_str_from_cstr(pinned->words)));
+    }
+    CHECK_EQ_U64(test, DISK_LABEL_UNKNOWN, 0u);
+    CHECK_EQ_U64(test, DISK_LABEL_GARBAGE, 1u);
+    CHECK_EQ_U64(test, DISK_LABEL_REBUILD, 2u);
+    CHECK_EQ_U64(test, DISK_LABEL_KEEP, 3u);
+}
+
 CTEST_SUITE("disk_rules_names",
             {"bad_run_names", test_bad_run_names},
             {"max_run_number", test_max_run_number},
             {"kept_work_names", test_kept_work_names},
             {"bad_aside_names", test_bad_aside_names},
             {"real_moments", test_real_moments},
+            {"stored_numbers_never_move", test_stored_numbers_never_move},
             {"words_valid_and_unique", test_words_valid_and_unique},
             {"words_unknown_reasons", test_words_unknown_reasons})
