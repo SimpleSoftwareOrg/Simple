@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/message_number/message_number.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
@@ -23,8 +24,25 @@ static void put_number(posting_view_buf *buf, const posting_view_facts *facts, c
     posting_view_buf_plain(buf, number.ptr, number.len);
 }
 
+static bool service_has_no(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel) {
+    const pub_follow_mark *mark = mark_of(facts, pub_id, channel);
+    if (mark == NULL || mark->state != PUB_FOLLOW_MARK_WITHDRAWN) return false;
+    return facts->marks != NULL && pub_marks_service_has_no(facts->marks, pub_id, channel);
+}
+
+static void put_service_has_no(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
+    int64_t found_utc = 0;
+    (void)pub_marks_gone_utc(facts->marks, rec->pub_id, rec->channel, &found_utc);
+    posting_view_buf_cstr(buf, "gone, the service no longer has the post, found ");
+    approval_words_moment(buf, facts->content, found_utc);
+}
+
 static bool put_gone(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
     if (rec->state != EDITORIAL_PUB_LIVE_STATE || !was_not_found(facts, rec)) return false;
+    if (service_has_no(facts, rec->pub_id, rec->channel)) {
+        put_service_has_no(buf, facts, rec);
+        return true;
+    }
     if (!is_typed(facts, rec)) {
         posting_view_buf_cstr(buf, "gone, the message is no longer on the channel");
         return true;
@@ -102,6 +120,7 @@ bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_fact
 
 const char *posting_view_pub_word(const posting_view_facts *facts, const publications_channel_view *item) {
     const pub_follow_mark *mark = mark_of(facts, item->pub_id, item->channel);
+    if (service_has_no(facts, item->pub_id, item->channel)) return "gone, the service no longer has the post";
     if (mark != NULL && mark->state == PUB_FOLLOW_MARK_WITHDRAWN) return "withdrawn";
     return posting_view_pub_state_name(item->state);
 }

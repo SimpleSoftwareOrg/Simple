@@ -138,3 +138,9 @@ c_test(
     srcs = ["tests/pub_follow_message_test.c"],
     deps = [":pub_follow"],
 )
+
+c_test(
+    name = "pub_follow_gone_test",
+    srcs = ["tests/pub_follow_gone_test.c"],
+    deps = [":bench"],
+)

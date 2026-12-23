@@ -123,6 +123,10 @@ of this holds:
 
 `expect` is filled from `"posting.content"` (a post that was approved) and `channels.sends`. When the title, the time of the event or the start of
 the send is not known, the verdict is `UNSURE`. It is also `UNSURE` when the list has a `nextPageToken` and ours was not found.
+
+A list asked for a publication whose id is known (the second look after a 404 by name) is judged by the id alone: a row
+with that id is `PRESENT`, or `REJECTED_AFTER` when its state says rejected; a whole list without it is `ABSENT`; a list
+with a `nextPageToken` without it is `UNSURE`.
 The state of our post decides the verdict:
 
 | State | After a lost send | Post that is live for Simple |

@@ -102,6 +102,17 @@ static void pub_follow_book_thunk_chan_ended(void *state, const ev_head *head, c
     pub_follow_book_on_chan_ended(state, head, &event);
 }
 
+static void pub_follow_thunk_gone(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                  ev_out *out) {
+    channels_gone event;
+    memcpy(&event, payload, sizeof event);
+    pub_follow_on_gone(view, head, &event, out);
+}
+
+static const ev_emit pub_follow_gone_emits[] = {
+    {.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .most = 1, .entry = &editorial_pub_follow_closed_entry},
+};
+
 static const ev_emit pub_follow_attention_emits[] = {
     {.kind = EDITORIAL_POST_STALE, .most = 1, .entry = &editorial_post_stale_entry},
     {.kind = EDITORIAL_EDIT_WANTED, .most = 1, .entry = &editorial_edit_wanted_entry},
@@ -170,6 +181,9 @@ static const ev_handler pub_follow_handlers[] = {
     {.kind = CHANNELS_ENDED, .least = sizeof(channels_ended),
      .entry = &channels_ended_entry, .handle = pub_follow_thunk_chan_ended,
      .emits = pub_follow_ended_emits, .emit_count = 4},
+    {.kind = CHANNELS_GONE, .least = sizeof(channels_gone),
+     .entry = &channels_gone_entry, .handle = pub_follow_thunk_gone,
+     .emits = pub_follow_gone_emits, .emit_count = 1},
 };
 
 static const ev_fold pub_follow_book_folds[] = {

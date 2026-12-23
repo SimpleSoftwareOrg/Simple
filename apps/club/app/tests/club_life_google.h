@@ -37,6 +37,9 @@ typedef struct club_life_google_far {
     uint32_t cut_answers;
     uint32_t lose_changes;
     bool refuse_deletes;
+    bool hides_by_name;
+    uint16_t list_status;
+    uint32_t lists;
     uint32_t behind_s;
     uint32_t edits;
     uint32_t deletes;
