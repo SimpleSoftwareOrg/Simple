@@ -17,6 +17,13 @@ bool posting_facts_goes_nowhere(const posting_view_facts *facts, const posts_ent
     return posting_content_goes_nowhere(facts->content, entry->post_id);
 }
 
+bool posting_facts_only_the_place_changed(const posting_view_facts *facts, const posts_entry *entry) {
+    const publications_record *sent = entry->state == EDITORIAL_POST_STALE_STATE ? handed_over(facts, entry) : NULL;
+    posting_content_approval found;
+    if (sent == NULL || sent->state != EDITORIAL_PUB_LIVE_STATE) return false;
+    return posting_content_approval_of(facts->content, entry->post_id, &found) && found.lost_why == POSTING_APPROVAL_SETUP_CHANGED;
+}
+
 static approval_words_post words_post(const posting_view_facts *facts, const posts_entry *entry) {
     return (approval_words_post){.content = facts->content, .post_id = entry->post_id, .channel = entry->channel, .state = entry->state};
 }

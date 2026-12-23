@@ -12,6 +12,9 @@ static const char NOWHERE_SAID[] = "This post goes nowhere yet and is not sent: 
                                    " route_ids_set, route_id 0 and channel 1; the approval then still holds.\nApproved post ";
 static const char NOWHERE_ROW[] = " reason=this post goes nowhere: channel 1 has no default destination action=route_ids_set route_id=0 channel=1 ";
 
+static const char NOWHERE_LIVE[] =
+    "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
+
 static void nowhere_pass(uint32_t seconds) {
     (void)e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, seconds);
     (void)e2e_tick_channels(approval_kit_bench(), 1);
@@ -144,6 +147,21 @@ static void t_a_place_taken_away_after_the_approval_is_told(ctest_t *test) {
     CHECK_EQ_U64(test, approval_kit_calls(), 0u);
 }
 
+static void t_a_post_that_is_out_asks_for_nothing(ctest_t *test) {
+    nowhere_compose(test);
+    CHECK(test, approval_kit_approve(test));
+    nowhere_plan(test);
+    nowhere_pass(NOWHERE_DUE_S);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1u);
+    place_kit_ids(test, 0, "");
+    approval_kit_answer(test, NOWHERE_LIVE);
+    nowhere_pass(NOWHERE_SOON_S);
+    CHECK_EQ_I64(test, approval_kit_post()->state, EDITORIAL_POST_STALE_STATE);
+    CHECK(test, nowhere_list_says(test, POSTING_TOOL_WAITING, "waiting: 0\n"));
+    CHECK(test, nowhere_list_says(test, POSTING_TOOL_ALERTS, "alerts: 0 "));
+    CHECK_EQ_U64(test, approval_kit_calls(), 1u);
+}
+
 static void t_a_route_without_ids_leads_to_the_same_step(ctest_t *test) {
     nowhere_open(test, 1);
     approval_kit_draft_pictures(test, 1, 1);
@@ -194,6 +212,7 @@ CTEST_SUITE("posting_nowhere_system",
             {"a_place_set_too_late_sends_nothing", t_a_place_set_too_late_sends_nothing},
             {"the_first_place_keeps_the_approval", t_the_first_place_keeps_the_approval_and_the_next_one_ends_it},
             {"a_place_taken_away_after_the_approval_is_told", t_a_place_taken_away_after_the_approval_is_told},
+            {"a_post_that_is_out_asks_for_nothing", t_a_post_that_is_out_asks_for_nothing},
             {"a_route_without_ids_leads_to_the_same_step", t_a_route_without_ids_leads_to_the_same_step},
             {"an_event_that_begins_ends_the_wait", t_an_event_that_begins_ends_the_wait},
             {"the_weekly_batch_names_its_posts_too", t_the_weekly_batch_names_its_posts_too})
