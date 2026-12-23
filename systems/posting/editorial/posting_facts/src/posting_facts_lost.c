@@ -8,6 +8,7 @@
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
+#include "systems/posting/editorial/sent_words/sent_words.h"
 
 _Static_assert((uint32_t)POSTING_PLANS_CAP >= (uint32_t)POSTS_CAP, "every post has room for its plan");
 
@@ -72,6 +73,12 @@ static uint8_t change_is_ended(const posting_view_facts *facts, const posts_entr
     return change != NULL && change->due_utc == 0 && change->state == EDITORIAL_PUB_FAILED_STATE ? 1u : 0u;
 }
 
+static void put_right_event(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    sent_words_event event;
+    sent_words_read(facts->content, record->subject, &event);
+    sent_words_put_event(buf, &event, "; corrected, the post is for ");
+}
+
 static live_words_case live_case_of(const posting_view_facts *facts, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     live_words_case item = {.reason = record->reason, .post_state = entry != NULL ? entry->state : 0u};
@@ -91,6 +98,7 @@ static void put_live_action(posting_view_buf *buf, const posting_view_facts *fac
     posting_view_buf_id(buf, " post_id=", record->post_id);
     posting_view_buf_cstr(buf, " do=");
     live_words_do(buf, &item);
+    if (item.is_typed != 0 && item.can_edit != 0 && item.reason == POSTING_ALERT_REASON_EVENT) put_right_event(buf, facts, record);
 }
 
 static bool halted_deletion(const posting_view_facts *facts, const posting_alert_record *record) {
@@ -157,7 +165,11 @@ static bool is_refused_change(const posting_alert_record *record) {
 }
 
 static void put_looks(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
-    if (record->kind != POSTING_ALERT_PUB_WAIT || record->total == 0u) return;
+    if (record->kind != POSTING_ALERT_PUB_WAIT) return;
+    sent_words_event event;
+    sent_words_read(facts->content, record->subject, &event);
+    sent_words_put_old(buf, &event);
+    if (record->total == 0u) return;
     posting_view_buf_cstr(buf, "; Simple looked ");
     posting_view_buf_u64(buf, record->total);
     posting_view_buf_cstr(buf, record->total == 1u ? " time" : " times");
@@ -302,6 +314,7 @@ static void put_hand_step(posting_view_buf *buf, const posting_view_facts *facts
     live_words_typed_step(buf, &item, step->todo);
     if (item.is_typed == 0 || !is_refused_change(record)) return;
     posting_view_buf_cstr(buf, "; if this post has another number, give resolve that number as message");
+    put_right_event(buf, facts, record);
 }
 
 static bool put_known_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {

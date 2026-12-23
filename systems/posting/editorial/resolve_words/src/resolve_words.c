@@ -185,10 +185,12 @@ void resolve_words_look(posting_view_buf *buf, const resolve_words_case *item) {
     posting_when_put_channel(buf, &item->place);
     posting_view_buf_cstr(buf, " and look for ");
     put_text(buf, item);
+    if (sent_words_is_known(item->event) && !sent_words_differ(item->event)) sent_words_put_event(buf, item->event, ", for ");
     if (item->is_edit == 0) {
         posting_view_buf_cstr(buf, ", sent soon after ");
         posting_when_put_time(buf, &item->due);
     }
+    sent_words_put_old(buf, item->event);
     posting_view_buf_cstr(buf, ".");
 }
 
@@ -216,6 +218,7 @@ static void ask_refused(posting_view_buf *buf, const resolve_words_case *item) {
     if (item->is_typed != 0) put_sentence_look(buf, item->number);
     posting_view_buf_cstr(buf, item->is_typed != 0 ? "either correct it there by hand, so that it is " : "Either correct it there by hand, so that it is ");
     put_text(buf, item);
+    sent_words_put_event(buf, item->event, ", for ");
     posting_view_buf_cstr(buf, ", then call resolve with pub_id=");
     posting_view_buf_hex(buf, item->pub_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, " and outcome \"online\"");

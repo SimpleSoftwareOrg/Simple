@@ -5,7 +5,8 @@ emits nothing. The values as sent come from the row of the publication in `posti
 
 | Function | Answer |
 |---|---|
-| `sent_words_read` | The title and start of the event now, the start that was sent, and whether the title changed since. The caller puts both starts into local time |
+| `sent_words_read` | The title and start of the event now, the start that was sent, and whether the title changed since. Both starts are in the local time of the calendar's zone, in UTC when no zone is set |
+| `sent_words_is_known` | true when the start that was sent is known |
 | `sent_words_differ` | true when the start that was sent is known and the start or the title is another one now |
 | `sent_words_put_event` | `"<title>" that starts on <start>`, as the event is now, after the words of the caller |
 | `sent_words_put_old` | `; the post still names <start> as its start`, and that it names the earlier title; nothing when nothing differs |
