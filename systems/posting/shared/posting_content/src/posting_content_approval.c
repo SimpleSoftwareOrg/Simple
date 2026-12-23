@@ -54,9 +54,9 @@ static bool pc_replaces_live(const posting_content_state *state, const posting_c
     return post->older_live != 0 && pc_channel_has(state, post->channel, EDITORIAL_CHAN_CAN_EDIT);
 }
 
-bool posting_content_changes_live(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+bool posting_content_is_beside_live(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     uint32_t slot = state == NULL || post_id == NULL ? PC_NO_SLOT : pc_find_post(state, post_id);
-    return slot != PC_NO_SLOT && pc_replaces_live(state, &state->posts[slot]);
+    return slot != PC_NO_SLOT && state->posts[slot].older_live != 0;
 }
 
 static void pc_event_facts(const posting_content_event *event, posting_approval_facts *facts) {

@@ -81,8 +81,9 @@ route's form has an empty `parts` list, was made without a text on purpose.
 `posting_content_sent_place(state, pub_id)` gives the place a publication was sent to, or `NULL` when it is not known.
 `posting_content_place_held(state, pub_id)` answers whether the route of its post still names that place. It compares the ids, so a
 place that was changed and changed back holds again, whatever was approved in between. Not known counts as not held. Without this a number that a person gives for an old message would be read as a message of the new chat.
-`posting_content_changes_live(state, post_id)` answers whether approving the post changes a message that is already online: an older
-revision is live and the channel can edit. The weekly batch asks it, so such a correction neither waits for the week nor holds it up.
+`posting_content_is_beside_live(state, post_id)` answers whether an older revision of the post is online. Its new text either changes
+that message or, without the edit right, is not sent while it is there. The weekly batch asks it, so such a text neither waits for the
+week nor holds it up, and no time is proposed for it.
 
 `sent_again` is set when a publication whose answer was lost is made due again, and when a
 person says that a post counted as online is gone. A new revision keeps it. From then on `send_why` is

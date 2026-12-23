@@ -310,13 +310,25 @@ static void t_a_stale_correction_holds_no_other_post(ctest_t *test) {
     posting_follow_held_other_is(test, EDITORIAL_POST_SCHEDULED_STATE);
 }
 
-static void t_a_new_text_that_cannot_change_the_post_still_waits(ctest_t *test) {
+static void t_a_new_text_that_cannot_go_out_holds_no_other_post(ctest_t *test) {
     const e2e_chan_spec no_edit = {.channel = 1u, .mode = 1u, .outcome_class = 2u, .service = 1u, .flags = EDITORIAL_CHAN_CAN_DELETE};
     uint8_t post_id[EDITORIAL_ID_BYTES];
     posting_follow_held_waiting(test, post_id);
     CHECK_EQ_I64(test, e2e_set_channel(&posting_follow_held_bench, &no_edit), EVSTEP_DONE);
-    posting_follow_held_other_is(test, EDITORIAL_POST_APPROVED_STATE);
-    CHECK_EQ_U64(test, posting_bench_count_kind(&posting_follow_held_bench, EDITORIAL_WEEK_BATCH_RELEASED), 0u);
+    posting_follow_held_other_is(test, EDITORIAL_POST_SCHEDULED_STATE);
+    CHECK_EQ_I64(test, posting_follow_held_approve(post_id, 2u), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posting_follow_held_state_of(post_id), EDITORIAL_POST_APPROVED_STATE);
+    posting_follow_held_expect(test, 1u, 0u);
+}
+
+static void t_a_correction_after_the_week_is_released_gets_no_time(ctest_t *test) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    posting_follow_held_waiting(test, post_id);
+    posting_follow_held_other_is(test, EDITORIAL_POST_SCHEDULED_STATE);
+    CHECK_EQ_I64(test, posting_follow_held_approve(post_id, 2u), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&posting_follow_held_bench, EDITORIAL_POST_SCHEDULED), 0u);
+    CHECK_EQ_U64(test, posting_follow_held_state_of(post_id), EDITORIAL_POST_APPROVED_STATE);
+    posting_follow_held_expect(test, 2u, 1u);
 }
 
 static void t_a_correction_of_a_message_that_is_gone_is_not_held(ctest_t *test) {
@@ -450,7 +462,8 @@ static void t_desk_site_needs_person_keeps_edit_alert_and_stop(ctest_t *test) {
 CTEST_SUITE("posting_follow_held",
             {"a_waiting_correction_holds_no_other_post", t_a_waiting_correction_holds_no_other_post},
             {"a_stale_correction_holds_no_other_post", t_a_stale_correction_holds_no_other_post},
-            {"a_new_text_that_cannot_change_the_post_still_waits", t_a_new_text_that_cannot_change_the_post_still_waits},
+            {"a_correction_after_the_week_is_released_gets_no_time", t_a_correction_after_the_week_is_released_gets_no_time},
+            {"a_new_text_that_cannot_go_out_holds_no_other_post", t_a_new_text_that_cannot_go_out_holds_no_other_post},
             {"a_correction_of_a_message_that_is_gone_is_not_held", t_a_correction_of_a_message_that_is_gone_is_not_held},
             {"an_approved_correction_waits_for_no_other_post", t_an_approved_correction_waits_for_no_other_post},
             {"edit_goes_out_while_the_week_waits", t_edit_goes_out_while_the_week_waits},
