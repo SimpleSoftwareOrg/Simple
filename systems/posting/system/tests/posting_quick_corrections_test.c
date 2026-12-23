@@ -343,6 +343,72 @@ static void quick_way_withdrawn_then_lost(ctest_t *test) {
     quick_nothing_left(test, 2u);
 }
 
+static void quick_withdraw_under_way(ctest_t *test) {
+    quick_correct(test, "Second");
+    quick_go(test);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Anew\""));
+}
+
+static void quick_says_down(ctest_t *test) {
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("its message is being taken down"));
+    CHECK(test, !approval_kit_says("stays online as it is") && !approval_kit_says("changes the post that is live"));
+}
+
+static void quick_ends_down(ctest_t *test) {
+    CHECK_EQ_U64(test, quick_started(CHANNELS_OP_DELETE), 1u);
+    CHECK_EQ_U64(test, quick_started(CHANNELS_OP_EDIT), 1u);
+    CHECK_EQ_U64(test, quick_live(test), 0u);
+    CHECK(test, !approval_kit_says("taken down") && !approval_kit_says("stays online as it is"));
+}
+
+static void quick_way_new_text_after_withdrawal(ctest_t *test) {
+    quick_withdraw_under_way(test);
+    quick_says_down(test);
+    approval_kit_answer(test, quick->changed);
+    quick_says_down(test);
+    quick_wait(test);
+    quick_says_down(test);
+    quick_answer(test, quick->deleted);
+    quick_ends_down(test);
+    quick_goes_out_anew(test);
+    CHECK_EQ_U64(test, quick_started(CHANNELS_OP_DELETE), 1u);
+}
+
+static void quick_way_withdrawn_twice(ctest_t *test) {
+    quick_withdraw_under_way(test);
+    approval_kit_answer(test, quick->changed);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && !approval_kit_says("What you approve now"));
+    quick_wait(test);
+    quick_answer(test, quick->deleted);
+    quick_ends_down(test);
+    CHECK_EQ_U64(test, quick_alerts(test), 0u);
+}
+
+static void quick_way_approved_while_it_goes_down(ctest_t *test) {
+    quick_withdraw_under_way(test);
+    approval_kit_answer(test, quick->changed);
+    CHECK(test, approval_kit_approve(test) && !approval_kit_says("changes the post that is live"));
+    approval_kit_restart(test);
+    quick_wait(test);
+    quick_answer(test, quick->deleted);
+    quick_ends_down(test);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    quick_wait(test);
+    CHECK_EQ_U64(test, quick_started(CHANNELS_OP_SEND), 2u);
+}
+
+static void quick_way_the_deletion_is_refused(ctest_t *test) {
+    quick_withdraw_under_way(test);
+    quick_answer(test, quick->changed);
+    quick_refuse(test);
+    CHECK_EQ_U64(test, quick_started(CHANNELS_OP_DELETE), 1u);
+    CHECK_EQ_U64(test, quick_alerts(test), 2u);
+    CHECK(test, approval_kit_says("still online: Simple has deleted nothing") || approval_kit_says("refused"));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && !approval_kit_says("stays online as it is"));
+}
+
 static void t_quick_a_lost_answer_ends_when_a_person_deleted(ctest_t *test) {
     quick = &quick_services[0];
     quick_goes_live(test);
@@ -400,6 +466,10 @@ static void t_quick_a_new_text_goes_out_after_a_lost_answer(ctest_t *test) { qui
 static void t_quick_both_lost_answers_end_with_the_deletion(ctest_t *test) { quick_each(test, quick_way_both_lost_and_deleted); }
 static void t_quick_the_first_lost_answer_ends_with_the_deletion(ctest_t *test) { quick_each(test, quick_way_first_lost_and_deleted); }
 static void t_quick_an_answer_lost_after_the_withdrawal(ctest_t *test) { quick_each(test, quick_way_withdrawn_then_lost); }
+static void t_quick_a_new_text_after_the_withdrawal(ctest_t *test) { quick_each(test, quick_way_new_text_after_withdrawal); }
+static void t_quick_a_second_withdrawal_asks_nothing_more(ctest_t *test) { quick_each(test, quick_way_withdrawn_twice); }
+static void t_quick_an_approval_while_it_goes_down(ctest_t *test) { quick_each(test, quick_way_approved_while_it_goes_down); }
+static void t_quick_the_deletion_is_refused(ctest_t *test) { quick_each(test, quick_way_the_deletion_is_refused); }
 static void t_quick_both_answers_are_lost(ctest_t *test) { quick_each(test, quick_way_both_lost); }
 static void t_quick_another_number_is_typed(ctest_t *test) { quick_each(test, quick_way_other_number); }
 
@@ -417,6 +487,10 @@ CTEST_SUITE("posting_quick_corrections",
             {"the_first_lost_answer_ends_with_the_deletion", t_quick_the_first_lost_answer_ends_with_the_deletion},
             {"an_answer_lost_after_the_withdrawal", t_quick_an_answer_lost_after_the_withdrawal},
             {"a_lost_answer_ends_when_a_person_deleted", t_quick_a_lost_answer_ends_when_a_person_deleted},
+            {"a_new_text_after_the_withdrawal", t_quick_a_new_text_after_the_withdrawal},
+            {"a_second_withdrawal_asks_nothing_more", t_quick_a_second_withdrawal_asks_nothing_more},
+            {"an_approval_while_it_goes_down", t_quick_an_approval_while_it_goes_down},
+            {"the_deletion_is_refused", t_quick_the_deletion_is_refused},
             {"both_answers_are_lost", t_quick_both_answers_are_lost},
             {"a_correction_held_for_the_week_says_so", t_quick_a_correction_held_for_the_week_says_so},
             {"another_number_is_typed", t_quick_another_number_is_typed})
