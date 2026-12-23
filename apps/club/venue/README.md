@@ -81,6 +81,14 @@ The old app ran with a connector "not configured" when its keys were invalid or 
 partial iCash map refuses the start, and with no map at all the iCash connector still calls and classifies no
 register, pay type or tip.
 
+## Numbers that are no secrets
+
+`club_identifiers` names the account and place numbers an outside service repeats in its answers: `GBP_ACCOUNT_ID`,
+`GBP_LOCATION_ID`, the older `GMB_ACCOUNT_ID` and `GMB_LOCATION_ID`, `FACEBOOK_PAGE_ID` and `IG_USER_ID`. The root gives the list to the
+HTTPS driver, which does not take such a number in a good answer for a leaked key (`lib/drv/https/README.md`, "Identifiers"). A
+value that is not digits only is still searched for, so a token on one of these lines stays protected. The list is code: a line of
+the credentials file cannot add to it. Never put the name of a secret here.
+
 ## Files
 
 | File | Content |
@@ -90,9 +98,11 @@ register, pay type or tip.
 | `src/club_venue_icash.c`, `_viva.c`, `_d1.c` | the three parsers |
 | `src/club_venue_owners.c` | the `CLUB_OWNERS` parser (`club_venue_owners`) |
 | `src/club_venue_image.c` | the `D1_IMAGE_BASE` parser (`club_venue_image_base`) |
+| `src/club_venue_identifiers.c` | `club_identifiers` |
 | `src/club_venue_settings.c` | the seven `make` functions and `club_settings` |
 | `tests/club_venue_icash_test.c`, `_viva_test.c`, `_d1_test.c` | every format, edge and refusal by value |
 | `tests/club_venue_settings_test.c` | the rows, posting without a state, nothing posted for an equal state, refusal texts |
+| `tests/club_venue_identifiers_test.c` | the names of the list by value |
 | `tests/club_venue_pinned_test.c` | the values and refusals of the old loaders (`icash_map_load`, `viva_terminals_parse`, `viva_start_day`, `d1_config_read` with `d1_session_load`) on synthetic values, pinned by value; the differential test against those loaders proved them equal until phase 6 deleted the old code (tag `wave5-old-final`) |
 | `tests/club_venue_owners_test.c` | the owners row: parse by value, 4 and 5 emails, 64 and 65 bytes, at signs, empty parts, repeats with case ignored, rule texts, posting without a state, an equal state, a fresh log, a removed key, the refusal text, a host-bound key |
 | `tests/club_venue_owners_fuzz.c` | values shaped from letters, `@`, `,`, `.`, space, 0x7F and long runs, the parser against a model written in standard C (rule, count, lengths, bytes, zero padding); repeatable run: `setarch -R <club_venue_owners_fuzz__bin> -seed=1 -runs=200000 -reload=0` |

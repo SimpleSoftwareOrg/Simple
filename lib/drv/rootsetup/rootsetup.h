@@ -195,6 +195,7 @@ typedef struct root_memory {
     drv_inlet setting_inlets[ROOT_SETTINGS];
     const root_driver_spec *drivers;
     const root_setting *settings;
+    const char *const *identifiers;
     ports_kfs_t data;
     ports_kfs_t blob_files;
     uint64_t push_mark;
@@ -204,7 +205,7 @@ typedef struct root_memory {
     bool locked;
     bool listening;
     uint8_t driver_count;
-    uint8_t reserved[2];
+    uint16_t identifier_count;
     uint16_t setting_count;
     _Alignas(8) unsigned char issuer_input[ROOT_ISSUER_BYTES];
     _Alignas(8) unsigned char issuer_held[ROOT_ISSUER_BYTES];

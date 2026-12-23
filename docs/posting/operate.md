@@ -178,7 +178,8 @@ Do steps 1 through 10 in order.
 
 Google (3) needs two more things. Each of its three keys has a host line `oauth2.googleapis.com`, and one line lets the fetched
 token pass on: `GBP_TAKEN_HOSTS=oauth2.googleapis.com,mybusiness.googleapis.com`. Without that line the token is fetched and no
-post leaves. The keys for posts (`GBP_*`) and for reviews (`GMB_*`) must come from a Google account that may do both.
+post leaves. An account or place number may stand in the credentials file as well as in the channel's addresses: a number is not taken
+for a leaked key. The keys for posts (`GBP_*`) and for reviews (`GMB_*`) must come from a Google account that may do both.
 
 The API demands a registered webhook. Simple serves none. The owner registers one once, by hand, at an HTTPS
 address outside Simple that the owner controls and that answers 200; nothing Simple needs arrives there.
