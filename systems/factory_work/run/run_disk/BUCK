@@ -1,0 +1,77 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "run_disk",
+    srcs = [
+        "src/run_disk_fold.c",
+        "src/run_disk_glue.c",
+        "src/run_disk_lines.c",
+        "src/run_disk_on.c",
+        "src/run_disk_send.c",
+        "src/run_disk_table.c",
+    ],
+    headers = [
+        "run_disk.h",
+        "src/run_disk_glue.h",
+    ],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/diskline:diskline",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/run/disk_look:disk_look",
+        "//systems/factory_work/run/run_names:run_names",
+        "//systems/factory_work/run/steps:steps",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/disk_book:disk_book",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/disk_bench.c"],
+    headers = ["tests/disk_bench.h"],
+    exported_deps = [
+        ":run_disk",
+        "//lib/base/core:core",
+        "//lib/fmt/diskline:diskline",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/disk_book:disk_book",
+        "//systems/factory_work/run/disk_look:disk_look",
+        "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/steps:steps",
+    ],
+)
+
+c_test(
+    name = "run_disk_test",
+    srcs = ["tests/run_disk_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "run_disk_lines_test",
+    srcs = ["tests/run_disk_lines_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "run_disk_end_test",
+    srcs = ["tests/run_disk_end_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "run_disk_case_test",
+    srcs = ["tests/run_disk_case_test.c"],
+    deps = [":bench"],
+)

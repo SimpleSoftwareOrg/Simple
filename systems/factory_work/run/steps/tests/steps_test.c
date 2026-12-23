@@ -68,6 +68,7 @@ static void t_clone_and_brief_steps_are_the_same_ids(ctest_t *test) {
     }
     CHECK_EQ_U64(test, STEPS_CLONE_LAST, STEPS_CLONE_FIRST + CLONE_STEPS - 1u);
     CHECK_EQ_U64(test, STEPS_BRIEF_LAST, STEPS_BRIEF_FIRST + BRIEF_STEPS - 1u);
+    CHECK_EQ_U64(test, STEPS_DISK, 42u);
 }
 
 CTEST_SUITE("steps",

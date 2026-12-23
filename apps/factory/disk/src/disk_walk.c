@@ -386,7 +386,7 @@ static void disk_walk_loop(disk_walk_state_t *walk) {
     }
 }
 
-void disk_walk_measure(const disk_walk_cfg_t *cfg, const char *path, disk_result_t *result) {
+void disk_walk_measure_high(const disk_walk_cfg_t *cfg, const char *path, disk_result_t *result, uint32_t pressure_high) {
     disk_walk_state_t walk = {.cfg = cfg, .result = result};
     result->bytes = 0u;
     result->rebuild = 0u;
@@ -397,6 +397,7 @@ void disk_walk_measure(const disk_walk_cfg_t *cfg, const char *path, disk_result
         return;
     }
     disk_pace_start(&walk.pace, cfg->sys->now_ms(cfg->ctx), cfg->limit_ms);
+    disk_pace_set_high(&walk.pace, pressure_high);
     disk_walk_loop(&walk);
     disk_close_all(&walk);
     result->rebuild = walk.cfg->room->frames[0].tag.rebuild;
@@ -404,4 +405,8 @@ void disk_walk_measure(const disk_walk_cfg_t *cfg, const char *path, disk_result
         result->rebuild = result->bytes;
     }
     result->state = disk_final_state(walk.flags);
+}
+
+void disk_walk_measure(const disk_walk_cfg_t *cfg, const char *path, disk_result_t *result) {
+    disk_walk_measure_high(cfg, path, result, 0u);
 }
