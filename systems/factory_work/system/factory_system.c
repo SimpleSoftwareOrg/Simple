@@ -13,6 +13,7 @@
 #include "systems/factory_work/run/run_clone/run_clone.h"
 #include "systems/factory_work/run/run_container/run_container.h"
 #include "systems/factory_work/run/run_discard/run_discard.h"
+#include "systems/factory_work/run/run_disk/run_disk.h"
 #include "systems/factory_work/run/run_issues/run_issues.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
@@ -50,6 +51,7 @@ static run_said_state factory_run_said;
 static run_publish_state factory_run_publishes;
 static run_discard_state factory_run_discards;
 static run_pull_state factory_run_pulls;
+static run_disk_state factory_run_disk;
 static call_state factory_run_calls;
 static declare_state factory_run_declares;
 static run_tools_state factory_run_tools;
@@ -95,6 +97,7 @@ static const ev_instance factory_run_instances[FACTORY_RUN_INSTANCES] = {
     {.module = &run_publish_module, .state = &factory_run_publishes, .state_bytes = sizeof factory_run_publishes},
     {.module = &run_discard_module, .state = &factory_run_discards, .state_bytes = sizeof factory_run_discards},
     {.module = &run_pull_module, .state = &factory_run_pulls, .state_bytes = sizeof factory_run_pulls},
+    {.module = &run_disk_module, .state = &factory_run_disk, .state_bytes = sizeof factory_run_disk},
     {.module = &call_module, .state = &factory_run_calls, .state_bytes = sizeof factory_run_calls},
     {.module = &declare_module,
      .state = &factory_run_declares,
@@ -133,6 +136,7 @@ static const ev_kind_ref factory_inputs[] = {
     {RUN_PROC_START_REFUSED, &proc_start_refused_entry},
     {RUN_IO_BLOB_STORED, &io_blob_stored_entry},
     {RUN_LIMIT, &run_limit_entry},
+    {RUN_DISK_WATCH, &run_disk_watch_entry},
 };
 static const ev_kind_ref factory_outlets[] = {
     {TASK_CLOCK_WAKE, &clock_wake_entry},

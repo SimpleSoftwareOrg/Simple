@@ -93,6 +93,9 @@ const disk_book_row *disk_book_find(const disk_book *book, uint64_t number);
 void disk_book_on_free(disk_book *book, const ev_head *head, ev_bytes payload);
 void disk_book_on_size(disk_book *book, const ev_head *head, ev_bytes payload);
 void disk_book_on_same(disk_book *book, const ev_head *head, ev_bytes payload);
+void disk_book_take_free(disk_book *book, const ev_head *head, const run_disk_free *event, ev_bytes tail);
+void disk_book_take_size(disk_book *book, const ev_head *head, const run_disk_size *event, ev_bytes tail);
+void disk_book_take_same(disk_book *book, const ev_head *head, const run_disk_same *event, ev_bytes tail);
 
 bool disk_book_news(const disk_book_row *row, const run_disk_size *next);
 uint8_t disk_book_changed(const disk_book_row *row, uint64_t bytes, int64_t newest_us);

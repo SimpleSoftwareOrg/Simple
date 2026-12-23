@@ -6,6 +6,7 @@
 #include "systems/factory_work/run/run_clone/run_clone.h"
 #include "systems/factory_work/run/run_container/run_container.h"
 #include "systems/factory_work/run/run_discard/run_discard.h"
+#include "systems/factory_work/run/run_disk/run_disk.h"
 #include "systems/factory_work/run/run_issues/run_issues.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
@@ -45,7 +46,7 @@ static const ev_module *const run_modules[] = {
     &run_keep_module, &run_container_module, &run_output_module, &run_clone_module, &run_brief_module, &run_agent_module,
     &run_screen_module, &run_ledger_module, &run_issues_module, &run_order_module,
     &run_result_module, &run_said_module, &run_publish_module, &run_discard_module, &run_pull_module,
-    &call_module, &declare_module, &run_tools_module};
+    &run_disk_module, &call_module, &declare_module, &run_tools_module};
 
 static void t_the_run_subsystem_has_its_modules_in_order(ctest_t *test) {
     const ev_subsystem *subsystem = &factory_system.subsystems[2];

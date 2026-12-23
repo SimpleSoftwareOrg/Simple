@@ -15,7 +15,7 @@ Every time comes from `ev_head.time_us` or the caller's `now_us` parameter.
 
 ## Files
 
-- `src/disk_book_fold.c`: `disk_book_init`, `disk_book_find`, `disk_book_on_free`, `disk_book_on_size`, `disk_book_on_same`.
+- `src/disk_book_fold.c`: `disk_book_init`, `disk_book_find`, `disk_book_on_free`, `disk_book_on_size`, `disk_book_on_same`, each for a whole payload, and `disk_book_take_free`, `disk_book_take_size`, `disk_book_take_same` for a record and its tail apart.
 - `src/disk_book_news.c`: `disk_book_news`, `disk_book_changed`, `disk_book_free_news`, and shared safe math helpers.
 - `src/disk_book_level.c`: `disk_book_left_s`, `disk_book_level`, and exact 128-bit multiply/divide helpers.
 - `src/disk_book_due.c`: `disk_book_due` and `disk_book_growth`.
