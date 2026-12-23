@@ -241,7 +241,7 @@ static void t_more_places_than_named_are_said(ctest_t *test) {
     (void)fill_many(NEAR);
     CHECK(test, strncmp(shown(4, PAGE_WIDTH, PAGE_BYTES, PAGE_LINES),
                         "#      Lines to look at: 100 in part 1, 200 in part 1, 300 in part 2,\n"
-                        "#      400 in part 2, 500 in part 3, 600 in part 3, and more\n+", 134u) == 0);
+                        "#      400 in part 2, 500 in part 3, 600 in part 3, and more\n+", 132u) == 0);
 }
 
 static void t_nothing_to_show_has_no_part(ctest_t *test) {

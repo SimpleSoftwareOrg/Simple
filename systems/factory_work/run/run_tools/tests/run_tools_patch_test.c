@@ -106,7 +106,7 @@ static void t_a_long_patch_comes_in_parts(ctest_t *test) {
     CHECK(test, open_run(many) && answered("{\"run\":1234,\"part\":2}"));
     CHECK(test, run_tools_bench_said(1, 0, &said) && said.len < RUN_TOOLS_TEXT_BYTES);
     CHECK(test, core_str_starts_with(said, core_str_from_cstr("run 1234: patch 1a1a1a1a, 40000 bytes, part 2 of 2\n"
-                                                              "pull request title: Work on issue 576\n# www")));
+                                                              "pull request title: Work on issue 576\n# 280 www")));
     CHECK(test, answered("{\"run\":1234,\"part\":3}") && run_tools_bench_says(1, 1, "run 1234: the patch has 2 parts"));
 }
 

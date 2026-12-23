@@ -38,7 +38,7 @@ What is published becomes public, so the reader must see all of it, above all a 
 as `../viewlog` does in a log. (A patch with the model key itself never gets here: the scan refuses it.) `../hide` only points: a line in
 which it finds something gets the row above, is counted in `marked`, and the first six line numbers are in `lines`. The count is of the
 whole patch, so the first part already tells of a place in the last one. If there is more than one part, every part begins with the row
-"Lines to look at". Its room (7 rows) is set aside in every part, so where a part ends does not depend on it. A page under 52 bytes wide or
+"Lines to look at". Its room (7 rows of at most 72 bytes) is set aside in every part, so where a part ends does not depend on it. A page under 52 bytes wide or
 under 14 rows high has no such row. A lone word after a slash (`/rows`, `/^#/`) is not pointed at.
 
 ## Nothing is unseen

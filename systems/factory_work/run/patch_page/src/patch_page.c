@@ -6,7 +6,9 @@
 #include "systems/factory_work/run/patch/patch.h"
 #include "systems/factory_work/run/patch_page/patch_page.h"
 
-enum { PAGE_POINT_MAX = 80, PAGE_LIST_MAX = 192, PAGE_LIST_ROWS = 7, PAGE_LIST_WIDTH = 52, PAGE_GUTTER = 3, PAGE_SHARE = 2 };
+enum { PAGE_POINT_MAX = 80, PAGE_PLACE_MAX = 40, PAGE_GUTTER = 3, PAGE_SHARE = 2 };
+
+enum { PAGE_LIST_ROWS = 7, PAGE_LIST_LEAST = 52, PAGE_LIST_MOST = 72 };
 
 typedef struct patch_pen {
     page_rows rows;
@@ -85,9 +87,13 @@ static patch_page put_part(core_buf_t *into, core_str_t patch, const patch_page_
     return page_rows_end(&pen.rows);
 }
 
+static uint32_t list_width(uint32_t width) {
+    return width < PAGE_LIST_MOST ? width : PAGE_LIST_MOST;
+}
+
 static bool keep_room(patch_page_ask *ask) {
-    uint32_t bytes = PAGE_LIST_ROWS * (ask->width + 1u);
-    if (ask->width < PAGE_LIST_WIDTH || PAGE_LIST_ROWS > ask->rows / PAGE_SHARE || bytes > ask->bytes / PAGE_SHARE) return false;
+    uint32_t bytes = PAGE_LIST_ROWS * (list_width(ask->width) + 1u);
+    if (ask->width < PAGE_LIST_LEAST || PAGE_LIST_ROWS > ask->rows / PAGE_SHARE || bytes > ask->bytes / PAGE_SHARE) return false;
     ask->rows -= PAGE_LIST_ROWS;
     ask->bytes -= bytes;
     return true;
@@ -105,7 +111,7 @@ static void put_words(patch_list *list, core_str_t words) {
 }
 
 static void put_place(patch_list *list, const patch_page *page, uint32_t index) {
-    char room[PAGE_POINT_MAX];
+    char room[PAGE_PLACE_MAX];
     core_buf_t words;
     (void)core_buf_init(&words, room, sizeof room);
     core_buf_put_u64(&words, page->lines[index]);
@@ -117,7 +123,7 @@ static void put_place(patch_list *list, const patch_page *page, uint32_t index) 
 
 static uint32_t put_places(core_buf_t *into, const patch_page *page, uint32_t width, uint32_t digits) {
     const patch_page_ask whole = {.width = width, .bytes = UINT32_MAX, .rows = UINT32_MAX};
-    char room[PAGE_LIST_MAX];
+    char room[PAGE_LIST_MOST];
     patch_list list = {.rows = {.into = into, .ask = &whole, .digits = digits}, .most = width - digits - PAGE_GUTTER};
     (void)core_buf_init(&list.text, room, sizeof room);
     core_buf_put_str(&list.text, core_str_from_cstr("Lines to look at:"));
@@ -138,7 +144,7 @@ patch_page patch_page_write(core_buf_t *into, core_str_t patch, const patch_page
     if (keep_room(&part)) {
         const patch_page_ask none = {.part = UINT32_MAX, .width = part.width, .bytes = part.bytes, .rows = part.rows};
         page = put_part(into, patch, &none, digits);
-        if (page.marked > 0u && page.parts > 1u && ask->part < page.parts) above = put_places(into, &page, ask->width, digits);
+        if (page.marked > 0u && page.parts > 1u && ask->part < page.parts) above = put_places(into, &page, list_width(ask->width), digits);
     }
     page = put_part(into, patch, &part, digits);
     page.rows += above;
