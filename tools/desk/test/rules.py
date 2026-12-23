@@ -56,10 +56,10 @@ except reader.Unsure:
 
 top = node(PAGE, "document web", address="https://a.test.example/")
 frame = node(FRAME, "document web", parent=top, address="https://b.test.example/")
-plain = node(FIELD, "entry", "Club word", parent=frame, text="SECRET")
-address, rows = answer([top, frame, plain], {FRAME}, ["Club word"])
+plain = node(FIELD, "entry", "House word", parent=frame, text="SECRET")
+address, rows = answer([top, frame, plain], {FRAME}, ["House word"])
 check("a frame that held a password field closes the whole page", [row["role"] for row in rows] == ["password"] and "SECRET" not in str(rows))
-address, rows = answer([top, frame, plain], set(), ["Club word"])
+address, rows = answer([top, frame, plain], set(), ["House word"])
 check("the same page without that memory is read", any(row.get("text") == "SECRET" for row in rows))
 
 box = node(("app", "/9"), "dialog", "Sign in")

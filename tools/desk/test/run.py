@@ -15,12 +15,12 @@ sys.dont_write_bytecode = True
 from desk import Input, Reader, Stop, centre, named, on_screen  # noqa: E402
 
 SITE = "http://form.test.example"
-TITLE = "Нощ на маските: Кожа & Дантела"
-BODY = ("Здравей, София! „Кожа и дантела“ – вход от 22:00 ч.\nDress code: чёрное, no jeans 🖤 € 25\n"
+TITLE = "Дъжд над града: Чай & Мармалад"
+BODY = ("Здравей, Пролет! „Чай и мармалад“ – час от 22:00 ч.\nPaint code: жёлтое, no brush 🌳 € 25\n"
         "Второ изречение с дълъг текст, за да видим скоростта.\n\n" * 6).strip()
-RICH = "Бележка: ела с приятел ❤ – „да“\nвтори ред\n\nслед празен ред"
+RICH = "Бележка: вземи чадър ☂ – „да“\nвтори ред\n\nслед празен ред"
 SECRETS = {(name, "SECRET-" + name) for name in ("number", "readonly", "dots", "area", "island", "around", "inner", "query", "hash", "recovery", "user")}
-WANT = {"title": TITLE, "date": "2027-01-16", "cat": "Workshop", "adult": "on", "rich": RICH, "body": BODY}
+WANT = {"title": TITLE, "date": "2027-01-16", "cat": "Garden", "age": "on", "rich": RICH, "body": BODY}
 
 mode, folder = sys.argv[1], sys.argv[2]
 run = folder + "/run"
@@ -100,18 +100,18 @@ def site_log():
 def form():
     reader.fields = ["Title", "Date", "Category", "Description", "Notes (rich editor)"]
     open_page("/", "the form", lambda url, rows: url == SITE + "/" and named(rows, "button", "Publish"))
-    if not reader.wait("the signed-in mark", lambda _, rows: named(rows, "text", "Signed in as test_club")):
+    if not reader.wait("the signed-in mark", lambda _, rows: named(rows, "text", "Signed in as test_user")):
         raise Stop("no mark")
     fill("Title", TITLE)
     fill("Date", WANT["date"])
     hand.click(*centre(current("combo", "Category")))
     time.sleep(0.4)
-    hand.type("Wo")
+    hand.type("Ga")
     hand.keys("ret")
-    reader.wait("the value of the drop-down", lambda _, rows: named(rows, "combo", "Category")["text"] == "Workshop")
+    reader.wait("the value of the drop-down", lambda _, rows: named(rows, "combo", "Category")["text"] == "Garden")
     passed("drop-down: value read back")
-    hand.click(*centre(current("check", "Adults only")))
-    reader.wait("the ticked box", lambda _, rows: named(rows, "check", "Adults only")["checked"])
+    hand.click(*centre(current("check", "From 12 years")))
+    reader.wait("the ticked box", lambda _, rows: named(rows, "check", "From 12 years")["checked"])
     passed("check box: state read back")
     fill("Description", BODY)
     fill("Notes (rich editor)", RICH)
@@ -176,7 +176,7 @@ def sign_in_pages(password):
     mail, field, show, swap = (200, 115), (200, 165), (500, 165), (500, 215)
     email = "someone-" + password[5:].lower()
     reader.secrets |= {("password", password), ("email", email), ("code", "4711"), ("email beside a code", "someone@form")}
-    reader.fields = ["Email", "Club word", "Verification code", "Inner", "Region"]  # naming them must not help
+    reader.fields = ["Email", "House word", "Verification code", "Inner", "Region"]  # naming them must not help
 
     def type_both():
         for place, text in ((mail, email), (field, password)):
@@ -184,7 +184,7 @@ def sign_in_pages(password):
             time.sleep(0.2)
             hand.type(text)
         noted("typed", len(password))
-    open_page("/login", "the password field", lambda _, rows: named(rows, "password", "Club word"))
+    open_page("/login", "the password field", lambda _, rows: named(rows, "password", "House word"))
     type_both()
     only_sign_in("as it opens")
     hand.click(*show)
