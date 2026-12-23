@@ -247,6 +247,7 @@ bool walk_week_is_left_behind(void);
 
 void walk_read_call(walk_call *call, const char *bytes, size_t length);
 void walk_name_message(char *name, size_t size, uint32_t number);
+uint32_t walk_number_of(const char *name);
 uint16_t walk_service_body(char *body, size_t size, const walk_reply *reply);
 void walk_answer_look(void);
 bool walk_somebody_posts_the_same(ctest_t *test);
