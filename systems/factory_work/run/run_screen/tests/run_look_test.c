@@ -86,7 +86,8 @@ static const char REFUSED_DATA[] =
 static const char PUBLISHED_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,"
     "\"stopping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Published\",\"time\":\"0 s\",\"facts\":\"Issue #576 README: name the licenc"
-    "e, 0 tokens\",\"why\":\"This run has its pull request. Discard removes its local files only; the pull request and its branch stay.\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"id\":\"576\",\"t\":\"README: name the licence\"},{\"id\":"
+    "e, 0 tokens\",\"why\":\"This run has its pull request. Discard removes its local files only; the pull request and its branch stay."
+    "\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"id\":\"576\",\"t\":\"README: name the licence\"},{\"id\":"
     "\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, patch check passed, with a report\",\"pull\":\"Pull request #812 open, "
     "28 of 31 checks passed: https://github.com/SimpleSoftwareOrg/jui/pull/812\",\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":\"A +20 -2 doc"
     "s/b.md\"},{\"t\":\"(1 more)\"}],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"card\":[{\"id\":\"1000\"}],\"patch\":{}}}}\n"

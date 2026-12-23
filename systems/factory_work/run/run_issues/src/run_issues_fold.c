@@ -27,12 +27,12 @@ void run_issues_book_on_wanted(run_issues_book *book, const ev_head *head, const
 static uint64_t order_of(core_str_t text) {
     uint64_t sum = 0;
     core_str_t line;
-    core_str_t id;
+    core_str_t number;
     core_str_t title;
     while (text.len > 0u) {
         (void)core_str_split_once(text, core_str_from_cstr("\n"), &line, &text);
-        (void)core_str_split_once(line, core_str_from_cstr("\t"), &id, &title);
-        for (size_t index = 0; index < id.len; index++) sum = (sum ^ (unsigned char)id.ptr[index]) * RUN_ISSUES_MIX;
+        (void)core_str_split_once(line, core_str_from_cstr("\t"), &number, &title);
+        for (size_t index = 0; index < number.len; index++) sum = (sum ^ (unsigned char)number.ptr[index]) * RUN_ISSUES_MIX;
         sum = (sum ^ '\n') * RUN_ISSUES_MIX;
     }
     return sum;

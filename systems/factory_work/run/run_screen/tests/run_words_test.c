@@ -173,6 +173,11 @@ static void t_a_refused_press_is_explained(ctest_t *test) {
     CHECK(test, said(run_screen_say_answer, "Publish was refused: that run is not in a state for it any more."));
     look_kit_view.answer = RUN_ANSWER_UNREAD;
     CHECK(test, said(run_screen_say_answer, "Publish was refused: the patch was only just opened, or a part of it was not. Look at it and press again."));
+}
+
+static void t_a_press_on_a_moved_page_is_explained(ctest_t *test) {
+    (void)look_kit_open(RUN_PHASE_RUNNING);
+    look_kit_view.answer = RUN_ANSWER_UNREAD;
     look_kit_view.verb = RUN_VERB_RETRY;
     CHECK(test, said(run_screen_say_answer, "Retry was refused: the page had just changed. Press again."));
     look_kit_view.verb = RUN_VERB_START;
@@ -473,6 +478,7 @@ CTEST_SUITE("run_words",
             {"the_scan_and_the_hash_in_words", t_the_scan_and_the_hash_in_words},
             {"the_scan_before_the_push_in_words", t_the_scan_before_the_push_in_words},
             {"a_refused_press_is_explained", t_a_refused_press_is_explained},
+            {"a_press_on_a_moved_page_is_explained", t_a_press_on_a_moved_page_is_explained},
             {"the_issue_list_says_its_age", t_the_issue_list_says_its_age},
             {"the_issue_list_says_its_state", t_the_issue_list_says_its_state},
             {"the_result_and_the_pull_request", t_the_result_and_the_pull_request},
