@@ -181,16 +181,20 @@ static bool had_no_way_out(const run_ledger_row *row) {
     return row->cause == RUN_AGENT_CAUSE_EXIT && row->exit_code == RUN_SCREEN_EXIT_NO_WAY && row->verdict == RUN_PATCH_EMPTY;
 }
 
-static void say_ready(core_buf_t *into, const run_ledger_row *row) {
+static void say_no_patch(core_buf_t *into, const run_ledger_row *row) {
     if (had_no_way_out(row)) {
         run_words_put(into, run_screen_no_way);
         return;
     }
+    run_words_put(into, "Publish is off: ");
+    run_words_verdict(into, row->verdict);
+    run_words_put(into, ".");
+    run_words_put(into, run_screen_again);
+}
+
+static void say_ready(core_buf_t *into, const run_ledger_row *row) {
     if (row->verdict != RUN_PATCH_GOOD) {
-        run_words_put(into, "Publish is off: ");
-        run_words_verdict(into, row->verdict);
-        run_words_put(into, ".");
-        run_words_put(into, run_screen_again);
+        say_no_patch(into, row);
         return;
     }
     if (row->refused != 0u) {

@@ -53,14 +53,17 @@ static int64_t fake_close(void *ctx, int descriptor) {
     return 0;
 }
 
-static bool leaks_open(const char *path) {
-    bool scan = strcmp(path, "/s/factory-scan") == 0;
-    bool said = strcmp(path, "/s/factory-said") == 0;
-    if (!scan && !said && strcmp(path, "/s/leaks.toml") != 0) return false;
-    reading = (const char *)(scan ? factory_leaks_scan : said ? factory_leaks_said : factory_leaks_rules);
-    key_len = scan ? factory_leaks_scan_len : said ? factory_leaks_said_len : factory_leaks_rules_len;
-    if (rules_changed && !scan && !said) key_len--;
+static bool serve(const void *bytes, size_t len) {
+    reading = (const char *)bytes;
+    key_len = len;
     return true;
+}
+
+static bool leaks_open(const char *path) {
+    if (strcmp(path, "/s/factory-scan") == 0) return serve(factory_leaks_scan, factory_leaks_scan_len);
+    if (strcmp(path, "/s/factory-said") == 0) return serve(factory_leaks_said, factory_leaks_said_len);
+    if (strcmp(path, "/s/leaks.toml") != 0) return false;
+    return serve(factory_leaks_rules, factory_leaks_rules_len - (rules_changed ? 1u : 0u));
 }
 
 static int64_t key_open(void *ctx, const char *path) {
