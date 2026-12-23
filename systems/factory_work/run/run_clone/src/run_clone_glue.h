@@ -19,6 +19,7 @@ bool run_clone_emit_based(ev_out *out, const run_clone_based *event);
 bool run_clone_emit_sized(ev_out *out, const run_clone_sized *event);
 bool run_clone_emit_container(ev_out *out, const run_container_wanted *event);
 bool run_clone_emit_kill(ev_out *out, const proc_kill_wanted *event);
+bool run_clone_emit_check(ev_out *out, const run_clone_check *event);
 
 void run_clone_on_wanted(const ev_view *view, const ev_head *head, const run_clone_wanted *event, ev_out *out);
 void run_clone_on_exited(const ev_view *view, const ev_head *head, const proc_exited *event, ev_out *out);
@@ -30,11 +31,15 @@ void run_clone_on_start_refused(const ev_view *view, const ev_head *head, const 
 void run_clone_on_refused(const ev_view *view, const ev_head *head, const run_refused *event, ev_out *out);
 void run_clone_on_lost(const ev_view *view, const ev_head *head, const run_lost *event, ev_out *out);
 void run_clone_on_stop(const ev_view *view, const ev_head *head, const run_container_stop *event, ev_out *out);
+void run_clone_on_check(const ev_view *view, const ev_head *head, const run_clone_check *event, ev_out *out);
 
 void run_clone_table_on_wanted(run_clone_table *clones, const ev_head *head, const run_clone_wanted *event);
+void run_clone_table_on_follows(run_clone_table *clones, const ev_head *head, const run_follows *event);
+void run_clone_table_on_stored(run_clone_table *clones, const ev_head *head, const proc_output_stored *event);
 void run_clone_table_on_based(run_clone_table *clones, const ev_head *head, const run_clone_based *event);
 void run_clone_table_on_sized(run_clone_table *clones, const ev_head *head, const run_clone_sized *event);
 void run_clone_table_on_failed(run_clone_table *clones, const ev_head *head, const run_clone_failed *event);
+void run_clone_table_on_brief_failed(run_clone_table *clones, const ev_head *head, const run_brief_failed *event);
 void run_clone_table_on_exited(run_clone_table *clones, const ev_head *head, const proc_exited *event);
 
 #endif

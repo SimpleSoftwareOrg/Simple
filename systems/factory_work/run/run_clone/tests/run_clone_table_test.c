@@ -79,6 +79,38 @@ static void t_the_verdict_reads_the_step(ctest_t *test) {
     CHECK_EQ_U64(test, run_clone_verdict(&slot, &good), RUN_CLONE_WHY_OUTPUT);
     slot.sized = 1u;
     CHECK_EQ_U64(test, run_clone_verdict(&slot, &good), 0u);
+    slot.step = CLONE_STEP_APPLY;
+    CHECK_EQ_U64(test, run_clone_verdict(&slot, &bad), RUN_CLONE_WHY_DIFFERENT);
+    CHECK_EQ_U64(test, run_clone_verdict(&slot, &good), 0u);
+    slot.step = CLONE_STEP_DIFF;
+    CHECK_EQ_U64(test, run_clone_verdict(&slot, &bad), RUN_CLONE_WHY_EXIT);
+}
+
+static void t_follow_room_and_diff_verdict(ctest_t *test) {
+    run_clone_follow follow = {.run_id = 10u};
+    run_clone_wanted want = want_of(500u, NULL);
+    memset(&table, 0, sizeof table);
+    CHECK_EQ_U64(test, run_clone_follow_room(&table, 50u), 0u);
+    for (uint32_t index = 0; index < RUN_CLONE_SLOTS; index++) table.follows[index].run_id = 200u + index;
+    table.follows[3].run_id = 100u;
+    CHECK_EQ_U64(test, run_clone_follow_room(&table, 500u), RUN_CLONE_SLOTS);
+    CHECK_EQ_U64(test, run_clone_follow_room(&table, 206u), 6u);
+    table.unplaced = 500u;
+    CHECK_EQ_U64(test, run_clone_refusal(&table, &want), RUN_CLONE_WHY_FULL);
+    want = want_of(206u, NULL);
+    CHECK_EQ_U64(test, run_clone_refusal(&table, &want), 0u);
+    want = want_of(501u, NULL);
+    CHECK_EQ_U64(test, run_clone_refusal(&table, &want), 0u);
+    table.follows[1].run_id = 0u;
+    CHECK_EQ_U64(test, run_clone_follow_room(&table, 206u), 6u);
+    CHECK_EQ_U64(test, run_clone_follow_room(&table, 999u), 1u);
+    CHECK_EQ_U64(test, run_clone_diff_verdict(NULL), RUN_CLONE_WHY_DIFFERENT);
+    CHECK_EQ_U64(test, run_clone_diff_verdict(&follow), RUN_CLONE_WHY_DIFFERENT);
+    follow.same = 1u;
+    follow.pieces = 1u;
+    CHECK_EQ_U64(test, run_clone_diff_verdict(&follow), 0u);
+    follow.pieces = 2u;
+    CHECK_EQ_U64(test, run_clone_diff_verdict(&follow), RUN_CLONE_WHY_PIECES);
 }
 
 static void t_a_step_id_finds_its_working_slot(ctest_t *test) {
@@ -122,4 +154,5 @@ CTEST_SUITE("run_clone_table",
             {"a_want_is_refused_for_three_reasons", t_a_want_is_refused_for_three_reasons},
             {"the_verdict_reads_the_step", t_the_verdict_reads_the_step},
             {"a_step_id_finds_its_working_slot", t_a_step_id_finds_its_working_slot},
-            {"a_fresh_slot_keeps_the_ask", t_a_fresh_slot_keeps_the_ask})
+            {"a_fresh_slot_keeps_the_ask", t_a_fresh_slot_keeps_the_ask},
+            {"follow_room_and_diff_verdict", t_follow_room_and_diff_verdict})

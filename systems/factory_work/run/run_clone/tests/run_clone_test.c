@@ -25,6 +25,8 @@ static const step_tail tails[CLONE_STEPS] = {
     {"git-baseruns/1000", 17u},
     {"du-sizeruns/1000", 16u},
     {"git-gateruns/1000", 17u},
+    {"git-followruns/1000", 19u},
+    {"git-follow-diffruns/1000", 24u},
 };
 
 static bool step_asked(uint8_t step) {
