@@ -24,9 +24,11 @@ typedef struct disk_words_cursor {
 } disk_words_cursor;
 
 uint64_t disk_words_sat_add(uint64_t total, uint64_t more);
+uint64_t disk_words_growth(const disk_book_row *row);
 bool disk_words_root_active(const disk_book *book, uint8_t root);
 bool disk_words_row_active(const disk_book *book, const disk_book_row *row);
 
+void disk_words_capital(core_buf_t *buf);
 void disk_words_put_size(core_buf_t *buf, uint64_t bytes);
 void disk_words_put_place(core_buf_t *buf, const disk_book *book, uint8_t root);
 void disk_words_put_watch(core_buf_t *buf, const disk_words_view *view);

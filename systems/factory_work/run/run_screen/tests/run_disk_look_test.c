@@ -71,7 +71,7 @@ static void t_garbage_has_rows_of_its_own(ctest_t *test) {
     look_kit_folder(0, DISK_LABEL_GARBAGE, LOOK_KIT_SECOND);
     look_kit_open_disks();
     CHECK(test, look_kit_emits() && look_kit_has("\"disk_largest\",\"disk_garbage\",\"disk_rows\"]"));
-    CHECK(test, look_kit_has("Garbage by fixed rules: 1 folder, 1.0 GiB. Nothing is deleted from here."));
+    CHECK(test, look_kit_has("Can go, by fixed rules: 1 folder, 1.0 GiB. Nothing is deleted from here."));
 }
 
 static void t_with_no_size_yet_one_sentence_stands_there(ctest_t *test) {
@@ -91,7 +91,7 @@ static void t_a_watch_that_is_off_shows_no_old_figure(ctest_t *test) {
     CHECK(test, look_kit_has("\"places\":[],\"note\":\"\",\"largest\":[],\"garbage\":\"\",\"rows\":[]") && !look_kit_has("GiB"));
     look_kit_disk.book = NULL;
     CHECK(test, look_kit_emits() && look_kit_has("[\"disk_head\",\"disk_state\"]"));
-    CHECK(test, look_kit_has("the disk is not watched by this factory"));
+    CHECK(test, look_kit_has("The disk is not watched by this factory"));
 }
 
 static void t_the_ages_move_with_the_time(ctest_t *test) {
@@ -151,7 +151,7 @@ static void t_the_longest_names_still_make_a_page(ctest_t *test) {
     static const char letters[] = {'W', '"', '\\', '\n'};
     for (size_t index = 0; index < sizeof letters; index++) {
         fill_longest(letters[index]);
-        CHECK(test, look_kit_emits() && look_kit_has("\"disk_garbage\",\"disk_rows\"]") && look_kit_has("\"id\":\"more\",\"w\":\"and "));
+        CHECK(test, look_kit_emits() && look_kit_has("\"disk_garbage\",\"disk_rows\"]") && look_kit_has("\"id\":\"more\",\"w\":\"And "));
     }
 }
 

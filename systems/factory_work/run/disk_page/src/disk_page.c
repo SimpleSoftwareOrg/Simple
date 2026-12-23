@@ -35,6 +35,18 @@ static void dpage_put_words(dpage_ctx *ctx, const char *key) {
     dpage_put_str(ctx, key, core_buf_str(ctx->words));
 }
 
+static void dpage_put_said(dpage_ctx *ctx, const char *key) {
+    disk_words_capital(ctx->words);
+    dpage_put_words(ctx, key);
+}
+
+static void dpage_put_name(dpage_ctx *ctx, const disk_book_row *row) {
+    core_buf_truncate(ctx->words, 0);
+    disk_words_put_row_name(ctx->words, row);
+    if (row->hidden != 0u) disk_words_capital(ctx->words);
+    dpage_put_words(ctx, "n");
+}
+
 static void dpage_begin_item(dpage_ctx *ctx) {
     json_w_begin_object(ctx->writer);
     json_w_key(ctx->writer, core_str_from_cstr("id"));
@@ -102,7 +114,6 @@ static void dpage_scan(dpage_ctx *ctx) {
 
 static void dpage_garbage_head_text(core_buf_t *words, const dpage_sum *total) {
     core_buf_truncate(words, 0);
-    if (total->count > 0u) core_buf_put_str(words, core_str_from_cstr("Garbage by fixed rules: "));
     disk_words_put_garbage_head(words, total->count, total->bytes);
     if (total->count > 0u) core_buf_put_str(words, core_str_from_cstr(". Nothing is deleted from here."));
 }
@@ -114,7 +125,7 @@ static size_t dpage_more_garbage_text(core_buf_t *words, const dpage_sum *rem) {
 }
 
 static void dpage_fmt_largest_where(dpage_ctx *ctx, const disk_book_row *row) {
-    uint64_t rate = disk_book_growth(row);
+    uint64_t rate = disk_words_growth(row);
     core_buf_truncate(ctx->words, 0);
     disk_words_put_row_where(ctx->words, ctx->view, row);
     if (rate == 0u) return;
@@ -126,24 +137,21 @@ static void dpage_fmt_largest_where(dpage_ctx *ctx, const disk_book_row *row) {
 static void dpage_emit_largest_row(dpage_ctx *ctx, const disk_book_row *row) {
     dpage_begin_row(ctx, row);
     disk_words_put_row_size(ctx->words, row);
-    dpage_put_words(ctx, "s");
-    core_buf_truncate(ctx->words, 0);
-    disk_words_put_row_name(ctx->words, row);
-    dpage_put_words(ctx, "n");
+    dpage_put_said(ctx, "s");
+    dpage_put_name(ctx, row);
     dpage_fmt_largest_where(ctx, row);
-    dpage_put_words(ctx, "w");
+    dpage_put_said(ctx, "w");
     json_w_end_object(ctx->writer);
 }
 
 static void dpage_emit_unread_row(dpage_ctx *ctx, const disk_book_row *row) {
     dpage_begin_row(ctx, row);
-    dpage_put_str(ctx, "s", core_str_from_cstr(dpage_not_read));
-    core_buf_truncate(ctx->words, 0);
-    disk_words_put_row_name(ctx->words, row);
-    dpage_put_words(ctx, "n");
+    core_buf_put_str(ctx->words, core_str_from_cstr(dpage_not_read));
+    dpage_put_said(ctx, "s");
+    dpage_put_name(ctx, row);
     core_buf_truncate(ctx->words, 0);
     disk_words_put_place(ctx->words, ctx->view->book, row->root);
-    dpage_put_words(ctx, "w");
+    dpage_put_said(ctx, "w");
     json_w_end_object(ctx->writer);
 }
 
@@ -167,7 +175,7 @@ static void dpage_emit_unread_more(dpage_ctx *ctx, uint32_t left) {
     core_buf_put_u64(ctx->words, left);
     core_buf_put_str(ctx->words, core_str_from_cstr(" more, "));
     core_buf_put_str(ctx->words, core_str_from_cstr(dpage_not_read));
-    dpage_put_words(ctx, "w");
+    dpage_put_said(ctx, "w");
     json_w_end_object(ctx->writer);
 }
 
@@ -207,13 +215,11 @@ static size_t dpage_measure_garbage(dpage_ctx *ctx, const disk_book_row *row) {
 static void dpage_emit_garbage_row(dpage_ctx *ctx, const disk_book_row *row) {
     dpage_begin_row(ctx, row);
     disk_words_put_row_size(ctx->words, row);
-    dpage_put_words(ctx, "s");
-    core_buf_truncate(ctx->words, 0);
-    disk_words_put_row_name(ctx->words, row);
-    dpage_put_words(ctx, "n");
+    dpage_put_said(ctx, "s");
+    dpage_put_name(ctx, row);
     core_buf_truncate(ctx->words, 0);
     disk_words_put_garbage_where(ctx->words, ctx->view->book, row);
-    dpage_put_words(ctx, "w");
+    dpage_put_said(ctx, "w");
     json_w_end_object(ctx->writer);
 }
 
@@ -221,7 +227,7 @@ static void dpage_put_garbage_more(dpage_ctx *ctx, const dpage_sum *rem) {
     if (rem->count == 0u) return;
     dpage_begin_more(ctx);
     (void)dpage_more_garbage_text(ctx->words, rem);
-    dpage_put_words(ctx, "w");
+    dpage_put_said(ctx, "w");
     json_w_end_object(ctx->writer);
 }
 
@@ -269,10 +275,10 @@ static void dpage_put_places(dpage_ctx *ctx) {
         if (!disk_words_root_active(ctx->view->book, root)) continue;
         dpage_begin_numbered(ctx, 'p', root);
         disk_words_put_place_line(ctx->words, ctx->view, root);
-        dpage_put_words(ctx, "t");
+        dpage_put_said(ctx, "t");
         core_buf_truncate(ctx->words, 0);
         disk_words_put_total_tail(ctx->words, ctx->view->book, root);
-        dpage_put_words(ctx, "u");
+        dpage_put_said(ctx, "u");
         json_w_end_object(ctx->writer);
     }
     json_w_end_array(ctx->writer);
@@ -297,13 +303,13 @@ static void dpage_put_on(dpage_ctx *ctx) {
     json_w_begin_object(ctx->writer);
     core_buf_truncate(ctx->words, 0);
     disk_words_put_watch(ctx->words, ctx->view);
-    dpage_put_words(ctx, "state");
+    dpage_put_said(ctx, "state");
     dpage_put_places(ctx);
     note = dpage_is_unread(ctx) ? core_str_from_cstr(note_text) : (core_str_t){"", 0u};
     dpage_put_str(ctx, "note", note);
     dpage_put_largest(ctx);
     dpage_garbage_head_text(ctx->words, &ctx->garbage);
-    dpage_put_words(ctx, "garbage");
+    dpage_put_said(ctx, "garbage");
     dpage_put_garbage_rows(ctx);
     json_w_end_object(ctx->writer);
 }
@@ -324,12 +330,13 @@ void disk_page_put(json_writer_t *writer, const disk_words_view *view, core_buf_
     dpage_ctx ctx = {.writer = writer, .view = view, .words = words};
     if (writer == NULL || words == NULL || words->cap < DISK_PAGE_WORDS || words->data == NULL) return;
     if (view == NULL || view->book == NULL) {
-        dpage_put_empty(&ctx, "the disk is not watched by this factory");
+        dpage_put_empty(&ctx, "The disk is not watched by this factory");
         return;
     }
     if (view->watch != RUN_DISK_WATCH_ON) {
         core_buf_truncate(words, 0);
         disk_words_put_watch(words, view);
+        disk_words_capital(words);
         dpage_put_empty(&ctx, core_buf_cstr(words));
         return;
     }
