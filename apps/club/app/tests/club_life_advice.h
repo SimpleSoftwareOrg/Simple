@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { CLUB_LIFE_ADVICE_BYTES = 768 };
+enum { CLUB_LIFE_ADVICE_BYTES = 1536 };
 
 bool club_life_advice_row(uint32_t index, char row[CLUB_LIFE_ADVICE_BYTES]);
 bool club_life_advice_only(const char *const *kinds, uint32_t count);

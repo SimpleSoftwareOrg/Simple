@@ -36,7 +36,8 @@ typedef enum club_life_pairs_fault {
     CLUB_LIFE_PAIRS_STILL_OPEN = 512,
     CLUB_LIFE_PAIRS_TOO_MANY = 1024,
     CLUB_LIFE_PAIRS_OLD_TIME = 2048,
-    CLUB_LIFE_PAIRS_NO_CALL = 4096
+    CLUB_LIFE_PAIRS_NO_CALL = 4096,
+    CLUB_LIFE_PAIRS_OLD_TITLE = 8192
 } club_life_pairs_fault;
 
 typedef struct club_life_pairs_case {

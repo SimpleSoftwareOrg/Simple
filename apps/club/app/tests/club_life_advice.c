@@ -5,17 +5,28 @@
 
 #include "apps/club/app/tests/club_life_twins.h"
 
-enum { ADVICE_WORD = 32, ADVICE_ID = 40, ADVICE_ARGUMENTS = 256, ADVICE_SETTLE_S = 1200, ADVICE_ROWS = 16, ADVICE_KEPT = 128, ADVICE_WAITING_MOST = 4 };
+enum {
+    ADVICE_WORD = 32,
+    ADVICE_ID = 40,
+    ADVICE_ARGUMENTS = 256,
+    ADVICE_SETTLE_S = 1200,
+    ADVICE_ROWS = 16,
+    ADVICE_KEPT = 128,
+    ADVICE_TEXT = 1024,
+    ADVICE_WAITING_MOST = 4
+};
 
 typedef struct advice_step {
     char action[ADVICE_WORD];
     char post[ADVICE_ID];
     char pub[ADVICE_ID];
+    char message[ADVICE_ID];
     uint32_t number;
     bool by_hand;
     bool plan_again;
     bool nothing;
     bool no_number;
+    bool old_by_hand;
 } advice_step;
 
 typedef struct advice_way {
@@ -39,7 +50,10 @@ bool club_life_advice_row(uint32_t index, char row[CLUB_LIFE_ADVICE_BYTES]) {
     place += strlen("\\u000a");
     end = strstr(place, "\\u000a");
     length = end == NULL ? strlen(place) : (size_t)(end - place);
-    if (length >= CLUB_LIFE_ADVICE_BYTES) length = CLUB_LIFE_ADVICE_BYTES - 1u;
+    if (length >= CLUB_LIFE_ADVICE_BYTES) {
+        (void)fprintf(stderr, "an alert is longer than the kit reads\n");
+        return false;
+    }
     memcpy(row, place, length);
     row[length] = '\0';
     return true;
@@ -158,6 +172,7 @@ static bool advice_keep_the_text(const advice_step *step) {
 static bool advice_show(const advice_step *step) {
     if (!club_life_show(step->post)) return false;
     if (step->nothing) return true;
+    if (step->old_by_hand) return club_life_twins_remove(step->message);
     if (strstr(club_life_reply(), "\\u000achoose: ") != NULL) return advice_keep_the_text(step);
     return strstr(club_life_reply(), "\\u000astate: draft") == NULL || club_life_approve(step->post);
 }
@@ -192,9 +207,30 @@ static bool advice_sees_the_text(void) {
     return club_life_twins_text(words) > 0u;
 }
 
+static bool advice_correct_by_hand(const advice_step *step) {
+    static const char before[] = "\\u000atext:\\u000a";
+    static char text[ADVICE_TEXT];
+    char post[CLUB_LIFE_POST_CHARS];
+    const char *place;
+    size_t length;
+    bool looks_first = strstr(club_life_reply(), "Look first whether message ") != NULL;
+    bool done;
+    if (!club_life_twins_id(step->number, post) || !club_life_show(post)) return false;
+    place = strstr(club_life_reply(), before);
+    if (place == NULL) return false;
+    place += strlen(before);
+    length = strcspn(place, "\"");
+    if (length == 0u || length >= sizeof text) return false;
+    memcpy(text, place, length);
+    text[length] = '\0';
+    done = looks_first ? club_life_twins_correct(step->number, text) : club_life_twins_correct_named(step->message, text);
+    return done && advice_resolve_as(step, ",\"outcome\":\"online\"");
+}
+
 static bool advice_resolve_by_text(const advice_step *step) {
     bool again;
     if (!advice_resolve_as(step, "")) return strstr(club_life_reply(), "Simple is still looking") != NULL;
+    if (strstr(club_life_reply(), "by hand, so that it is a post that begins ") != NULL) return advice_correct_by_hand(step);
     if (advice_sees_the_text()) return false;
     if (strstr(club_life_reply(), "that begins ") == NULL && club_life_twins_online(step->number) > 0u) return false;
     again = advice_wants && strstr(club_life_reply(), "send_again") != NULL;
@@ -247,6 +283,8 @@ bool club_life_advice_names(uint32_t number) {
 static void advice_read(const char *row, advice_step *step) {
     advice_take(row, "post_id=", step->post);
     advice_take(row, "pub_id=", step->pub);
+    advice_take(row, " message=", step->message);
+    step->old_by_hand = strstr(row, "do=delete the old message there by hand") != NULL;
     step->by_hand = strstr(row, "by hand") != NULL;
     step->plan_again = strstr(row, "schedule it again") != NULL;
     step->nothing = strstr(row, "do=nothing") != NULL;

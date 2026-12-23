@@ -22,6 +22,7 @@ static bool pairs_online;
 static bool pairs_has_hand;
 static bool pairs_said_no;
 static uint32_t pairs_moves;
+static bool pairs_is_renamed;
 
 static void pairs_rename(char *text) {
     char *place = strstr(text, "Band 02");
@@ -109,6 +110,7 @@ static bool pairs_do(club_life_pairs_act act, const char *text) {
     if (act == CLUB_LIFE_PAIRS_EDIT) return pairs_edit(text);
     if (act == CLUB_LIFE_PAIRS_WITHDRAW) return pairs_withdraw();
     if (act == CLUB_LIFE_PAIRS_MOVE) return pairs_move();
+    pairs_is_renamed = true;
     return club_life_twins_rename(CLUB_LIFE_THIS_WEEK);
 }
 
@@ -197,13 +199,20 @@ static uint32_t pairs_judge_others(void) {
     return faults;
 }
 
+static uint32_t pairs_judge_event(void) {
+    uint32_t faults = 0;
+    if (club_life_advice_names(CLUB_LIFE_THIS_WEEK)) return faults;
+    if (!pairs_time_is_right()) faults |= CLUB_LIFE_PAIRS_OLD_TIME;
+    if (pairs_is_renamed && club_life_twins_has_old_title(CLUB_LIFE_THIS_WEEK)) faults |= CLUB_LIFE_PAIRS_OLD_TITLE;
+    return faults;
+}
+
 static uint32_t pairs_judge(void) {
-    uint32_t faults = pairs_judge_others();
+    uint32_t faults = pairs_judge_others() | pairs_judge_event();
     uint32_t online = club_life_twins_online(CLUB_LIFE_THIS_WEEK);
     if (!pairs_is_known()) faults |= CLUB_LIFE_PAIRS_UNKNOWN_MESSAGE;
     if (!pairs_text_is_kept()) faults |= CLUB_LIFE_PAIRS_TEXT_LOST;
     if (online > 1u && !club_life_advice_names(CLUB_LIFE_THIS_WEEK)) faults |= CLUB_LIFE_PAIRS_TOO_MANY;
-    if (!pairs_time_is_right() && !club_life_advice_names(CLUB_LIFE_THIS_WEEK)) faults |= CLUB_LIFE_PAIRS_OLD_TIME;
     return faults;
 }
 
@@ -224,6 +233,7 @@ club_life_pairs_seen club_life_pairs_run(const club_life_pairs_case *story) {
     pairs_has_hand = false;
     pairs_said_no = false;
     pairs_moves = 0;
+    pairs_is_renamed = false;
     club_life_advice_wants(false);
     if (!club_life_twins_open(story->channel) || !club_life_twins_last_week() || !pairs_first(story)) {
         seen.faults = CLUB_LIFE_PAIRS_NOT_REACHED;
@@ -239,12 +249,14 @@ club_life_pairs_seen club_life_pairs_run(const club_life_pairs_case *story) {
 
 uint32_t club_life_pairs_play(uint8_t channel, const club_life_pairs_set *set) {
     static const char *const names[] = {"well", "refused", "done, unheard", "not done, unheard"};
+    static const club_life_change_answer answers[] = {CLUB_LIFE_CHANGE_WELL, CLUB_LIFE_CHANGE_REFUSED, CLUB_LIFE_CHANGE_LOST,
+                                                      CLUB_LIFE_CHANGE_SILENT};
     uint32_t faults = 0;
     for (uint32_t answer = 0; answer < CLUB_LIFE_CHANGE_ANSWERS; answer++) {
         club_life_pairs_case story = {.first = set->first, .gap = set->gap, .second = set->second, .channel = channel};
         club_life_pairs_seen seen;
         if ((set->answers & (1u << answer)) == 0u) continue;
-        story.answer = (club_life_change_answer)answer;
+        story.answer = answers[answer];
         seen = club_life_pairs_run(&story);
         if (seen.no_call && !set->calls_nothing) seen.faults |= CLUB_LIFE_PAIRS_NO_CALL;
         if (seen.faults != 0u) (void)fprintf(stderr, "answer %s: faults %u\n", names[answer], (unsigned)seen.faults);

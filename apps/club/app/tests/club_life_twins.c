@@ -18,6 +18,11 @@ enum {
     LIFE_TWINS_NONE = 1000
 };
 
+typedef struct life_twins_shown {
+    char *body;
+    size_t room;
+} life_twins_shown;
+
 const char club_life_twins_title[] = "Blue Party";
 static const char life_twins_new_title[] = "Red Party";
 static club_order_words life_twins_words[CLUB_LIFE_THIS_WEEK + 1];
@@ -178,6 +183,106 @@ void club_life_twins_by_hand(uint32_t number) {
     if (life_twins_channel == CLUB_LIFE_TWINS_TELEGRAM) club_life_telegram_by_hand(life_twins_bands[number]);
     else if (life_twins_channel == CLUB_LIFE_TWINS_FACEBOOK) club_life_facebook_by_hand(life_twins_bands[number]);
     else club_life_google_by_hand(life_twins_bands[number]);
+}
+
+static uint32_t life_twins_place(const char *message) {
+    static const uint32_t firsts[] = {
+        [CLUB_LIFE_TWINS_GOOGLE] = 1, [CLUB_LIFE_TWINS_FACEBOOK] = 9001, [CLUB_LIFE_TWINS_TELEGRAM] = 42};
+    const char *last = strrchr(message, '_');
+    const char *digits = strpbrk(last == NULL ? message : last, "0123456789");
+    unsigned number = 0;
+    if (digits == NULL || sscanf(digits, "%u", &number) != 1) return LIFE_TWINS_NONE;
+    return number < firsts[life_twins_channel] ? LIFE_TWINS_NONE : number - firsts[life_twins_channel];
+}
+
+bool club_life_twins_remove(const char *message) {
+    uint32_t place = life_twins_place(message);
+    if (life_twins_channel == CLUB_LIFE_TWINS_TELEGRAM && place < club_life_telegram.sends) {
+        club_life_telegram.asked[place].online = false;
+    } else if (life_twins_channel == CLUB_LIFE_TWINS_GOOGLE && place < club_life_google.posts) {
+        club_life_google.made[place].gone = true;
+    } else if (life_twins_channel == CLUB_LIFE_TWINS_FACEBOOK && place < club_life_facebook.posts) {
+        club_life_facebook.made[place].gone = true;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+static life_twins_shown life_twins_at(uint32_t place) {
+    life_twins_shown shown = {NULL, 0};
+    if (life_twins_channel == CLUB_LIFE_TWINS_TELEGRAM && place < club_life_telegram.sends) {
+        club_life_asked *asked = &club_life_telegram.asked[place];
+        if (asked->online) shown = (life_twins_shown){asked->body, sizeof asked->body};
+    } else if (life_twins_channel == CLUB_LIFE_TWINS_GOOGLE && place < club_life_google.posts) {
+        club_life_google_post *made = &club_life_google.made[place];
+        if (!made->gone) shown = (life_twins_shown){made->body, sizeof made->body};
+    } else if (life_twins_channel == CLUB_LIFE_TWINS_FACEBOOK && place < club_life_facebook.posts) {
+        club_life_facebook_post *made = &club_life_facebook.made[place];
+        if (!made->gone) shown = (life_twins_shown){made->text, sizeof made->text};
+    }
+    return shown;
+}
+
+static bool life_twins_swap(const life_twins_shown *shown, const char *field, const char *text) {
+    static char after[CLUB_LIFE_GOOGLE_BODY];
+    char *place = strstr(shown->body, field);
+    size_t head;
+    if (place == NULL) return false;
+    place += strlen(field);
+    head = (size_t)(place - shown->body);
+    (void)snprintf(after, sizeof after, "%s", place + strcspn(place, "\""));
+    if (head + strlen(text) + strlen(after) >= shown->room) return false;
+    (void)snprintf(place, shown->room - head, "%s%s", text, after);
+    return true;
+}
+
+static void life_twins_plain(const char *text, const life_twins_shown *shown) {
+    static const char line[] = "\\u000a";
+    size_t used = 0;
+    for (const char *letter = text; *letter != '\0' && used + 1u < shown->room; letter++) {
+        bool ends = strncmp(letter, line, strlen(line)) == 0;
+        shown->body[used] = *letter;
+        if (ends) shown->body[used] = '\n';
+        if (ends) letter += strlen(line) - 1u;
+        used++;
+    }
+    shown->body[used] = '\0';
+}
+
+static bool life_twins_correct_one(const life_twins_shown *shown, const char *text) {
+    bool renamed = strstr(text, life_twins_new_title) != NULL;
+    if (life_twins_channel == CLUB_LIFE_TWINS_TELEGRAM) {
+        return life_twins_swap(shown, "\"caption\":\"", text) || life_twins_swap(shown, "\"text\":\"", text);
+    }
+    if (life_twins_channel == CLUB_LIFE_TWINS_GOOGLE) {
+        return life_twins_swap(shown, "\"summary\":\"", text) &&
+               (!renamed || life_twins_swap(shown, "\"title\":\"", life_twins_new_title));
+    }
+    life_twins_plain(text, shown);
+    return true;
+}
+
+bool club_life_twins_correct(uint32_t number, const char *text) {
+    for (uint32_t place = 0; place < CLUB_LIFE_GOOGLE_POSTS; place++) {
+        life_twins_shown shown = life_twins_at(place);
+        if (shown.body != NULL && strstr(shown.body, life_twins_bands[number]) != NULL) return life_twins_correct_one(&shown, text);
+    }
+    return false;
+}
+
+bool club_life_twins_correct_named(const char *message, const char *text) {
+    life_twins_shown shown = life_twins_at(life_twins_place(message));
+    return shown.body != NULL && life_twins_correct_one(&shown, text);
+}
+
+bool club_life_twins_has_old_title(uint32_t number) {
+    for (uint32_t place = 0; place < CLUB_LIFE_GOOGLE_POSTS; place++) {
+        life_twins_shown shown = life_twins_at(place);
+        if (shown.body == NULL || strstr(shown.body, life_twins_bands[number]) == NULL) continue;
+        if (strstr(shown.body, club_life_twins_title) != NULL) return true;
+    }
+    return false;
 }
 
 uint32_t club_life_twins_looks(void) {
