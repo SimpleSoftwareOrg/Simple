@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "lib/drv/root/src/root_internal.h"
+#include "lib/drv/rootkeys/rootkeys.h"
 #include "lib/mod/hooks/catalog/hooks_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 
@@ -108,6 +109,17 @@ static int32_t wire_bindings(root_job *job, const ev_application *application) {
     return ROOT_GOING;
 }
 
+static void take_drivers(root_job *job) {
+    root_crew crew = root_crew_of(job);
+    uint8_t count = 0;
+    const root_driver_spec *drivers;
+    job->memory->drivers = job->config->drivers;
+    job->memory->driver_count = job->config->driver_count;
+    job->memory->hooks.planned = hooks_requested(job->config);
+    drivers = root_active_drivers(job->memory, &count);
+    root_keys_seat(&crew, drivers, count);
+}
+
 int32_t root_wire(root_job *job) {
     const ev_application *application = job->config->host->application;
     const ev_system *front = application->systems[job->config->front];
@@ -116,9 +128,7 @@ int32_t root_wire(root_job *job) {
     uint16_t kind = 0;
     int32_t code;
     if (!root_drivers_sound(job->config->drivers, job->config->driver_count)) return config_invalid(&crew);
-    job->memory->drivers = job->config->drivers;
-    job->memory->driver_count = job->config->driver_count;
-    job->memory->hooks.planned = hooks_requested(job->config);
+    take_drivers(job);
     if (!root_wire_front(&job->memory->wiring, front, job->config->front)) {
         return root_fail_on(&crew, "the front system lacks an http input: ", core_str_from_cstr(front->name));
     }
@@ -164,11 +174,13 @@ static int32_t start_drivers(root_job *job) {
     int32_t code;
     root_hosting_prepare(&crew, job->config->host);
     keep_front(job);
+    root_keys_start(&crew, root_keys_of);
     code = root_drivers_init(&crew);
     if (code == ROOT_GOING) code = root_events_open(&crew);
     if (code == ROOT_GOING) root_kept_mend(&crew);
     if (code == ROOT_GOING) code = root_outlets_bound(job);
     if (code == ROOT_GOING) code = root_settle(&crew, job->config->issuer_kind);
+    if (code == ROOT_GOING) root_keys_clear(&crew);
     return code;
 }
 

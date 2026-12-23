@@ -49,3 +49,12 @@ bool posting_args_kit_served(uint16_t slot, uint16_t tool, const char *args) {
     named = json_obj_get(args_kit_parse(&arena, schema), core_str_from_cstr("properties"));
     return json_type(given) == JSON_OBJECT && json_type(named) == JSON_OBJECT && args_kit_all_named(given, named);
 }
+
+void posting_args_kit_hex(const uint8_t *bytes, size_t len, char *out) {
+    static const char digits[16] = "0123456789abcdef";
+    for (size_t index = 0; index < len; index++) {
+        out[index * 2u] = digits[(bytes[index] >> 4) & 0x0Fu];
+        out[index * 2u + 1u] = digits[bytes[index] & 0x0Fu];
+    }
+    out[len * 2u] = '\0';
+}

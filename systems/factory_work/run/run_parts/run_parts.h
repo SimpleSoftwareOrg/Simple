@@ -13,7 +13,8 @@ typedef enum run_screen_live {
     RUN_SCREEN_LIVE_PARTS,
     RUN_SCREEN_LIVE_LOG,
     RUN_SCREEN_LIVE_START,
-    RUN_SCREEN_LIVE_TONE
+    RUN_SCREEN_LIVE_TONE,
+    RUN_SCREEN_LIVE_PUBLISH
 } run_screen_live;
 
 typedef struct run_screen_prop {

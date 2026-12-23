@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/drv/root/src/root_internal.h"
+#include "lib/drv/rootkeys/rootkeys.h"
 
 static bool application_sound(const ev_application *application, uint16_t front) {
     return application != NULL && application->systems != NULL && front < application->system_count &&
@@ -59,8 +60,12 @@ int32_t root_load(root_job *job) {
 
 int32_t root_access_check(root_job *job) {
     root_crew crew = root_crew_of(job);
+    int32_t code;
     job->memory->access.local_allowed = job->config->local_access;
-    return root_access_take(&crew);
+    code = root_access_take(&crew);
+    if (code != ROOT_GOING || job->config->key_page == NULL) return code;
+    root_keys_take(&crew, job->config->key_page, job->config->host->application);
+    return code;
 }
 
 static int32_t settings_check(root_job *job) {

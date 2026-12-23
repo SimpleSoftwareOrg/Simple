@@ -1,0 +1,59 @@
+#include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
+
+static int64_t start_online(const posting_alerts_state *state, const editorial_pub_attention *event) {
+    const posting_alert_record *open = posting_alerts_record_of(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id);
+    const posting_plan *plan = posting_plans_of(&state->plans, event->post_id);
+    if (open != NULL && open->due_utc != 0) return open->due_utc;
+    return plan != NULL ? plan->start_utc : 0;
+}
+
+static uint8_t attention_reason(uint8_t reason) {
+    static const uint8_t reasons[] = {0, POSTING_ALERT_REASON_EVENT, POSTING_ALERT_REASON_EVENT_REMOVED,
+                                      POSTING_ALERT_REASON_EVENT_CANCELLED, POSTING_ALERT_REASON_EVENT_HIDDEN,
+                                      POSTING_ALERT_REASON_ADDRESS};
+    return reasons[reason];
+}
+
+void posting_alerts_list_on_pub_attention(posting_alerts_state *state, const ev_head *head,
+                                                    const editorial_pub_attention *event) {
+    posting_alert_raise_req req = {.subject = event->pub_id, .post_id = event->post_id, .time_us = head->time_us,
+                                   .kind = POSTING_ALERT_PUB_ATTENTION, .channel = event->channel,
+                                   .reason = event->reason};
+    if (head->len != EDITORIAL_PUB_ATTENTION_BYTES || posting_alerts_zero(event->pub_id, EDITORIAL_ID_BYTES) ||
+        posting_alerts_zero(event->post_id, EDITORIAL_ID_BYTES) || event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX ||
+        event->reason < EDITORIAL_ATTENTION_EVENT_CHANGED || event->reason > EDITORIAL_ATTENTION_ADDRESS_CHANGED ||
+        !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
+        posting_alerts_note_unapplied(state);
+        return;
+    }
+    req.reason = attention_reason(event->reason);
+    req.due_utc = start_online(state, event);
+    posting_alerts_raise(state, &req);
+}
+
+void posting_alerts_list_on_follow_alert(posting_alerts_state *state, const ev_head *head,
+                                         const editorial_pub_follow_alert *event) {
+    posting_alert_raise_req req = {.subject = event->pub_id, .post_id = event->post_id, .time_us = head->time_us,
+                                   .kind = POSTING_ALERT_PUB_ATTENTION, .channel = event->channel,
+                                   .reason = event->reason};
+    if (head->len != EDITORIAL_PUB_FOLLOW_ALERT_BYTES || posting_alerts_zero(event->pub_id, EDITORIAL_ID_BYTES) ||
+        posting_alerts_zero(event->post_id, EDITORIAL_ID_BYTES) || event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX ||
+        event->reason < EDITORIAL_FOLLOW_ALERT_CHANGED || event->reason > EDITORIAL_FOLLOW_ALERT_MAX ||
+        !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
+        posting_alerts_note_unapplied(state);
+        return;
+    }
+    posting_alerts_raise(state, &req);
+}
+
+void posting_alerts_list_on_follow_closed(posting_alerts_state *state, const ev_head *head,
+                                          const editorial_pub_follow_closed *event) {
+    if (head->len != EDITORIAL_PUB_FOLLOW_CLOSED_BYTES || posting_alerts_zero(event->pub_id, EDITORIAL_ID_BYTES) ||
+        posting_alerts_zero(event->post_id, EDITORIAL_ID_BYTES) || event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX ||
+        event->reason < EDITORIAL_FOLLOW_CLOSED_SUPERSEDED || event->reason > EDITORIAL_FOLLOW_CLOSED_MAX ||
+        !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
+        posting_alerts_note_unapplied(state);
+        return;
+    }
+    posting_alerts_close_subject(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id);
+}

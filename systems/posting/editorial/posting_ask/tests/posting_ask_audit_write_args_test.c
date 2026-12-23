@@ -315,7 +315,9 @@ static void t_posting_ask_audit_note_length_bounds(ctest_t *test) {
 
 static void t_posting_ask_audit_schedule_args_refused(ctest_t *test) {
     static const char *const cases[] = {
-        "{}", "{\"post_id\":\"10000000000000000000000000000001\"}",
+        "{}", "{\"post_id\":\"10000000000000000000000000000001\",\"at\":7}",
+        "{\"at\":\"now\"}", "{\"post_id\":\"10000000000000000000000000000001\",\"at\":null}",
+        "{\"post_id\":\"10000000000000000000000000000001\",\"at\":\"now\",\"at\":\"now\"}",
         "{\"due_utc\":1}", "{\"post_id\":7,\"due_utc\":1}",
         "{\"post_id\":true,\"due_utc\":1}", "{\"post_id\":null,\"due_utc\":1}",
         "{\"post_id\":[],\"due_utc\":1}", "{\"post_id\":{},\"due_utc\":1}",

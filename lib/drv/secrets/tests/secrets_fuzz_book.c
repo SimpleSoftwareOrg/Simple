@@ -71,13 +71,16 @@ static size_t fuzz_book_named(core_str_t name) {
 
 bool fuzz_book_covers(core_str_t name) {
     size_t index = fuzz_book_named(name);
-    bool in_use = book_model.state == SECRETS_BOOK_READY || book_model.state == SECRETS_BOOK_UNSURE;
-    return in_use && index < FUZZ_BOOK_RULES && book_model.keys[index].held;
+    if (index == FUZZ_BOOK_RULES || book_model.state == SECRETS_BOOK_CLOSED) {
+        return false;
+    }
+    return book_model.state == SECRETS_BOOK_UNUSABLE || book_model.keys[index].held;
 }
 
 static core_str_t fuzz_book_current(size_t index) {
     const fuzz_book_key *key = &book_model.keys[index];
-    return key->current_len == 0 ? (core_str_t){NULL, 0} : (core_str_t){key->current, key->current_len};
+    bool silent = key->current_len == 0 || book_model.state == SECRETS_BOOK_UNUSABLE;
+    return silent ? (core_str_t){NULL, 0} : (core_str_t){key->current, key->current_len};
 }
 
 core_str_t fuzz_book_local(core_str_t name) {

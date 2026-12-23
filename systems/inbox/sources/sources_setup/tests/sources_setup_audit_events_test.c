@@ -11,19 +11,19 @@ static sources_setup_audit_book sources_setup_audit_events_audit;
 static sources_setup_audit_book sources_setup_audit_events_audit_before;
 static sources_setup_config_book sources_setup_audit_events_config;
 static _Alignas(8) unsigned char sources_setup_audit_events_buf[512];
-static int64_t sources_setup_audit_events_time_us;
+static uint64_t sources_setup_audit_events_seq;
 
 static void sources_setup_audit_events_reset(void) {
     memset(&sources_setup_audit_events_roles, 0, sizeof sources_setup_audit_events_roles);
     memset(&sources_setup_audit_events_audit, 0, sizeof sources_setup_audit_events_audit);
     memset(&sources_setup_audit_events_config, 0, sizeof sources_setup_audit_events_config);
     memset(sources_setup_audit_events_buf, 0, sizeof sources_setup_audit_events_buf);
-    sources_setup_audit_events_time_us = (int64_t)SOURCES_SETUP_BENCH_START_S * 1000000LL;
+    sources_setup_audit_events_seq = 10U;
 }
 
 static bool sources_setup_audit_events_direct(void *state, uint16_t kind, const void *payload, uint32_t len) {
     const ev_module *module = &sources_setup_module;
-    ev_head head = {.len = len, .kind = kind, .time_us = sources_setup_audit_events_time_us};
+    ev_head head = {.len = len, .kind = kind, .cause = sources_setup_audit_events_seq};
     for (uint32_t selector = 0; selector < module->selector_count; selector++) {
         const ev_selector *found = &module->selectors[selector];
         for (uint32_t index = 0; index < found->fold_count; index++) {
@@ -211,7 +211,7 @@ static void sources_setup_audit_events_t_stale_owners_ignored(ctest_t *test) {
     memcpy(&sources_setup_audit_events_roles_before, &sources_setup_audit_events_roles,
            sizeof sources_setup_audit_events_roles_before);
     memcpy(sources_setup_audit_events_buf + sizeof event, new_email, 19U);
-    sources_setup_audit_events_time_us -= 1;
+    sources_setup_audit_events_seq -= 1U;
     CHECK(test, sources_setup_audit_events_direct(&sources_setup_audit_events_roles,
                                                   INBOX_FOREIGN_PEOPLE_OWNERS_SEEDED,
                                                   sources_setup_audit_events_buf, sizeof event + 19U));
@@ -232,7 +232,7 @@ static void sources_setup_audit_events_t_stale_person_changes_ignored(ctest_t *t
                                                   sources_setup_audit_events_buf, sizeof added + 8U));
     memcpy(&sources_setup_audit_events_roles_before, &sources_setup_audit_events_roles,
            sizeof sources_setup_audit_events_roles_before);
-    sources_setup_audit_events_time_us -= 1;
+    sources_setup_audit_events_seq -= 1U;
     memcpy(sources_setup_audit_events_buf, &named, sizeof named);
     memcpy(sources_setup_audit_events_buf + sizeof named, "new", 3U);
     CHECK(test, sources_setup_audit_events_direct(&sources_setup_audit_events_roles, INBOX_FOREIGN_PEOPLE_NAMED,

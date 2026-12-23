@@ -9,6 +9,7 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/cred/cred.h"
 #include "systems/posting/channels/gbp/gbp_request.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     GBP_REQ_TEXT_ROOM = 12288,
@@ -30,7 +31,9 @@ typedef struct gbp_request_work {
     uint16_t operation;
     uint8_t account_len;
     uint8_t location_len;
-    uint8_t reserved[4];
+    uint8_t has_cta;
+    uint8_t reserved[3];
+    posting_content_button button;
     char account_id[64];
     char location_id[64];
     char text_room[GBP_REQ_TEXT_ROOM];
@@ -41,6 +44,9 @@ typedef struct gbp_request_work {
 } gbp_request_work;
 
 _Static_assert(sizeof(gbp_request_work) <= sizeof(gbp_request_scratch), "work fits request scratch");
+
+gbp_req_reason gbp_req_add_button(posting_content_button *button, const posting_content_view *item, gbp_post_input *input);
+gbp_req_reason gbp_req_check_ended(const outcall_go *outgoing, const posting_content_view *item, int64_t now_us);
 
 bool gbp_req_safe_ref(core_str_t ref);
 gbp_req_reason gbp_req_check_go(const outcall_go *outgoing);

@@ -93,8 +93,13 @@ static void classify_unknown(const posting_media_done_input *input, posting_medi
     }
 }
 
+static bool was_already_deleted(const posting_media_done_input *input) {
+    return input->operation == POSTING_MEDIA_OP_DELETE && input->http_status == 404u &&
+           input->outcome != POSTING_MEDIA_OUTCOME_UNAUTHORIZED && input->outcome != POSTING_MEDIA_OUTCOME_BAD_ANSWER;
+}
+
 static void classify_non_ok(const posting_media_done_input *input, posting_media_done_output *output) {
-    if (input->operation == POSTING_MEDIA_OP_DELETE && input->http_status == 404u) {
+    if (was_already_deleted(input)) {
         output->result = POSTING_MEDIA_RESULT_LIVE;
     } else if (input->outcome == POSTING_MEDIA_OUTCOME_LIMITED) {
         classify_limited(input, output);

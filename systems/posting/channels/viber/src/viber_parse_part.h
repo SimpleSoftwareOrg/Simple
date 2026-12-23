@@ -33,6 +33,14 @@ typedef struct viber_parse_work {
     char safe_refusal[CHANNELS_REFUSAL_TEXT_MAX];
 } viber_parse_work;
 
+typedef struct viber_status_row {
+    uint32_t code;
+    uint8_t outcome;
+    const char *sentence;
+} viber_status_row;
+
+const viber_status_row *viber_status_row_of(uint32_t code);
+
 _Static_assert(sizeof(viber_parse_work) <= VIBER_PARSE_SCRATCH_BYTES, "viber_parse_work fits scratch");
 
 #endif

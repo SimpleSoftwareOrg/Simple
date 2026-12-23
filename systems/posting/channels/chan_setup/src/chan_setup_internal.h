@@ -103,5 +103,6 @@ void chan_setup_do_show(chan_setup_run *run);
 void chan_setup_do_switch(chan_setup_run *run);
 void chan_setup_do_watch(chan_setup_run *run);
 void chan_setup_do_status(chan_setup_run *run);
+const char *chan_setup_halt_word(const chan_sync_book *sync, uint8_t channel);
 
 #endif

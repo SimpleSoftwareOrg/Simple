@@ -5,6 +5,10 @@ It checks caller class, role, approver rights, JSON arguments, hashes, cut field
 then emits typed `editorial.*_wanted` requests, one `editorial.posting_answered` for `posting_view`, and one
 metadata-only `editorial.posting_audited` entry per call.
 
+Parts without state are in their own packages: the book of rights and audits in `../posting_rights`, hexadecimal ids and
+picture names in `../posting_fields`, the arguments of every action in `../posting_request`,
+reading and wording a time in `../posting_when`, and the lines of `approve_period` in `../answer_words`.
+
 Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20, and 21 are `alerts`, `waiting_all`,
 and `clear`).
 
@@ -120,9 +124,19 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 | 49 | `POSTING_REASON_OUT_OF_PERIOD` | `Refused: post event start is outside the requested period.` |
 | 50 | `POSTING_REASON_DESK_UNTYPEABLE` | `Refused: desk cannot type this post.` (with count and first field name) |
 | 51 | `POSTING_REASON_DESK_TOO_LONG` | `Refused: desk field object exceeds 8192 bytes.` |
+| 52 | `POSTING_REASON_TIME_REFUSED` | `Refused: the post cannot go out at this time.` (the tail names the cause) |
+| 53 | `POSTING_REASON_TOO_FEW_PICTURES` | `Refused: the post has fewer pictures than its channel needs.` (with both numbers) |
+| 54 | `POSTING_REASON_APPROVAL_REFUSED` | `approve`, `schedule`: the event or the button is not what it was; the tail is the sentence of `editorial/approval_words` |
+| 55 | `POSTING_REASON_DRAFT_BEHIND` | `approve`, `approve_period`: the event or a setting changed after the draft was written and the next tick writes it anew (`drafting_is_behind`) |
 
 Code `48` is not returned by any tool. `approve_period` approves only listed pairs whose hashes still match; drafts in
 the period that were not listed are never approved and are counted in `revision`.
+
+`approve` of a post that lost its approval by a changed setting emits `edit_wanted` with the same text and pictures as the next
+revision, then `approve_wanted` for that revision. One call does this for one post, so `approve_period` refuses it with `54`.
+
+`approve` refuses a draft whose event is cancelled, removed, hidden, over or moved, unless an older revision is live: then the
+approval is for the edit of that post, and `schedule` refuses to send it. `edit` writes the new revision for the event's present start.
 
 ## Limits
 
@@ -147,6 +161,22 @@ the period that were not listed are never approved and are counted in `revision`
   in `revision` (clamped in `count`), and the static first field name in `tail`; oversized objects return reason `51`.
   `approve_period` appends `<count> <field>` on refused lines for code `50`. API channels are unaffected. Audit entries
   store the reason code only, never post text.
+- `approve`, `approve_period` and every form of `schedule` refuse a post with fewer pictures than its channel
+  descriptor's `image_min` with reason `53`. The tail says both numbers in words; a refused `approve_period` line carries
+  them as `<pictures> <least>`. A channel without a descriptor has no minimum.
+- `schedule` takes `post_id` and at most one of `at` and `due_utc`; the due time comes from `schedule/schedule_choice.h`:
+  - `post_id` alone: the time of the channel's rhythm (`rules_schedule_post`), with the call's own time as "now"; a post
+    that waits for the weekly batch (`week_batch_outlook_of`) stays held: no `schedule_wanted`, and the answer has outcome
+    ok, `period_from_utc` 0 and the batch's latest time in `period_to_utc`;
+  - `at` `"YYYY-MM-DD HH:MM"`: that local time of the venue;
+  - `at` `"now"`: the call's own time;
+  - `due_utc`: that UTC second, unchecked against the event's start, quiet days and the daily limit. A time that passed longer
+    ago than the missed limit is refused with reason `52`, because the post would never go out, and with reason `6` when the
+    schedule already handed the post over.
+  The first three are refused with reason `52` and a sentence that names the cause and the nearest time that works. They
+  are also refused with reason `6` when the schedule already handed the post over; a post that missed its
+  time is planned again. `at` together with
+  `due_utc` is refused with reason `35`. An accepted answer carries the planned time in words in the tail.
 - State size: `posting_ask_state` is 3,616 bytes.
 
 ## Tests
@@ -159,6 +189,8 @@ the period that were not listed are never approved and are counted in `revision`
 - `tests/posting_ask_audit_inline_test.c`: inline edit text: sizes, exact bytes, refusals and audit.
 - `tests/posting_ask_audit_write_args_test.c`: approve, approve_period, reject, withdraw and schedule argument
   refusals.
+- `tests/posting_ask_schedule_test.c`, `tests/posting_ask_pictures_test.c`: the forms of `schedule`, late approval and the
+  least number of pictures.
 - `tests/posting_ask_audit_clear_args_test.c`: clear argument and alias refusals.
 - `tests/posting_ask_audit_state_test.c`: stored state, rule, cut, period and finding tests.
 - `tests/posting_ask_audit_fold_test.c`: stored access and audit fold refusals.

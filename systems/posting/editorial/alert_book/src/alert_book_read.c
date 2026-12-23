@@ -1,0 +1,67 @@
+#include <string.h>
+
+#include "systems/posting/editorial/alert_book/alert_book_write.h"
+
+static const posting_alert_record *open_of_post(const posting_alerts_state *state, uint8_t kind,
+                                                const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *record = &state->records[slot];
+        if (record->active == 0 || record->kind != kind) continue;
+        if (memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return record;
+    }
+    return NULL;
+}
+
+const posting_alert_record *posting_alerts_missed_of(const posting_alerts_state *state,
+                                                     const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    return open_of_post(state, POSTING_ALERT_POST_MISSED, post_id);
+}
+
+const posting_alert_record *posting_alerts_lost_of(const posting_alerts_state *state,
+                                                   const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    return open_of_post(state, POSTING_ALERT_APPROVAL_LOST, post_id);
+}
+
+const posting_alert_record *posting_alerts_failed_of(const posting_alerts_state *state,
+                                                     const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    return open_of_post(state, POSTING_ALERT_POST_FAILED, post_id);
+}
+
+uint16_t posting_alerts_site_of(const posting_alerts_state *state, uint8_t channel) {
+    uint16_t site_id;
+    if (state == NULL || channel == 0 || channel > EDITORIAL_CHANNELS_MAX) return 0;
+    site_id = state->site_ids[channel - 1u];
+    return site_id != 0 ? site_id : (uint16_t)channel;
+}
+
+static uint32_t channel_bit(uint8_t channel) {
+    return channel == 0 || channel > EDITORIAL_CHANNELS_MAX ? 0u : 1u << (channel - 1u);
+}
+
+void posting_alerts_note_switch(posting_alerts_state *state, uint8_t channel, bool enabled) {
+    uint32_t bits = state->switched_on;
+    if (enabled) bits |= channel_bit(channel);
+    else bits &= ~channel_bit(channel);
+    memcpy(&state->switched_on, &bits, sizeof state->switched_on);
+}
+
+bool posting_alerts_switched_off(const posting_alerts_state *state, uint8_t channel) {
+    return (state->switched_on & channel_bit(channel)) == 0;
+}
+
+uint32_t posting_alerts_active(const posting_alerts_state *state) {
+    uint32_t total = 0;
+    if (state == NULL) return 0;
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        if (state->records[slot].active != 0) total += 1u;
+    }
+    return total;
+}
+
+uint32_t posting_alerts_dropped(const posting_alerts_state *state) {
+    return state == NULL ? 0u : state->dropped;
+}
+
+uint32_t posting_alerts_unapplied(const posting_alerts_state *state) {
+    return state == NULL ? 0u : state->unapplied;
+}

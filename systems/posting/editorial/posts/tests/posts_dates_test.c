@@ -34,6 +34,7 @@ static void posts_dates_history(ctest_t *test, const posts_dates_run *run) {
     dates_kit_start(run->order, run->seed);
     for (uint32_t index = 0; index < DATES_KIT_FACTS; index++) {
         dates_kit_fact fact = dates_kit_at(index);
+        posts_rows_set_source(fact.source_seq);
         if (fact.is_set) CHECK(test, posts_rows_event_at(fact.number, fact.end_utc, fact.told_utc));
         else (void)posts_rows_image_at(fact.number, fact.told_utc);
     }

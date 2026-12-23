@@ -10,6 +10,7 @@
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum {
@@ -240,10 +241,12 @@ static bool club_viber_approve_and_schedule(const uint8_t post_id[EDITORIAL_ID_B
     uint32_t bytes = 0;
     const posts_state *posts = hostsim_state(&club_sim_host, CLUB_POSTING, "editorial.posts", &bytes);
     const posts_entry *entry = posts == NULL ? NULL : posts_find(posts, post_id);
+    const posting_content_state *content;
     int64_t due_utc;
     if (entry == NULL || entry->state != EDITORIAL_POST_DRAFT) return false;
     due_utc = (int64_t)hostsim_wall_ms(&club_sim_host) / 1000 + CLUB_VIBER_HOUR_S;
-    club_viber_hex(entry->content_hash, EDITORIAL_HASH_BYTES, hex_hash);
+    content = hostsim_state(&club_sim_host, CLUB_POSTING, "posting.content", &bytes);
+    if (content == NULL || !posting_content_kit_hex(content, post_id, hex_hash)) return false;
     (void)snprintf(arguments, sizeof arguments, "\"action\":\"approve\",\"post_id\":\"%s\",\"content_hash\":\"%s\"",
                    hex_post, hex_hash);
     if (!club_viber_call_ok("posting", arguments)) return false;

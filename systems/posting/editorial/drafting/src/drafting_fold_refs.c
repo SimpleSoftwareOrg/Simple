@@ -6,13 +6,12 @@
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "systems/posting/editorial/drafting/src/drafting_internal.h"
 
-static const uint8_t ATTENTION_BITS[5] = {0u, 1u, 2u, 4u, 8u};
-
 static void update_post_state(drafting_state *data, const uint8_t post_id[EDITORIAL_ID_BYTES],
                               uint32_t revision, uint8_t next_state) {
     drafting_slot slot = drafting_find_post_slot(data, post_id);
     if (!slot.found || data->posts[slot.index].revision != revision) { drafting_bump_unapplied(data); return; }
     data->posts[slot.index].state = next_state;
+    if (next_state == EDITORIAL_POST_APPROVED_STATE) data->posts[slot.index].touched |= DRAFTING_TOUCH_APPROVED;
 }
 static bool drafting_refused(void *state, bool valid) {
     if (!valid) drafting_bump_unapplied(state);
@@ -91,7 +90,7 @@ void drafting_state_on_pub_live(void *state, const ev_head *head, const editoria
 }
 static bool valid_attention_event(const editorial_pub_attention *event) {
     if (event->revision == 0 || event->channel < 1u || event->channel > DRAFTING_CHANNELS_CAP) return false;
-    if (event->reason < EDITORIAL_ATTENTION_EVENT_CHANGED || event->reason > EDITORIAL_ATTENTION_EVENT_HIDDEN) return false;
+    if (event->reason < EDITORIAL_ATTENTION_EVENT_CHANGED || event->reason > EDITORIAL_ATTENTION_ADDRESS_CHANGED) return false;
     return drafting_is_zero(event->reserved, sizeof event->reserved);
 }
 void drafting_state_on_pub_attn(void *state, const ev_head *head, const editorial_pub_attention *event) {
@@ -102,14 +101,15 @@ void drafting_state_on_pub_attn(void *state, const ev_head *head, const editoria
     if (!slot.found) { slot = find_free_pub(data); if (!slot.found || data->pub_count >= DRAFTING_PUBS_CAP) { drafting_bump_unapplied(data); return; }
         { drafting_pub *pub = &data->pubs[slot.index]; memcpy(pub, event, sizeof *event);
         pub->state = EDITORIAL_PUB_DUE_STATE; pub->used = 1u; data->pub_count += 1u; } }
-    data->pubs[slot.index].attention_mask |= ATTENTION_BITS[event->reason];
+    data->pubs[slot.index].attention_mask |= DRAFTING_ATTENTION_BITS[event->reason];
 }
 void drafting_state_on_tick(void *state, const ev_head *head, const clock_tick *event) {
     drafting_state *data = state; (void)event;
     if (data == NULL || head == NULL) return;
-    posting_event_times_see(&data->times, head->time_us);
+    posting_event_times_tick(&data->times, head->time_us);
     data->last_now_utc = drafting_time_us_to_utc(head->time_us);
     data->has_now = 1u;
+    data->wake_s = 0u;
 }
 void drafting_state_on_wake(void *state, const ev_head *head, const clock_wake *event) {
     drafting_state *data = state; (void)head;

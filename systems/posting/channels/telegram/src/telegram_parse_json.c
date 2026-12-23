@@ -9,7 +9,7 @@
 
 enum {
     TG_JSON_DEPTH_MAX = 68,
-    TG_NOT_MOD_BYTES = 23
+    TG_NO_RIGHTS_PHRASES = 5
 };
 
 typedef struct tg_scan {
@@ -33,16 +33,24 @@ static unsigned char lower_ascii(unsigned char byte) {
     return byte;
 }
 
-static bool has_not_modified(core_str_t text) {
-    static const char needle[] = "message is not modified";
-    if (text.ptr == NULL || text.len < TG_NOT_MOD_BYTES) return false;
-    for (size_t start = 0; start + TG_NOT_MOD_BYTES <= text.len; start++) {
+static bool says(core_str_t text, const char *needle) {
+    size_t bytes = strlen(needle);
+    if (text.ptr == NULL || text.len < bytes) return false;
+    for (size_t start = 0; start + bytes <= text.len; start++) {
         size_t match = 0;
-        while (match < TG_NOT_MOD_BYTES &&
-               lower_ascii((unsigned char)text.ptr[start + match]) == (unsigned char)needle[match]) {
+        while (match < bytes && lower_ascii((unsigned char)text.ptr[start + match]) == (unsigned char)needle[match]) {
             match += 1u;
         }
-        if (match == TG_NOT_MOD_BYTES) return true;
+        if (match == bytes) return true;
+    }
+    return false;
+}
+
+static bool says_no_rights(core_str_t text) {
+    static const char *const phrases[TG_NO_RIGHTS_PHRASES] = {
+        "chat not found", "administrator rights", "not enough rights", "have no rights", "chat_write_forbidden"};
+    for (size_t index = 0; index < TG_NO_RIGHTS_PHRASES; index++) {
+        if (says(text, phrases[index])) return true;
     }
     return false;
 }
@@ -155,7 +163,9 @@ static void handle_scalar_desc(tg_scan *scan, const jpull_tok_t *tok) {
     }
     scan->doc->has_desc = 1;
     if (tok->overlong) return;
-    if (has_not_modified(tok->text)) scan->doc->not_modified = 1;
+    if (says(tok->text, "message is not modified")) scan->doc->not_modified = 1;
+    if (says_no_rights(tok->text)) scan->doc->said = TG_SAID_NO_RIGHTS;
+    if (says(tok->text, "message to delete not found")) scan->doc->said = TG_SAID_MESSAGE_GONE;
     save_description(scan->doc, tok->text);
 }
 

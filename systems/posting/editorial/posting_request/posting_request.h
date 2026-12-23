@@ -1,0 +1,75 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_POSTING_REQUEST_POSTING_REQUEST_H
+#define SYSTEMS_POSTING_EDITORIAL_POSTING_REQUEST_POSTING_REQUEST_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/arena.h"
+#include "lib/base/core/str.h"
+#include "lib/view/args/args.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/posting_when/posting_when.h"
+
+typedef struct posting_request_edit {
+    editorial_posting_edit_blob event;
+    core_str_t text;
+    bool given_inline;
+} posting_request_edit;
+
+typedef struct posting_request_pair {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    uint8_t content_hash[EDITORIAL_HASH_BYTES];
+} posting_request_pair;
+
+typedef struct posting_request_period {
+    int64_t from_utc;
+    int64_t to_utc;
+    size_t count;
+} posting_request_period;
+
+enum { POSTING_REQUEST_PAGE_MAX = 16, POSTING_REQUEST_OFFSET_MAX = 6144, POSTING_REQUEST_CLEAR_MAX = 11 };
+
+typedef struct posting_request_page {
+    uint32_t offset;
+    uint16_t limit;
+    uint16_t reserved;
+} posting_request_page;
+
+typedef struct posting_request_clear {
+    uint16_t site_id;
+    uint8_t reason;
+    uint8_t reserved;
+} posting_request_clear;
+
+typedef enum posting_request_time_read {
+    POSTING_REQUEST_TIME_OK = 0,
+    POSTING_REQUEST_TIME_BAD = 1,
+    POSTING_REQUEST_TIME_BOTH = 2
+} posting_request_time_read;
+
+typedef struct posting_request_time {
+    int64_t due_utc;
+    core_str_t local;
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    uint8_t form;
+    uint8_t reserved[7];
+} posting_request_time;
+
+bool posting_request_read_edit(args_reader *reader, posting_request_edit *input, uint8_t *out_reason);
+bool posting_request_text_not_utf8(core_str_t args, core_arena_t *arena);
+bool posting_request_read_pair(args_reader *reader, posting_request_pair *pair);
+bool posting_request_read_period(args_reader *reader, posting_request_pair pairs[POSTING_APPROVE_PERIOD_MAX],
+                                 posting_request_period *period, uint8_t *out_reason);
+bool posting_request_has_post(const posting_request_pair *pairs, size_t count, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_request_read_note(args_reader *reader, editorial_note_wanted *event, core_str_t *note, uint8_t *out_reason);
+bool posting_request_read_nothing(args_reader *reader);
+bool posting_request_read_page(args_reader *reader, posting_request_page *page);
+bool posting_request_read_post(args_reader *reader, uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_request_read_event(args_reader *reader, uint8_t event_id[EDITORIAL_ID_BYTES]);
+bool posting_request_read_clear(args_reader *reader, posting_request_clear *clear);
+posting_request_time_read posting_request_read_time(args_reader *reader, posting_request_time *wish);
+
+_Static_assert(sizeof(posting_request_pair) == 48, "posting_request_pair is 48 bytes");
+
+#endif

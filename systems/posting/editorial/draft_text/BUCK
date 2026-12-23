@@ -3,7 +3,10 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "draft_text",
     srcs = glob(["src/*.c"]),
-    headers = ["draft_text.h"],
+    headers = [
+        "draft_event_checks.h",
+        "draft_text.h",
+    ],
     deps = [
         "//lib/fmt/sha256:sha256",
         "//systems/posting/shared/posting_utf8:posting_utf8",

@@ -1,0 +1,17 @@
+#ifndef SYSTEMS_POSTING_SHARED_POSTING_MISSED_POSTING_MISSED_H
+#define SYSTEMS_POSTING_SHARED_POSTING_MISSED_POSTING_MISSED_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+enum {
+    POSTING_MISSED_DEFAULT_S = 21600,
+    POSTING_MISSED_MIN_S = 60,
+    POSTING_MISSED_MAX_S = 604800
+};
+
+bool posting_missed_limit_valid(uint32_t limit_s);
+uint32_t posting_missed_limit(uint32_t stored_s);
+bool posting_missed_is_late(int64_t due_utc, int64_t now_utc, uint32_t stored_s);
+
+#endif

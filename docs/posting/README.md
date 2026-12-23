@@ -50,6 +50,8 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/editorial/drafting` | calendar-event driven post drafting, refresh, stale, withdraw, and attention facts |
 | `systems/posting/editorial/posting_ask` | `posting` MCP tool handler (waiting, show, edit, approve, reject, withdraw, schedule, where, alerts, clear) |
 | `systems/posting/editorial/posting_alerts` | bounded `posting_alerts` open-alert list, severities, closing events, and alert views |
+| `systems/posting/editorial/posting_groups` | counts and lines of the groups in the `waiting_all` answer |
+| `systems/posting/editorial/posting_facts` | what the `posting` answers say about one post, publication or alert from the read tables; keeps the last message summary |
 | `systems/posting/editorial/posting_view` | renders `editorial.posting_answered` into `call.reply` or blob references |
 | `systems/posting/editorial/posting_setup` | owner-only editorial setup actions (`posting_setup`), validation, audit, and show |
 | `systems/posting/editorial/week_batch` | weekly batch hold/release per channel, liveness release, and incomplete alerts |
@@ -73,14 +75,19 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/assist/manual_ask` | `posting_manual_*` tool handler (list, pack, posted, skip) with role checks and audit |
 | `systems/posting/assist/desk_jobs` | `assist.desk_jobs` desk job queue, leases, playbook binding, reports, and expiry |
 | `systems/posting/assist/desk_ask` | posting desk actions (`desk_claim`, `desk_report`, `desk_renew`, `desk_blob`) with allow-list and audit |
+| `systems/posting/assist/posting_content_desk` | what `assist.desk_ask` needs of one publication, read from `posting.content` |
 | `systems/posting/assist/desk_setup` | owner-only desk setup actions (`desk_setup`), playbook/caller/site/lease settings, and audit |
 | `systems/posting/foreign` | 13-entry `posting.foreign` catalog (7 calendar, `call.request_7`, `endpoints.verdict`, 4 people), lock |
 | `systems/posting/shared/posting_content` | shared `posting.content` selector folding editorial facts and mirrored calendar content |
 | `systems/posting/shared/posting_desk_json` | compact desk JSON field builder and typeability checker (`posting_desk_json`) |
+| `systems/posting/shared/posting_halt` | the words for a stopped channel and the step that puts it right |
 | `systems/posting/shared/posting_keys` | constant table of the outside-service keys: number, name, form, allowed hosts, test or live |
 | `systems/posting/shared/posting_media` | carousel state, quota helpers, outcall outcome classification, and parsing helpers |
+| `systems/posting/shared/posting_missed` | how late a new post may still be sent: one limit, one default, one comparison |
 | `systems/posting/shared/posting_pub_derive` | shared publication key, hash index, view builders, and helpers |
 | `systems/posting/shared/posting_pub_rules` | publication reason texts, catalog reason map, and transition rules |
+| `systems/posting/shared/posting_roles` | the table of who may read and who may edit posts |
+| `systems/posting/shared/posting_route` | the routes, the places they name, and which of them holds for a post |
 | `systems/posting/shared/posting_utf8` | bounded UTF-8 prefix length helper |
 | `systems/posting/system` | `posting_system` composition root (system 7): `editorial`, `channels`, `assist`, shared content, tests |
 | `systems/desk/guest/catalog` | 55-entry `desk.guest` catalog (kinds 4096..4150), lock file, and tests |

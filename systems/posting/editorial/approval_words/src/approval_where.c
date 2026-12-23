@@ -1,0 +1,68 @@
+#include "systems/posting/editorial/approval_words/approval_words.h"
+
+static void put_brand_name(posting_view_buf *buf, uint8_t brand) {
+    if (brand == 0) {
+        posting_view_buf_cstr(buf, "posts without a brand");
+        return;
+    }
+    posting_view_buf_cstr(buf, "brand ");
+    posting_view_buf_u64(buf, brand);
+}
+
+static void put_place(posting_view_buf *buf, const posting_content_approval *found) {
+    if (found->route.has_place == 0) {
+        posting_view_buf_cstr(buf, "nowhere yet, no place is set for this channel");
+        return;
+    }
+    posting_view_buf_cstr(buf, found->route.has_own != 0 ? "the place set for " : "the channel's main place, no place is set for ");
+    put_brand_name(buf, found->subject.brand);
+    if (found->route.has_own != 0 || found->route.brand_has_place == 0) return;
+    if (found->route.lang_has_place != 0) {
+        posting_view_buf_cstr(buf, " for this kind of event");
+        return;
+    }
+    posting_view_buf_cstr(buf, " in ");
+    posting_view_buf_plain(buf, found->subject.lang, sizeof found->subject.lang);
+}
+
+void approval_words_goes_to(posting_view_buf *buf, const posting_content_approval *found) {
+    if (found->edits_live != 0) {
+        posting_view_buf_cstr(buf, "changes the post that is live");
+        return;
+    }
+    if (found->route_why == POSTING_APPROVAL_NO_ROUTE) {
+        posting_view_buf_cstr(buf, "goes nowhere, no rule sends this event to this channel");
+        return;
+    }
+    posting_view_buf_cstr(buf, "goes to ");
+    put_place(buf, found);
+    posting_view_buf_cstr(buf, found->route.is_story != 0 ? ", as a story" : ", as a feed post");
+}
+
+void approval_words_approved_for(posting_view_buf *buf, const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_content_approval found;
+    if (!posting_content_approval_of(content, post_id, &found)) return;
+    posting_view_buf_cstr(buf, "; it ");
+    approval_words_goes_to(buf, &found);
+}
+
+void approval_words_place_line(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found) {
+    posting_view_buf_cstr(buf, "place: ");
+    approval_words_goes_to(buf, found);
+    if ((found->marks & POSTING_ROUTE_PLACE_CHANGED) != 0 && approval_words_has_zone(content)) {
+        posting_view_buf_cstr(buf, " (the destination was changed on ");
+        approval_words_moment(buf, content, found->place_changed_us / 1000000);
+        posting_view_buf_cstr(buf, ")");
+    }
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+void approval_words_times(posting_view_buf *buf, const posting_content_state *content, const uint8_t *event_id) {
+    const posting_content_event *event = posting_lines_event(content, event_id);
+    if (event == NULL || event->has_core == 0) return;
+    posting_view_buf_cstr(buf, "starts: ");
+    approval_words_moment(buf, content, event->start_utc);
+    posting_view_buf_cstr(buf, "\nends: ");
+    approval_words_moment(buf, content, event->end_utc);
+    posting_view_buf_raw(buf, "\n", 1u);
+}

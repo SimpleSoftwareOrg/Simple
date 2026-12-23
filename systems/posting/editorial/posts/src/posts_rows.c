@@ -2,8 +2,14 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/rt/evcontract/evsource.h"
 #include "systems/posting/editorial/posts/src/posts_internal.h"
 #include "systems/posting/foreign/posting_foreign.h"
+
+posting_event_fact posts_event_fact(const ev_head *head, const uint8_t event_id[EDITORIAL_ID_BYTES],
+                                    posting_event_fact_kind kind) {
+    return (posting_event_fact){.event_id = event_id, .source_seq = ev_source_seq(head), .time_us = head->time_us, .kind = kind};
+}
 
 size_t posts_find_event_images(const posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]) {
     for (size_t idx = 0; idx < POSTS_EVENTS_CAP; idx++) {
@@ -39,10 +45,10 @@ static bool posts_event_set_ok(const calendar_event_set *event) {
 }
 
 static bool posts_apply_event_set(posts_state *state, const ev_head *head, const calendar_event_set *event) {
-    posting_event_fact fact = {.event_id = event->event_id, .time_us = head->time_us, .end_utc = event->end_utc,
-                               .kind = POSTING_EVENT_CORE};
+    posting_event_fact fact = posts_event_fact(head, event->event_id, POSTING_EVENT_CORE);
     size_t slot;
     if (!posts_event_set_ok(event)) return false;
+    fact.end_utc = event->end_utc;
     if (!posting_event_times_is_news(&state->times, &fact)) return true;
     if (!posting_event_times_take(&state->times, &fact)) return false;
     slot = posts_find_event_images(state, event->event_id);
@@ -51,7 +57,7 @@ static bool posts_apply_event_set(posts_state *state, const ev_head *head, const
 }
 
 static void posts_apply_event_removed(posts_state *state, const ev_head *head, const calendar_drop_event *event) {
-    posting_event_fact fact = {.event_id = event->event_id, .time_us = head->time_us, .kind = POSTING_EVENT_REMOVED};
+    posting_event_fact fact = posts_event_fact(head, event->event_id, POSTING_EVENT_REMOVED);
     size_t slot = posts_find_event_images(state, event->event_id);
     if (!posting_event_times_take(&state->times, &fact) || slot >= POSTS_EVENTS_CAP) return;
     if (!posting_event_times_holds(&state->times, event->event_id, POSTING_EVENT_IMAGES)) {
@@ -69,7 +75,7 @@ void posts_posts_on_event_removed(posts_state *state, const ev_head *head, const
 
 void posts_posts_on_tick(posts_state *state, const ev_head *head, const clock_tick *event) {
     (void)event;
-    if (state != NULL && head != NULL) posting_event_times_see(&state->times, head->time_us);
+    if (state != NULL && head != NULL) posting_event_times_tick(&state->times, head->time_us);
 }
 
 void posts_posts_on_event_set(posts_state *state, const ev_head *head, const calendar_event_set *event) {

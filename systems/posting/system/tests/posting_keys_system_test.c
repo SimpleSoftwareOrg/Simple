@@ -145,6 +145,64 @@ static void t_posting_keys_sys_a_driver_reads_owner_change_and_page(ctest_t *tes
     CHECK_EQ_MEM(test, page.ptr, page.len, "https://keys.club.example/keys", 30);
 }
 
+static const char *posting_keys_sys_line_after(const char *from, const keybook_rule *rule) {
+    static char wanted[KEYS_SYS_BUFFER];
+    core_buf_t line;
+    const char *found;
+    if (from == NULL || !core_buf_init(&line, wanted, sizeof wanted - 1u)) return NULL;
+    memset(wanted, 0, sizeof wanted);
+    core_buf_put_char(&line, '\n');
+    core_buf_put_u64(&line, rule->number);
+    core_buf_put_char(&line, ' ');
+    core_buf_put_str(&line, core_str_from_cstr(rule->service));
+    core_buf_put_str(&line, core_str_from_cstr(", "));
+    core_buf_put_str(&line, core_str_from_cstr(rule->title));
+    core_buf_put_str(&line, core_str_from_cstr(rule->account == KEYBOOK_ACCOUNT_TEST ? ", test: " : ", live: "));
+    found = core_buf_overflow(&line) ? NULL : strstr(from, wanted);
+    return found == NULL ? NULL : found + 1;
+}
+
+static uint32_t posting_keys_sys_listed(void) {
+    uint32_t found = 0u;
+    for (const char *line = strchr(keys_sys_text, '\n'); line != NULL; line = strchr(line + 1, '\n')) {
+        if (line[1] >= '0' && line[1] <= '9') found++;
+    }
+    return found;
+}
+
+static void t_posting_keys_sys_the_rule_table_is_the_one_the_list_shows(ctest_t *test) {
+    size_t count = 0u;
+    const keybook_rule *rules = posting_key_rules(&count);
+    const char *line = keys_sys_text;
+    posting_keys_sys_fill(test);
+    CHECK_EQ_U64(test, posting_keys_sys_ask(test, 1u, "{}"), 0);
+    CHECK_EQ_U64(test, count, 2);
+    CHECK_EQ_U64(test, posting_keys_sys_listed(), count);
+    CHECK(test, posting_key_rules(NULL) == NULL);
+    for (size_t index = 0u; index < count; index++) {
+        line = posting_keys_sys_line_after(line, &rules[index]);
+        CHECK(test, line != NULL);
+        CHECK_EQ_U64(test, rules[index].number, index + 1u);
+        CHECK(test, posting_keys_rule(rules[index].number) == &rules[index]);
+    }
+    CHECK_EQ_STR(test, rules[0].name, "TELEGRAM_BOT_TOKEN_TEST");
+    CHECK_EQ_STR(test, rules[1].name, "TELEGRAM_BOT_TOKEN");
+}
+
+static void t_posting_keys_sys_the_rule_table_holds_no_value(ctest_t *test) {
+    size_t count = 0u;
+    const keybook_rule *rules = posting_key_rules(&count);
+    CHECK(test, keybook_form_ok(&rules[0], core_str_from_cstr(KEYS_SYS_MARK)));
+    for (size_t index = 0u; index < count; index++) {
+        const keybook_rule *rule = &rules[index];
+        const char *const texts[] = {rule->name, rule->hosts[0], rule->service, rule->title, rule->hint};
+        CHECK_EQ_U64(test, rule->host_count, 1);
+        for (size_t place = 0u; place < sizeof texts / sizeof texts[0]; place++) {
+            CHECK(test, !keybook_form_ok(rule, core_str_from_cstr(texts[place])));
+        }
+    }
+}
+
 static void t_posting_keys_sys_two_replays_give_the_same_state_and_answer(ctest_t *test) {
     posting_keys_sys_fill(test);
     posting_keys_sys_tell(test, CHANNELS_KEY_SET);
@@ -178,6 +236,8 @@ static void t_posting_keys_sys_a_marked_value_is_in_no_answer_and_not_in_the_log
 CTEST_SUITE("posting_keys_system",
             {"an_owner_sees_the_list_and_staff_do_not", t_posting_keys_sys_an_owner_sees_the_list_and_staff_do_not},
             {"a_driver_reads_owner_change_and_page", t_posting_keys_sys_a_driver_reads_owner_change_and_page},
+            {"the_rule_table_is_the_one_the_list_shows", t_posting_keys_sys_the_rule_table_is_the_one_the_list_shows},
+            {"the_rule_table_holds_no_value", t_posting_keys_sys_the_rule_table_holds_no_value},
             {"two_replays_give_the_same_state_and_answer",
              t_posting_keys_sys_two_replays_give_the_same_state_and_answer},
             {"a_marked_value_is_in_no_answer_and_not_in_the_log",

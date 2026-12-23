@@ -51,6 +51,7 @@ or unauthorized input changes nothing and is counted or refused in status.
 
 ## Tests
 
+`tests/desk_ctl_club_stop_test.c` covers the lines `last_club_stop_utc` and `last_club_stop`.
 `tests/desk_ctl_status_test.c` covers status facts, refusal windows, local screen check counts, the size bound
 with largest values, site truncation, and old status lines.
 `apps/desk/root/tests/desk_root_playbook_checks_test.c` covers crop blob loading and refusal, event order, restart,

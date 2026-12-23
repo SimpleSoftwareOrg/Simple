@@ -24,7 +24,9 @@ void posting_alerts_list_on_post_drafted(posting_alerts_state *state, const ev_h
         posting_alerts_note_unapplied(state);
         return;
     }
-    posting_alerts_raise(state, &req);
+    posting_plans_drafted(&state->plans, event);
+    if (posting_plans_lost(&state->plans, event->post_id) != NULL) return;
+    if (posting_alerts_failed_of(state, event->post_id) == NULL) posting_alerts_raise(state, &req);
 }
 
 void posting_alerts_list_on_post_stale(posting_alerts_state *state, const ev_head *head,
@@ -35,6 +37,8 @@ void posting_alerts_list_on_post_stale(posting_alerts_state *state, const ev_hea
         return;
     }
     posting_alerts_close_subject(state, POSTING_ALERT_DRAFT_WAIT, event->post_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_POST_MISSED, event->post_id);
+    posting_alerts_raise_lost(state, head, event);
 }
 
 void posting_alerts_list_on_post_approved(posting_alerts_state *state, const ev_head *head,
@@ -54,6 +58,9 @@ void posting_alerts_list_on_post_rejected(posting_alerts_state *state, const ev_
         return;
     }
     posting_alerts_close_subject(state, POSTING_ALERT_DRAFT_WAIT, event->post_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_APPROVAL_LOST, event->post_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_POST_FAILED, event->post_id);
+    posting_plans_ended(&state->plans, event->post_id);
 }
 
 void posting_alerts_list_on_post_withdrawn(posting_alerts_state *state, const ev_head *head,
@@ -65,6 +72,7 @@ void posting_alerts_list_on_post_withdrawn(posting_alerts_state *state, const ev
     }
     posting_alerts_close_subject(state, POSTING_ALERT_DRAFT_WAIT, event->post_id);
     posting_alerts_close_post(state, event->post_id);
+    posting_plans_ended(&state->plans, event->post_id);
 }
 
 void posting_alerts_list_on_pub_due(posting_alerts_state *state, const ev_head *head,
@@ -75,7 +83,10 @@ void posting_alerts_list_on_pub_due(posting_alerts_state *state, const ev_head *
         return;
     }
     posting_alerts_link_pub(state, event->pub_id, event->post_id);
+    posting_plans_went_out(&state->plans, event->post_id, event->pub_id);
     posting_alerts_close_pub(state, event->pub_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_POST_MISSED, event->post_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_POST_FAILED, event->post_id);
 }
 
 void posting_alerts_list_on_pub_live(posting_alerts_state *state, const ev_head *head,
@@ -87,6 +98,7 @@ void posting_alerts_list_on_pub_live(posting_alerts_state *state, const ev_head 
         return;
     }
     posting_alerts_close_pub(state, event->pub_id);
+    posting_plans_is_live(&state->plans, event->pub_id);
 }
 
 void posting_alerts_list_on_pub_failed(posting_alerts_state *state, const ev_head *head,
@@ -98,6 +110,7 @@ void posting_alerts_list_on_pub_failed(posting_alerts_state *state, const ev_hea
         return;
     }
     posting_alerts_close_pub(state, event->pub_id);
+    posting_alerts_raise_failed(state, head, event);
 }
 
 void posting_alerts_list_on_pub_unknown(posting_alerts_state *state, const ev_head *head,
@@ -129,84 +142,11 @@ void posting_alerts_list_on_pub_waits(posting_alerts_state *state, const ev_head
     posting_alerts_raise(state, &req);
 }
 
-void posting_alerts_list_on_pub_attention(posting_alerts_state *state, const ev_head *head,
-                                                    const editorial_pub_attention *event) {
-    posting_alert_raise_req req = {.subject = event->pub_id, .post_id = event->post_id, .time_us = head->time_us,
-                                   .kind = POSTING_ALERT_PUB_ATTENTION, .channel = event->channel,
-                                   .reason = event->reason};
-    if (!fixed_len(head, EDITORIAL_PUB_ATTENTION_BYTES) || !nonzero_id(event->pub_id) ||
-        !nonzero_id(event->post_id) || event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX ||
-        event->reason < EDITORIAL_ATTENTION_EVENT_CHANGED || event->reason > EDITORIAL_ATTENTION_EVENT_HIDDEN ||
-        !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
-        posting_alerts_note_unapplied(state);
-        return;
-    }
-    posting_alerts_raise(state, &req);
-}
-
-
-static bool week_batch_released_valid(const ev_head *head, const editorial_week_batch_released *event) {
-    if (head->len != sizeof *event) return false;
-    if (event->channel == 0u || event->channel > EDITORIAL_CHANNELS_MAX) return false;
-    if (event->week_day < 0 || event->week_day > EDITORIAL_RULE_DAY_MAX) return false;
-    if (event->total < 1u || event->total > 2048u || event->left_out > event->total) return false;
-    return posting_alerts_zero(event->reserved, sizeof event->reserved);
-}
-
-void posting_alerts_list_on_week_batch_released(posting_alerts_state *state, const ev_head *head,
-                                               const editorial_week_batch_released *event) {
-    uint8_t subject[EDITORIAL_ID_BYTES] = {0};
-    posting_alert_raise_req req;
-    uint32_t day = 0u;
-    if (!week_batch_released_valid(head, event)) {
-        posting_alerts_note_unapplied(state);
-        return;
-    }
-    if (event->left_out == 0u) return;
-    memcpy(&day, &event->week_day, sizeof day);
-    memcpy(subject, &day, sizeof day);
-    subject[4] = event->channel;
-    req = (posting_alert_raise_req){.subject = subject, .post_id = NULL, .time_us = head->time_us,
-                                    .week_day = event->week_day, .left_out = event->left_out, .total = event->total,
-                                    .kind = POSTING_ALERT_WEEK_BATCH_INCOMPLETE, .channel = event->channel,
-                                    .reason = 1u};
-    posting_alerts_raise(state, &req);
-}
-
-void posting_alerts_list_on_follow_alert(posting_alerts_state *state, const ev_head *head,
-                                         const editorial_pub_follow_alert *event) {
-    posting_alert_raise_req req = {.subject = event->pub_id, .post_id = event->post_id, .time_us = head->time_us,
-                                   .kind = POSTING_ALERT_PUB_ATTENTION, .channel = event->channel,
-                                   .reason = event->reason};
-    if (!fixed_len(head, EDITORIAL_PUB_FOLLOW_ALERT_BYTES) || !nonzero_id(event->pub_id) ||
-        !nonzero_id(event->post_id) || event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX ||
-        event->reason < EDITORIAL_FOLLOW_ALERT_CHANGED || event->reason > EDITORIAL_FOLLOW_ALERT_MAX ||
-        !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
-        posting_alerts_note_unapplied(state);
-        return;
-    }
-    posting_alerts_raise(state, &req);
-}
-
-void posting_alerts_list_on_follow_closed(posting_alerts_state *state, const ev_head *head,
-                                          const editorial_pub_follow_closed *event) {
-    if (!fixed_len(head, EDITORIAL_PUB_FOLLOW_CLOSED_BYTES) || !nonzero_id(event->pub_id) ||
-        !nonzero_id(event->post_id) || event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX ||
-        event->reason < EDITORIAL_FOLLOW_CLOSED_SUPERSEDED || event->reason > EDITORIAL_FOLLOW_CLOSED_MAX ||
-        !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
-        posting_alerts_note_unapplied(state);
-        return;
-    }
-    posting_alerts_close_subject(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id);
-}
-
 void posting_alerts_list_on_channel_set(posting_alerts_state *state, const ev_head *head,
                                                   const editorial_channel_set *event) {
     if (!tail_len(head, EDITORIAL_CHANNEL_SET_BYTES, EDITORIAL_CHANNEL_NAME_MAX) ||
         event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX || event->enabled > 1u ||
         !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
         posting_alerts_note_unapplied(state);
-        return;
     }
-    if (event->enabled == 1u) posting_alerts_close_channel(state, event->channel);
 }

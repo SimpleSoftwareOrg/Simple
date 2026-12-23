@@ -27,6 +27,10 @@ static const char desk_club_ok_json[] =
 static const char desk_club_lost_json[] =
     "{\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"lease_lost\\\"}\"}]}}";
 
+static const char desk_club_withdrawn_json[] =
+    "{\"jsonrpc\":\"2.0\",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\","
+    "\"text\":\"bad_content: the post was withdrawn\"}]}}";
+
 static const char desk_club_job_json[] =
     "{\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":"
     "\"{\\\"status\\\":\\\"job\\\",\\\"job_id\\\":\\\"0102030405060708090a0b0c0d0e0f10\\\","
@@ -305,6 +309,42 @@ static void t_desk_club_lost_lease_stops_run_before_next_step(ctest_t *test) {
     CHECK(test, !run_is_active(desk_sys_kit_run(&club_kit)));
 }
 
+static bool desk_club_renew_withdrawn(void) {
+    return desk_sys_kit_clock_tick(&club_kit, 0u) && desk_club_drive_next_req(5u) &&
+           desk_club_body_has("\"action\":\"desk_renew\"") &&
+           desk_sys_kit_answer_club(&club_kit, 200u, desk_club_withdrawn_json, false);
+}
+
+static void t_desk_club_withdrawn_post_stops_run_and_is_reported(ctest_t *test) {
+    CHECK(test, desk_club_setup(5u) && desk_club_trigger_and_answer(desk_club_job_json, true));
+    CHECK(test, desk_club_renew_withdrawn());
+    CHECK_EQ_U64(test, club_kit.last_claim_done.outcome, WORK_CLUB_CLAIM_STOPPED);
+    CHECK_EQ_U64(test, club_kit.last_claim_done.detail, WORK_CLUB_WHY_WITHDRAWN);
+    CHECK_EQ_U64(test, club_kit.last_stop_wanted.reason, WORK_STOP_REQ_NOT_SENDABLE);
+    CHECK_EQ_U64(test, club_kit.counts.run_ended_count, 1);
+    CHECK_EQ_U64(test, club_kit.counts.submit_intents, 0);
+    CHECK(test, !run_is_active(desk_sys_kit_run(&club_kit)));
+    CHECK(test, desk_club_drive_next_req(0u) && desk_club_body_has("\"result\":\"stopped\""));
+    CHECK(test, desk_club_body_has("\"submitted\":false"));
+    CHECK(test, desk_sys_kit_answer_club(&club_kit, 200u, desk_club_ok_json, false));
+    CHECK_EQ_U64(test, club_kit.last_report_done.outcome, WORK_CLUB_REP_ACKED);
+}
+
+static void t_desk_club_withdrawn_after_submit_still_reports_the_link(ctest_t *test) {
+    static const char live_url[] = "https://site.test.example/live/77";
+    CHECK(test, desk_club_setup(5u) && desk_club_trigger_and_answer(desk_club_job_json, true));
+    CHECK(test, desk_club_drive_to_readback());
+    CHECK_EQ_U64(test, club_kit.counts.submit_intents, 1);
+    CHECK(test, desk_club_renew_withdrawn());
+    CHECK_EQ_U64(test, club_kit.last_claim_done.outcome, WORK_CLUB_CLAIM_STOPPED);
+    CHECK_EQ_U64(test, club_kit.counts.run_ended_count, 0);
+    CHECK(test, desk_club_finish_live_readback(live_url));
+    CHECK_EQ_U64(test, club_kit.reports[0].result, WORK_CLUB_RES_LIVE);
+    CHECK(test, desk_club_drive_next_req(0u) && desk_club_body_has("\"result\":\"live\""));
+    CHECK(test, desk_club_body_has(live_url) && desk_club_body_has("\"submitted\":true"));
+    CHECK_EQ_U64(test, club_kit.counts.submit_intents, 1);
+}
+
 static void t_desk_club_site_at_rest_refused_and_reported_stopped(ctest_t *test) {
     work_site_rest_set rest = {.warning_rest_s = 3600u, .other_rest_s = 3600u, .run_gap_s = 0u};
     work_site_cleared clr = {.cleared_time_us = 0, .person_id = DESK_CLUB_PERSON_ID,
@@ -402,6 +442,10 @@ CTEST_SUITE("desk_club",
             {"desk_club_bad_job_never_started_and_reported", t_desk_club_bad_job_never_started_and_reported},
             {"desk_club_lost_lease_stops_run_before_next_step",
              t_desk_club_lost_lease_stops_run_before_next_step},
+            {"desk_club_withdrawn_post_stops_run_and_is_reported",
+             t_desk_club_withdrawn_post_stops_run_and_is_reported},
+            {"desk_club_withdrawn_after_submit_still_reports_the_link",
+             t_desk_club_withdrawn_after_submit_still_reports_the_link},
             {"desk_club_site_at_rest_refused_and_reported_stopped",
              t_desk_club_site_at_rest_refused_and_reported_stopped},
             {"desk_club_site_refused_reason_reaches_club", t_desk_club_site_refused_reason_reaches_club},

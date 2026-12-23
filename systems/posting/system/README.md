@@ -7,16 +7,16 @@ content selector `posting.content`. The club application links `posting_system`.
 | Part | Content |
 |---|---|
 | shared (1) | `posting.content` (`posting_content_module`, folding editorial facts/settings and mirrored calendar facts) |
-| subsystem `editorial` (slot 1) | 16 instances (catalog `posting.editorial`, 70 entries; libraries `clock`, `call`, `declare`, `io`) |
+| subsystem `editorial` (slot 1) | 17 instances (catalog `posting.editorial`, 70 entries; libraries `clock`, `call`, `declare`, `io`) |
 | subsystem `channels` (slot 2) | `chan_sync`, `chan_watch`, `outcall.queue`, `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`, `declare.rows`, `call.unwrap_7`, `chan_keys` (14 instances; catalog `posting.channels`, 35 entries, libraries `clock`, `outcall`, `io`, `call`, `declare`) |
 | subsystem `assist` (slot 4) | `desk_jobs`, `manual`, `desk_ask`, `declare.rows`, `call.unwrap_7`, `desk_setup` (6 instances; catalog `posting.assist`, 21 entries, libraries `clock`, `call`, `declare`) |
 | foreign catalog | `posting.foreign` (7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, 4 Venue `people` facts: 13 total) |
-| inputs (54) | 34 `editorial.*` (including `route_story_set`, `route_ids_set`, `image_base_set`, `posting_approver_set`, `posting_editor_set`, `rule_week_batch_set`, `io.blob_stored`), 9 `channels.*` (including `key_changed` and `key_page`, pushed by a driver), 11 `assist.*` |
+| inputs (55) | 35 `editorial.*` (including `post_images_set`, `route_story_set`, `route_ids_set`, `image_base_set`, `posting_approver_set`, `posting_editor_set`, `rule_week_batch_set`, `io.blob_stored`), 9 `channels.*` (including `key_changed` and `key_page`, pushed by a driver), 11 `assist.*` |
 | outlets (9) | `editorial.clock.wake`, `channels.clock.wake`, `channels.outcall.request`, `channels.outcall.request_headers`, `assist.clock.wake`, `editorial.io_blob_part`, `editorial.io_blob_close`, `assist.io_blob_part`, `assist.io_blob_close` |
 | budgets | `step_bytes` 4,194,304, `inbox_bytes` 65,536, `inbox_inputs` 8 |
 
 Editorial instances: `posts`, `publications`, `pub_marks`, `schedule`, `editorial_rules`, `drafting`, `posting_ask`,
-`posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`, `posting_setup`, `week_batch`, `week_rule_setup`,
+`posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`, `posting_setup`, `week_batch`, `week_rule_setup`, `form_setup`,
 `posting_compose`, `pub_follow`.
 
 ## Wiring
@@ -64,6 +64,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - `tests/posting_system_test.c` — declaration and budgets by value, strict and bench plan builds, step bounds,
   every allowed move and every refused move of the Post and Publication state tables.
 - `tests/posting_flow_test.c` — drafting, approval, scheduling, simulated ticks, overdue, and restart refolds.
+- `tests/posting_token_system_test.c` — the Google channel fetches its token: the post, a change meanwhile, a side that is down,
+  a restart, a lost answer, and the alert for each wrong key.
 - `tests/posting_drafting_test.c` — routed calendar events, stale vs refreshed drafts, withdraw and attention.
 - `tests/posting_e2e_api_test.c` — end-to-end API flows with scripted answers: `telegram` live (+ restart),
   switch off (+ restart), rate limit 429 (+ restart), content refusal reaching a person with far-side words,
@@ -83,6 +85,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - `tests/posting_desk_system_test.c` — end-to-end desk actions: empty claim, claim by reference, renew, report
   live, repeated report idempotency, report stopped moving to `waits_person`, lease expiry moving to `unknown`
   and refusing old lease, cross-action caller isolation, and non-desk caller refusals.
+- `tests/posting_desk_check_system_test.c` — the desk's standing table: the post is withdrawn, its event cancelled, moved or
+  removed, or the channel halted between claim and renew, renew and blob, and blob and report, at once and after a restart.
 - `tests/posting_setup_system_test.c` — owner-only setup actions from an empty system: combined tool tables and
   single-module dispatch for every action index, non-owner refusals, draft-to-approve after setup, switch ON/OFF
   prerequisites and reactor effect, restart replay, and blob reply for long `setup_show`.
@@ -99,13 +103,21 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   carousel intact, reports the refused edit as a follow failure alert, and sends no new story calls.
 - `tests/posting_follow_held_test.c` — an edit held by the weekly batch waits for release, and an edit on a desk
   site with an open person stop raises a manual follow alert alongside the desk stop without a call.
+- `tests/posting_batch_hold_test.c` — approve and schedule calls with the weekly batch on: a held post stays held, a time
+  from a person leaves the batch, late approvals never go out at once, and a changed rule moves no planned time.
 - `tests/posting_week_batch_test.c` — weekly batch rules through the system: held posts wait for blocking drafts,
   liveness release at the lead deadline raises `week_batch_incomplete`, and the view shows held rows.
 - `tests/posting_person_system_test.c` — a desk stop keyed per site and reason, `where` and `waiting_all` showing
   it, the approver `clear` action closing it, and replay rebuilding the same alert table.
+- `tests/posting_ends_system_test.c` — every answer of the far side to a send, check, container, publish, edit and
+  delete call, for each outcome class; the queue and the publications agree after it, after a switch-on and a restart.
+- `tests/posting_missed_system_test.c` — a post that missed its time or was refused as too late: the alert, `show`, `waiting`
+  and `waiting_all`, planned again by a person over restarts with exactly one message, withdrawn, and a channel switched off.
+- `tests/posting_unhalt_system_test.c` — a stopped channel started by a person: the waiting post, the words, the alert,
+  withdrawing and rescheduling while stopped, and restart.
 - `tests/posting_compose_system_test.c` — `compose` to one send request, the key refused at every later stage and after
   a restart, a route without kinds, the destination, and drafts kept or made stale by settings.
-- `tests/posting_keys_system_test.c` — the key list for an owner and for staff, the three functions for drivers, two replays with the
+- `tests/posting_keys_system_test.c` — the key list for an owner and for staff, the functions for drivers, the rule table against the list, two replays with the
   same state and answer, and a marked value from a real key book that is in no answer and not in the raw log.
 - `tests/posting_viber_system_test.c` — text and picture Viber calls reach a simulated far side with the expanded
   token header and body, no token byte is in the raw log or any state, and an unknown outcome is not retried
@@ -116,6 +128,7 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 `posting_key_owner(context, email)`, `posting_key_change(context, number)` and `posting_key_page(context)` read the system's state on
 the host's thread: the person number of the active owner with an e-mail (0 before owners are known), the number of the last folded
 change of a key (0 when there is none), and the last folded address of the key page (empty when the page is off).
+`posting_key_rules(count)` gives the constant table of the keys that the list shows, for the page that sets them; it holds no value.
 
 ## Application tool table and routing
 

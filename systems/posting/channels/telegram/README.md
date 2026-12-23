@@ -30,6 +30,9 @@ The bot token is named only by secret reference and never appears in any event, 
 | `CHANNELS_OP_TOKEN_REFRESH` (5) | any | refused | `OUTCALL_OUTCOME_REFUSED`, `NOT_SENT`, `error_code = 1` (`CHANNELS_REFUSE_UNSUPPORTED_OP`) |
 | `CHANNELS_OP_PUBLISH_STEP` (6) | any | refused | `OUTCALL_OUTCOME_REFUSED`, `NOT_SENT`, `error_code = 1` (`CHANNELS_REFUSE_UNSUPPORTED_OP`) |
 
+`has_photo` of a `SEND` is 1 when the post has a picture. Of an `EDIT` it is `posting_content_view.live_picture`: what the live message has,
+whatever the newest draft names, because an edit changes the words alone.
+
 Text and caption are sent as plain text with no `parse_mode`. Strings are JSON-encoded with `lib/fmt/jw`
 (quotes, backslashes, control bytes as `\u00xx`, valid UTF-8 including Cyrillic passed through verbatim).
 
@@ -41,7 +44,8 @@ Text and caption are sent as plain text with no `parse_mode`. Strings are JSON-e
 - Escaped JSON body limit: 16,384 bytes (`CRED_BODY_MAX`).
 - When `posting_content_view.has_desc != 0` and `desc.text_max_chars > 0` (or `desc.caption_max_chars > 0` for photos)
   is lower than 4,096 (or 1,024 for captions), the descriptor limit applies.
-- For `SEND` and `EDIT`, `posting_content_view.approved` must be `1`. `DELETE` ignores approval state.
+- `SEND` needs `posting_content_view.approved`, `EDIT` needs `approved_edit`. `DELETE` ignores approval state.
+- One picture at most in a `SEND`. A post with more is refused as over the limit; it never goes out with the first one only.
 - Characters are counted in UTF-16 code units using `lib/fmt/jutf8`: 1..3-byte UTF-8 sequences count as 1,
   4-byte sequences count as 2. Invalid UTF-8 is refused before any call.
 - `chat_id` comes from `EDITORIAL_ROUTE_ID_CHAT` (1) and is validated as a signed decimal integer within
@@ -84,9 +88,11 @@ Every driver failure, `5xx`, garbled body, and ambiguous response reports `excha
 | HTTP 200, `ok:true`, `result.message_id > 0` | `OK` (0) | `EXCHANGED` | `SEND` / `EDIT`; `remote_id` is `<chat>:<msg>` or `<msg>` |
 | HTTP 200, `ok:true`, `result:true` | `OK` (0) | `EXCHANGED` | `DELETE`; preserves `call_ref` |
 | HTTP 400, `ok:false`, edit not modified | `OK` (0) | `EXCHANGED` | `EDIT` only; preserves `call_ref` |
-| HTTP 400/404/406/415/422, `ok:false` | `REFUSED` (1) | `EXCHANGED` | First 128 B sanitized description in `telegram_parsed` |
+| HTTP 400, `ok:false`, `DELETE`, `message to delete not found` | `OK` (0) | `EXCHANGED` | Already gone; preserves `call_ref` |
+| HTTP 400, `ok:false`, `SEND`, no such chat or no right there | `UNAUTHORIZED` (6) | `EXCHANGED` | Stops the channel; the post waits |
+| HTTP 400/406/415/422, `ok:false` | `REFUSED` (1) | `EXCHANGED` | First 128 B sanitized description in `telegram_parsed` |
 | HTTP 413 | `TOO_LARGE` (5) | `EXCHANGED` | Content refused |
-| HTTP 401 / 403 | `UNAUTHORIZED` (6) | `EXCHANGED` | Credential or permission refused |
+| HTTP 401 / 403 / 404, `ok:false` | `UNAUTHORIZED` (6) | `EXCHANGED` | Credential or permission refused; 404: no such bot |
 | HTTP 429 | `LIMITED` (7) | `EXCHANGED` | `retry_after` from body or header, clamped to 3,600 s |
 | HTTP 500..599 | `UNKNOWN` (9) | `EXCHANGED` | Treated as unknown, never repeated |
 | Any other status or bad JSON shape | `BAD_ANSWER` (4) | `EXCHANGED` | Treated as unknown |
@@ -117,7 +123,11 @@ post keeps an empty address.
 - `parameters.retry_after` is a positive integer in seconds on HTTP 429.
 - HTTP 200 carrying `{"ok":false,"error_code":N,...}` from a proxy is classified by `error_code`.
 - `sendPhoto` accepts public `https://` URLs directly in the `photo` JSON field.
-- Error `description` matching for `"message is not modified"` is ASCII case-insensitive substring match.
+- Error `description` matching for `"message is not modified"` is ASCII case-insensitive substring match; so is the one
+  for a missing right: `chat not found`, `administrator rights`, `not enough rights`, `have no rights`,
+  `chat_write_forbidden`. An unknown wording stays a refused post with the platform's own words.
+- A token of the wrong form gets HTTP 404 `Not Found`, a well-formed unknown one 401. A missing message or chat is 400, so a
+  404 on `DELETE` never counts as deleted.
 - Duplicate JSON keys (`ok`, `result`, `message_id`, `chat`, `id`, `error_code`, `parameters`, `retry_after`) fail safe
   to `BAD_ANSWER`.
 

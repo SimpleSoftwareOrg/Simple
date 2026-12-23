@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posts/src/posts_internal.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 
 static bool actor_matches_origin(uint8_t actor, const editorial_post_drafted *draft, uint8_t *reason) {
     if (actor != POSTS_ACTOR_SYSTEM && actor != POSTS_ACTOR_PERSON) {
@@ -100,7 +101,12 @@ static bool check_approve_hash(const posts_state *state, size_t slot, const uint
     uint8_t expected[EDITORIAL_HASH_BYTES];
     if (!posts_entry_hash(state, slot, expected)) return false;
     if (memcmp(expected, state->entries[slot].content_hash, EDITORIAL_HASH_BYTES) != 0) return false;
-    return memcmp(expected, asked, EDITORIAL_HASH_BYTES) == 0;
+    return posting_approval_covers_content(asked, expected);
+}
+
+static bool may_be_approved(const posts_entry *entry, const posts_approve_req *request) {
+    if (request->again == 0) return posts_can_approve(entry->state, request->actor) && request->fact.revision == entry->revision;
+    return entry->state == EDITORIAL_POST_STALE_STATE && request->fact.revision > 1u && request->fact.revision - 1u == entry->revision;
 }
 
 static bool check_approve_state(const posts_state *state, posts_slot slot, const posts_approve_req *request,
@@ -108,7 +114,7 @@ static bool check_approve_state(const posts_state *state, posts_slot slot, const
     const posts_entry *entry = &state->entries[slot.index];
     posts_cut_check cut = {.cut_mask = request->cut_mask, .used_fields = request->used_fields,
                            .has_used_fields = request->has_used_fields};
-    if (!posts_can_approve(entry->state, request->actor) || request->fact.revision != entry->revision) {
+    if (!may_be_approved(entry, request)) {
         *reason = EDITORIAL_REJECTED_BAD_TRANSITION;
         return false;
     }
@@ -285,7 +291,8 @@ static bool check_schedule_target(const posts_state *state, const posts_schedule
         *reason = EDITORIAL_REJECTED_BAD_TRANSITION;
         return false;
     }
-    if (state->entries[slot.index].channel != request->fact.channel || !posts_approval_intact(state, slot.index)) {
+    if (state->entries[slot.index].channel != request->fact.channel ||
+        state->entries[slot.index].hash_version != POSTS_HASH_V3 || !posts_approval_intact(state, slot.index)) {
         *reason = EDITORIAL_REJECTED_BAD_RULE;
         return false;
     }

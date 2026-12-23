@@ -273,6 +273,7 @@ to channel text) called by `drafting` or `<chan>_request`.
 | `editorial` (1) | `schedule` | `post_approved`, `post_scheduled`, `stale`, `withdrawn`, tick | `post_scheduled`, `pub_due`, `clock.wake` |
 | `editorial` (1) | `editorial_rules` | Routing, quiet days, cadence counts, restricted terms | `post_rejected` (system); verdicts for ask and schedule |
 | `editorial` (1) | `posting_ask` | None (stateless) | Typed requests or `posting.answered` |
+| `editorial` (1) | `posting_facts` | `mail.waiting_for_posting` (last summary) | None |
 | `editorial` (1) | `posting_view` | None (reads selectors) | Reply rows for MCP tool `posting` via `call.reply` |
 | `editorial` (1) | `declare.rows` | `endpoints.verdict`, `clock.tick` | `declare.row`, `clock.wake` |
 | `editorial` (1) | `call.unwrap_7` | None (generic) | `call.asked` from routed `call.request_7` |
@@ -371,7 +372,8 @@ MCP calls hitting any cap return a structured error naming the limit (`posts lis
   wait reasons; the `posting` action `status` prints each channel's mode, switch, halt reason, last success time and
   far-side id, and last failure time, class and reason (`posting_view`, `chan_setup`, `chan_sync`).
 - §2: `editorial.post_missed` and `editorial.missed_limit_set` exist (default 21,600 s, bounds 60..604,800 s)
-  (`systems/posting/editorial/schedule`).
+  (`systems/posting/editorial/schedule`). `post_missed` is also told for a post that was handed over and then refused as too
+  late at sending; `posting_alerts` and `posting_content` fold it, and a person may schedule the post again.
 - §4: `drafting` and shared selector `posting.content` are built; `editorial.route_set` is folded by
   `posting_content` (`systems/posting/editorial/drafting`, `systems/posting/shared/posting_content`).
 - §6: `posting_system` wires `editorial`, `channels`, and `assist`, including `outcall.queue`, `posting_ask`,

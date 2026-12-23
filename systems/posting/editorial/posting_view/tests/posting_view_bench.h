@@ -78,7 +78,7 @@ void posting_view_bench_seed_cut(const uint8_t event_id[EDITORIAL_ID_BYTES], uin
 
 bool posting_view_bench_seed_owner(uint32_t person, const char *email);
 bool posting_view_bench_fold_summary(posting_view_bench *bench, const mail_waiting_for_posting *summary);
-const posting_view_state *posting_view_bench_state(void);
+const posting_facts_state *posting_view_bench_state(void);
 evtest_rc posting_view_bench_render(posting_view_bench *bench, const editorial_posting_answered *answer,
                                     const void *tail, uint32_t tail_len);
 uint32_t posting_view_bench_count(const posting_view_bench *bench, uint16_t kind);

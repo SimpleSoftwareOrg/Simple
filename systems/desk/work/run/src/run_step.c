@@ -234,6 +234,7 @@ void run_on_stop_wanted(const ev_view *view, const ev_head *head, const work_run
     if (state == NULL || state->active == 0u) return;
     if (!run_plan_stop_matches(state, event)) return;
     if (run_plan_submit_step(state)) {
+        if (event->reason == WORK_STOP_REQ_NOT_SENDABLE) return;
         spec.step_result = WORK_STEP_RES_UNKNOWN;
         spec.run_result = WORK_RESULT_UNKNOWN;
         spec.next_action = WORK_NEXT_PERSON;

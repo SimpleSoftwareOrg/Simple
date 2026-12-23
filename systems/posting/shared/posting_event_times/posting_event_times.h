@@ -29,6 +29,7 @@ typedef enum posting_event_phase {
 
 typedef struct posting_event_fact {
     const uint8_t *event_id;
+    uint64_t source_seq;
     int64_t time_us;
     int64_t end_utc;
     posting_event_fact_kind kind;
@@ -36,9 +37,9 @@ typedef struct posting_event_fact {
 
 typedef struct posting_event_row {
     uint8_t event_id[POSTING_EVENT_TIMES_ID_BYTES];
-    int64_t time_us[POSTING_EVENT_TIMES_KINDS];
+    uint64_t fact_seq[POSTING_EVENT_TIMES_KINDS];
     int64_t end_utc;
-    int64_t removed_us;
+    uint64_t removed_seq;
     uint8_t held;
     uint8_t has_removed;
     uint8_t used;
@@ -47,15 +48,16 @@ typedef struct posting_event_row {
 
 typedef struct posting_event_gone {
     uint8_t event_id[POSTING_EVENT_TIMES_ID_BYTES];
-    int64_t time_us;
+    uint64_t last_seq;
 } posting_event_gone;
 
 typedef struct posting_event_times {
     posting_event_row rows[POSTING_EVENT_TIMES_ROWS];
     posting_event_gone gone[POSTING_EVENT_TIMES_GONE];
     int64_t newest_us;
-    int64_t floor_us;
     int64_t leap_us;
+    uint64_t floor_seq;
+    uint64_t highest_seq;
     uint32_t gone_count;
     uint32_t refused;
     uint8_t has_newest;
@@ -63,13 +65,35 @@ typedef struct posting_event_times {
     uint8_t reserved[6];
 } posting_event_times;
 
+typedef struct posting_event_seat {
+    const uint8_t *event_id;
+    int64_t end_utc;
+    uint64_t order;
+    uint8_t has_core;
+    uint8_t is_pinned;
+    uint8_t reserved[6];
+} posting_event_seat;
+
+typedef posting_event_seat (*posting_event_seat_fn)(const void *state, uint32_t index);
+
+typedef struct posting_event_seats {
+    const void *state;
+    posting_event_seat_fn seat_at;
+    uint32_t count;
+    uint8_t reserved[4];
+} posting_event_seats;
+
+uint32_t posting_event_seats_free(const posting_event_times *times, const posting_event_seats *seats, const posting_event_fact *fact);
+
 void posting_event_times_see(posting_event_times *times, int64_t time_us);
+void posting_event_times_tick(posting_event_times *times, int64_t time_us);
 bool posting_event_times_is_late(const posting_event_times *times, int64_t time_us);
 int64_t posting_event_times_now(const posting_event_times *times);
 bool posting_event_times_is_news(const posting_event_times *times, const posting_event_fact *fact);
 bool posting_event_times_take(posting_event_times *times, const posting_event_fact *fact);
 bool posting_event_times_end(const posting_event_times *times, const uint8_t *event_id, int64_t *end_utc);
 posting_event_phase posting_event_times_phase(const posting_event_times *times, const uint8_t *event_id);
+bool posting_event_times_removed(const posting_event_times *times, const uint8_t *event_id);
 bool posting_event_times_holds(const posting_event_times *times, const uint8_t *event_id, posting_event_fact_kind kind);
 
 #endif

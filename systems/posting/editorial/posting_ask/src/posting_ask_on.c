@@ -2,6 +2,7 @@
 
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
+#include "systems/posting/editorial/posting_length/posting_length.h"
 
 enum { POSTING_ASK_COMPOSE_TOOL = 22 };
 
@@ -47,10 +48,14 @@ static bool load_facts(const ev_view *view, ev_out *out, posting_ask_run *run) {
         .pubs = posting_ask_read_pubs(view),
         .drafting = posting_ask_read_drafting(view),
         .rules = posting_ask_read_rules(view),
+        .content = posting_ask_read_content(view),
+        .schedule = posting_ask_read_schedule(view),
+        .week_batch = posting_ask_read_week_batch(view),
     };
     if (run->scratch == NULL || bytes < sizeof *run->scratch) return false;
     if (run->facts.access == NULL || run->facts.posts == NULL || run->facts.pubs == NULL) return false;
-    return run->facts.drafting != NULL && run->facts.rules != NULL;
+    if (run->facts.content == NULL || run->facts.schedule == NULL) return false;
+    return run->facts.drafting != NULL && run->facts.rules != NULL && run->facts.week_batch != NULL;
 }
 
 static bool is_read_action(uint8_t action) {
@@ -97,7 +102,7 @@ static void refuse_unread(const ev_view *view, const posting_ask_run *run, posti
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     core_str_t args = {.ptr = (const char *)tail, .len = tail_bytes};
     if (run->action == POSTING_TOOL_EDIT && tail != NULL && tail_bytes == run->call->args_bytes &&
-        posting_ask_edit_text_not_utf8(args, &work->arena)) {
+        posting_request_text_not_utf8(args, &work->arena)) {
         posting_ask_refuse(run, NULL, POSTING_OUTCOME_REFUSED, POSTING_REASON_INVALID_UTF8);
         return;
     }
@@ -120,17 +125,20 @@ static void dispatch_call(const ev_view *view, posting_ask_run *run, posting_ask
     run_known_tool(run);
 }
 
+static bool answered_elsewhere(uint16_t tool) {
+    if (tool >= EDITORIAL_SETUP_TOOL_FIRST && tool <= EDITORIAL_SETUP_TOOL_LAST) return true;
+    return tool == POSTING_ASK_COMPOSE_TOOL;
+}
+
 void posting_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
     posting_ask_work work;
     uint8_t action = POSTING_TOOL_UNKNOWN;
     posting_ask_run run;
-    (void)head;
-    if (view == NULL || event == NULL || out == NULL) return;
+    if (view == NULL || head == NULL || event == NULL || out == NULL) return;
     if (!ticket_valid(event) || !address_own(view, event)) return;
-    if (event->ticket.tool >= EDITORIAL_SETUP_TOOL_FIRST && event->ticket.tool <= EDITORIAL_SETUP_TOOL_LAST) return;
-    if (event->ticket.tool == POSTING_ASK_COMPOSE_TOOL) return;
-    if (tool_known(event->ticket.tool)) (void)posting_ask_narrow_u8(event->ticket.tool, &action);
-    run = (posting_ask_run){.call = event, .out = out, .action = action};
+    if (answered_elsewhere(event->ticket.tool)) return;
+    if (tool_known(event->ticket.tool)) (void)posting_values_narrow_u8(event->ticket.tool, &action);
+    run = (posting_ask_run){.call = event, .now_us = head->time_us, .out = out, .action = action};
     dispatch_call(view, &run, &work);
 }
 
@@ -155,7 +163,7 @@ static bool edit_blob_matches(const unsigned char *blob, uint32_t blob_bytes,
     return true;
 }
 
-static void copy_edit_identity(editorial_post_drafted *dst, const posts_entry *entry) {
+void posting_ask_copy_identity(editorial_post_drafted *dst, const posts_entry *entry) {
     memcpy(dst->post_id, entry->post_id, EDITORIAL_ID_BYTES);
     memcpy(dst->event_id, entry->event_id, EDITORIAL_ID_BYTES);
     dst->event_start_utc = entry->event_start_utc;
@@ -171,8 +179,10 @@ static void copy_edit_identity(editorial_post_drafted *dst, const posts_entry *e
 static void build_edit_req(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                            const posts_entry *entry, const char *text) {
     posts_draft_req *req = &run->scratch->draft_req;
+    approval_words_post post = posting_ask_words_post(run, entry);
     memset(req, 0, sizeof *req);
-    copy_edit_identity(&req->fact, entry);
+    posting_ask_copy_identity(&req->fact, entry);
+    req->fact.event_start_utc = approval_words_start(&post);
     req->fact.revision = event->revision;
     req->fact.editor = event->call.ticket.person;
     req->fact.text_bytes = event->text_bytes;
@@ -185,7 +195,7 @@ static void build_edit_req(const posting_ask_run *run, const editorial_posting_e
 _Static_assert(offsetof(editorial_draft_wanted, actor) == sizeof(editorial_post_drafted),
                "editorial_draft_wanted starts with editorial_post_drafted");
 
-static void pack_edit_wanted(editorial_draft_wanted *wanted, const editorial_post_drafted *fact) {
+void posting_ask_pack_edit(editorial_draft_wanted *wanted, const editorial_post_drafted *fact) {
     memset(wanted, 0, sizeof *wanted);
     memcpy(wanted, fact, sizeof *fact);
     wanted->actor = POSTS_ACTOR_PERSON;
@@ -196,17 +206,32 @@ static void emit_edit_ok(const posting_ask_run *run, const editorial_posting_edi
     editorial_draft_wanted wanted;
     unsigned char *tail;
     posting_ask_answer_spec spec;
-    pack_edit_wanted(&wanted, &run->scratch->draft_fact);
+    posting_ask_pack_edit(&wanted, &run->scratch->draft_fact);
     tail = posting_ask_emit_edit_wanted(run->out, &wanted, event->text_bytes);
     if (tail == NULL) return;
     if (event->text_bytes > 0) memcpy(tail, text, event->text_bytes);
     ev_commit(run->out);
-    posting_ask_format_hex(event->blob_hash, SHA256_BYTES, run->scratch->answer_tail);
+    posting_fields_format_hex(event->blob_hash, SHA256_BYTES, run->scratch->answer_tail);
     spec = (posting_ask_answer_spec){.post_id = event->post_id, .event_id = entry->event_id,
                                      .revision = event->revision, .count = event->text_bytes,
                                      .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED,
                                      .has_blob = 1u, .tail = run->scratch->answer_tail, .tail_bytes = 64u};
     posting_ask_emit_reply(run, &spec);
+}
+
+static bool caption_refused(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posts_draft_req *req = &run->scratch->draft_req;
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    if (!posting_length_caption_over(run->facts.content, &req->fact, req->text, &words)) return false;
+    posting_ask_refuse_saying(run, post_id, POSTING_REASON_TOO_LONG, &words);
+    return true;
+}
+
+static bool new_picture_refused(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    if (!approval_words_no_new_picture(&words, run->facts.content, post_id)) return false;
+    posting_ask_refuse_saying(run, post_id, POSTING_REASON_APPROVAL_REFUSED, &words);
+    return true;
 }
 
 void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,
@@ -216,7 +241,9 @@ void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
         return;
     }
+    if (event->has_images != 0 && new_picture_refused(run, event->post_id)) return;
     build_edit_req(run, event, entry, text);
+    if (caption_refused(run, event->post_id)) return;
     if (!posts_edit(run->facts.posts, &run->scratch->draft_req, &run->scratch->draft_fact, &run->scratch->rejected)) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, run->scratch->rejected.reason);
         return;

@@ -19,17 +19,14 @@ void schedule_init(schedule_state *state) {
 
 bool schedule_set_missed_limit(schedule_state *state, uint32_t limit_s) {
     if (state == NULL) return false;
-    if (limit_s < SCHEDULE_MISSED_MIN_S || limit_s > SCHEDULE_MISSED_MAX_S) return false;
+    if (!posting_missed_limit_valid(limit_s)) return false;
     state->missed_limit_s = limit_s;
     return true;
 }
 
 uint32_t schedule_missed_limit(const schedule_state *state) {
     if (state == NULL) return SCHEDULE_MISSED_DEFAULT_S;
-    if (state->missed_limit_s < SCHEDULE_MISSED_MIN_S || state->missed_limit_s > SCHEDULE_MISSED_MAX_S) {
-        return SCHEDULE_MISSED_DEFAULT_S;
-    }
-    return state->missed_limit_s;
+    return posting_missed_limit(state->missed_limit_s);
 }
 
 static bool fold_post_tailed(schedule_state *state, const ev_head *head, const unsigned char *bytes) {
@@ -137,12 +134,16 @@ bool schedule_fold(schedule_state *state, const ev_head *head, const void *paylo
 
 void schedule_fold_tick(schedule_state *state, const ev_head *head, const clock_tick *tick) {
     if (state == NULL || head == NULL || tick == NULL) return;
+    state->wake_s = 0u;
+    state->wake_s_pending = 0u;
     if (!ev_time_known(head)) return;
     state->last_tick_utc = schedule_time_us_to_utc(head->time_us);
     state->has_tick = 1u;
-    state->wake_s = 0u;
-    state->wake_s_pending = 0u;
     schedule_recompute_wake(state, state->last_tick_utc, true, tick->at_s);
+}
+
+static bool may_be_missed(const schedule_entry *entry) {
+    return entry->state == EDITORIAL_POST_SCHEDULED_STATE && entry->missed == 0;
 }
 
 bool schedule_mark_missed(schedule_state *state, const schedule_missed_item *item) {
@@ -150,7 +151,7 @@ bool schedule_mark_missed(schedule_state *state, const schedule_missed_item *ite
     if (state == NULL || item == NULL) return false;
     slot = schedule_find_post_slot(state, item->post_id);
     if (slot == SCHEDULE_NO_SLOT || state->entries[slot].revision != item->revision ||
-        state->entries[slot].channel != item->channel || !schedule_entry_waiting(&state->entries[slot])) {
+        state->entries[slot].channel != item->channel || !may_be_missed(&state->entries[slot])) {
         return false;
     }
     state->entries[slot].missed = 1u;
@@ -191,7 +192,7 @@ static bool request_allowed_for_entry(const schedule_entry *entry, const schedul
     if (entry->state == EDITORIAL_POST_APPROVED_STATE) return true;
     if (entry->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
     return request->actor == EDITORIAL_ORIGIN_PERSON && entry->channel == request->fact.channel &&
-           entry->fired == 0 && entry->missed == 0;
+           (entry->fired != SCHEDULE_FIRED || entry->missed != 0);
 }
 
 static void add_preview_time(schedule_slot_scan *scan, int64_t due_utc, int64_t now_utc, bool has_now) {
@@ -265,7 +266,7 @@ static bool is_due_candidate(const schedule_state *state, uint32_t slot, int64_t
     if (!schedule_entry_waiting(entry) || entry->due_utc > now_utc) return false;
     if (entry->channel == 0 || entry->channel > EDITORIAL_CHANNELS_MAX || entry->revision == 0) return false;
     if (!publications_key(entry->post_id, entry->revision, entry->channel, pub_id)) return false;
-    return schedule_find_fired_slot(state, pub_id) == SCHEDULE_NO_SLOT;
+    return entry->fired == SCHEDULE_FIRED_AGAIN || schedule_find_fired_slot(state, pub_id) == SCHEDULE_NO_SLOT;
 }
 
 static void emit_due_item(const schedule_state *state, const schedule_entry *entry, schedule_tick_result *result) {
@@ -283,13 +284,7 @@ static void emit_due_item(const schedule_state *state, const schedule_entry *ent
 }
 
 static void emit_missed_item(const schedule_entry *entry, schedule_tick_result *result) {
-    schedule_missed_item item;
-    memset(&item, 0, sizeof item);
-    memcpy(item.post_id, entry->post_id, EDITORIAL_ID_BYTES);
-    item.due_utc = entry->due_utc;
-    item.revision = entry->revision;
-    item.channel = entry->channel;
-    result->missed[result->missed_count] = item;
+    schedule_fill_missed(entry, &result->missed[result->missed_count]);
     result->missed_count += 1u;
 }
 
@@ -323,7 +318,7 @@ static void collect_due_batches(const schedule_state *state, int64_t now_utc, sc
     memset(missed_batch, 0, sizeof *missed_batch);
     for (uint32_t slot = 0; slot < count; slot++) {
         if (!is_due_candidate(state, slot, now_utc)) continue;
-        if (schedule_utc_diff(now_utc, state->entries[slot].due_utc) > limit_s) {
+        if (posting_missed_is_late(state->entries[slot].due_utc, now_utc, limit_s)) {
             insert_sorted_slot(missed_batch, state, slot);
         } else {
             insert_sorted_slot(due_batch, state, slot);

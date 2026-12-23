@@ -137,7 +137,7 @@ static void t_chan_setup_status_reports_success_failure_and_halt(ctest_t *test) 
                                             &(chan_setup_bench_call){.tool = 3u, .caller = 1u, .person = 1u,
                                                                      .args = "{\"channel\":1}"}), EVTEST_OK);
     CHECK_EQ_U64(test, chan_act_bench.reply_error, 0);
-    CHECK(test, strstr(chan_act_bench.reply_text, "ch=1 mode=api switch=on halted=yes why=authorization expired") != NULL);
+    CHECK(test, strstr(chan_act_bench.reply_text, "ch=1 mode=api switch=on halted=yes why=the key is wrong or has expired") != NULL);
     CHECK(test, strstr(chan_act_bench.reply_text, "ok_utc=1800000000 ok_id=post99") != NULL);
     CHECK(test, strstr(chan_act_bench.reply_text,
                        "fail_utc=1800000100 fail_class=content_refused fail_reason=refused fail_status=422") != NULL);

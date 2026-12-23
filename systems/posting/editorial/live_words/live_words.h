@@ -1,0 +1,20 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_LIVE_WORDS_LIVE_WORDS_H
+#define SYSTEMS_POSTING_EDITORIAL_LIVE_WORDS_LIVE_WORDS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
+
+typedef struct live_words_case {
+    uint8_t reason;
+    uint8_t post_state;
+    uint8_t can_edit;
+    uint8_t can_delete;
+} live_words_case;
+
+bool live_words_covers(uint8_t alert_kind, uint8_t reason);
+const char *live_words_action(const live_words_case *item);
+void live_words_do(posting_view_buf *buf, const live_words_case *item);
+
+#endif

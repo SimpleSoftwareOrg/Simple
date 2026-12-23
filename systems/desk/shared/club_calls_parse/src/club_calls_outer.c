@@ -43,11 +43,26 @@ uint8_t club_calls_classify_error(core_str_t text) {
         {"job_unknown", CLUB_VERDICT_JOB_UNKNOWN}, {"unknown_job", CLUB_VERDICT_JOB_UNKNOWN},
         {"not_found", CLUB_VERDICT_JOB_UNKNOWN}, {"job unknown", CLUB_VERDICT_JOB_UNKNOWN},
         {"not_allowed", CLUB_VERDICT_NOT_ALLOWED}, {"unauthorized", CLUB_VERDICT_NOT_ALLOWED},
-        {"not allowed", CLUB_VERDICT_NOT_ALLOWED}};
+        {"not allowed", CLUB_VERDICT_NOT_ALLOWED}, {"bad_content", CLUB_VERDICT_NOT_SENDABLE}};
     for (size_t index = 0u; index < sizeof rules / sizeof rules[0]; index++) {
         if (club_calls_contains_ci(text, rules[index].name)) return rules[index].code;
     }
     return CLUB_VERDICT_REFUSED;
+}
+
+uint8_t club_calls_refusal_why(core_str_t text) {
+    static const club_calls_key_row rules[] = {
+        {"the post was withdrawn", CLUB_WHY_WITHDRAWN}, {"the event was cancelled", CLUB_WHY_CANCELLED},
+        {"the event moved", CLUB_WHY_MOVED}, {"the event is gone", CLUB_WHY_EVENT_GONE},
+        {"the event is over", CLUB_WHY_EVENT_OVER}, {"the event is not public", CLUB_WHY_NOT_PUBLIC},
+        {"nobody has approved", CLUB_WHY_NOT_APPROVED}, {"changed after the approval", CLUB_WHY_CHANGED},
+        {"the channel is switched off", CLUB_WHY_CHANNEL_OFF}, {"already closed", CLUB_WHY_CLOSED},
+        {"not known here", CLUB_WHY_NOT_KNOWN}};
+    if (club_calls_classify_error(text) != CLUB_VERDICT_NOT_SENDABLE) return CLUB_WHY_NONE;
+    for (size_t index = 0u; index < sizeof rules / sizeof rules[0]; index++) {
+        if (club_calls_contains_ci(text, rules[index].name)) return rules[index].code;
+    }
+    return CLUB_WHY_OTHER;
 }
 
 static uint8_t club_calls_outer_key(uint8_t ctx, core_str_t key) {

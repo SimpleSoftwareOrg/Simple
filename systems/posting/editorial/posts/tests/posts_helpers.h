@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 
 extern posts_state test_state;
 
@@ -19,6 +20,7 @@ bool test_fold_fixed(uint16_t kind, const void *body, uint32_t body_len, uint64_
 bool test_fold_note(uint16_t kind, const void *body, uint32_t body_len, const char *note);
 
 bool test_seed_state(uint32_t number, uint8_t target_state, int64_t time_us, uint64_t seq);
+bool test_approval_hash(const uint8_t content[EDITORIAL_HASH_BYTES], uint8_t out[EDITORIAL_HASH_BYTES]);
 posts_approve_req test_approve_req(uint32_t number, uint32_t revision, uint32_t person, uint16_t cut_mask);
 posts_reject_req test_reject_req(uint32_t number, uint32_t revision, uint8_t actor, const char *note);
 posts_withdraw_req test_withdraw_req(uint32_t number, uint32_t revision, uint8_t actor, const char *note);

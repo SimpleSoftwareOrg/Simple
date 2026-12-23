@@ -1,0 +1,163 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/shared/posting_book/posting_book.h"
+
+enum { BOOK_TEST_APPROVED = 3, BOOK_TEST_LIVE = 3 };
+
+static posting_book_post book_test_posts[POSTING_BOOK_POSTS];
+static posting_book_pub book_test_pubs[POSTING_BOOK_PUBS];
+static uint8_t book_test_id[POSTING_BOOK_ID_BYTES];
+
+static const uint8_t *book_test_id_of(uint32_t number) {
+    memset(book_test_id, 0, sizeof book_test_id);
+    memcpy(book_test_id, &number, sizeof number);
+    book_test_id[15] = 1;
+    return book_test_id;
+}
+
+static void book_test_fill(void) {
+    memset(book_test_posts, 0, sizeof book_test_posts);
+    memset(book_test_pubs, 0, sizeof book_test_pubs);
+    for (uint32_t slot = 0; slot < POSTING_BOOK_POSTS; slot++) {
+        memcpy(book_test_posts[slot].post_id, book_test_id_of(slot), POSTING_BOOK_ID_BYTES);
+        memcpy(book_test_pubs[slot].pub_id, book_test_id_of(slot), POSTING_BOOK_ID_BYTES);
+        memcpy(book_test_pubs[slot].post_id, book_test_id_of(slot), POSTING_BOOK_ID_BYTES);
+        book_test_posts[slot].order = 1000u - slot;
+        book_test_pubs[slot].final_order = 1000u - slot;
+        book_test_posts[slot].state = BOOK_TEST_APPROVED;
+        book_test_pubs[slot].state = BOOK_TEST_LIVE;
+        book_test_posts[slot].used = 1;
+        book_test_pubs[slot].used = 1;
+        book_test_pubs[slot].is_final = 1;
+    }
+}
+
+static uint32_t book_test_new_post(void) {
+    return posting_book_place_post(book_test_posts, book_test_pubs, book_test_id_of(9999));
+}
+
+static uint32_t book_test_new_pub(void) {
+    return posting_book_place_pub(book_test_pubs, book_test_id_of(9999));
+}
+
+static void t_book_keeps_a_known_row_and_takes_a_free_one(ctest_t *test) {
+    book_test_fill();
+    CHECK_EQ_U64(test, posting_book_place_post(book_test_posts, book_test_pubs, book_test_id_of(7)), 7);
+    CHECK_EQ_U64(test, posting_book_place_pub(book_test_pubs, book_test_id_of(8)), 8);
+    CHECK(test, posting_book_find_post(book_test_posts, book_test_id_of(9999)) >= POSTING_BOOK_POSTS);
+    CHECK(test, posting_book_find_pub(book_test_pubs, book_test_id_of(9999)) >= POSTING_BOOK_PUBS);
+    book_test_posts[60].used = 0;
+    book_test_pubs[61].used = 0;
+    CHECK_EQ_U64(test, book_test_new_post(), 60);
+    CHECK_EQ_U64(test, book_test_new_pub(), 61);
+}
+
+static void t_book_gives_the_oldest_ended_post_away_first(ctest_t *test) {
+    static const uint8_t over[3] = {POSTING_BOOK_POST_STALE, POSTING_BOOK_POST_REJECTED, POSTING_BOOK_POST_WITHDRAWN};
+    for (uint32_t index = 0; index < 3u; index++) {
+        book_test_fill();
+        CHECK_EQ_U64(test, book_test_new_post(), 127);
+        book_test_posts[30].state = over[index];
+        book_test_posts[40].state = over[index];
+        CHECK_EQ_U64(test, book_test_new_post(), 40);
+        book_test_pubs[40].is_final = 0;
+        CHECK_EQ_U64(test, book_test_new_post(), 30);
+    }
+    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) book_test_pubs[slot].is_final = 0;
+    CHECK(test, book_test_new_post() >= POSTING_BOOK_POSTS);
+}
+
+static void t_book_gives_the_oldest_failed_send_away_first(ctest_t *test) {
+    book_test_fill();
+    CHECK_EQ_U64(test, book_test_new_pub(), 127);
+    book_test_pubs[20].state = POSTING_BOOK_PUB_FAILED;
+    book_test_pubs[21].state = POSTING_BOOK_PUB_FAILED;
+    CHECK_EQ_U64(test, book_test_new_pub(), 21);
+    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) book_test_pubs[slot].is_final = 0;
+    CHECK(test, book_test_new_pub() >= POSTING_BOOK_PUBS);
+}
+
+static void t_book_a_new_revision_keeps_what_is_online(ctest_t *test) {
+    posting_book_post *post = &book_test_posts[5];
+    book_test_fill();
+    post->is_live = 1;
+    post->live_picture = 1;
+    post->earlier_why = 7;
+    post->button_known = 1;
+    post->text_bytes = 9;
+    posting_book_start_revision(post, book_test_id_of(5));
+    CHECK_EQ_U64(test, post->older_live, 1);
+    CHECK_EQ_U64(test, (uint64_t)post->live_picture + post->button_known, 2);
+    CHECK_EQ_U64(test, post->earlier_why, 7);
+    CHECK_EQ_U64(test, (uint64_t)post->is_live + post->text_bytes + post->used, 0);
+    book_test_fill();
+    post->is_live = 1;
+    posting_book_start_revision(post, book_test_id_of(6));
+    CHECK_EQ_U64(test, post->older_live, 0);
+}
+
+static void t_book_finds_a_post_only_with_its_revision(ctest_t *test) {
+    book_test_fill();
+    book_test_posts[12].revision = 3;
+    CHECK_EQ_U64(test, posting_book_find_revision(book_test_posts, book_test_id_of(12), 3), 12);
+    CHECK(test, posting_book_find_revision(book_test_posts, book_test_id_of(12), 2) >= POSTING_BOOK_POSTS);
+    CHECK(test, posting_book_find_revision(book_test_posts, book_test_id_of(9999), 0) >= POSTING_BOOK_POSTS);
+}
+
+static void t_book_counts_what_is_used_and_final(ctest_t *test) {
+    posting_book_counts counts;
+    book_test_fill();
+    book_test_posts[1].used = 0;
+    book_test_pubs[1].used = 0;
+    book_test_pubs[2].is_final = 0;
+    counts = posting_book_count(book_test_posts, book_test_pubs);
+    CHECK_EQ_U64(test, counts.posts_used, 127);
+    CHECK_EQ_U64(test, counts.pubs_used, 127);
+    CHECK_EQ_U64(test, counts.pubs_final, 126);
+}
+
+static void t_book_notes_which_revision_is_online(ctest_t *test) {
+    posting_book_pub *pub = &book_test_pubs[4];
+    book_test_fill();
+    book_test_posts[4].revision = 2;
+    pub->has_picture = 1;
+    pub->revision = 1;
+    posting_book_note_live(book_test_posts, pub);
+    CHECK_EQ_U64(test, book_test_posts[4].older_live, 1);
+    CHECK_EQ_U64(test, book_test_posts[4].is_live, 0);
+    CHECK_EQ_U64(test, book_test_posts[4].live_picture, 1);
+    pub->revision = 2;
+    posting_book_note_live(book_test_posts, pub);
+    CHECK_EQ_U64(test, book_test_posts[4].is_live, 1);
+    book_test_posts[4].older_live = 2;
+    pub->revision = 1;
+    posting_book_note_live(book_test_posts, pub);
+    CHECK_EQ_U64(test, book_test_posts[4].older_live, 2);
+}
+
+static void t_book_a_number_replaces_the_whole_old_one(ctest_t *test) {
+    posting_book_pub *pub = &book_test_pubs[4];
+    char number[POSTING_BOOK_REMOTE_ID_MAX + 1];
+    memset(number, '7', sizeof number);
+    book_test_fill();
+    posting_book_set_number(pub, number, POSTING_BOOK_REMOTE_ID_MAX);
+    CHECK_EQ_U64(test, pub->remote_id_bytes, POSTING_BOOK_REMOTE_ID_MAX);
+    posting_book_set_number(pub, number, POSTING_BOOK_REMOTE_ID_MAX + 1u);
+    CHECK_EQ_U64(test, pub->remote_id_bytes, POSTING_BOOK_REMOTE_ID_MAX);
+    posting_book_set_number(pub, "42", 2);
+    CHECK_EQ_U64(test, pub->remote_id_bytes, 2);
+    CHECK(test, memcmp(pub->remote_id, "42", 3) == 0);
+    posting_book_set_number(pub, NULL, 0);
+    CHECK_EQ_U64(test, (uint64_t)pub->remote_id_bytes + (uint64_t)(pub->remote_id[0] != 0), 0);
+}
+
+CTEST_SUITE("posting_book",
+            {"keeps_a_known_row_and_takes_a_free_one", t_book_keeps_a_known_row_and_takes_a_free_one},
+            {"gives_the_oldest_ended_post_away_first", t_book_gives_the_oldest_ended_post_away_first},
+            {"gives_the_oldest_failed_send_away_first", t_book_gives_the_oldest_failed_send_away_first},
+            {"a_new_revision_keeps_what_is_online", t_book_a_new_revision_keeps_what_is_online},
+            {"finds_a_post_only_with_its_revision", t_book_finds_a_post_only_with_its_revision},
+            {"counts_what_is_used_and_final", t_book_counts_what_is_used_and_final},
+            {"notes_which_revision_is_online", t_book_notes_which_revision_is_online},
+            {"a_number_replaces_the_whole_old_one", t_book_a_number_replaces_the_whole_old_one})

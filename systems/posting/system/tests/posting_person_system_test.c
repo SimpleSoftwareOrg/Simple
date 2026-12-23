@@ -8,6 +8,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
+#include "systems/posting/system/tests/posting_bench_approval.h"
 
 static posting_bench person_bench;
 static char person_buf[2048];
@@ -196,6 +197,9 @@ static void posting_person_check_replay(ctest_t *test, int64_t first_us) {
     CHECK(test, posting_bench_alerts(&person_bench) != NULL);
     memcpy(&person_before, posting_bench_alerts(&person_bench), sizeof person_before);
     CHECK(test, posting_bench_restart(&person_bench));
+    CHECK(test, posting_bench_alerts(&person_bench)->has_started != 0);
+    person_before.has_started = 1u;
+    person_before.started_us = posting_bench_alerts(&person_bench)->started_us;
     CHECK_EQ_MEM(test, &person_before, sizeof person_before, posting_bench_alerts(&person_bench),
                  sizeof person_before);
 }
@@ -243,20 +247,14 @@ static evstep_rc posting_person_draft_chan7(posting_bench *bench, uint32_t num, 
                               (uint32_t)(sizeof req + text_len));
 }
 
-static evstep_rc posting_person_approve_chan7(posting_bench *bench, uint32_t num, const char *text) {
+static evstep_rc posting_person_approve_chan7(posting_bench *bench, uint32_t num) {
     editorial_approve_wanted req;
-    posts_content_ref ref;
     memset(&req, 0, sizeof req);
-    memset(&ref, 0, sizeof ref);
     posting_bench_id(req.post_id, 0x10u, num);
     req.revision = 1u;
     req.person = 20u;
     req.actor = EDITORIAL_ORIGIN_PERSON;
-    ref.text = text;
-    ref.text_bytes = (uint16_t)strlen(text);
-    ref.lang[0] = 'e';
-    ref.lang[1] = 'n';
-    if (!posts_content_hash(&ref, req.content_hash)) return EVSTEP_ARG;
+    if (!posting_bench_approval_hash(bench, req.post_id, req.content_hash)) return EVSTEP_ARG;
     return posting_bench_step(bench, EDITORIAL_APPROVE_WANTED, &req, sizeof req);
 }
 
@@ -267,7 +265,7 @@ static void t_held_week_batch_and_desk_alert_both_show(ctest_t *test) {
     posting_person_week_rule(test);
     CHECK_EQ_I64(test, posting_person_draft_chan7(&person_bench, 31u, "Held weekly post"), EVSTEP_DONE);
     CHECK_EQ_I64(test, posting_person_draft_chan7(&person_bench, 32u, "Blocking weekly draft"), EVSTEP_DONE);
-    CHECK_EQ_I64(test, posting_person_approve_chan7(&person_bench, 31u, "Held weekly post"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_person_approve_chan7(&person_bench, 31u), EVSTEP_DONE);
     posting_person_call_tool(test, POSTING_TOOL_WAITING_ALL, 10u, "{}");
     CHECK(test, strstr(person_buf, "held_batches count=1") != NULL);
     CHECK(test, strstr(person_buf, "needs_person site=23 reason=sign-in needed") != NULL);

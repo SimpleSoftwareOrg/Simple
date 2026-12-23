@@ -1,0 +1,92 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pagetree",
+    srcs = [
+        "src/pagetree_cover.c",
+        "src/pagetree_item.c",
+        "src/pagetree_name.c",
+        "src/pagetree_num.c",
+        "src/pagetree_parse.c",
+        "src/pagetree_phrase.c",
+        "src/pagetree_query.c",
+        "src/pagetree_text.c",
+        "src/pagetree_url.c",
+    ],
+    headers = [
+        "pagetree.h",
+        "src/pagetree_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/deskplan/address:address",
+        "//lib/fmt/deskplan/names:names",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "pagetree_parse_test",
+    srcs = ["tests/pagetree_parse_test.c"],
+    deps = [
+        ":pagetree",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "pagetree_query_test",
+    srcs = ["tests/pagetree_query_test.c"],
+    deps = [
+        ":pagetree",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "pagetree_url_test",
+    srcs = ["tests/pagetree_url_test.c"],
+    deps = [
+        ":pagetree",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "pagetree_round2_test",
+    srcs = ["tests/pagetree_round2_test.c"],
+    deps = [
+        ":pagetree",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "pagetree_round3_test",
+    srcs = ["tests/pagetree_round3_test.c"],
+    deps = [
+        ":pagetree",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "pagetree_reader_fuzz",
+    srcs = ["tests/pagetree_reader_fuzz.c"],
+    deps = [
+        ":pagetree",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "pagetree_url_fuzz",
+    srcs = ["tests/pagetree_url_fuzz.c"],
+    deps = [
+        ":pagetree",
+        "//lib/base/core:core",
+    ],
+)

@@ -1,0 +1,76 @@
+#include <string.h>
+
+#include "systems/posting/editorial/approval_words/approval_words.h"
+
+static const char *way_to_correct(const approval_words_case *item) {
+    if (item->found->can_edit == 0) {
+        return " To correct it, change it by hand in the channel, or call withdraw, then edit, approve and schedule to send a new one.";
+    }
+    if (item->state == EDITORIAL_POST_DRAFT) return " To correct it, approve this new text.";
+    if (item->state == EDITORIAL_POST_APPROVED_STATE || item->state == EDITORIAL_POST_SCHEDULED_STATE) {
+        return " To correct it, call withdraw, then edit, approve and schedule: it goes out as a new post.";
+    }
+    return " To correct it, call edit, then approve.";
+}
+
+void approval_words_online(posting_view_buf *buf, const approval_words_case *item) {
+    if (item->why == POSTING_APPROVAL_EVENT_CANCELLED || item->why == POSTING_APPROVAL_EVENT_GONE) {
+        posting_view_buf_cstr(buf, " If it should not stay online, call withdraw to take it down.");
+        return;
+    }
+    posting_view_buf_cstr(buf, " Nothing has to be done unless the text online is wrong.");
+    posting_view_buf_cstr(buf, way_to_correct(item));
+}
+
+static const char *new_picture_way(const posting_content_approval *found) {
+    return found->older_live == POSTING_CONTENT_LIVE_KEPT ? "write a new post with compose" : "withdraw the post and send it as a new one";
+}
+
+void approval_words_picture_stays(posting_view_buf *buf, const posting_content_state *content,
+                                  const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_content_approval found;
+    if (!posting_content_approval_of(content, post_id, &found) || found.edits_live == 0) return;
+    if (found.live_picture == 0 && found.picture_count == 0) return;
+    posting_view_buf_cstr(buf, "picture: stays as it is online");
+    if (found.live_picture == 0) posting_view_buf_cstr(buf, " (none)");
+    posting_view_buf_cstr(buf, ": this channel cannot change the picture of a live post.");
+    if (found.picture_count > 0) posting_view_buf_cstr(buf, " The pictures named below are not sent.");
+    posting_view_buf_cstr(buf, " To replace the picture too, ");
+    posting_view_buf_cstr(buf, new_picture_way(&found));
+    posting_view_buf_cstr(buf, ".\n");
+}
+
+bool approval_words_no_new_picture(posting_view_buf *buf, const posting_content_state *content,
+                                   const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_content_approval found;
+    if (!posting_content_approval_of(content, post_id, &found) || found.can_edit == 0) return false;
+    if (found.is_live == 0 && found.older_live == 0) return false;
+    posting_view_buf_cstr(buf, "Refused: this post is live, and this channel cannot change the picture of a live post. Leave images out, or ");
+    posting_view_buf_cstr(buf, new_picture_way(&found));
+    posting_view_buf_cstr(buf, ".");
+    return true;
+}
+
+static const posting_content_post *row_of(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    for (uint32_t index = 0; index < POSTING_CONTENT_POSTS_CAP; index++) {
+        const posting_content_post *post = &content->posts[index];
+        if (post->used != 0 && memcmp(post->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return post;
+    }
+    return NULL;
+}
+
+bool approval_words_picture_too_long(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posting_content_post *post = row_of(content, post_id);
+    posting_pictures_list list;
+    if (post == NULL || post->image_count > EDITORIAL_IMAGES_MAX) return false;
+    list = posting_content_pictures_of(content, post->event_id);
+    for (uint32_t index = 0; index < post->image_count; index++) {
+        const char *slot = post->images + (size_t)index * EDITORIAL_IMAGE_NAME_BYTES;
+        core_str_t name = {.ptr = slot, .len = posting_pictures_name_bytes(slot)};
+        posting_content_picture picture = {.event_id = post->event_id, .channel = post->channel, .stored = posting_pictures_pick(list, name)};
+        posting_route_address address;
+        if (!posting_pictures_under_base(posting_content_image_base(content), picture.stored)) continue;
+        if (!posting_content_picture_out(content, &picture, &address)) return true;
+    }
+    return false;
+}

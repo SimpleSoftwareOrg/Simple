@@ -12,7 +12,7 @@ Tool indices live at `8..11` directly after `desk_setup`'s `3..7` (`desk_ask` us
 | Index | Tool | Action | Purpose |
 |---:|---|---|---|
 | 8 | `posting_manual_list` | `manual_list` | Lists waiting manual packs oldest first (max 16 per page, no text). |
-| 9 | `posting_manual_pack` | `manual_pack` | Returns approved text by blob reference, images, checklist, site name, and due time. |
+| 9 | `posting_manual_pack` | `manual_pack` | Returns approved text by blob reference, images, checklist, site name, and due time. Refuses with `bad_content` when the approval no longer holds or a picture is missing its address. |
 | 10 | `posting_manual_posted` | `manual_posted` | Records a live `https://` URL and emits `assist.manual_link_recorded`. |
 | 11 | `posting_manual_skip` | `manual_skip` | Closes an open pack with `close_reason` `1..5` and emits `assist.manual_closed`. |
 

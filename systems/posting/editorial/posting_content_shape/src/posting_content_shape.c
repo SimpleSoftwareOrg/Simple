@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/posting/editorial/posting_content_shape/posting_content_shape.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 
 static uint8_t language_of(const char lang[EDITORIAL_LANG_BYTES]) {
@@ -39,8 +40,8 @@ static void fill_post_event(const posting_content_state *state, const posting_co
         dest->name = (core_str_t){src->name, src->name_len};
     }
     if (src->has_core != 0) {
-        const editorial_rule_zone_set *zone = state->has_zone != 0 ? &state->zone : NULL;
-        (void)pc_utc_to_local_date(zone, src->start_utc, &dest->start_local);
+        posting_zone_setting zone = pc_zone_setting(state->has_zone != 0 ? &state->zone : NULL);
+        (void)posting_zone_local_date(&zone, src->start_utc, &dest->start_local);
     }
     dest->djs = (core_str_t){src->djs, src->djs_bytes};
     dest->description_en = (core_str_t){src->description_en, src->description_en_bytes};
@@ -93,9 +94,13 @@ static void fill_limits(const posting_content_post *post, const posting_content_
     add_variants(post, limits);
 }
 
+static bool shaped_url_fits(const posting_content_state *state, const post_image_choice *image) {
+    return posting_pictures_under_base(posting_content_image_base(state), (core_str_t){.ptr = image->url, .len = image->url_len});
+}
+
 static void filter_shaped_urls(const posting_content_state *state, post_image_choice *images, uint8_t count) {
     for (uint8_t idx = 0; idx < count; idx++) {
-        if (!pc_url_matches_base(state, images[idx].url, images[idx].url_len)) {
+        if (!shaped_url_fits(state, &images[idx])) {
             memset(images[idx].url, 0, sizeof images[idx].url);
             images[idx].url_len = 0;
         }

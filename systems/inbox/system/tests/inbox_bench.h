@@ -212,6 +212,7 @@ const outcall_calls *inbox_bench_outcall(const inbox_bench *bench);
 const outcall_blobs *inbox_bench_outcall_blobs(const inbox_bench *bench);
 
 bool inbox_bench_seed_owner(inbox_bench *bench, const char *email);
+bool inbox_bench_seed_owners(inbox_bench *bench, const char *first, const char *second);
 bool inbox_bench_add_person(inbox_bench *bench, uint32_t person, const char *name, const char *email);
 bool inbox_bench_remove_person(inbox_bench *bench, uint32_t person);
 bool inbox_bench_grant(inbox_bench *bench, uint32_t person, const uint8_t thread_id[MAIL_ID_BYTES],
