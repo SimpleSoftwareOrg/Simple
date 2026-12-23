@@ -35,6 +35,12 @@ static const char render_cut_head[] = "> [cut: ";
 static const char render_cut_tail[] = " more bytes of the issue text]\n";
 static const char render_done[] = "\n## Done when\n\nThe task is done when every item below holds:\n\n";
 static const char render_rules[] = "\n## The repository's rules\n\nAGENTS.md at that commit, quoted. Follow these rules:\n\n";
+static const char render_note_head[] =
+    "\n## What to do now\n\n"
+    "An earlier run has worked on this issue. Its patch is already applied in /work/repo and staged; `git diff --cached` shows it.\n"
+    "A reader has read it and says:\n\n";
+static const char render_note_tail[] =
+    "\nDo what the note asks. Keep the rest of the patch as it is. The list under \"Done when\" still holds.\n";
 static const char render_rest[] =
     "\n## How to work\n\n"
     "- Change only what the task needs. Keep to the rules above.\n"
@@ -128,6 +134,13 @@ static void put_steps(brief_writer *writer, uint32_t step_limit) {
     brief_put_text(writer, render_steps_tail);
 }
 
+static void put_note(brief_writer *writer, const brief_input *input) {
+    if (input->note == NULL) return;
+    brief_put_text(writer, render_note_head);
+    brief_quote(writer, input->note, input->note_len);
+    brief_put_text(writer, render_note_tail);
+}
+
 static void put_all(brief_writer *writer, const brief_input *input, const render_plan *plan) {
     put_head(writer, input);
     put_card(writer, input->card);
@@ -136,6 +149,7 @@ static void put_all(brief_writer *writer, const brief_input *input, const render
     (void)brief_items(writer, input->card->body, &plan->done);
     brief_put_text(writer, render_rules);
     brief_quote(writer, input->rules, input->rules_len);
+    put_note(writer, input);
     brief_put_text(writer, render_rest);
     put_time(writer, input->wall_limit_ms);
     put_steps(writer, input->step_limit);
@@ -193,9 +207,16 @@ static uint8_t check(const brief_input *input, render_plan *plan) {
     return input->rules_len > BRIEF_RULES_MAX ? BRIEF_BAD_RULES : BRIEF_OK;
 }
 
+static bool note_ok(const brief_input *input) {
+    if (input->note == NULL) return input->note_len == 0u;
+    if (input->note_len > BRIEF_NOTE_MAX) return false;
+    return brief_shows(input->note, input->note_len);
+}
+
 static bool usable(const brief_input *input) {
     if (input == NULL || input->card == NULL || input->base == NULL) return false;
-    return input->rules != NULL || input->rules_len == 0u;
+    if (input->rules == NULL && input->rules_len != 0u) return false;
+    return note_ok(input);
 }
 
 static uint8_t card_gate(const brief_input *input) {
