@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/pub_follow/src/pub_follow_internal.h"
+#include "systems/posting/editorial/sent_place/sent_place.h"
 
 static uint32_t pub_follow_u32(size_t value) {
     uint32_t out = 0;
@@ -14,15 +15,6 @@ static uint16_t pub_follow_u16(size_t value) {
     uint16_t out = 0;
     if (value <= UINT16_MAX) memcpy(&out, &value, sizeof out);
     return out;
-}
-
-static bool pub_follow_flag_set(const ev_view *view, uint8_t channel, uint16_t flag) {
-    const posting_content_state *content = pub_follow_read_content(view);
-    const posting_content_channel *slot;
-    if (content == NULL || channel < 1 || channel > EDITORIAL_CHANNELS_MAX) return false;
-    slot = &content->channels[channel - 1u];
-    if (slot->has_desc == 0 || slot->desc.mode != EDITORIAL_MODE_API) return false;
-    return (slot->desc.flags & flag) != 0;
 }
 
 static bool pub_follow_is_going_down(const pub_follow_state *follow, const publications_record *record) {
@@ -258,11 +250,12 @@ static void pub_follow_emit_approved_alert(ev_out *out, const ev_view *view, con
 static void pub_follow_handle_edit_approved(const ev_view *view, ev_out *out, uint32_t revision,
                                             const publications_record *old) {
     const publications_book *book = pub_follow_read_publications(view);
+    const posting_content_state *content = pub_follow_read_content(view);
     core_str_t remote = publications_remote_id(book, old);
     core_str_t url = publications_url(book, old);
     uint8_t new_pub_id[EDITORIAL_ID_BYTES];
     if (remote.len > 0 && remote.len <= EDITORIAL_PUB_FOLLOW_REMOTE_MAX && remote.ptr != NULL &&
-        pub_follow_flag_set(view, old->channel, EDITORIAL_CHAN_CAN_EDIT)) {
+        sent_place_channel_can(content, old->channel, EDITORIAL_CHAN_CAN_EDIT) && sent_place_holds(&(sent_place_source){.content = content}, old)) {
         if (!pub_follow_emit_edit_request(out, revision, old, remote)) return;
         if (publications_key(old->post_id, revision, old->channel, new_pub_id))
             (void)pub_follow_emit_address_for(out, new_pub_id, old->channel, url);

@@ -246,6 +246,56 @@ static bool pagetree_parse_url(core_str_t url, pagetree_url_parts *out) {
     return true;
 }
 
+bool pagetree_link_valid(core_str_t address) {
+    core_str_t rest = {NULL, 0u};
+    bool is_https = false;
+    if (!pagetree_url_bytes_clean(address) || !pagetree_strip_scheme(address, &is_https, &rest)) {
+        return false;
+    }
+    const char *slash = memchr(rest.ptr, '/', rest.len);
+    core_str_t host = slash == NULL ? rest : (core_str_t){rest.ptr, (size_t)(slash - rest.ptr)};
+    if (!pagetree_host_valid(host) || rest.len - host.len > (size_t)PAGETREE_LINK_PATH_MAX) {
+        return false;
+    }
+    return memchr(rest.ptr, '?', rest.len) == NULL && memchr(rest.ptr, '#', rest.len) == NULL;
+}
+
+static bool pagetree_host_listed(const pagetree_host_list *hosts, core_str_t host) {
+    if (hosts == NULL || hosts->count > (size_t)PAGETREE_FRAME_HOSTS_MAX) {
+        return false;
+    }
+    for (size_t index = 0u; index < hosts->count; index++) {
+        if (core_str_eq(hosts->hosts[index], host)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool pagetree_prefix_usable(core_str_t prefix) {
+    return pagetree_url_bytes_clean(prefix) && prefix.ptr[0] == '/' && memchr(prefix.ptr, '?', prefix.len) == NULL &&
+           memchr(prefix.ptr, '#', prefix.len) == NULL;
+}
+
+pagetree_link_status pagetree_link_leads(const pagetree_doc *doc, uint32_t index, const pagetree_host_list *hosts,
+                                         core_str_t path) {
+    pagetree_url_parts parts;
+    if (!pagetree_doc_usable(doc) || index >= doc->item_count || !doc->items[index].has_to) {
+        return PAGETREE_LINK_NO_ADDRESS;
+    }
+    const pagetree_item *item = &doc->items[index];
+    if (!pagetree_parse_url((core_str_t){doc->text_pool + item->to_offset, item->to_len}, &parts)) {
+        return PAGETREE_LINK_NO_ADDRESS;
+    }
+    if (!pagetree_host_listed(hosts, parts.host)) {
+        return PAGETREE_LINK_OTHER_HOST;
+    }
+    if (!pagetree_prefix_usable(path) || !deskaddress_path_matches(parts.path, path)) {
+        return PAGETREE_LINK_OTHER_PATH;
+    }
+    return PAGETREE_LINK_YES;
+}
+
 bool pagetree_url_host_is(core_str_t url, core_str_t host) {
     pagetree_url_parts parts;
     if (!pagetree_host_valid(host)) {
@@ -259,10 +309,7 @@ bool pagetree_url_host_is(core_str_t url, core_str_t host) {
 
 bool pagetree_url_path_starts(core_str_t url, core_str_t prefix) {
     pagetree_url_parts parts;
-    if (!pagetree_url_bytes_clean(prefix) || prefix.ptr[0] != '/') {
-        return false;
-    }
-    if (memchr(prefix.ptr, '?', prefix.len) != NULL || memchr(prefix.ptr, '#', prefix.len) != NULL) {
+    if (!pagetree_prefix_usable(prefix)) {
         return false;
     }
     if (!pagetree_parse_url(url, &parts)) {

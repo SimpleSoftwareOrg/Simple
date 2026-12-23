@@ -78,5 +78,6 @@ void deskproxy_kit_v4(uint32_t word);
 deskproxy_verdict deskproxy_kit_serve(void);
 bool deskproxy_kit_said(const deskproxy_kit_end *end, const char *text);
 bool deskproxy_kit_refused(const char *line);
+bool deskproxy_kit_left_unanswered(const char *line);
 
 #endif

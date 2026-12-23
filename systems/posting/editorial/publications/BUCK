@@ -9,6 +9,7 @@ c_library(
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/editorial/pub_fields:pub_fields",
     ],
     exported_deps = [
         "//lib/base/core:core",

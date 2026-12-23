@@ -25,7 +25,7 @@ assertions in `chan_sync` keep both equal to the editorial catalog constants.
   its id up to 31 bytes and moves to publish, wait results schedule a retry or hold, unknown halts an
   unauthorized channel and schedules a listing check, a refused key halts the channel and
   keeps the item queued, other terminal results free it. A refusal of our own (HTTP status 0 with `CONTENT_REFUSED` or
-  `NOT_CONFIGURED`) leaves the failure streak as it is. A new post that is live or may be out sets `last_post_utc`. A
+  `NOT_CONFIGURED`) and a refused edit or deletion leave the failure streak as it is. A new post that is live or may be out sets `last_post_utc`. A
   `QUEUE_BUSY` with a zero publication id and no call is the room signal: it clears that `no_room` bit and starts the 60 s hold.
 - `chan_sync_item_set_stage`: sets stage, step, operation and resets call, wait, fresh, checks and retry count.
 
@@ -43,4 +43,5 @@ assertions in `chan_sync` keep both equal to the editorial catalog constants.
 - `chan_sync_fold.h`: public fold declarations and included type headers.
 - `src/chan_sync_fold.c`: the folds and their helper functions.
 - `tests/chan_sync_fold_test.c`: direct tests of every fold function.
+- `tests/chan_sync_fold_refused_test.c`: a refused edit or deletion never counts towards a halt, a refused post does.
 - `tests/chan_sync_fold_fuzz.c`: fuzz target over arbitrary event and tail bytes.

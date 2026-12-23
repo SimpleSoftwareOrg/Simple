@@ -69,7 +69,7 @@ static void t_alert_words_a_changed_event_is_shown_not_deleted(ctest_t *test) {
     CHECK_EQ_STR(test, action.name, "show");
     CHECK_EQ_U64(test, action.arg, POSTING_ALERT_ARG_POST);
     CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_EVENT), "the event of a live post changed");
-    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_EVENT_HIDDEN + 1u), "unknown");
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_ATTENTION_MAX + 1u), "unknown");
 }
 
 static void t_alert_words_a_failed_renewal_counts_as_a_halted_channel(ctest_t *test) {
@@ -93,12 +93,24 @@ static void t_alert_words_a_lost_answer_names_the_step_that_settles_it(ctest_t *
 }
 
 static void t_alert_words_being_online_answers_a_wait_but_no_change(ctest_t *test) {
-    for (uint8_t reason = 1u; reason <= POSTING_ALERT_REASON_EVENT_HIDDEN; reason++) {
+    for (uint8_t reason = 1u; reason <= POSTING_ALERT_REASON_ATTENTION_MAX; reason++) {
         bool is_story = reason == POSTING_ALERT_REASON_NO_IMAGE || reason == POSTING_ALERT_REASON_MANY_IMAGES;
         CHECK_EQ_U64(test, posting_alerts_stays_while_online(POSTING_ALERT_PUB_ATTENTION, reason), !is_story);
         CHECK(test, posting_alerts_stays_while_online(POSTING_ALERT_UNKNOWN_GAVE_UP, reason));
         CHECK(test, !posting_alerts_stays_while_online(POSTING_ALERT_PUB_WAIT, reason));
     }
+}
+
+static void t_alert_words_a_refusal_says_what_is_still_online(ctest_t *test) {
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_DELETE_REFUSED),
+                 "still online, to be deleted there by hand: the channel refused to delete it");
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_CHANGE_REFUSED),
+                 "the channel refused to change it: the old text is still online, unless the message is gone");
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_PLACE_MOVED),
+                 "still online, to be deleted there by hand: this channel has another destination since it went out");
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_CANNOT_DELETE),
+                 "still online: Simple has deleted nothing, delete it there by hand; this channel can no longer delete");
+    CHECK_EQ_STR(test, posting_alerts_action(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_DELETE_REFUSED, true).name, "withdraw");
 }
 
 CTEST_SUITE("alert_words",
@@ -112,4 +124,5 @@ CTEST_SUITE("alert_words",
             {"only_a_desk_job_is_for_information", t_alert_words_only_a_desk_job_is_for_information},
             {"a_changed_event_is_shown_not_deleted", t_alert_words_a_changed_event_is_shown_not_deleted},
             {"a_changed_address_asks_for_an_edit", t_alert_words_a_changed_address_asks_for_an_edit},
-            {"a_failed_renewal_counts_as_a_halted_channel", t_alert_words_a_failed_renewal_counts_as_a_halted_channel})
+            {"a_failed_renewal_counts_as_a_halted_channel", t_alert_words_a_failed_renewal_counts_as_a_halted_channel},
+            {"a_refusal_says_what_is_still_online", t_alert_words_a_refusal_says_what_is_still_online})

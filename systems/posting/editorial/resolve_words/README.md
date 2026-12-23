@@ -13,9 +13,11 @@ module; the caller fills `resolve_words_case`. `posting_ask` uses it for `resolv
 | `resolve_words_left` | That the publication is closed, and how to post it later |
 | `resolve_words_blocked`, `resolve_words_settle` | Why another action has to wait, with the `pub_id` for `resolve` |
 | `resolve_words_change_lost`, `resolve_words_deletion_lost` | Why a new text has to wait for a lost change or a lost deletion |
-| `resolve_words_nothing_deleted` | The answer of a `withdraw` that only closed a message on the word of the person |
+| `resolve_words_put_deletion` | The answer of a `withdraw`: a deletion still runs, is asked once more, is not asked because the destination changed, or a message was only closed on the word of the person |
 | `resolve_words_close_first`, `resolve_words_give_up` | What is left when the post cannot be sent again |
 | `resolve_words_refuse` | One sentence for each `RESOLVE_WORDS_NO_*` |
+
+With `is_refused` the case is a change the channel refused: `ask` and `online` then speak of a correction by hand.
 
 At most `RESOLVE_WORDS_TEXT_MAX` bytes of the post's text are shown, cut between characters, with control bytes as spaces.
 

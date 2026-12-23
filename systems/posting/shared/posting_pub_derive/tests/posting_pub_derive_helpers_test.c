@@ -66,6 +66,9 @@ static const struct pub_derive_test_move_case pub_derive_test_move_cases[] = {
     {4u, 1u, 0u, 6u, 1u, 0u, 2u},
     {4u, 1u, 0u, 6u, 3u, 0u, 3u},
     {4u, 1u, 0u, 2u, 1u, 0u, 4u},
+    {4u, 1u, 0u, 3u, 2u, 0u, 0u},
+    {4u, 1u, 0u, 3u, 1u, 1u, 4u},
+    {4u, 2u, 0u, 3u, 2u, 0u, 4u},
     {5u, 1u, 0u, 3u, 1u, 0u, 0u},
     {5u, 1u, 0u, 3u, 2u, 0u, 0u},
     {5u, 1u, 0u, 3u, 3u, 0u, 2u},
@@ -243,7 +246,15 @@ static void t_pub_derive_posting_pub_check_move_step_maps_record(ctest_t *test) 
                               sizeof pub_derive_test_move_cases / sizeof pub_derive_test_move_cases[0]);
 }
 
+static void t_pub_derive_a_failed_first_post_is_no_change(ctest_t *test) {
+    publications_record record = {.state = 4u, .mode = 1u};
+    CHECK_EQ_U64(test, posting_pub_check_move_step(&record, 3u, 2u, 0u), 0);
+    record.due_utc = 1800000000;
+    CHECK_EQ_U64(test, posting_pub_check_move_step(&record, 3u, 2u, 0u), 4);
+}
+
 CTEST_SUITE("posting_pub_derive_helpers",
+            {"a_failed_first_post_is_no_change", t_pub_derive_a_failed_first_post_is_no_change},
             {"posting_pub_pending_remote_len_edges", t_pub_derive_posting_pub_pending_remote_len_edges},
             {"posting_pub_fill_chan_live_copies_tail_and_url",
              t_pub_derive_posting_pub_fill_chan_live_copies_tail_and_url},

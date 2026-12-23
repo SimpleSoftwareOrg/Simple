@@ -80,16 +80,19 @@ static const char *const WAIT_REASONS[6] = {
     "none", "manual channel", "the channel's answer was lost; the post may be online", "login or challenge", "auth failed", "desk content"
 };
 
-static const char *const ATTENTION_REASONS[POSTING_ALERT_REASON_EVENT_HIDDEN + 1] = {
+static const char *const ATTENTION_REASONS[POSTING_ALERT_REASON_ATTENTION_MAX + 1] = {
     "none", "old post remains live; remove it by hand", "old post remains live; remove it by hand",
     "old post remains live; remove it by hand", "old post remains live; remove it by hand",
-    "old post remains live; remove it by hand", "old post remains live; automatic removal failed; remove by hand",
+    "old post remains live; remove it by hand", "still online, to be deleted there by hand: the channel refused to delete it",
     "story has no image", "story has many images",
     "the address behind the button of a live post changed; edit and approve it",
     "the event of a live post changed",
     "the event was removed from the calendar; its post is still online",
     "the event was cancelled; its post is still online",
-    "the event is hidden in the calendar; its post is still online"
+    "the event is hidden in the calendar; its post is still online",
+    "the channel refused to change it: the old text is still online, unless the message is gone",
+    "still online, to be deleted there by hand: this channel has another destination since it went out",
+    "still online: Simple has deleted nothing, delete it there by hand; this channel can no longer delete"
 };
 
 static const char *const DESK_STOP_REASONS[12] = {
@@ -147,7 +150,7 @@ const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason) {
     if (kind == POSTING_ALERT_PUB_WAIT) return ranged_reason(reason, WAIT_REASONS, 5u, "unknown");
     if (kind == POSTING_ALERT_CHANNEL_HALTED) return channel_reason_text(reason);
     if (kind == POSTING_ALERT_REFRESH_FAILED) return posting_renew_word(reason);
-    if (kind == POSTING_ALERT_PUB_ATTENTION) return ranged_reason(reason, ATTENTION_REASONS, POSTING_ALERT_REASON_EVENT_HIDDEN, "unknown");
+    if (kind == POSTING_ALERT_PUB_ATTENTION) return ranged_reason(reason, ATTENTION_REASONS, POSTING_ALERT_REASON_ATTENTION_MAX, "unknown");
     if (kind == POSTING_ALERT_DESK_STOPPED) return ranged_reason(reason, DESK_STOP_REASONS, 11u, "unknown");
     if (kind == 0 || kind > POSTING_ALERT_MAX) return "unknown";
     return KINDS[kind].reason;

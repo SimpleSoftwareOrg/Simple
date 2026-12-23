@@ -48,7 +48,8 @@ typedef struct pub_follow_action {
     uint8_t reason;
     int64_t changed_us;
     uint16_t remote_id_bytes;
-    uint8_t reserved[6];
+    uint8_t asked_again;
+    uint8_t reserved[5];
 } pub_follow_action;
 
 typedef struct pub_follow_mark {
@@ -89,6 +90,12 @@ const pub_follow_action *pub_follow_action_for_old(const pub_follow_state *state
 const publications_record *pub_follow_open_loss(const pub_follow_state *state, const publications_book *book,
                                                 const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool pub_follow_waits_for_a_person(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+const publications_record *pub_follow_open_refusal(const pub_follow_state *state, const publications_book *book,
+                                                   const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool pub_follow_deletion_refused(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+bool pub_follow_may_ask_again(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+bool pub_follow_deletion_waits(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+bool pub_follow_change_refused(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 bool pub_follow_deletion_lost(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 const pub_follow_mark *pub_follow_mark_for(const pub_follow_state *state,
                                            const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);

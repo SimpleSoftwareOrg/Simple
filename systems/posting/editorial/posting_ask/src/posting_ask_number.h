@@ -14,6 +14,5 @@ typedef struct posting_ask_number_wish {
 } posting_ask_number_wish;
 
 resolve_words_no posting_ask_number_of(const posting_ask_run *run, const posting_ask_number_wish *wish, message_number *dest);
-bool posting_ask_number_has_place(const posting_ask_run *run, const publications_record *record);
 
 #endif
