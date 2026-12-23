@@ -13,6 +13,7 @@ a2ui_view_rc_t run_screen_data(const uiscreens_draw *draw, const run_screen_sigh
 bool run_screen_can(const run_screen_sight *sight, uint8_t verb);
 void run_screen_put_member(json_writer_t *writer, const char *key, core_str_t value);
 void run_screen_put_patch(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words);
+void run_screen_put_other(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words);
 void run_screen_put_earlier(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words);
 
 #endif

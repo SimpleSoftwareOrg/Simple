@@ -8,7 +8,7 @@
 #include "systems/factory_work/run/run_screen/tests/look_golden.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { OUT_BYTES = 65536, SHORT_STATE = 7, DATA_MOST = 32768, SHARE_MOST = 3988, PATH_FILL = 240, ROWS_FULL = 8, FIRST_ISSUE = 99999900 };
+enum { OUT_BYTES = 65536, SHORT_STATE = 7, DATA_MOST = 32768, SHARE_MOST = 4013, PATH_FILL = 240, ROWS_FULL = 8, FIRST_ISSUE = 99999900 };
 
 enum { OLDER_RUN = 990 };
 
@@ -25,7 +25,7 @@ static const char IDLE_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,\"sto"
     "pping\":false,\"asking\":false,\"run\":\"\",\"phase\":\"\",\"time\":\"\",\"facts\":\"\",\"why\":\"\",\"answer\":"
     "\"\",\"listing\":\"No run yet: choose an issue and press Start. Open issues listed: 0.\",\"issues\":[],\"result"
-    "\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"patch\":{}}}}\n"
+    "\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
@@ -37,7 +37,7 @@ static const char PREPARING_DATA[] =
     "ping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Preparing\",\"time\":\"0 s\",\"facts\":\"Issue #576 README"
     ": name the licence, 0 tokens\",\"why\":\"\",\"answer\":\"\",\"listing\":\"One run is at "
     "work. The form and the open issues come back here when it has ended.\",\"issues\":[],\""
-    "result\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"patch\":{}}}}\n"
+    "result\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
@@ -50,7 +50,7 @@ static const char RUNNING_DATA[] =
     ": name the licence, 0 tokens\",\"why\":\"\",\"answer\":\"Start was refused: ano"
     "ther run is going.\",\"listing\":\"One run is at work. "
     "The form and the open issues come back here when it has ended.\",\"issues\":[],\"resu"
-    "lt\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"patch\":{}}}}\n"
+    "lt\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
@@ -63,7 +63,7 @@ static const char READY_DATA[] =
     ": name the licence, 0 tokens\",\"why\":\"\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"n\":\"576\",\"t\":\"R"
     "EADME: name the licence\"},{\"n\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, patch che"
     "ck passed, with a report\",\"pull\":\"\",\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":\"A +20 -2 docs/b.md"
-    "\"},{\"t\":\"(1 more)\"}],\"earlier\":[],\"patch\":{}}}}\n"
+    "\"},{\"t\":\"(1 more)\"}],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":true}}\n"
@@ -77,7 +77,7 @@ static const char REFUSED_DATA[] =
     "Discard removes the files of this run.\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"n"
     "\":\"576\",\"t\":\"README: name the licence\"},{\"n\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files"
     ", +120 -4, patch check failed, with a report\",\"pull\":\"\",\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":"
-    "\"A +20 -2 docs/b.md\"},{\"t\":\"(1 more)\"}],\"earlier\":[],\"patch\":{}}}}\n"
+    "\"A +20 -2 docs/b.md\"},{\"t\":\"(1 more)\"}],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":true}}\n"
@@ -92,7 +92,7 @@ static const char PUBLISHED_DATA[] =
     "licence\"},{\"n\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, patch check passed, with "
     "a report\",\"pull\":\"Pull request #812 open, 28 of 31 checks passed: https://github.com/SimpleSoftwareOrg/jui/p"
     "ull/812\",\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":\"A +20 -2 docs/b.md\"},{\"t\":\"(1 more)\"}],\"earl"
-    "ier\":[],\"patch\":{}}}}\n"
+    "ier\":[],\"other\":[],\"stop\":\"Stop\",\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":true}}\n"
@@ -239,10 +239,10 @@ static void t_a_refused_start_shows_without_a_run(ctest_t *test) {
 
 static bool toned(const char *tone, const char *start) {
     const char *phase = emits(&look_kit_sight) ? strstr(core_buf_cstr(&out), "\"child\":\"run_facts\",\"variant\":\"") : NULL;
-    const char *button = strstr(core_buf_cstr(&out), "\"message\":\"Another run is going\"}],\"variant\":\"");
+    const char *button = strstr(core_buf_cstr(&out), "\"message\":\"No place is free for another run\"}],\"variant\":\"");
     if (phase == NULL || button == NULL) return false;
     phase += strlen("\"child\":\"run_facts\",\"variant\":\"");
-    button += strlen("\"message\":\"Another run is going\"}],\"variant\":\"");
+    button += strlen("\"message\":\"No place is free for another run\"}],\"variant\":\"");
     return strncmp(phase, tone, strlen(tone)) == 0 && strncmp(button, start, strlen(start)) == 0;
 }
 

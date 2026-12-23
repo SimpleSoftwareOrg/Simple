@@ -32,5 +32,8 @@ bool run_screen_patch_publish(const run_screen_sight *sight);
 bool run_screen_patch_named(const run_screen_sight *sight);
 bool run_screen_patch_noted(const run_screen_sight *sight);
 bool run_screen_full(const run_screen_sight *sight);
+const run_ledger_row *run_screen_other(const run_screen_sight *sight);
+void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row);
+void run_screen_say_stop_label(core_buf_t *into, const run_screen_sight *sight);
 
 #endif

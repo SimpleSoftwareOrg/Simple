@@ -21,6 +21,7 @@ static const run_screen_act run_screen_acts[] = {
 uint32_t run_screen_earlier(const run_screen_sight *sight) {
     const run_ledger_row *newest = run_screen_row(sight);
     uint32_t others = newest == NULL ? 0u : sight->ledger->used - 1u;
+    if (run_screen_other(sight) != NULL) others--;
     return others < RUN_SCREEN_EARLIER_MAX ? others : RUN_SCREEN_EARLIER_MAX;
 }
 
@@ -39,10 +40,12 @@ static void keep(run_screen_picks *picks, const run_ledger_row *row, bool ready)
     picks->count++;
 }
 
-static void pick(run_screen_picks *picks, const run_ledger_book *ledger, bool ready) {
+static void pick(run_screen_picks *picks, const run_screen_sight *sight, bool ready) {
+    const run_ledger_book *ledger = sight->ledger;
+    const run_ledger_row *other = run_screen_other(sight);
     for (uint32_t place = ledger->used - 1u; place > 0u; place--) {
         const run_ledger_row *row = &ledger->rows[place - 1u];
-        if (run_ledger_can(row, RUN_VERB_PUBLISH) != ready) continue;
+        if (row == other || run_ledger_can(row, RUN_VERB_PUBLISH) != ready) continue;
         keep(picks, row, ready);
     }
 }
@@ -50,8 +53,8 @@ static void pick(run_screen_picks *picks, const run_ledger_book *ledger, bool re
 static run_screen_picks picks_of(const run_screen_sight *sight) {
     run_screen_picks picks = {.count = 0};
     if (run_screen_earlier(sight) == 0u) return picks;
-    pick(&picks, sight->ledger, true);
-    pick(&picks, sight->ledger, false);
+    pick(&picks, sight, true);
+    pick(&picks, sight, false);
     return picks;
 }
 

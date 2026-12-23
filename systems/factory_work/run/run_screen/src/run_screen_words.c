@@ -22,6 +22,8 @@ static const char *const run_screen_unfinished[RUN_ENDING_KINDS] = {
     "", "factory was restarted", "agent was stopped", "agent crashed", "agent ran out of time", "model's limit is reached", "agent failed", "", "",
 };
 
+static const char run_screen_stopped_word[] = "Stopping";
+
 static const char run_screen_again[] = " Retry starts the issue again, Discard removes the files of this run.";
 
 static const char *const run_screen_stages[] = {"the run", "writing the brief", "cloning", "the run", "collecting the result",
@@ -97,7 +99,7 @@ static const char *phase_words(const run_screen_sight *sight, const run_ledger_r
     if (row->phase > RUN_PHASE_DISCARDED) return "";
     if (ending != RUN_ENDING_NONE) return run_screen_endings[ending];
     if (run_ledger_freed(row)) return freed_words(row);
-    return run_screen_stopping(sight) ? "Stopping" : run_screen_phases[row->phase];
+    return run_screen_stopping(sight) ? run_screen_stopped_word : run_screen_phases[row->phase];
 }
 
 static void put_unfinished(core_buf_t *into, const run_ledger_row *row, const char *joint) {
@@ -110,6 +112,27 @@ static void put_unfinished(core_buf_t *into, const run_ledger_row *row, const ch
 void run_screen_put_state(core_buf_t *into, const run_ledger_row *row) {
     run_words_put(into, phase_words(NULL, row));
     put_unfinished(into, row, ", ");
+}
+
+static const char *state_of_other(const run_ledger_row *row) {
+    if (row->halt != RUN_HALT_NONE && row->phase != RUN_PHASE_HARVESTING) return run_screen_stopped_word;
+    return phase_words(NULL, row);
+}
+
+void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
+    run_words_count(into, "Run ", row->run_id, ", ");
+    run_words_count(into, "issue #", row->issue, ": ");
+    run_words_put(into, state_of_other(row));
+    run_words_put(into, ", ");
+    run_words_span(into, run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us));
+    run_words_put(into, ", its log is not shown");
+}
+
+void run_screen_say_stop_label(core_buf_t *into, const run_screen_sight *sight) {
+    const run_ledger_row *row = run_screen_row(sight);
+    run_words_put(into, "Stop");
+    if (row == NULL || !run_ledger_works(row) || run_screen_other(sight) == NULL) return;
+    run_words_count(into, " run ", row->run_id, "");
 }
 
 void run_screen_say_run(core_buf_t *into, const run_screen_sight *sight) {
@@ -218,13 +241,30 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     say_undiscarded(into, row);
 }
 
+static void say_refusal(core_buf_t *into, const run_screen_sight *sight) {
+    const run_view *screen = sight->screen;
+    if (screen->verb == RUN_VERB_STOP && screen->answer == RUN_ANSWER_WRONG_STATE) {
+        run_words_put(into, "that run has already ended");
+        return;
+    }
+    if (screen->answer == RUN_ANSWER_BUSY && run_ledger_working_on(sight->ledger, screen->refused_issue) != NULL) {
+        run_words_count(into, "issue #", screen->refused_issue, " is being worked on already");
+        return;
+    }
+    if (screen->answer == RUN_ANSWER_BUSY && run_ledger_working(sight->ledger) >= RUN_RUNS_MAX) {
+        run_words_put(into, "two runs are going");
+        return;
+    }
+    run_words_put(into, run_screen_answers[screen->answer]);
+}
+
 void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight) {
     const run_view *screen = sight == NULL ? NULL : sight->screen;
     if (screen == NULL || screen->answer <= RUN_ANSWER_TAKEN || screen->answer > RUN_ANSWER_UNREAD) return;
     if (screen->verb == 0u || screen->verb > RUN_VERB_ISSUES) return;
     run_words_put(into, run_screen_verbs[screen->verb]);
     run_words_put(into, " was refused: ");
-    run_words_put(into, run_screen_answers[screen->answer]);
+    say_refusal(into, sight);
     run_words_put(into, ".");
 }
 

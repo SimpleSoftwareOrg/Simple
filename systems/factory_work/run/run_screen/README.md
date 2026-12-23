@@ -37,7 +37,7 @@ that a later chunk continues is shown up to the end of its first chunk only.
 ## The look (`run_screen_look.h`)
 
 `run_screen_render` draws surface `run` (basic catalog) from a `run_screen_sight`: the states of `run.screen`, `run.ledger` and
-`run.issues`, each of which may be NULL. The run on screen is the newest of the ledger, which is also the one the buttons mean.
+`run.issues`, each of which may be NULL. The run on screen is the newest of the ledger, which is also the one the card's buttons mean. Start, the issue list and Retry are off only while every place is taken (`run_ledger_limit`).
 `RUN_SCREEN_COMPS`, `_PROPS`, `_DATA` and `_TEXT` are the room a surface needs.
 
 The components and their fixed properties are the table of `../run_parts`.
@@ -54,6 +54,7 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"n", "t"}`) |
 | The run: its state as a coloured heading, its time, issue with its title (at most 80 bytes; 40 in "Earlier runs") and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
+| A second run at work (the run that works and is not the card's): one row above the card with its state, time and its own Stop, "Stop run N"; its log is not shown. The row stays, without its Stop, until a new run is the card's, so the card does not move under the pointer. While both work the card's button says "Stop run N" too | `/other`: `{"t", "stop": [{"run"}]}`, `/stop` |
 | Stop, Publish, Patch, Agent says, Retry, Discard: only those that can be pressed now, and no row without one | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
 | Earlier runs: 5 of the runs other than the newest, first those that can be published, then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
 | Patch, on the card | `/can/patch` |

@@ -306,10 +306,28 @@ static void t_earlier_runs_leave_room_too(ctest_t *test) {
     leaves_room_for_the_log(test);
 }
 
+static void t_a_second_working_run_leaves_room_too(ctest_t *test) {
+    static run_ledger_row one;
+    one = *open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
+    for (uint32_t index = 0; index < RUN_LEDGER_ROWS; index++) {
+        look_kit_ledger.rows[index] = one;
+        look_kit_ledger.rows[index].run_id = INT64_MAX - RUN_LEDGER_ROWS + index;
+    }
+    look_kit_ledger.used = RUN_LEDGER_ROWS;
+    look_kit_ledger.limit = RUN_RUNS_MAX;
+    look_kit_ledger.rows[0].phase = RUN_PHASE_HARVESTING;
+    look_kit_view.run_id = look_kit_ledger.rows[RUN_LEDGER_ROWS - 1].run_id;
+    add_pull(&look_kit_ledger.rows[RUN_LEDGER_ROWS - 1]);
+    leaves_room_for_the_log(test);
+    look_kit_ledger.rows[RUN_LEDGER_ROWS - 1].phase = RUN_PHASE_RUNNING;
+    leaves_room_for_the_log(test);
+}
+
 CTEST_SUITE("run_room",
             {"a_patch_page_leaves_room_for_its_rows", t_a_patch_page_leaves_room_for_its_rows},
             {"every_answer_leaves_that_room", t_every_answer_leaves_that_room},
             {"every_end_of_a_run_leaves_that_room", t_every_end_of_a_run_leaves_that_room},
             {"every_refusal_leaves_that_room", t_every_refusal_leaves_that_room},
             {"earlier_runs_leave_room_too", t_earlier_runs_leave_room_too},
+            {"a_second_working_run_leaves_room_too", t_a_second_working_run_leaves_room_too},
             {"the_fullest_screen_leaves_room_for_the_log", t_the_fullest_screen_leaves_room_for_the_log})

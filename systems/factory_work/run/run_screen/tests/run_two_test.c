@@ -1,0 +1,200 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/base/core/str.h"
+#include "systems/factory_work/run/run_screen/src/run_screen_glue.h"
+#include "systems/factory_work/run/run_screen/tests/look_kit.h"
+
+enum { OLDER = 1000, MIDDLE = 1001, NEWEST = 1002, ENDED = 990, OTHER_ISSUE = 577, LAST_ISSUE = 578 };
+
+static a2ui_view_comp_t comps[RUN_SCREEN_COMPS];
+static a2ui_view_prop_t props[RUN_SCREEN_PROPS];
+static a2ui_view_data_t data[RUN_SCREEN_DATA];
+static char text[RUN_SCREEN_TEXT];
+static a2ui_view_surface_t surface;
+static a2ui_view_scratch_t scratch;
+
+static bool draw(void) {
+    a2ui_view_caps_t caps = {RUN_SCREEN_COMPS, RUN_SCREEN_PROPS, RUN_SCREEN_DATA, RUN_SCREEN_TEXT};
+    a2ui_view_mem_t mem = {comps, props, data, text};
+    uiscreens_draw request = {.state = &look_kit_sight, .bytes = sizeof look_kit_sight, .out = &surface, .scratch = &scratch};
+    (void)a2ui_view_init(&surface, &caps, &mem);
+    return run_screen_render(&request) == A2UI_VIEW_OK;
+}
+
+static char shown[RUN_SCREEN_WORDS_MAX * 2];
+
+static const char *value_of(const char *path) {
+    core_str_t found = core_str_from_cstr("none");
+    for (size_t index = 0; index < surface.data_count; index++) {
+        if (core_str_eq(surface.mem.data[index].path, core_str_from_cstr(path))) found = surface.mem.data[index].json;
+    }
+    size_t kept = found.len < sizeof shown ? found.len : sizeof shown - 1u;
+    memcpy(shown, found.ptr, kept);
+    shown[kept] = '\0';
+    return shown;
+}
+
+static bool holds(const char *whole, const char *part) {
+    return core_str_find(core_str_from_cstr(whole), core_str_from_cstr(part)) != CORE_NPOS;
+}
+
+static bool holds_str(core_str_t whole, const char *part) {
+    return core_str_find(whole, core_str_from_cstr(part)) != CORE_NPOS;
+}
+
+static core_str_t children_of(const char *component) {
+    for (size_t index = 0; index < surface.comp_count; index++) {
+        const a2ui_view_comp_t *comp = &surface.mem.comps[index];
+        if (!core_str_eq(comp->comp_id, core_str_from_cstr(component))) continue;
+        for (size_t each = 0; each < comp->prop_count; each++) {
+            const a2ui_view_prop_t *prop = &surface.mem.props[comp->prop_start + each];
+            if (core_str_eq(prop->key, core_str_from_cstr("children"))) return prop->json;
+        }
+    }
+    return core_str_from_cstr("none");
+}
+
+static run_ledger_row *add(uint64_t run_id, uint32_t issue, uint8_t phase) {
+    run_ledger_row *row = &look_kit_ledger.rows[look_kit_ledger.used];
+    *row = (run_ledger_row){.run_id = run_id, .issue = issue, .phase = phase, .asked_us = LOOK_KIT_SECOND};
+    look_kit_ledger.used++;
+    look_kit_view.run_id = run_id;
+    return row;
+}
+
+static void open_two(uint8_t older, uint8_t newest) {
+    (void)look_kit_open(RUN_PHASE_FREE);
+    look_kit_ledger.limit = RUN_RUNS_MAX;
+    look_kit_view.now_us = LOOK_KIT_SECOND;
+    (void)add(OLDER, LOOK_KIT_ISSUE, older);
+    (void)add(MIDDLE, OTHER_ISSUE, newest);
+}
+
+static void refuse(uint8_t verb, uint8_t answer, uint64_t run_id, uint32_t issue) {
+    ev_head head = {.time_us = LOOK_KIT_SECOND};
+    run_answered event = {.run_id = run_id, .issue = issue, .verb = verb, .answer = answer, .source = RUN_SOURCE_SCREEN};
+    run_screen_view_on_answered(&look_kit_view, &head, &event);
+}
+
+static void t_the_other_run_has_its_own_row_and_stop(ctest_t *test) {
+    open_two(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING);
+    CHECK(test, draw());
+    CHECK_EQ_STR(test, value_of("/other"), "[{\"t\":\"Run 1000, issue #576: Running, 0 s, its log is not shown\",\"stop\":[{\"run\":\"1000\"}]}]");
+    CHECK_EQ_STR(test, value_of("/stop"), "\"Stop run 1001\"");
+    CHECK(test, holds_str(children_of("run_page"), "\"run_other\",\"run_card\""));
+    CHECK_EQ_STR(test, value_of("/active"), "true");
+    CHECK_EQ_STR(test, value_of("/earlier"), "[]");
+    CHECK(test, holds(value_of("/listing"), "Two runs are at work. The form and the open issues come back here when one has ended."));
+}
+
+static void t_one_free_place_keeps_start_on(ctest_t *test) {
+    (void)look_kit_open(RUN_PHASE_RUNNING);
+    look_kit_ledger.limit = RUN_RUNS_MAX;
+    CHECK(test, draw());
+    CHECK_EQ_STR(test, value_of("/active"), "false");
+    CHECK_EQ_STR(test, value_of("/other"), "[]");
+    CHECK_EQ_STR(test, value_of("/stop"), "\"Stop\"");
+    CHECK(test, !holds_str(children_of("run_page"), "run_other"));
+    CHECK(test, holds_str(children_of("run_lists"), "run_issues"));
+}
+
+static void t_the_working_run_is_found_behind_ended_ones(ctest_t *test) {
+    open_two(RUN_PHASE_RUNNING, RUN_PHASE_READY);
+    (void)add(NEWEST, LAST_ISSUE, RUN_PHASE_FAILED);
+    CHECK(test, draw());
+    CHECK(test, holds(value_of("/other"), "Run 1000, issue #576: Running"));
+    CHECK_EQ_STR(test, value_of("/stop"), "\"Stop\"");
+    CHECK(test, holds(value_of("/earlier"), "1001"));
+    CHECK(test, !holds(value_of("/earlier"), "1000"));
+}
+
+static void t_the_row_says_the_state_as_the_card_does(ctest_t *test) {
+    open_two(RUN_PHASE_PREPARING, RUN_PHASE_RUNNING);
+    CHECK(test, draw() && holds(value_of("/other"), "issue #576: Preparing"));
+    look_kit_ledger.rows[0].halt = RUN_HALT_PERSON;
+    CHECK(test, draw() && holds(value_of("/other"), "issue #576: Stopping"));
+    CHECK(test, holds(value_of("/other"), "\"stop\":[]"));
+    look_kit_ledger.rows[0].halt = RUN_HALT_NONE;
+    look_kit_ledger.rows[0].phase = RUN_PHASE_HARVESTING;
+    CHECK(test, draw() && holds(value_of("/other"), "issue #576: Collecting the result"));
+    CHECK(test, holds(value_of("/other"), "\"stop\":[]"));
+}
+
+static void end(uint32_t place, uint8_t phase) {
+    look_kit_ledger.rows[place].phase = phase;
+    look_kit_ledger.rows[place].ended_us = 2 * LOOK_KIT_SECOND;
+}
+
+static void stays_above_the_card(ctest_t *test, const char *said) {
+    CHECK(test, draw() && holds(value_of("/other"), said));
+    CHECK(test, holds_str(children_of("run_page"), "\"run_other\",\"run_card\""));
+}
+
+static void t_the_row_stays_while_the_card_shows_its_neighbour(ctest_t *test) {
+    open_two(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING);
+    end(0, RUN_PHASE_FAILED);
+    stays_above_the_card(test, "Run 1000, issue #576: Failed");
+    CHECK(test, holds(value_of("/other"), "\"stop\":[]"));
+    end(1, RUN_PHASE_FAILED);
+    stays_above_the_card(test, "Run 1000, issue #576: Failed");
+}
+
+static void t_the_older_run_stays_when_it_ends_last(ctest_t *test) {
+    open_two(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING);
+    end(1, RUN_PHASE_FAILED);
+    stays_above_the_card(test, "Run 1000, issue #576: Running");
+    end(0, RUN_PHASE_FAILED);
+    stays_above_the_card(test, "Run 1000, issue #576: Failed");
+}
+
+static void t_a_run_that_had_ended_before_has_no_row(ctest_t *test) {
+    open_two(RUN_PHASE_FAILED, RUN_PHASE_RUNNING);
+    look_kit_ledger.rows[0].ended_us = LOOK_KIT_SECOND;
+    CHECK(test, draw());
+    CHECK_EQ_STR(test, value_of("/other"), "[]");
+}
+
+static void t_a_setting_back_at_one_keeps_both_rows(ctest_t *test) {
+    open_two(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING);
+    look_kit_ledger.limit = RUN_RUNS_DEFAULT;
+    CHECK(test, draw());
+    CHECK(test, holds(value_of("/other"), "\"stop\":[{\"run\":\"1000\"}]"));
+    CHECK_EQ_STR(test, value_of("/can/stop"), "true");
+    CHECK_EQ_STR(test, value_of("/stop"), "\"Stop run 1001\"");
+    CHECK_EQ_STR(test, value_of("/active"), "true");
+}
+
+static void t_a_refused_start_says_which_is_in_the_way(ctest_t *test) {
+    open_two(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING);
+    refuse(RUN_VERB_START, RUN_ANSWER_BUSY, OLDER, LOOK_KIT_ISSUE);
+    CHECK(test, draw());
+    CHECK_EQ_STR(test, value_of("/answer"), "\"Start was refused: issue #576 is being worked on already.\"");
+    refuse(RUN_VERB_START, RUN_ANSWER_BUSY, MIDDLE, LAST_ISSUE);
+    CHECK(test, draw());
+    CHECK_EQ_STR(test, value_of("/answer"), "\"Start was refused: two runs are going.\"");
+}
+
+static void t_a_stop_of_an_ended_run_says_so(ctest_t *test) {
+    open_two(RUN_PHASE_READY, RUN_PHASE_RUNNING);
+    refuse(RUN_VERB_STOP, RUN_ANSWER_WRONG_STATE, OLDER, LOOK_KIT_ISSUE);
+    CHECK(test, draw());
+    CHECK_EQ_STR(test, value_of("/answer"), "\"Stop was refused: that run has already ended.\"");
+    CHECK_EQ_U64(test, look_kit_view.stopping, 0u);
+    CHECK_EQ_STR(test, value_of("/can/stop"), "true");
+}
+
+CTEST_SUITE("run_two",
+            {"the_other_run_has_its_own_row_and_stop", t_the_other_run_has_its_own_row_and_stop},
+            {"one_free_place_keeps_start_on", t_one_free_place_keeps_start_on},
+            {"the_working_run_is_found_behind_ended_ones", t_the_working_run_is_found_behind_ended_ones},
+            {"the_row_says_the_state_as_the_card_does", t_the_row_says_the_state_as_the_card_does},
+            {"the_row_stays_while_the_card_shows_its_neighbour", t_the_row_stays_while_the_card_shows_its_neighbour},
+            {"the_older_run_stays_when_it_ends_last", t_the_older_run_stays_when_it_ends_last},
+            {"a_run_that_had_ended_before_has_no_row", t_a_run_that_had_ended_before_has_no_row},
+            {"a_setting_back_at_one_keeps_both_rows", t_a_setting_back_at_one_keeps_both_rows},
+            {"a_refused_start_says_which_is_in_the_way", t_a_refused_start_says_which_is_in_the_way},
+            {"a_stop_of_an_ended_run_says_so", t_a_stop_of_an_ended_run_says_so})

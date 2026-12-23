@@ -17,7 +17,7 @@ enum {
     RUN_SCREEN_ASK_S = 1,
     RUN_SCREEN_BEAT_S = 10,
     RUN_SCREEN_ROWS_MAX = 2048,
-    RUN_SCREEN_RESERVED = 5,
+    RUN_SCREEN_RESERVED = 1,
     RUN_SCREEN_PATCH_RESERVED = 5,
     RUN_SCREEN_PATCH_BYTES = 8152,
     RUN_SCREEN_VIEW_BYTES = 59608
@@ -74,6 +74,7 @@ typedef struct run_view {
     uint8_t answer;
     uint8_t verb;
     uint8_t reserved[RUN_SCREEN_RESERVED];
+    uint32_t refused_issue;
     char rows[RUN_SCREEN_ROWS_MAX];
     char text[RUN_OUTPUT_TEXT_MAX];
     run_screen_patch patch;

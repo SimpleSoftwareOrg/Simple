@@ -34,7 +34,7 @@ static const run_screen_prop run_start_props[] = {
     {"child", "\"run_start_label\""},
     {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"issue\":{\"@path\":\"/issue\"},"
                "\"minutes\":{\"@path\":\"/minutes\"},\"steps\":{\"@path\":\"/steps\"}}}}"},
-    {"@checks", "[{\"condition\":{\"@call\":\"not\",\"args\":{\"value\":{\"@path\":\"/active\"}}},\"message\":\"Another run is going\"}]"},
+    {"@checks", "[{\"condition\":{\"@call\":\"not\",\"args\":{\"value\":{\"@path\":\"/active\"}}},\"message\":\"No place is free for another run\"}]"},
 };
 static const run_screen_prop run_start_label_props[] = {
     {"text", "\"Start\""},
@@ -132,6 +132,27 @@ static const run_screen_prop earlier_retry_props[] = {
 static const run_screen_prop earlier_retry_label_props[] = {
     {"text", "\"Retry\""},
 };
+static const run_screen_prop run_other_props[] = {
+    {"children", "{\"path\":\"/other\",\"componentId\":\"other_row\"}"},
+};
+static const run_screen_prop other_row_props[] = {
+    {"align", "\"center\""},
+    {"children", "[\"other_text\",\"other_stops\",\"issue_end\"]"},
+};
+static const run_screen_prop other_text_props[] = {
+    {"text", "{\"@path\":\"t\"}"},
+    {"weight", "1"},
+};
+static const run_screen_prop other_stops_props[] = {
+    {"children", "{\"path\":\"stop\",\"componentId\":\"other_stop\"}"},
+};
+static const run_screen_prop other_stop_props[] = {
+    {"child", "\"other_stop_label\""},
+    {"action", "{\"event\":{\"name\":\"stop\",\"context\":{\"run\":{\"@path\":\"run\"}}}}"},
+};
+static const run_screen_prop other_stop_label_props[] = {
+    {"text", "{\"@call\":\"formatString\",\"args\":{\"value\":\"Stop run ${run}\"}}"},
+};
 static const run_screen_prop run_card_props[] = {
     {"child", "\"run_run\""},
 };
@@ -167,7 +188,7 @@ static const run_screen_prop run_stop_props[] = {
     {"@checks", "[{\"condition\":{\"@path\":\"/can/stop\"},\"message\":\"No run can be stopped now\"}]"},
 };
 static const run_screen_prop run_stop_label_props[] = {
-    {"text", "\"Stop\""},
+    {"text", "{\"@path\":\"/stop\"}"},
 };
 static const run_screen_prop run_publish_props[] = {
     {"child", "\"run_publish_label\""},
@@ -348,7 +369,13 @@ static const run_screen_part run_screen_parts[] = {
     {"earlier_retries", "Row", earlier_retries_props, sizeof earlier_retries_props / sizeof earlier_retries_props[0], RUN_SCREEN_FIXED},
     {"earlier_retry", "Button", earlier_retry_props, sizeof earlier_retry_props / sizeof earlier_retry_props[0], RUN_SCREEN_FIXED},
     {"earlier_retry_label", "Text", earlier_retry_label_props, sizeof earlier_retry_label_props / sizeof earlier_retry_label_props[0], RUN_SCREEN_FIXED},
-    {"run_card", "Card", run_card_props, sizeof run_card_props / sizeof run_card_props[0], RUN_SCREEN_LIVE_CARD},
+    {"run_other", "List", run_other_props, sizeof run_other_props / sizeof run_other_props[0], RUN_SCREEN_FIXED},
+    {"other_row", "Row", other_row_props, sizeof other_row_props / sizeof other_row_props[0], RUN_SCREEN_FIXED},
+    {"other_text", "Text", other_text_props, sizeof other_text_props / sizeof other_text_props[0], RUN_SCREEN_FIXED},
+    {"other_stops", "Row", other_stops_props, sizeof other_stops_props / sizeof other_stops_props[0], RUN_SCREEN_FIXED},
+    {"other_stop", "Button", other_stop_props, sizeof other_stop_props / sizeof other_stop_props[0], RUN_SCREEN_FIXED},
+    {"other_stop_label", "Text", other_stop_label_props, sizeof other_stop_label_props / sizeof other_stop_label_props[0], RUN_SCREEN_FIXED},
+        {"run_card", "Card", run_card_props, sizeof run_card_props / sizeof run_card_props[0], RUN_SCREEN_LIVE_CARD},
     {"run_run", "Column", NULL, 0, RUN_SCREEN_LIVE_RUN},
     {"run_status", "Timeline", run_status_props, sizeof run_status_props / sizeof run_status_props[0], RUN_SCREEN_FIXED},
     {"run_phase", "TimelineItem", run_phase_props, sizeof run_phase_props / sizeof run_phase_props[0], RUN_SCREEN_LIVE_TONE},
