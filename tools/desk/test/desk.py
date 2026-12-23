@@ -85,7 +85,9 @@ class Input:
         sign-in page, or when the reader is silent for any other reason: then nobody knows what the screen shows."""
         self.may_look(reader)
         try:
-            self.command("screendump", filename=path, format="png")
+            inside = os.path.abspath(self.folder) + "/screen.png"  # QEMU writes it and sees only the run folder
+            self.command("screendump", filename=inside, format="png")
+            os.replace(inside, path)
             self.may_look(reader)
         except BaseException:
             if os.path.exists(path):

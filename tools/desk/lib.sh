@@ -121,7 +121,7 @@ desk_running() { ! flock -n "$DESK_LOCK" true; }
 desk_folder_ours() { [ -O "$1" ] && [ -f "$1/$DESK_MARK" ]; }
 desk_folder_free() { [ ! -e "$1" ] || { [ -d "$1" ] && [ -O "$1" ] && [ -z "$(ls -A "$1")" ]; }; }
 
-desk_clear_sockets() { local name; for name in "${DESK_SOCKETS[@]}"; do rm -f "$1/$name"; done; rm -f "$1/qemu.pid"; }
+desk_clear_sockets() { local name; for name in "${DESK_SOCKETS[@]}"; do rm -f "$1/$name"; done; rm -f "$1/qemu.pid" "$1/inner.pid"; }
 
 # desk_tidy FOLDER: only while no guest runs. Another start may have the desk already, and then the sockets are its own.
 desk_tidy() { (exec 9> "$DESK_LOCK"; flock -n 9 || exit 0; desk_clear_sockets "$1"); }
