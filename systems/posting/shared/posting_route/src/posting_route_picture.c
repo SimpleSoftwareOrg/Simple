@@ -53,6 +53,22 @@ static bool put_address(posting_route_address *dest, core_str_t part) {
     return true;
 }
 
+static size_t path_place(core_str_t prefix) {
+    size_t star = 0;
+    if (prefix.len > 0 && prefix.ptr[prefix.len - 1u] == '/') return prefix.len;
+    while (star < prefix.len && prefix.ptr[star] != '*') star += 1u;
+    return star;
+}
+
+static bool put_path(posting_route_address *dest, core_str_t prefix, core_str_t path) {
+    size_t star = path_place(prefix);
+    size_t end = path_end(path);
+    size_t after = star < prefix.len ? star + 1u : star;
+    return put_address(dest, (core_str_t){prefix.ptr, star}) && put_address(dest, (core_str_t){path.ptr, end}) &&
+           put_address(dest, (core_str_t){prefix.ptr + after, prefix.len - after}) &&
+           put_address(dest, (core_str_t){path.ptr + end, path.len - end});
+}
+
 static bool put_with_prefix(posting_route_address *dest, const posting_route_picture *picture, core_str_t prefix) {
     core_str_t stored = picture->stored;
     size_t start = picture->base.len;
@@ -62,7 +78,7 @@ static bool put_with_prefix(posting_route_address *dest, const posting_route_pic
     if (start >= stored.len) return false;
     path = (core_str_t){stored.ptr + start, stored.len - start};
     if (path_ends_with(path, ".jpg", ".JPG") || path_ends_with(path, ".jpeg", ".JPEG")) return put_address(dest, stored);
-    return put_address(dest, (core_str_t){stored.ptr, start}) && put_address(dest, prefix) && put_address(dest, path);
+    return put_address(dest, (core_str_t){stored.ptr, start}) && put_path(dest, prefix, path);
 }
 
 bool posting_route_outgoing(const posting_route_table *table, uint8_t channel, const posting_route_picture *picture,

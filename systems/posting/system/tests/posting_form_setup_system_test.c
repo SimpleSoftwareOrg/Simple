@@ -60,6 +60,16 @@ static void t_both_settings_are_set_shown_and_kept_over_a_restart(ctest_t *test)
     form_setup_sys_shows_both(test);
 }
 
+static void t_a_star_is_set_by_an_owner_shown_and_kept(ctest_t *test) {
+    form_setup_sys_open(test);
+    CHECK(test, approval_kit_tool(test, 18u, "{\"kind\":\"image_form\",\"channel\":1,\"prefix\":\"jpeg/*.jpeg\"}"));
+    CHECK(test, !approval_kit_tool(test, 18u, "{\"kind\":\"image_form\",\"channel\":1,\"prefix\":\"jpeg/*/\"}"));
+    CHECK(test, approval_kit_says("such as jpeg/*.jpeg"));
+    form_setup_sys_shown(test, "channels", "  picture prefix ch=1: jpeg/*.jpeg\n");
+    approval_kit_restart(test);
+    form_setup_sys_shown(test, "channels", "  picture prefix ch=1: jpeg/*.jpeg\n");
+}
+
 static void t_a_removed_form_and_a_cleared_prefix_show_as_before(ctest_t *test) {
     form_setup_sys_open(test);
     CHECK(test, approval_kit_tool(test, 18u, FORM_SET_FIELDS));
@@ -74,4 +84,5 @@ static void t_a_removed_form_and_a_cleared_prefix_show_as_before(ctest_t *test) 
 
 CTEST_SUITE("posting_form_setup_system",
             {"both_settings_are_set_shown_and_kept_over_a_restart", t_both_settings_are_set_shown_and_kept_over_a_restart},
+            {"a_star_is_set_by_an_owner_shown_and_kept", t_a_star_is_set_by_an_owner_shown_and_kept},
             {"a_removed_form_and_a_cleared_prefix_show_as_before", t_a_removed_form_and_a_cleared_prefix_show_as_before})

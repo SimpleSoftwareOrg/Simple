@@ -25,7 +25,8 @@ ending or none is not refused, except for Viber; `show` then says that the forma
 
 Viber's documentation asks for a JPEG with that extension on the resource (developers.viber.com/docs/tools/channels-post-api) and says
 nothing about addresses with a query or with `=`. A prefix such as `as=jpeg/` changes what the host returns and not the ending:
-`as=jpeg/poster.webp` still ends in `.webp`. For the others `rule.converted` says that a prefix changed the address; what the host then
+`as=jpeg/poster.webp` still ends in `.webp`. The form `jpeg/*.jpeg` does change it:
+`jpeg/poster.webp.jpeg`. For the others `rule.converted` says that a prefix changed the address; what the host then
 returns is not known here. Whoever sets the prefix looks at one picture first.
 
 Hand in the address as it goes out. The picture is never fetched, so its real type and size are not known. The package depends on no

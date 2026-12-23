@@ -99,11 +99,11 @@ book are in `shared/posting_pictures`. A list that breaks a rule is ignored and 
 The fold keeps an address outside the image base, and a lookup returns that picture without an address (`has_url` 0). A changed address changes
 the hash, so the approval no longer holds.
 
-`editorial.image_form_set` gives a channel a picture prefix. A calendar picture goes out as `<base>/<prefix><path>`; a composed post's
-picture and a finished `.jpg` or `.jpeg` go out as stored (rules: `shared/posting_route`). `lookup`, the count and `show` ask one
+`editorial.image_form_set` gives a channel a picture prefix. A calendar picture goes out as `<base>/<prefix><path>`, or with
+the path in place of the `*` in `jpeg/*.jpeg`; a composed post's picture and a finished `.jpg` or `.jpeg` go out as stored (rules: `shared/posting_route`). `lookup`, the count and `show` ask one
 function. The prefix is not part of the hash: the approved picture is the stored address. A picture that has no address left with
-the prefix is not `ready`, so `approve` refuses it and no channel calls. The prefix does not help Viber, which takes only addresses that
-end in `.jpg` or `.jpeg`; `editorial/approval_words` refuses such a post before the approval.
+the prefix is not `ready`, so `approve` refuses it and no channel calls. Viber takes only addresses that
+end in `.jpg` or `.jpeg`, so a plain prefix does not help there and `jpeg/*.jpeg` does; `editorial/approval_words` refuses such a post before the approval.
 
 An edit of a live post sends its text alone, so its pictures hold up nothing (`pictures_why` 0). `live_picture` is what was sent with
 the post, whatever the newest draft names.

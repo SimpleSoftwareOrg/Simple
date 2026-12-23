@@ -157,7 +157,8 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
   changes nothing. `parts` 0 with `enabled` 1 is a form with an empty text, which is not the same.
 - `editorial.image_form_set` is 8 B fixed (`prefix_bytes` 0..160, `channel` 1..16, `reserved[5]`) plus the prefix as text:
   a path piece put between the image base and a picture's path. Bytes 0x21..0x7E without `?`, `#` and `..`, no leading `/`,
-  a trailing `/`. Length 0 clears it.
+  a trailing `/`. Length 0 clears it. Or a folder, `*` for the path, and `.jpg` or `.jpeg` (`jpeg/*.jpeg`); an older build ignores
+  that form and keeps the prefix before it.
 - `editorial.post_images_set` has the bytes of `calendar.event_images_set`: 24 B fixed (`event_id[16]` of a composed post's
   event, `count` 0..4, `cut` 0..1, `reserved[6]`) and `count` rows of 296 B. A test compares both layouts. Count and tail
   length must agree exactly. Count 0 takes the pictures away.

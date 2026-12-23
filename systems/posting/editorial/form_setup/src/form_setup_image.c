@@ -14,23 +14,26 @@ static const char *form_setup_prefix(const form_setup_run *run, editorial_image_
     }
     if (!form_setup_only(run, IMAGE_KEYS, 3u)) return "Refused: image_form takes only channel and prefix.\n";
     if (!json_get_str(args_value(&run->args, "prefix"), prefix) ||
-        !editorial_image_prefix_valid(prefix->ptr, prefix->len) ||
+        !editorial_image_prefix_settable(prefix->ptr, prefix->len) ||
         !posting_values_narrow_u16(prefix->len, &form->prefix_bytes)) {
         return "Refused: prefix must be up to 160 visible ASCII bytes without ? # or .., ending in / and not "
-               "starting with /; an empty text clears it.\n";
+               "starting with /, or a folder with * for the picture's path and .jpg or .jpeg after it, such as jpeg/*.jpeg; "
+               "an empty text clears it.\n";
     }
     return NULL;
 }
 
 static void form_setup_say_prefix(form_setup_run *run, uint8_t channel, core_str_t prefix) {
+    bool starred = prefix.len > 0u && prefix.ptr[prefix.len - 1u] != '/';
     core_buf_put_str(&run->sentence, core_str_from_cstr("Calendar pictures of channel "));
     core_buf_put_u64(&run->sentence, channel);
     if (prefix.len == 0u) {
         core_buf_put_str(&run->sentence, core_str_from_cstr(" go out as stored.\n"));
         return;
     }
-    core_buf_put_str(&run->sentence, core_str_from_cstr(" go out with the prefix "));
+    core_buf_put_str(&run->sentence, core_str_from_cstr(starred ? " go out as " : " go out with the prefix "));
     core_buf_put_str(&run->sentence, prefix);
+    if (starred) core_buf_put_str(&run->sentence, core_str_from_cstr(", where * is the picture's path"));
     core_buf_put_str(&run->sentence, core_str_from_cstr(", except finished JPEGs.\n"));
 }
 

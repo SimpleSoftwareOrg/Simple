@@ -10,6 +10,7 @@ static const char FORM_STORED[] = "https://media.example.test/poster/one.webp";
 static const char FORM_PLAIN[] = "https://media.example.test/as=jpeg/poster/one.webp";
 static const char FORM_IN_A_FORM[] = "https%3A%2F%2Fmedia.example.test%2Fas%3Djpeg%2Fposter%2Fone.webp";
 static const char *const FORM_CALLS[FORM_CHANNELS] = {FORM_PLAIN, NULL, FORM_PLAIN, FORM_IN_A_FORM, FORM_IN_A_FORM};
+static const char FORM_CONVERTED[] = "https://media.example.test/jpeg/poster/one.webp.jpeg";
 static const char FORM_COMPOSED[] = "https://media.example.test/poster/one.png";
 static const char FORM_FINISHED[] = "https://media.example.test/poster/one.jpg";
 
@@ -103,6 +104,42 @@ static void t_viber_says_at_once_that_a_picture_does_not_go(ctest_t *test) {
     CHECK_EQ_U64(test, approval_kit_calls(), 1);
     CHECK_EQ_U64(test, form_sys_refusals(), 0);
     CHECK(test, e2e_area_has_request_text(approval_kit_bench(), FORM_FINISHED));
+}
+
+static void form_sys_viber_hears_the_way(ctest_t *test) {
+    static const char way[] = "posting_rule_set with kind image_form and a prefix such as jpeg/*.jpeg.";
+    form_sys_open(test, 2, FORM_STORED);
+    approval_kit_draft(test, 2);
+    CHECK(test, !approval_kit_approve(test));
+    CHECK(test, approval_kit_says(way));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, approval_kit_says(way));
+}
+
+static void t_viber_takes_a_webp_by_an_address_that_ends_in_jpeg(ctest_t *test) {
+    char more[64];
+    form_sys_viber_hears_the_way(test);
+    CHECK_EQ_I64(test, form_sys_prefix(2, "jpeg/*.jpeg"), EVSTEP_DONE);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, approval_kit_says("image: poster https://media.example.test/jpeg/poster/one.webp.jpeg\n"));
+    CHECK(test, !approval_kit_says("cannot go out"));
+    CHECK(test, approval_kit_approve(test));
+    (void)snprintf(more, sizeof more, ",\"due_utc\":%lld", (long long)POSTING_BENCH_START_UTC + 1000);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, more));
+    approval_kit_restart(test);
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), FORM_CONVERTED));
+}
+
+static void t_an_older_star_keeps_its_meaning_after_a_restart(ctest_t *test) {
+    form_sys_open(test, 1, FORM_STORED);
+    CHECK_EQ_I64(test, form_sys_prefix(1, "as*jpeg/"), EVSTEP_DONE);
+    approval_kit_schedule(test, 1, FORM_SOON);
+    approval_kit_restart(test);
+    form_sys_call(test, 1);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "https://media.example.test/as*jpeg/poster/one.webp"));
 }
 
 static void t_a_composed_picture_for_viber_is_refused_at_once(ctest_t *test) {
@@ -296,6 +333,8 @@ CTEST_SUITE("posting_form_system",
             {"every_service_gets_the_address_with_the_prefix", t_every_service_gets_the_address_with_the_prefix},
             {"viber_calls_only_with_a_finished_jpeg", t_viber_calls_only_with_a_finished_jpeg},
             {"viber_says_at_once_that_a_picture_does_not_go", t_viber_says_at_once_that_a_picture_does_not_go},
+            {"viber_takes_a_webp_by_an_address_that_ends_in_jpeg", t_viber_takes_a_webp_by_an_address_that_ends_in_jpeg},
+            {"an_older_star_keeps_its_meaning_after_a_restart", t_an_older_star_keeps_its_meaning_after_a_restart},
             {"a_composed_picture_for_viber_is_refused_at_once", t_a_composed_picture_for_viber_is_refused_at_once},
             {"an_older_approval_with_such_a_picture_is_told", t_an_older_approval_with_such_a_picture_is_told},
             {"a_setting_without_jpeg_is_told_to_an_owner", t_a_setting_without_jpeg_is_told_to_an_owner},

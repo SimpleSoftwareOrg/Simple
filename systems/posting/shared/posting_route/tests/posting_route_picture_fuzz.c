@@ -14,12 +14,17 @@ static core_str_t fuzz_picture_piece(core_str_t *rest, size_t want) {
     return piece;
 }
 
+static bool fuzz_picture_star(core_str_t prefix) {
+    return prefix.ptr[prefix.len - 1u] != '/' && memchr(prefix.ptr, '*', prefix.len) != NULL;
+}
+
 static bool fuzz_picture_right(const posting_route_picture *picture, core_str_t prefix) {
     size_t len = fuzz_picture_sent.len;
     bool stored = len == picture->stored.len && memcmp(fuzz_picture_sent.text, picture->stored.ptr, len) == 0;
     if (len > sizeof fuzz_picture_sent.text) return false;
     if (stored) return true;
-    if (prefix.len == 0 || len != picture->stored.len + prefix.len || picture->base.len == 0) return false;
+    if (prefix.len == 0 || picture->base.len == 0) return false;
+    if (len != picture->stored.len + prefix.len - (fuzz_picture_star(prefix) ? 1u : 0u)) return false;
     return memcmp(fuzz_picture_sent.text, picture->stored.ptr, picture->base.len) == 0;
 }
 

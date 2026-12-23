@@ -15,8 +15,9 @@ static const char NOTHING[] = " Nothing goes out for it. If a post is still live
 
 static const char PICTURES[] = " Change the pictures with edit, then approve, then schedule.";
 
-static const char JPEG_PICTURE[] = " Give the event a .jpg or .jpeg picture in the calendar, or name another picture with edit. Then approve, then"
-                                   " schedule. A picture prefix does not change the ending.";
+static const char JPEG_PICTURE[] = " Give the event a .jpg or .jpeg picture in the calendar, or name another picture with edit. Or an owner sets"
+                                   " a picture form that ends in .jpeg: posting_rule_set with kind image_form and a prefix such as jpeg/*.jpeg."
+                                   " Then approve, then schedule.";
 
 static const char JPEG_SETTING[] = " An owner sets media_formats of this channel to 1 with posting_channel_desc_set. Then approve, then schedule.";
 

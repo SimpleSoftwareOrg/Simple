@@ -106,8 +106,8 @@ static core_str_t words_of_form(uint8_t form, uint8_t composed) {
 static void t_a_picture_of_the_wrong_form_names_the_way(ctest_t *test) {
     CHECK(test, core_str_eq(words_of_form(1, 0), core_str_from_cstr(
         "Not approved: this channel takes only pictures whose address ends in .jpg or .jpeg, and a picture of this post ends otherwise."
-        " Give the event a .jpg or .jpeg picture in the calendar, or name another picture with edit. Then approve, then schedule."
-        " A picture prefix does not change the ending.")));
+        " Give the event a .jpg or .jpeg picture in the calendar, or name another picture with edit. Or an owner sets a picture form"
+        " that ends in .jpeg: posting_rule_set with kind image_form and a prefix such as jpeg/*.jpeg. Then approve, then schedule.")));
     CHECK(test, core_str_eq(words_of_form(1, 1), core_str_from_cstr(
         "Not approved: this channel takes only pictures whose address ends in .jpg or .jpeg, and a picture of this post ends otherwise."
         " Give another picture with compose, using only post_id and image_url, then do what its answer says.")));

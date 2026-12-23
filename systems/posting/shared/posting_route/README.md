@@ -38,13 +38,15 @@ what was just heard and is not in the table yet: a new row of a route, a new for
 
 A channel can have a picture prefix (at most 160 bytes, `editorial.image_form_set`): the picture host then returns the form the
 service accepts. `posting_route_outgoing(table, channel, picture, &address)` turns `<base>/<path>` into `<base>/<prefix><path>`.
+A prefix that does not end in `/` has a `*` where the path stands: `jpeg/*.jpeg` gives `<base>/jpeg/<path>.jpeg`, and a query stays last.
+Whether a rule or a real file answers there does not matter here. In an older prefix that ends in `/`, a `*` is a plain letter.
 
 - No prefix, or a path that ends in `.jpg` or `.jpeg` (any case, before `?` or `#`): the stored address, byte for byte.
 - Longer than 256 bytes with the prefix, or no path behind the base: false, and no address.
 - The caller has checked that the stored address is under the base.
-- Viber is the exception: it takes only an address that ends in `.jpg` or `.jpeg`, so a prefix before a `.webp` does not help there.
+- Viber is the exception: it takes only an address that ends in `.jpg` or `.jpeg`, so a prefix before a `.webp` does not help there; `jpeg/*.jpeg` does.
   `approve` refuses such a post and says why, and the Viber request is refused with `CONTENT_MISSING` before any call
-  (rule: `shared/posting_picture_form`). Viber needs a finished `.jpg` or `.jpeg`. On the other services the same rule refuses a
+  (rule: `shared/posting_picture_form`). On the other services the same rule refuses a
   `.webp` at `approve` only while the channel has no prefix.
 
 `posting_route_prefix_changes(table, channel)` counts up only when the prefix really becomes another one.
