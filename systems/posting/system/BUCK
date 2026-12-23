@@ -681,3 +681,12 @@ c_test(
         "//systems/venue/people/catalog:catalog",
     ],
 )
+
+c_test(
+    name = "posting_line_system_test",
+    srcs = ["tests/posting_line_system_test.c"],
+    deps = [
+        "//lib/sim/queuesim:queuesim",
+        "//lib/mod/outcall:outcall",
+    ] + _TEST_DEPS,
+)
