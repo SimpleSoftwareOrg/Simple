@@ -13,10 +13,15 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/disk_book/disk_book.h"
 #include "systems/factory_work/run/disk_look/disk_look.h"
+#include "systems/factory_work/run/disk_rules/disk_rules.h"
 #include "systems/factory_work/run/run_disk/run_disk.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
 #include "systems/factory_work/run/steps/steps.h"
 
 enum {
+    RUN_DISK_ROOT_WORK = 0,
+    RUN_DISK_ROOT_RUNS = 1,
+    RUN_DISK_ROOT_CACHES = 2,
     RUN_DISK_STEP_WALL_MS = 3900000,
     RUN_DISK_STREAMS = 3,
     RUN_DISK_LINES_MOST = DISK_BOOK_ROOTS,
@@ -38,6 +43,7 @@ enum {
 
 typedef struct run_disk_scratch {
     run_disk_state state;
+    const run_ledger_book *ledger;
     disk_book_due_item due_room[DISK_LOOK_ITEMS];
     uint64_t same[RUN_DISK_SAME_MAX];
     char list_text[DISK_LOOK_TEXT_MAX];
@@ -49,6 +55,7 @@ typedef struct run_disk_scratch {
 } run_disk_scratch;
 
 const run_disk_state *run_disk_read_state(const ev_view *view);
+const run_ledger_book *run_disk_read_ledger(const ev_view *view);
 run_disk_scratch *run_disk_begin(const ev_view *view, ev_out *out);
 unsigned char *run_disk_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
 unsigned char *run_disk_emit_free(ev_out *out, const run_disk_free *event, uint32_t tail_bytes);
@@ -69,6 +76,7 @@ void run_disk_end_look(run_disk_state *state, uint64_t step_id, bool good);
 void run_disk_send_free(ev_out *out, run_disk_scratch *scratch, const ev_head *head, const run_disk_free *record);
 void run_disk_send_size(ev_out *out, run_disk_scratch *scratch, const ev_head *head, const run_disk_size *record);
 void run_disk_send_same(ev_out *out, run_disk_scratch *scratch, const ev_head *head);
+void run_disk_label(const run_disk_scratch *scratch, const disk_book_row *row, int64_t now_us, run_disk_size *record);
 void run_disk_take_line(ev_out *out, run_disk_scratch *scratch, const ev_head *head);
 
 void run_disk_on_watch(const ev_view *view, const ev_head *head, const run_disk_watch *event, ev_out *out);

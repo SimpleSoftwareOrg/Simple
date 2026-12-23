@@ -31,12 +31,31 @@ It does no I/O, allocates nothing, holds no writable static data, and never recu
 
 - Each `proc.output_stored` of stdout for the running look is split with `diskline_next`. A line that is not whole or not valid is skipped; its folder is asked again.
 - `FREE`: `run.disk.free` when `disk_book_free_news` is true, with the level from `disk_book_level`.
-- `SIZE`: `run.disk.size` (label 0, reason 0) when `disk_book_news` is true, otherwise the number goes into one `run.disk.same`.
-- `FOUND`: `run.disk.size` with state `FOUND` and all numbers 0, for a folder without a row, or when its root, hidden mark or name changed.
-- `GONE`: `run.disk.size` with state `GONE` when a row exists.
+- `SIZE`: `run.disk.size` labelled by `run_disk_label` when `disk_book_news` is true, otherwise the number goes into one `run.disk.same`.
+- `FOUND`: `run.disk.size` with state `FOUND` and all numbers 0 (including label, reason, and run id), for a folder without a row, or when its root, hidden mark or name changed.
+- `GONE`: `run.disk.size` with state `GONE` (label, reason, and run id 0) when a row exists.
 - `END` names the last place the program was given. Each active place of the table with a higher number gets `run.disk.free` with state `GONE`. `END` with `done` 0 is no failure.
 - A folder of a place the table does not know, and a new folder when the table is full (256 rows), gives no record. Such a folder does not count as found either. A full table therefore means: perhaps not all folders are listed. A folder that is gone gives its row back.
 - Each record is folded into the scratch copy before the next line is judged.
+
+## Labels
+
+Before `disk_book_news` runs on a `SIZE` line, `run_disk_label` fills `run_id`, `label`, and `reason` using `disk_rules_run`, `run_ledger_find`, and `disk_rules_judge`.
+`FOUND` and `GONE` records always keep `label`, `reason`, and `run_id` at 0.
+
+- `place`: root 0 is `DISK_PLACE_WORK`, root 1 is `DISK_PLACE_RUNS`, root 2 is `DISK_PLACE_CACHES`, and every other root is `DISK_PLACE_OTHER`.
+- `name`: from the line; the program sends a hidden name empty.
+- `bytes`, `rebuild_bytes`, and `newest_us`: from the line.
+- `whole`: true when `state` is `RUN_DISK_STATE_WHOLE`.
+- `changed`: `disk_book_changed` against the row before this reading (a first reading counts as changed).
+- `now_us`: `ev_head.time_us` of the output event.
+- `mirror_whole`: asked only for names starting with `mirror.` or `gate-mirror.`. True when the table holds another row (another number) of root 0 named exactly `mirror` or `gate-mirror`, read whole and within the last 24 hours.
+- `run_preparing`: true when any row of `run.ledger` is in `RUN_PHASE_PREPARING`.
+- `stage`: mapped from the ledger row's phase; preparing, running, harvesting, publishing, and discarding map to `DISK_STAGE_AT_WORK`; ready, published, failed, and discarded map to their own stage; every other value maps to `DISK_STAGE_NONE`.
+
+A label only names what was true at the moment of that reading.
+Nothing may be deleted by a label alone.
+A folder is judged again only when it is read again. A new name takes the label away at once: the record `FOUND` carries label 0, and the next reading judges the folder by its new name.
 
 ## Endings
 

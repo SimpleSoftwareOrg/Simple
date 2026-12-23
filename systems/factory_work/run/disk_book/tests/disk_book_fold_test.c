@@ -385,6 +385,71 @@ static void fold_odd_without_row_and_other_kinds(ctest_t *test) {
     CHECK_EQ_U64(test, fold_book.used, 0u);
 }
 
+static void seed_labelled_row(uint64_t number, uint64_t bytes, uint64_t rebuild, uint8_t reason) {
+    run_disk_size rec = bench_whole_size(number, 0u, bytes, "oldname");
+    ev_bytes payload;
+    ev_head head;
+    disk_book_init(&fold_book);
+    bench_add_root(&fold_book, 0u, "/fake/r0", BENCH_EPOCH);
+    rec.rebuild_bytes = rebuild;
+    rec.label = RUN_DISK_LABEL_GARBAGE;
+    rec.reason = reason;
+    rec.run_id = 42u;
+    payload = bench_pack_size(&rec, "oldname");
+    head = bench_head(BENCH_EPOCH + 10, payload.len);
+    disk_book_on_size(&fold_book, &head, payload);
+}
+
+static void put_found_label(uint64_t number, uint8_t label, uint8_t reason, uint64_t run_id) {
+    run_disk_size rec;
+    ev_bytes payload;
+    ev_head head;
+    (void)memset(&rec, 0, sizeof rec);
+    rec.number = number;
+    rec.root = 0u;
+    rec.state = RUN_DISK_STATE_FOUND;
+    rec.label = label;
+    rec.reason = reason;
+    rec.run_id = run_id;
+    rec.name_bytes = 6u;
+    payload = bench_pack_size(&rec, "mirror");
+    head = bench_head(BENCH_EPOCH + 20, payload.len);
+    disk_book_on_size(&fold_book, &head, payload);
+}
+
+static void fold_found_takes_record_label_and_keeps_sizes(ctest_t *test) {
+    const disk_book_row *row;
+    seed_labelled_row(12u, 2000u, 500u, 11u);
+    put_found_label(12u, RUN_DISK_LABEL_UNKNOWN, 0u, 0u);
+    row = disk_book_find(&fold_book, 12u);
+    CHECK(test, row != NULL);
+    CHECK_EQ_U64(test, row->label, RUN_DISK_LABEL_UNKNOWN);
+    CHECK_EQ_U64(test, row->reason, 0u);
+    CHECK_EQ_U64(test, row->run_id, 0u);
+    CHECK_EQ_U64(test, row->bytes, 2000u);
+    CHECK_EQ_U64(test, row->rebuild_bytes, 500u);
+    CHECK_EQ_U64(test, row->entries, 10u);
+    CHECK_EQ_U64(test, row->newest_us, (uint64_t)BENCH_EPOCH);
+    CHECK_EQ_U64(test, row->read_us, (uint64_t)(BENCH_EPOCH + 10));
+    CHECK_EQ_U64(test, row->base_bytes, 2000u);
+    CHECK_EQ_U64(test, row->base_us, (uint64_t)(BENCH_EPOCH + 10));
+    CHECK_EQ_MEM(test, row->name, row->name_bytes, "mirror", 6u);
+}
+
+static void fold_found_takes_keep_label_too(ctest_t *test) {
+    const disk_book_row *row;
+    seed_labelled_row(13u, 3000u, 0u, 5u);
+    put_found_label(13u, RUN_DISK_LABEL_KEEP, 10u, 99u);
+    row = disk_book_find(&fold_book, 13u);
+    CHECK(test, row != NULL);
+    CHECK_EQ_U64(test, row->label, RUN_DISK_LABEL_KEEP);
+    CHECK_EQ_U64(test, row->reason, 10u);
+    CHECK_EQ_U64(test, row->run_id, 99u);
+    CHECK_EQ_U64(test, row->bytes, 3000u);
+    CHECK_EQ_U64(test, row->base_bytes, 3000u);
+    CHECK_EQ_U64(test, row->read_us, (uint64_t)(BENCH_EPOCH + 10));
+}
+
 CTEST_SUITE(
     "disk_book_fold",
     {"sizes_pinned", fold_sizes_pinned},
@@ -392,6 +457,8 @@ CTEST_SUITE(
     {"marks_move_after_half_an_hour", fold_marks_move_after_half_an_hour},
     {"capacity_gone_and_found", fold_capacity_gone_and_found},
     {"found_keeps_existing_values", fold_found_keeps_existing_values},
+    {"found_takes_record_label_and_keeps_sizes", fold_found_takes_record_label_and_keeps_sizes},
+    {"found_takes_keep_label_too", fold_found_takes_keep_label_too},
     {"max_name_48_and_path_64", fold_max_name_48_and_path_64},
     {"same_updates_read_and_changed", fold_same_updates_read_and_changed},
     {"same_on_a_row_never_read", fold_same_on_a_row_never_read},
