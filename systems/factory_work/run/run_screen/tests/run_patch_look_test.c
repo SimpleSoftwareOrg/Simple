@@ -205,6 +205,46 @@ static void t_a_run_refused_for_good_promises_no_publish(ctest_t *test) {
     CHECK(test, emits() && !has("Publish is off for good"));
 }
 
+static void t_a_failed_publish_is_named_and_still_possible(ctest_t *test) {
+    run_ledger_row *row = open_ready();
+    run_screen_patch *patch = look_kit_patch(0, 1);
+    row->stage = RUN_STAGE_PUBLISH;
+    row->reason = RUN_WHY_DIFFERENT;
+    CHECK(test, shows("\"note\":\"Publishing failed: the change does not equal the patch that was shown. Publish is still possible.\""));
+    CHECK(test, has("\"publish\":true,\"earlier\":false") && has("\"patch_facts\",\"patch_note\","));
+    patch->marked = 1;
+    patch->lines[0] = 12;
+    CHECK(test, shows("Publish is still possible. 1 place looks like a key or a path of this machine: line 12\""));
+    patch->what = RUN_SHOW_SAID;
+    CHECK(test, emits() && !has("Publish is still possible"));
+    patch->open = 0;
+    CHECK(test, shows("\"why\":\"Publishing failed: the change does not equal the patch that was shown.\""));
+}
+
+static void t_the_failure_goes_with_the_next_try(ctest_t *test) {
+    run_ledger_row *row = open_ready();
+    (void)look_kit_patch(0, 1);
+    row->stage = RUN_STAGE_PUBLISH;
+    row->reason = RUN_WHY_DIFFERENT;
+    row->phase = RUN_PHASE_PUBLISHING;
+    CHECK(test, emits() && !has("Publishing failed") && has("\"note\":\"\""));
+    row->phase = RUN_PHASE_PUBLISHED;
+    CHECK(test, emits() && !has("Publishing failed") && has("\"note\":\"\""));
+}
+
+static void t_a_failed_publish_of_an_earlier_run_is_named(ctest_t *test) {
+    run_ledger_row *row = open_ready();
+    (void)look_kit_patch(0, 1);
+    row[1] = row[0];
+    row[0].run_id = OLDER_RUN;
+    row[0].stage = RUN_STAGE_PUBLISH;
+    row[0].reason = RUN_WHY_BRANCH;
+    look_kit_view.patch.run_id = OLDER_RUN;
+    look_kit_ledger.used = 2;
+    CHECK(test, shows("\"note\":\"Publishing failed: the branch on the server was moved or does not stand on the base of the run. "
+                      "Publish is still possible.\""));
+}
+
 static void t_the_agents_words_are_offered_when_there_are_some(ctest_t *test) {
     open_ready()->has_report = 1;
     look_kit_ledger.rows[0].said.status = RUN_SAID_UNREAD;
@@ -344,6 +384,9 @@ CTEST_SUITE("run_patch_look",
             {"publish_belongs_to_this_run_and_this_hash", t_publish_belongs_to_this_run_and_this_hash},
             {"an_earlier_run_is_published_from_its_own_page", t_an_earlier_run_is_published_from_its_own_page},
             {"a_run_refused_for_good_promises_no_publish", t_a_run_refused_for_good_promises_no_publish},
+            {"a_failed_publish_is_named_and_still_possible", t_a_failed_publish_is_named_and_still_possible},
+            {"the_failure_goes_with_the_next_try", t_the_failure_goes_with_the_next_try},
+            {"a_failed_publish_of_an_earlier_run_is_named", t_a_failed_publish_of_an_earlier_run_is_named},
             {"the_agents_words_are_offered_when_there_are_some", t_the_agents_words_are_offered_when_there_are_some},
             {"the_ends_have_no_further_part", t_the_ends_have_no_further_part},
             {"publish_stands_below_the_patch_and_not_in_the_row_of_buttons", t_publish_stands_below_the_patch_and_not_in_the_row_of_buttons},

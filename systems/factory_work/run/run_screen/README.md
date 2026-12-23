@@ -88,7 +88,8 @@ for that. The sentence names `mvp.sh start`, the script of our installation that
 left alone, so another run goes on.
 
 A run whose publish was refused for good keeps its patch page. The line below the facts then starts with "Publish is off for good:"
-and the reason, and the facts no longer ask for all parts to be opened.
+and the reason, and the facts no longer ask for all parts to be opened. After a publish that failed and can be tried again, the same line
+says what the card says, "Publishing failed:" and the reason, and "Publish is still possible.", for an earlier run too. It goes with the next try.
 
 Publish on this page names the page's run. It is on only when every part has been opened, first to last (`read` counts them; until then
 the page says "Part 1 of 3, 1 shown"; nobody knows whether an open part was read, the count belongs to the module, so all windows share it, and

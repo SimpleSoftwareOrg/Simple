@@ -219,6 +219,16 @@ static void say_no_patch(core_buf_t *into, const run_ledger_row *row) {
     run_words_put(into, run_screen_again);
 }
 
+bool run_screen_unpublished(const run_ledger_row *row) {
+    return run_ledger_can(row, RUN_VERB_PUBLISH) && row->stage == RUN_STAGE_PUBLISH;
+}
+
+void run_screen_say_unpublished(core_buf_t *into, const run_ledger_row *row) {
+    run_words_put(into, "Publishing failed: ");
+    run_words_reason(into, RUN_STAGE_PUBLISH, row->reason);
+    run_words_put(into, ".");
+}
+
 static void say_ready(core_buf_t *into, const run_ledger_row *row) {
     if (row->verdict != RUN_PATCH_GOOD) {
         say_no_patch(into, row);
@@ -228,10 +238,7 @@ static void say_ready(core_buf_t *into, const run_ledger_row *row) {
         say_failed(into, RUN_STAGE_PUBLISH, row->refused);
         return;
     }
-    if (row->stage != RUN_STAGE_PUBLISH) return;
-    run_words_put(into, "Publishing failed: ");
-    run_words_reason(into, row->stage, row->reason);
-    run_words_put(into, ".");
+    if (run_screen_unpublished(row)) run_screen_say_unpublished(into, row);
 }
 
 static bool is_undiscarded(const run_ledger_row *row) {
