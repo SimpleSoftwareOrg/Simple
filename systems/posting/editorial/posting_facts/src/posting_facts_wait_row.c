@@ -120,6 +120,11 @@ static void format_wait_pub(const posting_view_facts *facts, const publications_
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
+static const char *step_beside(const lost_words_step *step) {
+    if (strcmp(step->action, "approve") == 0) return ": approve that one, or withdraw it";
+    return ": do first what its own row says, or withdraw it";
+}
+
 static void put_missing(const posting_view_facts *facts, const posts_entry *held, uint32_t count, posting_view_buf *buf) {
     const posting_facts_missing missing = posting_facts_missing_beside(facts, held);
     lost_words_put_action(buf, &missing.step, missing.post_id);
@@ -129,7 +134,7 @@ static void put_missing(const posting_view_facts *facts, const posts_entry *held
         posting_view_buf_cstr(buf, " other posts of the week, first for ");
     }
     posting_view_buf_id(buf, "post ", missing.post_id);
-    posting_view_buf_cstr(buf, ": approve that one, or withdraw it");
+    posting_view_buf_cstr(buf, step_beside(&missing.step));
 }
 
 static void format_wait_held(const posting_view_facts *facts, const posts_entry *entry, posting_view_buf *buf) {
