@@ -47,8 +47,8 @@ static bool disk_main_write_dir(const char *dir) {
 }
 
 static bool disk_main_write_row(const disk_result_t *res, const char *dir) {
-    int wrote = fprintf(stdout, "%" PRIu64 "\t%" PRIu64 "\t%" PRId64 "\t%s\t", res->bytes, res->entries,
-                        res->newest_us / DISK_MAIN_US_PER_SEC, disk_walk_state_name(res->state));
+    int wrote = fprintf(stdout, "%" PRIu64 "\t%" PRIu64 "\t%" PRIu64 "\t%" PRId64 "\t%s\t", res->bytes, res->rebuild,
+                        res->entries, res->newest_us / DISK_MAIN_US_PER_SEC, disk_walk_state_name(res->state));
     if (wrote < 0 || !disk_main_write_dir(dir) || fputc('\n', stdout) == EOF) {
         return false;
     }

@@ -15,11 +15,21 @@ c_library(
 )
 
 c_library(
+    name = "disk_tag",
+    srcs = ["src/disk_tag.c"],
+    headers = ["disk_tag.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
     name = "disk_walk",
     srcs = ["src/disk_walk.c"],
     headers = ["disk_walk.h"],
     deps = [":disk_open"],
-    exported_deps = [":disk_pace"],
+    exported_deps = [
+        ":disk_pace",
+        ":disk_tag",
+    ],
     visibility = ["PUBLIC"],
 )
 
@@ -72,6 +82,22 @@ c_test(
     srcs = ["tests/disk_open_test.c"],
     deps = [
         ":disk_open",
+        ":disk_walk",
+    ],
+)
+
+c_test(
+    name = "disk_tag_test",
+    srcs = ["tests/disk_tag_test.c"],
+    deps = [":disk_tag"],
+)
+
+c_test(
+    name = "disk_tag_real_test",
+    srcs = ["tests/disk_tag_real_test.c"],
+    deps = [
+        ":disk_pace",
+        ":disk_tag",
         ":disk_walk",
     ],
 )

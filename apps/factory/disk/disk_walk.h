@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "apps/factory/disk/disk_pace.h"
+#include "apps/factory/disk/disk_tag.h"
 
 enum {
     DISK_DEPTH_MAX = 64,
@@ -21,6 +22,7 @@ typedef enum disk_state_t {
 
 typedef struct disk_result_t {
     uint64_t bytes;
+    uint64_t rebuild;
     uint64_t entries;
     int64_t newest_us;
     disk_state_t state;
@@ -36,6 +38,7 @@ typedef struct disk_frame_t {
     int32_t descriptor;
     size_t pos;
     size_t len;
+    disk_tag_frame_t tag;
     unsigned char buffer[DISK_DENTS_BYTES];
 } disk_frame_t;
 
