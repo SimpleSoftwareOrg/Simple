@@ -8,6 +8,7 @@ c_library(
         "run_agent_records.h",
         "run_brief_records.h",
         "run_disk_records.h",
+        "run_follow_records.h",
         "run_limit_records.h",
         "run_order_records.h",
         "run_result_records.h",

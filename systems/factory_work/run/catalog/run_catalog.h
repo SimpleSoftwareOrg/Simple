@@ -81,7 +81,10 @@ enum {
     RUN_DISK_FREE = RUN_SCOPE * EV_SCOPE_KINDS + 69,
     RUN_DISK_SIZE = RUN_SCOPE * EV_SCOPE_KINDS + 70,
     RUN_DISK_SAME = RUN_SCOPE * EV_SCOPE_KINDS + 71,
-    RUN_DISK_WATCH = RUN_SCOPE * EV_SCOPE_KINDS + 72
+    RUN_DISK_WATCH = RUN_SCOPE * EV_SCOPE_KINDS + 72,
+    RUN_AGAIN_ASKED = RUN_SCOPE * EV_SCOPE_KINDS + 73,
+    RUN_FOLLOWS = RUN_SCOPE * EV_SCOPE_KINDS + 74,
+    RUN_CLONE_CHECK = RUN_SCOPE * EV_SCOPE_KINDS + 75
 };
 
 enum { RUN_WANTED_BYTES = 64, RUN_REFUSED_BYTES = 24, RUN_LOST_BYTES = 40 };
@@ -126,7 +129,8 @@ enum {
     RUN_CLONE_HEX = 40,
     RUN_CLONE_WANTED_RESERVED = 4,
     RUN_CLONE_FAILED_RESERVED = 6,
-    RUN_CLONE_LAST_STEP = 6
+    RUN_CLONE_LAST_STEP = 6,
+    RUN_CLONE_STEP_HIGH = 8
 };
 
 enum {
@@ -138,7 +142,11 @@ enum {
     RUN_CLONE_WHY_ENDED = 6,
     RUN_CLONE_WHY_OUTPUT = 7,
     RUN_CLONE_WHY_MISMATCH = 8,
-    RUN_CLONE_WHY_STOPPED = 9
+    RUN_CLONE_WHY_STOPPED = 9,
+    RUN_CLONE_WHY_STORE = 10,
+    RUN_CLONE_WHY_CONTENT = 11,
+    RUN_CLONE_WHY_DIFFERENT = 12,
+    RUN_CLONE_WHY_PIECES = 13
 };
 
 enum { RUN_REFUSED_AT_CAPACITY = 1, RUN_REFUSED_DUPLICATE = 2 };
@@ -333,6 +341,9 @@ extern const ev_entry run_disk_free_entry;
 extern const ev_entry run_disk_size_entry;
 extern const ev_entry run_disk_same_entry;
 extern const ev_entry run_disk_watch_entry;
+extern const ev_entry run_again_asked_entry;
+extern const ev_entry run_follows_entry;
+extern const ev_entry run_clone_check_entry;
 extern const ev_entry run_start_asked_entry;
 extern const ev_entry run_limits_set_entry;
 extern const ev_entry run_limits_reached_entry;
