@@ -122,13 +122,25 @@ static bool pub_follow_tell_again(const ev_view *view, ev_out *out, const public
     return true;
 }
 
+static bool can_delete_by_now(const ev_view *view, const publications_record *record) {
+    const pub_follow_state *follow = pub_follow_read_follow(view);
+    const pub_follow_action *action = pub_follow_action_for(follow, record->pub_id, record->channel);
+    if (!pub_follow_withdrawal_stands(follow, record->pub_id, record->channel)) return false;
+    if (action->operation != 0 || action->changed_since == 0) return false;
+    return pub_follow_deletion_hold(pub_follow_read_publications(view), pub_follow_read_content(view), record) == PUB_FOLLOW_HOLD_NONE;
+}
+
 static void pub_follow_withdraw_record(const ev_view *view, ev_out *out, const editorial_post_withdrawn *event,
                                        const publications_record *record) {
     pub_follow_message message = {.record = record};
     if (record->state != EDITORIAL_PUB_LIVE_STATE) return;
     if (memcmp(record->post_id, event->post_id, EDITORIAL_ID_BYTES) != 0) return;
-    if (pub_follow_tell_again(view, out, record)) return;
     message.remote = publications_remote_id(pub_follow_read_publications(view), record);
+    if (can_delete_by_now(view, record) && pub_follow_delete_remote_valid(message.remote)) {
+        (void)pub_follow_emit_delete_request(out, record, message.remote);
+        return;
+    }
+    if (pub_follow_tell_again(view, out, record)) return;
     (void)pub_follow_take_down(view, out, event, &message);
 }
 

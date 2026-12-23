@@ -48,7 +48,8 @@ typedef struct pub_follow_action {
     uint8_t asked_again;
     uint8_t withdrawn_for;
     uint8_t wanted_again;
-    uint8_t reserved[3];
+    uint8_t changed_since;
+    uint8_t reserved[2];
 } pub_follow_action;
 
 typedef struct pub_follow_mark {

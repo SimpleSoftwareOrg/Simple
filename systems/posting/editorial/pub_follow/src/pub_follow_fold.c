@@ -50,6 +50,7 @@ static void start_action(pub_follow_action *item, const editorial_pub_follow_op 
     item->reason = 0;
     item->withdrawn_for = 0;
     item->wanted_again = 0;
+    item->changed_since = 0;
 }
 
 void pub_follow_book_on_op(void *state, const ev_head *head, const editorial_pub_follow_op *event, ev_bytes tail) {
@@ -129,8 +130,9 @@ void pub_follow_book_on_alert(void *state, const ev_head *head, const editorial_
     if (item == NULL) return;
     if (item->operation == CHANNELS_OP_DELETE && pub_follow_ends_deletion(event->reason)) give_up_deletion(item, head, event->reason);
     if (tells_a_withdrawal(event->reason)) pub_follow_note_withdrawal(item, event->reason);
-    if (item->operation != 0 || (event->reason == EDITORIAL_FOLLOW_ALERT_CHANGED && pub_follow_is_withdrawn(item))) return;
-    leave_to_person(item, head, event);
+    if (item->operation != 0) return;
+    if (event->reason == EDITORIAL_FOLLOW_ALERT_CHANGED && pub_follow_is_withdrawn(item)) item->changed_since = 1u;
+    else leave_to_person(item, head, event);
 }
 
 static bool closed_fields_valid(const ev_head *head, const editorial_pub_follow_closed *event) {
