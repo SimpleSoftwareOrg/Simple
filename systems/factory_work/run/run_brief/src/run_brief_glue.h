@@ -40,6 +40,7 @@ void run_brief_on_lost(const ev_view *view, const ev_head *head, const run_lost 
 void run_brief_on_compose(const ev_view *view, const ev_head *head, const run_brief_compose *event, ev_out *out);
 void run_brief_on_blob(const ev_view *view, const ev_head *head, const io_blob_stored *event, ev_out *out);
 
+void run_brief_table_on_follows(run_brief_table *briefs, const ev_head *head, const run_follows *event, ev_bytes note);
 void run_brief_table_on_wanted(run_brief_table *briefs, const ev_head *head, const run_brief_wanted *event);
 void run_brief_table_on_based(run_brief_table *briefs, const ev_head *head, const run_brief_based *event);
 void run_brief_table_on_failed(run_brief_table *briefs, const ev_head *head, const run_brief_failed *event);

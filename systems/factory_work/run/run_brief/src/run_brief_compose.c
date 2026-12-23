@@ -10,6 +10,7 @@ enum { UTF8_LEAD_BITS = 0xC0, UTF8_FOLLOWING = 0x80 };
 typedef struct run_brief_store {
     uint64_t stream;
     const char *text;
+    const run_brief_note *note;
     size_t len;
     uint32_t wall_limit_ms;
 } run_brief_store;
@@ -43,6 +44,10 @@ static uint8_t compose_text(const ev_view *view, const run_brief_compose *event,
     if (found == NULL) return BRIEF_BAD_RULES;
     input.rules = (const char *)found;
     input.rules_len = bytes;
+    if (store->note != NULL) {
+        input.note = store->note->text;
+        input.note_len = store->note->bytes;
+    }
     store->text = room->text;
     return brief_render(&input, room->text, sizeof room->text, &store->len);
 }
@@ -70,8 +75,8 @@ static void send_store(ev_out *out, const run_brief_store *store, uint64_t start
     (void)run_brief_emit_close(out, &ending);
 }
 
-static uint32_t wall_of(const run_brief_table *briefs, uint32_t index) {
-    return index < RUN_BRIEF_SLOTS ? briefs->slots[index].wall_limit_ms : 0u;
+static bool note_lost(const run_brief_slot *slot, const run_brief_note *note) {
+    return (slot->has & RUN_BRIEF_HAS_NOTE) != 0u && note == NULL;
 }
 
 void run_brief_on_compose(const ev_view *view, const ev_head *head, const run_brief_compose *event, ev_out *out) {
@@ -79,14 +84,16 @@ void run_brief_on_compose(const ev_view *view, const ev_head *head, const run_br
     const run_table *runs = run_brief_read_runs(view);
     uint32_t index = run_brief_index(briefs, event->run_id);
     run_brief_room *room = room_open(out);
-    run_brief_store store = {.stream = brief_step_id(event->run_id, BRIEF_STEP_STORE), .wall_limit_ms = wall_of(briefs, index)};
+    run_brief_store store = {.stream = brief_step_id(event->run_id, BRIEF_STEP_STORE), .note = run_brief_note_of(briefs, event->run_id)};
+    uint8_t result;
     (void)head;
     if (index >= RUN_BRIEF_SLOTS || briefs->slots[index].state != RUN_BRIEF_SLOT_WORKING) return;
-    if (room == NULL || runs == NULL) {
+    if (room == NULL || runs == NULL || note_lost(&briefs->slots[index], store.note)) {
         run_brief_send_failed(out, &briefs->slots[index], BRIEF_STEP_STORE, RUN_BRIEF_WHY_STORE);
         return;
     }
-    uint8_t result = compose_text(view, event, room, &store);
+    store.wall_limit_ms = briefs->slots[index].wall_limit_ms;
+    result = compose_text(view, event, room, &store);
     if (result != BRIEF_OK) {
         run_brief_send_failed(out, &briefs->slots[index], BRIEF_STEP_STORE, why_of(result));
         return;
@@ -104,5 +111,5 @@ void run_brief_on_blob(const ev_view *view, const ev_head *head, const io_blob_s
         run_brief_send_failed(out, &briefs->slots[index], BRIEF_STEP_STORE, RUN_BRIEF_WHY_STORE);
         return;
     }
-    run_brief_send_put(out, &briefs->slots[index], event->hash);
+    run_brief_send_blob(out, &briefs->slots[index], run_brief_next(&briefs->slots[index]), event->hash);
 }

@@ -36,6 +36,10 @@ static void t_a_stage_has_its_own_reasons(ctest_t *test) {
     CHECK_EQ_STR(test, core_buf_cstr(&into), "the issue was written by someone outside the repository");
     run_words_reason(fresh(), RUN_STAGE_BRIEF, RUN_BRIEF_WHY_PULL);
     CHECK_EQ_STR(test, core_buf_cstr(&into), "the number belongs to a pull request, not to an issue");
+    run_words_reason(fresh(), RUN_STAGE_BRIEF, RUN_BRIEF_WHY_SECRET);
+    CHECK_EQ_STR(test, core_buf_cstr(&into), "a key or a login token is in the note or in the issue");
+    run_words_reason(fresh(), RUN_STAGE_BRIEF, RUN_BRIEF_WHY_UNCHECKED);
+    CHECK_EQ_STR(test, core_buf_cstr(&into), "the brief could not be checked for keys and login tokens, try again");
     run_words_reason(fresh(), UINT8_MAX, UINT8_MAX);
     CHECK_EQ_STR(test, core_buf_cstr(&into), "an unknown reason");
 }

@@ -33,6 +33,15 @@ static void send_compose(ev_out *out, const run_brief_slot *slot) {
     (void)run_brief_emit_compose(out, &compose);
 }
 
+static void send_next(ev_out *out, const run_brief_slot *slot) {
+    uint8_t next = run_brief_next(slot);
+    if (next == BRIEF_STEP_RULES && !clone_hex_ok(slot->base, RUN_BRIEF_HEX)) {
+        run_brief_send_failed(out, slot, BRIEF_STEP_HEAD, RUN_BRIEF_WHY_OUTPUT);
+        return;
+    }
+    run_brief_send_step(out, slot, next);
+}
+
 static void step_done(ev_out *out, const run_brief_slot *slot) {
     if (slot->step == BRIEF_STEP_RULES) {
         send_compose(out, slot);
@@ -42,7 +51,11 @@ static void step_done(ev_out *out, const run_brief_slot *slot) {
         run_brief_send_ready(out, slot);
         return;
     }
-    run_brief_send_step(out, slot, (slot->step + 1u) & UINT8_MAX);
+    if (slot->step == BRIEF_STEP_SCAN) {
+        run_brief_send_blob(out, slot, BRIEF_STEP_PUT, slot->hash);
+        return;
+    }
+    send_next(out, slot);
 }
 
 static void send_based(ev_out *out, uint64_t run_id, const unsigned char *bytes, uint32_t len) {

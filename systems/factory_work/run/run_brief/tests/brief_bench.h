@@ -28,15 +28,18 @@ enum {
 bool brief_bench_open(void);
 bool brief_bench_steps(uint64_t run_id, uint16_t steps);
 evtest_rc brief_bench_want(uint64_t run_id, uint32_t issue);
+evtest_rc brief_bench_follows(uint64_t run_id, const char *base, const void *note, size_t len);
 evtest_rc brief_bench_exit(uint64_t run_id, int32_t code, uint32_t chunks);
 evtest_rc brief_bench_end(uint16_t kind, uint64_t run_id);
 evtest_rc brief_bench_output(uint64_t run_id, const void *bytes, size_t len);
 evtest_rc brief_bench_stored(uint64_t run_id, uint8_t outcome, uint32_t bytes);
+evtest_rc brief_bench_failed(uint64_t run_id, uint8_t step, uint8_t reason);
 evtest_rc brief_bench_restart(void);
 evtest_rc brief_bench_stop(uint64_t run_id);
 const run_brief_table *brief_bench_table(void);
 const run_brief_slot *brief_bench_slot(uint64_t run_id);
 uint32_t brief_bench_kinds(uint16_t kind);
+uint32_t brief_bench_holding(const char *word, uint16_t *kind);
 bool brief_bench_has(uint16_t kind, const void *payload, uint32_t len);
 bool brief_bench_wanted(const void *tail, uint32_t len, run_wanted *fixed);
 bool brief_bench_part(const void *text, uint32_t len);
