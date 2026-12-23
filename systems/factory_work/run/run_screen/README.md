@@ -61,7 +61,7 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Why a button is off, the last refused press | `/why`, `/answer` |
 | A second run at work (the run that works and is not the card's): one row above the card, there while that run is preparing, running or collecting, in a Column so that no scroll bar lies over its button, with its state, time and one Stop, "Stop run N", grey when it cannot be pressed; a run whose container cannot be removed says that instead of its state and time, in the card's words; its log is not shown. A Start refused because of that run says "run N's container is stuck". Publishing and discarding stay in "Earlier runs": a run is in the row or in the list, never both and never neither. While both work the card's button says "Stop run N" too | `/other`: `{"id", "t", "stop": [{"id", "on"}]}`, `/stop` |
 | Stop, Publish, Patch, Agent says, Retry, Discard: only those that can be pressed now (and a grey Stop, see Buttons), and no row without one | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
-| Earlier runs: 5 of the runs other than the newest and other than a second one at work (a run that is being published or discarded always has one of the 5), first those that can be published, then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
+| Earlier runs: 5 of the runs other than the newest and other than a second one at work (a run that is being published or discarded always has one of the 5), first those with a good patch that no publish refused for good (`run_ledger_worth_a_look`), then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "drop", "discard", "retry"}`, each of the last four an array with the run or empty |
 | Patch, on the card | `/can/patch` |
 | Agent says, on the card | `/can/said` |
 | The patch page and the agent's page, see below | `/patch`: `{"run", "title", "facts", "note", "back", "next", "words", "what", "name", "publish", "earlier", "later", "said", "patch"}`, or `{}` |
@@ -73,8 +73,11 @@ Actions: `start {"issue", "minutes", "steps"}` (a Start in the list takes the tw
 shows, as text; a button sends it back, so a press never hits a run that started after the drawing. All texts are in `../run_say` and
 `../run_words`, with a sentence for every reason and verdict.
 A run that ended without a usable patch is never "Ready": its heading says how it ended (`run_ledger_ending`), and `/why` what
-Retry and Discard do. A run with a good patch whose agent crashed, ran out of time or was stopped (`run_ledger_unfinished`) is "Ready, but
-the agent crashed": it has no check mark, and Publish works but is not the blue button, because the work may be half done. An issue's title comes from outside: it is data, never a
+Retry and Discard do. A run with a good patch whose agent did not end with success (`run_ledger_unfinished`) is never "Ready" either:
+its heading is "Not finished: the agent ran out of time". It has no check mark, and Publish works but is not the blue button.
+Where nobody decided that the agent ends (`run_ledger_cut_off`: lost, killed, ended by a signal or with an exit code from 129 to
+192), the work may be half done: Publish is not offered and a press of it is refused; Patch, Retry and Discard stay. Its patch
+is as hard to lose as any good one: Discard opens the patch page, and the server asks for that page (`run_ledger_worth_a_look`). An issue's title comes from outside: it is data, never a
 template. Bytes of a file name outside printable ASCII are shown as `?`.
 
 **The patch page.** A person who publishes sees what goes out. `Patch` puts a page in place of the heading (its room is needed), the form, the lists and

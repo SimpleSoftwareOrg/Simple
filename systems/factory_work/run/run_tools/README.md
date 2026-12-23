@@ -22,7 +22,8 @@ handler may open only a blob whose hash its own record names: `run.show.read` wi
 | 12 | `factory_again` | `run`, `note` of 1 to 2,048 bytes | `run 1300 started for issue 576`: a new run that gets the patch of a run that is ready, already applied, and the note |
 
 A run that ended without a usable patch is never `ready`: its state says how it ended (`run_ledger_ending`), such as
-`crashed: the factory was restarted`, `stopped` or `ended without changes`.
+`crashed: the factory was restarted`, `stopped` or `ended without changes`. With a good patch the state word stays `ready`,
+and `not finished: the agent ...` stands beside it. A run whose agent was cut off (`run_ledger_cut_off`) cannot be published.
 
 No `run` means the newest run. While two runs work, `factory_stop`, `factory_discard` and `factory_retry` need the number
 (`two runs are working: name the run`). `factory_publish`, `factory_patch`, `factory_said` and `factory_again` always refuse a call without `run`: what becomes public is always named, and
