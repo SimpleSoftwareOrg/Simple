@@ -30,6 +30,17 @@ that the agent's stdout reaches no client. `tests/factory_orders_test.c` gives t
 the discard, and holds that a patch with the model key, or one that could not be checked, cannot be published. Every hostsim test runs
 the process driver on `simproc` (`tests/procs_twin.c`).
 
+## A run that continues another (#302)
+
+`factory_again` with a run number and a note starts a new run from a finished patch: the issue is read again, the brief gets the old base and the
+quoted note, the scan looks at that brief before it is put in place, the clone gets the old patch by its hash and is compared with it, then the
+container starts. While the new run works, the old one cannot be published; afterwards each can, as one commit on the base. `tests/factory_again_test.c`
+holds that way with both engines, and that the note is in no argument, answer, line or request, only in the question, `run.follows` and the brief. Checks
+that the agent reports may repeat it: they are shown by `factory_said` before Publish, because the pull request gets them.
+`tests/factory_again_halt_test.c` has a restart at each step, the refusals and the try after the third. `tests/again_watch.c` notes every program that is
+started, with all its arguments, as one letter each, so a test compares the whole order at once. A key in a note is refused, but the question with
+the note is in the event file by then: such a key has to be replaced.
+
 ## How many runs at once
 
 `FACTORY_RUNS_AT_ONCE` of the credentials file is `1` or `2`; without it, `1`. Any other value stops the start. The
