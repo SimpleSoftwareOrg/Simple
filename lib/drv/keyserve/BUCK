@@ -14,6 +14,7 @@ c_library(
         "src/keyserve_request.c",
         "src/keyserve_slots.c",
         "src/keyserve_told.c",
+        "src/keyserve_view.c",
     ],
     headers = [
         "keyserve.h",
@@ -28,6 +29,7 @@ c_library(
         "//lib/drv/loop:loop",
         "//lib/drv/secrets:secrets",
         "//lib/drv/webhead:webhead",
+        "//lib/fmt/keybook:keybook",
         "//lib/io/posix_listen:posix_listen",
         "//lib/mod/signin/catalog:catalog",
     ],
@@ -41,6 +43,7 @@ c_library(
         "tests/keyserve_kit_app.c",
         "tests/keyserve_kit_ask.c",
         "tests/keyserve_kit_net.c",
+        "tests/keyserve_kit_screen.c",
         "tests/keyserve_kit_seen.c",
         "tests/keyserve_kit_token.c",
     ],
@@ -85,6 +88,8 @@ c_test(name = "keyserve_page_test", srcs = ["tests/keyserve_page_test.c"], deps 
 c_test(name = "keyserve_refusal_test", srcs = ["tests/keyserve_refusal_test.c"], deps = _DEPS)
 
 c_test(name = "keyserve_replay_test", srcs = ["tests/keyserve_replay_test.c"], deps = _DEPS)
+
+c_test(name = "keyserve_screen_test", srcs = ["tests/keyserve_screen_test.c"], deps = _DEPS)
 
 c_test(name = "keyserve_silence_test", srcs = ["tests/keyserve_silence_test.c"], deps = _DEPS)
 

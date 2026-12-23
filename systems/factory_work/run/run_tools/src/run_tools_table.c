@@ -7,7 +7,9 @@ static const char start_arguments[] =
     "\"issue\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":99999999,"
     "\"description\":\"The number of an open issue. It need not be in the list of action 'issues'.\"},"
     "\"minutes\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":60,"
-    "\"description\":\"The run is ended after this many minutes. Default 60.\"}},"
+    "\"description\":\"The run is ended after this many minutes. Default 60.\"},"
+    "\"steps\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":500,"
+    "\"description\":\"The run is ended when its agent begins a step after this many. Default 150.\"}},"
     "\"required\":[\"issue\"],\"additionalProperties\":false}";
 
 static const char run_arguments[] =

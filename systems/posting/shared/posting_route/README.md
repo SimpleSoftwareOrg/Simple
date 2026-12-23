@@ -43,7 +43,8 @@ service accepts. `posting_route_outgoing(table, channel, picture, &address)` tur
 - Longer than 256 bytes with the prefix, or no path behind the base: false, and no address.
 - The caller has checked that the stored address is under the base.
 - Viber is the exception: it takes only an address that ends in `.jpg` or `.jpeg`, so a prefix before a `.webp` does not help there.
-  The Viber request is refused with `CONTENT_MISSING` before any call. Viber needs a finished `.jpg` or `.jpeg`.
+  `approve` refuses such a post and says why, and the Viber request is refused with `CONTENT_MISSING` before any call
+  (rule: `shared/posting_picture_form`). Viber needs a finished `.jpg` or `.jpeg`.
 
 `posting_route_prefix_changes(table, channel)` counts up only when the prefix really becomes another one.
 

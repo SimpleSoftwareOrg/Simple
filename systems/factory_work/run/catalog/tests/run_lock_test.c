@@ -25,7 +25,7 @@ static void t_factory_run_lock_matches_catalog(ctest_t *test) {
 
 static void t_the_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
-    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 65u);
+    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 68u);
     CHECK(test, factory_run_catalog.entries[RUN_BRIEF_TITLED - base] == &run_brief_titled_entry);
     CHECK_EQ_U64(test, RUN_SCREEN_PRESSED, 12309u);
     CHECK(test, factory_run_catalog.entries[RUN_SCREEN_PRESSED - base] == &run_screen_pressed_entry);
@@ -183,6 +183,13 @@ static void t_the_order_entries_follow(ctest_t *test) {
     CHECK(test, factory_run_catalog.entries[RUN_ISSUES_FAILED - base] == &run_issues_failed_entry);
 }
 
+static void t_the_limit_entries_follow(ctest_t *test) {
+    const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
+    CHECK(test, factory_run_catalog.entries[RUN_START_ASKED - base] == &run_start_asked_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_LIMITS_SET - base] == &run_limits_set_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_LIMITS_REACHED - base] == &run_limits_reached_entry);
+}
+
 static void t_the_tool_entries_follow(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
     CHECK(test, factory_run_catalog.entries[RUN_CALL_ASKED - base] == &call_asked_entry);
@@ -229,7 +236,7 @@ static void t_the_mvp_sizes_hold(ctest_t *test) {
 
 static void t_order_values_hold(ctest_t *test) {
     run_asked asked = {.wall_limit_ms = RUN_ASKED_WALL_MAX_MS, .verb = RUN_VERB_ISSUES, .source = RUN_SOURCE_TOOL};
-    run_answered answered = {.verb = RUN_VERB_START, .source = RUN_SOURCE_SCREEN, .answer = RUN_ANSWER_REFUSED};
+    run_answered answered = {.verb = RUN_VERB_START, .source = RUN_SOURCE_SCREEN, .answer = RUN_ANSWER_BAD_LIMIT};
     run_discarded discarded = {.run_id = 7u, .reason = RUN_DISCARDED_DONE};
     CHECK_EQ_I64(test, agent_values(&run_asked_entry, &asked, sizeof asked), EVCAT_VALID);
     asked.wall_limit_ms = RUN_ASKED_WALL_MAX_MS + 1u;
@@ -238,11 +245,28 @@ static void t_order_values_hold(ctest_t *test) {
     asked.verb = 0u;
     CHECK_EQ_I64(test, agent_values(&run_asked_entry, &asked, sizeof asked), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, agent_values(&run_answered_entry, &answered, sizeof answered), EVCAT_VALID);
-    answered.answer = RUN_ANSWER_REFUSED + 1u;
+    answered.answer = RUN_ANSWER_BAD_LIMIT + 1u;
     CHECK_EQ_I64(test, agent_values(&run_answered_entry, &answered, sizeof answered), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, agent_values(&run_discarded_entry, &discarded, sizeof discarded), EVCAT_VALID);
     discarded.reason = RUN_WHY_STORE + 1u;
     CHECK_EQ_I64(test, agent_values(&run_discarded_entry, &discarded, sizeof discarded), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_limit_values_hold(ctest_t *test) {
+    run_start_asked start = {.wall_limit_ms = UINT32_MAX, .steps = UINT16_MAX, .given = RUN_GIVEN_ALL, .source = RUN_SOURCE_TOOL};
+    run_limits_set limits = {.run_id = 7u, .wall_limit_ms = RUN_ASKED_WALL_MAX_MS, .steps = RUN_STEPS_MAX};
+    run_limits_reached reached = {.run_id = 7u, .most = RUN_STEPS_DEFAULT, .limit = RUN_LIMIT_STEPS};
+    CHECK_EQ_I64(test, agent_values(&run_start_asked_entry, &start, sizeof start), EVCAT_VALID);
+    start.given = RUN_GIVEN_ALL + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_start_asked_entry, &start, sizeof start), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, agent_values(&run_limits_set_entry, &limits, sizeof limits), EVCAT_VALID);
+    limits.steps = RUN_STEPS_MAX + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_limits_set_entry, &limits, sizeof limits), EVCAT_OUT_OF_RANGE);
+    limits.steps = 0u;
+    CHECK_EQ_I64(test, agent_values(&run_limits_set_entry, &limits, sizeof limits), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, agent_values(&run_limits_reached_entry, &reached, sizeof reached), EVCAT_VALID);
+    reached.limit = RUN_LIMIT_STEPS + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_limits_reached_entry, &reached, sizeof reached), EVCAT_OUT_OF_RANGE);
 }
 
 static void t_result_values_hold(ctest_t *test) {
@@ -273,9 +297,11 @@ CTEST_SUITE("factory_run_lock",
             {"the_brief_entries_follow", t_the_brief_entries_follow},
             {"brief_values_hold", t_brief_values_hold},
             {"the_order_entries_follow", t_the_order_entries_follow},
+            {"the_limit_entries_follow", t_the_limit_entries_follow},
             {"the_tool_entries_follow", t_the_tool_entries_follow},
             {"the_result_entries_follow", t_the_result_entries_follow},
             {"the_inner_entries_follow", t_the_inner_entries_follow},
             {"the_mvp_sizes_hold", t_the_mvp_sizes_hold},
             {"order_values_hold", t_order_values_hold},
+            {"limit_values_hold", t_limit_values_hold},
             {"result_values_hold", t_result_values_hold})

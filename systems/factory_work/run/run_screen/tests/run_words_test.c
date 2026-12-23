@@ -66,6 +66,20 @@ static void t_how_the_agent_ended(ctest_t *test) {
     CHECK(test, said(run_screen_say_facts, "Issue #576, 46 k tokens, the agent an unknown reason (an unknown reason)"));
 }
 
+static void t_a_reached_step_limit_is_said(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_HARVESTING);
+    row->tokens[0] = TOKENS;
+    row->outcome = RUN_AGENT_FAILED;
+    row->cause = RUN_AGENT_CAUSE_STOPPED;
+    row->step_limit = 150;
+    row->halt = RUN_HALT_STEPS;
+    CHECK(test, said(run_screen_say_facts, "Issue #576, 46 k tokens, the limit of 150 steps was reached"));
+    row->phase = RUN_PHASE_READY;
+    CHECK(test, said(run_screen_say_facts, "Issue #576, 46 k tokens, the limit of 150 steps was reached"));
+    row->halt = RUN_HALT_PERSON;
+    CHECK(test, !says_part(run_screen_say_facts, "was reached"));
+}
+
 static void t_a_kept_container_is_said(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_HARVESTING);
     row->stage = RUN_STAGE_HARVEST;
@@ -390,6 +404,7 @@ static void t_an_earlier_run_in_one_line(ctest_t *test) {
 }
 
 CTEST_SUITE("run_words",
+            {"a_reached_step_limit_is_said", t_a_reached_step_limit_is_said},
             {"a_run_freed_by_the_factory_says_so", t_a_run_freed_by_the_factory_says_so},
             {"the_status", t_the_status},
             {"how_the_agent_ended", t_how_the_agent_ended},

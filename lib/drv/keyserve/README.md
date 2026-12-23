@@ -17,6 +17,15 @@ Every address needs an owner who is signed in through Cloudflare Access for this
 - `POST /keys/<run>/<number>/<change>/back`: brings the previous value back. The body is empty.
 - `POST /keys/<run>/<number>/<change>/remove`: removes the key. The body is empty.
 
+- `GET /keys/screen`, `/keys/screen/again`: the key page as A2UI lines (`application/jsonl`), written by `config.screen`; `/again` sets `again`.
+- `GET /keys/shell.js`: the bytes of `config.shell`.
+
+The writer gets the caller, the run and, for each rule, the key's facts. It never gets a value.
+It runs on the driver's thread, keeps nothing after it returns, and writes into the connection's text room (32,767 bytes), wiped like the list's.
+Without a writer the screen addresses, and without a shell `shell.js`, answer 404.
+A writer that returns false, a text that does not fit, or a key book that cannot be read gives 503 with `{}`: no part of the text is sent.
+Reading has no rate limit; the limits count changes.
+
 A change is answered with the key's new row and `logged`. `"logged":false` means: changed, but not yet in the log.
 `PUT` and `POST` need `Content-Type: text/plain` and a `Content-Length`.
 

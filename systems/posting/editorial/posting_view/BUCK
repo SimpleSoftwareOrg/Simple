@@ -144,3 +144,32 @@ c_test(
     srcs = ["tests/posting_view_kept_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "posting_view_over_test",
+    srcs = ["tests/posting_view_over_test.c"],
+    deps = [
+        ":bench",
+        "//systems/posting/editorial/missed_words:missed_words",
+    ],
+)
+
+c_test(
+    name = "posting_view_rows_test",
+    srcs = ["tests/posting_view_rows_test.c"],
+    deps = [
+        ":bench",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/missed_words:missed_words",
+    ],
+)
+
+c_test(
+    name = "posting_view_phase_test",
+    srcs = ["tests/posting_view_phase_test.c"],
+    deps = [
+        ":bench",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_phase:posting_phase",
+    ],
+)

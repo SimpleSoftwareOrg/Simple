@@ -32,6 +32,55 @@ static void t_a_start_answers_first_and_asks_for_the_brief(ctest_t *test) {
     CHECK_EQ_U64(test, order_bench_ledger()->rows[0].wall_limit_ms, RUN_ASKED_WALL_DEFAULT_MS);
 }
 
+typedef struct started {
+    run_answered answer;
+    run_limits_set limits;
+    run_brief_wanted want;
+} started;
+
+static bool copied(uint16_t kind, void *into, uint32_t bytes) {
+    uint32_t len = 0;
+    const unsigned char *payload = order_bench_sent(kind, &len);
+    if (payload == NULL || len != bytes) return false;
+    memcpy(into, payload, bytes);
+    return true;
+}
+
+static bool keep_started(started *kept) {
+    memset(kept, 0, sizeof *kept);
+    return order_bench_outputs() == 3u && copied(RUN_ANSWERED, &kept->answer, sizeof kept->answer) &&
+           copied(RUN_LIMITS_SET, &kept->limits, sizeof kept->limits) && copied(RUN_BRIEF_WANTED, &kept->want, sizeof kept->want);
+}
+
+static void t_the_old_and_the_new_start_are_the_same(ctest_t *test) {
+    static const uint32_t walls[] = {0u, RUN_MINUTE_MS, RUN_ASKED_WALL_MAX_MS};
+    started old_way;
+    started new_way;
+    for (uint32_t index = 0; index < sizeof walls / sizeof walls[0]; index++) {
+        run_asked asked = {.call_seq = 9u, .issue = ISSUE, .wall_limit_ms = walls[index], .verb = RUN_VERB_START, .source = RUN_SOURCE_TOOL};
+        run_start_asked start = {.call_seq = 9u, .issue = ISSUE, .wall_limit_ms = walls[index],
+                                 .given = walls[index] > 0u ? RUN_GIVEN_WALL : 0, .source = RUN_SOURCE_TOOL};
+        CHECK(test, order_bench_open() && order_bench_ask(&asked) == EVTEST_OK && keep_started(&old_way));
+        CHECK(test, order_bench_open() && order_bench_start(&start) == EVTEST_OK && keep_started(&new_way));
+        CHECK_EQ_MEM(test, &old_way, sizeof old_way, &new_way, sizeof new_way);
+        CHECK_EQ_U64(test, new_way.limits.run_id, new_way.answer.run_id);
+        CHECK_EQ_U64(test, new_way.limits.steps, RUN_STEPS_DEFAULT);
+        CHECK_EQ_U64(test, new_way.limits.wall_limit_ms, new_way.want.wall_limit_ms);
+    }
+}
+
+static void t_a_refused_limit_starts_nothing(ctest_t *test) {
+    run_start_asked start = {.issue = ISSUE, .steps = RUN_STEPS_MAX + 1, .given = RUN_GIVEN_STEPS, .source = RUN_SOURCE_SCREEN};
+    run_answered answer = {.answer = 0};
+    CHECK(test, order_bench_open());
+    CHECK_EQ_I64(test, order_bench_start(&start), EVTEST_OK);
+    CHECK_EQ_U64(test, order_bench_outputs(), 1u);
+    CHECK(test, copied(RUN_ANSWERED, &answer, sizeof answer));
+    CHECK_EQ_U64(test, answer.answer, RUN_ANSWER_BAD_LIMIT);
+    CHECK_EQ_U64(test, answer.verb, RUN_VERB_START);
+    CHECK_EQ_U64(test, order_bench_ledger()->used, 0u);
+}
+
 static void t_the_second_start_is_busy(ctest_t *test) {
     run_answered answer;
     uint64_t first;
@@ -138,7 +187,41 @@ static void t_a_run_started_after_the_drawing_is_never_hit(ctest_t *test) {
     CHECK_EQ_U64(test, discard.run_id, ROW);
 }
 
+static void t_the_step_over_the_limit_stops_its_own_run_once(ctest_t *test) {
+    static const uint8_t two[] = {RUN_PHASE_RUNNING, RUN_PHASE_RUNNING};
+    run_limits_reached reached = {.run_id = 0};
+    run_container_stop stop = {.run_id = 0};
+    CHECK(test, order_bench_open());
+    CHECK(test, order_bench_rows(two, 2u) && order_bench_limited(0, 9u) && order_bench_limited(1, 12u));
+    CHECK_EQ_I64(test, order_bench_read(ROW, 9u), EVTEST_OK);
+    CHECK_EQ_U64(test, order_bench_outputs(), 0u);
+    CHECK_EQ_I64(test, order_bench_read(ROW + ROW, 12u), EVTEST_OK);
+    CHECK_EQ_U64(test, order_bench_outputs(), 0u);
+    CHECK_EQ_I64(test, order_bench_read(ROW, 11u), EVTEST_OK);
+    CHECK_EQ_U64(test, order_bench_outputs(), 2u);
+    CHECK(test, copied(RUN_LIMITS_REACHED, &reached, sizeof reached) && copied(RUN_CONTAINER_STOP, &stop, sizeof stop));
+    CHECK_EQ_U64(test, reached.run_id, ROW);
+    CHECK_EQ_U64(test, reached.most, 9u);
+    CHECK_EQ_U64(test, reached.limit, RUN_LIMIT_STEPS);
+    CHECK_EQ_U64(test, stop.run_id, ROW);
+    CHECK_EQ_I64(test, order_bench_read(ROW, 12u), EVTEST_OK);
+    CHECK_EQ_U64(test, order_bench_outputs(), 0u);
+}
+
+static void t_a_run_without_a_step_limit_goes_on(ctest_t *test) {
+    CHECK(test, order_bench_open());
+    CHECK(test, order_bench_rows(running, 1u));
+    CHECK_EQ_I64(test, order_bench_read(ROW, UINT32_MAX), EVTEST_OK);
+    CHECK_EQ_U64(test, order_bench_outputs(), 0u);
+    CHECK_EQ_I64(test, order_bench_read(ROW + 1u, UINT32_MAX), EVTEST_OK);
+    CHECK_EQ_U64(test, order_bench_outputs(), 0u);
+}
+
 CTEST_SUITE("run_order",
+            {"the_step_over_the_limit_stops_its_own_run_once", t_the_step_over_the_limit_stops_its_own_run_once},
+            {"a_run_without_a_step_limit_goes_on", t_a_run_without_a_step_limit_goes_on},
+            {"the_old_and_the_new_start_are_the_same", t_the_old_and_the_new_start_are_the_same},
+            {"a_refused_limit_starts_nothing", t_a_refused_limit_starts_nothing},
             {"a_start_answers_first_and_asks_for_the_brief", t_a_start_answers_first_and_asks_for_the_brief},
             {"the_second_start_is_busy", t_the_second_start_is_busy},
             {"a_publish_carries_the_row_and_the_title", t_a_publish_carries_the_row_and_the_title},

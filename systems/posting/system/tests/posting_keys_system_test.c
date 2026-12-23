@@ -5,6 +5,7 @@
 #include "lib/fmt/keybook/keybook.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/view/rows/rows.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/tests/posting_bench.h"
@@ -129,6 +130,30 @@ static void t_posting_keys_sys_an_owner_sees_the_list_and_staff_do_not(ctest_t *
     CHECK(test, strstr(keys_sys_text, "Telegram") == NULL);
 }
 
+static const char *posting_keys_sys_screen(ctest_t *test) {
+    keys_look_key row = {.number = 1u, .account = KEYBOOK_ACCOUNT_TEST, .form = KEYBOOK_FORM_BOT_TOKEN,
+                         .source = KEYBOOK_SOURCE_PERSON, .set = true, .person = 1u, .seconds = 1766480400u};
+    keys_look_ask ask = {.keys = &row, .key_count = 1u, .person = 1u};
+    core_buf_t text;
+    row.service = core_str_from_cstr("Telegram");
+    row.title = core_str_from_cstr("Bot token");
+    row.used_by = core_str_from_cstr("a_guessed_channel (on)");
+    CHECK(test, core_buf_init(&text, keys_sys_text, sizeof keys_sys_text));
+    CHECK(test, posting_key_screen(NULL, &ask, &text));
+    return keys_sys_text;
+}
+
+static void t_posting_keys_sys_the_screen_tells_the_time_in_the_zone_and_guesses_no_use(ctest_t *test) {
+    editorial_rule_zone_set zone = {.std_offset_s = 7200, .dst_offset_s = 10800, .dst_start_month = 3u,
+                                    .dst_start_hour_utc = 1u, .dst_end_month = 10u, .dst_end_hour_utc = 1u};
+    posting_keys_sys_open(test);
+    CHECK(test, strstr(posting_keys_sys_screen(test), "Set by you on 23 Dec, 09:00 UTC") != NULL);
+    CHECK_EQ_I64(test, posting_bench_step(&keys_sys_bench, EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone), EVSTEP_DONE);
+    CHECK(test, strstr(posting_keys_sys_screen(test), "Set by you on 23 Dec, 11:00") != NULL);
+    CHECK(test, strstr(keys_sys_text, "a_guessed_channel") == NULL);
+    CHECK(test, !posting_key_screen(NULL, NULL, NULL));
+}
+
 static void t_posting_keys_sys_a_driver_reads_owner_change_and_page(ctest_t *test) {
     core_str_t page;
     posting_keys_sys_open(test);
@@ -235,6 +260,8 @@ static void t_posting_keys_sys_a_marked_value_is_in_no_answer_and_not_in_the_log
 
 CTEST_SUITE("posting_keys_system",
             {"an_owner_sees_the_list_and_staff_do_not", t_posting_keys_sys_an_owner_sees_the_list_and_staff_do_not},
+            {"the_screen_tells_the_time_in_the_zone_and_guesses_no_use",
+             t_posting_keys_sys_the_screen_tells_the_time_in_the_zone_and_guesses_no_use},
             {"a_driver_reads_owner_change_and_page", t_posting_keys_sys_a_driver_reads_owner_change_and_page},
             {"the_rule_table_is_the_one_the_list_shows", t_posting_keys_sys_the_rule_table_is_the_one_the_list_shows},
             {"the_rule_table_holds_no_value", t_posting_keys_sys_the_rule_table_holds_no_value},

@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "systems/posting/system/tests/posting_composed_kit.h"
@@ -76,6 +77,100 @@ static void t_viber_calls_only_with_a_finished_jpeg(ctest_t *test) {
     CHECK(test, e2e_area_has_request_text(approval_kit_bench(), FORM_FINISHED));
 }
 
+static void form_sys_picture(ctest_t *test, const char *address) {
+    const e2e_image_spec row = {"poster", address};
+    CHECK_EQ_I64(test, e2e_seed_event_images(approval_kit_bench(), APPROVAL_KIT_EVENT, &row, 1), EVSTEP_DONE);
+}
+
+static void t_viber_says_at_once_that_a_picture_does_not_go(ctest_t *test) {
+    char more[64];
+    form_sys_open(test, 2, FORM_STORED);
+    approval_kit_draft(test, 2);
+    CHECK(test, !approval_kit_approve(test));
+    CHECK(test, approval_kit_says("Not approved: this channel takes only pictures whose address ends in .jpg or .jpeg, and a picture of"
+                                  " this post ends otherwise. Give the event a .jpg or .jpeg picture in the calendar"));
+    CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_DRAFT);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, approval_kit_says("cannot go out: this channel takes only pictures whose address ends in .jpg or .jpeg"));
+    form_sys_picture(test, FORM_FINISHED);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, !approval_kit_says("cannot go out"));
+    CHECK(test, approval_kit_approve(test));
+    (void)snprintf(more, sizeof more, ",\"due_utc\":%lld", (long long)POSTING_BENCH_START_UTC + 1000);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, more));
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+    CHECK_EQ_U64(test, form_sys_refusals(), 0);
+    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), FORM_FINISHED));
+}
+
+static void t_a_composed_picture_for_viber_is_refused_at_once(ctest_t *test) {
+    form_sys_open(test, 2, FORM_FINISHED);
+    composed_kit_draft(test, 2);
+    CHECK_EQ_I64(test, composed_kit_picture(FORM_STORED), EVSTEP_DONE);
+    CHECK(test, !approval_kit_approve(test));
+    CHECK(test, approval_kit_says("ends otherwise. Give another picture with compose, using only post_id and image_url"));
+    CHECK_EQ_I64(test, composed_kit_picture(FORM_FINISHED), EVSTEP_DONE);
+    CHECK(test, approval_kit_approve(test));
+}
+
+static void t_an_older_approval_with_such_a_picture_is_told(ctest_t *test) {
+    form_sys_open(test, 2, FORM_STORED);
+    approval_kit_schedule(test, 2, FORM_SOON);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, approval_kit_says("not sent: this channel takes only pictures whose address ends in .jpg or .jpeg"));
+    form_sys_call(test, 2);
+    CHECK_EQ_U64(test, approval_kit_calls(), 0);
+}
+
+static void form_sys_leave_jpeg_out(ctest_t *test) {
+    editorial_channel_desc desc = {.text_max_chars = 2200, .caption_max_chars = 1024, .image_max_bytes = 5242880, .sched_max_s = 86400,
+                                   .media_formats = EDITORIAL_MEDIA_PNG, .image_max = 4, .channel = 2, .mode = 1, .service = 2,
+                                   .enabled = 1, .image_rule = EDITORIAL_IMAGE_PUBLIC_HTTPS, .lang_count = 1, .langs = {'e', 'n'},
+                                   .name_bytes = 4};
+    static _Alignas(8) unsigned char room[sizeof desc + 4];
+    memcpy(room, &desc, sizeof desc);
+    memcpy(room + sizeof desc, "chan", 4);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_DESC, room, sizeof room), EVSTEP_DONE);
+}
+
+static void t_a_setting_without_jpeg_is_told_to_an_owner(ctest_t *test) {
+    form_sys_open(test, 2, FORM_FINISHED);
+    approval_kit_draft(test, 2);
+    form_sys_leave_jpeg_out(test);
+    CHECK(test, !approval_kit_approve(test));
+    CHECK(test, approval_kit_says("Not approved: this channel takes only JPEG pictures, and its setting media_formats leaves JPEG out."
+                                  " An owner sets media_formats of this channel to 1"));
+}
+
+static void form_sys_answer_with_headers(ctest_t *test) {
+    static const char body[] = "{\"status\":0,\"status_message\":\"ok\",\"message_token\":4912661846655238145}";
+    outcall_answered_headers answer = {.go_seq = e2e_latest_go_seq(approval_kit_bench(), 0), .body_bytes = sizeof body - 1u,
+                                       .status = 200, .exchanged = 1};
+    static _Alignas(8) unsigned char room[sizeof answer + sizeof body];
+    memcpy(room, &answer, sizeof answer);
+    memcpy(room + sizeof answer, body, sizeof body - 1u);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), CHANNELS_OUTCALL_ANSWERED_HEADERS, room,
+                                          sizeof answer + sizeof body - 1u), EVSTEP_DONE);
+    e2e_drain_editorial(approval_kit_bench(), 3);
+}
+
+static void t_a_live_post_hears_nothing_of_the_ending(ctest_t *test) {
+    form_sys_open(test, 2, FORM_FINISHED);
+    approval_kit_schedule(test, 2, FORM_SOON);
+    form_sys_call(test, 2);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+    form_sys_answer_with_headers(test);
+    CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_PUB_LIVE), 1);
+    form_sys_leave_jpeg_out(test);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, !approval_kit_says("this channel takes only"));
+    form_sys_picture(test, FORM_STORED);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, approval_kit_says("this post is live"));
+    CHECK(test, !approval_kit_says("this channel takes only"));
+}
+
 static void t_the_prefix_holds_after_a_restart(ctest_t *test) {
     form_sys_open(test, 1, FORM_STORED);
     approval_kit_schedule(test, 1, FORM_SOON);
@@ -150,6 +245,11 @@ static void t_a_prefix_changed_after_the_container_reaches_no_call(ctest_t *test
 CTEST_SUITE("posting_form_system",
             {"every_service_gets_the_address_with_the_prefix", t_every_service_gets_the_address_with_the_prefix},
             {"viber_calls_only_with_a_finished_jpeg", t_viber_calls_only_with_a_finished_jpeg},
+            {"viber_says_at_once_that_a_picture_does_not_go", t_viber_says_at_once_that_a_picture_does_not_go},
+            {"a_composed_picture_for_viber_is_refused_at_once", t_a_composed_picture_for_viber_is_refused_at_once},
+            {"an_older_approval_with_such_a_picture_is_told", t_an_older_approval_with_such_a_picture_is_told},
+            {"a_setting_without_jpeg_is_told_to_an_owner", t_a_setting_without_jpeg_is_told_to_an_owner},
+            {"a_live_post_hears_nothing_of_the_ending", t_a_live_post_hears_nothing_of_the_ending},
             {"the_prefix_holds_after_a_restart", t_the_prefix_holds_after_a_restart},
             {"show_names_the_address_that_goes_out", t_show_names_the_address_that_goes_out},
             {"a_composed_picture_goes_as_it_was_stored", t_a_composed_picture_goes_as_it_was_stored},

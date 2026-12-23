@@ -254,6 +254,9 @@ static const ev_entry *const run_entries[] = {
     &run_said_ready_entry,
     &run_said_read_entry,
     &run_brief_titled_entry,
+    &run_start_asked_entry,
+    &run_limits_set_entry,
+    &run_limits_reached_entry,
 };
 
 static const ev_catalog *const run_libraries[] = {

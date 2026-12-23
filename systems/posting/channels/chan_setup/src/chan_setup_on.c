@@ -122,7 +122,6 @@ static bool chan_setup_gate_call(const ev_view *view, chan_setup_run *run) {
 void chan_setup_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
     chan_setup_work work;
     chan_setup_run run;
-    (void)head;
     if (view == NULL || event == NULL || out == NULL) return;
     if (!chan_setup_ticket_valid(event) || !chan_setup_address_own(view, event)) return;
     if (event->ticket.tool == CHANNELS_SETUP_TOOL_KEYS) return;
@@ -131,6 +130,7 @@ void chan_setup_on_call_asked(const ev_view *view, const ev_head *head, const ca
     run.out = out;
     run.action = event->ticket.tool;
     if (!chan_setup_gate_call(view, &run)) return;
+    run.facts.now_utc = head == NULL ? 0 : head->time_us / 1000000;
     if (!chan_setup_open_reader(&work, view, &run)) {
         chan_setup_finish_fail(&run, CHANNELS_SETUP_OUTCOME_INVALID, CHAN_SETUP_REASON_BAD_ARGS,
                                "Refused: arguments are not a valid JSON object.\n");

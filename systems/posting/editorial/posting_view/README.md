@@ -60,6 +60,10 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   A scheduled post with an open `post_missed` alert prints `state=missed, planned for <time>, not sent: <reason>` with
   `action=schedule` in `waiting` and the same state in `show`; `where` prints `post_state=missed`. A failed publication does
   not wait when its post missed its time, was planned again, changed or was withdrawn: the post's own row says what to do.
+  From the start of the event on, the row says `action=none do=the event has begun, nothing to do`.
+  Once the event is over, its drafts, stale, held, missed and refused posts are in none of the lists (`../posting_facts/src/posting_facts_rows.c`
+  decides for rows and counts alike). `show` then has the line `do: the event is over, nothing to do` and `where` ends the states with
+  `do=...`. `unknown`, `in_flight` and `waits_person` publications stay, because something may have left or a person began.
   In `show` and `where` a failed API publication with a stored refusal prints `state=failed, <the words>`; an `alerts` row of
   a stopped channel names the post that stopped it with `post_id=<hex>`.
   The post's state in `show` and `where` (`../posting_facts/src/posting_facts_state.c`): an approved or scheduled post whose revision has a
@@ -86,8 +90,10 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `action=clear site_id=<n> reason=<n>`. Publication-attention rows include `channel=<n>` and, when the post is
   present, `event=<32 hex>`, and `address=<url>` when the publication has a public address. When the
   event of a live post changed, the row names the start that is online and the new one, says that the old text is still online, and
-  ends with `do=<the step that helps>` (`../live_words`): never a deletion where the channel can edit. Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`, a `post_missed` row
-  `planned=<date and time>`. An `approval_lost` row gives the reason in words, the same `planned=`, `, the time has passed` once it
+  ends with `do=<the step that helps>` (`../live_words`): never a deletion where the channel can edit.
+  Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`, a `post_missed` row
+  `planned=<date and time>`. Posts that were not sent because their channel was switched off have one line per channel,
+  `alert kind=posts_not_sent channel=<n> severity=info count=<n>`, for 7 days after the last of them. An `approval_lost` row gives the reason in words, the same `planned=`, `, the time has passed` once it
   has, and the action that is next for the post (`edit`, `approve` or `schedule`). A `post_failed` row gives the refusal in words,
   `planned=` and the next action (`withdraw`, then change and approve again). While it is open, `show` has the lines
   `not sent, it was planned for <time>: <words>` and `do: <next step>` with the same words. Paging uses
@@ -110,6 +116,18 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   refusal sentences; more than 16 pairs moves the per-post lines to `list_blob`.
 - Control bytes (`< 0x20` or `0x7F`) in displayed strings (language, variant names, live addresses) become spaces.
 
+## Rows that a person still needs
+
+`../posting_facts/src/posting_facts_rows.c` decides it, and rows and counts ask the same functions.
+- `posting_rows_closed`: the event is over and nothing of the post left: a draft, a stale, approved or missed post, a failed
+  publication, or a due one past the limit. An unknown, running, live or waiting publication is never closed.
+- `posting_rows_alert_shown`: hides alerts of an event that is over, and shows one record per channel for posts that were not
+  sent because the channel was switched off. `posting_rows_put_not_sent` writes that line.
+- `posting_rows_no_step`: the words in place of a step once the event has begun.
+
+It is a rule on the read side and not an event: replay stays as it was, old logs get it too, no clock tick has to ask for it, and an
+event that is moved to a later day brings its rows back.
+
 ## Limits
 
 - Inline row cap: `POSTING_VIEW_INLINE_MAX` (16).
@@ -123,7 +141,7 @@ When rows are left, the answer also has a `list_blob` line (up to 512 rows / 65,
 header, and ends with `more=<n> offset=<next>`. Asking with that offset gives the next rows; over an unchanged state no
 row is lost or shown twice. An offset past the end answers `no rows at offset=<n>; the list has <total>`.
 
-Order of `waiting` and `alerts`: events that have not ended, nearest start first; then rows without an event date; then
+Order of `waiting` (posts held for the week's batch included) and `alerts`: events that have not ended, nearest start first; then rows without an event date; then
 ended events, latest start first. "Now" is the time of the request's record. The end is the one `posting.content` holds
 for the event; when it holds none, the start stands for the end.
 

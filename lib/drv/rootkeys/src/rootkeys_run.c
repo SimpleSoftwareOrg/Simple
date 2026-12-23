@@ -122,17 +122,21 @@ static void root_keys_listen(const root_crew *crew) {
     root_line_say(crew, &line, false);
 }
 
+static bool root_keys_serve(const root_crew *crew, const signin_store *(*signin_keys)(void *context)) {
+    root_memory *memory = crew->memory;
+    keyserve_config config = root_keys_config(crew, signin_keys);
+    config.rules = memory->keys.page->rules(&config.rule_count);
+    return keyserve_init(&memory->keys.server, &config);
+}
+
 void root_keys_start(const root_crew *crew, const signin_store *(*signin_keys)(void *context)) {
     root_memory *memory = crew->memory;
-    keyserve_config config;
     if (!memory->keys.book_wanted) return;
     memory->crew = *crew;
     if (!root_keys_place_open(crew)) return;
     root_keys_book_take(crew);
     if (!memory->keys.planned) return;
-    config = root_keys_config(crew, signin_keys);
-    config.rules = memory->keys.page->rules(&config.rule_count);
-    if (!keyserve_init(&memory->keys.server, &config)) {
+    if (!root_keys_serve(crew, signin_keys)) {
         root_keys_say_off(crew, NOT_STARTED);
         return;
     }

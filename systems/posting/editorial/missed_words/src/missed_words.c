@@ -1,0 +1,44 @@
+#include "systems/posting/editorial/missed_words/missed_words.h"
+
+#include <stddef.h>
+
+#include "systems/posting/shared/posting_phase/posting_phase.h"
+
+static const char *cause_text(uint8_t cause) {
+    if (cause == MISSED_WORDS_SERVER_DOWN) return "the server was not running; ";
+    if (cause == MISSED_WORDS_CHANNEL_OFF) return "the channel was switched off; ";
+    if (cause == MISSED_WORDS_CHANNEL_STOPPED) return "the channel had stopped after a failure; ";
+    return "";
+}
+
+void missed_words_why(posting_view_buf *buf, uint8_t cause, uint32_t limit_s) {
+    posting_view_buf_cstr(buf, cause_text(cause));
+    posting_view_buf_cstr(buf, "it was more than ");
+    posting_view_buf_length(buf, limit_s);
+    posting_view_buf_cstr(buf, " late");
+}
+
+static void put_count(posting_view_buf *buf, const char *label, uint64_t count) {
+    posting_view_buf_cstr(buf, label);
+    posting_view_buf_u64(buf, count);
+}
+
+void missed_words_not_sent(posting_view_buf *buf, const missed_words_old *old) {
+    put_count(buf, "alert kind=posts_not_sent channel=", old->channel);
+    put_count(buf, " severity=info count=", old->count);
+    put_count(buf, " reason=", old->count);
+    posting_view_buf_cstr(buf, old->count == 1u ? " approved post was" : " approved posts were");
+    posting_view_buf_cstr(buf, " not sent, because the channel was switched off at the planned time");
+    if (old->ahead == 0) {
+        posting_view_buf_cstr(buf, " action=none do=nothing, the events have begun or are over\n");
+        return;
+    }
+    put_count(buf, " action=waiting do=look at waiting, ", old->ahead);
+    posting_view_buf_cstr(buf, " can still be scheduled again\n");
+}
+
+const char *missed_words_over(uint8_t phase) {
+    if (phase == POSTING_PHASE_OVER) return "the event is over, nothing to do";
+    if (phase == POSTING_PHASE_BEGUN) return "the event has begun, nothing to do";
+    return NULL;
+}

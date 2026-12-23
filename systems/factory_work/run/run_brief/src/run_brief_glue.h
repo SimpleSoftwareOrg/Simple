@@ -11,9 +11,11 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_brief/run_brief.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
 
 const run_brief_table *run_brief_read_briefs(const ev_view *view);
 const run_table *run_brief_read_runs(const ev_view *view);
+const run_ledger_book *run_brief_read_ledger(const ev_view *view);
 unsigned char *run_brief_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
 bool run_brief_emit_failed(ev_out *out, const run_brief_failed *event);
 bool run_brief_emit_based(ev_out *out, const run_brief_based *event);

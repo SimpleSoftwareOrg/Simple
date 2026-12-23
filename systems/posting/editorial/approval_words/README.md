@@ -16,8 +16,14 @@ same functions, and the facts come from `posting_content_approval_of`, the check
 | `approval_words_picture_stays` | The line `picture:` of a post whose approval changes a live one: the picture online stays. |
 | `approval_words_no_new_picture` | True and a refusal when a person gives pictures for such a post. |
 | `approval_words_picture_too_long` | True when a picture has no address only because of the channel's prefix. |
+| `approval_words_picture_form` | Why the channel cannot take a picture of this post as it goes out (`posting_picture_form_check`), 0 when it can. |
+| `approval_words_picture_refused` | The same as words: the cause without the next step, or `NULL`. |
 | `approval_words_moved_button` | ` button_address=changed from <old> to <new>` for an alert row. |
 | `approval_words_start` | The event's present start, for a new revision made by a person. |
+
+A picture whose address the channel does not take (Viber: only `.jpg` and `.jpeg`) is cause 20, `APPROVAL_WORDS_PICTURE_FORM`. It lives here
+and not in the facts: `approve`, `approve_period`, `schedule` and `show` say it, and the call itself is still stopped by the codec.
+The cause is not asked for a post that is live.
 
 A place is named by brand and language, never by its id. A changed setting (`posting_route_marks`) names every setting that changed;
 such a post needs `approve` and `schedule`, no `edit`. For a live post the cause begins with `online:`, and the text says that nothing has

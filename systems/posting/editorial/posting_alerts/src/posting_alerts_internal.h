@@ -8,6 +8,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
+#include "systems/posting/shared/posting_stops/posting_stops.h"
 
 enum {
     POSTING_ALERTS_SLOT_SWITCH_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,

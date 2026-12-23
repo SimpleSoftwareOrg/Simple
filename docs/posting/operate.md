@@ -123,6 +123,7 @@ Do steps 1 through 10 in order.
    Example form: `{"kind":"route_form","route_id":1,"channel":1,"parts":["title","date"],"date_style":"short","image_max":1,`
    `"variants":["square"]}`. `{"kind":"route_form","route_id":1,"channel":1,"enabled":false}` removes it.
    `image_form` sets the picture prefix of a channel: `{"kind":"image_form","channel":1,"prefix":"as=jpeg/"}`; `""` clears it.
+   Viber looks at the ending of the address, and a prefix does not change it: give Viber finished `.jpg` or `.jpeg` pictures.
    Example story: `{"kind":"route_story","route_id":1,"channel":1,"story":true}`; `route_id` belongs to this kind only.
    Set `zone` before `slot_set` (offsets `-64800..64800`; equal offsets with months `0/0` for a fixed zone).
    Example zone: `{"kind":"zone","std_offset_s":7200,"dst_offset_s":10800,"dst_start_month":3,"dst_start_hour_utc":1,`
@@ -363,12 +364,26 @@ down or its clock was wrong at that time, nor when it waited too long in a stopp
 so it can go out later, once. Until a person acts:
 
 - `alerts` has one `post_missed` row: the post, `planned=<date and time>`, the channel, and the reason, `it was more than 6 h
-  late`, with `the server was not running; ` before it when Simple was started later than the limit after that time.
+  late`. Before it stands what held at the last second the post could still go: `the channel was switched off; `, else
+  `the channel had stopped after a failure; `, else `the server was not running; `. A later key, restart or switch-on does not
+  change it. A channel that was never switched on counts as switched off.
 - `show` says `state: missed, planned for ..., not sent: <reason>`, `where` says `post_state=missed`, `waiting` lists it with
   `action=schedule`, `waiting_all` counts it under `posts_missed`, and `posting_status` shows `missed=N` for its channel.
 
 What to do: call `schedule` with `post_id` and `at` (`"now"` or a new time), or call `withdraw`. The approval stays valid. To
 change the text first, call `withdraw`, `edit`, `approve` and `schedule`.
+
+**Approved posts of a switched off channel:** they are not sent, and that is what the switch is for. They get no `post_missed`
+row each. `alerts` has one line for the channel: `alert kind=posts_not_sent channel=3 severity=info count=7 reason=7 approved
+posts were not sent, because the channel was switched off at the planned time`. It stands for 7 days after the last of them.
+Switching the channel on sends none of them. `do=` says how many can still be scheduled again; `waiting` lists those.
+
+**When the event has begun or is over:** a post cannot be scheduled after the start of its event. From the start on, the row of a
+missed or refused post says `action=none do=the event has begun, nothing to do`. When the event is over, its drafts and its
+posts that were not sent leave `waiting`, `waiting_all`, `alerts` and `missed=N` by themselves. An event without a known end is
+over 24 hours after its start. `show` and `where` still say what became of the post, with `the event is over, nothing to do`.
+When the event is moved to a later day, the rows come back. A post that may have left (`unknown`), waits for a person or is live
+stays in the lists.
 
 **A planned post that lost its approval:** when the event moves, a picture or a setting changes, or an update of Simple no longer
 accepts the approval, the planned post does not go out. `alerts` then has one `approval_lost` row at once: the post, the channel,
@@ -391,13 +406,14 @@ cancelled or removed while the post is being sent.
 
 `approve`, `approve_period` and `schedule` refuse a post with fewer pictures than its channel needs and name both numbers.
 They also refuse a post with more pictures than its channel sends in one post (Instagram 10, a story 1, the others 1), and a
-post with a picture that has no address under the picture base. A post never goes out with fewer pictures than approved.
+post with a picture that has no address under the picture base. For Viber they refuse a picture whose address does not end in
+`.jpg` or `.jpeg`, and `show` names it before the approval. A post never goes out with fewer pictures than approved.
 
 ### Long lists
 
 `waiting` and `alerts` answer with the rows from `offset` that fit (at most `limit`, 16 rows and 4,096 B). When rows are
 left, the answer ends with `more=<n> offset=<next>` and has a `list_blob: <sha256> bytes=<len>` line; ask again with that
-offset. Order: events that have not ended, nearest first; then rows without an event date; then ended events, latest
+offset. Order, also for posts held for the week's batch: events that have not ended, nearest first; then rows without an event date; then ended events, latest
 first; within one date `waiting` is oldest first and `alerts` newest first.
 
 `where` and `approve_period` take no offset: above 16 rows or 4,096 B they answer with the `list_blob` line alone.
@@ -820,6 +836,8 @@ HTTP answer and nothing is stored.
 | `Refused: no picture folder is set; ...` | `compose` with `image_url` before `image_base` is set | The owner sets it with `posting_setup` |
 | `Refused: this address is not inside the picture folder; ...` | `image_url` elsewhere | Put the picture in the folder |
 | `Refused: image_url must ...` | Wrong scheme, length, ending or character | Give the plain address of the file |
+| `Not approved: this channel takes only pictures whose address ends in .jpg or .jpeg, ...` | Viber, and the calendar picture is another kind; a prefix does not help | Give the event a `.jpg` or `.jpeg` picture, or name another picture with `edit`; then approve |
+| `Not approved: this channel takes only JPEG pictures, and its setting media_formats leaves JPEG out.` | Viber with `media_formats` 2, 4 or 6 | The owner sets `media_formats` to 1 |
 | `Refused: this channel takes only .jpg or .jpeg pictures; ...` | `.png` for a JPEG-only channel | Save it as JPEG |
 | `Refused: the text has <n> characters; with a picture ...` | Caption too long | Shorten the text or leave out the picture |
 | `Nothing was changed: ...` | New picture for a post that is live, going out, closed, or already has it | Read the sentence |

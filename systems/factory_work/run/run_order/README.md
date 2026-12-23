@@ -1,24 +1,33 @@
 # run.order
 
 A module of the `run` subsystem of the `factory` system (#302). It is the only one that decides whether something may be
-done with a run. A press on the screen and a tool call both become the same `run.asked`; they differ only in `source` and
-`call_seq`. It holds no state: it reads `run.ledger` and `run.issues`.
+done with a run. A press on the screen and a tool call both become the same `run.asked`, or `run.start.asked` for a start; they differ
+only in `source` and `call_seq`. It holds no state: it reads `run.ledger` and `run.issues`.
 
-Each `run.asked` gets exactly one `run.answered` with the same `call_seq`, `verb` and `source`. When the answer is
-*taken*, one event of work follows it, so the ledger has the row before the work reports.
+Each of them gets exactly one `run.answered` with the same `call_seq`, `verb` and `source`. When the answer is
+*taken*, one event of work follows it (for a start its limits first), so the ledger has the row before the work reports.
 
 | Verb | Refused with | Taken |
 |---|---|---|
-| start | bad issue (0 or over 99,999,999); refused (more than one hour); busy, with the working run's id | `run.brief.wanted`; the run's id is the seq of the `run.asked` |
-| retry | unknown run; wrong state; busy | as start, with the old row's issue; the answer has the new id |
+| start | bad issue (0 or over 99,999,999); limit out of range (1 ms to one hour, 1 to 500 steps); busy, with the working run's id | `run.limits.set` and `run.brief.wanted`; the run's id is the seq of the question |
+| retry | unknown run; wrong state; busy | as start, with the old row's issue and its two limits (the defaults for a row that has none); the answer has the new id |
 | stop | unknown run; wrong state | `run.container.stop` |
 | publish | unknown run; wrong state | `run.publish.wanted` from the row, with the title the brief read at Start, else the listed one, or none |
 | discard | unknown run; wrong state | `run.discard.wanted` |
 | issues | never | `run.issues.wanted` |
 
 `run_id` 0 means the newest row for a tool, and the answer names the real one. A press must name its run: with `run_id` 0 it is
-refused as an unknown run, because the newest run may have changed since the screen was drawn. Which phase allows what is `run_ledger_can`. A wall
-limit of 0 becomes one hour. A stop while the brief is being written is *wrong state*: it takes seconds, ask again.
+refused as an unknown run, because the newest run may have changed since the screen was drawn. Which phase allows what is `run_ledger_can`. A start
+in the old `run.asked` and one in `run.start.asked` become the same question (`run_order_of_asked`, `run_order_of_start`), and one
+function gives both the defaults: one hour, 150 steps. In `run.asked` a wall limit of 0 means that none was given.
+
+## The step limit
+
+`run.agent.read` is handled: it carries the count of the steps the agent has begun, once per chunk of its output. When a
+running row has a step limit, nobody has stopped the run yet and the count is over the limit, `run.limits.reached` and
+`run.container.stop` follow. From there it is the stop of a person: the container ends and the patch is collected and scanned.
+A chunk that begins many steps makes one stop, and the last step allowed is never cut. The step over the limit has already
+begun when it is seen. When the container was already ending at its wall limit, the time stays the reason that is shown.
 
 ## A merged pull request frees its run
 

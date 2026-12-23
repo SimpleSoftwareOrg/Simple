@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/src/posting_system_tables.h"
@@ -325,4 +327,28 @@ const keybook_rule *posting_key_rules(size_t *count) {
     if (count == NULL) return NULL;
     *count = POSTING_KEYS_ROWS;
     return posting_keys_rules;
+}
+
+static keys_look_room posting_key_room;
+static keys_look_key posting_key_rows[KEYS_LOOK_KEYS];
+
+_Static_assert(sizeof(posting_zone_setting) == sizeof(editorial_rule_zone_set), "the zone is copied as it is stored");
+
+static void posting_key_state(keys_look_ask *full) {
+    for (size_t index = 0; index < full->key_count; index++) {
+        posting_key_rows[index] = full->keys[index];
+        posting_key_rows[index].used_by = (core_str_t){0};
+    }
+    full->keys = posting_key_rows;
+    full->has_zone = posting_content_shared_state.has_zone != 0u;
+    if (full->has_zone) memcpy(&full->zone, &posting_content_shared_state.zone, sizeof full->zone);
+}
+
+bool posting_key_screen(const void *context, const keys_look_ask *ask, core_buf_t *text) {
+    keys_look_ask full;
+    (void)context;
+    if (ask == NULL || ask->key_count > KEYS_LOOK_KEYS || (ask->key_count > 0u && ask->keys == NULL)) return false;
+    full = *ask;
+    posting_key_state(&full);
+    return keys_look_write(&full, &posting_key_room, text);
 }

@@ -9,7 +9,9 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_names/run_names.h"
 
-enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 480, RUN_LEDGER_BOOK_BYTES = 30728, RUN_LEDGER_RESERVED = 4 };
+enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 480, RUN_LEDGER_BOOK_BYTES = 30728, RUN_LEDGER_RESERVED = 1 };
+
+enum { RUN_HALT_NONE = 0, RUN_HALT_STEPS = 1, RUN_HALT_PERSON = 2 };
 
 enum {
     RUN_PHASE_FREE = 0, RUN_PHASE_PREPARING = 1, RUN_PHASE_RUNNING = 2, RUN_PHASE_HARVESTING = 3, RUN_PHASE_READY = 4,
@@ -65,6 +67,8 @@ typedef struct run_ledger_row {
     uint8_t not_met;
     uint8_t not_checked;
     uint8_t refused;
+    uint16_t step_limit;
+    uint8_t halt;
     uint8_t reserved[RUN_LEDGER_RESERVED];
     uint16_t title_bytes;
     run_ledger_said said;
@@ -99,6 +103,7 @@ bool run_ledger_has_words(const run_ledger_row *row);
 bool run_ledger_conflicts(const run_ledger_row *row);
 uint8_t run_ledger_claims(const run_ledger_row *row);
 uint8_t run_ledger_ending(const run_ledger_row *row);
+bool run_ledger_ran_out(const run_ledger_row *row);
 uint8_t run_ledger_unfinished(const run_ledger_row *row);
 uint32_t run_ledger_seconds(const run_ledger_row *row, int64_t now_us);
 

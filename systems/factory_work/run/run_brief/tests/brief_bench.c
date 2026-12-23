@@ -19,6 +19,8 @@ static evtest_kit bench_kit;
 static run_table bench_table;
 static run_clone_state bench_clones;
 static run_brief_state bench_briefs;
+static run_ledger_state bench_ledger;
+static run_ledger_book bench_book;
 static bench_blob bench_blobs[BRIEF_BENCH_BLOBS];
 static uint32_t bench_blob_count;
 static uint64_t bench_starts;
@@ -29,6 +31,7 @@ static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL];
 
 static const ev_instance bench_instances[] = {
     {.module = &run_keep_module, .state = &bench_table, .state_bytes = sizeof bench_table},
+    {.module = &run_ledger_module, .state = &bench_ledger, .state_bytes = sizeof bench_ledger},
     {.module = &run_container_module},
     {.module = &run_clone_module, .state = &bench_clones, .state_bytes = sizeof bench_clones},
     {.module = &run_brief_module, .state = &bench_briefs, .state_bytes = sizeof bench_briefs},
@@ -80,6 +83,7 @@ bool brief_bench_open(void) {
     memset(&bench_table, 0, sizeof bench_table);
     memset(&bench_clones, 0, sizeof bench_clones);
     memset(&bench_briefs, 0, sizeof bench_briefs);
+    memset(&bench_ledger, 0, sizeof bench_ledger);
     bench_blob_count = 0;
     bench_starts = 1;
     bench_now = bench_t0;
@@ -91,6 +95,14 @@ static evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t len) {
     evtest_event event = {.kind = kind, .len = len, .payload = payload, .time_us = bench_now, .stored = false};
     bench_now += BENCH_SECOND;
     return evtest_kit_step(&bench_kit, &event);
+}
+
+bool brief_bench_steps(uint64_t run_id, uint16_t steps) {
+    memset(&bench_book, 0, sizeof bench_book);
+    bench_book.used = 1;
+    bench_book.rows[0].run_id = run_id;
+    bench_book.rows[0].step_limit = steps;
+    return evtest_kit_preset(&bench_kit, "run.ledger", &bench_book, sizeof bench_book) == EVTEST_OK;
 }
 
 evtest_rc brief_bench_want(uint64_t run_id, uint32_t issue) {

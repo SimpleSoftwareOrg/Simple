@@ -14,6 +14,7 @@
 #include "systems/factory_work/run/run_clone/run_clone.h"
 #include "systems/factory_work/run/run_container/run_container.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
 
 enum {
     BRIEF_BENCH_BLOBS = 16,
@@ -25,6 +26,7 @@ enum {
 };
 
 bool brief_bench_open(void);
+bool brief_bench_steps(uint64_t run_id, uint16_t steps);
 evtest_rc brief_bench_want(uint64_t run_id, uint32_t issue);
 evtest_rc brief_bench_exit(uint64_t run_id, int32_t code, uint32_t chunks);
 evtest_rc brief_bench_end(uint16_t kind, uint64_t run_id);

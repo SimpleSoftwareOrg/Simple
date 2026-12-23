@@ -44,7 +44,7 @@ exists.
 | `pub_attention` | 11 | person | publication id | `E.pub_attention_needed`, `E.pub_follow_alert`, `C.story_refused` |
   `E.pub_live`, `E.pub_failed`, `E.post_withdrawn`, `E.pub_follow_closed` |
 | `week_batch_incomplete` | 12 | person | week and channel | `E.week_batch_released` with `left_out > 0` | none (stays until reviewed) |
-| `post_missed` | 13 | person | post id | `E.post_missed` | `E.post_scheduled`, `E.pub_due`, `E.post_approved`, `E.post_stale`, `E.post_rejected`, `E.post_withdrawn` |
+| `post_missed` | 13 | person; info when the channel was switched off | post id | `E.post_missed` | `E.post_scheduled`, `E.pub_due`, `E.post_approved`, `E.post_stale`, `E.post_rejected`, `E.post_withdrawn` |
 | `approval_lost` | 14 | person | post id | `E.post_stale` of a planned post | `E.post_scheduled`, `E.post_rejected`, `E.post_withdrawn` |
 | `post_failed` | 15 | person | post id | `E.pub_failed` of a planned post, not when a person reported it | `E.post_scheduled`, `E.pub_due`, `E.pub_live`, `E.post_missed`, `E.post_stale` (then `approval_lost`), `E.post_rejected`, `E.post_withdrawn` |
 
@@ -58,8 +58,11 @@ when Simple could not change or delete the message. The reasons of `E.pub_attent
 the start the online text was written for in `due_utc`, also when the event changes again. `posting_view` writes the step (`../live_words`).
 
 A `post_missed` record keeps the planned time (`due_utc`) and the limit at that moment (`E.missed_limit_set`, 21,600 s when
-unset). Its reason is 1 when Simple started (`started`) later than the limit after the planned time, so it was not running then;
-else 2. `posting_alerts_put_reason` writes both in words. `posting_alerts_switched_off` answers from the last `C.switch_set` of a
+unset). Its reason is what held at the last second the post could still go (`posting_missed_last`), the first that is true:
+3 the channel was switched off, 4 the channel had stopped after a failure, 1 Simple started (`started`) later than that second;
+else 2, only late. `../../shared/posting_stops` keeps the switches and halts of each channel, so a key, a restart and a
+switch-on after that second change nothing. `posting_alerts_put_reason` writes it in words (`../missed_words`). With reason 3
+the severity is `info`, because a person switched the channel off. `posting_alerts_switched_off` answers from the last `C.switch_set` of a
 channel; a channel that was never switched on is off.
 
 An `approval_lost` record keeps the planned time (`due_utc`) and the reason of `E.post_stale`. The plans are in
@@ -79,6 +82,15 @@ stop is folded from `assist.desk_site_set` per channel, defaulting to the channe
 same cause updates `last_us` and increments `count` (saturating at `UINT32_MAX`); it never adds a second record.
 Closing a desk stop records the clearing `person` on the inactive record. An alert carries no post text and no
 message text. `E.channel_set` closes no channel alert, because it does not start a stopped channel.
+
+`posting_alerts_ends_with_event` names the kinds that mean nothing once the event is over: 1, 13, 14 and 15. Which rows a person
+sees is decided when they read (`../posting_facts/src/posting_facts_rows.c`), not by an event, so a moved event brings its rows back. A record of such a
+kind is finished when its event started more than 7 days ago (`POSTING_ALERT_FINISHED_S`, start from `../posting_plans`). A full
+table gives up the oldest finished record first and does not count it in `dropped`.
+
+Posts that were not sent because the channel was switched off (`posting_alerts_not_sent`) are read as one line for each channel:
+`posting_alerts_in_line` says whether a record belongs to it (7 days, `POSTING_ALERT_NOT_SENT_S`), and
+`posting_alerts_leads_line` picks the one record that stands for the line.
 
 ## Actions and reasons
 
@@ -107,10 +119,10 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 
 ## Limits and failure cases
 
-- Alert records: 512 (`POSTING_ALERTS_CAP`); a full table drops the oldest lowest-severity alert and counts it.
+- Alert records: 512 (`POSTING_ALERTS_CAP`); a full table drops the oldest finished record, else the oldest lowest-severity alert, which it counts.
 - Publication and job link ring: 1,024 entries (`POSTING_ALERTS_LINKS`); the oldest link is overwritten.
-- Record size: 88 bytes; link size: 56 bytes; state size: 233,544 bytes: the alerts and links, the 16-entry channel-to-site
-  map, then 2,048 plans of 64 bytes.
+- Record size: 88 bytes; link size: 56 bytes; state size: 235,336 bytes: the alerts and links, the 16-entry channel-to-site
+  map, 2,048 plans of 64 bytes, then the stops of 16 channels (1,792 bytes).
   A record keeps `site_id` at 58, `person` at 60, `week_day` at 64, `left_out` at 68, `total` at 70 and
   `due_utc` at 72.
 - Invalid stored fields (wrong length, zero subject, channel outside 1..16, reason or result outside range,
@@ -143,6 +155,7 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 | `src/posting_alerts_site.c` | desk site map and clear fold |
 | `tests/posting_alerts_raise_test.c` | layout, every raising event, repeat, invalid stored event |
 | `tests/posting_alerts_missed_test.c` | posts that missed their time: reasons, limit, closing, switches |
+| `tests/posting_alerts_stopped_test.c` | why a post missed its time: switch, halt, key, restart; a full table of finished drafts |
 | `tests/posting_alerts_lost_test.c` | planned posts that lost their approval: opening, closing, a burst of 512 |
 | `tests/posting_alerts_failed_test.c` | planned posts that were refused: opening, closing, a burst of 64 |
 | `tests/posting_alerts_week_test.c` | weekly batch incomplete alert values, counts and repeats |

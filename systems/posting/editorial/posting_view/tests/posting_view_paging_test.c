@@ -144,13 +144,13 @@ static void t_alerts_start_with_the_earliest_event(ctest_t *test) {
     CHECK(test, first != NULL && paging_number(first + 9 + 24) == 200u);
 }
 
-static void paging_seed_dated(ctest_t *test, uint32_t ended, uint32_t upcoming) {
+static void paging_seed_dated(ctest_t *test, uint32_t begun, uint32_t upcoming) {
     CHECK(test, posting_view_bench_open(&paging_bench));
-    for (uint32_t num = 1u; num <= ended + upcoming; num++) {
-        int64_t days = num <= ended ? -(int64_t)num : (int64_t)(num - ended);
+    for (uint32_t num = 1u; num <= begun + upcoming; num++) {
+        int64_t half_hours = num <= begun ? -(int64_t)num : (int64_t)(num - begun) * 48;
         posting_view_bench_post_spec spec = {.num = num, .channel = 1u, .state = EDITORIAL_POST_DRAFT, .text = "Post",
                                              .stamp_us = POSTING_VIEW_BENCH_BASE_US - (int64_t)(100u - num),
-                                             .event_start_utc = PAGING_NOW_UTC + days * 86400};
+                                             .event_start_utc = PAGING_NOW_UTC + half_hours * 1800};
         posting_view_bench_seed_post(&spec);
         paging_seed_alert(num);
     }

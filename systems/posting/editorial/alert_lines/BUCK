@@ -6,6 +6,7 @@ c_library(
     headers = ["alert_lines.h"],
     deps = [
         "//systems/posting/editorial/alert_words:alert_words",
+        "//systems/posting/editorial/missed_words:missed_words",
         "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/shared/posting_halt:posting_halt",
         "//systems/posting/shared/posting_renew:posting_renew",
