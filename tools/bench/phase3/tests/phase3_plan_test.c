@@ -25,6 +25,34 @@ static bool has_line(core_str_t text, const char *line) {
     return text.ptr != NULL && found < text.len && (end == text.len || text.ptr[end] == '\n');
 }
 
+static uint64_t last_number(core_str_t line) {
+    uint64_t value = 0;
+    uint64_t scale = 1;
+    for (size_t left = line.len; left > 0 && line.ptr[left - 1] >= '0' && line.ptr[left - 1] <= '9'; left--) {
+        value += scale * (uint64_t)(line.ptr[left - 1] - '0');
+        scale *= 10;
+    }
+    return value;
+}
+
+static core_str_t printed_like(core_str_t text, const char *pinned) {
+    core_str_t lead = core_str_from_cstr(pinned);
+    while (lead.len > 0 && lead.ptr[lead.len - 1] != ' ') lead.len--;
+    core_str_t rest = text;
+    core_str_t line;
+    while (rest.len > 0 && core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest)) {
+        if (core_str_starts_with(line, lead)) return line;
+    }
+    return (core_str_t){NULL, 0};
+}
+
+static void check_bound(ctest_t *test, core_str_t text, const char *pinned) {
+    uint64_t found = last_number(printed_like(text, pinned));
+    uint64_t expected = last_number(core_str_from_cstr(pinned));
+    CHECK_EQ_U64(test, found, expected);
+    CHECK(test, has_line(text, pinned));
+}
+
 static uint32_t lines_starting(core_str_t text, const char *word) {
     core_str_t rest = text;
     core_str_t line;
@@ -37,20 +65,25 @@ static uint32_t lines_starting(core_str_t text, const char *word) {
 
 static void t_the_plan_gives_the_pinned_step_bounds(ctest_t *test) {
     core_str_t text = printed();
-    CHECK(test, has_line(text, "system 1 venue step_bytes 4194304 inbox_inputs 5 bound 2402768"));
-    CHECK(test, has_line(text, "system 2 money step_bytes 4194304 inbox_inputs 5 bound 4071864"));
-    CHECK(test, has_line(text, "system 3 outside step_bytes 1048576 inbox_inputs 4 bound 617376"));
-    CHECK(test, has_line(text, "system 4 front step_bytes 4194304 inbox_inputs 4 bound 2113920"));
-    CHECK(test, has_line(text, "system 5 trade step_bytes 819200 inbox_inputs 3 bound 790056"));
-    CHECK(test, has_line(text, "system 6 house step_bytes 1048576 inbox_inputs 4 bound 706048"));
-    CHECK(test, has_line(text, "system 7 posting step_bytes 4194304 inbox_inputs 8 bound 3286352"));
-    CHECK(test, has_line(text, "system 8 inbox step_bytes 4194304 inbox_inputs 8 bound 2521720"));
+    check_bound(test, text, "system 1 venue step_bytes 4194304 inbox_inputs 5 bound 2402768");
+    check_bound(test, text, "system 2 money step_bytes 4194304 inbox_inputs 5 bound 4071864");
+    check_bound(test, text, "system 3 outside step_bytes 1048576 inbox_inputs 4 bound 617376");
+    check_bound(test, text, "system 4 front step_bytes 4194304 inbox_inputs 4 bound 2113920");
+    check_bound(test, text, "system 5 trade step_bytes 819200 inbox_inputs 3 bound 790056");
+    check_bound(test, text, "system 6 house step_bytes 1048576 inbox_inputs 4 bound 706048");
+    check_bound(test, text, "system 7 posting step_bytes 4194304 inbox_inputs 8 bound 3286352");
+    check_bound(test, text, "system 8 inbox step_bytes 4194304 inbox_inputs 8 bound 2521720");
     CHECK_EQ_U64(test, lines_starting(text, "system "), CLUB_SYSTEMS);
 }
 
 static void t_the_marks_are_the_computed_ones(ctest_t *test) {
     phase3_marks marks = phase3_marks_of();
-    CHECK(test, has_line(printed(), "marks floor 28197328 step 32399864 drain 140869632 push 173269496"));
+    core_str_t text = printed();
+    CHECK_EQ_U64(test, marks.floor, 28197328);
+    CHECK_EQ_U64(test, marks.step, 32399864);
+    CHECK_EQ_U64(test, marks.drain, 140869632);
+    CHECK_EQ_U64(test, marks.push, 173269496);
+    CHECK(test, has_line(text, "marks floor 28197328 step 32399864 drain 140869632 push 173269496"));
     CHECK_EQ_U64(test, marks.push, marks.step + marks.drain);
 }
 
