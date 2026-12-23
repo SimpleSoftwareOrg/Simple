@@ -7,6 +7,8 @@
 
 enum { OLD = 100, BUSY = 200, FIVE_MINUTES = 300, SECOND = 1000000, LISTING = 64 };
 
+static const int64_t hour_us = 3600000000;
+
 typedef bool (*movement)(void);
 
 static bool sent(uint16_t kind, const void *payload, uint32_t len) {
@@ -143,6 +145,29 @@ static void t_start_in_the_list_is_held_and_start_in_the_form_is_not(ctest_t *te
     }
 }
 
+static void t_a_clock_set_back_holds_nothing(ctest_t *test) {
+    movement const moves[] = {page_opens, page_closes, card_changes, issues_turn};
+    for (size_t index = 0; index < sizeof moves / sizeof moves[0]; index++) {
+        CHECK_EQ_U64(test, retry_after(moves[index], RUN_PHASE_FAILED, -hour_us), RUN_ANSWER_TAKEN);
+        CHECK_EQ_U64(test, start_after(RUN_GIVEN_LISTED, moves[index], -hour_us), RUN_ANSWER_TAKEN);
+        CHECK(test, begin(RUN_PHASE_FAILED, RUN_PHASE_FAILED) && moves[index]());
+        order_bench_every(-hour_us);
+        CHECK_EQ_U64(test, press(RUN_VERB_DISCARD, OLD, RUN_SOURCE_SCREEN), RUN_ANSWER_TAKEN);
+    }
+}
+
+static void t_a_move_after_the_clock_was_set_back_holds_a_second(ctest_t *test) {
+    int64_t const waits[] = {RUN_SCREEN_LOOK_US - 1, RUN_SCREEN_LOOK_US};
+    uint8_t const wants[] = {RUN_ANSWER_UNREAD, RUN_ANSWER_TAKEN};
+    for (size_t index = 0; index < sizeof wants; index++) {
+        CHECK(test, begin(RUN_PHASE_FAILED, RUN_PHASE_FAILED) && page_opens());
+        order_bench_every(-hour_us);
+        CHECK(test, page_opens());
+        order_bench_every(waits[index]);
+        CHECK_EQ_U64(test, press(RUN_VERB_RETRY, OLD, RUN_SOURCE_SCREEN), wants[index]);
+    }
+}
+
 static void t_the_issue_list_holds_only_its_own_buttons_and_only_when_it_turns(ctest_t *test) {
     CHECK_EQ_U64(test, retry_after(issues_turn, RUN_PHASE_FAILED, 1), RUN_ANSWER_TAKEN);
     CHECK(test, begin(RUN_PHASE_FAILED, RUN_PHASE_FAILED) && listed("5\tfive\n6\tsix\n"));
@@ -174,6 +199,8 @@ CTEST_SUITE("run_moved",
             {"a_second_press_a_second_later_gets_through", t_a_second_press_a_second_later_gets_through},
             {"stop_and_the_tools_are_never_held", t_stop_and_the_tools_are_never_held},
             {"start_in_the_list_is_held_and_start_in_the_form_is_not", t_start_in_the_list_is_held_and_start_in_the_form_is_not},
+            {"a_clock_set_back_holds_nothing", t_a_clock_set_back_holds_nothing},
+            {"a_move_after_the_clock_was_set_back_holds_a_second", t_a_move_after_the_clock_was_set_back_holds_a_second},
             {"the_issue_list_holds_only_its_own_buttons_and_only_when_it_turns",
              t_the_issue_list_holds_only_its_own_buttons_and_only_when_it_turns},
             {"a_run_at_work_holds_nothing", t_a_run_at_work_holds_nothing})

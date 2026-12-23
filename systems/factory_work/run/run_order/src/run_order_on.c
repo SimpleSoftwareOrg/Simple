@@ -46,14 +46,15 @@ static bool needs_look(const run_order_ask *ask, const run_order_choice *choice)
     return ask->verb == RUN_VERB_PUBLISH || (ask->verb == RUN_VERB_DISCARD && run_ledger_can(choice->row, RUN_VERB_PUBLISH));
 }
 
-static bool is_unread(const run_view *screen, const run_order_ask *ask, const run_order_choice *choice, int64_t now_us) {
-    if (!needs_look(ask, choice)) return false;
-    if (!run_screen_looked(screen, now_us)) return true;
-    return ask->verb == RUN_VERB_PUBLISH ? !run_screen_opened(screen, choice->row) : !run_screen_shows(screen, choice->row);
+static bool is_still(int64_t moved_us, int64_t now_us) {
+    if (moved_us == 0 || moved_us > now_us) return true;
+    return now_us >= RUN_SCREEN_LOOK_US && moved_us <= now_us - RUN_SCREEN_LOOK_US;
 }
 
-static bool is_still(int64_t moved_us, int64_t now_us) {
-    return moved_us == 0 || (now_us >= RUN_SCREEN_LOOK_US && moved_us <= now_us - RUN_SCREEN_LOOK_US);
+static bool is_unread(const run_view *screen, const run_order_ask *ask, const run_order_choice *choice, int64_t now_us) {
+    if (!needs_look(ask, choice)) return false;
+    if (screen == NULL || !is_still(screen->patch.shown_us, now_us)) return true;
+    return ask->verb == RUN_VERB_PUBLISH ? !run_screen_opened(screen, choice->row) : !run_screen_shows(screen, choice->row);
 }
 
 static bool is_held_back(const run_order_ask *ask, const run_order_choice *choice, bool listed) {
