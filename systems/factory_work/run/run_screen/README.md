@@ -160,12 +160,24 @@ that knows ids keeps focus and press with the item, and both are gone with it; o
 property that hides a component, so each button comes from a template over an array of one run or none. A run that failed, or
 whose patch was refused, says why in the words of `run.tools`. The list is beside the issue list, so the log loses no height. Files and log are those of the run in the card only.
 
-**Room on the page.** JUI keeps the text of one frame in 8 KiB and builds every row of a list, in view or not. A text that is drawn
-and announced is kept once (JUI #907; before that twice), an accessible name on top of the text of its button. Measured in
-`jui-linux` before "Discard…" was in the rows (3 bytes more in each), the fullest page needs 3,876 bytes beside the log; `run_room_test` counts
-6,137 of 6,144 with the second run's row and a refused press. 7 bytes are left: the next part on the overview needs room first (the
-disk line of the watcher wants up to 130 bytes). Text that finds no room is
-left out, level by level from the top of the tree, so labels inside list rows and buttons go first. Therefore:
+**Room on the page.** JUI keeps the text of one frame in 8 KiB. `run_room_test` counts what the fullest pages need beside the log and holds it
+under 6,144. It counts what is drawn: of a list's data only the texts of its rows, an id or an issue number where a button's name says it, and
+"Earlier runs" once. The label of a button counts three times; the windows measured here keep it once. Measured in `jui-linux` (JUI e2fc4c49) with the longest numbers and texts:
+
+| Page | Counted | 1024x720 | 1600x900 | 2560x3200, everything in view |
+|---|---|---|---|---|
+| a run whose publish failed, 20 issues | 4,463 | 1,652 | 2,222 | 3,713 |
+| earlier runs, 12 issues | 4,814 | 2,067 | 3,012 | 3,887 |
+| a second run whose result is collected | 4,911 | 2,099 | 2,973 | 4,019 |
+| a second run at work | 4,897 | 2,078 | 2,952 | 3,998 |
+| a second run whose container is stuck, and a refused Start | 4,888 | 2,118 | 2,998 | 4,044 |
+| the patch page, of 2,048 | 1,187 | 912 | 912 | 931 |
+
+The count is never below the window: the smallest distance is 750 bytes on the overview and 256 on the patch page.
+An accessible name counts in the window, also of a row that is out of view. A text that is drawn and announced counts once, the same
+text at two places twice, and a text that is cut only as far as it is shown.
+
+Text that finds no room is left out, level by level from the top of the tree, so labels inside list rows and buttons go first. Therefore:
 
 - at most 20 issues are listed, beside earlier runs 12, each with at most 80 bytes of its title (a cut title ends in "...", never inside
   a letter); any other issue is started by its number, and `/listing` says so;

@@ -8,7 +8,10 @@
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { FRAME_TEXT_BYTES = 8192, LOG_SHARE = 2048, LABEL_COPIES = 3, NUMBER_MOST = 20, FILES_MOST = 64, PATH_FILL = 240, ROWS_FULL = 8, LABEL_REPAIR = 6 };
+enum {
+    FRAME_TEXT_BYTES = 8192, LOG_SHARE = 2048, LABEL_COPIES = 3, NUMBER_MOST = 20, ISSUE_DIGITS = 8, FILES_MOST = 64, PATH_FILL = 240,
+    ROWS_FULL = 8, LABEL_REPAIR = 6
+};
 
 enum { SAID_MESSAGES = 4, SAID_STATES_MOST = RUN_SAID_WHOLE * SAID_MESSAGES + SAID_MESSAGES - 1, FULLEST_SAID = 22 };
 
@@ -74,6 +77,33 @@ static size_t quoted(core_str_t json) {
     return total;
 }
 
+static size_t to_the_end(core_str_t rest) {
+    size_t total = 0;
+    for (size_t place = 0; place < rest.len && rest.ptr[place] != '"'; place++) {
+        if (rest.ptr[place] == '\\') place++;
+        total++;
+    }
+    return total;
+}
+
+static bool is_list(core_str_t path) {
+    static const char *const lists[] = {"/issues", "/earlier", "/other", "/card", "/files"};
+    for (size_t index = 0; index < sizeof lists / sizeof lists[0]; index++) {
+        if (is_key(path, lists[index])) return true;
+    }
+    return false;
+}
+
+static size_t drawn_of_rows(core_str_t rows) {
+    core_str_t mark = core_str_from_cstr("\"t\":\"");
+    size_t total = 0;
+    for (size_t place = core_str_find(rows, mark); place != CORE_NPOS; place = core_str_find(rows, mark)) {
+        rows = (core_str_t){rows.ptr + place + mark.len, rows.len - place - mark.len};
+        total += to_the_end(rows);
+    }
+    return total;
+}
+
 static size_t rows_with(const char *list) {
     core_str_t mark = core_str_from_cstr(list);
     size_t total = 0;
@@ -91,6 +121,8 @@ static size_t rows_with(const char *list) {
 static size_t repeats(core_str_t name) {
     static const char *const lists[][2] = {{"earlier_publish", "\"publish\":[{"}, {"earlier_drop", "\"publish\":[{"},
                                            {"earlier_discard", "\"discard\":[{"}, {"earlier_retry", "\"retry\":[{"}};
+    if (is_key(name, "earlier_title")) return 1u;
+    if (is_key(name, "issue_end")) return run_screen_issues_shown(&look_kit_sight) + run_screen_earlier(&look_kit_sight);
     if (core_str_starts_with(name, core_str_from_cstr("issue_"))) return run_screen_issues_shown(&look_kit_sight);
     for (size_t index = 0; index < sizeof lists / sizeof lists[0]; index++) {
         if (core_str_starts_with(name, core_str_from_cstr(lists[index][0]))) return rows_with(lists[index][1]);
@@ -98,7 +130,7 @@ static size_t repeats(core_str_t name) {
     return core_str_starts_with(name, core_str_from_cstr("earlier_")) ? run_screen_earlier(&look_kit_sight) : 1u;
 }
 
-static size_t called(core_str_t json) {
+static size_t called(core_str_t json, size_t digits) {
     static const char start[] = "\"args\":{\"value\":\"";
     size_t place = core_str_find(json, core_str_from_cstr(start));
     size_t total = 0;
@@ -109,7 +141,7 @@ static size_t called(core_str_t json) {
             total++;
             continue;
         }
-        total += NUMBER_MOST;
+        total += digits;
         while (place < json.len && json.ptr[place] != '}') place++;
     }
     return total;
@@ -119,6 +151,10 @@ static size_t copies(core_str_t name) {
     core_str_t label = core_str_from_cstr("_label");
     core_str_t end = {.ptr = name.ptr + name.len - label.len, .len = label.len};
     return name.len > label.len && core_str_eq(end, label) ? LABEL_COPIES : 1u;
+}
+
+static size_t digits_of(core_str_t name) {
+    return core_str_starts_with(name, core_str_from_cstr("issue_")) ? ISSUE_DIGITS : NUMBER_MOST;
 }
 
 static bool is_said(core_str_t key) {
@@ -136,7 +172,7 @@ static size_t words_of_components(void) {
         if (!is_drawn(comp->comp_id)) continue;
         for (size_t each = 0; each < comp->prop_count; each++) {
             const a2ui_view_prop_t *prop = &surface.mem.props[comp->prop_start + each];
-            if (is_said(prop->key)) total += called(prop->json) * repeats(comp->comp_id) * copies(comp->comp_id);
+            if (is_said(prop->key)) total += called(prop->json, digits_of(comp->comp_id)) * repeats(comp->comp_id) * copies(comp->comp_id);
         }
     }
     return total;
@@ -145,7 +181,8 @@ static size_t words_of_components(void) {
 static size_t words_of_data(void) {
     size_t total = 0;
     for (size_t index = 0; index < surface.data_count; index++) {
-        if (is_drawn(surface.mem.data[index].path)) total += quoted(surface.mem.data[index].json);
+        const a2ui_view_data_t *one = &surface.mem.data[index];
+        if (is_drawn(one->path)) total += is_list(one->path) ? drawn_of_rows(one->json) : quoted(one->json);
     }
     return total;
 }
@@ -398,7 +435,33 @@ static void t_every_card_beside_a_working_run_leaves_room(ctest_t *test) {
     }
 }
 
+static bool is_bound_well(core_str_t json, const char *mark, const char *text_key, const char *number_key) {
+    core_str_t start = core_str_from_cstr(mark);
+    for (size_t place = core_str_find(json, start); place != CORE_NPOS; place = core_str_find(json, start)) {
+        json = (core_str_t){json.ptr + place + start.len, json.len - place - start.len};
+        bool whole = core_str_starts_with(json, core_str_from_cstr("/"));
+        bool number = number_key != NULL && core_str_starts_with(json, core_str_from_cstr(number_key));
+        if (!whole && !number && !core_str_starts_with(json, core_str_from_cstr(text_key))) return false;
+    }
+    return true;
+}
+
+static void t_a_row_says_only_what_is_counted(ctest_t *test) {
+    size_t said = 0;
+    (void)open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
+    CHECK(test, draw());
+    for (size_t index = 0; index < surface.prop_count; index++) {
+        const a2ui_view_prop_t *prop = &surface.mem.props[index];
+        if (!is_said(prop->key)) continue;
+        CHECK(test, is_bound_well(prop->json, "\"@path\":\"", "t\"", NULL));
+        CHECK(test, is_bound_well(prop->json, "${", "t}", "id}"));
+        if (core_str_find(prop->json, core_str_from_cstr("{\"@path\":\"t\"}")) != CORE_NPOS) said++;
+    }
+    CHECK(test, said > 0u);
+}
+
 CTEST_SUITE("run_room",
+            {"a_row_says_only_what_is_counted", t_a_row_says_only_what_is_counted},
             {"a_patch_page_leaves_room_for_its_rows", t_a_patch_page_leaves_room_for_its_rows},
             {"every_answer_leaves_that_room", t_every_answer_leaves_that_room},
             {"every_end_of_a_run_leaves_that_room", t_every_end_of_a_run_leaves_that_room},
