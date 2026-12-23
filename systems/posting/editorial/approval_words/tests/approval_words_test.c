@@ -29,7 +29,7 @@ static bool words_are(uint8_t why, const posting_content_approval *found, const 
 }
 
 static void t_a_moved_event_names_both_times(ctest_t *test) {
-    posting_content_approval found = {.written_start_utc = 1800007200, .event_start_utc = 1800093600};
+    static const posting_content_approval found = {.written_start_utc = 1800007200, .event_start_utc = 1800093600};
     memset(&words_content, 0, sizeof words_content);
     CHECK(test, words_are(7, &found, "Not planned: the event was moved from start_utc 1800007200 to start_utc 1800093600"
                                      " after this post was written. To post it after all, call edit, then approve, then"
@@ -88,7 +88,7 @@ static void t_the_shown_cause_follows_the_state_of_the_post(ctest_t *test) {
 }
 
 static void t_pictures_that_cannot_go_out_are_named(ctest_t *test) {
-    posting_content_approval found = {.picture_count = 3, .picture_max = 1};
+    static const posting_content_approval found = {.picture_count = 3, .picture_max = 1};
     CHECK(test, words_are(12, &found, "Not planned: a picture has no address under the picture base, so the post would go out"
                                       " without it. Change the pictures with edit, then approve, then schedule."));
     CHECK(test, words_are(13, &found, "Not planned: the post has 3 pictures, but its channel sends at most 1 in one post."
