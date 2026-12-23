@@ -77,7 +77,9 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 - `editorial.post_withdrawn` visits every live publication of the withdrawn post. When `CAN_DELETE` is set on an
   API channel and the old remote id is valid it emits `editorial.pub_follow_op` operation `DELETE`; otherwise it
   emits `editorial.pub_follow_alert` with `PERSON`, `REMOVED`, or `CANCELLED`. A deletion is asked once: a publication with a mark, with
-  a `DELETE` action, or already left to a person by a withdrawal is passed over. An edit never stops the deletion, whatever became of it,
+  a `DELETE` action, or already left to a person by a withdrawal is not asked again. When such a message still waits for a person (no
+  mark; the deletion failed, was given up or was never possible), every further withdrawal emits its alert again: the withdrawal closes
+  the alerts of the post, and nothing else would name the message that is still online. A lost or running deletion is passed over. An edit never stops the deletion, whatever became of it,
   and neither does the alert of a refused edit. When the publication holds no message id, the id of its edit is used.
 - **A message whose number a person typed is neither changed nor deleted** (`pub_follow_number_is_typed`): Simple did not look whether the
   number is right, and it may be a message of somebody else. An approved change becomes a refused one without a call: `pub_due`,

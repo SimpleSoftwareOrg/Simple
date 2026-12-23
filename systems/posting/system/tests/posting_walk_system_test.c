@@ -140,6 +140,30 @@ static void t_walk_the_week_sends_nothing_beside_a_live_post(ctest_t *test) {
     for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) CHECK(test, walk_is_clean(test, STORIES[index]));
 }
 
+static void t_walk_a_message_that_stays_is_told_after_every_withdrawal(ctest_t *test) {
+    CHECK(test, walk_is_clean(test, "lkDe"));
+    CHECK(test, walk_is_clean(test, "lwDe"));
+    CHECK(test, walk_is_clean(test, "lwfDe"));
+    CHECK(test, walk_is_clean(test, "lwfek"));
+    CHECK(test, walk_is_clean(test, "lwferk"));
+    CHECK(test, walk_is_clean(test, "lwfeHk"));
+    CHECK(test, walk_is_clean(test, "lwfHP"));
+}
+
+static void t_walk_a_hidden_event_is_told_while_its_post_is_online(ctest_t *test) {
+    CHECK(test, walk_is_clean(test, "lHe"));
+    CHECK(test, walk_is_clean(test, "hlHe"));
+    CHECK(test, walk_is_clean(test, "leHa"));
+    CHECK(test, walk_is_clean(test, "lHPH"));
+}
+
+static void t_walk_an_event_shown_again_asks_for_no_withdrawal(ctest_t *test) {
+    CHECK(test, walk_is_clean(test, "hlHP"));
+    CHECK(test, walk_is_clean(test, "hcHlP"));
+    CHECK(test, walk_is_clean(test, "lmHP"));
+    CHECK(test, walk_is_clean(test, "lRHP"));
+}
+
 CTEST_SUITE("posting_walk_system",
             {"planned_post", t_walk_from_a_planned_post},
             {"live_post", t_walk_from_a_live_post},
@@ -165,4 +189,7 @@ CTEST_SUITE("posting_walk_system",
             {"a_withdrawal_stays_wanted", t_walk_a_withdrawal_stays_wanted},
             {"no_second_post_goes_out_beside_a_live_one", t_walk_no_second_post_goes_out_beside_a_live_one},
             {"the_week_sends_nothing_beside_a_live_post", t_walk_the_week_sends_nothing_beside_a_live_post},
-            {"no_row_takes_down_a_good_live_post", t_walk_no_row_takes_down_a_good_live_post})
+            {"no_row_takes_down_a_good_live_post", t_walk_no_row_takes_down_a_good_live_post},
+            {"a_message_that_stays_is_told_after_every_withdrawal", t_walk_a_message_that_stays_is_told_after_every_withdrawal},
+            {"a_hidden_event_is_told_while_its_post_is_online", t_walk_a_hidden_event_is_told_while_its_post_is_online},
+            {"an_event_shown_again_asks_for_no_withdrawal", t_walk_an_event_shown_again_asks_for_no_withdrawal})
