@@ -63,7 +63,7 @@ Form fields are percent-encoded with an internal RFC 3986 encoder (`pct_append` 
   `chan_sync` turns each item into `channels.carousel_item_ready`.
 - All local refusals return `exchanged = 0`, `http_status = 0`, `done_arg.flags = CHANNELS_DONE_FLAG_NOT_SENT`, and
   `done_arg.error_code` set to a shared `CHANNELS_REFUSE_*` value (`1` unsupported op, `2` content missing, `3` over limit,
-  `4` bad route, `5` story has no image, `6` story has many images).
+  `4` bad route (also a user id of the route with other letters than `A-Za-z0-9_-`, for every call), `5` story has no image, `6` story has many images).
 - On `REFUSED` with a Graph error `"message"`, `instagram_on_answered` emits `channels.refusal_text` (sanitized via
   `channels_sanitize_refusal`, up to 128 bytes) directly before `outcall.result`.
 - On `CHECK` listing answers without an explicit `calls->target`, `instagram_on_answered` fills the check prefix

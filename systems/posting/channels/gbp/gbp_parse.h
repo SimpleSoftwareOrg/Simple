@@ -73,10 +73,18 @@ typedef struct gbp_check_expect {
     uint8_t reserved[2];
 } gbp_check_expect;
 
+typedef struct gbp_asked {
+    core_str_t location;
+    core_str_t number;
+    uint8_t is_moved;
+    uint8_t reserved[7];
+} gbp_asked;
+
 typedef struct gbp_parse_input {
     outcall_answered answered;
     core_str_t body;
     gbp_check_expect expect;
+    gbp_asked asked;
     uint16_t operation;
     uint8_t has_expect;
     uint8_t by_name;

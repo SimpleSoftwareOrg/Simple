@@ -29,7 +29,9 @@ typedef struct facebook_parse_input {
     uint8_t prefix[FACEBOOK_CHECK_PREFIX_BYTES];
     core_str_t body;
     chan_whose_look look;
+    core_str_t page;
     bool by_name;
+    bool is_moved;
 } facebook_parse_input;
 
 typedef struct facebook_parse_work {

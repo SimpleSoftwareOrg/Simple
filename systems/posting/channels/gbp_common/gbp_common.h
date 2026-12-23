@@ -58,6 +58,8 @@ bool gbp_parse_rfc3339_utc(core_str_t text, int64_t *out_utc);
 bool gbp_utf8_count(core_str_t text, size_t *out_count);
 bool gbp_valid_https_url(core_str_t url);
 bool gbp_valid_post_name(core_str_t name);
+bool gbp_valid_place_id(core_str_t place);
 core_str_t gbp_short_post_id(core_str_t name);
+core_str_t gbp_post_location(core_str_t name);
 
 #endif

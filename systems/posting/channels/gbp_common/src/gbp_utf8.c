@@ -63,3 +63,23 @@ core_str_t gbp_short_post_id(core_str_t name) {
     if (pos == CORE_NPOS) return (core_str_t){NULL, 0}; pos += marker.len;
     return (core_str_t){name.ptr + pos, name.len - pos};
 }
+
+core_str_t gbp_post_location(core_str_t name) {
+    core_str_t before = core_str_from_cstr("/locations/");
+    core_str_t after = core_str_from_cstr("/localPosts/");
+    size_t start;
+    size_t end;
+    if (!gbp_valid_post_name(name)) return (core_str_t){NULL, 0};
+    start = core_str_find(name, before) + before.len;
+    end = core_str_find(name, after);
+    return (core_str_t){name.ptr + start, end - start};
+}
+
+bool gbp_valid_place_id(core_str_t place) {
+    if (place.ptr == NULL || place.len == 0) return false;
+    for (size_t idx = 0; idx < place.len; idx++) {
+        unsigned char ch_val = (unsigned char)place.ptr[idx];
+        if (ch_val == '.' || !valid_segment_char(ch_val)) return false;
+    }
+    return true;
+}
