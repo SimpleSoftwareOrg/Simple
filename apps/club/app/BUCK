@@ -594,10 +594,13 @@ c_library(
         "tests/club_life_pairs.c",
         "tests/club_life_posts.c",
         "tests/club_life_shadow.c",
+        "tests/club_life_spoken.c",
         "tests/club_life_twins.c",
+        "tests/club_life_two.c",
         "tests/club_life_advice.c",
         "tests/club_life_after.c",
         "tests/club_life_change.c",
+        "tests/club_life_clock.c",
         "tests/club_life_facebook.c",
     ],
     headers = [
@@ -609,10 +612,13 @@ c_library(
         "tests/club_life_kit.h",
         "tests/club_life_pairs.h",
         "tests/club_life_shadow.h",
+        "tests/club_life_spoken.h",
         "tests/club_life_twins.h",
+        "tests/club_life_two.h",
         "tests/club_life_advice.h",
         "tests/club_life_after.h",
         "tests/club_life_change.h",
+        "tests/club_life_clock.h",
         "tests/club_life_facebook.h",
     ],
     deps = [
@@ -1777,6 +1783,78 @@ c_test(
 c_test(
     name = "club_life_old_title_test",
     srcs = ["tests/club_life_old_title_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_two_test",
+    srcs = ["tests/club_life_two_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_spoken_test",
+    srcs = ["tests/club_life_spoken_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_spoken_live_test",
+    srcs = ["tests/club_life_spoken_live_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_keys_test",
+    srcs = ["tests/club_life_keys_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_past_test",
+    srcs = ["tests/club_life_past_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_night_test",
+    srcs = ["tests/club_life_night_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_summer_test",
+    srcs = ["tests/club_life_summer_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_own_test",
+    srcs = ["tests/club_life_own_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
         ":life_kit",
         ":sim_kit",

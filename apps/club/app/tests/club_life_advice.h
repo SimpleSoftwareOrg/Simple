@@ -14,6 +14,7 @@ bool club_life_advice_settle(uint32_t number, const char *outcome, const char *m
 bool club_life_advice_settle_pub(const char *pub, const char *outcome);
 void club_life_advice_wants(bool online);
 uint32_t club_life_advice_open(void);
+uint32_t club_life_advice_left(void);
 bool club_life_advice_follow_all(uint32_t steps, bool last_first);
 
 #endif
