@@ -1,0 +1,151 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "deskproxy_lib",
+    srcs = [
+        "src/deskproxy_address.c",
+        "src/deskproxy_connect.c",
+        "src/deskproxy_files.c",
+        "src/deskproxy_head.c",
+        "src/deskproxy_hosts.c",
+        "src/deskproxy_line.c",
+        "src/deskproxy_open.c",
+        "src/deskproxy_options.c",
+        "src/deskproxy_relay.c",
+        "src/deskproxy_request.c",
+        "src/deskproxy_run.c",
+        "src/deskproxy_serve.c",
+    ],
+    headers = [
+        "deskproxy.h",
+        "src/deskproxy_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_proc:posix_proc",
+        "//tools/deskimage/base:base",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/io/posix_net:posix_net",
+        "//lib/io/posix_unix:posix_unix",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "deskproxy",
+    srcs = ["src/deskproxy_main.c"],
+    deps = [":deskproxy_lib"],
+)
+
+c_library(
+    name = "deskproxy_kit",
+    srcs = [],
+    headers = ["tests/deskproxy_kit.h"],
+    deps = [],
+    exported_deps = [":deskproxy_lib"],
+)
+
+c_test(
+    name = "deskproxy_address_test",
+    srcs = ["tests/deskproxy_address_test.c"],
+    deps = [":deskproxy_lib"],
+)
+
+c_test(
+    name = "deskproxy_files_test",
+    srcs = ["tests/deskproxy_files_test.c"],
+    deps = [":deskproxy_lib"],
+)
+
+c_test(
+    name = "deskproxy_head_test",
+    srcs = [
+        "tests/deskproxy_head_test.c",
+        "tests/deskproxy_kit.c",
+    ],
+    deps = [
+        ":deskproxy_kit",
+        ":deskproxy_lib",
+    ],
+)
+
+c_test(
+    name = "deskproxy_hosts_test",
+    srcs = ["tests/deskproxy_hosts_test.c"],
+    deps = [":deskproxy_lib"],
+)
+
+c_test(
+    name = "deskproxy_line_test",
+    srcs = ["tests/deskproxy_line_test.c"],
+    deps = [":deskproxy_lib"],
+)
+
+c_test(
+    name = "deskproxy_open_test",
+    srcs = [
+        "tests/deskproxy_open_test.c",
+        "tests/deskproxy_kit.c",
+    ],
+    deps = [
+        ":deskproxy_kit",
+        ":deskproxy_lib",
+    ],
+)
+
+c_test(
+    name = "deskproxy_options_test",
+    srcs = ["tests/deskproxy_options_test.c"],
+    deps = [":deskproxy_lib"],
+)
+
+c_test(
+    name = "deskproxy_real_test",
+    srcs = ["tests/deskproxy_real_test.c"],
+    deps = [":deskproxy_lib"],
+)
+
+c_test(
+    name = "deskproxy_refuse_test",
+    srcs = [
+        "tests/deskproxy_refuse_test.c",
+        "tests/deskproxy_kit.c",
+    ],
+    deps = [
+        ":deskproxy_kit",
+        ":deskproxy_lib",
+    ],
+)
+
+c_test(
+    name = "deskproxy_relay_test",
+    srcs = [
+        "tests/deskproxy_relay_test.c",
+        "tests/deskproxy_kit.c",
+    ],
+    deps = [
+        ":deskproxy_kit",
+        ":deskproxy_lib",
+    ],
+)
+
+c_test(
+    name = "deskproxy_request_test",
+    srcs = ["tests/deskproxy_request_test.c"],
+    deps = [":deskproxy_lib"],
+)
+
+c_fuzz(
+    name = "deskproxy_hosts_fuzz",
+    srcs = ["tests/deskproxy_hosts_fuzz.c"],
+    deps = [":deskproxy_lib"],
+)
+
+c_fuzz(
+    name = "deskproxy_request_fuzz",
+    srcs = ["tests/deskproxy_request_fuzz.c"],
+    deps = [":deskproxy_lib"],
+)
