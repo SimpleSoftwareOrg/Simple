@@ -46,25 +46,53 @@ static uint32_t disk_pace_parse_value(const char *text, size_t pos, size_t len) 
     return whole;
 }
 
-uint32_t disk_pace_parse_pressure(const char *text, size_t len) {
-    static const char prefix[] = "some avg10=";
+static uint32_t disk_pace_parse_line(const char *text, size_t start, size_t end, const char *key) {
+    size_t key_len = strlen(key);
+    size_t pos = start;
+    while (pos + key_len <= end) {
+        if (memcmp(text + pos, key, key_len) == 0) {
+            return disk_pace_parse_value(text, pos + key_len, end);
+        }
+        if (pos + 1u >= end) {
+            return 0u;
+        }
+        const void *space = memchr(text + pos + 1u, ' ', end - pos - 1u);
+        if (space == NULL) {
+            return 0u;
+        }
+        pos = (size_t)((const char *)space - text);
+    }
+    return 0u;
+}
+
+static uint32_t disk_pace_parse_key(const char *text, size_t len, const char *key) {
+    static const char prefix[] = "some ";
     size_t prefix_len = sizeof prefix - 1u;
     size_t pos = 0u;
     if (text == NULL || len == 0u) {
         return 0u;
     }
     while (pos < len) {
-        size_t rem = len - pos;
-        if (rem >= prefix_len && memcmp(text + pos, prefix, prefix_len) == 0) {
-            return disk_pace_parse_value(text, pos + prefix_len, len);
+        const void *newline = memchr(text + pos, '\n', len - pos);
+        size_t line_end = newline == NULL ? len : (size_t)((const char *)newline - text);
+        if (line_end - pos >= prefix_len && memcmp(text + pos, prefix, prefix_len) == 0) {
+            return disk_pace_parse_line(text, pos + prefix_len - 1u, line_end, key);
         }
-        const void *newline = memchr(text + pos, '\n', rem);
-        if (newline == NULL) {
-            return 0u;
-        }
-        pos = (size_t)((const char *)newline - text) + 1u;
+        pos = newline == NULL ? len : line_end + 1u;
     }
     return 0u;
+}
+
+uint32_t disk_pace_parse_pressure(const char *text, size_t len) {
+    return disk_pace_parse_key(text, len, " avg10=");
+}
+
+uint32_t disk_pace_parse_pressure_avg60(const char *text, size_t len) {
+    return disk_pace_parse_key(text, len, " avg60=");
+}
+
+void disk_pace_set_high(disk_pace_t *pace, uint32_t high) {
+    pace->pressure_high = high > 0u ? high : DISK_PACE_PRESSURE_HIGH;
 }
 
 void disk_pace_start(disk_pace_t *pace, uint64_t now_ms, uint64_t limit_ms) {
@@ -73,6 +101,7 @@ void disk_pace_start(disk_pace_t *pace, uint64_t now_ms, uint64_t limit_ms) {
     pace->work_start_ms = now_ms;
     pace->pressure_ms = 0u;
     pace->pressure = 0u;
+    pace->pressure_high = DISK_PACE_PRESSURE_HIGH;
     pace->has_pressure = false;
 }
 
@@ -89,6 +118,13 @@ void disk_pace_set_pressure(disk_pace_t *pace, uint64_t now_ms, uint32_t pressur
     pace->has_pressure = true;
 }
 
+static uint64_t disk_pace_factor(const disk_pace_t *pace) {
+    if (pace->has_pressure && pace->pressure >= pace->pressure_high) {
+        return DISK_PACE_FACTOR_HIGH;
+    }
+    return 1u;
+}
+
 uint64_t disk_pace_rest(const disk_pace_t *pace, uint64_t now_ms, bool *stop) {
     uint64_t elapsed = now_ms >= pace->start_ms ? now_ms - pace->start_ms : 0u;
     uint64_t worked = now_ms >= pace->work_start_ms ? now_ms - pace->work_start_ms : 0u;
@@ -100,7 +136,7 @@ uint64_t disk_pace_rest(const disk_pace_t *pace, uint64_t now_ms, bool *stop) {
     if (worked < DISK_PACE_WORK_MS) {
         return 0u;
     }
-    uint64_t factor = (pace->has_pressure && pace->pressure >= DISK_PACE_PRESSURE_HIGH) ? DISK_PACE_FACTOR_HIGH : 1u;
+    uint64_t factor = disk_pace_factor(pace);
     uint64_t want = worked >= DISK_PACE_REST_MAX_MS ? DISK_PACE_REST_MAX_MS : worked * factor;
     if (want > DISK_PACE_REST_MAX_MS) {
         want = DISK_PACE_REST_MAX_MS;

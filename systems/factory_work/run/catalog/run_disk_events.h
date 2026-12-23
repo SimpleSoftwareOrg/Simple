@@ -11,9 +11,11 @@ enum {
     RUN_DISK_SIZE_BYTES = 64,
     RUN_DISK_SAME_BYTES = 8,
     RUN_DISK_SEEN_BYTES = 8,
+    RUN_DISK_WATCH_BYTES = 8,
     RUN_DISK_FREE_RESERVED = 3,
     RUN_DISK_SIZE_RESERVED = 4,
-    RUN_DISK_SAME_RESERVED = 4
+    RUN_DISK_SAME_RESERVED = 4,
+    RUN_DISK_WATCH_RESERVED = 7
 };
 
 enum {
@@ -40,6 +42,12 @@ enum {
     RUN_DISK_LABEL_GARBAGE = 1,
     RUN_DISK_LABEL_REBUILD = 2,
     RUN_DISK_LABEL_KEEP = 3
+};
+
+enum {
+    RUN_DISK_WATCH_ON = 1,
+    RUN_DISK_WATCH_NO_PROGRAM = 2,
+    RUN_DISK_WATCH_WORK_LONG = 3
 };
 
 typedef struct run_disk_free {
@@ -80,6 +88,11 @@ typedef struct run_disk_seen {
     uint64_t number;
 } run_disk_seen;
 
+typedef struct run_disk_watch {
+    uint8_t watch;
+    uint8_t reserved[RUN_DISK_WATCH_RESERVED];
+} run_disk_watch;
+
 _Static_assert(sizeof(run_disk_free) == RUN_DISK_FREE_BYTES, "run.disk.free is 32 bytes");
 _Static_assert(offsetof(run_disk_free, free) == 0, "run.disk.free.free at 0");
 _Static_assert(offsetof(run_disk_free, size) == 8, "run.disk.free.size at 8");
@@ -112,10 +125,14 @@ _Static_assert(offsetof(run_disk_same, records) == 0, "run.disk.same.records at 
 _Static_assert(offsetof(run_disk_same, reserved) == 4, "run.disk.same.reserved at 4");
 _Static_assert(sizeof(run_disk_seen) == RUN_DISK_SEEN_BYTES, "run.disk.seen is 8 bytes");
 _Static_assert(offsetof(run_disk_seen, number) == 0, "run.disk.seen.number at 0");
+_Static_assert(sizeof(run_disk_watch) == RUN_DISK_WATCH_BYTES, "run.disk.watch is 8 bytes");
+_Static_assert(offsetof(run_disk_watch, watch) == 0, "run.disk.watch.watch at 0");
+_Static_assert(offsetof(run_disk_watch, reserved) == 1, "run.disk.watch.reserved at 1");
 _Static_assert(RUN_DISK_SAME_MAX * sizeof(run_disk_seen) == RUN_DISK_SAME_TAIL_MAX, "same tail is at most 512 bytes");
 
 extern const ev_entry run_disk_free_entry;
 extern const ev_entry run_disk_size_entry;
 extern const ev_entry run_disk_same_entry;
+extern const ev_entry run_disk_watch_entry;
 
 #endif

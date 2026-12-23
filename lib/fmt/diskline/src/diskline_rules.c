@@ -11,6 +11,10 @@ bool dkline_is_plain(uint8_t byte) {
     return is_upper || is_lower || is_digit || is_punct;
 }
 
+bool dkline_is_path_plain(uint8_t byte) {
+    return byte == '/' || dkline_is_plain(byte);
+}
+
 static bool dkline_is_dot_name(const uint8_t *name, uint8_t length) {
     if (length == 1u && name[0] == '.') {
         return true;
@@ -30,8 +34,63 @@ static bool dkline_name_valid(const uint8_t *name, uint8_t length) {
     return true;
 }
 
+static bool dkline_path_head_ok(const uint8_t *path, uint8_t length) {
+    if (length == 0u || length > DISKLINE_PATH_MAX) {
+        return false;
+    }
+    if (path[0] != '/' || (length > 1u && path[length - 1u] == '/')) {
+        return false;
+    }
+    for (uint8_t index = 0u; index < length; index++) {
+        if (path[index] == 0u || path[index] == ':') {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool dkline_path_part_ok(const uint8_t *path, size_t start, size_t end) {
+    size_t seg_len = end - start;
+    if (seg_len == 0u) {
+        return false;
+    }
+    return !dkline_is_dot_name(path + start, seg_len & UINT8_MAX);
+}
+
+static bool dkline_path_valid(const uint8_t *path, uint8_t length) {
+    size_t start = 1u;
+    if (!dkline_path_head_ok(path, length)) {
+        return false;
+    }
+    if (length == 1u) {
+        return true;
+    }
+    for (size_t index = 1u; index <= length; index++) {
+        if (index != length && path[index] != '/') {
+            continue;
+        }
+        if (!dkline_path_part_ok(path, start, index)) {
+            return false;
+        }
+        start = index + 1u;
+    }
+    return true;
+}
+
+static bool dkline_no_path(const diskline *line) {
+    if (line->path_len != 0u) {
+        return false;
+    }
+    for (uint8_t index = 0u; index < DISKLINE_PATH_MAX; index++) {
+        if (line->path[index] != 0u) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static bool dkline_free_valid(const diskline *line) {
-    if (line->root > DISKLINE_ROOT_MAX) {
+    if (line->root > DISKLINE_ROOT_MAX || !dkline_path_valid(line->path, line->path_len)) {
         return false;
     }
     if (line->state == DISKLINE_STATE_WHOLE) {
@@ -63,10 +122,8 @@ static bool dkline_size_valid(const diskline *line) {
     return dkline_folder_valid(line);
 }
 
-bool dkline_line_valid(const diskline *line) {
+static bool dkline_non_free_valid(const diskline *line) {
     switch (line->kind) {
-    case DISKLINE_FREE:
-        return dkline_free_valid(line);
     case DISKLINE_SIZE:
         return dkline_size_valid(line);
     case DISKLINE_FOUND:
@@ -74,8 +131,15 @@ bool dkline_line_valid(const diskline *line) {
     case DISKLINE_GONE:
         return line->root <= DISKLINE_ROOT_MAX && line->number != 0u;
     case DISKLINE_END:
-        return line->done <= 1u;
+        return line->root <= DISKLINE_ROOT_MAX && line->done <= 1u;
     default:
         return false;
     }
+}
+
+bool dkline_line_valid(const diskline *line) {
+    if (line->kind == DISKLINE_FREE) {
+        return dkline_free_valid(line);
+    }
+    return dkline_no_path(line) && dkline_non_free_valid(line);
 }

@@ -82,23 +82,43 @@ static bool dw_cli_parse_root_num(char letter, uint8_t *root) {
     return false;
 }
 
-static bool dw_cli_parse_item(const char *text, size_t len, disk_watch_item_t *item) {
-    uint64_t number = 0u;
+static bool dw_cli_strip_now(const char *tail, size_t tail_len, size_t *lim_len, bool *urgent) {
+    const void *dash = memchr(tail, '-', tail_len);
+    if (dash == NULL) {
+        *lim_len = tail_len;
+        *urgent = false;
+        return true;
+    }
+    size_t pos = (size_t)((const char *)dash - tail);
+    if (tail_len - pos != 4u || memcmp(dash, "-now", 4u) != 0) {
+        return false;
+    }
+    *lim_len = pos;
+    *urgent = true;
+    return true;
+}
+
+static bool dw_cli_parse_limit_part(const char *tail, size_t tail_len, uint32_t *limit_out, bool *urgent) {
+    size_t lim_len = 0u;
     uint64_t limit = 0u;
-    uint8_t root = 0u;
+    if (!dw_cli_strip_now(tail, tail_len, &lim_len, urgent)) {
+        return false;
+    }
+    if (!dw_cli_parse_uint(tail, lim_len, DISK_WATCH_LIMIT_MAX, &limit) || limit < DISK_WATCH_LIMIT_MIN) {
+        return false;
+    }
+    *limit_out = limit & UINT32_MAX;
+    return true;
+}
+
+static bool dw_cli_parse_item(const char *text, size_t len, disk_watch_item_t *item) {
     if (len < DW_CLI_ITEM_MIN_LEN || text[1] != '-' || text[DW_CLI_LIM_AT - 1] != '-') {
         return false;
     }
-    if (!dw_cli_parse_root_num(text[0], &root) || !dw_cli_parse_hex16(text + DW_CLI_HEX_AT, &number)) {
+    if (!dw_cli_parse_root_num(text[0], &item->root) || !dw_cli_parse_hex16(text + DW_CLI_HEX_AT, &item->number)) {
         return false;
     }
-    if (!dw_cli_parse_uint(text + DW_CLI_LIM_AT, len - DW_CLI_LIM_AT, DISK_WATCH_LIMIT_MAX, &limit) || limit < DISK_WATCH_LIMIT_MIN) {
-        return false;
-    }
-    item->root = root;
-    item->number = number;
-    item->limit_sec = limit & UINT32_MAX;
-    return true;
+    return dw_cli_parse_limit_part(text + DW_CLI_LIM_AT, len - DW_CLI_LIM_AT, &item->limit_sec, &item->urgent);
 }
 
 static bool dw_cli_parse_item_step(const char *cursor, size_t len, disk_watch_args_t *args) {
@@ -280,7 +300,7 @@ static bool dw_cli_items_fit_roots(const disk_watch_args_t *args) {
 }
 
 const char *disk_watch_usage_line(void) {
-    return "usage: factory-disk watch SECONDS LIST ROOT...\n";
+    return "usage: factory-disk watch SECONDS LIST ROOT... (item: ROOT-NUMBER-LIMIT[-now]; non-now holds at avg60 >= 10)\n";
 }
 
 static bool dw_cli_parse_roots(int32_t count, char *const *words, disk_watch_args_t *args) {

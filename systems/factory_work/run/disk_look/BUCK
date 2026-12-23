@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "disk_look",
+    srcs = [
+        "src/disk_look.c",
+    ],
+    headers = [
+        "disk_look.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/disk_book:disk_book",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "disk_look_test",
+    srcs = [
+        "tests/disk_look_test.c",
+    ],
+    deps = [
+        ":disk_look",
+        "//apps/factory/disk_watch:disk_watch_cli",
+    ],
+)

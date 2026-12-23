@@ -32,6 +32,8 @@ When several states hold, the order is `least:time`, then `least:depth`, then `l
 
 The clock is checked after every entry. Rests count toward the time limit.
 After at least 20 ms of work, the walk rests for the time worked, or four times as long when `/proc/pressure/io` `some` `avg10` is 20 or more.
+`disk_pace_parse_pressure_avg60` reads `avg60=` from the same `some` line using the same parser.
+`disk_pace_set_high` lets a caller pick another pressure limit; 0 keeps 20.
 Pressure is read at most once a second. One rest is at most 2,000 ms and never passes the time limit.
 
 The test suite `disk_walk_brake` measures the rests of a whole walk with a made-up clock.

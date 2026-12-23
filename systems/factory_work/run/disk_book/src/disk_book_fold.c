@@ -288,6 +288,17 @@ const disk_book_row *disk_book_find(const disk_book *book, uint64_t number) {
     return idx < DISK_BOOK_ROWS ? &book->rows[idx] : NULL;
 }
 
+void disk_book_take_free(disk_book *book, const ev_head *head, const run_disk_free *event, ev_bytes tail) {
+    if (book == NULL || head == NULL || event == NULL) {
+        return;
+    }
+    if (tail.bytes == NULL || !disk_book_free_valid(event, RUN_DISK_FREE_BYTES + tail.len)) {
+        disk_book_sat_inc(&book->odd);
+        return;
+    }
+    disk_book_apply_free(book, head, event, tail.bytes);
+}
+
 void disk_book_on_free(disk_book *book, const ev_head *head, ev_bytes payload) {
     run_disk_free event;
     if (book == NULL || head == NULL) {
@@ -298,11 +309,20 @@ void disk_book_on_free(disk_book *book, const ev_head *head, ev_bytes payload) {
         return;
     }
     (void)memcpy(&event, payload.bytes, RUN_DISK_FREE_BYTES);
-    if (!disk_book_free_valid(&event, payload.len)) {
+    disk_book_take_free(book, head, &event,
+                        (ev_bytes){.bytes = payload.bytes + RUN_DISK_FREE_BYTES, .len = payload.len - RUN_DISK_FREE_BYTES});
+}
+
+void disk_book_take_size(disk_book *book, const ev_head *head, const run_disk_size *event, ev_bytes tail) {
+    if (book == NULL || head == NULL || event == NULL) {
+        return;
+    }
+    if (tail.bytes == NULL || !disk_book_size_valid(book, event, RUN_DISK_SIZE_BYTES + tail.len)) {
+        disk_book_mark_unknown(book, event->number);
         disk_book_sat_inc(&book->odd);
         return;
     }
-    disk_book_apply_free(book, head, &event, payload.bytes + RUN_DISK_FREE_BYTES);
+    disk_book_apply_size(book, head, event, tail.bytes);
 }
 
 void disk_book_on_size(disk_book *book, const ev_head *head, ev_bytes payload) {
@@ -315,12 +335,8 @@ void disk_book_on_size(disk_book *book, const ev_head *head, ev_bytes payload) {
         return;
     }
     (void)memcpy(&event, payload.bytes, RUN_DISK_SIZE_BYTES);
-    if (!disk_book_size_valid(book, &event, payload.len)) {
-        disk_book_mark_unknown(book, event.number);
-        disk_book_sat_inc(&book->odd);
-        return;
-    }
-    disk_book_apply_size(book, head, &event, payload.bytes + RUN_DISK_SIZE_BYTES);
+    disk_book_take_size(book, head, &event,
+                        (ev_bytes){.bytes = payload.bytes + RUN_DISK_SIZE_BYTES, .len = payload.len - RUN_DISK_SIZE_BYTES});
 }
 
 static void disk_book_apply_same(disk_book *book, int64_t time_us, const unsigned char *tail, uint32_t records) {
@@ -339,6 +355,18 @@ static void disk_book_apply_same(disk_book *book, int64_t time_us, const unsigne
     }
 }
 
+void disk_book_take_same(disk_book *book, const ev_head *head, const run_disk_same *event, ev_bytes tail) {
+    if (book == NULL || head == NULL || event == NULL) {
+        return;
+    }
+    if (tail.bytes == NULL || event->records < 1u || event->records > RUN_DISK_SAME_MAX ||
+        tail.len != event->records * RUN_DISK_SEEN_BYTES) {
+        disk_book_sat_inc(&book->odd);
+        return;
+    }
+    disk_book_apply_same(book, head->time_us, tail.bytes, event->records);
+}
+
 void disk_book_on_same(disk_book *book, const ev_head *head, ev_bytes payload) {
     run_disk_same event;
     if (book == NULL || head == NULL) {
@@ -349,10 +377,6 @@ void disk_book_on_same(disk_book *book, const ev_head *head, ev_bytes payload) {
         return;
     }
     (void)memcpy(&event, payload.bytes, RUN_DISK_SAME_BYTES);
-    if (event.records < 1u || event.records > RUN_DISK_SAME_MAX ||
-        payload.len != RUN_DISK_SAME_BYTES + event.records * RUN_DISK_SEEN_BYTES) {
-        disk_book_sat_inc(&book->odd);
-        return;
-    }
-    disk_book_apply_same(book, head->time_us, payload.bytes + RUN_DISK_SAME_BYTES, event.records);
+    disk_book_take_same(book, head, &event,
+                        (ev_bytes){.bytes = payload.bytes + RUN_DISK_SAME_BYTES, .len = payload.len - RUN_DISK_SAME_BYTES});
 }

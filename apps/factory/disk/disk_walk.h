@@ -57,5 +57,6 @@ extern const disk_walk_sys_t disk_walk_sys_real;
 
 const char *disk_walk_state_name(disk_state_t state);
 void disk_walk_measure(const disk_walk_cfg_t *cfg, const char *path, disk_result_t *result);
+void disk_walk_measure_high(const disk_walk_cfg_t *cfg, const char *path, disk_result_t *result, uint32_t pressure_high);
 
 #endif
