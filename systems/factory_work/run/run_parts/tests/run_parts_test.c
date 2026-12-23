@@ -1,12 +1,14 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_parts/run_parts.h"
 
-enum { PARTS_LEAST = 80, CHILDREN_LEAST = 40 };
+enum { PARTS_LEAST = 80, CHILDREN_LEAST = 40, LABEL_BYTES = 64 };
 
 static bool is_part(const char *name, size_t len) {
     for (uint32_t index = 0; run_screen_part_at(index) != NULL; index++) {
@@ -60,4 +62,22 @@ static void t_a_named_child_is_a_part(ctest_t *test) {
     CHECK(test, seen >= CHILDREN_LEAST);
 }
 
-CTEST_SUITE("run_parts", {"a_name_is_given_once", t_a_name_is_given_once}, {"a_named_child_is_a_part", t_a_named_child_is_a_part})
+static bool labelled(const char *name, const char *before, uint32_t number) {
+    char want[LABEL_BYTES];
+    (void)snprintf(want, sizeof want, "\"%s (empty: %u)\"", before, number);
+    for (uint32_t index = 0; run_screen_part_at(index) != NULL; index++) {
+        const run_screen_part *part = run_screen_part_at(index);
+        if (strcmp(part->name, name) == 0) return strcmp(part->props[0].key, "label") == 0 && strcmp(part->props[0].json, want) == 0;
+    }
+    return false;
+}
+
+static void t_the_form_names_the_real_defaults(ctest_t *test) {
+    CHECK(test, labelled("run_minutes", "Minutes", RUN_ASKED_WALL_DEFAULT_MS / RUN_MINUTE_MS));
+    CHECK(test, labelled("run_steps", "Steps", RUN_STEPS_DEFAULT));
+}
+
+CTEST_SUITE("run_parts",
+            {"a_name_is_given_once", t_a_name_is_given_once},
+            {"a_named_child_is_a_part", t_a_named_child_is_a_part},
+            {"the_form_names_the_real_defaults", t_the_form_names_the_real_defaults})
