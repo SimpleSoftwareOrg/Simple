@@ -13,5 +13,7 @@ cat <<'EVENTS'
 {"type":"step_finish","part":{"reason":"stop","tokens":{"input":12,"output":3}}}
 {"type":"error","error":{"name":"APIError","data":{"message":"bad request"}}}
 {"type":"other"}
+{"type":"tool_use","part":"plain fake-key-for-tests"}
+{"type":"step_finish","part":"plain"}
 EVENTS
 exit 7

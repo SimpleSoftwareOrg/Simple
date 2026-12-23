@@ -64,6 +64,11 @@ for keyfile in key raw-key; do
   check "stderr has one readable line per event ($keyfile)" "$(cat "$here/events.log")" "$(cat "$work/err")"
 done
 
+check "factory-log handles agy events" 0 "$(status inside --volume="$here/agy.jsonl:/work/agy.jsonl:ro" \
+  "$tag" env OPENCODE_API_KEY=fake-key-for-tests bash -c 'factory-log < /work/agy.jsonl')"
+check "stdout is the agy event stream, untouched" "$(cat "$here/agy.jsonl")" "$(cat "$work/out")"
+check "stderr has one readable line per agy event" "$(cat "$here/agy.log")" "$(cat "$work/err")"
+
 inside "$tag" bash -euc '
   cd /work/repo
   printf "%s\n" two >> kept.txt

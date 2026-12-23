@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "diskline",
+    srcs = [
+        "src/diskline_read.c",
+        "src/diskline_rules.c",
+        "src/diskline_write.c",
+    ],
+    headers = [
+        "diskline.h",
+        "src/diskline_rules.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "diskline_test",
+    srcs = ["tests/diskline_test.c"],
+    deps = [":diskline"],
+)
+
+c_fuzz(
+    name = "diskline_fuzz",
+    srcs = ["tests/diskline_fuzz.c"],
+    deps = [":diskline"],
+)
