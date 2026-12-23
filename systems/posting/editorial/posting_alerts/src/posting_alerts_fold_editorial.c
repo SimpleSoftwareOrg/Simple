@@ -48,6 +48,7 @@ void posting_alerts_list_on_post_approved(posting_alerts_state *state, const ev_
         return;
     }
     posting_alerts_close_subject(state, POSTING_ALERT_DRAFT_WAIT, event->post_id);
+    posting_alerts_end_stopped(state, event->post_id);
 }
 
 void posting_alerts_list_on_post_rejected(posting_alerts_state *state, const ev_head *head,

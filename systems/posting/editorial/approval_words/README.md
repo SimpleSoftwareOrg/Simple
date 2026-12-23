@@ -41,6 +41,9 @@ still online, and `withdraw` takes it down (`approval_words_hidden`).
 While an older text of the post is online and the channel cannot change it, the cause is 23, `POSTING_APPROVAL_OLD_ONLINE`: `schedule` is refused,
 and the answer of `approve` says that the new text is not sent.
 
+When the approval was lost because the event was hidden or set to completed and the event is published again, `show` says what happened then
+and names `edit`, `approve` and `schedule`: it no longer says that the event is not published.
+
 A post without a text is cause 22, `POSTING_APPROVAL_NO_TEXT`: `approve` is refused, and `show` and the refusal name `edit`.
 
 When a person typed the number of the message online (`next.typed`), Simple does not change it: `show` says so before the approval, and

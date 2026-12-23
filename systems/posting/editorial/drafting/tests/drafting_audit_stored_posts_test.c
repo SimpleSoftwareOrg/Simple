@@ -312,7 +312,7 @@ static void t_post_stale_bad_reason_or_padding_refused(ctest_t *test) {
     drafting_audit_fill_id(stale.post_id, 1);
     stale.revision = 1;
     drafting_audit_post_refuse(test, EDITORIAL_POST_STALE, sizeof stale, &stale);
-    stale.reason = 7;
+    stale.reason = EDITORIAL_STALE_MAX + 1;
     drafting_audit_post_refuse(test, EDITORIAL_POST_STALE, sizeof stale, &stale);
     stale.reason = 5;
     stale.reserved[0] = 1;

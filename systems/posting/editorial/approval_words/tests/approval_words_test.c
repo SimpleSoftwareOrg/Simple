@@ -112,6 +112,26 @@ static void t_the_shown_cause_follows_the_state_of_the_post(ctest_t *test) {
     CHECK_EQ_U64(test, approval_words_why(&found, EDITORIAL_POST_SCHEDULED_STATE), 0);
 }
 
+static void t_an_event_shown_again_is_not_called_unpublished(ctest_t *test) {
+    static const char *const SAID[2] = {
+        "Not planned: the event was hidden in the calendar after the approval. To post it after all, call edit, then approve, then schedule.",
+        "Not planned: the event was set to completed in the calendar after the approval. To post it after all, call edit, then approve, then schedule."};
+    static const uint8_t whys[2] = {POSTING_APPROVAL_EVENT_NOT_PUBLIC, POSTING_APPROVAL_EVENT_OVER};
+    memset(&words_content, 0, sizeof words_content);
+    for (uint32_t index = 0; index < 2u; index++) {
+        posting_content_approval found = {.lost_why = whys[index]};
+        approval_words_case item = {.lead = "Not planned: ", .content = &words_content, .found = &found, .why = whys[index],
+                                    .state = EDITORIAL_POST_STALE_STATE};
+        posting_view_buf buf = {.data = words_room, .cap = sizeof words_room};
+        approval_words_say(&buf, &item);
+        CHECK(test, core_str_eq((core_str_t){words_room, buf.used}, core_str_from_cstr(SAID[index])));
+        found.event_why = whys[index];
+        buf.used = 0;
+        approval_words_say(&buf, &item);
+        CHECK(test, !core_str_eq((core_str_t){words_room, buf.used}, core_str_from_cstr(SAID[index])));
+    }
+}
+
 static void t_pictures_that_cannot_go_out_are_named(ctest_t *test) {
     static const posting_content_approval found = {.picture_count = 3, .picture_max = 1};
     CHECK(test, words_are(12, &found, "Not planned: a picture has no address under the picture base, so the post would go out"
@@ -272,6 +292,7 @@ CTEST_SUITE("approval_words",
             {"cancelled_and_removed_read_differently", t_cancelled_and_removed_read_differently},
             {"every_cause_has_its_own_words", t_every_cause_has_its_own_words},
             {"the_shown_cause_follows_the_state_of_the_post", t_the_shown_cause_follows_the_state_of_the_post},
+            {"an_event_shown_again_is_not_called_unpublished", t_an_event_shown_again_is_not_called_unpublished},
             {"pictures_that_cannot_go_out_are_named", t_pictures_that_cannot_go_out_are_named},
             {"a_picture_of_the_wrong_form_names_the_way", t_a_picture_of_the_wrong_form_names_the_way},
             {"a_format_nobody_documents_names_the_picture_form", t_a_format_nobody_documents_names_the_picture_form},

@@ -204,7 +204,15 @@ static const char *old_post_advice(const approval_words_case *item) {
     return what_to_do(item->why);
 }
 
+static const char *shown_again_words(const approval_words_case *item) {
+    if (item->found == NULL || item->state != EDITORIAL_POST_STALE_STATE || item->why != item->found->lost_why) return NULL;
+    if (item->why == item->found->event_why) return NULL;
+    if (item->why == POSTING_APPROVAL_EVENT_NOT_PUBLIC) return "the event was hidden in the calendar after the approval.";
+    return item->why == POSTING_APPROVAL_EVENT_OVER ? "the event was set to completed in the calendar after the approval." : NULL;
+}
+
 static const char *advice_of(const approval_words_case *item) {
+    if (shown_again_words(item) != NULL) return AGAIN;
     if (item->why == APPROVAL_WORDS_PICTURE_FORM) return form_advice(item);
     if (item->why == APPROVAL_WORDS_BEGUN) return begun_advice(item);
     if (item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->composed != 0) return COMPOSED_PICTURE;
@@ -212,6 +220,7 @@ static const char *advice_of(const approval_words_case *item) {
 }
 
 static const char *plain_words_of(const approval_words_case *item) {
+    if (shown_again_words(item) != NULL) return shown_again_words(item);
     return item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->too_long != 0 ? TOO_LONG : PLAIN_WORDS[item->why];
 }
 

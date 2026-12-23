@@ -24,7 +24,8 @@ void posting_view_put_proposed(posting_view_buf *buf, const posting_when_plan *p
 
 bool posting_view_is_kept(const posting_view_facts *facts, const posts_entry *entry) {
     if (entry->state != EDITORIAL_POST_STALE_STATE || entry->origin != EDITORIAL_ORIGIN_PERSON) return false;
-    if (entry->reason != EDITORIAL_STALE_EVENT_CHANGED && entry->reason != EDITORIAL_STALE_RULE_CHANGED) return false;
+    if (entry->reason != EDITORIAL_STALE_EVENT_CHANGED && entry->reason != EDITORIAL_STALE_RULE_CHANGED &&
+        entry->reason != EDITORIAL_STALE_EVENT_WITHHELD) return false;
     return drafting_event_find(facts->drafting, entry->event_id) != NULL;
 }
 

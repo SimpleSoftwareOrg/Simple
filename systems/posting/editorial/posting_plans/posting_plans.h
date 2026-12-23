@@ -47,6 +47,7 @@ void posting_plans_note_sent(posting_plans *plans, const uint8_t post_id[EDITORI
 bool posting_plans_online_from(const posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES], const uint8_t source_hash[EDITORIAL_HASH_BYTES]);
 void posting_plans_ended(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const posting_plan *posting_plans_lose(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+const posting_plan *posting_plans_stop(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const posting_plan *posting_plans_lost(const posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const posting_plan *posting_plans_out(const posting_plans *plans, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 const posting_plan *posting_plans_of(const posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]);

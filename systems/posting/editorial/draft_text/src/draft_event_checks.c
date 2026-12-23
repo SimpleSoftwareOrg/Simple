@@ -17,7 +17,7 @@ bool drafting_valid_drafted(const editorial_post_drafted *event, ev_bytes tail) 
 }
 
 bool drafting_valid_stale(const editorial_post_stale *event) {
-    if (event->reason < EDITORIAL_STALE_EVENT_CHANGED || event->reason > EDITORIAL_STALE_PERSON_EDITS) return false;
+    if (event->reason < EDITORIAL_STALE_EVENT_CHANGED || event->reason > EDITORIAL_STALE_MAX) return false;
     return drafting_is_zero(event->reserved, sizeof event->reserved);
 }
 

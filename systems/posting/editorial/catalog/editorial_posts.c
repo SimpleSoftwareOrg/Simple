@@ -40,7 +40,7 @@ static const ev_field editorial_post_stale_fields[] = {
      .count = 1},
     {.name = "revision", .scalar = EV_U32, .offset = offsetof(editorial_post_stale, revision), .count = 1},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(editorial_post_stale, reason), .count = 1,
-     .bounded = true, .low = EDITORIAL_STALE_EVENT_CHANGED, .high = EDITORIAL_STALE_PERSON_EDITS},
+     .bounded = true, .low = EDITORIAL_STALE_EVENT_CHANGED, .high = EDITORIAL_STALE_MAX},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
      .offset = offsetof(editorial_post_stale, reserved), .count = 3},
 };

@@ -249,8 +249,19 @@ static void t_a_log_with_a_persons_edit_of_a_live_post_is_read(ctest_t *test) {
 
 static void t_a_stale_reason_without_a_meaning_is_not_read(ctest_t *test) {
     CHECK(test, !stale_folds(EDITORIAL_POST_APPROVED_STATE, 0));
-    CHECK(test, !stale_folds(EDITORIAL_POST_APPROVED_STATE, EDITORIAL_STALE_PERSON_EDITS + 1));
+    CHECK(test, !stale_folds(EDITORIAL_POST_APPROVED_STATE, EDITORIAL_STALE_MAX + 1));
     CHECK_EQ_U64(test, test_state.entries[0].state, EDITORIAL_POST_APPROVED_STATE);
+}
+
+static void t_a_post_of_a_withheld_event_goes_stale(ctest_t *test) {
+    posts_stale_req req = test_stale_req(1, 1, POSTS_ACTOR_SYSTEM, EDITORIAL_STALE_EVENT_WITHHELD);
+    test_reset();
+    CHECK(test, test_seed_state(1, EDITORIAL_POST_SCHEDULED_STATE, 1000, 1));
+    CHECK(test, posts_mark_stale(&test_state, &req, &miss_out_stl, &tr_out_rej));
+    req.fact.reason = EDITORIAL_STALE_MAX + 1;
+    CHECK(test, !posts_mark_stale(&test_state, &req, &miss_out_stl, &tr_out_rej));
+    CHECK(test, stale_folds(EDITORIAL_POST_APPROVED_STATE, EDITORIAL_STALE_EVENT_WITHHELD));
+    CHECK_EQ_U64(test, test_state.entries[0].state, EDITORIAL_POST_STALE_STATE);
 }
 
 static void t_nobody_writes_the_reason_of_a_persons_edit_yet(ctest_t *test) {
@@ -285,4 +296,5 @@ CTEST_SUITE("posts_transition",
             {"missing_post_refuses_every_transition", t_missing_post_refuses_every_transition},
             {"a_log_with_a_persons_edit_of_a_live_post_is_read", t_a_log_with_a_persons_edit_of_a_live_post_is_read},
             {"a_stale_reason_without_a_meaning_is_not_read", t_a_stale_reason_without_a_meaning_is_not_read},
+            {"a_post_of_a_withheld_event_goes_stale", t_a_post_of_a_withheld_event_goes_stale},
             {"nobody_writes_the_reason_of_a_persons_edit_yet", t_nobody_writes_the_reason_of_a_persons_edit_yet})

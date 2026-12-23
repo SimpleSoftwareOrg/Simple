@@ -61,6 +61,18 @@ static void t_lost_words_fall_back_to_the_reason_of_the_post(ctest_t *test) {
     CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_RULE_CHANGED), "a rule of the plan changed after the approval.");
 }
 
+static void t_lost_words_say_that_the_event_was_hidden_or_completed(ctest_t *test) {
+    lost_open(POSTING_APPROVAL_EVENT_NOT_PUBLIC);
+    CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_EVENT_WITHHELD),
+                 "its event was hidden in the calendar after a person had approved it, so Simple stopped this post.");
+    lost_open(POSTING_APPROVAL_EVENT_OVER);
+    CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_EVENT_WITHHELD),
+                 "its event was set to completed in the calendar after a person had approved it, so Simple stopped this post.");
+    memset(&lost_content, 0, sizeof lost_content);
+    CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_EVENT_WITHHELD),
+                 "its event was no longer published in the calendar after a person had approved it, so Simple stopped this post.");
+}
+
 static bool lost_step(uint8_t state, const char *action, const char *todo) {
     lost_words_step step = lost_words_next(&lost_content, lost_post, state);
     return strcmp(step.action, action) == 0 && strstr(step.todo, todo) != NULL;
@@ -171,5 +183,6 @@ CTEST_SUITE("lost_words",
             {"say_why_without_what_to_do", t_lost_words_say_why_without_what_to_do},
             {"fall_back_to_the_reason_of_the_post", t_lost_words_fall_back_to_the_reason_of_the_post},
             {"send_no_approved_post_of_a_moved_event", t_lost_words_send_no_approved_post_of_a_moved_event},
+            {"say_that_the_event_was_hidden_or_completed", t_lost_words_say_that_the_event_was_hidden_or_completed},
             {"name_the_next_step", t_lost_words_name_the_next_step},
             {"ask_for_an_approval_when_a_setting_changed", t_lost_words_ask_for_an_approval_when_a_setting_changed})

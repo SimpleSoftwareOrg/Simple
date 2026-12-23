@@ -17,6 +17,7 @@ One row per post, 2,048 rows, as many as `posts` holds, so a post never lacks on
 | `posting_plans_gone` | `pub_follow_closed`, deleted by hand | a post that was online becomes a lost plan; returns it, else NULL |
 | `posting_plans_ended` | `post_withdrawn`, `post_rejected` | no plan |
 | `posting_plans_lose` | `post_stale` | a planned post becomes lost and keeps the start that was approved; else NULL |
+| `posting_plans_stop` | `post_stale` 7 | as `posting_plans_lose`, and also a post without a planned time (`due_utc` 0); NULL when it is online |
 | `posting_plans_lost` | reading | the lost plan of a post, or NULL |
 | `posting_plans_out` | reading | the plan that went out as this publication and is not live, or NULL |
 | `posting_plans_of` | reading | the row of a post, or NULL |

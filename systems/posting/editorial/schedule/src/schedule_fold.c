@@ -127,7 +127,7 @@ static void close_post(schedule_state *state, const uint8_t post_id[EDITORIAL_ID
 
 static bool valid_stale_fields(const editorial_post_stale *event) {
     if (schedule_is_zero(event->post_id, EDITORIAL_ID_BYTES) || event->revision == 0) return false;
-    if (event->reason < EDITORIAL_STALE_EVENT_CHANGED || event->reason > EDITORIAL_STALE_PERSON_EDITS) {
+    if (event->reason < EDITORIAL_STALE_EVENT_CHANGED || event->reason > EDITORIAL_STALE_MAX) {
         return false;
     }
     return schedule_is_zero(event->reserved, sizeof event->reserved);

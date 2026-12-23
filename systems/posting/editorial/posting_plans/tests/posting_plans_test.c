@@ -67,6 +67,30 @@ static void t_plans_without_a_time_are_not_lost(ctest_t *test) {
     CHECK(test, !plans_loses(1));
 }
 
+static void t_plans_stop_an_approved_post_without_a_time(ctest_t *test) {
+    const posting_plan *stopped;
+    memset(&plans_book, 0, sizeof plans_book);
+    CHECK(test, posting_plans_stop(&plans_book, plans_id(1)) == NULL);
+    plans_write(1, 500);
+    stopped = posting_plans_stop(&plans_book, plans_id(1));
+    CHECK(test, stopped != NULL && stopped->due_utc == 0 && stopped->approved_start_utc == 500);
+    CHECK(test, posting_plans_lost(&plans_book, plans_id(1)) == stopped);
+    CHECK(test, posting_plans_stop(&plans_book, plans_id(1)) == NULL);
+}
+
+static void t_plans_stop_a_planned_post_and_no_live_one(ctest_t *test) {
+    static const uint8_t pub_id[EDITORIAL_ID_BYTES] = {9};
+    const posting_plan *stopped;
+    memset(&plans_book, 0, sizeof plans_book);
+    plans_plan(2, 500, 100);
+    stopped = posting_plans_stop(&plans_book, plans_id(2));
+    CHECK(test, stopped != NULL && stopped->due_utc == 100);
+    plans_plan(3, 500, 100);
+    posting_plans_went_out(&plans_book, plans_id(3), pub_id);
+    CHECK(test, posting_plans_is_live(&plans_book, pub_id) != NULL);
+    CHECK(test, posting_plans_stop(&plans_book, plans_id(3)) == NULL);
+}
+
 static void t_plans_end_when_the_message_is_live(ctest_t *test) {
     static const uint8_t pub_id[EDITORIAL_ID_BYTES] = {9};
     memset(&plans_book, 0, sizeof plans_book);
@@ -176,6 +200,8 @@ CTEST_SUITE("posting_plans",
             {"keep_the_time_and_the_approved_start", t_plans_keep_the_time_and_the_approved_start},
             {"are_lost_once_until_the_next_time", t_plans_are_lost_once_until_the_next_time},
             {"without_a_time_are_not_lost", t_plans_without_a_time_are_not_lost},
+            {"stop_an_approved_post_without_a_time", t_plans_stop_an_approved_post_without_a_time},
+            {"stop_a_planned_post_and_no_live_one", t_plans_stop_a_planned_post_and_no_live_one},
             {"end_when_the_message_is_live", t_plans_end_when_the_message_is_live},
             {"are_found_by_what_went_out", t_plans_are_found_by_what_went_out},
             {"have_room_for_every_post", t_plans_have_room_for_every_post},

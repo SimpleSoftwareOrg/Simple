@@ -117,7 +117,7 @@ static void posting_view_put_alert_planned(posting_view_buf *buf, const posting_
     bool lost = record->kind == POSTING_ALERT_APPROVAL_LOST;
     if (!lost && record->kind != POSTING_ALERT_POST_MISSED && record->kind != POSTING_ALERT_POST_FAILED) return;
     (void)posting_names_append_time(buf, &ctx->facts, record->due_utc, " planned=");
-    if (lost && posting_view_utc(ctx->now_us) >= record->due_utc) posting_view_buf_cstr(buf, ", the time has passed");
+    if (lost && record->due_utc > 0 && posting_view_utc(ctx->now_us) >= record->due_utc) posting_view_buf_cstr(buf, ", the time has passed");
 }
 
 static void put_draft_time(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_alert_record *record) {

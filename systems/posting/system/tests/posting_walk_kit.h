@@ -33,6 +33,7 @@ static const char WALK_NEIGHBOUR_TEXT[] = "Neighbour dances";
 typedef enum walk_status {
     WALK_REMOVED = 0,
     WALK_PUBLISHED = 1,
+    WALK_COMPLETED = 2,
     WALK_CANCELLED = 3,
     WALK_HIDDEN = 4
 } walk_status;

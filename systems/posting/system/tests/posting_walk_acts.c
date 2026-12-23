@@ -172,8 +172,13 @@ static bool walk_hide(ctest_t *test) {
     return walk_now()->status == WALK_PUBLISHED && walk_event_is(test, WALK_HIDDEN);
 }
 
+static bool walk_complete(ctest_t *test) {
+    return walk_now()->status == WALK_PUBLISHED && walk_event_is(test, WALK_COMPLETED);
+}
+
 static bool walk_publish(ctest_t *test) {
-    return walk_now()->status == WALK_HIDDEN && walk_event_is(test, WALK_PUBLISHED);
+    const uint8_t status = walk_now()->status;
+    return (status == WALK_HIDDEN || status == WALK_COMPLETED) && walk_event_is(test, WALK_PUBLISHED);
 }
 
 static bool walk_cancel(ctest_t *test) {
@@ -250,7 +255,7 @@ static const walk_letter WALK_LETTERS[] = {
     {'c', walk_call_goes}, {'l', walk_ok}, {'f', walk_refused}, {'x', walk_lost}, {'y', walk_lost_but_done},
     {'v', walk_show}, {'b', walk_approve_shown}, {'a', walk_approve}, {'e', walk_edit}, {'r', walk_reject},
     {'w', walk_withdraw}, {'p', walk_schedule_now}, {'m', walk_move}, {'R', walk_rename}, {'H', walk_hide},
-    {'P', walk_publish}, {'k', walk_cancel}, {'z', walk_remove}, {'C', walk_loses_its_edit}, {'D', walk_loses_its_deletion},
+    {'E', walk_complete}, {'P', walk_publish}, {'k', walk_cancel}, {'z', walk_remove}, {'C', walk_loses_its_edit}, {'D', walk_loses_its_deletion},
     {'T', walk_begins}, {'O', walk_is_over}, {'S', walk_restart}, {'Y', walk_restart_after_it_was_done},
     {'N', walk_neighbour_approved}, {'X', walk_neighbour_withdrawn},
     {'B', walk_week_goes_out}};
@@ -259,7 +264,7 @@ bool walk_act(ctest_t *test, char letter) {
     for (size_t index = 0; index < sizeof WALK_LETTERS / sizeof WALK_LETTERS[0]; index++) {
         bool is_done = false;
         if (WALK_LETTERS[index].letter != letter) continue;
-        if (walk_has_no_event() && strchr("mRHPkz", letter) != NULL) return false;
+        if (walk_has_no_event() && strchr("mRHEPkz", letter) != NULL) return false;
         is_done = WALK_LETTERS[index].act(test);
         walk_judge_words("the tool: ", approval_kit_reply());
         if (is_done) walk_read_log();

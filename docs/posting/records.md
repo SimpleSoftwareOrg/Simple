@@ -79,7 +79,8 @@ Remaining Post entries (offset, size, field, type, role/range):
 
 Field values:
 
-- `post_stale.reason`: 1 event changed, 2 event removed, 3 event cancelled, 4 rule changed, 5 channel disabled, 6 a person edits.
+- `post_stale.reason`: 1 event changed, 2 event removed, 3 event cancelled, 4 rule changed, 5 channel disabled, 6 a person edits, 7 the event of a post that is not
+  online yet is no longer published (hidden or completed).
 - `post_approved.content_hash`: SHA-256 of the draft's `text`, resolved `calendar.event_images_set` rows (`variant`
   and public `https://` `url`) for `images[0..image_count)`, and `lang`.
 - `post_rejected.reason`: 1 person declined, 2 quiet day, 3 restricted term, 4 cadence limit. `actor`: 1 system, 2 person.

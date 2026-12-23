@@ -46,6 +46,11 @@ bool drafting_text_is_behind(const drafting_emit_ctx *ctx, const drafting_pub *p
 bool drafting_button_is_behind(const drafting_emit_ctx *ctx, const drafting_pub *pub);
 void drafting_ask_texts(drafting_emit_ctx *ctx, const drafting_event *event);
 void drafting_check_approvals(drafting_emit_ctx *ctx);
+bool drafting_corrects_live(const drafting_state *state, const drafting_post *post);
+bool drafting_hides_with_alert(const drafting_emit_ctx *ctx, const drafting_post *post);
+void drafting_stop_approved(drafting_emit_ctx *ctx, const drafting_post *post);
+void drafting_stop_completed(drafting_emit_ctx *ctx, const calendar_event_set *event);
+bool drafting_hears_fact(const drafting_emit_ctx *ctx, const drafting_post *post);
 
 void drafting_mark_off(drafting_state *data);
 void drafting_state_on_zone(void *state, const ev_head *head, const editorial_rule_zone_set *event);

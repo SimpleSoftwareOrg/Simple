@@ -39,11 +39,13 @@ static void lost_alert_schedule(ctest_t *test, uint32_t number) {
     lost_alert_fold(test, EDITORIAL_POST_SCHEDULED, sizeof event, &event);
 }
 
-static void lost_alert_stale(ctest_t *test, uint32_t number) {
-    editorial_post_stale event = {.revision = 1u, .reason = EDITORIAL_STALE_EVENT_CHANGED};
+static void lost_alert_stale_for(ctest_t *test, uint32_t number, uint8_t reason) {
+    editorial_post_stale event = {.revision = 1u, .reason = reason};
     lost_alert_id(event.post_id, number);
     lost_alert_fold(test, EDITORIAL_POST_STALE, sizeof event, &event);
 }
+
+static void lost_alert_stale(ctest_t *test, uint32_t number) { lost_alert_stale_for(test, number, EDITORIAL_STALE_EVENT_CHANGED); }
 
 static void lost_alert_plan(ctest_t *test, uint32_t number) {
     lost_alert_draft(test, number, 1u);
@@ -82,6 +84,31 @@ static void t_lost_alert_needs_a_planned_time(ctest_t *test) {
     lost_alert_approve(test, 1);
     lost_alert_stale(test, 1);
     CHECK_EQ_U64(test, posting_alerts_active(&lost_alert_state), 0);
+}
+
+static void t_lost_alert_tells_a_stopped_post_without_a_time(ctest_t *test) {
+    posting_alerts_init(&lost_alert_state);
+    lost_alert_draft(test, 1, 1u);
+    lost_alert_approve(test, 1);
+    lost_alert_stale_for(test, 1, EDITORIAL_STALE_EVENT_WITHHELD);
+    CHECK(test, lost_alert_of(1) != NULL && lost_alert_of(1)->due_utc == 0);
+    lost_alert_draft(test, 1, 2u);
+    CHECK(test, lost_alert_of(1) != NULL);
+    lost_alert_approve(test, 1);
+    CHECK(test, lost_alert_of(1) == NULL);
+    CHECK_EQ_U64(test, posting_alerts_active(&lost_alert_state), 0);
+}
+
+static void t_lost_alert_of_a_stopped_plan_waits_for_a_new_time(ctest_t *test) {
+    posting_alerts_init(&lost_alert_state);
+    lost_alert_plan(test, 1);
+    lost_alert_stale_for(test, 1, EDITORIAL_STALE_EVENT_WITHHELD);
+    CHECK(test, lost_alert_of(1) != NULL && lost_alert_of(1)->due_utc == LOST_ALERT_DUE);
+    lost_alert_draft(test, 1, 2u);
+    lost_alert_approve(test, 1);
+    CHECK(test, lost_alert_of(1) != NULL);
+    lost_alert_schedule(test, 1);
+    CHECK(test, lost_alert_of(1) == NULL);
 }
 
 static void t_lost_alert_stays_until_the_post_is_planned_again(ctest_t *test) {
@@ -166,6 +193,8 @@ static void t_lost_alert_loses_none_of_a_burst(ctest_t *test) {
 CTEST_SUITE("posting_alerts_lost",
             {"opens_at_once_with_the_plan", t_lost_alert_opens_at_once_with_the_plan},
             {"needs_a_planned_time", t_lost_alert_needs_a_planned_time},
+            {"tells_a_stopped_post_without_a_time", t_lost_alert_tells_a_stopped_post_without_a_time},
+            {"of_a_stopped_plan_waits_for_a_new_time", t_lost_alert_of_a_stopped_plan_waits_for_a_new_time},
             {"stays_until_the_post_is_planned_again", t_lost_alert_stays_until_the_post_is_planned_again},
             {"ends_when_a_person_gives_the_post_up", t_lost_alert_ends_when_a_person_gives_the_post_up},
             {"ends_when_the_send_on_its_way_arrives", t_lost_alert_ends_when_the_send_on_its_way_arrives},

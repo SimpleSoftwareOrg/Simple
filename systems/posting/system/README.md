@@ -66,6 +66,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - `tests/posting_flow_test.c` — drafting, approval, scheduling, simulated ticks, overdue, and restart refolds.
 - `tests/posting_token_system_test.c` — the Google channel fetches its token: the post, a change meanwhile, a side that is down,
   a restart, a lost answer, and the alert for each wrong key.
+- `tests/posting_stopped_system_test.c` — an approved post whose event is hidden or completed before it goes out: the alert, its
+  end, and that nothing goes out by itself.
 - `tests/posting_watch_system_test.c` — the later look at a live Google post: it fetches its token after a restart, a rejected
   draft leaves it watched, a withdrawal ends the watch also with a newer draft, and a refused or lost deletion keeps its own
   alert until a person settles it.

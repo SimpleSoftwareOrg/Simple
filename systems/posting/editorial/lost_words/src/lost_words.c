@@ -4,15 +4,24 @@
 #include "systems/posting/editorial/post_moves/post_moves.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
-static const char *const STALE_WORDS[EDITORIAL_STALE_PERSON_EDITS + 1] = {
+static const char *const STALE_WORDS[EDITORIAL_STALE_MAX + 1] = {
     "the approval no longer counts.",
     "the event, a picture or a setting changed after the approval.",
     "the event is no longer in the calendar.",
     "the event was cancelled.",
     "a rule of the plan changed after the approval.",
     "the channel was taken out of use.",
-    "a person writes a new text."
+    "a person writes a new text.",
+    "its event was no longer published in the calendar after a person had approved it, so Simple stopped this post."
 };
+
+static const char HIDDEN_WORDS[] = "its event was hidden in the calendar after a person had approved it, so Simple stopped this post.";
+static const char COMPLETED_WORDS[] = "its event was set to completed in the calendar after a person had approved it, so Simple stopped this post.";
+
+static const char *stopped_words(uint8_t why) {
+    if (why == POSTING_APPROVAL_EVENT_NOT_PUBLIC) return HIDDEN_WORDS;
+    return why == POSTING_APPROVAL_EVENT_OVER ? COMPLETED_WORDS : NULL;
+}
 
 static bool words_known(const lost_words_plan *plan, posting_content_approval *found) {
     if (!posting_content_approval_of(plan->content, plan->post_id, found)) return false;
@@ -26,10 +35,11 @@ void lost_words_why(posting_view_buf *buf, const lost_words_plan *plan) {
     approval_words_case item = {.content = plan->content, .found = &found};
     if (words_known(plan, &found)) {
         item.why = found.earlier_why;
-        approval_words_put_why(buf, &item);
+        if (stopped_words(item.why) != NULL) posting_view_buf_cstr(buf, stopped_words(item.why));
+        else approval_words_put_why(buf, &item);
         return;
     }
-    posting_view_buf_cstr(buf, STALE_WORDS[plan->stale_reason <= EDITORIAL_STALE_PERSON_EDITS ? plan->stale_reason : 0]);
+    posting_view_buf_cstr(buf, STALE_WORDS[plan->stale_reason <= EDITORIAL_STALE_MAX ? plan->stale_reason : 0]);
 }
 
 static lost_words_step number_step(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

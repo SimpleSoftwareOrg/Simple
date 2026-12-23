@@ -64,9 +64,16 @@ static void test_a_post_a_person_edits_never_becomes_due(ctest_t *test) {
     int64_t due_utc = SCHED_BENCH_START_UTC + 50;
     CHECK(test, sched_bench_open());
     CHECK(test, sched_bench_approve(1u, 1u, 7u) && sched_bench_schedule(1u, 1u, 1u, due_utc));
-    CHECK(test, sched_bench_stale(1u, 1u, EDITORIAL_STALE_PERSON_EDITS + 1));
+    CHECK(test, sched_bench_stale(1u, 1u, EDITORIAL_STALE_MAX + 1));
     CHECK_EQ_U64(test, schedule_scheduled_count(sched_bench_state()), 1u);
     CHECK(test, sched_bench_stale(1u, 1u, EDITORIAL_STALE_PERSON_EDITS));
+    CHECK_EQ_U64(test, schedule_scheduled_count(sched_bench_state()), 0u);
+}
+
+static void test_a_post_of_a_withheld_event_never_becomes_due(ctest_t *test) {
+    CHECK(test, sched_bench_open());
+    CHECK(test, sched_bench_approve(1u, 1u, 7u) && sched_bench_schedule(1u, 1u, 1u, SCHED_BENCH_START_UTC + 50));
+    CHECK(test, sched_bench_stale(1u, 1u, EDITORIAL_STALE_EVENT_WITHHELD));
     CHECK_EQ_U64(test, schedule_scheduled_count(sched_bench_state()), 0u);
 }
 
@@ -235,6 +242,7 @@ CTEST_SUITE("schedule_due",
     {"sizes_and_limits_are_pinned_by_value", test_sizes_and_limits_are_pinned_by_value},
     {"approved_scheduled_post_becomes_due_at_exact_second", test_approved_scheduled_post_becomes_due_at_exact_second},
     {"a_post_a_person_edits_never_becomes_due", test_a_post_a_person_edits_never_becomes_due},
+    {"a_post_of_a_withheld_event_never_becomes_due", test_a_post_of_a_withheld_event_never_becomes_due},
     {"stale_withdrawn_and_rejected_never_become_due", test_stale_withdrawn_and_rejected_never_become_due},
     {"unapproved_and_worker_requests_are_refused", test_unapproved_and_worker_requests_are_refused},
     {"earlier_due_time_replaces_outstanding_wake", test_earlier_due_time_replaces_outstanding_wake},

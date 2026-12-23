@@ -6,7 +6,7 @@ Pure helper for `editorial.drafting`: finds the approved and planned posts whose
   `drafting` asks it after a change and then wakes one second later.
 - `approval_watch_next(content, &walk, &finding)`: the next post whose approval does not hold, with the cause
   (`posting_approval_why`), the reason for `editorial.stale_wanted`, and the attention reason when the post is live.
-  A cause a person can only wait for or that ends by itself (event over, button without an address) is no finding.
+  A cause a person can only wait for or that ends by itself (event past, button without an address) is no finding.
 - A post is skipped when both its written and its present start are before `walk.now_utc`.
 - An approval given for an edit of a live post is judged as an edit: a cancelled event is no finding for it.
 
@@ -14,7 +14,10 @@ Pure helper for `editorial.drafting`: finds the approved and planned posts whose
 |---|---|---|
 | moved | 1 event changed | 1 event changed |
 | button's address | 1 event changed | 5 address changed |
-| picture, title or end; event hidden | 1 event changed | none here |
+| picture, title or end | 1 event changed | none here |
+| event hidden, a post that is not out yet | 7 event withheld | none here |
+| event completed before it starts, a post that is not out yet | 7 event withheld | none here |
+| event hidden, an edit of a live post | 1 event changed | none here |
 | removed / cancelled | 2 / 3 | none here: `drafting` writes 2, 3 or 4 in the step of the event |
 | approval in an older form | 4 rule changed | none |
 | place, story or feed post, picture base or zone changed | 4 rule changed | none: only posts that are not out yet |

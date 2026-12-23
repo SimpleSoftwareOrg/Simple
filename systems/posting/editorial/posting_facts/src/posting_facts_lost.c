@@ -409,12 +409,17 @@ void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_fac
     if (record->kind == POSTING_ALERT_CHANNEL_HALTED) put_halted_bot(buf, facts, record);
 }
 
+static const char *lost_plan_head(const posting_alert_record *record, bool is_lost) {
+    if (!is_lost) return "not sent";
+    return record->due_utc > 0 ? "plan lost" : "approval lost";
+}
+
 void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const posting_alert_record *record = facts->alerts == NULL ? NULL : posting_alerts_lost_of(facts->alerts, entry->post_id);
     bool lost = record != NULL;
     if (!lost && facts->alerts != NULL) record = posting_alerts_failed_of(facts->alerts, entry->post_id);
     if (record == NULL) return;
-    posting_view_buf_cstr(buf, lost ? "plan lost" : "not sent");
+    posting_view_buf_cstr(buf, lost_plan_head(record, lost));
     (void)posting_names_append_time(buf, facts, record->due_utc, ", it was planned for ");
     posting_view_buf_cstr(buf, ": ");
     posting_view_put_alert_reason(buf, facts, record);

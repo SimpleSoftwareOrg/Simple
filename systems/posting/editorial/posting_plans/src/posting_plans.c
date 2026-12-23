@@ -118,6 +118,15 @@ const posting_plan *posting_plans_lose(posting_plans *plans, const uint8_t post_
     return plan;
 }
 
+const posting_plan *posting_plans_stop(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_plan *plan = plan_of(plans, post_id);
+    if (plan == NULL || plan->state != POSTING_PLANS_NONE) return posting_plans_lose(plans, post_id);
+    plan->due_utc = 0;
+    plan->state = POSTING_PLANS_LOST;
+    plan->approved_start_utc = plan->start_utc;
+    return plan;
+}
+
 const posting_plan *posting_plans_lost(const posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     uint32_t slot = plan_slot(plans, post_id);
     if (slot >= POSTING_PLANS_CAP || plans->rows[slot].state != POSTING_PLANS_LOST) return NULL;

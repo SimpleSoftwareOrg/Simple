@@ -126,6 +126,9 @@ static void t_answer_words_say_why_a_text_was_kept(ctest_t *test) {
     answer_words_cause(&buf, EDITORIAL_STALE_PERSON_EDITS);
     CHECK_EQ_STR(test, words_room, "a person writes a new text");
     buf = words_open();
+    answer_words_cause(&buf, EDITORIAL_STALE_EVENT_WITHHELD);
+    CHECK_EQ_STR(test, words_room, "the event was not published in the calendar for a time");
+    buf = words_open();
     answer_words_choose(&buf, &choice);
     CHECK_EQ_STR(test, words_room, "choose: ask the person for one text, call edit with it, then approve. new_text is written by Simple;"
                                    " text is theirs, unchanged.\n");

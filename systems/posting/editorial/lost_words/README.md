@@ -6,7 +6,8 @@ What a person reads about a planned post that lost its approval: why, and the ne
 `approval_words`, so a new cause there appears here by itself. A moved event is named with the start that was approved and
 the start of today, also after Simple has written a new draft. When the event is back at the approved start, the start of the text that
 waits is named instead. When `posting_content` no longer holds the post, or kept no
-reason, the reason of `editorial.post_stale` is put into words.
+reason, the reason of `editorial.post_stale` is put into words. An event that was hidden or set to completed is named as what stopped the
+post, because that stays true when the event is published again.
 
 `lost_words_settle` comes before every other step: while the answer to a send of this post is lost, the action is `resolve` with
 the `pub_id`, and only after it the new text, the approval and the time. Otherwise its `pub_id` is `NULL`.

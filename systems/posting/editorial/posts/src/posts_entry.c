@@ -251,8 +251,8 @@ bool posts_withdraw(const posts_state *state, const posts_withdraw_req *request,
 static bool valid_stale_req(const posts_stale_req *request) {
     if (!posts_is_zero(request->reserved, sizeof request->reserved)) return false;
     if (!posts_is_zero(request->fact.reserved, sizeof request->fact.reserved)) return false;
-    return request->fact.reason >= EDITORIAL_STALE_EVENT_CHANGED &&
-           request->fact.reason <= EDITORIAL_STALE_CHANNEL_DISABLED;
+    if (request->fact.reason == EDITORIAL_STALE_PERSON_EDITS) return false;
+    return request->fact.reason >= EDITORIAL_STALE_EVENT_CHANGED && request->fact.reason <= EDITORIAL_STALE_MAX;
 }
 
 bool posts_mark_stale(const posts_state *state, const posts_stale_req *request, editorial_post_stale *fact,

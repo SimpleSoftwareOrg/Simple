@@ -8,7 +8,7 @@ bool drafting_is_refreshable(uint8_t state) {
     return state == EDITORIAL_POST_DRAFT || state == EDITORIAL_POST_STALE_STATE || state == EDITORIAL_POST_REJECTED_STATE;
 }
 
-static bool corrects_a_live_post(const drafting_state *state, const drafting_post *post) {
+bool drafting_corrects_live(const drafting_state *state, const drafting_post *post) {
     for (size_t index = 0; index < DRAFTING_PUBS_CAP; index++) {
         const drafting_pub *pub = &state->pubs[index];
         if (pub->used == 0 || pub->state != EDITORIAL_PUB_LIVE_STATE || pub->revision >= post->revision) continue;
@@ -20,7 +20,7 @@ static bool corrects_a_live_post(const drafting_state *state, const drafting_pos
 bool drafting_tick_leaves(const drafting_state *state, const posting_content_state *content, const drafting_route *route,
                           const drafting_post *post) {
     if (post->event_known == 0 || (post->touched & DRAFTING_TOUCH_EDITED) != 0) return true;
-    if (post->touched != 0 && (post->state != EDITORIAL_POST_STALE_STATE || !corrects_a_live_post(state, post))) return true;
+    if (post->touched != 0 && (post->state != EDITORIAL_POST_STALE_STATE || !drafting_corrects_live(state, post))) return true;
     return posting_content_route_story_of(content, route->route_id, route->channel) != 0u;
 }
 

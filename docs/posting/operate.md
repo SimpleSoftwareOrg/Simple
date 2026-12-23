@@ -640,6 +640,9 @@ written without any summary.
 time the post was written for. This is checked when a post is approved, planned, and again right before the call. A moved,
 cancelled, hidden or removed event, or another address behind the button, stops the post, and `show` says which it was. Then call
 `edit`, `approve` and `schedule`. A post written by hand without an event has no event to check.
+When the event of an approved post is hidden or set to completed before the post went out, the alert `approval_lost` says so from that
+moment on, also for a post that waits for the week's batch. It stays when the event is published again: a person approves the
+post again or calls `withdraw`. Cancelling or removing the event withdraws the post and ends the alert.
 A live post is never changed by itself for this: a moved event or a new address gives an alert. A post written by hand gets the
 alert too when its event is moved, renamed or shown again and the text was sent for another start or title. The alert ends with a
 new text, or when an approver looked at the text online and calls `resolve` with its `pub_id` and `outcome` `online`: it still fits.

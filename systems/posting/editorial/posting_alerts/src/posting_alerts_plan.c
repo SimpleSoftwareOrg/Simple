@@ -8,10 +8,18 @@ static void raise_plan(posting_alerts_state *state, const ev_head *head, const p
 }
 
 void posting_alerts_raise_lost(posting_alerts_state *state, const ev_head *head, const editorial_post_stale *event) {
-    const posting_plan *plan = posting_plans_lose(&state->plans, event->post_id);
+    const bool is_withheld = event->reason == EDITORIAL_STALE_EVENT_WITHHELD;
+    const posting_plan *plan = is_withheld ? posting_plans_stop(&state->plans, event->post_id) : posting_plans_lose(&state->plans, event->post_id);
     if (plan == NULL) return;
     posting_alerts_close_subject(state, POSTING_ALERT_POST_FAILED, event->post_id);
     raise_plan(state, head, plan, event->reason);
+}
+
+void posting_alerts_end_stopped(posting_alerts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posting_plan *plan = posting_plans_lost(&state->plans, post_id);
+    if (plan == NULL || plan->due_utc != 0) return;
+    posting_plans_ended(&state->plans, post_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_APPROVAL_LOST, post_id);
 }
 
 void posting_alerts_raise_gone(posting_alerts_state *state, const ev_head *head, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {

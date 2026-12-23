@@ -187,6 +187,10 @@ When a calendar event changes after a publication is `pub_live`, `drafting` comp
 A person must approve the new revision before anything goes out.
 When a calendar event is removed or cancelled, `drafting` emits `editorial.post_withdrawn` (`reason` 2 or 3, `actor = 1`).
 When it is hidden, a live post stays online, also with a correction waiting or approved, and a person gets an alert.
+A post that was approved but is not online yet goes stale with reason 7 when its event is hidden or set to completed. It never goes out
+by itself after that, also when the event is published again: the alert `approval_lost` stays until a person decides.
+One case is different: the post was due already when its event was set to completed, and the event is published again before the call to
+the channel leaves. Then the approval was not lost, and the post goes out.
 A post written by hand is never rewritten: when its event is moved or renamed, a person is asked whether the text still fits. The answer
 is `editorial.pub_follow_closed` with reason 4 (`TEXT_FITS`): the message stays online and only that question is closed. The answer is
 not taken while the button online leads to an old address.

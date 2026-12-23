@@ -117,7 +117,10 @@ one event, and its drafts are still written in its own step.
   `editorial.pub_attention_needed` and no new draft. For a live post every calendar fact is judged by what this fact changes, so the
   old picture is not told later by a fact that does not concern the post.
 - A cancelled or removed event withdraws its posts, live ones too, also after a rejected correction; `pub_follow` then takes the
-  message down. A hidden event withdraws only a post that has nothing online and no send under way. A live post stays online with one
+  message down. A hidden event withdraws only a draft that never had an approval and has nothing online and no send under
+  way. An approved or planned post goes stale with `EVENT_WITHHELD` instead, so that `approval_lost` stays open until a person decides; a
+  post that lost its approval is left as it is. An event set to completed before it starts does the same, but not while a send is open or
+  the post is online: nothing in the post is wrong then. A live post stays online with one
   `editorial.pub_attention_needed`, also when a correction waits, is approved or is under way: a waiting correction stays a draft,
   an approved one goes stale. If the answer of a first send comes after the hiding, the attention follows on the next tick. A
   correction that lands while the event is hidden is told on the next tick too: its landing closes the alert of the message it

@@ -45,7 +45,7 @@ exists.
   `E.pub_live` (only `C.story_refused`), `E.pub_failed`, `E.post_withdrawn`, `E.pub_follow_closed` |
 | `week_batch_incomplete` | 12 | person | week and channel | `E.week_batch_released` with `left_out > 0` | none (stays until reviewed) |
 | `post_missed` | 13 | person; info when the channel was switched off | post id | `E.post_missed` | `E.post_scheduled`, `E.pub_due`, `E.post_approved`, `E.post_stale`, `E.post_rejected`, `E.post_withdrawn` |
-| `approval_lost` | 14 | person | post id | `E.post_stale` of a planned post | `E.post_scheduled`, `E.post_rejected`, `E.post_withdrawn`, `E.pub_live` (the post turned out to be online) |
+| `approval_lost` | 14 | person | post id | `E.post_stale` of a planned post; with reason 7 (event hidden or completed) of any approved post | `E.post_scheduled`, `E.post_approved` when it had no planned time, `E.post_rejected`, `E.post_withdrawn`, `E.pub_live` (the post turned out to be online) |
 | `post_failed` | 15 | person | post id | `E.pub_failed` of a planned post, not when a person reported it | `E.post_scheduled`, `E.pub_due`, `E.pub_live`, `E.post_missed`, `E.post_stale` (then `approval_lost`), `E.post_rejected`, `E.post_withdrawn` |
 | `look_failed` | 16 | person | channel id | `C.alert` 7, not while `channel_halted` or `refresh_failed` of the channel is open | `C.confirmed` on the channel, `C.switch_set` on |
 | `not_seen` | 17 | person | publication id | `C.alert` 8 | `C.confirmed` of the publication, `C.alert` 5 or 6 (the stronger row takes its place), `E.pub_failed`, `E.post_withdrawn` |
@@ -78,8 +78,9 @@ the severity is `info`, because a person switched the channel off. `posting_aler
 channel; a channel that was never switched on is off.
 
 An `approval_lost` record keeps the planned time (`due_utc`) and the reason of `E.post_stale`. The plans are in
-`../posting_plans`, one row per post, folded here. A post that was approved but not planned opens none. While one is open, a new
-draft of the post opens no `draft_wait`, and an approval does not close it: only a new time does. `posting_view` writes its
+`../posting_plans`, one row per post, folded here. A post that was approved but not planned opens none, except with reason 7. While one is open, a new
+draft of the post opens no `draft_wait`, and an approval does not close it: only a new time does. A post of the week's batch had no time
+(`due_utc` 0), so there the new approval closes it. `posting_view` writes its
 words (`../lost_words`), because they need the post and the clock.
 
 A `post_failed` record keeps the planned time (`due_utc`) and the channel. While a `post_missed` alert of the post is open it is

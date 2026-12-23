@@ -212,7 +212,7 @@ static void sync_existing_post(drafting_emit_ctx *ctx, const drafting_event *eve
     sync_unsent_post(ctx, event, route, post);
 }
 
-static bool post_hears_fact(const drafting_emit_ctx *ctx, const drafting_post *post) {
+bool drafting_hears_fact(const drafting_emit_ctx *ctx, const drafting_post *post) {
     return post->event_known != 0 || post->made_seq == 0 || ctx->fact_seq > post->made_seq;
 }
 
@@ -230,7 +230,7 @@ static void sync_event_route(drafting_emit_ctx *ctx, const drafting_event *event
     if (!drafting_post_id(event->event_id, route->channel, route->lang, post_id)) return;
     slot = drafting_find_post_slot(ctx->state, post_id);
     if (!slot.found && may_create) create_or_wait(ctx, event, route);
-    if (!slot.found || !post_hears_fact(ctx, &ctx->state->posts[slot.index])) return;
+    if (!slot.found || !drafting_hears_fact(ctx, &ctx->state->posts[slot.index])) return;
     sync_existing_post(ctx, event, route, &ctx->state->posts[slot.index]);
 }
 
@@ -255,11 +255,6 @@ static bool post_withdrawable(const drafting_emit_ctx *ctx, const drafting_post 
            drafting_needs_stale(post->state);
 }
 
-static void leave_online(drafting_emit_ctx *ctx, const drafting_post *post) {
-    if (drafting_post_has_live(ctx->state, post->post_id, post->revision)) return;
-    if (drafting_needs_stale(post->state)) drafting_ask_stale(ctx, post, EDITORIAL_STALE_EVENT_CHANGED);
-}
-
 static void withdraw_event_posts(drafting_emit_ctx *ctx, const uint8_t event_id[CALENDAR_ID_BYTES],
                                  uint8_t withdraw_reason, uint8_t attention_reason) {
     const char *note = withdraw_reason == EDITORIAL_WITHDRAW_EVENT_CANCELLED ? "event cancelled"
@@ -268,8 +263,8 @@ static void withdraw_event_posts(drafting_emit_ctx *ctx, const uint8_t event_id[
     for (size_t index = 0; index < DRAFTING_POSTS_CAP; index++) {
         const drafting_post *post = &ctx->state->posts[index];
         if (post->used == 0 || memcmp(post->event_id, event_id, CALENDAR_ID_BYTES) != 0) continue;
-        if (!post_hears_fact(ctx, post)) continue;
-        if (!allow_live && drafting_may_be_online(ctx, post)) leave_online(ctx, post);
+        if (!drafting_hears_fact(ctx, post)) continue;
+        if (!allow_live && drafting_hides_with_alert(ctx, post)) drafting_stop_approved(ctx, post);
         else if (post_withdrawable(ctx, post)) emit_withdraw(ctx, post, withdraw_reason, note);
         drafting_notify_live(ctx, post->post_id, attention_reason);
     }
@@ -278,6 +273,16 @@ static void withdraw_event_posts(drafting_emit_ctx *ctx, const uint8_t event_id[
 static bool is_shown_or_hidden(const drafting_event *held, const calendar_event_set *event) {
     if (held->has_core == 0) return false;
     return (held->core.status == DRAFTING_STATUS_HIDDEN) != (event->status == DRAFTING_STATUS_HIDDEN);
+}
+
+static void stop_event_posts(drafting_emit_ctx *ctx, const calendar_event_set *event) {
+    if (event->status == DRAFTING_STATUS_CANCELLED) {
+        withdraw_event_posts(ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_CANCELLED, EDITORIAL_ATTENTION_EVENT_CANCELLED);
+    } else if (event->status == DRAFTING_STATUS_HIDDEN) {
+        withdraw_event_posts(ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_REMOVED, EDITORIAL_ATTENTION_EVENT_HIDDEN);
+    } else if (event->status == DRAFTING_STATUS_COMPLETED) {
+        drafting_stop_completed(ctx, event);
+    }
 }
 
 void drafting_on_cal_set(const ev_view *view, const ev_head *head, const calendar_event_set *event, ev_out *out) {
@@ -293,10 +298,8 @@ void drafting_on_cal_set(const ev_view *view, const ev_head *head, const calenda
         }
         sync_event_routes(&ctx, &ctx.room->merged, true);
         drafting_ask_texts(&ctx, &ctx.room->merged);
-    } else if (event->status == DRAFTING_STATUS_CANCELLED) {
-        withdraw_event_posts(&ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_CANCELLED, EDITORIAL_ATTENTION_EVENT_CANCELLED);
-    } else if (event->status == DRAFTING_STATUS_HIDDEN) {
-        withdraw_event_posts(&ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_REMOVED, EDITORIAL_ATTENTION_EVENT_HIDDEN);
+    } else {
+        stop_event_posts(&ctx, event);
     }
     emit_check_step(&ctx, event->event_id);
 }
