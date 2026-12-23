@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_walk_rules.h"
 
@@ -25,8 +27,37 @@ static void t_walk_one_channel_leaves_the_other_alone(ctest_t *test) {
 }
 
 static void t_walk_a_wrong_answer_deletes_nothing(ctest_t *test) {
-    static const char *const STORIES[] = {"nxu", "nyu", "nleaxu", "nleayu", "nlwxu", "nlwyu", "2nxttu"};
-    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) (void)walk_is_clean(test, STORIES[index]);
+    static const char *const STORIES[] = {"nxu", "nyu", "nleaxu", "nleayu", "Qpxu", "2nxttu"};
+    walk_each_is_clean(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
+    CHECK_EQ_U64(test, walk_judge(test, "nyu")->is_half_judged, 1);
+    CHECK_EQ_U64(test, walk_judge(test, "ny")->is_half_judged, 0);
+}
+
+static bool walk_sees(ctest_t *test, uint32_t rule, const char *words) {
+    const walk_verdict *seen = walk_judge_from_here(test);
+    for (uint32_t index = 0; index < seen->count; index++) {
+        if (seen->found[index].rule == rule && strstr(seen->found[index].words, words) != NULL) return true;
+    }
+    return false;
+}
+
+static void t_walk_a_changed_destination_hides_no_fault(ctest_t *test) {
+    static const char *const STORIES[] = {"nl", "nlV", "nlVd", "nlVV"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        walk_take_back();
+        CHECK(test, walk_sees(test, WALK_RULE_LOST_POST, "no alert says how to end it"));
+    }
+    CHECK(test, walk_is_clean(test, "nlwVea"));
+}
+
+static void t_walk_a_wrong_answer_hides_no_fault_of_the_other_channel(ctest_t *test) {
+    static const char *const STORIES[] = {"2nxtt", "2nxttu"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        walk_now()->twin.is_withdrawn = 1;
+        CHECK(test, walk_sees(test, WALK_RULE_LOST_POST, "is withdrawn and online"));
+    }
 }
 
 static void t_walk_a_destination_that_is_set_again_sends_once(ctest_t *test) {
@@ -40,4 +71,6 @@ CTEST_SUITE("posting_walk_first",
             {"two_weeks_that_went_out", t_walk_from_two_weeks_that_went_out},
             {"one_channel_leaves_the_other_alone", t_walk_one_channel_leaves_the_other_alone},
             {"a_destination_that_is_set_again_sends_once", t_walk_a_destination_that_is_set_again_sends_once},
+            {"a_changed_destination_hides_no_fault", t_walk_a_changed_destination_hides_no_fault},
+            {"a_wrong_answer_hides_no_fault_of_the_other_channel", t_walk_a_wrong_answer_hides_no_fault_of_the_other_channel},
             {"a_wrong_answer_deletes_nothing", t_walk_a_wrong_answer_deletes_nothing})

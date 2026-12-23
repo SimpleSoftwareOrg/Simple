@@ -137,8 +137,8 @@ bool walk_twin_started(const channels_started *started) {
 static void twin_judge_send(void) {
     const walk_twin *twin = &walk_now()->twin;
     if (twin->method != WALK_SEND) return;
-    if (twin->sent != 0 && twin->is_online != 0) walk_note(WALK_RULE_SECOND_SEND, "the test channel's post goes out twice", "");
-    if (twin->is_withdrawn != 0) walk_note(WALK_RULE_SECOND_SEND, "the test channel's withdrawn post goes out", "");
+    if (twin->sent != 0 && twin->is_online != 0) walk_note_anyway(WALK_RULE_SECOND_SEND, "the test channel's post goes out twice", "");
+    if (twin->is_withdrawn != 0) walk_note_anyway(WALK_RULE_SECOND_SEND, "the test channel's withdrawn post goes out", "");
 }
 
 static void twin_judge_call(uint32_t text) {
@@ -212,5 +212,5 @@ void walk_judge_twin(bool is_named) {
     const char *fault = twin_fault();
     if (twin->is_there == 0 || twin->is_off != 0 || is_named) return;
     if (twin->is_lost != 0) fault = "lost an answer";
-    if (fault != NULL) walk_note(WALK_RULE_LOST_POST, "nobody is told: the test channel's post ", fault);
+    if (fault != NULL) walk_note_anyway(WALK_RULE_LOST_POST, "nobody is told: the test channel's post ", fault);
 }
