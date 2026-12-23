@@ -7,7 +7,7 @@
 #include "systems/factory_work/run/catalog/run_result_events.h"
 #include "systems/factory_work/run/disk_rules/disk_rules.h"
 
-static const int64_t TEST_BASE_TIME = 1000000000000LL;
+static const int64_t TEST_BASE_TIME = 1767323045000000LL;
 static const int64_t TEST_SEVEN_DAYS = 604800000000LL;
 static const int64_t TEST_SIX_DAYS_59M = 604740000000LL;
 static const uint64_t TEST_RUN_ID = 42u;
@@ -207,6 +207,37 @@ static void test_mirror_aside_age_checks(ctest_t *test) {
     CHECK_EQ_U64(test, got.reason, DISK_REASON_MIRROR_TOO_NEW);
 }
 
+static void disk_test_age_edge(ctest_t *test, int64_t since_us) {
+    test_facts.now_us = since_us + TEST_SEVEN_DAYS - 1;
+    CHECK_EQ_U64(test, disk_rules_judge(&test_facts, NULL).label, DISK_LABEL_UNKNOWN);
+    CHECK_EQ_U64(test, disk_rules_judge(&test_facts, NULL).reason, DISK_REASON_MIRROR_TOO_NEW);
+    test_facts.now_us = since_us + TEST_SEVEN_DAYS;
+    CHECK_EQ_U64(test, disk_rules_judge(&test_facts, NULL).label, DISK_LABEL_GARBAGE);
+    CHECK_EQ_U64(test, disk_rules_judge(&test_facts, NULL).reason, DISK_REASON_MIRROR_ASIDE);
+}
+
+static void test_old_files_set_aside_today(ctest_t *test) {
+    int64_t old_us = TEST_BASE_TIME - 10 * TEST_SEVEN_DAYS;
+    disk_test_set_facts("mirror.aside-20260102T030405Z", DISK_PLACE_WORK, old_us, TEST_BASE_TIME);
+    CHECK_EQ_U64(test, disk_rules_judge(&test_facts, NULL).label, DISK_LABEL_UNKNOWN);
+    CHECK_EQ_U64(test, disk_rules_judge(&test_facts, NULL).reason, DISK_REASON_MIRROR_TOO_NEW);
+    disk_test_age_edge(test, TEST_BASE_TIME);
+}
+
+static void test_old_name_with_new_file(ctest_t *test) {
+    int64_t new_us = TEST_BASE_TIME + 10 * TEST_SEVEN_DAYS;
+    disk_test_set_facts("gate-mirror.aside-20260102T030405Z", DISK_PLACE_WORK, new_us, new_us);
+    CHECK_EQ_U64(test, disk_rules_judge(&test_facts, NULL).label, DISK_LABEL_UNKNOWN);
+    CHECK_EQ_U64(test, disk_rules_judge(&test_facts, NULL).reason, DISK_REASON_MIRROR_TOO_NEW);
+    disk_test_age_edge(test, new_us);
+}
+
+static void test_set_aside_in_the_future(ctest_t *test) {
+    disk_test_set_facts("mirror.aside-20260102T030405Z", DISK_PLACE_WORK, TEST_BASE_TIME - 10 * TEST_SEVEN_DAYS, TEST_BASE_TIME - 1);
+    CHECK_EQ_U64(test, disk_rules_judge(&test_facts, NULL).label, DISK_LABEL_UNKNOWN);
+    CHECK_EQ_U64(test, disk_rules_judge(&test_facts, NULL).reason, DISK_REASON_MIRROR_TOO_NEW);
+}
+
 static void test_mirror_aside_guards_and_gate(ctest_t *test) {
     disk_verdict got;
     disk_test_no_row();
@@ -312,6 +343,19 @@ static void test_rebuild_thresholds_and_overflow(ctest_t *test) {
     CHECK_EQ_U64(test, disk_rules_judge(&test_facts, test_row).label, DISK_LABEL_REBUILD);
 }
 
+static void test_rebuild_needs_a_whole_reading(ctest_t *test) {
+    static const uint8_t places[] = {DISK_PLACE_WORK, DISK_PLACE_OTHER};
+    for (size_t index = 0u; index < sizeof places / sizeof places[0]; index++) {
+        disk_test_set_facts("extra", places[index], TEST_BASE_TIME, TEST_BASE_TIME);
+        test_facts.bytes = 100u;
+        test_facts.rebuild_bytes = 100u;
+        CHECK_EQ_U64(test, disk_rules_judge(&test_facts, NULL).label, DISK_LABEL_REBUILD);
+        test_facts.whole = false;
+        CHECK_EQ_U64(test, disk_rules_judge(&test_facts, NULL).label, DISK_LABEL_UNKNOWN);
+        CHECK_EQ_U64(test, disk_rules_judge(&test_facts, NULL).reason, DISK_REASON_NOT_WHOLE);
+    }
+}
+
 static void test_rebuild_work_and_runs(ctest_t *test) {
     disk_verdict got;
     disk_test_no_row();
@@ -336,8 +380,12 @@ CTEST_SUITE("disk_rules",
             {"published_pull_rules", test_published_pull_rules},
             {"merged_but_running_again", test_merged_but_running_again},
             {"mirror_aside_age_checks", test_mirror_aside_age_checks},
+            {"old_files_set_aside_today", test_old_files_set_aside_today},
+            {"old_name_with_new_file", test_old_name_with_new_file},
+            {"set_aside_in_the_future", test_set_aside_in_the_future},
             {"mirror_aside_guards_and_gate", test_mirror_aside_guards_and_gate},
             {"places_do_not_cross", test_places_do_not_cross},
             {"guard_on_every_garbage_row", test_guard_on_every_garbage_row},
             {"rebuild_thresholds_and_overflow", test_rebuild_thresholds_and_overflow},
+            {"rebuild_needs_a_whole_reading", test_rebuild_needs_a_whole_reading},
             {"rebuild_work_and_runs", test_rebuild_work_and_runs})

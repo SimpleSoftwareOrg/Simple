@@ -9,6 +9,7 @@ c_library(
         "disk_rules.h",
     ],
     deps = [
+        "//lib/fmt/eutime:eutime",
         "//systems/factory_work/run/catalog:catalog",
     ],
     exported_deps = [

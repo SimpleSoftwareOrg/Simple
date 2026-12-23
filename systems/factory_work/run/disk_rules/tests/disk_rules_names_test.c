@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/disk_rules/disk_rules.h"
 
-static const int64_t NAME_BASE_TIME = 1000000000000LL;
+static const int64_t NAME_BASE_TIME = 1772600000000000LL;
 static const int64_t NAME_SEVEN_DAYS = 604800000000LL;
 enum { NAME_WORDS_MAX = 60u };
 
@@ -68,6 +68,10 @@ static void test_bad_aside_names(ctest_t *test) {
         "mirror.aside-20260002T030405Z",
         "mirror.aside-20260100T030405Z",
         "mirror.aside-20260132T030405Z",
+        "mirror.aside-20260231T030405Z",
+        "mirror.aside-20260229T030405Z",
+        "mirror.aside-20260431T030405Z",
+        "mirror.aside-19691231T235959Z",
         "mirror.aside-20260102T240405Z",
         "mirror.aside-20260102T036005Z",
         "mirror.aside-20260102T030460Z",
@@ -81,6 +85,19 @@ static void test_bad_aside_names(ctest_t *test) {
         CHECK_EQ_U64(test, got.run_id, 0u);
         CHECK_EQ_U64(test, got.label, DISK_LABEL_UNKNOWN);
         CHECK_EQ_U64(test, got.reason, DISK_REASON_NONE);
+    }
+}
+
+static void test_real_moments(ctest_t *test) {
+    static const char *const good_aside[] = {
+        "mirror.aside-20240229T235959Z",
+        "mirror.aside-20260228T000000Z",
+        "gate-mirror.aside-19700101T000000Z"
+    };
+    for (size_t index = 0u; index < sizeof good_aside / sizeof good_aside[0]; index++) {
+        disk_name_init(good_aside[index], DISK_PLACE_WORK);
+        CHECK_EQ_U64(test, disk_rules_judge(&name_facts, NULL).label, DISK_LABEL_GARBAGE);
+        CHECK_EQ_U64(test, disk_rules_judge(&name_facts, NULL).reason, DISK_REASON_MIRROR_ASIDE);
     }
 }
 
@@ -133,5 +150,6 @@ CTEST_SUITE("disk_rules_names",
             {"max_run_number", test_max_run_number},
             {"kept_work_names", test_kept_work_names},
             {"bad_aside_names", test_bad_aside_names},
+            {"real_moments", test_real_moments},
             {"words_valid_and_unique", test_words_valid_and_unique},
             {"words_unknown_reasons", test_words_unknown_reasons})

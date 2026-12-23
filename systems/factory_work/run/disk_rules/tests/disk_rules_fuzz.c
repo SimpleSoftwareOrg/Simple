@@ -93,7 +93,7 @@ static void disk_fuzz_check_verdict(disk_verdict got) {
         disk_fuzz_garbage_guard();
     }
     if (got.label == DISK_LABEL_REBUILD) {
-        if (!disk_fuzz_rebuild_place(fuzz_facts.place) || fuzz_facts.bytes == 0u) {
+        if (!disk_fuzz_rebuild_place(fuzz_facts.place) || fuzz_facts.bytes == 0u || !fuzz_facts.whole) {
             abort();
         }
     }

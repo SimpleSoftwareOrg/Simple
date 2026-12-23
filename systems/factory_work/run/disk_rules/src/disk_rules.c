@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/fmt/eutime/eutime.h"
 #include "systems/factory_work/run/catalog/run_result_events.h"
 #include "systems/factory_work/run/disk_rules/disk_rules.h"
 
@@ -9,6 +10,8 @@ enum {
     DISK_BASE_TEN = 10u,
     DISK_RUN_DIGITS_MAX = 17u,
     DISK_TIME_LEN = 16u,
+    DISK_DAY_SECONDS = 86400,
+    DISK_SECOND_US = 1000000,
     DISK_PERCENT_DIV = 20u,
     DISK_PERCENT_MUL = 19u
 };
@@ -28,8 +31,8 @@ static const char *const disk_reason_texts[DISK_REASON_COUNT] = {
     "The run is ready and waiting to go out.",
     "The run failed, so a person decides.",
     "The factory needs this entry.",
-    "A copy set aside seven days ago or more.",
-    "A copy set aside less than seven days ago.",
+    "A copy set aside and unchanged for seven days.",
+    "A copy set aside or changed in the last seven days.",
     "The current copy was not read whole.",
     "A run is currently preparing.",
     "Most of the size can be rebuilt.",
@@ -75,55 +78,59 @@ static bool disk_parse_digits(core_str_t text, size_t start, size_t count, uint3
     return true;
 }
 
-static bool disk_parse_date(core_str_t time_part) {
-    uint32_t year = 0u;
-    uint32_t month = 0u;
-    uint32_t day = 0u;
-    if (!disk_parse_digits(time_part, 0u, 4u, &year)) {
-        return false;
+static bool disk_parse_date(core_str_t stamp, int32_t *day) {
+    char text[EUTIME_DAY_TEXT_BYTES];
+    size_t wrote = 0u;
+    for (size_t index = 0u; index < 8u; index++) {
+        if (index == 4u || index == 6u) {
+            text[wrote] = '-';
+            wrote++;
+        }
+        text[wrote] = stamp.ptr[index];
+        wrote++;
     }
-    if (!disk_parse_digits(time_part, 4u, 2u, &month) || month < 1u || month > 12u) {
-        return false;
-    }
-    if (!disk_parse_digits(time_part, 6u, 2u, &day) || day < 1u || day > 31u) {
-        return false;
-    }
-    return true;
+    return eutime_day_from_text((core_str_t){.ptr = text, .len = sizeof text}, day);
 }
 
-static bool disk_parse_clock(core_str_t time_part) {
+static bool disk_parse_clock(core_str_t stamp, uint32_t *seconds) {
     uint32_t hour = 0u;
     uint32_t minute = 0u;
     uint32_t second = 0u;
-    if (!disk_parse_digits(time_part, 9u, 2u, &hour) || hour > 23u) {
+    if (!disk_parse_digits(stamp, 9u, 2u, &hour) || hour > 23u) {
         return false;
     }
-    if (!disk_parse_digits(time_part, 11u, 2u, &minute) || minute > 59u) {
+    if (!disk_parse_digits(stamp, 11u, 2u, &minute) || minute > 59u) {
         return false;
     }
-    if (!disk_parse_digits(time_part, 13u, 2u, &second) || second > 59u) {
+    if (!disk_parse_digits(stamp, 13u, 2u, &second) || second > 59u) {
         return false;
     }
+    *seconds = hour * 3600u + minute * 60u + second;
     return true;
 }
 
-static bool disk_parse_aside(core_str_t name) {
-    core_str_t first = core_str_from_cstr("mirror.aside-");
-    core_str_t second = core_str_from_cstr("gate-mirror.aside-");
-    size_t offset = 0u;
-    core_str_t time_part;
-    if (core_str_starts_with(name, first)) {
-        offset = first.len;
-    } else if (core_str_starts_with(name, second)) {
-        offset = second.len;
-    } else {
+static bool disk_parse_moment(core_str_t stamp, int64_t *moment_us) {
+    int32_t day = 0;
+    uint32_t seconds = 0u;
+    if (stamp.len != DISK_TIME_LEN || stamp.ptr[8u] != 'T' || stamp.ptr[15u] != 'Z') {
         return false;
     }
-    time_part = (core_str_t){.ptr = name.ptr + offset, .len = name.len - offset};
-    if (time_part.len != DISK_TIME_LEN || time_part.ptr[8u] != 'T' || time_part.ptr[15u] != 'Z') {
+    if (!disk_parse_date(stamp, &day) || !disk_parse_clock(stamp, &seconds)) {
         return false;
     }
-    return disk_parse_date(time_part) && disk_parse_clock(time_part);
+    *moment_us = ((int64_t)day * DISK_DAY_SECONDS + (int64_t)seconds) * DISK_SECOND_US;
+    return true;
+}
+
+static bool disk_parse_aside(core_str_t name, int64_t *aside_us) {
+    static const char *const heads[] = {"mirror.aside-", "gate-mirror.aside-"};
+    for (size_t index = 0u; index < sizeof heads / sizeof heads[0]; index++) {
+        core_str_t head = core_str_from_cstr(heads[index]);
+        if (core_str_starts_with(name, head)) {
+            return disk_parse_moment((core_str_t){.ptr = name.ptr + head.len, .len = name.len - head.len}, aside_us);
+        }
+    }
+    return false;
 }
 
 static bool disk_is_kept_work(core_str_t name) {
@@ -136,12 +143,12 @@ static bool disk_is_kept_work(core_str_t name) {
     return false;
 }
 
-static bool disk_is_aged(int64_t newest_us, int64_t now_us) {
+static bool disk_is_aged(int64_t since_us, int64_t now_us) {
     uint64_t age_us;
-    if (now_us < newest_us) {
+    if (now_us < since_us) {
         return false;
     }
-    age_us = (uint64_t)now_us - (uint64_t)newest_us;
+    age_us = (uint64_t)now_us - (uint64_t)since_us;
     return age_us >= DISK_SEVEN_DAYS_US;
 }
 
@@ -210,8 +217,9 @@ static disk_verdict disk_judge_run(const disk_facts *facts, const disk_run *run)
     return disk_judge_stage(run);
 }
 
-static disk_verdict disk_judge_aside(const disk_facts *facts) {
-    if (!disk_is_aged(facts->newest_us, facts->now_us)) {
+static disk_verdict disk_judge_aside(const disk_facts *facts, int64_t aside_us) {
+    int64_t since_us = facts->newest_us > aside_us ? facts->newest_us : aside_us;
+    if (!disk_is_aged(since_us, facts->now_us)) {
         return disk_say(0u, DISK_LABEL_UNKNOWN, DISK_REASON_MIRROR_TOO_NEW);
     }
     if (!facts->mirror_whole) {
@@ -224,6 +232,9 @@ static disk_verdict disk_judge_aside(const disk_facts *facts) {
 }
 
 static disk_verdict disk_judge_other(const disk_facts *facts) {
+    if (!facts->whole) {
+        return disk_say(0u, DISK_LABEL_UNKNOWN, DISK_REASON_NOT_WHOLE);
+    }
     if (disk_is_rebuildable(facts->bytes, facts->rebuild_bytes)) {
         return disk_say(0u, DISK_LABEL_REBUILD, DISK_REASON_REBUILDABLE);
     }
@@ -231,11 +242,12 @@ static disk_verdict disk_judge_other(const disk_facts *facts) {
 }
 
 static disk_verdict disk_judge_work(const disk_facts *facts) {
+    int64_t aside_us = 0;
     if (disk_is_kept_work(facts->name)) {
         return disk_say(0u, DISK_LABEL_KEEP, DISK_REASON_FACTORY_NEEDS);
     }
-    if (disk_parse_aside(facts->name)) {
-        return disk_judge_aside(facts);
+    if (disk_parse_aside(facts->name, &aside_us)) {
+        return disk_judge_aside(facts, aside_us);
     }
     return disk_judge_other(facts);
 }
