@@ -212,6 +212,50 @@ static void t_a_queued_removal_is_sent_by_the_clock_when_nothing_else_ends(ctest
     CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_REMOVING);
 }
 
+static void harvest_refused(ctest_t *test) {
+    cut_short(test, RUN_AGENT_CAUSE_WALL);
+    CHECK_EQ_U64(test, result_bench_step_exit(steps_id(7, STEPS_AGENT_CLEAR), 0), EVTEST_OK);
+    harvests(test);
+    CHECK_EQ_U64(test, result_bench_refused_step(steps_id(7, STEPS_HARVEST), RUN_REFUSED_AT_CAPACITY), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_FAILED), 0u);
+}
+
+static void sent_by_the_clock(ctest_t *test, uint8_t field) {
+    CHECK_EQ_U64(test, result_bench_wakes(), 1u);
+    CHECK_EQ_U64(test, result_bench_tick(1u), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+    CHECK_EQ_U64(test, result_bench_tick(RUN_RESULT_RETRY_S), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 1u);
+    CHECK_EQ_U64(test, wanted_step(test), steps_id(7, field));
+    CHECK_EQ_U64(test, result_bench_tick(RUN_RESULT_RETRY_S), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+}
+
+static void t_a_harvest_without_a_place_waits_for_the_clock(ctest_t *test) {
+    harvest_refused(test);
+    sent_by_the_clock(test, STEPS_HARVEST);
+}
+
+static void t_a_harvest_without_a_place_is_sent_at_the_next_start(ctest_t *test) {
+    harvest_refused(test);
+    CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
+    harvests(test);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_FAILED), 0u);
+}
+
+static void t_a_scan_without_a_place_waits_for_the_clock(ctest_t *test) {
+    result_bench_piece piece = {.stream = PROC_STREAM_STDOUT, .bytes = "diff", .len = 4};
+    cut_short(test, RUN_AGENT_CAUSE_WALL);
+    CHECK_EQ_U64(test, result_bench_step_exit(steps_id(7, STEPS_AGENT_CLEAR), 0), EVTEST_OK);
+    harvests(test);
+    CHECK_EQ_U64(test, result_bench_output(7, piece), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_exit(7, 0, false), EVTEST_OK);
+    CHECK_EQ_U64(test, wanted_step(test), steps_id(7, STEPS_SCAN));
+    CHECK_EQ_U64(test, result_bench_refused_step(steps_id(7, STEPS_SCAN), RUN_REFUSED_AT_CAPACITY), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_FAILED), 0u);
+    sent_by_the_clock(test, STEPS_SCAN);
+}
+
 CTEST_SUITE("run_result_retry",
             {"a_removal_that_cannot_start_gets_a_second_try",
              t_a_removal_that_cannot_start_gets_a_second_try_before_it_holds},
@@ -224,4 +268,7 @@ CTEST_SUITE("run_result_retry",
             {"the_younger_keeps_its_own_clock", t_the_younger_keeps_its_own_clock},
             {"a_held_container_is_removed_again_at_the_next_start", t_a_held_container_is_removed_again_at_the_next_start},
             {"two_held_containers_are_removed_at_the_next_start", t_two_held_containers_are_removed_at_the_next_start},
-            {"a_queued_removal_is_sent_by_the_clock", t_a_queued_removal_is_sent_by_the_clock_when_nothing_else_ends})
+            {"a_queued_removal_is_sent_by_the_clock", t_a_queued_removal_is_sent_by_the_clock_when_nothing_else_ends},
+            {"a_harvest_without_a_place_waits_for_the_clock", t_a_harvest_without_a_place_waits_for_the_clock},
+            {"a_harvest_without_a_place_is_sent_at_the_next_start", t_a_harvest_without_a_place_is_sent_at_the_next_start},
+            {"a_scan_without_a_place_waits_for_the_clock", t_a_scan_without_a_place_waits_for_the_clock})
