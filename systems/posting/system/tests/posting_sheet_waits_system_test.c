@@ -309,6 +309,9 @@ static void t_two_posts_for_one_free_time_and_the_second_takes_the_next(ctest_t 
     moved = strstr(approval_kit_reply(), moved_line);
     kept = strstr(approval_kit_reply(), "10000000000000000000000000000029 approved; planned for Saturday, 16 January 2027 at 12:00\n");
     CHECK(test, moved != NULL && kept != NULL && moved < kept);
+    approval_kit_run_to_call(test);
+    CHECK_EQ_I64(test, waits_due(test, APPROVAL_KIT_EVENT), WAITS_SATURDAY_NOON);
+    CHECK_EQ_I64(test, waits_due(test, WAITS_OTHER), WAITS_SATURDAY_NOON + 86400);
 }
 
 static void t_two_posts_for_one_free_time_and_no_post_goes_sooner_than_shown(ctest_t *test) {
