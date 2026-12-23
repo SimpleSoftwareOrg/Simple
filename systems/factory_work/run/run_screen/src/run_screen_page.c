@@ -8,11 +8,12 @@
 #include "systems/factory_work/run/run_screen/src/run_screen_page.h"
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 
-enum { RUN_SCREEN_CHILDREN_MAX = 8 };
+enum { RUN_SCREEN_CHILDREN_MAX = 9 };
 
 typedef struct run_screen_children {
     core_str_t names[RUN_SCREEN_CHILDREN_MAX];
     size_t count;
+    size_t offered;
 } run_screen_children;
 
 typedef struct run_screen_spoken {
@@ -23,7 +24,8 @@ typedef struct run_screen_spoken {
 } run_screen_spoken;
 
 static void add(run_screen_children *list, const char *name, bool wanted) {
-    if (!wanted || list->count >= RUN_SCREEN_CHILDREN_MAX) return;
+    list->offered++;
+    if (!wanted || list->offered > RUN_SCREEN_CHILDREN_MAX) return;
     list->names[list->count] = core_str_from_cstr(name);
     list->count++;
 }
@@ -177,6 +179,11 @@ static void body_children(run_screen_children *list, const run_ledger_row *row) 
     add(list, "run_side", row != NULL && row->files != 0u);
 }
 
+static a2ui_view_rc_t put_list(const uiscreens_draw *draw, const run_screen_children *list) {
+    if (list->offered > RUN_SCREEN_CHILDREN_MAX) return A2UI_VIEW_OVERFLOW;
+    return a2ui_view_prop_children(draw->out, draw->scratch, list->names, list->count);
+}
+
 static a2ui_view_rc_t put_children(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
     run_screen_spoken spoken = spoken_of(draw, sight);
     run_screen_children list = {.count = 0};
@@ -188,7 +195,7 @@ static a2ui_view_rc_t put_children(const uiscreens_draw *draw, const run_screen_
     if (live == RUN_SCREEN_LIVE_RUN) run_children(&list, &spoken, has_buttons(sight));
     if (live == RUN_SCREEN_LIVE_BUTTONS) button_children(&list, sight);
     if (live == RUN_SCREEN_LIVE_BODY) body_children(&list, run_screen_row(sight));
-    return a2ui_view_prop_children(draw->out, draw->scratch, list.names, list.count);
+    return put_list(draw, &list);
 }
 
 static a2ui_view_rc_t put_end(const uiscreens_draw *draw, const run_screen_sight *sight) {

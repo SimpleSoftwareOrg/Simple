@@ -170,6 +170,10 @@ left out, level by level from the top of the tree, so labels inside list rows an
   a letter); any other issue is started by its number, and `/listing` says so;
 - the issue list is empty while no further run may start (`run_screen_full`), and `/listing` says so;
 - 8 files are listed, with the last 48 bytes of a path;
+- a list of children on this screen holds nine (`RUN_SCREEN_CHILDREN_MAX`): the patch page is the longest, with its title, the pull
+  request's title, facts, note, the agent's words, the refused press, the row of buttons, the log and the row of Publish and Discard.
+  Every child counts, also one that is not wanted now. One too many makes the whole page fail to render, in every state, so each test
+  of that page sees it and no line goes missing without a word;
 - the log sits three columns deep, so it is the last to get room: in a very large window full of text, log lines go missing, never
   a button's label.
 

@@ -123,17 +123,6 @@ static bool is_held(const run_ledger_row *row) {
     return row->phase == RUN_PHASE_HARVESTING && row->stage == RUN_STAGE_HARVEST;
 }
 
-static void say_held_container(core_buf_t *into, const run_ledger_row *row, bool full) {
-    run_words_put(into, full ? "Nothing is collected and nothing new starts: " : "Nothing is collected: ");
-    run_words_reason(into, row->stage, row->reason);
-    run_words_put(into, ". The factory tries again every 30 seconds.");
-}
-
-static const char *state_of_other(const run_ledger_row *row) {
-    if (row->halt != RUN_HALT_NONE && row->phase != RUN_PHASE_HARVESTING) return run_screen_stopped_word;
-    return phase_words(NULL, row);
-}
-
 void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
     run_words_count(into, "Run ", row->run_id, ", ");
     run_words_count(into, "issue #", row->issue, ": ");
@@ -141,7 +130,8 @@ void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const
         run_words_reason(into, row->stage, row->reason);
         return;
     }
-    run_words_put(into, state_of_other(row));
+    bool stopping = row->halt != RUN_HALT_NONE && row->phase != RUN_PHASE_HARVESTING;
+    run_words_put(into, stopping ? run_screen_stopped_word : phase_words(NULL, row));
     run_words_put(into, ", ");
     run_words_span(into, run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us));
     run_words_put(into, ", its log is not shown");
@@ -261,8 +251,9 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     run_words_put(into, run_screen_whys[phase]);
     if (phase == RUN_PHASE_FAILED) say_failed(into, row->stage, row->reason);
     if (row != NULL && is_held(row)) {
-        run_words_put(into, " ");
-        say_held_container(into, row, run_screen_full(sight));
+        run_words_put(into, run_screen_full(sight) ? " Nothing is collected and nothing new starts: " : " Nothing is collected: ");
+        run_words_reason(into, row->stage, row->reason);
+        run_words_put(into, ". The factory tries again every 30 seconds.");
     }
     if (phase == RUN_PHASE_READY) say_ready(into, row);
     say_undiscarded(into, row);

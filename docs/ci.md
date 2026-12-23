@@ -62,6 +62,9 @@ the seeds 1 to 5 (`.github/ci/fuzz-seeds.sh`). A target whose one run takes over
 job would take over 120 s longer by the clock than with one seed, by the measured seconds. A run of all targets, so every merge group, has
 seed 1. More seeds find more than more runs: one fault was found by 22 of 40 seeds, and with five times the runs by the same number.
 
+The nightly runs every target with the date as its seed (`20261224`) instead of seed 1, which its merge group had on the same tree. So each
+night tries inputs that nobody has tried. Its log names a red target and nothing more, and it uploads no report. It blocks no merge.
+
 In a test, take the number of rows from the table (`POSTING_KEYS_ROWS`) and do not write it by hand: a new row then also moves the test.
 
 ## Quarantine
