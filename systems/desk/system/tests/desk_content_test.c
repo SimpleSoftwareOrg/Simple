@@ -176,7 +176,7 @@ static void dcnt_check_two_fields_journal(ctest_t *test) {
 }
 
 static void t_desk_content_two_fields_no_text_or_keys_in_journal(ctest_t *test) {
-    static const char text_json[] = "{\"title\":\"Jazz Night!\",\"body_text\":\"Doors at 8\\tSharp\"}";
+    static const char text_json[] = "{\"title\":\"Jazz Night!\",\"body_text\":\"Doors at 8 Sharp\"}";
     static const char img_bytes[] = "FAKEPNG1234";
     uint8_t text_hash[32], img_hash[32];
     dcnt_claim_spec spec;
@@ -260,8 +260,7 @@ static void t_desk_content_missing_and_oversize_blob_fail(ctest_t *test) {
 static void dcnt_check_delays(ctest_t *test, uint32_t count) {
     CHECK_EQ_U64(test, ctest_kit.counts.driver_keys, count);
     for (uint32_t idx = 0u; idx < count; idx++) {
-        CHECK(test, ctest_kit.drv_trace[idx].delay_us >= 20000u);
-        CHECK(test, ctest_kit.drv_trace[idx].delay_us <= 85000u);
+        CHECK_EQ_U64(test, ctest_kit.drv_trace[idx].delay_us, 20000u);
     }
 }
 

@@ -6,7 +6,7 @@
 static const char req_greeting[] = "{\"QMP\":{\"version\":{\"qemu\":{\"major\":8,\"minor\":2,\"micro\":0}}}}";
 static const char req_caps_ok[] = "{\"return\":{},\"id\":1}";
 
-static const char *const pinned_qcodes[64] = {
+static const char *const pinned_qcodes[65] = {
     "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
     "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z",
     "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
@@ -14,7 +14,7 @@ static const char *const pinned_qcodes[64] = {
     "apostrophe", "grave_accent", "comma", "dot", "slash", "spc",
     "ret", "tab", "esc", "backspace", "delete",
     "up", "down", "left", "right", "home", "end", "pgup", "pgdn",
-    "shift", "ctrl", "alt",
+    "shift", "ctrl", "alt", "alt_r",
 };
 
 static void req_bring_up(ctest_t *test) {
@@ -86,16 +86,16 @@ static void t_guestmon_key_down_and_up_exact_bytes(ctest_t *test) {
 
 static void t_guestmon_closed_key_table_pinned(ctest_t *test) {
     CHECK(test, guestmon_key_qcode(0u) == NULL);
-    for (uint16_t code = 1u; code <= 64u; code++) {
+    for (uint16_t code = 1u; code <= 65u; code++) {
         CHECK_EQ_STR(test, guestmon_key_qcode(code), pinned_qcodes[code - 1u]);
     }
-    CHECK(test, guestmon_key_qcode(65u) == NULL);
+    CHECK(test, guestmon_key_qcode(66u) == NULL);
     CHECK(test, guestmon_key_qcode(UINT16_MAX) == NULL);
 }
 
 static void t_guestmon_bad_requests_refused_without_sending(ctest_t *test) {
     req_bring_up(test);
-    guestmon_key bad_key = {.request_num = 1u, .key_code = 65u, .pressed = 1u, .reserved = {0}};
+    guestmon_key bad_key = {.request_num = 1u, .key_code = 66u, .pressed = 1u, .reserved = {0}};
     guestmon_button bad_btn = {.request_num = 2u, .button = 4u, .pressed = 1u, .reserved = {0}};
     guestmon_pointer_move bad_pos = {.request_num = 3u, .pos_x = 32768u, .pos_y = 0u, .reserved = {0}};
     CHECK(test, guestmon_kit_deliver_raw(KIT_OUT_KEY, &bad_key, sizeof bad_key, false));

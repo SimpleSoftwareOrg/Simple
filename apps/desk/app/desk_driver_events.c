@@ -2,7 +2,7 @@
 
 #include "apps/desk/app/desk_app.h"
 
-static int64_t desk_app_wall_us(const desk_app *app) {
+int64_t desk_app_wall_us(const desk_app *app) {
     ports_wall_time_t now = {0};
     if (app->config.wall.ops == NULL || app->config.wall.ops->now_utc == NULL) {
         return INT64_MIN;
@@ -39,27 +39,69 @@ static void desk_app_handle_cl_event(desk_app *app, const evhost_delivery *deliv
                                      : GUEST_CONSOLE_PROBE_UNKNOWN;
         app->probe_seen = 1u;
         desk_app_queue_cancel_monitor(app);
+        app->mon_number.person = 1u;
         desk_app_push_probe(app);
     }
 }
 
-uint64_t desk_app_key_bit(uint16_t driver_key) {
-    return (driver_key == 0u || driver_key > GUESTMON_KEY_CODE_MAX) ? 0u : (UINT64_C(1) << (driver_key - 1u));
+void desk_app_keys_set(desk_app_keys *keys, uint16_t driver_key, bool down) {
+    if (driver_key == 0u || driver_key > GUESTMON_KEY_CODE_MAX) return;
+    uint32_t place = driver_key - 1u;
+    uint64_t bit = UINT64_C(1) << (place % DESK_APP_KEY_WORD_BITS);
+    if (down) keys->words[place / DESK_APP_KEY_WORD_BITS] |= bit;
+    else keys->words[place / DESK_APP_KEY_WORD_BITS] &= ~bit;
 }
+uint16_t desk_app_keys_first(const desk_app_keys *keys) {
+    for (uint16_t code = 1u; code <= GUESTMON_KEY_CODE_MAX; code++) {
+        uint32_t place = code - 1u;
+        uint64_t word = keys->words[place / DESK_APP_KEY_WORD_BITS];
+        if ((word & (UINT64_C(1) << (place % DESK_APP_KEY_WORD_BITS))) != 0u) return code;
+    }
+    return 0u;
+}
+bool desk_app_keys_any(const desk_app_keys *keys) {
+    return desk_app_keys_first(keys) != 0u;
+}
+uint8_t desk_app_number_key(const desk_app *app, uint16_t mon_key) {
+    desk_app_keys chord = {{0u, 0u}};
+    desk_app_keys_set(&chord, GUESTMON_KEY_CTRL, true);
+    desk_app_keys_set(&chord, GUESTMON_KEY_SHIFT, true);
+    bool held = (app->mon_keys_down.words[0] & chord.words[0]) == chord.words[0] &&
+                (app->mon_keys_down.words[1] & chord.words[1]) == chord.words[1];
+    if (mon_key == GUESTMON_KEY_U && held) return GUEST_NUMBER_KEY_BEGINS;
+    uint16_t closing = 0u;
+    if (desk_app_map_key(guest_gate_number_close_key(), &closing) && mon_key == closing) return GUEST_NUMBER_KEY_CLOSES;
+    if (mon_key == GUESTMON_KEY_ESCAPE) return GUEST_NUMBER_KEY_ESCAPE;
+    return GUEST_NUMBER_KEY_OTHER;
+}
+
+bool desk_app_half_typed(const desk_app *app) {
+    return app != NULL && guest_gate_number_half_typed(&app->mon_number);
+}
+
+static void desk_app_note_key_result(desk_app *app, bool done) {
+    if (!done) app->mon_number.stopped = 1u;
+    if (app->mon_active_key_pressed == 0u) return;
+    uint8_t kind = desk_app_number_key(app, app->mon_active_key_code);
+    if (done) guest_gate_number_done(&app->mon_number, kind);
+    else guest_gate_number_refused(&app->mon_number, kind);
+}
+
 static void desk_app_clear_active_key(desk_app *app) {
     app->mon_active_key_code = 0u; app->mon_active_key_pressed = 0u;
 }
 static void desk_app_clear_released_key(desk_app *app) {
-    uint64_t bit = desk_app_key_bit(app->mon_active_key_code);
-    if (app->mon_active_key_pressed == 0u && (app->mon_keys_down & bit) != 0u) app->mon_keys_down -= bit;
+    if (app->mon_active_key_pressed == 0u) desk_app_keys_set(&app->mon_keys_down, app->mon_active_key_code, false);
     desk_app_clear_active_key(app);
-    if (app->mon_keys_down == 0u) app->mon_release_pending = 0u;
+    if (!desk_app_keys_any(&app->mon_keys_down)) app->mon_release_pending = 0u;
 }
 static void desk_app_finish_done(desk_app *app) {
     bool was_release = app->mon_release_active != 0u;
     guest_input_sent sent = {.request_id = app->mon_active_req_id};
     app->mon_active_kind = DESK_MON_NONE; app->mon_release_active = 0u;
+    desk_app_note_key_result(app, true);
     desk_app_clear_released_key(app);
+    if (was_release) app->mon_release_refused = 0u;
     if (!was_release) (void)desk_app_enqueue_host(app, GUEST_INPUT_SENT, &sent, sizeof sent);
 }
 
@@ -79,6 +121,15 @@ static void desk_app_finish_mon_ok(desk_app *app, const evhost_delivery *deliver
     }
 }
 
+static void desk_app_count_refused_release(desk_app *app) {
+    if (app->mon_release_refused < DESK_APP_RELEASE_TRIES) app->mon_release_refused++;
+}
+
+static void desk_app_report_shot_failed(desk_app *app, uint32_t reason) {
+    guest_screen_failed screen_fail = {.reason = reason};
+    (void)desk_app_enqueue_host(app, GUEST_SCREEN_FAILED, &screen_fail, sizeof screen_fail);
+}
+
 static void desk_app_finish_mon_fail(desk_app *app, const evhost_delivery *delivery) {
     guestmon_failed failed;
     uint8_t prev = app->mon_active_kind;
@@ -86,13 +137,11 @@ static void desk_app_finish_mon_fail(desk_app *app, const evhost_delivery *deliv
     if (delivery->head.len != sizeof failed) return;
     memcpy(&failed, delivery->payload, sizeof failed);
     app->mon_active_kind = DESK_MON_NONE; app->mon_release_active = 0u;
+    desk_app_note_key_result(app, false);
     desk_app_clear_active_key(app);
-    if (was_release) { app->mon_release_pending = 0u; return; }
-    if (prev == DESK_MON_SHOT) {
-        guest_screen_failed screen_fail = {.reason = failed.reason};
-        (void)desk_app_enqueue_host(app, GUEST_SCREEN_FAILED, &screen_fail, sizeof screen_fail); return;
-    }
-    if (app->mon_keys_down != 0u) app->mon_release_pending = 1u;
+    if (was_release) { desk_app_count_refused_release(app); return; }
+    if (prev == DESK_MON_SHOT) { desk_app_report_shot_failed(app, failed.reason); return; }
+    if (desk_app_keys_any(&app->mon_keys_down)) app->mon_release_pending = 1u;
     guest_input_failed input_fail = {.request_id = app->mon_active_req_id, .error_code = failed.reason};
     (void)desk_app_enqueue_host(app, GUEST_INPUT_FAILED, &input_fail, sizeof input_fail);
 }
@@ -115,7 +164,8 @@ static void desk_app_handle_mon_down(desk_app *app, const evhost_delivery *deliv
     down_ev.reason = down.reason;
     if (app->counts.monitor_down_events < UINT64_MAX) app->counts.monitor_down_events++;
     desk_app_queue_cancel_monitor(app);
-    if (app->mon_keys_down != 0u) app->mon_release_pending = 1u;
+    app->mon_number.unsure = 1u;
+    if (desk_app_keys_any(&app->mon_keys_down)) app->mon_release_pending = 1u;
     (void)desk_app_enqueue_host(app, GUEST_MONITOR_DOWN, &down_ev, sizeof down_ev);
 }
 
@@ -123,7 +173,7 @@ static void desk_app_handle_mon_state(desk_app *app, const evhost_delivery *deli
     if (delivery->head.kind == GUEST_GUESTMON_UP) {
         guest_monitor_up up_ev = {.session_num = app->counts.monitor_up_events + 1u};
         if (app->counts.monitor_up_events < UINT64_MAX) app->counts.monitor_up_events++;
-        if (app->mon_keys_down != 0u) app->mon_release_pending = 1u;
+        if (desk_app_keys_any(&app->mon_keys_down)) app->mon_release_pending = 1u;
         (void)desk_app_enqueue_host(app, GUEST_MONITOR_UP, &up_ev, sizeof up_ev);
     } else if (delivery->head.kind == GUEST_GUESTMON_DOWN && delivery->head.len == sizeof(guestmon_down)) {
         desk_app_handle_mon_down(app, delivery);

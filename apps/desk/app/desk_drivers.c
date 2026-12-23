@@ -172,19 +172,23 @@ typedef struct desk_app_mon_msg {
     const void *payload;
 } desk_app_mon_msg;
 
+static void desk_app_note_sent_key(desk_app *app, const desk_app_mon_msg *msg) {
+    guestmon_key sent_key;
+    memcpy(&sent_key, msg->payload, sizeof sent_key);
+    app->mon_active_key_code = sent_key.key_code;
+    app->mon_active_key_pressed = sent_key.pressed;
+    if (sent_key.pressed == 0u) return;
+    guest_gate_number_pressed(&app->mon_number, desk_app_number_key(app, sent_key.key_code));
+    desk_app_keys_set(&app->mon_keys_down, sent_key.key_code, true);
+}
+
 static void desk_app_dispatch_mon_payload(desk_app *app, const desk_app_mon_req *req,
                                           const desk_app_mon_msg *msg) {
     evhost_delivery delivery = {
         .system = DESK_APP_SYSTEM, .again = false,
         .head = {.kind = msg->driver_kind, .len = msg->len}, .payload = msg->payload,
     };
-    if (msg->driver_kind == GUEST_GUESTMON_KEY && msg->len == sizeof(guestmon_key)) {
-        guestmon_key sent_key;
-        memcpy(&sent_key, msg->payload, sizeof sent_key);
-        app->mon_active_key_code = sent_key.key_code;
-        app->mon_active_key_pressed = sent_key.pressed;
-        if (sent_key.pressed != 0u) app->mon_keys_down |= desk_app_key_bit(sent_key.key_code);
-    }
+    if (msg->driver_kind == GUEST_GUESTMON_KEY && msg->len == sizeof(guestmon_key)) desk_app_note_sent_key(app, msg);
     app->mon_active_kind = req->kind;
     app->mon_active_req_id = req->request_id;
     app->mon_active_req_num = app->next_mon_req_num;
@@ -222,20 +226,26 @@ static void desk_app_dispatch_move_or_key(desk_app *app, const desk_app_mon_req 
     }
 }
 
-static bool desk_app_build_mon_blob_key(desk_app *app, const desk_app_mon_req *req, guestmon_key *out_key) {
+uint32_t desk_app_blob_desk_key(desk_app *app, const desk_app_mon_req *req, uint16_t *out_key, uint8_t *out_pressed) {
     uint32_t blob_bytes = 0u; const unsigned char *blob_ptr = NULL;
-    uint16_t desk_key = 0u, mapped = 0u;
-    uint8_t pressed = 0u;
     bool found;
     if (!desk_app_resolve_blob_source(app, req, &blob_ptr, &blob_bytes) ||
         req->pos_x > blob_bytes || req->pos_y > blob_bytes - req->pos_x) {
-        desk_app_send_fail_input(app, req->request_id, DESK_APP_ERR_BLOB_KEY); return false;
+        return DESK_APP_ERR_BLOB_KEY;
     }
     cbind_key_query query = {blob_ptr + req->pos_x, req->pos_y, req->key_index, app->memory->blob_key_scratch, CBIND_JPULL_SCRATCH};
-    found = cbind_blob_key_at(&query, &desk_key, &pressed);
+    found = cbind_blob_key_at(&query, out_key, out_pressed);
     memset(app->memory->blob_key_scratch, 0, CBIND_JPULL_SCRATCH);
-    if (!found || !desk_app_map_key(desk_key, &mapped)) {
-        desk_app_send_fail_input(app, req->request_id, found ? DESK_APP_ERR_UNMAPPED_KEY : DESK_APP_ERR_BLOB_KEY);
+    return found ? DESK_APP_ERR_NONE : DESK_APP_ERR_BLOB_KEY;
+}
+
+static bool desk_app_build_mon_blob_key(desk_app *app, const desk_app_mon_req *req, guestmon_key *out_key) {
+    uint16_t desk_key = 0u, mapped = 0u;
+    uint8_t pressed = 0u;
+    uint32_t error = desk_app_blob_desk_key(app, req, &desk_key, &pressed);
+    if (error == DESK_APP_ERR_NONE && !desk_app_map_key(desk_key, &mapped)) error = DESK_APP_ERR_UNMAPPED_KEY;
+    if (error != DESK_APP_ERR_NONE) {
+        desk_app_send_fail_input(app, req->request_id, error);
         return false;
     }
     *out_key = (guestmon_key){.request_num = app->next_mon_req_num, .key_code = mapped, .pressed = pressed};
@@ -260,26 +270,61 @@ static void desk_app_dispatch_mon(desk_app *app, const desk_app_mon_req *req) {
     }
 }
 
-static uint16_t desk_app_next_release_key(uint64_t down_mask) {
-    for (uint16_t code = 1u; code <= GUESTMON_KEY_CODE_MAX; code++) {
-        if ((down_mask & (UINT64_C(1) << (code - 1u))) != 0u) return code;
-    }
-    return 0u;
+static desk_app_mon_req desk_app_take_mon(desk_app *app) {
+    desk_app_mon_req req = app->mon_q[app->mon_head];
+    app->mon_head = (app->mon_head + 1u) % DESK_APP_QUEUE_CAP;
+    app->mon_count--;
+    return req;
+}
+
+void desk_app_fail_head(desk_app *app, uint32_t error_code) {
+    desk_app_mon_req head = desk_app_take_mon(app);
+    desk_app_send_fail_input(app, head.request_id, error_code);
+}
+
+static void desk_app_send_release(desk_app *app, uint16_t code) {
+    guestmon_key key_ev = {.request_num = app->next_mon_req_num, .key_code = code, .pressed = 0u};
+    desk_app_mon_req req = {.kind = DESK_MON_KEY};
+    desk_app_mon_msg msg = {.driver_kind = GUEST_GUESTMON_KEY, .len = sizeof key_ev, .payload = &key_ev};
+    app->mon_release_active = 1u;
+    desk_app_dispatch_mon_payload(app, &req, &msg);
 }
 
 static bool desk_app_dispatch_release(desk_app *app) {
-    uint16_t code = desk_app_next_release_key(app->mon_keys_down);
-    guestmon_key key_ev;
-    desk_app_mon_req req = {.kind = DESK_MON_KEY};
-    desk_app_mon_msg msg;
+    uint16_t code = desk_app_keys_first(&app->mon_keys_down);
     if (app->mon_release_pending == 0u || code == 0u) {
         if (code == 0u) app->mon_release_pending = 0u;
         return false;
     }
-    if (guestmon_session_state(&app->guestmon_drv) != GUESTMON_ST_READY) return false;
-    key_ev = (guestmon_key){.request_num = app->next_mon_req_num, .key_code = code, .pressed = 0u};
-    msg = (desk_app_mon_msg){.driver_kind = GUEST_GUESTMON_KEY, .len = sizeof key_ev, .payload = &key_ev};
+    if (app->mon_release_refused < DESK_APP_RELEASE_TRIES &&
+        guestmon_session_state(&app->guestmon_drv) == GUESTMON_ST_READY) {
+        desk_app_send_release(app, code);
+        return true;
+    }
+    if (app->mon_count == 0u || app->mon_q[app->mon_head].kind == DESK_MON_SHOT) return false;
+    desk_app_fail_head(app, DESK_APP_ERR_STUCK_KEY);
+    return true;
+}
+
+static bool desk_app_refuse_elsewhere(desk_app *app) {
+    if (app->mon_focus != DESK_FOCUS_ELSEWHERE || app->mon_count == 0u || desk_app_keys_any(&app->mon_keys_down) ||
+        (app->mon_q[app->mon_head].kind != DESK_MON_KEY && app->mon_q[app->mon_head].kind != DESK_MON_BLOB_KEY)) {
+        return false;
+    }
+    desk_app_fail_head(app, DESK_APP_ERR_FOCUS_ELSEWHERE);
+    return true;
+}
+
+static bool desk_app_close_number(desk_app *app) {
+    if (!guest_gate_closing_escape_allowed(&app->mon_number) || desk_app_keys_any(&app->mon_keys_down) ||
+        guestmon_session_state(&app->guestmon_drv) != GUESTMON_ST_READY) {
+        return false;
+    }
+    guestmon_key key_ev = {.request_num = app->next_mon_req_num, .key_code = GUESTMON_KEY_ESCAPE, .pressed = 1u};
+    desk_app_mon_req req = {.kind = DESK_MON_KEY};
+    desk_app_mon_msg msg = {.driver_kind = GUEST_GUESTMON_KEY, .len = sizeof key_ev, .payload = &key_ev};
     app->mon_release_active = 1u;
+    app->mon_release_pending = 1u;
     desk_app_dispatch_mon_payload(app, &req, &msg);
     return true;
 }
@@ -291,10 +336,12 @@ void desk_app_step_drivers(desk_app *app, uint32_t away_ms, bool low_space) {
     app->consolelock_port.turn(app->consolelock_port.self, &turn);
     if (desk_app_host_locked(app)) {
         desk_app_queue_cancel_monitor(app);
-    } else if (!guestmon_in_flight(&app->guestmon_drv) && !desk_app_dispatch_release(app) && app->mon_count > 0u) {
-        desk_app_mon_req req = app->mon_q[app->mon_head];
-        app->mon_head = (app->mon_head + 1u) % DESK_APP_QUEUE_CAP;
-        app->mon_count--;
+        app->mon_number.person = 1u;
+    } else if (!guestmon_in_flight(&app->guestmon_drv) && !desk_app_dispatch_release(app) &&
+               !desk_app_close_number(app) &&
+               !desk_app_refuse_elsewhere(app) &&
+               !desk_app_word_holds(app) && app->mon_count > 0u) {
+        desk_app_mon_req req = desk_app_take_mon(app);
         desk_app_dispatch_mon(app, &req);
     }
     app->guestmon_port.turn(app->guestmon_port.self, &turn);

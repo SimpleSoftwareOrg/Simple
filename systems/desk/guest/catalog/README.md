@@ -65,7 +65,7 @@ Entry names carry the `guest.` prefix required by `tools/evlock.py lint`.
 
 Every struct uses fixed-width integers and explicit zero-checked `reserved` bytes with no implicit padding.
 Intent inputs leave enum fields unbounded so the `input` and `screen` modules can emit refusal events with the reason code.
-Output facts bound `button` (1..3), `pressed` (0..1), `key_code` (1..73), and `reason` (1..12) for input.
+Output facts bound `button` (1..3), `pressed` (0..1), `key_code` (1..74), and `reason` (1..12) for input.
 Screen output facts bound `byte_len` (1..16777216), `width` (1..16384), `height` (1..16384), `short_lived` (0..1), and `reason` (1..9).
 `guest.input_type_wanted` bounds `text_bytes` to 0..2048.
 `guest.console_stop_requested` bounds `reason` to 1..1 (`GUEST_STOP_SIGNIN`, "a person is needed: sign in").

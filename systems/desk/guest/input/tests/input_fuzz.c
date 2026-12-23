@@ -51,8 +51,9 @@ static void fuzz_seed_state(uint8_t mode) {
     } else if (mode % 4u == 3u) {
         fuzz_state.frame_width = 1280;
         fuzz_state.frame_height = 800;
-        fuzz_state.click.path_points = UINT32_MAX;
-        fuzz_state.click.step_index = UINT32_MAX;
+        fuzz_state.click.target_x = UINT32_MAX;
+        fuzz_state.click.target_y = UINT32_MAX;
+        fuzz_state.phase = INPUT_PHASE_RUNNING;
         fuzz_state.active_kind = (mode & 4u) != 0u ? INPUT_ACTIVE_MOVE : INPUT_ACTIVE_CLICK;
     }
     fuzz_require(bench_preset(&fuzz_state));

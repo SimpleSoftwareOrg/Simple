@@ -105,7 +105,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/desk/guest/console_lock` | console lockout, probe silence timeout, rest countdown, landmark check gate, and unlock |
 | `systems/desk/guest/guest_gate` | fail-closed guest driver border gate and guest launch argument forwarding |
 | `systems/desk/guest/guest_launch` | stateless QEMU guest argument list builder from validated settings |
-| `systems/desk/guest/input` | pointer Bezier paths, UTF-8/blob-key typing, refused chords, caps, and pacing |
+| `systems/desk/guest/input` | one-step pointer moves, UTF-8/blob-key typing at one pace, refused chords, caps |
 | `systems/desk/guest/screen` | display size, frame capture lifecycle, 64-frame history ring, and coordinate mapping |
 | `systems/desk/shared/club_calls_parse` | stateless parser for club MCP JSON-RPC answers and pure integer helpers |
 | `systems/desk/work/catalog` | 81-entry `desk.work` catalog (kinds 8192..8272), lock file, and tests |

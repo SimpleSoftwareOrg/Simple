@@ -21,9 +21,31 @@
 #include "lib/rt/evreplay/evreplay.h"
 #include "lib/rt/rawfile/rawfile.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
+#include "systems/desk/guest/guest_gate/guest_gate.h"
 #include "systems/desk/system/desk_system.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 #include "systems/desk/work/content_bind/content_bind.h"
+
+enum {
+    DESK_WORD_NONE = 0,
+    DESK_WORD_WAITING = 1,
+    DESK_WORD_SHOWN = 2,
+    DESK_WORD_REFUSED = 3
+};
+
+enum { DESK_APP_WORD_WAIT_US = 5000000 };
+
+typedef struct desk_app_word {
+    int64_t deadline_us;
+    uint32_t number;
+    uint8_t state;
+} desk_app_word;
+
+enum {
+    DESK_FOCUS_UNCHECKED = 0,
+    DESK_FOCUS_ON_FIELD = 1,
+    DESK_FOCUS_ELSEWHERE = 2
+};
 
 enum {
     DESK_APP_SYSTEM = 0,
@@ -44,9 +66,13 @@ enum {
     DESK_APP_BRIDGE_COUNT = 16,
     DESK_APP_QUEUE_CAP = 64,
     DESK_APP_QUEUE_PAYLOAD_MAX = 2056,
+    DESK_APP_ERR_NONE = 0,
     DESK_APP_ERR_UNMAPPED_KEY = 2,
     DESK_APP_ERR_BAD_COORD = 3,
     DESK_APP_ERR_BLOB_KEY = 4,
+    DESK_APP_ERR_STUCK_KEY = 5,
+    DESK_APP_ERR_FOCUS_ELSEWHERE = 6,
+    DESK_APP_ERR_WORD_NOT_SHOWN = 7,
     DESK_APP_DEFAULT_WIDTH = 1280,
     DESK_APP_DEFAULT_HEIGHT = 800,
     DESK_APP_DEFAULT_VERIFIER_TIMEOUT_S = 5,
@@ -89,6 +115,14 @@ typedef enum desk_app_mon_kind {
     DESK_MON_SHOT = 4,
     DESK_MON_BLOB_KEY = 5
 } desk_app_mon_kind;
+
+enum { DESK_APP_RELEASE_TRIES = 3, DESK_APP_KEY_WORD_BITS = 64, DESK_APP_KEY_WORDS = 2 };
+
+typedef struct desk_app_keys {
+    uint64_t words[DESK_APP_KEY_WORDS];
+} desk_app_keys;
+
+_Static_assert(GUESTMON_KEY_CODE_MAX <= DESK_APP_KEY_WORDS * DESK_APP_KEY_WORD_BITS, "every key has its bit");
 
 typedef struct desk_app_mon_req {
     uint8_t kind;
@@ -244,12 +278,16 @@ typedef struct desk_app {
     uint8_t reserved_state[3];
     uint64_t mon_active_req_id;
     uint64_t mon_active_req_num;
-    uint64_t mon_keys_down;
+    desk_app_keys mon_keys_down;
+    guest_gate_number mon_number;
+    uint8_t mon_focus;
+    desk_app_word mon_word;
     uint16_t mon_active_key_code;
     uint8_t mon_active_key_pressed;
     uint8_t mon_release_pending;
     uint8_t mon_release_active;
-    uint8_t mon_key_pad[3];
+    uint8_t mon_release_refused;
+    uint8_t mon_key_pad[2];
     uint64_t next_mon_req_num;
     uint64_t next_probe_num;
     uint64_t tick_origin_ms;
@@ -287,6 +325,12 @@ extern const uint16_t desk_app_key_map[GUEST_KEY_MAX + 1u];
 bool desk_app_secret_name_ok(core_str_t name);
 bool desk_app_scale_coord(uint32_t pos, uint32_t dim, uint16_t *out_scaled);
 bool desk_app_map_key(uint16_t desk_key, uint16_t *out_driver_key);
+int64_t desk_app_wall_us(const desk_app *app);
+uint32_t desk_app_blob_desk_key(desk_app *app, const desk_app_mon_req *req, uint16_t *out_key, uint8_t *out_pressed);
+void desk_app_fail_head(desk_app *app, uint32_t error_code);
+bool desk_app_word_holds(desk_app *app);
+uint32_t desk_app_word_waiting(const desk_app *app);
+bool desk_app_word_answer(desk_app *app, uint32_t number, bool shown);
 bool desk_app_is_external_input(uint16_t kind);
 bool desk_app_translate_bridge(uint16_t outlet_kind, const unsigned char *payload, uint32_t len,
                                desk_app_queued *out_entry);
@@ -321,9 +365,13 @@ evreplay_rc desk_app_replay(ports_kfs_t data_files, core_str_t file_name, desk_a
 bool desk_app_deliver(void *context, const evhost_delivery *delivery);
 void desk_app_queue_cancel_monitor(desk_app *app);
 bool desk_app_host_locked(const desk_app *app);
+uint8_t desk_app_number_key(const desk_app *app, uint16_t mon_key);
+bool desk_app_half_typed(const desk_app *app);
 bool desk_app_enqueue_host(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
 void desk_app_push_probe(desk_app *app);
-uint64_t desk_app_key_bit(uint16_t driver_key);
+void desk_app_keys_set(desk_app_keys *keys, uint16_t driver_key, bool down);
+bool desk_app_keys_any(const desk_app_keys *keys);
+uint16_t desk_app_keys_first(const desk_app_keys *keys);
 bool desk_app_enqueue_mon(desk_app *app, const desk_app_mon_req *req);
 void desk_app_flush_queues(desk_app *app);
 void desk_app_flush_host_queue(desk_app *app);
