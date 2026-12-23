@@ -19,5 +19,6 @@ void look_kit_rows(const char *rows);
 run_screen_patch *look_kit_patch(uint32_t part, uint32_t parts);
 bool look_kit_emits(void);
 bool look_kit_has(const char *part);
+bool look_kit_checks_known_values(bool paged);
 
 #endif
