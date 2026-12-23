@@ -30,6 +30,10 @@ static void draft_form_place_zone(const draft_form_aim *aim, draft_form_place *p
 static void draft_form_place_channel(const draft_form_aim *aim, draft_form_place *place) {
     const posting_content_channel *slot;
     if (aim->channel < 1 || aim->channel > POSTING_CONTENT_CHANNELS_CAP) return;
+    if (aim->desc != NULL && aim->desc->channel == aim->channel) {
+        place->request.channel = aim->desc;
+        return;
+    }
     slot = &aim->content->channels[aim->channel - 1u];
     if (slot->has_desc != 0) place->request.channel = &slot->desc;
 }

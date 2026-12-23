@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
@@ -274,10 +275,10 @@ static size_t collect_waiting_rows(const posting_view_ctx *ctx, size_t offset, s
 }
 
 static void append_waiting_head(posting_view_buf *buf, const posting_view_ctx *ctx, size_t total) {
-    (void)ctx;
     posting_view_buf_cstr(buf, "waiting: ");
     posting_view_buf_u64(buf, total);
     posting_view_buf_raw(buf, "\n", 1u);
+    answer_words_drafts_soon(buf, posting_view_drafts_soon(ctx));
 }
 
 void posting_view_render_waiting(const posting_view_ctx *ctx) {

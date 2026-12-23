@@ -12,6 +12,7 @@ reads the state, calls these functions and sends the reply.
 | `answer_words_images`, `answer_words_cuts`, `answer_words_text` | in `show`: the picture names, the fields that were cut and why, the text |
 | `answer_words_no_draft` | in `where`: why a channel has no draft |
 | `answer_words_kept`, `answer_words_new_text`, `answer_words_no_new_text` | in `show`: that an edited text was kept, what changed, how to go on, and the new text, every line marked with `\| ` |
+| `answer_words_drafts_soon` | in `waiting` and `waiting_all`: how many drafts the next seconds write |
 | `answer_words_drafts_later` | in `waiting_all`: how many events wait for the planning window |
 
 `answer_words_new_text` leaves the asked room free. A new text that does not fit is named as too long, never cut.

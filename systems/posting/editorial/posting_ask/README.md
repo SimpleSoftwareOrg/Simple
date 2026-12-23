@@ -127,6 +127,7 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 | 52 | `POSTING_REASON_TIME_REFUSED` | `Refused: the post cannot go out at this time.` (the tail names the cause) |
 | 53 | `POSTING_REASON_TOO_FEW_PICTURES` | `Refused: the post has fewer pictures than its channel needs.` (with both numbers) |
 | 54 | `POSTING_REASON_APPROVAL_REFUSED` | `approve`, `schedule`: the event or the button is not what it was; the tail is the sentence of `editorial/approval_words` |
+| 55 | `POSTING_REASON_DRAFT_BEHIND` | `approve`, `approve_period`: the event or a setting changed after the draft was written and the next tick writes it anew (`drafting_is_behind`) |
 
 Code `48` is not returned by any tool. `approve_period` approves only listed pairs whose hashes still match; drafts in
 the period that were not listed are never approved and are counted in `revision`.

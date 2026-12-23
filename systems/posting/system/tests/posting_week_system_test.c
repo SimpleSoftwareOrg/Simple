@@ -192,10 +192,15 @@ static void t_a_changed_form_makes_the_next_draft_and_asks_again(ctest_t *test) 
     form.parts = EDITORIAL_FORM_PART_TITLE;
     memset(form.lang_two, 0, sizeof form.lang_two);
     CHECK_EQ_I64(test, week_send_form(&form), EVSTEP_DONE);
+    week_state_is(test, 0u, EDITORIAL_POST_DRAFT, 1u);
+    week_text_is(test, 0u, posting_week_events[0].text);
+    week_state_is(test, 1u, EDITORIAL_POST_STALE_STATE, 1u);
+    CHECK_EQ_I64(test, posting_bench_tick(&week_bench, 1u), EVSTEP_DONE);
     week_state_is(test, 0u, EDITORIAL_POST_DRAFT, 2u);
     week_text_is(test, 0u, "Lantern Supper");
     week_state_is(test, 1u, EDITORIAL_POST_STALE_STATE, 1u);
     CHECK_EQ_I64(test, week_send_form(&form), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_tick(&week_bench, 1u), EVSTEP_DONE);
     week_state_is(test, 0u, EDITORIAL_POST_DRAFT, 2u);
 }
 
@@ -217,8 +222,10 @@ static void t_a_removed_form_gives_the_draft_from_before(ctest_t *test) {
     memcpy(before, week_post(0u)->source_hash, sizeof before);
     CHECK_EQ_I64(test, week_set_zone(), EVSTEP_DONE);
     CHECK_EQ_I64(test, week_send_form(&form), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_tick(&week_bench, 1u), EVSTEP_DONE);
     for (uint32_t index = 0; index < POSTING_WEEK_EVENTS; index++) week_text_is(test, index, posting_week_events[index].text);
     CHECK_EQ_I64(test, week_send_form(&removed), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_tick(&week_bench, 1u), EVSTEP_DONE);
     for (uint32_t index = 0; index < POSTING_WEEK_EVENTS; index++) week_text_is(test, index, week_today[index]);
     CHECK(test, strstr(week_today[0], "Lantern Supper") != NULL);
     CHECK_EQ_MEM(test, week_post(0u)->source_hash, sizeof before, before, sizeof before);
@@ -252,6 +259,7 @@ static void t_a_live_post_stays_as_it_is_when_the_form_changes(ctest_t *test) {
     CHECK_EQ_U64(test, e2e_area_count_kind(&week_bench, EDITORIAL_PUB_LIVE), 1u);
     form.parts = EDITORIAL_FORM_PART_TITLE;
     CHECK_EQ_I64(test, week_send_form(&form), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_tick(&week_bench, 1u), EVSTEP_DONE);
     CHECK_EQ_U64(test, e2e_area_count_kind(&week_bench, EDITORIAL_POST_DRAFTED), drafts + POSTING_WEEK_EVENTS - 1u);
     CHECK_EQ_U64(test, e2e_area_count_kind(&week_bench, EDITORIAL_PUB_ATTENTION_NEEDED), alerts);
     e2e_drain_editorial(&week_bench, 3u);

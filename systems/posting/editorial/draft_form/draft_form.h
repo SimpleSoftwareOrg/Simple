@@ -44,6 +44,7 @@ typedef struct draft_form_aim {
     const posting_content_state *content;
     const posting_route_change *change;
     const posting_zone_setting *zone;
+    const editorial_channel_desc *desc;
     uint8_t channel;
     char lang[EDITORIAL_LANG_BYTES];
 } draft_form_aim;

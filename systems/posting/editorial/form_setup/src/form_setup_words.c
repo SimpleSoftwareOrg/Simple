@@ -83,3 +83,16 @@ void form_setup_words(core_buf_t *dest, const posting_route_form *form, const ch
     }
     form_setup_say_pictures(dest, form);
 }
+
+static void form_setup_say_count(core_buf_t *dest, uint32_t count, const char *one, const char *more) {
+    if (count == 0u) return;
+    core_buf_put_u64(dest, count);
+    form_setup_say(dest, count == 1u ? one : more);
+}
+
+void form_setup_ahead_words(core_buf_t *dest, uint32_t fresh, uint32_t anew) {
+    form_setup_say_count(dest, fresh, " new draft is written in the next seconds.\n",
+                         " new drafts are written in the next seconds.\n");
+    form_setup_say_count(dest, anew, " draft is written anew in the next seconds.\n",
+                         " drafts are written anew in the next seconds.\n");
+}

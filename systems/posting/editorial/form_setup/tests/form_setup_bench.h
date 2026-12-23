@@ -7,6 +7,7 @@
 
 #include "lib/rt/evtest/evtest.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/editorial_inputs/editorial_forms.h"
 #include "systems/posting/editorial/form_setup/form_setup.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
@@ -16,6 +17,7 @@ enum { FORM_SETUP_BENCH_STEP = 131072, FORM_SETUP_BENCH_REPLY = 1024 };
 
 bool form_setup_bench_open(void);
 posting_content_state *form_setup_bench_content(void);
+drafting_state *form_setup_bench_drafting(void);
 void form_setup_bench_route(uint16_t route_id, uint8_t channel, const char *lang);
 void form_setup_bench_channel(uint8_t channel, const editorial_channel_desc *desc);
 evtest_rc form_setup_bench_call(const char *args, uint32_t person, uint16_t tool);

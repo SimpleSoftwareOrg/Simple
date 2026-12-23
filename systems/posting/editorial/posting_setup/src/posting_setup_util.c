@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/view/rows/rows.h"
+#include "systems/posting/editorial/form_setup/form_setup_words.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
 
 static const char SETUP_HEX[16] = "0123456789abcdef";
@@ -48,6 +49,21 @@ void posting_setup_emit_audit(const posting_setup_run *run, uint8_t outcome, uin
 void posting_setup_finish(posting_setup_run *run, const posting_setup_audit_spec *spec) {
     posting_setup_emit_audit(run, spec->outcome, spec->reason);
     posting_setup_send_reply(run->out, run->call->ticket.conn, core_str_from_cstr(spec->text), spec->is_error);
+}
+
+void posting_setup_finish_ahead(posting_setup_run *run, const posting_setup_audit_spec *spec, drafting_outlook look) {
+    posting_setup_audit_spec told = *spec;
+    drafting_ahead ahead;
+    core_buf_t text;
+    look.state = run->facts.drafting;
+    look.content = run->facts.content;
+    look.now_utc = run->now_us / 1000000;
+    ahead = drafting_look_ahead(&look);
+    (void)core_buf_init(&text, run->scratch->reply_buf, sizeof run->scratch->reply_buf);
+    core_buf_put_str(&text, core_str_from_cstr(spec->text));
+    form_setup_ahead_words(&text, ahead.fresh, ahead.anew);
+    told.text = core_buf_cstr(&text);
+    posting_setup_finish(run, &told);
 }
 
 void posting_setup_finish_fail(posting_setup_run *run, uint8_t outcome, uint8_t reason, const char *fallback) {

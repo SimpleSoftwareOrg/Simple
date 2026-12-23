@@ -48,10 +48,11 @@ static bool posting_setup_fail_chan(posting_setup_run *run, const char *msg) {
 static void posting_setup_emit_chan_row(posting_setup_run *run, const editorial_channel_set *item, core_str_t name) {
     unsigned char *tail = posting_setup_emit_channel_set(run->out, item, item->name_bytes);
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated channel.\n"};
+    const drafting_channel channel = {.channel = item->channel, .mode = item->mode, .enabled = item->enabled, .used = 1u};
     if (tail == NULL) return;
     memcpy(tail, name.ptr, item->name_bytes);
     ev_commit(run->out);
-    posting_setup_finish(run, &spec);
+    posting_setup_finish_ahead(run, &spec, (drafting_outlook){.channel = &channel});
 }
 
 static bool posting_setup_read_channel(args_reader *reader, editorial_channel_set *item, core_str_t *name) {
@@ -208,7 +209,7 @@ void posting_setup_do_desc(posting_setup_run *run) {
     if (tail == NULL) return;
     memcpy(tail, name.ptr, item.name_bytes);
     ev_commit(run->out);
-    posting_setup_finish(run, &spec);
+    posting_setup_finish_ahead(run, &spec, (drafting_outlook){.desc = &item});
 }
 
 static bool posting_setup_read_route(args_reader *reader, editorial_route_set *item) {
@@ -231,9 +232,16 @@ static bool posting_setup_read_route(args_reader *reader, editorial_route_set *i
            posting_values_narrow_u32(lead, &item->lead_s) && posting_values_narrow_u8(flags, &item->flags);
 }
 
+static drafting_route posting_setup_route_row(const editorial_route_set *item) {
+    return (drafting_route){.lead_s = item->lead_s, .route_id = item->route_id, .channel = item->channel, .brand = item->brand,
+                            .kind_mask = item->kind_mask, .enabled = item->enabled, .lang = {item->lang[0], item->lang[1]},
+                            .flags = item->flags, .used = 1u};
+}
+
 void posting_setup_do_route(posting_setup_run *run) {
     args_keys keys = {.names = ROUTE_KEYS, .count = 8u};
     editorial_route_set item = {0};
+    drafting_route route;
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated route.\n"};
     (void)args_known(run->reader, &keys);
     if (!posting_setup_read_route(run->reader, &item)) {
@@ -241,7 +249,8 @@ void posting_setup_do_route(posting_setup_run *run) {
         return;
     }
     if (!posting_setup_emit_route_set(run->out, &item)) return;
-    posting_setup_finish(run, &spec);
+    route = posting_setup_route_row(&item);
+    posting_setup_finish_ahead(run, &spec, (drafting_outlook){.route = &route});
 }
 
 static bool posting_setup_parse_one_route_item(const json_value_t *obj, uint8_t *kind_out, core_str_t *val_out) {

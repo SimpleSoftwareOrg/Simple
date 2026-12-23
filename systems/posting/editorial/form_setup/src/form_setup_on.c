@@ -88,9 +88,9 @@ static bool form_setup_load(form_setup_run *run, const ev_view *view) {
     run->scratch = ev_scratch(run->out, &room);
     run->owners = form_setup_read_owners(view);
     run->content = form_setup_read_content(view);
-    if (run->scratch == NULL || room < sizeof *run->scratch || run->owners == NULL || run->content == NULL) {
-        return false;
-    }
+    run->drafting = form_setup_read_drafting(view);
+    if (run->scratch == NULL || room < sizeof *run->scratch) return false;
+    if (run->owners == NULL || run->content == NULL || run->drafting == NULL) return false;
     return form_setup_open_reader(run, view);
 }
 
@@ -112,14 +112,14 @@ static void form_setup_dispatch(form_setup_run *run) {
 
 void form_setup_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
     form_setup_run run;
-    (void)head;
-    if (view == NULL || event == NULL || out == NULL || !form_setup_ticket_ok(event) ||
+    if (view == NULL || head == NULL || event == NULL || out == NULL || !form_setup_ticket_ok(event) ||
         !form_setup_own_address(view, event)) {
         return;
     }
     memset(&run, 0, sizeof run);
     run.call = event;
     run.out = out;
+    run.now_us = head->time_us;
     if (!form_setup_load(&run, view)) return;
     form_setup_dispatch(&run);
 }

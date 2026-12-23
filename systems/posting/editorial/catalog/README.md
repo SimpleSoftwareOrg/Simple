@@ -132,7 +132,8 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
   unchanged.
 - `editorial_posting.h` appends `POSTING_REASON_DESK_UNTYPEABLE = 50` and `POSTING_REASON_DESK_TOO_LONG = 51` inside
   the existing `0..63` range. `POSTING_REASON_TIME_REFUSED = 52` (`schedule` cannot use this time) and
-  `POSTING_REASON_TOO_FEW_PICTURES = 53` follow them.
+  `POSTING_REASON_TOO_FEW_PICTURES = 53` follow them, then `POSTING_REASON_APPROVAL_REFUSED = 54` and `POSTING_REASON_DRAFT_BEHIND = 55`
+  (the next tick writes this draft anew).
 - `editorial.desk_cleared` is 8 B (`person` u32 1..`UINT32_MAX`, `site_id` u16 1..65535, `reason` u8 1..11,
   `reserved` u8): a person with the approver right clears the open desk stop for that site and stop reason.
 - `editorial.posting_audited` and `editorial.posting_answered` widen `action` from `0..21` to `0..22`: 21 is `clear`

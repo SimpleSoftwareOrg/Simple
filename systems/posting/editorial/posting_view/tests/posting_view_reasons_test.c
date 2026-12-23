@@ -93,7 +93,9 @@ static void t_posting_view_own_reasons_pinned_second(ctest_t *test) {
     CHECK_EQ_STR(test, posting_view_reason_text(53), "Refused: the post has fewer pictures than its channel needs.");
     CHECK_EQ_STR(test, posting_view_reason_text(54),
                  "Refused: the post may not go out as it was written. Call show for the cause.");
-    CHECK_EQ_STR(test, posting_view_reason_text(55), "Refused: unknown reason.");
+    CHECK_EQ_STR(test, posting_view_reason_text(55),
+                 "Refused: the event or a setting changed after this draft was written; in a few seconds call show again and approve the new text.");
+    CHECK_EQ_STR(test, posting_view_reason_text(56), "Refused: unknown reason.");
 }
 
 CTEST_SUITE("posting_view_reasons",

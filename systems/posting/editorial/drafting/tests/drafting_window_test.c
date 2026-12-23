@@ -106,6 +106,8 @@ static void t_planning_window_bounds_and_widening(ctest_t *test) {
     CHECK_EQ_I64(test, drafting_bench_set_window(366), EVTEST_INVALID);
     CHECK_EQ_I64(test, drafting_bench_set_window(60), EVTEST_OK);
     CHECK_EQ_U64(test, drafting_window_days(drafting_bench_state()), 60);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_DRAFT_WANTED), 0);
+    CHECK_EQ_I64(test, drafting_bench_tick(DRAFTING_BENCH_START_UTC), EVTEST_OK);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_DRAFT_WANTED), 1);
     CHECK_EQ_I64(test, drafting_bench_set_window(1), EVTEST_OK);
     CHECK_EQ_I64(test, drafting_bench_set_window(365), EVTEST_OK);

@@ -38,6 +38,8 @@ typedef struct drafting_emit_ctx {
 
 void drafting_bump_unapplied(drafting_state *state);
 bool drafting_needs_stale(uint8_t state);
+bool drafting_is_refreshable(uint8_t state);
+bool drafting_tick_leaves(const posting_content_state *content, const drafting_route *route, const drafting_post *post);
 void drafting_ask_stale(drafting_emit_ctx *ctx, const drafting_post *post, uint8_t reason);
 void drafting_notify_live(drafting_emit_ctx *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason);
 void drafting_check_approvals(drafting_emit_ctx *ctx);
@@ -97,6 +99,7 @@ void drafting_on_window(const ev_view *view, const ev_head *head, const editoria
 void drafting_on_form(const ev_view *view, const ev_head *head, const editorial_route_form_set *event, ev_out *out);
 void drafting_on_zone(const ev_view *view, const ev_head *head, const editorial_rule_zone_set *event, ev_out *out);
 void drafting_on_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out);
+void drafting_on_desc(const ev_view *view, const ev_head *head, const editorial_channel_desc *event, ev_out *out);
 void drafting_on_story(const ev_view *view, const ev_head *head, const editorial_route_story_set *event, ev_out *out);
 void drafting_on_base(const ev_view *view, const ev_head *head, const editorial_image_base_set *event, ev_out *out);
 void drafting_on_prefix(const ev_view *view, const ev_head *head, const editorial_image_form_set *event, ev_out *out);

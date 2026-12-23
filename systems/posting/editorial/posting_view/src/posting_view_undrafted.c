@@ -24,3 +24,10 @@ void posting_view_append_undrafted(posting_view_buf *buf, const posting_view_fac
         if (undrafted_status(facts, event, route, &status)) answer_words_no_draft(buf, route->channel, route->lang, status);
     }
 }
+
+uint32_t posting_view_drafts_soon(const posting_view_ctx *ctx) {
+    const drafting_outlook look = {.state = ctx->facts.drafting, .content = ctx->facts.content,
+                                   .now_utc = posting_view_utc(ctx->now_us)};
+    drafting_ahead ahead = drafting_look_ahead(&look);
+    return ahead.fresh + ahead.anew;
+}

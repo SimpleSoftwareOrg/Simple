@@ -25,6 +25,7 @@ static const ev_handler form_setup_handlers[] = {
 static const ev_read form_setup_reads[] = {
     {.selector = "editorial.setup_owners", .bytes = sizeof(posting_setup_state)},
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
+    {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
 };
 
 const ev_module form_setup_module = {
@@ -43,6 +44,10 @@ const posting_setup_state *form_setup_read_owners(const ev_view *view) {
 
 const posting_content_state *form_setup_read_content(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(posting_content_state));
+}
+
+const drafting_state *form_setup_read_drafting(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(drafting_state));
 }
 
 bool form_setup_emit_route(ev_out *out, const editorial_route_form_set *event) {

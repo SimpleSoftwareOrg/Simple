@@ -91,6 +91,8 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `planned=` and the next action (`withdraw`, then change and approve again). While it is open, `show` has the lines
   `not sent, it was planned for <time>: <words>` and `do: <next step>` with the same words. Paging uses
   `offset`/`limit` (1..16); long lists are paged (see "Long lists"), never including post or message text.
+- `waiting` and `waiting_all` begin with `drafts_soon count=<n> action=none` while the next ticks still write drafts for a setting
+  (`drafting_look_ahead`). Those drafts keep their state until then, so no row shows `stale` and vanishes a moment later.
 - `waiting_all`: one small inline answer grouped by drafts (`drafts`), held week-batch posts (`held_batches`,
   action `approve`), publications waiting, unknown outcomes, manual packs, desk runs that need a person,
   channels halted, posts that missed their time (`posts_missed`, action `schedule`), planned posts that lost their approval

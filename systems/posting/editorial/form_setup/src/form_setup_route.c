@@ -61,6 +61,15 @@ static void form_setup_answer(form_setup_run *run, const editorial_route_form_se
     core_buf_put_str(&run->sentence, core_str_from_cstr(".\n"));
 }
 
+static void form_setup_say_ahead(form_setup_run *run, const editorial_route_form_set *form) {
+    posting_route_form next;
+    drafting_outlook look = {.state = run->drafting, .content = run->content, .form = &next, .now_utc = run->now_us / 1000000};
+    drafting_ahead ahead;
+    memcpy(&next, form, sizeof next);
+    ahead = drafting_look_ahead(&look);
+    form_setup_ahead_words(&run->sentence, ahead.fresh, ahead.anew);
+}
+
 static bool form_setup_held(const form_setup_run *run, const editorial_route_form_set *form) {
     posting_route_form held;
     return posting_route_form_of(&run->content->places, form->route_id, form->channel, &held);
@@ -88,6 +97,7 @@ void form_setup_apply_route(form_setup_run *run) {
         return;
     }
     form_setup_answer(run, &form);
+    form_setup_say_ahead(run, &form);
     if (!form_setup_emit_route(run->out, &form)) return;
     form_setup_accept(run);
 }

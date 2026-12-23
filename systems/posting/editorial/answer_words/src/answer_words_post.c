@@ -113,6 +113,13 @@ void answer_words_no_new_text(posting_view_buf *buf, draft_form_status status) {
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
+void answer_words_drafts_soon(posting_view_buf *buf, uint32_t count) {
+    if (count == 0u) return;
+    posting_view_buf_cstr(buf, "drafts_soon count=");
+    posting_view_buf_u64(buf, count);
+    posting_view_buf_cstr(buf, " action=none (written or written anew in the next seconds; then ask again)\n");
+}
+
 void answer_words_drafts_later(posting_view_buf *buf, uint32_t count) {
     if (count == 0u) return;
     posting_view_buf_cstr(buf, "drafts_later count=");

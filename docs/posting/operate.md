@@ -86,6 +86,9 @@ Do steps 1 through 10 in order.
    Refusal: `Refused: invalid route arguments; lang must be 2 lowercase ASCII letters.`.
    A route with `kind_mask` 0 matches no calendar event. Use it to switch a channel on for `compose` posts only: the
    switch needs an enabled route, and this one drafts nothing.
+   The answer says what follows: `23 new drafts are written in the next seconds.` The setting itself writes none, so
+   `waiting` may still say `drafts_soon count=23`; ask again after a few seconds. A form, a time zone, a channel and the
+   planning window answer in the same way, for example `23 drafts are written anew in the next seconds.`
 
 4. **Set far-side destination ids (`posting_route_ids_set`).**
    Arguments: `route_id` (`0` for channel default, or `1..64`), `channel` (`1..16`),
@@ -799,6 +802,7 @@ HTTP answer and nothing is stored.
 
 | Message or stop reason | Meaning | What to do |
 |---|---|---|
+| `Refused: the event or a setting changed after this draft was written; ...` | `approve` came before the new draft | Wait a few seconds, `show`, approve the new text |
 | `Refused: only an active owner signed in as a person may change channel settings.` | Non-owner/service on `chan_setup` | Sign in as seeded owner |
 | `Refused: channel descriptor is not set.` | Switch ON without descriptor | Call `posting_channel_desc_set` first |
 | `Refused: publish switch requires an API channel with service 1..8.` | Switch ON for manual/desk or bad service | Use API descriptor with `service` `1..8` |

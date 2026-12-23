@@ -12,6 +12,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/args/args.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/editorial_inputs/editorial_forms.h"
 #include "systems/posting/editorial/form_setup/form_setup.h"
 #include "systems/posting/editorial/form_setup/form_setup_words.h"
@@ -21,7 +22,7 @@
 enum {
     FORM_SETUP_ARENA_BYTES = 8192,
     FORM_SETUP_TEXT_BYTES = 1024,
-    FORM_SETUP_SENTENCE_BYTES = 768,
+    FORM_SETUP_SENTENCE_BYTES = 896,
     FORM_SETUP_SETTING_KIND = 18,
     FORM_SETUP_REASON_OK = 0,
     FORM_SETUP_REASON_NOT_OWNER = 2,
@@ -46,6 +47,8 @@ typedef struct form_setup_run {
     form_setup_scratch *scratch;
     const posting_setup_state *owners;
     const posting_content_state *content;
+    const drafting_state *drafting;
+    int64_t now_us;
 } form_setup_run;
 
 typedef struct form_setup_spec {
@@ -75,6 +78,7 @@ bool form_setup_emit_audited(ev_out *out, const editorial_setup_audited *event);
 unsigned char *form_setup_emit_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 const posting_setup_state *form_setup_read_owners(const ev_view *view);
 const posting_content_state *form_setup_read_content(const ev_view *view);
+const drafting_state *form_setup_read_drafting(const ev_view *view);
 
 void form_setup_accept(const form_setup_run *run);
 void form_setup_refuse(const form_setup_run *run, uint8_t reason, const char *text);
