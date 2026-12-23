@@ -1,0 +1,31 @@
+{
+  "catalogId": "https://example.invalid/basic.json",
+  "components": {
+    "Label": {
+      "properties": {
+        "component": {"const": "Label"},
+        "words": {"$ref": "common_types.json#/$defs/DynamicString"},
+        "look": {"type": "string", "enum": ["small", "large", "huge"]},
+        "weight": {"$ref": "#/$defs/Weight"},
+        "colour": {"type": "string"}
+      },
+      "required": ["component", "words"]
+    },
+    "Press": {
+      "allOf": [
+        {"$ref": "common_types.json#/$defs/Checkable"},
+        {
+          "properties": {
+            "component": {"const": "Press"},
+            "child": {"$ref": "common_types.json#/$defs/Child"},
+            "action": {"$ref": "common_types.json#/$defs/Action"}
+          },
+          "required": ["component", "child", "action"]
+        }
+      ]
+    },
+    "Other": {"allOf": [{"$ref": "common_types.json#/$defs/Unheard"}, {"properties": {"words": {"$ref": "common_types.json#/$defs/DynamicString"}}}]},
+    "Photo": {"properties": {"url": {"$ref": "common_types.json#/$defs/DynamicString", "x-a2ui-url-context": "media"}}, "required": ["url"]},
+    "Icon": {"properties": {"name": {"oneOf": [{"enum": ["star", "moon"]}, {"$ref": "common_types.json#/$defs/DataBinding"}]}}, "required": ["name"]}
+  }
+}

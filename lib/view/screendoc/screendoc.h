@@ -1,0 +1,144 @@
+#ifndef LIB_VIEW_SCREENDOC_SCREENDOC_H
+#define LIB_VIEW_SCREENDOC_SCREENDOC_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/arena.h"
+#include "lib/base/core/buf.h"
+#include "lib/base/core/str.h"
+#include "lib/fmt/jdom/jdom.h"
+#include "lib/view/rows/rows.h"
+
+enum {
+    SCREENDOC_BYTES_MAX = 16384,
+    SCREENDOC_VALUES_MAX = 3000,
+    SCREENDOC_ARENA_BYTES = 524288,
+    SCREENDOC_REASONS_MAX = 8,
+    SCREENDOC_REASONS_BYTES = 8192,
+    SCREENDOC_PARTS_MAX = 160,
+    SCREENDOC_SOURCES_MAX = 8,
+    SCREENDOC_DEPTH_MAX = 16,
+    SCREENDOC_LISTED_MAX = 24,
+    SCREENDOC_ROWS_MAX = 40,
+    SCREENDOC_TITLE_MAX = 40,
+    SCREENDOC_WORDS_MAX = 4096,
+    SCREENDOC_DRAWN_MAX = 380,
+    SCREENDOC_STORED_MAX = 5600,
+    SCREENDOC_LINES_BEFORE_MAX = 24
+};
+
+typedef struct screendoc_argument {
+    const char *name;
+    int32_t least;
+    int32_t most;
+} screendoc_argument;
+
+typedef struct screendoc_read {
+    const char *name;
+    const rows_table *table;
+    const char *says;
+    const char *const *choose;
+    const screendoc_argument *arguments;
+    uint16_t choose_count;
+    uint16_t argument_count;
+    uint8_t reserved[4];
+} screendoc_read;
+
+typedef struct screendoc_press {
+    const char *name;
+    const char *const *takes;
+    const char *word;
+    const char *says;
+    uint16_t take_count;
+    bool names_screen;
+    uint8_t reserved[5];
+} screendoc_press;
+
+typedef struct screendoc_rules {
+    const screendoc_read *reads;
+    const rows_closed *closed;
+    const screendoc_press *presses;
+    uint16_t read_count;
+    uint16_t closed_count;
+    uint16_t press_count;
+    uint8_t reserved[2];
+} screendoc_rules;
+
+typedef struct screendoc_source {
+    const json_value_t *value;
+    const screendoc_read *read;
+    core_str_t name;
+} screendoc_source;
+
+typedef struct screendoc_part {
+    const json_value_t *value;
+    const rows_table *table;
+    core_str_t name;
+    uint32_t shape;
+    uint32_t scope;
+    uint32_t depth;
+    uint32_t button;
+    bool placed;
+    uint8_t reserved[7];
+} screendoc_part;
+
+typedef struct screendoc_feed {
+    const json_value_t *data;
+    uint8_t rows[SCREENDOC_SOURCES_MAX];
+} screendoc_feed;
+
+typedef struct screendoc_stop {
+    const json_value_t *part;
+    const json_value_t *row;
+    const json_value_t *ids;
+    const json_value_t *list;
+    size_t next;
+    size_t end;
+    size_t row_index;
+    uint32_t child;
+    uint32_t source;
+    uint32_t list_source;
+    uint32_t width;
+    uint32_t cards;
+    uint32_t rows;
+    bool button;
+    bool hidden;
+    uint8_t reserved[6];
+} screendoc_stop;
+
+typedef struct screendoc_walk {
+    const screendoc_feed *feed;
+    screendoc_stop stops[SCREENDOC_DEPTH_MAX + 1];
+    uint32_t depth;
+    bool begun;
+    uint8_t reserved[3];
+} screendoc_walk;
+
+typedef struct screendoc {
+    screendoc_part parts[SCREENDOC_PARTS_MAX];
+    screendoc_source sources[SCREENDOC_SOURCES_MAX];
+    screendoc_walk walk;
+    core_str_t title;
+    core_str_t icon;
+    unsigned char folded[SCREENDOC_WORDS_MAX];
+    uint32_t order[SCREENDOC_PARTS_MAX];
+    uint32_t part_count;
+    uint32_t source_count;
+} screendoc;
+
+typedef struct screendoc_input {
+    core_str_t text;
+    core_str_t screen;
+    const screendoc_rules *rules;
+    core_arena_t *arena;
+} screendoc_input;
+
+bool screendoc_rules_sound(const screendoc_rules *rules);
+bool screendoc_check(screendoc *doc, const screendoc_input *input, core_buf_t *reasons);
+size_t screendoc_drawn(screendoc *doc, const screendoc_feed *feed);
+size_t screendoc_stored(screendoc *doc, const screendoc_feed *feed);
+void screendoc_found(screendoc *doc, const screendoc_feed *feed, core_str_t read, uint64_t found[SCREENDOC_SOURCES_MAX]);
+
+#endif

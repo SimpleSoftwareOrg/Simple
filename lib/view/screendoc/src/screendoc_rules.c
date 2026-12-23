@@ -1,0 +1,48 @@
+#include "lib/view/screendoc/src/screendoc_internal.h"
+
+enum { RULES_NAME_MAX = 64 };
+
+static bool rules_text(const char *text) {
+    return text != NULL && core_str_from_cstr(text).len > 0 && core_str_from_cstr(text).len <= RULES_NAME_MAX;
+}
+
+static bool rules_arguments(const screendoc_read *read) {
+    for (uint32_t index = 0; index < read->argument_count; index++) {
+        const screendoc_argument *argument = &read->arguments[index];
+        if (!rules_text(argument->name) || argument->least < 0 || argument->least > argument->most) return false;
+    }
+    return true;
+}
+
+static bool rules_columns(const screendoc_read *read) {
+    const rows_field *says = rows_table_column(read->table, read->table->shape, core_str_from_cstr(read->says));
+    for (uint32_t index = 0; index < read->choose_count; index++) {
+        if (rows_table_column(read->table, read->table->shape, core_str_from_cstr(read->choose[index])) == NULL) return false;
+    }
+    return says != NULL && says->kind == ROWS_COLUMN_WORDS;
+}
+
+static bool rules_read(const screendoc_rules *rules, const screendoc_read *read) {
+    if (!rules_text(read->name) || !rules_text(read->says) || !rows_table_sound(read->table)) return false;
+    if (rows_closed_why(rules->closed, rules->closed_count, core_str_from_cstr(read->name)) != NULL) return false;
+    return rules_arguments(read) && rules_columns(read);
+}
+
+static bool rules_press(const screendoc_press *press) {
+    for (uint32_t index = 0; index < press->take_count; index++) {
+        if (!rules_text(press->takes[index])) return false;
+    }
+    if (press->word == NULL ? press->says != NULL : !rules_text(press->word)) return false;
+    if (press->says != NULL && !rules_text(press->says)) return false;
+    return rules_text(press->name) && press->take_count > 0;
+}
+
+bool screendoc_rules_sound(const screendoc_rules *rules) {
+    for (uint32_t index = 0; index < rules->read_count; index++) {
+        if (!rules_read(rules, &rules->reads[index])) return false;
+    }
+    for (uint32_t index = 0; index < rules->press_count; index++) {
+        if (!rules_press(&rules->presses[index])) return false;
+    }
+    return true;
+}
