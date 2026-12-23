@@ -33,7 +33,7 @@ JUI's web tests look there for the bundled SwiftShader driver.
 ## factory-agent [opencode-go/MODEL]
 
 Runs OpenCode once on the brief (default model `opencode-go/deepseek-v4.1-flash`). Exit 64: bad arguments; 66: no brief or no key;
-otherwise OpenCode's exit code, but 1 when that is 69 (see below).
+otherwise OpenCode's exit code, but 1 when that is 69 or 75 (see below).
 
 - stdout: the agent's JSON event stream, one event per line, unchanged.
 - stderr: one short line per event (`factory-log` reads both OpenCode `type` lines and agy `event` lines; step starts, `ACTIVE`
