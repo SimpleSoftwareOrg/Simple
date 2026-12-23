@@ -8,6 +8,7 @@ c_library(
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/shared/posting_approval:posting_approval",
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
@@ -94,6 +95,15 @@ c_test(
     name = "schedule_choice_local_test",
     srcs = ["tests/schedule_choice_local_test.c"],
     deps = [":choice_bench"],
+)
+
+c_test(
+    name = "schedule_choice_notice_test",
+    srcs = ["tests/schedule_choice_notice_test.c"],
+    deps = [
+        ":choice_bench",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
 )
 
 c_test(

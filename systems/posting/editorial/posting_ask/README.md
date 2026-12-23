@@ -227,7 +227,8 @@ a post and of its publication: each has an action that is accepted, and each act
     ok, `period_from_utc` 0 and the batch's latest time in `period_to_utc`;
   - `at` `"YYYY-MM-DD HH:MM"`: that local time of the venue;
   - `at` `"now"`: the call's own time;
-  - `due_utc`: that UTC second, unchecked against the event's start, quiet days and the daily limit. A time that passed longer
+  - `due_utc`: that UTC second, unchecked against quiet days and the daily limit. A time after the event's start is refused with
+    reason `52` and the sentence of `at`; a post without an event has no such limit. A time that passed longer
     ago than the missed limit is refused with reason `52`, because the post would never go out, and with reason `6` when the
     schedule already handed the post over.
   The first three are refused with reason `52` and a sentence that names the cause and the nearest time that works. They
