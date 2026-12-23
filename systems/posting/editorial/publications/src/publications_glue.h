@@ -7,6 +7,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/posting/assist/catalog/assist_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/editorial/pub_fields/pub_fields.h"
 #include "systems/posting/editorial/publications/publications.h"
 
 enum {
@@ -34,12 +35,6 @@ uint32_t publications_safe_count(const publications_book *book);
 bool publications_slot_valid(const publications_book *book, size_t slot);
 uint32_t publications_find_slot(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool publications_index_insert(publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint32_t slot);
-publications_reason publications_check_due_fields(const editorial_pub_due *event);
-publications_reason publications_check_flight_fields(const editorial_pub_in_flight *event);
-publications_reason publications_check_live_fields(const editorial_pub_live *event, uint32_t tail_bytes);
-publications_reason publications_check_failed_fields(const editorial_pub_failed *event, uint32_t tail_bytes);
-publications_reason publications_check_unknown_fields(const editorial_pub_unknown *event);
-publications_reason publications_check_wait_fields(const editorial_pub_waits_person *event, uint32_t tail_bytes);
 void publications_clear_pending(publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t op_kind);
 void publications_queue_desk_check(publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 void publications_book_on_pub_due(void *state, const ev_head *head, const editorial_pub_due *event);

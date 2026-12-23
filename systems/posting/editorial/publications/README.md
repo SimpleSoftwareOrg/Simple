@@ -148,7 +148,7 @@ a result (`ends[4096][640]`) needs one place per publication. The first result o
 The stateless derivations live in `systems/posting/shared/posting_pub_derive`: key and hash derivation,
 the bounded hash index helpers, channel view construction and ordering, shared record, channel, pending and
 emitted types, and small fold and apply helpers. `publications.h` includes its header and re-exports those
-declarations. `src/publications_rules.c` holds the event field bounds checks and pins the shared state, mode,
+declarations. `../pub_fields` holds the event field bounds checks and pins the shared state, mode,
 actor, wait, and rejected constants plus the derive constants against `editorial_catalog.h` with static asserts.
 
 ## Files
@@ -157,8 +157,7 @@ actor, wait, and rejected constants plus the derive constants against `editorial
 |---|---|
 | `publications.h` | public types, module descriptor, key, apply, and selectors |
 | `src/publications_glue.h`, `src/publications_glue.c` | `ev_module`, fold thunks, selector |
-| `src/publications_key.c` | wrappers over the shared hash index, stored-count bounds and slot validation |
-| `src/publications_rules.c` | field bounds checks and catalog value static asserts |
+| `src/publications_key.c` | wrappers over the shared hash index, stored-count bounds and slot validation; pins the shared capacities |
 | `src/publications_fold.c` | event folds with stored-value bounds checks |
 | `src/publications_apply.c` | checked transitions emitting `pub_*` or `editorial.rejected` |
 | `src/publications_desk.c` | builds and checks a desk channel post through `posting_desk_json` |
