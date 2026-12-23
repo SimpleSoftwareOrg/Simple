@@ -144,6 +144,10 @@ static bool alert_fields_valid(const ev_head *head, const editorial_pub_follow_a
            pub_follow_nonzero(event->post_id, EDITORIAL_ID_BYTES);
 }
 
+static bool ends_deletion(uint8_t reason) {
+    return reason == EDITORIAL_FOLLOW_ALERT_PERSON || reason >= EDITORIAL_FOLLOW_ALERT_PLACE_MOVED;
+}
+
 static void give_up_deletion(pub_follow_action *item, const ev_head *head, uint8_t reason) {
     if (item->status != PUB_FOLLOW_STATUS_PENDING && item->status != PUB_FOLLOW_STATUS_FAILED) return;
     item->status = PUB_FOLLOW_STATUS_FAILED;
@@ -152,13 +156,31 @@ static void give_up_deletion(pub_follow_action *item, const ev_head *head, uint8
     item->changed_us = head->time_us;
 }
 
+static void note_change_left_to_person(pub_follow_state *book, const ev_head *head, const editorial_pub_follow_alert *event) {
+    uint8_t new_pub_id[EDITORIAL_ID_BYTES];
+    pub_follow_action *item;
+    if (event->reason != EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED) return;
+    if (!publications_key(event->post_id, event->revision, event->channel, new_pub_id)) return;
+    if (pub_follow_find_action_key(book, new_pub_id, event->channel) != PUB_FOLLOW_ACTION_CAP) return;
+    item = pub_follow_alloc_action(book, new_pub_id, event->channel);
+    if (item == NULL) return;
+    memcpy(item->old_pub_id, event->pub_id, EDITORIAL_ID_BYTES);
+    memcpy(item->post_id, event->post_id, EDITORIAL_ID_BYTES);
+    item->revision = event->revision;
+    item->operation = CHANNELS_OP_EDIT;
+    item->status = PUB_FOLLOW_STATUS_FAILED;
+    item->reason = CHANNELS_RESULT_CONTENT_REFUSED;
+    item->changed_us = head->time_us;
+}
+
 void pub_follow_book_on_alert(void *state, const ev_head *head, const editorial_pub_follow_alert *event) {
     pub_follow_state *book = state;
     pub_follow_action *item;
     if (book == NULL || !alert_fields_valid(head, event)) return;
+    note_change_left_to_person(book, head, event);
     item = pub_follow_alloc_action(book, event->pub_id, event->channel);
     if (item == NULL) return;
-    if (item->operation == CHANNELS_OP_DELETE && event->reason >= EDITORIAL_FOLLOW_ALERT_PLACE_MOVED) give_up_deletion(item, head, event->reason);
+    if (item->operation == CHANNELS_OP_DELETE && ends_deletion(event->reason)) give_up_deletion(item, head, event->reason);
     if (item->operation != 0) return;
     if (item->operation == 0) memcpy(item->old_pub_id, event->pub_id, EDITORIAL_ID_BYTES);
     memcpy(item->post_id, event->post_id, EDITORIAL_ID_BYTES);

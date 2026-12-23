@@ -444,12 +444,13 @@ static void t_fold_a_refused_change_of_a_message_that_has_to_go_is_closed(ctest_
 
 static void t_fold_a_deletion_left_to_a_person_is_given_up(ctest_t *test) {
     static const uint8_t held[] = {PUB_FOLLOW_STATUS_PENDING, PUB_FOLLOW_STATUS_FAILED, PUB_FOLLOW_STATUS_IN_FLIGHT, PUB_FOLLOW_STATUS_UNKNOWN};
+    static const uint8_t given_up[] = {EDITORIAL_FOLLOW_ALERT_PLACE_MOVED, EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE, EDITORIAL_FOLLOW_ALERT_PERSON};
     editorial_pub_follow_op remove = fold_make_op(42u, 42u, EDITORIAL_FOLLOW_OP_DELETE, "remote");
     editorial_pub_follow_alert alert = {.revision = 1u, .channel = 1u, .reason = EDITORIAL_FOLLOW_ALERT_PLACE_MOVED};
     memcpy(alert.pub_id, remove.pub_id, EDITORIAL_ID_BYTES);
     memcpy(alert.post_id, remove.post_id, EDITORIAL_ID_BYTES);
-    for (size_t index = 0; index < 2u * sizeof held; index++) {
-        alert.reason = index < sizeof held ? EDITORIAL_FOLLOW_ALERT_PLACE_MOVED : EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE;
+    for (size_t index = 0; index < sizeof given_up * sizeof held; index++) {
+        alert.reason = given_up[index / sizeof held];
         pub_follow_init(&fold_state);
         CHECK(test, fold_op(&fold_state, &remove, "remote"));
         fold_state.actions[0].status = held[index % sizeof held];
@@ -457,6 +458,20 @@ static void t_fold_a_deletion_left_to_a_person_is_given_up(ctest_t *test) {
         CHECK_EQ_U64(test, pub_follow_deletion_refused(&fold_state, remove.pub_id, 1u), index % sizeof held < 2u);
         CHECK(test, !pub_follow_may_ask_again(&fold_state, remove.pub_id, 1u));
     }
+}
+
+static void t_fold_a_change_that_was_never_asked_waits_for_a_person(ctest_t *test) {
+    editorial_pub_follow_alert alert = {.revision = 2u, .channel = 1u, .reason = EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED};
+    uint8_t new_pub_id[EDITORIAL_ID_BYTES];
+    memset(alert.pub_id, 0x42, EDITORIAL_ID_BYTES);
+    memset(alert.post_id, 0x11, EDITORIAL_ID_BYTES);
+    CHECK(test, publications_key(alert.post_id, 2u, 1u, new_pub_id));
+    pub_follow_init(&fold_state);
+    CHECK(test, fold_fixed(&fold_state, EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert));
+    CHECK(test, pub_follow_change_refused(&fold_state, new_pub_id, 1u));
+    CHECK_EQ_U64(test, fold_state.action_count, 2u);
+    CHECK(test, fold_fixed(&fold_state, EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert));
+    CHECK_EQ_U64(test, fold_state.action_count, 2u);
 }
 
 static void t_fold_a_change_given_up_by_a_person_is_not_refused(ctest_t *test) {
@@ -471,6 +486,7 @@ CTEST_SUITE("pub_follow_fold",
             {"a_refused_change_of_a_message_that_has_to_go_is_closed", t_fold_a_refused_change_of_a_message_that_has_to_go_is_closed},
             {"a_deletion_left_to_a_person_is_given_up", t_fold_a_deletion_left_to_a_person_is_given_up},
             {"a_change_given_up_by_a_person_is_not_refused", t_fold_a_change_given_up_by_a_person_is_not_refused},
+            {"a_change_that_was_never_asked_waits_for_a_person", t_fold_a_change_that_was_never_asked_waits_for_a_person},
             {"empty_and_null_accessors", t_fold_empty_and_null_accessors},
             {"an_empty_state_knows_no_lost_deletion", t_fold_an_empty_state_knows_no_lost_deletion},
             {"op_edit_stores_action_and_updates", t_fold_op_edit_stores_action_and_updates},

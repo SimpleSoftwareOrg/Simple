@@ -62,7 +62,12 @@ static const alert_kind KINDS[POSTING_ALERT_MAX + 1] = {
         .closes = POSTING_ALERT_CLOSES_WITH_POST},
     [POSTING_ALERT_POST_FAILED] = {.name = "post_failed", .reason = "a planned post was not sent",
         .action = "edit", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
-        .closes = POSTING_ALERT_CLOSES_WITH_POST}
+        .closes = POSTING_ALERT_CLOSES_WITH_POST},
+    [POSTING_ALERT_LOOK_FAILED] = {.name = "look_failed",
+        .reason = "for about a day no live post of this channel could be looked at",
+        .advice = "look yourself whether the posts are online and check the key of the channel, then switch the channel on again; "
+                  "a look that finds a post closes this alert too",
+        .action = "switch_set", .arg = POSTING_ALERT_ARG_CHANNEL, .severity = POSTING_ALERT_SEVERITY_PERSON}
 };
 
 static const char *const STOP_ACTIONS[12] = {

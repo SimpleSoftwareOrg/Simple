@@ -56,6 +56,7 @@ static const char *const PLAIN_WORDS[APPROVAL_WORDS_PICTURE_FORM + 1] = {
                                        " (it holds 64).",
     [POSTING_APPROVAL_UNCLEAR] = "this post may already be online, because the channel's answer was lost.",
     [POSTING_APPROVAL_EVENT_BEGUN] = "the event has begun, so the post is not sent a second time.",
+    [POSTING_APPROVAL_NO_NUMBER] = "Simple cannot change the post that is online, because its number is not known.",
     [APPROVAL_WORDS_NOT_HELD] = "the server keeps the newest 128 posts ready to send, and this one is not among them."
 };
 
@@ -191,11 +192,15 @@ void approval_words_put_why(posting_view_buf *buf, const approval_words_case *it
     if (plain_words_of(item) != NULL) posting_view_buf_cstr(buf, plain_words_of(item));
 }
 
+static bool is_settled_first(const approval_words_case *item) {
+    return item->settle_pub != NULL && (item->why == POSTING_APPROVAL_UNCLEAR || item->why == POSTING_APPROVAL_NO_NUMBER);
+}
+
 void approval_words_say(posting_view_buf *buf, const approval_words_case *item) {
     if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_PICTURE_FORM) return;
     posting_view_buf_cstr(buf, item->lead);
     approval_words_put_why(buf, item);
-    if (item->why == POSTING_APPROVAL_UNCLEAR && item->unclear_pub != NULL) resolve_words_settle(buf, item->unclear_pub);
+    if (is_settled_first(item)) resolve_words_settle(buf, item->settle_pub);
     else if (item->online != 0) approval_words_online(buf, item);
     else posting_view_buf_cstr(buf, advice_of(item));
 }

@@ -118,6 +118,8 @@ static void t_the_place_is_named_without_its_id(ctest_t *test) {
     CHECK(test, setup_goes("goes nowhere, no rule sends this event to this channel"));
     setup_found.edits_live = 1;
     CHECK(test, setup_goes("changes the post that is live"));
+    setup_found.is_live = 1;
+    CHECK(test, setup_goes("is online already"));
 }
 
 static void t_the_place_line_says_when_the_place_was_changed(ctest_t *test) {

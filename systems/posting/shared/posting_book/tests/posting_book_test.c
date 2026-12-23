@@ -191,7 +191,35 @@ static void t_book_a_send_by_a_worker_counts_while_it_is_held(ctest_t *test) {
     CHECK(test, !posting_book_is_unclear(pub, true));
 }
 
+static void t_book_the_newest_open_send_without_a_number(ctest_t *test) {
+    posting_book_pub *pub = &book_test_pubs[6];
+    posting_book_post *post = &book_test_posts[6];
+    book_test_fill();
+    memset(book_test_pubs, 0, sizeof book_test_pubs);
+    post->state = POSTING_BOOK_POST_DRAFT;
+    *pub = (posting_book_pub){.revision = 1, .used = 1, .state = POSTING_BOOK_PUB_LIVE, .mode = POSTING_BOOK_MODE_API};
+    memcpy(pub->post_id, post->post_id, POSTING_BOOK_ID_BYTES);
+    CHECK(test, posting_book_without_number(book_test_pubs, post) == pub->pub_id);
+    for (uint8_t state = 0; state <= POSTING_BOOK_POST_WITHDRAWN; state++) {
+        post->state = state;
+        CHECK_EQ_U64(test, posting_book_without_number(book_test_pubs, post) != NULL, state == 1u || state == 2u);
+    }
+    post->state = POSTING_BOOK_POST_DRAFT;
+    book_test_pubs[9] = *pub;
+    book_test_pubs[9].revision = 2;
+    book_test_pubs[9].remote_id_bytes = 2;
+    CHECK(test, posting_book_online(book_test_pubs, post->post_id) == &book_test_pubs[9]);
+    CHECK(test, posting_book_without_number(book_test_pubs, post) == NULL);
+    book_test_pubs[9].is_closed = 1;
+    CHECK(test, posting_book_without_number(book_test_pubs, post) == pub->pub_id);
+    pub->mode = POSTING_BOOK_MODE_DESK;
+    CHECK(test, posting_book_without_number(book_test_pubs, post) == NULL);
+    pub->is_closed = 1;
+    CHECK(test, posting_book_online(book_test_pubs, post->post_id) == NULL);
+}
+
 CTEST_SUITE("posting_book",
+            {"the_newest_open_send_without_a_number", t_book_the_newest_open_send_without_a_number},
             {"keeps_a_known_row_and_takes_a_free_one", t_book_keeps_a_known_row_and_takes_a_free_one},
             {"gives_the_oldest_ended_post_away_first", t_book_gives_the_oldest_ended_post_away_first},
             {"gives_the_oldest_failed_send_away_first", t_book_gives_the_oldest_failed_send_away_first},

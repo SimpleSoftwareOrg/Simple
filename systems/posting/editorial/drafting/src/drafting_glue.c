@@ -40,6 +40,9 @@ static void drafting_state_thunk_channel(void *state, const ev_head *head, const
 static void drafting_state_thunk_window(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_planning_window_set event; memcpy(&event, payload, sizeof event); drafting_state_on_window(state, head, &event);
 }
+static void drafting_state_thunk_zone(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_rule_zone_set event; memcpy(&event, payload, sizeof event); drafting_state_on_zone(state, head, &event);
+}
 static void drafting_state_thunk_post_draft(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_post_drafted event; memcpy(&event, payload, sizeof event); uint32_t fixed = sizeof event;
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed}; drafting_state_on_post_draft(state, head, &event, tail);
@@ -128,6 +131,9 @@ static void drafting_thunk_form(const ev_view *view, const ev_head *head, const 
 static void drafting_thunk_zone(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     editorial_rule_zone_set event; memcpy(&event, payload, sizeof event); drafting_on_zone(view, head, &event, out);
 }
+static void drafting_thunk_pub_live(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    editorial_pub_live event; memcpy(&event, payload, sizeof event); drafting_on_pub_live(view, head, &event, out);
+}
 static void drafting_thunk_tick(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     clock_tick event; memcpy(&event, payload, sizeof event); drafting_on_tick(view, head, &event, out);
 }
@@ -198,6 +204,8 @@ static const ev_handler drafting_handlers[] = {
      .entry = &editorial_planning_window_set_entry, .handle = drafting_thunk_window, .emits = drafting_setup_emits, .emit_count = 1},
     {.kind = EDITORIAL_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .handle = drafting_thunk_tick, .emits = drafting_tick_emits, .emit_count = 5},
+    {.kind = EDITORIAL_PUB_LIVE, .least = sizeof(editorial_pub_live), .entry = &editorial_pub_live_entry,
+     .handle = drafting_thunk_pub_live, .emits = drafting_setup_emits, .emit_count = 1},
     {.kind = EDITORIAL_ROUTE_IDS_SET, .least = sizeof(editorial_route_ids_set), .entry = &editorial_route_ids_set_entry,
      .handle = drafting_thunk_ids, .emits = drafting_setup_emits, .emit_count = 1},
     {.kind = EDITORIAL_ROUTE_FORM_SET, .least = sizeof(editorial_route_form_set), .entry = &editorial_route_form_set_entry,
@@ -240,6 +248,8 @@ static const ev_fold drafting_state_folds[] = {
      .entry = &editorial_channel_set_entry, .fold = drafting_state_thunk_channel},
     {.kind = EDITORIAL_PLANNING_WINDOW_SET, .least = sizeof(editorial_planning_window_set),
      .entry = &editorial_planning_window_set_entry, .fold = drafting_state_thunk_window},
+    {.kind = EDITORIAL_RULE_ZONE_SET, .least = sizeof(editorial_rule_zone_set),
+     .entry = &editorial_rule_zone_set_entry, .fold = drafting_state_thunk_zone},
     {.kind = EDITORIAL_POST_DRAFTED, .least = sizeof(editorial_post_drafted),
      .entry = &editorial_post_drafted_entry, .fold = drafting_state_thunk_post_draft},
     {.kind = EDITORIAL_POST_STALE, .least = sizeof(editorial_post_stale),

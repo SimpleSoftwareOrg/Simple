@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "kept_words",
+    srcs = ["src/kept_words.c"],
+    headers = ["kept_words.h"],
+    deps = [
+        "//systems/posting/editorial/answer_words:answer_words",
+        "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/draft_event:draft_event",
+        "//systems/posting/editorial/text_time:text_time",
+        "//systems/posting/shared/posting_zone:posting_zone",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "kept_words_test",
+    srcs = ["tests/kept_words_test.c"],
+    deps = [
+        ":kept_words",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/draft_event:draft_event",
+    ],
+)

@@ -35,6 +35,9 @@ static const char *const life_google_calls[] = {
     "\"action\":\"switch_set\",\"channel\":3,\"enabled\":true,\"old_publisher_stopped\":true",
 };
 
+static const char life_google_no_delete[] =
+    "{\"error\":{\"code\":403,\"message\":\"The caller does not have permission\",\"status\":\"PERMISSION_DENIED\"}}";
+
 club_life_google_far club_life_google;
 
 bool club_life_google_setup(void) {
@@ -107,12 +110,19 @@ uint32_t club_life_google_online(const char *words) {
     return online;
 }
 
+void club_life_google_by_hand(const char *words) {
+    for (uint32_t number = 0; number < life_google_count(); number++) {
+        club_life_google_post *made = &club_life_google.made[number];
+        if (strstr(made->body, words) != NULL) made->gone = true;
+    }
+}
+
 static uint32_t life_google_month_days(uint32_t year, uint32_t month) {
     static const uint8_t days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
     return month == 1u && year % 4u == 0u ? 29u : days[month];
 }
 
-static void life_google_time(int64_t wall_s, char *out, size_t room) {
+void club_life_google_time(int64_t wall_s, char *out, size_t room) {
     int64_t days = wall_s / CLUB_LIFE_DAY_S;
     int64_t second = wall_s % CLUB_LIFE_DAY_S;
     uint32_t year = LIFE_GOOGLE_EPOCH;
@@ -148,7 +158,7 @@ static size_t life_google_one(char *answer, size_t room, uint32_t number) {
     int written;
     if (event == NULL) return 0;
     event += strlen("\"event\":");
-    life_google_time(made->wall_s - (int64_t)club_life_google.behind_s, created, sizeof created);
+    club_life_google_time(made->wall_s - (int64_t)club_life_google.behind_s, created, sizeof created);
     written = snprintf(answer, room, "{\"name\":\"accounts/100001/locations/200002/localPosts/live%u\",\"state\":\"%s\","
                        "\"topicType\":\"EVENT\",\"createTime\":\"%s\",\"event\":%.*s}", (unsigned)number + 1u, made->state,
                        created, life_google_event_length(event), event);
@@ -236,17 +246,32 @@ static bool life_google_named(const https_exchange *call, uint32_t *number) {
     return !club_life_google.made[*number].gone;
 }
 
-static https_outcome life_google_about(const https_exchange *call, https_reply *reply) {
-    uint32_t number = 0;
-    bool known = life_google_named(call, &number);
+static void life_google_count_change(const https_exchange *call) {
     if (life_google_method(call, "PATCH")) club_life_google.edits++;
     else if (life_google_method(call, "DELETE")) club_life_google.deletes++;
     else club_life_google.others++;
+}
+
+static void life_google_change(const https_exchange *call, club_life_google_post *made) {
+    if (life_google_method(call, "PATCH")) life_google_body(made, call->wire->body);
+    if (life_google_method(call, "DELETE")) made->gone = true;
+}
+
+static https_outcome life_google_about(const https_exchange *call, https_reply *reply) {
+    uint32_t number = 0;
+    bool known = life_google_named(call, &number);
+    bool deletes = life_google_method(call, "DELETE");
+    life_google_count_change(call);
     if (!known) return life_google_refuse(call, reply);
-    if (life_google_method(call, "PATCH")) life_google_body(&club_life_google.made[number], call->wire->body);
-    if (!life_google_method(call, "DELETE")) return life_google_show(call, reply, number);
-    club_life_google.made[number].gone = true;
-    return life_google_give(call, reply, "{}");
+    if (club_life_google.refuse_deletes && deletes) return life_google_say(call, reply, 403, life_google_no_delete);
+    life_google_change(call, &club_life_google.made[number]);
+    if (club_life_google.lose_changes > 0u && !life_google_method(call, "GET")) {
+        club_life_google.lose_changes--;
+        reply->exchanged = 1u;
+        return HTTPS_TIMEOUT;
+    }
+    if (deletes) return life_google_give(call, reply, "{}");
+    return life_google_show(call, reply, number);
 }
 
 https_outcome club_life_google_answer(const https_exchange *call, https_reply *reply) {

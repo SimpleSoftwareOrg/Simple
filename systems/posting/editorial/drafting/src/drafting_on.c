@@ -96,8 +96,10 @@ static bool emit_draft_req(drafting_emit_ctx *ctx, const drafting_event *event,
 void drafting_ask_stale(drafting_emit_ctx *ctx, const drafting_post *post, uint8_t reason) {
     editorial_stale_wanted req = {.cause_event_seq = ctx->seq, .revision = post->revision,
                                   .reason = reason, .actor = EDITORIAL_ORIGIN_SYSTEM};
-    if (ctx->in_tick && ctx->stales >= DRAFTING_CHECK_BATCH_MAX) ctx->need_wake = true;
-    if (ctx->stales >= (ctx->in_tick ? DRAFTING_CHECK_BATCH_MAX : DRAFTING_ACTION_BATCH_MAX)) return;
+    if (ctx->stales >= (ctx->in_tick ? DRAFTING_CHECK_BATCH_MAX : DRAFTING_ACTION_BATCH_MAX)) {
+        ctx->need_wake = true;
+        return;
+    }
     memcpy(req.post_id, post->post_id, EDITORIAL_ID_BYTES);
     if (drafting_emit_stale(ctx->out, &req)) ctx->stales += 1u;
 }
@@ -113,7 +115,7 @@ static void emit_withdraw(drafting_emit_ctx *ctx, const drafting_post *post, uin
     if (note_len > 0) memcpy(slot, note, note_len);
     ev_commit(ctx->out); ctx->withdraws += 1u;
 }
-static void emit_attention(drafting_emit_ctx *ctx, const drafting_pub *pub, uint8_t reason) {
+void drafting_ask_attention(drafting_emit_ctx *ctx, const drafting_pub *pub, uint8_t reason) {
     editorial_pub_attention req = {.revision = pub->revision, .channel = pub->channel, .reason = reason};
     if (reason < 1u || reason > EDITORIAL_ATTENTION_ADDRESS_CHANGED || ctx->attentions >= DRAFTING_ACTION_BATCH_MAX) return;
     if ((pub->attention_mask & DRAFTING_ATTENTION_BITS[reason]) != 0) return;
@@ -135,7 +137,7 @@ static void sync_story_attention(drafting_emit_ctx *ctx, const drafting_post *po
     if (!publications_key(post->post_id, post->revision, post->channel, attention.pub_id)) return;
     slot = drafting_find_pub_slot(ctx->state, attention.pub_id);
     if (slot.found) attention = ctx->state->pubs[slot.index];
-    emit_attention(ctx, &attention, EDITORIAL_ATTENTION_EVENT_CHANGED);
+    drafting_ask_attention(ctx, &attention, EDITORIAL_ATTENTION_EVENT_CHANGED);
 }
 
 static void sync_story_change(drafting_emit_ctx *ctx, const drafting_post *post) {
@@ -193,7 +195,7 @@ static void sync_unsent_post(drafting_emit_ctx *ctx, const drafting_event *event
 
 static void sync_existing_post(drafting_emit_ctx *ctx, const drafting_event *event,
                                const drafting_route *route, const drafting_post *post) {
-    if (!source_changed(ctx, event, route, post)) return;
+    if (post->state == EDITORIAL_POST_WITHDRAWN_STATE || !source_changed(ctx, event, route, post)) return;
     if (posting_content_route_story_of(ctx->content, route->route_id, route->channel) != 0u) {
         sync_story_change(ctx, post);
         return;
@@ -238,7 +240,7 @@ void drafting_notify_live(drafting_emit_ctx *ctx, const uint8_t post_id[EDITORIA
     for (size_t pub_index = 0; pub_index < DRAFTING_PUBS_CAP; pub_index++) {
         const drafting_pub *pub = &ctx->state->pubs[pub_index];
         if (pub->used == 0 || pub->state != EDITORIAL_PUB_LIVE_STATE) continue;
-        if (memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) == 0) emit_attention(ctx, pub, reason);
+        if (memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) == 0) drafting_ask_attention(ctx, pub, reason);
     }
 }
 
@@ -360,8 +362,12 @@ void drafting_on_channel(const ev_view *view, const ev_head *head, const editori
     init_ctx(&ctx, view, head, out);
     if (ctx.state == NULL || ctx.room == NULL || !drafting_valid_channel_event(event, read_tail(view))) return;
     channel = (drafting_channel){.channel = event->channel, .mode = event->mode, .enabled = event->enabled, .used = 1u};
-    if (event->enabled == 0) stale_unmatched_drafts(&ctx, NULL, &channel);
-    else emit_wake_config(&ctx);
+    if (event->enabled == 0) {
+        stale_unmatched_drafts(&ctx, NULL, &channel);
+        emit_check_step(&ctx, NULL);
+    } else {
+        emit_wake_config(&ctx);
+    }
 }
 static void refresh_unsent(drafting_emit_ctx *ctx, const drafting_event *event, const drafting_route *route) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
@@ -401,6 +407,13 @@ void drafting_on_zone(const ev_view *view, const ev_head *head, const editorial_
     refresh_drafts(&ctx, 0);
     emit_wake_config(&ctx);
 }
+void drafting_on_pub_live(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out) {
+    drafting_emit_ctx ctx;
+    init_ctx(&ctx, view, head, out);
+    if (ctx.state == NULL || !drafting_was_overtaken(&ctx, event->pub_id)) return;
+    ctx.need_wake = true;
+    emit_wake_step(&ctx);
+}
 static void look_after_setup(const ev_view *view, const ev_head *head, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
     if (ctx.state != NULL && ctx.room != NULL) emit_check_step(&ctx, NULL);
@@ -439,6 +452,8 @@ void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick
     ctx.in_tick = true;
     refresh_drafts(&ctx, 0);
     drafting_check_approvals(&ctx);
+    drafting_ask_marked(&ctx);
+    drafting_tell_overtaken(&ctx);
     need = ctx.need_wake ? (clockwake_need){.seconds = 1u, .data_time = false}
                          : (clockwake_need){.seconds = drafting_next_window_wait(ctx.state, ctx.now_utc), .data_time = true};
     if (need.seconds == 0 && drafting_any_route_on(ctx.state)) need.seconds = CLOCKWAKE_DATA_MAX_S;

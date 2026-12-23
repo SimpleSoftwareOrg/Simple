@@ -43,7 +43,9 @@ typedef struct chan_watch_parsed_done {
     uint8_t action;
     uint8_t remote_bytes;
     uint8_t absent_count;
-    uint8_t reserved[3];
+    uint8_t answered;
+    uint8_t blind;
+    uint8_t reserved;
     char remote_id[CHANNELS_DONE_REMOTE_ID_MAX];
 } chan_watch_parsed_done;
 
@@ -84,6 +86,7 @@ void chan_watch_book_on_rejected_after(chan_watch_book *book, const ev_head *hea
 void chan_watch_book_on_alert(chan_watch_book *book, const ev_head *head, const channels_alert *event);
 void chan_watch_book_on_channels_started(chan_watch_book *book, const ev_head *head, const channels_started *event);
 void chan_watch_book_on_channels_ended(chan_watch_book *book, const ev_head *head, const channels_ended *event);
+bool chan_watch_free_reactor(chan_watch_book *book, const outcall_done *event);
 void chan_watch_book_on_outcall_done(chan_watch_book *book, const ev_head *head, const outcall_done *event);
 void chan_watch_book_on_clock_tick(chan_watch_book *book, const ev_head *head, const clock_tick *event);
 void chan_watch_book_on_clock_wake(chan_watch_book *book, const ev_head *head, const clock_wake *event);

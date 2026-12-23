@@ -7,11 +7,13 @@ static const char *way_to_correct(const approval_words_case *item) {
     if (item->found->can_edit == 0) {
         return " To correct it, change it by hand in the channel, or call withdraw, then edit, approve and schedule to send a new one.";
     }
-    if (item->state == EDITORIAL_POST_DRAFT) return " To correct it, approve this new text.";
+    if (item->state == EDITORIAL_POST_DRAFT) {
+        return item->is_typed != 0 ? " To correct it, approve this new text, then change the message there by hand." : " To correct it, approve this new text.";
+    }
     if (item->state == EDITORIAL_POST_APPROVED_STATE || item->state == EDITORIAL_POST_SCHEDULED_STATE) {
         return " To correct it, call withdraw, then edit, approve and schedule: it goes out as a new post.";
     }
-    return " To correct it, call edit, then approve.";
+    return item->is_typed != 0 ? " To correct it, call edit, then approve, then change the message there by hand." : " To correct it, call edit, then approve.";
 }
 
 void approval_words_online(posting_view_buf *buf, const approval_words_case *item) {
@@ -19,7 +21,9 @@ void approval_words_online(posting_view_buf *buf, const approval_words_case *ite
         posting_view_buf_cstr(buf, " If it should not stay online, call withdraw to take it down.");
         return;
     }
-    posting_view_buf_cstr(buf, " Nothing has to be done unless the text online is wrong.");
+    posting_view_buf_cstr(buf, item->why == POSTING_APPROVAL_EVENT_MOVED
+                                   ? " If the text online names the old time, it is wrong now."
+                                   : " Nothing has to be done unless the text online is wrong.");
     posting_view_buf_cstr(buf, way_to_correct(item));
 }
 
@@ -30,7 +34,7 @@ static const char *new_picture_way(const posting_content_approval *found) {
 void approval_words_picture_stays(posting_view_buf *buf, const posting_content_state *content,
                                   const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_content_approval found;
-    if (!posting_content_approval_of(content, post_id, &found) || found.edits_live == 0) return;
+    if (!posting_content_approval_of(content, post_id, &found) || found.edits_live == 0 || found.without_number != 0) return;
     if (found.live_picture == 0 && found.picture_count == 0) return;
     posting_view_buf_cstr(buf, "picture: stays as it is online");
     if (found.live_picture == 0) posting_view_buf_cstr(buf, " (none)");
@@ -100,4 +104,30 @@ uint8_t approval_words_picture_form(const posting_content_state *content, const 
 
 const char *approval_words_picture_refused(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     return posting_picture_form_words(approval_words_picture_form(content, post_id));
+}
+
+static const char *way_to_a_new_text(const approval_words_post *post, bool is_live) {
+    const editorial_channel_desc *desc = &post->content->channels[post->channel - 1u].desc;
+    uint16_t flags = desc->mode == EDITORIAL_MODE_API ? desc->flags : 0u;
+    if (!is_live) return "Not changed: this post is approved. To change it, call withdraw, then edit, approve and schedule.";
+    if ((flags & EDITORIAL_CHAN_CAN_DELETE) != 0) {
+        return "Not changed: this post is live. To correct it, call withdraw, which takes it down, then edit, approve and schedule:"
+               " it goes out as a new post.";
+    }
+    if ((flags & EDITORIAL_CHAN_CAN_EDIT) != 0) {
+        return "Not changed: this post is live. To correct it, call withdraw, then edit and approve: the post online gets the new text.";
+    }
+    return "Not changed: this post is live, and Simple cannot change or delete it on this channel. Remove it there by hand, call"
+           " withdraw, then edit, approve and schedule: it goes out as a new post.";
+}
+
+bool approval_words_closed_for_edit(posting_view_buf *buf, const approval_words_post *post) {
+    posting_content_approval found;
+    bool is_live;
+    if (post->state != EDITORIAL_POST_APPROVED_STATE && post->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
+    if (post->content == NULL || post->channel < 1u || post->channel > POSTING_CONTENT_CHANNELS_CAP) return false;
+    if (!posting_content_approval_of(post->content, post->post_id, &found)) return false;
+    is_live = found.is_live != 0 || found.older_live != 0;
+    posting_view_buf_cstr(buf, way_to_a_new_text(post, is_live));
+    return true;
 }

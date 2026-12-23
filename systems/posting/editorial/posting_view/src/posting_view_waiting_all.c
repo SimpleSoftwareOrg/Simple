@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/answer_words/answer_words.h"
+#include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
@@ -43,6 +44,7 @@ static void scan_alerts(const posting_view_facts *facts, uint8_t kind, posting_g
 static const posting_view_group WAIT_GROUPS[] = {
     {{"pictures_missing", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_PICTURES, {0}},
     {{"drafts", "approve", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_DRAFTS, {0}},
+    {{"edited_texts_kept", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_KEPT, {0}},
     {{"stale", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_STALE, {0}},
     {{"held_batches", "approve", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_HELD, {0}},
     {{"publications_wait", NULL, POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_WAITS, {0}},
@@ -65,7 +67,7 @@ static const posting_view_group ALERT_GROUPS[] = {
 
 static void put_group(posting_view_buf *buf, const posting_view_ctx *ctx, posting_group *group, posting_group_line line) {
     const uint8_t *pub_id = NULL;
-    if (line.arg == POSTING_ALERT_ARG_POST && group->count > 0) pub_id = posting_content_unclear_pub(ctx->facts.content, group->subject, 0u);
+    if (line.arg == POSTING_ALERT_ARG_POST && group->count > 0) pub_id = lost_words_settle(ctx->facts.content, group->subject).pub_id;
     if (pub_id != NULL) {
         line.action = "resolve";
         line.arg = POSTING_ALERT_ARG_PUB;

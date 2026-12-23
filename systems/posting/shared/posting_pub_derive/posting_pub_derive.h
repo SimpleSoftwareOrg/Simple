@@ -65,6 +65,8 @@ typedef struct publications_record {
     uint8_t reason;
     uint8_t checks_done;
     uint8_t offer;
+    uint8_t is_number_typed;
+    uint8_t reserved[7];
 } publications_record;
 
 typedef struct publications_channel {

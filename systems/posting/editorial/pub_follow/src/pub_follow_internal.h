@@ -29,6 +29,7 @@ const rules_state *pub_follow_read_rules(const ev_view *view);
 const week_batch_state *pub_follow_read_week_batch(const ev_view *view);
 const pub_follow_state *pub_follow_read_follow(const ev_view *view);
 
+bool pub_follow_is_found(const pub_follow_state *state, const editorial_pub_live *event);
 bool pub_follow_emit_post_stale(ev_out *out, const editorial_post_stale *event);
 unsigned char *pub_follow_emit_edit(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 bool pub_follow_emit_pub_due(ev_out *out, const editorial_pub_due *event);
@@ -75,10 +76,11 @@ void pub_follow_on_clock_tick(const ev_view *view, const ev_head *head, const cl
 void pub_follow_on_post_withdrawn(const ev_view *view, const ev_head *head, const editorial_post_withdrawn *event,
                                   ev_out *out);
 void pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *event, const posts_entry *post, ev_out *out);
-void pub_follow_tell_late(const ev_view *view, const editorial_pub_live *event, ev_out *out);
+void pub_follow_tell_late(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out);
 void pub_follow_on_pub_live(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out);
 void pub_follow_on_chan_ended(const ev_view *view, const ev_head *head, const channels_ended *event, ev_out *out);
 void pub_follow_offer_again(const ev_view *view, uint8_t channel, ev_out *out);
 bool pub_follow_left_to_person(const pub_follow_action *action);
+void pub_follow_give_up_change(ev_out *out, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel, const char *words);
 
 #endif

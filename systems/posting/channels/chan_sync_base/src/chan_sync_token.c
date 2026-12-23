@@ -39,3 +39,7 @@ bool chan_sync_refresh_flying(const chan_sync_book *book) {
     static const uint8_t no_pub[CHANNELS_ID_BYTES] = {0};
     return chan_sync_find_by_pub(book, no_pub) < CHAN_SYNC_QUEUE_CAP;
 }
+
+bool chan_sync_look_asks(const chan_sync_channel *chan) {
+    return chan_sync_takes_token(chan->service) && chan->refresh_pending == CHAN_SYNC_REFRESH_FOR_LOOK;
+}

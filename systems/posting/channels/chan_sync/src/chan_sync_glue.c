@@ -170,6 +170,12 @@ static void chan_sync_book_thunk_missed_limit(void *state, const ev_head *head, 
     chan_sync_book_on_missed_limit(state, head, &event);
 }
 
+static void chan_sync_book_thunk_outcall_done(void *state, const ev_head *head, const unsigned char *payload) {
+    outcall_done event;
+    memcpy(&event, payload, sizeof event);
+    chan_sync_book_on_outcall_done(state, head, &event);
+}
+
 static const ev_entry *const chan_sync_slots[] = {
     &editorial_pub_due_entry,
     &editorial_channel_desc_entry,
@@ -231,6 +237,8 @@ static const ev_handler chan_sync_handlers[] = {
 };
 
 static const ev_fold chan_sync_book_folds[] = {
+    {.kind = CHANNELS_OUTCALL_DONE, .least = sizeof(outcall_done),
+     .entry = &outcall_done_entry, .fold = chan_sync_book_thunk_outcall_done},
     {.kind = CHANNELS_SWITCH_SET, .least = sizeof(channels_switch_set),
      .entry = &channels_switch_set_entry, .fold = chan_sync_book_thunk_switch_set},
     {.kind = CHANNELS_STARTED, .least = sizeof(channels_started),

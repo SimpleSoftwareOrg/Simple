@@ -43,6 +43,8 @@ enum {
 
 enum { DRAFTING_TOUCH_EDITED = 1, DRAFTING_TOUCH_APPROVED = 2 };
 
+enum { DRAFTING_MARK_ZONE = 1, DRAFTING_MARK_OFF = 2, DRAFTING_MARK_OVERTAKEN = 4 };
+
 typedef posting_route_row drafting_route;
 
 typedef struct drafting_channel {
@@ -70,7 +72,9 @@ typedef struct drafting_post {
     uint8_t used;
     uint8_t event_known;
     uint8_t touched;
-    uint8_t reserved[3];
+    uint8_t changed;
+    uint8_t marked;
+    uint8_t reserved;
 } drafting_post;
 
 typedef struct drafting_pub {

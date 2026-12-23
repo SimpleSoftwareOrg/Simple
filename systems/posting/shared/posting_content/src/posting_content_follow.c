@@ -14,20 +14,26 @@ static uint8_t picture_online(const posting_content_state *state, const editoria
     return slot == PC_NO_SLOT ? 0 : state->posts[slot].live_picture;
 }
 
-static bool newer_is_live(const posting_content_state *state, const editorial_pub_follow_op *event) {
-    for (uint32_t index = 0; index < POSTING_CONTENT_PUBS_CAP; index++) {
-        const posting_content_pub *pub = &state->pubs[index];
-        if (pub->used == 0 || pub->state != EDITORIAL_PUB_LIVE_STATE || pub->revision <= event->revision) continue;
-        if (memcmp(pub->post_id, event->post_id, EDITORIAL_ID_BYTES) == 0) return true;
-    }
-    return false;
+static void take_offline(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision) {
+    const posting_content_pub *online = posting_book_online(state->pubs, post_id);
+    uint32_t slot = pc_find_post(state, post_id);
+    if (slot == PC_NO_SLOT || (online != NULL && online->revision > revision)) return;
+    state->posts[slot].is_live = 0;
+    state->posts[slot].older_live = 0;
 }
 
 static void note_deletion(posting_content_state *state, const editorial_pub_follow_op *event) {
-    uint32_t slot = pc_find_post(state, event->post_id);
-    if (event->operation != EDITORIAL_FOLLOW_OP_DELETE || slot == PC_NO_SLOT || newer_is_live(state, event)) return;
-    state->posts[slot].is_live = 0;
-    state->posts[slot].older_live = 0;
+    if (event->operation == EDITORIAL_FOLLOW_OP_DELETE) take_offline(state, event->post_id, event->revision);
+}
+
+void posting_content_book_on_closed(void *raw, const ev_head *head, const editorial_pub_follow_closed *event) {
+    posting_content_state *state = raw;
+    uint32_t slot;
+    (void)head;
+    if (event->reason != EDITORIAL_FOLLOW_CLOSED_WITHDRAWN) return;
+    slot = pc_find_pub(state, event->pub_id);
+    if (slot != PC_NO_SLOT) state->pubs[slot].is_closed = 1;
+    take_offline(state, event->post_id, slot == PC_NO_SLOT ? 0 : state->pubs[slot].revision);
 }
 
 void posting_content_book_on_follow(void *raw, const ev_head *head, const editorial_pub_follow_op *event, ev_bytes tail) {

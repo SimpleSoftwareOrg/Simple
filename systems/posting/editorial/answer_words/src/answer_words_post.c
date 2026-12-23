@@ -74,18 +74,51 @@ void answer_words_no_draft(posting_view_buf *buf, uint8_t channel, const char la
     if (buf->overflow) buf->used = mark;
 }
 
-void answer_words_kept(posting_view_buf *buf, uint8_t stale_reason) {
-    posting_view_buf_cstr(buf, "kept: a person edited this text. Since then ");
-    posting_view_buf_cstr(buf, stale_reason == EDITORIAL_STALE_RULE_CHANGED
-                                   ? "the form of the channel or the time zone"
-                                   : "the event, a picture or a setting");
-    posting_view_buf_cstr(buf, " changed. The text was not replaced, and it needs a new approval.\n"
-                               "To take the new text, call edit with new_text. To keep the edited one, call edit with the text"
-                               " at the end. Then approve.\n");
+void answer_words_kept(posting_view_buf *buf) {
+    posting_view_buf_cstr(buf, "kept: a person wrote this text, so it was not replaced. Changed since: ");
+}
+
+void answer_words_cause(posting_view_buf *buf, uint8_t stale_reason) {
+    posting_view_buf_cstr(buf, stale_reason == EDITORIAL_STALE_RULE_CHANGED ? "the channel's form or the time zone"
+                                                                             : "the event, a picture or a setting");
+}
+
+void answer_words_facts(posting_view_buf *buf, uint8_t changed, bool is_first) {
+    static const struct answer_words_fact {
+        uint8_t bit;
+        const char *words;
+    } facts[] = {{DRAFT_EVENT_CHANGED_CORE, "the start or the end"}, {DRAFT_EVENT_CHANGED_NAME, "the title"},
+                 {DRAFT_EVENT_CHANGED_PAGE, "the page name"},         {DRAFT_EVENT_CHANGED_TEXTS, "the texts"},
+                 {DRAFT_EVENT_CHANGED_PRICES, "the tickets"},         {DRAFT_EVENT_CHANGED_PICTURES, "the pictures"}};
+    bool first = is_first;
+    for (size_t index = 0; index < sizeof facts / sizeof facts[0]; index++) {
+        if ((changed & facts[index].bit) == 0) continue;
+        if (!first) posting_view_buf_cstr(buf, "; ");
+        posting_view_buf_cstr(buf, facts[index].words);
+        first = false;
+    }
+}
+
+static void put_new_time_choice(posting_view_buf *buf, uint32_t places) {
+    posting_view_buf_cstr(buf, " edited_text_new_time is their text with the new time (changed in ");
+    posting_view_buf_u64(buf, places);
+    posting_view_buf_cstr(buf, places == 1u ? " place);" : " places);");
+}
+
+void answer_words_choose(posting_view_buf *buf, const answer_words_choice *choice) {
+    posting_view_buf_cstr(buf, "choose: ask the person for one text, call edit with it, then approve.");
+    if (choice->places > 0) put_new_time_choice(buf, choice->places);
+    posting_view_buf_cstr(buf, " new_text is written by Simple; text is theirs, unchanged.\n");
+    if (choice->is_moved != 0 && choice->places == 0) {
+        posting_view_buf_cstr(buf, "check: the edited text does not name the old start in numbers.\n");
+    }
+    if (choice->is_new_day != 0) {
+        posting_view_buf_cstr(buf, "check: the day changed; look for weekdays and months written as words.\n");
+    }
 }
 
 static void put_marked_lines(posting_view_buf *buf, core_str_t text) {
-    posting_view_buf_cstr(buf, "new_text (without the \"| \" before each line):\n| ");
+    posting_view_buf_cstr(buf, " (without the \"| \" before each line):\n| ");
     for (size_t idx = 0; idx < text.len; idx++) {
         char shown = show_text_byte(text.ptr[idx]);
         posting_view_buf_raw(buf, &shown, 1u);
@@ -94,17 +127,27 @@ static void put_marked_lines(posting_view_buf *buf, core_str_t text) {
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
-void answer_words_new_text(posting_view_buf *buf, core_str_t text, size_t keep_free) {
-    size_t mark = buf->used;
+static void put_beside(posting_view_buf *buf, const char *label, core_str_t text, size_t keep_free) {
+    size_t mark;
     size_t cap = buf->cap;
+    posting_view_buf_cstr(buf, label);
     if (buf->overflow) return;
+    mark = buf->used;
     buf->cap = cap > keep_free ? cap - keep_free : 0u;
     if (buf->cap > mark) put_marked_lines(buf, text);
     buf->cap = cap;
     if (!buf->overflow && buf->used > mark) return;
     buf->used = mark;
     buf->overflow = false;
-    posting_view_buf_cstr(buf, "new_text: too long to show beside this one.\n");
+    posting_view_buf_cstr(buf, ": too long to show beside this one.\n");
+}
+
+void answer_words_new_text(posting_view_buf *buf, core_str_t text, size_t keep_free) {
+    put_beside(buf, "new_text", text, keep_free);
+}
+
+void answer_words_new_time(posting_view_buf *buf, core_str_t text, size_t keep_free) {
+    put_beside(buf, "edited_text_new_time", text, keep_free);
 }
 
 void answer_words_no_new_text(posting_view_buf *buf, draft_form_status status) {

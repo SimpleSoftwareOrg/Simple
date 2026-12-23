@@ -26,8 +26,18 @@ typedef enum resolve_words_no {
     RESOLVE_WORDS_NO_COMPARE = 14,
     RESOLVE_WORDS_NO_KNOWN = 15,
     RESOLVE_WORDS_NO_REFUSED = 16,
-    RESOLVE_WORDS_NO_MAX = 16
+    RESOLVE_WORDS_NO_ONLY_NUMBER = 17,
+    RESOLVE_WORDS_NO_NEW_TEXT = 18,
+    RESOLVE_WORDS_NO_WITHDRAWN_LIVE = 19,
+    RESOLVE_WORDS_NO_TYPED = 20,
+    RESOLVE_WORDS_NO_MAX = 20
 } resolve_words_no;
+
+typedef enum resolve_words_next {
+    RESOLVE_WORDS_NEXT_NONE = 0,
+    RESOLVE_WORDS_NEXT_APPROVE = 1,
+    RESOLVE_WORDS_NEXT_EDIT = 2
+} resolve_words_next;
 
 typedef struct resolve_words_case {
     const uint8_t *pub_id;
@@ -44,6 +54,9 @@ typedef struct resolve_words_case {
     uint8_t is_moved;
     uint8_t is_refused;
     uint8_t is_changed;
+    uint8_t next;
+    uint8_t is_typed;
+    uint8_t reserved[6];
 } resolve_words_case;
 
 typedef struct resolve_words_deletion {
@@ -53,6 +66,8 @@ typedef struct resolve_words_deletion {
     uint8_t is_asked;
     uint8_t is_moved;
     uint8_t is_left;
+    uint8_t is_typed;
+    uint8_t is_never;
     uint8_t is_closed;
 } resolve_words_deletion;
 
@@ -61,11 +76,17 @@ void resolve_words_blocked(posting_view_buf *buf, const char *lead, const uint8_
 void resolve_words_change_lost(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void resolve_words_deletion_lost(posting_view_buf *buf);
 void resolve_words_put_deletion(posting_view_buf *buf, const resolve_words_deletion *told);
+void resolve_words_typed_number_edit(posting_view_buf *buf);
+void resolve_words_typed_number_left(posting_view_buf *buf);
 void resolve_words_look(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_ask(posting_view_buf *buf, const resolve_words_case *item);
+void resolve_words_ask_number(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_online(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_again(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_left(posting_view_buf *buf, const resolve_words_case *item);
+void resolve_words_gone(posting_view_buf *buf, const resolve_words_case *item);
+void resolve_words_two_online(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+void resolve_words_old_gone(posting_view_buf *buf);
 void resolve_words_close_first(posting_view_buf *buf);
 void resolve_words_give_up(posting_view_buf *buf);
 void resolve_words_refuse(posting_view_buf *buf, resolve_words_no why);

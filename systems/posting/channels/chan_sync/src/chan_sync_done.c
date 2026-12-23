@@ -425,23 +425,27 @@ static void dispatch_done(const ev_view *view, chan_sync_done_ctx *ctx) {
     else handle_publish_done(ctx);
 }
 
+static bool take_other_done(chan_sync_after *after, const outcall_done *event, ev_out *out) {
+    uint8_t quota_channel = find_quota_channel(&after->book, event);
+    if (quota_channel != 0) {
+        chan_sync_quota_on_done(after, event, quota_channel, out);
+    } else if (find_flying_for_done(&after->book, event) == CHAN_SYNC_QUEUE_CAP) {
+        chan_sync_book_on_outcall_done(&after->book, &after->head, event);
+    } else {
+        return false;
+    }
+    return true;
+}
+
 void chan_sync_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
     chan_sync_done_ctx ctx;
-    uint32_t index;
-    uint8_t quota_channel;
     ctx.after = chan_sync_begin(view, head, out);
     if (ctx.after == NULL || event->call == 0 || event->service < 1 || event->service > CHANNELS_SERVICES_MAX) return;
-    quota_channel = find_quota_channel(&ctx.after->book, event);
-    if (quota_channel != 0) {
-        chan_sync_quota_on_done(ctx.after, event, quota_channel, out);
-        chan_sync_wake_after_step(out);
-        return;
+    if (!take_other_done(ctx.after, event, out)) {
+        ctx.item = ctx.after->book.items[find_flying_for_done(&ctx.after->book, event)];
+        ctx.event = event;
+        ctx.out = out;
+        dispatch_done(view, &ctx);
     }
-    index = find_flying_for_done(&ctx.after->book, event);
-    if (index == CHAN_SYNC_QUEUE_CAP) return;
-    ctx.item = ctx.after->book.items[index];
-    ctx.event = event;
-    ctx.out = out;
-    dispatch_done(view, &ctx);
     chan_sync_wake_after_step(out);
 }
