@@ -19,6 +19,7 @@ c_library(
         "//lib/fmt/jw:jw",
         "//lib/fmt/url:url",
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/shared/posting_picture_form:posting_picture_form",
     ],
     exported_deps = [
         "//lib/base/core:core",

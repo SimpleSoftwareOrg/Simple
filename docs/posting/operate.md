@@ -123,6 +123,7 @@ Do steps 1 through 10 in order.
    Example form: `{"kind":"route_form","route_id":1,"channel":1,"parts":["title","date"],"date_style":"short","image_max":1,`
    `"variants":["square"]}`. `{"kind":"route_form","route_id":1,"channel":1,"enabled":false}` removes it.
    `image_form` sets the picture prefix of a channel: `{"kind":"image_form","channel":1,"prefix":"as=jpeg/"}`; `""` clears it.
+   Viber looks at the ending of the address, and a prefix does not change it: give Viber finished `.jpg` or `.jpeg` pictures.
    Example story: `{"kind":"route_story","route_id":1,"channel":1,"story":true}`; `route_id` belongs to this kind only.
    Set `zone` before `slot_set` (offsets `-64800..64800`; equal offsets with months `0/0` for a fixed zone).
    Example zone: `{"kind":"zone","std_offset_s":7200,"dst_offset_s":10800,"dst_start_month":3,"dst_start_hour_utc":1,`
@@ -405,7 +406,8 @@ cancelled or removed while the post is being sent.
 
 `approve`, `approve_period` and `schedule` refuse a post with fewer pictures than its channel needs and name both numbers.
 They also refuse a post with more pictures than its channel sends in one post (Instagram 10, a story 1, the others 1), and a
-post with a picture that has no address under the picture base. A post never goes out with fewer pictures than approved.
+post with a picture that has no address under the picture base. For Viber they refuse a picture whose address does not end in
+`.jpg` or `.jpeg`, and `show` names it before the approval. A post never goes out with fewer pictures than approved.
 
 ### Long lists
 
@@ -834,6 +836,8 @@ HTTP answer and nothing is stored.
 | `Refused: no picture folder is set; ...` | `compose` with `image_url` before `image_base` is set | The owner sets it with `posting_setup` |
 | `Refused: this address is not inside the picture folder; ...` | `image_url` elsewhere | Put the picture in the folder |
 | `Refused: image_url must ...` | Wrong scheme, length, ending or character | Give the plain address of the file |
+| `Not approved: this channel takes only pictures whose address ends in .jpg or .jpeg, ...` | Viber, and the calendar picture is another kind; a prefix does not help | Give the event a `.jpg` or `.jpeg` picture, or name another picture with `edit`; then approve |
+| `Not approved: this channel takes only JPEG pictures, and its setting media_formats leaves JPEG out.` | Viber with `media_formats` 2, 4 or 6 | The owner sets `media_formats` to 1 |
 | `Refused: this channel takes only .jpg or .jpeg pictures; ...` | `.png` for a JPEG-only channel | Save it as JPEG |
 | `Refused: the text has <n> characters; with a picture ...` | Caption too long | Shorten the text or leave out the picture |
 | `Nothing was changed: ...` | New picture for a post that is live, going out, closed, or already has it | Read the sentence |

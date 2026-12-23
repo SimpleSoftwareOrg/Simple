@@ -31,8 +31,8 @@ Subsystems and shared instances in `posting_system`:
 - `foreign` — 13-entry `posting.foreign` catalog: 7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, and
   4 Venue `people` facts.
 - shared packages — `posting_approval`, `posting_content`, `posting_desk_json`, `posting_halt`, `posting_keys`, `posting_media`,
-  `posting_missed`, `posting_phase`, `posting_renew`, `posting_pictures`, `posting_pub_derive`, `posting_pub_rules`,
-  `posting_roles`, `posting_route`, `posting_stops`, `posting_utf8`, `posting_zone`.
+  `posting_missed`, `posting_phase`, `posting_picture_form`, `posting_renew`, `posting_pictures`, `posting_pub_derive`,
+  `posting_pub_rules`, `posting_roles`, `posting_route`, `posting_stops`, `posting_utf8`, `posting_zone`.
 
 ## Built so far
 
@@ -52,8 +52,8 @@ Subsystems and shared instances in `posting_system`:
   `telegram`, `viber`, `gbp`, `facebook`, and `instagram`.
 - `assist` modules — `desk_jobs`, `manual`, `manual_ask`, `desk_ask`, `desk_setup`, and helper `posting_content_desk`.
 - shared modules — `posting_approval`, `posting_content`, `posting_desk_json`, `posting_halt`, `posting_media`, `posting_missed`,
-  `posting_phase`, `posting_renew`, `posting_pictures`, `posting_pub_derive`, `posting_pub_rules`, `posting_roles`,
-  `posting_route`, `posting_stops`, and `posting_utf8`.
+  `posting_phase`, `posting_picture_form`, `posting_renew`, `posting_pictures`, `posting_pub_derive`, `posting_pub_rules`,
+  `posting_roles`, `posting_route`, `posting_stops`, and `posting_utf8`.
 - `editorial/posting_setup`, `channels/chan_setup`, and `assist/desk_setup` — owner-only setup actions for settings
   entries, with active-owner checks via `people.owners_seeded`, fold-bound validation, and audit logs.
 - `editorial/pub_follow` — live-post follow state and reactions: approval of a later revision with a live old

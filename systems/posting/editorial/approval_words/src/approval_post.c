@@ -8,6 +8,10 @@ static bool look_up(const approval_words_post *post, posting_content_approval *f
         *found = (posting_content_approval){0};
         return false;
     }
+    if (found->edits_live == 0 && found->is_live == 0 && found->pictures_why == POSTING_APPROVAL_OK &&
+        approval_words_picture_refused(post->content, post->post_id) != NULL) {
+        found->pictures_why = APPROVAL_WORDS_PICTURE_FORM;
+    }
     return found->revision == post->revision;
 }
 
@@ -60,6 +64,7 @@ static approval_words_case case_of(const approval_words_post *post, posting_cont
     approval_words_case item = {.content = post->content, .found = found, .why = APPROVAL_WORDS_NOT_HELD, .state = post->state};
     if (look_up(post, found)) item.why = post_why(post, found);
     item.composed = composed_with_one_picture(post);
+    item.form = approval_words_picture_form(post->content, post->post_id);
     item.too_long = approval_words_picture_too_long(post->content, post->post_id) ? 1u : 0u;
     return item;
 }
