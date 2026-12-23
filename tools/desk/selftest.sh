@@ -200,7 +200,7 @@ passed "start.sh refuses a folder with other files"
 echo "== a start that is broken off"
 "$here/start.sh" --key "$work/key" --run "$run" "${options[@]}" 8>&- > /dev/null 2>&1 &
 starting=$!
-for _ in {1..100}; do [ -s "$run/qemu.pid" ] && break; sleep 0.05; done
+for _ in {1..1200}; do [ -s "$run/qemu.pid" ] || ! kill -0 $starting 2> /dev/null && break; sleep 0.05; done # on a busy host the image's hash alone takes seconds
 [ -s "$run/qemu.pid" ] || wrong "the start did not get as far as the guest"
 kill $starting
 wait $starting && wrong "a start that was broken off reports success"

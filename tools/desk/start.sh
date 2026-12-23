@@ -49,7 +49,8 @@ cp "$hosts" "$run/hosts"
 desk_write_policy "$run/hosts" "$here/guest/policy.json" "$run/config/policy.json"
 desk_write_page "$page" "$run/config"
 # One of these for each connection of the guest. After one side has finished the other may go on for 5 minutes, as in the filter.
-outside="socat -t 300 - UNIX-CONNECT:$out"
+# shut-down: socat's "-" would not tell the guest that the filter's side has ended.
+outside="socat -t 300 FD:0,,shut-down UNIX-CONNECT:$out"
 
 # Until the guest is ready, whatever ends this script ends the guest too.
 guest=

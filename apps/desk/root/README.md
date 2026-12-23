@@ -101,7 +101,7 @@ virtio-keyboard-pci
 -device
 virtio-tablet-pci
 -netdev
-user,id=net,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:3128-cmd:socat -t 300 - UNIX-CONNECT:/fixture/filter/socket/filter.sock
+user,id=net,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:3128-cmd:socat -t 300 FD:0,,shut-down UNIX-CONNECT:/fixture/filter/socket/filter.sock
 -device
 virtio-net-pci,netdev=net
 -virtfs
