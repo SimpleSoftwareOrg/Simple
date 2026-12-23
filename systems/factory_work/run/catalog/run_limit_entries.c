@@ -35,6 +35,14 @@ static const ev_field run_limits_reached_fields[] = {
      .count = RUN_LIMITS_REACHED_RESERVED},
 };
 
+static const ev_field run_place_set_fields[] = {
+    {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_place_set, run_id), .count = 1},
+    {.name = "place", .scalar = EV_U8, .offset = offsetof(run_place_set, place), .count = 1, .bounded = true,
+     .low = RUN_PLACE_FIRST, .high = RUN_PLACE_SECOND},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_place_set, reserved),
+     .count = RUN_PLACE_SET_RESERVED},
+};
+
 const ev_entry run_start_asked_entry = {
     .name = "run.start.asked", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_start_asked), .fields = run_start_asked_fields,
     .field_count = sizeof run_start_asked_fields / sizeof run_start_asked_fields[0]};
@@ -46,3 +54,7 @@ const ev_entry run_limits_set_entry = {
 const ev_entry run_limits_reached_entry = {
     .name = "run.limits.reached", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_limits_reached), .fields = run_limits_reached_fields,
     .field_count = sizeof run_limits_reached_fields / sizeof run_limits_reached_fields[0]};
+
+const ev_entry run_place_set_entry = {
+    .name = "run.place.set", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_place_set), .fields = run_place_set_fields,
+    .field_count = sizeof run_place_set_fields / sizeof run_place_set_fields[0]};

@@ -11,11 +11,13 @@
 typedef struct run_screen_act {
     const char *key;
     uint8_t verb;
-    uint8_t reserved[7];
+    uint8_t looks;
+    uint8_t reserved[6];
 } run_screen_act;
 
 static const run_screen_act run_screen_acts[] = {
     {.key = "publish", .verb = RUN_VERB_PUBLISH},
+    {.key = "drop", .verb = RUN_VERB_DISCARD, .looks = 1},
     {.key = "discard", .verb = RUN_VERB_DISCARD}, {.key = "retry", .verb = RUN_VERB_RETRY}};
 
 typedef struct run_screen_picks {
@@ -29,7 +31,7 @@ typedef struct run_screen_picks {
 static void keep(run_screen_picks *picks, const run_ledger_row *row, bool ready) {
     bool flight = run_ledger_in_flight(row);
     if (picks->count == RUN_SCREEN_EARLIER_MAX || (!flight && picks->count + picks->pending >= RUN_SCREEN_EARLIER_MAX)) {
-        if (ready) picks->left++;
+        if (ready && run_ledger_can(row, RUN_VERB_PUBLISH)) picks->left++;
         return;
     }
     if (flight && picks->pending > 0u) picks->pending--;
@@ -42,7 +44,7 @@ static void pick(run_screen_picks *picks, const run_screen_sight *sight, bool re
     const run_ledger_row *above = run_ledger_second(sight->ledger);
     for (uint32_t place = ledger->used - 1u; place > 0u; place--) {
         const run_ledger_row *row = &ledger->rows[place - 1u];
-        if (row == above || run_ledger_can(row, RUN_VERB_PUBLISH) != ready) continue;
+        if (row == above || run_ledger_worth_a_look(row) != ready) continue;
         keep(picks, row, ready);
     }
 }
@@ -56,10 +58,11 @@ static run_screen_picks picks_of(const run_screen_sight *sight) {
     return picks;
 }
 
-static bool makes_sense(const run_screen_sight *sight, const run_ledger_row *row, uint8_t verb) {
-    if (verb == RUN_VERB_RETRY && run_screen_full(sight)) return false;
-    if (verb == RUN_VERB_DISCARD && run_ledger_can(row, RUN_VERB_PUBLISH)) return false;
-    return run_ledger_can(row, verb);
+static bool makes_sense(const run_screen_sight *sight, const run_ledger_row *row, const run_screen_act *act) {
+    if (act->verb == RUN_VERB_RETRY && run_screen_full(sight)) return false;
+    if (act->looks != 0u) return run_ledger_worth_a_look(row);
+    if (act->verb == RUN_VERB_DISCARD && run_ledger_worth_a_look(row)) return false;
+    return run_ledger_can(row, act->verb);
 }
 
 static void put_acts(json_writer_t *writer, const run_screen_sight *sight, const run_ledger_row *row, core_str_t run) {
@@ -67,7 +70,7 @@ static void put_acts(json_writer_t *writer, const run_screen_sight *sight, const
         const run_screen_act *act = &run_screen_acts[index];
         json_w_key(writer, core_str_from_cstr(act->key));
         json_w_begin_array(writer);
-        if (makes_sense(sight, row, act->verb)) {
+        if (makes_sense(sight, row, act)) {
             json_w_begin_object(writer);
             run_screen_put_member(writer, "id", run);
             json_w_end_object(writer);

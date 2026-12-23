@@ -82,6 +82,7 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 73 | `run.again.asked` | 56 bytes | text: the note, at most 2,048 bytes | an asker (run screen or run tools) | `run.order` handles it |
 | 74 | `run.follows` | 96 bytes | text: the note, at most 2,048 bytes | `run.order` | `run.ledger`, `run.clone` and `run.brief` keep it |
 | 75 | `run.clone.check` | 48 bytes | none | `run.clone` (internal) | `run.clone` handles it |
+| 76 | `run.place.set` | 16 bytes | none | `run.order` | `run.ledger` keeps it |
 
 ### `run.wanted`
 
@@ -224,6 +225,10 @@ not bounded, because the refusal is an answer to a person. A start in `run.asked
 `run.limits.set {run_id, wall_limit_ms, steps}` says what holds for a run, right before its brief is asked for. A log from
 before it has none, and its runs have no step limit. `run.limits.reached {run_id, most, limit}` says that a run was stopped
 because of a limit; limit 1 is the steps. The types are in `run/catalog_records/run_limit_records.h`.
+
+`run.place.set {run_id, place}` says which of the two places (1 or 2) a run takes, in the step that takes its start,
+beside `run.limits.set`. `run.order` sends it only for place 2: a run without one has place 1, so also every run of a log
+from before it, and with one run at a time the log never holds the kind.
 
 ### The disk entries
 

@@ -38,7 +38,7 @@ static uint32_t pack_disk_same(const run_disk_same *record, uint64_t fill_number
 
 static void t_the_disk_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
-    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 76u);
+    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 77u);
     CHECK_EQ_U64(test, RUN_DISK_FREE, 12357u);
     CHECK_EQ_U64(test, RUN_DISK_SIZE, 12358u);
     CHECK_EQ_U64(test, RUN_DISK_SAME, 12359u);

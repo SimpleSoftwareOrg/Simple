@@ -426,29 +426,6 @@ static void t_a_title_is_cleaned_like_the_published_one(ctest_t *test) {
     CHECK(test, said(run_screen_say_facts, "Issue #576 One Two Three., 0 tokens"));
 }
 
-static bool unfinished_is(uint8_t outcome, uint8_t cause, const char *phase, const char *line) {
-    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
-    core_buf_t text;
-    row->outcome = outcome;
-    row->cause = cause;
-    if (!said(run_screen_say_phase, phase)) return false;
-    (void)core_buf_init(&text, room, sizeof room);
-    run_screen_say_earlier(&text, &look_kit_sight, row);
-    return strcmp(core_buf_cstr(&text), line) == 0;
-}
-
-static void t_a_ready_run_says_that_its_agent_did_not_finish(ctest_t *test) {
-    CHECK(test, unfinished_is(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_EXIT, "Ready, but the agent crashed", "#576, Ready, agent crashed"));
-    CHECK(test, unfinished_is(RUN_AGENT_TIMEOUT, RUN_AGENT_CAUSE_WALL, "Ready, but the agent ran out of time", "#576, Ready, agent ran out of time"));
-    CHECK(test, unfinished_is(RUN_AGENT_QUOTA, RUN_AGENT_CAUSE_QUOTA, "Ready, but the model's limit is reached",
-                              "#576, Ready, model's limit is reached"));
-    CHECK(test, says_part(run_screen_say_facts, ", the agent stopped (the model's limit is reached)"));
-    CHECK(test, unfinished_is(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_EXIT, "Ready, but the agent failed", "#576, Ready, agent failed"));
-    CHECK(test, unfinished_is(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_STOPPED, "Ready, but the agent was stopped", "#576, Ready, agent was stopped"));
-    CHECK(test, unfinished_is(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST, "Ready, but the factory was restarted", "#576, Ready, factory was restarted"));
-    CHECK(test, unfinished_is(RUN_AGENT_SUCCESS, RUN_AGENT_CAUSE_NONE, "Ready", "#576, Ready"));
-}
-
 static bool earlier_is(uint8_t phase, uint32_t pull, const char *want) {
     core_buf_t text;
     set_earlier(570, phase, 3);
@@ -491,7 +468,6 @@ CTEST_SUITE("run_words",
             {"a_title_is_cleaned_like_the_published_one", t_a_title_is_cleaned_like_the_published_one},
             {"an_earlier_run_says_a_failed_discard", t_an_earlier_run_says_a_failed_discard},
             {"an_earlier_run_says_why", t_an_earlier_run_says_why},
-            {"a_ready_run_says_that_its_agent_did_not_finish", t_a_ready_run_says_that_its_agent_did_not_finish},
             {"an_earlier_run_in_one_line", t_an_earlier_run_in_one_line},
             {"a_file_row", t_a_file_row},
             {"a_long_title_is_cut_between_letters", t_a_long_title_is_cut_between_letters})

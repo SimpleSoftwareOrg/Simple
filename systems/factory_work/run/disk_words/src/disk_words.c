@@ -108,7 +108,7 @@ static void dwords_say_growing(dwords_out *out, const disk_book *book) {
     }
     if (head_said) return;
     dwords_line_begin(out);
-    dwords_put_cstr(&out->buf, "No folder is growing.");
+    dwords_put_cstr(&out->buf, "No folder grows by 1 MiB/h or more.");
     dwords_line_flush(out);
 }
 
@@ -127,7 +127,7 @@ static size_t dwords_size_len(uint64_t bytes) {
     uint64_t whole = bytes / one_gib;
     uint64_t tenth = ((bytes % one_gib) * 10u) / one_gib;
     if (whole == 0u && tenth == 0u) return dwords_u64_len(bytes / one_mib) + 4u;
-    return dwords_u64_len(whole) + 6u;
+    return dwords_u64_len(whole) + (whole < DWORDS_WHOLE_GIB ? 6u : 4u);
 }
 
 static size_t dwords_garbage_tail_len(const disk_book *book, const dwords_garbage_sum *rem) {
@@ -214,7 +214,6 @@ static void dwords_say_garbage_list(dwords_out *out, const disk_book *book, cons
 static void dwords_say_garbage(dwords_out *out, const disk_book *book) {
     dwords_garbage_sum total = dwords_sum_garbage(book);
     dwords_line_begin(out);
-    if (total.count > 0u) dwords_put_cstr(&out->buf, "Garbage: ");
     disk_words_put_garbage_head(&out->buf, total.count, total.bytes);
     dwords_line_flush(out);
     if (total.count == 0u) return;
@@ -224,7 +223,7 @@ static void dwords_say_garbage(dwords_out *out, const disk_book *book) {
 static void dwords_say_full(dwords_out *out, const disk_book *book) {
     if (book == NULL || book->used < DISK_BOOK_ROWS) return;
     dwords_line_begin(out);
-    dwords_put_cstr(&out->buf, "the list is full: perhaps not all folders are listed");
+    dwords_put_cstr(&out->buf, "The list is full: perhaps not all folders are listed");
     dwords_line_flush(out);
 }
 

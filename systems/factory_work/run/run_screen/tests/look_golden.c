@@ -41,7 +41,7 @@ const char look_golden_first[] =
     "hild\":\"earlier_publish_label\",\"accessibility\":{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\""
     ":\"Publish ${id}\"}}},\"action\":{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"id\"}}}}},{"
     "\"id\":\"earlier_publish_label\",\"component\":\"Text\",\"text\":\"Publish…\"},{\"id\":\"earlier_drops\",\"co"
-    "mponent\":\"Row\",\"children\":{\"path\":\"publish\",\"componentId\":\"earlier_drop\"}},{\"id\":\"earlier_dro"
+    "mponent\":\"Row\",\"children\":{\"path\":\"drop\",\"componentId\":\"earlier_drop\"}},{\"id\":\"earlier_dro"
     "p\",\"component\":\"Button\",\"child\":\"earlier_drop_label\",\"accessibility\":{\"label\":{\"@call\":\"forma"
     "tString\",\"args\":{\"value\":\"Discard ${id}\"}}},\"action\":{\"event\":{\"name\":\"patch\",\"context\":{\"r"
     "un\":{\"@path\":\"id\"}}}}},{\"id\":\"earlier_drop_label\",\"component\":\"Text\",\"text\":\"Discard…\"},{\"i"

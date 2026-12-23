@@ -201,7 +201,7 @@ static void say_disk(tools_turn *turn) {
     const run_disk_state *disk = run_tools_read_disk(turn->view);
     disk_words_view view = run_disk_view(disk, turn->head->time_us);
     if (disk == NULL) {
-        run_tools_put(&turn->text, "the disk is not watched by this factory");
+        run_tools_put(&turn->text, "The disk is not watched by this factory");
         return;
     }
     disk_words_say(&turn->text, &view);

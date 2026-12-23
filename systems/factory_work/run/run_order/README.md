@@ -14,7 +14,7 @@ Each of them gets exactly one `run.answered` with the same `call_seq`, `verb` an
 | retry | unknown run; wrong state; busy | as start, with the old row's issue and its two limits (the defaults for a row that has none); the answer has the new id |
 | again (`run.again.asked`) | unknown run (also `run_id` 0 for a tool); wrong state (not `run_ledger_may_follow`, empty patch, or patch hash differs); tries at `RUN_TRIES_MAX`; busy; patch blob gone or wrong size | `run.answered` (verb retry), `run.follows`, `run.limits.set`, `run.brief.wanted`; the answer has the new id |
 | stop | unknown run; wrong state | `run.container.stop` |
-| publish | unknown run; wrong state; busy while a follow-up from `run_ledger_continued_by` is working; from the screen also *unread*: the patch page of that run is not open with every part counted (`run_screen_opened`), or showed a part less than one second before | `run.publish.wanted` from the row, with the title the brief read at Start, else the listed one, or none |
+| publish | unknown run; wrong state, also when the agent was cut off (`run_ledger_cut_off`); busy while a follow-up from `run_ledger_continued_by` is working; from the screen also *unread*: the patch page of that run is not open with every part counted (`run_screen_opened`), or showed a part less than one second before | `run.publish.wanted` from the row, with the title the brief read at Start, else the listed one, or none |
 | discard | unknown run; wrong state; from the screen also *unread*: the run can still be published and its patch page is not open (`run_screen_shows`; no part has to be counted) or showed a part less than one second before | `run.discard.wanted` |
 | issues | never | `run.issues.wanted` |
 
@@ -34,6 +34,12 @@ retry is busy when a working run has the same issue, or when `run_ledger_limit` 
 `run.asked` and one in `run.start.asked` become the same question (`run_order_of_asked`, `run_order_of_start`), and one
 function gives both the defaults: one hour, 150 steps. In `run.asked` a wall limit of 0 means that none was given. A stop
 while the brief is being written is *wrong state*: it takes seconds, ask again.
+
+## The place
+
+A run that is taken gets the lowest place, 1 or 2, that no working run holds; so a place is free again only when the
+run that had it has collected its patch, which is after its container is removed. For place 2 `run.place.set` follows
+`run.limits.set` in the same step; place 1 has no event. `run.ledger` keeps it in the row (0 reads as 1).
 
 ## The step limit
 

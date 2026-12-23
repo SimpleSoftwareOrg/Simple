@@ -8,7 +8,7 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_names/run_names.h"
 
-enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 488, RUN_LEDGER_BOOK_BYTES = 31256 };
+enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 496, RUN_LEDGER_BOOK_BYTES = 31768 };
 
 enum { RUN_HALT_NONE = 0, RUN_HALT_STEPS = 1, RUN_HALT_PERSON = 2 };
 
@@ -73,6 +73,8 @@ typedef struct run_ledger_row {
     uint16_t title_bytes;
     run_ledger_said said;
     char title[RUN_BRIEF_TITLE_KEPT];
+    uint8_t place;
+    uint8_t place_reserved[7];
 } run_ledger_row;
 
 typedef struct run_ledger_book {
@@ -84,11 +86,12 @@ typedef struct run_ledger_book {
     run_ledger_row rows[RUN_LEDGER_ROWS];
 } run_ledger_book;
 
-_Static_assert(sizeof(run_ledger_row) == RUN_LEDGER_ROW_BYTES, "a run ledger row is 488 bytes");
-_Static_assert(sizeof(run_ledger_book) == RUN_LEDGER_BOOK_BYTES, "the run ledger book is 31,256 bytes");
+_Static_assert(sizeof(run_ledger_row) == RUN_LEDGER_ROW_BYTES, "a run ledger row is 496 bytes");
+_Static_assert(sizeof(run_ledger_book) == RUN_LEDGER_BOOK_BYTES, "the run ledger book is 31,768 bytes");
 
 uint32_t run_ledger_index(const run_ledger_book *book, uint64_t run_id);
 uint64_t run_ledger_places(const run_ledger_book *book);
+bool run_ledger_holds_place(const run_ledger_book *book, uint8_t place);
 const run_ledger_row *run_ledger_second(const run_ledger_book *book);
 bool run_ledger_held(const run_ledger_row *row);
 bool run_ledger_in_flight(const run_ledger_row *row);
@@ -102,6 +105,9 @@ uint32_t run_ledger_working(const run_ledger_book *book);
 const run_ledger_row *run_ledger_working_newest(const run_ledger_book *book);
 const run_ledger_row *run_ledger_working_on(const run_ledger_book *book, uint32_t issue);
 bool run_ledger_can(const run_ledger_row *row, uint8_t verb);
+bool run_ledger_cut_off(const run_ledger_row *row);
+bool run_ledger_worth_a_look(const run_ledger_row *row);
+bool run_ledger_half_done(const run_ledger_row *row);
 bool run_ledger_freed(const run_ledger_row *row);
 core_str_t run_ledger_title(const run_ledger_row *row, core_str_t list_text);
 bool run_ledger_has_patch(const run_ledger_row *row);

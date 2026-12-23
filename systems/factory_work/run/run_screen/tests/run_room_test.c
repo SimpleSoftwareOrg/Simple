@@ -120,7 +120,7 @@ static size_t rows_with(const char *list) {
 }
 
 static size_t repeats(core_str_t name) {
-    static const char *const lists[][2] = {{"earlier_publish", "\"publish\":[{"}, {"earlier_drop", "\"publish\":[{"},
+    static const char *const lists[][2] = {{"earlier_publish", "\"publish\":[{"}, {"earlier_drop", "\"drop\":[{"},
                                            {"earlier_discard", "\"discard\":[{"}, {"earlier_retry", "\"retry\":[{"}};
     if (is_key(name, "earlier_title")) return 1u;
     if (is_key(name, "issue_end")) return run_screen_issues_shown(&look_kit_sight) + run_screen_earlier(&look_kit_sight);

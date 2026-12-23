@@ -14,6 +14,7 @@ const run_view *run_order_read_screen(const ev_view *view);
 bool run_order_emit_answered(ev_out *out, const run_answered *event);
 unsigned char *run_order_emit_follows(ev_out *out, const run_follows *event, uint32_t tail_bytes);
 bool run_order_emit_limits(ev_out *out, const run_limits_set *event);
+bool run_order_emit_place(ev_out *out, const run_place_set *event);
 bool run_order_emit_reached(ev_out *out, const run_limits_reached *event);
 bool run_order_emit_brief(ev_out *out, const run_brief_wanted *event);
 bool run_order_emit_stop(ev_out *out, const run_container_stop *event);

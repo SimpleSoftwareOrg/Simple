@@ -11,6 +11,18 @@ typedef struct word_list {
 static const char *const phase_words[] = {"free",       "preparing", "running", "harvesting", "ready",
                                           "publishing", "published", "failed",  "discarding", "discarded"};
 
+static const char *const unfinished_words[RUN_ENDING_KINDS] = {
+    "",
+    "not finished: the agent was cut off",
+    "not finished: the agent was stopped",
+    "not finished: the agent crashed",
+    "not finished: the agent ran out of time",
+    "not finished: the model's limit is reached",
+    "not finished: the agent failed",
+    "",
+    "",
+};
+
 static const char *const ending_words[RUN_ENDING_KINDS] = {
     "", "crashed: the factory was restarted", "stopped", "crashed", "timed out", "the model's limit is reached", "agent failed",
     "ended without changes", "ended with a refused patch"};
@@ -84,6 +96,11 @@ const char *run_tools_state_word(const run_ledger_row *row) {
     if (run_ledger_freed(row)) return freed_word(row->phase);
     if (ending == RUN_ENDING_NONE) return run_tools_phase_word(row->phase);
     return word_of((word_list){ending_words, sizeof ending_words / sizeof ending_words[0]}, ending);
+}
+
+const char *run_tools_unfinished_word(const run_ledger_row *row) {
+    uint8_t ending = run_ledger_unfinished(row);
+    return word_of((word_list){unfinished_words, sizeof unfinished_words / sizeof unfinished_words[0]}, ending);
 }
 
 const char *run_tools_outcome_word(const run_ledger_row *row) {

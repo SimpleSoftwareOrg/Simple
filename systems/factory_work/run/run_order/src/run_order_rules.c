@@ -39,6 +39,10 @@ run_order_ask run_order_of_start(const run_start_asked *asked) {
                            .steps = asked->steps, .given = asked->given, .verb = RUN_VERB_START, .source = asked->source};
 }
 
+static uint8_t free_place(const run_ledger_book *book) {
+    return run_ledger_holds_place(book, RUN_PLACE_FIRST) ? RUN_PLACE_SECOND : RUN_PLACE_FIRST;
+}
+
 static void choose_new(run_order_choice *choice, const run_ledger_book *book, uint64_t new_id) {
     const run_ledger_row *other = in_the_way(book, choice->issue);
     choice->run_id = 0;
@@ -46,7 +50,9 @@ static void choose_new(run_order_choice *choice, const run_ledger_book *book, ui
     else if (!limits_fit(choice)) choice->answer = RUN_ANSWER_BAD_LIMIT;
     else if (other != NULL) choice->answer = RUN_ANSWER_BUSY;
     if (other != NULL && choice->answer == RUN_ANSWER_BUSY) choice->run_id = other->run_id;
-    if (choice->answer == RUN_ANSWER_TAKEN) choice->run_id = new_id;
+    if (choice->answer != RUN_ANSWER_TAKEN) return;
+    choice->run_id = new_id;
+    choice->place = free_place(book);
 }
 
 static void keep_limits(run_order_choice *choice, const run_ledger_row *row) {
@@ -108,7 +114,9 @@ run_order_choice run_order_choose_again(const run_ledger_book *book, const run_a
     choice.row = asked->run_id == 0u ? NULL : run_ledger_find(book, asked->run_id);
     if (choice.row == NULL) choice.answer = RUN_ANSWER_UNKNOWN_RUN;
     else check_again_row(&choice, book, asked);
-    if (choice.answer == RUN_ANSWER_TAKEN) choice.run_id = new_id;
+    if (choice.answer != RUN_ANSWER_TAKEN) return choice;
+    choice.run_id = new_id;
+    choice.place = free_place(book);
     return choice;
 }
 
