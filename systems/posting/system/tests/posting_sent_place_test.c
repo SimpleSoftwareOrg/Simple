@@ -18,6 +18,8 @@ static const char PLACE_LOOK[] = "Look at the destination this channel had when 
 static const char PLACE_NOT_NOW[] = ", not at the one it has now.";
 static const char PLACE_CHANGED[] = " The destination was changed on ";
 static const char PLACE_AGAIN[] = ",\"outcome\":\"send_again\"";
+static const char PLACE_NUMBER[] = ",\"outcome\":\"online\",\"message\":\"42\"";
+static const char PLACE_ELSEWHERE[] = ",\"outcome\":\"online\",\"message\":\"42\",\"url\":\"https://t.me/example_other/42\"";
 static const char PLACE_GONE[] = ",\"outcome\":\"not_online\"";
 
 static void place_open(ctest_t *test, uint16_t flags) {
@@ -105,6 +107,36 @@ static void t_place_after_not_online_the_new_destination_counts(ctest_t *test) {
     place_withdraw_deletes(test, 3u);
 }
 
+static void place_asks_no_more(ctest_t *test) {
+    CHECK(test, !place_resolve(test, "") && !approval_kit_says("its number is not known"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && !approval_kit_says("action=resolve"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && !approval_kit_says("action=resolve"));
+}
+
+static void place_hand_deletes(ctest_t *test) {
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_says("Simple has deleted nothing"));
+    CHECK(test, approval_kit_says("Look first whether message 42 is this post;"));
+    place_wait(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+    CHECK(test, approval_kit_deleted_by_hand(test));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 0 "));
+}
+
+static void t_place_a_number_given_after_the_change_is_kept(ctest_t *test) {
+    static const char *const LATER[] = {PLACE_OTHER, PLACE_ONE};
+    for (uint32_t row = 0; row < 2u; row++) {
+        place_lose(test);
+        approval_kit_set_place(test, PLACE_OTHER);
+        CHECK(test, !place_resolve(test, PLACE_ELSEWHERE) && approval_kit_says("not a message in the place"));
+        CHECK(test, place_resolve(test, PLACE_NUMBER) && approval_kit_says("It is noted as message 42."));
+        place_asks_no_more(test);
+        approval_kit_set_place(test, LATER[row]);
+        approval_kit_restart(test);
+        place_asks_no_more(test);
+        place_hand_deletes(test);
+    }
+}
+
 static void t_place_changed_and_changed_back_counts_as_the_old_one(ctest_t *test) {
     place_open(test, PLACE_CAN_BOTH);
     approval_kit_answer(test, PLACE_ANSWER);
@@ -136,5 +168,6 @@ CTEST_SUITE("posting_sent_place",
             {"a_channel_that_cannot_change_a_post_says_only_that", t_place_a_channel_that_cannot_change_a_post_says_only_that},
             {"a_lost_send_names_the_old_destination", t_place_a_lost_send_names_the_old_destination},
             {"a_lost_send_does_not_go_again_elsewhere", t_place_a_lost_send_does_not_go_again_elsewhere},
+            {"a_number_given_after_the_change_is_kept", t_place_a_number_given_after_the_change_is_kept},
             {"after_not_online_the_new_destination_counts", t_place_after_not_online_the_new_destination_counts},
             {"changed_and_changed_back_counts_as_the_old_one", t_place_changed_and_changed_back_counts_as_the_old_one})

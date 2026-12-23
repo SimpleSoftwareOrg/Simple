@@ -32,7 +32,7 @@ bool sent_place_of(const sent_place_source *source, const publications_record *r
     if (service == MESSAGE_NUMBER_FEED) kind = EDITORIAL_ROUTE_ID_PAGE;
     dest->home = posting_route_id_of(ids, kind);
     dest->location = posting_route_id_of(ids, EDITORIAL_ROUTE_ID_LOCATION);
-    dest->is_unknown = stand != SENT_PLACE_HOLDS || (service == MESSAGE_NUMBER_BOT && dest->home.len == 0) ? 1u : 0u;
+    dest->is_unknown = service == MESSAGE_NUMBER_BOT && dest->home.len == 0 ? 1u : 0u;
     return stand == SENT_PLACE_HOLDS;
 }
 

@@ -109,14 +109,15 @@ static void t_ask_num_a_taken_number_counts_with_its_chat(ctest_t *test) {
     ask_num_all(test, ROWS, sizeof ROWS / sizeof ROWS[0]);
 }
 
-static void t_ask_num_another_destination_keeps_no_number(ctest_t *test) {
+static void t_ask_num_another_destination_keeps_the_number_of_the_old_one(ctest_t *test) {
     static const ask_num_row ROWS[] = {
-        {",\"message\":\"42\"", "", "This channel has another destination since then, so Simple cannot change or delete the message."},
+        {",\"message\":\"42\"", "-1009998887776:42", "This channel has another destination since then, so Simple cannot change or delete the message."},
+        {",\"message\":\"42\",\"url\":\"https://t.me/c/9998887777/42\"", NULL, "not a message in the place"},
         {",\"message\":\"4a\"", NULL, "digits only"}};
     ask_num_setup(test, CHANNELS_SERVICE_BOT, EDITORIAL_ROUTE_ID_CHAT, ASK_NUM_CHAT);
     ask_num_unclear(test, 1u, ASK_NUM_DUE);
     CHECK(test, posting_ask_bench_seed_place(1u, EDITORIAL_ROUTE_ID_CHAT, "-1009998887777"));
-    ask_num_all(test, ROWS, 2u);
+    ask_num_all(test, ROWS, sizeof ROWS / sizeof ROWS[0]);
     ask_num_setup(test, CHANNELS_SERVICE_BOT, EDITORIAL_ROUTE_ID_CHAT, ASK_NUM_CHAT);
     ask_num_unclear(test, 1u, ASK_NUM_DUE);
     posting_ask_bench_content()->posts[0].setup.marks = POSTING_ROUTE_PLACE_CHANGED;
@@ -153,9 +154,9 @@ static void t_ask_num_an_approval_for_another_chat_takes_no_message_there(ctest_
         ask_num_setup(test, CHANNELS_SERVICE_BOT, EDITORIAL_ROUTE_ID_CHAT, ASK_NUM_CHAT);
         ask_num_unclear(test, 1u, ASK_NUM_DUE);
         ask_num_approve_at(test, revision, "-1009998887777");
-        ask_num_check(test, &(ask_num_row){",\"message\":\"42\"", "", "This channel has another destination since then"});
+        ask_num_check(test, &(ask_num_row){",\"message\":\"42\"", "-1009998887776:42", "This channel has another destination since then"});
         posting_ask_bench_content()->posts[0].has_approval = 0;
-        ask_num_check(test, &(ask_num_row){",\"message\":\"42\"", "", "do that by hand on the channel"});
+        ask_num_check(test, &(ask_num_row){",\"message\":\"42\"", "-1009998887776:42", "It is noted as message 42."});
     }
 }
 
@@ -237,7 +238,7 @@ static void t_ask_num_a_new_send_does_not_take_the_number_of_the_old_one(ctest_t
 CTEST_SUITE("posting_ask_number",
             {"a_link_to_another_chat_is_refused", t_ask_num_a_link_to_another_chat_is_refused},
             {"a_taken_number_counts_with_its_chat", t_ask_num_a_taken_number_counts_with_its_chat},
-            {"another_destination_keeps_no_number", t_ask_num_another_destination_keeps_no_number},
+            {"another_destination_keeps_the_number_of_the_old_one", t_ask_num_another_destination_keeps_the_number_of_the_old_one},
             {"a_bot_without_a_chat_has_not_moved", t_ask_num_a_bot_without_a_chat_has_not_moved},
             {"a_newer_draft_still_knows_the_place", t_ask_num_a_newer_draft_still_knows_the_place},
             {"an_approval_for_another_chat_takes_no_message_there",

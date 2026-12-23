@@ -83,7 +83,9 @@ static void t_place_names_the_id_of_its_service(ctest_t *test) {
     CHECK(test, sent_place_of(&PLACE_SOURCE, &place_record, MESSAGE_NUMBER_BOT, &place) && place.is_unknown == 1u);
     place_id("100002", EDITORIAL_ROUTE_ID_ACCOUNT);
     CHECK(test, !sent_place_of(&PLACE_SOURCE, &place_record, MESSAGE_NUMBER_BUSINESS, &place));
-    CHECK(test, place.is_unknown == 1u && core_str_eq(place.home, core_str_from_cstr("100001")));
+    CHECK(test, place.is_unknown == 0 && core_str_eq(place.home, core_str_from_cstr("100001")));
+    place_state.pubs[0].sent.known = 0;
+    CHECK(test, !sent_place_of(&PLACE_SOURCE, &place_record, MESSAGE_NUMBER_BUSINESS, &place) && place.is_unknown == 1u);
 }
 
 static void t_place_an_approval_for_another_does_not_move_a_message(ctest_t *test) {
