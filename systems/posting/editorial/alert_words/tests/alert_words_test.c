@@ -51,6 +51,13 @@ static void t_alert_words_only_a_desk_job_is_for_information(ctest_t *test) {
     CHECK_EQ_U64(test, posting_alerts_severity(POSTING_ALERT_MAX + 1u), 0u);
 }
 
+static void t_alert_words_a_post_that_is_gone_is_looked_for_first(ctest_t *test) {
+    CHECK_EQ_STR(test, posting_alerts_action(POSTING_ALERT_POST_GONE, 0u, true).name, "show");
+    CHECK_EQ_STR(test, posting_alerts_action(POSTING_ALERT_REJECTED_AFTER, 0u, true).name, "show");
+    CHECK(test, strncmp(posting_alerts_advice(POSTING_ALERT_POST_GONE), "open the channel and look", 25u) == 0);
+    CHECK(test, strncmp(posting_alerts_advice(POSTING_ALERT_REJECTED_AFTER), "withdraw it, call edit", 22u) == 0);
+}
+
 static void t_alert_words_a_changed_address_asks_for_an_edit(ctest_t *test) {
     posting_alert_action action = posting_alerts_action(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_ADDRESS, true);
     CHECK_EQ_STR(test, action.name, "edit");
@@ -71,6 +78,7 @@ static void t_alert_words_a_failed_renewal_counts_as_a_halted_channel(ctest_t *t
 }
 
 CTEST_SUITE("alert_words",
+            {"a_post_that_is_gone_is_looked_for_first", t_alert_words_a_post_that_is_gone_is_looked_for_first},
             {"every_kind_has_its_words", t_alert_words_every_kind_has_its_words},
             {"a_number_that_is_no_kind_is_unknown", t_alert_words_a_number_that_is_no_kind_is_unknown},
             {"without_a_post_the_step_names_the_publication", t_alert_words_without_a_post_the_step_names_the_publication},

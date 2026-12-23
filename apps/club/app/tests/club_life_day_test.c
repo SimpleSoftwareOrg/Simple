@@ -47,7 +47,8 @@ static void day_views_count(ctest_t *test, uint32_t drafts) {
         CHECK(test, club_life_list_count("alerts", day_no_alert[kind], &rows));
         CHECK_EQ_U64(test, rows, 0);
     }
-    (void)snprintf(day_words, sizeof day_words, "drafts count=%u ", (unsigned)drafts);
+    CHECK(test, club_life_told("\"action\":\"waiting_all\"", "pictures_missing count=1 "));
+    (void)snprintf(day_words, sizeof day_words, "drafts count=%u ", (unsigned)drafts - 1u);
     CHECK(test, club_life_told("\"action\":\"waiting_all\"", day_words));
     for (uint32_t group = 0; group < sizeof day_quiet_groups / sizeof day_quiet_groups[0]; group++) {
         CHECK(test, strstr(club_life_reply(), day_quiet_groups[group]) != NULL);

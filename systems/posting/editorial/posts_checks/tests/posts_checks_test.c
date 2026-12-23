@@ -426,7 +426,17 @@ static void t_posts_checks_stale_text_names_edit_for_approve_only(ctest_t *test)
     }
 }
 
+static void t_posts_checks_edit_of_a_planned_post_names_the_step_before(ctest_t *test) {
+    static const char words[] = "Refused: an approved or planned post cannot be edited. Withdraw it first, then call edit, approve"
+                                " it and schedule it again.";
+    CHECK_EQ_STR(test, posts_stale_text(POSTING_TOOL_EDIT, EDITORIAL_POST_APPROVED_STATE, EDITORIAL_REJECTED_BAD_TRANSITION), words);
+    CHECK_EQ_STR(test, posts_stale_text(POSTING_TOOL_EDIT, EDITORIAL_POST_SCHEDULED_STATE, EDITORIAL_REJECTED_BAD_TRANSITION), words);
+    CHECK(test, posts_stale_text(POSTING_TOOL_EDIT, EDITORIAL_POST_DRAFT, EDITORIAL_REJECTED_BAD_TRANSITION) == NULL);
+    CHECK(test, posts_stale_text(POSTING_TOOL_EDIT, EDITORIAL_POST_SCHEDULED_STATE, EDITORIAL_REJECTED_BAD_RULE) == NULL);
+}
+
 CTEST_SUITE("posts_checks",
+            {"edit_of_a_planned_post_names_the_step_before", t_posts_checks_edit_of_a_planned_post_names_the_step_before},
             {"is_zero", t_posts_checks_is_zero},
             {"valid_state", t_posts_checks_valid_state},
             {"valid_lang", t_posts_checks_valid_lang},

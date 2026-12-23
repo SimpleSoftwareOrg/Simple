@@ -1,20 +1,10 @@
 #include "systems/posting/editorial/failed_words/failed_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 
-static const posting_alert_record *stop_of_channel(const posting_view_facts *facts, uint8_t channel) {
-    if (facts->alerts == NULL) return NULL;
-    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
-        const posting_alert_record *record = &facts->alerts->records[slot];
-        if (record->active == 0 || posting_alerts_stop_kind(record->kind) != POSTING_ALERT_CHANNEL_HALTED) continue;
-        if (record->channel == channel) return record;
-    }
-    return NULL;
-}
-
 static const posting_alert_record *stop_of_pub(const posting_view_facts *facts, const publications_record *rec) {
     if (rec == NULL || rec->mode != EDITORIAL_MODE_API) return NULL;
     if (rec->state != EDITORIAL_PUB_DUE_STATE && rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE) return NULL;
-    return stop_of_channel(facts, rec->channel);
+    return facts->alerts == NULL ? NULL : posting_alerts_stop_of(facts->alerts, rec->channel);
 }
 
 static bool switched_off(const posting_view_facts *facts, const publications_record *rec) {

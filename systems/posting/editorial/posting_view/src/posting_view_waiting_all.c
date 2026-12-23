@@ -4,27 +4,25 @@
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
-typedef struct posting_view_alert_group {
+typedef struct posting_view_group {
     posting_group_line line;
     uint8_t kind;
     uint8_t reserved[7];
-} posting_view_alert_group;
+} posting_view_group;
 
-static void scan_drafts(const posting_view_facts *facts, posting_group *group) {
-    memset(group, 0, sizeof *group);
+static void scan_posts(const posting_view_facts *facts, uint8_t wanted, posting_group *group) {
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
         const posts_entry *entry = &facts->posts->entries[slot];
-        if (entry->state != EDITORIAL_POST_DRAFT || posting_rows_over(facts, entry)) continue;
-        posting_groups_note(group, entry->created_us, entry->post_id);
+        if (facts->order->post_waits[slot] != wanted) continue;
+        posting_groups_note(group, posting_view_wait_stamp(entry), entry->post_id);
     }
 }
 
-static void scan_pubs(const publications_book *pubs, uint8_t wanted_state, posting_group *group) {
-    memset(group, 0, sizeof *group);
+static void scan_pubs(const posting_view_facts *facts, uint8_t wanted, posting_group *group) {
     for (uint32_t slot = 0; slot < PUBLICATIONS_CAP; slot++) {
-        const publications_record *record = &pubs->records[slot];
-        if (record->state != wanted_state) continue;
-        posting_groups_note(group, record->changed_us, record->pub_id);
+        const publications_record *record = &facts->pubs->records[slot];
+        if (facts->order->pub_waits[slot] != wanted) continue;
+        posting_groups_note(group, record->changed_us, record->state == EDITORIAL_PUB_FAILED_STATE ? record->post_id : record->pub_id);
         group->channel = record->channel;
         group->reason = record->reason;
     }
@@ -35,7 +33,6 @@ static void scan_alerts(const posting_view_facts *facts, uint8_t kind, posting_g
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->alerts->records[slot];
         if (record->active == 0 || posting_alerts_stop_kind(record->kind) != kind) continue;
-        if (posting_rows_no_step(facts, record) != NULL) continue;
         posting_groups_note(group, record->first_us, record->subject);
         group->channel = record->channel;
         group->reason = record->reason;
@@ -43,47 +40,45 @@ static void scan_alerts(const posting_view_facts *facts, uint8_t kind, posting_g
     }
 }
 
-static void scan_held_posts(const posting_view_facts *facts, posting_group *group) {
-    memset(group, 0, sizeof *group);
-    for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
-        const posts_entry *entry = &facts->posts->entries[slot];
-        week_batch_counts counts;
-        if (!posting_view_facts_post_held(facts, entry, &counts) || posting_rows_over(facts, entry)) continue;
-        posting_groups_note(group, entry->updated_us, entry->post_id);
-    }
-}
-
-static void append_waits_line(posting_view_buf *buf, const posting_view_ctx *ctx,
-                              const posting_group *group) {
-    posting_alert_action action = posting_alerts_action(POSTING_ALERT_PUB_WAIT, group->reason, false);
-    posting_group_line desc = {.label = "publications_wait", .action = action.name, .arg = action.arg};
-    posting_groups_put_line(buf, ctx->now_us, group, &desc);
-}
-
-static const posting_group_line DRAFTS_LINE = {"drafts", "approve", POSTING_ALERT_ARG_POST, {0}};
-static const posting_group_line HELD_LINE = {"held_batches", "approve", POSTING_ALERT_ARG_POST, {0}};
-static const posting_group_line UNKNOWN_LINE = {"unknown", "check_or_resolve", POSTING_ALERT_ARG_PUB, {0}};
-
-static const posting_view_alert_group ALERT_GROUPS[] = {
-    {{"manual_packs", "manual_posted", POSTING_ALERT_ARG_PUB, {0}}, POSTING_ALERT_MANUAL_PACK, {0}},
-    {{"desk_runs", "clear", POSTING_ALERT_ARG_SITE, {0}}, POSTING_ALERT_DESK_STOPPED, {0}},
-    {{"channels_halted", "switch_set", POSTING_ALERT_ARG_CHANNEL, {0}}, POSTING_ALERT_CHANNEL_HALTED, {0}},
-    {{"posts_missed", "schedule", POSTING_ALERT_ARG_POST, {0}}, POSTING_ALERT_POST_MISSED, {0}},
-    {{"plans_lost", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_ALERT_APPROVAL_LOST, {0}},
-    {{"posts_failed", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_ALERT_POST_FAILED, {0}}
+static const posting_view_group WAIT_GROUPS[] = {
+    {{"pictures_missing", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_PICTURES, {0}},
+    {{"drafts", "approve", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_DRAFTS, {0}},
+    {{"stale", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_STALE, {0}},
+    {{"held_batches", "approve", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_HELD, {0}},
+    {{"publications_wait", NULL, POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_WAITS, {0}},
+    {{"unknown", "check_or_resolve", POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_UNKNOWN, {0}},
+    {{"manual_packs", "manual_posted", POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_PACKS, {0}},
+    {{"posts_stopped", "switch_set", POSTING_ALERT_ARG_CHANNEL, {0}}, POSTING_VIEW_GROUP_STOPPED, {0}},
+    {{"no_time", "schedule", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_NO_TIME, {0}},
+    {{"posts_missed", "schedule", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_MISSED, {0}},
+    {{"plans_lost", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_LOST, {0}},
+    {{"posts_failed", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_FAILED, {0}},
+    {{"event_begun", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_BEGUN, {0}}
 };
 
+_Static_assert(sizeof WAIT_GROUPS / sizeof WAIT_GROUPS[0] == POSTING_VIEW_GROUPS - 1u, "every row of waiting has its group");
+
+static const posting_view_group ALERT_GROUPS[] = {
+    {{"desk_runs", "clear", POSTING_ALERT_ARG_SITE, {0}}, POSTING_ALERT_DESK_STOPPED, {0}},
+    {{"channels_halted", "switch_set", POSTING_ALERT_ARG_CHANNEL, {0}}, POSTING_ALERT_CHANNEL_HALTED, {0}}
+};
+
+static void append_wait_group(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_view_group *wanted) {
+    posting_group group = {0};
+    posting_group_line line = wanted->line;
+    scan_posts(&ctx->facts, wanted->kind, &group);
+    scan_pubs(&ctx->facts, wanted->kind, &group);
+    if (line.action == NULL) line.action = posting_alerts_action(POSTING_ALERT_PUB_WAIT, group.reason, false).name;
+    posting_groups_put_line(buf, ctx->now_us, &group, &line);
+}
+
 static void append_wait_groups(posting_view_buf *buf, const posting_view_ctx *ctx) {
-    posting_group group;
-    scan_drafts(&ctx->facts, &group);
-    posting_groups_put_line(buf, ctx->now_us, &group, &DRAFTS_LINE);
-    scan_held_posts(&ctx->facts, &group);
-    posting_groups_put_line(buf, ctx->now_us, &group, &HELD_LINE);
-    scan_pubs(ctx->facts.pubs, EDITORIAL_PUB_WAITS_PERSON_STATE, &group);
-    append_waits_line(buf, ctx, &group);
-    scan_pubs(ctx->facts.pubs, EDITORIAL_PUB_UNKNOWN_STATE, &group);
-    posting_groups_put_line(buf, ctx->now_us, &group, &UNKNOWN_LINE);
+    posting_view_note_waiting(&ctx->facts);
+    for (size_t index = 0; index < sizeof WAIT_GROUPS / sizeof WAIT_GROUPS[0]; index++) {
+        append_wait_group(buf, ctx, &WAIT_GROUPS[index]);
+    }
     for (size_t index = 0; index < sizeof ALERT_GROUPS / sizeof ALERT_GROUPS[0]; index++) {
+        posting_group group;
         scan_alerts(&ctx->facts, ALERT_GROUPS[index].kind, &group);
         posting_groups_put_line(buf, ctx->now_us, &group, &ALERT_GROUPS[index].line);
     }

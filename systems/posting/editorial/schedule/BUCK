@@ -85,6 +85,7 @@ c_library(
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/publications:publications",
     ],
+    visibility = ["PUBLIC"],
 )
 
 c_test(

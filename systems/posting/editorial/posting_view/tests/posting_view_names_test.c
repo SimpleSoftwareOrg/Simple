@@ -157,7 +157,7 @@ static void t_unknown_channel_is_left_out_and_controls_are_spaces(ctest_t *test)
 static void names_long_rows(void) {
     static const char title[] = "A very long event name that fills all of its fifty-six b";
     for (uint32_t num = 1u; num <= 16u; num++) {
-        (void)names_post(num, EDITORIAL_POST_APPROVED_STATE, NAMES_WINTER_UTC);
+        (void)names_post(num, EDITORIAL_POST_SCHEDULED_STATE, NAMES_WINTER_UTC);
         (void)names_event(num, title, NAMES_WINTER_UTC);
     }
     names_channel_named(1u, "A channel name of thirty-two byt");

@@ -17,9 +17,7 @@ void posting_view_append_missed(posting_view_buf *buf, const posting_view_facts 
 const char *posting_view_no_step(const posting_view_facts *facts, const posts_entry *entry) {
     uint8_t pub_id[EDITORIAL_ID_BYTES];
     const publications_record *rec = posting_view_facts_pub_id(entry, pub_id) ? publications_by_id(facts->pubs, pub_id) : NULL;
-    const posting_alert_record *missed = posting_view_missed(facts, entry);
-    if (posting_rows_closed(facts, entry, rec)) return missed_words_over(POSTING_PHASE_OVER);
-    return missed != NULL ? posting_rows_no_step(facts, missed) : NULL;
+    return posting_rows_closed(facts, entry, rec) ? missed_words_over(posting_names_phase(facts, entry)) : NULL;
 }
 
 void posting_view_put_no_step(posting_view_buf *buf, const char *label, const char *note, const char *end) {

@@ -1,3 +1,4 @@
+#include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
 static core_str_t channel_name_of(const drafting_state *drafting, uint8_t channel) {
@@ -34,6 +35,18 @@ bool posting_ask_pictures_missing(const posting_ask_facts *facts, const posts_en
     return entry->image_count < channel.desc.image_min;
 }
 
+static void put_picture_way(posting_view_buf *buf, const posting_content_state *content, const posts_entry *entry) {
+    if (entry->state != EDITORIAL_POST_DRAFT) {
+        posting_view_buf_cstr(buf, ". Withdraw it, add pictures with edit, then approve it again.");
+    } else if (posting_lines_event(content, entry->event_id) == NULL) {
+        posting_view_buf_cstr(buf, ". Add pictures with edit, then approve it.");
+    } else {
+        posting_view_buf_cstr(buf, ". To do: ");
+        posting_view_buf_cstr(buf, need_words_do(NEED_WORDS_PICTURE));
+        posting_view_buf_cstr(buf, ".");
+    }
+}
+
 void posting_ask_refuse_pictures(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
     const posts_entry *entry = posts_find(run->facts.posts, post_id);
@@ -49,7 +62,6 @@ void posting_ask_refuse_pictures(const posting_ask_run *run, const uint8_t post_
     posting_when_put_channel(&words, &place);
     posting_view_buf_cstr(&words, " needs at least ");
     posting_view_buf_u64(&words, least);
-    posting_view_buf_cstr(&words, entry->state == EDITORIAL_POST_DRAFT ? ". Add pictures with edit, then approve it."
-                                  : ". Withdraw it, add pictures with edit, then approve it again.");
+    put_picture_way(&words, run->facts.content, entry);
     posting_ask_refuse_saying(run, post_id, POSTING_REASON_TOO_FEW_PICTURES, &words);
 }

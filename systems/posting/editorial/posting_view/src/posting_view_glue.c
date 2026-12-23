@@ -44,6 +44,7 @@ static const ev_read posting_view_reads[] = {
     {.selector = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)},
     {.selector = "editorial.posting_view_messages", .bytes = sizeof(posting_facts_state)},
     {.selector = "editorial.setup_owners", .bytes = sizeof(posting_setup_state)},
+    {.selector = "editorial.schedule", .bytes = sizeof(schedule_state)},
 };
 
 const ev_module posting_view_module = {
@@ -97,6 +98,10 @@ const posting_facts_state *posting_view_read_messages(const ev_view *view) {
 
 const posting_setup_state *posting_view_read_owners(const ev_view *view) {
     return ev_view_state(view, 10, sizeof(posting_setup_state));
+}
+
+const schedule_state *posting_view_read_schedule(const ev_view *view) {
+    return ev_view_state(view, 11, sizeof(schedule_state));
 }
 
 unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

@@ -19,7 +19,7 @@ static const procd_template list_rows_list[LIST_ROWS_TEMPLATES] = {
     {.prefix = "--limit"}, {.prefix = "40"}, {.prefix = "--json"}, {.prefix = "number,title"},
     {.prefix = "--jq"}, {.prefix = ".[] | \"\\(.number)\\t\\(.title)\""}};
 
-static bool label_ok(const char *label) {
+bool list_rows_label_ok(const char *label) {
     size_t len = label == NULL ? 0u : strlen(label);
     if (len == 0u || len > LIST_ROWS_LABEL_MAX || label[0] == '-') return false;
     return strspn(label, list_rows_letters) == len;
@@ -41,7 +41,7 @@ static void fill_environment(list_rows *rows) {
 }
 
 bool list_rows_build(const list_rows_spec *spec, list_rows *rows) {
-    if (spec == NULL || rows == NULL || !label_ok(spec->label) || !clone_rows_path_ok(spec->github)) return false;
+    if (spec == NULL || rows == NULL || !list_rows_label_ok(spec->label) || !clone_rows_path_ok(spec->github)) return false;
     if (!clone_rows_path_ok(spec->home) || !clone_rows_path_ok(spec->config)) return false;
     memset(rows, 0, sizeof *rows);
     if (!join(rows->home, list_rows_home, spec->home)) return false;

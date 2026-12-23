@@ -187,22 +187,65 @@ static size_t club_file(size_t extra) {
     return core_buf_overflow(&built) ? 0 : core_buf_len(&built);
 }
 
-static void t_the_club_file_holds_44_keys_with_4_to_spare(ctest_t *test) {
+static void t_the_club_file_holds_44_keys_with_52_to_spare(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof club_sent / sizeof club_sent[0] + sizeof club_kept / sizeof club_kept[0], 32);
     CHECK_EQ_I64(test, kit_load_bytes(kit_room(), club_file(0)), SECRETS_OK);
     CHECK_EQ_U64(test, kit_store()->index.count, 44);
     CHECK(test, kit_is(kit_for_host("D1_DATABASE", "api.example.com"), "fake-club-value-0123"));
     CHECK(test, kit_is(kit_local("ACCESS_MODE"), "fake-club-kept"));
-    CHECK_EQ_I64(test, kit_load_bytes(kit_room(), club_file(4)), SECRETS_OK);
+    CHECK_EQ_I64(test, kit_load_bytes(kit_room(), club_file(52)), SECRETS_OK);
     CHECK_EQ_U64(test, kit_store()->index.count, SECRETS_KEYS);
-    CHECK_EQ_I64(test, kit_load_bytes(kit_room(), club_file(5)), SECRETS_E_FILE);
-    CHECK(test, kit_why_is("the credentials file is invalid at line 49: it has more than 48 keys"));
+    CHECK_EQ_I64(test, kit_load_bytes(kit_room(), club_file(53)), SECRETS_E_FILE);
+    CHECK(test, kit_why_is("the credentials file is invalid at line 97: it has more than 96 keys"));
+}
+
+enum { LONG_KEYS = 2, SHORT_VALUE = 19, LAST_VALUE = 89 };
+
+static size_t full_value_len(size_t line) {
+    if (line < LONG_KEYS) {
+        return SECRETS_VALUE_MAX;
+    }
+    return line == SECRETS_KEYS - 1u ? LAST_VALUE : SHORT_VALUE;
+}
+
+static const char *full_name(size_t line) {
+    static char name[SECRETS_NAME_MAX + 1];
+    memset(name, 'N', SECRETS_NAME_MAX);
+    name[0] = 'K';
+    name[1] = (char)('A' + line / 26u);
+    name[2] = (char)('A' + line % 26u);
+    return name;
+}
+
+static size_t full_file(void) {
+    char *room = kit_room();
+    size_t used = 0;
+    for (size_t line = 0; line < SECRETS_KEYS; line++) {
+        memcpy(room + used, full_name(line), SECRETS_NAME_MAX);
+        used += SECRETS_NAME_MAX;
+        room[used++] = '=';
+        memset(room + used, 'v', full_value_len(line));
+        used += full_value_len(line);
+        room[used++] = '\n';
+    }
+    return used;
+}
+
+static void t_a_file_with_every_line_and_byte_used_stays_inside_the_store(ctest_t *test) {
+    size_t len = full_file();
+    CHECK_EQ_U64(test, len, CREDFILE_BYTES);
+    CHECK_EQ_I64(test, kit_load_bytes(kit_room(), len), SECRETS_OK);
+    CHECK_EQ_U64(test, kit_store()->index.count, SECRETS_KEYS);
+    for (size_t line = 0; line < SECRETS_KEYS; line++) {
+        CHECK_EQ_U64(test, kit_local(full_name(line)).len, full_value_len(line));
+    }
+    CHECK_EQ_U64(test, kit_store()->slots[0].used, 0);
 }
 
 static void t_the_store_size_is_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(secrets), 262144);
+    CHECK_EQ_U64(test, sizeof(secrets), 262720);
     CHECK_EQ_U64(test, sizeof(secrets_slot), 4422);
-    CHECK_EQ_U64(test, sizeof(credfile), 592);
+    CHECK_EQ_U64(test, sizeof(credfile), 1168);
 }
 
 CTEST_SUITE("secrets_load",
@@ -220,5 +263,7 @@ CTEST_SUITE("secrets_load",
             {"each_short_secret_gets_one_line_in_file_order", t_each_short_secret_gets_one_line_in_file_order},
             {"a_short_why_overflows_and_the_file_stays_loaded",
              t_a_short_why_overflows_and_the_file_stays_loaded},
-            {"the_club_file_holds_44_keys_with_4_to_spare", t_the_club_file_holds_44_keys_with_4_to_spare},
+            {"the_club_file_holds_44_keys_with_52_to_spare", t_the_club_file_holds_44_keys_with_52_to_spare},
+            {"a_file_with_every_line_and_byte_used_stays_inside_the_store",
+             t_a_file_with_every_line_and_byte_used_stays_inside_the_store},
             {"the_store_size_is_pinned", t_the_store_size_is_pinned})

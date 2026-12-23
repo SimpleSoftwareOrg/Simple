@@ -65,7 +65,7 @@ const char *posting_view_pub_action_name(uint8_t state, uint8_t reason) {
     if (state == EDITORIAL_PUB_FAILED_STATE) return "show";
     if (state == EDITORIAL_PUB_UNKNOWN_STATE) return "check_or_resolve";
     if (state != EDITORIAL_PUB_WAITS_PERSON_STATE) return "none";
-    if (reason == EDITORIAL_WAIT_MANUAL) return "record_link";
+    if (reason == EDITORIAL_WAIT_MANUAL) return "manual_posted";
     if (reason == EDITORIAL_WAIT_UNKNOWN) return "resolve_unknown";
     if (reason == EDITORIAL_WAIT_CHALLENGE) return "complete_challenge";
     if (reason == EDITORIAL_WAIT_AUTH_FAILED) return "refresh_auth";

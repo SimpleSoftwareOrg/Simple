@@ -99,7 +99,26 @@ static void t_chan_setup_audit_status_names_a_post_that_never_left(ctest_t *test
                        "fail_class=content_refused fail_reason=never_sent fail_status=0") != NULL);
 }
 
+static void t_chan_setup_audit_status_without_a_channel_says_what_to_do(ctest_t *test) {
+    chan_setup_audit_open(test, &chan_setup_audit_status_bench);
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&chan_setup_audit_status_bench, 3u, "{}"), EVTEST_OK);
+    CHECK(test, strstr(chan_setup_audit_status_bench.reply_text, "No channel is set up yet.") != NULL);
+    CHECK(test, strstr(chan_setup_audit_status_bench.reply_text, "posting_channel_set") != NULL);
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&chan_setup_audit_status_bench, 0u, "{}"), EVTEST_OK);
+    CHECK(test, strstr(chan_setup_audit_status_bench.reply_text, "No channel is set up yet.") != NULL);
+}
+
+static void t_chan_setup_audit_status_with_a_channel_has_no_such_line(ctest_t *test) {
+    chan_setup_audit_open(test, &chan_setup_audit_status_bench);
+    chan_setup_audit_status_fill_channel(1u);
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&chan_setup_audit_status_bench, 3u, "{}"), EVTEST_OK);
+    CHECK(test, strstr(chan_setup_audit_status_bench.reply_text, "ch=1") != NULL);
+    CHECK(test, strstr(chan_setup_audit_status_bench.reply_text, "set up yet") == NULL);
+}
+
 CTEST_SUITE("chan_setup_audit_status_reply",
+            {"status_without_a_channel_says_what_to_do", t_chan_setup_audit_status_without_a_channel_says_what_to_do},
+            {"status_with_a_channel_has_no_such_line", t_chan_setup_audit_status_with_a_channel_has_no_such_line},
             {"names_a_post_that_never_left", t_chan_setup_audit_status_names_a_post_that_never_left},
             {"status_reply_fits_8192_with_16_channels_and_128_byte_ids",
              t_chan_setup_audit_status_reply_fits_8192_with_16_channels_and_128_byte_ids},

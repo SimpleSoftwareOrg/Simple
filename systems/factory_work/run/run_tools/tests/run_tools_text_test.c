@@ -48,12 +48,12 @@ static void t_issues_are_listed_with_their_age(ctest_t *test) {
     memcpy(list.text, rows, sizeof rows - 1u);
     fresh();
     run_tools_say_issues(&text, &list, now_us);
-    CHECK(test, reads("2 open issues with the label factory, read 300 s ago\nissue 576: README claims\nissue 618: Layout marker"));
+    CHECK(test, reads("2 open issues with the factory's label, read 300 s ago\nissue 576: README claims\nissue 618: Layout marker"));
     list.at_us -= SECOND_US;
     list.reason = RUN_WHY_EXIT;
     fresh();
     run_tools_say_issues(&text, &list, now_us);
-    CHECK(test, reads("2 open issues with the label factory, read 301 s ago\nissue 576: README claims\nissue 618: Layout marker\n"
+    CHECK(test, reads("2 open issues with the factory's label, read 301 s ago\nissue 576: README claims\nissue 618: Layout marker\n"
                       "the last reading failed: a step failed\nrefreshing, ask again"));
 }
 
@@ -69,7 +69,7 @@ static void t_no_issues_says_ask_again(ctest_t *test) {
     list.at_us = now_us;
     fresh();
     run_tools_say_issues(&text, &list, now_us);
-    CHECK(test, reads("0 open issues with the label factory, read 0 s ago\nrefreshing, ask again"));
+    CHECK(test, reads("0 open issues with the factory's label, read 0 s ago\nrefreshing, ask again"));
 }
 
 static void put_two_ended_rows(void) {
@@ -417,11 +417,11 @@ static void t_a_full_list_does_not_claim_to_be_all(ctest_t *test) {
     list.count = RUN_TOOLS_LIST_MOST;
     fresh();
     run_tools_say_issues(&text, &list, now_us);
-    CHECK(test, reads("the newest 40 open issues with the label factory (there may be more), read 0 s ago"));
+    CHECK(test, reads("the newest 40 open issues with the factory's label (there may be more), read 0 s ago"));
     list.count = RUN_TOOLS_LIST_MOST - 1;
     fresh();
     run_tools_say_issues(&text, &list, now_us);
-    CHECK(test, reads("39 open issues with the label factory, read 0 s ago"));
+    CHECK(test, reads("39 open issues with the factory's label, read 0 s ago"));
 }
 
 static bool run_says(const run_ledger_row *row, const char *part) {

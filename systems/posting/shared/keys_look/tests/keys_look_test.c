@@ -15,6 +15,14 @@ static bool keys_look_shape_holds(const char *part) {
     return strstr(keys_look_kit_line(2u), part) != NULL;
 }
 
+static size_t keys_look_count(const char *text, const char *part) {
+    size_t found = 0;
+    for (const char *at_part = strstr(text, part); at_part != NULL; at_part = strstr(at_part + 1, part)) {
+        found++;
+    }
+    return found;
+}
+
 static void keys_look_make(keys_look_key *keys, size_t count, uint32_t account) {
     for (size_t index = 0; index < count; index++) {
         keys[index] = keys_look_kit_key((uint32_t)index + 1u, account);
@@ -58,14 +66,15 @@ static void t_set_by_you_by_another_owner_and_on_the_server(ctest_t *test) {
     keys_look_fill(&keys[2], 0u, KEYBOOK_SOURCE_SERVER);
     CHECK_EQ_STR(test, keys_look_kit_digest(keys_look_kit_screen(&ask)), KEYS_LOOK_PIN_SET_DIGEST);
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
-    CHECK(test, keys_look_holds("\"when\":\"Set by you on 23 Dec, 11:00. Mark 7c1e90ab\""));
-    CHECK(test, keys_look_holds("\"when\":\"Set by another owner on 23 Dec, 11:00. Mark 7c1e90ab\""));
-    CHECK(test, keys_look_holds("\"when\":\"Set on the server. Mark 7c1e90ab\""));
-    CHECK(test, keys_look_holds("\"state\":\"Set\""));
-    CHECK(test, keys_look_holds("\"paste_verb\":\"Replace\""));
+    CHECK(test, keys_look_holds("\"when\":\"Set by you on 23 Dec, 11:00. Check code 7c1e90ab (not the key)\""));
+    CHECK(test, keys_look_holds("\"when\":\"Set by another owner on 23 Dec, 11:00. Check code 7c1e90ab (not the key)\""));
+    CHECK(test, keys_look_holds("\"when\":\"Set on the server. Check code 7c1e90ab (not the key)\""));
+    CHECK(test, keys_look_holds("\"title\":\"Telegram bot token, test\",\"when\":\"Set by you"));
+    CHECK(test, keys_look_holds("\"have\":[{\"number\":1,"));
+    CHECK(test, !keys_look_holds("\"missing\""));
     ask.has_zone = false;
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
-    CHECK(test, keys_look_holds("\"when\":\"Set by you on 23 Dec, 09:00 UTC. Mark 7c1e90ab\""));
+    CHECK(test, keys_look_holds("\"when\":\"Set by you on 23 Dec, 09:00 UTC. Check code 7c1e90ab (not the key)\""));
 }
 
 static void t_a_removed_key_and_one_with_a_previous(ctest_t *test) {
@@ -79,10 +88,10 @@ static void t_a_removed_key_and_one_with_a_previous(ctest_t *test) {
     keys[1].used_by = core_str_from_cstr("telegram_weekly (on)");
     CHECK_EQ_STR(test, keys_look_kit_digest(keys_look_kit_screen(&ask)), KEYS_LOOK_PIN_USED_DIGEST);
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
-    CHECK(test, keys_look_holds("\"state\":\"Removed\",\"when\":\"From @BotFather\",\"use\":[]"));
-    CHECK(test, keys_look_holds("\"back\":[{\"title\":\"Telegram bot token, live\",\"number\":2,\"change\":3}]"));
+    CHECK(test, keys_look_holds("\"alarm\":[{\"text\":\"Removed\"}],\"when\":\"From @BotFather\",\"missing\":[{"));
+    CHECK(test, keys_look_holds("\"back\":[{\"title\":\"Telegram bot token, live\",\"number\":2,\"change\":3}]}]}"));
     CHECK(test, keys_look_holds("\"use\":[{\"text\":\"Used by: telegram_weekly (on)\"}]"));
-    CHECK(test, keys_look_holds("\"back\":[],\"remove\":[]"));
+    CHECK(test, keys_look_count(keys_look_kit_line(1u), "\"have\":[{") == 1u);
 }
 
 static void t_test_keys_come_first_then_live_then_the_rest(ctest_t *test) {
@@ -122,6 +131,30 @@ static void t_questions_stand_in_the_components_not_in_the_data(ctest_t *test) {
     CHECK(test, !keys_look_holds("Posts stop"));
 }
 
+static void t_only_a_missing_key_has_a_strong_button(ctest_t *test) {
+    static keys_look_key keys[2];
+    keys_look_ask ask = keys_look_kit_ask(keys, 2u);
+    keys_look_make(keys, 2u, KEYBOOK_ACCOUNT_TEST);
+    keys_look_fill(&keys[1], KEYS_LOOK_KIT_OWNER, KEYBOOK_SOURCE_PERSON);
+    CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
+    CHECK(test, keys_look_holds("\"alarm\":[{\"text\":\"Not set\"}]"));
+    CHECK(test, keys_look_holds("\"missing\":[{\"number\":1,\"change\":0,"));
+    CHECK(test, keys_look_shape_holds("{\"id\":\"paste\",\"component\":\"Button\",\"child\":\"paste_t\""));
+    CHECK_EQ_U64(test, keys_look_count(keys_look_kit_line(2u), "\"variant\":\"primary\""), 2u);
+    CHECK(test, keys_look_shape_holds("\"children\":[\"replace\",\"remove\"]"));
+}
+
+static void t_a_stopped_channel_is_marked(ctest_t *test) {
+    static keys_look_key keys[1];
+    keys_look_ask ask = keys_look_kit_ask(keys, 1u);
+    keys_look_make(keys, 1u, KEYBOOK_ACCOUNT_LIVE);
+    keys[0].used_by = core_str_from_cstr("telegram_weekly (stopped: no key)");
+    keys[0].used_stopped = true;
+    CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
+    CHECK(test, keys_look_holds("\"halt\":[{\"text\":\"Used by: telegram_weekly (stopped: no key)\"}]"));
+    CHECK(test, keys_look_shape_holds("\"text\":\"Channel stopped\""));
+}
+
 static void t_no_component_hides_text_as_typed(ctest_t *test) {
     keys_look_ask ask = keys_look_kit_ask(NULL, 0u);
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
@@ -151,14 +184,6 @@ static void keys_look_long(keys_look_key *keys, const char *word) {
     }
 }
 
-static size_t keys_look_count(const char *text, const char *part) {
-    size_t found = 0;
-    for (const char *at_part = strstr(text, part); at_part != NULL; at_part = strstr(at_part + 1, part)) {
-        found++;
-    }
-    return found;
-}
-
 static void t_32_keys_with_long_names_fit_and_stay_small(ctest_t *test) {
     static const char name[] = "Twelve word service name of the longest kind that a key rule may hold here okay.";
     static keys_look_key keys[KEYS_LOOK_KEYS];
@@ -168,7 +193,7 @@ static void t_32_keys_with_long_names_fit_and_stay_small(ctest_t *test) {
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
     CHECK_EQ_U64(test, strlen(name), 80u);
     CHECK(test, keys_look_kit_length() <= 32768u);
-    CHECK_EQ_U64(test, keys_look_count(keys_look_kit_line(1u), "\"paste_verb\":"), 32u);
+    CHECK_EQ_U64(test, keys_look_count(keys_look_kit_line(1u), "\"have\":[{"), 32u);
     CHECK(test, keys_look_count(keys_look_kit_line(1u), "\":") <= 40u * 32u);
 }
 
@@ -229,6 +254,8 @@ CTEST_SUITE("keys_look",
             {"test_keys_come_first_then_live_then_the_rest", t_test_keys_come_first_then_live_then_the_rest},
             {"the_list_is_last_and_nothing_stands_below_it", t_the_list_is_last_and_nothing_stands_below_it},
             {"questions_stand_in_the_components_not_in_the_data", t_questions_stand_in_the_components_not_in_the_data},
+            {"only_a_missing_key_has_a_strong_button", t_only_a_missing_key_has_a_strong_button},
+            {"a_stopped_channel_is_marked", t_a_stopped_channel_is_marked},
             {"no_component_hides_text_as_typed", t_no_component_hides_text_as_typed},
             {"again_is_the_same_without_the_first_line", t_again_is_the_same_without_the_first_line},
             {"32_keys_with_long_names_fit_and_stay_small", t_32_keys_with_long_names_fit_and_stay_small},

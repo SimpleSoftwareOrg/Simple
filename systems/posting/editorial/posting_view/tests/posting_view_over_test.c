@@ -58,10 +58,26 @@ static void t_view_over_drafts_leave_every_list(ctest_t *test) {
     CHECK(test, over_says(test, POSTING_TOOL_WAITING, 0u, "waiting: 0\n"));
     CHECK(test, over_says(test, POSTING_TOOL_ALERTS, 0u, "alerts: 0 dropped=0\n"));
     CHECK(test, over_says(test, POSTING_TOOL_WAITING_ALL, 0u, "drafts count=0 "));
-    posting_view_bench_posts()->entries[0].event_start_utc += 1;
+    posting_view_bench_posts()->entries[0].event_start_utc = OVER_NOW + 1;
     CHECK(test, over_says(test, POSTING_TOOL_WAITING, 0u, "waiting: 1\n"));
     CHECK(test, over_says(test, POSTING_TOOL_ALERTS, 0u, "alerts: 1 dropped=0\n"));
     CHECK(test, over_says(test, POSTING_TOOL_WAITING_ALL, 0u, "drafts count=1 "));
+}
+
+static void t_view_begun_event_takes_its_drafts_out(ctest_t *test) {
+    CHECK(test, posting_view_bench_open(&over_bench));
+    over_post(1u, EDITORIAL_POST_DRAFT, 0);
+    over_alert(1u, POSTING_ALERT_DRAFT_WAIT, 0u);
+    CHECK(test, over_says(test, POSTING_TOOL_WAITING, 0u, "waiting: 0\n"));
+    CHECK(test, over_says(test, POSTING_TOOL_ALERTS, 0u, "alerts: 0 dropped=0\n"));
+    CHECK(test, over_says(test, OVER_SHOW, 1u, "do: the event has begun, nothing to do\n"));
+    CHECK(test, over_says(test, POSTING_TOOL_WHERE, 1u, " do=the event has begun, nothing to do"));
+}
+
+static void t_view_begun_event_has_a_group_of_its_own(ctest_t *test) {
+    CHECK(test, posting_view_bench_open(&over_bench));
+    over_missed(1u, MISSED_WORDS_LATE, -60);
+    CHECK(test, over_says(test, POSTING_TOOL_WAITING_ALL, 0u, "event_begun count=1 "));
 }
 
 static void t_view_over_posts_still_say_what_became_of_them(ctest_t *test) {
@@ -136,6 +152,8 @@ static void t_view_held_posts_stand_with_their_event(ctest_t *test) {
 CTEST_SUITE("posting_view_over",
             {"drafts_leave_every_list", t_view_over_drafts_leave_every_list},
             {"posts_still_say_what_became_of_them", t_view_over_posts_still_say_what_became_of_them},
+            {"begun_event_takes_its_drafts_out", t_view_begun_event_takes_its_drafts_out},
+            {"begun_event_has_a_group_of_its_own", t_view_begun_event_has_a_group_of_its_own},
             {"begun_event_gives_no_refused_advice", t_view_begun_event_gives_no_refused_advice},
             {"old_posts_of_a_channel_are_one_line", t_view_old_posts_of_a_channel_are_one_line},
             {"posts_that_may_have_left_stay", t_view_over_posts_that_may_have_left_stay},

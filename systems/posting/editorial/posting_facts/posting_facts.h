@@ -10,18 +10,37 @@
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
+#include "systems/posting/editorial/posting_order/posting_order.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
+#include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/pub_follow/pub_follow.h"
 #include "systems/posting/editorial/pub_marks/pub_marks.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
-static const int64_t POSTING_VIEW_RANK_UNDATED = 1LL << 41;
-static const int64_t POSTING_VIEW_RANK_ENDED = 1LL << 42;
-static const int64_t POSTING_VIEW_RANK_HIDDEN = 1LL << 43;
+enum {
+    POSTING_VIEW_GROUP_NONE = 0,
+    POSTING_VIEW_GROUP_PICTURES = 1,
+    POSTING_VIEW_GROUP_DRAFTS = 2,
+    POSTING_VIEW_GROUP_STALE = 3,
+    POSTING_VIEW_GROUP_HELD = 4,
+    POSTING_VIEW_GROUP_WAITS = 5,
+    POSTING_VIEW_GROUP_UNKNOWN = 6,
+    POSTING_VIEW_GROUP_PACKS = 7,
+    POSTING_VIEW_GROUP_STOPPED = 8,
+    POSTING_VIEW_GROUP_MISSED = 9,
+    POSTING_VIEW_GROUP_LOST = 10,
+    POSTING_VIEW_GROUP_FAILED = 11,
+    POSTING_VIEW_GROUP_NO_TIME = 12,
+    POSTING_VIEW_GROUP_BEGUN = 13,
+    POSTING_VIEW_GROUPS = 14
+};
+
+enum { POSTING_VIEW_ROW_POST = 0, POSTING_VIEW_ROW_PUB = 1, POSTING_VIEW_ROW_HELD = 2 };
 
 typedef struct posting_facts_state {
     mail_waiting_for_posting summary;
@@ -31,9 +50,10 @@ typedef struct posting_view_order {
     int64_t post_rank[POSTS_CAP];
     int64_t pub_rank[PUBLICATIONS_CAP];
     int64_t alert_rank[POSTING_ALERTS_CAP];
-    uint8_t post_missed[POSTS_CAP];
+    uint8_t post_told[POSTS_CAP];
     uint8_t post_waits[POSTS_CAP];
     uint8_t pub_waits[PUBLICATIONS_CAP];
+    uint8_t draft_member[POSTING_ALERTS_CAP];
 } posting_view_order;
 
 typedef struct posting_view_facts {
@@ -46,21 +66,19 @@ typedef struct posting_view_facts {
     const pub_follow_state *follow;
     const rules_state *rules;
     const week_batch_state *week_batch;
+    const schedule_state *schedule;
     const posting_facts_state *messages;
     const posting_setup_state *owners;
     posting_view_order *order;
     int64_t now_utc;
 } posting_view_facts;
 
-typedef struct posting_view_wait_key {
-    int64_t stamp_us;
-    uint32_t slot;
-    uint8_t is_pub;
-    uint8_t active;
-    uint8_t reserved[2];
-    uint8_t item_id[EDITORIAL_ID_BYTES];
-    int64_t rank;
-} posting_view_wait_key;
+typedef struct posting_view_labels {
+    const char *why;
+    const char *step;
+    const char *end;
+    bool is_show;
+} posting_view_labels;
 
 _Static_assert(sizeof(posting_facts_state) == 16, "posting_facts_state is 16 bytes");
 
@@ -73,9 +91,8 @@ void posting_names_append_tail(posting_view_buf *buf, const posting_view_facts *
 bool posting_names_append_time(posting_view_buf *buf, const posting_view_facts *facts, int64_t utc,
                                const char *label);
 void posting_names_append_show(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
-bool posting_rows_over(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_rows_ahead(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_rows_closed(const posting_view_facts *facts, const posts_entry *entry, const publications_record *rec);
-bool posting_rows_alert_over(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_rows_alert_shown(const posting_view_facts *facts, const posting_alert_record *record);
 const char *posting_rows_no_step(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_rows_put_not_sent(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
@@ -89,7 +106,6 @@ void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts
 bool posting_view_pub_stopped(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_view_append_stopped(posting_view_buf *buf, const posting_view_facts *facts,
                                  const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-void posting_view_append_held_reason(posting_view_buf *buf, const week_batch_counts *counts);
 void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 void posting_view_put_failed_why(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
@@ -97,6 +113,15 @@ const char *posting_view_no_step(const posting_view_facts *facts, const posts_en
 void posting_view_put_no_step(posting_view_buf *buf, const char *label, const char *note, const char *end);
 void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 bool posting_view_is_missed_post(const posting_view_facts *facts, const posts_entry *entry);
-void posting_view_fill_wait_row(const posting_view_facts *facts, const posting_view_wait_key *item, posting_view_buf *buf);
+bool posting_view_is_lost_plan(const posting_view_facts *facts, const posts_entry *entry);
+int64_t posting_view_wait_stamp(const posts_entry *entry);
+void posting_view_put_proposed(posting_view_buf *buf, const posting_when_plan *plan);
+void posting_view_fill_wait_row(const posting_view_facts *facts, const posting_order_key *item, const posting_when_plan *proposed,
+                                posting_view_buf *buf);
+const uint8_t *posting_view_event_of(const posting_view_facts *facts, const posting_alert_record *record);
+bool posting_view_lacks_picture(const posting_view_facts *facts, const posts_entry *entry);
+const char *posting_view_step(const posting_view_facts *facts, const posts_entry *entry);
+void posting_view_put_need(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
+                           const posting_view_labels *labels);
 
 #endif

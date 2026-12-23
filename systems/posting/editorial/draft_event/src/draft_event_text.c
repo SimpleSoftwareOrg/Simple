@@ -116,3 +116,19 @@ uint16_t drafting_used_fields(const drafting_event *event, draft_form_aim aim, u
     draft_text_input input;
     return drafting_aim_at(event, &input, &aim) ? draft_form_used_fields_for(&aim, image_count) : 0;
 }
+
+uint16_t drafting_shown_cuts(const drafting_event *event, draft_form_aim aim, uint8_t image_count, const uint16_t *stored_fields) {
+    uint16_t cut;
+    uint16_t used;
+    uint16_t out = 0;
+    uint32_t shown;
+    bool exact;
+    if (event == NULL) return 0;
+    exact = drafting_has_field_lengths(event);
+    cut = exact ? drafting_event_cut_mask(event) : drafting_cut_mask_for_lang(event, aim.lang);
+    if (stored_fields == NULL && !exact) return cut;
+    used = stored_fields != NULL ? *stored_fields : drafting_used_fields(event, aim, image_count);
+    shown = (uint32_t)cut & (uint32_t)used;
+    memcpy(&out, &shown, sizeof out);
+    return out;
+}

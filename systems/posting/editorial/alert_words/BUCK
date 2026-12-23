@@ -5,6 +5,7 @@ c_library(
     srcs = ["src/alert_words.c"],
     headers = ["alert_words.h"],
     deps = [
+        "//systems/posting/editorial/need_words:need_words",
         "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/shared/posting_halt:posting_halt",
         "//systems/posting/shared/posting_renew:posting_renew",
