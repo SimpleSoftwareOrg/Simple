@@ -95,7 +95,9 @@ one event, and its drafts are still written in its own step.
   `EVENT_CHANGED` after a change in the calendar and with `RULE_CHANGED` after a form or time zone; `show` prints the new text beside
   it. An edit keeps the hash of the text before it, so for these posts the hash before the change is compared with the hash
   after it: a repeated fact asks nobody again.
-- A tick never touches a post that a person edited or approved (`touched`). A new revision by Simple clears the mark. When one change
+- An approved correction of a live post goes stale when the event changes again before it went out. If the text is Simple's own, the next
+  tick writes it anew, so a person only looks and approves: the live post stays as it is until then. A text of a person stays.
+- Otherwise a tick never touches a post that a person edited or approved (`touched`). A new revision by Simple clears the mark. When one change
   meets more than 64 posts that must go stale, the rest follows in the next ticks, 4 a second: approved and scheduled posts by the
   approval check, drafts by a mark (`marked`, set by the fold of a zone rule or of a route or channel that goes off, only when more
   than 64 posts are concerned). The tick asks for a marked post only while its reason still holds; a new revision clears the mark.

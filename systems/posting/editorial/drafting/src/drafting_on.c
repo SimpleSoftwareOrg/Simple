@@ -381,7 +381,7 @@ static void refresh_unsent(drafting_emit_ctx *ctx, const drafting_event *event, 
     if (!drafting_post_id(event->event_id, route->channel, route->lang, post_id)) return;
     post = drafting_post_find(ctx->state, post_id);
     if (post == NULL || drafting_post_has_live(ctx->state, post_id, post->revision)) return;
-    if (ctx->in_tick == drafting_tick_leaves(ctx->content, route, post)) return;
+    if (ctx->in_tick == drafting_tick_leaves(ctx->state, ctx->content, route, post)) return;
     sync_existing_post(ctx, event, route, post);
 }
 static void refresh_drafts(drafting_emit_ctx *ctx, uint8_t channel) {
