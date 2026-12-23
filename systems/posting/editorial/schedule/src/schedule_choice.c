@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/schedule/schedule_choice.h"
-#include "systems/posting/shared/posting_approval/posting_approval.h"
+#include "systems/posting/shared/posting_phase/posting_phase.h"
 
 enum { MICROS_PER_SECOND = 1000000 };
 
@@ -14,7 +14,7 @@ static schedule_choice_span span_of(const schedule_choice_facts *facts, const po
                                  .first_day = rules_local_day(&facts->rules->zone, now_utc),
                                  .last_day = rules_local_day(&facts->rules->zone, entry->event_start_utc),
                                  .channel = entry->channel};
-    if (posting_approval_has_no_event(entry->event_id)) {
+    if (posting_phase_start_of(entry->event_id, entry->event_start_utc) == 0) {
         span.start_utc = INT64_MAX;
         span.last_day = later_day(span.last_day, later_day(span.first_day + RULES_DAYS_SEARCH_MAX, local->local_day));
     }
@@ -186,7 +186,7 @@ bool schedule_choice_refuses_utc(const schedule_choice_facts *facts, const sched
                                  posting_when_answer *answer) {
     const posts_entry *entry = ask->entry;
     int64_t now_utc = ask->now_us / MICROS_PER_SECOND;
-    if (posting_approval_has_no_event(entry->event_id)) return false;
+    if (posting_phase_start_of(entry->event_id, entry->event_start_utc) == 0) return false;
     if (ask->due_utc <= entry->event_start_utc && now_utc <= entry->event_start_utc) return false;
     schedule_choice_make(facts, ask, answer);
     answer->due = schedule_choice_moment(facts->rules, ask->due_utc);

@@ -1,5 +1,6 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 
 static void put_brand_name(posting_view_buf *buf, uint8_t brand) {
     if (brand == 0) {
@@ -66,21 +67,42 @@ void approval_words_beside(posting_view_buf *buf, const pub_follow_next *next) {
                                " there by hand; if it is not, leave it alone. Then call resolve as `alerts` says");
 }
 
-void approval_words_approved_for(posting_view_buf *buf, const approval_words_post *post) {
-    posting_content_approval found;
-    if (!posting_content_approval_of(post->content, post->post_id, &found)) return;
-    if (found.edits_live != 0 && post->next.typed.len > 0u) {
+bool approval_words_hidden_online(const approval_words_post *post, const posting_content_approval *found) {
+    if (post->state == EDITORIAL_POST_WITHDRAWN_STATE) return false;
+    return found->event_why == POSTING_APPROVAL_EVENT_NOT_PUBLIC && (found->is_live != 0 || found->older_live != 0);
+}
+
+void approval_words_hidden(posting_view_buf *buf, const approval_words_post *post) {
+    const bool is_ours = post->next.typed.len == 0 && post->next.is_moved == 0;
+    posting_view_buf_cstr(buf, "the event is hidden in the calendar, but this post is still online. To take it down, ");
+    if (!is_ours || !sent_place_channel_can(post->content, post->channel, EDITORIAL_CHAN_CAN_DELETE)) {
+        posting_view_buf_cstr(buf, "delete it there by hand, then ");
+    }
+    posting_view_buf_cstr(buf, "call withdraw");
+}
+
+static void put_approved_for(posting_view_buf *buf, const approval_words_post *post, const posting_content_approval *found) {
+    if (found->edits_live != 0 && post->next.typed.len > 0u) {
         approval_words_by_hand(buf, post->next.typed);
         return;
     }
-    if (found.edits_live != 0 && post->next.is_moved != 0) {
+    if (found->edits_live != 0 && post->next.is_moved != 0) {
         posting_view_buf_cstr(buf, "; Simple has changed nothing: ");
         approval_words_moved(buf, &post->next);
         return;
     }
     posting_view_buf_cstr(buf, "; it ");
-    approval_words_goes_to(buf, &found);
-    if (found.edits_live != 0) approval_words_beside(buf, &post->next);
+    approval_words_goes_to(buf, found);
+    if (found->edits_live != 0) approval_words_beside(buf, &post->next);
+}
+
+void approval_words_approved_for(posting_view_buf *buf, const approval_words_post *post) {
+    posting_content_approval found;
+    if (!posting_content_approval_of(post->content, post->post_id, &found)) return;
+    put_approved_for(buf, post, &found);
+    if (!approval_words_hidden_online(post, &found)) return;
+    posting_view_buf_cstr(buf, "; ");
+    approval_words_hidden(buf, post);
 }
 
 void approval_words_place_line(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found) {

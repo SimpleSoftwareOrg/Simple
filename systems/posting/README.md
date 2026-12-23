@@ -48,7 +48,7 @@ Subsystems and shared instances in `posting_system`:
   `drafting`, `week_batch`, `week_rule_setup`, `form_setup`, `posting_ask`, `posting_view`, `posting_facts`, `posting_alerts`, `posting_setup`, and
   helpers `approval_watch`, `approval_words`, `editorial_follow`, `editorial_inputs`, `posting_content_shape`, `posts_book`,
   `alert_book`, `alert_lines`, `alert_words`, `answer_words`, `correct_words`, `draft_event`, `drafting_book`, `failed_words`, `kept_words`, `live_words`,
-  `lost_words`, `message_number`, `missed_words`, `need_words`, `posting_groups`, `posting_order`, `posting_plans`, `posting_request`,
+  `lost_words`, `message_number`, `missed_words`, `need_words`, `post_moves`, `posting_groups`, `posting_order`, `posting_plans`, `posting_request`,
   `pub_fields`, `pub_follow_book`, `resolve_number`, `resolve_words`, `sent_place`,
   `sent_words`.
 - `channels` modules — `chan_sync`, `chan_sync_base`, `chan_sends`, `chan_whose`, `chan_watch`, `chan_setup`, `chan_keys`, `outcall.queue`, and codecs

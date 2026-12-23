@@ -101,17 +101,22 @@ bool posting_content_place_held(const posting_content_state *state, const uint8_
     return post != PC_NO_SLOT && pc_stands_here(state, &state->posts[post], &state->pubs[pub]);
 }
 
-static bool pc_begun(const posting_content_state *state, const posting_content_approval *found) {
-    return posting_missed_begun(posting_book_start_of(found), posting_event_times_now(&state->times));
+static int64_t pc_start_that_counts(const posting_content_post *post, const posting_content_approval *found) {
+    return posting_phase_start_of(post->event_id, posting_book_start_of(found));
 }
 
-bool pc_past_start(const posting_content_state *state, const posting_content_approval *found, int64_t due_utc) {
-    return found->is_live == 0 && posting_missed_past_start(due_utc, posting_book_start_of(found), posting_event_times_now(&state->times));
+static bool pc_begun(const posting_content_state *state, const posting_content_post *post, const posting_content_approval *found) {
+    return posting_missed_begun(pc_start_that_counts(post, found), posting_event_times_now(&state->times));
+}
+
+bool pc_past_start(const posting_content_state *state, const posting_content_post *post, const posting_content_approval *found,
+                   int64_t due_utc) {
+    return found->is_live == 0 && posting_missed_past_start(due_utc, pc_start_that_counts(post, found), posting_event_times_now(&state->times));
 }
 
 static uint8_t pc_new_send_why(const posting_content_state *state, const posting_content_post *post,
                                const posting_content_approval *found) {
-    if (post->sent_again != 0 && pc_begun(state, found)) return POSTING_APPROVAL_EVENT_BEGUN;
+    if (post->sent_again != 0 && pc_begun(state, post, found)) return POSTING_APPROVAL_EVENT_BEGUN;
     if (found->route_why == POSTING_APPROVAL_NO_ROUTE) return POSTING_APPROVAL_NO_ROUTE;
     return found->marks != 0 ? POSTING_APPROVAL_SETUP_CHANGED : POSTING_APPROVAL_OK;
 }
@@ -188,6 +193,12 @@ static void pc_judge_correction(const posting_content_state *state, const postin
     found->edits_live = 1;
 }
 
+static uint8_t pc_phase(const posting_content_state *state, const posting_content_post *post, const posting_content_event *event,
+                        const posting_content_approval *found) {
+    const int64_t end_utc = event != NULL && event->has_core != 0 ? event->end_utc : 0;
+    return posting_phase_of(pc_start_that_counts(post, found), end_utc, posting_event_times_now(&state->times));
+}
+
 void pc_check_approval(const posting_content_state *state, const posting_content_post *post,
                        posting_content_approval *dest) {
     uint32_t slot = pc_find_event(state, post->event_id);
@@ -200,8 +211,7 @@ void pc_check_approval(const posting_content_state *state, const posting_content
     dest->has_hash = pc_current_hash(state, post, event, dest) ? 1u : 0u;
     dest->event_why = pc_event_why(state, post, event);
     pc_judge_route(state, post, dest);
-    dest->phase = posting_phase_of(posting_book_start_of(dest), event != NULL && event->has_core != 0 ? event->end_utc : 0,
-                                   posting_event_times_now(&state->times));
+    dest->phase = pc_phase(state, post, event, dest);
     pc_judge_correction(state, post, dest);
     dest->edit_why = posting_book_edit_why(post, dest);
     if (dest->edit_why == POSTING_APPROVAL_OK && dest->edits_live != 0) dest->edit_why = dest->route_why;

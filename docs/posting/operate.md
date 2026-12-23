@@ -293,7 +293,7 @@ Use it for a message that no single calendar event makes, for example a weekly r
 - `key`: 1 to 64 bytes of `a-z`, `0-9` and `-`, the name of this message, for example `week-2030-01-07`.
 - `channel` `1..16`, `brand` `1..8`, `lang` two lowercase letters, `text` 1 to 8,192 bytes of UTF-8.
 - `start_utc`: the time the message is about in UTC seconds, `1..7258031999`; for a round-up, the first day of the week.
-  Automatic scheduling does not send after it, and `approve_period` and the weekly batch count the post by it.
+  The form of `schedule` without a time plans nothing after it, and `approve_period` and the weekly batch count the post by it.
 
 Example: `{"key":"week-2030-01-07","channel":1,"lang":"en","brand":1,"start_utc":1893974400,"text":"This week: ..."}`.
 
@@ -423,10 +423,15 @@ posts were not sent, because the channel was switched off at the planned time`. 
 Switching the channel on sends none of them. `do=` says how many can still be scheduled again; `waiting` lists those.
 
 **When the event has begun or is over:** a post cannot be scheduled after the start of its event, neither with `at` nor with
-`due_utc`. When the event is moved to a later start, `edit` and `approve` open the way again. From the start on, the row of a
-missed or refused post says `action=none do=the event has begun, nothing to do`, and its drafts, stale posts and posts without a time
-leave the lists. When the event is over, its posts that were not sent leave `waiting`, `waiting_all`, `alerts` and `missed=N` by themselves. An event without a known end is
-over 24 hours after its start. `show` and `where` still say what became of the post, with `the event is over, nothing to do`.
+`due_utc`, and `approve` refuses a new post from then on: only `withdraw` is left. When the event is moved to a later start, `edit`
+and `approve` open the way again. From the start on, the row of a missed or refused post says `action=none do=the event has begun,
+nothing to do`, and its drafts, stale posts and posts without a time leave the lists. When the event is over, its posts that were not
+sent leave `waiting`, `waiting_all`, `alerts` and `missed=N` by themselves. An event without a known end is over 24 hours after its
+start. `show` and `where` still say what became of the post, with `the event is over, nothing to do`.
+
+A post written by hand without an event has no such start. `show`, the lists, `approve` and `schedule` go on as before the time it was
+written for, a planned one is late only after `missed_limit_s`, and one that nobody wants any more leaves the lists with `withdraw`.
+
 When the event is moved to a later day, the rows come back. A post that may have left (`unknown`), waits for a person or is live
 stays in the lists. A post that is online can still be corrected and taken down until its event is over, see "Correcting a post that is online".
 
@@ -597,7 +602,7 @@ the only one, or when it should go out within the late limit (`missed_limit_s`, 
 `waiting` and `alerts` answer with the rows from `offset` that fit (at most `limit`, 16 rows and 4,096 B). When rows are
 left, the answer ends with `more=<n> offset=<next>` and has a `list_blob: <sha256> bytes=<len>` line; ask again with that
 offset. Order, also for posts held for the week's batch: events that have not ended, nearest first; then rows without an event date; then ended events, latest
-first; within one date `waiting` is oldest first and `alerts` newest first.
+first (a post without an event never ends: it keeps its place by the time it was written for); within one date `waiting` is oldest first and `alerts` newest first.
 
 `where` and `approve_period` take no offset: above 16 rows or 4,096 B they answer with the `list_blob` line alone.
 
@@ -615,8 +620,9 @@ time the post was written for. This is checked when a post is approved, planned,
 cancelled, hidden or removed event, or another address behind the button, stops the post, and `show` says which it was. Then call
 `edit`, `approve` and `schedule`. A post written by hand without an event has no event to check.
 A live post is never changed by itself for this: a moved event or a new address gives an alert. A new revision of a
-live post can be approved also when its event was cancelled or moved; that approval changes the live post and never sends a
-new one. Approvals from before this check (version 2) ask for a new approval once.
+live post can be approved also when its event was cancelled, moved or hidden, on a channel that can edit; that approval changes the
+live post and never sends a new one. While the event is hidden and the post online, `show` and the answer of `approve` say so, and that
+`withdraw` takes the post down. A new post of a hidden event is refused: publish the event first. Approvals from before this check (version 2) ask for a new approval once.
 
 **An approval is for the channel as it was set up.** Until a post is sent, each of these changes takes its approval away, also when the
 old value is set again: the place it goes to (destination ids of the channel or of its rule, a rule that is switched off or put
