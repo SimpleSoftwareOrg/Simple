@@ -147,19 +147,35 @@ static void t_a_place_taken_away_after_the_approval_is_told(ctest_t *test) {
     CHECK_EQ_U64(test, approval_kit_calls(), 0u);
 }
 
-static void t_a_post_that_is_out_asks_for_nothing(ctest_t *test) {
+static void nowhere_let_it_go(ctest_t *test) {
     nowhere_compose(test);
     CHECK(test, approval_kit_approve(test));
     nowhere_plan(test);
     nowhere_pass(NOWHERE_DUE_S);
     CHECK_EQ_U64(test, approval_kit_calls(), 1u);
-    place_kit_ids(test, 0, "");
+}
+
+static void nowhere_it_is_out(ctest_t *test) {
     approval_kit_answer(test, NOWHERE_LIVE);
     nowhere_pass(NOWHERE_SOON_S);
     CHECK_EQ_I64(test, approval_kit_post()->state, EDITORIAL_POST_STALE_STATE);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1u);
+}
+
+static void t_a_post_that_is_out_asks_for_nothing(ctest_t *test) {
+    nowhere_let_it_go(test);
+    place_kit_ids(test, 0, "");
+    nowhere_it_is_out(test);
     CHECK(test, nowhere_list_says(test, POSTING_TOOL_WAITING, "waiting: 0\n"));
     CHECK(test, nowhere_list_says(test, POSTING_TOOL_ALERTS, "alerts: 0 "));
-    CHECK_EQ_U64(test, approval_kit_calls(), 1u);
+}
+
+static void t_another_changed_setting_keeps_the_row(ctest_t *test) {
+    const editorial_rule_zone_set zone = {.std_offset_s = 3600, .dst_offset_s = 3600};
+    nowhere_let_it_go(test);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone), EVSTEP_DONE);
+    nowhere_it_is_out(test);
+    CHECK(test, nowhere_list_says(test, POSTING_TOOL_WAITING, "waiting: 1\n") && approval_kit_says(" state=stale "));
 }
 
 static void t_a_route_without_ids_leads_to_the_same_step(ctest_t *test) {
@@ -213,6 +229,7 @@ CTEST_SUITE("posting_nowhere_system",
             {"the_first_place_keeps_the_approval", t_the_first_place_keeps_the_approval_and_the_next_one_ends_it},
             {"a_place_taken_away_after_the_approval_is_told", t_a_place_taken_away_after_the_approval_is_told},
             {"a_post_that_is_out_asks_for_nothing", t_a_post_that_is_out_asks_for_nothing},
+            {"another_changed_setting_keeps_the_row", t_another_changed_setting_keeps_the_row},
             {"a_route_without_ids_leads_to_the_same_step", t_a_route_without_ids_leads_to_the_same_step},
             {"an_event_that_begins_ends_the_wait", t_an_event_that_begins_ends_the_wait},
             {"the_weekly_batch_names_its_posts_too", t_the_weekly_batch_names_its_posts_too})

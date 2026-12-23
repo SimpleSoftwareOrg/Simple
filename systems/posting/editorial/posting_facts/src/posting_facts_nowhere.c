@@ -21,7 +21,8 @@ bool posting_facts_only_the_place_changed(const posting_view_facts *facts, const
     const publications_record *sent = entry->state == EDITORIAL_POST_STALE_STATE ? handed_over(facts, entry) : NULL;
     posting_content_approval found;
     if (sent == NULL || sent->state != EDITORIAL_PUB_LIVE_STATE) return false;
-    return posting_content_approval_of(facts->content, entry->post_id, &found) && found.lost_why == POSTING_APPROVAL_SETUP_CHANGED;
+    if (!posting_content_approval_of(facts->content, entry->post_id, &found)) return false;
+    return found.lost_why == POSTING_APPROVAL_SETUP_CHANGED && found.place_moved != 0;
 }
 
 static approval_words_post words_post(const posting_view_facts *facts, const posts_entry *entry) {
