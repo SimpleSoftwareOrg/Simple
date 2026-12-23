@@ -258,6 +258,9 @@ static const ev_entry *const run_entries[] = {
     &run_limits_set_entry,
     &run_limits_reached_entry,
     &run_limit_entry,
+    &run_disk_free_entry,
+    &run_disk_size_entry,
+    &run_disk_same_entry,
 };
 
 static const ev_catalog *const run_libraries[] = {
