@@ -319,6 +319,8 @@ static void t_a_second_working_run_leaves_room_too(ctest_t *test) {
     look_kit_view.run_id = look_kit_ledger.rows[RUN_LEDGER_ROWS - 1].run_id;
     add_pull(&look_kit_ledger.rows[RUN_LEDGER_ROWS - 1]);
     leaves_room_for_the_log(test);
+    look_kit_ledger.rows[0].phase = RUN_PHASE_RUNNING;
+    leaves_room_for_the_log(test);
     look_kit_ledger.rows[RUN_LEDGER_ROWS - 1].phase = RUN_PHASE_RUNNING;
     leaves_room_for_the_log(test);
 }
