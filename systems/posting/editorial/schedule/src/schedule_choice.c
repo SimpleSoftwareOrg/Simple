@@ -166,12 +166,18 @@ static void choose_on_days(const schedule_choice_facts *facts, const schedule_ch
     }
 }
 
+static int64_t start_to_keep(const schedule_choice_wish *ask) {
+    const int64_t start_utc = ask->entry->event_start_utc;
+    if (ask->form == POSTING_WHEN_FORM_RHYTHM) return start_utc;
+    return posting_phase_start_of(ask->entry->event_id, start_utc) == 0 ? INT64_MAX : start_utc;
+}
+
 void schedule_choice_make(const schedule_choice_facts *facts, const schedule_choice_wish *ask,
                              posting_when_answer *answer) {
     rules_local_time local = {0};
     memset(answer, 0, sizeof *answer);
     answer->form = ask->form;
-    answer->start.utc = ask->entry->event_start_utc;
+    answer->start.utc = start_to_keep(ask);
     answer->outcome = read_clocks(facts, ask, &local, answer);
     if (answer->outcome == POSTING_WHEN_OK) {
         choose_on_days(facts, ask, &local, answer);

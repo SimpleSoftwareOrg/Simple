@@ -72,7 +72,17 @@ static void t_without_a_time_it_stays_refused(ctest_t *test) {
     CHECK_EQ_I64(test, answer.next.utc, schedule_choice_bench_utc(2026, 6, 14, 1500u));
 }
 
+static void t_a_choice_of_two_hours_names_no_start(ctest_t *test) {
+    posting_when_answer answer;
+    notice_open(test, 14, 1000u);
+    answer = schedule_choice_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-10-25 03:30");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_DOUBLE_HOUR);
+    CHECK(test, strstr(schedule_choice_bench_say(&answer, EDITORIAL_MODE_API), "for the later one") != NULL);
+    CHECK(test, strstr(schedule_choice_bench_say(&answer, EDITORIAL_MODE_API), "after the start") == NULL);
+}
+
 CTEST_SUITE("schedule_choice_notice",
+            {"a_choice_of_two_hours_names_no_start", t_a_choice_of_two_hours_names_no_start},
             {"a_notice_goes_after_its_own_start", t_a_notice_goes_after_its_own_start},
             {"a_notice_planned_ahead_may_pass_its_start", t_a_notice_planned_ahead_may_pass_its_start},
             {"a_full_day_is_refused_after_the_start_too", t_a_full_day_is_refused_after_the_start_too},

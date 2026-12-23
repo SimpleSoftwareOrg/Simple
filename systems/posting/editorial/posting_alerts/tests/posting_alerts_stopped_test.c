@@ -146,27 +146,35 @@ static void t_stopped_a_refused_renewal_stops_the_channel(ctest_t *test) {
     CHECK_EQ_U64(test, stopped_missed(test, STOPPED_LAST + 1), MISSED_WORDS_CHANNEL_STOPPED);
 }
 
-static void stopped_draft_of(ctest_t *test, uint32_t num, int64_t start_utc, int64_t utc, bool has_event) {
-    editorial_post_drafted event = {.revision = 1u, .channel = STOPPED_CHANNEL, .event_start_utc = start_utc};
-    unsigned char bytes[sizeof event];
+static editorial_post_drafted stopped_draft_fact(uint32_t num, int64_t start_utc) {
+    editorial_post_drafted event = {.revision = 1u, .channel = STOPPED_CHANNEL, .event_start_utc = start_utc, .brand = 1u, .kind = 1u};
     event.post_id[0] = 0x20u;
     memcpy(event.post_id + 1, &num, sizeof num);
-    event.brand = 1u;
-    event.kind = 1u;
     memcpy(event.lang, "en", EDITORIAL_LANG_BYTES);
-    if (!has_event) posting_approval_mark_no_event(event.event_id);
-    memcpy(bytes, &event, sizeof event);
-    stopped_fold(test, EDITORIAL_POST_DRAFTED, utc, (ev_bytes){.bytes = bytes, .len = sizeof event});
+    return event;
+}
+
+static void stopped_drafted(ctest_t *test, const editorial_post_drafted *event, int64_t utc) {
+    static unsigned char bytes[sizeof *event];
+    memcpy(bytes, event, sizeof *event);
+    stopped_fold(test, EDITORIAL_POST_DRAFTED, utc, (ev_bytes){.bytes = bytes, .len = sizeof bytes});
 }
 
 static void stopped_draft(ctest_t *test, uint32_t num, int64_t start_utc, int64_t utc) {
-    stopped_draft_of(test, num, start_utc, utc, true);
+    editorial_post_drafted event = stopped_draft_fact(num, start_utc);
+    stopped_drafted(test, &event, utc);
+}
+
+static void stopped_drafts_from(ctest_t *test, uint32_t first, uint32_t last) {
+    for (uint32_t num = first; num <= last; num++) stopped_draft(test, num, STOPPED_DUE, STOPPED_DUE - STOPPED_DAY);
 }
 
 static void t_stopped_a_draft_without_an_event_is_never_the_finished_one(ctest_t *test) {
+    editorial_post_drafted event = stopped_draft_fact(1u, STOPPED_DUE);
+    posting_approval_mark_no_event(event.event_id);
     stopped_open(test);
-    stopped_draft_of(test, 1u, STOPPED_DUE, STOPPED_DUE - 2 * STOPPED_DAY, false);
-    for (uint32_t num = 2; num <= POSTING_ALERTS_CAP; num++) stopped_draft(test, num, STOPPED_DUE, STOPPED_DUE - STOPPED_DAY);
+    stopped_drafted(test, &event, STOPPED_DUE - 2 * STOPPED_DAY);
+    stopped_drafts_from(test, 2u, POSTING_ALERTS_CAP);
     CHECK_EQ_U64(test, posting_alerts_active(&stopped_state), 512);
     stopped_draft(test, 600u, STOPPED_DUE + 20 * STOPPED_DAY, STOPPED_DUE + 7 * STOPPED_DAY + 1);
     CHECK_EQ_U64(test, posting_alerts_dropped(&stopped_state), 0);
@@ -178,7 +186,7 @@ static void t_stopped_a_full_table_gives_up_finished_drafts_first(ctest_t *test)
     stopped_open(test);
     stopped_switch(test, 1u, STOPPED_DUE - 5 * STOPPED_DAY);
     stopped_halt(test, STOPPED_DUE - 4 * STOPPED_DAY);
-    for (uint32_t num = 1; num < POSTING_ALERTS_CAP; num++) stopped_draft(test, num, STOPPED_DUE, STOPPED_DUE - STOPPED_DAY);
+    stopped_drafts_from(test, 1u, POSTING_ALERTS_CAP - 1u);
     CHECK_EQ_U64(test, posting_alerts_active(&stopped_state), 512);
     stopped_draft(test, 600u, STOPPED_DUE + 20 * STOPPED_DAY, STOPPED_DUE + 7 * STOPPED_DAY + 1);
     CHECK_EQ_U64(test, posting_alerts_active(&stopped_state), 512);

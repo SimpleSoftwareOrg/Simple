@@ -173,6 +173,8 @@ static void t_named_approve_still_corrects_what_is_online(ctest_t *test) {
         named_reach(test, LIVE[story], KINDS[2]);
         CHECK(test, !approval_kit_approve(test));
     }
+    named_reach(test, "scleCH", KINDS[3]);
+    CHECK(test, !approval_kit_approve(test) && approval_kit_says("the event is not published in the calendar"));
     named_reach(test, "sclwHe", KINDS[0]);
     CHECK(test, !approval_kit_approve(test) && approval_kit_says("the event is not published in the calendar. Publish it there first."));
 }
@@ -256,25 +258,57 @@ static void t_named_a_correction_without_an_event_goes_out_after_its_time(ctest_
     CHECK_EQ_U64(test, approval_kit_calls(), 2);
 }
 
-static void named_resolve(ctest_t *test, const char *outcome) {
+static bool named_settle(ctest_t *test, const char *outcome) {
     const publications_record *sent = publications_at(posting_bench_pubs(approval_kit_bench()), 0);
     char args[NAMED_ARGS];
-    size_t used = (size_t)snprintf(args, sizeof args, "{\"outcome\":\"%s\",\"pub_id\":\"", outcome);
+    size_t used = (size_t)snprintf(args, sizeof args, "{%s\"pub_id\":\"", outcome);
     for (uint32_t index = 0; index < EDITORIAL_ID_BYTES; index++) {
         used += (size_t)snprintf(args + used, sizeof args - used, "%02x", (unsigned)sent->pub_id[index]);
     }
     CHECK(test, (size_t)snprintf(args + used, sizeof args - used, "\"}") == 2u);
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_RESOLVE, args));
+    return approval_kit_tool(test, POSTING_TOOL_RESOLVE, args);
+}
+
+static void named_loses_the_answer(ctest_t *test) {
+    static const e2e_answer_spec lost = {.status = 502u, .exchanged = 1u, .body = "{\"bad\":true}"};
+    CHECK_EQ_I64(test, e2e_answer_latest_go(approval_kit_bench(), &lost), EVSTEP_DONE);
+}
+
+static void named_sends_again(ctest_t *test, const char *refusal, int64_t utc) {
+    named_loses_the_answer(test);
+    named_go_to(test, utc);
+    CHECK(test, named_settle(test, ""));
+    CHECK_EQ_U64(test, approval_kit_says("\"send_again\" when it is not there and shall go out"), refusal == NULL || strcmp(refusal, "6 h") == 0);
+    CHECK_EQ_U64(test, named_settle(test, "\"outcome\":\"send_again\","), refusal == NULL);
+    if (refusal != NULL) CHECK_EQ_STR(test, approval_kit_says(refusal) ? "" : approval_kit_reply(), "");
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), refusal == NULL ? 2u : 1u);
+    CHECK(test, !named_settle(test, "\"outcome\":\"send_again\","));
+    named_go_to(test, NAMED_OVER + 3600);
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), refusal == NULL ? 2u : 1u);
+}
+
+static void t_named_a_lost_post_is_offered_once_more_when_it_may_go(ctest_t *test) {
+    named_reach(test, "nc", 0u);
+    named_sends_again(test, NULL, NAMED_BEGUN);
+    named_reach(test, "Nb", 0u);
+    named_plan(test, NAMED_BEGUN + 600);
+    named_go_to(test, NAMED_BEGUN + 660);
+    named_sends_again(test, NULL, NAMED_BEGUN + 1200);
+    named_reach(test, "nc", 0u);
+    named_sends_again(test, "6 h", NAMED_OVER);
+    named_reach(test, "sc", 0u);
+    named_sends_again(test, "already started on", NAMED_BEGUN);
 }
 
 static void t_named_a_lost_post_without_an_event_goes_out_again_after_its_time(ctest_t *test) {
-    static const e2e_answer_spec lost = {.status = 502u, .exchanged = 1u, .body = "{\"bad\":true}"};
     named_reach(test, "nc", EDITORIAL_CHAN_CAN_EDIT);
-    CHECK_EQ_I64(test, e2e_answer_latest_go(approval_kit_bench(), &lost), EVSTEP_DONE);
+    named_loses_the_answer(test);
     named_go_to(test, NAMED_BEGUN);
-    named_resolve(test, "online");
+    CHECK(test, named_settle(test, "\"outcome\":\"online\","));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Second text\""));
-    named_resolve(test, "not_online");
+    CHECK(test, named_settle(test, "\"outcome\":\"not_online\","));
     CHECK(test, !approval_kit_says("has begun") && approval_kit_approve(test));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
     approval_kit_run_to_call(test);
@@ -321,31 +355,38 @@ static void t_named_a_sent_post_without_an_event_needs_nobody_for_a_new_address(
     }
 }
 
-static void t_named_a_live_post_stays_when_its_new_text_can_not_go_out(ctest_t *test) {
-    static const char *const LATE[] = {"scleCb", "scleo"};
+static void named_lists_name_reject(ctest_t *test, bool has_to) {
     char word[NAMED_WORD];
-    for (size_t story = 0; story < sizeof LATE / sizeof LATE[0]; story++) {
-        for (uint32_t kind = 1; kind < NAMED_KINDS; kind += 2u) {
-            named_reach(test, LATE[story], KINDS[kind]);
-            for (uint32_t list = 0; list < NAMED_LISTS; list++) {
-                named_in(test, LISTS[list], word);
-                CHECK(test, word[0] == '\0' || strcmp(word, "reject") == 0);
-                CHECK_EQ_STR(test, story == 0u && word[0] == '\0' ? "no step" : "", "");
-            }
-            if (story == 0u) {
-                CHECK(test, !approval_kit_approve(test) && approval_kit_says("Call reject to close the new text"));
-                CHECK(test, !approval_kit_says("withdraw"));
-            }
-            CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_REJECT, ""));
-            approval_kit_run_to_call(test);
-            CHECK(test, approval_kit_calls() == 1u && named_is_online());
-            named_in(test, POSTING_TOOL_WAITING, word);
-            CHECK_EQ_STR(test, word, "");
-        }
+    for (uint32_t list = 0; list < NAMED_LISTS; list++) {
+        named_in(test, LISTS[list], word);
+        if (has_to || word[0] != '\0') CHECK_EQ_STR(test, word, "reject");
+    }
+}
+
+static void named_reject_keeps_the_live_post(ctest_t *test) {
+    char word[NAMED_WORD];
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_REJECT, ""));
+    approval_kit_run_to_call(test);
+    CHECK(test, approval_kit_calls() == 1u && named_is_online());
+    named_in(test, POSTING_TOOL_WAITING, word);
+    CHECK_EQ_STR(test, word, "");
+}
+
+static void t_named_a_live_post_stays_when_its_new_text_can_not_go_out(ctest_t *test) {
+    for (uint32_t kind = 1; kind < NAMED_KINDS; kind += 2u) {
+        named_reach(test, "scleCb", KINDS[kind]);
+        named_lists_name_reject(test, true);
+        CHECK(test, !approval_kit_approve(test) && approval_kit_says("Call reject to close the new text"));
+        CHECK(test, !approval_kit_says("withdraw"));
+        named_reject_keeps_the_live_post(test);
+        named_reach(test, "scleo", KINDS[kind]);
+        named_lists_name_reject(test, false);
+        named_reject_keeps_the_live_post(test);
     }
 }
 
 CTEST_SUITE("posting_named_step",
+            {"a_lost_post_is_offered_once_more_when_it_may_go", t_named_a_lost_post_is_offered_once_more_when_it_may_go},
             {"a_live_post_stays_when_its_new_text_can_not_go_out", t_named_a_live_post_stays_when_its_new_text_can_not_go_out},
             {"a_new_destination_after_its_time_asks_for_a_new_approval", t_named_a_new_destination_after_its_time_asks_for_a_new_approval},
             {"a_plan_after_its_time_tells_a_new_destination_before_it_is_due",
