@@ -283,6 +283,14 @@ static void t_every_refusal_leaves_that_room(ctest_t *test) {
     }
 }
 
+static void t_every_failed_publish_leaves_that_room(ctest_t *test) {
+    run_ledger_row *row = open_fullest_patch();
+    for (uint8_t reason = 0; reason <= RUN_WHY_UNCHECKED; reason++) {
+        row->reason = reason;
+        CHECK(test, rows_have_room());
+    }
+}
+
 static bool can_come(uint8_t verb, uint8_t answer) {
     bool starts = verb == RUN_VERB_START || verb == RUN_VERB_RETRY;
     return starts || (answer != RUN_ANSWER_BAD_ISSUE && answer != RUN_ANSWER_BAD_LIMIT);
@@ -330,5 +338,6 @@ CTEST_SUITE("run_room",
             {"every_answer_leaves_that_room", t_every_answer_leaves_that_room},
             {"every_end_of_a_run_leaves_that_room", t_every_end_of_a_run_leaves_that_room},
             {"every_refusal_leaves_that_room", t_every_refusal_leaves_that_room},
+            {"every_failed_publish_leaves_that_room", t_every_failed_publish_leaves_that_room},
             {"earlier_runs_leave_room_too", t_earlier_runs_leave_room_too},
             {"the_fullest_screen_leaves_room_for_the_log", t_the_fullest_screen_leaves_room_for_the_log})

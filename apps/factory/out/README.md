@@ -16,6 +16,8 @@ apps/factory/out/tests/out_test.sh TREE                                       # 
 
 `allowed.txt` is the whole list: method, name, path. A request passes when the greeting (SNI) and the inner `Host` are the same listed name, and
 method and path are on the list. It then goes to that name, with that `Host`, over a connection whose certificate must be for that name.
+That connection speaks HTTP/1.1. Over HTTP/2 the real servers ended every request from HAProxy, and the client got 502 (measured on all three names; the
+reason is not known). The test's server offers HTTP/2 first, as they do, and must be asked in HTTP/1.1.
 Everything else gets 403 and is not sent on. The names alone would not do: the model's server also offers uploads, a web fetcher, remote commands and
 the recording of whole conversations, and other services share the certificate of the sign-in server.
 

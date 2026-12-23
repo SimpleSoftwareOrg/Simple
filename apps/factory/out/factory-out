@@ -111,7 +111,7 @@ C
   for name in $(names); do
     echo "backend to_$name"
     echo "  http-request set-header Host $name"
-    echo "  server one ${to:-$name:443} ssl verify required ca-file $roots sni str($name) verifyhost $name alpn h2,http/1.1"
+    echo "  server one ${to:-$name:443} ssl verify required ca-file $roots sni str($name) verifyhost $name alpn http/1.1"
   done
 }
 within() {
