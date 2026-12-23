@@ -108,6 +108,7 @@ static void seed_pub_slot(posting_content_state *content_state, const posting_co
     memcpy(pub->remote_id, number, sizeof number - 1u);
     if (content->channel >= 1 && content->channel <= POSTING_CONTENT_CHANNELS_CAP) {
         content_state->places.channel_route_ids[content->channel - 1u] = content->route_ids;
+        content_state->places.channel_account[content->channel - 1u] = content->account;
     }
 }
 
@@ -223,6 +224,7 @@ void tg_bench_default_content(posting_content_view *out, char *text_buf) {
     out->pub_id[15] = 0x55u;
     out->revision = 1u;
     out->channel = CHANNELS_SLOT_BOT;
+    out->account = EDITORIAL_ACCOUNT_LIVE;
     out->approved = 1u;
     out->approved_edit = 1u;
     memcpy(out->lang, "en", 2);

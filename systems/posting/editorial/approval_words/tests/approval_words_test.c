@@ -2,12 +2,13 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/shared/posting_phase/posting_phase.h"
 #include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
 
 static char words_room[APPROVAL_WORDS_MAX];
 static posting_content_state words_content;
 static posting_content_approval words_found;
-static char words_before[APPROVAL_WORDS_PICTURE_FORM + 1][APPROVAL_WORDS_MAX];
+static char words_before[APPROVAL_WORDS_BEGUN + 1][APPROVAL_WORDS_MAX];
 
 static posting_content_button words_button(const char *address) {
     posting_content_button button = {.status = POSTING_CONTENT_BUTTON_ADDRESS};
@@ -26,6 +27,18 @@ static core_str_t words_of_case(uint8_t why, const posting_content_approval *fou
 
 static bool words_are(uint8_t why, const posting_content_approval *found, const char *expected) {
     return core_str_eq(words_of_case(why, found), core_str_from_cstr(expected));
+}
+
+static core_str_t words_moved(uint8_t is_moved) {
+    const pub_follow_next next = {.is_moved = is_moved};
+    posting_view_buf buf = {.data = words_room, .cap = sizeof words_room};
+    approval_words_moved(&buf, &next);
+    return (core_str_t){words_room, buf.used};
+}
+
+static void t_a_lost_place_is_not_called_a_change(ctest_t *test) {
+    CHECK(test, core_str_eq(words_moved(1), core_str_from_cstr("this channel has another destination since then, so Simple cannot change the old post")));
+    CHECK(test, core_str_eq(words_moved(2), core_str_from_cstr("Simple no longer knows where this message was sent, so Simple cannot change the old post")));
 }
 
 static void t_a_moved_event_names_both_times(ctest_t *test) {
@@ -62,12 +75,24 @@ static void t_cancelled_and_removed_read_differently(ctest_t *test) {
                                    " still live, call withdraw to take it down."));
 }
 
+static void t_a_new_text_beside_the_old_post_is_not_planned(ctest_t *test) {
+    static posting_content_approval found;
+    found = (posting_content_approval){.older_live = 1, .phase = POSTING_PHASE_AHEAD};
+    CHECK(test, words_are(POSTING_APPROVAL_OLD_ONLINE, &found,
+                          "Not planned: this channel cannot change the post that is online, so the new text is not sent. Take the old post down first:"
+                          " call withdraw; if an alert then says that it is still online, do what the alert says. Then call edit, approve and schedule."));
+    found.phase = POSTING_PHASE_BEGUN;
+    CHECK(test, words_are(POSTING_APPROVAL_OLD_ONLINE, &found,
+                          "Not planned: this channel cannot change the post that is online, so the new text is not sent. The post that is online stays as"
+                          " it is; withdraw would take it back."));
+}
+
 static void t_every_cause_has_its_own_words(ctest_t *test) {
     static const posting_content_approval found = {.written_start_utc = 1, .event_start_utc = 2};
     memset(&words_content, 0, sizeof words_content);
     CHECK_EQ_U64(test, words_of_case(0, &found).len, 0);
-    CHECK_EQ_U64(test, words_of_case(25, &found).len, 0);
-    for (uint8_t why = 1; why <= APPROVAL_WORDS_PICTURE_FORM; why++) {
+    CHECK_EQ_U64(test, words_of_case(APPROVAL_WORDS_BEGUN + 1u, &found).len, 0);
+    for (uint8_t why = 1; why <= APPROVAL_WORDS_BEGUN; why++) {
         core_str_t words = words_of_case(why, &found);
         CHECK(test, words.len > 40 && words.len < APPROVAL_WORDS_MAX);
         memcpy(words_before[why], words.ptr, words.len);
@@ -203,7 +228,45 @@ static void t_the_button_line_says_why_there_is_none(ctest_t *test) {
     }
 }
 
+static void t_the_end_of_an_event_outweighs_its_start(ctest_t *test) {
+    memset(&words_found, 0, sizeof words_found);
+    words_found.phase = POSTING_PHASE_OVER;
+    CHECK_EQ_U64(test, approval_words_too_late(&words_found), POSTING_APPROVAL_EVENT_OVER);
+    words_found.event_why = POSTING_APPROVAL_EVENT_GONE;
+    CHECK_EQ_U64(test, approval_words_too_late(&words_found), POSTING_APPROVAL_EVENT_GONE);
+    words_found.phase = POSTING_PHASE_BEGUN;
+    words_found.event_why = POSTING_APPROVAL_EVENT_CANCELLED;
+    CHECK_EQ_U64(test, approval_words_too_late(&words_found), POSTING_APPROVAL_EVENT_CANCELLED);
+    words_found.edits_live = 1;
+    CHECK_EQ_U64(test, approval_words_too_late(&words_found), POSTING_APPROVAL_OK);
+}
+
+static bool words_hidden_by_hand(const char *typed, uint8_t is_moved) {
+    const approval_words_post post = {.content = &words_content, .channel = 1, .next = {.typed = core_str_from_cstr(typed), .is_moved = is_moved}};
+    posting_view_buf buf = {.data = words_room, .cap = sizeof words_room};
+    approval_words_hidden(&buf, &post);
+    return core_str_eq((core_str_t){words_room, buf.used},
+                       core_str_from_cstr("the event is hidden in the calendar, but this post is still online. To take it down, delete it there by hand,"
+                                          " then call withdraw"));
+}
+
+static void t_a_message_simple_cannot_delete_is_deleted_by_hand(ctest_t *test) {
+    memset(&words_content, 0, sizeof words_content);
+    words_content.channels[0].has_desc = 1;
+    words_content.channels[0].desc.mode = EDITORIAL_MODE_API;
+    words_content.channels[0].desc.flags = EDITORIAL_CHAN_CAN_DELETE;
+    CHECK(test, !words_hidden_by_hand("", 0));
+    CHECK(test, words_hidden_by_hand("42", 0));
+    CHECK(test, words_hidden_by_hand("", 1));
+    words_content.channels[0].desc.flags = 0;
+    CHECK(test, words_hidden_by_hand("", 0));
+}
+
 CTEST_SUITE("approval_words",
+            {"a_new_text_beside_the_old_post_is_not_planned", t_a_new_text_beside_the_old_post_is_not_planned},
+            {"the_end_of_an_event_outweighs_its_start", t_the_end_of_an_event_outweighs_its_start},
+            {"a_message_simple_cannot_delete_is_deleted_by_hand", t_a_message_simple_cannot_delete_is_deleted_by_hand},
+            {"a_lost_place_is_not_called_a_change", t_a_lost_place_is_not_called_a_change},
             {"a_moved_event_names_both_times", t_a_moved_event_names_both_times},
             {"a_changed_address_names_both_addresses", t_a_changed_address_names_both_addresses},
             {"cancelled_and_removed_read_differently", t_cancelled_and_removed_read_differently},

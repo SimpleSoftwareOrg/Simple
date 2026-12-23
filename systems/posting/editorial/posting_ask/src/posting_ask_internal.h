@@ -92,8 +92,6 @@ const schedule_state *posting_ask_read_schedule(const ev_view *view);
 const week_batch_state *posting_ask_read_week_batch(const ev_view *view);
 const pub_follow_state *posting_ask_read_follow(const ev_view *view);
 
-void posting_ask_copy_identity(editorial_post_drafted *dst, const posts_entry *entry);
-void posting_ask_pack_edit(editorial_draft_wanted *wanted, const editorial_post_drafted *fact);
 bool posting_ask_emit_edit_blob(ev_out *out, const editorial_posting_edit_blob *event);
 unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 bool posting_ask_emit_approve_wanted(ev_out *out, const editorial_approve_wanted *event);
@@ -152,7 +150,6 @@ bool posting_ask_refuse_lost_change(const posting_ask_run *run, const uint8_t po
 bool posting_ask_refuse_lost_deletion(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_ask_close_on_word(const posting_ask_run *run, const publications_record *record);
 uint32_t posting_ask_settle(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words);
-void posting_ask_tell_left(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words);
 bool posting_ask_refuse_unclear(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 #endif

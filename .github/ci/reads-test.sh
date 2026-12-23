@@ -122,6 +122,12 @@ try "another test changes" 0 "no answer changed" "" sed -i 's/another_test\.c/ot
 hold_back() { echo "//apps/club/app:club_reads_test club_reads/x  slow; none" >> "$quarantine"; }
 try "the test is quarantined" 1 "names club_reads_test" "" hold_back
 try "the test is quarantined, with the label" 0 "let through" "$ok" hold_back
+long_buck() { printf '# filler line %.0s\n' {1..20000} >> "$buck"; }
+long_list() { hold_back && printf '//lib:other_test other/x  slow; none %.0s\n' {1..20000} >> "$quarantine"; }
+for turn in 1 2 3 4 5; do
+  try "the test stands early in a long BUCK file ($turn)" 0 "no answer changed" "" long_buck
+  try "the test stands early in a long quarantine list ($turn)" 1 "names club_reads_test" "" long_list
+done
 start="$base"
 git checkout -q "$base" && hold_back && git commit -qam held && base="$(git rev-parse HEAD)"
 try "a quarantine from before is only said" 0 "nothing holds the build" "" true

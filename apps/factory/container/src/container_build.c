@@ -167,6 +167,12 @@ static void add_guards(container_writer *writer, bool offline) {
     }
 }
 
+static void add_login_disk(container_writer *writer, const container_spec *spec) {
+    bool login = false;
+    for (uint32_t index = 0; index < spec->mount_count; index++) login = login || container_place_login(spec->mounts[index].target);
+    if (login) add_fixed(writer, container_login_disk, NULL);
+}
+
 static void add_options(container_writer *writer, const container_spec *spec, bool harvest) {
     add_fixed(writer, spec->docker, NULL);
     add_fixed(writer, word_run, NULL);
@@ -176,6 +182,7 @@ static void add_options(container_writer *writer, const container_spec *spec, bo
     add_guards(writer, spec->offline);
     if (spec->env_file != NULL) add_fixed(writer, flag_env_file, spec->env_file);
     for (uint32_t index = 0; index < spec->mount_count; index++) add_mount(writer, &spec->mounts[index]);
+    add_login_disk(writer, spec);
     add_number(writer, flag_memory, spec->memory_bytes);
     add_cpus(writer, spec->cpu_millis);
     add_number(writer, flag_pids, spec->pids);

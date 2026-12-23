@@ -81,11 +81,16 @@ static bool is_finished(const posting_alerts_state *state, const posting_alert_r
     return posting_view_utc(time_us) - POSTING_ALERT_FINISHED_S > plan->start_utc;
 }
 
+static bool has_no_end(const posting_alerts_state *state, const posting_alert_record *record) {
+    const posting_plan *plan = posting_plans_of(&state->plans, record->post_id);
+    return plan != NULL && plan->start_utc == 0;
+}
+
 static uint32_t find_finished(const posting_alerts_state *state, int64_t time_us) {
     uint32_t chosen = POSTING_ALERTS_CAP;
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &state->records[slot];
-        if (record->active == 0 || !posting_alerts_ends_with_event(record->kind)) continue;
+        if (record->active == 0 || !posting_alerts_ends_with_event(record->kind) || has_no_end(state, record)) continue;
         if (chosen == POSTING_ALERTS_CAP || record->first_us < state->records[chosen].first_us) chosen = slot;
     }
     if (chosen == POSTING_ALERTS_CAP || !is_finished(state, &state->records[chosen], time_us)) return POSTING_ALERTS_CAP;

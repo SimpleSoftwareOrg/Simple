@@ -225,7 +225,7 @@ void gbp_pbench_seed_content(const char *title, uint8_t approved) {
                                    .has_approval = approved};
     post->post_id[0] = 0x51u;
     post->event_id[0] = 0x52u;
-    *pub = (posting_content_pub){.used = 1u, .revision = 1u, .channel = GBP_CHANNEL_SLOT};
+    *pub = (posting_content_pub){.used = 1u, .revision = 1u, .channel = GBP_CHANNEL_SLOT, .order = 1000u};
     pub->pub_id[0] = 0x47u;
     pub->post_id[0] = 0x51u;
     gbp_pbench_seed_event(title);

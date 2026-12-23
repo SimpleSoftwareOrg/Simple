@@ -3,8 +3,13 @@
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/form_setup/src/form_setup_internal.h"
 
-static const char *const ROUTE_KIND = "route_form";
-static const char *const IMAGE_KIND = "image_form";
+typedef struct form_setup_kind {
+    const char *name;
+    void (*apply)(form_setup_run *run);
+} form_setup_kind;
+
+static const form_setup_kind FORM_SETUP_KINDS[] = {
+    {"route_form", form_setup_apply_route}, {"image_form", form_setup_apply_image}, {"test_account", form_setup_apply_account}};
 
 static void form_setup_fill_reply(rows *builder, const void *subject) {
     const core_str_t *text = subject;
@@ -48,8 +53,8 @@ void form_setup_accept(const form_setup_run *run) {
 }
 
 void form_setup_refuse(const form_setup_run *run, uint8_t reason, const char *text) {
-    uint8_t outcome = reason == FORM_SETUP_REASON_NOT_OWNER ? EDITORIAL_SETUP_OUTCOME_REFUSED
-                                                            : EDITORIAL_SETUP_OUTCOME_INVALID;
+    bool is_kept = reason == FORM_SETUP_REASON_NOT_OWNER || reason == FORM_SETUP_REASON_BUSY;
+    uint8_t outcome = is_kept ? EDITORIAL_SETUP_OUTCOME_REFUSED : EDITORIAL_SETUP_OUTCOME_INVALID;
     form_setup_spec spec = {.text = core_str_from_cstr(text), .outcome = outcome, .reason = reason, .is_error = 1u};
     form_setup_finish(run, &spec);
 }
@@ -94,20 +99,24 @@ static bool form_setup_load(form_setup_run *run, const ev_view *view) {
     return form_setup_open_reader(run, view);
 }
 
+static const form_setup_kind *form_setup_kind_of(const form_setup_run *run) {
+    core_str_t name = {0};
+    if (!json_get_str(args_value(&run->args, "kind"), &name)) return NULL;
+    for (size_t index = 0u; index < sizeof FORM_SETUP_KINDS / sizeof FORM_SETUP_KINDS[0]; index++) {
+        if (core_str_eq(name, core_str_from_cstr(FORM_SETUP_KINDS[index].name))) return &FORM_SETUP_KINDS[index];
+    }
+    return NULL;
+}
+
 static void form_setup_dispatch(form_setup_run *run) {
-    const json_value_t *member = args_value(&run->args, "kind");
-    core_str_t kind = {0};
-    bool route;
-    if (!json_get_str(member, &kind)) return;
-    route = core_str_eq(kind, core_str_from_cstr(ROUTE_KIND));
-    if (!route && !core_str_eq(kind, core_str_from_cstr(IMAGE_KIND))) return;
+    const form_setup_kind *kind = form_setup_kind_of(run);
+    if (kind == NULL) return;
     if (!posting_setup_is_owner(run->owners, &run->call->ticket)) {
         form_setup_refuse(run, FORM_SETUP_REASON_NOT_OWNER,
                           "Refused: only an active owner may use posting setup actions.\n");
         return;
     }
-    if (route) form_setup_apply_route(run);
-    else form_setup_apply_image(run);
+    kind->apply(run);
 }
 
 void form_setup_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {

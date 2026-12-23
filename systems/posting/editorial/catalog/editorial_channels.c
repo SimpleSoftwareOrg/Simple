@@ -192,3 +192,18 @@ const ev_entry editorial_route_story_set_entry = {
     .fixed_bytes = sizeof(editorial_route_story_set),
     .fields = editorial_route_story_set_fields,
     .field_count = sizeof editorial_route_story_set_fields / sizeof editorial_route_story_set_fields[0]};
+
+static const ev_field editorial_channel_account_fields[] = {
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(editorial_channel_account, channel),
+     .count = 1, .bounded = true, .low = 1, .high = EDITORIAL_CHANNELS_MAX},
+    {.name = "account", .scalar = EV_U8, .offset = offsetof(editorial_channel_account, account),
+     .count = 1, .bounded = true, .low = EDITORIAL_ACCOUNT_TEST, .high = EDITORIAL_ACCOUNT_LIVE},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(editorial_channel_account, reserved), .count = 6},
+};
+
+const ev_entry editorial_channel_account_entry = {
+    .name = "editorial.channel_account", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(editorial_channel_account),
+    .fields = editorial_channel_account_fields,
+    .field_count = sizeof editorial_channel_account_fields / sizeof editorial_channel_account_fields[0]};

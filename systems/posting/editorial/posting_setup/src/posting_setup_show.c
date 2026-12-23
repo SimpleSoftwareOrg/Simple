@@ -59,6 +59,7 @@ static void posting_setup_show_channels(posting_setup_buf *buf, const posting_co
         posting_setup_buf_kv(buf, "  ch=", idx + 1u); posting_setup_buf_kv(buf, " mode=", chan->mode);
         posting_setup_buf_kv(buf, " enabled=", chan->enabled); posting_setup_buf_kv(buf, " desc=", chan->has_desc);
         posting_setup_buf_kv(buf, " service=", chan->desc.service); posting_setup_buf_kv(buf, " ids=", content->places.channel_route_ids[idx].present);
+        if (content->places.channel_account[idx] == EDITORIAL_ACCOUNT_TEST) posting_setup_buf_cstr(buf, " account=TEST");
         posting_setup_buf_raw(buf, "\n", 1u);
     }
     posting_setup_show_prefixes(buf, content);

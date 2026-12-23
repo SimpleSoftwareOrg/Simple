@@ -155,7 +155,7 @@ static void release_group(week_batch_eval *eval, const week_batch_group *group, 
 
 static bool waits_for_batch(const week_batch_eval *eval, const posts_entry *entry) {
     int32_t week_day = 0;
-    if (week_batch_effective_state(eval->scan.override, entry) != EDITORIAL_POST_APPROVED_STATE ||
+    if (week_batch_effective_state(&eval->scan, entry) != EDITORIAL_POST_APPROVED_STATE ||
         !week_batch_rule_on(eval->scan.rules, eval->scan.override, entry->channel)) {
         return false;
     }
@@ -233,7 +233,7 @@ static void plan_late_approval(week_batch_eval *eval) {
     }
     entry = posts_find(eval->scan.posts, override->post_id);
     if (entry == NULL || !is_new_approval(eval, entry) || !week_batch_entry_group(&eval->scan, entry, &group) ||
-        !week_batch_is_released(eval->batch, group.channel, group.week_day)) {
+        !week_batch_in_group(&eval->scan, &group, entry) || !week_batch_is_released(eval->batch, group.channel, group.week_day)) {
         return;
     }
     week_batch_plan_open(&plan, &group);

@@ -251,7 +251,7 @@ static void facebook_request_refusal_t_builds_maximum_legal_ids(ctest_t *test) {
     memset(long_page, '2', 32);
     long_page[32] = '\0';
     memset(long_post, '1', 128);
-    long_post[64] = '_';
+    long_post[32] = '_';
     long_post[128] = '\0';
     input = facebook_request_audit_input(1);
     input.message = core_str_from_cstr("Event");
@@ -260,10 +260,12 @@ static void facebook_request_refusal_t_builds_maximum_legal_ids(ctest_t *test) {
     CHECK(test, built.built && built.path_tpl.len > 0);
     input = facebook_request_audit_input(2);
     input.message = core_str_from_cstr("Edited");
+    input.page_id = (core_str_t){long_post, 32};
     input.post_id = (core_str_t){long_post, 128};
     CHECK(test, facebook_request_build(&input, NULL, &request_refusal_work, &built));
     CHECK(test, built.built && built.path_tpl.len > 0);
     input = facebook_request_audit_input(3);
+    input.page_id = (core_str_t){long_post, 32};
     input.post_id = (core_str_t){long_post, 128};
     CHECK(test, facebook_request_build(&input, NULL, &request_refusal_work, &built));
     CHECK(test, built.built && built.path_tpl.len > 0);

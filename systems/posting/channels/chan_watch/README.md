@@ -16,8 +16,8 @@ It never posts, edits, or deletes anything: every `outcall.want` it emits carrie
 | scratch | `CHAN_WATCH_SCRATCH_BYTES` (344,064 bytes) |
 
 The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules but
-the reader `chan_whose`. It reads `channels.watch` and `posting.content` (only the start of the event).
-It never depends on `chan_sync`; it folds `channels.started` and `channels.ended` to avoid starting a check
+the reader `chan_whose`. It reads `channels.watch`, `posting.content` (only the start of the event) and `channels.sync`.
+It reads `channels.sync` only to know whether a channel is halted or switched off before the list; otherwise it folds `channels.started` and `channels.ended` to avoid starting a check
 while the channel reactor has a call in flight. The reactor's call is over at its `outcall.done` (same call, service of the
 channel), at its `channels.ended`, or at a restart: a look after a lost send whose answer is unclear has no `channels.ended`,
 and every call gets an `outcall.done`, also one that is never answered (`LOST`).
@@ -59,6 +59,13 @@ Each publication gets about `1 + 14 * 4 = 57` checks over a default 14-day watch
   - 1st consecutive absent: keeps state unchanged, sets `absent_count = 1`, retries after `first_delay_s`.
   - 2nd consecutive absent: marks `gone`, emits `channels.gone` and one `channels.alert` (`CHANNELS_ALERT_POST_GONE`,
     `stopped = 0`), and stops checking. Never reposts automatically.
+  - 2nd consecutive absent that is a 404 for that one post: no `gone` yet. A 404 alone is not certain, the key may no
+    longer reach the place. One list of the place is asked first (a call without an id), on the normal queue and limits.
+    A whole list without the post gives `gone` with `absent_count = 3` (`CHANNELS_GONE_CERTAIN_CHECKS`): the service has
+    no such post. A list with the post confirms it and the count starts again. A list that fails or is cut off gives
+    `gone` with `absent_count = 2`, as a miss in a list does; it is not asked again. A channel that is halted or switched
+    off in `channels.sync` when the list is due gets no call and the same `gone` with 2. A busy queue or a restart keeps
+    the list owed.
 - **Unsure (`CHANNELS_CHECK_UNSURE`) or error:** preserves state, clears `absent_count`; retries with 60 s doubling
   backoff capped at 900 s.
 - **Not seen online in time:** one `channels.alert` (`CHANNELS_ALERT_NOT_SEEN`, with the `pub_id`, `stopped = 0`) for a post that no
@@ -126,6 +133,6 @@ entries waiting with reason `255` move into the watch table.
 | `src/chan_watch_need.c` | `clockwake_probe` and scratch helpers |
 | `src/chan_watch_select.c` | public selectors |
 | `tests/chan_watch_bench.h`, `tests/chan_watch_bench.c` | `evtest_kit` bench |
-| `tests/chan_watch_*_test.c` | schedule, outcome, safety, blind, unseen, and capacity tests |
+| `tests/chan_watch_*_test.c` | schedule, outcome, safety, blind, unseen, list and capacity tests |
 | `tests/chan_watch_audit_*_test.c` | refusal audit tests: policy, outcome, answer, channel, live, events, feedback, table, select |
 | `tests/chan_watch_fuzz.c` | fuzz target folding extreme stored records first |

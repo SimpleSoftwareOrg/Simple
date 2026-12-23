@@ -120,7 +120,7 @@ static void t_ask_num_another_destination_keeps_no_number(ctest_t *test) {
     ask_num_setup(test, CHANNELS_SERVICE_BOT, EDITORIAL_ROUTE_ID_CHAT, ASK_NUM_CHAT);
     ask_num_unclear(test, 1u, ASK_NUM_DUE);
     posting_ask_bench_content()->posts[0].setup.marks = POSTING_ROUTE_PLACE_CHANGED;
-    ask_num_all(test, ROWS, 2u);
+    ask_num_check(test, &(ask_num_row){",\"message\":\"42\"", "-1009998887776:42", "message 42"});
 }
 
 static void t_ask_num_a_bot_without_a_chat_has_not_moved(ctest_t *test) {

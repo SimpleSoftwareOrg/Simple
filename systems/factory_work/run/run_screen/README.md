@@ -37,12 +37,14 @@ that a later chunk continues is shown up to the end of its first chunk only.
 ## The look (`run_screen_look.h`)
 
 `run_screen_render` draws surface `run` (basic catalog) from a `run_screen_sight`: the states of `run.screen`, `run.ledger` and
-`run.issues`, each of which may be NULL. The run on screen is the newest of the ledger, which is also the one the buttons mean.
+`run.issues`, each of which may be NULL. The run on screen is the newest of the ledger, which is also the one the card's buttons mean. Start, the issue list and Retry are off only while every place is taken (`run_ledger_limit`).
 `RUN_SCREEN_COMPS`, `_PROPS`, `_DATA` and `_TEXT` are the room a surface needs.
 
 The components and their fixed properties are the table of `../run_parts`.
 
-The page is a card, for a margin at the window's edge; the current run is a card of its own inside it. All components are always
+The page is a card, for a margin at the window's edge; the current run is a card of its own inside it. From the top: the other
+run's row, the run's card, then the heading with the form, the open issues and the earlier runs; what comes and goes stands below, so
+neither the row nor the card's buttons move when the form comes back. All components are always
 sent; what the page, the run's card and its body hold (`src/run_screen_page.c`) follows the run, so a text with nothing to say takes
 no room: no card before the first run, no form and no issue list while no further run may start, no file list without files. The free height goes to the
 issue list and the run's card, one part to two, and one to four while no further run may start (as many
@@ -54,8 +56,9 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"id", "t"}`) |
 | The run: its state as a coloured heading, its time, issue with its title (at most 80 bytes; 40 in "Earlier runs") and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
+| A second run at work (the run that works and is not the card's): one row above the card, there while that run is preparing, running or collecting, in a Column so that no scroll bar lies over its button, with its state, time and one Stop, "Stop run N", grey when it cannot be pressed; a run whose container cannot be removed says that instead of its state and time, in the card's words; its log is not shown. A Start refused because of that run says "run N's container is stuck". Publishing and discarding stay in "Earlier runs": a run is in the row or in the list, never both and never neither. While both work the card's button says "Stop run N" too | `/other`: `{"id", "t", "stop": [{"id", "on"}]}`, `/stop` |
 | Stop, Publish, Patch, Agent says, Retry, Discard: only those that can be pressed now (and a grey Stop, see Buttons), and no row without one | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
-| Earlier runs: 5 of the runs other than the newest, first those that can be published, then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
+| Earlier runs: 5 of the runs other than the newest and other than a second one at work (a run that is being published or discarded always has one of the 5), first those that can be published, then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
 | Patch, on the card | `/can/patch` |
 | Agent says, on the card | `/can/said` |
 | The patch page and the agent's page, see below | `/patch`: `{"run", "title", "facts", "note", "back", "next", "words", "what", "name", "publish", "earlier", "later", "said", "patch"}`, or `{}` |
@@ -107,12 +110,14 @@ agent claims and whether a pull request says so or will, its last message, and t
 not checked by the factory, and has no Publish; "Patch" goes back. The parts of the patch already opened stay counted. The patch page
 says in one line what the agent left (`run_tools_say_said`) and, while a publish is possible or runs, that its claimed checks go public.
 
-**Buttons.** A button that cannot work is not there. If Publish is missing for a reason a person can act on, `/why` says it, or on the patch
+**Buttons.** The card's buttons stand directly below its heading, before the refused press, the result, the pull request and the reason
+why a button is off: they are in view on a low window, and they keep their place when a run ends and those
+texts come. A button that cannot work is not there. If Publish is missing for a reason a person can act on, `/why` says it, or on the patch
 page the facts ("Publish needs all") or the note. Retry and Discard act at once, so neither comes to the place of another button: Discard is
 the last one of the card, and when Retry or Discard would be the first one (a run that ended without a patch and without words), a grey Stop
 stands before it. On a page of several parts "Previous part" and "Next part" stay, also at the ends. Publish stands below the patch, at the
-left edge of the row of "Discard for good", so the decision comes after what it is about. In a low window (600 pixels) that is the place of
-the card's "Publish…", and a patch of one part counts as opened as soon as its page is there. So the place does not protect; a rule does:
+left edge of the row of "Discard for good", so the decision comes after what it is about. In a low window that can be the place of
+a button of the card, and a patch of one part counts as opened as soon as its page is there. So the place does not protect; a rule does:
 `run.order` refuses a press on Publish or "Discard for good" within one second after the page showed the patch, or another part of it
 (`run_screen_looked`). A double click takes half a second at most. The keyboard: the focus of a button that turns grey goes to the next
 button, from "Next part" on the last part to "Agent says" or Close; the focus of a button that goes away is gone, and Enter does nothing. So
@@ -121,18 +126,32 @@ the grey Stop is a button of its own (`run_stopped`), or the focus would go from
 **Discard.** A run whose patch can still be published is never discarded with one press: "Discard…", on the card and in the list, only opens
 its patch page, and "Discard for good" stands there below the patch, at the right edge. `run.order` checks it on a press; the tool
 `factory_discard` names its run and needs no page. Every other run is discarded at once, and its row stays where it is, without the button.
-While its files are being removed that row has no button at all and is as low as its text, so the rows below stand 10 pixels higher for that
-time (measured in `jui-linux`): a second click on the lowest 2 pixels of its Discard button would meet the button of the next row, which can
-only be a run that has nothing to publish either. The list still moves by itself: a run that starts or ends, a publish that ends and a merge
-that frees a run change the rows while somebody points at one. Then a press can open the patch page of another run, start another issue again
-(Retry) or remove the files of another run that has nothing to publish. No press on the list can take a patch that could be published. A
-discard keeps the stored patch: "Patch" still shows it.
+A discard keeps the stored patch: "Patch" still shows it.
+
+**A page that just moved.** The page moves while somebody points at it: a run starts or ends, a patch page closes, a list turns. So
+`run.order` refuses a press in the window on Retry, on Discard and on a Start button of the issue list within one second
+(`run_screen_looked`'s second) after one of these, with "... was refused: the page had just changed. Press again.":
+
+- a patch page or the agent's page was opened or closed;
+- the card shows another run, the second run's row came or went, the rows of "Earlier runs" changed their order or number, or the buttons of
+  a run changed (all of these come from the ledger: `run_ledger_places` sums what decides the places, and `moved_us` is the time of the event
+  that changed it);
+- for a Start button of the list only: the numbers of the issue list changed their order or number (`moved_us` of `run.issues`).
+
+The seconds of a running run, its log and its tokens change nothing, so a run at work holds no button. The refusal's own sentence is not one
+of these: a second press more than a second after the first gets through. Stop is never held, a tool names its run and is never held, Start in
+the form is not held (its number is typed), and Publish and "Discard for good" keep their rule above. A title or a sentence that wraps into a
+second line moves what stands below it and starts no second: the server does not know where the window breaks a line.
 
 **Values first.** The page sends its values before its parts (`a2ui_view_send_data_first`). A window may draw between two messages; with the
 parts first every button with a check was there but off for a moment, and a press in it was lost. Between
 two messages of a change the old buttons already carry the new values, so a press in that moment can hit the run that has just come to the page:
-stop it, start its issue again, or discard it when it has nothing to publish (its stored patch stays). It cannot publish or discard a patch that
+stop it. It cannot start its issue again or discard it (the second above), and cannot publish or discard a patch that
 could be published: `run.order` asks for that run's open patch page, and for the second after it.
+
+**The card's buttons belong to its run.** They come from a list of one item that carries the run (`/card`), so when the card changes to
+another run the old buttons are gone, with the focus and a held mouse button: a press or a key reaches only the run the button named. While the
+same run stays on the card, the focus stays through its changes of state.
 
 **Row ids.** Every item of a list has an `id`: the issue's number, or the run's id, in "Earlier runs" and in its lists of one button. A window
 that knows ids keeps focus and press with the item, and both are gone with it; one that does not goes by the place.
@@ -141,11 +160,24 @@ that knows ids keeps focus and press with the item, and both are gone with it; o
 property that hides a component, so each button comes from a template over an array of one run or none. A run that failed, or
 whose patch was refused, says why in the words of `run.tools`. The list is beside the issue list, so the log loses no height. Files and log are those of the run in the card only.
 
-**Room on the page.** JUI keeps the text of one frame in 8 KiB and builds every row of a list, in view or not. A text that is drawn
-and announced is kept once (JUI #907; before that twice), an accessible name on top of the text of its button. Measured in
-`jui-linux` before "Discard…" was in the rows (3 bytes more in each), the fullest page needs 3,876 bytes beside the log; `run_room_test` counts
-5,888 of 6,144. Text that finds no room is
-left out, level by level from the top of the tree, so labels inside list rows and buttons go first. Therefore:
+**Room on the page.** JUI keeps the text of one frame in 8 KiB. `run_room_test` counts what the fullest pages need beside the log and holds it
+under 6,144. It counts what is drawn: of a list's data only the texts of its rows, an id or an issue number where a button's name says it, and
+"Earlier runs" once. The label of a button counts three times; the windows measured here keep it once. Measured in `jui-linux` (JUI e2fc4c49) with the longest numbers and texts:
+
+| Page | Counted | 1024x720 | 1600x900 | 2560x3200, everything in view |
+|---|---|---|---|---|
+| a run whose publish failed, 20 issues | 4,463 | 1,652 | 2,222 | 3,713 |
+| earlier runs, 12 issues | 4,814 | 2,067 | 3,012 | 3,887 |
+| a second run whose result is collected | 4,911 | 2,099 | 2,973 | 4,019 |
+| a second run at work | 4,897 | 2,078 | 2,952 | 3,998 |
+| a second run whose container is stuck, and a refused Start | 4,888 | 2,118 | 2,998 | 4,044 |
+| the patch page, of 2,048 | 1,187 | 912 | 912 | 931 |
+
+The count is never below the window: the smallest distance is 750 bytes on the overview and 256 on the patch page.
+An accessible name counts in the window, also of a row that is out of view. A text that is drawn and announced counts once, the same
+text at two places twice, and a text that is cut only as far as it is shown.
+
+Text that finds no room is left out, level by level from the top of the tree, so labels inside list rows and buttons go first. Therefore:
 
 - at most 20 issues are listed, beside earlier runs 12, each with at most 80 bytes of its title (a cut title ends in "...", never inside
   a letter); any other issue is started by its number, and `/listing` says so;

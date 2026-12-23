@@ -308,6 +308,12 @@ child_of() {
   list="$(cat "/proc/$1/task/$1/children")"
   echo "${list%% *}"
 }
+cat_of() {
+  local each
+  for each in $(cat "/proc/$1/task/$1/children"); do
+    [ "$(cat "/proc/$each/comm" 2> /dev/null)" != cat ] || echo "$each"
+  done
+}
 gone() {
   ! kill -0 "$1" 2> /dev/null
 }
@@ -329,19 +335,19 @@ ask "$sign" /own-check > /dev/null
 wait_for gone "$out"
 check "a log that cannot be written ends the way out" "000 1" "$(ask "$sign" /own-check -m 5) $(signals)"
 traced
-kill -STOP "$(child_of "$writer")"
+kill -STOP "$(cat_of "$writer")"
 ask "$sign" /own-check > /dev/null
-cat_of="$(child_of "$writer")"
+stopped="$(cat_of "$writer")"
 kill -KILL "$out"
 wait "$out" 2> /dev/null || true
-kill -CONT "$cat_of"
+kill -CONT "$stopped"
 wait_for gone "$writer"
 check "when HAProxy is gone already, nobody gets a signal" 1 "$(signals)"
 rm "$log"
 mv "$work/kept" "$log"
 traced
 check "with a log that can be written it works" 403 "$(ask "$sign" /own-check)"
-kill -KILL "$(child_of "$writer")"
+kill -KILL "$(cat_of "$writer")"
 wait_for gone "$out"
 check "a writer that is killed ends the way out" "000 2" "$(ask "$sign" /own-check -m 5) $(signals)"
 for signal in TERM KILL; do
@@ -351,6 +357,36 @@ for signal in TERM KILL; do
   wait_for gone "$writer"
   check "ended by $signal, its writer ends too and sends nothing" 2 "$(signals)"
 done
+check "nothing was said about lost lines so far" 0 "$(grep -c '^LOST' "$log" || true)"
+way_out --requests 100000
+settled
+lines="$(wc -l < "$log")"
+stopped="$(cat_of "$(child_of "$out")")"
+kill -STOP "$stopped"
+python3 -I "$here/tests/flood.py" "$dir/box" "$sign" 5000 0
+said_lost() {
+  sed -n 's/^LOST \([0-9]*\) lines .*/\1/p' "$log" | tail -n 1
+}
+for _ in $(seq 30); do
+  [ -z "$(said_lost)" ] || break
+  sleep 1
+done
+missing="$(said_lost)"
+check "a writer that hangs: the log says that lines are lost" yes "$([ "${missing:-0}" -gt 1000 ] && echo yes)"
+check "and so does the service's own output" 1 "$(grep -c "^factory-out: $missing lines of this log" "$work/said-by-out" || true)"
+kill -CONT "$stopped"
+settled
+kept="$(tail -n "+$((lines + 1))" "$log" | grep -c "^refused 403 not listed $sum " || true)"
+check "the lost ones and the kept ones are all" 5000 "$((missing + kept))"
+sleep 12
+check "it is said once, not at every look" 1 "$(grep -c '^LOST' "$log")"
+kill -STOP "$out"
+sleep 50
+kill -CONT "$out"
+sleep 12
+check "HAProxy does not answer: that is said once, and nothing new when it answers again" "1 2" "$(grep -c '^LOST unknown' "$log") $(grep -c '^LOST' "$log")"
+check "others cannot ask for the count" 600 "$(stat -c %a "$dir/private/lost.sock")"
+stop "$out"
 truncate -s 33554432 "$log"
 way_out
 settled

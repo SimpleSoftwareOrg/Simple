@@ -13,6 +13,7 @@ typedef enum club_life_pairs_act {
     CLUB_LIFE_PAIRS_MOVE,
     CLUB_LIFE_PAIRS_RENAME,
     CLUB_LIFE_PAIRS_TYPED,
+    CLUB_LIFE_PAIRS_REJECTED,
     CLUB_LIFE_PAIRS_ACTS
 } club_life_pairs_act;
 
@@ -27,6 +28,7 @@ typedef enum club_life_pairs_clock {
     CLUB_LIFE_PAIRS_BEFORE,
     CLUB_LIFE_PAIRS_ACROSS,
     CLUB_LIFE_PAIRS_AFTER,
+    CLUB_LIFE_PAIRS_OVER,
     CLUB_LIFE_PAIRS_CLOCKS
 } club_life_pairs_clock;
 

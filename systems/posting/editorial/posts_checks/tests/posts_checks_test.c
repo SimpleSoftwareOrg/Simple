@@ -377,13 +377,12 @@ static void t_posts_checks_can_reject(ctest_t *test) {
 }
 
 static void t_posts_checks_can_withdraw(ctest_t *test) {
-    static const uint8_t allowed_states[] = {1u, 2u, 3u, 4u};
+    static const uint8_t allowed_states[] = {1u, 2u, 3u, 4u, 5u};
     for (size_t index = 0; index < sizeof allowed_states; index++) {
         CHECK(test, posts_can_withdraw(allowed_states[index], 1u));
         CHECK(test, posts_can_withdraw(allowed_states[index], 2u));
         CHECK(test, !posts_can_withdraw(allowed_states[index], 3u));
     }
-    CHECK(test, !posts_can_withdraw(5u, 2u));
     CHECK(test, !posts_can_withdraw(6u, 2u));
 }
 

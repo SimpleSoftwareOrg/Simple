@@ -64,32 +64,6 @@ static bool pub_follow_emit_prepared_edit(ev_out *out, pub_follow_scratch *scrat
     return true;
 }
 
-static bool post_follow_other_blocking(const posts_state *posts, const rules_state *rules, const posts_entry *own,
-                                       int32_t week_day) {
-    uint32_t count = posts->count > POSTS_CAP ? POSTS_CAP : posts->count;
-    for (uint32_t index = 0; index < count; index++) {
-        const posts_entry *other = &posts->entries[index];
-        int32_t other_day = 0;
-        if (other->state != EDITORIAL_POST_DRAFT && other->state != EDITORIAL_POST_STALE_STATE) continue;
-        if (other->channel != own->channel || memcmp(other->post_id, own->post_id, EDITORIAL_ID_BYTES) == 0)
-            continue;
-        if (rules_week_day(rules, other->event_start_utc, &other_day) && other_day == week_day) return true;
-    }
-    return false;
-}
-
-static bool post_follow_held(const ev_view *view, const posts_entry *own) {
-    const posts_state *posts = pub_follow_read_posts(view);
-    const rules_state *rules = pub_follow_read_rules(view);
-    const week_batch_state *batch = pub_follow_read_week_batch(view);
-    int32_t week_day = 0;
-    if (posts == NULL || rules == NULL || batch == NULL) return false;
-    if (!rules_week_day(rules, own->event_start_utc, &week_day)) return false;
-    if (!rules_week_batch_enabled(rules, own->channel)) return false;
-    if (week_batch_is_released(batch, own->channel, week_day)) return false;
-    return post_follow_other_blocking(posts, rules, own, week_day);
-}
-
 static bool attention_live_valid(const publications_book *book, const editorial_pub_attention *event) {
     const publications_record *record = publications_by_id(book, event->pub_id);
     if (event->reason != EDITORIAL_ATTENTION_EVENT_CHANGED && event->reason != EDITORIAL_ATTENTION_ADDRESS_CHANGED) return false;
@@ -264,7 +238,6 @@ void pub_follow_on_post_approved(const ev_view *view, const ev_head *head, const
     if (posts == NULL || event == NULL || event->revision <= 1) return;
     post = posts_find(posts, event->post_id);
     if (post == NULL) return;
-    if (post_follow_held(view, post)) return;
     old = pub_follow_pick_live_old(view, event->post_id, post->channel, event->revision);
     if (old == NULL) return;
     pub_follow_handle_edit_approved(view, out, event->revision, old);
@@ -290,7 +263,7 @@ static bool follow_candidate_pending(const ev_view *view, const posts_entry *pos
     uint8_t new_pub_id[EDITORIAL_ID_BYTES];
     if (post->revision <= 1) return false;
     if (post->state != EDITORIAL_POST_APPROVED_STATE && post->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
-    if (post_follow_held(view, post) || pub_follow_text_is_late(view, post->post_id)) return false;
+    if (pub_follow_text_is_late(view, post->post_id)) return false;
     old = pub_follow_pick_live_old(view, post->post_id, post->channel, post->revision);
     if (old == NULL) return false;
     if (!publications_key(post->post_id, post->revision, post->channel, new_pub_id)) return false;

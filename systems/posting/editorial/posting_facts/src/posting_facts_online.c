@@ -32,6 +32,7 @@ static bool is_about_text(const posting_view_facts *facts, const posting_alert_r
     if (record->kind == POSTING_ALERT_POST_GONE) return true;
     if (record->kind == POSTING_ALERT_PUB_ATTENTION) {
         if (posting_facts_is_double(facts, record)) return false;
+        if (posting_facts_left_online(facts, record)) return true;
         return record->reason == POSTING_ALERT_REASON_EVENT || record->reason == POSTING_ALERT_REASON_ADDRESS ||
                record->reason == POSTING_ALERT_REASON_CHANGE_REFUSED;
     }
@@ -44,8 +45,25 @@ bool posting_facts_text_ends(const posting_view_facts *facts, const posting_aler
     return entry != NULL && entry->state != EDITORIAL_POST_WITHDRAWN_STATE;
 }
 
+static bool lost_is_moot(const posting_view_facts *facts, const posting_alert_record *record) {
+    const publications_record *pub = publications_by_id(facts->pubs, record->subject);
+    if (record->kind != POSTING_ALERT_PUB_WAIT && record->kind != POSTING_ALERT_UNKNOWN_GAVE_UP) return false;
+    return pub != NULL && pub_follow_lost_is_moot(facts->follow, pub);
+}
+
+static bool is_wanted_again(const posting_view_facts *facts, const posting_alert_record *record) {
+    const posts_entry *entry = posts_find(facts->posts, record->post_id);
+    posting_content_approval found;
+    if (record->kind != POSTING_ALERT_PUB_ATTENTION || record->reason >= POSTING_ALERT_REASON_DELETE_REFUSED || entry == NULL) return false;
+    if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE || entry->state == EDITORIAL_POST_REJECTED_STATE) return false;
+    if (posting_facts_left_online(facts, record) || posting_facts_typed_number(facts, record->subject).len > 0u) return false;
+    return posting_content_approval_of(facts->content, record->post_id, &found) && found.edits_live != 0;
+}
+
 bool posting_facts_text_is_moot(const posting_view_facts *facts, const posting_alert_record *record) {
     const bool is_change = record->kind == POSTING_ALERT_PUB_ATTENTION && record->reason == POSTING_ALERT_REASON_EVENT;
+    if (lost_is_moot(facts, record)) return true;
+    if (is_wanted_again(facts, record)) return true;
     if (!is_change && record->kind != POSTING_ALERT_DRAFT_WAIT) return false;
     return posting_facts_is_gone(facts, record->post_id);
 }

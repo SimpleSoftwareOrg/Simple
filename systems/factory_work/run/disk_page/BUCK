@@ -1,0 +1,60 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "disk_page",
+    srcs = [
+        "src/disk_page.c",
+        "src/disk_page_btn.c",
+    ],
+    headers = [
+        "disk_page.h",
+    ],
+    deps = [
+        "//systems/factory_work/run/disk_rules:disk_rules",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jw:jw",
+        "//systems/factory_work/run/disk_words:disk_words",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "disk_page_test",
+    srcs = ["tests/disk_page_test.c"],
+    deps = [
+        ":disk_page",
+        "//lib/fmt/jdom:jdom",
+        "//systems/factory_work/run/disk_rules:disk_rules",
+    ],
+)
+
+c_test(
+    name = "disk_page_more_test",
+    srcs = ["tests/disk_page_more_test.c"],
+    deps = [
+        ":disk_page",
+        "//lib/fmt/jdom:jdom",
+        "//systems/factory_work/run/disk_rules:disk_rules",
+    ],
+)
+
+c_test(
+    name = "disk_page_ids_test",
+    srcs = ["tests/disk_page_ids_test.c"],
+    deps = [
+        ":disk_page",
+        "//lib/fmt/jdom:jdom",
+        "//systems/factory_work/run/disk_rules:disk_rules",
+    ],
+)
+
+c_fuzz(
+    name = "disk_page_fuzz",
+    srcs = ["tests/disk_page_fuzz.c"],
+    deps = [
+        ":disk_page",
+        "//lib/fmt/jdom:jdom",
+    ],
+)

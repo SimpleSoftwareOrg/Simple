@@ -155,23 +155,18 @@ static void t_book_a_number_replaces_the_whole_old_one(ctest_t *test) {
     CHECK_EQ_U64(test, (uint64_t)pub->remote_id_bytes + (uint64_t)(pub->remote_id[0] != 0), 0);
 }
 
-static void t_book_a_place_holds_until_an_approval_for_another(ctest_t *test) {
-    posting_book_post *post = &book_test_posts[6];
+static void t_book_names_the_place_of_a_send_only_when_it_is_known(ctest_t *test) {
     posting_book_pub *pub = &book_test_pubs[6];
+    const posting_route_ids place = {.present = 1u, .count = 1u, .channel = 1u, .items = {{.kind = 1u, .len = 2u, .value = "42"}}};
+    const posting_book_words words = {.place = &place};
     book_test_fill();
-    pub->order = 50;
-    post->place_order = 49;
-    CHECK(test, posting_book_place_held(post, pub));
-    posting_book_start_revision(post, book_test_id_of(6));
-    CHECK_EQ_U64(test, post->place_order, 49);
-    memcpy(post->post_id, book_test_id_of(6), POSTING_BOOK_ID_BYTES);
-    CHECK(test, posting_book_place_held(post, pub));
-    post->place_order = 51;
-    CHECK(test, !posting_book_place_held(post, pub));
-    post->place_order = 49;
-    post->channel = 2;
-    CHECK(test, !posting_book_place_held(post, pub));
-    CHECK(test, !posting_book_place_held(&book_test_posts[7], pub));
+    CHECK(test, posting_book_sent_place(NULL) == NULL);
+    CHECK(test, posting_book_sent_place(pub) == NULL);
+    pub->sent.known = POSTING_BOOK_SENT_START | POSTING_BOOK_SENT_TITLE | POSTING_BOOK_SENT_TEXT;
+    CHECK(test, posting_book_sent_place(pub) == NULL);
+    posting_book_fill_sent(&pub->sent, &words);
+    CHECK(test, posting_book_sent_place(pub) == &pub->sent.place);
+    CHECK(test, posting_route_same_place(posting_book_sent_place(pub), &place));
 }
 
 static void t_book_a_send_by_a_worker_counts_while_it_is_held(ctest_t *test) {
@@ -248,5 +243,5 @@ CTEST_SUITE("posting_book",
             {"counts_what_is_used_and_final", t_book_counts_what_is_used_and_final},
             {"notes_which_revision_is_online", t_book_notes_which_revision_is_online},
             {"a_number_replaces_the_whole_old_one", t_book_a_number_replaces_the_whole_old_one},
-            {"a_place_holds_until_an_approval_for_another", t_book_a_place_holds_until_an_approval_for_another},
+            {"names_the_place_of_a_send_only_when_it_is_known", t_book_names_the_place_of_a_send_only_when_it_is_known},
             {"a_send_by_a_worker_counts_while_it_is_held", t_book_a_send_by_a_worker_counts_while_it_is_held})

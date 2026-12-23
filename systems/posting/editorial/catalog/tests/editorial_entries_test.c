@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/rt/evcat/evcat.h"
@@ -439,6 +440,28 @@ static void t_route_story_layout(ctest_t *test) {
     CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_route_story_set_entry), 40);
 }
 
+static evcat_validity entries_account(uint8_t channel, uint8_t account) {
+    editorial_channel_account item = {.channel = channel, .account = account};
+    unsigned char payload[sizeof item];
+    memcpy(payload, &item, sizeof item);
+    return evcat_values(&editorial_channel_account_entry, payload, sizeof payload);
+}
+
+static void t_channel_account_layout_and_values(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(editorial_channel_account), 8);
+    CHECK_EQ_U64(test, offsetof(editorial_channel_account, channel), 0);
+    CHECK_EQ_U64(test, offsetof(editorial_channel_account, account), 1);
+    CHECK_EQ_U64(test, offsetof(editorial_channel_account, reserved), 2);
+    CHECK_EQ_I64(test, editorial_channel_account_entry.tail, EV_TAIL_NONE);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_channel_account_entry), 40);
+    CHECK_EQ_I64(test, entries_account(1, EDITORIAL_ACCOUNT_TEST), EVCAT_VALID);
+    CHECK_EQ_I64(test, entries_account(16, EDITORIAL_ACCOUNT_LIVE), EVCAT_VALID);
+    CHECK(test, entries_account(0, EDITORIAL_ACCOUNT_LIVE) != EVCAT_VALID);
+    CHECK(test, entries_account(17, EDITORIAL_ACCOUNT_LIVE) != EVCAT_VALID);
+    CHECK(test, entries_account(1, 0) != EVCAT_VALID);
+    CHECK(test, entries_account(1, 3) != EVCAT_VALID);
+}
+
 CTEST_SUITE("editorial_entries",
             {"post_drafted_layout", t_post_drafted_layout},
             {"post_stale_layout", t_post_stale_layout},
@@ -464,4 +487,5 @@ CTEST_SUITE("editorial_entries",
             {"drafting_entry_layouts", t_drafting_entry_layouts},
             {"handoff_entry_layouts", t_handoff_entry_layouts},
             {"week_batch_entry_layouts", t_week_batch_entry_layouts},
-            {"route_story_layout", t_route_story_layout})
+            {"route_story_layout", t_route_story_layout},
+            {"channel_account_layout_and_values", t_channel_account_layout_and_values})

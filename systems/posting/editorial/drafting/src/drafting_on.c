@@ -118,7 +118,7 @@ static void emit_withdraw(drafting_emit_ctx *ctx, const drafting_post *post, uin
 void drafting_ask_attention(drafting_emit_ctx *ctx, const drafting_pub *pub, uint8_t reason) {
     editorial_pub_attention req = {.revision = pub->revision, .channel = pub->channel, .reason = reason};
     if (reason < 1u || reason > EDITORIAL_ATTENTION_ADDRESS_CHANGED || ctx->attentions >= DRAFTING_ACTION_BATCH_MAX) return;
-    if ((pub->attention_mask & DRAFTING_ATTENTION_BITS[reason]) != 0) return;
+    if (!ctx->asks_anew && (pub->attention_mask & DRAFTING_ATTENTION_BITS[reason]) != 0) return;
     memcpy(req.pub_id, pub->pub_id, EDITORIAL_ID_BYTES); memcpy(req.post_id, pub->post_id, EDITORIAL_ID_BYTES);
     if (drafting_emit_attn(ctx->out, &req)) ctx->attentions += 1u;
 }
@@ -249,10 +249,15 @@ void drafting_notify_live(drafting_emit_ctx *ctx, const uint8_t post_id[EDITORIA
     }
 }
 
-static bool post_withdrawable(drafting_emit_ctx *ctx, const drafting_post *post, bool allow_live) {
-    if (drafting_post_has_live(ctx->state, post->post_id, post->revision) && !allow_live) return false;
+static bool post_withdrawable(const drafting_emit_ctx *ctx, const drafting_post *post) {
+    if (post->state == EDITORIAL_POST_REJECTED_STATE) return drafting_may_be_online(ctx, post);
     return post->state == EDITORIAL_POST_DRAFT || post->state == EDITORIAL_POST_STALE_STATE ||
            drafting_needs_stale(post->state);
+}
+
+static void leave_online(drafting_emit_ctx *ctx, const drafting_post *post) {
+    if (drafting_post_has_live(ctx->state, post->post_id, post->revision)) return;
+    if (drafting_needs_stale(post->state)) drafting_ask_stale(ctx, post, EDITORIAL_STALE_EVENT_CHANGED);
 }
 
 static void withdraw_event_posts(drafting_emit_ctx *ctx, const uint8_t event_id[CALENDAR_ID_BYTES],
@@ -264,15 +269,23 @@ static void withdraw_event_posts(drafting_emit_ctx *ctx, const uint8_t event_id[
         const drafting_post *post = &ctx->state->posts[index];
         if (post->used == 0 || memcmp(post->event_id, event_id, CALENDAR_ID_BYTES) != 0) continue;
         if (!post_hears_fact(ctx, post)) continue;
-        if (post_withdrawable(ctx, post, allow_live)) emit_withdraw(ctx, post, withdraw_reason, note);
+        if (!allow_live && drafting_may_be_online(ctx, post)) leave_online(ctx, post);
+        else if (post_withdrawable(ctx, post)) emit_withdraw(ctx, post, withdraw_reason, note);
         drafting_notify_live(ctx, post->post_id, attention_reason);
     }
+}
+
+static bool is_shown_or_hidden(const drafting_event *held, const calendar_event_set *event) {
+    if (held->has_core == 0) return false;
+    if (held->core.status == DRAFTING_STATUS_HIDDEN) return event->status == DRAFTING_STATUS_PUBLISHED;
+    return held->core.status == DRAFTING_STATUS_PUBLISHED && event->status == DRAFTING_STATUS_HIDDEN;
 }
 
 void drafting_on_cal_set(const ev_view *view, const ev_head *head, const calendar_event_set *event, ev_out *out) {
     drafting_emit_ctx ctx;
     init_ctx(&ctx, view, head, out);
     if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_CORE})) return;
+    ctx.asks_anew = is_shown_or_hidden(&ctx.room->merged, event);
     if (!drafting_apply_core(&ctx.room->merged, event)) return;
     if (event->status == DRAFTING_STATUS_PUBLISHED) {
         if (drafting_ended_and_unknown(&ctx, event)) {
@@ -425,6 +438,9 @@ static void look_after_setup(const ev_view *view, const ev_head *head, ev_out *o
     if (ctx.state != NULL && ctx.room != NULL) emit_check_step(&ctx, NULL);
 }
 void drafting_on_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out) {
+    if (event != NULL) look_after_setup(view, head, out);
+}
+void drafting_on_account(const ev_view *view, const ev_head *head, const editorial_channel_account *event, ev_out *out) {
     if (event != NULL) look_after_setup(view, head, out);
 }
 static void look_after_drafts(const ev_view *view, const ev_head *head, ev_out *out) {

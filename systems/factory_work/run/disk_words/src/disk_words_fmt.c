@@ -1,4 +1,5 @@
 #include "systems/factory_work/run/disk_rules/disk_rules.h"
+#include "systems/factory_work/run/disk_words/disk_words_lines.h"
 #include "systems/factory_work/run/disk_words/src/disk_words_internal.h"
 #include "systems/factory_work/run/hide/hide.h"
 
@@ -40,7 +41,7 @@ const char *disk_words_reason(uint8_t reason) {
     return dwords_reason_texts[reason];
 }
 
-uint64_t dwords_sat_add(uint64_t total, uint64_t more) {
+uint64_t disk_words_sat_add(uint64_t total, uint64_t more) {
     if (more > UINT64_MAX - total) return UINT64_MAX;
     return total + more;
 }
@@ -51,20 +52,20 @@ uint64_t dwords_age_s(int64_t now_us, int64_t then_us) {
     return ((uint64_t)now_us - (uint64_t)then_us) / sec_us;
 }
 
-bool dwords_root_active(const disk_book *book, uint8_t root) {
+bool disk_words_root_active(const disk_book *book, uint8_t root) {
     if (book == NULL || root >= DISK_BOOK_ROOTS) return false;
     return book->roots[root].state != RUN_DISK_STATE_GONE;
 }
 
-bool dwords_row_active(const disk_book *book, const disk_book_row *row) {
+bool disk_words_row_active(const disk_book *book, const disk_book_row *row) {
     if (book == NULL || row == NULL || row->used == 0u) return false;
-    return dwords_root_active(book, row->root);
+    return disk_words_root_active(book, row->root);
 }
 
 bool dwords_has_any_active(const disk_book *book) {
     if (book == NULL) return false;
     for (uint8_t root = 0u; root < DISK_BOOK_ROOTS; root++) {
-        if (dwords_root_active(book, root)) return true;
+        if (disk_words_root_active(book, root)) return true;
     }
     return false;
 }
@@ -78,11 +79,14 @@ void dwords_put_count_word(core_buf_t *buf, uint64_t count, const char *one, con
     dwords_put_cstr(buf, count == 1u ? one : many);
 }
 
-void dwords_put_size(core_buf_t *buf, uint64_t bytes) {
+void disk_words_put_size(core_buf_t *buf, uint64_t bytes) {
     static const uint64_t one_mib = UINT64_C(1048576);
     static const uint64_t one_gib = UINT64_C(1073741824);
-    uint64_t whole = bytes / one_gib;
-    uint64_t tenth = ((bytes % one_gib) * 10u) / one_gib;
+    uint64_t whole;
+    uint64_t tenth;
+    if (buf == NULL) return;
+    whole = bytes / one_gib;
+    tenth = ((bytes % one_gib) * 10u) / one_gib;
     if (whole == 0u && tenth == 0u) {
         core_buf_put_u64(buf, bytes / one_mib);
         dwords_put_cstr(buf, " MiB");
@@ -133,15 +137,18 @@ static void dwords_put_other_place(core_buf_t *buf, const disk_book_root *info, 
     core_buf_put_char(buf, ')');
 }
 
-void dwords_put_place(core_buf_t *buf, const disk_book *book, uint8_t root) {
+void disk_words_put_place(core_buf_t *buf, const disk_book *book, uint8_t root) {
+    if (buf == NULL || book == NULL) return;
     if (root == 0u) dwords_put_cstr(buf, "the factory's work folder");
     else if (root == 1u) dwords_put_cstr(buf, "the runs");
     else if (root == 2u) dwords_put_cstr(buf, "the caches of the runs");
     else if (root < DISK_BOOK_ROOTS) dwords_put_other_place(buf, &book->roots[root], root);
 }
 
-void dwords_put_row_name(core_buf_t *buf, const disk_book_row *row) {
-    size_t keep = row->name_bytes > RUN_DISK_NAME_MAX ? RUN_DISK_NAME_MAX : row->name_bytes;
+void disk_words_put_row_name(core_buf_t *buf, const disk_book_row *row) {
+    size_t keep;
+    if (buf == NULL || row == NULL) return;
+    keep = row->name_bytes > RUN_DISK_NAME_MAX ? RUN_DISK_NAME_MAX : row->name_bytes;
     if (row->hidden != 0u) {
         dwords_put_cstr(buf, "a private folder");
         return;

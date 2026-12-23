@@ -34,6 +34,7 @@ void chan_watch_book_on_confirmed(chan_watch_book *book, const ev_head *head, co
     if (index == CHAN_WATCH_CAP) return;
     chan_watch_item *item = &book->items[index];
     item->state = CHAN_WATCH_STATE_CONFIRMED;
+    item->owes_list = 0;
     item->confirmed_utc = event->confirmed_utc;
     item->absent_count = 0;
     item->error_count = 0;
@@ -52,6 +53,7 @@ void chan_watch_book_on_gone(chan_watch_book *book, const ev_head *head, const c
     if (index == CHAN_WATCH_CAP) return;
     chan_watch_item *item = &book->items[index];
     item->state = CHAN_WATCH_STATE_GONE;
+    item->owes_list = 0;
     item->gone_utc = event->gone_utc;
     item->absent_count = event->absent_count <= CHANNELS_CHECKS_MAX ? event->absent_count : CHAN_WATCH_ABSENT_THRESHOLD;
     item->flying = 0;
@@ -69,6 +71,7 @@ void chan_watch_book_on_rejected_after(chan_watch_book *book, const ev_head *hea
     if (index == CHAN_WATCH_CAP) return;
     chan_watch_item *item = &book->items[index];
     item->state = CHAN_WATCH_STATE_REJECTED_AFTER;
+    item->owes_list = 0;
     item->gone_utc = event->rejected_utc;
     item->error_code = event->error_code;
     item->absent_count = 0;

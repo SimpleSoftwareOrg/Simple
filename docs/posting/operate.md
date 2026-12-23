@@ -98,7 +98,12 @@ Do steps 1 through 10 in order.
    Give a Telegram channel as its number, never as `@name`: with a name, a live message cannot be edited or withdrawn.
    The number of a private channel starts with `-100`. Copy the link of one of its messages,
    `https://t.me/c/<number>/<message>`: the id is `-100` followed by `<number>`. No token is needed for this.
-   Refusal: `Refused: route_ids items must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.`.
+   A page (kind `2`) must be its number. An account, a location and a user (kinds `3`, `4`, `7`) may hold only letters, digits,
+   `-` and `_`: give the bare number, without `accounts/` or `locations/` before it.
+   Refusal: `Refused: destinations must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.`.
+   **Write down the old destination before you change it.** Simple never shows its id. Messages that are online stay at the old place, and a
+   person has to change or delete them there by hand. If it was not written down, look it up on the platform itself: its list of the
+   channels, pages or locations that the account manages, or the link of an old message.
 
    **Google event button (`gbp`, kind `8`).** An approval covers the button's address and `show` prints it. After a change
    of this id every approved post of the channel needs a new approval, and a live post gets an alert with both addresses.
@@ -117,7 +122,7 @@ Do steps 1 through 10 in order.
    Refusal: `Refused: provide missed_limit_s (60..604800) or planning_window_days (1..365).`.
    `posting_rule_set` takes `kind` in `zone`, `cadence`, `quiet_date_add`, `quiet_date_remove`, `term_add`,
    `term_remove`, `slot_set`, `slot_remove`, `week_batch_add`, `week_batch_remove`, `route_story`, `route_form`, `image_form`,
-   `notices`.
+   `test_account`, `notices`.
    `route_form` sets how the drafts of one route look; the answer says it in words, and `setup_show` names it under the route
    (`as before` without one). `parts` take `title`, `date`, `short`, `full`, `lineup`, `dress`, `prices`; `date_style` is `short` or `long`; parts need `title` or `date`;
    `lang_two`, `text_max_chars` and `variants` are optional (a length is 0 or at least 80, with two languages 167). More pictures or a longer text than the channel takes are refused.
@@ -128,6 +133,20 @@ Do steps 1 through 10 in order.
    `jpeg/poster/one.webp.jpeg`. First make sure that the picture host answers there with a JPEG; Simple does not look. Any other `*` is refused.
    Without a prefix, Telegram and Google take only `.jpg`, `.jpeg` and `.png`, Facebook also `.gif`, `.bmp` and `.tiff`, and Instagram only
    `.jpg` and `.jpeg`: a `.webp` is refused before the approval. An address without a known ending passes, and `show` says so.
+   `test_account` says which bot a Telegram channel posts with: `{"kind":"test_account","channel":1,"enabled":true}` is the test bot
+   (`TELEGRAM_BOT_TOKEN_TEST`), `false` the live bot (`TELEGRAM_BOT_TOKEN`). Without this setting it is the live bot. A missing key is never
+   replaced by the other one: nothing goes out, and the channel stops as `not configured`. `setup_show` has `account=TEST`, `waiting` and
+   `where` have `bot=TEST`, and `show` and the answer of `approve` end the place with `with the TEST bot`; the live bot is not named.
+   Two channels, one for each bot, are the usual way: the test bot in a test chat, the live bot in the real one. To change the bot of one
+   channel: switch the channel off, save the key of the new bot on the key page, add that bot to the chat as an administrator, set
+   `test_account`, approve the posts again, switch the channel on. The setting is refused while posts of the channel wait for their time, are being
+   sent, have a lost answer, or are online before their event: one bot cannot change or delete the messages of another. The answer names
+   the first of these posts; withdraw it, or wait until the event has begun (a post without an event
+   counts until it is withdrawn). A post approved for one bot needs a new approval for the other, and
+   `approve` refuses a `content_hash` that was shown before the change: call `show` again. **Before the server goes back to a build from
+   before this setting, switch every channel with `account=TEST` off:** that build does not know the mark and would post with the live bot. The live
+   bot, the test bot and the staff bot must be three bots: the key page refuses the same bot twice, and of two equal ones in the
+   credentials file only the first of live, test, staff gets its key.
    `notices` is about the messages that tell people of open alerts in a private Telegram group of the staff. **They are off until
    an owner switches them on.** First make a bot of its own, add it to the group and enter its key as `TELEGRAM_STAFF_BOT_TOKEN`;
    then `{"kind":"notices","chat":"-1001234567890","enabled":true}` with the number of the group. A group in which posts go out is
@@ -189,7 +208,7 @@ Do steps 1 through 10 in order.
 
 | Channel (`service`) | Secret names (`CRED_SECRET`) | Identity fallbacks (`CRED_IDENTITY`) | Permission note in README |
 |---|---|---|---|
-| `telegram` (1) | `TELEGRAM_BOT_TOKEN` | none (uses route id kind `1`) | Not named; must call send/edit/delete |
+| `telegram` (1) | `TELEGRAM_BOT_TOKEN`; with the test bot `TELEGRAM_BOT_TOKEN_TEST` | none (uses route id kind `1`) | Not named; must call send/edit/delete |
 | `viber` (2) | `VIBER_AUTH_TOKEN` | none (uses route id kind `5`) | Super-admin `member_id`; JPEG only; `.jpg`/`.jpeg` URL; image size not checked |
 | `gbp` (3) | `GBP_CLIENT_ID`, `GBP_CLIENT_SECRET`, `GBP_REFRESH_TOKEN` | `GBP_ACCOUNT_ID`, `GBP_LOCATION_ID` | Not named; must call localPosts + refresh |
 | `facebook` (4) | `FACEBOOK_PAGE_TOKEN` | `FACEBOOK_PAGE_ID` | Not named; Page token for feed/photos/delete |
@@ -288,7 +307,7 @@ Use it for a message that no single calendar event makes, for example a weekly r
 - `key`: 1 to 64 bytes of `a-z`, `0-9` and `-`, the name of this message, for example `week-2030-01-07`.
 - `channel` `1..16`, `brand` `1..8`, `lang` two lowercase letters, `text` 1 to 8,192 bytes of UTF-8.
 - `start_utc`: the time the message is about in UTC seconds, `1..7258031999`; for a round-up, the first day of the week.
-  Automatic scheduling does not send after it, and `approve_period` and the weekly batch count the post by it.
+  The form of `schedule` without a time plans nothing after it, and `approve_period` and the weekly batch count the post by it.
 
 Example: `{"key":"week-2030-01-07","channel":1,"lang":"en","brand":1,"start_utc":1893974400,"text":"This week: ..."}`.
 
@@ -305,6 +324,10 @@ A composed draft stays as it is when calendar events arrive or a route is switch
 channel makes an unapproved draft stale when no enabled route fits it. `waiting` shows it as `state=stale action=edit`
 and `show` as `state: stale`. `approve` refuses it and names `edit`; `edit` with the text makes it a draft again. An approved or
 scheduled post stays as it is, unless it would now go to another place (see "What an approval covers").
+
+A second `edit` replaces the text a person wrote before it. Its answer gives that text back under `old text:`, with the person's
+number and when they wrote it, so nobody's words are lost unseen; to keep them, call `edit` with them again. The time is left out
+when the text was approved, rejected or withdrawn since. `show` prints `written: by person <n> on <date and time>` for a waiting text of a person.
 
 ### The weekly post with a picture
 
@@ -361,7 +384,7 @@ of these forms:
 | `{"post_id":"..."}` | The time of the channel's rhythm: lead, preferred hour, quiet days and daily limit (`rule_set`, kind `cadence`) |
 | `{"post_id":"...","at":"2030-01-07 18:00"}` | That time on the venue's clock |
 | `{"post_id":"...","at":"now"}` | Right away; also the way to send a post that was approved after its time |
-| `{"post_id":"...","due_utc":1893974400}` | That UTC second, without the checks below; refused when it passed longer ago than `missed_limit_s` |
+| `{"post_id":"...","due_utc":1893974400}` | That UTC second, also on a quiet or full day; refused after the event's start and when it passed longer ago than `missed_limit_s` |
 
 The answer names the week day, the date and the time of the venue, the UTC second, and how to change or stop it. Example:
 `This post goes out on channel 1: Monday, 7 January 2030 at 18:00 venue time (due_utc 1894032000).`
@@ -371,6 +394,9 @@ event's start, is on a quiet day, or is on a day that already has the channel's 
 count; failed ones and ones that missed their time do not. An owner can change the limit in the channel's rhythm. On a day
 when the clocks change, an hour that does not exist or comes twice is refused and the answer gives both choices as `due_utc`.
 They also need the venue's time zone (`rule_set`, kind `zone`), and the form without a time needs a rhythm.
+A post written by hand without an event has no event's start: `at` and `due_utc` plan it for any later time, also after the time
+it was written for, as a late notice. Quiet days and the daily limit still hold for `at`. The form without a time counts back
+from that time and is refused after it.
 
 **Approved too late:** when the rhythm's time is over, `schedule` with `post_id` alone plans nothing and says so. The post
 goes out only when a person then calls `schedule` with `at`.
@@ -378,6 +404,9 @@ goes out only when a person then calls `schedule` with `at`.
 **Weekly batch:** with `rule_set`, kind `week_batch_add`, the approved posts of one channel and week wait for each other:
 
 - They are planned together, by the channel's rhythm, when the last draft of that week is approved or withdrawn.
+- A correction of a post that is live is not part of this: a waiting or stale correction holds up no other post, and an approved
+  one changes the post at once. On a channel that cannot change a post, the new text holds up nothing while the
+  old post is online; after `withdraw` it is a new post and waits like any other.
 - The latest time is the start of the week's first event minus the channel's lead. A post approved before it goes out then,
   unless its event has started, the day is quiet or full, or the channel has no rhythm. Such a post stays approved and
   unplanned, and the alert `week_batch_incomplete` counts it.
@@ -410,10 +439,16 @@ row each. `alerts` has one line for the channel: `alert kind=posts_not_sent chan
 posts were not sent, because the channel was switched off at the planned time`. It stands for 7 days after the last of them.
 Switching the channel on sends none of them. `do=` says how many can still be scheduled again; `waiting` lists those.
 
-**When the event has begun or is over:** a post cannot be scheduled after the start of its event. From the start on, the row of a
-missed or refused post says `action=none do=the event has begun, nothing to do`, and its drafts, stale posts and posts without a time
-leave the lists. When the event is over, its posts that were not sent leave `waiting`, `waiting_all`, `alerts` and `missed=N` by themselves. An event without a known end is
-over 24 hours after its start. `show` and `where` still say what became of the post, with `the event is over, nothing to do`.
+**When the event has begun or is over:** a post cannot be scheduled after the start of its event, neither with `at` nor with
+`due_utc`, and `approve` refuses a new post from then on: only `withdraw` is left. When the event is moved to a later start, `edit`
+and `approve` open the way again. From the start on, the row of a missed or refused post says `action=none do=the event has begun,
+nothing to do`, and its drafts, stale posts and posts without a time leave the lists. When the event is over, its posts that were not
+sent leave `waiting`, `waiting_all`, `alerts` and `missed=N` by themselves. An event without a known end is over 24 hours after its
+start. `show` and `where` still say what became of the post, with `the event is over, nothing to do`.
+
+A post written by hand without an event has no such start. `show`, the lists, `approve` and `schedule` go on as before the time it was
+written for, a planned one is late only after `missed_limit_s`, and one that nobody wants any more leaves the lists with `withdraw`.
+
 When the event is moved to a later day, the rows come back. A post that may have left (`unknown`), waits for a person or is live
 stays in the lists. A post that is online can still be corrected and taken down until its event is over, see "Correcting a post that is online".
 
@@ -450,7 +485,8 @@ Else `alerts` has a `pub_attention` row with the message's address, and a person
 cancelled or removed while the post is being sent.
 
 **A post that Simple has corrected** is deleted like any other when it is withdrawn or its event is cancelled. While a correction
-is being sent, the deletion waits for its end and then follows by itself.
+is being sent, the deletion waits for its end and then follows by itself. That stays so when somebody writes a new text in between:
+`show` says that the message is being taken down, it is deleted once, and the new text goes out as a new post after its approval.
 
 ### When the channel's answer was lost
 
@@ -459,7 +495,8 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
 `waiting`, `waiting_all` and `show` name the action `resolve`, the first three with the `pub_id`. An approver does this:
 
 1. Call `resolve` with the `pub_id` alone. It changes nothing and says which channel to open, near which time to look, and how the
-   post begins.
+   post begins. If the channel has another destination by now, it says to look at the destination the channel had when the message went
+   out, not at the one it has now, and when it was changed.
    When Simple has looked itself, the row in `alerts` says how often and when last: `Simple looked 5 times, last at ..., and could not settle it`.
 2. Look at the channel, then call `resolve` with one `outcome`:
 
@@ -467,7 +504,7 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
 |---|---|---|
 | `online` | The message is there | The post is live. Give `message` (its number; Telegram: digits only) or `url`. Simple never changes or deletes a message whose number was typed by hand, because it does not look whether that number is right (see "A message whose number was typed by hand"). Without a number it can do neither either, and the answer says so. The same holds when the channel has another destination by now: change or delete the message by hand |
 | `send_again` | It is not there and shall go out | It goes out once more, at once, or at its time when that is still ahead. The approval, the pictures, the missed limit and the event's start are checked anew, with the same sentences as `schedule` |
-| `not_online` | It is not there and nothing shall be sent | The publication is closed. To post it later: `withdraw`, `edit`, `approve`, `schedule` |
+| `not_online` | It is not there and nothing shall be sent | The publication is closed. To post it later: `withdraw`, `edit`, `approve`, `schedule`. Once the event has begun there is nothing more to do, and the answer says so |
 
 - **A live post without a known number, whose new text waits,** is settled the same way. `not_online` counts on your word: Simple has not
   looked, and the answer says so. The new text then goes out as a new post. If the old one is still there, two posts are online, and
@@ -480,14 +517,23 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
 - While a post waits for this, `edit`, `approve` and `schedule` refuse it, because a new text would be a second message.
   `withdraw` works, and says that the message may still be online; when it is found, delete it by hand, then call `withdraw` once more.
 - If the first message appears after `send_again`, delete one of the two by hand. Simple does not find this by itself.
+- **While Simple still looks,** `resolve` refuses, and no alert asks for it: the row of the post says `Simple is still looking whether the post
+  is online, until about ...`. After that, a post that also lost its approval has two alerts. The one of kind `approval_lost` names no
+  call of its own: it names the `pub_id` of the other one, which is settled first.
 - **A correction whose answer was lost** is settled the same way: `online` when the new text is there, `not_online` when the old one
-  is. `send_again` is refused. After `not_online`, `edit` and `approve` send the new text once more, until the event is over.
+  is. Here `not_online` means only that the change did not arrive, not that the post is gone: it still counts as online, with its old text.
+  `send_again` is refused. After `not_online`, `edit` and `approve` send the new text once more, until the event is over. Until then `show`
+  and `where` say `the old version, the change did not arrive`, and which start the message names if it is another one than now.
+  Once the message itself is gone (deleted by Simple after `withdraw`, or by a person who said so), the question is settled: the
+  alert closes, and `resolve` answers that nothing changed.
 - **A deletion whose answer was lost** has an alert with `action=withdraw post_id=...`: look at the channel. If the old
   message is still there, delete it by hand, then call `withdraw` once more. That closes the alert on your word: Simple deletes
   nothing with this call, and its answer says so. Until then `edit` refuses a new text. A text that was written meanwhile and not
   approved is withdrawn too: write it again with `edit`. When a new text was already approved while the deletion ran, the alert
-  has `action=show` instead: delete the old message by hand and do not call `withdraw`, because that takes down the new text. The
-  alert closes with the post.
+  has `action=resolve` with the `pub_id` of the old message instead: delete that message by hand, then call `resolve` with outcome
+  `not_online`. Do not call `withdraw`, because that takes down the new text.
+- **`resolve` on a message that was to be deleted** says why it stays and what to do. `online` changes nothing there, and the alert stays.
+  `not_online` closes it on your word when a new text is approved or online; otherwise `withdraw` closes it.
 
 ### When the channel refuses to change or delete a message
 
@@ -498,12 +544,18 @@ the line `refused:` of `show` name the step.
   asks the channel once more, which helps when the missing right was given meanwhile. If the channel refuses again, the alert
   comes back; the next `withdraw` closes it on your word. Facebook answers the same whether it refuses or the message is already gone:
   then the alert comes back once although nothing is online any more; look there and call `withdraw`.
+  When a new text is approved or online by then, the alert names `resolve` with the `pub_id` of the old message and outcome `not_online`,
+  because `withdraw` would take down the new text.
 - **A deletion that still runs** is never closed: `withdraw` then says to wait.
 - **A deletion that waits on a channel that can no longer delete** (it became manual, or lost the right): `withdraw` says that Simple has
   deleted nothing and names the link or the number of the message, `alerts` says the same, and `show` goes on saying that the message is
   still on the channel. Delete it there by hand and call `withdraw` again.
+- **A message whose number is not known** cannot be deleted by Simple on any channel. `withdraw` says so, and `edit` does not promise that
+  `withdraw` takes the message down. Delete it there by hand and call `withdraw` again.
 - **Another destination** since the message went out: Simple changes and deletes nothing there, because the number of the message belongs
-  to the old place. The alert says so. Delete the message there by hand and call `withdraw`, or set the old destination again first.
+  to the old place. The alert says so. Delete the message there by hand and call `withdraw`, or set the old destination again first:
+  then Simple can change and delete it as before. To find the old place, see step 4 of the setup, `posting_route_ids_set`.
+  Looks at the new place prove nothing about the old message: Simple does not say that it is gone, and takes no post there for its own.
 - **A refused correction** has an alert with `action=resolve pub_id=...`. Either correct the text there by hand and call `resolve`
   with outcome `online`: the approved text then counts as the one online, and nothing is sent. Or call `withdraw` to take the
   post down, then `edit`, `approve` and `schedule` it: it goes out as a new post.
@@ -554,7 +606,8 @@ An approved or planned post cannot be edited. Call `withdraw` first, then `edit`
 **When a draft would go out:** `show` has a line `proposed: Sunday, 24 January 2027 at 09:00, when it is approved and then scheduled`,
 and the draft's row in `waiting` and `alerts` has `proposed=<date and time>`. It is the time that `schedule` without a time gives. On a channel with the
 weekly batch it is the time that `approve` gives, or `with the week's batch, at the latest on ...`. The time is a proposal: another
-post can take the day first. Without a rhythm there is no proposal.
+post can take the day first. Without a rhythm there is no proposal. A correction of a live post has none either: it goes out on the approval,
+or not at all while the old post is online on a channel that cannot change it.
 
 **Groups of `waiting_all`:** each row of `waiting` is in one group, so the counts of these groups add up to the number that `waiting` names:
 `pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `no_time` (approved, without a
@@ -570,7 +623,7 @@ the only one, or when it should go out within the late limit (`missed_limit_s`, 
 `waiting` and `alerts` answer with the rows from `offset` that fit (at most `limit`, 16 rows and 4,096 B). When rows are
 left, the answer ends with `more=<n> offset=<next>` and has a `list_blob: <sha256> bytes=<len>` line; ask again with that
 offset. Order, also for posts held for the week's batch: events that have not ended, nearest first; then rows without an event date; then ended events, latest
-first; within one date `waiting` is oldest first and `alerts` newest first.
+first (a post without an event never ends: it keeps its place by the time it was written for); within one date `waiting` is oldest first and `alerts` newest first.
 
 `where` and `approve_period` take no offset: above 16 rows or 4,096 B they answer with the `list_blob` line alone.
 
@@ -588,8 +641,9 @@ time the post was written for. This is checked when a post is approved, planned,
 cancelled, hidden or removed event, or another address behind the button, stops the post, and `show` says which it was. Then call
 `edit`, `approve` and `schedule`. A post written by hand without an event has no event to check.
 A live post is never changed by itself for this: a moved event or a new address gives an alert. A new revision of a
-live post can be approved also when its event was cancelled or moved; that approval changes the live post and never sends a
-new one. Approvals from before this check (version 2) ask for a new approval once.
+live post can be approved also when its event was cancelled, moved or hidden, on a channel that can edit; that approval changes the
+live post and never sends a new one. While the event is hidden and the post online, `show` and the answer of `approve` say so, and that
+`withdraw` takes the post down. A new post of a hidden event is refused: publish the event first. Approvals from before this check (version 2) ask for a new approval once.
 
 **An approval is for the channel as it was set up.** Until a post is sent, each of these changes takes its approval away, also when the
 old value is set again: the place it goes to (destination ids of the channel or of its rule, a rule that is switched off or put
@@ -615,6 +669,7 @@ is refused with the way to the new one.
 - Simple changes only a message whose number it noted itself. When the number was typed by hand, when a later look did not find the post, or when
   the channel cannot change a message (Instagram, Viber), nothing is sent: correct it by hand in the channel. Before the start such a
   post can also be replaced: `withdraw`, `edit`, `approve`, `schedule`. After the start no new post goes out.
+  Until the old post is withdrawn, `schedule` is refused and no plan sends the new text beside it.
 - When the event changed while a person's text waited, that text is kept, and `show` says so; read it again before you approve.
 
 **A live post and its picture.** `show` says `online: ...`: what is online stays as it is, and nothing has to be done unless the text
@@ -630,6 +685,8 @@ changes, or when its route or channel is disabled.
 The `content_hash` (version 3) covers text, every image variant name and resolved URL, language, the button's address or that there
 is none, whether the post has an event, the event's start, and on Google also the event's title and end.
 Any change to one of them produces a new hash and causes `approve` to refuse an old hash.
+The hash also says whether the approval changes the post that is live or sends a new one. If a channel loses or gets the right to
+edit after `show`, `approve` refuses the old hash.
 Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_en`, `short_description_bg`, `dress_code`,
 `dress_code_bg`, `tickets`, `images`) block approval only for fields used by that draft; unknown bits (`9..15`) fail closed.
 
@@ -667,7 +724,7 @@ When a manual publication becomes due, `assist.manual` emits `assist.manual_open
 and `editorial.pub_waits_person` (`reason = 1`, `manual_posted`).
 Open packs never expire by time alone (cap `64` open packs; history cap `4,096`).
 
-A pack contains formatted text fields (title then body when `title_max_chars > 0`, else body), ordered public `https://`
+`manual_pack` shows the approved text after a `text:` line, the channel's character limits, ordered public `https://`
 image addresses under the configured `image_base`, and closed checklist codes:
 1. `MANUAL_CHECK_TEXT_PASTED` — paste every field without changing meaning.
 2. `MANUAL_CHECK_IMAGES_IN_ORDER` — attach the listed images in order (when at least one image is picked).
@@ -1001,6 +1058,8 @@ HTTP answer and nothing is stored.
 | `Refused: channel must be enabled before turning the publish switch on.` | Channel disabled | Enable via `posting_channel_set` / descriptor |
 | `Refused: channel needs an enabled route before turning the publish switch on.` | No enabled route for channel | Add enabled route via `posting_route_set` |
 | `Refused: channel needs far-side ids before turning the publish switch on.` | No route ids set | Call `posting_route_ids_set` |
+| `Refused: the page (kind 2) must be its number, digits only.` | A name or a link was given | `posting_route_ids_set` with the number |
+| `Refused: the account (kind 3) may hold only letters, digits, - and _.` | Also for `location (kind 4)` and `user (kind 7)` | `posting_route_ids_set` with the bare id |
 | `Refused: confirm old_publisher_stopped=true before turning the publish switch on.` | Cutover not confirmed | Stop old publisher, verify, pass `true` |
 | `Refused: this draft is stale; use edit to make a new revision, then approve that one.` | The event, a route or a channel changed | Call `posting_edit`, then `posting_show` and `posting_approve` |
 | `Refused: content hash does not match the current text, somebody may have changed it. Call show, read it, and approve with the hash it gives.` | Somebody wrote another text since you looked, or the hash is mistyped | Call `posting_show`, read the text, approve with its hash |

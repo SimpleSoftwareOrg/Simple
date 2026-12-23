@@ -150,6 +150,32 @@ static void t_begun_shown_again_it_is_approved(ctest_t *test) {
     }
 }
 
+static void begun_is_decided_in_its_step(ctest_t *test) {
+    const posting_bench_record *wanted = posting_bench_first_kind(approval_kit_bench(), EDITORIAL_APPROVE_WANTED);
+    const posting_bench_record *approved = posting_bench_first_kind(approval_kit_bench(), EDITORIAL_POST_APPROVED);
+    CHECK(test, wanted != NULL && approved != NULL);
+    if (wanted == NULL || approved == NULL) return;
+    CHECK_EQ_U64(test, approved->head.cause, wanted->head.seq);
+    CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_APPROVED_STATE);
+}
+
+static void t_begun_a_change_comes_before_or_after_an_approval_never_inside(ctest_t *test) {
+    static const begun_change changes[] = {{begun_rename, "the event's title or its end is no longer the approved one", 0, {0}},
+                                           {begun_lengthen, "the event's title or its end is no longer the approved one", 0, {0}},
+                                           {begun_move, "the event was moved from", 0, {0}}};
+    char hash[BEGUN_HASH] = "";
+    for (uint32_t index = 0; index < BEGUN_SERVICES * 3u; index++) {
+        begun_draft(test, begun_services[index % BEGUN_SERVICES], hash);
+        CHECK(test, begun_approve(test, hash));
+        begun_is_decided_in_its_step(test);
+        changes[index / BEGUN_SERVICES].make(test);
+        CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+        CHECK(test, approval_kit_says(changes[index / BEGUN_SERVICES].alerts));
+        for (uint32_t round = 0; round < 2u; round++) approval_kit_run_to_call(test);
+        CHECK_EQ_U64(test, approval_kit_calls(), 0);
+    }
+}
+
 static void begun_change_waits(ctest_t *test, const begun_online *online) {
     begun_due(test, online->channel);
     approval_kit_run_to_call(test);
@@ -179,6 +205,7 @@ CTEST_SUITE("posting_begun_change",
             {"a_changed_event_stops_the_call", t_begun_a_changed_event_stops_the_call},
             {"a_changed_event_stops_a_waiting_correction", t_begun_a_changed_event_stops_a_waiting_correction},
             {"only_what_was_shown_is_approved", t_begun_only_what_was_shown_is_approved},
+            {"a_change_comes_before_or_after_an_approval_never_inside", t_begun_a_change_comes_before_or_after_an_approval_never_inside},
             {"shown_again_it_is_approved", t_begun_shown_again_it_is_approved},
             {"the_same_name_again_stops_nothing", t_begun_the_same_name_again_stops_nothing},
             {"a_stopped_post_goes_out_after_a_new_approval", t_begun_a_stopped_post_goes_out_after_a_new_approval})

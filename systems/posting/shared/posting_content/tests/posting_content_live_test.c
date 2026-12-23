@@ -11,6 +11,8 @@ static posting_content_approval online_found;
 static posting_content_view online_view;
 static _Alignas(8) unsigned char online_room[512];
 static const uint8_t online_post[EDITORIAL_ID_BYTES] = {9};
+static const uint8_t online_event[CALENDAR_ID_BYTES] = {7};
+static bool online_has_event;
 
 static void online_fold(uint16_t kind, const void *payload, uint32_t len) {
     const ev_selector *selector = &posting_content_module.selectors[0];
@@ -24,7 +26,8 @@ static void online_draft(uint32_t revision, uint8_t pictures) {
     editorial_post_drafted fact = {.event_start_utc = ONLINE_START, .revision = revision, .text_bytes = 4, .channel = ONLINE_CHANNEL,
                                    .brand = 1, .image_count = pictures, .lang = {'e', 'n'}, .origin = 1, .images = "square"};
     memcpy(fact.post_id, online_post, sizeof fact.post_id);
-    posting_approval_mark_no_event(fact.event_id);
+    if (online_has_event) memcpy(fact.event_id, online_event, sizeof fact.event_id);
+    else posting_approval_mark_no_event(fact.event_id);
     memcpy(online_room, &fact, sizeof fact);
     memcpy(online_room + sizeof fact, "Text", 4);
     online_fold(EDITORIAL_POST_DRAFTED, online_room, (uint32_t)(sizeof fact + 4u));
@@ -43,6 +46,7 @@ static void online_publish(uint8_t number, uint32_t revision) {
 }
 
 static void online_open(uint16_t flags, uint8_t pictures) {
+    online_has_event = false;
     memset(&online_state, 0, sizeof online_state);
     online_state.channels[ONLINE_CHANNEL - 1] = (posting_content_channel){.has_desc = 1, .desc = {.service = 1, .flags = flags, .image_max = 1}};
     online_draft(1, pictures);
@@ -124,6 +128,19 @@ static void t_a_withdrawn_post_is_sent_as_new_where_it_was_taken_down(ctest_t *t
     }
 }
 
+static void t_a_new_text_is_not_sent_while_the_old_post_is_online(ctest_t *test) {
+    online_open(EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0);
+    online_draft(2, 0);
+    online_state.channels[ONLINE_CHANNEL - 1].desc.flags = EDITORIAL_CHAN_CAN_DELETE;
+    CHECK(test, posting_content_kit_approve(&online_state, online_post) && online_look());
+    CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_OLD_ONLINE);
+    CHECK_EQ_U64(test, online_found.edits_live, 0);
+    online_withdraw(2);
+    online_draft(3, 0);
+    CHECK(test, posting_content_kit_approve(&online_state, online_post) && online_look());
+    CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_OK);
+}
+
 static void online_delete(uint8_t number, uint32_t revision) {
     editorial_pub_follow_op follow = {.pub_id = {number}, .old_pub_id = {number}, .post_id = {9}, .revision = revision,
                                       .operation = EDITORIAL_FOLLOW_OP_DELETE, .channel = ONLINE_CHANNEL};
@@ -195,6 +212,25 @@ static void t_a_newer_message_stays_online_when_the_old_one_is_removed(ctest_t *
     CHECK(test, online_look() && online_found.is_live == 0);
 }
 
+static void t_a_change_of_a_message_that_goes_down_is_not_online(ctest_t *test) {
+    editorial_pub_follow_op change = {.pub_id = {2}, .old_pub_id = {1}, .post_id = {9}, .revision = 2, .remote_id_bytes = 2,
+                                      .operation = EDITORIAL_FOLLOW_OP_EDIT, .channel = ONLINE_CHANNEL};
+    const editorial_pub_due due = {.pub_id = {2}, .post_id = {9}, .revision = 2, .channel = ONLINE_CHANNEL, .mode = 1};
+    const editorial_pub_live live = {.pub_id = {2}};
+    online_open(EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0);
+    online_draft(2, 0);
+    online_fold(EDITORIAL_PUB_DUE, &due, sizeof due);
+    memcpy(online_room, &change, sizeof change);
+    memcpy(online_room + sizeof change, "77", 2);
+    online_fold(EDITORIAL_PUB_FOLLOW_OP, online_room, (uint32_t)(sizeof change + 2u));
+    online_draft(3, 0);
+    online_fold(EDITORIAL_PUB_LIVE, &live, sizeof live);
+    online_close(1, EDITORIAL_FOLLOW_CLOSED_SUPERSEDED);
+    CHECK(test, online_look() && online_found.older_live == 1);
+    online_close(2, EDITORIAL_FOLLOW_CLOSED_SUPERSEDED);
+    CHECK(test, online_look() && online_found.older_live == 0 && online_found.edits_live == 0);
+}
+
 static void t_only_a_channel_that_can_edit_asks_for_the_number(ctest_t *test) {
     online_open(EDITORIAL_CHAN_CAN_DELETE, 0);
     online_draft(2, 0);
@@ -226,8 +262,20 @@ static bool online_at(int64_t now_utc) {
     return online_look();
 }
 
+static void t_a_correction_without_an_event_goes_out_at_any_later_time(ctest_t *test) {
+    online_open(EDITORIAL_CHAN_CAN_EDIT, 0);
+    online_draft(2, 0);
+    CHECK(test, posting_content_kit_approve(&online_state, online_post) && online_at(ONLINE_START + 2 * POSTING_PHASE_UNKNOWN_END_S));
+    CHECK_EQ_U64(test, online_found.phase, POSTING_PHASE_AHEAD);
+    CHECK_EQ_U64(test, online_found.edit_why, POSTING_APPROVAL_OK);
+}
+
 static void t_a_correction_goes_out_until_the_event_is_over(ctest_t *test) {
     online_open(EDITORIAL_CHAN_CAN_EDIT, 0);
+    online_has_event = true;
+    CHECK(test, posting_content_kit_event(&online_state, online_event, ONLINE_START));
+    CHECK(test, posting_content_kit_rule(&online_state, ONLINE_CHANNEL, "en"));
+    online_draft(1, 0);
     online_draft(2, 0);
     CHECK(test, online_at(ONLINE_START - 1));
     CHECK_EQ_U64(test, online_found.phase, POSTING_PHASE_AHEAD);
@@ -246,8 +294,11 @@ static void t_a_correction_goes_out_until_the_event_is_over(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_content_live",
+            {"a_new_text_is_not_sent_while_the_old_post_is_online", t_a_new_text_is_not_sent_while_the_old_post_is_online},
+            {"a_correction_without_an_event_goes_out_at_any_later_time", t_a_correction_without_an_event_goes_out_at_any_later_time},
             {"a_correction_goes_out_until_the_event_is_over", t_a_correction_goes_out_until_the_event_is_over},
             {"only_a_find_by_the_system_opens_a_closed_message_again", t_only_a_find_by_the_system_opens_a_closed_message_again},
+            {"a_change_of_a_message_that_goes_down_is_not_online", t_a_change_of_a_message_that_goes_down_is_not_online},
             {"only_a_channel_that_can_edit_asks_for_the_number", t_only_a_channel_that_can_edit_asks_for_the_number},
             {"a_newer_message_stays_online_when_the_old_one_is_removed", t_a_newer_message_stays_online_when_the_old_one_is_removed},
             {"a_message_a_person_removed_is_no_longer_online", t_a_message_a_person_removed_is_no_longer_online},

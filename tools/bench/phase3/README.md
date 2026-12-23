@@ -231,6 +231,12 @@ its rounds.
   (8), and the OPEN record. `small-prev.raw` is now the file before it (944,360 bytes, 4,959 records). Posting's bound went from 2,863,024
   to 3,286,352, 78 % of its budget, with the instance `notice_send`. As with Inbox above, one more handler of
   `outcall.go` counts as one more `outcall.request` for each of the five calls that may start in a step (5 x 65,552 bytes).
+- With the new words of `posting_manual_pack` it was written again: 944,656 bytes and the same 4,959 records (4,958 folded), and the prefix
+  holds 544. 10 payloads changed: the tool's `declare.row`, its verdict and the copy of that for each of the seven other systems, and the
+  OPEN record. The file before it had 944,648 bytes and 4,959 records. No bound changed.
+- With the test bot in the words of `posting_rule_set` it was written again: 944,912 bytes and the same 4,959 records (4,958 folded), and the
+  prefix holds 544. 10 payloads changed, the same ones as above, for that tool. `small-prev.raw` is now the file before it (944,656 bytes,
+  4,959 records). No bound changed.
 
 ## Layout
 

@@ -12,11 +12,12 @@ static bool prepare_eval(const ev_view *view, const ev_head *head, ev_out *out, 
     memset(eval, 0, sizeof *eval);
     eval->scan.posts = week_batch_read_posts(view);
     eval->scan.rules = week_batch_read_rules(view);
+    eval->scan.content = week_batch_read_content(view);
     eval->batch = week_batch_read_state(view);
     eval->head = head;
     eval->out = out;
     eval->room = plan_room(out);
-    if (eval->scan.posts == NULL || eval->scan.rules == NULL || eval->batch == NULL) {
+    if (eval->scan.posts == NULL || eval->scan.rules == NULL || eval->scan.content == NULL || eval->batch == NULL) {
         return false;
     }
     eval->now_known = week_batch_time_utc(head->time_us, &eval->now_utc) ? 1u : 0u;

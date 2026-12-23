@@ -4,15 +4,17 @@ The step that helps when the event of a live post changed. No state, no events, 
 
 | Event | Channel | Action | Step |
 |---|---|---|---|
-| changed | can edit | `show` | by the state of the post: approve the new version, choose between the kept text of a person and the new one (`is_kept`), write a new text, or nothing |
+| changed | can edit | `show` | by the state of the post: approve the new version, choose between the kept text of a person and the new one (`is_kept`), write a new text, or nothing; "replaces the old text by itself" only while a change is on its way, never after one that did not arrive (`is_ended`) |
 | changed | cannot edit | `show` | says so; take the post down, then edit, approve and schedule it as a new one |
 | unchanged, the channel refused the new text | any | `withdraw` | take the post down, then edit, approve and schedule it as a new one |
+| the same, or an old post stayed online, and the event has begun | any | `show` | nothing goes out any more and the old text may be right: correct it by hand if it is wrong |
 | removed, cancelled, hidden | any | `withdraw` | only if the post should not stay online |
 
 While that refused text is the approved one, `../posting_facts` names `resolve` instead: correct it by hand, or take it down.
 
 `live_words_left` and `live_words_left_do` are for an old post that is online after a person had said it is not: the reason, for one or
-for two posts, and the step while the new text has not gone out.
+for two posts, and the step while the new text has not gone out. After the start, on a channel that cannot change the post, that step names no
+new post: correct it by hand, or take it down; else the row ends with the event.
 
 "By hand" appears only where the channel cannot delete a post either, or where a person typed the number of the message (`is_typed`):
 Simple never changes or deletes such a message, and `live_words_typed_change` says so when its new text was approved.

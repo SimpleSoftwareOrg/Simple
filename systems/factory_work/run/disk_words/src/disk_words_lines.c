@@ -1,0 +1,227 @@
+#include "systems/factory_work/run/disk_rules/disk_rules.h"
+#include "systems/factory_work/run/disk_words/disk_words_lines.h"
+#include "systems/factory_work/run/disk_words/src/disk_words_internal.h"
+
+static bool dwords_find_last_read(const disk_book *book, int64_t *latest_out) {
+    bool found = false;
+    int64_t latest = 0;
+    if (book == NULL) return false;
+    for (uint32_t idx = 0u; idx < DISK_BOOK_ROWS; idx++) {
+        const disk_book_row *row = &book->rows[idx];
+        if (!disk_words_row_active(book, row) || row->read_us <= 0) continue;
+        if (!found || row->read_us > latest) latest = row->read_us;
+        found = true;
+    }
+    *latest_out = latest;
+    return found;
+}
+
+static void dwords_put_watch_state(core_buf_t *buf, const disk_words_view *view) {
+    dwords_put_cstr(buf, "the disk watch is on, ");
+    if (view->looking != 0u) {
+        dwords_put_cstr(buf, "a look is running");
+        return;
+    }
+    dwords_put_cstr(buf, "no look is running");
+    if (view->failures == 0u) return;
+    if (view->failures == 1u) {
+        dwords_put_cstr(buf, ", the last look failed");
+        return;
+    }
+    dwords_put_cstr(buf, ", the last ");
+    core_buf_put_u64(buf, view->failures);
+    dwords_put_cstr(buf, " looks failed");
+}
+
+static void dwords_put_watch_on(core_buf_t *buf, const disk_words_view *view) {
+    int64_t latest = 0;
+    bool has_read = dwords_find_last_read(view->book, &latest);
+    dwords_put_watch_state(buf, view);
+    if (!has_read) {
+        dwords_put_cstr(buf, ", no folder was read yet");
+        return;
+    }
+    dwords_put_cstr(buf, ", the last folder was read ");
+    dwords_put_age(buf, dwords_age_s(view->now_us, view->last_read_us > 0 ? view->last_read_us : latest));
+    dwords_put_cstr(buf, " ago");
+}
+
+void disk_words_put_watch(core_buf_t *buf, const disk_words_view *view) {
+    if (buf == NULL || view == NULL) return;
+    if (view->watch == RUN_DISK_WATCH_ON) {
+        dwords_put_watch_on(buf, view);
+        return;
+    }
+    dwords_put_cstr(buf, "the disk watch is off");
+    if (view->watch == RUN_DISK_WATCH_NO_PROGRAM) {
+        dwords_put_cstr(buf, ": the program factory-disk is missing");
+    } else if (view->watch == RUN_DISK_WATCH_WORK_LONG) {
+        dwords_put_cstr(buf, ": the path of the work folder is too long");
+    }
+}
+
+static void dwords_put_place_tail(core_buf_t *buf, const disk_book_root *info, int64_t now_us) {
+    uint64_t left_sec = 0u;
+    if (info->floor == 0u) {
+        dwords_put_cstr(buf, ", no floor");
+    } else {
+        dwords_put_cstr(buf, ", floor ");
+        disk_words_put_size(buf, info->floor);
+    }
+    if (info->level == RUN_DISK_BELOW) dwords_put_cstr(buf, ", below the floor");
+    else if (info->level == RUN_DISK_WARNING) dwords_put_cstr(buf, ", warning");
+    if (info->state == RUN_DISK_STATE_UNREADABLE || info->free <= info->floor) return;
+    if (!disk_book_left_s(info, info->free, now_us, &left_sec)) return;
+    dwords_put_cstr(buf, ", at this pace the floor is reached in about ");
+    dwords_put_age(buf, left_sec);
+}
+
+static void dwords_put_place_head(core_buf_t *buf, const disk_book_root *info, int64_t now_us) {
+    if (info->state == RUN_DISK_STATE_UNREADABLE) {
+        dwords_put_cstr(buf, ": cannot be read (");
+        dwords_put_age(buf, dwords_age_s(now_us, info->seen_us));
+        dwords_put_cstr(buf, " ago), last known free ");
+        disk_words_put_size(buf, info->free);
+        dwords_put_cstr(buf, " of ");
+        disk_words_put_size(buf, info->size);
+        return;
+    }
+    dwords_put_cstr(buf, ": ");
+    disk_words_put_size(buf, info->free);
+    dwords_put_cstr(buf, " free of ");
+    disk_words_put_size(buf, info->size);
+    dwords_put_cstr(buf, " (");
+    dwords_put_age(buf, dwords_age_s(now_us, info->seen_us));
+    dwords_put_cstr(buf, " ago)");
+}
+
+void disk_words_put_place_line(core_buf_t *buf, const disk_words_view *view, uint8_t root) {
+    const disk_book_root *info;
+    if (buf == NULL || view == NULL || view->book == NULL || root >= DISK_BOOK_ROOTS) return;
+    info = &view->book->roots[root];
+    disk_words_put_place(buf, view->book, root);
+    dwords_put_place_head(buf, info, view->now_us);
+    dwords_put_place_tail(buf, info, view->now_us);
+}
+
+static dwords_place_sum dwords_count_place(const disk_book *book, uint8_t root) {
+    dwords_place_sum sum = {0};
+    for (uint32_t idx = 0u; idx < DISK_BOOK_ROWS; idx++) {
+        const disk_book_row *row = &book->rows[idx];
+        if (!disk_words_row_active(book, row) || row->root != root) continue;
+        sum.listed++;
+        if (row->read_us == 0) {
+            sum.unread++;
+            continue;
+        }
+        sum.bytes = disk_words_sat_add(sum.bytes, row->bytes);
+        if (row->state != RUN_DISK_STATE_WHOLE) sum.partial = true;
+    }
+    return sum;
+}
+
+static void dwords_put_total_rest(core_buf_t *buf, const disk_book_root *info, const dwords_place_sum *sum) {
+    uint64_t used = info->size > info->free ? info->size - info->free : 0u;
+    if (sum->partial) dwords_put_cstr(buf, "at most ");
+    disk_words_put_size(buf, used > sum->bytes ? used - sum->bytes : 0u);
+    dwords_put_cstr(buf, " of what is used on this disk is not in this list");
+}
+
+void disk_words_put_total_tail(core_buf_t *buf, const disk_book *book, uint8_t root) {
+    dwords_place_sum sum;
+    if (buf == NULL || !disk_words_root_active(book, root)) return;
+    sum = dwords_count_place(book, root);
+    if (sum.listed == 0u) return;
+    dwords_put_count_word(buf, sum.listed, " folder listed, ", " folders listed, ");
+    if (sum.partial) dwords_put_cstr(buf, "at least ");
+    disk_words_put_size(buf, sum.bytes);
+    dwords_put_cstr(buf, ", ");
+    core_buf_put_u64(buf, sum.unread);
+    dwords_put_cstr(buf, " not measured yet, ");
+    dwords_put_total_rest(buf, &book->roots[root], &sum);
+}
+
+void disk_words_put_row_size(core_buf_t *buf, const disk_book_row *row) {
+    if (buf == NULL || row == NULL) return;
+    if (row->state != RUN_DISK_STATE_WHOLE) dwords_put_cstr(buf, "at least ");
+    disk_words_put_size(buf, row->bytes);
+}
+
+void disk_words_put_row_where(core_buf_t *buf, const disk_words_view *view, const disk_book_row *row) {
+    if (buf == NULL || view == NULL || view->book == NULL || row == NULL) return;
+    disk_words_put_place(buf, view->book, row->root);
+    if (row->label != DISK_LABEL_UNKNOWN) {
+        dwords_put_cstr(buf, ", ");
+        dwords_put_cstr(buf, disk_words_label(row->label));
+    }
+    dwords_put_cstr(buf, ", read ");
+    dwords_put_age(buf, dwords_age_s(view->now_us, row->read_us));
+    dwords_put_cstr(buf, " ago");
+}
+
+void disk_words_put_garbage_head(core_buf_t *buf, uint32_t count, uint64_t bytes) {
+    if (buf == NULL) return;
+    if (count == 0u) {
+        dwords_put_cstr(buf, "no folder is known to be garbage");
+        return;
+    }
+    dwords_put_count_word(buf, count, " folder, ", " folders, ");
+    disk_words_put_size(buf, bytes);
+}
+
+void disk_words_put_garbage_where(core_buf_t *buf, const disk_book *book, const disk_book_row *row) {
+    if (buf == NULL || book == NULL || row == NULL) return;
+    disk_words_put_place(buf, book, row->root);
+    dwords_put_cstr(buf, ", ");
+    dwords_put_cstr(buf, disk_words_reason(row->reason));
+    if (row->run_id == 0u || row->hidden != 0u) return;
+    dwords_put_cstr(buf, ", run ");
+    core_buf_put_u64(buf, row->run_id);
+}
+
+void disk_words_put_more(core_buf_t *buf, uint32_t count, uint64_t bytes) {
+    if (buf == NULL || count == 0u) return;
+    dwords_put_cstr(buf, "and ");
+    core_buf_put_u64(buf, count);
+    dwords_put_cstr(buf, " more, ");
+    disk_words_put_size(buf, bytes);
+    dwords_put_cstr(buf, " together");
+}
+
+static bool dwords_better(const disk_words_cursor *left, const disk_words_cursor *right) {
+    if (left->value != right->value) return left->value > right->value;
+    if (left->hidden != right->hidden) return left->hidden < right->hidden;
+    return left->tie < right->tie;
+}
+
+static bool dwords_row_value(const disk_book *book, const disk_book_row *row, uint8_t kind, uint64_t *val_out) {
+    if (!disk_words_row_active(book, row)) return false;
+    *val_out = 0u;
+    if ((row->read_us == 0) != (kind == DISK_WORDS_WALK_UNREAD)) return false;
+    if (kind == DISK_WORDS_WALK_UNREAD) return true;
+    if (kind == DISK_WORDS_WALK_GROWING) {
+        *val_out = disk_book_growth(row);
+        return *val_out > 0u;
+    }
+    if (kind == DISK_WORDS_WALK_GARBAGE && row->label != DISK_LABEL_GARBAGE) return false;
+    *val_out = row->bytes;
+    return true;
+}
+
+static disk_words_cursor dwords_cursor_at(const disk_book_row *row, uint32_t idx) {
+    bool hidden = row->hidden != 0u;
+    return (disk_words_cursor){.tie = hidden ? idx : row->number, .row_idx = idx, .valid = 1u, .hidden = hidden ? 1u : 0u};
+}
+
+bool disk_words_next_row(const disk_book *book, uint8_t kind, const disk_words_cursor *prev, disk_words_cursor *best) {
+    if (book == NULL || best == NULL) return false;
+    best->valid = 0u;
+    for (uint32_t idx = 0u; idx < DISK_BOOK_ROWS; idx++) {
+        const disk_book_row *row = &book->rows[idx];
+        disk_words_cursor cur = dwords_cursor_at(row, idx);
+        if (!dwords_row_value(book, row, kind, &cur.value)) continue;
+        if (prev != NULL && prev->valid != 0u && !dwords_better(prev, &cur)) continue;
+        if (best->valid == 0u || dwords_better(&cur, best)) *best = cur;
+    }
+    return best->valid != 0u;
+}

@@ -27,8 +27,8 @@ certificate is made again when it has under 30 days left or the names change. A 
 - **Two lengths, two names, a length with a sign, a folded name, a space before the colon:** 400.
 - **A folded header line, bare line feeds:** HAProxy repairs them while it reads. The test holds that exactly one clean
   request arrives, and that a request hidden behind the first one does not.
-- **A body in chunks:** 411. It states no length, and a large body is how a whole repository would leave. Whether agy's model calls state their
-  length is not known yet; if they do not, the first task ends with 411 in the log, and the choice is made again.
+- **A body in chunks:** 411. It states no length, and a large body is how a whole repository would leave. agy's model calls do state
+  their length (the first real task: 19 of 19).
 - **A POST that states no length, HTTP/2 inside the connection:** 411 and 400. In HTTP/2 a body needs neither a length nor chunks.
 - **A stated length over 16 MiB:** 413.
 - **Another protocol asked for (`Upgrade`):** 400. A server that changes it unasked (101): 502. After a change HAProxy would read nothing more.
@@ -54,10 +54,13 @@ A start moves a log of over 32 MiB aside to `requests.log.old` and replaces the 
 by at most PER_HOUR passed requests, PER_HOUR + 200 refused ones and 36,000 broken connections in an hour, about 4 MB, and by far less in use. The
 limits are there because an agent that asked without pause wrote 3.4 MB in a second, which fills a disk:
 
-- **What the log promises:** a line for every request that passed, as long as its writer keeps up. When it does not, lines are lost and nothing
-  reports it yet: HAProxy never waits for its log, it answers and drops the line. It counts them (`DroppedLogs`), but nobody reads that number.
-  Between HAProxy and the writer lies a pipe of 64 KiB, about 1,400 lines of a refused request. All refused requests that are logged in an hour fit
-  into it. For requests that pass there is no such bound, only the pace of the one agy run at a time.
+- **What the log promises:** a line for every request that passed, as long as its writer keeps up. HAProxy never waits for its log: when the writer
+  hangs, it answers and drops the line. Between the two lies a pipe of 64 KiB, about 1,400 lines of a refused request
+  or 700 of one that passed. At most PER_HOUR requests pass in an hour and PER_HOUR + 200 are logged. So with 1,000 a writer that is only slow loses
+  nothing, and one that hangs for most of an hour can.
+- **When lines are lost, it says so:** `factory-out` reads HAProxy's own count (`DroppedLogs`) every 10 seconds, from a socket in `DIR/private` that the container
+  does not see. A count that has grown gives one line `LOST N lines of this log since the start` in the log and in its own output; `LOST unknown` means that
+  HAProxy did not answer the question. What is lost in the last 10 seconds before the way out ends is not reported.
 - **When the log cannot be written** (a full disk, or `cat` is ended), the way out ends too, and whatever started it starts it again. What remains: the request
   whose line did not fit may have passed.
 - **Refused requests** are logged until PER_HOUR + 200 requests were asked in the last hour. This limit never leaves out a request that

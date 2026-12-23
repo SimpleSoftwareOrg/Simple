@@ -22,16 +22,27 @@ static core_str_t post_ref_of(const outcall_go *event, const posting_content_vie
     if (item != NULL && item->has_remote_id != 0) return item->remote_id; return (core_str_t){NULL, 0};
 }
 
-static void save_route_ids(gbp_request_work *work, const posting_content_view *item) {
+static bool usable_place_id(core_str_t value) {
+    return value.len == 0 || (value.len <= POSTING_CONTENT_ROUTE_ID_BYTES && gbp_valid_place_id(value));
+}
+
+static bool save_route_ids(gbp_request_work *work, const posting_content_view *item) {
     core_str_t acct; core_str_t loc;
-    if (item == NULL) return; acct = posting_content_find_route_id(item, EDITORIAL_ROUTE_ID_ACCOUNT);
+    if (item == NULL) return true; acct = posting_content_find_route_id(item, EDITORIAL_ROUTE_ID_ACCOUNT);
     loc = posting_content_find_route_id(item, EDITORIAL_ROUTE_ID_LOCATION);
-    if (acct.len > 0 && acct.len <= 64u) {
+    if (!usable_place_id(acct) || !usable_place_id(loc)) return false;
+    if (acct.len > 0) {
         memcpy(work->account_id, acct.ptr, acct.len); work->account_len = acct.len & UINT8_MAX;
     }
-    if (loc.len > 0 && loc.len <= 64u) {
+    if (loc.len > 0) {
         memcpy(work->location_id, loc.ptr, loc.len); work->location_len = loc.len & UINT8_MAX;
     }
+    return true;
+}
+
+static bool is_elsewhere(const gbp_request_work *work, core_str_t remote_name) {
+    core_str_t ours = {work->location_id, work->location_len};
+    return remote_name.len > 0 && ours.len > 0 && !core_str_eq(gbp_post_location(remote_name), ours);
 }
 
 static void fill_gbp_media(const posting_content_view *item, uint16_t operation, gbp_post_input *input) {
@@ -83,6 +94,11 @@ static bool is_named_check(const outcall_go *event) {
     return event->operation == CHANNELS_OP_CHECK && event->arg[offsetof(channels_call_arg, ref_bytes)] > 0;
 }
 
+static gbp_req_reason build_path(gbp_request_work *work, core_str_t remote_name, core_str_t post_ref) {
+    if (work->operation != CHANNELS_OP_CHECK && is_elsewhere(work, remote_name)) return GBP_REQ_BAD_NAME;
+    return gbp_req_path_template(work, remote_name, post_ref) ? GBP_REQ_OK : GBP_REQ_TOO_LARGE;
+}
+
 static gbp_req_reason build_op_body(gbp_request_work *work, const outcall_go *event,
                                     const posting_content_view *item, core_str_t *remote_name) {
     core_str_t post_ref = {NULL, 0}; gbp_req_reason reason;
@@ -98,7 +114,7 @@ static gbp_req_reason build_op_body(gbp_request_work *work, const outcall_go *ev
             return GBP_REQ_BAD_NAME;
         }
     }
-    return gbp_req_path_template(work, *remote_name, post_ref) ? GBP_REQ_OK : GBP_REQ_TOO_LARGE;
+    return build_path(work, *remote_name, post_ref);
 }
 
 static gbp_req_reason check_place(const outcall_go *event, const posting_content_view *item) {
@@ -112,7 +128,8 @@ static gbp_req_reason build_templates(gbp_request_work *work, const outcall_go *
     if (reason == GBP_REQ_OK) reason = gbp_req_check_ended(event, item, now_us);
     if (reason == GBP_REQ_OK) reason = check_place(event, item);
     if (reason != GBP_REQ_OK) return reason; memset(work, 0, sizeof *work);
-    work->operation = event->operation; save_route_ids(work, item);
+    work->operation = event->operation;
+    if (!save_route_ids(work, item)) return GBP_REQ_BAD_NAME;
     reason = build_op_body(work, event, item, &remote_name); if (reason != GBP_REQ_OK) return reason;
     if (!gbp_req_auth_template(work) || !gbp_req_capture_template(work)) return GBP_REQ_TOO_LARGE;
     return gbp_req_body_template(work, event->operation == CHANNELS_OP_TOKEN_REFRESH) ? GBP_REQ_OK

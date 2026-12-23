@@ -56,17 +56,31 @@ bridge() {
     sleep 0.2
   done
 }
+starts() {
+  local code=0
+  printf '#!/bin/sh\n' > "$1/factory-probe" && chmod 700 "$1/factory-probe" || fail 66 "nothing can be written in $1"
+  "$1/factory-probe" 2> /dev/null || code=$?
+  rm -f "$1/factory-probe"
+  return "$code"
+}
+own_disks() {
+  local place
+  for place in "$@"; do
+    [ "$(stat -f -c %T "$place" 2> /dev/null)" = tmpfs ] || fail 66 "the login is copied only into memory, and $place is not"
+  done
+}
 with_agy() {
-  local codes place held=/tmp/factory-agy
+  local codes held=/tmp/factory-agy temp=/run/factory/tmp tools=/work/repo/gate/toolchains/prefetched/jui-tools
   [ -s "$login/$token" ] || fail 66 "no login at $login"
   factory-log --agy-login "$login/$token" < /dev/null 2> /dev/null || fail 66 "the login holds no token that the log could hide"
   places
-  (umask 077 && mkdir "$held" "$held/tmp") || fail 66 "no place for the login"
-  for place in "$HOME" "$held"; do
-    [ "$(stat -f -c %T "$place")" = tmpfs ] || fail 66 "the login is copied only into memory, and $place is not"
-  done
+  (umask 077 && mkdir "$held") || fail 66 "no place for the login"
+  own_disks "$HOME" "$held" "$temp"
+  starts "$temp" || fail 66 "nothing built in $temp can be started"
+  ! starts "$HOME" || fail 66 "a program can be started beside the login, in $HOME"
   bridge
-  export TMPDIR="$held/tmp"
+  export TMPDIR="$temp"
+  [ ! -d "$tools" ] || export JUI_TOOLS_CACHE="$tools"
   (umask 077 && cp -R "$login" "$HOME/.gemini") || fail 66 "the login could not be copied"
   chmod -R u+w "$HOME/.gemini"
   set +e

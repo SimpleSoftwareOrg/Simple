@@ -47,7 +47,7 @@ A refusal without a known owner is closed at once, also when the client does not
 - 404: no such address or key number. A missing or malformed run or change number is a wrong address.
 - 405, 411, 413, 415, 431: wrong method, no length, too long, wrong type, head over 8,192 bytes.
 - 409: the list has changed, the server has started again, the value is the same, or there is no previous value.
-- 412: the staff bot and a channel bot would be the same bot. Nothing is changed; the answer names no value.
+- 412: the bots of two accounts (live, test, staff) would be the same bot. Nothing is changed; the answer names no value.
 - 422: the value has the wrong form for this key.
 - 429: over the limits below.
 - 503: nothing can be changed now. See the failure cases. The body `{"unknown":true}` means: not known whether the key was changed.

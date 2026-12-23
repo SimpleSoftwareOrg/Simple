@@ -33,6 +33,14 @@ static void t_live_words_lead_to_the_new_version(ctest_t *test) {
     CHECK_EQ_STR(test, live_says(item), "nothing, the new version is approved and replaces the old text by itself");
 }
 
+static void t_live_words_promise_nothing_after_a_change_that_did_not_arrive(ctest_t *test) {
+    live_words_case item = {.reason = POSTING_ALERT_REASON_EVENT, .post_state = EDITORIAL_POST_SCHEDULED_STATE, .can_edit = 1, .is_ended = 1};
+    CHECK_EQ_STR(test, live_says(item), "look at it with show, call edit with the new text, then approve");
+    CHECK_EQ_STR(test, live_left_says(item), "look at it with show, call edit with the new text, then approve");
+    item.post_state = EDITORIAL_POST_DRAFT;
+    CHECK_EQ_STR(test, live_says(item), "a new version is ready: look at it with show, then approve it");
+}
+
 static void t_live_words_name_the_hand_only_when_nothing_else_works(ctest_t *test) {
     for (uint8_t reason = POSTING_ALERT_REASON_EVENT; reason <= POSTING_ALERT_REASON_EVENT_HIDDEN; reason++) {
         live_words_case item = {.reason = reason, .post_state = EDITORIAL_POST_STALE_STATE, .can_delete = 1};
@@ -73,9 +81,19 @@ static void t_live_words_of_an_old_post_that_stayed(ctest_t *test) {
     CHECK(test, strstr(live_left_says(item), "this channel cannot change a post that is online; if its text is wrong, ") != NULL);
     item.is_moved = 1;
     CHECK(test, strstr(live_left_says(item), "this channel has another destination since then, so Simple cannot change the old post; if its") != NULL);
+    item.is_moved = 2;
+    CHECK(test, strstr(live_left_says(item), "Simple no longer knows where this message was sent, so Simple cannot change the old post; if") != NULL);
     CHECK(test, strstr(live_room, "this channel cannot change a post") == NULL);
     CHECK_EQ_STR(test, live_words_left(true), "two posts are online: this old one and the new one");
     CHECK_EQ_STR(test, live_words_left(false), "Simple has changed nothing: the old post is still online, so the new text was not sent");
+}
+
+static void t_live_words_leave_a_good_post_online_after_the_start(ctest_t *test) {
+    live_words_case item = {.reason = 1, .post_state = EDITORIAL_POST_APPROVED_STATE, .can_delete = 1, .is_begun = 1};
+    CHECK_EQ_STR(test, live_left_says(item), "the new text can not go out any more, because the event has begun; if the text online is wrong, correct it"
+                                             " there by hand, or call withdraw to take the post down; otherwise this row ends with the event");
+    item.can_delete = 0;
+    CHECK(test, strstr(live_left_says(item), "correct it there by hand, or delete it there by hand and call withdraw; otherwise") != NULL);
 }
 
 static void t_live_words_cover_only_a_changed_event(ctest_t *test) {
@@ -99,6 +117,7 @@ static void t_live_words_a_refused_change_leads_to_a_new_post(ctest_t *test) {
     item.can_delete = 0;
     CHECK(test, strstr(live_says(item), "delete it there by hand and call withdraw, then edit, approve and schedule it") != NULL);
     item.is_begun = 1;
+    CHECK_EQ_STR(test, live_words_action(&item), "show");
     CHECK_EQ_STR(test, live_says(item), "Simple cannot change this post; if its text is wrong, correct it there by hand");
 }
 
@@ -116,6 +135,8 @@ static void t_live_words_a_refused_change_is_tried_again_in_place(ctest_t *test)
 }
 
 CTEST_SUITE("live_words",
+            {"leave_a_good_post_online_after_the_start", t_live_words_leave_a_good_post_online_after_the_start},
+            {"promise_nothing_after_a_change_that_did_not_arrive", t_live_words_promise_nothing_after_a_change_that_did_not_arrive},
             {"lead_to_the_new_version", t_live_words_lead_to_the_new_version},
             {"name_the_hand_only_when_nothing_else_works", t_live_words_name_the_hand_only_when_nothing_else_works},
             {"leave_a_typed_number_to_the_hand", t_live_words_leave_a_typed_number_to_the_hand},

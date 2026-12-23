@@ -144,6 +144,7 @@ bool screen_run_read_start(screen_run_scratch *scratch, core_str_t line, run_sta
     *asked = (run_start_asked){.issue = screen_run_issue(&scratch->wire, context), .source = RUN_SOURCE_SCREEN};
     if (screen_run_limit(&scratch->wire, context, "minutes", &minutes)) asked->given |= RUN_GIVEN_WALL;
     if (screen_run_limit(&scratch->wire, context, "steps", &steps)) asked->given |= RUN_GIVEN_STEPS;
+    if (screen_run_open(&scratch->wire, context) && screen_run_find(&scratch->wire.pull, "listed")) asked->given |= RUN_GIVEN_LISTED;
     asked->wall_limit_ms = minutes * RUN_MINUTE_MS;
     asked->steps = steps & UINT16_MAX;
     return true;

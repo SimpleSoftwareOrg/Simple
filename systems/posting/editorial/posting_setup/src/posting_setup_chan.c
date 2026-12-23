@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/jdom/jdom.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/channels/catalog/channels_notices.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
 #include "systems/posting/editorial/staff_chat/staff_chat.h"
@@ -156,6 +157,13 @@ static bool posting_setup_check_desc_limits(const editorial_channel_desc *item, 
     return true;
 }
 
+static bool posting_setup_check_desc_account(const editorial_channel_desc *item, posting_setup_run *run) {
+    if (item->mode == EDITORIAL_MODE_API && item->service == CHANNELS_SERVICE_BOT) return true;
+    if (posting_route_account_of(&run->facts.content->places, item->channel) != EDITORIAL_ACCOUNT_TEST) return true;
+    return posting_setup_fail_chan(run, "Refused: this channel posts with the test bot, which only a Telegram channel has. First call "
+                                        "posting_rule_set with kind test_account and enabled=false.\n");
+}
+
 static bool posting_setup_check_desc_rules(const editorial_channel_desc *item, posting_setup_run *run) {
     if (item->mode == EDITORIAL_MODE_API && (item->service < 1u || item->service > EDITORIAL_SERVICES_MAX)) {
         return posting_setup_fail_chan(run, "Refused: API channel descriptor requires service 1 to 8.\n");
@@ -208,7 +216,7 @@ void posting_setup_do_desc(posting_setup_run *run) {
         (void)posting_setup_fail_chan(run, "Refused: invalid channel descriptor field or range.\n");
         return;
     }
-    if (!posting_setup_check_desc_rules(&item, run)) return;
+    if (!posting_setup_check_desc_rules(&item, run) || !posting_setup_check_desc_account(&item, run)) return;
     (void)posting_values_narrow_u8(name.len, &item.name_bytes);
     tail = posting_setup_emit_channel_desc(run->out, &item, item.name_bytes);
     if (tail == NULL) return;
@@ -323,6 +331,39 @@ static bool posting_setup_leaves_staff_chat(posting_setup_run *run, const editor
     return true;
 }
 
+static bool posting_setup_is_id_text(core_str_t value, bool only_digits) {
+    static const char digits[] = "0123456789";
+    static const char others[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
+    for (size_t idx = 0u; idx < value.len; idx++) {
+        if (memchr(digits, value.ptr[idx], sizeof digits - 1u) != NULL) continue;
+        if (only_digits || memchr(others, value.ptr[idx], sizeof others - 1u) == NULL) return false;
+    }
+    return true;
+}
+
+static const char *posting_setup_id_refusal(uint8_t kind, core_str_t value) {
+    if (kind == EDITORIAL_ROUTE_ID_PAGE && !posting_setup_is_id_text(value, true)) {
+        return "Refused: the page (kind 2) must be its number, digits only.\n";
+    }
+    if (kind != EDITORIAL_ROUTE_ID_ACCOUNT && kind != EDITORIAL_ROUTE_ID_LOCATION && kind != EDITORIAL_ROUTE_ID_USER) return NULL;
+    if (posting_setup_is_id_text(value, false)) return NULL;
+    if (kind == EDITORIAL_ROUTE_ID_ACCOUNT) return "Refused: the account (kind 3) may hold only letters, digits, - and _.\n";
+    if (kind == EDITORIAL_ROUTE_ID_LOCATION) return "Refused: the location (kind 4) may hold only letters, digits, - and _.\n";
+    return "Refused: the user (kind 7) may hold only letters, digits, - and _.\n";
+}
+
+static bool posting_setup_ids_are_usable(posting_setup_run *run, const editorial_route_ids_set *item) {
+    const uint8_t lens[EDITORIAL_ROUTE_IDS_MAX] = {item->len_0, item->len_1, item->len_2, item->len_3};
+    uint32_t offset = 0u;
+    for (uint32_t idx = 0u; idx < item->id_count; idx++) {
+        core_str_t value = {.ptr = (const char *)run->scratch->emit_buf + offset, .len = lens[idx]};
+        const char *refusal = posting_setup_id_refusal(item->kinds[idx], value);
+        offset += lens[idx];
+        if (refusal != NULL) return posting_setup_fail_chan(run, refusal);
+    }
+    return true;
+}
+
 void posting_setup_do_route_ids(posting_setup_run *run) {
     args_keys keys = {.names = ROUTE_IDS_KEYS, .count = 3u};
     uint64_t r_id = 0u, ch_val = 0u;
@@ -335,7 +376,7 @@ void posting_setup_do_route_ids(posting_setup_run *run) {
         (void)posting_setup_fail_chan(run, "Refused: destinations must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.\n");
         return;
     }
-    if (!posting_setup_leaves_staff_chat(run, &item)) return;
+    if (!posting_setup_leaves_staff_chat(run, &item) || !posting_setup_ids_are_usable(run, &item)) return;
     (void)posting_values_narrow_u16(r_id, &item.route_id);
     (void)posting_values_narrow_u8(ch_val, &item.channel);
     posting_setup_emit_rids(run, &item, tail_len);

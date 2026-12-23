@@ -7,6 +7,7 @@
 static posts_state week_batch_handler_posts_state;
 static rules_state week_batch_handler_rules_state;
 static week_batch_state week_batch_handler_batch_state;
+static posting_content_state week_batch_handler_content_state;
 static unsigned char week_batch_handler_place[64];
 static uint16_t week_batch_handler_kind;
 static uint16_t week_batch_handler_refuse_kind;
@@ -70,17 +71,20 @@ static ev_handle_fn week_batch_handler_for(uint16_t kind) {
     return NULL;
 }
 
-static void week_batch_handler_open_fixture(ev_view_read reads[3], ev_view *view) {
+static void week_batch_handler_open_fixture(ev_view_read reads[4], ev_view *view) {
     posts_init(&week_batch_handler_posts_state);
     rules_state_init(&week_batch_handler_rules_state);
     week_batch_init(&week_batch_handler_batch_state);
+    memset(&week_batch_handler_content_state, 0, sizeof week_batch_handler_content_state);
     reads[0] = (ev_view_read){.state = &week_batch_handler_posts_state,
                               .bytes = sizeof week_batch_handler_posts_state};
     reads[1] = (ev_view_read){.state = &week_batch_handler_rules_state,
                               .bytes = sizeof week_batch_handler_rules_state};
     reads[2] = (ev_view_read){.state = &week_batch_handler_batch_state,
                               .bytes = sizeof week_batch_handler_batch_state};
-    *view = (ev_view){.reads = reads, .read_count = 3};
+    reads[3] = (ev_view_read){.state = &week_batch_handler_content_state,
+                              .bytes = sizeof week_batch_handler_content_state};
+    *view = (ev_view){.reads = reads, .read_count = 4};
     week_batch_handler_reserves = 0u;
     week_batch_handler_commits = 0u;
     week_batch_handler_released = 0u;
@@ -109,7 +113,7 @@ static const posts_entry *week_batch_handler_approved_post(void) {
 }
 
 static void week_batch_handler_post_event(ctest_t *test, uint16_t kind) {
-    ev_view_read reads[3];
+    ev_view_read reads[4];
     ev_view view;
     ev_out out = {.reserve = week_batch_handler_reserve, .commit = week_batch_handler_commit,
                   .scratch = week_batch_handler_scratch, .host = NULL};
@@ -185,7 +189,7 @@ static void t_week_batch_handler_refusal_post_week_day_invalid(ctest_t *test) {
 }
 
 static void t_week_batch_handler_refusal_rule_set_channel_invalid(ctest_t *test) {
-    ev_view_read reads[3];
+    ev_view_read reads[4];
     ev_view view;
     ev_out out = {.reserve = week_batch_handler_reserve, .commit = week_batch_handler_commit,
                   .scratch = week_batch_handler_scratch, .host = NULL};
@@ -226,7 +230,7 @@ static void t_week_batch_handler_refusal_schedule_too_late(ctest_t *test) {
 }
 
 static void t_week_batch_handler_refusal_unknown_post(ctest_t *test) {
-    ev_view_read reads[3];
+    ev_view_read reads[4];
     ev_view view;
     ev_out out = {.reserve = week_batch_handler_reserve, .commit = week_batch_handler_commit,
                   .scratch = week_batch_handler_scratch, .host = NULL};

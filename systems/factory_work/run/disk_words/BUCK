@@ -5,9 +5,11 @@ c_library(
     srcs = [
         "src/disk_words.c",
         "src/disk_words_fmt.c",
+        "src/disk_words_lines.c",
     ],
     headers = [
         "disk_words.h",
+        "disk_words_lines.h",
         "src/disk_words_internal.h",
     ],
     deps = [
@@ -34,6 +36,15 @@ c_test(
 c_test(
     name = "disk_words_more_test",
     srcs = ["tests/disk_words_more_test.c"],
+    deps = [
+        ":disk_words",
+        "//systems/factory_work/run/disk_rules:disk_rules",
+    ],
+)
+
+c_test(
+    name = "disk_words_walk_test",
+    srcs = ["tests/disk_words_walk_test.c"],
     deps = [
         ":disk_words",
         "//systems/factory_work/run/disk_rules:disk_rules",

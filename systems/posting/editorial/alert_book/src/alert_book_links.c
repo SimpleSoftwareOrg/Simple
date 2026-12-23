@@ -22,10 +22,12 @@ static void link_value(posting_alert_link *value, uint8_t link_kind, const uint8
 void posting_alerts_link_pub(posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                              const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_alert_link value;
+    const posting_plan *plan = state == NULL || post_id == NULL ? NULL : posting_plans_of(&state->plans, post_id);
     if (pub_id == NULL) return;
     link_value(&value, POSTING_ALERT_LINK_PUB, pub_id);
     memcpy(value.pub_id, pub_id, EDITORIAL_ID_BYTES);
     if (post_id != NULL) memcpy(value.post_id, post_id, EDITORIAL_ID_BYTES);
+    if (plan != NULL) memcpy(value.sent_from, plan->written_from, sizeof value.sent_from);
     link_store(state, &value);
 }
 

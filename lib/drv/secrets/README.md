@@ -135,8 +135,8 @@ answered as before. The server can run on. Each later change first reads the fil
 once the file is gone or repaired. A bad file is never overwritten. After `secrets_keys_shut` the file is not read again; the
 composition root uses it for every fault of the book, and decides itself whether an absent file may start a new book (`lib/drv/rootkeys`). Opening forgets the values taken from hosts of the table.
 
-**The staff bot is a bot of its own.** While a bot token of the account `staff` belongs to the same bot as a token of another
-account, wherever the two come from, `secrets_for_host` gives nothing for the staff one; the other one works as before. A change through
+**Every account has a bot of its own.** While bot tokens of two accounts belong to the same bot, wherever they come from,
+`secrets_for_host` gives only the one that comes first in the order `live`, `test`, `staff`, and nothing for the other one. A change through
 the book is refused (`SECRETS_KEY_E_TWIN`); two equal ones in the credentials file do not stop the server. The withheld value is still
 found by `secrets_for_host_at` and `secrets_held_at`, so an answer that repeats it is still scrubbed.
 
@@ -160,7 +160,7 @@ key that a person removed meanwhile.
 | `SECRETS_KEY_E_ABSENT` | nothing to bring back, to remove or to renew. A key that is only in the credentials file cannot be removed: set it first |
 | `SECRETS_KEY_E_FULL` | 32 other rows (rows of unknown names count), or the change counter is at its end |
 | `SECRETS_KEY_E_FILE` | the book cannot be used, or the write failed and the file still holds the old book |
-| `SECRETS_KEY_E_TWIN` | a bot token of the account `staff` and one of another account would belong to the same bot (the part before `:`), also when one of them is only in the credentials file; nothing was written |
+| `SECRETS_KEY_E_TWIN` | bot tokens of two accounts would belong to the same bot (the part before `:`), also when one of them is only in the credentials file; nothing was written |
 | `SECRETS_KEY_E_GATE` | the gate stopped the change; nothing was written |
 | `SECRETS_KEY_E_UNSURE` | the write failed and it cannot be shown which book is on disk |
 | `SECRETS_KEY_E_ARG` | NULL, no open book, an unknown kind, a value with back or remove, a value inside the store |

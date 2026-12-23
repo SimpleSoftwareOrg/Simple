@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//systems/posting/editorial/alert_words:alert_words",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/sent_place:sent_place",
     ],
     exported_deps = ["//systems/posting/editorial/posting_lines:posting_lines"],
     visibility = ["PUBLIC"],

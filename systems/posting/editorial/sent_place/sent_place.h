@@ -12,6 +12,15 @@ typedef struct sent_place_source {
     const posting_content_state *content;
 } sent_place_source;
 
+typedef enum sent_place_stand {
+    SENT_PLACE_HOLDS = 0,
+    SENT_PLACE_MOVED = 1,
+    SENT_PLACE_UNKNOWN = 2
+} sent_place_stand;
+
+int64_t sent_place_changed_utc(uint8_t stand, const posting_content_approval *found);
+const char *sent_place_why(uint8_t stand);
+uint8_t sent_place_stands(const sent_place_source *source, const publications_record *record);
 bool sent_place_of(const sent_place_source *source, const publications_record *record, message_number_service service,
                    message_number_place *dest);
 bool sent_place_holds(const sent_place_source *source, const publications_record *record);

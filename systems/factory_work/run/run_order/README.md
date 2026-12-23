@@ -18,6 +18,8 @@ Each of them gets exactly one `run.answered` with the same `call_seq`, `verb` an
 | discard | unknown run; wrong state; from the screen also *unread*: the run can still be published and its patch page is not open (`run_screen_shows`; no part has to be counted) or showed a part less than one second before | `run.discard.wanted` |
 | issues | never | `run.issues.wanted` |
 
+Retry, Discard of a run with nothing to publish and Start in the issue list are also *unread* from the screen within one second after the page moved (`run.order`, see "A page that just moved" in `../run_screen/README.md`); Stop and the tools never are.
+
 The second guards against a double click: the button that opens the page can lie where Publish or "Discard for good" comes. Both times are those
 of the events, the press and the part shown, so a replay answers the same. A clock set back refuses too, until the page is opened again.
 

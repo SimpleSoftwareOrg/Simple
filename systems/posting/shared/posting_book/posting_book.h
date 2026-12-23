@@ -52,7 +52,6 @@ typedef struct posting_book_post {
     uint8_t approved_around[POSTING_BOOK_AROUND_BYTES];
     uint64_t order;
     uint64_t final_order;
-    uint64_t place_order;
     int64_t event_start_utc;
     uint32_t revision;
     uint16_t text_bytes;
@@ -105,7 +104,8 @@ typedef struct posting_book_words {
     uint32_t title_bytes;
     uint8_t has_title;
     uint8_t has_start;
-    uint8_t reserved[2];
+    uint8_t is_test;
+    uint8_t reserved;
 } posting_book_words;
 
 typedef struct posting_book_pub {
@@ -177,7 +177,7 @@ const posting_book_pub *posting_book_online(const posting_book_pub *pubs, const 
 const posting_book_sent *posting_book_sent_online(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 const uint8_t *posting_book_without_number(const posting_book_pub *pubs, const posting_book_post *post);
 const posting_book_pub *posting_book_message_of(const posting_book_pub *pubs, const posting_book_pub *pub);
-bool posting_book_place_held(const posting_book_post *post, const posting_book_pub *pub);
+const posting_route_ids *posting_book_sent_place(const posting_book_pub *pub);
 void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 void posting_book_fill_sent(posting_book_sent *sent, const posting_book_words *words);
 void posting_book_note_live(posting_book_post *posts, const posting_book_pub *pub);

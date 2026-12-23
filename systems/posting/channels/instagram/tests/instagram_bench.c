@@ -123,6 +123,7 @@ static void ig_seed_pub(posting_content_state *dest, const posting_content_view 
     pub->post_id[0] = 0xBBu;
     pub->revision = item->revision;
     pub->channel = item->channel;
+    pub->order = 1000u;
     dest->places.channel_route_ids[4] = item->route_ids;
 }
 
