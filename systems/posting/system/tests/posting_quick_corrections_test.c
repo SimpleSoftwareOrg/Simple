@@ -282,7 +282,8 @@ static void quick_goes_out_anew(ctest_t *test) {
     approval_kit_event(test, APPROVAL_KIT_START + QUICK_HOUR_S, 1);
     quick_wait(test);
     CHECK_EQ_U64(test, quick_alerts(test), 1u);
-    CHECK(test, approval_kit_says("the old text is still online") && !approval_kit_says("resolve"));
+    CHECK(test, approval_kit_says("the old text is still online") && !approval_kit_says("action=resolve"));
+    CHECK(test, approval_kit_says("if the text online still fits, call resolve with outcome \"online\" and pub_id "));
     quick_correct(test, "Once more");
     quick_wait(test);
     quick_answer(test, quick->changed);

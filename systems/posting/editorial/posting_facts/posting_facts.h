@@ -132,5 +132,6 @@ bool posting_view_lacks_part(const posting_view_facts *facts, const posts_entry 
 void posting_view_put_need(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                            const posting_view_labels *labels);
 bool posting_view_is_kept(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_text_fits(const posting_view_facts *facts, const posts_entry *entry);
 
 #endif

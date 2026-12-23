@@ -207,6 +207,31 @@ static void t_resolve_words_a_deletion_without_a_number_says_so(ctest_t *test) {
     CHECK_EQ_STR(test, resolve_words_room, "Noted, on your word: the old message is no longer online. Simple has not looked. Nothing is sent.");
 }
 
+static void t_resolve_words_ask_whether_a_text_still_fits(ctest_t *test) {
+    static const char *const words[] = {
+        "The event of this post changed after the post was written. Look at the text online: if it still fits,"
+        " call resolve with outcome \"online\"; if not, call edit with the new text, then approve.",
+        "Noted: the text online still fits its event. The post stays as it is, and Simple asks again when the event changes again.",
+        "Noted: the text online still fits its event. The event is hidden and the post is still online: the alert about that stays.",
+        "Nothing changed: the button online still leads to the old address. Call edit with the text, then approve: that changes the address too.",
+        "Nothing changed: the button online still leads to the old address, and Simple cannot change this post here. Change it there by hand,"
+        " or call withdraw to end this post. Otherwise the alert ends with the event.",
+        "Nothing changed: a newer text of this post waits or is on its way. This question ends when it is online. Call show for its state."};
+    static const uint8_t pub_id[EDITORIAL_ID_BYTES] = {0x30u};
+    posting_view_buf buf = {.data = resolve_words_room, .cap = sizeof resolve_words_room - 1u};
+    for (uint32_t fit = 0; fit <= RESOLVE_WORDS_FIT_NEWER; fit++) {
+        memset(resolve_words_room, 0, sizeof resolve_words_room);
+        buf.used = 0;
+        resolve_words_text(&buf, (resolve_words_fit)fit);
+        CHECK_EQ_STR(test, resolve_words_room, words[fit]);
+    }
+    memset(resolve_words_room, 0, sizeof resolve_words_room);
+    buf.used = 0;
+    resolve_words_text_step(&buf, pub_id);
+    CHECK_EQ_STR(test, resolve_words_room, "; or, if the text online still fits, call resolve with outcome \"online\" and pub_id"
+                                           " 30000000000000000000000000000000");
+}
+
 static void t_resolve_words_every_refusal_has_its_own_words(ctest_t *test) {
     static char before[RESOLVE_WORDS_NO_MAX + 1][512];
     for (uint32_t why = 0; why <= RESOLVE_WORDS_NO_MAX; why++) {
@@ -399,6 +424,7 @@ CTEST_SUITE("resolve_words",
             {"two_online_name_the_step", t_resolve_words_two_online_name_the_step},
             {"name_the_step_to_the_new_text", t_resolve_words_name_the_step_to_the_new_text},
             {"a_missing_number_names_both_ways", t_resolve_words_a_missing_number_names_both_ways},
+            {"ask_whether_a_text_still_fits", t_resolve_words_ask_whether_a_text_still_fits},
             {"every_end_of_a_deletion_is_told", t_resolve_words_every_end_of_a_deletion_is_told},
             {"a_message_left_to_a_person_is_named", t_resolve_words_a_message_left_to_a_person_is_named},
             {"a_moved_place_promises_nothing", t_resolve_words_a_moved_place_promises_nothing},

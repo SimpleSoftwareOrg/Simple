@@ -9,6 +9,7 @@ enum { NAMED_BOT = 1, NAMED_WORD = 16, NAMED_STORIES = 22, NAMED_LISTS = 2, NAME
        NAMED_OVER = APPROVAL_KIT_START + 2 * 86400 };
 
 static const char NAMED_PLACE[] = "the place";
+static const char NAMED_ONLINE[] = "this channel cannot change the post that is online; if its text is right, reject the new one";
 static const uint16_t KINDS[NAMED_KINDS] = {0u, EDITORIAL_CHAN_CAN_EDIT, EDITORIAL_CHAN_CAN_DELETE,
                                             EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE};
 static const uint16_t LISTS[NAMED_LISTS] = {POSTING_TOOL_ALERTS, POSTING_TOOL_WAITING};
@@ -130,7 +131,7 @@ static bool named_is_online(void) {
 
 static void named_warns(ctest_t *test, const char *story) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
-    CHECK_EQ_STR(test, named_is_online() == approval_kit_says("takes back") ? "" : story, "");
+    CHECK_EQ_STR(test, named_is_online() == (approval_kit_says("takes back") || approval_kit_says(NAMED_ONLINE)) ? "" : story, "");
 }
 
 static void named_steps_work(ctest_t *test, const char *story, uint16_t kind) {

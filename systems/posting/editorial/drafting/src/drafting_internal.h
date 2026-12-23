@@ -40,6 +40,11 @@ bool drafting_tick_leaves(const drafting_state *state, const posting_content_sta
                           const drafting_post *post);
 void drafting_ask_stale(drafting_emit_ctx *ctx, const drafting_post *post, uint8_t reason);
 void drafting_notify_live(drafting_emit_ctx *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason);
+bool drafting_source_changed(const drafting_emit_ctx *ctx, const drafting_event *event, const drafting_route *route,
+                             const drafting_post *post);
+bool drafting_text_is_behind(const drafting_emit_ctx *ctx, const drafting_pub *pub);
+bool drafting_button_is_behind(const drafting_emit_ctx *ctx, const drafting_pub *pub);
+void drafting_ask_texts(drafting_emit_ctx *ctx, const drafting_event *event);
 void drafting_check_approvals(drafting_emit_ctx *ctx);
 
 void drafting_mark_off(drafting_state *data);

@@ -84,13 +84,27 @@ static void settle_replaced(posting_alerts_state *state, const editorial_pub_fol
     settle_lost_plan(state, event->post_id);
 }
 
+static void close_question(posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    const posting_alert_record *open = posting_alerts_record_of(state, POSTING_ALERT_PUB_ATTENTION, pub_id);
+    if (open == NULL || open->reason != POSTING_ALERT_REASON_EVENT) return;
+    posting_alerts_close_subject(state, POSTING_ALERT_PUB_ATTENTION, pub_id);
+}
+
+static bool closed_is_valid(const editorial_pub_follow_closed *event) {
+    if (posting_alerts_zero(event->pub_id, EDITORIAL_ID_BYTES) || posting_alerts_zero(event->post_id, EDITORIAL_ID_BYTES)) return false;
+    if (event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX) return false;
+    if (event->reason < EDITORIAL_FOLLOW_CLOSED_SUPERSEDED || event->reason > EDITORIAL_FOLLOW_CLOSED_MAX) return false;
+    return event->reason != EDITORIAL_FOLLOW_CLOSED_UNUSED && posting_alerts_zero(event->reserved, sizeof event->reserved);
+}
+
 void posting_alerts_list_on_follow_closed(posting_alerts_state *state, const ev_head *head,
                                           const editorial_pub_follow_closed *event) {
-    if (head->len != EDITORIAL_PUB_FOLLOW_CLOSED_BYTES || posting_alerts_zero(event->pub_id, EDITORIAL_ID_BYTES) ||
-        posting_alerts_zero(event->post_id, EDITORIAL_ID_BYTES) || event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX ||
-        event->reason < EDITORIAL_FOLLOW_CLOSED_SUPERSEDED || event->reason > EDITORIAL_FOLLOW_CLOSED_MAX ||
-        !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
+    if (head->len != EDITORIAL_PUB_FOLLOW_CLOSED_BYTES || !closed_is_valid(event)) {
         posting_alerts_note_unapplied(state);
+        return;
+    }
+    if (event->reason == EDITORIAL_FOLLOW_CLOSED_TEXT_FITS) {
+        close_question(state, event->pub_id);
         return;
     }
     posting_alerts_close_subject(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id);

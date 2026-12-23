@@ -108,6 +108,24 @@ static void t_a_closed_message_is_forgotten_after_a_replay(ctest_t *test) {
     CHECK(test, !closed_is_live(CLOSED_OLD));
 }
 
+static void t_a_text_that_fits_stays_online_and_is_asked_anew(ctest_t *test) {
+    calendar_event_set event;
+    uint8_t post_id[16];
+    editorial_pub_attention attention = {.revision = 1, .channel = 1, .reason = EDITORIAL_ATTENTION_EVENT_CHANGED};
+    closed_seed(test, &event, post_id);
+    memset(attention.pub_id, CLOSED_OLD, 16);
+    memcpy(attention.post_id, post_id, 16);
+    CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_PUB_ATTENTION_NEEDED, &attention, sizeof attention, true), EVTEST_OK);
+    CHECK(test, drafting_text_is_asked(drafting_bench_state(), attention.pub_id));
+    closed_down(test, post_id, EDITORIAL_FOLLOW_CLOSED_UNUSED);
+    CHECK(test, closed_is_live(CLOSED_OLD) && drafting_text_is_asked(drafting_bench_state(), attention.pub_id));
+    closed_down(test, post_id, EDITORIAL_FOLLOW_CLOSED_TEXT_FITS);
+    CHECK(test, closed_is_live(CLOSED_OLD) && !drafting_text_is_asked(drafting_bench_state(), attention.pub_id));
+    CHECK(test, drafting_text_is_settled(drafting_bench_state(), post_id, 1u) && !drafting_text_is_settled(drafting_bench_state(), post_id, 2u));
+    CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_PUB_ATTENTION_NEEDED, &attention, sizeof attention, true), EVTEST_OK);
+    CHECK(test, !drafting_text_is_settled(drafting_bench_state(), post_id, 1u));
+}
+
 static void t_a_bad_closing_is_not_applied(ctest_t *test) {
     calendar_event_set event;
     editorial_pub_follow_closed closed = {.channel = 1, .reason = EDITORIAL_FOLLOW_CLOSED_MAX + 1};
@@ -123,4 +141,5 @@ CTEST_SUITE("drafting_closed",
             {"a_deleted_message_is_not_called_online", t_a_deleted_message_is_not_called_online},
             {"only_the_new_message_is_named_after_a_replacement", t_only_the_new_message_is_named_after_a_replacement},
             {"a_closed_message_is_forgotten_after_a_replay", t_a_closed_message_is_forgotten_after_a_replay},
+            {"a_text_that_fits_stays_online_and_is_asked_anew", t_a_text_that_fits_stays_online_and_is_asked_anew},
             {"a_bad_closing_is_not_applied", t_a_bad_closing_is_not_applied})

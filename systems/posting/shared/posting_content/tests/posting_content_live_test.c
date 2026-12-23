@@ -227,6 +227,8 @@ static void t_a_change_of_a_message_that_goes_down_is_not_online(ctest_t *test) 
     online_fold(EDITORIAL_PUB_LIVE, &live, sizeof live);
     online_close(1, EDITORIAL_FOLLOW_CLOSED_SUPERSEDED);
     CHECK(test, online_look() && online_found.older_live == 1);
+    online_close(2, EDITORIAL_FOLLOW_CLOSED_TEXT_FITS);
+    CHECK(test, online_look() && online_found.older_live == 1);
     online_close(2, EDITORIAL_FOLLOW_CLOSED_SUPERSEDED);
     CHECK(test, online_look() && online_found.older_live == 0 && online_found.edits_live == 0);
 }

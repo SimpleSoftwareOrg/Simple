@@ -46,7 +46,14 @@ enum { DRAFTING_TOUCH_EDITED = 1, DRAFTING_TOUCH_APPROVED = 2 };
 
 enum { DRAFTING_MARK_ZONE = 1, DRAFTING_MARK_OFF = 2 };
 
-enum { DRAFTING_PUB_TOLD = 31, DRAFTING_PUB_OVERTAKEN = 128 };
+enum {
+    DRAFTING_PUB_CHANGED = 1,
+    DRAFTING_PUB_ADDRESS = 16,
+    DRAFTING_PUB_TOLD = 31,
+    DRAFTING_PUB_ANSWERED = 64,
+    DRAFTING_PUB_UNASKED = 110,
+    DRAFTING_PUB_OVERTAKEN = 128
+};
 
 typedef posting_route_row drafting_route;
 
@@ -139,6 +146,8 @@ uint32_t drafting_attention_count(const drafting_state *state);
 uint32_t drafting_unapplied_count(const drafting_state *state);
 const drafting_event *drafting_event_find(const drafting_state *state,
                                           const uint8_t event_id[CALENDAR_ID_BYTES]);
+bool drafting_text_is_asked(const drafting_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+bool drafting_text_is_settled(const drafting_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision);
 const drafting_post *drafting_post_find(const drafting_state *state,
                                         const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const drafting_pub *drafting_pub_find(const drafting_state *state,

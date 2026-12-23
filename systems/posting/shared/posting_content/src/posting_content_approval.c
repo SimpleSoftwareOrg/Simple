@@ -235,6 +235,12 @@ bool posting_content_approval_of(const posting_content_state *state, const uint8
     return true;
 }
 
+bool posting_content_button_moved(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_content_approval found;
+    if (!posting_content_approval_of(state, post_id, &found) || found.button_known == 0) return false;
+    return memcmp(&found.approved, &found.current, sizeof found.current) != 0;
+}
+
 static void pc_begin_approval(posting_content_post *post) {
     memset(post->approved_around, 0, sizeof post->approved_around);
     memset(&post->approved_button, 0, sizeof post->approved_button);

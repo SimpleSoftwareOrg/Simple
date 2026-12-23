@@ -640,7 +640,11 @@ written without any summary.
 time the post was written for. This is checked when a post is approved, planned, and again right before the call. A moved,
 cancelled, hidden or removed event, or another address behind the button, stops the post, and `show` says which it was. Then call
 `edit`, `approve` and `schedule`. A post written by hand without an event has no event to check.
-A live post is never changed by itself for this: a moved event or a new address gives an alert. A new revision of a
+A live post is never changed by itself for this: a moved event or a new address gives an alert. A post written by hand gets the
+alert too when its event is moved, renamed or shown again and the text was sent for another start or title. The alert ends with a
+new text, or when an approver looked at the text online and calls `resolve` with its `pub_id` and `outcome` `online`: it still fits.
+The next change of the event asks again. While the button online leads to another address than today, that answer is refused: call
+`edit`, then `approve`. It is refused too while a newer text waits or is on its way. A new revision of a
 live post can be approved also when its event was cancelled, moved or hidden, on a channel that can edit; that approval changes the
 live post and never sends a new one. While the event is hidden and the post online, `show` and the answer of `approve` say so, and that
 `withdraw` takes the post down. A new post of a hidden event is refused: publish the event first. Approvals from before this check (version 2) ask for a new approval once.

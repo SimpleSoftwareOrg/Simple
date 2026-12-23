@@ -124,6 +124,16 @@ static void t_the_alert_ends_while_the_event_is_back(ctest_t *test) {
     CHECK(test, alert_names_the_change(test) && approval_kit_says("from 2027-01-15 13:00 to 2027-01-15 12:00"));
 }
 
+static void t_an_event_that_is_back_hides_no_new_address(ctest_t *test) {
+    alert_own_words_live(test);
+    alert_move(test, APPROVAL_KIT_START + 2 * ALERT_MOVE_S);
+    alert_move(test, APPROVAL_KIT_START + ALERT_MOVE_S);
+    CHECK(test, alert_says(test, "alerts: 0 ", ""));
+    approval_kit_address(test, APPROVAL_KIT_OTHER_BASE);
+    approval_kit_run_to_call(test);
+    CHECK(test, alert_says(test, " button_address=changed from ", " kind=pub_attention "));
+}
+
 static void t_the_alert_ends_when_the_event_is_as_a_kept_text_knew_it(ctest_t *test) {
     alert_own_words_live(test);
     alert_move(test, APPROVAL_KIT_START + 2 * ALERT_MOVE_S);
@@ -404,6 +414,7 @@ static void t_a_cancelled_event_is_taken_down_or_named(ctest_t *test) {
 CTEST_SUITE("posting_live_alert",
             {"a_look_keeps_the_alert_until_the_new_version_is_live", t_a_look_keeps_the_alert_until_the_new_version_is_live},
             {"the_alert_ends_while_the_event_is_back", t_the_alert_ends_while_the_event_is_back},
+            {"an_event_that_is_back_hides_no_new_address", t_an_event_that_is_back_hides_no_new_address},
             {"the_alert_ends_when_the_event_is_as_a_kept_text_knew_it", t_the_alert_ends_when_the_event_is_as_a_kept_text_knew_it},
             {"the_alert_stays_when_only_the_start_is_back", t_the_alert_stays_when_only_the_start_is_back},
             {"a_new_version_is_approved_and_the_alert_ends", t_a_new_version_is_approved_and_the_alert_ends},

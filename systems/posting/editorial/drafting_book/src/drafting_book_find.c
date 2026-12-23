@@ -49,6 +49,20 @@ drafting_slot drafting_find_pub_slot(const drafting_state *state, const uint8_t 
     }
     return (drafting_slot){0, false};
 }
+bool drafting_text_is_asked(const drafting_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    const drafting_slot slot = drafting_find_pub_slot(state, pub_id);
+    return slot.found && state->pubs[slot.index].state == EDITORIAL_PUB_LIVE_STATE &&
+           (state->pubs[slot.index].attention_mask & DRAFTING_PUB_CHANGED) != 0;
+}
+bool drafting_text_is_settled(const drafting_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision) {
+    for (size_t index = 0; index < DRAFTING_PUBS_CAP; index++) {
+        const drafting_pub *pub = &state->pubs[index];
+        if (pub->used == 0 || pub->state != EDITORIAL_PUB_LIVE_STATE || pub->revision != revision) continue;
+        if (memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) != 0) continue;
+        return (pub->attention_mask & (DRAFTING_PUB_ANSWERED | DRAFTING_PUB_CHANGED)) == DRAFTING_PUB_ANSWERED;
+    }
+    return false;
+}
 bool drafting_post_has_live(const drafting_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision) {
     for (size_t index = 0; index < DRAFTING_PUBS_CAP; index++) {
         const drafting_pub *pub = &state->pubs[index];

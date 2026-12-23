@@ -171,6 +171,7 @@ bool posting_content_post_hash(const posting_content_state *state, const uint8_t
                                uint32_t revision, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
 bool posting_content_approval_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                  posting_content_approval *out);
+bool posting_content_button_moved(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const posting_route_ids *posting_content_sent_place(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_content_is_beside_live(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_content_place_held(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);

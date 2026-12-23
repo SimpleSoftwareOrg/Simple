@@ -163,6 +163,16 @@ static void t_walk_an_event_shown_again_asks_for_no_withdrawal(ctest_t *test) {
     CHECK(test, walk_is_clean(test, "lRHP"));
 }
 
+static void t_walk_a_text_by_hand_is_asked_about_when_its_event_changes(ctest_t *test) {
+    CHECK(test, walk_is_clean(test, "hlR"));
+    CHECK(test, walk_is_clean(test, "hlm"));
+    CHECK(test, walk_is_clean(test, "hleR"));
+    CHECK(test, walk_is_clean(test, "hlRHP"));
+    CHECK(test, walk_is_clean(test, "hcOml"));
+    CHECK(test, walk_is_clean(test, "lwfRe"));
+    CHECK(test, walk_is_clean(test, "lwfme"));
+}
+
 CTEST_SUITE("posting_walk_system",
             {"planned_post", t_walk_from_a_planned_post},
             {"live_post", t_walk_from_a_live_post},
@@ -191,4 +201,5 @@ CTEST_SUITE("posting_walk_system",
             {"no_row_takes_down_a_good_live_post", t_walk_no_row_takes_down_a_good_live_post},
             {"a_message_that_stays_is_told_after_every_withdrawal", t_walk_a_message_that_stays_is_told_after_every_withdrawal},
             {"a_hidden_event_is_told_while_its_post_is_online", t_walk_a_hidden_event_is_told_while_its_post_is_online},
-            {"an_event_shown_again_asks_for_no_withdrawal", t_walk_an_event_shown_again_asks_for_no_withdrawal})
+            {"an_event_shown_again_asks_for_no_withdrawal", t_walk_an_event_shown_again_asks_for_no_withdrawal},
+            {"a_text_by_hand_is_asked_about_when_its_event_changes", t_walk_a_text_by_hand_is_asked_about_when_its_event_changes})

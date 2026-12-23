@@ -35,11 +35,15 @@ static bool leave_to_a_person(const posting_ask_run *run, const publications_rec
     return posting_ask_emit_follow_alert(run->out, &alert);
 }
 
-bool posting_ask_close_on_word(const posting_ask_run *run, const publications_record *record) {
-    editorial_pub_follow_closed closed = {.channel = record->channel, .reason = EDITORIAL_FOLLOW_CLOSED_WITHDRAWN};
+bool posting_ask_close(const posting_ask_run *run, const publications_record *record, uint8_t reason) {
+    editorial_pub_follow_closed closed = {.channel = record->channel, .reason = reason};
     memcpy(closed.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
     memcpy(closed.post_id, record->post_id, EDITORIAL_ID_BYTES);
     return posting_ask_emit_follow_closed(run->out, &closed);
+}
+
+bool posting_ask_close_on_word(const posting_ask_run *run, const publications_record *record) {
+    return posting_ask_close(run, record, EDITORIAL_FOLLOW_CLOSED_WITHDRAWN);
 }
 
 static bool take_step(const posting_ask_run *run, const publications_record *record, uint32_t step) {

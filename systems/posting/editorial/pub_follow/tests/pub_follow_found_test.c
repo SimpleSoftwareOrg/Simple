@@ -204,6 +204,16 @@ static void t_found_a_text_the_batch_held_back_replaces_it_later(ctest_t *test) 
     found_edit_waited(test, EDITORIAL_CHAN_CAN_EDIT, EDITORIAL_PUB_FAILED_STATE, 0u);
 }
 
+static void t_found_a_text_that_fits_leaves_its_message_open(ctest_t *test) {
+    editorial_pub_follow_closed closed = {.channel = FOUND_CHANNEL};
+    found_seed(test, EDITORIAL_POST_APPROVED_STATE);
+    found_id(0x30u, 2u, closed.pub_id);
+    found_close(test, 2u, EDITORIAL_FOLLOW_CLOSED_UNUSED);
+    CHECK(test, pub_follow_mark_for(pub_follow_bench_follow(), closed.pub_id, FOUND_CHANNEL) == NULL);
+    found_close(test, 2u, EDITORIAL_FOLLOW_CLOSED_TEXT_FITS);
+    CHECK(test, pub_follow_mark_for(pub_follow_bench_follow(), closed.pub_id, FOUND_CHANNEL) == NULL);
+}
+
 CTEST_SUITE("pub_follow_found",
             {"a_text_the_batch_held_back_replaces_it_later", t_found_a_text_the_batch_held_back_replaces_it_later},
             {"the_flag_decides_not_the_number", t_found_the_flag_decides_not_the_number},
@@ -212,4 +222,5 @@ CTEST_SUITE("pub_follow_found",
             {"a_change_without_a_number_has_that_of_its_message", t_found_a_change_without_a_number_has_that_of_its_message},
             {"one_waiting_text_is_stopped", t_found_one_waiting_text_is_stopped},
             {"only_what_the_system_saw_counts", t_found_only_what_the_system_saw_counts},
-            {"a_new_one_that_may_be_out_is_not_stopped", t_found_a_new_one_that_may_be_out_is_not_stopped})
+            {"a_new_one_that_may_be_out_is_not_stopped", t_found_a_new_one_that_may_be_out_is_not_stopped},
+            {"a_text_that_fits_leaves_its_message_open", t_found_a_text_that_fits_leaves_its_message_open})
