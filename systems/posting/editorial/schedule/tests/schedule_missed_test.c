@@ -4,6 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/tests/schedule_bench.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 
 enum { MISSED_LIMIT_S = 21600, MISSED_POST = 5, MISSED_CHANNEL = 3 };
 
@@ -102,7 +103,20 @@ static void test_a_post_on_its_way_cannot_be_planned_again(ctest_t *test) {
     CHECK_EQ_U64(test, missed_result.due_count, 0u);
 }
 
+static void test_only_an_event_has_begun(ctest_t *test) {
+    posts_entry *post;
+    CHECK(test, missed_open());
+    post = sched_bench_post(MISSED_POST);
+    CHECK(test, missed_hand_over(SCHED_BENCH_START_UTC + 100));
+    post->event_start_utc = SCHED_BENCH_START_UTC + 150;
+    sched_bench_advance_s(200u);
+    CHECK_EQ_U64(test, missed_told(test, &(editorial_pub_failed){.actor = EDITORIAL_PUB_ACTOR_SYSTEM}), 1u);
+    posting_approval_mark_no_event(post->event_id);
+    CHECK_EQ_U64(test, missed_told(test, &(editorial_pub_failed){.actor = EDITORIAL_PUB_ACTOR_SYSTEM}), 0u);
+}
+
 CTEST_SUITE("schedule_missed",
+            {"only_an_event_has_begun", test_only_an_event_has_begun},
             {"a_missed_post_is_planned_again_and_leaves_once", test_a_missed_post_is_planned_again_and_leaves_once},
             {"a_post_refused_at_sending_is_told_and_leaves_once_more",
              test_a_post_refused_at_sending_is_told_and_leaves_once_more},
