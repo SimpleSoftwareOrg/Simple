@@ -9,7 +9,7 @@ and fills checked `editorial.pub_*` or `editorial.rejected` events into a caller
 | Part | Content |
 |---|---|
 | module name | `editorial.publications`; descriptor `publications_module` |
-| selector | `editorial.publications` (`publications_book`, 9,180,968 bytes) |
+| selector | `editorial.publications` (`publications_book`, 9,213,736 bytes) |
 | folds | `editorial.pub_due`, `pub_in_flight`, `pub_live`, `pub_failed`, `pub_unknown`, `pub_waits_person`,
   `rejected`, `channel_set`, `channel_desc`, `channels.address`, `clock.tick`, `clock.wake`, and 11 foreign slots |
 | handlers | `editorial.pub_due_checked`, `editorial.pub_due`, 5 `pub_*_report` handlers, `channels.confirmed`,
@@ -111,6 +111,13 @@ All selectors clamp stored counts to 4,096 and stored text lengths to catalog ca
   and the stored address, filling an address on a later read-back.
 - `editorial.pub_live`, `editorial.pub_failed`, and `editorial.pub_waits_person` reject non-zero
   `reserved` bytes and tail lengths that disagree with fixed-part length fields.
+
+### Who gave the number
+
+`publications_record.is_number_typed` says that a person typed the stored `remote_id`. The fold of `editorial.pub_live` sets it when
+the actor is a person and the event brings a number that Simple did not have yet. A look never clears it: it only says that a post
+with this number exists, not that it is ours. `actor` says who spoke last, so it cannot answer this question. The mark is in no
+event: it follows from the events of the person, also in an old log.
 
 ## Desk content check design
 

@@ -125,5 +125,5 @@ bool chan_sync_chan_usable(const chan_sync_channel *chan) {
 bool chan_sync_refresh_due(const chan_sync_channel *chan) {
     if (chan == NULL || chan->has_desc == 0 || chan->mode != EDITORIAL_MODE_API) return false;
     if (chan->service < 1 || chan->service > CHANNELS_SERVICES_MAX) return false;
-    return chan->halted != 0 && chan->refresh_pending != 0 && chan->refresh_used == 0;
+    return chan->halted != 0 && chan->refresh_pending == CHAN_SYNC_REFRESH_AFTER_STOP && chan->refresh_used == 0;
 }

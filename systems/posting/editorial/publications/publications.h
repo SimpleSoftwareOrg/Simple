@@ -20,7 +20,7 @@ enum {
     PUBLICATIONS_CAP = 4096,
     PUBLICATIONS_INDEX_SLOTS = 8192,
     PUBLICATIONS_KEY_INPUT_BYTES = EDITORIAL_ID_BYTES + 4 + 1,
-    PUBLICATIONS_RECORD_BYTES = 120,
+    PUBLICATIONS_RECORD_BYTES = 128,
     PUBLICATIONS_CHANNEL_BYTES = 8,
     PUBLICATIONS_REFUSALS_CAP = 16,
     PUBLICATIONS_JOB_LINKS_CAP = 64,
@@ -29,7 +29,7 @@ enum {
     PUBLICATIONS_ADDRESS_CAP = 32,
     PUBLICATIONS_REFUSAL_TEXT_MAX = 128,
     PUBLICATIONS_ADDRESS_BYTES = 536,
-    PUBLICATIONS_BOOK_BYTES = 9180968,
+    PUBLICATIONS_BOOK_BYTES = 9213736,
     PUBLICATIONS_NO_CLASS = 0xFF,
     PUBLICATIONS_OFFERS_MAX = 16,
     PUBLICATIONS_OFFER_NONE = 0,
@@ -111,7 +111,7 @@ typedef struct publications_desk_scratch {
     char note[POSTING_DESK_JSON_NOTE_MAX];
 } publications_desk_scratch;
 
-_Static_assert(sizeof(publications_record) == PUBLICATIONS_RECORD_BYTES, "a publication record is 120 bytes");
+_Static_assert(sizeof(publications_record) == PUBLICATIONS_RECORD_BYTES, "a publication record is 128 bytes");
 _Static_assert(sizeof(publications_channel) == PUBLICATIONS_CHANNEL_BYTES, "a channel slot is 8 bytes");
 _Static_assert(sizeof(publications_refusal) == 152, "a refusal slot is 152 bytes");
 _Static_assert(sizeof(publications_job_link) == 40, "a job link slot is 40 bytes");

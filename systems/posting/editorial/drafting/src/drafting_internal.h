@@ -39,6 +39,15 @@ void drafting_ask_stale(drafting_emit_ctx *ctx, const drafting_post *post, uint8
 void drafting_notify_live(drafting_emit_ctx *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason);
 void drafting_check_approvals(drafting_emit_ctx *ctx);
 
+void drafting_mark_off(drafting_state *data);
+void drafting_state_on_zone(void *state, const ev_head *head, const editorial_rule_zone_set *event);
+void drafting_ask_marked(drafting_emit_ctx *ctx);
+void drafting_ask_attention(drafting_emit_ctx *ctx, const drafting_pub *pub, uint8_t reason);
+void drafting_tell_overtaken(drafting_emit_ctx *ctx);
+void drafting_mark_overtaken(drafting_state *data, const editorial_post_stale *event);
+bool drafting_was_overtaken(const drafting_emit_ctx *ctx, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+void drafting_note_change(drafting_state *data, const drafting_event *event, posting_event_fact_kind kind, uint64_t before);
+
 void drafting_state_on_cal_set(void *state, const ev_head *head, const calendar_event_set *event);
 void drafting_state_on_cal_name(void *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail);
 void drafting_state_on_cal_slug(void *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail);
@@ -73,6 +82,7 @@ void drafting_on_channel(const ev_view *view, const ev_head *head, const editori
 void drafting_on_window(const ev_view *view, const ev_head *head, const editorial_planning_window_set *event, ev_out *out);
 void drafting_on_form(const ev_view *view, const ev_head *head, const editorial_route_form_set *event, ev_out *out);
 void drafting_on_zone(const ev_view *view, const ev_head *head, const editorial_rule_zone_set *event, ev_out *out);
+void drafting_on_pub_live(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out);
 void drafting_on_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out);
 void drafting_on_desc(const ev_view *view, const ev_head *head, const editorial_channel_desc *event, ev_out *out);
 void drafting_on_story(const ev_view *view, const ev_head *head, const editorial_route_story_set *event, ev_out *out);

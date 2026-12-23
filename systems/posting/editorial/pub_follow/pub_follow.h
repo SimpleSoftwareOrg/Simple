@@ -6,7 +6,9 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     PUB_FOLLOW_ACTION_CAP = 4096,
@@ -33,6 +35,24 @@ enum {
     PUB_FOLLOW_MARK_NONE = 0,
     PUB_FOLLOW_MARK_SUPERSEDED = 1,
     PUB_FOLLOW_MARK_WITHDRAWN = 2
+};
+
+typedef enum pub_follow_hold {
+    PUB_FOLLOW_HOLD_NONE = 0,
+    PUB_FOLLOW_HOLD_TYPED = 1,
+    PUB_FOLLOW_HOLD_CHANNEL = 2,
+    PUB_FOLLOW_HOLD_PLACE = 3
+} pub_follow_hold;
+
+enum {
+    PUB_FOLLOW_STEP_LEAVE = 0,
+    PUB_FOLLOW_STEP_CLOSE = 1,
+    PUB_FOLLOW_STEP_WAITS = 2,
+    PUB_FOLLOW_STEP_ASK = 3,
+    PUB_FOLLOW_STEP_MOVED = 4,
+    PUB_FOLLOW_STEP_LEFT = 5,
+    PUB_FOLLOW_STEP_TYPED = 6,
+    PUB_FOLLOW_STEPS = 7
 };
 
 typedef struct pub_follow_action {
@@ -75,6 +95,12 @@ _Static_assert(sizeof(pub_follow_mark) == PUB_FOLLOW_MARK_BYTES, "a mark is 32 b
 _Static_assert(sizeof(pub_follow_state) == PUB_FOLLOW_STATE_BYTES, "pub_follow state is 1,015,824 bytes");
 _Static_assert(PUB_FOLLOW_STATE_BYTES <= EV_MAX_STATE_BYTES, "pub_follow state fits the runtime cap");
 
+typedef struct pub_follow_facts {
+    const pub_follow_state *follow;
+    const publications_book *pubs;
+    const posting_content_state *content;
+} pub_follow_facts;
+
 extern const ev_module pub_follow_module;
 
 void pub_follow_init(pub_follow_state *state);
@@ -99,6 +125,16 @@ bool pub_follow_change_refused(const pub_follow_state *state, const uint8_t pub_
 bool pub_follow_deletion_lost(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 const pub_follow_mark *pub_follow_mark_for(const pub_follow_state *state,
                                            const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+pub_follow_hold pub_follow_deletion_hold(const pub_follow_state *state, const publications_book *book, const posting_content_state *content,
+                                         const publications_record *record);
+pub_follow_hold pub_follow_change_hold(const pub_follow_state *state, const publications_book *book, const posting_content_state *content,
+                                       const publications_record *record);
+uint32_t pub_follow_step_of(const pub_follow_facts *facts, const posts_entry *entry, const publications_record *record);
+bool pub_follow_number_is_typed(const pub_follow_state *state, const publications_book *book, const publications_record *record);
+bool pub_follow_newer_is_out(const pub_follow_state *state, const publications_book *book, const publications_record *old);
+const publications_record *pub_follow_left_online(const pub_follow_state *state, const publications_book *book,
+                                                  const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+bool pub_follow_is_deleted_by_hand(const pub_follow_state *state, const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const char *pub_follow_word(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 
 #endif

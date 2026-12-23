@@ -4,11 +4,16 @@ The step that helps when the event of a live post changed. No state, no events, 
 
 | Event | Channel | Action | Step |
 |---|---|---|---|
-| changed | can edit | `show` | by the state of the post: approve the new version, edit and approve, or nothing |
+| changed | can edit | `show` | by the state of the post: approve the new version, choose between the kept text of a person and the new one (`is_kept`), write a new text, or nothing |
 | changed | cannot edit | `show` | says so; take the post down, then edit, approve and schedule it as a new one |
 | unchanged, the channel refused the new text | any | `withdraw` | take the post down, then edit, approve and schedule it as a new one |
 | removed, cancelled, hidden | any | `withdraw` | only if the post should not stay online |
 
 While that refused text is the approved one, `../posting_facts` names `resolve` instead: correct it by hand, or take it down.
 
-"By hand" appears only where the channel cannot delete a post either.
+`live_words_left` and `live_words_left_do` are for an old post that is online after a person had said it is not: the reason, for one or
+for two posts, and the step while the new text has not gone out.
+
+"By hand" appears only where the channel cannot delete a post either, or where a person typed the number of the message (`is_typed`):
+Simple never changes or deletes such a message, and `live_words_typed_change` says so when its new text was approved.
+`live_words_look_first` comes before the step: a mistyped number may name another message, which must not be overwritten.

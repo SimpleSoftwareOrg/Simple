@@ -81,6 +81,15 @@ const uint8_t *posting_content_unclear_pub(const posting_content_state *state, c
     return state == NULL || post_id == NULL ? NULL : posting_book_other_send(state->pubs, &send);
 }
 
+static const uint8_t *pc_without_number(const posting_content_state *state, const posting_content_post *post) {
+    return pc_channel_has(state, post->channel, EDITORIAL_CHAN_CAN_EDIT) ? posting_book_without_number(state->pubs, post) : NULL;
+}
+
+const uint8_t *posting_content_without_number(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    uint32_t slot = state == NULL || post_id == NULL ? PC_NO_SLOT : pc_find_post(state, post_id);
+    return slot == PC_NO_SLOT ? NULL : pc_without_number(state, &state->posts[slot]);
+}
+
 bool posting_content_place_held(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
     uint32_t pub = posting_book_find_pub(state->pubs, pub_id);
     uint32_t post = pub == PC_NO_SLOT ? PC_NO_SLOT : posting_book_find_post(state->posts, state->pubs[pub].post_id);
@@ -148,6 +157,7 @@ static void pc_note_post(const posting_content_state *state, const posting_conte
     dest->older_live = post->older_live;
     dest->is_live = post->is_live;
     dest->live_picture = post->live_picture;
+    dest->without_number = pc_without_number(state, post) != NULL ? 1u : 0u;
     dest->can_edit = pc_channel_has(state, post->channel, EDITORIAL_CHAN_CAN_EDIT) ? 1u : 0u;
     if (post->approval_form == PC_FORM_EDIT) dest->for_edit = POSTING_CONTENT_EDIT_WITH_EVENT;
     if (post->approval_form == PC_FORM_EDIT_WITHOUT_EVENT) dest->for_edit = POSTING_CONTENT_EDIT_WITHOUT_EVENT;

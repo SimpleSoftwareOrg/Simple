@@ -114,6 +114,47 @@ static void t_never_starts_while_reactor_has_call_in_flight(ctest_t *test) {
     CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
 }
 
+static void schedule_reactor_waits(ctest_t *test) {
+    CHECK(test, chan_watch_bench_open());
+    CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK(test, chan_watch_bench_add_channel(4, 4, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK(test, chan_watch_bench_pub_live(1, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "p1"));
+    CHECK(test, chan_watch_bench_reactor_start(99, 7, 3, 3));
+    CHECK(test, chan_watch_bench_reactor_start(98, 8, 4, 4));
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK(test, chan_watch_bench_tick(600));
+}
+
+static void schedule_answer(ctest_t *test, uint32_t call, uint8_t service, uint8_t outcome) {
+    outcall_done done = chan_watch_bench_make_done(call, service, outcome, CHANNELS_CHECK_UNSURE);
+    CHECK(test, chan_watch_bench_answer(&done));
+}
+
+static void t_the_answer_frees_the_channel_without_an_end(ctest_t *test) {
+    static const uint8_t outcomes[4] = {OUTCALL_OUTCOME_OK, OUTCALL_OUTCOME_REFUSED, OUTCALL_OUTCOME_LOST,
+                                        OUTCALL_OUTCOME_UNKNOWN};
+    for (uint32_t index = 0; index < 4u; index++) {
+        schedule_reactor_waits(test);
+        schedule_answer(test, 7, 3, outcomes[index]);
+        CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 3).reactor_flying, 0);
+        CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 4).reactor_flying, 1);
+        CHECK(test, chan_watch_bench_tick(0));
+        CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
+    }
+}
+
+static void t_the_answer_of_another_call_frees_nothing(ctest_t *test) {
+    schedule_reactor_waits(test);
+    schedule_answer(test, 6, 3, OUTCALL_OUTCOME_OK);
+    schedule_answer(test, 8, 3, OUTCALL_OUTCOME_OK);
+    schedule_answer(test, 7, 4, OUTCALL_OUTCOME_OK);
+    schedule_answer(test, 0, 3, OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 3).reactor_flying, 1);
+    CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 4).reactor_flying, 1);
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+}
+
 static void t_at_most_eight_checks_started_per_tick(ctest_t *test) {
     CHECK(test, chan_watch_bench_open());
     for (uint8_t channel = 1; channel <= 12; channel++) {
@@ -163,6 +204,8 @@ CTEST_SUITE("chan_watch_schedule",
             {"settings_entry_changes_schedule_and_span", t_settings_entry_changes_schedule_and_span},
             {"only_one_check_in_flight_per_channel", t_only_one_check_in_flight_per_channel},
             {"never_starts_while_reactor_has_call_in_flight", t_never_starts_while_reactor_has_call_in_flight},
+            {"the_answer_frees_the_channel_without_an_end", t_the_answer_frees_the_channel_without_an_end},
+            {"the_answer_of_another_call_frees_nothing", t_the_answer_of_another_call_frees_nothing},
             {"at_most_eight_checks_started_per_tick", t_at_most_eight_checks_started_per_tick},
             {"until_slot_and_default_span_stop_watching", t_until_slot_and_default_span_stop_watching},
             {"every_wait_starts_after_the_idle_time", t_every_wait_starts_after_the_idle_time})

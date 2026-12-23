@@ -12,6 +12,7 @@ c_library(
         "//systems/posting/editorial/failed_words:failed_words",
         "//systems/posting/editorial/live_words:live_words",
         "//systems/posting/editorial/lost_words:lost_words",
+        "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/missed_words:missed_words",
         "//systems/posting/editorial/need_words:need_words",
         "//systems/posting/foreign:foreign",

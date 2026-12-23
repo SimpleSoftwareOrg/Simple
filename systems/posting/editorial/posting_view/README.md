@@ -45,8 +45,11 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   for each picture as `posting.content` resolves it (event picture of that variant, under the set image base), else
   `image: <variant> (no address)`.
   A post that a person edited and that went stale because the event, the form or the time zone changed also prints `kept:` with
-  what changed and the two ways on, and `new_text`, the text Simple would write today. Each of its lines starts with `| `, so it
-  cannot pass for a line of the answer. A text that does not fit beside the edited one is named as too long.
+  the facts of the event that changed since that text and the choices of the person; `online:` says that a live post stays. When the start
+  moved, `edited_text_new_time` is the edited text with the new time and date (see `text_time`); `new_text` is the text Simple
+  would write today. Each of their lines starts with `| `, so it cannot pass for a line of the answer. A text that does not fit
+  beside the edited one is named as too long. `waiting` names `show` as the action of such a post, and `waiting_all` counts
+  them as `edited_texts_kept`, or under `pictures_missing` or `plans_lost` when that is so too.
 - `waiting`: ordered by event (see "Long lists"), then oldest first, across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
   each with its resolving action (`approve`, `edit`, `show`, `resolve`, `manual_posted`,
   `complete_challenge`, `refresh_auth`, `fix_desk_content`). An approved post held by the weekly batch rule also
@@ -69,7 +72,9 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   a stopped channel names the post that stopped it with `post_id=<hex>`.
   The post's state in `show` and `where` (`../posting_facts/src/posting_facts_state.c`): an approved or scheduled post whose revision has a
   publication shows that publication's state, or `gone, the message is no longer on the channel`; a withdrawn post shows
-  `, the message is still on the channel` while a live publication of it has neither a follow mark nor a gone mark, and
+  `, the message is still on the channel` while a live publication of it has neither a follow mark nor a gone mark (when a person typed its
+  number, `: delete it there by hand, then call withdraw again` follows, and a
+  gone mark does not count, because it only says that the typed number is not there), and
   `, it is not known whether the message is still on the channel` when the answer to its deletion was lost. The
   publication rows of `show` print `state=withdrawn` and `follow=<status>` like `where`.
   A publication whose answer was lost has `action=resolve` in its row of `show`, as in `waiting` and `alerts`.
@@ -90,7 +95,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   A route that matches the event and can give it no draft prints `ch=<n> lang=<xx> post=none, no draft: <reason>`: the
   venue's time zone is not set, or the name and date do not fit the text limit.
 - What a post needs from a person comes from `../need_words` (`../posting_facts/src/posting_facts_need.c`), and the proposed time of a draft from
-  `posting_ask_proposal_of`, which asks the functions behind `approve` and `schedule`.
+  `posting_view_plan_for`, which asks the functions behind `approve` and `schedule`.
 - `alerts`: two or more drafts of a channel that are not near share one `drafts_wait` line; a near or single draft keeps its own row.
   Open alerts ordered by event (see "Long lists"), then newest first, with kind, subject, severity, plain reason words, first and last UTC seconds,
   count, and resolving action with its argument by name. A `desk_stopped` row prints `site=<n> event=<32 hex>` and
@@ -108,8 +113,8 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `offset`/`limit` (1..16); long lists are paged (see "Long lists"), never including post or message text.
 - `waiting` and `waiting_all` begin with `drafts_soon count=<n> action=none` while the next ticks still write drafts for a setting
   (`drafting_look_ahead`). Those drafts keep their state until then, so no row shows `stale` and vanishes a moment later.
-- `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 13 groups, and both
-  answers read that note, so the counts add up to the total of `waiting`: `pictures_missing`, `drafts`, `stale`, `held_batches`, `publications_wait`,
+- `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 14 groups, and both
+  answers read that note, so the counts add up to the total of `waiting`: `pictures_missing`, `drafts`, `edited_texts_kept`, `stale`, `held_batches`, `publications_wait`,
   `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `event_begun`. `desk_runs` and
   `channels_halted` count alerts, not posts.
   Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses

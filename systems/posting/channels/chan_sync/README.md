@@ -87,6 +87,8 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
     check directly before the call all count again after it.
     - A token is held from the refresh until 300 s before it runs out, at least 60 s and at most the 3,600 s that count.
       `rt.started` forgets it, because the driver keeps it in memory only.
+    - A look of `channels.watch` that ends `UNAUTHORIZED` or `NOT_CONFIGURED` asks for a token too, also while the channel is
+      switched off for posts, never while it is stopped. One failed look asks once; a restart forgets it.
     - One refresh flies at a time in the whole book, and one starts per channel in 60 s.
     - Token host not reachable, 429, 5xx, timeout or lost answer: `RETRY` after 60, 120, 240, 480, 900 s, no halt and no
       alert; the fifth failure in a row halts with `REPEATED_FAILURE`.
@@ -227,6 +229,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | `tests/chan_sync_bench.h`, `tests/chan_sync_bench.c` | `evtest_kit` bench |
 | `tests/chan_sync_*_test.c` | flow, outcome, restart, refresh, re-arm, selector, carousel, quota, and entry tests |
 | `tests/chan_sync_refresh_test.c` | refresh request, capture, re-arm, loop bound, 10-minute floor, restart, replay |
+| `tests/chan_sync_look_token_test.c` | the token that a look at a live post needs |
 | `tests/chan_sync_token_test.c` | first token, its end, restart, refused key, side that is down, one refresh at a time |
 | `tests/chan_sync_late_test.c` | missed limit, gap, and own refusals in the failure streak |
 | `tests/chan_sync_room_test.c` | reserved places, room signal, repeated entries |

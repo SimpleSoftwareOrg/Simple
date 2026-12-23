@@ -74,7 +74,9 @@ static bool post_is_live_and_changed(const drafting_state *state, const posting_
     draft_form_aim aim = {.content = content, .channel = post->channel, .lang = {post->lang[0], post->lang[1]}};
     drafting_slot event_slot;
     uint8_t current_hash[EDITORIAL_HASH_BYTES];
-    if (post->used == 0 || !drafting_post_has_live(state, post->post_id, post->revision)) return false;
+    if (post->used == 0 || post->state == EDITORIAL_POST_WITHDRAWN_STATE) return false;
+    if (!drafting_post_has_live(state, post->post_id, post->revision)) return false;
+    if ((post->touched & DRAFTING_TOUCH_EDITED) != 0 && post->changed == 0) return false;
     event_slot = drafting_find_event_slot(state, post->event_id);
     if (!event_slot.found || state->events[event_slot.index].has_core == 0) return false;
     if (state->events[event_slot.index].core.status != DRAFTING_STATUS_PUBLISHED) return false;

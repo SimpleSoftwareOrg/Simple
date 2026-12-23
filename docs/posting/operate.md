@@ -404,6 +404,10 @@ and `posting_status` shows the channel's last refusal as `fail_class`, `fail_rea
 `withdraw`, `edit`, `approve` and `schedule`, or only `withdraw`. A new time alone is refused, because the same text would be
 refused again.
 
+Simple looks at live posts again and again. When no look at a channel gets an answer for about a day, `alerts` has one `look_failed`
+row for that channel: look yourself whether its posts are online, and check its key. The row goes when a look finds a post again, or
+when a person switches the channel on.
+
 **A post withdrawn while it is being sent:** when the message still goes live, Simple deletes it where the channel can delete.
 Else `alerts` has a `pub_attention` row with the message's address, and a person deletes it. The same holds when the event is
 cancelled or removed while the post is being sent.
@@ -423,13 +427,20 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
 
 | `outcome` | When | What happens |
 |---|---|---|
-| `online` | The message is there | The post is live. Give `message` (its number; Telegram: digits only) or `url`; then Simple can change and delete it like any other. Without a number it cannot, and the answer says so. The same holds when the channel has another destination by now: change or delete the message by hand |
+| `online` | The message is there | The post is live. Give `message` (its number; Telegram: digits only) or `url`. Simple never changes or deletes a message whose number was typed by hand, because it does not look whether that number is right (see "A message whose number was typed by hand"). Without a number it can do neither either, and the answer says so. The same holds when the channel has another destination by now: change or delete the message by hand |
 | `send_again` | It is not there and shall go out | It goes out once more, at once, or at its time when that is still ahead. The approval, the pictures, the missed limit and the event's start are checked anew, with the same sentences as `schedule` |
 | `not_online` | It is not there and nothing shall be sent | The publication is closed. To post it later: `withdraw`, `edit`, `approve`, `schedule` |
 
+- **A live post without a known number, whose new text waits,** is settled the same way. `not_online` counts on your word: Simple has not
+  looked, and the answer says so. The new text then goes out as a new post. If the old one is still there, two posts are online, and
+  Simple does not notice it by itself, because a look at the channel knows only the newest version of a post.
+- **When the system reports the old post as online after all,** there is one alert with its number. As long as the new text has not
+  gone out, it is stopped: approve the new text (after `edit`, when the alert says so) and it replaces the old one, or call `withdraw`.
+  When the new one is out or on its way, the alert says that two posts are online: delete the old one by hand, then call `resolve` with
+  its `pub_id` and `not_online`.
 - The first answer counts. A second one, by the same or another person, is refused and changes nothing.
 - While a post waits for this, `edit`, `approve` and `schedule` refuse it, because a new text would be a second message.
-  `withdraw` works, and says that the message may still be online; when it is found (`online` with its number), Simple deletes it.
+  `withdraw` works, and says that the message may still be online; when it is found, delete it by hand, then call `withdraw` once more.
 - If the first message appears after `send_again`, delete one of the two by hand. Simple does not find this by itself.
 - **A correction whose answer was lost** is settled the same way: `online` when the new text is there, `not_online` when the old one
   is. `send_again` is refused: change the message by hand.
@@ -458,6 +469,15 @@ the line `refused:` of `show` name the step.
 - **A refused correction** has an alert with `action=resolve pub_id=...`. Either correct the text there by hand and call `resolve`
   with outcome `online`: the approved text then counts as the one online, and nothing is sent. Or call `withdraw` to take the
   post down, then `edit`, `approve` and `schedule` it: it goes out as a new post.
+- **A message whose number was typed by hand** (`resolve` with `message` or `url`) is neither changed nor deleted by Simple, on any channel:
+  it may be a message of somebody else.
+  - New text: approve it. The answer and the alert say `Simple has changed nothing`. Look first
+    whether that number really is this post: if it is not, leave that message alone and find this post on the channel. Change it there by hand,
+    then call `resolve` with
+    the `pub_id` of the alert and outcome `online`.
+  - Take it down: call `withdraw`. The answer says `Simple has deleted nothing`, and `show` says: delete it there by hand, then call withdraw
+    again. The second `withdraw` closes the alert on your word. Until then `edit` refuses a new text, because it would go out as a second
+    post beside the old one.
 - **A wrong or expired key** (401) stops the channel, also when the call was a deletion. The alert then says that the message is still
   online; its deletion runs by itself once the channel is switched on with the right key.
 
@@ -489,7 +509,7 @@ weekly batch it is the time that `approve` gives, or `with the week's batch, at 
 post can take the day first. Without a rhythm there is no proposal.
 
 **Groups of `waiting_all`:** each row of `waiting` is in one group, so the counts of these groups add up to the number that `waiting` names:
-`pictures_missing`, `drafts`, `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `no_time` (approved, without a
+`pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `no_time` (approved, without a
 time), `posts_missed`, `plans_lost`, `posts_failed` and `event_begun` (missed or refused, and the event has begun: nothing to do).
 `desk_runs` and `channels_halted` are not posts and are counted apart.
 
@@ -555,7 +575,8 @@ Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_
 **The state in `show` and `where`:** until something is sent it is the post's own (`draft`, `approved`, `scheduled`, `stale`,
 `rejected`, `withdrawn`). After that it says what became of the message, in the words of the table below: `live`, `failed, ...`,
 `waiting, the channel is stopped: ...`. `gone, the message is no longer on the channel` means that somebody removed it there.
-A withdrawn post whose message was not deleted yet says `withdrawn, the message is still on the channel`; its publication line
+A withdrawn post whose message was not deleted yet says `withdrawn, the message is still on the channel`; when its number was typed
+by hand, `: delete it there by hand, then call withdraw again` follows. Its publication line
 says how far the deletion is (`follow=delete_pending`, `delete_failed`, `manual_remove`), and `state=withdrawn` when it is done.
 When the answer to the deletion was lost, it says `withdrawn, it is not known whether the message is still on the channel`.
 

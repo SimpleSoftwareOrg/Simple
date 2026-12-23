@@ -80,7 +80,7 @@ static void ask_num_all(ctest_t *test, const ask_num_row *rows, size_t count) {
 static void t_ask_num_a_link_to_another_chat_is_refused(ctest_t *test) {
     static const ask_num_row ROWS[] = {
         {",\"url\":\"https://t.me/c/9998887776/42\"", "-1009998887776:42", "It is noted as message 42. Simple did not look"},
-        {",\"message\":\"42\"", "-1009998887776:42", "Simple can change and delete that message."},
+        {",\"message\":\"42\"", "-1009998887776:42", "Simple does not change or delete it, because its number was typed by hand."},
         {",\"url\":\"https://t.me/c/9998887777/42\"", NULL, "not a message in the place this post was sent to. How to check: open channel 1"},
         {",\"message\":\"42\",\"url\":\"https://t.me/c/9998887777/42\"", NULL, "not a message in the place"},
         {",\"message\":\"42\",\"url\":\"https://example.test/42\"", NULL, "not a message in the place"},

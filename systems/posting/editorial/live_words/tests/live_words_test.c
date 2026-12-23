@@ -14,12 +14,21 @@ static const char *live_says(live_words_case item) {
     return buf.overflow ? "" : live_room;
 }
 
+static const char *live_left_says(live_words_case item) {
+    posting_view_buf buf = {.data = live_room, .cap = sizeof live_room - 1u};
+    memset(live_room, 0, sizeof live_room);
+    live_words_left_do(&buf, &item);
+    return buf.overflow ? "" : live_room;
+}
+
 static void t_live_words_lead_to_the_new_version(ctest_t *test) {
     live_words_case item = {.reason = POSTING_ALERT_REASON_EVENT, .post_state = EDITORIAL_POST_DRAFT, .can_edit = 1};
     CHECK_EQ_STR(test, live_words_action(&item), "show");
     CHECK_EQ_STR(test, live_says(item), "a new version is ready: look at it with show, then approve it");
     item.post_state = EDITORIAL_POST_STALE_STATE;
-    CHECK_EQ_STR(test, live_says(item), "look at it with show, call edit with the right text, then approve it");
+    CHECK_EQ_STR(test, live_says(item), "look at it with show, call edit with the new text, then approve");
+    item.is_kept = 1;
+    CHECK_EQ_STR(test, live_says(item), "the text was kept: call show, choose a text, call edit with it, then approve");
     item.post_state = EDITORIAL_POST_APPROVED_STATE;
     CHECK_EQ_STR(test, live_says(item), "nothing, the new version is approved and replaces the old text by itself");
 }
@@ -34,6 +43,34 @@ static void t_live_words_name_the_hand_only_when_nothing_else_works(ctest_t *tes
         CHECK(test, strstr(live_room, "remove it by hand in the channel and call withdraw") != NULL);
         CHECK_EQ_STR(test, live_words_action(&item), reason == POSTING_ALERT_REASON_EVENT ? "show" : "withdraw");
     }
+}
+
+static void t_live_words_leave_a_typed_number_to_the_hand(ctest_t *test) {
+    live_words_case item = {.reason = POSTING_ALERT_REASON_EVENT, .post_state = EDITORIAL_POST_STALE_STATE, .can_delete = 1, .is_typed = 1};
+    CHECK(test, strstr(live_says(item), "remove it by hand in the channel and call withdraw") != NULL);
+    item.reason = POSTING_ALERT_REASON_EVENT_HIDDEN;
+    CHECK(test, strstr(live_says(item), "its number was typed by hand, so Simple does not delete it") != NULL);
+    CHECK(test, strstr(live_room, "remove it by hand in the channel and call withdraw") != NULL);
+}
+
+static void t_live_words_look_first_whether_the_number_is_right(ctest_t *test) {
+    posting_view_buf buf = {.data = live_room, .cap = sizeof live_room - 1u};
+    live_words_look_first(&buf, core_str_from_cstr("42"));
+    live_room[buf.used] = '\0';
+    CHECK_EQ_STR(test, live_room, "look first whether message 42 is this post, because its number was typed by hand; if it is not, leave that"
+                                  " message alone and find this post on the channel. Then ");
+}
+
+static void t_live_words_of_an_old_post_that_stayed(ctest_t *test) {
+    static const char ways[] = "; it replaces the old text there; or call withdraw to take the old post down";
+    live_words_case item = {.post_state = EDITORIAL_POST_DRAFT, .can_edit = 1, .can_delete = 1};
+    CHECK(test, strstr(live_left_says(item), "look at it with show, then approve it") != NULL && strstr(live_room, ways) != NULL);
+    item.post_state = EDITORIAL_POST_SCHEDULED_STATE;
+    CHECK_EQ_STR(test, live_left_says(item), "nothing, the new version is approved and replaces the old text by itself");
+    item.can_edit = 0;
+    CHECK(test, strstr(live_left_says(item), "this channel cannot change a post that is online") != NULL);
+    CHECK_EQ_STR(test, live_words_left(true), "two posts are online: this old one and the new one");
+    CHECK_EQ_STR(test, live_words_left(false), "Simple has changed nothing: the old post is still online, so the new text was not sent");
 }
 
 static void t_live_words_cover_only_a_changed_event(ctest_t *test) {
@@ -61,5 +98,8 @@ static void t_live_words_a_refused_change_leads_to_a_new_post(ctest_t *test) {
 CTEST_SUITE("live_words",
             {"lead_to_the_new_version", t_live_words_lead_to_the_new_version},
             {"name_the_hand_only_when_nothing_else_works", t_live_words_name_the_hand_only_when_nothing_else_works},
+            {"leave_a_typed_number_to_the_hand", t_live_words_leave_a_typed_number_to_the_hand},
+            {"look_first_whether_the_number_is_right", t_live_words_look_first_whether_the_number_is_right},
+            {"of_an_old_post_that_stayed", t_live_words_of_an_old_post_that_stayed},
             {"cover_only_a_changed_event", t_live_words_cover_only_a_changed_event},
             {"a_refused_change_leads_to_a_new_post", t_live_words_a_refused_change_leads_to_a_new_post})

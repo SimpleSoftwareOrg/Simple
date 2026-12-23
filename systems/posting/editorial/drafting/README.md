@@ -78,6 +78,7 @@ one event, and its drafts are still written in its own step.
 - Changed published events refresh `draft`, `stale`, and `rejected` posts no person edited (`edit_wanted`), mark `approved` and
   `scheduled` posts stale (`stale_wanted`), and emit `editorial.pub_attention_needed` for live publications
   (`EVENT_CHANGED`) while counting them in `drafting_live_changed_count`.
+  A withdrawn post is left out, also while its deletion has no answer: the person has already said what shall happen to it.
 - On a story route (`posting_content_route_story_of` from `posting.content`), a changed post never gets
   `edit_wanted`: it emits `editorial.pub_attention_needed` with reason `EVENT_CHANGED` for the derived
   publication id, or notifies live publications of that post, and marks approved/scheduled non-live posts stale.
@@ -91,7 +92,15 @@ one event, and its drafts are still written in its own step.
   it. An edit keeps the hash of the text before it, so for these posts the hash before the change is compared with the hash
   after it: a repeated fact asks nobody again.
 - A tick never touches a post that a person edited or approved (`touched`). A new revision by Simple clears the mark. When one change
-  meets more than 64 posts that must go stale, those past the 64 keep their state.
+  meets more than 64 posts that must go stale, the rest follows in the next ticks, 4 a second: approved and scheduled posts by the
+  approval check, drafts by a mark (`marked`, set by the fold of a zone rule or of a route or channel that goes off, only when more
+  than 64 posts are concerned). The tick asks for a marked post only while its reason still holds; a new revision clears the mark.
+  A form belongs to one channel and language, so it never meets more than 64 posts.
+- An event can change while a post or its correction is on its way to the channel. The post goes stale and is marked; when the
+  call then ends with `editorial.pub_live`, the old facts are online, so the tick a second later emits
+  `editorial.pub_attention_needed` (`EVENT_CHANGED`) for that publication, once. Nothing is sent and no text is replaced.
+  A desk channel is left out: `pub_follow` tells of it with an alert of its own.
+- `changed` says which facts of the event changed since a person wrote the text (`draft_event_changed_bit`).
 - With a form and no time zone rule nothing is drafted; the event waits. So does an event whose name and date do not fit the
   form's text limit. `where` says which of the two it is, and the first tick after the cause is gone makes the draft.
 - Cancelled, hidden, or removed events withdraw non-live posts (also live posts on removal or cancellation,

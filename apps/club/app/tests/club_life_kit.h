@@ -23,7 +23,8 @@ enum {
     CLUB_LIFE_HAS_CALENDAR = 2,
     CLUB_LIFE_HAS_PICTURES = 4,
     CLUB_LIFE_HAS_NEW_PICTURES = 8,
-    CLUB_LIFE_HAS_GOOGLE = 16
+    CLUB_LIFE_HAS_GOOGLE = 16,
+    CLUB_LIFE_HAS_FACEBOOK = 32
 };
 
 typedef enum club_life_side {
@@ -35,13 +36,19 @@ typedef enum club_life_side {
     CLUB_LIFE_SIDE_NO_CHAT,
     CLUB_LIFE_SIDE_NO_RIGHTS,
     CLUB_LIFE_SIDE_NO_SUCH_BOT,
-    CLUB_LIFE_SIDE_BAD_TEXT
+    CLUB_LIFE_SIDE_BAD_TEXT,
+    CLUB_LIFE_SIDE_429,
+    CLUB_LIFE_SIDE_429_WAIT,
+    CLUB_LIFE_SIDE_503_SENT,
+    CLUB_LIFE_SIDE_LOST_BEFORE,
+    CLUB_LIFE_SIDE_CUT
 } club_life_side;
 
 typedef struct club_life_asked {
     int64_t wall_ms;
     int64_t true_ms;
     club_life_side answer;
+    bool online;
     char body[CLUB_LIFE_ASKED_BYTES];
 } club_life_asked;
 
@@ -49,10 +56,12 @@ typedef struct club_life_far {
     club_life_side side;
     uint32_t sends;
     uint32_t deletes;
+    uint32_t edits;
     uint32_t polls;
     uint32_t others;
     char body[CLUB_LIFE_BODY_BYTES];
     club_life_asked asked[CLUB_LIFE_ASKED];
+    bool refuse_deletes;
 } club_life_far;
 
 typedef struct club_life_log {
@@ -62,6 +71,10 @@ typedef struct club_life_log {
 } club_life_log;
 
 extern club_life_far club_life_telegram;
+
+uint32_t club_life_telegram_online(const char *words);
+uint32_t club_life_telegram_number(const char *words);
+void club_life_telegram_by_hand(const char *words);
 
 bool club_life_start(uint32_t has);
 bool club_life_start_on(const club_life_log *log, uint32_t has);

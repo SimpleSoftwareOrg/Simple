@@ -11,6 +11,7 @@ _Static_assert(POSTING_BOOK_LANG_BYTES == EDITORIAL_LANG_BYTES, "a row holds a w
 _Static_assert(POSTING_BOOK_IMAGES_BYTES == EDITORIAL_IMAGES_BYTES, "a row holds every picture name");
 _Static_assert(POSTING_BOOK_TEXT_MAX == EDITORIAL_TEXT_MAX, "a row holds the longest text");
 _Static_assert(POSTING_BOOK_REMOTE_ID_MAX == EDITORIAL_REMOTE_ID_MAX, "a row holds the longest number");
+_Static_assert(POSTING_BOOK_POST_DRAFT == EDITORIAL_POST_DRAFT, "the book knows a draft");
 _Static_assert(POSTING_BOOK_POST_STALE == EDITORIAL_POST_STALE_STATE, "the book knows a stale post");
 _Static_assert(POSTING_BOOK_POST_REJECTED == EDITORIAL_POST_REJECTED_STATE, "the book knows a rejected post");
 _Static_assert(POSTING_BOOK_POST_WITHDRAWN == EDITORIAL_POST_WITHDRAWN_STATE, "the book knows a withdrawn post");
@@ -19,6 +20,8 @@ _Static_assert(POSTING_BOOK_PUB_IN_FLIGHT == EDITORIAL_PUB_IN_FLIGHT_STATE, "the
 _Static_assert(POSTING_BOOK_PUB_UNKNOWN == EDITORIAL_PUB_UNKNOWN_STATE, "the book knows a lost answer");
 _Static_assert(POSTING_BOOK_PUB_WAITS == EDITORIAL_PUB_WAITS_PERSON_STATE, "the book knows a send that waits");
 _Static_assert(POSTING_BOOK_WAIT_UNKNOWN == EDITORIAL_WAIT_UNKNOWN, "the book knows why a send waits");
+_Static_assert(POSTING_BOOK_PUB_LIVE == EDITORIAL_PUB_LIVE_STATE, "the book knows a post that is online");
+_Static_assert(POSTING_BOOK_MODE_API == EDITORIAL_MODE_API, "the book knows a send over the channel's own way");
 _Static_assert(POSTING_BOOK_MODE_DESK == EDITORIAL_MODE_DESK, "the book knows a send by a worker");
 _Static_assert(POSTING_BOOK_PUB_FAILED == EDITORIAL_PUB_FAILED_STATE, "the book knows a failed send");
 
@@ -238,6 +241,7 @@ void posting_content_book_on_plive(void *raw, const ev_head *head, const editori
     if (slot == PC_NO_SLOT) return;
     pub = &state->pubs[slot];
     pub->state = EDITORIAL_PUB_LIVE_STATE;
+    if (event->confirmed != 0 && event->actor == EDITORIAL_PUB_ACTOR_SYSTEM) pub->is_closed = 0;
     posting_book_note_live(state->posts, pub);
     pub->is_final = 1;
     pub->final_order = pc_take_order(state);

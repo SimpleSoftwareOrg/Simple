@@ -152,6 +152,10 @@ static void t_ask_unc_withdraw_asks_for_the_look(ctest_t *test) {
     pub.state = EDITORIAL_PUB_LIVE_STATE;
     ask_unc_setup(test, &pub);
     CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_WITHDRAW, ASK_UNC_POST, ""), 0);
+    CHECK(test, strstr(ask_unc_words, "Simple has deleted nothing: it cannot delete posts on this channel.") != NULL);
+    ask_unc_setup(test, &pub);
+    ask_unc_channel(EDITORIAL_CHAN_CAN_DELETE);
+    CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_WITHDRAW, ASK_UNC_POST, ""), 0);
     CHECK_EQ_STR(test, ask_unc_words, "");
 }
 
@@ -313,7 +317,26 @@ static void t_ask_unc_a_lost_deletion_beside_a_refused_one_stays_open(ctest_t *t
     CHECK(test, strstr(ask_unc_words, "Simple has deleted nothing with this call.") != NULL);
 }
 
+static void t_ask_unc_a_refused_deletion_of_a_typed_number_is_not_repeated(ctest_t *test) {
+    static const uint8_t held[] = {PUB_FOLLOW_STATUS_FAILED, PUB_FOLLOW_STATUS_PENDING};
+    editorial_pub_follow_alert alert = {0};
+    for (size_t index = 0; index < 2u; index++) {
+        ask_unc_refuse_the_deletion(test, EDITORIAL_POST_WITHDRAWN_STATE, 0u);
+        posting_ask_bench_pubs()->records[0].is_number_typed = 1u;
+        posting_ask_bench_pubs()->records[0].remote_id_bytes = 2u;
+        posting_ask_bench_follow()->actions[0].status = held[index];
+        ask_unc_withdraw_gives(test, 0u, 0u, 0u);
+        CHECK(test, posting_ask_bench_payload(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert));
+        CHECK_EQ_U64(test, alert.reason, EDITORIAL_FOLLOW_ALERT_PERSON);
+        CHECK(test, strstr(ask_unc_words, "Simple has deleted nothing: the number of this message was typed by hand") != NULL);
+        posting_ask_bench_follow()->actions[0].status = PUB_FOLLOW_STATUS_FAILED;
+        posting_ask_bench_follow()->actions[0].asked_again = 1u;
+        ask_unc_withdraw_gives(test, 0u, 1u, 0u);
+    }
+}
+
 CTEST_SUITE("posting_ask_unclear",
+            {"a_refused_deletion_of_a_typed_number_is_not_repeated", t_ask_unc_a_refused_deletion_of_a_typed_number_is_not_repeated},
             {"a_channel_that_cannot_delete_is_not_asked", t_ask_unc_a_channel_that_cannot_delete_is_not_asked},
             {"a_queued_deletion_that_cannot_run_is_left_to_a_person", t_ask_unc_a_queued_deletion_that_cannot_run_is_left_to_a_person},
             {"a_running_deletion_is_never_closed", t_ask_unc_a_running_deletion_is_never_closed},

@@ -47,6 +47,7 @@ exists.
 | `post_missed` | 13 | person; info when the channel was switched off | post id | `E.post_missed` | `E.post_scheduled`, `E.pub_due`, `E.post_approved`, `E.post_stale`, `E.post_rejected`, `E.post_withdrawn` |
 | `approval_lost` | 14 | person | post id | `E.post_stale` of a planned post | `E.post_scheduled`, `E.post_rejected`, `E.post_withdrawn`, `E.pub_live` (the post turned out to be online) |
 | `post_failed` | 15 | person | post id | `E.pub_failed` of a planned post, not when a person reported it | `E.post_scheduled`, `E.pub_due`, `E.pub_live`, `E.post_missed`, `E.post_stale` (then `approval_lost`), `E.post_rejected`, `E.post_withdrawn` |
+| `look_failed` | 16 | person | channel id | `C.alert` 7, not while `channel_halted` or `refresh_failed` of the channel is open | `C.confirmed` on the channel, `C.switch_set` on |
 
 `E.`, `C.`, and `A.` stand for the `editorial.`, `channels.`, and `assist.` catalogs. `on` means `enabled = 1`;
 `C.ended` values are the `channels.ended.result` codes. `C.story_refused` reasons 1 and 2 raise `pub_attention`
@@ -60,6 +61,10 @@ the start the online text was written for in `due_utc`, also when the event chan
 A look that finds a message sends `E.pub_live` once more. It answers whether the message is online and nothing else, so it closes a
 `pub_wait`, but not an alert about a message that has to be changed or removed, nor a lost deletion
 (`posting_alerts_stays_while_online`). When an edit replaced the message, `E.pub_follow_closed` closes the alert of the old one.
+`E.pub_failed` closes it too: a live publication never fails, and a refused edit has a publication of its own, so this entry only ever
+means that nothing is online. When a person says that a message without a number was deleted by hand, `E.pub_follow_closed` closes
+`draft_wait` and opens `approval_lost`: the waiting text is not online anywhere until it is approved and scheduled. When a new text
+replaced the live one, the same entry closes `approval_lost`: the plan is settled, because the text is online.
 
 A `post_missed` record keeps the planned time (`due_utc`) and the limit at that moment (`E.missed_limit_set`, 21,600 s when
 unset). Its reason is what held at the last second the post could still go (`posting_missed_last`), the first that is true:
@@ -163,6 +168,7 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 | `tests/posting_alerts_missed_test.c` | posts that missed their time: reasons, limit, closing, switches |
 | `tests/posting_alerts_stopped_test.c` | why a post missed its time: switch, halt, key, restart; a full table of finished drafts |
 | `tests/posting_alerts_lost_test.c` | planned posts that lost their approval: opening, closing, a burst of 512 |
+| `tests/posting_alerts_look_test.c` | live posts that could not be looked at: one row per channel, closing |
 | `tests/posting_alerts_failed_test.c` | planned posts that were refused: opening, closing, a burst of 64 |
 | `tests/posting_alerts_week_test.c` | weekly batch incomplete alert values, counts and repeats |
 | `tests/posting_alerts_close_test.c` | every closing event of every kind |
