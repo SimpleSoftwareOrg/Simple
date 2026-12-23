@@ -32,7 +32,7 @@ It does not depend on `run_disk`.
 
 - Sizes use integers only, safe up to `UINT64_MAX`: GiB with one decimal, or MiB without a decimal below 0.1 GiB.
 - Ages: seconds under 2 min, minutes under 2 h, hours under 2 days, else days. Future times show age 0.
-- Ties sort by the lower folder number first.
+- Ties: folders with a name first, by the lower folder number; then hidden folders by their place in the book. A folder number is a hash of path and name without a key, so the order must not show the number of a hidden folder.
 - Found-only rows (`read_us == 0`) appear in no size list. Rows of gone places appear in no section.
 - Every size whose state is not whole says `at least`.
 - Every answer is at most 8,000 bytes and never overruns a smaller buffer.

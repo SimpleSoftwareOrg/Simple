@@ -42,6 +42,15 @@ c_test(
     ],
 )
 
+c_test(
+    name = "disk_words_walk_test",
+    srcs = ["tests/disk_words_walk_test.c"],
+    deps = [
+        ":disk_words",
+        "//systems/factory_work/run/disk_rules:disk_rules",
+    ],
+)
+
 c_fuzz(
     name = "disk_words_fuzz",
     srcs = ["tests/disk_words_fuzz.c"],
