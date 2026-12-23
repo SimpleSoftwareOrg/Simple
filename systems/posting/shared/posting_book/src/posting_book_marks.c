@@ -82,3 +82,12 @@ uint8_t posting_book_picture_online(const posting_book_post *posts, const postin
     slot = posting_book_find_post(posts, post_id);
     return slot == MARKS_NONE ? 0 : posts[slot].live_picture;
 }
+
+void posting_book_note_withdrawn(posting_book_pub *pubs, const posting_book_send *send, uint8_t reason) {
+    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
+        posting_book_pub *pub = &pubs[slot];
+        if (pub->used == 0 || pub->is_final != 0 || pub->due_utc == 0 || pub->state == POSTING_BOOK_PUB_LIVE) continue;
+        if (pub->revision > send->revision || memcmp(pub->post_id, send->post_id, POSTING_BOOK_ID_BYTES) != 0) continue;
+        pub->sent.withdrawn_for = reason;
+    }
+}

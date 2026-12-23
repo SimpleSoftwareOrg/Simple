@@ -64,17 +64,34 @@ static void pub_follow_tell_found(const ev_view *view, const ev_head *head, cons
     (void)pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
+static uint8_t withdrawn_on_its_way(const ev_view *view, const publications_record *record) {
+    const posting_content_state *content = pub_follow_read_content(view);
+    const uint32_t slot = content == NULL ? POSTING_BOOK_PUBS : posting_book_find_pub(content->pubs, record->pub_id);
+    return slot < POSTING_BOOK_PUBS ? content->pubs[slot].sent.withdrawn_for : 0;
+}
+
+static editorial_post_withdrawn withdrawal_of(const ev_view *view, const publications_record *record, const posts_entry *post) {
+    editorial_post_withdrawn told = {.revision = post->revision, .reason = post->reason, .actor = post->actor};
+    memcpy(told.post_id, post->post_id, EDITORIAL_ID_BYTES);
+    if (post->state == EDITORIAL_POST_WITHDRAWN_STATE) return told;
+    told.reason = withdrawn_on_its_way(view, record);
+    told.actor = told.reason == EDITORIAL_WITHDRAW_PERSON ? EDITORIAL_ORIGIN_PERSON : EDITORIAL_ORIGIN_SYSTEM;
+    return told;
+}
+
 void pub_follow_tell_late(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out) {
     const publications_book *book = pub_follow_read_publications(view);
     const posts_state *posts = pub_follow_read_posts(view);
     const publications_record *record = book == NULL ? NULL : publications_by_id(book, event->pub_id);
     const posts_entry *post = record == NULL || posts == NULL ? NULL : posts_find(posts, record->post_id);
+    editorial_post_withdrawn withdrawn;
     if (post == NULL) return;
+    withdrawn = withdrawal_of(view, record, post);
     if (pub_follow_is_found(pub_follow_read_follow(view), event)) {
         pub_follow_tell_found(view, head, record, out);
-    } else if (post->state == EDITORIAL_POST_WITHDRAWN_STATE) {
-        pub_follow_withdraw_late(view, event, post, out);
-    } else {
+    } else if (post->state == EDITORIAL_POST_WITHDRAWN_STATE || withdrawn.reason != 0) {
+        pub_follow_withdraw_late(view, event, &withdrawn, out);
+    } else if (!pub_follow_stays_withdrawn(view, event, record, out)) {
         pub_follow_tell_changed(view, record, post, out);
     }
 }

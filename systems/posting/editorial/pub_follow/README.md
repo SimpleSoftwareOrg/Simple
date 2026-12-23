@@ -93,6 +93,9 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   `pub_follow_next_change` says what an approval does now: the number of the newest live message, as `typed` (a person has to change it) or
   as `own` (Simple changes it), a typed one that is online `beside` an own one, and whether the channel has another destination since then.
   Words about one message ask `pub_follow_typed_number_of` with its publication, never the post.
+- Only an approval takes a withdrawal back. A message left to a person keeps its alert while a new text is written: when a correction from before
+  the withdrawal lands, the alert goes to the new publication with the same reason (`pub_follow_stays_withdrawn`). A first send that was
+  withdrawn on its way (`withdrawn_for` in `posting_book`) is taken down when it lands, whatever text was written or approved since.
 - `editorial.pub_live` of a post that was withdrawn while its call ran is treated like a withdrawal of a live post: `DELETE`
   when the channel can, else the alert with the withdrawal's own reason. The message id comes from the event, because the book
   does not have it yet. A second report of a live publication asks for nothing. When an edit goes live after the withdrawal

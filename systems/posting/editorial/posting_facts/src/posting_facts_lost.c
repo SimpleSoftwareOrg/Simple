@@ -132,8 +132,12 @@ core_str_t posting_facts_typed_number(const posting_view_facts *facts, const uin
 
 pub_follow_next posting_facts_next_change(const posting_view_facts *facts, const posts_entry *entry) {
     const pub_follow_facts asked = {.follow = facts->follow, .pubs = facts->pubs, .content = facts->content};
-    if (facts->follow == NULL || facts->pubs == NULL) return (pub_follow_next){0};
-    return pub_follow_next_change(&asked, entry->post_id, entry->channel);
+    pub_follow_next next = {0};
+    if (facts->follow == NULL || facts->pubs == NULL) return next;
+    next = pub_follow_next_change(&asked, entry->post_id, entry->channel);
+    next.is_withdrawn = posting_facts_withdrawal_stands(facts, entry->post_id) ? 1u : 0u;
+    next.withdrawn_for = posting_facts_withdrawn_for(facts, entry->post_id);
+    return next;
 }
 
 static bool is_left_typed(const posting_view_facts *facts, const posting_alert_record *record) {
@@ -194,7 +198,17 @@ static bool put_typed_reason(posting_view_buf *buf, const posting_view_facts *fa
     return true;
 }
 
-void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+static posting_alert_record told_first(const posting_view_facts *facts, const posting_alert_record *record) {
+    posting_alert_record told = *record;
+    const bool is_news = told.reason == POSTING_ALERT_REASON_EVENT || told.reason == POSTING_ALERT_REASON_EVENT_HIDDEN ||
+                         told.reason == POSTING_ALERT_REASON_ADDRESS;
+    if (is_news && posting_facts_tells_withdrawal(facts, record)) told.reason = EDITORIAL_FOLLOW_ALERT_PERSON;
+    return told;
+}
+
+void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *shown) {
+    const posting_alert_record told = told_first(facts, shown);
+    const posting_alert_record *record = &told;
     if (record->kind == POSTING_ALERT_APPROVAL_LOST) put_why(buf, facts, record);
     else if (record->kind == POSTING_ALERT_POST_FAILED) put_failed(buf, facts, record);
     else if (posting_facts_left_online(facts, record)) put_left_reason(buf, facts, record);
@@ -381,7 +395,9 @@ static lost_words_step text_step(const posting_view_facts *facts, const posting_
     return is_draft && strcmp(step.action, "approve") == 0 ? (lost_words_step){0} : step;
 }
 
-void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *shown) {
+    const posting_alert_record told = told_first(facts, shown);
+    const posting_alert_record *record = &told;
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     lost_words_step step = {0};
     if (put_own_action(buf, facts, record) || put_picture_step(buf, facts, record) || put_begun_step(buf, facts, record)) return;
