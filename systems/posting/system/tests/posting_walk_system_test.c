@@ -98,6 +98,16 @@ static void t_walk_a_hidden_event_deletes_nothing(ctest_t *test) {
     CHECK(test, walk_is_clean(test, "lH"));
 }
 
+static void t_walk_from_a_restart_while_a_send_is_under_way(ctest_t *test) {
+    walk_every_act_from(test, "cS");
+}
+
+static void t_walk_a_send_under_way_is_no_deletion(ctest_t *test) {
+    CHECK(test, walk_is_clean(test, "cY"));
+    CHECK(test, walk_is_clean(test, "hcS"));
+    CHECK(test, walk_is_clean(test, "ncS"));
+}
+
 static void t_walk_an_old_hash_approves_nothing_else(ctest_t *test) {
     CHECK(test, !walk_is_clean(test, "levCb"));
     CHECK(test, !walk_is_clean(test, "hlevRb"));
@@ -125,5 +135,7 @@ CTEST_SUITE("posting_walk_system",
             {"two_corrections_ask_for_one_deletion", t_walk_two_corrections_ask_for_one_deletion},
             {"an_open_answer_is_never_nothing_to_do", t_walk_an_open_answer_is_never_nothing_to_do},
             {"a_hidden_event_deletes_nothing", t_walk_a_hidden_event_deletes_nothing},
+            {"a_restart_while_a_send_is_under_way", t_walk_from_a_restart_while_a_send_is_under_way},
+            {"a_send_under_way_is_no_deletion", t_walk_a_send_under_way_is_no_deletion},
             {"an_old_hash_approves_nothing_else", t_walk_an_old_hash_approves_nothing_else},
             {"a_rejected_correction_can_be_withdrawn", t_walk_a_rejected_correction_can_be_withdrawn})

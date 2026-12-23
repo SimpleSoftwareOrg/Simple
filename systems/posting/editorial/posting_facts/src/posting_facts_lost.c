@@ -199,6 +199,7 @@ void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_fac
     else if (record->kind == POSTING_ALERT_POST_FAILED) put_failed(buf, facts, record);
     else if (posting_facts_left_online(facts, record)) put_left_reason(buf, facts, record);
     else if (put_typed_reason(buf, facts, record)) return;
+    else if (posting_facts_put_answer_reason(buf, facts, record)) return;
     else if (live_words_covers(record->kind, record->reason) && record->reason == POSTING_ALERT_REASON_EVENT) put_event_changed(buf, facts, record);
     else posting_alerts_put_reason(buf, record);
     if (halted_deletion(facts, record)) posting_view_buf_cstr(buf, "; the message of this post is still online, its deletion waits");
@@ -351,7 +352,7 @@ static bool put_own_action(posting_view_buf *buf, const posting_view_facts *fact
         put_left_action(buf, facts, record);
         return true;
     }
-    if (put_known_step(buf, facts, record)) return true;
+    if (posting_facts_put_answer_step(buf, facts, record) || put_known_step(buf, facts, record)) return true;
     if (put_waiting_deletion(buf, facts, record)) return true;
     if ((!is_left_typed(facts, record) && !live_words_covers(record->kind, record->reason)) || !posting_alerts_has_post(record)) return false;
     put_live_action(buf, facts, record);

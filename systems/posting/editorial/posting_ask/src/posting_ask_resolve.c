@@ -321,6 +321,11 @@ static void settle_by_state(const posting_ask_run *run, posting_ask_unclear *ite
     else settle_unclear(run, item);
 }
 
+static resolve_words_no why_not_unclear(const publications_record *record) {
+    const bool is_open = record->state == EDITORIAL_PUB_DUE_STATE || record->state == EDITORIAL_PUB_IN_FLIGHT_STATE;
+    return is_open ? RESOLVE_WORDS_NO_OPEN : RESOLVE_WORDS_NO_CLEAR;
+}
+
 static void settle(const posting_ask_run *run, posting_ask_unclear *item) {
     fill_case(run, item);
     const pub_follow_left left = left_of(run, item);
@@ -331,7 +336,7 @@ static void settle(const posting_ask_run *run, posting_ask_unclear *item) {
     } else if (!is_refused && pub_follow_left_to_the_hand(&left)) {
         settle_left_there(run, item);
     } else if (!is_refused && !publications_unclear(item->record) && !lacks_number) {
-        refuse_why(run, item, RESOLVE_WORDS_NO_CLEAR, POSTING_REASON_BAD_TRANSITION);
+        refuse_why(run, item, why_not_unclear(item->record), POSTING_REASON_BAD_TRANSITION);
     } else if (run->now_us < 0) {
         refuse_why(run, item, RESOLVE_WORDS_NO_CLOCK, POSTING_REASON_TIME_REFUSED);
     } else {

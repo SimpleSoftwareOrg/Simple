@@ -34,7 +34,8 @@ typedef enum resolve_words_no {
     RESOLVE_WORDS_NO_NEW_TEXT = 18,
     RESOLVE_WORDS_NO_WITHDRAWN_LIVE = 19,
     RESOLVE_WORDS_NO_TYPED = 20,
-    RESOLVE_WORDS_NO_MAX = 20
+    RESOLVE_WORDS_NO_OPEN = 21,
+    RESOLVE_WORDS_NO_MAX = 21
 } resolve_words_no;
 
 typedef enum resolve_words_next {

@@ -119,8 +119,9 @@ reason in plain words, first and last UTC seconds, count, and the resolving acti
 `complete_challenge pub_id=...`, `refresh_auth pub_id=...`, `fix_desk_content pub_id=...`, `review pub_id=...`,
 `schedule post_id=...`, `switch_set channel=...`, `refresh_auth channel=...`, `withdraw post_id=...`, `desk_claim job_id=...`, or
 `clear site_id=... reason=...`. A `desk_stopped` row also prints `site=...` and the event id of its post.
-`withdraw post_id=...` is also the action of `unknown_gave_up`, a deletion whose answer was lost. A withdrawal does not close a
-`pub_wait` alert whose reason is a lost answer: the message may still be online, so it stays until a person settles it.
+`withdraw post_id=...` is also the action of `unknown_gave_up`, a deletion whose answer was lost. While the lost
+answer belongs to a send or a change, `../posting_facts` gives this row other words: nothing yet, and `resolve` a minute later.
+A withdrawal does not close a `pub_wait` alert whose reason is a lost answer: the message may still be online, so it stays until a person settles it.
 A `week_batch_incomplete` row appends `week=<YYYY-MM-DD> left_out=N total=M`.
 
 `waiting_all` is one small answer with ten groups: drafts to approve, publications waiting for a person, unknown

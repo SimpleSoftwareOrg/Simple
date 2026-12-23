@@ -26,6 +26,38 @@ static bool has_own_alert(const posting_alerts_state *alerts, const publications
     return false;
 }
 
+static bool is_undecided(const publications_record *pub) {
+    if (pub->state == EDITORIAL_PUB_DUE_STATE || pub->state == EDITORIAL_PUB_IN_FLIGHT_STATE) return true;
+    return publications_unclear(pub);
+}
+
+static const publications_record *undecided_of(const posting_view_facts *facts, const posting_alert_record *record) {
+    const publications_record *pub = NULL;
+    if (record->kind != POSTING_ALERT_UNKNOWN_GAVE_UP || facts->pubs == NULL) return NULL;
+    pub = publications_by_id(facts->pubs, record->subject);
+    return pub != NULL && is_undecided(pub) ? pub : NULL;
+}
+
+bool posting_facts_put_answer_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    const publications_record *pub = undecided_of(facts, record);
+    if (pub == NULL) return false;
+    posting_view_buf_cstr(buf, "the channel's answer was lost; ");
+    posting_view_buf_cstr(buf, pub->due_utc == 0 ? "the new text may be online" : "the post may be online");
+    return true;
+}
+
+bool posting_facts_put_answer_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    const publications_record *pub = undecided_of(facts, record);
+    if (pub == NULL) return false;
+    if (pub->state == EDITORIAL_PUB_WAITS_PERSON_STATE) {
+        posting_view_buf_id(buf, " action=resolve pub_id=", pub->pub_id);
+        return true;
+    }
+    posting_view_buf_id(buf, " action=show post_id=", record->post_id);
+    posting_view_buf_cstr(buf, " do=nothing yet: wait a minute, then call alerts again; it then names resolve to settle this");
+    return true;
+}
+
 const char *posting_facts_unclear_words(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const uint8_t *unclear = posting_content_unclear_pub(facts->content, post_id, 0u);
     const publications_record *pub = unclear == NULL || facts->pubs == NULL ? NULL : publications_by_id(facts->pubs, unclear);
