@@ -652,7 +652,8 @@ post can take the day first. Without a rhythm there is no proposal. A correction
 or not at all while the old post is online on a channel that cannot change it.
 
 **A post held for the week's batch:** its row in `waiting` names the post it still waits for, `state=held action=approve post_id=<the other post> do=this post is
-approved already and waits for post ...`. Approve that one, or withdraw it, and the batch gets its times. To send the approved post on its own, call `schedule`.
+approved already and waits for post ...`. Approve that one, or withdraw it, and the batch gets its times.
+When the other post needs something else first, such as a text, `action` names that step and `do` leads to its own row. To send the approved post on its own, call `schedule`.
 
 **Groups of `waiting_all`:** each row of `waiting` is in one group, so the counts of these groups add up to the number that `waiting` names:
 `pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `no_time` (approved, without a
