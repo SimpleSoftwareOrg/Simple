@@ -196,7 +196,10 @@ for number in 1 2; do
   agy_refused "FACTORY_SCAN_FILE is not a scan that finds agy's tokens" "${agy_ready[@]}"
 done
 unset STAND_IN_SCAN
+stopped() { ! kill -0 "$runner"; }
 plain_refused() {
+  await stopped
+  ended
   check "refused: a scan that answers a plain file with $STAND_IN_PLAIN, $1" 2 "$code"
   grep -q -F 'FACTORY_SCAN_FILE is a scan that cannot read a plain file: build it again' "$work/out" || fail "it does not name the plain file"
   ! grep -q -r -F made-up "$work/out" "$work/dir" || fail "a made-up line was printed or left behind"
@@ -205,11 +208,9 @@ plain_refused() {
 for number in 0 1 2; do
   export STAND_IN_PLAIN="$number"
   agy_case "${agy_ready[@]}"
-  ended
   plain_refused agy
   cp "$work/good" "$work/settings"
   run --no-window
-  ended
   plain_refused opencode
 done
 unset STAND_IN_PLAIN
