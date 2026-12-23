@@ -18,6 +18,7 @@ typedef struct schedule_choice_facts {
 typedef struct schedule_choice_wish {
     const posts_entry *entry;
     int64_t now_us;
+    int64_t due_utc;
     core_str_t local;
     uint8_t form;
     uint8_t reserved[7];
@@ -47,5 +48,7 @@ bool schedule_choice_nearest(const rules_state *room, const schedule_choice_span
 posting_when_moment schedule_choice_moment(const rules_state *rules, int64_t utc);
 void schedule_choice_make(const schedule_choice_facts *facts, const schedule_choice_wish *ask,
                              posting_when_answer *answer);
+bool schedule_choice_refuses_utc(const schedule_choice_facts *facts, const schedule_choice_wish *ask,
+                                 posting_when_answer *answer);
 
 #endif

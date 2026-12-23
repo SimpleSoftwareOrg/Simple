@@ -17,6 +17,8 @@ void run_screen_view_on_answered(run_view *screen, const ev_head *head, const ru
     if (event->source != RUN_SOURCE_SCREEN) return;
     screen->answer = taken ? 0u : event->answer;
     screen->verb = event->verb;
+    screen->refused_issue = event->issue;
+    screen->refused_run = event->run_id;
 }
 
 void run_screen_view_on_patch_ready(run_view *screen, const ev_head *head, const run_patch_ready *event, ev_bytes tail) {

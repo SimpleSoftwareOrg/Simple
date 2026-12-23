@@ -6,6 +6,7 @@
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/src/schedule_internal.h"
+#include "systems/posting/shared/posting_phase/posting_phase.h"
 
 void schedule_fill_missed(const schedule_entry *entry, schedule_missed_item *item) {
     memset(item, 0, sizeof *item);
@@ -22,7 +23,8 @@ static bool never_left(const schedule_state *state, const editorial_pub_failed *
 
 static bool planned_before_a_begun_start(const posts_state *posts, const schedule_entry *entry, int64_t now_utc) {
     const posts_entry *post = posts == NULL ? NULL : posts_find(posts, entry->post_id);
-    return post != NULL && posting_missed_past_start(entry->due_utc, post->event_start_utc, now_utc);
+    if (post == NULL) return false;
+    return posting_missed_past_start(entry->due_utc, posting_phase_start_of(post->event_id, post->event_start_utc), now_utc);
 }
 
 static bool is_the_late_one(const schedule_entry *entry, const editorial_pub_failed *event) {

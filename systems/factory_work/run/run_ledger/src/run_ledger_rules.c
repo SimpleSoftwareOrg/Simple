@@ -5,6 +5,8 @@
 #include "systems/factory_work/run/listing/listing.h"
 #include "systems/factory_work/run/run_ledger/src/run_ledger_glue.h"
 
+static const uint64_t RUN_LEDGER_MIX = 1099511628211u;
+
 uint32_t run_ledger_index(const run_ledger_book *book, uint64_t run_id) {
     uint32_t used;
     if (book == NULL) return RUN_LEDGER_ROWS;
@@ -62,6 +64,27 @@ const run_ledger_row *run_ledger_working_on(const run_ledger_book *book, uint32_
         if (run_ledger_works(&book->rows[index]) && book->rows[index].issue == issue) return &book->rows[index];
     }
     return NULL;
+}
+
+const run_ledger_row *run_ledger_second(const run_ledger_book *book) {
+    for (uint32_t place = rows_used(book); place > 1u; place--) {
+        if (run_ledger_works(&book->rows[place - 2u])) return &book->rows[place - 2u];
+    }
+    return NULL;
+}
+
+bool run_ledger_held(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_HARVESTING && row->stage == RUN_STAGE_HARVEST;
+}
+
+bool run_ledger_in_flight(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_PUBLISHING || row->phase == RUN_PHASE_DISCARDING;
+}
+
+uint32_t run_ledger_earlier_in_flight(const run_ledger_book *book) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index + 1u < rows_used(book); index++) count += run_ledger_in_flight(&book->rows[index]) ? 1u : 0u;
+    return count;
 }
 
 uint32_t run_ledger_limit(const run_ledger_book *book) {
@@ -194,4 +217,25 @@ uint32_t run_ledger_seconds(const run_ledger_row *row, int64_t now_us) {
     span /= 1000000u;
     if (span > UINT32_MAX) return UINT32_MAX;
     return span & UINT32_MAX;
+}
+
+static uint64_t mixed(uint64_t sum, uint64_t value) {
+    return (sum ^ value) * RUN_LEDGER_MIX;
+}
+
+static uint64_t places_of(const run_ledger_row *row) {
+    const bool marks[] = {run_ledger_can(row, RUN_VERB_STOP), run_ledger_can(row, RUN_VERB_PUBLISH),
+                          run_ledger_can(row, RUN_VERB_DISCARD), run_ledger_can(row, RUN_VERB_RETRY),
+                          run_ledger_has_patch(row), run_ledger_has_words(row)};
+    uint64_t sum = 0;
+    for (size_t index = 0; index < sizeof marks / sizeof marks[0]; index++) sum = (sum << 1u) | (marks[index] ? 1u : 0u);
+    return sum;
+}
+
+uint64_t run_ledger_places(const run_ledger_book *book) {
+    uint64_t sum = book->limit;
+    for (uint32_t index = 0; index < book->used && index < RUN_LEDGER_ROWS; index++) {
+        sum = mixed(mixed(sum, book->rows[index].run_id), places_of(&book->rows[index]));
+    }
+    return sum;
 }

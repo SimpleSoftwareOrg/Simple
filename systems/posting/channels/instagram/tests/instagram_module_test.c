@@ -263,6 +263,32 @@ static void ig_story_refusal_no_request(ctest_t *test, uint8_t images, uint32_t 
     CHECK_EQ_U64(test, done.error_code, expected_code);
 }
 
+static void t_module_refuses_an_unusable_user_for_every_call(ctest_t *test) {
+    static const char *const bad[] = {"..", "17/1", "17?a=b", "17%2e", "17 1"};
+    static const uint16_t operations[] = {CHANNELS_OP_SEND, CHANNELS_OP_PUBLISH_STEP, CHANNELS_OP_CHECK};
+    ev_head head = bench_make_head(CHANNELS_OUTCALL_GO, 5, 1769889600);
+    outcall_result res;
+    channels_done_arg done;
+    for (size_t index = 0; index < 15u; index++) {
+        uint16_t operation = operations[index % 3u];
+        bool publishes = operation == CHANNELS_OP_PUBLISH_STEP;
+        uint8_t step = operation == CHANNELS_OP_SEND ? CHANNELS_STEP_CONTAINER : CHANNELS_STEP_SINGLE;
+        outcall_go event = bench_make_go(operation, publishes ? CHANNELS_STEP_PUBLISH : step, publishes ? "ctr_1" : NULL);
+        head.len = sizeof event;
+        bench_init_view(&view, bench_fake_image_url, "Concert tonight");
+        bench_set_user_id(&view, bad[index % 5u]);
+        bench_load_pc(&pc_state, &view);
+        memset(&host, 0, sizeof host);
+        host.content = &pc_state;
+        CHECK(test, bench_host_run_handler(&host, &instagram_module, &head, &event));
+        CHECK_EQ_U64(test, host.items[0].kind, CHANNELS_OUTCALL_RESULT);
+        memcpy(&res, host.items[0].bytes, sizeof res);
+        memcpy(&done, res.done_arg, sizeof done);
+        CHECK_EQ_U64(test, res.outcome, OUTCALL_OUTCOME_REFUSED);
+        CHECK_EQ_U64(test, done.error_code, CHANNELS_REFUSE_BAD_ROUTE);
+    }
+}
+
 static void t_story_refused_locally_before_request(ctest_t *test) {
     ig_story_refusal_no_request(test, 0u, 5u);
     ig_story_refusal_no_request(test, 2u, 6u);
@@ -281,4 +307,5 @@ CTEST_SUITE("instagram_module",
              t_instagram_module_check_permalink_emits_address},
             {"parse_module_check_drops_permalink_with_token_query",
              t_instagram_module_check_drops_permalink_with_token},
+            {"module_refuses_an_unusable_user_for_every_call", t_module_refuses_an_unusable_user_for_every_call},
             {"story_refused_locally_before_request", t_story_refused_locally_before_request})

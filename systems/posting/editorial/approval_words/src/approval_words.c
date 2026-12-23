@@ -2,8 +2,10 @@
 
 #include <string.h>
 
+#include "systems/posting/editorial/post_moves/post_moves.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
+#include "systems/posting/shared/posting_phase/posting_phase.h"
 #include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
@@ -41,7 +43,13 @@ static const char WRITE_TEXT[] = " Call edit with text set to the whole text of 
 static const char TOO_LONG[] = "with this channel's picture prefix, the address of a picture is too long, so the post would go out"
                                " without it.";
 
-static const char *const PLAIN_WORDS[APPROVAL_WORDS_PICTURE_FORM + 1] = {
+static const char CLOSE_IT[] = " Call withdraw to close this post.";
+
+static const char REJECT_IT[] = " Call reject to close the new text, then the post that is online stays as it is.";
+
+static const char LEAVE_IT[] = " The post that is online stays as it is; withdraw would take it back.";
+
+static const char *const PLAIN_WORDS[APPROVAL_WORDS_BEGUN + 1] = {
     [POSTING_APPROVAL_NOT_APPROVED] = "nobody has approved this post.",
     [POSTING_APPROVAL_OLD_FORM] = "this post was approved before an approval covered the event's time and the button's"
                                   " address.",
@@ -64,7 +72,8 @@ static const char *const PLAIN_WORDS[APPROVAL_WORDS_PICTURE_FORM + 1] = {
     [POSTING_APPROVAL_EVENT_BEGUN] = "the event has begun, so the post is not sent a second time.",
     [POSTING_APPROVAL_NO_NUMBER] = "Simple cannot change the post that is online, because its number is not known.",
     [POSTING_APPROVAL_NO_TEXT] = "the text of this post is empty.",
-    [APPROVAL_WORDS_NOT_HELD] = "the server keeps the newest 128 posts ready to send, and this one is not among them."
+    [APPROVAL_WORDS_NOT_HELD] = "the server keeps the newest 128 posts ready to send, and this one is not among them.",
+    [APPROVAL_WORDS_BEGUN] = "the event has begun, and a new post goes out only before the start, so nothing can go out for it any more."
 };
 
 static bool zone_of(const posting_content_state *content, posting_zone_setting *zone) {
@@ -119,8 +128,20 @@ uint8_t approval_words_send_why(const posting_content_approval *found) {
     return with_pictures(found, found->send_why);
 }
 
+uint8_t approval_words_too_late(const posting_content_approval *found) {
+    if (found->edits_live != 0 || found->phase == POSTING_PHASE_AHEAD) return POSTING_APPROVAL_OK;
+    if (found->event_why == POSTING_APPROVAL_EVENT_GONE || found->event_why == POSTING_APPROVAL_EVENT_CANCELLED) return found->event_why;
+    return found->phase == POSTING_PHASE_OVER ? POSTING_APPROVAL_EVENT_OVER : APPROVAL_WORDS_BEGUN;
+}
+
+static uint8_t to_approve_why(const posting_content_approval *found) {
+    const uint8_t late = approval_words_too_late(found);
+    if (late != POSTING_APPROVAL_OK) return late;
+    return found->event_why != POSTING_APPROVAL_OK ? found->event_why : with_pictures(found, found->route_why);
+}
+
 uint8_t approval_words_why(const posting_content_approval *found, uint8_t state) {
-    uint8_t why = found->event_why != POSTING_APPROVAL_OK ? found->event_why : with_pictures(found, found->route_why);
+    uint8_t why = to_approve_why(found);
     if (state == EDITORIAL_POST_DRAFT) return why;
     if (found->approve_again != 0) return why != POSTING_APPROVAL_OK ? why : POSTING_APPROVAL_SETUP_CHANGED;
     if (state != EDITORIAL_POST_APPROVED_STATE && state != EDITORIAL_POST_SCHEDULED_STATE) return found->lost_why;
@@ -151,7 +172,7 @@ static void say_too_many(posting_view_buf *buf, const approval_words_case *item)
 }
 
 static const char *what_to_do(uint8_t why) {
-    static const char *const ways[APPROVAL_WORDS_PICTURE_FORM + 1] = {
+    static const char *const ways[APPROVAL_WORDS_BEGUN + 1] = {
         [POSTING_APPROVAL_PICTURE_UNUSABLE] = PICTURES, [POSTING_APPROVAL_PICTURES_OVER] = PICTURES,
         [POSTING_APPROVAL_EVENT_CANCELLED] = NOTHING, [POSTING_APPROVAL_EVENT_GONE] = NOTHING,
         [POSTING_APPROVAL_EVENT_OVER] = NOTHING, [POSTING_APPROVAL_EVENT_BEGUN] = NOTHING, [POSTING_APPROVAL_EVENT_NO_ROOM] = NOT_NOW,
@@ -159,7 +180,7 @@ static const char *what_to_do(uint8_t why) {
         [POSTING_APPROVAL_OTHER_BRANDS] = "", [POSTING_APPROVAL_SETUP_CHANGED] = APPROVE_AGAIN,
         [POSTING_APPROVAL_EDIT_ONLY] = AS_NEW, [POSTING_APPROVAL_NO_TEXT] = WRITE_TEXT
     };
-    return why > APPROVAL_WORDS_PICTURE_FORM || ways[why] == NULL ? AGAIN : ways[why];
+    return why > APPROVAL_WORDS_BEGUN || ways[why] == NULL ? AGAIN : ways[why];
 }
 
 static const char *form_advice(const approval_words_case *item) {
@@ -168,8 +189,14 @@ static const char *form_advice(const approval_words_case *item) {
     return item->form >= POSTING_PICTURE_FORM_NOT_LISTED ? PICTURE_FORM_UNSET : JPEG_PICTURE;
 }
 
+static const char *begun_advice(const approval_words_case *item) {
+    if (item->found == NULL || !post_moves_is_online(item->found)) return CLOSE_IT;
+    return item->state == EDITORIAL_POST_DRAFT ? REJECT_IT : LEAVE_IT;
+}
+
 static const char *advice_of(const approval_words_case *item) {
     if (item->why == APPROVAL_WORDS_PICTURE_FORM) return form_advice(item);
+    if (item->why == APPROVAL_WORDS_BEGUN) return begun_advice(item);
     if (item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->composed != 0) return COMPOSED_PICTURE;
     if (item->why == POSTING_APPROVAL_EDIT_ONLY && item->found != NULL && item->found->older_live == POSTING_CONTENT_LIVE_KEPT) return KEPT;
     return what_to_do(item->why);
@@ -200,7 +227,7 @@ static void say_with_facts(posting_view_buf *buf, const approval_words_case *ite
 }
 
 void approval_words_put_why(posting_view_buf *buf, const approval_words_case *item) {
-    if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_PICTURE_FORM) return;
+    if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_BEGUN) return;
     if (item->found != NULL) say_with_facts(buf, item);
     if (plain_words_of(item) != NULL) posting_view_buf_cstr(buf, plain_words_of(item));
 }
@@ -210,7 +237,7 @@ static bool is_settled_first(const approval_words_case *item) {
 }
 
 void approval_words_say(posting_view_buf *buf, const approval_words_case *item) {
-    if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_PICTURE_FORM) return;
+    if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_BEGUN) return;
     posting_view_buf_cstr(buf, item->lead);
     approval_words_put_why(buf, item);
     if (is_settled_first(item)) resolve_words_settle(buf, item->settle_pub);

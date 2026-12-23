@@ -64,6 +64,9 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `action=schedule` in `waiting` and the same state in `show`; `where` prints `post_state=missed`. A failed publication does
   not wait when its post missed its time, was planned again, changed or was withdrawn: the post's own row says what to do.
   From the start of the event on, the row says `action=none do=the event has begun, nothing to do`.
+  While the answer to a send of the post is outstanding, nothing says so: `show` and `where` have
+  `look whether this post is online and call resolve`, or, while Simple looks by itself, `nothing yet: Simple is still looking
+  whether the post is online`. The alert `approval_lost` then points to the alert that asks for the answer, as before the start.
   From the same moment its drafts, stale, held and unplanned posts are in none of the lists. Once the event is over, its missed and refused posts leave too
   (`../posting_facts/src/posting_facts_rows.c`
   decides for rows and counts alike). `show` then has the line `do: the event is over, nothing to do` and `where` ends the states with
@@ -97,6 +100,9 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes), so the answer stays small with every table full.
   A route that matches the event and can give it no draft prints `ch=<n> lang=<xx> post=none, no draft: <reason>`: the
   venue's time zone is not set, or the name and date do not fit the text limit.
+- `edit`: when it replaces a text a person wrote that is not online, the answer gives that text back whole, with its writer and, while it
+  is still a draft, when it was written (`src/posting_view_written.c`). It reads the version before the new one: `answered` is handled
+  before the new draft is folded. `show` names the writer of a waiting text in the line `written:`.
 - What a post needs from a person comes from `../need_words` (`../posting_facts/src/posting_facts_need.c`), and the proposed time of a draft from
   `posting_view_plan_for`, which asks the functions behind `approve` and `schedule`.
 - `alerts`: two or more drafts of a channel that are not near share one `drafts_wait` line; a near or single draft keeps its own row.

@@ -8,6 +8,7 @@
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evtest/evtest.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/channels/chan_sync_base/chan_sync_base.h"
 #include "systems/posting/channels/chan_watch/chan_watch.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 
@@ -30,6 +31,7 @@ typedef struct chan_watch_tail_buf {
 } chan_watch_tail_buf;
 
 bool chan_watch_bench_open(void);
+void chan_watch_bench_switch(bool is_on, bool is_halted);
 const chan_watch_book *chan_watch_bench_book(void);
 void chan_watch_bench_event_starts(uint32_t pub_num, int64_t start_utc);
 void chan_watch_bench_set_time_s(int64_t time_s);

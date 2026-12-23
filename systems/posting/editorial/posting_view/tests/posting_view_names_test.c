@@ -3,6 +3,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_bench.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 
 enum { NAMES_WINTER_UTC = 1800043200, NAMES_SUMMER_UTC = 1815850800 };
 
@@ -111,6 +112,16 @@ static void t_cyrillic_title_of_56_bytes_is_whole(ctest_t *test) {
         CHECK_EQ_U64(test, posting_view_bench_content()->events[1].name_len, 56);
         CHECK(test, names_has(expected));
     }
+}
+
+static void t_a_post_without_an_event_never_moves_behind_the_ended_ones(ctest_t *test) {
+    const posting_view_facts facts = {.content = posting_view_bench_content()};
+    posts_entry *entry;
+    names_open(test);
+    entry = names_post(1u, EDITORIAL_POST_DRAFT, 1800000000);
+    CHECK(test, posting_names_rank(&facts, entry, 1800000001) != 1800000000);
+    posting_approval_mark_no_event(entry->event_id);
+    CHECK_EQ_I64(test, posting_names_rank(&facts, entry, 1800000001), 1800000000);
 }
 
 static void t_composed_post_is_written_by_a_person(ctest_t *test) {
@@ -357,6 +368,8 @@ CTEST_SUITE("posting_view_names",
             {"waiting_names_winter_and_summer_local_time", t_waiting_names_winter_and_summer_local_time},
             {"date_without_zone_rule_is_utc_with_z", t_date_without_zone_rule_is_utc_with_z},
             {"cyrillic_title_of_56_bytes_is_whole", t_cyrillic_title_of_56_bytes_is_whole},
+            {"a_post_without_an_event_never_moves_behind_the_ended_ones",
+             t_a_post_without_an_event_never_moves_behind_the_ended_ones},
             {"composed_post_is_written_by_a_person", t_composed_post_is_written_by_a_person},
             {"removed_event_is_named_as_removed", t_removed_event_is_named_as_removed},
             {"unknown_channel_is_left_out_and_controls_are_spaces",

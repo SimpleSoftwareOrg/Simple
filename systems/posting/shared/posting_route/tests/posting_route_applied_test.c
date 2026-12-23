@@ -208,7 +208,40 @@ static void t_base_and_prefix_concern_posts_with_pictures(ctest_t *test) {
     CHECK_EQ_U64(test, posting_route_marks(&setup, &now, POSTING_ROUTE_PICTURES_NONE), 9);
 }
 
+static void t_the_same_place_is_told_by_its_ids(ctest_t *test) {
+    static const posting_route_ids first = {.present = 1, .count = 2, .items = {{.kind = 3, .len = 2, .value = "10"}, {.kind = 4, .len = 2, .value = "20"}}};
+    static const posting_route_ids turned = {.present = 1, .count = 3,
+                                             .items = {{.kind = 4, .len = 2, .value = "20"}, {.kind = 3, .len = 2, .value = "10"},
+                                                       {.kind = 8, .len = 1, .value = "x"}}};
+    static posting_route_ids other;
+    other = first;
+    CHECK(test, posting_route_same_place(&first, &turned));
+    other.items[1].value[1] = '1';
+    CHECK(test, !posting_route_same_place(&first, &other));
+    other.count = 1;
+    CHECK(test, !posting_route_same_place(&first, &other));
+    CHECK(test, !posting_route_same_place(&other, &first));
+    CHECK(test, !posting_route_same_place(NULL, &first));
+    CHECK(test, !posting_route_same_place(&first, NULL));
+}
+
+static void t_the_same_place_looks_at_every_kind(ctest_t *test) {
+    static const posting_route_ids none = {.present = 1};
+    static posting_route_ids one;
+    memset(&one, 0, sizeof one);
+    one.present = 1;
+    one.count = 1;
+    one.items[0].len = 1;
+    for (uint8_t kind = 1; kind <= POSTING_ROUTE_PLACE_KINDS; kind++) {
+        one.items[0].kind = kind;
+        CHECK(test, !posting_route_same_place(&one, &none));
+    }
+    CHECK(test, posting_route_same_place(&none, &none));
+}
+
 CTEST_SUITE("posting_route_applied",
+            {"the_same_place_is_told_by_its_ids", t_the_same_place_is_told_by_its_ids},
+            {"the_same_place_looks_at_every_kind", t_the_same_place_looks_at_every_kind},
             {"every_fact_marks_once_and_the_same_value_never", t_every_fact_marks_once_and_the_same_value_never},
             {"what_does_not_concern_the_post_marks_nothing", t_what_does_not_concern_the_post_marks_nothing},
             {"the_first_change_of_a_place_gives_the_date", t_the_first_change_of_a_place_gives_the_date},

@@ -5,10 +5,12 @@ c_library(
     srcs = [
         "src/run_ledger_fold.c",
         "src/run_ledger_glue.c",
+        "src/run_ledger_moved.c",
         "src/run_ledger_rules.c",
     ],
     headers = [
         "run_ledger.h",
+        "src/run_ledger_apply.h",
         "src/run_ledger_glue.h",
     ],
     deps = [

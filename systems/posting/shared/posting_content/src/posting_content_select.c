@@ -47,7 +47,7 @@ static void fill_post_info(const posting_content_state *state, const posting_con
     if (post->text_bytes <= EDITORIAL_TEXT_MAX) {
         dest->text = (core_str_t){post->text, post->text_bytes};
     }
-    dest->starts_past = pc_past_start(state, &found, due_utc) ? 1u : 0u;
+    dest->starts_past = pc_past_start(state, post, &found, due_utc) ? 1u : 0u;
     bool held = dest->starts_past != 0 || posting_book_other_send(state->pubs, &send) != NULL;
     dest->approved = found.send_why == POSTING_APPROVAL_OK && !held ? 1u : 0u;
     dest->approved_edit = found.edit_why == POSTING_APPROVAL_OK ? 1u : 0u;

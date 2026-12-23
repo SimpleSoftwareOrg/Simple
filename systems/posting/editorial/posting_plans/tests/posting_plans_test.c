@@ -138,6 +138,19 @@ static void t_plans_know_what_the_text_online_was_written_from(ctest_t *test) {
     CHECK(test, !posting_plans_online_from(&plans_book, plans_id(1), second));
 }
 
+static void t_plans_take_what_a_correction_was_written_from(ctest_t *test) {
+    editorial_post_drafted event = {.source_hash = {1, 2, 3, 4}};
+    static const uint8_t first[EDITORIAL_HASH_BYTES] = {1, 2, 3, 4};
+    memset(&plans_book, 0, sizeof plans_book);
+    memcpy(event.post_id, plans_id(1), sizeof event.post_id);
+    posting_plans_note_sent(&plans_book, plans_id(1), first);
+    CHECK_EQ_U64(test, plans_book.count, 0);
+    event.source_hash[2] = 9;
+    posting_plans_drafted(&plans_book, &event);
+    posting_plans_note_sent(&plans_book, plans_id(1), first);
+    CHECK(test, posting_plans_online_from(&plans_book, plans_id(1), first));
+    CHECK(test, !posting_plans_online_from(&plans_book, plans_id(1), event.source_hash));
+}
 
 static void t_plans_keep_the_text_that_was_sent(ctest_t *test) {
     static const uint8_t pub_id[EDITORIAL_ID_BYTES] = {7};
@@ -166,4 +179,5 @@ CTEST_SUITE("posting_plans",
             {"end_when_the_message_is_live", t_plans_end_when_the_message_is_live},
             {"are_found_by_what_went_out", t_plans_are_found_by_what_went_out},
             {"have_room_for_every_post", t_plans_have_room_for_every_post},
+            {"take_what_a_correction_was_written_from", t_plans_take_what_a_correction_was_written_from},
             {"keep_the_text_that_was_sent", t_plans_keep_the_text_that_was_sent})

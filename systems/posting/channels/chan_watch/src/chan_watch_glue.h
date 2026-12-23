@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_POSTING_CHANNELS_CHAN_WATCH_SRC_CHAN_WATCH_GLUE_H
 #define SYSTEMS_POSTING_CHANNELS_CHAN_WATCH_SRC_CHAN_WATCH_GLUE_H
 
+#include "systems/posting/channels/chan_sync_base/chan_sync_base.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -27,7 +28,9 @@ enum {
     CHAN_WATCH_ACT_REJECTED_AFTER = 4,
     CHAN_WATCH_ACT_RATE_LIMITED = 5,
     CHAN_WATCH_ACT_QUEUE_BUSY = 6,
-    CHAN_WATCH_ACT_RETRY = 7
+    CHAN_WATCH_ACT_RETRY = 7,
+    CHAN_WATCH_ACT_ASK_LIST = 8,
+    CHAN_WATCH_HTTP_NOT_FOUND = 404
 };
 
 typedef struct chan_watch_after {
@@ -123,6 +126,8 @@ uint32_t chan_watch_alloc_item_slot(chan_watch_book *book);
 uint32_t chan_watch_alloc_unwatched_slot(chan_watch_book *book);
 uint32_t chan_watch_alloc_link_slot(chan_watch_book *book);
 uint32_t chan_watch_pick_ready(const chan_watch_book *book, uint8_t channel);
+const chan_sync_book *chan_watch_read_sync(const ev_view *view);
+void chan_watch_tell_gone_unread(chan_watch_after *after, uint32_t index, ev_out *out);
 void chan_watch_classify_done(const chan_watch_policy *policy, const chan_watch_item *item, const outcall_done *event,
                          chan_watch_parsed_done *out);
 bool chan_watch_item_active(const chan_watch_item *item);

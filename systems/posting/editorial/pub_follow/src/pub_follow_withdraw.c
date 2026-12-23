@@ -161,24 +161,27 @@ void pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *eve
     }
 }
 
-static void pub_follow_close_replaced(const ev_view *view, const editorial_pub_live *event, ev_out *out) {
+static bool pub_follow_close_replaced(const ev_view *view, const editorial_pub_live *event, ev_out *out) {
     const pub_follow_state *follow = pub_follow_read_follow(view);
     const pub_follow_action *action;
     editorial_pub_follow_closed closed;
-    if (follow == NULL) return;
+    bool is_overtaken;
+    if (follow == NULL) return false;
     action = pub_follow_action_for(follow, event->pub_id, event->channel);
-    if (action == NULL || action->operation != CHANNELS_OP_EDIT) return;
+    if (action == NULL || action->operation != CHANNELS_OP_EDIT) return false;
+    is_overtaken = pub_follow_is_overtaken(follow, action, pub_follow_live_remote(view, event));
     memset(&closed, 0, sizeof closed);
-    memcpy(closed.pub_id, action->old_pub_id, EDITORIAL_ID_BYTES);
+    memcpy(closed.pub_id, is_overtaken ? action->pub_id : action->old_pub_id, EDITORIAL_ID_BYTES);
     memcpy(closed.post_id, action->post_id, EDITORIAL_ID_BYTES);
     closed.channel = action->channel;
     closed.reason = EDITORIAL_FOLLOW_CLOSED_SUPERSEDED;
     (void)pub_follow_emit_pub_follow_closed(out, &closed);
+    return is_overtaken;
 }
 
 void pub_follow_on_pub_live(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out) {
     if (event == NULL) return;
-    pub_follow_close_replaced(view, event, out);
+    if (pub_follow_close_replaced(view, event, out)) return;
     pub_follow_tell_late(view, head, event, out);
 }
 

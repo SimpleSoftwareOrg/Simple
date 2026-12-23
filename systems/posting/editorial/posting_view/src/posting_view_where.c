@@ -71,6 +71,7 @@ static void format_where_marks(const posting_view_ctx *ctx, posting_view_buf *bu
         posting_view_buf_i64(buf, gone_utc);
         return;
     }
+    (void)posting_view_put_old_version(buf, &ctx->facts, posts_find(ctx->facts.posts, post_id), " online=");
     if (!posting_view_is_watched(&ctx->facts, item->channel)) {
         posting_view_buf_cstr(buf, " watch=unwatched (channel cannot be asked)");
     }

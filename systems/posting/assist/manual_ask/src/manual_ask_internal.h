@@ -50,6 +50,8 @@ typedef struct manual_ask_pack_json {
     const manual_pack_summary *summary;
     const posting_content_view *content;
     core_str_t site;
+    uint32_t text_max_chars;
+    uint32_t title_max_chars;
     uint8_t text_hash[ASSIST_HASH_BYTES];
     uint32_t text_bytes;
     uint8_t checklist_count;
@@ -71,9 +73,12 @@ bool manual_ask_narrow_u8(uint64_t value, uint8_t *out);
 bool manual_ask_narrow_u16(size_t value, uint16_t *out);
 bool manual_ask_narrow_u32(size_t value, uint32_t *out);
 int64_t manual_ask_now_utc(const ev_head *head);
+manual_ask_site manual_ask_limits_of(const manual_ask_state *state, uint8_t channel);
 core_str_t manual_ask_site_name(const manual_ask_state *state, uint8_t channel);
 
 void manual_ask_reply_text(const manual_ask_run *run, core_str_t text, uint8_t is_error,
+                           const manual_ask_audit_spec *audit);
+void manual_ask_reply_post(const manual_ask_run *run, core_str_t head, core_str_t post,
                            const manual_ask_audit_spec *audit);
 void manual_ask_refuse(const manual_ask_run *run, const uint8_t *pub_id, const char *word,
                        const manual_ask_audit_spec *audit);

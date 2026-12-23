@@ -4,10 +4,14 @@ c_library(
     name = "resolve_words",
     srcs = ["src/resolve_words.c"],
     headers = ["resolve_words.h"],
-    deps = ["//systems/posting/shared/posting_utf8:posting_utf8"],
+    deps = [
+        "//systems/posting/editorial/sent_place:sent_place",
+        "//systems/posting/shared/posting_utf8:posting_utf8",
+    ],
     exported_deps = [
         "//lib/base/core:core",
         "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/editorial/sent_words:sent_words",
     ],
     visibility = ["PUBLIC"],
 )
@@ -15,5 +19,5 @@ c_library(
 c_test(
     name = "resolve_words_test",
     srcs = ["tests/resolve_words_test.c"],
-    deps = [":resolve_words"],
+    deps = [":resolve_words", "//systems/posting/editorial/sent_place:sent_place"],
 )

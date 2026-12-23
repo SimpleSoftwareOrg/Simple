@@ -4,6 +4,7 @@ c_library(
     name = "posting_plans",
     srcs = ["src/posting_plans.c"],
     headers = ["posting_plans.h"],
+    deps = ["//systems/posting/shared/posting_phase:posting_phase"],
     exported_deps = [
         "//systems/posting/editorial/catalog:catalog",
     ],

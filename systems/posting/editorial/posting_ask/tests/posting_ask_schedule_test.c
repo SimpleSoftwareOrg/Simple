@@ -72,10 +72,33 @@ static void t_ask_sched_utc_form_plans_any_second(ctest_t *test) {
     CHECK(test, posting_ask_bench_mark_approved(0u));
     ask_sched_expect_due(test, ",\"due_utc\":1799999000", -1000);
     CHECK(test, strstr(ask_sched_words, "That time is already over") != NULL);
-    ask_sched_expect_due(test, ",\"due_utc\":1801000000", 1000000);
+    ask_sched_expect_due(test, ",\"due_utc\":1800216000", ASK_SCHED_EVENT_S);
     posting_ask_bench_rules()->zone_set = 0u;
-    ask_sched_expect_due(test, ",\"due_utc\":1801000000", 1000000);
+    ask_sched_expect_due(test, ",\"due_utc\":1800216000", ASK_SCHED_EVENT_S);
     CHECK_EQ_STR(test, ask_sched_words, "");
+}
+
+static void t_ask_sched_utc_form_is_refused_after_the_start(ctest_t *test) {
+    ask_sched_setup(test, ASK_SCHED_EVENT_S);
+    CHECK(test, posting_ask_bench_mark_approved(0u));
+    ask_sched_expect_refused(test, ",\"due_utc\":1800216001", POSTING_REASON_TIME_REFUSED,
+                             "Not planned: what this post is about starts before that, on Sunday, 17 January 2027 at 22:00."
+                             " The nearest time that works is Sunday, 17 January 2027 at 18:00: call schedule with at"
+                             " \"2027-01-17 18:00\".");
+    posting_ask_bench_rules()->zone_set = 0u;
+    ask_sched_expect_refused(test, ",\"due_utc\":1800216001", POSTING_REASON_TIME_REFUSED,
+                             "Not planned: what this post is about starts before that, on due_utc 1800216000.");
+    CHECK(test, strstr(ask_sched_words, "No other time") == NULL);
+}
+
+static void t_ask_sched_utc_form_is_refused_once_the_event_has_begun(ctest_t *test) {
+    ask_sched_setup(test, -60);
+    CHECK(test, posting_ask_bench_mark_approved(0u));
+    ask_sched_expect_refused(test, ",\"due_utc\":1800000600", POSTING_REASON_TIME_REFUSED,
+                             "Not planned: what this post is about already started on Friday, 15 January 2027 at 09:59."
+                             " No other time before the start works.");
+    ask_sched_expect_refused(test, ",\"due_utc\":1799999900", POSTING_REASON_TIME_REFUSED,
+                             "Not planned: what this post is about already started on ");
 }
 
 static void t_ask_sched_a_time_over_the_limit_is_refused(ctest_t *test) {
@@ -195,6 +218,8 @@ CTEST_SUITE("posting_ask_schedule",
             {"held_post_waits_without_a_time", t_ask_sched_held_post_waits_without_a_time},
             {"each_form_plans_its_time", t_ask_sched_each_form_plans_its_time},
             {"utc_form_plans_any_second", t_ask_sched_utc_form_plans_any_second},
+            {"utc_form_is_refused_after_the_start", t_ask_sched_utc_form_is_refused_after_the_start},
+            {"utc_form_is_refused_once_the_event_has_begun", t_ask_sched_utc_form_is_refused_once_the_event_has_begun},
             {"a_time_over_the_limit_is_refused", t_ask_sched_a_time_over_the_limit_is_refused},
             {"two_times_are_refused", t_ask_sched_two_times_are_refused},
             {"unapproved_post_is_never_planned", t_ask_sched_unapproved_post_is_never_planned},

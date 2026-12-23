@@ -11,6 +11,7 @@
 enum {
     APPROVAL_WORDS_NOT_HELD = 23,
     APPROVAL_WORDS_PICTURE_FORM = 24,
+    APPROVAL_WORDS_BEGUN = 25,
     APPROVAL_WORDS_MAX = 640
 };
 
@@ -56,9 +57,11 @@ void approval_words_moved_button(posting_view_buf *buf, const posting_content_st
 void approval_words_goes_to(posting_view_buf *buf, const posting_content_approval *found);
 void approval_words_place_line(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found);
 void approval_words_approved_for(posting_view_buf *buf, const approval_words_post *post);
+bool approval_words_hidden_online(const approval_words_post *post, const posting_content_approval *found);
+void approval_words_hidden(posting_view_buf *buf, const approval_words_post *post);
 void approval_words_by_hand(posting_view_buf *buf, core_str_t number);
 void approval_words_beside(posting_view_buf *buf, const pub_follow_next *next);
-void approval_words_moved(posting_view_buf *buf);
+void approval_words_moved(posting_view_buf *buf, const pub_follow_next *next);
 void approval_words_times(posting_view_buf *buf, const posting_content_state *content, const uint8_t *event_id);
 void approval_words_online(posting_view_buf *buf, const approval_words_case *item);
 void approval_words_picture_stays(posting_view_buf *buf, const posting_content_state *content,
@@ -77,6 +80,7 @@ void approval_words_other_brands(posting_view_buf *buf, const posting_content_ap
 void approval_words_moment(posting_view_buf *buf, const posting_content_state *content, int64_t utc);
 bool approval_words_has_zone(const posting_content_state *content);
 uint8_t approval_words_send_why(const posting_content_approval *found);
+uint8_t approval_words_too_late(const posting_content_approval *found);
 uint8_t approval_words_why(const posting_content_approval *found, uint8_t state);
 void approval_words_put_why(posting_view_buf *buf, const approval_words_case *item);
 void approval_words_say(posting_view_buf *buf, const approval_words_case *item);

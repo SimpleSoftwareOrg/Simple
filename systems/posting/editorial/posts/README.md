@@ -61,7 +61,8 @@ Every transition follows the Post state table in `docs/posting/records.md`:
 - `stale`: `drafted` (system, person), `withdrawn` (system, person).
 - `approved`: `scheduled` (system, person), `stale` (system), `withdrawn` (system, person).
 - `scheduled`: `scheduled` (person), `stale` (system), `withdrawn` (system, person).
-- `rejected`: `drafted` (system, person).
+- `rejected`: `drafted` (system, person), `withdrawn` (system, person). Only a rejected correction is withdrawn: who asks
+  (`posting_ask`, `drafting`) first looks whether a message of the post is or may be online.
 - `withdrawn`: `drafted` (person).
 
 `worker` actors are refused for every transition.

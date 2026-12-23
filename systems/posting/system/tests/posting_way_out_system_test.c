@@ -24,6 +24,7 @@ static const char *const WAY_REFUSED_ONCE[WAY_REFUSALS] = {"sclwcfw", "sclwcfew"
 
 static way_step way_steps[WAY_STEPS];
 static uint32_t way_step_count;
+static uint16_t way_flags = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE;
 
 static void way_lose_the_answer(ctest_t *test) {
     static const e2e_answer_spec lost = {.status = 502u, .exchanged = 1u, .body = "{\"bad\":true}"};
@@ -84,7 +85,7 @@ static void way_is_online_without_a_number(ctest_t *test) {
 }
 
 static void way_reach(ctest_t *test, const char *story) {
-    approval_kit_open(test, WAY_BOT, EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE);
+    approval_kit_open(test, WAY_BOT, way_flags);
     approval_kit_schedule(test, WAY_BOT, POSTING_BENCH_START_UTC + 50);
     for (const char *step = story + 1; *step != '\0'; step++) {
         if (*step == 'u') {
@@ -259,7 +260,19 @@ static void t_way_out_when_a_refused_change_is_corrected_by_hand(ctest_t *test) 
     }
 }
 
+static void t_way_out_of_a_rejected_text_whatever_the_channel_can(ctest_t *test) {
+    static const uint16_t FLAGS[] = {0, EDITORIAL_CHAN_CAN_DELETE, EDITORIAL_CHAN_CAN_EDIT};
+    static const char *const STORIES[] = {"scxumer", "scxuer", "scxmuer", "scler", "sclmer", "sclerk", "sclerm"};
+    const uint16_t both = way_flags;
+    for (uint32_t row = 0; row < 3u * sizeof STORIES / sizeof STORIES[0]; row++) {
+        way_flags = FLAGS[row % 3u];
+        way_judge(test, STORIES[row / 3u]);
+    }
+    way_flags = both;
+}
+
 CTEST_SUITE("posting_way_out",
+            {"of_a_rejected_text_whatever_the_channel_can", t_way_out_of_a_rejected_text_whatever_the_channel_can},
             {"when_the_number_of_a_live_post_is_not_known", t_way_out_when_the_number_of_a_live_post_is_not_known},
             {"out_of_every_state_and_every_named_step_works", t_way_out_of_every_state_and_every_named_step_works},
             {"when_the_answer_comes_after_the_change", t_way_out_when_the_answer_comes_after_the_change},

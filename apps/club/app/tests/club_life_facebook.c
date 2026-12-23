@@ -131,6 +131,23 @@ void club_life_facebook_by_hand(const char *words) {
     }
 }
 
+static void life_facebook_page(core_str_t path, char page[CLUB_LIFE_FACEBOOK_PAGE]) {
+    static const char digits[] = "0123456789";
+    size_t from = core_str_find(path, core_str_from_cstr("/v26.0/")) + strlen("/v26.0/");
+    size_t used = 0;
+    for (; from + used < path.len && used + 1u < CLUB_LIFE_FACEBOOK_PAGE; used++) {
+        if (strchr(digits, path.ptr[from + used]) == NULL) break;
+        page[used] = path.ptr[from + used];
+    }
+    page[used] = '\0';
+}
+
+static bool life_facebook_at(const https_exchange *call, uint32_t number) {
+    char page[CLUB_LIFE_FACEBOOK_PAGE];
+    life_facebook_page(call->wire->path, page);
+    return !club_life_facebook.made[number].gone && strcmp(page, club_life_facebook.made[number].page) == 0;
+}
+
 static https_outcome life_facebook_send(const https_exchange *call, https_reply *reply) {
     char answer[128];
     uint32_t number = club_life_facebook.posts;
@@ -140,11 +157,12 @@ static https_outcome life_facebook_send(const https_exchange *call, https_reply 
     club_life_facebook.posts++;
     made = &club_life_facebook.made[number];
     *made = (club_life_facebook_post){.wall_s = club_life_wall(), .photo = photo};
+    life_facebook_page(call->wire->path, made->page);
     life_facebook_text(made, call->wire->body);
     if (club_life_facebook.lose_posts > 0u) return life_facebook_lose(&club_life_facebook.lose_posts, reply);
     number += LIFE_FACEBOOK_FIRST;
-    if (photo) (void)snprintf(answer, sizeof answer, "{\"id\":\"%u\",\"post_id\":\"300003_%u\"}", (unsigned)number + 500u, (unsigned)number);
-    else (void)snprintf(answer, sizeof answer, "{\"id\":\"300003_%u\"}", (unsigned)number);
+    if (photo) (void)snprintf(answer, sizeof answer, "{\"id\":\"%u\",\"post_id\":\"%s_%u\"}", (unsigned)number + 500u, made->page, (unsigned)number);
+    else (void)snprintf(answer, sizeof answer, "{\"id\":\"%s_%u\"}", made->page, (unsigned)number);
     return life_facebook_say(call, reply, LIFE_FACEBOOK_OK, answer);
 }
 
@@ -163,8 +181,8 @@ static size_t life_facebook_row(char *answer, size_t room, uint32_t number, bool
     int written;
     club_life_google_time(made->wall_s, created, sizeof created);
     created[strlen(created) - 1u] = '\0';
-    written = snprintf(answer, room, "%s{\"id\":\"300003_%u\",\"created_time\":\"%s+0000\",\"message\":\"", first ? "" : ",",
-                       (unsigned)(number + LIFE_FACEBOOK_FIRST), created);
+    written = snprintf(answer, room, "%s{\"id\":\"%s_%u\",\"created_time\":\"%s+0000\",\"message\":\"", first ? "" : ",",
+                       made->page, (unsigned)(number + LIFE_FACEBOOK_FIRST), created);
     if (written <= 0 || (size_t)written >= room) return 0;
     used = (size_t)written;
     for (const char *letter = made->text; *letter != '\0' && used + 4u < room; letter++) {
@@ -183,7 +201,7 @@ static https_outcome life_facebook_list(const https_exchange *call, https_reply 
     if (club_life_facebook.late_looks > 0u) club_life_facebook.late_looks--;
     memcpy(answer, "{\"data\":[", used + 1u);
     for (; number > 0u && rows < LIFE_FACEBOOK_ROWS; number--) {
-        if (club_life_facebook.made[number - 1u].gone) continue;
+        if (!life_facebook_at(call, number - 1u)) continue;
         used += life_facebook_row(answer + used, sizeof answer - used - 4u, number - 1u, rows == 0u);
         rows++;
     }
@@ -192,18 +210,17 @@ static https_outcome life_facebook_list(const https_exchange *call, https_reply 
 }
 
 static club_life_facebook_post *life_facebook_named(const https_exchange *call) {
-    static const char before[] = "/300003_";
-    size_t place = core_str_find(call->wire->path, core_str_from_cstr(before));
+    size_t place = core_str_find(call->wire->path, core_str_from_cstr("_"));
     uint32_t number = 0;
     if (place == CORE_NPOS) return NULL;
-    for (place += strlen(before); place < call->wire->path.len; place++) {
+    for (place += 1u; place < call->wire->path.len; place++) {
         int digit = core_parse_hex_nibble(call->wire->path.ptr[place]);
         if (digit < 0 || digit > 9 || number > LIFE_FACEBOOK_FIRST * 2u) break;
         number = number * 10u + (uint32_t)digit;
     }
     if (number < LIFE_FACEBOOK_FIRST || number - LIFE_FACEBOOK_FIRST >= life_facebook_count()) return NULL;
     number -= LIFE_FACEBOOK_FIRST;
-    return club_life_facebook.made[number].gone ? NULL : &club_life_facebook.made[number];
+    return life_facebook_at(call, number) ? &club_life_facebook.made[number] : NULL;
 }
 
 static https_outcome life_facebook_change(const https_exchange *call, https_reply *reply) {

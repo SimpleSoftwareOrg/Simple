@@ -3,6 +3,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/channels/chan_setup/src/chan_setup_internal.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 
 enum { MISSED_COUNT_NOW = 1800000000, MISSED_COUNT_DAY = 86400 };
 
@@ -52,6 +53,13 @@ static void t_missed_count_asks_the_calendar(ctest_t *test) {
     CHECK_EQ_U64(test, missed_count_of(3u), 0);
 }
 
+static void t_missed_count_keeps_a_post_without_an_event(ctest_t *test) {
+    memset(&missed_count_state, 0, sizeof missed_count_state);
+    posting_approval_mark_no_event(missed_count_post(0u, -3 * MISSED_COUNT_DAY)->event_id);
+    CHECK_EQ_U64(test, missed_count_of(3u), 1);
+}
+
 CTEST_SUITE("chan_setup_missed",
+            {"keeps_a_post_without_an_event", t_missed_count_keeps_a_post_without_an_event},
             {"leaves_out_events_that_are_over", t_missed_count_leaves_out_events_that_are_over},
             {"asks_the_calendar", t_missed_count_asks_the_calendar})

@@ -165,13 +165,18 @@ static void t_withdraw_allowed_from_draft_stale_approved_scheduled(ctest_t *test
     CHECK(test, check_withdraw_move(4, 2, true));
 }
 
-static void t_withdraw_refused_from_rejected_withdrawn_and_worker(ctest_t *test) {
-    CHECK(test, check_withdraw_move(5, 2, false));
+static void t_withdraw_allowed_from_rejected(ctest_t *test) {
+    CHECK(test, check_withdraw_move(5, 1, true));
+    CHECK(test, check_withdraw_move(5, 2, true));
+}
+
+static void t_withdraw_refused_from_withdrawn_and_worker(ctest_t *test) {
     CHECK(test, check_withdraw_move(6, 2, false));
     CHECK(test, check_withdraw_move(1, 3, false));
     CHECK(test, check_withdraw_move(2, 3, false));
     CHECK(test, check_withdraw_move(3, 3, false));
     CHECK(test, check_withdraw_move(4, 3, false));
+    CHECK(test, check_withdraw_move(5, 3, false));
 }
 
 static void t_schedule_allowed_from_approved_and_reschedule_person(ctest_t *test) {
@@ -270,8 +275,9 @@ CTEST_SUITE("posts_transition",
             {"reject_allowed_from_draft_only", t_reject_allowed_from_draft_only},
             {"withdraw_allowed_from_draft_stale_approved_scheduled",
              t_withdraw_allowed_from_draft_stale_approved_scheduled},
-            {"withdraw_refused_from_rejected_withdrawn_and_worker",
-             t_withdraw_refused_from_rejected_withdrawn_and_worker},
+            {"withdraw_allowed_from_rejected", t_withdraw_allowed_from_rejected},
+            {"withdraw_refused_from_withdrawn_and_worker",
+             t_withdraw_refused_from_withdrawn_and_worker},
             {"schedule_allowed_from_approved_and_reschedule_person",
              t_schedule_allowed_from_approved_and_reschedule_person},
             {"schedule_refused_from_draft_stale_rejected_withdrawn",

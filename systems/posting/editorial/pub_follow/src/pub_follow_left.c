@@ -1,0 +1,48 @@
+#include <string.h>
+
+#include "systems/posting/editorial/pub_follow/pub_follow.h"
+
+static bool newer_is_out(const pub_follow_left *item) {
+    return pub_follow_newer_is_out(item->facts.follow, item->facts.pubs, item->record);
+}
+
+bool pub_follow_left_beside_new(const pub_follow_left *item) {
+    return pub_follow_left_online(item->facts.follow, item->facts.pubs, item->record->pub_id) != NULL && newer_is_out(item);
+}
+
+bool pub_follow_left_to_the_hand(const pub_follow_left *item) {
+    const publications_record *record = item->record;
+    if (record->state != EDITORIAL_PUB_LIVE_STATE) return false;
+    if (!pub_follow_waits_for_a_person(item->facts.follow, record->pub_id, record->channel)) return false;
+    return record->remote_id_bytes != 0 || newer_is_out(item);
+}
+
+static bool is_approved(const posts_entry *entry) {
+    return entry != NULL && (entry->state == EDITORIAL_POST_APPROVED_STATE || entry->state == EDITORIAL_POST_SCHEDULED_STATE);
+}
+
+bool pub_follow_left_unchanged(const pub_follow_left *item) {
+    const publications_record *record = item->record;
+    if (record->state != EDITORIAL_PUB_FAILED_STATE || record->due_utc != 0) return false;
+    if (!is_approved(item->entry) || item->entry->revision != record->revision) return false;
+    return pub_follow_change_refused(item->facts.follow, record->pub_id, record->channel);
+}
+
+bool pub_follow_left_unnumbered(const pub_follow_left *item) {
+    const publications_record *record = item->record;
+    if (record->state != EDITORIAL_PUB_LIVE_STATE || record->mode != EDITORIAL_MODE_API || record->remote_id_bytes != 0) return false;
+    return pub_follow_mark_for(item->facts.follow, record->pub_id, record->channel) == NULL;
+}
+
+bool pub_follow_left_spares_new(const pub_follow_left *item) { return is_approved(item->entry) || newer_is_out(item); }
+
+bool pub_follow_left_of_post(const publications_record *record, const posts_entry *entry) {
+    return record != NULL && record->state == EDITORIAL_PUB_LIVE_STATE &&
+           memcmp(record->post_id, entry->post_id, EDITORIAL_ID_BYTES) == 0;
+}
+
+bool pub_follow_left_not_asked(const pub_follow_facts *facts, const publications_record *record) {
+    const pub_follow_action *action = pub_follow_action_for(facts->follow, record->pub_id, record->channel);
+    if (pub_follow_mark_for(facts->follow, record->pub_id, record->channel) != NULL) return false;
+    return action == NULL || action->operation != EDITORIAL_FOLLOW_OP_DELETE;
+}

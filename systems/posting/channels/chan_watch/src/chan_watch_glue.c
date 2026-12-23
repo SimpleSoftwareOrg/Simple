@@ -226,6 +226,8 @@ static const ev_entry *const chan_watch_slots[] = {
 static const ev_emit chan_watch_tick_emits[] = {
     {.kind = CHANNELS_WATCH_STARTED, .most = CHAN_WATCH_MAX_PER_TICK, .entry = &channels_watch_started_entry},
     {.kind = CHANNELS_OUTCALL_WANT, .most = CHAN_WATCH_MAX_PER_TICK, .entry = &outcall_want_entry},
+    {.kind = CHANNELS_GONE, .most = CHAN_WATCH_MAX_PER_TICK, .entry = &channels_gone_entry},
+    {.kind = CHANNELS_ALERT, .most = CHAN_WATCH_MAX_PER_TICK, .entry = &channels_alert_entry},
     {.kind = CHANNELS_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
@@ -243,7 +245,7 @@ static const ev_emit chan_watch_wake_emits[] = {
 
 static const ev_handler chan_watch_handlers[] = {
     {.kind = CHANNELS_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
-     .handle = chan_watch_thunk_clock_tick, .emits = chan_watch_tick_emits, .emit_count = 3},
+     .handle = chan_watch_thunk_clock_tick, .emits = chan_watch_tick_emits, .emit_count = 5},
     {.kind = CHANNELS_OUTCALL_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,
      .handle = chan_watch_thunk_outcall_done, .emits = chan_watch_done_emits, .emit_count = 5},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
@@ -323,6 +325,7 @@ static const ev_selector chan_watch_selectors[] = {
 static const ev_read chan_watch_reads[] = {
     {.selector = "channels.watch", .bytes = sizeof(chan_watch_book)},
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
+    {.selector = "channels.sync", .bytes = sizeof(chan_sync_book)},
 };
 
 const ev_module chan_watch_module = {
@@ -330,7 +333,7 @@ const ev_module chan_watch_module = {
     .handlers = chan_watch_handlers,
     .handler_count = sizeof chan_watch_handlers / sizeof chan_watch_handlers[0],
     .reads = chan_watch_reads,
-    .read_count = 2,
+    .read_count = 3,
     .selectors = chan_watch_selectors,
     .selector_count = 1,
     .slots = chan_watch_slots,
@@ -338,6 +341,10 @@ const ev_module chan_watch_module = {
     .state_bytes = sizeof(chan_watch_state),
     .scratch_bytes = CHAN_WATCH_SCRATCH_BYTES,
 };
+
+const chan_sync_book *chan_watch_read_sync(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(chan_sync_book));
+}
 
 const chan_watch_book *chan_watch_read_book(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(chan_watch_book));

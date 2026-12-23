@@ -5,9 +5,11 @@ c_library(
     srcs = [
         "src/disk_words.c",
         "src/disk_words_fmt.c",
+        "src/disk_words_lines.c",
     ],
     headers = [
         "disk_words.h",
+        "disk_words_lines.h",
         "src/disk_words_internal.h",
     ],
     deps = [

@@ -1,6 +1,7 @@
 #include "systems/posting/editorial/failed_words/failed_words.h"
 
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/post_moves/post_moves.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
 void failed_words_why(posting_view_buf *buf, const failed_words_case *item) {
@@ -22,10 +23,14 @@ lost_words_step failed_words_next(const posting_content_state *content, const ui
     static const lost_words_step again = {
         .action = "withdraw", .todo = "look at it with show, then withdraw it, call edit, approve it and schedule it again; or only withdraw it"};
     static const lost_words_step compose = {.action = "withdraw", .todo = "withdraw it; to post it all the same, write it with compose"};
+    static const lost_words_step again_online = {
+        .action = "withdraw", .todo = "look at it with show, then withdraw it, which takes back the post that is online, call edit, approve it and"
+                                      " schedule it again"};
     const lost_words_step settle = lost_words_settle(content, post_id);
     posting_content_approval found;
     if (settle.pub_id != NULL) return settle;
     if (post_state != EDITORIAL_POST_SCHEDULED_STATE) return lost_words_next(content, post_id, post_state);
     if (!posting_content_approval_of(content, post_id, &found)) return again;
+    if (post_moves_is_online(&found)) return again_online;
     return found.route_why == POSTING_APPROVAL_NO_ROUTE ? compose : again;
 }

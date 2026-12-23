@@ -19,9 +19,11 @@ static int64_t start_online(const posting_alerts_state *state, const editorial_p
 
 static void note_text_online(posting_alerts_state *state, const editorial_pub_attention *event) {
     const posting_plan *plan = posting_plans_of(&state->plans, event->post_id);
+    const posting_alert_link *sent = posting_alerts_link_find(state, POSTING_ALERT_LINK_PUB, event->pub_id);
     if (plan == NULL || is_planned_send(plan, event)) return;
     if (posting_alerts_record_of(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id) != NULL) return;
-    posting_plans_note_online(&state->plans, event->post_id);
+    if (sent == NULL) posting_plans_note_online(&state->plans, event->post_id);
+    else posting_plans_note_sent(&state->plans, event->post_id, sent->sent_from);
 }
 
 static uint8_t attention_reason(uint8_t reason) {

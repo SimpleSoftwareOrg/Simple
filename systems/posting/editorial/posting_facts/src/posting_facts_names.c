@@ -46,12 +46,15 @@ int64_t posting_names_rank(const posting_view_facts *facts, const posts_entry *e
     span.start_utc = names_start_utc(facts, entry);
     event = posting_lines_event(facts->content, entry->event_id);
     span.end_utc = event != NULL && event->has_core != 0 ? event->end_utc : span.start_utc;
+    if (posting_phase_never_starts(entry->event_id)) span.end_utc = INT64_MAX;
     return posting_order_rank(span, now_utc);
 }
 
 uint8_t posting_names_phase(const posting_view_facts *facts, const posts_entry *entry) {
     const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);
-    if (event == NULL || event->has_core == 0) return posting_phase_of(entry->event_start_utc, 0, facts->now_utc);
+    if (event == NULL || event->has_core == 0) {
+        return posting_phase_of(posting_phase_start_of(entry->event_id, entry->event_start_utc), 0, facts->now_utc);
+    }
     return posting_phase_of(event->start_utc, event->end_utc, facts->now_utc);
 }
 

@@ -11,6 +11,8 @@ static posting_content_approval online_found;
 static posting_content_view online_view;
 static _Alignas(8) unsigned char online_room[512];
 static const uint8_t online_post[EDITORIAL_ID_BYTES] = {9};
+static const uint8_t online_event[CALENDAR_ID_BYTES] = {7};
+static bool online_has_event;
 
 static void online_fold(uint16_t kind, const void *payload, uint32_t len) {
     const ev_selector *selector = &posting_content_module.selectors[0];
@@ -24,7 +26,8 @@ static void online_draft(uint32_t revision, uint8_t pictures) {
     editorial_post_drafted fact = {.event_start_utc = ONLINE_START, .revision = revision, .text_bytes = 4, .channel = ONLINE_CHANNEL,
                                    .brand = 1, .image_count = pictures, .lang = {'e', 'n'}, .origin = 1, .images = "square"};
     memcpy(fact.post_id, online_post, sizeof fact.post_id);
-    posting_approval_mark_no_event(fact.event_id);
+    if (online_has_event) memcpy(fact.event_id, online_event, sizeof fact.event_id);
+    else posting_approval_mark_no_event(fact.event_id);
     memcpy(online_room, &fact, sizeof fact);
     memcpy(online_room + sizeof fact, "Text", 4);
     online_fold(EDITORIAL_POST_DRAFTED, online_room, (uint32_t)(sizeof fact + 4u));
@@ -43,6 +46,7 @@ static void online_publish(uint8_t number, uint32_t revision) {
 }
 
 static void online_open(uint16_t flags, uint8_t pictures) {
+    online_has_event = false;
     memset(&online_state, 0, sizeof online_state);
     online_state.channels[ONLINE_CHANNEL - 1] = (posting_content_channel){.has_desc = 1, .desc = {.service = 1, .flags = flags, .image_max = 1}};
     online_draft(1, pictures);
@@ -226,8 +230,20 @@ static bool online_at(int64_t now_utc) {
     return online_look();
 }
 
+static void t_a_correction_without_an_event_goes_out_at_any_later_time(ctest_t *test) {
+    online_open(EDITORIAL_CHAN_CAN_EDIT, 0);
+    online_draft(2, 0);
+    CHECK(test, posting_content_kit_approve(&online_state, online_post) && online_at(ONLINE_START + 2 * POSTING_PHASE_UNKNOWN_END_S));
+    CHECK_EQ_U64(test, online_found.phase, POSTING_PHASE_AHEAD);
+    CHECK_EQ_U64(test, online_found.edit_why, POSTING_APPROVAL_OK);
+}
+
 static void t_a_correction_goes_out_until_the_event_is_over(ctest_t *test) {
     online_open(EDITORIAL_CHAN_CAN_EDIT, 0);
+    online_has_event = true;
+    CHECK(test, posting_content_kit_event(&online_state, online_event, ONLINE_START));
+    CHECK(test, posting_content_kit_rule(&online_state, ONLINE_CHANNEL, "en"));
+    online_draft(1, 0);
     online_draft(2, 0);
     CHECK(test, online_at(ONLINE_START - 1));
     CHECK_EQ_U64(test, online_found.phase, POSTING_PHASE_AHEAD);
@@ -246,6 +262,7 @@ static void t_a_correction_goes_out_until_the_event_is_over(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_content_live",
+            {"a_correction_without_an_event_goes_out_at_any_later_time", t_a_correction_without_an_event_goes_out_at_any_later_time},
             {"a_correction_goes_out_until_the_event_is_over", t_a_correction_goes_out_until_the_event_is_over},
             {"only_a_find_by_the_system_opens_a_closed_message_again", t_only_a_find_by_the_system_opens_a_closed_message_again},
             {"only_a_channel_that_can_edit_asks_for_the_number", t_only_a_channel_that_can_edit_asks_for_the_number},

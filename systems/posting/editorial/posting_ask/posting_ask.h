@@ -13,6 +13,7 @@
 #include "systems/posting/editorial/posting_rights/posting_rights.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/sent_words/sent_words.h"
 #include "systems/posting/shared/posting_desk_json/posting_desk_json.h"
 
 enum {
@@ -35,6 +36,7 @@ typedef struct posting_ask_scratch {
     unsigned char edit_buf[EDITORIAL_DRAFT_WANTED_BYTES + EDITORIAL_TEXT_MAX];
     char answer_tail[EDITORIAL_POSTING_TAIL_MAX];
     posting_content_approval approval;
+    sent_words_event event;
     char note_buf[EDITORIAL_NOTE_MAX];
     char desk_work[POSTING_DESK_JSON_TEXT_MAX];
     posting_desk_json_ticket desk_tickets[POSTING_DESK_JSON_TICKETS_MAX];

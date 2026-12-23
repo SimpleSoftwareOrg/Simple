@@ -71,6 +71,13 @@ static void add_rows(const char *pattern, const char *list) {
     for (const char *row = after(page, core_buf_cstr(&mark)); row != NULL; row = after(row, core_buf_cstr(&mark))) add_name(pattern, row);
 }
 
+static const char *label_text(const char *child) {
+    static const char bound[] = "\",\"component\":\"Text\",\"text\":{\"@path\":\"/stop\"";
+    const char *fixed = part_of(child, "\",\"component\":\"Text\",\"text\":\"");
+    if (fixed != NULL || part_of(child, bound) == NULL) return fixed;
+    return after(page, "\"stop\":\"");
+}
+
 static void add_issues(const char *pattern) {
     static const char start[] = "{\"id\":\"";
     const char *row = after(page, "\"issues\":[");
@@ -90,10 +97,11 @@ static void add_button(const char *node_id, const char *child) {
     const char *rest = child + strcspn(child, "\"");
     bool named = strncmp(rest, given, sizeof given - 1u) == 0;
     copy_until(label, child, "\"");
-    copy_until(pattern, named ? rest + sizeof given - 1u : part_of(label, "\",\"component\":\"Text\",\"text\":\""), "\"");
+    copy_until(pattern, named ? rest + sizeof given - 1u : label_text(label), "\"");
     if (strncmp(node_id, "patch_", strlen("patch_")) == 0) return;
     if (strncmp(node_id, "issue_", strlen("issue_")) == 0) add_issues(pattern);
     else if (strncmp(node_id, earlier, sizeof earlier - 1u) == 0) add_rows(pattern, list);
+    else if (strncmp(node_id, "other_", strlen("other_")) == 0) add_rows("Stop run ${id}", "stop");
     else add_name(pattern, "");
 }
 
@@ -152,7 +160,21 @@ static void t_the_buttons_of_the_card_keep_plain_names(ctest_t *test) {
     for (size_t index = 0; index < sizeof want / sizeof want[0]; index++) CHECK_EQ_U64(test, times(want[index]), 1u);
 }
 
+static void t_two_working_runs_have_two_stop_names(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_RUNNING);
+    look_kit_ledger.rows[1] = *row;
+    look_kit_ledger.rows[0].run_id = OLDER_RUN;
+    look_kit_ledger.used = 2;
+    look_kit_ledger.limit = RUN_RUNS_MAX;
+    CHECK(test, emit_page());
+    read_names();
+    CHECK_EQ_U64(test, times("Stop run 995"), 1u);
+    CHECK_EQ_U64(test, times("Stop run 1000"), 1u);
+    CHECK_EQ_U64(test, times("Stop"), 0u);
+}
+
 CTEST_SUITE("run_names",
             {"every_button_has_a_name_of_its_own", t_every_button_has_a_name_of_its_own},
             {"a_button_in_a_row_says_its_number", t_a_button_in_a_row_says_its_number},
-            {"the_buttons_of_the_card_keep_plain_names", t_the_buttons_of_the_card_keep_plain_names})
+            {"the_buttons_of_the_card_keep_plain_names", t_the_buttons_of_the_card_keep_plain_names},
+            {"two_working_runs_have_two_stop_names", t_two_working_runs_have_two_stop_names})

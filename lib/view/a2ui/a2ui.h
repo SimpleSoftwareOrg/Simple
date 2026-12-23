@@ -30,7 +30,8 @@ typedef enum a2ui_view_rc_t {
     A2UI_VIEW_DEPTH,
     A2UI_VIEW_OVERFLOW,
     A2UI_VIEW_BAD_PATH,
-    A2UI_VIEW_MIXED_CONTAINER
+    A2UI_VIEW_MIXED_CONTAINER,
+    A2UI_VIEW_SECRET_FIELD
 } a2ui_view_rc_t;
 
 typedef struct a2ui_view_prop_t {

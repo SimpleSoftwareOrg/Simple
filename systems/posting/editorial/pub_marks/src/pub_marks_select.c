@@ -32,3 +32,8 @@ bool pub_marks_gone_utc(const pub_marks_state *state, const uint8_t pub_id[EDITO
     if (out_utc != NULL) *out_utc = record->gone_utc;
     return true;
 }
+
+bool pub_marks_service_has_no(const pub_marks_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel) {
+    const pub_marks_record *record = pub_marks_find(state, pub_id, channel);
+    return record != NULL && record->is_certain != 0;
+}

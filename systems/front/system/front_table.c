@@ -414,7 +414,7 @@ const declare_action front_actions[FRONT_ACTIONS] = {
     {.family = "posting", .name = "manual_list", .tool = "posting_manual_list",
      .summary = "List waiting manual posting packs oldest first without post text."},
     {.family = "posting", .name = "manual_pack", .tool = "posting_manual_pack",
-     .summary = "Show one manual pack with text by blob reference, images, checklist and due time."},
+     .summary = "Show one manual pack with its text, character limits, images, checklist and due time."},
     {.family = "posting", .name = "manual_posted", .tool = "posting_manual_posted",
      .summary = "Record the live HTTPS address of a manually posted publication."},
     {.family = "posting", .name = "manual_skip", .tool = "posting_manual_skip",

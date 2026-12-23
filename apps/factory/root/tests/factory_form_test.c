@@ -16,7 +16,7 @@
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 #include "systems/factory_work/run/run_parts/run_parts.h"
 
-enum { OPEN_AT = 10, PRESS_AT = 300, END_AT = 1200, RUN_MS = 2000, PRESS_BYTES = 1024 };
+enum { OPEN_AT = 10, PRESS_AT = 300, END_AT = 1200, RUN_MS = 2000, PRESS_BYTES = 1024, NEXT_PRESS = 100 };
 
 typedef struct form_field {
     const char *path;
@@ -38,13 +38,30 @@ static ui_tap tap;
 static const ui_tap_world world = {.host = &sim_host, .twin = &twin};
 static char press_room[PRESS_BYTES];
 
-static bool start_factory(void) {
+static bool set_up_factory(void) {
     hostsim_config given = {.root = &factory_root_config};
     if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given)) return false;
     hostsim_unix_init_clock(&twin, &sim_host.clock);
     factory_stream_use(hostsim_unix_table(), &twin);
     if (!procs_twin_use(&procs_world, &sim_host.clock)) return false;
-    return hostsim_serve_keys(&sim_host) == 1 && hostsim_start(&sim_host) == HOSTSIM_RUNNING;
+    return hostsim_serve_keys(&sim_host) == 1;
+}
+
+static bool start_two(void) {
+    static char settings[PRESS_BYTES];
+    ports_kfs_t files;
+    core_buf_t lines;
+    if (!set_up_factory()) return false;
+    files = simfs_port(&sim_host.secret_fs);
+    (void)core_buf_init(&lines, settings, sizeof settings);
+    core_buf_put_str(&lines, core_str_from_cstr(sim_host.credentials));
+    core_buf_put_str(&lines, core_str_from_cstr("FACTORY_RUNS_AT_ONCE=2\n"));
+    if (files.ops->replace(files.ctx, core_str_from_cstr("credentials"), settings, core_buf_len(&lines), 0600) != PORTS_KFS_OK) return false;
+    return hostsim_start(&sim_host) == HOSTSIM_RUNNING;
+}
+
+static bool start_factory(void) {
+    return set_up_factory() && hostsim_start(&sim_host) == HOSTSIM_RUNNING;
 }
 
 static core_str_t action_of(const char *button) {
@@ -117,6 +134,37 @@ static bool started_with(uint32_t issue, uint32_t wall_limit_ms, uint16_t step_l
     return row->issue == issue && row->wall_limit_ms == wall_limit_ms && row->step_limit == step_limit;
 }
 
+static bool pressed_at_once(const char *first, const char *then, const form_field *fields) {
+    static char kept[PRESS_BYTES];
+    uint64_t now = hostsim_now(&sim_host);
+    core_str_t press = press_of(first, fields);
+    uint32_t client = hostsim_unix_client_at(&twin, now + OPEN_AT, NULL, 0);
+    memcpy(kept, press.ptr, press.len);
+    (void)hostsim_unix_client_more(&twin, client, now + PRESS_AT, (hostsim_unix_span){kept, (uint32_t)press.len});
+    press = press_of(then, fields);
+    (void)hostsim_unix_client_more(&twin, client, now + PRESS_AT + NEXT_PRESS, (hostsim_unix_span){press.ptr, (uint32_t)press.len});
+    (void)hostsim_unix_client_end(&twin, client, now + END_AT);
+    ui_tap_open(&tap, client);
+    return ui_tap_run(&world, &tap, 1, RUN_MS);
+}
+
+static void t_start_in_the_list_is_held_right_after_the_card_changed(ctest_t *test) {
+    static const form_field fields[FORM_FIELDS] = {{"/issue", "576"}, {"/minutes", ""}, {"/steps", ""}, {"id", "577"}};
+    CHECK(test, start_two());
+    CHECK(test, pressed_at_once("run_start", "issue_start", fields));
+    CHECK(test, started_with(576u, 3600000u, 150u));
+    CHECK(test, core_str_find(ui_tap_text(&tap), core_str_from_cstr("the page had just changed. Press again")) != CORE_NPOS);
+    CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
+}
+
+static void t_start_in_the_form_is_not_held_after_the_card_changed(ctest_t *test) {
+    static const form_field fields[FORM_FIELDS] = {{"/issue", "577"}, {"/minutes", ""}, {"/steps", ""}, {"id", "576"}};
+    CHECK(test, start_two());
+    CHECK(test, pressed_at_once("issue_start", "run_start", fields));
+    CHECK(test, started_with(577u, 3600000u, 150u));
+    CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
+}
+
 static void t_start_in_the_list_takes_the_limits_of_the_form(ctest_t *test) {
     static const form_field fields[FORM_FIELDS] = {{"/issue", "999"}, {"/minutes", "30"}, {"/steps", "200"}, {"id", "576"}};
     CHECK(test, start_factory());
@@ -155,6 +203,8 @@ static void t_a_limit_over_the_most_starts_nothing(ctest_t *test) {
 }
 
 CTEST_SUITE("factory_form",
+            {"start_in_the_list_is_held_right_after_the_card_changed", t_start_in_the_list_is_held_right_after_the_card_changed},
+            {"start_in_the_form_is_not_held_after_the_card_changed", t_start_in_the_form_is_not_held_after_the_card_changed},
             {"start_in_the_list_takes_the_limits_of_the_form", t_start_in_the_list_takes_the_limits_of_the_form},
             {"start_in_the_form_takes_its_limits", t_start_in_the_form_takes_its_limits},
             {"empty_fields_give_the_defaults_the_form_names", t_empty_fields_give_the_defaults_the_form_names},
