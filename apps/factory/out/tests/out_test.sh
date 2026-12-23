@@ -280,6 +280,18 @@ sleep 1
 check "3,000 refused requests on one connection: 1,200 lines" 1200 "$(lines_of "403 not listed $sum")"
 check "700 connections at once: 600 are taken" 599 "$(($(lines_of unread) - unread))"
 stop "$out"
+way_out --requests 100000
+lines="$(grep -c "^refused 403 not listed $sum [0-9]*$" "$log")"
+clients=()
+for _ in $(seq 8); do
+  python3 -I "$here/tests/flood.py" "$dir/box" "$sign" 5000 0 &
+  clients+=($!)
+done
+wait "${clients[@]}"
+settled
+check "8 clients at once, 40,000 requests: every line is there, whole" 40000 \
+  "$(($(grep -c "^refused 403 not listed $sum [0-9]*$" "$log") - lines))"
+stop "$out"
 child_of() {
   local list
   list="$(cat "/proc/$1/task/$1/children")"

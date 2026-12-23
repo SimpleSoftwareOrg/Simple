@@ -46,13 +46,20 @@ agent can ask it too.
 
 `DIR/private/requests.log` is the list of requests, and the only record of what left a container. It goes on over restarts, a hard kill included.
 HAProxy writes it through `cat`: given the file itself, HAProxy switches off that lines are added at its end, and a restart then writes over the
-beginning. A start moves a log of over 32 MiB aside to `requests.log.old` and replaces the one that was there; nothing
-else trims it. Between two starts it grows by at most PER_HOUR passed requests, PER_HOUR + 200 refused ones and 36,000 broken connections in an hour,
-about 4 MB, and by far less in use. The limits are there because an agent that asked without pause wrote 3.4 MB in a second, and lines were lost on the way:
+beginning. HAProxy runs with one thread: with several, a line is dropped without a word when two of them write at once (measured: about 25 of 20,000).
 
+A start moves a log of over 32 MiB aside to `requests.log.old` and replaces the one that was there; nothing else trims it. Between two starts it grows
+by at most PER_HOUR passed requests, PER_HOUR + 200 refused ones and 36,000 broken connections in an hour, about 4 MB, and by far less in use. The
+limits are there because an agent that asked without pause wrote 3.4 MB in a second, which fills a disk:
+
+- **What the log promises:** a line for every request that passed, as long as its writer keeps up. HAProxy never waits for it: with the writer held
+  up, requests are answered and lines are dropped once the pipe (64 KiB, about 1,400 lines) is full. The limits below let less than that through in an
+  hour of refused requests, so only a writer that stands still for long, on a stuck disk for example, loses lines. HAProxy counts them
+  (`DroppedLogs`); nobody reads that number yet, so such a gap is not reported.
 - **When the log cannot be written** (a full disk, or `cat` is ended), the way out ends too, and whatever started it starts it again. What remains: the request
   whose line did not fit may have passed.
-- **Refused requests** are logged until PER_HOUR + 200 requests were asked in the last hour. Requests that pass are always logged.
+- **Refused requests** are logged until PER_HOUR + 200 requests were asked in the last hour. This limit never leaves out a request that
+  passed.
 - **New connections:** 600 in a minute, over all runs. The next ones are closed without a line until the minute is quieter; a start in that time can end with
   "its way out does not answer".
 

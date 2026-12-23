@@ -68,6 +68,7 @@ outside() {
   cat << C
 global
   maxconn 200
+  nbthread 1
   hard-stop-after 10s
 defaults
   mode http
