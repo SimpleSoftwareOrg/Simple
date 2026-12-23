@@ -69,6 +69,13 @@ typedef struct pproc_sys_t {
 
 extern const pproc_sys_t pproc_sys_libc;
 
+typedef struct pproc_signals_t {
+    int64_t (*block_end)(void *ctx);
+    int64_t (*next_end)(void *ctx);
+} pproc_signals_t;
+
+extern const pproc_signals_t pproc_signals_libc;
+
 enum { PPROC_TAG_VALUE_MAX = 48 };
 
 typedef struct pproc_found_t {

@@ -119,6 +119,9 @@ system headers and libc types, with the raw `syscall` only for `close_range` and
 `-ENOSYS`/`-EINVAL` from `pidfd_open` and exit uses `wait4(WNOHANG)`. 64-bit ids and descriptors reach libc
 through `pproc_int32_of`, which refuses values outside ±(2³¹−1) with `-EINVAL`.
 
+`pproc_signals_libc` (`os/signals.c`) is for a program that passes SIGTERM and SIGINT on: `block_end` blocks
+both, `next_end` gives the number of one that waits, 0 when none waits, or a negative errno. It never sleeps.
+
 ## Tests
 
 Scripted tests on the `tests/kit.c` seam (`pproc_kit_sys`) cover init and every seam failure path, failed

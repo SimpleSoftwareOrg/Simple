@@ -9,7 +9,7 @@ static char cnt_text[FOUT_SUMMARY_MAX];
 
 static void cnt_feed_all(const char *data, size_t len) {
     fout_count_reset(&cnt_summary);
-    out_count(&cnt_summary, (const unsigned char *)data, len);
+    fout_count_feed(&cnt_summary, (const unsigned char *)data, len);
     fout_count_finish(&cnt_summary);
 }
 
@@ -44,8 +44,8 @@ static void cnt_cut_everywhere(ctest_t *test) {
     size_t total = sizeof log_text - 1u;
     for (size_t cut = 0; cut <= total; cut++) {
         fout_count_reset(&cnt_summary);
-        out_count(&cnt_summary, (const unsigned char *)log_text, cut);
-        out_count(&cnt_summary, (const unsigned char *)log_text + cut, total - cut);
+        fout_count_feed(&cnt_summary, (const unsigned char *)log_text, cut);
+        fout_count_feed(&cnt_summary, (const unsigned char *)log_text + cut, total - cut);
         fout_count_finish(&cnt_summary);
         size_t part_len = fout_count_format(&cnt_summary, cnt_text, sizeof cnt_text);
         CHECK_EQ_U64(test, part_len, whole_len);
@@ -96,9 +96,9 @@ static void cnt_broken_lines(ctest_t *test) {
     memset(long_line, 'x', 260u);
     long_line[260] = '\n';
     fout_count_reset(&cnt_summary);
-    out_count(&cnt_summary, (const unsigned char *)long_line, 261u);
-    out_count(&cnt_summary, (const unsigned char *)bad_low, sizeof bad_low - 1u);
-    out_count(&cnt_summary, (const unsigned char *)bad_high, sizeof bad_high - 1u);
+    fout_count_feed(&cnt_summary, (const unsigned char *)long_line, 261u);
+    fout_count_feed(&cnt_summary, (const unsigned char *)bad_low, sizeof bad_low - 1u);
+    fout_count_feed(&cnt_summary, (const unsigned char *)bad_high, sizeof bad_high - 1u);
     fout_count_finish(&cnt_summary);
     size_t len = fout_count_format(&cnt_summary, cnt_text, sizeof cnt_text);
     CHECK(test, len > 0u);

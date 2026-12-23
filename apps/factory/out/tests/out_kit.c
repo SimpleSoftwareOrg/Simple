@@ -147,8 +147,12 @@ static int64_t kp_read(void *ctx, int32_t desc, void *buf, size_t cap) {
         kit_global.read_eintr_once--;
         return -EINTR;
     }
+    if (kit_global.log_endless) {
+        memset(buf, '\n', cap);
+        return (int64_t)cap;
+    }
     if (kit_global.log_pos >= kit_global.log_len) {
-        return 0;
+        return kit_global.log_read_rc;
     }
     size_t left = kit_global.log_len - kit_global.log_pos;
     size_t take = left < cap ? left : cap;
@@ -175,6 +179,9 @@ static int64_t kp_open(void *ctx, const char *path, int32_t flags, int32_t mode)
     kit_rec(KIT_STEP_OPEN, path != NULL && strcmp(path, "/dev/null") == 0 ? 1 : 2, 0);
     if (path != NULL && strcmp(path, "/dev/null") == 0) {
         return 5;
+    }
+    if (kit_global.log_open_rc < 0) {
+        return kit_global.log_open_rc;
     }
     if (!kit_global.log_exists) {
         return -ENOENT;
@@ -429,4 +436,4 @@ static int64_t ks_poll(void *ctx) {
     return 0;
 }
 
-const out_sys_t kit_sig_sys = {ks_block, ks_poll};
+const pproc_signals_t kit_sig_sys = {ks_block, ks_poll};

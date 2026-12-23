@@ -27,13 +27,6 @@ enum {
     FOUT_BYTE_MAX = 126
 };
 
-typedef struct out_sys_t {
-    int64_t (*block_signals)(void *ctx);
-    int64_t (*poll_signal)(void *ctx);
-} out_sys_t;
-
-extern const out_sys_t fout_sys_libc;
-
 typedef struct fout_options_t {
     char *socket_path;
     char *hosts_path;
@@ -57,6 +50,7 @@ typedef struct fout_summary_t {
     uint64_t unreadable;
     uint32_t pair_count;
     bool no_log_file;
+    bool log_partial;
     bool line_bad;
     size_t line_len;
     char line_buf[FOUT_LINE_MAX];
@@ -68,7 +62,7 @@ typedef struct fout_world_t {
     void *proc_ctx;
     const punix_sys_t *unix_sys;
     void *unix_ctx;
-    const out_sys_t *sig;
+    const pproc_signals_t *sig;
     void *sig_ctx;
     char *const *envp;
 } fout_world_t;
@@ -92,7 +86,7 @@ typedef struct fout_state_t {
 
 bool fout_options_read(int32_t argc, char *const *argv, fout_options_t *out);
 void fout_count_reset(fout_summary_t *summary);
-void out_count(fout_summary_t *summary, const unsigned char *data, size_t len);
+void fout_count_feed(fout_summary_t *summary, const unsigned char *data, size_t len);
 void fout_count_finish(fout_summary_t *summary);
 size_t fout_count_format(const fout_summary_t *summary, char *out, size_t cap);
 void fout_count_read_file(const pproc_sys_t *proc, void *proc_ctx, const char *path, fout_summary_t *summary);

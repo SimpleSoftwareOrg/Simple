@@ -82,6 +82,9 @@ typedef struct kit_env_t {
     int64_t unlink_eintr_once;
     bool fork_run_child;
     bool log_exists;
+    int64_t log_open_rc;
+    int64_t log_read_rc;
+    bool log_endless;
     bool log_opened;
     const char *log_data;
     size_t log_len;
@@ -108,7 +111,7 @@ typedef struct kit_env_t {
 extern kit_env_t kit_global;
 extern const pproc_sys_t kit_proc_sys;
 extern const punix_sys_t kit_unix_sys;
-extern const out_sys_t kit_sig_sys;
+extern const pproc_signals_t kit_sig_sys;
 
 void kit_reset(void);
 void kit_world(fout_world_t *world);

@@ -171,6 +171,41 @@ static void loop_accept_errors_and_eintr(ctest_t *test) {
     CHECK(test, strstr(kit_global.stderr_buf, "network: no connection was asked for\n") != NULL);
 }
 
+static void loop_lost_program_is_no_success(ctest_t *test) {
+    loop_setup();
+    kit_push_fork(200);
+    kit_push_wait(-ECHILD, 0);
+    CHECK_EQ_I64(test, fout_run(&loop_state, &loop_world, &loop_opts), FOUT_EXIT_FAIL);
+    CHECK(test, strstr(kit_global.stderr_buf, "factory-out: cannot wait for program\n") != NULL);
+    CHECK(test, kit_global.unlinked);
+}
+
+static void loop_run_with_log(void) {
+    kit_push_fork(200);
+    kit_push_wait(200, 0);
+    (void)fout_run(&loop_state, &loop_world, &loop_opts);
+}
+
+static void loop_log_not_read_whole(ctest_t *test) {
+    static const char partial[] = "network: the log was not read to its end\n";
+    loop_setup();
+    loop_run_with_log();
+    CHECK(test, strstr(kit_global.stderr_buf, partial) == NULL);
+    loop_setup();
+    kit_global.log_open_rc = -EACCES;
+    loop_run_with_log();
+    CHECK(test, strstr(kit_global.stderr_buf, partial) != NULL);
+    CHECK(test, strstr(kit_global.stderr_buf, "no connection") == NULL);
+    loop_setup();
+    kit_global.log_read_rc = -EIO;
+    loop_run_with_log();
+    CHECK(test, strstr(kit_global.stderr_buf, partial) != NULL);
+    loop_setup();
+    kit_global.log_endless = true;
+    loop_run_with_log();
+    CHECK(test, strstr(kit_global.stderr_buf, partial) != NULL);
+}
+
 static void loop_listen_failure(ctest_t *test) {
     loop_setup();
     kit_global.listen_rc = -EACCES;
@@ -189,4 +224,6 @@ CTEST_SUITE("out_loop",
     {"forward_term_once_and_kill_proxy", loop_forward_term_once_and_kill_proxy},
     {"fork_fail_program_and_conn", loop_fork_fail_program_and_conn},
     {"accept_errors_and_eintr", loop_accept_errors_and_eintr},
+    {"lost_program_is_no_success", loop_lost_program_is_no_success},
+    {"log_not_read_whole", loop_log_not_read_whole},
     {"listen_failure", loop_listen_failure})

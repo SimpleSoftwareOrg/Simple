@@ -28,7 +28,7 @@ static size_t fz_step(const uint8_t *data, size_t size, size_t pos) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fout_count_reset(&fz_whole);
-    out_count(&fz_whole, data, size);
+    fout_count_feed(&fz_whole, data, size);
     fout_count_finish(&fz_whole);
     size_t whole_len = fout_count_format(&fz_whole, fz_whole_out, sizeof fz_whole_out);
     fz_require(whole_len > 0u && whole_len < sizeof fz_whole_out);
@@ -38,7 +38,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t pos = 0;
     while (pos < size) {
         size_t part = fz_step(data, size, pos);
-        out_count(&fz_parts, data + pos, part);
+        fout_count_feed(&fz_parts, data + pos, part);
         pos += part;
     }
     fout_count_finish(&fz_parts);

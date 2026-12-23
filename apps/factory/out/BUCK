@@ -6,8 +6,8 @@ c_library(
         "src/out_child.c",
         "src/out_count.c",
         "src/out_loop.c",
+        "src/out_main.c",
         "src/out_options.c",
-        "src/out_sys.c",
     ],
     headers = [
         "factory_out.h",

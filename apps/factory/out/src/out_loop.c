@@ -9,6 +9,7 @@ static const char fout_busy_reply[] =
     "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
 static const char fout_err_listen[] = "factory-out: cannot listen on socket\n";
 static const char fout_err_start[] = "factory-out: cannot start program\n";
+static const char fout_err_lost[] = "factory-out: cannot wait for program\n";
 static const char fout_err_sig[] = "factory-out: cannot block signals\n";
 static char fout_summary_text[FOUT_SUMMARY_MAX];
 
@@ -82,7 +83,7 @@ static bool fout_start_listen(fout_state_t *state) {
 static int64_t fout_block_signals(const fout_state_t *state) {
     int64_t res;
     do {
-        res = state->world->sig->block_signals(state->world->sig_ctx);
+        res = state->world->sig->block_end(state->world->sig_ctx);
     } while (res == -(int64_t)EINTR);
     return res;
 }
@@ -119,7 +120,7 @@ static void fout_remove_proxy(fout_state_t *state, int64_t pid) {
 
 static void fout_poll_signals(fout_state_t *state) {
     while (true) {
-        int64_t sig = state->world->sig->poll_signal(state->world->sig_ctx);
+        int64_t sig = state->world->sig->next_end(state->world->sig_ctx);
         if (sig == -(int64_t)EINTR) {
             continue;
         }
@@ -231,16 +232,17 @@ static int64_t fout_shutdown(fout_state_t *state) {
     if (len > 0u) {
         (void)fout_write_all(state->world, 2, fout_summary_text, len);
     }
+    if (!state->program_exited) {
+        (void)fout_write_all(state->world, 2, fout_err_lost, strlen(fout_err_lost));
+        return FOUT_EXIT_FAIL;
+    }
     return fout_decode_exit(state->program_status);
 }
 
 static void fout_main_loop(fout_state_t *state) {
     while (!state->program_exited) {
         fout_poll_signals(state);
-        if (!fout_reap(state, false) && !state->program_exited) {
-            break;
-        }
-        if (state->program_exited) {
+        if (!fout_reap(state, false) || state->program_exited) {
             break;
         }
         int watch_fd = state->listener.lfd;

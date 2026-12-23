@@ -121,7 +121,7 @@ static void fout_feed_byte(fout_summary_t *summary, unsigned char byte) {
     summary->line_len += 1u;
 }
 
-void out_count(fout_summary_t *summary, const unsigned char *data, size_t len) {
+void fout_count_feed(fout_summary_t *summary, const unsigned char *data, size_t len) {
     for (size_t idx = 0; idx < len; idx++) {
         fout_feed_byte(summary, data[idx]);
     }
@@ -189,6 +189,9 @@ static void fout_format_tail(fout_writer_t *writer, const fout_summary_t *summar
         fout_put_u64(writer, summary->unreadable);
         fout_put_cstr(writer, " lines not readable\n");
     }
+    if (summary->log_partial) {
+        fout_put_cstr(writer, "network: the log was not read to its end\n");
+    }
 }
 
 static void fout_format_body(fout_writer_t *writer, const fout_summary_t *summary) {
@@ -235,11 +238,13 @@ static void fout_stream_log(const pproc_sys_t *proc, void *proc_ctx, int32_t des
             continue;
         }
         if (got <= 0) {
-            break;
+            summary->log_partial = got < 0;
+            return;
         }
-        out_count(summary, fout_log_chunk, (size_t)got);
+        fout_count_feed(summary, fout_log_chunk, (size_t)got);
         total += (size_t)got;
     }
+    summary->log_partial = true;
 }
 
 void fout_count_read_file(const pproc_sys_t *proc, void *proc_ctx, const char *path, fout_summary_t *summary) {
@@ -249,7 +254,8 @@ void fout_count_read_file(const pproc_sys_t *proc, void *proc_ctx, const char *p
     int64_t desc = fout_open_log(proc, proc_ctx, path);
     int32_t desc32 = 0;
     if (!pproc_int32_of(desc, &desc32) || desc32 < 0) {
-        summary->no_log_file = true;
+        summary->no_log_file = desc == -(int64_t)ENOENT;
+        summary->log_partial = !summary->no_log_file;
         return;
     }
     fout_stream_log(proc, proc_ctx, desc32, summary);

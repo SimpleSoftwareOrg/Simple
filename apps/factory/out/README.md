@@ -47,26 +47,30 @@ network: refused bad-name 1 bad-name
 Up to 32 `(name, reason)` pairs are listed in first-seen order. Further refused lines are counted in
 `network: refused N more`. Lines with `no-request` or neither `allowed` nor `refused` are ignored. Lines longer
 than 256 bytes, or with a byte below `0x20` or above `0x7E`, are counted in `network: N lines not readable`.
+A log that cannot be opened, stops with an error or is longer than what is read adds
+`network: the log was not read to its end`: a count that is not whole says so.
+
+PROGRAM writes to the same stderr. A reader that must trust the counts has to read the log file, not these lines.
 
 ## Exit codes
 
 - `0` to `255`: `PROGRAM`'s own exit code.
 - `128 + n`: `PROGRAM` was ended by signal `n`.
 - `64`: bad command line. One usage line is written to stderr.
-- `70`: start failure (signal mask, socket or `PROGRAM` `fork`). One line is written to stderr, nothing stays running.
+- `70`: start failure (signal mask, socket or `PROGRAM` `fork`), or `PROGRAM`'s end could not be read. One line is
+  written to stderr, nothing stays running.
 - `127`: child setup or `execve` failed.
 
 ## Signals and process death
 
-| Killed | What follows |
+| Killed | What follows, in order |
 |---|---|
-| the caller of factory-out | factory-out gets its death signal, then its children get theirs: docker client and proxies end (`lib/io/posix_proc` `PR_SET_PDEATHSIG` rule; `out_loop/child_order` and `out_loop/proxy_child_order`) |
-| factory-out | the same for its children; the caller sees the signal (`lib/io/posix_proc` `PR_SET_PDEATHSIG` rule; `out_loop/child_order` and `out_loop/proxy_child_order`) |
-| PROGRAM (the docker client) | factory-out ends the proxies, unlinks the socket and exits with 128 + n (`out_loop/exit_codes_and_signals` and `out_loop/forward_term_once_and_kill_proxy`) |
+| the caller of factory-out | when the caller started it with the death signal, as `lib/io/posix_proc` does: factory-out ends, then PROGRAM and the proxies (`out_real/killed_caller_takes_all`) |
+| factory-out | PROGRAM and the proxies end by their own death signal; the socket file stays and the next start replaces it (`out_real/killed_factory_out_takes_both`) |
+| PROGRAM (the docker client) | factory-out closes the listener, ends and collects the proxies, unlinks the socket, writes the summary and exits with 128 + n (`out_loop/exit_codes_and_signals`, `out_loop/forward_term_once_and_kill_proxy`) |
 
 The container itself is not a child of any of them. The factory removes it by its name.
 
 ## System tables
 
-`factory-out` uses `pproc_sys_t` and `punix_sys_t`. Two calls not in either table live in `out_sys_t`
-(`src/out_sys.c`): `block_signals` (`sigprocmask`) and `poll_signal` (`sigtimedwait`).
+`factory-out` uses `pproc_sys_t`, `pproc_signals_t` and `punix_sys_t`, and no system call of its own.
