@@ -91,7 +91,20 @@ static void test_selectors_handle_null_and_missing(ctest_t *test) {
     CHECK_EQ_U64(test, publications_unknown_list(bench_book(), NULL, 0), 0u);
 }
 
+static void test_selector_unclear_is_a_lost_answer_only(ctest_t *test) {
+    publications_record record = {.state = EDITORIAL_PUB_UNKNOWN_STATE};
+    CHECK(test, publications_unclear(&record));
+    for (uint8_t reason = 0; reason < 8u; reason++) {
+        record.state = EDITORIAL_PUB_WAITS_PERSON_STATE;
+        record.reason = reason;
+        CHECK_EQ_U64(test, publications_unclear(&record), reason == EDITORIAL_WAIT_UNKNOWN);
+        record.state = EDITORIAL_PUB_LIVE_STATE;
+        CHECK(test, !publications_unclear(&record));
+    }
+}
+
 CTEST_SUITE("publications_select",
+            {"selector_unclear_is_a_lost_answer_only", test_selector_unclear_is_a_lost_answer_only},
             {"selector_by_post_lists_channels_sorted_with_live_addresses",
              test_selector_by_post_lists_channels_sorted_with_live_addresses},
             {"selector_by_post_keeps_lowest_when_capped", test_selector_by_post_keeps_lowest_when_capped},

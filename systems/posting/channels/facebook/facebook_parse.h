@@ -8,10 +8,12 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/jpull/jpull.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "systems/posting/channels/chan_whose/chan_whose.h"
 #include "systems/posting/channels/facebook/facebook_common.h"
 
 enum {
-    FACEBOOK_PARSE_SCRATCH_BYTES = 256
+    FACEBOOK_PARSE_SCRATCH_BYTES = 256,
+    FACEBOOK_CHECK_ROWS = 10
 };
 
 typedef struct facebook_parse_input {
@@ -26,6 +28,8 @@ typedef struct facebook_parse_input {
     uint8_t prefix_bytes;
     uint8_t prefix[FACEBOOK_CHECK_PREFIX_BYTES];
     core_str_t body;
+    chan_whose_look look;
+    bool by_name;
 } facebook_parse_input;
 
 typedef struct facebook_parse_work {

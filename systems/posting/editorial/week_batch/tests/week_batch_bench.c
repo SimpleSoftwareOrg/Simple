@@ -3,6 +3,7 @@
 #include "systems/posting/editorial/week_batch/tests/week_batch_bench.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_alone.h"
 
 static _Alignas(16) unsigned char week_batch_bench_area[262144];
 static _Alignas(16) unsigned char week_batch_bench_journal[1048576];
@@ -24,7 +25,7 @@ static const ev_instance week_batch_bench_instances[] = {
 };
 
 static const ev_instance week_batch_bench_shared[] = {
-    {.module = &posting_content_module, .state = &week_batch_bench_content_state,
+    {.module = &posting_content_alone, .state = &week_batch_bench_content_state,
      .state_bytes = sizeof week_batch_bench_content_state},
 };
 
@@ -107,6 +108,7 @@ bool week_batch_bench_open(void) {
     memset(week_batch_bench_journal, 0, sizeof week_batch_bench_journal);
     memset(week_batch_bench_scratch, 0, sizeof week_batch_bench_scratch);
     posts_init(&week_batch_bench_posts_state);
+    posting_content_alone_open();
     memset(&week_batch_bench_content_state, 0, sizeof week_batch_bench_content_state);
     rules_state_init(&week_batch_bench_rules_state);
     week_batch_init(&week_batch_bench_batch_state);

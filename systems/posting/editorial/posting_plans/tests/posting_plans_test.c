@@ -73,7 +73,8 @@ static void t_plans_end_when_the_message_is_live(ctest_t *test) {
     plans_plan(1, 500, 100);
     plans_plan(2, 500, 100);
     posting_plans_went_out(&plans_book, plans_id(1), pub_id);
-    posting_plans_is_live(&plans_book, pub_id);
+    CHECK(test, posting_plans_is_live(&plans_book, pub_id) != NULL);
+    CHECK(test, posting_plans_is_live(&plans_book, pub_id) == NULL);
     CHECK(test, !plans_loses(1));
     CHECK(test, plans_loses(2));
 }

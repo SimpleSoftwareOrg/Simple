@@ -91,6 +91,7 @@ void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[
     uint8_t known = post->button_known;
     uint8_t earlier_why = post->earlier_why;
     posting_route_setup setup = post->setup;
+    uint64_t place_order = post->place_order;
     uint8_t older_live = post->older_live != 0 ? post->older_live : post->is_live;
     uint8_t live_picture = post->live_picture;
     bool same = post->used != 0 && memcmp(post->post_id, post_id, POSTING_BOOK_ID_BYTES) == 0;
@@ -102,6 +103,32 @@ void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[
     post->approved_button = approved;
     post->button_known = known;
     post->setup = setup;
+    post->place_order = place_order;
+}
+
+static bool may_have_left(const posting_book_pub *pub) {
+    if (pub->state == POSTING_BOOK_PUB_DUE) return pub->is_answered != 0;
+    return pub->state == POSTING_BOOK_PUB_IN_FLIGHT && (pub->is_answered != 0 || pub->mode == POSTING_BOOK_MODE_DESK);
+}
+
+bool posting_book_is_unclear(const posting_book_pub *pub, bool with_answer) {
+    if (pub->used == 0 || pub->due_utc == 0) return false;
+    if (with_answer && may_have_left(pub)) return true;
+    if (pub->state == POSTING_BOOK_PUB_UNKNOWN) return true;
+    return pub->state == POSTING_BOOK_PUB_WAITS && pub->wait_reason == POSTING_BOOK_WAIT_UNKNOWN;
+}
+
+const uint8_t *posting_book_other_send(const posting_book_pub *pubs, const posting_book_send *send) {
+    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
+        const posting_book_pub *pub = &pubs[slot];
+        if (!posting_book_is_unclear(pub, send->with_answer != 0) || pub->revision == send->revision) continue;
+        if (same_id(pub->post_id, send->post_id)) return pub->pub_id;
+    }
+    return NULL;
+}
+
+bool posting_book_place_held(const posting_book_post *post, const posting_book_pub *pub) {
+    return same_id(post->post_id, pub->post_id) && post->channel == pub->channel && post->place_order < pub->order;
 }
 
 posting_book_counts posting_book_count(const posting_book_post *posts, const posting_book_pub *pubs) {

@@ -20,6 +20,7 @@ static void note_alerts(const posting_view_facts *facts) {
 static bool settled_by_post(const posting_view_facts *facts, const publications_record *rec) {
     const posts_entry *entry = posts_find(facts->posts, rec->post_id);
     if (entry == NULL || rec->state != EDITORIAL_PUB_FAILED_STATE) return false;
+    if (rec->mode != EDITORIAL_MODE_MANUAL && rec->actor == EDITORIAL_PUB_ACTOR_PERSON) return true;
     if (entry->revision != rec->revision || entry->state == EDITORIAL_POST_WITHDRAWN_STATE) return true;
     if (entry->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
     return entry->due_utc != rec->due_utc || posting_view_is_missed_post(facts, entry);

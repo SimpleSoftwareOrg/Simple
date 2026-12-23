@@ -143,8 +143,14 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 - **Unknown and restart:** on `rt.started` with a call in flight, the call becomes `UNKNOWN` (`RESTART`).
   - For `listing` (`outcome_class = 1`): read-only `CHECK` calls run first at 60, 120, 240, 480, and 900 s
     (even if the publish switch is off, so rollback resolves unknowns safely).
-    `PRESENT` ends live (or advances step 1 to step 2); only `ABSENT` allows a repeat; exhausting 5 checks emits
-    `channels.alert(UNKNOWN_GAVE_UP, stopped = 0)`.
+    `PRESENT` ends live (or advances step 1 to step 2). `ABSENT` is no proof that the post was not made, because a new
+    post may be listed late: the next look follows, and nothing is sent again. Only a container (step 1), which is not
+    public, is made again after `ABSENT`. After 5 looks (30 minutes) comes `channels.alert(UNKNOWN_GAVE_UP, stopped = 0)`,
+    and a person decides.
+  - The looks end earlier when the post soon stops making sense, that is at its due time plus the missed limit or at the start
+    of its event (`posting.content`). When the next look would leave a person less than 15 minutes until then, the alert comes
+    now. One look is always made, unless the far side asks for a wait that is too long. When it is too late anyway, all 5
+    looks are made, because it still helps to know that the post is live.
   - For `record_only` (2) and `neither` (3): nothing is ever repeated and `channels.alert(UNKNOWN_GAVE_UP)` fires.
   - Two-step channels track `step` (1 container, 2 publish) separately so a step-2 restart checks step 2 only.
   - Carousel progress, the staged item container ids and the cached quota reading persist through
@@ -172,7 +178,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | Waiting queue | 64 items, 48 of them new posts | `dropped` and `no_room`; offered again when there is room |
 | Edits and deletes of one channel | 15 items | same |
 | Age of a new post | the missed limit, 60..604,800 s | `CONTENT_REFUSED` with words, not sent |
-| Check attempts | 5 | `channels.alert(UNKNOWN_GAVE_UP)` |
+| Check attempts | 5, fewer when time is short | `channels.alert(UNKNOWN_GAVE_UP)` |
 | Check/retry backoff | 60..900 s | capped at 900 s |
 | Rate-limit hold | 360..3,600 s | clamped to 3,600 s |
 | Repeated-failure stop | 5 consecutive | halts channel + `channels.alert` |

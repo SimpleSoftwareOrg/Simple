@@ -36,6 +36,7 @@ c_library(
         ":drafting",
         "//lib/rt/evtest:evtest",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:alone",
         "//systems/posting/shared/posting_content:posting_content",
     ],
 )
@@ -220,5 +221,5 @@ c_fuzz(
     srcs = ["tests/drafting_fuzz.c", "tests/drafting_audit_fuzz_cases.c",
             "tests/drafting_audit_fuzz_capacity.c", "tests/drafting_audit_fuzz_step.c"],
     deps = [":drafting", "//lib/rt/evtest:evtest", "//systems/posting/foreign:foreign",
-            "//systems/posting/shared/posting_content:posting_content"],
+            "//systems/posting/shared/posting_content:alone", "//systems/posting/shared/posting_content:posting_content"],
 )

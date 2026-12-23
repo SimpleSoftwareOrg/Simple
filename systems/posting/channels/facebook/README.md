@@ -37,7 +37,7 @@ struct members trigger `debtcheck`.
 | 2xx `SEND` text `{"id":"<page>_<post>"}` | `OK` (0) | `EXCHANGED` | `remote_id` is `id` (1..36 B) |
 | 2xx `SEND` photo `{"id":"<photo>","post_id":"<page>_<post>"}` | `OK` (0) | `EXCHANGED` | `remote_id` is `post_id` (1..36 B) |
 | 2xx `EDIT` / `DELETE` `{"success":true}` | `OK` (0) | `EXCHANGED` | `{"success":false}` or string is `BAD_ANSWER` |
-| 2xx `CHECK` `{"data":[...]}` | `OK` (0) | `EXCHANGED` | `PRESENT` (matched at/after start, first 64 B), `ABSENT`, or `UNSURE` |
+| 2xx `CHECK` `{"data":[...]}` | `OK` (0) | `EXCHANGED` | `PRESENT`, `ABSENT` or `UNSURE`, see "The look at a post" |
 | HTTP 429 | `LIMITED` (7) | `EXCHANGED` | `retry_after_s` defaults to 360 s (clamped to 360..3600 s) |
 | Error code `190` | `UNAUTHORIZED` (6) | `EXCHANGED` | Token expired or invalid |
 | Error codes `4`, `17`, `32`, `613` | `LIMITED` (7) | `EXCHANGED` | `retry_after_s` defaults to 360 s |
@@ -73,8 +73,16 @@ and no refusal text, while unread keys may repeat.
   text-post `id`. (Adding an `outcall.request` fold is avoided to keep `posting_system` at `need->refs = 251`.)
 - On `REFUSED` with a non-empty error message, `facebook_on_outcall_answered` emits `channels.refusal_text` (sanitized
   via `channels_sanitize_refusal`, up to 128 bytes) directly before `outcall.result`.
-- On `CHECK` answers where `entry->prefix_bytes` is 0, `facebook_on_outcall_answered` fills up to 64 prefix bytes from
-  `"posting.content"` so listing checks return `PRESENT` or `ABSENT` instead of `UNSURE`.
+
+## The look at a post
+
+The list holds the 10 newest posts. How a row is judged:
+
+- When `"posting.content"` holds the id of this publication, only that id counts.
+- A row whose id is stored for another publication is not ours.
+- Else the first 64 bytes of the text must match and `created_time` must not be before the start of the send less 300 s
+  (`"channels.sends"`, read slot 2). When the start is not known, the verdict is `UNSURE`.
+- When ours is not among 10 rows, the verdict is `UNSURE`: the list may go on.
 
 ## Package layout
 
@@ -106,6 +114,7 @@ holds an address and neither this README nor the posting notes states an address
 - `facebook_limits_test`: literal text and body limits, scheduling bounds, bad URLs, page ids and post ids.
 - `facebook_parse_test`: 2xx, 4xx, 5xx and driver outcomes, error-code classes, sanitized error text and duplicate keys.
 - `facebook_check_test`: listing matches, absent verdicts, overlong messages, malformed rows, duplicate keys and bad JSON.
+- `facebook_look_test`: start of the send, unknown start, the own id, ids of other publications and a full page.
 - `facebook_module_test`: module wiring, posting content use, refusals, photo answers and restart state.
 - `facebook_common_refusal_test`: every refusal of the digit, post id, URL, UTF-8 and ISO time checks.
 - `facebook_request_refusal_test`: every build reason and code, null arguments, encoder overflow, bad fields and limits.

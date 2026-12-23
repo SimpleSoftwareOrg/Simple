@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/club_venue_d1.c",
         "src/club_venue_icash.c",
+        "src/club_venue_identifiers.c",
         "src/club_venue_ids.c",
         "src/club_venue_image.c",
         "src/club_venue_owners.c",
@@ -54,6 +55,8 @@ c_test(
         "//systems/outside/viva/viva_sync:viva_sync",
     ],
 )
+
+c_test(name = "club_venue_identifiers_test", srcs = ["tests/club_venue_identifiers_test.c"], deps = [":venue"])
 
 c_test(name = "club_venue_pinned_test", srcs = ["tests/club_venue_pinned_test.c"], deps = [":venue"])
 

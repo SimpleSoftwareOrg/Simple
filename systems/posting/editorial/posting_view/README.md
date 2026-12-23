@@ -48,7 +48,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   what changed and the two ways on, and `new_text`, the text Simple would write today. Each of its lines starts with `| `, so it
   cannot pass for a line of the answer. A text that does not fit beside the edited one is named as too long.
 - `waiting`: ordered by event (see "Long lists"), then oldest first, across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
-  each with its resolving action (`approve`, `edit`, `show`, `check_or_resolve`, `manual_posted`, `resolve_unknown`,
+  each with its resolving action (`approve`, `edit`, `show`, `resolve`, `manual_posted`,
   `complete_challenge`, `refresh_auth`, `fix_desk_content`). An approved post held by the weekly batch rule also
   appears as `pub <pub_id> post=<post_id> ... state=held action=approve reason=held for the week's batch: N of M
   approved`. Publications waiting with `EDITORIAL_WAIT_DESK_CONTENT` (5) also print `reason=desk_content` and the
@@ -69,8 +69,11 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   a stopped channel names the post that stopped it with `post_id=<hex>`.
   The post's state in `show` and `where` (`../posting_facts/src/posting_facts_state.c`): an approved or scheduled post whose revision has a
   publication shows that publication's state, or `gone, the message is no longer on the channel`; a withdrawn post shows
-  `, the message is still on the channel` while a live publication of it has neither a follow mark nor a gone mark. The
+  `, the message is still on the channel` while a live publication of it has neither a follow mark nor a gone mark, and
+  `, it is not known whether the message is still on the channel` when the answer to its deletion was lost. The
   publication rows of `show` print `state=withdrawn` and `follow=<status>` like `where`.
+  A publication whose answer was lost has `action=resolve` in its row of `show`, as in `waiting` and `alerts`.
+  Until it is settled, every row and group of that post names `resolve` with the `pub_id` in place of `edit`, `approve` or `schedule`.
   Long lists are paged; see "Long lists".
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints

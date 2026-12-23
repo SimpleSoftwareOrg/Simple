@@ -38,7 +38,7 @@ void posting_plans_drafted(posting_plans *plans, const editorial_post_drafted *e
 void posting_plans_scheduled(posting_plans *plans, const editorial_post_scheduled *event);
 void posting_plans_went_out(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES],
                             const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-void posting_plans_is_live(posting_plans *plans, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+const posting_plan *posting_plans_is_live(posting_plans *plans, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void posting_plans_ended(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const posting_plan *posting_plans_lose(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const posting_plan *posting_plans_lost(const posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]);

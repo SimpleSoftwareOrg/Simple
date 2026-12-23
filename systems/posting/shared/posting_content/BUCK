@@ -25,6 +25,7 @@ c_library(
     ],
     deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_event_texts:posting_event_texts",
         "//systems/posting/shared/posting_zone:posting_zone",
@@ -48,10 +49,23 @@ c_library(
 _TEST_DEPS = [
     ":posting_content",
     "//lib/fmt/sha256:sha256",
+    "//systems/posting/channels/catalog:catalog",
     "//systems/posting/editorial/catalog:catalog",
     "//systems/posting/foreign:foreign",
     "//systems/venue/calendar/catalog:catalog",
 ]
+
+c_library(
+    name = "alone",
+    srcs = ["tests/posting_content_alone.c"],
+    headers = ["tests/posting_content_alone.h"],
+    deps = [
+        ":posting_content",
+        "//systems/posting/channels/catalog:catalog",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
 
 c_library(
     name = "kit",
@@ -60,6 +74,12 @@ c_library(
     deps = ["//systems/posting/shared/posting_zone:posting_zone"],
     exported_deps = [":posting_content"],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_content_unclear_test",
+    srcs = ["tests/posting_content_unclear_test.c"],
+    deps = _TEST_DEPS + [":kit"],
 )
 
 c_test(

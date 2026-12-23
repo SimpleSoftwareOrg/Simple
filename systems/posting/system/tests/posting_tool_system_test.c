@@ -450,7 +450,7 @@ static void t_posting_tool_waiting_where_and_withdraw(ctest_t *test) {
     posting_tool_report_pub_states(test, pub_fail, pub_unk, pub_live);
     posting_tool_ask(test, &(posting_tool_ask_spec){.tool = 0, .caller = 1, .person = 10, .args = "{}"});
     CHECK(test, strstr(tool_env.reply_text, "state=failed action=show") != NULL);
-    CHECK(test, strstr(tool_env.reply_text, "action=check_or_resolve") != NULL);
+    CHECK(test, strstr(tool_env.reply_text, "action=resolve ") != NULL);
     posting_tool_id(ev_live, 0xE2u, 3);
     posting_tool_hex(ev_live, 16, hex_ev);
     (void)snprintf(tool_json, sizeof tool_json, "{\"event_id\":\"%s\"}", hex_ev);

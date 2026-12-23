@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "resolve_words",
+    srcs = ["src/resolve_words.c"],
+    headers = ["resolve_words.h"],
+    deps = ["//systems/posting/shared/posting_utf8:posting_utf8"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/editorial/posting_when:posting_when",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "resolve_words_test",
+    srcs = ["tests/resolve_words_test.c"],
+    deps = [":resolve_words"],
+)

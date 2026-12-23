@@ -82,6 +82,21 @@ static void t_the_walk_gives_file_values_then_book_values_then_taken_ones(ctest_
     CHECK(test, kit_walk_is("api.example.com", removed));
 }
 
+static bool book_walk_named(uint16_t position, const char *name, const char *value) {
+    secrets_held held = secrets_held_at(kit_store(), kit_view("api.example.com"), position);
+    return core_str_eq(held.name, kit_view(name)) && kit_is(held.value, value);
+}
+
+static void t_a_value_of_the_book_has_the_name_of_its_rule(ctest_t *test) {
+    CHECK(test, book_kit_fresh());
+    CHECK(test, book_walk_named(0, "ALPHA_TOKEN", "fake-file-alpha-0001"));
+    CHECK_EQ_I64(test, book_kit_set(2, "123456789"), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, book_kit_set(7, "fake-book-alpha-first"), SECRETS_KEY_OK);
+    CHECK(test, book_walk_named(0, "OTHER_KEY", "fake-file-other-0003"));
+    CHECK(test, book_walk_named(1, "ALPHA_TOKEN", "fake-book-alpha-first"));
+    CHECK(test, book_walk_named(2, "BETA_ID", "123456789"));
+}
+
 static void t_a_change_forgets_what_was_taken_from_the_hosts_of_its_rule(ctest_t *test) {
     static const secrets_key_kind kinds[] = {SECRETS_KEY_SET, SECRETS_KEY_RENEW, SECRETS_KEY_BACK, SECRETS_KEY_REMOVE};
     static const char *const values[] = {"fake-book-alpha-first", "fake-book-alpha-second", "", ""};
@@ -190,6 +205,7 @@ CTEST_SUITE("secrets_book_walk",
              t_the_walk_equals_the_lookups_with_and_without_shadowed_values},
             {"the_walk_gives_file_values_then_book_values_then_taken_ones",
              t_the_walk_gives_file_values_then_book_values_then_taken_ones},
+            {"a_value_of_the_book_has_the_name_of_its_rule", t_a_value_of_the_book_has_the_name_of_its_rule},
             {"a_change_forgets_what_was_taken_from_the_hosts_of_its_rule",
              t_a_change_forgets_what_was_taken_from_the_hosts_of_its_rule},
             {"a_host_holds_at_most_88_secrets_with_a_full_book", t_a_host_holds_at_most_88_secrets_with_a_full_book},

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_when/posting_when.h"
+#include "systems/posting/editorial/resolve_words/resolve_words.h"
 #include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
@@ -53,6 +54,8 @@ static const char *const PLAIN_WORDS[APPROVAL_WORDS_PICTURE_FORM + 1] = {
     [POSTING_APPROVAL_EVENT_NO_ROOM] = "the event is in the calendar, but posting has no room for it (it holds 64).",
     [POSTING_APPROVAL_EVENT_UNKNOWN] = "posting does not hold this event; it may have been removed, or there was no room for it"
                                        " (it holds 64).",
+    [POSTING_APPROVAL_UNCLEAR] = "this post may already be online, because the channel's answer was lost.",
+    [POSTING_APPROVAL_EVENT_BEGUN] = "the event has begun, so the post is not sent a second time.",
     [APPROVAL_WORDS_NOT_HELD] = "the server keeps the newest 128 posts ready to send, and this one is not among them."
 };
 
@@ -143,7 +146,7 @@ static const char *what_to_do(uint8_t why) {
     static const char *const ways[APPROVAL_WORDS_PICTURE_FORM + 1] = {
         [POSTING_APPROVAL_PICTURE_UNUSABLE] = PICTURES, [POSTING_APPROVAL_PICTURES_OVER] = PICTURES,
         [POSTING_APPROVAL_EVENT_CANCELLED] = NOTHING, [POSTING_APPROVAL_EVENT_GONE] = NOTHING,
-        [POSTING_APPROVAL_EVENT_OVER] = NOTHING, [POSTING_APPROVAL_EVENT_NO_ROOM] = NOT_NOW,
+        [POSTING_APPROVAL_EVENT_OVER] = NOTHING, [POSTING_APPROVAL_EVENT_BEGUN] = NOTHING, [POSTING_APPROVAL_EVENT_NO_ROOM] = NOT_NOW,
         [POSTING_APPROVAL_EVENT_UNKNOWN] = NOT_NOW, [POSTING_APPROVAL_NO_ROUTE] = "",
         [POSTING_APPROVAL_OTHER_BRANDS] = "", [POSTING_APPROVAL_SETUP_CHANGED] = APPROVE_AGAIN,
         [POSTING_APPROVAL_EDIT_ONLY] = AS_NEW, [APPROVAL_WORDS_PICTURE_FORM] = JPEG_PICTURE
@@ -192,6 +195,7 @@ void approval_words_say(posting_view_buf *buf, const approval_words_case *item) 
     if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_PICTURE_FORM) return;
     posting_view_buf_cstr(buf, item->lead);
     approval_words_put_why(buf, item);
-    if (item->online != 0) approval_words_online(buf, item);
+    if (item->why == POSTING_APPROVAL_UNCLEAR && item->unclear_pub != NULL) resolve_words_settle(buf, item->unclear_pub);
+    else if (item->online != 0) approval_words_online(buf, item);
     else posting_view_buf_cstr(buf, advice_of(item));
 }

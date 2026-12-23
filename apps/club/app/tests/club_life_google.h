@@ -8,11 +8,14 @@
 
 enum {
     CLUB_LIFE_GOOGLE_POSTS = 8,
-    CLUB_LIFE_GOOGLE_BODY = 1024
+    CLUB_LIFE_GOOGLE_BODY = 4096,
+    CLUB_LIFE_GOOGLE_ALL = 1000
 };
 
 typedef struct club_life_google_post {
     int64_t wall_s;
+    const char *state;
+    bool gone;
     char body[CLUB_LIFE_GOOGLE_BODY];
 } club_life_google_post;
 
@@ -21,7 +24,19 @@ typedef struct club_life_google_far {
     uint32_t tokens;
     uint32_t others;
     uint16_t token_status;
-    bool lose_posts;
+    uint16_t lost_status;
+    uint32_t lose_posts;
+    uint32_t late_looks;
+    uint16_t refuse_status;
+    uint32_t retry_after_s;
+    uint32_t refused;
+    uint32_t not_reached;
+    uint32_t cut_answers;
+    uint32_t behind_s;
+    uint32_t edits;
+    uint32_t deletes;
+    const char *new_state;
+    const char *foreign;
     club_life_google_post made[CLUB_LIFE_GOOGLE_POSTS];
 } club_life_google_far;
 
@@ -31,5 +46,6 @@ extern const char club_life_google_keys[];
 bool club_life_google_serves(const https_exchange *call);
 https_outcome club_life_google_answer(const https_exchange *call, https_reply *reply);
 bool club_life_google_setup(void);
+uint32_t club_life_google_online(const char *words);
 
 #endif

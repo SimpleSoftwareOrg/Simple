@@ -52,7 +52,7 @@ static void t_a_club_restart_makes_26_syncs(ctest_t *test) {
 }
 
 static void t_with_8_steps_a_group_the_starts_made_730_and_30_syncs(ctest_t *test) {
-    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(NARROW_STEPS)), 978);
+    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(NARROW_STEPS)), 982);
     CHECK_EQ_U64(test, syncs_of_a_restart(), 30);
 }
 

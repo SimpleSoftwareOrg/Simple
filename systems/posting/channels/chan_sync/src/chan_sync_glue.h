@@ -9,6 +9,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/posting/channels/chan_sync/chan_sync.h"
 #include "systems/posting/channels/chan_sync_fold/chan_sync_fold.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     CHAN_SYNC_SLOT_PUB_DUE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
@@ -47,6 +48,7 @@ _Static_assert(CHAN_SYNC_MODE_API == EDITORIAL_MODE_API, "api mode matches edito
 _Static_assert(sizeof(chan_sync_after) <= CHAN_SYNC_SCRATCH_BYTES, "after scratch fits declared bytes");
 
 const chan_sync_book *chan_sync_read_book(const ev_view *view);
+const posting_content_state *chan_sync_read_content(const ev_view *view);
 
 bool chan_sync_emit_started(ev_out *out, const channels_started *event);
 bool chan_sync_emit_want(ev_out *out, const outcall_want *event);

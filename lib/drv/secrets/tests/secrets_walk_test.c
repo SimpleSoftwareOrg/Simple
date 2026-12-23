@@ -202,6 +202,21 @@ static void t_the_walked_views_lie_inside_the_store(ctest_t *test) {
     }
 }
 
+static void t_a_held_value_has_its_line_name_and_a_captured_one_has_none(ctest_t *test) {
+    static const char *const names[] = {"ALPHA_KEY", "BETA_TOKEN", "GAMMA_PIN"};
+    core_str_t host = kit_view("api.example.com");
+    CHECK(test, load_and_take(TAKE_COUNT));
+    for (uint16_t position = 0; position < 3; position++) {
+        secrets_held held = secrets_held_at(kit_store(), host, position);
+        CHECK(test, kit_is(held.name, names[position]) && kit_inside_store(held.name));
+        CHECK(test, same_view(held.value, secrets_for_host(kit_store(), held.name, host)));
+    }
+    CHECK(test, kit_is(secrets_held_at(kit_store(), host, 3).value, "fake-token-0001"));
+    CHECK(test, kit_empty(secrets_held_at(kit_store(), host, 3).name));
+    CHECK(test, kit_empty(secrets_held_at(kit_store(), host, 4).value));
+    CHECK(test, kit_empty(secrets_held_at(NULL, host, 0).name));
+}
+
 static void t_a_null_store_walks_nothing(ctest_t *test) {
     CHECK(test, load_and_take(TAKE_COUNT));
     CHECK(test, kit_empty(secrets_for_host_at(NULL, kit_view("api.example.com"), 0)));
@@ -215,4 +230,6 @@ CTEST_SUITE("secrets_walk",
             {"a_secret_without_a_host_line_is_never_visited", t_a_secret_without_a_host_line_is_never_visited},
             {"positions_past_the_end_are_empty", t_positions_past_the_end_are_empty},
             {"the_walked_views_lie_inside_the_store", t_the_walked_views_lie_inside_the_store},
+            {"a_held_value_has_its_line_name_and_a_captured_one_has_none",
+             t_a_held_value_has_its_line_name_and_a_captured_one_has_none},
             {"a_null_store_walks_nothing", t_a_null_store_walks_nothing})

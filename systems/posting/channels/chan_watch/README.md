@@ -46,6 +46,8 @@ Each publication gets about `1 + 14 * 4 = 57` checks over a default 14-day watch
 
 ## Outcomes and recovery
 
+- **What is asked:** the call carries the first 31 bytes of the id that the send's answer gave. The Google codec asks for that one
+  post by its name; Facebook and Instagram compare the ids in their list of the 10 newest posts, so an older post is "unsure".
 - **Found (`CHANNELS_CHECK_PRESENT`):** marks the publication `confirmed` with the check time, resets `absent_count`
   and `error_count`, updates `remote_id` if present, emits `channels.confirmed`, and schedules the next check in `repeat_s`.
 - **Rejected after (`CHANNELS_CHECK_REJECTED_AFTER`):** marks `rejected_after`, emits `channels.rejected_after`
@@ -61,8 +63,10 @@ Each publication gets about `1 + 14 * 4 = 57` checks over a default 14-day watch
 - **Queue busy (`OUTCALL_OUTCOME_LIMITED`, `attempts = 0`):** waits 5 s on the item without changing state or `absent_count`.
 - **Restart (`rt.started`) with a check in flight:** clears `flying` and `reactor_flying`; nothing becomes `gone` and the
   check is asked again at the next eligible slot.
-- **Failed or withdrawn:** `editorial.pub_failed` and matching `editorial.post_withdrawn` (linked via `editorial.pub_due`)
+- **Failed or withdrawn:** `editorial.pub_failed` and `editorial.post_withdrawn` (linked via `editorial.pub_due`)
   stop watching and remove the entry.
+  A withdrawal ends the watch of every revision up to the withdrawn one, so also of a live post that has a newer draft; one
+  for an older revision changes nothing. A rejected draft is no withdrawal: the live post stays online and watched.
 
 ## Unwatched channels
 

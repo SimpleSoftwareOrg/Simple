@@ -33,7 +33,7 @@ exists.
 |---|---:|---|---|---|---|
 | `draft_wait` | 1 | person | post id | `E.post_drafted` | `E.post_approved`, `E.post_stale`, `E.post_rejected`, `E.post_withdrawn` |
 | `pub_wait` | 2 | person | publication id | `E.pub_waits_person` | `E.pub_live`, `E.pub_failed`, `E.pub_due`, `E.post_withdrawn` |
-| `unknown_gave_up` | 3 | person | publication id | `C.alert` 4 | `E.pub_live`, `E.pub_failed`, `E.pub_waits_person`, `E.post_withdrawn` |
+| `unknown_gave_up` | 3 | person | publication id | `C.alert` 4 | `E.pub_failed`, `E.pub_waits_person`, `E.post_withdrawn`, `E.pub_follow_closed` |
 | `channel_halted` | 4 | person | channel id | `C.alert` 1, 2, 3 | `C.switch_set` on, `C.ended` 9 |
 | `refresh_failed` | 5 | person | channel id | `C.ended` op 5 result 6 | `C.ended` 9, `C.switch_set` on |
 | `post_gone` | 6 | person | publication id | `C.alert` 5 | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn` |
@@ -42,10 +42,10 @@ exists.
 | `desk_job` | 9 | info | desk job id | `A.job_opened` | `A.job_reported`, `A.lease_expired` |
 | `desk_stopped` | 10 | person | `(site_id, reason)` encoded | `A.job_reported` result 4, reason 1..11 | `E.desk_cleared` for that site and reason |
 | `pub_attention` | 11 | person | publication id | `E.pub_attention_needed`, `E.pub_follow_alert`, `C.story_refused` |
-  `E.pub_live`, `E.pub_failed`, `E.post_withdrawn`, `E.pub_follow_closed` |
+  `E.pub_live` (only `C.story_refused`), `E.pub_failed`, `E.post_withdrawn`, `E.pub_follow_closed` |
 | `week_batch_incomplete` | 12 | person | week and channel | `E.week_batch_released` with `left_out > 0` | none (stays until reviewed) |
 | `post_missed` | 13 | person; info when the channel was switched off | post id | `E.post_missed` | `E.post_scheduled`, `E.pub_due`, `E.post_approved`, `E.post_stale`, `E.post_rejected`, `E.post_withdrawn` |
-| `approval_lost` | 14 | person | post id | `E.post_stale` of a planned post | `E.post_scheduled`, `E.post_rejected`, `E.post_withdrawn` |
+| `approval_lost` | 14 | person | post id | `E.post_stale` of a planned post | `E.post_scheduled`, `E.post_rejected`, `E.post_withdrawn`, `E.pub_live` (the post turned out to be online) |
 | `post_failed` | 15 | person | post id | `E.pub_failed` of a planned post, not when a person reported it | `E.post_scheduled`, `E.pub_due`, `E.pub_live`, `E.post_missed`, `E.post_stale` (then `approval_lost`), `E.post_rejected`, `E.post_withdrawn` |
 
 `E.`, `C.`, and `A.` stand for the `editorial.`, `channels.`, and `assist.` catalogs. `on` means `enabled = 1`;
@@ -56,6 +56,10 @@ when Simple could not change or delete the message. The reasons of `E.pub_attent
 8 are taken: 5 (the button's address changed) is 9, and its row ends with the old and the new address; 1 (the event changed) is 10,
 2 (removed) 11, 3 (cancelled) 12, 4 (hidden) 13. Entries already in the log read the same way. These records keep
 the start the online text was written for in `due_utc`, also when the event changes again. `posting_view` writes the step (`../live_words`).
+
+A look that finds a message sends `E.pub_live` once more. It answers whether the message is online and nothing else, so it closes a
+`pub_wait`, but not an alert about a message that has to be changed or removed, nor a lost deletion
+(`posting_alerts_stays_while_online`). When an edit replaced the message, `E.pub_follow_closed` closes the alert of the old one.
 
 A `post_missed` record keeps the planned time (`due_utc`) and the limit at that moment (`E.missed_limit_set`, 21,600 s when
 unset). Its reason is what held at the last second the post could still go (`posting_missed_last`), the first that is true:
@@ -104,10 +108,12 @@ channel each time: withdraw it, or change it.
 `alerts` lists open alerts newest first (`last_us`, then kind, then subject), with paging (`offset`, `limit` 1..16),
 the inline cap of 16 rows or 4,096 bytes, and a blob of up to 512 rows. Each row gives kind, subject, severity,
 reason in plain words, first and last UTC seconds, count, and the resolving action with its argument by name:
-`approve post_id=...`, `edit post_id=...`, `manual_posted pub_id=...`, `resolve_unknown pub_id=...`,
+`approve post_id=...`, `edit post_id=...`, `manual_posted pub_id=...`, `resolve pub_id=...`,
 `complete_challenge pub_id=...`, `refresh_auth pub_id=...`, `fix_desk_content pub_id=...`, `review pub_id=...`,
 `schedule post_id=...`, `switch_set channel=...`, `refresh_auth channel=...`, `withdraw post_id=...`, `desk_claim job_id=...`, or
 `clear site_id=... reason=...`. A `desk_stopped` row also prints `site=...` and the event id of its post.
+`withdraw post_id=...` is also the action of `unknown_gave_up`, a deletion whose answer was lost. A withdrawal does not close a
+`pub_wait` alert whose reason is a lost answer: the message may still be online, so it stays until a person settles it.
 A `week_batch_incomplete` row appends `week=<YYYY-MM-DD> left_out=N total=M`.
 
 `waiting_all` is one small answer with ten groups: drafts to approve, publications waiting for a person, unknown

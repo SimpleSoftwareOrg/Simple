@@ -26,6 +26,7 @@ static const ev_handler instagram_handlers[] = {
 static const ev_read instagram_reads[] = {
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
     {.selector = "channels.instagram_calls", .bytes = sizeof(instagram_calls)},
+    {.selector = "channels.sends", .bytes = sizeof(chan_sends_state)},
 };
 
 const ev_module instagram_module = {
@@ -72,4 +73,8 @@ unsigned char *instagram_emit_address(ev_out *out, const channels_address *event
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
+}
+
+const chan_sends_state *instagram_read_sends(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(chan_sends_state));
 }

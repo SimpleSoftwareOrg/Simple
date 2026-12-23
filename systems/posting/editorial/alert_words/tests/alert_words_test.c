@@ -77,8 +77,34 @@ static void t_alert_words_a_failed_renewal_counts_as_a_halted_channel(ctest_t *t
     CHECK_EQ_U64(test, posting_alerts_stop_kind(POSTING_ALERT_POST_MISSED), POSTING_ALERT_POST_MISSED);
 }
 
+static void t_alert_words_a_lost_answer_names_the_step_that_settles_it(ctest_t *test) {
+    posting_alert_action sent = posting_alerts_action(POSTING_ALERT_PUB_WAIT, 2u, true);
+    posting_alert_action deleted = posting_alerts_action(POSTING_ALERT_UNKNOWN_GAVE_UP, 0u, true);
+    CHECK_EQ_STR(test, sent.name, "resolve");
+    CHECK_EQ_U64(test, sent.arg, POSTING_ALERT_ARG_PUB);
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_WAIT, 2u),
+                 "the channel's answer was lost; the post may be online");
+    CHECK_EQ_STR(test, deleted.name, "withdraw");
+    CHECK_EQ_U64(test, deleted.arg, POSTING_ALERT_ARG_POST);
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_UNKNOWN_GAVE_UP, 0u),
+                 "the channel's answer to a deletion was lost");
+    CHECK_EQ_STR(test, posting_alerts_advice(POSTING_ALERT_UNKNOWN_GAVE_UP),
+                 "look at the channel: if the old message is still there, delete it by hand, then call withdraw");
+}
+
+static void t_alert_words_being_online_answers_a_wait_but_no_change(ctest_t *test) {
+    for (uint8_t reason = 1u; reason <= POSTING_ALERT_REASON_EVENT_HIDDEN; reason++) {
+        bool is_story = reason == POSTING_ALERT_REASON_NO_IMAGE || reason == POSTING_ALERT_REASON_MANY_IMAGES;
+        CHECK_EQ_U64(test, posting_alerts_stays_while_online(POSTING_ALERT_PUB_ATTENTION, reason), !is_story);
+        CHECK(test, posting_alerts_stays_while_online(POSTING_ALERT_UNKNOWN_GAVE_UP, reason));
+        CHECK(test, !posting_alerts_stays_while_online(POSTING_ALERT_PUB_WAIT, reason));
+    }
+}
+
 CTEST_SUITE("alert_words",
             {"a_post_that_is_gone_is_looked_for_first", t_alert_words_a_post_that_is_gone_is_looked_for_first},
+            {"being_online_answers_a_wait_but_no_change", t_alert_words_being_online_answers_a_wait_but_no_change},
+            {"a_lost_answer_names_the_step_that_settles_it", t_alert_words_a_lost_answer_names_the_step_that_settles_it},
             {"every_kind_has_its_words", t_alert_words_every_kind_has_its_words},
             {"a_number_that_is_no_kind_is_unknown", t_alert_words_a_number_that_is_no_kind_is_unknown},
             {"without_a_post_the_step_names_the_publication", t_alert_words_without_a_post_the_step_names_the_publication},

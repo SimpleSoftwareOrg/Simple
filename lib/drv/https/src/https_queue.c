@@ -71,8 +71,17 @@ static bool parts_present(const https_config *config) {
     return ports_valid(config) && config->kinds != NULL;
 }
 
+static bool identifiers_valid(const https_config *config) {
+    if (config->identifier_count == 0) return true;
+    if (config->identifiers == NULL || config->identifier_count > SECRETS_KEYS) return false;
+    for (uint16_t index = 0; index < config->identifier_count; index++) {
+        if (config->identifiers[index] == NULL || config->identifiers[index][0] == '\0') return false;
+    }
+    return true;
+}
+
 static bool config_valid(const https_config *config) {
-    if (!parts_present(config)) return false;
+    if (!parts_present(config) || !identifiers_valid(config)) return false;
     if (config->kind_count == 0 || config->kind_count > HTTPS_SYSTEMS) return false;
     for (uint16_t index = 0; index < config->kind_count; index++) {
         if (!row_valid(config, index)) return false;

@@ -167,6 +167,20 @@ static void t_check_post_bad_target_name_and_ref_refuse(ctest_t *test) {
     gbp_req_refusal_expect_built_untouched(test);
 }
 
+static void t_check_post_ref_names_a_post_and_never_a_folder(ctest_t *test) {
+    static const char *const BAD[] = {".", "..", "...", "7.7", "%2e%2e", "77/..", "..?x"};
+    gbp_post_input input = gbp_bench_post();
+    input.remote_name = (core_str_t){NULL, 0};
+    for (size_t index = 0; index < sizeof BAD / sizeof BAD[0]; index++) {
+        input.post_id_ref = core_str_from_cstr(BAD[index]);
+        CHECK_EQ_I64(test, gbp_request_check_post(&input, true), GBP_REQ_BAD_NAME);
+    }
+    input.post_id_ref = core_str_from_cstr("7-7_a");
+    CHECK_EQ_I64(test, gbp_request_check_post(&input, true), GBP_REQ_OK);
+    input.remote_name = core_str_from_cstr("accounts/100001/locations/200002/localPosts/..");
+    CHECK_EQ_I64(test, gbp_request_check_post(&input, true), GBP_REQ_BAD_NAME);
+}
+
 static void t_check_post_media_without_count_or_short_url_refuses(ctest_t *test) {
     gbp_request_call call = gbp_bench_call_of(CHANNELS_OP_SEND, 9);
     gbp_post_input input = gbp_bench_post();
@@ -308,6 +322,7 @@ static void t_module_refuses_bad_zone_as_code_2(ctest_t *test) {
 }
 
 CTEST_SUITE("gbp_request_refusal",
+            {"check_post_ref_names_a_post_and_never_a_folder", t_check_post_ref_names_a_post_and_never_a_folder},
             {"check_post_null_input_refuses_bad_arg", t_check_post_null_input_refuses_bad_arg},
             {"build_null_input_scratch_or_built_refuses_bad_arg",
              t_build_null_input_scratch_or_built_refuses_bad_arg},

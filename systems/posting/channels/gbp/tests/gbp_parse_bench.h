@@ -13,7 +13,9 @@
 enum {
     GBP_PBENCH_SYSTEM = 7,
     GBP_PBENCH_CALL = 23,
-    GBP_PBENCH_START_UTC = 1769889600
+    GBP_PBENCH_START_UTC = 1769889600,
+    GBP_PBENCH_EVENT_UTC = 1769976000,
+    GBP_PBENCH_OFFSET_S = 7200
 };
 
 gbp_parse_input gbp_pbench_input(uint16_t operation, uint16_t status, const char *body);
@@ -24,7 +26,11 @@ evwire_report gbp_pbench_last_report(void);
 evtest_rc gbp_pbench_last_open_rc(void);
 bool gbp_pbench_start(uint64_t starts);
 uint64_t gbp_pbench_fold_go(uint16_t service, uint16_t operation, uint32_t call);
+uint64_t gbp_pbench_fold_go_ref(uint16_t service, uint16_t operation, uint32_t call, const char *ref);
+void gbp_pbench_seed_start(int64_t from_utc);
+posting_content_state *gbp_pbench_content(void);
 void gbp_pbench_seed_content(const char *title, uint8_t approved);
+bool gbp_pbench_seed_service(void);
 evtest_rc gbp_pbench_step_answered(const outcall_answered *event, core_str_t body);
 evtest_rc gbp_pbench_step_answered_declared(const outcall_answered *event, core_str_t tail,
                                             uint32_t declared_bytes);
