@@ -96,6 +96,7 @@ int32_t root_turn_one(const root_crew *crew) {
     result = drvloop_turn(&crew->memory->loop);
     if (result != DRVLOOP_OK && result != DRVLOOP_LOW_SPACE) return host_failed(crew);
     space_note(crew, result);
+    root_ready_check(crew);
     return ROOT_GOING;
 }
 
@@ -123,6 +124,7 @@ int32_t root_serve_all(const root_crew *crew) {
     int32_t code = listen_now(crew);
     if (code == ROOT_GOING) root_media_listen(crew);
     if (code == ROOT_GOING) root_hooks_listen(crew);
+    if (code == ROOT_GOING) root_ready_begin(crew);
     while (code == ROOT_GOING) code = root_turn_one(crew);
     return code;
 }

@@ -228,17 +228,32 @@ bool run_tools_working(const run_ledger_row *row) {
            row->phase == RUN_PHASE_PUBLISHING || row->phase == RUN_PHASE_DISCARDING;
 }
 
-static void say_possible(core_buf_t *text, const run_ledger_row *row) {
+static void say_chain(core_buf_t *text, const run_tools_row_view *asked) {
+    const run_ledger_row *follower = run_ledger_follower(asked->book, asked->row->run_id);
+    if (asked->row->parent != 0u) {
+        run_tools_put_number(text, "\ncontinues: run ", asked->row->parent, ", try ");
+        run_tools_put_number(text, "", asked->row->tries, " of ");
+        core_buf_put_u64(text, RUN_TRIES_MAX);
+    }
+    if (follower != NULL) run_tools_put_number(text, "\ncontinued by: run ", follower->run_id, "");
+}
+
+static bool possible(const run_tools_row_view *asked, uint8_t verb) {
+    if (!run_ledger_can(asked->row, verb)) return false;
+    return verb != RUN_VERB_PUBLISH || run_ledger_continued_by(asked->book, asked->row->run_id) == NULL;
+}
+
+static void say_possible(core_buf_t *text, const run_tools_row_view *asked) {
     bool some = false;
     run_tools_put(text, "\npossible now: ");
     for (size_t index = 0; index < sizeof verb_words / sizeof verb_words[0]; index++) {
-        if (!run_ledger_can(row, verb_words[index].verb)) continue;
+        if (!possible(asked, verb_words[index].verb)) continue;
         if (some) run_tools_put(text, ", ");
         run_tools_put(text, verb_words[index].word);
         some = true;
     }
     if (!some) run_tools_put(text, "nothing");
-    if (run_tools_working(row)) run_tools_put(text, "\nstill working: ask again in about 30 s");
+    if (run_tools_working(asked->row)) run_tools_put(text, "\nstill working: ask again in about 30 s");
 }
 
 static uint32_t say_file_rows(core_buf_t *text, core_str_t rows) {
@@ -279,12 +294,13 @@ void run_tools_say_run(core_buf_t *text, const run_tools_row_view *asked) {
     run_tools_put_number(text, "issue: ", row->issue, "\nstate: ");
     say_state(text, row);
     say_unfinished(text, row);
+    say_chain(text, asked);
     say_life(text, row, asked->now_us);
     say_cost(text, row);
     say_result(text, row);
     say_answers(text, row);
     say_words(text, row);
     say_pull(text, row);
-    say_possible(text, row);
+    say_possible(text, asked);
     say_files(text, asked);
 }

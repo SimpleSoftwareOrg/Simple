@@ -304,6 +304,24 @@ static void t_place_freed_after_brief_stop(ctest_t *test) {
     CHECK(test, run_clone_follow_index(clone_bench_table(), next) < RUN_CLONE_SLOTS);
 }
 
+static bool keeps_place(uint64_t run_id, uint8_t reason) {
+    if (clone_bench_brief_failed(run_id, reason) != EVTEST_OK) return false;
+    return run_clone_follow_index(clone_bench_table(), run_id) < RUN_CLONE_SLOTS;
+}
+
+static void t_a_refused_second_brief_leaves_a_run_at_work_alone(ctest_t *test) {
+    CHECK(test, fill_eight());
+    CHECK(test, keeps_place(RUN, RUN_BRIEF_WHY_TAKEN));
+    CHECK_EQ_I64(test, clone_bench_want(RUN, base_line), EVTEST_OK);
+    for (uint8_t reason = RUN_BRIEF_WHY_BAD; reason <= RUN_BRIEF_WHY_FULL; reason++) CHECK(test, keeps_place(RUN, reason));
+    for (uint8_t step = 0; step <= CLONE_STEP_GATE; step++) CHECK(test, step_exit(RUN, step));
+    CHECK_EQ_U64(test, clone_bench_kinds(RUN_CLONE_CHECK), 1u);
+    CHECK_EQ_U64(test, clone_bench_kinds(RUN_CONTAINER_WANTED), 0u);
+    CHECK(test, !keeps_place(RUN + 1u, RUN_BRIEF_WHY_BAD));
+    CHECK(test, !keeps_place(RUN + 2u, RUN_BRIEF_WHY_FULL));
+    CHECK(test, !keeps_place(RUN + 3u, RUN_BRIEF_WHY_REFUSED));
+}
+
 static void t_guard_every_end_of_every_step(ctest_t *test) {
     for (uint8_t step = 0; step <= CLONE_STEP_DIFF; step++) {
         for (uint32_t mode = 0; mode < 7u; mode++) {
@@ -343,5 +361,6 @@ CTEST_SUITE("run_clone_follow",
             {"place_freed_after_clone_failed", t_place_freed_after_clone_failed},
             {"place_freed_after_brief_failed", t_place_freed_after_brief_failed},
             {"place_freed_after_brief_stop", t_place_freed_after_brief_stop},
+            {"a_refused_second_brief_leaves_a_run_at_work_alone", t_a_refused_second_brief_leaves_a_run_at_work_alone},
             {"guard_every_end_of_every_step", t_guard_every_end_of_every_step},
             {"guard_refuses_cleared_follow_place", t_guard_refuses_cleared_follow_place})

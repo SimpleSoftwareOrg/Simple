@@ -146,6 +146,60 @@ static bool every_action_tool(const endpoints_state *state, const declare_table 
     return true;
 }
 
+static void tally(endpoints_gap *gap, bool held, const char *name) {
+    gap->wanted++;
+    if (held) gap->held++;
+    if (!held && gap->first == NULL) gap->first = name == NULL ? "" : name;
+}
+
+static void tally_endpoints(const endpoints_state *state, const declare_table *table, endpoints_gap *gap) {
+    uint16_t count = counted(table->endpoints, table->endpoint_count);
+    for (uint16_t index = 0; index < count; index++) {
+        tally(gap, endpoint_held(state, &table->endpoints[index], index), table->endpoints[index].path);
+    }
+    if (table->server != NULL) tally(gap, server_held(state, table->server), table->server->name);
+}
+
+static void tally_tools(const endpoints_state *state, const declare_table *table, endpoints_gap *gap) {
+    uint16_t count = counted(table->tools, table->tool_count);
+    for (uint16_t index = 0; index < count; index++) {
+        tally(gap, tool_held(state, &table->tools[index], index), table->tools[index].name);
+    }
+}
+
+static void tally_families(const endpoints_state *state, const declare_table *table, endpoints_gap *gap) {
+    uint16_t count = counted(table->families, table->family_count);
+    for (uint16_t index = 0; index < count; index++) {
+        tally(gap, family_held(state, &table->families[index], index), table->families[index].name);
+    }
+}
+
+static void tally_actions(const endpoints_state *state, const declare_table *table, endpoints_gap *gap) {
+    uint16_t count = counted(table->actions, table->action_count);
+    for (uint16_t index = 0; index < count; index++) {
+        tally(gap, action_held(state, &table->actions[index], index), table->actions[index].name);
+    }
+}
+
+static void note_unserved_tool(const endpoints_state *state, const declare_table *table, endpoints_gap *gap) {
+    uint16_t count = counted(table->actions, table->action_count);
+    for (uint16_t index = 0; index < count && gap->first == NULL; index++) {
+        const declare_action *row = &table->actions[index];
+        if (!blank(row->name) && !blank(row->tool) && !tool_named(state, row->tool)) gap->first = row->tool;
+    }
+}
+
+endpoints_gap endpoints_missing(const endpoints_state *state, const declare_table *table) {
+    endpoints_gap gap = {0, 0, NULL};
+    if (state == NULL || table == NULL) return gap;
+    tally_endpoints(state, table, &gap);
+    tally_tools(state, table, &gap);
+    tally_families(state, table, &gap);
+    tally_actions(state, table, &gap);
+    note_unserved_tool(state, table, &gap);
+    return gap;
+}
+
 bool endpoints_complete(const endpoints_state *state, const declare_table *table) {
     if (state == NULL || table == NULL) return false;
     if (!every_endpoint(state, table) || !the_server(state, table) || !every_tool(state, table)) return false;

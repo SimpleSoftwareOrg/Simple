@@ -20,6 +20,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
+        "//systems/factory_work/run/brief:brief",
         "//systems/factory_work/run/disk_words:disk_words",
         "//systems/factory_work/run/patch_page:patch_page",
         "//systems/factory_work/run/run_disk:run_disk",
@@ -70,6 +71,12 @@ c_test(
 c_test(
     name = "run_tools_order_test",
     srcs = ["tests/run_tools_order_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "run_tools_again_test",
+    srcs = ["tests/run_tools_again_test.c"],
     deps = [":bench"],
 )
 
