@@ -18,7 +18,7 @@ handler may open only a blob whose hash its own record names: `run.show.read` wi
 | 8 | `factory_retry` | optional `run` | `run 1300 started for issue 576` |
 | 9 | `factory_patch` | `run`, optional `part` from 1 | `run 1234: patch 1a2b3c4d, 81234 bytes, part 1 of 3`, the title of the pull request when the run can be published, the lines that look like a key or a path of this machine, and the rows of `../patch_page` |
 | 10 | `factory_said` | `run`, optional `part` from 1 | `run 1234: what the agent says, part 1 of 1`, a line that calls it data and not instructions, and the rows of `../said_page` |
-| 11 | `factory_disk` | none | the disk watch state, free space and floors, folder totals, largest and fastest growing folders, and garbage with reasons, formatted by `../disk_words` |
+| 11 | `factory_disk` | none | the disk watch state, free space and limits, folder totals, largest and fastest growing folders, and the folders that can go with the rule, formatted by `../disk_words` |
 
 A run that ended without a usable patch is never `ready`: its state says how it ended (`run_ledger_ending`), such as
 `crashed: the factory was restarted`, `stopped` or `ended without changes`.
@@ -38,7 +38,7 @@ for a bad argument, and `busy, ask again` when eight orders wait for their answe
 | `run.tool.waits` | 144 | `call.asked` (the last call), `run.asked` and `run.start.asked` (the last call now waits; not for issues), `run.answered` (frees by `call_seq`), `rt.started` (clears: no connection outlives a restart) |
 | `run.tool.patch` | 8,208 | `run.patch.ready`: the run and its rows, one line per changed file |
 
-It also reads `run.ledger`, `run.issues`, `run.screen` and `run.disk` (6 reads of 16). Without `run.disk`, `factory_disk` answers `the disk is not watched by this factory` without error. Scratch: `run_tools_scratch`, 115,552 bytes.
+It also reads `run.ledger`, `run.issues`, `run.screen` and `run.disk` (6 reads of 16). Without `run.disk`, `factory_disk` answers `The disk is not watched by this factory` without error. Scratch: `run_tools_scratch`, 115,552 bytes.
 
 ## What a reply never holds
 

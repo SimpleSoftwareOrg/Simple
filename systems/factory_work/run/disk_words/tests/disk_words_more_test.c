@@ -69,9 +69,9 @@ static void t_a_path_is_never_said(ctest_t *test) {
     add_place(5, "/pool/", 10u * ONE_GIB, 20u * ONE_GIB);
     reset_out();
     disk_words_say(&out_buf, &view);
-    CHECK(test, text_has("place 3 (pool):"));
-    CHECK(test, text_has("place 4:"));
-    CHECK(test, text_has("place 5 (pool):"));
+    CHECK(test, text_has("Place 3 (pool):"));
+    CHECK(test, text_has("Place 4:"));
+    CHECK(test, text_has("Place 5 (pool):"));
     CHECK(test, !text_has("/srv"));
     CHECK(test, !text_has("made-up"));
     CHECK(test, !text_has("/pool/"));
@@ -85,8 +85,7 @@ static void t_the_rest_is_never_below_zero(ctest_t *test) {
     add_folder(&book, &row, "big", EPOCH_US);
     reset_out();
     disk_words_say(&out_buf, &view);
-    CHECK(test, text_has("0 MiB of what is used on this disk is not in this list"));
-    CHECK(test, !text_has("-5"));
+    CHECK(test, text_has(": 1 folder listed, 15.0 GiB\n"));
 }
 
 static void t_at_least_and_at_most(ctest_t *test) {
@@ -97,15 +96,15 @@ static void t_at_least_and_at_most(ctest_t *test) {
     add_folder(&book, &part, "deep", EPOCH_US);
     reset_out();
     disk_words_say(&out_buf, &view);
-    CHECK(test, text_has("at least 2.0 GiB, 0 not measured yet, at most 8.0 GiB of what is used"));
-    CHECK(test, text_has("at least 2.0 GiB, the factory's work folder, read 0 s ago: deep"));
+    CHECK(test, text_has("listed, at least 2.0 GiB, at most 8.0 GiB of what is used"));
+    CHECK(test, text_has("At least 2.0 GiB, the factory's work folder: deep"));
 }
 
 static void t_sizes_in_words(ctest_t *test) {
     static const uint64_t values[] = {0, ONE_MIB, 102u * ONE_MIB, ONE_GIB / 10u + 1u,
                                       UINT64_C(1023) * ONE_GIB + (9u * ONE_GIB + 9u) / 10u, UINT64_MAX};
-    static const char *const wants[] = {"\n0 MiB, the f", "\n1 MiB, the f", "\n102 MiB, the f", "\n0.1 GiB, the f", "\n1023.9 GiB, the f",
-                                        "\n17179869183.9 GiB, the f"};
+    static const char *const wants[] = {"\n0 MiB, the f", "\n1 MiB, the f", "\n102 MiB, the f", "\n0.1 GiB, the f", "\n1023 GiB, the f",
+                                        "\n17179869183 GiB, the f"};
     disk_words_view view = {.book = &book, .now_us = EPOCH_US, .last_read_us = EPOCH_US, .watch = 1};
     for (size_t idx = 0; idx < sizeof values / sizeof values[0]; idx++) {
         run_disk_size row = {.number = 10 + idx, .bytes = values[idx], .root = 0};
@@ -121,7 +120,7 @@ static void t_sizes_in_words(ctest_t *test) {
 static void t_ages_in_words(ctest_t *test) {
     static const int64_t offsets[] = {-10 * SEC_US, 0, 119 * SEC_US, 120 * SEC_US, 7199 * SEC_US,
                                       7200 * SEC_US, 172799 * SEC_US, 172800 * SEC_US};
-    static const char *const wants[] = {"read 0 s ago: aged", "read 0 s ago: aged", "read 119 s ago: aged", "read 2 min ago: aged",
+    static const char *const wants[] = {"folder: aged", "folder: aged", "read 119 s ago: aged", "read 2 min ago: aged",
                                         "read 119 min ago: aged", "read 2 h ago: aged", "read 47 h ago: aged", "read 2 days ago: aged"};
     disk_words_view view = {.book = &book, .now_us = EPOCH_US, .last_read_us = EPOCH_US, .watch = 1};
     for (size_t idx = 0; idx < sizeof offsets / sizeof offsets[0]; idx++) {
@@ -173,15 +172,15 @@ static void start_fall(int64_t ago_us, uint64_t from_bytes) {
 static void t_time_left_is_said(ctest_t *test) {
     start_fall(30 * MIN_US, 100u * ONE_GIB);
     say_with_free(80u * ONE_GIB, RUN_DISK_ENOUGH);
-    CHECK(test, text_has("at this pace the floor is reached in about 45 min"));
+    CHECK(test, text_has("at this pace the limit is reached in about 45 min"));
     say_with_free(105u * ONE_GIB, RUN_DISK_ENOUGH);
-    CHECK(test, !text_has("at this pace the floor is reached"));
+    CHECK(test, !text_has("at this pace the limit is reached"));
     say_with_free(40u * ONE_GIB, RUN_DISK_BELOW);
-    CHECK(test, text_has("below the floor"));
-    CHECK(test, !text_has("at this pace the floor is reached"));
+    CHECK(test, text_has("below the limit"));
+    CHECK(test, !text_has("at this pace the limit is reached"));
     start_fall(5 * MIN_US, 100u * ONE_GIB);
     say_with_free(80u * ONE_GIB, RUN_DISK_ENOUGH);
-    CHECK(test, !text_has("at this pace the floor is reached"));
+    CHECK(test, !text_has("at this pace the limit is reached"));
 }
 
 static void fill_longest_lines(void) {
@@ -209,11 +208,11 @@ static void t_the_longest_lines_are_whole(ctest_t *test) {
     fill_longest_lines();
     reset_out();
     disk_words_say(&out_buf, &view);
-    CHECK(test, text_has("): cannot be read (19675 days ago), last known free 17179869183.9 GiB of 17179869183.9 GiB, "
-                         "floor 17179869183.9 GiB, below the floor\n"));
-    CHECK(test, text_has("): 2 folders listed, at least 17179869183.9 GiB, 0 not measured yet, at most 0 MiB of what is used"));
+    CHECK(test, text_has("): cannot be read (19675 days ago), last known free 17179869183 GiB of 17179869183 GiB, "
+                         "limit 17179869183 GiB, below the limit\n"));
+    CHECK(test, text_has("): 2 folders listed, at least 17179869183 GiB\n"));
     CHECK(test, text_has("), read 19675 days ago: "));
-    CHECK(test, text_has("), garbage, read 19675 days ago: "));
+    CHECK(test, text_has("), can go, read 19675 days ago: "));
     CHECK(test, text_has("), a copy set aside or changed in the last 7 days, run 18446744073709551615: "));
 }
 
@@ -237,7 +236,27 @@ static void t_every_label_and_reason_has_words(ctest_t *test) {
     CHECK_EQ_STR(test, disk_words_reason(255), "no reason known");
 }
 
+static void say_growth(uint64_t more) {
+    run_disk_size row = {.number = 10, .bytes = ONE_GIB, .root = 0};
+    disk_words_view view = {.book = &book, .now_us = EPOCH_US, .last_read_us = EPOCH_US, .watch = 1};
+    disk_book_init(&book);
+    add_place(0, "/work/factory", 10u * ONE_GIB, 20u * ONE_GIB);
+    add_folder(&book, &row, "slow", EPOCH_US - 120 * MIN_US);
+    row.bytes += more;
+    add_folder(&book, &row, "slow", EPOCH_US);
+    reset_out();
+    disk_words_say(&out_buf, &view);
+}
+
+static void t_growth_begins_at_one_mib_an_hour(ctest_t *test) {
+    say_growth(2u * ONE_MIB - 2u);
+    CHECK(test, text_has("No folder grows by 1 MiB/h or more.") && !text_has("0 MiB"));
+    say_growth(2u * ONE_MIB);
+    CHECK(test, text_has("Fastest growing folders:\n1 MiB/h, "));
+}
+
 CTEST_SUITE("disk_words_more",
+            {"growth_begins_at_one_mib_an_hour", t_growth_begins_at_one_mib_an_hour},
             {"a_name_that_looks_like_a_key_is_starred", t_a_name_that_looks_like_a_key_is_starred},
             {"a_path_is_never_said", t_a_path_is_never_said},
             {"the_rest_is_never_below_zero", t_the_rest_is_never_below_zero},

@@ -140,7 +140,7 @@ static void dpm_check_garbage_sum(ctest_t *test, const json_value_t *rows) {
     core_str_t more_text;
     CHECK(test, count >= 1u);
     more_text = dpm_get_str(test, json_at(rows, count - 1u), "w");
-    CHECK(test, core_str_starts_with(more_text, core_str_from_cstr("and ")));
+    CHECK(test, core_str_starts_with(more_text, core_str_from_cstr("And ")));
     CHECK(test, dpm_parse_u64(more_text, &pos, &more_cnt));
     CHECK_EQ_U64(test, shown + more_cnt, DISK_BOOK_ROWS);
     pos += 7u;
@@ -170,11 +170,11 @@ static void dpm_fill_exact_places(void) {
     path[0] = '/';
     path[RUN_DISK_PATH_MAX] = '\0';
     for (uint8_t root = 0u; root < DISK_BOOK_ROOTS; root++) {
-        run_disk_free free_ev = {.free = UINT64_C(8000000000000000), .size = UINT64_C(9000000000000000),
-                                 .floor = UINT64_C(5000000000000000), .root = root, .level = RUN_DISK_WARNING};
+        run_disk_free free_ev = {.free = UINT64_C(8000000000000000000), .size = UINT64_C(9000000000000000000),
+                                 .floor = UINT64_C(5000000000000000000), .root = root, .level = RUN_DISK_BELOW};
         path[1] = (char)('a' + root);
         dpm_add_place(&free_ev, path, 1);
-        free_ev.free = UINT64_C(6000000000000000);
+        free_ev.free = UINT64_C(6000000000000000000);
         dpm_add_place(&free_ev, path, 1 + 10 * DPM_DAY_US);
     }
 }
@@ -194,7 +194,7 @@ static void dpm_fill_largest_that_grow(uint32_t count) {
     memset(name, 'x', RUN_DISK_NAME_MAX);
     name[RUN_DISK_NAME_MAX] = '\0';
     for (uint32_t idx = 0u; idx < count; idx++) {
-        run_disk_size row = {.number = 1u + idx, .bytes = 1u, .root = 7u, .cut = 1u};
+        run_disk_size row = {.number = 1u + idx, .bytes = 1u, .root = 7u, .label = DISK_LABEL_REBUILD, .cut = 1u};
         dpm_add_folder(&row, name, 1);
         row.bytes = UINT64_MAX;
         dpm_add_folder(&row, name, 1 + 2 * DPM_DAY_US);
@@ -212,7 +212,7 @@ static void dpm_the_largest_never_give_way(ctest_t *test) {
     largest = json_obj_get(root, core_str_from_cstr("largest"));
     CHECK_EQ_U64(test, json_len(largest), 14u);
     CHECK(test, core_str_find(dpm_get_str(test, json_at(largest, 9u), "w"), core_str_from_cstr(", grows ")) != CORE_NPOS);
-    CHECK(test, core_str_eq(dpm_get_str(test, json_at(largest, 13u), "w"), core_str_from_cstr("and 243 more, size not read yet")));
+    CHECK(test, core_str_eq(dpm_get_str(test, json_at(largest, 13u), "w"), core_str_from_cstr("And 243 more, size not read yet")));
     CHECK(test, dpm_sum_strings(root) <= DISK_PAGE_BYTES);
 }
 
@@ -220,13 +220,13 @@ static void dpm_fill_exact_setup(size_t big_len, size_t trash_extra) {
     char name[RUN_DISK_NAME_MAX + 1];
     dpm_fill_exact_places();
     for (uint32_t idx = 0u; idx < 10u; idx++) {
-        run_disk_size row = {.number = 10u + idx, .bytes = UINT64_C(50000000000000),
+        run_disk_size row = {.number = 10u + idx, .bytes = UINT64_C(5000000000000000),
                              .root = (idx < 8u ? idx : 7u) & UINT8_MAX,
                              .label = DISK_LABEL_REBUILD, .reason = DISK_REASON_REBUILDABLE, .cut = 1u};
         memset(name, 'l', big_len);
         name[big_len] = '\0';
         dpm_add_folder(&row, name, 1);
-        row.bytes = UINT64_C(100000000000000);
+        row.bytes = UINT64_C(10000000000000000);
         dpm_add_folder(&row, name, 1 + 2 * DPM_DAY_US);
     }
     for (uint32_t idx = 0u; idx < 6u; idx++) {
@@ -333,7 +333,7 @@ static void dpm_the_last_line_keeps_its_room(ctest_t *test) {
     rows = json_obj_get(root, core_str_from_cstr("rows"));
     CHECK(test, dpm_sum_strings(root) <= DISK_PAGE_BYTES);
     CHECK_EQ_U64(test, json_len(rows), 6u);
-    CHECK(test, core_str_starts_with(dpm_get_str(test, json_at(rows, 5u), "w"), core_str_from_cstr("and 2 more, ")));
+    CHECK(test, core_str_starts_with(dpm_get_str(test, json_at(rows, 5u), "w"), core_str_from_cstr("And 2 more, ")));
 }
 
 static void dpm_a_hidden_folder_has_no_name(ctest_t *test) {
@@ -347,7 +347,7 @@ static void dpm_a_hidden_folder_has_no_name(ctest_t *test) {
     dpm_add_folder(&row, "leaked-folder-name", DPM_EPOCH_US);
     (void)dpm_render_parse(test, &view);
     json_text = core_buf_str(&dpm_json_buf);
-    CHECK(test, core_str_find(json_text, core_str_from_cstr("a private folder")) != CORE_NPOS);
+    CHECK(test, core_str_find(json_text, core_str_from_cstr("A private folder")) != CORE_NPOS);
     CHECK(test, core_str_find(json_text, core_str_from_cstr("leaked-folder-name")) == CORE_NPOS);
     CHECK(test, core_str_find(json_text, core_str_from_cstr("777")) == CORE_NPOS);
     CHECK(test, core_str_find(json_text, core_str_from_cstr("1393756666475818208")) == CORE_NPOS);
@@ -379,7 +379,7 @@ static void dpm_a_path_is_never_said(ctest_t *test) {
     dpm_add_place(&(run_disk_free){.free = 10u * DPM_ONE_GIB, .size = 20u * DPM_ONE_GIB, .root = 3u}, "/srv/secret/pool", DPM_EPOCH_US);
     (void)dpm_render_parse(test, &view);
     json_text = core_buf_str(&dpm_json_buf);
-    CHECK(test, core_str_find(json_text, core_str_from_cstr("place 3 (pool):")) != CORE_NPOS);
+    CHECK(test, core_str_find(json_text, core_str_from_cstr("Place 3 (pool):")) != CORE_NPOS);
     CHECK(test, core_str_find(json_text, core_str_from_cstr("/srv")) == CORE_NPOS);
     CHECK(test, core_str_find(json_text, core_str_from_cstr("secret")) == CORE_NPOS);
 }

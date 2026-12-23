@@ -55,7 +55,7 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Part | Data |
 |---|---|
 | Issue number, Minutes, Steps, Start, Reload issues | `/issue`, `/minutes`, `/steps` (the client's; an empty limit is the default), `/active`, `/asking` |
-| Beside the heading: the free space of the watched place nearest to its floor, with a sign and a colour (plain, a warning, below the floor), and Disks. Without a figure (no watch, nothing read yet) only the button is there | `/free` |
+| Beside the heading: the free space of the watched place nearest to its limit, with a sign (a dot, a warning, below the limit), and Disks. Without a figure (no watch, nothing read yet) only the button is there | `/free` |
 | Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"id", "t"}`) |
 | The run: its state as a coloured heading, its time, issue with its title (at most 80 bytes; 40 in "Earlier runs") and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
@@ -120,6 +120,8 @@ words and their limits are in `../disk_page`. With the watch off the page has it
 say is not there: no list before the first size, no garbage rows without garbage. "Close" goes back. A run that starts
 meanwhile leaves the page open, and the opened parts of a patch stay counted. Opening and closing count for the second of "A page that just
 moved". An older build drops `what` 4 and shows the page it showed before.
+While the page is open it asks for a tick a minute, also with no window connected and after a restart: 1,440 ticks a day in the log until
+somebody closes it.
 
 **Buttons.** The card's buttons stand directly below its heading, before the refused press, the result, the pull request and the reason
 why a button is off: they are in view on a low window, and they keep their place when a run ends and those
