@@ -21,6 +21,7 @@ enum {
 };
 
 static unsigned char scan_file[SCAN_BYTES_MAX + 1];
+static const char scan_plain_word[] = "--plain";
 static scan_key scan_wanted;
 static scan_room scan_decoded;
 
@@ -65,6 +66,12 @@ static uint8_t scan_single(const char *path) {
     return scan_report(&scan_wanted, &scan_decoded, scan_file, len);
 }
 
+static uint8_t scan_plain(int32_t count, const char *path) {
+    size_t len = 0;
+    if (count != SCAN_WORDS || !load(path, SCAN_BYTES_MAX, &len) || len == 0u) return SCAN_UNCHECKED;
+    return scan_patch(len);
+}
+
 static uint8_t scan_worse(uint8_t first, uint8_t second) {
     if (first == SCAN_FOUND || second == SCAN_FOUND) return SCAN_FOUND;
     return first == SCAN_CLEAN ? second : first;
@@ -81,6 +88,7 @@ uint8_t scan_files(int32_t count, char *const *words) {
     if (count != SCAN_WORDS && count != SCAN_WORDS_THIRD) return SCAN_UNCHECKED;
     if (!load(words[SCAN_KEY_WORD], SCAN_KEY_FILE_MAX, &len)) return SCAN_UNCHECKED;
     if (!scan_key_take(scan_file, len, &scan_wanted)) return SCAN_UNCHECKED;
+    if (strcmp(words[SCAN_PATCH_WORD], scan_plain_word) == 0) return scan_plain(count, words[SCAN_REPORT_WORD]);
     pair = scan_pair(words[SCAN_PATCH_WORD], words[SCAN_REPORT_WORD]);
     return count == SCAN_WORDS ? pair : scan_worse(pair, scan_one(words[SCAN_THIRD_WORD], false));
 }

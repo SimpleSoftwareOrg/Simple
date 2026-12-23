@@ -6,7 +6,7 @@ be publishable. It is a trusted program of the factory's host: it reads files, r
 own process does not read the key for it, and only paths are in its arguments.
 
 Exit 0: no file holds the key. 1: one does, whatever the others say. 2: it could not be checked: no readable key, not one key line, a file it cannot read or
-of 1 MiB or more, a report that is not one valid JSON document or is over 32,768 bytes. Every exit but 0 refuses the run.
+of more than 1 MiB, a report that is not one valid JSON document or is over 32,768 bytes. Every exit but 0 refuses the run.
 
 The report is all that the harvest writes to stderr. So one stray line there, a warning of the container program for example, also
 refuses the run.
@@ -15,6 +15,11 @@ refuses the run.
 
 `run.publish` runs it again on what it is about to send: the commit message, the request (JSON, so in the place of the report) and the
 stored patch as the third file.
+
+`factory-scan KEY_FILE --plain FILE` looks at one text that is neither a patch nor a report, such as a brief. The file is taken as it is, also when it
+begins like a patch or is JSON. Exit 0: nothing found. 1: found. 2: no such file, no plain file, an empty one, or 1 MiB or more. The word counts
+only as the second one, and exactly one file follows it. One file without the word is exit 2: a row that loses an argument by mistake must stay
+unchecked and must not become a weaker scan. `apps/factory/leaks/factory-scan` takes the same call and gives the same exits.
 
 `KEY_FILE` holds the bare key or one `OPENCODE_API_KEY=KEY` line, 8 to 4096 printable bytes without spaces.
 
@@ -41,6 +46,8 @@ stored patch as the third file.
 - It finds a key that is copied, wrapped, spelled with JSON escapes or put in one of the forms above. An agent that changes the key in
   another way (its own alphabet, other separators, parts under 16 characters with anything else between them: two letters
   are enough) is not found.
+- The factory does not compare this program with its own build. The launcher tries `--plain` with made-up files at every start. A factory that is started
+  without the launcher and with a program from before `--plain` ends each follow-up run as "could not be checked".
 - The harvest's output is already in the factory's blob store when it is scanned.
 - The agent's own event stream on stdout, tool output included, is stored as it is and `run.output` indexes it. No screen shows
   stdout today; a future stdout log view would show a key that the agent printed.
