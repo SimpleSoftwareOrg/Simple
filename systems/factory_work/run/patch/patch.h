@@ -10,6 +10,7 @@ enum {
     PATCH_BYTES_MAX = 262144,
     PATCH_PATH_MAX = 240,
     PATCH_ROWS_BYTES = 8192,
+    PATCH_AGENT_NAMES = 16,
     PATCH_NO_FILE = 65535
 };
 
@@ -26,6 +27,8 @@ typedef struct patch_sum {
     uint16_t bad_file;
     char rows[PATCH_ROWS_BYTES];
 } patch_sum;
+
+extern const char *const patch_agent_names[PATCH_AGENT_NAMES];
 
 uint8_t patch_check(const unsigned char *bytes, size_t len, patch_sum *sum);
 bool patch_hunk(const char *line, size_t len, uint32_t *old_lines, uint32_t *new_lines);

@@ -52,32 +52,16 @@ static void t_diff_options_match_publish_rows(ctest_t *test) {
     }
 }
 
-static bool word_denied(const char *raw) {
-    static char clean[PATCH_PATH_MAX + 1];
-    static char inside[PATCH_PATH_MAX + 4];
-    size_t len;
-    bool folder;
-    if (raw[0] == '!') raw++;
-    folder = raw[0] == '.';
-    len = strlen(raw);
-    if (len == 0u || len >= PATCH_PATH_MAX) return false;
-    memcpy(clean, raw, len);
-    clean[len] = '\0';
-    memcpy(inside, clean, len);
-    memcpy(inside + len, "/x", 3u);
-    if (folder) return patch_path_denied(inside, len + 2u) && patch_path_denied(clean, len);
-    return patch_path_denied(clean, len);
-}
-
-static void t_every_sparse_word_is_denied_by_patch_path(ctest_t *test) {
+static void t_the_clone_hides_the_names_that_the_patch_check_refuses(ctest_t *test) {
     uint32_t start;
     CHECK(test, clone_rows_build(&clone_spec, CLONE_ROWS_SPARSE, &list));
-    start = find_clone_word("/*");
-    CHECK(test, start < list.count && start + 1u < list.count);
-    for (uint32_t index = start + 1u; index < list.count; index++) {
-        CHECK(test, list.pieces[index].text != NULL);
-        CHECK(test, list.pieces[index].text[0] == '!');
-        CHECK(test, word_denied(list.pieces[index].text));
+    start = find_clone_word("/*") + 1u;
+    CHECK_EQ_U64(test, list.count, start + PATCH_AGENT_NAMES);
+    for (uint32_t index = 0; index < PATCH_AGENT_NAMES && start + index < list.count; index++) {
+        const char *word = list.pieces[start + index].text;
+        CHECK(test, word[0] == '!');
+        CHECK_EQ_STR(test, word + 1, patch_agent_names[index]);
+        CHECK(test, patch_path_denied(word + 1, strlen(word + 1)));
     }
 }
 
@@ -136,5 +120,5 @@ static void t_script_row_lines_match_built_rows(ctest_t *test) {
 
 CTEST_SUITE("clone_rows_follow",
             {"diff_options_match_publish_rows", t_diff_options_match_publish_rows},
-            {"every_sparse_word_is_denied_by_patch_path", t_every_sparse_word_is_denied_by_patch_path},
+            {"the_clone_hides_the_names_that_the_patch_check_refuses", t_the_clone_hides_the_names_that_the_patch_check_refuses},
             {"script_row_lines_match_built_rows", t_script_row_lines_match_built_rows})

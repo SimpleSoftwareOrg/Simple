@@ -21,7 +21,7 @@ for word in "${words[@]:4}"; do
   name="${word#!}"
   names+=("${name%/}")
 done
-[ "${#names[@]}" -ge 7 ] || fail "only ${#names[@]} names are hidden"
+[ "${#names[@]}" -ge 16 ] || fail "only ${#names[@]} names are hidden"
 
 mkdir "$work/mirror" "$work/clone" "$work/hooks"
 hidden=()
