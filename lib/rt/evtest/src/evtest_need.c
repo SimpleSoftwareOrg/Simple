@@ -44,13 +44,17 @@ static evtest_need needed(const evtest *bench, const evtest_event *event) {
     return bench->need.need(bench, bench->need.context, time_known(event));
 }
 
+static bool may_be_idle(uint32_t mode, const evtest_need *need) {
+    return mode == MODE_TICK && need->seconds == 1 && !need->data_time;
+}
+
 void evtest_need_begin(evtest_kit *kit, const evtest_event *event, evtest_need_before *before) {
     evtest_need need = needed(&kit->bench, event);
     kit->bench.memory.fault = EVTEST_NEED_OK;
     before->need_s = need.seconds;
     before->data_time = need.data_time;
     before->pending = evtest_need_pending(&kit->bench);
-    before->hash = evtest_need_hash(&kit->bench);
+    before->hash = may_be_idle(mode_of(&kit->bench, event), &need) ? evtest_need_hash(&kit->bench) : 0;
 }
 
 static bool wanted(const need_judge *judge) {
@@ -107,34 +111,35 @@ static evtest_need_fault pending_fault(const need_judge *judge, uint32_t pending
     return pending > judge->need.seconds ? EVTEST_NEED_WAKE_TOO_LATE : EVTEST_NEED_OK;
 }
 
-static evtest_need_fault idle_fault(const need_judge *judge, uint64_t hash) {
-    bool idle = judge->mode == MODE_TICK && judge->before.need_s == 1 && !judge->before.data_time &&
-                judge->scan.visible == 0 && judge->posters == 1;
-    return idle && hash == judge->before.hash ? EVTEST_NEED_TICK_IDLE : EVTEST_NEED_OK;
+static evtest_need_fault idle_fault(const evtest *bench, const need_judge *judge) {
+    const evtest_need need = {.seconds = judge->before.need_s, .data_time = judge->before.data_time};
+    bool idle = may_be_idle(judge->mode, &need) && judge->scan.visible == 0 && judge->posters == 1;
+    return idle && evtest_need_hash(bench) == judge->before.hash ? EVTEST_NEED_TICK_IDLE : EVTEST_NEED_OK;
 }
 
 static evtest_need_fault judged(const evtest *bench, const need_judge *judge) {
     evtest_need_fault fault = wake_fault(judge);
     if (fault == EVTEST_NEED_OK) fault = pending_fault(judge, evtest_need_pending(bench));
-    return fault == EVTEST_NEED_OK ? idle_fault(judge, evtest_need_hash(bench)) : fault;
+    return fault == EVTEST_NEED_OK ? idle_fault(bench, judge) : fault;
 }
 
-static bool excuse_holds(evtest_need_memory *memory, uint64_t hash, uint32_t mode) {
-    if ((mode != MODE_OTHER && mode != MODE_CROSS) || memory->snapshot != hash) memory->excused = false;
+static bool excuse_holds(evtest *bench, uint32_t mode) {
+    evtest_need_memory *memory = &bench->memory;
+    if (!memory->excused) return false;
+    memory->excused = (mode == MODE_OTHER || mode == MODE_CROSS) && memory->snapshot == evtest_need_hash(bench);
     return memory->excused;
 }
 
 evtest_rc evtest_need_end(evtest_kit *kit, const evtest_event *event, const evtest_need_before *before, evtest_rc ran) {
     evtest_need_memory *memory = &kit->bench.memory;
-    uint64_t hash = evtest_need_hash(&kit->bench);
     need_judge judge = {.before = *before, .mode = mode_of(&kit->bench, event), .at_s = tick_at(event),
                         .posters = kit->bench.need.posters > 1 ? kit->bench.need.posters : 1u};
     if (kit->spoiled) return ran;
     if (ran == EVTEST_REFUSED) {
-        *memory = (evtest_need_memory){.snapshot = hash, .fault = EVTEST_NEED_OK, .excused = true};
+        *memory = (evtest_need_memory){.snapshot = evtest_need_hash(&kit->bench), .fault = EVTEST_NEED_OK, .excused = true};
         return ran;
     }
-    if (excuse_holds(memory, hash, judge.mode)) return ran;
+    if (excuse_holds(&kit->bench, judge.mode)) return ran;
     judge.need = needed(&kit->bench, event);
     if (!evtest_scan_outputs(&kit->bench, &judge.scan)) return ran;
     memory->fault = judged(&kit->bench, &judge);
