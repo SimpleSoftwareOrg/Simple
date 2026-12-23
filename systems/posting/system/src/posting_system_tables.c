@@ -124,12 +124,12 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"person\":{\"type\":\"integer\",\"minimum\":1},"
                "\"enabled\":{\"type\":\"boolean\"}},\"required\":[\"person\",\"enabled\"],\"additionalProperties\":false}"},
     {.name = "posting_rule_set", .title = "Set or remove editorial rules", .annotations = 0,
-     .description = "Sets zone, cadence, quiet date, term, slot, week batch, story, draft form of a route, picture prefix of a channel "
-                    "or the messages about alerts to a staff chat (notices).",
+     .description = "Sets zone, cadence, quiet date, term, slot, week batch, story, draft form of a route, picture prefix of a channel, "
+                    "test or live bot of a Telegram channel (test_account) or the messages about alerts to a staff chat (notices).",
      .schema = "{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\","
                "\"enum\":[\"zone\",\"cadence\",\"quiet_date_add\",\"quiet_date_remove\",\"term_add\","
                "\"term_remove\",\"slot_set\",\"slot_remove\",\"week_batch_add\",\"week_batch_remove\",\"route_story\",\"route_form\",\"image_form\","
-               "\"notices\"]},"
+               "\"test_account\",\"notices\"]},"
                "\"std_offset_s\":{\"type\":\"integer\",\"minimum\":-64800,\"maximum\":64800},"
                "\"dst_offset_s\":{\"type\":\"integer\",\"minimum\":-64800,\"maximum\":64800},"
                "\"dst_start_month\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":12},"
@@ -143,7 +143,8 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"order_rank\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":16},\"story\":{\"type\":\"boolean\"},"
                "\"route_id\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":64,"
                "\"description\":\"route_story and route_form.\"},"
-               "\"enabled\":{\"type\":\"boolean\",\"description\":\"route_form: false removes it. notices: true sends.\"},"
+               "\"enabled\":{\"type\":\"boolean\",\"description\":\"route_form: false removes it. notices: true sends."
+               " test_account: true is the test bot, false the live bot.\"},"
                "\"parts\":{\"type\":\"array\",\"items\":{\"enum\":[\"title\",\"date\",\"short\",\"full\",\"lineup\",\"dress\",\"prices\"]}},"
                "\"date_style\":{\"enum\":[\"short\",\"long\"]},"
                "\"lang_two\":{\"type\":\"string\",\"minLength\":2,\"maxLength\":2},"

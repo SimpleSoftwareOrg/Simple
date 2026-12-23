@@ -1017,6 +1017,23 @@ c_test(
 )
 
 c_test(
+    name = "posting_test_bot_system_test",
+    srcs = [
+        "tests/posting_test_bot_system_test.c",
+        "tests/posting_approval_kit.c",
+        "tests/posting_composed_kit.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
     name = "posting_e2e_assist_test",
     srcs = ["tests/posting_e2e_assist_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS,

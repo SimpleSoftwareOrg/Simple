@@ -143,6 +143,10 @@ static void posting_content_book_thunk_rstory(void *state, const ev_head *head, 
     editorial_route_story_set event; memcpy(&event, payload, sizeof event); posting_content_book_on_rstory(state, head, &event);
 }
 
+static void posting_content_book_thunk_account(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_channel_account event; memcpy(&event, payload, sizeof event); posting_content_book_on_account(state, head, &event);
+}
+
 static void posting_content_book_thunk_rform(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_route_form_set event;
     memcpy(&event, payload, sizeof event);
@@ -292,6 +296,8 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &editorial_route_ids_set_entry, .fold = posting_content_book_thunk_rids},
     {.kind = EDITORIAL_ROUTE_STORY_SET, .least = sizeof(editorial_route_story_set),
      .entry = &editorial_route_story_set_entry, .fold = posting_content_book_thunk_rstory},
+    {.kind = EDITORIAL_CHANNEL_ACCOUNT, .least = sizeof(editorial_channel_account),
+     .entry = &editorial_channel_account_entry, .fold = posting_content_book_thunk_account},
     {.kind = EDITORIAL_POST_IMAGES_SET, .least = sizeof(editorial_post_images_set),
      .entry = &editorial_post_images_set_entry, .fold = posting_content_book_thunk_pics},
     {.kind = EDITORIAL_IMAGE_BASE_SET, .least = sizeof(editorial_image_base_set),

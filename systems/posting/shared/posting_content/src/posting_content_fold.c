@@ -162,12 +162,18 @@ static const posting_route_ids *place_of(const posting_content_state *state, con
     return posting_book_sent_place(message);
 }
 
+static uint8_t bot_of(const posting_content_state *state, const posting_content_pub *pub, const posting_route_ids *place) {
+    if (place == NULL) return 0u;
+    return pub->due_utc != 0 ? pc_is_test(state, pub->channel) : place->is_test;
+}
+
 static void note_sent(posting_content_state *state, posting_content_pub *pub, bool again) {
     uint32_t slot = again ? PC_NO_SLOT : posting_book_find_revision(state->posts, pub->post_id, pub->revision);
     const posting_content_post *post = slot == PC_NO_SLOT ? NULL : &state->posts[slot];
     uint32_t place = post == NULL ? PC_NO_SLOT : pc_find_event(state, post->event_id);
     const posting_content_event *event = place == PC_NO_SLOT ? NULL : &state->events[place];
     posting_book_words words = {.post = post, .place = place_of(state, pub, post)};
+    words.is_test = bot_of(state, pub, words.place);
     words.has_start = post != NULL && !posting_approval_has_no_event(post->event_id) ? 1u : 0u;
     if (event != NULL && event->has_name != 0 && event->name_len <= CALENDAR_TEXT_MAX) {
         words.has_title = 1;

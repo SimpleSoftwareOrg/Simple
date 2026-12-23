@@ -9,6 +9,8 @@ _Static_assert(POSTING_ROUTE_NEEDS_NAME == EDITORIAL_ROUTE_REQUIRE_NAMED, "the f
 _Static_assert(POSTING_ROUTE_EXTRA_BRANDS == EDITORIAL_ROUTE_EXTRA_BRANDS, "the flag that looks at extra brands");
 _Static_assert(POSTING_ROUTE_IDS == EDITORIAL_ROUTE_IDS_MAX, "a route holds every id of its fact");
 _Static_assert(POSTING_ROUTE_ID_BYTES == EDITORIAL_ROUTE_ID_BYTES_MAX, "an id fits as it is");
+_Static_assert((int)POSTING_ROUTE_ACCOUNT_TEST == (int)EDITORIAL_ACCOUNT_TEST && (int)POSTING_ROUTE_ACCOUNT_LIVE == (int)EDITORIAL_ACCOUNT_LIVE,
+               "an account is kept as it was written");
 _Static_assert(POSTING_ROUTE_ID_KINDS == EDITORIAL_ROUTE_ID_KIND_MAX, "every kind of id is known");
 
 _Static_assert(sizeof(posting_route_form) == sizeof(editorial_route_form_set), "a form is kept as it was written");
@@ -20,12 +22,18 @@ const posting_content_route_ids *pc_route_ids_for(const posting_content_state *s
     return posting_route_ids_for(&state->places, &subject);
 }
 
+uint8_t pc_is_test(const posting_content_state *state, uint8_t channel) {
+    return posting_route_account_of(&state->places, channel) == POSTING_ROUTE_ACCOUNT_TEST ? 1u : 0u;
+}
+
 bool pc_stands_here(const posting_content_state *state, const posting_content_post *post, const posting_content_pub *pub) {
     posting_route_subject subject = posting_event_book_subject(state->events, post);
+    const posting_route_ids *sent = posting_book_sent_place(pub);
     posting_route_applied now;
+    if (sent == NULL || sent->is_test != pc_is_test(state, pub->channel)) return false;
     if (memcmp(post->post_id, pub->post_id, EDITORIAL_ID_BYTES) != 0) return false;
     if (!posting_route_apply(&state->places, &subject, &now) || (subject.needs_route != 0 && now.has_route == 0)) return false;
-    return posting_route_same_place(posting_book_sent_place(pub), posting_route_ids_for(&state->places, &subject));
+    return posting_route_same_place(sent, posting_route_ids_for(&state->places, &subject));
 }
 
 posting_route_counts pc_counts_of(const posting_content_state *state, uint8_t channel) {
@@ -72,6 +80,7 @@ void pc_fill_place(const posting_content_state *state, const posting_content_pub
     uint32_t slot = pc_find_post(state, pub->post_id);
     posting_route_subject subject;
     dest->story = posting_route_story_of(&state->places, 0, pub->channel);
+    dest->account = posting_route_account_of(&state->places, pub->channel);
     dest->message_moved = 1;
     if (slot != PC_NO_SLOT && state->posts[slot].channel == pub->channel) {
         subject = posting_event_book_subject(state->events, &state->posts[slot]);

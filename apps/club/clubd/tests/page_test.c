@@ -162,7 +162,7 @@ static void t_the_key_script_has_own_words_for_the_staff_key(ctest_t *test) {
     CHECK(test, has(keys_script_text(), "const ACCOUNTS = [\"test\", \"live\", \"staff\", \"none\"];"));
     CHECK(test, has(keys_script_text(), "The next message to your staff group uses it."));
     CHECK(test, has(keys_script_text(), "Messages to your staff group stop. Set a new key, then ask Claude whether they are on. Posts go on."));
-    CHECK(test, has(keys_script_text(), "412: \"The staff bot must be a bot of its own."));
+    CHECK(test, has(keys_script_text(), "412: \"The live bot, the test bot and the staff bot must be three different bots."));
 }
 
 static void t_the_key_script_says_when_a_channel_must_be_switched_on(ctest_t *test) {

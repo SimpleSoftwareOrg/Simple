@@ -44,6 +44,7 @@ void approval_words_goes_to(posting_view_buf *buf, const posting_content_approva
     posting_view_buf_cstr(buf, "goes to ");
     put_place(buf, found);
     posting_view_buf_cstr(buf, found->route.is_story != 0 ? ", as a story" : ", as a feed post");
+    if (found->route.is_test != 0) posting_view_buf_cstr(buf, ", with the TEST bot");
 }
 
 void approval_words_by_hand(posting_view_buf *buf, core_str_t number) {
@@ -124,4 +125,11 @@ void approval_words_times(posting_view_buf *buf, const posting_content_state *co
     posting_view_buf_cstr(buf, "\nends: ");
     approval_words_moment(buf, content, event->end_utc);
     posting_view_buf_raw(buf, "\n", 1u);
+}
+
+bool approval_words_put_hash(posting_view_buf *buf, const posting_content_approval *found) {
+    uint8_t shown[EDITORIAL_HASH_BYTES];
+    if (!approval_words_sheet_hash(found, shown)) return false;
+    posting_view_buf_hex(buf, shown, sizeof shown);
+    return true;
 }

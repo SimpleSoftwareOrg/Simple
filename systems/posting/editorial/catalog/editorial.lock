@@ -277,4 +277,7 @@ range field is_daily 0 1
 range field is_first 0 1
 72 editorial.notices_told 580538f76a1ea13e674531450709f63e74c26039c654f7f4586ad6eed4454ff2
 range field count 0 512
-head 73 482963867ec815d5e081ecaa7a2e252a7cfdf90db8579ec935e4f3c9a0287c83
+73 editorial.channel_account 7e599ee9b6c957b7bb93d00bf84f61714e2902873bf65cf6f075aa8a759f5fa4
+range field channel 1 16
+range field account 1 2
+head 74 b7559bc0954bdd991e76fec10c04d9bef643d807b00ce4a72676e0e97b157cf1

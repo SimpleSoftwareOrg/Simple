@@ -6,7 +6,7 @@ structs and sizes, and the shared editorial scope and identity constants used by
 | Part | Content |
 |---|---|
 | headers | `editorial_inputs.h`; `editorial_forms.h` (entries 67..69 and two checks) |
-| kinds | entries 16..46, 61..62 and 66..69 with `EDITORIAL_SCOPE` base constants |
+| kinds | entries 16..46, 61..62, 66..69 and 73 with `EDITORIAL_SCOPE` base constants |
 | depends | `lib/rt/evdecl` only |
 
 The catalog `systems/posting/editorial/catalog` re-exports this header through `editorial_catalog.h`; entry

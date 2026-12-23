@@ -19,7 +19,7 @@ Design notes live in [docs/posting/](../../docs/posting/README.md):
 System number 7 (1 `venue`, 2 `money`, 3 `outside`, 4 `front`, 5 `trade`, 6 `house`).
 Subsystems and shared instances in `posting_system`:
 - shared (1 instance) — `posting.content` shared selector (editorial facts/settings and mirrored calendar facts).
-- `editorial` (slot 1) — built: catalog (73 entries), 20 instances: `posts`, `publications`, `schedule`,
+- `editorial` (slot 1) — built: catalog (74 entries), 20 instances: `posts`, `publications`, `schedule`,
   `editorial_rules`, `drafting`, `posting_ask`, `posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`,
   `posting_setup`, `pub_marks`, `pub_follow`, `week_batch`, `week_rule_setup`, `form_setup`, `posting_facts`,
   `notices`, `notice_setup`; helpers `editorial_follow`,

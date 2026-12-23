@@ -3,7 +3,7 @@
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
 
-enum { ROUTE_PLACE_ROOM = POSTING_ROUTE_IDS * (2 + POSTING_ROUTE_ID_BYTES) };
+enum { ROUTE_PLACE_ROOM = POSTING_ROUTE_IDS * (2 + POSTING_ROUTE_ID_BYTES) + 1, ROUTE_PLACE_TEST = 255 };
 
 static bool names_a_place(const posting_route_ids *ids) {
     for (uint8_t kind = 1; kind <= POSTING_ROUTE_PLACE_KINDS; kind++) {
@@ -20,7 +20,7 @@ bool posting_route_same_place(const posting_route_ids *left, const posting_route
     return true;
 }
 
-static bool place_digest(const posting_route_ids *ids, uint8_t dest[POSTING_ROUTE_PLACE_BYTES]) {
+static bool place_digest(const posting_route_ids *ids, uint8_t account, uint8_t dest[POSTING_ROUTE_PLACE_BYTES]) {
     uint8_t joined[ROUTE_PLACE_ROOM] = {0};
     uint8_t digest[SHA256_BYTES];
     size_t used = 0;
@@ -31,6 +31,10 @@ static bool place_digest(const posting_route_ids *ids, uint8_t dest[POSTING_ROUT
         memcpy(joined + used + 1u, &value.len, 1);
         memcpy(joined + used + 2u, value.ptr, value.len);
         used += 2u + value.len;
+    }
+    if (account == POSTING_ROUTE_ACCOUNT_TEST) {
+        joined[used] = ROUTE_PLACE_TEST;
+        used += 1u;
     }
     if (!sha256_of(joined, used, digest)) return false;
     memcpy(dest, digest, POSTING_ROUTE_PLACE_BYTES);
@@ -67,12 +71,13 @@ bool posting_route_apply(const posting_route_table *table, const posting_route_s
     const posting_route_ids *ids = posting_route_ids_for(table, subject);
     memset(dest, 0, sizeof *dest);
     note_brands(table, subject, dest);
+    if (posting_route_account_of(table, subject->channel) == POSTING_ROUTE_ACCOUNT_TEST) dest->is_test = 1;
     if (any_route_matches(table, subject)) dest->has_route = 1;
     if (subject->needs_route != 0 && dest->has_route == 0) return true;
     dest->is_story = posting_route_story_for(table, subject);
     if (names_a_place(ids)) dest->has_place = 1;
     if (ids != posting_route_channel_ids(table, subject->channel)) dest->has_own = 1;
-    return place_digest(ids, dest->place);
+    return place_digest(ids, posting_route_account_of(table, subject->channel), dest->place);
 }
 
 void posting_route_note(posting_route_setup *setup, const posting_route_applied *now, int64_t time_us) {

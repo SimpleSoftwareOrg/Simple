@@ -433,6 +433,9 @@ static void look_after_setup(const ev_view *view, const ev_head *head, ev_out *o
 void drafting_on_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out) {
     if (event != NULL) look_after_setup(view, head, out);
 }
+void drafting_on_account(const ev_view *view, const ev_head *head, const editorial_channel_account *event, ev_out *out) {
+    if (event != NULL) look_after_setup(view, head, out);
+}
 static void look_after_drafts(const ev_view *view, const ev_head *head, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
     if (ctx.state != NULL && ctx.room != NULL) emit_wake_config(&ctx);

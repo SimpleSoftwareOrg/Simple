@@ -7,12 +7,13 @@ same functions, and the facts come from `posting_content_approval_of`, the check
 | Function | Purpose |
 |---|---|
 | `approval_words_check` | May this draft be approved with this hash? It must be the one `approval_words_show` writes now: text, pictures, button, and the event's title, start and end, on every channel. The event must hold, a rule must send it here, its brand must have a place, and the post must be whole with its pictures; or it corrects an older revision that is live, on a channel that can edit. A new post is refused once its event has begun. |
+| `approval_words_sheet_hash` | The hash that a person sees and gives back. For the live bot it is the hash of the content; for the test bot it is another one, so a sheet read for one bot approves nothing for the other. The stored hash is always that of the content. |
 | `approval_words_may_plan` | May this approved post be planned? An edit that is already on its way counts as planned. |
 | `approval_words_send_why` | Why this post cannot go out: the cause of the approval, and after it the cause of the pictures. |
 | `approval_words_refuse` | Writes lead, cause and what to do. Returns false and writes nothing when the approval holds. |
 | `approval_words_put_why` | The cause alone, without the next step. |
 | `approval_words_show` | The lines `content_hash:`, `button:`, `place:`, `starts:`, `ends:` and, if there is one, the cause, for `show`. |
-| `approval_words_approved_for` | `; it goes to ...`, for the answer of `approve`. |
+| `approval_words_approved_for` | `; it goes to ...`, for the answer of `approve`. It ends in `, with the TEST bot` where that is so. |
 | `approval_words_picture_stays` | The line `picture:` of a post whose approval changes a live one: the picture online stays. |
 | `approval_words_no_new_picture` | True and a refusal when a person gives pictures for such a post. |
 | `approval_words_closed_for_edit` | Why `edit` does not change an approved or live post, and the way to a new text on this channel. |

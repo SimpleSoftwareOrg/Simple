@@ -15,7 +15,6 @@ _Static_assert((int)POSTING_PICTURE_FORM_TELEGRAM_TAKES == (1 << (int)POSTING_PI
 static const char tg_method[] = "POST";
 static const char tg_host[] = "api.telegram.org";
 static const char tg_content_type[] = "application/json";
-static const char tg_secret_name[] = "TELEGRAM_BOT_TOKEN";
 
 void telegram_req_work_bind(telegram_req_work *work, unsigned char *arena, size_t arena_bytes) {
     memset(work, 0, sizeof *work);
@@ -23,6 +22,12 @@ void telegram_req_work_bind(telegram_req_work *work, unsigned char *arena, size_
     work->json_room = arena;
     work->path_room = arena + TELEGRAM_REQ_JSON_BYTES;
     work->body_room = work->path_room + TELEGRAM_REQ_PATH_BYTES;
+}
+
+static core_str_t key_name_of(uint8_t account) {
+    if (account == EDITORIAL_ACCOUNT_TEST) return core_str_from_cstr("TELEGRAM_BOT_TOKEN_TEST");
+    if (account == EDITORIAL_ACCOUNT_LIVE) return core_str_from_cstr("TELEGRAM_BOT_TOKEN");
+    return (core_str_t){NULL, 0};
 }
 
 static core_str_t method_suffix(uint8_t method_code) {
@@ -38,13 +43,14 @@ static bool build_path_template(const telegram_req_plan *plan, telegram_req_work
     core_buf_t out;
     cred_writer writer;
     core_str_t suffix = method_suffix(plan->method_code);
+    core_str_t key_name = key_name_of(plan->account);
     size_t len;
-    if (suffix.len == 0) return false;
+    if (suffix.len == 0 || key_name.len == 0) return false;
     memset(&writer, 0, sizeof writer);
     if (!core_buf_init(&out, (char *)work->path_room, TELEGRAM_REQ_PATH_BYTES)) return false;
     writer.out = &out;
     cred_put_literal(&writer, core_str_from_cstr("/bot"));
-    cred_put_name(&writer, CRED_SECRET, core_str_from_cstr(tg_secret_name));
+    cred_put_name(&writer, CRED_SECRET, key_name);
     cred_put_literal(&writer, suffix);
     len = core_buf_len(&out);
     if (core_buf_overflow(&out) || writer.depth != 0 || len > TELEGRAM_REQ_PATH_BYTES) return false;
@@ -160,6 +166,8 @@ static bool content_matches_arg(const posting_content_view *content, const chann
 static uint32_t validate_content(const posting_content_view *content, const channels_call_arg *arg,
                                  telegram_req_plan *plan) {
     if (!content_matches_arg(content, arg, plan->operation)) return CHANNELS_REFUSE_CONTENT_MISSING;
+    plan->account = content->account;
+    if (key_name_of(plan->account).len == 0) return CHANNELS_REFUSE_BAD_ROUTE;
     plan->chat_id = posting_content_find_route_id(content, EDITORIAL_ROUTE_ID_CHAT);
     if (!telegram_request_chat_id_valid(plan->chat_id)) return CHANNELS_REFUSE_BAD_ROUTE;
     if (plan->operation == CHANNELS_OP_EDIT) {

@@ -4,6 +4,7 @@ c_library(
     name = "posting_content",
     srcs = [
         "src/posting_content_approval.c",
+        "src/posting_content_busy.c",
         "src/posting_content_fold.c",
         "src/posting_content_fold_event.c",
         "src/posting_content_fold_route.c",
@@ -205,4 +206,10 @@ c_fuzz(
     name = "posting_content_fuzz",
     srcs = ["tests/posting_content_fuzz.c"],
     deps = _TEST_DEPS + ["//systems/posting/assist/posting_content_desk:posting_content_desk"],
+)
+
+c_test(
+    name = "posting_content_busy_test",
+    srcs = ["tests/posting_content_busy_test.c"],
+    deps = _TEST_DEPS + [":kit"],
 )
