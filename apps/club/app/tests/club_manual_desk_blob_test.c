@@ -241,7 +241,8 @@ static void club_mdb_check_manual_read(ctest_t *test, char pub_hex[33]) {
     CHECK(test, club_mdb_refused("caller02", "posting", club_mdb_args));
     CHECK(test, club_mdb_ok("caller01", "posting", club_mdb_args));
     CHECK(test, strstr(club_mdb_reply, "text_hash") != NULL);
-    CHECK(test, strstr(club_mdb_reply, "Manual and desk concert") == NULL);
+    CHECK(test, strstr(club_mdb_reply, "text:") != NULL);
+    CHECK(test, strstr(club_mdb_reply, "Manual and desk concert") != NULL);
 }
 
 static void club_mdb_check_manual_flow(ctest_t *test) {

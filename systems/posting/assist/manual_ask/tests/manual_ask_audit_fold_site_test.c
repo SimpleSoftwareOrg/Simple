@@ -134,7 +134,26 @@ static void t_manual_ask_audit_fold_channel_desc_stores_site(ctest_t *test) {
     CHECK_EQ_MEM(test, site->name, site->len, "map", 3u);
 }
 
+static void t_manual_ask_audit_fold_limits_come_from_desc_and_stay_on_set(ctest_t *test) {
+    editorial_channel_desc desc = {.channel = 1u, .name_bytes = 3u, .title_max_chars = 80u, .text_max_chars = 70000u};
+    editorial_channel_set set = {.channel = 1u, .name_bytes = 4u};
+    ev_head head = {.kind = EDITORIAL_CHANNEL_DESC, .len = (uint32_t)sizeof desc + 3u, .time_us = 100};
+    const manual_ask_site *site = &manual_ask_audit_fold_site_state.sites[0];
+    manual_ask_audit_fold_site_reset();
+    memcpy(manual_ask_audit_fold_site_buf, &desc, sizeof desc);
+    memcpy(manual_ask_audit_fold_site_buf + sizeof desc, "map", 3u);
+    CHECK(test, manual_ask_fold(&manual_ask_audit_fold_site_state, &head, manual_ask_audit_fold_site_buf));
+    head = (ev_head){.kind = EDITORIAL_CHANNEL_SET, .len = (uint32_t)sizeof set + 4u, .time_us = 200};
+    memcpy(manual_ask_audit_fold_site_buf, &set, sizeof set);
+    memcpy(manual_ask_audit_fold_site_buf + sizeof set, "maps", 4u);
+    CHECK(test, manual_ask_fold(&manual_ask_audit_fold_site_state, &head, manual_ask_audit_fold_site_buf));
+    CHECK_EQ_MEM(test, site->name, site->len, "maps", 4u);
+    CHECK_EQ_U64(test, site->title_max_chars, 80u);
+    CHECK_EQ_U64(test, site->text_max_chars, 70000u);
+}
+
 CTEST_SUITE("manual_ask_audit_fold_site",
+            {"limits_come_from_desc_and_stay_on_set", t_manual_ask_audit_fold_limits_come_from_desc_and_stay_on_set},
             {"channel_set_bad_len_refused", t_manual_ask_audit_fold_channel_set_bad_len_refused},
             {"channel_desc_bad_len_refused", t_manual_ask_audit_fold_channel_desc_bad_len_refused},
             {"channel_set_channel_0_dropped", t_manual_ask_audit_fold_channel_set_channel_0_dropped},
