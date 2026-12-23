@@ -6,6 +6,7 @@
 #include "apps/factory/agent_replay/auth.h"
 #include "apps/factory/agent_replay/crashed.h"
 #include "apps/factory/agent_replay/failed.h"
+#include "apps/factory/agent_replay/limit.h"
 #include "apps/factory/agent_replay/quota.h"
 #include "apps/factory/agent_replay/recorded.h"
 #include "apps/factory/agent_replay/timeout.h"
@@ -129,9 +130,11 @@ static void t_each_class_has_its_fixture(ctest_t *test) {
     CHECK(test, fixture_runs(RUN, agent_replay_failed, agent_replay_failed_len, 1));
     CHECK(test, fixture_runs(RUN + 1u, agent_replay_quota, agent_replay_quota_len, 1));
     CHECK(test, fixture_runs(RUN + 2u, agent_replay_auth, agent_replay_auth_len, 1));
+    CHECK(test, fixture_runs(RUN + 5u, agent_replay_limit, agent_replay_limit_len, 1));
     CHECK(test, ended_is(RUN, RUN_AGENT_FAILED, RUN_AGENT_CAUSE_ERROR));
     CHECK(test, ended_is(RUN + 1u, RUN_AGENT_QUOTA, RUN_AGENT_CAUSE_QUOTA));
     CHECK(test, ended_is(RUN + 2u, RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_AUTH));
+    CHECK(test, ended_is(RUN + 5u, RUN_AGENT_QUOTA, RUN_AGENT_CAUSE_QUOTA));
 }
 
 static void t_a_cut_line_and_the_recording_have_their_class(ctest_t *test) {
