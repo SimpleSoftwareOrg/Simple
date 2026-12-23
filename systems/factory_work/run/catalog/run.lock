@@ -216,4 +216,6 @@ range field source 1 2
 range field note_bytes 1 2048
 range field tries 1 3
 75 run.clone.check 95eb14099517c5803e9957439c203d493f7fe9fb28698ac22d7acbba1f3ac11e
-head 76 8b40672f515960986c86464d8c57016c2419eec697ff7c31767555c03875ab0a
+76 run.place.set 9947f8331c36594b8a0258a34a570c2c192ab6dd2cd9f57deb308302454e1750
+range field place 1 2
+head 77 f3f28ea4e5ca9a4c15695720f3f2fbbce08c2f1a46fa7e4fd14d3350b15cb30d

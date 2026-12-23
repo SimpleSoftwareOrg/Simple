@@ -84,7 +84,8 @@ enum {
     RUN_DISK_WATCH = RUN_SCOPE * EV_SCOPE_KINDS + 72,
     RUN_AGAIN_ASKED = RUN_SCOPE * EV_SCOPE_KINDS + 73,
     RUN_FOLLOWS = RUN_SCOPE * EV_SCOPE_KINDS + 74,
-    RUN_CLONE_CHECK = RUN_SCOPE * EV_SCOPE_KINDS + 75
+    RUN_CLONE_CHECK = RUN_SCOPE * EV_SCOPE_KINDS + 75,
+    RUN_PLACE_SET = RUN_SCOPE * EV_SCOPE_KINDS + 76
 };
 
 enum { RUN_WANTED_BYTES = 64, RUN_REFUSED_BYTES = 24, RUN_LOST_BYTES = 40 };
@@ -347,6 +348,7 @@ extern const ev_entry run_clone_check_entry;
 extern const ev_entry run_start_asked_entry;
 extern const ev_entry run_limits_set_entry;
 extern const ev_entry run_limits_reached_entry;
+extern const ev_entry run_place_set_entry;
 extern const ev_entry run_asked_entry;
 extern const ev_entry run_answered_entry;
 extern const ev_entry run_discard_wanted_entry;

@@ -38,6 +38,7 @@ static void run_order_thunk_pull_seen(const ev_view *view, const ev_head *head, 
 static const ev_emit run_order_asked_emits[] = {
     {.kind = RUN_ANSWERED, .most = 1, .entry = &run_answered_entry},
     {.kind = RUN_LIMITS_SET, .most = 1, .entry = &run_limits_set_entry},
+    {.kind = RUN_PLACE_SET, .most = 1, .entry = &run_place_set_entry},
     {.kind = RUN_BRIEF_WANTED, .most = 1, .entry = &run_brief_wanted_entry},
     {.kind = RUN_CONTAINER_STOP, .most = 1, .entry = &run_container_stop_entry},
     {.kind = RUN_PUBLISH_WANTED, .most = 1, .entry = &run_publish_wanted_entry},
@@ -48,6 +49,7 @@ static const ev_emit run_order_asked_emits[] = {
 static const ev_emit run_order_start_asked_emits[] = {
     {.kind = RUN_ANSWERED, .most = 1, .entry = &run_answered_entry},
     {.kind = RUN_LIMITS_SET, .most = 1, .entry = &run_limits_set_entry},
+    {.kind = RUN_PLACE_SET, .most = 1, .entry = &run_place_set_entry},
     {.kind = RUN_BRIEF_WANTED, .most = 1, .entry = &run_brief_wanted_entry},
 };
 
@@ -55,6 +57,7 @@ static const ev_emit run_order_again_asked_emits[] = {
     {.kind = RUN_ANSWERED, .most = 1, .entry = &run_answered_entry},
     {.kind = RUN_FOLLOWS, .most = 1, .entry = &run_follows_entry},
     {.kind = RUN_LIMITS_SET, .most = 1, .entry = &run_limits_set_entry},
+    {.kind = RUN_PLACE_SET, .most = 1, .entry = &run_place_set_entry},
     {.kind = RUN_BRIEF_WANTED, .most = 1, .entry = &run_brief_wanted_entry},
 };
 
@@ -128,6 +131,14 @@ unsigned char *run_order_emit_follows(ev_out *out, const run_follows *event, uin
 
 bool run_order_emit_limits(ev_out *out, const run_limits_set *event) {
     unsigned char *payload = ev_reserve(out, RUN_LIMITS_SET, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_order_emit_place(ev_out *out, const run_place_set *event) {
+    unsigned char *payload = ev_reserve(out, RUN_PLACE_SET, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

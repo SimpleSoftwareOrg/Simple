@@ -25,7 +25,7 @@ static void t_factory_run_lock_matches_catalog(ctest_t *test) {
 
 static void t_the_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
-    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 76u);
+    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 77u);
     CHECK(test, factory_run_catalog.entries[RUN_BRIEF_TITLED - base] == &run_brief_titled_entry);
     CHECK_EQ_U64(test, RUN_SCREEN_PRESSED, 12309u);
     CHECK(test, factory_run_catalog.entries[RUN_SCREEN_PRESSED - base] == &run_screen_pressed_entry);
@@ -260,6 +260,18 @@ static void t_order_values_hold(ctest_t *test) {
     CHECK_EQ_I64(test, agent_values(&run_discarded_entry, &discarded, sizeof discarded), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_place_values_hold(ctest_t *test) {
+    run_place_set place = {.run_id = 7u, .place = RUN_PLACE_FIRST};
+    CHECK(test, factory_run_catalog.entries[RUN_PLACE_SET - RUN_SCOPE * EV_SCOPE_KINDS] == &run_place_set_entry);
+    CHECK_EQ_I64(test, agent_values(&run_place_set_entry, &place, sizeof place), EVCAT_VALID);
+    place.place = RUN_PLACE_SECOND;
+    CHECK_EQ_I64(test, agent_values(&run_place_set_entry, &place, sizeof place), EVCAT_VALID);
+    place.place = RUN_PLACE_SECOND + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_place_set_entry, &place, sizeof place), EVCAT_OUT_OF_RANGE);
+    place.place = 0u;
+    CHECK_EQ_I64(test, agent_values(&run_place_set_entry, &place, sizeof place), EVCAT_OUT_OF_RANGE);
+}
+
 static void t_limit_values_hold(ctest_t *test) {
     run_start_asked start = {.wall_limit_ms = UINT32_MAX, .steps = UINT16_MAX, .given = RUN_GIVEN_ALL, .source = RUN_SOURCE_TOOL};
     run_limits_set limits = {.run_id = 7u, .wall_limit_ms = RUN_ASKED_WALL_MAX_MS, .steps = RUN_STEPS_MAX};
@@ -315,4 +327,5 @@ CTEST_SUITE("factory_run_lock",
             {"the_mvp_sizes_hold", t_the_mvp_sizes_hold},
             {"order_values_hold", t_order_values_hold},
             {"limit_values_hold", t_limit_values_hold},
+            {"place_values_hold", t_place_values_hold},
             {"result_values_hold", t_result_values_hold})

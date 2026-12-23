@@ -274,6 +274,23 @@ static void t_a_stop_of_the_older_leaves_the_newer(ctest_t *test) {
     CHECK(test, replays());
 }
 
+static bool places_are(two_runs runs) {
+    return row_of(runs.first)->place == 0u && row_of(runs.second)->place == RUN_PLACE_SECOND;
+}
+
+static void t_the_second_place_is_there_after_a_restart_right_after_the_start(ctest_t *test) {
+    two_runs runs;
+    CHECK(test, start_factory());
+    runs.first = started(ASK_FIRST);
+    runs.second = started(ASK_SECOND);
+    CHECK(test, places_are(runs));
+    hostsim_crash(&sim_host);
+    hostsim_unix_crash(&twin);
+    CHECK(test, hostsim_start(&sim_host) == HOSTSIM_RUNNING && waited());
+    CHECK(test, places_are(runs));
+    CHECK(test, replays());
+}
+
 static void make_old_runs(ctest_t *test, uint64_t *old) {
     for (uint32_t index = 0; index < OLD_RUNS; index++) {
         static char words[WORDS_BYTES];
@@ -361,6 +378,8 @@ static void t_a_look_never_blocks_a_harvest_late(ctest_t *test) {
 
 CTEST_SUITE("factory_two",
             {"two_runs_work_to_the_end", t_two_runs_work_to_the_end},
+            {"the_second_place_is_there_after_a_restart_right_after_the_start",
+             t_the_second_place_is_there_after_a_restart_right_after_the_start},
             {"a_stop_of_the_older_leaves_the_newer", t_a_stop_of_the_older_leaves_the_newer},
             {"two_ends_find_a_place_early", t_two_ends_find_a_place_early},
             {"two_ends_find_a_place_late", t_two_ends_find_a_place_late},

@@ -14,6 +14,7 @@ void run_ledger_book_on_answered(run_ledger_book *book, const ev_head *head, con
 void run_ledger_book_on_follows(run_ledger_book *book, const ev_head *head, const run_follows *event);
 void run_ledger_book_on_limit(run_ledger_book *book, const ev_head *head, const run_limit *event);
 void run_ledger_book_on_limits_set(run_ledger_book *book, const ev_head *head, const run_limits_set *event);
+void run_ledger_book_on_place_set(run_ledger_book *book, const ev_head *head, const run_place_set *event);
 void run_ledger_book_on_limits_reached(run_ledger_book *book, const ev_head *head, const run_limits_reached *event);
 void run_ledger_book_on_brief_wanted(run_ledger_book *book, const ev_head *head, const run_brief_wanted *event);
 void run_ledger_book_on_brief_titled(run_ledger_book *book, const ev_head *head, const run_brief_titled *event, ev_bytes title);

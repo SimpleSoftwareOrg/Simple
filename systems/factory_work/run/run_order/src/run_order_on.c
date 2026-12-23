@@ -10,11 +10,17 @@ _Static_assert(RUN_OUTPUT_HASH_BYTES == RUN_RESULT_HASH_BYTES, "a patch hash is 
 _Static_assert(RUN_FOLLOW_HASH_BYTES == RUN_OUTPUT_HASH_BYTES, "a follow-up patch hash is one sha256");
 _Static_assert(LISTING_TITLE_MAX <= RUN_PUBLISH_TITLE_MAX, "a listed title fits the publish event");
 
+static bool send_place(ev_out *out, const run_order_choice *choice) {
+    run_place_set place = {.run_id = choice->run_id, .place = choice->place};
+    return choice->place != RUN_PLACE_SECOND || run_order_emit_place(out, &place);
+}
+
 static void send_brief(ev_out *out, const run_order_choice *choice) {
     run_brief_wanted want = {.run_id = choice->run_id, .task_id = choice->run_id,
                              .wall_limit_ms = choice->wall_limit_ms, .issue = choice->issue};
     run_limits_set limits = {.run_id = choice->run_id, .wall_limit_ms = choice->wall_limit_ms, .steps = choice->steps};
-    if (run_order_emit_limits(out, &limits)) (void)run_order_emit_brief(out, &want);
+    if (!run_order_emit_limits(out, &limits) || !send_place(out, choice)) return;
+    (void)run_order_emit_brief(out, &want);
 }
 
 static void send_publish(const ev_view *view, const run_ledger_row *row, ev_out *out) {
