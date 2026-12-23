@@ -22,7 +22,8 @@ handler may open only a blob whose hash its own record names: `run.show.read` wi
 A run that ended without a usable patch is never `ready`: its state says how it ended (`run_ledger_ending`), such as
 `crashed: the factory was restarted`, `stopped` or `ended without changes`.
 
-No `run` means the newest run, but `factory_publish`, `factory_patch` and `factory_said` refuse a call without `run`: what becomes public is always named, and
+No `run` means the newest run. While two runs work, `factory_stop`, `factory_discard` and `factory_retry` need the number
+(`two runs are working: name the run`). `factory_publish`, `factory_patch` and `factory_said` always refuse a call without `run`: what becomes public is always named, and
 a run that ends in between is never the one published. Rows 0, 3, 4, 5, 9 and 10 are read-only, row 7 is destructive. A row's index is its number in `call.asked`, so
 the table only grows.
 

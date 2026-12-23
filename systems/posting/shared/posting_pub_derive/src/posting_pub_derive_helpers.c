@@ -59,7 +59,7 @@ void posting_pub_fill_chan_live(publications_pending *slot, char *room, posting_
     memcpy(&url_bytes, &url.len, sizeof url_bytes);
     slot->tail_len = total_bytes;
     slot->url_bytes = url_bytes;
-    slot->confirmed = 1u;
+    slot->confirmed = 0;
     if (tail.len > 0) memcpy(room, tail.bytes, tail.len);
     if (url.len > 0) memcpy(room + tail.len, url.bytes, url.len);
 }

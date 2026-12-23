@@ -119,9 +119,6 @@ bool posting_ask_put_approval(const posting_ask_run *run, const posts_entry *ent
 bool posting_ask_say_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead);
 uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_request_pair *pair,
                                       editorial_approve_wanted *wanted, uint32_t *out_rev);
-uint16_t posting_ask_cut_mask_of(const posting_ask_facts *facts, const posts_entry *entry);
-uint16_t posting_ask_used_fields_of(const posting_ask_facts *facts, const posts_entry *entry,
-                                    uint8_t *has_used);
 uint8_t posting_ask_reason_from_rules(uint8_t rules_reason);
 
 void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,

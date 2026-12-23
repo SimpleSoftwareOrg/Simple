@@ -22,7 +22,8 @@ None has a `_HOSTS` line. Without any of them nothing happens: no output line, n
 | `KEYS_ORIGIN` | `https://` and a host name | `KEYS_ORIGIN must be https:// followed by a host name` |
 | `KEYS_AUDIENCE` | 1 to 128 printable ASCII characters, not `ACCESS_AUDIENCE` | `KEYS_AUDIENCE must be ...`, `KEYS_AUDIENCE must differ from ACCESS_AUDIENCE` |
 
-A missing one gives `the credentials file lacks <name>`. A server without `ACCESS_ISSUER` has no page. On success the server says
+With or without these lines, the store is told the rules of the page (`secrets_keys_apart`), so the staff bot never gets the token of a
+bot that posts. A missing one gives `the credentials file lacks <name>`. A server without `ACCESS_ISSUER` has no page. On success the server says
 `serving keys on http://127.0.0.1:<port>/keys`. It listens on 127.0.0.1 only, for the proxy.
 
 ## Rules

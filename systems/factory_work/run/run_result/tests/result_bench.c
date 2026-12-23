@@ -43,6 +43,7 @@ static const ev_kind_ref bench_inputs[] = {
     {RUN_PROC_UNKNOWN, &proc_unknown_entry},
     {RUN_PROC_START_REFUSED, &proc_start_refused_entry},
     {RUN_REFUSED, &run_refused_entry},
+    {RUN_WANTED, &run_wanted_entry},
     {RUN_LOST, &run_lost_entry},
     {RUN_CLOCK_TICK, &clock_tick_entry},
 };
@@ -146,6 +147,15 @@ evtest_rc result_bench_exit(uint64_t run_id, int32_t code, bool cut) {
 evtest_rc result_bench_scanned(uint64_t run_id, int32_t code) {
     proc_exited exited = {.run_id = steps_id(run_id, bench_scan), .exit_code = code, .term_kind = PROC_TERM_EXITED};
     return bench_step(RUN_PROC_EXITED, &exited, sizeof exited);
+}
+
+evtest_rc result_bench_want_of(uint64_t step_id) {
+    struct {
+        run_wanted fixed;
+        char program[1];
+    } want = {.fixed = {.run_id = step_id, .task_id = RESULT_BENCH_TASK, .wall_limit_ms = 1000u, .program_bytes = 1},
+              .program = {'x'}};
+    return bench_step(RUN_WANTED, &want, sizeof want.fixed + sizeof want.program);
 }
 
 evtest_rc result_bench_refused_step(uint64_t step_id, uint8_t reason) {

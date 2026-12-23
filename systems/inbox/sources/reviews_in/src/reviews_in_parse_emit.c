@@ -93,8 +93,17 @@ static void emit_want_op(uint32_t call, uint16_t operation, uint8_t page_index, 
     (void)reviews_in_emit_want(out, &want);
 }
 
+static void ask_for_token(const reviews_in_parse_work *work, uint8_t outcome, ev_out *out) {
+    emit_want_op(work->call, SOURCES_OP_REFRESH_TOKEN, 0, out);
+    emit_result_only(work, outcome, 0, out);
+}
+
 void reviews_in_finish_driver_error(const reviews_in_poll *poll, const reviews_in_parse_work *work, ev_out *out) {
     reviews_in_end_spec spec = {.outcome = driver_to_outcome(work->outcome)};
+    if (work->outcome == REVIEWS_IN_DRIVER_NO_SECRET && work->refreshed == 0) {
+        ask_for_token(work, spec.outcome, out);
+        return;
+    }
     emit_end_no_stop(poll, work, &spec, out);
 }
 
@@ -218,8 +227,7 @@ static void emit_next_page(const reviews_in_poll *poll, const reviews_in_parse_w
 static void handle_list_unauthorized(const reviews_in_poll *poll, const reviews_in_parse_work *work, ev_out *out) {
     reviews_in_end_spec spec = {.stop_reason = SOURCES_STOP_UNAUTHORIZED, .outcome = OUTCALL_OUTCOME_UNAUTHORIZED};
     if (work->refreshed == 0) {
-        emit_want_op(work->call, SOURCES_OP_REFRESH_TOKEN, 0, out);
-        emit_result_only(work, OUTCALL_OUTCOME_UNAUTHORIZED, 0, out);
+        ask_for_token(work, OUTCALL_OUTCOME_UNAUTHORIZED, out);
         return;
     }
     emit_stop_and_end(poll, work, &spec, out);

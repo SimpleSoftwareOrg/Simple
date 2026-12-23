@@ -246,6 +246,12 @@ c_test(
 )
 
 c_test(
+    name = "inbox_reviews_key_test",
+    srcs = ["tests/inbox_reviews_key_test.c"],
+    deps = [":actor_bench"],
+)
+
+c_test(
     name = "inbox_hooks_actor_test",
     srcs = ["tests/inbox_hooks_actor_test.c"],
     deps = [":actor_bench"],

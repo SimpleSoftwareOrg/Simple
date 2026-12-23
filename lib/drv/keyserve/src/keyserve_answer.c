@@ -19,6 +19,7 @@ static const keyserve_reason KEYSERVE_REASONS[] = {
     {KEYSERVE_METHOD, "HTTP/1.1 405 Method Not Allowed\r\n"},
     {KEYSERVE_CONFLICT, "HTTP/1.1 409 Conflict\r\n"},
     {KEYSERVE_LENGTH_REQUIRED, "HTTP/1.1 411 Length Required\r\n"},
+    {KEYSERVE_TWIN, "HTTP/1.1 412 Precondition Failed\r\n"},
     {WEBHEAD_TOO_LARGE, "HTTP/1.1 413 Content Too Large\r\n"},
     {KEYSERVE_MEDIA_TYPE, "HTTP/1.1 415 Unsupported Media Type\r\n"},
     {KEYSERVE_WRONG_FORM, "HTTP/1.1 422 Unprocessable Content\r\n"},

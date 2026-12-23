@@ -6,7 +6,9 @@
 #include "apps/club/clubd/clubd_root.h"
 #include "apps/club/clubd/keys_page.h"
 #include "apps/club/clubd/keys_script.h"
+#include "apps/club/clubd/keys_shell.h"
 #include "apps/club/clubd/keys_style.h"
+#include "apps/club/clubd/tests/keys_kit.h"
 #include "ctest/ctest.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 
@@ -79,7 +81,7 @@ static void t_a_key_number_fits_the_event_or_is_refused(ctest_t *test) {
     news.number = 32;
     CHECK_EQ_U64(test, clubd_key_page.events.changed(&news, room, sizeof room), 32);
     rules = clubd_key_page.rules(&count);
-    CHECK_EQ_U64(test, count, 2);
+    CHECK_EQ_U64(test, count, 3);
     for (size_t index = 0; index < count; index++) {
         CHECK(test, rules[index].number >= 1 && rules[index].number <= 32);
     }
@@ -123,6 +125,56 @@ static void t_the_three_page_files_are_served_whole(ctest_t *test) {
     CHECK(test, clubd_key_page.page.bytes == clubd_keys_page);
     CHECK(test, clubd_key_page.script.bytes == clubd_keys_script);
     CHECK(test, clubd_key_page.style.bytes == clubd_keys_style);
+    CHECK_EQ_U64(test, clubd_key_page.shell.len, clubd_keys_shell_len);
+    CHECK(test, clubd_key_page.shell.bytes == clubd_keys_shell);
+    CHECK(test, clubd_key_page.screen.write != NULL);
+}
+
+static uint16_t keys_get(const char *start) {
+    keys_kit_ask ask = {start, "wrong_audience", "https://keys.example.org", NULL, ""};
+    return keys_kit_ask_page(&ask);
+}
+
+static bool keys_replied(const char *words) {
+    return strstr(keys_kit_reply, words) != NULL;
+}
+
+static bool keys_set_twice(void) {
+    return keys_kit_start() && keys_kit_change("PUT", "", keys_kit_first) == 200 && keys_kit_change("PUT", "", keys_kit_second) == 200;
+}
+
+static void t_an_owner_gets_the_screen_and_no_value_is_in_it(ctest_t *test) {
+    CHECK(test, keys_set_twice());
+    CHECK_EQ_U64(test, keys_get("GET /keys/screen"), 200);
+    CHECK(test, keys_replied("createSurface") && keys_replied("updateComponents"));
+    CHECK(test, keys_replied("Telegram bot token, live") && keys_replied("Set by you on "));
+    CHECK(test, !keys_replied("zz-invented-") && !keys_replied("1000000002:"));
+    CHECK(test, clubd_kit_stopped());
+}
+
+static void t_the_screen_read_again_brings_data_alone(ctest_t *test) {
+    CHECK(test, keys_set_twice());
+    CHECK_EQ_U64(test, keys_get("GET /keys/screen/again"), 200);
+    CHECK(test, !keys_replied("createSurface") && keys_replied("updateDataModel"));
+    CHECK(test, !keys_replied("zz-invented-") && !keys_replied("1000000002:"));
+    CHECK(test, clubd_kit_stopped());
+}
+
+static void t_the_page_files_come_with_the_content_policy(ctest_t *test) {
+    static const char hash[] = "style-src 'self' 'sha256-wWTPfh8lqGPmQYpjl/NBs/vuOlWkMcWNUo/aownqFNQ='";
+    CHECK(test, keys_kit_start());
+    CHECK_EQ_U64(test, keys_get("GET /keys/shell.js"), 200);
+    CHECK(test, keys_replied("export async function openShell("));
+    CHECK(test, core_str_find(hostsim_answer_of(&clubd_kit_sim, 1), core_str_from_cstr(hash)) != CORE_NPOS);
+    CHECK(test, clubd_kit_stopped());
+}
+
+static void t_who_is_no_owner_gets_no_screen(ctest_t *test) {
+    CHECK(test, keys_kit_start());
+    CHECK(test, keys_kit_credentials("caller03@example.org", keys_kit_lines) && keys_kit_restart());
+    CHECK_EQ_U64(test, keys_get("GET /keys/screen"), 403);
+    CHECK(test, !keys_replied("Telegram") && !keys_replied("createSurface"));
+    CHECK(test, clubd_kit_stopped());
 }
 
 CTEST_SUITE("clubd_keys",
@@ -131,4 +183,8 @@ CTEST_SUITE("clubd_keys",
             {"a_key_number_fits_the_event_or_is_refused", t_a_key_number_fits_the_event_or_is_refused},
             {"an_address_becomes_an_event_and_so_does_none", t_an_address_becomes_an_event_and_so_does_none},
             {"bytes_the_catalog_refuses_are_not_valid", t_bytes_the_catalog_refuses_are_not_valid},
-            {"the_three_page_files_are_served_whole", t_the_three_page_files_are_served_whole})
+            {"the_three_page_files_are_served_whole", t_the_three_page_files_are_served_whole},
+            {"an_owner_gets_the_screen_and_no_value_is_in_it", t_an_owner_gets_the_screen_and_no_value_is_in_it},
+            {"the_screen_read_again_brings_data_alone", t_the_screen_read_again_brings_data_alone},
+            {"the_page_files_come_with_the_content_policy", t_the_page_files_come_with_the_content_policy},
+            {"who_is_no_owner_gets_no_screen", t_who_is_no_owner_gets_no_screen})

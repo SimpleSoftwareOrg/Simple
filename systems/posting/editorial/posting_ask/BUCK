@@ -21,8 +21,10 @@ c_library(
         "//systems/posting/editorial/pub_follow:pub_follow",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/resolve_number:resolve_number",
         "//systems/posting/editorial/resolve_words:resolve_words",
         "//systems/posting/editorial/sent_place:sent_place",
+        "//systems/posting/shared/posting_utf8:posting_utf8",
     ],
     exported_deps = [
         "//systems/posting/editorial/schedule:schedule",

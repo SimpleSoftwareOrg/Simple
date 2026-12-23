@@ -84,6 +84,7 @@ const sources_setup_config_book *sources_setup_read_config(const ev_view *view);
 bool sources_setup_emit_enabled_set(ev_out *out, const sources_source_enabled_set *event);
 bool sources_setup_emit_settings_set(ev_out *out, const sources_settings_set *event);
 bool sources_setup_emit_reviews_settings(ev_out *out, const sources_reviews_settings *event);
+bool sources_setup_emit_reviews_target(ev_out *out, const sources_reviews_target *event);
 unsigned char *sources_setup_emit_hook_settings(ev_out *out, const sources_hook_settings *event, uint32_t tail_bytes);
 unsigned char *sources_setup_emit_submit_settings(ev_out *out, const sources_submit_settings *event,
                                                   uint32_t tail_bytes);
@@ -102,6 +103,8 @@ bool sources_setup_read_hex_req(const sources_setup_run *run, const char *name, 
 bool sources_setup_read_u64_opt(const sources_setup_run *run, const char *name, uint64_t *target, bool *given);
 bool sources_setup_read_bool_opt(const sources_setup_run *run, const char *name, bool *value, bool *given);
 bool sources_setup_read_source(const sources_setup_run *run, uint8_t *source_id);
+bool sources_setup_names_target(const sources_setup_run *run);
+bool sources_setup_read_target(sources_setup_run *run, sources_reviews_target *target);
 bool sources_setup_site_valid(const uint8_t *name, size_t len);
 bool sources_setup_keys_ok(sources_setup_run *run, const char *const *names, uint8_t count);
 

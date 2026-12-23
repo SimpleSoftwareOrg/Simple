@@ -71,6 +71,7 @@ static const ev_emit sources_setup_call_asked_emits[] = {
     {.kind = SOURCES_SOURCE_ENABLED_SET, .most = 1, .entry = &sources_source_enabled_set_entry},
     {.kind = SOURCES_SETTINGS_SET, .most = 1, .entry = &sources_settings_set_entry},
     {.kind = SOURCES_REVIEWS_SETTINGS, .most = 1, .entry = &sources_reviews_settings_entry},
+    {.kind = SOURCES_REVIEWS_TARGET, .most = 1, .entry = &sources_reviews_target_entry},
     {.kind = SOURCES_HOOK_SETTINGS, .most = 1, .entry = &sources_hook_settings_entry},
     {.kind = SOURCES_SUBMIT_SETTINGS, .most = 1, .entry = &sources_submit_settings_entry},
     {.kind = SOURCES_CHAT_ADDED, .most = 1, .entry = &sources_chat_added_entry},
@@ -191,6 +192,14 @@ bool sources_setup_emit_settings_set(ev_out *out, const sources_settings_set *ev
 
 bool sources_setup_emit_reviews_settings(ev_out *out, const sources_reviews_settings *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_REVIEWS_SETTINGS, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool sources_setup_emit_reviews_target(ev_out *out, const sources_reviews_target *event) {
+    unsigned char *payload = ev_reserve(out, SOURCES_REVIEWS_TARGET, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

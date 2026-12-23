@@ -97,7 +97,7 @@ static void t_posting_setup_passes_foreign_tools_and_audits_spare(ctest_t *test)
 static void t_posting_setup_sizes_and_email_change_revokes(ctest_t *test) {
     posting_setup_acc_seed_default(test);
     CHECK_EQ_U64(test, sizeof(posting_setup_person), 88);
-    CHECK_EQ_U64(test, sizeof(posting_setup_state), 15144);
+    CHECK_EQ_U64(test, sizeof(posting_setup_state), 15152);
     CHECK_EQ_U64(test, sizeof(editorial_setup_audited), 56);
     CHECK_EQ_U64(test, sizeof(editorial_setup_show_wanted), 40);
     CHECK_EQ_U64(test, posting_setup_owner_count(posting_setup_bench_owners()), 1);

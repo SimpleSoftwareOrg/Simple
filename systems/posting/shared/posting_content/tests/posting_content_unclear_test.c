@@ -37,7 +37,7 @@ static void cunclear_wait(uint8_t reason) {
 }
 
 static uint8_t cunclear_why(ctest_t *test, uint32_t revision) {
-    posting_content_approval found;
+    static posting_content_approval found;
     for (uint32_t index = 0; index < POSTING_CONTENT_POSTS_CAP; index++) {
         posting_content_post *post = &cunclear_state.posts[index];
         if (memcmp(post->post_id, cunclear_post, EDITORIAL_ID_BYTES) == 0) post->revision = revision;
@@ -168,14 +168,31 @@ static void t_cunclear_a_second_sending_ends_with_the_start(ctest_t *test) {
     CHECK(test, !cunclear_may_go(5));
 }
 
-static void t_cunclear_a_first_sending_keeps_its_own_limit(ctest_t *test) {
-    editorial_pub_failed failed = {.pub_id = {5}, .channel = CUNCLEAR_CHANNEL, .retryable = 1};
+static void t_cunclear_a_sending_planned_before_the_start_ends_with_it(ctest_t *test) {
     cunclear_open(test, CUNCLEAR_DUE);
+    cunclear_tick(CUNCLEAR_START);
+    CHECK(test, cunclear_may_go(5));
     cunclear_tick(CUNCLEAR_START + 1);
+    CHECK(test, !cunclear_may_go(5));
+    CHECK_EQ_U64(test, cunclear_why(test, 1u), POSTING_APPROVAL_OK);
+}
+
+static void t_cunclear_a_time_after_the_start_is_kept(ctest_t *test) {
+    cunclear_open(test, CUNCLEAR_START + 1);
+    cunclear_tick(CUNCLEAR_START + 2);
     CHECK(test, cunclear_may_go(5));
-    cunclear_fold(EDITORIAL_PUB_FAILED, &failed, sizeof failed);
-    cunclear_due();
-    CHECK(test, cunclear_may_go(5));
+}
+
+static void t_cunclear_a_live_post_is_not_held_for_the_start(ctest_t *test) {
+    static posting_content_view view;
+    uint8_t pub_id[EDITORIAL_ID_BYTES] = {5};
+    editorial_pub_live live = {.pub_id = {5}, .channel = CUNCLEAR_CHANNEL};
+    cunclear_open(test, CUNCLEAR_DUE);
+    cunclear_fold(EDITORIAL_PUB_LIVE, &live, sizeof live);
+    cunclear_tick(CUNCLEAR_START + 1);
+    CHECK(test, posting_content_lookup(&cunclear_state, pub_id, &view));
+    CHECK_EQ_U64(test, view.starts_past, 0u);
+    CHECK(test, view.approved != 0);
 }
 
 static void cunclear_without_event(ctest_t *test) {
@@ -206,4 +223,7 @@ CTEST_SUITE("posting_content_unclear",
             {"a_second_sending_ends_with_the_start", t_cunclear_a_second_sending_ends_with_the_start},
             {"a_worker_may_hold_the_last_text_already", t_cunclear_a_worker_may_hold_the_last_text_already},
             {"a_post_without_an_event_ends_with_its_own_start", t_cunclear_a_post_without_an_event_ends_with_its_own_start},
-            {"a_first_sending_keeps_its_own_limit", t_cunclear_a_first_sending_keeps_its_own_limit})
+            {"a_sending_planned_before_the_start_ends_with_it",
+             t_cunclear_a_sending_planned_before_the_start_ends_with_it},
+            {"a_time_after_the_start_is_kept", t_cunclear_a_time_after_the_start_is_kept},
+            {"a_live_post_is_not_held_for_the_start", t_cunclear_a_live_post_is_not_held_for_the_start})

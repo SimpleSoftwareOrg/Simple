@@ -19,7 +19,10 @@ The seven texts of an event are checked and cut out by `../posting_event_texts`,
 - `approved`: `1` only when this post may be sent now, see "The approval". `approved_edit`: `1` when an edit of the live post may go out
 - `text`: exact approved text bytes from `editorial.post_drafted` (never mutated)
 - `images[0..image_count)`: ordered variant names and resolved public `https://` addresses (empty unless `editorial.image_base_set` is set and the URL matches it at a `/` boundary), as the service gets them, see "Pictures"
-- `route_ids`: up to 4 far-side ids (up to 64 B each, with kind) matching an enabled `editorial.route_set` or falling back to channel default (`route_id = 0`)
+- `route_ids`: up to 4 far-side ids (up to 64 B each, with kind) matching an enabled `editorial.route_set` or falling back to channel default (`route_id = 0`);
+  the rule is that of the post as it is now, also for a publication of an older revision
+- `place_moved`: the route names another place than at the approval. `message_moved`: the message this publication edits or deletes does not
+  stand where the route points now, or nobody knows. A codec asks `message_moved` right before an edit or a deletion; it means nothing for a send
   - `posting_route` decides which route fits, for the event as it is now: its brand, extra brands, kind and whether it has a name.
     Only when the event is not held do the brand and kind written in the post decide.
 - `story`: `1` when a matching enabled route's `editorial.route_story_set` is 1, or its explicit 0/1 override is absent and the channel default (`route_id = 0`) is 1; `0` otherwise
@@ -37,8 +40,8 @@ channel codecs right before a call (`posting_content_lookup`) all use it. It com
 
 | Field | Meaning |
 |---|---|
-| `send_why` | 0: the post may be sent. The hash is the approved one, the event is published and starts when the post was written for, the button has an address or there is none, the approval was given for a send, a rule sends an event's post here, and no setting changed |
-| `edit_why` | 0: the hash is the approved one. The event need not be published |
+| `send_why` | 0: the post may be sent. `edit_why` is 0, the event is published and starts when the post was written for, the button has an address or there is none, the approval was given for a send, a rule sends an event's post here, and no setting changed |
+| `edit_why` | 0: the hash is the approved one, and the event's title, start and end are those of the approval. The event need not be published |
 | `event_why` | 0: the event holds, or the post has the no-event mark. Else removed, in the calendar without room here, or unknown |
 | `route_why` | 0, or: no rule sends this event here, or the channel has places only for other brands (asked at `approve` alone) |
 | `marks` | the settings that changed after the approval (`posting_route_marks`); `place_changed_us` is when the place first changed |
@@ -63,11 +66,18 @@ A desk run counts from the moment a worker holds it, because nobody can tell whe
 `editorial.pub_follow_closed` marks the publication as closed, the post counts as not online, and the next approval is for a new post.
 A confirmed `editorial.pub_live` by the system opens it again: the old message is online, so nothing new may go out beside it.
 
+A post whose text is empty, or holds nothing anybody can see (`posting_utf8_says_something`), does not go out: the cause is
+`POSTING_APPROVAL_NO_TEXT` in `route_why`, when no picture problem holds the post already, and in `send_why` and `edit_why`
+where the post would otherwise go, also for an approval given before this rule.
+The one exception is `posting_content_goes_bare`: a post of an event on a channel that sends the event as its own fields, whose
+route's form has an empty `parts` list, was made without a text on purpose.
+
 `posting_content_place_held(state, pub_id)` answers whether the place of the post is still the one its publication was planned
 for: no approval since then was for another place. `place_order` in the row of the post is when the approved place last changed.
 Without this a number that a person gives for an old message would be read as a message of the new chat.
 
-`sent_again` is set when a publication whose answer was lost is made due again. From then on `send_why` is
+`sent_again` is set when a publication whose answer was lost is made due again, and when a
+person says that a post counted as online is gone. A new revision keeps it. From then on `send_why` is
 `POSTING_APPROVAL_EVENT_BEGUN` as soon as the event has begun, or the written start of a post without an event: the call may
 wait for its channel longer than that.
 
@@ -95,11 +105,11 @@ book are in `shared/posting_pictures`. A list that breaks a rule is ignored and 
 The fold keeps an address outside the image base, and a lookup returns that picture without an address (`has_url` 0). A changed address changes
 the hash, so the approval no longer holds.
 
-`editorial.image_form_set` gives a channel a picture prefix. A calendar picture goes out as `<base>/<prefix><path>`; a composed post's
-picture and a finished `.jpg` or `.jpeg` go out as stored (rules: `shared/posting_route`). `lookup`, the count and `show` ask one
+`editorial.image_form_set` gives a channel a picture prefix. A calendar picture goes out as `<base>/<prefix><path>`, or with
+the path in place of the `*` in `jpeg/*.jpeg`; a composed post's picture and a finished `.jpg` or `.jpeg` go out as stored (rules: `shared/posting_route`). `lookup`, the count and `show` ask one
 function. The prefix is not part of the hash: the approved picture is the stored address. A picture that has no address left with
-the prefix is not `ready`, so `approve` refuses it and no channel calls. The prefix does not help Viber, which takes only addresses that
-end in `.jpg` or `.jpeg`; `editorial/approval_words` refuses such a post before the approval.
+the prefix is not `ready`, so `approve` refuses it and no channel calls. Viber takes only addresses that
+end in `.jpg` or `.jpeg`, so a plain prefix does not help there and `jpeg/*.jpeg` does; `editorial/approval_words` refuses such a post before the approval.
 
 An edit of a live post sends its text alone, so its pictures hold up nothing (`pictures_why` 0). `live_picture` is what was sent with
 the post, whatever the newest draft names.

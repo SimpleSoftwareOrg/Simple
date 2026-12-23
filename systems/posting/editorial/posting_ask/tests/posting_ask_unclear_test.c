@@ -290,14 +290,21 @@ static void t_ask_unc_a_running_deletion_is_never_closed(ctest_t *test) {
 }
 
 static void t_ask_unc_another_place_is_told_and_not_asked(ctest_t *test) {
+    static const uint8_t before[] = {PUB_FOLLOW_STATUS_FAILED, PUB_FOLLOW_STATUS_PENDING};
     editorial_pub_follow_alert alert = {0};
-    ask_unc_refuse_the_deletion(test, EDITORIAL_POST_WITHDRAWN_STATE, 0u);
-    CHECK(test, posting_ask_bench_seed_place(1u, EDITORIAL_ROUTE_ID_CHAT, "-1005556667778"));
+    for (size_t index = 0; index < 2u; index++) {
+        ask_unc_refuse_the_deletion(test, EDITORIAL_POST_WITHDRAWN_STATE, 0u);
+        posting_ask_bench_follow()->actions[0].status = before[index];
+        CHECK(test, posting_ask_bench_seed_place(1u, EDITORIAL_ROUTE_ID_CHAT, "-1005556667778"));
+        ask_unc_withdraw_gives(test, 0u, 0u, 0u);
+        CHECK_EQ_U64(test, posting_ask_bench_count(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_ALERT), 1);
+        CHECK(test, posting_ask_bench_payload(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert));
+        CHECK_EQ_U64(test, alert.reason, EDITORIAL_FOLLOW_ALERT_PLACE_MOVED);
+        CHECK_EQ_MEM(test, alert.pub_id, EDITORIAL_ID_BYTES, posting_ask_bench_pubs()->records[0].pub_id, EDITORIAL_ID_BYTES);
+    }
+    posting_ask_bench_follow()->actions[0].status = PUB_FOLLOW_STATUS_IN_FLIGHT;
     ask_unc_withdraw_gives(test, 0u, 0u, 0u);
-    CHECK_EQ_U64(test, posting_ask_bench_count(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_ALERT), 1);
-    CHECK(test, posting_ask_bench_payload(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert));
-    CHECK_EQ_U64(test, alert.reason, EDITORIAL_FOLLOW_ALERT_PLACE_MOVED);
-    CHECK_EQ_MEM(test, alert.pub_id, EDITORIAL_ID_BYTES, posting_ask_bench_pubs()->records[0].pub_id, EDITORIAL_ID_BYTES);
+    CHECK_EQ_STR(test, ask_unc_words, "Wait: the message is being deleted. `alerts` says so if that fails.");
 }
 
 static void t_ask_unc_a_lost_deletion_beside_a_refused_one_stays_open(ctest_t *test) {

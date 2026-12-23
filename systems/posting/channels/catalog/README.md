@@ -47,6 +47,7 @@ Design sources: [docs/posting/publish.md](../../../../docs/posting/publish.md),
 | 32 | 8224 | `channels.story_refused` | 24 | none | 56 |
 | 33 | 8225 | `channels.key_changed` | 32 | none | 64 |
 | 34 | 8226 | `channels.key_page` | 8 | text 256 | 296 |
+| 35 | 8227 | `channels.notice_ended` | 24 | none | 40 |
 
 All entries are `EV_EXTERNAL` and `EV_CONSUMED`.
 Entry 33 (`channels.key_changed`) says what happened to one key of an outside service, never its value: fixed 32 B (`at_utc` i64,
@@ -54,6 +55,10 @@ Entry 33 (`channels.key_changed`) says what happened to one key of an outside se
 u8, `reserved[4]`). Actions: 1 set, 2 previous value brought back, 3 removed, 4 renewed by the server, 5 found at start, 6 missing at
 start. `channels_key_changed_valid` refuses values that do not fit together: a fingerprint without `is_set`, a removal that is set, a
 person's action without a person, a change number of 0 (or, for action 6, any other number). A driver checks before it pushes.
+Entry 35 (`channels.notice_ended`) says how one message to the staff chat ended: its number, the HTTP status, a result (1 arrived,
+2 not sent, 3 unsure) and why (0..15, `channels_notices.h`). `stopped` 1 says that the messages switched themselves off with it. It carries no text; `new_chat_id`
+is the number that the service names when the group has moved (else 0), for the owner to look at and set. Service 6 and operation 16 belong to it.
+
 Entry 34 (`channels.key_page`) carries the address of the page where keys are entered, 0..256 bytes of 0x21..0x7E
 (`channels_key_page_valid`); an empty address means that the page is off.
 `channels.watch_config` sets the watch schedule bounds: `first_delay_s` (60..86,400), `repeat_s` (300..604,800), and `watch_days` (1..90).
@@ -214,7 +219,9 @@ this unauthorized answer; `gbp` sets it on HTTP 401 or `UNAUTHENTICATED`, never 
 
 `channels.alert.reason`:
 1 `AUTH_EXPIRED`, 2 `NOT_CONFIGURED`, 3 `REPEATED_FAILURE`, 4 `UNKNOWN_GAVE_UP`, 5 `POST_GONE`, 6 `REJECTED_AFTER`,
-7 `LOOK_FAILED` (no `pub_id`: the live posts of the channel could not be looked at, `failure_count` looks in a row).
+7 `LOOK_FAILED` (no `pub_id`: the live posts of the channel could not be looked at, `failure_count` looks in a row),
+8 `NOT_SEEN` (no look has seen this live post online yet, near its event or 48 hours after it was sent).
+`UNKNOWN_GAVE_UP` carries in `failure_count` how many looks could not settle the lost send: 0 without looks and in older logs.
 
 ## Limits and failure cases
 

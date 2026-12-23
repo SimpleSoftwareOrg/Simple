@@ -6,6 +6,7 @@
 #include "apps/club/app/tests/club_life_change.h"
 #include "apps/club/app/tests/club_life_facebook.h"
 #include "apps/club/app/tests/club_life_google.h"
+#include "apps/club/app/tests/club_life_hands.h"
 #include "apps/club/app/tests/club_order_kit.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
 
@@ -18,7 +19,8 @@ enum {
     LIFE_PAGES = 64,
     LIFE_LIST_BYTES = 64,
     LIFE_FIRST_MESSAGE = 42,
-    LIFE_ANSWER_BYTES = 256
+    LIFE_ANSWER_BYTES = 256,
+    LIFE_CHAT_CHARS = 32
 };
 
 typedef struct life_answer {
@@ -36,6 +38,7 @@ static const char life_calendar[] =
 static const char life_pictures[] = "D1_IMAGE_BASE=https://media.club.example/events/\n";
 static const char life_new_pictures[] = "D1_IMAGE_BASE=https://other.club.example/events/\n";
 
+static const char *life_caller = "caller01";
 static const life_answer life_answers[] = {
     [CLUB_LIFE_SIDE_WELL] = {"", HTTPS_ANSWERED, 200},
     [CLUB_LIFE_SIDE_401] = {"{\"ok\":false,\"error_code\":401,\"description\":\"Unauthorized\"}", HTTPS_ANSWERED, 401},
@@ -86,11 +89,27 @@ static void life_keep(char *place, size_t room, core_str_t text) {
     place[length] = '\0';
 }
 
+static const char *life_chat(const https_exchange *call) {
+    static const char before[] = "\"chat_id\":\"";
+    static char chat[LIFE_CHAT_CHARS];
+    size_t place = core_str_find(call->wire->body, core_str_from_cstr(before));
+    size_t length = 0;
+    if (place == CORE_NPOS) return "-1009998887776";
+    for (place += strlen(before); place < call->wire->body.len && call->wire->body.ptr[place] != '"'; place++) {
+        if (length < sizeof chat - 1u) {
+            chat[length] = call->wire->body.ptr[place];
+            length++;
+        }
+    }
+    chat[length] = '\0';
+    return chat;
+}
+
 static https_outcome life_give_message(const https_exchange *call, https_reply *reply, uint32_t index) {
     static char body[LIFE_ANSWER_BYTES];
     life_answer answer = {body, HTTPS_ANSWERED, 200};
-    (void)snprintf(body, sizeof body, "{\"ok\":true,\"result\":{\"message_id\":%u,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}",
-                   (unsigned)index + LIFE_FIRST_MESSAGE);
+    (void)snprintf(body, sizeof body, "{\"ok\":true,\"result\":{\"message_id\":%u,\"chat\":{\"id\":%s,\"type\":\"channel\"}}}",
+                   (unsigned)index + LIFE_FIRST_MESSAGE, life_chat(call));
     return life_give(call, reply, &answer);
 }
 
@@ -183,6 +202,7 @@ static https_outcome life_serve_host(club_life_far *far, const https_exchange *c
     if (core_str_eq(call->wire->host, core_str_from_cstr("api.cloudflare.com"))) return club_order_world_answer(call, reply);
     if (club_life_google_serves(call)) return club_life_google_answer(call, reply);
     if (club_life_facebook_serves(call)) return club_life_facebook_answer(call, reply);
+    if (club_life_hands_serves(call)) return club_life_hands_answer(call, reply);
     if (core_str_eq(call->wire->host, core_str_from_cstr("api.telegram.org"))) return life_telegram(far, call, reply);
     return HTTPS_UNREACHABLE;
 }
@@ -191,6 +211,8 @@ static https_outcome life_serve(void *context, const https_exchange *call, https
     club_life_change_answer answer;
     https_outcome outcome;
     if (call == NULL || call->wire == NULL || reply == NULL) return HTTPS_UNREACHABLE;
+    if (club_life_hands_key_is_refused(call)) return club_life_hands_refuse_key(call, reply);
+    if (club_life_hands_refuses(call)) return club_life_hands_refuse(call, reply);
     answer = club_life_change_take(call);
     if (answer == CLUB_LIFE_CHANGE_REFUSED) return club_life_change_refuse(call, reply);
     if (answer == CLUB_LIFE_CHANGE_SILENT) return club_life_change_lose(reply);
@@ -201,6 +223,10 @@ static https_outcome life_serve(void *context, const https_exchange *call, https
 static const char *life_picture_line(uint32_t has) {
     if ((has & CLUB_LIFE_HAS_NEW_PICTURES) != 0u) return life_new_pictures;
     return (has & CLUB_LIFE_HAS_PICTURES) != 0u ? life_pictures : "";
+}
+
+static const char *life_line(uint32_t has, uint32_t flag, const char *line) {
+    return (has & flag) != 0u ? line : "";
 }
 
 static bool life_credentials(uint32_t has) {
@@ -214,12 +240,12 @@ static bool life_credentials(uint32_t has) {
     if (!posting_values_narrow_u16(reader.len, &bytes[2])) return false;
     written = snprintf(life_text, sizeof life_text,
                        "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\n"
-                       "ACCESS_MODE=enforce\nCLUB_OWNERS=caller01@example.org\n%s%s%s%s%s",
+                       "ACCESS_MODE=enforce\nCLUB_OWNERS=caller01@example.org\n%s%s%s%s%s%s",
                        bytes[0], issuer.ptr, bytes[1], audience.ptr, bytes[2], reader.ptr,
-                       (has & CLUB_LIFE_HAS_CALENDAR) != 0u ? life_calendar : "", life_picture_line(has),
-                       (has & CLUB_LIFE_HAS_GOOGLE) != 0u ? club_life_google_keys : "",
-                       (has & CLUB_LIFE_HAS_FACEBOOK) != 0u ? club_life_facebook_keys : "",
-                       (has & CLUB_LIFE_HAS_KEY) != 0u ? life_key : "");
+                       life_line(has, CLUB_LIFE_HAS_CALENDAR, life_calendar), life_picture_line(has),
+                       life_line(has, CLUB_LIFE_HAS_GOOGLE, club_life_google_keys),
+                       life_line(has, CLUB_LIFE_HAS_FACEBOOK, club_life_facebook_keys),
+                       life_line(has, CLUB_LIFE_HAS_HANDS, club_life_hands_keys), life_line(has, CLUB_LIFE_HAS_KEY, life_key));
     if (written <= 0 || (size_t)written >= sizeof life_text) return false;
     return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), life_text, (size_t)written, 0600) == PORTS_KFS_OK;
 }
@@ -240,6 +266,7 @@ bool club_life_start_on(const club_life_log *log, uint32_t has) {
     memset(&club_life_google, 0, sizeof club_life_google);
     memset(&club_life_facebook, 0, sizeof club_life_facebook);
     memset(&club_life_change, 0, sizeof club_life_change);
+    memset(&club_life_hands, 0, sizeof club_life_hands);
     if (!club_disk_ready_for(&given, LIFE_DISK_BYTES) || !life_put_log(&given, log)) return false;
     if (!hostsim_init(&club_sim_host, &given)) return false;
     return life_credentials(has) && hostsim_serve_keys(&club_sim_host) == 1u && club_sim_again();
@@ -271,8 +298,12 @@ const char *club_life_reply(void) {
     return life_reply;
 }
 
+void club_life_be(const char *caller) {
+    life_caller = caller;
+}
+
 bool club_life_call(const char *tool, const char *arguments) {
-    hostsim_request request = {.token = hostsim_token("caller01")};
+    hostsim_request request = {.token = hostsim_token(life_caller)};
     uint32_t client;
     int written = snprintf(life_text, sizeof life_text,
                            "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\","

@@ -131,13 +131,12 @@ static void t_posting_keys_sys_an_owner_sees_the_list_and_staff_do_not(ctest_t *
 }
 
 static const char *posting_keys_sys_screen(ctest_t *test) {
-    keys_look_key row = {.number = 1u, .account = KEYBOOK_ACCOUNT_TEST, .form = KEYBOOK_FORM_BOT_TOKEN,
+    posting_key_row row = {.number = 1u, .account = KEYBOOK_ACCOUNT_TEST, .form = KEYBOOK_FORM_BOT_TOKEN,
                          .source = KEYBOOK_SOURCE_PERSON, .set = true, .person = 1u, .seconds = 1766480400u};
-    keys_look_ask ask = {.keys = &row, .key_count = 1u, .person = 1u};
+    posting_key_ask ask = {.rows = &row, .row_count = 1u, .person = 1u};
     core_buf_t text;
     row.service = core_str_from_cstr("Telegram");
     row.title = core_str_from_cstr("Bot token");
-    row.used_by = core_str_from_cstr("a_guessed_channel (on)");
     CHECK(test, core_buf_init(&text, keys_sys_text, sizeof keys_sys_text));
     CHECK(test, posting_key_screen(NULL, &ask, &text));
     return keys_sys_text;
@@ -150,7 +149,7 @@ static void t_posting_keys_sys_the_screen_tells_the_time_in_the_zone_and_guesses
     CHECK(test, strstr(posting_keys_sys_screen(test), "Set by you on 23 Dec, 09:00 UTC") != NULL);
     CHECK_EQ_I64(test, posting_bench_step(&keys_sys_bench, EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone), EVSTEP_DONE);
     CHECK(test, strstr(posting_keys_sys_screen(test), "Set by you on 23 Dec, 11:00") != NULL);
-    CHECK(test, strstr(keys_sys_text, "a_guessed_channel") == NULL);
+    CHECK(test, strstr(keys_sys_text, "Used by") == NULL);
     CHECK(test, !posting_key_screen(NULL, NULL, NULL));
 }
 
@@ -171,6 +170,7 @@ static void t_posting_keys_sys_a_driver_reads_owner_change_and_page(ctest_t *tes
 }
 
 static const char *posting_keys_sys_line_after(const char *from, const keybook_rule *rule) {
+    static const char *const accounts[] = {": ", ", test: ", ", live: ", ", staff group only: "};
     static char wanted[KEYS_SYS_BUFFER];
     core_buf_t line;
     const char *found;
@@ -182,7 +182,7 @@ static const char *posting_keys_sys_line_after(const char *from, const keybook_r
     core_buf_put_str(&line, core_str_from_cstr(rule->service));
     core_buf_put_str(&line, core_str_from_cstr(", "));
     core_buf_put_str(&line, core_str_from_cstr(rule->title));
-    core_buf_put_str(&line, core_str_from_cstr(rule->account == KEYBOOK_ACCOUNT_TEST ? ", test: " : ", live: "));
+    core_buf_put_str(&line, core_str_from_cstr(accounts[rule->account]));
     found = core_buf_overflow(&line) ? NULL : strstr(from, wanted);
     return found == NULL ? NULL : found + 1;
 }
@@ -201,7 +201,7 @@ static void t_posting_keys_sys_the_rule_table_is_the_one_the_list_shows(ctest_t 
     const char *line = keys_sys_text;
     posting_keys_sys_fill(test);
     CHECK_EQ_U64(test, posting_keys_sys_ask(test, 1u, "{}"), 0);
-    CHECK_EQ_U64(test, count, 2);
+    CHECK_EQ_U64(test, count, 3);
     CHECK_EQ_U64(test, posting_keys_sys_listed(), count);
     CHECK(test, posting_key_rules(NULL) == NULL);
     for (size_t index = 0u; index < count; index++) {
@@ -212,6 +212,7 @@ static void t_posting_keys_sys_the_rule_table_is_the_one_the_list_shows(ctest_t 
     }
     CHECK_EQ_STR(test, rules[0].name, "TELEGRAM_BOT_TOKEN_TEST");
     CHECK_EQ_STR(test, rules[1].name, "TELEGRAM_BOT_TOKEN");
+    CHECK_EQ_STR(test, rules[2].name, "TELEGRAM_STAFF_BOT_TOKEN");
 }
 
 static void t_posting_keys_sys_the_rule_table_holds_no_value(ctest_t *test) {

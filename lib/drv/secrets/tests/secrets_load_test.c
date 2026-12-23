@@ -243,7 +243,7 @@ static void t_a_file_with_every_line_and_byte_used_stays_inside_the_store(ctest_
 }
 
 static void t_the_store_size_is_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(secrets), 262720);
+    CHECK_EQ_U64(test, sizeof(secrets), 262736);
     CHECK_EQ_U64(test, sizeof(secrets_slot), 4422);
     CHECK_EQ_U64(test, sizeof(credfile), 1168);
 }

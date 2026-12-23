@@ -10,8 +10,10 @@
 enum {
     CLUB_LIFE_LAST_WEEK = 1,
     CLUB_LIFE_THIS_WEEK = 2,
+    CLUB_LIFE_TWINS_VIBER = 2,
     CLUB_LIFE_TWINS_GOOGLE = 3,
     CLUB_LIFE_TWINS_FACEBOOK = 4,
+    CLUB_LIFE_TWINS_INSTAGRAM = 5,
     CLUB_LIFE_TWINS_TELEGRAM = 10,
     CLUB_LIFE_TWINS_SOON_S = 120,
     CLUB_LIFE_TWINS_MINUTE_S = 60
@@ -25,10 +27,15 @@ bool club_life_twins_last_week(void);
 bool club_life_twins_plan(uint32_t number);
 bool club_life_twins_plan_in(uint32_t number, uint32_t seconds);
 bool club_life_twins_now(uint32_t number);
+bool club_life_twins_draft(uint32_t number, const char *text);
 bool club_life_twins_edit(uint32_t number, const char *text);
 bool club_life_twins_again(uint32_t number, const char *text);
 bool club_life_twins_cancel(uint32_t number);
+bool club_life_twins_picture(uint32_t number, const char *picture);
+bool club_life_twins_prefix(const char *prefix);
 bool club_life_twins_move(uint32_t number);
+bool club_life_twins_move_by(uint32_t number, uint32_t seconds);
+int64_t club_life_twins_start(uint32_t number);
 bool club_life_twins_rename(uint32_t number);
 uint32_t club_life_twins_text(const char *words);
 bool club_life_twins_id(uint32_t number, char post[CLUB_LIFE_POST_CHARS]);

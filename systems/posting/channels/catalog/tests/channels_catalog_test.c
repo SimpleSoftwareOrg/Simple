@@ -56,6 +56,7 @@ static const expected_kind expected[] = {
     {CHANNELS_STORY_REFUSED, 8224, &channels_story_refused_entry},
     {CHANNELS_KEY_CHANGED, 8225, &channels_key_changed_entry},
     {CHANNELS_KEY_PAGE, 8226, &channels_key_page_entry},
+    {CHANNELS_NOTICE_ENDED, 8227, &channels_notice_ended_entry},
 };
 
 enum { EXPECTED_COUNT = sizeof expected / sizeof expected[0] };
@@ -73,7 +74,7 @@ static size_t count_lines(const char *line) {
 static void t_catalog_identity_and_counts(ctest_t *test) {
     CHECK_EQ_STR(test, channels_catalog.name, "posting.channels");
     CHECK_EQ_U64(test, channels_catalog.scope, 2);
-    CHECK_EQ_U64(test, channels_catalog.entry_count, 35);
+    CHECK_EQ_U64(test, channels_catalog.entry_count, 36);
     CHECK_EQ_U64(test, channels_catalog.library_count, 5);
     CHECK(test, channels_catalog.libraries[0] == &clock_library);
     CHECK(test, channels_catalog.libraries[1] == &outcall_library);
@@ -88,7 +89,7 @@ static void t_kinds_numbered_from_scope_two_base(ctest_t *test) {
         CHECK_EQ_U64(test, expected[index].kind, 8192 + index);
         CHECK(test, evcat_entry(&channels_catalog, expected[index].kind) == expected[index].entry);
     }
-    CHECK(test, evcat_entry(&channels_catalog, 8227) == NULL);
+    CHECK(test, evcat_entry(&channels_catalog, 8228) == NULL);
     CHECK(test, evcat_entry(&channels_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&channels_catalog, 12288) == NULL);
 }
@@ -114,20 +115,14 @@ static void t_lock_names_catalog_entries_and_head(ctest_t *test) {
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
     CHECK_EQ_U64(test, count_lines(
-        "head 35 788c1634a019f207bd3568567216e78f44d45fe8c06cb014903667936f2b6719\n"), 1);
+        "head 36 6311a210c468683c455e1a60554769954b3b80a1eab670a916de78665a8c930e\n"), 1);
 }
 
 static void t_every_head_up_to_the_last_entry_is_made(ctest_t *test) {
+    static const uint16_t made[] = {14, 20, 22, 27, 30, 32, 33, 35, 36};
     uint8_t head[EVCAT_HASH_BYTES];
-    CHECK(test, evcat_head(&channels_catalog, 14, head));
-    CHECK(test, evcat_head(&channels_catalog, 20, head));
-    CHECK(test, evcat_head(&channels_catalog, 22, head));
-    CHECK(test, evcat_head(&channels_catalog, 27, head));
-    CHECK(test, evcat_head(&channels_catalog, 30, head));
-    CHECK(test, evcat_head(&channels_catalog, 32, head));
-    CHECK(test, evcat_head(&channels_catalog, 33, head));
-    CHECK(test, evcat_head(&channels_catalog, 35, head));
-    CHECK(test, !evcat_head(&channels_catalog, 36, head));
+    for (size_t index = 0; index < sizeof made / sizeof made[0]; index++) CHECK(test, evcat_head(&channels_catalog, made[index], head));
+    CHECK(test, !evcat_head(&channels_catalog, 37, head));
 }
 
 CTEST_SUITE("channels_catalog",

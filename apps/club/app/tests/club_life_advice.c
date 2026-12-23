@@ -27,6 +27,7 @@ typedef struct advice_step {
     bool nothing;
     bool no_number;
     bool old_by_hand;
+    bool writes;
 } advice_step;
 
 typedef struct advice_way {
@@ -173,6 +174,7 @@ static bool advice_show(const advice_step *step) {
     if (!club_life_show(step->post)) return false;
     if (step->nothing) return true;
     if (step->old_by_hand) return club_life_twins_remove(step->message);
+    if (step->writes) return advice_edit(step);
     if (strstr(club_life_reply(), "\\u000achoose: ") != NULL) return advice_keep_the_text(step);
     return strstr(club_life_reply(), "\\u000astate: draft") == NULL || club_life_approve(step->post);
 }
@@ -286,6 +288,7 @@ static void advice_read(const char *row, advice_step *step) {
     advice_take(row, " message=", step->message);
     step->old_by_hand = strstr(row, "do=delete the old message there by hand") != NULL;
     step->by_hand = strstr(row, "by hand") != NULL;
+    step->writes = strstr(row, "show, call edit with the new text, then approve") != NULL;
     step->plan_again = strstr(row, "schedule it again") != NULL;
     step->nothing = strstr(row, "do=nothing") != NULL;
     step->no_number = strstr(row, "Simple does not know its number: call resolve") != NULL;
@@ -320,13 +323,22 @@ uint32_t club_life_advice_open(void) {
     return open;
 }
 
+uint32_t club_life_advice_left(void) {
+    static char row[CLUB_LIFE_ADVICE_BYTES];
+    uint32_t left = 0;
+    for (uint32_t index = 0; index < ADVICE_ROWS && club_life_advice_row(index, row); index++) {
+        if (strstr(row, "do=the event has begun, nothing to do") == NULL) left++;
+    }
+    return left;
+}
+
 static bool advice_choose(bool last_first, char row[CLUB_LIFE_ADVICE_BYTES]) {
     uint32_t open = club_life_advice_open();
     for (uint32_t index = 0; index < open; index++) {
         if (!club_life_advice_row(last_first ? open - 1u - index : index, row)) return false;
-        if (strstr(row, "do=nothing") == NULL) return true;
+        if (strstr(row, "nothing to do") == NULL && strstr(row, "do=nothing") == NULL) return true;
     }
-    return open > 0u;
+    return club_life_advice_left() > 0u;
 }
 
 bool club_life_advice_follow_all(uint32_t steps, bool last_first) {
@@ -339,7 +351,7 @@ bool club_life_advice_follow_all(uint32_t steps, bool last_first) {
         }
         if (!club_life_pass(ADVICE_SETTLE_S)) return false;
     }
-    if (!club_life_advice_row(0, row)) return true;
+    if (club_life_advice_left() == 0u || !club_life_advice_row(0, row)) return true;
     (void)fprintf(stderr, "still open after its advice: %s\n", row);
     return false;
 }

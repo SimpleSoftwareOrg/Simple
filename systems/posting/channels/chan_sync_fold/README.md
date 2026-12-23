@@ -27,6 +27,11 @@ assertions in `chan_sync` keep both equal to the editorial catalog constants.
   keeps the item queued, other terminal results free it. A refusal of our own (HTTP status 0 with `CONTENT_REFUSED` or
   `NOT_CONFIGURED`) and a refused edit or deletion leave the failure streak as it is. A new post that is live or may be out sets `last_post_utc`. A
   `QUEUE_BUSY` with a zero publication id and no call is the room signal: it clears that `no_room` bit and starts the 60 s hold.
+- `chan_sync_book_on_quota_read`: stores the reading; a full one holds the channel, one with room ends a hold for the quota.
+- `chan_sync_book_on_quota_failed`: forgets the reading; a refused key halts the channel, every other result holds it for a while.
+- `chan_sync_book_on_check_wanted`: puts the item to wait for the look with that number.
+- `chan_sync_book_on_check_result`: counts the look; `ABSENT` makes the item due again.
+- `chan_sync_book_on_alert`: an alert that stops halts the channel; `UNKNOWN_GAVE_UP` frees the item.
 - `chan_sync_item_set_stage`: sets stage, step, operation and resets call, wait, fresh, checks and retry count.
 
 ## Limits and failure cases
@@ -41,7 +46,8 @@ assertions in `chan_sync` keep both equal to the editorial catalog constants.
 ## Layout
 
 - `chan_sync_fold.h`: public fold declarations and included type headers.
-- `src/chan_sync_fold.c`: the folds and their helper functions.
-- `tests/chan_sync_fold_test.c`: direct tests of every fold function.
+- `src/chan_sync_fold.c`: the folds of calls, carousel items and the switch, with their helper functions.
+- `src/chan_sync_fold_looks.c`: the folds of quota readings, looks and alerts.
+- `tests/chan_sync_fold_test.c`, `tests/chan_sync_fold_looks_test.c`: direct tests of every fold function.
 - `tests/chan_sync_fold_refused_test.c`: a refused edit or deletion never counts towards a halt, a refused post does.
 - `tests/chan_sync_fold_fuzz.c`: fuzz target over arbitrary event and tail bytes.

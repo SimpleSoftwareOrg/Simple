@@ -6,13 +6,6 @@
 
 static bench_req_parts req_parts;
 
-static core_str_t fake_identity(const void *context, core_str_t name) {
-    (void)context;
-    if (core_str_eq(name, core_str_from_cstr("GMB_ACCOUNT_ID"))) return core_str_from_cstr("100001");
-    if (core_str_eq(name, core_str_from_cstr("GMB_LOCATION_ID"))) return core_str_from_cstr("200002");
-    return (core_str_t){NULL, 0};
-}
-
 static core_str_t fake_lookup(const void *context, core_str_t name, bool taken) {
     (void)context;
     if (taken && core_str_eq(name, core_str_from_cstr("access_token"))) {
@@ -23,7 +16,7 @@ static core_str_t fake_lookup(const void *context, core_str_t name, bool taken) 
 
 static bool fill_template(core_str_t tpl, char *room, size_t cap, core_str_t *out_str) {
     core_buf_t buf;
-    cred_source source = {.lookup = fake_lookup, .identity = fake_identity};
+    cred_source source = {.lookup = fake_lookup};
     cred_filled filled = {.out = &buf, .most = (uint32_t)cap};
     if (!core_buf_init(&buf, room, cap)) return false;
     if (cred_fill(tpl, &source, &filled) != CRED_OK) return false;

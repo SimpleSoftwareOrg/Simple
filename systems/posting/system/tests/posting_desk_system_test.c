@@ -306,7 +306,7 @@ static void desk_sys_verify_claim_and_renew(ctest_t *test, const char *job_hex) 
     CHECK(test, strstr(desk_sys_state.reply_text, "{\"status\":\"ok\",\"lease_end_utc\":") != NULL);
 }
 
-static void t_desk_sys_claim_renew_live_and_repeat(ctest_t *test) {
+static void desk_sys_report_live(ctest_t *test, const char *hashes, uint8_t confirmed) {
     desk_sys_job_ids ids;
     char job_hex[33], pub_hex[33];
     static const char url[] = "https://desk.example.test/posts/1";
@@ -319,8 +319,8 @@ static void t_desk_sys_claim_renew_live_and_repeat(ctest_t *test) {
     desk_sys_verify_claim_and_renew(test, job_hex);
     (void)snprintf(desk_sys_json, sizeof desk_sys_json,
                    "{\"job_id\":\"%s\",\"pub_id\":\"%s\",\"lease_seq\":1,\"result\":\"live\","
-                   "\"stop_reason\":0,\"submitted\":true,\"url\":\"%s\",\"evidence_hashes\":[]}",
-                   job_hex, pub_hex, url);
+                   "\"stop_reason\":0,\"submitted\":true,\"url\":\"%s\",\"evidence_hashes\":[%s]}",
+                   job_hex, pub_hex, url, hashes);
     desk_sys_ask_desk(test, 1u, desk_sys_json);
     CHECK_EQ_STR(test, desk_sys_state.reply_text, "{\"status\":\"ok\"}");
     desk_sys_ask_desk(test, 1u, desk_sys_json);
@@ -328,8 +328,13 @@ static void t_desk_sys_claim_renew_live_and_repeat(ctest_t *test) {
     CHECK_EQ_U64(test, desk_sys_count_kind(ASSIST_JOB_REPORTED), 0);
     desk_sys_drain_editorial(test, 2u);
     rec = publications_by_id(desk_sys_pubs(), ids.pub_id);
-    CHECK(test, rec != NULL && rec->state == 3u && rec->confirmed == 1u);
+    CHECK(test, rec != NULL && rec->state == 3u && rec->confirmed == confirmed);
     CHECK(test, core_str_eq(publications_url(desk_sys_pubs(), rec), core_str_from_cstr(url)));
+}
+
+static void t_desk_sys_claim_renew_live_and_repeat(ctest_t *test) {
+    desk_sys_report_live(test, "", 0);
+    desk_sys_report_live(test, "\"00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\"", 1u);
 }
 
 static void desk_sys_check_waiting_and_quiet(ctest_t *test, const char *pub_hex, const uint8_t pub_id[16],

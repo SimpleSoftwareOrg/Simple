@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/draft_event/draft_event.h"
@@ -43,7 +44,9 @@ enum {
 
 enum { DRAFTING_TOUCH_EDITED = 1, DRAFTING_TOUCH_APPROVED = 2 };
 
-enum { DRAFTING_MARK_ZONE = 1, DRAFTING_MARK_OFF = 2, DRAFTING_MARK_OVERTAKEN = 4 };
+enum { DRAFTING_MARK_ZONE = 1, DRAFTING_MARK_OFF = 2 };
+
+enum { DRAFTING_PUB_TOLD = 31, DRAFTING_PUB_OVERTAKEN = 128 };
 
 typedef posting_route_row drafting_route;
 
@@ -140,5 +143,7 @@ const drafting_post *drafting_post_find(const drafting_state *state,
                                         const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const drafting_pub *drafting_pub_find(const drafting_state *state,
                                       const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+core_str_t drafting_channel_name(const drafting_state *drafting, uint8_t channel);
+core_str_t drafting_event_title(const drafting_state *drafting, const uint8_t event_id[CALENDAR_ID_BYTES]);
 
 #endif

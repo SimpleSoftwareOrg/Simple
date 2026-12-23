@@ -122,7 +122,21 @@ static void t_ask_res_a_wrong_number_is_refused(ctest_t *test) {
                            "belongs to another post on this channel");
     ask_res_expect_refused(test, ",\"outcome\":\"online\",\"url\":\"https://t.me/example/41\"", POSTING_REASON_BAD_ARGS,
                            "belongs to another post on this channel");
+    ask_res_expect_refused(test, ",\"outcome\":\"online\",\"url\":\"https://t.me/c/1/41\"", POSTING_REASON_BAD_ARGS, "cannot tell whether");
     CHECK(test, strstr(ask_res_words, " How to check: open channel 1") != NULL);
+}
+
+static void t_ask_res_the_service_decides_how_a_number_is_read(ctest_t *test) {
+    posting_ask_bench_pub_spec pub = ask_res_unclear();
+    editorial_pub_live_report report;
+    ask_res_setup(test, &pub);
+    posting_ask_bench_content()->channels[0].desc.service = CHANNELS_SERVICE_BUSINESS;
+    ask_res_expect_refused(test, ",\"outcome\":\"online\",\"message\":\"4.2\"", POSTING_REASON_BAD_ARGS, "must be the id of the post");
+    ask_res_setup(test, &pub);
+    posting_ask_bench_content()->channels[0].desc.service = CHANNELS_SERVICE_PHOTO_NET;
+    CHECK_EQ_U64(test, ask_res_call_by(test, 5u, ",\"outcome\":\"online\",\"message\":\"4.2\"").outcome, POSTING_OUTCOME_OK);
+    CHECK(test, posting_ask_bench_payload(&ask_res_bench, EDITORIAL_PUB_LIVE_REPORT, &report, sizeof report));
+    CHECK_EQ_U64(test, report.remote_id_bytes, 0);
 }
 
 static void t_ask_res_send_again_wants_the_same_time(ctest_t *test) {
@@ -202,6 +216,7 @@ CTEST_SUITE("posting_ask_resolve",
             {"online_reports_the_number", t_ask_res_online_reports_the_number},
             {"online_without_a_number_says_so", t_ask_res_online_without_a_number_says_so},
             {"a_wrong_number_is_refused", t_ask_res_a_wrong_number_is_refused},
+            {"the_service_decides_how_a_number_is_read", t_ask_res_the_service_decides_how_a_number_is_read},
             {"send_again_wants_the_same_time", t_ask_res_send_again_wants_the_same_time},
             {"send_again_asks_the_approval_anew", t_ask_res_send_again_asks_the_approval_anew},
             {"send_again_has_the_limit_of_the_schedule", t_ask_res_send_again_has_the_limit_of_the_schedule},

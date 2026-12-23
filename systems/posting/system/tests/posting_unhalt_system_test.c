@@ -7,7 +7,7 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
 
-enum { UNHALT_SYS_CHANNEL = 1, UNHALT_SYS_READER = 10, UNHALT_SYS_DRIVER_NO_SECRET = 6 };
+enum { UNHALT_SYS_CHANNEL = 1, UNHALT_SYS_READER = 10, UNHALT_SYS_DRIVER_NO_SECRET = 6, UNHALT_SYS_LATER_START_S = 100000 };
 
 static const char unhalt_sys_live[] =
     "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
@@ -28,8 +28,10 @@ static void unhalt_sys_open(ctest_t *test) {
     CHECK_EQ_I64(test, e2e_set_switch(&unhalt_sys_bench, UNHALT_SYS_CHANNEL, 1u), EVSTEP_DONE);
 }
 
+static uint32_t unhalt_sys_start_s;
+
 static void unhalt_sys_due(ctest_t *test, uint32_t num, const char *text) {
-    e2e_post_spec post = {.num = num, .channel = UNHALT_SYS_CHANNEL, .mode = 1u, .text = text};
+    e2e_post_spec post = {.num = num, .channel = UNHALT_SYS_CHANNEL, .mode = 1u, .text = text, .event_after_s = unhalt_sys_start_s};
     post.due_utc = POSTING_BENCH_START_UTC + (int64_t)unhalt_sys_bench.tick_at_s + 50;
     CHECK_EQ_I64(test, e2e_schedule_to_due(&unhalt_sys_bench, &post), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_tick_channels(&unhalt_sys_bench, 1u), EVSTEP_DONE);
@@ -280,6 +282,7 @@ static void t_unhalt_sys_nothing_leaves_before_an_answer_is_told(ctest_t *test) 
 static void t_unhalt_sys_restart_keeps_the_stop(ctest_t *test) {
     static chan_sync_book before;
     unhalt_sys_open(test);
+    unhalt_sys_start_s = UNHALT_SYS_LATER_START_S;
     unhalt_sys_due(test, 48u, "An invented evening");
     unhalt_sys_no_key(test);
     before = *posting_bench_sync(&unhalt_sys_bench);

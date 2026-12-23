@@ -66,6 +66,25 @@ still send the browser elsewhere, so check the new page's address after the clic
 
 No result, error or log holds the address: a path can hold a token.
 
+## What a click would reach
+
+Asked for a point, the guest sends `"at":[X,Y]` in the first line (two whole numbers, `0..1279` and `0..799`) when the
+browser said which element takes a click there, and `"hit":true` on the row of the innermost element with an action of
+its own at the point and of its parts there. What holds that element has no mark. While the browser shows a window of its
+own, `"at"` stands and no row has `"hit"`.
+`pagetree_reaches(doc, index, x, y)` answers for one item and one point:
+
+| Answer | When |
+|---|---|
+| `YES` | `"at"` is this point, the point is the centre of the item's box, and the item has `"hit"` |
+| `COVERED` | the same without `"hit"`: something else takes the click: a box above or around, a control inside, a window of the browser |
+| `NOT_KNOWN` | everything else: no `"at"`, another point, not this item's centre, an empty box, an unusable answer |
+
+**Only `YES` may be clicked.** The centre is `left + width / 2`, `top + height / 2`, rounded down. A `"hit"` that is not
+`true` or stands without `"at"` makes the whole answer unusable (`PAGETREE_E_BAD_HIT`), and so does an `"at"` of another
+form or together with `cut` (`PAGETREE_E_BAD_AT`); a member twice is `PAGETREE_E_DUP_MEMBER`. An answer without the two
+members means what it meant before. The page can still move after the answer: ask twice, and check what the click did.
+
 ## Folding
 
 The folding is the one of `lib/fmt/deskplan/names`, so a plan and a page are judged by the same rule. Its README lists the
@@ -166,3 +185,5 @@ two alphabets in one word).
 | `PAGETREE_E_BAD_CUT` | 27 | `cut` value is not `true` |
 | `PAGETREE_E_CUT` | 28 | Reader ended with `{"cut":true}` |
 | `PAGETREE_E_BAD_LINK` | 29 | `to` is not a usable address, or stands on another role than `link` |
+| `PAGETREE_E_BAD_AT` | 30 | `at` is not two whole numbers on the screen, or comes with `cut` |
+| `PAGETREE_E_BAD_HIT` | 31 | `hit` is not `true`, or the first line has no `at` |

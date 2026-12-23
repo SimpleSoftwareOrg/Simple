@@ -46,7 +46,17 @@ static void t_driver_bad_answer_maps_bad_answer(ctest_t *test) {
 }
 
 static void t_driver_no_secret_maps_not_configured(ctest_t *test) {
-    reviews_in_refusal_check_driver(test, REVIEWS_IN_DRIVER_NO_SECRET, OUTCALL_OUTCOME_NOT_CONFIGURED);
+    bench_answer_spec spec = {.driver_outcome = REVIEWS_IN_DRIVER_NO_SECRET};
+    sources_poll_ended ended;
+    uint8_t reason = 0U;
+    CHECK(test, reviews_in_bench_open());
+    CHECK(test, reviews_in_bench_tick(BENCH_BASE_TIME_S));
+    CHECK(test, reviews_in_bench_answer(&spec));
+    CHECK(test, reviews_in_bench_go_from_want(0U));
+    CHECK(test, reviews_in_bench_answer(&spec));
+    CHECK(test, reviews_in_refusal_driver_ended(&ended));
+    CHECK_EQ_U64(test, ended.outcome, OUTCALL_OUTCOME_NOT_CONFIGURED);
+    CHECK(test, !reviews_in_stopped(reviews_in_bench_poll(), &reason));
 }
 
 static void t_driver_busy_maps_limited(ctest_t *test) {

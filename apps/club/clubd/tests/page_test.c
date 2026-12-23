@@ -7,6 +7,7 @@
 #include "apps/club/clubd/clubd_root.h"
 #include "apps/club/clubd/keys_page.h"
 #include "apps/club/clubd/keys_script.h"
+#include "apps/club/clubd/keys_shell.h"
 #include "apps/club/clubd/keys_style.h"
 #include "apps/club/clubd/media_page.h"
 #include "apps/club/clubd/media_script.h"
@@ -67,9 +68,14 @@ static size_t keys_count(mserve_text text, const char *words) {
     return found;
 }
 
+static mserve_text keys_shell_text(void) {
+    return (mserve_text){.bytes = clubd_keys_shell, .len = clubd_keys_shell_len};
+}
+
 static void t_the_key_page_files_stay_small(ctest_t *test) {
     CHECK(test, clubd_keys_page_len > 0 && clubd_keys_page_len <= 4096);
     CHECK(test, clubd_keys_script_len > 0 && clubd_keys_script_len <= 24576);
+    CHECK(test, clubd_keys_shell_len > 0 && clubd_keys_shell_len <= 8192);
     CHECK(test, clubd_keys_style_len > 0 && clubd_keys_style_len <= 8192);
 }
 
@@ -81,26 +87,49 @@ static void t_the_key_page_names_no_other_address_and_keeps_nothing(ctest_t *tes
     for (size_t index = 0; index < sizeof keys_never / sizeof keys_never[0]; index++) {
         CHECK(test, !has(keys_page_text(), keys_never[index]));
         CHECK(test, !has(keys_script_text(), keys_never[index]));
+        CHECK(test, !has(keys_shell_text(), keys_never[index]));
         CHECK(test, !has(keys_style_text(), keys_never[index]));
     }
 }
 
 static void t_the_key_page_has_no_inline_script(ctest_t *test) {
     CHECK_EQ_U64(test, keys_count(keys_page_text(), "<script"), 1);
-    CHECK(test, has(keys_page_text(), "<script src=\"/keys/app.js\" defer></script>"));
+    CHECK(test, has(keys_page_text(), "<script type=\"module\" src=\"/keys/app.js\"></script>"));
     CHECK(test, has(keys_page_text(), "<link rel=\"stylesheet\" href=\"/keys/app.css\">"));
+    CHECK(test, has(keys_page_text(), "<a id=\"notice-link\" href=\"/keys\" hidden>"));
     CHECK_EQ_U64(test, keys_count(keys_page_text(), "href=\""), 2);
     CHECK_EQ_U64(test, keys_count(keys_page_text(), "src=\""), 1);
 }
 
-static const char *const keys_needed[] = {"field.type = \"password\"", "field.autocomplete = \"off\"", "referrerPolicy: \"same-origin\"",
-                                          "redirect: \"manual\"", "\"Content-Type\": \"text/plain\"", "addEventListener(\"pagehide\", emptyAll)",
-                                          "body.unknown === true", "body.logged", "answer.status === 409"};
+static void t_the_key_field_is_the_browsers_own(ctest_t *test) {
+    CHECK(test, has(keys_page_text(), "<input id=\"value\" type=\"password\" autocomplete=\"off\""));
+    CHECK(test, has(keys_page_text(), "<dialog id=\"sheet\""));
+    CHECK_EQ_U64(test, keys_count(keys_page_text(), "<input"), 1);
+    CHECK(test, has(keys_script_text(), "byId(\"sheet\").showModal()"));
+    CHECK(test, has(keys_script_text(), "await openShell(\"keys\", deeds, byId(\"value\"))"));
+}
+
+static void t_jui_gets_no_address_it_could_send_its_recording_to(ctest_t *test) {
+    CHECK(test, !has(keys_shell_text(), "replay:"));
+    CHECK(test, !has(keys_shell_text(), "actions:"));
+    CHECK(test, !has(keys_shell_text(), "stream:"));
+    CHECK(test, has(keys_shell_text(), "layout: `${base}catalogs/site.json`"));
+    CHECK(test, has(keys_shell_text(), "window.addEventListener(\"paste\", guard, true)"));
+    CHECK(test, has(keys_shell_text(), "window.addEventListener(\"drop\", guard, true)"));
+    CHECK(test, has(keys_page_text(), "<meta name=\"jui\" content=\"/ui/fdd6de178044/\">"));
+    CHECK(test, !has(keys_shell_text(), "keys"));
+}
+
+static const char *const keys_needed[] = {"\"Content-Type\": \"text/plain\"", "addEventListener(\"pagehide\", leave)",
+                                          "body.unknown === true", "body.logged", "answer.status === 409",
+                                          "request(`/keys/${sent.run}/${sent.number}/${sent.change}${tail}`"};
 
 static void t_the_key_script_sends_what_the_driver_takes(ctest_t *test) {
     for (size_t index = 0; index < sizeof keys_needed / sizeof keys_needed[0]; index++) {
         CHECK(test, has(keys_script_text(), keys_needed[index]));
     }
+    CHECK(test, has(keys_shell_text(), "referrerPolicy: \"same-origin\""));
+    CHECK(test, has(keys_shell_text(), "redirect: \"manual\""));
 }
 
 static const char *const keys_answers[] = {"  400: ", "  401: ", "  403: ", "  404: ", "  405: ", "  411: ",
@@ -123,29 +152,36 @@ static void t_the_key_script_waits_as_long_as_the_driver_counts(ctest_t *test) {
     CHECK(test, has(keys_script_text(), words));
 }
 
-static void t_the_key_script_warns_of_what_the_page_cannot_do(ctest_t *test) {
-    CHECK(test, has(keys_script_text(), "This does not cancel the key at the service itself."));
-    CHECK(test, has(keys_script_text(), "If your browser offers to save it, say no."));
+static void t_the_key_page_warns_of_what_it_cannot_do(ctest_t *test) {
+    CHECK(test, has(keys_page_text(), "If your browser offers to save it, say no."));
     CHECK(test, has(keys_script_text(), "Posts stop. To start again, set a new key and switch the channel on again in Claude."));
     CHECK(test, !has(keys_script_text(), "until a new key is set"));
+}
+
+static void t_the_key_script_has_own_words_for_the_staff_key(ctest_t *test) {
+    CHECK(test, has(keys_script_text(), "const ACCOUNTS = [\"test\", \"live\", \"staff\", \"none\"];"));
+    CHECK(test, has(keys_script_text(), "The next message to your staff group uses it."));
+    CHECK(test, has(keys_script_text(), "Messages to your staff group stop. Set a new key, then ask Claude whether they are on. Posts go on."));
+    CHECK(test, has(keys_script_text(), "412: \"The staff bot must be a bot of its own."));
 }
 
 static void t_the_key_script_says_when_a_channel_must_be_switched_on(ctest_t *test) {
     CHECK(test, has(keys_script_text(), "The next post uses it. If the channel was stopped, switch it on again in Claude."));
     CHECK(test, has(keys_script_text(), "Posts that need a key from this page stop until then."));
-    CHECK_EQ_U64(test, keys_count(keys_script_text(), "stop until a working key is set and the channel is switched on again."), 2);
-    CHECK_EQ_U64(test, keys_count(keys_script_text(), "until a working key is set"), 2);
+    CHECK_EQ_U64(test, keys_count(keys_script_text(), "stop until a working key is set and the channel is switched on again."), 1);
+    CHECK_EQ_U64(test, keys_count(keys_script_text(), "until a working key is set"), 1);
     CHECK(test, !has(keys_script_text(), "In use now"));
 }
 
-enum { PAGE_NAME_BYTES = 64, PAGE_CALLS_MIN = 100, PAGE_IDS_MIN = 10, PAGE_CLASSES_MIN = 10 };
+enum { PAGE_NAME_BYTES = 64, PAGE_CALLS_MIN = 80, PAGE_SHELL_CALLS_MIN = 20, PAGE_IDS_MIN = 10 };
 
 typedef struct page_name {
     size_t end;
     char text[PAGE_NAME_BYTES];
 } page_name;
 
-static const char *const browser_names[] = {"Boolean", "Date", "Event", "Number", "Set", "String", "fetch"};
+static const char *const browser_names[] = {"Blob", "Boolean", "Date", "Map", "Number", "Promise", "String", "fetch", "import",
+                                            "matchMedia", "setTimeout", "clearTimeout"};
 
 static bool name_byte(unsigned char byte) {
     static const char bytes[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_$-";
@@ -196,17 +232,24 @@ static bool is_defined(mserve_text script, const char *name) {
     for (size_t index = 0; index < sizeof browser_names / sizeof browser_names[0]; index++) {
         if (strcmp(browser_names[index], name) == 0) return true;
     }
-    return has_around(script, "function ", name, "(") || has_around(script, "const ", name, " = (");
+    return has_around(script, "function ", name, "(") || has_around(script, "const ", name, " = (") || has_around(script, " ", name, ", ")
+        || has_around(script, " ", name, " }") || has_around(script, "const { ", name, " }")
+        || has_around(script, "let ", name, " = ") || has_around(script, "((", name, ") => ");
 }
 
-static void t_the_key_script_calls_only_what_it_defines(ctest_t *test) {
+static void check_calls(ctest_t *test, mserve_text script, size_t least) {
     page_name name = {0};
     size_t calls = 0;
-    while (next_call(keys_script_text(), &name)) {
+    while (next_call(script, &name)) {
         calls++;
-        if (!is_defined(keys_script_text(), name.text)) CHECK_EQ_STR(test, name.text, "a name that is defined");
+        if (!is_defined(script, name.text)) CHECK_EQ_STR(test, name.text, "a name that is defined");
     }
-    CHECK(test, calls >= PAGE_CALLS_MIN);
+    CHECK(test, calls >= least);
+}
+
+static void t_the_key_scripts_call_only_what_they_define(ctest_t *test) {
+    check_calls(test, keys_script_text(), PAGE_CALLS_MIN);
+    check_calls(test, keys_shell_text(), PAGE_SHELL_CALLS_MIN);
 }
 
 static void t_the_key_script_asks_only_for_ids_of_the_page(ctest_t *test) {
@@ -219,34 +262,17 @@ static void t_the_key_script_asks_only_for_ids_of_the_page(ctest_t *test) {
     CHECK(test, asked >= PAGE_IDS_MIN);
     CHECK_EQ_U64(test, keys_count(keys_script_text(), "byId("), asked);
     CHECK_EQ_U64(test, keys_count(keys_script_text(), "getElementById("), 1);
-    CHECK(test, !has(keys_script_text(), "querySelector(\"#"));
-}
-
-static bool is_drawn(const char *name) {
-    mserve_text script = keys_script_text();
-    if (has_around(keys_page_text(), "class=\"", name, "\"")) return true;
-    return has_around(script, ", \"", name, "\"") || has_around(script, ", `", name, " $");
-}
-
-static void t_the_key_script_asks_only_for_classes_that_are_drawn(ctest_t *test) {
-    static const char *const askers[] = {"querySelector(\".", "querySelectorAll(\"."};
-    size_t asked = 0;
-    for (size_t index = 0; index < sizeof askers / sizeof askers[0]; index++) {
-        page_name name = {0};
-        while (next_after(keys_script_text(), askers[index], &name)) {
-            asked++;
-            if (!is_drawn(name.text)) CHECK_EQ_STR(test, name.text, "a class that is drawn");
-        }
-    }
-    CHECK(test, asked >= PAGE_CLASSES_MIN);
+    CHECK(test, !has(keys_script_text(), "querySelector"));
 }
 
 CTEST_SUITE("clubd_page",
-            {"the_key_script_calls_only_what_it_defines", t_the_key_script_calls_only_what_it_defines},
+            {"the_key_scripts_call_only_what_they_define", t_the_key_scripts_call_only_what_they_define},
             {"the_key_script_asks_only_for_ids_of_the_page", t_the_key_script_asks_only_for_ids_of_the_page},
-            {"the_key_script_asks_only_for_classes_that_are_drawn", t_the_key_script_asks_only_for_classes_that_are_drawn},
+            {"the_key_script_has_own_words_for_the_staff_key", t_the_key_script_has_own_words_for_the_staff_key},
             {"the_key_script_says_when_a_channel_must_be_switched_on", t_the_key_script_says_when_a_channel_must_be_switched_on},
-            {"the_key_script_warns_of_what_the_page_cannot_do", t_the_key_script_warns_of_what_the_page_cannot_do},
+            {"the_key_page_warns_of_what_it_cannot_do", t_the_key_page_warns_of_what_it_cannot_do},
+            {"the_key_field_is_the_browsers_own", t_the_key_field_is_the_browsers_own},
+            {"jui_gets_no_address_it_could_send_its_recording_to", t_jui_gets_no_address_it_could_send_its_recording_to},
             {"the_whole_page_and_script_are_served", t_the_whole_page_and_script_are_served},
             {"the_page_loads_only_its_own_script", t_the_page_loads_only_its_own_script},
             {"the_script_knows_the_stores_video_brands", t_the_script_knows_the_stores_video_brands},

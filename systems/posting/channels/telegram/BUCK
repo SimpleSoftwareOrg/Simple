@@ -17,6 +17,7 @@ c_library(
         "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/jw:jw",
         "//lib/fmt/url:url",
+        "//systems/posting/shared/posting_picture_form:posting_picture_form",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -32,6 +33,7 @@ c_library(
     name = "telegram_parse",
     srcs = [
         "src/telegram_parse_json.c",
+        "src/telegram_parse_place.c",
         "src/telegram_parse_table.c",
         "src/telegram_parse_verdict.c",
     ],
@@ -132,6 +134,12 @@ c_test(
 c_test(
     name = "telegram_parse_answer_test",
     srcs = ["tests/telegram_parse_answer_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "telegram_parse_place_test",
+    srcs = ["tests/telegram_parse_place_test.c"],
     deps = [":bench"],
 )
 

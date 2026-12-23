@@ -66,6 +66,7 @@ void drafting_state_on_post_rej(void *state, const ev_head *head, const editoria
 void drafting_state_on_post_wdr(void *state, const ev_head *head, const editorial_post_withdrawn *event, ev_bytes tail);
 void drafting_state_on_pub_due(void *state, const ev_head *head, const editorial_pub_due *event);
 void drafting_state_on_pub_live(void *state, const ev_head *head, const editorial_pub_live *event, ev_bytes tail);
+void drafting_state_on_pub_closed(void *state, const ev_head *head, const editorial_pub_follow_closed *event);
 void drafting_state_on_pub_attn(void *state, const ev_head *head, const editorial_pub_attention *event);
 void drafting_state_on_tick(void *state, const ev_head *head, const clock_tick *event);
 void drafting_state_on_wake(void *state, const ev_head *head, const clock_wake *event);

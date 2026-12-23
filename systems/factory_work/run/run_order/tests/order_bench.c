@@ -18,6 +18,7 @@ static run_ledger_book bench_book;
 static run_issues_book bench_list;
 static run_view bench_view;
 static int64_t bench_now;
+static int64_t bench_step_us;
 static _Alignas(8) unsigned char bench_area[BENCH_AREA];
 static _Alignas(16) unsigned char bench_scratch[sizeof(run_issues_room) + RUN_OUTPUT_SCRATCH_BYTES + sizeof(run_screen_scratch)];
 static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL];
@@ -50,7 +51,12 @@ bool order_bench_open(void) {
     memset(&bench_outputs, 0, sizeof bench_outputs);
     memset(&bench_screen, 0, sizeof bench_screen);
     bench_now = bench_t0;
+    bench_step_us = BENCH_SECOND;
     return evtest_kit_open(&bench_kit, &config, &extra, NULL) == EVTEST_OK;
+}
+
+void order_bench_every(int64_t step_us) {
+    bench_step_us = step_us;
 }
 
 bool order_bench_rows(const uint8_t *phases, uint32_t count) {
@@ -89,7 +95,7 @@ bool order_bench_opened(uint32_t row, uint32_t parts, uint32_t read) {
     const run_ledger_row *shown = &bench_book.rows[row];
     memset(&bench_view, 0, sizeof bench_view);
     bench_view.patch = (run_screen_patch){.run_id = shown->run_id, .bytes = shown->patch_bytes, .parts = parts,
-                                          .status = RUN_SHOW_WHOLE, .open = 1, .what = RUN_SHOW_PATCH};
+                                          .shown_us = bench_now, .status = RUN_SHOW_WHOLE, .open = 1, .what = RUN_SHOW_PATCH};
     memcpy(bench_view.patch.hash, shown->patch, sizeof bench_view.patch.hash);
     bench_view.patch.read = (run_screen_read){.run_id = shown->run_id, .parts = read};
     return evtest_kit_preset(&bench_kit, "run.screen", &bench_view, sizeof bench_view) == EVTEST_OK;
@@ -104,7 +110,7 @@ bool order_bench_listed(const char *text) {
 }
 
 static evtest_rc step_with(evtest_event event) {
-    bench_now += BENCH_SECOND;
+    bench_now += bench_step_us;
     event.time_us = bench_now;
     return evtest_kit_step(&bench_kit, &event);
 }

@@ -21,13 +21,6 @@ static core_str_t reviews_send_body_of(const ev_view *view, const outcall_answer
     return (core_str_t){(const char *)(ptr + plain_sum), event->body_bytes};
 }
 
-typedef struct reviews_send_parsed {
-    reviews_send_done_arg done_arg;
-    uint32_t retry_s;
-    uint8_t outcome;
-    uint8_t reserved[3];
-} reviews_send_parsed;
-
 static void reviews_send_emit_parsed(ev_out *out, const outcall_answered_blobs *event,
                                      const reviews_send_parsed *parsed) {
     outcall_result result;
@@ -110,38 +103,34 @@ static bool reviews_send_confirmed_ok(const outcall_answered_blobs *event,
 }
 
 static void reviews_send_judge_body(const outcall_answered_blobs *event, const reviews_send_parse_work *work,
-                                    bool parsed_ok, ev_out *out) {
+                                    bool parsed_ok, reviews_send_parsed *parsed) {
     const reviews_send_json_doc *doc = &work->doc;
-    reviews_send_parsed parsed = {0};
     uint32_t code;
     if (reviews_send_confirmed_ok(event, doc, parsed_ok) &&
         !reviews_send_all_zero(work->far_hash, SOURCES_HASH_BYTES)) {
-        memcpy(parsed.done_arg.far_id_hash, work->far_hash, SOURCES_HASH_BYTES);
-        parsed.done_arg.has_far_id = 1U;
-        parsed.outcome = OUTCALL_OUTCOME_OK;
-        reviews_send_emit_parsed(out, event, &parsed);
+        memcpy(parsed->done_arg.far_id_hash, work->far_hash, SOURCES_HASH_BYTES);
+        parsed->done_arg.has_far_id = 1U;
+        parsed->outcome = OUTCALL_OUTCOME_OK;
         return;
     }
     code = parsed_ok && doc->has_error != 0U && doc->has_error_code != 0U
                ? doc->error_code : (uint32_t)event->status;
-    parsed.outcome = reviews_send_http_class(code, &parsed.done_arg);
-    if (parsed.outcome == OUTCALL_OUTCOME_LIMITED) {
-        parsed.retry_s = reviews_send_clamp_retry(event->retry_after_s, 0U);
+    parsed->outcome = reviews_send_http_class(code, &parsed->done_arg);
+    if (parsed->outcome == OUTCALL_OUTCOME_LIMITED) {
+        parsed->retry_s = reviews_send_clamp_retry(event->retry_after_s, 0U);
     }
-    reviews_send_emit_parsed(out, event, &parsed);
 }
 
-static void reviews_send_emit_driver_err(const outcall_answered_blobs *event, ev_out *out) {
-    reviews_send_parsed parsed = {0};
-    parsed.outcome = reviews_send_driver_map(event, &parsed.done_arg);
-    reviews_send_emit_parsed(out, event, &parsed);
+static bool reviews_send_needs_token(const outcall_answered_blobs *event) {
+    if (event->outcome == REVIEWS_SEND_DRIVER_NO_SECRET) return true;
+    return event->outcome == REVIEWS_SEND_DRIVER_ANSWERED && event->status == REVIEWS_SEND_HTTP_UNAUTHORIZED;
 }
 
 static void reviews_send_parse_answer(const ev_view *view, const outcall_answered_blobs *event,
-                                      reviews_send_parse_work *work, ev_out *out) {
+                                      reviews_send_parse_work *work, reviews_send_parsed *parsed) {
     core_str_t body = reviews_send_body_of(view, event);
     bool parsed_ok = body.ptr != NULL && reviews_send_parse_json(work, body);
-    reviews_send_judge_body(event, work, parsed_ok, out);
+    reviews_send_judge_body(event, work, parsed_ok, parsed);
     memset(work->scratch, 0, sizeof work->scratch);
 }
 
@@ -150,15 +139,19 @@ void reviews_send_on_answered_blobs(const ev_view *view, const ev_head *head,
     const reviews_send_book *book = reviews_send_read_book(view);
     uint32_t room_bytes = 0U;
     reviews_send_parse_work *work = ev_scratch(out, &room_bytes);
+    reviews_send_parsed parsed = {0};
+    const reviews_send_item *item;
     uint32_t slot;
     (void)head;
     if (book == NULL || event == NULL || work == NULL || room_bytes < sizeof *work) return;
     slot = reviews_send_find_slot_go(book, event->go_seq);
     if (slot == REVIEWS_SEND_NO_SLOT) return;
-    if (event->outcome != REVIEWS_SEND_DRIVER_ANSWERED) {
-        reviews_send_emit_driver_err(event, out);
-        return;
+    item = &book->items[slot];
+    memcpy(work->far_hash, item->recipient_blob_hash, SOURCES_HASH_BYTES);
+    if (event->outcome == REVIEWS_SEND_DRIVER_ANSWERED) reviews_send_parse_answer(view, event, work, &parsed);
+    else parsed.outcome = reviews_send_driver_map(event, &parsed.done_arg);
+    if (item->token_step == REVIEWS_SEND_TOKEN_UNASKED && reviews_send_needs_token(event)) {
+        (void)reviews_send_emit_call(out, book->last_call, item, SOURCES_OP_REFRESH_TOKEN);
     }
-    memcpy(work->far_hash, book->items[slot].recipient_blob_hash, SOURCES_HASH_BYTES);
-    reviews_send_parse_answer(view, event, work, out);
+    reviews_send_emit_parsed(out, event, &parsed);
 }

@@ -173,6 +173,49 @@ static void t_a_first_send_overtaken_by_a_move_is_told(ctest_t *test) {
     CHECK(test, approval_kit_says("the old text is still online") && !approval_kit_says(" count=2 "));
 }
 
+static void person_rewritten_on_its_way(ctest_t *test) {
+    editorial_route_set rule = place_kit_rule(1, 0);
+    approval_kit_open(test, PERSON_BOT, PERSON_CAN_EDIT);
+    CHECK_EQ_I64(test, e2e_plain_rule(approval_kit_bench(), PERSON_BOT, 0), EVSTEP_DONE);
+    place_kit_ids(test, 0, PLACE_KIT_MAIN);
+    place_kit_drafting_on(test, 1);
+    place_kit_route(test, &rule);
+    place_kit_event(test, 1, 0, 0);
+    CHECK(test, place_kit_drafted_approve(test));
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    approval_kit_run_to_call(test);
+    person_move_to(test, 1);
+    person_move_to(test, 2);
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("state: draft\n"));
+    approval_kit_answer(test, PERSON_LIVE);
+    for (uint32_t round = 0; round < 3; round++) approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+}
+
+static void t_a_first_send_rewritten_before_its_answer_is_told(ctest_t *test) {
+    person_rewritten_on_its_way(test);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, approval_kit_says("its start, from 2027-01-15 12:00 to 2027-01-15 14:00;"));
+    CHECK(test, approval_kit_says("the old text is still online"));
+    person_move_to(test, 0);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, !approval_kit_says("the old text is still online"));
+}
+
+static void t_a_correction_rewritten_before_its_answer_is_told(ctest_t *test) {
+    person_rewritten_on_its_way(test);
+    CHECK(test, place_kit_drafted_approve(test));
+    for (uint32_t round = 0; round < 2; round++) approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 2);
+    person_move_to(test, 3);
+    person_move_to(test, 4);
+    approval_kit_answer(test, PERSON_LIVE);
+    for (uint32_t round = 0; round < 3; round++) approval_kit_run_to_call(test);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, approval_kit_says("its start, from 2027-01-15 14:00 to 2027-01-15 16:00;"));
+    CHECK(test, approval_kit_says("the old text is still online"));
+}
+
 static void t_a_second_move_after_the_text_of_the_system_writes_again(ctest_t *test) {
     approval_kit_open(test, PERSON_BOT, PERSON_CAN_EDIT);
     approval_kit_schedule(test, PERSON_BOT, POSTING_BENCH_START_UTC + 60);
@@ -239,6 +282,8 @@ CTEST_SUITE("posting_follow_person",
             {"a_second_move_keeps_a_correction_nobody_approved_yet", t_a_second_move_keeps_a_correction_nobody_approved_yet},
             {"a_second_move_keeps_a_correction_on_its_way", t_a_second_move_keeps_a_correction_on_its_way},
             {"a_first_send_overtaken_by_a_move_is_told", t_a_first_send_overtaken_by_a_move_is_told},
+            {"a_correction_rewritten_before_its_answer_is_told", t_a_correction_rewritten_before_its_answer_is_told},
+            {"a_first_send_rewritten_before_its_answer_is_told", t_a_first_send_rewritten_before_its_answer_is_told},
             {"a_second_move_after_the_text_of_the_system_writes_again", t_a_second_move_after_the_text_of_the_system_writes_again},
             {"an_edit_of_a_live_post_names_the_way_to_a_new_post", t_an_edit_of_a_live_post_names_the_way_to_a_new_post},
             {"an_edit_of_a_live_post_names_the_way_on_the_spot", t_an_edit_of_a_live_post_names_the_way_on_the_spot},

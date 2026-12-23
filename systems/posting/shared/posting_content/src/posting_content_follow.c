@@ -26,6 +26,12 @@ static void note_deletion(posting_content_state *state, const editorial_pub_foll
     if (event->operation == EDITORIAL_FOLLOW_OP_DELETE) take_offline(state, event->post_id, event->revision);
 }
 
+static void note_told_gone(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    uint32_t slot = pc_find_post(state, post_id);
+    if (slot == PC_NO_SLOT) return;
+    if (state->posts[slot].is_live != 0 || state->posts[slot].older_live != 0) state->posts[slot].sent_again = 1;
+}
+
 void posting_content_book_on_closed(void *raw, const ev_head *head, const editorial_pub_follow_closed *event) {
     posting_content_state *state = raw;
     uint32_t slot;
@@ -33,6 +39,7 @@ void posting_content_book_on_closed(void *raw, const ev_head *head, const editor
     if (event->reason != EDITORIAL_FOLLOW_CLOSED_WITHDRAWN) return;
     slot = pc_find_pub(state, event->pub_id);
     if (slot != PC_NO_SLOT) state->pubs[slot].is_closed = 1;
+    note_told_gone(state, event->post_id);
     take_offline(state, event->post_id, slot == PC_NO_SLOT ? 0 : state->pubs[slot].revision);
 }
 

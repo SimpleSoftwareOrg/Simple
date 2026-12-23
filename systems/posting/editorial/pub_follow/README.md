@@ -2,6 +2,7 @@
 
 Pure live-post follow module for `systems/posting` subsystem `editorial` (scope 1).
 It holds no writable static data, performs no I/O, reads no clock, allocates nothing, and calls no other module.
+Its state and the questions about that alone are in the helper `../pub_follow_book`.
 It owns the `editorial.pub_follow` selector and keeps bounded follow actions and publication marks per
 `(pub_id, channel)`.
 
@@ -42,16 +43,23 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 - `pub_follow_step_of` (`src/pub_follow_step.c`) says what one `withdraw` does with one publication: ask, wait, tell a person, close, or
   nothing. `posting_ask` carries it out.
 - Right before every edit and deletion `sent_place_holds` is asked. When the route names another place since the message went out, no
-  call goes there: an approved edit gives `CHANGED`, a withdrawal `PLACE_MOVED`. A waiting operation of another place or of a typed number that would be offered again is
-  given up (`src/pub_follow_offer.c`): a deletion becomes `FAILED` by its `PLACE_MOVED` or `PERSON` alert (`posting_ask` gives up one that waits on a
-  channel that can no longer delete by `CANNOT_DELETE` in the same way), an edit by a
-  `pub_failed_report`. One edit is given up in a step, because that report is large; the others get their alert at once and are given up
+  call goes there: an approved edit gives `CHANGED`, a withdrawal `PLACE_MOVED`. A waiting operation is asked for by the same two rules when it
+  would be offered again (`src/pub_follow_offer.c`), and given up when one does not hold: a deletion becomes `FAILED` by its `CANNOT_DELETE`,
+  `PERSON` or `PLACE_MOVED` alert (`posting_ask` gives up a waiting one in the same way), an edit by a `pub_failed_report` and an alert.
+  An edit of a post that was withdrawn, was rejected, lost its approval or has a newer revision ends without an alert of its own: the post
+  itself says what to do. One edit is given up in a step, because that report is large; the others get their alert at once and are given up
   when the channel has room again.
+- A call that already waited in `chan_sync` is asked for once more when it would leave: the right by `chan_sync`, the place and the approval by
+  the codec of the service. It ends unsent, and the alert says `CANNOT_DELETE`, `PLACE_MOVED` or `CHANGED`, not that the channel refused it.
+  An edit that nobody wants any more ends without an alert. A refusal that comes after the deletion was left to a person or closed changes nothing.
 - Going back to a build before `PLACE_MOVED` and `CHANGE_REFUSED`: that build does not know the way from `failed` to `live`, so after a
   `resolve` "online" of a refused edit its `withdraw` deletes nothing. Do not go back once a real channel is on.
 - `editorial.post_approved` for an edit waits while the weekly batch rule holds that channel week by another
-  blocking draft; `editorial.week_batch_released` or a later `editorial.clock.tick` emits one pending edit at a time, also for an old
-  post that a person was told about because it is online after all, as long as the new text was never sent as a post of its own.
+  blocking draft; `editorial.week_batch_released` only asks for a tick (`editorial.clock.wake`, one second), so that a step that
+  releases many batches stays small. The next `editorial.clock.tick` checks everything anew and emits one pending edit, also for an old
+  post that a person was told about because it is online after all, as long as the new text was never sent as a post of its own. While
+  another edit waits it asks for one more tick, unless the actions are full. The first tick after a start does the same, so a restart
+  between the two loses nothing.
 - `editorial.post_withdrawn` visits every live publication of the withdrawn post. When `CAN_DELETE` is set on an
   API channel and the old remote id is valid it emits `editorial.pub_follow_op` operation `DELETE`; otherwise it
   emits `editorial.pub_follow_alert` with `PERSON`, `REMOVED`, or `CANCELLED`. A deletion is asked once: a publication with a mark, with
@@ -61,9 +69,11 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   number is right, and it may be a message of somebody else. An approved change becomes a refused one without a call: `pub_due`,
   `pub_failed_report` `CONTENT_REFUSED` and `pub_follow_alert` `CHANGE_REFUSED` with the new revision. The fold of that alert notes the
   failed `EDIT` when there is none, so `resolve` "online" closes it as corrected by hand. For a deletion the alert goes out as on a channel that cannot delete, also for every later edit of that message. The mark of
-  the send decides (`due_utc` set, `is_number_typed` in its publication), never a comparison of numbers and never who spoke last: the
-  channel may name the same place in another way after an edit, and a look that finds the number does not make the message ours. A send that was taken down no longer counts.
-  `pub_follow_is_deleted_by_hand` tells `posting_ask` and `posting_facts` that such a message is still online.
+  the publication itself decides (`is_number_typed`, written by `publications` where it stores the number), never a comparison of numbers
+  here and never who spoke last. A change that has no number yet, such as a refused one, asks the message that it changes: the newest earlier
+  live publication of the post on that channel, passing over changes without a number. A number that comes with `editorial.pub_live` for a
+  withdrawn post is judged by the same rule (`publications_typed_by`) before the deletion is asked.
+  `pub_follow_typed_number` gives `posting_ask` and `posting_facts` the number of such a message that is still online, or nothing.
 - `editorial.pub_live` of a post that was withdrawn while its call ran is treated like a withdrawal of a live post: `DELETE`
   when the channel can, else the alert with the withdrawal's own reason. The message id comes from the event, because the book
   does not have it yet. A second report of a live publication asks for nothing. When an edit goes live after the withdrawal

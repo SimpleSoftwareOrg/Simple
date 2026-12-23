@@ -6,6 +6,7 @@
 
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
+#include "systems/posting/editorial/posting_when/posting_when.h"
 
 enum {
     NEED_WORDS_NOTHING = 0,
@@ -16,7 +17,8 @@ enum {
     NEED_WORDS_REJECTED = 5,
     NEED_WORDS_PICTURE_BY_EDIT = 6,
     NEED_WORDS_PICTURE_REFUSED = 7,
-    NEED_WORDS_MAX = 7
+    NEED_WORDS_TEXT = 8,
+    NEED_WORDS_MAX = 8
 };
 
 enum { NEED_WORDS_MESSAGE_FINE = 0, NEED_WORDS_MESSAGE_GONE = 1, NEED_WORDS_MESSAGE_REJECTED = 2 };
@@ -27,8 +29,10 @@ typedef struct need_words_post {
     uint8_t pictures_least;
     uint8_t message;
     uint8_t no_event;
-    uint8_t reserved[3];
+    uint8_t no_text;
+    uint8_t reserved[2];
     const char *picture_refused;
+    const char *picture_format;
 } need_words_post;
 
 typedef struct need_words_drafts {
@@ -43,7 +47,9 @@ const char *need_words_action(uint8_t need);
 void need_words_put_why(posting_view_buf *buf, const need_words_post *post);
 const char *need_words_do(uint8_t need);
 bool need_words_lacks_picture(uint8_t need);
+bool need_words_lacks_part(uint8_t need);
 const char *need_words_pack(bool event_ahead);
 void need_words_put_drafts(posting_view_buf *buf, const need_words_drafts *drafts);
+void need_words_refuse_pictures(posting_view_buf *buf, const need_words_post *post, const posting_when_place *place);
 
 #endif

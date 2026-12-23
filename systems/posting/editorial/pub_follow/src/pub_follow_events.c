@@ -81,11 +81,17 @@ static void finish_ended_success(pub_follow_state *book, uint32_t index, const e
     item->changed_us = head->time_us;
 }
 
+bool pub_follow_is_settled(const pub_follow_action *action) {
+    if (action->operation != CHANNELS_OP_DELETE) return false;
+    if (action->status == PUB_FOLLOW_STATUS_WITHDRAWN) return true;
+    return action->status == PUB_FOLLOW_STATUS_FAILED && pub_follow_ends_deletion(action->reason);
+}
+
 static void apply_ended_result(pub_follow_state *book, uint32_t index, const ev_head *head,
                               const channels_ended *event) {
     pub_follow_action *item = &book->actions[index];
     if (event->result == CHANNELS_RESULT_LIVE) { finish_ended_success(book, index, head); return; }
-    if (event->result == CHANNELS_RESULT_CONTENT_REFUSED) {
+    if (event->result == CHANNELS_RESULT_CONTENT_REFUSED && !pub_follow_is_settled(item)) {
         item->status = PUB_FOLLOW_STATUS_FAILED;
         item->reason = event->result;
         item->changed_us = head->time_us;

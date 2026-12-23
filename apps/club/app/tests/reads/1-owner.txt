@@ -215,4 +215,4 @@ answer error
 > refused: caller not permitted.
 call inbox "action":"source_settings"
 answer shown
-> {"telegram":{"enabled":0,"period_s":60,"timeout_s":0,"limit":20,"chats":0},"reviews":{"enabled":0,"period_s":3600,"cold_start_days":7},"hooks":{"enabled":0,"dm_window_s":86400,"comment_window_s":604800,"accounts":0},"submit":{"enabled":0,"rate_per_hour":120,"max_text_bytes":1048576,"workers":0,"sites":0}}
+> {"telegram":{"enabled":0,"period_s":60,"timeout_s":0,"limit":20,"chats":0},"reviews":{"enabled":0,"period_s":3600,"cold_start_days":7,"numbers_set":0},"hooks":{"enabled":0,"dm_window_s":86400,"comment_window_s":604800,"accounts":0},"submit":{"enabled":0,"rate_per_hour":120,"max_text_bytes":1048576,"workers":0,"sites":0}}

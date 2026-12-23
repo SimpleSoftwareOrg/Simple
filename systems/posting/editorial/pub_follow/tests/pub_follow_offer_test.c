@@ -28,6 +28,7 @@ static bool follow_offer_wait(uint32_t num, uint8_t channel) {
 
 static void follow_offer_open(ctest_t *test) {
     CHECK(test, pub_follow_bench_open());
+    pub_follow_bench_set_channel(1u, EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE);
     for (uint32_t num = 1; num <= 20u; num++) CHECK(test, follow_offer_wait(num, num == 2u ? 2u : 1u));
 }
 
@@ -103,6 +104,43 @@ static void t_follow_offer_gives_up_one_change_a_step_and_tells_of_all(ctest_t *
     CHECK_EQ_MEM(test, report.pub_id, EDITORIAL_ID_BYTES, pub_follow_bench_follow()->actions[0].pub_id, EDITORIAL_ID_BYTES);
 }
 
+static void t_follow_offer_a_call_refused_at_another_place_says_so(ctest_t *test) {
+    static const uint8_t reasons[2][2] = {{EDITORIAL_FOLLOW_ALERT_FAILED, EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED},
+                                          {EDITORIAL_FOLLOW_ALERT_PLACE_MOVED, EDITORIAL_FOLLOW_ALERT_CHANGED}};
+    editorial_pub_follow_alert alert = {0};
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    pub_follow_bench_id(post_id, 0x10u, 1u);
+    for (uint32_t row = 0; row < 4u; row++) {
+        uint8_t operation = row % 2u != 0 ? CHANNELS_OP_EDIT : CHANNELS_OP_DELETE;
+        channels_ended ended = {.operation = operation, .channel = 1u,
+                                .result = CHANNELS_RESULT_CONTENT_REFUSED, .call = 7u};
+        follow_offer_open(test);
+        pub_follow_bench_follow()->actions[0].operation = operation;
+        pub_follow_bench_id(ended.pub_id, 0x30u, 1u);
+        if (row >= 2u) pub_follow_bench_move_place(post_id);
+        CHECK_EQ_I64(test, pub_follow_bench_step(CHANNELS_ENDED, &ended, sizeof ended), EVTEST_OK);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert), 1u);
+        CHECK_EQ_U64(test, alert.reason, reasons[row / 2u][row % 2u]);
+    }
+}
+
+static void t_follow_offer_a_late_refusal_changes_nothing_that_a_person_has(ctest_t *test) {
+    channels_ended ended = {.operation = CHANNELS_OP_DELETE, .channel = 1u, .result = CHANNELS_RESULT_CONTENT_REFUSED, .call = 7u};
+    pub_follow_action *action = &pub_follow_bench_follow()->actions[0];
+    pub_follow_bench_id(ended.pub_id, 0x30u, 1u);
+    for (uint32_t row = 0; row < 4u; row++) {
+        uint8_t status = row % 2u != 0u ? PUB_FOLLOW_STATUS_WITHDRAWN : PUB_FOLLOW_STATUS_FAILED;
+        uint8_t reason = row >= 2u ? EDITORIAL_FOLLOW_ALERT_PERSON : EDITORIAL_FOLLOW_ALERT_PLACE_MOVED;
+        follow_offer_open(test);
+        action->status = status;
+        action->reason = reason;
+        CHECK_EQ_I64(test, pub_follow_bench_step(CHANNELS_ENDED, &ended, sizeof ended), EVTEST_OK);
+        CHECK_EQ_U64(test, pub_follow_bench_outputs(), 0u);
+        CHECK_EQ_U64(test, action->status, status);
+        CHECK_EQ_U64(test, action->reason, reason);
+    }
+}
+
 static void t_follow_offer_another_end_without_a_post_brings_nothing(ctest_t *test) {
     channels_ended ended = {.operation = CHANNELS_OP_EDIT, .channel = 1u, .result = CHANNELS_RESULT_QUEUE_BUSY, .call = 7u};
     follow_offer_open(test);
@@ -133,9 +171,57 @@ static void t_follow_offer_of_a_typed_number_goes_to_a_person(ctest_t *test) {
     }
 }
 
+static void t_follow_offer_of_a_lost_right_goes_to_a_person(ctest_t *test) {
+    channels_ended ended = {.operation = CHANNELS_OP_EDIT, .channel = 1u, .result = CHANNELS_RESULT_QUEUE_BUSY};
+    static const uint16_t left[] = {EDITORIAL_CHAN_CAN_EDIT, EDITORIAL_CHAN_CAN_DELETE};
+    static const uint8_t reasons[] = {EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE, EDITORIAL_FOLLOW_ALERT_CHANGED};
+    editorial_pub_follow_op offered;
+    editorial_pub_follow_alert alert = {0};
+    editorial_pub_failed_report report = {0};
+    for (uint32_t edits = 0; edits < 2u; edits++) {
+        CHECK(test, pub_follow_bench_open() && follow_offer_wait(1u, 1u));
+        if (edits != 0u) pub_follow_bench_follow()->actions[0].operation = CHANNELS_OP_EDIT;
+        pub_follow_bench_set_channel(1u, left[edits]);
+        CHECK_EQ_I64(test, pub_follow_bench_step(CHANNELS_ENDED, &ended, sizeof ended), EVTEST_OK);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FOLLOW_OP, &offered, sizeof offered), 0u);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert), 1u);
+        CHECK_EQ_U64(test, alert.reason, reasons[edits]);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FAILED_REPORT, &report, sizeof report), edits);
+        CHECK_EQ_U64(test, pub_follow_bench_follow()->actions[0].status == PUB_FOLLOW_STATUS_FAILED, edits == 0u);
+    }
+}
+
+static void t_follow_offer_of_a_change_nobody_wants_any_more_ends(ctest_t *test) {
+    static const uint32_t revisions[] = {2u, 2u, 3u, 2u, 2u};
+    static const uint8_t states[] = {EDITORIAL_POST_APPROVED_STATE, EDITORIAL_POST_WITHDRAWN_STATE, EDITORIAL_POST_DRAFT,
+                                     EDITORIAL_POST_REJECTED_STATE, EDITORIAL_POST_STALE_STATE};
+    channels_ended ended = {.operation = CHANNELS_OP_EDIT, .channel = 1u, .result = CHANNELS_RESULT_QUEUE_BUSY};
+    editorial_pub_follow_op offered;
+    editorial_pub_follow_alert alert;
+    editorial_pub_failed_report report;
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    pub_follow_bench_id(post_id, 0x10u, 1u);
+    for (uint32_t row = 0; row < 10u; row++) {
+        const bool is_edit = row < 5u;
+        const uint32_t dead = is_edit && row != 0u ? 1u : 0u;
+        CHECK(test, pub_follow_bench_open() && follow_offer_wait(1u, 1u));
+        pub_follow_bench_set_channel(1u, EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE);
+        if (is_edit) pub_follow_bench_follow()->actions[0].operation = CHANNELS_OP_EDIT;
+        pub_follow_bench_seed_post(post_id, post_id, revisions[row % 5u], states[row % 5u]);
+        CHECK_EQ_I64(test, pub_follow_bench_step(CHANNELS_ENDED, &ended, sizeof ended), EVTEST_OK);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FOLLOW_OP, &offered, sizeof offered), 1u - dead);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert), 0u);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FAILED_REPORT, &report, sizeof report), dead);
+    }
+}
+
 CTEST_SUITE("pub_follow_offer",
             {"room_brings_the_first_16_waiting", t_follow_offer_room_brings_the_first_16_waiting},
             {"of_a_typed_number_goes_to_a_person", t_follow_offer_of_a_typed_number_goes_to_a_person},
+            {"of_a_lost_right_goes_to_a_person", t_follow_offer_of_a_lost_right_goes_to_a_person},
+            {"of_a_change_nobody_wants_any_more_ends", t_follow_offer_of_a_change_nobody_wants_any_more_ends},
             {"at_another_place_goes_to_a_person", t_follow_offer_at_another_place_goes_to_a_person},
             {"gives_up_one_change_a_step_and_tells_of_all", t_follow_offer_gives_up_one_change_a_step_and_tells_of_all},
+            {"a_call_refused_at_another_place_says_so", t_follow_offer_a_call_refused_at_another_place_says_so},
+            {"a_late_refusal_changes_nothing_that_a_person_has", t_follow_offer_a_late_refusal_changes_nothing_that_a_person_has},
             {"another_end_without_a_post_brings_nothing", t_follow_offer_another_end_without_a_post_brings_nothing})

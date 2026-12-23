@@ -12,13 +12,6 @@ static const unsigned char reviews_send_expect_body[22] = {
 
 static reviews_send_book reviews_send_test_snapshot;
 
-static core_str_t reviews_send_test_identity(const void *context, core_str_t name) {
-    (void)context;
-    if (core_str_eq(name, core_str_from_cstr("GMB_ACCOUNT_ID"))) return core_str_from_cstr("100001");
-    if (core_str_eq(name, core_str_from_cstr("GMB_LOCATION_ID"))) return core_str_from_cstr("200002");
-    return (core_str_t){NULL, 0};
-}
-
 static core_str_t reviews_send_test_lookup(const void *context, core_str_t name, bool taken) {
     (void)context;
     if (taken && core_str_eq(name, core_str_from_cstr("access_token"))) {
@@ -30,7 +23,7 @@ static core_str_t reviews_send_test_lookup(const void *context, core_str_t name,
 static bool reviews_send_test_fill(core_str_t tpl, char *room, size_t cap, core_str_t *out_str) {
     static core_buf_t buf;
     static cred_filled filled;
-    cred_source source = {.lookup = reviews_send_test_lookup, .identity = reviews_send_test_identity};
+    cred_source source = {.lookup = reviews_send_test_lookup};
     memset(&filled, 0, sizeof filled);
     if (!core_buf_init(&buf, room, cap)) return false;
     filled.out = &buf;
@@ -174,28 +167,25 @@ static void t_reviews_send_refusals_fail_without_far_text(ctest_t *test) {
     }
 }
 
-static void t_reviews_send_unauthorized_fails_bad_config_without_retry(ctest_t *test) {
-    uint16_t codes[2] = {401, 403};
-    for (uint32_t index = 0U; index < 2U; index++) {
-        const reviews_send_item *item;
-        outcall_result res;
-        sources_send_ended ended;
-        CHECK(test, reviews_send_bench_open());
-        item = reviews_send_start_one(test, (uint8_t)(0x3aU + index), 25U + index, NULL);
-        CHECK(test, reviews_send_bench_answer_inline(
-                        codes[index], "{\"error\":{\"code\":401,\"message\":\"token expired\"}}", 0U,
-                        item->go_seq));
-        CHECK(test, reviews_send_last_result(&res));
-        CHECK_EQ_U64(test, res.outcome, OUTCALL_OUTCOME_UNAUTHORIZED);
-        CHECK(test, reviews_send_finish_from_res(item, &res));
-        CHECK(test, reviews_send_last_ended(&ended));
-        CHECK_EQ_U64(test, ended.outcome, 2);
-        CHECK_EQ_U64(test, ended.reason, 3);
-        CHECK_EQ_U64(test, ended.http_status, codes[index]);
-        CHECK(test, reviews_send_bench_tick(REVIEWS_SEND_BENCH_BASE_S + 60U));
-        CHECK_EQ_U64(test, reviews_send_bench_count_kind(SOURCES_OUTCALL_WANT), 0);
-        CHECK_EQ_U64(test, reviews_send_bench_count_kind(SOURCES_OUTCALL_REQUEST_BLOBS), 0);
-    }
+static void t_reviews_send_forbidden_fails_bad_config_without_retry(ctest_t *test) {
+    const reviews_send_item *item;
+    outcall_result res;
+    sources_send_ended ended;
+    CHECK(test, reviews_send_bench_open());
+    item = reviews_send_start_one(test, 0x3bU, 26U, NULL);
+    CHECK(test, reviews_send_bench_answer_inline(
+                    403, "{\"error\":{\"code\":403,\"message\":\"not allowed\"}}", 0U, item->go_seq));
+    CHECK_EQ_U64(test, reviews_send_bench_count_kind(SOURCES_OUTCALL_WANT), 0);
+    CHECK(test, reviews_send_last_result(&res));
+    CHECK_EQ_U64(test, res.outcome, OUTCALL_OUTCOME_UNAUTHORIZED);
+    CHECK(test, reviews_send_finish_from_res(item, &res));
+    CHECK(test, reviews_send_last_ended(&ended));
+    CHECK_EQ_U64(test, ended.outcome, 2);
+    CHECK_EQ_U64(test, ended.reason, 3);
+    CHECK_EQ_U64(test, ended.http_status, 403);
+    CHECK(test, reviews_send_bench_tick(REVIEWS_SEND_BENCH_BASE_S + 60U));
+    CHECK_EQ_U64(test, reviews_send_bench_count_kind(SOURCES_OUTCALL_WANT), 0);
+    CHECK_EQ_U64(test, reviews_send_bench_count_kind(SOURCES_OUTCALL_REQUEST_BLOBS), 0);
 }
 
 static void reviews_send_run_429_attempt(ctest_t *test, const uint8_t reply_id[16], uint32_t attempt) {
@@ -278,9 +268,9 @@ static void t_reviews_send_exchanged_timeout_ends_unknown(ctest_t *test) {
 }
 
 static void t_reviews_send_presend_errors_fail_not_sent(ctest_t *test) {
-    uint8_t drvs[4] = {1, 3, 6, 10};
-    uint8_t expect_reasons[4] = {2, 4, 3, 4};
-    for (uint32_t index = 0U; index < 4U; index++) {
+    uint8_t drvs[3] = {1, 3, 10};
+    uint8_t expect_reasons[3] = {2, 4, 4};
+    for (uint32_t index = 0U; index < 3U; index++) {
         const reviews_send_item *item;
         reviews_send_answer_spec spec = {.driver_outcome = drvs[index], .exchanged = 0U};
         outcall_result res;
@@ -387,8 +377,8 @@ CTEST_SUITE("reviews_send",
             {"request_blobs_shape_pinned", t_reviews_send_request_blobs_shape_pinned},
             {"200_ok_emits_sent_with_far_id_hash", t_reviews_send_200_ok_emits_sent_with_far_id_hash},
             {"refusals_fail_without_far_text", t_reviews_send_refusals_fail_without_far_text},
-            {"unauthorized_fails_bad_config_without_retry",
-             t_reviews_send_unauthorized_fails_bad_config_without_retry},
+            {"forbidden_fails_bad_config_without_retry",
+             t_reviews_send_forbidden_fails_bad_config_without_retry},
             {"429_retries_bounded_to_3_and_clamps_wait",
              t_reviews_send_429_retries_bounded_to_3_and_clamps_wait},
             {"429_without_retry_after_fails_at_once", t_reviews_send_429_without_retry_after_fails_at_once},

@@ -2,8 +2,8 @@ load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
 
 c_library(
     name = "catalog",
-    srcs = ["channels_catalog.c", "channels_address.c", "channels_story.c", "channels_keys.c", "channels_quota.c"],
-    headers = ["channels_catalog.h", "channels_keys.h"],
+    srcs = ["channels_catalog.c", "channels_address.c", "channels_story.c", "channels_keys.c", "channels_quota.c", "channels_notices.c"],
+    headers = ["channels_catalog.h", "channels_keys.h", "channels_notices.h"],
     deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare/catalog:catalog",
@@ -44,6 +44,15 @@ c_test(
     name = "channels_keys_test",
     srcs = ["tests/channels_keys_test.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "channels_notices_test",
+    srcs = ["tests/channels_notices_test.c"],
+    deps = [
+        ":catalog",
+        "//lib/rt/evcat:evcat",
+    ],
 )
 
 c_test(

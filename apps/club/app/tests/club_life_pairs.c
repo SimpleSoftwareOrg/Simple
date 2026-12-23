@@ -4,10 +4,11 @@
 #include <string.h>
 
 #include "apps/club/app/tests/club_life_advice.h"
+#include "apps/club/app/tests/club_life_begun.h"
 #include "apps/club/app/tests/club_life_facebook.h"
 #include "apps/club/app/tests/club_life_twins.h"
 
-enum { PAIRS_TURN_S = 5, PAIRS_TURNS = 60, PAIRS_LONG_S = 2700, PAIRS_STEPS = 6, PAIRS_HOURS = 40, PAIRS_START_HOUR = 20 };
+enum { PAIRS_TURN_S = 5, PAIRS_TURNS = 60, PAIRS_LONG_S = 2700, PAIRS_STEPS = 6, PAIRS_HOURS = 40, PAIRS_START_HOUR = 20, PAIRS_LEAD_S = 180 };
 
 static const char pairs_first_text[] = "Person wrote Band 02";
 static const char pairs_last_text[] = "Last word Band 02";
@@ -53,7 +54,7 @@ static bool pairs_until_called(uint32_t before) {
     return false;
 }
 
-static bool pairs_typed(uint8_t channel) {
+bool club_life_pairs_typed(uint8_t channel) {
     club_life_google.late_looks = CLUB_LIFE_GOOGLE_ALL;
     club_life_facebook.late_looks = CLUB_LIFE_GOOGLE_ALL;
     club_life_change.next = CLUB_LIFE_CHANGE_LOST;
@@ -136,12 +137,17 @@ static bool pairs_event_goes_out(const club_life_pairs_case *story, uint32_t bef
 
 static bool pairs_first(const club_life_pairs_case *story) {
     uint32_t before;
-    if (story->first == CLUB_LIFE_PAIRS_TYPED) return pairs_typed(story->channel);
+    if (story->first == CLUB_LIFE_PAIRS_TYPED) return club_life_pairs_typed(story->channel);
     if (!pairs_live(story->first)) return false;
     before = club_life_change.calls;
     club_life_change.next = story->gap == CLUB_LIFE_PAIRS_AT_ONCE ? CLUB_LIFE_CHANGE_WELL : CLUB_LIFE_CHANGE_LOST;
     if (!pairs_do(story->first, pairs_first_text)) return false;
     return pairs_is_event(story->first) ? pairs_event_goes_out(story, before) : pairs_until_called(before);
+}
+
+static bool pairs_wait(club_life_pairs_clock clock) {
+    if (clock == CLUB_LIFE_PAIRS_BEFORE) return true;
+    return club_life_begun_go_to(clock == CLUB_LIFE_PAIRS_ACROSS ? -PAIRS_LEAD_S : (int32_t)CLUB_LIFE_BEGUN_AFTER_S);
 }
 
 static bool pairs_one_step(void) {
@@ -216,18 +222,27 @@ static uint32_t pairs_judge(void) {
     return faults;
 }
 
+static void pairs_not_sent_in_time(void) {
+    if (club_life_wall() < club_life_twins_start(CLUB_LIFE_THIS_WEEK) || club_life_twins_online(CLUB_LIFE_THIS_WEEK) != 0u) return;
+    if (!club_life_told("\"action\":\"alerts\"", "reason=the event has already begun")) {
+        if (!club_life_twins_show(CLUB_LIFE_THIS_WEEK, "state: failed")) return;
+    }
+    pairs_online = false;
+    pairs_text = NULL;
+}
+
 static uint32_t pairs_end(void) {
     uint32_t faults = 0;
     club_life_advice_wants(pairs_online);
     if (!club_life_advice_follow_all(PAIRS_STEPS, false)) faults |= CLUB_LIFE_PAIRS_ADVICE_FAILS;
     if (!club_life_pass(PAIRS_LONG_S)) return faults | CLUB_LIFE_PAIRS_NOT_REACHED;
-    if (club_life_advice_open() != 0u) faults |= CLUB_LIFE_PAIRS_STILL_OPEN;
+    if (club_life_advice_left() != 0u) faults |= CLUB_LIFE_PAIRS_STILL_OPEN;
+    pairs_not_sent_in_time();
     if (club_life_twins_online(CLUB_LIFE_THIS_WEEK) != (pairs_online ? 1u : 0u)) faults |= CLUB_LIFE_PAIRS_WRONG_COUNT;
     return faults | pairs_judge();
 }
 
-club_life_pairs_seen club_life_pairs_run(const club_life_pairs_case *story) {
-    club_life_pairs_seen seen = {0};
+static void pairs_clear(void) {
     pairs_text = NULL;
     pairs_online = false;
     pairs_has_hand = false;
@@ -235,12 +250,19 @@ club_life_pairs_seen club_life_pairs_run(const club_life_pairs_case *story) {
     pairs_moves = 0;
     pairs_is_renamed = false;
     club_life_advice_wants(false);
+}
+
+club_life_pairs_seen club_life_pairs_run(const club_life_pairs_case *story) {
+    club_life_pairs_seen seen = {0};
+    pairs_clear();
     if (!club_life_twins_open(story->channel) || !club_life_twins_last_week() || !pairs_first(story)) {
         seen.faults = CLUB_LIFE_PAIRS_NOT_REACHED;
         return seen;
     }
     if (story->gap == CLUB_LIFE_PAIRS_LOOK && !pairs_look(story->channel)) seen.faults |= CLUB_LIFE_PAIRS_NO_LOOK;
+    if (!pairs_wait(story->clock)) seen.faults |= CLUB_LIFE_PAIRS_NOT_REACHED;
     if (!pairs_second(story, &seen)) seen.faults |= CLUB_LIFE_PAIRS_NOT_ACTED;
+    pairs_not_sent_in_time();
     seen.faults |= pairs_judge();
     seen.faults |= pairs_end();
     if (pairs_said_no) seen.faults |= CLUB_LIFE_PAIRS_ADVICE_FAILS;

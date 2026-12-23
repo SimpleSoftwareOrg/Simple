@@ -1,11 +1,12 @@
 #include <stddef.h>
+#include <stdio.h>
 
 #include "apps/factory/app/factory_app.h"
 #include "ctest/ctest.h"
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evwire/evwire.h"
 
-enum { PINNED_START_BYTES = 1718992 };
+enum { PINNED_START_BYTES = 1718544, ROOM_FLOOR_BYTES = 200000 };
 
 static _Alignas(8) evplan_kind plan_kinds[FACTORY_PLAN_KINDS];
 static _Alignas(8) evplan_ref plan_refs[FACTORY_PLAN_REFS];
@@ -63,7 +64,36 @@ static void t_a_step_fits_the_files_that_exist(ctest_t *test) {
     CHECK(test, factory_host.group_bytes >= 2u * FACTORY_FIRST_FILE_GROUP_BYTES);
 }
 
+static uint64_t larger(uint64_t first, uint64_t second) {
+    return first > second ? first : second;
+}
+
+static uint64_t worst_step(uint16_t system, uint16_t *worst_kind) {
+    uint64_t worst = 0;
+    for (uint32_t kind = 0; kind <= UINT16_MAX; kind++) {
+        uint64_t bound = larger(evplan_step_bound(&plan, system, (uint16_t)kind, false),
+                                evplan_step_bound(&plan, system, (uint16_t)kind, true));
+        if (bound <= worst) continue;
+        worst = bound;
+        *worst_kind = (uint16_t)kind;
+    }
+    return worst;
+}
+
+static void t_the_worst_step_leaves_room_to_grow(ctest_t *test) {
+    CHECK_EQ_I64(test, build_plan(), EVPLAN_OK);
+    for (uint16_t system = 0; system < factory_application.system_count; system++) {
+        uint16_t kind = 0;
+        uint64_t used = worst_step(system, &kind) + EV_STEP_REFUSAL_BYTES;
+        uint64_t room = used < evplan_step_bytes(&plan, system) ? evplan_step_bytes(&plan, system) - used : 0u;
+        printf("factory_plan: system %u has %llu bytes of room in its worst step (kind %u), floor %u\n",
+               system, (unsigned long long)room, kind, ROOM_FLOOR_BYTES);
+        CHECK(test, room >= ROOM_FLOOR_BYTES);
+    }
+}
+
 CTEST_SUITE("factory_plan",
+            {"the_worst_step_leaves_room_to_grow", t_the_worst_step_leaves_room_to_grow},
             {"a_step_fits_the_files_that_exist", t_a_step_fits_the_files_that_exist},
             {"factory_plan_sizes_and_build", t_factory_plan_sizes_and_build},
             {"the_start_step_stays_below_the_budget", t_the_start_step_stays_below_the_budget},

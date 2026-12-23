@@ -3,9 +3,14 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "reviews_shared",
     srcs = glob(["src/*.c"]),
-    headers = ["reviews_shared.h"],
+    headers = [
+        "reviews_shared.h",
+        "reviews_shared_token.h",
+    ],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/fmt/cred:cred",
+        "//lib/mod/outcall/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )
@@ -19,6 +24,12 @@ c_test(
 c_test(
     name = "rshared_edges_test",
     srcs = ["tests/rshared_edges_test.c"],
+    deps = [":reviews_shared"],
+)
+
+c_test(
+    name = "reviews_shared_token_test",
+    srcs = ["tests/reviews_shared_token_test.c"],
     deps = [":reviews_shared"],
 )
 

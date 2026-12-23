@@ -136,14 +136,15 @@ static void desk_check_hex(const uint8_t *bytes, size_t len, char *out) {
     for (size_t index = 0; index < len; index++) (void)snprintf(out + index * 2u, 3u, "%02x", bytes[index]);
 }
 
-static void desk_check_claim(ctest_t *test) {
+static void desk_check_claim_later(ctest_t *test, uint32_t later_s) {
     static const char label[] = "\"text_hash\":\"";
     e2e_post_spec spec = {.num = DESK_CHECK_POST, .channel = 7u, .mode = EDITORIAL_MODE_DESK, .text = "Desk copy",
-                          .due_utc = POSTING_BENCH_START_UTC + 50};
+                          .due_utc = POSTING_BENCH_START_UTC + 50 + (int64_t)later_s};
     uint8_t job_id[ASSIST_ID_BYTES];
     const char *found;
     desk_check_setup(test);
     CHECK_EQ_I64(test, e2e_schedule_to_due(&desk_check_bench, &spec), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_tick_kind(&desk_check_bench, EDITORIAL_CLOCK_TICK, later_s), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_tick_kind(&desk_check_bench, ASSIST_CLOCK_TICK, 1u), EVSTEP_DONE);
     e2e_pub_id_of(DESK_CHECK_POST, 1u, 7u, desk_check_pub_id);
     CHECK(test, desk_jobs_job_key(desk_check_pub_id, job_id));
@@ -155,6 +156,10 @@ static void desk_check_claim(ctest_t *test) {
     CHECK(test, found != NULL);
     if (found != NULL) (void)snprintf(desk_check_blob_hash, sizeof desk_check_blob_hash, "%.64s", found + strlen(label));
     e2e_drain_editorial(&desk_check_bench, 2u);
+}
+
+static void desk_check_claim(ctest_t *test) {
+    desk_check_claim_later(test, 0u);
 }
 
 static bool desk_check_renew(ctest_t *test) {
@@ -302,8 +307,48 @@ static void t_desk_check_change_after_the_report_still_tells(ctest_t *test) {
     }
 }
 
+static void desk_check_plan_again(ctest_t *test) {
+    editorial_schedule_wanted again = {.revision = 1u, .channel = 7u, .actor = 2u};
+    posting_bench_id(again.post_id, 0x10u, DESK_CHECK_POST);
+    again.due_utc = POSTING_BENCH_START_UTC + (int64_t)desk_check_bench.tick_at_s + 5;
+    desk_check_take(test, EDITORIAL_SCHEDULE_WANTED, &again, sizeof again);
+    CHECK_EQ_I64(test, e2e_tick_kind(&desk_check_bench, EDITORIAL_CLOCK_TICK, 10u), EVSTEP_DONE);
+    e2e_drain_editorial(&desk_check_bench, 3u);
+    CHECK_EQ_I64(test, e2e_tick_kind(&desk_check_bench, ASSIST_CLOCK_TICK, 1u), EVSTEP_DONE);
+    (void)snprintf(desk_check_args, sizeof desk_check_args, "{}");
+    CHECK(test, desk_check_ask(test, 0u));
+    CHECK(test, strstr(desk_check_reply, "\"text_hash\":\"") != NULL);
+}
+
+static void t_desk_check_no_claim_after_the_event_began(ctest_t *test) {
+    e2e_post_spec spec = {.num = DESK_CHECK_POST, .channel = 7u, .mode = EDITORIAL_MODE_DESK, .text = "Desk copy",
+                          .due_utc = POSTING_BENCH_START_UTC + 50};
+    desk_check_setup(test);
+    CHECK_EQ_I64(test, e2e_schedule_to_due(&desk_check_bench, &spec), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_tick_kind(&desk_check_bench, EDITORIAL_CLOCK_TICK, 7300u), EVSTEP_DONE);
+    e2e_drain_editorial(&desk_check_bench, 3u);
+    CHECK_EQ_I64(test, e2e_tick_kind(&desk_check_bench, ASSIST_CLOCK_TICK, 1u), EVSTEP_DONE);
+    (void)snprintf(desk_check_args, sizeof desk_check_args, "{}");
+    (void)desk_check_ask(test, 0u);
+    CHECK(test, strstr(desk_check_reply, "\"text_hash\":\"") == NULL);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&desk_check_bench, EDITORIAL_POST_MISSED), 1u);
+    desk_check_alerts(test);
+    CHECK(test, strstr(desk_check_reply, "alert kind=post_missed") != NULL);
+    CHECK(test, strstr(desk_check_reply, "the event has already begun") != NULL);
+    desk_check_plan_again(test);
+}
+
+static void t_desk_check_no_renew_after_the_event_began(ctest_t *test) {
+    desk_check_claim_later(test, 7080u);
+    CHECK_EQ_I64(test, e2e_tick_kind(&desk_check_bench, EDITORIAL_CLOCK_TICK, 40u), EVSTEP_DONE);
+    CHECK(test, !desk_check_renew(test));
+    CHECK_EQ_STR(test, desk_check_reply, "bad_content: the event has already begun");
+}
+
 CTEST_SUITE("posting_desk_check_system",
             {"between_claim_and_renew", t_desk_check_between_claim_and_renew},
             {"between_renew_and_blob", t_desk_check_between_renew_and_blob},
             {"between_blob_and_report", t_desk_check_between_blob_and_report},
-            {"change_after_the_report_still_tells", t_desk_check_change_after_the_report_still_tells})
+            {"change_after_the_report_still_tells", t_desk_check_change_after_the_report_still_tells},
+            {"no_claim_after_the_event_began", t_desk_check_no_claim_after_the_event_began},
+            {"no_renew_after_the_event_began", t_desk_check_no_renew_after_the_event_began})

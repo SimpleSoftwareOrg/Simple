@@ -13,7 +13,7 @@
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 
-enum { ARGS_CALLS = 31, ARGS_ROOM = 2048, ARGS_ARENA = 262144, ARGS_OWNER = 1 };
+enum { ARGS_CALLS = 32, ARGS_ROOM = 2048, ARGS_ARENA = 262144, ARGS_OWNER = 1 };
 
 typedef struct args_call {
     const char *args;
@@ -82,6 +82,8 @@ static const args_call ARGS_OWNER_CALLS[ARGS_CALLS] = {
              "\"date_style\":\"short\",\"lang_two\":\"bg\",\"text_max_chars\":200,\"image_max\":1,\"variants\":[\"square\"]}"},
     {.slot = POSTING_EDITORIAL_SLOT, .tool = 18u,
      .args = "{\"kind\":\"image_form\",\"channel\":1,\"prefix\":\"as=jpeg/\"}"},
+    {.slot = POSTING_EDITORIAL_SLOT, .tool = 18u,
+     .args = "{\"kind\":\"notices\",\"daily\":\"10:00\",\"quiet_from\":\"23:00\",\"quiet_to\":\"09:00\",\"chat\":\"-1001234567890\"}"},
     {.slot = POSTING_CHANNELS_SLOT, .tool = 0u,
      .args = "{\"channel\":1}"},
     {.slot = POSTING_CHANNELS_SLOT, .tool = 1u,

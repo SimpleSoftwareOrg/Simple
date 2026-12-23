@@ -21,12 +21,17 @@ typedef struct chan_sync_done_ctx {
     ev_out *out;
 } chan_sync_done_ctx;
 
+static uint32_t alert_count(const chan_sync_done_ctx *ctx, const chan_sync_channel *chan, uint8_t reason) {
+    if (reason == CHANNELS_ALERT_UNKNOWN_GAVE_UP) return ctx->item.checks_done;
+    return reason == CHANNELS_ALERT_REPEATED_FAILURE ? chan->fail_streak : 0;
+}
+
 static void emit_alert_and_fold(chan_sync_done_ctx *ctx, uint8_t reason) {
     channels_alert alert;
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
     memset(&alert, 0, sizeof alert);
     memcpy(alert.pub_id, ctx->item.pub_id, CHANNELS_ID_BYTES);
-    alert.failure_count = reason == CHANNELS_ALERT_REPEATED_FAILURE ? chan->fail_streak : 0;
+    alert.failure_count = alert_count(ctx, chan, reason);
     alert.http_status = ctx->parsed.http_status;
     alert.channel = ctx->item.channel;
     alert.reason = reason;
@@ -203,6 +208,15 @@ static void handle_check_absent(chan_sync_done_ctx *ctx) {
     emit_ended_and_fold(ctx);
 }
 
+static void handle_check_rejected(chan_sync_done_ctx *ctx) {
+    ctx->parsed.result = CHANNELS_RESULT_CONTENT_REFUSED;
+    ctx->parsed.reason = 0;
+    ctx->parsed.retryable = 0;
+    ctx->parsed.wait_s = 0;
+    ctx->parsed.remote_bytes = 0;
+    emit_ended_and_fold(ctx);
+}
+
 static bool look_fits(const chan_sync_done_ctx *ctx, uint32_t wait_s) {
     return chan_sync_look_fits(ctx->helps_until, posting_media_time_utc(ctx->after->head.time_us), wait_s);
 }
@@ -212,16 +226,25 @@ static bool looks_again(const chan_sync_done_ctx *ctx, uint8_t looks) {
     return look_fits(ctx, chan_sync_backoff_s(CHAN_SYNC_CHECK_BASE_S, CHAN_SYNC_CHECK_CAP_S, looks));
 }
 
+static bool verdict_settles(chan_sync_done_ctx *ctx, uint8_t verdict) {
+    bool container = ctx->item.step == CHANNELS_STEP_CONTAINER;
+    if (verdict == CHANNELS_CHECK_PRESENT) return handle_check_present(ctx);
+    if (verdict == CHANNELS_CHECK_ABSENT && container) {
+        handle_check_absent(ctx);
+        return true;
+    }
+    if (verdict != CHANNELS_CHECK_REJECTED_AFTER || container) return false;
+    handle_check_rejected(ctx);
+    return true;
+}
+
 static void handle_check_verdict(chan_sync_done_ctx *ctx) {
     uint8_t next_check = ctx->item.checks_done;
     uint8_t verdict = ctx->parsed.verdict != 0 ? ctx->parsed.verdict : CHANNELS_CHECK_UNSURE;
     if (next_check < CHANNELS_CHECKS_MAX) next_check += 1;
+    ctx->item.checks_done = next_check;
     emit_check_verdict_event(ctx, next_check);
-    if (verdict == CHANNELS_CHECK_PRESENT && handle_check_present(ctx)) return;
-    if (verdict == CHANNELS_CHECK_ABSENT && ctx->item.step == CHANNELS_STEP_CONTAINER) {
-        handle_check_absent(ctx);
-        return;
-    }
+    if (verdict_settles(ctx, verdict)) return;
     if (looks_again(ctx, next_check)) {
         uint8_t after_check = next_check;
         after_check += 1;

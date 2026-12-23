@@ -47,7 +47,9 @@ bool gbp_json_copy_capped(core_str_t src, char *dst, size_t cap, uint32_t *out_l
 
 static uint8_t state_of(core_str_t text) {
     if (core_str_eq(text, core_str_from_cstr("LIVE"))) return GBP_POST_LIVE;
+    if (core_str_eq(text, core_str_from_cstr("RECURRING"))) return GBP_POST_LIVE;
     if (core_str_eq(text, core_str_from_cstr("PROCESSING"))) return GBP_POST_PROCESSING;
+    if (core_str_eq(text, core_str_from_cstr("SCHEDULED"))) return GBP_POST_PROCESSING;
     if (core_str_eq(text, core_str_from_cstr("REJECTED"))) return GBP_POST_REJECTED;
     return GBP_POST_OTHER;
 }

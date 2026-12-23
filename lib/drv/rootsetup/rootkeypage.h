@@ -13,6 +13,8 @@ typedef struct root_key_page {
     keyserve_text page;
     keyserve_text script;
     keyserve_text style;
+    keyserve_screen screen;
+    keyserve_text shell;
 } root_key_page;
 
 #endif

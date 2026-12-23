@@ -36,7 +36,7 @@ exists.
 | `unknown_gave_up` | 3 | person | publication id | `C.alert` 4 | `E.pub_failed`, `E.pub_waits_person`, `E.post_withdrawn`, `E.pub_follow_closed` |
 | `channel_halted` | 4 | person | channel id | `C.alert` 1, 2, 3 | `C.switch_set` on, `C.ended` 9 |
 | `refresh_failed` | 5 | person | channel id | `C.ended` op 5 result 6 | `C.ended` 9, `C.switch_set` on |
-| `post_gone` | 6 | person | publication id | `C.alert` 5 | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn` |
+| `post_gone` | 6 | person | publication id | `C.alert` 5 | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn`, `E.pub_follow_closed` 1 (a newer version took its place) |
 | `rejected_after` | 7 | person | publication id | `C.alert` 6 | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn` |
 | `manual_pack` | 8 | person | publication id | `A.manual_alerted` | `A.manual_link_recorded`,`A.manual_closed`,`E.pub_live`,`E.pub_failed`,`E.post_withdrawn` |
 | `desk_job` | 9 | info | desk job id | `A.job_opened` | `A.job_reported`, `A.lease_expired` |
@@ -48,6 +48,8 @@ exists.
 | `approval_lost` | 14 | person | post id | `E.post_stale` of a planned post | `E.post_scheduled`, `E.post_rejected`, `E.post_withdrawn`, `E.pub_live` (the post turned out to be online) |
 | `post_failed` | 15 | person | post id | `E.pub_failed` of a planned post, not when a person reported it | `E.post_scheduled`, `E.pub_due`, `E.pub_live`, `E.post_missed`, `E.post_stale` (then `approval_lost`), `E.post_rejected`, `E.post_withdrawn` |
 | `look_failed` | 16 | person | channel id | `C.alert` 7, not while `channel_halted` or `refresh_failed` of the channel is open | `C.confirmed` on the channel, `C.switch_set` on |
+| `not_seen` | 17 | person | publication id | `C.alert` 8 | `C.confirmed` of the publication, `C.alert` 5 or 6 (the stronger row takes its place), `E.pub_failed`, `E.post_withdrawn` |
+| `staff_bot` | 18 | person | fixed | `C.notice_ended` with `stopped` 1: the messages into the staff group switched themselves off | `E.notices_set` |
 
 `E.`, `C.`, and `A.` stand for the `editorial.`, `channels.`, and `assist.` catalogs. `on` means `enabled = 1`;
 `C.ended` values are the `channels.ended.result` codes. `C.story_refused` reasons 1 and 2 raise `pub_attention`
@@ -163,6 +165,7 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 | `src/posting_alerts_missed.c` | posts that missed their time, the start of Simple, the limit |
 | `src/posting_alerts_fold_channels.c` | channel event folds |
 | `src/posting_alerts_fold_assist.c` | manual and desk job folds |
+| `src/posting_alerts_staff.c` | the staff bot that switched itself off |
 | `src/posting_alerts_site.c` | desk site map and clear fold |
 | `tests/posting_alerts_raise_test.c` | layout, every raising event, repeat, invalid stored event |
 | `tests/posting_alerts_missed_test.c` | posts that missed their time: reasons, limit, closing, switches |

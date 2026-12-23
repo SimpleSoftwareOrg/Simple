@@ -2,10 +2,11 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "editorial_inputs",
-    srcs = ["src/editorial_forms.c"],
+    srcs = ["src/editorial_forms.c", "src/editorial_notices.c"],
     headers = [
         "editorial_forms.h",
         "editorial_inputs.h",
+        "editorial_notices.h",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",

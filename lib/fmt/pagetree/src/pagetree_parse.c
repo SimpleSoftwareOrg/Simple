@@ -7,6 +7,7 @@ enum {
     HDR_ASK = 1u << 1,
     HDR_URL = 1u << 2,
     HDR_ITEMS = 1u << 3,
+    HDR_AT = 1u << 4,
     HDR_ALL = HDR_PAGE | HDR_ASK | HDR_URL | HDR_ITEMS
 };
 
@@ -100,6 +101,29 @@ static bool pagetree_parse_header_page(pagetree_json_cursor *cursor, uint32_t *s
     return true;
 }
 
+static bool pagetree_read_at_pair(pagetree_json_cursor *cursor, pagetree_doc *doc) {
+    return pagetree_next_token(cursor) == JP_BEGIN_ARR &&
+           pagetree_read_u32(cursor, (uint32_t)PAGETREE_SCREEN_WIDTH - 1u, PAGETREE_E_BAD_AT, &doc->at_x) &&
+           pagetree_read_u32(cursor, (uint32_t)PAGETREE_SCREEN_HEIGHT - 1u, PAGETREE_E_BAD_AT, &doc->at_y) &&
+           pagetree_next_token(cursor) == JP_END_ARR;
+}
+
+static bool pagetree_header_at(pagetree_json_cursor *cursor, pagetree_doc *doc, uint32_t *seen) {
+    if (!pagetree_key_equals(cursor->token.text, "at")) {
+        cursor->error = PAGETREE_E_UNKNOWN_MEMBER;
+        return false;
+    }
+    if (!pagetree_mark_seen(cursor, seen, HDR_AT)) {
+        return false;
+    }
+    if (!pagetree_read_at_pair(cursor, doc)) {
+        cursor->error = PAGETREE_E_BAD_AT;
+        return false;
+    }
+    doc->has_at = true;
+    return true;
+}
+
 static bool pagetree_header_member(pagetree_json_cursor *cursor, pagetree_reader *reader, pagetree_doc *doc, uint32_t *seen) {
     core_str_t key = cursor->token.text;
     if (pagetree_key_equals(key, "page")) {
@@ -116,8 +140,7 @@ static bool pagetree_header_member(pagetree_json_cursor *cursor, pagetree_reader
         return pagetree_mark_seen(cursor, seen, HDR_ITEMS) &&
                pagetree_read_u32(cursor, (uint32_t)PAGETREE_ITEMS_MAX, PAGETREE_E_ITEM_LIMIT, &reader->expected_items);
     }
-    cursor->error = PAGETREE_E_UNKNOWN_MEMBER;
-    return false;
+    return pagetree_header_at(cursor, doc, seen);
 }
 
 static bool pagetree_parse_header(pagetree_json_cursor *cursor, pagetree_reader *reader, pagetree_doc *doc) {
@@ -125,7 +148,7 @@ static bool pagetree_parse_header(pagetree_json_cursor *cursor, pagetree_reader 
     for (;;) {
         jpull_kind_t kind = pagetree_next_token(cursor);
         if (kind == JP_END_OBJ) {
-            if (seen != HDR_ALL) {
+            if ((seen & HDR_ALL) != HDR_ALL) {
                 cursor->error = PAGETREE_E_MISSING_MEMBER;
                 return false;
             }
@@ -168,7 +191,7 @@ static bool pagetree_parse_end_obj(pagetree_json_cursor *cursor, pagetree_reader
     return true;
 }
 
-static bool pagetree_parse_cut_obj(pagetree_json_cursor *cursor) {
+static bool pagetree_parse_cut_obj(pagetree_json_cursor *cursor, const pagetree_doc *doc) {
     bool is_cut = false;
     if (!pagetree_read_bool(cursor, &is_cut)) {
         return false;
@@ -180,7 +203,7 @@ static bool pagetree_parse_cut_obj(pagetree_json_cursor *cursor) {
     if (!pagetree_expect_single_close(cursor, "cut")) {
         return false;
     }
-    cursor->error = PAGETREE_E_CUT;
+    cursor->error = doc->has_at ? PAGETREE_E_BAD_AT : PAGETREE_E_CUT;
     return false;
 }
 
@@ -193,7 +216,7 @@ static bool pagetree_dispatch_body_key(pagetree_json_cursor *cursor, pagetree_re
         return pagetree_parse_end_obj(cursor, reader, doc);
     }
     if (pagetree_key_equals(cursor->token.text, "cut")) {
-        return pagetree_parse_cut_obj(cursor);
+        return pagetree_parse_cut_obj(cursor, doc);
     }
     return pagetree_parse_item_rest(cursor, reader, doc);
 }

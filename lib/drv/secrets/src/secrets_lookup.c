@@ -15,13 +15,9 @@ core_str_t secrets_local(const secrets *store, core_str_t name) {
     return credfile_value(&store->index, name);
 }
 
-core_str_t secrets_for_host(const secrets *store, core_str_t name, core_str_t host) {
+static core_str_t bound_value(const secrets *store, core_str_t name, core_str_t host) {
     credfile_hosts hosts;
-    const keybook_rule *rule;
-    if (store == NULL || !secrets_view_ok(name) || name.len == 0 || !secrets_view_ok(host)) {
-        return secrets_none();
-    }
-    rule = secrets_book_rule(store, name);
+    const keybook_rule *rule = secrets_book_rule(store, name);
     if (rule != NULL) {
         return secrets_book_for_host(store, rule, host);
     }
@@ -34,6 +30,13 @@ core_str_t secrets_for_host(const secrets *store, core_str_t name, core_str_t ho
     return secrets_none();
 }
 
+core_str_t secrets_for_host(const secrets *store, core_str_t name, core_str_t host) {
+    if (store == NULL || !secrets_view_ok(name) || name.len == 0 || !secrets_view_ok(host)) {
+        return secrets_none();
+    }
+    return secrets_withheld(store, name) ? secrets_none() : bound_value(store, name, host);
+}
+
 static secrets_held held_none(void) {
     return (secrets_held){.name = secrets_none(), .value = secrets_none()};
 }
@@ -43,7 +46,7 @@ static secrets_held bound_entry(const secrets *store, const credfile_entry *entr
     if (entry->kind != CREDFILE_SECRET || secrets_book_rule(store, name) != NULL) {
         return held_none();
     }
-    return (secrets_held){.name = name, .value = secrets_for_host(store, name, host)};
+    return (secrets_held){.name = name, .value = bound_value(store, name, host)};
 }
 
 static secrets_held configured_at(const secrets *store, core_str_t host, uint32_t *left) {

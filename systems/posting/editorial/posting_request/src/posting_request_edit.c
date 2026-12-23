@@ -30,7 +30,7 @@ static bool parse_blob_ref(args_reader *reader, editorial_posting_edit_blob *eve
     const json_value_t *blob = NULL;
     core_str_t hash_str = {NULL, 0};
     if (args_presence(reader, &BLOB_FIELD, &blob) != ARGS_GIVEN) {
-        *out_reason = POSTING_REASON_INLINE_TEXT;
+        *out_reason = POSTING_REASON_NO_TEXT;
         return false;
     }
     if (json_type(blob) != JSON_OBJECT || !args_known_in(reader, blob, &BLOB_KEYS, (core_str_t){NULL, 0})) {

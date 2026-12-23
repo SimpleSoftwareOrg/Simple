@@ -8,7 +8,7 @@
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { FRAME_TEXT_BYTES = 8192, LOG_SHARE = 2048, COPIES = 2, LABEL_COPIES = 3, NUMBER_MOST = 20, FILES_MOST = 64, PATH_FILL = 240, ROWS_FULL = 8 };
+enum { FRAME_TEXT_BYTES = 8192, LOG_SHARE = 2048, LABEL_COPIES = 3, NUMBER_MOST = 20, FILES_MOST = 64, PATH_FILL = 240, ROWS_FULL = 8 };
 
 enum { SAID_MESSAGES = 4, SAID_STATES_MOST = RUN_SAID_WHOLE * SAID_MESSAGES + SAID_MESSAGES - 1, FULLEST_SAID = 22 };
 
@@ -74,8 +74,27 @@ static size_t quoted(core_str_t json) {
     return total;
 }
 
+static size_t rows_with(const char *list) {
+    core_str_t mark = core_str_from_cstr(list);
+    size_t total = 0;
+    for (size_t index = 0; index < surface.data_count; index++) {
+        core_str_t rest = surface.mem.data[index].json;
+        if (!is_key(surface.mem.data[index].path, "/earlier")) continue;
+        for (size_t place = core_str_find(rest, mark); place != CORE_NPOS; place = core_str_find(rest, mark)) {
+            rest = (core_str_t){rest.ptr + place + mark.len, rest.len - place - mark.len};
+            total++;
+        }
+    }
+    return total;
+}
+
 static size_t repeats(core_str_t name) {
+    static const char *const lists[][2] = {{"earlier_publish", "\"publish\":[{"}, {"earlier_drop", "\"publish\":[{"},
+                                           {"earlier_discard", "\"discard\":[{"}, {"earlier_retry", "\"retry\":[{"}};
     if (core_str_starts_with(name, core_str_from_cstr("issue_"))) return run_screen_issues_shown(&look_kit_sight);
+    for (size_t index = 0; index < sizeof lists / sizeof lists[0]; index++) {
+        if (core_str_starts_with(name, core_str_from_cstr(lists[index][0]))) return rows_with(lists[index][1]);
+    }
     return core_str_starts_with(name, core_str_from_cstr("earlier_")) ? run_screen_earlier(&look_kit_sight) : 1u;
 }
 
@@ -169,6 +188,8 @@ static run_ledger_row *open_fullest(uint8_t phase, uint8_t stage, uint8_t reason
     row->reason = reason;
     row->issue = PULL_MOST;
     row->tokens[0] = UINT64_MAX;
+    row->title_bytes = sizeof row->title;
+    memset(row->title, 'W', sizeof row->title);
     row->outcome = RUN_AGENT_CRASHED;
     row->cause = RUN_AGENT_CAUSE_REFUSED;
     row->files = FILES_MOST;
@@ -223,7 +244,7 @@ static run_ledger_row *open_fullest_patch(void) {
 
 static bool rows_have_room(void) {
     if (!draw() || words_of_data() == 0u) return false;
-    return (words_of_components() + words_of_data() + strlen(log_own_words)) * COPIES <= FRAME_TEXT_BYTES - JUI_LOG_TEXT_MOST;
+    return words_of_components() + words_of_data() + strlen(log_own_words) <= FRAME_TEXT_BYTES - JUI_LOG_TEXT_MOST;
 }
 
 static void t_a_patch_page_leaves_room_for_its_rows(ctest_t *test) {

@@ -48,7 +48,9 @@ void posting_plans_scheduled(posting_plans *plans, const editorial_post_schedule
 void posting_plans_went_out(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES],
                             const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
     posting_plan *plan = plan_of(plans, post_id);
-    if (plan != NULL && plan->state == POSTING_PLANS_PLANNED) memcpy(plan->pub_id, pub_id, EDITORIAL_ID_BYTES);
+    if (plan == NULL || plan->state != POSTING_PLANS_PLANNED) return;
+    memcpy(plan->pub_id, pub_id, EDITORIAL_ID_BYTES);
+    memcpy(plan->online_from, plan->written_from, sizeof plan->online_from);
 }
 
 const posting_plan *posting_plans_out(const posting_plans *plans, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {

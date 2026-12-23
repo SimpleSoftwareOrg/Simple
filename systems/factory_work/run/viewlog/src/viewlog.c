@@ -83,11 +83,16 @@ static uint32_t viewlog_offset(const viewlog_text *viewlog, uint64_t from) {
     return offset;
 }
 
+static bool viewlog_is_count(const viewlog_room *room, core_str_t line) {
+    return !room->plain && core_str_starts_with(line, core_str_from_cstr("step done ("));
+}
+
 static bool viewlog_take(viewlog_room *room, core_str_t line, uint32_t limit, bool *shown) {
     viewlog_room saved = *room;
+    *shown = false;
+    if (viewlog_is_count(room, line)) return true;
     if (room->plain) json_w_string(&room->writer, line);
     else viewlog_pieces(&room->writer, line);
-    *shown = false;
     if (core_buf_overflow(&room->buf) || (json_w_ok(&room->writer) && !viewlog_fits(room, limit))) {
         *room = saved;
         return false;
@@ -128,6 +133,10 @@ static viewlog_plan viewlog_plan_of(const viewlog_text *viewlog, const viewlog_c
     return plan;
 }
 
+static bool viewlog_is_quiet(const viewlog_text *viewlog, const viewlog_plan *plan, const viewlog_walk *walk) {
+    return walk->shown == 0u && !plan->clear && walk->next == viewlog->end;
+}
+
 static viewlog_said viewlog_write(const viewlog_text *viewlog, viewlog_cursor *cursor, viewlog_out *sink,
                                   const viewlog_plan *plan) {
     viewlog_room room = {.plain = viewlog->plain};
@@ -139,6 +148,10 @@ static viewlog_said viewlog_write(const viewlog_text *viewlog, viewlog_cursor *c
     if (!viewlog_fits(&room, limit)) return VIEWLOG_SAID_ROOM;
     viewlog_lines(viewlog, &room, &walk, limit);
     if (walk.next == plan->from && !plan->clear) return VIEWLOG_SAID_ROOM;
+    if (viewlog_is_quiet(viewlog, plan, &walk)) {
+        viewlog_move(viewlog, cursor, walk.next, 0u);
+        return VIEWLOG_SAID_NONE;
+    }
     viewlog_close(&room);
     if (core_buf_overflow(&room.buf) || !json_w_done(&room.writer)) return VIEWLOG_SAID_ROOM;
     sink->len = core_buf_len(&room.buf) & UINT32_MAX;

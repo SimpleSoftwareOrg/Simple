@@ -12,14 +12,13 @@ static bool wants_asking(const pub_follow_facts *facts, const posts_entry *entry
 }
 
 static pub_follow_hold hold_of(const pub_follow_facts *facts, const publications_record *record) {
-    return pub_follow_deletion_hold(facts->follow, facts->pubs, facts->content, record);
+    return pub_follow_deletion_hold(facts->pubs, facts->content, record);
 }
 
 static uint32_t step_of_waiting(const pub_follow_facts *facts, const publications_record *record) {
+    static const uint8_t STEPS[] = {PUB_FOLLOW_STEP_WAITS, PUB_FOLLOW_STEP_TYPED, PUB_FOLLOW_STEP_LEFT, PUB_FOLLOW_STEP_MOVED};
     const pub_follow_action *action = pub_follow_action_for(facts->follow, record->pub_id, record->channel);
-    if (action->status == PUB_FOLLOW_STATUS_IN_FLIGHT) return PUB_FOLLOW_STEP_WAITS;
-    if (hold_of(facts, record) == PUB_FOLLOW_HOLD_TYPED) return PUB_FOLLOW_STEP_TYPED;
-    return hold_of(facts, record) == PUB_FOLLOW_HOLD_CHANNEL ? PUB_FOLLOW_STEP_LEFT : PUB_FOLLOW_STEP_WAITS;
+    return action->status == PUB_FOLLOW_STATUS_IN_FLIGHT ? PUB_FOLLOW_STEP_WAITS : STEPS[hold_of(facts, record)];
 }
 
 static bool closes_on_word(const pub_follow_facts *facts, const posts_entry *entry, const publications_record *record) {

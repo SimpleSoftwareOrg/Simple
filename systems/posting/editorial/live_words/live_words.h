@@ -7,19 +7,23 @@
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 
 typedef struct live_words_case {
+    core_str_t number;
     uint8_t reason;
     uint8_t post_state;
     uint8_t can_edit;
     uint8_t can_delete;
     uint8_t is_kept;
     uint8_t is_typed;
+    uint8_t reserved[2];
 } live_words_case;
 
 bool live_words_covers(uint8_t alert_kind, uint8_t reason);
 const char *live_words_action(const live_words_case *item);
 const char *live_words_left(bool is_double);
 void live_words_typed_change(posting_view_buf *buf);
-void live_words_look_first(posting_view_buf *buf, core_str_t number);
+void live_words_typed_left(posting_view_buf *buf);
+void live_words_typed_not_found(posting_view_buf *buf);
+void live_words_typed_step(posting_view_buf *buf, const live_words_case *item, const char *step);
 void live_words_left_do(posting_view_buf *buf, const live_words_case *item);
 void live_words_do(posting_view_buf *buf, const live_words_case *item);
 

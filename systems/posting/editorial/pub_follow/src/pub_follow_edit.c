@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "systems/posting/editorial/pub_follow/src/pub_follow_internal.h"
 
 static uint32_t pub_follow_u32(size_t value) {
@@ -249,7 +250,7 @@ static pub_follow_hold hold_of_change(const ev_view *view, const publications_re
     const publications_book *book = pub_follow_read_publications(view);
     core_str_t remote = publications_remote_id(book, old);
     if (remote.ptr == NULL || remote.len == 0 || remote.len > EDITORIAL_PUB_FOLLOW_REMOTE_MAX) return PUB_FOLLOW_HOLD_CHANNEL;
-    return pub_follow_change_hold(pub_follow_read_follow(view), book, pub_follow_read_content(view), old);
+    return pub_follow_change_hold(book, pub_follow_read_content(view), old);
 }
 
 static void pub_follow_leave_change_to_person(const ev_view *view, ev_out *out, uint32_t revision, const publications_record *old) {
@@ -325,30 +326,43 @@ static bool follow_candidate_pending(const ev_view *view, const posts_entry *pos
     return !follow_action_exists(follow, new_pub_id, old->channel);
 }
 
-static void follow_run_one_pending(const ev_view *view, ev_out *out) {
+static const posts_entry *follow_next_pending(const ev_view *view, const posts_entry *after) {
     const posts_state *posts = pub_follow_read_posts(view);
     uint32_t count;
-    if (posts == NULL) return;
+    bool is_past = after == NULL;
+    if (posts == NULL) return NULL;
     count = posts->count > POSTS_CAP ? POSTS_CAP : posts->count;
     for (uint32_t index = 0; index < count; index++) {
         const posts_entry *post = &posts->entries[index];
-        const publications_record *old;
-        if (!follow_candidate_pending(view, post)) continue;
-        old = pub_follow_pick_live_old(view, post->post_id, post->channel, post->revision);
-        if (old != NULL) pub_follow_handle_edit_approved(view, out, post->revision, old);
-        return;
+        if (is_past && follow_candidate_pending(view, post)) return post;
+        if (post == after) is_past = true;
     }
+    return NULL;
+}
+
+static bool follow_has_room(const ev_view *view) {
+    const pub_follow_state *follow = pub_follow_read_follow(view);
+    return follow != NULL && follow->action_count < PUB_FOLLOW_ACTION_CAP;
 }
 
 void pub_follow_on_week_batch_released(const ev_view *view, const ev_head *head,
                                        const editorial_week_batch_released *event, ev_out *out) {
+    const clockwake_need soon = {.seconds = 1u, .data_time = false};
+    (void)view;
     (void)head;
     (void)event;
-    follow_run_one_pending(view, out);
+    (void)clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, soon, 0u);
 }
 
 void pub_follow_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
+    const clockwake_need soon = {.seconds = 1u, .data_time = false};
+    const posts_entry *post = follow_next_pending(view, NULL);
+    const publications_record *old;
     (void)head;
-    (void)event;
-    follow_run_one_pending(view, out);
+    if (post == NULL) return;
+    old = pub_follow_pick_live_old(view, post->post_id, post->channel, post->revision);
+    if (old != NULL) pub_follow_handle_edit_approved(view, out, post->revision, old);
+    if (follow_has_room(view) && follow_next_pending(view, post) != NULL) {
+        (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, soon, event);
+    }
 }

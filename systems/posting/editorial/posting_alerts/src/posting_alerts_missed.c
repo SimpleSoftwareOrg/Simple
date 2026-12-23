@@ -33,7 +33,14 @@ void posting_alerts_list_on_post_scheduled(posting_alerts_state *state, const ev
     posting_plans_scheduled(&state->plans, event);
 }
 
-static uint8_t why_missed(const posting_alerts_state *state, const editorial_post_missed *event) {
+static bool begun_first(const posting_alerts_state *state, const editorial_post_missed *event, int64_t now_utc) {
+    const posting_plan *plan = posting_plans_of(&state->plans, event->post_id);
+    if (plan == NULL || posting_missed_is_late(event->due_utc, now_utc, state->missed_limit_s)) return false;
+    return posting_missed_past_start(event->due_utc, plan->start_utc, now_utc);
+}
+
+static uint8_t why_missed(const posting_alerts_state *state, const editorial_post_missed *event, int64_t now_utc) {
+    if (begun_first(state, event, now_utc)) return MISSED_WORDS_BEGUN;
     int64_t last_utc = posting_missed_last(event->due_utc, state->missed_limit_s);
     uint8_t cause = posting_stops_at(&state->stops, event->channel, last_utc);
     if (cause == POSTING_STOPS_OFF) return MISSED_WORDS_CHANNEL_OFF;
@@ -53,7 +60,7 @@ void posting_alerts_list_on_post_missed(posting_alerts_state *state, const ev_he
         posting_alerts_note_unapplied(state);
         return;
     }
-    req.reason = why_missed(state, event);
+    req.reason = why_missed(state, event, head->time_us / 1000000);
     posting_alerts_close_subject(state, POSTING_ALERT_POST_FAILED, event->post_id);
     posting_alerts_raise(state, &req);
 }

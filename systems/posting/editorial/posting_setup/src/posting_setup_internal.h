@@ -41,6 +41,7 @@ void posting_setup_owners_on_email_set(void *state, const ev_head *head, const p
 void posting_setup_owners_on_removed(void *state, const ev_head *head, const people_removed *event);
 void posting_setup_owners_on_owners_seeded(void *state, const ev_head *head, const people_owners_seeded *event, ev_bytes tail);
 void posting_setup_owners_on_audited(void *state, const ev_head *head, const editorial_setup_audited *event);
+void posting_setup_owners_on_notices_set(void *state, const ev_head *head, const editorial_notices_set *event);
 
 void posting_setup_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 void posting_setup_on_setup_show_wanted(const ev_view *view, const ev_head *head, const editorial_setup_show_wanted *event, ev_out *out);

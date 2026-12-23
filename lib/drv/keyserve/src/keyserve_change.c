@@ -47,6 +47,8 @@ static uint16_t keyserve_store_status(secrets_key_rc result) {
         return KEYSERVE_NOT_FOUND;
     case SECRETS_KEY_E_FORM:
         return KEYSERVE_WRONG_FORM;
+    case SECRETS_KEY_E_TWIN:
+        return KEYSERVE_TWIN;
     case SECRETS_KEY_E_SAME:
     case SECRETS_KEY_E_ABSENT:
         return KEYSERVE_CONFLICT;

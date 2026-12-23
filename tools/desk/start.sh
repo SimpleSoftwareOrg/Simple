@@ -20,7 +20,8 @@ for path in "$key" "$hosts" "$proxy" "$profile" "$run" "$DESK_IMAGE" ${test_host
 done
 [[ -z $test_host || $test_host =~ ^[a-z0-9.-]+\.test\.example\ / ]] || desk_fail "a test host must end in .test.example"
 [ -x "$proxy" ] || desk_fail "the proxy is not a program: $proxy"
-[ -r "$hosts" ] && desk_hosts_ok "$hosts" || desk_fail "the hosts file is missing or has a bad line: $hosts"
+[ -r "$hosts" ] || desk_fail "the hosts file is missing: $hosts"
+problem=$(desk_hosts_problem "$hosts") || desk_fail "$problem"
 desk_page_ok "$page" "$hosts" || desk_fail "the page is not an address on a listed host"
 desk_hours_set || desk_fail "$DESK_HOURS_MISSING"
 desk_hour_ok "$(date +%H)" || desk_fail "no start in this hour; it is listed in DESK_NO_START_HOURS"
@@ -46,6 +47,7 @@ mkdir -p "$run/config" "$run/media"
 chmod 755 "$run/config" "$run/media"
 desk_clear_sockets "$run"
 rm -f "$run/console.log" "$run/config/person"
+desk_move_log "$run/proxy.log"
 cp "$hosts" "$run/hosts"
 desk_write_policy "$run/hosts" "$here/guest/policy.json" "$run/config/policy.json"
 desk_write_page "$page" "$run/config"
@@ -69,12 +71,14 @@ undo() {
 trap undo EXIT
 trap 'exit 130' INT TERM HUP
 
+# The trace writes a line to qemu.log when the guest was too busy to take a key or a click, so that a loss is seen.
 # QEMU keeps descriptor 9: the lock ends with the guest, whatever ends it.
 # The guest's memory holds sessions, passwords and the disk's key: no swap, no core dumps, and a system disk that cannot be written.
+# Processes and threads of QEMU and the proxies: the most we saw was 37, on public pages with many pictures. 1024 is a stop for a fault, not a budget.
 # No file it writes grows over 4 GB: the profile disk stays below 3, and console.log cannot fill the disk.
 ulimit -c 0
 ulimit -f 4194304
-setsid systemd-run --user --scope --quiet --collect -p MemorySwapMax=0 -p MemoryMax=4G -p TasksMax=256 \
+setsid systemd-run --user --scope --quiet --collect -p MemorySwapMax=0 -p MemoryMax=4G -p TasksMax=1024 \
   setpriv --no-new-privs qemu-system-x86_64 \
   -name guest=desk -machine q35,accel=kvm,i8042=off,dump-guest-core=off -cpu host -smp 4 -m 3072 -nodefaults -no-user-config \
   -sandbox on,obsolete=deny,resourcecontrol=deny \
@@ -89,7 +93,7 @@ setsid systemd-run --user --scope --quiet --collect -p MemorySwapMax=0 -p Memory
   -virtfs "local,path=$run/media,mount_tag=media,security_model=none,readonly=on" \
   -device virtio-serial-pci -chardev "socket,id=read,path=$run/read.sock,server=on,wait=off" -device virtserialport,chardev=read,name=desk.read \
   -qmp "unix:$run/qmp.sock,server=on,wait=off" -qmp "unix:$run/stop.sock,server=on,wait=off" -vnc "unix:$run/vnc.sock" \
-  -pidfile "$run/qemu.pid" < /dev/null > "$run/qemu.log" 2>&1 &
+  -trace enable=virtio_input_queue_full -pidfile "$run/qemu.pid" < /dev/null > "$run/qemu.log" 2>&1 &
 guest=$!
 
 for _ in {1..600}; do

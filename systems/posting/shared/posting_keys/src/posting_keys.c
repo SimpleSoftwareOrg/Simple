@@ -11,6 +11,10 @@ const keybook_rule posting_keys_rules[POSTING_KEYS_ROWS] = {
      .host_count = 1, .hosts = {"api.telegram.org"},
      .form = KEYBOOK_FORM_BOT_TOKEN, .account = KEYBOOK_ACCOUNT_LIVE,
      .service = "Telegram", .title = "Bot token", .hint = "From @BotFather, for the live bot"},
+    {.number = POSTING_KEYS_TELEGRAM_BOT_STAFF, .name = "TELEGRAM_STAFF_BOT_TOKEN",
+     .host_count = 1, .hosts = {"api.telegram.org"},
+     .form = KEYBOOK_FORM_BOT_TOKEN, .account = KEYBOOK_ACCOUNT_STAFF,
+     .service = "Telegram", .title = "Bot token", .hint = "From @BotFather, a bot of its own for the staff group"},
 };
 
 const keybook_rule *posting_keys_rule(uint32_t number) {

@@ -2,6 +2,7 @@
 
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/posting_system.h"
+#include "systems/posting/system/src/posting_key_rows.h"
 #include "systems/posting/system/src/posting_system_tables.h"
 
 #include "lib/mod/call/call.h"
@@ -24,6 +25,7 @@
 #include "systems/posting/channels/facebook/facebook.h"
 #include "systems/posting/channels/gbp/gbp.h"
 #include "systems/posting/channels/instagram/instagram.h"
+#include "systems/posting/channels/notice_send/notice_send.h"
 #include "systems/posting/channels/telegram/telegram.h"
 #include "systems/posting/channels/viber/viber_parse.h"
 #include "systems/posting/channels/viber/viber_request.h"
@@ -34,6 +36,8 @@
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_compose/posting_compose.h"
 #include "systems/posting/editorial/form_setup/form_setup.h"
+#include "systems/posting/editorial/notice_setup/notice_setup.h"
+#include "systems/posting/editorial/notices/notices.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
@@ -59,6 +63,7 @@ static drafting_state posting_drafting_state;
 static posting_ask_state posting_tool_ask_state;
 static posting_alerts_state posting_alerts_instance_state;
 static posting_facts_state posting_facts_instance_state;
+static notices_state posting_notices_state;
 static posting_setup_state posting_editorial_setup_state;
 static declare_state posting_editorial_declare_state;
 static call_state posting_editorial_call_state;
@@ -73,6 +78,7 @@ static instagram_state posting_instagram_state;
 static gbp_state posting_gbp_state;
 static chan_setup_state posting_channels_setup_state;
 static chan_keys_state posting_channels_keys_state;
+static notice_send_state posting_notice_send_state;
 static declare_state posting_channels_declare_state;
 static call_state posting_channels_call_state;
 static desk_jobs_state posting_desk_jobs_state;
@@ -117,7 +123,7 @@ static const ev_bind posting_pub_binds[] = {
 
 static const ev_bind posting_sync_binds[] = {
     {0, EDITORIAL_PUB_DUE}, {1, EDITORIAL_CHANNEL_DESC}, {2, EDITORIAL_CHANNEL_SET},
-    {3, EDITORIAL_PUB_FOLLOW_OP}, {4, EDITORIAL_MISSED_LIMIT_SET},
+    {3, EDITORIAL_PUB_FOLLOW_OP}, {4, EDITORIAL_MISSED_LIMIT_SET}, {5, EDITORIAL_PUB_FOLLOW_ALERT},
 };
 
 static const ev_bind posting_watch_binds[] = {
@@ -138,8 +144,15 @@ static const ev_bind posting_alerts_binds[] = {
     {0, CHANNELS_SWITCH_SET}, {1, CHANNELS_ALERT}, {2, CHANNELS_ENDED}, {3, CHANNELS_CONFIRMED},
     {4, ASSIST_MANUAL_OPENED}, {5, ASSIST_MANUAL_ALERTED}, {6, ASSIST_MANUAL_LINK_RECORDED},
     {7, ASSIST_MANUAL_CLOSED}, {8, ASSIST_JOB_OPENED}, {9, ASSIST_JOB_REPORTED}, {10, ASSIST_LEASE_EXPIRED},
-    {11, ASSIST_DESK_SITE_SET}, {12, CHANNELS_STORY_REFUSED},
+    {11, ASSIST_DESK_SITE_SET}, {12, CHANNELS_STORY_REFUSED}, {13, CHANNELS_NOTICE_ENDED},
 };
+
+static const ev_bind posting_notices_binds[] = {
+    {0, CHANNELS_ALERT}, {1, CHANNELS_ENDED}, {2, CHANNELS_STORY_REFUSED}, {3, ASSIST_MANUAL_ALERTED},
+    {4, ASSIST_JOB_REPORTED}, {5, CHANNELS_NOTICE_ENDED},
+};
+
+static const ev_bind posting_notice_send_binds[] = {{0, EDITORIAL_NOTICES_SET}, {1, EDITORIAL_NOTICE_WANTED}};
 
 static const ev_instance posting_shared[POSTING_SHARED_INSTANCES] = {
     {.module = &posting_content_module, .state = &posting_content_shared_state,
@@ -155,7 +168,7 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &drafting_module, .state = &posting_drafting_state, .state_bytes = sizeof posting_drafting_state},
     {.module = &posting_ask_module, .state = &posting_tool_ask_state, .state_bytes = sizeof posting_tool_ask_state},
     {.module = &posting_alerts_module, .state = &posting_alerts_instance_state,
-     .state_bytes = sizeof posting_alerts_instance_state, .binds = posting_alerts_binds, .bind_count = 13},
+     .state_bytes = sizeof posting_alerts_instance_state, .binds = posting_alerts_binds, .bind_count = 14},
     {.module = &posting_view_module},
     {.module = &declare_module, .state = &posting_editorial_declare_state,
      .initial = &posting_editorial_declare_initial, .state_bytes = sizeof posting_editorial_declare_state},
@@ -173,11 +186,14 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &posting_compose_module},
     {.module = &posting_facts_module, .state = &posting_facts_instance_state,
      .state_bytes = sizeof posting_facts_instance_state},
+    {.module = &notices_module, .state = &posting_notices_state, .state_bytes = sizeof posting_notices_state,
+     .binds = posting_notices_binds, .bind_count = 6},
+    {.module = &notice_setup_module},
 };
 
 static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] = {
     {.module = &chan_sync_module, .state = &posting_chan_sync_state, .state_bytes = sizeof posting_chan_sync_state,
-     .binds = posting_sync_binds, .bind_count = 5},
+     .binds = posting_sync_binds, .bind_count = 6},
     {.module = &chan_watch_module, .state = &posting_chan_watch_state, .state_bytes = sizeof posting_chan_watch_state,
      .binds = posting_watch_binds, .bind_count = 6},
     {.module = &outcall_module, .state = &posting_outcall_state, .initial = &posting_outcall_initial,
@@ -197,6 +213,8 @@ static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] 
     {.module = &chan_keys_module, .state = &posting_channels_keys_state,
      .state_bytes = sizeof posting_channels_keys_state},
     {.module = &chan_sends_module, .state = &posting_chan_sends_state, .state_bytes = sizeof posting_chan_sends_state},
+    {.module = &notice_send_module, .state = &posting_notice_send_state, .state_bytes = sizeof posting_notice_send_state,
+     .binds = posting_notice_send_binds, .bind_count = 2},
 };
 
 static const ev_instance posting_assist_instances[POSTING_ASSIST_INSTANCES] = {
@@ -332,26 +350,7 @@ const keybook_rule *posting_key_rules(size_t *count) {
     return posting_keys_rules;
 }
 
-static keys_look_room posting_key_room;
-static keys_look_key posting_key_rows[KEYS_LOOK_KEYS];
-
-_Static_assert(sizeof(posting_zone_setting) == sizeof(editorial_rule_zone_set), "the zone is copied as it is stored");
-
-static void posting_key_state(keys_look_ask *full) {
-    for (size_t index = 0; index < full->key_count; index++) {
-        posting_key_rows[index] = full->keys[index];
-        posting_key_rows[index].used_by = (core_str_t){0};
-    }
-    full->keys = posting_key_rows;
-    full->has_zone = posting_content_shared_state.has_zone != 0u;
-    if (full->has_zone) memcpy(&full->zone, &posting_content_shared_state.zone, sizeof full->zone);
-}
-
-bool posting_key_screen(const void *context, const keys_look_ask *ask, core_buf_t *text) {
-    keys_look_ask full;
+bool posting_key_screen(const void *context, const posting_key_ask *ask, core_buf_t *text) {
     (void)context;
-    if (ask == NULL || ask->key_count > KEYS_LOOK_KEYS || (ask->key_count > 0u && ask->keys == NULL)) return false;
-    full = *ask;
-    posting_key_state(&full);
-    return keys_look_write(&full, &posting_key_room, text);
+    return posting_key_write(ask, posting_content_shared_state.has_zone != 0u ? &posting_content_shared_state.zone : NULL, text);
 }

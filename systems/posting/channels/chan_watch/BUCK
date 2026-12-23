@@ -6,6 +6,7 @@ c_library(
     headers = ["chan_watch.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/channels/chan_whose:chan_whose",
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
@@ -14,6 +15,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -29,6 +31,7 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
 )
 
@@ -47,6 +50,12 @@ c_test(
 c_test(
     name = "chan_watch_blind_test",
     srcs = ["tests/chan_watch_blind_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_watch_unseen_test",
+    srcs = ["tests/chan_watch_unseen_test.c"],
     deps = [":bench"],
 )
 

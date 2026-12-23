@@ -36,7 +36,7 @@ range field verdict 1 4
 5 channels.alert 31fc9e6828b0c00ef3570b5d1c005331c9529074605812487208d34f2600dd7c
 range field http_status 0 599
 range field channel 1 16
-range field reason 1 7
+range field reason 1 8
 range field stopped 0 1
 6 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 7 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
@@ -186,4 +186,9 @@ range field is_set 0 1
 range field has_previous 0 1
 34 channels.key_page 0a1be922073b25dde997fe7d172c79d7a4ce5144357861600199f50fa8fd7d56
 range field address_bytes 0 256
-head 35 788c1634a019f207bd3568567216e78f44d45fe8c06cb014903667936f2b6719
+35 channels.notice_ended 69c469c943280a68a84be7e51b0827dfe61f7800cb1f113b0c4c1725442532c1
+range field http_status 0 599
+range field result 1 3
+range field why 0 15
+range field stopped 0 1
+head 36 6311a210c468683c455e1a60554769954b3b80a1eab670a916de78665a8c930e

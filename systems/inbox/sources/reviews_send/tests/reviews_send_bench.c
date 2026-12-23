@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "systems/inbox/sources/reviews_in/reviews_in.h"
 #include "systems/inbox/sources/reviews_send/tests/reviews_send_bench.h"
 
 enum {
@@ -12,22 +13,25 @@ enum {
 
 static _Alignas(8) unsigned char reviews_send_area[REVIEWS_SEND_BENCH_AREA];
 static _Alignas(8) unsigned char reviews_send_journal[REVIEWS_SEND_BENCH_JOURNAL];
-static _Alignas(8) unsigned char reviews_send_scratch[REVIEWS_SEND_SCRATCH_BYTES];
+static _Alignas(8) unsigned char reviews_send_scratch[REVIEWS_IN_SCRATCH_BYTES];
 static _Alignas(8) unsigned char reviews_send_answer_buf[REVIEWS_SEND_BENCH_ANSWER];
 static _Alignas(8) unsigned char reviews_send_blob_buf[REVIEWS_SEND_BENCH_BLOB_CAP];
 static uint8_t reviews_send_blob_hash[SOURCES_HASH_BYTES];
 static uint32_t reviews_send_blob_len;
 static bool reviews_send_blob_set;
 static reviews_send_state reviews_send_module_state;
+static reviews_in_state reviews_send_reader_state;
 static evtest_kit reviews_send_kit;
 
 static const ev_instance reviews_send_instances[] = {
     {.module = &reviews_send_module, .state = &reviews_send_module_state,
      .state_bytes = sizeof reviews_send_module_state},
+    {.module = &reviews_in_module, .state = &reviews_send_reader_state,
+     .state_bytes = sizeof reviews_send_reader_state},
 };
 
 static const ev_subsystem reviews_send_subsystem = {
-    .name = "sources", .catalog = &sources_catalog, .instances = reviews_send_instances, .instance_count = 1};
+    .name = "sources", .catalog = &sources_catalog, .instances = reviews_send_instances, .instance_count = 2};
 
 static const ev_kind_ref reviews_send_inputs[] = {
     {SOURCES_SEND_WANTED, &sources_send_wanted_entry},
@@ -36,6 +40,8 @@ static const ev_kind_ref reviews_send_inputs[] = {
     {SOURCES_OUTCALL_GO, &outcall_go_entry},
     {SOURCES_OUTCALL_ANSWERED_BLOBS, &outcall_answered_blobs_entry},
     {SOURCES_OUTCALL_DONE, &outcall_done_entry},
+    {SOURCES_OUTCALL_ANSWERED, &outcall_answered_entry},
+    {SOURCES_REVIEWS_TARGET, &sources_reviews_target_entry},
 };
 
 static const unsigned char *reviews_send_bench_blob_lookup(void *context, const unsigned char *hash,
@@ -47,7 +53,7 @@ static const unsigned char *reviews_send_bench_blob_lookup(void *context, const 
     return reviews_send_blob_buf;
 }
 
-bool reviews_send_bench_open(void) {
+bool reviews_send_bench_open_bare(void) {
     evtest_config config = {.system_name = "inbox", .subsystem = &reviews_send_subsystem,
                             .module = "sources.reviews_send", .area = reviews_send_area,
                             .area_bytes = sizeof reviews_send_area, .scratch = reviews_send_scratch,
@@ -58,10 +64,33 @@ bool reviews_send_bench_open(void) {
                                .input_count = sizeof reviews_send_inputs / sizeof reviews_send_inputs[0],
                                .blobs = reviews_send_bench_blob_lookup, .blob_context = NULL};
     memset(&reviews_send_module_state, 0, sizeof reviews_send_module_state);
+    memset(&reviews_send_reader_state, 0, sizeof reviews_send_reader_state);
     memset(reviews_send_blob_hash, 0, sizeof reviews_send_blob_hash);
     reviews_send_blob_len = 0U;
     reviews_send_blob_set = false;
     return evtest_kit_open(&reviews_send_kit, &config, &extra, NULL) == EVTEST_OK;
+}
+
+static uint8_t reviews_send_bench_put_number(const char *number, uint8_t room[SOURCES_REVIEWS_TARGET_MAX_BYTES]) {
+    uint8_t count = 0U;
+    while (count < SOURCES_REVIEWS_TARGET_MAX_BYTES && number[count] != '\0') {
+        room[count] = (uint8_t)number[count];
+        count += 1U;
+    }
+    return count;
+}
+
+bool reviews_send_bench_set_target(const char *account, const char *location) {
+    sources_reviews_target target = {0};
+    evtest_event wrapped = {.kind = SOURCES_REVIEWS_TARGET, .len = sizeof target, .payload = &target,
+                            .time_us = (int64_t)REVIEWS_SEND_BENCH_BASE_S * 1000000LL, .stored = true};
+    target.account_bytes = reviews_send_bench_put_number(account, target.account);
+    target.location_bytes = reviews_send_bench_put_number(location, target.location);
+    return evtest_kit_fold(&reviews_send_kit, &wrapped) == EVTEST_OK;
+}
+
+bool reviews_send_bench_open(void) {
+    return reviews_send_bench_open_bare() && reviews_send_bench_set_target("100001", "200002");
 }
 
 evtest_kit *reviews_send_bench_kit(void) { return &reviews_send_kit; }
@@ -132,6 +161,7 @@ bool reviews_send_bench_go_for(const reviews_send_item *item) {
     outcall_go event = {.starts = 1U, .call = item->call, .service = SOURCES_SERVICE_REVIEWS_SEND,
                         .operation = SOURCES_OP_REPLY_REVIEW, .budget_ms = REVIEWS_SEND_BUDGET_MS,
                         .attempt = item->attempts};
+    if (item->token_step == REVIEWS_SEND_TOKEN_ASKED) event.operation = SOURCES_OP_REFRESH_TOKEN;
     memcpy(arg.reply_id, item->reply_id, 16U);
     memcpy(event.arg, &arg, sizeof arg);
     return reviews_send_bench_go_raw(&event);
@@ -167,6 +197,12 @@ bool reviews_send_bench_answer(const reviews_send_answer_spec *spec, uint64_t go
     return evtest_kit_step(&reviews_send_kit, &wrapped) == EVTEST_OK;
 }
 
+bool reviews_send_bench_answer_token(const outcall_answered *event) {
+    evtest_event wrapped = {.kind = SOURCES_OUTCALL_ANSWERED, .len = sizeof *event, .payload = event,
+                            .time_us = (int64_t)REVIEWS_SEND_BENCH_BASE_S * 1000000LL, .stored = false};
+    return evtest_kit_step(&reviews_send_kit, &wrapped) == EVTEST_OK;
+}
+
 bool reviews_send_bench_answer_inline(uint16_t status, const char *json, uint32_t retry_s, uint64_t go_seq) {
     size_t len = strlen(json);
     uint32_t body_len = 0U;
@@ -192,13 +228,21 @@ bool reviews_send_bench_started(void) {
     return evtest_kit_start(&reviews_send_kit, 2U, (int64_t)REVIEWS_SEND_BENCH_BASE_S * 1000000LL) == EVTEST_OK;
 }
 
+static bool reviews_send_bench_is_reader(const ev_head *head, const unsigned char *payload) {
+    outcall_want want;
+    if (head->kind != SOURCES_OUTCALL_WANT || head->len < sizeof want) return false;
+    memcpy(&want, payload, sizeof want);
+    return want.service == SOURCES_SERVICE_REVIEWS;
+}
+
 uint32_t reviews_send_bench_count_kind(uint16_t kind) {
     uint32_t count = 0U;
     uint32_t total = evtest_output_count(&reviews_send_kit.bench);
     for (uint32_t index = 0U; index < total; index++) {
         ev_head head;
         const unsigned char *payload = NULL;
-        if (evtest_output(&reviews_send_kit.bench, index, &head, &payload) && head.kind == kind) count += 1U;
+        if (!evtest_output(&reviews_send_kit.bench, index, &head, &payload) || head.kind != kind) continue;
+        if (!reviews_send_bench_is_reader(&head, payload)) count += 1U;
     }
     return count;
 }
@@ -208,6 +252,7 @@ bool reviews_send_bench_find_kind(uint16_t kind, uint32_t occur, ev_head *head, 
     uint32_t total = evtest_output_count(&reviews_send_kit.bench);
     for (uint32_t index = 0U; index < total; index++) {
         if (!evtest_output(&reviews_send_kit.bench, index, head, payload) || head->kind != kind) continue;
+        if (reviews_send_bench_is_reader(head, *payload)) continue;
         if (seen == occur) return true;
         seen += 1U;
     }

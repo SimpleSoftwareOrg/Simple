@@ -36,8 +36,14 @@ static publications_record *found_edit(uint32_t revision, const char *number) {
     return record;
 }
 
+static publications_record *found_typed_edit(uint32_t revision, const char *number) {
+    publications_record *record = found_edit(revision, number);
+    record->is_number_typed = 1u;
+    return record;
+}
+
 static bool found_is_typed(const publications_record *record) {
-    return pub_follow_number_is_typed(pub_follow_bench_follow(), pub_follow_bench_pubs(), record);
+    return pub_follow_number_is_typed(pub_follow_bench_pubs(), record);
 }
 
 static void found_close(ctest_t *test, uint32_t revision, uint8_t reason) {
@@ -84,7 +90,7 @@ static bool found_left_online(void) {
 static void t_found_the_flag_decides_not_the_number(ctest_t *test) {
     CHECK(test, pub_follow_bench_open());
     CHECK(test, found_is_typed(found_typed(1u, "@example_place:42")));
-    CHECK(test, found_is_typed(found_edit(2u, "-1009998887776:42")));
+    CHECK(test, found_is_typed(found_typed_edit(2u, "-1009998887776:42")));
     found_close(test, 1u, EDITORIAL_FOLLOW_CLOSED_SUPERSEDED);
     CHECK(test, found_is_typed(&pub_follow_bench_pubs()->records[1]));
 }
@@ -108,6 +114,23 @@ static void t_found_a_typed_number_ends_with_its_message(ctest_t *test) {
     found_close(test, 1u, EDITORIAL_FOLLOW_CLOSED_WITHDRAWN);
     CHECK(test, !found_is_typed(found_pub(2u, "43")));
     CHECK(test, !found_is_typed(found_edit(3u, "43")));
+}
+
+static bool found_change_of(ctest_t *test, uint32_t revision, const char *number, uint8_t is_number_typed) {
+    CHECK(test, pub_follow_bench_open());
+    (void)found_typed(2u, "42");
+    (void)found_typed_edit(3u, "42");
+    found_pub(revision, number)->is_number_typed = is_number_typed;
+    (void)found_edit(6u, NULL);
+    return found_is_typed(found_edit(8u, NULL));
+}
+
+static void t_found_a_change_without_a_number_has_that_of_its_message(ctest_t *test) {
+    CHECK(test, !found_change_of(test, 5u, "43", 0u));
+    CHECK(test, found_change_of(test, 5u, "43", 1u));
+    CHECK(test, !found_change_of(test, 5u, NULL, 0u));
+    CHECK(test, found_change_of(test, 1u, "43", 0u));
+    CHECK(test, found_change_of(test, 9u, "43", 0u));
 }
 
 static void t_found_one_waiting_text_is_stopped(ctest_t *test) {
@@ -159,6 +182,7 @@ static void found_sent_anew(ctest_t *test, uint8_t state) {
 
 static void found_edit_waited(ctest_t *test, uint16_t flags, uint8_t new_state, uint32_t edits) {
     editorial_week_batch_released released = {.week_day = 20612, .total = 1, .channel = FOUND_CHANNEL};
+    clock_tick tick = {.at_s = 700u};
     found_seed(test, EDITORIAL_POST_DRAFT);
     pub_follow_bench_set_channel(FOUND_CHANNEL, flags);
     CHECK_EQ_I64(test, found_reported(EDITORIAL_PUB_ACTOR_SYSTEM, 1u), EVTEST_OK);
@@ -166,6 +190,8 @@ static void found_edit_waited(ctest_t *test, uint16_t flags, uint8_t new_state, 
     if (new_state != 0u) found_sent_anew(test, new_state);
     for (uint32_t round = 0; round < 3u; round++) {
         CHECK_EQ_I64(test, pub_follow_bench_step(EDITORIAL_WEEK_BATCH_RELEASED, &released, sizeof released), EVTEST_OK);
+        CHECK_EQ_U64(test, found_count(EDITORIAL_PUB_FOLLOW_OP), 0u);
+        CHECK_EQ_I64(test, pub_follow_bench_step(EDITORIAL_CLOCK_TICK, &tick, sizeof tick), EVTEST_OK);
         CHECK_EQ_U64(test, found_count(EDITORIAL_PUB_FOLLOW_OP), round == 0u ? edits : 0u);
         CHECK_EQ_U64(test, found_count(EDITORIAL_PUB_FOLLOW_ALERT), 0u);
     }
@@ -183,6 +209,7 @@ CTEST_SUITE("pub_follow_found",
             {"the_flag_decides_not_the_number", t_found_the_flag_decides_not_the_number},
             {"a_number_simple_got_itself_is_not_typed", t_found_a_number_simple_got_itself_is_not_typed},
             {"a_typed_number_ends_with_its_message", t_found_a_typed_number_ends_with_its_message},
+            {"a_change_without_a_number_has_that_of_its_message", t_found_a_change_without_a_number_has_that_of_its_message},
             {"one_waiting_text_is_stopped", t_found_one_waiting_text_is_stopped},
             {"only_what_the_system_saw_counts", t_found_only_what_the_system_saw_counts},
             {"a_new_one_that_may_be_out_is_not_stopped", t_found_a_new_one_that_may_be_out_is_not_stopped})

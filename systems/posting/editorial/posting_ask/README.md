@@ -8,7 +8,7 @@ metadata-only `editorial.posting_audited` entry per call.
 Parts without state are in their own packages: the book of rights and audits in `../posting_rights`, hexadecimal ids and
 picture names in `../posting_fields`, the arguments of every action in `../posting_request`,
 reading and wording a time in `../posting_when`, the lines of `approve_period` in `../answer_words`, and the sentences of
-`resolve` in `../resolve_words`.
+`resolve` in `../resolve_words`, with the number a person names in `../resolve_number`.
 
 Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20, 21 and 23 are `alerts`, `waiting_all`,
 `clear` and `resolve`).
@@ -114,7 +114,7 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 | 36 | `POSTING_REASON_POST_NOT_FOUND` | `Not found: no post with that id.` |
 | 37 | `POSTING_REASON_EVENT_NOT_FOUND` | `Not found: no posts for that event.` |
 | 38 | `POSTING_REASON_STALE_HASH` | `Refused: content hash does not match the current revision; review and try again.` |
-| 39 | `POSTING_REASON_INLINE_TEXT` | `Refused: upload the text and pass its blob reference.` |
+| 39 | `POSTING_REASON_NO_TEXT` | `Refused: the text is missing or empty. Call edit again with text set to the whole text of the post.` |
 | 40 | `POSTING_REASON_BAD_BLOB` | `Refused: invalid blob reference.` |
 | 41 | `POSTING_REASON_BLOB_MISSING` | `Refused: text blob is not available or size does not match.` |
 | 42 | `POSTING_REASON_BLOB_MISMATCH` | `Refused: text blob hash does not match.` |
@@ -159,7 +159,9 @@ A change that the channel refused (`pub_follow_change_refused`) is `failed`, not
 `online` says that the person corrected the message by hand: `pub_live_report` by the person makes the approved revision the one
 online, the alert closes, a later change of the event is followed as usual, and nothing is sent. `send_again` and `not_online` are
 refused, and without `outcome` both ways are named: correct it by hand, or `withdraw`. An approved change of a message whose number a
-person typed is such a refused change from the start: no call goes out.
+person typed is such a refused change from the start: no call goes out. For such a message `online` also takes another number, because the
+first one may have been mistyped: it is read in the place of the known message (`../resolve_number`), and refused when a live
+message of another post has it (the answer names that post). The number stays typed, so Simple neither changes nor deletes that message.
 
 It also settles a live post whose number is not known, on a channel that can edit or delete: `online` with the number (Simple
 then neither changes nor deletes the message: an approved new text is put there by hand), or, while a new text waits, `not_online` after the person deleted the message by hand
@@ -193,7 +195,8 @@ a post and of its publication: each has an action that is accepted, and each act
   scheduled posts emit `withdraw_wanted`. A rejected post is refused with reason `6` when no message of it is left to a person.
   A message whose deletion the channel refused gets `pub_follow_op` `DELETE` once more (`src/posting_ask_settle.c`; `pub_follow_step_of` decides). For a withdrawn
   or rejected post that happens once; when it is refused again, the next `withdraw` closes it on the person's word.
-  When the route names another place since then, nothing is asked: `pub_follow_alert` reason `PLACE_MOVED`, and the next `withdraw` closes it.
+  When the route names another place since then, nothing is asked, also when the deletion still waits:
+  `pub_follow_alert` reason `PLACE_MOVED`, and the next `withdraw` closes it.
   The same for a number that a person typed (reason `PERSON`), also when a deletion of an older log waits. The first `withdraw` names each
   of these cases in its answer (`posting_ask_tell_left`).
   A deletion that still runs is neither asked nor closed; the tail says to wait. A call that asks, tells or waits closes nothing else, so a

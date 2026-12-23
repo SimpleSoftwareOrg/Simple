@@ -22,7 +22,7 @@ static const char inbox_reviews_actor_expect_path[] =
 static bool inbox_reviews_actor_seed(uint8_t tag, const char *name, bool store_blob,
                                      uint8_t out_thread[16]) {
     actor_seed_spec spec = {.channel = 2, .tag = tag, .store_blob = store_blob, .chat_text = name};
-    return actor_bench_seed_thread(&spec, out_thread);
+    return actor_bench_set_numbers() && actor_bench_seed_thread(&spec, out_thread);
 }
 
 static bool inbox_reviews_actor_draft(const uint8_t thread_id[16], uint8_t nonce, const char *text,
@@ -39,13 +39,6 @@ static void inbox_reviews_actor_script(actor_twin_state *twin, https_outcome out
     twin->reply_script_count = 1U;
 }
 
-static bool inbox_reviews_actor_set_target(void) {
-    sources_reviews_target target = {.account_bytes = 6U, .location_bytes = 6U};
-    memcpy(target.account, "100001", 6U);
-    memcpy(target.location, "200002", 6U);
-    return actor_bench_push(SOURCES_REVIEWS_TARGET, &target, sizeof target);
-}
-
 static void inbox_reviews_actor_seed_polled(ctest_t *test, uint8_t out_thread[16]) {
     sources_reviews_settings cfg = {.period_s = 3600, .cold_start_days = 7, .channel = 2};
     uint8_t id_hash[32];
@@ -53,7 +46,7 @@ static void inbox_reviews_actor_seed_polled(ctest_t *test, uint8_t out_thread[16
     CHECK(test, actor_bench_open_fresh());
     CHECK(test, actor_bench_put_blob(inbox_reviews_actor_poll_id, id_hash, &id_len));
     CHECK_EQ_U64(test, id_len, 9);
-    CHECK(test, inbox_reviews_actor_set_target());
+    CHECK(test, actor_bench_set_numbers());
     CHECK(test, actor_bench_push(SOURCES_REVIEWS_SETTINGS, &cfg, sizeof cfg));
     actor_bench_twin()->review_poll_body = inbox_reviews_actor_poll_body;
     CHECK(test, actor_bench_tick(0U));
@@ -145,22 +138,26 @@ static void t_reviews_actor_refusal_fails_once_message_open(ctest_t *test) {
     CHECK(test, actor_bench_log_lacks("far-secret-review-err"));
 }
 
-static void t_reviews_actor_unauthorized_fails_bad_config_without_retry(ctest_t *test) {
+static void t_reviews_actor_second_unauthorized_fails_bad_config_without_retry(ctest_t *test) {
     uint8_t thread_id[16];
     uint8_t reply_id[16];
     CHECK(test, actor_bench_open_fresh());
     inbox_reviews_actor_script(actor_bench_twin(), HTTPS_ANSWERED, 401,
                                "{\"error\":{\"code\":401,\"message\":\"token expired\"}}");
+    actor_bench_twin()->reply_scripts[1] = actor_bench_twin()->reply_scripts[0];
+    actor_bench_twin()->reply_script_count = 2U;
     CHECK(test, inbox_reviews_actor_seed(0x16U, inbox_reviews_actor_name, true, thread_id));
     CHECK(test, inbox_reviews_actor_draft(thread_id, 0x27U, "Needs new token", reply_id));
-    CHECK(test, actor_bench_tick(1U));
-    CHECK_EQ_U64(test, actor_bench_twin()->reply_calls, 1);
+    for (uint32_t second = 0U; second < 4U; second++) CHECK(test, actor_bench_tick(1U));
+    CHECK_EQ_U64(test, actor_bench_twin()->token_calls, 1);
+    CHECK_EQ_U64(test, actor_bench_twin()->reply_calls, 2);
     CHECK_EQ_U64(test, actor_bench_twin()->send_calls, 0);
     CHECK_EQ_U64(test, mail_replies_find(actor_bench_replies_state(), reply_id)->state, 5);
     CHECK_EQ_U64(test, mail_replies_find(actor_bench_replies_state(), reply_id)->fail_reason, 3);
     CHECK_EQ_U64(test, actor_bench_messages_state()->messages[0].state, 1);
     CHECK(test, actor_bench_tick(60U));
-    CHECK_EQ_U64(test, actor_bench_twin()->reply_calls, 1);
+    CHECK_EQ_U64(test, actor_bench_twin()->reply_calls, 2);
+    CHECK_EQ_U64(test, actor_bench_twin()->token_calls, 1);
     CHECK(test, actor_bench_log_lacks("token expired"));
 }
 
@@ -265,7 +262,7 @@ static void t_reviews_actor_200_byte_review_id_never_reaches_far_side(ctest_t *t
     inbox_reviews_actor_fill_long_id();
     inbox_reviews_actor_build_long_body();
     CHECK(test, actor_bench_open_fresh());
-    CHECK(test, inbox_reviews_actor_set_target());
+    CHECK(test, actor_bench_set_numbers());
     CHECK(test, actor_bench_push(SOURCES_REVIEWS_SETTINGS, &cfg, sizeof cfg));
     actor_bench_twin()->review_poll_body = inbox_reviews_actor_long_body;
     CHECK(test, actor_bench_tick(0U));
@@ -302,8 +299,8 @@ CTEST_SUITE("inbox_reviews_actor",
             {"withdrawn_reply_not_sent", t_reviews_actor_withdrawn_reply_not_sent},
             {"erased_thread_not_sent", t_reviews_actor_erased_thread_not_sent},
             {"refusal_fails_once_message_open", t_reviews_actor_refusal_fails_once_message_open},
-            {"unauthorized_fails_bad_config_without_retry",
-             t_reviews_actor_unauthorized_fails_bad_config_without_retry},
+            {"second_unauthorized_fails_bad_config_without_retry",
+             t_reviews_actor_second_unauthorized_fails_bad_config_without_retry},
             {"timeout_ends_unknown_and_never_resends",
              t_reviews_actor_timeout_ends_unknown_and_never_resends},
             {"restart_in_flight_ends_unknown_without_resend",

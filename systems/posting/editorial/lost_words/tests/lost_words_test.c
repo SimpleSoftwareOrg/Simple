@@ -53,6 +53,7 @@ static void t_lost_words_fall_back_to_the_reason_of_the_post(ctest_t *test) {
     lost_open(0);
     CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_EVENT_CHANGED), "the event, a picture or a setting changed after the approval.");
     CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_CHANNEL_DISABLED), "the channel was taken out of use.");
+    CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_PERSON_EDITS), "a person writes a new text.");
     CHECK_EQ_STR(test, lost_says(200), "the approval no longer counts.");
     lost_open(LOST_MOVED);
     CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_EVENT_REMOVED), "the event is no longer in the calendar.");

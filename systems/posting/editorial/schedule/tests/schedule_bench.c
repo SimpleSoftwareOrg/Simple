@@ -2,20 +2,34 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/tests/schedule_bench.h"
 
 static _Alignas(8) unsigned char bench_area[SCHED_BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char bench_journal[SCHED_BENCH_JOURNAL_BYTES];
 static _Alignas(8) unsigned char bench_scratch[sizeof(schedule_tick_result)];
 static schedule_state bench_state;
+static publications_book bench_pubs_state;
+static posts_state bench_posts_state;
 static evtest_kit bench_kit;
 static simclock_t bench_clock;
 static sched_log_entry bench_log[SCHED_BENCH_LOG_CAP];
 static size_t bench_log_len;
 static uint64_t bench_seq;
 
+static const ev_selector bench_pubs_selectors[] = {{.name = "editorial.publications", .bytes = sizeof(publications_book)}};
+static const ev_selector bench_posts_selectors[] = {{.name = "editorial.posts", .bytes = sizeof(posts_state)}};
+static const ev_module bench_pubs_module = {
+    .name = "editorial.publications", .selectors = bench_pubs_selectors, .selector_count = 1,
+    .state_bytes = sizeof(publications_book)};
+static const ev_module bench_posts_module = {
+    .name = "editorial.posts", .selectors = bench_posts_selectors, .selector_count = 1, .state_bytes = sizeof(posts_state)};
+
 static const ev_instance bench_instances[] = {
     {.module = &schedule_module, .state = &bench_state, .state_bytes = sizeof bench_state},
+    {.module = &bench_pubs_module, .state = &bench_pubs_state, .state_bytes = sizeof bench_pubs_state},
+    {.module = &bench_posts_module, .state = &bench_posts_state, .state_bytes = sizeof bench_posts_state},
 };
 
 static const ev_subsystem bench_subsystem = {

@@ -90,7 +90,7 @@ static bool quota_gate(chan_sync_after *after, const chan_sync_channel *chan, ui
     uint32_t index = chan_sync_pick_due(&after->book, channel, now_utc);
     chan_sync_item *item;
     if (index == CHAN_SYNC_QUEUE_CAP) return false;
-    if (chan_sync_refuse_late(after, index, out)) return false;
+    if (chan_sync_refuse_unsent(after, index, out)) return false;
     item = &after->book.items[index];
     if (item->operation == CHANNELS_OP_EDIT || item->operation == CHANNELS_OP_DELETE) return true;
     if ((chan->flags & EDITORIAL_CHAN_TWO_STEP) == 0 || item->stage != CHAN_STAGE_FIRST) return true;

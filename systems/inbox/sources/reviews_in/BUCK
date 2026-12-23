@@ -19,6 +19,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/inbox/sources/catalog:catalog",
         "//systems/inbox/sources/reviews_answer:reviews_answer",
+        "//systems/inbox/sources/reviews_shared:reviews_shared",
     ],
     visibility = ["PUBLIC"],
 )
@@ -170,4 +171,10 @@ c_fuzz(
     name = "reviews_in_parse_fuzz",
     srcs = ["tests/reviews_in_parse_fuzz.c"],
     deps = [":bench"],
+)
+
+c_test(
+    name = "reviews_in_first_key_test",
+    srcs = ["tests/reviews_in_first_key_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
 )

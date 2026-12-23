@@ -9,10 +9,10 @@ One row per post, 2,048 rows, as many as `posts` holds, so a post never lacks on
 |---|---|---|
 | `posting_plans_drafted` | `post_drafted` | the channel and the event's start as the post was written |
 | `posting_plans_scheduled` | `post_scheduled` | planned for that time; an earlier loss is over |
-| `posting_plans_went_out` | `pub_due` | remembers the publication, the plan stays |
+| `posting_plans_went_out` | `pub_due` | remembers the publication and what its text was written from, the plan stays |
 | `posting_plans_is_live` | `pub_live` | the plan is done, also a lost one whose send was on its way; returns it, else NULL |
-| `posting_plans_note_online` | first `pub_attention_needed` | the start the text online was written for, when no send told it |
-| `posting_plans_online_from` | reading | that start, 0 when it is not known |
+| `posting_plans_note_online` | first `pub_attention_needed` of another publication than that one | what the text online was written from: the draft of now |
+| `posting_plans_online_from` | reading | whether the text online was written from these facts of the event |
 | `posting_plans_gone` | `pub_follow_closed`, deleted by hand | a post that was online becomes a lost plan; returns it, else NULL |
 | `posting_plans_ended` | `post_withdrawn`, `post_rejected` | no plan |
 | `posting_plans_lose` | `post_stale` | a planned post becomes lost and keeps the start that was approved; else NULL |

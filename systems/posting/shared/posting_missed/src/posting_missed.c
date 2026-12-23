@@ -29,3 +29,11 @@ int64_t posting_missed_last(int64_t due_utc, uint32_t stored_s) {
     int64_t limit_s = posting_missed_limit(stored_s);
     return due_utc > INT64_MAX - limit_s ? INT64_MAX : due_utc + limit_s;
 }
+
+bool posting_missed_begun(int64_t start_utc, int64_t now_utc) {
+    return start_utc != 0 && now_utc > start_utc;
+}
+
+bool posting_missed_past_start(int64_t due_utc, int64_t start_utc, int64_t now_utc) {
+    return due_utc < start_utc && posting_missed_begun(start_utc, now_utc);
+}

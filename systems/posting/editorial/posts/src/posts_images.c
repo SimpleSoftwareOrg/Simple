@@ -4,6 +4,10 @@
 
 #include "systems/posting/editorial/posts/src/posts_internal.h"
 
+_Static_assert(sizeof(calendar_image_row) == sizeof(posting_pictures_image), "the calendar's rows are pictures");
+_Static_assert(CALENDAR_IMAGES_MAX == POSTING_PICTURES_PER_EVENT, "a row holds every picture of a calendar event");
+_Static_assert(sizeof(calendar_event_images_set) == offsetof(posting_pictures_change, images), "both lists have one head");
+
 static bool posts_apply_event_images(posts_state *state, const ev_head *head, const calendar_event_images_set *event,
                                      ev_bytes tail) {
     uint32_t need = (uint32_t)event->count * CALENDAR_IMAGE_ROW_BYTES;

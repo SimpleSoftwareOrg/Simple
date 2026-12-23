@@ -2,8 +2,16 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "posting_book",
-    srcs = ["src/posting_book.c"],
-    headers = ["posting_book.h"],
+    srcs = [
+        "src/posting_book.c",
+        "src/posting_book_sent.c",
+        "src/posting_book_verdict.c",
+    ],
+    headers = [
+        "posting_book.h",
+        "posting_book_verdict.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
     exported_deps = [
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_route:posting_route",
@@ -14,5 +22,11 @@ c_library(
 c_test(
     name = "posting_book_test",
     srcs = ["tests/posting_book_test.c"],
+    deps = [":posting_book"],
+)
+
+c_test(
+    name = "posting_book_verdict_test",
+    srcs = ["tests/posting_book_verdict_test.c"],
     deps = [":posting_book"],
 )

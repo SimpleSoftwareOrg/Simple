@@ -153,7 +153,7 @@ static void t_token_sys_a_refused_key_stops_with_one_alert_that_names_it(ctest_t
         token_sys_ask(test);
         token_sys_answer(test, token_sys_faults[index].status, token_sys_faults[index].outcome);
         token_sys_says(test, &token_sys_faults[index]);
-        token_sys_tick(test, 7200);
+        token_sys_tick(test, 7000);
         token_sys_expect(test, 1, 0);
         CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), TOKEN_SYS_CHANNEL, 1), EVSTEP_DONE);
         CHECK_EQ_U64(test, token_sys_open_alerts(), 0);
