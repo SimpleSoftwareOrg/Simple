@@ -76,6 +76,7 @@ typedef struct a2ui_view_surface_t {
     size_t text_used;
     size_t active_comp;
     bool has_active_comp;
+    bool data_first;
 } a2ui_view_surface_t;
 
 typedef struct a2ui_view_scratch_t {
@@ -96,6 +97,8 @@ a2ui_view_rc_t a2ui_view_set_meta(
     core_str_t version,
     core_str_t surface_id,
     core_str_t catalog_id);
+
+void a2ui_view_send_data_first(a2ui_view_surface_t *surface);
 
 a2ui_view_rc_t a2ui_view_begin_component(
     a2ui_view_surface_t *surface,

@@ -112,9 +112,35 @@ static void t_the_form_is_there_while_a_run_may_start(ctest_t *test) {
     CHECK(test, form_is(1, 2, false, two));
 }
 
+static void t_a_button_comes_after_the_value_it_checks(ctest_t *test) {
+    (void)open_result(RUN_PHASE_READY);
+    CHECK(test, look_kit_emits() && look_kit_checks_known_values(false));
+    (void)look_kit_patch(0, 1);
+    CHECK(test, look_kit_emits() && look_kit_has("\"publish\":true") && look_kit_checks_known_values(true));
+    look_kit_patch(1, 2)->what = RUN_SHOW_SAID;
+    CHECK(test, look_kit_emits() && look_kit_checks_known_values(true));
+}
+
+static bool turns(const char *part) {
+    return look_kit_turns() && !look_kit_has("\"createSurface\"") && look_kit_has(part) && look_kit_values_lead();
+}
+
+static void t_a_page_opened_later_sends_its_values_first(ctest_t *test) {
+    (void)open_result(RUN_PHASE_READY);
+    CHECK(test, look_kit_emits() && look_kit_values_lead());
+    (void)look_kit_patch(0, 1);
+    CHECK(test, turns("\"patch_publish\""));
+    look_kit_patch(1, 2)->what = RUN_SHOW_SAID;
+    CHECK(test, turns("\"patch_close\""));
+    look_kit_view.patch.open = 0;
+    CHECK(test, turns("\"run_card\""));
+}
+
 CTEST_SUITE("run_offer",
             {"only_buttons_that_work_are_shown", t_only_buttons_that_work_are_shown},
             {"retry_does_not_come_where_stop_was", t_retry_does_not_come_where_stop_was},
             {"a_patch_that_can_be_published_is_never_discarded_at_once", t_a_patch_that_can_be_published_is_never_discarded_at_once},
             {"a_row_keeps_its_place_after_a_discard", t_a_row_keeps_its_place_after_a_discard},
+            {"a_button_comes_after_the_value_it_checks", t_a_button_comes_after_the_value_it_checks},
+            {"a_page_opened_later_sends_its_values_first", t_a_page_opened_later_sends_its_values_first},
             {"the_form_is_there_while_a_run_may_start", t_the_form_is_there_while_a_run_may_start})
