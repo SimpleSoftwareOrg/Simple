@@ -1,0 +1,120 @@
+#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_BOOK_RUN_BOOK_H
+#define SYSTEMS_FACTORY_WORK_RUN_RUN_BOOK_RUN_BOOK_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/base/core/str.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/run_names/run_names.h"
+
+enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 488, RUN_LEDGER_BOOK_BYTES = 31256 };
+
+enum { RUN_HALT_NONE = 0, RUN_HALT_STEPS = 1, RUN_HALT_PERSON = 2 };
+
+enum {
+    RUN_PHASE_FREE = 0, RUN_PHASE_PREPARING = 1, RUN_PHASE_RUNNING = 2, RUN_PHASE_HARVESTING = 3, RUN_PHASE_READY = 4,
+    RUN_PHASE_PUBLISHING = 5, RUN_PHASE_PUBLISHED = 6, RUN_PHASE_FAILED = 7, RUN_PHASE_DISCARDING = 8, RUN_PHASE_DISCARDED = 9
+};
+
+enum {
+    RUN_ENDING_NONE = 0, RUN_ENDING_LOST = 1, RUN_ENDING_STOPPED = 2, RUN_ENDING_CRASHED = 3, RUN_ENDING_TIMEOUT = 4,
+    RUN_ENDING_QUOTA = 5, RUN_ENDING_FAILED = 6, RUN_ENDING_EMPTY = 7, RUN_ENDING_REFUSED = 8, RUN_ENDING_KINDS = 9
+};
+
+typedef struct run_ledger_said {
+    uint16_t bytes;
+    uint16_t commands;
+    uint16_t failed;
+    uint8_t status;
+    uint8_t message;
+    uint8_t hash[RUN_SAID_HASH_BYTES];
+} run_ledger_said;
+
+typedef struct run_ledger_row {
+    uint64_t run_id;
+    int64_t asked_us;
+    int64_t started_us;
+    int64_t ended_us;
+    uint64_t tokens[RUN_AGENT_TOKEN_KINDS];
+    uint64_t cost_micro;
+    uint64_t parent;
+    uint32_t issue;
+    uint32_t wall_limit_ms;
+    uint32_t added;
+    uint32_t removed;
+    uint32_t patch_bytes;
+    uint32_t pull;
+    int32_t exit_code;
+    uint16_t files;
+    uint16_t total;
+    uint16_t passed;
+    uint16_t failed;
+    uint8_t phase;
+    uint8_t outcome;
+    uint8_t cause;
+    uint8_t stage;
+    uint8_t reason;
+    uint8_t verdict;
+    uint8_t pull_state;
+    uint8_t has_report;
+    char base[RUN_CLONE_HEX];
+    uint8_t patch[RUN_OUTPUT_HASH_BYTES];
+    uint8_t report[RUN_OUTPUT_HASH_BYTES];
+    uint8_t merge;
+    uint8_t by_hand;
+    uint8_t met;
+    uint8_t not_met;
+    uint8_t not_checked;
+    uint8_t refused;
+    uint16_t step_limit;
+    uint8_t halt;
+    uint8_t tries;
+    uint16_t title_bytes;
+    run_ledger_said said;
+    char title[RUN_BRIEF_TITLE_KEPT];
+} run_ledger_row;
+
+typedef struct run_ledger_book {
+    uint32_t used;
+    uint32_t evicted;
+    uint32_t limit;
+    uint32_t unused;
+    int64_t moved_us;
+    run_ledger_row rows[RUN_LEDGER_ROWS];
+} run_ledger_book;
+
+_Static_assert(sizeof(run_ledger_row) == RUN_LEDGER_ROW_BYTES, "a run ledger row is 488 bytes");
+_Static_assert(sizeof(run_ledger_book) == RUN_LEDGER_BOOK_BYTES, "the run ledger book is 31,256 bytes");
+
+uint32_t run_ledger_index(const run_ledger_book *book, uint64_t run_id);
+uint64_t run_ledger_places(const run_ledger_book *book);
+const run_ledger_row *run_ledger_second(const run_ledger_book *book);
+bool run_ledger_held(const run_ledger_row *row);
+bool run_ledger_in_flight(const run_ledger_row *row);
+uint32_t run_ledger_earlier_in_flight(const run_ledger_book *book);
+const run_ledger_row *run_ledger_find(const run_ledger_book *book, uint64_t run_id);
+const run_ledger_row *run_ledger_newest(const run_ledger_book *book);
+const run_ledger_row *run_ledger_live(const run_ledger_book *book);
+uint32_t run_ledger_limit(const run_ledger_book *book);
+bool run_ledger_works(const run_ledger_row *row);
+uint32_t run_ledger_working(const run_ledger_book *book);
+const run_ledger_row *run_ledger_working_newest(const run_ledger_book *book);
+const run_ledger_row *run_ledger_working_on(const run_ledger_book *book, uint32_t issue);
+bool run_ledger_can(const run_ledger_row *row, uint8_t verb);
+bool run_ledger_freed(const run_ledger_row *row);
+core_str_t run_ledger_title(const run_ledger_row *row, core_str_t list_text);
+bool run_ledger_has_patch(const run_ledger_row *row);
+bool run_ledger_may_follow(const run_ledger_row *row);
+const run_ledger_row *run_ledger_follower(const run_ledger_book *book, uint64_t run_id);
+const run_ledger_row *run_ledger_continued_by(const run_ledger_book *book, uint64_t run_id);
+bool run_ledger_has_said(const run_ledger_row *row);
+bool run_ledger_has_words(const run_ledger_row *row);
+bool run_ledger_conflicts(const run_ledger_row *row);
+uint8_t run_ledger_claims(const run_ledger_row *row);
+uint8_t run_ledger_ending(const run_ledger_row *row);
+bool run_ledger_ran_out(const run_ledger_row *row);
+uint8_t run_ledger_unfinished(const run_ledger_row *row);
+uint32_t run_ledger_seconds(const run_ledger_row *row, int64_t now_us);
+
+#endif
