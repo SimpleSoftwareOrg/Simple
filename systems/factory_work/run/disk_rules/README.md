@@ -24,6 +24,8 @@ the ledger has none) and gets the verdict from `disk_rules_judge`. A row with an
 | 12 | WORK, OTHER | Read whole, `bytes > 0` and `rebuild_bytes >= 95%` of `bytes` (overflow-free) | rebuild |
 | 13 | any | Nothing above matched | unknown |
 
+The numbers of the reasons and labels are stored in the log for ever: never reuse or reorder one, only append. `stored_numbers_never_move` pins them beside the words.
+
 ## Global guards
 
 - NULL `facts`, an invalid `name` pointer with non-zero length, or unknown `place` returns unknown with reason 0.

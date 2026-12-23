@@ -7,7 +7,7 @@
 #include "systems/factory_work/run/run_screen/tests/screen_bench.h"
 #include "lib/fmt/said/said.h"
 
-enum { RUN = 1000, NEXT = 2000, FAR = 3, OTHER = 9, LINES = 300, LIST_ROWS = 7, LONG_BYTES = 8192 };
+enum { RUN = 1000, NEXT = 2000, FAR = 3, OTHER = 9, LINES = 300, LIST_ROWS = 7, LONG_BYTES = 8192, LETTERS = 300, NARROW_ROW = 66 };
 
 static const char PATCH[] =
     "diff --git a/a.md b/a.md\nindex 1111111..2222222 100644\n--- a/a.md\n+++ b/a.md\n@@ -1 +1,2 @@\n-old\n+new\n+++ b/other.md\n";
@@ -165,11 +165,40 @@ static void t_a_page_opened_too_early_stays_true(ctest_t *test) {
     run_said_read early = {.run_id = RUN, .source = RUN_SOURCE_SCREEN, .status = RUN_SAID_READING, .claims = RUN_SAID_CLAIMS_NEXT};
     ready_run(test, PATCH);
     CHECK_EQ_I64(test, screen_bench_step(RUN_SAID_READ, &early, sizeof early), EVTEST_OK);
-    CHECK(test, shown()->open == 1u && strstr(shown()->text, "was still being read when this page was opened: ") != NULL);
+    CHECK(test, shown()->open == 1u && strstr(shown()->text, "was still being read when this page was ") != NULL);
     CHECK_EQ_I64(test, screen_bench_said(RUN, words("All done.")), EVTEST_OK);
-    CHECK(test, strstr(shown()->text, "was still being read when this page was opened: ") != NULL);
+    CHECK(test, strstr(shown()->text, "was still being read when this page was ") != NULL);
     CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_SAID), EVTEST_OK);
     CHECK(test, strstr(shown()->text, " All done.\n") != NULL && strstr(shown()->text, "still being read") == NULL);
+}
+
+static size_t longest_row(void) {
+    size_t most = 0;
+    for (const char *row = shown()->text; *row != '\0'; row += strcspn(row, "\n") + 1u) {
+        size_t len = strcspn(row, "\n");
+        if (len > most) most = len;
+    }
+    return most;
+}
+
+static size_t letters_shown(void) {
+    size_t count = 0;
+    for (const char *place = shown()->text; *place != '\0'; place++) count += *place == 'W' ? 1u : 0u;
+    return count;
+}
+
+static void t_the_longest_row_fits_a_narrow_window(ctest_t *test) {
+    size_t start = strlen("@@ -0,0 +1 @@\n+");
+    memcpy(many, "@@ -0,0 +1 @@\n+", start);
+    memset(many + start, 'W', LETTERS);
+    many[start + LETTERS] = '\0';
+    ready_run(test, many);
+    check_read(test, 0, 1);
+    CHECK_EQ_U64(test, longest_row(), NARROW_ROW);
+    CHECK_EQ_U64(test, letters_shown(), LETTERS);
+    CHECK_EQ_I64(test, screen_bench_said(RUN, words(many + start)), EVTEST_OK);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_SAID), EVTEST_OK);
+    CHECK(test, longest_row() == NARROW_ROW && letters_shown() == LETTERS);
 }
 
 static void t_the_places_to_look_at_reach_the_page(ctest_t *test) {
@@ -185,6 +214,7 @@ CTEST_SUITE("run_show",
             {"a_run_without_a_patch_opens_nothing", t_a_run_without_a_patch_opens_nothing},
             {"an_unknown_text_opens_nothing", t_an_unknown_text_opens_nothing},
             {"a_long_patch_has_parts", t_a_long_patch_has_parts},
+            {"the_longest_row_fits_a_narrow_window", t_the_longest_row_fits_a_narrow_window},
             {"the_parts_read_are_counted_in_order", t_the_parts_read_are_counted_in_order},
             {"a_run_without_words_opens_no_page", t_a_run_without_words_opens_no_page},
             {"the_words_of_the_agent_leave_the_patch_read", t_the_words_of_the_agent_leave_the_patch_read},

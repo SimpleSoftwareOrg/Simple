@@ -14,8 +14,8 @@ enum {
     AGENT_TOKEN_KINDS = 5,
     AGENT_SCAN_BYTES = 224,
     AGENT_LINE_BYTES = 104,
-    AGENT_SCAN_RESERVED = 6,
-    AGENT_LINE_RESERVED = 4
+    AGENT_SCAN_RESERVED = 2,
+    AGENT_LINE_RESERVED = 3
 };
 
 typedef enum agent_kind {
@@ -26,7 +26,9 @@ typedef enum agent_kind {
     AGENT_LINE_TEXT,
     AGENT_LINE_ERROR,
     AGENT_LINE_UNKNOWN,
-    AGENT_LINE_MALFORMED
+    AGENT_LINE_MALFORMED,
+    AGENT_LINE_ANSWER,
+    AGENT_LINE_QUIET
 } agent_kind;
 
 typedef enum agent_tool_state { AGENT_TOOL_NONE = 0, AGENT_TOOL_COMPLETED, AGENT_TOOL_ERROR, AGENT_TOOL_OTHER } agent_tool_state;
@@ -74,6 +76,10 @@ typedef struct agent_scan {
     uint8_t in_key;
     uint8_t negative;
     uint8_t exp_negative;
+    uint8_t event;
+    uint8_t step_type;
+    uint8_t has_text;
+    uint8_t key_tail;
     uint8_t reserved[AGENT_SCAN_RESERVED];
     unsigned char key[AGENT_KEY_BYTES];
     unsigned char capture[AGENT_CAPTURE_BYTES];
@@ -89,6 +95,7 @@ typedef struct agent_line {
     uint8_t tool_state;
     uint8_t error;
     uint8_t has_cost;
+    uint8_t has_text;
     uint8_t reserved[AGENT_LINE_RESERVED];
     char tool[AGENT_TOOL_BYTES];
 } agent_line;
@@ -103,6 +110,11 @@ typedef struct agent_input {
 _Static_assert(sizeof(agent_scan) == AGENT_SCAN_BYTES, "the scan state is 224 bytes");
 _Static_assert(sizeof(agent_scan) % sizeof(uint64_t) == 0, "the scan state is whole words");
 _Static_assert(sizeof(agent_line) == AGENT_LINE_BYTES, "a line is 104 bytes");
+_Static_assert(offsetof(agent_scan, lex) == 82, "lex stays at 82");
+_Static_assert(offsetof(agent_scan, event) == 98, "event starts reserved at 98");
+_Static_assert(offsetof(agent_scan, key) == 104, "key stays at 104");
+_Static_assert(offsetof(agent_scan, capture) == 120, "capture stays at 120");
+_Static_assert(offsetof(agent_scan, tool) == 184, "tool stays at 184");
 
 void agent_begin(agent_scan *scan);
 bool agent_scan_ok(const agent_scan *scan);
