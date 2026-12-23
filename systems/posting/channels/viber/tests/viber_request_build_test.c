@@ -150,30 +150,9 @@ static void t_wrong_service_is_ignored_on_handler(ctest_t *test) {
     CHECK_EQ_U64(test, cap_slot.count, 0);
 }
 
-static void t_send_picture_empty_caption_emits_request(ctest_t *test) {
-    outcall_go req;
-    outcall_request_headers fixed;
-    viber_parts parts;
-    static const char expected_body[] =
-        "{\"from\":\"admin-member-01=\",\"type\":\"picture\",\"text\":\"\","
-        "\"media\":\"https://media.example.test/img.jpg\"}";
-    viber_bench_init_view(&view_slot, 15, 1, "");
-    viber_bench_set_desc(&view_slot, true);
-    viber_bench_set_member(&view_slot, "admin-member-01=");
-    viber_bench_set_pic(&view_slot, "https://media.example.test/img.jpg");
-    viber_bench_init_go(&req, 15, 2, 1);
-    viber_bench_run_request(&view_slot, &req, &cap_slot);
-    CHECK_EQ_U64(test, cap_slot.count, 1);
-    CHECK_EQ_U64(test, cap_slot.kind, CHANNELS_OUTCALL_REQUEST_HEADERS);
-    viber_bench_split_request(cap_slot.bytes, cap_slot.len, &fixed, &parts);
-    build_check_common(test, &fixed, &parts);
-    build_check_literal_template(test, parts.body, expected_body, sizeof expected_body - 1u);
-}
-
 CTEST_SUITE("viber_request_build",
             {"send_text_emits_headers_request", t_send_text_emits_headers_request},
             {"send_picture_emits_headers_request", t_send_picture_emits_headers_request},
             {"member_id_fallback_sends_text", t_member_id_fallback_sends_text},
             {"unsupported_operations_are_refused_before_call", t_unsupported_operations_are_refused_before_call},
-            {"wrong_service_is_ignored_on_handler", t_wrong_service_is_ignored_on_handler},
-            {"send_picture_empty_caption_emits_request", t_send_picture_empty_caption_emits_request})
+            {"wrong_service_is_ignored_on_handler", t_wrong_service_is_ignored_on_handler})

@@ -77,6 +77,18 @@ static void t_non_single_step_is_refused_with_unsupported_op(ctest_t *test) {
     }
 }
 
+static void t_a_picture_without_a_text_is_refused(ctest_t *test) {
+    outcall_go request;
+    viber_request_refusal_setup(true, "");
+    viber_bench_set_pic(&request_refusal_view, "https://media.example.test/img.jpg");
+    viber_bench_init_go(&request, 20, 2, 1);
+    viber_request_refusal_run(test, &request, 2);
+    viber_request_refusal_setup(true, "Hello");
+    viber_bench_set_pic(&request_refusal_view, "https://media.example.test/img.jpg");
+    viber_bench_run_request(&request_refusal_view, &request, &request_refusal_cap);
+    CHECK_EQ_U64(test, request_refusal_cap.kind, CHANNELS_OUTCALL_REQUEST_HEADERS);
+}
+
 static void t_channel_mismatch_is_refused_as_content_missing(ctest_t *test) {
     outcall_go request;
     channels_call_arg arg;
@@ -118,6 +130,7 @@ static void t_call_ref_fallback_at_31_bytes_is_sent(ctest_t *test) {
 static void t_text_escaping_over_body_cap_is_refused_as_over_limit(ctest_t *test) {
     outcall_go request;
     memset(request_refusal_long_text, 1, 7000);
+    request_refusal_long_text[0] = 'A';
     request_refusal_long_text[7000] = '\0';
     viber_request_refusal_setup(false, request_refusal_long_text);
     viber_bench_init_go(&request, 20, 2, 1);
@@ -228,6 +241,7 @@ CTEST_SUITE("viber_request_refusal",
             {"oversize_call_ref_fallback_is_refused_as_bad_route",
              t_oversize_call_ref_fallback_is_refused_as_bad_route},
             {"call_ref_fallback_at_31_bytes_is_sent", t_call_ref_fallback_at_31_bytes_is_sent},
+            {"a_picture_without_a_text_is_refused", t_a_picture_without_a_text_is_refused},
             {"text_escaping_over_body_cap_is_refused_as_over_limit",
              t_text_escaping_over_body_cap_is_refused_as_over_limit},
             {"insufficient_request_scratch_is_refused_as_over_limit",
