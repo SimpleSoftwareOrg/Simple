@@ -185,7 +185,7 @@ range field claims 0 2
 64 run.brief.titled b2e72f1ac95d77fa3dde2cdc4570ca4a606f84b2f5cb87b5c6a40a40b06314de
 range field title_bytes 1 200
 65 run.start.asked 146cd033181b8421547de816c86a75f8f632735d9e0b5c9ba9b8a21670e561f3
-range field given 0 3
+range field given 0 7
 range field source 1 2
 66 run.limits.set f1041893c20239987c6131b847c067ba44933b18f21bd94e85c4f3099e6aef2e
 range field wall_limit_ms 1 3600000

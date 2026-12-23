@@ -5,6 +5,10 @@
 #include "systems/factory_work/run/run_ledger/src/run_ledger_glue.h"
 #include "systems/factory_work/run/steps/steps.h"
 
+void run_ledger_stamp(run_ledger_book *book, uint64_t places, const ev_head *head) {
+    if (run_ledger_places(book) != places) book->moved_us = head->time_us;
+}
+
 static run_ledger_row *row_of(run_ledger_book *book, uint64_t run_id) {
     uint32_t index = run_ledger_index(book, run_id);
     if (index >= RUN_LEDGER_ROWS) return NULL;

@@ -9,7 +9,7 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_names/run_names.h"
 
-enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 480, RUN_LEDGER_BOOK_BYTES = 30736, RUN_LEDGER_RESERVED = 1 };
+enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 480, RUN_LEDGER_BOOK_BYTES = 30744, RUN_LEDGER_RESERVED = 1 };
 
 enum { RUN_HALT_NONE = 0, RUN_HALT_STEPS = 1, RUN_HALT_PERSON = 2 };
 
@@ -80,6 +80,7 @@ typedef struct run_ledger_book {
     uint32_t evicted;
     uint32_t limit;
     uint32_t unused;
+    int64_t moved_us;
     run_ledger_row rows[RUN_LEDGER_ROWS];
 } run_ledger_book;
 
@@ -88,11 +89,12 @@ typedef struct run_ledger_state {
 } run_ledger_state;
 
 _Static_assert(sizeof(run_ledger_row) == RUN_LEDGER_ROW_BYTES, "a run ledger row is 480 bytes");
-_Static_assert(sizeof(run_ledger_book) == RUN_LEDGER_BOOK_BYTES, "the run ledger book is 30,736 bytes");
-_Static_assert(sizeof(run_ledger_state) == RUN_LEDGER_BOOK_BYTES, "the run ledger state is 30,736 bytes");
+_Static_assert(sizeof(run_ledger_book) == RUN_LEDGER_BOOK_BYTES, "the run ledger book is 30,744 bytes");
+_Static_assert(sizeof(run_ledger_state) == RUN_LEDGER_BOOK_BYTES, "the run ledger state is 30,744 bytes");
 
 extern const ev_module run_ledger_module;
 
+uint64_t run_ledger_places(const run_ledger_book *book);
 const run_ledger_row *run_ledger_find(const run_ledger_book *book, uint64_t run_id);
 const run_ledger_row *run_ledger_newest(const run_ledger_book *book);
 const run_ledger_row *run_ledger_live(const run_ledger_book *book);

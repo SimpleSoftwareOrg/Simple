@@ -50,11 +50,33 @@ static bool is_unread(const run_view *screen, const run_order_ask *ask, const ru
     return ask->verb == RUN_VERB_PUBLISH ? !run_screen_opened(screen, choice->row) : !run_screen_shows(screen, choice->row);
 }
 
+static bool is_still(int64_t moved_us, int64_t now_us) {
+    return moved_us == 0 || (now_us >= RUN_SCREEN_LOOK_US && moved_us <= now_us - RUN_SCREEN_LOOK_US);
+}
+
+static bool is_held_back(const run_order_ask *ask, const run_order_choice *choice, bool listed) {
+    if (ask->verb == RUN_VERB_RETRY) return true;
+    if (ask->verb == RUN_VERB_DISCARD) return !run_ledger_can(choice->row, RUN_VERB_PUBLISH);
+    return listed;
+}
+
+static bool is_moved(const ev_view *view, const ev_head *head, const run_order_ask *ask, const run_order_choice *choice) {
+    const run_view *screen = run_order_read_screen(view);
+    const run_issues_book *issues = run_order_read_issues(view);
+    bool listed = (ask->given & RUN_GIVEN_LISTED) != 0u;
+    if (choice->answer != RUN_ANSWER_TAKEN || ask->source != RUN_SOURCE_SCREEN || !is_held_back(ask, choice, listed)) return false;
+    if (!is_still(run_order_read_ledger(view)->moved_us, head->time_us)) return true;
+    if (screen != NULL && !is_still(screen->patch.shown_us, head->time_us)) return true;
+    return listed && issues != NULL && !is_still(issues->moved_us, head->time_us);
+}
+
 static void answer_ask(const ev_view *view, const ev_head *head, const run_order_ask *ask, ev_out *out) {
     run_order_choice choice = run_order_choose(run_order_read_ledger(view), ask, head->seq);
     run_answered answer = {.call_seq = ask->call_seq, .run_id = choice.run_id, .issue = choice.issue,
                            .verb = ask->verb, .source = ask->source, .answer = choice.answer};
-    if (is_unread(run_order_read_screen(view), ask, &choice, head->time_us)) answer.answer = RUN_ANSWER_UNREAD;
+    if (is_unread(run_order_read_screen(view), ask, &choice, head->time_us) || is_moved(view, head, ask, &choice)) {
+        answer.answer = RUN_ANSWER_UNREAD;
+    }
     if (!run_order_emit_answered(out, &answer) || answer.answer != RUN_ANSWER_TAKEN) return;
     if (ask->verb == RUN_VERB_START || ask->verb == RUN_VERB_RETRY) send_brief(out, &choice);
     else if (ask->verb == RUN_VERB_PUBLISH) send_publish(view, choice.row, out);

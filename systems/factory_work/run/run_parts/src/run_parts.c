@@ -70,7 +70,7 @@ static const run_screen_prop issue_text_props[] = {
 static const run_screen_prop issue_start_props[] = {
     {"child", "\"issue_start_label\""},
     {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Start ${id}\"}}}"},
-    {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"issue\":{\"@path\":\"id\"},"
+    {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"listed\":true,\"issue\":{\"@path\":\"id\"},"
                "\"minutes\":{\"@path\":\"/minutes\"},\"steps\":{\"@path\":\"/steps\"}}}}"},
 };
 static const run_screen_prop issue_start_label_props[] = {
@@ -161,9 +161,6 @@ static const run_screen_prop other_stop_props[] = {
     {"child", "\"other_stop_label\""},
     {"action", "{\"event\":{\"name\":\"stop\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
     {"@checks", "[{\"condition\":{\"@path\":\"on\"},\"message\":\"This run cannot be stopped now\"}]"},
-};
-static const run_screen_prop run_other_why_props[] = {
-    {"text", "{\"@path\":\"/other_why\"}"},
 };
 static const run_screen_prop other_stop_label_props[] = {
     {"text", "{\"@call\":\"formatString\",\"args\":{\"value\":\"Stop run ${id}\"}}"},
@@ -419,7 +416,6 @@ static const run_screen_part run_screen_parts[] = {
     {"other_stops", "Row", other_stops_props, sizeof other_stops_props / sizeof other_stops_props[0], RUN_SCREEN_FIXED},
     {"other_stop", "Button", other_stop_props, sizeof other_stop_props / sizeof other_stop_props[0], RUN_SCREEN_FIXED},
     {"other_stop_label", "Text", other_stop_label_props, sizeof other_stop_label_props / sizeof other_stop_label_props[0], RUN_SCREEN_FIXED},
-    {"run_other_why", "Text", run_other_why_props, sizeof run_other_why_props / sizeof run_other_why_props[0], RUN_SCREEN_FIXED},
     {"run_card", "Card", run_card_props, sizeof run_card_props / sizeof run_card_props[0], RUN_SCREEN_LIVE_CARD},
     {"run_run", "Column", NULL, 0, RUN_SCREEN_LIVE_RUN},
     {"run_status", "Timeline", run_status_props, sizeof run_status_props / sizeof run_status_props[0], RUN_SCREEN_FIXED},

@@ -8,7 +8,7 @@
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { FRAME_TEXT_BYTES = 8192, LOG_SHARE = 2048, LABEL_COPIES = 3, NUMBER_MOST = 20, FILES_MOST = 64, PATH_FILL = 240, ROWS_FULL = 8 };
+enum { FRAME_TEXT_BYTES = 8192, LOG_SHARE = 2048, LABEL_COPIES = 3, NUMBER_MOST = 20, FILES_MOST = 64, PATH_FILL = 240, ROWS_FULL = 8, LABEL_REPAIR = 6 };
 
 enum { SAID_MESSAGES = 4, SAID_STATES_MOST = RUN_SAID_WHOLE * SAID_MESSAGES + SAID_MESSAGES - 1, FULLEST_SAID = 22 };
 
@@ -344,6 +344,52 @@ static void t_a_second_working_run_leaves_room_too(ctest_t *test) {
     leaves_room_for_the_log(test);
 }
 
+static void open_beside(uint8_t card, uint8_t beside) {
+    static run_ledger_row one;
+    run_ledger_row *older = &look_kit_ledger.rows[0];
+    run_ledger_row *newest = &look_kit_ledger.rows[RUN_LEDGER_ROWS - 1];
+    one = card == RUN_PHASE_FAILED ? *open_fullest(card, RUN_STAGE_HARVEST, RUN_PATCH_WHY_UNCHECKED)
+                                   : *open_fullest(card, card == RUN_PHASE_PUBLISHED ? RUN_STAGE_NONE : RUN_STAGE_PUBLISH,
+                                                   card == RUN_PHASE_PUBLISHED ? 0 : RUN_WHY_CONTENT);
+    for (uint32_t index = 0; index < RUN_LEDGER_ROWS; index++) {
+        look_kit_ledger.rows[index] = one;
+        look_kit_ledger.rows[index].run_id = UINT64_MAX - RUN_LEDGER_ROWS + index;
+        look_kit_ledger.rows[index].phase = RUN_PHASE_READY;
+    }
+    look_kit_ledger.used = RUN_LEDGER_ROWS;
+    look_kit_ledger.limit = RUN_RUNS_MAX;
+    newest->phase = card;
+    older->phase = beside;
+    if (beside == RUN_PHASE_HARVESTING) {
+        older->stage = RUN_STAGE_HARVEST;
+        older->reason = RUN_PATCH_WHY_CONTAINER;
+    }
+    look_kit_view.run_id = newest->run_id;
+    if (card == RUN_PHASE_PUBLISHED) add_pull(newest);
+}
+
+static size_t most_beside(uint8_t card) {
+    static const uint8_t besides[] = {RUN_PHASE_PREPARING, RUN_PHASE_RUNNING, RUN_PHASE_HARVESTING};
+    size_t most = 0;
+    for (size_t index = 0; index < sizeof besides; index++) {
+        open_beside(card, besides[index]);
+        size_t words = draw() ? words_of_components() + words_of_data() : FRAME_TEXT_BYTES;
+        most = words > most ? words : most;
+        look_kit_view.verb = RUN_VERB_START;
+        look_kit_view.answer = RUN_ANSWER_BUSY;
+        look_kit_view.refused_issue = look_kit_ledger.rows[0].issue;
+        words = draw() ? words_of_components() + words_of_data() : FRAME_TEXT_BYTES;
+        most = words > most ? words : most;
+    }
+    return most;
+}
+
+static void t_every_card_beside_a_working_run_leaves_room(ctest_t *test) {
+    for (uint8_t card = RUN_PHASE_PREPARING; card <= RUN_PHASE_DISCARDED; card++) {
+        CHECK(test, most_beside(card) + LOG_SHARE + LABEL_REPAIR <= FRAME_TEXT_BYTES);
+    }
+}
+
 CTEST_SUITE("run_room",
             {"a_patch_page_leaves_room_for_its_rows", t_a_patch_page_leaves_room_for_its_rows},
             {"every_answer_leaves_that_room", t_every_answer_leaves_that_room},
@@ -351,4 +397,5 @@ CTEST_SUITE("run_room",
             {"every_refusal_leaves_that_room", t_every_refusal_leaves_that_room},
             {"earlier_runs_leave_room_too", t_earlier_runs_leave_room_too},
             {"a_second_working_run_leaves_room_too", t_a_second_working_run_leaves_room_too},
-            {"the_fullest_screen_leaves_room_for_the_log", t_the_fullest_screen_leaves_room_for_the_log})
+            {"the_fullest_screen_leaves_room_for_the_log", t_the_fullest_screen_leaves_room_for_the_log},
+            {"every_card_beside_a_working_run_leaves_room", t_every_card_beside_a_working_run_leaves_room})

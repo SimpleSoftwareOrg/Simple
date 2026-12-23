@@ -37,7 +37,10 @@ static const ev_subsystem bench_subsystem = {
 
 static const ev_kind_ref bench_inputs[] = {
     {RUN_ASKED, &run_asked_entry}, {RUN_START_ASKED, &run_start_asked_entry}, {RUN_PULL_SEEN, &run_pull_seen_entry}, {RUN_DISCARDED, &run_discarded_entry},
-    {RUN_AGENT_READ, &run_agent_read_entry}};
+    {RUN_AGENT_READ, &run_agent_read_entry},
+    {RUN_LIMIT, &run_limit_entry}, {RUN_SHOW_ASKED, &run_show_asked_entry},
+    {RUN_SHOW_PART, &run_show_part_entry}, {RUN_ISSUES_LISTED, &run_issues_listed_entry}, {RUN_AGENT_USAGE, &run_agent_usage_entry},
+    {RUN_BRIEF_FAILED, &run_brief_failed_entry}, {RUN_PATCH_FAILED, &run_patch_failed_entry}};
 
 bool order_bench_open(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.order",
@@ -113,6 +116,10 @@ static evtest_rc step_with(evtest_event event) {
     bench_now += bench_step_us;
     event.time_us = bench_now;
     return evtest_kit_step(&bench_kit, &event);
+}
+
+evtest_rc order_bench_step(uint16_t kind, const void *payload, uint32_t len) {
+    return step_with((evtest_event){.kind = kind, .len = len, .payload = payload, .stored = false});
 }
 
 evtest_rc order_bench_ask(const run_asked *asked) {

@@ -265,7 +265,9 @@ static void t_limit_values_hold(ctest_t *test) {
     run_limits_set limits = {.run_id = 7u, .wall_limit_ms = RUN_ASKED_WALL_MAX_MS, .steps = RUN_STEPS_MAX};
     run_limits_reached reached = {.run_id = 7u, .most = RUN_STEPS_DEFAULT, .limit = RUN_LIMIT_STEPS};
     CHECK_EQ_I64(test, agent_values(&run_start_asked_entry, &start, sizeof start), EVCAT_VALID);
-    start.given = RUN_GIVEN_ALL + 1u;
+    start.given = RUN_GIVEN_MOST;
+    CHECK_EQ_I64(test, agent_values(&run_start_asked_entry, &start, sizeof start), EVCAT_VALID);
+    start.given = RUN_GIVEN_MOST + 1u;
     CHECK_EQ_I64(test, agent_values(&run_start_asked_entry, &start, sizeof start), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, agent_values(&run_limits_set_entry, &limits, sizeof limits), EVCAT_VALID);
     limits.steps = RUN_STEPS_MAX + 1u;

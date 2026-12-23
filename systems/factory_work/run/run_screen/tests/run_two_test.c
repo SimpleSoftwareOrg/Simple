@@ -309,12 +309,9 @@ static void t_a_held_neighbour_says_why(ctest_t *test) {
     open_two(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING);
     hold(0);
     CHECK(test, draw());
-    CHECK(test, holds(value_of("/other_why"), "\"Nothing is collected and nothing new starts: the agent's container could not be removed."));
-    CHECK(test, holds_str(children_of("run_page"), "\"run_other\",\"run_other_why\",\"run_card\""));
-    end(1, RUN_PHASE_FAILED);
-    CHECK(test, draw());
-    CHECK(test, holds(value_of("/other_why"), "\"Nothing is collected: the agent's container could not be removed."));
+    CHECK(test, holds(value_of("/other"), "issue #576: the agent's container could not be removed\""));
     CHECK(test, holds(value_of("/other"), "\"on\":false"));
+    CHECK(test, !holds(value_of("/other"), "nothing new starts"));
 }
 
 static void t_a_held_card_names_a_full_factory_only_when_it_is(ctest_t *test) {
@@ -322,6 +319,23 @@ static void t_a_held_card_names_a_full_factory_only_when_it_is(ctest_t *test) {
     hold(1);
     CHECK(test, draw() && holds(value_of("/why"), "Nothing is collected: the agent's container"));
     CHECK(test, !holds_str(children_of("run_page"), "run_other"));
+    look_kit_ledger.limit = 1;
+    CHECK(test, draw() && holds(value_of("/why"), "Nothing is collected and nothing new starts: the agent's container"));
+}
+
+static void t_a_start_refused_beside_a_held_run_names_it(ctest_t *test) {
+    open_two(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING);
+    hold(0);
+    look_kit_view.verb = RUN_VERB_START;
+    look_kit_view.answer = RUN_ANSWER_BUSY;
+    look_kit_view.refused_issue = LAST_ISSUE;
+    CHECK(test, draw() && holds(value_of("/answer"), "Start was refused: two runs are going; "
+                                                  "run 1000: the agent's container could not be removed."));
+    end(1, RUN_PHASE_FAILED);
+    look_kit_view.refused_issue = LOOK_KIT_ISSUE;
+    CHECK(test, draw() && holds(value_of("/answer"), "Start was refused: issue #576 is being worked on already; run 1000, "));
+    look_kit_ledger.rows[0].phase = RUN_PHASE_RUNNING;
+    CHECK(test, draw() && !holds(value_of("/answer"), "container"));
 }
 
 static void t_stopping_lasts_as_long_as_the_run(ctest_t *test) {
@@ -367,5 +381,6 @@ CTEST_SUITE("run_two",
             {"a_run_being_published_or_discarded_stays_in_a_full_list", t_a_run_being_published_or_discarded_stays_in_a_full_list},
             {"a_held_neighbour_says_why", t_a_held_neighbour_says_why},
             {"a_held_card_names_a_full_factory_only_when_it_is", t_a_held_card_names_a_full_factory_only_when_it_is},
+            {"a_start_refused_beside_a_held_run_names_it", t_a_start_refused_beside_a_held_run_names_it},
             {"stopping_lasts_as_long_as_the_run", t_stopping_lasts_as_long_as_the_run},
             {"the_buttons_of_the_card_belong_to_its_run", t_the_buttons_of_the_card_belong_to_its_run})

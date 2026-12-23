@@ -132,15 +132,14 @@ static const char *state_of_other(const run_ledger_row *row) {
 void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
     run_words_count(into, "Run ", row->run_id, ", ");
     run_words_count(into, "issue #", row->issue, ": ");
+    if (is_held(row)) {
+        run_words_reason(into, row->stage, row->reason);
+        return;
+    }
     run_words_put(into, state_of_other(row));
     run_words_put(into, ", ");
     run_words_span(into, run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us));
     run_words_put(into, ", its log is not shown");
-}
-
-void run_screen_say_other_why(core_buf_t *into, const run_screen_sight *sight) {
-    const run_ledger_row *row = run_screen_other(sight);
-    if (row != NULL && is_held(row)) say_held_container(into, row, run_screen_full(sight));
 }
 
 void run_screen_say_stop_label(core_buf_t *into, const run_screen_sight *sight) {
@@ -252,10 +251,37 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     say_undiscarded(into, row);
 }
 
-static const char *reason_of(const run_view *screen) {
-    bool unseen = screen->verb == RUN_VERB_DISCARD && screen->answer == RUN_ANSWER_UNREAD;
-    if (!unseen) return run_screen_answers[screen->answer];
-    return "its patch can still be published and was only just opened, or is not open. Look at it and press again";
+static const char *reason_of(const run_view *screen, const run_ledger_book *ledger) {
+    if (screen->answer != RUN_ANSWER_UNREAD || screen->verb == RUN_VERB_PUBLISH) return run_screen_answers[screen->answer];
+    const run_ledger_row *row = run_ledger_find(ledger, screen->refused_run);
+    if (screen->verb == RUN_VERB_DISCARD && row != NULL && run_ledger_can(row, RUN_VERB_PUBLISH)) {
+        return "its patch can still be published and was only just opened, or is not open. Look at it and press again";
+    }
+    return "the page had just changed. Press again";
+}
+
+static void say_held_in_the_way(core_buf_t *into, const run_screen_sight *sight) {
+    const run_ledger_row *newest = run_screen_row(sight);
+    for (uint32_t index = 0; index < sight->ledger->used; index++) {
+        const run_ledger_row *row = &sight->ledger->rows[index];
+        if (row == newest || !is_held(row)) continue;
+        run_words_count(into, "; run ", row->run_id, ": ");
+        run_words_reason(into, row->stage, row->reason);
+    }
+}
+
+static bool say_busy(core_buf_t *into, const run_screen_sight *sight) {
+    const run_view *screen = sight->screen;
+    if (screen->answer != RUN_ANSWER_BUSY) return false;
+    if (run_ledger_working_on(sight->ledger, screen->refused_issue) != NULL) {
+        run_words_count(into, "issue #", screen->refused_issue, " is being worked on already");
+    } else if (run_ledger_working(sight->ledger) >= RUN_RUNS_MAX) {
+        run_words_put(into, "two runs are going");
+    } else {
+        run_words_put(into, reason_of(screen, sight->ledger));
+    }
+    say_held_in_the_way(into, sight);
+    return true;
 }
 
 static void say_refusal(core_buf_t *into, const run_screen_sight *sight) {
@@ -264,15 +290,8 @@ static void say_refusal(core_buf_t *into, const run_screen_sight *sight) {
         run_words_put(into, "that run can no longer be stopped");
         return;
     }
-    if (screen->answer == RUN_ANSWER_BUSY && run_ledger_working_on(sight->ledger, screen->refused_issue) != NULL) {
-        run_words_count(into, "issue #", screen->refused_issue, " is being worked on already");
-        return;
-    }
-    if (screen->answer == RUN_ANSWER_BUSY && run_ledger_working(sight->ledger) >= RUN_RUNS_MAX) {
-        run_words_put(into, "two runs are going");
-        return;
-    }
-    run_words_put(into, reason_of(screen));
+    if (say_busy(into, sight)) return;
+    run_words_put(into, reason_of(screen, sight->ledger));
 }
 
 void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight) {

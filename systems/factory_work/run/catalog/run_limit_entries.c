@@ -9,7 +9,7 @@ static const ev_field run_start_asked_fields[] = {
     {.name = "wall_limit_ms", .scalar = EV_U32, .offset = offsetof(run_start_asked, wall_limit_ms), .count = 1},
     {.name = "steps", .scalar = EV_U16, .offset = offsetof(run_start_asked, steps), .count = 1},
     {.name = "given", .scalar = EV_U8, .offset = offsetof(run_start_asked, given), .count = 1, .bounded = true,
-     .low = 0, .high = RUN_GIVEN_ALL},
+     .low = 0, .high = RUN_GIVEN_MOST},
     {.name = "source", .scalar = EV_U8, .offset = offsetof(run_start_asked, source), .count = 1, .bounded = true,
      .low = RUN_SOURCE_SCREEN, .high = RUN_SOURCE_TOOL},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_start_asked, reserved),

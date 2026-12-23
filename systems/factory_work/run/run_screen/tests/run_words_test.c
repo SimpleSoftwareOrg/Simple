@@ -173,7 +173,17 @@ static void t_a_refused_press_is_explained(ctest_t *test) {
     CHECK(test, said(run_screen_say_answer, "Publish was refused: that run is not in a state for it any more."));
     look_kit_view.answer = RUN_ANSWER_UNREAD;
     CHECK(test, said(run_screen_say_answer, "Publish was refused: the patch was only just opened, or a part of it was not. Look at it and press again."));
+    look_kit_view.verb = RUN_VERB_RETRY;
+    CHECK(test, said(run_screen_say_answer, "Retry was refused: the page had just changed. Press again."));
+    look_kit_view.verb = RUN_VERB_START;
+    CHECK(test, said(run_screen_say_answer, "Start was refused: the page had just changed. Press again."));
     look_kit_view.verb = RUN_VERB_DISCARD;
+    CHECK(test, said(run_screen_say_answer, "Discard was refused: the page had just changed. Press again."));
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    row->verdict = RUN_PATCH_GOOD;
+    look_kit_view.refused_run = row->run_id;
+    look_kit_view.verb = RUN_VERB_DISCARD;
+    look_kit_view.answer = RUN_ANSWER_UNREAD;
     CHECK(test, said(run_screen_say_answer, "Discard was refused: its patch can still be published and was only just opened, or is not open. "
                                          "Look at it and press again."));
     look_kit_view.answer = RUN_ANSWER_UNREAD + 1u;

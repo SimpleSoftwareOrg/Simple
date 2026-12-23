@@ -8,25 +8,33 @@
 static void run_ledger_book_thunk_answered(void *state, const ev_head *head, const unsigned char *payload) {
     run_answered event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_answered(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_limits_set(void *state, const ev_head *head, const unsigned char *payload) {
     run_limits_set event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_limits_set(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_limits_reached(void *state, const ev_head *head, const unsigned char *payload) {
     run_limits_reached event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_limits_reached(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_brief_wanted(void *state, const ev_head *head, const unsigned char *payload) {
     run_brief_wanted event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_brief_wanted(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_brief_titled(void *state, const ev_head *head, const unsigned char *payload) {
@@ -34,127 +42,169 @@ static void run_ledger_book_thunk_brief_titled(void *state, const ev_head *head,
     memcpy(&event, payload, sizeof event);
     uint32_t fixed = sizeof event;
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_brief_titled(state, head, &event, tail);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_clone_based(void *state, const ev_head *head, const unsigned char *payload) {
     run_clone_based event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_clone_based(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_proc_started(void *state, const ev_head *head, const unsigned char *payload) {
     proc_started event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_proc_started(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_brief_failed(void *state, const ev_head *head, const unsigned char *payload) {
     run_brief_failed event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_brief_failed(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_clone_failed(void *state, const ev_head *head, const unsigned char *payload) {
     run_clone_failed event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_clone_failed(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_refused(void *state, const ev_head *head, const unsigned char *payload) {
     run_refused event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_refused(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_agent_usage(void *state, const ev_head *head, const unsigned char *payload) {
     run_agent_usage event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_agent_usage(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_agent_ended(void *state, const ev_head *head, const unsigned char *payload) {
     run_agent_ended event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_agent_ended(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_patch_ready(void *state, const ev_head *head, const unsigned char *payload) {
     run_patch_ready event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_patch_ready(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_report_read(void *state, const ev_head *head, const unsigned char *payload) {
     run_report_read event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_report_read(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_patch_failed(void *state, const ev_head *head, const unsigned char *payload) {
     run_patch_failed event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_patch_failed(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_publish_wanted(void *state, const ev_head *head, const unsigned char *payload) {
     run_publish_wanted event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_publish_wanted(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_published(void *state, const ev_head *head, const unsigned char *payload) {
     run_published event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_published(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_publish_failed(void *state, const ev_head *head, const unsigned char *payload) {
     run_publish_failed event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_publish_failed(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_pull_seen(void *state, const ev_head *head, const unsigned char *payload) {
     run_pull_seen event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_pull_seen(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_pull_merge(void *state, const ev_head *head, const unsigned char *payload) {
     run_pull_merge event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_pull_merge(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_discard_wanted(void *state, const ev_head *head, const unsigned char *payload) {
     run_discard_wanted event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_discard_wanted(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_discarded(void *state, const ev_head *head, const unsigned char *payload) {
     run_discarded event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_discarded(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_limit(void *state, const ev_head *head, const unsigned char *payload) {
     run_limit event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_limit(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_blob_close(void *state, const ev_head *head, const unsigned char *payload) {
     io_blob_close event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_blob_close(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static void run_ledger_book_thunk_said(void *state, const ev_head *head, const unsigned char *payload) {
     run_said_ready event;
     memcpy(&event, payload, sizeof event);
+    uint64_t places = run_ledger_places(state);
     run_ledger_book_on_said(state, head, &event);
+    run_ledger_stamp(state, places, head);
 }
 
 static const ev_fold run_ledger_book_folds[] = {

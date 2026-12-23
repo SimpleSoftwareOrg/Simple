@@ -65,9 +65,6 @@ static a2ui_view_rc_t data_run(const uiscreens_draw *draw, const run_screen_sigh
     run_screen_say_why(words, sight);
     step_rc = put_words(draw, "/why", words);
     core_buf_truncate(words, 0);
-    run_screen_say_other_why(words, sight);
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/other_why", words);
-    core_buf_truncate(words, 0);
     run_screen_say_answer(words, sight);
     if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/answer", words);
     core_buf_truncate(words, 0);

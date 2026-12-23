@@ -56,9 +56,9 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"id", "t"}`) |
 | The run: its state as a coloured heading, its time, issue with its title (at most 80 bytes; 40 in "Earlier runs") and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
-| A second run at work (the run that works and is not the card's): one row above the card, in a Column so that no scroll bar lies over its button, with its state, time and its own Stop, "Stop run N"; its log is not shown. The row stays, without its Stop, until a new run is the card's, so the card does not move under the pointer; once that run has ended it also stands in "Earlier runs", which has its buttons. While both work the card's button says "Stop run N" too | `/other`: `{"id", "t", "stop": [{"id"}]}`, `/stop` |
+| A second run at work (the run that works and is not the card's): one row above the card, there while that run is preparing, running or collecting, in a Column so that no scroll bar lies over its button, with its state, time and one Stop, "Stop run N", grey when it cannot be pressed; a run whose container cannot be removed says that instead of its state and time, in the card's words; its log is not shown. Publishing and discarding stay in "Earlier runs": a run is in the row or in the list, never both and never neither. While both work the card's button says "Stop run N" too | `/other`: `{"id", "t", "stop": [{"id", "on"}]}`, `/stop` |
 | Stop, Publish, Patch, Agent says, Retry, Discard: only those that can be pressed now (and a grey Stop, see Buttons), and no row without one | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
-| Earlier runs: 5 of the runs other than the newest and other than a second one at work, first those that can be published, then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
+| Earlier runs: 5 of the runs other than the newest and other than a second one at work (a run that is being published or discarded always has one of the 5), first those that can be published, then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
 | Patch, on the card | `/can/patch` |
 | Agent says, on the card | `/can/said` |
 | The patch page and the agent's page, see below | `/patch`: `{"run", "title", "facts", "note", "back", "next", "words", "what", "name", "publish", "earlier", "later", "said", "patch"}`, or `{}` |
@@ -121,18 +121,32 @@ the grey Stop is a button of its own (`run_stopped`), or the focus would go from
 **Discard.** A run whose patch can still be published is never discarded with one press: "Discard…", on the card and in the list, only opens
 its patch page, and "Discard for good" stands there below the patch, at the right edge. `run.order` checks it on a press; the tool
 `factory_discard` names its run and needs no page. Every other run is discarded at once, and its row stays where it is, without the button.
-While its files are being removed that row has no button at all and is as low as its text, so the rows below stand 10 pixels higher for that
-time (measured in `jui-linux`): a second click on the lowest 2 pixels of its Discard button would meet the button of the next row, which can
-only be a run that has nothing to publish either. The list still moves by itself: a run that starts or ends, a publish that ends and a merge
-that frees a run change the rows while somebody points at one. Then a press can open the patch page of another run, start another issue again
-(Retry) or remove the files of another run that has nothing to publish. No press on the list can take a patch that could be published. A
-discard keeps the stored patch: "Patch" still shows it.
+A discard keeps the stored patch: "Patch" still shows it.
+
+**A page that just moved.** The page moves while somebody points at it: a run starts or ends, a patch page closes, a list turns. So
+`run.order` refuses a press in the window on Retry, on Discard and on a Start button of the issue list within one second
+(`run_screen_looked`'s second) after one of these, with "... was refused: the page had just changed. Press again.":
+
+- a patch page or the agent's page was opened or closed;
+- the card shows another run, the second run's row came or went, the rows of "Earlier runs" changed their order or number, or the buttons of
+  a run changed (all of these come from the ledger: `run_ledger_places` sums what decides the places, and `moved_us` is the time of the event
+  that changed it);
+- for a Start button of the list only: the numbers of the issue list changed their order or number (`moved_us` of `run.issues`).
+
+The seconds of a running run, its log and its tokens change nothing, so a run at work holds no button. The refusal's own sentence is not one
+of these: a second press more than a second after the first gets through. Stop is never held, a tool names its run and is never held, Start in
+the form is not held (its number is typed), and Publish and "Discard for good" keep their rule above. A title or a sentence that wraps into a
+second line moves what stands below it and starts no second: the server does not know where the window breaks a line.
 
 **Values first.** The page sends its values before its parts (`a2ui_view_send_data_first`). A window may draw between two messages; with the
 parts first every button with a check was there but off for a moment, and a press in it was lost. Between
 two messages of a change the old buttons already carry the new values, so a press in that moment can hit the run that has just come to the page:
-stop it, start its issue again, or discard it when it has nothing to publish (its stored patch stays). It cannot publish or discard a patch that
+stop it. It cannot start its issue again or discard it (the second above), and cannot publish or discard a patch that
 could be published: `run.order` asks for that run's open patch page, and for the second after it.
+
+**The card's buttons belong to its run.** They come from a list of one item that carries the run (`/card`), so when the card changes to
+another run the old buttons are gone, with the focus and a held mouse button: a press or a key reaches only the run the button named. While the
+same run stays on the card, the focus stays through its changes of state.
 
 **Row ids.** Every item of a list has an `id`: the issue's number, or the run's id, in "Earlier runs" and in its lists of one button. A window
 that knows ids keeps focus and press with the item, and both are gone with it; one that does not goes by the place.
