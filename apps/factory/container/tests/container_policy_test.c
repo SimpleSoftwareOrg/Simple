@@ -61,6 +61,20 @@ static container_verdict with_extra(const char *text) {
     return check_words(WORDS + 1u);
 }
 
+static container_verdict login_run(const char *network, const char *const *more, uint32_t count) {
+    uint32_t used = 0;
+    for (uint32_t index = 0; index < WORDS; index++) {
+        for (uint32_t each = 0; index == IMAGE_AT && each < count; each++) words[used++] = more[each];
+        words[used++] = strcmp(good[index], "--network=bridge") == 0 ? network : good[index];
+    }
+    return check_words(used);
+}
+
+static container_verdict harvest_on(const char *network, const char *extra) {
+    (void)login_run(network, &extra, 1u);
+    return container_policy_check_harvest(bytes, pack(WORDS + 1u), RUN);
+}
+
 static void t_the_valid_list_passes(ctest_t *test) {
     CHECK_EQ_U64(test, replaced(0, good[0]), CONTAINER_POLICY_OK);
     CHECK_EQ_U64(test, without(CLONE_AT), CONTAINER_POLICY_OK);
@@ -106,10 +120,15 @@ static void t_each_required_flag_is_needed_once(ctest_t *test) {
 
 static void t_only_the_harvest_is_removed_by_docker(ctest_t *test) {
     CHECK_EQ_U64(test, with_extra("--rm"), CONTAINER_POLICY_FORBIDDEN);
-    CHECK_EQ_U64(test, container_policy_check_harvest(bytes, pack(WORDS + 1u), RUN), CONTAINER_POLICY_OK);
+    CHECK_EQ_U64(test, harvest_on(container_offline, "--rm"), CONTAINER_POLICY_OK);
     CHECK_EQ_U64(test, with_extra("--init"), CONTAINER_POLICY_TWICE);
-    memcpy(words, good, sizeof good);
-    CHECK_EQ_U64(test, container_policy_check_harvest(bytes, pack(WORDS), RUN), CONTAINER_POLICY_MISSING);
+    CHECK_EQ_U64(test, harvest_on(container_offline, "--env-file=/srv/factory/agent.env"), CONTAINER_POLICY_MISSING);
+}
+
+static void t_a_harvest_on_a_network_is_refused(ctest_t *test) {
+    CHECK_EQ_U64(test, harvest_on("--network=bridge", "--rm"), CONTAINER_POLICY_FORBIDDEN);
+    CHECK_EQ_U64(test, harvest_on("--network=host", "--rm"), CONTAINER_POLICY_FORBIDDEN);
+    CHECK_EQ_U64(test, harvest_on("--read-only", "--rm"), CONTAINER_POLICY_TWICE);
 }
 
 static void t_clone_mounts_outside_the_table_are_refused(ctest_t *test) {
@@ -143,15 +162,6 @@ static void t_other_mounts_outside_the_table_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, with_extra("--volume=/srv/factory/secrets/model.key:/run/factory/model.key"), CONTAINER_POLICY_MOUNT);
     CHECK_EQ_U64(test, with_extra("--volume=/home/agent/model.key:/run/factory/model.key:ro"), CONTAINER_POLICY_MOUNT);
     CHECK_EQ_U64(test, with_extra("--volume=/srv/factory/secrets/model.key:/run/factory/other.key:ro"), CONTAINER_POLICY_MOUNT);
-}
-
-static container_verdict login_run(const char *network, const char *const *more, uint32_t count) {
-    uint32_t used = 0;
-    for (uint32_t index = 0; index < WORDS; index++) {
-        for (uint32_t each = 0; index == IMAGE_AT && each < count; each++) words[used++] = more[each];
-        words[used++] = strcmp(good[index], "--network=bridge") == 0 ? network : good[index];
-    }
-    return check_words(used);
 }
 
 static void t_a_login_is_mounted_read_only_and_only_offline(ctest_t *test) {
@@ -226,6 +236,7 @@ CTEST_SUITE("container_policy",
             {"the_dangerous_flags_are_refused", t_the_dangerous_flags_are_refused},
             {"each_required_flag_is_needed_once", t_each_required_flag_is_needed_once},
             {"only_the_harvest_is_removed_by_docker", t_only_the_harvest_is_removed_by_docker},
+            {"a_harvest_on_a_network_is_refused", t_a_harvest_on_a_network_is_refused},
             {"clone_mounts_outside_the_table_are_refused", t_clone_mounts_outside_the_table_are_refused},
             {"other_mounts_outside_the_table_are_refused", t_other_mounts_outside_the_table_are_refused},
             {"a_login_is_mounted_read_only_and_only_offline", t_a_login_is_mounted_read_only_and_only_offline},

@@ -244,6 +244,18 @@ check "a moved submodule is harvested" 0 "$(status inside "$tag" factory-harvest
 check "a moved submodule is in the patch" 1 "$(grep -c '^diff --git a/gate b/gate$' "$work/out")"
 check "still no program ran" "" "$(cat "$work/cache/ran" 2> /dev/null || true)"
 
+cp "$work/out" "$work/patch"
+inside "$tag" bash -euc '
+  cd /work/repo
+  mv .git/objects /cache/lent
+  mkdir -p .git/objects/info .git/objects/pack
+  echo /cache/lent > .git/objects/info/alternates'
+check "a clone that borrows its objects is harvested" 0 "$(status inside "$tag" factory-harvest)"
+check "the patch is the same with borrowed objects" "$(sha256sum < "$work/patch")" "$(sha256sum < "$work/out")"
+inside "$tag" bash -euc 'cd /work/repo; mv /cache/lent /cache/away'
+check "objects that are not in the box: refused, nothing is fetched" 70 "$(status inside "$tag" factory-harvest)"
+inside "$tag" bash -euc 'cd /work/repo; rm -r .git/objects; mv /cache/away .git/objects'
+
 inside "$tag" bash -euc 'cd /work/repo; mv .git/index .git/kept; ln -s /dev/zero .git/index'
 check "an index that links to /dev/zero is refused" 70 "$(status inside "$tag" factory-harvest)"
 inside "$tag" bash -euc 'cd /work/repo; rm .git/index; mkfifo .git/index'

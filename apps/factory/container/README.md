@@ -73,7 +73,7 @@ rendered argument vector against it, and `container_run_list` refuses every list
 | Kind | Rows |
 |---|---|
 | required, exactly once | `--init`, `--name=…`, `--memory=…`, `--cpus=…`, `--pids-limit=…`, and the guards: `--user=1000:1000`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824`, `--env=HOME=/tmp/home` |
-| the network, exactly one | `--network=bridge`; `--network=none` when agy's login is mounted, and only then |
+| the network, exactly one | `--network=bridge`; `--network=none` for every harvest and when agy's login is mounted, and only then |
 | the harvest only | `--rm`, exactly once; refused for a run |
 | allowed | `--env-file=…` once, `--volume=…` for the places below |
 | never | `--privileged`, `--pid=`, `--network=` (any other), `--net=`, `--device`, `--cap-add`, `--cap-drop=` (any other), `--security-opt=` (any other), `--mount`, `--volumes-from`, `--ipc=`, `--userns=`, `--uts=`, `--cgroupns=`, `--group-add`, `--user=` (any other), `--env=` (any other), `--tmpfs=` (any other), `--runtime=`, `-v`, `-u`, `-e` |
@@ -108,8 +108,8 @@ A mount source is refused when:
 
 So no host root, no home directory and no container runtime socket can be mounted.
 
-**The network** is docker's default bridge for OpenCode, stated in the list; nothing else limits its traffic yet. agy has no network: it reaches
-listed requests only, through `apps/factory/out`.
+**The network** is docker's default bridge for a run of OpenCode, stated in the list; nothing else limits its traffic yet. agy has no network: it reaches
+listed requests only, through `apps/factory/out`. The harvest of either engine has none: a copy of a login that an agent left behind has no way out there.
 The harness's own tools (web search, web fetch, MCP, plugins) are denied in the image's `opencode.json`.
 
 **The root file system** is read-only. `/tmp` is a 1 GiB tmpfs, counted in the container's memory, and `HOME` is

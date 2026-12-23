@@ -57,7 +57,7 @@ static bool take_list(const container_spec *run, harvest_rows *rows) {
     spec.mounts = rows->mounts;
     spec.prefix = rows->prefix;
     spec.env_file = NULL;
-    spec.offline = false;
+    spec.offline = true;
     spec.command = harvest_command;
     spec.command_count = 1u;
     spec.memory_bytes = (uint64_t)HARVEST_ROWS_MEMORY_MIB * HARVEST_ROWS_MIB;

@@ -248,11 +248,15 @@ static bool image_word(policy_text word) {
     return false;
 }
 
+static bool sealed(const policy_seen *seen) {
+    return seen->harvest || used_for(seen, CONTAINER_LOGIN) > 0u;
+}
+
 static bool needed(const policy_seen *seen, uint32_t rule) {
     uint8_t need = container_rules[rule].need;
     if (need == CONTAINER_HARVEST) return seen->harvest;
-    if (need == CONTAINER_ONLINE) return used_for(seen, CONTAINER_LOGIN) == 0u;
-    if (need == CONTAINER_OFFLINE) return used_for(seen, CONTAINER_LOGIN) > 0u;
+    if (need == CONTAINER_ONLINE) return !sealed(seen);
+    if (need == CONTAINER_OFFLINE) return sealed(seen);
     return need == CONTAINER_REQUIRED;
 }
 
