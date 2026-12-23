@@ -172,6 +172,8 @@ void posting_route_note(posting_route_setup *setup, const posting_route_applied 
 uint8_t posting_route_marks(const posting_route_setup *setup, const posting_route_counts *now, posting_route_pictures pictures);
 bool posting_route_read_ids(const posting_route_ids_input *input, posting_route_ids *dest);
 
+bool posting_route_take_ids(posting_route_table *table, const posting_route_ids *ids);
+bool posting_route_take_story(posting_route_table *table, uint16_t route_id, uint8_t channel, uint8_t story);
 bool posting_route_take_form(posting_route_table *table, const posting_route_form *form);
 bool posting_route_form_of(const posting_route_table *table, uint16_t route_id, uint8_t channel, posting_route_form *dest);
 bool posting_route_form_for(const posting_route_table *table, const posting_route_subject *subject,

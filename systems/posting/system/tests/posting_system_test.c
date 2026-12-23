@@ -125,7 +125,7 @@ static void t_posting_system_declares_editorial_channels_and_assist(ctest_t *tes
     CHECK_EQ_U64(test, POSTING_ASSIST_SLOT, 4);
     CHECK_EQ_U64(test, posting_system.subsystem_count, 3);
     CHECK_EQ_STR(test, posting_system.subsystems[0].name, "editorial");
-    CHECK_EQ_U64(test, posting_system.subsystems[0].instance_count, 17);
+    CHECK_EQ_U64(test, posting_system.subsystems[0].instance_count, 18);
     CHECK_EQ_STR(test, posting_system.subsystems[1].name, "channels");
     CHECK_EQ_U64(test, posting_system.subsystems[1].instance_count, 14);
     CHECK_EQ_STR(test, posting_system.subsystems[2].name, "assist");
@@ -273,7 +273,7 @@ static void t_old_log_replays_to_same_state(ctest_t *test) {
     static posts_state posts_before;
     static publications_book pubs_before;
     static posting_alerts_state alerts_before;
-    static posting_view_state view_before;
+    static posting_facts_state view_before;
     CHECK(test, posting_bench_open(&bench, EVWIRE_STRICT, &wire_report));
     CHECK_EQ_I64(test, call_draft(1, 1, 1, "Old log draft"), EVSTEP_DONE);
     CHECK_EQ_I64(test, call_approve(1, 1, 2, 9), EVSTEP_DONE);

@@ -15,6 +15,8 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/alert_lines:alert_lines",
         "//systems/posting/editorial/alert_words:alert_words",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posting_groups:posting_groups",

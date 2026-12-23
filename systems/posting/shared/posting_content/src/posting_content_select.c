@@ -66,11 +66,11 @@ static void fill_pub_header(const posting_content_state *state, const posting_co
 static const posting_content_post *fill_post_section(const posting_content_state *state,
                                                       const posting_content_pub *pub,
                                                       posting_content_view *dest) {
-    uint32_t post_slot = pc_find_post(state, pub->post_id);
+    uint32_t post_slot = posting_book_find_revision(state->posts, pub->post_id, pub->revision);
     const posting_content_post *post;
     const posting_content_event *item = NULL;
     uint32_t event_slot;
-    if (post_slot == PC_NO_SLOT || state->posts[post_slot].revision != pub->revision) return NULL;
+    if (post_slot == PC_NO_SLOT) return NULL;
     post = &state->posts[post_slot];
     event_slot = pc_find_event(state, post->event_id);
     if (event_slot != PC_NO_SLOT) item = &state->events[event_slot];
@@ -117,25 +117,17 @@ bool posting_content_channel_of(const posting_content_state *state, uint8_t chan
     return dest->has_desc != 0 || dest->has_set != 0;
 }
 
-static void count_tables(const posting_content_state *state, posting_content_counts *counts) {
-    for (uint32_t idx = 0; idx < POSTING_CONTENT_POSTS_CAP; idx++) {
-        if (state->posts[idx].used != 0) counts->posts_used++;
-    }
-    for (uint32_t idx = 0; idx < POSTING_CONTENT_PUBS_CAP; idx++) {
-        if (state->pubs[idx].used == 0) continue;
-        counts->pubs_used++;
-        if (state->pubs[idx].is_final != 0) counts->pubs_final++;
-    }
-    for (uint32_t idx = 0; idx < POSTING_CONTENT_EVENTS_CAP; idx++) {
-        if (state->events[idx].used != 0) counts->events_used++;
-    }
-}
-
 posting_content_counts posting_content_counts_of(const posting_content_state *state) {
-    posting_content_counts counts;
-    memset(&counts, 0, sizeof counts);
+    posting_content_counts counts = {0};
+    posting_book_counts rows;
     if (state == NULL) return counts;
-    count_tables(state, &counts);
+    rows = posting_book_count(state->posts, state->pubs);
+    counts.posts_used = rows.posts_used;
+    counts.pubs_used = rows.pubs_used;
+    counts.pubs_final = rows.pubs_final;
+    for (uint32_t idx = 0; idx < POSTING_CONTENT_EVENTS_CAP; idx++) {
+        if (state->events[idx].used != 0) counts.events_used++;
+    }
     counts.posts_dropped = state->posts_dropped;
     counts.pubs_dropped = state->pubs_dropped;
     counts.events_dropped = state->events_dropped;

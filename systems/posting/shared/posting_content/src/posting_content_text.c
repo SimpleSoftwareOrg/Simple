@@ -19,8 +19,3 @@ bool pc_valid_lang(const char lang[EDITORIAL_LANG_BYTES]) {
     memcpy(&second, lang + 1, 1);
     return first >= 'a' && first <= 'z' && second >= 'a' && second <= 'z';
 }
-
-bool pc_url_matches_base(const posting_content_state *state, const char *url, size_t url_len) {
-    if (state == NULL) return false;
-    return posting_pictures_under_base(posting_content_image_base(state), (core_str_t){.ptr = url, .len = url_len});
-}

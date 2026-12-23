@@ -15,4 +15,4 @@ events; `posting_ask` chooses the time (`posting_ask/README.md`, "When a post go
 A moment whose local time is not known is printed as `due_utc <seconds>`.
 
 `tests/posting_when_test.c` and `tests/posting_when_fuzz.c` cover reading; every sentence is pinned in
-`posting_ask/tests/posting_ask_when_words_test.c`.
+`schedule/tests/schedule_choice_words_test.c`.

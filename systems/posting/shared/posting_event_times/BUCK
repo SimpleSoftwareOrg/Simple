@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "posting_event_times",
     srcs = [
+        "src/posting_event_seats.c",
         "src/posting_event_times.c",
         "src/posting_event_times_claim.c",
     ],

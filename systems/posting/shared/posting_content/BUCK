@@ -26,6 +26,7 @@ c_library(
     deps = [
         "//lib/mod/clock/catalog:catalog",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_event_texts:posting_event_texts",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [
@@ -34,6 +35,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_event_times:posting_event_times",
         "//systems/posting/shared/posting_pictures:posting_pictures",
         "//systems/posting/shared/posting_roles:posting_roles",

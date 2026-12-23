@@ -41,6 +41,31 @@ static void t_answer_words_of_a_period_line(ctest_t *test) {
     CHECK_EQ_STR(test, words_line("too short"), "");
 }
 
+static const char *words_item(uint16_t start, const answer_words_item *item, uint16_t *used) {
+    static char tail[EDITORIAL_POSTING_TAIL_MAX];
+    memset(tail, 0, sizeof tail);
+    *used = start;
+    answer_words_put_item(tail, used, item);
+    tail[sizeof tail - 1u] = '\0';
+    return tail + start;
+}
+
+static void t_answer_words_put_what_the_line_reader_reads(ctest_t *test) {
+    static const uint8_t POST[EDITORIAL_ID_BYTES] = {6};
+    answer_words_item item = {.post_id = POST};
+    uint16_t used = 0;
+    CHECK_EQ_STR(test, words_item(0, &item, &used), "06000000000000000000000000000000 1 0\n");
+    CHECK_EQ_U64(test, used, 37);
+    item = (answer_words_item){.post_id = POST, .reason = POSTING_REASON_DESK_UNTYPEABLE, .count = 1200u, .field = "title"};
+    CHECK_EQ_STR(test, words_item(0, &item, &used), "06000000000000000000000000000000 0 50 1200 title\n");
+    item = (answer_words_item){.post_id = POST, .reason = POSTING_REASON_TOO_FEW_PICTURES, .count = 0u, .least = 1u};
+    CHECK_EQ_STR(test, words_item(0, &item, &used) + 32, " 0 53 0 1\n");
+    item = (answer_words_item){.post_id = POST, .reason = 7u};
+    CHECK_EQ_STR(test, words_item(0, &item, &used) + 32, " 0 7\n");
+    CHECK_EQ_STR(test, words_item(EDITORIAL_POSTING_TAIL_MAX - 63u, &item, &used), "");
+    CHECK_EQ_U64(test, used, EDITORIAL_POSTING_TAIL_MAX - 63u);
+}
+
 static void t_answer_words_of_a_single_answer(ctest_t *test) {
     editorial_posting_answered answer = {.post_id = {5}, .revision = 3, .count = 2, .action = POSTING_TOOL_REJECT,
                                          .period_from_utc = 1800007200};
@@ -119,6 +144,7 @@ static void t_answer_words_count_the_later_drafts(ctest_t *test) {
 }
 
 CTEST_SUITE("answer_words",
+            {"put_what_the_line_reader_reads", t_answer_words_put_what_the_line_reader_reads},
             {"find_the_approved_lines", t_answer_words_find_the_approved_lines},
             {"of_a_period_line", t_answer_words_of_a_period_line},
             {"of_a_single_answer", t_answer_words_of_a_single_answer},

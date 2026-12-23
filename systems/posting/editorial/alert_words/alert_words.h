@@ -31,6 +31,17 @@ enum {
     POSTING_ALERT_REASON_EVENT_HIDDEN = 13
 };
 
+enum {
+    POSTING_ALERT_SEVERITY_INFO = 1,
+    POSTING_ALERT_SEVERITY_PERSON = 2
+};
+
+enum {
+    POSTING_ALERT_CLOSES_WITH_POST = 1,
+    POSTING_ALERT_CLOSES_WITH_PUB = 2,
+    POSTING_ALERT_CLOSES_WITH_CHANNEL = 4
+};
+
 enum { POSTING_ALERT_DESK_STOP_MAX = 11 };
 
 enum {
@@ -46,6 +57,8 @@ typedef struct posting_alert_action {
 } posting_alert_action;
 
 const char *posting_alerts_kind_name(uint8_t kind);
+uint8_t posting_alerts_severity(uint8_t kind);
+bool posting_alerts_closes_with(uint8_t kind, uint8_t ended);
 uint8_t posting_alerts_stop_kind(uint8_t kind);
 const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason);
 const char *posting_alerts_advice(uint8_t kind);

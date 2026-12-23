@@ -117,22 +117,30 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
   site id zero or outside 1..65535, non-zero reserved byte) are ignored and increment `unapplied`.
 - Unknown event kinds are ignored and increment `unapplied`.
 
+## A new kind
+
+1. Its number in `../alert_words/alert_words.h` and one row in `KINDS`.
+2. One file `src/posting_alerts_<kind>.c` with the fold that raises it.
+3. If the event is new here: one thunk and one row in `src/posting_alerts_glue.c`.
+
 ## Files
 
 | File | Content |
 |---|---|
-| `posting_alerts.h` | kinds, severities, records, state, module descriptor, selectors, reason and action words |
+| `posting_alerts.h` | the module descriptor and the public fold; includes the headers of the three helpers below |
+| `../alert_book` | records, state, raise, close, link, drop policy, counts, readers |
 | `src/posting_alerts_glue.c` | selector and fold table, slot list |
-| `src/posting_alerts_core.c` | raise, close, link, drop policy, counts |
-| `../alert_words` | kind numbers and names, plain reason words, resolving actions |
-| `src/posting_alerts_lines.c` | the times and the action of one alert as text, into a `posting_lines` buffer |
-| `src/posting_alerts_needs.c` | the desk stops that wait for a person, oldest first |
-| `src/posting_alerts_on.c` | event dispatch and public fold |
-| `src/posting_alerts_fold_editorial.c` | editorial event folds |
-| `src/posting_alerts_missed.c` | posts that missed their time, the start of Simple, the limit, the switches |
+| `../alert_words` | one row per kind: name, reason, action, severity, what closes it, advice |
+| `../alert_lines` | the times and the action of one alert as text, into a `posting_lines` buffer |
+| `src/posting_alerts_on.c` | the public fold for tests, over the table of the glue |
+| `src/posting_alerts_fold_editorial.c` | folds of posts and publications |
+| `src/posting_alerts_attention.c` | a live post that needs attention |
+| `src/posting_alerts_plan.c` | a planned post that lost its approval or was refused |
+| `src/posting_alerts_week.c` | a weekly batch that went out incomplete, and its row text |
+| `src/posting_alerts_missed.c` | posts that missed their time, the start of Simple, the limit |
 | `src/posting_alerts_fold_channels.c` | channel event folds |
 | `src/posting_alerts_fold_assist.c` | manual and desk job folds |
-| `src/posting_alerts_site.c` | desk site map, desk-stop subject, and clear fold |
+| `src/posting_alerts_site.c` | desk site map and clear fold |
 | `tests/posting_alerts_raise_test.c` | layout, every raising event, repeat, invalid stored event |
 | `tests/posting_alerts_missed_test.c` | posts that missed their time: reasons, limit, closing, switches |
 | `tests/posting_alerts_lost_test.c` | planned posts that lost their approval: opening, closing, a burst of 512 |

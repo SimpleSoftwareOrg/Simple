@@ -1,0 +1,51 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_SCHEDULE_SCHEDULE_CHOICE_H
+#define SYSTEMS_POSTING_EDITORIAL_SCHEDULE_SCHEDULE_CHOICE_H
+
+#include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/posting_when/posting_when.h"
+#include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/schedule/schedule.h"
+
+typedef struct schedule_choice_facts {
+    const rules_state *rules;
+    const posts_state *posts;
+    const publications_book *pubs;
+    const schedule_state *schedule;
+    rules_state *room;
+} schedule_choice_facts;
+
+typedef struct schedule_choice_wish {
+    const posts_entry *entry;
+    int64_t now_us;
+    core_str_t local;
+    uint8_t form;
+    uint8_t reserved[7];
+} schedule_choice_wish;
+
+typedef struct schedule_choice_span {
+    int64_t now_utc;
+    int64_t start_utc;
+    int32_t first_day;
+    int32_t last_day;
+    uint8_t channel;
+    uint8_t reserved[7];
+} schedule_choice_span;
+
+typedef struct schedule_choice_clock {
+    int32_t day;
+    uint8_t hour;
+    uint8_t minute;
+    uint8_t reserved[2];
+} schedule_choice_clock;
+
+bool schedule_choice_book_days(const schedule_choice_facts *facts, const posts_entry *entry,
+                                const schedule_choice_span *span);
+uint8_t schedule_choice_day_refusal(const rules_state *room, uint8_t channel, int32_t local_day);
+bool schedule_choice_nearest(const rules_state *room, const schedule_choice_span *span,
+                              const schedule_choice_clock *wish, int64_t *out_utc);
+posting_when_moment schedule_choice_moment(const rules_state *rules, int64_t utc);
+void schedule_choice_make(const schedule_choice_facts *facts, const schedule_choice_wish *ask,
+                             posting_when_answer *answer);
+
+#endif

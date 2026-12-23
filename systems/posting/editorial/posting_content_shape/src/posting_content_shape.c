@@ -94,9 +94,13 @@ static void fill_limits(const posting_content_post *post, const posting_content_
     add_variants(post, limits);
 }
 
+static bool shaped_url_fits(const posting_content_state *state, const post_image_choice *image) {
+    return posting_pictures_under_base(posting_content_image_base(state), (core_str_t){.ptr = image->url, .len = image->url_len});
+}
+
 static void filter_shaped_urls(const posting_content_state *state, post_image_choice *images, uint8_t count) {
     for (uint8_t idx = 0; idx < count; idx++) {
-        if (!pc_url_matches_base(state, images[idx].url, images[idx].url_len)) {
+        if (!shaped_url_fits(state, &images[idx])) {
             memset(images[idx].url, 0, sizeof images[idx].url);
             images[idx].url_len = 0;
         }

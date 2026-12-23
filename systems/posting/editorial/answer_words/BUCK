@@ -4,11 +4,13 @@ c_library(
     name = "answer_words",
     srcs = [
         "src/answer_words.c",
+        "src/answer_words_item.c",
         "src/answer_words_post.c",
     ],
     headers = ["answer_words.h"],
     deps = [
         "//systems/posting/editorial/posting_fields:posting_fields",
+        "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/posting_words:posting_words",
     ],
     exported_deps = [

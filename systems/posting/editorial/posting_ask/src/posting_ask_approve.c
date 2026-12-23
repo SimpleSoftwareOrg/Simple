@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
 static uint8_t check_rules_for_post(const posting_ask_run *run, const posts_entry *entry) {
@@ -156,67 +157,21 @@ void posting_ask_do_approve(const posting_ask_run *run) {
     finish_single_approve(run, &pair);
 }
 
-static void put_batch_byte(char *dst, uint16_t *used, char value) {
-    size_t next = (size_t)*used + 1u;
-    dst[*used] = value;
-    (void)posting_values_narrow_u16(next, used);
-}
-
-static void put_batch_digit(char *dst, uint16_t *used, uint32_t digit) {
-    static const char digits[10] = "0123456789";
-    if (digit < 10u) put_batch_byte(dst, used, digits[digit]);
-}
-
-static void put_batch_u32(char *dst, uint16_t *used, uint32_t value) {
-    char temp[10];
-    size_t count = 0u;
-    if (value == 0u) { put_batch_byte(dst, used, '0'); return; }
-    while (value > 0u && count < sizeof temp) {
-        temp[count] = "0123456789"[value % 10u];
-        count += 1u;
-        value /= 10u;
-    }
-    while (count > 0u) { count -= 1u; put_batch_byte(dst, used, temp[count]); }
-}
-
-static void append_batch_desk_info(char *dst, uint16_t *used, const posting_desk_json_result *res) {
-    const char *field = res->first_field != NULL ? res->first_field : "unknown";
-    size_t flen = strlen(field);
-    if ((size_t)*used + flen + 14u > EDITORIAL_POSTING_TAIL_MAX) return;
-    put_batch_byte(dst, used, ' ');
-    put_batch_u32(dst, used, res->untypeable_count);
-    put_batch_byte(dst, used, ' ');
-    for (size_t idx = 0u; idx < flen; idx++) put_batch_byte(dst, used, field[idx]);
-}
-
-static void append_batch_pictures(const posting_ask_run *run, char *dst, uint16_t *used,
-                                  const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    const posts_entry *entry = posts_find(run->facts.posts, post_id);
-    uint8_t least = 0u;
-    if (entry == NULL || !posting_ask_pictures_missing(&run->facts, entry, &least)) return;
-    put_batch_byte(dst, used, ' ');
-    put_batch_u32(dst, used, entry->image_count);
-    put_batch_byte(dst, used, ' ');
-    put_batch_u32(dst, used, least);
-}
-
 static void append_batch_line(const posting_ask_run *run, posting_ask_batch_counts *counts,
                               const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason) {
-    char *dst = run->scratch->answer_tail;
-    uint16_t used = counts->tail_used;
-    size_t next_used = (size_t)used + 32u;
-    if ((size_t)used + 64u > EDITORIAL_POSTING_TAIL_MAX) return;
-    posting_fields_format_hex(post_id, EDITORIAL_ID_BYTES, dst + used);
-    if (!posting_values_narrow_u16(next_used, &used)) return;
-    put_batch_byte(dst, &used, ' ');
-    put_batch_byte(dst, &used, reason == POSTING_REASON_OK ? '1' : '0');
-    put_batch_byte(dst, &used, ' ');
-    if (reason >= 10u) put_batch_digit(dst, &used, reason / 10u);
-    put_batch_digit(dst, &used, reason % 10u);
-    if (reason == POSTING_REASON_DESK_UNTYPEABLE) append_batch_desk_info(dst, &used, &run->scratch->desk_result);
-    if (reason == POSTING_REASON_TOO_FEW_PICTURES) append_batch_pictures(run, dst, &used, post_id);
-    put_batch_byte(dst, &used, '\n');
-    counts->tail_used = used;
+    const posting_desk_json_result *desk = &run->scratch->desk_result;
+    const posts_entry *entry = posts_find(run->facts.posts, post_id);
+    answer_words_item item = {.post_id = post_id, .reason = reason};
+    uint8_t least = 0u;
+    if (reason == POSTING_REASON_DESK_UNTYPEABLE) {
+        item.count = desk->untypeable_count;
+        item.field = desk->first_field != NULL ? desk->first_field : "unknown";
+    }
+    if (reason == POSTING_REASON_TOO_FEW_PICTURES && entry != NULL && posting_ask_pictures_missing(&run->facts, entry, &least)) {
+        item.count = entry->image_count;
+        item.least = least;
+    }
+    answer_words_put_item(run->scratch->answer_tail, &counts->tail_used, &item);
 }
 
 static uint32_t count_unlisted_in_period(const posting_ask_run *run, int64_t from_utc, int64_t to_utc, size_t count) {

@@ -46,3 +46,6 @@ service accepts. `posting_route_outgoing(table, channel, picture, &address)` tur
   The Viber request is refused with `CONTENT_MISSING` before any call. Viber needs a finished `.jpg` or `.jpeg`.
 
 `posting_route_prefix_changes(table, channel)` counts up only when the prefix really becomes another one.
+
+`posting_route_take_ids` and `posting_route_take_story` keep the ids and the feed-post-or-story choice of a route, or of a whole
+channel when `route_id` is 0. A route above 64 or a channel outside 1..16 is refused and nothing changes.

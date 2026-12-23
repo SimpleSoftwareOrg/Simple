@@ -80,6 +80,23 @@ Handler scratch holds `schedule_tick_result` via `ev_scratch`.
 - After a restart (re-folding the log from empty state), any `pub_id` already present as `editorial.pub_due` in the
   log never fires again, even if `editorial.pub_due` is folded before `editorial.post_scheduled`.
 
+## Which time a post gets
+
+`schedule_choice_make` (`schedule_choice.h`) accepts a time from now up to and including the event's start, on a day that is not quiet and has
+room. Refusals (`POSTING_WHEN_*` of `posting_when`): unreadable `at`; no known time, zone or rhythm; an hour that does not
+exist or comes twice on a clock-change day (both choices named as `due_utc`, earlier first); a time that is over or after the
+start; a quiet day; a full day; no time left in the rhythm; more than 256 posts (`RULES_SCHEDULED_MAX`) between today and the
+event's day. A refusal also gives the nearest time that works, at the rhythm's hour or, without a rhythm, the asked hour.
+
+`rules_state` knows only slots set by hand. `src/schedule_days.c` copies it into the caller's room and adds, for the days from
+today to the event's day, the channel's scheduled posts and its publications, and the same event's posts on other channels for
+the channel order. The post itself, failed publications and posts that missed their time do not count. A scheduled post and
+its publication have the same key and count once.
+
+Its tests are `tests/schedule_choice_local_test.c`, `..._rhythm_test.c`, `..._full_test.c`, `..._words_test.c` and
+`..._fuzz.c`: the chosen time, both clock changes, the daily limit, every sentence, and that an accepted time is never past
+or after the start.
+
 ## Limits and failure cases
 
 - Posts capacity: `SCHEDULE_POSTS_CAP` is 2,048 (`EDITORIAL_REJECTED_FULL`).

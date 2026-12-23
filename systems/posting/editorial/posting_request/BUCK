@@ -14,6 +14,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/view/args:args",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posting_when:posting_when",
     ],
     visibility = ["PUBLIC"],
 )
@@ -21,6 +22,12 @@ c_library(
 c_test(
     name = "posting_request_test",
     srcs = ["tests/posting_request_test.c"],
+    deps = [":posting_request"],
+)
+
+c_test(
+    name = "posting_request_read_test",
+    srcs = ["tests/posting_request_read_test.c"],
     deps = [":posting_request"],
 )
 

@@ -10,6 +10,16 @@
 #include "systems/posting/editorial/draft_form/draft_form.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 
+typedef struct answer_words_item {
+    const uint8_t *post_id;
+    const char *field;
+    uint32_t count;
+    uint8_t least;
+    uint8_t reason;
+    uint8_t reserved[2];
+} answer_words_item;
+
+void answer_words_put_item(char dst[EDITORIAL_POSTING_TAIL_MAX], uint16_t *tail_used, const answer_words_item *item);
 uint32_t answer_words_approved(ev_bytes tail, uint8_t *post_ids);
 void answer_words_period_head(posting_view_buf *buf, const editorial_posting_answered *answer);
 void answer_words_period_line(posting_view_buf *buf, const unsigned char *line, size_t len);

@@ -11,6 +11,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_approval/posting_button.h"
+#include "systems/posting/shared/posting_book/posting_book.h"
 #include "systems/posting/shared/posting_event_times/posting_event_times.h"
 #include "systems/posting/shared/posting_pictures/posting_pictures.h"
 #include "systems/posting/shared/posting_roles/posting_roles.h"
@@ -18,8 +19,8 @@
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum {
-    POSTING_CONTENT_POSTS_CAP = 128,
-    POSTING_CONTENT_PUBS_CAP = 128,
+    POSTING_CONTENT_POSTS_CAP = POSTING_BOOK_POSTS,
+    POSTING_CONTENT_PUBS_CAP = POSTING_BOOK_PUBS,
     POSTING_CONTENT_EVENTS_CAP = 64,
     POSTING_CONTENT_ROUTES_CAP = EDITORIAL_ROUTES_MAX,
     POSTING_CONTENT_CHANNELS_CAP = EDITORIAL_CHANNELS_MAX,
@@ -52,55 +53,8 @@ typedef struct posting_content_channel {
     uint8_t reserved[4];
 } posting_content_channel;
 
-typedef struct posting_content_post {
-    uint8_t post_id[EDITORIAL_ID_BYTES];
-    uint8_t event_id[EDITORIAL_ID_BYTES];
-    uint8_t approved_hash[EDITORIAL_HASH_BYTES];
-    uint64_t order;
-    uint64_t final_order;
-    int64_t event_start_utc;
-    uint32_t revision;
-    uint16_t text_bytes;
-    uint8_t channel;
-    uint8_t brand;
-    uint8_t kind;
-    uint8_t image_count;
-    char lang[EDITORIAL_LANG_BYTES];
-    uint8_t state;
-    uint8_t has_approval;
-    uint8_t used;
-    uint8_t lost_why;
-    char images[EDITORIAL_IMAGES_BYTES];
-    char text[EDITORIAL_TEXT_MAX];
-    posting_content_button approved_button;
-    uint8_t approval_form;
-    uint8_t button_known;
-    uint8_t is_live;
-    uint8_t older_live;
-    uint8_t missed;
-    uint8_t earlier_why;
-    uint8_t live_picture;
-    posting_route_setup setup;
-} posting_content_post;
-
-typedef struct posting_content_pub {
-    uint8_t pub_id[EDITORIAL_ID_BYTES];
-    uint8_t post_id[EDITORIAL_ID_BYTES];
-    int64_t due_utc;
-    uint64_t order;
-    uint64_t final_order;
-    uint32_t revision;
-    uint16_t remote_id_bytes;
-    uint8_t channel;
-    uint8_t mode;
-    uint8_t state;
-    uint8_t retryable;
-    uint8_t is_final;
-    uint8_t used;
-    uint8_t has_picture;
-    uint8_t reserved[3];
-    char remote_id[EDITORIAL_REMOTE_ID_MAX];
-} posting_content_pub;
+typedef posting_book_post posting_content_post;
+typedef posting_book_pub posting_content_pub;
 
 typedef struct posting_content_event {
     uint8_t event_id[CALENDAR_ID_BYTES];

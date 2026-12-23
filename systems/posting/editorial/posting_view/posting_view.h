@@ -8,8 +8,8 @@
 #include "systems/posting/editorial/draft_form/draft_form.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
-#include "systems/inbox/mail/catalog/mail_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/publications/publications.h"
 
@@ -22,18 +22,6 @@ enum {
     POSTING_VIEW_SHAPE_LINE = 1,
     POSTING_VIEW_KEY_TEXT = 1
 };
-
-typedef struct posting_view_state {
-    mail_waiting_for_posting summary;
-} posting_view_state;
-
-typedef struct posting_view_order {
-    int64_t post_rank[POSTS_CAP];
-    int64_t pub_rank[PUBLICATIONS_CAP];
-    int64_t alert_rank[POSTING_ALERTS_CAP];
-    uint8_t post_missed[POSTS_CAP];
-    uint8_t pub_waits[PUBLICATIONS_CAP];
-} posting_view_order;
 
 typedef struct posting_view_scratch {
     unsigned char list_buf[POSTING_VIEW_LIST_CAP];
@@ -48,7 +36,6 @@ typedef struct posting_view_scratch {
     draft_form_room fresh;
 } posting_view_scratch;
 
-_Static_assert(sizeof(posting_view_state) == 16, "posting_view_state is 16 bytes");
 _Static_assert(POSTING_VIEW_LIST_CAP == 65480, "list blob fits one io.blob_part event");
 _Static_assert(POSTING_VIEW_INLINE_MAX == 16, "inline row cap is 16");
 _Static_assert(POSTING_VIEW_REPLY_MAX == 4096, "inline reply cap is 4096 bytes");

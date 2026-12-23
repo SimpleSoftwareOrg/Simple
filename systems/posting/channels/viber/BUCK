@@ -38,6 +38,7 @@ c_library(
         "src/viber_glue_2.c",
         "src/viber_parse_body.c",
         "src/viber_parse_on.c",
+        "src/viber_parse_status.c",
     ],
     headers = [
         "src/viber_glue.h",

@@ -126,8 +126,29 @@ static void t_ids_are_read_whole_or_not_at_all(ctest_t *test) {
     CHECK(test, !route_read(&ids, 1, "01234567890123456789012345678901234567890123456789012345678901234"));
 }
 
+static void t_ids_and_story_go_to_their_slot_or_nowhere(ctest_t *test) {
+    static posting_route_table table;
+    posting_route_ids ids = {.present = 1, .count = 1, .channel = 16, .route_id = 64};
+    CHECK(test, posting_route_take_ids(&table, &ids));
+    CHECK_EQ_U64(test, table.route_slot_ids[63].channel, 16);
+    ids.route_id = 0;
+    CHECK(test, posting_route_take_ids(&table, &ids));
+    CHECK_EQ_U64(test, table.channel_route_ids[15].present, 1);
+    ids.route_id = 65;
+    CHECK(test, !posting_route_take_ids(&table, &ids));
+    ids = (posting_route_ids){.channel = 17};
+    CHECK(test, !posting_route_take_ids(&table, &ids));
+    CHECK(test, posting_route_take_story(&table, 64, 1, 1));
+    CHECK(test, posting_route_take_story(&table, 0, 16, 0));
+    CHECK_EQ_U64(test, table.route_story[63], 2);
+    CHECK_EQ_U64(test, table.channel_story[15], 1);
+    CHECK(test, !posting_route_take_story(&table, 0, 0, 1));
+    CHECK(test, !posting_route_take_story(&table, 1, 1, 2));
+}
+
 CTEST_SUITE("posting_route",
             {"a_rule_matches_only_what_it_names", t_a_rule_matches_only_what_it_names},
             {"the_first_route_with_ids_names_the_place", t_the_first_route_with_ids_names_the_place},
             {"a_route_says_story_or_post_before_its_channel", t_a_route_says_story_or_post_before_its_channel},
-            {"ids_are_read_whole_or_not_at_all", t_ids_are_read_whole_or_not_at_all})
+            {"ids_are_read_whole_or_not_at_all", t_ids_are_read_whole_or_not_at_all},
+            {"ids_and_story_go_to_their_slot_or_nowhere", t_ids_and_story_go_to_their_slot_or_nowhere})

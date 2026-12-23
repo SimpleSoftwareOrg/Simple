@@ -5,6 +5,17 @@
 #include "systems/posting/shared/posting_content/src/posting_content_glue.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 
+_Static_assert(POSTING_BOOK_ID_BYTES == EDITORIAL_ID_BYTES, "a row holds a whole id");
+_Static_assert(POSTING_BOOK_HASH_BYTES == EDITORIAL_HASH_BYTES, "a row holds a whole hash");
+_Static_assert(POSTING_BOOK_LANG_BYTES == EDITORIAL_LANG_BYTES, "a row holds a whole language");
+_Static_assert(POSTING_BOOK_IMAGES_BYTES == EDITORIAL_IMAGES_BYTES, "a row holds every picture name");
+_Static_assert(POSTING_BOOK_TEXT_MAX == EDITORIAL_TEXT_MAX, "a row holds the longest text");
+_Static_assert(POSTING_BOOK_REMOTE_ID_MAX == EDITORIAL_REMOTE_ID_MAX, "a row holds the longest number");
+_Static_assert(POSTING_BOOK_POST_STALE == EDITORIAL_POST_STALE_STATE, "the book knows a stale post");
+_Static_assert(POSTING_BOOK_POST_REJECTED == EDITORIAL_POST_REJECTED_STATE, "the book knows a rejected post");
+_Static_assert(POSTING_BOOK_POST_WITHDRAWN == EDITORIAL_POST_WITHDRAWN_STATE, "the book knows a withdrawn post");
+_Static_assert(POSTING_BOOK_PUB_FAILED == EDITORIAL_PUB_FAILED_STATE, "the book knows a failed send");
+
 void pc_bump_unapplied(posting_content_state *state) {
     if (state->unapplied < UINT32_MAX) state->unapplied++;
 }
@@ -14,85 +25,26 @@ uint64_t pc_take_order(posting_content_state *state) {
     return state->next_order;
 }
 
-static bool post_is_pinned(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    for (uint32_t idx = 0; idx < POSTING_CONTENT_PUBS_CAP; idx++) {
-        const posting_content_pub *pub = &state->pubs[idx];
-        if (pub->used != 0 && pub->is_final == 0 && memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
 uint32_t pc_find_post(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    for (uint32_t idx = 0; idx < POSTING_CONTENT_POSTS_CAP; idx++) {
-        if (state->posts[idx].used != 0 && memcmp(state->posts[idx].post_id, post_id, EDITORIAL_ID_BYTES) == 0) return idx;
-    }
-    return PC_NO_SLOT;
-}
-
-static uint32_t find_evict_post(const posting_content_state *state, bool inactive_only) {
-    uint32_t best = PC_NO_SLOT;
-    uint64_t best_order = UINT64_MAX;
-    for (uint32_t idx = 0; idx < POSTING_CONTENT_POSTS_CAP; idx++) {
-        const posting_content_post *post = &state->posts[idx];
-        bool inactive = post->state == EDITORIAL_POST_STALE_STATE ||
-                        post->state == EDITORIAL_POST_REJECTED_STATE ||
-                        post->state == EDITORIAL_POST_WITHDRAWN_STATE;
-        if (post->used == 0 || (inactive_only && !inactive)) continue;
-        if (post_is_pinned(state, post->post_id)) continue;
-        if (post->order < best_order) {
-            best_order = post->order;
-            best = idx;
-        }
-    }
-    return best;
+    uint32_t slot = posting_book_find_post(state->posts, post_id);
+    return slot < POSTING_CONTENT_POSTS_CAP ? slot : PC_NO_SLOT;
 }
 
 uint32_t pc_alloc_post(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    uint32_t slot = pc_find_post(state, post_id);
-    if (slot != PC_NO_SLOT) return slot;
-    for (uint32_t idx = 0; idx < POSTING_CONTENT_POSTS_CAP; idx++) {
-        if (state->posts[idx].used == 0) return idx;
-    }
-    slot = find_evict_post(state, true);
-    if (slot == PC_NO_SLOT) slot = find_evict_post(state, false);
-    if (slot != PC_NO_SLOT) return slot;
+    uint32_t slot = posting_book_place_post(state->posts, state->pubs, post_id);
+    if (slot < POSTING_CONTENT_POSTS_CAP) return slot;
     if (state->posts_dropped < UINT32_MAX) state->posts_dropped++;
     return PC_NO_SLOT;
 }
 
 uint32_t pc_find_pub(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
-    for (uint32_t idx = 0; idx < POSTING_CONTENT_PUBS_CAP; idx++) {
-        if (state->pubs[idx].used != 0 && memcmp(state->pubs[idx].pub_id, pub_id, EDITORIAL_ID_BYTES) == 0) return idx;
-    }
-    return PC_NO_SLOT;
-}
-
-static uint32_t find_evict_pub(const posting_content_state *state, bool failed_only) {
-    uint32_t best = PC_NO_SLOT;
-    uint64_t best_order = UINT64_MAX;
-    for (uint32_t idx = 0; idx < POSTING_CONTENT_PUBS_CAP; idx++) {
-        const posting_content_pub *pub = &state->pubs[idx];
-        if (pub->used == 0 || pub->is_final == 0) continue;
-        if (failed_only && pub->state != EDITORIAL_PUB_FAILED_STATE) continue;
-        if (pub->final_order < best_order) {
-            best_order = pub->final_order;
-            best = idx;
-        }
-    }
-    return best;
+    uint32_t slot = posting_book_find_pub(state->pubs, pub_id);
+    return slot < POSTING_CONTENT_PUBS_CAP ? slot : PC_NO_SLOT;
 }
 
 uint32_t pc_alloc_pub(posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
-    uint32_t slot = pc_find_pub(state, pub_id);
-    if (slot != PC_NO_SLOT) return slot;
-    for (uint32_t idx = 0; idx < POSTING_CONTENT_PUBS_CAP; idx++) {
-        if (state->pubs[idx].used == 0) return idx;
-    }
-    slot = find_evict_pub(state, true);
-    if (slot == PC_NO_SLOT) slot = find_evict_pub(state, false);
-    if (slot != PC_NO_SLOT) return slot;
+    uint32_t slot = posting_book_place_pub(state->pubs, pub_id);
+    if (slot < POSTING_CONTENT_PUBS_CAP) return slot;
     if (state->pubs_dropped < UINT32_MAX) state->pubs_dropped++;
     return PC_NO_SLOT;
 }
@@ -105,27 +57,9 @@ static bool draft_valid(const editorial_post_drafted *event, ev_bytes tail) {
     return pc_all_zero(event->reserved, sizeof event->reserved);
 }
 
-static void start_revision(posting_content_post *post, const editorial_post_drafted *event) {
-    posting_content_button approved = post->approved_button;
-    uint8_t known = post->button_known;
-    uint8_t earlier_why = post->earlier_why;
-    posting_route_setup setup = post->setup;
-    uint8_t older_live = post->older_live != 0 ? post->older_live : post->is_live;
-    uint8_t live_picture = post->live_picture;
-    bool same = post->used != 0 && memcmp(post->post_id, event->post_id, EDITORIAL_ID_BYTES) == 0;
-    memset(post, 0, sizeof *post);
-    if (!same) return;
-    post->older_live = older_live;
-    post->earlier_why = earlier_why;
-    post->live_picture = live_picture;
-    post->approved_button = approved;
-    post->button_known = known;
-    post->setup = setup;
-}
-
 static void fill_post_fields(posting_content_post *post, const editorial_post_drafted *event,
                              ev_bytes tail, uint64_t order) {
-    start_revision(post, event);
+    posting_book_start_revision(post, event->post_id);
     post->event_start_utc = event->event_start_utc;
     memcpy(post->post_id, event->post_id, EDITORIAL_ID_BYTES);
     memcpy(post->event_id, event->event_id, EDITORIAL_ID_BYTES);
@@ -156,8 +90,8 @@ void posting_content_book_on_draft(void *raw, const ev_head *head, const editori
 
 static void mark_post_inactive(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                uint32_t revision, uint8_t new_state) {
-    uint32_t slot = pc_find_post(state, post_id);
-    if (slot == PC_NO_SLOT || state->posts[slot].revision != revision) return;
+    uint32_t slot = posting_book_find_revision(state->posts, post_id, revision);
+    if (slot == PC_NO_SLOT) return;
     pc_drop_approval(state, slot);
     state->posts[slot].state = new_state;
     state->posts[slot].final_order = pc_take_order(state);
@@ -175,8 +109,8 @@ void posting_content_book_on_appr(void *raw, const ev_head *head, const editoria
     uint32_t slot;
     (void)head;
     if (event->revision == 0 || event->person == 0) { pc_bump_unapplied(state); return; }
-    slot = pc_find_post(state, event->post_id);
-    if (slot == PC_NO_SLOT || state->posts[slot].revision != event->revision) return;
+    slot = posting_book_find_revision(state->posts, event->post_id, event->revision);
+    if (slot == PC_NO_SLOT) return;
     pc_take_approval(state, slot, event->content_hash);
 }
 
@@ -185,8 +119,8 @@ void posting_content_book_on_sched(void *raw, const ev_head *head, const editori
     uint32_t slot;
     (void)head;
     if (!pc_all_zero(event->reserved, sizeof event->reserved)) { pc_bump_unapplied(state); return; }
-    slot = pc_find_post(state, event->post_id);
-    if (slot == PC_NO_SLOT || state->posts[slot].revision != event->revision) return;
+    slot = posting_book_find_revision(state->posts, event->post_id, event->revision);
+    if (slot == PC_NO_SLOT) return;
     state->posts[slot].state = EDITORIAL_POST_SCHEDULED_STATE;
     state->posts[slot].missed = 0;
 }
@@ -219,16 +153,14 @@ void posting_content_book_on_wdr(void *raw, const ev_head *head, const editorial
         return;
     }
     mark_post_inactive(state, event->post_id, event->revision, EDITORIAL_POST_WITHDRAWN_STATE);
-    slot = pc_find_post(state, event->post_id);
+    slot = posting_book_find_revision(state->posts, event->post_id, event->revision);
     if (event->reason != EDITORIAL_WITHDRAW_PERSON || slot == PC_NO_SLOT) return;
-    if (state->posts[slot].revision != event->revision) return;
     end_live(state, &state->posts[slot]);
 }
 
 static uint8_t sends_picture(const posting_content_state *state, const editorial_pub_due *event) {
-    uint32_t slot = pc_find_post(state, event->post_id);
-    if (slot == PC_NO_SLOT || state->posts[slot].revision != event->revision) return 0;
-    return state->posts[slot].image_count > 0 ? 1 : 0;
+    uint32_t slot = posting_book_find_revision(state->posts, event->post_id, event->revision);
+    return slot != PC_NO_SLOT && state->posts[slot].image_count > 0 ? 1 : 0;
 }
 
 static void fill_pub_due(posting_content_pub *pub, const editorial_pub_due *event, uint64_t order) {
@@ -275,14 +207,6 @@ static bool pub_live_valid(const editorial_pub_live *event, ev_bytes tail) {
     return sum == tail.len && pc_all_zero(event->reserved, sizeof event->reserved);
 }
 
-static void mark_post_live(posting_content_state *state, const posting_content_pub *pub) {
-    uint32_t slot = pc_find_post(state, pub->post_id);
-    if (slot == PC_NO_SLOT) return;
-    state->posts[slot].live_picture = pub->has_picture;
-    if (pub->revision >= state->posts[slot].revision) state->posts[slot].is_live = 1;
-    else if (state->posts[slot].older_live == 0) state->posts[slot].older_live = 1;
-}
-
 void posting_content_book_on_plive(void *raw, const ev_head *head, const editorial_pub_live *event,
                                    ev_bytes tail) {
     posting_content_state *state = raw;
@@ -294,13 +218,10 @@ void posting_content_book_on_plive(void *raw, const ev_head *head, const editori
     if (slot == PC_NO_SLOT) return;
     pub = &state->pubs[slot];
     pub->state = EDITORIAL_PUB_LIVE_STATE;
-    mark_post_live(state, pub);
+    posting_book_note_live(state->posts, pub);
     pub->is_final = 1;
     pub->final_order = pc_take_order(state);
-    if (event->remote_id_bytes > 0 && tail.bytes != NULL) {
-        memcpy(pub->remote_id, tail.bytes, event->remote_id_bytes);
-        pub->remote_id_bytes = event->remote_id_bytes;
-    }
+    if (event->remote_id_bytes > 0 && tail.bytes != NULL) posting_book_set_number(pub, tail.bytes, event->remote_id_bytes);
 }
 
 void posting_content_book_on_pfail(void *raw, const ev_head *head, const editorial_pub_failed *event,

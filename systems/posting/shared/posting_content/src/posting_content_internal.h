@@ -20,7 +20,6 @@ enum {
 void pc_bump_unapplied(posting_content_state *state);
 uint64_t pc_take_order(posting_content_state *state);
 bool pc_all_zero(const void *bytes, size_t count);
-bool pc_url_matches_base(const posting_content_state *state, const char *url, size_t url_len);
 bool pc_valid_lang(const char lang[EDITORIAL_LANG_BYTES]);
 void pc_check_approval(const posting_content_state *state, const posting_content_post *post,
                        posting_content_approval *dest);

@@ -5,6 +5,7 @@
 #include "lib/rt/evcontract/evsource.h"
 #include "systems/posting/shared/posting_content/src/posting_content_glue.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
+#include "systems/posting/shared/posting_event_texts/posting_event_texts.h"
 
 uint32_t pc_find_event(const posting_content_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]) {
     for (uint32_t idx = 0; idx < POSTING_CONTENT_EVENTS_CAP; idx++) {
@@ -85,74 +86,49 @@ void posting_content_book_on_eslug(void *raw, const ev_head *head, const calenda
     if (dest != NULL) pc_store_short_text(dest->slug, &dest->slug_len, event, tail);
 }
 
-static bool content_sum_ok(const calendar_event_content_set *event, uint32_t tail_len) {
-    uint32_t sum = (uint32_t)event->djs_bytes + event->description_en_bytes + event->description_bg_bytes +
-                   event->short_description_en_bytes + event->short_description_bg_bytes +
-                   event->dress_code_bytes + event->dress_code_bg_bytes;
-    uint32_t mask = CALENDAR_CONTENT_CUT_MASK;
-    if (event->djs_bytes > CALENDAR_DJS_MAX || event->description_en_bytes > CALENDAR_DESCRIPTION_EN_MAX ||
-        event->description_bg_bytes > CALENDAR_DESCRIPTION_BG_MAX) {
-        return false;
-    }
-    if (event->short_description_en_bytes > CALENDAR_SHORT_DESCRIPTION_EN_MAX ||
-        event->short_description_bg_bytes > CALENDAR_SHORT_DESCRIPTION_BG_MAX ||
-        event->dress_code_bytes > CALENDAR_DRESS_CODE_MAX ||
-        event->dress_code_bg_bytes > CALENDAR_DRESS_CODE_BG_MAX) {
-        return false;
-    }
-    if (((uint32_t)event->cut_fields & ~mask) != 0u) return false;
-    return sum == tail_len && pc_all_zero(event->reserved, sizeof event->reserved);
+_Static_assert(sizeof(calendar_event_content_set) == sizeof(posting_event_texts_head), "the texts keep the calendar's head");
+_Static_assert(offsetof(calendar_event_content_set, djs_bytes) == offsetof(posting_event_texts_head, bytes), "seven lengths follow the id");
+_Static_assert(offsetof(calendar_event_content_set, cut_fields) == offsetof(posting_event_texts_head, cut_fields), "then the cut texts");
+_Static_assert(POSTING_EVENT_TEXTS_CUT_MASK == CALENDAR_CONTENT_CUT_MASK, "one bit for each text");
+
+typedef struct pc_text_rooms {
+    posting_event_texts_room room[POSTING_EVENT_TEXTS_COUNT];
+} pc_text_rooms;
+
+static pc_text_rooms text_rooms_of(posting_content_event *dest) {
+    return (pc_text_rooms){.room = {{dest->djs, sizeof dest->djs},
+                                    {dest->description_en, sizeof dest->description_en},
+                                    {dest->description_bg, sizeof dest->description_bg},
+                                    {dest->short_description_en, sizeof dest->short_description_en},
+                                    {dest->short_description_bg, sizeof dest->short_description_bg},
+                                    {dest->dress_code, sizeof dest->dress_code},
+                                    {dest->dress_code_bg, sizeof dest->dress_code_bg}}};
 }
 
-typedef struct pc_copy_cursor {
-    const unsigned char *src;
-    uint32_t offset;
-} pc_copy_cursor;
-
-static void copy_part(char *dst, size_t cap, pc_copy_cursor *cursor, uint16_t len) {
-    memset(dst, 0, cap);
-    if (len > 0 && cursor->src != NULL) memcpy(dst, cursor->src + cursor->offset, len);
-    cursor->offset += len;
-}
-
-static void copy_content_lens(posting_content_event *dest, const calendar_event_content_set *event) {
-    dest->djs_bytes = event->djs_bytes;
-    dest->description_en_bytes = event->description_en_bytes;
-    dest->description_bg_bytes = event->description_bg_bytes;
-    dest->short_description_en_bytes = event->short_description_en_bytes;
-    dest->short_description_bg_bytes = event->short_description_bg_bytes;
-    dest->dress_code_bytes = event->dress_code_bytes;
-    dest->dress_code_bg_bytes = event->dress_code_bg_bytes;
-    dest->cut_fields = event->cut_fields;
-    dest->has_content = 1;
-}
-
-static void copy_content_parts(posting_content_event *dest, const calendar_event_content_set *event,
-                               const unsigned char *bytes) {
-    pc_copy_cursor cursor = {.src = bytes, .offset = 0};
-    copy_part(dest->djs, sizeof dest->djs, &cursor, event->djs_bytes);
-    copy_part(dest->description_en, sizeof dest->description_en, &cursor, event->description_en_bytes);
-    copy_part(dest->description_bg, sizeof dest->description_bg, &cursor, event->description_bg_bytes);
-    copy_part(dest->short_description_en, sizeof dest->short_description_en, &cursor,
-              event->short_description_en_bytes);
-    copy_part(dest->short_description_bg, sizeof dest->short_description_bg, &cursor,
-              event->short_description_bg_bytes);
-    copy_part(dest->dress_code, sizeof dest->dress_code, &cursor, event->dress_code_bytes);
-    copy_part(dest->dress_code_bg, sizeof dest->dress_code_bg, &cursor, event->dress_code_bg_bytes);
-    copy_content_lens(dest, event);
+static void put_texts(posting_content_event *dest, const posting_event_texts_head *head, const unsigned char *bytes) {
+    pc_text_rooms rooms = text_rooms_of(dest);
+    posting_event_texts_put(head, rooms.room, bytes);
+    dest->djs_bytes = head->bytes[0];
+    dest->description_en_bytes = head->bytes[1];
+    dest->description_bg_bytes = head->bytes[2];
+    dest->short_description_en_bytes = head->bytes[3];
+    dest->short_description_bg_bytes = head->bytes[4];
+    dest->dress_code_bytes = head->bytes[5];
+    dest->dress_code_bg_bytes = head->bytes[6];
+    dest->cut_fields = head->cut_fields;
 }
 
 void posting_content_book_on_ebody(void *raw, const ev_head *head, const calendar_event_content_set *event,
                                    ev_bytes tail) {
     posting_content_state *state = raw;
+    posting_event_texts_head texts = posting_event_texts_head_of(event);
+    pc_text_rooms rooms = text_rooms_of(&state->events[0]);
     posting_content_event *dest;
-    if (pc_all_zero(event->event_id, CALENDAR_ID_BYTES) || !content_sum_ok(event, tail.len)) {
-        pc_bump_unapplied(state);
-        return;
-    }
+    if (!posting_event_texts_valid(&texts, rooms.room, tail.len)) { pc_bump_unapplied(state); return; }
     dest = reset_or_get_event(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_CONTENT});
     if (dest == NULL) return;
-    copy_content_parts(dest, event, tail.bytes);
+    put_texts(dest, &texts, tail.bytes);
+    dest->has_content = 1;
 }
 
 static bool tickets_valid(const calendar_event_tickets_set *event, ev_bytes tail) {
@@ -194,7 +170,7 @@ void posting_content_book_on_eimg(void *raw, const ev_head *head, const calendar
 }
 
 static void pc_forget_texts(posting_content_event *dest, const posting_event_times *times) {
-    static const calendar_event_content_set nothing = {.djs_bytes = 0};
+    static const posting_event_texts_head nothing = {.cut_fields = 0};
     if (!posting_event_times_holds(times, dest->event_id, POSTING_EVENT_NAME)) {
         memset(dest->name, 0, sizeof dest->name);
         dest->name_len = 0;
@@ -205,7 +181,7 @@ static void pc_forget_texts(posting_content_event *dest, const posting_event_tim
         dest->slug_len = 0;
     }
     if (posting_event_times_holds(times, dest->event_id, POSTING_EVENT_CONTENT)) return;
-    copy_content_parts(dest, &nothing, NULL);
+    put_texts(dest, &nothing, NULL);
     dest->has_content = 0;
 }
 

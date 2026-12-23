@@ -77,7 +77,7 @@ const chan_watch_book *posting_bench_watch(const posting_bench *bench);
 const desk_jobs_state *posting_bench_desk(const posting_bench *bench);
 const manual_state *posting_bench_manual(const posting_bench *bench);
 const posting_alerts_state *posting_bench_alerts(const posting_bench *bench);
-const posting_view_state *posting_bench_view_messages(const posting_bench *bench);
+const posting_facts_state *posting_bench_view_messages(const posting_bench *bench);
 
 typedef struct posting_bench_call {
     int64_t due_utc;
