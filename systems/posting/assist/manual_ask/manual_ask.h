@@ -59,7 +59,8 @@ typedef struct manual_ask_approver {
 typedef struct manual_ask_site {
     uint8_t len;
     uint8_t used;
-    uint8_t reserved[6];
+    uint16_t title_max_chars;
+    uint32_t text_max_chars;
     char name[MANUAL_ASK_SITE_NAME_MAX];
 } manual_ask_site;
 

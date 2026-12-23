@@ -698,7 +698,7 @@ case listed
  \\u000a- desk_lease_set (posting_desk_lease_set): Set the desk job lease length in minutes (1 to 120). Arguments: lease_minutes (required).
  \\u000a- playbook_set (posting_playbook_set): Bind a channel to a named playbook and its SHA-256 hash. Arguments: channel (required), name (required), playbook_hash (required).
  \\u000a- manual_list (posting_manual_list): List waiting manual posting packs oldest first without post text. Arguments: offset, limit.
- \\u000a- manual_pack (posting_manual_pack): Show one manual pack with text by blob reference, images, checklist and due time. Arguments: pub_id (required).
+ \\u000a- manual_pack (posting_manual_pack): Show one manual pack with its text, character limits, images, checklist and due time. Arguments: pub_id (required).
  \\u000a- manual_posted (posting_manual_posted): Record the live HTTPS address of a manually posted publication. Arguments: pub_id (required), url (required), checklist_checked.
  \\u000a- manual_skip (posting_manual_skip): Close a waiting manual pack without posting, with a reason code. Arguments: pub_id (required), close_reason (required).
  \\u000a- desk_blob (posting_desk_blob): Fetch the approved text blob of the desk job held under a live lease. Arguments: job_id (required), lease_seq (required), hash (required).

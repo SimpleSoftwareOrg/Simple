@@ -5,14 +5,23 @@
 #include "lib/view/rows/rows.h"
 #include "systems/posting/assist/manual_ask/src/manual_ask_internal.h"
 
+typedef struct manual_ask_answer {
+    core_str_t line;
+    core_str_t post;
+} manual_ask_answer;
+
 static void manual_ask_fill_text_line(rows *builder, const void *subject) {
-    const core_str_t *text = subject;
+    const manual_ask_answer *answer = subject;
     rows_begin(builder, 1u);
-    rows_text(builder, 1u, *text);
+    rows_text(builder, 1u, answer->line);
+    if (answer->post.len == 0u) return;
+    rows_begin(builder, 2u);
+    rows_literal(builder, "\ntext:\n");
+    rows_text(builder, 2u, answer->post);
 }
 
-static void manual_ask_send_rows(ev_out *out, uint64_t conn, core_str_t text, uint8_t is_error) {
-    rows_reply reply = {.fill = manual_ask_fill_text_line, .subject = &text, .is_error = is_error};
+static void manual_ask_send_rows(ev_out *out, uint64_t conn, const manual_ask_answer *answer, uint8_t is_error) {
+    rows_reply reply = {.fill = manual_ask_fill_text_line, .subject = answer, .is_error = is_error};
     call_reply fixed = {0};
     uint32_t bytes = rows_prepare(&reply, conn, &fixed);
     unsigned char *tail = manual_ask_emit_call_reply(out, &fixed, bytes);
@@ -36,8 +45,16 @@ static void manual_ask_emit_audit(const manual_ask_run *run, const manual_ask_au
 
 void manual_ask_reply_text(const manual_ask_run *run, core_str_t text, uint8_t is_error,
                            const manual_ask_audit_spec *audit) {
+    const manual_ask_answer answer = {.line = text};
     manual_ask_emit_audit(run, audit);
-    manual_ask_send_rows(run->out, run->call->ticket.conn, text, is_error);
+    manual_ask_send_rows(run->out, run->call->ticket.conn, &answer, is_error);
+}
+
+void manual_ask_reply_post(const manual_ask_run *run, core_str_t head, core_str_t post,
+                           const manual_ask_audit_spec *audit) {
+    const manual_ask_answer answer = {.line = head, .post = post};
+    manual_ask_emit_audit(run, audit);
+    manual_ask_send_rows(run->out, run->call->ticket.conn, &answer, 0u);
 }
 
 void manual_ask_refuse(const manual_ask_run *run, const uint8_t *pub_id, const char *word,
@@ -57,7 +74,8 @@ void manual_ask_reply_broken(const call_request *call, ev_out *out, uint8_t acti
     entry.outcome = ASSIST_AUDIT_REFUSED;
     entry.reason = MANUAL_ASK_REASON_UNAVAILABLE;
     (void)manual_ask_emit_audited(out, &entry);
-    manual_ask_send_rows(out, call->ticket.conn, core_str_from_cstr("unavailable"), 1u);
+    const manual_ask_answer answer = {.line = core_str_from_cstr("unavailable")};
+    manual_ask_send_rows(out, call->ticket.conn, &answer, 1u);
 }
 
 static bool manual_ask_send_blob_parts(const manual_ask_run *run, const unsigned char *bytes, uint32_t len,
@@ -167,6 +185,10 @@ static void manual_ask_write_pack_head(json_writer_t *writer, const manual_ask_p
     manual_ask_put_hex(writer, "text_hash", spec->text_hash, ASSIST_HASH_BYTES);
     json_w_key(writer, core_str_from_cstr("text_bytes"));
     json_w_u64(writer, spec->text_bytes);
+    json_w_key(writer, core_str_from_cstr("title_max_chars"));
+    json_w_u64(writer, spec->title_max_chars);
+    json_w_key(writer, core_str_from_cstr("text_max_chars"));
+    json_w_u64(writer, spec->text_max_chars);
 }
 
 bool manual_ask_build_pack_json(char *buf, size_t cap, const manual_ask_pack_json *spec, core_str_t *out) {

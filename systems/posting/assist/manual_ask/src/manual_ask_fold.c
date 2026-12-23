@@ -94,18 +94,19 @@ void manual_ask_state_on_approver_set(void *raw_state, const ev_head *head,
     manual_ask_apply_approver(state, event->person, event->enabled);
 }
 
-static void manual_ask_store_site(manual_ask_state *state, uint8_t channel, uint8_t name_bytes, ev_bytes tail) {
+static bool manual_ask_store_site(manual_ask_state *state, uint8_t channel, uint8_t name_bytes, ev_bytes tail) {
     manual_ask_site *site;
-    if (channel == 0u || channel > ASSIST_CHANNELS_MAX) { manual_ask_bump_unapplied(state); return; }
+    if (channel == 0u || channel > ASSIST_CHANNELS_MAX) { manual_ask_bump_unapplied(state); return false; }
     if (name_bytes == 0u || name_bytes > MANUAL_ASK_SITE_NAME_MAX || tail.len != name_bytes || tail.bytes == NULL) {
         manual_ask_bump_unapplied(state);
-        return;
+        return false;
     }
     site = &state->sites[channel - 1u];
-    memset(site, 0, sizeof *site);
+    memset(site->name, 0, sizeof site->name);
     site->len = name_bytes;
     site->used = 1u;
     memcpy(site->name, tail.bytes, name_bytes);
+    return true;
 }
 
 void manual_ask_state_on_chan_set(void *raw_state, const ev_head *head,
@@ -113,7 +114,7 @@ void manual_ask_state_on_chan_set(void *raw_state, const ev_head *head,
     manual_ask_state *state = raw_state;
     (void)head;
     if (state == NULL || event == NULL) return;
-    manual_ask_store_site(state, event->channel, event->name_bytes, tail);
+    (void)manual_ask_store_site(state, event->channel, event->name_bytes, tail);
 }
 
 void manual_ask_state_on_chan_desc(void *raw_state, const ev_head *head,
@@ -121,7 +122,9 @@ void manual_ask_state_on_chan_desc(void *raw_state, const ev_head *head,
     manual_ask_state *state = raw_state;
     (void)head;
     if (state == NULL || event == NULL) return;
-    manual_ask_store_site(state, event->channel, event->name_bytes, tail);
+    if (!manual_ask_store_site(state, event->channel, event->name_bytes, tail)) return;
+    state->sites[event->channel - 1u].title_max_chars = event->title_max_chars;
+    state->sites[event->channel - 1u].text_max_chars = event->text_max_chars;
 }
 
 static bool manual_ask_audit_valid(const assist_manual_audited *event) {

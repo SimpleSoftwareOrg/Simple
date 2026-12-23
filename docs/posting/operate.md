@@ -696,7 +696,7 @@ When a manual publication becomes due, `assist.manual` emits `assist.manual_open
 and `editorial.pub_waits_person` (`reason = 1`, `manual_posted`).
 Open packs never expire by time alone (cap `64` open packs; history cap `4,096`).
 
-A pack contains formatted text fields (title then body when `title_max_chars > 0`, else body), ordered public `https://`
+`manual_pack` shows the approved text after a `text:` line, the channel's character limits, ordered public `https://`
 image addresses under the configured `image_base`, and closed checklist codes:
 1. `MANUAL_CHECK_TEXT_PASTED` — paste every field without changing meaning.
 2. `MANUAL_CHECK_IMAGES_IN_ORDER` — attach the listed images in order (when at least one image is picked).
