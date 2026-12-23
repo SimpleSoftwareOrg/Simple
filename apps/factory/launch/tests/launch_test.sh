@@ -191,6 +191,13 @@ check "the engine, its login, its way out and its model are handed on" 4 \
   "$(grep -c -E '^FACTORY_(ENGINE=agy|AGY_LOGIN_DIR=.*/login|AGY_OUT_DIR=.*/way|MODEL=gemini-helium-low)$' "$work/dir/credentials")"
 kill -TERM "$runner"
 ended
+printf 429 > "$work/answer"
+agy_case "${agy_ready[@]}" FACTORY_MODEL=gemini-helium-low
+await test -s "$work/factory.pid"
+check "a way out whose count is full still answers: the factory starts" 1 "$(grep -c '^FACTORY_ENGINE=agy$' "$work/dir/credentials")"
+kill -TERM "$runner"
+ended
+printf 403 > "$work/answer"
 for number in 1 2; do
   export STAND_IN_SCAN="$number"
   agy_refused "FACTORY_SCAN_FILE is not a scan that finds agy's tokens" "${agy_ready[@]}"
