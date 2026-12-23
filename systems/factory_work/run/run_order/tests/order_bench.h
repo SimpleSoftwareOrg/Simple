@@ -22,6 +22,7 @@ bool order_bench_rows(const uint8_t *phases, uint32_t count);
 bool order_bench_pulls(const uint32_t *pulls, uint32_t count);
 bool order_bench_opened(uint32_t row, uint32_t parts, uint32_t read);
 bool order_bench_listed(const char *text);
+bool order_bench_cut_off(uint32_t row);
 bool order_bench_titled(const char *title);
 evtest_rc order_bench_step(uint16_t kind, const void *payload, uint32_t len);
 evtest_rc order_bench_ask(const run_asked *asked);

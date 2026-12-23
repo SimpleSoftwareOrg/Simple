@@ -64,6 +64,65 @@ static void t_a_cut_off_run_says_why_it_is_not_published(ctest_t *test) {
                                             " Retry or discard it."));
 }
 
+static run_ledger_row *open_cut_off(uint32_t rows) {
+    run_ledger_row *first = look_kit_open(RUN_PHASE_READY);
+    first->cause = RUN_AGENT_CAUSE_LOST;
+    first->outcome = RUN_AGENT_CRASHED;
+    first->patch_bytes = LOOK_KIT_BYTES;
+    first->patch[0] = 1;
+    look_kit_ledger.used = rows;
+    for (uint32_t index = 1; index < rows; index++) {
+        first[index] = first[0];
+        first[index].run_id = LOOK_KIT_RUN + index;
+    }
+    look_kit_view.run_id = LOOK_KIT_RUN + rows - 1u;
+    return first;
+}
+
+static bool offers(const char *part) {
+    return look_kit_emits() && look_kit_has(part);
+}
+
+static void t_the_card_of_a_cut_off_run_has_no_discard_at_once(ctest_t *test) {
+    (void)open_cut_off(1);
+    CHECK(test, offers("[\"run_show\",\"run_retry\",\"run_drop\"]"));
+    CHECK(test, !look_kit_has("\"run_discard\"]"));
+}
+
+static void t_an_earlier_cut_off_run_is_discarded_from_its_patch(ctest_t *test) {
+    (void)open_cut_off(3);
+    CHECK(test, offers("\"publish\":[],\"drop\":[{\"id\":\"1000\"}],\"discard\":[],"));
+    CHECK(test, !look_kit_has("\"discard\":[{"));
+}
+
+static void t_an_earlier_cut_off_run_is_listed_before_a_failed_one(ctest_t *test) {
+    run_ledger_row *rows = open_cut_off(3);
+    rows[1].phase = RUN_PHASE_FAILED;
+    CHECK(test, offers("\"earlier\":[{\"id\":\"1000\""));
+}
+
+static void t_the_patch_page_of_a_cut_off_run_discards_but_does_not_publish(ctest_t *test) {
+    (void)open_cut_off(1);
+    (void)look_kit_patch(0, 1);
+    CHECK(test, offers("\"run_log_area\",\"patch_end\"]"));
+    CHECK(test, look_kit_has("\"children\":[\"patch_discard\"]"));
+}
+
+static void t_a_refused_discard_does_not_say_publish(ctest_t *test) {
+    const run_ledger_row *row = open_cut_off(1);
+    look_kit_view.verb = RUN_VERB_DISCARD;
+    look_kit_view.answer = RUN_ANSWER_UNREAD;
+    look_kit_view.refused_run = row->run_id;
+    CHECK(test, said(run_screen_say_answer, "Discard was refused: its patch was only just opened, or is not open."
+                                            " Look at it and press again."));
+}
+
 CTEST_SUITE("run_unfinished",
+            {"the_card_of_a_cut_off_run_has_no_discard_at_once", t_the_card_of_a_cut_off_run_has_no_discard_at_once},
+            {"an_earlier_cut_off_run_is_discarded_from_its_patch", t_an_earlier_cut_off_run_is_discarded_from_its_patch},
+            {"an_earlier_cut_off_run_is_listed_before_a_failed_one", t_an_earlier_cut_off_run_is_listed_before_a_failed_one},
+            {"the_patch_page_of_a_cut_off_run_discards_but_does_not_publish",
+             t_the_patch_page_of_a_cut_off_run_discards_but_does_not_publish},
+            {"a_refused_discard_does_not_say_publish", t_a_refused_discard_does_not_say_publish},
             {"a_ready_run_says_that_its_agent_did_not_finish", t_a_ready_run_says_that_its_agent_did_not_finish},
             {"a_cut_off_run_says_why_it_is_not_published", t_a_cut_off_run_says_why_it_is_not_published})

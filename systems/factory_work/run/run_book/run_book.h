@@ -103,6 +103,7 @@ const run_ledger_row *run_ledger_working_newest(const run_ledger_book *book);
 const run_ledger_row *run_ledger_working_on(const run_ledger_book *book, uint32_t issue);
 bool run_ledger_can(const run_ledger_row *row, uint8_t verb);
 bool run_ledger_cut_off(const run_ledger_row *row);
+bool run_ledger_worth_a_look(const run_ledger_row *row);
 bool run_ledger_half_done(const run_ledger_row *row);
 bool run_ledger_freed(const run_ledger_row *row);
 core_str_t run_ledger_title(const run_ledger_row *row, core_str_t list_text);

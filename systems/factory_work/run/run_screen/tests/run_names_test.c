@@ -94,7 +94,7 @@ static void add_issues(const char *pattern) {
 static void add_button(const char *node_id, const char *child) {
     static const char given[] = "\",\"accessibility\":{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"";
     static const char earlier[] = "earlier_";
-    const char *list = strcmp(node_id, "earlier_drop") == 0 ? "publish" : node_id + strlen("earlier_");
+    const char *list = node_id + strlen("earlier_");
     char label[NAME_BYTES];
     char pattern[NAME_BYTES];
     const char *rest = child + strcspn(child, "\"");

@@ -73,7 +73,8 @@ static void open_three(uint8_t verdict) {
 
 static void t_a_patch_that_can_be_published_is_never_discarded_at_once(ctest_t *test) {
     open_three(RUN_PATCH_GOOD);
-    CHECK(test, offers("\"publish\":[{\"id\":\"992\"}],\"discard\":[],") && look_kit_has("\"publish\":[{\"id\":\"990\"}],\"discard\":[],"));
+    CHECK(test, offers("\"publish\":[{\"id\":\"992\"}],\"drop\":[{\"id\":\"992\"}],\"discard\":[],") &&
+                    look_kit_has("\"publish\":[{\"id\":\"990\"}],\"drop\":[{\"id\":\"990\"}],\"discard\":[],"));
     CHECK(test, !look_kit_has("\"discard\":[{") && !look_kit_has("\"run_discard\"]"));
 }
 
@@ -82,10 +83,11 @@ static void t_a_row_keeps_its_place_after_a_discard(ctest_t *test) {
     open_three(RUN_PATCH_EMPTY);
     CHECK(test, offers("\"discard\":[{\"id\":\"992\"}],\"retry\":[{\"id\":\"992\"}]},{\"id\":\"991\",\"t\":\"") && look_kit_has(rest));
     look_kit_ledger.rows[2].phase = RUN_PHASE_DISCARDING;
-    CHECK(test, offers("\"earlier\":[{\"id\":\"992\",\"t\":\"#576 README: name the licence, Discarding\",\"publish\":[],\"discard\":[],\"retry\":[]},"));
+    CHECK(test, offers("\"earlier\":[{\"id\":\"992\",\"t\":\"#576 README: name the licence, Discarding\","
+                       "\"publish\":[],\"drop\":[],\"discard\":[],\"retry\":[]},"));
     CHECK(test, look_kit_has(rest));
     look_kit_ledger.rows[2].phase = RUN_PHASE_DISCARDED;
-    CHECK(test, offers("\"earlier\":[{\"id\":\"992\",\"t\":\"#576 README: name the licence, Discarded\",\"publish\":[],\"discard\":[],"
+    CHECK(test, offers("\"earlier\":[{\"id\":\"992\",\"t\":\"#576 README: name the licence, Discarded\",\"publish\":[],\"drop\":[],\"discard\":[],"
                        "\"retry\":[{\"id\":\"992\"}]},"));
     CHECK(test, look_kit_has(rest));
 }

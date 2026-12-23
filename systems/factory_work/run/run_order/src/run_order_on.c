@@ -43,7 +43,7 @@ static void send_small(ev_out *out, uint8_t verb, uint64_t run_id, uint64_t seq)
 
 static bool needs_look(const run_order_ask *ask, const run_order_choice *choice) {
     if (choice->answer != RUN_ANSWER_TAKEN || ask->source != RUN_SOURCE_SCREEN) return false;
-    return ask->verb == RUN_VERB_PUBLISH || (ask->verb == RUN_VERB_DISCARD && run_ledger_can(choice->row, RUN_VERB_PUBLISH));
+    return ask->verb == RUN_VERB_PUBLISH || (ask->verb == RUN_VERB_DISCARD && run_ledger_worth_a_look(choice->row));
 }
 
 static bool is_still(int64_t moved_us, int64_t now_us) {
@@ -59,7 +59,7 @@ static bool is_unread(const run_view *screen, const run_order_ask *ask, const ru
 
 static bool is_held_back(const run_order_ask *ask, const run_order_choice *choice, bool listed) {
     if (ask->verb == RUN_VERB_RETRY) return true;
-    if (ask->verb == RUN_VERB_DISCARD) return !run_ledger_can(choice->row, RUN_VERB_PUBLISH);
+    if (ask->verb == RUN_VERB_DISCARD) return !run_ledger_worth_a_look(choice->row);
     return listed;
 }
 

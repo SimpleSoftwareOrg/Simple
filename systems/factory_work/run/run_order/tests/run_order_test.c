@@ -232,6 +232,15 @@ static void t_a_run_without_a_patch_to_publish_is_discarded_at_once(ctest_t *tes
     CHECK(test, order_bench_answer(&answer) && answer.answer == RUN_ANSWER_TAKEN);
 }
 
+static void t_a_cut_off_run_is_discarded_only_after_a_look(ctest_t *test) {
+    CHECK(test, order_bench_open());
+    CHECK(test, order_bench_rows(ready, 1u));
+    CHECK(test, order_bench_cut_off(0));
+    CHECK(test, pressed(RUN_VERB_DISCARD, ROW, RUN_ANSWER_UNREAD));
+    CHECK(test, order_bench_opened(0, 2u, 0));
+    CHECK(test, pressed(RUN_VERB_DISCARD, ROW, RUN_ANSWER_TAKEN));
+}
+
 static bool pressed_after(int64_t wait_us, uint8_t verb, uint32_t parts, uint8_t want) {
     bool done;
     if (!order_bench_open() || !order_bench_rows(ready, 1u) || !order_bench_opened(0, parts, parts)) return false;
@@ -330,6 +339,7 @@ CTEST_SUITE("run_order",
             {"a_second_press_on_the_place_of_a_discard_takes_no_other_patch", t_a_second_press_on_the_place_of_a_discard_takes_no_other_patch},
             {"a_run_without_a_patch_to_publish_is_discarded_at_once", t_a_run_without_a_patch_to_publish_is_discarded_at_once},
             {"the_page_publishes_only_what_was_opened", t_the_page_publishes_only_what_was_opened},
+            {"a_cut_off_run_is_discarded_only_after_a_look", t_a_cut_off_run_is_discarded_only_after_a_look},
             {"a_press_right_after_the_page_opened_is_refused", t_a_press_right_after_the_page_opened_is_refused},
             {"the_look_is_asked_only_of_a_press_on_a_patch", t_the_look_is_asked_only_of_a_press_on_a_patch},
             {"the_tool_publishes_without_the_page", t_the_tool_publishes_without_the_page},

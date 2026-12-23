@@ -123,8 +123,12 @@ bool run_ledger_cut_off(const run_ledger_row *row) {
     return row->cause == RUN_AGENT_CAUSE_SIGNAL || exit_of_signal(row);
 }
 
+bool run_ledger_worth_a_look(const run_ledger_row *row) {
+    return row != NULL && patch_ready(row);
+}
+
 bool run_ledger_half_done(const run_ledger_row *row) {
-    return row != NULL && patch_ready(row) && run_ledger_cut_off(row);
+    return run_ledger_worth_a_look(row) && run_ledger_cut_off(row);
 }
 
 static bool publishable(const run_ledger_row *row) {
@@ -178,7 +182,7 @@ bool run_ledger_has_patch(const run_ledger_row *row) {
 }
 
 bool run_ledger_may_follow(const run_ledger_row *row) {
-    return row != NULL && patch_ready(row) && run_ledger_has_patch(row);
+    return run_ledger_worth_a_look(row) && run_ledger_has_patch(row);
 }
 
 const run_ledger_row *run_ledger_follower(const run_ledger_book *book, uint64_t run_id) {

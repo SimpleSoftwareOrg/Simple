@@ -284,7 +284,10 @@ static const char *reason_of(const run_view *screen, const run_ledger_book *ledg
     }
     if (screen->answer != RUN_ANSWER_UNREAD || screen->verb == RUN_VERB_PUBLISH) return run_screen_answers[screen->answer];
     const run_ledger_row *row = run_ledger_find(ledger, screen->refused_run);
-    if (screen->verb == RUN_VERB_DISCARD && row != NULL && run_ledger_can(row, RUN_VERB_PUBLISH)) {
+    if (screen->verb == RUN_VERB_DISCARD && run_ledger_half_done(row)) {
+        return "its patch was only just opened, or is not open. Look at it and press again";
+    }
+    if (screen->verb == RUN_VERB_DISCARD && run_ledger_worth_a_look(row)) {
         return "its patch can still be published and was only just opened, or is not open. Look at it and press again";
     }
     return "the page had just changed. Press again";

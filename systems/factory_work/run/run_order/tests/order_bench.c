@@ -108,6 +108,11 @@ bool order_bench_rows(const uint8_t *phases, uint32_t count) {
     return evtest_kit_preset(&bench_kit, "run.ledger", &bench_book, sizeof bench_book) == EVTEST_OK;
 }
 
+bool order_bench_cut_off(uint32_t row) {
+    bench_book.rows[row].cause = RUN_AGENT_CAUSE_LOST;
+    return evtest_kit_preset(&bench_kit, "run.ledger", &bench_book, sizeof bench_book) == EVTEST_OK;
+}
+
 bool order_bench_titled(const char *title) {
     run_ledger_row *row = &bench_book.rows[0];
     row->title_bytes = strlen(title) & UINT16_MAX;
