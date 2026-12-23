@@ -193,7 +193,7 @@ static void t_desk_ask_report_bad_args_and_fold_validation(ctest_t *test) {
 static char act_long_text[5001];
 
 static void t_desk_ask_claim_refuses_untypeable_and_too_long_without_text(ctest_t *test) {
-    static const char bad_text[] = "MarkerX \xD0\x90\xD0\x91\r";
+    static const char bad_text[] = "MarkerX \xE2\x80\xAE\xE2\x81\xA9\r";
     uint8_t job_id[ASSIST_ID_BYTES], pub_id[ASSIST_ID_BYTES];
     desk_ask_bench_job_spec bad_spec = {.num = 11u, .channel = 7u, .approved = 1u, .due_utc = 1800000100,
                                         .text = bad_text, .playbook_byte = 0xAAu};

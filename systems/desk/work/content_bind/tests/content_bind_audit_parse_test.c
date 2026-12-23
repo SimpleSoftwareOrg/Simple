@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/desk/shared/key_plan/key_plan.h"
 #include "systems/desk/work/content_bind/content_bind.h"
 
 static unsigned char content_bind_audit_parse_scratch[CBIND_JPULL_SCRATCH];
@@ -11,24 +12,127 @@ static void content_bind_audit_parse_text_reject(ctest_t *test, const char *text
                                        sizeof content_bind_audit_parse_scratch, &content_bind_audit_parse_parsed));
 }
 
-static void t_content_bind_audit_parse_ascii_key_table(ctest_t *test) {
-    uint16_t key_code = 0u;
-    bool shift = false;
-    uint32_t accepted = 0u;
-    for (uint32_t code = 0u; code <= 0x7Fu; code++) {
-        bool valid = cbind_ascii_key(code, &key_code, &shift);
-        if (valid) accepted += 1u;
+typedef struct audit_parse_example {
+    const char *text;
+    uint8_t taken;
+} audit_parse_example;
+
+static const audit_parse_example audit_parse_examples[40] = {
+    {"\x61", 1}, {"\x5A", 1}, {"\x30", 1}, {"\x20", 1}, {"\x0A", 0}, {"\x09", 0}, {"\x22", 1}, {"\x5C", 1},
+    {"\x7E", 1}, {"\xC3\xA9", 0}, {"\xD1\x9D", 0}, {"\xD0\x96", 1}, {"\xD1\x8F", 1}, {"\xD1\x89", 1},
+    {"\xD1\x8E", 1}, {"\xE2\x80\x9E", 1}, {"\xE2\x80\x9C", 1}, {"\xE2\x80\x93", 1}, {"\xE2\x82\xAC", 1},
+    {"\xE2\x84\x96", 1}, {"\xE2\x80\xA6", 1}, {"\xF0\x9F\x8E\x89", 0}, {"\xE4\xB8\xAD", 0}, {"\xE2\x80\x8B", 0},
+    {"\xE2\x81\xA0", 0}, {"\xC2\xA0", 0}, {"\xF4\x8F\xBF\xBD", 0}, {"\xE2\x80\xA9", 0}, {"\xE2\x80\xAF", 0},
+    {"\xE2\x81\xA5", 0}, {"\xE2\x81\xAA", 0}, {"\x0D", 0}, {"\x01", 0}, {"\x7F", 0}, {"\xC2\x85", 0},
+    {"\xC2\x9F", 0}, {"\xE2\x80\xAA", 0}, {"\xE2\x80\xAE", 0}, {"\xE2\x81\xA6", 0}, {"\xE2\x81\xA9", 0},
+};
+
+static void t_content_bind_audit_parse_the_40_examples(ctest_t *test) {
+    for (size_t index = 0u; index < 40u; index++) {
+        uint32_t events = 0u;
+        uint32_t bad = 0u;
+        bool taken = cbind_check_text(core_str_from_cstr(audit_parse_examples[index].text), &events, &bad);
+        CHECK_EQ_U64(test, taken ? 1u : 0u, audit_parse_examples[index].taken);
+        CHECK_EQ_U64(test, bad, audit_parse_examples[index].taken == 0u ? 1u : 0u);
+        CHECK(test, (events > 0u) == (audit_parse_examples[index].taken != 0u));
     }
-    CHECK_EQ_U64(test, accepted, 95u);
-    CHECK(test, !cbind_ascii_key((uint32_t)'\n', &key_code, &shift));
-    CHECK(test, !cbind_ascii_key((uint32_t)'\t', &key_code, &shift));
-    accepted = 0u;
-    for (uint32_t code = 0x80u; code <= 0x10FFFFu; code += 0x3FFFu) {
-        if (cbind_ascii_key(code, &key_code, &shift)) accepted += 1u;
+}
+
+static char audit_parse_blob[WORK_CONTENT_TEXT_MAX + 2u];
+
+static uint32_t audit_parse_make_blob(const char *unit, uint32_t copies) {
+    uint32_t used = 1u;
+    size_t length = strlen(unit);
+    audit_parse_blob[0] = '"';
+    for (uint32_t copy = 0u; copy < copies; copy++) {
+        memcpy(audit_parse_blob + used, unit, length);
+        used += (uint32_t)length;
     }
-    CHECK_EQ_U64(test, accepted, 0u);
-    CHECK(test, !cbind_ascii_key((uint32_t)'a', NULL, &shift));
-    CHECK(test, !cbind_ascii_key((uint32_t)'a', &key_code, NULL));
+    audit_parse_blob[used] = '"';
+    return used + 1u;
+}
+
+static bool audit_parse_key(uint32_t blob_len, uint32_t key_index, key_plan_step *step) {
+    cbind_key_query query = {(const unsigned char *)audit_parse_blob, blob_len, key_index,
+                             content_bind_audit_parse_scratch, sizeof content_bind_audit_parse_scratch};
+    return cbind_blob_key_at(&query, &step->key_code, &step->pressed);
+}
+
+static void audit_parse_check_long(ctest_t *test, const char *unit, uint32_t copies) {
+    uint32_t events = 0u;
+    uint32_t bad = 0u;
+    uint32_t blob_len = audit_parse_make_blob(unit, copies);
+    key_plan_step step = {0};
+    CHECK(test, cbind_check_text((core_str_t){audit_parse_blob + 1u, blob_len - 2u}, &events, &bad));
+    CHECK(test, events >= copies * 2u);
+    CHECK(test, events <= (blob_len - 2u) * 4u);
+    CHECK(test, audit_parse_key(blob_len, 0u, &step) && step.pressed == 1u);
+    CHECK(test, audit_parse_key(blob_len, events - 1u, &step) && step.pressed == 0u);
+    CHECK(test, !audit_parse_key(blob_len, events, &step));
+}
+
+static void t_content_bind_audit_parse_long_texts(ctest_t *test) {
+    audit_parse_check_long(test, "\xD0\x96", 4000u);
+    audit_parse_check_long(test, "\xD0\x96\xD1\x8F ", 1000u);
+}
+
+static void t_content_bind_audit_parse_8192_bytes_and_one_more(ctest_t *test) {
+    static cbind_text_parsed parsed;
+    const char *head = "{\"title\":\"";
+    size_t head_len = strlen(head);
+    memcpy(audit_parse_blob, head, head_len);
+    memset(audit_parse_blob + head_len, 'a', WORK_CONTENT_TEXT_MAX - head_len);
+    memcpy(audit_parse_blob + WORK_CONTENT_TEXT_MAX - 2u, "\"}", 2u);
+    CHECK(test, cbind_parse_text_blob((core_str_t){audit_parse_blob, WORK_CONTENT_TEXT_MAX},
+                                      content_bind_audit_parse_scratch, sizeof content_bind_audit_parse_scratch,
+                                      &parsed));
+    memcpy(audit_parse_blob + WORK_CONTENT_TEXT_MAX - 2u, "a\"}", 3u);
+    CHECK(test, !cbind_parse_text_blob((core_str_t){audit_parse_blob, WORK_CONTENT_TEXT_MAX + 1u},
+                                       content_bind_audit_parse_scratch, sizeof content_bind_audit_parse_scratch,
+                                       &parsed));
+}
+
+static bool audit_parse_has_a_key(const char *escaped) {
+    uint32_t blob_len = audit_parse_make_blob(escaped, 1u);
+    key_plan_step step = {0};
+    return audit_parse_key(blob_len, 0u, &step);
+}
+
+static void t_content_bind_audit_parse_no_escape_brings_a_key_in(ctest_t *test) {
+    char escaped[8] = {'\\', 'u', '0', '0', '0', '0', '\0', '\0'};
+    static const char hex[] = "0123456789abcdef";
+    for (uint32_t code = 0u; code <= 0x9Fu; code++) {
+        if (code >= 0x20u && code < 0x7Fu) continue;
+        escaped[4] = hex[code >> 4u];
+        escaped[5] = hex[code & 15u];
+        CHECK(test, !audit_parse_has_a_key(escaped));
+    }
+    CHECK(test, !audit_parse_has_a_key("\\r"));
+    CHECK(test, !audit_parse_has_a_key("\\b"));
+    CHECK(test, !audit_parse_has_a_key("\\f"));
+    CHECK(test, !audit_parse_has_a_key("\\u202e"));
+}
+
+static bool audit_parse_keys_are_the_plan(uint32_t code, uint32_t blob_len) {
+    key_plan_step plan[KEY_PLAN_STEPS_MAX];
+    key_plan_step step = {0};
+    uint32_t count = key_plan_code_point(code, plan);
+    for (uint32_t index = 0u; index < count; index++) {
+        if (!audit_parse_key(blob_len, index, &step)) return false;
+        if (step.key_code != plan[index].key_code || step.pressed != plan[index].pressed) return false;
+    }
+    return !audit_parse_key(blob_len, count, &step);
+}
+
+static void t_content_bind_audit_parse_every_key_is_the_key_plans(ctest_t *test) {
+    for (size_t index = 0u; index < 40u; index++) {
+        uint32_t code = 0u;
+        const char *text = audit_parse_examples[index].text;
+        if (audit_parse_examples[index].taken == 0u || text[0] < ' ') continue;
+        if (text[0] == '"' || text[0] == '\\') continue;
+        CHECK(test, key_plan_decode((const uint8_t *)text, strlen(text), &code) > 0u);
+        CHECK(test, audit_parse_keys_are_the_plan(code, audit_parse_make_blob(text, 1u)));
+    }
 }
 
 static void t_content_bind_audit_parse_check_text_refusals(ctest_t *test) {
@@ -38,7 +142,7 @@ static void t_content_bind_audit_parse_check_text_refusals(ctest_t *test) {
     CHECK(test, !cbind_check_text(core_str_from_cstr("a"), &events, NULL));
     CHECK(test, !cbind_check_text((core_str_t){NULL, 1u}, &events, &bad));
     CHECK(test, !cbind_check_text(core_str_from_cstr("\r"), &events, &bad));
-    CHECK(test, !cbind_check_text(core_str_from_cstr("\xC3\xA9"), &events, &bad));
+    CHECK(test, !cbind_check_text(core_str_from_cstr("\xE2\x80\xAE"), &events, &bad));
     CHECK_EQ_U64(test, bad, 1u);
 }
 
@@ -212,7 +316,11 @@ static void t_content_bind_audit_parse_state_accessors(ctest_t *test) {
 }
 
 CTEST_SUITE("content_bind_audit_parse",
-    {"content_bind_audit_parse_ascii_key_table", t_content_bind_audit_parse_ascii_key_table},
+    {"long_texts", t_content_bind_audit_parse_long_texts},
+            {"8192_bytes_and_one_more", t_content_bind_audit_parse_8192_bytes_and_one_more},
+            {"no_escape_brings_a_key_in", t_content_bind_audit_parse_no_escape_brings_a_key_in},
+            {"every_key_is_the_key_plans", t_content_bind_audit_parse_every_key_is_the_key_plans},
+            {"the_40_examples", t_content_bind_audit_parse_the_40_examples},
     {"content_bind_audit_parse_check_text_refusals", t_content_bind_audit_parse_check_text_refusals},
     {"content_bind_audit_parse_text_blob_arguments", t_content_bind_audit_parse_text_blob_arguments},
     {"content_bind_audit_parse_text_blob_shapes", t_content_bind_audit_parse_text_blob_shapes},

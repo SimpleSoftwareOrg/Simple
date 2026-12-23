@@ -236,7 +236,7 @@ uint32_t desk_app_blob_desk_key(desk_app *app, const desk_app_mon_req *req, uint
     cbind_key_query query = {blob_ptr + req->pos_x, req->pos_y, req->key_index, app->memory->blob_key_scratch, CBIND_JPULL_SCRATCH};
     found = cbind_blob_key_at(&query, out_key, out_pressed);
     memset(app->memory->blob_key_scratch, 0, CBIND_JPULL_SCRATCH);
-    return found ? DESK_APP_ERR_NONE : DESK_APP_ERR_BLOB_KEY;
+    return found && guest_gate_file_key_allowed(*out_key) ? DESK_APP_ERR_NONE : DESK_APP_ERR_BLOB_KEY;
 }
 
 static bool desk_app_build_mon_blob_key(desk_app *app, const desk_app_mon_req *req, guestmon_key *out_key) {
