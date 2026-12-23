@@ -25,6 +25,7 @@ static void walk_keep_what_is_live(void) {
 void walk_approved_as_shown(void) {
     walk_world *world = walk_now();
     world->approved_version = world->shown_version;
+    world->approved_place = world->shown_place;
     world->approved_text = walk_shown_text(world->shown);
     world->is_unapproved = 0;
     world->is_approved_late = walk_clock() >= world->start_utc ? 1 : 0;
@@ -41,11 +42,13 @@ static bool walk_may_be_online(void) {
 bool walk_is_wanted(void) {
     const walk_world *world = walk_now();
     if (world->is_withdrawn != 0 || !walk_may_be_online()) return false;
-    return walk_online() > 0 || (world->draft_text == world->approved_text && world->is_rejected == 0);
+    return walk_online() > 0 || (world->draft_text == world->approved_text && world->is_rejected == 0 && walk_is_approved_for_here());
 }
 
 bool walk_waits_for_approval(void) {
-    return walk_now()->is_unapproved != 0 && walk_may_be_online();
+    const walk_world *world = walk_now();
+    const bool is_for_elsewhere = walk_online() == 0 && world->is_withdrawn == 0 && world->is_rejected == 0 && !walk_is_approved_for_here();
+    return (world->is_unapproved != 0 || is_for_elsewhere) && walk_may_be_online();
 }
 
 bool walk_is_to_go(void) {

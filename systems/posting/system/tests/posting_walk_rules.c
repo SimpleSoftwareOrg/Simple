@@ -11,6 +11,7 @@ typedef struct walk_lists {
     uint32_t count;
     uint32_t looks;
     uint32_t neighbours;
+    uint32_t twins;
 } walk_lists;
 
 static walk_verdict verdict;
@@ -19,6 +20,7 @@ static walk_lists lists;
 static void walk_keep(uint32_t rule, const char *words, const char *more) {
     walk_finding *finding;
     char whole[WALK_WORDS] = "";
+    if (walk_is_excused(rule)) return;
     (void)snprintf(whole, sizeof whole, "%s%.250s", words, more);
     for (uint32_t index = 0; index < verdict.count; index++) {
         if (verdict.found[index].rule == rule && strcmp(verdict.found[index].words, whole) == 0) return;
@@ -78,7 +80,7 @@ static void walk_add_step(const char *name, const char *row, uint8_t is_alert, u
 }
 
 static bool walk_is_an_act(const char *name) {
-    static const char *const ACTS[] = {"approve", "edit", "schedule", "resolve", "withdraw", "reject"};
+    static const char *const ACTS[] = {"approve", "edit", "schedule", "resolve", "withdraw", "reject", "route_ids_set"};
     for (size_t index = 0; index < sizeof ACTS / sizeof ACTS[0]; index++) {
         if (strncmp(name, ACTS[index], strlen(ACTS[index])) == 0) return true;
     }
@@ -107,6 +109,8 @@ static void walk_read_row(const char *line, size_t length, uint8_t is_alert) {
     row[length] = '\0';
     action = strstr(row, " action=");
     if (action != NULL && walk_is_the_neighbour(row)) lists.neighbours += 1u;
+    if (walk_is_of_the_twin(row)) lists.twins += 1u;
+    if (walk_is_of_the_twin(row) || walk_is_of_another_post(row)) return;
     if (action == NULL || walk_is_the_neighbour(row) || walk_says(row, "kind=week_batch_incomplete")) return;
     walk_read_action(row, action + 8, is_alert);
 }
@@ -160,6 +164,30 @@ static const walk_step *walk_first_act(void) {
         if (lists.steps[index].is_alert != 0 && walk_names_an_act(&lists.steps[index])) return &lists.steps[index];
     }
     return NULL;
+}
+
+bool walk_take_named(ctest_t *test, const char *name) {
+    static walk_step step;
+    walk_read_lists(test);
+    for (uint32_t index = 0; index < lists.count; index++) {
+        if (strcmp(lists.steps[index].name, name) != 0) continue;
+        step = lists.steps[index];
+        return walk_take(test, &step);
+    }
+    return false;
+}
+
+bool walk_answers_falsely(ctest_t *test) {
+    static walk_step step;
+    walk_run();
+    if (walk_now()->call.is_open != 0) return false;
+    walk_read_lists(test);
+    for (uint32_t index = 0; index < lists.count; index++) {
+        if (strcmp(lists.steps[index].name, "resolve") != 0) continue;
+        step = lists.steps[index];
+        return walk_lie(test, &step);
+    }
+    return false;
 }
 
 static bool walk_somebody_is_asked(void) {
@@ -339,6 +367,18 @@ bool walk_take_first(ctest_t *test) {
     return walk_take(test, &step);
 }
 
+static bool walk_names_the_place(ctest_t *test, uint16_t tool) {
+    CHECK(test, approval_kit_tool(test, tool, "{}"));
+    return approval_kit_says("action=route_ids_set");
+}
+
+static void walk_judge_no_place(ctest_t *test) {
+    const walk_world *world = walk_now();
+    if (world->place != WALK_PLACE_NONE || world->call.is_open != 0 || walk_online() > 0 || !walk_is_wanted() || walk_answer_is_lost()) return;
+    if (walk_names_the_place(test, POSTING_TOOL_ALERTS) && walk_names_the_place(test, POSTING_TOOL_WAITING)) return;
+    walk_keep(WALK_RULE_LOST_POST, "an approved post has no destination, and a list does not say so", "");
+}
+
 static void walk_judge_the_week(ctest_t *test) {
     const walk_world *world = walk_now();
     const walk_message *message = &world->messages[0];
@@ -356,6 +396,7 @@ const walk_verdict *walk_judge(ctest_t *test, const char *story) {
     verdict.is_played = 1;
     walk_keep_played();
     walk_judge_the_week(test);
+    walk_judge_no_place(test);
     walk_read_lists(test);
     (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
     walk_read_nothing_to_do("show: ");
@@ -368,5 +409,7 @@ const walk_verdict *walk_judge(ctest_t *test, const char *story) {
     walk_read_lists(test);
     walk_judge_every_advice();
     walk_judge_end(test, "at the end");
+    walk_judge_twin(lists.twins > 0);
+    walk_keep_played();
     return &verdict;
 }
