@@ -298,6 +298,19 @@ static void t_marks_tell_when_the_event_overtook_a_send(ctest_t *test) {
     CHECK_EQ_U64(test, marks_told(test), 0u);
 }
 
+static void t_marks_tell_when_a_new_draft_came_before_the_answer(ctest_t *test) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES] = {0};
+    marks_open(test);
+    marks_approve(test, 0u);
+    marks_send(test, 0u, pub_id);
+    marks_go_stale(test, 0u, EDITORIAL_STALE_EVENT_CHANGED);
+    marks_edit(test, 0u);
+    CHECK_EQ_U64(test, marks_told(test), 0u);
+    CHECK_EQ_U64(test, marks_goes_live(test, pub_id), 1u);
+    CHECK_EQ_U64(test, marks_told(test), 1u);
+    CHECK_EQ_U64(test, marks_told(test), 0u);
+}
+
 static void t_marks_stay_quiet_when_nothing_overtook_it(ctest_t *test) {
     uint8_t pub_id[EDITORIAL_ID_BYTES] = {0};
     marks_open(test);
@@ -340,5 +353,6 @@ CTEST_SUITE("drafting_marks",
             {"a_new_edit_is_not_asked_again", t_a_new_edit_is_not_asked_again},
             {"the_changed_facts_stay_with_an_edited_post", t_the_changed_facts_stay_with_an_edited_post},
             {"tell_when_the_event_overtook_a_send", t_marks_tell_when_the_event_overtook_a_send},
+            {"tell_when_a_new_draft_came_before_the_answer", t_marks_tell_when_a_new_draft_came_before_the_answer},
             {"stay_quiet_when_nothing_overtook_it", t_marks_stay_quiet_when_nothing_overtook_it},
             {"tell_every_overtaken_send_over_the_ticks", t_marks_tell_every_overtaken_send_over_the_ticks})

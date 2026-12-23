@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//systems/posting/editorial/sent_place:sent_place",
         "//lib/base/core:core",
+        "//lib/fmt/sha256:sha256",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/failed_words:failed_words",

@@ -139,6 +139,24 @@ static void t_plans_know_what_the_text_online_was_written_from(ctest_t *test) {
 }
 
 
+static void t_plans_keep_the_text_that_was_sent(ctest_t *test) {
+    static const uint8_t pub_id[EDITORIAL_ID_BYTES] = {7};
+    static const uint8_t first[EDITORIAL_HASH_BYTES] = {1, 2, 3, 4};
+    editorial_post_drafted event = {.source_hash = {1, 2, 3, 4}};
+    editorial_post_scheduled planned = {.due_utc = 1800000000};
+    memset(&plans_book, 0, sizeof plans_book);
+    memcpy(event.post_id, plans_id(1), sizeof event.post_id);
+    memcpy(planned.post_id, plans_id(1), sizeof planned.post_id);
+    posting_plans_drafted(&plans_book, &event);
+    posting_plans_scheduled(&plans_book, &planned);
+    posting_plans_went_out(&plans_book, plans_id(1), pub_id);
+    event.source_hash[2] = 9;
+    posting_plans_drafted(&plans_book, &event);
+    CHECK(test, posting_plans_is_live(&plans_book, pub_id) != NULL);
+    CHECK(test, posting_plans_online_from(&plans_book, plans_id(1), first));
+    CHECK(test, !posting_plans_online_from(&plans_book, plans_id(1), event.source_hash));
+}
+
 CTEST_SUITE("posting_plans",
             {"know_what_the_text_online_was_written_from", t_plans_know_what_the_text_online_was_written_from},
             {"a_message_that_is_gone_is_lost_once", t_plans_a_message_that_is_gone_is_lost_once},
@@ -147,4 +165,5 @@ CTEST_SUITE("posting_plans",
             {"without_a_time_are_not_lost", t_plans_without_a_time_are_not_lost},
             {"end_when_the_message_is_live", t_plans_end_when_the_message_is_live},
             {"are_found_by_what_went_out", t_plans_are_found_by_what_went_out},
-            {"have_room_for_every_post", t_plans_have_room_for_every_post})
+            {"have_room_for_every_post", t_plans_have_room_for_every_post},
+            {"keep_the_text_that_was_sent", t_plans_keep_the_text_that_was_sent})

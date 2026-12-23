@@ -91,8 +91,11 @@ void drafting_ask_marked(drafting_emit_ctx *ctx) {
 }
 
 void drafting_mark_overtaken(drafting_state *data, const editorial_post_stale *event) {
-    drafting_slot slot = drafting_find_post_slot(data, event->post_id);
-    if (slot.found && data->posts[slot.index].revision == event->revision) data->posts[slot.index].marked |= DRAFTING_MARK_OVERTAKEN;
+    for (size_t index = 0; index < DRAFTING_PUBS_CAP; index++) {
+        drafting_pub *pub = &data->pubs[index];
+        if (pub->used == 0 || pub->revision != event->revision) continue;
+        if (memcmp(pub->post_id, event->post_id, EDITORIAL_ID_BYTES) == 0) pub->attention_mask |= DRAFTING_PUB_OVERTAKEN;
+    }
 }
 
 static bool is_desk(const drafting_emit_ctx *ctx, uint8_t channel) {
@@ -104,10 +107,9 @@ static bool is_desk(const drafting_emit_ctx *ctx, uint8_t channel) {
 
 static bool pub_is_overtaken(const drafting_emit_ctx *ctx, const drafting_pub *pub) {
     const drafting_post *post;
-    if (pub->used == 0 || pub->attention_mask != 0 || is_desk(ctx, pub->channel)) return false;
+    if (pub->used == 0 || pub->attention_mask != DRAFTING_PUB_OVERTAKEN || is_desk(ctx, pub->channel)) return false;
     post = drafting_post_find(ctx->state, pub->post_id);
-    if (post == NULL || post->revision != pub->revision || post->state != EDITORIAL_POST_STALE_STATE) return false;
-    return (post->marked & DRAFTING_MARK_OVERTAKEN) != 0;
+    return post != NULL && post->state != EDITORIAL_POST_WITHDRAWN_STATE;
 }
 
 bool drafting_was_overtaken(const drafting_emit_ctx *ctx, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
