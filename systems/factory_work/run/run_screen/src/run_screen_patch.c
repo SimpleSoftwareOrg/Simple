@@ -96,7 +96,8 @@ static void say_facts(core_buf_t *into, const run_screen_patch *patch, const run
         run_words_put(into, ".");
         return;
     }
-    run_words_count(into, ", ", patch->read.parts, " shown. Publish needs all.");
+    run_words_count(into, ", ", patch->read.parts, " shown. Publish needs all");
+    run_words_put(into, patch->read.parts == 0u ? ": open the patch again." : ".");
 }
 
 static void say_refused(core_buf_t *into, const run_ledger_row *row) {

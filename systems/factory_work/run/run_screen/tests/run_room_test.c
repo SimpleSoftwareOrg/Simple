@@ -184,6 +184,12 @@ static run_ledger_said said_at_most(uint32_t state) {
                              .status = (state / SAID_MESSAGES) & UINT8_MAX, .message = (state % SAID_MESSAGES) & UINT8_MAX};
 }
 
+static bool rows_have_room(uint32_t opened) {
+    look_kit_view.patch.read.parts = opened;
+    if (!draw() || words_of_data() == 0u) return false;
+    return (words_of_components() + words_of_data() + strlen(log_own_words)) * COPIES <= FRAME_TEXT_BYTES - JUI_LOG_TEXT_MOST;
+}
+
 static void t_a_patch_page_leaves_room_for_its_rows(ctest_t *test) {
     run_screen_patch *patch;
     (void)open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
@@ -196,8 +202,8 @@ static void t_a_patch_page_leaves_room_for_its_rows(ctest_t *test) {
     memset(patch->lines, UINT8_MAX, sizeof patch->lines);
     for (uint32_t state = 0; state <= SAID_STATES_MOST; state++) {
         look_kit_ledger.rows[0].said = said_at_most(state);
-        CHECK(test, draw() && words_of_data() > 0u);
-        CHECK(test, (words_of_components() + words_of_data() + strlen(log_own_words)) * COPIES <= FRAME_TEXT_BYTES - JUI_LOG_TEXT_MOST);
+        CHECK(test, rows_have_room(PARTS_MOST - 1u));
+        CHECK(test, rows_have_room(0));
     }
 }
 

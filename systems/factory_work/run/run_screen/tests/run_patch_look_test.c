@@ -99,7 +99,7 @@ static void t_publish_waits_for_the_last_part(ctest_t *test) {
     (void)look_kit_patch(1, 2);
     CHECK(test, shows("Part 2 of 2.\"") && has("\"publish\":true,\"earlier\":true"));
     look_kit_patch(1, 2)->read.parts = 0;
-    CHECK(test, shows("Part 2 of 2, 0 shown. Publish") && has("\"publish\":false,\"earlier\":true"));
+    CHECK(test, shows("Part 2 of 2, 0 shown. Publish needs all: open the patch again.\"") && has("\"publish\":false,\"earlier\":true"));
 }
 
 static void t_the_title_is_the_one_a_publish_sends(ctest_t *test) {

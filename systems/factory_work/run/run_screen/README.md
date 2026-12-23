@@ -91,7 +91,8 @@ and 8,192 bytes of one log. Its log view draws rows for at most 6,144 bytes of t
 2,048 bytes are left for all other words of the page and the log's own ("Jump to end", "N earlier lines dropped"): `run_room_test`. In a window
 from 684 pixels wide on, every row of this page and of the agent's page is drawn to its end (measured in `jui-linux` at scale 1, both themes: 68 columns
 at 700 pixels; a row of 66 bytes has at most 66 columns). A narrower window ends a long row with "…", and what is missing is not on the page. The count of opened parts belongs to the page, not to a window: a window opened later starts
-with what was already opened.
+with what was already opened. It ends with the program: where a part ends depends on the build, so after a start (`rt.started`) no part counts as
+opened, Publish is off, and the page says "0 shown. Publish needs all: open the patch again."
 
 **The agent's page.** "Agent says", on the card and on the patch page, opens the rows of `../said_page` in the same place: the checks the
 agent claims and whether a pull request says so or will, its last message, and the commands it ran. The page calls all of it the agent's words,
