@@ -159,6 +159,28 @@ static void t_chan_carousel_unknown_item_status_resolves(ctest_t *test) {
     carousel_next_want(test, &want, CHANNELS_OP_SEND, "2");
 }
 
+static void t_chan_carousel_item_that_is_not_there_is_made_again(ctest_t *test) {
+    outcall_want want;
+    channels_done_arg absent_arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .check_verdict = CHANNELS_CHECK_ABSENT};
+    outcall_done done;
+    carousel_open_quota_done(test, &want);
+    carousel_item_answer(test, &want, "item1", 1u);
+    CHECK(test, bench_tick(0));
+    carousel_next_want(test, &want, CHANNELS_OP_SEND, "1");
+    carousel_unknown_reply(test, &want);
+    CHECK(test, bench_tick(0));
+    CHECK(test, bench_tick(59));
+    carousel_next_want(test, &want, CHANNELS_OP_CHECK, "item2");
+    done = bench_make_done(want.call, 5u, CHANNELS_OP_CHECK, OUTCALL_OUTCOME_OK);
+    done.http_status = 200;
+    done = bench_done_with_arg(&done, &absent_arg);
+    CHECK(test, bench_answer(&done));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 0);
+    CHECK(test, bench_tick(0));
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+    CHECK_EQ_U64(test, want.operation, CHANNELS_OP_SEND);
+}
+
 static void t_chan_carousel_unknown_container_without_id_never_repeats(ctest_t *test) {
     outcall_want want;
     channels_ended ended;
@@ -215,6 +237,7 @@ static void t_chan_carousel_single_image_uses_single_container(ctest_t *test) {
 
 CTEST_SUITE("chan_sync_carousel",
             {"carousel_unknown_item_status_resolves", t_chan_carousel_unknown_item_status_resolves},
+            {"carousel_item_that_is_not_there_is_made_again", t_chan_carousel_item_that_is_not_there_is_made_again},
             {"carousel_full_flow", t_chan_carousel_full_flow},
             {"carousel_unknown_container_without_id_never_repeats",
              t_chan_carousel_unknown_container_without_id_never_repeats},

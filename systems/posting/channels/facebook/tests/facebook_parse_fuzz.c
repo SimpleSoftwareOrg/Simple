@@ -31,7 +31,7 @@ static void check_check_invariant(const facebook_parse_output *out) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static const uint16_t statuses[] = {200, 201, 400, 401, 403, 429, 500, 503, 302};
-    facebook_parse_input input;
+    static facebook_parse_input input;
     facebook_parse_output out;
     size_t body_off = size >= 4 ? 4 : size;
     if (size < 4) return 0;

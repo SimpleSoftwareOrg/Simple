@@ -67,8 +67,8 @@ Form fields are percent-encoded with an internal RFC 3986 encoder (`pct_append` 
 - On `REFUSED` with a Graph error `"message"`, `instagram_on_answered` emits `channels.refusal_text` (sanitized via
   `channels_sanitize_refusal`, up to 128 bytes) directly before `outcall.result`.
 - On `CHECK` listing answers without an explicit `calls->target`, `instagram_on_answered` fills the check prefix
-  (up to 64 bytes) and `start_utc` from approved `"posting.content"`, returning `CHECK_UNSURE` when missing or
-  unapproved and `CHECK_ABSENT` when captions do not match.
+  (up to 64 bytes) from approved `"posting.content"` and `start_utc` from `"channels.sends"` (start of the send less 300 s),
+  returning `CHECK_UNSURE` when one of them is missing. When the id of this publication is stored, only that id counts.
 
 ## Answer classification
 
@@ -76,7 +76,8 @@ Form fields are percent-encoded with an internal RFC 3986 encoder (`pct_append` 
 - Container state 2xx: `FINISHED` and `PUBLISHED` -> `CHECK_PRESENT`; `IN_PROGRESS` -> `CHECK_UNSURE`; `ERROR` and
   `EXPIRED` -> `CHECK_ABSENT`; anything else -> `BAD_ANSWER`.
 - Listing check 2xx: matches an item with valid UTC timestamp `>= start_utc` whose caption matches the target prefix
-  (first 64 bytes when target length is 64, exact match when shorter). Clean miss -> `CHECK_ABSENT`; missing target,
+  (first 64 bytes when target length is 64, exact match when shorter). A row stored for another publication is
+  skipped. Clean miss in fewer than 10 rows -> `CHECK_ABSENT`; 10 rows without ours, missing target,
   missing caption/id, or malformed timestamp -> `CHECK_UNSURE`; invalid envelope -> `BAD_ANSWER`.
 - Graph API errors: `190` -> `UNAUTHORIZED`; `4`, `17`, `32`, `613`, HTTP `429`, `9`/`2207042` -> `LIMITED`;
   `10`, `200..299` -> `UNAUTHORIZED`; `9007`/`2207027` on step 2 -> `LIMITED` (wait); `1`, `2`, HTTP `5xx` -> `UNKNOWN`;
@@ -108,6 +109,7 @@ carry only an id and no address. A missing, non-`https://`, credential-bearing, 
 
 ## Tests and fuzz target
 
+- `instagram_look_test`: start of the send, unknown start, the own id, ids of other publications and a full page.
 - `instagram_audit_common_test`: direct refusal paths of form encoding, caption limits, URL checks, carousel helpers
   and request build arguments, tail capacity and tail pointer.
 - `instagram_audit_module_refusal_test`: every local refusal through the request handler, checking the error code,

@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/channels/chan_whose/chan_whose.h"
 #include "systems/posting/channels/gbp/gbp_common.h"
 
 enum {
@@ -47,7 +48,8 @@ typedef struct gbp_parse_book {
     uint16_t operation;
     uint8_t channel;
     uint8_t answered;
-    int64_t call_start_utc;
+    uint8_t by_name;
+    uint8_t reserved[7];
 } gbp_parse_book;
 
 typedef struct gbp_parse_state {
@@ -64,6 +66,11 @@ typedef struct gbp_parse_scratch {
 typedef struct gbp_check_expect {
     core_str_t title;
     int64_t call_start_utc;
+    chan_whose_look look;
+    gbp_civil start_local;
+    uint8_t has_start;
+    uint8_t is_changed;
+    uint8_t reserved[2];
 } gbp_check_expect;
 
 typedef struct gbp_parse_input {
@@ -72,7 +79,8 @@ typedef struct gbp_parse_input {
     gbp_check_expect expect;
     uint16_t operation;
     uint8_t has_expect;
-    uint8_t reserved[5];
+    uint8_t by_name;
+    uint8_t reserved[4];
 } gbp_parse_input;
 
 typedef struct gbp_parsed {

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/posting/channels/chan_sends/tests/chan_sends_kit.h"
 #include "systems/posting/channels/instagram/tests/instagram_bench.h"
 
 static posting_content_view view;
@@ -133,6 +134,15 @@ static void t_short_scratch_refuses_cleanly(ctest_t *test) {
     CHECK_EQ_U64(test, res.outcome, OUTCALL_OUTCOME_TOO_LARGE);
 }
 
+static chan_sends_state sends_state;
+
+static const chan_sends_state *ig_sends(void) {
+    static const uint8_t pub_id[CHANNELS_ID_BYTES] = {0xAAu};
+    memset(&sends_state, 0, sizeof sends_state);
+    chan_sends_kit_from(&sends_state, pub_id, 1769889600);
+    return &sends_state;
+}
+
 static uint8_t run_ig_check(ctest_t *test, const char *body, uint8_t approved) {
     outcall_go go_ev = bench_make_go(CHANNELS_OP_CHECK, CHANNELS_STEP_PUBLISH, NULL);
     ev_head go_head = bench_make_head(CHANNELS_OUTCALL_GO, 30, 1769889600);
@@ -147,6 +157,7 @@ static uint8_t run_ig_check(ctest_t *test, const char *body, uint8_t approved) {
     bench_load_pc(&pc_state, &view);
     memset(&host, 0, sizeof host);
     host.content = &pc_state;
+    host.sends = ig_sends();
     host.calls = &state.calls;
     host.tail = core_str_from_cstr(body);
     ans.body_bytes = (uint32_t)host.tail.len;
@@ -183,7 +194,9 @@ static void t_instagram_module_check_permalink_emits_address(ctest_t *test) {
     bench_init_view(&view, bench_fake_image_url, "Concert tonight");
     bench_load_pc(&pc_state, &view);
     memset(&host, 0, sizeof host);
-    host.content = &pc_state; host.calls = &state.calls; host.tail = core_str_from_cstr(body);
+    host.content = &pc_state;
+    host.sends = ig_sends();
+    host.calls = &state.calls; host.tail = core_str_from_cstr(body);
     ans.body_bytes = (uint32_t)host.tail.len; ans_head.len = sizeof ans;
     CHECK(test, bench_host_run_handler(&host, &instagram_2_module, &ans_head, &ans));
     CHECK_EQ_U64(test, host.count, 2); CHECK_EQ_U64(test, host.items[0].kind, CHANNELS_ADDRESS);
@@ -212,6 +225,7 @@ static void t_instagram_module_check_drops_permalink_with_token(ctest_t *test) {
     bench_load_pc(&pc_state, &view);
     memset(&host, 0, sizeof host);
     host.content = &pc_state;
+    host.sends = ig_sends();
     host.calls = &state.calls;
     host.tail = core_str_from_cstr(body);
     ans.body_bytes = (uint32_t)host.tail.len;
@@ -238,6 +252,7 @@ static void ig_story_refusal_no_request(ctest_t *test, uint8_t images, uint32_t 
     pc_state.places.channel_story[view.channel - 1u] = 2u;
     memset(&host, 0, sizeof host);
     host.content = &pc_state;
+    host.sends = ig_sends();
     CHECK(test, bench_host_run_handler(&host, &instagram_module, &head, &send_ev));
     CHECK_EQ_U64(test, host.count, 1);
     CHECK_EQ_U64(test, host.items[0].kind, CHANNELS_OUTCALL_RESULT);

@@ -26,6 +26,8 @@ The seven texts of an event are checked and cut out by `../posting_event_texts`,
 - `remote_id`: stored from `editorial.pub_live` when available
 - `event_slug`: the newest `calendar.event_slugged` text (at most 56 bytes), empty until one is folded
 - `event_id`, `event_title`, `event_start_utc`, `event_end_utc`, `start_offset_s`, `end_offset_s` (offsets marked absent when `editorial.rule_zone_set` is unset; times marked absent when `calendar.event_set` is absent or removed)
+- `sent_start_utc`, `sent_offset_s`: the start of the event the text was written for. A send goes out only while it is the event's start, so it is
+  the start that was sent, also when the event has moved since; 0 for a draft or without a zone
 
 ## The approval
 

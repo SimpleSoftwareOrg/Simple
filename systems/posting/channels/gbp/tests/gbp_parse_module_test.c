@@ -112,7 +112,8 @@ static uint8_t run_gbp_check(ctest_t *test, const char *body) {
 static void t_module_check_verdicts_use_approved_content_title(ctest_t *test) {
     static const char match_body[] =
         "{\"localPosts\":[{\"name\":\"accounts/1/locations/2/localPosts/m9\",\"state\":\"LIVE\","
-        "\"createTime\":\"1970-01-01T00:00:05Z\",\"event\":{\"title\":\"Winter Show\"}}]}";
+        "\"createTime\":\"1970-01-01T00:00:05Z\",\"event\":{\"title\":\"Winter Show\","
+        "\"schedule\":{\"startDate\":{\"year\":2026,\"month\":2,\"day\":1},\"startTime\":{\"hours\":22}}}}]}";
     static const char wrong_body[] =
         "{\"localPosts\":[{\"name\":\"accounts/1/locations/2/localPosts/m9\",\"state\":\"LIVE\","
         "\"createTime\":\"1970-01-01T00:00:05Z\",\"event\":{\"title\":\"Other Event\"}}]}";

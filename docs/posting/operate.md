@@ -230,6 +230,8 @@ time passed too long ago; to send it, schedule it again`. Edits and deletes alwa
 If one post stops the channel each time (the alert names it with `post_id=...`), withdraw it, or change it. A post the full
 queue could not take stays `due` and goes out when there is room. If the cause is still there, the channel stops
 again with a new alert. Nothing else starts it: no restart and no waiting. A post with an unknown outcome is not repeated.
+When the Google location holds more than 100 posts, Simple cannot tell whether a post with an unknown outcome is online: delete
+the posts of ended events there until at most 100 are left, and look there yourself for the post in question.
 
 Checked against: `systems/posting/editorial/posting_setup/README.md`, `posting_setup_chan.c`, `posting_setup_limits.c`,
 `posting_setup_rules.c`, `posting_setup_table.c`, `systems/posting/channels/chan_setup/README.md`,

@@ -29,6 +29,13 @@ static void fill_event_info(const posting_content_state *state, const posting_co
     fill_event_offsets(state, event, dest);
 }
 
+static void fill_sent_start(const posting_content_state *state, const posting_content_post *post, posting_content_view *dest) {
+    posting_zone_setting setting = pc_zone_setting(&state->zone);
+    if (dest->has_offsets == 0 || post->state == EDITORIAL_POST_DRAFT) return;
+    dest->sent_start_utc = post->event_start_utc;
+    dest->sent_offset_s = posting_zone_offset_s(&setting, post->event_start_utc);
+}
+
 static void fill_post_info(const posting_content_state *state, const posting_content_post *post,
                            posting_content_view *dest) {
     posting_content_approval found;
@@ -79,6 +86,7 @@ static const posting_content_post *fill_post_section(const posting_content_state
     dest->has_image_base = state->has_image_base;
     pc_fill_images(state, post, dest);
     fill_event_info(state, item, dest);
+    fill_sent_start(state, post, dest);
     return post;
 }
 

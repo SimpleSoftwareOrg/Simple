@@ -159,6 +159,8 @@ typedef struct posting_content_view {
     int64_t event_end_utc;
     int32_t start_offset_s;
     int32_t end_offset_s;
+    int64_t sent_start_utc;
+    int32_t sent_offset_s;
     editorial_channel_desc desc;
     posting_content_image images[POSTING_CONTENT_IMAGES_MAX];
     posting_content_route_ids route_ids;

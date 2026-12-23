@@ -80,6 +80,7 @@ static const ev_selector facebook_selectors[] = {
 static const ev_read facebook_reads[] = {
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
     {.selector = "channels.facebook_book", .bytes = sizeof(facebook_book)},
+    {.selector = "channels.sends", .bytes = sizeof(chan_sends_state)},
 };
 
 const ev_module facebook_module = {
@@ -96,6 +97,10 @@ const ev_module facebook_module = {
 
 const posting_content_state *facebook_read_content(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(posting_content_state));
+}
+
+const chan_sends_state *facebook_read_sends(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(chan_sends_state));
 }
 
 const facebook_book *facebook_read_book(const ev_view *view) {

@@ -18,6 +18,7 @@ c_library(
         "//systems/posting/assist/manual_ask:manual_ask",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/channels/chan_keys:chan_keys",
+        "//systems/posting/channels/chan_sends:chan_sends",
         "//systems/posting/channels/chan_setup:chan_setup",
         "//systems/posting/channels/chan_sync:chan_sync",
         "//systems/posting/channels/chan_watch:chan_watch",

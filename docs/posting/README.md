@@ -62,6 +62,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/editorial/editorial_inputs` | header-only editorial entry structs, sizes, and shared scope/identity constants |
 | `systems/posting/editorial/posting_content_shape` | formatter adapter picking images, title, and text from `posting.content` views with `lib/fmt/post` |
 | `systems/posting/channels/catalog` | 35-entry `posting.channels` catalog (kinds 8192..8226), lock file, codec contract, and tests |
+| `systems/posting/channels/chan_sends` | `channels.sends`: when the last send of a publication began |
 | `systems/posting/channels/chan_sync` | `channels.sync` reactor, cutover switch, retries, refresh, carousels, quota, and follow ops |
 | `systems/posting/channels/chan_sync_base` | stateless `channels.sync` queue, backoff, and lookup helpers |
 | `systems/posting/channels/chan_watch` | `channels.watch` read-back watcher, two-absent gone mark, and rejected-after tracking |
@@ -94,6 +95,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/shared/posting_route` | the routes, the places they name, and which of them holds for a post |
 | `systems/posting/shared/posting_stops` | from when to when each channel was switched off or stopped |
 | `systems/posting/shared/posting_utf8` | bounded UTF-8 prefix length helper |
+| `systems/posting/channels/chan_whose` | whose the id of a listed post is: ours, another publication's, or not known |
 | `systems/posting/system` | `posting_system` composition root (system 7): `editorial`, `channels`, `assist`, shared content, tests |
 | `systems/desk/guest/catalog` | 55-entry `desk.guest` catalog (kinds 4096..4150), lock file, and tests |
 | `systems/desk/guest/console_lock` | console lockout, probe silence timeout, rest countdown, landmark check gate, and unlock |

@@ -1300,3 +1300,13 @@ c_test(
     srcs = ["tests/club_posting_lost_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [":life_kit", ":order_kit", ":sim_kit", "//systems/posting/editorial/drafting:drafting"],
 )
+
+c_test(
+    name = "club_life_google_lost_test",
+    srcs = ["tests/club_life_google_lost_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":sim_kit",
+    ],
+)

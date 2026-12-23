@@ -43,12 +43,24 @@ static gbp_parse_work *work_of(ev_out *out, posting_content_view **view_room) {
     return base;
 }
 
+static bool event_is_known(const posting_content_view *item) {
+    if (item->sent_start_utc == 0 || item->event_title.len == 0 || item->event_title.ptr == NULL) return false;
+    return item->has_event_time != 0 && item->has_offsets != 0;
+}
+
 static void fill_gbp_check_expect(const ev_view *evview, const gbp_parse_book *book,
-                                  posting_content_view *view_room, gbp_parse_input *input) {
-    if (book->operation != CHANNELS_OP_CHECK || input->has_expect != 0) return;
-    if (!posting_content_lookup(gbp_read_content(evview), book->pub_id, view_room)) return;
-    if (view_room->approved_edit == 0 || view_room->event_title.len == 0 || view_room->event_title.ptr == NULL) return;
-    input->expect = (gbp_check_expect){.title = view_room->event_title, .call_start_utc = book->call_start_utc}; input->has_expect = 1u;
+                                  posting_content_view *item, gbp_parse_input *input) {
+    int64_t from_utc = chan_sends_from(gbp_read_sends(evview), book->pub_id);
+    if (book->operation != CHANNELS_OP_CHECK || book->by_name != 0 || from_utc == 0) return;
+    if (!posting_content_lookup(gbp_read_content(evview), book->pub_id, item)) return;
+    if (!event_is_known(item)) return;
+    if (!gbp_utc_to_civil(item->sent_start_utc, item->sent_offset_s, &input->expect.start_local)) return;
+    input->expect.title = item->event_title;
+    input->expect.call_start_utc = from_utc;
+    input->expect.look = (chan_whose_look){.content = gbp_read_content(evview), .pub_id = book->pub_id};
+    input->expect.has_start = 1u;
+    input->expect.is_changed = item->approved_edit == 0 ? 1u : 0u;
+    input->has_expect = 1u;
 }
 
 static void decide_answered(const ev_view *view, gbp_parse_work *work, gbp_parse_input *input) {
@@ -90,6 +102,7 @@ void gbp_on_outcall_answered(const ev_view *evview, const ev_head *head, const o
     gbp_parse_input input; (void)head;
     if (book == NULL || book->answered != 0 || work == NULL) return; memset(&input, 0, sizeof input);
     input.answered = *event; input.operation = book->operation;
+    input.by_name = book->by_name;
     fill_gbp_check_expect(evview, book, view_room, &input); memset(work, 0, sizeof *work);
     decide_answered(evview, work, &input); emit_gbp_refusal(evout, book, &work->detail);
     emit_gbp_address(evout, book, &work->detail); (void)gbp_emit_result(evout, &work->detail.result);
