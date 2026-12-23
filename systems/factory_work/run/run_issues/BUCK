@@ -21,6 +21,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/listing:listing",
+        "//systems/factory_work/run/run_book:run_book",
     ],
     visibility = ["PUBLIC"],
 )

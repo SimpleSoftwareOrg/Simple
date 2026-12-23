@@ -12,11 +12,6 @@ bool run_issues_mine(const run_issues_book *book, uint64_t step_id) {
     return book != NULL && book->asking != 0u && step_id != 0u && book->step_id == step_id;
 }
 
-core_str_t run_issues_text(const run_issues_book *book) {
-    if (book == NULL || book->text_bytes > RUN_ISSUES_TEXT_MAX) return (core_str_t){.ptr = NULL, .len = 0};
-    return (core_str_t){.ptr = book->text, .len = book->text_bytes};
-}
-
 void run_issues_book_on_wanted(run_issues_book *book, const ev_head *head, const run_issues_wanted *event) {
     (void)event;
     if (book->asking != 0u) return;

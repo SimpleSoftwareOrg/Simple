@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
-#include "systems/factory_work/run/run_tools/run_tools_text.h"
+#include "systems/factory_work/run/run_tools_text/run_tools_text.h"
 
 enum { RUN_SCREEN_EXIT_NO_WAY = 69 };
 

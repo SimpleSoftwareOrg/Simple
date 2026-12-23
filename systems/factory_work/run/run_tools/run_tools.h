@@ -5,7 +5,7 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/view/declare/declare.h"
-#include "systems/factory_work/run/run_tools/run_tools_text.h"
+#include "systems/factory_work/run/run_tools_text/run_tools_text.h"
 #include "systems/factory_work/run/said_page/said_page.h"
 
 enum {
