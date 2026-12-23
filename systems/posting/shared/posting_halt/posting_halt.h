@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_POSTING_SHARED_POSTING_HALT_POSTING_HALT_H
 #define SYSTEMS_POSTING_SHARED_POSTING_HALT_POSTING_HALT_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 enum {
@@ -12,5 +13,6 @@ enum {
 
 const char *posting_halt_word(uint8_t reason, uint16_t http_status);
 const char *posting_halt_step(uint8_t reason, uint16_t http_status);
+const char *posting_halt_bot(uint8_t reason, bool is_test);
 
 #endif

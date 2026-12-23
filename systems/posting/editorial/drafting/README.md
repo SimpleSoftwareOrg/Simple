@@ -29,7 +29,7 @@ Editorial catalog entries (`posting.editorial`):
 - `editorial.route_set`, `editorial.channel_set`, `editorial.planning_window_set`
 - `editorial.channel_desc` (heard, not kept: the limits of a channel are part of a draft made with a form)
 - `editorial.route_form_set`, `editorial.rule_zone_set`, `editorial.route_ids_set`, `editorial.route_story_set`,
-  `editorial.image_base_set`, `editorial.image_form_set` (heard, not kept: `posting.content` keeps them)
+  `editorial.image_base_set`, `editorial.image_form_set`, `editorial.channel_account` (heard, not kept: `posting.content` keeps them)
 - `editorial.post_drafted`, `editorial.post_stale`, `editorial.post_approved`, `editorial.post_scheduled`,
   `editorial.post_rejected`, `editorial.post_withdrawn`
 - `editorial.pub_due`, `editorial.pub_live`, `editorial.pub_attention_needed`

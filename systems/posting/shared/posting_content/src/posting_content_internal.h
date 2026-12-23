@@ -25,6 +25,7 @@ void pc_note_changes(posting_content_state *state, int64_t time_us);
 void pc_judge_route(const posting_content_state *state, const posting_content_post *post, posting_content_approval *dest);
 void pc_drop_approval(posting_content_state *state, uint32_t slot);
 const posting_content_route_ids *pc_route_ids_for(const posting_content_state *state, const posting_content_post *post);
+uint8_t pc_is_test(const posting_content_state *state, uint8_t channel);
 bool pc_stands_here(const posting_content_state *state, const posting_content_post *post, const posting_content_pub *pub);
 void pc_fill_images(const posting_content_state *state, const posting_content_post *post, posting_content_view *dest);
 void pc_fill_place(const posting_content_state *state, const posting_content_pub *pub, posting_content_view *dest);

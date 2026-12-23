@@ -237,7 +237,31 @@ static void t_posting_setup_service_six_is_no_channel(ctest_t *test) {
     CHECK(test, strstr(setup_act_bench.reply_text, "service 6 is for the messages about alerts") != NULL);
 }
 
+static void t_posting_setup_the_test_bot_is_shown_and_stays_with_telegram(ctest_t *test) {
+    static const char other[] = "{\"channel\":1,\"mode\":1,\"outcome_class\":1,\"service\":3,\"enabled\":true,\"langs\":[\"en\"],\"name\":\"bot_main\"}";
+    static const char manual[] = "{\"channel\":1,\"mode\":2,\"outcome_class\":0,\"service\":0,\"enabled\":true,\"langs\":[\"en\"],\"name\":\"bot_main\"}";
+    static const char telegram[] = "{\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,\"enabled\":true,\"langs\":[\"en\"],\"name\":\"bot_main\"}";
+    for (uint8_t account = 0; account <= EDITORIAL_ACCOUNT_LIVE; account++) {
+        bool is_test = account == EDITORIAL_ACCOUNT_TEST;
+        posting_setup_act_open(test);
+        posting_setup_bench_content()->channels[0].has_set = 1u;
+        posting_setup_bench_content()->places.channel_account[0] = account;
+        CHECK_EQ_I64(test, posting_setup_act_ask(9u, "{\"section\":\"channels\"}"), EVTEST_OK);
+        CHECK_EQ_I64(test, posting_setup_bench_run_show_handoff(&setup_act_bench), EVTEST_OK);
+        CHECK(test, strstr(setup_act_bench.reply_text, "ch=1 ") != NULL);
+        CHECK(test, (strstr(setup_act_bench.reply_text, " account=TEST\n") != NULL) == is_test);
+        CHECK_EQ_I64(test, posting_setup_act_ask(11u, other), EVTEST_OK);
+        CHECK_EQ_U64(test, posting_setup_bench_count(&setup_act_bench, EDITORIAL_CHANNEL_DESC), is_test ? 0u : 1u);
+        CHECK(test, (strstr(setup_act_bench.reply_text, "kind test_account and enabled=false") != NULL) == is_test);
+        CHECK_EQ_I64(test, posting_setup_act_ask(11u, manual), EVTEST_OK);
+        CHECK_EQ_U64(test, posting_setup_bench_count(&setup_act_bench, EDITORIAL_CHANNEL_DESC), is_test ? 0u : 1u);
+        CHECK_EQ_I64(test, posting_setup_act_ask(11u, telegram), EVTEST_OK);
+        CHECK_EQ_U64(test, posting_setup_bench_count(&setup_act_bench, EDITORIAL_CHANNEL_DESC), 1u);
+    }
+}
+
 CTEST_SUITE("posting_setup_actions",
+            {"the_test_bot_is_shown_and_stays_with_telegram", t_posting_setup_the_test_bot_is_shown_and_stays_with_telegram},
             {"channel_and_desc_bounds", t_posting_setup_channel_and_desc_bounds},
             {"an_id_that_cannot_stand_in_a_path_is_refused", t_posting_setup_an_id_that_cannot_stand_in_a_path_is_refused},
             {"route_and_hashed_route_ids", t_posting_setup_route_and_hashed_route_ids},

@@ -9,6 +9,7 @@
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
 #include "systems/posting/editorial/sent_words/sent_words.h"
+#include "systems/posting/shared/posting_halt/posting_halt.h"
 
 _Static_assert((uint32_t)POSTING_PLANS_CAP >= (uint32_t)POSTS_CAP, "every post has room for its plan");
 
@@ -112,6 +113,11 @@ static bool halted_deletion(const posting_view_facts *facts, const posting_alert
         if (pub_follow_deletion_waits(facts->follow, pub->pub_id, pub->channel)) return true;
     }
     return false;
+}
+
+static void put_halted_bot(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    const bool is_test = posting_route_account_of(&facts->content->places, record->channel) == EDITORIAL_ACCOUNT_TEST;
+    posting_view_buf_cstr(buf, posting_halt_bot(record->reason, is_test));
 }
 
 bool posting_facts_is_double(const posting_view_facts *facts, const posting_alert_record *record) {
@@ -328,6 +334,13 @@ static bool put_known_step(posting_view_buf *buf, const posting_view_facts *fact
     return true;
 }
 
+static bool put_waiting_deletion(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    if (!halted_deletion(facts, record)) return false;
+    posting_alerts_put_halted_deletion(buf, record);
+    put_halted_bot(buf, facts, record);
+    return true;
+}
+
 static bool put_own_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const char *no_step = posting_rows_no_step(facts, record);
     if (no_step != NULL) {
@@ -339,10 +352,7 @@ static bool put_own_action(posting_view_buf *buf, const posting_view_facts *fact
         return true;
     }
     if (put_known_step(buf, facts, record)) return true;
-    if (halted_deletion(facts, record)) {
-        posting_alerts_put_halted_deletion(buf, record);
-        return true;
-    }
+    if (put_waiting_deletion(buf, facts, record)) return true;
     if ((!is_left_typed(facts, record) && !live_words_covers(record->kind, record->reason)) || !posting_alerts_has_post(record)) return false;
     put_live_action(buf, facts, record);
     return true;
@@ -375,8 +385,12 @@ void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_fac
     lost_words_step step = {0};
     if (put_own_action(buf, facts, record) || put_picture_step(buf, facts, record) || put_begun_step(buf, facts, record)) return;
     if (entry != NULL) step = text_step(facts, record, entry);
-    if (step.action == NULL) posting_alerts_put_action(buf, record);
-    else lost_put_step(buf, facts, record, &step);
+    if (step.action != NULL) {
+        lost_put_step(buf, facts, record, &step);
+        return;
+    }
+    posting_alerts_put_action(buf, record);
+    if (record->kind == POSTING_ALERT_CHANNEL_HALTED) put_halted_bot(buf, facts, record);
 }
 
 void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {

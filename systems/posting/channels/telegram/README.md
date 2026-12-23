@@ -16,7 +16,9 @@ Because `tools/evborders.py` requires four-part package paths under `systems/pos
 ## Operations
 
 All calls use `POST` to host `api.telegram.org`, content type `application/json`, `to_blob = 0`, empty authorization,
-no capture rules, and path template `/bot` + `CRED_SECRET("TELEGRAM_BOT_TOKEN")` + `/<method>`.
+no capture rules, and path template `/bot` + `CRED_SECRET(key)` + `/<method>`. `key` is `TELEGRAM_BOT_TOKEN`, or
+`TELEGRAM_BOT_TOKEN_TEST` when the view says that the channel posts with the test bot (`account` 1). It is one name for send, edit
+and delete, never the other one instead: without that key nothing leaves. An unknown account is refused as a bad route.
 The bot token is named only by secret reference and never appears in any event, state, or test expectation.
 
 | Operation | `has_photo` | Method | JSON body |

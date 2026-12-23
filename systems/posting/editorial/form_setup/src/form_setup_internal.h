@@ -28,7 +28,8 @@ enum {
     FORM_SETUP_REASON_NOT_OWNER = 2,
     FORM_SETUP_REASON_BAD_ARGS = 3,
     FORM_SETUP_REASON_OUT_OF_RANGE = 5,
-    FORM_SETUP_REASON_NOT_FOUND = 7
+    FORM_SETUP_REASON_NOT_FOUND = 7,
+    FORM_SETUP_REASON_BUSY = 10
 };
 
 typedef struct form_setup_scratch {
@@ -73,6 +74,7 @@ typedef enum form_setup_got {
 
 void form_setup_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 bool form_setup_emit_route(ev_out *out, const editorial_route_form_set *event);
+bool form_setup_emit_account(ev_out *out, const editorial_channel_account *event);
 unsigned char *form_setup_emit_image(ev_out *out, const editorial_image_form_set *event, uint32_t tail_bytes);
 bool form_setup_emit_audited(ev_out *out, const editorial_setup_audited *event);
 unsigned char *form_setup_emit_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
@@ -90,5 +92,6 @@ const char *form_setup_read_form(form_setup_run *run, editorial_route_form_set *
 const char *form_setup_route_fits(form_setup_run *run, const editorial_route_form_set *form);
 void form_setup_apply_route(form_setup_run *run);
 void form_setup_apply_image(form_setup_run *run);
+void form_setup_apply_account(form_setup_run *run);
 
 #endif

@@ -22,7 +22,7 @@ const REFUSALS = {
   404: "The server does not know this key. Load this page again.",
   405: WRONG_REQUEST,
   411: WRONG_REQUEST,
-  412: "The staff bot must be a bot of its own. This key belongs to a bot that already has another task here.",
+  412: "The live bot, the test bot and the staff bot must be three different bots. This key belongs to a bot that already has another task here.",
   413: "What you pasted is longer than any key. Copy only the key and paste it again.",
   415: WRONG_REQUEST,
   422: "The server says this does not have the form of this key. Copy it again at the service and paste it.",

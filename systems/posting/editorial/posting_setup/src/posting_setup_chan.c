@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/jdom/jdom.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/channels/catalog/channels_notices.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
 #include "systems/posting/editorial/staff_chat/staff_chat.h"
@@ -156,6 +157,13 @@ static bool posting_setup_check_desc_limits(const editorial_channel_desc *item, 
     return true;
 }
 
+static bool posting_setup_check_desc_account(const editorial_channel_desc *item, posting_setup_run *run) {
+    if (item->mode == EDITORIAL_MODE_API && item->service == CHANNELS_SERVICE_BOT) return true;
+    if (posting_route_account_of(&run->facts.content->places, item->channel) != EDITORIAL_ACCOUNT_TEST) return true;
+    return posting_setup_fail_chan(run, "Refused: this channel posts with the test bot, which only a Telegram channel has. First call "
+                                        "posting_rule_set with kind test_account and enabled=false.\n");
+}
+
 static bool posting_setup_check_desc_rules(const editorial_channel_desc *item, posting_setup_run *run) {
     if (item->mode == EDITORIAL_MODE_API && (item->service < 1u || item->service > EDITORIAL_SERVICES_MAX)) {
         return posting_setup_fail_chan(run, "Refused: API channel descriptor requires service 1 to 8.\n");
@@ -208,7 +216,7 @@ void posting_setup_do_desc(posting_setup_run *run) {
         (void)posting_setup_fail_chan(run, "Refused: invalid channel descriptor field or range.\n");
         return;
     }
-    if (!posting_setup_check_desc_rules(&item, run)) return;
+    if (!posting_setup_check_desc_rules(&item, run) || !posting_setup_check_desc_account(&item, run)) return;
     (void)posting_values_narrow_u8(name.len, &item.name_bytes);
     tail = posting_setup_emit_channel_desc(run->out, &item, item.name_bytes);
     if (tail == NULL) return;
