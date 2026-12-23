@@ -40,13 +40,7 @@ static uint8_t times_asked_again(const pub_follow_action *item, const editorial_
     return times;
 }
 
-void pub_follow_book_on_op(void *state, const ev_head *head, const editorial_pub_follow_op *event, ev_bytes tail) {
-    pub_follow_state *book = state;
-    pub_follow_action *item;
-    if (book == NULL || head == NULL || event == NULL) return;
-    if (!editorial_pub_follow_op_valid(event, head->len, tail.bytes, tail.len)) return;
-    item = pub_follow_alloc_action(book, event->pub_id, event->channel);
-    if (item == NULL) return;
+static void start_action(pub_follow_action *item, const editorial_pub_follow_op *event) {
     memcpy(item->old_pub_id, event->old_pub_id, EDITORIAL_ID_BYTES);
     memcpy(item->post_id, event->post_id, EDITORIAL_ID_BYTES);
     item->revision = event->revision;
@@ -54,6 +48,21 @@ void pub_follow_book_on_op(void *state, const ev_head *head, const editorial_pub
     item->operation = event->operation == EDITORIAL_FOLLOW_OP_EDIT ? CHANNELS_OP_EDIT : CHANNELS_OP_DELETE;
     item->status = PUB_FOLLOW_STATUS_PENDING;
     item->reason = 0;
+    item->withdrawn_for = 0;
+    item->wanted_again = 0;
+}
+
+void pub_follow_book_on_op(void *state, const ev_head *head, const editorial_pub_follow_op *event, ev_bytes tail) {
+    pub_follow_state *book = state;
+    pub_follow_action *item;
+    if (book == NULL || head == NULL || event == NULL) return;
+    if (!editorial_pub_follow_op_valid(event, head->len, tail.bytes, tail.len)) return;
+    item = pub_follow_alloc_action(book, event->pub_id, event->channel);
+    if (item == NULL) return;
+    if (event->operation == EDITORIAL_FOLLOW_OP_EDIT && item->operation == 0) {
+        pub_follow_take_back(book, event->old_pub_id, event->channel, head->time_us);
+    }
+    start_action(item, event);
     item->changed_us = head->time_us;
     store_action_tail(item, event, tail);
 }
@@ -94,6 +103,21 @@ static void note_change_left_to_person(pub_follow_state *book, const ev_head *he
     item->status = PUB_FOLLOW_STATUS_FAILED;
     item->reason = CHANNELS_RESULT_CONTENT_REFUSED;
     item->changed_us = head->time_us;
+    pub_follow_take_back(book, event->pub_id, event->channel, head->time_us);
+}
+
+static bool tells_a_withdrawal(uint8_t reason) {
+    return reason == EDITORIAL_FOLLOW_ALERT_REMOVED || reason == EDITORIAL_FOLLOW_ALERT_CANCELLED || pub_follow_ends_deletion(reason);
+}
+
+static void leave_to_person(pub_follow_action *item, const ev_head *head, const editorial_pub_follow_alert *event) {
+    memcpy(item->old_pub_id, event->pub_id, EDITORIAL_ID_BYTES);
+    memcpy(item->post_id, event->post_id, EDITORIAL_ID_BYTES);
+    memcpy(item->event_id, event->event_id, EDITORIAL_ID_BYTES);
+    item->revision = event->revision;
+    item->status = PUB_FOLLOW_STATUS_MANUAL;
+    item->reason = event->reason;
+    item->changed_us = head->time_us;
 }
 
 void pub_follow_book_on_alert(void *state, const ev_head *head, const editorial_pub_follow_alert *event) {
@@ -104,14 +128,9 @@ void pub_follow_book_on_alert(void *state, const ev_head *head, const editorial_
     item = pub_follow_alloc_action(book, event->pub_id, event->channel);
     if (item == NULL) return;
     if (item->operation == CHANNELS_OP_DELETE && pub_follow_ends_deletion(event->reason)) give_up_deletion(item, head, event->reason);
-    if (item->operation != 0) return;
-    if (item->operation == 0) memcpy(item->old_pub_id, event->pub_id, EDITORIAL_ID_BYTES);
-    memcpy(item->post_id, event->post_id, EDITORIAL_ID_BYTES);
-    memcpy(item->event_id, event->event_id, EDITORIAL_ID_BYTES);
-    item->revision = event->revision;
-    item->status = PUB_FOLLOW_STATUS_MANUAL;
-    item->reason = event->reason;
-    item->changed_us = head->time_us;
+    if (tells_a_withdrawal(event->reason)) pub_follow_note_withdrawal(item, event->reason);
+    if (item->operation != 0 || (event->reason == EDITORIAL_FOLLOW_ALERT_CHANGED && pub_follow_is_withdrawn(item))) return;
+    leave_to_person(item, head, event);
 }
 
 static bool closed_fields_valid(const ev_head *head, const editorial_pub_follow_closed *event) {
@@ -141,6 +160,9 @@ static void closed_update_action(pub_follow_state *book, const ev_head *head,
     if (key_index < PUB_FOLLOW_ACTION_CAP && event->reason == EDITORIAL_FOLLOW_CLOSED_WITHDRAWN &&
         book->actions[key_index].status != PUB_FOLLOW_STATUS_MANUAL) {
         book->actions[key_index].status = PUB_FOLLOW_STATUS_WITHDRAWN;
+    }
+    if (key_index < PUB_FOLLOW_ACTION_CAP && event->reason == EDITORIAL_FOLLOW_CLOSED_WITHDRAWN) {
+        pub_follow_note_withdrawal(&book->actions[key_index], 0);
     }
     if (old_index < PUB_FOLLOW_ACTION_CAP && event->reason == EDITORIAL_FOLLOW_CLOSED_SUPERSEDED)
         book->actions[old_index].changed_us = head->time_us;

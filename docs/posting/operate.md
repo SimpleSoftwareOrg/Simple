@@ -588,6 +588,10 @@ the line `refused:` of `show` name the step.
 - **A deletion that waits on a channel that can no longer delete** (it became manual, or lost the right): `withdraw` says that Simple has
   deleted nothing and names the link or the number of the message, `alerts` says the same, and `show` goes on saying that the message is
   still on the channel. Delete it there by hand and call `withdraw` again.
+- **A withdrawn post whose message Simple cannot delete** keeps its alert until the message is gone or the post is wanted again. A new text that is only
+  written changes nothing: `show` says `this post was withdrawn and its message is still online`. When nobody called `withdraw` and the event was cancelled or
+  removed, `show` names that instead. When you approve a text whose `place:` line says
+  `changes the post that is live`, the post is wanted again: the alert ends, and `show` says since when.
 - **A message whose number is not known** cannot be deleted by Simple on any channel. `withdraw` says so, and `edit` does not promise that
   `withdraw` takes the message down. Delete it there by hand and call `withdraw` again.
 - **Another destination** since the message went out: Simple changes and deletes nothing there, because the number of the message belongs

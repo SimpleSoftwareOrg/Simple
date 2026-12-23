@@ -78,11 +78,24 @@ static bool is_told_as_changed(const pub_follow_action *action) {
            action->reason == EDITORIAL_FOLLOW_ALERT_CHANGED;
 }
 
-const publications_record *pub_follow_left_online(const pub_follow_state *state, const publications_book *book,
-                                                  const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+static const publications_record *numbered_message(const pub_follow_state *state, const publications_book *book,
+                                                   const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
     const publications_record *record = book == NULL ? NULL : publications_by_id(book, pub_id);
     if (record == NULL || record->state != EDITORIAL_PUB_LIVE_STATE) return NULL;
     if (record->mode != EDITORIAL_MODE_API || record->remote_id_bytes == 0) return NULL;
-    if (pub_follow_mark_for(state, pub_id, record->channel) != NULL) return NULL;
+    return pub_follow_mark_for(state, pub_id, record->channel) == NULL ? record : NULL;
+}
+
+const publications_record *pub_follow_left_online(const pub_follow_state *state, const publications_book *book,
+                                                  const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    const publications_record *record = numbered_message(state, book, pub_id);
+    if (record == NULL) return NULL;
     return is_told_as_changed(pub_follow_action_for(state, pub_id, record->channel)) ? record : NULL;
+}
+
+const publications_record *pub_follow_left_withdrawn(const pub_follow_state *state, const publications_book *book,
+                                                     const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    const publications_record *record = numbered_message(state, book, pub_id);
+    if (record == NULL) return NULL;
+    return pub_follow_is_withdrawn(pub_follow_action_for(state, pub_id, record->channel)) ? record : NULL;
 }
