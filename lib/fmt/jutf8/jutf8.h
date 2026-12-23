@@ -41,8 +41,9 @@ enum {
 size_t json_utf8_seq_len(const unsigned char *p, size_t n);
 
 /* Whether the valid sequence of len bytes at p is a character that shows as nothing or turns the reading direction:
- * U+0080-009F, U+00AD, U+061C, U+180E, U+200B-200F, U+2028-202E, U+2060-206F, U+FEFF, U+FFF9-FFFB, U+E0000-E007F.
- * False when len is 0. */
+ * the whole of Unicode's Default_Ignorable_Code_Point (DerivedCoreProperties.txt 18.0.0; the same 4,174 code points in
+ * 15.0.0), and U+0080-009F, U+2028, U+2029, U+FFF9-FFFB. U+200D and U+FE0F, which emoji are built with, are in the set:
+ * a caller that shows emoji decides itself where they may stand. False when len is 0. */
 bool json_utf8_hidden(const unsigned char *p, size_t len);
 
 #endif
