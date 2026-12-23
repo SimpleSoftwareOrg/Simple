@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -74,6 +75,34 @@ static void t_container_status_values(ctest_t *test) {
     CHECK_EQ_U64(test, done_of(pub).check_verdict, CHANNELS_CHECK_PRESENT);
     CHECK_EQ_MEM(test, done_of(pub).remote_id, done_of(pub).remote_id_bytes, "med_55", 6);
     CHECK_EQ_U64(test, unk->result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
+}
+
+static void t_container_of_another_number_decides_nothing(ctest_t *test) {
+    static const char *const states[] = {"FINISHED", "IN_PROGRESS", "ERROR", "EXPIRED"};
+    instagram_call_record rec = bench_make_record(CHANNELS_OP_CHECK, CHANNELS_STEP_CONTAINER, "ctr_55");
+    outcall_answered event = bench_make_answered(11, 200, INSTAGRAM_DRIVER_ANSWERED, 1);
+    char body[96];
+    for (size_t index = 0; index < sizeof states / sizeof states[0]; index++) {
+        const instagram_parse_outcome *out;
+        (void)snprintf(body, sizeof body, "{\"status_code\":\"%s\",\"id\":\"ctr_5\"}", states[index]);
+        out = parse_into(&rec, &event, body, &slot_a);
+        CHECK_EQ_U64(test, out->result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
+        CHECK_EQ_U64(test, done_of(out).check_verdict, CHANNELS_CHECK_NONE);
+        CHECK_EQ_U64(test, done_of(out).remote_id_bytes, 0);
+        (void)snprintf(body, sizeof body, "{\"status_code\":\"%s\"}", states[index]);
+        CHECK_EQ_U64(test, parse_into(&rec, &event, body, &slot_a)->result.outcome, OUTCALL_OUTCOME_OK);
+    }
+}
+
+static void t_step_sent_aside_is_unclear(ctest_t *test) {
+    static const uint16_t operations[] = {CHANNELS_OP_SEND, CHANNELS_OP_PUBLISH_STEP};
+    outcall_answered event = bench_make_answered(11, 302, INSTAGRAM_DRIVER_ANSWERED, 1);
+    for (size_t index = 0; index < sizeof operations / sizeof operations[0]; index++) {
+        instagram_call_record rec = bench_make_record(operations[index], CHANNELS_STEP_CONTAINER, "ctr_55");
+        const instagram_parse_outcome *out = parse_into(&rec, &event, "{\"id\":\"med_1\"}", &slot_a);
+        CHECK_EQ_U64(test, out->result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
+        CHECK_EQ_U64(test, done_of(out).remote_id_bytes, 0);
+    }
 }
 
 static void t_graph_error_auth_and_rate_limits(ctest_t *test) {
@@ -173,6 +202,8 @@ CTEST_SUITE("instagram_parse",
             {"step_one_and_two_success", t_step_one_and_two_success},
             {"step_one_rejects_oversize_or_missing_id", t_step_one_rejects_oversize_or_missing_id},
             {"container_status_values", t_container_status_values},
+            {"container_of_another_number_decides_nothing", t_container_of_another_number_decides_nothing},
+            {"step_sent_aside_is_unclear", t_step_sent_aside_is_unclear},
             {"graph_error_auth_and_rate_limits", t_graph_error_auth_and_rate_limits},
             {"graph_error_perm_and_content", t_graph_error_perm_and_content},
             {"graph_error_not_ready_and_unknown", t_graph_error_not_ready_and_unknown},

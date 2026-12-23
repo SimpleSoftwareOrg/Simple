@@ -10,6 +10,7 @@
 enum {
     CLUB_LIFE_GOOGLE_POSTS = 8,
     CLUB_LIFE_GOOGLE_BODY = 4096,
+    CLUB_LIFE_GOOGLE_PLACE = 96,
     CLUB_LIFE_GOOGLE_ALL = 1000
 };
 
@@ -17,6 +18,7 @@ typedef struct club_life_google_post {
     int64_t wall_s;
     const char *state;
     bool gone;
+    char place[CLUB_LIFE_GOOGLE_PLACE];
     char body[CLUB_LIFE_GOOGLE_BODY];
 } club_life_google_post;
 

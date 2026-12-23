@@ -96,8 +96,10 @@ uint8_t gbp_check_list(gbp_parse_work *work, const gbp_parse_input *input, gbp_p
 
 bool gbp_pack_remote_id(core_str_t full_name, channels_done_arg *done);
 void gbp_verdict_init_result(const gbp_parse_input *input, uint8_t outcome, uint8_t exchanged, gbp_parsed *parsed);
+void gbp_verdict_named(const gbp_parse_input *input, uint8_t verdict, gbp_parsed *parsed);
 void gbp_verdict_driver(const gbp_parse_input *input, gbp_parsed *parsed);
 void gbp_verdict_refresh(const gbp_parse_input *input, gbp_parsed *parsed);
 void gbp_verdict_http(gbp_parse_work *work, const gbp_parse_input *input, gbp_parsed *parsed);
+void gbp_place_check(const gbp_parse_input *input, gbp_parsed *parsed);
 
 #endif

@@ -185,7 +185,47 @@ static void t_posting_setup_a_channel_is_never_the_staff_chat(ctest_t *test) {
     staff_chat_ask(test, EDITORIAL_ROUTE_ID_CHAT, "@winter_ball", false);
     CHECK(test, strstr(setup_act_bench.reply_text, "must be given as its number") != NULL);
     staff_chat_ask(test, EDITORIAL_ROUTE_ID_CHAT, "-1001234567891", true);
-    staff_chat_ask(test, EDITORIAL_ROUTE_ID_CHAT + 1u, "-1001234567890", true);
+    staff_chat_ask(test, EDITORIAL_ROUTE_ID_OTHER, "-1001234567890", true);
+}
+
+static void empty_id_ask(ctest_t *test, uint8_t kind, const char *value) {
+    char args[160];
+    (void)snprintf(args, sizeof args, "{\"route_id\":0,\"channel\":1,\"destinations\":[{\"kind\":%u,\"value\":\"%s\"}]}",
+                   (unsigned)kind, value);
+    CHECK_EQ_I64(test, posting_setup_act_ask(13u, args), EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, 1u);
+    CHECK_EQ_U64(test, posting_setup_bench_count(&setup_act_bench, EDITORIAL_ROUTE_IDS_SET), 0u);
+}
+
+static void t_posting_setup_an_id_that_cannot_stand_in_a_path_is_refused(ctest_t *test) {
+    static const char *const bad[] = {"..", "1/2", "1?a=b", "1%2e", "1+2", "1.2", "<b>", "&"};
+    static const char *const unreadable[] = {"1 2", "\\n", "1\\n2", "\\u200b", "\\u2060", "\\\"", "\\\\"};
+    static const uint8_t kinds[] = {EDITORIAL_ROUTE_ID_PAGE, EDITORIAL_ROUTE_ID_ACCOUNT, EDITORIAL_ROUTE_ID_LOCATION,
+                                    EDITORIAL_ROUTE_ID_USER};
+    static const char *const names[] = {"the page (kind 2)", "the account (kind 3)", "the location (kind 4)", "the user (kind 7)"};
+    posting_setup_act_open(test);
+    for (size_t kind = 0; kind < sizeof kinds; kind++) {
+        for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
+            staff_chat_ask(test, kinds[kind], bad[index], false);
+            CHECK(test, strstr(setup_act_bench.reply_text, names[kind]) != NULL);
+        }
+        for (size_t index = 0; index < sizeof unreadable / sizeof unreadable[0]; index++) {
+            staff_chat_ask(test, kinds[kind], unreadable[index], false);
+        }
+        staff_chat_ask(test, kinds[kind], "1234567890123456789012345678901234567890123456789012345678901234", true);
+        staff_chat_ask(test, kinds[kind], "12345678901234567890123456789012345678901234567890123456789012345", false);
+        empty_id_ask(test, kinds[kind], "");
+        empty_id_ask(test, kinds[kind], "   ");
+        staff_chat_ask(test, kinds[kind], "17841400000000001", true);
+        staff_chat_ask(test, kinds[kind], "ab-c_9", kinds[kind] != EDITORIAL_ROUTE_ID_PAGE);
+    }
+    staff_chat_ask(test, EDITORIAL_ROUTE_ID_OTHER, "https://club.example/a?b=c", true);
+    CHECK_EQ_I64(test, posting_setup_act_ask(13u, "{\"route_id\":0,\"channel\":3,\"destinations\":[{\"kind\":3,\"value\":\"100001\"},"
+                                                  "{\"kind\":4,\"value\":\"200/002\"}]}"), EVTEST_OK);
+    CHECK(test, strstr(setup_act_bench.reply_text, "the location (kind 4)") != NULL);
+    CHECK_EQ_I64(test, posting_setup_act_ask(13u, "{\"route_id\":0,\"channel\":3,\"destinations\":[{\"kind\":8,\"value\":\"https://a.example/\"},"
+                                                  "{\"kind\":4,\"value\":\"200002\"}]}"), EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, 0u);
 }
 
 static void t_posting_setup_service_six_is_no_channel(ctest_t *test) {
@@ -199,6 +239,7 @@ static void t_posting_setup_service_six_is_no_channel(ctest_t *test) {
 
 CTEST_SUITE("posting_setup_actions",
             {"channel_and_desc_bounds", t_posting_setup_channel_and_desc_bounds},
+            {"an_id_that_cannot_stand_in_a_path_is_refused", t_posting_setup_an_id_that_cannot_stand_in_a_path_is_refused},
             {"route_and_hashed_route_ids", t_posting_setup_route_and_hashed_route_ids},
             {"image_base_hash_and_clear", t_posting_setup_image_base_hash_and_clear},
             {"limits_editors_approvers_caps", t_posting_setup_limits_editors_approvers_caps},

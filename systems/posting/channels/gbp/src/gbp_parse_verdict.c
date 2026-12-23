@@ -95,7 +95,7 @@ static bool changes_a_post(uint16_t operation) {
     return operation == CHANNELS_OP_EDIT || operation == CHANNELS_OP_DELETE;
 }
 
-static void named_verdict(const gbp_parse_input *input, uint8_t verdict, gbp_parsed *parsed) {
+void gbp_verdict_named(const gbp_parse_input *input, uint8_t verdict, gbp_parsed *parsed) {
     channels_done_arg done;
     gbp_verdict_init_result(input, OUTCALL_OUTCOME_OK, 1, parsed);
     memcpy(&done, parsed->result.done_arg, sizeof done);
@@ -107,7 +107,7 @@ static void handle_404(const gbp_parse_input *input, gbp_parsed *parsed) {
     channels_done_arg done; gbp_verdict_init_result(input, OUTCALL_OUTCOME_REFUSED, 1, parsed);
     parsed->error_kind = GBP_ERR_NOT_FOUND;
     if (input->operation == CHANNELS_OP_CHECK && input->by_name != 0) {
-        named_verdict(input, CHANNELS_CHECK_ABSENT, parsed);
+        gbp_verdict_named(input, CHANNELS_CHECK_ABSENT, parsed);
         return;
     }
     if (changes_a_post(input->operation)) {
@@ -226,7 +226,7 @@ static void handle_named_ok(gbp_parse_work *work, const gbp_parse_input *input, 
         gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
         return;
     }
-    named_verdict(input, gbp_state_verdict(&work->post, input), parsed);
+    gbp_verdict_named(input, gbp_state_verdict(&work->post, input), parsed);
     copy_post_detail(&work->post, parsed);
     done.flags = CHANNELS_DONE_FLAG_EXCHANGED;
     done.check_verdict = gbp_state_verdict(&work->post, input);

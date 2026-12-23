@@ -200,14 +200,14 @@ static void facebook_module_refusal_t_unknown_or_duplicate_answer_is_ignored(cte
     CHECK_EQ_U64(test, bench_out_count(), 0);
     facebook_module_audit_load_view(FX_PAGE_ID, "Approved show text", 1u);
     CHECK(test, bench_step_go(&send_go, &go_seq));
-    first = facebook_module_audit_answer(go_seq, "{\"id\":\"100_200\"}");
+    first = facebook_module_audit_answer(go_seq, "{\"id\":\"100000000001_200\"}");
     duplicate = first;
-    CHECK(test, bench_step_answered(&first, core_str_from_cstr("{\"id\":\"100_200\"}")));
+    CHECK(test, bench_step_answered(&first, core_str_from_cstr("{\"id\":\"100000000001_200\"}")));
     CHECK_EQ_U64(test, bench_out_count(), 1);
     CHECK(test, bench_out_at(0, &head, &payload));
     memcpy(&result, payload, sizeof result);
     CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
-    CHECK(test, bench_step_answered(&duplicate, core_str_from_cstr("{\"id\":\"100_200\"}")));
+    CHECK(test, bench_step_answered(&duplicate, core_str_from_cstr("{\"id\":\"100000000001_200\"}")));
     CHECK_EQ_U64(test, bench_out_count(), 0);
 }
 

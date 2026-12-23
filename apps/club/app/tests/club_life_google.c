@@ -90,14 +90,30 @@ static uint32_t life_google_count(void) {
     return club_life_google.posts < CLUB_LIFE_GOOGLE_POSTS ? club_life_google.posts : CLUB_LIFE_GOOGLE_POSTS;
 }
 
-static uint32_t life_google_keep(core_str_t body) {
+static void life_google_place(core_str_t path, char place[CLUB_LIFE_GOOGLE_PLACE]) {
+    size_t from = core_str_find(path, core_str_from_cstr("accounts/"));
+    size_t end = core_str_find(path, core_str_from_cstr("/localPosts"));
+    place[0] = '\0';
+    if (from == CORE_NPOS || end == CORE_NPOS || end < from || end - from >= CLUB_LIFE_GOOGLE_PLACE) return;
+    memcpy(place, path.ptr + from, end - from);
+    place[end - from] = '\0';
+}
+
+static bool life_google_at(const https_exchange *call, uint32_t number) {
+    char place[CLUB_LIFE_GOOGLE_PLACE];
+    life_google_place(call->wire->path, place);
+    return !club_life_google.made[number].gone && strcmp(place, club_life_google.made[number].place) == 0;
+}
+
+static uint32_t life_google_keep(const https_exchange *call) {
     uint32_t number = club_life_google.posts;
     club_life_google.posts++;
     if (number >= CLUB_LIFE_GOOGLE_POSTS) return number;
     club_life_google.made[number].wall_s = club_life_wall();
     club_life_google.made[number].state = club_life_google.new_state != NULL ? club_life_google.new_state : "LIVE";
     club_life_google.made[number].gone = false;
-    life_google_body(&club_life_google.made[number], body);
+    life_google_place(call->wire->path, club_life_google.made[number].place);
+    life_google_body(&club_life_google.made[number], call->wire->body);
     return number;
 }
 
@@ -159,8 +175,8 @@ static size_t life_google_one(char *answer, size_t room, uint32_t number) {
     if (event == NULL) return 0;
     event += strlen("\"event\":");
     club_life_google_time(made->wall_s - (int64_t)club_life_google.behind_s, created, sizeof created);
-    written = snprintf(answer, room, "{\"name\":\"accounts/100001/locations/200002/localPosts/live%u\",\"state\":\"%s\","
-                       "\"topicType\":\"EVENT\",\"createTime\":\"%s\",\"event\":%.*s}", (unsigned)number + 1u, made->state,
+    written = snprintf(answer, room, "{\"name\":\"%s/localPosts/live%u\",\"state\":\"%s\","
+                       "\"topicType\":\"EVENT\",\"createTime\":\"%s\",\"event\":%.*s}", made->place, (unsigned)number + 1u, made->state,
                        created, life_google_event_length(event), event);
     return written > 0 && (size_t)written < room ? (size_t)written : 0;
 }
@@ -176,12 +192,12 @@ static uint32_t life_google_listed(void) {
     return 0;
 }
 
-static void life_google_list(char *answer, size_t room) {
+static void life_google_list(const https_exchange *call, char *answer, size_t room) {
     size_t used = life_google_put(answer, room, 0, "{\"localPosts\":[");
     bool first = club_life_google.foreign == NULL;
     if (!first) used = life_google_put(answer, room, used, club_life_google.foreign);
     for (uint32_t number = life_google_listed(); number > 0u; number--) {
-        if (club_life_google.made[number - 1u].gone) continue;
+        if (!life_google_at(call, number - 1u)) continue;
         if (!first) used = life_google_put(answer, room, used, ",");
         used += life_google_one(answer + used, room - used, number - 1u);
         first = false;
@@ -229,7 +245,7 @@ static https_outcome life_google_show(const https_exchange *call, https_reply *r
 }
 
 static https_outcome life_google_send(const https_exchange *call, https_reply *reply) {
-    uint32_t number = life_google_keep(call->wire->body);
+    uint32_t number = life_google_keep(call);
     if (club_life_google.lose_posts > 0u) return life_google_lose(call, reply);
     return number < CLUB_LIFE_GOOGLE_POSTS ? life_google_show(call, reply, number) : HTTPS_UNREACHABLE;
 }
@@ -243,7 +259,7 @@ static bool life_google_named(const https_exchange *call, uint32_t *number) {
     memcpy(digits, call->wire->path.ptr + from, call->wire->path.len - from < 3u ? call->wire->path.len - from : 3u);
     if (sscanf(digits, "%3u", &found) != 1 || found == 0u || found > life_google_count()) return false;
     *number = found - 1u;
-    return !club_life_google.made[*number].gone;
+    return life_google_at(call, *number);
 }
 
 static void life_google_count_change(const https_exchange *call) {
@@ -288,6 +304,6 @@ https_outcome club_life_google_answer(const https_exchange *call, https_reply *r
     if (core_str_find(call->wire->path, core_str_from_cstr("/localPosts/")) != CORE_NPOS) return life_google_about(call, reply);
     if (life_google_method(call, "POST")) return life_google_send(call, reply);
     club_life_google.others++;
-    life_google_list(answer, sizeof answer);
+    life_google_list(call, answer, sizeof answer);
     return life_google_give(call, reply, answer);
 }

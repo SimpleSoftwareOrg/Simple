@@ -72,6 +72,11 @@ bool facebook_is_compound_post_id(core_str_t text) {
     return seen_split && split > 0 && split + 1 < text.len;
 }
 
+bool facebook_is_post_of(core_str_t post_id, core_str_t page_id) {
+    if (page_id.len == 0 || !facebook_is_compound_post_id(post_id)) return true;
+    return post_id.len > page_id.len && post_id.ptr[page_id.len] == '_' && core_str_starts_with(post_id, page_id);
+}
+
 static bool check_url_bytes(core_str_t text) {
     for (size_t index = 0; index < text.len; index++) {
         unsigned char byte_val = (unsigned char)text.ptr[index];

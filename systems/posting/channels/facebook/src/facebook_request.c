@@ -62,6 +62,12 @@ static facebook_build_reason check_page_target(const facebook_request_input *inp
     return FACEBOOK_BUILD_OK;
 }
 
+static facebook_build_reason check_post_target(const facebook_request_input *input) {
+    core_str_t page = input->use_identity_template ? (core_str_t){NULL, 0} : input->page_id;
+    bool is_ours = facebook_is_post_id(input->post_id) && facebook_is_post_of(input->post_id, page);
+    return is_ours ? FACEBOOK_BUILD_OK : FACEBOOK_BUILD_BAD_POST_ID;
+}
+
 static facebook_build_reason check_schedule(uint32_t ahead_s, const editorial_channel_desc *desc) {
     uint32_t min_s = FACEBOOK_SCHED_MIN_S;
     uint32_t max_s = FACEBOOK_SCHED_MAX_S;
@@ -91,11 +97,9 @@ facebook_build_reason facebook_request_validate_input(const facebook_request_inp
     if (input->service != FACEBOOK_SERVICE) return FACEBOOK_BUILD_BAD_SERVICE;
     if (!is_supported_operation(input->operation)) return FACEBOOK_BUILD_UNSUPPORTED_OP;
     if (input->operation == CHANNELS_OP_CHECK) return check_page_target(input);
-    if (input->operation == CHANNELS_OP_DELETE) {
-        return facebook_is_post_id(input->post_id) ? FACEBOOK_BUILD_OK : FACEBOOK_BUILD_BAD_POST_ID;
-    }
+    if (input->operation == CHANNELS_OP_DELETE) return check_post_target(input);
     if (input->operation == CHANNELS_OP_EDIT) {
-        if (!facebook_is_post_id(input->post_id)) return FACEBOOK_BUILD_BAD_POST_ID;
+        if (check_post_target(input) != FACEBOOK_BUILD_OK) return FACEBOOK_BUILD_BAD_POST_ID;
         return facebook_request_check_text(input->message, desc, false);
     }
     return check_send(input, desc);

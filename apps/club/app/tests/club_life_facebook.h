@@ -8,13 +8,15 @@
 
 enum {
     CLUB_LIFE_FACEBOOK_POSTS = 16,
-    CLUB_LIFE_FACEBOOK_TEXT = 1024
+    CLUB_LIFE_FACEBOOK_TEXT = 1024,
+    CLUB_LIFE_FACEBOOK_PAGE = 24
 };
 
 typedef struct club_life_facebook_post {
     int64_t wall_s;
     bool photo;
     bool gone;
+    char page[CLUB_LIFE_FACEBOOK_PAGE];
     char text[CLUB_LIFE_FACEBOOK_TEXT];
 } club_life_facebook_post;
 

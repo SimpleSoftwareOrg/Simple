@@ -120,6 +120,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   delete call, for each outcome class; the queue and the publications agree after it, after a switch-on and a restart.
 - `tests/posting_missed_system_test.c` — a post that missed its time or was refused as too late: the alert, `show`, `waiting`
   and `waiting_all`, planned again by a person over restarts with exactly one message, withdrawn, and a channel switched off.
+- `tests/posting_moved_look_system_test.c` — Google, Facebook and Instagram after the route got another destination: a look at the new place
+  proves nothing, waiting calls stay, and an answer from another place or about another post is unclear.
 - `tests/posting_moved_system_test.c` — a live message whose channel got another destination, or can no longer delete: no call goes out and
   the alert leads a person to the end.
 - `tests/posting_message_rule_test.c` — two tables of eight rows, for the deletion and for the change of a live message: can the channel do
