@@ -5,8 +5,8 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/jw/jw.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_data.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
+#include "systems/factory_work/run/run_look/src/run_screen_data.h"
+#include "systems/factory_work/run/run_say/run_say.h"
 
 enum { RUN_SCREEN_DIGITS = 24, RUN_SCREEN_JSON_MAX = A2UI_MAX_OUTBOUND_LINE - RUN_SCREEN_WORDS_MAX };
 

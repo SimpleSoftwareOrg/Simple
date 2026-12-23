@@ -66,7 +66,7 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Result | `/result` (with whether there is a report and, with a report and a stored patch, how many Done-when items the agent calls met), `/pull` (with its address: JUI opens no links; ", conflicts with main" while it is open), `/files` (8 rows, then how many more) |
 
 Actions: `start {"issue", "minutes", "steps"}` (a Start in the list takes the two limits of the form too), `stop`, `publish`, `discard` and `retry` with `{"run"}`, `issues`; `patch {"run", "part", "what"}` (`what` 2 or none the patch, 3 the agent's words) and `log`, which change only what is shown. `/run` is the id of the run the card
-shows, as text; a button sends it back, so a press never hits a run that started after the drawing. All texts are in `src/run_screen_words.c` and
+shows, as text; a button sends it back, so a press never hits a run that started after the drawing. All texts are in `../run_say` and
 `../run_words`, with a sentence for every reason and verdict.
 A run that ended without a usable patch is never "Ready": its heading says how it ended (`run_ledger_ending`), and `/why` what
 Retry and Discard do. A run with a good patch whose agent crashed, ran out of time or was stopped (`run_ledger_unfinished`) is "Ready, but

@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
+#include "systems/factory_work/run/run_say/run_say.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
 static const char LETTERS[] = "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW";

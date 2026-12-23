@@ -4,8 +4,8 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/jw/jw.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_data.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
+#include "systems/factory_work/run/run_look/src/run_screen_data.h"
+#include "systems/factory_work/run/run_say/run_say.h"
 
 static void put_stop(json_writer_t *writer, const run_ledger_row *row, core_str_t run) {
     json_w_key(writer, core_str_from_cstr("stop"));

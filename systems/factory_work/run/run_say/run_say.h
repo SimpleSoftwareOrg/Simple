@@ -1,5 +1,5 @@
-#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_SCREEN_SRC_RUN_SCREEN_WORDS_H
-#define SYSTEMS_FACTORY_WORK_RUN_RUN_SCREEN_SRC_RUN_SCREEN_WORDS_H
+#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_SAY_RUN_SAY_H
+#define SYSTEMS_FACTORY_WORK_RUN_RUN_SAY_RUN_SAY_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -7,8 +7,21 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/fmt/jw/jw.h"
-#include "systems/factory_work/run/run_screen/run_screen_look.h"
+#include "systems/factory_work/run/run_book/run_book.h"
+#include "systems/factory_work/run/run_book/run_book_issues.h"
+#include "systems/factory_work/run/run_book/run_book_screen.h"
 #include "systems/factory_work/run/run_words/run_words.h"
+
+enum {
+    RUN_SCREEN_ISSUES_MAX = 20, RUN_SCREEN_ISSUES_FEW = 12, RUN_SCREEN_EARLIER_MAX = 5,
+    RUN_SCREEN_TITLE_MAX = 80, RUN_SCREEN_TITLE_FEW = 40, RUN_SCREEN_PATH_MAX = 48
+};
+
+typedef struct run_screen_sight {
+    const run_view *screen;
+    const run_ledger_book *ledger;
+    const run_issues_book *issues;
+} run_screen_sight;
 
 const run_ledger_row *run_screen_row(const run_screen_sight *sight);
 uint32_t run_screen_earlier(const run_screen_sight *sight);
@@ -29,10 +42,6 @@ void run_screen_say_earlier(core_buf_t *into, const run_screen_sight *sight, con
 bool run_screen_unpublished(const run_ledger_row *row);
 void run_screen_say_unpublished(core_buf_t *into, const run_ledger_row *row);
 void run_screen_put_state(core_buf_t *into, const run_ledger_row *row);
-const run_screen_patch *run_screen_shown_patch(const run_screen_sight *sight);
-bool run_screen_patch_publish(const run_screen_sight *sight);
-bool run_screen_patch_named(const run_screen_sight *sight);
-bool run_screen_patch_noted(const run_screen_sight *sight);
 bool run_screen_full(const run_screen_sight *sight);
 void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row);
 void run_screen_say_stop_label(core_buf_t *into, const run_screen_sight *sight);

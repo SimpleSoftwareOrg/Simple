@@ -5,10 +5,10 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/jw/jw.h"
+#include "systems/factory_work/run/run_look/run_look.h"
+#include "systems/factory_work/run/run_look/run_screen_page.h"
+#include "systems/factory_work/run/run_say/run_say.h"
 #include "systems/factory_work/run/run_screen/run_screen_look.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_data.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_page.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 
 static const char RUN_SCREEN_CATALOG[] = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
 

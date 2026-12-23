@@ -3,8 +3,9 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
+#include "systems/factory_work/run/run_say/run_say.h"
 #include "systems/factory_work/run/run_tools_text/run_tools_text.h"
+#include "systems/factory_work/run/viewlog/viewlog.h"
 
 enum { RUN_SCREEN_EXIT_NO_WAY = 69 };
 
@@ -68,6 +69,13 @@ const run_ledger_row *run_screen_row(const run_screen_sight *sight) {
 
 bool run_screen_full(const run_screen_sight *sight) {
     return sight != NULL && run_ledger_working(sight->ledger) >= run_ledger_limit(sight->ledger);
+}
+
+uint32_t run_screen_earlier(const run_screen_sight *sight) {
+    const run_ledger_row *newest = run_screen_row(sight);
+    uint32_t others = newest == NULL ? 0u : sight->ledger->used - 1u;
+    if (newest != NULL && run_ledger_second(sight->ledger) != NULL) others--;
+    return others < RUN_SCREEN_EARLIER_MAX ? others : RUN_SCREEN_EARLIER_MAX;
 }
 
 bool run_screen_stopping(const run_screen_sight *sight) {

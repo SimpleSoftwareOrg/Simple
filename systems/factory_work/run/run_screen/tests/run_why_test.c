@@ -4,7 +4,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/base/core/buf.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
+#include "systems/factory_work/run/run_say/run_say.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
 enum { NO_WAY_OUT = 69, WORDS_BYTES = 1024 };
