@@ -9,7 +9,10 @@ c_library(
 
 c_library(
     name = "disk_watch_plan",
-    srcs = ["src/disk_watch_plan.c"],
+    srcs = [
+        "src/disk_watch_hold.c",
+        "src/disk_watch_plan.c",
+    ],
     headers = ["disk_watch_plan.h"],
     exported_deps = [
         ":disk_watch_cli",
@@ -45,6 +48,12 @@ c_test(
 c_test(
     name = "disk_watch_state_test",
     srcs = ["tests/disk_watch_state_test.c"],
+    deps = [":disk_watch_plan"],
+)
+
+c_test(
+    name = "disk_watch_hold_test",
+    srcs = ["tests/disk_watch_hold_test.c"],
     deps = [":disk_watch_plan"],
 )
 

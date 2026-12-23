@@ -12,6 +12,7 @@
 #include "lib/base/core/str.h"
 #include "lib/sim/hostsim/hostsim.h"
 #include "lib/sim/hostsim/hostsim_unix.h"
+#include "systems/factory_work/run/run_disk/run_disk.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 
@@ -33,6 +34,7 @@ enum {
     TOOL_HARVEST = 0,
     TOOL_KILL = 2,
     TOOL_AGENT = 3,
+    TOOL_PUSH = 11,
     OLD_RUNS = 7,
     FIRST_OLD_ISSUE = 600,
     OLD_PUBLISHED = 2,
@@ -107,12 +109,15 @@ static const simproc_program tools[TOOLS] = {
 
 static const simproc_program words_reader = {.path = "/usr/bin/factory-said", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS};
 
+static const simproc_program endless_look = {.path = "/usr/bin/factory-disk", .end = SIMPROC_HANGS};
+
 static hostsim sim_host;
 static hostsim_unix twin;
 static simproc procs_world;
 static char call_room[CALL_BYTES];
 static _Alignas(16) unsigned char blob_room[BLOB_ROOM_BYTES];
 static char settings_room[SETTINGS_BYTES];
+static bool disk_watched;
 
 static void parent_died(void *context) {
     simproc_parent_died(context);
@@ -139,7 +144,12 @@ static bool add_tools(void) {
     for (uint32_t index = 0; index < TOOLS; index++) {
         if (!simproc_program_add(&procs_world, &tools[index])) return false;
     }
+    if (disk_watched) procs_world.programs[TOOL_PUSH] = endless_look;
     return true;
+}
+
+static bool use_procs(void) {
+    return disk_watched ? procs_twin_use_disk(&procs_world, &sim_host.clock) : procs_twin_use(&procs_world, &sim_host.clock);
 }
 
 static bool start_factory(void) {
@@ -150,7 +160,7 @@ static bool start_factory(void) {
     if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given) || !set_two()) return false;
     hostsim_unix_init_clock(&twin, &sim_host.clock);
     factory_stream_use(hostsim_unix_table(), &twin);
-    if (!procs_twin_use(&procs_world, &sim_host.clock) || !add_tools()) return false;
+    if (!use_procs() || !add_tools()) return false;
     if (hostsim_serve_keys(&sim_host) != 1 || hostsim_start(&sim_host) != HOSTSIM_RUNNING) return false;
     return waited();
 }
@@ -329,8 +339,30 @@ static void t_two_ends_find_a_place_late(ctest_t *test) {
     ends_with_every_place_taken(test, 27000u);
 }
 
+static void ends_beside_a_look(ctest_t *test, uint32_t wait_ms) {
+    const run_disk_state *watch;
+    uint32_t bytes = 0;
+    disk_watched = true;
+    ends_with_every_place_taken(test, wait_ms);
+    disk_watched = false;
+    watch = hostsim_state(&sim_host, FACTORY_TASK, "run.disk", &bytes);
+    CHECK_EQ_U64(test, bytes, sizeof *watch);
+    CHECK(test, watch != NULL && watch->look.step_run != 0u);
+    CHECK_EQ_U64(test, simproc_starts_with(&procs_world, "/usr/bin/factory-disk", NULL), 1u);
+}
+
+static void t_a_look_never_blocks_a_harvest_early(ctest_t *test) {
+    ends_beside_a_look(test, 15000u);
+}
+
+static void t_a_look_never_blocks_a_harvest_late(ctest_t *test) {
+    ends_beside_a_look(test, 27000u);
+}
+
 CTEST_SUITE("factory_two",
             {"two_runs_work_to_the_end", t_two_runs_work_to_the_end},
             {"a_stop_of_the_older_leaves_the_newer", t_a_stop_of_the_older_leaves_the_newer},
             {"two_ends_find_a_place_early", t_two_ends_find_a_place_early},
-            {"two_ends_find_a_place_late", t_two_ends_find_a_place_late})
+            {"two_ends_find_a_place_late", t_two_ends_find_a_place_late},
+            {"a_look_never_blocks_a_harvest_early", t_a_look_never_blocks_a_harvest_early},
+            {"a_look_never_blocks_a_harvest_late", t_a_look_never_blocks_a_harvest_late})

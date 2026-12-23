@@ -11,11 +11,14 @@ typedef struct disk_pace_t {
     uint64_t work_start_ms;
     uint64_t pressure_ms;
     uint32_t pressure;
+    uint32_t pressure_high;
     bool has_pressure;
 } disk_pace_t;
 
 uint32_t disk_pace_parse_pressure(const char *text, size_t len);
+uint32_t disk_pace_parse_pressure_avg60(const char *text, size_t len);
 void disk_pace_start(disk_pace_t *pace, uint64_t now_ms, uint64_t limit_ms);
+void disk_pace_set_high(disk_pace_t *pace, uint32_t high);
 bool disk_pace_need_pressure(const disk_pace_t *pace, uint64_t now_ms);
 void disk_pace_set_pressure(disk_pace_t *pace, uint64_t now_ms, uint32_t pressure);
 uint64_t disk_pace_rest(const disk_pace_t *pace, uint64_t now_ms, bool *stop);

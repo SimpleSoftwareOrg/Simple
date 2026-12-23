@@ -9,6 +9,7 @@ c_library(
         "factory_model.c",
         "factory_model_libc.c",
         "factory_procs.c",
+        "factory_program_libc.c",
         "factory_root.c",
         "factory_screens.c",
         "factory_settings.c",
@@ -20,6 +21,7 @@ c_library(
         "factory_login.h",
         "factory_model.h",
         "factory_procs.h",
+        "factory_program.h",
         "factory_root.h",
         "factory_settings.h",
         "factory_stream.h",
@@ -30,6 +32,7 @@ c_library(
         "//lib/drv/secrets:secrets",
         "//lib/fmt/cred:cred",
         "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_disk:run_disk",
         "//systems/factory_work/run/run_ledger:run_ledger",
         "//lib/io/posix_proc:posix_proc",
         "//lib/view/uiscreens:uiscreens",
@@ -239,6 +242,8 @@ c_test(
         "//lib/base/core:core",
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/steps:steps",
     ],
 )
 
@@ -342,6 +347,7 @@ c_test(
         "//lib/drv/secrets:secrets",
         "//lib/sim/simfs:simfs",
         "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_disk:run_disk",
         "//systems/factory_work/run/run_ledger:run_ledger",
     ],
 )
@@ -356,6 +362,7 @@ c_test(
         "//lib/base/core:core",
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
+        "//systems/factory_work/run/run_disk:run_disk",
         "//systems/factory_work/run/run_keep:run_keep",
         "//systems/factory_work/run/run_ledger:run_ledger",
     ],

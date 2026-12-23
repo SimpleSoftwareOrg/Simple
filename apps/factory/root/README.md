@@ -49,14 +49,15 @@ Six local settings of the credentials file name what a run needs. Nothing is cop
 | `FACTORY_ISSUE_LABEL` | the label of the issues that are listed: 1 to 48 letters, digits, `_` and `-`, not beginning with `-` | `factory` |
 | `FACTORY_DISK_ROOTS` | up to 5 `factory-disk watch` roots joined by `,`, at most 1,024 bytes, for example `/srv/disk:50:1:mount:-private,/srv/other:20:0` | only the factory's own three roots |
 
-`factory-disk` must lie beside `factory-scan` when `FACTORY_DISK_ROOTS` is set. Without the setting nothing is checked: a start without the program works, only the disk watch does not.
+`factory-disk` must lie beside `factory-scan` when `FACTORY_DISK_ROOTS` is set.
+Without the setting a start without the program works: the watch is off and one record says why (2).
 Without `FACTORY_AGENT_IMAGE`, a placeholder path is used.
 A root is `PATH:FLOOR:DEPTH`: FLOOR is the least free space in GiB (0: no warning), DEPTH 1 measures each folder directly below it, 0 only the free space. `apps/factory/disk_watch/README.md` explains every option.
 Names of folders directly below a root are stored in the factory's log for ever; `:-NAME` hides a name while the folder is still measured.
 `:!NAME` leaves a folder out, so the program never opens it, for example `/srv/disk:50:1:!private`.
 Only a folder directly below a root can be left out.
 A start is refused when `FACTORY_DISK_ROOTS` is invalid or repeats a path, or when it is set and `--dir` is longer than 53 bytes; the refusal never echoes the value.
-Without the setting a longer `--dir` starts as before, and the disk watch stays off: its program gets no root and ends at once.
+Without the setting a longer `--dir` starts as before: the watch is off and one record says why (3).
 
 A bad value stops the start of the binary with a line that names the setting. The key file and the toolchains are
 checked again at the first step of every run (`factory_dirs_open` of `gh`), because docker would make a missing mount

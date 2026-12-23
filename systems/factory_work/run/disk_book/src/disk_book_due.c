@@ -8,6 +8,12 @@ typedef struct disk_book_cand {
     uint8_t reserved[2];
 } disk_book_cand;
 
+typedef struct disk_book_turns {
+    disk_book_cand last[2];
+    uint8_t side;
+    uint8_t reserved[7];
+} disk_book_turns;
+
 static uint64_t disk_book_interval_us(const disk_book_row *row) {
     uint64_t diff;
     uint64_t larger;
@@ -45,7 +51,7 @@ static bool disk_book_row_due(const disk_book *book, uint32_t row_idx, int64_t n
     return true;
 }
 
-static uint32_t disk_book_limit_s(uint32_t took_ms) {
+uint32_t disk_book_limit_s(uint32_t took_ms) {
     uint32_t min_ms = DISK_BOOK_LIMIT_MIN_S * DISK_BOOK_MS_PER_S;
     uint32_t max_ms = DISK_BOOK_LIMIT_MAX_S * DISK_BOOK_MS_PER_S;
     if (took_ms < min_ms / 2u) {
@@ -58,9 +64,6 @@ static uint32_t disk_book_limit_s(uint32_t took_ms) {
 }
 
 static bool disk_book_cand_better(const disk_book_cand *left, const disk_book_cand *right) {
-    if (left->never != right->never) {
-        return left->never > right->never;
-    }
     if (left->never == 0u && left->age_us != right->age_us) {
         return left->age_us > right->age_us;
     }
@@ -72,7 +75,7 @@ static bool disk_book_pick_next(const disk_book *book, int64_t now_us, const dis
     best->valid = 0u;
     for (idx = 0u; idx < DISK_BOOK_ROWS; idx++) {
         disk_book_cand cur = {0};
-        if (!disk_book_row_due(book, idx, now_us, &cur)) {
+        if (!disk_book_row_due(book, idx, now_us, &cur) || cur.never != prev->never) {
             continue;
         }
         if (prev->valid != 0u && !disk_book_cand_better(prev, &cur)) {
@@ -83,6 +86,18 @@ static bool disk_book_pick_next(const disk_book *book, int64_t now_us, const dis
         }
     }
     return best->valid != 0u;
+}
+
+static bool disk_book_pick_turn(const disk_book *book, int64_t now_us, disk_book_turns *turns, disk_book_cand *best) {
+    for (uint32_t tried = 0u; tried < 2u; tried++) {
+        disk_book_cand *last = &turns->last[turns->side];
+        turns->side = turns->side == 0u ? 1u : 0u;
+        if (disk_book_pick_next(book, now_us, last, best)) {
+            *last = *best;
+            return true;
+        }
+    }
+    return false;
 }
 
 static uint32_t disk_book_count_due(const disk_book *book, int64_t now_us) {
@@ -109,17 +124,16 @@ static void disk_book_write_due(const disk_book_row *row, disk_book_due_item *it
 uint32_t disk_book_due(const disk_book *book, int64_t now_us, disk_book_due_item *out, uint32_t cap) {
     uint32_t keep = cap < DISK_BOOK_DUE_MAX ? cap : DISK_BOOK_DUE_MAX;
     uint32_t slot;
-    disk_book_cand prev = {0};
+    disk_book_turns turns = {.last = {{.never = 1u}}};
     if (book == NULL) {
         return 0u;
     }
     for (slot = 0u; out != NULL && slot < keep; slot++) {
         disk_book_cand best = {0};
-        if (!disk_book_pick_next(book, now_us, &prev, &best)) {
+        if (!disk_book_pick_turn(book, now_us, &turns, &best)) {
             break;
         }
         disk_book_write_due(&book->rows[best.row_idx], &out[slot]);
-        prev = best;
     }
     return disk_book_count_due(book, now_us);
 }
