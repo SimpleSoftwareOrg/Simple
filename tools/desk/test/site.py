@@ -8,6 +8,7 @@ import os
 import re
 import socketserver
 import sys
+import time
 import urllib.parse
 
 HOST = "form.test.example"
@@ -31,7 +32,8 @@ form.elements.rich.value=[...rich.childNodes].map(line=>line.textContent).join('
 LOGIN = """<!doctype html><title>Log in</title><style>input,button{position:absolute;left:100px;width:200px;height:30px}</style><h1>Log in</h1>
 <input style="top:100px" aria-label=Email autocomplete=username><input style="top:150px" aria-label="House word" type=password id=p>
 <p id=copy style="margin-top:250px"></p><button style="top:150px;left:400px" id=show>Show password</button><button style="top:200px;left:400px" id=swap>Show in a new field</button>
-<script>const field=()=>document.getElementById('p');
+<script>new PerformanceObserver(()=>fetch('/painted')).observe({type:'paint',buffered:true});
+const field=()=>document.getElementById('p');
 addEventListener('input',()=>{document.getElementById('copy').textContent='You typed '+field().value;fetch('/typed/'+field().value.length)});
 document.getElementById('show').onclick=()=>{field().type='text';fetch('/shown/'+field().value.length)};
 document.getElementById('swap').onclick=()=>{const old=field(),plain=old.cloneNode();plain.type='text';plain.value=old.value;old.replaceWith(plain);
@@ -85,6 +87,12 @@ QUESTIONS = """<!doctype html><title>Questions</title><a href=/other><img alt=Lo
 src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></a><label>When <input type=date id=d></label><button onclick="alert('hello')">Ask</button>
 <button onclick="document.getElementById('d').value='2027-01-16'">Fill</button>
 <button onclick="window.onbeforeunload=event=>{event.preventDefault();return 1};this.textContent='Changed'">Change</button>"""
+# Its style sheet comes after 5 s, and until then Chrome shows no picture of it.
+HELD = """<!doctype html><title>Held</title><script>let clicks=0,keys=0;
+const say=()=>{document.getElementById('count').textContent=`${clicks} clicks, ${keys} keys`};
+addEventListener('click',()=>{clicks++;say()});addEventListener('keydown',()=>{keys++;say()});
+new PerformanceObserver(()=>fetch('/painted')).observe({type:'paint',buffered:true})</script>
+<link rel=stylesheet href='/held.css?STAMP'><h1>Held</h1><p id=count>0 clicks, 0 keys</p>"""
 CHALLENGE = """<!doctype html><title>Just a moment...</title><h1>Verify you are human</h1>
 <iframe title='Widget containing a security challenge' srcdoc='<input type=checkbox> I am human'></iframe>"""
 
@@ -110,14 +118,14 @@ class Page(http.server.BaseHTTPRequestHandler):
             log.write(json.dumps(fields, ensure_ascii=False) + "\n")
 
     def path_only(self):
-        return re.sub(r"^http://[^/]+", "", self.path)
+        return re.sub(r"^https?://[^/]+", "", self.path)
 
     def answer(self, body, code=200, extra=()):
         data = body.encode()
         self.send_response(code)
-        headers = [("Content-Type", "text/html; charset=utf-8"), ("Content-Length", str(len(data))), ("Connection", "close"),
-                   ("Set-Cookie", "desk_test=signed-in; Max-Age=864000; Path=/"), *extra]
-        for name, value in headers:
+        headers = {"Content-Type": "text/html; charset=utf-8", "Content-Length": str(len(data)), "Connection": "close",
+                   "Set-Cookie": "desk_test=signed-in; Max-Age=864000; Path=/", **dict(extra)}
+        for name, value in headers.items():
             self.send_header(name, value)
         self.end_headers()
         self.wfile.write(data)
@@ -131,12 +139,17 @@ class Page(http.server.BaseHTTPRequestHandler):
         self.log_line(get=path, cookie="desk_test=signed-in" in self.headers.get("Cookie", ""))
         fixed = {"/": FORM, "/login": LOGIN, "/code": CODE, "/values": VALUES, "/region": REGION, "/links": LINKS, "/cover": COVER, "/own": OWN, "/token": TOKEN, "/recovery": RECOVERY, "/typing": TYPING,
                  "/challenge": CHALLENGE, "/questions": QUESTIONS, "/other": "<!doctype html><title>Other</title><h1>Other</h1>",
-                 "/leave": "<!doctype html><title>Leave</title><a href='http://refused.test.example/'>Away</a><img src='http://refused.test.example/x.png'>"}
-        if path == "/box":
+                 "/leave": "<!doctype html><title>Leave</title><a href='https://refused.test.example/'>Away</a><img src='https://refused.test.example/x.png'>"}
+        if path == "/held":
+            self.answer(HELD.replace("STAMP", str(time.time_ns())))
+        elif path.startswith("/held.css"):
+            time.sleep(5)
+            self.answer("h1{color:navy}", extra=[("Content-Type", "text/css")])
+        elif path == "/box":
             self.answer("<!doctype html><title>Refused</title><h1>Refused</h1>", 401, [("WWW-Authenticate", 'Basic realm="House"')])
         elif path in fixed:
             self.answer(fixed[path])
-        elif re.fullmatch(r"/(typed|shown)/[0-9]+|/hit/[a-z]+", path):
+        elif path == "/painted" or re.fullmatch(r"/(typed|shown)/[0-9]+|/hit/[a-z]+", path):
             self.answer("noted")
         elif re.fullmatch(r"/rows/[0-9]{1,4}", path):
             self.answer(rows_page(int(path[6:])))
@@ -157,7 +170,7 @@ class Page(http.server.BaseHTTPRequestHandler):
         number = str(len(EVENTS) + 1)
         EVENTS[number] = event
         self.log_line(submitted=event)
-        self.answer("", 303, [("Location", f"http://{HOST}/event/{number}")])
+        self.answer("", 303, [("Location", f"https://{HOST}/event/{number}")])
 
 
 class Site(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):

@@ -45,14 +45,20 @@ nothing. The desk does not start the guest yet.
 Example settings lines (invented paths):
 
 ```text
-guest_image_path /fixture/guest/disk.img
-guest_memory_mib 2048
-guest_cpu_count 2
-guest_monitor_socket_path /fixture/run/monitor.sock
-guest_console_socket_path /fixture/run/console.sock
-guest_tap_name tap-guest-1
-guest_shared_folder_path /fixture/media
 guest_name kiosk-guest
+guest_kernel_path /fixture/image/vmlinuz
+guest_initrd_path /fixture/image/initrd.img
+guest_image_path /fixture/image/system.qcow2
+guest_profile_path /fixture/profile.qcow2
+guest_profile_key_path /fixture/profile.key
+guest_filter_socket_path /fixture/filter/socket/filter.sock
+guest_run_folder_path /fixture/run
+guest_shared_folder_path /fixture/run/media
+guest_reader_socket_path /fixture/run/read.sock
+guest_monitor_socket_path /fixture/run/qmp.sock
+guest_console_socket_path /fixture/run/vnc.sock
+guest_memory_mib 3072
+guest_cpu_count 4
 ```
 
 Example output of `desk_worker guest-args --settings /etc/desk/desk.cfg`:
@@ -61,30 +67,63 @@ Example output of `desk_worker guest-args --settings /etc/desk/desk.cfg`:
 qemu-system-x86_64
 -name
 guest=kiosk-guest
--enable-kvm
--nodefaults
--m
-2048
+-machine
+q35,accel=kvm,i8042=off,dump-guest-core=off
+-cpu
+host
 -smp
-2
+4
+-m
+3072
+-nodefaults
+-no-user-config
+-sandbox
+on,obsolete=deny,resourcecontrol=deny
+-kernel
+/fixture/image/vmlinuz
+-initrd
+/fixture/image/initrd.img
+-append
+console=ttyS0 quiet net.ifnames=0 panic=5
+-no-reboot
+-serial
+file:/fixture/run/console.log
 -drive
-file=/fixture/guest/disk.img,if=virtio,media=disk
+file=/fixture/image/system.qcow2,format=qcow2,if=virtio,readonly=on
+-object
+secret,id=profile-key,file=/fixture/profile.key
+-drive
+file=/fixture/profile.qcow2,format=qcow2,if=virtio,encrypt.key-secret=profile-key,discard=unmap
 -device
 virtio-vga,edid=on,xres=1280,yres=800
 -device
 virtio-keyboard-pci
 -device
 virtio-tablet-pci
--qmp
-unix:/fixture/run/monitor.sock,server=on,wait=off
--vnc
-unix:/fixture/run/console.sock
 -netdev
-tap,id=guestnet0,ifname=tap-guest-1,script=no,downscript=no
+user,id=net,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:3128-cmd:socat -t 300 - UNIX-CONNECT:/fixture/filter/socket/filter.sock
 -device
-virtio-net-pci,netdev=guestnet0
+virtio-net-pci,netdev=net
 -virtfs
-local,path=/fixture/media,mount_tag=media,security_model=none,readonly=on
+local,path=/fixture/run/config,mount_tag=config,security_model=none,readonly=on
+-virtfs
+local,path=/fixture/run/media,mount_tag=media,security_model=none,readonly=on
+-device
+virtio-serial-pci
+-chardev
+socket,id=read,path=/fixture/run/read.sock,server=on,wait=off
+-device
+virtserialport,chardev=read,name=desk.read
+-qmp
+unix:/fixture/run/qmp.sock,server=on,wait=off
+-qmp
+unix:/fixture/run/stop.sock,server=on,wait=off
+-vnc
+unix:/fixture/run/vnc.sock
+-trace
+enable=virtio_input_queue_full
+-pidfile
+/fixture/run/qemu.pid
 ```
 
 ## How to operate the desk step by step
@@ -105,16 +144,8 @@ local,path=/fixture/media,mount_tag=media,security_model=none,readonly=on
    - `verify_timeout TICKS` (`1..60`) and `readback_wait TICKS` (`1..86400`)
    - `club_config HOST PATH SECRET RENEW_S BASE_S MAX_S BUDGET_MS`
    - `guest_media_dir PATH` (absolute path seen by the guest, max `128` bytes, default `/media`)
-   - `guest_image_path PATH` (guest disk image, required by `guest-args`)
-   - `guest_memory_mib N` (`1024..16384`, required by `guest-args`)
-   - `guest_cpu_count N` (`1..8`, required by `guest-args`)
-   - `guest_monitor_socket_path PATH` (default in `guest-args`: the `--socket` value)
-   - `guest_console_socket_path PATH` (required by `guest-args`)
-   - `guest_tap_name NAME` (`[a-z0-9-]`, `1..15` bytes, required by `guest-args`)
-   - `guest_shared_folder_path PATH` (default: `guest_media_dir`, then `/media`)
-   - `guest_name NAME` (`[a-z0-9-]`, `1..32` bytes, required by `guest-args`)
-   Guest paths are absolute, `1..256` bytes, without control bytes, `,`, or a `..` segment; every guest value is
-   checked by `guest_launch`.
+   - the guest's own settings, `guest_name` to `guest_cpu_count`, needed by `guest-args` only: `apps/desk/guest_cfg/README.md`.
+     `guest_tap_name` is refused; `guest_filter_socket_path` replaced it.
    - `console_settings PROBE_LIMIT_TICKS REST_TICKS` (`2..600`, `0..3600`)
    - `console_landmark SITE_ID PLAYBOOK_SHA256HEX CODE`
    - `input_caps ACTIONS RUNS SUBMITS`, `input_frame W H`, `input_seed SEED`, `screen_size W H`
@@ -192,4 +223,4 @@ local,path=/fixture/media,mount_tag=media,security_model=none,readonly=on
     and `desk-net-counter.timer` units) every `60` s. The desk user only reads it.
 - **Network reachability:** `desk_worker` opens no listening port. Outbound network rules allow only HTTPS
   to the club endpoint (`--club-host`, port `443`) and, once built, the verifier endpoint. The guest's own
-  internet access is separate and controlled by the host firewall on the guest tap interface.
+  internet access is separate: its one way out is the filter's Unix socket (`tools/desk/filter`).

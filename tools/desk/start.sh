@@ -3,24 +3,22 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/lib.sh"
-usage="usage: start.sh --key FILE --hosts FILE --page URL --proxy PROGRAM [--profile FILE] [--run FOLDER] [--test-host NAME SOCKET]"
-key= hosts= page= proxy= test_host=
+usage="usage: start.sh --key FILE --page URL --filter FOLDER [--profile FILE] [--run FOLDER]"
+key= page= filter=
 profile=$DESK_HOME/profile.qcow2 run=$DESK_HOME/run
 while [ $# -gt 0 ]; do
   case $1 in
-    --key | --hosts | --page | --proxy | --profile | --run) [ $# -ge 2 ] || desk_fail "$usage"; printf -v "${1#--}" %s "$2"; shift 2 ;;
-    --test-host) [ $# -ge 3 ] || desk_fail "$usage"; test_host="$2 $3"; shift 3 ;;
+    --key | --page | --filter | --profile | --run) [ $# -ge 2 ] || desk_fail "$usage"; printf -v "${1#--}" %s "$2"; shift 2 ;;
     *) desk_fail "$usage" ;;
   esac
 done
-[ -n "$key" ] && [ -n "$hosts" ] && [ -n "$page" ] && [ -n "$proxy" ] || desk_fail "$usage"
+[ -n "$key" ] && [ -n "$page" ] && [ -n "$filter" ] || desk_fail "$usage"
 
-for path in "$key" "$hosts" "$proxy" "$profile" "$run" "$DESK_IMAGE" ${test_host#* }; do
+for path in "$key" "$filter" "$profile" "$run" "$DESK_IMAGE"; do
   desk_plain_path "$path" || desk_fail "paths must be absolute, with letters, digits and / _ . - only: $path"
 done
-[[ -z $test_host || $test_host =~ ^[a-z0-9.-]+\.test\.example\ / ]] || desk_fail "a test host must end in .test.example"
-[ -x "$proxy" ] || desk_fail "the proxy is not a program: $proxy"
-[ -r "$hosts" ] || desk_fail "the hosts file is missing: $hosts"
+hosts=$filter/list/hosts out=$filter/socket/filter.sock
+[ -S "$out" ] && timeout 5 socat -u OPEN:/dev/null "UNIX-CONNECT:$out" 2> /dev/null || desk_fail "no filter answers in $filter; start it with filter/filter.sh"
 problem=$(desk_hosts_problem "$hosts") || desk_fail "$problem"
 desk_page_ok "$page" "$hosts" || desk_fail "the page is not an address on a listed host"
 desk_hours_set || desk_fail "$DESK_HOURS_MISSING"
@@ -47,11 +45,11 @@ mkdir -p "$run/config" "$run/media"
 chmod 755 "$run/config" "$run/media"
 desk_clear_sockets "$run"
 rm -f "$run/console.log" "$run/config/person"
-desk_move_log "$run/proxy.log"
 cp "$hosts" "$run/hosts"
 desk_write_policy "$run/hosts" "$here/guest/policy.json" "$run/config/policy.json"
 desk_write_page "$page" "$run/config"
-outside="$proxy --hosts $run/hosts --log $run/proxy.log${test_host:+ --test-host $test_host}"
+# One of these for each connection of the guest. After one side has finished the other may go on for 5 minutes, as in the filter.
+outside="socat -t 300 - UNIX-CONNECT:$out"
 
 # Until the guest is ready, whatever ends this script ends the guest too.
 guest=
@@ -96,7 +94,8 @@ setsid systemd-run --user --scope --quiet --collect -p MemorySwapMax=0 -p Memory
   -trace enable=virtio_input_queue_full -pidfile "$run/qemu.pid" < /dev/null > "$run/qemu.log" 2>&1 &
 guest=$!
 
-for _ in {1..600}; do
+limit=$((SECONDS + 180))
+while [ $SECONDS -lt $limit ]; do
   if ! kill -0 $guest 2> /dev/null; then
     tail -5 "$run/qemu.log" >&2
     grep -a '^desk:' "$run/console.log" 2> /dev/null | tail -5 >&2 || true
@@ -110,4 +109,5 @@ for _ in {1..600}; do
   fi
   sleep 0.1
 done
-desk_fail "the guest was not ready after 60 s and was ended; see $run/console.log"
+why=$(grep -a '^desk: not ready yet' "$run/console.log" 2> /dev/null | tail -1 || true)
+desk_fail "the guest was not ready after 180 s and was ended; its last word: ${why:-none}; see $run/console.log"

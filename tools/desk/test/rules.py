@@ -3,6 +3,7 @@
 import contextlib
 import importlib.util
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -81,7 +82,7 @@ word = node(("app", "/11"), "password text", "Password", parent=box)
 address, rows, _ = answer([box, user, word], set(), ["Username"])
 check("Chrome's own sign-in box: only the password field", [row["role"] for row in rows] == ["password"] and "SECRET" not in str(rows))
 
-check("the watch has no gap after a slow look", all(look + reader.pause_after(look) < reader.UNWATCHED_SECONDS for look in (0, 0.05, 0.7, 1.5)))
+check("the watch has no gap after a slow look", all(look + reader.pause_after(look) < reader.UNWATCHED_SECONDS for look in (0, 0.05, 0.7, 1.5, 2, 2.9)))
 check("the watch takes at most a fifth of the time when looks are quick", reader.pause_after(0.2) >= 0.8)
 
 given = {"https://a.test.example/x?SECRET#SECRET": "https://a.test.example/x", "https://a.test.example": "https://a.test.example",
@@ -190,7 +191,34 @@ except reader.Unsure:
     check("point: a window that opens while Chrome is asked is noticed", True)
 
 work = tempfile.mkdtemp()
-reader.PERSON, reader.LEFT, reader.MEMORY = (os.path.join(work, name) for name in ("person", "left", "watched"))
+reader.PERSON, reader.LEFT, reader.MEMORY, reader.READY = (os.path.join(work, name) for name in ("person", "left", "watched", "ready"))
+
+
+GAPS = []
+
+
+def slow_look(*there):
+    """Is a page that stood 5 s without a look marked? there: the files that are there meanwhile."""
+    for path in (reader.MEMORY, reader.LEFT, reader.READY):
+        if os.path.exists(path):
+            os.remove(path)
+    memory = reader.Memory()
+    for path in there:
+        open(path, "w").close()
+    os.utime(reader.MEMORY, (time.time() - 5,) * 2)
+    memory.look(SimpleNamespace(atspi=SimpleNamespace(Role=SimpleNamespace(DOCUMENT_WEB=95, PASSWORD_TEXT=40)), windows=lambda: ["window"],
+                                with_role=lambda _, role: [PAGE] if role == 95 else []))
+    GAPS.append(memory.gap)
+    return PAGE in memory.known["unwatched"]
+
+
+check("start: a slow look before the desktop is ready does not mark its own start page", not slow_look())
+check("watch: after that a page that stood too long without a look is marked", slow_look(reader.READY))
+check("watch: the reason names the length of the gap", re.fullmatch(r"[5-9]\.[0-9] s without a look", GAPS[-1]))
+check("watch: a person's visit during the start counts too", slow_look(reader.LEFT))
+for path in (reader.MEMORY, reader.LEFT, reader.READY):
+    if os.path.exists(path):
+        os.remove(path)
 
 
 def visited(address, unwatched=False, dialog=False):
@@ -209,6 +237,7 @@ def visited(address, unwatched=False, dialog=False):
 
 START, OTHER = reader.START_PAGE, "https://a.test.example/"
 check("visit: before any visit a page is read", visited(OTHER) == 1)
+check("watch: a page that was not watched all the time is not read, but our own start page is", visited(OTHER, unwatched=True) is None and visited(START, unwatched=True) == 1)
 open(reader.PERSON, "w").close()
 reader.note_person()
 os.remove(reader.PERSON)

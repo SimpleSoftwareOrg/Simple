@@ -15,7 +15,7 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
-        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/catalog_records:catalog_records",
     ],
     visibility = ["PUBLIC"],
 )
