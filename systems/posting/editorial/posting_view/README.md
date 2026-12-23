@@ -43,6 +43,9 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `title:`, `date:` and `channel_name:` come before `text_blob:`. A line `image: <variant> <https address>` is printed
   for each picture as `posting.content` resolves it (event picture of that variant, under the set image base), else
   `image: <variant> (no address)`.
+  A post that a person edited and that went stale because the event, the form or the time zone changed also prints `kept:` with
+  what changed and the two ways on, and `new_text`, the text Simple would write today. Each of its lines starts with `| `, so it
+  cannot pass for a line of the answer. A text that does not fit beside the edited one is named as too long.
 - `waiting`: ordered by event (see "Long lists"), then oldest first, across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
   each with its resolving action (`approve`, `edit`, `show`, `check_or_resolve`, `record_link`, `resolve_unknown`,
   `complete_challenge`, `refresh_auth`, `fix_desk_content`). An approved post held by the weekly batch rule also
@@ -95,7 +98,8 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   follows with `waiting_count` and age from the last `mail.waiting_for_posting` and action `inbox_waiting`; for any other
   caller the line is absent, not zero. Up to 16 open desk stops follow as `needs_person`
   lines with site, plain reason, `since_utc`, event id, `action=clear site_id=<n> reason=<n>`, and one plain action
-  sentence, then `needs_person_more=<n>` when more are open. It never emits a blob whatever the counts are.
+  sentence, then `needs_person_more=<n>` when more are open. `drafts_later` follows the groups when published events
+  wait for the planning window; it needs nobody. It never emits a blob whatever the counts are.
 - `clear`: `Cleared stop site_id=<n> reason=<n>`.
 - `approve_period`: shows `approved`, `refused`, and `unlisted_in_period` counts plus per-post results with plain
   refusal sentences; more than 16 pairs moves the per-post lines to `list_blob`.

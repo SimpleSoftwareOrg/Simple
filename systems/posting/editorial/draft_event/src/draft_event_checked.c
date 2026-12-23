@@ -2,7 +2,9 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/posting/editorial/drafting/src/drafting_internal.h"
+#include "systems/posting/editorial/draft_event/draft_event.h"
+#include "systems/posting/editorial/draft_text/draft_event_checks.h"
+#include "systems/posting/editorial/draft_text/draft_text.h"
 
 bool drafting_valid_core(const calendar_event_set *event) {
     if (event->brand < 1u || event->brand > CALENDAR_BRANDS_MAX || event->status > CALENDAR_STATUS_MAX) return false;

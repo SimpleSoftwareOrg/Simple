@@ -82,9 +82,49 @@ static void t_answer_words_why_there_is_no_draft(ctest_t *test) {
     CHECK_EQ_U64(test, buf.used, 0u);
 }
 
+static void t_answer_words_say_why_a_text_was_kept(ctest_t *test) {
+    posting_view_buf buf = words_open();
+    answer_words_kept(&buf, EDITORIAL_STALE_RULE_CHANGED);
+    CHECK(test, strstr(words_room, "a person edited this text. Since then the form of the channel or the time zone changed.") != NULL);
+    buf = words_open();
+    answer_words_kept(&buf, EDITORIAL_STALE_EVENT_CHANGED);
+    CHECK(test, strstr(words_room, "Since then the event, a picture or a setting changed.") != NULL);
+    CHECK(test, strstr(words_room, "To take the new text, call edit with new_text.") != NULL);
+}
+
+static void t_answer_words_mark_every_line_of_a_new_text(ctest_t *test) {
+    posting_view_buf buf = words_open();
+    answer_words_new_text(&buf, core_str_from_cstr("one\ntext:"), 10u);
+    CHECK_EQ_STR(test, words_room, "new_text (without the \"| \" before each line):\n| one\n| text:\n");
+    buf = words_open();
+    answer_words_no_new_text(&buf, DRAFT_FORM_NO_TIME);
+    CHECK_EQ_STR(test, words_room, "new_text: none, the venue's time zone is not set\n");
+}
+
+static void t_answer_words_leave_room_for_the_text_of_the_person(ctest_t *test) {
+    posting_view_buf buf = words_open();
+    answer_words_new_text(&buf, core_str_from_cstr("one"), sizeof words_room - 40u);
+    CHECK_EQ_U64(test, buf.used, strlen("new_text: too long to show beside this one.\n"));
+    CHECK_EQ_MEM(test, words_room, buf.used, "new_text: too long to show beside this one.\n", buf.used);
+    CHECK(test, !buf.overflow && buf.cap == sizeof words_room - 1u);
+}
+
+static void t_answer_words_count_the_later_drafts(ctest_t *test) {
+    posting_view_buf buf = words_open();
+    answer_words_drafts_later(&buf, 0u);
+    CHECK_EQ_U64(test, buf.used, 0u);
+    answer_words_drafts_later(&buf, 3u);
+    CHECK_EQ_STR(test, words_room,
+                 "drafts_later count=3 action=none (events after the planning window; their drafts come by themselves)\n");
+}
+
 CTEST_SUITE("answer_words",
             {"find_the_approved_lines", t_answer_words_find_the_approved_lines},
             {"of_a_period_line", t_answer_words_of_a_period_line},
             {"of_a_single_answer", t_answer_words_of_a_single_answer},
             {"of_a_shown_post", t_answer_words_of_a_shown_post},
-            {"why_there_is_no_draft", t_answer_words_why_there_is_no_draft})
+            {"why_there_is_no_draft", t_answer_words_why_there_is_no_draft},
+            {"say_why_a_text_was_kept", t_answer_words_say_why_a_text_was_kept},
+            {"mark_every_line_of_a_new_text", t_answer_words_mark_every_line_of_a_new_text},
+            {"leave_room_for_the_text_of_the_person", t_answer_words_leave_room_for_the_text_of_the_person},
+            {"count_the_later_drafts", t_answer_words_count_the_later_drafts})

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
@@ -91,6 +92,7 @@ void posting_view_render_waiting_all(const posting_view_ctx *ctx) {
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     posting_view_buf_cstr(&reply, "waiting_all:\n");
     append_wait_groups(&reply, ctx);
+    answer_words_drafts_later(&reply, drafting_waiting_count(ctx->facts.drafting));
     if (posting_view_caller_is_owner(ctx)) posting_view_append_messages(&reply, ctx);
     posting_view_append_needs(ctx, &reply);
     if (reply.overflow) return;

@@ -11,6 +11,7 @@ static void update_post_state(drafting_state *data, const uint8_t post_id[EDITOR
     drafting_slot slot = drafting_find_post_slot(data, post_id);
     if (!slot.found || data->posts[slot.index].revision != revision) { drafting_bump_unapplied(data); return; }
     data->posts[slot.index].state = next_state;
+    if (next_state == EDITORIAL_POST_APPROVED_STATE) data->posts[slot.index].touched |= DRAFTING_TOUCH_APPROVED;
 }
 static bool drafting_refused(void *state, bool valid) {
     if (!valid) drafting_bump_unapplied(state);

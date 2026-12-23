@@ -175,6 +175,7 @@ static const ev_emit drafting_tick_emits[] = {
     {.kind = EDITORIAL_STALE_WANTED, .most = DRAFTING_CHECK_BATCH_MAX, .entry = &editorial_stale_wanted_entry},
     {.kind = EDITORIAL_PUB_ATTENTION_NEEDED, .most = DRAFTING_CHECK_BATCH_MAX,
      .entry = &editorial_pub_attention_needed_entry},
+    {.kind = EDITORIAL_EDIT_WANTED, .most = DRAFTING_TICK_BATCH_MAX, .entry = &editorial_edit_wanted_entry},
 };
 
 static const ev_handler drafting_handlers[] = {
@@ -199,7 +200,7 @@ static const ev_handler drafting_handlers[] = {
     {.kind = EDITORIAL_PLANNING_WINDOW_SET, .least = sizeof(editorial_planning_window_set),
      .entry = &editorial_planning_window_set_entry, .handle = drafting_thunk_window, .emits = drafting_tick_emits, .emit_count = 2},
     {.kind = EDITORIAL_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
-     .handle = drafting_thunk_tick, .emits = drafting_tick_emits, .emit_count = 4},
+     .handle = drafting_thunk_tick, .emits = drafting_tick_emits, .emit_count = 5},
     {.kind = EDITORIAL_ROUTE_IDS_SET, .least = sizeof(editorial_route_ids_set), .entry = &editorial_route_ids_set_entry,
      .handle = drafting_thunk_ids, .emits = drafting_setup_emits, .emit_count = 1},
     {.kind = EDITORIAL_ROUTE_FORM_SET, .least = sizeof(editorial_route_form_set), .entry = &editorial_route_form_set_entry,

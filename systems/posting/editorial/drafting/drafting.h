@@ -8,6 +8,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/draft_event/draft_event.h"
 #include "systems/posting/editorial/draft_form/draft_form.h"
 #include "systems/posting/shared/posting_event_times/posting_event_times.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
@@ -37,7 +38,6 @@ enum {
 };
 
 enum {
-    DRAFTING_EVENT_BYTES = 23880,
     DRAFTING_ROUTE_BYTES = 16,
     DRAFTING_CHANNEL_BYTES = 40,
     DRAFTING_POST_BYTES = 88,
@@ -45,41 +45,7 @@ enum {
     DRAFTING_STATE_BYTES = 1943768
 };
 
-typedef struct drafting_event {
-    calendar_event_set core;
-    uint8_t event_id[CALENDAR_ID_BYTES];
-    uint16_t djs_bytes;
-    uint16_t description_en_bytes;
-    uint16_t description_bg_bytes;
-    uint16_t short_description_en_bytes;
-    uint16_t short_description_bg_bytes;
-    uint16_t dress_code_bytes;
-    uint16_t dress_code_bg_bytes;
-    uint16_t cut_fields;
-    uint8_t name_len;
-    uint8_t slug_len;
-    uint8_t has_core;
-    uint8_t has_content;
-    uint8_t has_tickets;
-    uint8_t has_images;
-    uint8_t tickets_count;
-    uint8_t tickets_cut;
-    uint8_t images_count;
-    uint8_t images_cut;
-    uint8_t used;
-    uint8_t reserved[5];
-    char name[CALENDAR_TEXT_MAX];
-    char slug[CALENDAR_TEXT_MAX];
-    char djs[CALENDAR_DJS_MAX];
-    char description_en[CALENDAR_DESCRIPTION_EN_MAX];
-    char description_bg[CALENDAR_DESCRIPTION_BG_MAX];
-    char short_description_en[CALENDAR_SHORT_DESCRIPTION_EN_MAX];
-    char short_description_bg[CALENDAR_SHORT_DESCRIPTION_BG_MAX];
-    char dress_code[CALENDAR_DRESS_CODE_MAX];
-    char dress_code_bg[CALENDAR_DRESS_CODE_BG_MAX];
-    calendar_ticket_row tickets[CALENDAR_TICKETS_MAX];
-    calendar_image_row images[CALENDAR_IMAGES_MAX];
-} drafting_event;
+enum { DRAFTING_TOUCH_EDITED = 1, DRAFTING_TOUCH_APPROVED = 2 };
 
 typedef posting_route_row drafting_route;
 
@@ -107,6 +73,8 @@ typedef struct drafting_post {
     char lang[EDITORIAL_LANG_BYTES];
     uint8_t used;
     uint8_t event_known;
+    uint8_t touched;
+    uint8_t reserved[3];
 } drafting_post;
 
 typedef struct drafting_pub {
@@ -153,7 +121,6 @@ typedef struct drafting_scratch {
     draft_form_draft made;
 } drafting_scratch;
 
-_Static_assert(sizeof(drafting_event) == DRAFTING_EVENT_BYTES, "drafting_event is 23,880 bytes");
 _Static_assert(sizeof(drafting_route) == DRAFTING_ROUTE_BYTES, "drafting_route is 16 bytes");
 _Static_assert(sizeof(drafting_channel) == DRAFTING_CHANNEL_BYTES, "drafting_channel is 40 bytes");
 _Static_assert(sizeof(drafting_post) == DRAFTING_POST_BYTES, "drafting_post is 88 bytes");
@@ -167,12 +134,6 @@ extern const ev_module drafting_module;
 void drafting_init(drafting_state *state);
 bool drafting_post_id(const uint8_t event_id[CALENDAR_ID_BYTES], uint8_t channel,
                       const char lang[EDITORIAL_LANG_BYTES], uint8_t out[EDITORIAL_ID_BYTES]);
-uint16_t drafting_event_cut_mask(const drafting_event *event);
-uint16_t drafting_cut_mask_for_lang(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES]);
-bool drafting_has_field_lengths(const drafting_event *event);
-draft_form_status drafting_build(const drafting_event *event, draft_form_aim aim, draft_form_room *room, draft_form_draft *draft);
-uint16_t drafting_used_fields(const drafting_event *event, draft_form_aim aim, uint8_t image_count);
-bool drafting_source_hash(const drafting_event *event, draft_form_aim aim, uint8_t out[EDITORIAL_HASH_BYTES]);
 bool drafting_fold(drafting_state *state, const ev_head *head, const void *payload);
 
 bool drafting_route_matches(const drafting_state *state, const drafting_route *route, const drafting_event *event);

@@ -1,0 +1,81 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_DRAFT_EVENT_DRAFT_EVENT_H
+#define SYSTEMS_POSTING_EDITORIAL_DRAFT_EVENT_DRAFT_EVENT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/draft_form/draft_form.h"
+#include "systems/venue/calendar/catalog/calendar_catalog.h"
+
+enum { DRAFTING_EVENT_BYTES = 23880 };
+
+typedef struct drafting_event {
+    calendar_event_set core;
+    uint8_t event_id[CALENDAR_ID_BYTES];
+    uint16_t djs_bytes;
+    uint16_t description_en_bytes;
+    uint16_t description_bg_bytes;
+    uint16_t short_description_en_bytes;
+    uint16_t short_description_bg_bytes;
+    uint16_t dress_code_bytes;
+    uint16_t dress_code_bg_bytes;
+    uint16_t cut_fields;
+    uint8_t name_len;
+    uint8_t slug_len;
+    uint8_t has_core;
+    uint8_t has_content;
+    uint8_t has_tickets;
+    uint8_t has_images;
+    uint8_t tickets_count;
+    uint8_t tickets_cut;
+    uint8_t images_count;
+    uint8_t images_cut;
+    uint8_t used;
+    uint8_t reserved[5];
+    char name[CALENDAR_TEXT_MAX];
+    char slug[CALENDAR_TEXT_MAX];
+    char djs[CALENDAR_DJS_MAX];
+    char description_en[CALENDAR_DESCRIPTION_EN_MAX];
+    char description_bg[CALENDAR_DESCRIPTION_BG_MAX];
+    char short_description_en[CALENDAR_SHORT_DESCRIPTION_EN_MAX];
+    char short_description_bg[CALENDAR_SHORT_DESCRIPTION_BG_MAX];
+    char dress_code[CALENDAR_DRESS_CODE_MAX];
+    char dress_code_bg[CALENDAR_DRESS_CODE_BG_MAX];
+    calendar_ticket_row tickets[CALENDAR_TICKETS_MAX];
+    calendar_image_row images[CALENDAR_IMAGES_MAX];
+} drafting_event;
+
+typedef struct drafting_content_parts {
+    const char *djs;
+    const char *description_en;
+    const char *description_bg;
+    const char *short_description_en;
+    const char *short_description_bg;
+    const char *dress_code;
+    const char *dress_code_bg;
+} drafting_content_parts;
+
+_Static_assert(sizeof(drafting_event) == DRAFTING_EVENT_BYTES, "drafting_event is 23,880 bytes");
+
+uint16_t drafting_event_cut_mask(const drafting_event *event);
+uint16_t drafting_cut_mask_for_lang(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES]);
+bool drafting_has_field_lengths(const drafting_event *event);
+draft_form_status drafting_build(const drafting_event *event, draft_form_aim aim, draft_form_room *room, draft_form_draft *draft);
+uint16_t drafting_used_fields(const drafting_event *event, draft_form_aim aim, uint8_t image_count);
+bool drafting_source_hash(const drafting_event *event, draft_form_aim aim, uint8_t out[EDITORIAL_HASH_BYTES]);
+
+bool drafting_split_content(const calendar_event_content_set *event, ev_bytes tail, drafting_content_parts *parts);
+bool drafting_valid_core(const calendar_event_set *event);
+bool drafting_valid_short_text(const calendar_put_name *event, ev_bytes tail);
+bool drafting_valid_content(const calendar_event_content_set *event, ev_bytes tail, drafting_content_parts *parts);
+bool drafting_valid_tickets(const calendar_event_tickets_set *event, ev_bytes tail);
+bool drafting_valid_images(const calendar_event_images_set *event, ev_bytes tail);
+bool drafting_apply_core(drafting_event *target, const calendar_event_set *event);
+bool drafting_apply_name(drafting_event *target, const calendar_put_name *event, ev_bytes tail);
+bool drafting_apply_slug(drafting_event *target, const calendar_put_name *event, ev_bytes tail);
+bool drafting_apply_content(drafting_event *target, const calendar_event_content_set *event, ev_bytes tail);
+bool drafting_apply_tickets(drafting_event *target, const calendar_event_tickets_set *event, ev_bytes tail);
+bool drafting_apply_images(drafting_event *target, const calendar_event_images_set *event, ev_bytes tail);
+
+#endif
