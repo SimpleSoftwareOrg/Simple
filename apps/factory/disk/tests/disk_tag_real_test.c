@@ -288,6 +288,9 @@ static void t_tagged_beside_untagged_and_root_tagged(ctest_t *test) {
 
 static void t_tag_first_and_last_of_500_entries(ctest_t *test) {
     tag_clock_t clock = {0u, 0u};
+    const char *const root_list[1] = {tag_root};
+    uint64_t first_own = 0u;
+    uint64_t last_own = 0u;
     disk_result_t first_res;
     disk_result_t last_res;
     CHECK(test, tag_make_root(tag_root, sizeof tag_root) && tag_build_many_order(tag_root, true));
@@ -296,6 +299,7 @@ static void t_tag_first_and_last_of_500_entries(ctest_t *test) {
     CHECK_EQ_U64(test, first_res.entries, (uint64_t)(TAG_MANY_FILES + 2));
     CHECK(test, first_res.rebuild > 0u);
     CHECK_EQ_U64(test, first_res.rebuild, first_res.bytes);
+    CHECK(test, tag_sum_list(root_list, 1u, &first_own));
     tag_remove_many_files(tag_root, TAG_MANY_FILES);
     CHECK(test, tag_make_root(tag_root, sizeof tag_root) && tag_build_many_order(tag_root, false));
     tag_run_walk(tag_root, 60000u, &clock, &last_res);
@@ -303,7 +307,8 @@ static void t_tag_first_and_last_of_500_entries(ctest_t *test) {
     CHECK_EQ_U64(test, last_res.entries, (uint64_t)(TAG_MANY_FILES + 2));
     CHECK(test, last_res.rebuild > 0u);
     CHECK_EQ_U64(test, last_res.rebuild, last_res.bytes);
-    CHECK_EQ_U64(test, first_res.rebuild, last_res.rebuild);
+    CHECK(test, tag_sum_list(root_list, 1u, &last_own));
+    CHECK_EQ_U64(test, first_res.rebuild - first_own, last_res.rebuild - last_own);
     tag_remove_many_files(tag_root, TAG_MANY_FILES);
 }
 
