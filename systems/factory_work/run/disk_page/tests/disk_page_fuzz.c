@@ -44,6 +44,23 @@ static size_t dpf_check_str(const json_value_t *val) {
     return text.len;
 }
 
+static core_str_t dpf_id_of(const json_value_t *row) {
+    core_str_t text = {0};
+    dpf_require(json_type(row) == JSON_OBJECT);
+    dpf_require(json_get_str(json_obj_get(row, core_str_from_cstr("id")), &text));
+    dpf_require(text.len > 0u);
+    return text;
+}
+
+static size_t dpf_check_row(const json_value_t *list, size_t item) {
+    const json_value_t *row = json_at(list, item);
+    core_str_t text = dpf_id_of(row);
+    size_t total = 0;
+    for (size_t before = 0u; before < item; before++) dpf_require(!core_str_eq(text, dpf_id_of(json_at(list, before))));
+    for (size_t fld = 0u; fld < json_len(row); fld++) total += dpf_check_str(json_at(row, fld));
+    return total - text.len;
+}
+
 static size_t dpf_check_value(const json_value_t *root) {
     size_t total = 0;
     dpf_require(json_type(root) == JSON_OBJECT);
@@ -55,9 +72,7 @@ static size_t dpf_check_value(const json_value_t *root) {
         }
         dpf_require(json_type(member) == JSON_ARRAY);
         for (size_t row_idx = 0u; row_idx < json_len(member); row_idx++) {
-            const json_value_t *row = json_at(member, row_idx);
-            dpf_require(json_type(row) == JSON_OBJECT);
-            for (size_t fld = 0u; fld < json_len(row); fld++) total += dpf_check_str(json_at(row, fld));
+            total += dpf_check_row(member, row_idx);
         }
     }
     return total;

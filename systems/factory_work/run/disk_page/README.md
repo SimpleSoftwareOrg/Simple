@@ -14,16 +14,25 @@ It builds its text from `disk_words_lines.h` so the page uses the same words and
 
 Every member is always present. An empty text is `""`. An empty list is `[]`.
 
+Every item of `places`, `largest` and `rows` has an `id`, its first member. No two items of one list have the same.
+
+- `p` and the number of the place.
+- `f` and the folder number, for a folder whose name is on the page.
+- `h` and the place in the book, for a hidden folder. Never its number: that is a hash of path and name without a key, and a guessed name could be checked against it. When a hidden folder goes, another one can get the same `id`.
+- `more` for the line that counts what is not shown.
+
+The members:
+
 - `state`: the watch line from `disk_words`. When `view` or `view->book` is NULL, it says `the disk is not watched by this factory`. When the watch is off, it says only the cause and every other member is empty.
 - `places`: active places in order of number. `t` is the place line. `u` is the totals tail without the place name, or `""` when the place has no folders.
 - `note`: says no folder has a size yet when folders were found and none was read; else `""`.
-- `largest`: up to 10 read rows, largest first, with `s` (size, `at least` when partial), `n` (name), and `w` (place, label, age, and `, grows X/h` when growing). Then up to 3 unread rows (`read_us` 0), lowest number first, with `s` = `size not read yet`, `n` (name), and `w` (place). Extra unread rows fold into one row with `s` and `n` empty and `w` = `and N more, size not read yet`.
+- `largest`: up to 10 read rows, largest first, with `s` (size, `at least` when partial), `n` (name), and `w` (place, label, age, and `, grows X/h` when growing). Then up to 3 unread rows (`read_us` 0), in the order `disk_words` gives ties, with `s` = `size not read yet`, `n` (name), and `w` (place). Extra unread rows fold into one row with `s` and `n` empty and `w` = `and N more, size not read yet`.
 - `garbage`: `Garbage by fixed rules: N folders, X GiB. Nothing is deleted from here.` (singular `1 folder`), or `no folder is known to be garbage`.
 - `rows`: up to 6 garbage rows, largest first, with `s`, `n`, and `w` (place, reason, and run number when present and not hidden). Extra garbage rows fold into one row with only `w` = `and N more, X GiB together`.
 
 ## Budget
 
-All string values together stay within `DISK_PAGE_BYTES` (5,888) bytes, counted as text before JSON escapes.
+All string values but the `id`s, which are not drawn, stay within `DISK_PAGE_BYTES` (5,888) bytes together, counted as text before JSON escapes.
 A row is written whole or not at all.
 Only garbage rows give way. The longest texts of all else, with 10 read and 3 unread folders, have at most 5,665 bytes together.
 The count in `and N more` covers every row not shown, for any reason.

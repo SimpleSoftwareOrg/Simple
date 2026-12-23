@@ -13,7 +13,7 @@ cleanup() {
 trap cleanup EXIT
 
 row_copy='clone --quiet --no-checkout --no-hardlinks --template= -- .'
-row_sparse='sparse-checkout set --no-cone /* !AGENTS.md !CLAUDE.md !opencode.json !opencode.jsonc !.opencode !.claude !.agents'
+row_sparse='sparse-checkout set --no-cone /* !AGENTS.md !AGENTS.override.md !CLAUDE.md !CLAUDE.local.md !GEMINI.md !.cursorrules !.mcp.json !opencode.json !opencode.jsonc !.claude !.agent !.agents !.opencode !.gemini !.cursor !.codex'
 row_switch='switch --quiet --detach'
 row_apply='--attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904 apply --index --whitespace=nowarn'
 row_diff='--no-replace-objects --attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904 diff --cached --no-ext-diff --no-textconv --binary --no-renames --no-color --full-index --unified=3 --inter-hunk-context=0 --diff-algorithm=myers --indent-heuristic --src-prefix=a/ --dst-prefix=b/ --ignore-submodules=none --'

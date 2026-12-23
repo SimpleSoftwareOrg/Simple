@@ -47,6 +47,15 @@ c_test(
 )
 
 c_test(
+    name = "scan_plain_real_test",
+    srcs = ["tests/scan_plain_real_test.c"],
+    deps = [
+        ":scan_files",
+        ":scan_key",
+    ],
+)
+
+c_test(
     name = "scan_test",
     srcs = ["tests/scan_test.c"],
     deps = [":scan_key"],

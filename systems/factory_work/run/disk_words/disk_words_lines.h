@@ -10,15 +10,17 @@
 enum {
     DISK_WORDS_WALK_LARGEST = 0,
     DISK_WORDS_WALK_GROWING = 1,
-    DISK_WORDS_WALK_GARBAGE = 2
+    DISK_WORDS_WALK_GARBAGE = 2,
+    DISK_WORDS_WALK_UNREAD = 3
 };
 
 typedef struct disk_words_cursor {
     uint64_t value;
-    uint64_t number;
+    uint64_t tie;
     uint32_t row_idx;
     uint8_t valid;
-    uint8_t reserved[3];
+    uint8_t hidden;
+    uint8_t reserved[2];
 } disk_words_cursor;
 
 uint64_t disk_words_sat_add(uint64_t total, uint64_t more);

@@ -62,10 +62,14 @@ count `+` and `-` body lines.
 
 `patch_path_ok` accepts 1 to 240 bytes over `A-Z`, `a-z`, `0-9`, `.`, `_`, `/`, `+`, `@`, `-`, with no
 leading `/` and no empty, `.` or `..` segment. `patch_path_denied` compares without regard to ASCII case:
-any segment `.git`, `.claude`, `.agent`, `.agents`, `.opencode`, `.gemini`, `.cursor`, `.codex` or
-`.buckconfig.d`; a first segment `.github` or `gate`; the whole path `.gitmodules`; or a last segment
-`AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, `CLAUDE.local.md`, `GEMINI.md`, `.cursorrules`, `.mcp.json`,
-`opencode.json`, `opencode.jsonc`, `.gitattributes`, `.lfsconfig`, `.buckconfig` or `.buckconfig.local`.
+any segment `.git`, `.buckconfig.d` or one of `patch_agent_names`; a first segment `.github` or `gate`; the whole path
+`.gitmodules`; or a last segment `.gitattributes`, `.lfsconfig`, `.buckconfig` or `.buckconfig.local`.
+
+`patch_agent_names` are the files and folders from which coding programs take instructions by themselves: `AGENTS.md`,
+`AGENTS.override.md`, `CLAUDE.md`, `CLAUDE.local.md`, `GEMINI.md`, `.cursorrules`, `.mcp.json`, `opencode.json`,
+`opencode.jsonc`, `.claude`, `.agent`, `.agents`, `.opencode`, `.gemini`, `.cursor` and `.codex`. The sparse checkout
+of a clone hides the same names (`apps/factory/clone_rows`); a test there goes red when a name is added to only one of
+the two lists. The clone hides a name as it is spelled here, the patch check refuses every spelling.
 
 ## Rows
 

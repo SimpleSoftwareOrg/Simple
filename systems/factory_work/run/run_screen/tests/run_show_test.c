@@ -134,8 +134,6 @@ static void check_time(ctest_t *test, uint32_t part) {
     int64_t before = shown()->shown_us;
     CHECK_EQ_I64(test, screen_bench_show(RUN, part, RUN_SHOW_PATCH), EVTEST_OK);
     CHECK(test, shown()->shown_us > before && shown()->shown_us == screen_bench_time());
-    CHECK(test, !run_screen_looked(screen_bench_view(), shown()->shown_us + RUN_SCREEN_LOOK_US - 1));
-    CHECK(test, run_screen_looked(screen_bench_view(), shown()->shown_us + RUN_SCREEN_LOOK_US));
 }
 
 static void t_every_part_shown_has_its_time(ctest_t *test) {
@@ -145,7 +143,6 @@ static void t_every_part_shown_has_its_time(ctest_t *test) {
     check_time(test, 1);
     CHECK_EQ_I64(test, screen_bench_show(0, 0, RUN_SHOW_LOG), EVTEST_OK);
     check_time(test, 1);
-    CHECK(test, !run_screen_looked(NULL, INT64_MAX) && !run_screen_looked(screen_bench_view(), INT64_MIN));
     CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
 }
 

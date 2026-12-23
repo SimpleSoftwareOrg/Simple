@@ -3,11 +3,17 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/factory_work/run/run_order/src/run_order_glue.h"
 #include "systems/factory_work/run/run_order/tests/order_bench.h"
 
 enum { OLD = 100, BUSY = 200, FIVE_MINUTES = 300, SECOND = 1000000, LISTING = 64 };
 
+static const int64_t hour_us = 3600000000;
+
 typedef bool (*movement)(void);
+
+static unsigned char first_out[LISTING];
+static uint32_t outs;
 
 static bool sent(uint16_t kind, const void *payload, uint32_t len) {
     return order_bench_step(kind, payload, len) == EVTEST_OK;
@@ -143,6 +149,55 @@ static void t_start_in_the_list_is_held_and_start_in_the_form_is_not(ctest_t *te
     }
 }
 
+static void t_a_clock_set_back_holds_nothing(ctest_t *test) {
+    movement const moves[] = {page_opens, page_closes, card_changes, issues_turn};
+    for (size_t index = 0; index < sizeof moves / sizeof moves[0]; index++) {
+        CHECK_EQ_U64(test, retry_after(moves[index], RUN_PHASE_FAILED, -hour_us), RUN_ANSWER_TAKEN);
+        CHECK_EQ_U64(test, start_after(RUN_GIVEN_LISTED, moves[index], -hour_us), RUN_ANSWER_TAKEN);
+        CHECK(test, begin(RUN_PHASE_FAILED, RUN_PHASE_FAILED) && moves[index]());
+        order_bench_every(-hour_us);
+        CHECK_EQ_U64(test, press(RUN_VERB_DISCARD, OLD, RUN_SOURCE_SCREEN), RUN_ANSWER_TAKEN);
+    }
+}
+
+static void t_a_move_after_the_clock_was_set_back_holds_a_second(ctest_t *test) {
+    int64_t const waits[] = {RUN_SCREEN_LOOK_US - 1, RUN_SCREEN_LOOK_US};
+    uint8_t const wants[] = {RUN_ANSWER_UNREAD, RUN_ANSWER_TAKEN};
+    for (size_t index = 0; index < sizeof wants; index++) {
+        CHECK(test, begin(RUN_PHASE_FAILED, RUN_PHASE_FAILED) && page_opens());
+        order_bench_every(-hour_us);
+        CHECK(test, page_opens());
+        order_bench_every(waits[index]);
+        CHECK_EQ_U64(test, press(RUN_VERB_RETRY, OLD, RUN_SOURCE_SCREEN), wants[index]);
+    }
+}
+
+static unsigned char *keep_first(ev_out *out, uint16_t kind, uint32_t len) {
+    static unsigned char later[sizeof(run_brief_wanted) + LISTING];
+    (void)out;
+    (void)kind;
+    outs++;
+    if (outs == 1u) return len <= sizeof first_out ? first_out : NULL;
+    return len <= sizeof later ? later : NULL;
+}
+
+static void drop_commit(ev_out *out) {
+    (void)out;
+}
+
+static void t_a_start_without_any_state_is_answered(ctest_t *test) {
+    run_start_asked asked = {.issue = 8u, .given = RUN_GIVEN_LISTED, .source = RUN_SOURCE_SCREEN};
+    ev_view view = {.read_count = 0};
+    ev_head head = {.seq = 1u, .time_us = SECOND};
+    ev_out out = {.reserve = keep_first, .commit = drop_commit};
+    run_answered answer = {.answer = 0};
+    outs = 0;
+    run_order_on_start_asked(&view, &head, &asked, &out);
+    memcpy(&answer, first_out, sizeof answer);
+    CHECK(test, outs > 0u && answer.issue == 8u);
+    CHECK_EQ_U64(test, answer.answer, RUN_ANSWER_TAKEN);
+}
+
 static void t_the_issue_list_holds_only_its_own_buttons_and_only_when_it_turns(ctest_t *test) {
     CHECK_EQ_U64(test, retry_after(issues_turn, RUN_PHASE_FAILED, 1), RUN_ANSWER_TAKEN);
     CHECK(test, begin(RUN_PHASE_FAILED, RUN_PHASE_FAILED) && listed("5\tfive\n6\tsix\n"));
@@ -174,6 +229,9 @@ CTEST_SUITE("run_moved",
             {"a_second_press_a_second_later_gets_through", t_a_second_press_a_second_later_gets_through},
             {"stop_and_the_tools_are_never_held", t_stop_and_the_tools_are_never_held},
             {"start_in_the_list_is_held_and_start_in_the_form_is_not", t_start_in_the_list_is_held_and_start_in_the_form_is_not},
+            {"a_clock_set_back_holds_nothing", t_a_clock_set_back_holds_nothing},
+            {"a_move_after_the_clock_was_set_back_holds_a_second", t_a_move_after_the_clock_was_set_back_holds_a_second},
+            {"a_start_without_any_state_is_answered", t_a_start_without_any_state_is_answered},
             {"the_issue_list_holds_only_its_own_buttons_and_only_when_it_turns",
              t_the_issue_list_holds_only_its_own_buttons_and_only_when_it_turns},
             {"a_run_at_work_holds_nothing", t_a_run_at_work_holds_nothing})

@@ -64,6 +64,7 @@ static size_t dpm_sum_row(const json_value_t *row) {
     core_str_t text = {0};
     for (size_t fld = 0u; fld < json_len(row); fld++) {
         const json_value_t *val = json_at(row, fld);
+        if (core_str_eq(json_key_at(row, fld), core_str_from_cstr("id"))) continue;
         if (json_type(val) == JSON_STRING && json_get_str(val, &text)) total += text.len;
     }
     return total;
