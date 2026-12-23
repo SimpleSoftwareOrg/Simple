@@ -26,6 +26,9 @@ typedef struct policy_seen {
     bool harvest;
     policy_text memory;
     policy_text swap;
+    policy_text way_out;
+    policy_text hosts;
+    uint8_t place;
 } policy_seen;
 
 static const char guard_user[] = "--user=1000:1000";
@@ -48,6 +51,11 @@ static const char mark_digest[] = "@sha256:";
 static const char mark_socket[] = ".sock";
 static const char mark_dot[] = ".";
 static const char mark_dots[] = "..";
+static const char mark_way_out[] = "/run/factory/out";
+static const char mark_hosts[] = "/etc/hosts";
+static const char mark_hosts_file[] = "/hosts";
+static const char mark_second_box[] = "/2/box";
+static const char mark_second_hosts[] = "/2/box/hosts";
 
 const char *const container_guards[CONTAINER_GUARDS] = {guard_user,      guard_caps,  guard_privileges, guard_read_only,
                                                         guard_tmpfs,     guard_network, guard_home};
@@ -212,6 +220,11 @@ static bool use_allowed(const policy_seen *seen, uint32_t place) {
     return !seen->harvest && used_for(seen, use == CONTAINER_KEY ? CONTAINER_LOGIN : CONTAINER_KEY) == 0u;
 }
 
+static void note_source(policy_seen *seen, const char *target, policy_text source) {
+    if (strcmp(target, mark_way_out) == 0) seen->way_out = source;
+    if (strcmp(target, mark_hosts) == 0) seen->hosts = source;
+}
+
 static container_verdict mount_of(policy_seen *seen, policy_text word) {
     policy_text body = {word.bytes + strlen(flag_volume), word.len - strlen(flag_volume)};
     const char *colon = memchr(body.bytes, ':', body.len);
@@ -227,6 +240,7 @@ static container_verdict mount_of(policy_seen *seen, policy_text word) {
     if (!source_allowed(source) || !use_allowed(seen, place)) return CONTAINER_POLICY_MOUNT;
     if (container_places[place].per_run && !last_is_run(source, seen->run_id)) return CONTAINER_POLICY_MOUNT;
     seen->places[place]++;
+    note_source(seen, container_places[place].target, source);
     return CONTAINER_POLICY_OK;
 }
 
@@ -318,9 +332,22 @@ static container_verdict missing(const policy_seen *seen) {
     return CONTAINER_POLICY_OK;
 }
 
+static bool hosts_beside(const policy_seen *seen) {
+    size_t folder = seen->way_out.len;
+    if (seen->hosts.len != folder + sizeof mark_hosts_file - 1u) return false;
+    return memcmp(seen->hosts.bytes, seen->way_out.bytes, folder) == 0 && ends(seen->hosts, mark_hosts_file);
+}
+
+static bool in_its_place(const policy_seen *seen) {
+    if (used_for(seen, CONTAINER_LOGIN) == 0u) return true;
+    if (seen->place == CONTAINER_FIRST_PLACE) return !ends(seen->way_out, mark_second_box) && !ends(seen->hosts, mark_second_hosts);
+    return ends(seen->way_out, mark_second_box) && hosts_beside(seen);
+}
+
 static container_verdict judged(policy_scan scan, policy_seen seen) {
     policy_text word = {NULL, 0u};
     container_verdict verdict;
+    if (seen.place != CONTAINER_FIRST_PLACE && seen.place != CONTAINER_SECOND_PLACE) return CONTAINER_POLICY_PLACE;
     if (!well_formed(scan.bytes, scan.len)) return CONTAINER_POLICY_MALFORMED;
     if (!next_word(&scan, &word) || word.bytes[0] != '/') return CONTAINER_POLICY_NOT_RUN;
     if (!next_word(&scan, &word) || !same(word, word_run)) return CONTAINER_POLICY_NOT_RUN;
@@ -329,7 +356,8 @@ static container_verdict judged(policy_scan scan, policy_seen seen) {
     if (!image_word(word)) return CONTAINER_POLICY_NO_IMAGE;
     verdict = missing(&seen);
     if (verdict != CONTAINER_POLICY_OK) return verdict;
-    return without_swap(&seen) ? CONTAINER_POLICY_OK : CONTAINER_POLICY_SWAP;
+    if (!without_swap(&seen)) return CONTAINER_POLICY_SWAP;
+    return in_its_place(&seen) ? CONTAINER_POLICY_OK : CONTAINER_POLICY_PLACE;
 }
 
 static uint8_t use_of(const char *target) {
@@ -347,10 +375,10 @@ bool container_place_login(const char *target) {
     return use_of(target) == CONTAINER_LOGIN;
 }
 
-container_verdict container_policy_check(const char *bytes, size_t len, uint64_t run_id) {
-    return judged((policy_scan){bytes, len, 0u}, (policy_seen){.run_id = run_id});
+container_verdict container_policy_check(const char *bytes, size_t len, uint64_t run_id, uint8_t place) {
+    return judged((policy_scan){bytes, len, 0u}, (policy_seen){.run_id = run_id, .place = place});
 }
 
 container_verdict container_policy_check_harvest(const char *bytes, size_t len, uint64_t run_id) {
-    return judged((policy_scan){bytes, len, 0u}, (policy_seen){.run_id = run_id, .harvest = true});
+    return judged((policy_scan){bytes, len, 0u}, (policy_seen){.run_id = run_id, .harvest = true, .place = CONTAINER_FIRST_PLACE});
 }

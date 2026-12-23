@@ -15,6 +15,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_ledger:run_ledger",
         "//systems/factory_work/run/run_names:run_names",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
@@ -32,6 +33,7 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_ledger:run_ledger",
     ],
 )
 

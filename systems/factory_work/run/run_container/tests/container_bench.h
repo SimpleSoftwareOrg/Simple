@@ -10,12 +10,14 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_container/run_container.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
 
 enum { CONTAINER_BENCH_WALL_MS = 60000 };
 
 extern evtest_kit container_bench_kit;
 
 bool container_bench_open(void);
+bool container_bench_place(uint64_t run_id, uint8_t place);
 evtest_rc container_bench_want(uint64_t run_id, uint64_t task_id);
 evtest_rc container_bench_stop(uint64_t run_id);
 evtest_rc container_bench_answer(uint16_t kind, uint64_t run_id);

@@ -12,6 +12,7 @@ enum {
 };
 
 extern const char run_names_docker[];
+extern const char run_names_docker_second[];
 extern const char run_names_docker_kill[];
 extern const char run_names_work_dir[];
 

@@ -45,6 +45,63 @@ static const char *engine_refusal(const char *engine, const char *model) {
     return factory_agent_refusal(&agent, &given, &places);
 }
 
+static const char *const opencode_at_main[] = {
+    "/usr/bin/docker",
+    "run",
+    "--init",
+    "--name=factory-42",
+    "--user=1000:1000",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--read-only",
+    "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824",
+    "--network=bridge",
+    "--env=HOME=/tmp/home",
+    "--volume=/srv/factory/work/runs/42:/work/repo",
+    "--volume=/srv/factory/work/cache/42:/cache",
+    "--volume=/srv/factory/work/briefs/42:/work/brief:ro",
+    "--volume=/data/toolchains:/work/repo/gate/toolchains/prefetched:ro",
+    "--volume=/data/secrets/model.key:/run/factory/model.key:ro",
+    "--memory=8589934592",
+    "--memory-swap=8589934592",
+    "--ulimit=core=0",
+    "--cpus=6.000",
+    "--pids-limit=2048",
+    "factory-agent@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "factory-agent",
+    "opencode-go/deepseek-v4.1-flash",
+};
+
+static const char *const agy_at_main[] = {
+    "/usr/bin/docker",
+    "run",
+    "--init",
+    "--name=factory-42",
+    "--user=1000:1000",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--read-only",
+    "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824",
+    "--network=none",
+    "--env=HOME=/tmp/home",
+    "--volume=/srv/factory/work/runs/42:/work/repo",
+    "--volume=/srv/factory/work/cache/42:/cache",
+    "--volume=/srv/factory/work/briefs/42:/work/brief:ro",
+    "--volume=/data/secrets/login:/run/factory/agy-login:ro",
+    "--volume=/data/out/box:/run/factory/out:ro",
+    "--volume=/data/out/box/hosts:/etc/hosts:ro",
+    "--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777",
+    "--memory=8589934592",
+    "--memory-swap=8589934592",
+    "--ulimit=core=0",
+    "--cpus=6.000",
+    "--pids-limit=2048",
+    "factory-agent@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "factory-agent",
+    "agy",
+    "gemini-helium-high",
+};
+
 static bool refused_for(const char *refusal, const char *word) {
     return refusal != NULL && strstr(refusal, word) != NULL;
 }
@@ -93,6 +150,27 @@ static void t_the_agent_gets_eight_gibibytes_and_six_processors(ctest_t *test) {
     CHECK(test, argument("--ulimit=core=0"));
     CHECK(test, argument("--cpus=6.000"));
     CHECK(test, argument("--pids-limit=2048"));
+}
+
+static void same_as(ctest_t *test, const char *const *kept, size_t count) {
+    container_spec spec = factory_agent_spec(&agent);
+    size_t at = 0;
+    size_t used;
+    CHECK(test, container_run_list(&spec, &list));
+    used = container_render(&list, (container_fill){.run_id = 42u}, text, sizeof text);
+    for (size_t index = 0; index < count && at < used; index++) {
+        CHECK_EQ_STR(test, text + at, kept[index]);
+        at += strlen(text + at) + 1u;
+    }
+    CHECK_EQ_U64(test, at, used);
+    CHECK_EQ_U64(test, list.count, count);
+}
+
+static void t_the_first_place_is_the_argument_list_of_main(ctest_t *test) {
+    CHECK(test, refusal_of(local_image, "/data/secrets/model.key", "/data/toolchains") == NULL);
+    same_as(test, opencode_at_main, sizeof opencode_at_main / sizeof opencode_at_main[0]);
+    CHECK(test, agy_refusal("/data/secrets/login", "gemini-helium-high") == NULL);
+    same_as(test, agy_at_main, sizeof agy_at_main / sizeof agy_at_main[0]);
 }
 
 static void t_bad_settings_are_refused_by_name(ctest_t *test) {
@@ -238,6 +316,7 @@ static void t_a_model_belongs_to_its_engine(ctest_t *test) {
 }
 
 CTEST_SUITE("factory_agent",
+            {"the_first_place_is_the_argument_list_of_main", t_the_first_place_is_the_argument_list_of_main},
             {"agy_gets_its_login_in_place_of_the_key", t_agy_gets_its_login_in_place_of_the_key},
             {"opencode_never_gets_the_login", t_opencode_never_gets_the_login},
             {"the_engine_and_the_login_are_checked_by_name", t_the_engine_and_the_login_are_checked_by_name},

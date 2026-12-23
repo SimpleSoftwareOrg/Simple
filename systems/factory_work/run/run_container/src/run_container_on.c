@@ -72,12 +72,17 @@ static bool stoppable(const run_slot *slot) {
     return slot->state == RUN_STATE_REQUESTED || slot->state == RUN_STATE_STARTED;
 }
 
+static const char *program_of(const ev_view *view, uint64_t run_id) {
+    const run_ledger_row *row = run_ledger_find(run_container_read_ledger(view), run_id);
+    if (row != NULL && row->place == RUN_PLACE_SECOND) return run_names_docker_second;
+    return run_names_docker;
+}
+
 void run_container_on_wanted(const ev_view *view, const ev_head *head, const run_container_wanted *event, ev_out *out) {
     run_container_tail tail;
     run_wanted want;
-    (void)view;
     (void)head;
-    tail_build(&tail, run_names_docker, event->run_id);
+    tail_build(&tail, program_of(view, event->run_id), event->run_id);
     want = want_of(event->run_id, event->task_id, event->wall_limit_ms, &tail);
     (void)send_wanted(out, &want, &tail);
 }

@@ -153,22 +153,56 @@ static const char *const all_names[] = {
     "docker-harvest", "docker-harvest-again", "docker-harvest-clear", "docker-agent-clear", "factory-scan",
     "factory-scan-publish", "factory-scan-text", "git-remote-ref", "git-apply", "git-commit", "git-push", "gh-pull-find",
     "gh-pull-make", "git-diff", "git-fetch", "git-fetched", "rm-run", "rm-cache", "rm-brief", "rm-publish", "gh-pull",
-    "factory-said", "factory-disk-watch"};
+    "factory-said", "factory-disk-watch", "docker-2"};
 
 static void t_the_rows_after_the_agent_are_the_last(ctest_t *test) {
     factory_programs_spec spec = small_spec();
     uint32_t count = sizeof last_names / sizeof last_names[0];
     uint32_t total = sizeof all_names / sizeof all_names[0];
     CHECK(test, factory_programs_build(&programs, &spec));
-    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 39u);
+    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 40u);
     CHECK_EQ_U64(test, total, FACTORY_PROGRAMS);
-    CHECK_EQ_U64(test, FACTORY_PROGRAM_HARVEST + count, FACTORY_PROGRAMS);
+    CHECK_EQ_U64(test, FACTORY_PROGRAM_HARVEST + count, FACTORY_PROGRAM_SECOND);
+    CHECK_EQ_U64(test, programs.count, FACTORY_PROGRAMS);
     for (uint32_t index = 0; index < count; index++) {
         CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_HARVEST + index].name, last_names[index]);
     }
     for (uint32_t index = 0; index < total; index++) {
         CHECK_EQ_STR(test, programs.rows[index].name, all_names[index]);
     }
+}
+
+static const container_mount login_mounts[] = {
+    {.source = "/srv/factory/work/runs", .target = "/work/repo", .per_run = true},
+    {.source = "/srv/factory/work/cache", .target = "/cache", .per_run = true},
+    {.source = "/srv/factory/work/briefs", .target = "/work/brief", .per_run = true, .read_only = true},
+    {.source = "/srv/factory/login", .target = "/run/factory/agy-login", .read_only = true},
+    {.source = "/srv/factory/out/box", .target = "/run/factory/out", .read_only = true},
+    {.source = "/srv/factory/out/box/hosts", .target = "/etc/hosts", .read_only = true}};
+
+static void t_the_second_row_is_the_first_under_another_name(ctest_t *test) {
+    factory_programs_spec spec = small_spec();
+    const procd_program *first = &programs.rows[FACTORY_PROGRAM_RUN];
+    const procd_program *second = &programs.rows[FACTORY_PROGRAM_SECOND];
+    CHECK(test, factory_programs_build(&programs, &spec));
+    CHECK_EQ_STR(test, second->name, "docker-2");
+    CHECK_EQ_STR(test, second->path, first->path);
+    CHECK_EQ_U64(test, second->template_count, first->template_count);
+    for (uint32_t index = 0; index < first->template_count; index++) {
+        CHECK_EQ_STR(test, second->templates[index].prefix, first->templates[index].prefix);
+        CHECK_EQ_U64(test, second->templates[index].slot, first->templates[index].slot);
+    }
+}
+
+static void t_an_agent_with_a_login_has_no_second_row(ctest_t *test) {
+    factory_programs_spec spec = small_spec();
+    spec.container.mounts = login_mounts;
+    spec.container.mount_count = 6;
+    spec.container.offline = true;
+    CHECK(test, factory_programs_build(&programs, &spec));
+    CHECK_EQ_U64(test, programs.count, FACTORY_PROGRAMS - 1u);
+    if (programs.count != FACTORY_PROGRAMS - 1u) return;
+    for (uint32_t index = 0; index < programs.count; index++) CHECK(test, strcmp(programs.rows[index].name, "docker-2") != 0);
 }
 
 static bool row_holds(const procd_program *row, const char *text) {
@@ -207,6 +241,8 @@ static void t_the_rows_carry_the_names_the_runs_ask_for(ctest_t *test) {
 }
 
 CTEST_SUITE("factory_programs",
+            {"the_second_row_is_the_first_under_another_name", t_the_second_row_is_the_first_under_another_name},
+            {"an_agent_with_a_login_has_no_second_row", t_an_agent_with_a_login_has_no_second_row},
             {"the_rows_carry_the_names_the_runs_ask_for", t_the_rows_carry_the_names_the_runs_ask_for},
             {"the_docker_row_comes_from_the_spec", t_the_docker_row_comes_from_the_spec},
             {"the_kill_row_takes_the_run_id_from_the_request", t_the_kill_row_takes_the_run_id_from_the_request},

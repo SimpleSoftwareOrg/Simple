@@ -31,6 +31,21 @@ static void t_a_container_want_becomes_a_docker_run(ctest_t *test) {
     CHECK_EQ_U64(test, container_bench_slot(1000u)->task_id, 3u);
 }
 
+static void t_a_run_of_the_second_place_asks_for_the_second_row(ctest_t *test) {
+    run_wanted want = docker_want(1000u);
+    want.program_bytes = 8;
+    CHECK(test, container_bench_open() && container_bench_place(1000u, RUN_PLACE_SECOND));
+    CHECK_EQ_I64(test, container_bench_want(1000u, 3u), EVTEST_OK);
+    CHECK(test, container_bench_wanted_is(0u, &want, "docker-2runs/1000"));
+}
+
+static void t_a_run_of_the_first_place_asks_for_docker(ctest_t *test) {
+    run_wanted want = docker_want(1000u);
+    CHECK(test, container_bench_open() && container_bench_place(1000u, RUN_PLACE_FIRST));
+    CHECK_EQ_I64(test, container_bench_want(1000u, 3u), EVTEST_OK);
+    CHECK(test, container_bench_wanted_is(0u, &want, "dockerruns/1000"));
+}
+
 static void t_a_stop_kills_the_run_and_starts_docker_kill(ctest_t *test) {
     proc_kill_wanted kill = {.starts = 1u, .run_id = 1000u, .grace_ms = RUN_CONTAINER_GRACE_MS,
                              .reason = PROC_KILL_CANCEL};
@@ -140,6 +155,8 @@ static void t_a_stop_does_not_wait_behind_the_due_kills(ctest_t *test) {
 }
 
 CTEST_SUITE("run_container",
+            {"a_run_of_the_second_place_asks_for_the_second_row", t_a_run_of_the_second_place_asks_for_the_second_row},
+            {"a_run_of_the_first_place_asks_for_docker", t_a_run_of_the_first_place_asks_for_docker},
             {"a_stop_does_not_wait_behind_the_due_kills", t_a_stop_does_not_wait_behind_the_due_kills},
             {"a_container_want_becomes_a_docker_run", t_a_container_want_becomes_a_docker_run},
             {"a_stop_kills_the_run_and_starts_docker_kill", t_a_stop_kills_the_run_and_starts_docker_kill},
