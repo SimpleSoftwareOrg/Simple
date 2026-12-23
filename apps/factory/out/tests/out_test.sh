@@ -282,14 +282,16 @@ check "700 connections at once: 600 are taken" 599 "$(($(lines_of unread) - unre
 stop "$out"
 way_out --requests 100000
 lines="$(grep -c "^refused 403 not listed $sum [0-9]*$" "$log")"
-clients=()
-for _ in $(seq 8); do
-  python3 -I "$here/tests/flood.py" "$dir/box" "$sign" 5000 0 &
-  clients+=($!)
+for _ in $(seq 20); do
+  clients=()
+  for _ in $(seq 8); do
+    python3 -I "$here/tests/flood.py" "$dir/box" "$sign" 125 0 &
+    clients+=($!)
+  done
+  wait "${clients[@]}"
+  settled
 done
-wait "${clients[@]}"
-settled
-check "8 clients at once, 40,000 requests: every line is there, whole" 40000 \
+check "8 clients at once, 20 times 1,000 requests, which fit into the pipe: every line is there, whole" 20000 \
   "$(($(grep -c "^refused 403 not listed $sum [0-9]*$" "$log") - lines))"
 stop "$out"
 child_of() {
@@ -346,10 +348,10 @@ settled
 check "a log of 32 MiB is written on" 1 "$(find "$dir/private" -name 'requests.log*' | wc -l)"
 for turn in 1 2; do
   stop "$out"
-  truncate -s 33554440 "$log"
+  truncate -s 33554532 "$log"
   way_out
   settled
-  check "a larger one is moved aside, turn $turn" "33554440 1 2" \
+  check "a larger one is moved aside, turn $turn" "33554532 1 2" \
     "$(stat -c %s "$log.old") $(wc -l < "$log") $(find "$dir/private" -name 'requests.log*' | wc -l)"
 done
 echo "out_test: ok"
