@@ -52,7 +52,7 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
     CHECK(test, has("\"children\":[\"patch_card\"]"));
     CHECK(test, has("\"children\":[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"patch_buttons\",\"run_log_area\",\"patch_end\"]"));
     CHECK(test, has("\"children\":[\"patch_back\",\"patch_next\",\"patch_close\"]"));
-    CHECK(test, has("\"maxLines\":0,\"followTail\":false"));
+    CHECK(test, has("\"maxLines\":0,\"followTail\":false,\"diff\":true"));
     CHECK(test, has("\"patch\":{\"run\":\"1000\",\"title\":\"Patch of run 1000, #576: Ready\","
                     "\"facts\":\"Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4. Part 2 of 3, 2 shown."
                     " Publish needs all.\",\"note\":\"\","
@@ -66,7 +66,7 @@ static void t_the_card_names_the_same_hash(ctest_t *test) {
     look_kit_patch(0, 1)->open = 0;
     CHECK(test, shows("\"result\":\"3 files, +120 -4, patch 1a1a1a1a check passed, without a report\""));
     CHECK(test, has("\"path\":\"/can/patch\",\"value\":true") && has("\"patch\":{}"));
-    CHECK(test, has("\"maxLines\":40,\"followTail\":true") && !has("[\"patch_card\"]") && has("\"run_title\","));
+    CHECK(test, has("\"maxLines\":40,\"followTail\":true,\"diff\":false") && !has("[\"patch_card\"]") && has("\"run_title\","));
 }
 
 static void t_a_run_without_a_stored_patch_has_none_to_show(ctest_t *test) {
@@ -274,6 +274,7 @@ static void t_the_words_of_the_agent_have_their_own_page(ctest_t *test) {
                     "\"facts\":\"Words of the agent, not checked by the factory. Part 1 of 2.\""));
     CHECK(test, has("\"note\":\"Places that look like a key or a path of this machine: 3. "));
     CHECK(test, has("\"what\":\"3\",\"name\":\"\",\"publish\":false,\"earlier\":false,\"later\":true,\"said\":true,\"patch\":true}"));
+    CHECK(test, has("\"maxLines\":0,\"followTail\":false,\"diff\":false"));
 }
 
 static void t_the_patch_page_leads_to_the_words(ctest_t *test) {

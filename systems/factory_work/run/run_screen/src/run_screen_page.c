@@ -79,10 +79,13 @@ static void end_children(run_screen_children *list, const run_screen_sight *sigh
     add(list, "patch_discard", true);
 }
 
-static a2ui_view_rc_t put_log(const uiscreens_draw *draw, bool patch) {
-    a2ui_view_rc_t step_rc = a2ui_view_prop_json(draw->out, draw->scratch, core_str_from_cstr("maxLines"), core_str_from_cstr(patch ? "0" : "40"));
+static a2ui_view_rc_t put_log(const uiscreens_draw *draw, const run_screen_patch *patch) {
+    bool coloured = patch != NULL && patch->what == RUN_SHOW_PATCH;
+    a2ui_view_rc_t step_rc = a2ui_view_prop_json(draw->out, draw->scratch, core_str_from_cstr("maxLines"), core_str_from_cstr(patch != NULL ? "0" : "40"));
     if (step_rc != A2UI_VIEW_OK) return step_rc;
-    return a2ui_view_prop_json(draw->out, draw->scratch, core_str_from_cstr("followTail"), core_str_from_cstr(patch ? "false" : "true"));
+    step_rc = a2ui_view_prop_json(draw->out, draw->scratch, core_str_from_cstr("followTail"), core_str_from_cstr(patch != NULL ? "false" : "true"));
+    if (step_rc != A2UI_VIEW_OK) return step_rc;
+    return a2ui_view_prop_json(draw->out, draw->scratch, core_str_from_cstr("diff"), core_str_from_cstr(coloured ? "true" : "false"));
 }
 
 static void page_children(run_screen_children *list, const run_screen_sight *sight, bool answered) {
@@ -201,6 +204,6 @@ a2ui_view_rc_t run_screen_put_live(const uiscreens_draw *draw, const run_screen_
     if (live == RUN_SCREEN_LIVE_PUBLISH) return put_variant(draw, publish_variant(sight));
     if (live == RUN_SCREEN_LIVE_START) return put_variant(draw, run_ledger_can(row, RUN_VERB_PUBLISH) ? "default" : "primary");
     if (live == RUN_SCREEN_LIVE_END) return put_end(draw, sight);
-    if (live == RUN_SCREEN_LIVE_LOG) return put_log(draw, run_screen_shown_patch(sight) != NULL);
+    if (live == RUN_SCREEN_LIVE_LOG) return put_log(draw, run_screen_shown_patch(sight));
     return put_children(draw, sight, live);
 }
