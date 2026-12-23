@@ -186,6 +186,40 @@ static void t_a_restart_during_a_kill_names_the_kill(ctest_t *test) {
     CHECK_EQ_U64(test, run_bench_slot(1u)->state, RUN_STATE_UNKNOWN);
 }
 
+static uint32_t killing(void) {
+    uint32_t found = 0;
+    for (uint64_t run_id = 1u; run_id <= RUN_KEEP_ACTIVE_MAX; run_id++) found += run_bench_slot(run_id)->killing;
+    return found;
+}
+
+static void due_at_once(ctest_t *test) {
+    CHECK(test, run_bench_open());
+    for (uint64_t run_id = 1u; run_id <= RUN_KEEP_ACTIVE_MAX; run_id++) {
+        CHECK_EQ_I64(test, run_bench_want(run_id, 7u), EVTEST_OK);
+    }
+    CHECK_EQ_I64(test, run_bench_tick(0u, 100u), EVTEST_OK);
+}
+
+static void four_more(ctest_t *test, uint32_t tick, uint32_t killed, uint32_t lost) {
+    CHECK_EQ_I64(test, run_bench_tick(STALL_S, 1000u + tick), EVTEST_OK);
+    CHECK(test, run_bench_count() <= 2u * RUN_KEEP_TICK_MAX + 1u);
+    CHECK_EQ_U64(test, killing(), killed);
+    CHECK_EQ_U64(test, run_keep_count(run_bench_table(), RUN_STATE_UNKNOWN), lost);
+}
+
+static void t_many_deadlines_at_once_are_taken_four_a_tick(ctest_t *test) {
+    uint32_t killed[] = {4u, 8u, 12u, 13u, 13u, 13u};
+    uint32_t lost[] = {0u, 0u, 4u, 8u, 12u, 13u};
+    due_at_once(test);
+    for (uint32_t tick = 0; tick < sizeof killed / sizeof killed[0]; tick++) {
+        four_more(test, tick, killed[tick], lost[tick]);
+    }
+    CHECK_EQ_U64(test, run_keep_need(run_bench_table()).seconds, 0u);
+    CHECK_EQ_U64(test, run_bench_table()->strays, 0u);
+    CHECK_EQ_I64(test, evtest_kit_refold(&run_bench_kit), EVTEST_OK);
+    CHECK_EQ_U64(test, run_keep_count(run_bench_table(), RUN_STATE_UNKNOWN), RUN_KEEP_ACTIVE_MAX);
+}
+
 CTEST_SUITE("run_keep_time",
             {"the_idle_time_before_a_run_is_not_taken_off_it", t_the_idle_time_before_a_run_is_not_taken_off_it},
             {"every_wait_starts_after_the_idle_time", t_every_wait_starts_after_the_idle_time},
@@ -196,4 +230,5 @@ CTEST_SUITE("run_keep_time",
             {"an_answer_before_the_deadline_stops_the_count", t_an_answer_before_the_deadline_stops_the_count},
             {"the_drivers_answer_to_the_kill_ends_the_run", t_the_drivers_answer_to_the_kill_ends_the_run},
             {"a_restart_loses_every_open_run", t_a_restart_loses_every_open_run},
-            {"a_restart_during_a_kill_names_the_kill", t_a_restart_during_a_kill_names_the_kill})
+            {"a_restart_during_a_kill_names_the_kill", t_a_restart_during_a_kill_names_the_kill},
+            {"many_deadlines_at_once_are_taken_four_a_tick", t_many_deadlines_at_once_are_taken_four_a_tick})

@@ -317,3 +317,18 @@ c_test(
         "//systems/factory_work/run/run_ledger:run_ledger",
     ],
 )
+
+c_test(
+    name = "factory_two_test",
+    srcs = ["tests/factory_two_test.c"],
+    deps = [
+        ":procs_twin",
+        ":root",
+        "//apps/factory/app:app",
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
+        "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_ledger:run_ledger",
+    ],
+)

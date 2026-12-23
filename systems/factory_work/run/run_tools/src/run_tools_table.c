@@ -15,7 +15,8 @@ static const char start_arguments[] =
 static const char run_arguments[] =
     "{\"type\":\"object\",\"properties\":{"
     "\"run\":{\"type\":\"integer\",\"minimum\":1,"
-    "\"description\":\"The run number, as actions 'start' and 'runs' give it. Leave it out for the newest run.\"}},"
+    "\"description\":\"The run number, as actions 'start' and 'runs' give it. Leave it out for the newest run. "
+    "While two runs work, 'stop', 'discard' and 'retry' need it.\"}},"
     "\"additionalProperties\":false}";
 
 static const char named_arguments[] =
@@ -51,8 +52,9 @@ const declare_tool run_tools_rows[] = {
          .description =
              "Starts a coding agent on one issue in a fresh container with its own clone of the repository. Returns at "
              "once with the run's number: 'run 1234 started for issue 576'. The work takes from a few minutes up to one "
-             "hour: ask with action 'run' about every 30 seconds. One run works at a time: 'busy: run 1200 is working' means wait "
-             "for that run or stop it. Nothing is published by a start. Next: action 'run' to see the state, action 'log' to read what "
+             "hour: ask with action 'run' about every 30 seconds. The factory works on one run, or two when the factory is set so: "
+             "'busy: run 1200 is working' means that no place is free or that this issue is being worked on; wait for that run "
+             "or stop it. Nothing is published by a start. Next: action 'run' to see the state, action 'log' to read what "
              "the agent does.",
          .schema = start_arguments,
          .annotations = 0},
