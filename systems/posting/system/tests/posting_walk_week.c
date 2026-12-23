@@ -1,0 +1,98 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "systems/posting/system/tests/posting_walk_kit.h"
+
+enum { WEEK_LEAD_S = 1800, WEEK_HOUR = 11, WEEK_POSTS_A_DAY = 4, WEEK_NEIGHBOUR = APPROVAL_KIT_EVENT + 1 };
+
+static bool week_step(ctest_t *test, uint16_t kind, const void *fact, uint32_t bytes) {
+    const evstep_rc result = posting_bench_step(approval_kit_bench(), kind, fact, bytes);
+    CHECK_EQ_I64(test, result, EVSTEP_DONE);
+    return result == EVSTEP_DONE;
+}
+
+void walk_open_the_week(ctest_t *test) {
+    const editorial_rule_cadence_set rhythm = {
+        .lead_s = WEEK_LEAD_S, .max_per_day = WEEK_POSTS_A_DAY, .channel = walk_now()->channel, .pref_hour = WEEK_HOUR};
+    const editorial_rule_week_batch rule = {.channel = walk_now()->channel, .enabled = 1};
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    CHECK(test, week_step(test, EDITORIAL_RULE_CADENCE_SET, &rhythm, sizeof rhythm));
+    CHECK(test, week_step(test, EDITORIAL_RULE_WEEK_BATCH_SET, &rule, sizeof rule));
+    walk_draft_without_event(test, WEEK_NEIGHBOUR, WALK_NEIGHBOUR_TEXT);
+    posting_bench_id(post_id, 0x10u, WEEK_NEIGHBOUR);
+    walk_hex(post_id, walk_now()->neighbour);
+}
+
+static posting_bench_call week_call(void) {
+    return (posting_bench_call){.num = WEEK_NEIGHBOUR, .rev = 1, .person = APPROVAL_KIT_PERSON, .actor = EDITORIAL_ORIGIN_PERSON,
+                                .text = "not this week"};
+}
+
+bool walk_neighbour_approved(ctest_t *test) {
+    const posting_bench_call call = week_call();
+    walk_world *world = walk_now();
+    if (!walk_is_in_a_week() || world->neighbour_state != WALK_NEIGHBOUR_WAITS) return false;
+    CHECK_EQ_I64(test, posting_bench_approve(approval_kit_bench(), &call), EVSTEP_DONE);
+    world->neighbour_state = WALK_NEIGHBOUR_APPROVED;
+    return true;
+}
+
+bool walk_neighbour_withdrawn(ctest_t *test) {
+    char args[WALK_HEX + 32];
+    walk_world *world = walk_now();
+    if (!walk_is_in_a_week() || world->neighbour_state != WALK_NEIGHBOUR_WAITS) return false;
+    (void)snprintf(args, sizeof args, "{\"post_id\":\"%s\"}", world->neighbour);
+    if (!approval_kit_tool(test, POSTING_TOOL_WITHDRAW, args)) return false;
+    world->neighbour_state = WALK_NEIGHBOUR_WITHDRAWN;
+    return true;
+}
+
+static int64_t week_latest(void) {
+    const int64_t start_utc = walk_now()->start_utc;
+    return (start_utc > APPROVAL_KIT_START ? start_utc : APPROVAL_KIT_START) - WEEK_LEAD_S;
+}
+
+static bool walk_waits_for_its_time(void) {
+    const int64_t left = POSTING_BENCH_START_UTC + WALK_LATER_S - walk_clock();
+    if (left <= 0) return false;
+    walk_pass((uint32_t)left);
+    return true;
+}
+
+bool walk_week_goes_out(ctest_t *test) {
+    const int64_t left = week_latest() + 1 - walk_clock();
+    (void)test;
+    if (walk_now()->kind == WALK_FOR_LATER) return walk_waits_for_its_time();
+    if (!walk_is_in_a_week() || left <= 0) return false;
+    walk_pass((uint32_t)left);
+    return true;
+}
+
+bool walk_is_the_neighbour(const char *words) {
+    return walk_is_in_a_week() && strstr(words, walk_now()->neighbour) != NULL;
+}
+
+void walk_neighbour_sent(void) {
+    walk_world *world = walk_now();
+    if (world->neighbour_state != WALK_NEIGHBOUR_APPROVED) walk_note(WALK_RULE_SHOWN, "the week's other post goes out unapproved", "");
+    if (world->neighbour_sent != 0) walk_note(WALK_RULE_SECOND_SEND, "the week's other post goes out twice", "");
+    world->neighbour_sent = 1;
+    world->neighbour_calls = 1;
+}
+
+void walk_answer_neighbour(void) {
+    static const char body[] = "{\"ok\":true,\"result\":{\"message_id\":900,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
+    const e2e_answer_spec spec = {.status = 200, .exchanged = 1, .body = body};
+    if (walk_now()->neighbour_calls == 0) return;
+    walk_now()->neighbour_calls = 0;
+    (void)e2e_answer_latest_go(approval_kit_bench(), &spec);
+    walk_read_log();
+    e2e_drain_editorial(approval_kit_bench(), 3);
+    walk_read_log();
+}
+
+bool walk_week_is_left_behind(void) {
+    const walk_world *world = walk_now();
+    return walk_is_in_a_week() && world->neighbour_state == WALK_NEIGHBOUR_APPROVED && world->neighbour_sent == 0 &&
+           walk_clock() > week_latest();
+}
