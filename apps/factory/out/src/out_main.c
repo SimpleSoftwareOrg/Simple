@@ -3,7 +3,7 @@
 #include "apps/factory/out/src/out_internal.h"
 
 static const char fout_usage[] =
-    "usage: factory-out --socket S --hosts H --log L --proxy P -- PROGRAM ARGUMENT...\n";
+    "usage: factory-out --socket S --log L --most N -- COMMAND WORD... -- PROGRAM ARGUMENT...\n";
 static fout_state_t fout_main_state;
 
 int32_t fout_main(int32_t argc, char *const *argv, char *const *envp) {

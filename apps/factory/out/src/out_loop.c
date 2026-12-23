@@ -7,6 +7,9 @@
 
 static const char fout_busy_reply[] =
     "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+static const char fout_over_reply[] =
+    "HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nContent-Length: 48\r\nConnection: close\r\n\r\n"
+    "This run has used all the requests it may make.\n";
 static const char fout_err_listen[] = "factory-out: cannot listen on socket\n";
 static const char fout_err_start[] = "factory-out: cannot start program\n";
 static const char fout_err_lost[] = "factory-out: cannot wait for program\n";
@@ -28,12 +31,12 @@ int64_t fout_write_all(const fout_world_t *world, int32_t desc, const char *buf,
     return 0;
 }
 
-int64_t fout_write_busy(const punix_sys_t *unix_sys, void *unix_ctx, int32_t conn) {
-    size_t len = sizeof fout_busy_reply - 1u;
+int64_t fout_write_reply(const punix_sys_t *unix_sys, void *unix_ctx, int32_t conn, const char *reply) {
+    size_t len = strlen(reply);
     size_t sent = 0u;
     uint32_t agains = 0u;
     while (sent < len) {
-        int64_t put = unix_sys->send(unix_ctx, conn, fout_busy_reply + sent, len - sent);
+        int64_t put = unix_sys->send(unix_ctx, conn, reply + sent, len - sent);
         if (put == -(int64_t)EINTR) {
             continue;
         }
@@ -165,20 +168,31 @@ static bool fout_reap(fout_state_t *state, bool wait_all) {
     }
 }
 
-static void fout_refuse_conn(fout_state_t *state, int32_t conn) {
-    (void)fout_write_busy(state->world->unix_sys, state->world->unix_ctx, conn);
+static void fout_refuse_conn(const fout_state_t *state, int32_t conn, const char *reply, uint64_t *counter) {
+    (void)fout_write_reply(state->world->unix_sys, state->world->unix_ctx, conn, reply);
     (void)state->world->unix_sys->close(state->world->unix_ctx, conn);
-    state->summary.busy++;
+    *counter += 1u;
+}
+
+static bool fout_turned_away(fout_state_t *state, int32_t conn) {
+    if (state->started >= state->options->most) {
+        fout_refuse_conn(state, conn, fout_over_reply, &state->summary.over);
+        return true;
+    }
+    if (state->proxy_count >= FOUT_MAX_PROXY) {
+        fout_refuse_conn(state, conn, fout_busy_reply, &state->summary.busy);
+        return true;
+    }
+    return false;
 }
 
 static void fout_handle_conn(fout_state_t *state, int32_t conn) {
-    if (state->proxy_count >= FOUT_MAX_PROXY) {
-        fout_refuse_conn(state, conn);
+    if (fout_turned_away(state, conn)) {
         return;
     }
     int64_t pid = state->world->proc->fork(state->world->proc_ctx);
     if (pid < 0) {
-        fout_refuse_conn(state, conn);
+        fout_refuse_conn(state, conn, fout_busy_reply, &state->summary.busy);
         return;
     }
     if (pid == 0) {
@@ -188,6 +202,7 @@ static void fout_handle_conn(fout_state_t *state, int32_t conn) {
     (void)state->world->unix_sys->close(state->world->unix_ctx, conn);
     state->proxy_pids[state->proxy_count] = pid;
     state->proxy_count += 1u;
+    state->started += 1u;
 }
 
 static void fout_accept_burst(fout_state_t *state) {

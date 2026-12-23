@@ -189,6 +189,11 @@ static void fout_format_tail(fout_writer_t *writer, const fout_summary_t *summar
         fout_put_u64(writer, summary->unreadable);
         fout_put_cstr(writer, " lines not readable\n");
     }
+    if (summary->over > 0u) {
+        fout_put_cstr(writer, "network: ");
+        fout_put_u64(writer, summary->over);
+        fout_put_cstr(writer, " refused, the run had used all its requests\n");
+    }
     if (summary->log_partial) {
         fout_put_cstr(writer, "network: the log was not read to its end\n");
     }
@@ -207,7 +212,7 @@ size_t fout_count_format(const fout_summary_t *summary, char *out, size_t cap) {
         return 0u;
     }
     fout_writer_t writer = {out, cap, 0u, false};
-    if (summary->no_log_file && summary->busy == 0u) {
+    if (summary->no_log_file && summary->busy == 0u && summary->over == 0u) {
         fout_put_cstr(&writer, "network: no connection was asked for\n");
     } else {
         fout_format_body(&writer, summary);
@@ -249,8 +254,10 @@ static void fout_stream_log(const pproc_sys_t *proc, void *proc_ctx, int32_t des
 
 void fout_count_read_file(const pproc_sys_t *proc, void *proc_ctx, const char *path, fout_summary_t *summary) {
     uint64_t saved_busy = summary->busy;
+    uint64_t saved_over = summary->over;
     fout_count_reset(summary);
     summary->busy = saved_busy;
+    summary->over = saved_over;
     int64_t desc = fout_open_log(proc, proc_ctx, path);
     int32_t desc32 = 0;
     if (!pproc_int32_of(desc, &desc32) || desc32 < 0) {

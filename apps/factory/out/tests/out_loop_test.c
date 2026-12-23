@@ -17,9 +17,9 @@ static void loop_setup(void) {
     kit_world(&loop_world);
     loop_opts = (fout_options_t){
         .socket_path = "/run/fake/out.sock",
-        .hosts_path = "/run/fake/hosts",
         .log_path = "/run/fake/proxy.log",
-        .proxy_path = "/usr/bin/deskproxy",
+        .each_argv = {"/usr/bin/door", "--word"},
+        .most = 1000u,
         .program_argv = prog_argv,
         .program_argc = 1
     };
@@ -171,6 +171,29 @@ static void loop_accept_errors_and_eintr(ctest_t *test) {
     CHECK(test, strstr(kit_global.stderr_buf, "network: no connection was asked for\n") != NULL);
 }
 
+static void loop_requests_of_a_run_are_limited(ctest_t *test) {
+    loop_setup();
+    loop_opts.most = 2u;
+    kit_push_fork(200);
+    kit_push_fork(301);
+    kit_push_fork(302);
+    kit_push_accept(15);
+    kit_push_accept(16);
+    kit_push_accept(17);
+    kit_push_wait(0, 0);
+    kit_push_wait(301, 0);
+    kit_push_wait(302, 0);
+    kit_push_wait(200, 0);
+    CHECK_EQ_I64(test, fout_run(&loop_state, &loop_world, &loop_opts), 0);
+    CHECK_EQ_U64(test, loop_state.summary.over, 1u);
+    CHECK_EQ_U64(test, loop_state.summary.busy, 0u);
+    CHECK(test, strstr(kit_global.send_buf, "HTTP/1.1 403 Forbidden\r\n") == kit_global.send_buf);
+    const char *body = strstr(kit_global.send_buf, "\r\n\r\n");
+    CHECK(test, body != NULL && strlen(body + 4) == 48u);
+    CHECK(test, strstr(kit_global.send_buf, "Content-Length: 48\r\n") != NULL);
+    CHECK(test, strstr(kit_global.stderr_buf, "network: 1 refused, the run had used all its requests\n") != NULL);
+}
+
 static void loop_lost_program_is_no_success(ctest_t *test) {
     loop_setup();
     kit_push_fork(200);
@@ -224,6 +247,7 @@ CTEST_SUITE("out_loop",
     {"forward_term_once_and_kill_proxy", loop_forward_term_once_and_kill_proxy},
     {"fork_fail_program_and_conn", loop_fork_fail_program_and_conn},
     {"accept_errors_and_eintr", loop_accept_errors_and_eintr},
+    {"requests_of_a_run_are_limited", loop_requests_of_a_run_are_limited},
     {"lost_program_is_no_success", loop_lost_program_is_no_success},
     {"log_not_read_whole", loop_log_not_read_whole},
     {"listen_failure", loop_listen_failure})

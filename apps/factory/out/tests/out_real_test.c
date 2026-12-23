@@ -18,15 +18,14 @@
 static const char real_proxy_once[] =
     "#!/bin/sh\n"
     "IFS= read -r req\n"
-    "printf '2025-01-31T09:30:00Z shop.example 443 allowed\\n' >> \"$4\"\n"
+    "printf '2025-01-31T09:30:00Z shop.example 443 allowed\\n' >> \"$1\"\n"
     "exit 0\n";
 static const char real_proxy_stays[] =
     "#!/bin/sh\n"
-    "printf '2025-01-31T09:30:00Z shop.example 443 allowed\\n' >> \"$4\"\n"
+    "printf '2025-01-31T09:30:00Z shop.example 443 allowed\\n' >> \"$1\"\n"
     "exec sleep 60\n";
 static char real_dir[FOUT_PATH_MAX + 1];
 static char real_sock[FOUT_PATH_MAX + 16];
-static char real_hosts[FOUT_PATH_MAX + 16];
 static char real_log[FOUT_PATH_MAX + 16];
 static char real_proxy[FOUT_PATH_MAX + 16];
 static char real_ready[FOUT_PATH_MAX + 16];
@@ -49,19 +48,14 @@ static bool real_prepare(const char *proxy_text) {
         return false;
     }
     (void)snprintf(real_sock, sizeof real_sock, "%s/s.sock", real_dir);
-    (void)snprintf(real_hosts, sizeof real_hosts, "%s/hosts", real_dir);
     (void)snprintf(real_log, sizeof real_log, "%s/log", real_dir);
     (void)snprintf(real_proxy, sizeof real_proxy, "%s/proxy.sh", real_dir);
     (void)snprintf(real_ready, sizeof real_ready, "%s/ready", real_dir);
-    if (!real_write_file(real_hosts, "shop.example\n", 0600)) {
-        return false;
-    }
     return real_write_file(real_proxy, proxy_text, 0700);
 }
 
 static void real_cleanup(void) {
     (void)unlink(real_sock);
-    (void)unlink(real_hosts);
     (void)unlink(real_log);
     (void)unlink(real_proxy);
     (void)unlink(real_ready);
@@ -101,7 +95,7 @@ static void real_child_main(int read_pipe) {
     static char *env_list[] = {"PATH=/usr/bin:/bin", NULL};
     char *prog_argv[4] = {"/bin/sh", "-c", "cat >/dev/null; exit 7", NULL};
     fout_world_t world = {&pproc_sys_libc, NULL, &punix_sys_libc, NULL, &pproc_signals_libc, NULL, env_list};
-    fout_options_t opts = {real_sock, real_hosts, real_log, real_proxy, prog_argv, 3};
+    fout_options_t opts = {real_sock, real_log, {real_proxy, real_log}, 1000u, prog_argv, 3};
     bool dup_ok = dup2(read_pipe, 0) == 0;
     (void)close(read_pipe);
     if (!dup_ok) {
@@ -141,7 +135,7 @@ static void real_run_until_killed(void) {
     static char script[] = "echo up > \"$0\"; exec sleep 60";
     char *prog_argv[5] = {"/bin/sh", "-c", script, real_ready, NULL};
     fout_world_t world = {&pproc_sys_libc, NULL, &punix_sys_libc, NULL, &pproc_signals_libc, NULL, env_list};
-    fout_options_t opts = {real_sock, real_hosts, real_log, real_proxy, prog_argv, 4};
+    fout_options_t opts = {real_sock, real_log, {real_proxy, real_log}, 1000u, prog_argv, 4};
     _exit((int)fout_run(&real_state, &world, &opts));
 }
 

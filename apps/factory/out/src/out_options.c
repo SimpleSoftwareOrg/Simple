@@ -2,66 +2,69 @@
 
 #include "apps/factory/out/factory_out.h"
 
-enum {
-    OPT_MIN_ARGC = 11,
-    OPT_FIXED_ARGS = 10,
-    OPT_SOCK_FLAG = 1,
-    OPT_SOCK_VAL = 2,
-    OPT_HOSTS_FLAG = 3,
-    OPT_HOSTS_VAL = 4,
-    OPT_LOG_FLAG = 5,
-    OPT_LOG_VAL = 6,
-    OPT_PROXY_FLAG = 7,
-    OPT_PROXY_VAL = 8,
-    OPT_SEP = 9,
-    OPT_PROG = 10
-};
+enum { OPT_SOCKET = 1, OPT_LOG = 3, OPT_MOST = 5, OPT_FIRST_SEP = 7, OPT_EACH = 8, OPT_DIGITS_MAX = 7 };
 
 static bool opt_abs_path(const char *path) {
     return path != NULL && path[0] == '/';
 }
 
-static bool opt_flags_ok(char *const *argv) {
-    if (argv[OPT_SOCK_FLAG] == NULL || strcmp(argv[OPT_SOCK_FLAG], "--socket") != 0) {
-        return false;
-    }
-    if (argv[OPT_HOSTS_FLAG] == NULL || strcmp(argv[OPT_HOSTS_FLAG], "--hosts") != 0) {
-        return false;
-    }
-    if (argv[OPT_LOG_FLAG] == NULL || strcmp(argv[OPT_LOG_FLAG], "--log") != 0) {
-        return false;
-    }
-    if (argv[OPT_PROXY_FLAG] == NULL || strcmp(argv[OPT_PROXY_FLAG], "--proxy") != 0) {
-        return false;
-    }
-    return argv[OPT_SEP] != NULL && strcmp(argv[OPT_SEP], "--") == 0;
+static bool opt_is(char *const *argv, int32_t place, const char *word) {
+    return argv[place] != NULL && strcmp(argv[place], word) == 0;
 }
 
-static bool opt_paths_ok(char *const *argv) {
-    if (!opt_abs_path(argv[OPT_SOCK_VAL]) || strlen(argv[OPT_SOCK_VAL]) > FOUT_PATH_MAX) {
+static bool opt_most(const char *text, uint64_t *out) {
+    uint64_t value = 0u;
+    if (text == NULL || text[0] == '0' || text[0] == '\0' || strlen(text) > OPT_DIGITS_MAX) {
         return false;
     }
-    if (!opt_abs_path(argv[OPT_HOSTS_VAL]) || !opt_abs_path(argv[OPT_LOG_VAL])) {
+    for (size_t idx = 0u; text[idx] != '\0'; idx++) {
+        if (text[idx] < '0' || text[idx] > '9') {
+            return false;
+        }
+        value = value * 10u + (uint64_t)(text[idx] - '0');
+    }
+    *out = value;
+    return value <= FOUT_MOST_MAX;
+}
+
+static bool opt_head(char *const *argv, fout_options_t *out) {
+    if (!opt_is(argv, OPT_SOCKET, "--socket") || !opt_is(argv, OPT_LOG, "--log")) {
         return false;
     }
-    return opt_abs_path(argv[OPT_PROXY_VAL]) && opt_abs_path(argv[OPT_PROG]);
+    if (!opt_is(argv, OPT_MOST, "--most") || !opt_is(argv, OPT_FIRST_SEP, "--")) {
+        return false;
+    }
+    out->socket_path = argv[OPT_SOCKET + 1];
+    out->log_path = argv[OPT_LOG + 1];
+    if (!opt_abs_path(out->socket_path) || strlen(out->socket_path) > FOUT_PATH_MAX) {
+        return false;
+    }
+    return opt_abs_path(out->log_path) && opt_most(argv[OPT_MOST + 1], &out->most);
+}
+
+static int32_t opt_each(int32_t argc, char *const *argv, fout_options_t *out) {
+    int32_t count = 0;
+    while (OPT_EACH + count < argc && !opt_is(argv, OPT_EACH + count, "--")) {
+        if (count >= FOUT_MAX_EACH || argv[OPT_EACH + count] == NULL) {
+            return 0;
+        }
+        out->each_argv[count] = argv[OPT_EACH + count];
+        count++;
+    }
+    out->each_argv[count] = NULL;
+    return opt_abs_path(out->each_argv[0]) ? count : 0;
 }
 
 bool fout_options_read(int32_t argc, char *const *argv, fout_options_t *out) {
-    if (argv == NULL || out == NULL || argc < OPT_MIN_ARGC) {
+    if (argv == NULL || out == NULL || argc <= OPT_EACH || !opt_head(argv, out)) {
         return false;
     }
-    if (argc - OPT_FIXED_ARGS > FOUT_MAX_ARGS) {
+    int32_t each = opt_each(argc, argv, out);
+    int32_t program = OPT_EACH + each + 1;
+    if (each == 0 || program >= argc || argc - program > FOUT_MAX_ARGS || !opt_abs_path(argv[program])) {
         return false;
     }
-    if (!opt_flags_ok(argv) || !opt_paths_ok(argv)) {
-        return false;
-    }
-    out->socket_path = argv[OPT_SOCK_VAL];
-    out->hosts_path = argv[OPT_HOSTS_VAL];
-    out->log_path = argv[OPT_LOG_VAL];
-    out->proxy_path = argv[OPT_PROXY_VAL];
-    out->program_argv = argv + OPT_PROG;
-    out->program_argc = argc - OPT_FIXED_ARGS;
+    out->program_argv = argv + program;
+    out->program_argc = argc - program;
     return true;
 }

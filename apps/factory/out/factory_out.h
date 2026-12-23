@@ -12,6 +12,8 @@ enum {
     FOUT_MAX_PROXY = 32,
     FOUT_MAX_PAIRS = 32,
     FOUT_MAX_ARGS = 256,
+    FOUT_MAX_EACH = 16,
+    FOUT_MOST_MAX = 1000000,
     FOUT_PATH_MAX = 107,
     FOUT_LINE_MAX = 256,
     FOUT_TOKEN_MAX = 257,
@@ -29,9 +31,9 @@ enum {
 
 typedef struct fout_options_t {
     char *socket_path;
-    char *hosts_path;
     char *log_path;
-    char *proxy_path;
+    char *each_argv[FOUT_MAX_EACH + 1];
+    uint64_t most;
     char *const *program_argv;
     int32_t program_argc;
 } fout_options_t;
@@ -46,6 +48,7 @@ typedef struct fout_summary_t {
     uint64_t allowed;
     uint64_t refused;
     uint64_t busy;
+    uint64_t over;
     uint64_t more;
     uint64_t unreadable;
     uint32_t pair_count;
@@ -81,6 +84,7 @@ typedef struct fout_state_t {
     bool sent_int;
     int64_t proxy_pids[FOUT_MAX_PROXY];
     uint32_t proxy_count;
+    uint64_t started;
     fout_summary_t summary;
 } fout_state_t;
 

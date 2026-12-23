@@ -6,8 +6,6 @@
 
 #include "apps/factory/out/src/out_internal.h"
 
-static char fout_flag_hosts[] = "--hosts";
-static char fout_flag_log[] = "--log";
 static char *const fout_proxy_env[1] = {NULL};
 
 static int64_t fout_child_close_loop(const fout_world_t *world) {
@@ -79,7 +77,6 @@ int64_t fout_child_exec(const fout_world_t *world, int64_t parent_pid, const cha
 
 int64_t fout_proxy_exec(const fout_state_t *state, int32_t conn) {
     const fout_options_t *opts = state->options;
-    char *argv[6] = {opts->proxy_path, fout_flag_hosts, opts->hosts_path, fout_flag_log, opts->log_path, NULL};
     int64_t res = fout_child_guard(state->world, state->parent_pid);
     if (res == 0) {
         res = fout_proxy_stdio(state->world, conn);
@@ -88,7 +85,7 @@ int64_t fout_proxy_exec(const fout_state_t *state, int32_t conn) {
         res = fout_child_close_rest(state->world);
     }
     if (res == 0) {
-        (void)state->world->proc->execve(state->world->proc_ctx, opts->proxy_path, argv, fout_proxy_env);
+        (void)state->world->proc->execve(state->world->proc_ctx, opts->each_argv[0], opts->each_argv, fout_proxy_env);
     }
     return state->world->proc->exit(state->world->proc_ctx, FOUT_EXIT_CHILD);
 }
