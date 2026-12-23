@@ -31,30 +31,75 @@ static void t_a_tool_whose_name_only_begins_the_same_is_not_closed(ctest_t *test
     CHECK_EQ_STR(test, closed_reason("guestsbook.list"), NULL);
     CHECK_EQ_STR(test, closed_reason("posting.week"), NULL);
     CHECK_EQ_STR(test, closed_reason(""), NULL);
-    CHECK_EQ_STR(test, rows_closed_why(NULL, 2, core_str_from_cstr("guests.list")), NULL);
+    CHECK_EQ_STR(test, rows_closed_why(NULL, 0, core_str_from_cstr("guests.list")), NULL);
+}
+
+static rows_sources_rc closed_check(const rows_source *sources, uint32_t count, uint32_t *place) {
+    const rows_sources all = {.closed = closed_reads, .closed_count = 2, .sources = sources, .source_count = count};
+    *place = 99;
+    return rows_sources_check(&all, place);
 }
 
 static void t_a_closed_read_with_columns_is_the_fault(ctest_t *test) {
     const rows_source sources[] = {{.read = "posting.week", .table = &closed_table}, {.read = "guests.list", .table = &closed_table}};
-    CHECK(test, rows_sources_fault(closed_reads, 2, sources, 2) == &sources[1]);
-    CHECK(test, rows_sources_fault(closed_reads, 2, sources, 1) == NULL);
+    uint32_t place = 0;
+    CHECK_EQ_U64(test, closed_check(sources, 2, &place), ROWS_SOURCES_SOURCE);
+    CHECK_EQ_U64(test, place, 1);
+    CHECK_EQ_U64(test, closed_check(sources, 1, &place), ROWS_SOURCES_SOUND);
 }
 
-static void t_a_table_that_is_not_sound_or_a_read_named_twice_is_a_fault(ctest_t *test) {
-    const rows_source broken[] = {{.read = "posting.week", .table = &closed_broken_table}};
-    const rows_source without[] = {{.read = "posting.week", .table = NULL}};
-    const rows_source nameless[] = {{.read = NULL, .table = &closed_table}};
+static void t_a_source_that_is_not_sound_or_named_twice_is_a_fault(ctest_t *test) {
+    const rows_source bad[] = {
+        {.read = "posting.week", .table = &closed_broken_table}, {.read = "posting.week", .table = NULL}, {.read = NULL, .table = &closed_table},
+        {.read = "", .table = &closed_table}, {.read = "Guests.list", .table = &closed_table}, {.read = "guests .list", .table = &closed_table},
+        {.read = ".list", .table = &closed_table}, {.read = "posting.", .table = &closed_table}, {.read = "posting..week", .table = &closed_table}};
     const rows_source twice[] = {{.read = "posting.week", .table = &closed_table}, {.read = "posting.week", .table = &closed_table}};
-    CHECK(test, rows_sources_fault(closed_reads, 2, broken, 1) == &broken[0]);
-    CHECK(test, rows_sources_fault(closed_reads, 2, without, 1) == &without[0]);
-    CHECK(test, rows_sources_fault(closed_reads, 2, nameless, 1) == &nameless[0]);
-    CHECK(test, rows_sources_fault(closed_reads, 2, twice, 2) == &twice[1]);
-    CHECK(test, rows_sources_fault(closed_reads, 2, NULL, 0) == NULL);
+    uint32_t place = 0;
+    for (uint32_t index = 0; index < sizeof bad / sizeof *bad; index++) {
+        CHECK_EQ_U64(test, closed_check(&bad[index], 1, &place), ROWS_SOURCES_SOURCE);
+        CHECK_EQ_U64(test, place, 0);
+    }
+    CHECK_EQ_U64(test, closed_check(twice, 2, &place), ROWS_SOURCES_SOURCE);
+    CHECK_EQ_U64(test, place, 1);
+    CHECK_EQ_U64(test, closed_check(NULL, 0, &place), ROWS_SOURCES_SOUND);
+    CHECK_EQ_U64(test, closed_check(NULL, 1, &place), ROWS_SOURCES_SOURCE);
+    CHECK_EQ_U64(test, rows_sources_check(NULL, &place), ROWS_SOURCES_CLOSED_LIST);
+    CHECK_EQ_U64(test, rows_sources_check(&(rows_sources){0}, NULL), ROWS_SOURCES_CLOSED_LIST);
+}
+
+static void t_a_broken_list_closes_every_read(ctest_t *test) {
+    const rows_closed good = {.tool = "bank", .why = "never"};
+    const rows_closed bad[] = {
+        {.tool = "bank"}, {.tool = "bank", .why = ""}, {.why = "never"}, {.tool = "", .why = "never"}, {.tool = "bank.", .why = "never"},
+        {.tool = "Bank", .why = "never"}, {.tool = "bank.list", .why = "never"}, {.tool = " bank", .why = "never"},
+        {.tool = "bank", .except = "", .why = "never"}, {.tool = "bank", .except = "bank", .why = "never"},
+        {.tool = "bank", .except = "cash.list", .why = "never"}, {.tool = "bank", .except = "banks.list", .why = "never"},
+        {.tool = "bank", .except = "bank.List", .why = "never"}};
+    const rows_source source = {.read = "posting.week", .table = &closed_table};
+    uint32_t place = 0;
+    for (uint32_t index = 0; index < sizeof bad / sizeof *bad; index++) {
+        const rows_closed list[] = {good, bad[index]};
+        const rows_sources all = {.closed = list, .closed_count = 2, .sources = &source, .source_count = 1};
+        CHECK_EQ_U64(test, rows_sources_check(&all, &place), ROWS_SOURCES_CLOSED_LIST);
+        CHECK_EQ_U64(test, place, 1);
+        CHECK(test, rows_closed_why(list, 2, core_str_from_cstr("posting.week")) != NULL);
+        CHECK(test, rows_closed_why(list, 2, core_str_from_cstr("bank.list")) != NULL);
+    }
+}
+
+static void t_a_list_that_is_missing_closes_every_read(ctest_t *test) {
+    const rows_source source = {.read = "posting.week", .table = &closed_table};
+    const rows_sources all = {.closed_count = 1, .sources = &source, .source_count = 1};
+    uint32_t place = 99;
+    CHECK_EQ_U64(test, rows_sources_check(&all, &place), ROWS_SOURCES_CLOSED_LIST);
+    CHECK_EQ_U64(test, place, 0);
+    CHECK(test, rows_closed_why(NULL, 1, core_str_from_cstr("posting.week")) != NULL);
 }
 
 CTEST_SUITE("rows_closed", {"a_closed_tool_closes_every_read_of_it", t_a_closed_tool_closes_every_read_of_it},
             {"one_read_of_a_closed_tool_can_stay_open", t_one_read_of_a_closed_tool_can_stay_open},
             {"a_tool_whose_name_only_begins_the_same_is_not_closed", t_a_tool_whose_name_only_begins_the_same_is_not_closed},
             {"a_closed_read_with_columns_is_the_fault", t_a_closed_read_with_columns_is_the_fault},
-            {"a_table_that_is_not_sound_or_a_read_named_twice_is_a_fault",
-             t_a_table_that_is_not_sound_or_a_read_named_twice_is_a_fault})
+            {"a_source_that_is_not_sound_or_named_twice_is_a_fault", t_a_source_that_is_not_sound_or_named_twice_is_a_fault},
+            {"a_broken_list_closes_every_read", t_a_broken_list_closes_every_read},
+            {"a_list_that_is_missing_closes_every_read", t_a_list_that_is_missing_closes_every_read})

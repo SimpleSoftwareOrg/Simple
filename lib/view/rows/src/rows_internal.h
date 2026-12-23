@@ -21,7 +21,10 @@ enum {
     ROWS_SHOWN_MAX = ROWS_TEXT_MAX - 1,
     ROWS_FIRST_PRINTABLE = 0x20,
     ROWS_DELETE_BYTE = 0x7F,
-    ROWS_NUMBER_TEXT_BYTES = 24
+    ROWS_NUMBER_TEXT_BYTES = 24,
+    ROWS_REST_BYTES = ROWS_ROW_BYTES + 2 * ROWS_NUMBER_BYTES,
+    ROWS_KEYS_WORDS = 4,
+    ROWS_KEYS_PER_WORD = 64
 };
 
 typedef enum {
@@ -57,6 +60,14 @@ unsigned char rows_item_byte(const rows_item *item, uint32_t position);
 uint8_t rows_item_number_tag(const rows_item *item);
 uint32_t rows_item_shape(const unsigned char *place);
 uint8_t rows_item_key(const unsigned char *place);
+bool rows_name_sound(core_str_t name);
+bool rows_left_row(const rows_table *table, uint32_t shape);
+bool rows_left_cell(const rows_table *table, uint32_t shape, uint8_t key);
+bool rows_left_words(const rows_table *table, uint32_t shape, core_str_t words);
+bool rows_left_sound(const rows_table *table, const rows_left *left);
+bool rows_only_layout(core_str_t words);
+bool rows_key_first(uint64_t seen[ROWS_KEYS_WORDS], uint8_t key);
+bool rows_rest_read(const rows_data *data, uint32_t start, rows_item *shape, rows_item *count);
 uint32_t rows_shape_level(const rows_table *table, uint32_t shape);
 const rows_field *rows_column_of(const rows_table *table, uint32_t shape, uint8_t key);
 const rows_list *rows_list_of(const rows_table *table, uint32_t shape);

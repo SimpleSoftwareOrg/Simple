@@ -25,7 +25,8 @@ enum {
     ROWS_MASK_SPACE = 1,
     ROWS_MASK_QUESTION = 2,
     ROWS_LEVELS_MAX = 3,
-    ROWS_DIGITS_BYTES = 24
+    ROWS_DIGITS_BYTES = 24,
+    ROWS_SHAPE_REST = 65535
 };
 
 typedef enum { ROWS_RENDERED = 0, ROWS_MALFORMED, ROWS_TOO_LONG } rows_render_rc;
@@ -75,13 +76,22 @@ typedef struct rows_list {
     uint8_t reserved[4];
 } rows_list;
 
+typedef struct rows_left {
+    const char *words;
+    uint16_t shape;
+    uint8_t key;
+    bool whole;
+    uint8_t reserved[4];
+} rows_left;
+
 typedef struct rows_table {
     const rows_field *columns;
     const rows_list *lists;
+    const rows_left *left;
     uint16_t shape;
     uint16_t column_count;
     uint16_t list_count;
-    uint8_t reserved[2];
+    uint16_t left_count;
 } rows_table;
 
 typedef struct rows_data {
@@ -96,13 +106,14 @@ typedef struct rows_place {
     uint32_t end;
 } rows_place;
 
-typedef core_str_t (*rows_words_fn)(void *context, core_str_t text);
+typedef core_str_t (*rows_words_fn)(void *context, uint8_t kind, core_str_t text);
 
 typedef struct rows_words {
     char *place;
     size_t capacity;
     rows_words_fn shown;
     void *context;
+    core_str_t broken;
 } rows_words;
 
 typedef struct rows_source {
@@ -115,6 +126,15 @@ typedef struct rows_closed {
     const char *except;
     const char *why;
 } rows_closed;
+
+typedef struct rows_sources {
+    const rows_closed *closed;
+    const rows_source *sources;
+    uint32_t closed_count;
+    uint32_t source_count;
+} rows_sources;
+
+typedef enum { ROWS_SOURCES_SOUND = 0, ROWS_SOURCES_CLOSED_LIST, ROWS_SOURCES_SOURCE } rows_sources_rc;
 
 void rows_begin(rows *builder, uint16_t shape);
 void rows_literal(rows *builder, const char *literal);
@@ -139,6 +159,7 @@ rows_render_rc rows_render(const unsigned char *tail, uint32_t bytes, core_buf_t
 
 void rows_text_data(rows *builder, uint8_t key, core_str_t text);
 void rows_unsigned_data(rows *builder, uint8_t key, uint64_t value);
+void rows_rest(rows *builder, uint16_t shape, uint64_t count);
 bool rows_collect(const rows_reply *reply, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 
 bool rows_table_sound(const rows_table *table);
@@ -149,8 +170,10 @@ bool rows_data_open(rows_data *data, const unsigned char *tail, uint32_t bytes, 
 bool rows_data_next(const rows_data *data, rows_place *place);
 core_str_t rows_data_text(const rows_data *data, rows_place place, core_str_t name, char digits[ROWS_DIGITS_BYTES]);
 bool rows_data_write(const rows_data *data, rows_place place, const rows_words *words, json_writer_t *writer);
+uint64_t rows_data_rest(const rows_data *data, rows_place place, uint16_t shape);
+bool rows_data_unnamed(const rows_data *data, rows_place *found);
 
 const char *rows_closed_why(const rows_closed *closed, uint32_t count, core_str_t read);
-const rows_source *rows_sources_fault(const rows_closed *closed, uint32_t closed_count, const rows_source *sources, uint32_t count);
+rows_sources_rc rows_sources_check(const rows_sources *all, uint32_t *place);
 
 #endif

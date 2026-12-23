@@ -8,17 +8,20 @@ c_library(
         "src/rows_closed.c",
         "src/rows_collect.c",
         "src/rows_data.c",
+        "src/rows_left.c",
         "src/rows_render.c",
         "src/rows_reply.c",
+        "src/rows_rest.c",
         "src/rows_show.c",
         "src/rows_table.c",
+        "src/rows_unnamed.c",
         "src/rows_write.c",
     ],
     headers = [
         "rows.h",
         "src/rows_internal.h",
     ],
-    deps = [],
+    deps = ["//lib/fmt/jutf8:jutf8"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/fmt/jw:jw",
@@ -74,9 +77,11 @@ c_test(name = "rows_columns_test", srcs = ["tests/rows_columns_test.c"], deps = 
 
 c_test(name = "rows_data_test", srcs = ["tests/rows_data_test.c"], deps = [":rows"])
 
+c_test(name = "rows_rest_test", srcs = ["tests/rows_rest_test.c"], deps = [":rows"])
+
 c_test(name = "rows_closed_test", srcs = ["tests/rows_closed_test.c"], deps = [":rows"])
 
-c_fuzz(name = "rows_data_fuzz", srcs = ["tests/rows_data_fuzz.c"], deps = [":rows", "//lib/fmt/jdom:jdom"])
+c_fuzz(name = "rows_data_fuzz", srcs = ["tests/rows_data_fuzz.c"], deps = [":rows", "//lib/fmt/jdom:jdom", "//lib/fmt/jutf8:jutf8"])
 
 c_fuzz(name = "rows_render_fuzz", srcs = ["tests/rows_render_fuzz.c"], deps = [":rows"])
 

@@ -30,6 +30,12 @@ static char data_text[DATA_TEXT_BYTES];
 static char data_words[DATA_WORDS_BYTES];
 static core_buf_t data_buffer;
 
+static core_str_t data_plain(void *context, uint8_t kind, core_str_t text) {
+    (void)context;
+    (void)kind;
+    return text;
+}
+
 static rows data_builder(void) {
     return (rows){.bytes = data_tail, .capacity = DATA_TAIL_BYTES, .data = true};
 }
@@ -39,7 +45,7 @@ static bool data_open(rows_data *data, const rows *builder) {
 }
 
 static const char *data_json_with(const rows *builder, rows_words_fn shown) {
-    rows_words words = {.place = data_words, .capacity = sizeof data_words, .shown = shown};
+    rows_words words = {.place = data_words, .capacity = sizeof data_words, .shown = shown, .broken = core_str_from_cstr("(broken)")};
     json_writer_t writer;
     rows_place place = {0};
     rows_data data;
@@ -54,7 +60,7 @@ static const char *data_json_with(const rows *builder, rows_words_fn shown) {
 }
 
 static const char *data_json(const rows *builder) {
-    return data_json_with(builder, NULL);
+    return data_json_with(builder, data_plain);
 }
 
 static void data_night(rows *builder, uint64_t event, const char *title) {
@@ -135,12 +141,13 @@ static void t_a_switch_is_true_or_false_and_no_cells_give_an_empty_object(ctest_
                  "[{\"event\":4,\"title\":\"One\",\"posts\":[],\"switch\":[{\"enabled\":true},{\"enabled\":false},{}]}]");
 }
 
-static core_str_t data_shout(void *context, core_str_t text) {
+static core_str_t data_shout(void *context, uint8_t kind, core_str_t text) {
+    static const char *const cleaned[] = {"no kind", "words", "identity", "picture", "switch"};
     (void)context;
-    return text.len == 0 ? text : core_str_from_cstr("cleaned");
+    return text.len == 0 ? text : core_str_from_cstr(cleaned[kind]);
 }
 
-static void t_only_words_go_through_the_callers_function(ctest_t *test) {
+static void t_every_text_goes_through_the_callers_function_with_its_kind(ctest_t *test) {
     rows builder = data_builder();
     rows_begin(&builder, DATA_NIGHT);
     rows_text(&builder, 1, core_str_from_cstr("id-1"));
@@ -148,7 +155,7 @@ static void t_only_words_go_through_the_callers_function(ctest_t *test) {
     rows_text_data(&builder, 3, core_str_from_cstr("/screens/pictures/a.jpg"));
     rows_cents(&builder, 4, 5);
     CHECK_EQ_STR(test, data_json_with(&builder, data_shout),
-                 "[{\"event\":\"id-1\",\"title\":\"cleaned\",\"picture\":\"/screens/pictures/a.jpg\",\"price\":\"cleaned\",\"posts\":[],"
+                 "[{\"event\":\"identity\",\"title\":\"words\",\"picture\":\"picture\",\"price\":\"words\",\"posts\":[],"
                  "\"switch\":[]}]");
 }
 
@@ -232,7 +239,7 @@ static void t_a_damaged_tail_or_table_is_never_opened(ctest_t *test) {
 }
 
 static bool data_written(const rows *builder, size_t words_capacity, size_t text_capacity) {
-    rows_words words = {.place = data_words, .capacity = words_capacity};
+    rows_words words = {.place = data_words, .capacity = words_capacity, .shown = data_plain, .broken = core_str_from_cstr("(broken)")};
     json_writer_t writer;
     rows_place place = {0};
     rows_data data;
@@ -241,16 +248,88 @@ static bool data_written(const rows *builder, size_t words_capacity, size_t text
     return rows_data_write(&data, place, &words, &writer);
 }
 
-static void t_no_room_or_broken_letters_fail_the_whole_write(ctest_t *test) {
+static void t_no_room_fails_the_whole_write(ctest_t *test) {
     rows builder = data_builder();
     rows_begin(&builder, DATA_NIGHT);
     rows_text_spaced(&builder, 2, core_str_from_cstr("a title"));
     CHECK(test, data_written(&builder, 7, sizeof data_text));
     CHECK(test, !data_written(&builder, 6, sizeof data_text));
     CHECK(test, !data_written(&builder, 7, 20));
+}
+
+static void t_a_mask_holds_in_every_kind_of_column(ctest_t *test) {
+    rows builder = data_builder();
+    rows_begin(&builder, DATA_NIGHT);
+    rows_text_masked(&builder, 1, (core_str_t){"a\033\nb", 4}, ROWS_MASK_QUESTION);
+    rows_text_spaced(&builder, 3, (core_str_t){"/a\tb", 4});
+    CHECK_EQ_STR(test, data_json(&builder), "[{\"event\":\"a??b\",\"picture\":\"/a b\",\"posts\":[],\"switch\":[]}]");
+}
+
+static void t_text_in_a_switch_fails_the_write(ctest_t *test) {
+    rows builder = data_builder();
+    data_night(&builder, 4, "One");
+    data_named(&builder, DATA_SWITCH, "true");
+    CHECK_EQ_STR(test, data_json(&builder), "not written");
     builder = data_builder();
+    data_night(&builder, 4, "One");
+    rows_begin(&builder, DATA_SWITCH);
+    rows_text_masked(&builder, 1, core_str_from_cstr("1"), ROWS_MASK_SPACE);
+    CHECK_EQ_STR(test, data_json(&builder), "not written");
+}
+
+static core_str_t data_breaks(void *context, uint8_t kind, core_str_t text) {
+    (void)context;
+    if (kind == ROWS_COLUMN_PICTURE) return (core_str_t){NULL, 4};
+    return kind == ROWS_COLUMN_WORDS ? core_str_from_cstr("cut \xD0") : text;
+}
+
+static void t_one_broken_byte_marks_its_cell_and_keeps_the_row(ctest_t *test) {
+    rows builder = data_builder();
     data_night(&builder, 4, "broken \xC3");
-    CHECK(test, !data_written(&builder, sizeof data_words, sizeof data_text));
+    rows_text(&builder, 3, core_str_from_cstr("/a.jpg"));
+    rows_text(&builder, 4, core_str_from_cstr("5 at the door"));
+    data_night(&builder, 5, "whole");
+    rows_text(&builder, 3, core_str_from_cstr("/\xFF.jpg"));
+    CHECK_EQ_STR(test, data_json(&builder),
+                 "[{\"event\":4,\"title\":\"(broken)\",\"picture\":\"/a.jpg\",\"price\":\"5 at the door\",\"posts\":[],\"switch\":[]},"
+                 "{\"event\":5,\"title\":\"whole\",\"picture\":\"(broken)\",\"posts\":[],\"switch\":[]}]");
+    builder = data_builder();
+    data_night(&builder, 4, "whole");
+    rows_text(&builder, 3, core_str_from_cstr("/a.jpg"));
+    CHECK_EQ_STR(test, data_json_with(&builder, data_breaks),
+                 "[{\"event\":4,\"title\":\"(broken)\",\"picture\":\"(broken)\",\"posts\":[],\"switch\":[]}]");
+    builder = data_builder();
+    data_night(&builder, 4, "\xC3");
+    CHECK_EQ_STR(test, data_json_with(&builder, data_shout), "[{\"event\":4,\"title\":\"(broken)\",\"posts\":[],\"switch\":[]}]");
+}
+
+static bool data_written_with(const rows_words *words) {
+    rows builder = data_builder();
+    json_writer_t writer;
+    rows_place place = {0};
+    rows_data data;
+    data_night(&builder, 4, "One");
+    if (!data_open(&data, &builder) || !rows_data_next(&data, &place)) return false;
+    if (!core_buf_init(&data_buffer, data_text, sizeof data_text) || !json_w_init(&writer, &data_buffer)) return false;
+    return rows_data_write(&data, place, words, &writer);
+}
+
+static void t_nothing_is_written_without_a_cleaner_a_place_and_a_mark(ctest_t *test) {
+    const rows_words good = {.place = data_words, .capacity = 8, .shown = data_plain, .broken = core_str_from_cstr("(broken)")};
+    rows_words words = good;
+    CHECK(test, data_written_with(&good));
+    CHECK(test, !data_written_with(NULL));
+    words.shown = NULL;
+    CHECK(test, !data_written_with(&words));
+    CHECK_EQ_U64(test, core_buf_len(&data_buffer), 0);
+    words = good;
+    words.place = NULL;
+    CHECK(test, !data_written_with(&words));
+    words = good;
+    words.broken = (core_str_t){NULL, 0};
+    CHECK(test, !data_written_with(&words));
+    words.broken = core_str_from_cstr("\xC3");
+    CHECK(test, !data_written_with(&words));
 }
 
 CTEST_SUITE("rows_data",
@@ -261,7 +340,8 @@ CTEST_SUITE("rows_data",
              t_an_identity_is_a_number_up_to_what_a_browser_keeps_exact},
             {"a_switch_is_true_or_false_and_no_cells_give_an_empty_object",
              t_a_switch_is_true_or_false_and_no_cells_give_an_empty_object},
-            {"only_words_go_through_the_callers_function", t_only_words_go_through_the_callers_function},
+            {"every_text_goes_through_the_callers_function_with_its_kind",
+             t_every_text_goes_through_the_callers_function_with_its_kind},
             {"of_two_cells_with_one_name_the_first_counts", t_of_two_cells_with_one_name_the_first_counts},
             {"an_inner_row_without_its_outer_row_is_refused", t_an_inner_row_without_its_outer_row_is_refused},
             {"an_inner_row_under_another_list_is_refused", t_an_inner_row_under_another_list_is_refused},
@@ -269,4 +349,8 @@ CTEST_SUITE("rows_data",
              t_layout_and_inner_rows_never_stand_in_for_a_missing_cell},
             {"a_cell_is_read_by_its_name_as_text", t_a_cell_is_read_by_its_name_as_text},
             {"a_damaged_tail_or_table_is_never_opened", t_a_damaged_tail_or_table_is_never_opened},
-            {"no_room_or_broken_letters_fail_the_whole_write", t_no_room_or_broken_letters_fail_the_whole_write})
+            {"no_room_fails_the_whole_write", t_no_room_fails_the_whole_write},
+            {"a_mask_holds_in_every_kind_of_column", t_a_mask_holds_in_every_kind_of_column},
+            {"text_in_a_switch_fails_the_write", t_text_in_a_switch_fails_the_write},
+            {"one_broken_byte_marks_its_cell_and_keeps_the_row", t_one_broken_byte_marks_its_cell_and_keeps_the_row},
+            {"nothing_is_written_without_a_cleaner_a_place_and_a_mark", t_nothing_is_written_without_a_cleaner_a_place_and_a_mark})
