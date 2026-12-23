@@ -378,7 +378,9 @@ static bool unfinished_is(uint8_t outcome, uint8_t cause, const char *phase, con
 static void t_a_ready_run_says_that_its_agent_did_not_finish(ctest_t *test) {
     CHECK(test, unfinished_is(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_EXIT, "Ready, but the agent crashed", "#576, Ready, agent crashed"));
     CHECK(test, unfinished_is(RUN_AGENT_TIMEOUT, RUN_AGENT_CAUSE_WALL, "Ready, but the agent ran out of time", "#576, Ready, agent ran out of time"));
-    CHECK(test, unfinished_is(RUN_AGENT_QUOTA, RUN_AGENT_CAUSE_QUOTA, "Ready, but the agent ran out of quota", "#576, Ready, agent ran out of quota"));
+    CHECK(test, unfinished_is(RUN_AGENT_QUOTA, RUN_AGENT_CAUSE_QUOTA, "Ready, but the model's limit is reached",
+                              "#576, Ready, model's limit is reached"));
+    CHECK(test, says_part(run_screen_say_facts, ", the agent stopped (the model's limit is reached)"));
     CHECK(test, unfinished_is(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_EXIT, "Ready, but the agent failed", "#576, Ready, agent failed"));
     CHECK(test, unfinished_is(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_STOPPED, "Ready, but the agent was stopped", "#576, Ready, agent was stopped"));
     CHECK(test, unfinished_is(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST, "Ready, but the factory was restarted", "#576, Ready, factory was restarted"));
