@@ -233,15 +233,16 @@ static void t_a_published_run_fills_the_page(ctest_t *test) {
     CHECK(test, has("[\"run_log_area\",\"run_side\"]") && has("\"child\":\"run_run\",\"weight\":2"));
 }
 
-static void t_a_refused_start_shows_without_a_run(ctest_t *test) {
+static void t_a_refused_start_shows_without_a_run_and_moves_no_list(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_FREE);
+    CHECK(test, emits(&look_kit_sight) && has("[\"run_title\",\"run_form\",\"run_listing\",\"run_lists\"]"));
     look_kit_view.verb = RUN_VERB_START;
     look_kit_view.answer = RUN_ANSWER_BAD_LIMIT;
     CHECK(test, emits(&look_kit_sight));
     CHECK(test, has("Start was refused: minutes go from 1 to 60 and steps from 1 to 500."));
-    look_kit_view.answer = RUN_ANSWER_BAD_ISSUE;
+    look_kit_view.answer = RUN_ANSWER_UNREAD;
     CHECK(test, emits(&look_kit_sight));
-    CHECK(test, has("[\"run_title\",\"run_form\",\"run_answer\",\"run_listing\",\"run_lists\"]"));
+    CHECK(test, has("[\"run_title\",\"run_form\",\"run_listing\",\"run_lists\",\"run_answer\"]"));
 }
 
 static bool toned(const char *tone, const char *start) {
@@ -481,7 +482,7 @@ CTEST_SUITE("run_look",
             {"an_ended_run_is_pinned", t_an_ended_run_is_pinned},
             {"the_page_follows_the_run", t_the_page_follows_the_run},
             {"a_published_run_fills_the_page", t_a_published_run_fills_the_page},
-            {"a_refused_start_shows_without_a_run", t_a_refused_start_shows_without_a_run},
+            {"a_refused_start_shows_without_a_run_and_moves_no_list", t_a_refused_start_shows_without_a_run_and_moves_no_list},
             {"the_colour_says_how_the_run_stands", t_the_colour_says_how_the_run_stands},
             {"earlier_runs_have_only_the_buttons_that_make_sense", t_earlier_runs_have_only_the_buttons_that_make_sense},
             {"no_retry_is_offered_while_a_run_is_live", t_no_retry_is_offered_while_a_run_is_live},
