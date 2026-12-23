@@ -15,7 +15,7 @@ static const char rows[] = "M 3 1 README.md\nA 9 0 docs/licence.md\n";
 static const char plain_request[] =
     "{\"title\":\"README: name the licence\",\"head\":\"agent/576-1234-1234abcd\",\"base\":\"main\",\"body\":\""
     "Part of #576.\\u000a\\u000a"
-    "Written by an OpenCode agent in the software factory, run 1234. No person has reviewed it yet.\\u000a\\u000a"
+    "Written by an agent of the software factory, run 1234. No person has reviewed it yet.\\u000a\\u000a"
     "Files changed: 2 (+12, -1)\\u000a\\u000a~~~\\u000aM 3 1 README.md\\u000aA 9 0 docs/licence.md\\u000a~~~\\u000a\\u000a"
     "agent gave no report\\u000a\"}";
 static const char ran_out[] = "~~~\\u000a\\u000aThe run was stopped at its time limit; the agent did not finish."
@@ -54,7 +54,7 @@ static bool ends_with(const char *text, size_t len, const char *tail) {
 
 static void t_the_message_is_pinned(ctest_t *test) {
     static const char want[] = "README: name the licence\n\nPart of #576.\n\n"
-                               "Written by an OpenCode agent in the software factory, run 1234.\n";
+                               "Written by an agent of the software factory, run 1234.\n";
     publish_card card = card_of();
     static char text[PUBLISH_MESSAGE_MAX];
     CHECK_EQ_U64(test, publish_message(&card, text, sizeof text), sizeof want - 1u);

@@ -13,11 +13,11 @@ static const char patch[] = "diff --git a/README.md b/README.md\nindex 111111111
                             "@@ -1 +1 @@\n-one\n+two\n";
 static const char report_text[] = "{\"checks\": [{\"command\": \"make test\", \"result\": \"passed\"}]}";
 static const char message[] = "README: name the licence\n\nPart of #576.\n\n"
-                              "Written by an OpenCode agent in the software factory, run 1000.\n";
+                              "Written by an agent of the software factory, run 1000.\n";
 static const char request[] =
     "{\"title\":\"README: name the licence\",\"head\":\"agent/576-1000-00000000\",\"base\":\"main\",\"body\":\""
     "Part of #576.\\u000a\\u000a"
-    "Written by an OpenCode agent in the software factory, run 1000. No person has reviewed it yet.\\u000a\\u000a"
+    "Written by an agent of the software factory, run 1000. No person has reviewed it yet.\\u000a\\u000a"
     "Files changed: 1 (+1, -1)\\u000a\\u000a~~~\\u000aM 1 1 README.md\\u000a~~~\\u000a\\u000a"
     "agent reports 1 checks: 1 passed, 0 failed; 0 open questions\\u000a\\u000a"
     "Reported by the agent, not verified:\\u000a\\u000a~~~\\u000apassed make test\\u000a~~~\\u000a\"}";

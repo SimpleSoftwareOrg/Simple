@@ -8,7 +8,7 @@
 #include "systems/factory_work/run/publish/publish.h"
 
 static const char publish_part[] = "Part of #";
-static const char publish_written[] = "Written by an OpenCode agent in the software factory, run ";
+static const char publish_written[] = "Written by an agent of the software factory, run ";
 static const char publish_unread[] = " No person has reviewed it yet.\n\n";
 static const char publish_files[] = "Files changed: ";
 static const char publish_fence[] = "~~~\n";
