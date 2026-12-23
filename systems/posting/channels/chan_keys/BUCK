@@ -50,4 +50,4 @@ c_test(
     deps = [":bench", "//lib/fmt/keybook:keybook", "//systems/posting/shared/posting_keys:posting_keys"],
 )
 
-c_fuzz(name = "chan_keys_fuzz", srcs = ["tests/chan_keys_fuzz.c"], deps = [":bench"])
+c_fuzz(name = "chan_keys_fuzz", srcs = ["tests/chan_keys_fuzz.c"], deps = [":bench", "//systems/posting/shared/posting_keys:posting_keys"])

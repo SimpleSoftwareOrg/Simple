@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "apps/factory/root/factory_program.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/proc/proc.h"
 #include "lib/drv/rootserve/rootserve.h"
@@ -20,10 +21,13 @@ typedef struct factory_procs_ports {
     void *sys_ctx;
     pproc_scan_fn scan;
     procd_dirs dirs;
+    const factory_program_sys *program_sys;
+    void *program_ctx;
 } factory_procs_ports;
 
 root_driver_spec factory_procs_row(void);
 void factory_procs_use(const factory_procs_ports *ports);
 bool factory_procs_key(char *key, ports_kfs_t data, ports_random_t source);
+uint8_t factory_procs_disk_watch(void);
 
 #endif

@@ -349,6 +349,35 @@ static void test_component_removal_resends_surface(ctest_t *test) {
     check_removal_output(test, core_buf_str(&out));
 }
 
+static void test_data_first_sends_values_before_components(ctest_t *test) {
+    static const char full[] =
+        "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"surf\",\"catalogId\":\"cat\"}}\n"
+        "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"surf\",\"value\":{\"count\":1}}}\n"
+        "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"surf\",\"path\":\"/grp/x\",\"value\":2}}\n"
+        "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"surf\",\"components\":"
+        "[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"a\"]},{\"id\":\"a\",\"component\":\"Text\",\"text\":\"keep\"}]}}\n";
+    static const char diff[] =
+        "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"surf\",\"path\":\"/count\",\"value\":3}}\n"
+        "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"surf\",\"components\":"
+        "[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"a\",\"b\"]},{\"id\":\"b\",\"component\":\"Text\",\"text\":\"drop\"}]}}\n";
+    a2ui_view_surface_t prev_surface;
+    a2ui_view_surface_t next_surface;
+    core_buf_t out;
+    init_surface(&prev_surface, &arena_prev);
+    init_surface(&next_surface, &arena_next);
+    a2ui_view_send_data_first(&prev_surface);
+    a2ui_view_send_data_first(&next_surface);
+    CHECK_EQ_I64(test, build_tree(&prev_surface, false, 1, 2), A2UI_VIEW_OK);
+    CHECK_EQ_I64(test, build_tree(&next_surface, true, 3, 2), A2UI_VIEW_OK);
+    CHECK(test, core_buf_init(&out, out_storage, sizeof out_storage));
+    CHECK_EQ_I64(test, a2ui_view_emit_full(&prev_surface, &scratch, &out), A2UI_VIEW_OK);
+    CHECK_EQ_MEM(test, core_buf_str(&out).ptr, core_buf_len(&out), full, sizeof full - 1u);
+    CHECK(test, core_buf_init(&out, out_storage, sizeof out_storage));
+    CHECK_EQ_I64(test, a2ui_view_emit_diff(&prev_surface, &next_surface, &scratch, &out), A2UI_VIEW_OK);
+    CHECK_EQ_MEM(test, core_buf_str(&out).ptr, core_buf_len(&out), diff, sizeof diff - 1u);
+    check_peer_transition(test, &prev_surface, &next_surface, core_str_from_cstr(diff));
+}
+
 static void test_overlapping_and_reserved_refusals(ctest_t *test) {
     a2ui_view_surface_t surface;
     init_surface(&surface, &arena_prev);
@@ -463,6 +492,7 @@ CTEST_SUITE("a2ui",
             {"data_ancestor_to_descendant", test_data_ancestor_to_descendant},
             {"data_descendant_to_ancestor_object", test_data_descendant_to_ancestor_object},
             {"component_removal_resends_surface", test_component_removal_resends_surface},
+            {"data_first_sends_values_before_components", test_data_first_sends_values_before_components},
             {"overlapping_and_reserved_refusals", test_overlapping_and_reserved_refusals},
             {"capacity_boundaries", test_capacity_boundaries},
             {"text_capacity_exact_boundary", test_text_capacity_exact_boundary},

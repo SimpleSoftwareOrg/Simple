@@ -208,17 +208,39 @@ static bool has_removed_component(
     return false;
 }
 
+static a2ui_view_rc_t emit_data(
+    const a2ui_view_surface_t *prev_surface,
+    const a2ui_view_surface_t *next_surface,
+    emit_ctx_t *ctx) {
+    if (prev_surface != NULL) {
+        return a2ui_view_emit_data_diff(prev_surface, next_surface, ctx->scratch, ctx->out);
+    }
+    a2ui_view_rc_t step_rc = emit_root_data_object(next_surface, ctx);
+    return step_rc == A2UI_VIEW_OK ? emit_nested_data_full(next_surface, ctx) : step_rc;
+}
+
+static a2ui_view_rc_t emit_parts(
+    const a2ui_view_surface_t *prev_surface,
+    const a2ui_view_surface_t *next_surface,
+    emit_ctx_t *ctx) {
+    a2ui_view_rc_t step_rc = A2UI_VIEW_OK;
+    if (next_surface->data_first) {
+        step_rc = emit_data(prev_surface, next_surface, ctx);
+    }
+    if (step_rc == A2UI_VIEW_OK) {
+        step_rc = emit_components_diff(prev_surface, next_surface, ctx);
+    }
+    if (step_rc == A2UI_VIEW_OK && !next_surface->data_first) {
+        step_rc = emit_data(prev_surface, next_surface, ctx);
+    }
+    return step_rc;
+}
+
 static a2ui_view_rc_t emit_full_body(const a2ui_view_surface_t *surface, emit_ctx_t *ctx) {
     a2ui_view_rc_t step_rc = a2ui_view_map_wire_rc(
         a2ui_encode_create_surface(ctx->out, surface->version, surface->surface_id, surface->catalog_id));
     if (step_rc == A2UI_VIEW_OK) {
-        step_rc = emit_components_diff(NULL, surface, ctx);
-    }
-    if (step_rc == A2UI_VIEW_OK) {
-        step_rc = emit_root_data_object(surface, ctx);
-    }
-    if (step_rc == A2UI_VIEW_OK) {
-        step_rc = emit_nested_data_full(surface, ctx);
+        step_rc = emit_parts(NULL, surface, ctx);
     }
     return step_rc;
 }
@@ -252,11 +274,7 @@ static a2ui_view_rc_t emit_diff_body(
     if (has_removed_component(prev_surface, next_surface)) {
         return emit_removal_resend(next_surface, ctx);
     }
-    a2ui_view_rc_t step_rc = emit_components_diff(prev_surface, next_surface, ctx);
-    if (step_rc == A2UI_VIEW_OK) {
-        step_rc = a2ui_view_emit_data_diff(prev_surface, next_surface, ctx->scratch, ctx->out);
-    }
-    return step_rc;
+    return emit_parts(prev_surface, next_surface, ctx);
 }
 
 a2ui_view_rc_t a2ui_view_emit_diff(

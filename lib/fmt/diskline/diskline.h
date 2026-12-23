@@ -16,11 +16,13 @@ enum {
     DISKLINE_STATE_DEPTH = 3,
     DISKLINE_NAME_MAX = 48,
     DISKLINE_ESCAPED_NAME_MAX = DISKLINE_NAME_MAX * 3,
-    DISKLINE_LONGEST_FREE = 6 + 2 + 2 + 21 + 21 + 21 + 2,
+    DISKLINE_PATH_MAX = 64,
+    DISKLINE_ESCAPED_PATH_MAX = 1 + (DISKLINE_PATH_MAX - 1) * 3,
+    DISKLINE_LONGEST_FREE = 6 + 2 + 2 + 21 + 21 + 21 + DISKLINE_ESCAPED_PATH_MAX + 3,
     DISKLINE_LONGEST_SIZE = 6 + 2 + 2 + 17 + 21 + 21 + 21 + 20 + 11 + 2 + 2 + DISKLINE_ESCAPED_NAME_MAX + 3,
     DISKLINE_LONGEST_FOUND = 6 + 2 + 17 + 2 + 2 + DISKLINE_ESCAPED_NAME_MAX + 3,
     DISKLINE_LONGEST_GONE = 6 + 2 + 17 + 2,
-    DISKLINE_LONGEST_END = 6 + 11 + 2 + 2,
+    DISKLINE_LONGEST_END = 6 + 2 + 11 + 2 + 2,
     DISKLINE_MAX = DISKLINE_LONGEST_SIZE
 };
 
@@ -41,6 +43,7 @@ typedef struct diskline {
     uint8_t cut;
     uint8_t done;
     uint8_t name_len;
+    uint8_t path_len;
     uint32_t took_ms;
     uint32_t folders;
     uint64_t free_bytes;
@@ -52,8 +55,10 @@ typedef struct diskline {
     uint64_t entries;
     int64_t newest_us;
     uint8_t name[DISKLINE_NAME_MAX];
+    uint8_t path[DISKLINE_PATH_MAX];
 } diskline;
 
+_Static_assert(DISKLINE_LONGEST_FREE == 266, "longest FREE line is 266 bytes");
 _Static_assert(DISKLINE_LONGEST_SIZE == 272, "longest SIZE line is 272 bytes");
 _Static_assert(DISKLINE_LONGEST_FREE <= DISKLINE_MAX, "FREE fits in DISKLINE_MAX");
 _Static_assert(DISKLINE_LONGEST_SIZE <= DISKLINE_MAX, "SIZE fits in DISKLINE_MAX");

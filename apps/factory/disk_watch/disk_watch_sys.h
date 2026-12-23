@@ -68,5 +68,7 @@ typedef struct disk_watch_sys_ctx_t {
 extern const disk_watch_ops_t disk_watch_ops_real;
 
 void disk_watch_ignore_sigpipe(void);
+uint32_t disk_watch_sys_pressure(void *ctx);
+disk_watch_pressure_fn disk_watch_sys_brake(uint32_t pressure_high);
 
 #endif

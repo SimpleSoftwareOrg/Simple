@@ -75,9 +75,10 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 66 | `run.limits.set` | 16 bytes | none | `run.order` | `run.ledger` keeps them |
 | 67 | `run.limits.reached` | 16 bytes | none | the module that counts the steps | `run.ledger` |
 | 68 | `run.limit` | 8 bytes | none | the program, from its settings file, when it differs from the ledger | `run.ledger` keeps it |
-| 69 | `run.disk.free` | 32 bytes | text: the path, at most 64 bytes | nothing yet | nothing yet |
-| 70 | `run.disk.size` | 64 bytes | text: the name, at most 48 bytes | nothing yet | nothing yet |
-| 71 | `run.disk.same` | 8 bytes | up to 64 u64 records (512 bytes) | nothing yet | nothing yet |
+| 69 | `run.disk.free` | 32 bytes | text: the path, at most 64 bytes | `run.disk` | `run.disk` keeps it |
+| 70 | `run.disk.size` | 64 bytes | text: the name, at most 48 bytes | `run.disk` | `run.disk` keeps it |
+| 71 | `run.disk.same` | 8 bytes | up to 64 u64 records (512 bytes) | `run.disk` | `run.disk` keeps it |
+| 72 | `run.disk.watch` | 8 bytes | none | the program at a start, when it differs from what `run.disk` holds | `run.disk` keeps it |
 
 ### `run.wanted`
 
@@ -235,12 +236,18 @@ or 1. `newest_us` is the newest change below the folder in microseconds since 19
 when the folder is new, gone, changed state or label, or moved by 5 % and at least 256 MB.
 
 `run.disk.same {records}` lists folders that were read again without meeting the rule for a new `run.disk.size` record.
-Its tail holds 1 to 64 `run_disk_seen {number}` records (at most 512 bytes). The types are in `run_disk_events.h`.
+Its tail holds 1 to 64 `run_disk_seen {number}` records (at most 512 bytes).
+
+`run.disk.watch {watch}` says at a start whether the disk watch can run. It is external and consumed like `run.limit`.
+Values today: 1 on, 2 off because the program is missing, 3 off because the work directory is too long.
+The field `watch` has no bound in the catalog so a later build may add values; only 1 means on, and every other value means off.
+A build from commit a2c86e4d6 (F500) on skips records of a kind it does not know; see `lib/rt/evhost/README.md`.
+The types are in `run_disk_events.h`.
 
 Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.
 
-On merge, the catalog name `factory.run` (scope 3) and the order of these seventy-two entries become permanent.
+On merge, the catalog name `factory.run` (scope 3) and the order of these seventy-three entries become permanent.
 
 `run.lock` is generated with:
 

@@ -73,8 +73,9 @@ static void due_40_rows_give_right_32(ctest_t *test) {
     total = disk_book_due(&due_table, now, due_items, DISK_BOOK_DUE_MAX);
     CHECK_EQ_U64(test, total, 40u);
     CHECK_EQ_U64(test, due_items[0].number, 200u);
-    CHECK_EQ_U64(test, due_items[4].number, 204u);
-    CHECK_EQ_U64(test, due_items[5].number, 100u);
+    CHECK_EQ_U64(test, due_items[1].number, 100u);
+    CHECK_EQ_U64(test, due_items[8].number, 204u);
+    CHECK_EQ_U64(test, due_items[10].number, 105u);
     CHECK_EQ_U64(test, due_items[31].number, 126u);
 }
 

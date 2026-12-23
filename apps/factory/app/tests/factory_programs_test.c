@@ -187,7 +187,7 @@ static void t_no_container_row_holds_the_gh_settings(ctest_t *test) {
 }
 
 static void t_the_driver_has_room_for_every_helper(ctest_t *test) {
-    CHECK_EQ_U64(test, FACTORY_STEPS_AT_ONCE, 12u);
+    CHECK_EQ_U64(test, FACTORY_STEPS_AT_ONCE, 13u);
     CHECK_EQ_U64(test, FACTORY_RUN_LIMIT, 17u);
     CHECK_EQ_U64(test, FACTORY_RUN_LIMIT, RUN_KEEP_ACTIVE_MAX + RUN_KEEP_HELPERS_MAX);
     CHECK(test, FACTORY_RUN_LIMIT >= 5);
