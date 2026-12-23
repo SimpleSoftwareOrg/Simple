@@ -18,7 +18,7 @@
 #include "systems/factory_work/run/run_screen/run_screen.h"
 #include "systems/factory_work/run/run_tools/run_tools.h"
 
-enum { RUN_TOOLS_BENCH_ARGS_MAX = 1024, RUN_TOOLS_BENCH_SECOND = 1000000, RUN_TOOLS_BENCH_FILL = 0x1A };
+enum { RUN_TOOLS_BENCH_ARGS_MAX = 16384, RUN_TOOLS_BENCH_SECOND = 1000000, RUN_TOOLS_BENCH_FILL = 0x1A };
 
 enum { RUN_TOOLS_BENCH_WORDS = 0x2B, RUN_TOOLS_BENCH_REPORT = 0x3C };
 
@@ -47,6 +47,7 @@ uint32_t run_tools_bench_outputs(void);
 uint32_t run_tools_bench_count(uint16_t kind);
 bool run_tools_bench_asked(run_asked *asked);
 bool run_tools_bench_started(run_start_asked *start);
+bool run_tools_bench_again(run_again_asked *asked, core_str_t *note);
 bool run_tools_bench_said(uint32_t which, uint8_t is_error, core_str_t *said);
 bool run_tools_bench_says(uint32_t which, uint8_t is_error, const char *text);
 const run_tools_waits *run_tools_bench_waits(void);

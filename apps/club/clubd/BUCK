@@ -100,6 +100,8 @@ c_test(name = "access_test", srcs = ["tests/access_test.c"], deps = [":kit"])
 
 c_test(name = "start_test", srcs = ["tests/start_test.c"], deps = [":kit"])
 
+c_test(name = "ready_test", srcs = ["tests/ready_test.c"], deps = [":kit"])
+
 c_test(name = "exit_test", srcs = ["tests/exit_test.c"], deps = [":kit"])
 
 c_test(

@@ -47,6 +47,12 @@ static void run_tools_waits_thunk_start_asked(void *state, const ev_head *head, 
     run_tools_waits_on_start_asked(state, head, &event);
 }
 
+static void run_tools_waits_thunk_again_asked(void *state, const ev_head *head, const unsigned char *payload) {
+    run_again_asked event;
+    memcpy(&event, payload, sizeof event);
+    run_tools_waits_on_again_asked(state, head, &event);
+}
+
 static void run_tools_waits_thunk_answered(void *state, const ev_head *head, const unsigned char *payload) {
     run_answered event;
     memcpy(&event, payload, sizeof event);
@@ -71,6 +77,7 @@ static const ev_emit run_tools_call_asked_emits[] = {
     {.kind = RUN_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
     {.kind = RUN_ASKED, .most = 1, .entry = &run_asked_entry},
     {.kind = RUN_START_ASKED, .most = 1, .entry = &run_start_asked_entry},
+    {.kind = RUN_AGAIN_ASKED, .most = 1, .entry = &run_again_asked_entry},
     {.kind = RUN_SHOW_READ, .most = 1, .entry = &run_show_read_entry},
     {.kind = RUN_SAID_READ, .most = 1, .entry = &run_said_read_entry},
 };
@@ -104,6 +111,8 @@ static const ev_fold run_tools_waits_folds[] = {
     {.kind = RUN_ASKED, .least = sizeof(run_asked), .entry = &run_asked_entry, .fold = run_tools_waits_thunk_asked},
     {.kind = RUN_START_ASKED, .least = sizeof(run_start_asked), .entry = &run_start_asked_entry,
      .fold = run_tools_waits_thunk_start_asked},
+    {.kind = RUN_AGAIN_ASKED, .least = sizeof(run_again_asked), .entry = &run_again_asked_entry,
+     .fold = run_tools_waits_thunk_again_asked},
     {.kind = RUN_ANSWERED, .least = sizeof(run_answered), .entry = &run_answered_entry,
      .fold = run_tools_waits_thunk_answered},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
@@ -188,6 +197,13 @@ bool run_tools_emit_start(ev_out *out, const run_start_asked *event) {
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *run_tools_emit_again(ev_out *out, const run_again_asked *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, RUN_AGAIN_ASKED, RUN_AGAIN_ASKED_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }
 
 bool run_tools_emit_show(ev_out *out, const run_show_read *event) {

@@ -41,7 +41,7 @@ Folds, selector `run.clone` (1432 bytes, eight 128-byte slots, eight 48-byte fol
 a free slot, else the oldest ended one; sets `followed` when the run has a follow place), `run.follows` (takes the place
 with the same run id, else a free one; never takes a place in use, and records the greatest run id that got none in
 `unplaced`), `proc.output_stored` of step 8 (stdout only: sets `same` and `pieces`), the base, the size, the failure
-(also frees the follow place), `run.brief.failed` (frees the follow place, including stops with reason 12), and a
+(also frees the follow place), `run.brief.failed` (frees the follow place, including stops with reason 12; a refused second brief, reason 1 to 3, leaves the place of a run at work alone), and a
 step's clean exit (the next step, or done and frees the follow place). Every `run.container.wanted` passes through one
 guard: a slot with `followed` emits it only at step 8 with its place still there and the comparison good, else
 `run.clone.failed` (`different`). Reads: `run.clone` and `run.table`.

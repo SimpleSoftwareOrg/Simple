@@ -195,10 +195,11 @@ static void club_inbox_hooks_test_t_without_flag_starts_unchanged_and_never_list
         "serving http://127.0.0.1:8080/mcp, events replayed 0, torn bytes cut 0",
         "clubd: https: api.cloudflare.com: the path could not be filled (no secret); last secret asked: D1_ACCOUNT",
         "clubd: https: www.vivapayments.com: the authorization could not be filled (no secret); last secret asked: VIVA_MERCHANT_ID",
-        "clubd: https: v5.icash.bg: the body could not be filled (no secret); last secret asked: ICASH_KEY"};
+        "clubd: https: v5.icash.bg: the body could not be filled (no secret); last secret asked: ICASH_KEY",
+        "ready"};
     CHECK(test, club_inbox_test_start());
-    CHECK_EQ_U64(test, hostsim_line_count(&club_sim_host), 4);
-    for (uint32_t index = 0; index < 4u; index++) {
+    CHECK_EQ_U64(test, hostsim_line_count(&club_sim_host), 5);
+    for (uint32_t index = 0; index < 5u; index++) {
         const hostsim_line *line = hostsim_line_at(&club_sim_host, index);
         CHECK(test, line != NULL && strcmp(line->text, expected[index]) == 0);
     }

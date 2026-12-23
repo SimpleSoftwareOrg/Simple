@@ -90,6 +90,8 @@ void run_clone_table_on_failed(run_clone_table *clones, const ev_head *head, con
 
 void run_clone_table_on_brief_failed(run_clone_table *clones, const ev_head *head, const run_brief_failed *event) {
     (void)head;
+    if (event->reason == RUN_BRIEF_WHY_TAKEN) return;
+    if (event->reason <= RUN_BRIEF_WHY_FULL && run_clone_index(clones, event->run_id) < RUN_CLONE_SLOTS) return;
     free_follow(clones, event->run_id);
 }
 
