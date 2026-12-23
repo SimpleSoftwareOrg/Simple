@@ -39,7 +39,8 @@ static void sent_open(ctest_t *test) {
 
 static const char *sent_says(void) {
     posting_view_buf buf = {.data = sent_room, .cap = sizeof sent_room};
-    const sent_words_event event = sent_words_read(&sent_state, SENT_PUB);
+    sent_words_event event;
+    sent_words_read(&sent_state, SENT_PUB, &event);
     sent_words_put_event(&buf, &event, ", for ");
     sent_words_put_old(&buf, &event);
     sent_room[buf.used < sizeof sent_room ? buf.used : sizeof sent_room - 1u] = '\0';
@@ -77,7 +78,7 @@ static void t_sent_what_is_not_known_is_not_told(ctest_t *test) {
     CHECK_EQ_STR(test, sent_says(), ", for the event that starts on due_utc 1800100800");
     sent_state.pubs[0].used = 0;
     CHECK_EQ_STR(test, sent_says(), "");
-    event = sent_words_read(NULL, SENT_PUB);
+    sent_words_read(NULL, SENT_PUB, &event);
     CHECK(test, event.now.utc == 0 && event.sent.utc == 0 && !sent_words_differ(&event));
 }
 

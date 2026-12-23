@@ -356,7 +356,26 @@ static void t_resolve_words_two_online_name_the_step(ctest_t *test) {
     CHECK_EQ_STR(test, room, "Noted, on your word: the old post is no longer online. Simple has not looked. The new post stays online.");
 }
 
+static void t_resolve_words_find_by_what_was_sent_and_correct_to_what_is_now(ctest_t *test) {
+    static const char lost[] = "\"Blue Party tonight\", sent soon after due_utc 1800000000; the post still names due_utc 1800014400 as its start.";
+    sent_words_event event = {.title = core_str_from_cstr("Winter Show"), .sent = {.utc = 1800014400}, .now = {.utc = 1800014400}};
+    resolve_words_case item = resolve_words_plain();
+    item.event = &event;
+    CHECK(test, strstr(resolve_words_of(resolve_words_ask, &item), "tonight\", for \"Winter Show\" that starts on due_utc 1800014400, sent soon") != NULL);
+    event.now.utc = 1800100800;
+    CHECK(test, strstr(resolve_words_of(resolve_words_ask, &item), lost) != NULL);
+    CHECK(test, strstr(resolve_words_room, "1800100800") == NULL);
+    item.is_refused = 1;
+    item.is_edit = 1;
+    CHECK(test, strstr(resolve_words_of(resolve_words_ask, &item), "tonight\", for \"Winter Show\" that starts on due_utc 1800100800, then call") != NULL);
+    CHECK(test, strstr(resolve_words_room, "1800014400") == NULL);
+    item.is_refused = 0;
+    event.sent.utc = 0;
+    CHECK(test, strstr(resolve_words_of(resolve_words_ask, &item), "begins \"Blue Party tonight\". Then") != NULL);
+}
+
 CTEST_SUITE("resolve_words",
+            {"find_by_what_was_sent_and_correct_to_what_is_now", t_resolve_words_find_by_what_was_sent_and_correct_to_what_is_now},
             {"a_taken_number_names_its_post", t_resolve_words_a_taken_number_names_its_post},
             {"two_online_name_the_step", t_resolve_words_two_online_name_the_step},
             {"name_the_step_to_the_new_text", t_resolve_words_name_the_step_to_the_new_text},

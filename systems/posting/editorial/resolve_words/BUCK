@@ -8,6 +8,7 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/editorial/sent_words:sent_words",
     ],
     visibility = ["PUBLIC"],
 )

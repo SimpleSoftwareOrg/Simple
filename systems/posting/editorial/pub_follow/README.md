@@ -41,7 +41,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   does not hold. `pub_follow_change_hold` is the same rule for every change, asked in the order channel, number, place, because a channel
   that cannot change anything gets a new post.
 - `pub_follow_step_of` (`src/pub_follow_step.c`) says what one `withdraw` does with one publication: ask, wait, tell a person, close, or
-  nothing. `posting_ask` carries it out.
+  nothing. `pub_follow_step_anew` is the same without the messages that are closed already, so that a second `withdraw` of a post with more
+  than 16 live revisions takes the rest. `posting_ask` carries it out.
 - `pub_follow_left_*` (`src/pub_follow_left.c`) answer the questions of `posting_ask` about one message that is still on its channel: does it
   stand beside its newer text, does it wait for a person's hand, was the change to it refused, is its number unknown, and would a
   `withdraw` take down an approved or newer text instead.

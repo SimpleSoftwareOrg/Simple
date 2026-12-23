@@ -198,6 +198,7 @@ a post and of its publication: each has an action that is accepted, and each act
   scheduled posts emit `withdraw_wanted`. A rejected post is refused with reason `6` when no message of it is left to a person.
   A message whose deletion the channel refused gets `pub_follow_op` `DELETE` once more (`src/posting_ask_settle.c`; `pub_follow_step_of` decides). For a withdrawn
   or rejected post that happens once; when it is refused again, the next `withdraw` closes it on the person's word.
+  One call closes at most 16 (`POSTING_ASK_SETTLED_MAX`) revisions, the ones that are not closed yet first, so a further `withdraw` ends the rest.
   When the route names another place since then, nothing is asked, also when the deletion still waits:
   `pub_follow_alert` reason `PLACE_MOVED`, and the next `withdraw` closes it.
   The same for a number that a person typed (reason `PERSON`), also when a deletion of an older log waits. The first `withdraw` names each

@@ -5,6 +5,7 @@
 
 #include "lib/base/core/str.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
+#include "systems/posting/editorial/sent_words/sent_words.h"
 
 enum {
     RESOLVE_WORDS_TEXT_MAX = 80,
@@ -46,6 +47,7 @@ typedef struct resolve_words_case {
     const uint8_t *pub_id;
     posting_when_place place;
     posting_when_moment due;
+    const sent_words_event *event;
     core_str_t text;
     core_str_t number;
     int64_t now_utc;

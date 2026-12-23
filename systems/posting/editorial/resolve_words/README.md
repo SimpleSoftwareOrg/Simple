@@ -6,7 +6,7 @@ module; the caller fills `resolve_words_case`. `posting_ask` uses it for `resolv
 
 | Function | Writes |
 |---|---|
-| `resolve_words_look` | How to check: the channel, the beginning of the text, the time near which to look |
+| `resolve_words_look` | How to check: the channel, the beginning of the text, the time near which to look, and the start that was SENT (`event`, see `sent_words`) |
 | `resolve_words_ask` | What is not known, how to check, and the answers that fit this case |
 | `resolve_words_ask_number` | That the post is online and its number is not known, and the two ways on: the number, or deleted by hand |
 | `resolve_words_online` | The noted number and what Simple can do with the message, or why it can do nothing with it |
@@ -26,7 +26,8 @@ module; the caller fills `resolve_words_case`. `posting_ask` uses it for `resolv
 | `resolve_words_taken` | The refusal of a number that belongs to another post, with the title, the start and the id of that post |
 | `resolve_words_typed_number_left` | The answer of an `edit` of a withdrawn post whose message with a typed number is still online |
 
-With `is_refused` the case is a change the channel refused: `ask` and `online` then speak of a correction by hand. `is_typed` says that no channel was
+With `is_refused` the case is a change the channel refused: `ask` and `online` then speak of a correction by hand, and `ask` names the title and
+the start the event has NOW. `is_typed` says that no channel was
 asked, because a person typed the number of the message;
 `ask` then says first to look whether that message is this post.
 

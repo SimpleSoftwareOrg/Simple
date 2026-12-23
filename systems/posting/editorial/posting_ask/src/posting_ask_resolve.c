@@ -273,8 +273,9 @@ static void fill_case(const posting_ask_run *run, posting_ask_unclear *item) {
     item->words = (resolve_words_case){.pub_id = record->pub_id, .place = {.channel = record->channel},
                                        .due = schedule_choice_moment(run->facts.rules, record->due_utc),
                                        .now_utc = run->now_us / 1000000, .is_edit = record->due_utc == 0 ? 1u : 0u,
-                                       .is_withdrawn = 1u, .is_newer = 1u};
+                                       .is_withdrawn = 1u, .is_newer = 1u, .event = &run->scratch->event};
     fill_channel(run, item);
+    sent_words_read(run->facts.content, record->pub_id, &run->scratch->event);
     if (item->entry == NULL) return;
     item->words.place = posting_ask_place_of(&run->facts, item->entry);
     item->words.text = posts_text_of(run->facts.posts, item->entry->post_id);
