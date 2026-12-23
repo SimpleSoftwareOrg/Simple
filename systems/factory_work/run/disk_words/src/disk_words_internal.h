@@ -23,14 +23,6 @@ typedef struct dwords_out {
     core_buf_t buf;
 } dwords_out;
 
-typedef struct dwords_cursor {
-    uint64_t value;
-    uint64_t number;
-    uint32_t row_idx;
-    uint8_t valid;
-    uint8_t reserved[3];
-} dwords_cursor;
-
 typedef struct dwords_place_sum {
     uint64_t bytes;
     uint32_t listed;
@@ -38,18 +30,17 @@ typedef struct dwords_place_sum {
     bool partial;
 } dwords_place_sum;
 
-uint64_t dwords_sat_add(uint64_t total, uint64_t more);
+typedef struct dwords_garbage_sum {
+    uint64_t bytes;
+    uint32_t count;
+} dwords_garbage_sum;
+
 uint64_t dwords_age_s(int64_t now_us, int64_t then_us);
-bool dwords_root_active(const disk_book *book, uint8_t root);
-bool dwords_row_active(const disk_book *book, const disk_book_row *row);
 bool dwords_has_any_active(const disk_book *book);
 
 void dwords_put_cstr(core_buf_t *buf, const char *words);
-void dwords_put_size(core_buf_t *buf, uint64_t bytes);
 void dwords_put_age(core_buf_t *buf, uint64_t age_sec);
 void dwords_put_name(core_buf_t *buf, const char *raw, size_t len, uint8_t cut);
-void dwords_put_place(core_buf_t *buf, const disk_book *book, uint8_t root);
-void dwords_put_row_name(core_buf_t *buf, const disk_book_row *row);
 void dwords_put_count_word(core_buf_t *buf, uint64_t count, const char *one, const char *many);
 
 void dwords_line_begin(dwords_out *out);
