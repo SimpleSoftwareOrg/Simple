@@ -11,6 +11,12 @@ typedef struct sending {
     uint8_t reserved[7];
 } sending;
 
+static const char FIRST_TEXT[] = "Simple will write here from now on. If this is not your staff group, switch it off.";
+
+const char *notices_first_text(void) {
+    return FIRST_TEXT;
+}
+
 static uint16_t small_count(size_t value) {
     uint16_t small = UINT16_MAX;
     if (value < UINT16_MAX) memcpy(&small, &value, sizeof small);
@@ -49,7 +55,22 @@ static bool send_notice(const notices_facts *facts, uint8_t is_daily, ev_out *ou
     uint32_t number = facts->state->number + 1u;
     if (item.room == NULL || bytes < sizeof *item.room) return false;
     notices_pick(facts, is_daily != 0 ? NOTICES_CLASS_DAILY : NOTICES_CLASS_AT_ONCE, &item.room->list);
-    return item.room->list.count > 0u && send_told(&item, number) && send_text(&item, number);
+    if (item.room->list.count == 0u && item.room->list.unsure == 0u) return false;
+    return send_told(&item, number) && send_text(&item, number);
+}
+
+static bool send_first(const notices_facts *facts, ev_out *out) {
+    editorial_notice_wanted wanted = {.number = facts->state->number + 1u, .local_day = notices_now(facts).local_day, .is_first = 1u,
+                                      .text_bytes = sizeof FIRST_TEXT - 1u};
+    unsigned char *tail = notices_emit_notice_wanted(out, &wanted, wanted.text_bytes);
+    if (tail == NULL) return false;
+    memcpy(tail, FIRST_TEXT, wanted.text_bytes);
+    ev_commit(out);
+    return true;
+}
+
+static bool send_planned(const notices_facts *facts, const notices_plan *plan, ev_out *out) {
+    return plan->is_first != 0 ? send_first(facts, out) : send_notice(facts, plan->is_daily, out);
 }
 
 static bool load(const ev_view *view, const ev_head *head, notices_facts *facts) {
@@ -71,6 +92,6 @@ void notices_on_clock_tick(const ev_view *view, const ev_head *head, const clock
     if (!load(view, head, &facts) || facts.state->settings.enabled == 0) return;
     plan = notices_plan_of(&facts);
     wait_s = plan.wait_s != 0u ? plan.wait_s : CLOCKWAKE_DATA_MAX_S;
-    if (plan.is_due != 0 && send_notice(&facts, plan.is_daily, out)) wait_s = NOTICES_GAP_S;
+    if (plan.is_due != 0 && send_planned(&facts, &plan, out)) wait_s = NOTICES_GAP_S;
     (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, clockwake_data(wait_s, ev_time_known(head)), event);
 }

@@ -44,8 +44,17 @@ bool run_result_task_held(const run_result_table *table, uint64_t task_id) {
     return false;
 }
 
+uint32_t run_result_unplaced_index(const run_result_table *table, uint64_t step_id) {
+    uint32_t index = run_result_index(table, steps_run(step_id));
+    if (steps_is(step_id, STEPS_HARVEST_CLEAR, STEPS_HARVEST_CLEAR)) {
+        return index < RUN_RESULT_SLOTS && table->slots[index].state == RUN_RESULT_SLOT_WAITING ? index : RUN_RESULT_SLOTS;
+    }
+    index = run_result_step_index(table, step_id, RUN_RESULT_SLOT_WAITING);
+    return index < RUN_RESULT_SLOTS ? index : run_result_step_index(table, step_id, RUN_RESULT_SLOT_SCANNING);
+}
+
 bool run_result_waits(const run_result_slot *slot) {
-    return slot->state == RUN_RESULT_SLOT_HELD || slot->state == RUN_RESULT_SLOT_QUEUED;
+    return slot->state == RUN_RESULT_SLOT_HELD || slot->state == RUN_RESULT_SLOT_QUEUED || slot->redo != 0u;
 }
 
 uint8_t run_result_left_after(const run_result_slot *slot, const clock_tick *tick) {

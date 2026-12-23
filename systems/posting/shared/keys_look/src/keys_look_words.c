@@ -72,6 +72,7 @@ core_str_t keys_look_title(keys_look_words *words, const keys_look_key *key) {
     keys_look_plain(words, title);
     if (key->account == KEYBOOK_ACCOUNT_TEST) keys_look_say(words, ", test");
     if (key->account == KEYBOOK_ACCOUNT_LIVE) keys_look_say(words, ", live");
+    if (key->account == KEYBOOK_ACCOUNT_STAFF) keys_look_say(words, ", staff group only");
     return keys_look_done(words);
 }
 

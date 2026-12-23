@@ -352,6 +352,15 @@ void gbp_bench_pictures(uint8_t count, const char *url) {
     (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
 }
 
+void gbp_bench_bare(void) {
+    posting_content_channel *channel = &bench_pc_state.channels[GBP_CHANNEL_SLOT - 1u];
+    channel->has_desc = 1u;
+    channel->desc.channel = GBP_CHANNEL_SLOT;
+    channel->desc.service = POSTING_CONTENT_SERVICE_WITH_EVENT;
+    bench_pc_state.places.forms[0] = (posting_route_form){.route_id = 1u, .channel = GBP_CHANNEL_SLOT, .enabled = 1u};
+    (void)posting_content_kit_approve_held(&bench_pc_state, bench_pc_state.posts[0].post_id);
+}
+
 void gbp_bench_link(const char *base, const char *slug) {
     posting_content_route_ids *ids = &bench_pc_state.places.channel_route_ids[GBP_CHANNEL_SLOT - 1u];
     posting_content_event *item = &bench_pc_state.events[0];

@@ -24,6 +24,8 @@ This module handles tool indices 9..18 directly after `posting_ask`'s 0..8, with
   `enabled`, `langs`, `name`, and optional limits.
 - 12 `route_set` (`posting_route_set`): `{route_id: 1..64, channel: 1..16, brand: 0..8, kind_mask: 0..15, enabled: bool, lang: [a-z]{2}, lead_s?, flags?}`.
 - 13 `route_ids_set` (`posting_route_ids_set`): `{route_id: 0..64, channel: 1..16, destinations: 0..4 of {kind: 1..8, value: printable ASCII 1..64}}`.
+  With a staff chat set (`editorial.notices_set`, folded as `staff_chat`) a chat destination that is this chat, or a name, is refused.
+  Service 6 belongs to the messages about alerts and is refused in a channel descriptor.
 - 14 `image_base_set` (`posting_image_base_set`): `{base_url: "" or https:// printable 9..256}`.
 - 15 `limits_set` (`posting_limits_set`): `{missed_limit_s?: 60..604800, planning_window_days?: 1..365}` (at least one required).
 - 16 `editors_set` (`posting_editors_set`): `{person: 1..u32max, role: 0..2}` (cap 128 active).

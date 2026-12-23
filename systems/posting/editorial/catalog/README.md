@@ -175,7 +175,9 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
   `quiet_to_min` as minutes 0..1,439 of the local day, `enabled` 0..1, `reserved[5]`. It is external because the module that
   sends stands in `channels`. It is no input of the system: only the owner's tool writes it.
 - `editorial.notice_wanted` is 16 B (`number`, `local_day`, `alerts` 0..512, `text_bytes` 1..1,200, `is_daily`, `is_first`,
-  `reserved[2]`; `is_first` is for a message without alerts to a chat that was just set, nothing writes it yet) plus the finished text of one message. Nothing reads the alerts again to send it.
+  `reserved[2]`) plus the finished text of one message. Nothing reads the alerts again to send it. `is_first` is the message
+  without alerts to a chat that was just set or switched on. A message that only says that an earlier one may not have arrived
+  has 0 alerts too.
 - `editorial.notices_told` is 8 B (`number`, `count` 0..512, `reserved[2]`) plus the whole new book of told alerts, 40 B a
   row (`subject[16]`, `opened_us`, `told_us`, `kind`, `reason`, `reserved[6]`). It replaces the book before, so nothing is
   dropped by age or by a full table: there are as many rows as there can be open alerts. It has the number of the message

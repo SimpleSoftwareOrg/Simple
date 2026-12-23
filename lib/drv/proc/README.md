@@ -17,7 +17,7 @@ exactly, is refused; nothing else can be started. There is no shell and no free 
 ## Guarantees
 
 - A request delivered `again` is never performed: it is answered `proc.unknown` reason 1.
-- At most `run_limit` runs at once (default 4, at most 16 slots); one more start is refused `at_limit`.
+- At most `run_limit` runs at once (default 4, at most 17 slots); one more start is refused `at_limit`.
 - The wall limit is enforced: SIGTERM to the process group, SIGKILL after the kill grace (5 s), then
   `proc.timed_out`. A kill request runs the same ladder with its own grace and ends in `proc.killed`.
 - Every start is answered `started` or `start_refused`; every started run ends in exactly one of `exited`,

@@ -12,7 +12,8 @@ enum {
     NOTICES_SLOT_ENDED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1,
     NOTICES_SLOT_STORY_REFUSED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2,
     NOTICES_SLOT_MANUAL_ALERTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 3,
-    NOTICES_SLOT_JOB_REPORTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 4
+    NOTICES_SLOT_JOB_REPORTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 4,
+    NOTICES_SLOT_NOTICE_ENDED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 5
 };
 
 const posting_alerts_state *notices_read_alerts(const ev_view *view);
@@ -28,6 +29,8 @@ const notices_state *notices_read_notices(const ev_view *view);
 unsigned char *notices_emit_notices_told(ev_out *out, const editorial_notices_told *event, uint32_t tail_bytes);
 unsigned char *notices_emit_notice_wanted(ev_out *out, const editorial_notice_wanted *event, uint32_t tail_bytes);
 
+void notices_note_wanted(notices_state *state, const editorial_notice_wanted *event);
+void notices_note_set(notices_state *state, const editorial_notices_set *event);
 void notices_state_on_clock_tick(notices_state *state, const ev_head *head, const clock_tick *event);
 void notices_state_on_clock_wake(notices_state *state, const ev_head *head, const clock_wake *event);
 
@@ -46,5 +49,6 @@ void notices_on_ended(const ev_view *view, const ev_head *head, const channels_e
 void notices_on_story_refused(const ev_view *view, const ev_head *head, const channels_story_refused *event, ev_out *out);
 void notices_on_manual_alerted(const ev_view *view, const ev_head *head, const assist_manual_alerted *event, ev_out *out);
 void notices_on_job_reported(const ev_view *view, const ev_head *head, const assist_job_reported *event, ev_out *out);
+void notices_on_notice_ended(const ev_view *view, const ev_head *head, const channels_notice_ended *event, ev_out *out);
 
 #endif

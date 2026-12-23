@@ -45,6 +45,13 @@ static const char *new_picture_way(const posting_content_approval *found) {
     return found->older_live == POSTING_CONTENT_LIVE_KEPT ? "write a new post with compose" : "withdraw the post and send it as a new one";
 }
 
+void approval_words_bare(posting_view_buf *buf, const posting_content_state *content,
+                         const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    if (!posting_content_goes_bare(content, post_id)) return;
+    posting_view_buf_cstr(buf, "This post has no text, as the form of its route says: it goes out as the event's title, date "
+                               "and button with the pictures listed here.\n");
+}
+
 void approval_words_picture_stays(posting_view_buf *buf, const posting_content_state *content,
                                   const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_content_approval found;

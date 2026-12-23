@@ -125,7 +125,7 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"enabled\":{\"type\":\"boolean\"}},\"required\":[\"person\",\"enabled\"],\"additionalProperties\":false}"},
     {.name = "posting_rule_set", .title = "Set or remove editorial rules", .annotations = 0,
      .description = "Sets zone, cadence, quiet date, term, slot, week batch, story, draft form of a route, picture prefix of a channel "
-                    "or the times of the messages about alerts (notices).",
+                    "or the messages about alerts to a staff chat (notices).",
      .schema = "{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\","
                "\"enum\":[\"zone\",\"cadence\",\"quiet_date_add\",\"quiet_date_remove\",\"term_add\","
                "\"term_remove\",\"slot_set\",\"slot_remove\",\"week_batch_add\",\"week_batch_remove\",\"route_story\",\"route_form\",\"image_form\","
@@ -143,7 +143,7 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"order_rank\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":16},\"story\":{\"type\":\"boolean\"},"
                "\"route_id\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":64,"
                "\"description\":\"route_story and route_form.\"},"
-               "\"enabled\":{\"type\":\"boolean\",\"description\":\"route_form: false removes it.\"},"
+               "\"enabled\":{\"type\":\"boolean\",\"description\":\"route_form: false removes it. notices: true sends.\"},"
                "\"parts\":{\"type\":\"array\",\"items\":{\"enum\":[\"title\",\"date\",\"short\",\"full\",\"lineup\",\"dress\",\"prices\"]}},"
                "\"date_style\":{\"enum\":[\"short\",\"long\"]},"
                "\"lang_two\":{\"type\":\"string\",\"minLength\":2,\"maxLength\":2},"
@@ -151,7 +151,8 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"image_max\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":4},"
                "\"variants\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"string\",\"maxLength\":32}},"
                "\"prefix\":{\"type\":\"string\",\"maxLength\":160,\"description\":\"image_form: empty clears.\"},"
-               "\"daily\":{\"type\":\"string\",\"maxLength\":5,\"description\":\"notices: HH:MM; without times it only shows.\"},"
+               "\"daily\":{\"type\":\"string\",\"maxLength\":5,\"description\":\"notices: HH:MM; without any field it only shows.\"},"
+               "\"chat\":{\"type\":\"string\",\"maxLength\":14,\"description\":\"notices: number of a private group, -100...; empty takes it away.\"},"
                "\"quiet_from\":{\"type\":\"string\",\"maxLength\":5},\"quiet_to\":{\"type\":\"string\",\"maxLength\":5},"
                "\"local_day\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":84005},"
                "\"term\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64},"

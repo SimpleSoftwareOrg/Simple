@@ -4,6 +4,8 @@
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/run_container/tests/container_bench.h"
 
+enum { STALL_S = 600, LAST_RUN = 1000 + RUN_KEEP_ACTIVE_MAX - 1 };
+
 static run_wanted docker_want(uint64_t run_id) {
     run_wanted want = {.run_id = run_id, .task_id = 3u, .wall_limit_ms = CONTAINER_BENCH_WALL_MS,
                        .program_bytes = 6, .cwd_bytes = 9, .stream_mask = 3};
@@ -121,7 +123,24 @@ static void t_a_helper_id_without_a_killed_target_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, run_keep_helpers(container_bench_table()), 0u);
 }
 
+static bool all_due_and_four_killed(void) {
+    if (!all_live() || container_bench_tick(0u, 100u) != EVTEST_OK) return false;
+    return container_bench_tick(STALL_S, 700u) == EVTEST_OK;
+}
+
+static void t_a_stop_does_not_wait_behind_the_due_kills(ctest_t *test) {
+    proc_kill_wanted kill = {.starts = 1u, .run_id = LAST_RUN, .grace_ms = RUN_CONTAINER_GRACE_MS,
+                             .reason = PROC_KILL_CANCEL};
+    CHECK(test, all_due_and_four_killed());
+    CHECK_EQ_U64(test, container_bench_slot(LAST_RUN)->killing, 0u);
+    CHECK_EQ_I64(test, container_bench_stop(LAST_RUN), EVTEST_OK);
+    CHECK(test, container_bench_is(0u, RUN_PROC_KILL_WANTED, &kill, sizeof kill));
+    CHECK_EQ_U64(test, container_bench_slot(LAST_RUN)->killing, 1u);
+    CHECK_EQ_U64(test, container_bench_slot(LAST_RUN)->left_s, RUN_KEEP_MARGIN_S);
+}
+
 CTEST_SUITE("run_container",
+            {"a_stop_does_not_wait_behind_the_due_kills", t_a_stop_does_not_wait_behind_the_due_kills},
             {"a_container_want_becomes_a_docker_run", t_a_container_want_becomes_a_docker_run},
             {"a_stop_kills_the_run_and_starts_docker_kill", t_a_stop_kills_the_run_and_starts_docker_kill},
             {"a_stop_that_cannot_apply_sends_nothing", t_a_stop_that_cannot_apply_sends_nothing},

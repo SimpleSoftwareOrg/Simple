@@ -6,7 +6,8 @@ It has its own handler on `call_asked` of tool 18; `posting_setup` leaves these 
 ## Arguments
 
 - `route_form`: `route_id` 1..64, `channel` 1..16, `parts` (any of `title`, `date`, `short`, `full`, `lineup`, `dress`, `prices`; an empty
-  list is an empty text; a list with parts needs `title` or `date`), `date_style` `short` or `long`, `image_max` 0..4; optional `lang_two`, `text_max_chars` (0 = the channel's own limit, else 80..8192, with `lang_two` 167..8192), `variants` (at
+  list is an empty text, taken only for a channel described with service 3, a Google event post, whose title, date, button and
+  picture are the post; a list with parts needs `title` or `date`), `date_style` `short` or `long`, `image_max` 0..4; optional `lang_two`, `text_max_chars` (0 = the channel's own limit, else 80..8192, with `lang_two` 167..8192), `variants` (at
   most 4 different names of `a-z`, `0-9`, `-`, 32 bytes each) and `enabled`.
 - `route_form` with `"enabled":false` removes the form and takes only `route_id` and `channel`.
 - `image_form`: `channel` 1..16 and `prefix`, at most 160 bytes; `""` clears it. A folder such as `as=jpeg/` stands before the

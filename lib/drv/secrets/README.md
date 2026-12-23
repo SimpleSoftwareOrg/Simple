@@ -58,6 +58,7 @@ club needs the fixed 262,720 bytes and a file of at most 16,384 bytes (test `the
 | `secrets_keys_open(store, config, why)` | Opens the key book; call it after `secrets_load`, which closes it. See "The key book" |
 | `secrets_keys_keep(store)` | Writes the open book as it is, also an empty one; false when no book is open or the write failed |
 | `secrets_keys_shut(store, rules, count)` | Closes the book for good: every name of the table answers nothing until the next `secrets_load`. False for a bad table |
+| `secrets_keys_apart(store, rules, count)` | Tells the store the rules of the program also when it has no key book, for the rule of the staff bot below. A bad table counts as none. `secrets_load` forgets it: call it after |
 | `secrets_key_change(store, change, facts)` | Sets, brings back, removes or renews one key: on disk first, then in memory |
 | `secrets_key_change_if(store, change, gate, facts)` | The same, but `gate` sees the new facts before the file is written and can stop the change |
 | `secrets_key_facts(store, number, facts)` | What is known of a key, without its value |
@@ -134,6 +135,11 @@ answered as before. The server can run on. Each later change first reads the fil
 once the file is gone or repaired. A bad file is never overwritten. After `secrets_keys_shut` the file is not read again; the
 composition root uses it for every fault of the book, and decides itself whether an absent file may start a new book (`lib/drv/rootkeys`). Opening forgets the values taken from hosts of the table.
 
+**The staff bot is a bot of its own.** While a bot token of the account `staff` belongs to the same bot as a token of another
+account, wherever the two come from, `secrets_for_host` gives nothing for the staff one; the other one works as before. A change through
+the book is refused (`SECRETS_KEY_E_TWIN`); two equal ones in the credentials file do not stop the server. The withheld value is still
+found by `secrets_for_host_at` and `secrets_held_at`, so an answer that repeats it is still scrubbed.
+
 **Lookups.** A name that is in the table and has a row in the book is answered from the book alone: `secrets_for_host` only for
 a host of its rule, `secrets_local` only when the rule has no host. A removed key keeps its row and answers nothing, even when
 the credentials file has the name. A name without a row is answered from the credentials file. A row whose name is not in the
@@ -154,6 +160,7 @@ key that a person removed meanwhile.
 | `SECRETS_KEY_E_ABSENT` | nothing to bring back, to remove or to renew. A key that is only in the credentials file cannot be removed: set it first |
 | `SECRETS_KEY_E_FULL` | 32 other rows (rows of unknown names count), or the change counter is at its end |
 | `SECRETS_KEY_E_FILE` | the book cannot be used, or the write failed and the file still holds the old book |
+| `SECRETS_KEY_E_TWIN` | a bot token of the account `staff` and one of another account would belong to the same bot (the part before `:`), also when one of them is only in the credentials file; nothing was written |
 | `SECRETS_KEY_E_GATE` | the gate stopped the change; nothing was written |
 | `SECRETS_KEY_E_UNSURE` | the write failed and it cannot be shown which book is on disk |
 | `SECRETS_KEY_E_ARG` | NULL, no open book, an unknown kind, a value with back or remove, a value inside the store |

@@ -40,7 +40,7 @@ enum {
     POSTING_SETUP_SET_TERM_REMOVE = 15, POSTING_SETUP_SET_SLOT_SET = 16, POSTING_SETUP_SET_SLOT_REMOVE = 17
 };
 
-enum { POSTING_SETUP_PERSON_BYTES = 88, POSTING_SETUP_STATE_BYTES = 15144, POSTING_SETUP_HAS_EMAIL = 2, POSTING_SETUP_HAS_ACTIVE = 4 };
+enum { POSTING_SETUP_PERSON_BYTES = 88, POSTING_SETUP_STATE_BYTES = 15152, POSTING_SETUP_HAS_EMAIL = 2, POSTING_SETUP_HAS_ACTIVE = 4 };
 
 typedef struct posting_setup_person {
     uint32_t number; uint8_t active, email_bytes, held, pad;
@@ -55,6 +55,7 @@ typedef struct posting_setup_state {
     uint8_t owner_bytes[POSTING_SETUP_OWNERS_CAP];
     uint32_t owner_count, owners_held, unapplied, audit_head, audit_count, audit_total, reserved;
     editorial_setup_audited audits[POSTING_SETUP_AUDIT_CAP];
+    int64_t staff_chat;
 } posting_setup_state;
 
 typedef struct posting_setup_scratch {
@@ -65,7 +66,7 @@ typedef struct posting_setup_scratch {
 } posting_setup_scratch;
 
 _Static_assert(sizeof(posting_setup_person) == POSTING_SETUP_PERSON_BYTES, "posting_setup_person is 88 B");
-_Static_assert(sizeof(posting_setup_state) == POSTING_SETUP_STATE_BYTES, "posting_setup_state is 15144 B");
+_Static_assert(sizeof(posting_setup_state) == POSTING_SETUP_STATE_BYTES, "posting_setup_state is 15152 B");
 _Static_assert(POSTING_SETUP_STATE_BYTES <= EV_MAX_STATE_BYTES, "posting_setup_state fits EV_MAX_STATE_BYTES");
 
 extern const ev_module posting_setup_module;

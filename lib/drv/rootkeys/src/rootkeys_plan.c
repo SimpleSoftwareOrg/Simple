@@ -92,6 +92,12 @@ static void root_keys_decide(const root_crew *crew, const root_keys_lines *lines
     keys->planned = true;
 }
 
+static void root_keys_apart(const root_crew *crew, const root_key_page *page) {
+    size_t count = 0;
+    const keybook_rule *rules = page->rules == NULL ? NULL : page->rules(&count);
+    secrets_keys_apart(&crew->memory->store, rules, count);
+}
+
 void root_keys_take(const root_crew *crew, const root_key_page *page, const ev_application *application) {
     root_memory *memory = crew->memory;
     root_keys_lines lines = {.dir = root_keys_line(memory, "KEYS_DIR"),
@@ -99,6 +105,7 @@ void root_keys_take(const root_crew *crew, const root_key_page *page, const ev_a
                              .origin = root_keys_line(memory, "KEYS_ORIGIN"),
                              .audience = root_keys_line(memory, "KEYS_AUDIENCE")};
     if (page == NULL) return;
+    root_keys_apart(crew, page);
     if (root_keys_heard(page, application)) memory->keys.page = page;
     if (!root_keys_any(&lines)) return;
     root_keys_shut(crew, page);

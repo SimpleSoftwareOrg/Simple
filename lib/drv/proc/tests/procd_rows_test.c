@@ -171,6 +171,8 @@ static void t_graces_and_root_are_checked_at_init(ctest_t *test) {
     CHECK(test, refuses(&config));
     config = base_config();
     config.run_limit = 17u;
+    CHECK(test, procd_init(&driver, &config));
+    config.run_limit = 18u;
     CHECK(test, refuses(&config));
     config = base_config();
     config.flush_ms = 60001u;

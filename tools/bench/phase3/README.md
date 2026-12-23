@@ -226,6 +226,11 @@ its rounds.
   it (943,368 bytes, 4,959 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`. Inbox's bound went from
   2,193,960 to 2,521,720: `reviews_send` may ask for a token, so each of five calls started in a step may carry one more
   `outcall.request`. Posting's went from 2,769,896 to 2,863,024 with the two instances for staff notices.
+- With the new words of `posting_rule_set` for staff notices it was written again: 944,648 bytes and the same 4,959 records (4,958 folded),
+  and the prefix holds 544. 11 payloads changed: the tool's `declare.row`, Front's copy of it, their verdict and its copy for each system
+  (8), and the OPEN record. `small-prev.raw` is now the file before it (944,360 bytes, 4,959 records). Posting's bound went from 2,863,024
+  to 3,286,352, 78 % of its budget, with the instance `notice_send`. As with Inbox above, one more handler of
+  `outcall.go` counts as one more `outcall.request` for each of the five calls that may start in a step (5 x 65,552 bytes).
 
 ## Layout
 

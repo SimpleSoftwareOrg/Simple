@@ -90,6 +90,16 @@ static const char *form_setup_length(form_setup_run *run, const editorial_route_
     return form_setup_sentence(run);
 }
 
+static const char *form_setup_words_of_post(form_setup_run *run, const editorial_route_form_set *form) {
+    const posting_content_channel *channel = &run->content->channels[form->channel - 1u];
+    if (form->parts != 0u || (channel->has_desc != 0u && channel->desc.service == POSTING_CONTENT_SERVICE_WITH_EVENT)) {
+        return NULL;
+    }
+    form_setup_say_text(run, "Refused: an empty parts list gives a post without a text. Only a channel that sends the event's "
+                             "title, date and button as its own fields (Google event posts) takes it; name title or date in parts.\n");
+    return form_setup_sentence(run);
+}
+
 static const char *form_setup_channel_fits(form_setup_run *run, const editorial_route_form_set *form) {
     const posting_content_channel *channel = &run->content->channels[form->channel - 1u];
     if (channel->has_desc == 0u) return NULL;
@@ -103,5 +113,6 @@ const char *form_setup_route_fits(form_setup_run *run, const editorial_route_for
     if (refusal == NULL) refusal = form_setup_language(run, form, row);
     if (refusal == NULL) refusal = form_setup_shortest(run, form);
     if (refusal == NULL) refusal = form_setup_channel_fits(run, form);
+    if (refusal == NULL) refusal = form_setup_words_of_post(run, form);
     return refusal;
 }

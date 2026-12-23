@@ -24,7 +24,8 @@ enum {
     POSTING_ALERTS_SLOT_LEASE_EXPIRED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 10,
     POSTING_ALERTS_SLOT_DESK_SITE_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 11,
     POSTING_ALERTS_SLOT_STORY_REFUSED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 12,
-    POSTING_ALERTS_SLOTS = 13
+    POSTING_ALERTS_SLOT_NOTICE_ENDED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 13,
+    POSTING_ALERTS_SLOTS = 14
 };
 
 void posting_alerts_list_on_post_drafted(posting_alerts_state *state, const ev_head *head,
@@ -93,6 +94,8 @@ void posting_alerts_list_on_lease_expired(posting_alerts_state *state, const ev_
                                                     const assist_lease_expired *event);
 void posting_alerts_list_on_desk_site_set(posting_alerts_state *state, const ev_head *head,
                                           const assist_desk_site_set *event);
+void posting_alerts_list_on_notice_ended(posting_alerts_state *state, const ev_head *head, const channels_notice_ended *event);
+void posting_alerts_list_on_notices_set(posting_alerts_state *state, const ev_head *head, const editorial_notices_set *event);
 void posting_alerts_list_on_desk_cleared(posting_alerts_state *state, const ev_head *head,
                                          const editorial_desk_cleared *event);
 

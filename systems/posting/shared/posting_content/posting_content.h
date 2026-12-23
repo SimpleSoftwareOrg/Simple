@@ -214,6 +214,7 @@ uint8_t posting_content_post_story_of(const posting_content_state *state, const 
                                       uint8_t channel);
 bool posting_content_post_form_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                   posting_route_form *dest);
+bool posting_content_goes_bare(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 posting_content_counts posting_content_counts_of(const posting_content_state *state);
 core_str_t posting_content_image_base(const posting_content_state *state);
 posting_pictures_list posting_content_pictures_of(const posting_content_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]);

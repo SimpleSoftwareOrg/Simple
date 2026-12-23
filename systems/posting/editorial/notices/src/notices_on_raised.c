@@ -94,3 +94,9 @@ void notices_on_job_reported(const ev_view *view, const ev_head *head, const ass
     (void)event;
     look_if_on(view, out);
 }
+
+void notices_on_notice_ended(const ev_view *view, const ev_head *head, const channels_notice_ended *event, ev_out *out) {
+    (void)head;
+    (void)event;
+    look_if_on(view, out);
+}

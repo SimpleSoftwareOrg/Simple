@@ -18,6 +18,7 @@ typedef struct notice_words_list {
     uint16_t slots[POSTING_ALERTS_CAP];
     uint32_t count;
     uint32_t open_total;
+    uint32_t unsure;
 } notice_words_list;
 
 typedef struct notice_words_group {

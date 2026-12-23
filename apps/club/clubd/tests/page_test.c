@@ -158,6 +158,13 @@ static void t_the_key_page_warns_of_what_it_cannot_do(ctest_t *test) {
     CHECK(test, !has(keys_script_text(), "until a new key is set"));
 }
 
+static void t_the_key_script_has_own_words_for_the_staff_key(ctest_t *test) {
+    CHECK(test, has(keys_script_text(), "const ACCOUNTS = [\"test\", \"live\", \"staff\", \"none\"];"));
+    CHECK(test, has(keys_script_text(), "The next message to your staff group uses it."));
+    CHECK(test, has(keys_script_text(), "Messages to your staff group stop. Set a new key, then ask Claude whether they are on. Posts go on."));
+    CHECK(test, has(keys_script_text(), "412: \"The staff bot must be a bot of its own."));
+}
+
 static void t_the_key_script_says_when_a_channel_must_be_switched_on(ctest_t *test) {
     CHECK(test, has(keys_script_text(), "The next post uses it. If the channel was stopped, switch it on again in Claude."));
     CHECK(test, has(keys_script_text(), "Posts that need a key from this page stop until then."));
@@ -261,6 +268,7 @@ static void t_the_key_script_asks_only_for_ids_of_the_page(ctest_t *test) {
 CTEST_SUITE("clubd_page",
             {"the_key_scripts_call_only_what_they_define", t_the_key_scripts_call_only_what_they_define},
             {"the_key_script_asks_only_for_ids_of_the_page", t_the_key_script_asks_only_for_ids_of_the_page},
+            {"the_key_script_has_own_words_for_the_staff_key", t_the_key_script_has_own_words_for_the_staff_key},
             {"the_key_script_says_when_a_channel_must_be_switched_on", t_the_key_script_says_when_a_channel_must_be_switched_on},
             {"the_key_page_warns_of_what_it_cannot_do", t_the_key_page_warns_of_what_it_cannot_do},
             {"the_key_field_is_the_browsers_own", t_the_key_field_is_the_browsers_own},

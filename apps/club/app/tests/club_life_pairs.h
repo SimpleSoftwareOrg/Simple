@@ -23,6 +23,13 @@ typedef enum club_life_pairs_gap {
     CLUB_LIFE_PAIRS_GAPS
 } club_life_pairs_gap;
 
+typedef enum club_life_pairs_clock {
+    CLUB_LIFE_PAIRS_BEFORE,
+    CLUB_LIFE_PAIRS_ACROSS,
+    CLUB_LIFE_PAIRS_AFTER,
+    CLUB_LIFE_PAIRS_CLOCKS
+} club_life_pairs_clock;
+
 typedef enum club_life_pairs_fault {
     CLUB_LIFE_PAIRS_NOT_REACHED = 1,
     CLUB_LIFE_PAIRS_NO_LOOK = 2,
@@ -45,6 +52,7 @@ typedef struct club_life_pairs_case {
     club_life_pairs_gap gap;
     club_life_pairs_act second;
     club_life_change_answer answer;
+    club_life_pairs_clock clock;
     uint8_t channel;
 } club_life_pairs_case;
 

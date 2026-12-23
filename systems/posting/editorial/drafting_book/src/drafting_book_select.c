@@ -97,7 +97,7 @@ uint32_t drafting_attention_count(const drafting_state *state) {
     uint32_t count = 0;
     if (state == NULL) return 0;
     for (size_t index = 0; index < DRAFTING_PUBS_CAP; index++) {
-        if (state->pubs[index].used != 0 && state->pubs[index].attention_mask != 0) count += 1u;
+        if (state->pubs[index].used != 0 && (state->pubs[index].attention_mask & DRAFTING_PUB_TOLD) != 0) count += 1u;
     }
     return count;
 }

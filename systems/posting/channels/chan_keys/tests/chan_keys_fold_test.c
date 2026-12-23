@@ -83,7 +83,7 @@ static void t_chan_keys_fold_a_removed_key_does_not_go_missing(ctest_t *test) {
 static void t_chan_keys_fold_ignores_a_key_that_is_not_in_the_table(ctest_t *test) {
     static const chan_keys_state empty;
     CHECK(test, chan_keys_bench_open(&fold_bench));
-    chan_keys_fold_push(test, 3u, CHANNELS_KEY_SET, 1u);
+    chan_keys_fold_push(test, 4u, CHANNELS_KEY_SET, 1u);
     chan_keys_fold_push(test, 32u, CHANNELS_KEY_SET, 2u);
     CHECK_EQ_MEM(test, chan_keys_bench_state(), sizeof empty, &empty, sizeof empty);
 }

@@ -15,7 +15,7 @@ static const notices_class CLASSES[POSTING_ALERT_MAX + 1] = {
     [POSTING_ALERT_PUB_ATTENTION] = NOTICES_CLASS_AT_ONCE, [POSTING_ALERT_WEEK_BATCH_INCOMPLETE] = NOTICES_CLASS_DAILY,
     [POSTING_ALERT_POST_MISSED] = NOTICES_CLASS_AT_ONCE, [POSTING_ALERT_APPROVAL_LOST] = NOTICES_CLASS_DAILY,
     [POSTING_ALERT_POST_FAILED] = NOTICES_CLASS_AT_ONCE, [POSTING_ALERT_LOOK_FAILED] = NOTICES_CLASS_DAILY,
-    [POSTING_ALERT_NOT_SEEN] = NOTICES_CLASS_AT_ONCE,
+    [POSTING_ALERT_NOT_SEEN] = NOTICES_CLASS_AT_ONCE, [POSTING_ALERT_STAFF_BOT] = NOTICES_CLASS_NEVER,
 };
 
 bool notices_ready(const notices_facts *facts) {
@@ -122,6 +122,7 @@ bool notices_is_told(const notices_state *state, const posting_alert_record *rec
 
 void notices_pick(const notices_facts *facts, notices_class least, notice_words_list *list) {
     memset(list, 0, sizeof *list);
+    if (least == NOTICES_CLASS_DAILY) list->unsure = notices_unsure(facts->state, facts->now_us);
     for (uint16_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->words.alerts->records[slot];
         notices_class found;

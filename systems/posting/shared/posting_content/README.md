@@ -40,8 +40,8 @@ channel codecs right before a call (`posting_content_lookup`) all use it. It com
 
 | Field | Meaning |
 |---|---|
-| `send_why` | 0: the post may be sent. The hash is the approved one, the event is published and starts when the post was written for, the button has an address or there is none, the approval was given for a send, a rule sends an event's post here, and no setting changed |
-| `edit_why` | 0: the hash is the approved one. The event need not be published |
+| `send_why` | 0: the post may be sent. `edit_why` is 0, the event is published and starts when the post was written for, the button has an address or there is none, the approval was given for a send, a rule sends an event's post here, and no setting changed |
+| `edit_why` | 0: the hash is the approved one, and the event's title, start and end are those of the approval. The event need not be published |
 | `event_why` | 0: the event holds, or the post has the no-event mark. Else removed, in the calendar without room here, or unknown |
 | `route_why` | 0, or: no rule sends this event here, or the channel has places only for other brands (asked at `approve` alone) |
 | `marks` | the settings that changed after the approval (`posting_route_marks`); `place_changed_us` is when the place first changed |
@@ -65,6 +65,12 @@ A desk run counts from the moment a worker holds it, because nobody can tell whe
 `POSTING_APPROVAL_NO_NUMBER` until `resolve` gets the number or hears that the message is gone. In the second case
 `editorial.pub_follow_closed` marks the publication as closed, the post counts as not online, and the next approval is for a new post.
 A confirmed `editorial.pub_live` by the system opens it again: the old message is online, so nothing new may go out beside it.
+
+A post whose text is empty, or holds nothing anybody can see (`posting_utf8_says_something`), does not go out: the cause is
+`POSTING_APPROVAL_NO_TEXT` in `route_why`, when no picture problem holds the post already, and in `send_why` and `edit_why`
+where the post would otherwise go, also for an approval given before this rule.
+The one exception is `posting_content_goes_bare`: a post of an event on a channel that sends the event as its own fields, whose
+route's form has an empty `parts` list, was made without a text on purpose.
 
 `posting_content_place_held(state, pub_id)` answers whether the place of the post is still the one its publication was planned
 for: no approval since then was for another place. `place_order` in the row of the post is when the approved place last changed.

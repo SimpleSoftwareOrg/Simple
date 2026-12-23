@@ -6,7 +6,7 @@
 #include "systems/factory_work/run/run_keep/tests/run_bench.h"
 #include "systems/factory_work/run/steps/steps.h"
 
-enum { HALF = RUN_KEEP_ACTIVE_MAX / 2, FIRST_STEP_RUN = 100, LOST_AT_ONCE = 4, HELPED = 1 };
+enum { HALF = 5, FIRST_STEP_RUN = 100, LOST_AT_ONCE = 4, HELPED = 1, FILL_ROUNDS = 3 };
 
 static uint64_t step_of(uint32_t number) {
     return steps_id(FIRST_STEP_RUN + number, STEPS_HARVEST);
@@ -113,11 +113,11 @@ static bool refused_for_place(uint64_t run_id) {
 
 static void fills_the_table(ctest_t *test) {
     CHECK(test, run_bench_open());
-    for (uint32_t round = 1u; round <= 4u; round++) {
+    for (uint32_t round = 1u; round <= FILL_ROUNDS; round++) {
         CHECK(test, wanted(100u * round, RUN_KEEP_ACTIVE_MAX));
         CHECK_EQ_I64(test, run_bench_restart(round + 1u), EVTEST_OK);
     }
-    CHECK(test, wanted(500u, RUN_KEEP_SLOTS - 4u * (RUN_KEEP_ACTIVE_MAX - LOST_AT_ONCE)));
+    CHECK(test, wanted(500u, RUN_KEEP_SLOTS - FILL_ROUNDS * (RUN_KEEP_ACTIVE_MAX - LOST_AT_ONCE)));
 }
 
 static void t_a_want_with_no_slot_left_is_refused_and_not_dropped(ctest_t *test) {
@@ -134,7 +134,38 @@ static void t_a_want_with_no_slot_left_is_refused_and_not_dropped(ctest_t *test)
     CHECK_EQ_U64(test, run_bench_table()->dropped, 0u);
 }
 
+static uint32_t still_marked(void) {
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) found += run_bench_table()->slots[index].unreported;
+    return found;
+}
+
+static uint32_t seconds_until_all_reported(void) {
+    uint32_t seconds = 0;
+    while (still_marked() != 0u && run_keep_need(run_bench_table()).seconds == 1u) {
+        if (run_bench_tick(0u, 200u + seconds) != EVTEST_OK) break;
+        seconds++;
+    }
+    return seconds;
+}
+
+static void t_four_quick_restarts_heal_without_anybody(ctest_t *test) {
+    CHECK(test, run_bench_open());
+    for (uint32_t round = 1u; round <= 4u; round++) {
+        CHECK(test, wanted(100u * round, RUN_KEEP_ACTIVE_MAX));
+        CHECK_EQ_I64(test, run_bench_restart(round + 1u), EVTEST_OK);
+    }
+    CHECK_EQ_U64(test, still_marked(), RUN_KEEP_SLOTS - LOST_AT_ONCE);
+    CHECK_EQ_U64(test, seconds_until_all_reported(), 7u);
+    CHECK_EQ_U64(test, still_marked(), 0u);
+    CHECK_EQ_U64(test, run_keep_active(run_bench_table()), 0u);
+    CHECK_EQ_U64(test, run_keep_need(run_bench_table()).seconds, 0u);
+    CHECK(test, wanted(900u, RUN_KEEP_ACTIVE_MAX));
+    CHECK_EQ_U64(test, run_keep_active(run_bench_table()), RUN_KEEP_ACTIVE_MAX);
+}
+
 CTEST_SUITE("run_keep_restart",
+            {"four_quick_restarts_heal_without_anybody", t_four_quick_restarts_heal_without_anybody},
             {"a_restart_loses_four_runs_a_step_and_agents_first", t_a_restart_loses_four_runs_a_step_and_agents_first},
             {"a_second_restart_before_the_first_tick_loses_each_run_once",
              t_a_second_restart_before_the_first_tick_loses_each_run_once},

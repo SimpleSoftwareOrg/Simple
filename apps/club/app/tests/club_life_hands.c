@@ -54,6 +54,14 @@ static const hands_answer hands_refusals[] = {
      "{\"error\":{\"message\":\"(#324) Missing or invalid image file\",\"type\":\"OAuthException\",\"code\":324}}"},
 };
 
+static const hands_answer hands_key_refusals[] = {
+    {"api.telegram.org", "/", "{\"ok\":false,\"error_code\":401,\"description\":\"Unauthorized\"}"},
+    {"mybusiness.googleapis.com", "/",
+     "{\"error\":{\"code\":401,\"message\":\"Request had invalid authentication credentials.\",\"status\":\"UNAUTHENTICATED\"}}"},
+    {"graph.facebook.com", "/",
+     "{\"error\":{\"message\":\"Error validating access token\",\"type\":\"OAuthException\",\"code\":190}}"},
+};
+
 club_life_hands_far club_life_hands;
 
 static bool hands_setup(const char *const *calls, size_t count) {
@@ -110,4 +118,15 @@ https_outcome club_life_hands_refuse(const https_exchange *call, https_reply *re
     const hands_answer *row = hands_find(call, hands_refusals, sizeof hands_refusals / sizeof hands_refusals[0]);
     club_life_hands.refused_pictures++;
     return hands_say(call, reply, 400, row->body);
+}
+
+bool club_life_hands_key_is_refused(const https_exchange *call) {
+    if (!club_life_hands.refuse_key) return false;
+    return hands_find(call, hands_key_refusals, sizeof hands_key_refusals / sizeof hands_key_refusals[0]) != NULL;
+}
+
+https_outcome club_life_hands_refuse_key(const https_exchange *call, https_reply *reply) {
+    const hands_answer *row = hands_find(call, hands_key_refusals, sizeof hands_key_refusals / sizeof hands_key_refusals[0]);
+    club_life_hands.refused_keys++;
+    return hands_say(call, reply, row == &hands_key_refusals[2] ? 400 : 401, row->body);
 }

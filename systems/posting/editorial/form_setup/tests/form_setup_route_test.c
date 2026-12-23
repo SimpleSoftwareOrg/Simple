@@ -68,8 +68,10 @@ static void t_an_owner_sets_a_form_and_hears_what_the_next_draft_looks_like(ctes
 }
 
 static void t_the_smallest_and_the_largest_form_are_taken(ctest_t *test) {
+    static const editorial_channel_desc google = {.service = 3u};
     editorial_route_form_set form;
     form_route_open(test);
+    form_setup_bench_channel(1u, &google);
     form_setup_bench_route(64u, 16u, "en");
     CHECK_EQ_I64(test, form_setup_bench_submit("{\"kind\":\"route_form\",\"route_id\":3,\"channel\":1,\"parts\":[],"
                                                "\"date_style\":\"long\",\"image_max\":0,\"text_max_chars\":80}"),
@@ -160,7 +162,7 @@ static void t_the_second_language_and_the_numbers_are_checked(ctest_t *test) {
 
 static evtest_rc form_route_length(uint32_t chars, const char *lang) {
     char args[192];
-    (void)snprintf(args, sizeof args, "{\"kind\":\"route_form\",\"route_id\":3,\"channel\":1,\"parts\":[],"
+    (void)snprintf(args, sizeof args, "{\"kind\":\"route_form\",\"route_id\":3,\"channel\":1,\"parts\":[\"title\"],"
                    "\"date_style\":\"long\",\"image_max\":0,%s\"text_max_chars\":%u}", lang, chars);
     return form_setup_bench_submit(args);
 }
@@ -239,7 +241,7 @@ static void t_what_the_channel_cannot_send_is_refused_with_the_reason(ctest_t *t
                        "{\"kind\":\"route_form\",\"route_id\":3,\"channel\":1,\"parts\":[],\"date_style\":\"long\","
                        "\"image_max\":2,\"text_max_chars\":1025}",
                        "Refused: text_max_chars 1025: channel 1 takes at most 1024 characters under a picture.\n");
-    CHECK_EQ_I64(test, form_setup_bench_submit("{\"kind\":\"route_form\",\"route_id\":3,\"channel\":1,\"parts\":[],"
+    CHECK_EQ_I64(test, form_setup_bench_submit("{\"kind\":\"route_form\",\"route_id\":3,\"channel\":1,\"parts\":[\"title\"],"
                                                "\"date_style\":\"long\",\"image_max\":2,\"text_max_chars\":1024}"),
                  EVTEST_OK);
     CHECK_EQ_U64(test, form_setup_bench_count(EDITORIAL_ROUTE_FORM_SET), 1u);
@@ -258,9 +260,26 @@ static void t_a_channel_without_pictures_or_limits(ctest_t *test) {
                        "\"image_max\":1}", "Refused: image_max 1: channel 1 sends at most 0 pictures.\n");
     desc.flags = EDITORIAL_CHAN_IMAGE_UNLIMITED | EDITORIAL_CHAN_TEXT_UNLIMITED;
     form_setup_bench_channel(1u, &desc);
-    CHECK_EQ_I64(test, form_setup_bench_submit("{\"kind\":\"route_form\",\"route_id\":3,\"channel\":1,\"parts\":[],"
+    CHECK_EQ_I64(test, form_setup_bench_submit("{\"kind\":\"route_form\",\"route_id\":3,\"channel\":1,\"parts\":[\"title\"],"
                                                "\"date_style\":\"long\",\"image_max\":4,\"text_max_chars\":8192}"),
                  EVTEST_OK);
+    CHECK_EQ_U64(test, form_setup_bench_count(EDITORIAL_ROUTE_FORM_SET), 1u);
+}
+
+static void t_an_empty_parts_list_needs_a_channel_with_the_events_own_fields(ctest_t *test) {
+    static const char bare[] = "{\"kind\":\"route_form\",\"route_id\":3,\"channel\":1,\"parts\":[],\"date_style\":\"long\","
+                               "\"image_max\":0}";
+    static const char refusal[] = "Refused: an empty parts list gives a post without a text. Only a channel that sends the "
+                                  "event's title, date and button as its own fields (Google event posts) takes it; name "
+                                  "title or date in parts.\n";
+    editorial_channel_desc desc = {.service = 1u};
+    form_route_open(test);
+    form_route_refused(test, bare, refusal);
+    form_setup_bench_channel(1u, &desc);
+    form_route_refused(test, bare, refusal);
+    desc.service = 3u;
+    form_setup_bench_channel(1u, &desc);
+    CHECK_EQ_I64(test, form_setup_bench_submit(bare), EVTEST_OK);
     CHECK_EQ_U64(test, form_setup_bench_count(EDITORIAL_ROUTE_FORM_SET), 1u);
 }
 
@@ -313,4 +332,6 @@ CTEST_SUITE("form_setup_route",
              t_what_the_channel_cannot_send_is_refused_with_the_reason},
             {"a_channel_without_pictures_or_limits", t_a_channel_without_pictures_or_limits},
             {"an_owner_removes_a_form", t_an_owner_removes_a_form},
+            {"an_empty_parts_list_needs_a_channel_with_the_events_own_fields",
+             t_an_empty_parts_list_needs_a_channel_with_the_events_own_fields},
             {"only_an_active_owner_and_only_these_kinds", t_only_an_active_owner_and_only_these_kinds})

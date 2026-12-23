@@ -31,9 +31,9 @@ static const char *typed_line(uint8_t kind, uint8_t reason) {
     return notice_bench_write(&typed_bench);
 }
 
-static void t_notice_never_holds_the_number_of_a_message(ctest_t *test) {
+static uint32_t typed_kinds(ctest_t *test, uint8_t first, uint8_t last) {
     uint32_t hidden = 0u;
-    for (uint8_t kind = 1u; kind <= POSTING_ALERT_MAX; kind++) {
+    for (uint8_t kind = first; kind <= last; kind++) {
         for (uint8_t reason = 0u; reason <= TYPED_REASONS; reason++) {
             const char *line = typed_line(kind, reason);
             CHECK(test, strstr(line, TYPED_NUMBER) == NULL && strstr(line, "old_message") == NULL);
@@ -42,7 +42,15 @@ static void t_notice_never_holds_the_number_of_a_message(ctest_t *test) {
             hidden += 1u;
         }
     }
-    CHECK(test, hidden > 0u);
+    return hidden;
+}
+
+static void t_notice_never_holds_the_number_of_a_message(ctest_t *test) {
+    CHECK_EQ_U64(test, typed_kinds(test, 1u, POSTING_ALERT_MAX / 2u), 0u);
+}
+
+static void t_notice_of_a_later_kind_never_shows_the_number(ctest_t *test) {
+    CHECK(test, typed_kinds(test, POSTING_ALERT_MAX / 2u + 1u, POSTING_ALERT_MAX) > 0u);
 }
 
 static void t_notice_a_lost_typed_message_is_not_called_gone(ctest_t *test) {
@@ -96,6 +104,7 @@ static void t_notice_waiting_posts_are_one_line_however_often_looked(ctest_t *te
 
 CTEST_SUITE("notice_words_typed",
             {"never_holds_the_number_of_a_message", t_notice_never_holds_the_number_of_a_message},
+            {"of_a_later_kind_never_holds_the_number", t_notice_of_a_later_kind_never_shows_the_number},
             {"a_lost_typed_message_is_not_called_gone", t_notice_a_lost_typed_message_is_not_called_gone},
             {"an_old_post_left_online_has_no_number", t_notice_an_old_post_left_online_has_no_number},
             {"says_what_a_look_found", t_notice_says_what_a_look_found},

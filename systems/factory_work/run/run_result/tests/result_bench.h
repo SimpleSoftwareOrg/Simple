@@ -35,6 +35,7 @@ evtest_rc result_bench_overdue(uint64_t step_id);
 evtest_rc result_bench_restart(void);
 evtest_rc result_bench_tick(uint32_t seconds);
 uint32_t result_bench_wakes(void);
+evtest_rc result_bench_want_of(uint64_t step_id);
 evtest_rc result_bench_refused_step(uint64_t step_id, uint8_t reason);
 evtest_rc result_bench_other_end(uint16_t kind, uint64_t step_id);
 void result_bench_forget(void);
