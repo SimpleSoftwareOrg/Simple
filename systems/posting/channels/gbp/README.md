@@ -71,7 +71,8 @@ Capture rules: `TAKEN access_token` and `PLAIN_NUMBER expires_in` (max 86,400, p
 | `TOKEN_REFRESH` 200, captured | `OK` (0) | `1` / `EXCHANGED | CAPTURED` | `expires_in_s` 1..86,400 |
 | 400 `INVALID_ARGUMENT`/`FAILED_PRECONDITION` | `REFUSED` (1) | `1` / `EXCHANGED` | first bytes of `error.message` |
 | 401 `UNAUTHENTICATED` | `UNAUTHORIZED` (6) | `1` / `EXCHANGED | REFRESH` | `refresh_then_retry = 1`; `done_arg.flags` carries `CHANNELS_DONE_FLAG_REFRESH` |
-| 403 `PERMISSION_DENIED` | `UNAUTHORIZED` (6) | `1` / `EXCHANGED` | `GBP_ERR_PERMISSION_DENIED` |
+| 403 on `EDIT`/`DELETE` | `REFUSED` (1) | `1` / `EXCHANGED` | only this post is refused; the channel goes on |
+| 403 `PERMISSION_DENIED`, all others | `UNAUTHORIZED` (6) | `1` / `EXCHANGED` | `GBP_ERR_PERMISSION_DENIED` |
 | 404 on `EDIT`/`DELETE` | `REFUSED` (1) | `1` / `EXCHANGED` | `gone_absent = 1`, `check_verdict = ABSENT` |
 | 429 `RESOURCE_EXHAUSTED` | `LIMITED` (7) | `1` / `EXCHANGED` | `retry_after_s` capped to 3,600 |
 | 5xx (500..599) | `UNKNOWN` (9) | `1` / `EXCHANGED` | post may exist |

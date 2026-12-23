@@ -35,6 +35,7 @@ bool pub_follow_emit_pub_due(ev_out *out, const editorial_pub_due *event);
 unsigned char *pub_follow_emit_pub_follow_op(ev_out *out, const editorial_pub_follow_op *event,
                                              uint32_t tail_bytes);
 bool pub_follow_emit_pub_follow_alert(ev_out *out, const editorial_pub_follow_alert *event);
+unsigned char *pub_follow_emit_pub_failed_report(ev_out *out, const editorial_pub_failed_report *event, uint32_t tail_bytes);
 bool pub_follow_emit_pub_follow_closed(ev_out *out, const editorial_pub_follow_closed *event);
 unsigned char *pub_follow_emit_address(ev_out *out, const channels_address *event, uint32_t tail_bytes);
 
@@ -77,6 +78,7 @@ void pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *eve
 void pub_follow_tell_late(const ev_view *view, const editorial_pub_live *event, ev_out *out);
 void pub_follow_on_pub_live(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out);
 void pub_follow_on_chan_ended(const ev_view *view, const ev_head *head, const channels_ended *event, ev_out *out);
+void pub_follow_offer_again(const ev_view *view, uint8_t channel, ev_out *out);
 bool pub_follow_left_to_person(const pub_follow_action *action);
 
 #endif

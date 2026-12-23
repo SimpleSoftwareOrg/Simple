@@ -8,7 +8,7 @@ and secrets §9) · status: target design, not yet implemented*
 This architecture exists to make software that is efficient end to end and cheap to produce. It assumes that
 AI agents write the code. The program is therefore cut into small, isolated, pure modules in C with static
 memory, and every change has to pass deterministic gates
-([c-rigor-gate](https://github.com/Mivr/c-rigor-gate)). Purity gives every module the same test and the same
+([c-rigor-gate](https://github.com/SimpleSoftwareOrg/c-rigor-gate)). Purity gives every module the same test and the same
 proof, with no other module loaded. Isolation and size limits keep one agent task inside one module. The gates
 give the same verdict on every run. This document describes the target design. It has not been implemented
 or measured; its costs and open questions are listed below, and §15 maps it to the library that already
@@ -121,7 +121,7 @@ The status column says how firm each rule is:
 | Link | The connection between two hosts. It carries events between systems |
 | Blob | A large immutable payload, named by the hash of its content, stored outside the event file and referenced from events |
 | Worker | A module allowed a larger instruction budget per event |
-| Gate | The deterministic checks every change must pass. It is a separate public repository, [c-rigor-gate](https://github.com/Mivr/c-rigor-gate) |
+| Gate | The deterministic checks every change must pass. It is a separate public repository, [c-rigor-gate](https://github.com/SimpleSoftwareOrg/c-rigor-gate) |
 
 ## 3. Structure
 

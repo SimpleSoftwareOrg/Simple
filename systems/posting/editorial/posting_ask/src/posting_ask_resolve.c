@@ -5,6 +5,7 @@
 #include "systems/posting/editorial/posting_ask/src/posting_ask_number.h"
 #include "systems/posting/editorial/schedule/schedule_choice.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
+#include "systems/posting/editorial/sent_place/sent_place.h"
 
 typedef struct posting_ask_unclear {
     const publications_record *record;
@@ -61,7 +62,7 @@ static resolve_words_no choose_number(const posting_ask_run *run, posting_ask_un
                                     .service = item->service, .is_edit = item->words.is_edit};
     resolve_words_no why = posting_ask_number_of(run, &wish, &item->number);
     item->words.number = message_number_shown(message_number_text(&item->number));
-    item->words.is_moved = wish.is_edit == 0 && !posting_ask_number_has_place(run, item->record) ? 1u : 0u;
+    item->words.is_moved = sent_place_holds(&(sent_place_source){.content = run->facts.content}, item->record) ? 0u : 1u;
     return why;
 }
 
@@ -176,14 +177,35 @@ static void fill_case(const posting_ask_run *run, posting_ask_unclear *item) {
     item->words.is_withdrawn = item->entry->state == EDITORIAL_POST_WITHDRAWN_STATE ? 1u : 0u;
 }
 
+static bool is_refused_change(const posting_ask_run *run, const posting_ask_unclear *item) {
+    const posts_entry *entry = item->entry;
+    if (entry == NULL || item->record->state != EDITORIAL_PUB_FAILED_STATE || item->record->due_utc != 0) return false;
+    if (entry->revision != item->record->revision) return false;
+    if (entry->state != EDITORIAL_POST_APPROVED_STATE && entry->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
+    return pub_follow_change_refused(run->facts.follow, item->record->pub_id, item->record->channel);
+}
+
+static void settle_refused(const posting_ask_run *run, posting_ask_unclear *item) {
+    posting_content_approval *found = &run->scratch->approval;
+    item->words.is_refused = 1u;
+    item->words.is_changed = posting_content_approval_of(run->facts.content, item->record->post_id, found) &&
+                             found->edit_why == POSTING_APPROVAL_OK ? 0u : 1u;
+    if (item->request.outcome == POSTING_REQUEST_LOOK) settle_look(run, item);
+    else if (item->request.outcome == POSTING_REQUEST_ONLINE) settle_online(run, item);
+    else refuse_why(run, item, RESOLVE_WORDS_NO_REFUSED, POSTING_REASON_BAD_TRANSITION);
+}
+
 static void settle(const posting_ask_run *run, posting_ask_unclear *item) {
     static const posting_ask_settle_fn SETTLE[] = {settle_look, settle_online, settle_again, settle_left};
     uint32_t outcome = (uint32_t)item->request.outcome;
     fill_case(run, item);
-    if (!publications_unclear(item->record)) {
+    bool is_refused = is_refused_change(run, item);
+    if (!is_refused && !publications_unclear(item->record)) {
         refuse_why(run, item, RESOLVE_WORDS_NO_CLEAR, POSTING_REASON_BAD_TRANSITION);
     } else if (run->now_us < 0) {
         refuse_why(run, item, RESOLVE_WORDS_NO_CLOCK, POSTING_REASON_TIME_REFUSED);
+    } else if (is_refused) {
+        settle_refused(run, item);
     } else if (item->record->state == EDITORIAL_PUB_UNKNOWN_STATE && item->record->mode == EDITORIAL_MODE_API) {
         refuse_why(run, item, RESOLVE_WORDS_NO_LOOKING, POSTING_REASON_BAD_TRANSITION);
     } else if (outcome < sizeof SETTLE / sizeof SETTLE[0]) {

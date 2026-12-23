@@ -28,6 +28,12 @@ c_test(
     deps = [":agent"],
 )
 
+c_test(
+    name = "agent_agy_test",
+    srcs = ["tests/agent_agy_test.c"],
+    deps = [":agent"],
+)
+
 c_fuzz(
     name = "agent_scan_fuzz",
     srcs = ["tests/agent_scan_fuzz.c"],

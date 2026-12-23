@@ -47,6 +47,8 @@ typedef struct posting_ask_run {
     uint8_t pad[7];
 } posting_ask_run;
 
+enum { POSTING_ASK_SETTLED_MAX = 16 };
+
 typedef struct posting_ask_answer_spec {
     const uint8_t *post_id;
     const uint8_t *event_id;
@@ -93,6 +95,8 @@ unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_w
 bool posting_ask_emit_approve_wanted(ev_out *out, const editorial_approve_wanted *event);
 unsigned char *posting_ask_emit_reject_wanted(ev_out *out, const editorial_note_wanted *event, uint32_t tail_bytes);
 unsigned char *posting_ask_emit_withdraw_wanted(ev_out *out, const editorial_note_wanted *event, uint32_t tail_bytes);
+unsigned char *posting_ask_emit_follow_op(ev_out *out, const editorial_pub_follow_op *event, uint32_t tail_bytes);
+bool posting_ask_emit_follow_alert(ev_out *out, const editorial_pub_follow_alert *event);
 bool posting_ask_emit_follow_closed(ev_out *out, const editorial_pub_follow_closed *event);
 bool posting_ask_emit_pub_due_wanted(ev_out *out, const editorial_pub_due_wanted *event);
 unsigned char *posting_ask_emit_pub_live(ev_out *out, const editorial_pub_live_report *event, uint32_t tail_bytes);
@@ -139,6 +143,7 @@ void posting_ask_do_resolve(const posting_ask_run *run);
 const uint8_t *posting_ask_unclear_pub(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_ask_refuse_lost_change(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_ask_refuse_lost_deletion(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+uint32_t posting_ask_settle(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words);
 bool posting_ask_refuse_unclear(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 #endif

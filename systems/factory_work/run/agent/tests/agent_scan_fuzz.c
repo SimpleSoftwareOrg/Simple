@@ -28,7 +28,7 @@ static void mix(fuzz_sum *sum, const void *bytes, size_t len) {
 }
 
 static void take(fuzz_sum *sum, const agent_line *line, size_t size) {
-    require(line->kind > AGENT_LINE_NONE && line->kind <= AGENT_LINE_MALFORMED);
+    require(line->kind > AGENT_LINE_NONE && line->kind <= AGENT_LINE_QUIET);
     require(line->chunk == 0u && line->offset < size);
     require(sum->lines == 0u || line->offset > sum->last);
     require((line->kind == AGENT_LINE_ERROR) == (line->error != AGENT_ERROR_NONE));

@@ -80,11 +80,11 @@ static a2ui_view_rc_t put_log(const uiscreens_draw *draw, bool patch) {
 
 static void page_children(run_screen_children *list, const run_screen_sight *sight, bool answered) {
     bool idle = run_screen_row(sight) == NULL;
-    add(list, "run_title", true);
     if (run_screen_shown_patch(sight) != NULL) {
         add(list, "patch_card", true);
         return;
     }
+    add(list, "run_title", true);
     add(list, "run_form", true);
     add(list, "run_answer", idle && answered);
     add(list, "run_listing", true);

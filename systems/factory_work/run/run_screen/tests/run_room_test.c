@@ -10,11 +10,15 @@
 
 enum { FRAME_TEXT_BYTES = 8192, LOG_SHARE = 2048, COPIES = 2, LABEL_COPIES = 3, NUMBER_MOST = 20, FILES_MOST = 64, PATH_FILL = 240, ROWS_FULL = 8 };
 
-enum { SAID_MESSAGES = 4, SAID_STATES_MOST = RUN_SAID_WHOLE * SAID_MESSAGES + SAID_MESSAGES - 1 };
+enum { SAID_MESSAGES = 4, SAID_STATES_MOST = RUN_SAID_WHOLE * SAID_MESSAGES + SAID_MESSAGES - 1, FULLEST_SAID = 22 };
 
 enum { JUI_LOG_TEXT_MOST = 6144, PARTS_MOST = 1000 };
 
-static const char log_own_words[] = "Jump to end" "4294967295 earlier lines dropped";
+enum { JUI_LOG_LINES_KEPT = 256, JUI_LOG_BYTES_KEPT = 8192 };
+
+_Static_assert(RUN_SHOW_ROWS_MAX <= JUI_LOG_LINES_KEPT && RUN_SHOW_TEXT_MAX <= JUI_LOG_BYTES_KEPT, "the log never drops a line of a part");
+
+static const char log_own_words[] = "Jump to end";
 
 enum { PULL_MOST = 99999999, FIRST_ISSUE = 99999900, TOTAL = 60000, PASSED = 50000, FAILED = 10000, QUARTER_S = 900 };
 
@@ -37,9 +41,21 @@ static bool is_key(core_str_t key, const char *want) {
     return core_str_eq(key, core_str_from_cstr(want));
 }
 
+static bool on_the_page(const char *child) {
+    for (size_t index = 0; index < surface.comp_count; index++) {
+        const a2ui_view_comp_t *comp = &surface.mem.comps[index];
+        if (!is_key(comp->comp_id, "run_page")) continue;
+        for (size_t each = 0; each < comp->prop_count; each++) {
+            if (core_str_find(surface.mem.props[comp->prop_start + each].json, core_str_from_cstr(child)) != CORE_NPOS) return true;
+        }
+    }
+    return false;
+}
+
 static bool is_drawn(core_str_t name) {
-    static const char *const both[] = {"run_title", "run_answer", "run_log", "/answer"};
+    static const char *const both[] = {"run_answer", "run_log", "/answer"};
     bool paged = look_kit_view.patch.open != 0u;
+    if (is_key(name, "run_title")) return on_the_page("\"run_title\"");
     if (core_str_starts_with(name, core_str_from_cstr("patch_")) || is_key(name, "/patch")) return paged;
     for (size_t index = 0; paged && index < sizeof both / sizeof both[0]; index++) {
         if (is_key(name, both[index])) return true;
@@ -184,20 +200,85 @@ static run_ledger_said said_at_most(uint32_t state) {
                              .status = (state / SAID_MESSAGES) & UINT8_MAX, .message = (state % SAID_MESSAGES) & UINT8_MAX};
 }
 
-static void t_a_patch_page_leaves_room_for_its_rows(ctest_t *test) {
+static void title_of(run_ledger_row *row, const char *letter) {
+    size_t size = strlen(letter);
+    row->title_bytes = sizeof row->title / size * size & UINT16_MAX;
+    for (size_t place = 0; place < row->title_bytes; place++) row->title[place] = letter[place % size];
+}
+
+static run_ledger_row *open_fullest_patch(void) {
     run_screen_patch *patch;
-    (void)open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
-    look_kit_ledger.rows[0].run_id = INT64_MAX;
-    look_kit_ledger.rows[0].issue = FIRST_ISSUE;
-    look_kit_ledger.rows[0].outcome = RUN_AGENT_QUOTA;
+    run_ledger_row *row = open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
+    row->run_id = INT64_MAX;
+    row->issue = FIRST_ISSUE;
+    row->outcome = RUN_AGENT_QUOTA;
+    row->said = said_at_most(FULLEST_SAID);
+    title_of(row, "W");
     patch = look_kit_patch(PARTS_MOST - 2u, PARTS_MOST);
     patch->bytes = UINT32_MAX;
     patch->marked = UINT32_MAX;
     memset(patch->lines, UINT8_MAX, sizeof patch->lines);
+    return row;
+}
+
+static bool rows_have_room(void) {
+    if (!draw() || words_of_data() == 0u) return false;
+    return (words_of_components() + words_of_data() + strlen(log_own_words)) * COPIES <= FRAME_TEXT_BYTES - JUI_LOG_TEXT_MOST;
+}
+
+static void t_a_patch_page_leaves_room_for_its_rows(ctest_t *test) {
+    static const char *const letters[] = {"W", "\"", "\\", "\xC3\x84", "\xE2\x82\xAC", "\xF0\x9F\x8E\xB5"};
+    run_ledger_row *row = open_fullest_patch();
     for (uint32_t state = 0; state <= SAID_STATES_MOST; state++) {
-        look_kit_ledger.rows[0].said = said_at_most(state);
-        CHECK(test, draw() && words_of_data() > 0u);
-        CHECK(test, (words_of_components() + words_of_data() + strlen(log_own_words)) * COPIES <= FRAME_TEXT_BYTES - JUI_LOG_TEXT_MOST);
+        row->said = said_at_most(state);
+        CHECK(test, rows_have_room());
+    }
+    row->said = said_at_most(FULLEST_SAID);
+    for (size_t index = 0; index < sizeof letters / sizeof letters[0]; index++) {
+        title_of(row, letters[index]);
+        CHECK(test, rows_have_room());
+    }
+}
+
+static void t_every_end_of_a_run_leaves_that_room(ctest_t *test) {
+    run_ledger_row *row = open_fullest_patch();
+    for (uint8_t phase = RUN_PHASE_PREPARING; phase <= RUN_PHASE_DISCARDED; phase++) {
+        for (uint8_t outcome = 0; outcome <= RUN_AGENT_CRASHED; outcome++) {
+            for (uint8_t cause = 0; cause <= RUN_AGENT_CAUSE_SILENT; cause++) {
+                row->phase = phase;
+                row->outcome = outcome;
+                row->cause = cause;
+                CHECK(test, rows_have_room());
+            }
+        }
+    }
+}
+
+static void t_every_refusal_leaves_that_room(ctest_t *test) {
+    run_ledger_row *row = open_fullest_patch();
+    for (uint8_t reason = 0; reason <= RUN_WHY_UNCHECKED; reason++) {
+        row->refused = reason;
+        CHECK(test, rows_have_room());
+    }
+}
+
+static bool can_come(uint8_t verb, uint8_t answer) {
+    bool starts = verb == RUN_VERB_START || verb == RUN_VERB_RETRY;
+    return starts || (answer != RUN_ANSWER_BAD_ISSUE && answer != RUN_ANSWER_BAD_LIMIT);
+}
+
+static void t_every_answer_leaves_that_room(ctest_t *test) {
+    static const uint32_t opened[] = {0, PARTS_MOST - 1u};
+    (void)open_fullest_patch();
+    for (uint8_t verb = RUN_VERB_START; verb < RUN_VERB_ISSUES; verb++) {
+        for (uint8_t answer = 0; answer <= RUN_ANSWER_UNREAD; answer++) {
+            for (size_t index = 0; index < sizeof opened / sizeof opened[0]; index++) {
+                look_kit_view.verb = verb;
+                look_kit_view.answer = answer;
+                look_kit_view.patch.read.parts = opened[index];
+                CHECK(test, !can_come(verb, answer) || rows_have_room());
+            }
+        }
     }
 }
 
@@ -225,5 +306,8 @@ static void t_earlier_runs_leave_room_too(ctest_t *test) {
 
 CTEST_SUITE("run_room",
             {"a_patch_page_leaves_room_for_its_rows", t_a_patch_page_leaves_room_for_its_rows},
+            {"every_answer_leaves_that_room", t_every_answer_leaves_that_room},
+            {"every_end_of_a_run_leaves_that_room", t_every_end_of_a_run_leaves_that_room},
+            {"every_refusal_leaves_that_room", t_every_refusal_leaves_that_room},
             {"earlier_runs_leave_room_too", t_earlier_runs_leave_room_too},
             {"the_fullest_screen_leaves_room_for_the_log", t_the_fullest_screen_leaves_room_for_the_log})

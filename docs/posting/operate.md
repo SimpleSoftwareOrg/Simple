@@ -254,7 +254,7 @@ Post text and event text are always treated as data and never parsed as commands
 | `approve_period` (`posting_approve_period`) | approver | `from_utc`, `to_utc`, `items` (<= 64) | Approves listed pairs; refuses blind approval |
 | `reject` (`posting_reject`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Rejects draft with reason `1..4` |
 | `withdraw` (`posting_withdraw`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Withdraws non-rejected/non-withdrawn post (`1..4`) |
-| `resolve` (`posting_resolve`) | approver | `pub_id` (32 hex), `outcome?` (`online`, `send_again`, `not_online`), `message?`, `url?` | Settles a post whose answer from the channel was lost (see "When the channel's answer was lost") |
+| `resolve` (`posting_resolve`) | approver | `pub_id` (32 hex), `outcome?` (`online`, `send_again`, `not_online`), `message?`, `url?` | Settles a post whose answer from the channel was lost (see "When the channel's answer was lost"), or a refused correction made by hand |
 | `schedule` (`posting_schedule`) | editor (`2`) | `post_id`, `at?` or `due_utc?` | Plans an approved post or moves a planned one (see "When a post goes out") |
 | `where` (`posting_where`) | reader (`1+`) | `event_id` (32 hex) | Lists channels, post states, pub states, and live links for one event |
 | `alerts` (`posting_alerts`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Open alerts with kind, subject, reason, times, action; upcoming events first (see "Long lists") |
@@ -439,6 +439,27 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
   approved is withdrawn too: write it again with `edit`. When a new text was already approved while the deletion ran, the alert
   has `action=show` instead: delete the old message by hand and do not call `withdraw`, because that takes down the new text. The
   alert closes with the post.
+
+### When the channel refuses to change or delete a message
+
+The message stays online as it is, the channel goes on with the other posts, and Simple does not try again by itself. `alerts` and
+the line `refused:` of `show` name the step.
+
+- **A refused deletion** has an alert `still online, to be deleted there by hand`. Delete it there, then call `withdraw`. `withdraw`
+  asks the channel once more, which helps when the missing right was given meanwhile. If the channel refuses again, the alert
+  comes back; the next `withdraw` closes it on your word. Facebook answers the same whether it refuses or the message is already gone:
+  then the alert comes back once although nothing is online any more; look there and call `withdraw`.
+- **A deletion that still runs** is never closed: `withdraw` then says to wait.
+- **A deletion that waits on a channel that can no longer delete** (it became manual, or lost the right): `withdraw` says that Simple has
+  deleted nothing and names the link or the number of the message, `alerts` says the same, and `show` goes on saying that the message is
+  still on the channel. Delete it there by hand and call `withdraw` again.
+- **Another destination** since the message went out: Simple changes and deletes nothing there, because the number of the message belongs
+  to the old place. The alert says so. Delete the message there by hand and call `withdraw`, or set the old destination again first.
+- **A refused correction** has an alert with `action=resolve pub_id=...`. Either correct the text there by hand and call `resolve`
+  with outcome `online`: the approved text then counts as the one online, and nothing is sent. Or call `withdraw` to take the
+  post down, then `edit`, `approve` and `schedule` it: it goes out as a new post.
+- **A wrong or expired key** (401) stops the channel, also when the call was a deletion. The alert then says that the message is still
+  online; its deletion runs by itself once the channel is switched on with the right key.
 
 `approve`, `approve_period` and `schedule` refuse a post with fewer pictures than its channel needs and name both numbers.
 They also refuse a post with more pictures than its channel sends in one post (Instagram 10, a story 1, the others 1), and a

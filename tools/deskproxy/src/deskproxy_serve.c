@@ -109,6 +109,9 @@ deskproxy_verdict deskproxy_serve(deskproxy_work *work, int32_t guest) {
     deskproxy_verdict verdict = deskproxy_admit(work, &request);
     const deskproxy_record record = {request.host, request.port, verdict};
     work->note.write(work->note.context, &record);
+    if (verdict == DESKPROXY_NO_REQUEST) {
+        return verdict;
+    }
     if (verdict != DESKPROXY_ALLOWED) {
         deskproxy_refuse(work);
         return verdict;

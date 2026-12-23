@@ -41,7 +41,8 @@ struct members trigger `debtcheck`.
 | HTTP 429 | `LIMITED` (7) | `EXCHANGED` | `retry_after_s` defaults to 360 s (clamped to 360..3600 s) |
 | Error code `190` | `UNAUTHORIZED` (6) | `EXCHANGED` | Token expired or invalid |
 | Error codes `4`, `17`, `32`, `613` | `LIMITED` (7) | `EXCHANGED` | `retry_after_s` defaults to 360 s |
-| Error codes `10`, `200..299` | `UNAUTHORIZED` (6) | `EXCHANGED` | Permission refused (credential class) |
+| Error codes `10`, `200..299` on `EDIT` / `DELETE` | `REFUSED` (1) | `EXCHANGED` | Only this post is refused; the channel goes on |
+| Error codes `10`, `200..299`, all others | `UNAUTHORIZED` (6) | `EXCHANGED` | Permission refused (credential class) |
 | Error codes `100`, `368` | `REFUSED` (1) | `EXCHANGED` | Content refused; keeps first 256 B sanitized message |
 | Error codes `1`, `2`, other 4xx code, HTTP 5xx | `UNKNOWN` (9) | `EXCHANGED` | Post may exist; never reported as clean failure |
 | Non-JSON or undocumented 2xx / 4xx body | `BAD_ANSWER` (4) | `EXCHANGED` | Treated as unknown by `chan_sync` |

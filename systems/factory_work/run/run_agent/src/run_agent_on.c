@@ -58,9 +58,9 @@ static void run_agent_send_usage(run_agent_pass *pass, const agent_line *line, e
 
 static void run_agent_line_out(run_agent_pass *pass, const agent_line *line, ev_out *out) {
     run_agent_count(&pass->tally, line);
-    if (line->kind == AGENT_LINE_STEP) run_agent_send_step(pass, line, out);
+    if (line->kind == AGENT_LINE_STEP || line->kind == AGENT_LINE_ANSWER) run_agent_send_step(pass, line, out);
     if (line->kind == AGENT_LINE_TOOL) run_agent_send_tool(pass, line, out);
-    if (line->kind == AGENT_LINE_USAGE) run_agent_send_usage(pass, line, out);
+    if (line->kind == AGENT_LINE_USAGE || line->kind == AGENT_LINE_ANSWER) run_agent_send_usage(pass, line, out);
 }
 
 static void run_agent_feed_all(run_agent_pass *pass, agent_input input, ev_out *out) {

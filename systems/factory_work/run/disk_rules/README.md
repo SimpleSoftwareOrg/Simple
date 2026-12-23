@@ -24,6 +24,8 @@ the ledger has none) and gets the verdict from `disk_rules_judge`. A row with an
 | 12 | WORK, OTHER | Read whole, `bytes > 0` and `rebuild_bytes >= 95%` of `bytes` (overflow-free) | rebuild |
 | 13 | any | Nothing above matched | unknown |
 
+The numbers of the reasons and labels are stored in the log for ever: never reuse or reorder one, only append. `stored_numbers_never_move` pins them beside the words.
+
 ## Global guards
 
 - NULL `facts`, an invalid `name` pointer with non-zero length, or unknown `place` returns unknown with reason 0.
@@ -31,6 +33,7 @@ the ledger has none) and gets the verdict from `disk_rules_judge`. A row with an
 - OTHER folders are never labeled garbage.
 - A WORK or OTHER folder that was not read whole is unknown, unless rule 10 or 11 says what it is: 95 % of the part we saw says nothing about the rest.
 - A change or a TIME in the future is never seven days old.
+- A `CACHEDIR.TAG` comes from whoever writes the folder, a run of an agent included. So "rebuild" is a hint for a person and never a reason to delete by itself.
 
 ## What each garbage rule would get wrong without its guards
 

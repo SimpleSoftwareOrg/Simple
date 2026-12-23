@@ -84,14 +84,18 @@ static bool is_rate_error(uint32_t code) {
            code == FACEBOOK_ERR_RATE_CUSTOM;
 }
 
-static bool is_auth_error(uint32_t code) {
-    return code == FACEBOOK_ERR_TOKEN || code == FACEBOOK_ERR_PERMISSION ||
-           (code >= FACEBOOK_ERR_PERM_FIRST && code <= FACEBOOK_ERR_PERM_LAST);
+static bool is_missing_right(uint32_t code) {
+    return code == FACEBOOK_ERR_PERMISSION || (code >= FACEBOOK_ERR_PERM_FIRST && code <= FACEBOOK_ERR_PERM_LAST);
+}
+
+static bool changes_a_post(uint16_t operation) {
+    return operation == CHANNELS_OP_EDIT || operation == CHANNELS_OP_DELETE;
 }
 
 static uint8_t classify_error_code(uint32_t code, const facebook_parse_input *input, uint32_t *wait_s) {
     *wait_s = 0u;
-    if (is_auth_error(code)) return OUTCALL_OUTCOME_UNAUTHORIZED;
+    if (code == FACEBOOK_ERR_TOKEN) return OUTCALL_OUTCOME_UNAUTHORIZED;
+    if (is_missing_right(code)) return changes_a_post(input->operation) ? OUTCALL_OUTCOME_REFUSED : OUTCALL_OUTCOME_UNAUTHORIZED;
     if (is_rate_error(code)) {
         *wait_s = clamp_wait(input->retry_after_s, true);
         return OUTCALL_OUTCOME_LIMITED;

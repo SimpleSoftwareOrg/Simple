@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/message_number/message_number.h"
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
@@ -102,11 +103,13 @@ static void format_alert_names(posting_view_buf *buf, const posting_view_ctx *ct
 
 static void format_alert_address(posting_view_buf *buf, const posting_view_ctx *ctx,
                                  const posting_alert_record *record) {
-    core_str_t address;
+    const publications_record *pub = publications_by_id(ctx->facts.pubs, record->subject);
+    core_str_t address = publications_url(ctx->facts.pubs, pub);
+    bool has_address = address.ptr != NULL && address.len > 0;
     if (record->kind != POSTING_ALERT_PUB_ATTENTION) return;
-    address = publications_url(ctx->facts.pubs, publications_by_id(ctx->facts.pubs, record->subject));
+    if (!has_address && posting_alerts_is_refusal(record->reason)) address = message_number_shown(publications_remote_id(ctx->facts.pubs, pub));
     if (address.len == 0 || address.ptr == NULL) return;
-    posting_view_buf_cstr(buf, " address=");
+    posting_view_buf_cstr(buf, has_address ? " address=" : " message=");
     posting_view_buf_plain(buf, address.ptr, address.len);
 }
 

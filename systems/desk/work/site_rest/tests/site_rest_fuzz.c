@@ -78,6 +78,11 @@ static void site_rest_fuzz_seed_extreme(uint8_t mode) {
     site_rest_fuzz_require(site_rest_bench_preset(&site_rest_fuzz_state));
 }
 
+static int64_t site_rest_fuzz_later(int64_t time_us, uint32_t minutes) {
+    int64_t span_us = (int64_t)minutes * 60 * 1000000;
+    return time_us > INT64_MAX - span_us ? INT64_MAX : time_us + span_us;
+}
+
 static void site_rest_fuzz_step_control(uint8_t kind, const uint8_t *rec, int64_t time_us) {
     if (kind == 8u) {
         work_site_enabled_set event = {.changed_time_us = time_us, .person_id = site_rest_fuzz_u32(rec, 16),
@@ -88,7 +93,7 @@ static void site_rest_fuzz_step_control(uint8_t kind, const uint8_t *rec, int64_
     }
     {
         uint32_t minutes = (site_rest_fuzz_u32(rec, 1) % 43200u) + 1u;
-        work_site_rested event = {.rest_until_us = time_us + (int64_t)minutes * 60 * 1000000,
+        work_site_rested event = {.rest_until_us = site_rest_fuzz_later(time_us, minutes),
                                   .requested_time_us = time_us, .person_id = site_rest_fuzz_u32(rec, 16)};
         site_rest_bench_key(event.site_key, rec[6]);
         (void)site_rest_bench_step_raw(WORK_SITE_RESTED, &event, sizeof event, time_us);

@@ -167,6 +167,29 @@ static void t_proxy_wrapped_200_ok_false_classifies_by_error_code(ctest_t *test)
     CHECK_EQ_U64(test, parsed.result.outcome, OUTCALL_OUTCOME_REFUSED);
 }
 
+static uint8_t outcome_of_operation(uint16_t operation, uint16_t status, const char *json) {
+    outcall_answered event = tg_bench_make_answered(9u, status, 0u, 1u);
+    telegram_parse_input input = {.event = &event, .scratch = parse_scratch, .scratch_cap = sizeof parse_scratch,
+                                  .body = core_str_from_cstr(json), .operation = operation};
+    telegram_parsed parsed;
+    (void)telegram_parse_answer(&input, &parsed);
+    return parsed.result.http_status == status ? parsed.result.outcome : UINT8_MAX;
+}
+
+static void t_a_missing_right_to_change_a_post_refuses_only_that_post(ctest_t *test) {
+    static const uint16_t changes[] = {CHANNELS_OP_EDIT, CHANNELS_OP_DELETE};
+    for (size_t index = 0; index < 2u; index++) {
+        CHECK_EQ_U64(test, outcome_of_operation(changes[index], 403u, tg_fx_err_403), OUTCALL_OUTCOME_REFUSED);
+        CHECK_EQ_U64(test, outcome_of_operation(changes[index], 403u, "not json"), OUTCALL_OUTCOME_REFUSED);
+        CHECK_EQ_U64(test, outcome_of_operation(changes[index], 401u, tg_fx_err_401), OUTCALL_OUTCOME_UNAUTHORIZED);
+        CHECK_EQ_U64(test, outcome_of_operation(changes[index], 401u, "not json"), OUTCALL_OUTCOME_UNAUTHORIZED);
+        CHECK_EQ_U64(test, outcome_of_operation(changes[index], 404u, "{\"ok\":false,\"error_code\":404,\"description\":\"Not Found\"}"),
+                     OUTCALL_OUTCOME_UNAUTHORIZED);
+    }
+    CHECK_EQ_U64(test, outcome_of_operation(CHANNELS_OP_SEND, 403u, tg_fx_err_403), OUTCALL_OUTCOME_UNAUTHORIZED);
+    CHECK_EQ_U64(test, outcome_of_operation(CHANNELS_OP_SEND, 403u, "not json"), OUTCALL_OUTCOME_UNAUTHORIZED);
+}
+
 CTEST_SUITE("telegram_parse_error",
             {"rate_limited_429_uses_retry_after_and_clamps_to_3600",
              t_rate_limited_429_uses_retry_after_and_clamps_to_3600},
@@ -180,4 +203,5 @@ CTEST_SUITE("telegram_parse_error",
              t_driver_failures_map_exchanged_and_not_sent_correctly},
             {"bad_json_shapes_report_bad_answer_unknown", t_bad_json_shapes_report_bad_answer_unknown},
             {"proxy_wrapped_200_ok_false_classifies_by_error_code",
-             t_proxy_wrapped_200_ok_false_classifies_by_error_code})
+             t_proxy_wrapped_200_ok_false_classifies_by_error_code},
+            {"a_missing_right_to_change_a_post_refuses_only_that_post", t_a_missing_right_to_change_a_post_refuses_only_that_post})
