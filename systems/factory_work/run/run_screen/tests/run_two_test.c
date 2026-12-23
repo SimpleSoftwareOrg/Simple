@@ -215,9 +215,44 @@ static void t_a_stop_of_an_ended_run_says_so(ctest_t *test) {
     open_two(RUN_PHASE_READY, RUN_PHASE_RUNNING);
     refuse(RUN_VERB_STOP, RUN_ANSWER_WRONG_STATE, OLDER, LOOK_KIT_ISSUE);
     CHECK(test, draw());
-    CHECK_EQ_STR(test, value_of("/answer"), "\"Stop was refused: that run has already ended.\"");
+    CHECK_EQ_STR(test, value_of("/answer"), "\"Stop was refused: that run can no longer be stopped.\"");
     CHECK_EQ_U64(test, look_kit_view.stopping, 0u);
     CHECK_EQ_STR(test, value_of("/can/stop"), "true");
+    look_kit_ledger.rows[0].phase = RUN_PHASE_HARVESTING;
+    CHECK(test, draw() && holds(value_of("/answer"), "that run can no longer be stopped"));
+}
+
+static void neighbour_ends(uint8_t phase) {
+    (void)look_kit_open(RUN_PHASE_FREE);
+    look_kit_ledger.limit = RUN_RUNS_MAX;
+    (void)add(ENDED, LAST_ISSUE, RUN_PHASE_READY);
+    (void)add(OLDER, LOOK_KIT_ISSUE, RUN_PHASE_RUNNING);
+    (void)add(MIDDLE, OTHER_ISSUE, RUN_PHASE_RUNNING);
+    end(1, phase);
+}
+
+static void t_a_ready_neighbour_is_listed_with_publish(ctest_t *test) {
+    neighbour_ends(RUN_PHASE_READY);
+    stays_above_the_card(test, "Run 1000, issue #576: Ready");
+    CHECK(test, core_str_starts_with(core_str_from_cstr(value_of("/earlier")), core_str_from_cstr("[{\"id\":\"1000\",")));
+    CHECK(test, holds(value_of("/earlier"), "\"publish\":[{\"id\":\"1000\"}]"));
+}
+
+static void t_a_failed_neighbour_is_listed_with_retry_and_discard(ctest_t *test) {
+    neighbour_ends(RUN_PHASE_FAILED);
+    stays_above_the_card(test, "Run 1000, issue #576: Failed");
+    CHECK(test, holds(value_of("/earlier"), "\"discard\":[{\"id\":\"1000\"}],\"retry\":[{\"id\":\"1000\"}]"));
+}
+
+static void t_a_ready_neighbour_is_counted_with_the_rest(ctest_t *test) {
+    (void)look_kit_open(RUN_PHASE_FREE);
+    look_kit_ledger.limit = RUN_RUNS_MAX;
+    for (uint32_t index = 0; index < RUN_SCREEN_EARLIER_MAX; index++) (void)add(ENDED - index, LAST_ISSUE, RUN_PHASE_READY);
+    (void)add(OLDER, LOOK_KIT_ISSUE, RUN_PHASE_RUNNING);
+    (void)add(MIDDLE, OTHER_ISSUE, RUN_PHASE_RUNNING);
+    end(RUN_SCREEN_EARLIER_MAX, RUN_PHASE_READY);
+    CHECK(test, draw());
+    CHECK(test, holds(value_of("/earlier"), "{\"t\":\"1 more can be published."));
 }
 
 CTEST_SUITE("run_two",
@@ -232,4 +267,7 @@ CTEST_SUITE("run_two",
             {"a_run_that_had_ended_before_has_no_row", t_a_run_that_had_ended_before_has_no_row},
             {"a_setting_back_at_one_keeps_both_rows", t_a_setting_back_at_one_keeps_both_rows},
             {"a_refused_start_says_which_is_in_the_way", t_a_refused_start_says_which_is_in_the_way},
-            {"a_stop_of_an_ended_run_says_so", t_a_stop_of_an_ended_run_says_so})
+            {"a_stop_of_an_ended_run_says_so", t_a_stop_of_an_ended_run_says_so},
+            {"a_ready_neighbour_is_listed_with_publish", t_a_ready_neighbour_is_listed_with_publish},
+            {"a_failed_neighbour_is_listed_with_retry_and_discard", t_a_failed_neighbour_is_listed_with_retry_and_discard},
+            {"a_ready_neighbour_is_counted_with_the_rest", t_a_ready_neighbour_is_counted_with_the_rest})

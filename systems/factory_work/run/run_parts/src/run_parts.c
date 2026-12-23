@@ -412,7 +412,7 @@ static const run_screen_part run_screen_parts[] = {
     {"other_stops", "Row", other_stops_props, sizeof other_stops_props / sizeof other_stops_props[0], RUN_SCREEN_FIXED},
     {"other_stop", "Button", other_stop_props, sizeof other_stop_props / sizeof other_stop_props[0], RUN_SCREEN_FIXED},
     {"other_stop_label", "Text", other_stop_label_props, sizeof other_stop_label_props / sizeof other_stop_label_props[0], RUN_SCREEN_FIXED},
-        {"run_card", "Card", run_card_props, sizeof run_card_props / sizeof run_card_props[0], RUN_SCREEN_LIVE_CARD},
+    {"run_card", "Card", run_card_props, sizeof run_card_props / sizeof run_card_props[0], RUN_SCREEN_LIVE_CARD},
     {"run_run", "Column", NULL, 0, RUN_SCREEN_LIVE_RUN},
     {"run_status", "Timeline", run_status_props, sizeof run_status_props / sizeof run_status_props[0], RUN_SCREEN_FIXED},
     {"run_phase", "TimelineItem", run_phase_props, sizeof run_phase_props / sizeof run_phase_props[0], RUN_SCREEN_LIVE_TONE},

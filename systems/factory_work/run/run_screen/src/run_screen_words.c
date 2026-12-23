@@ -250,7 +250,7 @@ static const char *reason_of(const run_view *screen) {
 static void say_refusal(core_buf_t *into, const run_screen_sight *sight) {
     const run_view *screen = sight->screen;
     if (screen->verb == RUN_VERB_STOP && screen->answer == RUN_ANSWER_WRONG_STATE) {
-        run_words_put(into, "that run has already ended");
+        run_words_put(into, "that run can no longer be stopped");
         return;
     }
     if (screen->answer == RUN_ANSWER_BUSY && run_ledger_working_on(sight->ledger, screen->refused_issue) != NULL) {
