@@ -84,7 +84,7 @@ typedef struct gbp_parse_input {
     outcall_answered answered;
     core_str_t body;
     gbp_check_expect expect;
-    gbp_asked asked;
+    const gbp_asked *asked;
     uint16_t operation;
     uint8_t has_expect;
     uint8_t by_name;
