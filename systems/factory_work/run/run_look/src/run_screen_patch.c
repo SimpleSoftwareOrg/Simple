@@ -5,8 +5,8 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/jw/jw.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_data.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
+#include "systems/factory_work/run/run_look/src/run_screen_data.h"
+#include "systems/factory_work/run/run_say/run_say.h"
 #include "systems/factory_work/run/run_tools_text/run_tools_text.h"
 
 typedef void (*run_screen_say)(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row);

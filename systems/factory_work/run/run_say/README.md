@@ -1,0 +1,11 @@
+# run_say
+
+The sentences of the run page (#294, #302): the state of a run, its time and tokens, why a button is off, the refused press, the line above
+the issue list, results, file names and titles. Pure: each function appends to a buffer of the caller and needs no drawing kit.
+
+- `run_screen_sight`: the states of `run.screen`, `run.ledger` and `run.issues`; each may be NULL.
+- `run_screen_row`, `_full`, `_earlier`, `_issues_shown`, `_stopping`: what the sentences depend on, and the page (`../run_look`) as well.
+- `run_screen_say_...`: one sentence each. A state with nothing to say appends nothing.
+- `RUN_SCREEN_TITLE_MAX` and the limits beside it: how much of a title or a path is shown, and how many issues are listed.
+
+Words that the tools say too are in `../run_words` and `../run_tools_text`. The states and the questions about them are in `../run_book`.

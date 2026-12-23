@@ -4,9 +4,9 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_data.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_page.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
+#include "systems/factory_work/run/run_look/run_screen_page.h"
+#include "systems/factory_work/run/run_look/src/run_screen_data.h"
+#include "systems/factory_work/run/run_say/run_say.h"
 
 enum { RUN_SCREEN_CHILDREN_MAX = 9 };
 

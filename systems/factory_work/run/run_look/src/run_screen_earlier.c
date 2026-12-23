@@ -5,8 +5,8 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/jw/jw.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_data.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
+#include "systems/factory_work/run/run_look/src/run_screen_data.h"
+#include "systems/factory_work/run/run_say/run_say.h"
 
 typedef struct run_screen_act {
     const char *key;
@@ -17,13 +17,6 @@ typedef struct run_screen_act {
 static const run_screen_act run_screen_acts[] = {
     {.key = "publish", .verb = RUN_VERB_PUBLISH},
     {.key = "discard", .verb = RUN_VERB_DISCARD}, {.key = "retry", .verb = RUN_VERB_RETRY}};
-
-uint32_t run_screen_earlier(const run_screen_sight *sight) {
-    const run_ledger_row *newest = run_screen_row(sight);
-    uint32_t others = newest == NULL ? 0u : sight->ledger->used - 1u;
-    if (newest != NULL && run_ledger_second(sight->ledger) != NULL) others--;
-    return others < RUN_SCREEN_EARLIER_MAX ? others : RUN_SCREEN_EARLIER_MAX;
-}
 
 typedef struct run_screen_picks {
     const run_ledger_row *rows[RUN_SCREEN_EARLIER_MAX];
