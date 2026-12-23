@@ -17,7 +17,7 @@ enum {
     RUN_SCREEN_TITLE_MAX = 80, RUN_SCREEN_TITLE_FEW = 40, RUN_SCREEN_PATH_MAX = 48
 };
 
-enum { RUN_SCREEN_COMPS = 93, RUN_SCREEN_PROPS = 180, RUN_SCREEN_DATA = 25, RUN_SCREEN_TEXT = 40960 };
+enum { RUN_SCREEN_COMPS = 93, RUN_SCREEN_PROPS = 181, RUN_SCREEN_DATA = 25, RUN_SCREEN_TEXT = 40960 };
 
 typedef struct run_screen_sight {
     const run_view *screen;

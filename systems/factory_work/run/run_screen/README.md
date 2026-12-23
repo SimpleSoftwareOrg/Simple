@@ -72,8 +72,8 @@ template. Bytes of a file name outside printable ASCII are shown as `?`.
 
 **The patch page.** A person who publishes sees what goes out. `Patch` puts a page in place of the heading (its room is needed), the form, the lists and
 the run's card: the run and its state, the first 8 digits of the patch's hash (the card says the same ones), the size, which part this is, and the
-rows of `../patch_page` in the same `LogView`, here without a line limit and from the top. The bytes are those of the stored blob that a
-publish sends, never of a work directory. Above the rows:
+rows of `../patch_page` in the same `LogView`, here without a line limit, from the top, and with added and removed lines in colour (`diff`; a window that
+does not know it shows one colour). The bytes are those of the stored blob that a publish sends, never of a work directory. Above the rows:
 
 - the title the pull request will get, by the same function and from the same issue list as a publish;
 - how many places of the patch look like a key or a path of this machine, and in which lines: nothing on this page is hidden by stars,

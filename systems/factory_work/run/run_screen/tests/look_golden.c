@@ -132,7 +132,7 @@ const char look_golden_third[] =
     "ren\":[\"run_log_frame\"],\"weight\":3},{\"id\":\"run_log_frame\",\"component\":\"Column\",\"children\":[\"run_log"
     "_inner\"],\"weight\":1},{\"id\":\"run_log_inner\",\"component\":\"Column\",\"children\":[\"run_log\"],\"weight\":1"
     "},{\"id\":\"run_log\",\"component\":\"LogView\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.log.v1\",\"label"
-    "\":\"Output\",\"weight\":1,\"maxLines\":40,\"followTail\":true},{\"id\":\"run_side\",\"component\":\"Column\",\"ch"
+    "\":\"Output\",\"weight\":1,\"maxLines\":40,\"followTail\":true,\"diff\":false},{\"id\":\"run_side\",\"component\":\"Column\",\"ch"
     "ildren\":[\"run_files\"],\"weight\":2},{\"id\":\"run_files\",\"component\":\"List\",\"children\":{\"path\":\"/file"
     "s\",\"componentId\":\"file_row\"},\"weight\":1},{\"id\":\"file_row\",\"component\":\"Text\",\"text\":{\"@path\":\""
     "t\"},\"variant\":\"caption\"}]}}\n";
