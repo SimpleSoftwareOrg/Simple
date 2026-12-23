@@ -144,6 +144,43 @@ static void t_parts_are_counted_as_drawn(ctest_t *test) {
     CHECK_EQ_U64(test, screendoc_drawn(screendoc_kit_read(), NULL), 1);
 }
 
+static uint64_t count_looked(ctest_t *test, const char *parts, size_t drawn) {
+    const char *rows = screendoc_kit_joined("{\"alerts\":{\"rows\":[", screendoc_kit_repeated("{\"what\":\"x\"},", 39), "{\"what\":\"y\"}]}}");
+    CHECK_EQ_STR(test, screendoc_kit_reasons(screendoc_kit_small(count_source, parts), "today"), "");
+    screendoc_feed feed = screendoc_kit_feed(rows);
+    CHECK_EQ_U64(test, screendoc_drawn(screendoc_kit_read(), &feed), 1 + 40 * drawn);
+    return screendoc_kit_read()->walk.looked;
+}
+
+static const char *count_icons(const char *name, uint32_t count) {
+    const char *ids = screendoc_kit_repeated(screendoc_kit_joined("\"", name, "#\","), count - 1);
+    const char *icon = screendoc_kit_joined("{\"id\":\"", name, "#\",\"component\":\"Icon\",\"name\":\"home\",\"weight\":1},");
+    const char *icons = screendoc_kit_repeated(icon, count - 1);
+    const char *last = screendoc_kit_joined("{\"id\":\"", name, "end\",\"component\":\"Icon\",\"name\":\"home\",\"weight\":1},");
+    const char *head = screendoc_kit_joined("{\"id\":\"", name, "\",\"component\":\"Row\",\"children\":[");
+    return screendoc_kit_joined(screendoc_kit_joined(head, ids, "\""), screendoc_kit_joined(name, "end\"]},", icons), last);
+}
+
+static void t_counting_the_widest_rows_looks_at_each_part_three_times(ctest_t *test) {
+    static const char *const names[] = {"a", "b", "c", "d", "e", "f"};
+    const char *parts = "";
+    for (uint32_t index = 0; index < sizeof names / sizeof *names; index++) parts = screendoc_kit_joined(parts, count_icons(names[index], 24), "");
+    const char *row = "{\"id\":\"row\",\"component\":\"Column\",\"children\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"]}";
+    uint64_t looked = count_looked(test, count_listed(screendoc_kit_joined(parts, row, "")), 1 + 6 + 6 * 24);
+    CHECK_EQ_U64(test, looked, 1 + 40 * (1 + 6 + 3 * 6 * 24));
+}
+
+static void t_counting_narrow_rows_looks_at_each_part_four_times_at_most(ctest_t *test) {
+    const char *row = "{\"id\":\"row\",\"component\":\"Row\",\"children\":[\"say\",\"mark\"]},{\"id\":\"say\",\"component\":\"Text\","
+                      "\"text\":{\"@path\":\"what\"}},{\"id\":\"mark\",\"component\":\"Icon\",\"name\":\"home\"}";
+    CHECK_EQ_U64(test, count_looked(test, count_listed(row), 3), 1 + 40 * (1 + 4 * 2));
+}
+
+static void t_counting_a_row_that_is_a_list_looks_at_each_part_once(ctest_t *test) {
+    const char *root = screendoc_kit_joined("{\"id\":\"root\",\"component\":\"Row\",", count_list, ",");
+    CHECK_EQ_U64(test, count_looked(test, screendoc_kit_joined(root, "{\"id\":\"row\",\"component\":\"Icon\",\"name\":\"home\"}", ""), 1), 1 + 40);
+}
+
 static void t_the_store_counts_a_word_twice_and_on_a_button_three_times(ctest_t *test) {
     const char *parts = "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"t\",\"b\"]},{\"id\":\"t\",\"component\":\"Text\",\"text\":\"12345\"},"
                         "{\"id\":\"b\",\"component\":\"Button\",\"child\":\"w\",\"action\":{\"event\":{\"name\":\"screens.open\","
@@ -179,5 +216,8 @@ CTEST_SUITE("screendoc_count", {"an_alert_counts_only_as_plain_text_of_its_colum
             {"what_only_looks_like_an_alert_never_counts", t_what_only_looks_like_an_alert_never_counts},
             {"yes_or_no_and_a_part_by_right_are_stored_too", t_yes_or_no_and_a_part_by_right_are_stored_too},
             {"parts_are_counted_as_drawn", t_parts_are_counted_as_drawn},
+            {"counting_the_widest_rows_looks_at_each_part_three_times", t_counting_the_widest_rows_looks_at_each_part_three_times},
+            {"counting_narrow_rows_looks_at_each_part_four_times_at_most", t_counting_narrow_rows_looks_at_each_part_four_times_at_most},
+            {"counting_a_row_that_is_a_list_looks_at_each_part_once", t_counting_a_row_that_is_a_list_looks_at_each_part_once},
             {"the_store_counts_a_word_twice_and_on_a_button_three_times", t_the_store_counts_a_word_twice_and_on_a_button_three_times},
             {"the_design_s_first_screen_is_counted_with_its_rows", t_the_design_s_first_screen_is_counted_with_its_rows})

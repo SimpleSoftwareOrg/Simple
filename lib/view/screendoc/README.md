@@ -26,6 +26,8 @@ nobody sees; more than two empty lines in a row or 12 lines in one text; more th
 
 Written words can still say something wrong, and the `label` for screen readers can differ from the text. That is acceptable only because
 the server asks on a page of its own before anything happens. An application must not start an action from a screen without that page.
+The lists above lean on it too: endings such as `evil.top` or `evil.fr` are not in them and pass. **Whoever wants to remove the question page or
+let an action skip it must first replace this check:** without the page a sentence on a screen is all a person has to go by.
 
 "Close to it" names only what differs in one letter of four, or holds the word that was written. It looks through all reads and presses of
 the rules, so the caller passes only those this person may use.
@@ -34,6 +36,7 @@ the rules, so the caller passes only those this person may use.
 
 They take the checked document and a `screendoc_feed`: the data as the page will get it, `{"source":{"rows":[],"none":[],"may":[]}}`, and how
 many rows of each source are used. So the caller can shorten a list until the page fits, without parsing again.
+A count looks at each drawn part at most four times, however wide its Row is (`walk.looked`; `screendoc_count_test`).
 
 | Function | Counts | Limit |
 |---|---|---|

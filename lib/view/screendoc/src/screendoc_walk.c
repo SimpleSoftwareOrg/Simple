@@ -45,18 +45,8 @@ static void walk_open(const screendoc *doc, screendoc_stop *stop) {
     }
 }
 
-static const screendoc_stop *walk_enter(screendoc *doc, uint32_t part, const screendoc_stop *from) {
-    screendoc_walk *walk = &doc->walk;
-    if (part >= doc->part_count || walk->depth >= sizeof walk->stops / sizeof *walk->stops) return NULL;
-    screendoc_stop *stop = &walk->stops[walk->depth];
-    walk->depth++;
-    *stop = *from;
-    stop->part = doc->parts[part].value;
-    walk_open(doc, stop);
-    return stop;
-}
-
-static const json_value_t *walk_beside(const screendoc *doc, const screendoc_stop *above, size_t index) {
+static const json_value_t *walk_beside(screendoc *doc, const screendoc_stop *above, size_t index) {
+    doc->walk.looked++;
     uint32_t part = screendoc_part_named(doc, screendoc_text(json_at(above->ids, index)));
     return part < doc->part_count ? doc->parts[part].value : NULL;
 }
@@ -68,20 +58,38 @@ static uint32_t walk_weight(const json_value_t *part) {
     return weight & UINT8_MAX;
 }
 
-static uint32_t walk_width(const screendoc *doc, const screendoc_stop *above, size_t index) {
+static uint32_t walk_weights(screendoc *doc, const screendoc_stop *stop) {
     uint32_t all = 0;
-    if (!screendoc_is(above->part, "Row") || above->ids == NULL) return above->width;
-    for (size_t other = 0; other < above->end; other++) all += walk_weight(walk_beside(doc, above, other));
-    uint32_t width = all == 0 ? above->width : above->width * walk_weight(walk_beside(doc, above, index)) / all;
+    if (!screendoc_is(stop->part, "Row") || stop->ids == NULL) return 0;
+    for (size_t index = 0; index < stop->end; index++) all += walk_weight(walk_beside(doc, stop, index));
+    return all;
+}
+
+static const screendoc_stop *walk_enter(screendoc *doc, uint32_t part, const screendoc_stop *from) {
+    screendoc_walk *walk = &doc->walk;
+    if (part >= doc->part_count || walk->depth >= sizeof walk->stops / sizeof *walk->stops) return NULL;
+    screendoc_stop *stop = &walk->stops[walk->depth];
+    walk->depth++;
+    *stop = *from;
+    stop->part = doc->parts[part].value;
+    walk->looked++;
+    walk_open(doc, stop);
+    stop->weights = walk_weights(doc, stop);
+    return stop;
+}
+
+static uint32_t walk_width(screendoc *doc, const screendoc_stop *above, size_t index) {
+    if (above->weights == 0) return above->width;
+    uint32_t width = above->width * walk_weight(walk_beside(doc, above, index)) / above->weights;
     return width > 0 ? width : 1;
 }
 
-static bool walk_row_open(const screendoc *doc, const screendoc_stop *above, size_t index) {
+static bool walk_row_open(screendoc *doc, const screendoc_stop *above, size_t index) {
     if (above->ids == NULL || above->end > 2) return false;
     return above->end == 1 || walk_weight(walk_beside(doc, above, 1 - index)) == 0;
 }
 
-static void walk_look(const screendoc *doc, const screendoc_stop *above, size_t index, screendoc_stop *stop) {
+static void walk_look(screendoc *doc, const screendoc_stop *above, size_t index, screendoc_stop *stop) {
     bool row = screendoc_is(above->part, "Row");
     bool card = screendoc_is(above->part, "Card");
     bool open = row ? walk_row_open(doc, above, index) : card || screendoc_is(above->part, "Column");
@@ -109,6 +117,7 @@ static const screendoc_stop *walk_child(screendoc *doc, screendoc_stop *above) {
 void screendoc_walk_begin(screendoc *doc, const screendoc_feed *feed) {
     doc->walk.feed = feed;
     doc->walk.depth = 0;
+    doc->walk.looked = 0;
     doc->walk.begun = false;
 }
 

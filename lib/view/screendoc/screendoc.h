@@ -101,16 +101,18 @@ typedef struct screendoc_stop {
     uint32_t source;
     uint32_t list_source;
     uint32_t width;
+    uint32_t weights;
     uint32_t cards;
     uint32_t rows;
     bool button;
     bool hidden;
-    uint8_t reserved[6];
+    uint8_t reserved[2];
 } screendoc_stop;
 
 typedef struct screendoc_walk {
     const screendoc_feed *feed;
     screendoc_stop stops[SCREENDOC_DEPTH_MAX + 1];
+    uint64_t looked;
     uint32_t depth;
     bool begun;
     uint8_t reserved[3];
