@@ -16,8 +16,14 @@ walk_world *walk_now(void) {
     return &walk_state;
 }
 
+bool walk_is_excused(uint32_t rule) {
+    if (walk_state.has_lied == 0 && walk_state.has_moved == 0) return false;
+    return rule == WALK_RULE_NOTHING_TO_DO || rule == WALK_RULE_SECOND_SEND || rule == WALK_RULE_WITHDRAW || rule == WALK_RULE_LOST_POST;
+}
+
 void walk_note(uint32_t rule, const char *words, const char *more) {
     walk_finding *finding;
+    if (walk_is_excused(rule)) return;
     if (walk_state.finding_count >= WALK_FINDINGS) return;
     finding = &walk_state.findings[walk_state.finding_count++];
     finding->rule = rule;
@@ -113,6 +119,14 @@ void walk_correct_by_hand(void) {
     }
 }
 
+void walk_post_by_hand(void) {
+    if (walk_state.message_count >= WALK_MESSAGES) return;
+    walk_state.messages[walk_state.message_count] = (walk_message){.number = WALK_FIRST_NUMBER + walk_state.message_count, .is_online = 1,
+                                                                   .text = walk_state.approved_text, .version = walk_state.version,
+                                                                   .made_utc = walk_clock()};
+    walk_state.message_count += 1u;
+}
+
 static const char *walk_find(const rawfile_record *record, const char *needle) {
     const size_t length = strlen(needle);
     const char *bytes = (const char *)record->payload;
@@ -138,29 +152,50 @@ static void walk_judge_deletion(walk_message *message) {
     walk_state.deletions += 1u;
 }
 
+static void walk_judge_mode(uint8_t method) {
+    if (walk_state.is_by_hand != 0) {
+        walk_note(WALK_RULE_WORKED_BY_HAND, "a call leaves a channel that is worked by hand", "");
+    } else if (walk_state.is_left_alone != 0 && method != WALK_LOOK) {
+        walk_note(WALK_RULE_WORKED_BY_HAND, "back at the API, something old goes out by itself", "");
+    }
+}
+
+static void walk_looks(const walk_call *call) {
+    walk_state.is_looking = 1;
+    walk_state.looked_at = call->number;
+    walk_state.look_seq = call->go_seq;
+}
+
+static void walk_judge_call(const walk_call *call, walk_message *message) {
+    if (message != NULL && message->is_foreign != 0) walk_note(WALK_RULE_DELETED_UNASKED, "somebody else's post is changed or deleted", "");
+    if (call->method == WALK_SEND) walk_judge_send();
+    walk_judge_words_sent(call, message);
+    if (call->method == WALK_DELETE && message != NULL) walk_judge_deletion(message);
+}
+
 static void walk_read_request(const rawfile_record *record) {
     static walk_call call;
     walk_message *message;
     memset(&call, 0, sizeof call);
     call.is_open = 1;
     call.version = walk_state.approved_version;
+    if (walk_twin_reads((const char *)record->payload, record->head.len)) return;
     if (walk_find(record, WALK_NEIGHBOUR_TEXT) != NULL) {
         walk_neighbour_sent();
         return;
     }
     walk_read_call(&call, (const char *)record->payload, record->head.len);
+    if (call.method == WALK_NO_CALL) return;
+    walk_judge_mode(call.method);
     if (call.method == WALK_LOOK) {
-        walk_state.is_looking = 1;
-        walk_state.looked_at = call.number;
-        walk_state.look_seq = call.go_seq;
+        walk_looks(&call);
+        return;
     }
-    if (call.method == WALK_LOOK || call.method == WALK_NO_CALL) return;
     memcpy(call.pub_id, walk_state.started, sizeof call.pub_id);
     message = walk_message_of(call.number);
-    if (message != NULL && message->is_foreign != 0) walk_note(WALK_RULE_DELETED_UNASKED, "somebody else's post is changed or deleted", "");
-    if (call.method == WALK_SEND) walk_judge_send();
-    walk_judge_words_sent(&call, message);
-    if (call.method == WALK_DELETE && message != NULL) walk_judge_deletion(message);
+    call.place = walk_state.approved_place;
+    walk_judge_place(&call, message, (const char *)record->payload, record->head.len);
+    walk_judge_call(&call, message);
     walk_state.call = call;
 }
 
@@ -172,6 +207,7 @@ static void walk_read_started(const rawfile_record *record) {
     channels_started started;
     if (record->head.len != sizeof started) return;
     memcpy(&started, record->payload, sizeof started);
+    if (walk_twin_started(&started)) return;
     walk_hex(started.pub_id, walk_state.started);
     walk_state.operation = (uint8_t)started.operation;
 }
@@ -202,6 +238,7 @@ void walk_pass(uint32_t seconds) {
     (void)e2e_tick_channels(approval_kit_bench(), 1);
     walk_read_log();
     walk_answer_neighbour();
+    walk_answer_twin();
     walk_answer_look();
 }
 
@@ -215,7 +252,7 @@ static void walk_done_there(const walk_call *call) {
     if (call->method == WALK_SEND && walk_state.message_count < WALK_MESSAGES) {
         message = &walk_state.messages[walk_state.message_count];
         *message = (walk_message){.number = WALK_FIRST_NUMBER + walk_state.message_count, .is_online = 1, .may_go = call->may_go,
-                                  .is_taken_back = call->is_taken_back, .made_utc = walk_clock()};
+                                  .is_taken_back = call->is_taken_back, .place = call->place, .made_utc = walk_clock()};
         walk_state.message_count += 1u;
     }
     if (message == NULL) return;
@@ -243,8 +280,8 @@ static uint16_t walk_body(char body[WALK_BODY], const walk_call *call, bool is_r
     } else if (call->method == WALK_DELETE) {
         (void)snprintf(body, WALK_BODY, "{\"ok\":true,\"result\":true}");
     } else {
-        (void)snprintf(body, WALK_BODY, "{\"ok\":true,\"result\":{\"message_id\":%u,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}",
-                       (unsigned)number);
+        (void)snprintf(body, WALK_BODY, "{\"ok\":true,\"result\":{\"message_id\":%u,\"chat\":{\"id\":%s,\"type\":\"channel\"}}}",
+                       (unsigned)number, walk_chat_of(call->place));
     }
     return 200;
 }

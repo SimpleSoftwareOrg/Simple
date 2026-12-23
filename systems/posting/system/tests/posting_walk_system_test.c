@@ -123,6 +123,7 @@ static void t_walk_the_week_sends_nothing_beside_a_live_post(ctest_t *test) {
 
 static void t_walk_a_message_that_stays_is_told_after_every_withdrawal(ctest_t *test) {
     CHECK(test, walk_is_clean(test, "lkDe"));
+    CHECK(test, walk_is_clean(test, "lwDe"));
     CHECK(test, walk_is_clean(test, "lwfDe"));
     CHECK(test, walk_is_clean(test, "lwfek"));
     CHECK(test, walk_is_clean(test, "lwferk"));
