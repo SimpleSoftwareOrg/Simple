@@ -72,13 +72,13 @@ static void desk_ask_cj_seed_full_event(int64_t start_utc, int64_t end_utc) {
     desk_ask_cj_set_str(item->dress_code_bg, &item->dress_code_bg_bytes, "Dress BG");
     item->has_tickets = 1u;
     item->tickets_count = 3u;
-    item->tickets[0] = (calendar_ticket_row){.price = 0, .en_len = 5u, .bg_len = 4u};
+    item->tickets[0] = (posting_event_ticket){.price = 0, .en_len = 5u, .bg_len = 4u};
     memcpy(item->tickets[0].name_en, "Guest", 5u);
     memcpy(item->tickets[0].name_bg, "Gost", 4u);
-    item->tickets[1] = (calendar_ticket_row){.price = 1505, .per_couple = 1u, .en_len = 4u, .bg_len = 4u};
+    item->tickets[1] = (posting_event_ticket){.price = 1505, .per_couple = 1u, .en_len = 4u, .bg_len = 4u};
     memcpy(item->tickets[1].name_en, "Pass", 4u);
     memcpy(item->tickets[1].name_bg, "Karta", 4u);
-    item->tickets[2] = (calendar_ticket_row){.price = 2000};
+    item->tickets[2] = (posting_event_ticket){.price = 2000};
 }
 
 static void t_desk_ask_cj_all_fields_and_local_offsets(ctest_t *test) {

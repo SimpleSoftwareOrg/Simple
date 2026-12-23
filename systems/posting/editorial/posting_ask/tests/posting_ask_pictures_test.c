@@ -23,7 +23,7 @@ static void ask_pics_give_address(ctest_t *test) {
     CHECK_EQ_U64(test, content->events[0].used, 1);
     content->events[0].has_images = 1u;
     content->events[0].images_count = 1u;
-    content->events[0].images[0] = ASK_PICS_ROW;
+    memcpy(&content->events[0].images[0], &ASK_PICS_ROW, sizeof ASK_PICS_ROW);
     content->has_image_base = 1u;
     content->image_base_bytes = sizeof base - 1u;
     memcpy(content->image_base, base, sizeof base - 1u);

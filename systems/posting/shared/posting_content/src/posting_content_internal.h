@@ -34,6 +34,5 @@ uint32_t pc_find_pub(const posting_content_state *state, const uint8_t pub_id[ED
 uint32_t pc_find_event(const posting_content_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]);
 uint32_t pc_alloc_post(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 uint32_t pc_alloc_pub(posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-uint32_t pc_alloc_event(posting_content_state *state, const posting_event_fact *fact);
 
 #endif

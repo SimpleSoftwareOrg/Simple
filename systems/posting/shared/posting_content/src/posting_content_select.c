@@ -132,9 +132,7 @@ posting_content_counts posting_content_counts_of(const posting_content_state *st
     counts.posts_used = rows.posts_used;
     counts.pubs_used = rows.pubs_used;
     counts.pubs_final = rows.pubs_final;
-    for (uint32_t idx = 0; idx < POSTING_CONTENT_EVENTS_CAP; idx++) {
-        if (state->events[idx].used != 0) counts.events_used++;
-    }
+    counts.events_used = posting_event_book_count(state->events);
     counts.posts_dropped = state->posts_dropped;
     counts.pubs_dropped = state->pubs_dropped;
     counts.events_dropped = state->events_dropped;

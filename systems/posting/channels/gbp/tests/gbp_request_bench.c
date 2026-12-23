@@ -344,7 +344,7 @@ void gbp_bench_pictures(uint8_t count, const char *url) {
     memcpy(post->images + EDITORIAL_IMAGE_NAME_BYTES, "poster", 6);
     item->has_images = 1u;
     item->images_count = 1u;
-    item->images[0] = (calendar_image_row){.var_len = 6u, .url_len = bench_u16(url_len), .variant = "poster"};
+    item->images[0] = (posting_pictures_image){.var_len = 6u, .url_len = bench_u16(url_len), .variant = "poster"};
     memcpy(item->images[0].url, url, url_len);
     bench_pc_state.has_image_base = 1u;
     bench_pc_state.image_base_bytes = sizeof base - 1u;

@@ -13,7 +13,7 @@ typedef struct posting_content_desk_data {
     core_str_t short_text;
     core_str_t lineup;
     core_str_t dress_code;
-    const calendar_ticket_row *tickets;
+    const posting_event_ticket *tickets;
     uint8_t ticket_count;
     uint8_t use_bg;
     uint8_t has_start_local;
