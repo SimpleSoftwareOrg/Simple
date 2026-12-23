@@ -15,5 +15,6 @@ Pure: no handler, no emitted event, no clock. `drafting` is the only package tha
 | `src/drafting_book_evict.c` | which ended event a full table frees |
 | `src/drafting_book_route.c` | the planning window, the order of events, matching routes |
 | `src/drafting_book_select.c` | the selectors |
+| `src/drafting_book_names.c` | the name of a channel and the title of an event, for a sentence |
 
 The tests are in `../drafting/tests`: they fold real records and read the result here.

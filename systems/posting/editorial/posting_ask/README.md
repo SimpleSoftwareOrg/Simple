@@ -8,7 +8,7 @@ metadata-only `editorial.posting_audited` entry per call.
 Parts without state are in their own packages: the book of rights and audits in `../posting_rights`, hexadecimal ids and
 picture names in `../posting_fields`, the arguments of every action in `../posting_request`,
 reading and wording a time in `../posting_when`, the lines of `approve_period` in `../answer_words`, and the sentences of
-`resolve` in `../resolve_words`.
+`resolve` in `../resolve_words`, with the number a person names in `../resolve_number`.
 
 Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20, 21 and 23 are `alerts`, `waiting_all`,
 `clear` and `resolve`).
@@ -160,7 +160,7 @@ A change that the channel refused (`pub_follow_change_refused`) is `failed`, not
 online, the alert closes, a later change of the event is followed as usual, and nothing is sent. `send_again` and `not_online` are
 refused, and without `outcome` both ways are named: correct it by hand, or `withdraw`. An approved change of a message whose number a
 person typed is such a refused change from the start: no call goes out. For such a message `online` also takes another number, because the
-first one may have been mistyped: it is read in the place of the known message (`src/posting_ask_number.c`), and refused when a live
+first one may have been mistyped: it is read in the place of the known message (`../resolve_number`), and refused when a live
 message of another post has it (the answer names that post). The number stays typed, so Simple neither changes nor deletes that message.
 
 It also settles a live post whose number is not known, on a channel that can edit or delete: `online` with the number (Simple

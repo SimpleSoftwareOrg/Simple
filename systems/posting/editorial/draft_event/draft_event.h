@@ -74,6 +74,8 @@ bool drafting_has_field_lengths(const drafting_event *event);
 draft_form_status drafting_build(const drafting_event *event, draft_form_aim aim, draft_form_room *room, draft_form_draft *draft);
 uint16_t drafting_used_fields(const drafting_event *event, draft_form_aim aim, uint8_t image_count);
 uint16_t drafting_shown_cuts(const drafting_event *event, draft_form_aim aim, uint8_t image_count, const uint16_t *stored_fields);
+uint16_t drafting_known_cut_mask(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES]);
+uint16_t drafting_known_used_fields(const drafting_event *event, draft_form_aim aim, uint8_t image_count, uint8_t *has_used);
 bool drafting_source_hash(const drafting_event *event, draft_form_aim aim, uint8_t out[EDITORIAL_HASH_BYTES]);
 
 bool drafting_split_content(const calendar_event_content_set *event, ev_bytes tail, drafting_content_parts *parts);

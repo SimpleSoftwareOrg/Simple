@@ -229,3 +229,9 @@ c_fuzz(
     deps = [":drafting", "//lib/rt/evtest:evtest", "//systems/posting/foreign:foreign",
             "//systems/posting/shared/posting_content:alone", "//systems/posting/shared/posting_content:posting_content"],
 )
+
+c_test(
+    name = "drafting_names_test",
+    srcs = ["tests/drafting_names_test.c"],
+    deps = [":drafting"],
+)

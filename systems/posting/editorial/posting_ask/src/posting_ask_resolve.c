@@ -2,10 +2,12 @@
 
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
-#include "systems/posting/editorial/posting_ask/src/posting_ask_number.h"
 #include "systems/posting/editorial/schedule/schedule_choice.h"
+#include "systems/posting/editorial/resolve_number/resolve_number.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
+
+_Static_assert(MESSAGE_NUMBER_MAX == CHANNELS_CALL_REF_MAX, "a kept number fits into a call to the channel");
 
 typedef struct posting_ask_unclear {
     const publications_record *record;
@@ -14,7 +16,9 @@ typedef struct posting_ask_unclear {
     resolve_words_case words;
     posting_view_buf buf;
     message_number number;
-    posting_ask_number_wish wish;
+    const publications_record *owner;
+    uint8_t service;
+    uint8_t reserved[7];
 } posting_ask_unclear;
 
 typedef void (*posting_ask_settle_fn)(const posting_ask_run *run, posting_ask_unclear *item);
@@ -30,7 +34,7 @@ static void refuse_with_look(const posting_ask_run *run, posting_ask_unclear *it
 }
 
 static bool put_owner(const posting_ask_run *run, posting_ask_unclear *item) {
-    const posts_entry *entry = item->wish.owner == NULL ? NULL : posts_find(run->facts.posts, item->wish.owner->post_id);
+    const posts_entry *entry = item->owner == NULL ? NULL : posts_find(run->facts.posts, item->owner->post_id);
     if (entry == NULL) return false;
     const approval_words_post post = posting_ask_words_post(run, entry);
     const posting_when_place place = posting_ask_place_of(&run->facts, entry);
@@ -66,11 +70,28 @@ static void settle_left(const posting_ask_run *run, posting_ask_unclear *item) {
     answer_settled(run, item);
 }
 
+static message_number_service service_of(uint8_t service) {
+    if (service == CHANNELS_SERVICE_BOT) return MESSAGE_NUMBER_BOT;
+    if (service == CHANNELS_SERVICE_SOCIAL_FEED) return MESSAGE_NUMBER_FEED;
+    return service == CHANNELS_SERVICE_BUSINESS ? MESSAGE_NUMBER_BUSINESS : MESSAGE_NUMBER_NONE;
+}
+
+static resolve_words_no read_number(const posting_ask_run *run, posting_ask_unclear *item) {
+    const publications_record *record = item->record;
+    core_str_t known = {NULL, 0};
+    resolve_number_wish wish = {.given = {item->request.message, item->request.url}};
+    resolve_words_no why;
+    wish.is_corrected = item->words.is_refused & item->words.is_typed;
+    (void)sent_place_of(&(sent_place_source){.content = run->facts.content}, record, service_of(item->service), &wish.place);
+    if (item->words.is_edit != 0) known = pub_follow_number_before(run->facts.pubs, record);
+    why = item->words.is_edit != 0 ? resolve_number_of_edit(&wish, known, &item->number) : resolve_number_of_send(&wish, &item->number);
+    if (why != RESOLVE_WORDS_NO_CLEAR || message_number_same(message_number_text(&item->number), known, true)) return why;
+    item->owner = pub_follow_number_owner(run->facts.follow, run->facts.pubs, record, message_number_text(&item->number));
+    return item->owner == NULL ? why : RESOLVE_WORDS_NO_TAKEN;
+}
+
 static resolve_words_no choose_number(const posting_ask_run *run, posting_ask_unclear *item) {
-    const uint8_t is_corrected = item->words.is_refused & item->words.is_typed;
-    item->wish = (posting_ask_number_wish){.record = item->record, .given = {item->request.message, item->request.url},
-                                           .service = item->wish.service, .is_edit = item->words.is_edit, .is_corrected = is_corrected};
-    resolve_words_no why = posting_ask_number_of(run, &item->wish, &item->number);
+    resolve_words_no why = read_number(run, item);
     item->words.number = message_number_shown(message_number_text(&item->number));
     item->words.is_moved = sent_place_holds(&(sent_place_source){.content = run->facts.content}, item->record) ? 0u : 1u;
     return why;
@@ -242,7 +263,7 @@ static uint8_t next_step(const posts_entry *entry) {
 static void fill_channel(const posting_ask_run *run, posting_ask_unclear *item) {
     posting_content_channel channel;
     if (!posting_content_channel_of(run->facts.content, item->record->channel, &channel) || channel.has_desc == 0) return;
-    item->wish.service = channel.desc.service;
+    item->service = channel.desc.service;
     if (item->record->mode != EDITORIAL_MODE_API) return;
     item->words.can_edit = (channel.desc.flags & EDITORIAL_CHAN_CAN_EDIT) != 0 ? 1u : 0u;
     item->words.can_delete = (channel.desc.flags & EDITORIAL_CHAN_CAN_DELETE) != 0 ? 1u : 0u;

@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/str.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posts/posts.h"
@@ -137,5 +138,8 @@ const publications_record *pub_follow_left_online(const pub_follow_state *state,
 core_str_t pub_follow_typed_number_of(const pub_follow_state *state, const publications_book *book, const publications_record *record);
 core_str_t pub_follow_typed_number(const pub_follow_state *state, const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const char *pub_follow_word(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+const publications_record *pub_follow_number_owner(const pub_follow_state *state, const publications_book *book,
+                                                   const publications_record *record, core_str_t number);
+core_str_t pub_follow_number_before(const publications_book *book, const publications_record *record);
 
 #endif

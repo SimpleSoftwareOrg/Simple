@@ -6,8 +6,6 @@ c_library(
     headers = ["pub_follow.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/mod/clock/catalog:wake",
-        "//systems/posting/editorial/message_number:message_number",
-        "//systems/posting/editorial/sent_place:sent_place",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/week_batch:week_batch",
     ],
@@ -17,8 +15,10 @@ c_library(
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
+        "//systems/posting/editorial/sent_place:sent_place",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
@@ -116,5 +116,11 @@ c_test(
 c_fuzz(
     name = "pub_follow_fuzz",
     srcs = ["tests/pub_follow_fuzz.c"],
+    deps = [":pub_follow"],
+)
+
+c_test(
+    name = "pub_follow_number_test",
+    srcs = ["tests/pub_follow_number_test.c"],
     deps = [":pub_follow"],
 )

@@ -78,7 +78,21 @@ static void t_a_cut_field_that_the_form_leaves_out_blocks_nothing(ctest_t *test)
     CHECK_EQ_U64(test, ask_form_approve(test, hash), 0u);
 }
 
+static void t_the_fields_noted_with_the_draft_decide(ctest_t *test) {
+    uint8_t hash[32];
+    posts_entry *entry = &posting_ask_bench_posts()->entries[0];
+    ask_form_open(test, hash);
+    ask_form_seed_cut_event(test);
+    entry->has_used_fields = 1u;
+    entry->used_fields = ASK_FORM_CUT_BG;
+    CHECK_EQ_U64(test, ask_form_approve(test, hash), ASK_FORM_REASON_CUT);
+    ask_form_set(EDITORIAL_FORM_PART_FULL, "bg");
+    entry->used_fields = 0u;
+    CHECK_EQ_U64(test, ask_form_approve(test, hash), 0u);
+}
+
 CTEST_SUITE("posting_ask_form",
             {"a_cut_field_of_the_second_language_blocks_the_approval",
              t_a_cut_field_of_the_second_language_blocks_the_approval},
-            {"a_cut_field_that_the_form_leaves_out_blocks_nothing", t_a_cut_field_that_the_form_leaves_out_blocks_nothing})
+            {"a_cut_field_that_the_form_leaves_out_blocks_nothing", t_a_cut_field_that_the_form_leaves_out_blocks_nothing},
+            {"the_fields_noted_with_the_draft_decide", t_the_fields_noted_with_the_draft_decide})

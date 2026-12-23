@@ -6,6 +6,7 @@
 
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
+#include "systems/posting/editorial/posting_when/posting_when.h"
 
 enum {
     NEED_WORDS_NOTHING = 0,
@@ -46,5 +47,6 @@ const char *need_words_do(uint8_t need);
 bool need_words_lacks_picture(uint8_t need);
 const char *need_words_pack(bool event_ahead);
 void need_words_put_drafts(posting_view_buf *buf, const need_words_drafts *drafts);
+void need_words_refuse_pictures(posting_view_buf *buf, const need_words_post *post, const posting_when_place *place);
 
 #endif
