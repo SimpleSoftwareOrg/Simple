@@ -30,7 +30,7 @@ Subsystems and shared instances in `posting_system`:
   `call.unwrap_7`, `desk_setup`, `manual_ask`; helper `posting_content_desk`.
 - `foreign` — 13-entry `posting.foreign` catalog: 7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, and
   4 Venue `people` facts.
-- shared packages — `posting_approval`, `posting_content`, `posting_desk_json`, `posting_halt`, `posting_keys`, `posting_media`,
+- shared packages — `posting_approval`, `posting_content`, `posting_desk_json`, `posting_halt`, `posting_keys`, `keys_look`, `posting_media`,
   `posting_missed`, `posting_phase`, `posting_picture_form`, `posting_renew`, `posting_pictures`, `posting_pub_derive`,
   `posting_pub_rules`, `posting_roles`, `posting_route`, `posting_stops`, `posting_utf8`, `posting_zone`.
 

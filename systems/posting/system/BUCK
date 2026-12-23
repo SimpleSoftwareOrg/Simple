@@ -53,6 +53,7 @@ c_library(
         "//lib/fmt/keybook:keybook",
         "//lib/rt/evdecl:evdecl",
         "//lib/view/declare:declare",
+        "//systems/posting/shared/keys_look:keys_look",
     ],
     visibility = ["PUBLIC"],
 )
