@@ -142,10 +142,12 @@ static void put_title(core_buf_t *into, core_str_t title, size_t most) {
 }
 
 static void put_named(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row, size_t most) {
-    core_str_t title = run_ledger_title(row, run_issues_text(sight->issues));
-    if (title.len == 0u) return;
+    char room[RUN_PUBLISH_TITLE_MAX + 1];
+    core_buf_t title;
+    if (run_ledger_title(row, run_issues_text(sight->issues)).len == 0u || !core_buf_init(&title, room, sizeof room)) return;
+    run_tools_say_title(&title, sight->issues, row);
     run_words_put(into, " ");
-    put_title(into, title, most);
+    put_title(into, core_buf_str(&title), most);
 }
 
 void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {

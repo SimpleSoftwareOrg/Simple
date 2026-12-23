@@ -400,6 +400,14 @@ static void t_a_run_has_the_title_of_its_issue(ctest_t *test) {
     CHECK(test, earlier_says("#567, Ready"));
 }
 
+static void t_a_title_is_cleaned_like_the_published_one(ctest_t *test) {
+    static const char title[] = "One\nTwo\tThree\xE2\x80\xAE.";
+    run_ledger_row *row = look_kit_open(RUN_PHASE_RUNNING);
+    row->title_bytes = sizeof title - 1u;
+    memcpy(row->title, title, sizeof title - 1u);
+    CHECK(test, said(run_screen_say_facts, "Issue #576 One Two Three., 0 tokens"));
+}
+
 static bool unfinished_is(uint8_t outcome, uint8_t cause, const char *phase, const char *line) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
     core_buf_t text;
@@ -461,6 +469,7 @@ CTEST_SUITE("run_words",
             {"a_run_without_a_usable_patch_is_not_ready", t_a_run_without_a_usable_patch_is_not_ready},
             {"fewer_issues_beside_earlier_runs", t_fewer_issues_beside_earlier_runs},
             {"a_run_has_the_title_of_its_issue", t_a_run_has_the_title_of_its_issue},
+            {"a_title_is_cleaned_like_the_published_one", t_a_title_is_cleaned_like_the_published_one},
             {"an_earlier_run_says_a_failed_discard", t_an_earlier_run_says_a_failed_discard},
             {"an_earlier_run_says_why", t_an_earlier_run_says_why},
             {"a_ready_run_says_that_its_agent_did_not_finish", t_a_ready_run_says_that_its_agent_did_not_finish},
