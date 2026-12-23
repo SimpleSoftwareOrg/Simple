@@ -56,8 +56,8 @@ passed for the wrong reason. Code changes only for a cause that was seen, becaus
   spaces. In the title, the labels and every quoted line the characters that show as nothing or turn the reading
   direction are left out (`json_utf8_hidden`).
 - The Done-when list is the section under the line `## Done when`, up to the next line starting with `#`, or the
-  list under the line `Done when:`, up to a blank line after it or a line starting with `#`. Its items are the lines
-  `- [ ] text` and `- text`; the brief writes both as `- [ ] text`. None: `BRIEF_NO_DONE`. Over 6,144 bytes: `BRIEF_BAD_ISSUE`.
+  list under a line of its own, `Done when:`, `**Done when**`, `**Done when:**` or `**Done when**:`, up to a blank line
+  after it or a line starting with `#`. The first of these lines counts. Its items are the lines `- [ ] text` and `- text`; the brief writes both as `- [ ] text`. None: `BRIEF_NO_DONE`. Over 6,144 bytes: `BRIEF_BAD_ISSUE`.
 - Rules over 16,384 bytes: `BRIEF_BAD_RULES`.
 - A follow-up run sets `note` and `note_len` on `brief_input` (`note` NULL and `note_len` 0 means no follow-up run).
   The section `## What to do now` stands between the repository's rules and `## How to work`, with the note quoted
