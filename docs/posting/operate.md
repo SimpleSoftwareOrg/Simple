@@ -267,10 +267,11 @@ The switch holds back everything that has not started: new posts, corrections an
 channel is off stays online until the channel is on again. The answer to `posting_withdraw` says so, `posting_waiting` and `posting_alerts`
 name it (`the message is still online, its deletion waits: the channel is switched off`), and `held=` counts it. If it must go at once,
 delete it by hand and then call `posting_resolve` with the `pub_id` of the row and the outcome `not_online`: both rows go. Once the
-channel is on again it is still asked one time, answers that the message is gone, and nothing more follows. The same rows stand there when a
-channel is stopped, and while a channel wants a pause after too many calls (`the channel asked for a pause`): then Simple deletes the
-message by itself after the pause. A new post that is withdrawn while the channel is off is not sent later either; `held=`
-counts it until the channel is on again, and then it ends as `failed`.
+channel is on again it is still asked one time. It answers that the message is gone, and nothing more follows (on Facebook an alert can come
+once, see below); if the message was still there after all, it is deleted then. The same rows stand there when a channel is stopped, and while
+a channel wants a pause after too many calls (`the channel asked for a pause`): then Simple deletes the message by itself after the pause.
+A new post that is withdrawn while the channel is off is not sent later either; `held=` counts it until the channel is on again, and then it
+ends as `failed`.
 Use this switch to stop a channel, `posting_switch_set` with `"enabled":false`. **Never change a running channel to manual:** approved posts
 then do not go out, a withdrawn message can stay online, and nothing says so. Once the channel is back at the API, what waited can still
 go out by itself, late.
@@ -555,10 +556,16 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
    post begins. If the channel has another destination by now, it says to look at the destination the channel had when the message went
    out, not at the one it has now, and when it was changed.
    When Simple has looked itself, the row in `alerts` says how often and when last: `Simple looked 5 times, last at ..., and could not settle it`.
-2. **Look at the channel itself before you answer. Simple believes your answer.** If you say `online` and the post is not there, it never goes
-   out; after a lost correction the old text stays. If you say `not_online` and it is there, it stays online and nothing names it.
-   Do not count on a later look: on Telegram there is none. Google, Facebook and Instagram are looked at again after `online`, but not
-   after `not_online`. Only a deletion that was still waiting, on a channel that was off, stopped or in a pause, is sent once more.
+2. **Look at the channel itself before you answer. Simple believes your answer.** A wrong answer about a post whose send was lost:
+   - `online`, and it is not there: it never goes out.
+   - `not_online`, and it is there: it stays online, nothing names it, and a new text goes out beside it as a second post.
+   - `send_again`, and it is there: two posts are online, and Simple does not notice.
+
+   After a lost correction, a wrong `online` leaves the old text online, and a wrong `not_online` makes `show` name the old text although
+   the new one is there. Do not count on a later look: on Telegram there is none. Google, Facebook and Instagram are looked at again after
+   `online`, but not after `not_online`. Only a deletion that was still waiting, on a channel that was off, stopped or in a pause, is sent
+   once more.
+
    Then call `resolve` with one `outcome`:
 
 | `outcome` | When | What happens |

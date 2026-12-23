@@ -36,10 +36,8 @@ static bool has_alert(const posting_view_facts *facts, const publications_record
 }
 
 bool posting_facts_is_leaving(const posting_view_facts *facts, const publications_record *rec) {
-    const posts_entry *entry;
     if (posting_facts_held_deletion(facts, rec) == CHANGE_HELD_NOT) return false;
-    entry = posts_find(facts->posts, rec->post_id);
-    return entry != NULL && entry->state == EDITORIAL_POST_WITHDRAWN_STATE && !has_alert(facts, rec);
+    return posts_find(facts->posts, rec->post_id) != NULL && !has_alert(facts, rec);
 }
 
 static bool goes_by_itself(const posting_view_facts *facts, const publications_record *rec) {
@@ -48,6 +46,10 @@ static bool goes_by_itself(const posting_view_facts *facts, const publications_r
 
 static bool asks_for_nothing(const posting_view_facts *facts, const publications_record *rec) {
     return posting_facts_held_deletion(facts, rec) == CHANGE_HELD_PAUSED && goes_by_itself(facts, rec);
+}
+
+bool posting_facts_deletion_needs_person(const posting_view_facts *facts, const publications_record *rec) {
+    return posting_facts_held_deletion(facts, rec) != CHANGE_HELD_NOT && !asks_for_nothing(facts, rec);
 }
 
 static void put_leaving_step(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {

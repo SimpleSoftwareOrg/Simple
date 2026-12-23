@@ -105,6 +105,50 @@ static void t_deleted_by_hand_and_not_told_makes_one_call(ctest_t *test) {
     off_ends(test, 2u);
 }
 
+static void t_a_wrong_answer_does_not_leave_the_message_online(ctest_t *test) {
+    off_open(test);
+    off_withdraw(test);
+    off_resolve_as_named(test);
+    off_lists_are_empty(test);
+    CHECK_EQ_U64(test, walk_online(), 1u);
+    off_switch(test, true);
+    off_act(test, "l");
+    off_ends(test, 2u);
+}
+
+static void off_names_the_old_message(ctest_t *test) {
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, approval_kit_says("reason=the post was withdrawn; the message is still online") && approval_kit_says(OFF_STEP));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    CHECK(test, approval_kit_says("the message is still online, its deletion waits") && approval_kit_says(OFF_STEP));
+    CHECK(test, !approval_kit_says("the old message is deleted first"));
+}
+
+static void t_a_new_text_does_not_hide_the_old_message(ctest_t *test) {
+    off_open(test);
+    off_withdraw(test);
+    off_act(test, "e");
+    off_names_the_old_message(test);
+    off_act(test, "a");
+    off_names_the_old_message(test);
+    CHECK(test, approval_kit_says("state=approved") && approval_kit_says(" action=resolve pub_id="));
+    CHECK(test, !approval_kit_says("do=nothing"));
+    off_resolve_as_named(test);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, !approval_kit_says("the message is still online"));
+}
+
+static void t_a_refused_deletion_is_not_promised_while_off(ctest_t *test) {
+    CHECK(test, walk_play(test, "nlwf"));
+    off_switch(test, false);
+    off_act(test, "w");
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, approval_kit_says("alerts: 1 ") && approval_kit_says(OFF_STEP));
+    CHECK(test, !approval_kit_says("the channel is asked once more"));
+    off_resolve_as_named(test);
+    off_lists_are_empty(test);
+}
+
 static void t_a_correction_of_a_deleted_message_is_no_second_post(ctest_t *test) {
     off_open(test);
     off_act(test, "ea");
@@ -162,6 +206,9 @@ CTEST_SUITE("posting_off_system",
             {"a_withdrawn_message_stays_named_until_it_runs", t_a_withdrawn_message_stays_named_until_the_channel_runs},
             {"deleted_by_hand_and_told_ends_with_one_call", t_deleted_by_hand_and_told_ends_with_one_call},
             {"deleted_by_hand_and_not_told_makes_one_call", t_deleted_by_hand_and_not_told_makes_one_call},
+            {"a_wrong_answer_leaves_no_message_online", t_a_wrong_answer_does_not_leave_the_message_online},
+            {"a_new_text_does_not_hide_the_old_message", t_a_new_text_does_not_hide_the_old_message},
+            {"a_refused_deletion_is_not_promised_while_off", t_a_refused_deletion_is_not_promised_while_off},
             {"a_correction_of_a_deleted_message_is_no_post", t_a_correction_of_a_deleted_message_is_no_second_post},
             {"a_message_deleted_by_hand_ends_with_its_withdrawal", t_a_message_deleted_by_hand_ends_with_its_withdrawal},
             {"a_pause_of_the_channel_is_told", t_a_pause_of_the_channel_is_told},

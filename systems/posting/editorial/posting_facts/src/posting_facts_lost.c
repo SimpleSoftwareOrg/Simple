@@ -306,7 +306,8 @@ static lost_words_step kept_step(const posting_view_facts *facts, const posts_en
         const publications_record *record = publications_at(facts->pubs, index);
         if (!pub_follow_left_of_post(record, entry)) continue;
         if (counts_as_online(facts, record, entry)) return may_change_what_came(facts, entry) ? step : gone_step(facts, record, entry);
-        if (waits_for_the_deletion(facts, record, entry)) step = WAITS;
+        if (!waits_for_the_deletion(facts, record, entry)) continue;
+        step = posting_facts_deletion_needs_person(facts, record) ? gone_step(facts, record, entry) : WAITS;
     }
     return step;
 }
@@ -316,6 +317,7 @@ static lost_words_step deletion_step(const posting_view_facts *facts, const post
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     const publications_record *left = publications_by_id(facts->pubs, record->subject);
     if (entry == NULL || left == NULL || facts->follow == NULL) return (lost_words_step){0};
+    if (posting_facts_deletion_needs_person(facts, left)) return gone_step(facts, left, entry);
     if (pub_follow_deletion_waits(facts->follow, record->subject, record->channel)) return IS_ASKED;
     if (pub_follow_deletion_refused(facts->follow, record->subject, record->channel) ||
         pub_follow_deletion_lost(facts->follow, record->subject, record->channel)) return gone_step(facts, left, entry);
