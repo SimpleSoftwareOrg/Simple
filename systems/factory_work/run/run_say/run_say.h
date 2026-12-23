@@ -7,6 +7,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/fmt/jw/jw.h"
+#include "systems/factory_work/run/disk_words/disk_words.h"
 #include "systems/factory_work/run/run_book/run_book.h"
 #include "systems/factory_work/run/run_book/run_book_issues.h"
 #include "systems/factory_work/run/run_book/run_book_screen.h"
@@ -21,6 +22,7 @@ typedef struct run_screen_sight {
     const run_view *screen;
     const run_ledger_book *ledger;
     const run_issues_book *issues;
+    const disk_words_view *disk;
 } run_screen_sight;
 
 const run_ledger_row *run_screen_row(const run_screen_sight *sight);

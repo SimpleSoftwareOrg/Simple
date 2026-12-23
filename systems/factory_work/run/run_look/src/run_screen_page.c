@@ -81,6 +81,29 @@ static void end_children(run_screen_children *list, const run_screen_sight *sigh
     add(list, "patch_discard", true);
 }
 
+static void disk_children(run_screen_children *list, const run_screen_sight *sight) {
+    disk_page_parts has = run_screen_disk_parts(sight);
+    add(list, "disk_head", true);
+    add(list, "disk_state", true);
+    add(list, "disk_places", has.places);
+    add(list, "disk_note", has.note);
+    add(list, "disk_largest_title", has.folders);
+    add(list, "disk_largest", has.folders);
+    add(list, "disk_garbage", has.watched);
+    add(list, "disk_rows", has.garbage);
+}
+
+static uint8_t tone_of_free(const uiscreens_draw *draw, const run_screen_sight *sight) {
+    core_buf_t words;
+    (void)core_buf_init(&words, (char *)draw->scratch->wire.room, RUN_SCREEN_WORDS_MAX);
+    return run_screen_say_free(&words, sight);
+}
+
+static const char *free_variant(uint8_t tone) {
+    if (tone == DISK_PAGE_TONE_ERROR) return "error";
+    return tone == DISK_PAGE_TONE_WARNING ? "warning" : "default";
+}
+
 static a2ui_view_rc_t put_log(const uiscreens_draw *draw, const run_screen_patch *patch) {
     bool coloured = patch != NULL && patch->what == RUN_SHOW_PATCH;
     a2ui_view_rc_t step_rc = a2ui_view_prop_json(draw->out, draw->scratch, core_str_from_cstr("maxLines"), core_str_from_cstr(patch != NULL ? "0" : "40"));
@@ -92,13 +115,17 @@ static a2ui_view_rc_t put_log(const uiscreens_draw *draw, const run_screen_patch
 
 static void page_children(run_screen_children *list, const run_screen_sight *sight, bool answered) {
     bool idle = run_screen_row(sight) == NULL;
+    if (run_screen_shown_disk(sight)) {
+        add(list, "disk_card", true);
+        return;
+    }
     if (run_screen_shown_patch(sight) != NULL) {
         add(list, "patch_card", true);
         return;
     }
     add(list, "run_other", !idle && run_ledger_second(sight->ledger) != NULL);
     add(list, "run_card", !idle);
-    add(list, "run_title", true);
+    add(list, "run_head", true);
     add(list, "run_form", !run_screen_full(sight));
     add(list, "run_listing", true);
     add(list, "run_lists", !run_screen_full(sight) || run_screen_earlier(sight) > 0u);
@@ -198,18 +225,43 @@ static a2ui_view_rc_t put_children(const uiscreens_draw *draw, const run_screen_
     return put_list(draw, &list);
 }
 
+static a2ui_view_rc_t put_disk(const uiscreens_draw *draw, const run_screen_sight *sight) {
+    run_screen_children list = {.count = 0};
+    disk_children(&list, sight);
+    return put_list(draw, &list);
+}
+
+static a2ui_view_rc_t put_head(const uiscreens_draw *draw, const run_screen_sight *sight) {
+    run_screen_children list = {.count = 0};
+    add(&list, "run_title", true);
+    add(&list, "run_free", tone_of_free(draw, sight) != DISK_PAGE_TONE_NONE);
+    add(&list, "run_disks", true);
+    return put_list(draw, &list);
+}
+
 static a2ui_view_rc_t put_end(const uiscreens_draw *draw, const run_screen_sight *sight) {
     const char *side = run_screen_patch_publish(sight) ? "spaceBetween" : "end";
     a2ui_view_rc_t step_rc = a2ui_view_prop_str(draw->out, draw->scratch, core_str_from_cstr("justify"), core_str_from_cstr(side));
     return step_rc == A2UI_VIEW_OK ? put_children(draw, sight, RUN_SCREEN_LIVE_END) : step_rc;
 }
 
-a2ui_view_rc_t run_screen_put_live(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
+static a2ui_view_rc_t put_tone(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
     const run_ledger_row *row = run_screen_row(sight);
-    if (live == RUN_SCREEN_LIVE_CARD) return put_weight(draw, run_screen_full(sight));
+    if (live == RUN_SCREEN_LIVE_FREE) return put_variant(draw, free_variant(tone_of_free(draw, sight)));
     if (live == RUN_SCREEN_LIVE_TONE) return put_variant(draw, tone_of(row));
     if (live == RUN_SCREEN_LIVE_PUBLISH) return put_variant(draw, publish_variant(sight));
-    if (live == RUN_SCREEN_LIVE_START) return put_variant(draw, run_ledger_can(row, RUN_VERB_PUBLISH) ? "default" : "primary");
+    return put_variant(draw, run_ledger_can(row, RUN_VERB_PUBLISH) ? "default" : "primary");
+}
+
+static bool is_tone(run_screen_live live) {
+    return live == RUN_SCREEN_LIVE_FREE || live == RUN_SCREEN_LIVE_TONE || live == RUN_SCREEN_LIVE_PUBLISH || live == RUN_SCREEN_LIVE_START;
+}
+
+a2ui_view_rc_t run_screen_put_live(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
+    if (is_tone(live)) return put_tone(draw, sight, live);
+    if (live == RUN_SCREEN_LIVE_CARD) return put_weight(draw, run_screen_full(sight));
+    if (live == RUN_SCREEN_LIVE_HEAD) return put_head(draw, sight);
+    if (live == RUN_SCREEN_LIVE_DISK) return put_disk(draw, sight);
     if (live == RUN_SCREEN_LIVE_END) return put_end(draw, sight);
     if (live == RUN_SCREEN_LIVE_LOG) return put_log(draw, run_screen_shown_patch(sight));
     return put_children(draw, sight, live);

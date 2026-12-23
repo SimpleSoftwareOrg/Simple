@@ -200,7 +200,8 @@ the publisher read in a step's output: the commit of the branch, the number of t
 step when the commit's own diff equals the scanned patch (step 11).
 
 `run.show.asked {run_id, part, what}` is a press on the run screen: `what` 2 asks for a part of the run's patch, counted from 0; 1 goes
-back to the log. `run.show.read {run_id, conn, part, bytes, hash, source, what}` is the second step, again because a handler may open
+back to the log, 3 asks for the agent's words, 4 opens the disk page (`run_id` and `part` are 0: that page belongs to no run, and
+nothing is read for it). `run.show.read {run_id, conn, part, bytes, hash, source, what}` is the second step, again because a handler may open
 only a blob whose hash its own record names: `hash` and `bytes` are those of the run's ledger row, which are also the ones a publish
 sends. `source` says who reads and answers: 1 `run.screen`, 2 `run.tools` for the call on `conn`. `run.show.part {run_id, hash, bytes,
 part, parts, rows, marked, text_bytes, lines, status, what}` carries the rows for the screen (`../patch_page`); `marked` and `lines` say

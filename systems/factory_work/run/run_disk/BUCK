@@ -10,6 +10,7 @@ c_library(
         "src/run_disk_on.c",
         "src/run_disk_send.c",
         "src/run_disk_table.c",
+        "src/run_disk_view.c",
     ],
     headers = [
         "run_disk.h",
@@ -32,6 +33,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/disk_book:disk_book",
+        "//systems/factory_work/run/disk_words:disk_words",
     ],
     visibility = ["PUBLIC"],
 )

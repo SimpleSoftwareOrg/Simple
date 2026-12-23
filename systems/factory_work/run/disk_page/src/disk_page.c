@@ -286,6 +286,10 @@ static void dpage_put_largest(dpage_ctx *ctx) {
     json_w_end_array(ctx->writer);
 }
 
+static bool dpage_is_unread(const dpage_ctx *ctx) {
+    return ctx->unread_total > 0u && !ctx->has_read;
+}
+
 static void dpage_put_on(dpage_ctx *ctx) {
     static const char note_text[] = "No folder has a size yet. They are read one at a time, and wait while the disk is busy.";
     core_str_t note;
@@ -295,13 +299,25 @@ static void dpage_put_on(dpage_ctx *ctx) {
     disk_words_put_watch(ctx->words, ctx->view);
     dpage_put_words(ctx, "state");
     dpage_put_places(ctx);
-    note = (ctx->unread_total > 0u && !ctx->has_read) ? core_str_from_cstr(note_text) : (core_str_t){"", 0u};
+    note = dpage_is_unread(ctx) ? core_str_from_cstr(note_text) : (core_str_t){"", 0u};
     dpage_put_str(ctx, "note", note);
     dpage_put_largest(ctx);
     dpage_garbage_head_text(ctx->words, &ctx->garbage);
     dpage_put_words(ctx, "garbage");
     dpage_put_garbage_rows(ctx);
     json_w_end_object(ctx->writer);
+}
+
+disk_page_parts disk_page_has(const disk_words_view *view) {
+    dpage_ctx ctx = {.view = view};
+    disk_page_parts has = {.watched = view != NULL && view->book != NULL && view->watch == RUN_DISK_WATCH_ON};
+    if (!has.watched) return has;
+    dpage_scan(&ctx);
+    for (uint8_t root = 0u; root < DISK_BOOK_ROOTS; root++) has.places = has.places || disk_words_root_active(view->book, root);
+    has.note = dpage_is_unread(&ctx);
+    has.folders = ctx.has_read;
+    has.garbage = ctx.garbage.count > 0u;
+    return has;
 }
 
 void disk_page_put(json_writer_t *writer, const disk_words_view *view, core_buf_t *words) {

@@ -66,7 +66,7 @@ static void t_the_card_names_the_same_hash(ctest_t *test) {
     look_kit_patch(0, 1)->open = 0;
     CHECK(test, shows("\"result\":\"3 files, +120 -4, patch 1a1a1a1a check passed, without a report\""));
     CHECK(test, has("\"path\":\"/can/patch\",\"value\":true") && has("\"patch\":{}"));
-    CHECK(test, has("\"maxLines\":40,\"followTail\":true,\"diff\":false") && !has("[\"patch_card\"]") && has("\"run_title\","));
+    CHECK(test, has("\"maxLines\":40,\"followTail\":true,\"diff\":false") && !has("[\"patch_card\"]") && has("\"run_head\","));
 }
 
 static void t_a_run_without_a_stored_patch_has_none_to_show(ctest_t *test) {
