@@ -1,4 +1,5 @@
 #include "systems/factory_work/run/disk_page/disk_page.h"
+#include "systems/factory_work/run/disk_words/disk_words_lines.h"
 
 static uint8_t dpage_level_rank(uint8_t level) {
     if (level == RUN_DISK_BELOW) return 2u;
@@ -25,7 +26,7 @@ static const disk_book_root *dpage_find_nearest(const disk_book *book) {
     const disk_book_root *best = NULL;
     for (uint8_t root = 0u; root < DISK_BOOK_ROOTS; root++) {
         const disk_book_root *cand = &book->roots[root];
-        if (cand->state == RUN_DISK_STATE_GONE || cand->state == RUN_DISK_STATE_UNREADABLE) continue;
+        if (!disk_words_root_active(book, root) || cand->state == RUN_DISK_STATE_UNREADABLE) continue;
         if (best == NULL || dpage_place_nearer(cand, best)) best = cand;
     }
     return best;

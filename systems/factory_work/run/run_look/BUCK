@@ -4,6 +4,7 @@ c_library(
     name = "run_look",
     srcs = [
         "src/run_screen_data.c",
+        "src/run_screen_disk.c",
         "src/run_screen_earlier.c",
         "src/run_screen_other.c",
         "src/run_screen_page.c",
@@ -17,6 +18,7 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/jw:jw",
+        "//systems/factory_work/run/disk_page:disk_page",
         "//systems/factory_work/run/run_tools_text:run_tools_text",
     ],
     exported_deps = [

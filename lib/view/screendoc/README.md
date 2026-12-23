@@ -1,0 +1,80 @@
+# `screendoc`: may this document be a screen?
+
+A pure module. It reads one A2UI v1.0 document (a surface with its components and our extension `simple_screen`) and says whether it may
+be drawn as a screen. It knows no system: the reads with their columns, the presses and the closed reads come in as `screendoc_rules`.
+
+- `screendoc_check(doc, input, reasons)` gives true, or false with one to eight sentences in `reasons`, one a line. Each names the place and
+  says what to write instead. Words of the document come back in them only as printable ASCII.
+- `screendoc_rules_sound(rules)` is for the test of the caller's tables.
+- `input->arena` needs `SCREENDOC_ARENA_BYTES`; `doc` points into it. `reasons` needs `SCREENDOC_REASONS_BYTES`.
+
+## What is refused
+
+Everything not named by the table of parts, at every level. Beside that: a setting such as a variant, an icon or a weight bound to data; a
+picture that is not a picture column; a path of the top inside a row (it would be drawn once for each row); a press whose values are not the
+columns of the same names, or are not identities or switches; a part with no place or two; written addresses, telephone numbers and marks
+nobody sees; more than two empty lines in a row or 12 lines in one text; more than the limits in `screendoc.h`.
+
+- **Marks nobody sees** are those of `json_utf8_hidden`, and signs without a shape of their own: U+2800, private letters, rings around
+  letters. U+200D passes only between two emoji, U+FE0F only right after one.
+- **Addresses and telephone numbers** are looked for after folding: letters, digits, dots and dashes of other alphabets become the plain
+  ones they look like. `evil.com`, `клуб.бг` and `name@evil.de` are addresses. A date (`31/12/2026`, `2026-12-31`) never counts as digits of
+  a telephone number. The lists are not complete and cannot be: `evil dot com` passes.
+- **A button** holds a Text with something to read or an Icon, and no other button. `screendoc_press.word` names what the action does, such
+  as "Approve". A button of this action needs a Text that says only this word, or shows the column `says` of the button's own row, where the
+  server writes it. The author's own words can stand beside it.
+- **A button in rows** needs rows that keep their press: they, and every row around them, have a column `id` (`rows_table_ids`). The lists `none` and
+  `may` need none: `none` has only the column `text` and `may` has no columns, so a button there can take nothing from a row. It can only open a
+  screen by its written name, which is the same for every row. A `TextField` or a `DataGrid` is not in the table of parts; whoever adds one extends `screendoc_buttons`
+  first: a field needs the same `id`, a grid a `rowKey` bound to it.
+- **What a press sends** is identities and switches of its own row, never the number of a row. An action with a `word` changes something for good, so
+  `screendoc_press.shown` names the taken column with the state, such as a hash of the content, and the server refuses when the thing has another
+  state by then. `screendoc_rules_sound` is false without it, and for an action that names a screen with it. **That alone does not prove what the
+  person saw:** the value is read when the finger lifts. It does so only together with an `id` that changes with the state (see `rows`).
+
+Written words can still say something wrong, and the `label` for screen readers can differ from the text. That is acceptable only because
+the server asks on a page of its own before anything happens. An application must not start an action from a screen without that page.
+The lists above lean on it too: endings such as `evil.top` or `evil.fr` are not in them and pass. **Whoever wants to remove the question page or
+let an action skip it must first replace this check:** without the page a sentence on a screen is all a person has to go by.
+
+"Close to it" names only what differs in one letter of four, or holds the word that was written. It looks through all reads and presses of
+the rules, so the caller passes only those this person may use.
+
+## Three counts
+
+They take the checked document and a `screendoc_feed`: the data as the page will get it, `{"source":{"rows":[],"none":[],"may":[]}}`, and how
+many rows of each source are used. So the caller can shorten a list until the page fits, without parsing again.
+A count looks at each drawn part at most four times, however wide its Row is (`walk.looked`; `screendoc_count_test`).
+
+| Function | Counts | Limit |
+|---|---|---|
+| `screendoc_drawn` | parts the renderer draws, rows times parts | `SCREENDOC_DRAWN_MAX` |
+| `screendoc_stored` | bytes in the renderer's store of words: a word twice, on a button three times | `SCREENDOC_STORED_MAX` |
+| `screendoc_found` | the rows of one read that a person really finds, one bit a row | |
+
+A row is found when its telling column (`says`) stands there as plain Text, word for word and with no other label for screen readers, in an
+open place and not too far down.
+
+- **Open place:** on the way from `root` to the Text stand only Columns, at most two Cards, and at most one Row. This Row has its ids
+  written, and beside the way it holds nothing, or one Icon without a weight. Everything else can squeeze the row, push it aside or cover it.
+- **Not too far down:** at most 24 lines below the top or below the row found before it. A picture counts as 8 lines, a part without words
+  as one, 40 letters as a line. In a Row the line is shorter: each part has its share by weight.
+
+A wrong "not found" costs one more line of the page around the screen. A wrong "found" hides an alert. So in doubt it is not found.
+
+With `feed == NULL` the counts take no data: no rows, and each `may` list drawn once.
+
+## The table of parts
+
+`src/screendoc_parts_table.c` is written by `tools/screenparts` from the schemas at the renderer's pin. Do not edit it.
+
+## Tests
+
+| File | What |
+|---|---|
+| `screendoc_documents_test` | four whole screens pass, wrong ones are refused with the exact sentence |
+| `screendoc_refusals_test` | values, settings, paths, places, written words |
+| `screendoc_count_test` | the three counts |
+| `screendoc_hidden_test` | ways to hide an alert: weight, width, cards, icons, long text; no setting for a colour, no part that covers |
+| `screendoc_limits_test` | each limit at its edge, the arena, unsound rules |
+| `screendoc_fuzz` | edits of the four screens, or raw bytes; a document that passes also goes through the counts |

@@ -5,11 +5,14 @@
 
 #include "ctest/ctest.h"
 #include "lib/base/core/buf.h"
+#include "systems/factory_work/run/disk_rules/disk_rules.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
 enum { OUT_BYTES = 65536, NAMES_MOST = 64, NAME_BYTES = 64, MARK_BYTES = 64, OLDEST_RUN = 990, OLDER_RUN = 995 };
 
-enum { PLAIN_BUTTONS = 10, ISSUES = 2, EARLIER = 2, EARLIER_BUTTONS = 3, RUNS = 9, LISTS = 5, FILES_LISTED = 3 };
+enum { PLAIN_BUTTONS = 11, ISSUES = 2, EARLIER = 2, EARLIER_BUTTONS = 3, RUNS = 9, LISTS = 5, FILES_LISTED = 3 };
+
+enum { FOLDERS = 9, DISK_LISTS = 3, GARBAGE_LISTED = 7 };
 
 static a2ui_view_comp_t comps[RUN_SCREEN_COMPS];
 static a2ui_view_prop_t props[RUN_SCREEN_PROPS];
@@ -98,7 +101,7 @@ static void add_button(const char *node_id, const char *child) {
     bool named = strncmp(rest, given, sizeof given - 1u) == 0;
     copy_until(label, child, "\"");
     copy_until(pattern, named ? rest + sizeof given - 1u : label_text(label), "\"");
-    if (strncmp(node_id, "patch_", strlen("patch_")) == 0) return;
+    if (strncmp(node_id, "patch_", strlen("patch_")) == 0 || strncmp(node_id, "disk_", strlen("disk_")) == 0) return;
     if (strncmp(node_id, "issue_", strlen("issue_")) == 0) add_issues(pattern);
     else if (strncmp(node_id, earlier, sizeof earlier - 1u) == 0) add_rows(pattern, list);
     else if (strncmp(node_id, "other_", strlen("other_")) == 0) add_rows("Stop run ${id}", "stop");
@@ -153,7 +156,7 @@ static void t_a_button_in_a_row_says_its_number(ctest_t *test) {
 
 static void t_the_buttons_of_the_card_keep_plain_names(ctest_t *test) {
     static const char *const want[] = {"Start", "Reload issues", "Stop", "Publish\xE2\x80\xA6", "Discard", "Discard\xE2\x80\xA6",
-                                       "Retry", "Patch", "Agent says"};
+                                       "Retry", "Patch", "Agent says", "Disks"};
     open_three_of_one_issue();
     CHECK(test, emit_page());
     read_names();
@@ -178,6 +181,20 @@ static core_str_t value_of(core_str_t path) {
         if (core_str_eq(surface.mem.data[index].path, path)) return surface.mem.data[index].json;
     }
     return (core_str_t){NULL, 0};
+}
+
+static core_str_t value_in_disk(core_str_t name) {
+    core_str_t json = value_of(core_str_from_cstr("/disk"));
+    size_t place = core_str_find(json, name);
+    if (place == CORE_NPOS) return core_str_from_cstr("[]");
+    json = (core_str_t){json.ptr + place + name.len + 2u, json.len - place - name.len - 2u};
+    return (core_str_t){json.ptr, core_str_find(json, core_str_from_cstr("]")) + 1u};
+}
+
+static core_str_t list_at(core_str_t path) {
+    size_t head = strlen("/disk/");
+    if (!core_str_starts_with(path, core_str_from_cstr("/disk/"))) return value_of(path);
+    return value_in_disk((core_str_t){path.ptr + head, path.len - head});
 }
 
 static bool ids_differ(uint32_t count) {
@@ -215,7 +232,7 @@ static uint32_t check_lists(ctest_t *test) {
         uint32_t items = 0;
         if (!core_str_starts_with(json, core_str_from_cstr(bound))) continue;
         core_str_t path = {json.ptr + sizeof bound - 2u, strcspn(json.ptr + sizeof bound - 2u, "\"")};
-        CHECK(test, value_of(path).len >= 2u && has_ids(value_of(path), &items));
+        CHECK(test, list_at(path).len >= 2u && has_ids(list_at(path), &items));
         filled += items > 0u ? 1u : 0u;
     }
     return filled;
@@ -242,7 +259,21 @@ static void t_every_item_of_every_list_has_an_id_of_its_own(ctest_t *test) {
     CHECK_EQ_U64(test, check_lists(test), LISTS);
 }
 
+static void t_every_row_of_the_disk_page_has_one_too(ctest_t *test) {
+    uint32_t items = 0;
+    (void)look_kit_open(RUN_PHASE_FREE);
+    look_kit_place(0, LOOK_KIT_GIB, RUN_DISK_BELOW);
+    look_kit_place(1, LOOK_KIT_GIB, RUN_DISK_BELOW);
+    for (uint32_t place = 0; place < FOLDERS; place++) look_kit_folder(place, DISK_LABEL_GARBAGE, LOOK_KIT_SECOND);
+    look_kit_open_disks();
+    CHECK(test, emit_page());
+    CHECK_EQ_U64(test, check_lists(test), DISK_LISTS);
+    CHECK(test, has_ids(list_at(core_str_from_cstr("/disk/rows")), &items));
+    CHECK_EQ_U64(test, items, GARBAGE_LISTED);
+}
+
 CTEST_SUITE("run_names",
+            {"every_row_of_the_disk_page_has_one_too", t_every_row_of_the_disk_page_has_one_too},
             {"every_button_has_a_name_of_its_own", t_every_button_has_a_name_of_its_own},
             {"a_button_in_a_row_says_its_number", t_a_button_in_a_row_says_its_number},
             {"the_buttons_of_the_card_keep_plain_names", t_the_buttons_of_the_card_keep_plain_names},

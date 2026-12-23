@@ -8,7 +8,7 @@
 #include "systems/factory_work/run/run_screen/tests/look_golden.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { OUT_BYTES = 65536, SHORT_STATE = 7, DATA_MOST = 32768, SHARE_MOST = 4051, FILE_IDS = 84, PATH_FILL = 240, ROWS_FULL = 8, FIRST_ISSUE = 99999900 };
+enum { OUT_BYTES = 65536, SHORT_STATE = 7, DATA_MOST = 32768, SHARE_MOST = 4071, FILE_IDS = 84, PATH_FILL = 240, ROWS_FULL = 8, FIRST_ISSUE = 99999900 };
 
 enum { OLDER_RUN = 990 };
 
@@ -25,7 +25,7 @@ static const char IDLE_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,"
     "\"stopping\":false,\"asking\":false,\"run\":\"\",\"phase\":\"\",\"time\":\"\",\"facts\":\"\",\"why\":\"\",\"answer\":\"\""
     ",\"listing\":\"No run yet: choose an issue and press Start. Open issues: 0 listed.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":["
-    "],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"card\":[],\"patch\":{}}}}\n"
+    "],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"card\":[],\"patch\":{},\"free\":\"\",\"disk\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
@@ -37,7 +37,7 @@ static const char PREPARING_DATA[] =
     "stopping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Preparing\",\"time\":\"0 s\",\"facts\":\"Issue #576 README: name the licence,"
     " 0 tokens\",\"why\":\"\",\"answer\":\"\",\"listing\":\"One run is at work. The form and the open issues come back here wh"
     "en it has ended.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"card\":[{\"id\":"
-    "\"1000\"}],\"patch\":{}}}}\n"
+    "\"1000\"}],\"patch\":{},\"free\":\"\",\"disk\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
@@ -49,7 +49,7 @@ static const char RUNNING_DATA[] =
     "stopping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Running\",\"time\":\"0 s\",\"facts\":\"Issue #576 README: name the licence, 0"
     " tokens\",\"why\":\"\",\"answer\":\"Start was refused: another run is going.\",\"listing\":\"One run is at work. The form"
     " and the open issues come back here when it has ended.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"other\":["
-    "],\"stop\":\"Stop\",\"card\":[{\"id\":\"1000\"}],\"patch\":{}}}}\n"
+    "],\"stop\":\"Stop\",\"card\":[{\"id\":\"1000\"}],\"patch\":{},\"free\":\"\",\"disk\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
@@ -62,7 +62,7 @@ static const char READY_DATA[] =
     "s\",\"why\":\"\",\"answer\":\"\",\"listing\":\"Open issues: 2 listed.\",\"issues\":[{\"id\":\"576\",\"t\":\"README: name the licence\"},{\"id\":\""
     "577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, patch check passed, with a report\",\"pull\":\"\",\"files\":[{\"id\":\"1\",\"t"
     "\":\"M +100 -2 README.md\"},{\"id\":\"2\",\"t\":\"A +20 -2 docs/b.md\"},{\"id\":\"more\",\"t\":\"(1 more)\"}],\"earlier\":[],\"other\":[],\"stop\""
-    ":\"Stop\",\"card\":[{\"id\":\"1000\"}],\"patch\":{}}}}\n"
+    ":\"Stop\",\"card\":[{\"id\":\"1000\"}],\"patch\":{},\"free\":\"\",\"disk\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":true}}\n"
@@ -76,7 +76,7 @@ static const char REFUSED_DATA[] =
     " run.\",\"answer\":\"\",\"listing\":\"Open issues: 2 listed.\",\"issues\":[{\"id\":\"576\",\"t\":\"README: name the licence\"},{\"id\":\"577\",\"t"
     "\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, patch check failed, with a report\",\"pull\":\"\",\"files\":[{\"id\":\"1\",\"t\":\"M +10"
     "0 -2 README.md\"},{\"id\":\"2\",\"t\":\"A +20 -2 docs/b.md\"},{\"id\":\"more\",\"t\":\"(1 more)\"}],\"earlier\":[],\"other\":[],\"stop\":\"Stop\","
-    "\"card\":[{\"id\":\"1000\"}],\"patch\":{}}}}\n"
+    "\"card\":[{\"id\":\"1000\"}],\"patch\":{},\"free\":\"\",\"disk\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":true}}\n"
@@ -90,7 +90,7 @@ static const char PUBLISHED_DATA[] =
     "\",\"listing\":\"Open issues: 2 listed.\",\"issues\":[{\"id\":\"576\",\"t\":\"README: name the licence\"},{\"id\":\"577\",\"t\":\"Say \\\"hello\\"
     "\"\"}],\"result\":\"3 files, +120 -4, patch check passed, with a report\",\"pull\":\"Pull request #812 open, 28 of 31 checks passed: https://githu"
     "b.com/SimpleSoftwareOrg/jui/pull/812\",\"files\":[{\"id\":\"1\",\"t\":\"M +100 -2 README.md\"},{\"id\":\"2\",\"t\":\"A +20 -2 docs/b.md\"},{\"id\""
-    ":\"more\",\"t\":\"(1 more)\"}],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"card\":[{\"id\":\"1000\"}],\"patch\":{}}}}\n"
+    ":\"more\",\"t\":\"(1 more)\"}],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"card\":[{\"id\":\"1000\"}],\"patch\":{},\"free\":\"\",\"disk\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":true}}\n"
@@ -167,7 +167,7 @@ static run_ledger_row *open_result(uint8_t phase) {
 }
 
 static void components_are_pinned(ctest_t *test) {
-    static const char *const parts[] = {look_golden_first, look_golden_second, look_golden_third};
+    static const char *const parts[] = {look_golden_first, look_golden_second, look_golden_third, look_golden_fourth};
     const char *place = strstr(out_room, PARTS);
     CHECK_EQ_MEM(test, out_room, strlen(look_golden_open), look_golden_open, strlen(look_golden_open));
     CHECK(test, place != NULL && place == out_room + strlen(look_golden_open) + strlen(data_text()));
@@ -217,7 +217,7 @@ static void t_an_ended_run_is_pinned(ctest_t *test) {
 static void t_the_page_follows_the_run(ctest_t *test) {
     (void)open_run(RUN_PHASE_RUNNING);
     CHECK(test, emits(&look_kit_sight));
-    CHECK(test, has("[\"run_card\",\"run_title\",\"run_listing\"]"));
+    CHECK(test, has("[\"run_card\",\"run_head\",\"run_listing\"]"));
     CHECK(test, has("[\"run_status\",\"run_buttons\",\"run_body\"]") && has("\"children\":[\"run_stop\"]") && has("\"child\":\"run_run\",\"weight\":4"));
     CHECK(test, has("\"children\":[\"run_log_area\"]}"));
     look_kit_view.verb = RUN_VERB_START;
@@ -228,7 +228,7 @@ static void t_the_page_follows_the_run(ctest_t *test) {
 static void t_a_published_run_fills_the_page(ctest_t *test) {
     open_result(RUN_PHASE_PUBLISHED)->pull = PULL;
     CHECK(test, emits(&look_kit_sight));
-    CHECK(test, has("[\"run_card\",\"run_title\","));
+    CHECK(test, has("[\"run_card\",\"run_head\","));
     CHECK(test, has("[\"run_status\",\"run_buttons\",\"run_result\",\"run_pull\",\"run_why\",\"run_body\"]"));
     CHECK(test, has("[\"run_log_area\",\"run_side\"]") && has("\"child\":\"run_run\",\"weight\":2"));
 }
@@ -306,7 +306,7 @@ static void t_earlier_runs_have_only_the_buttons_that_make_sense(ctest_t *test) 
 static void t_no_retry_is_offered_while_a_run_is_live(ctest_t *test) {
     (void)open_two(RUN_PHASE_READY, RUN_PHASE_RUNNING);
     CHECK(test, emits(&look_kit_sight));
-    CHECK(test, has("[\"run_card\",\"run_title\",") && has("\"children\":[\"run_earlier\"]"));
+    CHECK(test, has("[\"run_card\",\"run_head\",") && has("\"children\":[\"run_earlier\"]"));
     CHECK(test, has("\"publish\":[{\"id\":\"990\"}],\"discard\":[],\"retry\":[]}]"));
 }
 

@@ -11,6 +11,7 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/fmt/jw:jw",
+        "//systems/factory_work/run/disk_words:disk_words",
         "//systems/factory_work/run/run_book:run_book",
         "//systems/factory_work/run/run_words:run_words",
     ],

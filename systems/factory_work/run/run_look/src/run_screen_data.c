@@ -236,6 +236,17 @@ static a2ui_view_rc_t data_patch(const uiscreens_draw *draw, const run_screen_si
     return json_close(draw, "/patch", &json);
 }
 
+static a2ui_view_rc_t data_disk(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
+    core_buf_t json;
+    a2ui_view_rc_t step_rc;
+    core_buf_truncate(words, 0);
+    (void)run_screen_say_free(words, sight);
+    step_rc = put_words(draw, "/free", words);
+    if (step_rc != A2UI_VIEW_OK) return step_rc;
+    run_screen_put_disk(json_open(draw, &json), sight, words);
+    return json_close(draw, "/disk", &json);
+}
+
 static a2ui_view_rc_t data_form(const uiscreens_draw *draw) {
     a2ui_view_rc_t step_rc = put_empty(draw, "/issue");
     if (step_rc == A2UI_VIEW_OK) step_rc = put_empty(draw, "/minutes");
@@ -244,7 +255,8 @@ static a2ui_view_rc_t data_form(const uiscreens_draw *draw) {
 }
 
 a2ui_view_rc_t run_screen_data(const uiscreens_draw *draw, const run_screen_sight *sight) {
-    static const run_screen_part parts[] = {data_status, data_run, data_issues, data_result, data_files, data_earlier, data_other, data_card, data_patch};
+    static const run_screen_part parts[] = {data_status, data_run, data_issues, data_result, data_files,
+                                            data_earlier, data_other, data_card, data_patch, data_disk};
     core_buf_t words;
     a2ui_view_rc_t step_rc = data_form(draw);
     (void)core_buf_init(&words, (char *)draw->scratch->wire.room + RUN_SCREEN_JSON_MAX, RUN_SCREEN_WORDS_MAX);

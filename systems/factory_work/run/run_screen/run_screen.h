@@ -17,6 +17,7 @@
 enum {
     RUN_SCREEN_ASK_S = 1,
     RUN_SCREEN_BEAT_S = 10,
+    RUN_SCREEN_DISK_S = 60,
     RUN_SCREEN_LOOK_US = 1000000
 };
 
@@ -34,6 +35,7 @@ typedef struct run_screen_state {
 extern const ev_module run_screen_module;
 extern const clockwake_probe run_screen_clock_probe;
 
+clockwake_need run_screen_disk_need(const run_view *screen);
 bool run_screen_beats(const run_ledger_book *ledger);
 uint64_t run_screen_total(const run_view *screen, const run_output_index *outputs);
 uint64_t run_screen_ask_from(const run_view *screen, uint64_t total);

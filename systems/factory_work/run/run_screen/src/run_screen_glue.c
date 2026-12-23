@@ -131,6 +131,7 @@ static const ev_emit run_screen_boot_emits[] = {
 static const ev_emit run_screen_show_asked_emits[] = {
     {.kind = RUN_SHOW_READ, .most = 1, .entry = &run_show_read_entry},
     {.kind = RUN_SAID_READ, .most = 1, .entry = &run_said_read_entry},
+    {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit run_screen_show_read_emits[] = {

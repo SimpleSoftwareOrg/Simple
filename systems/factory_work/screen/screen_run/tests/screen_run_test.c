@@ -146,6 +146,12 @@ static bool shows(const char *name, const char *surface, const char *context, co
     return memcmp(&asked, want, sizeof asked) == 0;
 }
 
+static void t_a_press_opens_the_disk_page(ctest_t *test) {
+    run_show_asked want = {.what = RUN_SHOW_DISK};
+    CHECK(test, shows("disks", "run", "{}", &want) && shows("disks", "run", "{\"run\":715,\"part\":2}", &want));
+    CHECK(test, !shows("disks", "runs", "{}", &want));
+}
+
 static void t_a_press_opens_a_part_of_the_patch(ctest_t *test) {
     run_show_asked want = {.run_id = 715, .part = 2, .what = RUN_SHOW_PATCH};
     CHECK(test, shows("patch", "run", "{\"run\":\"715\",\"part\":\"2\"}", &want));
@@ -189,5 +195,6 @@ CTEST_SUITE("screen_run",
             {"an_empty_limit_is_not_given", t_an_empty_limit_is_not_given},
             {"a_wrong_limit_is_given_and_never_a_default", t_a_wrong_limit_is_given_and_never_a_default},
             {"a_press_carries_the_run_it_was_drawn_for", t_a_press_carries_the_run_it_was_drawn_for},
+            {"a_press_opens_the_disk_page", t_a_press_opens_the_disk_page},
             {"a_press_opens_a_part_of_the_patch", t_a_press_opens_a_part_of_the_patch},
             {"the_module_emits_the_ask", t_the_module_emits_the_ask})
