@@ -1,4 +1,6 @@
-"""far_side.py CERTIFICATE LOG: stands for the real servers on 127.0.0.1:9443 and writes every request it gets, byte for byte, as one JSON line."""
+"""far_side.py CERTIFICATE LOG: stands for the real servers on 127.0.0.1:9443 and writes every request it gets, byte for byte, as one JSON line.
+
+It offers HTTP/2 first, as the real ones do, and speaks only HTTP/1.1."""
 
 import json
 import socketserver
@@ -45,7 +47,7 @@ class One(socketserver.BaseRequestHandler):
 
     def answer(self, text, head, body):
         with open(sys.argv[2], "a", encoding="utf-8") as log:
-            log.write(json.dumps({"name": self.server.greeting, "head": head.decode("latin-1"), "body": body[:200].decode("latin-1"), "size": len(body)}) + "\n")
+            log.write(json.dumps({"name": self.server.greeting, "speaks": self.request.selected_alpn_protocol(), "head": head.decode("latin-1"), "body": body[:200].decode("latin-1"), "size": len(body)}) + "\n")
         self.request.sendall(text)
 
 
@@ -63,6 +65,7 @@ class Server(socketserver.ThreadingTCPServer):
     def finish_request(self, request, client_address):
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(sys.argv[1])
+        context.set_alpn_protocols(["h2", "http/1.1"])
         context.sni_callback = lambda _, name, __: setattr(self, "greeting", name)
         try:
             super().finish_request(context.wrap_socket(request, server_side=True), client_address)
