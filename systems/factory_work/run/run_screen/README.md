@@ -57,7 +57,7 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | The run: its state as a coloured heading, its time, issue with its title (at most 80 bytes; 40 in "Earlier runs") and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
 | A second run at work (the run that works and is not the card's): one row above the card, in a Column so that no scroll bar lies over its button, with its state, time and its own Stop, "Stop run N"; its log is not shown. The row stays, without its Stop, until a new run is the card's, so the card does not move under the pointer. While both work the card's button says "Stop run N" too | `/other`: `{"id", "t", "stop": [{"id"}]}`, `/stop` |
-| Stop, Publish, Patch, Agent says, Retry, Discard: only those that can be pressed now, and no row without one | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
+| Stop, Publish, Patch, Agent says, Retry, Discard: only those that can be pressed now (and a grey Stop, see Buttons), and no row without one | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
 | Earlier runs: 5 of the runs other than the newest, first those that can be published, then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
 | Patch, on the card | `/can/patch` |
 | Agent says, on the card | `/can/said` |
@@ -106,9 +106,12 @@ not checked by the factory, and has no Publish; "Patch" goes back. The parts of 
 says in one line what the agent left (`run_tools_say_said`) and, while a publish is possible or runs, that its claimed checks go public.
 
 **Buttons.** A button that cannot work is not there. If Publish is missing for a reason a person can act on, `/why` says it, or on the patch
-page the facts ("Publish needs all") or the note. Discard is the last one, so a second press on the place of a button that has gone does not
-hit it. On a page of several parts "Previous part" and "Next part" stay, also at the ends, and come first: whoever pages through does not find
-another button under the pointer.
+page the facts ("Publish needs all") or the note. Retry, Discard and the patch page's Publish act at once, so none of them comes to the place
+of another button: Discard is the last one of the card, and when Retry or Discard would be the first one (a run that ended without a patch
+and without words), a grey Stop stands before it. On a page of several parts "Previous part" and "Next part" stay, also at the ends, and come
+first; Publish comes last, after Close, where nothing was before. The keyboard follows the same rule: the focus of a button that turns grey
+goes to the next button, from "Next part" on the last part to "Agent says" or Close; the focus of a button that goes away is gone, and Enter
+does nothing. So the grey Stop is a button of its own (`run_stopped`), or the focus would go from Stop to Retry.
 
 **Earlier runs.** A row has only the buttons that make sense for its run (`run_ledger_can`; no Retry while no further run may start). JUI has no
 property that hides a component, so each button comes from a template over an array of one run or none. A run that failed, or

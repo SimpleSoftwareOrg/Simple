@@ -68,10 +68,10 @@ static void part_children(run_screen_children *list, const run_screen_sight *sig
     const run_ledger_row *row = patch == NULL ? NULL : run_ledger_find(sight->ledger, patch->run_id);
     add(list, "patch_back", many);
     add(list, "patch_next", many);
-    add(list, "patch_publish", run_screen_patch_publish(sight));
     add(list, "patch_show", said && run_ledger_has_patch(row));
     add(list, "patch_said", !said && run_ledger_has_words(row));
     add(list, "patch_close", true);
+    add(list, "patch_publish", run_screen_patch_publish(sight));
 }
 
 static a2ui_view_rc_t put_log(const uiscreens_draw *draw, bool patch) {
@@ -100,9 +100,16 @@ static void lists_children(run_screen_children *list, const run_screen_sight *si
     add(list, "run_earlier", run_screen_earlier(sight) > 0u);
 }
 
+static bool is_first_at_once(const run_screen_sight *sight, const run_ledger_row *row) {
+    if (run_screen_can(sight, RUN_VERB_PUBLISH) || run_ledger_has_patch(row) || run_ledger_has_words(row)) return false;
+    return run_screen_can(sight, RUN_VERB_RETRY) || run_screen_can(sight, RUN_VERB_DISCARD);
+}
+
 static void button_children(run_screen_children *list, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
-    add(list, "run_stop", run_screen_can(sight, RUN_VERB_STOP) || run_screen_stopping(sight));
+    bool stops = run_screen_can(sight, RUN_VERB_STOP) || run_screen_stopping(sight);
+    add(list, "run_stop", stops);
+    add(list, "run_stopped", !stops && is_first_at_once(sight, row));
     add(list, "run_publish", run_screen_can(sight, RUN_VERB_PUBLISH));
     add(list, "run_show", run_ledger_has_patch(row));
     add(list, "run_said", run_ledger_has_words(row));

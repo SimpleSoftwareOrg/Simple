@@ -9,7 +9,7 @@
 
 enum { OUT_BYTES = 65536, NAMES_MOST = 64, NAME_BYTES = 64, MARK_BYTES = 64, OLDEST_RUN = 990, OLDER_RUN = 995 };
 
-enum { PLAIN_BUTTONS = 8, ISSUES = 2, EARLIER = 2, EARLIER_BUTTONS = 3 };
+enum { PLAIN_BUTTONS = 9, ISSUES = 2, EARLIER = 2, EARLIER_BUTTONS = 3 };
 
 static a2ui_view_comp_t comps[RUN_SCREEN_COMPS];
 static a2ui_view_prop_t props[RUN_SCREEN_PROPS];
