@@ -51,15 +51,15 @@ HAProxy writes it through `cat`: given the file itself, HAProxy switches off tha
 beginning. HAProxy runs with one thread: with several, a line is dropped without a word when two of them write at once (measured: about 25 of 20,000).
 
 A start moves a log of over 32 MiB aside to `requests.log.old` and replaces the one that was there; nothing else trims it. Between two starts it grows
-by at most PER_HOUR passed requests, PER_HOUR + 200 refused ones and 36,000 broken connections in an hour, about 4 MB, and by far less in use. The
+by at most PER_HOUR passed requests, PER_HOUR + 200 refused ones and 36,000 broken connections in an hour, about 4.5 MB, and by far less in use. The
 limits are there because an agent that asked without pause wrote 3.4 MB in a second, which fills a disk:
 
 - **What the log promises:** a line for every request that passed, as long as its writer keeps up. HAProxy never waits for its log: when the writer
-  hangs, it answers and drops the line. Between the two lies a pipe of 64 KiB, about 1,400 lines of a refused request
-  or 700 of one that passed. At most PER_HOUR requests pass in an hour and PER_HOUR + 200 are logged. So with 1,000 a writer that is only slow loses
+  hangs, it answers and drops the line. Between the two lies a pipe of 64 KiB, about 1,200 lines of a refused request
+  or 600 of one that passed. At most PER_HOUR requests pass in an hour and PER_HOUR + 200 are logged. So with 1,000 a writer that is only slow loses
   nothing, and one that hangs for most of an hour can.
 - **When lines are lost, it says so:** `factory-out` reads HAProxy's own count (`DroppedLogs`) every 10 seconds, from a socket in `DIR/private` that the container
-  does not see. A count that has grown gives one line `LOST N lines of this log since the start` in the log and in its own output; `LOST unknown` means that
+  does not see. A count that has grown gives one line `LOST N lines of this log since the start` in the log (with the time it was noticed in front) and in its own output; `LOST unknown` means that
   HAProxy did not answer the question. What is lost in the last 10 seconds before the way out ends is not reported.
 - **When the log cannot be written** (a full disk, or `cat` is ended), the way out ends too, and whatever started it starts it again. What remains: the request
   whose line did not fit may have passed.
@@ -68,7 +68,9 @@ limits are there because an agent that asked without pause wrote 3.4 MB in a sec
 - **New connections:** 600 in a minute, over all runs. The next ones are closed without a line until the minute is quieter; a start in that time can end with
   "its way out does not answer".
 
-The log line is verdict, status, method, name, path and bytes. A query, a header or a body is never in it. The agent chooses method, name and path,
+The log line is time, verdict, status, method, name, path and bytes. The time is the second (since 1970) in which the connection came in,
+not the one in which the line was written: a request is logged when it ends, so a slow one can stand behind a younger one. Every request of a connection has the same time. Lines written before the times
+were added have none, and can stand in the same file. A query, a header or a body is never in it. The agent chooses method, name and path,
 so they are printed only when they are on the list. Otherwise the line says `not listed` and a sum, which tells whether it was a name one already
 has in mind: `printf 'POST NAME PATH' | sha256sum | head -c 16`, in capitals. `refused unread` is a connection that ended before a request could
 be read, with the sum of its greeting (`-`: none) and the reason; `no-valid-request` is one that HAProxy could not read.

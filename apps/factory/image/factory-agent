@@ -69,6 +69,10 @@ own_disks() {
     [ "$(stat -f -c %T "$place" 2> /dev/null)" = tmpfs ] || fail 66 "the login is copied only into memory, and $place is not"
   done
 }
+stays_in_memory() {
+  [ "$(cat /sys/fs/cgroup/memory.swap.max 2> /dev/null)" = 0 ] || fail 66 "the login is copied only into memory, and this container may swap"
+  [ "$(ulimit -H -c)" = 0 ] || fail 66 "the login is copied only into memory, and this container may write core files"
+}
 with_agy() {
   local codes held=/tmp/factory-agy temp=/run/factory/tmp tools=/work/repo/gate/toolchains/prefetched/jui-tools
   [ -s "$login/$token" ] || fail 66 "no login at $login"
@@ -76,6 +80,7 @@ with_agy() {
   places
   (umask 077 && mkdir "$held") || fail 66 "no place for the login"
   own_disks "$HOME" "$held" "$temp"
+  stays_in_memory
   starts "$temp" || fail 66 "nothing built in $temp can be started"
   ! starts "$HOME" || fail 66 "a program can be started beside the login, in $HOME"
   bridge
