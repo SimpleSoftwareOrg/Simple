@@ -38,6 +38,14 @@ static void t_alert_words_a_changed_address_asks_for_an_edit(ctest_t *test) {
     CHECK_EQ_U64(test, action.arg, POSTING_ALERT_ARG_POST);
 }
 
+static void t_alert_words_a_changed_event_is_shown_not_deleted(ctest_t *test) {
+    posting_alert_action action = posting_alerts_action(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_EVENT, true);
+    CHECK_EQ_STR(test, action.name, "show");
+    CHECK_EQ_U64(test, action.arg, POSTING_ALERT_ARG_POST);
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_EVENT), "the event of a live post changed");
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_EVENT_HIDDEN + 1u), "unknown");
+}
+
 static void t_alert_words_a_failed_renewal_counts_as_a_halted_channel(ctest_t *test) {
     CHECK_EQ_U64(test, posting_alerts_stop_kind(POSTING_ALERT_REFRESH_FAILED), POSTING_ALERT_CHANNEL_HALTED);
     CHECK_EQ_U64(test, posting_alerts_stop_kind(POSTING_ALERT_POST_MISSED), POSTING_ALERT_POST_MISSED);
@@ -47,5 +55,6 @@ CTEST_SUITE("alert_words",
             {"every_kind_has_its_words", t_alert_words_every_kind_has_its_words},
             {"a_number_that_is_no_kind_is_unknown", t_alert_words_a_number_that_is_no_kind_is_unknown},
             {"without_a_post_the_step_names_the_publication", t_alert_words_without_a_post_the_step_names_the_publication},
+            {"a_changed_event_is_shown_not_deleted", t_alert_words_a_changed_event_is_shown_not_deleted},
             {"a_changed_address_asks_for_an_edit", t_alert_words_a_changed_address_asks_for_an_edit},
             {"a_failed_renewal_counts_as_a_halted_channel", t_alert_words_a_failed_renewal_counts_as_a_halted_channel})

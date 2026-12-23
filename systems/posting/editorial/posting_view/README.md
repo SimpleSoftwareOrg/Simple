@@ -83,7 +83,9 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
 - `alerts`: open alerts ordered by event (see "Long lists"), then newest first, with kind, subject, severity, plain reason words, first and last UTC seconds,
   count, and resolving action with its argument by name. A `desk_stopped` row prints `site=<n> event=<32 hex>` and
   `action=clear site_id=<n> reason=<n>`. Publication-attention rows include `channel=<n>` and, when the post is
-  present, `event=<32 hex>`, and `address=<url>` when the publication has a public address. Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`, a `post_missed` row
+  present, `event=<32 hex>`, and `address=<url>` when the publication has a public address. When the
+  event of a live post changed, the row names the start that is online and the new one, says that the old text is still online, and
+  ends with `do=<the step that helps>` (`../live_words`): never a deletion where the channel can edit. Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`, a `post_missed` row
   `planned=<date and time>`. An `approval_lost` row gives the reason in words, the same `planned=`, `, the time has passed` once it
   has, and the action that is next for the post (`edit`, `approve` or `schedule`). A `post_failed` row gives the refusal in words,
   `planned=` and the next action (`withdraw`, then change and approve again). While it is open, `show` has the lines

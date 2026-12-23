@@ -51,9 +51,11 @@ exists.
 `E.`, `C.`, and `A.` stand for the `editorial.`, `channels.`, and `assist.` catalogs. `on` means `enabled = 1`;
 `C.ended` values are the `channels.ended.result` codes. `C.story_refused` reasons 1 and 2 raise `pub_attention`
 reasons 7 ("story has no image") and 8 ("story has many images") with the publication link's `post_id` when known.
-Follow alert reasons 1..6 keep the existing "old post remains live" texts in the one attention reason table.
-`E.pub_attention_needed` reason 5 (the button's address changed) is kept as reason 9, because 1 to 8 are taken; its row ends with
-the old and the new address.
+Follow alert reasons 1..6 keep the existing "old post remains live" texts in the one attention reason table: they are raised only
+when Simple could not change or delete the message. The reasons of `E.pub_attention_needed` have numbers of their own, because 1 to
+8 are taken: 5 (the button's address changed) is 9, and its row ends with the old and the new address; 1 (the event changed) is 10,
+2 (removed) 11, 3 (cancelled) 12, 4 (hidden) 13. Entries already in the log read the same way. These records keep
+the start the online text was written for in `due_utc`, also when the event changes again. `posting_view` writes the step (`../live_words`).
 
 A `post_missed` record keeps the planned time (`due_utc`) and the limit at that moment (`E.missed_limit_set`, 21,600 s when
 unset). Its reason is 1 when Simple started (`started`) later than the limit after the planned time, so it was not running then;

@@ -254,7 +254,54 @@ static void t_pub_attention_raise(ctest_t *test) {
     CHECK(test, posting_alerts_raise_fold(EDITORIAL_PUB_ATTENTION_NEEDED, &attention, sizeof attention, 1400000000));
     record = posting_alerts_raise_find(POSTING_ALERT_PUB_ATTENTION, pub_id);
     CHECK(test, record != NULL);
-    if (record != NULL) CHECK_EQ_U64(test, record->reason, 2);
+    if (record != NULL) CHECK_EQ_U64(test, record->reason, POSTING_ALERT_REASON_EVENT_REMOVED);
+}
+
+static void raise_drafted_for(ctest_t *test, uint32_t revision, int64_t start_utc) {
+    editorial_post_drafted draft = {.revision = revision, .event_start_utc = start_utc, .channel = 3u, .brand = 1u,
+                                    .lang = {'e', 'n'}, .origin = EDITORIAL_ORIGIN_SYSTEM};
+    posting_alerts_raise_id(draft.post_id, 0x10u, 8u);
+    CHECK(test, posting_alerts_raise_fold(EDITORIAL_POST_DRAFTED, &draft, sizeof draft, 1400000000));
+}
+
+static void raise_attention_is(ctest_t *test, uint8_t reason, uint8_t expected, int64_t start_utc) {
+    editorial_pub_attention attention = {.channel = 3u, .reason = reason};
+    const posting_alert_record *record;
+    posting_alerts_raise_id(attention.pub_id, 0x30u, 8u);
+    posting_alerts_raise_id(attention.post_id, 0x10u, 8u);
+    CHECK(test, posting_alerts_raise_fold(EDITORIAL_PUB_ATTENTION_NEEDED, &attention, sizeof attention, 1400000000));
+    record = posting_alerts_raise_find(POSTING_ALERT_PUB_ATTENTION, attention.pub_id);
+    CHECK(test, record != NULL);
+    if (record == NULL) return;
+    CHECK_EQ_U64(test, record->reason, expected);
+    CHECK_EQ_I64(test, record->due_utc, start_utc);
+}
+
+static void t_a_changed_event_remembers_the_start_that_is_online(ctest_t *test) {
+    posting_alerts_init(&raise_state);
+    raise_drafted_for(test, 1u, 5000);
+    raise_attention_is(test, EDITORIAL_ATTENTION_EVENT_CHANGED, POSTING_ALERT_REASON_EVENT, 5000);
+    raise_drafted_for(test, 2u, 6000);
+    raise_attention_is(test, EDITORIAL_ATTENTION_EVENT_CHANGED, POSTING_ALERT_REASON_EVENT, 5000);
+    raise_attention_is(test, EDITORIAL_ATTENTION_EVENT_CANCELLED, POSTING_ALERT_REASON_EVENT_CANCELLED, 5000);
+    raise_attention_is(test, EDITORIAL_ATTENTION_EVENT_HIDDEN, POSTING_ALERT_REASON_EVENT_HIDDEN, 5000);
+    raise_attention_is(test, EDITORIAL_ATTENTION_ADDRESS_CHANGED, POSTING_ALERT_REASON_ADDRESS, 5000);
+    raise_attention_is(test, EDITORIAL_ATTENTION_EVENT_CHANGED, POSTING_ALERT_REASON_EVENT, 5000);
+}
+
+static void t_a_message_that_simple_could_not_change_keeps_its_words(ctest_t *test) {
+    editorial_pub_follow_alert alert = {.revision = 1u, .channel = 3u};
+    const posting_alert_record *record;
+    posting_alerts_init(&raise_state);
+    posting_alerts_raise_id(alert.pub_id, 0x30u, 8u);
+    posting_alerts_raise_id(alert.post_id, 0x10u, 8u);
+    for (uint8_t reason = EDITORIAL_FOLLOW_ALERT_CHANGED; reason <= EDITORIAL_FOLLOW_ALERT_MAX; reason++) {
+        alert.reason = reason;
+        CHECK(test, posting_alerts_raise_fold(EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert, 1400000000));
+        record = posting_alerts_raise_find(POSTING_ALERT_PUB_ATTENTION, alert.pub_id);
+        CHECK(test, record != NULL && record->reason == reason);
+        CHECK(test, strstr(posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, reason), "by hand") != NULL);
+    }
 }
 
 static void t_story_refused_raises_pub_attention(ctest_t *test) {
@@ -307,5 +354,7 @@ CTEST_SUITE("posting_alerts_raise",
             {"manual_raise", t_manual_raise},
             {"desk_raise", t_desk_raise},
             {"pub_attention_raise", t_pub_attention_raise},
+            {"a_changed_event_remembers_the_start_that_is_online", t_a_changed_event_remembers_the_start_that_is_online},
+            {"a_message_that_simple_could_not_change_keeps_its_words", t_a_message_that_simple_could_not_change_keeps_its_words},
             {"story_refused_raises_pub_attention", t_story_refused_raises_pub_attention},
             {"invalid_stored_event_is_ignored_and_counted", t_invalid_stored_event_is_ignored_and_counted})
