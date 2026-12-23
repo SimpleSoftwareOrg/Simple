@@ -32,8 +32,7 @@ void pc_judge_route(const posting_content_state *state, const posting_content_po
 void pc_drop_approval(posting_content_state *state, uint32_t slot);
 const posting_content_route_ids *pc_route_ids_for(const posting_content_state *state, const posting_content_post *post);
 void pc_fill_images(const posting_content_state *state, const posting_content_post *post, posting_content_view *dest);
-void pc_fill_place(const posting_content_state *state, const posting_content_post *post, uint8_t channel,
-                   posting_content_view *dest);
+void pc_fill_place(const posting_content_state *state, const posting_content_pub *pub, posting_content_view *dest);
 
 posting_zone_setting pc_zone_setting(const editorial_rule_zone_set *zone);
 

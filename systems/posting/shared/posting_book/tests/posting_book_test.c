@@ -218,8 +218,25 @@ static void t_book_the_newest_open_send_without_a_number(ctest_t *test) {
     CHECK(test, posting_book_online(book_test_pubs, post->post_id) == NULL);
 }
 
+static void t_book_the_message_of_an_edit_is_the_newest_with_a_number(ctest_t *test) {
+    posting_book_pub *edit = &book_test_pubs[6];
+    book_test_fill();
+    CHECK(test, posting_book_message_of(book_test_pubs, edit) == NULL);
+    for (uint32_t slot = 7; slot < 11; slot++) {
+        memcpy(book_test_pubs[slot].post_id, edit->post_id, POSTING_BOOK_ID_BYTES);
+        book_test_pubs[slot].remote_id_bytes = 2;
+        book_test_pubs[slot].order = slot;
+    }
+    book_test_pubs[9].channel = 3;
+    book_test_pubs[10].used = 0;
+    CHECK(test, posting_book_message_of(book_test_pubs, edit) == &book_test_pubs[8]);
+    edit->remote_id_bytes = 2;
+    CHECK(test, posting_book_message_of(book_test_pubs, edit) == edit);
+}
+
 CTEST_SUITE("posting_book",
             {"the_newest_open_send_without_a_number", t_book_the_newest_open_send_without_a_number},
+            {"the_message_of_an_edit_is_the_newest_with_a_number", t_book_the_message_of_an_edit_is_the_newest_with_a_number},
             {"keeps_a_known_row_and_takes_a_free_one", t_book_keeps_a_known_row_and_takes_a_free_one},
             {"gives_the_oldest_ended_post_away_first", t_book_gives_the_oldest_ended_post_away_first},
             {"gives_the_oldest_failed_send_away_first", t_book_gives_the_oldest_failed_send_away_first},

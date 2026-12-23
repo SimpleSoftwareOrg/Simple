@@ -73,14 +73,12 @@ static void fill_pub_header(const posting_content_state *state, const posting_co
     }
 }
 
-static const posting_content_post *fill_post_section(const posting_content_state *state,
-                                                      const posting_content_pub *pub,
-                                                      posting_content_view *dest) {
+static void fill_post_section(const posting_content_state *state, const posting_content_pub *pub, posting_content_view *dest) {
     uint32_t post_slot = posting_book_find_revision(state->posts, pub->post_id, pub->revision);
     const posting_content_post *post;
     const posting_content_event *item = NULL;
     uint32_t event_slot;
-    if (post_slot == PC_NO_SLOT) return NULL;
+    if (post_slot == PC_NO_SLOT) return;
     post = &state->posts[post_slot];
     event_slot = pc_find_event(state, post->event_id);
     if (event_slot != PC_NO_SLOT) item = &state->events[event_slot];
@@ -89,22 +87,20 @@ static const posting_content_post *fill_post_section(const posting_content_state
     pc_fill_images(state, post, dest);
     fill_event_info(state, item, dest);
     fill_sent_start(state, post, dest);
-    return post;
 }
 
 bool posting_content_lookup(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                             posting_content_view *dest) {
     uint32_t pub_slot;
     const posting_content_pub *pub;
-    const posting_content_post *post;
     if (state == NULL || pub_id == NULL || dest == NULL) return false;
     memset(dest, 0, sizeof *dest);
     pub_slot = pc_find_pub(state, pub_id);
     if (pub_slot == PC_NO_SLOT) return false;
     pub = &state->pubs[pub_slot];
     fill_pub_header(state, pub, dest);
-    post = fill_post_section(state, pub, dest);
-    pc_fill_place(state, post, pub->channel, dest);
+    fill_post_section(state, pub, dest);
+    pc_fill_place(state, pub, dest);
     return true;
 }
 

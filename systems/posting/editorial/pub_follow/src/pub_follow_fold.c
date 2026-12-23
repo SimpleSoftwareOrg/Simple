@@ -144,7 +144,7 @@ static bool alert_fields_valid(const ev_head *head, const editorial_pub_follow_a
            pub_follow_nonzero(event->post_id, EDITORIAL_ID_BYTES);
 }
 
-static bool ends_deletion(uint8_t reason) {
+bool pub_follow_ends_deletion(uint8_t reason) {
     return reason == EDITORIAL_FOLLOW_ALERT_PERSON || reason >= EDITORIAL_FOLLOW_ALERT_PLACE_MOVED;
 }
 
@@ -180,7 +180,7 @@ void pub_follow_book_on_alert(void *state, const ev_head *head, const editorial_
     note_change_left_to_person(book, head, event);
     item = pub_follow_alloc_action(book, event->pub_id, event->channel);
     if (item == NULL) return;
-    if (item->operation == CHANNELS_OP_DELETE && ends_deletion(event->reason)) give_up_deletion(item, head, event->reason);
+    if (item->operation == CHANNELS_OP_DELETE && pub_follow_ends_deletion(event->reason)) give_up_deletion(item, head, event->reason);
     if (item->operation != 0) return;
     if (item->operation == 0) memcpy(item->old_pub_id, event->pub_id, EDITORIAL_ID_BYTES);
     memcpy(item->post_id, event->post_id, EDITORIAL_ID_BYTES);

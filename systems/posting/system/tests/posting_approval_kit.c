@@ -76,8 +76,12 @@ void approval_kit_address(ctest_t *test, const char *base) {
     approval_kit_ids(test, approval_kit_places[approval_kit_channel - 1u].value, base);
 }
 
+void approval_kit_set_place(ctest_t *test, const char *value) {
+    approval_kit_ids(test, value, APPROVAL_KIT_BASE);
+}
+
 void approval_kit_move_place(ctest_t *test) {
-    approval_kit_ids(test, approval_kit_places[approval_kit_channel - 1u].other, APPROVAL_KIT_BASE);
+    approval_kit_set_place(test, approval_kit_places[approval_kit_channel - 1u].other);
 }
 
 static void approval_kit_event_text(ctest_t *test, uint32_t event_num, uint16_t kind, const char *text) {

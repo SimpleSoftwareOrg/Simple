@@ -19,7 +19,10 @@ The seven texts of an event are checked and cut out by `../posting_event_texts`,
 - `approved`: `1` only when this post may be sent now, see "The approval". `approved_edit`: `1` when an edit of the live post may go out
 - `text`: exact approved text bytes from `editorial.post_drafted` (never mutated)
 - `images[0..image_count)`: ordered variant names and resolved public `https://` addresses (empty unless `editorial.image_base_set` is set and the URL matches it at a `/` boundary), as the service gets them, see "Pictures"
-- `route_ids`: up to 4 far-side ids (up to 64 B each, with kind) matching an enabled `editorial.route_set` or falling back to channel default (`route_id = 0`)
+- `route_ids`: up to 4 far-side ids (up to 64 B each, with kind) matching an enabled `editorial.route_set` or falling back to channel default (`route_id = 0`);
+  the rule is that of the post as it is now, also for a publication of an older revision
+- `place_moved`: the route names another place than at the approval. `message_moved`: the message this publication edits or deletes does not
+  stand where the route points now, or nobody knows. A codec asks `message_moved` right before an edit or a deletion; it means nothing for a send
   - `posting_route` decides which route fits, for the event as it is now: its brand, extra brands, kind and whether it has a name.
     Only when the event is not held do the brand and kind written in the post decide.
 - `story`: `1` when a matching enabled route's `editorial.route_story_set` is 1, or its explicit 0/1 override is absent and the channel default (`route_id = 0`) is 1; `0` otherwise

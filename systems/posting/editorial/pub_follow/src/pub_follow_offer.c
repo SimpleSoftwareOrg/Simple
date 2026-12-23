@@ -68,7 +68,7 @@ static void leave_to_a_person(const ev_view *view, ev_out *out, const pub_follow
     (void)pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
-static bool place_holds(const ev_view *view, const pub_follow_action *action) {
+bool pub_follow_place_holds(const ev_view *view, const pub_follow_action *action) {
     const publications_record *record = publications_by_id(pub_follow_read_publications(view), action->old_pub_id);
     return sent_place_holds(&(sent_place_source){.content = pub_follow_read_content(view)}, record);
 }
@@ -87,7 +87,7 @@ void pub_follow_offer_again(const ev_view *view, uint8_t channel, ev_out *out) {
         const pub_follow_action *action = &follow->actions[index];
         if (action->channel != channel || action->status != PUB_FOLLOW_STATUS_PENDING) continue;
         offered++;
-        if (place_holds(view, action) && !is_typed_message(view, action)) {
+        if (pub_follow_place_holds(view, action) && !is_typed_message(view, action)) {
             offer_action_again(out, action);
             continue;
         }

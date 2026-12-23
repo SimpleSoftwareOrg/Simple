@@ -76,15 +76,27 @@ void pc_note_changes(posting_content_state *state, int64_t time_us) {
     }
 }
 
-void pc_fill_place(const posting_content_state *state, const posting_content_post *post, uint8_t channel,
-                   posting_content_view *dest) {
-    const posting_content_route_ids *ids = posting_route_channel_ids(&state->places, channel);
+static void pc_note_moves(const posting_content_state *state, const posting_content_post *post, const posting_content_pub *pub,
+                          posting_content_view *dest) {
+    const posting_content_pub *message = posting_book_message_of(state->pubs, pub);
+    posting_content_approval found;
+    memset(&found, 0, sizeof found);
+    pc_judge_route(state, post, &found);
+    dest->place_moved = found.place_moved;
+    dest->message_moved = found.place_moved != 0 || message == NULL || !posting_book_place_held(post, message) ? 1u : 0u;
+}
+
+void pc_fill_place(const posting_content_state *state, const posting_content_pub *pub, posting_content_view *dest) {
+    const posting_content_route_ids *ids = posting_route_channel_ids(&state->places, pub->channel);
+    uint32_t slot = pc_find_post(state, pub->post_id);
     posting_route_subject subject;
-    dest->story = posting_route_story_of(&state->places, 0, channel);
-    if (post != NULL && post->channel == channel) {
-        subject = pc_subject_of(state, post);
+    dest->story = posting_route_story_of(&state->places, 0, pub->channel);
+    dest->message_moved = 1;
+    if (slot != PC_NO_SLOT && state->posts[slot].channel == pub->channel) {
+        subject = pc_subject_of(state, &state->posts[slot]);
         ids = posting_route_ids_for(&state->places, &subject);
         dest->story = posting_route_story_for(&state->places, &subject);
+        pc_note_moves(state, &state->posts[slot], pub, dest);
     }
     if (ids != NULL) dest->route_ids = *ids;
 }

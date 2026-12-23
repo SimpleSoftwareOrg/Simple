@@ -165,6 +165,9 @@ typedef struct posting_content_view {
     editorial_channel_desc desc;
     posting_content_image images[POSTING_CONTENT_IMAGES_MAX];
     posting_content_route_ids route_ids;
+    uint8_t place_moved;
+    uint8_t message_moved;
+    uint8_t reserved[6];
 } posting_content_view;
 
 typedef struct posting_content_pictures {

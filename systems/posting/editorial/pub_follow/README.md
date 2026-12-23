@@ -47,6 +47,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   channel that can no longer delete by `CANNOT_DELETE` in the same way), an edit by a
   `pub_failed_report`. One edit is given up in a step, because that report is large; the others get their alert at once and are given up
   when the channel has room again.
+- A call that already waited in `chan_sync` when the route changed is refused by the codec, unsent. The alert then says `PLACE_MOVED` or
+  `CHANGED`, not that the channel refused it. A refusal that comes after the deletion was left to a person or closed changes nothing.
 - Going back to a build before `PLACE_MOVED` and `CHANGE_REFUSED`: that build does not know the way from `failed` to `live`, so after a
   `resolve` "online" of a refused edit its `withdraw` deletes nothing. Do not go back once a real channel is on.
 - `editorial.post_approved` for an edit waits while the weekly batch rule holds that channel week by another

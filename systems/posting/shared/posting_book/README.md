@@ -18,6 +18,7 @@ events: `posting_content` keeps the two tables and calls these functions.
   worker of a desk run holds it. `posting_book_other_send`: such a publication of another revision of the post, or `NULL`.
 - `posting_book_online`: the publication is live and was not closed as deleted by hand (`is_closed`).
 - `posting_book_without_number`: the newest such publication of a draft or stale post on an API channel that has no number, or `NULL`.
+- `posting_book_message_of`: the row that holds the number of the message: its own, or for an edit the newest of the same post and channel.
 - `posting_book_place_held`: no approval for another place came after this publication was planned.
 - `posting_book_start_revision` clears a row for the next text of a post and keeps what is still true: what is online, the
   approved button, the settings at the approval, since when its place is approved, and why an earlier approval was lost. A

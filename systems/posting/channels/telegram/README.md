@@ -52,8 +52,10 @@ Text and caption are sent as plain text with no `parse_mode`. Strings are JSON-e
   `INT64_MIN..INT64_MAX` or `@` followed by 1..32 ASCII `[A-Za-z0-9_]` bytes.
 - `photo_url` comes from `posting_content_view.images[0]` (when `image_count > 0`) and is validated with lowercase
   `https://` prefix and `http_url_split` from `lib/fmt/url` (max 512 bytes).
+- `EDIT` and `DELETE` are refused when `posting_content_view.message_moved` is set: the message stands in another chat than the route names.
 - `message_id` comes from `channels_call_arg.ref` (fallback `posting_content_view.remote_id`) and accepts
-  `<message_id>` or `<chat_id>:<message_id>` (matching `chat_id`).
+  `<message_id>` or `<chat_id>:<message_id>` (matching `chat_id`). A route `@name` and a stored `-100...` count as one chat, because
+  `message_moved` has already ruled out a changed route; two different numbers or two different names never do.
 
 ## Refusal reason codes
 
@@ -65,7 +67,7 @@ Pre-call build refusals emit `OUTCALL_OUTCOME_REFUSED` with `http_status = 0`, `
 | 1 | `CHANNELS_REFUSE_UNSUPPORTED_OP` | `CHECK`, `TOKEN_REFRESH`, `PUBLISH_STEP`, `NONE`, unknown op, or non-single step |
 | 2 | `CHANNELS_REFUSE_CONTENT_MISSING` | Missing or unapproved content, mismatch, empty text, bad UTF-8, or missing/invalid photo URL |
 | 3 | `CHANNELS_REFUSE_OVER_LIMIT` | Text, caption, escaped JSON body, or scratch buffer exceeds limits |
-| 4 | `CHANNELS_REFUSE_BAD_ROUTE` | Wrong service (direct builder only), missing/invalid `chat_id`, or bad `message_id` |
+| 4 | `CHANNELS_REFUSE_BAD_ROUTE` | Wrong service (direct builder only), missing/invalid `chat_id`, bad `message_id`, or a message in another chat |
 
 In `telegram_on_go`, an `outcall.go` for another `service` is ignored silently so multiple codecs can share
 one `outcall.queue`.
@@ -86,6 +88,7 @@ Every driver failure, `5xx`, garbled body, and ambiguous response reports `excha
 | Driver `BUSY` | `LIMITED` (7) | `EXCHANGED` | Wait applied |
 | Driver `AGAIN` or `> 9` | `UNKNOWN` (9) | `EXCHANGED` | Unknown, never repeated |
 | HTTP 200, `ok:true`, `result.message_id > 0` | `OK` (0) | `EXCHANGED` | `SEND` / `EDIT`; `remote_id` is `<chat>:<msg>` or `<msg>` |
+| HTTP 200, `ok:true`, the answer names another chat, or for `EDIT` another message | `BAD_ANSWER` (4) | `EXCHANGED` | Unclear: never repeated, a person is told, the stored number stays |
 | HTTP 200, `ok:true`, `result:true` | `OK` (0) | `EXCHANGED` | `DELETE`; preserves `call_ref` |
 | HTTP 400, `ok:false`, edit not modified | `OK` (0) | `EXCHANGED` | `EDIT` only; preserves `call_ref` |
 | HTTP 400, `ok:false`, `DELETE`, `message to delete not found` | `OK` (0) | `EXCHANGED` | Already gone; preserves `call_ref` |
@@ -101,6 +104,13 @@ Every driver failure, `5xx`, garbled body, and ambiguous response reports `excha
 On `REFUSED` or `TOO_LARGE` with a non-empty far-side `description`, `telegram_on_answered` emits
 `channels.refusal_text` (sanitized via `channels_sanitize_refusal`, up to 128 bytes) directly before `outcall.result`.
 Echoed secrets are blocked by `lib/drv/https` before `outcall.answered` (`HTTPS_BAD_ANSWER` with empty body).
+
+### Whose message is it?
+
+`src/telegram_parse_place.c` compares the answer with what was asked. `SEND`: `result.chat` against the `chat_id` of the route, a number by
+`chat.id`, a name by `chat.username` without regard to letter case. `EDIT`: also `message_id`, and the chat of `call_ref` when it names one.
+What the answer leaves out (`chat.id`, `username`) cannot contradict and is accepted. When the route changed while the call was running, a `SEND`
+is not compared: the answer then rightly names the old chat. An `EDIT` answered without a chat keeps the stored number.
 
 ## State and selectors
 
@@ -140,6 +150,7 @@ post keeps an empty address.
 - `telegram_request_refusal_test`: builder refusals for null arguments, content mismatch, bad media fields,
   descriptor limits, tail capacity, and validation helper boundaries.
 - `telegram_parse_answer_test`: success shapes, not-modified edit, remote id formatting and fallback.
+- `telegram_parse_place_test`: answers that name another chat or message, two names of one chat, and answers without a chat.
 - `telegram_parse_error_test`: HTTP and driver failure classifications, clamp, descriptions, and malformed shapes.
 - `telegram_parse_refusal_test`: refusal audit for null arguments, driver failures, HTTP statuses, fallback, duplicates,
   and current handling of duplicate `chat.id` or `retry_after` after an invalid first value.
