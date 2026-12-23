@@ -40,6 +40,7 @@ const char container_login_disk[] = "--tmpfs=/run/factory/tmp:rw,exec,nosuid,nod
 static const char guard_home[] = "--env=HOME=/tmp/home";
 static const char flag_volume[] = "--volume=";
 static const char word_run[] = "run";
+static const char mark_digits[] = "0123456789";
 static const char flag_memory[] = "--memory=";
 static const char flag_swap[] = "--memory-swap=";
 static const char mark_read_only[] = ":ro";
@@ -239,7 +240,7 @@ static void note_limit(policy_seen *seen, const char *flag, policy_text word) {
 static bool whole_above_zero(policy_text value) {
     if (value.len == 0u || value.bytes[0] == '0') return false;
     for (size_t index = 0; index < value.len; index++) {
-        if (value.bytes[index] < '0' || value.bytes[index] > '9') return false;
+        if (memchr(mark_digits, value.bytes[index], sizeof mark_digits - 1u) == NULL) return false;
     }
     return true;
 }

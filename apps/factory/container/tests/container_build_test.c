@@ -20,20 +20,23 @@ static const char expected_full[] =
     "/usr/bin/docker\0" "run\0" "--init\0" "--name=factory-42\0" "--user=1000:1000\0" "--cap-drop=ALL\0"
     "--security-opt=no-new-privileges\0" "--read-only\0" "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824\0"
     "--network=bridge\0" "--env=HOME=/tmp/home\0" "--env-file=/srv/factory/agent.env\0"
-    "--volume=/srv/factory/runs/42:/work/repo\0" "--volume=/srv/factory/cache/42:/cache\0" "--memory=4294967296\0" "--memory-swap=4294967296\0" "--ulimit=core=0\0"
+    "--volume=/srv/factory/runs/42:/work/repo\0" "--volume=/srv/factory/cache/42:/cache\0" "--memory=4294967296\0" "--memory-swap=4294967296\0"
+    "--ulimit=core=0\0"
     "--cpus=1.500\0" "--pids-limit=256\0"
     "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c\0" "agent-harness\0" "task.json\0";
 
 static const char expected_small[] =
     "/usr/bin/docker\0" "run\0" "--init\0" "--name=factory-7\0" "--user=1000:1000\0" "--cap-drop=ALL\0"
     "--security-opt=no-new-privileges\0" "--read-only\0" "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824\0"
-    "--network=bridge\0" "--env=HOME=/tmp/home\0" "--memory=6291456\0" "--memory-swap=6291456\0" "--ulimit=core=0\0" "--cpus=0.001\0" "--pids-limit=1\0"
+    "--network=bridge\0" "--env=HOME=/tmp/home\0" "--memory=6291456\0" "--memory-swap=6291456\0"
+    "--ulimit=core=0\0" "--cpus=0.001\0" "--pids-limit=1\0"
     "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c\0" "true\0";
 
 static const char expected_largest_id[] =
     "/usr/bin/docker\0" "run\0" "--init\0" "--name=factory-18446744073709551615\0" "--user=1000:1000\0"
     "--cap-drop=ALL\0" "--security-opt=no-new-privileges\0" "--read-only\0"
-    "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824\0" "--network=bridge\0" "--env=HOME=/tmp/home\0" "--memory=6291456\0" "--memory-swap=6291456\0" "--ulimit=core=0\0"
+    "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824\0" "--network=bridge\0" "--env=HOME=/tmp/home\0" "--memory=6291456\0" "--memory-swap=6291456\0"
+    "--ulimit=core=0\0"
     "--cpus=0.001\0" "--pids-limit=1\0"
     "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c\0" "true\0";
 
@@ -48,13 +51,15 @@ static const char expected_login[] =
     "--security-opt=no-new-privileges\0" "--read-only\0" "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824\0"
     "--network=none\0" "--env=HOME=/tmp/home\0" "--volume=/srv/factory/secrets/login:/run/factory/agy-login:ro\0"
     "--volume=/srv/factory/out/box:/run/factory/out:ro\0" "--volume=/srv/factory/out/box/hosts:/etc/hosts:ro\0"
-    "--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777\0" "--memory=6291456\0" "--memory-swap=6291456\0" "--ulimit=core=0\0" "--cpus=0.001\0"
+    "--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777\0" "--memory=6291456\0" "--memory-swap=6291456\0"
+    "--ulimit=core=0\0" "--cpus=0.001\0"
     "--pids-limit=1\0" "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c\0" "true\0";
 
 static const char expected_harvest[] =
     "/usr/bin/docker\0" "run\0" "--rm\0" "--init\0" "--name=factory-7\0" "--user=1000:1000\0" "--cap-drop=ALL\0"
     "--security-opt=no-new-privileges\0" "--read-only\0" "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824\0"
-    "--network=none\0" "--env=HOME=/tmp/home\0" "--memory=6291456\0" "--memory-swap=6291456\0" "--ulimit=core=0\0" "--cpus=0.001\0" "--pids-limit=1\0"
+    "--network=none\0" "--env=HOME=/tmp/home\0" "--memory=6291456\0" "--memory-swap=6291456\0"
+    "--ulimit=core=0\0" "--cpus=0.001\0" "--pids-limit=1\0"
     "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c\0" "true\0";
 
 static const char expected_kill[] = "/usr/bin/docker\0" "kill\0" "--signal=KILL\0" "factory-42\0";

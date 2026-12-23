@@ -7,14 +7,16 @@
 #include "apps/factory/container/container.h"
 #include "apps/factory/container/container_policy.h"
 
-enum { WORDS = 21, IMAGE_AT = 19, MEMORY_AT = 14, SWAP_AT = 15, CORE_AT = 16, CLONE_AT = 11, CACHE_AT = 12, TOOLS_AT = 13, RUN = 42, BYTES = 4096, MORE = 5, LOGIN = 4 };
+enum { WORDS = 21, IMAGE_AT = 19, CLONE_AT = 11, CACHE_AT = 12, TOOLS_AT = 13, RUN = 42, BYTES = 4096, MORE = 5, LOGIN = 4 };
+enum { MEMORY_AT = 14, SWAP_AT = 15, CORE_AT = 16 };
 
 static const char *const good[WORDS] = {
     "/usr/bin/docker", "run", "--init", "--name=factory-42", "--user=1000:1000", "--cap-drop=ALL",
     "--security-opt=no-new-privileges", "--read-only", "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824", "--network=bridge",
     "--env=HOME=/tmp/home", "--volume=/srv/factory/runs/42:/work/repo", "--volume=/srv/factory/cache/42:/cache",
     "--volume=/srv/factory/toolchains/29b32a9501b3cfc9:/work/repo/gate/toolchains/prefetched:ro", "--memory=4294967296",
-    "--memory-swap=4294967296", "--ulimit=core=0", "--cpus=1.500", "--pids-limit=256", "agent@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c",
+    "--memory-swap=4294967296", "--ulimit=core=0",
+    "--cpus=1.500", "--pids-limit=256", "agent@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c",
     "agent-harness"};
 
 static const char login_mount[] = "--volume=/srv/factory/secrets/login:/run/factory/agy-login:ro";
