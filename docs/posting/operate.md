@@ -238,6 +238,9 @@ address outside Simple that the owner controls and that answers 200; nothing Sim
 
 10. **Stop the old publisher, confirm, then switch on (`posting_switch_set`).**
     Disable the old publisher for this channel first and verify no new post leaves from it.
+    Before the channel is switched on, check on the platform that the bot or the account may edit and delete messages there. On
+    Telegram these are two rights of the bot as an administrator of the channel. Without them the first post goes out all the same, and
+    only a correction or a withdrawal shows that they are missing.
     Example: `{"channel":1,"enabled":true,"old_publisher_stopped":true}`.
     Refusals if a prerequisite is missing:
     - No descriptor: `Refused: channel descriptor is not set.`
@@ -260,6 +263,17 @@ counts it until the channel is on again, and then it ends as `failed`.
 Use this switch to stop a channel. Do not make it a manual channel for that: what already waits could still go out afterwards.
 On `listing` channels (`outcome_class = 1`), read-only `CHECK` calls for `unknown` items still run while switched off.
 Resolve every `in_flight` and `unknown` publication before re-enabling the old publisher.
+
+**Switching on again** sends at once, within seconds, all that waited: new posts whose time came, corrections and deletions. Before it:
+1. Call `posting_status`, and when it says `held=N`, call `posting_waiting` and read the rows of the channel on every page.
+   A deletion that waits has no row: `held=` counts it, and `posting_show` names it (`follow=delete_pending`).
+2. Withdraw each post that should no longer go out. What was approved before the switch needs no second approval.
+3. Was a message deleted by hand in the meantime? A deletion that still waits asks the channel once, hears that the message is gone, and
+   ends; on Facebook an alert comes once although nothing is online (see "A refused deletion"). A correction for a message that is
+   gone is refused by the channel, and `posting_alerts` then says what to do. Simple never sends it as a second post by itself.
+4. Call `posting_switch_set` with `{"channel":1,"enabled":true,"old_publisher_stopped":true}`. After a minute call `posting_waiting` and
+   `posting_alerts` once more.
+A new post that is later than `missed_limit_s` is not sent then, as described below.
 
 **When a channel stopped itself:** a missing key, a refused key or five failures in a row stop a channel. `posting_alerts`
 then shows `channel_halted` with the step in `do=...`, and `posting_status` shows `halted=yes`, the reason and how many
@@ -412,6 +426,12 @@ A post written by hand without an event has no event's start: `at` and `due_utc`
 it was written for, as a late notice. Quiet days and the daily limit still hold for `at`. The form without a time counts back
 from that time and is refused after it.
 
+**The weekly post without an event:** always plan it with `at`, day and hour. With `lead_s` 0 in the channel's rhythm, `schedule` without a
+time takes the day of the call: planned on Friday, it goes out on Friday. Read the day and the hour in the answer.
+To replace a wrong picture on the same day: `withdraw`, `edit` with the new picture, `approve`, `schedule` with `at`. The message taken
+down still counts for the day it was planned for, so the rhythm needs `max_per_day` 2. With 1, `at` and `now` are refused that
+day (`already has 1 post on ...`), and only `due_utc` works. A post that never left does not count.
+
 **Approved too late:** when the rhythm's time is over, `schedule` with `post_id` alone plans nothing and says so. The post
 goes out only when a person then calls `schedule` with `at`.
 
@@ -556,6 +576,8 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
 The message stays online as it is, the channel goes on with the other posts, and Simple does not try again by itself. `alerts` and
 the line `refused:` of `show` name the step.
 
+- **`old post remains live; remove it by hand`** for a post you still want: do not delete it. Call `show` first. If `show` does not say that
+  the post was withdrawn, change the text there by hand instead.
 - **A refused deletion** has an alert `still online, to be deleted there by hand`. Delete it there, then call `withdraw`. `withdraw`
   asks the channel once more, which helps when the missing right was given meanwhile. If the channel refuses again, the alert
   comes back; the next `withdraw` closes it on your word. Facebook answers the same whether it refuses or the message is already gone:
