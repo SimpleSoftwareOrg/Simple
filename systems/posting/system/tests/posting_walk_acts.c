@@ -1,0 +1,330 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "systems/posting/shared/posting_approval/posting_approval.h"
+#include "systems/posting/system/tests/posting_walk_kit.h"
+
+typedef struct walk_letter {
+    char letter;
+    bool (*act)(ctest_t *test);
+} walk_letter;
+
+bool walk_post_tool(ctest_t *test, uint16_t tool, const char *more) {
+    static char args[512];
+    char post_hex[WALK_HEX];
+    uint8_t event_id[EDITORIAL_ID_BYTES];
+    uint8_t post_id[EDITORIAL_ID_BYTES] = {0};
+    posting_bench_id(event_id, 0x20u, APPROVAL_KIT_EVENT);
+    if (walk_now()->kind != 0) posting_bench_id(post_id, 0x10u, APPROVAL_KIT_EVENT);
+    else (void)drafting_post_id(event_id, WALK_CHANNEL, "en", post_id);
+    for (size_t index = 0; index < EDITORIAL_ID_BYTES; index++) (void)snprintf(post_hex + 2u * index, 3, "%02x", post_id[index]);
+    (void)snprintf(args, sizeof args, "{\"post_id\":\"%s\"%s}", post_hex, more);
+    return approval_kit_tool(test, tool, args);
+}
+
+static bool walk_answered(ctest_t *test, walk_answer answer) {
+    walk_run();
+    return walk_answer_call(test, answer);
+}
+
+static bool walk_ok(ctest_t *test) {
+    return walk_answered(test, WALK_OK);
+}
+
+static bool walk_refused(ctest_t *test) {
+    return walk_answered(test, WALK_REFUSED);
+}
+
+static bool walk_lost(ctest_t *test) {
+    return walk_answered(test, WALK_LOST_UNDONE);
+}
+
+static bool walk_lost_but_done(ctest_t *test) {
+    return walk_answered(test, WALK_LOST_BUT_DONE);
+}
+
+static bool walk_call_goes(ctest_t *test) {
+    (void)test;
+    if (walk_now()->call.is_open != 0) return false;
+    walk_run();
+    return walk_now()->call.is_open != 0;
+}
+
+static bool walk_show(ctest_t *test) {
+    static const char label[] = "content_hash: ";
+    walk_world *world = walk_now();
+    const char *found;
+    (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
+    (void)snprintf(world->shown, sizeof world->shown, "%s", approval_kit_reply());
+    found = strstr(world->shown, label);
+    world->has_shown = found != NULL ? 1 : 0;
+    world->shown_version = world->version;
+    if (found != NULL) (void)snprintf(world->hash, sizeof world->hash, "%.64s", found + strlen(label));
+    return found != NULL;
+}
+
+static bool walk_line_changed(const char *label, const char *now) {
+    const char *before = strstr(walk_now()->shown, label);
+    const char *after = strstr(now, label);
+    size_t length = 0;
+    if (before == NULL || after == NULL) return before != after;
+    length = strcspn(before + 1, "\n");
+    return length != strcspn(after + 1, "\n") || memcmp(before + 1, after + 1, length) != 0;
+}
+
+uint32_t walk_shown_text(const char *shown) {
+    const char *found = strstr(shown, "\ntext:\nText number ");
+    return found == NULL ? 0 : (uint32_t)strtoul(found + strlen("\ntext:\nText number "), NULL, 10);
+}
+
+static const char *walk_other_than_shown(ctest_t *test) {
+    static const char *const LABELS[] = {"\ntitle: ", "\nstarts: ", "\nends: ", "\nbutton: ", "\nplace: ", "\nimage: "};
+    (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
+    if (walk_shown_text(approval_kit_reply()) != walk_shown_text(walk_now()->shown)) return "the text";
+    for (size_t index = 0; index < sizeof LABELS / sizeof LABELS[0]; index++) {
+        if (walk_line_changed(LABELS[index], approval_kit_reply())) return LABELS[index] + 1;
+    }
+    return NULL;
+}
+
+static bool walk_approve_shown(ctest_t *test) {
+    char more[96];
+    walk_world *world = walk_now();
+    const char *other;
+    if (world->has_shown == 0) return false;
+    other = walk_other_than_shown(test);
+    (void)snprintf(more, sizeof more, ",\"content_hash\":\"%s\"", world->hash);
+    if (!walk_post_tool(test, POSTING_TOOL_APPROVE, more)) return false;
+    if (other != NULL) walk_note(WALK_RULE_SHOWN, "approved, but this was shown otherwise: ", other);
+    world->approved_version = world->shown_version;
+    world->is_unapproved = 0;
+    world->is_approved_late = walk_clock() >= world->start_utc ? 1 : 0;
+    world->is_withdrawn = 0;
+    world->is_rejected = 0;
+    return true;
+}
+
+static bool walk_approve(ctest_t *test) {
+    return walk_show(test) && walk_approve_shown(test);
+}
+
+static bool walk_edit(ctest_t *test) {
+    char more[64];
+    walk_world *world = walk_now();
+    (void)snprintf(more, sizeof more, ",\"text\":\"Text number %u\"", (unsigned)world->texts + 1u);
+    if (!walk_post_tool(test, POSTING_TOOL_EDIT, more)) return false;
+    world->texts += 1u;
+    world->draft_text = world->texts;
+    world->is_rejected = 0;
+    world->is_withdrawn = 0;
+    world->is_told = 0;
+    world->is_unapproved = 1;
+    return true;
+}
+
+static bool walk_reject(ctest_t *test) {
+    if (!walk_post_tool(test, POSTING_TOOL_REJECT, ",\"note\":\"no\"")) return false;
+    walk_now()->is_rejected = 1;
+    return true;
+}
+
+static bool walk_withdraw(ctest_t *test) {
+    const uint32_t before = walk_now()->read_to;
+    if (!walk_post_tool(test, POSTING_TOOL_WITHDRAW, "")) return false;
+    CHECK(test, walk_now()->read_to == before);
+    walk_all_may_go();
+    walk_now()->is_withdrawn = 1;
+    walk_now()->is_told = strstr(approval_kit_reply(), "by hand") != NULL ? 1 : 0;
+    return true;
+}
+
+static bool walk_schedule_now(ctest_t *test) {
+    return walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
+}
+
+static bool walk_event_is(ctest_t *test, uint8_t status) {
+    walk_now()->status = status;
+    if (status == WALK_CANCELLED) walk_all_may_go();
+    approval_kit_event(test, walk_now()->start_utc, status);
+    return true;
+}
+
+static bool walk_move(ctest_t *test) {
+    if (walk_now()->status == WALK_REMOVED) return false;
+    walk_now()->start_utc += 3600;
+    walk_now()->version += 1u;
+    return walk_event_is(test, walk_now()->status);
+}
+
+static bool walk_hide(ctest_t *test) {
+    return walk_now()->status == WALK_PUBLISHED && walk_event_is(test, WALK_HIDDEN);
+}
+
+static bool walk_publish(ctest_t *test) {
+    return walk_now()->status == WALK_HIDDEN && walk_event_is(test, WALK_PUBLISHED);
+}
+
+static bool walk_cancel(ctest_t *test) {
+    if (walk_now()->status == WALK_CANCELLED || walk_now()->status == WALK_REMOVED) return false;
+    return walk_event_is(test, WALK_CANCELLED);
+}
+
+static bool walk_remove(ctest_t *test) {
+    if (walk_now()->status == WALK_REMOVED) return false;
+    walk_now()->status = WALK_REMOVED;
+    walk_all_may_go();
+    approval_kit_remove_event(test);
+    return true;
+}
+
+static bool walk_rename(ctest_t *test) {
+    char name[32];
+    if (walk_now()->status == WALK_REMOVED) return false;
+    walk_now()->names += 1u;
+    walk_now()->version += 1u;
+    (void)snprintf(name, sizeof name, "Winter Show %u", (unsigned)walk_now()->names);
+    approval_kit_name(test, name);
+    return true;
+}
+
+static bool walk_channel_keeps(ctest_t *test, uint16_t flags) {
+    const e2e_chan_spec chan = {.channel = WALK_CHANNEL, .mode = 1, .service = WALK_CHANNEL, .flags = flags, .image_max = 4, .outcome_class = 2};
+    if (walk_now()->flags == flags) return false;
+    walk_now()->flags = flags;
+    CHECK_EQ_I64(test, e2e_set_channel(approval_kit_bench(), &chan), EVSTEP_DONE);
+    return true;
+}
+
+static bool walk_loses_its_edit(ctest_t *test) {
+    return walk_channel_keeps(test, walk_now()->flags & EDITORIAL_CHAN_CAN_DELETE);
+}
+
+static bool walk_loses_its_deletion(ctest_t *test) {
+    return walk_channel_keeps(test, walk_now()->flags & EDITORIAL_CHAN_CAN_EDIT);
+}
+
+static bool walk_time_to(int64_t utc) {
+    const int64_t now = walk_clock();
+    if (now >= utc) return false;
+    walk_pass((uint32_t)(utc - now));
+    return true;
+}
+
+static bool walk_begins(ctest_t *test) {
+    (void)test;
+    return walk_time_to(walk_now()->start_utc + 60);
+}
+
+static bool walk_is_over(ctest_t *test) {
+    (void)test;
+    return walk_time_to(walk_now()->start_utc + WALK_LENGTH_S + 60);
+}
+
+static bool walk_restart(ctest_t *test) {
+    if (walk_now()->call.is_open != 0) walk_lose_the_call(0);
+    approval_kit_restart(test);
+    return true;
+}
+
+static bool walk_restart_after_it_was_done(ctest_t *test) {
+    if (walk_now()->call.is_open == 0) return false;
+    walk_lose_the_call(1);
+    approval_kit_restart(test);
+    return true;
+}
+
+static const walk_letter WALK_LETTERS[] = {
+    {'c', walk_call_goes}, {'l', walk_ok}, {'f', walk_refused}, {'x', walk_lost}, {'y', walk_lost_but_done},
+    {'v', walk_show}, {'b', walk_approve_shown}, {'a', walk_approve}, {'e', walk_edit}, {'r', walk_reject},
+    {'w', walk_withdraw}, {'p', walk_schedule_now}, {'m', walk_move}, {'R', walk_rename}, {'H', walk_hide},
+    {'P', walk_publish}, {'k', walk_cancel}, {'z', walk_remove}, {'C', walk_loses_its_edit}, {'D', walk_loses_its_deletion},
+    {'T', walk_begins}, {'O', walk_is_over}, {'S', walk_restart}, {'Y', walk_restart_after_it_was_done}};
+
+bool walk_act(ctest_t *test, char letter) {
+    for (size_t index = 0; index < sizeof WALK_LETTERS / sizeof WALK_LETTERS[0]; index++) {
+        bool is_done = false;
+        if (WALK_LETTERS[index].letter != letter) continue;
+        if (walk_now()->kind == WALK_NO_EVENT && strchr("mRHPkz", letter) != NULL) return false;
+        is_done = WALK_LETTERS[index].act(test);
+        walk_judge_words("the tool: ", approval_kit_reply());
+        if (is_done) walk_read_log();
+        return is_done;
+    }
+    return false;
+}
+
+void walk_judge_words(const char *where, const char *words) {
+    static const char *const WORDS[] = {"event has begun", "event has already begun", "event is over"};
+    if (walk_now()->kind != WALK_NO_EVENT) return;
+    for (size_t index = 0; index < sizeof WORDS / sizeof WORDS[0]; index++) {
+        const char *found = strstr(words, WORDS[index]);
+        if (found != NULL) walk_note(WALK_RULE_NO_EVENT, where, found);
+    }
+}
+
+static void walk_draft_without_event(ctest_t *test) {
+    static _Alignas(8) unsigned char room[sizeof(editorial_draft_wanted) + 16];
+    static const char text[] = "Come and dance";
+    editorial_draft_wanted draft = {.event_start_utc = APPROVAL_KIT_START, .revision = 1, .editor = APPROVAL_KIT_PERSON,
+                                    .text_bytes = sizeof text - 1u, .channel = WALK_CHANNEL, .brand = 1, .lang = {'e', 'n'},
+                                    .origin = EDITORIAL_ORIGIN_PERSON, .actor = EDITORIAL_ORIGIN_PERSON};
+    posting_bench_id(draft.post_id, 0x10u, APPROVAL_KIT_EVENT);
+    posting_bench_id(draft.event_id, 0x20u, APPROVAL_KIT_EVENT);
+    posting_approval_mark_no_event(draft.event_id);
+    memcpy(room, &draft, sizeof draft);
+    memcpy(room + sizeof draft, text, sizeof text - 1u);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_DRAFT_WANTED, room, (uint32_t)(sizeof draft + sizeof text - 1u)),
+                 EVSTEP_DONE);
+}
+
+static void walk_simple_drafts(ctest_t *test) {
+    static _Alignas(8) unsigned char room[128];
+    static const char text[] = "Come and dance";
+    const editorial_channel_set channel = {.channel = WALK_CHANNEL, .mode = 1, .enabled = 1, .lang_count = 1, .name_bytes = 4};
+    const editorial_route_set route = {.route_id = 1, .channel = WALK_CHANNEL, .brand = 1, .kind_mask = 1, .enabled = 1, .lang = {'e', 'n'}};
+    calendar_event_content_set content = {.description_en_bytes = sizeof text - 1u};
+    memcpy(room, &channel, sizeof channel);
+    memcpy(room + sizeof channel, "chan", 4);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, room, sizeof channel + 4u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_SET, &route, sizeof route), EVSTEP_DONE);
+    posting_bench_id(content.event_id, 0x20u, APPROVAL_KIT_EVENT);
+    memcpy(room, &content, sizeof content);
+    memcpy(room + sizeof content, text, sizeof text - 1u);
+    CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, room,
+                                            (uint32_t)(sizeof content + sizeof text - 1u)), EVSTEP_DONE);
+    approval_kit_event(test, walk_now()->start_utc, WALK_PUBLISHED);
+}
+
+static void walk_plan(ctest_t *test) {
+    char more[48];
+    (void)snprintf(more, sizeof more, ",\"due_utc\":%lld", (long long)POSTING_BENCH_START_UTC + 60);
+    CHECK(test, walk_approve(test));
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SCHEDULE, more));
+    walk_now()->has_shown = 0;
+    CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, 100), EVSTEP_DONE);
+}
+
+static void walk_open(ctest_t *test, char kind) {
+    walk_world *world = walk_now();
+    memset(world, 0, sizeof *world);
+    world->start_utc = APPROVAL_KIT_START;
+    world->status = WALK_PUBLISHED;
+    world->kind = kind;
+    world->flags = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE;
+    approval_kit_open(test, WALK_CHANNEL, world->flags);
+    if (kind == WALK_BY_HAND) approval_kit_schedule(test, WALK_CHANNEL, POSTING_BENCH_START_UTC + 50);
+    if (kind == WALK_NO_EVENT) walk_draft_without_event(test);
+    if (kind == 0) walk_simple_drafts(test);
+    if (kind != WALK_BY_HAND) walk_plan(test);
+    walk_read_log();
+}
+
+bool walk_play(ctest_t *test, const char *story) {
+    const bool has_kind = story[0] == WALK_BY_HAND || story[0] == WALK_NO_EVENT;
+    walk_open(test, (char)(has_kind ? story[0] : 0));
+    for (const char *step = story + (has_kind ? 1 : 0); *step != '\0'; step++) {
+        if (!walk_act(test, *step)) return false;
+    }
+    return true;
+}
