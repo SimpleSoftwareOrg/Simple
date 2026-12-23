@@ -79,8 +79,8 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 70 | `run.disk.size` | 64 bytes | text: the name, at most 48 bytes | `run.disk` | `run.disk` keeps it |
 | 71 | `run.disk.same` | 8 bytes | up to 64 u64 records (512 bytes) | `run.disk` | `run.disk` keeps it |
 | 72 | `run.disk.watch` | 8 bytes | none | the program at a start, when it differs from what `run.disk` holds | `run.disk` keeps it |
-| 73 | `run.again.asked` | 56 bytes | text: the note, at most 2,048 bytes | an asker (run screen or run tools) | planned follow-up work |
-| 74 | `run.follows` | 96 bytes | text: the note, at most 2,048 bytes | planned follow-up work | planned follow-up work |
+| 73 | `run.again.asked` | 56 bytes | text: the note, at most 2,048 bytes | an asker (run screen or run tools) | `run.order` handles it |
+| 74 | `run.follows` | 96 bytes | text: the note, at most 2,048 bytes | `run.order` | `run.ledger`, `run.clone` and `run.brief` keep it |
 | 75 | `run.clone.check` | 48 bytes | none | `run.clone` (internal) | `run.clone` handles it |
 
 ### `run.wanted`
@@ -159,7 +159,8 @@ clone. `run.brief.based {run_id, base}` records the mirror's `HEAD`, the commit 
 out. `run.brief.compose {run_id, issue, card, rules, base}` is internal: the hashes of `gh`'s JSON and of
 `AGENTS.md`. `run.brief.ready {run_id, task_id, bytes, issue, hash, base}` says `brief.md` is in place;
 `run.brief.failed {run_id, task_id, step, reason}` ends a brief: reasons 1 bad, 2 taken, 3 full, 4 refused, 5 exit,
-6 ended, 7 output, 8 issue, 9 no done, 10 rules, 11 store, 12 stopped, 13 outsider, 14 pull. `io.blob_part` and `io.blob_close` are the `io` library
+6 ended, 7 output, 8 issue, 9 no done, 10 rules, 11 store, 12 stopped, 13 outsider, 14 pull, 15 secret,
+16 unchecked. `io.blob_part` and `io.blob_close` are the `io` library
 entries `run.brief` stores the brief with. They were appended as entries 32 to 38; the types are in
 `run/catalog_records/run_brief_records.h`.
 

@@ -18,12 +18,16 @@ enum {
     RUN_BRIEF_STREAMS = 3,
     RUN_BRIEF_TAIL_MAX = 128,
     RUN_BRIEF_SLOT_BYTES = 176,
-    RUN_BRIEF_TABLE_BYTES = 1424
+    RUN_BRIEF_NOTES = 2,
+    RUN_BRIEF_NOTE_BYTES = 2104,
+    RUN_BRIEF_NOTE_RESERVED = 6,
+    RUN_BRIEF_SCAN_FOUND = 1,
+    RUN_BRIEF_TABLE_BYTES = 5640
 };
 
 enum { RUN_BRIEF_SLOT_FREE = 0, RUN_BRIEF_SLOT_WORKING = 1, RUN_BRIEF_SLOT_DONE = 2, RUN_BRIEF_SLOT_FAILED = 3 };
 
-enum { RUN_BRIEF_HAS_CARD = 1, RUN_BRIEF_HAS_RULES = 2 };
+enum { RUN_BRIEF_HAS_CARD = 1, RUN_BRIEF_HAS_RULES = 2, RUN_BRIEF_HAS_NOTE = 4 };
 
 typedef struct run_brief_slot {
     uint64_t run_id;
@@ -42,11 +46,21 @@ typedef struct run_brief_slot {
     char base[RUN_BRIEF_HEX];
 } run_brief_slot;
 
+typedef struct run_brief_note {
+    uint64_t run_id;
+    uint16_t bytes;
+    uint8_t reserved[RUN_BRIEF_NOTE_RESERVED];
+    char base[RUN_BRIEF_HEX];
+    char text[BRIEF_NOTE_MAX];
+} run_brief_note;
+
 typedef struct run_brief_table {
     uint64_t claims;
+    uint64_t unplaced;
     uint32_t refused;
     uint32_t reserved;
     run_brief_slot slots[RUN_BRIEF_SLOTS];
+    run_brief_note notes[RUN_BRIEF_NOTES];
 } run_brief_table;
 
 typedef struct run_brief_state {
@@ -65,11 +79,15 @@ _Static_assert(RUN_BRIEF_HEX == BRIEF_HEX_BYTES, "a base is one sha1 in hex");
 _Static_assert(RUN_BRIEF_HASH_BYTES == BRIEF_HASH_BYTES, "a brief hash is one sha256");
 _Static_assert(RUN_BRIEF_HASH_BYTES == PROC_HASH_BYTES, "an output hash is one sha256");
 _Static_assert(RUN_BRIEF_HASH_BYTES == IO_HASH_BYTES, "a blob hash is one sha256");
-_Static_assert(RUN_BRIEF_LAST_STEP == BRIEF_STEP_PUT, "the last step is the put step");
+_Static_assert(RUN_BRIEF_LAST_STEP == BRIEF_STEP_SCAN, "the highest step is the scan step");
+_Static_assert(RUN_BRIEF_NOTES >= RUN_RUNS_MAX, "a place for the note of every run at once");
+_Static_assert(RUN_NOTE_MAX == BRIEF_NOTE_MAX, "the catalog and the helper agree on the note's size");
+_Static_assert(RUN_FOLLOW_HEX == RUN_BRIEF_HEX, "the base of a follow-up run is one sha1 in hex");
 _Static_assert(RUN_BRIEF_TEXT_MAX == BRIEF_TEXT_MAX, "the catalog and the helper agree on the brief's size");
 _Static_assert(RUN_BRIEF_TEXT_MAX <= IO_BLOB_PART_MAX, "a brief fits one blob part");
 _Static_assert(sizeof(run_brief_slot) == RUN_BRIEF_SLOT_BYTES, "a brief slot is 176 bytes");
-_Static_assert(sizeof(run_brief_table) == RUN_BRIEF_TABLE_BYTES, "the brief table is 1,424 bytes");
+_Static_assert(sizeof(run_brief_note) == RUN_BRIEF_NOTE_BYTES, "a note place is 2,104 bytes");
+_Static_assert(sizeof(run_brief_table) == RUN_BRIEF_TABLE_BYTES, "the brief table is 5,640 bytes");
 
 extern const ev_module run_brief_module;
 
@@ -77,6 +95,9 @@ run_brief_slot run_brief_fresh(const run_brief_wanted *want, uint64_t age);
 uint32_t run_brief_index(const run_brief_table *table, uint64_t run_id);
 uint32_t run_brief_step_index(const run_brief_table *table, uint64_t step_id);
 uint32_t run_brief_free_slot(const run_brief_table *table);
+const run_brief_note *run_brief_note_of(const run_brief_table *table, uint64_t run_id);
+uint32_t run_brief_note_room(const run_brief_table *table, uint64_t run_id);
+uint8_t run_brief_next(const run_brief_slot *slot);
 uint8_t run_brief_refusal(const run_brief_table *table, const run_brief_wanted *want);
 uint8_t run_brief_verdict(const run_brief_slot *slot, const proc_exited *exited);
 

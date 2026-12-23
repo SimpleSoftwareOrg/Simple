@@ -8,7 +8,7 @@
 #include "lib/fmt/jpull/jpull.h"
 
 enum {
-    BRIEF_STEPS = 5,
+    BRIEF_STEPS = 6,
     BRIEF_PROGRAMS = 4,
     BRIEF_FIELD_FIRST = 9,
     BRIEF_STEP_SHIFT = 56,
@@ -32,7 +32,8 @@ typedef enum brief_step {
     BRIEF_STEP_HEAD = 1,
     BRIEF_STEP_RULES = 2,
     BRIEF_STEP_STORE = 3,
-    BRIEF_STEP_PUT = 4
+    BRIEF_STEP_PUT = 4,
+    BRIEF_STEP_SCAN = 5
 } brief_step;
 
 typedef enum brief_program {
@@ -101,6 +102,7 @@ typedef struct brief_done {
 } brief_done;
 
 extern const char *const brief_programs[BRIEF_PROGRAMS];
+extern const char brief_scan_program[];
 extern const char brief_gh_dir[];
 extern const char brief_mirror_dir[];
 extern const char brief_dir[];
@@ -112,8 +114,10 @@ bool brief_is_step(uint64_t run_id);
 uint8_t brief_step_of(uint64_t run_id);
 uint64_t brief_target_of(uint64_t run_id);
 uint8_t brief_program_of(uint8_t step);
+const char *brief_program_name(uint8_t step);
 void brief_hex(const uint8_t *hash, char *hex);
 bool brief_card_read(brief_reader *reader, const unsigned char *bytes, size_t len, brief_card *card);
+bool brief_note_ok(const char *note, size_t len);
 bool brief_done_find(const char *body, size_t len, brief_done *done);
 uint8_t brief_render(const brief_input *input, char *text, size_t cap, size_t *len);
 

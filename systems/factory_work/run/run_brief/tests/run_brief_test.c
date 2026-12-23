@@ -28,7 +28,7 @@ static bool step_asked(uint8_t step, const char *tail, uint32_t len) {
     if (!brief_bench_wanted(tail, len, &fixed)) return false;
     if (fixed.run_id != brief_step_id(RUN, step) || fixed.task_id != BRIEF_BENCH_TASK) return false;
     if (fixed.wall_limit_ms != RUN_BRIEF_STEP_WALL_MS || fixed.stream_mask != RUN_BRIEF_STREAMS) return false;
-    return fixed.program_bytes == strlen(brief_programs[brief_program_of(step)]);
+    return fixed.program_bytes == strlen(brief_program_name(step));
 }
 
 static bool finish_step(uint8_t step) {
