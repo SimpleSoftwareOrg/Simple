@@ -22,6 +22,7 @@ enum {
     BRIEF_BODY_MAX = 65536,
     BRIEF_DONE_MAX = 6144,
     BRIEF_RULES_MAX = 16384,
+    BRIEF_NOTE_MAX = 2048,
     BRIEF_TEXT_MAX = 49152,
     BRIEF_JSON_DEPTH = 4
 };
@@ -90,6 +91,8 @@ typedef struct brief_input {
     uint32_t issue;
     uint32_t wall_limit_ms;
     uint32_t step_limit;
+    const char *note;
+    size_t note_len;
 } brief_input;
 
 typedef struct brief_done {
