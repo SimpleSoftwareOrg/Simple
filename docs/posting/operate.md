@@ -653,6 +653,8 @@ changes, or when its route or channel is disabled.
 The `content_hash` (version 3) covers text, every image variant name and resolved URL, language, the button's address or that there
 is none, whether the post has an event, the event's start, and on Google also the event's title and end.
 Any change to one of them produces a new hash and causes `approve` to refuse an old hash.
+The hash also says whether the approval changes the post that is live or sends a new one. If a channel loses or gets the right to
+edit after `show`, `approve` refuses the old hash.
 Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_en`, `short_description_bg`, `dress_code`,
 `dress_code_bg`, `tickets`, `images`) block approval only for fields used by that draft; unknown bits (`9..15`) fail closed.
 
