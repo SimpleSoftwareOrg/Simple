@@ -80,12 +80,16 @@ an older build while any channel is on.
   `posting_alerts` nor `posting_waiting`, `posting_approve` answers `this post is approved already`, and only `posting_show` has a line
   `not sent:`.
 - **Before the change of build, to list them:**
-  1. Note the channel's ids (`posting_setup_show` with `{"section":"all"}`), then switch the channel off.
-  2. Call `posting_route_ids_set` with `route_id` 0, the channel and `"destinations":[]`.
+  1. Have the channel's ids written down, all of them. Simple never shows an id: `posting_setup_show` says only `ids=1`. Without them do
+     not take step 2. Take it only when `posting_waiting` has no row that asks whether a message is online: answer those rows first. Then
+     switch the channel off.
+  2. Call `posting_route_ids_set` with `route_id` 0, the channel and `"destinations":[]`. This is the one exception to the rule in
+     operate.md (step 4 of the setup): the channel is off, and the same ids come back before any other call.
   3. After a minute `posting_alerts` has a row `approval_lost` for every planned post, and `posting_waiting` has a row for every
      approved one. Read all pages and write the `post_id`s down.
-- **After it:** set the ids again. Then approve these posts again: for each one call `posting_edit` with the text of `posting_show`,
-  `posting_approve` and `posting_schedule` with its time. Switch the channel on last.
+- **After it:** set exactly the same ids again, before any other call: messages that are online belong to them. Then
+  approve these posts again: for each one call `posting_edit` with the text of `posting_show`, `posting_approve` and `posting_schedule`
+  with its time. Switch the channel on last.
 - **When nobody made the list:** for a post you know of, call `posting_withdraw`, `posting_edit`, `posting_approve` and `posting_schedule`.
 
 ### The mark of the test bot (from the change that adds the setting `test_account`)

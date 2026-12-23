@@ -113,6 +113,9 @@ Do steps 1 through 10 in order.
    A page (kind `2`) must be its number. An account, a location and a user (kinds `3`, `4`, `7`) may hold only letters, digits,
    `-` and `_`: give the bare number, without `accounts/` or `locations/` before it.
    Refusal: `Refused: destinations must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.`.
+   **Do not change or remove the destination while a post of the channel is online or its answer is open** (a `waiting` row that asks
+   whether the message is there): Simple then cannot correct or delete the message, and it does not keep a number that you give with
+   `posting_resolve`. If it has happened, set the old destination again and then call `posting_resolve`.
    **Write down the old destination before you change it.** Simple never shows its id. Messages that are online stay at the old place, and a
    person has to change or delete them there by hand. If it was not written down, look it up on the platform itself: its list of the
    channels, pages or locations that the account manages, or the link of an old message.
