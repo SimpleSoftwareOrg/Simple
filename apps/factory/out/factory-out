@@ -6,6 +6,7 @@ here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 allowed="$here/allowed.txt"
 inside=/run/factory/out
 most_log=33554432
+look=10
 dir="" tree="" requests=1000 to="" roots=/etc/ssl/certs/ca-certificates.crt make=0
 die() {
   echo "factory-out: $*" >&2
@@ -105,6 +106,10 @@ frontend names
   http-request set-log-level info
   use_backend %[var(txn.name),map($dir/private/names.map)]
   http-response deny deny_status 502 if { status 101 }
+frontend lost
+  bind unix@$dir/private/lost.sock mode 600
+  http-request use-service prometheus-exporter if { path /metrics }
+  http-request deny
 backend count
   stick-table type integer size 1 expire 1h store http_req_rate(1h),conn_rate(1m)
 C
@@ -145,10 +150,34 @@ program() {
 one_old_log() {
   [ "$(stat -c %s "$log" 2> /dev/null || echo 0)" -le "$most_log" ] || mv -f "$log" "$log.old"
 }
+lost() {
+  curl -q -s -m 5 --noproxy '*' --unix-socket "$dir/private/lost.sock" 'http://lost/metrics?scope=global' \
+    | awk '$1 == "haproxy_process_dropped_logs_total" && $2 ~ /^[0-9]+$/ {print $2}'
+}
+say_lost() {
+  echo "factory-out: $*" >&2
+  echo "LOST $*" >> "$log"
+}
+count_lost() {
+  local before=0 now silent=0
+  while sleep "$look" && kill -0 "$1" 2> /dev/null; do
+    now="$(lost || true)"
+    if [ -z "$now" ]; then
+      [ "$silent" = 1 ] || say_lost "unknown: HAProxy does not say how many lines of this log it dropped"
+      silent=1
+      continue
+    fi
+    silent=0
+    [ "$now" != "$before" ] || continue
+    before="$now"
+    say_lost "$now lines of this log since the start: HAProxy dropped them, so requests may be missing here"
+  done
+}
 keep_log() {
   local self="$BASHPID"
   trap '' TERM INT HUP
   exec 9>&-
+  count_lost "$self" < /dev/null &
   ! cat >> "$log" || return 0
   [ "$(awk '/^PPid:/ {print $2}' "/proc/$self/status")" != "$$" ] || kill -TERM "$$"
 }
