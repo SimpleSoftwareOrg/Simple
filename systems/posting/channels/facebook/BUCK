@@ -56,6 +56,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/jpull:jpull",
         "//lib/mod/outcall/catalog:catalog",
+        "//systems/posting/channels/chan_whose:chan_whose",
     ],
     visibility = ["PUBLIC"],
 )
@@ -80,6 +81,7 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_sends:chan_sends",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
@@ -91,6 +93,7 @@ c_library(
     headers = ["tests/facebook_bench.h"],
     deps = [
         "//lib/rt/evplan:evplan",
+        "//systems/posting/channels/chan_sends:kit",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:kit",
@@ -164,4 +167,10 @@ c_fuzz(
     name = "facebook_parse_fuzz",
     srcs = ["tests/facebook_parse_fuzz.c"],
     deps = [":facebook_parse"],
+)
+
+c_test(
+    name = "facebook_look_test",
+    srcs = ["tests/facebook_look_test.c"],
+    deps = [":bench"],
 )

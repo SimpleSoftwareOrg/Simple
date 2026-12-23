@@ -13,7 +13,8 @@ below the 2,000-line limit; the module includes `instagram_answer.h` and calls `
   are present, `IN_PROGRESS` is unsure, `ERROR` and `EXPIRED` are absent.
 - `CHECK` step 0 or 2 (listing), 2xx: JSON object with `"data"`, an array of items. An item matches when it has a
   valid id, a UTC time at or after the target, and a caption equal to the short target or starting with the 64-byte
-  target prefix.
+  target prefix. With `by_name` only the id of this publication matches. Ids of other publications never match, and 10 rows
+  without a match are unsure.
 - `CHECK` step 0, ref `"quota"`, 2xx: JSON quota object (`quota_usage`, `config.quota_total`). `error_code` is the
   usage and `expires_in_s` is the total.
 - Any non-2xx: JSON `"error"` object. `190` is auth; `4`, `17`, `32`, `613`, `429`, `9` with `2207042` are limited;

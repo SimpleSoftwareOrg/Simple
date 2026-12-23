@@ -41,11 +41,12 @@ static bool consume_literal(core_str_t name, size_t *pos, const char *lit) {
 }
 
 static bool consume_segment(core_str_t name, size_t *pos) {
-    size_t start = *pos;
+    bool names_something = false;
     while (*pos < name.len && valid_segment_char((unsigned char)name.ptr[*pos])) {
+        if (name.ptr[*pos] != '.') names_something = true;
         *pos += 1;
     }
-    return *pos > start;
+    return names_something;
 }
 
 bool gbp_valid_post_name(core_str_t name) {

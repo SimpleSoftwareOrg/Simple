@@ -13,7 +13,7 @@ static void t_posting_tool_rows_are_valid_and_ordered(ctest_t *test) {
         "posting_reject", "posting_withdraw", "posting_schedule", "posting_where"};
     static const uint8_t annotations[9] = {1, 1, 0, 0, 0, 0, 2, 0, 1};
     CHECK_EQ_I64(test, declare_table_check(&posting_editorial_tools_table), DECLARE_FINE);
-    CHECK_EQ_U64(test, posting_editorial_tools_table.tool_count, 23);
+    CHECK_EQ_U64(test, posting_editorial_tools_table.tool_count, 24);
     for (uint16_t row = 0; row < 9u; row++) {
         CHECK_EQ_STR(test, posting_editorial_tools_table.tools[row].name, names[row]);
         CHECK_EQ_U64(test, posting_editorial_tools_table.tools[row].annotations, annotations[row]);

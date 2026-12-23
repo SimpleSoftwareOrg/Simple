@@ -130,7 +130,7 @@ static void t_a_run_without_a_usable_patch_is_not_ready(ctest_t *test) {
     CHECK(test, state_is(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_STOPPED, "stopped"));
     CHECK(test, state_is(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_SIGNAL, "crashed"));
     CHECK(test, state_is(RUN_AGENT_TIMEOUT, RUN_AGENT_CAUSE_WALL, "timed out"));
-    CHECK(test, state_is(RUN_AGENT_QUOTA, RUN_AGENT_CAUSE_QUOTA, "out of quota"));
+    CHECK(test, state_is(RUN_AGENT_QUOTA, RUN_AGENT_CAUSE_QUOTA, "the model's limit is reached"));
     CHECK(test, state_is(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_ERROR, "agent failed"));
     CHECK(test, state_is(RUN_AGENT_SUCCESS, RUN_AGENT_CAUSE_NONE, "ended without changes"));
 }
@@ -458,7 +458,15 @@ static void t_only_a_run_at_work_says_ask_again(ctest_t *test) {
     }
 }
 
+static void t_the_brief_author_and_pull_words(ctest_t *test) {
+    CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_OUTSIDER),
+                 "the issue was written by someone outside the repository");
+    CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_PULL),
+                 "the number belongs to a pull request, not to an issue");
+}
+
 CTEST_SUITE("run_tools_text",
+            {"the_brief_author_and_pull_words", t_the_brief_author_and_pull_words},
             {"a_reached_step_limit_is_the_cause", t_a_reached_step_limit_is_the_cause},
             {"a_run_freed_by_the_factory_says_so", t_a_run_freed_by_the_factory_says_so},
             {"a_full_list_does_not_claim_to_be_all", t_a_full_list_does_not_claim_to_be_all},

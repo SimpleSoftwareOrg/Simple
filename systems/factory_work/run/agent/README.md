@@ -35,8 +35,8 @@ never read, keys are matched to depth 4, and nesting deeper than 64 is malformed
 An error's kind follows the factory runner's rules: status 401/403 auth, 429 quota, 500–599 provider (from
 `error.status`, `error.statusCode` or `error.data.statusCode`); then `error.type` or `error.name`
 `provider.auth`/`autherror`, or a message (`error.message`, `error.data.message`, first 64 bytes, any case) with
-`invalid credential`, `unauthorized` or `authentication_error`, auth; a message with `quota`, quota;
-`provider.internal`, `server_error` or `network connection lost`, provider; else other.
+`invalid credential`, `unauthorized` or `authentication_error`, auth; `provider.quota`, or a message with `quota` or
+`usage limit`, quota; `provider.internal`, `server_error` or `network connection lost`, provider; else other.
 
 ## Tests
 

@@ -34,6 +34,9 @@ void chan_sync_book_on_check_wanted(chan_sync_book *book, const ev_head *head, c
     item->wait_s = posting_media_clamp_wait(event->wait_s);
     item->fresh = item->wait_s > 0 ? 1 : 0;
     item->unknown_reason = event->reason <= CHANNELS_UNKNOWN_MAX ? event->reason : CHANNELS_UNKNOWN_RESTART;
+    if (event->check_number == 0 || event->check_number > CHANNELS_CHECKS_MAX) return;
+    item->checks_done = event->check_number;
+    item->checks_done -= 1;
 }
 
 void chan_sync_book_on_check_result(chan_sync_book *book, const ev_head *head, const channels_check_result *event,

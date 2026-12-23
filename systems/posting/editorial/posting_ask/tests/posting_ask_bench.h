@@ -15,6 +15,7 @@
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
+#include "systems/posting/editorial/pub_follow/pub_follow.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
@@ -55,7 +56,20 @@ typedef struct posting_ask_bench {
     posting_ask_bench_blob blobs[POSTING_ASK_BENCH_BLOBS];
     bool hide_blobs;
     uint8_t reserved[7];
+    int64_t shift_s;
 } posting_ask_bench;
+
+typedef struct posting_ask_bench_pub_spec {
+    int64_t due_utc;
+    uint32_t num;
+    uint32_t post;
+    uint32_t revision;
+    uint8_t channel;
+    uint8_t state;
+    uint8_t reason;
+    uint8_t mode;
+    const char *remote_id;
+} posting_ask_bench_pub_spec;
 
 bool posting_ask_bench_open(posting_ask_bench *bench);
 void posting_ask_bench_reset_facts(posting_ask_bench *bench);
@@ -67,6 +81,7 @@ rules_state *posting_ask_bench_rules(void);
 posting_content_state *posting_ask_bench_content(void);
 schedule_state *posting_ask_bench_schedule(void);
 week_batch_state *posting_ask_bench_week_batch(void);
+pub_follow_state *posting_ask_bench_follow(void);
 
 void posting_ask_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num);
 void posting_ask_bench_hex(const uint8_t *bytes, size_t len, char *out);
@@ -84,7 +99,11 @@ evtest_rc posting_ask_bench_ask_raw(posting_ask_bench *bench, const call_request
 uint32_t posting_ask_bench_count(const posting_ask_bench *bench, uint16_t kind);
 bool posting_ask_bench_answer(const posting_ask_bench *bench, editorial_posting_answered *out);
 bool posting_ask_bench_words(const posting_ask_bench *bench, char *out, size_t cap);
+bool posting_ask_bench_payload(const posting_ask_bench *bench, uint16_t kind, void *out, uint32_t len);
+bool posting_ask_bench_seed_pub(const posting_ask_bench_pub_spec *spec);
 bool posting_ask_bench_due(const posting_ask_bench *bench, int64_t *out_due_utc);
+bool posting_ask_bench_seed_place(uint8_t channel, uint8_t kind, const char *value);
+bool posting_ask_bench_copy(const posting_ask_bench *bench, uint16_t kind, void *dest, uint32_t room);
 bool posting_ask_bench_mark_approved(uint32_t slot);
 bool posting_ask_bench_audit(const posting_ask_bench *bench, editorial_posting_audited *out);
 bool posting_ask_bench_cleared(const posting_ask_bench *bench, editorial_desk_cleared *out);

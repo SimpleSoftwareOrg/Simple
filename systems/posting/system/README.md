@@ -66,6 +66,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - `tests/posting_flow_test.c` — drafting, approval, scheduling, simulated ticks, overdue, and restart refolds.
 - `tests/posting_token_system_test.c` — the Google channel fetches its token: the post, a change meanwhile, a side that is down,
   a restart, a lost answer, and the alert for each wrong key.
+- `tests/posting_watch_system_test.c` — the later look at a live Google post: a rejected draft leaves it watched, a withdrawal
+  ends the watch also with a newer draft, and a refused or lost deletion keeps its own alert until a person settles it.
 - `tests/posting_drafting_test.c` — routed calendar events, stale vs refreshed drafts, withdraw and attention.
 - `tests/posting_e2e_api_test.c` — end-to-end API flows with scripted answers: `telegram` live (+ restart),
   switch off (+ restart), rate limit 429 (+ restart), content refusal reaching a person with far-side words,
@@ -137,7 +139,7 @@ change of a key (0 when there is none), and the last folded address of the key p
 - Route Venue `people.added`, `people.email_set`, `people.removed`, and `people.owners_seeded` to `posting.foreign`.
 - Route `channels.call_reply` and `channels.declare_row` to the front/MCP endpoint.
 - Add `posting_setup`, `chan_setup`, and `desk_setup` tool rows, plus `posting_alerts`, `posting_waiting_all`,
-  `posting_clear`, `posting_compose` and `posting_keys` (41 active tools across 3 tools-only subsystem tables: `editorial` tools 0..22, `channels`
+  `posting_clear`, `posting_compose`, `posting_resolve` and `posting_keys` (42 active tools across 3 tools-only subsystem tables: `editorial` tools 0..23, `channels`
   tools 0..4, `assist` tools 0..12; families and actions live in `front`). `posting_status` reports each channel's mode,
   switch, halt reason, last success time and far-side id, and last failure time, class and reason.
 - Secrets stay in the host secrets store (`lib/drv/secrets`), never in tool arguments.

@@ -37,7 +37,9 @@ typedef enum posting_approval_why {
     POSTING_APPROVAL_SETUP_CHANGED = 15,
     POSTING_APPROVAL_OTHER_BRANDS = 16,
     POSTING_APPROVAL_EVENT_NO_ROOM = 17,
-    POSTING_APPROVAL_EVENT_UNKNOWN = 18
+    POSTING_APPROVAL_EVENT_UNKNOWN = 18,
+    POSTING_APPROVAL_UNCLEAR = 19,
+    POSTING_APPROVAL_EVENT_BEGUN = 20
 } posting_approval_why;
 
 typedef struct posting_approval_pictures {

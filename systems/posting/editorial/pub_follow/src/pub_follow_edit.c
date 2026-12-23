@@ -25,9 +25,15 @@ static bool pub_follow_flag_set(const ev_view *view, uint8_t channel, uint16_t f
     return (slot->desc.flags & flag) != 0;
 }
 
+static bool pub_follow_is_going_down(const pub_follow_state *follow, const publications_record *record) {
+    const pub_follow_action *action = pub_follow_action_for(follow, record->pub_id, record->channel);
+    return action != NULL && action->operation == CHANNELS_OP_DELETE;
+}
+
 static bool pub_follow_record_blocked(const pub_follow_state *follow, const publications_record *record) {
     const pub_follow_mark *mark;
     if (follow == NULL || record == NULL) return false;
+    if (pub_follow_is_going_down(follow, record)) return true;
     mark = pub_follow_mark_for(follow, record->pub_id, record->channel);
     return mark != NULL && mark->state != PUB_FOLLOW_MARK_NONE;
 }

@@ -8,8 +8,8 @@
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
-    APPROVAL_WORDS_NOT_HELD = 19,
-    APPROVAL_WORDS_PICTURE_FORM = 20,
+    APPROVAL_WORDS_NOT_HELD = 21,
+    APPROVAL_WORDS_PICTURE_FORM = 22,
     APPROVAL_WORDS_MAX = 640
 };
 
@@ -17,6 +17,7 @@ typedef struct approval_words_case {
     const char *lead;
     const posting_content_state *content;
     const posting_content_approval *found;
+    const uint8_t *unclear_pub;
     uint8_t why;
     uint8_t composed;
     uint8_t too_long;

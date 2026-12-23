@@ -7,7 +7,7 @@ The process driver's four rows for the brief steps of `run.brief` (#300). `brief
 
 | Row | Program | Arguments (the request's in angle brackets) | Environment |
 |---|---|---|---|
-| `gh-issue` | `gh` | `issue view <number> --repo SimpleSoftwareOrg/jui --json title,body,labels` | `LC_ALL=C`, `PATH=/usr/bin:/bin`, `GH_PROMPT_DISABLED=1`, `GH_NO_UPDATE_NOTIFIER=1`, `NO_COLOR=1`, `HOME` set to `home`, `GH_CONFIG_DIR` set to `config` |
+| `gh-issue` | `gh` | `api repos/SimpleSoftwareOrg/jui/issues/<number> --jq {title,body,author_association,pull_request:has("pull_request"),labels:[.labels[]|{name}]}` | `LC_ALL=C`, `PATH=/usr/bin:/bin`, `GH_PROMPT_DISABLED=1`, `GH_NO_UPDATE_NOTIFIER=1`, `NO_COLOR=1`, `HOME` set to `home`, `GH_CONFIG_DIR` set to `config` |
 | `git-head` | `git` | `rev-parse --verify HEAD` | the clone rows' five |
 | `git-rules` | `git` | `cat-file blob <commit>:AGENTS.md` | the clone rows' five |
 | `install-brief` | `install` | `-m 0444 <blobs>/<64 hex> brief.md` | `LC_ALL=C`, `PATH=/usr/bin:/bin` |

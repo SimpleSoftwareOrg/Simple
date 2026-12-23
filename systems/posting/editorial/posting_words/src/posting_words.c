@@ -29,6 +29,7 @@ static const char *const POSTING_OWN_REASONS[] = {
     "Refused: the post has fewer pictures than its channel needs.",
     "Refused: the post may not go out as it was written. Call show for the cause.",
     "Refused: the event or a setting changed after this draft was written; in a few seconds call show again and approve the new text.",
+    "Refused: an earlier sending of this post is not settled. Call waiting for it, then resolve.",
 };
 
 const char *posting_view_reason_text(uint8_t reason) {
@@ -45,7 +46,7 @@ const char *posting_view_reason_text(uint8_t reason) {
     if (reason < POSTING_REASON_CALLER_CLASS) {
         return publications_reason_text(pub_codes[reason - POSTING_REASON_PUB_BASE]);
     }
-    if (reason <= POSTING_REASON_DRAFT_BEHIND) {
+    if (reason <= POSTING_REASON_UNCLEAR) {
         return POSTING_OWN_REASONS[reason - POSTING_REASON_CALLER_CLASS];
     }
     return "Refused: unknown reason.";
@@ -63,10 +64,10 @@ const char *posting_view_pub_state_name(uint8_t state) {
 
 const char *posting_view_pub_action_name(uint8_t state, uint8_t reason) {
     if (state == EDITORIAL_PUB_FAILED_STATE) return "show";
-    if (state == EDITORIAL_PUB_UNKNOWN_STATE) return "check_or_resolve";
+    if (state == EDITORIAL_PUB_UNKNOWN_STATE) return "resolve";
     if (state != EDITORIAL_PUB_WAITS_PERSON_STATE) return "none";
     if (reason == EDITORIAL_WAIT_MANUAL) return "manual_posted";
-    if (reason == EDITORIAL_WAIT_UNKNOWN) return "resolve_unknown";
+    if (reason == EDITORIAL_WAIT_UNKNOWN) return "resolve";
     if (reason == EDITORIAL_WAIT_CHALLENGE) return "complete_challenge";
     if (reason == EDITORIAL_WAIT_AUTH_FAILED) return "refresh_auth";
     if (reason == EDITORIAL_WAIT_DESK_CONTENT) return "fix_desk_content";

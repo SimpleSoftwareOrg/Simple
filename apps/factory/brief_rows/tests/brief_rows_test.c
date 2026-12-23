@@ -39,11 +39,6 @@ static void t_the_gh_and_git_rows(ctest_t *test) {
     CHECK(test, brief_rows_build(&spec, &rows));
     CHECK_EQ_STR(test, issue->name, "gh-issue");
     CHECK_EQ_STR(test, issue->path, "/usr/bin/gh");
-    CHECK_EQ_U64(test, issue->template_count, 7u);
-    CHECK_EQ_STR(test, issue->templates[1].prefix, "view");
-    CHECK_EQ_U64(test, issue->templates[2].slot, PROCD_SLOT_UINT);
-    CHECK_EQ_STR(test, issue->templates[4].prefix, "SimpleSoftwareOrg/jui");
-    CHECK_EQ_STR(test, issue->templates[6].prefix, "title,body,labels");
     CHECK_EQ_U64(test, issue->env_count, 7u);
     CHECK_EQ_STR(test, issue->environment[2], "GH_PROMPT_DISABLED=1");
     CHECK_EQ_STR(test, issue->environment[5], "HOME=/srv/factory/work/gh");
@@ -103,8 +98,25 @@ static void t_bad_paths_give_no_rows(ctest_t *test) {
     CHECK(test, !brief_rows_spec_ok(NULL));
 }
 
+static void t_the_issue_row_calls_the_api(ctest_t *test) {
+    brief_rows_spec spec = good_spec();
+    const procd_program *issue = &rows.rows[BRIEF_ROWS_ISSUE];
+    const char *filter = "{title,body,author_association,pull_request:has(\"pull_request\"),labels:[.labels[]|{name}]}";
+    CHECK(test, brief_rows_build(&spec, &rows));
+    CHECK_EQ_U64(test, issue->template_count, 4u);
+    CHECK_EQ_STR(test, issue->templates[0].prefix, "api");
+    CHECK(test, issue->templates[0].suffix == NULL && issue->templates[0].slot == PROCD_SLOT_NONE);
+    CHECK_EQ_STR(test, issue->templates[1].prefix, "repos/SimpleSoftwareOrg/jui/issues/");
+    CHECK(test, issue->templates[1].suffix == NULL && issue->templates[1].slot == PROCD_SLOT_UINT);
+    CHECK_EQ_STR(test, issue->templates[2].prefix, "--jq");
+    CHECK(test, issue->templates[2].suffix == NULL && issue->templates[2].slot == PROCD_SLOT_NONE);
+    CHECK_EQ_STR(test, issue->templates[3].prefix, filter);
+    CHECK(test, issue->templates[3].suffix == NULL && issue->templates[3].slot == PROCD_SLOT_NONE);
+}
+
 CTEST_SUITE("brief_rows",
             {"the_rows_name_the_brief_steps", t_the_rows_name_the_brief_steps},
             {"the_gh_and_git_rows", t_the_gh_and_git_rows},
+            {"the_issue_row_calls_the_api", t_the_issue_row_calls_the_api},
             {"the_put_row_reads_the_blob_store", t_the_put_row_reads_the_blob_store},
             {"bad_paths_give_no_rows", t_bad_paths_give_no_rows})

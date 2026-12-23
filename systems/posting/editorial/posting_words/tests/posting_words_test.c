@@ -63,7 +63,7 @@ static const char *const REASONS[] = {
     "Refused: the post has fewer pictures than its channel needs.",
     "Refused: the post may not go out as it was written. Call show for the cause.",
     "Refused: the event or a setting changed after this draft was written; in a few seconds call show again and approve the new text.",
-    "Refused: unknown reason.",
+    "Refused: an earlier sending of this post is not settled. Call waiting for it, then resolve.",
     "Refused: unknown reason.",
     "Refused: unknown reason.",
     "Refused: unknown reason.",
@@ -103,8 +103,8 @@ static const char *const ACTIONS[WORDS_STATES][WORDS_WAITS] = {
     {"none", "none", "none", "none", "none", "none", "none"},
     {"none", "none", "none", "none", "none", "none", "none"},
     {"show", "show", "show", "show", "show", "show", "show"},
-    {"check_or_resolve", "check_or_resolve", "check_or_resolve", "check_or_resolve", "check_or_resolve", "check_or_resolve", "check_or_resolve"},
-    {"review", "manual_posted", "resolve_unknown", "complete_challenge", "refresh_auth", "fix_desk_content", "review"},
+    {"resolve", "resolve", "resolve", "resolve", "resolve", "resolve", "resolve"},
+    {"review", "manual_posted", "resolve", "complete_challenge", "refresh_auth", "fix_desk_content", "review"},
     {"none", "none", "none", "none", "none", "none", "none"},
 };
 

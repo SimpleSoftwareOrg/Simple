@@ -6,6 +6,7 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/catalog/run_brief_events.h"
+#include "systems/factory_work/run/catalog/run_disk_events.h"
 #include "systems/factory_work/run/catalog/run_limit_events.h"
 #include "systems/factory_work/run/catalog/run_order_events.h"
 #include "systems/factory_work/run/catalog/run_result_events.h"
@@ -82,7 +83,10 @@ enum {
     RUN_START_ASKED = RUN_SCOPE * EV_SCOPE_KINDS + 65,
     RUN_LIMITS_SET = RUN_SCOPE * EV_SCOPE_KINDS + 66,
     RUN_LIMITS_REACHED = RUN_SCOPE * EV_SCOPE_KINDS + 67,
-    RUN_LIMIT = RUN_SCOPE * EV_SCOPE_KINDS + 68
+    RUN_LIMIT = RUN_SCOPE * EV_SCOPE_KINDS + 68,
+    RUN_DISK_FREE = RUN_SCOPE * EV_SCOPE_KINDS + 69,
+    RUN_DISK_SIZE = RUN_SCOPE * EV_SCOPE_KINDS + 70,
+    RUN_DISK_SAME = RUN_SCOPE * EV_SCOPE_KINDS + 71
 };
 
 enum { RUN_WANTED_BYTES = 64, RUN_REFUSED_BYTES = 24, RUN_LOST_BYTES = 40 };

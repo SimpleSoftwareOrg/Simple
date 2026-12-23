@@ -16,6 +16,21 @@ enum {
     GBP_STATUS_BUF_BYTES = 40
 };
 
+typedef struct gbp_post_start {
+    uint32_t year;
+    uint32_t month;
+    uint32_t day;
+    uint32_t hours;
+    uint32_t minutes;
+} gbp_post_start;
+
+typedef struct gbp_text_slot {
+    char *room;
+    size_t cap;
+    uint32_t *length;
+    uint8_t *seen;
+} gbp_text_slot;
+
 typedef struct gbp_post_fields {
     uint32_t name_bytes;
     uint32_t url_bytes;
@@ -29,7 +44,9 @@ typedef struct gbp_post_fields {
     uint8_t seen_create;
     uint8_t seen_title;
     uint8_t seen_event;
+    uint8_t seen_date;
     uint8_t create_valid;
+    gbp_post_start start;
     int64_t create_utc;
     char name[GBP_REMOTE_NAME_MAX];
     char search_url[GBP_SEARCH_URL_MAX];
@@ -70,7 +87,9 @@ bool gbp_json_parse_empty_object(gbp_parse_work *work, core_str_t body);
 bool gbp_json_parse_error(gbp_parse_work *work, core_str_t body);
 bool gbp_json_expect_end(jpull_t *parser);
 bool gbp_json_copy_capped(core_str_t src, char *dst, size_t cap, uint32_t *out_len);
-uint8_t gbp_json_state_of(core_str_t text);
+bool gbp_json_read_text(jpull_t *parser, const gbp_text_slot *slot, gbp_post_fields *post);
+bool gbp_json_read_event(jpull_t *parser, gbp_post_fields *post);
+bool gbp_json_u32(core_str_t text, uint32_t *out);
 
 uint8_t gbp_check_list(gbp_parse_work *work, const gbp_parse_input *input, gbp_post_fields *matched);
 

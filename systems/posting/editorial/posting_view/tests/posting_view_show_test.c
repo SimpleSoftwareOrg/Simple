@@ -108,6 +108,7 @@ static void view_show_seed_longest_pubs(void) {
         posting_view_bench_id(pubs->records[num - 1u].post_id, 0x10u, 1u);
         pubs->records[num - 1u].revision = UINT32_MAX;
         pubs->records[num - 1u].confirmed = 255u;
+        pubs->records[num - 1u].reason = EDITORIAL_WAIT_UNKNOWN;
     }
 }
 
@@ -133,6 +134,7 @@ static void t_view_show_fits_longest_text_with_sixteen_longest_publications(ctes
     CHECK_EQ_STR(test, text_line + 7, view_show_long_text);
     CHECK_EQ_U64(test, view_show_count("\npub "), 16);
     CHECK_EQ_U64(test, view_show_count(view_show_long_url), 16);
+    CHECK_EQ_U64(test, view_show_count(" action=resolve"), 16);
     CHECK(test, strstr(view_show_bench.rendered, "images (over limit or invalid url/variant)\n") != NULL);
     CHECK(test, view_show_bench.rendered_len > 18000u && view_show_bench.rendered_len < 24576u);
 }

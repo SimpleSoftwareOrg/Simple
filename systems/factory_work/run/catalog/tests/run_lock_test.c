@@ -25,7 +25,7 @@ static void t_factory_run_lock_matches_catalog(ctest_t *test) {
 
 static void t_the_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
-    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 69u);
+    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 72u);
     CHECK(test, factory_run_catalog.entries[RUN_BRIEF_TITLED - base] == &run_brief_titled_entry);
     CHECK_EQ_U64(test, RUN_SCREEN_PRESSED, 12309u);
     CHECK(test, factory_run_catalog.entries[RUN_SCREEN_PRESSED - base] == &run_screen_pressed_entry);
@@ -165,7 +165,11 @@ static void t_brief_values_hold(ctest_t *test) {
     want.issue = 0u;
     CHECK_EQ_I64(test, agent_values(&run_brief_wanted_entry, &want, sizeof want), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, agent_values(&run_brief_failed_entry, &failed, sizeof failed), EVCAT_VALID);
-    failed.reason = RUN_BRIEF_WHY_STOPPED + 1u;
+    failed.reason = RUN_BRIEF_WHY_OUTSIDER;
+    CHECK_EQ_I64(test, agent_values(&run_brief_failed_entry, &failed, sizeof failed), EVCAT_VALID);
+    failed.reason = RUN_BRIEF_WHY_PULL;
+    CHECK_EQ_I64(test, agent_values(&run_brief_failed_entry, &failed, sizeof failed), EVCAT_VALID);
+    failed.reason = RUN_BRIEF_WHY_PULL + 1u;
     CHECK_EQ_I64(test, agent_values(&run_brief_failed_entry, &failed, sizeof failed), EVCAT_OUT_OF_RANGE);
     failed.reason = RUN_BRIEF_WHY_BAD;
     failed.step = RUN_BRIEF_LAST_STEP + 1u;

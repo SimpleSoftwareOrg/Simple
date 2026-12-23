@@ -46,7 +46,7 @@ static const posting_view_group WAIT_GROUPS[] = {
     {{"stale", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_STALE, {0}},
     {{"held_batches", "approve", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_HELD, {0}},
     {{"publications_wait", NULL, POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_WAITS, {0}},
-    {{"unknown", "check_or_resolve", POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_UNKNOWN, {0}},
+    {{"unknown", "resolve", POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_UNKNOWN, {0}},
     {{"manual_packs", "manual_posted", POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_PACKS, {0}},
     {{"posts_stopped", "switch_set", POSTING_ALERT_ARG_CHANNEL, {0}}, POSTING_VIEW_GROUP_STOPPED, {0}},
     {{"no_time", "schedule", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_NO_TIME, {0}},
@@ -63,13 +63,24 @@ static const posting_view_group ALERT_GROUPS[] = {
     {{"channels_halted", "switch_set", POSTING_ALERT_ARG_CHANNEL, {0}}, POSTING_ALERT_CHANNEL_HALTED, {0}}
 };
 
+static void put_group(posting_view_buf *buf, const posting_view_ctx *ctx, posting_group *group, posting_group_line line) {
+    const uint8_t *pub_id = NULL;
+    if (line.arg == POSTING_ALERT_ARG_POST && group->count > 0) pub_id = posting_content_unclear_pub(ctx->facts.content, group->subject, 0u);
+    if (pub_id != NULL) {
+        line.action = "resolve";
+        line.arg = POSTING_ALERT_ARG_PUB;
+        memcpy(group->subject, pub_id, EDITORIAL_ID_BYTES);
+    }
+    posting_groups_put_line(buf, ctx->now_us, group, &line);
+}
+
 static void append_wait_group(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_view_group *wanted) {
     posting_group group = {0};
     posting_group_line line = wanted->line;
     scan_posts(&ctx->facts, wanted->kind, &group);
     scan_pubs(&ctx->facts, wanted->kind, &group);
     if (line.action == NULL) line.action = posting_alerts_action(POSTING_ALERT_PUB_WAIT, group.reason, false).name;
-    posting_groups_put_line(buf, ctx->now_us, &group, &line);
+    put_group(buf, ctx, &group, line);
 }
 
 static void append_wait_groups(posting_view_buf *buf, const posting_view_ctx *ctx) {
@@ -80,7 +91,7 @@ static void append_wait_groups(posting_view_buf *buf, const posting_view_ctx *ct
     for (size_t index = 0; index < sizeof ALERT_GROUPS / sizeof ALERT_GROUPS[0]; index++) {
         posting_group group;
         scan_alerts(&ctx->facts, ALERT_GROUPS[index].kind, &group);
-        posting_groups_put_line(buf, ctx->now_us, &group, &ALERT_GROUPS[index].line);
+        put_group(buf, ctx, &group, ALERT_GROUPS[index].line);
     }
 }
 

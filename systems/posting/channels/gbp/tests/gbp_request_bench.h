@@ -70,6 +70,7 @@ bool gbp_bench_open(void);
 void gbp_bench_set_small_scratch(bool enabled);
 void gbp_bench_seed(const gbp_post_input *input, bool with_ids, bool approved);
 void gbp_bench_fill_pub(outcall_go *outgoing);
+void gbp_bench_known(const char *remote_id);
 void gbp_bench_link(const char *base, const char *slug);
 void gbp_bench_pictures(uint8_t count, const char *url);
 void gbp_bench_set_now_us(int64_t now_us);

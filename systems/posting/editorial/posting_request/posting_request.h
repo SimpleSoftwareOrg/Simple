@@ -56,6 +56,21 @@ typedef struct posting_request_time {
     uint8_t reserved[7];
 } posting_request_time;
 
+typedef enum posting_request_outcome {
+    POSTING_REQUEST_LOOK = 0,
+    POSTING_REQUEST_ONLINE = 1,
+    POSTING_REQUEST_SEND_AGAIN = 2,
+    POSTING_REQUEST_NOT_ONLINE = 3
+} posting_request_outcome;
+
+typedef struct posting_request_resolve {
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    core_str_t message;
+    core_str_t url;
+    posting_request_outcome outcome;
+    uint8_t reserved[4];
+} posting_request_resolve;
+
 bool posting_request_read_edit(args_reader *reader, posting_request_edit *input, uint8_t *out_reason);
 bool posting_request_text_not_utf8(core_str_t args, core_arena_t *arena);
 bool posting_request_read_pair(args_reader *reader, posting_request_pair *pair);
@@ -69,6 +84,7 @@ bool posting_request_read_post(args_reader *reader, uint8_t post_id[EDITORIAL_ID
 bool posting_request_read_event(args_reader *reader, uint8_t event_id[EDITORIAL_ID_BYTES]);
 bool posting_request_read_clear(args_reader *reader, posting_request_clear *clear);
 posting_request_time_read posting_request_read_time(args_reader *reader, posting_request_time *wish);
+bool posting_request_read_resolve(args_reader *reader, posting_request_resolve *resolve);
 
 _Static_assert(sizeof(posting_request_pair) == 48, "posting_request_pair is 48 bytes");
 

@@ -20,6 +20,10 @@ static void t_a_stage_has_its_own_reasons(ctest_t *test) {
     CHECK_EQ_STR(test, core_buf_cstr(&into), "it was stopped");
     run_words_reason(fresh(), RUN_STAGE_CLONE, RUN_WHY_EXIT);
     CHECK_EQ_STR(test, core_buf_cstr(&into), "a program failed");
+    run_words_reason(fresh(), RUN_STAGE_BRIEF, RUN_BRIEF_WHY_OUTSIDER);
+    CHECK_EQ_STR(test, core_buf_cstr(&into), "the issue was written by someone outside the repository");
+    run_words_reason(fresh(), RUN_STAGE_BRIEF, RUN_BRIEF_WHY_PULL);
+    CHECK_EQ_STR(test, core_buf_cstr(&into), "the number belongs to a pull request, not to an issue");
     run_words_reason(fresh(), UINT8_MAX, UINT8_MAX);
     CHECK_EQ_STR(test, core_buf_cstr(&into), "an unknown reason");
 }

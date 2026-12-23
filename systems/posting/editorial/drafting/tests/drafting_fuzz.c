@@ -8,6 +8,7 @@
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_alone.h"
 
 #include "drafting_audit_fuzz_cases.h"
 
@@ -29,7 +30,7 @@ static const ev_instance fuzz_instances[] = {
 };
 
 static const ev_instance fuzz_shared[] = {
-    {.module = &posting_content_module, .state = &fuzz_content_state, .state_bytes = sizeof fuzz_content_state},
+    {.module = &posting_content_alone, .state = &fuzz_content_state, .state_bytes = sizeof fuzz_content_state},
 };
 
 static const ev_subsystem fuzz_subsystem = {
@@ -47,6 +48,7 @@ static void drafting_audit_fuzz_open(void) {
         .module = "editorial.drafting", .area = fuzz_area, .area_bytes = sizeof fuzz_area,
         .scratch = &fuzz_scratch, .scratch_bytes = sizeof fuzz_scratch, .system_number = 7};
     if (!fuzz_opened) {
+        posting_content_alone_open();
         drafting_audit_fuzz_require(evtest_open(&fuzz_bench, &config, NULL) == EVTEST_OK);
         fuzz_opened = true;
     }

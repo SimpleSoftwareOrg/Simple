@@ -15,6 +15,7 @@ enum {
     CHAN_SYNC_MODE_API = 1,
     CHAN_SYNC_ROOM_HOLD_S = 60,
     CHAN_SYNC_CHECKS_MAX = 5,
+    CHAN_SYNC_PERSON_ROOM_S = 900,
     CHAN_SYNC_CHECK_BASE_S = 60,
     CHAN_SYNC_CHECK_CAP_S = 900,
     CHAN_SYNC_RETRY_BASE_S = 60,
@@ -179,6 +180,8 @@ uint32_t chan_sync_find_by_pub(const chan_sync_book *book, const uint8_t pub_id[
 uint32_t chan_sync_find_place(const chan_sync_book *book, uint8_t channel, uint8_t kind);
 uint8_t chan_sync_room_for(const chan_sync_book *book, uint8_t channel);
 bool chan_sync_is_send(const chan_sync_item *item);
+int64_t chan_sync_helps_until(const chan_sync_book *book, const chan_sync_item *item, int64_t event_start_utc);
+bool chan_sync_look_fits(int64_t until_utc, int64_t now_utc, uint32_t wait_s);
 bool chan_sync_too_late(const chan_sync_book *book, const chan_sync_item *item, int64_t now_utc);
 uint32_t chan_sync_gap_left(const chan_sync_channel *chan, int64_t now_utc);
 uint32_t chan_sync_pick_check(const chan_sync_book *book, uint8_t channel);

@@ -12,7 +12,7 @@
 #include "systems/outside/viva/catalog/viva_catalog.h"
 #include "systems/venue/people/people/people.h"
 
-enum { CLUB_SETTINGS = 7, CLUB_VENUE_ICASH_KEYS = 5, CLUB_VENUE_BRAND_KEYS = 8, CLUB_HOLD_SLOTS = 1 };
+enum { CLUB_SETTINGS = 7, CLUB_VENUE_ICASH_KEYS = 5, CLUB_VENUE_BRAND_KEYS = 8, CLUB_HOLD_SLOTS = 1, CLUB_IDENTIFIERS = 6 };
 
 typedef enum {
     VENUE_KEY_DOOR = 0,
@@ -70,6 +70,7 @@ typedef struct club_venue_image {
 _Static_assert(offsetof(club_venue_image, url) == sizeof(d1_image_base_set), "the address follows the fixed part as in the event");
 
 extern const root_setting club_settings[CLUB_SETTINGS];
+extern const char *const club_identifiers[CLUB_IDENTIFIERS];
 
 const char *club_venue_key_name(uint32_t key);
 const char *club_venue_rule_text(uint32_t rule);

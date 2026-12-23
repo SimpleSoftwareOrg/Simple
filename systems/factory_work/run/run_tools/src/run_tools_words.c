@@ -12,14 +12,14 @@ static const char *const phase_words[] = {"free",       "preparing", "running", 
                                           "publishing", "published", "failed",  "discarding", "discarded"};
 
 static const char *const ending_words[RUN_ENDING_KINDS] = {
-    "", "crashed: the factory was restarted", "stopped", "crashed", "timed out", "out of quota", "agent failed",
+    "", "crashed: the factory was restarted", "stopped", "crashed", "timed out", "the model's limit is reached", "agent failed",
     "ended without changes", "ended with a refused patch"};
 
-static const char *const outcome_words[] = {"none", "success", "agent failed", "timed out", "out of quota", "crashed"};
+static const char *const outcome_words[] = {"none", "success", "agent failed", "timed out", "the model's limit is reached", "crashed"};
 
 static const char *const cause_words[] = {
     "none",           "wall time limit",     "stopped by order", "killed",
-    "lost",           "refused",             "sign-in failed",   "quota used up",
+    "lost",           "refused",             "sign-in failed",   "limit reached",
     "provider error", "error in the agent",  "ended by a signal", "exit code",
     "no output",      "no result reported"};
 
@@ -38,7 +38,9 @@ static const char *const reason_words[] = {
 static const char *const brief_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",
     "unexpected output", "the issue cannot be used", "the issue has no Done-when list", "the rules cannot be read",
-    "the brief cannot be stored", "stopped by order"};
+    "the brief cannot be stored", "stopped by order",
+    "the issue was written by someone outside the repository",
+    "the number belongs to a pull request, not to an issue"};
 
 static const char *const clone_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",

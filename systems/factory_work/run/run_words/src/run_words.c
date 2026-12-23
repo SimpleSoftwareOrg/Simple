@@ -24,6 +24,10 @@ static const words_reason words_own[] = {
     {.words = "the repository's AGENTS.md is too long", .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_RULES},
     {.words = "the brief could not be stored", .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_STORE},
     {.words = "it was stopped", .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_STOPPED},
+    {.words = "the issue was written by someone outside the repository", .stage = RUN_STAGE_BRIEF,
+     .reason = RUN_BRIEF_WHY_OUTSIDER},
+    {.words = "the number belongs to a pull request, not to an issue", .stage = RUN_STAGE_BRIEF,
+     .reason = RUN_BRIEF_WHY_PULL},
     {.words = "the clone is not at the commit of the brief", .stage = RUN_STAGE_CLONE, .reason = RUN_CLONE_WHY_MISMATCH},
     {.words = "it was stopped", .stage = RUN_STAGE_CLONE, .reason = RUN_CLONE_WHY_STOPPED},
     {.words = "the model key is in the patch or in the report", .stage = RUN_STAGE_HARVEST, .reason = RUN_PATCH_WHY_SECRET},
@@ -71,11 +75,11 @@ static const char *const words_verdicts[] = {
     "the patch sets a strange file mode",
 };
 
-static const char *const words_outcomes[] = {"", "succeeded", "failed", "ran out of time", "ran out of quota", "crashed"};
+static const char *const words_outcomes[] = {"", "succeeded", "failed", "ran out of time", "stopped", "crashed"};
 
 static const char *const words_causes[] = {
     "", "the time limit", "stopped on request", "killed", "lost in a restart", "the container could not start",
-    "the model key was not accepted", "the model's quota is used up", "the model provider failed", "an error of the agent",
+    "the model key was not accepted", "the model's limit is reached", "the model provider failed", "an error of the agent",
     "ended by a signal", "a bad exit code", "no output", "it went silent",
 };
 

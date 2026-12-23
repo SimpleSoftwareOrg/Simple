@@ -41,13 +41,19 @@ void posting_when_say_closed(posting_view_buf *buf, uint8_t way, const posting_w
     posting_view_buf_cstr(buf, "Not planned: the schedule does not take this post. Nothing was changed.");
 }
 
-bool posting_when_too_late(posting_view_buf *buf, const posting_when_answer *answer, uint32_t limit_s) {
+bool posting_when_say_late(posting_view_buf *buf, const posting_when_answer *answer, uint32_t limit_s) {
     if (!posting_missed_is_late(answer->due.utc, answer->now_utc, limit_s)) return false;
     posting_view_buf_cstr(buf, "Not planned: ");
     if (answer->due.is_local != 0) posting_when_put_time(buf, &answer->due);
     else posting_view_buf_cstr(buf, "that time");
     posting_view_buf_cstr(buf, " passed more than ");
     posting_view_buf_length(buf, limit_s);
-    posting_view_buf_cstr(buf, " ago, and a post that late is not sent. Call schedule with at \"now\" or with a later time.");
+    posting_view_buf_cstr(buf, " ago, and a post that late is not sent.");
+    return true;
+}
+
+bool posting_when_too_late(posting_view_buf *buf, const posting_when_answer *answer, uint32_t limit_s) {
+    if (!posting_when_say_late(buf, answer, limit_s)) return false;
+    posting_view_buf_cstr(buf, " Call schedule with at \"now\" or with a later time.");
     return true;
 }

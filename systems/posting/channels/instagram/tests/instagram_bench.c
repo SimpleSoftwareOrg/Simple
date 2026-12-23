@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/channels/instagram/tests/instagram_bench.h"
+#include "systems/posting/channels/chan_sends/tests/chan_sends_kit.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 const char bench_fake_token[] = "fake-ig-token-not-real-0001";
@@ -321,11 +322,12 @@ static const unsigned char *host_blob(const ev_view *view, const unsigned char *
 }
 
 bool bench_host_run_handler(bench_host *host, const ev_module *module, const ev_head *head, const void *payload) {
-    ev_view_read reads[2] = {
+    ev_view_read reads[3] = {
         {.state = host->content, .bytes = host->content != NULL ? sizeof(posting_content_state) : 0},
         {.state = host->calls, .bytes = host->calls != NULL ? sizeof(instagram_calls) : 0},
+        {.state = host->sends, .bytes = host->sends != NULL ? sizeof(chan_sends_state) : 0},
     };
-    ev_view view = {.reads = reads, .read_count = 2, .tail = (const unsigned char *)host->tail.ptr,
+    ev_view view = {.reads = reads, .read_count = 3, .tail = (const unsigned char *)host->tail.ptr,
                     .tail_bytes = bench_u32(host->tail.len), .blob = host_blob, .host = host};
     ev_out out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = host};
     host->count = 0;

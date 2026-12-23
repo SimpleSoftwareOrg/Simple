@@ -154,23 +154,37 @@ void posting_alerts_close_subject(posting_alerts_state *state, uint8_t kind,
     if (slot < POSTING_ALERTS_CAP) state->records[slot].active = 0;
 }
 
+static bool may_be_online(const posting_alert_record *record) {
+    return record->kind == POSTING_ALERT_PUB_WAIT && record->reason == EDITORIAL_WAIT_UNKNOWN;
+}
+
 void posting_alerts_close_post(posting_alerts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     if (state == NULL || post_id == NULL || posting_alerts_zero(post_id, EDITORIAL_ID_BYTES)) return;
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         posting_alert_record *record = &state->records[slot];
-        if (record->active == 0 || !posting_alerts_closes_with(record->kind, POSTING_ALERT_CLOSES_WITH_POST)) continue;
+        if (record->active == 0 || may_be_online(record)) continue;
+        if (!posting_alerts_closes_with(record->kind, POSTING_ALERT_CLOSES_WITH_POST)) continue;
         if (memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) == 0) record->active = 0;
     }
 }
 
-void posting_alerts_close_pub(posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+static void close_of_pub(posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], bool is_online) {
     if (state == NULL || pub_id == NULL || posting_alerts_zero(pub_id, EDITORIAL_ID_BYTES)) return;
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         posting_alert_record *record = &state->records[slot];
         if (record->active == 0) continue;
         if (!posting_alerts_closes_with(record->kind, POSTING_ALERT_CLOSES_WITH_PUB)) continue;
+        if (is_online && posting_alerts_stays_while_online(record->kind, record->reason)) continue;
         if (memcmp(record->subject, pub_id, EDITORIAL_ID_BYTES) == 0) record->active = 0;
     }
+}
+
+void posting_alerts_close_pub(posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    close_of_pub(state, pub_id, false);
+}
+
+void posting_alerts_close_online(posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    close_of_pub(state, pub_id, true);
 }
 
 void posting_alerts_close_channel(posting_alerts_state *state, uint8_t channel) {

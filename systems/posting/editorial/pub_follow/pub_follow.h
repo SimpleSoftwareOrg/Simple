@@ -6,6 +6,7 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/publications/publications.h"
 
 enum {
     PUB_FOLLOW_ACTION_CAP = 4096,
@@ -85,6 +86,10 @@ const pub_follow_action *pub_follow_action_for(const pub_follow_state *state,
 const pub_follow_action *pub_follow_action_for_old(const pub_follow_state *state,
                                                    const uint8_t old_pub_id[EDITORIAL_ID_BYTES],
                                                    uint8_t channel);
+const publications_record *pub_follow_open_loss(const pub_follow_state *state, const publications_book *book,
+                                                const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool pub_follow_waits_for_a_person(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+bool pub_follow_deletion_lost(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 const pub_follow_mark *pub_follow_mark_for(const pub_follow_state *state,
                                            const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 const char *pub_follow_word(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);

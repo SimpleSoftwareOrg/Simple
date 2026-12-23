@@ -144,6 +144,8 @@ static void t_posting_tools_hold_stated_values(ctest_t *test) {
     CHECK_EQ_U64(test, POSTING_TOOL_WAITING_ALL, 20);
     CHECK_EQ_U64(test, POSTING_TOOL_CLEAR, 21);
     CHECK_EQ_U64(test, POSTING_TOOL_UNKNOWN, 22);
+    CHECK_EQ_U64(test, POSTING_TOOL_RESOLVE, 23);
+    CHECK_EQ_U64(test, POSTING_TOOL_LAST, 23);
 }
 
 static bool fixed_valid(const ev_entry *entry, const void *value, size_t bytes) {

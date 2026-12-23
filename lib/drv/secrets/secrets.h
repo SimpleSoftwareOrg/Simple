@@ -59,6 +59,11 @@ typedef struct secrets_change {
     uint64_t seconds;
 } secrets_change;
 
+typedef struct secrets_held {
+    core_str_t name;
+    core_str_t value;
+} secrets_held;
+
 typedef struct secrets_gate {
     void *context;
     bool (*passes)(void *context, const keybook_fact *facts);
@@ -71,6 +76,7 @@ secrets_rc secrets_take(secrets *store, core_str_t name, core_str_t host, core_s
 core_str_t secrets_taken(const secrets *store, core_str_t name, core_str_t host);
 core_str_t secrets_for_host_at(const secrets *store, core_str_t host, uint16_t position);
 core_str_t secrets_taken_for_host(const secrets *store, core_str_t name, core_str_t host);
+secrets_held secrets_held_at(const secrets *store, core_str_t host, uint16_t position);
 void secrets_forget(secrets *store);
 
 secrets_rc secrets_keys_open(secrets *store, const secrets_keys_config *config, core_buf_t *why);

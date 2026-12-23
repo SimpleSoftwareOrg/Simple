@@ -22,6 +22,8 @@ static run_brief_room *room_open(ev_out *out) {
 }
 
 static uint8_t why_of(uint8_t result) {
+    if (result == BRIEF_OUTSIDER) return RUN_BRIEF_WHY_OUTSIDER;
+    if (result == BRIEF_PULL) return RUN_BRIEF_WHY_PULL;
     if (result == BRIEF_NO_DONE) return RUN_BRIEF_WHY_NO_DONE;
     return result == BRIEF_BAD_RULES ? RUN_BRIEF_WHY_RULES : RUN_BRIEF_WHY_ISSUE;
 }

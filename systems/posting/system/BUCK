@@ -18,6 +18,7 @@ c_library(
         "//systems/posting/assist/manual_ask:manual_ask",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/channels/chan_keys:chan_keys",
+        "//systems/posting/channels/chan_sends:chan_sends",
         "//systems/posting/channels/chan_setup:chan_setup",
         "//systems/posting/channels/chan_sync:chan_sync",
         "//systems/posting/channels/chan_watch:chan_watch",
@@ -250,6 +251,18 @@ c_test(
 )
 
 c_test(
+    name = "posting_corrected_system_test",
+    srcs = ["tests/posting_corrected_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_resolve_system_test",
+    srcs = ["tests/posting_resolve_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + ["//lib/mod/call/catalog:catalog"],
+)
+
+c_test(
     name = "posting_follow_carousel_test",
     srcs = ["tests/posting_follow_carousel_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS + ["//lib/mod/call/catalog:catalog"],
@@ -336,6 +349,20 @@ c_test(
     name = "posting_token_system_test",
     srcs = [
         "tests/posting_token_system_test.c",
+        "tests/posting_approval_kit.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
+    name = "posting_watch_system_test",
+    srcs = [
+        "tests/posting_watch_system_test.c",
         "tests/posting_approval_kit.c",
     ],
     deps = [":e2e_helpers"] + _TEST_DEPS + [
@@ -479,6 +506,18 @@ c_test(
     srcs = [
         "tests/posting_live_alert_system_test.c",
         "tests/posting_place_kit.c",
+        "tests/posting_approval_kit.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
+    name = "posting_way_out_system_test",
+    srcs = [
+        "tests/posting_way_out_system_test.c",
         "tests/posting_approval_kit.c",
     ],
     deps = [":e2e_helpers"] + _TEST_DEPS + [

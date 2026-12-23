@@ -42,6 +42,9 @@ static const ev_emit posting_ask_call_asked_emits[] = {
     {.kind = EDITORIAL_REJECT_WANTED, .most = 1, .entry = &editorial_reject_wanted_entry},
     {.kind = EDITORIAL_WITHDRAW_WANTED, .most = 1, .entry = &editorial_withdraw_wanted_entry},
     {.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .most = 16, .entry = &editorial_pub_follow_closed_entry},
+    {.kind = EDITORIAL_PUB_DUE_WANTED, .most = 1, .entry = &editorial_pub_due_wanted_entry},
+    {.kind = EDITORIAL_PUB_LIVE_REPORT, .most = 1, .entry = &editorial_pub_live_report_entry},
+    {.kind = EDITORIAL_PUB_FAILED_REPORT, .most = 1, .entry = &editorial_pub_failed_report_entry},
     {.kind = EDITORIAL_SCHEDULE_WANTED, .most = 1, .entry = &editorial_schedule_wanted_entry},
     {.kind = EDITORIAL_DESK_CLEARED, .most = 1, .entry = &editorial_desk_cleared_entry},
     {.kind = EDITORIAL_POSTING_ANSWERED, .most = 1, .entry = &editorial_posting_answered_entry},
@@ -88,6 +91,7 @@ static const ev_read posting_ask_reads[] = {
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
     {.selector = "editorial.schedule", .bytes = sizeof(schedule_state)},
     {.selector = "editorial.week_batch", .bytes = sizeof(week_batch_state)},
+    {.selector = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)},
 };
 
 const ev_module posting_ask_module = {
@@ -134,6 +138,10 @@ const week_batch_state *posting_ask_read_week_batch(const ev_view *view) {
     return ev_view_state(view, 7, sizeof(week_batch_state));
 }
 
+const pub_follow_state *posting_ask_read_follow(const ev_view *view) {
+    return ev_view_state(view, 8, sizeof(pub_follow_state));
+}
+
 bool posting_ask_emit_edit_blob(ev_out *out, const editorial_posting_edit_blob *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_POSTING_EDIT_BLOB, sizeof *event);
     if (payload == NULL) return false;
@@ -173,6 +181,29 @@ unsigned char *posting_ask_emit_withdraw_wanted(ev_out *out, const editorial_not
 
 bool posting_ask_emit_follow_closed(ev_out *out, const editorial_pub_follow_closed *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_FOLLOW_CLOSED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool posting_ask_emit_pub_due_wanted(ev_out *out, const editorial_pub_due_wanted *event) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_DUE_WANTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+unsigned char *posting_ask_emit_pub_live(ev_out *out, const editorial_pub_live_report *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_LIVE_REPORT, EDITORIAL_PUB_LIVE_REPORT_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+bool posting_ask_emit_pub_failed(ev_out *out, const editorial_pub_failed_report *event) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_FAILED_REPORT, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

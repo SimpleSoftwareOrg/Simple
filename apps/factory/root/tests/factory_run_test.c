@@ -73,7 +73,8 @@ static const simproc_chunk docker_chunks[CHUNKS] = {
     {.at_ms = THIRD_MS, .bytes = "three\n", .len = 6, .stream = SIM_STDERR},
 };
 
-static const char ISSUE[] = "{\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
+static const char ISSUE[] = "{\"author_association\":\"MEMBER\",\"pull_request\":false,"
+                            "\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
                             "\"title\":\"Say it\"}\n";
 static const char COMMIT[] = "0123456789abcdef0123456789abcdef01234567\n";
 static const char SIZE[] = "4096\t.\n";

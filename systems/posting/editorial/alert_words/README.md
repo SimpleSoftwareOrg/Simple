@@ -12,6 +12,8 @@ alerts and includes this header, so a reader of alerts needs no second include.
 | `posting_alerts_reason_text` | why, in plain words, by kind and reason |
 | `posting_alerts_action` | the tool action that resolves it and the argument it needs |
 | `posting_alerts_advice` | a longer sentence for the kinds that need one, else `NULL` |
+| `posting_alerts_stays_while_online` | true when the news that the message is online is no answer: it has to be removed or changed, or its deletion got no answer |
+| `posting_alerts_leads_to_text` | true when the step of this alert ends in a new text, approval or time: `resolve` goes first while the answer to a send or to a change is lost |
 | `posting_alerts_stop_action_text` | the step after a stopped desk run |
 | `posting_alerts_stop_kind` | the kind a stopped channel is counted under |
 
