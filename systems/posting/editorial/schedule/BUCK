@@ -52,7 +52,11 @@ c_test(
 c_test(
     name = "schedule_missed_test",
     srcs = ["tests/schedule_missed_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [
+        ":bench",
+        "//lib/rt/evtest:evtest",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
 )
 
 c_test(
