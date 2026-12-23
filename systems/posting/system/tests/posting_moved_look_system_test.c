@@ -187,6 +187,24 @@ static void t_moved_look_a_send_answered_from_another_place_is_unclear(ctest_t *
     }
 }
 
+static void look_move_away(ctest_t *test, uint8_t channel) {
+    approval_kit_move_place(test);
+    if (channel != LOOK_GOOGLE) return;
+    CHECK_EQ_I64(test, e2e_set_route_id(approval_kit_bench(), LOOK_GOOGLE, EDITORIAL_ROUTE_ID_LOCATION, "200003"), EVSTEP_DONE);
+}
+
+static void t_moved_look_a_send_under_way_when_the_place_moves_is_still_ours(ctest_t *test) {
+    for (uint32_t index = 0; index < LOOK_SERVICES; index++) {
+        const look_service *row = &LOOK_ROWS[index];
+        look_to_the_send(test, row);
+        if (row->channel == LOOK_PHOTO) approval_kit_run_to_call(test);
+        look_move_away(test, row->channel);
+        look_answer(test, LOOK_FINE, row->online);
+        CHECK_EQ_U64(test, look_record(0)->state, EDITORIAL_PUB_LIVE_STATE);
+        CHECK(test, look_number_bytes(0) > 0u);
+    }
+}
+
 static void t_moved_look_a_change_answered_for_another_post_keeps_the_number(ctest_t *test) {
     static const char other[] = "{\"name\":\"accounts/100001/locations/200002/localPosts/other7\",\"state\":\"LIVE\"}";
     look_sent(test, &LOOK_ROWS[0], LOOK_FINE, LOOK_ROWS[0].online);
@@ -219,5 +237,6 @@ CTEST_SUITE("posting_moved_look",
             {"a_waiting_change_or_deletion_does_not_go_to_the_new_place",
              t_moved_look_a_waiting_change_or_deletion_does_not_go_to_the_new_place},
             {"a_send_answered_from_another_place_is_unclear", t_moved_look_a_send_answered_from_another_place_is_unclear},
+            {"a_send_under_way_when_the_place_moves_is_still_ours", t_moved_look_a_send_under_way_when_the_place_moves_is_still_ours},
             {"a_change_answered_for_another_post_keeps_the_number", t_moved_look_a_change_answered_for_another_post_keeps_the_number},
             {"a_container_is_not_published_at_the_new_account", t_moved_look_a_container_is_not_published_at_the_new_account})
