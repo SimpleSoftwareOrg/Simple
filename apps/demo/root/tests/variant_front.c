@@ -20,6 +20,11 @@ static const declare_endpoint variant_endpoints[] = {
     {.path = VARIANT_FRONT_PATH, .verbs = 1 << (HTTPROUTE_POST - 1), .serve = 1, .order = 0},
 };
 
+static const declare_endpoint variant_unready_endpoints[] = {
+    {.path = VARIANT_FRONT_PATH, .verbs = 1 << (HTTPROUTE_POST - 1), .serve = 1, .order = 0},
+    {.path = "bad", .verbs = 1 << (HTTPROUTE_POST - 1), .serve = 1, .order = 1},
+};
+
 static declare_state variant_rows;
 static ev_instance variant_instances[FRONT_INSTANCES];
 static ev_subsystem variant_subsystem;
@@ -29,11 +34,12 @@ static ev_application variant_application;
 static evhost_config variant_host;
 static root_config variant_config;
 
-static void system_init(void) {
+static void system_init(const declare_endpoint *endpoints, uint16_t count) {
     const ev_subsystem *serving = &demo_front_system.subsystems[0];
     memcpy(variant_instances, serving->instances, sizeof variant_instances);
     memcpy(&variant_rows, variant_instances[VARIANT_ROWS_INSTANCE].initial, sizeof variant_rows);
-    variant_rows.table.endpoints = variant_endpoints;
+    variant_rows.table.endpoints = endpoints;
+    variant_rows.table.endpoint_count = count;
     variant_instances[VARIANT_ROWS_INSTANCE].initial = &variant_rows;
     variant_subsystem = *serving;
     variant_subsystem.instances = variant_instances;
@@ -41,8 +47,8 @@ static void system_init(void) {
     variant_system.subsystems = &variant_subsystem;
 }
 
-const root_config *variant_front_root(void) {
-    system_init();
+static const root_config *root_of(const declare_endpoint *endpoints, uint16_t count) {
+    system_init(endpoints, count);
     variant_systems[DEMO_SERVED_KIOSK] = &kiosk_system;
     variant_systems[DEMO_SERVED_TALLY] = &tally_served_system;
     variant_systems[DEMO_SERVED_FRONT] = &variant_system;
@@ -53,4 +59,12 @@ const root_config *variant_front_root(void) {
     variant_config = demo_root_config;
     variant_config.host = &variant_host;
     return &variant_config;
+}
+
+const root_config *variant_front_root(void) {
+    return root_of(variant_endpoints, sizeof variant_endpoints / sizeof variant_endpoints[0]);
+}
+
+const root_config *variant_unready_root(void) {
+    return root_of(variant_unready_endpoints, sizeof variant_unready_endpoints / sizeof variant_unready_endpoints[0]);
 }

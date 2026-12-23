@@ -2243,11 +2243,11 @@ if [ "$MANAGED" = 1 ]; then
   else
     fail "[idle] idle seconds append only the ticks to the event file" "events.raw was ${SIZE1:-missing} bytes, then ${SIZE2:-missing} after $SECONDS_IDLE s"
   fi
-  ODD=$(grep -Ev '^(serving |clubd: access |clubd: https: [a-z0-9.-]+: the [a-z]+ could not be filled \(no secret\); last secret asked: [A-Z0-9_]+$)' "$SERVER_LOG" | head -3)
+  ODD=$(grep -Ev '^(serving |ready$|clubd: access |clubd: https: [a-z0-9.-]+: the [a-z]+ could not be filled \(no secret\); last secret asked: [A-Z0-9_]+$)' "$SERVER_LOG" | head -3)
   if [ -z "$ODD" ]; then
-    pass "[idle] the server's own output holds only the serving line, access lines and missing-secret lines"
+    pass "[idle] the server's own output holds only the serving and ready lines, access lines and missing-secret lines"
   else
-    fail "[idle] the server's own output holds only the serving line, access lines and missing-secret lines" "$ODD"
+    fail "[idle] the server's own output holds only the serving and ready lines, access lines and missing-secret lines" "$ODD"
   fi
   LEAK=
   for needle in "@example.com" "conf-" "eyJ" "${ISSUER#https://}" "$AUDIENCE" "SECRET" "not-a-real-signature"; do
