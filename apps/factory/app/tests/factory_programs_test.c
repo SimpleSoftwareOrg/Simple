@@ -143,7 +143,7 @@ static void t_the_issue_list_follows_the_brief(ctest_t *test) {
 
 static const char *const last_names[] = {"docker-harvest", "docker-harvest-again", "docker-harvest-clear",
                                          "docker-agent-clear", "factory-scan", "factory-scan-publish",
-                                         "git-remote-ref", "git-apply", "git-commit", "git-push", "gh-pull-find",
+                                         "factory-scan-text", "git-remote-ref", "git-apply", "git-commit", "git-push", "gh-pull-find",
                                          "gh-pull-make", "git-diff", "git-fetch", "git-fetched", "rm-run", "rm-cache",
                                          "rm-brief", "rm-publish", "gh-pull", "factory-said", "factory-disk-watch"};
 
@@ -151,8 +151,8 @@ static const char *const all_names[] = {
     "docker", "docker-kill", "git-clone", "git-sparse", "git-switch", "git-unremote", "git-base", "du-size",
     "git-gate", "git-follow", "git-follow-diff", "gh-issue", "git-head", "git-rules", "install-brief", "gh-issues",
     "docker-harvest", "docker-harvest-again", "docker-harvest-clear", "docker-agent-clear", "factory-scan",
-    "factory-scan-publish", "git-remote-ref", "git-apply", "git-commit", "git-push", "gh-pull-find", "gh-pull-make",
-    "git-diff", "git-fetch", "git-fetched", "rm-run", "rm-cache", "rm-brief", "rm-publish", "gh-pull",
+    "factory-scan-publish", "factory-scan-text", "git-remote-ref", "git-apply", "git-commit", "git-push", "gh-pull-find",
+    "gh-pull-make", "git-diff", "git-fetch", "git-fetched", "rm-run", "rm-cache", "rm-brief", "rm-publish", "gh-pull",
     "factory-said", "factory-disk-watch"};
 
 static void t_the_rows_after_the_agent_are_the_last(ctest_t *test) {
@@ -160,7 +160,7 @@ static void t_the_rows_after_the_agent_are_the_last(ctest_t *test) {
     uint32_t count = sizeof last_names / sizeof last_names[0];
     uint32_t total = sizeof all_names / sizeof all_names[0];
     CHECK(test, factory_programs_build(&programs, &spec));
-    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 38u);
+    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 39u);
     CHECK_EQ_U64(test, total, FACTORY_PROGRAMS);
     CHECK_EQ_U64(test, FACTORY_PROGRAM_HARVEST + count, FACTORY_PROGRAMS);
     for (uint32_t index = 0; index < count; index++) {

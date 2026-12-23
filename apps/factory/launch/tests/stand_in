@@ -3,6 +3,13 @@ set -euo pipefail
 case "${0##*/}" in
   docker) ;;
   stand_in)
+    if [ "$#" = 3 ] && [ "$2" = --plain ]; then
+      printf '%s\n' "$*" >> "$STAND_IN/plain.words"
+      cat "$1" "$3" >&2
+      [ -z "${STAND_IN_PLAIN:-}" ] || exit "$STAND_IN_PLAIN"
+      ! grep -q -F -f "$1" "$3" || exit 1
+      exit 0
+    fi
     printf '%s\n' "$*" > "$STAND_IN/scan.words"
     echo "a stand-in scan that says too much" >&2
     exit "${STAND_IN_SCAN:-0}"

@@ -126,6 +126,40 @@ check "an empty third file is refused" 2 "$(answer "$work/login" "$work/patch" "
 check "a missing login is refused" 2 "$(answer "$work/none" "$work/patch" "$work/report")"
 check "a login without a token is refused" 2 "$(answer "$work/no_token" "$work/patch" "$work/report")"
 
+made_up='{"made-up":"made-up-opaque-token-0123456789"}'
+printf '%s\n' "$made_up" > "$work/key"
+printf 'say %s here\n' "$made_up" > "$work/with"
+echo "nothing here" > "$work/without"
+check "plain: a file with the token" 1 "$(answer "$work/key" --plain "$work/with")"
+check "plain: a file without it" 0 "$(answer "$work/key" --plain "$work/without")"
+check "plain: two files are refused" 2 "$(answer "$work/key" --plain "$work/without" "$work/without")"
+check "plain: no file is refused" 2 "$(answer "$work/key" --plain)"
+check "plain: the word in the place of the report is refused" 2 "$(answer "$work/key" "$work/without" --plain)"
+check "plain: the word in the place of the third file is refused" 2 "$(answer "$work/key" "$work/without" "$work/report" --plain)"
+check "one file without the word is refused" 2 "$(answer "$work/key" "$work/without")"
+check "one file without the word is refused, also with the token" 2 "$(answer "$work/key" "$work/with")"
+check "two files as before, clean" 0 "$(answer "$work/key" "$work/without" "$work/report")"
+check "two files as before, with the token" 1 "$(answer "$work/key" "$work/with" "$work/report")"
+in_plain() {
+  printf '%s\n' "$2" > "$work/note"
+  check "in a plain text: $1" 1 "$(answer "$work/login" --plain "$work/note")"
+}
+for name in access refresh identity opaque renewed; do
+  in_plain "$name" "say ${!name} here"
+  in_plain "$name, quoted" "## The note"$'\n'"> say ${!name}"$'\n'"> and go on"
+  in_plain "$name in base64" "> $(printf '%s' "${!name}" | base64 -w0)"
+done
+in_plain "a text that begins like a patch" "diff --git a/x b/x"$'\n'"+$opaque"
+in_plain "a text that is JSON" "$(jq -cn --arg text "$opaque" '{note: $text}')"
+in_plain "a text that is cut JSON" "{\"note\":\"$opaque"
+check "plain: an empty file is refused" 2 "$(answer "$work/login" --plain "$work/empty")"
+check "plain: a missing file is refused" 2 "$(answer "$work/login" --plain "$work/none")"
+check "plain: a folder is refused" 2 "$(answer "$work/login" --plain "$work/cwd")"
+check "plain: a closed file is refused" 2 "$(answer "$work/login" --plain "$work/closed")"
+check "plain: a file of 1 MiB is refused" 2 "$(answer "$work/login" --plain "$work/large")"
+check "plain: a login without a token is refused" 2 "$(answer "$work/no_token" --plain "$work/without")"
+check "plain: a missing login is refused" 2 "$(answer "$work/none" --plain "$work/without")"
+
 cat > "$place/factory-said-words" << 'S'
 #!/bin/sh
 grep -q no-model-key "$1" || exit 3

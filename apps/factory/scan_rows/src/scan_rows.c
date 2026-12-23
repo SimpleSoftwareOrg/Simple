@@ -7,14 +7,26 @@
 
 const char scan_rows_program[] = "factory-scan";
 const char scan_rows_publish_program[] = "factory-scan-publish";
+const char scan_rows_text_program[] = "factory-scan-text";
 
 static const char *const scan_environment[SCAN_ROWS_ENV] = {"LC_ALL=C"};
+static const char scan_plain_word[] = "--plain";
 
 static void publish_row(scan_rows *rows) {
     rows->templates[SCAN_ROWS_TEMPLATES] = rows->templates[1];
     rows->publish = rows->row;
     rows->publish.name = scan_rows_publish_program;
     rows->publish.template_count = SCAN_ROWS_PUBLISH_TEMPLATES;
+}
+
+static void text_row(scan_rows *rows) {
+    rows->text_templates[0] = rows->templates[0];
+    rows->text_templates[1] = (procd_template){.prefix = scan_plain_word};
+    rows->text_templates[2] = rows->templates[1];
+    rows->text = rows->row;
+    rows->text.name = scan_rows_text_program;
+    rows->text.templates = rows->text_templates;
+    rows->text.template_count = SCAN_ROWS_TEXT_TEMPLATES;
 }
 
 bool scan_rows_build(const scan_rows_spec *spec, scan_rows *rows) {
@@ -33,5 +45,6 @@ bool scan_rows_build(const scan_rows_spec *spec, scan_rows *rows) {
                                 .environment = scan_environment, .template_count = SCAN_ROWS_TEMPLATES,
                                 .env_count = SCAN_ROWS_ENV};
     publish_row(rows);
+    text_row(rows);
     return true;
 }
