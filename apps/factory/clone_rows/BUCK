@@ -24,3 +24,9 @@ c_test(
     srcs = ["tests/clone_rows_build_test.c"],
     deps = [":clone_rows"],
 )
+
+c_test(
+    name = "clone_rows_real_test",
+    srcs = ["tests/clone_rows_real_test.c"],
+    deps = [":clone_rows"],
+)
