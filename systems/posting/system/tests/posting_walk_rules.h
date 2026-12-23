@@ -22,8 +22,10 @@ typedef struct walk_verdict {
 
 bool walk_says(const char *row, const char *words);
 bool walk_take(ctest_t *test, const walk_step *step);
+bool walk_lie(ctest_t *test, const walk_step *step);
 void walk_settle(ctest_t *test);
 bool walk_take_first(ctest_t *test);
+bool walk_take_named(ctest_t *test, const char *name);
 const walk_verdict *walk_judge(ctest_t *test, const char *story);
 bool walk_is_clean(ctest_t *test, const char *story);
 void walk_acts_from(ctest_t *test, const char *start, const char *acts);

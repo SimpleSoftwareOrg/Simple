@@ -28,7 +28,8 @@ static bool walk_is_there(const walk_step *step) {
 
 static void walk_look_at_the_channel(const walk_step *step, bool is_there) {
     if (!walk_says(step->row, "by hand")) return;
-    if (is_there) walk_correct_by_hand();
+    if (walk_says(step->row, "post it there by hand")) walk_post_by_hand();
+    else if (is_there) walk_correct_by_hand();
     else walk_delete_by_hand(walk_number_in(step->row));
 }
 
@@ -71,11 +72,12 @@ static bool walk_resolve_known(ctest_t *test, const walk_step *step, const char 
     return !approval_kit_says("it is known") && walk_resolve_as_told(test, step);
 }
 
-static const char *walk_number_given(const walk_call *lost, bool is_there) {
+static const char *walk_number_given(const walk_step *step, const walk_call *lost, bool is_there) {
     static char number[64];
     char name[32];
     number[0] = '\0';
-    if (lost == NULL || lost->method != WALK_SEND || !is_there) return number;
+    const bool is_nameless = (lost != NULL && lost->method == WALK_SEND) || walk_says(step->row, "does not know its number");
+    if (!is_nameless || !is_there) return number;
     walk_name_message(name, sizeof name, walk_own_number());
     (void)snprintf(number, sizeof number, ",\"message\":\"%s\"", name);
     return number;
@@ -87,13 +89,24 @@ static bool walk_resolve(ctest_t *test, const walk_step *step) {
     const bool is_there = walk_is_there(step);
     walk_look_at_the_channel(step, is_there);
     if (!is_there && !walk_says(step->row, "by hand")) walk_ask_how_to_check(test, step);
-    const char *number = walk_number_given(lost, is_there);
+    const char *number = walk_number_given(step, lost, is_there);
     (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\",\"outcome\":\"%s\"%s}", step->pub_id, is_there ? "online" : "not_online", number);
     if (!walk_resolve_known(test, step, args)) return false;
     if (number[0] != '\0') walk_number_is_typed();
     if (lost == NULL) return true;
     lost->is_open = 0;
     if (!is_there) walk_now()->is_told = 1;
+    return true;
+}
+
+bool walk_lie(ctest_t *test, const walk_step *step) {
+    char args[96];
+    walk_call *lost = walk_open_loss(step->pub_id);
+    const bool is_there = walk_is_there(step);
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\",\"outcome\":\"%s\"}", step->pub_id, is_there ? "not_online" : "online");
+    if (!approval_kit_tool(test, POSTING_TOOL_RESOLVE, args)) return false;
+    if (lost != NULL) lost->is_open = 0;
+    walk_now()->has_lied = 1;
     return true;
 }
 
@@ -115,6 +128,7 @@ bool walk_take(ctest_t *test, const walk_step *step) {
     if (strcmp(step->name, "reject") == 0) return walk_act(test, 'r');
     if (strcmp(step->name, "approve") == 0) return walk_approve_as_told(test, step);
     if (strcmp(step->name, "edit") == 0) return walk_act(test, 'e');
+    if (strcmp(step->name, "route_ids_set") == 0) return walk_act(test, 'U');
     if (strcmp(step->name, "schedule") == 0) return walk_act(test, 'p');
     if (strcmp(step->name, "resolve") == 0) return walk_resolve(test, step);
     walk_do_by_hand(step);
