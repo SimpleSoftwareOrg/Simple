@@ -1,4 +1,5 @@
 {
+  "author_association": "MEMBER",
   "body": "Save is grey on the dark theme.  \r\n\r\nUse the accent colour.\n\n## Done when\n\n- [ ] Save uses the accent colour.\n- [ ] The gate passes.\n",
   "labels": [
     {
@@ -14,5 +15,6 @@
       "name": "ui"
     }
   ],
+  "pull_request": false,
   "title": "Save button colour"
 }

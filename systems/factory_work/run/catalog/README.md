@@ -151,7 +151,7 @@ clone. `run.brief.based {run_id, base}` records the mirror's `HEAD`, the commit 
 out. `run.brief.compose {run_id, issue, card, rules, base}` is internal: the hashes of `gh`'s JSON and of
 `AGENTS.md`. `run.brief.ready {run_id, task_id, bytes, issue, hash, base}` says `brief.md` is in place;
 `run.brief.failed {run_id, task_id, step, reason}` ends a brief: reasons 1 bad, 2 taken, 3 full, 4 refused, 5 exit,
-6 ended, 7 output, 8 issue, 9 no done, 10 rules, 11 store. `io.blob_part` and `io.blob_close` are the `io` library
+6 ended, 7 output, 8 issue, 9 no done, 10 rules, 11 store, 12 stopped, 13 outsider, 14 pull. `io.blob_part` and `io.blob_close` are the `io` library
 entries `run.brief` stores the brief with. They were appended as entries 32 to 38; the types are in
 `run_brief_events.h`.
 

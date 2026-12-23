@@ -455,7 +455,15 @@ static void t_only_a_run_at_work_says_ask_again(ctest_t *test) {
     }
 }
 
+static void t_the_brief_author_and_pull_words(ctest_t *test) {
+    CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_OUTSIDER),
+                 "the issue was written by someone outside the repository");
+    CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_PULL),
+                 "the number belongs to a pull request, not to an issue");
+}
+
 CTEST_SUITE("run_tools_text",
+            {"the_brief_author_and_pull_words", t_the_brief_author_and_pull_words},
             {"a_reached_step_limit_is_the_cause", t_a_reached_step_limit_is_the_cause},
             {"a_run_freed_by_the_factory_says_so", t_a_run_freed_by_the_factory_says_so},
             {"a_full_list_does_not_claim_to_be_all", t_a_full_list_does_not_claim_to_be_all},

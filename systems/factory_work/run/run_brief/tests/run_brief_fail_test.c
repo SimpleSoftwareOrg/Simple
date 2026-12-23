@@ -90,7 +90,8 @@ static void t_missing_output_fails_the_step(ctest_t *test) {
 }
 
 static void t_a_bad_card_fails_the_compose(ctest_t *test) {
-    static const char no_list[] = "{\"title\":\"t\",\"body\":\"No list here.\"}";
+    static const char no_list[] = "{\"title\":\"t\",\"author_association\":\"MEMBER\",\"pull_request\":false,"
+                                  "\"body\":\"No list here.\"}";
     CHECK(test, brief_bench_open());
     CHECK_EQ_I64(test, brief_bench_want(RUN, BRIEF_BENCH_ISSUE), EVTEST_OK);
     CHECK(test, card_and_head(RUN, "not json", 8u));
@@ -139,6 +140,28 @@ static void t_a_restart_fails_the_working_brief(ctest_t *test) {
     CHECK(test, brief_bench_slot(RUN) != NULL && brief_bench_slot(RUN)->state == RUN_BRIEF_SLOT_FAILED);
 }
 
+static bool refused_card(uint64_t run_id, const char *json, uint8_t reason) {
+    if (!brief_bench_open() || brief_bench_want(run_id, BRIEF_BENCH_ISSUE) != EVTEST_OK) return false;
+    if (!card_and_head(run_id, json, strlen(json)) || !rules_of(run_id, brief_agents, brief_agents_len)) return false;
+    if (!failed_with(run_id, BRIEF_STEP_STORE, reason)) return false;
+    if (brief_bench_kinds(RUN_CLONE_WANTED) != 0u || brief_bench_kinds(RUN_BRIEF_TITLED) != 0u) return false;
+    return brief_bench_kinds(RUN_IO_BLOB_PART) == 0u && brief_bench_kinds(RUN_IO_BLOB_CLOSE) == 0u;
+}
+
+static void t_outsiders_and_pulls_fail_at_store(ctest_t *test) {
+    static const char none_card[] = "{\"title\":\"t\",\"author_association\":\"NONE\",\"pull_request\":false,"
+                                    "\"body\":\"## Done when\\n- one\\n\"}";
+    static const char contrib_card[] = "{\"title\":\"t\",\"author_association\":\"CONTRIBUTOR\",\"pull_request\":false,"
+                                       "\"body\":\"## Done when\\n- one\\n\"}";
+    static const char missing_card[] = "{\"title\":\"t\",\"pull_request\":false,\"body\":\"## Done when\\n- one\\n\"}";
+    static const char pull_card[] = "{\"title\":\"t\",\"author_association\":\"MEMBER\",\"pull_request\":true,"
+                                    "\"body\":\"## Done when\\n- one\\n\"}";
+    CHECK(test, refused_card(RUN, none_card, RUN_BRIEF_WHY_OUTSIDER));
+    CHECK(test, refused_card(OTHER, contrib_card, RUN_BRIEF_WHY_OUTSIDER));
+    CHECK(test, refused_card(THIRD, missing_card, RUN_BRIEF_WHY_OUTSIDER));
+    CHECK(test, refused_card(RUN, pull_card, RUN_BRIEF_WHY_PULL));
+}
+
 CTEST_SUITE("run_brief_fail",
             {"bad_and_duplicate_wants_are_refused", t_bad_and_duplicate_wants_are_refused},
             {"a_failed_step_ends_the_brief", t_a_failed_step_ends_the_brief},
@@ -146,4 +169,5 @@ CTEST_SUITE("run_brief_fail",
             {"a_bad_card_fails_the_compose", t_a_bad_card_fails_the_compose},
             {"long_rules_fail_the_compose", t_long_rules_fail_the_compose},
             {"a_failed_store_ends_the_brief", t_a_failed_store_ends_the_brief},
-            {"a_restart_fails_the_working_brief", t_a_restart_fails_the_working_brief})
+            {"a_restart_fails_the_working_brief", t_a_restart_fails_the_working_brief},
+            {"outsiders_and_pulls_fail_at_store", t_outsiders_and_pulls_fail_at_store})
