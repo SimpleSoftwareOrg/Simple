@@ -25,15 +25,20 @@ DESK_HOURS_MISSING='set DESK_NO_START_HOURS to the hours in which no desktop may
 # QEMU splits the proxy's command at spaces and commas, so paths are kept plain.
 desk_plain_path() { [[ $1 =~ ^/[A-Za-z0-9/_.-]+$ ]]; }
 
-# One lowercase name a line, 1 to 256 lines; "*.name" means every name below it and needs two labels after "*.".
-desk_hosts_ok() {
-  local count=0 line label='[a-z0-9]([a-z0-9-]*[a-z0-9])?'
+# desk_hosts_problem FILE: one lowercase name a line, 1 to 256 lines; "*.name" means every name below it and needs two labels after "*.".
+# These are the proxy's own rules: it refuses every connection when one line is wrong, so start.sh says which line it is.
+desk_hosts_problem() {
+  local LC_ALL=C count=0 line name label='[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?'
   while IFS= read -r line || [ -n "$line" ]; do
     count=$((count + 1))
-    [ ${#line} -le 253 ] && [[ $line =~ ^(\*\.)?$label(\.$label)+$ ]] || return 1
+    name=${line#\*.}
+    [ ${#name} -le 128 ] || { echo "line $count of the hosts file has a name over 128 characters: $1"; return 1; }
+    [ ${#name} -ge 4 ] && [[ $name =~ ^$label(\.$label)+$ && ! $name =~ \.(0x[0-9a-f]+|[0-9]+)$ ]] ||
+      { echo "line $count of the hosts file is not a lowercase host name: $1"; return 1; }
   done < "$1"
-  [ $count -ge 1 ] && [ $count -le 256 ]
+  [ $count -ge 1 ] && [ $count -le 256 ] || { echo "the hosts file has $count lines; it needs 1 to 256: $1"; return 1; }
 }
+desk_hosts_ok() { desk_hosts_problem "$1" > /dev/null; }
 
 # desk_host_listed HOST FILE
 desk_host_listed() {
@@ -120,6 +125,9 @@ desk_folder_free() { [ ! -e "$1" ] || { [ -d "$1" ] && [ -O "$1" ] && [ -z "$(ls
 
 desk_clear_sockets() { local name; for name in "${DESK_SOCKETS[@]}"; do rm -f "$1/$name"; done; rm -f "$1/qemu.pid"; }
 
+# desk_move_log FILE: the proxy stops writing at a fixed size. A log over 1 MB moves away, so each desktop starts with room.
+desk_move_log() { [ ! -f "$1" ] || [ "$(stat -c %s "$1")" -le 1048576 ] || mv -f "$1" "$1.1"; }
+
 # desk_tidy FOLDER: only while no guest runs. Another start may have the desk already, and then the sockets are its own.
 desk_tidy() { (exec 9> "$DESK_LOCK"; flock -n 9 || exit 0; desk_clear_sockets "$1"); }
 
@@ -128,4 +136,20 @@ desk_guest_ours() {
   [[ $1 =~ ^[1-9][0-9]*$ ]] && [[ $(readlink "/proc/$1/exe") =~ /qemu-system-x86_64(\ \(deleted\))?$ ]] || return 1
   { tr '\0' '\n' < "/proc/$1/cmdline"; } 2> /dev/null | grep -qxF -- "$2/qemu.pid" || return 1
   [ -n "$(find "/proc/$1/fd" -lname "$(readlink -f "$DESK_LOCK")" 2> /dev/null)" ]
+}
+
+# For the tests: which image and which scripts are judged.
+desk_judged() {
+  echo "image $(sha256sum "$DESK_IMAGE/SHA256SUMS" | cut -c1-12) of $(date -r "$DESK_IMAGE/system.qcow2" '+%F %T')," \
+    "scripts $(cd "$1" && find . -type f ! -name '*.pyc' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)"
+}
+
+# Runs a program of checks and notes its lines in the file $1. A program that checked nothing has failed.
+desk_checks() {
+  local notes=$1 before
+  shift
+  touch "$notes"
+  before=$(grep -c '^  ok ' "$notes" || true)
+  "$@" | tee -a "$notes"
+  [ "$(grep -c '^  ok ' "$notes" || true)" -gt "$before" ] || desk_fail "no check ran in ${1##*/}"
 }
