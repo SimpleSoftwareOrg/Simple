@@ -44,6 +44,9 @@ With `agy`, `FACTORY_SCAN_FILE` must be the `factory-scan` of `apps/factory/leak
 factory only if that scan finds made-up tokens and the way out answers; the factory itself compares the scan's files with its own build at the
 start and before every run.
 
+With both engines the launch also tries the scan on made-up files: `factory-scan KEY --plain FILE` must find a made-up line in one file and nothing in
+another. They lie in `scan-check` below `--dir` for that moment. The real key and login are not used. A scan that cannot do it is refused.
+
 The launch needs 20 GB free, 30 GB with two runs at once. A Start does not look at the disk again. When the number goes
 from 2 to 1 while two runs work, both go on to their end, and nothing new starts until fewer than one works. Two runs
 want 16 GiB of memory for the two agents and their harvests, and 20 GiB when a harvest overlaps the other agent. With two runs the launch warns when less than 20 GiB are

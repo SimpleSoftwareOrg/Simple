@@ -122,12 +122,15 @@ if [ "$#" = 1 ] && [ "$1" = --self-test ]; then
   self_test
   exit 0
 fi
-[ "$#" -ge 2 ] && [ "$#" -le 4 ] || unchecked "usage: factory-scan LOGIN PATCH REPORT [PATCH], or LOGIN --text"
+[ "$#" -ge 2 ] && [ "$#" -le 4 ] || unchecked "usage: factory-scan LOGIN PATCH REPORT [PATCH], LOGIN --plain FILE, or LOGIN --text"
 [ -f "$1" ] && [ -r "$1" ] || unchecked "the login file cannot be read"
 known="$(tokens < "$1")"
 if [ "$#" = 2 ]; then
   [ "$2" = --text ] || unchecked "two words are LOGIN --text"
   gather_text "$(tr '\000' '\n')"
+elif [ "$2" = --plain ]; then
+  [ "$#" = 3 ] || unchecked "--plain takes one file"
+  gather "$3" patch
 else
   gather "$2" patch
   gather "$3" report
