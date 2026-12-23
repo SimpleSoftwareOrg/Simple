@@ -14,4 +14,5 @@ A helper: no events, no clock, no writable data. `../pub_follow` keeps one `pub_
 | `src/pub_follow_book_write.c` | a new action, a mark, the count of dropped ones |
 
 A question that also reads the publications (the number of a message, whether it may be changed or deleted, what `withdraw` does) is in
-`../pub_follow`, because a helper reads no module. The tests are those of `../pub_follow`.
+`../pub_follow`, because a helper reads no module. `tests/pub_follow_book_test.c` covers the lookups, the words and a full table; the rest is
+tested by `../pub_follow`.
