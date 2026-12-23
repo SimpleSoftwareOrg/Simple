@@ -82,6 +82,14 @@ void sched_bench_post_id(uint8_t out_id[EDITORIAL_ID_BYTES], uint32_t number) {
     out_id[15] = low_byte_of(number);
 }
 
+posts_entry *sched_bench_post(uint32_t number) {
+    memset(&bench_posts_state, 0, sizeof bench_posts_state);
+    bench_posts_state.count = 1u;
+    sched_bench_post_id(bench_posts_state.entries[0].post_id, number);
+    bench_posts_state.entries[0].state = EDITORIAL_POST_SCHEDULED_STATE;
+    return &bench_posts_state.entries[0];
+}
+
 void sched_bench_advance_s(uint64_t seconds) {
     simclock_advance(&bench_clock, seconds * 1000u);
 }
