@@ -249,7 +249,8 @@ void drafting_notify_live(drafting_emit_ctx *ctx, const uint8_t post_id[EDITORIA
     }
 }
 
-static bool post_withdrawable(const drafting_post *post) {
+static bool post_withdrawable(const drafting_emit_ctx *ctx, const drafting_post *post) {
+    if (post->state == EDITORIAL_POST_REJECTED_STATE) return drafting_may_be_online(ctx, post);
     return post->state == EDITORIAL_POST_DRAFT || post->state == EDITORIAL_POST_STALE_STATE ||
            drafting_needs_stale(post->state);
 }
@@ -269,7 +270,7 @@ static void withdraw_event_posts(drafting_emit_ctx *ctx, const uint8_t event_id[
         if (post->used == 0 || memcmp(post->event_id, event_id, CALENDAR_ID_BYTES) != 0) continue;
         if (!post_hears_fact(ctx, post)) continue;
         if (!allow_live && drafting_may_be_online(ctx, post)) leave_online(ctx, post);
-        else if (post_withdrawable(post)) emit_withdraw(ctx, post, withdraw_reason, note);
+        else if (post_withdrawable(ctx, post)) emit_withdraw(ctx, post, withdraw_reason, note);
         drafting_notify_live(ctx, post->post_id, attention_reason);
     }
 }

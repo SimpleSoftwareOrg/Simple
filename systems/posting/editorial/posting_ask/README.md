@@ -195,7 +195,8 @@ a post and of its publication: each has an action that is accepted, and each act
 - `reject`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Only a draft post may be rejected;
   any other state is refused with reason `6`.
 - `withdraw`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Draft, stale, approved, and
-  scheduled posts emit `withdraw_wanted`. A rejected post is refused with reason `6` when no message of it is left to a person.
+  scheduled posts emit `withdraw_wanted`; so does a rejected one while a message of it is or may be online (the rejected text was a
+  correction). Otherwise a rejected post is refused with reason `6` when no message of it is left to a person.
   A message whose deletion the channel refused gets `pub_follow_op` `DELETE` once more (`src/posting_ask_settle.c`; `pub_follow_step_of` decides). For a withdrawn
   or rejected post that happens once; when it is refused again, the next `withdraw` closes it on the person's word.
   One call closes at most 16 (`POSTING_ASK_SETTLED_MAX`) revisions, the ones that are not closed yet first, so a further `withdraw` ends the rest.

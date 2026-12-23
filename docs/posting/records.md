@@ -154,7 +154,7 @@ States are fixed. Actors are `system` (pure module on event or clock tick), `per
 | `stale` | `post_stale` | `drafted` (new rev), `withdrawn` | `system`, `person` |
 | `approved` | `post_approved` | `scheduled`, `stale`, `withdrawn` | `system` (all); `person` (`scheduled`, `withdrawn`) |
 | `scheduled` | `post_scheduled` | `scheduled` (reschedule), `stale`, `withdrawn` | `system` (`stale`, `withdrawn`); `person` (`scheduled`, `withdrawn`) |
-| `rejected` | `post_rejected` | `drafted` (new rev) | `system` (on calendar change), `person` |
+| `rejected` | `post_rejected` | `drafted` (new rev), `withdrawn` (while a message of the post is or may be online) | `system` (on calendar change), `person` |
 | `withdrawn` | `post_withdrawn` | `drafted` (new rev) | `person` |
 
 Refused Post transitions:

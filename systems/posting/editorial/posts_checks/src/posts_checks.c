@@ -169,7 +169,7 @@ bool posts_can_reject(uint8_t state, uint8_t actor) {
 
 bool posts_can_withdraw(uint8_t state, uint8_t actor) {
     if (actor != POSTS_ACTOR_SYSTEM && actor != POSTS_ACTOR_PERSON) return false;
-    if (state == EDITORIAL_POST_DRAFT || state == EDITORIAL_POST_STALE_STATE) return true;
+    if (state == EDITORIAL_POST_DRAFT || state == EDITORIAL_POST_STALE_STATE || state == EDITORIAL_POST_REJECTED_STATE) return true;
     return state == EDITORIAL_POST_APPROVED_STATE || state == EDITORIAL_POST_SCHEDULED_STATE;
 }
 
