@@ -13,5 +13,7 @@ bool drafting_valid_rejected(const editorial_post_rejected *event, ev_bytes tail
 bool drafting_valid_withdrawn(const editorial_post_withdrawn *event, ev_bytes tail);
 bool drafting_valid_due(const editorial_pub_due *event);
 bool drafting_valid_live(const editorial_pub_live *event, ev_bytes tail);
+bool drafting_valid_route_event(const editorial_route_set *event);
+bool drafting_valid_channel_event(const editorial_channel_set *event, ev_bytes tail);
 
 #endif

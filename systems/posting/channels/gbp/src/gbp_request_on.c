@@ -32,11 +32,15 @@ static void save_route_ids(gbp_request_work *work, const posting_content_view *i
     }
 }
 
-static void fill_gbp_media_and_time(const posting_content_view *item, gbp_post_input *input) {
+static void fill_gbp_media(const posting_content_view *item, uint16_t operation, gbp_post_input *input) {
+    if (operation == CHANNELS_OP_EDIT) return;
     input->media_count = item->image_count;
     if (item->image_count > 0 && item->images[0].has_url != 0) {
         input->media_url = (core_str_t){item->images[0].url, item->images[0].url_len};
     }
+}
+
+static void fill_gbp_time(const posting_content_view *item, gbp_post_input *input) {
     input->start_utc = item->event_start_utc; input->end_utc = item->event_end_utc;
     input->start_offset_s = item->start_offset_s; input->end_offset_s = item->end_offset_s;
     input->has_local_time = 1u;
@@ -53,7 +57,9 @@ static bool fill_gbp_post(const outcall_go *event, const posting_content_view *i
     if (memcmp(item->pub_id, arg.pub_id, CHANNELS_ID_BYTES) != 0) return false; if (item->has_event_time == 0 || item->has_offsets == 0) return false;
     input->lang = (core_str_t){item->lang, EDITORIAL_LANG_BYTES}; input->summary = item->text;
     input->title = item->event_title; input->post_id_ref = post_ref_of(event, item);
-    if (gbp_valid_post_name(input->post_id_ref)) input->remote_name = input->post_id_ref; fill_gbp_media_and_time(item, input);
+    if (gbp_valid_post_name(input->post_id_ref)) input->remote_name = input->post_id_ref;
+    fill_gbp_media(item, event->operation, input);
+    fill_gbp_time(item, input);
     return true;
 }
 

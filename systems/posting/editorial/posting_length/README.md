@@ -10,5 +10,6 @@ How long a post's text is on a channel, and whether the channel holds it. It hol
 
 - `posting_length_caption_over(content, draft, text, words)`: true when the draft has a picture and its text does not
   fit under it on the channel; writes the sentence a person reads.
+  For a live post on a channel that can edit, the picture online counts, not that of the draft.
 
 `compose` and `edit` call it, so a text the channel would refuse at sending is refused before it can be approved.

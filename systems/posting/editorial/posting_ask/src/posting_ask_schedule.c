@@ -141,7 +141,7 @@ static void schedule_approved(const posting_ask_run *run, const posts_entry *ent
     approval_words_post post = posting_ask_words_post(run, entry);
     if (!approval_words_may_plan(&post, &run->scratch->approval)) {
         (void)posting_ask_say_approval(run, entry, "Not planned: ");
-    } else if (posting_ask_pictures_missing(&run->facts, entry, &least)) {
+    } else if (run->scratch->approval.edits_live == 0 && posting_ask_pictures_missing(&run->facts, entry, &least)) {
         posting_ask_refuse_pictures(run, wish->post_id);
     } else if (plan_is_closed(run, entry, wish)) {
         refuse_closed(run, entry);

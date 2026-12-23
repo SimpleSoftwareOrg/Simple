@@ -106,7 +106,51 @@ static void t_approve_period_says_it_for_each_post(ctest_t *test) {
     CHECK(test, strstr(held_bench.rendered, "3 refused: ") != NULL);
 }
 
+enum { PERIOD_ROW_BYTES = 38 };
+
+static void period_seed_changed(char *tail, uint32_t count) {
+    static const char refused[] = " 0 54\n";
+    for (uint32_t index = 0; index < count; index++) {
+        char *row = tail + (size_t)index * PERIOD_ROW_BYTES;
+        posting_content_post *post = &posting_view_bench_content()->posts[index];
+        post->used = 1;
+        post->channel = 1;
+        post->revision = 1;
+        post->state = EDITORIAL_POST_STALE_STATE;
+        post->lost_why = POSTING_APPROVAL_SETUP_CHANGED;
+        post->setup.marks = POSTING_ROUTE_BASE_CHANGED | POSTING_ROUTE_PREFIX_CHANGED | POSTING_ROUTE_ZONE_CHANGED;
+        posting_view_bench_id(post->post_id, 0x10u, index + 1u);
+        posting_approval_mark_no_event(post->event_id);
+        posting_view_bench_hex(post->post_id, EDITORIAL_ID_BYTES, row);
+        memcpy(row + 32u, refused, sizeof refused);
+    }
+}
+
+static void t_approve_period_names_every_changed_setting(ctest_t *test) {
+    static const char WORDS[] = " refused: after this post was approved, the picture folder was changed; the prefix of this channel's"
+                                " picture addresses was changed; the time zone was changed. approve_period does not take such a post:"
+                                " call show, then approve it on its own.\n";
+    static char tail[POSTING_VIEW_INLINE_MAX * 40];
+    editorial_posting_answered answer;
+    const unsigned char *list = NULL;
+    uint32_t list_bytes = 0;
+    held_open(test, &answer, POSTING_TOOL_APPROVE_PERIOD);
+    answer.refused_count = 1u;
+    period_seed_changed(tail, 1);
+    answer.tail_bytes = PERIOD_ROW_BYTES;
+    CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, tail, answer.tail_bytes), EVTEST_OK);
+    CHECK(test, strstr(held_bench.rendered, WORDS) != NULL && strstr(held_bench.rendered, "list_blob") == NULL);
+    answer.refused_count = POSTING_VIEW_INLINE_MAX;
+    period_seed_changed(tail, POSTING_VIEW_INLINE_MAX);
+    answer.tail_bytes = PERIOD_ROW_BYTES * POSTING_VIEW_INLINE_MAX;
+    CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, tail, answer.tail_bytes), EVTEST_OK);
+    CHECK(test, strstr(held_bench.rendered, "list_blob: ") != NULL && strstr(held_bench.rendered, WORDS) == NULL);
+    CHECK(test, posting_view_bench_blob(&held_bench, &list, &list_bytes));
+    CHECK_EQ_U64(test, list_bytes, POSTING_VIEW_INLINE_MAX * (32u + sizeof WORDS - 1u));
+}
+
 CTEST_SUITE("posting_view_held",
+            {"approve_period_names_every_changed_setting", t_approve_period_names_every_changed_setting},
             {"schedule_says_what_the_batch_does", t_schedule_says_what_the_batch_does},
             {"approve_says_what_the_batch_does", t_approve_says_what_the_batch_does},
             {"approve_period_says_it_for_each_post", t_approve_period_says_it_for_each_post},

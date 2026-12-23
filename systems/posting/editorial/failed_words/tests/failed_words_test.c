@@ -5,6 +5,8 @@
 #include "systems/posting/editorial/failed_words/failed_words.h"
 
 static char failed_room[256];
+static posting_content_state failed_content;
+static const uint8_t failed_post[EDITORIAL_ID_BYTES] = {7};
 
 static const char *failed_says(failed_words_case item) {
     posting_view_buf buf = {.data = failed_room, .cap = sizeof failed_room - 1u};
@@ -29,16 +31,33 @@ static void t_failed_words_fall_back_to_who_and_status(ctest_t *test) {
     CHECK_EQ_STR(test, failed_says(item), "a person reported that it was not posted");
 }
 
+static bool failed_step(uint8_t state, const char *action, const char *todo) {
+    lost_words_step step = failed_words_next(&failed_content, failed_post, state);
+    return strcmp(step.action, action) == 0 && strstr(step.todo, todo) != NULL;
+}
+
 static void t_failed_words_tell_a_way_that_works_from_each_state(ctest_t *test) {
-    CHECK_EQ_STR(test, failed_words_action(EDITORIAL_POST_SCHEDULED_STATE), "withdraw");
-    CHECK(test, strstr(failed_words_do(EDITORIAL_POST_SCHEDULED_STATE), "withdraw it, call edit, approve it and schedule it again") != NULL);
-    CHECK_EQ_STR(test, failed_words_action(EDITORIAL_POST_DRAFT), "approve");
-    CHECK_EQ_STR(test, failed_words_action(EDITORIAL_POST_APPROVED_STATE), "schedule");
-    CHECK_EQ_STR(test, failed_words_action(EDITORIAL_POST_STALE_STATE), "edit");
-    CHECK(test, strstr(failed_words_do(EDITORIAL_POST_DRAFT), "approve it and schedule it again") != NULL);
+    CHECK(test, failed_step(EDITORIAL_POST_SCHEDULED_STATE, "withdraw", "withdraw it, call edit, approve it and schedule it again"));
+    CHECK(test, failed_step(EDITORIAL_POST_DRAFT, "approve", "approve it and schedule it again"));
+    CHECK(test, failed_step(EDITORIAL_POST_APPROVED_STATE, "schedule", "schedule it again"));
+    CHECK(test, failed_step(EDITORIAL_POST_STALE_STATE, "edit", "call edit"));
+}
+
+static void t_failed_words_name_compose_when_no_rule_sends_the_event(ctest_t *test) {
+    posting_content_post *post = &failed_content.posts[0];
+    memcpy(post->post_id, failed_post, sizeof post->post_id);
+    memcpy(post->lang, "en", sizeof post->lang);
+    post->event_id[0] = 6;
+    post->channel = 1;
+    post->used = 1;
+    post->state = EDITORIAL_POST_SCHEDULED_STATE;
+    CHECK(test, failed_step(EDITORIAL_POST_SCHEDULED_STATE, "withdraw", "to post it all the same, write it with compose"));
+    failed_content.places.routes[0] = (posting_route_row){.used = 1, .enabled = 1, .channel = 1, .kind_mask = 1, .lang = {'e', 'n'}};
+    CHECK(test, failed_step(EDITORIAL_POST_SCHEDULED_STATE, "withdraw", "call edit, approve it and schedule it again"));
 }
 
 CTEST_SUITE("failed_words",
             {"repeat_what_was_told", t_failed_words_repeat_what_was_told},
             {"fall_back_to_who_and_status", t_failed_words_fall_back_to_who_and_status},
-            {"tell_a_way_that_works_from_each_state", t_failed_words_tell_a_way_that_works_from_each_state})
+            {"tell_a_way_that_works_from_each_state", t_failed_words_tell_a_way_that_works_from_each_state},
+            {"name_compose_when_no_rule_sends_the_event", t_failed_words_name_compose_when_no_rule_sends_the_event})

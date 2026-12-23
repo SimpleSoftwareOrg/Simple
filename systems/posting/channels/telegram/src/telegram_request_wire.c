@@ -168,6 +168,7 @@ static uint32_t validate_content(const posting_content_view *content, const chan
 
 static uint32_t validate_media_and_text(const posting_content_view *content, telegram_req_plan *plan) {
     plan->text = content->text;
+    if (plan->operation == CHANNELS_OP_EDIT) return check_text_limits(content, plan);
     if (content->image_count > 1u) return CHANNELS_REFUSE_OVER_LIMIT;
     if (plan->has_photo != 0) {
         const posting_content_image *img = &content->images[0];
@@ -196,6 +197,7 @@ static uint32_t validate_plan(const posting_content_view *content, const outcall
     if (arg.step != CHANNELS_STEP_SINGLE) return CHANNELS_REFUSE_UNSUPPORTED_OP;
     plan->operation = event->operation;
     plan->has_photo = content->image_count > 0 ? 1u : 0u;
+    if (event->operation == CHANNELS_OP_EDIT) plan->has_photo = content->live_picture;
     reason = choose_method(event->operation, plan->has_photo, &plan->method_code);
     if (reason != CHANNELS_REFUSE_NONE) return reason;
     reason = validate_content(content, &arg, plan);

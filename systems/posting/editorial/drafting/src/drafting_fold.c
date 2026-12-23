@@ -160,14 +160,6 @@ void drafting_state_on_cal_img(void *state, const ev_head *head, const calendar_
     if (target != NULL && !drafting_apply_images(target, event, tail)) drafting_bump_unapplied(state);
 }
 
-bool drafting_valid_route_event(const editorial_route_set *event) {
-    if (event->route_id < 1u || event->route_id > DRAFTING_ROUTES_CAP) return false;
-    if (event->channel < 1u || event->channel > DRAFTING_CHANNELS_CAP) return false;
-    if (event->brand > EDITORIAL_BRANDS_MAX || event->kind_mask > EDITORIAL_KIND_MASK_MAX) return false;
-    if (event->enabled > 1u || event->flags > EDITORIAL_ROUTE_FLAGS_ALL) return false;
-    return drafting_valid_lang(event->lang) && drafting_is_zero(event->reserved, sizeof event->reserved);
-}
-
 void drafting_state_on_route(void *state, const ev_head *head, const editorial_route_set *event) {
     drafting_state *data = state; size_t index;
     if (data == NULL || event == NULL) return;
@@ -178,16 +170,6 @@ void drafting_state_on_route(void *state, const ev_head *head, const editorial_r
     data->routes[index] = (drafting_route){.lead_s = event->lead_s, .route_id = event->route_id, .channel = event->channel,
         .brand = event->brand, .kind_mask = event->kind_mask, .enabled = event->enabled, .flags = event->flags, .used = 1u};
     memcpy(data->routes[index].lang, event->lang, EDITORIAL_LANG_BYTES);
-}
-static bool valid_channel_scalars(const editorial_channel_set *event) {
-    if (event->channel < 1u || event->channel > DRAFTING_CHANNELS_CAP) return false;
-    if (event->mode < EDITORIAL_MODE_API || event->mode > EDITORIAL_MODE_DESK) return false;
-    if (event->enabled > 1u || event->lang_count < 1u || event->lang_count > EDITORIAL_LANGS_MAX) return false;
-    return event->name_bytes >= 1u && event->name_bytes <= EDITORIAL_CHANNEL_NAME_MAX;
-}
-bool drafting_valid_channel_event(const editorial_channel_set *event, ev_bytes tail) {
-    if (!valid_channel_scalars(event) || !drafting_valid_tail(event->name_bytes, tail)) return false;
-    return drafting_is_zero(event->reserved, sizeof event->reserved);
 }
 void drafting_state_on_channel(void *state, const ev_head *head, const editorial_channel_set *event, ev_bytes tail) {
     drafting_state *data = state; drafting_channel *slot;

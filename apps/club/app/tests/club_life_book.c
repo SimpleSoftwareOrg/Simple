@@ -144,7 +144,9 @@ void club_life_book_hold(void) {
 
 static bool life_says_why(const life_planned *plan) {
     if (!club_life_show(plan->post)) return club_life_blame(plan->key, "has no answer from show");
-    if (strstr(club_life_reply(), "not sent: ") == NULL) return club_life_blame(plan->key, "waits, and show does not say why");
+    if (strstr(club_life_reply(), "not sent: ") == NULL && strstr(club_life_reply(), "plan lost, it was planned for ") == NULL) {
+        return club_life_blame(plan->key, "waits, and show does not say why");
+    }
     return club_life_told("\"action\":\"waiting\"", plan->post) || club_life_blame(plan->key, "is not sent and not in waiting");
 }
 

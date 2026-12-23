@@ -215,6 +215,24 @@ static void t_pictures_would_change_looks_at_used_names_only(ctest_t *test) {
     CHECK(test, pictures_changes(1));
 }
 
+static void t_pictures_a_base_is_taken_once(ctest_t *test) {
+    static char base[POSTING_PICTURES_ADDRESS_MAX];
+    static const char first[] = "https://media.example.test/a/";
+    uint16_t len = 0;
+    CHECK_EQ_U64(test, posting_pictures_take_base(base, &len, first, 29), POSTING_PICTURES_BASE_CHANGED);
+    CHECK_EQ_U64(test, len, 29);
+    CHECK_EQ_U64(test, posting_pictures_take_base(base, &len, first, 29), POSTING_PICTURES_BASE_SAME);
+    CHECK_EQ_U64(test, posting_pictures_take_base(base, &len, first, 27), POSTING_PICTURES_BASE_CHANGED);
+    CHECK_EQ_STR(test, base, "https://media.example.test/");
+    CHECK_EQ_U64(test, posting_pictures_take_base(base, &len, "http://media.example.test/", 26), POSTING_PICTURES_BASE_REFUSED);
+    CHECK_EQ_U64(test, posting_pictures_take_base(base, &len, NULL, 27), POSTING_PICTURES_BASE_REFUSED);
+    CHECK_EQ_U64(test, posting_pictures_take_base(base, &len, first, 257), POSTING_PICTURES_BASE_REFUSED);
+    CHECK_EQ_U64(test, len, 27);
+    CHECK_EQ_U64(test, posting_pictures_take_base(base, &len, NULL, 0), POSTING_PICTURES_BASE_CHANGED);
+    CHECK_EQ_U64(test, len, 0);
+    CHECK_EQ_U64(test, posting_pictures_take_base(base, &len, NULL, 0), POSTING_PICTURES_BASE_SAME);
+}
+
 int main(int argc, char **argv) {
     static const ctest_case_t cases[] = {
         {"limits_are_pinned", t_pictures_limits_are_pinned},
@@ -230,6 +248,7 @@ int main(int argc, char **argv) {
         {"closed_goes_before_unknown_and_oldest_first", t_pictures_closed_goes_before_unknown_and_oldest_first},
         {"two_equal_names_lowest_order_wins", t_pictures_two_equal_names_lowest_order_wins},
         {"would_change_looks_at_used_names_only", t_pictures_would_change_looks_at_used_names_only},
+        {"a_base_is_taken_once", t_pictures_a_base_is_taken_once},
     };
     return ctest_run(argc, argv, "posting_pictures", cases, sizeof cases / sizeof cases[0]);
 }

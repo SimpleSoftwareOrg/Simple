@@ -30,13 +30,14 @@ void lost_words_why(posting_view_buf *buf, const lost_words_plan *plan) {
     posting_view_buf_cstr(buf, STALE_WORDS[plan->stale_reason <= EDITORIAL_STALE_CHANNEL_DISABLED ? plan->stale_reason : 0]);
 }
 
-const char *lost_words_action(uint8_t post_state) {
-    if (post_state == EDITORIAL_POST_DRAFT) return "approve";
-    return post_state == EDITORIAL_POST_APPROVED_STATE ? "schedule" : "edit";
-}
-
-const char *lost_words_do(uint8_t post_state) {
-    if (post_state == EDITORIAL_POST_DRAFT) return "look at it with show, then approve it and schedule it again; or withdraw it";
-    if (post_state == EDITORIAL_POST_APPROVED_STATE) return "schedule it again with at=now or a new time; or withdraw it";
-    return "look at it with show, then call edit, approve it and schedule it again; or withdraw it";
+lost_words_step lost_words_next(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state) {
+    static const lost_words_step edit = {"edit", "look at it with show, then call edit, approve it and schedule it again; or withdraw it"};
+    static const lost_words_step approve = {"approve", "look at it with show, then approve it and schedule it again; or withdraw it"};
+    static const lost_words_step schedule = {"schedule", "schedule it again with at=now or a new time; or withdraw it"};
+    static const lost_words_step withdraw = {"withdraw", "withdraw it; to post it all the same, write it with compose"};
+    posting_content_approval found;
+    if (post_state == EDITORIAL_POST_DRAFT) return approve;
+    if (post_state == EDITORIAL_POST_APPROVED_STATE) return schedule;
+    if (!posting_content_approval_of(content, post_id, &found) || found.approve_again == 0) return edit;
+    return found.route_why == POSTING_APPROVAL_NO_ROUTE ? withdraw : approve;
 }

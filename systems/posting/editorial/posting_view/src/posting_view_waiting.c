@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
 static void note_missed_posts(const posting_view_facts *facts) {
@@ -161,13 +162,12 @@ static void format_wait_missed(const posting_view_facts *facts, const posts_entr
 
 static void format_wait_post(const posting_view_facts *facts, const posts_entry *entry, int64_t stamp_us,
                              posting_view_buf *buf) {
-    const char *action = entry->state == EDITORIAL_POST_DRAFT ? "approve" : "edit";
     posting_view_buf_id(buf, "post ", entry->post_id);
     format_wait_head(buf, entry->revision, entry->channel, posting_view_post_state_name(entry->state));
     posting_view_buf_cstr(buf, " ts=");
     posting_view_buf_i64(buf, stamp_us / 1000000);
     posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, action);
+    posting_view_buf_cstr(buf, lost_words_next(facts->content, entry->post_id, entry->state).action);
     posting_names_append_tail(buf, facts, entry, " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
 }

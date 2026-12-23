@@ -255,7 +255,7 @@ void drafting_on_cal_name(const ev_view *view, const ev_head *head, const calend
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
     if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_NAME})) return;
     if (!drafting_apply_name(&ctx.room->merged, event, read_tail(view))) return;
-    sync_event_routes(&ctx, &ctx.room->merged, true); emit_wake_step(&ctx);
+    sync_event_routes(&ctx, &ctx.room->merged, true); emit_check_step(&ctx, event->event_id);
 }
 void drafting_on_cal_slug(const ev_view *view, const ev_head *head, const calendar_put_name *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
@@ -380,11 +380,21 @@ void drafting_on_zone(const ev_view *view, const ev_head *head, const editorial_
     ctx.zone = &zone;
     refresh_drafts(&ctx, 0);
 }
-void drafting_on_route_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out) {
-    drafting_emit_ctx ctx;
-    (void)event;
-    init_ctx(&ctx, view, head, out);
+static void look_after_setup(const ev_view *view, const ev_head *head, ev_out *out) {
+    drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
     if (ctx.state != NULL && ctx.room != NULL) emit_check_step(&ctx, NULL);
+}
+void drafting_on_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out) {
+    if (event != NULL) look_after_setup(view, head, out);
+}
+void drafting_on_story(const ev_view *view, const ev_head *head, const editorial_route_story_set *event, ev_out *out) {
+    if (event != NULL) look_after_setup(view, head, out);
+}
+void drafting_on_base(const ev_view *view, const ev_head *head, const editorial_image_base_set *event, ev_out *out) {
+    if (event != NULL) look_after_setup(view, head, out);
+}
+void drafting_on_prefix(const ev_view *view, const ev_head *head, const editorial_image_form_set *event, ev_out *out) {
+    if (event != NULL) look_after_setup(view, head, out);
 }
 void drafting_on_window(const ev_view *view, const ev_head *head, const editorial_planning_window_set *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);

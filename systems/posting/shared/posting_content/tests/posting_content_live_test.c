@@ -1,0 +1,130 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
+
+enum { ONLINE_START = 1800007200, ONLINE_CHANNEL = 3 };
+
+static posting_content_state online_state;
+static posting_content_approval online_found;
+static posting_content_view online_view;
+static _Alignas(8) unsigned char online_room[512];
+static const uint8_t online_post[EDITORIAL_ID_BYTES] = {9};
+
+static void online_fold(uint16_t kind, const void *payload, uint32_t len) {
+    const ev_selector *selector = &posting_content_module.selectors[0];
+    ev_head head = {.len = len, .kind = kind, .seq = 1, .time_us = 1800000000000000LL};
+    for (uint16_t index = 0; index < selector->fold_count; index++) {
+        if (selector->folds[index].kind == kind) selector->folds[index].fold(&online_state, &head, payload);
+    }
+}
+
+static void online_draft(uint32_t revision, uint8_t pictures) {
+    editorial_post_drafted fact = {.event_start_utc = ONLINE_START, .revision = revision, .text_bytes = 4, .channel = ONLINE_CHANNEL,
+                                   .brand = 1, .image_count = pictures, .lang = {'e', 'n'}, .origin = 1, .images = "square"};
+    memcpy(fact.post_id, online_post, sizeof fact.post_id);
+    posting_approval_mark_no_event(fact.event_id);
+    memcpy(online_room, &fact, sizeof fact);
+    memcpy(online_room + sizeof fact, "Text", 4);
+    online_fold(EDITORIAL_POST_DRAFTED, online_room, (uint32_t)(sizeof fact + 4u));
+}
+
+static void online_publish(uint8_t number, uint32_t revision) {
+    editorial_pub_due due = {.pub_id = {number}, .post_id = {9}, .revision = revision, .channel = ONLINE_CHANNEL, .mode = 1};
+    editorial_pub_live live = {.pub_id = {number}};
+    online_fold(EDITORIAL_PUB_DUE, &due, sizeof due);
+    if (number > 1) {
+        editorial_pub_follow_op follow = {.pub_id = {number}, .old_pub_id = {number - 1u}, .post_id = {9}, .revision = revision,
+                                          .operation = EDITORIAL_FOLLOW_OP_EDIT, .channel = ONLINE_CHANNEL};
+        online_fold(EDITORIAL_PUB_FOLLOW_OP, &follow, sizeof follow);
+    }
+    online_fold(EDITORIAL_PUB_LIVE, &live, sizeof live);
+}
+
+static void online_open(uint16_t flags, uint8_t pictures) {
+    memset(&online_state, 0, sizeof online_state);
+    online_state.channels[ONLINE_CHANNEL - 1] = (posting_content_channel){.has_desc = 1, .desc = {.service = 1, .flags = flags, .image_max = 1}};
+    online_draft(1, pictures);
+    online_publish(1, 1);
+}
+
+static bool online_look(void) {
+    return posting_content_approval_of(&online_state, online_post, &online_found);
+}
+
+static uint8_t online_picture(uint8_t number) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES] = {number};
+    return posting_content_lookup(&online_state, pub_id, &online_view) ? online_view.live_picture : 255;
+}
+
+static void t_the_picture_online_is_the_one_that_was_sent(ctest_t *test) {
+    for (uint8_t sent = 0; sent < 2; sent++) {
+        online_open(EDITORIAL_CHAN_CAN_EDIT, sent);
+        CHECK_EQ_U64(test, online_picture(1), sent);
+        online_draft(2, 1u - sent);
+        CHECK(test, online_look());
+        CHECK_EQ_U64(test, online_found.live_picture, sent);
+        CHECK_EQ_U64(test, online_found.edits_live, 1);
+        online_publish(2, 2);
+        CHECK_EQ_U64(test, online_picture(2), sent);
+        online_draft(3, 1u - sent);
+        online_publish(3, 3);
+        CHECK_EQ_U64(test, online_picture(3), sent);
+        CHECK(test, online_look());
+        CHECK_EQ_U64(test, online_found.live_picture, sent);
+    }
+}
+
+static void t_pictures_do_not_hold_up_the_edit_of_a_live_post(ctest_t *test) {
+    online_open(EDITORIAL_CHAN_CAN_EDIT, 0);
+    online_draft(2, 4);
+    CHECK(test, online_look());
+    CHECK_EQ_U64(test, online_found.pictures_why, POSTING_APPROVAL_OK);
+    CHECK_EQ_U64(test, online_found.picture_count, 4);
+    online_open(0, 0);
+    online_draft(2, 4);
+    CHECK(test, online_look());
+    CHECK_EQ_U64(test, online_found.edits_live, 0);
+    CHECK_EQ_U64(test, online_found.pictures_why, POSTING_APPROVAL_PICTURES_OVER);
+}
+
+static void online_withdraw(uint32_t revision) {
+    editorial_post_withdrawn withdrawn = {.revision = revision, .reason = EDITORIAL_WITHDRAW_PERSON, .person = 9};
+    memcpy(withdrawn.post_id, online_post, sizeof withdrawn.post_id);
+    online_fold(EDITORIAL_POST_WITHDRAWN, &withdrawn, sizeof withdrawn);
+}
+
+static void t_a_withdrawn_post_stays_live_where_nothing_can_take_it_down(ctest_t *test) {
+    online_open(EDITORIAL_CHAN_CAN_EDIT, 1);
+    online_withdraw(1);
+    online_draft(2, 1);
+    CHECK(test, online_look());
+    CHECK_EQ_U64(test, online_found.older_live, POSTING_CONTENT_LIVE_KEPT);
+    CHECK_EQ_U64(test, online_found.edits_live, 1);
+    CHECK(test, posting_content_kit_approve(&online_state, online_post));
+    CHECK(test, online_look());
+    CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_EDIT_ONLY);
+    online_publish(2, 2);
+    CHECK(test, online_look());
+    CHECK_EQ_U64(test, online_found.older_live, POSTING_CONTENT_LIVE_KEPT);
+}
+
+static void t_a_withdrawn_post_is_sent_as_new_where_it_was_taken_down(ctest_t *test) {
+    static const uint16_t flags[2] = {EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0};
+    for (uint32_t index = 0; index < 2; index++) {
+        online_open(flags[index], 0);
+        online_withdraw(1);
+        online_draft(2, 0);
+        CHECK(test, online_look());
+        CHECK_EQ_U64(test, online_found.older_live, 0);
+        CHECK(test, posting_content_kit_approve(&online_state, online_post));
+        CHECK(test, online_look());
+        CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_OK);
+    }
+}
+
+CTEST_SUITE("posting_content_live",
+            {"the_picture_online_is_the_one_that_was_sent", t_the_picture_online_is_the_one_that_was_sent},
+            {"pictures_do_not_hold_up_the_edit_of_a_live_post", t_pictures_do_not_hold_up_the_edit_of_a_live_post},
+            {"a_withdrawn_post_stays_live_where_nothing_can_take_it_down", t_a_withdrawn_post_stays_live_where_nothing_can_take_it_down},
+            {"a_withdrawn_post_is_sent_as_new_where_it_was_taken_down", t_a_withdrawn_post_is_sent_as_new_where_it_was_taken_down})

@@ -88,6 +88,24 @@ static void t_edit_after_stale_requires_fresh_approval(ctest_t *test) {
     CHECK(test, posts_approve(&test_state, &new_app, &out_app, &out_rej));
 }
 
+static bool approve_again(uint32_t revision) {
+    posts_approve_req req = test_approve_req(1, 1, 7, 0);
+    req.fact.revision = revision;
+    req.again = 1;
+    return posts_approve(&test_state, &req, &out_app, &out_rej);
+}
+
+static void t_approving_again_is_for_the_next_revision_of_a_stale_post(ctest_t *test) {
+    posts_stale_req stale = test_stale_req(1, 1, POSTS_ACTOR_SYSTEM, 1);
+    test_reset();
+    CHECK(test, test_seed_state(1, 3, 1000, 1));
+    CHECK(test, !approve_again(1) && !approve_again(2));
+    CHECK(test, test_fold_fixed(EDITORIAL_POST_STALE, &stale.fact, sizeof stale.fact, 3));
+    CHECK(test, !approve_again(0) && !approve_again(1) && !approve_again(3));
+    CHECK(test, approve_again(2));
+    CHECK_EQ_U64(test, out_app.revision, 2);
+}
+
 static void t_content_hash_changes_with_text_image_and_lang(ctest_t *test) {
     uint8_t base_hash[32], text_hash[32], img_hash[32], lang_hash[32];
     draft_one = test_draft_req(1, 1, POSTS_ACTOR_SYSTEM, "Hello");
@@ -309,6 +327,7 @@ CTEST_SUITE("posts_approval",
             {"approve_refuses_mismatched_hash", t_approve_refuses_mismatched_hash},
             {"approve_refuses_cut_field", t_approve_refuses_cut_field},
             {"edit_after_stale_requires_fresh_approval", t_edit_after_stale_requires_fresh_approval},
+            {"approving_again_is_for_the_next_revision_of_a_stale_post", t_approving_again_is_for_the_next_revision_of_a_stale_post},
             {"content_hash_changes_with_text_image_and_lang", t_content_hash_changes_with_text_image_and_lang},
             {"schedule_refuses_channel_mismatch_or_bad_revision", t_schedule_refuses_channel_mismatch_or_bad_revision},
             {"fold_rejects_corrupt_approval_hash_and_person_zero",

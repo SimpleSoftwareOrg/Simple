@@ -21,7 +21,14 @@ enum {
     POSTING_ROUTE_VARIANTS_BYTES = 128,
     POSTING_ROUTE_FORM_BYTES = 140,
     POSTING_ROUTE_PREFIX_BYTES = 160,
-    POSTING_ROUTE_ADDRESS_BYTES = 256
+    POSTING_ROUTE_ADDRESS_BYTES = 256,
+    POSTING_ROUTE_PLACE_KINDS = 7,
+    POSTING_ROUTE_PLACE_BYTES = 16,
+    POSTING_ROUTE_PLACE_CHANGED = 1,
+    POSTING_ROUTE_FORM_CHANGED = 2,
+    POSTING_ROUTE_BASE_CHANGED = 4,
+    POSTING_ROUTE_ZONE_CHANGED = 8,
+    POSTING_ROUTE_PREFIX_CHANGED = 16
 };
 
 typedef struct posting_route_id {
@@ -100,7 +107,7 @@ typedef struct posting_route_subject {
     uint8_t kind;
     uint8_t is_named;
     char lang[POSTING_ROUTE_LANG_BYTES];
-    uint8_t reserved;
+    uint8_t needs_route;
 } posting_route_subject;
 
 typedef struct posting_route_change {
@@ -118,6 +125,39 @@ typedef struct posting_route_address {
     char text[POSTING_ROUTE_ADDRESS_BYTES];
 } posting_route_address;
 
+typedef struct posting_route_applied {
+    uint8_t place[POSTING_ROUTE_PLACE_BYTES];
+    uint8_t has_route;
+    uint8_t has_own;
+    uint8_t has_place;
+    uint8_t is_story;
+    uint8_t brand_has_place;
+    uint8_t other_brands;
+    uint8_t lang_has_place;
+    uint8_t reserved;
+} posting_route_applied;
+
+typedef enum posting_route_pictures {
+    POSTING_ROUTE_PICTURES_NONE = 0,
+    POSTING_ROUTE_PICTURES_OWN,
+    POSTING_ROUTE_PICTURES_CALENDAR
+} posting_route_pictures;
+
+typedef struct posting_route_counts {
+    uint32_t base;
+    uint32_t zone;
+    uint32_t prefix;
+    uint32_t reserved;
+} posting_route_counts;
+
+typedef struct posting_route_setup {
+    posting_route_applied route;
+    posting_route_counts counts;
+    int64_t place_changed_us;
+    uint8_t marks;
+    uint8_t reserved[7];
+} posting_route_setup;
+
 _Static_assert(sizeof(posting_route_form) == POSTING_ROUTE_FORM_BYTES, "posting_route_form is 140 bytes");
 
 bool posting_route_has_brand(const posting_route_row *route, const posting_route_subject *subject);
@@ -127,6 +167,9 @@ uint8_t posting_route_story_of(const posting_route_table *table, uint16_t route_
 const posting_route_ids *posting_route_ids_for(const posting_route_table *table, const posting_route_subject *subject);
 const posting_route_ids *posting_route_channel_ids(const posting_route_table *table, uint8_t channel);
 core_str_t posting_route_id_of(const posting_route_ids *ids, uint8_t kind);
+bool posting_route_apply(const posting_route_table *table, const posting_route_subject *subject, posting_route_applied *dest);
+void posting_route_note(posting_route_setup *setup, const posting_route_applied *now, int64_t time_us);
+uint8_t posting_route_marks(const posting_route_setup *setup, const posting_route_counts *now, posting_route_pictures pictures);
 bool posting_route_read_ids(const posting_route_ids_input *input, posting_route_ids *dest);
 
 bool posting_route_take_form(posting_route_table *table, const posting_route_form *form);

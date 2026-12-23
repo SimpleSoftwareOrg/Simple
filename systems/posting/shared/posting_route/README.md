@@ -10,6 +10,13 @@ holds for one post. `posting.content` keeps the table in its state.
 - `posting_route_ids_for(table, subject)`: the ids of the first fitting route that has its own, else those of the channel.
 - `posting_route_story_for(table, subject)`: 1 when a fitting route says story, 0 when one says feed post, else what the channel
   says. `posting_route_story_of(table, route_id, channel)` asks one route.
+- `posting_route_apply(table, subject, &applied)`: all that holds for a post now: a digest of its place (the ids of kinds 1 to 7;
+  kind 8 is the button's base, which the approval's hash covers), feed post or story, whether a route fits at all, and whether
+  its brand has a place of its own on this channel. A subject with `needs_route` and without a fitting route has no place.
+- `posting_route_note(setup, applied, time)`: compares it with what held at the approval and marks a post whose place or form is
+  another one. A mark stays, also when the old value comes back. The same value again marks nothing.
+- `posting_route_marks(setup, counts, pictures)`: these marks and those of the picture folder (posts with pictures), the picture
+  prefix (posts with calendar pictures) and the time zone (every post). They are counted, because they hold for all posts.
 - `posting_route_read_ids(input, ids)`: up to 4 ids of kinds 1 to 8, each 1 to 64 printable bytes; all of them or none.
 - `posting_route_id_of(ids, kind)`: the id of one kind, or an empty text.
 

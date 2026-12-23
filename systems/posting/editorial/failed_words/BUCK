@@ -6,10 +6,11 @@ c_library(
     headers = ["failed_words.h"],
     deps = [
         "//systems/posting/editorial/catalog:catalog",
-        "//systems/posting/editorial/lost_words:lost_words",
+        "//systems/posting/shared/posting_approval:posting_approval",
     ],
     exported_deps = [
         "//lib/base/core:core",
+        "//systems/posting/editorial/lost_words:lost_words",
         "//systems/posting/editorial/posting_lines:posting_lines",
     ],
     visibility = ["PUBLIC"],

@@ -49,7 +49,7 @@ const posting_route_ids *posting_route_channel_ids(const posting_route_table *ta
 
 const posting_route_ids *posting_route_ids_for(const posting_route_table *table, const posting_route_subject *subject) {
     for (uint32_t index = 0; index < POSTING_ROUTE_ROUTES; index++) {
-        if (table->route_slot_ids[index].present == 0) continue;
+        if (table->route_slot_ids[index].present == 0 || table->route_slot_ids[index].count == 0) continue;
         if (posting_route_matches(&table->routes[index], subject)) return &table->route_slot_ids[index];
     }
     return posting_route_channel_ids(table, subject->channel);

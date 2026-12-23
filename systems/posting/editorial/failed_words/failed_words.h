@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 
 typedef struct failed_words_case {
@@ -14,7 +15,6 @@ typedef struct failed_words_case {
 } failed_words_case;
 
 void failed_words_why(posting_view_buf *buf, const failed_words_case *item);
-const char *failed_words_action(uint8_t post_state);
-const char *failed_words_do(uint8_t post_state);
+lost_words_step failed_words_next(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state);
 
 #endif

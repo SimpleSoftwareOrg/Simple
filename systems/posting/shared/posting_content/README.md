@@ -32,9 +32,14 @@ channel codecs right before a call (`posting_content_lookup`) all use it. It com
 
 | Field | Meaning |
 |---|---|
-| `send_why` | 0: the post may be sent. The hash is the approved one, the event is published and starts when the post was written for, the button has an address or there is none, and the approval was given for a send |
+| `send_why` | 0: the post may be sent. The hash is the approved one, the event is published and starts when the post was written for, the button has an address or there is none, the approval was given for a send, a rule sends an event's post here, and no setting changed |
 | `edit_why` | 0: the hash is the approved one. The event need not be published |
-| `event_why` | 0: the event holds, or the post has the no-event mark. An unknown or removed event does not hold |
+| `event_why` | 0: the event holds, or the post has the no-event mark. Else removed, in the calendar without room here, or unknown |
+| `route_why` | 0, or: no rule sends this event here, or the channel has places only for other brands (asked at `approve` alone) |
+| `marks` | the settings that changed after the approval (`posting_route_marks`); `place_changed_us` is when the place first changed |
+| `route`, `subject` | what holds now: place, story or feed post; and for which brand, kind and language |
+| `approve_again` | 1: the post went stale by a changed setting; a new approval is enough |
+| `edits_live`, `can_edit`, `live_picture` | the next approval changes a live post; the channel can edit; the live post has a picture |
 | `pictures_why` | 0: every picture has an address under the picture base and the channel sends that many (`picture_count`, `picture_max`). It is separate from `send_why`: `approve`, `schedule` and the manual pack refuse by it, and each codec refuses with its own code |
 | `lost_why` | why the approval was lost when the post went stale |
 | `earlier_why` | the same, kept when a new draft of the post is written |
@@ -42,7 +47,12 @@ channel codecs right before a call (`posting_content_lookup`) all use it. It com
 | `for_edit` | 1: approved while an older revision was live; 2: approved while the event did not hold. Neither opens a send |
 
 An approval in an older form holds for nothing: it asks for a new one. An approval given while an older revision is live, on a
-channel that can edit, is for the edit. `is_live` and `older_live` are cleared only when a person withdraws the post.
+channel that can edit, is for the edit. `is_live` and `older_live` are cleared only when a person withdraws the post. On a channel that
+can edit but not delete, `older_live` is then `POSTING_CONTENT_LIVE_KEPT`: the post is still online, so approvals stay edits.
+
+`pc_take_approval` keeps the setup of the channel with the approval. Every fact that can change it (routes, ids, story, the event's brand and
+kind) is compared for all approved posts that are not live (`pc_note_changes`), in the order of the log. The picture base, the
+prefix and the zone hold for many posts, so their changes are counted and compared when somebody asks. The hash does not cover them.
 
 ## Pictures
 
@@ -64,6 +74,9 @@ picture and a finished `.jpg` or `.jpeg` go out as stored (rules: `shared/postin
 function. The prefix is not part of the hash: the approved picture is the stored address. A picture that has no address left with
 the prefix is not `ready`, so `approve` refuses it and no channel calls. The prefix does not help Viber, which takes only addresses that
 end in `.jpg` or `.jpeg`.
+
+An edit of a live post sends its text alone, so its pictures hold up nothing (`pictures_why` 0). `live_picture` is what was sent with
+the post, whatever the newest draft names.
 
 ## The form of a route
 

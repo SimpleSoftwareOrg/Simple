@@ -8,6 +8,7 @@ HTTP status, a desk run that ended without posting, a person's report, or that n
 | State of the post | Action | Step |
 |---|---|---|
 | scheduled (the usual one) | `withdraw` | show, withdraw, edit, approve, schedule; or only withdraw |
+| scheduled, and no rule sends this event to this channel any more | `withdraw` | withdraw; to post it all the same, compose |
 | any other | as `../lost_words` | as `../lost_words` |
 
 The first step is `withdraw` because `edit` refuses a planned post, and a new time alone does not send the same revision again.

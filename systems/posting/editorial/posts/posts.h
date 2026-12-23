@@ -102,7 +102,8 @@ typedef struct posts_approve_req {
     uint16_t used_fields;
     uint8_t has_used_fields;
     uint8_t actor;
-    uint8_t reserved[2];
+    uint8_t again;
+    uint8_t reserved[1];
 } posts_approve_req;
 
 typedef struct posts_reject_req {

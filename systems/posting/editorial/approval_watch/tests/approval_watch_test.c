@@ -12,6 +12,11 @@ static void watch_id(uint8_t out[16], uint8_t number) {
     out[15] = number;
 }
 
+static void watch_rule(uint8_t enabled) {
+    watch_state.places.routes[0] = (posting_route_row){.route_id = 1, .channel = 1, .kind_mask = 15, .enabled = enabled,
+                                                       .lang = {'e', 'n'}, .used = 1};
+}
+
 static posting_content_post *watch_post(uint8_t number) {
     posting_content_post *post = &watch_state.posts[number];
     posting_content_approval found;
@@ -29,6 +34,7 @@ static posting_content_post *watch_post(uint8_t number) {
     post->channel = 1;
     memcpy(post->lang, "en", 2);
     post->used = 1;
+    watch_rule(1);
     post->state = EDITORIAL_POST_APPROVED_STATE;
     if (!posting_content_approval_of(&watch_state, post->post_id, &found)) return NULL;
     memcpy(post->approved_hash, found.hash, sizeof post->approved_hash);
@@ -58,6 +64,7 @@ static void t_a_holding_approval_is_no_finding(ctest_t *test) {
 }
 
 static void t_each_cause_has_its_reasons(ctest_t *test) {
+    posting_event_fact removed = {.event_id = watch_state.events[3].event_id, .source_seq = 9, .time_us = 9, .kind = POSTING_EVENT_REMOVED};
     approval_watch_finding found;
     memset(&watch_state, 0, sizeof watch_state);
     CHECK(test, watch_post(3) != NULL);
@@ -74,6 +81,12 @@ static void t_each_cause_has_its_reasons(ctest_t *test) {
     CHECK_EQ_U64(test, found.live_reason, 0);
     watch_state.events[3].has_core = 0;
     CHECK(test, watch_find(&found));
+    CHECK_EQ_U64(test, found.why, 18);
+    CHECK_EQ_U64(test, found.stale_reason, 1);
+    CHECK_EQ_U64(test, found.live_reason, 0);
+    CHECK(test, posting_event_times_take(&watch_state.times, &removed));
+    CHECK(test, watch_find(&found));
+    CHECK_EQ_U64(test, found.why, 3);
     CHECK_EQ_U64(test, found.stale_reason, 2);
     watch_state.posts[3].approval_form = 0;
     CHECK(test, watch_find(&found));

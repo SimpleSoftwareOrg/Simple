@@ -48,6 +48,7 @@ void posting_content_book_on_eset(void *raw, const ev_head *head, const calendar
     dest->extra_brands = event->extra_brands;
     dest->kind = event->kind;
     dest->has_core = 1;
+    pc_note_changes(state, head->time_us);
 }
 
 static bool pc_short_text_valid(const calendar_put_name *event, ev_bytes tail) {
@@ -71,6 +72,7 @@ void posting_content_book_on_ename(void *raw, const ev_head *head, const calenda
     if (dest == NULL) return;
     pc_store_short_text(dest->name, &dest->name_len, event, tail);
     dest->has_name = 1;
+    pc_note_changes(state, head->time_us);
 }
 
 void posting_content_book_on_eslug(void *raw, const ev_head *head, const calendar_put_name *event,

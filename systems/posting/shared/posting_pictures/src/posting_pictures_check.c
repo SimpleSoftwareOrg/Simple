@@ -103,3 +103,15 @@ bool posting_pictures_change_under_base(const posting_pictures_change *change, c
     }
     return true;
 }
+
+posting_pictures_base_rc posting_pictures_take_base(char dest[POSTING_PICTURES_ADDRESS_MAX], uint16_t *dest_bytes,
+                                                    const void *bytes, uint16_t len) {
+    char wanted[POSTING_PICTURES_ADDRESS_MAX] = {0};
+    if (len > sizeof wanted || (len > 0 && bytes == NULL)) return POSTING_PICTURES_BASE_REFUSED;
+    if (len > 0) memcpy(wanted, bytes, len);
+    if (len > 0 && !posting_pictures_address_valid((core_str_t){wanted, len}, sizeof wanted)) return POSTING_PICTURES_BASE_REFUSED;
+    if (len == *dest_bytes && memcmp(wanted, dest, sizeof wanted) == 0) return POSTING_PICTURES_BASE_SAME;
+    memcpy(dest, wanted, sizeof wanted);
+    *dest_bytes = len;
+    return POSTING_PICTURES_BASE_CHANGED;
+}

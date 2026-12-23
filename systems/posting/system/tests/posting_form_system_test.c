@@ -12,14 +12,7 @@ static const char *const FORM_CALLS[FORM_CHANNELS] = {FORM_PLAIN, NULL, FORM_PLA
 static const char FORM_FINISHED[] = "https://media.example.test/poster/one.jpg";
 
 static evstep_rc form_sys_prefix(uint8_t channel, const char *text) {
-    static _Alignas(8) unsigned char room[sizeof(editorial_image_form_set) + EDITORIAL_IMAGE_PREFIX_MAX];
-    editorial_image_form_set form = {.channel = channel};
-    size_t len = strlen(text);
-    if (len > EDITORIAL_IMAGE_PREFIX_MAX) return EVSTEP_ARG;
-    memcpy(&form.prefix_bytes, &len, sizeof form.prefix_bytes);
-    memcpy(room, &form, sizeof form);
-    memcpy(room + sizeof form, text, len);
-    return posting_bench_step(approval_kit_bench(), EDITORIAL_IMAGE_FORM_SET, room, (uint32_t)(sizeof form + len));
+    return e2e_set_image_prefix(approval_kit_bench(), channel, text);
 }
 
 static void form_sys_open(ctest_t *test, uint8_t channel, const char *address) {
@@ -120,6 +113,8 @@ static void t_a_picture_that_cannot_take_the_prefix_is_refused(ctest_t *test) {
     form_sys_open(test, 1, address);
     approval_kit_draft(test, 1);
     CHECK(test, !approval_kit_approve(test));
+    CHECK(test, approval_kit_says("Not approved: with this channel's picture prefix, the address of a picture is too long, so the post would"
+                                  " go out without it."));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
     CHECK(test, approval_kit_says("image: poster (will not be sent: its address cannot take the channel's picture prefix)\n"));
     CHECK_EQ_I64(test, form_sys_prefix(1, ""), EVSTEP_DONE);

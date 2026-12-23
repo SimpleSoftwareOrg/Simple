@@ -22,6 +22,8 @@ Old facts arrive after newer ones, each with the number and the `time_us` of its
   from a payload. A fact with an earlier time is "late". A tick with no time (`INT64_MIN` or 0) changes nothing.
 - `posting_event_times_end` gives the end of an event whose core fact is held.
 - An event has ended when its end is before the newest time seen, in whole seconds, or when it is removed.
+- `posting_event_times_removed` says that the event was removed and is still remembered as such; an event whose row went to
+  "gone" gives false, because "gone" does not know why.
 - `posting_event_times_phase` says unknown (no core fact), upcoming or ended.
 
 ## A full table

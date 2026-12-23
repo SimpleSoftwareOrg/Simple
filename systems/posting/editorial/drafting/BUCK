@@ -39,6 +39,12 @@ c_library(
 )
 
 c_test(
+    name = "drafting_setup_test",
+    srcs = ["tests/drafting_setup_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "drafting_route_test",
     srcs = ["tests/drafting_route_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],

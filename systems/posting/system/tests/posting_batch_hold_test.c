@@ -46,6 +46,7 @@ static void hold_open(ctest_t *test, uint32_t lead_s, uint8_t hour) {
     CHECK(test, posting_bench_open(&hold_bench, EVWIRE_STRICT, &report));
     hold_starts = 1u;
     hold_people(test);
+    CHECK(test, posting_bench_hold_rule(&hold_bench, 1u));
     CHECK_EQ_I64(test, posting_bench_step(&hold_bench, EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone), EVSTEP_DONE);
     hold_rhythm(test, lead_s, hour, 4u);
     CHECK_EQ_I64(test, posting_bench_tick(&hold_bench, 0u), EVSTEP_DONE);

@@ -49,10 +49,10 @@ static void fill_draft_req(posts_draft_req *req, const editorial_draft_wanted *e
     req->actor = event->actor;
 }
 
-static void emit_draft(ev_out *out, const editorial_post_drafted *fact, ev_bytes tail) {
-    unsigned char *slot = posts_emit_post_drafted(out, fact, tail.len);
+static void emit_draft(ev_out *out, const editorial_post_drafted *fact, const void *text) {
+    unsigned char *slot = posts_emit_post_drafted(out, fact, fact->text_bytes);
     if (slot == NULL) return;
-    if (tail.len > 0) memcpy(slot, tail.bytes, tail.len);
+    if (fact->text_bytes > 0) memcpy(slot, text, fact->text_bytes);
     ev_commit(out);
 }
 
@@ -78,7 +78,7 @@ static void handle_draft(const ev_view *view, const editorial_draft_wanted *even
         (void)posts_emit_rejected(out, &room->rejected);
         return;
     }
-    emit_draft(out, &room->draft_fact, tail);
+    emit_draft(out, &room->draft_fact, tail.bytes);
 }
 
 void posts_on_draft_wanted(const ev_view *view, const ev_head *head, const editorial_draft_wanted *event, ev_out *out) {
@@ -117,7 +117,8 @@ static void fill_approve_req(posts_approve_req *req, const editorial_approve_wan
 
 static bool covers_what_goes_out(const ev_view *view, posts_scratch *room, const editorial_post_approved *fact) {
     if (!posting_content_approval_of(posts_read_content(view), fact->post_id, &room->approval)) return false;
-    if (room->approval.revision != fact->revision || room->approval.has_hash == 0) return false;
+    if (room->approval.revision + room->approval.approve_again != fact->revision || room->approval.has_hash == 0) return false;
+    if (room->approval.route_why != POSTING_APPROVAL_OK) return false;
     return memcmp(room->approval.hash, fact->content_hash, EDITORIAL_HASH_BYTES) == 0;
 }
 
@@ -153,6 +154,7 @@ void posts_on_approve_wanted(const ev_view *view, const ev_head *head, const edi
         return;
     }
     fill_approve_req(&req, event);
+    if (posting_content_approval_of(posts_read_content(view), event->post_id, &room->approval)) req.again = room->approval.approve_again;
     if (!posts_approve(state, &req, &fact, &room->rejected)) {
         (void)posts_emit_rejected(out, &room->rejected);
         return;

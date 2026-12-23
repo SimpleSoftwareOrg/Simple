@@ -8,7 +8,7 @@
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
-    APPROVAL_WORDS_NOT_HELD = 14,
+    APPROVAL_WORDS_NOT_HELD = 19,
     APPROVAL_WORDS_MAX = 640
 };
 
@@ -18,7 +18,10 @@ typedef struct approval_words_case {
     const posting_content_approval *found;
     uint8_t why;
     uint8_t composed;
-    uint8_t reserved[6];
+    uint8_t too_long;
+    uint8_t online;
+    uint8_t state;
+    uint8_t reserved[3];
 } approval_words_case;
 
 typedef struct approval_words_post {
@@ -44,6 +47,21 @@ void approval_words_show(posting_view_buf *buf, const approval_words_post *post)
 void approval_words_moved_button(posting_view_buf *buf, const posting_content_state *content,
                                  const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
+void approval_words_goes_to(posting_view_buf *buf, const posting_content_approval *found);
+void approval_words_place_line(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found);
+void approval_words_approved_for(posting_view_buf *buf, const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+void approval_words_times(posting_view_buf *buf, const posting_content_state *content, const uint8_t *event_id);
+void approval_words_online(posting_view_buf *buf, const approval_words_case *item);
+void approval_words_picture_stays(posting_view_buf *buf, const posting_content_state *content,
+                                  const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool approval_words_no_new_picture(posting_view_buf *buf, const posting_content_state *content,
+                                   const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool approval_words_picture_too_long(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool approval_words_on_its_own(posting_view_buf *buf, const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+void approval_words_setup(posting_view_buf *buf, const approval_words_case *item);
+void approval_words_other_brands(posting_view_buf *buf, const posting_content_approval *found);
+void approval_words_moment(posting_view_buf *buf, const posting_content_state *content, int64_t utc);
+bool approval_words_has_zone(const posting_content_state *content);
 uint8_t approval_words_send_why(const posting_content_approval *found);
 uint8_t approval_words_why(const posting_content_approval *found, uint8_t state);
 void approval_words_put_why(posting_view_buf *buf, const approval_words_case *item);

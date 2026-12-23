@@ -34,15 +34,18 @@ void posting_view_put_alert_planned(posting_view_buf *buf, const posting_view_ct
 void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     bool failed = record->kind == POSTING_ALERT_POST_FAILED;
+    lost_words_step step;
     if ((record->kind != POSTING_ALERT_APPROVAL_LOST && !failed) || entry == NULL) {
         posting_alerts_put_action(buf, record);
         return;
     }
+    step = failed ? failed_words_next(facts->content, entry->post_id, entry->state)
+                  : lost_words_next(facts->content, entry->post_id, entry->state);
     posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, failed ? failed_words_action(entry->state) : lost_words_action(entry->state));
+    posting_view_buf_cstr(buf, step.action);
     posting_view_buf_id(buf, " post_id=", record->post_id);
     posting_view_buf_cstr(buf, " do=");
-    posting_view_buf_cstr(buf, failed ? failed_words_do(entry->state) : lost_words_do(entry->state));
+    posting_view_buf_cstr(buf, step.todo);
 }
 
 void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
@@ -56,7 +59,7 @@ void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts 
     posting_view_put_alert_reason(buf, facts, record);
     if (!lost) {
         posting_view_buf_cstr(buf, "\ndo: ");
-        posting_view_buf_cstr(buf, failed_words_do(entry->state));
+        posting_view_buf_cstr(buf, failed_words_next(facts->content, entry->post_id, entry->state).todo);
     }
     posting_view_buf_raw(buf, "\n", 1u);
 }

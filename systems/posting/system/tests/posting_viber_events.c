@@ -51,7 +51,6 @@ static void event_id_of(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t n
 }
 
 static bool event_setup_channel(void) {
-    editorial_channel_set set = {.channel = 2u, .mode = 1u, .enabled = 1u, .lang_count = 1u, .name_bytes = 5u};
     editorial_channel_desc desc = {
         .text_max_chars = 768u, .caption_max_chars = 768u, .image_max_bytes = 1048576u,
         .media_formats = EDITORIAL_MEDIA_JPEG, .image_max = 1u, .channel = 2u, .mode = 1u,
@@ -59,9 +58,6 @@ static bool event_setup_channel(void) {
         .image_rule = EDITORIAL_IMAGE_PUBLIC_HTTPS, .lang_count = 1u, .langs = {'e', 'n'}, .name_bytes = 5u
     };
     static const char name[] = "viber";
-    memcpy(event_buf, &set, sizeof set);
-    memcpy(event_buf + sizeof set, name, sizeof name - 1u);
-    if (!posting_viber_app_push(EDITORIAL_CHANNEL_SET, event_buf, event_u32(sizeof set + 5u))) return false;
     memcpy(event_buf, &desc, sizeof desc);
     memcpy(event_buf + sizeof desc, name, sizeof name - 1u);
     return posting_viber_app_push(EDITORIAL_CHANNEL_DESC, event_buf, event_u32(sizeof desc + 5u));
@@ -126,7 +122,7 @@ bool posting_viber_events_seed_image(uint32_t number, const char *variant, const
 
 static bool event_hold(uint32_t number) {
     calendar_event_set event = {.start_utc = POSTING_VIBER_EVENT_START_UTC + 7200,
-                                .end_utc = POSTING_VIBER_EVENT_START_UTC + 14400, .brand = 8u, .status = 1u};
+                                .end_utc = POSTING_VIBER_EVENT_START_UTC + 14400, .brand = 1u, .status = 1u};
     event_id_of(event.event_id, 0x20u, number);
     return posting_viber_app_push_venue(CALENDAR_EVENT_SET, &event, sizeof event);
 }

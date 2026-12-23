@@ -93,6 +93,7 @@ static void follow_setup_channel(ctest_t *test, uint16_t flags) {
     CHECK_EQ_I64(test, posting_bench_step(&follow_bench, EV_KIND_STARTED, &started, sizeof started), EVSTEP_DONE);
     editorial_channel_set cset;
     CHECK_EQ_I64(test, e2e_set_channel(&follow_bench, &chan), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_plain_rule(&follow_bench, chan.channel, 0u), EVSTEP_DONE);
     memset(&cset, 0, sizeof cset);
     cset.channel = 1u; cset.mode = 1u; cset.enabled = 1u; cset.lang_count = 1u;
     cset.name_bytes = 3u; memcpy(follow_buf, &cset, sizeof cset);

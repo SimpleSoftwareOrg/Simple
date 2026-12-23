@@ -26,7 +26,8 @@ Foreign Venue calendar facts (`posting.foreign`):
 
 Editorial catalog entries (`posting.editorial`):
 - `editorial.route_set`, `editorial.channel_set`, `editorial.planning_window_set`
-- `editorial.route_form_set`, `editorial.rule_zone_set` (heard, not kept: `posting.content` keeps them)
+- `editorial.route_form_set`, `editorial.rule_zone_set`, `editorial.route_ids_set`, `editorial.route_story_set`,
+  `editorial.image_base_set`, `editorial.image_form_set` (heard, not kept: `posting.content` keeps them)
 - `editorial.post_drafted`, `editorial.post_stale`, `editorial.post_approved`, `editorial.post_scheduled`,
   `editorial.post_rejected`, `editorial.post_withdrawn`
 - `editorial.pub_due`, `editorial.pub_live`, `editorial.pub_attention_needed`
@@ -75,6 +76,8 @@ Shared selector (`posting.content`):
 - After a change of an event's core, slug or pictures, of the route ids, or after an update of the program, the next tick checks
   every approved and planned post with `editorial/approval_watch`, also posts without a route. A post whose approval no
   longer holds goes stale once; a live one gets one attention and stays as it is. At most 4 in one tick, then a wake of 1 s.
+- A setting that can take an approval away (destination ids, feed post or story, picture folder, picture prefix, time zone) asks for a
+  wake of 1 s while a post is approved, so that the post turns stale at once (`drafting_setup_test`).
 - Disabling a route or channel stops new drafts and marks unmatched unapproved drafts stale (`CHANNEL_DISABLED`).
 
 ## Selectors

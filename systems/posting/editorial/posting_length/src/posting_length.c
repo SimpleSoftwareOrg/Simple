@@ -40,11 +40,17 @@ static void say_over(posting_view_buf *words, const posting_length *size) {
     posting_view_buf_cstr(words, " without), so shorten it.");
 }
 
+static bool goes_with_picture(const posting_content_state *content, const editorial_post_drafted *draft) {
+    posting_content_approval found;
+    if (!posting_content_approval_of(content, draft->post_id, &found) || found.can_edit == 0) return draft->image_count > 0;
+    return found.is_live != 0 || found.older_live != 0 ? found.live_picture != 0 : draft->image_count > 0;
+}
+
 bool posting_length_caption_over(const posting_content_state *content, const editorial_post_drafted *draft,
                                  const char *text, posting_view_buf *words) {
     posting_content_channel found;
     posting_length size;
-    if (draft->image_count == 0 || !posting_content_channel_of(content, draft->channel, &found)) return false;
+    if (!goes_with_picture(content, draft) || !posting_content_channel_of(content, draft->channel, &found)) return false;
     if (found.has_desc == 0) return false;
     if (posting_length_fits(&found.desc, (core_str_t){text, draft->text_bytes}, true, &size)) return false;
     say_over(words, &size);

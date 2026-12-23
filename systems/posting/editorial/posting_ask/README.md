@@ -131,6 +131,9 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 Code `48` is not returned by any tool. `approve_period` approves only listed pairs whose hashes still match; drafts in
 the period that were not listed are never approved and are counted in `revision`.
 
+`approve` of a post that lost its approval by a changed setting emits `edit_wanted` with the same text and pictures as the next
+revision, then `approve_wanted` for that revision. One call does this for one post, so `approve_period` refuses it with `54`.
+
 `approve` refuses a draft whose event is cancelled, removed, hidden, over or moved, unless an older revision is live: then the
 approval is for the edit of that post, and `schedule` refuses to send it. `edit` writes the new revision for the event's present start.
 

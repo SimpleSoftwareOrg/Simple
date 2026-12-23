@@ -53,3 +53,23 @@ bool drafting_valid_live(const editorial_pub_live *event, ev_bytes tail) {
     if (!drafting_valid_tail((uint32_t)event->remote_id_bytes + event->url_bytes, tail)) return false;
     return drafting_is_zero(event->reserved, sizeof event->reserved);
 }
+
+bool drafting_valid_route_event(const editorial_route_set *event) {
+    if (event->route_id < 1u || event->route_id > EDITORIAL_ROUTES_MAX) return false;
+    if (event->channel < 1u || event->channel > EDITORIAL_CHANNELS_MAX) return false;
+    if (event->brand > EDITORIAL_BRANDS_MAX || event->kind_mask > EDITORIAL_KIND_MASK_MAX) return false;
+    if (event->enabled > 1u || event->flags > EDITORIAL_ROUTE_FLAGS_ALL) return false;
+    return drafting_valid_lang(event->lang) && drafting_is_zero(event->reserved, sizeof event->reserved);
+}
+
+static bool drafting_channel_bounds(const editorial_channel_set *event) {
+    if (event->channel < 1u || event->channel > EDITORIAL_CHANNELS_MAX) return false;
+    if (event->mode < EDITORIAL_MODE_API || event->mode > EDITORIAL_MODE_DESK) return false;
+    if (event->enabled > 1u || event->lang_count < 1u || event->lang_count > EDITORIAL_LANGS_MAX) return false;
+    return event->name_bytes >= 1u && event->name_bytes <= EDITORIAL_CHANNEL_NAME_MAX;
+}
+
+bool drafting_valid_channel_event(const editorial_channel_set *event, ev_bytes tail) {
+    if (!drafting_channel_bounds(event) || !drafting_valid_tail(event->name_bytes, tail)) return false;
+    return drafting_is_zero(event->reserved, sizeof event->reserved);
+}

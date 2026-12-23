@@ -114,13 +114,6 @@ static const ev_route desk_sys_routes[] = {
     {1, PEOPLE_OWNERS_SEEDED, 0, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry, false},
     {3, MAIL_WAITING_FOR_POSTING, 0, POSTING_FOREIGN_MAIL_WAITING_FOR_POSTING, &mail_waiting_for_posting_entry, false},
 };
-static void desk_sys_hex(const uint8_t *bytes, size_t len, char *out) {
-    static const char digits[16] = "0123456789abcdef";
-    for (size_t idx = 0; idx < len; idx++) {
-        out[idx * 2u] = digits[(bytes[idx] >> 4) & 0x0Fu]; out[idx * 2u + 1u] = digits[bytes[idx] & 0x0Fu];
-    }
-    out[len * 2u] = '\0';
-}
 static void desk_sys_id(uint8_t out[16], uint8_t tag, uint32_t num) {
     memset(out, 0, 16); out[0] = tag; out[15] = (uint8_t)(num & 0xFFu);
 }
@@ -225,12 +218,14 @@ static void desk_sys_setup_desk(ctest_t *test) {
     assist_playbook_set pb_ev = {.playbook_hash = {0x5Au}, .channel = 7u, .name_bytes = 8u};
     assist_desk_caller_set caller_ev = {.person = DESK_SYS_WORKER, .enabled = 1u};
     assist_desk_site_set site_ev = {.site_id = 3u, .channel = 7u, .flags = 1u};
+    editorial_route_set rule = {.route_id = 7u, .channel = 7u, .kind_mask = 15u, .enabled = 1u, .lang = {'e', 'n'}};
     memcpy(desk_sys_buf, &desc, sizeof desc); memcpy(desk_sys_buf + sizeof desc, "desk", 4u);
     CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_CHANNEL_DESC, desk_sys_buf, (uint32_t)sizeof desc + 4u, 0), EVSTEP_DONE);
     memcpy(desk_sys_buf, &pb_ev, sizeof pb_ev); memcpy(desk_sys_buf + sizeof pb_ev, "desk_pub", 8u);
     CHECK_EQ_I64(test, desk_sys_step(ASSIST_PLAYBOOK_SET, desk_sys_buf, (uint32_t)sizeof pb_ev + 8u, 0), EVSTEP_DONE);
     CHECK_EQ_I64(test, desk_sys_step(ASSIST_DESK_CALLER_SET, &caller_ev, sizeof caller_ev, 0), EVSTEP_DONE);
     CHECK_EQ_I64(test, desk_sys_step(ASSIST_DESK_SITE_SET, &site_ev, sizeof site_ev, 0), EVSTEP_DONE);
+    CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_ROUTE_SET, &rule, sizeof rule, 0), EVSTEP_DONE);
 }
 
 static void desk_sys_approve(ctest_t *test, const editorial_draft_wanted *draft) {
@@ -319,8 +314,8 @@ static void t_desk_sys_claim_renew_live_and_repeat(ctest_t *test) {
     CHECK(test, desk_sys_open());
     desk_sys_setup_desk(test);
     desk_sys_due_job(test, 1u, "Desk live copy", &ids);
-    desk_sys_hex(ids.job_id, 16, job_hex);
-    desk_sys_hex(ids.pub_id, 16, pub_hex);
+    posting_args_kit_hex(ids.job_id, 16, job_hex);
+    posting_args_kit_hex(ids.pub_id, 16, pub_hex);
     desk_sys_verify_claim_and_renew(test, job_hex);
     (void)snprintf(desk_sys_json, sizeof desk_sys_json,
                    "{\"job_id\":\"%s\",\"pub_id\":\"%s\",\"lease_seq\":1,\"result\":\"live\","
@@ -368,8 +363,8 @@ static void t_desk_sys_stopped_waits_person(ctest_t *test) {
     CHECK(test, desk_sys_open());
     desk_sys_setup_desk(test);
     desk_sys_due_job(test, 2u, "Desk stop copy", &ids);
-    desk_sys_hex(ids.job_id, 16, job_hex);
-    desk_sys_hex(ids.pub_id, 16, pub_hex);
+    posting_args_kit_hex(ids.job_id, 16, job_hex);
+    posting_args_kit_hex(ids.pub_id, 16, pub_hex);
     desk_sys_ask_desk(test, 0u, "{}");
     desk_sys_drain_editorial(test, 2u);
     ignored_before = desk_sys_pubs()->n_ignored;
@@ -391,8 +386,8 @@ static void t_desk_sys_lease_expiry_marks_unknown(ctest_t *test) {
     CHECK(test, desk_sys_open());
     desk_sys_setup_desk(test);
     desk_sys_due_job(test, 3u, "Desk expire copy", &ids);
-    desk_sys_hex(ids.job_id, 16, job_hex);
-    desk_sys_hex(ids.pub_id, 16, pub_hex);
+    posting_args_kit_hex(ids.job_id, 16, job_hex);
+    posting_args_kit_hex(ids.pub_id, 16, pub_hex);
     desk_sys_ask_desk(test, 0u, "{}");
     desk_sys_drain_editorial(test, 2u);
     desk_sys_tick(test, ASSIST_CLOCK_TICK, 901u);
@@ -481,7 +476,7 @@ static void t_desk_sys_old_approval_waits_once_and_not_claimed(ctest_t *test) {
     desk_sys_due_job(test, 10u, "SecretWord \xC3\xA9", &bad_ids); desk_sys_tick(test, EDITORIAL_CLOCK_TICK, 1u);
     CHECK_EQ_U64(test, desk_sys_count_kind(EDITORIAL_PUB_WAITS_PERSON), 1u);
     desk_sys_check_wait_reason(test, bad_ids.pub_id, "desk cannot type post (1 character, first field body_text)");
-    desk_sys_hex(bad_ids.pub_id, 16u, bad_hex); desk_sys_check_desk_wait_quiet(test, bad_hex, "SecretWord");
+    posting_args_kit_hex(bad_ids.pub_id, 16u, bad_hex); desk_sys_check_desk_wait_quiet(test, bad_hex, "SecretWord");
     desk_sys_ask_desk(test, 0u, "{}"); CHECK_EQ_STR(test, desk_sys_state.reply_text, "{\"status\":\"none\"}");
     desk_sys_due_job_with_image(test, 11u, "Image desk post", &img_ids); desk_sys_tick(test, EDITORIAL_CLOCK_TICK, 1u);
     desk_sys_check_wait_reason(test, img_ids.pub_id, "desk cannot take images (1 image)");

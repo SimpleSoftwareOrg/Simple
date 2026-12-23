@@ -56,8 +56,6 @@ bool drafting_valid_short_text(const calendar_put_name *event, ev_bytes tail);
 bool drafting_valid_content(const calendar_event_content_set *event, ev_bytes tail, drafting_content_parts *parts);
 bool drafting_valid_tickets(const calendar_event_tickets_set *event, ev_bytes tail);
 bool drafting_valid_images(const calendar_event_images_set *event, ev_bytes tail);
-bool drafting_valid_route_event(const editorial_route_set *event);
-bool drafting_valid_channel_event(const editorial_channel_set *event, ev_bytes tail);
 
 drafting_slot drafting_find_event_slot(const drafting_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]);
 drafting_slot drafting_find_slot_to_free(const drafting_state *state, const posting_event_fact *fact);
@@ -120,7 +118,10 @@ void drafting_on_channel(const ev_view *view, const ev_head *head, const editori
 void drafting_on_window(const ev_view *view, const ev_head *head, const editorial_planning_window_set *event, ev_out *out);
 void drafting_on_form(const ev_view *view, const ev_head *head, const editorial_route_form_set *event, ev_out *out);
 void drafting_on_zone(const ev_view *view, const ev_head *head, const editorial_rule_zone_set *event, ev_out *out);
-void drafting_on_route_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out);
+void drafting_on_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out);
+void drafting_on_story(const ev_view *view, const ev_head *head, const editorial_route_story_set *event, ev_out *out);
+void drafting_on_base(const ev_view *view, const ev_head *head, const editorial_image_base_set *event, ev_out *out);
+void drafting_on_prefix(const ev_view *view, const ev_head *head, const editorial_image_form_set *event, ev_out *out);
 void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 
 const drafting_state *drafting_read_state(const ev_view *view);

@@ -271,12 +271,13 @@ One key makes one post for a brand, channel and language, for good. To change th
 a new key is a new post and is sent as well.
 
 The post goes to the channel's default destination (`posting_route_ids_set` with `route_id` 0), unless a route with the
-same brand and language, whose `kind_mask` contains the value 1 (kind 0), has its own ids.
+same brand and language, whose `kind_mask` contains the value 1 (kind 0), has its own ids. `show` (`place:`) and the answer of
+`approve` say which of the two it is.
 
 A composed draft stays as it is when calendar events arrive or a route is switched on. Switching off a route or a
 channel makes an unapproved draft stale when no enabled route fits it. `waiting` shows it as `state=stale action=edit`
 and `show` as `state: stale`. `approve` refuses it and names `edit`; `edit` with the text makes it a draft again. An approved or
-scheduled post does not change.
+scheduled post stays as it is, unless it would now go to another place (see "What an approval covers").
 
 ### The weekly post with a picture
 
@@ -370,8 +371,8 @@ change the text first, call `withdraw`, `edit`, `approve` and `schedule`.
 accepts the approval, the planned post does not go out. `alerts` then has one `approval_lost` row at once: the post, the channel,
 `planned=<date and time>`, the reason, and the next step. When the time passes, the same row says `, the time has passed`. `show`
 has the line `plan lost, it was planned for ...: <reason>`, and `waiting_all` counts it under `plans_lost`. The row ends when the
-post has a new time (`show`, `approve`, `schedule`; a post that is `stale` needs `edit` first), or when it is withdrawn or
-rejected. A post that was approved without a time gets no alert; `waiting` lists it.
+post has a new time (`show`, `approve`, `schedule`; a post that is `stale` needs `edit` first, except after a changed setting of its
+channel), or when it is withdrawn or rejected. The row names the step. A post that was approved without a time gets no alert; `waiting` lists it.
 
 **A planned post that was refused:** when the platform refuses a post for good, or a desk run ends without posting it, nothing is
 on the channel and nothing is tried again. `alerts` then has one `post_failed` row: the post, the channel, `planned=<date and
@@ -415,9 +416,29 @@ A live post is never changed by itself for this: a moved event or a new address 
 live post can be approved also when its event was cancelled or moved; that approval changes the live post and never sends a
 new one. Approvals from before this check (version 2) ask for a new approval once.
 
+**An approval is for the channel as it was set up.** Until a post is sent, each of these changes takes its approval away, also when the
+old value is set again: the place it goes to (destination ids of the channel or of its rule, a rule that is switched off or put
+before it, the event's brand, extra brands or kind), feed post or story, the time zone, the picture folder (posts with
+pictures) and the channel's picture prefix (posts with pictures of the calendar). `show` says what changed and when the place
+changed, never the id. Call `approve` with the hash `show` prints, then `schedule`; no `edit` is needed (`approve_period`
+refuses such a post and names what changed: approve it on its own). A new key for the same
+destination, or the publish switch off and on, needs no new approval. Setting the same value again changes nothing.
+- A post of an event that no rule sends to the channel any more is refused by `approve` and `schedule`. To post it all the same, write
+  it with `compose`.
+- `approve` refuses a post when the channel has places for other brands and none for the post's brand. Set one with
+  `posting_route_ids_set`, or choose another channel.
+- An event that posting does not hold: it was removed, or there was no room for it (it holds 64). The post waits; do not withdraw it
+  only for that. Saving the event again without a change does not bring it back.
+
+**A live post and its picture.** `show` says `online: ...`: what is online stays as it is, and nothing has to be done unless the text
+online is wrong. Then call `edit` and `approve`. Telegram, Google and Facebook change the text of a live post, not its picture:
+`edit` with `images` is refused, and `show` says that the pictures named are not sent. To replace the picture, withdraw the post and
+send it as a new one. On a channel that can edit but not delete, a withdrawn post stays online; its next approval changes it,
+and `schedule` says so.
+
 **What "stale" means:** an approved, scheduled, or draft post loses its approval when the source event changes,
-when the address behind its button changes, when an image URL changes under the same variant name, or when its route or
-channel is disabled.
+when the address behind its button changes, when an image URL changes under the same variant name, when a setting above
+changes, or when its route or channel is disabled.
 The `content_hash` (version 3) covers text, every image variant name and resolved URL, language, the button's address or that there
 is none, whether the post has an event, the event's start, and on Google also the event's title and end.
 Any change to one of them produces a new hash and causes `approve` to refuse an old hash.

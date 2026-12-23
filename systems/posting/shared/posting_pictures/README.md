@@ -36,6 +36,7 @@ rows. `posting_pictures_change_of` builds one. Both folds hold static asserts on
 | 7 | `FULL` | the book has no row to give |
 
 `posting_pictures_under_base` compares bytes and accepts the base only at a `/`. It never adds, removes or resolves anything.
+`posting_pictures_take_base` stores a new base and says whether it is refused, the same as before, or really another one.
 
 ## The book
 
