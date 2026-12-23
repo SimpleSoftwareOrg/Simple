@@ -7,6 +7,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
+#include "systems/posting/system/tests/posting_bench_approval.h"
 
 static posting_bench edit_system_bench;
 static unsigned char edit_system_call[CALL_REQUEST_BYTES + 512];
@@ -49,6 +50,7 @@ static void edit_system_setup(ctest_t *test) {
 static void t_inline_edit_then_approve_with_new_hash(ctest_t *test) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
     uint8_t old_hash[EDITORIAL_HASH_BYTES] = {0};
+    uint8_t new_hash[EDITORIAL_HASH_BYTES] = {0};
     char post_hex[33];
     char hash_hex[65];
     const posts_entry *entry;
@@ -64,7 +66,8 @@ static void t_inline_edit_then_approve_with_new_hash(ctest_t *test) {
     CHECK_EQ_U64(test, entry->revision, 2u);
     CHECK_EQ_U64(test, entry->text_bytes, 14u);
     CHECK(test, memcmp(old_hash, entry->content_hash, sizeof old_hash) != 0);
-    edit_system_hex(entry->content_hash, EDITORIAL_HASH_BYTES, hash_hex);
+    CHECK(test, posting_bench_approval_hash(&edit_system_bench, post_id, new_hash));
+    edit_system_hex(new_hash, EDITORIAL_HASH_BYTES, hash_hex);
     (void)snprintf(edit_system_args, sizeof edit_system_args, "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}", post_hex, hash_hex);
     edit_system_tool(test, POSTING_TOOL_APPROVE, edit_system_args);
     CHECK_EQ_U64(test, entry->state, EDITORIAL_POST_APPROVED_STATE);

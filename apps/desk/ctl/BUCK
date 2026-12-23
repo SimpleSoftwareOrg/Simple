@@ -39,6 +39,12 @@ c_library(
 )
 
 c_test(
+    name = "desk_ctl_club_stop_test",
+    srcs = ["tests/desk_ctl_club_stop_test.c"],
+    deps = [":ctl"],
+)
+
+c_test(
     name = "desk_ctl_status_test",
     srcs = ["tests/desk_ctl_status_test.c"],
     deps = [

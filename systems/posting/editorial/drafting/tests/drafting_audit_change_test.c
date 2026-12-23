@@ -136,7 +136,7 @@ static void t_changed_live_post_emits_attention_reason_changed(ctest_t *test) {
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 0);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_PUB_ATTENTION_NEEDED), 1);
     drafting_audit_change_check_attention(test, 1, 77);
-    CHECK_EQ_U64(test, drafting_live_changed_count(drafting_bench_state()), 1);
+    CHECK_EQ_U64(test, drafting_live_changed_count(drafting_bench_state(), drafting_bench_places()), 1);
     CHECK(test, !drafting_bench_read_draft(EDITORIAL_EDIT_WANTED, 0, &edit_view));
 }
 
@@ -220,6 +220,9 @@ static void t_published_event_for_off_or_unset_channel_emits_no_draft(ctest_t *t
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_DRAFT_WANTED), 0);
     drafting_bench_forget();
     CHECK_EQ_I64(test, drafting_bench_enable_channel(2, 1, "two"), EVTEST_OK);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_DRAFT_WANTED), 0);
+    CHECK_EQ_U64(test, drafting_bench_state()->wake_s, 1);
+    CHECK_EQ_I64(test, drafting_bench_tick(DRAFTING_BENCH_START_UTC), EVTEST_OK);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_DRAFT_WANTED), 1);
     CHECK(test, drafting_bench_read_draft(EDITORIAL_DRAFT_WANTED, 0, &view));
     CHECK_EQ_U64(test, view.req.channel, 2);
@@ -239,6 +242,8 @@ static void t_same_route_and_channel_twice_no_duplicate_draft(ctest_t *test) {
     CHECK_EQ_I64(test, drafting_bench_set_route(&route), EVTEST_OK);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_DRAFT_WANTED), 0);
     CHECK_EQ_I64(test, drafting_bench_enable_channel(1, 1, "one"), EVTEST_OK);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_DRAFT_WANTED), 0);
+    CHECK_EQ_I64(test, drafting_bench_tick(DRAFTING_BENCH_START_UTC), EVTEST_OK);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_DRAFT_WANTED), 0);
 }
 

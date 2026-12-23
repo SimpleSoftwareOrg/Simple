@@ -22,7 +22,7 @@ static void t_restart_with_listing_in_flight_runs_check_first(ctest_t *test) {
     channels_ended ended;
     channels_check_wanted wanted;
     outcall_want check_want;
-    (void)seed_in_flight_and_restart(test, 3, EDITORIAL_CLASS_LISTING, 0);
+    (void)seed_in_flight_and_restart(test, 2, EDITORIAL_CLASS_LISTING, 0);
     CHECK(test, bench_find_output(CHANNELS_ENDED, 0, &ended, sizeof ended));
     CHECK_EQ_U64(test, ended.result, 7);
     CHECK_EQ_U64(test, ended.reason, 1);
@@ -42,12 +42,12 @@ static void t_restart_listing_check_absent_allows_repeat(ctest_t *test) {
     channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .check_verdict = CHANNELS_CHECK_ABSENT};
     outcall_done done;
     channels_check_result check_res;
-    (void)seed_in_flight_and_restart(test, 3, EDITORIAL_CLASS_LISTING, 0);
+    (void)seed_in_flight_and_restart(test, 2, EDITORIAL_CLASS_LISTING, 0);
     CHECK(test, bench_tick(0));
     CHECK(test, bench_tick(59));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &check_want, sizeof check_want));
     CHECK_EQ_U64(test, check_want.operation, 4);
-    done = bench_make_done(check_want.call, 3, 4, OUTCALL_OUTCOME_OK);
+    done = bench_make_done(check_want.call, 2, 4, OUTCALL_OUTCOME_OK);
     done = bench_done_with_arg(&done, &arg);
     CHECK(test, bench_answer(&done));
     CHECK(test, bench_find_output(CHANNELS_CHECK_RESULT, 0, &check_res, sizeof check_res));
@@ -65,24 +65,24 @@ static void t_restart_listing_check_present_ends_live(ctest_t *test) {
     channels_ended ended;
     char tail[16];
     bench_tail_buf tail_buf = {.fixed = &ended, .fixed_len = sizeof ended, .tail = tail, .tail_cap = sizeof tail};
-    (void)seed_in_flight_and_restart(test, 3, EDITORIAL_CLASS_LISTING, 0);
+    (void)seed_in_flight_and_restart(test, 2, EDITORIAL_CLASS_LISTING, 0);
     CHECK(test, bench_tick(0));
     CHECK(test, bench_tick(59));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &check_want, sizeof check_want));
-    done = bench_make_done(check_want.call, 3, 4, OUTCALL_OUTCOME_OK);
+    done = bench_make_done(check_want.call, 2, 4, OUTCALL_OUTCOME_OK);
     done = bench_done_with_arg(&done, &arg);
     CHECK(test, bench_answer(&done));
     CHECK(test, bench_find_output_tail(CHANNELS_ENDED, 0, &tail_buf));
     CHECK_EQ_U64(test, ended.result, 1);
     CHECK_EQ_STR(test, tail, "ok77");
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 3).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 0);
 }
 
 static void t_restart_listing_exhausts_five_checks_then_alerts(ctest_t *test) {
     const uint32_t waits[5] = {60, 120, 240, 480, 900};
     channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .check_verdict = CHANNELS_CHECK_UNSURE};
     channels_alert alert;
-    (void)seed_in_flight_and_restart(test, 3, EDITORIAL_CLASS_LISTING, 0);
+    (void)seed_in_flight_and_restart(test, 2, EDITORIAL_CLASS_LISTING, 0);
     for (uint32_t idx = 0; idx < 5; idx++) {
         outcall_want check_want;
         outcall_done done;
@@ -90,14 +90,14 @@ static void t_restart_listing_exhausts_five_checks_then_alerts(ctest_t *test) {
         CHECK(test, bench_tick(waits[idx] - 1));
         CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &check_want, sizeof check_want));
         CHECK_EQ_U64(test, check_want.operation, 4);
-        done = bench_make_done(check_want.call, 3, 4, OUTCALL_OUTCOME_OK);
+        done = bench_make_done(check_want.call, 2, 4, OUTCALL_OUTCOME_OK);
         done = bench_done_with_arg(&done, &arg);
         CHECK(test, bench_answer(&done));
     }
     CHECK(test, bench_find_output(CHANNELS_ALERT, 0, &alert, sizeof alert));
     CHECK_EQ_U64(test, alert.reason, 4);
     CHECK_EQ_U64(test, alert.stopped, 0);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 3).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 0);
 }
 
 static void t_restart_record_only_escalates_never_repeats(ctest_t *test) {

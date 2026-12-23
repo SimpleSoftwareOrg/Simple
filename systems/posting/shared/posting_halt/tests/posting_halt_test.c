@@ -1,0 +1,34 @@
+#include "ctest/ctest.h"
+#include "systems/posting/shared/posting_halt/posting_halt.h"
+
+static void t_a_refused_key_is_named_by_the_answer(ctest_t *test) {
+    CHECK_EQ_STR(test, posting_halt_word(POSTING_HALT_KEY_REFUSED, 401u), "the key is wrong or has expired");
+    CHECK_EQ_STR(test, posting_halt_word(POSTING_HALT_KEY_REFUSED, 404u), "the key is wrong or has expired");
+    CHECK_EQ_STR(test, posting_halt_word(POSTING_HALT_KEY_REFUSED, 0u), "the key is wrong or has expired");
+    CHECK_EQ_STR(test, posting_halt_word(POSTING_HALT_KEY_REFUSED, 403u), "no right to post there");
+    CHECK_EQ_STR(test, posting_halt_word(POSTING_HALT_KEY_REFUSED, 400u),
+                 "the key, the channel's number or the right to post was refused");
+}
+
+static void t_the_step_belongs_to_the_word(ctest_t *test) {
+    CHECK_EQ_STR(test, posting_halt_step(POSTING_HALT_KEY_REFUSED, 401u), "put the right key in place");
+    CHECK_EQ_STR(test, posting_halt_step(POSTING_HALT_KEY_REFUSED, 403u),
+                 "give the bot or the account the right to post (on Telegram: make the bot an administrator of the channel)");
+    CHECK_EQ_STR(test, posting_halt_step(POSTING_HALT_KEY_REFUSED, 400u),
+                 "check the key, the channel's number and that the bot is an administrator of the channel");
+}
+
+static void t_other_reasons_do_not_look_at_the_answer(ctest_t *test) {
+    CHECK_EQ_STR(test, posting_halt_word(POSTING_HALT_NONE, 403u), "none");
+    CHECK_EQ_STR(test, posting_halt_word(POSTING_HALT_NOT_CONFIGURED, 403u), "not configured");
+    CHECK_EQ_STR(test, posting_halt_word(POSTING_HALT_REPEATED_FAILURE, 400u), "repeated failure");
+    CHECK_EQ_STR(test, posting_halt_step(POSTING_HALT_NOT_CONFIGURED, 403u), "put the key in place");
+    CHECK_EQ_STR(test, posting_halt_step(POSTING_HALT_REPEATED_FAILURE, 400u), "look at the last failure");
+    CHECK_EQ_STR(test, posting_halt_word(4u, 0u), "none");
+    CHECK_EQ_STR(test, posting_halt_step(255u, 403u), "");
+}
+
+CTEST_SUITE("posting_halt",
+            {"a_refused_key_is_named_by_the_answer", t_a_refused_key_is_named_by_the_answer},
+            {"the_step_belongs_to_the_word", t_the_step_belongs_to_the_word},
+            {"other_reasons_do_not_look_at_the_answer", t_other_reasons_do_not_look_at_the_answer})

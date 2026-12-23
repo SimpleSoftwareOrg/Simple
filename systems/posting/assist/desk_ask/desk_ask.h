@@ -131,6 +131,7 @@ typedef struct desk_ask_scratch {
     char url[DESK_ASK_URL_MAX];
     unsigned char report_buf[DESK_ASK_REPORT_BUF_MAX];
     posting_content_view content;
+    posting_content_approval approval;
     desk_job_summary summaries[DESK_JOBS_OPEN_CAP];
 } desk_ask_scratch;
 

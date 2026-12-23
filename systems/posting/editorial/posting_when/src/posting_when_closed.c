@@ -1,4 +1,5 @@
 #include "systems/posting/editorial/posting_when/posting_when.h"
+#include "systems/posting/shared/posting_missed/posting_missed.h"
 
 static const char *withdrawn_words(uint8_t reason) {
     if (reason == EDITORIAL_WITHDRAW_EVENT_CANCELLED) {
@@ -37,12 +38,16 @@ void posting_when_say_closed(posting_view_buf *buf, uint8_t way, const posting_w
         posting_view_buf_cstr(buf, ". Call show to see how it went.");
         return;
     }
-    if (way == POSTING_WHEN_CLOSED_MISSED) {
-        posting_view_buf_cstr(buf, "Not planned: this post was due on ");
-        posting_when_put_time(buf, due);
-        posting_view_buf_cstr(buf, " and was not sent, because the server came to it too late. To send it after all, call"
-                                   " withdraw, then edit (the same text is fine), then approve, then schedule.");
-        return;
-    }
     posting_view_buf_cstr(buf, "Not planned: the schedule does not take this post. Nothing was changed.");
+}
+
+bool posting_when_too_late(posting_view_buf *buf, const posting_when_answer *answer, uint32_t limit_s) {
+    if (!posting_missed_is_late(answer->due.utc, answer->now_utc, limit_s)) return false;
+    posting_view_buf_cstr(buf, "Not planned: ");
+    if (answer->due.is_local != 0) posting_when_put_time(buf, &answer->due);
+    else posting_view_buf_cstr(buf, "that time");
+    posting_view_buf_cstr(buf, " passed more than ");
+    posting_view_buf_length(buf, limit_s);
+    posting_view_buf_cstr(buf, " ago, and a post that late is not sent. Call schedule with at \"now\" or with a later time.");
+    return true;
 }

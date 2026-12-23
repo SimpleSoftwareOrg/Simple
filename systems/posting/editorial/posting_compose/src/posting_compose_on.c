@@ -3,6 +3,7 @@
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
+#include "systems/posting/editorial/posting_length/posting_length.h"
 
 static bool ticket_ours(const call_request *event) {
     if (event->ticket.tool != POSTING_COMPOSE_TOOL || event->ticket.reserved != 0) return false;
@@ -23,11 +24,14 @@ static bool load_run(const ev_view *view, posting_compose_run *run) {
     run->posts = posting_compose_read_posts(view);
     run->rules = posting_compose_read_rules(view);
     run->content = posting_compose_read_content(view);
+    run->publications = posting_compose_read_publications(view);
+    run->drafting = posting_compose_read_drafting(view);
     if (run->scratch == NULL || room < sizeof *run->scratch) return false;
-    return run->access != NULL && run->posts != NULL && run->rules != NULL && run->content != NULL;
+    return run->access != NULL && run->posts != NULL && run->rules != NULL && run->content != NULL &&
+           run->publications != NULL && run->drafting != NULL;
 }
 
-static bool caller_may(const posting_compose_run *run) {
+bool posting_compose_caller_may(const posting_compose_run *run) {
     const call_ticket *ticket = &run->call->ticket;
     if (ticket->caller != CALL_CALLER_PERSON || ticket->person == 0) {
         posting_compose_refuse(run, POSTING_AUDIT_REFUSED, POSTING_REASON_CALLER_CLASS,
@@ -69,13 +73,29 @@ static bool rules_allow_text(const posting_compose_run *run, const posting_compo
     return false;
 }
 
-static bool channel_holds_text(const posting_compose_run *run, core_str_t text) {
+static bool channel_holds_text(const posting_compose_run *run, const posting_compose_input *input) {
+    posting_length size;
     posting_compose_answer answer = {.audit_outcome = POSTING_AUDIT_REFUSED, .reason = POSTING_REASON_TOO_LONG,
-                                     .limit = run->scratch->channel.desc.text_max_chars};
-    if (answer.limit == 0) return true;
-    if (posting_compose_utf16_units(text, &answer.units) && answer.units <= answer.limit) return true;
+                                     .pictured = input->pictured};
+    if (posting_length_fits(&run->scratch->channel.desc, input->text, input->pictured, &size)) return true;
+    answer.units = size.units;
+    answer.limit = size.limit;
+    answer.bare_limit = size.bare_limit;
     posting_compose_answer_call(run, &answer);
     return false;
+}
+
+static bool channel_has_its_picture(const posting_compose_run *run, const posting_compose_input *input) {
+    if (input->pictured || run->scratch->channel.desc.image_min == 0) return true;
+    posting_compose_refuse(run, POSTING_AUDIT_REFUSED, POSTING_REASON_BAD_ARGS,
+                           "Refused: this channel needs a picture; add image_url, the address of the finished picture.\n");
+    return false;
+}
+
+static void name_poster(editorial_post_drafted *fact) {
+    static const char name[POSTING_COMPOSE_NAME_BYTES] = {'p', 'o', 's', 't', 'e', 'r'};
+    memcpy(fact->images, name, sizeof name);
+    fact->image_count = 1u;
 }
 
 static bool build_draft(const posting_compose_run *run, const posting_compose_input *input) {
@@ -120,32 +140,61 @@ static bool posts_accept(const posting_compose_run *run) {
 _Static_assert(offsetof(editorial_draft_wanted, actor) == sizeof(editorial_post_drafted),
                "editorial_draft_wanted starts with editorial_post_drafted");
 
-static void store_draft(const posting_compose_run *run, core_str_t text) {
+static void answer_created(const posting_compose_run *run, const posting_compose_input *input) {
+    posting_compose_answer answer = {.post_id = run->scratch->draft_fact.post_id, .created = true,
+                                     .audit_outcome = POSTING_AUDIT_ALLOWED, .reason = POSTING_REASON_OK,
+                                     .next = core_str_from_cstr(
+                                         "next: show the post, then approve it with the content hash shown\n")};
+    if (input->pictured) {
+        answer.picture = input->image;
+        answer.next = core_str_from_cstr("next: open this address once and look at the picture before you approve; "
+                                         "then show the post and approve it with the content hash shown\n");
+    }
+    posting_compose_answer_call(run, &answer);
+}
+
+static void store_draft(const posting_compose_run *run, const posting_compose_input *input) {
     posting_compose_scratch *room = run->scratch;
-    posting_compose_answer answer = {.post_id = room->draft_fact.post_id, .audit_outcome = POSTING_AUDIT_ALLOWED,
-                                     .reason = POSTING_REASON_OK};
     unsigned char *tail;
+    if (input->pictured && !posting_compose_store_picture(run)) return;
     memset(&room->wanted, 0, sizeof room->wanted);
     memcpy(&room->wanted, &room->draft_fact, sizeof room->draft_fact);
     room->wanted.actor = POSTS_ACTOR_PERSON;
     tail = posting_compose_emit_draft_wanted(run->out, &room->wanted, room->draft_fact.text_bytes);
     if (tail == NULL) return;
-    memcpy(tail, text.ptr, text.len);
+    memcpy(tail, input->text.ptr, input->text.len);
     ev_commit(run->out);
-    posting_compose_answer_call(run, &answer);
+    answer_created(run, input);
+}
+
+static bool draft_allowed(const posting_compose_run *run, const posting_compose_input *input) {
+    if (!key_is_new(run) || !channel_takes_drafts(run, input->channel)) return false;
+    if (input->pictured && !posting_compose_picture_allowed(run, input->image, input->channel, NULL)) return false;
+    if (!rules_allow_text(run, input) || !channel_holds_text(run, input)) return false;
+    return channel_has_its_picture(run, input) && posts_accept(run);
+}
+
+static void compose_new(const posting_compose_run *run, const posting_compose_input *input) {
+    if (!build_draft(run, input)) {
+        posting_compose_refuse(run, POSTING_AUDIT_INVALID, POSTING_REASON_BAD_ARGS, "Refused: invalid argument.\n");
+        return;
+    }
+    if (input->pictured) name_poster(&run->scratch->draft_req.fact);
+    if (!draft_allowed(run, input)) return;
+    if (input->pictured && !posting_compose_key_keeps_picture(run, run->scratch->draft_fact.event_id, input->image)) return;
+    if (input->pictured && !posting_compose_picture_ready(run, run->scratch->draft_fact.event_id, input->image)) return;
+    store_draft(run, input);
 }
 
 static void compose_post(const posting_compose_run *run, core_str_t tail) {
     posting_compose_input input;
     memset(&input, 0, sizeof input);
-    if (!caller_may(run) || !posting_compose_parse(run, tail, &input)) return;
-    if (!build_draft(run, &input)) {
-        posting_compose_refuse(run, POSTING_AUDIT_INVALID, POSTING_REASON_BAD_ARGS, "Refused: invalid argument.\n");
+    if (!posting_compose_caller_may(run) || !posting_compose_parse(run, tail, &input)) return;
+    if (input.replacing) {
+        posting_compose_replace(run, &input);
         return;
     }
-    if (!key_is_new(run) || !channel_takes_drafts(run, input.channel)) return;
-    if (!rules_allow_text(run, &input) || !channel_holds_text(run, input.text)) return;
-    if (posts_accept(run)) store_draft(run, input.text);
+    compose_new(run, &input);
 }
 
 void posting_compose_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {

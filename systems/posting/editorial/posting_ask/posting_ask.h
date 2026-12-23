@@ -9,6 +9,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/posting_request/posting_request.h"
 #include "systems/posting/editorial/posting_rights/posting_rights.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/posts/posts.h"
@@ -16,19 +17,12 @@
 
 enum {
     POSTING_ASK_ARENA_BYTES = 98304,
-    POSTING_ASK_TEXT_BYTES = 4096,
-    POSTING_ASK_WAIT_LIMIT_MAX = 16,
-    POSTING_ASK_WAIT_OFFSET_MAX = 6144
+    POSTING_ASK_TEXT_BYTES = 4096
 };
 
 typedef struct posting_ask_state {
     posting_ask_access access;
 } posting_ask_state;
-
-typedef struct posting_ask_pair {
-    uint8_t post_id[EDITORIAL_ID_BYTES];
-    uint8_t content_hash[EDITORIAL_HASH_BYTES];
-} posting_ask_pair;
 
 typedef struct posting_ask_scratch {
     _Alignas(16) unsigned char arena[POSTING_ASK_ARENA_BYTES];
@@ -37,9 +31,10 @@ typedef struct posting_ask_scratch {
     editorial_post_drafted draft_fact;
     editorial_rejected rejected;
     rules_text_answer text_answer;
-    posting_ask_pair pairs[POSTING_APPROVE_PERIOD_MAX];
+    posting_request_pair pairs[POSTING_APPROVE_PERIOD_MAX];
     unsigned char edit_buf[EDITORIAL_DRAFT_WANTED_BYTES + EDITORIAL_TEXT_MAX];
     char answer_tail[EDITORIAL_POSTING_TAIL_MAX];
+    posting_content_approval approval;
     char note_buf[EDITORIAL_NOTE_MAX];
     char desk_work[POSTING_DESK_JSON_TEXT_MAX];
     posting_desk_json_ticket desk_tickets[POSTING_DESK_JSON_TICKETS_MAX];
@@ -49,7 +44,6 @@ typedef struct posting_ask_scratch {
 } posting_ask_scratch;
 
 _Static_assert(sizeof(posting_ask_state) == POSTING_ASK_ACCESS_BYTES, "posting_ask_state is 3616 bytes");
-_Static_assert(sizeof(posting_ask_pair) == 48, "posting_ask_pair is 48 bytes");
 
 extern const ev_module posting_ask_module;
 

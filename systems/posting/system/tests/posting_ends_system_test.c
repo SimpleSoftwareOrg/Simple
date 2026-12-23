@@ -303,7 +303,53 @@ static void t_ends_edit_and_delete_leave_book_and_queue_alike(ctest_t *test) {
     }
 }
 
+static bool ends_withdraw_because(uint8_t reason) {
+    editorial_note_wanted wanted = {.revision = 1u, .reason = reason, .actor = 1u, .sender = 1u};
+    if (reason == EDITORIAL_WITHDRAW_PERSON) {
+        wanted.person = 9u;
+        wanted.actor = 2u;
+        wanted.sender = 2u;
+    }
+    posting_bench_id(wanted.post_id, 0x10u, ENDS_POST);
+    return posting_bench_step(&ends_bench, EDITORIAL_WITHDRAW_WANTED, &wanted, sizeof wanted) == EVSTEP_DONE;
+}
+
+static const posts_entry *ends_post(void) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    posting_bench_id(post_id, 0x10u, ENDS_POST);
+    return posts_find(posting_bench_posts(&ends_bench), post_id);
+}
+
+static void t_ends_a_post_withdrawn_in_the_air_is_deleted(ctest_t *test) {
+    static const uint8_t reasons[2] = {EDITORIAL_WITHDRAW_PERSON, EDITORIAL_WITHDRAW_EVENT_CANCELLED};
+    ends_case given = {ENDS_STAGE_SEND, ENDS_BOT, 2u};
+    for (uint32_t index = 0; index < 2u; index++) {
+        CHECK(test, ends_reach(&given));
+        CHECK(test, ends_withdraw_because(reasons[index]));
+        CHECK(test, ends_post() != NULL && ends_post()->state == EDITORIAL_POST_WITHDRAWN_STATE);
+        CHECK(test, ends_flying(CHANNELS_OP_SEND));
+        CHECK(test, ends_give(ends_bot_ok));
+        CHECK_EQ_I64(test, e2e_tick_channels(&ends_bench, 1u), EVSTEP_DONE);
+        CHECK(test, ends_flying(CHANNELS_OP_DELETE));
+        CHECK(test, ends_give("{\"ok\":true,\"result\":true}"));
+        CHECK_EQ_U64(test, ends_later_disagreements(), 0u);
+        CHECK_EQ_U64(test, e2e_area_count_kind(&ends_bench, EDITORIAL_PUB_FOLLOW_ALERT), 0u);
+    }
+}
+
+static void t_ends_what_cannot_be_deleted_is_told_to_a_person(ctest_t *test) {
+    ends_case given = {ENDS_STAGE_PUBLISH, ENDS_PHOTO, 2u};
+    CHECK(test, ends_reach(&given));
+    CHECK(test, ends_withdraw_because(EDITORIAL_WITHDRAW_EVENT_CANCELLED));
+    CHECK(test, ends_give(ends_id_ok));
+    CHECK_EQ_U64(test, e2e_area_count_kind(&ends_bench, EDITORIAL_PUB_FOLLOW_ALERT), 1u);
+    CHECK_EQ_I64(test, e2e_tick_channels(&ends_bench, 1u), EVSTEP_DONE);
+    CHECK(test, !ends_flying(CHANNELS_OP_DELETE));
+}
+
 CTEST_SUITE("posting_ends_system",
+            {"a_post_withdrawn_in_the_air_is_deleted", t_ends_a_post_withdrawn_in_the_air_is_deleted},
+            {"what_cannot_be_deleted_is_told_to_a_person", t_ends_what_cannot_be_deleted_is_told_to_a_person},
             {"send_leaves_book_and_queue_alike", t_ends_send_leaves_book_and_queue_alike},
             {"check_leaves_book_and_queue_alike", t_ends_check_leaves_book_and_queue_alike},
             {"two_steps_leave_book_and_queue_alike", t_ends_two_steps_leave_book_and_queue_alike},

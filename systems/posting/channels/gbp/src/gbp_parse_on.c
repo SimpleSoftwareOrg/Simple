@@ -47,7 +47,7 @@ static void fill_gbp_check_expect(const ev_view *evview, const gbp_parse_book *b
                                   posting_content_view *view_room, gbp_parse_input *input) {
     if (book->operation != CHANNELS_OP_CHECK || input->has_expect != 0) return;
     if (!posting_content_lookup(gbp_read_content(evview), book->pub_id, view_room)) return;
-    if (view_room->approved == 0 || view_room->event_title.len == 0 || view_room->event_title.ptr == NULL) return;
+    if (view_room->approved_edit == 0 || view_room->event_title.len == 0 || view_room->event_title.ptr == NULL) return;
     input->expect = (gbp_check_expect){.title = view_room->event_title, .call_start_utc = book->call_start_utc}; input->has_expect = 1u;
 }
 

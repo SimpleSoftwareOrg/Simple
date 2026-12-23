@@ -38,6 +38,10 @@ static const ports_lock_ops_t LOCK_OPS = {.acquire = lock_acquire, .release = lo
 static bool open_place(void *context, uint8_t place, const char *path, ports_kfs_t *files) {
     hostsim *sim = context;
     (void)path;
+    if (place == ROOT_PLACE_KEYS) {
+        *files = hostsim_files(sim, HOSTSIM_PLACE_KEYS);
+        return true;
+    }
     if (place < ROOT_PLACE_DATA || place > ROOT_PLACE_CREDENTIALS) return false;
     *files = hostsim_files(sim, place);
     return true;
@@ -78,6 +82,7 @@ void hostsim_world_init(hostsim *sim) {
     world->random = simrng_port(&sim->random);
     world->lock = (ports_lock_t){.ops = &LOCK_OPS, .ctx = sim};
     world->listener = &sim->listener;
+    world->keys_listener = &sim->keys_listener;
     world->transport = hostsim_transport(sim);
 }
 

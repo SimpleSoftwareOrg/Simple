@@ -85,6 +85,10 @@ it is never started and no report is queued.
 - **Refusals:** `lease_lost`, `job_unknown`, `not_allowed`, or HTTP 401/403 drop a pending report with
   `work.club_report_done` and increment `reports_dropped` (and `leases_lost` where applicable).
   During an active run, a refused `desk_renew` emits `work.run_stop_wanted` to stop the run before its next step.
+- **Post may not go out:** a `desk_renew` refused with `bad_content` records `work.club_claim_done` outcome 7 with the reason in
+  `detail` and emits `work.run_stop_wanted` reason 4. The lease is not lost: the run's end is still reported. Before the
+  submit click the run stops and the report is `stopped`; after it the read-back finishes and the report carries the link.
+- **Failed reports** send `stop_reason` 0: the club accepts a stop reason only with `stopped`.
 - **Restart:** `EV_KIND_STARTED` marks the console locked (fail closed), clears in-flight calls and staged jobs,
   and resumes any pending report immediately on the next tick without claiming a second job.
 - **Wake discipline:** `outcall.want` is emitted only in `clock.tick`, never in `outcall.done`, preventing wiring cycles.

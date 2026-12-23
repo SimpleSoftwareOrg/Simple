@@ -31,19 +31,31 @@ static bool posting_event_times_leaps(const posting_event_times *times, int64_t 
     return time_us - times->newest_us > POSTING_EVENT_TIMES_LEAP_US;
 }
 
-void posting_event_times_see(posting_event_times *times, int64_t time_us) {
-    if (times->has_newest != 0 && time_us <= times->newest_us) return;
-    if (posting_event_times_leaps(times, time_us)) {
-        if (times->leap_us == time_us) return;
-        if (times->leap_us == 0) {
-            times->leap_us = time_us;
-            return;
-        }
-        if (times->leap_us < time_us) time_us = times->leap_us;
-    }
+static void posting_event_times_set_newest(posting_event_times *times, int64_t time_us) {
     times->newest_us = time_us;
     times->leap_us = 0;
     times->has_newest = 1u;
+}
+
+static void posting_event_times_leap(posting_event_times *times, int64_t time_us) {
+    if (times->leap_us == time_us) return;
+    if (times->leap_us == 0) {
+        times->leap_us = time_us;
+        return;
+    }
+    posting_event_times_set_newest(times, times->leap_us < time_us ? times->leap_us : time_us);
+}
+
+void posting_event_times_see(posting_event_times *times, int64_t time_us) {
+    if (times->has_newest != 0 && time_us <= times->newest_us) return;
+    if (posting_event_times_leaps(times, time_us)) posting_event_times_leap(times, time_us);
+    else posting_event_times_set_newest(times, time_us);
+}
+
+void posting_event_times_tick(posting_event_times *times, int64_t time_us) {
+    if (time_us == INT64_MIN || time_us == 0) return;
+    if (posting_event_times_leaps(times, time_us)) posting_event_times_leap(times, time_us);
+    else posting_event_times_set_newest(times, time_us);
 }
 
 bool posting_event_times_is_late(const posting_event_times *times, int64_t time_us) {
@@ -85,6 +97,12 @@ bool posting_event_times_end(const posting_event_times *times, const uint8_t *ev
 bool posting_event_times_holds(const posting_event_times *times, const uint8_t *event_id, posting_event_fact_kind kind) {
     uint32_t index = posting_event_times_find_row(times, event_id);
     return index < POSTING_EVENT_TIMES_ROWS && posting_event_times_row_has(&times->rows[index], kind);
+}
+
+bool posting_event_times_removed(const posting_event_times *times, const uint8_t *event_id) {
+    uint32_t index = posting_event_times_find_row(times, event_id);
+    if (index >= POSTING_EVENT_TIMES_ROWS || times->rows[index].has_removed == 0) return false;
+    return !posting_event_times_row_has(&times->rows[index], POSTING_EVENT_CORE);
 }
 
 static bool posting_event_times_row_news(const posting_event_row *row, const posting_event_fact *fact) {

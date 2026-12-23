@@ -1,0 +1,124 @@
+#include <string.h>
+
+#include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
+
+static bool look_up(const approval_words_post *post, posting_content_approval *found) {
+    if (!posting_content_approval_of(post->content, post->post_id, found)) {
+        *found = (posting_content_approval){0};
+        return false;
+    }
+    return found->revision == post->revision;
+}
+
+uint8_t approval_words_check(const approval_words_post *post, const uint8_t asked[EDITORIAL_HASH_BYTES],
+                             posting_content_approval *found) {
+    if (!look_up(post, found)) return POSTING_REASON_APPROVAL_REFUSED;
+    if (found->event_why != POSTING_APPROVAL_OK && found->older_live == 0) return POSTING_REASON_APPROVAL_REFUSED;
+    if (found->event_why == POSTING_APPROVAL_OK && found->pictures_why != POSTING_APPROVAL_OK) return POSTING_REASON_APPROVAL_REFUSED;
+    if (found->route_why != POSTING_APPROVAL_OK) return POSTING_REASON_APPROVAL_REFUSED;
+    if (found->has_hash == 0 || memcmp(found->hash, asked, EDITORIAL_HASH_BYTES) != 0) return POSTING_REASON_STALE_HASH;
+    return POSTING_REASON_OK;
+}
+
+static bool edit_is_under_way(const approval_words_post *post, const posting_content_approval *found) {
+    if (found->for_edit != POSTING_CONTENT_EDIT_WITH_EVENT) return false;
+    if (found->older_live == POSTING_CONTENT_LIVE_KEPT) return false;
+    if (found->send_why != POSTING_APPROVAL_EDIT_ONLY || found->event_why != POSTING_APPROVAL_OK) return false;
+    for (uint32_t index = 0; index < POSTING_CONTENT_PUBS_CAP; index++) {
+        const posting_content_pub *pub = &post->content->pubs[index];
+        if (pub->used == 0 || pub->revision != post->revision || pub->channel != post->channel) continue;
+        if (memcmp(pub->post_id, post->post_id, EDITORIAL_ID_BYTES) == 0) return true;
+    }
+    return false;
+}
+
+bool approval_words_may_plan(const approval_words_post *post, posting_content_approval *found) {
+    if (!look_up(post, found)) return false;
+    return approval_words_send_why(found) == POSTING_APPROVAL_OK || edit_is_under_way(post, found);
+}
+
+static uint8_t composed_with_one_picture(const approval_words_post *post) {
+    static const char name[EDITORIAL_IMAGE_NAME_BYTES] = {'p', 'o', 's', 't', 'e', 'r'};
+    if (!posting_approval_has_no_event(post->event_id)) return 0;
+    for (uint32_t index = 0; index < POSTING_CONTENT_POSTS_CAP; index++) {
+        const posting_content_post *held = &post->content->posts[index];
+        if (held->used == 0 || memcmp(held->post_id, post->post_id, EDITORIAL_ID_BYTES) != 0) continue;
+        return held->image_count == 1u && memcmp(held->images, name, sizeof name) == 0 ? 1 : 0;
+    }
+    return 0;
+}
+
+static uint8_t post_why(const approval_words_post *post, const posting_content_approval *found) {
+    uint8_t why = post->for_send != 0 ? approval_words_send_why(found) : approval_words_why(found, post->state);
+    if (post->state != EDITORIAL_POST_WITHDRAWN_STATE) return why;
+    if (post->reason != EDITORIAL_WITHDRAW_EVENT_CANCELLED && post->reason != EDITORIAL_WITHDRAW_EVENT_REMOVED) return why;
+    return found->event_why != POSTING_APPROVAL_OK ? found->event_why : POSTING_APPROVAL_NOT_APPROVED;
+}
+
+static approval_words_case case_of(const approval_words_post *post, posting_content_approval *found) {
+    approval_words_case item = {.content = post->content, .found = found, .why = APPROVAL_WORDS_NOT_HELD, .state = post->state};
+    if (look_up(post, found)) item.why = post_why(post, found);
+    item.composed = composed_with_one_picture(post);
+    item.too_long = approval_words_picture_too_long(post->content, post->post_id) ? 1u : 0u;
+    return item;
+}
+
+bool approval_words_refuse(posting_view_buf *buf, const approval_words_post *post, const char *lead,
+                           posting_content_approval *found) {
+    approval_words_case item = case_of(post, found);
+    item.lead = lead;
+    approval_words_say(buf, &item);
+    return item.why != POSTING_APPROVAL_OK;
+}
+
+bool approval_words_event_hidden(const approval_words_post *post) {
+    posting_content_approval found;
+    return look_up(post, &found) && found.event_why == POSTING_APPROVAL_EVENT_NOT_PUBLIC;
+}
+
+int64_t approval_words_start(const approval_words_post *post) {
+    const posting_content_event *event = posting_lines_event(post->content, post->event_id);
+    return event != NULL && event->has_core != 0 ? event->start_utc : post->event_start_utc;
+}
+
+static void say_state(posting_view_buf *buf, const approval_words_post *post, posting_content_approval *found) {
+    approval_words_case item = case_of(post, found);
+    item.online = found->is_live != 0 || found->older_live != 0 ? 1u : 0u;
+    if (item.why == POSTING_APPROVAL_OK) {
+        if (item.online == 0 || post->state != EDITORIAL_POST_DRAFT) return;
+        posting_view_buf_cstr(buf, "online: this post is live and stays online as it is.");
+        approval_words_online(buf, &item);
+        posting_view_buf_raw(buf, "\n", 1u);
+        return;
+    }
+    item.lead = post->state == EDITORIAL_POST_DRAFT ? "cannot go out: " : "not sent: ";
+    if (item.online != 0) item.lead = "online: this post is live and stays online as it is. Changed since then: ";
+    approval_words_say(buf, &item);
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+void approval_words_show(posting_view_buf *buf, const approval_words_post *post) {
+    posting_content_approval found;
+    posting_view_buf_cstr(buf, "content_hash: ");
+    if (!look_up(post, &found) || found.has_hash == 0) {
+        posting_view_buf_cstr(buf, "none\n");
+    } else {
+        posting_view_buf_hex(buf, found.hash, EDITORIAL_HASH_BYTES);
+        posting_view_buf_cstr(buf, "\nbutton: ");
+        approval_words_button(buf, &found.current);
+        posting_view_buf_raw(buf, "\n", 1u);
+        approval_words_place_line(buf, post->content, &found);
+        approval_words_times(buf, post->content, post->event_id);
+    }
+    say_state(buf, post, &found);
+}
+
+void approval_words_moved_button(posting_view_buf *buf, const posting_content_state *content,
+                                 const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_content_approval found;
+    if (!posting_content_approval_of(content, post_id, &found) || found.button_known == 0) return;
+    if (memcmp(&found.approved, &found.current, sizeof found.current) == 0) return;
+    posting_view_buf_cstr(buf, " button_address=changed ");
+    approval_words_addresses(buf, &found);
+}

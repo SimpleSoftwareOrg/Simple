@@ -13,10 +13,12 @@
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
+#include "systems/posting/editorial/posting_request/posting_request.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
@@ -81,6 +83,8 @@ const posting_content_state *posting_ask_read_content(const ev_view *view);
 const schedule_state *posting_ask_read_schedule(const ev_view *view);
 const week_batch_state *posting_ask_read_week_batch(const ev_view *view);
 
+void posting_ask_copy_identity(editorial_post_drafted *dst, const posts_entry *entry);
+void posting_ask_pack_edit(editorial_draft_wanted *wanted, const editorial_post_drafted *fact);
 bool posting_ask_emit_edit_blob(ev_out *out, const editorial_posting_edit_blob *event);
 unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 bool posting_ask_emit_approve_wanted(ev_out *out, const editorial_approve_wanted *event);
@@ -100,7 +104,9 @@ void posting_ask_refuse_saying(const posting_ask_run *run, const uint8_t *post_i
 posting_when_place posting_ask_place_of(const posting_ask_facts *facts, const posts_entry *entry);
 bool posting_ask_pictures_missing(const posting_ask_facts *facts, const posts_entry *entry, uint8_t *out_least);
 void posting_ask_refuse_pictures(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_ask_pair *pair,
+approval_words_post posting_ask_words_post(const posting_ask_run *run, const posts_entry *entry);
+bool posting_ask_say_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead);
+uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_request_pair *pair,
                                       editorial_approve_wanted *wanted, uint32_t *out_rev);
 uint16_t posting_ask_cut_mask_of(const posting_ask_facts *facts, const posts_entry *entry);
 uint16_t posting_ask_used_fields_of(const posting_ask_facts *facts, const posts_entry *entry,
@@ -109,7 +115,6 @@ uint8_t posting_ask_reason_from_rules(uint8_t rules_reason);
 
 void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                              const char *text);
-bool posting_ask_edit_text_not_utf8(core_str_t args, core_arena_t *arena);
 
 void posting_ask_do_waiting(const posting_ask_run *run);
 void posting_ask_do_show(const posting_ask_run *run);

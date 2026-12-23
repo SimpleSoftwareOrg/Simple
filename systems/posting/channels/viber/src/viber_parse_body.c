@@ -203,23 +203,15 @@ static void classify_success(const viber_scan *scan, viber_parsed *out_parsed) {
 
 static void classify_status_code(const viber_scan *scan, viber_parsed *out_parsed) {
     uint32_t code = scan->status_code;
+    const viber_status_row *row = viber_status_row_of(code);
     out_parsed->status_code = code;
     out_parsed->exchanged = 1;
     if (code == VIBER_STATUS_OK) {
         classify_success(scan, out_parsed);
         return;
     }
-    if (code == VIBER_STATUS_INVALID_URL || code == VIBER_STATUS_BAD_DATA ||
-        code == VIBER_STATUS_MISSING_DATA || code == VIBER_STATUS_BLOCKED) {
-        out_parsed->outcome = OUTCALL_OUTCOME_REFUSED;
-    } else if (code == VIBER_STATUS_INVALID_TOKEN || code == VIBER_STATUS_NOT_ALLOWED) {
-        out_parsed->outcome = OUTCALL_OUTCOME_UNAUTHORIZED;
-    } else if (code == VIBER_STATUS_TOO_MANY) {
-        out_parsed->outcome = OUTCALL_OUTCOME_LIMITED;
-        out_parsed->retry_after_s = VIBER_RATE_LIMIT_WAIT_S;
-    } else {
-        out_parsed->outcome = OUTCALL_OUTCOME_BAD_ANSWER;
-    }
+    out_parsed->outcome = row != NULL ? row->outcome : OUTCALL_OUTCOME_BAD_ANSWER;
+    if (out_parsed->outcome == OUTCALL_OUTCOME_LIMITED) out_parsed->retry_after_s = VIBER_RATE_LIMIT_WAIT_S;
 }
 
 static void copy_parsed_from_scan(const viber_scan *scan, viber_parsed *out_parsed) {

@@ -1,3 +1,4 @@
+#include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/src/posting_system_tables.h"
 
@@ -29,6 +30,8 @@
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_compose/posting_compose.h"
+#include "systems/posting/editorial/form_setup/form_setup.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
@@ -52,7 +55,7 @@ static editorial_rules_state posting_rules_state;
 static drafting_state posting_drafting_state;
 static posting_ask_state posting_tool_ask_state;
 static posting_alerts_state posting_alerts_instance_state;
-static posting_view_state posting_view_instance_state;
+static posting_facts_state posting_facts_instance_state;
 static posting_setup_state posting_editorial_setup_state;
 static declare_state posting_editorial_declare_state;
 static call_state posting_editorial_call_state;
@@ -110,7 +113,7 @@ static const ev_bind posting_pub_binds[] = {
 
 static const ev_bind posting_sync_binds[] = {
     {0, EDITORIAL_PUB_DUE}, {1, EDITORIAL_CHANNEL_DESC}, {2, EDITORIAL_CHANNEL_SET},
-    {3, EDITORIAL_PUB_FOLLOW_OP},
+    {3, EDITORIAL_PUB_FOLLOW_OP}, {4, EDITORIAL_MISSED_LIMIT_SET},
 };
 
 static const ev_bind posting_watch_binds[] = {
@@ -149,8 +152,7 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &posting_ask_module, .state = &posting_tool_ask_state, .state_bytes = sizeof posting_tool_ask_state},
     {.module = &posting_alerts_module, .state = &posting_alerts_instance_state,
      .state_bytes = sizeof posting_alerts_instance_state, .binds = posting_alerts_binds, .bind_count = 13},
-    {.module = &posting_view_module, .state = &posting_view_instance_state,
-     .state_bytes = sizeof posting_view_instance_state},
+    {.module = &posting_view_module},
     {.module = &declare_module, .state = &posting_editorial_declare_state,
      .initial = &posting_editorial_declare_initial, .state_bytes = sizeof posting_editorial_declare_state},
     {.module = &call_7_module, .state = &posting_editorial_call_state, .state_bytes = sizeof posting_editorial_call_state},
@@ -163,12 +165,15 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &week_batch_module, .state = &posting_week_batch_state,
      .state_bytes = sizeof posting_week_batch_state},
     {.module = &week_rule_setup_module},
+    {.module = &form_setup_module},
     {.module = &posting_compose_module},
+    {.module = &posting_facts_module, .state = &posting_facts_instance_state,
+     .state_bytes = sizeof posting_facts_instance_state},
 };
 
 static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] = {
     {.module = &chan_sync_module, .state = &posting_chan_sync_state, .state_bytes = sizeof posting_chan_sync_state,
-     .binds = posting_sync_binds, .bind_count = 4},
+     .binds = posting_sync_binds, .bind_count = 5},
     {.module = &chan_watch_module, .state = &posting_chan_watch_state, .state_bytes = sizeof posting_chan_watch_state,
      .binds = posting_watch_binds, .bind_count = 6},
     {.module = &outcall_module, .state = &posting_outcall_state, .initial = &posting_outcall_initial,
@@ -243,6 +248,9 @@ static const ev_kind_ref posting_inputs[] = {
     {EDITORIAL_ROUTE_STORY_SET, &editorial_route_story_set_entry},
     {EDITORIAL_ROUTE_IDS_SET, &editorial_route_ids_set_entry},
     {EDITORIAL_IMAGE_BASE_SET, &editorial_image_base_set_entry},
+    {EDITORIAL_POST_IMAGES_SET, &editorial_post_images_set_entry},
+    {EDITORIAL_ROUTE_FORM_SET, &editorial_route_form_set_entry},
+    {EDITORIAL_IMAGE_FORM_SET, &editorial_image_form_set_entry},
     {EDITORIAL_PLANNING_WINDOW_SET, &editorial_planning_window_set_entry},
     {EDITORIAL_MISSED_LIMIT_SET, &editorial_missed_limit_set_entry},
     {EDITORIAL_POSTING_APPROVER_SET, &editorial_posting_approver_set_entry},
@@ -311,4 +319,10 @@ uint32_t posting_key_change(const void *context, uint32_t number) {
 core_str_t posting_key_page(const void *context) {
     (void)context;
     return chan_keys_page_of(&posting_channels_keys_state);
+}
+
+const keybook_rule *posting_key_rules(size_t *count) {
+    if (count == NULL) return NULL;
+    *count = POSTING_KEYS_ROWS;
+    return posting_keys_rules;
 }

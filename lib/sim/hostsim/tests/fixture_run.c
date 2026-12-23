@@ -19,12 +19,14 @@ hostsim fix_sim;
 root_config fix_root;
 root_binding fix_bindings[FIX_BINDINGS];
 
+const ev_application *fix_served = &fix_application;
+
 static fix_room room;
 static evhost_config hosting;
 
 static void template_init(void) {
     memset(&hosting, 0, sizeof hosting);
-    hosting.application = &fix_application;
+    hosting.application = fix_served;
     hosting.tables = (evplan_tables){room.kinds, FIX_TABLE_KINDS, room.refs, FIX_TABLE_REFS, room.instances,
                                      FIX_TABLE_INSTANCES};
     hosting.memory = (evhost_memory){.bytes = room.memory, .size = sizeof room.memory};

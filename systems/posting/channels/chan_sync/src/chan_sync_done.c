@@ -231,9 +231,37 @@ static bool refresh_wanted(const chan_sync_done_ctx *ctx, const chan_sync_channe
     return chan->service >= 1 && chan->service <= CHANNELS_SERVICES_MAX;
 }
 
+static bool refresh_may_wait(const outcall_done *event) {
+    if (event->outcome == OUTCALL_OUTCOME_BAD_ANSWER) return event->http_status == 0;
+    return event->outcome == OUTCALL_OUTCOME_UNREACHABLE || event->outcome == OUTCALL_OUTCOME_TIMEOUT ||
+           event->outcome == OUTCALL_OUTCOME_LIMITED || event->outcome == OUTCALL_OUTCOME_UNKNOWN ||
+           event->outcome == OUTCALL_OUTCOME_LOST;
+}
+
+static void handle_refresh_wait(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
+    uint8_t count = CHAN_SYNC_ALERT_STREAK;
+    if (chan->fail_streak < CHAN_SYNC_ALERT_STREAK) memcpy(&count, &chan->fail_streak, sizeof count);
+    if (ctx->event->outcome != OUTCALL_OUTCOME_LIMITED) {
+        ctx->parsed.result = CHANNELS_RESULT_RETRY;
+        ctx->parsed.wait_s = chan_sync_backoff_s(CHAN_SYNC_RETRY_BASE_S, CHAN_SYNC_RETRY_CAP_S, count);
+    }
+    ctx->parsed.reason = 0;
+    ctx->parsed.retryable = 1;
+    ctx->parsed.remote_bytes = 0;
+    emit_ended_and_fold(ctx);
+    if (chan->fail_streak >= CHAN_SYNC_ALERT_STREAK) emit_alert_and_fold(ctx, CHANNELS_ALERT_REPEATED_FAILURE);
+}
+
 static void handle_refresh_done(chan_sync_done_ctx *ctx) {
+    const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
+    bool takes_token = chan_sync_takes_token(chan->service);
     if (ctx->parsed.result == CHANNELS_RESULT_REFRESHED) {
+        if (takes_token) ctx->parsed.wait_s = posting_media_clamp_wait(ctx->arg.expires_in_s);
         emit_ended_and_fold(ctx);
+        return;
+    }
+    if (takes_token && refresh_may_wait(ctx->event)) {
+        handle_refresh_wait(ctx, chan);
         return;
     }
     ctx->parsed.result = CHANNELS_RESULT_AUTH_REFUSED;
@@ -252,16 +280,40 @@ static void mark_refresh_unknown(chan_sync_done_ctx *ctx) {
     ctx->parsed.wait_s = 0;
 }
 
+static bool token_gone(const chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
+    int64_t now_utc = posting_media_time_utc(ctx->after->head.time_us);
+    if (ctx->event->outcome != OUTCALL_OUTCOME_NOT_CONFIGURED) return false;
+    if (!chan_sync_takes_token(chan->service)) return false;
+    return chan->refresh_used == 0 || chan_sync_refresh_floor_ok(chan, now_utc);
+}
+
+static void ask_token_again(chan_sync_done_ctx *ctx) {
+    ctx->parsed.result = CHANNELS_RESULT_QUEUE_BUSY;
+    ctx->parsed.wait_s = CHAN_SYNC_TOKEN_AGAIN_S;
+    ctx->parsed.reason = 0;
+    ctx->parsed.retryable = 1;
+    ctx->parsed.remote_bytes = 0;
+    emit_ended_and_fold(ctx);
+}
+
+static void handle_check_refused(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
+    if (refresh_wanted(ctx, chan)) {
+        mark_refresh_unknown(ctx);
+        emit_ended_and_fold(ctx);
+        return;
+    }
+    emit_ended_and_fold(ctx);
+    emit_alert_and_fold(ctx, auth_alert_reason(ctx->event->outcome));
+}
+
 static void handle_check_done(chan_sync_done_ctx *ctx) {
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
+    if (token_gone(ctx, chan)) {
+        ask_token_again(ctx);
+        return;
+    }
     if (ctx->parsed.result == CHANNELS_RESULT_AUTH_REFUSED) {
-        if (refresh_wanted(ctx, chan)) {
-            mark_refresh_unknown(ctx);
-            emit_ended_and_fold(ctx);
-            return;
-        }
-        emit_ended_and_fold(ctx);
-        emit_alert_and_fold(ctx, auth_alert_reason(ctx->event->outcome));
+        handle_check_refused(ctx, chan);
         return;
     }
     if (ctx->parsed.result == CHANNELS_RESULT_RATE_LIMITED || ctx->parsed.result == CHANNELS_RESULT_QUEUE_BUSY) {
@@ -310,6 +362,10 @@ static void handle_publish_after(chan_sync_done_ctx *ctx, const chan_sync_channe
 
 static void handle_publish_done(chan_sync_done_ctx *ctx) { channels_story_refused ref = {0}; uint32_t err = ctx->arg.error_code;
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
+    if (token_gone(ctx, chan)) {
+        ask_token_again(ctx);
+        return;
+    }
     if (ctx->parsed.result == CHANNELS_RESULT_AUTH_REFUSED && refresh_wanted(ctx, chan)) {
         handle_refreshable_publish(ctx, chan);
         return;

@@ -449,3 +449,130 @@ The loader fails closed: any single violation rejects the entire playbook and em
 - §8: no host loader driver emits `playbook.rejected` with `REFUSED_HOST` yet; the desk refuses a missing or
   wrong-length crop blob at settings load with `crop_blob_missing:<hash>` or `crop_blob_size:<hash>` in
   `settings_error_reason`, not `REFUSED_BLOB` (`apps/desk/ctl`, `apps/desk/root`, `lib/fmt/playbook`).
+
+## Format 2
+
+Format 2 (`lib/fmt/deskplan`) replaces pixel rectangles and crop hashes with visible control names and path checks.
+It is one canonical UTF-8 text file with LF endings only, no CR, no blank lines, no comments, single spaces, and no escaping.
+The quoted part is always last on its line. A quoted name matches a name the page shows; the plan never carries text to type.
+It has `1..128` bytes of valid UTF-8 and may not contain `"`, control, hidden or direction characters, combining marks,
+letters that only imitate others (full-width, circled, mathematical, ligatures), a space that is not the ASCII one,
+or a space at an end or two in a row. One word may not mix letters of two alphabets.
+
+Two names **look the same** when they are equal after this folding: Latin and Cyrillic letters to lower case, the Cyrillic
+letters `а в е к м н о р с т у х і ј ѕ һ` to the Latin ones they look like, typographic apostrophes to `'`, dashes to `-`.
+`lib/fmt/deskplan/names` holds both rules, and `lib/fmt/deskplan/address` the ones for hosts and paths.
+
+### Grammar
+
+```ebnf
+deskplan  = header 1*host *8frame_host start signed_in 1*control 0*8forbidden 1*screen 1*step
+            *compare [money_name money_limit] [gate] *readback
+header    = "deskplan" SP name SP job SP "2" LF
+host      = "host" SP host_pat LF
+frame_host = "frame_host" SP quoted LF       ; an exact host, no "*."
+start     = "start" SP url LF
+signed_in = "signed_in" SP "text" SP quoted LF
+control   = "control" SP name SP ctrl_kind SP quoted LF
+forbidden = "forbidden" SP quoted LF
+screen    = "screen" SP name SP path *(SP name) LF
+step      = "step" SP "open" SP name SP wait_ms LF
+          | "step" SP "click" SP name LF
+          | "step" SP "type" SP name SP field_name LF
+          | "step" SP "select" SP name SP quoted LF
+          | "step" SP "check" SP name LF
+          | "step" SP "upload" SP name SP media_slot SP quoted LF
+          | "step" SP "key" SP key_name LF
+          | "step" SP "scroll" SP name LF
+          | "step" SP "wait" SP wait_ms LF
+compare   = "compare" SP name SP field_name LF
+money_name  = "money" SP name SP "text" SP quoted LF
+money_limit = "money" SP "limit" SP "approved" LF
+gate      = "gate" SP name SP name SP wait_ms LF
+readback  = "readback" SP name SP name LF
+
+job       = "create" | "change" | "delete" | "check_live" | "check_signed_in"
+          | "prepare" | "submit"
+ctrl_kind = "entry" | "combo" | "button" | "link" | "checkbox" | "radio" | "text"
+key_name  = "Tab" | "Shift+Tab" | "Escape" | "Backspace" | "ArrowDown" | "ArrowUp"
+host_pat  = ["*."] label 1*("." label)
+path      = "/" 1*(PCHAR / "/")              ; no "//", no segment "." or ".."
+name      = LOWER *(LOWER / DIGIT / "_")     ; length 3..32
+quoted    = DQUOTE 1*128(UTF8_VISIBLE) DQUOTE
+wait_ms   = "0" | NONZERO *DIGIT             ; 0..30000
+```
+
+`field_name` and `media_slot` are the closed sets of Format 1 (section 1).
+`key_name` excludes `Enter` and `Space` in every plan.
+`radio` controls work with `click` and `check`.
+`move` is not a step in Format 2; clicking includes moving the pointer.
+`upload` ends with the name the page must show afterwards.
+
+### Limits
+
+| Item | Limit | Rule |
+|---|---|---|
+| File bytes | `1..32768` | One canonical file fits inside a single event payload |
+| Line bytes (excluding LF) | `1..4096` | Holds a full 64-control `screen` line |
+| Format version | `2` | Exact decimal `"2"`, no leading zero or sign |
+| `host` records | `1..32` | Unique lowercase ASCII, `4..128` B, label `1..63` B, 2+ labels, letters-only TLD (2+); `*.` needs 2+ labels |
+| `frame_host` records | `0..8` | After `host`, unique, quoted, exact hosts under the rules of `host`, without `*.` |
+| `start` URL | `<= 392` B | `https://` on an exact listed host (`http://` only strictly below `.test.example`), path `2..256` B |
+| `control` records | `1..64` | Unique names, used once; clickable roles (`button`, `link`, `checkbox`, `radio`, `combo`) never look the same |
+| `forbidden` records | `0..8` | After `control`; no two look the same; `prepare` requires at least one |
+| `screen` records | `1..16` | Unique names, path `2..256` B (not `/`), `0..64` unique control names; used at least once |
+| `step` records | `1..64` | `check_live` and `check_signed_in` allow only `open` and `scroll` (and no `compare`, `money`, or `gate`) |
+| `compare` records | `0..64` | Exact 1:1 match with `step type` `(control, field)` pairs; another field does not count |
+| `money` lines | `0` or `2` | Required on `prepare` and `submit`, forbidden on all other jobs; `money limit approved` must follow |
+| `gate` record | `0` or `1` | Required on `create`, `change`, `delete`, `submit`; forbidden on `check_live`, `check_signed_in`, `prepare` |
+| `readback` records | `0..4` | Unique `(screen, control)`; required (`>= 1`) except on `check_signed_in` and `prepare` |
+| `name` | `3..32` B | Matches `[a-z][a-z0-9_]{2,31}` |
+| Path | `2..256` B | Starts with one `/`; only `A-Z a-z 0-9 . _ ~ - /`; no `//`, `.`, `..`, `?`, `#`, `%`, or `\` |
+| `quoted` name | `1..128` B | Rules at the top of this section |
+| `wait_ms` | `0..30000` | Decimal with no leading zero or `+` |
+
+Wildcard host patterns cover any depth of subdomains and require at least two labels after `*.`.
+A wildcard whose tail is only a bare public ending (a two-letter last label preceded by `co`, `com`, `net`, `org`,
+`gov`, `edu`, or `ac`, such as `*.co.uk`) is refused; `*.shop.co.uk` is accepted.
+`start` requires an exact listed `host`, never one covered by `*.` only.
+A screen path ending in `/` matches what stands below it; any other path matches only itself.
+The path `/` alone is refused in both `screen` and `start`.
+The gate's control must be a `button` or `link` and must be listed on the gate's screen. The last `step open` must name that
+screen. A plan without `step open` begins at `start`, so the path of `start` must then lead to the gate's screen.
+No step may use a control that looks like the gate or like a `forbidden` name, and no `select` may choose such an option.
+A `forbidden` name may not look like the gate. It must also be a clickable control listed on a screen that the plan visits
+before the gate: a screen of a `step open`, or the gate's. The program looks for every listed control when it arrives,
+so a misspelt or renamed `forbidden` button stops the run instead of protecting nothing.
+A `frame_host` names the host of an embedded frame, such as a video player. A frame of such a host may stay unread while the
+program works. Any other frame that was not read stops the run. A `frame_host` gives no permission to open or click anything there.
+`deskplan_write` emits the exact canonical bytes of any accepted plan, including `forbidden` lines in order,
+and any non-canonical spelling is refused.
+
+### Example
+
+```text
+deskplan local_form create 2
+host form.test.example
+host *.media.test.example
+frame_host "player.test.example"
+start https://form.test.example/new
+signed_in text "Signed in as test_club"
+control title entry "Title"
+control kind combo "Category"
+control agree radio "Public"
+control picture button "Picture"
+control publish button "Publish"
+control remove button "Delete"
+forbidden "Delete"
+screen form /new title kind agree publish remove
+screen live /event/
+step open form 8000
+step type title title
+step select kind "Party"
+step check agree
+step upload picture image_1 "image_1.png"
+step scroll title
+compare title title
+gate publish form 15000
+readback live title
+```

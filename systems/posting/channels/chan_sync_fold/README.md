@@ -13,15 +13,20 @@ assertions in `chan_sync` keep both equal to the editorial catalog constants.
   the halt whatever its reason, the failure streak and the refresh flags. The wait and the last refresh time stay.
 - `chan_sync_book_on_started`: validates channel, service and operation; quota checks (zero pub id) set
   `quota.call`; other calls find or allocate an item and record call, operation, attempt, step and flight phase;
-  token refresh sets `refresh_used`, clears `refresh_pending` and records the head time.
+  token refresh (never two in the book) sets `refresh_used`, clears `refresh_pending` and records the head time.
 - `chan_sync_book_on_carousel_item_ready`: looks up the publication item, requires a matching channel, adds the
   item through `posting_media_carousel_ready_add` and advances the stage to the next carousel item or the
   carousel container.
+- Token of a service that fetches it: `channels.ended` `REFRESHED` stores the usable life from `wait_s` in `token_use_s`; a
+  refused refresh, `UNAUTHORIZED`, `NOT_CONFIGURED` and `rt.started` clear it. A refresh ended with a wait frees its item and
+  holds the channel for `wait_s`, without a halt.
 - `chan_sync_book_on_ended`: records success or failure, re-arms `refresh_used` on an authorized answer, records a
   live post in the quota ring, and applies the result to the item: live/refreshed free it, container ready keeps
   its id up to 31 bytes and moves to publish, wait results schedule a retry or hold, unknown halts an
   unauthorized channel and schedules a listing check, a refused key halts the channel and
-  keeps the item queued, other terminal results free it.
+  keeps the item queued, other terminal results free it. A refusal of our own (HTTP status 0 with `CONTENT_REFUSED` or
+  `NOT_CONFIGURED`) leaves the failure streak as it is. A new post that is live or may be out sets `last_post_utc`. A
+  `QUEUE_BUSY` with a zero publication id and no call is the room signal: it clears that `no_room` bit and starts the 60 s hold.
 - `chan_sync_item_set_stage`: sets stage, step, operation and resets call, wait, fresh, checks and retry count.
 
 ## Limits and failure cases

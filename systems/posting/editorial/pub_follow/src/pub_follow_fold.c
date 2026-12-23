@@ -5,6 +5,8 @@
 
 #include "systems/posting/editorial/pub_follow/src/pub_follow_internal.h"
 
+_Static_assert(EDITORIAL_FOLLOW_CHANNELS_MAX == EDITORIAL_CHANNELS_MAX, "a follow-up names any channel of the catalog");
+
 static bool pub_follow_nonzero(const uint8_t *bytes, size_t count) {
     for (size_t index = 0; index < count; index++) {
         if (bytes[index] != 0) return true;
@@ -102,31 +104,6 @@ void pub_follow_set_mark(pub_follow_state *state, const uint8_t pub_id[EDITORIAL
     item->state = value.state; item->changed_us = value.changed_us;
 }
 
-static bool follow_op_meta_valid(const editorial_pub_follow_op *event) {
-    if (event->revision == 0 || event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX) return false;
-    if (event->operation != EDITORIAL_FOLLOW_OP_EDIT && event->operation != EDITORIAL_FOLLOW_OP_DELETE) return false;
-    return pub_follow_zero(event->reserved, sizeof event->reserved);
-}
-
-static bool follow_op_tail_valid(const ev_head *head, const editorial_pub_follow_op *event, ev_bytes tail) {
-    uint32_t remote_bytes = event->remote_id_bytes;
-    if (remote_bytes > EDITORIAL_PUB_FOLLOW_REMOTE_MAX) return false;
-    if (head->len != sizeof *event + remote_bytes || tail.len != remote_bytes) return false;
-    return remote_bytes == 0 || tail.bytes != NULL;
-}
-
-static bool follow_op_ids_valid(const editorial_pub_follow_op *event) {
-    return pub_follow_nonzero(event->pub_id, EDITORIAL_ID_BYTES) &&
-           pub_follow_nonzero(event->old_pub_id, EDITORIAL_ID_BYTES) &&
-           pub_follow_nonzero(event->post_id, EDITORIAL_ID_BYTES);
-}
-
-static bool follow_op_fields_valid(const ev_head *head, const editorial_pub_follow_op *event, ev_bytes tail) {
-    if (head == NULL || event == NULL) return false;
-    if (!follow_op_meta_valid(event)) return false;
-    return follow_op_tail_valid(head, event, tail) && follow_op_ids_valid(event);
-}
-
 static void store_action_tail(pub_follow_action *item, const editorial_pub_follow_op *event, ev_bytes tail) {
     memset(item->remote_id, 0, sizeof item->remote_id);
     item->remote_id_bytes = event->remote_id_bytes;
@@ -136,7 +113,8 @@ static void store_action_tail(pub_follow_action *item, const editorial_pub_follo
 void pub_follow_book_on_op(void *state, const ev_head *head, const editorial_pub_follow_op *event, ev_bytes tail) {
     pub_follow_state *book = state;
     pub_follow_action *item;
-    if (book == NULL || !follow_op_fields_valid(head, event, tail)) return;
+    if (book == NULL || head == NULL || event == NULL) return;
+    if (!editorial_pub_follow_op_valid(event, head->len, tail.bytes, tail.len)) return;
     item = pub_follow_alloc_action(book, event->pub_id, event->channel);
     if (item == NULL) return;
     memcpy(item->old_pub_id, event->old_pub_id, EDITORIAL_ID_BYTES);

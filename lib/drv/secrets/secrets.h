@@ -74,6 +74,8 @@ core_str_t secrets_taken_for_host(const secrets *store, core_str_t name, core_st
 void secrets_forget(secrets *store);
 
 secrets_rc secrets_keys_open(secrets *store, const secrets_keys_config *config, core_buf_t *why);
+bool secrets_keys_keep(secrets *store);
+bool secrets_keys_shut(secrets *store, const keybook_rule *rules, size_t count);
 secrets_key_rc secrets_key_change(secrets *store, const secrets_change *change, keybook_fact *facts);
 secrets_key_rc secrets_key_change_if(secrets *store, const secrets_change *change, const secrets_gate *gate, keybook_fact *facts);
 secrets_key_rc secrets_key_facts(const secrets *store, uint32_t number, keybook_fact *facts);

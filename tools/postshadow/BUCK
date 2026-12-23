@@ -65,6 +65,7 @@ c_library(
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:kit",
         "//systems/posting/system:system",
         "//systems/venue/calendar/catalog:catalog",
     ],

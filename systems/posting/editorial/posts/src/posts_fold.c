@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posts/src/posts_internal.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 
 void posts_init(posts_state *state) {
     if (state == NULL) return;
@@ -135,9 +136,9 @@ static uint8_t match_approved_hash_version(const posts_state *state, size_t slot
                                            const uint8_t asked[EDITORIAL_HASH_BYTES]) {
     uint8_t computed[EDITORIAL_HASH_BYTES];
     if (posts_entry_hash(state, slot, computed) &&
-        memcmp(computed, state->entries[slot].content_hash, EDITORIAL_HASH_BYTES) == 0 &&
-        memcmp(computed, asked, EDITORIAL_HASH_BYTES) == 0) {
-        return POSTS_HASH_V2;
+        memcmp(computed, state->entries[slot].content_hash, EDITORIAL_HASH_BYTES) == 0) {
+        if (posting_approval_covers_content(asked, computed)) return POSTS_HASH_V3;
+        if (memcmp(computed, asked, EDITORIAL_HASH_BYTES) == 0) return POSTS_HASH_V2;
     }
     if (posts_entry_hash_legacy(state, slot, computed) &&
         memcmp(computed, asked, EDITORIAL_HASH_BYTES) == 0) {
@@ -288,6 +289,8 @@ static bool dispatch_fold(posts_state *state, const ev_head *head, const unsigne
         return fold_rejected(state, head, bytes);
     case EDITORIAL_POST_WITHDRAWN:
         return fold_withdrawn(state, head, bytes);
+    case EDITORIAL_POST_IMAGES_SET:
+        return posts_fold_post_images(state, head, bytes);
     default:
         return posts_fold_calendar(state, head, bytes);
     }

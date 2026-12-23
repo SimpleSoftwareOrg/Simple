@@ -1,0 +1,131 @@
+# Shared by the scripts of tools/desk. Bash only; sourced, never run.
+[[ ${DESK_HOME:-} == /* ]] || { echo "desk: set DESK_HOME to the absolute path of a folder on a large disk; it holds the packages, the image and the profile" >&2; exit 1; }
+ulimit -Sc 0  # the programs that get the disk's key leave no core dump
+DESK_IMAGE=${DESK_IMAGE:-$DESK_HOME/image}
+DESK_LOCK=$DESK_HOME/guest.lock
+DESK_BUILD_LOCK=$DESK_HOME/build.lock
+DESK_SOCKETS=(read.sock qmp.sock stop.sock vnc.sock)
+DESK_MARK=.desk-run
+DESK_MIN_FREE_GB=60
+DESK_IMAGE_MAX_DAYS=14
+
+desk_fail() { echo "desk: $*" >&2; exit 1; }
+
+desk_free_gb() { df --output=avail -B1G "$1" | tail -1 | tr -d ' '; }
+
+# desk_space_ok PATH GB_NEEDED_ON_TOP
+desk_space_ok() { [ "$(desk_free_gb "$1")" -ge $((DESK_MIN_FREE_GB + $2)) ]; }
+
+# DESK_NO_START_HOURS: two-digit hours with spaces between, in which no guest is started, or the word none. Choose them so that the desk
+# does not run when the machine updates or restarts itself. There is no default: a forgotten setting must not end a signed-in desktop.
+desk_hours_set() { [[ ${DESK_NO_START_HOURS:-} =~ ^(none|([01][0-9]|2[0-3])(\ ([01][0-9]|2[0-3]))*)$ ]]; }
+desk_hour_ok() { desk_hours_set && [[ " $DESK_NO_START_HOURS " != *" $1 "* ]]; }
+DESK_HOURS_MISSING='set DESK_NO_START_HOURS to the hours in which no desktop may start, for example "12 13", or to none'
+
+# QEMU splits the proxy's command at spaces and commas, so paths are kept plain.
+desk_plain_path() { [[ $1 =~ ^/[A-Za-z0-9/_.-]+$ ]]; }
+
+# One lowercase name a line, 1 to 256 lines; "*.name" means every name below it and needs two labels after "*.".
+desk_hosts_ok() {
+  local count=0 line label='[a-z0-9]([a-z0-9-]*[a-z0-9])?'
+  while IFS= read -r line || [ -n "$line" ]; do
+    count=$((count + 1))
+    [ ${#line} -le 253 ] && [[ $line =~ ^(\*\.)?$label(\.$label)+$ ]] || return 1
+  done < "$1"
+  [ $count -ge 1 ] && [ $count -le 256 ]
+}
+
+# desk_host_listed HOST FILE
+desk_host_listed() {
+  local line
+  while IFS= read -r line || [ -n "$line" ]; do
+    case $line in
+      \*.*) [[ $1 == *".${line#\*.}" ]] && return 0 ;;
+      *) [ "$1" = "$line" ] && return 0 ;;
+    esac
+  done < "$2"
+  return 1
+}
+
+# desk_sum_ok FILE SHA256
+desk_sum_ok() { [ -f "$1" ] && [[ $2 =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$1" | cut -d' ' -f1)" = "$2" ]; }
+
+# desk_signed_sum LIST ADDRESS: the hash of a package in the signed lists. LIST has a line "path hash" for each package.
+desk_signed_sum() {
+  local path=${2#*://*/}
+  path=${path#debian/} path=${path#debian-security/} path=${path#linux/chrome-stable/deb/}
+  path=$(printf '%b' "${path//%/\\x}")
+  awk -v file="$path" '$1 == file {print $2}' "$1" | sort -u
+}
+
+# desk_fetch ADDRESS SHA256 FILE: the file gets its name only when its contents are the expected ones.
+desk_fetch() {
+  curl -fsS --retry 3 -o "$3.part" "$1" && desk_sum_ok "$3.part" "$2" && mv "$3.part" "$3" && return 0
+  rm -f "$3.part"
+  return 1
+}
+
+# desk_page_ok URL HOSTS_FILE: https, or plain http for a name ending in .test.example; no user part, no port, no quotes.
+desk_page_ok() {
+  [ ${#1} -le 2000 ] && [[ $1 =~ ^(https?)://([a-z0-9.-]+)(/[A-Za-z0-9/_.~%?=\&+-]*)$ ]] || return 1
+  local scheme=${BASH_REMATCH[1]} host=${BASH_REMATCH[2]}
+  [ "$scheme" = https ] || [[ $host == *.test.example ]] || return 1
+  desk_host_listed "$host" "$2"
+}
+
+# desk_write_page URL CONFIG_FOLDER: the start page has one link. The guest sees the new file at its next Alt+Home.
+desk_write_page() {
+  local link=${1//&/&amp;}
+  printf '<!doctype html><html lang=en><meta charset=utf-8><title>Desk start</title><h1>Desk</h1><p><a rel=noreferrer href="%s">Open the job page</a></p></html>\n' \
+    "$link" > "$2/start.new"
+  chmod 644 "$2/start.new"
+  mv "$2/start.new" "$2/start.html"
+}
+
+# desk_write_policy HOSTS_FILE TEMPLATE OUT: Chrome may open only the start page and the listed hosts.
+# In Chrome's list ".name" is exactly that host and "name" is the host and all below it. The proxy is the stricter net.
+desk_write_policy() {
+  local list='"file:///config/start.html"' line scheme
+  while IFS= read -r line || [ -n "$line" ]; do
+    scheme=https://
+    [[ $line == *.test.example ]] && scheme=http://
+    case $line in \*.*) line=${line#\*.} ;; *) line=.$line ;; esac
+    list+=",\"$scheme$line\""
+  done < "$1"
+  sed "s|\"@ALLOWED@\"|$list|" "$2" > "$3"
+  chmod 644 "$3"
+}
+
+# desk_key_ok FILE: says what is wrong with a key file, never what is in it.
+desk_key_ok() {
+  [ -f "$1" ] && [ -O "$1" ] || { echo "the key file is missing or not yours: $1"; return 1; }
+  case $(stat -c %a "$1") in 600 | 400) ;; *) echo "the key file must have mode 0600: $1"; return 1 ;; esac
+  local size
+  size=$(stat -c %s "$1")
+  [ "$size" -ge 16 ] && [ "$size" -le 512 ] || { echo "the key must be 16 to 512 bytes long: $1"; return 1; }
+  [ "$(LC_ALL=C tr -d '\041-\176' < "$1" | wc -c)" = 0 ] || { echo "the key must be printable ASCII without spaces or a line end: $1"; return 1; }
+}
+
+# desk_profile_opens PROFILE KEY
+desk_profile_opens() {
+  qemu-io -r --object "secret,id=key,file=$2" --image-opts "driver=qcow2,file.driver=file,file.filename=$1,encrypt.key-secret=key" \
+    -c 'read -q 0 512' > /dev/null 2>&1
+}
+
+desk_running() { ! flock -n "$DESK_LOCK" true; }
+
+# desk_folder_ours FOLDER: made by start.sh. desk_folder_free FOLDER: new or empty.
+desk_folder_ours() { [ -O "$1" ] && [ -f "$1/$DESK_MARK" ]; }
+desk_folder_free() { [ ! -e "$1" ] || { [ -d "$1" ] && [ -O "$1" ] && [ -z "$(ls -A "$1")" ]; }; }
+
+desk_clear_sockets() { local name; for name in "${DESK_SOCKETS[@]}"; do rm -f "$1/$name"; done; rm -f "$1/qemu.pid"; }
+
+# desk_tidy FOLDER: only while no guest runs. Another start may have the desk already, and then the sockets are its own.
+desk_tidy() { (exec 9> "$DESK_LOCK"; flock -n 9 || exit 0; desk_clear_sockets "$1"); }
+
+# desk_guest_ours PID FOLDER: QEMU itself, started for this folder, and holding the desk's lock.
+desk_guest_ours() {
+  [[ $1 =~ ^[1-9][0-9]*$ ]] && [[ $(readlink "/proc/$1/exe") =~ /qemu-system-x86_64(\ \(deleted\))?$ ]] || return 1
+  { tr '\0' '\n' < "/proc/$1/cmdline"; } 2> /dev/null | grep -qxF -- "$2/qemu.pid" || return 1
+  [ -n "$(find "/proc/$1/fd" -lname "$(readlink -f "$DESK_LOCK")" 2> /dev/null)" ]
+}

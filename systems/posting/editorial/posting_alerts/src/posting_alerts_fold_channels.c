@@ -1,6 +1,15 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
+#include "systems/posting/shared/posting_halt/posting_halt.h"
+#include "systems/posting/shared/posting_renew/posting_renew.h"
+
+_Static_assert(POSTING_HALT_KEY_REFUSED == CHANNELS_ALERT_AUTH_EXPIRED, "a refused key is the first stop reason");
+_Static_assert(POSTING_HALT_NOT_CONFIGURED == CHANNELS_ALERT_NOT_CONFIGURED, "a missing key is the second stop reason");
+_Static_assert(POSTING_HALT_REPEATED_FAILURE == CHANNELS_ALERT_REPEATED_FAILURE, "repeated failure is the third stop reason");
+_Static_assert(POSTING_ALERT_CHANNEL_UNKNOWN_GAVE_UP == CHANNELS_ALERT_UNKNOWN_GAVE_UP, "the words know the lost answer by its number");
+_Static_assert(POSTING_ALERT_CHANNEL_POST_GONE == CHANNELS_ALERT_POST_GONE, "the words know the missing post by its number");
+_Static_assert(POSTING_ALERT_CHANNEL_REJECTED_AFTER == CHANNELS_ALERT_REJECTED_AFTER, "the words know the late refusal by its number");
 
 static bool nonzero_channel_id(const uint8_t *value) {
     return !posting_alerts_zero(value, CHANNELS_ID_BYTES);
@@ -20,10 +29,12 @@ static void raise_channel_halted(posting_alerts_state *state, const ev_head *hea
     if (nonzero_channel_id(event->pub_id)) {
         link = posting_alerts_link_find(state, POSTING_ALERT_LINK_PUB, event->pub_id);
         if (link != NULL) memcpy(post_id, link->post_id, EDITORIAL_ID_BYTES);
+    } else if (posting_alerts_is_open(state, POSTING_ALERT_REFRESH_FAILED, subject)) {
+        return;
     }
     req = (posting_alert_raise_req){.subject = subject, .post_id = post_id, .time_us = head->time_us,
                                     .kind = POSTING_ALERT_CHANNEL_HALTED, .channel = event->channel,
-                                    .reason = event->reason};
+                                    .reason = event->reason, .http_status = event->http_status};
     posting_alerts_raise(state, &req);
 }
 
@@ -42,11 +53,11 @@ static void raise_pub_alert(posting_alerts_state *state, const ev_head *head, co
 
 void posting_alerts_list_on_switch_set(posting_alerts_state *state, const ev_head *head,
                                                  const channels_switch_set *event) {
-    (void)head;
     if (head->len != CHANNELS_SWITCH_SET_BYTES || !switch_set_valid(event)) {
         posting_alerts_note_unapplied(state);
         return;
     }
+    posting_alerts_note_switch(state, event->channel, event->enabled == 1u);
     if (event->enabled == 1u) posting_alerts_close_channel(state, event->channel);
 }
 
@@ -74,12 +85,14 @@ void posting_alerts_list_on_chan_alert(posting_alerts_state *state, const ev_hea
     raise_pub_alert(state, head, event);
 }
 
-static void raise_refresh_failed(posting_alerts_state *state, const ev_head *head, uint8_t channel) {
+static void raise_refresh_failed(posting_alerts_state *state, const ev_head *head, const channels_ended *event) {
     uint8_t subject[EDITORIAL_ID_BYTES];
+    bool key_missing = event->outcall_outcome == OUTCALL_OUTCOME_NOT_CONFIGURED;
     posting_alert_raise_req req;
-    posting_alerts_channel_id(channel, subject);
+    posting_alerts_channel_id(event->channel, subject);
     req = (posting_alert_raise_req){.subject = subject, .time_us = head->time_us,
-                                    .kind = POSTING_ALERT_REFRESH_FAILED, .channel = channel};
+                                    .kind = POSTING_ALERT_REFRESH_FAILED, .channel = event->channel,
+                                    .reason = posting_renew_reason(key_missing, event->http_status)};
     posting_alerts_raise(state, &req);
 }
 
@@ -126,7 +139,7 @@ void posting_alerts_list_on_chan_ended(posting_alerts_state *state, const ev_hea
     }
     if (event->operation != CHANNELS_OP_TOKEN_REFRESH) return;
     if (event->result == CHANNELS_RESULT_REFRESHED) posting_alerts_close_channel(state, event->channel);
-    else if (event->result == CHANNELS_RESULT_AUTH_REFUSED) raise_refresh_failed(state, head, event->channel);
+    else if (event->result == CHANNELS_RESULT_AUTH_REFUSED) raise_refresh_failed(state, head, event);
 }
 
 static bool chan_confirmed_valid(const ev_head *head, const channels_confirmed *event) {

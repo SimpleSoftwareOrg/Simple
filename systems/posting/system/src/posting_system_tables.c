@@ -124,10 +124,10 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"person\":{\"type\":\"integer\",\"minimum\":1},"
                "\"enabled\":{\"type\":\"boolean\"}},\"required\":[\"person\",\"enabled\"],\"additionalProperties\":false}"},
     {.name = "posting_rule_set", .title = "Set or remove editorial rules", .annotations = 0,
-     .description = "Sets zone, cadence, quiet date, restricted term, slot or week batch rules.",
+     .description = "Sets zone, cadence, quiet date, term, slot, week batch, story, draft form of a route or picture prefix of a channel.",
      .schema = "{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\","
                "\"enum\":[\"zone\",\"cadence\",\"quiet_date_add\",\"quiet_date_remove\",\"term_add\","
-               "\"term_remove\",\"slot_set\",\"slot_remove\",\"week_batch_add\",\"week_batch_remove\",\"route_story\"]},"
+               "\"term_remove\",\"slot_set\",\"slot_remove\",\"week_batch_add\",\"week_batch_remove\",\"route_story\",\"route_form\",\"image_form\"]},"
                "\"std_offset_s\":{\"type\":\"integer\",\"minimum\":-64800,\"maximum\":64800},"
                "\"dst_offset_s\":{\"type\":\"integer\",\"minimum\":-64800,\"maximum\":64800},"
                "\"dst_start_month\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":12},"
@@ -140,7 +140,15 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"quiet_weekdays\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":127},\"forbid_prices\":{\"type\":\"boolean\"},"
                "\"order_rank\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":16},\"story\":{\"type\":\"boolean\"},"
                "\"route_id\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":64,"
-               "\"description\":\"Only kind route_story, which needs it with channel and story.\"},"
+               "\"description\":\"route_story and route_form.\"},"
+               "\"enabled\":{\"type\":\"boolean\",\"description\":\"route_form: false removes it.\"},"
+               "\"parts\":{\"type\":\"array\",\"items\":{\"enum\":[\"title\",\"date\",\"short\",\"full\",\"lineup\",\"dress\",\"prices\"]}},"
+               "\"date_style\":{\"enum\":[\"short\",\"long\"]},"
+               "\"lang_two\":{\"type\":\"string\",\"minLength\":2,\"maxLength\":2},"
+               "\"text_max_chars\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192},"
+               "\"image_max\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":4},"
+               "\"variants\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"string\",\"maxLength\":32}},"
+               "\"prefix\":{\"type\":\"string\",\"maxLength\":160,\"description\":\"image_form: empty clears.\"},"
                "\"local_day\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":84005},"
                "\"term\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64},"
                "\"event_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
@@ -160,16 +168,17 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"stop_reason\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":11}},"
                "\"required\":[\"site_id\",\"stop_reason\"],\"additionalProperties\":false}"},
     {.name = "posting_compose", .title = "Compose a draft post from text", .annotations = 0,
-     .description = "Creates a draft post from the given text, tied to no calendar event; one key makes one post for a "
-                    "brand, channel and language, and a key used before is refused.",
+     .description = "Creates a draft post from the given text and, with image_url, one finished picture; one key makes one post. "
+                    "With only post_id and image_url it replaces that post's picture.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"key\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64,\"pattern\":\"^[a-z0-9-]{1,64}$\"},"
                "\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
                "\"lang\":{\"type\":\"string\",\"minLength\":2,\"maxLength\":2},"
                "\"brand\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8},"
                "\"start_utc\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":7258031999},"
-               "\"text\":{\"type\":\"string\",\"maxLength\":8192}},"
-               "\"required\":[\"key\",\"channel\",\"lang\",\"brand\",\"start_utc\",\"text\"],"
+               "\"text\":{\"type\":\"string\",\"maxLength\":8192},"
+               "\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
+               "\"image_url\":{\"type\":\"string\",\"maxLength\":256}},"
                "\"additionalProperties\":false}"},
 };
 

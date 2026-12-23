@@ -132,6 +132,45 @@ static void t_a_long_silence_ends_with_the_second_record(ctest_t *test) {
     CHECK_EQ_I64(test, times_kit_state.leap_us, 0);
 }
 
+static void t_a_tick_sets_now_also_backwards(ctest_t *test) {
+    int64_t now_us = (int64_t)TIMES_KIT_NOW_S * 1000000;
+    times_kit_reset();
+    times_kit_at(now_us + INT64_C(300) * 86400 * 1000000);
+    CHECK(test, times_kit_set(1, 1, TIMES_KIT_NOW_S + 60));
+    CHECK_EQ_U64(test, times_kit_phase(1), POSTING_EVENT_ENDED);
+    posting_event_times_tick(&times_kit_state, now_us);
+    CHECK_EQ_I64(test, posting_event_times_now(&times_kit_state), TIMES_KIT_NOW_S);
+    CHECK_EQ_U64(test, times_kit_phase(1), POSTING_EVENT_UPCOMING);
+    CHECK(test, !posting_event_times_is_late(&times_kit_state, now_us));
+    CHECK(test, posting_event_times_is_late(&times_kit_state, now_us - 1));
+}
+
+static void t_a_tick_more_than_366_days_ahead_is_believed_at_the_second(ctest_t *test) {
+    int64_t now_us = (int64_t)TIMES_KIT_NOW_S * 1000000;
+    int64_t far_us = now_us + INT64_C(50) * 366 * 86400 * 1000000;
+    times_kit_reset();
+    posting_event_times_tick(&times_kit_state, now_us);
+    posting_event_times_tick(&times_kit_state, far_us);
+    CHECK_EQ_I64(test, times_kit_state.newest_us, now_us);
+    posting_event_times_tick(&times_kit_state, now_us + 1);
+    CHECK_EQ_I64(test, times_kit_state.leap_us, 0);
+    posting_event_times_tick(&times_kit_state, far_us);
+    posting_event_times_tick(&times_kit_state, far_us + 1);
+    CHECK_EQ_I64(test, times_kit_state.newest_us, far_us);
+    posting_event_times_tick(&times_kit_state, now_us + 2);
+    CHECK_EQ_I64(test, times_kit_state.newest_us, now_us + 2);
+}
+
+static void t_a_tick_without_a_time_changes_nothing(ctest_t *test) {
+    times_kit_reset();
+    posting_event_times_tick(&times_kit_state, INT64_MIN);
+    posting_event_times_tick(&times_kit_state, 0);
+    CHECK_EQ_U64(test, times_kit_state.has_newest, 0);
+    posting_event_times_tick(&times_kit_state, 5000000);
+    posting_event_times_tick(&times_kit_state, INT64_MIN);
+    CHECK_EQ_I64(test, posting_event_times_now(&times_kit_state), 5);
+}
+
 static void t_an_event_has_ended_one_second_after_its_end(ctest_t *test) {
     times_kit_reset();
     times_kit_at(10000000);
@@ -169,6 +208,9 @@ CTEST_SUITE("posting_event_times", {"the_table_has_these_sizes", t_the_table_has
             {"the_newest_time_only_moves_forward", t_the_newest_time_only_moves_forward},
             {"one_far_future_time_does_not_move_now", t_one_far_future_time_does_not_move_now},
             {"a_long_silence_ends_with_the_second_record", t_a_long_silence_ends_with_the_second_record},
+            {"a_tick_sets_now_also_backwards", t_a_tick_sets_now_also_backwards},
+            {"a_tick_more_than_366_days_ahead_is_believed_at_the_second", t_a_tick_more_than_366_days_ahead_is_believed_at_the_second},
+            {"a_tick_without_a_time_changes_nothing", t_a_tick_without_a_time_changes_nothing},
             {"an_event_has_ended_one_second_after_its_end", t_an_event_has_ended_one_second_after_its_end},
             {"an_event_without_a_set_is_unknown", t_an_event_without_a_set_is_unknown},
             {"a_kind_out_of_range_is_refused", t_a_kind_out_of_range_is_refused})

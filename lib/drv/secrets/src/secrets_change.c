@@ -88,6 +88,17 @@ static bool secrets_draft_write(secrets_keys *keys) {
     return written == PORTS_KFS_OK;
 }
 
+bool secrets_keys_keep(secrets *store) {
+    bool kept;
+    if (store == NULL || store->keys.state != SECRETS_BOOK_READY) {
+        return false;
+    }
+    memcpy(&store->keys.draft, &store->keys.book, sizeof store->keys.draft);
+    kept = secrets_draft_write(&store->keys);
+    keybook_wipe(&store->keys.draft);
+    return kept;
+}
+
 static secrets_key_rc secrets_draft_make(secrets_keys *keys, const secrets_step *step) {
     keybook_rc result;
     memcpy(&keys->draft, &keys->book, sizeof keys->draft);

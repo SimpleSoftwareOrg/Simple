@@ -1,0 +1,35 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "rootkeys",
+    srcs = [
+        "src/rootkeys_lines.c",
+        "src/rootkeys_plan.c",
+        "src/rootkeys_run.c",
+    ],
+    headers = [
+        "rootkeys.h",
+        "src/rootkeys_internal.h",
+    ],
+    deps = [
+        "//lib/drv/keyserve:keyserve",
+        "//lib/drv/loop:loop",
+        "//lib/drv/rootslots:rootslots",
+        "//lib/drv/secrets:secrets",
+        "//lib/fmt/keyset:keyset",
+        "//lib/io/posix_listen:posix_listen",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "rootkeys_lines_test", srcs = ["tests/rootkeys_lines_test.c"], deps = [":rootkeys"])
+
+c_test(name = "rootkeys_seat_test", srcs = ["tests/rootkeys_seat_test.c"], deps = [":rootkeys"])
+
+c_fuzz(name = "rootkeys_lines_fuzz", srcs = ["tests/rootkeys_lines_fuzz.c"], deps = [":rootkeys"])

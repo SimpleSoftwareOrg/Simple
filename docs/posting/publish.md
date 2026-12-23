@@ -128,9 +128,9 @@ Outside Simple, channels fall into three wire-deduplication tiers:
 | 2xx, parsed id / container | `OK` (0) | 1 | `pub_live` (`confirmed = 0`) after final step; queue `watch` | `live`, link/`remote_id`, confirmed |
 | 429 / rate-limit body code | `LIMITED` (7) | 1 | Wait `max(Retry-After, 360 s)` <= 3,600 s; check first if unsure | `rate_limited`, next retry time |
 | Queue full / bad service | `LIMITED` (7), `attempts = 0` | 0 | Nothing sent; stay `pub_due`, wake next tick | `queued_busy`, waiting for slot |
-| 400, 403 policy, 404, 406, 415, 422 | `REFUSED` (1) | 1 | No repeat; `pub_failed` (`retryable = 0`), sanitized reason | `refused`, reason, edit needed |
+| 400, 403 policy, 404 (not Telegram), 406, 415, 422 | `REFUSED` (1) | 1 | No repeat; `pub_failed` (`retryable = 0`), sanitized reason | `refused`, reason, edit needed |
 | 413 or answer over buffer | `TOO_LARGE` (5) | 1 | No repeat; `pub_failed` (`retryable = 0`), sanitized reason | `refused`, size limit exceeded |
-| 401 / 403 auth | `UNAUTHORIZED` (6) | 1 | Halt channel; 1 refresh, else the post waits | `waiting, the channel is stopped` |
+| 401 / 403 auth; Telegram 404, and 400 for no such chat or no right there | `UNAUTHORIZED` (6) | 1 | Halt channel; 1 refresh, else the post waits | `waiting, the channel is stopped` |
 | Missing secret (`HTTPS_NO_SECRET`) | `NOT_CONFIGURED` (8) | 0 | Halt channel only + alert; the post waits | `waiting, the channel is stopped` |
 | Pre-write connect/TLS/start-by | `UNREACHABLE` (2), `TIMEOUT` (3) | 0 | Backoff 60..900 s; `retryable = 1` -> `pub_due` | `retrying`, next time |
 | 500, 502, 503, 504 | `REFUSED`/`TIMEOUT`/`UNKNOWN` | 1 | Outage: `pub_unknown` (`reason = 3`/`4`); honor `Retry-After` | `unknown`, outage, next check |
@@ -165,6 +165,11 @@ Reasons:
 at once without queuing or sending anything.
 Because nothing left the host, `chan_sync` leaves the publication in `pub_due` (it does not emit a permanent failure),
 sets a short backoff wait, and posts `clock.wake` to re-submit when slots free.
+
+**When the queue of `chan_sync` is full:** it has 64 places for all channels; new posts take at most 48, edits and deletes 16,
+and each API channel keeps a share of 3 and 1 of them, so a stopped channel never blocks another. A `pub_due` without a place stays `due` in the book. When a place is free, `chan_sync` emits
+`channels.ended(QUEUE_BUSY)` with a zero `pub_id`, and `publications` (or `pub_follow` for an edit or a delete) offers it again.
+
 Repeated saturation raises `notify.raise` `0x0B01` ([records.md](records.md) §7).
 If active API channels exceed 8 or one channel's traffic starves others, split API channels into a second system
 (`systems/posting_channels`) with one subsystem per channel.
@@ -227,8 +232,8 @@ Only then re-enable the old publisher for that channel.
 replies `HTTPS_AGAIN` if a stored request arrives again). `chan_sync` reports unknown so `publications` emits
 `editorial.pub_unknown` (`reason = 1`). No resend happens. `listing` channels schedule a check via `watch`;
 `record_only` and `neither` channels escalate straight to `pub_waits_person` (`reason = 2`).
-Note that a restart also clears in-memory taken tokens ([token-refresh.md](token-refresh.md)), so the next call
-may trigger a fresh token refresh.
+A restart also clears in-memory taken tokens ([token-refresh.md](token-refresh.md)), so the Google channel fetches a
+new one before its next call.
 
 **Answer is lost after the far side accepted.** Either `lib/drv/https` reports `TIMEOUT` with `exchanged == 1`,
 or `outcall.queue`'s `lost_left_s` hits 0 and emits `OUTCALL_OUTCOME_LOST (10)`. `chan_sync` emits
@@ -242,6 +247,10 @@ On a `listing` channel, a later `chan_watch` read-back fails to find `remote_id`
 Simple never automatically reposts a removed publication; a person decides whether to withdraw the post or draft
 a new revision (`revision + 1`) for fresh approval.
 
+**Token runs out.** The Google channel replaces its access token before it runs out, so a post does not meet a 401. If the
+token host does not answer, the post waits and is tried again. If a key is refused, the channel stops with one alert that names
+the key. The rest of this section is the 401 that comes all the same.
+
 **Credential expires mid-queue.** Wait-listed calls in `outcall.queue` go out one at a time.
 The first call hits HTTP 401 (`OUTCALL_OUTCOME_UNAUTHORIZED (6)`), `chan_sync` halts that channel's remaining
 `pub_due` posts, and submits one refresh exchange if configured ([token-refresh.md](token-refresh.md)).
@@ -249,7 +258,8 @@ If refresh returns `captured = 1`, the in-memory token slot is replaced in place
 the failed HTTP 401 call still follows §2 if ambiguous, or requeues safely only when confirmed absent.
 If refresh fails (`captured = 0`, HTTP 400, or `BAD_ANSWER`), the channel stays halted and other channels continue
 unaffected. A post whose call was refused without a refresh stays queued. After a person renews the key and switches the
-channel on again, the queued posts leave.
+channel on again, the queued posts leave with `min_gap_s` between them, except new posts past the missed limit: those raise a
+`post_missed` alert and wait for a new time.
 
 **Person withdraws the post while its publication is in flight.** `posts` accepts `editorial.post_withdrawn`
 (`reason = 1`, `actor = 2`), because `scheduled -> withdrawn` is allowed ([records.md](records.md) §3).

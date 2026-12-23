@@ -3,16 +3,20 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "schedule",
     srcs = glob(["src/*.c"]),
-    headers = ["schedule.h"] + glob(["src/*.h"]),
+    headers = ["schedule.h", "schedule_choice.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
-        "//systems/posting/editorial/publications:publications",
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/editorial/posts:posts",
+        "//systems/posting/editorial/publications:publications",
+        "//systems/posting/shared/posting_missed:posting_missed",
     ],
     visibility = ["PUBLIC"],
 )
@@ -33,6 +37,18 @@ c_library(
 c_test(
     name = "schedule_due_test",
     srcs = ["tests/schedule_due_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "schedule_ontime_test",
+    srcs = ["tests/schedule_ontime_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "schedule_missed_test",
+    srcs = ["tests/schedule_missed_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
@@ -58,4 +74,45 @@ c_fuzz(
     name = "schedule_fuzz",
     srcs = ["tests/schedule_fuzz.c"],
     deps = [":bench"],
+)
+
+c_library(
+    name = "choice_bench",
+    srcs = ["tests/schedule_choice_bench.c"],
+    headers = ["tests/schedule_choice_bench.h"],
+    exported_deps = [
+        ":schedule",
+        "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/editorial/publications:publications",
+    ],
+)
+
+c_test(
+    name = "schedule_choice_local_test",
+    srcs = ["tests/schedule_choice_local_test.c"],
+    deps = [":choice_bench"],
+)
+
+c_test(
+    name = "schedule_choice_rhythm_test",
+    srcs = ["tests/schedule_choice_rhythm_test.c"],
+    deps = [":choice_bench"],
+)
+
+c_test(
+    name = "schedule_choice_full_test",
+    srcs = ["tests/schedule_choice_full_test.c"],
+    deps = [":choice_bench"],
+)
+
+c_test(
+    name = "schedule_choice_words_test",
+    srcs = ["tests/schedule_choice_words_test.c"],
+    deps = [":choice_bench"],
+)
+
+c_fuzz(
+    name = "schedule_choice_fuzz",
+    srcs = ["tests/schedule_choice_fuzz.c"],
+    deps = [":choice_bench"],
 )

@@ -9,6 +9,26 @@ static char ask_pics_args[512];
 static char ask_pics_words[4097];
 static const char *const ASK_PICS_ID = "10000000000000000000000000000001";
 
+static const calendar_image_row ASK_PICS_ROW = {.var_len = 6u, .url_len = 37u, .variant = "poster",
+                                                .url = "https://media.example.test/poster.jpg"};
+
+static void ask_pics_give_address(ctest_t *test) {
+    static const char base[] = "https://media.example.test/";
+    posting_content_state *content = posting_ask_bench_content();
+    posts_event_images *known = &posting_ask_bench_posts()->events[0];
+    known->used = 1u;
+    known->count = 1u;
+    memcpy(known->event_id, posting_ask_bench_posts()->entries[0].event_id, EDITORIAL_ID_BYTES);
+    known->images[0] = ASK_PICS_ROW;
+    CHECK_EQ_U64(test, content->events[0].used, 1);
+    content->events[0].has_images = 1u;
+    content->events[0].images_count = 1u;
+    content->events[0].images[0] = ASK_PICS_ROW;
+    content->has_image_base = 1u;
+    content->image_base_bytes = sizeof base - 1u;
+    memcpy(content->image_base, base, sizeof base - 1u);
+}
+
 static void ask_pics_set_pictures(ctest_t *test, uint8_t pictures) {
     posts_entry *entry = &posting_ask_bench_posts()->entries[0];
     uint8_t hash[EDITORIAL_HASH_BYTES] = {0};
@@ -25,6 +45,7 @@ static void ask_pics_setup(ctest_t *test, uint8_t least, uint8_t pictures) {
     CHECK_EQ_I64(test, posting_ask_bench_set_editor(&ask_pics_bench, 5, 2), EVTEST_OK);
     CHECK_EQ_I64(test, posting_ask_bench_set_approver(&ask_pics_bench, 5, 1), EVTEST_OK);
     CHECK(test, posting_ask_bench_seed_post(&spec, NULL));
+    if (pictures > 0u) ask_pics_give_address(test);
     ask_pics_set_pictures(test, pictures);
     posting_ask_bench_content()->channels[0].desc.image_min = least;
     posting_ask_bench_content()->channels[0].has_desc = 1u;
@@ -40,15 +61,19 @@ static editorial_posting_answered ask_pics_call(ctest_t *test, uint16_t tool) {
 }
 
 static editorial_posting_answered ask_pics_approve(ctest_t *test) {
+    uint8_t raw[EDITORIAL_HASH_BYTES] = {0};
     char hash[65];
-    posting_ask_bench_hex(posting_ask_bench_posts()->entries[0].content_hash, 32, hash);
+    CHECK(test, posting_ask_bench_approval_hash(0u, raw));
+    posting_ask_bench_hex(raw, 32, hash);
     (void)snprintf(ask_pics_args, sizeof ask_pics_args, "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}", ASK_PICS_ID, hash);
     return ask_pics_call(test, POSTING_TOOL_APPROVE);
 }
 
 static editorial_posting_answered ask_pics_approve_period(ctest_t *test) {
+    uint8_t raw[EDITORIAL_HASH_BYTES] = {0};
     char hash[65];
-    posting_ask_bench_hex(posting_ask_bench_posts()->entries[0].content_hash, 32, hash);
+    CHECK(test, posting_ask_bench_approval_hash(0u, raw));
+    posting_ask_bench_hex(raw, 32, hash);
     (void)snprintf(ask_pics_args, sizeof ask_pics_args,
                    "{\"from_utc\":1800000000,\"to_utc\":1801000000,\"items\":[{\"post_id\":\"%s\",\"content_hash\":\"%s\"}]}",
                    ASK_PICS_ID, hash);

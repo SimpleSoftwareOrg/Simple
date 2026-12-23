@@ -11,6 +11,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posts_checks/posts_checks.h"
 #include "systems/posting/shared/posting_event_times/posting_event_times.h"
+#include "systems/posting/shared/posting_pictures/posting_pictures.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum {
@@ -19,7 +20,8 @@ enum {
     POSTS_USED_FIELDS_KNOWN_MASK = 0x01FF,
     POSTS_ENTRY_BYTES = 352,
     POSTS_EVENT_IMAGES_BYTES = 4768,
-    POSTS_STATE_BYTES = 18921536
+    POSTS_PICTURE_STALES_MAX = 16,
+    POSTS_STATE_BYTES = 19077192
 };
 
 typedef struct posts_entry {
@@ -48,7 +50,8 @@ typedef struct posts_entry {
     uint8_t has_used_fields;
     uint8_t hash_version;
     char lang[EDITORIAL_LANG_BYTES];
-    uint8_t reserved[6];
+    uint8_t is_live;
+    uint8_t reserved[5];
     uint8_t post_id[EDITORIAL_ID_BYTES];
     uint8_t event_id[EDITORIAL_ID_BYTES];
     uint8_t source_hash[EDITORIAL_HASH_BYTES];
@@ -76,6 +79,7 @@ typedef struct posts_state {
     uint32_t count;
     uint32_t unapplied;
     posting_event_times times;
+    posting_pictures_book pictures;
 } posts_state;
 
 typedef struct posts_cut_check {
@@ -98,7 +102,8 @@ typedef struct posts_approve_req {
     uint16_t used_fields;
     uint8_t has_used_fields;
     uint8_t actor;
-    uint8_t reserved[2];
+    uint8_t again;
+    uint8_t reserved[1];
 } posts_approve_req;
 
 typedef struct posts_reject_req {
@@ -135,7 +140,7 @@ typedef struct posts_page {
 
 _Static_assert(sizeof(posts_entry) == POSTS_ENTRY_BYTES, "posts_entry is 352 bytes");
 _Static_assert(sizeof(posts_event_images) == POSTS_EVENT_IMAGES_BYTES, "posts_event_images is 4,768 bytes");
-_Static_assert(sizeof(posts_state) == POSTS_STATE_BYTES, "posts_state is 18,921,520 bytes");
+_Static_assert(sizeof(posts_state) == POSTS_STATE_BYTES, "posts_state is 19,077,192 bytes");
 _Static_assert(POSTS_STATE_BYTES <= EV_MAX_STATE_BYTES, "posts_state fits EV_MAX_STATE_BYTES");
 
 extern const ev_module posts_module;
@@ -143,6 +148,7 @@ extern const ev_module posts_module;
 void posts_init(posts_state *state);
 bool posts_post_content_hash(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                              uint8_t out[EDITORIAL_HASH_BYTES]);
+posting_pictures_why posts_pictures_check(const posts_state *state, const editorial_post_images_set *event, ev_bytes tail);
 
 bool posts_create(const posts_state *state, const posts_draft_req *request, editorial_post_drafted *fact,
                   editorial_rejected *rejected);

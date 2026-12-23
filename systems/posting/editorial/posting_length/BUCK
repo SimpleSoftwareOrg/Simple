@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_length",
+    srcs = ["src/posting_length.c"],
+    headers = ["posting_length.h"],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_length_test",
+    srcs = ["tests/posting_length_test.c"],
+    deps = [":posting_length", "//systems/posting/channels/catalog:catalog"],
+)

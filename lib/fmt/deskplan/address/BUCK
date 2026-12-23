@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "address",
+    srcs = glob(["src/*.c"]),
+    headers = ["deskaddress.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "deskaddress_test",
+    srcs = ["tests/deskaddress_test.c"],
+    deps = [
+        ":address",
+        "//lib/base/core:core",
+    ],
+)

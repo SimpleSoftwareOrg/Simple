@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posts/src/posts_internal.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 
 static posts_scratch *get_scratch(ev_out *out) {
     uint32_t bytes = 0;
@@ -48,11 +49,15 @@ static void fill_draft_req(posts_draft_req *req, const editorial_draft_wanted *e
     req->actor = event->actor;
 }
 
-static void emit_draft(ev_out *out, const editorial_post_drafted *fact, ev_bytes tail) {
-    unsigned char *slot = posts_emit_post_drafted(out, fact, tail.len);
+static void emit_draft(ev_out *out, const editorial_post_drafted *fact, const void *text) {
+    unsigned char *slot = posts_emit_post_drafted(out, fact, fact->text_bytes);
     if (slot == NULL) return;
-    if (tail.len > 0) memcpy(slot, tail.bytes, tail.len);
+    if (fact->text_bytes > 0) memcpy(slot, text, fact->text_bytes);
     ev_commit(out);
+}
+
+static bool may_have_no_event(const editorial_draft_wanted *event) {
+    return event->origin == EDITORIAL_ORIGIN_PERSON || !posting_approval_has_no_event(event->event_id);
 }
 
 static void handle_draft(const ev_view *view, const editorial_draft_wanted *event, ev_out *out, bool is_edit) {
@@ -61,7 +66,8 @@ static void handle_draft(const ev_view *view, const editorial_draft_wanted *even
     ev_bytes tail = read_tail(view);
     bool allowed;
     if (state == NULL || room == NULL) return;
-    if (!valid_tail(event->text_bytes, tail) || !posts_is_zero(event->actor_pad, sizeof event->actor_pad)) {
+    if (!valid_tail(event->text_bytes, tail) || !posts_is_zero(event->actor_pad, sizeof event->actor_pad) ||
+        !may_have_no_event(event)) {
         emit_reject(out, event->post_id, EDITORIAL_REJECTED_BAD_RULE);
         return;
     }
@@ -72,7 +78,7 @@ static void handle_draft(const ev_view *view, const editorial_draft_wanted *even
         (void)posts_emit_rejected(out, &room->rejected);
         return;
     }
-    emit_draft(out, &room->draft_fact, tail);
+    emit_draft(out, &room->draft_fact, tail.bytes);
 }
 
 void posts_on_draft_wanted(const ev_view *view, const ev_head *head, const editorial_draft_wanted *event, ev_out *out) {
@@ -109,11 +115,26 @@ static void fill_approve_req(posts_approve_req *req, const editorial_approve_wan
     req->actor = event->actor;
 }
 
+static bool covers_what_goes_out(const ev_view *view, posts_scratch *room, const editorial_post_approved *fact) {
+    if (!posting_content_approval_of(posts_read_content(view), fact->post_id, &room->approval)) return false;
+    if (room->approval.revision + room->approval.approve_again != fact->revision || room->approval.has_hash == 0) return false;
+    if (room->approval.route_why != POSTING_APPROVAL_OK) return false;
+    return memcmp(room->approval.hash, fact->content_hash, EDITORIAL_HASH_BYTES) == 0;
+}
+
+static bool may_be_sent(const ev_view *view, posts_scratch *room, const editorial_post_scheduled *fact) {
+    if (!posting_content_approval_of(posts_read_content(view), fact->post_id, &room->approval)) return false;
+    if (room->approval.revision != fact->revision || room->approval.event_why != POSTING_APPROVAL_OK) return false;
+    if (room->approval.for_edit == POSTING_CONTENT_EDIT_WITHOUT_EVENT) return false;
+    return room->approval.send_why == POSTING_APPROVAL_OK || room->approval.send_why == POSTING_APPROVAL_EDIT_ONLY;
+}
+
 static void finish_approve(const ev_view *view, const posts_state *state, const editorial_post_approved *fact,
                            ev_out *out) {
     posts_scratch *room = get_scratch(out);
     if (room == NULL) return;
-    if (!rules_allow_approval(state, posts_read_rules(view), fact->post_id, &room->text_answer)) {
+    if (!covers_what_goes_out(view, room, fact) ||
+        !rules_allow_approval(state, posts_read_rules(view), fact->post_id, &room->text_answer)) {
         emit_reject(out, fact->post_id, EDITORIAL_REJECTED_BAD_RULE);
         return;
     }
@@ -133,6 +154,7 @@ void posts_on_approve_wanted(const ev_view *view, const ev_head *head, const edi
         return;
     }
     fill_approve_req(&req, event);
+    if (posting_content_approval_of(posts_read_content(view), event->post_id, &room->approval)) req.again = room->approval.approve_again;
     if (!posts_approve(state, &req, &fact, &room->rejected)) {
         (void)posts_emit_rejected(out, &room->rejected);
         return;
@@ -269,7 +291,8 @@ void posts_on_schedule_wanted(const ev_view *view, const ev_head *head, const ed
         (void)posts_emit_rejected(out, &room->rejected);
         return;
     }
-    (void)posts_emit_schedule_checked(out, event);
+    if (may_be_sent(view, room, &fact)) (void)posts_emit_schedule_checked(out, event);
+    else emit_reject(out, event->post_id, EDITORIAL_REJECTED_BAD_RULE);
 }
 
 static bool pub_due_post_allowed(const posts_entry *entry, const editorial_pub_due_wanted *event) {

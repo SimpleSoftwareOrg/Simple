@@ -10,6 +10,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_halt:posting_halt",
     ],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",

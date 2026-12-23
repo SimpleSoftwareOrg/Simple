@@ -2,7 +2,6 @@
 #include <string.h>
 
 #include "systems/posting/editorial/drafting/tests/drafting_bench.h"
-#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     BENCH_AREA_BYTES = 4194304,
@@ -56,6 +55,9 @@ static const ev_kind_ref bench_inputs[] = {
     {.kind = EDITORIAL_ROUTE_STORY_SET, .entry = &editorial_route_story_set_entry},
     {.kind = EDITORIAL_CHANNEL_SET, .entry = &editorial_channel_set_entry},
     {.kind = EDITORIAL_PLANNING_WINDOW_SET, .entry = &editorial_planning_window_set_entry},
+    {.kind = EDITORIAL_ROUTE_FORM_SET, .entry = &editorial_route_form_set_entry},
+    {.kind = EDITORIAL_RULE_ZONE_SET, .entry = &editorial_rule_zone_set_entry},
+    {.kind = EDITORIAL_CHANNEL_DESC, .entry = &editorial_channel_desc_entry},
 };
 
 static bool open_kit(void) {
@@ -90,6 +92,12 @@ void drafting_bench_set_source(uint64_t source_seq) { evtest_set_source(&kit.ben
 void drafting_bench_advance(int64_t seconds) { bench_clock_us += seconds * DRAFTING_BENCH_SECOND; }
 void drafting_bench_forget(void) { taken_count = 0; log_used = 0; }
 const drafting_state *drafting_bench_state(void) { return evtest_state(&kit.bench, "editorial.drafting", NULL); }
+
+const posting_content_state *drafting_bench_places(void) { return evtest_state(&kit.bench, "posting.content", NULL); }
+
+draft_form_aim drafting_bench_aim(uint8_t channel, const char lang[2]) {
+    return (draft_form_aim){.channel = channel, .lang = {lang[0], lang[1]}};
+}
 
 static uint8_t bench_u8(uint32_t value) {
     uint32_t masked = value & 0xFFu;
@@ -202,6 +210,20 @@ evtest_rc drafting_bench_set_route_story(uint16_t route_id, uint8_t channel, uin
 evtest_rc drafting_bench_set_window(uint16_t days_before) {
     editorial_planning_window_set req = {.days_before = days_before};
     return drafting_bench_step(EDITORIAL_PLANNING_WINDOW_SET, &req, sizeof req);
+}
+
+evtest_rc drafting_bench_set_form(const editorial_route_form_set *form) {
+    return drafting_bench_step(EDITORIAL_ROUTE_FORM_SET, form, sizeof *form);
+}
+
+evtest_rc drafting_bench_set_zone(void) {
+    editorial_rule_zone_set zone = {.std_offset_s = 7200, .dst_offset_s = 10800, .dst_start_month = 3,
+                                    .dst_start_hour_utc = 1, .dst_end_month = 10, .dst_end_hour_utc = 1};
+    return drafting_bench_step(EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone);
+}
+
+evtest_rc drafting_bench_describe_channel(const editorial_channel_desc *desc) {
+    return drafting_bench_step(EDITORIAL_CHANNEL_DESC, desc, sizeof *desc);
 }
 
 evtest_rc drafting_bench_put_event(const calendar_event_set *event) {

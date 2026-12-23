@@ -25,11 +25,15 @@ enum {
     RETRY_MS = 40000,
     AWAY_MS = 300000,
     AWAY_TRIES = 9,
+    WORDS_END_MS = 40000,
+    SHORTLY_MS = 1000,
+    FIRST_TRIES = 2,
     TURNS = 100000,
     TOOLS = 9,
     TOOL_HARVEST = 0,
     TOOL_REMOVAL = 1,
     TOOL_AGENT = 2,
+    TOOL_WORDS = TOOLS,
     AGENT_OWN_EXIT = 7,
     CALL_BYTES = 512,
     BLOB_DATA_BYTES = 67108864,
@@ -68,6 +72,9 @@ static const simproc_program tools[TOOLS] = {
     {.path = "/usr/bin/install", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/factory-scan", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/rm", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS}};
+
+static const char WORDS_READER[] = "/usr/bin/factory-said";
+static const simproc_program slow_words = {.path = WORDS_READER, .end = SIMPROC_EXITS, .end_ms = WORDS_END_MS};
 
 static hostsim sim_host;
 static hostsim_unix twin;
@@ -257,6 +264,70 @@ static void t_a_held_run_answers_stop_and_discard_as_before(ctest_t *test) {
     ends_by_itself(test);
 }
 
+static uint8_t words_now(void) {
+    const run_ledger_row *row = newest_row();
+    return row == NULL ? 0u : row->said.status;
+}
+
+static bool held_while_the_words_are_read(void) {
+    return held_for_the_container() && words_now() == RUN_SAID_READING &&
+           simproc_starts_with(&procs_world, WORDS_READER, NULL) == 1u;
+}
+
+static bool turned_until_held_and_read(void) {
+    for (uint32_t turn = 0; turn < TURNS && !held_while_the_words_are_read(); turn++) {
+        if (hostsim_turn(&sim_host) != HOSTSIM_RUNNING) return false;
+    }
+    return held_while_the_words_are_read();
+}
+
+static bool turned_until_tried_again(void) {
+    for (uint32_t turn = 0; turn < TURNS && removals() == FIRST_TRIES; turn++) {
+        if (hostsim_turn(&sim_host) != HOSTSIM_RUNNING) return false;
+    }
+    return removals() == FIRST_TRIES + 1u;
+}
+
+static void held_and_read(ctest_t *test) {
+    CHECK(test, start_factory() && simproc_program_add(&procs_world, &slow_words));
+    procs_world.programs[TOOL_REMOVAL].code = 1;
+    CHECK(test, taken(ASK_START) && turned_until_held_and_read());
+    CHECK_EQ_U64(test, removals(), FIRST_TRIES);
+}
+
+static void killed_now_loses_the_words_only(ctest_t *test) {
+    CHECK(test, held_while_the_words_are_read());
+    CHECK(test, crash() && ran(BUSY_MS));
+    CHECK_EQ_U64(test, words_now(), RUN_SAID_RESTARTED);
+    CHECK(test, held_for_the_container());
+    CHECK_EQ_U64(test, harvests(), 0u);
+    procs_world.programs[TOOL_WORDS].end_ms = TOOL_END_MS;
+    ends_by_itself(test);
+}
+
+static void t_a_kill_as_the_hold_begins_loses_the_words_only(ctest_t *test) {
+    held_and_read(test);
+    killed_now_loses_the_words_only(test);
+}
+
+static void t_a_kill_between_two_tries_loses_the_words_only(ctest_t *test) {
+    held_and_read(test);
+    CHECK(test, ran(BUSY_MS));
+    killed_now_loses_the_words_only(test);
+}
+
+static void t_a_kill_during_the_next_try_loses_the_words_only(ctest_t *test) {
+    held_and_read(test);
+    CHECK(test, turned_until_tried_again());
+    killed_now_loses_the_words_only(test);
+}
+
+static void t_a_kill_after_the_next_try_loses_the_words_only(ctest_t *test) {
+    held_and_read(test);
+    CHECK(test, turned_until_tried_again() && ran(SHORTLY_MS));
+    killed_now_loses_the_words_only(test);
+}
+
 static bool harvest_ends_at_its_limit_and_stays(void) {
     if (!start_factory()) return false;
     procs_world.programs[TOOL_HARVEST].end = SIMPROC_HANGS;
@@ -288,4 +359,8 @@ CTEST_SUITE("factory_removal",
             {"a_busy_daemon_is_outwaited", t_a_busy_daemon_is_outwaited},
             {"a_daemon_that_is_away_is_asked_until_it_is_back", t_a_daemon_that_is_away_is_asked_until_it_is_back},
             {"a_held_run_answers_stop_and_discard_as_before", t_a_held_run_answers_stop_and_discard_as_before},
+            {"a_kill_as_the_hold_begins_loses_the_words_only", t_a_kill_as_the_hold_begins_loses_the_words_only},
+            {"a_kill_between_two_tries_loses_the_words_only", t_a_kill_between_two_tries_loses_the_words_only},
+            {"a_kill_during_the_next_try_loses_the_words_only", t_a_kill_during_the_next_try_loses_the_words_only},
+            {"a_kill_after_the_next_try_loses_the_words_only", t_a_kill_after_the_next_try_loses_the_words_only},
             {"a_kept_harvest_container_holds_nothing", t_a_kept_harvest_container_holds_nothing})

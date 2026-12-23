@@ -8,6 +8,7 @@
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/tests/posting_bench.h"
+#include "systems/posting/system/tests/posting_bench_approval.h"
 
 static posting_bench bench;
 static evwire_report wire_report;
@@ -91,24 +92,13 @@ static evstep_rc put_event(uint32_t num, int64_t days_ahead, uint8_t status) {
 }
 
 static evstep_rc approve_post(const uint8_t post_id[16], uint32_t rev) {
-    const posts_state *posts = posting_bench_posts(&bench);
-    const posts_entry *entry = posts_find(posts, post_id);
-    core_str_t text = posts_text_of(posts, post_id);
     editorial_approve_wanted req;
-    posts_content_ref ref;
-    if (entry == NULL) return EVSTEP_ARG;
     memset(&req, 0, sizeof req);
     memcpy(req.post_id, post_id, 16);
     req.revision = rev;
     req.person = 7;
     req.actor = 2;
-    memset(&ref, 0, sizeof ref);
-    ref.text = text.ptr;
-    ref.text_bytes = (uint16_t)text.len;
-    ref.image_count = entry->image_count;
-    ref.images = entry->images;
-    memcpy(ref.lang, entry->lang, 2);
-    (void)posts_content_hash(&ref, req.content_hash);
+    if (!posting_bench_approval_hash(&bench, post_id, req.content_hash)) return EVSTEP_ARG;
     return posting_bench_approve_ex(&bench, &req);
 }
 

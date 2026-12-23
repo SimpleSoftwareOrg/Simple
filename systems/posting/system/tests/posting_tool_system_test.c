@@ -22,6 +22,7 @@
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/tests/posting_args_kit.h"
 #include "systems/posting/system/tests/posting_inbox_stub.h"
@@ -147,6 +148,11 @@ static void posting_tool_id(uint8_t out[16], uint8_t tag, uint32_t num) {
 static const posts_state *posting_tool_posts(void) {
     uint32_t bytes = 0;
     return evplan_state(&tool_env.plan, 0, evplan_selector_named(&tool_env.plan, 0, "editorial.posts"), &bytes);
+}
+
+static const posting_content_state *posting_tool_content(void) {
+    uint32_t bytes = 0;
+    return evplan_state(&tool_env.plan, 0, evplan_selector_named(&tool_env.plan, 0, "posting.content"), &bytes);
 }
 
 static const posting_ask_access *posting_tool_access(void) {
@@ -308,7 +314,7 @@ static void posting_tool_approve_id(ctest_t *test, const uint8_t post_id[16], ui
     char hex_post[33];
     char hex_hash[65];
     posting_tool_hex(post_id, 16, hex_post);
-    posting_tool_hex(posts_find(posting_tool_posts(), post_id)->content_hash, 32, hex_hash);
+    (void)posting_content_kit_hex(posting_tool_content(), post_id, hex_hash);
     (void)snprintf(tool_json, sizeof tool_json, "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}", hex_post, hex_hash);
     posting_tool_ask(test, &(posting_tool_ask_spec){.tool = 3, .caller = 1, .person = person, .args = tool_json});
 }
@@ -360,13 +366,11 @@ static void t_posting_tool_draft_show_edit_approve_schedule(ctest_t *test) {
 static void posting_tool_check_period_refusals(ctest_t *test, const uint8_t p_one[16], const uint8_t p_two[16],
                                                const uint8_t p_three[16]) {
     char hex_one[33], hex_two[33], h_one[65], h_two[65];
-    uint8_t bad_hash[32];
     posting_tool_hex(p_one, 16, hex_one);
     posting_tool_hex(p_two, 16, hex_two);
-    posting_tool_hex(posts_find(posting_tool_posts(), p_one)->content_hash, 32, h_one);
-    memcpy(bad_hash, posts_find(posting_tool_posts(), p_two)->content_hash, 32);
-    bad_hash[0] ^= 0xFFu;
-    posting_tool_hex(bad_hash, 32, h_two);
+    CHECK(test, posting_content_kit_hex(posting_tool_content(), p_one, h_one));
+    CHECK(test, posting_content_kit_hex(posting_tool_content(), p_two, h_two));
+    h_two[0] = h_two[0] == '0' ? '1' : '0';
     (void)snprintf(tool_json, sizeof tool_json, "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}", hex_two, h_two);
     posting_tool_ask(test, &(posting_tool_ask_spec){.tool = 3, .caller = 1, .person = 30, .args = tool_json});
     CHECK_EQ_STR(test, tool_env.reply_text,
@@ -445,7 +449,7 @@ static void t_posting_tool_waiting_where_and_withdraw(ctest_t *test) {
     posting_tool_make_due(test, 3, p_live, pub_live);
     posting_tool_report_pub_states(test, pub_fail, pub_unk, pub_live);
     posting_tool_ask(test, &(posting_tool_ask_spec){.tool = 0, .caller = 1, .person = 10, .args = "{}"});
-    CHECK(test, strstr(tool_env.reply_text, "action=retry") != NULL);
+    CHECK(test, strstr(tool_env.reply_text, "state=failed action=show") != NULL);
     CHECK(test, strstr(tool_env.reply_text, "action=check_or_resolve") != NULL);
     posting_tool_id(ev_live, 0xE2u, 3);
     posting_tool_hex(ev_live, 16, hex_ev);

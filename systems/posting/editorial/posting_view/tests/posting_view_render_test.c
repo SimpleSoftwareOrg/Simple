@@ -45,8 +45,8 @@ static void t_posting_view_waiting_order_and_actions(ctest_t *test) {
     posting_view_bench_seed_pub(&p_au);
     CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
     CHECK(test, strstr(view_ren_bench.rendered, "waiting: 7\n") != NULL);
-    CHECK(test, strstr(view_ren_bench.rendered, "action=edit") < strstr(view_ren_bench.rendered, "action=retry"));
-    CHECK(test, strstr(view_ren_bench.rendered, "action=retry") <
+    CHECK(test, strstr(view_ren_bench.rendered, "action=edit") < strstr(view_ren_bench.rendered, "state=failed action=show"));
+    CHECK(test, strstr(view_ren_bench.rendered, "state=failed action=show") <
                     strstr(view_ren_bench.rendered, "action=check_or_resolve"));
     CHECK(test, strstr(view_ren_bench.rendered, "action=record_link") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "action=complete_challenge") != NULL);

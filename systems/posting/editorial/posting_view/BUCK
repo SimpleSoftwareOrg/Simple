@@ -10,8 +10,11 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
+        "//systems/posting/editorial/answer_words:answer_words",
+        "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/posting_fields:posting_fields",
+        "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posts:posts",
@@ -19,17 +22,17 @@ c_library(
         "//systems/posting/editorial/pub_follow:pub_follow",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/week_batch:week_batch",
-        "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     exported_deps = [
         "//systems/posting/editorial/posting_alerts:posting_alerts",
+        "//systems/posting/editorial/posting_facts:posting_facts",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_words:posting_words",
         "//lib/mod/io/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
-        "//systems/inbox/mail/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/draft_form:draft_form",
         "//systems/posting/editorial/publications:publications",
     ],
     visibility = ["PUBLIC"],
@@ -51,6 +54,7 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
@@ -88,6 +92,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_view_state_test",
+    srcs = ["tests/posting_view_state_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "posting_view_where_test",
     srcs = ["tests/posting_view_where_test.c"],
     deps = [":bench"],
@@ -120,5 +130,17 @@ c_test(
 c_fuzz(
     name = "posting_view_fuzz",
     srcs = ["tests/posting_view_fuzz.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "posting_view_lost_test",
+    srcs = ["tests/posting_view_lost_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "posting_view_kept_test",
+    srcs = ["tests/posting_view_kept_test.c"],
     deps = [":bench"],
 )

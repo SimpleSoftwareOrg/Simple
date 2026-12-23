@@ -46,6 +46,22 @@ static void posts_posts_thunk_post_withdrawn(void *state, const ev_head *head, c
     posts_posts_on_post_withdrawn(state, head, &event, tail);
 }
 
+static void posts_posts_thunk_post_images(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_images_set event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    posts_posts_on_post_images(state, head, &event, tail);
+}
+
+static void posts_posts_thunk_pub_live(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_live event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    posts_posts_on_pub_live(state, head, &event, tail);
+}
+
 static void posts_posts_thunk_event_images(void *state, const ev_head *head, const unsigned char *payload) {
     calendar_event_images_set event;
     memcpy(&event, payload, sizeof event);
@@ -122,6 +138,13 @@ static void posts_thunk_pub_due_wanted(const ev_view *view, const ev_head *head,
     posts_on_pub_due_wanted(view, head, &event, out);
 }
 
+static void posts_thunk_post_images_set(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                        ev_out *out) {
+    editorial_post_images_set event;
+    memcpy(&event, payload, sizeof event);
+    posts_on_post_images_set(view, head, &event, out);
+}
+
 static const ev_emit posts_draft_emits[] = {
     {.kind = EDITORIAL_POST_DRAFTED, .most = 1, .entry = &editorial_post_drafted_entry},
     {.kind = EDITORIAL_REJECTED, .most = 1, .entry = &editorial_rejected_entry},
@@ -163,6 +186,10 @@ static const ev_emit posts_pub_due_emits[] = {
     {.kind = EDITORIAL_REJECTED, .most = 1, .entry = &editorial_rejected_entry},
 };
 
+static const ev_emit posts_picture_emits[] = {
+    {.kind = EDITORIAL_POST_STALE, .most = POSTS_PICTURE_STALES_MAX, .entry = &editorial_post_stale_entry},
+};
+
 static const ev_handler posts_handlers[] = {
     {.kind = EDITORIAL_DRAFT_WANTED, .least = sizeof(editorial_draft_wanted),
      .entry = &editorial_draft_wanted_entry, .handle = posts_thunk_draft_wanted,
@@ -188,11 +215,15 @@ static const ev_handler posts_handlers[] = {
     {.kind = EDITORIAL_PUB_DUE_WANTED, .least = sizeof(editorial_pub_due_wanted),
      .entry = &editorial_pub_due_wanted_entry, .handle = posts_thunk_pub_due_wanted,
      .emits = posts_pub_due_emits, .emit_count = sizeof posts_pub_due_emits / sizeof posts_pub_due_emits[0]},
+    {.kind = EDITORIAL_POST_IMAGES_SET, .least = sizeof(editorial_post_images_set),
+     .entry = &editorial_post_images_set_entry, .handle = posts_thunk_post_images_set,
+     .emits = posts_picture_emits, .emit_count = sizeof posts_picture_emits / sizeof posts_picture_emits[0]},
 };
 
 static const ev_read posts_reads[] = {
     {.selector = "editorial.posts", .bytes = sizeof(posts_state)},
     {.selector = "editorial.rules", .bytes = sizeof(rules_state)},
+    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
 };
 
 static const ev_fold posts_posts_folds[] = {
@@ -208,6 +239,10 @@ static const ev_fold posts_posts_folds[] = {
      .entry = &editorial_post_rejected_entry, .fold = posts_posts_thunk_post_rejected},
     {.kind = EDITORIAL_POST_WITHDRAWN, .least = sizeof(editorial_post_withdrawn),
      .entry = &editorial_post_withdrawn_entry, .fold = posts_posts_thunk_post_withdrawn},
+    {.kind = EDITORIAL_POST_IMAGES_SET, .least = sizeof(editorial_post_images_set),
+     .entry = &editorial_post_images_set_entry, .fold = posts_posts_thunk_post_images},
+    {.kind = EDITORIAL_PUB_LIVE, .least = sizeof(editorial_pub_live),
+     .entry = &editorial_pub_live_entry, .fold = posts_posts_thunk_pub_live},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, .least = sizeof(calendar_event_images_set),
      .entry = &calendar_event_images_set_entry, .fold = posts_posts_thunk_event_images},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_SET, .least = sizeof(calendar_event_set),
@@ -241,6 +276,10 @@ const posts_state *posts_read_posts(const ev_view *view) {
 
 const rules_state *posts_read_rules(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(rules_state));
+}
+
+const posting_content_state *posts_read_content(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(posting_content_state));
 }
 
 unsigned char *posts_emit_post_drafted(ev_out *out, const editorial_post_drafted *event, uint32_t tail_bytes) {

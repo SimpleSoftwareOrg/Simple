@@ -5,7 +5,7 @@
 
 static const char COMPOSE_HEX_DIGITS[16] = "0123456789abcdef";
 
-static void put_post(rows *builder, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+static void put_post_id(rows *builder, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     char shown[POSTING_COMPOSE_HEX_BYTES];
     for (size_t index = 0; index < EDITORIAL_ID_BYTES; index++) {
         shown[index * 2u] = COMPOSE_HEX_DIGITS[(post_id[index] >> 4) & 0x0Fu];
@@ -13,15 +13,68 @@ static void put_post(rows *builder, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     }
     rows_literal(builder, "post: ");
     rows_text(builder, 0, (core_str_t){.ptr = shown, .len = sizeof shown});
+}
+
+static void put_post(rows *builder, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    put_post_id(builder, post_id);
     rows_literal(builder, "\n");
+}
+
+static void put_picture_limits(rows *builder, const posting_compose_answer *answer) {
+    rows_literal(builder, " characters, ");
+    rows_unsigned(builder, 0, answer->units - answer->limit);
+    rows_literal(builder, " over the ");
+    rows_unsigned(builder, 0, answer->limit);
+    rows_literal(builder, " this channel allows with a picture (");
+    if (answer->bare_limit > 0) {
+        rows_unsigned(builder, 0, answer->bare_limit);
+        rows_literal(builder, " without), so shorten the text or leave out the picture.\n");
+    } else {
+        rows_literal(builder, "no limit without), so shorten the text or leave out the picture.\n");
+    }
 }
 
 static void put_limit(rows *builder, const posting_compose_answer *answer) {
     rows_literal(builder, "Refused: the text has ");
     rows_unsigned(builder, 0, answer->units);
+    if (answer->pictured) {
+        put_picture_limits(builder, answer);
+        return;
+    }
     rows_literal(builder, " characters; the channel allows ");
     rows_unsigned(builder, 0, answer->limit);
     rows_literal(builder, ".\n");
+}
+
+static void put_picture(rows *builder, core_str_t address) {
+    rows_literal(builder, "picture: ");
+    rows_text(builder, 0, address);
+    rows_literal(builder, "\n");
+}
+
+static void put_line(rows *builder, const posting_compose_line *line) {
+    put_post_id(builder, line->post_id);
+    rows_literal(builder, " channel=");
+    if (line->channel_name.len > 0) rows_text(builder, 0, line->channel_name);
+    else rows_unsigned(builder, 0, line->channel);
+    rows_literal(builder, " lang=");
+    rows_text(builder, 0, (core_str_t){.ptr = line->lang, .len = sizeof line->lang});
+    rows_literal(builder, ": ");
+    rows_text(builder, 0, core_str_from_cstr(line->clause));
+    rows_literal(builder, "\n");
+}
+
+static void put_shared(rows *builder, const posting_compose_shared *shared) {
+    rows_literal(builder, "The picture is replaced. It is used by ");
+    rows_unsigned(builder, 0, shared->count);
+    rows_literal(builder, " posts:\n");
+    for (uint32_t index = 0; index < shared->count && index < POSTING_COMPOSE_LISTED; index++) {
+        put_line(builder, &shared->lines[index]);
+    }
+    if (shared->count <= POSTING_COMPOSE_LISTED) return;
+    rows_literal(builder, "and ");
+    rows_unsigned(builder, 0, shared->count - POSTING_COMPOSE_LISTED);
+    rows_literal(builder, " more posts with this key\n");
 }
 
 static void fill_answer(rows *builder, const void *subject) {
@@ -29,10 +82,11 @@ static void fill_answer(rows *builder, const void *subject) {
     rows_begin(builder, 0);
     if (answer->limit > 0) put_limit(builder, answer);
     if (answer->words.len > 0) rows_text(builder, 0, answer->words);
+    if (answer->shared != NULL) put_shared(builder, answer->shared);
     if (answer->post_id != NULL) put_post(builder, answer->post_id);
-    if (answer->reason == POSTING_REASON_OK) {
-        rows_literal(builder, "revision: 1\nnext: show the post, then approve it with the content hash shown\n");
-    }
+    if (answer->created) rows_literal(builder, "revision: 1\n");
+    if (answer->picture.len > 0) put_picture(builder, answer->picture);
+    if (answer->next.len > 0) rows_text(builder, 0, answer->next);
 }
 
 static void send_audit(const posting_compose_run *run, const posting_compose_answer *answer) {

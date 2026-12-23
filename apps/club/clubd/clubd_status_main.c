@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/prctl.h>
 
 #include "apps/club/clubd/clubd_root.h"
 #include "apps/club/clubd/clubd_states.h"
@@ -124,9 +125,14 @@ static int32_t read_main(const read_command *command, int32_t count, char **word
     return fflush(stdout) == 0 ? code : CLUBD_STATUS_FAILED;
 }
 
+static bool memory_closed(void) {
+    return prctl(PR_SET_DUMPABLE, 0UL, 0UL, 0UL, 0UL) == 0;
+}
+
 int32_t clubd_dispatch(int32_t count, char **words) {
     for (size_t index = 0; count > 1 && index < sizeof read_commands / sizeof read_commands[0]; index++) {
         if (strcmp(words[1], read_commands[index].word) == 0) return read_main(&read_commands[index], count, words);
     }
+    if (!memory_closed()) (void)say_error("clubd", ": the system can still write this server's memory to a core file");
     return root_main(&clubd_root_config, count, words);
 }

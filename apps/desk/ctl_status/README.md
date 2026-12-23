@@ -8,7 +8,7 @@
 - `desk_ctl_status_put_kv`, `desk_ctl_status_put_u64`, and `desk_st_put_i64` append one `key=value\n` line to a
   caller-owned `core_buf_t`. `desk_st_put_i64` writes `INT64_MIN` as `-9223372036854775808`.
 - `desk_st_put_site_u64` and `desk_st_put_site_str` append `site.<name>.<field>=<value>\n` lines.
-- `desk_st_lock_reason_name`, `desk_ctl_status_stop_reason_name`, `desk_st_claim_outcome_name`, and
+- `desk_st_lock_reason_name`, `desk_ctl_status_stop_reason_name`, `desk_st_claim_outcome_name`, `desk_st_club_stop_name`, and
   `desk_st_report_outcome_name` map byte codes to fixed names and return `"unknown"` or `"none"` outside their table.
 - `desk_st_put_job` appends `job`, `job_step`, and `job_phase` from an active club job or an active run.
 - `desk_ctl_eval_status_text` reads the worker status file text and appends the `desk_worker status` lines.

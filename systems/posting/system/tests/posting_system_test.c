@@ -11,6 +11,7 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/tests/posting_bench.h"
+#include "systems/posting/system/tests/posting_bench_approval.h"
 
 static posting_bench bench;
 static evwire_report wire_report;
@@ -124,7 +125,7 @@ static void t_posting_system_declares_editorial_channels_and_assist(ctest_t *tes
     CHECK_EQ_U64(test, POSTING_ASSIST_SLOT, 4);
     CHECK_EQ_U64(test, posting_system.subsystem_count, 3);
     CHECK_EQ_STR(test, posting_system.subsystems[0].name, "editorial");
-    CHECK_EQ_U64(test, posting_system.subsystems[0].instance_count, 16);
+    CHECK_EQ_U64(test, posting_system.subsystems[0].instance_count, 18);
     CHECK_EQ_STR(test, posting_system.subsystems[1].name, "channels");
     CHECK_EQ_U64(test, posting_system.subsystems[1].instance_count, 14);
     CHECK_EQ_STR(test, posting_system.subsystems[2].name, "assist");
@@ -132,7 +133,7 @@ static void t_posting_system_declares_editorial_channels_and_assist(ctest_t *tes
     CHECK(test, posting_system.foreign == &posting_foreign);
     CHECK_EQ_U64(test, posting_system.shared_count, 1);
     CHECK(test, posting_system.shared[0].module == &posting_content_module);
-    CHECK_EQ_U64(test, posting_system.input_count, 54);
+    CHECK_EQ_U64(test, posting_system.input_count, 57);
     check_posting_outlets(test);
     CHECK_EQ_U64(test, posting_system.step_bytes, 4194304);
     CHECK_EQ_U64(test, posting_system.inbox_bytes, 65536);
@@ -230,7 +231,7 @@ static void t_refused_post_moves_emit_rejected(ctest_t *test) {
     cut_req.person = 9;
     cut_req.cut_mask = 1;
     cut_req.actor = 2;
-    (void)posting_bench_hash("Ok", "en", cut_req.content_hash);
+    CHECK(test, posting_bench_approval_hash(&bench, cut_req.post_id, cut_req.content_hash));
     CHECK_EQ_I64(test, posting_bench_approve_ex(&bench, &cut_req), EVSTEP_DONE);
     CHECK_EQ_U64(test, rejected_reason(&bench), 5);
     CHECK_EQ_I64(test, call_approve(1, 1, 1, 9), EVSTEP_DONE);
@@ -272,7 +273,7 @@ static void t_old_log_replays_to_same_state(ctest_t *test) {
     static posts_state posts_before;
     static publications_book pubs_before;
     static posting_alerts_state alerts_before;
-    static posting_view_state view_before;
+    static posting_facts_state view_before;
     CHECK(test, posting_bench_open(&bench, EVWIRE_STRICT, &wire_report));
     CHECK_EQ_I64(test, call_draft(1, 1, 1, "Old log draft"), EVSTEP_DONE);
     CHECK_EQ_I64(test, call_approve(1, 1, 2, 9), EVSTEP_DONE);
@@ -283,6 +284,9 @@ static void t_old_log_replays_to_same_state(ctest_t *test) {
     memcpy(&view_before, posting_bench_view_messages(&bench), sizeof view_before);
     CHECK_EQ_U64(test, view_before.summary.waiting_count, 0u);
     CHECK(test, posting_bench_restart(&bench));
+    CHECK(test, posting_bench_alerts(&bench)->has_started != 0);
+    alerts_before.has_started = 1u;
+    alerts_before.started_us = posting_bench_alerts(&bench)->started_us;
     CHECK_EQ_MEM(test, &posts_before, sizeof posts_before, posting_bench_posts(&bench), sizeof posts_before);
     CHECK_EQ_MEM(test, &pubs_before, sizeof pubs_before, posting_bench_pubs(&bench), sizeof pubs_before);
     CHECK_EQ_MEM(test, &alerts_before, sizeof alerts_before, posting_bench_alerts(&bench), sizeof alerts_before);

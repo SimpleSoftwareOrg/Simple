@@ -69,10 +69,11 @@ typedef struct desk_ctl_status_obs {
     uint64_t capture_since_lock;
     int64_t last_claim_utc;
     int64_t last_report_utc;
+    int64_t last_club_stop_utc;
     uint8_t last_claim_outcome;
     uint8_t last_report_outcome;
     uint8_t was_locked;
-    uint8_t reserved[1];
+    uint8_t last_club_stop;
     uint32_t refusal_head;
     uint32_t refusal_count;
     uint8_t reserved_pad[4];

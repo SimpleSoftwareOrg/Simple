@@ -78,6 +78,18 @@ static void t_ask_sched_utc_form_plans_any_second(ctest_t *test) {
     CHECK_EQ_STR(test, ask_sched_words, "");
 }
 
+static void t_ask_sched_a_time_over_the_limit_is_refused(ctest_t *test) {
+    ask_sched_setup(test, ASK_SCHED_EVENT_S);
+    CHECK(test, posting_ask_bench_mark_approved(0u));
+    ask_sched_expect_due(test, ",\"due_utc\":1799978400", -21600);
+    ask_sched_expect_refused(test, ",\"due_utc\":1799978399", POSTING_REASON_TIME_REFUSED,
+                             "Not planned: Friday, 15 January 2027 at 03:59 passed more than 6 h ago, and a post that late"
+                             " is not sent. Call schedule with at \"now\" or with a later time.");
+    posting_ask_bench_rules()->zone_set = 0u;
+    ask_sched_expect_refused(test, ",\"due_utc\":1799978399", POSTING_REASON_TIME_REFUSED,
+                             "Not planned: that time passed more than 6 h ago, and");
+}
+
 static void t_ask_sched_two_times_are_refused(ctest_t *test) {
     ask_sched_setup(test, ASK_SCHED_EVENT_S);
     CHECK(test, posting_ask_bench_mark_approved(0u));
@@ -113,7 +125,7 @@ static void t_ask_sched_closed_posts_say_why(ctest_t *test) {
     ask_sched_expect_refused(test, "", POSTING_REASON_BAD_TRANSITION, "Not planned: this post was withdrawn. To use");
 }
 
-static void t_ask_sched_sent_and_missed_posts_stay(ctest_t *test) {
+static void t_ask_sched_sent_post_stays_and_a_missed_one_goes_again(ctest_t *test) {
     schedule_entry *plan = &posting_ask_bench_schedule()->entries[0];
     ask_sched_setup(test, ASK_SCHED_EVENT_S);
     CHECK(test, posting_ask_bench_mark_approved(0u));
@@ -126,8 +138,9 @@ static void t_ask_sched_sent_and_missed_posts_stay(ctest_t *test) {
                              " 08:00.");
     plan->fired = 0u;
     plan->missed = 1u;
-    ask_sched_expect_refused(test, ",\"at\":\"now\"", POSTING_REASON_BAD_TRANSITION,
-                             "Not planned: this post was due on Friday, 15 January 2027 at 08:00 and was not sent");
+    ask_sched_expect_due(test, ",\"at\":\"now\"", 0);
+    plan->fired = 1u;
+    ask_sched_expect_due(test, ",\"at\":\"now\"", 0);
 }
 
 static void t_ask_sched_late_approval_waits_for_a_person(ctest_t *test) {
@@ -145,9 +158,11 @@ static void t_ask_sched_approving_plans_nothing(ctest_t *test) {
     posting_ask_bench_call call = {.tool = POSTING_TOOL_APPROVE, .caller = CALL_CALLER_PERSON, .person = 5u,
                                    .args = ask_sched_args};
     editorial_posting_answered answer;
+    uint8_t raw[EDITORIAL_HASH_BYTES] = {0};
     char hash[65];
     ask_sched_setup(test, ASK_SCHED_EVENT_S);
-    posting_ask_bench_hex(posting_ask_bench_posts()->entries[0].content_hash, 32, hash);
+    CHECK(test, posting_ask_bench_approval_hash(0u, raw));
+    posting_ask_bench_hex(raw, 32, hash);
     (void)snprintf(ask_sched_args, sizeof ask_sched_args, "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}", ASK_SCHED_ID,
                    hash);
     CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_sched_bench, &call), EVTEST_OK);
@@ -180,9 +195,10 @@ CTEST_SUITE("posting_ask_schedule",
             {"held_post_waits_without_a_time", t_ask_sched_held_post_waits_without_a_time},
             {"each_form_plans_its_time", t_ask_sched_each_form_plans_its_time},
             {"utc_form_plans_any_second", t_ask_sched_utc_form_plans_any_second},
+            {"a_time_over_the_limit_is_refused", t_ask_sched_a_time_over_the_limit_is_refused},
             {"two_times_are_refused", t_ask_sched_two_times_are_refused},
             {"unapproved_post_is_never_planned", t_ask_sched_unapproved_post_is_never_planned},
             {"closed_posts_say_why", t_ask_sched_closed_posts_say_why},
-            {"sent_and_missed_posts_stay", t_ask_sched_sent_and_missed_posts_stay},
+            {"sent_post_stays_and_a_missed_one_goes_again", t_ask_sched_sent_post_stays_and_a_missed_one_goes_again},
             {"late_approval_waits_for_a_person", t_ask_sched_late_approval_waits_for_a_person},
             {"approving_plans_nothing", t_ask_sched_approving_plans_nothing})

@@ -8,6 +8,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/shared/posting_missed/posting_missed.h"
 
 enum {
     SCHEDULE_POSTS_CAP = 2048,
@@ -15,15 +16,17 @@ enum {
     SCHEDULE_INDEX_SLOTS = 4096,
     SCHEDULE_FIRED_INDEX_SLOTS = 8192,
     SCHEDULE_DUE_BATCH_MAX = 16,
-    SCHEDULE_MISSED_DEFAULT_S = 21600,
-    SCHEDULE_MISSED_MIN_S = 60,
-    SCHEDULE_MISSED_MAX_S = 604800,
+    SCHEDULE_MISSED_DEFAULT_S = POSTING_MISSED_DEFAULT_S,
+    SCHEDULE_MISSED_MIN_S = POSTING_MISSED_MIN_S,
+    SCHEDULE_MISSED_MAX_S = POSTING_MISSED_MAX_S,
     SCHEDULE_ENTRY_BYTES = 32,
     SCHEDULE_CHANNEL_BYTES = 8,
     SCHEDULE_WAKE_BYTES = 24,
     SCHEDULE_STATE_BYTES = 155848,
     SCHEDULE_NO_SLOT = 0xFFFF
 };
+
+enum { SCHEDULE_NOT_FIRED = 0, SCHEDULE_FIRED = 1, SCHEDULE_FIRED_AGAIN = 2 };
 
 typedef struct schedule_entry {
     uint8_t post_id[EDITORIAL_ID_BYTES];
