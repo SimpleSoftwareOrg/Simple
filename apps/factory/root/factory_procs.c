@@ -32,6 +32,7 @@ typedef struct factory_procs_room {
     bool ported;
     char key[FACTORY_KEY_BYTES + 1];
     char gh_setting[CLONE_ROWS_PATH_MAX + 1];
+    char label[LIST_ROWS_LABEL_MAX + 1];
     char work_root[ROOT_PATH_BYTES];
     char login[ROOT_PATH_BYTES];
     char login_said[ROOT_PATH_BYTES + FACTORY_LOGIN_WORDS];
@@ -46,6 +47,9 @@ static const char FACTORY_HOOKS_HANDLE[] = "hooks";
 static const char FACTORY_GH_SETTING[] = "FACTORY_GH_CONFIG_DIR";
 static const char FACTORY_GH_REFUSED[] = "factory: FACTORY_GH_CONFIG_DIR must be a plain absolute path of at most 256 bytes\n";
 static const char FACTORY_GH_LOGIN[] = "/hosts.yml";
+static const char FACTORY_LABEL_SETTING[] = "FACTORY_ISSUE_LABEL";
+static const char FACTORY_LABEL_REFUSED[] =
+    "factory: FACTORY_ISSUE_LABEL must be 1 to 48 letters, digits, _ and -, and must not begin with -\n";
 static const char FACTORY_GIT[] = "/usr/bin/git";
 static const char FACTORY_USAGE[] = "/usr/bin/du";
 static const char FACTORY_GH[] = "/usr/bin/gh";
@@ -148,6 +152,15 @@ static bool factory_procs_gh(const root_crew *crew) {
     return clone_rows_path_ok(factory_procs.gh_setting) || factory_procs_refuse(crew, FACTORY_GH_REFUSED);
 }
 
+static bool factory_procs_label(const root_crew *crew) {
+    core_str_t value = factory_procs_setting(crew, FACTORY_LABEL_SETTING);
+    if (value.len == 0u) value = core_str_from_cstr(list_rows_label);
+    if (value.len > LIST_ROWS_LABEL_MAX) return factory_procs_refuse(crew, FACTORY_LABEL_REFUSED);
+    memcpy(factory_procs.label, value.ptr, value.len);
+    factory_procs.label[value.len] = 0;
+    return list_rows_label_ok(factory_procs.label) || factory_procs_refuse(crew, FACTORY_LABEL_REFUSED);
+}
+
 static bool factory_procs_agent(const root_crew *crew) {
     factory_agent_settings given = {.image = factory_procs_setting(crew, factory_agent_image_setting),
                                     .key = factory_procs_setting(crew, factory_agent_key_setting),
@@ -192,7 +205,7 @@ static void factory_procs_hub_rows(factory_programs_spec *spec) {
     const char *config = factory_procs_hub_config();
     spec->brief = (brief_rows_spec){.github = FACTORY_GH, .git = FACTORY_GIT, .install = FACTORY_INSTALL, .home = home,
                                     .config = config, .blobs = blobs};
-    spec->issues = (list_rows_spec){.github = FACTORY_GH, .home = home, .config = config, .label = list_rows_label};
+    spec->issues = (list_rows_spec){.github = FACTORY_GH, .home = home, .config = config, .label = factory_procs.label};
     spec->pull = (pull_rows_spec){.program = FACTORY_GH, .home = home, .config = config};
     spec->publish = (publish_rows_spec){.git = FACTORY_GIT, .hub = FACTORY_GH, .blobs = blobs, .home = home, .config = config};
 }
@@ -218,7 +231,7 @@ static bool factory_procs_start(const root_crew *crew) {
     if (!factory_procs_places(crew->memory->args.dir)) return false;
     if (!factory_procs_key(factory_procs.key, crew->memory->data, crew->world->random)) return false;
     if (!factory_procs_gh(crew) || !factory_procs_agent(crew) || !factory_procs_login(crew)) return false;
-    if (!factory_procs_rows() || !factory_procs_hooks()) return false;
+    if (!factory_procs_label(crew) || !factory_procs_rows() || !factory_procs_hooks()) return false;
     config = factory_procs_config(crew);
     return procd_init(&factory_procs.driver, &config);
 }
