@@ -24,9 +24,19 @@ static void say_wrong_state(core_buf_t *text, const run_answered *answer, const 
     run_tools_put(text, ": this is not possible now");
 }
 
-void run_tools_say_answer(core_buf_t *text, const run_answered *answer, const run_ledger_row *row) {
+static void say_busy(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
+    const run_ledger_row *other = run_ledger_find(book, answer->run_id);
+    run_tools_put_number(text, "busy: run ", answer->run_id, " is working");
+    if (other == NULL || run_ledger_limit(book) == RUN_RUNS_DEFAULT) return;
+    run_tools_put(text, " on issue ");
+    core_buf_put_u64(text, other->issue);
+    if (other->issue != answer->issue) run_tools_put(text, ", and no more runs start at once");
+}
+
+void run_tools_say_answer(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
+    const run_ledger_row *row = run_ledger_find(book, answer->run_id);
     if (answer->answer == RUN_ANSWER_TAKEN) say_taken(text, answer);
-    else if (answer->answer == RUN_ANSWER_BUSY) run_tools_put_number(text, "busy: run ", answer->run_id, " is working");
+    else if (answer->answer == RUN_ANSWER_BUSY) say_busy(text, answer, book);
     else if (answer->answer == RUN_ANSWER_UNKNOWN_RUN) run_tools_put(text, "no such run");
     else if (answer->answer == RUN_ANSWER_WRONG_STATE) say_wrong_state(text, answer, row);
     else if (answer->answer == RUN_ANSWER_BAD_ISSUE) run_tools_put(text, "issue must be an integer from 1 to 99999999");

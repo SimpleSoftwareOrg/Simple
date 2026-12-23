@@ -17,6 +17,11 @@ static void hold(run_result_slot *slot) {
     slot->fresh = 1;
 }
 
+static void queue(run_result_slot *slot) {
+    hold(slot);
+    slot->state = RUN_RESULT_SLOT_QUEUED;
+}
+
 static void try_ended(run_result_table *table, uint64_t step_id) {
     for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
         run_result_slot *slot = &table->slots[index];
@@ -34,6 +39,7 @@ void run_result_table_on_ended(run_result_table *table, const ev_head *head, con
     (void)head;
     if (steps_id(event->run_id, STEPS_HARVEST) == 0u) return;
     if (run_result_index(table, event->run_id) < RUN_RESULT_SLOTS || place >= RUN_RESULT_SLOTS) return;
+    if (run_result_task_held(table, event->task_id)) return;
     table->slots[place] = (run_result_slot){.run_id = event->run_id, .task_id = event->task_id,
                                              .state = RUN_RESULT_SLOT_REMOVING};
 }
@@ -113,7 +119,7 @@ void run_result_table_on_refused(run_result_table *table, const ev_head *head, c
     if (event->reason != RUN_REFUSED_AT_CAPACITY) return;
     for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
         run_result_slot *slot = &table->slots[index];
-        if (slot->state == RUN_RESULT_SLOT_REMOVING && slot->clear_id == event->run_id) slot->state = RUN_RESULT_SLOT_QUEUED;
+        if (slot->state == RUN_RESULT_SLOT_REMOVING && slot->clear_id == event->run_id) queue(slot);
     }
 }
 
@@ -153,7 +159,7 @@ void run_result_table_on_tick(run_result_table *table, const ev_head *head, cons
     table->wake_s = 0;
     for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
         run_result_slot *slot = &table->slots[index];
-        if (slot->state != RUN_RESULT_SLOT_HELD) continue;
+        if (!run_result_waits(slot)) continue;
         slot->left_s = run_result_left_after(slot, event);
         slot->fresh = 0;
     }

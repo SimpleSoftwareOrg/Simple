@@ -49,7 +49,7 @@ issue list and the run's card, one part to two. The colour of the state and whic
 
 | Part | Data |
 |---|---|
-| Issue number, Start, Reload issues | `/issue` (the client's), `/active`, `/asking` |
+| Issue number, Minutes, Steps, Start, Reload issues | `/issue`, `/minutes`, `/steps` (the client's; an empty limit is the default), `/active`, `/asking` |
 | Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"n", "t"}`) |
 | The run: its state as a coloured heading, its time, issue and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
@@ -61,7 +61,7 @@ issue list and the run's card, one part to two. The colour of the state and whic
 | Log | a `LogView` of the JUI log catalog, at most 40 lines shown |
 | Result | `/result` (with whether there is a report and, with a report and a stored patch, how many Done-when items the agent calls met), `/pull` (with its address: JUI opens no links; ", conflicts with main" while it is open), `/files` (8 rows, then how many more) |
 
-Actions: `start {"issue"}`, `stop`, `publish`, `discard` and `retry` with `{"run"}`, `issues`; `patch {"run", "part", "what"}` (`what` 2 or none the patch, 3 the agent's words) and `log`, which change only what is shown. `/run` is the id of the run the card
+Actions: `start {"issue", "minutes", "steps"}` (a Start in the list takes the two limits of the form too), `stop`, `publish`, `discard` and `retry` with `{"run"}`, `issues`; `patch {"run", "part", "what"}` (`what` 2 or none the patch, 3 the agent's words) and `log`, which change only what is shown. `/run` is the id of the run the card
 shows, as text; a button sends it back, so a press never hits a run that started after the drawing. All texts are in `src/run_screen_words.c` and
 `../run_words`, with a sentence for every reason and verdict.
 A run that ended without a usable patch is never "Ready": its heading says how it ended (`run_ledger_ending`), and `/why` what

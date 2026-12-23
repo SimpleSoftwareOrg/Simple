@@ -14,7 +14,9 @@
 #include "apps/factory/said_rows/said_rows.h"
 #include "apps/factory/scan_rows/scan_rows.h"
 #include "lib/drv/proc/proc.h"
+#include "systems/factory_work/run/run_discard/run_discard.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
+#include "systems/factory_work/run/run_publish/run_publish.h"
 
 enum {
     FACTORY_CONTAINER_PROGRAMS = 2,
@@ -33,8 +35,15 @@ enum {
     FACTORY_PROGRAMS = FACTORY_PROGRAM_SAID + 1
 };
 
+enum { FACTORY_LIVE_RUNS = 2, FACTORY_PULL_LOOKS = 1, FACTORY_ISSUE_LOOKS = 1 };
+
+enum {
+    FACTORY_STEPS_AT_ONCE = FACTORY_LIVE_RUNS + RUN_PUBLISH_SLOTS + RUN_DISCARD_SLOTS + FACTORY_PULL_LOOKS + FACTORY_ISSUE_LOOKS
+};
+
 enum { FACTORY_RUN_LIMIT = RUN_KEEP_ACTIVE_MAX + RUN_KEEP_HELPERS_MAX };
 
+_Static_assert(FACTORY_STEPS_AT_ONCE <= RUN_KEEP_ACTIVE_MAX, "every step the factory can ask for at once finds a place");
 _Static_assert(FACTORY_RUN_LIMIT > RUN_KEEP_ACTIVE_MAX, "the driver has a child slot for a stop helper");
 _Static_assert(FACTORY_RUN_LIMIT <= PROCD_RUNS_MAX, "the driver can hold every run the factory keeps");
 _Static_assert(FACTORY_PROGRAMS <= PROCD_PROGRAMS_MAX, "the driver holds every row");

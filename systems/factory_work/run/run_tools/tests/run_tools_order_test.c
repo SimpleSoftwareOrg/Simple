@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/factory_work/run/run_tools/run_tools_text.h"
 #include "systems/factory_work/run/run_tools/tests/run_tools_bench.h"
 
 typedef struct whole_case {
@@ -105,6 +106,54 @@ static void t_the_named_run_is_published(ctest_t *test) {
     CHECK(test, run_tools_bench_says(1, 0, "run 1200: publishing"));
 }
 
+static void t_two_working_runs_need_a_name(ctest_t *test) {
+    static const uint16_t tools[] = {RUN_TOOLS_STOP, RUN_TOOLS_DISCARD, RUN_TOOLS_RETRY};
+    CHECK(test, hold_two(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING));
+    for (uint32_t index = 0; index < sizeof tools / sizeof tools[0]; index++) {
+        CHECK_EQ_I64(test, run_tools_bench_call(tools[index], index, "{}"), EVTEST_OK);
+        CHECK(test, run_tools_bench_says(index, 1, "two runs are working: name the run"));
+        CHECK_EQ_U64(test, run_tools_bench_outputs(), 1);
+    }
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_STOP, 5, "{\"run\":1200}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(5, 0, "run 1200: stop asked"));
+}
+
+static void t_the_last_free_place_goes_to_one_of_two_starts(ctest_t *test) {
+    uint64_t run_id;
+    core_buf_t text;
+    char want[128];
+    CHECK(test, hold_run(RUN_PHASE_RUNNING, 0));
+    book.limit = 2;
+    CHECK(test, run_tools_bench_rows(&book));
+    run_id = run_tools_bench_seq() + 1u;
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_START, 1, "{\"issue\":577}"), EVTEST_OK);
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_BRIEF_WANTED), 1);
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_START, 2, "{\"issue\":578}"), EVTEST_OK);
+    (void)core_buf_init(&text, want, sizeof want);
+    run_tools_put_number(&text, "busy: run ", run_id, " is working on issue 577, and no more runs start at once");
+    CHECK(test, run_tools_bench_says(2, 1, want));
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_BRIEF_WANTED), 0);
+}
+
+static bool busy_reads(run_answered answer, const char *want) {
+    static char room[128];
+    core_buf_t said;
+    (void)core_buf_init(&said, room, sizeof room);
+    run_tools_say_answer(&said, &answer, &book);
+    return strcmp(core_buf_cstr(&said), want) == 0;
+}
+
+static void t_a_busy_answer_says_why_when_two_may_run(ctest_t *test) {
+    run_answered answer = {.run_id = 1200, .issue = 7, .verb = RUN_VERB_START, .answer = RUN_ANSWER_BUSY};
+    book = (run_ledger_book){.used = 1, .limit = 2};
+    book.rows[0] = (run_ledger_row){.run_id = 1200, .issue = 7, .phase = RUN_PHASE_RUNNING};
+    CHECK(test, busy_reads(answer, "busy: run 1200 is working on issue 7"));
+    answer.issue = 8;
+    CHECK(test, busy_reads(answer, "busy: run 1200 is working on issue 7, and no more runs start at once"));
+    book.limit = 1;
+    CHECK(test, busy_reads(answer, "busy: run 1200 is working"));
+}
+
 static void t_an_unknown_run_is_no_such_run(ctest_t *test) {
     static const uint16_t tools[] = {RUN_TOOLS_STOP, RUN_TOOLS_PUBLISH, RUN_TOOLS_DISCARD, RUN_TOOLS_RETRY};
     CHECK(test, run_tools_bench_open(true));
@@ -133,5 +182,8 @@ CTEST_SUITE("run_tools_order",
             {"a_retry_has_a_new_number", t_a_retry_has_a_new_number},
             {"a_publish_without_a_run_is_refused", t_a_publish_without_a_run_is_refused},
             {"the_named_run_is_published", t_the_named_run_is_published},
+            {"two_working_runs_need_a_name", t_two_working_runs_need_a_name},
+            {"the_last_free_place_goes_to_one_of_two_starts", t_the_last_free_place_goes_to_one_of_two_starts},
+            {"a_busy_answer_says_why_when_two_may_run", t_a_busy_answer_says_why_when_two_may_run},
             {"an_unknown_run_is_no_such_run", t_an_unknown_run_is_no_such_run},
             {"an_old_list_is_read_again_with_one_reply", t_an_old_list_is_read_again_with_one_reply})

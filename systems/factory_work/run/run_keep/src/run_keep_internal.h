@@ -22,7 +22,10 @@ typedef struct run_after {
 _Static_assert(sizeof(run_after) == RUN_KEEP_SCRATCH_BYTES, "the copy of the table fills the scratch");
 
 bool run_keep_live(uint8_t state);
+bool run_keep_reusable(const run_slot *slot);
+bool run_keep_has_room(const run_table *table);
 run_slot *run_keep_slot(run_table *table, uint64_t run_id);
+const run_slot *run_keep_next_unreported(const run_table *table);
 uint32_t run_keep_left_after(uint32_t left_s, const clock_tick *tick);
 uint32_t run_keep_deadline_s(uint32_t wall_limit_ms);
 

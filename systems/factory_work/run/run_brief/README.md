@@ -7,7 +7,7 @@ The step limit the brief tells is the one `run.ledger` keeps for the run.
 
 | Step | Row | What |
 |---|---|---|
-| 0 issue | `gh-issue` in `gh` | `gh issue view <issue> --repo SimpleSoftwareOrg/jui --json title,body,labels` |
+| 0 issue | `gh-issue` in `gh` | `gh api repos/SimpleSoftwareOrg/jui/issues/<issue> --jq {title,body,author_association,pull_request:has("pull_request"),labels:[.labels[]\|{name}]}` |
 | 1 head | `git-head` in `mirror` | `git rev-parse --verify HEAD`: the base, as `run.brief.based` |
 | 2 rules | `git-rules` in `mirror` | `git cat-file blob <base>:AGENTS.md` |
 | 3 store | none | `run.brief.compose`, then the brief as `io.blob_part` and `io.blob_close` |
@@ -26,7 +26,9 @@ Each step is a run of its own (`../brief` has the ids) with a 120-second wall li
 timed out, unknown, lost), 7 output (not exactly one stdout chunk, or no base), 8 issue (the card cannot be read, the
 list is over 6,144 bytes, or the brief cannot fit), 9 no done (no `## Done when` list with an item), 10 rules
 (`AGENTS.md` over 16,384 bytes), 11 store (no scratch, or the blob driver refused), 12 stopped
-(`run.container.stop`: the slot fails and its open step is killed). Reasons 1–3 never take a slot.
+(`run.container.stop`: the slot fails and its open step is killed), 13 outsider (the issue was written by someone
+outside the repository, or the author relation is missing), 14 pull (the number belongs to a pull request, not to an
+issue). Reasons 1–3 never take a slot.
 
 ## State
 

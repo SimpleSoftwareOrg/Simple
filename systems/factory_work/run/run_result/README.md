@@ -9,16 +9,21 @@ The module `run.result` (#305, #306): what a run made. It is pure; the driver ru
 | harvest | 16 | `docker-harvest` | after `run.agent.ended`, any outcome: the patch on stdout, the agent's report on stderr |
 | scan | 17 | `factory-scan` | both stored outputs against the model key, before anything is publishable |
 
+**One run per task.** A removal that has no place is found again by its task, so a second run of a task that already
+has a slot here fails as a bad request. This is only a safety net: `run.order` sets the task to the run's own id, so it
+cannot happen today. A run refused here keeps its container.
+
 **The container of the run.** The `docker run` has no `--rm`. A time limit, a stop, a kill, a signal and a restart end
 only the client, and the container may go on with the model key. So after every end of the agent, its own exit
 included, `run.result` removes the container by name and waits for the result before the harvest (`rm -f` ends with 0
 when there is none). The harvest reads the run's folders on the host, never the container.
 
-**A place for the removal.** `run.keep` has 4 places for runs that are not stop helpers, and at the end of an agent they
-can all be taken: up to 4 discards of earlier runs, 2 publishes, 1 pull request check and 1 issue list are 8. A removal
+**A place for the removal.** `run.keep` has 10 places for runs that are not stop helpers. Discards of earlier runs,
+publishes, the pull request check, the issue list and the other run's step can take all of them. A removal
 refused for a place does not count as failed and never holds the run: from the first refusal the slot waits, and the
 next end of another program (exit, kill, time limit, unknown, refused start) that is not a step of a run with a slot
-here sends it again, and so does a start. It is not sent again at the refusal itself: nothing is freed then, and
+here sends it again, and so does a start. So the end of a removal that was sent at a start can send two: its own second
+try and a waiting one. It is not sent again at the refusal itself: nothing is freed then, and
 `run.wanted` answered by `run.refused` answered by `run.wanted` would be a cycle.
 
 A `run.lost` sends nothing, because one more command there does not fit the step budget. So a waiting removal is not
@@ -31,9 +36,12 @@ with a removal after its client was killed and answers the next one with "remova
 progress", for the agent's container as for the harvest's. So a held run sends the removal again by the clock, 30 seconds
 after the last failure and then every 30 seconds, until it succeeds (`clock.wake` only while a slot is held). Each such
 try is one try with a step id made of the tick's record number; a tick while a try is on its way sends nothing, a try
-refused for a place is held again and waits for the clock (before the second failure it goes the queued way), and reason
-12 is not recorded again. A start of the factory sends the removal at
-once. A run is not over before the removal is confirmed, so a factory that was killed in between sends it again at its
+refused for a place is held again and waits for the clock, and reason 12 is not recorded again. A removal refused for a
+place before its second failure is not held: it is queued, and goes out when another step ends, or by the clock after 30
+seconds when none does. A start of the factory sends the removal at
+once, under a step id made of the start's record number. Where one start or one tick sends several removals, the number is
+counted up by one for each, so no two removals share an id. That is safe because a step that sends k removals writes at
+least k records, so the first end that can arrive has a higher number than any of those ids. A run is not over before the removal is confirmed, so a factory that was killed in between sends it again at its
 next start.
 
 A harvest or a scan open when the server restarts, or one whose end the process driver calls unknown, runs once more,

@@ -18,8 +18,10 @@ static const char brief_rows_slash[] = "/";
 static const char brief_rows_none[] = "";
 
 static const procd_template brief_rows_issue[BRIEF_ROWS_ISSUE_TEMPLATES] = {
-    {.prefix = "issue"}, {.prefix = "view"}, {.slot = PROCD_SLOT_UINT}, {.prefix = "--repo"},
-    {.prefix = "SimpleSoftwareOrg/jui"}, {.prefix = "--json"}, {.prefix = "title,body,labels"}};
+    {.prefix = "api"},
+    {.prefix = "repos/SimpleSoftwareOrg/jui/issues/", .slot = PROCD_SLOT_UINT},
+    {.prefix = "--jq"},
+    {.prefix = "{title,body,author_association,pull_request:has(\"pull_request\"),labels:[.labels[]|{name}]}"}};
 static const procd_template brief_rows_head[BRIEF_ROWS_HEAD_TEMPLATES] = {
     {.prefix = "rev-parse"}, {.prefix = "--verify"}, {.prefix = "HEAD"}};
 static const procd_template brief_rows_rules[BRIEF_ROWS_RULES_TEMPLATES] = {

@@ -31,6 +31,7 @@ FACTORY_GH_CONFIG_DIR=$work/gh
 FACTORY_JUI_URL=https://example.invalid/jui a b "quoted" \$(touch $work/injected)
 FACTORY_GATE_URL=https://example.invalid/gate
 SETTINGS
+cp "$work/settings" "$work/good"
 
 fail() {
   echo "launch_test: $*" >&2
@@ -191,6 +192,31 @@ check "missing settings are refused" 2 "$code"
 for name in FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR FACTORY_JUI_URL FACTORY_GATE_URL; do
   grep -q "$name is missing" "$work/out" || fail "$name is not named"
 done
+mkdir "$work/little"
+printf '#!/bin/sh\nprintf "Avail\\n25G\\n"\n' > "$work/little/df"
+printf '#!/bin/sh\necho "Mem: 63000 40000 1000 100 9000 12288"\n' > "$work/little/free"
+chmod 755 "$work/little/df" "$work/little/free"
+runs_case() {
+  printf '%s\n' "$2" | cat "$work/good" - > "$work/settings"
+  rm -rf "$work/dir"
+  PATH="$work/little:$PATH" "$launch" --dir "$work/dir" --factory "$work/bin/factory" --settings "$work/settings" \
+    --no-window > "$work/out" 2>&1 &
+  runner=$!
+  started+=("$runner")
+  await grep -q "$1" "$work/out"
+  [ -z "${3:-}" ] || await test -f "$work/dir/credentials"
+  kill -TERM "$runner" 2> /dev/null || true
+  wait "$runner" || true
+}
+runs_case 'FACTORY_RUNS_AT_ONCE must be 1 or 2' FACTORY_RUNS_AT_ONCE=3
+runs_case 'less than 30 GB free' FACTORY_RUNS_AT_ONCE=2
+grep -q 'only 12 GB of memory available' "$work/out" || fail "two runs with little memory are not warned of"
+runs_case 'only 25 GB free' FACTORY_RUNS_AT_ONCE=1 written
+if grep -q 'of memory available' "$work/out"; then fail "one run is warned of memory"; fi
+grep -q '^FACTORY_RUNS_AT_ONCE=1$' "$work/dir/credentials" || fail "the number of runs is not in the credentials"
+runs_case 'only 25 GB free' '# no number of runs' written
+if grep -q '^FACTORY_RUNS_AT_ONCE' "$work/dir/credentials"; then fail "a number of runs was made up"; fi
+echo "launch_test: the number of runs and the disk it needs ok"
 mkdir "$work/no-timeout"
 ln -s /usr/bin/* "$work/no-timeout/"
 rm "$work/no-timeout/timeout"

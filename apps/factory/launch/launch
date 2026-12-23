@@ -3,7 +3,7 @@ set -euo pipefail
 usage="usage: launch --dir DIR --factory BINARY --jui BINARY --settings FILE [--port PORT] [--no-window] [--refresh SECONDS] [--fetch-timeout SECONDS]"
 names=(FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR
   FACTORY_JUI_URL FACTORY_GATE_URL)
-optional=(FACTORY_ISSUE_LABEL)
+optional=(FACTORY_RUNS_AT_ONCE FACTORY_ISSUE_LABEL)
 dir="" factory="" jui="" settings="" port=18120 window=1 refresh=60 fetch_timeout=120
 mirror_line=+refs/heads/main:refs/heads/main
 factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0
@@ -66,6 +66,8 @@ check_settings() {
   for name in "${names[@]}"; do
     [ -n "${given[$name]:-}" ] || problems+=("$name is missing: add it to the settings file")
   done
+  value="${given[FACTORY_RUNS_AT_ONCE]:-}"
+  [ -z "$value" ] || [ "$value" = 1 ] || [ "$value" = 2 ] || problems+=("FACTORY_RUNS_AT_ONCE must be 1 or 2")
   value="${given[FACTORY_MODEL_KEY_FILE]:-}"
   if [ -n "$value" ]; then
     if [ ! -f "$value" ] || [ ! -s "$value" ]; then
@@ -85,6 +87,14 @@ check_settings() {
   [ -z "$value" ] || [ -d "$value" ] || problems+=("the gh directory of FACTORY_GH_CONFIG_DIR does not exist: run gh auth login")
 }
 
+check_memory() {
+  local available
+  [ "${given[FACTORY_RUNS_AT_ONCE]:-}" = 2 ] || return 0
+  available="$(free -m 2> /dev/null | awk '/^Mem:/ {print $7}' || true)"
+  [ -z "$available" ] || [ "$available" -ge 20480 ] \
+    || say "warning: only $((available / 1024)) GB of memory available: two runs at once may want 20"
+}
+
 check_machine() {
   local tool free
   [ -x "$factory" ] || problems+=("no factory binary at $factory: build it (README.md)")
@@ -102,11 +112,14 @@ check_machine() {
     fi
   fi
   free="$(df --output=avail -BG "$dir" | tail -n 1 | tr -dc 0-9)"
-  if [ "${free:-0}" -lt 20 ]; then
-    problems+=("less than 20 GB free under $dir: make room")
+  local least=20
+  [ "${given[FACTORY_RUNS_AT_ONCE]:-}" != 2 ] || least=30
+  if [ "${free:-0}" -lt "$least" ]; then
+    problems+=("less than $least GB free under $dir: make room")
   elif [ "$free" -lt 60 ]; then
     say "warning: only $free GB free under $dir"
   fi
+  check_memory
 }
 
 check_all() {

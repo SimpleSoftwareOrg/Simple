@@ -19,6 +19,8 @@ static char rules[LONG_RULES];
 
 static void card_of(const char *title, const char *labels, const char *body) {
     memset(&card, 0, sizeof card);
+    card.author = BRIEF_AUTHOR_INSIDE;
+    card.sort = BRIEF_SORT_ISSUE;
     card.title_len = strlen(title) & UINT32_MAX;
     card.labels_len = strlen(labels) & UINT32_MAX;
     card.body_len = strlen(body) & UINT32_MAX;
