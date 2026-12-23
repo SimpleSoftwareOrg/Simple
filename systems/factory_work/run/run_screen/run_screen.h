@@ -94,6 +94,7 @@ typedef struct run_screen_state {
 extern const ev_module run_screen_module;
 extern const clockwake_probe run_screen_clock_probe;
 
+bool run_screen_shows(const run_view *screen, const run_ledger_row *row);
 bool run_screen_opened(const run_view *screen, const run_ledger_row *row);
 bool run_screen_beats(const run_ledger_book *ledger);
 uint64_t run_screen_log_end(const run_view *screen);

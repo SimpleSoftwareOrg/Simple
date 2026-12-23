@@ -181,7 +181,7 @@ static void t_a_run_started_after_the_drawing_is_never_hit(ctest_t *test) {
     CHECK(test, pressed(RUN_VERB_STOP, 0, RUN_ANSWER_UNKNOWN_RUN));
     CHECK_EQ_U64(test, order_bench_outputs(), 1u);
     CHECK_EQ_U64(test, order_bench_ledger()->rows[1].phase, RUN_PHASE_RUNNING);
-    CHECK(test, pressed(RUN_VERB_DISCARD, ROW, RUN_ANSWER_TAKEN));
+    CHECK(test, order_bench_opened(0, 2u, 0) && pressed(RUN_VERB_DISCARD, ROW, RUN_ANSWER_TAKEN));
     payload = order_bench_sent(RUN_DISCARD_WANTED, &len);
     if (payload != NULL) memcpy(&discard, payload, sizeof discard);
     CHECK_EQ_U64(test, discard.run_id, ROW);
@@ -204,6 +204,31 @@ static void t_the_page_publishes_only_what_was_opened(ctest_t *test) {
     CHECK_EQ_U64(test, order_bench_ledger()->rows[0].phase, RUN_PHASE_READY);
     CHECK(test, publish_after(0, 2u, RUN_ANSWER_TAKEN));
     CHECK(test, order_bench_sent(RUN_PUBLISH_WANTED, &len) != NULL);
+}
+
+static void t_a_second_press_on_the_place_of_a_discard_takes_no_other_patch(ctest_t *test) {
+    static const uint8_t three[] = {RUN_PHASE_READY, RUN_PHASE_READY, RUN_PHASE_READY};
+    uint32_t len = 0;
+    CHECK(test, order_bench_open());
+    CHECK(test, order_bench_rows(three, 3u));
+    CHECK(test, pressed(RUN_VERB_DISCARD, ROW, RUN_ANSWER_UNREAD));
+    CHECK_EQ_U64(test, order_bench_outputs(), 1u);
+    CHECK(test, order_bench_opened(0, 2u, 0));
+    CHECK(test, pressed(RUN_VERB_DISCARD, ROW, RUN_ANSWER_TAKEN));
+    CHECK(test, order_bench_sent(RUN_DISCARD_WANTED, &len) != NULL);
+    CHECK(test, pressed(RUN_VERB_DISCARD, 2u * ROW, RUN_ANSWER_UNREAD) && pressed(RUN_VERB_DISCARD, 3u * ROW, RUN_ANSWER_UNREAD));
+    CHECK_EQ_U64(test, order_bench_ledger()->rows[1].phase, RUN_PHASE_READY);
+    CHECK_EQ_U64(test, order_bench_ledger()->rows[2].phase, RUN_PHASE_READY);
+}
+
+static void t_a_run_without_a_patch_to_publish_is_discarded_at_once(ctest_t *test) {
+    static const uint8_t ended[] = {RUN_PHASE_FAILED, RUN_PHASE_READY};
+    run_answered answer = {.answer = 0};
+    CHECK(test, order_bench_open());
+    CHECK(test, order_bench_rows(ended, 2u));
+    CHECK(test, pressed(RUN_VERB_DISCARD, ROW, RUN_ANSWER_TAKEN));
+    CHECK_EQ_I64(test, order_bench_verb(RUN_VERB_DISCARD, 2u * ROW, 0), EVTEST_OK);
+    CHECK(test, order_bench_answer(&answer) && answer.answer == RUN_ANSWER_TAKEN);
 }
 
 static void t_the_tool_publishes_without_the_page(ctest_t *test) {
@@ -245,6 +270,8 @@ static void t_a_run_without_a_step_limit_goes_on(ctest_t *test) {
 }
 
 CTEST_SUITE("run_order",
+            {"a_second_press_on_the_place_of_a_discard_takes_no_other_patch", t_a_second_press_on_the_place_of_a_discard_takes_no_other_patch},
+            {"a_run_without_a_patch_to_publish_is_discarded_at_once", t_a_run_without_a_patch_to_publish_is_discarded_at_once},
             {"the_page_publishes_only_what_was_opened", t_the_page_publishes_only_what_was_opened},
             {"the_tool_publishes_without_the_page", t_the_tool_publishes_without_the_page},
             {"the_step_over_the_limit_stops_its_own_run_once", t_the_step_over_the_limit_stops_its_own_run_once},

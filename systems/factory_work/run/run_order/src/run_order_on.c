@@ -40,8 +40,10 @@ static void send_small(ev_out *out, uint8_t verb, uint64_t run_id, uint64_t seq)
 }
 
 static bool is_unread(const ev_view *view, const run_order_ask *ask, const run_order_choice *choice) {
-    if (choice->answer != RUN_ANSWER_TAKEN || ask->verb != RUN_VERB_PUBLISH || ask->source != RUN_SOURCE_SCREEN) return false;
-    return !run_screen_opened(run_order_read_screen(view), choice->row);
+    if (choice->answer != RUN_ANSWER_TAKEN || ask->source != RUN_SOURCE_SCREEN) return false;
+    if (ask->verb == RUN_VERB_PUBLISH) return !run_screen_opened(run_order_read_screen(view), choice->row);
+    if (ask->verb != RUN_VERB_DISCARD || !run_ledger_can(choice->row, RUN_VERB_PUBLISH)) return false;
+    return !run_screen_shows(run_order_read_screen(view), choice->row);
 }
 
 static void answer_ask(const ev_view *view, const ev_head *head, const run_order_ask *ask, ev_out *out) {

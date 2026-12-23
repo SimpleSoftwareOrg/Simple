@@ -297,7 +297,7 @@ static run_ledger_row *open_two(uint8_t older, uint8_t newer) {
 static void t_earlier_runs_have_only_the_buttons_that_make_sense(ctest_t *test) {
     run_ledger_row *row = open_two(RUN_PHASE_READY, RUN_PHASE_PUBLISHED);
     CHECK(test, emits(&look_kit_sight) && has("[\"run_issues\",\"run_earlier\"]"));
-    CHECK(test, has("\"earlier\":[{\"t\":\"#576 README: name the licence, Ready\",\"publish\":[{\"run\":\"990\"}],\"discard\":[{\"run\":\"990\"}],"
+    CHECK(test, has("\"earlier\":[{\"t\":\"#576 README: name the licence, Ready\",\"publish\":[{\"run\":\"990\"}],\"discard\":[],"
                     "\"retry\":[{\"run\":\"990\"}]}]"));
     row->verdict = RUN_PATCH_EMPTY;
     CHECK(test, emits(&look_kit_sight) && has("\"publish\":[],\"discard\":[{\"run\":\"990\"}],\"retry\":[{\"run\":\"990\"}]"));
@@ -311,7 +311,7 @@ static void t_no_retry_is_offered_while_a_run_is_live(ctest_t *test) {
     (void)open_two(RUN_PHASE_READY, RUN_PHASE_RUNNING);
     CHECK(test, emits(&look_kit_sight));
     CHECK(test, has("\"run_listing\",\"run_lists\",\"run_card\"]") && has("\"children\":[\"run_earlier\"]"));
-    CHECK(test, has("\"publish\":[{\"run\":\"990\"}],\"discard\":[{\"run\":\"990\"}],\"retry\":[]}]"));
+    CHECK(test, has("\"publish\":[{\"run\":\"990\"}],\"discard\":[],\"retry\":[]}]"));
 }
 
 static void t_five_earlier_runs_newest_first(ctest_t *test) {

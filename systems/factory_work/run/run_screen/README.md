@@ -110,6 +110,14 @@ first; Publish comes last, after Close, where nothing was before. The keyboard f
 goes to the next button, from "Next part" on the last part to "Agent says" or Close; the focus of a button that goes away is gone, and Enter
 does nothing. So the grey Stop is a button of its own (`run_stopped`), or the focus would go from Stop to Retry.
 
+**Discard.** A run whose patch can still be published is never discarded with one press: "Discard…", on the card and in the list, only opens
+its patch page, and "Discard for good" stands there below the rows, at the right edge, where no button of the other pages is. `run.order`
+checks it on a press; the tool `factory_discard` names its run and needs no page. Every other run is discarded at once, and its row stays
+where it is, without the button. The list still moves by itself: a run that starts or ends, a publish that ends and a merge that frees a run
+change the rows while somebody points at one. Then a press can open the patch page of another run, start another issue again (Retry) or remove
+the files of another run that has nothing to publish. No press on the list can take a patch that could be published. A discard keeps the stored
+patch: "Patch" still shows it.
+
 **Earlier runs.** A row has only the buttons that make sense for its run (`run_ledger_can`; no Retry while no further run may start). JUI has no
 property that hides a component, so each button comes from a template over an array of one run or none. A run that failed, or
 whose patch was refused, says why in the words of `run.tools`. The list is beside the issue list, so the log loses no height. Files and log are those of the run in the card only.

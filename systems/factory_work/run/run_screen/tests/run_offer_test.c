@@ -39,7 +39,7 @@ static void t_only_buttons_that_work_are_shown(ctest_t *test) {
     row = open_result(RUN_PHASE_READY);
     row->patch_bytes = LOOK_KIT_BYTES;
     row->patch[0] = 1;
-    CHECK(test, offers("[\"run_publish\",\"run_show\",\"run_said\",\"run_retry\",\"run_discard\"]"));
+    CHECK(test, offers("[\"run_publish\",\"run_show\",\"run_said\",\"run_retry\",\"run_drop\"]"));
     row->refused = RUN_WHY_SECRET;
     CHECK(test, offers("[\"run_show\",\"run_said\",\"run_retry\",\"run_discard\"]") && look_kit_has("\"why\":\"Publish is off, publishing failed: "));
     row->phase = RUN_PHASE_DISCARDED;
@@ -60,6 +60,33 @@ static void t_retry_does_not_come_where_stop_was(ctest_t *test) {
     row->said.status = 0;
     row->phase = RUN_PHASE_DISCARDED;
     CHECK(test, offers("\"children\":[\"run_stopped\",\"run_retry\"]"));
+}
+
+static void open_three(uint8_t verdict) {
+    run_ledger_row *rows = open_run(RUN_PHASE_READY);
+    rows[0].verdict = verdict;
+    look_kit_ledger.used = 4;
+    for (uint32_t index = 1; index < look_kit_ledger.used; index++) rows[index] = rows[0];
+    for (uint32_t index = 0; index < look_kit_ledger.used; index++) rows[index].run_id = OLDER_RUN + index;
+    look_kit_view.run_id = OLDER_RUN + 3u;
+}
+
+static void t_a_patch_that_can_be_published_is_never_discarded_at_once(ctest_t *test) {
+    open_three(RUN_PATCH_GOOD);
+    CHECK(test, offers("\"publish\":[{\"run\":\"992\"}],\"discard\":[],") && look_kit_has("\"publish\":[{\"run\":\"990\"}],\"discard\":[],"));
+    CHECK(test, !look_kit_has("\"discard\":[{") && !look_kit_has("\"run_discard\"]"));
+}
+
+static void t_a_row_keeps_its_place_after_a_discard(ctest_t *test) {
+    static const char rest[] = "\"discard\":[{\"run\":\"991\"}],\"retry\":[{\"run\":\"991\"}]},{\"t\":\"";
+    open_three(RUN_PATCH_EMPTY);
+    CHECK(test, offers("\"discard\":[{\"run\":\"992\"}],\"retry\":[{\"run\":\"992\"}]},{\"t\":\"") && look_kit_has(rest));
+    look_kit_ledger.rows[2].phase = RUN_PHASE_DISCARDING;
+    CHECK(test, offers("\"earlier\":[{\"t\":\"#576 README: name the licence, Discarding\",\"publish\":[],\"discard\":[],\"retry\":[]},"));
+    CHECK(test, look_kit_has(rest));
+    look_kit_ledger.rows[2].phase = RUN_PHASE_DISCARDED;
+    CHECK(test, offers("\"earlier\":[{\"t\":\"#576 README: name the licence, Discarded\",\"publish\":[],\"discard\":[],\"retry\":[{\"run\":\"992\"}]},"));
+    CHECK(test, look_kit_has(rest));
 }
 
 static bool form_is(uint32_t limit, uint32_t working, bool there, const char *line) {
@@ -87,4 +114,6 @@ static void t_the_form_is_there_while_a_run_may_start(ctest_t *test) {
 CTEST_SUITE("run_offer",
             {"only_buttons_that_work_are_shown", t_only_buttons_that_work_are_shown},
             {"retry_does_not_come_where_stop_was", t_retry_does_not_come_where_stop_was},
+            {"a_patch_that_can_be_published_is_never_discarded_at_once", t_a_patch_that_can_be_published_is_never_discarded_at_once},
+            {"a_row_keeps_its_place_after_a_discard", t_a_row_keeps_its_place_after_a_discard},
             {"the_form_is_there_while_a_run_may_start", t_the_form_is_there_while_a_run_may_start})

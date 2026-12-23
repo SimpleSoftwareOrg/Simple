@@ -50,7 +50,7 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
     (void)look_kit_patch(1, 3);
     CHECK(test, emits());
     CHECK(test, has("\"children\":[\"patch_card\"]"));
-    CHECK(test, has("\"children\":[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
+    CHECK(test, has("\"children\":[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"patch_buttons\",\"run_log_area\",\"patch_end\"]"));
     CHECK(test, has("\"children\":[\"patch_back\",\"patch_next\",\"patch_close\"]"));
     CHECK(test, has("\"maxLines\":0,\"followTail\":false"));
     CHECK(test, has("\"patch\":{\"run\":\"1000\",\"title\":\"Patch of run 1000, #576: Ready\","
@@ -83,7 +83,7 @@ static void t_the_places_to_look_at_are_named_above_the_part(ctest_t *test) {
     patch = look_kit_patch(0, 2);
     patch->marked = 1;
     patch->lines[0] = 12;
-    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
+    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\",\"run_log_area\",\"patch_end\"]"));
     CHECK(test, has("\"note\":\"1 place looks like a key or a path of this machine: line 12\""));
     for (uint32_t index = 0; index < RUN_SHOW_LINES_MAX; index++) patch->lines[index] = index + 1u;
     patch->marked = RUN_SHOW_LINES_MAX;
@@ -153,7 +153,7 @@ static void t_every_other_publish_opens_the_page(ctest_t *test) {
 static void t_a_lost_patch_shows_no_text_and_no_publish(ctest_t *test) {
     (void)open_ready();
     look_kit_patch(0, 0)->status = RUN_SHOW_LOST;
-    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
+    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\",\"run_log_area\",\"patch_end\"]"));
     CHECK(test, has("\"children\":[\"patch_close\"]"));
     CHECK(test, has("\"note\":\"The stored patch is missing or does not match this hash, so its text is not shown and Publish is off.\""));
     CHECK(test, has("\"publish\":false,\"earlier\":false,\"later\":false,"));
@@ -251,7 +251,7 @@ static void t_an_answer_shows_on_the_page(ctest_t *test) {
     (void)look_kit_patch(0, 1);
     look_kit_view.verb = RUN_VERB_PUBLISH;
     look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
-    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"run_answer\",\"patch_buttons\",\"run_log_area\"]"));
+    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"run_answer\",\"patch_buttons\",\"run_log_area\",\"patch_end\"]"));
 }
 
 static run_ledger_row *open_words(uint32_t part, uint32_t parts) {

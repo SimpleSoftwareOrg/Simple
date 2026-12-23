@@ -218,13 +218,18 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     say_undiscarded(into, row);
 }
 
+static const char *reason_of(const run_view *screen) {
+    bool unseen = screen->verb == RUN_VERB_DISCARD && screen->answer == RUN_ANSWER_UNREAD;
+    return unseen ? "it can still be published, open the patch first" : run_screen_answers[screen->answer];
+}
+
 void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight) {
     const run_view *screen = sight == NULL ? NULL : sight->screen;
     if (screen == NULL || screen->answer <= RUN_ANSWER_TAKEN || screen->answer > RUN_ANSWER_UNREAD) return;
     if (screen->verb == 0u || screen->verb > RUN_VERB_ISSUES) return;
     run_words_put(into, run_screen_verbs[screen->verb]);
     run_words_put(into, " was refused: ");
-    run_words_put(into, run_screen_answers[screen->answer]);
+    run_words_put(into, reason_of(screen));
     run_words_put(into, ".");
 }
 

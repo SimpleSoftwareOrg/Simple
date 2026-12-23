@@ -59,6 +59,7 @@ static void patch_children(run_screen_children *list, const run_screen_sight *si
     add(list, "run_answer", answered);
     add(list, "patch_buttons", true);
     add(list, "run_log_area", true);
+    add(list, "patch_end", run_screen_patch_named(sight));
 }
 
 static void part_children(run_screen_children *list, const run_screen_sight *sight) {
@@ -113,7 +114,8 @@ static void button_children(run_screen_children *list, const run_screen_sight *s
     add(list, "run_show", run_ledger_has_patch(row));
     add(list, "run_said", run_ledger_has_words(row));
     add(list, "run_retry", run_screen_can(sight, RUN_VERB_RETRY));
-    add(list, "run_discard", run_screen_can(sight, RUN_VERB_DISCARD));
+    add(list, "run_drop", run_screen_can(sight, RUN_VERB_PUBLISH));
+    add(list, "run_discard", run_screen_can(sight, RUN_VERB_DISCARD) && !run_screen_can(sight, RUN_VERB_PUBLISH));
 }
 
 static bool has_buttons(const run_screen_sight *sight) {

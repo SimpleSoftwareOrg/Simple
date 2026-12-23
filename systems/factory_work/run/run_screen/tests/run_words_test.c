@@ -173,6 +173,8 @@ static void t_a_refused_press_is_explained(ctest_t *test) {
     CHECK(test, said(run_screen_say_answer, "Publish was refused: that run is not in a state for it any more."));
     look_kit_view.answer = RUN_ANSWER_UNREAD;
     CHECK(test, said(run_screen_say_answer, "Publish was refused: it needs all parts, open the patch again."));
+    look_kit_view.verb = RUN_VERB_DISCARD;
+    CHECK(test, said(run_screen_say_answer, "Discard was refused: it can still be published, open the patch first."));
     look_kit_view.answer = RUN_ANSWER_UNREAD + 1u;
     CHECK(test, said(run_screen_say_answer, ""));
     look_kit_view.answer = UINT8_MAX;
