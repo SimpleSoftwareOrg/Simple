@@ -78,8 +78,10 @@ place that was changed and changed back holds again, whatever was approved in be
 
 `sent_again` is set when a publication whose answer was lost is made due again, and when a
 person says that a post counted as online is gone. A new revision keeps it. From then on `send_why` is
-`POSTING_APPROVAL_EVENT_BEGUN` as soon as the event has begun, or the written start of a post without an event: the call may
-wait for its channel longer than that.
+`POSTING_APPROVAL_EVENT_BEGUN` as soon as the event has begun: the call may wait for its channel longer than that.
+
+A post without an event has no start that ends it: `phase` is always `POSTING_PHASE_AHEAD`, and neither `sent_again` nor `starts_past`
+looks at the time it was written for. How late its call may leave is bounded by the missed limit alone.
 
 An approval in an older form holds for nothing: it asks for a new one. An approval given while an older revision is live, on a
 channel that can edit, is for the edit. `is_live` and `older_live` are cleared when a person withdraws the post, and when the deletion of the

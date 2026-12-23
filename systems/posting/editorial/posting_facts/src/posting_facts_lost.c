@@ -358,19 +358,25 @@ static bool put_begun_step(posting_view_buf *buf, const posting_view_facts *fact
     return true;
 }
 
+static lost_words_step text_step(const posting_view_facts *facts, const posting_alert_record *record, const posts_entry *entry) {
+    const bool is_draft = record->kind == POSTING_ALERT_DRAFT_WAIT && entry->state == EDITORIAL_POST_DRAFT;
+    const bool failed = record->kind == POSTING_ALERT_POST_FAILED;
+    lost_words_step step = {0};
+    if (!is_draft && !failed && record->kind != POSTING_ALERT_APPROVAL_LOST) return step;
+    step = posting_facts_first(facts, entry);
+    if (step.action != NULL) return step;
+    if (failed) return failed_words_next(facts->content, entry->post_id, entry->state);
+    step = lost_words_next(facts->content, entry->post_id, entry->state);
+    return is_draft && strcmp(step.action, "approve") == 0 ? (lost_words_step){0} : step;
+}
+
 void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
-    bool failed = record->kind == POSTING_ALERT_POST_FAILED;
-    lost_words_step step;
+    lost_words_step step = {0};
     if (put_own_action(buf, facts, record) || put_picture_step(buf, facts, record) || put_begun_step(buf, facts, record)) return;
-    if ((record->kind != POSTING_ALERT_APPROVAL_LOST && !failed) || entry == NULL) {
-        posting_alerts_put_action(buf, record);
-        return;
-    }
-    step = posting_facts_first(facts, entry);
-    if (step.action == NULL) step = failed ? failed_words_next(facts->content, entry->post_id, entry->state)
-                                           : lost_words_next(facts->content, entry->post_id, entry->state);
-    lost_put_step(buf, facts, record, &step);
+    if (entry != NULL) step = text_step(facts, record, entry);
+    if (step.action == NULL) posting_alerts_put_action(buf, record);
+    else lost_put_step(buf, facts, record, &step);
 }
 
 void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {

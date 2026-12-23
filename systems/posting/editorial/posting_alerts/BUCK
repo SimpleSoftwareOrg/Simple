@@ -58,6 +58,7 @@ c_test(
     deps = [
         ":posting_alerts",
         "//systems/posting/editorial/missed_words:missed_words",
+        "//systems/posting/shared/posting_approval:posting_approval",
     ],
 )
 

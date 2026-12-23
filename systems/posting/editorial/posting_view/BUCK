@@ -133,7 +133,7 @@ c_test(
 c_test(
     name = "posting_view_names_test",
     srcs = ["tests/posting_view_names_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//systems/posting/shared/posting_approval:posting_approval"],
 )
 
 c_test(

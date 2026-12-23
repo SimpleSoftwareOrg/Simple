@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "systems/posting/shared/posting_phase/posting_phase.h"
+
 static uint32_t plan_slot(const posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     for (uint32_t slot = 0; slot < plans->count && slot < POSTING_PLANS_CAP; slot++) {
         if (memcmp(plans->rows[slot].post_id, post_id, EDITORIAL_ID_BYTES) == 0) return slot;
@@ -31,7 +33,7 @@ static posting_plan *plan_for(posting_plans *plans, const uint8_t post_id[EDITOR
 void posting_plans_drafted(posting_plans *plans, const editorial_post_drafted *event) {
     posting_plan *plan = plan_for(plans, event->post_id);
     if (plan == NULL) return;
-    plan->start_utc = event->event_start_utc;
+    plan->start_utc = posting_phase_start_of(event->event_id, event->event_start_utc);
     memcpy(plan->written_from, event->source_hash, sizeof plan->written_from);
     plan->channel = event->channel;
 }

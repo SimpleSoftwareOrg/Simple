@@ -15,7 +15,7 @@ static const posting_content_event *missed_event(const posting_content_state *co
 static bool missed_is_open(const posting_content_state *content, const posting_content_post *post, int64_t now_utc) {
     const posting_content_event *event = missed_event(content, post);
     if (event == NULL || event->has_core == 0) {
-        return posting_phase_of(post->event_start_utc, 0, now_utc) != POSTING_PHASE_OVER;
+        return posting_phase_of(posting_phase_start_of(post->event_id, post->event_start_utc), 0, now_utc) != POSTING_PHASE_OVER;
     }
     return posting_phase_of(event->start_utc, event->end_utc, now_utc) != POSTING_PHASE_OVER;
 }

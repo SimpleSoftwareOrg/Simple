@@ -24,7 +24,7 @@ static const uint8_t *blocked_by(const approval_words_post *post) {
 }
 
 static bool is_held_up(const posting_content_approval *found) {
-    if (found->event_why != POSTING_APPROVAL_OK) return found->older_live == 0;
+    if (found->event_why != POSTING_APPROVAL_OK) return found->edits_live == 0;
     return found->pictures_why != POSTING_APPROVAL_OK;
 }
 
@@ -37,6 +37,7 @@ static bool is_as_shown(const posting_content_approval *found, const uint8_t ask
 uint8_t approval_words_check(const approval_words_post *post, const uint8_t asked[EDITORIAL_HASH_BYTES],
                              posting_content_approval *found) {
     if (!look_up(post, found) || blocked_by(post) != NULL || found->without_number != 0) return POSTING_REASON_APPROVAL_REFUSED;
+    if (approval_words_too_late(found) != POSTING_APPROVAL_OK) return POSTING_REASON_APPROVAL_REFUSED;
     if (is_held_up(found) || found->route_why != POSTING_APPROVAL_OK) return POSTING_REASON_APPROVAL_REFUSED;
     if (!is_as_shown(found, asked)) return POSTING_REASON_STALE_HASH;
     return POSTING_REASON_OK;
@@ -120,21 +121,33 @@ static bool is_rejected_change(const approval_words_post *post, const posting_co
     return post->state == EDITORIAL_POST_REJECTED_STATE && found->edits_live != 0;
 }
 
+static void say_online(posting_view_buf *buf, const approval_words_case *item) {
+    posting_view_buf_cstr(buf, "online: this post is live and stays online as it is.");
+    approval_words_online(buf, item);
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+static void say_hidden(posting_view_buf *buf, const approval_words_post *post, const posting_content_approval *found) {
+    if (!approval_words_hidden_online(post, found)) return;
+    posting_view_buf_cstr(buf, "hidden: ");
+    approval_words_hidden(buf, post);
+    posting_view_buf_cstr(buf, ".\n");
+}
+
 static void say_state(posting_view_buf *buf, const approval_words_post *post, posting_content_approval *found) {
     approval_words_case item = case_of(post, found);
+    const bool is_hidden = item.why == POSTING_APPROVAL_EVENT_NOT_PUBLIC && approval_words_hidden_online(post, found);
     if (is_rejected_change(post, found)) {
         posting_view_buf_cstr(buf, "online: this post is live and stays online as it is. The new text was rejected and does not go out."
                                    " To take the post down, call withdraw.\n");
         return;
     }
     item.online = found->is_live != 0 || found->older_live != 0 || found->without_number != 0 ? 1u : 0u;
-    if (item.why == POSTING_APPROVAL_OK) {
-        if (item.online == 0 || post->state != EDITORIAL_POST_DRAFT) return;
-        posting_view_buf_cstr(buf, "online: this post is live and stays online as it is.");
-        approval_words_online(buf, &item);
-        posting_view_buf_raw(buf, "\n", 1u);
+    if (is_hidden || (item.why == POSTING_APPROVAL_OK && item.online != 0 && post->state == EDITORIAL_POST_DRAFT)) {
+        say_online(buf, &item);
         return;
     }
+    if (item.why == POSTING_APPROVAL_OK) return;
     item.lead = lead_of(&item);
     approval_words_say(buf, &item);
     posting_view_buf_raw(buf, "\n", 1u);
@@ -158,21 +171,26 @@ static void put_place(posting_view_buf *buf, const approval_words_post *post, co
     posting_view_buf_cstr(buf, "change it there by hand\n");
 }
 
+static void put_hash(posting_view_buf *buf, const posting_content_approval *found) {
+    uint8_t shown[EDITORIAL_HASH_BYTES];
+    posting_book_shown_hash(found, shown);
+    posting_view_buf_hex(buf, shown, sizeof shown);
+}
+
 void approval_words_show(posting_view_buf *buf, const approval_words_post *post) {
     posting_content_approval found;
-    uint8_t shown[EDITORIAL_HASH_BYTES];
     posting_view_buf_cstr(buf, "content_hash: ");
     if (!look_up(post, &found) || found.has_hash == 0) {
         posting_view_buf_cstr(buf, "none\n");
     } else {
-        posting_book_shown_hash(&found, shown);
-        posting_view_buf_hex(buf, shown, sizeof shown);
+        put_hash(buf, &found);
         posting_view_buf_cstr(buf, "\nbutton: ");
         approval_words_button(buf, &found.current);
         posting_view_buf_raw(buf, "\n", 1u);
         if (!is_rejected_change(post, &found)) put_place(buf, post, &found);
         approval_words_times(buf, post->content, post->event_id);
     }
+    say_hidden(buf, post, &found);
     say_state(buf, post, &found);
 }
 

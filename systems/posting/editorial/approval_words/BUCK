@@ -11,6 +11,7 @@ c_library(
     ],
     headers = ["approval_words.h"],
     deps = [
+        "//systems/posting/editorial/post_moves:post_moves",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/resolve_words:resolve_words",
         "//systems/posting/editorial/sent_place:sent_place",
@@ -38,6 +39,7 @@ c_test(
     srcs = ["tests/approval_words_test.c"],
     deps = [
         ":approval_words",
+        "//systems/posting/shared/posting_phase:posting_phase",
         "//systems/posting/shared/posting_picture_form:posting_picture_form",
     ],
 )
