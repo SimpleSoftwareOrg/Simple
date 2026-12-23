@@ -1,6 +1,7 @@
 #ifndef LIB_VIEW_ROWS_SRC_ROWS_INTERNAL_H
 #define LIB_VIEW_ROWS_SRC_ROWS_INTERNAL_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
@@ -25,7 +26,7 @@ enum {
 
 typedef enum {
     ROWS_COPY_PLAIN = 0, ROWS_COPY_SPACED, ROWS_COPY_BLANK, ROWS_COPY_NUMBER,
-    ROWS_COPY_MASK_SPACE, ROWS_COPY_MASK_QUESTION
+    ROWS_COPY_MASK_SPACE, ROWS_COPY_MASK_QUESTION, ROWS_COPY_DATA
 } rows_copy;
 
 typedef struct rows_cell {
@@ -35,11 +36,31 @@ typedef struct rows_cell {
     core_str_t shown;
 } rows_cell;
 
+typedef struct rows_item {
+    uint8_t tag;
+    uint32_t size;
+    uint32_t length;
+    const unsigned char *payload;
+    uint64_t value;
+    uint8_t rule;
+} rows_item;
+
 uint32_t rows_number_text(uint8_t tag, uint64_t raw, char shown[ROWS_NUMBER_TEXT_BYTES]);
 unsigned char rows_spaced_byte(unsigned char byte);
 unsigned char rows_mask_byte(uint8_t rule, unsigned char byte);
 bool rows_mask_known(uint8_t rule);
 void rows_store_le(unsigned char *place, uint64_t value, uint32_t width);
 void rows_put(rows *builder, const rows_cell *cell);
+bool rows_item_read(const unsigned char *tail, uint32_t bytes, uint32_t offset, rows_item *item);
+bool rows_item_is_data(const rows_item *item);
+unsigned char rows_item_byte(const rows_item *item, uint32_t position);
+uint8_t rows_item_number_tag(const rows_item *item);
+uint32_t rows_item_shape(const unsigned char *place);
+uint8_t rows_item_key(const unsigned char *place);
+uint32_t rows_shape_level(const rows_table *table, uint32_t shape);
+const rows_field *rows_column_of(const rows_table *table, uint32_t shape, uint8_t key);
+const rows_list *rows_list_of(const rows_table *table, uint32_t shape);
+bool rows_place_good(const rows_data *data, rows_place place);
+bool rows_row_find(const rows_data *data, rows_place range, uint32_t shape, rows_place *found);
 
 #endif

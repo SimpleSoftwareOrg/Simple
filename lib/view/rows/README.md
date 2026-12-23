@@ -6,8 +6,8 @@ of the text, carried as the tail of one `call.reply` event (`lib/mod/call/catalo
 65,488 tail bytes). Front's `mcpserve.reply` **renders** the rows into the text the client receives. The rendered
 text is byte for byte the text today's tool module writes into its `core_buf_t`.
 
-The module is pure: no writable static data, no I/O, no allocation, no other module but `lib/base/core` and the
-`call` catalog's types. Every length is checked in 64 bits before a byte is read or written.
+The module is pure: no writable static data, no I/O, no allocation, no other module but `lib/base/core`, the
+JSON writer `lib/fmt/jw` and the `call` catalog's types. Every length is checked in 64 bits before a byte is read or written.
 
 ## The wire form of rows (a stored format)
 
@@ -25,7 +25,7 @@ A tail is a sequence of items. Every number is little-endian and unaligned. A no
 | masked text | `ROWS_TAG_MASKED` 8 | 5 + len | tag, `key` u8, `rule` u8, `len` u16, the bytes as given | the bytes as given, except those the rule masks (below); a rule other than 1 or 2 is `ROWS_MALFORMED` |
 
 `shape` names the kind of a row and `key` the meaning of a cell, both chosen by the view; the text renderer ignores
-them (D29: a JSON renderer can be added later without changing a stored event). A literal is layout (spaces,
+them, and the JSON of a screen is built from them (D29, "Rows as data" below) without changing a stored event. A literal is layout (spaces,
 labels, line ends) and has no key. A cell written before any `rows_begin` opens a row of shape 0 first, so every
 cell the builder writes is inside a row. A text or literal holds at most 65,535 bytes.
 
@@ -77,7 +77,7 @@ and compared with the masked cell (rule 1 for `postool` and `caltool`, rule 2 fo
 ## The builder
 
 `rows` is the builder. Its fields: `bytes` (where cells are written), `capacity` (the bytes it may use), `used`
-(bytes written or counted so far), `shown` (rendered bytes so far), `column` (rendered bytes of the current line),
+below), `data` (data cells are written, "Rows as data"), `reserved` (0)., `shown` (rendered bytes so far), `column` (rendered bytes of the current line),
 `rows` (rows begun), `counting` (count only, write nothing), `overflow` (sticky), `flat` (the reply is written flat,
 below), `reserved` (0). Every cell is all or nothing: a cell that does not fit in `capacity` is not written,
 `overflow` is set, and every later cell writes nothing. A text or literal above 65,535 bytes, a text with a NULL
@@ -206,6 +206,45 @@ The whole tail is checked before anything is written, so `ROWS_MALFORMED` wins o
 moves at least 3 bytes, so the walk always ends. With a buffer of `ROWS_TEXT_MAX` bytes, as today's `text_[APP_TEXT_CAP]`,
 the longest text is 32,767 bytes and a longer one is `ROWS_TOO_LONG`, exactly as a tool's text overflows today.
 
+## Rows as data, for a screen
+
+A screen (an A2UI document with paths) needs the values behind the text. The view keeps its one `fill`; a table beside it
+gives the cells their names.
+
+```c
+static const rows_field week_columns[] = {
+    {.name = "event", .shape = WEEK_NIGHT, .key = WEEK_EVENT, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "title", .shape = WEEK_NIGHT, .key = WEEK_TITLE, .kind = ROWS_COLUMN_WORDS},
+    {.name = "text", .shape = WEEK_POST, .key = WEEK_TEXT, .kind = ROWS_COLUMN_WORDS},
+};
+static const rows_list week_lists[] = {{.name = "posts", .shape = WEEK_POST, .parent = WEEK_NIGHT}};
+```
+
+| Kind | The cell in JSON |
+|---|---|
+| `ROWS_COLUMN_WORDS` | always a string, as the reply shows it (`-12.50`, control bytes masked), after the caller's `shown` function |
+| `ROWS_COLUMN_IDENTITY` | a number up to 9,007,199,254,740,991 on both sides of zero; above that its digits as a string, because a browser would round it; a text as given |
+| `ROWS_COLUMN_PICTURE` | as an identity: never changed |
+| `ROWS_COLUMN_SWITCH` | `true` or `false` for a number cell |
+
+- **Data cells.** `rows_text_data` and `rows_unsigned_data` write what a screen needs and the text does not show: an id, a hash, the
+  address of a picture. They do nothing unless the builder has `data` set, and only `rows_collect` sets it. So a text reply and its stored
+  event are byte for byte what they were. `rows_render` refuses a tail that holds one (tags 9 and 10, laid out as text and unsigned).
+- **`rows_collect`** runs the fill once into the caller's bytes. It never takes the flat form, which has no cells: what does not fit in
+  the capacity, or in 65,488 bytes, is refused whole. A read with many rows stops by itself, as for its 24,000-byte budget.
+- **The table** is sound (`rows_table_sound`) when every name is 1 to 32 small letters, digits and `_`, starts with a letter and stands once
+  in its row, every shape has one place, and rows lie at most three deep (`ROWS_LEVELS_MAX`). The view writes an outer row before its inner ones.
+- **`rows_data_open`** checks table and tail once: cut items, unknown tags, an inner row without its outer row. Rows and cells the table does not
+  name are left out: headings, layout, "2 more".
+- **One row at a time.** Start with `rows_place place = {0}`; `rows_data_next` gives the next outer row, `rows_data_text` one of its cells by
+  name (to filter and count), `rows_data_write` the row as a JSON object. Every list of the table is there, also when it is empty; a column
+  without a cell is not. Of two cells with one name the first counts.
+- **`rows_words`** holds bytes in which masked text is prepared, and the function every word goes through (hidden marks, line breaks). Without
+  room, or with letters that are not valid UTF-8, `rows_data_write` returns false and the JSON must be thrown away.
+
+**Closed reads.** `rows_sources_fault` names the first source that must not be one: a read of a closed tool (`rows_closed`: tool, one read of it that
+stays open, the reason), a table that is not sound, or a read named twice. The application holds the list and a test that calls it.
+
 ## Reproducing today's layouts
 
 Everything about a reply's look that is not a number is a literal the view writes: labels, separators, `\n`,
@@ -239,5 +278,10 @@ Lines are the view's functions, from signature to closing brace; fixtures, oracl
 | `rows_resv_test.c` | section 5.4: the `book` failure texts with the view's `\n`, and the whole booking reply of today's `resvtool` test, with control bytes in its values |
 | `rows_table_test.c` | the profit and loss table of today's `closetool` test, both columns and one, a figure wider than its field |
 | `rows_budget_test.c` | two crowded nights cut at the budget page by page, equal to today's algorithm written with `core_buf_t` on 192,452 bytes of text |
+| `rows_collect_test.c` | the reply's bytes with and without data cells in the fill are equal; the data cells' wire form; no width; refused by `rows_render`; capacity, the 65,488-byte end, no flat form |
+| `rows_columns_test.c` | which tables are sound: names, keys, kinds, one place for each shape, three levels, no circle |
+| `rows_data_test.c` | the JSON of nested rows, empty lists, unknown rows and keys, masked words, exact numbers and their limit, switches, the caller's function, the first of two cells, an inner row alone, every cut of a tail, no room, broken letters |
+| `rows_closed_test.c` | a closed tool closes all its reads but one; similar names stay open; the first fault among sources |
+| `rows_data_fuzz.c` | arbitrary tails and built rows: opened or refused; what is written is JSON for another reader (`jdom`), with one element for each outer row |
 | `rows_render_fuzz.c` | `rows_render` over arbitrary tails, and over arbitrary bytes wrapped as a spaced text, as a masked text with every rule byte and as a flat literal: a defined result, nothing written unless rendered, the same result twice, a small buffer agrees, wrapped bytes render as the model says |
 | `rows_model_fuzz.c` | rows built from generated cells (all kinds, pads, right-aligned numbers, marks and restores, masked texts, runs of small cells that force the flat form) through `rows_prepare` and `rows_fill` with guard bytes, rendered and compared with a model formatted by `snprintf` |

@@ -6,6 +6,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "lib/fmt/jw/jw.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 
 enum {
@@ -19,11 +20,22 @@ enum {
     ROWS_TAG_CENTS = 6,
     ROWS_TAG_SPACED = 7,
     ROWS_TAG_MASKED = 8,
+    ROWS_TAG_DATA_TEXT = 9,
+    ROWS_TAG_DATA_NUMBER = 10,
     ROWS_MASK_SPACE = 1,
-    ROWS_MASK_QUESTION = 2
+    ROWS_MASK_QUESTION = 2,
+    ROWS_LEVELS_MAX = 3,
+    ROWS_DIGITS_BYTES = 24
 };
 
 typedef enum { ROWS_RENDERED = 0, ROWS_MALFORMED, ROWS_TOO_LONG } rows_render_rc;
+
+typedef enum {
+    ROWS_COLUMN_WORDS = 1,
+    ROWS_COLUMN_IDENTITY = 2,
+    ROWS_COLUMN_PICTURE = 3,
+    ROWS_COLUMN_SWITCH = 4
+} rows_column_kind;
 
 typedef struct rows {
     unsigned char *bytes;
@@ -35,7 +47,8 @@ typedef struct rows {
     bool counting;
     bool overflow;
     bool flat;
-    uint8_t reserved[3];
+    bool data;
+    uint8_t reserved[2];
 } rows;
 
 typedef void (*rows_fill_fn)(rows *builder, const void *subject);
@@ -46,6 +59,62 @@ typedef struct rows_reply {
     uint8_t is_error;
     uint8_t reserved[7];
 } rows_reply;
+
+typedef struct rows_field {
+    const char *name;
+    uint16_t shape;
+    uint8_t key;
+    uint8_t kind;
+    uint8_t reserved[4];
+} rows_field;
+
+typedef struct rows_list {
+    const char *name;
+    uint16_t shape;
+    uint16_t parent;
+    uint8_t reserved[4];
+} rows_list;
+
+typedef struct rows_table {
+    const rows_field *columns;
+    const rows_list *lists;
+    uint16_t shape;
+    uint16_t column_count;
+    uint16_t list_count;
+    uint8_t reserved[2];
+} rows_table;
+
+typedef struct rows_data {
+    const unsigned char *tail;
+    const rows_table *table;
+    uint32_t bytes;
+    uint8_t reserved[4];
+} rows_data;
+
+typedef struct rows_place {
+    uint32_t start;
+    uint32_t end;
+} rows_place;
+
+typedef core_str_t (*rows_words_fn)(void *context, core_str_t text);
+
+typedef struct rows_words {
+    char *place;
+    size_t capacity;
+    rows_words_fn shown;
+    void *context;
+} rows_words;
+
+typedef struct rows_source {
+    const char *read;
+    const rows_table *table;
+} rows_source;
+
+typedef struct rows_closed {
+    const char *tool;
+    const char *except;
+    const char *why;
+} rows_closed;
 
 void rows_begin(rows *builder, uint16_t shape);
 void rows_literal(rows *builder, const char *literal);
@@ -67,5 +136,21 @@ void rows_restore(rows *builder, const rows *mark);
 uint32_t rows_prepare(const rows_reply *reply, uint64_t conn, call_reply *fixed);
 void rows_fill(const rows_reply *reply, unsigned char *tail, uint32_t bytes);
 rows_render_rc rows_render(const unsigned char *tail, uint32_t bytes, core_buf_t *text);
+
+void rows_text_data(rows *builder, uint8_t key, core_str_t text);
+void rows_unsigned_data(rows *builder, uint8_t key, uint64_t value);
+bool rows_collect(const rows_reply *reply, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+
+bool rows_table_sound(const rows_table *table);
+const rows_field *rows_table_column(const rows_table *table, uint32_t shape, core_str_t name);
+const rows_list *rows_table_list(const rows_table *table, uint32_t parent, core_str_t name);
+
+bool rows_data_open(rows_data *data, const unsigned char *tail, uint32_t bytes, const rows_table *table);
+bool rows_data_next(const rows_data *data, rows_place *place);
+core_str_t rows_data_text(const rows_data *data, rows_place place, core_str_t name, char digits[ROWS_DIGITS_BYTES]);
+bool rows_data_write(const rows_data *data, rows_place place, const rows_words *words, json_writer_t *writer);
+
+const char *rows_closed_why(const rows_closed *closed, uint32_t count, core_str_t read);
+const rows_source *rows_sources_fault(const rows_closed *closed, uint32_t closed_count, const rows_source *sources, uint32_t count);
 
 #endif

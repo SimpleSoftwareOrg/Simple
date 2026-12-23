@@ -5,9 +5,14 @@ c_library(
     srcs = [
         "src/rows_align.c",
         "src/rows_build.c",
+        "src/rows_closed.c",
+        "src/rows_collect.c",
+        "src/rows_data.c",
         "src/rows_render.c",
         "src/rows_reply.c",
         "src/rows_show.c",
+        "src/rows_table.c",
+        "src/rows_write.c",
     ],
     headers = [
         "rows.h",
@@ -16,6 +21,7 @@ c_library(
     deps = [],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/fmt/jw:jw",
         "//lib/mod/call/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
@@ -61,6 +67,16 @@ c_test(name = "rows_flat_test", srcs = ["tests/rows_flat_test.c"], deps = [":row
 c_test(name = "rows_spaced_test", srcs = ["tests/rows_spaced_test.c"], deps = [":rows", ":kit"])
 
 c_test(name = "rows_masked_test", srcs = ["tests/rows_masked_test.c"], deps = [":rows", ":kit", ":masked_tables"])
+
+c_test(name = "rows_collect_test", srcs = ["tests/rows_collect_test.c"], deps = [":rows", ":kit"])
+
+c_test(name = "rows_columns_test", srcs = ["tests/rows_columns_test.c"], deps = [":rows"])
+
+c_test(name = "rows_data_test", srcs = ["tests/rows_data_test.c"], deps = [":rows"])
+
+c_test(name = "rows_closed_test", srcs = ["tests/rows_closed_test.c"], deps = [":rows"])
+
+c_fuzz(name = "rows_data_fuzz", srcs = ["tests/rows_data_fuzz.c"], deps = [":rows", "//lib/fmt/jdom:jdom"])
 
 c_fuzz(name = "rows_render_fuzz", srcs = ["tests/rows_render_fuzz.c"], deps = [":rows"])
 
