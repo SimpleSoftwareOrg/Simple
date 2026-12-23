@@ -435,7 +435,33 @@ static void t_every_card_beside_a_working_run_leaves_room(ctest_t *test) {
     }
 }
 
+static bool is_bound_well(core_str_t json, const char *mark, const char *text_key, const char *number_key) {
+    core_str_t start = core_str_from_cstr(mark);
+    for (size_t place = core_str_find(json, start); place != CORE_NPOS; place = core_str_find(json, start)) {
+        json = (core_str_t){json.ptr + place + start.len, json.len - place - start.len};
+        bool whole = core_str_starts_with(json, core_str_from_cstr("/"));
+        bool number = number_key != NULL && core_str_starts_with(json, core_str_from_cstr(number_key));
+        if (!whole && !number && !core_str_starts_with(json, core_str_from_cstr(text_key))) return false;
+    }
+    return true;
+}
+
+static void t_a_row_says_only_what_is_counted(ctest_t *test) {
+    size_t said = 0;
+    (void)open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
+    CHECK(test, draw());
+    for (size_t index = 0; index < surface.prop_count; index++) {
+        const a2ui_view_prop_t *prop = &surface.mem.props[index];
+        if (!is_said(prop->key)) continue;
+        CHECK(test, is_bound_well(prop->json, "\"@path\":\"", "t\"", NULL));
+        CHECK(test, is_bound_well(prop->json, "${", "t}", "id}"));
+        if (core_str_find(prop->json, core_str_from_cstr("{\"@path\":\"t\"}")) != CORE_NPOS) said++;
+    }
+    CHECK(test, said > 0u);
+}
+
 CTEST_SUITE("run_room",
+            {"a_row_says_only_what_is_counted", t_a_row_says_only_what_is_counted},
             {"a_patch_page_leaves_room_for_its_rows", t_a_patch_page_leaves_room_for_its_rows},
             {"every_answer_leaves_that_room", t_every_answer_leaves_that_room},
             {"every_end_of_a_run_leaves_that_room", t_every_end_of_a_run_leaves_that_room},
