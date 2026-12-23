@@ -150,6 +150,7 @@ void posting_content_book_on_wdr(void *raw, const ev_head *head, const editorial
         return;
     }
     mark_post_inactive(state, event->post_id, event->revision, EDITORIAL_POST_WITHDRAWN_STATE);
+    posting_book_note_withdrawn(state->pubs, &(posting_book_send){.post_id = event->post_id, .revision = event->revision}, event->reason);
     slot = posting_book_find_revision(state->posts, event->post_id, event->revision);
     if (event->reason != EDITORIAL_WITHDRAW_PERSON || slot == PC_NO_SLOT) return;
     posting_book_end_live(&state->posts[slot], stays_online(state, state->posts[slot].channel));

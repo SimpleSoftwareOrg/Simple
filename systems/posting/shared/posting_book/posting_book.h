@@ -93,7 +93,8 @@ typedef struct posting_book_sent {
     uint8_t opening_bytes;
     uint8_t known;
     uint8_t seen;
-    uint8_t reserved[5];
+    uint8_t withdrawn_for;
+    uint8_t reserved[4];
     posting_route_ids place;
 } posting_book_sent;
 
@@ -186,6 +187,7 @@ void posting_book_set_number(posting_book_pub *pub, const void *number, uint16_t
 void posting_book_start_post(posting_book_post *post, const posting_book_new_post *draft);
 bool posting_book_start_pub(posting_book_pub *pub, const posting_book_new_pub *send);
 void posting_book_note_again(posting_book_post *posts, const posting_book_pub *pub);
+void posting_book_note_withdrawn(posting_book_pub *pubs, const posting_book_send *send, uint8_t reason);
 void posting_book_end_live(posting_book_post *post, bool stays_online);
 void posting_book_take_offline(posting_book_post *posts, const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES],
                                uint32_t revision);

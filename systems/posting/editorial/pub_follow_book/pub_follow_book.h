@@ -46,7 +46,9 @@ typedef struct pub_follow_action {
     int64_t changed_us;
     uint16_t remote_id_bytes;
     uint8_t asked_again;
-    uint8_t reserved[5];
+    uint8_t withdrawn_for;
+    uint8_t wanted_again;
+    uint8_t reserved[3];
 } pub_follow_action;
 
 typedef struct pub_follow_mark {
@@ -72,7 +74,9 @@ typedef struct pub_follow_next {
     core_str_t own;
     core_str_t beside;
     uint8_t is_moved;
-    uint8_t reserved[7];
+    uint8_t is_withdrawn;
+    uint8_t withdrawn_for;
+    uint8_t reserved[5];
 } pub_follow_next;
 
 _Static_assert(sizeof(pub_follow_action) == PUB_FOLLOW_ACTION_BYTES, "an action is 216 bytes");
@@ -102,6 +106,10 @@ uint32_t pub_follow_find_action_old(const pub_follow_state *state, const uint8_t
 uint32_t pub_follow_find_mark(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                               uint8_t channel);
 bool pub_follow_left_to_person(const pub_follow_action *action);
+bool pub_follow_is_withdrawn(const pub_follow_action *action);
+bool pub_follow_withdrawal_stands(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+uint8_t pub_follow_withdrawn_for(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+int64_t pub_follow_wanted_since_us(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 const pub_follow_action *pub_follow_open_deletion(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 
 #endif

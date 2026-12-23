@@ -21,6 +21,12 @@ enum {
     POSTS_STATE_BYTES = 19077192
 };
 
+typedef enum posts_wish {
+    POSTS_WISH_NONE = 0,
+    POSTS_WISH_SAME = 1,
+    POSTS_WISH_NEWER = 2
+} posts_wish;
+
 typedef struct posts_entry {
     int64_t event_start_utc;
     int64_t due_utc;
@@ -48,7 +54,8 @@ typedef struct posts_entry {
     uint8_t hash_version;
     char lang[EDITORIAL_LANG_BYTES];
     uint8_t is_live;
-    uint8_t reserved[5];
+    uint8_t reserved;
+    uint32_t wanted_revision;
     uint8_t post_id[EDITORIAL_ID_BYTES];
     uint8_t event_id[EDITORIAL_ID_BYTES];
     uint8_t source_hash[EDITORIAL_HASH_BYTES];
@@ -103,6 +110,7 @@ bool posts_post_content_hash(const posts_state *state, const uint8_t post_id[EDI
 posting_pictures_why posts_pictures_check(const posts_state *state, const editorial_post_images_set *event, ev_bytes tail);
 
 const posts_entry *posts_find(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+posts_wish posts_wish_beside(const posts_entry *entry, uint32_t online_revision);
 core_str_t posts_text_of(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 core_str_t posts_note_of(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 size_t posts_for_event(const posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES], const posts_entry **out,

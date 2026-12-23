@@ -163,21 +163,26 @@ static core_str_t pub_follow_live_remote(const ev_view *view, const editorial_pu
     return (core_str_t){(const char *)tail, event->remote_id_bytes};
 }
 
-void pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *event, const posts_entry *post, ev_out *out) {
+void pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *event, const editorial_post_withdrawn *withdrawn, ev_out *out) {
     const pub_follow_state *follow = pub_follow_read_follow(view);
     const pub_follow_action *before = pub_follow_action_before(follow, event);
     pub_follow_message message = {.record = publications_by_id(pub_follow_read_publications(view), event->pub_id)};
-    editorial_post_withdrawn withdrawn = {.revision = post->revision, .reason = post->reason, .actor = post->actor};
     if (message.record == NULL || follow == NULL) return;
     if (message.record->channel != event->channel || message.record->state == EDITORIAL_PUB_LIVE_STATE) return;
-    memcpy(withdrawn.post_id, post->post_id, EDITORIAL_ID_BYTES);
     message.remote = pub_follow_live_remote(view, event);
     message.is_typed = publications_typed_by(pub_follow_read_publications(view), message.record, event->actor, message.remote);
     if (pub_follow_left_to_person(before)) {
-        pub_follow_emit_withdraw_alert(view, out, message.record, pub_follow_withdraw_alert_reason(&withdrawn));
+        pub_follow_emit_withdraw_alert(view, out, message.record, pub_follow_withdraw_alert_reason(withdrawn));
     } else if (!pub_follow_deletion_holds(before)) {
-        pub_follow_take_down(view, out, &withdrawn, &message);
+        pub_follow_take_down(view, out, withdrawn, &message);
     }
+}
+
+bool pub_follow_stays_withdrawn(const ev_view *view, const editorial_pub_live *event, const publications_record *record, ev_out *out) {
+    const pub_follow_action *before = pub_follow_action_before(pub_follow_read_follow(view), event);
+    if (!pub_follow_is_withdrawn(before)) return false;
+    pub_follow_emit_withdraw_alert(view, out, record, before->withdrawn_for);
+    return true;
 }
 
 static bool pub_follow_close_replaced(const ev_view *view, const editorial_pub_live *event, ev_out *out) {
