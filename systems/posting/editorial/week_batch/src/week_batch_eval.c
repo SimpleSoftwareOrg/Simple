@@ -222,6 +222,30 @@ static bool pick_ready_group(week_batch_eval *eval, week_batch_group *chosen, in
     return chosen->has_any != 0u;
 }
 
+static const posts_entry *approved_next(const week_batch_eval *eval, const week_batch_group *group, uint64_t after_seq) {
+    uint32_t count = eval->scan.posts->count > POSTS_CAP ? POSTS_CAP : eval->scan.posts->count;
+    const posts_entry *next = NULL;
+    for (uint32_t index = 0u; index < count; index++) {
+        const posts_entry *entry = &eval->scan.posts->entries[index];
+        if (entry->state != EDITORIAL_POST_APPROVED_STATE || entry->updated_us != eval->now_us || entry->updated_seq <= after_seq) {
+            continue;
+        }
+        if (week_batch_in_group(&eval->scan, group, entry) && (next == NULL || entry->updated_seq < next->updated_seq)) {
+            next = entry;
+        }
+    }
+    return next;
+}
+
+static void book_approved_together(const week_batch_eval *eval, const week_batch_group *group, week_batch_plan *plan) {
+    const posts_entry *entry = approved_next(eval, group, 0u);
+    while (entry != NULL) {
+        int64_t due_utc = 0;
+        (void)week_batch_plan_due(plan, entry, &due_utc);
+        entry = approved_next(eval, group, entry->updated_seq);
+    }
+}
+
 static void plan_late_approval(week_batch_eval *eval) {
     const week_batch_override *override = eval->scan.override;
     week_batch_plan plan = {.scan = &eval->scan, .room = eval->room, .now_utc = eval->now_utc};
@@ -237,6 +261,7 @@ static void plan_late_approval(week_batch_eval *eval) {
         return;
     }
     week_batch_plan_open(&plan, &group);
+    book_approved_together(eval, &group, &plan);
     if (week_batch_plan_due(&plan, entry, &due_utc)) {
         (void)emit_planned(eval, entry, due_utc);
     }

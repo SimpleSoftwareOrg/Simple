@@ -81,6 +81,8 @@ planned. `week_batch_state` is 16,400 bytes
 - `src/week_batch_eval.c` — release decision, scheduling, release event, wake arming.
 - `src/week_batch_plan.c` — the due second of one post: deadline, cadence, next free time, daily limit.
 - `src/week_batch_outlook.c` — the same plan as an answer for a person.
+- Late approvals of one step: when a post is approved after its week has left, the posts approved before it in the same step keep their times,
+  in the order of their approvals. Their plans are not in the state yet, so `src/week_batch_eval.c` counts them first.
 - `src/week_batch_turns.c` — the times of several posts approved in one call.
 - `src/week_batch_on.c` — handlers for post, rule, and clock events.
 - `src/week_batch_glue.c` — selector, fold thunks, reads, module descriptor.
