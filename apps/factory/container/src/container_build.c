@@ -34,6 +34,7 @@ static const char flag_name[] = "--name=";
 static const char flag_env_file[] = "--env-file=";
 static const char flag_volume[] = "--volume=";
 static const char flag_memory[] = "--memory=";
+static const char flag_swap[] = "--memory-swap=";
 static const char flag_cpus[] = "--cpus=";
 static const char flag_pids[] = "--pids-limit=";
 static const char mark_none[] = "";
@@ -184,6 +185,8 @@ static void add_options(container_writer *writer, const container_spec *spec, bo
     for (uint32_t index = 0; index < spec->mount_count; index++) add_mount(writer, &spec->mounts[index]);
     add_login_disk(writer, spec);
     add_number(writer, flag_memory, spec->memory_bytes);
+    add_number(writer, flag_swap, spec->memory_bytes);
+    add_fixed(writer, container_no_core, NULL);
     add_cpus(writer, spec->cpu_millis);
     add_number(writer, flag_pids, spec->pids);
 }
