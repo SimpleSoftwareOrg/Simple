@@ -21,6 +21,8 @@ enum {
 typedef enum posting_book_state {
     POSTING_BOOK_POST_DRAFT = 1,
     POSTING_BOOK_POST_STALE = 2,
+    POSTING_BOOK_POST_APPROVED = 3,
+    POSTING_BOOK_POST_SCHEDULED = 4,
     POSTING_BOOK_POST_REJECTED = 5,
     POSTING_BOOK_POST_WITHDRAWN = 6,
     POSTING_BOOK_PUB_DUE = 1,
@@ -112,6 +114,7 @@ bool posting_book_is_unclear(const posting_book_pub *pub, bool with_answer);
 const uint8_t *posting_book_other_send(const posting_book_pub *pubs, const posting_book_send *send);
 const posting_book_pub *posting_book_online(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 const uint8_t *posting_book_without_number(const posting_book_pub *pubs, const posting_book_post *post);
+const posting_book_pub *posting_book_message_of(const posting_book_pub *pubs, const posting_book_pub *pub);
 bool posting_book_place_held(const posting_book_post *post, const posting_book_pub *pub);
 void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 void posting_book_note_live(posting_book_post *posts, const posting_book_pub *pub);

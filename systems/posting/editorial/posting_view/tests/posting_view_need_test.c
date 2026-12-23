@@ -306,8 +306,9 @@ static void t_view_need_a_post_gone_or_taken_down_names_the_way_back(ctest_t *te
     CHECK(test, need_says(test, NEED_SHOW, 1u, "\ndo: open the channel and look; only if the post is really gone: withdraw it, call edit"));
     CHECK(test, need_says(test, POSTING_TOOL_ALERTS, 0u, " action=show post_id=10000000000000000000000000000001 do=open the channel"));
     need_alert(1u, POSTING_ALERT_REJECTED_AFTER);
-    CHECK(test, need_says(test, NEED_SHOW, 1u, "\ndo: withdraw it, call edit, approve it and schedule it again"));
-    CHECK(test, need_says(test, POSTING_TOOL_WHERE, 1u, " needs=the channel took it down after it was online do=withdraw it"));
+    CHECK(test, need_says(test, NEED_SHOW, 1u, "\ndo: open the channel and look whether it is still online; then withdraw it, call edit"));
+    CHECK(test, need_says(test, POSTING_TOOL_WHERE, 1u, " needs=the channel has rejected it and does not say whether an older "
+                                                    "version is online do=open the channel"));
 }
 
 CTEST_SUITE("posting_view_need",

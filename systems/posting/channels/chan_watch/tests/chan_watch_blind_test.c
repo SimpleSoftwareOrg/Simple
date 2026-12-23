@@ -96,8 +96,11 @@ static void t_blind_starts_again_after_any_answer(ctest_t *test) {
 }
 
 static void t_blind_is_not_said_for_answers_that_are_not_sure(ctest_t *test) {
+    blind_day seen = {.outcome = OUTCALL_OUTCOME_OK, .verdict = CHANNELS_CHECK_PRESENT};
     blind_day day = {.outcome = OUTCALL_OUTCOME_OK, .verdict = CHANNELS_CHECK_UNSURE};
     blind_open(test, 1);
+    blind_pass(test, &seen, 1800);
+    CHECK_EQ_U64(test, seen.looks, 1);
     blind_pass(test, &day, 3 * BLIND_DAY_S);
     CHECK_EQ_U64(test, day.alerts, 0);
     CHECK(test, day.looks > CHAN_WATCH_BLIND_LOOKS);

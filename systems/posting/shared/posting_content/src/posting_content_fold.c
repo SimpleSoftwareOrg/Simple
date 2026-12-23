@@ -13,6 +13,8 @@ _Static_assert(POSTING_BOOK_TEXT_MAX == EDITORIAL_TEXT_MAX, "a row holds the lon
 _Static_assert(POSTING_BOOK_REMOTE_ID_MAX == EDITORIAL_REMOTE_ID_MAX, "a row holds the longest number");
 _Static_assert(POSTING_BOOK_POST_DRAFT == EDITORIAL_POST_DRAFT, "the book knows a draft");
 _Static_assert(POSTING_BOOK_POST_STALE == EDITORIAL_POST_STALE_STATE, "the book knows a stale post");
+_Static_assert(POSTING_BOOK_POST_APPROVED == EDITORIAL_POST_APPROVED_STATE, "the book knows an approved post");
+_Static_assert(POSTING_BOOK_POST_SCHEDULED == EDITORIAL_POST_SCHEDULED_STATE, "the book knows a scheduled post");
 _Static_assert(POSTING_BOOK_POST_REJECTED == EDITORIAL_POST_REJECTED_STATE, "the book knows a rejected post");
 _Static_assert(POSTING_BOOK_POST_WITHDRAWN == EDITORIAL_POST_WITHDRAWN_STATE, "the book knows a withdrawn post");
 _Static_assert(POSTING_BOOK_PUB_DUE == EDITORIAL_PUB_DUE_STATE, "the book knows a planned send");

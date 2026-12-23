@@ -173,6 +173,7 @@ static void append_waiting_head(posting_view_buf *buf, const posting_view_ctx *c
     posting_view_buf_u64(buf, total);
     posting_view_buf_raw(buf, "\n", 1u);
     answer_words_drafts_soon(buf, posting_view_drafts_soon(ctx));
+    posting_view_put_unseen(buf, &ctx->facts);
 }
 
 void posting_view_render_waiting(const posting_view_ctx *ctx) {

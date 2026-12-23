@@ -67,7 +67,7 @@ static void marks_plan(ctest_t *test) {
 }
 
 static void marks_run_late(ctest_t *test) {
-    CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, 6100), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, 6100u - approval_kit_bench()->tick_at_s), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_tick_channels(approval_kit_bench(), 1), EVSTEP_DONE);
 }
 

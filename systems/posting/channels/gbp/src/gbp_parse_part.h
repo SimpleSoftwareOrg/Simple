@@ -91,6 +91,7 @@ bool gbp_json_read_text(jpull_t *parser, const gbp_text_slot *slot, gbp_post_fie
 bool gbp_json_read_event(jpull_t *parser, gbp_post_fields *post);
 bool gbp_json_u32(core_str_t text, uint32_t *out);
 
+uint8_t gbp_state_verdict(const gbp_post_fields *post, const gbp_parse_input *input);
 uint8_t gbp_check_list(gbp_parse_work *work, const gbp_parse_input *input, gbp_post_fields *matched);
 
 bool gbp_pack_remote_id(core_str_t full_name, channels_done_arg *done);

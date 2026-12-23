@@ -93,9 +93,10 @@ void chan_watch_book_on_alert(chan_watch_book *book, const ev_head *head, const 
     (void)head;
     if (!chan_watch_valid_channel(event->channel)) return;
     if (event->reason == CHANNELS_ALERT_LOOK_FAILED) tell_blind(book, event->channel);
-    if (event->reason != CHANNELS_ALERT_POST_GONE && event->reason != CHANNELS_ALERT_REJECTED_AFTER) return;
     index = chan_watch_find_item(book, event->pub_id);
     if (index == CHAN_WATCH_CAP) return;
+    if (event->reason == CHANNELS_ALERT_NOT_SEEN) book->items[index].unseen_told = 1;
+    if (event->reason != CHANNELS_ALERT_POST_GONE && event->reason != CHANNELS_ALERT_REJECTED_AFTER) return;
     book->items[index].alert_sent = 1;
 }
 

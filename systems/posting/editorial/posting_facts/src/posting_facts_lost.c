@@ -119,6 +119,15 @@ static bool is_refused_change(const posting_alert_record *record) {
     return record->kind == POSTING_ALERT_PUB_ATTENTION && record->reason == POSTING_ALERT_REASON_CHANGE_REFUSED;
 }
 
+static void put_looks(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    if (record->kind != POSTING_ALERT_PUB_WAIT || record->total == 0u) return;
+    posting_view_buf_cstr(buf, "; Simple looked ");
+    posting_view_buf_u64(buf, record->total);
+    posting_view_buf_cstr(buf, record->total == 1u ? " time" : " times");
+    (void)posting_names_append_time(buf, facts, posting_view_utc(record->last_us), ", last at ");
+    posting_view_buf_cstr(buf, ", and could not settle it");
+}
+
 void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     if (record->kind == POSTING_ALERT_APPROVAL_LOST) put_why(buf, facts, record);
     else if (record->kind == POSTING_ALERT_POST_FAILED) put_failed(buf, facts, record);
@@ -127,6 +136,7 @@ void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_fac
     else if (live_words_covers(record->kind, record->reason) && record->reason == POSTING_ALERT_REASON_EVENT) put_event_changed(buf, facts, record);
     else posting_alerts_put_reason(buf, record);
     if (halted_deletion(facts, record)) posting_view_buf_cstr(buf, "; the message of this post is still online, its deletion waits");
+    put_looks(buf, facts, record);
 }
 
 static bool put_picture_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {

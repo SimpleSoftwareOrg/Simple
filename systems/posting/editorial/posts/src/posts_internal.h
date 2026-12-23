@@ -7,6 +7,7 @@
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/posts_book/posts_book_fold.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
@@ -18,30 +19,6 @@ typedef struct posts_scratch {
     posting_content_approval approval;
 } posts_scratch;
 
-typedef struct posts_slot {
-    size_t index;
-    bool found;
-} posts_slot;
-
-typedef struct posts_cursor {
-    int64_t created_us;
-    uint64_t created_seq;
-    size_t slot;
-    bool active;
-} posts_cursor;
-
-bool posts_cut_blocks_entry(const posts_entry *entry, const posts_cut_check *check);
-bool posts_entry_hash_legacy(const posts_state *state, size_t slot, uint8_t out[EDITORIAL_HASH_BYTES]);
-void posts_resolve_image_urls(const posts_state *state, const posts_entry *entry,
-                              core_str_t urls[EDITORIAL_IMAGES_MAX]);
-size_t posts_find_event_images(const posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]);
-void posts_refresh_event_hashes(posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]);
-posting_event_fact posts_event_fact(const ev_head *head, const uint8_t event_id[EDITORIAL_ID_BYTES],
-                                    posting_event_fact_kind kind);
-posts_event_images *posts_row_for_event(posts_state *state, const posting_event_fact *fact);
-uint32_t posts_known_end(int64_t end_utc);
-void posts_clear_row(posts_state *state, posts_event_images *row);
-bool posts_is_old_news(const posts_state *state, const posting_event_fact *fact);
 bool posts_fold_calendar(posts_state *state, const ev_head *head, const unsigned char *payload);
 void posts_posts_on_event_set(posts_state *state, const ev_head *head, const calendar_event_set *event);
 void posts_posts_on_event_removed(posts_state *state, const ev_head *head, const calendar_drop_event *event);
@@ -53,15 +30,6 @@ bool posts_fold_post_images(posts_state *state, const ev_head *head, const unsig
 void posts_posts_on_post_images(posts_state *state, const ev_head *head, const editorial_post_images_set *event,
                                 ev_bytes tail);
 void posts_posts_on_pub_live(posts_state *state, const ev_head *head, const editorial_pub_live *event, ev_bytes tail);
-
-posts_slot posts_find_slot(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-posts_slot posts_find_free(const posts_state *state);
-bool posts_entry_hash(const posts_state *state, size_t slot, uint8_t out[EDITORIAL_HASH_BYTES]);
-bool posts_entry_hash_for(const posts_state *state, size_t slot, uint8_t version,
-                          uint8_t out[EDITORIAL_HASH_BYTES]);
-bool posts_approval_intact(const posts_state *state, size_t slot);
-bool posts_after_cursor(const posts_entry *entry, size_t slot, const posts_cursor *cursor);
-bool posts_before_entry(const posts_entry *left, size_t left_slot, const posts_entry *right, size_t right_slot);
 
 void posts_posts_on_post_drafted(posts_state *state, const ev_head *head, const editorial_post_drafted *event,
                                  ev_bytes tail);

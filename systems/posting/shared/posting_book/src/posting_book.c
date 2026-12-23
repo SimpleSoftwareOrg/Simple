@@ -86,22 +86,40 @@ uint32_t posting_book_place_pub(const posting_book_pub *pubs, const uint8_t pub_
     return place != BOOK_NONE ? place : oldest_pub(pubs, false);
 }
 
+typedef struct book_marks {
+    uint8_t older_live;
+    uint8_t earlier_why;
+    uint8_t live_picture;
+    uint8_t sent_again;
+    uint8_t button_known;
+} book_marks;
+
+static book_marks book_marks_of(const posting_book_post *post) {
+    return (book_marks){.older_live = post->older_live != 0 ? post->older_live : post->is_live,
+                        .earlier_why = post->earlier_why,
+                        .live_picture = post->live_picture,
+                        .sent_again = post->sent_again,
+                        .button_known = post->button_known};
+}
+
+static void book_put_marks(posting_book_post *post, const book_marks *marks) {
+    post->older_live = marks->older_live;
+    post->earlier_why = marks->earlier_why;
+    post->live_picture = marks->live_picture;
+    post->sent_again = marks->sent_again;
+    post->button_known = marks->button_known;
+}
+
 void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {
     posting_content_button approved = post->approved_button;
-    uint8_t known = post->button_known;
-    uint8_t earlier_why = post->earlier_why;
     posting_route_setup setup = post->setup;
     uint64_t place_order = post->place_order;
-    uint8_t older_live = post->older_live != 0 ? post->older_live : post->is_live;
-    uint8_t live_picture = post->live_picture;
+    book_marks marks = book_marks_of(post);
     bool same = post->used != 0 && memcmp(post->post_id, post_id, POSTING_BOOK_ID_BYTES) == 0;
     memset(post, 0, sizeof *post);
     if (!same) return;
-    post->older_live = older_live;
-    post->earlier_why = earlier_why;
-    post->live_picture = live_picture;
+    book_put_marks(post, &marks);
     post->approved_button = approved;
-    post->button_known = known;
     post->setup = setup;
     post->place_order = place_order;
 }
@@ -144,6 +162,18 @@ const uint8_t *posting_book_without_number(const posting_book_pub *pubs, const p
     online = posting_book_online(pubs, post->post_id);
     if (online == NULL || online->mode != POSTING_BOOK_MODE_API || online->remote_id_bytes != 0) return NULL;
     return online->pub_id;
+}
+
+const posting_book_pub *posting_book_message_of(const posting_book_pub *pubs, const posting_book_pub *pub) {
+    const posting_book_pub *best = NULL;
+    if (pub->remote_id_bytes > 0) return pub;
+    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
+        const posting_book_pub *other = &pubs[slot];
+        if (other->used == 0 || other->remote_id_bytes == 0 || other->channel != pub->channel) continue;
+        if (!same_id(other->post_id, pub->post_id) || (best != NULL && other->order <= best->order)) continue;
+        best = other;
+    }
+    return best;
 }
 
 bool posting_book_place_held(const posting_book_post *post, const posting_book_pub *pub) {

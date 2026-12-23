@@ -109,13 +109,18 @@ static bool parse_positive_msg_id(core_str_t slice, uint64_t *message_id) {
     return true;
 }
 
+static bool names_one_chat(core_str_t stored, core_str_t chat_id) {
+    if (stored.len == 0 || chat_id.len == 0) return false;
+    if ((stored.ptr[0] == '@') != (chat_id.ptr[0] == '@')) return telegram_request_chat_id_valid(stored);
+    return stored.len == chat_id.len && memcmp(stored.ptr, chat_id.ptr, stored.len) == 0;
+}
+
 bool telegram_request_message_id_text(core_str_t raw, core_str_t chat_id, uint64_t *message_id) {
     size_t sep;
     if (message_id == NULL || raw.ptr == NULL || raw.len == 0) return false;
     sep = last_colon(raw);
     if (sep < raw.len) {
-        core_str_t prefix = {raw.ptr, sep};
-        if (prefix.len != chat_id.len || memcmp(prefix.ptr, chat_id.ptr, prefix.len) != 0) return false;
+        if (!names_one_chat((core_str_t){raw.ptr, sep}, chat_id)) return false;
         raw = (core_str_t){raw.ptr + sep + 1u, raw.len - sep - 1u};
     }
     return parse_positive_msg_id(raw, message_id);

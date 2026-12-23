@@ -224,11 +224,45 @@ static void chan_watch_audit_t_post_withdrawn_removes_matching_unwatched(ctest_t
     CHECK_EQ_U64(test, chan_watch_of_pub(chan_watch_bench_book(), pub_id).state, CHAN_WATCH_STATE_NONE);
 }
 
+static uint8_t chan_watch_audit_state_after(ctest_t *test, uint32_t due_revision, uint32_t withdrawn_revision, uint8_t outcome_class) {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    editorial_post_withdrawn event = chan_watch_audit_make_withdrawn(2401, withdrawn_revision);
+    chan_watch_bench_make_id(pub_id, 240);
+    CHECK(test, chan_watch_bench_open());
+    CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, outcome_class));
+    CHECK(test, chan_watch_bench_pub_due(240, 2401, due_revision, 3));
+    CHECK(test, chan_watch_audit_fold_withdrawn(&event));
+    CHECK(test, chan_watch_bench_pub_live(240, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "x240"));
+    return chan_watch_of_pub(chan_watch_bench_book(), pub_id).state;
+}
+
+static void chan_watch_audit_t_post_withdrawn_before_it_is_live_is_not_watched(ctest_t *test) {
+    chan_watch_unwatched_entry list[4];
+    CHECK_EQ_U64(test, chan_watch_audit_state_after(test, 1, 1, EDITORIAL_CLASS_LISTING), CHAN_WATCH_STATE_NONE);
+    CHECK_EQ_U64(test, chan_watch_audit_state_after(test, 1, 2, EDITORIAL_CLASS_LISTING), CHAN_WATCH_STATE_NONE);
+    CHECK_EQ_U64(test, chan_watch_audit_state_after(test, 1, 0, EDITORIAL_CLASS_LISTING), CHAN_WATCH_STATE_NONE);
+    CHECK_EQ_U64(test, chan_watch_audit_state_after(test, 2, 1, EDITORIAL_CLASS_LISTING), CHAN_WATCH_STATE_WAITING);
+    (void)chan_watch_audit_state_after(test, 1, 1, EDITORIAL_CLASS_RECORD_ONLY);
+    CHECK_EQ_U64(test, chan_watch_unwatched_list(chan_watch_bench_book(), 3, list, 4), 0);
+}
+
+static void chan_watch_audit_t_a_new_revision_after_a_withdrawal_is_watched(ctest_t *test) {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    CHECK_EQ_U64(test, chan_watch_audit_state_after(test, 1, 1, EDITORIAL_CLASS_LISTING), CHAN_WATCH_STATE_NONE);
+    CHECK(test, chan_watch_bench_pub_due(241, 2401, 2, 3));
+    CHECK(test, chan_watch_bench_pub_live(241, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "x241"));
+    chan_watch_bench_make_id(pub_id, 241);
+    CHECK_EQ_U64(test, chan_watch_of_pub(chan_watch_bench_book(), pub_id).state, CHAN_WATCH_STATE_WAITING);
+}
+
 CTEST_SUITE("chan_watch_audit_live",
+            {"post_withdrawn_before_it_is_live_is_not_watched",
+             chan_watch_audit_t_post_withdrawn_before_it_is_live_is_not_watched},
+            {"a_new_revision_after_a_withdrawal_is_watched",
+             chan_watch_audit_t_a_new_revision_after_a_withdrawal_is_watched},
             {"pub_live_channel_zero_refused", chan_watch_audit_t_pub_live_channel_zero_refused},
             {"pub_live_channel_17_refused", chan_watch_audit_t_pub_live_channel_17_refused},
-            {"pub_live_zero_remote_id_ignores_tail",
-             chan_watch_audit_t_pub_live_zero_remote_id_ignores_tail},
+            {"pub_live_zero_remote_id_ignores_tail", chan_watch_audit_t_pub_live_zero_remote_id_ignores_tail},
             {"pub_live_remote_id_over_128_ignored",
              chan_watch_audit_t_pub_live_remote_id_over_128_ignored},
             {"pub_live_url_over_512_ignored", chan_watch_audit_t_pub_live_url_over_512_ignored},

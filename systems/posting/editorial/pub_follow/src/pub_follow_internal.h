@@ -80,6 +80,9 @@ void pub_follow_tell_late(const ev_view *view, const ev_head *head, const editor
 void pub_follow_on_pub_live(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out);
 void pub_follow_on_chan_ended(const ev_view *view, const ev_head *head, const channels_ended *event, ev_out *out);
 void pub_follow_offer_again(const ev_view *view, uint8_t channel, ev_out *out);
+bool pub_follow_place_holds(const ev_view *view, const pub_follow_action *action);
+bool pub_follow_ends_deletion(uint8_t reason);
+bool pub_follow_is_settled(const pub_follow_action *action);
 bool pub_follow_left_to_person(const pub_follow_action *action);
 void pub_follow_give_up_change(ev_out *out, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel, const char *words);
 

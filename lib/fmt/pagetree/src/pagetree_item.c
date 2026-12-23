@@ -14,6 +14,7 @@ enum {
     ITEM_TEXT = 1u << 8,
     ITEM_HOST = 1u << 9,
     ITEM_TO = 1u << 10,
+    ITEM_HIT = 1u << 11,
     ITEM_REQUIRED = ITEM_ROLE | ITEM_NAME | ITEM_BOX
 };
 
@@ -144,6 +145,30 @@ static bool pagetree_item_flag_key(core_str_t key, uint32_t *seen_bit, uint32_t 
     return false;
 }
 
+static bool pagetree_parse_item_hit(pagetree_json_cursor *cursor, const pagetree_doc *doc, pagetree_item *item) {
+    bool hit = false;
+    if (!doc->has_at || !pagetree_read_bool(cursor, &hit) || !hit) {
+        cursor->error = PAGETREE_E_BAD_HIT;
+        return false;
+    }
+    item->hit = true;
+    return true;
+}
+
+static bool pagetree_item_mark_member(pagetree_json_cursor *cursor, pagetree_item_ctx *ctx, pagetree_item *item) {
+    core_str_t key = cursor->token.text;
+    if (pagetree_key_equals(key, "hit")) {
+        return pagetree_mark_seen(cursor, &ctx->seen, ITEM_HIT) && pagetree_parse_item_hit(cursor, ctx->doc, item);
+    }
+    uint32_t seen_bit = 0u;
+    uint32_t flag_bit = 0u;
+    if (pagetree_item_flag_key(key, &seen_bit, &flag_bit)) {
+        return pagetree_mark_seen(cursor, &ctx->seen, seen_bit) && pagetree_parse_flag_member(cursor, item, flag_bit);
+    }
+    cursor->error = PAGETREE_E_UNKNOWN_MEMBER;
+    return false;
+}
+
 static bool pagetree_item_opt_member(pagetree_json_cursor *cursor, pagetree_item_ctx *ctx) {
     core_str_t key = cursor->token.text;
     pagetree_item *item = &ctx->doc->items[ctx->doc->item_count];
@@ -156,13 +181,7 @@ static bool pagetree_item_opt_member(pagetree_json_cursor *cursor, pagetree_item
     if (pagetree_key_equals(key, "to")) {
         return pagetree_mark_seen(cursor, &ctx->seen, ITEM_TO) && pagetree_parse_item_to(cursor, ctx->doc, item);
     }
-    uint32_t seen_bit = 0u;
-    uint32_t flag_bit = 0u;
-    if (pagetree_item_flag_key(key, &seen_bit, &flag_bit)) {
-        return pagetree_mark_seen(cursor, &ctx->seen, seen_bit) && pagetree_parse_flag_member(cursor, item, flag_bit);
-    }
-    cursor->error = PAGETREE_E_UNKNOWN_MEMBER;
-    return false;
+    return pagetree_item_mark_member(cursor, ctx, item);
 }
 
 static bool pagetree_item_member(pagetree_json_cursor *cursor, pagetree_item_ctx *ctx) {

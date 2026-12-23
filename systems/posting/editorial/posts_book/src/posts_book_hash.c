@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/posting/editorial/posts/src/posts_internal.h"
+#include "systems/posting/editorial/posts_book/src/posts_book_internal.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
 static void fill_entry_content_ref(const posts_state *state, size_t slot, const core_str_t *urls,

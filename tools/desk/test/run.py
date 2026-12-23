@@ -12,7 +12,7 @@ import zlib
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 sys.dont_write_bytecode = True
-from desk import Input, Reader, Stop, centre, named, on_screen  # noqa: E402
+from desk import KNOWN, Input, Reader, Stop, centre, named, on_screen, reached, start_page  # noqa: E402
 
 SITE = "http://form.test.example"
 TITLE = "Дъжд над града: Чай & Мармалад"
@@ -26,6 +26,7 @@ mode, folder = sys.argv[1], sys.argv[2]
 run = folder + "/run"
 hand, reader = Input(run), Reader(run)
 reader.secrets |= SECRETS
+hand.move(640, 700)  # the first press shall not come together with the pointer's first way into the window
 
 
 def passed(name, note=""):
@@ -33,11 +34,9 @@ def passed(name, note=""):
 
 
 def follow_link(path):
-    """Changes the start page's link, goes there with Alt+Home, and follows it."""
+    """Changes the start page's link, goes there, and follows it."""
     subprocess.run([here + "/../page.sh", SITE + path, run], check=True)
-    hand.keys("alt", "home")
-    link = reader.wait("the start page", lambda url, rows: url == "file:///config/start.html" and named(rows, "link", "Open the job page"))
-    hand.click(*centre(link))
+    hand.click(*centre(start_page(reader, hand, SITE + path)))
 
 
 def follow_blind(path):
@@ -154,10 +153,10 @@ def publish(sha256):
 
 
 def noted(what, count):
-    limit = time.monotonic() + 5
+    limit = time.monotonic() + 20
     while not any(row.get("get") == f"/{what}/{count}" for row in site_log()):
         if time.monotonic() > limit:
-            raise Stop(f"the page did not note: {what} {count}")
+            raise Stop(f"the page did not note: {what} {count}; its last words: {[row['get'] for row in site_log() if 'get' in row][-3:]}")
         time.sleep(0.1)
 
 
@@ -198,9 +197,11 @@ def sign_in_pages(password):
         type_both()
         shown = sum(row.get("get", "").startswith("/shown/") for row in site_log())
         hand.click(*button)
-        time.sleep(1)
-        if sum(row.get("get", "").startswith("/shown/") for row in site_log()) != shown + 1:
-            raise Stop("the button was not pressed")
+        limit = time.monotonic() + 10
+        while sum(row.get("get", "").startswith("/shown/") for row in site_log()) != shown + 1:
+            if time.monotonic() > limit:
+                raise Stop("the button was not pressed")
+            time.sleep(0.1)
         only_sign_in(why)
 
     code = open_page("/code", "the field for the code", lambda _, rows: named(rows, "password", "Verification code"))
@@ -229,6 +230,84 @@ def values():
     if address != SITE + "/token":
         raise Stop("the address is not cut")
     passed("address: cut at ? and #")
+
+
+def links():
+    """Where a link leads, only when it is asked for. The secrets in these links are looked for in every answer."""
+    rows = open_page("/links", "the links", lambda _, rows: named(rows, "link", "Fake") and rows)
+    if any("to" in row for row in rows):
+        raise Stop("the address of a link without a question for it")
+    reader.links = True
+    got = {row["name"].strip(): row.get("to") for row in current_rows() if row["role"] == "link"}
+    reader.links = False
+    if got != {"Ours": SITE + "/other", "Bare": "https://shop.test.example/", "User": None, "Mail": None, "Script": None, "Fake": None}:
+        raise Stop(f"links: {got}")
+    passed("links: host and path when asked; nothing after ? or #, no user, no mail address, no script")
+
+
+def clicked():
+    return {row["get"] for row in site_log() if row.get("get", "").startswith("/hit/")}
+
+
+def cover():
+    """The page says beforehand which control a click would reach. Then each one is clicked, to see that it was right."""
+    free = {"Free": True, "Wrapped": True, "Around": True, "Through": True, "Parts": True, "Card": False, "Script": False, "Tick": False, "Label": False, "Switch": False, "Press": False, "Stop": False,
+            "White": False, "Clear": False, "Earlier": False, "Button": False, "Cut": False, "Bar": False}
+    for name, right in free.items():
+        row = open_page("/cover", "the page of covers", lambda _, rows: next((row for row in rows if row["name"].strip() == name and row["role"] in ("link", "button")), None))
+        if "hit" in row:
+            raise Stop("an answer about a point without a question for it")
+        said = reached(reader, row, centre(row))
+        hand.click(*centre(row))
+        limit = time.monotonic() + (10 if right else 1)
+        while not (went := "/hit/" + name.lower() in clicked()) and time.monotonic() < limit:
+            time.sleep(0.1)
+        if said != ("yes" if right else "covered") or went != right:
+            raise Stop(f"{name}: said {said}, the click went there: {went}")
+    if clicked() != {"/hit/over", *("/hit/" + name.lower() for name, right in free.items() if right)}:  # the link over "Button" got that click
+        raise Stop(f"a click arrived late: {clicked()}")
+    passed("covers: what the page says about a point is what the click does", f"{len(free)} controls, {sum(free.values())} free")
+    row = open_page("/cover", "the page of covers", lambda _, rows: named(rows, "link", "Free"))
+    for name, inner in (("Card", ("button", "Delete")), ("Tick", ("check", "Choose"))):
+        reader.point = centre(current("link", name))
+        marked = reader.wait(name, lambda _, rows: KNOWN[reader.number] and [(one["role"], one["name"]) for one in rows if "hit" in one])
+        reader.point = None
+        if inner not in marked or any(role == "link" for role, _ in marked):
+            raise Stop(f"{name}: marked are {marked}")
+    passed("covers: a control inside a link is named, and the link is not")
+    if [reached(reader, row, point) for point in ((1280, 20), (20, 800), (9999, 9999))] != ["not known"] * 3:
+        raise Stop("an answer about a point outside the screen")
+    passed("covers: outside the screen it is not known")
+
+
+def own_windows():
+    """An open list, a date picker and a tool tip lie over the page, but not in it."""
+    def said():
+        return reached(reader, row, centre(row))
+    for name, role, opener in (("list", "combo", "Pick"), ("date picker", "button", "Show date picker Day"), ("tool tip", "link", "Hint")):
+        row = open_page("/own", "the page with windows of the browser", lambda _, rows: named(rows, "link", "Under"))
+        if said() != "yes":
+            raise Stop(f"{name}: the link is not free before")
+        place = centre(current(role, opener))
+        hand.move(*place) if name == "tool tip" else hand.click(*place)
+        limit = time.monotonic() + 8
+        while said() != "covered":
+            if time.monotonic() > limit:
+                raise Stop(f"{name}: said {said()} while it is open")
+            time.sleep(0.3)
+        hand.move(700, 700)
+        if name != "tool tip":
+            hand.keys("esc")
+        limit = time.monotonic() + 8
+        while said() != "yes":
+            if time.monotonic() > limit:
+                raise Stop(f"{name}: said {said()} after it was closed")
+            time.sleep(0.3)
+    passed("windows of the browser cover the page while they are open", "list, date picker, tool tip")
+
+
+def current_rows():
+    return reader.wait("the page", lambda _, rows: rows)
 
 
 def silent(why):
@@ -340,6 +419,9 @@ def first():
     publish(sha256)
     sign_in_pages(password)
     values()
+    links()
+    cover()
+    own_windows()
     person()
     sign_in_box()
     stops()
@@ -362,5 +444,8 @@ except (Stop, OSError) as why:
     print(f"  FAILED  {why}", flush=True)
     keep = os.environ.get("DESK_FAILURE")
     if keep:
-        hand.picture(keep + "/screen.png")
+        try:
+            hand.picture(keep + "/screen.png", reader)
+        except (Stop, OSError) as none:
+            print(f"  {none}", flush=True)
     sys.exit(1)

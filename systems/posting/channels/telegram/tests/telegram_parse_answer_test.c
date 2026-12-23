@@ -5,18 +5,29 @@
 
 static unsigned char parse_scratch[TELEGRAM_PARSE_JSON_SCRATCH];
 
-static bool parse_body(uint16_t operation, uint16_t status, const char *json, telegram_parsed *parsed) {
-    outcall_answered event = tg_bench_make_answered(5u, status, 0u, 1u);
-    telegram_ref ref = tg_bench_ref("-1009998887776:42");
+typedef struct answer_ask {
+    const char *ref;
+    uint16_t operation;
+    uint16_t status;
+} answer_ask;
+
+static bool parse_asked(const answer_ask *ask, const char *json, telegram_parsed *parsed) {
+    outcall_answered event = tg_bench_make_answered(5u, ask->status, 0u, 1u);
+    telegram_ref ref = tg_bench_ref(ask->ref);
     telegram_parse_input input = {
         .event = &event,
         .call_ref = &ref,
         .scratch = parse_scratch,
         .scratch_cap = sizeof parse_scratch,
         .body = json != NULL ? core_str_from_cstr(json) : (core_str_t){NULL, 0},
-        .operation = operation,
+        .operation = ask->operation,
     };
     return telegram_parse_answer(&input, parsed);
+}
+
+static bool parse_body(uint16_t operation, uint16_t status, const char *json, telegram_parsed *parsed) {
+    answer_ask ask = {.ref = "-1009998887776:42", .operation = operation, .status = status};
+    return parse_asked(&ask, json, parsed);
 }
 
 static void check_remote_is(ctest_t *test, const telegram_parsed *parsed, const char *expected) {
@@ -47,11 +58,12 @@ static void t_send_photo_ok_extracts_chat_and_message_id(ctest_t *test) {
 }
 
 static void t_edit_text_and_caption_ok_extract_remote_id(ctest_t *test) {
+    answer_ask caption = {.ref = "-1009998887776:43", .operation = CHANNELS_OP_EDIT, .status = 200u};
     telegram_parsed parsed;
     CHECK(test, parse_body(CHANNELS_OP_EDIT, 200u, tg_fx_edit_msg_ok, &parsed));
     CHECK_EQ_U64(test, parsed.result.outcome, OUTCALL_OUTCOME_OK);
     check_remote_is(test, &parsed, "-1009998887776:42");
-    CHECK(test, parse_body(CHANNELS_OP_EDIT, 200u, tg_fx_edit_cap_ok, &parsed));
+    CHECK(test, parse_asked(&caption, tg_fx_edit_cap_ok, &parsed));
     CHECK_EQ_U64(test, parsed.result.outcome, OUTCALL_OUTCOME_OK);
     check_remote_is(test, &parsed, "-1009998887776:43");
 }

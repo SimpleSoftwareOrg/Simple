@@ -31,6 +31,7 @@ typedef struct chan_watch_tail_buf {
 
 bool chan_watch_bench_open(void);
 const chan_watch_book *chan_watch_bench_book(void);
+void chan_watch_bench_event_starts(uint32_t pub_num, int64_t start_utc);
 void chan_watch_bench_set_time_s(int64_t time_s);
 void chan_watch_bench_set_unknown_time(void);
 int64_t chan_watch_bench_time_s(void);

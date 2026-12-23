@@ -16,7 +16,8 @@ enum {
     TG_BENCH_REFS = 256,
     TG_BENCH_INSTANCES = 8,
     TG_BENCH_RECORDS = 16,
-    TG_BENCH_REC_MAX = 20480
+    TG_BENCH_REC_MAX = 20480,
+    TG_BENCH_ORDER = 1000
 };
 
 static unsigned char tg_out_bufs[TG_BENCH_RECORDS][TG_BENCH_REC_MAX];
@@ -95,12 +96,16 @@ static void seed_photo_event(posting_content_state *content_state, const posting
 }
 
 static void seed_pub_slot(posting_content_state *content_state, const posting_content_view *content) {
+    static const char number[] = "-1009998887776:42";
     posting_content_pub *pub = &content_state->pubs[0];
     pub->used = 1u;
     memcpy(pub->pub_id, content->pub_id, EDITORIAL_ID_BYTES);
     pub->post_id[0] = 0xBBu;
     pub->revision = content->revision;
     pub->channel = content->channel;
+    pub->order = TG_BENCH_ORDER;
+    pub->remote_id_bytes = sizeof number - 1u;
+    memcpy(pub->remote_id, number, sizeof number - 1u);
     if (content->channel >= 1 && content->channel <= POSTING_CONTENT_CHANNELS_CAP) {
         content_state->places.channel_route_ids[content->channel - 1u] = content->route_ids;
     }

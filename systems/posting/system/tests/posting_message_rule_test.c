@@ -110,6 +110,29 @@ static void t_rule_only_our_message_in_our_place_is_changed(ctest_t *test) {
     CHECK_EQ_U64(test, changed, 1);
 }
 
+static uint32_t rule_queued(void) {
+    return chan_sync_waiting(posting_bench_sync(approval_kit_bench()), RULE_BOT).total;
+}
+
+static void t_rule_a_change_left_to_a_person_is_never_queued(ctest_t *test) {
+    const rule_row row = {.flags = RULE_CAN_BOTH, .same_place = true, .is_typed = true};
+    uint32_t wanted;
+    rule_go_live(test, &row);
+    wanted = approval_kit_count(CHANNELS_OUTCALL_WANT);
+    CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), RULE_BOT, 0u), EVSTEP_DONE);
+    approval_kit_event(test, APPROVAL_KIT_START + RULE_MOVE_S, 1);
+    approval_kit_run_to_call(test);
+    CHECK(test, approval_kit_approve(test));
+    CHECK(test, approval_kit_says("Simple has changed nothing"));
+    CHECK_EQ_U64(test, rule_queued(), 0u);
+    approval_kit_restart(test);
+    CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), RULE_BOT, 1u), EVSTEP_DONE);
+    for (uint32_t round = 0; round < 3u; round++) approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_count(CHANNELS_OUTCALL_WANT), wanted);
+    CHECK_EQ_U64(test, rule_queued(), 0u);
+}
+
 CTEST_SUITE("posting_message_rule",
+            {"a_change_left_to_a_person_is_never_queued", t_rule_a_change_left_to_a_person_is_never_queued},
             {"only_our_message_in_our_place_is_deleted", t_rule_only_our_message_in_our_place_is_deleted},
             {"only_our_message_in_our_place_is_changed", t_rule_only_our_message_in_our_place_is_changed})

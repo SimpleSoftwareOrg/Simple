@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["pub_follow.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/mod/clock/catalog:wake",
         "//systems/posting/editorial/sent_place:sent_place",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/week_batch:week_batch",
@@ -96,6 +97,12 @@ c_test(
 c_test(
     name = "pub_follow_found_test",
     srcs = ["tests/pub_follow_found_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "pub_follow_release_test",
+    srcs = ["tests/pub_follow_release_test.c"],
     deps = [":bench"],
 )
 

@@ -297,7 +297,7 @@ Replaying the event log after a sweep rebuilds the same index and reports remove
 - §1: `systems/desk` (`guest`, `work`, `system`), `apps/desk` (`app`, `ctl`, `ctl_cfg`, `root`/`desk_worker`),
   `lib/drv/guestmon`, `lib/drv/consolelock`, `lib/io/qmp`, and `lib/sim/qmpsim` are built; no production verifier
   codec/service, guest VM start/stop lifecycle, or club-side image answer is built (`apps/desk`).
-- §7: `desk_jobs` sets `pub_live.confirmed = 1` on a worker `live` report and uses `EDITORIAL_UNKNOWN_LOST` (2)
+- §7: `desk_jobs` sets `pub_live.confirmed = 1` on a worker `live` report with at least one evidence hash (0 without) and uses `EDITORIAL_UNKNOWN_LOST` (2)
   for `unknown` (`systems/posting/assist/desk_jobs`).
 - §9: `work.site_rest` doubles the warning rest on a repeat warning within 7 days up to the 30-day cap and applies
   `warning_rest_s` (default 86,400 s, bounds 3,600..2,592,000 s) otherwise (`systems/desk/work/site_rest`).

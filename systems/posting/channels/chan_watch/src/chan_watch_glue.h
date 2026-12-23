@@ -8,6 +8,7 @@
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/posting/channels/chan_watch/chan_watch.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     CHAN_WATCH_SLOT_PUB_LIVE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
@@ -52,6 +53,7 @@ typedef struct chan_watch_parsed_done {
 _Static_assert(sizeof(chan_watch_after) <= CHAN_WATCH_SCRATCH_BYTES, "after scratch fits declared bytes");
 
 const chan_watch_book *chan_watch_read_book(const ev_view *view);
+const posting_content_state *chan_watch_read_content(const ev_view *view);
 
 bool chan_watch_emit_started(ev_out *out, const channels_watch_started *event);
 bool chan_watch_emit_want(ev_out *out, const outcall_want *event);

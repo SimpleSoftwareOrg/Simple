@@ -19,6 +19,7 @@ typedef struct telegram_parse_input {
     unsigned char *scratch;
     size_t scratch_cap;
     core_str_t body;
+    core_str_t chat;
     uint16_t operation;
     uint8_t reserved[6];
 } telegram_parse_input;

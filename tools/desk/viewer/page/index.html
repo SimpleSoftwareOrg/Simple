@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop</title>
+<link rel="stylesheet" href="/viewer.css">
+<script type="module" src="/viewer.js"></script>
+<main id="before" hidden>
+  <h1>Your turn</h1>
+  <p>Simple is waiting at <strong id="site"></strong>.</p>
+  <p id="reason"></p>
+  <button id="open">Open the desktop</button>
+  <p class="small">You have <span id="minutes"></span> minutes. Type everything by hand: copy and paste do not work. Press “Finished” when you are done.</p>
+</main>
+<main id="during" hidden>
+  <header>
+    <p><strong id="where"></strong> <span>You are controlling this. Simple is waiting.</span> <span id="left"></span></p>
+    <button id="keyboard" class="quiet">Keyboard</button>
+    <button id="finish">Finished</button>
+  </header>
+  <p id="note" role="alert" hidden></p>
+  <div id="screen"></div>
+  <input id="typing" type="password" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" aria-label="Keyboard for the desktop">
+</main>
+<main id="after">
+  <h1 id="result">One moment</h1>
+  <p id="next"></p>
+</main>
+</html>
