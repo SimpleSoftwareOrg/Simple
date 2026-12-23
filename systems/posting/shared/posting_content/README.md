@@ -70,7 +70,8 @@ A confirmed `editorial.pub_live` by the system opens it again: the old message i
 for: no approval since then was for another place. `place_order` in the row of the post is when the approved place last changed.
 Without this a number that a person gives for an old message would be read as a message of the new chat.
 
-`sent_again` is set when a publication whose answer was lost is made due again. From then on `send_why` is
+`sent_again` is set when a publication whose answer was lost is made due again, and when a
+person says that a post counted as online is gone. A new revision keeps it. From then on `send_why` is
 `POSTING_APPROVAL_EVENT_BEGUN` as soon as the event has begun, or the written start of a post without an event: the call may
 wait for its channel longer than that.
 

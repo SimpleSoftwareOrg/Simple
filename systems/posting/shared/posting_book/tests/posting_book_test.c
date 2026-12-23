@@ -84,17 +84,20 @@ static void t_book_a_new_revision_keeps_what_is_online(ctest_t *test) {
     post->is_live = 1;
     post->live_picture = 1;
     post->earlier_why = 7;
+    post->sent_again = 1;
     post->button_known = 1;
     post->text_bytes = 9;
     posting_book_start_revision(post, book_test_id_of(5));
     CHECK_EQ_U64(test, post->older_live, 1);
     CHECK_EQ_U64(test, (uint64_t)post->live_picture + post->button_known, 2);
     CHECK_EQ_U64(test, post->earlier_why, 7);
+    CHECK_EQ_U64(test, post->sent_again, 1);
     CHECK_EQ_U64(test, (uint64_t)post->is_live + post->text_bytes + post->used, 0);
     book_test_fill();
     post->is_live = 1;
+    post->sent_again = 1;
     posting_book_start_revision(post, book_test_id_of(6));
-    CHECK_EQ_U64(test, post->older_live, 0);
+    CHECK_EQ_U64(test, (uint64_t)post->older_live + post->sent_again, 0);
 }
 
 static void t_book_finds_a_post_only_with_its_revision(ctest_t *test) {
