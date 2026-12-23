@@ -14,7 +14,7 @@ static schedule_choice_span span_of(const schedule_choice_facts *facts, const po
                                  .first_day = rules_local_day(&facts->rules->zone, now_utc),
                                  .last_day = rules_local_day(&facts->rules->zone, entry->event_start_utc),
                                  .channel = entry->channel};
-    if (posting_phase_start_of(entry->event_id, entry->event_start_utc) == 0) {
+    if (posting_phase_never_starts(entry->event_id)) {
         span.start_utc = INT64_MAX;
         span.last_day = later_day(span.last_day, later_day(span.first_day + RULES_DAYS_SEARCH_MAX, local->local_day));
     }
@@ -167,9 +167,8 @@ static void choose_on_days(const schedule_choice_facts *facts, const schedule_ch
 }
 
 static int64_t start_to_keep(const schedule_choice_wish *ask) {
-    const int64_t start_utc = ask->entry->event_start_utc;
-    if (ask->form == POSTING_WHEN_FORM_RHYTHM) return start_utc;
-    return posting_phase_start_of(ask->entry->event_id, start_utc) == 0 ? INT64_MAX : start_utc;
+    const bool has_no_end = ask->form != POSTING_WHEN_FORM_RHYTHM && posting_phase_never_starts(ask->entry->event_id);
+    return has_no_end ? INT64_MAX : ask->entry->event_start_utc;
 }
 
 void schedule_choice_make(const schedule_choice_facts *facts, const schedule_choice_wish *ask,
@@ -192,7 +191,7 @@ bool schedule_choice_refuses_utc(const schedule_choice_facts *facts, const sched
                                  posting_when_answer *answer) {
     const posts_entry *entry = ask->entry;
     int64_t now_utc = ask->now_us / MICROS_PER_SECOND;
-    if (posting_phase_start_of(entry->event_id, entry->event_start_utc) == 0) return false;
+    if (posting_phase_never_starts(entry->event_id)) return false;
     if (ask->due_utc <= entry->event_start_utc && now_utc <= entry->event_start_utc) return false;
     schedule_choice_make(facts, ask, answer);
     answer->due = schedule_choice_moment(facts->rules, ask->due_utc);

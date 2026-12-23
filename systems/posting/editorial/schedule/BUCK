@@ -127,5 +127,8 @@ c_test(
 c_fuzz(
     name = "schedule_choice_fuzz",
     srcs = ["tests/schedule_choice_fuzz.c"],
-    deps = [":choice_bench"],
+    deps = [
+        ":choice_bench",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
 )

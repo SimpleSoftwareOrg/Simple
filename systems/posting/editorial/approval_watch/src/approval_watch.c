@@ -32,7 +32,7 @@ static uint8_t live_reason_of(uint8_t why) {
 }
 
 static bool is_past(const posting_content_post *post, const posting_content_approval *found, int64_t now_utc) {
-    if (posting_phase_start_of(post->event_id, found->written_start_utc) == 0) return false;
+    if (posting_phase_never_starts(post->event_id)) return false;
     return found->written_start_utc < now_utc && found->event_start_utc < now_utc;
 }
 

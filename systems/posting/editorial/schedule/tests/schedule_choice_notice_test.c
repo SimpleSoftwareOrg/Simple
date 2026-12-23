@@ -81,7 +81,16 @@ static void t_a_choice_of_two_hours_names_no_start(ctest_t *test) {
     CHECK(test, strstr(schedule_choice_bench_say(&answer, EDITORIAL_MODE_API), "after the start") == NULL);
 }
 
+static void t_an_event_whose_start_is_zero_is_no_notice(ctest_t *test) {
+    schedule_choice_bench_open();
+    CHECK(test, schedule_choice_bench_rhythm(&NOTICE_DAILY));
+    schedule_choice_bench_entry()->event_start_utc = 0;
+    CHECK_EQ_U64(test, schedule_choice_bench_choose(POSTING_WHEN_FORM_NOW, "").outcome, POSTING_WHEN_AFTER_START);
+    CHECK_EQ_U64(test, schedule_choice_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-06-20 12:00").outcome, POSTING_WHEN_AFTER_START);
+}
+
 CTEST_SUITE("schedule_choice_notice",
+            {"an_event_whose_start_is_zero_is_no_notice", t_an_event_whose_start_is_zero_is_no_notice},
             {"a_choice_of_two_hours_names_no_start", t_a_choice_of_two_hours_names_no_start},
             {"a_notice_goes_after_its_own_start", t_a_notice_goes_after_its_own_start},
             {"a_notice_planned_ahead_may_pass_its_start", t_a_notice_planned_ahead_may_pass_its_start},
