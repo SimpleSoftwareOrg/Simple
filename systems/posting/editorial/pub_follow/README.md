@@ -71,6 +71,9 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   names the same old publication names the one that landed instead, so each landing closes exactly the one before it. When a correction is
   found online after a newer one was applied (or its deletion was asked), `pub_follow_closed` `SUPERSEDED` names the late one itself. An
   answer with the number of another message changes neither.
+- **A lost correction ends with its message** (`src/pub_follow_lost.c`). `pub_follow_lost_is_moot` is true for an unclear publication that has
+  a `WITHDRAWN` mark, whose `EDIT` action names an old publication with one, or whose message (by its number) went with a later
+  correction. Nobody has to answer for it any more: the lists, `show`, `where` and `resolve` ask `pub_follow_is_unclear`. The publication itself keeps its state, because nobody learned how the call ended.
 - `editorial.post_withdrawn` visits every live publication of the withdrawn post. When `CAN_DELETE` is set on an
   API channel and the old remote id is valid it emits `editorial.pub_follow_op` operation `DELETE`; otherwise it
   emits `editorial.pub_follow_alert` with `PERSON`, `REMOVED`, or `CANCELLED`. A deletion is asked once: a publication with a mark, with

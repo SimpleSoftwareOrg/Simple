@@ -520,6 +520,8 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
   is. Here `not_online` means only that the change did not arrive, not that the post is gone: it still counts as online, with its old text.
   `send_again` is refused. After `not_online`, `edit` and `approve` send the new text once more, until the event is over. Until then `show`
   and `where` say `the old version, the change did not arrive`, and which start the message names if it is another one than now.
+  Once the message itself is gone (deleted by Simple after `withdraw`, or by a person who said so), the question is settled: the
+  alert closes, and `resolve` answers that nothing changed.
 - **A deletion whose answer was lost** has an alert with `action=withdraw post_id=...`: look at the channel. If the old
   message is still there, delete it by hand, then call `withdraw` once more. That closes the alert on your word: Simple deletes
   nothing with this call, and its answer says so. Until then `edit` refuses a new text. A text that was written meanwhile and not

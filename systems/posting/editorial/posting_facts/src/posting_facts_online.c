@@ -44,8 +44,15 @@ bool posting_facts_text_ends(const posting_view_facts *facts, const posting_aler
     return entry != NULL && entry->state != EDITORIAL_POST_WITHDRAWN_STATE;
 }
 
+static bool lost_is_moot(const posting_view_facts *facts, const posting_alert_record *record) {
+    const publications_record *pub = publications_by_id(facts->pubs, record->subject);
+    if (record->kind != POSTING_ALERT_PUB_WAIT && record->kind != POSTING_ALERT_UNKNOWN_GAVE_UP) return false;
+    return pub != NULL && pub_follow_lost_is_moot(facts->follow, pub);
+}
+
 bool posting_facts_text_is_moot(const posting_view_facts *facts, const posting_alert_record *record) {
     const bool is_change = record->kind == POSTING_ALERT_PUB_ATTENTION && record->reason == POSTING_ALERT_REASON_EVENT;
+    if (lost_is_moot(facts, record)) return true;
     if (!is_change && record->kind != POSTING_ALERT_DRAFT_WAIT) return false;
     return posting_facts_is_gone(facts, record->post_id);
 }

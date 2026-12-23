@@ -95,6 +95,7 @@ void posting_alerts_list_on_follow_closed(posting_alerts_state *state, const ev_
     }
     posting_alerts_close_subject(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id);
     posting_alerts_close_subject(state, POSTING_ALERT_UNKNOWN_GAVE_UP, event->pub_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_PUB_WAIT, event->pub_id);
     if (event->reason == EDITORIAL_FOLLOW_CLOSED_WITHDRAWN) posting_alerts_raise_gone(state, head, event->pub_id);
     else settle_replaced(state, event);
 }

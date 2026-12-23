@@ -32,7 +32,7 @@ exists.
 | Kind | Value | Severity | Subject | Raised by | Closed by |
 |---|---:|---|---|---|---|
 | `draft_wait` | 1 | person | post id | `E.post_drafted` | `E.post_approved`, `E.post_stale`, `E.post_rejected`, `E.post_withdrawn` |
-| `pub_wait` | 2 | person | publication id | `E.pub_waits_person` | `E.pub_live`, `E.pub_failed`, `E.pub_due`, `E.post_withdrawn` |
+| `pub_wait` | 2 | person | publication id | `E.pub_waits_person` | `E.pub_live`, `E.pub_failed`, `E.pub_due`, `E.post_withdrawn`, `E.pub_follow_closed` (the message is gone) |
 | `unknown_gave_up` | 3 | person | publication id | `C.alert` 4 | `E.pub_failed`, `E.pub_waits_person`, `E.post_withdrawn`, `E.pub_follow_closed` |
 | `channel_halted` | 4 | person | channel id | `C.alert` 1, 2, 3 | `C.switch_set` on, `C.ended` 9 |
 | `refresh_failed` | 5 | person | channel id | `C.ended` op 5 result 6 | `C.ended` 9, `C.switch_set` on |
