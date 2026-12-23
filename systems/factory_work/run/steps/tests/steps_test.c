@@ -58,15 +58,20 @@ static void t_a_range_holds_its_ends_only(ctest_t *test) {
 }
 
 static void t_clone_and_brief_steps_are_the_same_ids(ctest_t *test) {
-    for (uint32_t step = 0; step < CLONE_STEPS; step++) {
+    for (uint32_t step = 0; step <= CLONE_STEP_GATE; step++) {
         uint8_t field = (STEPS_CLONE_FIRST + step) & UINT8_MAX;
+        CHECK_EQ_U64(test, steps_id(1000u, field), clone_step_id(1000u, step & UINT8_MAX));
+    }
+    for (uint32_t step = CLONE_STEP_APPLY; step <= CLONE_STEP_DIFF; step++) {
+        uint8_t field = (STEPS_FOLLOW_FIRST + step - CLONE_STEP_APPLY) & UINT8_MAX;
         CHECK_EQ_U64(test, steps_id(1000u, field), clone_step_id(1000u, step & UINT8_MAX));
     }
     for (uint32_t step = 0; step < BRIEF_STEPS; step++) {
         uint8_t field = (STEPS_BRIEF_FIRST + step) & UINT8_MAX;
         CHECK_EQ_U64(test, steps_id(1000u, field), brief_step_id(1000u, step & UINT8_MAX));
     }
-    CHECK_EQ_U64(test, STEPS_CLONE_LAST, STEPS_CLONE_FIRST + CLONE_STEPS - 1u);
+    CHECK_EQ_U64(test, STEPS_CLONE_LAST, STEPS_CLONE_FIRST + CLONE_STEP_GATE);
+    CHECK_EQ_U64(test, STEPS_FOLLOW_LAST, STEPS_FOLLOW_FIRST + CLONE_STEP_DIFF - CLONE_STEP_APPLY);
     CHECK_EQ_U64(test, STEPS_BRIEF_LAST, STEPS_BRIEF_FIRST + BRIEF_STEPS - 1u);
     CHECK_EQ_U64(test, STEPS_DISK, 42u);
 }

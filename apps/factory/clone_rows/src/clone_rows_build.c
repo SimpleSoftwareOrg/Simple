@@ -10,6 +10,7 @@ static const char clone_rows_setting[] = "-c";
 static const char clone_rows_gate_url[] = "submodule.gate.url=";
 static const char clone_rows_dashes[] = "--";
 static const char clone_rows_here[] = ".";
+static const char clone_rows_slash[] = "/";
 
 static const char *const copy_words[] = {"clone", "--quiet", "--no-checkout", "--no-hardlinks", "--template="};
 static const char *const sparse_words[] = {"sparse-checkout", "set", "--no-cone", "/*", "!AGENTS.md", "!CLAUDE.md",
@@ -20,6 +21,25 @@ static const char *const base_words[] = {"rev-parse", "--verify", "HEAD"};
 static const char *const gate_words[] = {"submodule", "update", "--quiet", "--init", "gate"};
 static const char *const file_words[] = {"-c", "protocol.file.allow=always"};
 static const char *const size_words[] = {"-s", "--block-size=1", "."};
+static const char *const apply_words[] = {"--attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904", "apply", "--index",
+                                          "--whitespace=nowarn"};
+static const char *const diff_words[] = {"--no-replace-objects",
+                                         "--attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+                                         "diff",
+                                         "--cached",
+                                         "--no-ext-diff",
+                                         "--no-textconv",
+                                         "--binary",
+                                         "--no-renames",
+                                         "--no-color",
+                                         "--full-index",
+                                         "--unified=3",
+                                         "--inter-hunk-context=0",
+                                         "--diff-algorithm=myers",
+                                         "--indent-heuristic",
+                                         "--src-prefix=a/",
+                                         "--dst-prefix=b/",
+                                         "--ignore-submodules=none"};
 
 static bool put_piece(clone_rows_list *list, const char *head, const char *tail) {
     size_t head_len = strlen(head);
@@ -49,6 +69,12 @@ static bool put_revision(clone_rows_list *list) {
     return true;
 }
 
+static bool put_hash(clone_rows_list *list, const char *blobs) {
+    if (!put_piece(list, blobs, clone_rows_slash)) return false;
+    list->pieces[list->count - 1u].slot = CLONE_ROWS_HASH;
+    return true;
+}
+
 static bool build_copy(const clone_rows_spec *spec, clone_rows_list *list) {
     if (!put_piece(list, spec->git, NULL) || !put_words(list, copy_words, sizeof copy_words / sizeof copy_words[0])) {
         return false;
@@ -67,6 +93,21 @@ static bool build_gate(const clone_rows_spec *spec, clone_rows_list *list) {
     return put_words(list, gate_words, sizeof gate_words / sizeof gate_words[0]);
 }
 
+static bool build_follow(const clone_rows_spec *spec, uint8_t step, clone_rows_list *list) {
+    if (step == CLONE_ROWS_APPLY) {
+        return build_git(spec, list, apply_words, sizeof apply_words / sizeof apply_words[0]) && put_hash(list, spec->blobs);
+    }
+    return build_git(spec, list, diff_words, sizeof diff_words / sizeof diff_words[0]) && put_revision(list) &&
+           put_piece(list, clone_rows_dashes, NULL);
+}
+
+static bool build_late(const clone_rows_spec *spec, uint8_t step, clone_rows_list *list) {
+    if (step == CLONE_ROWS_BASE) return build_git(spec, list, base_words, sizeof base_words / sizeof base_words[0]);
+    if (step == CLONE_ROWS_GATE) return build_gate(spec, list);
+    if (step >= CLONE_ROWS_APPLY) return build_follow(spec, step, list);
+    return put_piece(list, spec->usage, NULL) && put_words(list, size_words, sizeof size_words / sizeof size_words[0]);
+}
+
 static bool build_step(const clone_rows_spec *spec, uint8_t step, clone_rows_list *list) {
     if (step == CLONE_ROWS_COPY) return build_copy(spec, list);
     if (step == CLONE_ROWS_SPARSE) return build_git(spec, list, sparse_words, sizeof sparse_words / sizeof sparse_words[0]);
@@ -76,9 +117,7 @@ static bool build_step(const clone_rows_spec *spec, uint8_t step, clone_rows_lis
     if (step == CLONE_ROWS_UNREMOTE) {
         return build_git(spec, list, unremote_words, sizeof unremote_words / sizeof unremote_words[0]);
     }
-    if (step == CLONE_ROWS_BASE) return build_git(spec, list, base_words, sizeof base_words / sizeof base_words[0]);
-    if (step == CLONE_ROWS_GATE) return build_gate(spec, list);
-    return put_piece(list, spec->usage, NULL) && put_words(list, size_words, sizeof size_words / sizeof size_words[0]);
+    return build_late(spec, step, list);
 }
 
 bool clone_rows_build(const clone_rows_spec *spec, uint8_t step, clone_rows_list *list) {

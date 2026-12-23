@@ -5,7 +5,7 @@
 #include "systems/factory_work/run/clone/clone.h"
 
 const char *const clone_programs[CLONE_STEPS] = {"git-clone", "git-sparse", "git-switch", "git-unremote", "git-base",
-                                                 "du-size", "git-gate"};
+                                                 "du-size", "git-gate", "git-follow", "git-follow-diff"};
 const char clone_head[] = "HEAD";
 
 static bool hex_char(unsigned char letter) {
@@ -45,20 +45,28 @@ bool clone_run_id_ok(uint64_t run_id) {
     return run_id != 0u && run_id <= clone_low();
 }
 
+static uint64_t step_field_of(uint8_t step) {
+    if (step <= CLONE_STEP_GATE) return (uint64_t)(step + 1u);
+    return (uint64_t)(CLONE_FOLLOW_FIRST_FIELD + step - CLONE_STEP_APPLY);
+}
+
 uint64_t clone_step_id(uint64_t run_id, uint8_t step) {
     if (!clone_run_id_ok(run_id) || step >= CLONE_STEPS) return 0;
-    return ((uint64_t)1 << CLONE_MARK_SHIFT) | ((uint64_t)(step + 1u) << CLONE_STEP_SHIFT) | run_id;
+    return ((uint64_t)1 << CLONE_MARK_SHIFT) | (step_field_of(step) << CLONE_STEP_SHIFT) | run_id;
 }
 
 bool clone_is_step(uint64_t run_id) {
     uint64_t field = field_of(run_id);
     if ((run_id >> CLONE_MARK_SHIFT) != 1u || (run_id & clone_low()) == 0u) return false;
-    return field >= 1u && field <= CLONE_STEPS;
+    return (field >= 1u && field <= CLONE_STEP_GATE + 1u) ||
+           (field >= CLONE_FOLLOW_FIRST_FIELD && field <= CLONE_FOLLOW_LAST_FIELD);
 }
 
 uint8_t clone_step_of(uint64_t run_id) {
+    uint64_t field = field_of(run_id);
     if (!clone_is_step(run_id)) return CLONE_STEPS;
-    return (field_of(run_id) - 1u) & UINT8_MAX;
+    if (field <= CLONE_STEP_GATE + 1u) return (field - 1u) & UINT8_MAX;
+    return (CLONE_STEP_APPLY + field - CLONE_FOLLOW_FIRST_FIELD) & UINT8_MAX;
 }
 
 uint64_t clone_target_of(uint64_t run_id) {

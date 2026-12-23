@@ -61,6 +61,20 @@ static void t_a_step_id_carries_the_run_and_the_step(ctest_t *test) {
     CHECK(test, !clone_run_id_ok(72057594037927936u));
 }
 
+static void t_follow_step_ids_use_fields_43_and_44(ctest_t *test) {
+    uint64_t apply = clone_step_id(1000u, CLONE_STEP_APPLY);
+    uint64_t diff = clone_step_id(1000u, CLONE_STEP_DIFF);
+    CHECK_EQ_U64(test, (apply >> CLONE_STEP_SHIFT) & CLONE_STEP_FIELD, CLONE_FOLLOW_FIRST_FIELD);
+    CHECK_EQ_U64(test, (diff >> CLONE_STEP_SHIFT) & CLONE_STEP_FIELD, CLONE_FOLLOW_LAST_FIELD);
+    CHECK(test, clone_is_step(apply) && clone_is_step(diff));
+    CHECK_EQ_U64(test, clone_step_of(apply), CLONE_STEP_APPLY);
+    CHECK_EQ_U64(test, clone_step_of(diff), CLONE_STEP_DIFF);
+    CHECK_EQ_U64(test, clone_target_of(apply), 1000u);
+    CHECK_EQ_U64(test, clone_target_of(diff), 1000u);
+    CHECK(test, !clone_is_step(((uint64_t)1 << CLONE_MARK_SHIFT) | ((uint64_t)42 << CLONE_STEP_SHIFT) | 1000u));
+    CHECK(test, !clone_is_step(((uint64_t)1 << CLONE_MARK_SHIFT) | ((uint64_t)45 << CLONE_STEP_SHIFT) | 1000u));
+}
+
 static void t_the_programs_and_the_head(ctest_t *test) {
     CHECK_EQ_STR(test, clone_programs[CLONE_STEP_COPY], "git-clone");
     CHECK_EQ_STR(test, clone_programs[CLONE_STEP_SPARSE], "git-sparse");
@@ -69,6 +83,8 @@ static void t_the_programs_and_the_head(ctest_t *test) {
     CHECK_EQ_STR(test, clone_programs[CLONE_STEP_BASE], "git-base");
     CHECK_EQ_STR(test, clone_programs[CLONE_STEP_SIZE], "du-size");
     CHECK_EQ_STR(test, clone_programs[CLONE_STEP_GATE], "git-gate");
+    CHECK_EQ_STR(test, clone_programs[CLONE_STEP_APPLY], "git-follow");
+    CHECK_EQ_STR(test, clone_programs[CLONE_STEP_DIFF], "git-follow-diff");
     CHECK_EQ_STR(test, clone_head, "HEAD");
 }
 
@@ -76,4 +92,5 @@ CTEST_SUITE("clone_check",
             {"a_hash_is_forty_lower_hex", t_a_hash_is_forty_lower_hex},
             {"the_size_is_the_first_number", t_the_size_is_the_first_number},
             {"a_step_id_carries_the_run_and_the_step", t_a_step_id_carries_the_run_and_the_step},
+            {"follow_step_ids_use_fields_43_and_44", t_follow_step_ids_use_fields_43_and_44},
             {"the_programs_and_the_head", t_the_programs_and_the_head})
