@@ -13,9 +13,12 @@ Each of them gets exactly one `run.answered` with the same `call_seq`, `verb` an
 | start | bad issue (0 or over 99,999,999); limit out of range (1 ms to one hour, 1 to 500 steps); busy, with the id of the run in the way | `run.limits.set` and `run.brief.wanted`; the run's id is the seq of the question |
 | retry | unknown run; wrong state; busy | as start, with the old row's issue and its two limits (the defaults for a row that has none); the answer has the new id |
 | stop | unknown run; wrong state | `run.container.stop` |
-| publish | unknown run; wrong state; from the screen also *unread*: the patch page of that run is not open with every part counted (`run_screen_opened`) | `run.publish.wanted` from the row, with the title the brief read at Start, else the listed one, or none |
-| discard | unknown run; wrong state; from the screen also *unread*: the run can still be published and its patch page is not open (`run_screen_shows`; no part has to be counted) | `run.discard.wanted` |
+| publish | unknown run; wrong state; from the screen also *unread*: the patch page of that run is not open with every part counted (`run_screen_opened`), or showed a part less than one second before (`run_screen_looked`) | `run.publish.wanted` from the row, with the title the brief read at Start, else the listed one, or none |
+| discard | unknown run; wrong state; from the screen also *unread*: the run can still be published and its patch page is not open (`run_screen_shows`; no part has to be counted) or showed a part less than one second before | `run.discard.wanted` |
 | issues | never | `run.issues.wanted` |
+
+The second guards against a double click: the button that opens the page can lie where Publish or "Discard for good" comes. Both times are those
+of the events, the press and the part shown, so a replay answers the same. A clock set back refuses too, until the page is opened again.
 
 `run_id` 0 means the newest row for a tool, and the answer names the real one. A press must name its run: with `run_id` 0 it is
 refused as an unknown run, because the newest run may have changed since the screen was drawn. While two runs are working a

@@ -32,7 +32,7 @@ static const char *const run_screen_verbs[] = {"", "Start", "Stop", "Publish", "
 static const char *const run_screen_answers[] = {
     "", "", "another run is going", "that run is not in the list", "that run is not in a state for it any more",
     "the issue number must have 1 to 8 digits", "a value was not allowed",
-    "minutes go from 1 to 60 and steps from 1 to 500", "it needs all parts, open the patch again",
+    "minutes go from 1 to 60 and steps from 1 to 500", "the patch was only just opened, or a part of it was not. Look at it and press again",
 };
 
 static const char run_screen_busy_one[] = "One run is at work. The form and the open issues come back here when it has ended.";
@@ -220,7 +220,8 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
 
 static const char *reason_of(const run_view *screen) {
     bool unseen = screen->verb == RUN_VERB_DISCARD && screen->answer == RUN_ANSWER_UNREAD;
-    return unseen ? "it can still be published, open the patch first" : run_screen_answers[screen->answer];
+    if (!unseen) return run_screen_answers[screen->answer];
+    return "its patch can still be published and was only just opened, or is not open. Look at it and press again";
 }
 
 void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight) {

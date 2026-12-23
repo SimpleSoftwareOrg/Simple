@@ -130,6 +130,25 @@ static void t_the_parts_read_are_counted_in_order(ctest_t *test) {
     CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
 }
 
+static void check_time(ctest_t *test, uint32_t part) {
+    int64_t before = shown()->shown_us;
+    CHECK_EQ_I64(test, screen_bench_show(RUN, part, RUN_SHOW_PATCH), EVTEST_OK);
+    CHECK(test, shown()->shown_us > before && shown()->shown_us == screen_bench_time());
+    CHECK(test, !run_screen_looked(screen_bench_view(), shown()->shown_us + RUN_SCREEN_LOOK_US - 1));
+    CHECK(test, run_screen_looked(screen_bench_view(), shown()->shown_us + RUN_SCREEN_LOOK_US));
+}
+
+static void t_every_part_shown_has_its_time(ctest_t *test) {
+    open_long(test);
+    check_time(test, 0);
+    check_time(test, 1);
+    check_time(test, 1);
+    CHECK_EQ_I64(test, screen_bench_show(0, 0, RUN_SHOW_LOG), EVTEST_OK);
+    check_time(test, 1);
+    CHECK(test, !run_screen_looked(NULL, INT64_MAX) && !run_screen_looked(screen_bench_view(), INT64_MIN));
+    CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
+}
+
 static void open_as_an_older_build(ctest_t *test, uint32_t rows) {
     run_show_part old = {.run_id = RUN, .parts = 2, .rows = rows, .status = RUN_SHOW_WHOLE, .what = RUN_SHOW_PATCH};
     old.bytes = shown()->bytes;
@@ -238,6 +257,7 @@ CTEST_SUITE("run_show",
             {"a_long_patch_has_parts", t_a_long_patch_has_parts},
             {"the_longest_row_fits_a_narrow_window", t_the_longest_row_fits_a_narrow_window},
             {"the_parts_read_are_counted_in_order", t_the_parts_read_are_counted_in_order},
+            {"every_part_shown_has_its_time", t_every_part_shown_has_its_time},
             {"a_restart_forgets_the_opened_parts", t_a_restart_forgets_the_opened_parts},
             {"a_run_without_words_opens_no_page", t_a_run_without_words_opens_no_page},
             {"the_words_of_the_agent_leave_the_patch_read", t_the_words_of_the_agent_leave_the_patch_read},

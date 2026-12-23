@@ -2,7 +2,7 @@
 
 The run screen's module of the `run` subsystem of the `factory` system (#294, #302, #309). It is pure: no I/O, no allocation. It
 decides nothing: a press becomes `run.asked` in `screen.run`, and `run.order` answers it. What a run is doing is in
-`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (59,608 bytes) with the screen's run, the last
+`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (59,616 bytes) with the screen's run, the last
 48 lines of its stderr, the rows of its patch (whole lines, at most 2,048 bytes), the last refused press, the time of the last
 tick, and the open part of a patch or of the agent's words.
 
@@ -103,23 +103,25 @@ not checked by the factory, and has no Publish; "Patch" goes back. The parts of 
 says in one line what the agent left (`run_tools_say_said`) and, while a publish is possible or runs, that its claimed checks go public.
 
 **Buttons.** A button that cannot work is not there. If Publish is missing for a reason a person can act on, `/why` says it, or on the patch
-page the facts ("Publish needs all") or the note. Retry, Discard and the patch page's Publish act at once, so none of them comes to the place
-of another button: Discard is the last one of the card, and when Retry or Discard would be the first one (a run that ended without a patch
-and without words), a grey Stop stands before it. On a page of several parts "Previous part" and "Next part" stay, also at the ends. Publish
-stands below the patch, at the left edge of the row of "Discard for good": a patch of one part counts as opened as soon as its page is there, so
-in the upper row Publish could come to the place of the "Publish…" or "Discard…" that opened the page, and a double click would publish. The keyboard follows the same rule: the focus of a button that turns grey
-goes to the next button, from "Next part" on the last part to "Agent says" or Close; the focus of a button that goes away is gone, and Enter
-does nothing. So the grey Stop is a button of its own (`run_stopped`), or the focus would go from Stop to Retry.
+page the facts ("Publish needs all") or the note. Retry and Discard act at once, so neither comes to the place of another button: Discard is
+the last one of the card, and when Retry or Discard would be the first one (a run that ended without a patch and without words), a grey Stop
+stands before it. On a page of several parts "Previous part" and "Next part" stay, also at the ends. Publish stands below the patch, at the
+left edge of the row of "Discard for good", so the decision comes after what it is about. In a low window (600 pixels) that is the place of
+the card's "Publish…", and a patch of one part counts as opened as soon as its page is there. So the place does not protect; a rule does:
+`run.order` refuses a press on Publish or "Discard for good" within one second after the page showed the patch, or another part of it
+(`run_screen_looked`). A double click takes half a second at most. The keyboard: the focus of a button that turns grey goes to the next
+button, from "Next part" on the last part to "Agent says" or Close; the focus of a button that goes away is gone, and Enter does nothing. So
+the grey Stop is a button of its own (`run_stopped`), or the focus would go from Stop to Retry.
 
 **Discard.** A run whose patch can still be published is never discarded with one press: "Discard…", on the card and in the list, only opens
-its patch page, and "Discard for good" stands there below the patch, at the right edge. `run.order`
-checks it on a press; the tool `factory_discard` names its run and needs no page. Every other run is discarded at once, and its row stays
-where it is, without the button. While its files are being removed that row has no button at all and is as low as its text, so the rows below
-stand 10 pixels higher for that time (measured in `jui-linux`): a second click on the lowest 2 pixels of its Discard button would meet the
-button of the next row, which can only be a run that has nothing to publish either. The list still moves by itself: a run that starts or ends, a publish that ends and a merge that frees a run
-change the rows while somebody points at one. Then a press can open the patch page of another run, start another issue again (Retry) or remove
-the files of another run that has nothing to publish. No press on the list can take a patch that could be published. A discard keeps the stored
-patch: "Patch" still shows it.
+its patch page, and "Discard for good" stands there below the patch, at the right edge. `run.order` checks it on a press; the tool
+`factory_discard` names its run and needs no page. Every other run is discarded at once, and its row stays where it is, without the button.
+While its files are being removed that row has no button at all and is as low as its text, so the rows below stand 10 pixels higher for that
+time (measured in `jui-linux`): a second click on the lowest 2 pixels of its Discard button would meet the button of the next row, which can
+only be a run that has nothing to publish either. The list still moves by itself: a run that starts or ends, a publish that ends and a merge
+that frees a run change the rows while somebody points at one. Then a press can open the patch page of another run, start another issue again
+(Retry) or remove the files of another run that has nothing to publish. No press on the list can take a patch that could be published. A
+discard keeps the stored patch: "Patch" still shows it.
 
 **Row ids.** Every item of a list has an `id`: the issue's number, or the run's id, in "Earlier runs" and in its lists of one button. A window
 that knows ids keeps focus and press with the item, and both are gone with it; one that does not goes by the place.

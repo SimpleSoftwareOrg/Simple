@@ -134,6 +134,7 @@ void run_screen_view_on_show_part(run_view *screen, const ev_head *head, const r
     memset(patch, 0, sizeof *patch);
     keep_facts(patch, event);
     patch->key = head->seq;
+    patch->shown_us = head->time_us;
     patch->read = read;
     patch->open = 1;
     patch->text_bytes = tail.len;
@@ -153,4 +154,8 @@ bool run_screen_shows(const run_view *screen, const run_ledger_row *row) {
 
 bool run_screen_opened(const run_view *screen, const run_ledger_row *row) {
     return run_screen_shows(screen, row) && is_counted(&screen->patch);
+}
+
+bool run_screen_looked(const run_view *screen, int64_t now_us) {
+    return screen != NULL && now_us >= RUN_SCREEN_LOOK_US && screen->patch.shown_us <= now_us - RUN_SCREEN_LOOK_US;
 }
