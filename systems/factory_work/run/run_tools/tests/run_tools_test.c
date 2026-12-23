@@ -237,7 +237,8 @@ static bool may_handle(uint16_t kind) {
 }
 
 static bool may_emit(uint16_t kind) {
-    return kind == RUN_CALL_REPLY || kind == RUN_ASKED || kind == RUN_START_ASKED || kind == RUN_SHOW_READ || kind == RUN_SAID_READ;
+    return kind == RUN_CALL_REPLY || kind == RUN_ASKED || kind == RUN_START_ASKED || kind == RUN_AGAIN_ASKED || kind == RUN_SHOW_READ ||
+           kind == RUN_SAID_READ;
 }
 
 static void t_the_module_cannot_reach_the_raw_output(ctest_t *test) {
