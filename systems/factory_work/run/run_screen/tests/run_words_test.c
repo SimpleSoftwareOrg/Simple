@@ -391,7 +391,7 @@ static void t_a_run_has_the_title_of_its_issue(ctest_t *test) {
     look_kit_list("566\tA title of more than forty letters is cut here\n576\tREADME\n", 2u);
     CHECK(test, said(run_screen_say_facts, "Issue #576 README, 0 tokens"));
     set_earlier(566, RUN_PHASE_READY, 0);
-    CHECK(test, earlier_says("#566 A title of more than forty letters is ..., Ready"));
+    CHECK(test, earlier_says("#566 A title of more than forty letters is..., Ready"));
     set_earlier(567, RUN_PHASE_READY, 0);
     CHECK(test, earlier_says("#567, Ready"));
 }

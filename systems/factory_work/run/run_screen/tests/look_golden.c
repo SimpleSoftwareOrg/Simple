@@ -48,7 +48,7 @@ const char look_golden_second[] =
     ",\"accessibility\":{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Retry ${run}\"}}},\"action\":{\"ev"
     "ent\":{\"name\":\"retry\",\"context\":{\"run\":{\"@path\":\"run\"}}}}},{\"id\":\"earlier_retry_label\",\"component"
     "\":\"Text\",\"text\":\"Retry\"},{\"id\":\"run_card\",\"component\":\"Card\",\"child\":\"run_run\",\"weight\":2},{"
-    "\"id\":\"run_run\",\"component\":\"Column\",\"children\":[\"run_status\",\"run_buttons\",\"run_body\"]},{\"id\":\""
+    "\"id\":\"run_run\",\"component\":\"Column\",\"children\":[\"run_status\",\"run_body\"]},{\"id\":\""
     "run_status\",\"component\":\"Timeline\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.display.v1\",\"children\""
     ":[\"run_phase\"]},{\"id\":\"run_phase\",\"component\":\"TimelineItem\",\"@catalogId\":\"io.github.simplesoftwareor"
     "g.jui.display.v1\",\"title\":{\"@path\":\"/phase\"},\"time\":{\"@path\":\"/time\"},\"child\":\"run_facts\",\"varia"
