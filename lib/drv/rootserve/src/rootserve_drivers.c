@@ -43,6 +43,7 @@ static bool init_calls(const root_crew *crew) {
     https_config config = {.host = &memory->host, .secrets = &memory->store, .blobs = &memory->stores,
                            .mono = crew->world->mono, .wall = crew->world->wall, .kinds = memory->wiring.calls,
                            .kind_count = memory->wiring.call_count,
+                           .identifiers = memory->identifiers, .identifier_count = memory->identifier_count,
                            .sink = {.context = &memory->crew, .say = https_say}};
     memory->crew = *crew;
     config.transport = root_counter_transport(&memory->counter, crew->world->transport);

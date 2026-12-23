@@ -28,7 +28,9 @@ const root_config *club_sim_root(uint16_t group_steps) {
                            .keys_selector = "signin.keys",
                            .endpoints_selector = "endpoints.table",
                            .settings = club_settings,
-                           .setting_count = CLUB_SETTINGS};
+                           .setting_count = CLUB_SETTINGS,
+                           .identifiers = club_identifiers,
+                           .identifier_count = CLUB_IDENTIFIERS};
     return &chosen;
 }
 

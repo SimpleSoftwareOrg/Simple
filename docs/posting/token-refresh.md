@@ -20,9 +20,10 @@ enters an event, an answer handed to a module, a blob, or an operator log line.
    - `secrets_taken_for_host` checks `secrets_taken` for the request's own host first. If absent, it calls
      `secrets_giver`, which scans `credfile_passage_at` for a passage listing the request's host as a further host,
      and returns `secrets_taken` for the passage's taking host (`hosts.host[0]`).
-   - `add_forms` indexes every marked secret form from the filled outputs, and `add_held` walks `secrets_for_host_at`
+   - `add_forms` indexes every marked secret form from the filled outputs, and `add_held` walks `secrets_held_at`
      (which visits passed values through `held_for` in `lib/drv/secrets/src/secrets_taken.c`), so the echo check on
-     the API host searches for the refreshed token too.
+     the API host searches for the refreshed token too. Account and place numbers are not searched for
+     (`lib/drv/https/README.md`, "Identifiers").
 
 2. **Capture and in-place replacement** (`lib/drv/https/src/https_answer.c`, `lib/drv/https/src/https_capture.c`,
    `lib/drv/secrets/src/secrets_taken.c`)

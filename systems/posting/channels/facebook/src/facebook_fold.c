@@ -33,7 +33,6 @@ void facebook_book_on_outcall_go(facebook_book *book, const ev_head *head, const
     entry = &book->entries[slot];
     memset(entry, 0, sizeof *entry);
     entry->go_seq = head->seq;
-    entry->call_start_us = head->time_us;
     memcpy(entry->pub_id, arg.pub_id, CHANNELS_ID_BYTES);
     entry->call = event->call;
     entry->operation = event->operation;
@@ -208,7 +207,7 @@ static void fill_parse_input(const ev_view *view, const facebook_book_entry *ent
                              const outcall_answered *event, facebook_parse_input *input) {
     memset(input, 0, sizeof *input);
     input->go_seq = event->go_seq;
-    input->call_start_us = entry->call_start_us;
+    input->call_start_us = -1;
     input->retry_after_s = event->retry_after_s;
     input->operation = entry->operation;
     input->http_status = event->status;
@@ -246,11 +245,15 @@ static void fill_send_photo_fallback(const ev_view *evview, const facebook_book_
     input->is_photo = scratch->view_room.image_count == 1u;
 }
 
-static void fill_check_prefix(const ev_view *evview, const facebook_book_entry *entry, facebook_scratch *scratch,
+static void fill_check_expect(const ev_view *evview, const facebook_book_entry *entry, facebook_scratch *scratch,
                               facebook_parse_input *input) {
+    int64_t from_utc = chan_sends_from(facebook_read_sends(evview), entry->pub_id);
     size_t copy_len;
     if (entry->operation != CHANNELS_OP_CHECK || input->prefix_bytes != 0) return;
     if (!posting_content_lookup(facebook_read_content(evview), entry->pub_id, &scratch->view_room)) return;
+    if (from_utc > 0) input->call_start_us = from_utc * 1000000;
+    input->look = (chan_whose_look){.content = facebook_read_content(evview), .pub_id = entry->pub_id};
+    input->by_name = scratch->view_room.has_remote_id != 0;
     copy_len = scratch->view_room.text.len;
     if (copy_len > FACEBOOK_CHECK_PREFIX_BYTES) copy_len = FACEBOOK_CHECK_PREFIX_BYTES;
     if (copy_len == 0 || scratch->view_room.text.ptr == NULL) return;
@@ -270,7 +273,7 @@ void facebook_on_outcall_answered(const ev_view *evview, const ev_head *head, co
     if (entry == NULL || entry->answered != 0) return;
     fill_parse_input(evview, entry, event, &input);
     fill_send_photo_fallback(evview, entry, scratch, &input);
-    fill_check_prefix(evview, entry, scratch, &input);
+    fill_check_expect(evview, entry, scratch, &input);
     facebook_parse_answer(&input, &scratch->parse, &scratch->parsed);
     emit_fb_refusal(evout, entry, scratch);
     (void)facebook_emit_result(evout, &scratch->parsed.result);

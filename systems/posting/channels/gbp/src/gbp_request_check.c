@@ -6,7 +6,7 @@ static bool safe_lang_char(unsigned char ch_val) {
 }
 
 static bool safe_ref_char(unsigned char ch_val) {
-    return safe_lang_char(ch_val) || ch_val == '_' || ch_val == '.';
+    return safe_lang_char(ch_val) || ch_val == '_';
 }
 
 static bool valid_lang(core_str_t lang) {

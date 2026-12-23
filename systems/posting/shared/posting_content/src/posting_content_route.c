@@ -53,6 +53,8 @@ void pc_judge_route(const posting_content_state *state, const posting_content_po
     if (!posting_route_apply(&state->places, &dest->subject, &dest->route)) dest->route_why = POSTING_APPROVAL_NO_ROUTE;
     if (dest->route.other_brands != 0) dest->route_why = POSTING_APPROVAL_OTHER_BRANDS;
     if (dest->subject.needs_route != 0 && dest->route.has_route == 0) dest->route_why = POSTING_APPROVAL_NO_ROUTE;
+    dest->place_moved = memcmp(post->setup.route.place, dest->route.place, POSTING_ROUTE_PLACE_BYTES) != 0 ? 1u : 0u;
+    if ((dest->marks & POSTING_ROUTE_PLACE_CHANGED) != 0) dest->place_moved = 1;
 }
 
 static bool pc_has_its_event(const posting_content_state *state, const posting_content_post *post) {

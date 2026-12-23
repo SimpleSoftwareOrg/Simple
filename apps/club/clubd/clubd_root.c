@@ -47,4 +47,6 @@ const root_config clubd_root_config = {
     .media_script = {.bytes = clubd_media_script, .len = CLUBD_SCRIPT_BYTES},
     .media_fate = {.context = NULL, .look = house_media_fate},
     .key_page = &clubd_key_page,
+    .identifiers = club_identifiers,
+    .identifier_count = CLUB_IDENTIFIERS,
 };

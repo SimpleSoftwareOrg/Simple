@@ -32,7 +32,7 @@ static const char POSTING_ASK_AUDIT_FUZZ_WRONG_HASH[] =
     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
 static const char POSTING_ASK_AUDIT_FUZZ_UNKNOWN_HASH[] =
     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-static const uint16_t POSTING_ASK_AUDIT_FUZZ_TOOLS[] = {0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u, 19u, 20u, 21u};
+static const uint16_t POSTING_ASK_AUDIT_FUZZ_TOOLS[] = {0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u, 19u, 20u, 21u, 23u};
 
 static uint8_t posting_ask_audit_fuzz_byte(size_t offset) {
     return offset < posting_ask_audit_fuzz.size ? posting_ask_audit_fuzz.data[offset] : 0u;

@@ -159,6 +159,8 @@ typedef struct posting_content_view {
     int64_t event_end_utc;
     int32_t start_offset_s;
     int32_t end_offset_s;
+    int64_t sent_start_utc;
+    int32_t sent_offset_s;
     editorial_channel_desc desc;
     posting_content_image images[POSTING_CONTENT_IMAGES_MAX];
     posting_content_route_ids route_ids;
@@ -203,7 +205,8 @@ typedef struct posting_content_approval {
     uint8_t edits_live;
     uint8_t can_edit;
     uint8_t live_picture;
-    uint8_t reserved[2];
+    uint8_t place_moved;
+    uint8_t reserved;
     int64_t place_changed_us;
     posting_route_applied route;
     posting_route_subject subject;
@@ -230,6 +233,9 @@ bool posting_content_post_hash(const posting_content_state *state, const uint8_t
                                uint32_t revision, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
 bool posting_content_approval_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                  posting_content_approval *out);
+bool posting_content_place_held(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+const uint8_t *posting_content_unclear_pub(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                           uint32_t revision);
 core_str_t posting_content_find_route_id(const posting_content_view *view, uint8_t kind);
 bool posting_content_channel_of(const posting_content_state *state, uint8_t channel,
                                 posting_content_channel *out);

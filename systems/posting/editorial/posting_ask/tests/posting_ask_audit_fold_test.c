@@ -44,12 +44,12 @@ static void t_posting_ask_audit_editor_fold_refused(ctest_t *test) {
 
 static void t_posting_ask_audit_audited_fold_refused(ctest_t *test) {
     editorial_posting_audited bad_events[6] = {
-        {.action = 23u, .caller = 1u, .outcome = 1u, .reason = 0u},
+        {.action = 24u, .caller = 1u, .outcome = 1u, .reason = 0u},
         {.action = 0u, .caller = 4u, .outcome = 1u, .reason = 0u},
         {.action = 0u, .caller = 1u, .outcome = 0u, .reason = 0u},
         {.action = 0u, .caller = 1u, .outcome = 5u, .reason = 0u},
         {.action = 0u, .caller = 1u, .outcome = 1u, .reason = 64u},
-        {.action = 22u, .caller = 3u, .outcome = 4u, .reason = 63u}
+        {.action = 23u, .caller = 3u, .outcome = 4u, .reason = 63u}
     };
     ev_head head = {.kind = EDITORIAL_POSTING_AUDITED, .len = sizeof(editorial_posting_audited), .seq = 1u};
     posting_ask_access *access;

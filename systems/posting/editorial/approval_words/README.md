@@ -30,8 +30,9 @@ such a post needs `approve` and `schedule`, no `edit`. For a live post the cause
 to be done unless the text online is wrong.
 
 Every cause of `posting_approval_why` has its own sentence; one more says that the server no longer holds the post among its
-newest 128. A moved event names both times, a changed button both addresses. The longest sentence is under
-`APPROVAL_WORDS_MAX` (640) bytes. Examples:
+newest 128. While another publication of the post is unclear (its answer was lost), neither a new text nor its approval is
+accepted; the sentence names `resolve` and the `pub_id`, and `show` begins with `not settled:`. A moved event names both
+times, a changed button both addresses. The longest sentence is under `APPROVAL_WORDS_MAX` (640) bytes. Examples:
 
 - `Not planned: the event was moved from Friday, 15 January 2027 at 12:00 to Friday, 15 January 2027 at 13:00 after this post was
   written. To post it after all, call edit, then approve, then schedule.`

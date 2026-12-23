@@ -274,6 +274,7 @@ static const ev_selector chan_sync_selectors[] = {
 
 static const ev_read chan_sync_reads[] = {
     {.selector = "channels.sync", .bytes = sizeof(chan_sync_book)},
+    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
 };
 
 const ev_module chan_sync_module = {
@@ -281,7 +282,7 @@ const ev_module chan_sync_module = {
     .handlers = chan_sync_handlers,
     .handler_count = sizeof chan_sync_handlers / sizeof chan_sync_handlers[0],
     .reads = chan_sync_reads,
-    .read_count = 1,
+    .read_count = sizeof chan_sync_reads / sizeof chan_sync_reads[0],
     .selectors = chan_sync_selectors,
     .selector_count = 1,
     .slots = chan_sync_slots,
@@ -292,6 +293,10 @@ const ev_module chan_sync_module = {
 
 const chan_sync_book *chan_sync_read_book(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(chan_sync_book));
+}
+
+const posting_content_state *chan_sync_read_content(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(posting_content_state));
 }
 
 bool chan_sync_emit_started(ev_out *out, const channels_started *event) {

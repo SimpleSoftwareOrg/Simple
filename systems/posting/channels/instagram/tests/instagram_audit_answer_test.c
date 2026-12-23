@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/posting/channels/chan_sends/tests/chan_sends_kit.h"
 #include "systems/posting/channels/instagram/tests/instagram_bench.h"
 
 static instagram_state instagram_audit_answer_state;
@@ -10,12 +11,17 @@ static posting_content_view instagram_audit_answer_view;
 static bench_host instagram_audit_answer_host;
 static outcall_result instagram_audit_answer_result_slot;
 
+static chan_sends_state instagram_audit_answer_sends;
+static const uint8_t instagram_audit_answer_pub[CHANNELS_ID_BYTES] = {0xAAu};
+
 static void instagram_audit_answer_run(const posting_content_state *content, const outcall_go *go_event,
                                        const outcall_answered *answer, const char *body_text) {
     ev_head go_head = bench_make_head(CHANNELS_OUTCALL_GO, 90, 1769889600);
     ev_head ans_head = bench_make_head(CHANNELS_OUTCALL_ANSWERED, 91, 1769889601);
     outcall_answered event = *answer;
     memset(&instagram_audit_answer_state, 0, sizeof instagram_audit_answer_state);
+    memset(&instagram_audit_answer_sends, 0, sizeof instagram_audit_answer_sends);
+    chan_sends_kit_from(&instagram_audit_answer_sends, instagram_audit_answer_pub, 1769889600);
     bench_host_fold(&instagram_2_module, &instagram_audit_answer_state, &go_head, go_event);
     memcpy(&instagram_audit_answer_before, &instagram_audit_answer_state,
            sizeof instagram_audit_answer_before);
@@ -23,6 +29,7 @@ static void instagram_audit_answer_run(const posting_content_state *content, con
     memset(instagram_audit_answer_host.items, 0xA5, sizeof instagram_audit_answer_host.items);
     instagram_audit_answer_host.content = content;
     instagram_audit_answer_host.calls = &instagram_audit_answer_state.calls;
+    instagram_audit_answer_host.sends = &instagram_audit_answer_sends;
     if (body_text != NULL) instagram_audit_answer_host.tail = core_str_from_cstr(body_text);
     event.body_bytes = posting_media_to_u32(instagram_audit_answer_host.tail.len);
     ans_head.len = sizeof event;

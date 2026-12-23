@@ -22,10 +22,16 @@ static uint8_t pub_follow_late_reason(const posts_entry *post, uint32_t revision
     return 0;
 }
 
+static bool pub_follow_told_already(const pub_follow_state *follow, const publications_record *record) {
+    const pub_follow_mark *mark = pub_follow_mark_for(follow, record->pub_id, record->channel);
+    if (mark != NULL && mark->state != PUB_FOLLOW_MARK_NONE) return true;
+    return pub_follow_action_for(follow, record->pub_id, record->channel) != NULL;
+}
+
 static void pub_follow_tell_changed(const ev_view *view, const publications_record *record, const posts_entry *post, ev_out *out) {
     editorial_pub_follow_alert alert = {.revision = record->revision, .channel = record->channel};
     if (record->mode != EDITORIAL_MODE_DESK) return;
-    if (pub_follow_withdraw_record_blocked(pub_follow_read_follow(view), record)) return;
+    if (pub_follow_told_already(pub_follow_read_follow(view), record)) return;
     alert.reason = pub_follow_late_reason(post, record->revision);
     if (alert.reason == 0) alert.reason = pub_follow_event_reason(view, record->post_id);
     if (alert.reason == 0) return;

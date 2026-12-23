@@ -7,6 +7,10 @@ What a person reads about a planned post that lost its approval: why, and the ne
 the start of today, also after Simple has written a new draft. When `posting_content` no longer holds the post, or kept no
 reason, the reason of `editorial.post_stale` is put into words.
 
+`lost_words_settle` comes before every other step: while the answer to a send of this post is lost, the action is `resolve` with
+the `pub_id`, and only after it the new text, the approval and the time. Otherwise its `pub_id` is `NULL`.
+`lost_words_put_action` writes ` action=` with the id that belongs to it.
+
 `lost_words_next` names the next step, for the alert and for `waiting`:
 
 | State of the post | Action | Step |
@@ -16,3 +20,4 @@ reason, the reason of `editorial.post_stale` is put into words.
 | stale, and no rule sends its event to the channel any more | `withdraw` | withdraw; to post it all the same, compose |
 | draft | `approve` | show, approve, schedule; or withdraw |
 | approved | `schedule` | schedule; or withdraw |
+| approved, and its event has moved since | `withdraw` | show, withdraw, edit, approve, schedule |

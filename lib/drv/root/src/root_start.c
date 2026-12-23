@@ -163,6 +163,8 @@ static void keep_front(root_job *job) {
     access->endpoints_selector = job->config->endpoints_selector;
     access->pace_selector = job->config->pace_selector;
     access->kept = job->config->kept;
+    job->memory->identifiers = job->config->identifiers;
+    job->memory->identifier_count = job->config->identifier_count;
     job->memory->media.page = job->config->media_page;
     job->memory->media.script = job->config->media_script;
     job->memory->media.fate = job->config->media_fate;

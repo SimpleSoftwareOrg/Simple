@@ -15,7 +15,9 @@ static void refuse_go(ev_out *evout, const ev_head *head, uint32_t code) {
 static core_str_t post_ref_of(const outcall_go *event, const posting_content_view *item) {
     uint8_t ref_bytes = event->arg[offsetof(channels_call_arg, ref_bytes)]; const unsigned char *ref_ptr = event->arg + offsetof(channels_call_arg, ref);
     if (ref_bytes > 0 && ref_bytes <= CHANNELS_CALL_REF_MAX) {
-        return (core_str_t){(const char *)ref_ptr, ref_bytes};
+        core_str_t ref = {(const char *)ref_ptr, ref_bytes};
+        bool cut = item != NULL && item->has_remote_id != 0 && core_str_starts_with(item->remote_id, ref);
+        return cut ? item->remote_id : ref;
     }
     if (item != NULL && item->has_remote_id != 0) return item->remote_id; return (core_str_t){NULL, 0};
 }
@@ -77,14 +79,24 @@ static gbp_req_reason build_post_body(gbp_request_work *work, const outcall_go *
     return gbp_req_write_post_json(&input, &work->start_local, &work->end_local, &work->text);
 }
 
+static bool is_named_check(const outcall_go *event) {
+    return event->operation == CHANNELS_OP_CHECK && event->arg[offsetof(channels_call_arg, ref_bytes)] > 0;
+}
+
 static gbp_req_reason build_op_body(gbp_request_work *work, const outcall_go *event,
                                     const posting_content_view *item, core_str_t *remote_name) {
     core_str_t post_ref = {NULL, 0}; gbp_req_reason reason;
     if (event->operation == CHANNELS_OP_SEND || event->operation == CHANNELS_OP_EDIT) {
         reason = build_post_body(work, event, item, &post_ref); if (reason != GBP_REQ_OK) return reason;
         if (gbp_valid_post_name(post_ref)) { *remote_name = post_ref; post_ref = (core_str_t){NULL, 0}; }
-    } else if (event->operation == CHANNELS_OP_DELETE) {
-        post_ref = post_ref_of(event, item); if (!gbp_req_safe_ref(post_ref)) return GBP_REQ_BAD_NAME;
+    } else if (event->operation == CHANNELS_OP_DELETE || is_named_check(event)) {
+        post_ref = post_ref_of(event, item);
+        if (gbp_valid_post_name(post_ref)) {
+            *remote_name = post_ref;
+            post_ref = (core_str_t){NULL, 0};
+        } else if (!gbp_req_safe_ref(post_ref)) {
+            return GBP_REQ_BAD_NAME;
+        }
     }
     return gbp_req_path_template(work, *remote_name, post_ref) ? GBP_REQ_OK : GBP_REQ_TOO_LARGE;
 }

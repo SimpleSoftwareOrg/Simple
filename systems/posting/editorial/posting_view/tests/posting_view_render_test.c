@@ -47,7 +47,7 @@ static void t_posting_view_waiting_order_and_actions(ctest_t *test) {
     CHECK(test, strstr(view_ren_bench.rendered, "waiting: 7\n") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "action=edit") < strstr(view_ren_bench.rendered, "state=failed action=show"));
     CHECK(test, strstr(view_ren_bench.rendered, "state=failed action=show") <
-                    strstr(view_ren_bench.rendered, "action=check_or_resolve"));
+                    strstr(view_ren_bench.rendered, "state=unknown action=resolve"));
     CHECK(test, strstr(view_ren_bench.rendered, "action=manual_posted") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "action=complete_challenge") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "action=refresh_auth") != NULL);
@@ -289,8 +289,8 @@ static void view_ren_check_alerts_head(ctest_t *test) {
     CHECK(test, strstr(view_ren_bench.rendered, "kind=channel_halted") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "action=switch_set channel=4") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "kind=pub_wait") != NULL);
-    CHECK(test, strstr(view_ren_bench.rendered, "reason=unknown unresolved") != NULL);
-    CHECK(test, strstr(view_ren_bench.rendered, "action=resolve_unknown pub_id=30000000000000000000000000000001") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "reason=the channel's answer was lost; the post may be online") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "action=resolve pub_id=30000000000000000000000000000001") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "kind=channel_halted") < strstr(view_ren_bench.rendered, "kind=pub_wait"));
 }
 

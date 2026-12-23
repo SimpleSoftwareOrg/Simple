@@ -137,7 +137,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 - `editorial.desk_cleared` is 8 B (`person` u32 1..`UINT32_MAX`, `site_id` u16 1..65535, `reason` u8 1..11,
   `reserved` u8): a person with the approver right clears the open desk stop for that site and stop reason.
 - `editorial.posting_audited` and `editorial.posting_answered` widen `action` from `0..21` to `0..22`: 21 is `clear`
-  and 22 is an unknown tool number. Old audit records with action 21 were unknown tools and stay read as `clear`.
+  22 is an unknown tool number, and 23 is `resolve`. Old audit records with action 21 were unknown tools and stay read as `clear`.
 - `editorial.rule_week_batch_set` is 8 B (`channel` 1..16, `enabled` 0..1, `reserved[6]`) and sets or clears the
   per-channel weekly batch rule.
 - `editorial.week_batch_released` is 12 B (`week_day` 0..84,005 Monday local day, `total` 1..2,048,

@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/rt/evcontract/evcontract.h"
+#include "systems/posting/channels/chan_sends/chan_sends.h"
 #include "systems/posting/channels/gbp/gbp.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
@@ -19,6 +20,7 @@ void gbp_calls_on_rt_started(void *state, const ev_head *head, const ev_started 
 const gbp_parse_book *gbp_find_call(const gbp_parse_state *state, uint64_t go_seq);
 const posting_content_state *gbp_read_content(const ev_view *view);
 const gbp_parse_state *gbp_read_calls(const ev_view *view);
+const chan_sends_state *gbp_read_sends(const ev_view *view);
 unsigned char *gbp_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
 bool gbp_emit_result(ev_out *out, const outcall_result *event);
 unsigned char *gbp_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes);

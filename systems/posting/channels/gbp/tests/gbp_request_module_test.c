@@ -28,7 +28,7 @@ static void t_module_emits_refresh_and_check_requests(ctest_t *test) {
     CHECK(test, gbp_bench_parts_of(&sent.fixed, payload + sizeof sent.fixed, head.len - (uint32_t)sizeof sent.fixed,
                                    &sent.parts));
     CHECK(test, gbp_bench_fill_parts(gbp_bench_default_secrets(), &sent));
-    CHECK(test, gbp_bench_str_is(sent.path, "/v4/accounts/100001/locations/200002/localPosts?pageSize=20"));
+    CHECK(test, gbp_bench_str_is(sent.path, "/v4/accounts/100001/locations/200002/localPosts?pageSize=100"));
 }
 
 static void t_module_builds_send_from_content_and_route_ids(ctest_t *test) {
