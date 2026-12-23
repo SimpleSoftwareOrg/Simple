@@ -30,6 +30,12 @@ static void the_disk_records_keep_their_sizes(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(run_disk_watch), 8);
 }
 
+static void the_follow_records_keep_their_sizes(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(run_again_asked), 56);
+    CHECK_EQ_U64(test, sizeof(run_follows), 96);
+    CHECK_EQ_U64(test, sizeof(run_clone_check), 48);
+}
+
 static void the_limit_records_keep_their_sizes(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(run_start_asked), 24);
     CHECK_EQ_U64(test, sizeof(run_limits_set), 16);
@@ -75,6 +81,7 @@ CTEST_SUITE("run_catalog_records",
             {"the_agent_records_keep_their_sizes", the_agent_records_keep_their_sizes},
             {"the_brief_records_keep_their_sizes", the_brief_records_keep_their_sizes},
             {"the_disk_records_keep_their_sizes", the_disk_records_keep_their_sizes},
+            {"the_follow_records_keep_their_sizes", the_follow_records_keep_their_sizes},
             {"the_limit_records_keep_their_sizes", the_limit_records_keep_their_sizes},
             {"the_order_records_keep_their_sizes", the_order_records_keep_their_sizes},
             {"the_result_records_keep_their_sizes", the_result_records_keep_their_sizes},

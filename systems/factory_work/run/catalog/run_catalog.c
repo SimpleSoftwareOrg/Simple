@@ -262,6 +262,9 @@ static const ev_entry *const run_entries[] = {
     &run_disk_size_entry,
     &run_disk_same_entry,
     &run_disk_watch_entry,
+    &run_again_asked_entry,
+    &run_follows_entry,
+    &run_clone_check_entry,
 };
 
 static const ev_catalog *const run_libraries[] = {

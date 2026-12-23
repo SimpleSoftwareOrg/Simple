@@ -78,8 +78,8 @@ range field wall_limit_ms 1 86400000
 24 run.clone.based 612d21348dff00c1d24401154b4d16d416cca3a291916870340a9422fa3be5e7
 25 run.clone.sized 43164fd11b9e3b3119d15e480d270c08b165f26c258974b70aae40a5648014cf
 26 run.clone.failed 9cdd0d7feafb555e6fbc52e6069c229b9161b5322d1a7a351838a2bb1cd89781
-range field step 0 6
-range field reason 1 9
+range field step 0 8
+range field reason 1 13
 27 run.agent.read 4fb2eb9219c0081263f7fc00abd06fa5ff183585e0dd71ce34134418923316ba
 range field records 1 28
 range field layout 1 1
@@ -117,7 +117,7 @@ range field source 1 2
 40 run.answered 848bc61c4c93eacba75abafa8f75c0408fdb1b4e72d7f04664fe8b311f7c7f1a
 range field verb 1 6
 range field source 1 2
-range field answer 1 8
+range field answer 1 10
 41 run.patch.ready 34f0c3d2a14fdcb71a020b223592374840a3a5a120d03fb5806332886af4f94c
 range field verdict 0 10
 range field has_report 0 1
@@ -209,4 +209,11 @@ range field cut 0 1
 71 run.disk.same 5d0b0e1ea34c778629591df2a70de17514a30280724fdbc0221dc18978074a4e
 range field records 1 64
 72 run.disk.watch aeb7a19a326dd7ad61acbbeed29130e9ca8e48553d0988e3c790a3dd5c3f95cb
-head 73 4e68cf29a315f7554a57db12c24bb56065653f749a15620967859a3b9195e0a1
+73 run.again.asked 4adc91ba9a1d6e36cdf05706ae0e6b79be999a9bb906cb850388e6ff5acee115
+range field note_bytes 1 2048
+range field source 1 2
+74 run.follows d068dad5e48091f8b416e3bd3ed858be3c3af285033c40b68f7ac01e6afee037
+range field note_bytes 1 2048
+range field tries 1 3
+75 run.clone.check 95eb14099517c5803e9957439c203d493f7fe9fb28698ac22d7acbba1f3ac11e
+head 76 8b40672f515960986c86464d8c57016c2419eec697ff7c31767555c03875ab0a

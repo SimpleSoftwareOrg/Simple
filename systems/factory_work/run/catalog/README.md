@@ -79,6 +79,9 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 70 | `run.disk.size` | 64 bytes | text: the name, at most 48 bytes | `run.disk` | `run.disk` keeps it |
 | 71 | `run.disk.same` | 8 bytes | up to 64 u64 records (512 bytes) | `run.disk` | `run.disk` keeps it |
 | 72 | `run.disk.watch` | 8 bytes | none | the program at a start, when it differs from what `run.disk` holds | `run.disk` keeps it |
+| 73 | `run.again.asked` | 56 bytes | text: the note, at most 2,048 bytes | an asker (run screen or run tools) | planned follow-up work |
+| 74 | `run.follows` | 96 bytes | text: the note, at most 2,048 bytes | planned follow-up work | planned follow-up work |
+| 75 | `run.clone.check` | 48 bytes | none | `run.clone` (internal) | `run.clone` handles it |
 
 ### `run.wanted`
 
@@ -135,9 +138,9 @@ driver stores; modules read `proc.output_stored` instead. Both were appended as 
 `run.clone.wanted {run_id, task_id, wall_limit_ms, base}` asks for a run's own clone and then its container; `base`
 is 40 lower-case hex, or all zero for the mirror's `HEAD`. `run.clone.based {run_id, base}` and
 `run.clone.sized {run_id, bytes}` record the checked-out commit and the clone's disk use; the base is in the log
-before `run.container.wanted` is. `run.clone.failed {run_id, task_id, step, reason}` ends a clone; reasons 1 bad,
-2 taken, 3 full, 4 refused, 5 exit, 6 ended, 7 output, 8 mismatch, 9 stopped. They were appended as entries 23 to
-26.
+before `run.container.wanted` is. `run.clone.failed {run_id, task_id, step, reason}` ends a clone; steps 0 to 8 (last step is still 6 in the current
+clone flow); reasons 1 bad, 2 taken, 3 full, 4 refused, 5 exit, 6 ended, 7 output, 8 mismatch, 9 stopped, 10 store,
+11 content, 12 different, 13 pieces. They were appended as entries 23 to 26.
 
 ### The agent entries (#299)
 
@@ -167,7 +170,7 @@ entries `run.brief` stores the brief with. They were appended as entries 32 to 3
 run. `wall_limit_ms` 0 is the default, 3,600,000, which is also the maximum. `call_seq` is the seq of the `call.asked`
 record, 0 from the screen. A new run's id is the seq of its `run.asked`. `run.answered` repeats the order with
 `answer`: 1 taken, 2 busy, 3 unknown run, 4 wrong state, 5 bad issue, 6 refused, 7 a limit out of range, 8 a publish from the screen while
-not every part of the patch counts as opened. `run.discard.wanted {run_id}` and
+not every part of the patch counts as opened, 9 three tries already, 10 the patch is not stored as it was. `run.discard.wanted {run_id}` and
 `run.discarded {run_id, reason}` remove a run's files; reason 0 is done. `run.issues.wanted {ask_seq}`,
 `run.issues.listed {count, text_bytes}` and `run.issues.failed {reason}` read the open issues. The types are in
 `run/catalog_records/run_order_records.h`.
@@ -247,10 +250,24 @@ The types are in `run/catalog_records/run_disk_records.h`.
 Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.
 
-On merge, the catalog name `factory.run` (scope 3) and the order of these seventy-three entries become permanent.
+On merge, the catalog name `factory.run` (scope 3) and the order of these seventy-six entries become permanent.
 
 `run.lock` is generated with:
 
 ```
 python3 -I -B tools/evlock.py write systems/factory_work/run/catalog > systems/factory_work/run/catalog/run.lock
 ```
+
+### The follow-up entries
+
+`run.again.asked {call_seq, run_id, note_bytes, source, patch}` asks to try again from an earlier run's patch with a
+note in its text tail (1 to 2,048 bytes). `source` is 1 screen or 2 tool; `patch` is the hash the asker was looking at.
+It is external and consumed, like `run.start.asked`.
+
+`run.follows {run_id, parent, patch_bytes, note_bytes, tries, base, patch}` records a follow-up run, its parent, the
+patch hash and size, the base commit, `tries` (1 to 3), and the note in its text tail (1 to 2,048 bytes). It is
+internal and consumed, like `run.limits.set`.
+
+`run.clone.check {run_id, patch_bytes, patch}` is an event that `run.clone` sends itself, because a handler may
+open a stored file only when its own event names the hash. It comes right before the patch is applied, as
+`run.patch.check` does for the harvest. The types are in `run/catalog_records/run_follow_records.h`.
