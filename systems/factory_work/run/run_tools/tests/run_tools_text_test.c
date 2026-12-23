@@ -334,8 +334,11 @@ static void t_a_long_log_keeps_its_newest_whole_lines(ctest_t *test) {
 }
 
 static bool answers(run_answered answer, const run_ledger_row *row, const char *want) {
+    static run_ledger_book one;
+    one.used = row == NULL ? 0u : 1u;
+    if (row != NULL) one.rows[0] = *row;
     fresh();
-    run_tools_say_answer(&text, &answer, row);
+    run_tools_say_answer(&text, &answer, &one);
     return reads(want);
 }
 
@@ -354,8 +357,8 @@ static void t_taken_orders_have_their_words(ctest_t *test) {
 
 static void t_refusals_have_their_words(ctest_t *test) {
     static run_ledger_row row;
-    row = (run_ledger_row){.run_id = 1200, .phase = RUN_PHASE_PREPARING};
     run_answered answer = {.run_id = 1200, .verb = RUN_VERB_PUBLISH, .answer = RUN_ANSWER_BUSY};
+    row = (run_ledger_row){.run_id = 1200, .phase = RUN_PHASE_PREPARING};
     CHECK(test, answers(answer, &row, "busy: run 1200 is working"));
     answer.answer = RUN_ANSWER_UNKNOWN_RUN;
     CHECK(test, answers(answer, NULL, "no such run"));

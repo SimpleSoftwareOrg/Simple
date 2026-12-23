@@ -11,8 +11,9 @@
 
 enum {
     RUN_KEEP_SLOTS = 32,
-    RUN_KEEP_ACTIVE_MAX = 4,
+    RUN_KEEP_ACTIVE_MAX = 10,
     RUN_KEEP_HELPERS_MAX = 4,
+    RUN_KEEP_LOSS_MAX = 4,
     RUN_KEEP_LIVE_MAX = RUN_KEEP_ACTIVE_MAX + RUN_KEEP_HELPERS_MAX,
     RUN_KEEP_MARGIN_S = 8,
     RUN_KEEP_GRACE_MS = 5000,
@@ -44,7 +45,7 @@ typedef struct run_slot {
     uint8_t state;
     uint8_t killing;
     uint8_t fresh;
-    uint8_t reserved;
+    uint8_t unreported;
     uint32_t chunks[RUN_KEEP_STREAMS];
     uint32_t last_index[RUN_KEEP_STREAMS];
 } run_slot;

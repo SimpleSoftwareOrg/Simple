@@ -74,6 +74,7 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 65 | `run.start.asked` | 24 bytes | none | the run screen, the run tools (#302) | `run.order`, `run.tools` |
 | 66 | `run.limits.set` | 16 bytes | none | `run.order` | `run.ledger` keeps them |
 | 67 | `run.limits.reached` | 16 bytes | none | the module that counts the steps | `run.ledger` |
+| 68 | `run.limit` | 8 bytes | none | the program, from its settings file, when it differs from the ledger | `run.ledger` keeps it |
 
 ### `run.wanted`
 
@@ -93,7 +94,7 @@ ranges are those of `proc.start_wanted`:
 
 ### `run.refused` and `run.lost`
 
-`run.refused` reasons: 1 `at_capacity` (four runs are live), 2 `duplicate` (the `run_id` is still in the table).
+`run.refused` reasons: 1 `at_capacity` (ten runs are live), 2 `duplicate` (the `run_id` is still in the table).
 
 `run.lost` reasons: 1 `restarted` (a start with no `proc.started` at `rt.started`), 2 `deadline` (no answer by the
 deadline after the kill request).

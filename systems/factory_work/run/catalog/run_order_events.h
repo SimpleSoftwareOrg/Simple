@@ -14,9 +14,11 @@ enum {
     RUN_ISSUES_WANTED_BYTES = 8,
     RUN_ISSUES_LISTED_BYTES = 8,
     RUN_ISSUES_FAILED_BYTES = 8,
+    RUN_LIMIT_BYTES = 8,
     RUN_ASKED_RESERVED = 6,
     RUN_DISCARDED_RESERVED = 7,
-    RUN_ISSUES_FAILED_RESERVED = 7
+    RUN_ISSUES_FAILED_RESERVED = 7,
+    RUN_LIMIT_RESERVED = 7
 };
 
 enum { RUN_ASKED_WALL_DEFAULT_MS = 3600000, RUN_ASKED_WALL_MAX_MS = 3600000, RUN_ISSUES_TEXT_MAX = 8192 };
@@ -60,6 +62,8 @@ enum {
 };
 
 enum { RUN_DISCARDED_DONE = 0 };
+
+enum { RUN_RUNS_DEFAULT = 1, RUN_RUNS_MAX = 2 };
 
 typedef struct run_asked {
     uint64_t call_seq;
@@ -105,6 +109,12 @@ typedef struct run_issues_failed {
     uint8_t reserved[RUN_ISSUES_FAILED_RESERVED];
 } run_issues_failed;
 
+typedef struct run_limit {
+    uint8_t runs;
+    uint8_t reserved[RUN_LIMIT_RESERVED];
+} run_limit;
+
+_Static_assert(sizeof(run_limit) == RUN_LIMIT_BYTES, "run.limit is 8 bytes");
 _Static_assert(sizeof(run_asked) == RUN_ASKED_BYTES, "run.asked is 32 bytes");
 _Static_assert(offsetof(run_asked, verb) == 24, "run.asked.verb at 24");
 _Static_assert(sizeof(run_answered) == RUN_ANSWERED_BYTES, "run.answered is 24 bytes");
@@ -125,5 +135,6 @@ extern const ev_entry run_discarded_entry;
 extern const ev_entry run_issues_wanted_entry;
 extern const ev_entry run_issues_listed_entry;
 extern const ev_entry run_issues_failed_entry;
+extern const ev_entry run_limit_entry;
 
 #endif

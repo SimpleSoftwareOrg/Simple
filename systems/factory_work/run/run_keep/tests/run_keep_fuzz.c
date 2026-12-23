@@ -10,7 +10,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { OP_BYTES = 4, OPS_MAX = 96, RUN_IDS = 6, TASK_IDS = 3, OP_KINDS = 12, DRAIN_TICKS = 4 };
 
-enum { OP_WANT = 0, OP_TICK = 8, OP_STORED = 10 };
+enum { OP_WANT = 0, OP_TICK = 8, OP_RESTART = 9, OP_STORED = 10 };
 
 typedef evtest_rc (*fuzz_op)(const uint8_t *code);
 
@@ -116,6 +116,18 @@ static uint32_t counting(void) {
     return found;
 }
 
+static uint32_t unreported(void) {
+    const run_table *table = run_bench_table();
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
+        const run_slot *slot = &table->slots[index];
+        if (slot->unreported == 0u) continue;
+        require(slot->state == RUN_STATE_UNKNOWN);
+        found++;
+    }
+    return found;
+}
+
 static void check_tick(uint8_t pick, uint32_t could_expire) {
     if (pick != OP_TICK) return;
     require(outputs_of(RUN_PROC_KILL_WANTED) + outputs_of(RUN_LOST) <= could_expire);
@@ -126,6 +138,7 @@ static void check_step(uint8_t pick) {
     uint32_t refusals = outputs_of(RUN_REFUSED);
     check_table();
     if (pick >= OP_STORED) return;
+    require(pick != OP_RESTART || outputs_of(RUN_LOST) <= RUN_KEEP_LOSS_MAX);
     require(starts == 0u || pick == OP_WANT);
     require(pick != OP_WANT || starts + refusals == 1u);
     require(outputs_of(RUN_PROC_KILL_WANTED) == 0u || pick == OP_TICK);
@@ -135,6 +148,7 @@ static void drain(void) {
     for (uint32_t tick = 0; tick < DRAIN_TICKS; tick++) require(run_bench_tick(UINT32_MAX, 0u) == EVTEST_OK);
     check_table();
     require(run_keep_active(run_bench_table()) == 0u);
+    require(unreported() == 0u);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -143,7 +157,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_starts = 1u;
     for (size_t offset = 0; offset + OP_BYTES <= size && ops < OPS_MAX; offset += OP_BYTES) {
         uint8_t pick = (uint8_t)(data[offset] % OP_KINDS);
-        uint32_t could_expire = counting();
+        uint32_t could_expire = counting() + unreported();
         require(fuzz_ops[pick](data + offset) == EVTEST_OK);
         check_tick(pick, could_expire);
         check_step(pick);

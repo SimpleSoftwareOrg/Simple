@@ -139,6 +139,12 @@ static void run_ledger_book_thunk_discarded(void *state, const ev_head *head, co
     run_ledger_book_on_discarded(state, head, &event);
 }
 
+static void run_ledger_book_thunk_limit(void *state, const ev_head *head, const unsigned char *payload) {
+    run_limit event;
+    memcpy(&event, payload, sizeof event);
+    run_ledger_book_on_limit(state, head, &event);
+}
+
 static void run_ledger_book_thunk_blob_close(void *state, const ev_head *head, const unsigned char *payload) {
     io_blob_close event;
     memcpy(&event, payload, sizeof event);
@@ -152,6 +158,7 @@ static void run_ledger_book_thunk_said(void *state, const ev_head *head, const u
 }
 
 static const ev_fold run_ledger_book_folds[] = {
+    {.kind = RUN_LIMIT, .least = sizeof(run_limit), .entry = &run_limit_entry, .fold = run_ledger_book_thunk_limit},
     {.kind = RUN_ANSWERED, .least = sizeof(run_answered), .entry = &run_answered_entry,
      .fold = run_ledger_book_thunk_answered},
     {.kind = RUN_LIMITS_SET, .least = sizeof(run_limits_set), .entry = &run_limits_set_entry,
