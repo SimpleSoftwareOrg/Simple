@@ -49,10 +49,15 @@ static void t_notices_alerts_follow_only_after_it_arrived(ctest_t *test) {
     CHECK_EQ_U64(test, first_bench.wanted.alerts, 1u);
 }
 
-static void t_notices_no_second_try_by_itself(ctest_t *test) {
+static void t_notices_no_second_try_while_the_answer_is_out(ctest_t *test) {
     first_open(NOTICES_BENCH_NOON);
     CHECK(test, notices_bench_tick(&first_bench, NOTICES_BENCH_NOON + 120));
     CHECK_EQ_U64(test, first_days(NOTICES_BENCH_NOON + 180), 0u);
+}
+
+static void t_notices_no_second_try_after_a_stop(ctest_t *test) {
+    first_open(NOTICES_BENCH_NOON);
+    CHECK(test, notices_bench_tick(&first_bench, NOTICES_BENCH_NOON + 120));
     first_stop(CHANNELS_NOTICE_WHY_NO_ANSWER, 0, NOTICES_BENCH_NOON + 4 * NOTICES_BENCH_DAY);
     CHECK_EQ_U64(test, notices_bench_state()->settings.enabled, 0u);
     CHECK_EQ_U64(test, notices_bench_state()->stop_why, CHANNELS_NOTICE_WHY_NO_ANSWER);
@@ -125,7 +130,8 @@ static void t_notices_an_end_of_the_old_chat_starts_nothing(ctest_t *test) {
 CTEST_SUITE("notices_first",
             {"message_is_harmless", t_notices_first_message_is_harmless},
             {"alerts_follow_only_after_it_arrived", t_notices_alerts_follow_only_after_it_arrived},
-            {"no_second_try_by_itself", t_notices_no_second_try_by_itself},
+            {"no_second_try_while_the_answer_is_out", t_notices_no_second_try_while_the_answer_is_out},
+            {"no_second_try_after_a_stop", t_notices_no_second_try_after_a_stop},
             {"an_unsure_first_message_starts_nothing", t_notices_an_unsure_first_message_starts_nothing},
             {"message_waits_for_the_morning", t_notices_first_message_waits_for_the_morning},
             {"another_chat_starts_again_and_hears_all", t_notices_another_chat_starts_again_and_hears_all},
