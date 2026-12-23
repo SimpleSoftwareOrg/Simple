@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "systems/posting/channels/chan_keys/tests/chan_keys_bench.h"
+#include "systems/posting/shared/posting_keys/posting_keys.h"
 
 enum { KEYS_FUZZ_ARGS = 128, KEYS_FUZZ_STEPS = 24 };
 
@@ -23,7 +24,7 @@ static void chan_keys_fuzz_check_rows(void) {
     for (uint32_t number = 1u; number <= 32u; number++) {
         const chan_keys_row *row = chan_keys_row_of(state, number);
         chan_keys_fuzz_require(row->is_set <= 1u && row->missing <= 1u && row->is_set + row->missing <= 1u);
-        if (number > 2u) chan_keys_fuzz_require(row->action == 0u && row->change == 0u);
+        if (number > POSTING_KEYS_ROWS) chan_keys_fuzz_require(row->action == 0u && row->change == 0u);
         if (row->missing != 0u) chan_keys_fuzz_require(row->change == 0u);
     }
 }
@@ -31,7 +32,7 @@ static void chan_keys_fuzz_check_rows(void) {
 static channels_key_changed chan_keys_fuzz_event(const uint8_t *data) {
     channels_key_changed event;
     memcpy(&event, data, sizeof event);
-    event.key = (uint8_t)(event.key % 4u);
+    event.key = (uint8_t)(event.key % (POSTING_KEYS_ROWS + 2u));
     event.action = (uint8_t)(event.action % 8u);
     event.is_set &= 1u;
     event.has_previous &= 1u;
@@ -47,7 +48,7 @@ static void chan_keys_fuzz_check_change(const channels_key_changed *event, const
     bool newer = event->change >= before->change || event->at_utc > before->at_utc;
     if (!channels_key_changed_valid(event)) {
         chan_keys_fuzz_require(memcmp(row, before, sizeof *row) == 0);
-    } else if (event->key <= 2u && newer) {
+    } else if (event->key <= POSTING_KEYS_ROWS && newer) {
         chan_keys_fuzz_require(row->change == event->change);
     }
 }
