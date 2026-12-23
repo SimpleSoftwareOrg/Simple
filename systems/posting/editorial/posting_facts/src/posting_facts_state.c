@@ -120,8 +120,10 @@ bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_fact
 
 const char *posting_view_pub_word(const posting_view_facts *facts, const publications_channel_view *item) {
     const pub_follow_mark *mark = mark_of(facts, item->pub_id, item->channel);
+    const publications_record *record = publications_by_id(facts->pubs, item->pub_id);
     if (service_has_no(facts, item->pub_id, item->channel)) return "gone, the service no longer has the post";
     if (mark != NULL && mark->state == PUB_FOLLOW_MARK_WITHDRAWN) return "withdrawn";
+    if (record != NULL && pub_follow_lost_is_moot(facts->follow, record)) return "withdrawn";
     return posting_view_pub_state_name(item->state);
 }
 

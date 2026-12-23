@@ -19,6 +19,8 @@ typedef struct quick_service {
     uint8_t reserved[7];
 } quick_service;
 
+static const char QUICK_EVENT[] = "{\"event_id\":\"20000000000000000000000000000029\"}";
+
 typedef void (*quick_way)(ctest_t *test);
 
 static const quick_service quick_services[QUICK_SERVICES] = {
@@ -247,6 +249,118 @@ static void quick_way_other_number(ctest_t *test) {
     CHECK(test, approval_kit_says("a changed message keeps its number"));
 }
 
+static void quick_taken_down(ctest_t *test) {
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    quick_wait(test);
+    quick_answer(test, quick->deleted);
+    CHECK_EQ_U64(test, quick_started(CHANNELS_OP_DELETE), 1u);
+}
+
+static void quick_asks_nothing(ctest_t *test) {
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && !approval_kit_says("resolve"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WHERE, QUICK_EVENT) && !approval_kit_says("waits for a person"));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && !approval_kit_says("resolve"));
+}
+
+static void quick_nothing_left(ctest_t *test, uint32_t revision) {
+    quick_expect(test, 0u, 0u);
+    quick_asks_nothing(test);
+    CHECK(test, !quick_says_online(test, revision, ""));
+    CHECK(test, approval_kit_says("Nothing changed: ") && !approval_kit_says("deletes message"));
+    quick_expect(test, 0u, 0u);
+    CHECK_EQ_U64(test, quick_started(CHANNELS_OP_DELETE), 1u);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Anew\""));
+}
+
+static void quick_goes_out_anew(ctest_t *test) {
+    CHECK(test, approval_kit_approve(test));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    quick_wait(test);
+    CHECK_EQ_U64(test, quick_started(CHANNELS_OP_SEND), 2u);
+    quick_answer(test, quick->online);
+    quick_expect(test, 1u, 0u);
+    approval_kit_event(test, APPROVAL_KIT_START + QUICK_HOUR_S, 1);
+    quick_wait(test);
+    CHECK_EQ_U64(test, quick_alerts(test), 1u);
+    CHECK(test, approval_kit_says("the old text is still online") && !approval_kit_says("resolve"));
+    quick_correct(test, "Once more");
+    quick_wait(test);
+    quick_answer(test, quick->changed);
+    quick_expect(test, 1u, 0u);
+    quick_correct(test, "And again");
+    quick_wait(test);
+    quick_answer(test, quick->changed);
+    quick_expect(test, 1u, 0u);
+}
+
+static void quick_way_lost_and_deleted(ctest_t *test) {
+    quick_correct(test, "Second");
+    quick_go(test);
+    quick_lose(test);
+    quick_wait(test);
+    quick_expect(test, 1u, 1u);
+    quick_taken_down(test);
+    quick_nothing_left(test, 2u);
+}
+
+static void quick_way_lost_deleted_and_anew(ctest_t *test) {
+    quick_way_lost_and_deleted(test);
+    quick_goes_out_anew(test);
+}
+
+static void quick_way_both_lost_and_deleted(ctest_t *test) {
+    quick_two(test);
+    quick_lose(test);
+    quick_wait(test);
+    quick_lose(test);
+    quick_wait(test);
+    quick_expect(test, 1u, 2u);
+    quick_taken_down(test);
+    CHECK_EQ_U64(test, quick_live(test), 0u);
+    CHECK_EQ_U64(test, quick_words(" state=withdrawn"), 3u);
+    quick_nothing_left(test, 2u);
+    CHECK(test, !quick_says_online(test, 3u, ""));
+}
+
+static void quick_way_first_lost_and_deleted(ctest_t *test) {
+    quick_two(test);
+    quick_lose(test);
+    quick_wait(test);
+    quick_answer(test, quick->changed);
+    quick_expect(test, 1u, 1u);
+    quick_taken_down(test);
+    quick_nothing_left(test, 2u);
+}
+
+static void quick_way_withdrawn_then_lost(ctest_t *test) {
+    quick_correct(test, "Second");
+    quick_go(test);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    quick_go(test);
+    quick_lose(test);
+    quick_wait(test);
+    quick_answer(test, quick->deleted);
+    quick_nothing_left(test, 2u);
+}
+
+static void t_quick_a_lost_answer_ends_when_a_person_deleted(ctest_t *test) {
+    quick = &quick_services[0];
+    quick_goes_live(test);
+    quick_correct(test, "Second");
+    quick_go(test);
+    quick_lose(test);
+    quick_wait(test);
+    approval_kit_move_place(test);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_says("Simple has deleted nothing"));
+    quick_expect(test, 1u, 2u);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    quick_expect(test, 0u, 0u);
+    approval_kit_restart(test);
+    quick_expect(test, 0u, 0u);
+    CHECK(test, !quick_says_online(test, 2u, "") && approval_kit_says("Nothing changed: ") && !approval_kit_says("deletes message"));
+    CHECK_EQ_U64(test, quick_started(CHANNELS_OP_DELETE), 0u);
+}
+
 static void quick_blocked_week(ctest_t *test) {
     static const editorial_rule_week_batch rule = {.channel = 1u, .enabled = 1u};
     struct quick_draft {
@@ -281,6 +395,11 @@ static void t_quick_three_corrections_leave_one_live(ctest_t *test) { quick_each
 static void t_quick_the_second_is_refused(ctest_t *test) { quick_each(test, quick_way_second_refused); }
 static void t_quick_the_first_is_refused(ctest_t *test) { quick_each(test, quick_way_first_refused); }
 static void t_quick_the_first_answer_is_lost(ctest_t *test) { quick_each(test, quick_way_first_lost); }
+static void t_quick_a_lost_answer_ends_with_the_deletion(ctest_t *test) { quick_each(test, quick_way_lost_and_deleted); }
+static void t_quick_a_new_text_goes_out_after_a_lost_answer(ctest_t *test) { quick_each(test, quick_way_lost_deleted_and_anew); }
+static void t_quick_both_lost_answers_end_with_the_deletion(ctest_t *test) { quick_each(test, quick_way_both_lost_and_deleted); }
+static void t_quick_the_first_lost_answer_ends_with_the_deletion(ctest_t *test) { quick_each(test, quick_way_first_lost_and_deleted); }
+static void t_quick_an_answer_lost_after_the_withdrawal(ctest_t *test) { quick_each(test, quick_way_withdrawn_then_lost); }
 static void t_quick_both_answers_are_lost(ctest_t *test) { quick_each(test, quick_way_both_lost); }
 static void t_quick_another_number_is_typed(ctest_t *test) { quick_each(test, quick_way_other_number); }
 
@@ -292,6 +411,12 @@ CTEST_SUITE("posting_quick_corrections",
             {"the_second_is_refused", t_quick_the_second_is_refused},
             {"the_first_is_refused", t_quick_the_first_is_refused},
             {"the_first_answer_is_lost", t_quick_the_first_answer_is_lost},
+            {"a_lost_answer_ends_with_the_deletion", t_quick_a_lost_answer_ends_with_the_deletion},
+            {"a_new_text_goes_out_after_a_lost_answer", t_quick_a_new_text_goes_out_after_a_lost_answer},
+            {"both_lost_answers_end_with_the_deletion", t_quick_both_lost_answers_end_with_the_deletion},
+            {"the_first_lost_answer_ends_with_the_deletion", t_quick_the_first_lost_answer_ends_with_the_deletion},
+            {"an_answer_lost_after_the_withdrawal", t_quick_an_answer_lost_after_the_withdrawal},
+            {"a_lost_answer_ends_when_a_person_deleted", t_quick_a_lost_answer_ends_when_a_person_deleted},
             {"both_answers_are_lost", t_quick_both_answers_are_lost},
             {"a_correction_held_for_the_week_says_so", t_quick_a_correction_held_for_the_week_says_so},
             {"another_number_is_typed", t_quick_another_number_is_typed})

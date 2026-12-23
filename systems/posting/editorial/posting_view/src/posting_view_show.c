@@ -17,7 +17,7 @@ static uint16_t shown_cuts(const posting_view_facts *facts, const posts_entry *e
 
 static void append_pub_step(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item) {
     const publications_record *rec = publications_by_id(facts->pubs, item->pub_id);
-    if (rec == NULL || !publications_unclear(rec)) return;
+    if (rec == NULL || !pub_follow_is_unclear(facts->follow, rec)) return;
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, posting_view_pub_action_name(rec->state, rec->reason));
 }

@@ -335,7 +335,7 @@ static void settle(const posting_ask_run *run, posting_ask_unclear *item) {
         settle_double(run, item);
     } else if (!is_refused && pub_follow_left_to_the_hand(&left)) {
         settle_left_there(run, item);
-    } else if (!is_refused && !publications_unclear(item->record) && !lacks_number) {
+    } else if (!is_refused && !pub_follow_is_unclear(run->facts.follow, item->record) && !lacks_number) {
         refuse_why(run, item, why_not_unclear(item->record), POSTING_REASON_BAD_TRANSITION);
     } else if (run->now_us < 0) {
         refuse_why(run, item, RESOLVE_WORDS_NO_CLOCK, POSTING_REASON_TIME_REFUSED);

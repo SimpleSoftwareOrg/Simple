@@ -41,6 +41,7 @@ static uint8_t group_of_unsent(const posting_view_facts *facts, const publicatio
 }
 
 static uint8_t group_of_pub(const posting_view_facts *facts, const publications_record *rec) {
+    if (pub_follow_lost_is_moot(facts->follow, rec)) return POSTING_VIEW_GROUP_NONE;
     if (rec->state == EDITORIAL_PUB_UNKNOWN_STATE) return POSTING_VIEW_GROUP_UNKNOWN;
     if (rec->state == EDITORIAL_PUB_WAITS_PERSON_STATE) {
         return rec->reason == EDITORIAL_WAIT_MANUAL ? POSTING_VIEW_GROUP_PACKS : POSTING_VIEW_GROUP_WAITS;

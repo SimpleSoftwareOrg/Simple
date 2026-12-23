@@ -31,7 +31,7 @@ const uint8_t *posting_facts_lost_change(const posting_view_facts *facts, const 
     uint32_t count = publications_count(facts->pubs);
     for (uint32_t index = 0; index < count; index++) {
         const publications_record *record = publications_at(facts->pubs, index);
-        if (record == NULL || record->due_utc != 0 || !publications_unclear(record)) continue;
+        if (record == NULL || record->due_utc != 0 || !pub_follow_is_unclear(facts->follow, record)) continue;
         if (memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return record->pub_id;
     }
     return NULL;

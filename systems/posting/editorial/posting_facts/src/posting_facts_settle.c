@@ -68,7 +68,7 @@ const char *posting_facts_unclear_words(const posting_view_facts *facts, const u
 bool posting_facts_put_settle_first(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record,
                                     const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
     const publications_record *pub = pub_id == NULL ? NULL : publications_by_id(facts->pubs, pub_id);
-    if (pub == NULL || !publications_unclear(pub)) return false;
+    if (pub == NULL || !pub_follow_is_unclear(facts->follow, pub)) return false;
     if (is_looked_for(pub)) {
         put_looking(buf, facts, pub);
         return true;

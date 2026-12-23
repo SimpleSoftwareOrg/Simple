@@ -5,7 +5,6 @@
 #include "systems/posting/system/tests/posting_walk_rules.h"
 
 static const char WALK_ACTS[] = "clfxyvbaerwpmRHPkzCDTOSY";
-static const char WALK_ACTS_BUT_A_LOSS[] = "clfvbaerwpmRHPkzCDTOSY";
 
 static bool walk_is_clean(ctest_t *test, const char *story) {
     const walk_verdict *seen = walk_judge(test, story);
@@ -16,19 +15,15 @@ static bool walk_is_clean(ctest_t *test, const char *story) {
     return seen->is_played != 0;
 }
 
-static void walk_acts_from(ctest_t *test, const char *start, const char *acts) {
+static void walk_every_act_from(ctest_t *test, const char *start) {
     char story[WALK_STORY];
     uint32_t played = 0;
     CHECK(test, walk_is_clean(test, start));
-    for (const char *act = acts; *act != '\0'; act++) {
+    for (const char *act = WALK_ACTS; *act != '\0'; act++) {
         (void)snprintf(story, sizeof story, "%s%c", start, *act);
         if (walk_is_clean(test, story)) played += 1u;
     }
     CHECK(test, played >= 5u);
-}
-
-static void walk_every_act_from(ctest_t *test, const char *start) {
-    walk_acts_from(test, start, WALK_ACTS);
 }
 
 static void t_walk_from_a_planned_post(ctest_t *test) {
@@ -40,7 +35,7 @@ static void t_walk_from_a_live_post(ctest_t *test) {
 }
 
 static void t_walk_from_an_approved_correction(ctest_t *test) {
-    walk_acts_from(test, "lea", WALK_ACTS_BUT_A_LOSS);
+    walk_every_act_from(test, "lea");
 }
 
 static void t_walk_from_a_corrected_post(ctest_t *test) {
@@ -118,6 +113,12 @@ static void t_walk_a_rejected_correction_can_be_withdrawn(ctest_t *test) {
     CHECK(test, walk_is_clean(test, "lRr"));
 }
 
+static void t_walk_a_lost_correction_ends_with_its_message(ctest_t *test) {
+    CHECK(test, walk_is_clean(test, "leaxw"));
+    CHECK(test, walk_is_clean(test, "leaceax"));
+    CHECK(test, walk_is_clean(test, "hleacexa"));
+}
+
 CTEST_SUITE("posting_walk_system",
             {"planned_post", t_walk_from_a_planned_post},
             {"live_post", t_walk_from_a_live_post},
@@ -138,4 +139,5 @@ CTEST_SUITE("posting_walk_system",
             {"a_restart_while_a_send_is_under_way", t_walk_from_a_restart_while_a_send_is_under_way},
             {"a_send_under_way_is_no_deletion", t_walk_a_send_under_way_is_no_deletion},
             {"an_old_hash_approves_nothing_else", t_walk_an_old_hash_approves_nothing_else},
-            {"a_rejected_correction_can_be_withdrawn", t_walk_a_rejected_correction_can_be_withdrawn})
+            {"a_rejected_correction_can_be_withdrawn", t_walk_a_rejected_correction_can_be_withdrawn},
+            {"a_lost_correction_ends_with_its_message", t_walk_a_lost_correction_ends_with_its_message})

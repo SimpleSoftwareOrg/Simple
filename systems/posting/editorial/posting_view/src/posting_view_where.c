@@ -44,10 +44,11 @@ static void format_where_wait(const posting_view_ctx *ctx, posting_view_buf *buf
                               const publications_channel_view *item,
                               const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const posting_alert_record *alert = ctx->facts.alerts == NULL ? NULL : posting_alerts_desk_of(ctx->facts.alerts, post_id);
+    const publications_record *record = publications_by_id(ctx->facts.pubs, item->pub_id);
+    if (record != NULL && pub_follow_lost_is_moot(ctx->facts.follow, record)) return;
     if (item->state == EDITORIAL_PUB_WAITS_PERSON_STATE) {
         posting_view_buf_cstr(buf, " waits for a person");
         if (alert != NULL) { format_where_alert_reason(buf, alert); return; }
-        const publications_record *record = publications_by_id(ctx->facts.pubs, item->pub_id);
         uint8_t reason = record != NULL ? record->reason : 0u;
         posting_view_buf_cstr(buf, " reason=");
         posting_view_buf_cstr(buf, posting_alerts_reason_text(POSTING_ALERT_PUB_WAIT, reason));
