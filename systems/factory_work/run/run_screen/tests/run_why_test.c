@@ -1,0 +1,42 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/base/core/buf.h"
+#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
+#include "systems/factory_work/run/run_screen/tests/look_kit.h"
+
+enum { NO_WAY_OUT = 69, WORDS_BYTES = 1024 };
+
+static const char ready_empty[] = "Publish is off: the patch is empty. Retry starts the issue again, Discard removes the files of this run.";
+static const char ready_no_way[] = "The agent did not start: its way out does not answer. Run \"mvp.sh start\": it starts only what has stopped, "
+                                   "other runs go on. Then press Retry. Discard removes the files of this run.";
+static char room[WORDS_BYTES];
+
+static bool why_is(int32_t exit_code, uint8_t cause, uint8_t verdict, const char *want) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    core_buf_t text;
+    row->outcome = RUN_AGENT_FAILED;
+    row->cause = cause;
+    row->exit_code = exit_code;
+    row->verdict = verdict;
+    (void)core_buf_init(&text, room, sizeof room);
+    run_screen_say_why(&text, &look_kit_sight);
+    return !core_buf_overflow(&text) && strcmp(core_buf_cstr(&text), want) == 0;
+}
+
+static void t_an_agent_without_its_way_out_says_what_to_do(ctest_t *test) {
+    CHECK(test, why_is(NO_WAY_OUT, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_EMPTY, ready_no_way));
+}
+
+static void t_any_other_end_keeps_its_words(ctest_t *test) {
+    CHECK(test, why_is(NO_WAY_OUT - 1, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_EMPTY, ready_empty));
+    CHECK(test, why_is(NO_WAY_OUT + 1, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_EMPTY, ready_empty));
+    CHECK(test, why_is(NO_WAY_OUT, RUN_AGENT_CAUSE_STOPPED, RUN_PATCH_EMPTY, ready_empty));
+    CHECK(test, why_is(NO_WAY_OUT, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_GOOD, ""));
+}
+
+CTEST_SUITE("run_why",
+            {"an_agent_without_its_way_out_says_what_to_do", t_an_agent_without_its_way_out_says_what_to_do},
+            {"any_other_end_keeps_its_words", t_any_other_end_keeps_its_words})

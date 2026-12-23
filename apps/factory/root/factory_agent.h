@@ -12,11 +12,17 @@
 #include "apps/factory/scan_rows/scan_rows.h"
 #include "lib/base/core/str.h"
 
+enum { FACTORY_AGENT_NAME_MAX = 64, FACTORY_AGENT_MODEL_BYTES = 80, FACTORY_AGENT_WORDS = 3 };
+
 typedef struct factory_agent_settings {
     core_str_t image;
     core_str_t key;
     core_str_t toolchains;
     core_str_t scan;
+    core_str_t engine;
+    core_str_t login;
+    core_str_t out;
+    core_str_t model;
 } factory_agent_settings;
 
 typedef struct factory_agent_places {
@@ -28,19 +34,29 @@ typedef struct factory_agent_places {
 typedef struct factory_agent {
     char image[CONTAINER_IMAGE_MAX + 1];
     char key[FACTORY_MODEL_PATH_MAX];
+    char login[CLONE_ROWS_PATH_MAX + 1];
+    char out[CLONE_ROWS_PATH_MAX + 1];
+    char hosts[CLONE_ROWS_PATH_MAX + 1];
     char toolchains[CONTAINER_PATH_MAX + 1];
     char scan[CLONE_ROWS_PATH_MAX + 1];
     char said[CLONE_ROWS_PATH_MAX + 1];
     char disk[CLONE_ROWS_PATH_MAX + 1];
+    char model[FACTORY_AGENT_MODEL_BYTES];
+    const char *command[FACTORY_AGENT_WORDS];
     container_mount mounts[CONTAINER_MOUNTS_MAX];
     uint32_t mount_count;
     bool real;
+    bool agy;
 } factory_agent;
 
 extern const char factory_agent_image_setting[];
 extern const char factory_agent_key_setting[];
 extern const char factory_agent_toolchains_setting[];
 extern const char factory_agent_scan_setting[];
+extern const char factory_agent_engine_setting[];
+extern const char factory_agent_login_setting[];
+extern const char factory_agent_out_setting[];
+extern const char factory_agent_model_setting[];
 
 const char *factory_agent_refusal(factory_agent *agent, const factory_agent_settings *given,
                                   const factory_agent_places *places);

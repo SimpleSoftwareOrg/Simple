@@ -69,7 +69,7 @@ static const char *const words_verdicts[] = {
     "the patch changes a file it must not change",
     "the patch has a symbolic link",
     "the patch has a submodule",
-    "the patch has a binary file",
+    "the patch has a binary file or unprintable bytes: such a file goes in by hand",
     "the patch has a strange file name",
     "the patch is too large",
     "the patch sets a strange file mode",

@@ -34,9 +34,22 @@ static bool holds(size_t len, const char *part) {
     return false;
 }
 
+static bool has_no_network(size_t len) {
+    return holds(len, "--network=none") && !holds(len, "--network=bridge");
+}
+
 static size_t render(void) {
     container_fill fill = {.run_id = 7u};
     return container_render(&rows.list, fill, words, sizeof words);
+}
+
+static void t_an_opencode_harvest_has_no_network(ctest_t *test) {
+    container_spec spec = run_spec();
+    size_t len;
+    CHECK(test, !spec.offline && harvest_rows_build(&spec, &rows));
+    len = render();
+    CHECK(test, has_no_network(len));
+    CHECK_EQ_U64(test, container_policy_check_harvest(words, len, 7u), CONTAINER_POLICY_OK);
 }
 
 static void t_the_run_seven_is_harvested_without_the_key(ctest_t *test) {
@@ -53,6 +66,24 @@ static void t_the_run_seven_is_harvested_without_the_key(ctest_t *test) {
     CHECK(test, !holds(len, "model.key"));
     CHECK(test, !holds(len, "/srv/key"));
     CHECK(test, !holds(len, "agent"));
+}
+
+static void t_an_agy_harvest_has_no_network_and_no_login(ctest_t *test) {
+    container_spec spec = run_spec();
+    container_mount given[] = {mounts[0], mounts[1], mounts[3],
+                               {.source = "/srv/login", .target = "/run/factory/agy-login", .read_only = true},
+                               {.source = "/srv/out/box", .target = "/run/factory/out", .read_only = true},
+                               {.source = "/srv/out/box/hosts", .target = "/etc/hosts", .read_only = true}};
+    size_t len;
+    spec.mounts = given;
+    spec.mount_count = sizeof given / sizeof given[0];
+    spec.offline = true;
+    CHECK(test, harvest_rows_build(&spec, &rows));
+    len = render();
+    CHECK_EQ_U64(test, container_policy_check_harvest(words, len, 7u), CONTAINER_POLICY_OK);
+    CHECK(test, holds(len, "/srv/work/runs/7:/work/repo"));
+    CHECK(test, has_no_network(len));
+    CHECK(test, !holds(len, "login") && !holds(len, "/srv/out") && !holds(len, "hosts"));
 }
 
 static void t_the_harvest_has_its_own_smaller_memory(ctest_t *test) {
@@ -132,6 +163,8 @@ static void t_the_container_of_a_run_is_removed_by_its_name(ctest_t *test) {
 CTEST_SUITE("harvest_rows",
             {"the_second_harvest_and_the_removal_are_named_by_the_run", t_the_second_harvest_and_the_removal_are_named_by_the_run},
             {"the_run_seven_is_harvested_without_the_key", t_the_run_seven_is_harvested_without_the_key},
+            {"an_opencode_harvest_has_no_network", t_an_opencode_harvest_has_no_network},
+            {"an_agy_harvest_has_no_network_and_no_login", t_an_agy_harvest_has_no_network_and_no_login},
             {"the_row_takes_every_run_id_from_the_request", t_the_row_takes_every_run_id_from_the_request},
             {"the_harvest_has_its_own_smaller_memory", t_the_harvest_has_its_own_smaller_memory},
             {"the_container_of_a_run_is_removed_by_its_name", t_the_container_of_a_run_is_removed_by_its_name},

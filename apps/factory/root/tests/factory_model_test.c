@@ -126,6 +126,21 @@ static void t_a_check_reads_the_file_and_keeps_nothing(ctest_t *test) {
     CHECK_EQ_I64(test, factory_model_check(&fake_port, key_path, &scratch), FACTORY_MODEL_WIDE);
 }
 
+static void t_a_login_file_is_never_read(ctest_t *test) {
+    fake_file("", 0600);
+    fake_reads_fail = true;
+    CHECK_EQ_I64(test, factory_model_login(&fake_port, key_path), FACTORY_MODEL_OK);
+    CHECK_EQ_I64(test, factory_model_login(&fake_port, ""), FACTORY_MODEL_NONE);
+    CHECK_EQ_I64(test, factory_model_login(NULL, key_path), FACTORY_MODEL_UNREADABLE);
+    fake_file(model_line, 0640);
+    CHECK_EQ_I64(test, factory_model_login(&fake_port, key_path), FACTORY_MODEL_WIDE);
+    fake_file(model_line, -1);
+    CHECK_EQ_I64(test, factory_model_login(&fake_port, key_path), FACTORY_MODEL_UNREADABLE);
+    fake_file(model_line, 0600);
+    fake_opens_fail = true;
+    CHECK_EQ_I64(test, factory_model_login(&fake_port, key_path), FACTORY_MODEL_UNREADABLE);
+}
+
 static void t_a_mode_wider_than_0600_refuses_and_fails_closed(ctest_t *test) {
     static const int64_t wide[WIDE_MODES] = {0640, 0644, 0604, 0606, 0660, 0666, 0700, 0601, 0610, 04600, 01600};
     static const int64_t narrow[NARROW_MODES] = {0600, 0400, 0200, 0};
@@ -227,6 +242,7 @@ CTEST_SUITE("factory_model",
             {"no_setting_seals_an_empty_index", t_no_setting_seals_an_empty_index},
             {"a_0600_key_is_indexed_with_its_hex", t_a_0600_key_is_indexed_with_its_hex},
             {"a_check_reads_the_file_and_keeps_nothing", t_a_check_reads_the_file_and_keeps_nothing},
+            {"a_login_file_is_never_read", t_a_login_file_is_never_read},
             {"a_mode_wider_than_0600_refuses_and_fails_closed", t_a_mode_wider_than_0600_refuses_and_fails_closed},
             {"unreadable_files_are_refused", t_unreadable_files_are_refused},
             {"bad_keys_are_refused", t_bad_keys_are_refused},

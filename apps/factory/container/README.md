@@ -62,7 +62,7 @@ No value can start with `-`, so none can become a docker option. Nothing passes 
 the client with `execve` and this argument vector, so `;`, `|`, `$( )` and quotes in a word reach the container's
 command unchanged. Flags for the command belong in the image's entry program.
 
-The largest run spec gives 26 pieces and 3,784 bytes of text (the harvest one more piece), under the driver's 32 templates and 4,096 bytes per row.
+The largest run spec gives 26 pieces and 3,784 bytes of text (the harvest one more piece; with agy's login 25 pieces), under the driver's 32 templates and 4,096 bytes per row.
 
 ## The policy
 
@@ -72,7 +72,8 @@ rendered argument vector against it, and `container_run_list` refuses every list
 
 | Kind | Rows |
 |---|---|
-| required, exactly once | `--init`, `--name=…`, `--memory=…`, `--cpus=…`, `--pids-limit=…`, and the guards: `--user=1000:1000`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824`, `--network=bridge`, `--env=HOME=/tmp/home` |
+| required, exactly once | `--init`, `--name=…`, `--memory=…`, `--cpus=…`, `--pids-limit=…`, and the guards: `--user=1000:1000`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824`, `--env=HOME=/tmp/home` |
+| the network, exactly one | `--network=bridge`; `--network=none` for every harvest and when agy's login is mounted, and only then |
 | the harvest only | `--rm`, exactly once; refused for a run |
 | allowed | `--env-file=…` once, `--volume=…` for the places below |
 | never | `--privileged`, `--pid=`, `--network=` (any other), `--net=`, `--device`, `--cap-add`, `--cap-drop=` (any other), `--security-opt=` (any other), `--mount`, `--volumes-from`, `--ipc=`, `--userns=`, `--uts=`, `--cgroupns=`, `--group-add`, `--user=` (any other), `--env=` (any other), `--tmpfs=` (any other), `--runtime=`, `-v`, `-u`, `-e` |
@@ -87,6 +88,11 @@ the first word that does not start with `-` is the image.
 | the prefetched toolchain trees | `/work/repo/gate/toolchains/prefetched` | read-only, shared by every run |
 | the model key file | `/run/factory/model.key` | read-only, one file |
 | the run's brief | `/work/brief` | read-only; the source ends with the run id (#300) |
+| agy's login | `/run/factory/agy-login` | read-only; never with the model key |
+| agy's way out | `/run/factory/out` | read-only (`apps/factory/out`) |
+| the names that lead to it | `/etc/hosts` | read-only, one file |
+
+The last three come together or not at all, only without a network, and the harvest gets none of them, nor the key.
 
 **The model key** reaches the container only as that file. The image's OpenCode config reads it by path
 (`{file:/run/factory/model.key}`). The argument list, `ps`, this table, the image and every event hold the path alone.
@@ -102,8 +108,8 @@ A mount source is refused when:
 
 So no host root, no home directory and no container runtime socket can be mounted.
 
-**The network** is docker's default bridge, stated in the list. The agent needs the model's API, and nothing else
-limits its traffic in the MVP. The next step is an allow-list of the code host, the toolchain host and the model API.
+**The network** is docker's default bridge for a run of OpenCode, stated in the list; nothing else limits its traffic yet. agy has no network: it reaches
+listed requests only, through `apps/factory/out`. The harvest of either engine has none: a copy of a login that an agent left behind has no way out there.
 The harness's own tools (web search, web fetch, MCP, plugins) are denied in the image's `opencode.json`.
 
 **The root file system** is read-only. `/tmp` is a 1 GiB tmpfs, counted in the container's memory, and `HOME` is

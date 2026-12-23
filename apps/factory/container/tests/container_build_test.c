@@ -6,6 +6,8 @@
 #include "ctest/ctest.h"
 #include "apps/factory/container/container.h"
 
+enum { WITH_KEY = 5 };
+
 static const char image[] = "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c";
 static const char *const words[] = {"agent-harness", "task.json"};
 static const char *const true_word[] = {"true"};
@@ -152,7 +154,7 @@ static void t_the_largest_spec_fits(ctest_t *test) {
                                                   {big_source, "/work/brief", true, true}};
     container_spec spec = {.docker = big_docker, .prefix = big_prefix, .image = big_image, .env_file = big_env,
                            .command = five, .mounts = pair, .memory_bytes = UINT64_MAX,
-                           .command_count = CONTAINER_WORDS_MAX, .mount_count = CONTAINER_MOUNTS_MAX,
+                           .command_count = CONTAINER_WORDS_MAX, .mount_count = WITH_KEY,
                            .cpu_millis = CONTAINER_CPU_MILLIS_MAX, .pids = CONTAINER_PIDS_MAX};
     fill_largest();
     CHECK(test, container_spec_ok(&spec));
@@ -161,10 +163,28 @@ static void t_the_largest_spec_fits(ctest_t *test) {
     CHECK_EQ_U64(test, list.used, 3784u);
 }
 
+static void t_the_largest_spec_with_a_login_fits(ctest_t *test) {
+    const char *three[] = {big_word, big_word, big_word};
+    container_mount seven[CONTAINER_MOUNTS_MAX] = {{big_source, "/work/repo", true, false}, {big_source, "/cache", true, false},
+                                                   {big_source, "/work/repo/gate/toolchains/prefetched", false, true},
+                                                   {big_source, "/work/brief", true, true},
+                                                   {big_source, "/run/factory/agy-login", false, true},
+                                                   {big_source, "/run/factory/out", false, true},
+                                                   {big_source, "/etc/hosts", false, true}};
+    container_spec spec = {.docker = big_docker, .prefix = big_prefix, .image = big_image, .command = three, .mounts = seven,
+                           .memory_bytes = UINT64_MAX, .command_count = 3u, .mount_count = CONTAINER_MOUNTS_MAX,
+                           .cpu_millis = CONTAINER_CPU_MILLIS_MAX, .pids = CONTAINER_PIDS_MAX, .offline = true};
+    fill_largest();
+    CHECK(test, container_run_list(&spec, &list));
+    CHECK_EQ_U64(test, list.count, 25u);
+    CHECK(test, list.used <= CONTAINER_TEXT_BYTES);
+}
+
 CTEST_SUITE("container_build",
             {"the_run_list_is_built_whole", t_the_run_list_is_built_whole},
             {"the_run_id_fills_the_name", t_the_run_id_fills_the_name},
             {"the_pieces_mark_their_slots", t_the_pieces_mark_their_slots},
             {"the_kill_list_names_the_container", t_the_kill_list_names_the_container},
             {"a_bad_spec_or_a_small_buffer_builds_nothing", t_a_bad_spec_or_a_small_buffer_builds_nothing},
-            {"the_largest_spec_fits", t_the_largest_spec_fits})
+            {"the_largest_spec_fits", t_the_largest_spec_fits},
+            {"the_largest_spec_with_a_login_fits", t_the_largest_spec_with_a_login_fits})

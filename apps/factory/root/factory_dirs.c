@@ -13,6 +13,8 @@ static const char dirs_brief_handle[] = "gh";
 static const char dirs_runs_handle[] = "runs/";
 static const char dirs_cache_head[] = "cache/";
 static const char dirs_mountpoint[] = "/gate/toolchains/prefetched";
+static const char dirs_login_unreadable[] = "factory: agy's login file cannot be read: sign in with agy again\n";
+static const char dirs_login_wide[] = "factory: agy's login file must have mode 0600 or narrower\n";
 static const char dirs_no_toolchains[] = "factory: FACTORY_TOOLCHAINS must be an existing directory\n";
 
 _Static_assert(sizeof dirs_mountpoint <= FACTORY_DIRS_SUFFIX, "the mountpoint fits after the longest name");
@@ -65,10 +67,19 @@ static void dirs_make_mountpoint(factory_dirs *dirs) {
     dirs->path[len] = 0;
 }
 
+static const char *dirs_secret_refusal(factory_dirs *dirs) {
+    factory_model_rc result = dirs->login ? factory_model_login(&dirs->model, dirs->key)
+                                          : factory_model_check(&dirs->model, dirs->key, &dirs->scratch);
+    if (result == FACTORY_MODEL_OK || result == FACTORY_MODEL_NONE) return NULL;
+    if (!dirs->login) return factory_model_text(result);
+    return result == FACTORY_MODEL_WIDE ? dirs_login_wide : dirs_login_unreadable;
+}
+
 const char *factory_dirs_refusal(factory_dirs *dirs) {
-    factory_model_rc result = factory_model_check(&dirs->model, dirs->key, &dirs->scratch);
+    const char *refusal = dirs_secret_refusal(dirs);
     int64_t descriptor;
-    if (result != FACTORY_MODEL_OK && result != FACTORY_MODEL_NONE) return factory_model_text(result);
+    if (refusal == NULL && dirs->login) refusal = factory_leaks_refusal(&dirs->model, dirs->scan);
+    if (refusal != NULL) return refusal;
     if (dirs->toolchains == NULL || dirs->toolchains[0] == 0) return NULL;
     descriptor = dirs->sys->open_dir(dirs->sys_ctx, dirs->toolchains);
     if (descriptor < 0) return dirs_no_toolchains;
