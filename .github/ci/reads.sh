@@ -29,8 +29,13 @@ answers_at() { # answers_at COMMIT: all answer files there, joined in name order
 }
 
 unheld_at() { # unheld_at COMMIT: why a failure of the test there would not stop a merge, one reason a line; nothing if it would
-  git show "$1:$buck" 2> /dev/null | grep -qxE "    name = \"$test_name\"," || echo "$buck has no $test_name"
-  if git show "$1:$quarantine" 2> /dev/null | grep -v '^#' | grep -qF "$test_name"; then echo "$quarantine names $test_name"; fi
+  # git writes to a file: a reader that stops at its first hit would end git with SIGPIPE and, under pipefail, turn the hit into a miss
+  if ! git show "$1:$buck" > "$work/shown" 2> /dev/null || ! grep -qxE "    name = \"$test_name\"," "$work/shown"; then
+    echo "$buck has no $test_name"
+  fi
+  git cat-file -e "$1:$quarantine" 2> /dev/null || return 0
+  git show "$1:$quarantine" > "$work/shown" || { echo "$quarantine cannot be read"; return 0; }
+  if awk -v name="$test_name" '!/^#/ && index($0, name) { hit = 1 } END { exit !hit }' "$work/shown"; then echo "$quarantine names $test_name"; fi
 }
 
 built_from() { # built_from COMMIT: the rules of BUCK there, blank line to blank line, that name the test, its sources or the answers
