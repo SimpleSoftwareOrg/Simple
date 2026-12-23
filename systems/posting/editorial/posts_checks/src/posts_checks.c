@@ -213,6 +213,11 @@ const char *posts_reason_text(uint8_t reason) {
 
 
 const char *posts_stale_text(uint8_t action, uint8_t state, uint8_t reason) {
+    if (action == POSTING_TOOL_EDIT && reason == EDITORIAL_REJECTED_BAD_TRANSITION &&
+        (state == EDITORIAL_POST_APPROVED_STATE || state == EDITORIAL_POST_SCHEDULED_STATE)) {
+        return "Refused: an approved or planned post cannot be edited. Withdraw it first, then call edit, approve it and"
+               " schedule it again.";
+    }
     if (action != POSTING_TOOL_APPROVE || state != EDITORIAL_POST_STALE_STATE || reason != EDITORIAL_REJECTED_BAD_TRANSITION) {
         return NULL;
     }

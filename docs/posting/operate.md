@@ -379,8 +379,8 @@ posts were not sent, because the channel was switched off at the planned time`. 
 Switching the channel on sends none of them. `do=` says how many can still be scheduled again; `waiting` lists those.
 
 **When the event has begun or is over:** a post cannot be scheduled after the start of its event. From the start on, the row of a
-missed or refused post says `action=none do=the event has begun, nothing to do`. When the event is over, its drafts and its
-posts that were not sent leave `waiting`, `waiting_all`, `alerts` and `missed=N` by themselves. An event without a known end is
+missed or refused post says `action=none do=the event has begun, nothing to do`, and its drafts, stale posts and posts without a time
+leave the lists. When the event is over, its posts that were not sent leave `waiting`, `waiting_all`, `alerts` and `missed=N` by themselves. An event without a known end is
 over 24 hours after its start. `show` and `where` still say what became of the post, with `the event is over, nothing to do`.
 When the event is moved to a later day, the rows come back. A post that may have left (`unknown`), waits for a person or is live
 stays in the lists.
@@ -408,6 +408,37 @@ cancelled or removed while the post is being sent.
 They also refuse a post with more pictures than its channel sends in one post (Instagram 10, a story 1, the others 1), and a
 post with a picture that has no address under the picture base. For Viber they refuse a picture whose address does not end in
 `.jpg` or `.jpeg`, and `show` names it before the approval. A post never goes out with fewer pictures than approved.
+
+### What a post needs from you
+
+`waiting`, `where`, `show`, `waiting_all` and `alerts` answer this the same way, from the day the draft is made.
+
+| What you see | What to do |
+|---|---|
+| `action=approve` | Look at the draft with `show`, then `approve` or `reject` it |
+| `a picture is missing` | Put the picture into the event's page in the calendar. The draft follows by itself; then approve it. A post without an event gets its picture with `edit` |
+| `this channel takes only pictures ...` | The channel cannot take this picture: `show` names the step |
+| `state=stale` | `show` says what changed; call `edit`, then approve the new revision |
+| `action=schedule` | The post is approved and has no time, or it missed its time: call `schedule` |
+| `the channel took it down after it was online` | `withdraw`, `edit`, `approve` and `schedule` |
+| the post is gone from its channel | Open the channel and look first. Only if the post is really gone: `withdraw`, `edit`, `approve` and `schedule` |
+| `action=manual_posted` | A post that a person puts up by hand: `manual_pack` shows it, then `manual_posted`, or `manual_skip` if it will not be posted. After the event the pack stays until one of the two is called |
+
+An approved or planned post cannot be edited. Call `withdraw` first, then `edit`, `approve` and `schedule`.
+
+**When a draft would go out:** `show` has a line `proposed: Sunday, 24 January 2027 at 09:00, when it is approved and then scheduled`,
+and the draft's row in `waiting` and `alerts` has `proposed=<date and time>`. It is the time that `schedule` without a time gives. On a channel with the
+weekly batch it is the time that `approve` gives, or `with the week's batch, at the latest on ...`. The time is a proposal: another
+post can take the day first. Without a rhythm there is no proposal.
+
+**Groups of `waiting_all`:** each row of `waiting` is in one group, so the counts of these groups add up to the number that `waiting` names:
+`pictures_missing`, `drafts`, `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `no_time` (approved, without a
+time), `posts_missed`, `plans_lost`, `posts_failed` and `event_begun` (missed or refused, and the event has begun: nothing to do).
+`desk_runs` and `channels_halted` are not posts and are counted apart.
+
+**Drafts in `alerts`:** all waiting drafts of a channel are one row, `alert kind=drafts_wait channel=3 severity=person count=23 reason=23 drafts wait for
+approval, a picture is missing for 1 of them action=waiting`, with the date and title of the first event. A draft has a row of its own when it is
+the only one, or when it should go out within the late limit (`missed_limit_s`, 6 hours if it is not set) or has no free time left.
 
 ### Long lists
 
@@ -480,7 +511,7 @@ says how far the deletion is (`follow=delete_pending`, `delete_failed`, `manual_
 | `live` | Published (`confirmed = 1` on watch check or desk live report) | None; terminal state |
 | `failed`, then the refusal in words when one is stored | Did not publish; a planned post also has a `post_failed` alert | `show`, which says the next step |
 | `unknown` | May have published; never auto-repeated | `check_or_resolve` |
-| `waits_person` | Stopped for a person | `record_link` (1), `resolve_unknown` (2), `complete_challenge` (3), `refresh_auth` (4), `review` |
+| `waits_person` | Stopped for a person | `manual_posted` (1), `resolve_unknown` (2), `complete_challenge` (3), `refresh_auth` (4), `review` |
 
 Checked against: `systems/posting/editorial/posting_ask/README.md`, `systems/posting/editorial/posting_view/README.md`,
 `systems/posting/editorial/posting_view/src/posting_view_text.c`, `systems/posting/editorial/catalog/editorial_posting_table.c`,
@@ -492,7 +523,7 @@ Checked against: `systems/posting/editorial/posting_ask/README.md`, `systems/pos
 Manual channels use `mode = 2` and `outcome_class = 0`.
 No credential leaves Simple and no wire call is made.
 When a manual publication becomes due, `assist.manual` emits `assist.manual_opened`, `assist.manual_alerted`,
-and `editorial.pub_waits_person` (`reason = 1`, `record_link`).
+and `editorial.pub_waits_person` (`reason = 1`, `manual_posted`).
 Open packs never expire by time alone (cap `64` open packs; history cap `4,096`).
 
 A pack contains formatted text fields (title then body when `title_max_chars > 0`, else body), ordered public `https://`

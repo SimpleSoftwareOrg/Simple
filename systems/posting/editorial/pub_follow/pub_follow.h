@@ -87,5 +87,6 @@ const pub_follow_action *pub_follow_action_for_old(const pub_follow_state *state
                                                    uint8_t channel);
 const pub_follow_mark *pub_follow_mark_for(const pub_follow_state *state,
                                            const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+const char *pub_follow_word(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 
 #endif

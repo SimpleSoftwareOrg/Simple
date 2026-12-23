@@ -93,8 +93,8 @@ static void t_ask_pics_no_picture_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, answer.reason, POSTING_REASON_TOO_FEW_PICTURES);
     CHECK_EQ_U64(test, posting_ask_bench_count(&ask_pics_bench, EDITORIAL_APPROVE_WANTED), 0);
     CHECK_EQ_STR(test, ask_pics_words,
-                 "Refused: this post has 0 pictures, but channel 1 needs at least 1. Add pictures with edit, then approve"
-                 " it.");
+                 "Refused: this post has 0 pictures, but channel 1 needs at least 1. To do: put the picture into the event's page in the"
+                 " calendar; the draft follows by itself, then approve it.");
     (void)ask_pics_approve_period(test);
     CHECK_EQ_U64(test, posting_ask_bench_count(&ask_pics_bench, EDITORIAL_APPROVE_WANTED), 0);
     CHECK_EQ_STR(test, ask_pics_words, "10000000000000000000000000000001 0 53 0 1\n");
@@ -124,7 +124,16 @@ static void t_ask_pics_both_numbers_are_named(ctest_t *test) {
     ask_pics_setup(test, 3u, 1u);
     CHECK_EQ_U64(test, ask_pics_approve(test).reason, POSTING_REASON_TOO_FEW_PICTURES);
     CHECK_EQ_STR(test, ask_pics_words,
-                 "Refused: this post has 1 picture, but channel 1 needs at least 3. Add pictures with edit, then approve"
+                 "Refused: this post has 1 picture, but channel 1 needs at least 3. To do: put the picture into the event's page in the"
+                 " calendar; the draft follows by itself, then approve it.");
+}
+
+static void t_ask_pics_a_post_without_an_event_gets_its_picture_by_edit(ctest_t *test) {
+    ask_pics_setup(test, 1u, 0u);
+    memset(posting_ask_bench_posts()->entries[0].event_id, 0xEE, EDITORIAL_ID_BYTES);
+    CHECK_EQ_U64(test, ask_pics_approve(test).reason, POSTING_REASON_TOO_FEW_PICTURES);
+    CHECK_EQ_STR(test, ask_pics_words,
+                 "Refused: this post has 0 pictures, but channel 1 needs at least 1. Add pictures with edit, then approve"
                  " it.");
 }
 
@@ -138,4 +147,6 @@ CTEST_SUITE("posting_ask_pictures",
             {"no_picture_is_refused", t_ask_pics_no_picture_is_refused},
             {"one_picture_is_enough", t_ask_pics_one_picture_is_enough},
             {"both_numbers_are_named", t_ask_pics_both_numbers_are_named},
+            {"a_post_without_an_event_gets_its_picture_by_edit",
+             t_ask_pics_a_post_without_an_event_gets_its_picture_by_edit},
             {"channel_without_descriptor", t_ask_pics_channel_without_descriptor})
