@@ -63,13 +63,27 @@ static void t_waiting_names_the_first_of_several_missing_posts(ctest_t *test) {
     posting_view_bench_seed_post(&elsewhere);
     CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, NULL, 0), EVTEST_OK);
     CHECK(test, strstr(held_bench.rendered, " post_id=10000000000000000000000000000003 do=this post is approved already and waits for 2 other"
-                                            " posts of the week, first for post 10000000000000000000000000000003: approve that one, or withdraw it"
+                                            " posts of the week, first for post 10000000000000000000000000000003: do first what its own row"
+                                            " says, or withdraw it"
                                             " reason=held for the week's batch: 1 of 3 approved") != NULL);
     CHECK(test, strstr(held_bench.rendered, "state=held action=edit ") != NULL);
     answer.action = POSTING_TOOL_WAITING_ALL;
     CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, NULL, 0), EVTEST_OK);
     CHECK(test, strstr(held_bench.rendered, "held_batches count=1") != NULL);
     CHECK(test, strstr(strstr(held_bench.rendered, "held_batches"), "action=edit post_id=10000000000000000000000000000003") != NULL);
+}
+
+static void t_waiting_leads_to_the_own_row_of_a_missing_post_without_a_text(ctest_t *test) {
+    editorial_posting_answered answer;
+    held_open(test, &answer, POSTING_TOOL_WAITING);
+    held_move_event(1800100000);
+    posting_view_bench_posts()->entries[1].text_bytes = 0;
+    CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, NULL, 0), EVTEST_OK);
+    CHECK(test, strstr(held_bench.rendered, "state=held action=edit post_id=10000000000000000000000000000002 do=this post is approved already"
+                                            " and waits for post 10000000000000000000000000000002: do first what its own row says, or withdraw it"
+                                            " reason=held for the week's batch: 1 of 2 approved") != NULL);
+    CHECK(test, strstr(held_bench.rendered, "post 10000000000000000000000000000002 ") != NULL);
+    CHECK(test, strstr(held_bench.rendered, "approve that one") == NULL);
 }
 
 static void held_expect(ctest_t *test, const editorial_posting_answered *answer, const char *tail, const char *words) {
@@ -179,6 +193,8 @@ static void t_approve_period_names_every_changed_setting(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_view_held",
+            {"waiting_leads_to_the_own_row_of_a_missing_post_without_a_text",
+             t_waiting_leads_to_the_own_row_of_a_missing_post_without_a_text},
             {"approve_period_names_every_changed_setting", t_approve_period_names_every_changed_setting},
             {"schedule_says_what_the_batch_does", t_schedule_says_what_the_batch_does},
             {"approve_says_what_the_batch_does", t_approve_says_what_the_batch_does},
