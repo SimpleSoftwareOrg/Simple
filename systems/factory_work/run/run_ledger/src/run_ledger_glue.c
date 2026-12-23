@@ -11,6 +11,12 @@ static void run_ledger_book_thunk_answered(void *state, const ev_head *head, con
     run_ledger_book_on_answered(state, head, &event);
 }
 
+static void run_ledger_book_thunk_follows(void *state, const ev_head *head, const unsigned char *payload) {
+    run_follows event;
+    memcpy(&event, payload, sizeof event);
+    run_ledger_book_on_follows(state, head, &event);
+}
+
 static void run_ledger_book_thunk_limits_set(void *state, const ev_head *head, const unsigned char *payload) {
     run_limits_set event;
     memcpy(&event, payload, sizeof event);
@@ -161,6 +167,8 @@ static const ev_fold run_ledger_book_folds[] = {
     {.kind = RUN_LIMIT, .least = sizeof(run_limit), .entry = &run_limit_entry, .fold = run_ledger_book_thunk_limit},
     {.kind = RUN_ANSWERED, .least = sizeof(run_answered), .entry = &run_answered_entry,
      .fold = run_ledger_book_thunk_answered},
+    {.kind = RUN_FOLLOWS, .least = sizeof(run_follows), .entry = &run_follows_entry,
+     .fold = run_ledger_book_thunk_follows},
     {.kind = RUN_LIMITS_SET, .least = sizeof(run_limits_set), .entry = &run_limits_set_entry,
      .fold = run_ledger_book_thunk_limits_set},
     {.kind = RUN_LIMITS_REACHED, .least = sizeof(run_limits_reached), .entry = &run_limits_reached_entry,
