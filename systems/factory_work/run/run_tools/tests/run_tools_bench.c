@@ -5,7 +5,7 @@
 #include "lib/view/rows/rows.h"
 #include "systems/factory_work/run/run_tools/tests/run_tools_bench.h"
 
-enum { BENCH_AREA = 524288, BENCH_JOURNAL = 4194304, BENCH_SCRATCH = 1048576, BENCH_MODULES = 7, BENCH_SAID = 32768 };
+enum { BENCH_AREA = 524288, BENCH_JOURNAL = 4194304, BENCH_SCRATCH = 1048576, BENCH_MODULES = 8, BENCH_SAID = 32768 };
 
 static const int64_t bench_t0 = 1700000000000000;
 static const uint64_t bench_conn_base = 0x1122334455667700;
@@ -16,6 +16,7 @@ static run_keep_state bench_table;
 static run_output_state bench_index;
 static run_screen_state bench_view;
 static run_tools_state bench_tools;
+static run_disk_state bench_disk;
 static int64_t bench_now;
 static uint64_t bench_starts;
 static _Alignas(8) unsigned char bench_area[BENCH_AREA];
@@ -32,6 +33,7 @@ static const ev_instance bench_instances[BENCH_MODULES] = {
     {.module = &run_output_module, .state = &bench_index, .state_bytes = sizeof bench_index},
     {.module = &run_screen_module, .state = &bench_view, .state_bytes = sizeof bench_view},
     {.module = &run_tools_module, .state = &bench_tools, .state_bytes = sizeof bench_tools},
+    {.module = &run_disk_module, .state = &bench_disk, .state_bytes = sizeof bench_disk},
     {.module = &run_order_module},
 };
 
@@ -39,6 +41,9 @@ static const ev_subsystem bench_alone = {
     .name = "run", .catalog = &factory_run_catalog, .instances = bench_instances, .instance_count = BENCH_MODULES - 1};
 
 static const ev_subsystem bench_whole = {
+    .name = "run", .catalog = &factory_run_catalog, .instances = bench_instances, .instance_count = BENCH_MODULES};
+
+static const ev_subsystem bench_with_disk = {
     .name = "run", .catalog = &factory_run_catalog, .instances = bench_instances, .instance_count = BENCH_MODULES};
 
 static const ev_kind_ref bench_inputs[] = {
@@ -86,12 +91,13 @@ static void clear_states(void) {
     memset(&bench_index, 0, sizeof bench_index);
     memset(&bench_view, 0, sizeof bench_view);
     memset(&bench_tools, 0, sizeof bench_tools);
+    memset(&bench_disk, 0, sizeof bench_disk);
     bench_now = bench_t0;
     bench_starts = 1;
 }
 
-bool run_tools_bench_open(bool with_order) {
-    evtest_config config = {.system_name = "factory", .subsystem = with_order ? &bench_whole : &bench_alone,
+static bool open_with_system(const ev_subsystem *subsystem) {
+    evtest_config config = {.system_name = "factory", .subsystem = subsystem,
                             .module = "run.tools", .area = bench_area, .area_bytes = sizeof bench_area,
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch, .system_number = 1};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
@@ -99,6 +105,14 @@ bool run_tools_bench_open(bool with_order) {
                                .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob_of};
     clear_states();
     return evtest_kit_open(&bench_kit, &config, &extra, NULL) == EVTEST_OK;
+}
+
+bool run_tools_bench_open(bool with_order) {
+    return open_with_system(with_order ? &bench_whole : &bench_alone);
+}
+
+bool run_tools_bench_open_disk(void) {
+    return open_with_system(&bench_with_disk);
 }
 
 int64_t run_tools_bench_now(void) {
@@ -177,6 +191,10 @@ bool run_tools_bench_issues(const run_issues_book *book) {
 
 bool run_tools_bench_screen(const run_view *screen) {
     return evtest_kit_preset(&bench_kit, "run.screen", screen, sizeof *screen) == EVTEST_OK;
+}
+
+bool run_tools_bench_disk(const run_disk_state *disk) {
+    return evtest_kit_preset(&bench_kit, "run.disk", disk, sizeof *disk) == EVTEST_OK;
 }
 
 uint32_t run_tools_bench_outputs(void) {

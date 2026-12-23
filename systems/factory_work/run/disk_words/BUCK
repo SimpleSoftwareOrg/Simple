@@ -1,0 +1,49 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "disk_words",
+    srcs = [
+        "src/disk_words.c",
+        "src/disk_words_fmt.c",
+    ],
+    headers = [
+        "disk_words.h",
+        "src/disk_words_internal.h",
+    ],
+    deps = [
+        "//systems/factory_work/run/disk_rules:disk_rules",
+        "//systems/factory_work/run/hide:hide",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/disk_book:disk_book",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "disk_words_test",
+    srcs = ["tests/disk_words_test.c"],
+    deps = [
+        ":disk_words",
+        "//systems/factory_work/run/disk_rules:disk_rules",
+    ],
+)
+
+c_test(
+    name = "disk_words_more_test",
+    srcs = ["tests/disk_words_more_test.c"],
+    deps = [
+        ":disk_words",
+        "//systems/factory_work/run/disk_rules:disk_rules",
+    ],
+)
+
+c_fuzz(
+    name = "disk_words_fuzz",
+    srcs = ["tests/disk_words_fuzz.c"],
+    deps = [
+        ":disk_words",
+    ],
+)

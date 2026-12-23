@@ -9,6 +9,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/args/args.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/run_disk/run_disk.h"
 #include "systems/factory_work/run/run_tools/run_tools.h"
 
 void run_tools_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
@@ -28,6 +29,7 @@ const run_tools_patch *run_tools_read_patch(const ev_view *view);
 const run_ledger_book *run_tools_read_ledger(const ev_view *view);
 const run_issues_book *run_tools_read_issues(const ev_view *view);
 const run_view *run_tools_read_screen(const ev_view *view);
+const run_disk_state *run_tools_read_disk(const ev_view *view);
 
 const run_tools_wait *run_tools_wait_of(const run_tools_waits *ring, uint64_t call_seq);
 bool run_tools_is_order(uint16_t tool);
