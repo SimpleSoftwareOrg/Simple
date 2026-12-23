@@ -1,0 +1,134 @@
+#!/usr/bin/python3 -I
+"""The self-test's own web site on a Unix socket. It never opens a network port. Usage: site.py SOCKET LOG"""
+import hashlib
+import html
+import http.server
+import json
+import os
+import re
+import socketserver
+import sys
+
+HOST = "form.test.example"
+EVENTS = {}
+FORM = """<!doctype html><html lang=bg><meta charset=utf-8><title>Нова обява</title>
+<style>body{font:16px sans-serif;margin:24px 60px}label{display:block;margin-top:12px}
+input,textarea,[contenteditable]{width:640px;padding:6px;border:1px solid #888}[contenteditable]{min-height:60px}button{margin:14px 10px 0 0;padding:8px 18px}</style>
+<nav><a href="/other">Начало</a> · <span role=status>Signed in as test_club</span></nav><h1>Create event / Ново събитие</h1>
+<form id=f method=post action=/submit enctype=multipart/form-data>
+<label>Title <input name=title required maxlength=80></label><label>Date <input name=date placeholder=YYYY-MM-DD></label>
+<label>Category <select name=cat><option>Party<option>Workshop<option>Munch</select></label>
+<label><input type=checkbox name=adult style="width:auto"> Adults only</label>
+<label>Description <textarea name=body rows=4></textarea></label>
+<label id=lr>Notes (rich editor)</label><div contenteditable role=textbox aria-multiline=true aria-labelledby=lr id=rich></div><input type=hidden name=rich>
+<label>Picture <input type=file name=pic accept="image/*"></label><div style="height:900px"></div>
+<button type=submit id=s>Publish</button></form>
+<script>const form=document.getElementById('f');form.onsubmit=()=>{const rich=document.getElementById('rich');rich.normalize();
+form.elements.rich.value=[...rich.childNodes].map(line=>line.textContent).join('\\n')}</script></html>"""
+# The places are fixed, because the reader lists nothing but the password field here. Its name does not say what it is: only its type does.
+# The page tells the log how much was typed, never what.
+LOGIN = """<!doctype html><title>Log in</title><style>input,button{position:absolute;left:100px;width:200px;height:30px}</style><h1>Log in</h1>
+<input style="top:100px" aria-label=Email autocomplete=username><input style="top:150px" aria-label="Club word" type=password id=p>
+<p id=copy style="margin-top:250px"></p><button style="top:150px;left:400px" id=show>Show password</button><button style="top:200px;left:400px" id=swap>Show in a new field</button>
+<script>const field=()=>document.getElementById('p');
+addEventListener('input',()=>{document.getElementById('copy').textContent='You typed '+field().value;fetch('/typed/'+field().value.length)});
+document.getElementById('show').onclick=()=>{field().type='text';fetch('/shown/'+field().value.length)};
+document.getElementById('swap').onclick=()=>{const old=field(),plain=old.cloneNode();plain.type='text';plain.value=old.value;old.replaceWith(plain);
+fetch('/shown/'+plain.value.length)}</script>"""
+CODE = """<!doctype html><title>One more step</title><h1>One more step</h1><label>Email <input value=someone@form.test.example></label>
+<label>Verification code <input autocomplete=one-time-code id=p oninput="fetch('/typed/'+this.value.length)"></label>"""
+# A code under a harmless name, a read-only code, a plain field that only looks like dots, and a read-only piece inside an editable region.
+VALUES = """<!doctype html><title>Values</title><h1>Values</h1><label>Title <input value="A harmless title"></label>
+<label>Number from the app <input value=SECRET-number></label><label>Reference <input readonly value=SECRET-readonly></label>
+<label>Dots <input style="-webkit-text-security:disc" value=SECRET-dots></label><label>Long <textarea readonly>SECRET-area</textarea></label>
+<div contenteditable role=textbox aria-label=Region>text <span contenteditable=false>SECRET-island</span> text</div>"""
+REGION = """<!doctype html><title>Region</title><h1>Region</h1><div contenteditable role=textbox aria-label=Region>
+SECRET-around <input type=password aria-label=Inner value=SECRET-inner> after</div>"""
+TOKEN = """<!doctype html><title>Token</title><h1>Token</h1><script>history.replaceState(0,'','/token?code=SECRET-query#key=SECRET-hash')</script>"""
+# What a person can leave on the screen after a sign-in: a secret, but no password field.
+RECOVERY = "<!doctype html><title>Recovery</title><h1>Your recovery codes</h1><p>SECRET-recovery</p>"
+QUESTIONS = """<!doctype html><title>Questions</title><a href=/other><img alt=Logo width=80 height=40
+src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></a><label>When <input type=date id=d></label><button onclick="alert('hello')">Ask</button>
+<button onclick="document.getElementById('d').value='2027-01-16'">Fill</button>
+<button onclick="window.onbeforeunload=event=>{event.preventDefault();return 1};this.textContent='Changed'">Change</button>"""
+CHALLENGE = """<!doctype html><title>Just a moment...</title><h1>Verify you are human</h1>
+<iframe title='Widget containing a security challenge' srcdoc='<input type=checkbox> I am human'></iframe>"""
+
+
+def rows_page(count):
+    return "<!doctype html><title>Rows</title><h1>Rows</h1>" + "".join(f"<button>Row {number}</button>\n" for number in range(count))
+
+
+def event_page(event):
+    clean = {key: html.escape(value) if isinstance(value, str) else value for key, value in event.items()}
+    return (f"<!doctype html><meta charset=utf-8><title>{clean['title']}</title><p role=status>Your event is live</p><h1>{clean['title']}</h1>"
+            f"<p>{clean['date']}</p><p>{clean['cat']}</p><p style='white-space:pre-line'>{clean['body']}</p>")
+
+
+class Page(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *_):
+        pass
+
+    def log_line(self, **fields):
+        with open(sys.argv[2], "a", encoding="utf-8") as log:
+            log.write(json.dumps(fields, ensure_ascii=False) + "\n")
+
+    def path_only(self):
+        return re.sub(r"^http://[^/]+", "", self.path)
+
+    def answer(self, body, code=200, extra=()):
+        data = body.encode()
+        self.send_response(code)
+        headers = [("Content-Type", "text/html; charset=utf-8"), ("Content-Length", str(len(data))), ("Connection", "close"),
+                   ("Set-Cookie", "desk_test=signed-in; Max-Age=864000; Path=/"), *extra]
+        for name, value in headers:
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(data)
+        self.close_connection = True
+
+    def do_GET(self):
+        path = self.path_only()
+        self.log_line(get=path, cookie="desk_test=signed-in" in self.headers.get("Cookie", ""))
+        fixed = {"/": FORM, "/login": LOGIN, "/code": CODE, "/values": VALUES, "/region": REGION, "/token": TOKEN, "/recovery": RECOVERY,
+                 "/challenge": CHALLENGE, "/questions": QUESTIONS, "/other": "<!doctype html><title>Other</title><h1>Other</h1>",
+                 "/leave": "<!doctype html><title>Leave</title><a href='http://refused.test.example/'>Away</a><img src='http://refused.test.example/x.png'>"}
+        if path == "/box":
+            self.answer("<!doctype html><title>Refused</title><h1>Refused</h1>", 401, [("WWW-Authenticate", 'Basic realm="Club"')])
+        elif path in fixed:
+            self.answer(fixed[path])
+        elif re.fullmatch(r"/(typed|shown)/[0-9]+", path):
+            self.answer("noted")
+        elif re.fullmatch(r"/rows/[0-9]{1,4}", path):
+            self.answer(rows_page(int(path[6:])))
+        elif path.startswith("/event/") and path[7:] in EVENTS:
+            self.answer(event_page(EVENTS[path[7:]]))
+        else:
+            self.answer("not found", 404)
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        edge = re.search("boundary=(.*)", self.headers["Content-Type"]).group(1).encode()
+        event = {}
+        for part in body.split(b"--" + edge)[1:-1]:
+            head, content = part[2:-2].split(b"\r\n\r\n", 1)
+            name = re.search(rb' name="([^"]*)"', head).group(1).decode()
+            file = re.search(rb'filename="([^"]*)"', head)
+            event[name] = {"file": file.group(1).decode(), "sha256": hashlib.sha256(content).hexdigest()} if file else content.decode()
+        number = str(len(EVENTS) + 1)
+        EVENTS[number] = event
+        self.log_line(submitted=event)
+        self.answer("", 303, [("Location", f"http://{HOST}/event/{number}")])
+
+
+class Site(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    daemon_threads = True
+
+    def get_request(self):
+        return super().get_request()[0], ("guest", 0)
+
+
+os.umask(0o077)
+Site(sys.argv[1], Page).serve_forever()
