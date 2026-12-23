@@ -18,6 +18,7 @@ enum {
     DISK_MAIN_IOPRIO_WHO_PROCESS = 1,
     DISK_MAIN_IOPRIO_IDLE = 24576,
     DISK_MAIN_MS_PER_SEC = 1000,
+    DISK_MAIN_US_PER_SEC = 1000000,
     DISK_MAIN_CHUNK_BYTES = 256
 };
 
@@ -46,8 +47,8 @@ static bool disk_main_write_dir(const char *dir) {
 }
 
 static bool disk_main_write_row(const disk_result_t *res, const char *dir) {
-    int wrote = fprintf(stdout, "%" PRIu64 "\t%" PRIu64 "\t%" PRIu64 "\t%s\t", res->bytes, res->entries, res->newest,
-                        disk_walk_state_name(res->state));
+    int wrote = fprintf(stdout, "%" PRIu64 "\t%" PRIu64 "\t%" PRId64 "\t%s\t", res->bytes, res->entries,
+                        res->newest_us / DISK_MAIN_US_PER_SEC, disk_walk_state_name(res->state));
     if (wrote < 0 || !disk_main_write_dir(dir) || fputc('\n', stdout) == EOF) {
         return false;
     }

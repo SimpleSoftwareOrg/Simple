@@ -271,7 +271,7 @@ static void t_disk_tree_sizes_hole_and_empty_folder(ctest_t *test) {
     CHECK_EQ_STR(test, disk_walk_state_name(res.state), "whole");
     CHECK_EQ_U64(test, res.bytes, test_sum_bytes);
     CHECK_EQ_U64(test, res.entries, test_sum_entries);
-    CHECK_EQ_U64(test, res.newest, TEST_NEW_MTIME);
+    CHECK_EQ_I64(test, res.newest_us, (int64_t)TEST_NEW_MTIME * 1000000);
     (void)unlink(test_path_a);
     (void)unlink(test_path_b);
     (void)unlink(test_path_c);
@@ -457,7 +457,7 @@ static void t_disk_second_dir_after_time_limit(ctest_t *test) {
     CHECK_EQ_U64(test, (uint64_t)second_res.state, (uint64_t)DISK_WHOLE);
     CHECK_EQ_U64(test, second_res.bytes, test_sum_bytes);
     CHECK_EQ_U64(test, second_res.entries, test_sum_entries);
-    CHECK_EQ_U64(test, second_res.newest, TEST_NEW_MTIME);
+    CHECK_EQ_I64(test, second_res.newest_us, (int64_t)TEST_NEW_MTIME * 1000000);
     disk_test_remove_many(test_root, TEST_SLOW_FILES);
     (void)unlink(test_path_a);
     (void)rmdir(test_other);

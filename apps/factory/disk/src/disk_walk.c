@@ -12,10 +12,11 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "apps/factory/disk/disk_open.h"
+
 extern int32_t clock_gettime(int32_t clock_id, struct timespec *stamp);
 extern int32_t nanosleep(const struct timespec *req, struct timespec *rem);
 extern int64_t syscall(int64_t number, ...);
-extern int32_t openat(int32_t dir_fd, const char *path, int32_t flags, ...);
 extern int32_t fstatat(int32_t dir_fd, const char *path, struct stat *buf, int32_t flags);
 
 enum {
@@ -33,7 +34,9 @@ enum {
     DISK_BLOCK_BYTES = 512,
     DISK_PSI_BYTES = 256,
     DISK_MS_PER_SEC = 1000,
-    DISK_NS_PER_MS = 1000000
+    DISK_NS_PER_MS = 1000000,
+    DISK_US_PER_SEC = 1000000,
+    DISK_NS_PER_US = 1000
 };
 
 typedef struct disk_walk_state_t {
@@ -105,6 +108,17 @@ static uint64_t disk_add_sat(uint64_t left, uint64_t right) {
     return right > UINT64_MAX - left ? UINT64_MAX : left + right;
 }
 
+static int64_t disk_change_us(const struct stat *facts) {
+    int64_t seconds = facts->st_mtime;
+    if (seconds <= 0) {
+        return 0;
+    }
+    if (seconds >= INT64_MAX / DISK_US_PER_SEC) {
+        return INT64_MAX;
+    }
+    return seconds * DISK_US_PER_SEC + (int64_t)(facts->st_mtimensec / DISK_NS_PER_US);
+}
+
 static void disk_count_stat(disk_result_t *result, const struct stat *facts) {
     uint64_t blocks = facts->st_blocks > 0 ? (uint64_t)facts->st_blocks : 0u;
     uint64_t bytes = blocks > UINT64_MAX / DISK_BLOCK_BYTES ? UINT64_MAX : blocks * DISK_BLOCK_BYTES;
@@ -113,8 +127,9 @@ static void disk_count_stat(disk_result_t *result, const struct stat *facts) {
     }
     result->bytes = disk_add_sat(result->bytes, bytes);
     result->entries = disk_add_sat(result->entries, 1u);
-    if (facts->st_mtime > 0 && (uint64_t)facts->st_mtime > result->newest) {
-        result->newest = (uint64_t)facts->st_mtime;
+    int64_t change_us = disk_change_us(facts);
+    if (change_us > result->newest_us) {
+        result->newest_us = change_us;
     }
 }
 
@@ -216,36 +231,25 @@ static void disk_push_frame(disk_walk_state_t *walk, int child_fd) {
     walk->top++;
 }
 
-static void disk_verify_and_push(disk_walk_state_t *walk, int child_fd, const struct stat *facts) {
-    struct stat opened;
-    if (fstat(child_fd, &opened) != 0) {
-        (void)close(child_fd);
-        walk->flags |= DISK_FLAG_UNREADABLE;
-        return;
-    }
-    if (opened.st_dev != facts->st_dev || opened.st_ino != facts->st_ino) {
-        (void)close(child_fd);
-        return;
-    }
-    disk_count_stat(walk->result, &opened);
-    disk_push_frame(walk, child_fd);
-}
-
 static void disk_enter_dir(disk_walk_state_t *walk, int parent_fd, const char *name, const struct stat *facts) {
+    disk_child_t child;
     if (walk->top >= DISK_DEPTH_MAX) {
         disk_count_stat(walk->result, facts);
         walk->flags |= DISK_FLAG_DEPTH;
         return;
     }
-    int child_fd = openat(parent_fd, name, O_RDONLY | DISK_O_DIRECTORY | DISK_O_NOFOLLOW | DISK_O_CLOEXEC);
-    if (child_fd < 0) {
-        if (errno != ENOENT && errno != ELOOP && errno != ENOTDIR) {
-            disk_count_stat(walk->result, facts);
-            walk->flags |= DISK_FLAG_UNREADABLE;
-        }
+    disk_open_t outcome = disk_open_child(parent_fd, name, facts, &child);
+    if (outcome == DISK_OPEN_DONE) {
+        disk_count_stat(walk->result, &child.facts);
+        disk_push_frame(walk, child.descriptor);
         return;
     }
-    disk_verify_and_push(walk, child_fd, facts);
+    if (outcome == DISK_OPEN_CLOSED) {
+        disk_count_stat(walk->result, facts);
+    }
+    if (disk_open_is_gap(outcome)) {
+        walk->flags |= DISK_FLAG_UNREADABLE;
+    }
 }
 
 static void disk_handle_entry(disk_walk_state_t *walk, int parent_fd, const char *name) {
@@ -323,7 +327,7 @@ void disk_walk_measure(const disk_walk_cfg_t *cfg, const char *path, disk_result
     disk_walk_state_t walk = {.cfg = cfg, .result = result};
     result->bytes = 0u;
     result->entries = 0u;
-    result->newest = 0u;
+    result->newest_us = 0;
     result->state = DISK_LEAST_UNREADABLE;
     if (cfg == NULL || cfg->room == NULL || cfg->sys == NULL || path == NULL || !disk_open_root(&walk, path)) {
         return;

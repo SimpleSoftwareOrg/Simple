@@ -10,7 +10,7 @@ Output is one line per folder on stdout:
 
 `BYTES` is the sum of `st_blocks * 512` for the folder and entries below it on the same device.
 `ENTRIES` counts the folder itself and every counted entry below it.
-`NEWEST` is the largest `st_mtime` in seconds since 1970.
+`NEWEST` is the largest change time (`st_mtime`) in whole seconds since 1970. Inside, `newest_us` has microseconds.
 Bytes in `DIR` below 32 or equal to 127 are printed as `?`.
 Links are counted as links and never followed. A missing or non-folder `DIR` prints `0	0	0	least:unreadable	DIR`.
 Exit status is 0 when every line is written, or 2 for bad arguments or a write error.
@@ -20,7 +20,7 @@ Exit status is 0 when every line is written, or 2 for bad arguments or a write e
 - `whole`: every entry was read and counted.
 - `least:time`: the time limit was reached before the walk finished.
 - `least:depth`: a folder was found below the 64-folder stack limit; it was counted but not entered.
-- `least:unreadable`: an entry or folder could not be read or opened.
+- `least:unreadable`: an entry or folder could not be read or opened, or something else stood in its place a moment later. A folder that has vanished is no error.
 
 When several states hold, the order is `least:time`, then `least:depth`, then `least:unreadable`.
 
@@ -43,3 +43,4 @@ A reflink copy shares blocks on disk but has separate inodes with `st_nlink == 1
 
 The flag values of `open` in `src/disk_walk.c` are those of x86-64, the only machine this is built for.
 No test crosses onto another file system: that needs a mount.
+That a replaced folder is noticed is tested on the open step (`disk_open_test`), not as a race in a whole walk.

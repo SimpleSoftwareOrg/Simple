@@ -22,7 +22,7 @@ typedef enum disk_state_t {
 typedef struct disk_result_t {
     uint64_t bytes;
     uint64_t entries;
-    uint64_t newest;
+    int64_t newest_us;
     disk_state_t state;
 } disk_result_t;
 
