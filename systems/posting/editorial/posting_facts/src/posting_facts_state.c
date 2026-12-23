@@ -15,13 +15,18 @@ static bool put_gone(posting_view_buf *buf, const posting_view_facts *facts, con
     return true;
 }
 
+static bool is_typed(const posting_view_facts *facts, const publications_record *rec) {
+    return facts->follow != NULL && pub_follow_number_is_typed(facts->follow, facts->pubs, rec);
+}
+
 static bool message_is_there(const posting_view_facts *facts, const publications_record *rec) {
     if (rec->state != EDITORIAL_PUB_LIVE_STATE || mark_of(facts, rec->pub_id, rec->channel) != NULL) return false;
-    return facts->marks == NULL || !pub_marks_gone_utc(facts->marks, rec->pub_id, rec->channel, NULL);
+    if (facts->marks == NULL || is_typed(facts, rec)) return true;
+    return !pub_marks_gone_utc(facts->marks, rec->pub_id, rec->channel, NULL);
 }
 
 static const char *left_by_hand(const posting_view_facts *facts, const publications_record *rec) {
-    if (!pub_follow_number_is_typed(facts->follow, facts->pubs, rec)) return ", the message is still on the channel";
+    if (!is_typed(facts, rec)) return ", the message is still on the channel";
     return ", the message is still on the channel: delete it there by hand, then call withdraw again";
 }
 

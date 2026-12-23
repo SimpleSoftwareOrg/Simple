@@ -19,6 +19,7 @@ bool live_words_covers(uint8_t alert_kind, uint8_t reason);
 const char *live_words_action(const live_words_case *item);
 const char *live_words_left(bool is_double);
 void live_words_typed_change(posting_view_buf *buf);
+void live_words_look_first(posting_view_buf *buf, core_str_t number);
 void live_words_left_do(posting_view_buf *buf, const live_words_case *item);
 void live_words_do(posting_view_buf *buf, const live_words_case *item);
 

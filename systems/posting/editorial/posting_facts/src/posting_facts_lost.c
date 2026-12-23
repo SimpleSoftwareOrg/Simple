@@ -230,11 +230,20 @@ static void lost_put_step(posting_view_buf *buf, const lost_words_step *step, co
     posting_view_buf_cstr(buf, step->todo);
 }
 
+static void put_typed_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record, const lost_words_step *step) {
+    const publications_record *old = publications_by_id(facts->pubs, record->subject);
+    lost_words_put_action(buf, step, record->post_id);
+    posting_view_buf_cstr(buf, " do=");
+    live_words_look_first(buf, message_number_shown(publications_remote_id(facts->pubs, old)));
+    posting_view_buf_cstr(buf, step->todo);
+}
+
 static bool put_known_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     uint8_t pub_id[EDITORIAL_ID_BYTES] = {0};
     const lost_words_step first = is_refused_change(record) ? refused_change_step(facts, record, pub_id) : first_step(facts, record);
     if (first.action == NULL) return false;
-    lost_put_step(buf, &first, record->post_id);
+    if (is_refused_change(record) && posting_facts_is_typed(facts, record->post_id)) put_typed_step(buf, facts, record, &first);
+    else lost_put_step(buf, &first, record->post_id);
     return true;
 }
 

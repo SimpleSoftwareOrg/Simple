@@ -471,7 +471,9 @@ the line `refused:` of `show` name the step.
   post down, then `edit`, `approve` and `schedule` it: it goes out as a new post.
 - **A message whose number was typed by hand** (`resolve` with `message` or `url`) is neither changed nor deleted by Simple, on any channel:
   it may be a message of somebody else.
-  - New text: approve it. The answer and the alert say `Simple has changed nothing`. Change the message there by hand, then call `resolve` with
+  - New text: approve it. The answer and the alert say `Simple has changed nothing`. Look first
+    whether that number really is this post: if it is not, leave that message alone and find this post on the channel. Change it there by hand,
+    then call `resolve` with
     the `pub_id` of the alert and outcome `online`.
   - Take it down: call `withdraw`. The answer says `Simple has deleted nothing`, and `show` says: delete it there by hand, then call withdraw
     again. The second `withdraw` closes the alert on your word. Until then `edit` refuses a new text, because it would go out as a second

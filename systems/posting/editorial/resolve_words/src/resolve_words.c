@@ -156,12 +156,17 @@ static void ask_refused(posting_view_buf *buf, const resolve_words_case *item) {
                                                    : "The channel refused to change this message, so the old text is still online, unless the"
                                                      " message is gone, on ");
     posting_when_put_channel(buf, &item->place);
-    posting_view_buf_cstr(buf, ". Either correct it there by hand, so that it is ");
+    posting_view_buf_cstr(buf, item->is_typed != 0 ? ". Look first whether message " : ". Either correct it there by hand, so that it is ");
+    if (item->is_typed != 0) {
+        if (item->number.ptr != NULL) posting_view_buf_plain(buf, item->number.ptr, item->number.len);
+        posting_view_buf_cstr(buf, " is this post; if it is not, leave that message alone and find this post there. Then either correct it there"
+                                   " by hand, so that it is ");
+    }
     put_text(buf, item);
     posting_view_buf_cstr(buf, ", then call resolve with pub_id=");
     posting_view_buf_hex(buf, item->pub_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, " and outcome \"online\"; or call withdraw");
-    posting_view_buf_cstr(buf, item->can_delete != 0 ? " to take it down." : ", then delete it there by hand.");
+    posting_view_buf_cstr(buf, item->can_delete != 0 && item->is_typed == 0 ? " to take it down." : ", then delete it there by hand.");
 }
 
 void resolve_words_ask(posting_view_buf *buf, const resolve_words_case *item) {

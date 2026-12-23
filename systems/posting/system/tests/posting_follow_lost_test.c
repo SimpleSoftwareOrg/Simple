@@ -55,6 +55,14 @@ static bool lost_alerts(ctest_t *test) {
     return approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}");
 }
 
+static void lost_change_is_left_to_the_person(ctest_t *test) {
+    CHECK(test, approval_kit_approve(test) && approval_kit_says("Simple has changed nothing"));
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+    CHECK(test, lost_resolve(test, 2u, ",\"outcome\":\"online\""));
+    CHECK(test, lost_alerts(test) && approval_kit_says("alerts: 0 "));
+}
+
 static void t_a_send_found_online_after_a_move_gets_a_new_version(ctest_t *test) {
     lost_send(test, LOST_EDITS);
     lost_no_answer(test);
@@ -66,11 +74,7 @@ static void t_a_send_found_online_after_a_move_gets_a_new_version(ctest_t *test)
     CHECK(test, approval_kit_says(" do=a new version is ready: look at it with show, then approve it"));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("state: draft\n"));
     CHECK_EQ_U64(test, approval_kit_calls(), 1);
-    CHECK(test, approval_kit_approve(test) && approval_kit_says("Simple has changed nothing"));
-    approval_kit_run_to_call(test);
-    CHECK_EQ_U64(test, approval_kit_calls(), 1);
-    CHECK(test, lost_resolve(test, 2u, ",\"outcome\":\"online\""));
-    CHECK(test, lost_alerts(test) && approval_kit_says("alerts: 0 "));
+    lost_change_is_left_to_the_person(test);
 }
 
 static void lost_the_edit(ctest_t *test) {

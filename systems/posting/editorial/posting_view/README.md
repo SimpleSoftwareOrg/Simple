@@ -73,7 +73,8 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   The post's state in `show` and `where` (`../posting_facts/src/posting_facts_state.c`): an approved or scheduled post whose revision has a
   publication shows that publication's state, or `gone, the message is no longer on the channel`; a withdrawn post shows
   `, the message is still on the channel` while a live publication of it has neither a follow mark nor a gone mark (when a person typed its
-  number, `: delete it there by hand, then call withdraw again` follows), and
+  number, `: delete it there by hand, then call withdraw again` follows, and a
+  gone mark does not count, because it only says that the typed number is not there), and
   `, it is not known whether the message is still on the channel` when the answer to its deletion was lost. The
   publication rows of `show` print `state=withdrawn` and `follow=<status>` like `where`.
   A publication whose answer was lost has `action=resolve` in its row of `show`, as in `waiting` and `alerts`.

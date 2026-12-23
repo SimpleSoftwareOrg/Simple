@@ -266,6 +266,7 @@ static void settle_refused(const posting_ask_run *run, posting_ask_unclear *item
     item->words.is_refused = 1u;
     item->words.is_changed = posting_content_approval_of(run->facts.content, item->record->post_id, found) &&
                              found->edit_why == POSTING_APPROVAL_OK ? 0u : 1u;
+    if (item->words.is_typed != 0) (void)choose_number(run, item);
     if (item->request.outcome == POSTING_REQUEST_LOOK) settle_look(run, item);
     else if (item->request.outcome == POSTING_REQUEST_ONLINE) settle_online(run, item);
     else refuse_why(run, item, item->words.is_typed != 0 ? RESOLVE_WORDS_NO_TYPED : RESOLVE_WORDS_NO_REFUSED, POSTING_REASON_BAD_TRANSITION);

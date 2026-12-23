@@ -173,6 +173,12 @@ static void t_resolve_words_a_refused_change_is_corrected_by_hand(ctest_t *test)
     item.number = core_str_from_cstr("42");
     CHECK_EQ_STR(test, resolve_words_of(resolve_words_online, &item),
                  "Noted: the text was corrected by hand on channel 2. Simple sends nothing. It is still message 42.");
+    item.is_typed = 1;
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_ask, &item),
+                 "Simple has changed nothing, because the number of this message was typed by hand: the old text is still online, unless the"
+                 " message is gone, on channel 2. Look first whether message 42 is this post; if it is not, leave that message alone and find"
+                 " this post there. Then either correct it there by hand, so that it is a post that begins \"Blue Party tonight\", then call"
+                 " resolve with pub_id=30000000000000000000000000000001 and outcome \"online\"; or call withdraw, then delete it there by hand.");
 }
 
 static void t_resolve_words_a_repeated_deletion_says_what_to_do_when_it_fails(ctest_t *test) {

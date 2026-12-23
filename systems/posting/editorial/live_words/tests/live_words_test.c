@@ -53,6 +53,14 @@ static void t_live_words_leave_a_typed_number_to_the_hand(ctest_t *test) {
     CHECK(test, strstr(live_room, "remove it by hand in the channel and call withdraw") != NULL);
 }
 
+static void t_live_words_look_first_whether_the_number_is_right(ctest_t *test) {
+    posting_view_buf buf = {.data = live_room, .cap = sizeof live_room - 1u};
+    live_words_look_first(&buf, core_str_from_cstr("42"));
+    live_room[buf.used] = '\0';
+    CHECK_EQ_STR(test, live_room, "look first whether message 42 is this post, because its number was typed by hand; if it is not, leave that"
+                                  " message alone and find this post on the channel. Then ");
+}
+
 static void t_live_words_of_an_old_post_that_stayed(ctest_t *test) {
     static const char ways[] = "; it replaces the old text there; or call withdraw to take the old post down";
     live_words_case item = {.post_state = EDITORIAL_POST_DRAFT, .can_edit = 1, .can_delete = 1};
@@ -91,6 +99,7 @@ CTEST_SUITE("live_words",
             {"lead_to_the_new_version", t_live_words_lead_to_the_new_version},
             {"name_the_hand_only_when_nothing_else_works", t_live_words_name_the_hand_only_when_nothing_else_works},
             {"leave_a_typed_number_to_the_hand", t_live_words_leave_a_typed_number_to_the_hand},
+            {"look_first_whether_the_number_is_right", t_live_words_look_first_whether_the_number_is_right},
             {"of_an_old_post_that_stayed", t_live_words_of_an_old_post_that_stayed},
             {"cover_only_a_changed_event", t_live_words_cover_only_a_changed_event},
             {"a_refused_change_leads_to_a_new_post", t_live_words_a_refused_change_leads_to_a_new_post})

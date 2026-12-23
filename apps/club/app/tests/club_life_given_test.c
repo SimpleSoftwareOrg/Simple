@@ -1,3 +1,6 @@
+#include <stdio.h>
+#include <string.h>
+
 #include "apps/club/app/tests/club_life_advice.h"
 #include "apps/club/app/tests/club_life_facebook.h"
 #include "apps/club/app/tests/club_life_twins.h"
@@ -9,6 +12,9 @@ typedef struct given_case {
     uint8_t channel;
     const char *number;
 } given_case;
+
+static char given_before[CLUB_LIFE_GOOGLE_BODY];
+static char given_row[CLUB_LIFE_ADVICE_BYTES];
 
 static bool given_bring(const given_case *story) {
     if (!club_life_twins_open(story->channel) || !club_life_twins_last_week()) return false;
@@ -30,18 +36,59 @@ static void given_ends_well(ctest_t *test) {
     CHECK_EQ_U64(test, club_life_advice_open(), 0);
 }
 
+static const char *given_message(uint8_t channel) {
+    return channel == CLUB_LIFE_TWINS_GOOGLE ? club_life_google.made[club_life_google.posts - 1u].body
+                                             : club_life_facebook.made[club_life_facebook.posts - 1u].text;
+}
+
+static void given_nothing_was_touched(ctest_t *test, const given_case *story) {
+    CHECK_EQ_U64(test, club_life_google.posts + club_life_facebook.posts, 2);
+    CHECK_EQ_U64(test, club_life_google.edits + club_life_facebook.edits, 0);
+    CHECK_EQ_U64(test, club_life_google.deletes + club_life_facebook.deletes, 0);
+    CHECK_EQ_STR(test, given_message(story->channel), given_before);
+}
+
+static void given_approval_says_so(ctest_t *test) {
+    CHECK(test, club_life_advice_row(0, given_row) && strstr(given_row, " action=approve ") != NULL);
+    CHECK(test, club_life_advice_follow(given_row) && strstr(club_life_reply(), "Simple has changed nothing") != NULL);
+    CHECK(test, club_life_pass(GIVEN_SETTLE_S));
+}
+
+static void given_alert_says_so(ctest_t *test) {
+    CHECK(test, club_life_advice_row(0, given_row) && strstr(given_row, "reason=Simple has changed nothing: the number") != NULL);
+    CHECK(test, strstr(given_row, "do=look first whether message ") != NULL && strstr(given_row, "leave that message alone") != NULL);
+    CHECK(test, strstr(given_row, " on the channel. Then correct the text there by hand, then call resolve with outcome \\\"online\\\"") != NULL);
+}
+
 static void given_right(ctest_t *test, const given_case *story) {
     CHECK(test, given_bring(story));
+    (void)snprintf(given_before, sizeof given_before, "%s", given_message(story->channel));
+    CHECK(test, given_before[0] != '\0');
     CHECK(test, club_life_advice_settle(CLUB_LIFE_THIS_WEEK, "online", story->number));
+    given_approval_says_so(test);
+    given_alert_says_so(test);
+    given_nothing_was_touched(test, story);
     given_ends_well(test);
-    CHECK_EQ_U64(test, club_life_google.posts + club_life_facebook.posts, 2);
-    CHECK_EQ_U64(test, club_life_google.edits + club_life_facebook.edits, 1);
+    given_nothing_was_touched(test, story);
+}
+
+static void given_leaves_by_withdrawing(ctest_t *test) {
+    static const char way_out[] = "state: withdrawn, the message is still on the channel: delete it there by hand, then call withdraw again";
+    char post[CLUB_LIFE_POST_CHARS];
+    CHECK(test, club_life_twins_id(CLUB_LIFE_THIS_WEEK, post));
+    CHECK(test, club_life_withdraw(post) && strstr(club_life_reply(), "Simple has deleted nothing") != NULL);
+    CHECK(test, club_life_pass(GIVEN_SETTLE_S) && club_life_show(post) && strstr(club_life_reply(), way_out) != NULL);
+    CHECK_EQ_U64(test, club_life_advice_open(), 1);
+    club_life_twins_by_hand(CLUB_LIFE_THIS_WEEK);
+    CHECK(test, club_life_withdraw(post) && club_life_show(post) && strstr(club_life_reply(), way_out) == NULL);
 }
 
 static void given_mistyped(ctest_t *test, const given_case *story) {
     CHECK(test, given_bring(story));
     CHECK(test, club_life_advice_settle(CLUB_LIFE_THIS_WEEK, "online", story->number));
-    CHECK(test, club_life_advice_follow_all(GIVEN_STEPS, true));
+    CHECK(test, !club_life_advice_follow_all(GIVEN_STEPS, true) && club_life_advice_names(CLUB_LIFE_THIS_WEEK));
+    given_leaves_by_withdrawing(test);
+    CHECK_EQ_U64(test, club_life_google.edits + club_life_facebook.edits + club_life_google.deletes + club_life_facebook.deletes, 0);
     CHECK(test, club_life_twins_restart() && club_life_pass(GIVEN_LONG_S));
     CHECK_EQ_U64(test, club_life_twins_online(CLUB_LIFE_THIS_WEEK), 0);
     CHECK_EQ_U64(test, club_life_twins_online(CLUB_LIFE_LAST_WEEK), 1);
@@ -54,7 +101,7 @@ static void given_of_another_post(ctest_t *test, const given_case *story) {
     given_ends_well(test);
 }
 
-static void club_life_given_google_the_right_number_is_replaced_in_place(ctest_t *test) {
+static void club_life_given_google_the_right_number_is_corrected_by_hand(ctest_t *test) {
     static const given_case story = {CLUB_LIFE_TWINS_GOOGLE, ",\"message\":\"live2\""};
     given_right(test, &story);
 }
@@ -69,7 +116,7 @@ static void club_life_given_google_the_number_of_another_post_is_refused(ctest_t
     given_of_another_post(test, &story);
 }
 
-static void club_life_given_facebook_the_right_number_is_replaced_in_place(ctest_t *test) {
+static void club_life_given_facebook_the_right_number_is_corrected_by_hand(ctest_t *test) {
     static const given_case story = {CLUB_LIFE_TWINS_FACEBOOK, ",\"message\":\"300003_9002\""};
     given_right(test, &story);
 }
@@ -85,9 +132,9 @@ static void club_life_given_facebook_the_number_of_another_post_is_refused(ctest
 }
 
 CTEST_SUITE("club_life_given",
-            {"google_the_right_number_is_replaced_in_place", club_life_given_google_the_right_number_is_replaced_in_place},
+            {"google_the_right_number_is_corrected_by_hand", club_life_given_google_the_right_number_is_corrected_by_hand},
             {"google_a_mistyped_number_has_a_way_out", club_life_given_google_a_mistyped_number_has_a_way_out},
             {"google_the_number_of_another_post_is_refused", club_life_given_google_the_number_of_another_post_is_refused},
-            {"facebook_the_right_number_is_replaced_in_place", club_life_given_facebook_the_right_number_is_replaced_in_place},
+            {"facebook_the_right_number_is_corrected_by_hand", club_life_given_facebook_the_right_number_is_corrected_by_hand},
             {"facebook_a_mistyped_number_has_a_way_out", club_life_given_facebook_a_mistyped_number_has_a_way_out},
             {"facebook_the_number_of_another_post_is_refused", club_life_given_facebook_the_number_of_another_post_is_refused})

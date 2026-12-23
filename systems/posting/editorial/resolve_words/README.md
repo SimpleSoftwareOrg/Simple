@@ -23,7 +23,8 @@ module; the caller fills `resolve_words_case`. `posting_ask` uses it for `resolv
 | `resolve_words_typed_number_left` | The answer of an `edit` of a withdrawn post whose message with a typed number is still online |
 
 With `is_refused` the case is a change the channel refused: `ask` and `online` then speak of a correction by hand. `is_typed` says that no channel was
-asked, because a person typed the number of the message.
+asked, because a person typed the number of the message;
+`ask` then says first to look whether that message is this post.
 
 At most `RESOLVE_WORDS_TEXT_MAX` bytes of the post's text are shown, cut between characters, with control bytes as spaces.
 

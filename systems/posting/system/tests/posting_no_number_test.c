@@ -145,13 +145,13 @@ static void no_number_names_the_change(ctest_t *test) {
     no_number_name_of(2u, hex);
     (void)snprintf(step, sizeof step, " action=resolve pub_id=%s", hex);
     CHECK(test, no_number_alert(test, step) && approval_kit_says(NO_NUMBER_LEFT));
-    CHECK(test, no_number_both("alerts: 1 ", "correct the text there by hand, then call resolve with outcome \"online\""));
+    CHECK(test, no_number_both(" do=look first whether message 42 is this post,", ". Then correct the text there by hand, then call resolve with"));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && no_number_both(step, NO_NUMBER_LEFT));
 }
 
 static void no_number_corrected_by_hand(ctest_t *test) {
     no_number_names_the_change(test);
-    CHECK(test, no_number_resolve_of(test, 2u, "") && no_number_both(NO_NUMBER_LEFT, "correct it there by hand"));
+    CHECK(test, no_number_resolve_of(test, 2u, "") && no_number_both("Look first whether message 42 is this post;", "leave that message alone and find"));
     CHECK(test, !no_number_resolve_of(test, 2u, NO_NUMBER_GONE) && approval_kit_says("so Simple did not change it"));
     CHECK(test, no_number_resolve_of(test, 2u, NO_NUMBER_ONLINE) && approval_kit_says("the text was corrected by hand"));
     approval_kit_restart(test);

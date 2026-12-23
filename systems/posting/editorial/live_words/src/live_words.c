@@ -40,6 +40,13 @@ void live_words_typed_change(posting_view_buf *buf) {
                                " message is gone");
 }
 
+void live_words_look_first(posting_view_buf *buf, core_str_t number) {
+    posting_view_buf_cstr(buf, "look first whether message ");
+    if (number.ptr != NULL) posting_view_buf_plain(buf, number.ptr, number.len);
+    posting_view_buf_cstr(buf, " is this post, because its number was typed by hand; if it is not, leave that message alone and find this post"
+                               " on the channel. Then ");
+}
+
 static void put_new_post_step(posting_view_buf *buf, const live_words_case *item) {
     posting_view_buf_cstr(buf, "this channel cannot change a post that is online; if its text is wrong, ");
     if (item->can_delete != 0 && item->is_typed == 0) posting_view_buf_cstr(buf, "call withdraw to take it down");
