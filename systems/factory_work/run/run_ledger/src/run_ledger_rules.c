@@ -66,6 +66,27 @@ const run_ledger_row *run_ledger_working_on(const run_ledger_book *book, uint32_
     return NULL;
 }
 
+const run_ledger_row *run_ledger_second(const run_ledger_book *book) {
+    for (uint32_t place = rows_used(book); place > 1u; place--) {
+        if (run_ledger_works(&book->rows[place - 2u])) return &book->rows[place - 2u];
+    }
+    return NULL;
+}
+
+bool run_ledger_held(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_HARVESTING && row->stage == RUN_STAGE_HARVEST;
+}
+
+bool run_ledger_in_flight(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_PUBLISHING || row->phase == RUN_PHASE_DISCARDING;
+}
+
+uint32_t run_ledger_earlier_in_flight(const run_ledger_book *book) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index + 1u < rows_used(book); index++) count += run_ledger_in_flight(&book->rows[index]) ? 1u : 0u;
+    return count;
+}
+
 uint32_t run_ledger_limit(const run_ledger_book *book) {
     if (book == NULL || book->limit != RUN_RUNS_MAX) return RUN_RUNS_DEFAULT;
     return RUN_RUNS_MAX;

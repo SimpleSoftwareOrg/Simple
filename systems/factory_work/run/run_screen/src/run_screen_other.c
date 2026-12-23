@@ -7,16 +7,6 @@
 #include "systems/factory_work/run/run_screen/src/run_screen_data.h"
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 
-const run_ledger_row *run_screen_other(const run_screen_sight *sight) {
-    const run_ledger_row *newest = run_screen_row(sight);
-    if (newest == NULL) return NULL;
-    for (uint32_t place = sight->ledger->used - 1u; place > 0u; place--) {
-        const run_ledger_row *row = &sight->ledger->rows[place - 1u];
-        if (run_ledger_works(row)) return row;
-    }
-    return NULL;
-}
-
 static void put_stop(json_writer_t *writer, const run_ledger_row *row, core_str_t run) {
     json_w_key(writer, core_str_from_cstr("stop"));
     json_w_begin_array(writer);
@@ -42,7 +32,7 @@ static void put_row(json_writer_t *writer, const run_screen_sight *sight, const 
 }
 
 void run_screen_put_other(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words) {
-    const run_ledger_row *row = run_screen_other(sight);
+    const run_ledger_row *row = run_ledger_second(sight->ledger);
     json_w_begin_array(writer);
     if (row != NULL) put_row(writer, sight, row, words);
     json_w_end_array(writer);

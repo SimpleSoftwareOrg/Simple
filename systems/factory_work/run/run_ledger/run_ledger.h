@@ -95,6 +95,10 @@ _Static_assert(sizeof(run_ledger_state) == RUN_LEDGER_BOOK_BYTES, "the run ledge
 extern const ev_module run_ledger_module;
 
 uint64_t run_ledger_places(const run_ledger_book *book);
+const run_ledger_row *run_ledger_second(const run_ledger_book *book);
+bool run_ledger_held(const run_ledger_row *row);
+bool run_ledger_in_flight(const run_ledger_row *row);
+uint32_t run_ledger_earlier_in_flight(const run_ledger_book *book);
 const run_ledger_row *run_ledger_find(const run_ledger_book *book, uint64_t run_id);
 const run_ledger_row *run_ledger_newest(const run_ledger_book *book);
 const run_ledger_row *run_ledger_live(const run_ledger_book *book);

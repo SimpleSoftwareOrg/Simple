@@ -119,14 +119,10 @@ void run_screen_put_state(core_buf_t *into, const run_ledger_row *row) {
     put_unfinished(into, row, ", ");
 }
 
-static bool is_held(const run_ledger_row *row) {
-    return row->phase == RUN_PHASE_HARVESTING && row->stage == RUN_STAGE_HARVEST;
-}
-
 void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
     run_words_count(into, "Run ", row->run_id, ", ");
     run_words_count(into, "issue #", row->issue, ": ");
-    if (is_held(row)) {
+    if (run_ledger_held(row)) {
         run_words_reason(into, row->stage, row->reason);
         return;
     }
@@ -140,7 +136,7 @@ void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const
 void run_screen_say_stop_label(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     run_words_put(into, "Stop");
-    if (row == NULL || !run_ledger_works(row) || run_screen_other(sight) == NULL) return;
+    if (row == NULL || !run_ledger_works(row) || run_ledger_second(sight->ledger) == NULL) return;
     run_words_count(into, " run ", row->run_id, "");
 }
 
@@ -257,7 +253,7 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     uint8_t phase = row == NULL || row->phase > RUN_PHASE_DISCARDED ? RUN_PHASE_FREE : row->phase;
     run_words_put(into, run_screen_whys[phase]);
     if (phase == RUN_PHASE_FAILED) say_failed(into, row->stage, row->reason);
-    if (row != NULL && is_held(row)) {
+    if (row != NULL && run_ledger_held(row)) {
         run_words_put(into, run_screen_full(sight) ? " Nothing is collected and nothing new starts: " : " Nothing is collected: ");
         run_words_reason(into, row->stage, row->reason);
         run_words_put(into, ". The factory tries again every 30 seconds.");
@@ -281,7 +277,7 @@ static const run_ledger_row *held_in_the_way(const run_screen_sight *sight) {
     if (same == NULL && !run_screen_full(sight)) return NULL;
     for (uint32_t index = 0; index < sight->ledger->used; index++) {
         const run_ledger_row *row = &sight->ledger->rows[index];
-        if (row != newest && is_held(row) && (same == NULL || same == row)) return row;
+        if (row != newest && run_ledger_held(row) && (same == NULL || same == row)) return row;
     }
     return NULL;
 }
