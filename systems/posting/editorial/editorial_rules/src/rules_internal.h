@@ -44,6 +44,8 @@ void rules_answer_refuse(rules_text_answer *answer, uint8_t reason, uint32_t off
 void rules_scan_terms(const rules_state *state, rules_span text, rules_text_answer *answer);
 void rules_scan_prices(rules_span text, rules_text_answer *answer);
 bool rules_ends_word(rules_span text, size_t end_off);
+bool rules_price_starts_word(rules_span text, size_t offset);
+bool rules_price_ends_word(rules_span text, size_t end_off);
 size_t rules_skip_spaces(rules_span text, size_t offset);
 bool rules_match_folded(rules_span text, size_t offset, rules_span seq, size_t *out_end);
 bool rules_entry_line_at(rules_span text, size_t offset, rules_match_pos *pos);

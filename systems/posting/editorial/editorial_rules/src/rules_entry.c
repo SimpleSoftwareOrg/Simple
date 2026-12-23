@@ -31,11 +31,11 @@ static bool phrase_at(rules_span text, size_t offset, const free_phrase *phrase,
     if (second_start == first_end || !word_at(text, second_start, phrase->second, out_end)) {
         return false;
     }
-    return rules_ends_word(text, *out_end);
+    return rules_price_ends_word(text, *out_end);
 }
 
 bool rules_free_entry_at(rules_span text, size_t offset, rules_match_pos *pos) {
-    if (rules_prev_is_word(text.bytes, offset)) {
+    if (!rules_price_starts_word(text, offset)) {
         return false;
     }
     for (size_t index = 0; index < sizeof FREE_PHRASES / sizeof FREE_PHRASES[0]; index++) {
