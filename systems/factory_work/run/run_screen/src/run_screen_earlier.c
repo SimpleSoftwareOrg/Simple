@@ -21,7 +21,7 @@ static const run_screen_act run_screen_acts[] = {
 uint32_t run_screen_earlier(const run_screen_sight *sight) {
     const run_ledger_row *newest = run_screen_row(sight);
     uint32_t others = newest == NULL ? 0u : sight->ledger->used - 1u;
-    if (run_ledger_second(sight->ledger) != NULL) others--;
+    if (newest != NULL && run_ledger_second(sight->ledger) != NULL) others--;
     return others < RUN_SCREEN_EARLIER_MAX ? others : RUN_SCREEN_EARLIER_MAX;
 }
 
