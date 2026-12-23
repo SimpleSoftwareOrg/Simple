@@ -8,6 +8,9 @@ are. A client's `viewlog_cursor` holds the key and how far that client is. `view
 more than the room the caller gives; the caller asks again until it says `VIEWLOG_SAID_NONE`. Another key than the cursor's starts at the
 first line and sends `"clear": true` when the client has shown lines. `viewlog_forget` starts a client anew.
 
+A line that begins with "step done (" is left out: the log of the image counts tokens there after every step, and the run's card has the sum.
+The stored log and the answer of `factory_log` keep it.
+
 A line longer than 100 bytes goes out as several, cut between letters, because a `LogView` does not wrap. `../hide` judges the
 whole line before it is cut. A `plain` text goes out as it is: it is cut already, and nothing of a patch is hidden.
 

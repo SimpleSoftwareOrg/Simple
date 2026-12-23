@@ -44,16 +44,17 @@ The components and their fixed properties are the table of `../run_parts`.
 
 The page is a card, for a margin at the window's edge; the current run is a card of its own inside it. All components are always
 sent; what the page, the run's card and its body hold (`src/run_screen_page.c`) follows the run, so a text with nothing to say takes
-no room: no card before the first run, no issue list while a run is going, no file list without files. The free height goes to the
-issue list and the run's card, one part to two. The colour of the state and which button is the main one follow the run as well.
+no room: no card before the first run, no form and no issue list while no further run may start, no file list without files. The free height goes to the
+issue list and the run's card, one part to two, and one to four while no further run may start (as many
+runs work as the setting allows): then the form and the issue list are gone, one line says why, and the log has the room. The colour of the state and which button is the main one follow the run as well.
 
 | Part | Data |
 |---|---|
 | Issue number, Minutes, Steps, Start, Reload issues | `/issue`, `/minutes`, `/steps` (the client's; an empty limit is the default), `/active`, `/asking` |
 | Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"n", "t"}`) |
-| The run: its state as a coloured heading, its time, issue and tokens | `/phase`, `/time`, `/facts` |
+| The run: its state as a coloured heading, its time, issue with its title (at most 80 bytes; 40 in "Earlier runs") and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
-| Stop, Publish, Discard, Retry | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
+| Stop, Publish, Patch, Agent says, Retry, Discard: only those that can be pressed now (and a grey Stop, see Buttons), and no row without one | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
 | Earlier runs: 5 of the runs other than the newest, first those that can be published, then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
 | Patch, on the card | `/can/patch` |
 | Agent says, on the card | `/can/said` |
@@ -101,7 +102,15 @@ agent claims and whether a pull request says so or will, its last message, and t
 not checked by the factory, and has no Publish; "Patch" goes back. The parts of the patch already opened stay counted. The patch page
 says in one line what the agent left (`run_tools_say_said`) and, while a publish is possible or runs, that its claimed checks go public.
 
-**Earlier runs.** A row has only the buttons that make sense for its run (`run_ledger_can`; no Retry while a run is live). JUI has no
+**Buttons.** A button that cannot work is not there. If Publish is missing for a reason a person can act on, `/why` says it, or on the patch
+page the facts ("Publish needs all") or the note. Retry, Discard and the patch page's Publish act at once, so none of them comes to the place
+of another button: Discard is the last one of the card, and when Retry or Discard would be the first one (a run that ended without a patch
+and without words), a grey Stop stands before it. On a page of several parts "Previous part" and "Next part" stay, also at the ends, and come
+first; Publish comes last, after Close, where nothing was before. The keyboard follows the same rule: the focus of a button that turns grey
+goes to the next button, from "Next part" on the last part to "Agent says" or Close; the focus of a button that goes away is gone, and Enter
+does nothing. So the grey Stop is a button of its own (`run_stopped`), or the focus would go from Stop to Retry.
+
+**Earlier runs.** A row has only the buttons that make sense for its run (`run_ledger_can`; no Retry while no further run may start). JUI has no
 property that hides a component, so each button comes from a template over an array of one run or none. A run that failed, or
 whose patch was refused, says why in the words of `run.tools`. The list is beside the issue list, so the log loses no height. Files and log are those of the run in the card only.
 
@@ -112,7 +121,7 @@ left out, level by level from the top of the tree, so labels inside list rows an
 
 - at most 20 issues are listed, beside earlier runs 12, each with at most 80 bytes of its title (a cut title ends in "...", never inside
   a letter); any other issue is started by its number, and `/listing` says so;
-- the issue list is empty while a run is going: no run can be started then, and `/listing` says so;
+- the issue list is empty while no further run may start (`run_screen_full`), and `/listing` says so;
 - 8 files are listed, with the last 48 bytes of a path;
 - the log sits three columns deep, so it is the last to get room: in a very large window full of text, log lines go missing, never
   a button's label.

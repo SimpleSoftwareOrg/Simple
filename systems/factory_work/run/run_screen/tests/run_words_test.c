@@ -92,9 +92,9 @@ static void t_why_a_button_is_off(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_FREE);
     CHECK(test, said(run_screen_say_why, ""));
     row = look_kit_open(RUN_PHASE_PREPARING);
-    CHECK(test, said(run_screen_say_why, "Publish, Discard and Retry come when the run has ended."));
+    CHECK(test, said(run_screen_say_why, ""));
     row->base[0] = 'a';
-    CHECK(test, said(run_screen_say_why, "Publish, Discard and Retry come when the run has ended."));
+    CHECK(test, said(run_screen_say_why, ""));
     row = look_kit_open(RUN_PHASE_READY);
     CHECK(test, said(run_screen_say_why, ""));
     row->verdict = RUN_PATCH_LINK;
@@ -194,7 +194,7 @@ static void t_the_issue_list_says_its_state(ctest_t *test) {
     look_kit_issues.asking = 1;
     CHECK(test, said(run_screen_say_listing, "Reading the open issues."));
     (void)look_kit_open(RUN_PHASE_RUNNING);
-    CHECK(test, said(run_screen_say_listing, "The open issues come back here when the run has ended."));
+    CHECK(test, said(run_screen_say_listing, "One run is at work. The form and the open issues come back here when it has ended."));
 }
 
 static bool aged(int64_t seconds, const char *want) {
@@ -358,14 +358,54 @@ static void t_an_earlier_run_says_why(ctest_t *test) {
     set_earlier(566, RUN_PHASE_READY, 3);
     earlier_row.verdict = RUN_PATCH_BINARY;
     earlier_row.added = 9;
-    run_screen_say_earlier(&text, &earlier_row);
+    run_screen_say_earlier(&text, &look_kit_sight, &earlier_row);
     CHECK_EQ_STR(test, core_buf_cstr(&text), "#566, The patch was refused: a binary file, 3 files, +9 -0");
     set_earlier(566, RUN_PHASE_FAILED, 0);
     earlier_row.stage = RUN_STAGE_CLONE;
     earlier_row.reason = RUN_WHY_EXIT;
     core_buf_truncate(&text, 0);
-    run_screen_say_earlier(&text, &earlier_row);
+    run_screen_say_earlier(&text, &look_kit_sight, &earlier_row);
     CHECK_EQ_STR(test, core_buf_cstr(&text), "#566, Failed: a step failed");
+}
+
+static bool earlier_says(const char *want) {
+    core_buf_t text;
+    (void)core_buf_init(&text, room, sizeof room);
+    run_screen_say_earlier(&text, &look_kit_sight, &earlier_row);
+    return strcmp(core_buf_cstr(&text), want) == 0;
+}
+
+static void t_an_earlier_run_says_a_failed_discard(ctest_t *test) {
+    (void)look_kit_open(RUN_PHASE_FREE);
+    set_earlier(566, RUN_PHASE_PUBLISHED, 0);
+    earlier_row.pull = 812;
+    CHECK(test, earlier_says("#566, Published, pull request #812"));
+    earlier_row.stage = RUN_STAGE_DISCARD;
+    earlier_row.reason = RUN_WHY_EXIT;
+    CHECK(test, earlier_says("#566, Published, discard failed, pull request #812"));
+    earlier_row.phase = RUN_PHASE_READY;
+    earlier_row.pull = 0;
+    CHECK(test, earlier_says("#566, Ready, discard failed"));
+    earlier_row.phase = RUN_PHASE_DISCARDING;
+    CHECK(test, earlier_says("#566, Discarding"));
+}
+
+static void t_a_run_has_the_title_of_its_issue(ctest_t *test) {
+    (void)look_kit_open(RUN_PHASE_RUNNING);
+    look_kit_list("566\tA title of more than forty letters is cut here\n576\tREADME\n", 2u);
+    CHECK(test, said(run_screen_say_facts, "Issue #576 README, 0 tokens"));
+    set_earlier(566, RUN_PHASE_READY, 0);
+    CHECK(test, earlier_says("#566 A title of more than forty letters is..., Ready"));
+    set_earlier(567, RUN_PHASE_READY, 0);
+    CHECK(test, earlier_says("#567, Ready"));
+}
+
+static void t_a_title_is_cleaned_like_the_published_one(ctest_t *test) {
+    static const char title[] = "One\nTwo\tThree\xE2\x80\xAE.";
+    run_ledger_row *row = look_kit_open(RUN_PHASE_RUNNING);
+    row->title_bytes = sizeof title - 1u;
+    memcpy(row->title, title, sizeof title - 1u);
+    CHECK(test, said(run_screen_say_facts, "Issue #576 One Two Three., 0 tokens"));
 }
 
 static bool unfinished_is(uint8_t outcome, uint8_t cause, const char *phase, const char *line) {
@@ -375,7 +415,7 @@ static bool unfinished_is(uint8_t outcome, uint8_t cause, const char *phase, con
     row->cause = cause;
     if (!said(run_screen_say_phase, phase)) return false;
     (void)core_buf_init(&text, room, sizeof room);
-    run_screen_say_earlier(&text, row);
+    run_screen_say_earlier(&text, &look_kit_sight, row);
     return strcmp(core_buf_cstr(&text), line) == 0;
 }
 
@@ -398,7 +438,7 @@ static bool earlier_is(uint8_t phase, uint32_t pull, const char *want) {
     earlier_row.removed = 4;
     earlier_row.pull = pull;
     (void)core_buf_init(&text, room, sizeof room);
-    run_screen_say_earlier(&text, &earlier_row);
+    run_screen_say_earlier(&text, &look_kit_sight, &earlier_row);
     return strcmp(core_buf_cstr(&text), want) == 0;
 }
 
@@ -428,6 +468,9 @@ CTEST_SUITE("run_words",
             {"a_patch_that_was_not_good", t_a_patch_that_was_not_good},
             {"a_run_without_a_usable_patch_is_not_ready", t_a_run_without_a_usable_patch_is_not_ready},
             {"fewer_issues_beside_earlier_runs", t_fewer_issues_beside_earlier_runs},
+            {"a_run_has_the_title_of_its_issue", t_a_run_has_the_title_of_its_issue},
+            {"a_title_is_cleaned_like_the_published_one", t_a_title_is_cleaned_like_the_published_one},
+            {"an_earlier_run_says_a_failed_discard", t_an_earlier_run_says_a_failed_discard},
             {"an_earlier_run_says_why", t_an_earlier_run_says_why},
             {"a_ready_run_says_that_its_agent_did_not_finish", t_a_ready_run_says_that_its_agent_did_not_finish},
             {"an_earlier_run_in_one_line", t_an_earlier_run_in_one_line},

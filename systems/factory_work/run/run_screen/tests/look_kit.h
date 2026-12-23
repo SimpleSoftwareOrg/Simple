@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_SCREEN_TESTS_LOOK_KIT_H
 #define SYSTEMS_FACTORY_WORK_RUN_RUN_SCREEN_TESTS_LOOK_KIT_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "systems/factory_work/run/run_screen/run_screen_look.h"
@@ -16,5 +17,7 @@ run_ledger_row *look_kit_open(uint8_t phase);
 void look_kit_list(const char *text, uint32_t count);
 void look_kit_rows(const char *rows);
 run_screen_patch *look_kit_patch(uint32_t part, uint32_t parts);
+bool look_kit_emits(void);
+bool look_kit_has(const char *part);
 
 #endif

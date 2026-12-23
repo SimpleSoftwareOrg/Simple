@@ -113,6 +113,7 @@ c_library(
         ":golden",
         ":look",
     ],
+    deps = ["//lib/base/core:core"],
 )
 
 c_test(
@@ -137,6 +138,12 @@ c_test(
         ":look_kit",
         "//lib/base/core:core",
     ],
+)
+
+c_test(
+    name = "run_offer_test",
+    srcs = ["tests/run_offer_test.c"],
+    deps = [":look_kit"],
 )
 
 c_test(
