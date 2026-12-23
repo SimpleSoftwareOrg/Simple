@@ -98,6 +98,14 @@ extern bool keyserve_kit_ana_is_owner;
 extern bool keyserve_kit_events_fit;
 extern bool keyserve_kit_event_bent;
 extern bool keyserve_kit_host_stops;
+extern bool keyserve_kit_screen_refuses;
+extern size_t keyserve_kit_screen_fill;
+extern uint32_t keyserve_kit_screen_calls;
+extern size_t keyserve_kit_screen_seen_len;
+extern unsigned char keyserve_kit_screen_seen[KEYSERVE_KIT_LINES];
+
+bool keyserve_kit_screen_write(const void *context, const keyserve_view *view, core_buf_t *text);
+void keyserve_kit_screen_reset(void);
 
 signin_store *keyserve_kit_keys(void);
 webhead_site keyserve_kit_site(void);

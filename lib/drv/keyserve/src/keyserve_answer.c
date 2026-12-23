@@ -29,11 +29,12 @@ static const keyserve_reason KEYSERVE_REASONS[] = {
 static const char *const KEYSERVE_TYPES[] = {[KEYSERVE_KIND_JSON] = "Content-Type: application/json\r\n",
                                              [KEYSERVE_KIND_PAGE] = "Content-Type: text/html; charset=utf-8\r\n",
                                              [KEYSERVE_KIND_SCRIPT] = "Content-Type: text/javascript; charset=utf-8\r\n",
-                                             [KEYSERVE_KIND_STYLE] = "Content-Type: text/css; charset=utf-8\r\n"};
+                                             [KEYSERVE_KIND_STYLE] = "Content-Type: text/css; charset=utf-8\r\n",
+                                             [KEYSERVE_KIND_LINES] = "Content-Type: application/jsonl\r\n"};
 
 static const char KEYSERVE_SHIELD[] =
-    "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
-    "form-action 'none'; frame-ancestors 'none'; base-uri 'none'\r\n"
+    "Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' blob:; "
+    "style-src 'self' 'sha256-wWTPfh8lqGPmQYpjl/NBs/vuOlWkMcWNUo/aownqFNQ='; form-action 'none'; frame-ancestors 'none'; base-uri 'none'\r\n"
     "Cache-Control: no-store\r\n"
     "Referrer-Policy: no-referrer\r\n"
     "X-Content-Type-Options: nosniff\r\n"
@@ -105,6 +106,13 @@ static void keyserve_static(keyserve *driver, uint32_t index, const keyserve_tex
     keyserve_begin_send(driver, index, KEYSERVE_OK, kind);
 }
 
+static void keyserve_send_text(keyserve *driver, uint32_t index, const core_buf_t *text, keyserve_kind kind) {
+    keyserve_slot *slot = &driver->slots[index];
+    slot->rest = slot->text;
+    slot->rest_len = core_buf_len(text);
+    keyserve_begin_send(driver, index, KEYSERVE_OK, kind);
+}
+
 static void keyserve_json(keyserve *driver, uint32_t index) {
     keyserve_slot *slot = &driver->slots[index];
     core_buf_t text;
@@ -115,9 +123,39 @@ static void keyserve_json(keyserve *driver, uint32_t index) {
         keyserve_refuse(driver, index, KEYSERVE_UNAVAILABLE);
         return;
     }
-    slot->rest = slot->text;
-    slot->rest_len = core_buf_len(&text);
-    keyserve_begin_send(driver, index, KEYSERVE_OK, KEYSERVE_KIND_JSON);
+    keyserve_send_text(driver, index, &text, KEYSERVE_KIND_JSON);
+}
+
+static void keyserve_lines(keyserve *driver, uint32_t index) {
+    keyserve_slot *slot = &driver->slots[index];
+    core_buf_t text;
+    if (driver->config.screen.write == NULL) {
+        keyserve_refuse(driver, index, KEYSERVE_NOT_FOUND);
+        return;
+    }
+    if (!core_buf_init(&text, slot->text, sizeof slot->text) || !keyserve_view_write(driver, slot, &text)) {
+        keyserve_refuse(driver, index, KEYSERVE_UNAVAILABLE);
+        return;
+    }
+    keyserve_send_text(driver, index, &text, KEYSERVE_KIND_LINES);
+}
+
+static void keyserve_shell(keyserve *driver, uint32_t index) {
+    const keyserve_text *shell = &driver->config.shell;
+    if (shell->bytes == NULL || shell->len == 0) {
+        keyserve_refuse(driver, index, KEYSERVE_NOT_FOUND);
+        return;
+    }
+    keyserve_static(driver, index, shell, KEYSERVE_KIND_SCRIPT);
+}
+
+static void keyserve_data(keyserve *driver, uint32_t index) {
+    keyserve_route route = driver->slots[index].address.route;
+    if (route == KEYSERVE_ROUTE_SCREEN || route == KEYSERVE_ROUTE_SCREEN_AGAIN) {
+        keyserve_lines(driver, index);
+    } else {
+        keyserve_json(driver, index);
+    }
 }
 
 void keyserve_answer(keyserve *driver, uint32_t index) {
@@ -131,8 +169,11 @@ void keyserve_answer(keyserve *driver, uint32_t index) {
     case KEYSERVE_ROUTE_STYLE:
         keyserve_static(driver, index, &driver->config.style, KEYSERVE_KIND_STYLE);
         break;
+    case KEYSERVE_ROUTE_SHELL:
+        keyserve_shell(driver, index);
+        break;
     default:
-        keyserve_json(driver, index);
+        keyserve_data(driver, index);
         break;
     }
 }
