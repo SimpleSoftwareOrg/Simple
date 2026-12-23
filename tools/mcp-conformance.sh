@@ -30,7 +30,8 @@
 #             invented issuer and audience, and runs every check, including the ones that need the
 #             process: start-up refusals by exit code and message, the enforce mode on a second
 #             instance, replay after a restart and after SIGKILL, a torn tail and a damaged record in the
-#             event file, and the ticks an idle server stores. The server and its data are removed at the end.
+#             event file, and the clock ticks of a second instance that is left alone. Both servers and their
+#             data are removed at the end.
 #   external  mcp-conformance.sh http://127.0.0.1:PORT/mcp
 #             Against a server that is already running. It must run with ACCESS_MODE=log (the
 #             checks send unsigned test tokens). The checks that need the binary or the data
@@ -84,7 +85,7 @@ LEGACY_VERSION=2025-11-25
 # Python helper. All JSON and header parsing happens here.
 # --------------------------------------------------------------------------
 read -r -d '' PY <<'PYEOF'
-import base64, json, re, shutil, sys, tempfile
+import base64, json, re, shutil, struct, sys, tempfile
 from urllib.parse import urlsplit
 
 DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
@@ -688,6 +689,28 @@ def cmd_stable(path):
     return 0
 
 
+def cmd_ticks(path, low, high):
+    # The systems of the event file (lib/rt/rawfile/README.md) that hold a clock.tick of a second in low..high.
+    data = open(path, 'rb').read()
+    offset, opened, systems = 64, None, set()
+    while offset + 16 <= len(data):
+        _, size, system, kind, _, _ = struct.unpack_from('<IIHBBI', data, offset)
+        if size < 16 or offset + size > len(data):
+            break
+        if kind == 1:
+            length = struct.unpack_from('<I', data, offset + 16)[0]
+            time_us = struct.unpack_from('<q', data, offset + 40)[0]
+            opened = time_us if opened is None else opened
+            if length == 16:
+                missed, at_s, asked_s, zero = struct.unpack_from('<IIII', data, offset + 48)
+                if zero == 0 and missed < at_s and asked_s <= at_s and abs((time_us - opened) / 1e6 - at_s) < 3:
+                    if int(low) <= at_s <= int(high):
+                        systems.add(system)
+        offset += size
+    print(len(systems))
+    return 0
+
+
 def cmd_note(body, hdr, path):
     try:
         text = tool_text(load(body, hdr).get('result'))
@@ -705,7 +728,7 @@ COMMANDS = {
     'tmpdir': cmd_tmpdir, 'rmtree': cmd_rmtree, 'gen': cmd_gen, 'jstr': cmd_jstr,
     'mcpname': cmd_mcpname, 'tools': cmd_tools, 'call': cmd_call,
     'catalog': cmd_catalog, 'required': cmd_required, 'actions': cmd_actions, 'sametools': cmd_sametools,
-    'freeport': cmd_freeport,
+    'freeport': cmd_freeport, 'ticks': cmd_ticks,
     'note': cmd_note, 'localgap': cmd_localgap, 'futuredate': cmd_futuredate, 'stable': cmd_stable,
     'localday': cmd_localday, 'iban': cmd_iban, 'md5': cmd_md5, 'desclen': cmd_desclen,
 }
@@ -772,6 +795,8 @@ DATA=
 SERVER_LOG=
 SERVER_PID=
 ENFORCE_PID=
+IDLE_PID=
+IDLE_STARTED=
 LAST_PID=
 
 b64url() { base64 -w0 | tr '+/' '-_' | tr -d '='; }
@@ -800,6 +825,7 @@ stop_server() { # <pid> [signal]
 cleanup() {
   [ -z "$SERVER_PID" ] || stop_server "$SERVER_PID" KILL
   [ -z "$ENFORCE_PID" ] || stop_server "$ENFORCE_PID" KILL
+  [ -z "$IDLE_PID" ] || stop_server "$IDLE_PID" KILL
   py rmtree "$T"
 }
 
@@ -920,6 +946,11 @@ if [ -n "$CLUBD_BIN" ]; then
   else
     fail "[startup] a valid credentials file starts the service" "log: $(head -c 300 "$SERVER_LOG")"
   fi
+  # The quiet instance of section 15: nothing ever calls it. It runs beside the other checks.
+  mkdir -p "$T/data-idle"
+  start_server "$T/data-idle" "$(py freeport)" "$CRED_OK" "$T/idle.log"
+  IDLE_PID=$LAST_PID
+  IDLE_STARTED=$SECONDS
 fi
 
 STATUS=000
@@ -2227,27 +2258,35 @@ else
 fi
 
 # --------------------------------------------------------------------------
-# 15. A quiet server: with nothing to do and no outside system configured, the only records it appends are
-#     its ticks (stored by design in wave 5: 15 tick bindings, about 1,000 bytes a second, ruling CQ3), and it
-#     prints nothing but access lines and, per outside host, that its secret is not there (ruling CQ3).
+# 15. A quiet server. The host's clock ticks only the seconds a module asked for (lib/drv/clock/README.md, "the
+#     asked clock"), so it is judged by those seconds, not by a rate. The quiet instance has no calls and no
+#     secrets: its declarations are paced out in about the first half minute, and the start steps that do not yet
+#     know a time ask for second 60 (CLOCKWAKE_UNKNOWN_S), so clock ticks of several systems must be stored then,
+#     and none in seconds 45 to 55, which nothing asks for. The other instance prints only its table sizes, the
+#     serving and ready lines, access lines and, per outside host, that its secret is not there (ruling CQ3).
 # --------------------------------------------------------------------------
 if [ "$MANAGED" = 1 ]; then
-  SIZE1=$(stat -c %s "$DATA/events.raw" 2>/dev/null)
-  T1=$(date +%s)
-  sleep 10
-  SIZE2=$(stat -c %s "$DATA/events.raw" 2>/dev/null)
-  SECONDS_IDLE=$(( $(date +%s) - T1 ))
-  GROWTH=$(( ${SIZE2:-0} - ${SIZE1:-0} ))
-  if [ -n "$SIZE1" ] && [ -n "$SIZE2" ] && [ "$GROWTH" -ge $((250 * SECONDS_IDLE)) ] && [ "$GROWTH" -le $((1500 * (SECONDS_IDLE + 1))) ]; then
-    pass "[idle] $SECONDS_IDLE idle seconds append only the ticks to the event file ($GROWTH bytes, 250 to 1,500 a second)"
+  WAIT=$((IDLE_STARTED + 70 - SECONDS))
+  [ "$WAIT" -le 0 ] || sleep "$WAIT"
+  ASKED=$(py ticks "$T/data-idle/events.raw" 60 66 2>/dev/null)
+  BETWEEN=$(py ticks "$T/data-idle/events.raw" 45 55 2>/dev/null)
+  stop_server "$IDLE_PID" KILL
+  IDLE_PID=
+  if [ "${ASKED:-0}" -ge 2 ]; then
+    pass "[idle] a quiet server stores the ticks of the second its start steps asked for (60; $ASKED systems)"
   else
-    fail "[idle] idle seconds append only the ticks to the event file" "events.raw was ${SIZE1:-missing} bytes, then ${SIZE2:-missing} after $SECONDS_IDLE s"
+    fail "[idle] a quiet server stores the ticks of the second its start steps asked for (60)" "${ASKED:-no} systems with a tick in seconds 60 to 66; log: $(head -c 300 "$T/idle.log")"
   fi
-  ODD=$(grep -Ev '^(serving |ready$|clubd: access |clubd: https: [a-z0-9.-]+: the [a-z]+ could not be filled \(no secret\); last secret asked: [A-Z0-9_]+$)' "$SERVER_LOG" | head -3)
-  if [ -z "$ODD" ]; then
-    pass "[idle] the server's own output holds only the serving and ready lines, access lines and missing-secret lines"
+  if [ "${BETWEEN:-x}" = 0 ]; then
+    pass "[idle] a quiet server stores no tick in seconds 45 to 55, which nothing asked for"
   else
-    fail "[idle] the server's own output holds only the serving and ready lines, access lines and missing-secret lines" "$ODD"
+    fail "[idle] a quiet server stores no tick in seconds 45 to 55, which nothing asked for" "${BETWEEN:-unreadable} systems with a tick"
+  fi
+  ODD=$(grep -Ev '^(tools [0-9]+ of [0-9]+, actions [0-9]+ of [0-9]+, families [0-9]+ of [0-9]+, list bytes [0-9]+ of [0-9]+$|serving |ready$|clubd: access |clubd: https: [a-z0-9.-]+: the [a-z]+ could not be filled \(no secret\); last secret asked: [A-Z0-9_]+$)' "$SERVER_LOG" | head -3)
+  if [ -z "$ODD" ]; then
+    pass "[idle] the server's own output holds only the table sizes, the serving and ready lines, access lines and missing-secret lines"
+  else
+    fail "[idle] the server's own output holds only the table sizes, the serving and ready lines, access lines and missing-secret lines" "$ODD"
   fi
   LEAK=
   for needle in "@example.com" "conf-" "eyJ" "${ISSUER#https://}" "$AUDIENCE" "SECRET" "not-a-real-signature"; do
@@ -2261,7 +2300,7 @@ if [ "$MANAGED" = 1 ]; then
     fail "[idle] the log never holds a caller's email, a token, the issuer or the audience" "found:$LEAK"
   fi
 else
-  skip "[idle] a quiet server appends nothing; the log holds no secrets" "needs CLUBD_BIN (the log file and the data directory)"
+  skip "[idle] a quiet server ticks only asked seconds; the log holds no secrets" "needs CLUBD_BIN (the log file and the data directory)"
 fi
 
 # --------------------------------------------------------------------------
