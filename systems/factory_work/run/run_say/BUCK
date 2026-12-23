@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "run_say",
+    srcs = ["src/run_screen_words.c"],
+    headers = ["run_say.h"],
+    deps = [
+        "//systems/factory_work/run/run_tools_text:run_tools_text",
+        "//systems/factory_work/run/viewlog:viewlog",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jw:jw",
+        "//systems/factory_work/run/run_book:run_book",
+        "//systems/factory_work/run/run_words:run_words",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "run_say_test",
+    srcs = ["tests/run_say_test.c"],
+    deps = [":run_say"],
+)

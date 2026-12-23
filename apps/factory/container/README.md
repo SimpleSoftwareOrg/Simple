@@ -29,6 +29,8 @@ list's own text: do not copy or move a list once built.
 | `--volume=<source>:<target>`, `:ro` when read-only | each of `mounts` (at most 5) |
 | `--volume=<source>/<run id>:<target>` | a mount with `per_run`: the run's own work tree |
 | `--memory=<bytes>` | `memory_bytes`, at least 6,291,456 |
+| `--memory-swap=<bytes>` | the same number: memory and swap together, so no swap |
+| `--ulimit=core=0` | fixed: no core file |
 | `--cpus=<whole>.<three digits>` | `cpu_millis`, 1 to 1,024,000 |
 | `--pids-limit=<count>` | `pids`, 1 to 4,194,304 |
 | the image | `image`, `<repository>@sha256:<64 hex>` |
@@ -40,7 +42,7 @@ the same time (`docker rm -f` of a container that `--rm` is removing ends with 1
 there). `container_harvest_list` builds the harvest's list, the same with `--rm`. `--init`
 starts a small init first in the container, so the SIGTERM the driver sends to the attached client, which the
 client passes on, reaches the command. The client gets no resource limits of its own (they break a Go program);
-the container's limits are the three docker options above.
+the container's limits are the five docker options above.
 
 ## The kill list
 
@@ -62,7 +64,7 @@ No value can start with `-`, so none can become a docker option. Nothing passes 
 the client with `execve` and this argument vector, so `;`, `|`, `$( )` and quotes in a word reach the container's
 command unchanged. Flags for the command belong in the image's entry program.
 
-The largest run spec gives 26 pieces and 3,784 bytes of text (the harvest one more piece; with agy's login 26 pieces), under the driver's 32 templates and 4,096 bytes per row.
+The largest run spec gives 28 pieces and 3,835 bytes of text (the harvest one more piece; with agy's login and three command words 28 pieces and 3,691 bytes). A list holds at most 32 pieces and 4,096 bytes, under the driver's 32 templates and 4,096 bytes per row.
 
 ## The policy
 
@@ -72,12 +74,12 @@ rendered argument vector against it, and `container_run_list` refuses every list
 
 | Kind | Rows |
 |---|---|
-| required, exactly once | `--init`, `--name=…`, `--memory=…`, `--cpus=…`, `--pids-limit=…`, and the guards: `--user=1000:1000`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824`, `--env=HOME=/tmp/home` |
+| required, exactly once | `--init`, `--name=…`, `--memory=…`, `--memory-swap=…` (a whole number above 0, the same as `--memory`'s), `--ulimit=core=0`, `--cpus=…`, `--pids-limit=…`, and the guards: `--user=1000:1000`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824`, `--env=HOME=/tmp/home` |
 | the network, exactly one | `--network=bridge`; `--network=none` for every harvest and when agy's login is mounted, and only then |
 | the harvest only | `--rm`, exactly once; refused for a run |
 | with agy's login only | `--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777`, exactly once; refused for every other container |
 | allowed | `--env-file=…` once, `--volume=…` for the places below |
-| never | `--privileged`, `--pid=`, `--network=` (any other), `--net=`, `--device`, `--cap-add`, `--cap-drop=` (any other), `--security-opt=` (any other), `--mount`, `--volumes-from`, `--ipc=`, `--userns=`, `--uts=`, `--cgroupns=`, `--group-add`, `--user=` (any other), `--env=` (any other), `--tmpfs=` (any other), `--runtime=`, `-v`, `-u`, `-e` |
+| never | `--privileged`, `--pid=`, `--network=` (any other), `--net=`, `--device`, `--cap-add`, `--cap-drop=` (any other), `--security-opt=` (any other), `--mount`, `--volumes-from`, `--ipc=`, `--userns=`, `--uts=`, `--cgroupns=`, `--group-add`, `--user=` (any other), `--env=` (any other), `--tmpfs=` (any other), `--ulimit` (any other), `--runtime=`, `-v`, `-u`, `-e` |
 
 An option that matches no row is refused too: the table is an allow-list. Options take only the `--flag=value` form, so
 the first word that does not start with `-` is the image.
@@ -114,7 +116,14 @@ listed requests only, through `apps/factory/out`. The harvest of either engine h
 The harness's own tools (web search, web fetch, MCP, plugins) are denied in the image's `opencode.json`.
 
 **The root file system** is read-only. `/tmp` is a 1 GiB tmpfs, counted in the container's memory, and `HOME` is
-`/tmp/home`. The image finds OpenCode's config through `OPENCODE_CONFIG`. Nothing in `/tmp` can be started. A run with agy's login
+`/tmp/home`. The image finds OpenCode's config through `OPENCODE_CONFIG`. Nothing in `/tmp` can be started.
+
+**No swap, no core file.** `--memory-swap` equals `--memory`, so no page of a container reaches the host's swap file, also no page
+of a memory disk; a container that reaches its memory limit has processes ended. Without the option docker gives as much swap
+as memory on top. `--ulimit=core=0` sets both limits on core files to 0, and the container cannot raise them: without it a
+crashing program leaves its memory as `core.N` in the run's folder on the host. Both hold for every run and the harvest.
+
+A run with agy's login
 gets a second 2 GiB tmpfs, `/run/factory/tmp`, for the programs that a build makes and starts (#839); it counts in the container's
 memory as well. The login's copy is under `HOME`, not there. Measured with JUI's main of 23 December 2026, twice in one container:
 `gate_job.sh` held at most 907 MiB of it, `build.sh linux` none, nothing stayed after either, and the container's memory peak was

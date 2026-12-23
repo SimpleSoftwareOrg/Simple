@@ -10,8 +10,6 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 
-uint32_t run_ledger_index(const run_ledger_book *book, uint64_t run_id);
-
 void run_ledger_book_on_answered(run_ledger_book *book, const ev_head *head, const run_answered *event);
 void run_ledger_book_on_follows(run_ledger_book *book, const ev_head *head, const run_follows *event);
 void run_ledger_book_on_limit(run_ledger_book *book, const ev_head *head, const run_limit *event);

@@ -3,8 +3,9 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
-#include "systems/factory_work/run/run_tools/run_tools_text.h"
+#include "systems/factory_work/run/run_say/run_say.h"
+#include "systems/factory_work/run/run_tools_text/run_tools_text.h"
+#include "systems/factory_work/run/viewlog/viewlog.h"
 
 enum { RUN_SCREEN_EXIT_NO_WAY = 69 };
 
@@ -68,6 +69,13 @@ const run_ledger_row *run_screen_row(const run_screen_sight *sight) {
 
 bool run_screen_full(const run_screen_sight *sight) {
     return sight != NULL && run_ledger_working(sight->ledger) >= run_ledger_limit(sight->ledger);
+}
+
+uint32_t run_screen_earlier(const run_screen_sight *sight) {
+    const run_ledger_row *newest = run_screen_row(sight);
+    uint32_t others = newest == NULL ? 0u : sight->ledger->used - 1u;
+    if (newest != NULL && run_ledger_second(sight->ledger) != NULL) others--;
+    return others < RUN_SCREEN_EARLIER_MAX ? others : RUN_SCREEN_EARLIER_MAX;
 }
 
 bool run_screen_stopping(const run_screen_sight *sight) {
@@ -326,18 +334,18 @@ uint32_t run_screen_issues_shown(const run_screen_sight *sight) {
 
 static void put_listed(core_buf_t *into, uint32_t count, uint32_t shown) {
     if (count <= shown) {
-        run_words_count(into, "Open issues listed: ", count, ".");
+        run_words_count(into, "Open issues: ", count, " listed.");
         return;
     }
-    run_words_count(into, "Open issues listed: ", shown, ", ");
-    run_words_count(into, "and ", (uint64_t)count - shown, " more. To start one of those, type its number.");
+    run_words_count(into, "Open issues: ", shown, " listed, ");
+    run_words_count(into, "", (uint64_t)count - shown, " more: type the number to start one.");
 }
 
 static void put_age(core_buf_t *into, const run_screen_sight *sight) {
     static const char *const ages[RUN_SCREEN_AGES + 1u] = {
-        [RUN_SCREEN_AGE_NOW] = " Read just now.", [RUN_SCREEN_AGE_MINUTE] = " Read more than a minute ago.",
-        [RUN_SCREEN_AGE_FIVE] = " Read more than 5 minutes ago.", [RUN_SCREEN_AGE_QUARTER] = " Read more than 15 minutes ago.",
-        [RUN_SCREEN_AGE_HOUR] = " Read more than an hour ago.", [RUN_SCREEN_AGES] = ""};
+        [RUN_SCREEN_AGE_NOW] = " Read just now.", [RUN_SCREEN_AGE_MINUTE] = " Read over 1 min ago.",
+        [RUN_SCREEN_AGE_FIVE] = " Read over 5 min ago.", [RUN_SCREEN_AGE_QUARTER] = " Read over 15 min ago.",
+        [RUN_SCREEN_AGE_HOUR] = " Read over 1 h ago.", [RUN_SCREEN_AGES] = ""};
     run_words_put(into, ages[run_screen_age(sight->screen == NULL ? 0 : sight->screen->now_us, sight->issues)]);
 }
 

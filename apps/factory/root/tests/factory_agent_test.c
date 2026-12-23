@@ -89,6 +89,8 @@ static void t_the_agent_gets_eight_gibibytes_and_six_processors(ctest_t *test) {
     CHECK(test, refusal_of(local_image, "/data/secrets/model.key", "") == NULL);
     CHECK_EQ_U64(test, factory_agent_spec(&agent).mount_count, 4u);
     CHECK(test, argument("--memory=8589934592"));
+    CHECK(test, argument("--memory-swap=8589934592"));
+    CHECK(test, argument("--ulimit=core=0"));
     CHECK(test, argument("--cpus=6.000"));
     CHECK(test, argument("--pids-limit=2048"));
 }

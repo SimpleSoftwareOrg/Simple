@@ -66,7 +66,7 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Result | `/result` (with whether there is a report and, with a report and a stored patch, how many Done-when items the agent calls met), `/pull` (with its address: JUI opens no links; ", conflicts with main" while it is open), `/files` (8 rows, then how many more) |
 
 Actions: `start {"issue", "minutes", "steps"}` (a Start in the list takes the two limits of the form too), `stop`, `publish`, `discard` and `retry` with `{"run"}`, `issues`; `patch {"run", "part", "what"}` (`what` 2 or none the patch, 3 the agent's words) and `log`, which change only what is shown. `/run` is the id of the run the card
-shows, as text; a button sends it back, so a press never hits a run that started after the drawing. All texts are in `src/run_screen_words.c` and
+shows, as text; a button sends it back, so a press never hits a run that started after the drawing. All texts are in `../run_say` and
 `../run_words`, with a sentence for every reason and verdict.
 A run that ended without a usable patch is never "Ready": its heading says how it ended (`run_ledger_ending`), and `/why` what
 Retry and Discard do. A run with a good patch whose agent crashed, ran out of time or was stopped (`run_ledger_unfinished`) is "Ready, but
@@ -154,7 +154,8 @@ could be published: `run.order` asks for that run's open patch page, and for the
 another run the old buttons are gone, with the focus and a held mouse button: a press or a key reaches only the run the button named. While the
 same run stays on the card, the focus stays through its changes of state.
 
-**Row ids.** Every item of a list has an `id`: the issue's number, or the run's id, in "Earlier runs" and in its lists of one button. A window
+**Row ids.** Every item of a list has an `id`: the issue's number, the run's id, in "Earlier runs" and in its lists of one button, or the place of
+a file in the list. A last line that only counts the rest has the id "more". No two items of a list have the same one. A window
 that knows ids keeps focus and press with the item, and both are gone with it; one that does not goes by the place.
 
 **Earlier runs.** A row has only the buttons that make sense for its run (`run_ledger_can`; no Retry while no further run may start). JUI has no
@@ -167,11 +168,11 @@ under 6,144. It counts what is drawn: of a list's data only the texts of its row
 
 | Page | Counted | 1024x720 | 1600x900 | 2560x3200, everything in view |
 |---|---|---|---|---|
-| a run whose publish failed, 20 issues | 4,463 | 1,652 | 2,222 | 3,713 |
-| earlier runs, 12 issues | 4,814 | 2,067 | 3,012 | 3,887 |
-| a second run whose result is collected | 4,911 | 2,099 | 2,973 | 4,019 |
-| a second run at work | 4,897 | 2,078 | 2,952 | 3,998 |
-| a second run whose container is stuck, and a refused Start | 4,888 | 2,118 | 2,998 | 4,044 |
+| a run whose publish failed, 20 issues | 4,440 | 1,629 | 2,199 | 3,690 |
+| earlier runs, 12 issues | 4,791 | 2,044 | 2,994 | 3,864 |
+| a second run whose result is collected | 4,888 | 2,076 | 2,955 | 3,996 |
+| a second run at work | 4,874 | 2,055 | 2,934 | 3,975 |
+| a second run whose container is stuck, and a refused Start | 4,865 | 2,095 | 2,980 | 4,021 |
 | the patch page, of 2,048 | 1,187 | 912 | 912 | 931 |
 
 The count is never below the window: the smallest distance is 750 bytes on the overview and 256 on the patch page.

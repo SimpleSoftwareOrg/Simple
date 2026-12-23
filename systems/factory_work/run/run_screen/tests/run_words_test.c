@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
+#include "systems/factory_work/run/run_say/run_say.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
 static const char LETTERS[] = "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW";
@@ -200,15 +200,15 @@ static void t_a_press_on_a_moved_page_is_explained(ctest_t *test) {
 static void t_the_issue_list_says_its_state(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_FREE);
     look_kit_list("576\tREADME\n", 1u);
-    CHECK(test, said(run_screen_say_listing, "No run yet: choose an issue and press Start. Open issues listed: 1."));
+    CHECK(test, said(run_screen_say_listing, "No run yet: choose an issue and press Start. Open issues: 1 listed."));
     (void)look_kit_open(RUN_PHASE_READY);
     look_kit_list("576\tREADME\n", 1u);
-    CHECK(test, said(run_screen_say_listing, "Open issues listed: 1."));
+    CHECK(test, said(run_screen_say_listing, "Open issues: 1 listed."));
     look_kit_issues.count = LISTING_ROWS_MAX;
-    CHECK(test, said(run_screen_say_listing, "Open issues listed: 20, and 20 more. To start one of those, type its number."));
+    CHECK(test, said(run_screen_say_listing, "Open issues: 20 listed, 20 more: type the number to start one."));
     look_kit_issues.count = 1u;
     look_kit_issues.reason = RUN_WHY_EXIT;
-    CHECK(test, said(run_screen_say_listing, "The open issues could not be read: a program failed. Open issues listed: 1."));
+    CHECK(test, said(run_screen_say_listing, "The open issues could not be read: a program failed. Open issues: 1 listed."));
     look_kit_issues.asking = 1;
     CHECK(test, said(run_screen_say_listing, "Reading the open issues."));
     (void)look_kit_open(RUN_PHASE_RUNNING);
@@ -219,16 +219,16 @@ static bool aged(int64_t seconds, const char *want) {
     char line[128];
     look_kit_issues.at_us = LOOK_KIT_SECOND;
     look_kit_view.now_us = LOOK_KIT_SECOND + seconds * LOOK_KIT_SECOND;
-    (void)snprintf(line, sizeof line, "Open issues listed: 1. Read %s.", want);
+    (void)snprintf(line, sizeof line, "Open issues: 1 listed. Read %s.", want);
     return said(run_screen_say_listing, line);
 }
 
 static void t_the_issue_list_says_its_age(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_READY);
     look_kit_list("576\tREADME\n", 1u);
-    CHECK(test, aged(-5, "just now") && aged(59, "just now") && aged(60, "more than a minute ago"));
-    CHECK(test, aged(300, "more than 5 minutes ago") && aged(900, "more than 15 minutes ago"));
-    CHECK(test, aged(3599, "more than 15 minutes ago") && aged(3600, "more than an hour ago"));
+    CHECK(test, aged(-5, "just now") && aged(59, "just now") && aged(60, "over 1 min ago"));
+    CHECK(test, aged(300, "over 5 min ago") && aged(900, "over 15 min ago"));
+    CHECK(test, aged(3599, "over 15 min ago") && aged(3600, "over 1 h ago"));
 }
 
 static void t_the_result_and_the_pull_request(ctest_t *test) {
@@ -358,7 +358,7 @@ static void t_fewer_issues_beside_earlier_runs(ctest_t *test) {
     look_kit_ledger.rows[1] = look_kit_ledger.rows[0];
     look_kit_ledger.used = 2;
     CHECK_EQ_U64(test, run_screen_issues_shown(&look_kit_sight), RUN_SCREEN_ISSUES_FEW);
-    CHECK(test, said(run_screen_say_listing, "Open issues listed: 12, and 28 more. To start one of those, type its number."));
+    CHECK(test, said(run_screen_say_listing, "Open issues: 12 listed, 28 more: type the number to start one."));
 }
 
 static run_ledger_row earlier_row;

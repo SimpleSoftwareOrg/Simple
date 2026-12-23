@@ -53,7 +53,7 @@ static bool is_still(int64_t moved_us, int64_t now_us) {
 
 static bool is_unread(const run_view *screen, const run_order_ask *ask, const run_order_choice *choice, int64_t now_us) {
     if (!needs_look(ask, choice)) return false;
-    if (screen == NULL || !is_still(screen->patch.shown_us, now_us)) return true;
+    if (screen == NULL || now_us <= 0 || !is_still(screen->patch.shown_us, now_us)) return true;
     return ask->verb == RUN_VERB_PUBLISH ? !run_screen_opened(screen, choice->row) : !run_screen_shows(screen, choice->row);
 }
 

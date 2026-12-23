@@ -265,7 +265,7 @@ static void t_a_ready_neighbour_is_counted_with_the_rest(ctest_t *test) {
     (void)add(MIDDLE, OTHER_ISSUE, RUN_PHASE_RUNNING);
     end(RUN_SCREEN_EARLIER_MAX, RUN_PHASE_READY);
     CHECK(test, draw());
-    CHECK(test, holds(value_of("/earlier"), "{\"t\":\"1 more can be published."));
+    CHECK(test, holds(value_of("/earlier"), "{\"id\":\"more\",\"t\":\"1 more can be published."));
 }
 
 static void has_one_place(ctest_t *test, uint8_t phase, uint8_t newest) {
@@ -291,7 +291,7 @@ static void stays_in_a_full_list(ctest_t *test, uint8_t phase) {
     for (uint32_t index = 0; index < RUN_SCREEN_EARLIER_MAX; index++) (void)add(ENDED - index, LAST_ISSUE, RUN_PHASE_READY);
     (void)add(MIDDLE, OTHER_ISSUE, RUN_PHASE_RUNNING);
     CHECK(test, draw() && holds(value_of("/earlier"), "\"id\":\"1000\""));
-    CHECK(test, holds(value_of("/earlier"), "{\"t\":\"1 more can be published."));
+    CHECK(test, holds(value_of("/earlier"), "{\"id\":\"more\",\"t\":\"1 more can be published."));
 }
 
 static void t_a_run_being_published_or_discarded_stays_in_a_full_list(ctest_t *test) {

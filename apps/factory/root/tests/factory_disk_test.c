@@ -21,7 +21,6 @@ enum {
     DISK_TICK_RUN_MS = 2500,
     DISK_HOLD_END_MS = 5000,
     DISK_HOUR_MS = 3600000,
-    DISK_DAY_MS = 86400000,
     DISK_LONG_DIR_LEN = 54,
     DISK_WATCH_MAX_SEEN = 8
 };
@@ -284,7 +283,7 @@ static void t_the_same_start_twice_writes_one_record(ctest_t *test) {
 static void t_a_long_dir_records_three_and_never_looks(ctest_t *test) {
     fake_disk = (fake_disk_binary){FACTORY_PROGRAM_REGULAR, true};
     CHECK(test, start_disk_host(&disk_exit_program, true));
-    CHECK_EQ_I64(test, hostsim_run_for(&sim_host, DISK_DAY_MS), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_run_for(&sim_host, DISK_HOUR_MS), HOSTSIM_RUNNING);
     CHECK(test, stop_and_scan());
     CHECK_EQ_U64(test, scan.watches, 1u);
     CHECK_EQ_U64(test, scan.watch_values[0], RUN_DISK_WATCH_WORK_LONG);

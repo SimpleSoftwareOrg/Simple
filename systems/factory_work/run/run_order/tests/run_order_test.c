@@ -254,6 +254,22 @@ static void t_a_press_right_after_the_page_opened_is_refused(ctest_t *test) {
     }
 }
 
+static bool pressed_at(int64_t now_us, uint8_t verb, uint8_t want) {
+    if (!order_bench_open() || !order_bench_rows(ready, 1u) || !order_bench_opened(0, 1u, 1u)) return false;
+    order_bench_at(now_us);
+    return pressed(verb, ROW, want);
+}
+
+static void t_without_a_time_nothing_goes_out_for_good(ctest_t *test) {
+    static const uint8_t verbs[] = {RUN_VERB_PUBLISH, RUN_VERB_DISCARD};
+    for (uint32_t index = 0; index < sizeof verbs; index++) {
+        CHECK(test, pressed_at(0, verbs[index], RUN_ANSWER_UNREAD));
+        CHECK(test, pressed_at(-1, verbs[index], RUN_ANSWER_UNREAD));
+        CHECK(test, pressed_at(INT64_MIN, verbs[index], RUN_ANSWER_UNREAD));
+        CHECK(test, pressed_at(1, verbs[index], RUN_ANSWER_TAKEN));
+    }
+}
+
 static bool tool_after(int64_t wait_us, uint8_t verb) {
     run_answered answer = {.answer = 0};
     if (!order_bench_open() || !order_bench_rows(ready, 1u) || !order_bench_opened(0, 1u, 1u)) return false;
@@ -310,6 +326,7 @@ static void t_a_run_without_a_step_limit_goes_on(ctest_t *test) {
 }
 
 CTEST_SUITE("run_order",
+            {"without_a_time_nothing_goes_out_for_good", t_without_a_time_nothing_goes_out_for_good},
             {"a_second_press_on_the_place_of_a_discard_takes_no_other_patch", t_a_second_press_on_the_place_of_a_discard_takes_no_other_patch},
             {"a_run_without_a_patch_to_publish_is_discarded_at_once", t_a_run_without_a_patch_to_publish_is_discarded_at_once},
             {"the_page_publishes_only_what_was_opened", t_the_page_publishes_only_what_was_opened},

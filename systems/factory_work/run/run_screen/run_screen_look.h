@@ -5,25 +5,11 @@
 #include <stdint.h>
 
 #include "lib/view/uiscreens/uiscreens.h"
-#include "systems/factory_work/run/run_issues/run_issues.h"
-#include "systems/factory_work/run/run_ledger/run_ledger.h"
+#include "systems/factory_work/run/run_look/run_look.h"
 #include "systems/factory_work/run/run_screen/run_screen.h"
 #include "systems/factory_work/run/viewlog/viewlog.h"
 
-enum { RUN_SCREEN_WORDS_MAX = 320, RUN_SCREEN_FILES_MAX = 8 };
-
-enum {
-    RUN_SCREEN_ISSUES_MAX = 20, RUN_SCREEN_ISSUES_FEW = 12, RUN_SCREEN_EARLIER_MAX = 5,
-    RUN_SCREEN_TITLE_MAX = 80, RUN_SCREEN_TITLE_FEW = 40, RUN_SCREEN_PATH_MAX = 48
-};
-
 enum { RUN_SCREEN_COMPS = 100, RUN_SCREEN_PROPS = 192, RUN_SCREEN_DATA = 28, RUN_SCREEN_TEXT = 40960 };
-
-typedef struct run_screen_sight {
-    const run_view *screen;
-    const run_ledger_book *ledger;
-    const run_issues_book *issues;
-} run_screen_sight;
 
 enum { RUN_SCREEN_SAID_NONE = VIEWLOG_SAID_NONE, RUN_SCREEN_SAID_UNIT = VIEWLOG_SAID_UNIT, RUN_SCREEN_SAID_ROOM = VIEWLOG_SAID_ROOM };
 
