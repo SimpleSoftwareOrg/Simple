@@ -112,6 +112,7 @@ typedef struct restart_seen {
     uint32_t orphans;
     uint32_t stuck;
     uint32_t changed;
+    uint32_t refused;
 } restart_seen;
 
 static restart_seen seen;
@@ -160,10 +161,14 @@ static bool taken(const char *arguments) {
     return core_str_find(hostsim_body_of(&sim_host, client), core_str_from_cstr("\"isError\":false")) != CORE_NPOS;
 }
 
-static run_ledger_row newest_row(void) {
+static const run_ledger_row *newest_place(void) {
     uint32_t bytes = 0;
     const run_ledger_book *book = hostsim_state(&sim_host, FACTORY_TASK, "run.ledger", &bytes);
-    const run_ledger_row *row = book != NULL && bytes == sizeof *book ? run_ledger_newest(book) : NULL;
+    return book != NULL && bytes == sizeof *book ? run_ledger_newest(book) : NULL;
+}
+
+static run_ledger_row newest_row(void) {
+    const run_ledger_row *row = newest_place();
     return row == NULL ? (run_ledger_row){.phase = RUN_PHASE_FREE} : *row;
 }
 
@@ -206,8 +211,15 @@ static bool crash_after(uint32_t turns) {
     return hostsim_start(&sim_host) == HOSTSIM_RUNNING;
 }
 
+static bool publish_ends_right(void) {
+    if (phase_now() != RUN_PHASE_READY) return true;
+    if (!run_ledger_half_done(newest_place())) return taken(publish_newest()) && waited() && phase_now() == RUN_PHASE_PUBLISHED;
+    seen.refused++;
+    return !taken(publish_newest()) && waited() && phase_now() == RUN_PHASE_READY;
+}
+
 static bool next_order_works(void) {
-    if (phase_now() == RUN_PHASE_READY && (!taken(publish_newest()) || !waited() || phase_now() != RUN_PHASE_PUBLISHED)) return false;
+    if (!publish_ends_right()) return false;
     return taken(ASK_START) && waited() && phase_now() == RUN_PHASE_READY;
 }
 
@@ -256,6 +268,7 @@ static void t_a_restart_before_the_agent_leaves_nothing_behind_late(ctest_t *tes
 
 static void t_a_restart_during_the_agent_leaves_nothing_behind_early(ctest_t *test) {
     check_restart(test, ASK_START, 60);
+    CHECK_EQ_U64(test, seen.refused, 1u);
 }
 
 static void t_a_restart_during_the_agent_leaves_nothing_behind_late(ctest_t *test) {

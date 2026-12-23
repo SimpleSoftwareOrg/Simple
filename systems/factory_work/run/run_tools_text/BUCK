@@ -27,3 +27,9 @@ c_test(
     srcs = ["tests/run_tools_text_test.c"],
     deps = [":run_tools_text"],
 )
+
+c_test(
+    name = "run_tools_unfinished_test",
+    srcs = ["tests/run_tools_unfinished_test.c"],
+    deps = [":run_tools_text"],
+)

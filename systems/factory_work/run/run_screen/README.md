@@ -69,8 +69,10 @@ Actions: `start {"issue", "minutes", "steps"}` (a Start in the list takes the tw
 shows, as text; a button sends it back, so a press never hits a run that started after the drawing. All texts are in `../run_say` and
 `../run_words`, with a sentence for every reason and verdict.
 A run that ended without a usable patch is never "Ready": its heading says how it ended (`run_ledger_ending`), and `/why` what
-Retry and Discard do. A run with a good patch whose agent crashed, ran out of time or was stopped (`run_ledger_unfinished`) is "Ready, but
-the agent crashed": it has no check mark, and Publish works but is not the blue button, because the work may be half done. An issue's title comes from outside: it is data, never a
+Retry and Discard do. A run with a good patch whose agent did not end with success (`run_ledger_unfinished`) is never "Ready" either:
+its heading is "Not finished: the agent ran out of time". It has no check mark, and Publish works but is not the blue button.
+Where nobody decided that the agent ends (`run_ledger_cut_off`: lost, killed, ended by a signal or with an exit code from 129 to
+192), the work may be half done: Publish is not offered and a press of it is refused; Patch, Retry and Discard stay. An issue's title comes from outside: it is data, never a
 template. Bytes of a file name outside printable ASCII are shown as `?`.
 
 **The patch page.** A person who publishes sees what goes out. `Patch` puts a page in place of the heading (its room is needed), the form, the lists and
