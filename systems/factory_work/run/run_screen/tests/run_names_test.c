@@ -9,7 +9,7 @@
 
 enum { OUT_BYTES = 65536, NAMES_MOST = 64, NAME_BYTES = 64, MARK_BYTES = 64, OLDEST_RUN = 990, OLDER_RUN = 995 };
 
-enum { PLAIN_BUTTONS = 10, ISSUES = 2, EARLIER = 2, EARLIER_BUTTONS = 3, RUNS = 9, LISTS = 5 };
+enum { PLAIN_BUTTONS = 10, ISSUES = 2, EARLIER = 2, EARLIER_BUTTONS = 3, RUNS = 9, LISTS = 5, FILES_LISTED = 3 };
 
 static a2ui_view_comp_t comps[RUN_SCREEN_COMPS];
 static a2ui_view_prop_t props[RUN_SCREEN_PROPS];
@@ -223,15 +223,18 @@ static uint32_t check_lists(ctest_t *test) {
 
 static void t_every_item_of_every_list_has_an_id_of_its_own(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    uint32_t files = 0;
     row->files = NAMES_MOST;
     look_kit_rows("M 1 2 a.c\nM 1 2 a.c\n");
     look_kit_list("576\tREADME: name the licence\n577\tSay hello\n", ISSUES);
-    for (uint32_t index = 1; index < RUNS; index++) {
+    for (uint32_t index = RUNS - 1u; index > 0u; index--) {
         look_kit_ledger.rows[index] = *row;
-        look_kit_ledger.rows[index - 1u].run_id = OLDEST_RUN + index;
+        look_kit_ledger.rows[index].run_id += index;
     }
     look_kit_ledger.used = RUNS;
+    look_kit_view.run_id = look_kit_ledger.rows[RUNS - 1u].run_id;
     CHECK(test, emit_page());
+    CHECK(test, has_ids(value_of(core_str_from_cstr("/files")), &files) && files == FILES_LISTED);
     CHECK_EQ_U64(test, check_lists(test), LISTS - 1u);
     look_kit_ledger.rows[0].phase = RUN_PHASE_RUNNING;
     look_kit_ledger.limit = RUN_RUNS_MAX;
