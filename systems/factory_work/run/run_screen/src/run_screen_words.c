@@ -75,6 +75,16 @@ static uint64_t tokens_of(const run_ledger_row *row) {
     return total;
 }
 
+static void put_tokens(core_buf_t *into, const run_ledger_row *row) {
+    uint64_t cached = row->tokens[RUN_AGENT_TOKEN_CACHED];
+    run_words_amount(into, tokens_of(row));
+    run_words_put(into, " tokens");
+    if (cached == 0u) return;
+    run_words_put(into, ", ");
+    run_words_amount(into, cached);
+    run_words_put(into, " from the cache");
+}
+
 static const char *freed_words(const run_ledger_row *row) {
     return row->phase == RUN_PHASE_DISCARDED ? "Discarded after the merge" : "Discarding after the merge";
 }
@@ -114,7 +124,7 @@ void run_screen_say_phase(core_buf_t *into, const run_screen_sight *sight) {
 void run_screen_say_time(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     if (row == NULL) return;
-    run_words_count(into, "", run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us), " s");
+    run_words_span(into, run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us));
 }
 
 void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
@@ -122,7 +132,7 @@ void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
     uint8_t ending = run_ledger_ending(row);
     if (row == NULL) return;
     run_words_count(into, "Issue #", row->issue, ", ");
-    run_words_count(into, "", tokens_of(row), " tokens");
+    put_tokens(into, row);
     if (run_ledger_ran_out(row)) run_words_count(into, ", the limit of ", row->step_limit, " steps was reached");
     else if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_words_agent(into, row->outcome, row->cause);
 }
@@ -193,13 +203,6 @@ uint32_t run_screen_issues_shown(const run_screen_sight *sight) {
     return run_screen_earlier(sight) > 0u ? RUN_SCREEN_ISSUES_FEW : RUN_SCREEN_ISSUES_MAX;
 }
 
-size_t run_screen_title_most(const run_screen_sight *sight) {
-    uint32_t shown = run_screen_issues_shown(sight);
-    uint32_t count = sight == NULL || sight->issues == NULL ? 0u : sight->issues->count;
-    size_t bytes = shown == RUN_SCREEN_ISSUES_FEW ? RUN_SCREEN_TITLES_FEW : RUN_SCREEN_TITLES_BYTES;
-    return bytes / (count == 0u || count > shown ? shown : count);
-}
-
 static void put_listed(core_buf_t *into, uint32_t count, uint32_t shown) {
     if (count <= shown) {
         run_words_count(into, "Open issues listed: ", count, ".");
@@ -207,6 +210,14 @@ static void put_listed(core_buf_t *into, uint32_t count, uint32_t shown) {
     }
     run_words_count(into, "Open issues listed: ", shown, ", ");
     run_words_count(into, "and ", (uint64_t)count - shown, " more. To start one of those, type its number.");
+}
+
+static void put_age(core_buf_t *into, const run_screen_sight *sight) {
+    static const char *const ages[RUN_SCREEN_AGES + 1u] = {
+        [RUN_SCREEN_AGE_NOW] = " Read just now.", [RUN_SCREEN_AGE_MINUTE] = " Read more than a minute ago.",
+        [RUN_SCREEN_AGE_FIVE] = " Read more than 5 minutes ago.", [RUN_SCREEN_AGE_QUARTER] = " Read more than 15 minutes ago.",
+        [RUN_SCREEN_AGE_HOUR] = " Read more than an hour ago.", [RUN_SCREEN_AGES] = ""};
+    run_words_put(into, ages[run_screen_age(sight->screen == NULL ? 0 : sight->screen->now_us, sight->issues)]);
 }
 
 void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight) {
@@ -227,6 +238,7 @@ void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight) {
         run_words_put(into, ". ");
     }
     put_listed(into, book->count, run_screen_issues_shown(sight));
+    put_age(into, sight);
 }
 
 static bool has_result(const run_ledger_row *row) {
@@ -290,9 +302,9 @@ static void put_path(core_buf_t *into, core_str_t path) {
     put_plain(into, (core_str_t){path.ptr + cut, path.len - cut});
 }
 
-void run_screen_say_title(core_buf_t *into, core_str_t title, size_t most) {
-    size_t cut = most - RUN_SCREEN_DOTS;
-    if (title.len <= most) {
+void run_screen_say_title(core_buf_t *into, core_str_t title) {
+    size_t cut = RUN_SCREEN_TITLE_MAX - RUN_SCREEN_DOTS;
+    if (title.len <= RUN_SCREEN_TITLE_MAX) {
         core_buf_put_str(into, title);
         return;
     }

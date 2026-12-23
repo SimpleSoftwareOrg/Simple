@@ -63,6 +63,8 @@ static void t_rows_of_a_post_end_with_its_event(ctest_t *test) {
         (void)row_unit_alert(1u, kinds[index], MISSED_WORDS_LATE);
         CHECK(test, !row_unit_shown(1u));
         (void)row_unit_post(1u, EDITORIAL_POST_DRAFT, 1 - ROWS_DAY);
+        CHECK(test, row_unit_shown(1u) == (kinds[index] != POSTING_ALERT_DRAFT_WAIT));
+        (void)row_unit_post(1u, EDITORIAL_POST_DRAFT, 1);
         CHECK(test, row_unit_shown(1u));
     }
 }
@@ -133,7 +135,7 @@ static void t_rows_give_no_step_after_the_start(ctest_t *test) {
     row_unit_missed(1u, MISSED_WORDS_LATE, -60);
     CHECK_EQ_STR(test, posting_rows_no_step(&row_unit_facts, &row_unit_alerts.records[1]), "the event has begun, nothing to do");
     (void)row_unit_alert(1u, POSTING_ALERT_DRAFT_WAIT, 0u);
-    CHECK(test, posting_rows_no_step(&row_unit_facts, &row_unit_alerts.records[1]) == NULL);
+    CHECK_EQ_STR(test, posting_rows_no_step(&row_unit_facts, &row_unit_alerts.records[1]), "the event has begun, nothing to do");
     (void)row_unit_alert(1u, POSTING_ALERT_POST_GONE, 0u);
     CHECK(test, posting_rows_no_step(&row_unit_facts, &row_unit_alerts.records[1]) == NULL);
 }

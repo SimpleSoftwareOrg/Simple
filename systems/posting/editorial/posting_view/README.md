@@ -11,7 +11,7 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 | emits | `call.reply` (most 1), `io.blob_part` (most 1), `io.blob_close` (most 1) |
 | reads | `editorial.posts`, `editorial.publications`, `editorial.drafting`, `editorial.posting_alerts`,
   `editorial.pub_marks`, `posting.content`, `editorial.rules`, `editorial.week_batch`, `editorial.pub_follow`,
-  `editorial.posting_view_messages`, `editorial.setup_owners` |
+  `editorial.posting_view_messages`, `editorial.setup_owners`, `editorial.schedule` |
 | folds | nothing; `editorial.posting_view_messages` belongs to `../posting_facts` |
 | state | none |
 
@@ -48,7 +48,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   what changed and the two ways on, and `new_text`, the text Simple would write today. Each of its lines starts with `| `, so it
   cannot pass for a line of the answer. A text that does not fit beside the edited one is named as too long.
 - `waiting`: ordered by event (see "Long lists"), then oldest first, across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
-  each with its resolving action (`approve`, `edit`, `show`, `check_or_resolve`, `record_link`, `resolve_unknown`,
+  each with its resolving action (`approve`, `edit`, `show`, `check_or_resolve`, `manual_posted`, `resolve_unknown`,
   `complete_challenge`, `refresh_auth`, `fix_desk_content`). An approved post held by the weekly batch rule also
   appears as `pub <pub_id> post=<post_id> ... state=held action=approve reason=held for the week's batch: N of M
   approved`. Publications waiting with `EDITORIAL_WAIT_DESK_CONTENT` (5) also print `reason=desk_content` and the
@@ -61,7 +61,8 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `action=schedule` in `waiting` and the same state in `show`; `where` prints `post_state=missed`. A failed publication does
   not wait when its post missed its time, was planned again, changed or was withdrawn: the post's own row says what to do.
   From the start of the event on, the row says `action=none do=the event has begun, nothing to do`.
-  Once the event is over, its drafts, stale, held, missed and refused posts are in none of the lists (`../posting_facts/src/posting_facts_rows.c`
+  From the same moment its drafts, stale, held and unplanned posts are in none of the lists. Once the event is over, its missed and refused posts leave too
+  (`../posting_facts/src/posting_facts_rows.c`
   decides for rows and counts alike). `show` then has the line `do: the event is over, nothing to do` and `where` ends the states with
   `do=...`. `unknown`, `in_flight` and `waits_person` publications stay, because something may have left or a person began.
   In `show` and `where` a failed API publication with a stored refusal prints `state=failed, <the words>`; an `alerts` row of
@@ -85,7 +86,10 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes), so the answer stays small with every table full.
   A route that matches the event and can give it no draft prints `ch=<n> lang=<xx> post=none, no draft: <reason>`: the
   venue's time zone is not set, or the name and date do not fit the text limit.
-- `alerts`: open alerts ordered by event (see "Long lists"), then newest first, with kind, subject, severity, plain reason words, first and last UTC seconds,
+- What a post needs from a person comes from `../need_words` (`../posting_facts/src/posting_facts_need.c`), and the proposed time of a draft from
+  `posting_ask_proposal_of`, which asks the functions behind `approve` and `schedule`.
+- `alerts`: two or more drafts of a channel that are not near share one `drafts_wait` line; a near or single draft keeps its own row.
+  Open alerts ordered by event (see "Long lists"), then newest first, with kind, subject, severity, plain reason words, first and last UTC seconds,
   count, and resolving action with its argument by name. A `desk_stopped` row prints `site=<n> event=<32 hex>` and
   `action=clear site_id=<n> reason=<n>`. Publication-attention rows include `channel=<n>` and, when the post is
   present, `event=<32 hex>`, and `address=<url>` when the publication has a public address. When the
@@ -100,10 +104,10 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `offset`/`limit` (1..16); long lists are paged (see "Long lists"), never including post or message text.
 - `waiting` and `waiting_all` begin with `drafts_soon count=<n> action=none` while the next ticks still write drafts for a setting
   (`drafting_look_ahead`). Those drafts keep their state until then, so no row shows `stale` and vanishes a moment later.
-- `waiting_all`: one small inline answer grouped by drafts (`drafts`), held week-batch posts (`held_batches`,
-  action `approve`), publications waiting, unknown outcomes, manual packs, desk runs that need a person,
-  channels halted, posts that missed their time (`posts_missed`, action `schedule`), planned posts that lost their approval
-  (`plans_lost`, action `show`), and planned posts that were refused (`posts_failed`, action `show`).
+- `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 13 groups, and both
+  answers read that note, so the counts add up to the total of `waiting`: `pictures_missing`, `drafts`, `stale`, `held_batches`, `publications_wait`,
+  `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `event_begun`. `desk_runs` and
+  `channels_halted` count alerts, not posts.
   Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
   `clear site_id=<n> reason=<n>`). For an active seeded owner (the posting setup owner rule), a `messages` group
   follows with `waiting_count` and age from the last `mail.waiting_for_posting` and action `inbox_waiting`; for any other
@@ -119,8 +123,9 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
 ## Rows that a person still needs
 
 `../posting_facts/src/posting_facts_rows.c` decides it, and rows and counts ask the same functions.
-- `posting_rows_closed`: the event is over and nothing of the post left: a draft, a stale, approved or missed post, a failed
-  publication, or a due one past the limit. An unknown, running, live or waiting publication is never closed.
+- `posting_rows_ahead`: the event has not begun.
+- `posting_rows_closed`: nothing of the post left, and the event has begun (a draft, a stale or an approved post) or is over (a missed
+  post, a failed publication, or a due one past the limit). An unknown, running, live or waiting publication is never closed.
 - `posting_rows_alert_shown`: hides alerts of an event that is over, and shows one record per channel for posts that were not
   sent because the channel was switched off. `posting_rows_put_not_sent` writes that line.
 - `posting_rows_no_step`: the words in place of a step once the event has begun.

@@ -11,6 +11,12 @@ static void run_screen_thunk_answered(const ev_view *view, const ev_head *head, 
     run_screen_on_answered(view, head, &event, out);
 }
 
+static void run_screen_thunk_listed(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_issues_listed event;
+    memcpy(&event, payload, sizeof event);
+    run_screen_on_listed(view, head, &event, out);
+}
+
 static void run_screen_thunk_stored(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     proc_output_stored event;
     memcpy(&event, payload, sizeof event);
@@ -105,6 +111,10 @@ static const ev_emit run_screen_answered_emits[] = {
     {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
+static const ev_emit run_screen_listed_emits[] = {
+    {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
 static const ev_emit run_screen_stored_emits[] = {
     {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
@@ -131,6 +141,9 @@ static const ev_handler run_screen_handlers[] = {
     {.kind = RUN_ANSWERED, .least = sizeof(run_answered), .entry = &run_answered_entry,
      .handle = run_screen_thunk_answered, .emits = run_screen_answered_emits,
      .emit_count = sizeof run_screen_answered_emits / sizeof run_screen_answered_emits[0]},
+    {.kind = RUN_ISSUES_LISTED, .least = sizeof(run_issues_listed), .entry = &run_issues_listed_entry,
+     .handle = run_screen_thunk_listed, .emits = run_screen_listed_emits,
+     .emit_count = sizeof run_screen_listed_emits / sizeof run_screen_listed_emits[0]},
     {.kind = RUN_PROC_OUTPUT_STORED, .least = sizeof(proc_output_stored), .entry = &proc_output_stored_entry,
      .handle = run_screen_thunk_stored, .emits = run_screen_stored_emits,
      .emit_count = sizeof run_screen_stored_emits / sizeof run_screen_stored_emits[0]},
@@ -177,6 +190,7 @@ static const ev_read run_screen_reads[] = {
     {.selector = "run.screen", .bytes = sizeof(run_view)},
     {.selector = "run.output", .bytes = sizeof(run_output_index)},
     {.selector = "run.ledger", .bytes = sizeof(run_ledger_book)},
+    {.selector = "run.issues", .bytes = sizeof(run_issues_book)},
 };
 
 const ev_module run_screen_module = {
@@ -201,6 +215,10 @@ const run_output_index *run_screen_read_outputs(const ev_view *view) {
 
 const run_ledger_book *run_screen_read_ledger(const ev_view *view) {
     return ev_view_state(view, 2, sizeof(run_ledger_book));
+}
+
+const run_issues_book *run_screen_read_issues(const ev_view *view) {
+    return ev_view_state(view, 3, sizeof(run_issues_book));
 }
 
 bool run_screen_emit_ask(ev_out *out, const run_output_wanted *event) {

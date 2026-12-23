@@ -211,7 +211,7 @@ static void t_eight_taken_values_and_passages_at_their_limits(ctest_t *test) {
     fill_takers();
     CHECK(test, len > 0 && len <= CREDFILE_BYTES);
     CHECK_EQ_I64(test, kit_load_bytes(kit_room(), len), SECRETS_E_FILE);
-    CHECK(test, kit_why_is("the credentials file is invalid at line 49: it has more than 48 keys"));
+    CHECK(test, kit_why_is("the credentials file is invalid at line 97: it has more than 96 keys"));
     len = limit_file(SECRETS_KEYS);
     CHECK_EQ_I64(test, kit_load_bytes(kit_room(), len), SECRETS_OK);
     CHECK(test, every_taker_kept());

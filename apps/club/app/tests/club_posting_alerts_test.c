@@ -132,7 +132,7 @@ static bool club_alert_draft_wanted(void) {
     memset(draft.post_id, 0x11, 16);
     memset(draft.event_id, 0x22, 16);
     posting_approval_mark_no_event(draft.event_id);
-    draft.event_start_utc = 1800000000;
+    draft.event_start_utc = 1800086400;
     draft.revision = 1u;
     draft.text_bytes = text_len;
     draft.channel = 1u;

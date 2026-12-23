@@ -86,12 +86,12 @@ static void t_the_first_failing_rule_of_a_line_gives_the_text(ctest_t *test) {
     CHECK_EQ_I64(test, credkit_load("# a comment=\n\n#\nB=\n"), CREDFILE_E_INVALID);
     CHECK(test, credkit_why_is("the credentials file is invalid at line 4: the value of B is empty"));
     len = credkit_put_keys(room, CREDFILE_KEYS, "=v\n");
-    memcpy(room + len, "K0=v\nK48=v\n", 11);
+    memcpy(room + len, "K0=v\nK96=v\n", 11);
     CHECK_EQ_I64(test, credkit_load_bytes(room, len + 11u), CREDFILE_E_INVALID);
-    CHECK(test, credkit_why_is("the credentials file is invalid at line 49: the key K0 is given twice"));
-    memcpy(room + len, "K48=\n", 5);
+    CHECK(test, credkit_why_is("the credentials file is invalid at line 97: the key K0 is given twice"));
+    memcpy(room + len, "K96=\n", 5);
     CHECK_EQ_I64(test, credkit_load_bytes(room, len + 5u), CREDFILE_E_INVALID);
-    CHECK(test, credkit_why_is("the credentials file is invalid at line 49: the value of K48 is empty"));
+    CHECK(test, credkit_why_is("the credentials file is invalid at line 97: the value of K96 is empty"));
 }
 
 static void t_a_key_over_64_bytes_is_not_key_value(ctest_t *test) {

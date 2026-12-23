@@ -48,7 +48,7 @@ static void t_posting_view_waiting_order_and_actions(ctest_t *test) {
     CHECK(test, strstr(view_ren_bench.rendered, "action=edit") < strstr(view_ren_bench.rendered, "state=failed action=show"));
     CHECK(test, strstr(view_ren_bench.rendered, "state=failed action=show") <
                     strstr(view_ren_bench.rendered, "action=check_or_resolve"));
-    CHECK(test, strstr(view_ren_bench.rendered, "action=record_link") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "action=manual_posted") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "action=complete_challenge") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "action=refresh_auth") != NULL);
 }

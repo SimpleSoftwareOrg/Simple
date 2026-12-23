@@ -138,7 +138,7 @@ static bool full_walk_holds(size_t position, const char *lead) {
     return written > 0 && kit_is(secrets_kit_walk("full.example", (uint16_t)position), value);
 }
 
-static void t_a_host_holds_at_most_32_secrets(ctest_t *test) {
+static void t_a_host_holds_at_most_56_secrets(ctest_t *test) {
     char value[VALUE_ROOM];
     CHECK_EQ_I64(test, load_full_host(), SECRETS_OK);
     for (size_t slot = 0; slot < SECRETS_TAKEN; slot++) {
@@ -151,7 +151,7 @@ static void t_a_host_holds_at_most_32_secrets(ctest_t *test) {
     for (size_t position = 0; position < FULL_HELD; position++) {
         CHECK(test, full_walk_holds(position, position < FULL_CONFIGURED ? "fake-full-value-" : "fake-taken-"));
     }
-    CHECK_EQ_U64(test, FULL_HELD, 32);
+    CHECK_EQ_U64(test, FULL_HELD, 56);
     CHECK(test, kit_empty(secrets_kit_walk("full.example", FULL_HELD)));
 }
 
@@ -159,4 +159,4 @@ CTEST_SUITE("secrets_walk_change", {"the_host_comparison_is_the_lookups", t_the_
             {"a_take_or_a_load_changes_the_list", t_a_take_or_a_load_changes_the_list},
             {"a_replaced_taken_value_is_walked_with_its_new_value", t_a_replaced_taken_value_is_walked_with_its_new_value},
             {"nothing_is_walked_after_a_forget_or_a_failed_load", t_nothing_is_walked_after_a_forget_or_a_failed_load},
-            {"a_host_holds_at_most_32_secrets", t_a_host_holds_at_most_32_secrets})
+            {"a_host_holds_at_most_56_secrets", t_a_host_holds_at_most_56_secrets})

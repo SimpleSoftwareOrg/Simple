@@ -1,31 +1,22 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/posting_when/posting_when.h"
 
-static int cmp_where_key(const posting_view_where_key *left, const posting_view_where_key *right) {
-    unsigned char left_zero = (unsigned char)left->lang[0];
-    unsigned char right_zero = (unsigned char)right->lang[0];
-    unsigned char left_one = (unsigned char)left->lang[1];
-    unsigned char right_one = (unsigned char)right->lang[1];
-    if (left->channel != right->channel) return left->channel < right->channel ? -1 : 1;
-    if (left_zero != right_zero) return left_zero < right_zero ? -1 : 1;
-    if (left_one != right_one) return left_one < right_one ? -1 : 1;
-    return memcmp(left->post_id, right->post_id, EDITORIAL_ID_BYTES);
+static int64_t where_rank(const posts_entry *entry) {
+    return (int64_t)entry->channel << 16 | (int64_t)(unsigned char)entry->lang[0] << 8 | (int64_t)(unsigned char)entry->lang[1];
 }
 
 static bool next_event_post(const posts_state *posts, const uint8_t event_id[EDITORIAL_ID_BYTES],
-                            const posting_view_where_key *cursor, posting_view_where_key *best) {
+                            const posting_order_key *cursor, posting_order_key *best) {
     memset(best, 0, sizeof *best);
     for (uint32_t idx = 0; idx < POSTS_CAP; idx++) {
         const posts_entry *entry = &posts->entries[idx];
-        posting_view_where_key cand = {.slot = idx, .channel = entry->channel, .active = 1u};
+        posting_order_key cand = {.rank = where_rank(entry), .slot = idx, .active = 1u};
         if (entry->state < EDITORIAL_POST_DRAFT || entry->state > EDITORIAL_POST_WITHDRAWN_STATE) continue;
         if (memcmp(entry->event_id, event_id, EDITORIAL_ID_BYTES) != 0) continue;
-        cand.lang[0] = entry->lang[0];
-        cand.lang[1] = entry->lang[1];
-        memcpy(cand.post_id, entry->post_id, EDITORIAL_ID_BYTES);
-        if (cursor->active != 0 && cmp_where_key(&cand, cursor) <= 0) continue;
-        if (best->active == 0 || cmp_where_key(&cand, best) < 0) *best = cand;
+        memcpy(cand.item_id, entry->post_id, EDITORIAL_ID_BYTES);
+        posting_order_consider(&cand, cursor, best);
     }
     return best->active != 0;
 }
@@ -52,19 +43,6 @@ static bool view_channel_askable(const posting_view_ctx *ctx, uint8_t channel) {
     return channel_info.desc.enabled != 0u;
 }
 
-static const posting_alert_record *view_desk_alert(const posting_view_ctx *ctx,
-                                                   const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    const posting_alert_record *best = NULL;
-    if (ctx->facts.alerts == NULL || post_id == NULL) return NULL;
-    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
-        const posting_alert_record *record = &ctx->facts.alerts->records[slot];
-        if (record->active == 0 || record->kind != POSTING_ALERT_DESK_STOPPED) continue;
-        if (memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) != 0) continue;
-        if (best == NULL || record->last_us > best->last_us) best = record;
-    }
-    return best;
-}
-
 static void format_where_alert_reason(posting_view_buf *buf, const posting_alert_record *alert) {
     posting_view_buf_cstr(buf, " reason=");
     posting_view_buf_cstr(buf, posting_alerts_reason_text(POSTING_ALERT_DESK_STOPPED, alert->reason));
@@ -75,7 +53,7 @@ static void format_where_alert_reason(posting_view_buf *buf, const posting_alert
 static void format_where_wait(const posting_view_ctx *ctx, posting_view_buf *buf,
                               const publications_channel_view *item,
                               const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    const posting_alert_record *alert = view_desk_alert(ctx, post_id);
+    const posting_alert_record *alert = ctx->facts.alerts == NULL ? NULL : posting_alerts_desk_of(ctx->facts.alerts, post_id);
     if (item->state == EDITORIAL_PUB_WAITS_PERSON_STATE) {
         posting_view_buf_cstr(buf, " waits for a person");
         if (alert != NULL) { format_where_alert_reason(buf, alert); return; }
@@ -115,40 +93,15 @@ static bool format_where_held(const posting_view_ctx *ctx, posting_view_buf *buf
     }
     posting_view_buf_id(buf, " pub=", pub_id);
     posting_view_buf_cstr(buf, " state=held reason=");
-    posting_view_append_held_reason(buf, &counts);
+    posting_when_put_held(buf, counts.approved, counts.total);
     return true;
 }
 
-static const char *where_follow_status_name(uint8_t operation, uint8_t status) {
-    static const char *const edit_names[8] = {
-        "none", "edit_pending", "edit_in_flight", "edit_applied",
-        "edit_failed", "edit_unknown", "manual_remove", "edit_withdrawn"
-    };
-    static const char *const delete_names[8] = {
-        "none", "delete_pending", "delete_in_flight", "delete_applied",
-        "delete_failed", "delete_unknown", "manual_remove", "withdrawn"
-    };
-    if (status >= 8u) return "unknown";
-    if (status == 6u) return "manual_remove";
-    if (operation == CHANNELS_OP_DELETE) return delete_names[status];
-    return edit_names[status];
-}
-
 void posting_view_put_follow(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item) {
-    const pub_follow_mark *mark = pub_follow_mark_for(facts->follow, item->pub_id, item->channel);
-    const pub_follow_action *action;
-    const char *name;
-    if (mark != NULL) {
-        if (mark->state == PUB_FOLLOW_MARK_SUPERSEDED) posting_view_buf_cstr(buf, " superseded=1");
-        return;
-    }
-    action = pub_follow_action_for(facts->follow, item->pub_id, item->channel);
-    if (action == NULL) action = pub_follow_action_for_old(facts->follow, item->pub_id, item->channel);
-    if (action == NULL) return;
-    name = where_follow_status_name(action->operation, action->status);
-    if (strcmp(name, "none") == 0) return;
-    posting_view_buf_cstr(buf, " follow=");
-    posting_view_buf_cstr(buf, name);
+    const char *word = pub_follow_word(facts->follow, item->pub_id, item->channel);
+    if (word == NULL) return;
+    posting_view_buf_cstr(buf, " ");
+    posting_view_buf_cstr(buf, word);
 }
 
 static void format_where_address(posting_view_buf *buf, const publications_channel_view *item) {
@@ -173,6 +126,8 @@ static void format_where_published(const posting_view_ctx *ctx, posting_view_buf
 
 static void format_where_pub(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry,
                              const publications_channel_view *item) {
+    static const posting_view_labels labels = {" needs=", " do=", "", false};
+    const char *no_step;
     size_t mark = buf->used;
     if (buf->overflow) return;
     format_where_prefix(buf, &ctx->facts, entry);
@@ -181,7 +136,9 @@ static void format_where_pub(const posting_view_ctx *ctx, posting_view_buf *buf,
     } else if (!format_where_held(ctx, buf, entry)) {
         posting_view_buf_cstr(buf, " pub=none state=none");
     }
-    posting_view_put_no_step(buf, " do=", posting_view_no_step(&ctx->facts, entry), "");
+    no_step = posting_view_no_step(&ctx->facts, entry);
+    posting_view_put_no_step(buf, " do=", no_step, "");
+    if (no_step == NULL) posting_view_put_need(buf, &ctx->facts, entry, &labels);
     posting_names_append_tail(buf, &ctx->facts, entry, " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
     if (buf->overflow) buf->used = mark;
@@ -206,8 +163,8 @@ static size_t append_post_pubs(const posting_view_ctx *ctx, const posts_entry *e
 
 static size_t collect_where_rows(const posting_view_ctx *ctx, posting_view_buf *buf, size_t max_rows,
                                  bool *truncated) {
-    posting_view_where_key cursor = {0};
-    posting_view_where_key next;
+    posting_order_key cursor = {0};
+    posting_order_key next;
     size_t total = 0;
     *truncated = false;
     while (next_event_post(ctx->facts.posts, ctx->answer->event_id, &cursor, &next)) {

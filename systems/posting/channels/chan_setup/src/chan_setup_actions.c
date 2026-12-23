@@ -252,19 +252,26 @@ static void chan_setup_show_one(chan_setup_buf *buf, const chan_setup_facts *fac
     chan_setup_buf_raw(buf, "\n", 1u);
 }
 
+static void chan_setup_show_channels(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t filter) {
+    size_t before = buf->used;
+    if (filter > 0u) {
+        chan_setup_show_one(buf, facts, filter);
+        if (buf->used == before) chan_setup_buf_cstr(buf, "This channel is not set up yet. An owner starts with posting_channel_set.\n");
+        return;
+    }
+    for (uint8_t ch_num = 1u; ch_num <= CHANNELS_CHANNELS_MAX; ch_num++) {
+        chan_setup_show_one(buf, facts, ch_num);
+    }
+    if (buf->used == before) chan_setup_put_no_channel(buf);
+}
+
 static void chan_setup_show_all(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t filter) {
     chan_watch_policy pol = chan_watch_policy_of(facts->watch);
     chan_setup_buf_kv(buf, "watch: first_delay_s=", pol.first_delay_s);
     chan_setup_buf_kv(buf, " repeat_s=", pol.repeat_s);
     chan_setup_buf_kv(buf, " watch_days=", pol.watch_days);
     chan_setup_buf_raw(buf, "\n", 1u);
-    if (filter > 0u) {
-        chan_setup_show_one(buf, facts, filter);
-        return;
-    }
-    for (uint8_t ch_num = 1u; ch_num <= CHANNELS_CHANNELS_MAX; ch_num++) {
-        chan_setup_show_one(buf, facts, ch_num);
-    }
+    chan_setup_show_channels(buf, facts, filter);
 }
 
 void chan_setup_do_show(chan_setup_run *run) {

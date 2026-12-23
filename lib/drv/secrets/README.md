@@ -26,21 +26,21 @@ at the end of the store.
 | Part | Size | Holds | From | Until |
 |---|---|---|---|---|
 | `bytes` | 16,384 | the file's bytes as read (`CREDFILE_BYTES`) | `secrets_load` | the next `secrets_load` or `secrets_forget` |
-| `index` | 592 | `credfile`'s index: offsets into `bytes` | `secrets_load` | as `bytes` |
+| `index` | 1,168 | `credfile`'s index: offsets into `bytes` | `secrets_load` | as `bytes` |
 | `slots` | 8 x 4,422 | captured values: name (64), host (253), value (4,096) and their lengths | `secrets_take` | replaced by a take of the same name and host, the next `secrets_load` or `secrets_forget` |
 | `keys.book` | 69,936 | the key book: up to 32 keys, each with its previous value | `secrets_keys_open`, `secrets_key_change` | the next `secrets_load`, `secrets_keys_open` or `secrets_forget` |
 | `keys.draft`, `keys.file` | 69,936 and 69,848 | the changed book and its file bytes | inside one call | the end of the same call: zero between calls |
 
-`sizeof(secrets)` is 262,144 bytes, the same for every file: the root declares one store `static`. Nothing is kept on
+`sizeof(secrets)` is 262,720 bytes, the same for every file: the root declares one store `static`. Nothing is kept on
 the stack or anywhere else; the library allocates nothing, has no writable static data and copies no value except
 the captured value `secrets_take` is given and the key value `secrets_key_change` is given.
 
 The club's file (section 4.4, "Keys of a file"): 4 local `ACCESS_*` keys, 12 secrets sent to a host each with a
 host line, and 16 configuration values (`VIVA_TILL_TERMINALS`, `VIVA_SALES_FROM`, the six keys `ICASH_BAR_REGISTERS`,
 `ICASH_DOOR_REGISTERS`, `ICASH_CARD_PAY_TYPES`, `ICASH_CASH_PAY_TYPES`, `ICASH_TIP_ITEMS`, `ICASH_RECEIPTS_FROM`, and
-`D1_BRAND_1` to `D1_BRAND_8`): 4 + 12 + 16 = 32 values and 12 host lines, 44 keys of 48. The arithmetic holds; the
+`D1_BRAND_1` to `D1_BRAND_8`): 4 + 12 + 16 = 32 values and 12 host lines, 44 keys of 96. The arithmetic holds; the
 section's words "six `ICASH_*` registers, pay types, tip items and start date" mean six keys in all, not nine. The
-club needs the fixed 262,144 bytes and a file of at most 16,384 bytes (test `the_club_file_holds_44_keys_with_4_to_spare`).
+club needs the fixed 262,720 bytes and a file of at most 16,384 bytes (test `the_club_file_holds_44_keys_with_52_to_spare`).
 
 ## The interface
 
@@ -79,12 +79,12 @@ it would store with `cred_index_finds`, and wipes the index before its turn ends
 configured value is found through `secrets_for_host` itself, a taken one by the slot test of `secrets_taken` (and, for a
 value passed to the host, the giving host's slot whose name the host does not hold itself). The
 driver builds the index before the exchange and takes nothing before the search, so no view outlives a
-`secrets_take`. The bound: a file holds 48 keys and a secret sent to a host needs its own host line, so at most 24
+`secrets_take`. The bound: a file holds 96 keys and a secret sent to a host needs its own host line, so at most 48
 configured secrets name one host (a passage is a key too); with the 8 slots, which a passage only lets a second host
-see, that is at most 32 positions for a host without a key book (test `a_host_holds_at_most_32_secrets`). A book adds at
-most 32, so **a host holds at most 64 secrets** (test `a_host_holds_at_most_64_secrets_with_a_full_book`). Each call scans
-the index and the rule table from the start (at most 48 and 32 entries, each one lookup), so a whole walk costs at most
-65 such scans; building and searching the driver's index dominates by far.
+see, that is at most 56 positions for a host without a key book (test `a_host_holds_at_most_56_secrets`). A book adds at
+most 32, so **a host holds at most 88 secrets** (test `a_host_holds_at_most_88_secrets_with_a_full_book`). Each call scans
+the index and the rule table from the start (at most 96 and 32 entries, each one lookup), so a whole walk costs at most
+89 such scans; building and searching the driver's index dominates by far.
 
 The driver's index takes `CRED_INDEX_WINDOWS` (163,840) windows, at most one for each byte. The most a host can bring: the
 file's 16,384 bytes, the book's 32 x 1,024 = 32,768, the slots' 8 x 4,096 = 32,768, and the forms in the driver's outputs
@@ -204,7 +204,7 @@ bearer of calls to `api.example`. Without such a line every captured value goes 
   captured value never answers `secrets_for_host` or `secrets_local`, nor a configured one `secrets_taken_for_host`.
 - **Lifetime**: passages are entries of the loaded file; a load or a forget drops them with the values.
 - No memory is added: passages are views into the file's bytes, read through `credfile_passage_at` at each lookup (at
-  most 48 entries and 4 hosts each).
+  most 96 entries and 4 hosts each).
 
 Capacity is 8 name and host pairs (`SECRETS_TAKEN`). A take of a pair already held replaces its value (the slot is
 zeroed first, then written; the host is stored as given). A take of a new pair uses the first free slot, and with
@@ -221,7 +221,7 @@ to `why` on success, in file order:
 
 The root prints each line after `<program>: `. The line holds the name and never a byte of the value. Values without
 a host line are never sent, so they are not named however short. A line that does not fit in `why` is left out whole
-and `why`'s overflow flag is set; the file stays loaded. 24 lines of 64-byte names need 3,600 bytes.
+and `why`'s overflow flag is set; the file stays loaded. 48 lines of 64-byte names need 7,200 bytes.
 
 ## Every result and text
 
@@ -263,7 +263,7 @@ wipe; the port's own buffers are the port's (the production `posix_fs` reads str
 The root:
 - calls `secrets_load` before any file is opened or call made (7.2), prints `<program>: ` and `why` for a refusal and
   exits 1 (the server fails closed without its file), and prints each short-secret line after `<program>: `;
-- gives `why` room for the longest refusal text and the short-secret lines (4 KiB is enough) and checks its overflow;
+- gives `why` room for the longest refusal text and the short-secret lines (8 KiB is enough) and checks its overflow;
 - calls `secrets_forget` before it exits, on every path;
 - with a key book, calls `secrets_keys_open` after `secrets_load`, prints `why` and **runs on** when it is refused, and calls
   `secrets_keys_shut` when it was told of a key book and cannot open it.
@@ -294,7 +294,7 @@ view across a `secrets_take`, `secrets_load` or `secrets_forget`.
   every walked view inside the store, a NULL store.
 - `secrets_walk_change_test`: the host comparison of the lookups (case, empty, NULL, 253 and 254 bytes, control and NUL
   bytes, a trailing dot, a port), a take and a load changing the walk, a replaced taken value walked with its new value,
-  nothing walked after a forget, a refused file or a missing one, and 24 configured plus 8 taken values for one host.
+  nothing walked after a forget, a refused file or a missing one, and 48 configured plus 8 taken values for one host.
 - `secrets_passage_test` (BO3): a taken value reaches a host the file names and no other (case, trailing dot, subdomain,
   port, empty and NULL views); one way; a configured secret gains no host and the namespaces stay; a reload, a forget
   and a refused file drop passages and values; the walk at the second host lists the passed value; the own host first;
@@ -302,14 +302,14 @@ view across a `secrets_take`, `secrets_load` or `secrets_forget`.
 - `secrets_passage_limits_test`: a file without passages behaves as before (the merged tests' files, 8 takes and a
   replacement: `secrets_taken_for_host` equals `secrets_taken` for every name and host, the walk lists exactly the own
   slots); the taking host matched exactly; a passage to the taking host itself; 12 passages of four 253-byte hosts in
-  48 keys with 8 takes (one of a 64-byte name and a 4,096-byte value), a ninth `E_FULL`, a 49th key refused; the same
+  96 keys with 8 takes (one of a 64-byte name and a 4,096-byte value), a ninth `E_FULL`, a 97th key refused; the same
   takes in two orders give the same answers and walks.
 - `secrets_wipe_test`: the whole store scanned for every fixture value after a failed load, a refused file, a too
   large file, a reload, a replacement and a forget; every returned text scanned for the values.
 - `secrets_book_test`: file value, book value, back, removed for one name; hosts of the rule; a local rule; unknown rows; no
   open; facts; renewal; every refusal; bad arguments.
 - `secrets_book_walk_test`: the walk equal to the lookups with and without hidden values, its order, the values taken from
-  the rule's hosts gone after each kind of change and the others kept, 64 secrets for one host.
+  the rule's hosts gone after each kind of change and the others kept, 88 secrets for one host.
 - `secrets_book_disk_test`: every write failure and a crash at each step (`CRASH` and `DIE` 1 to 4) with and without an old book,
   memory equal to the file after a reopen; file mode and step count; missing, short, long, damaged, unreadable and
   repaired files; no random bytes; a shut table; an empty book kept on purpose.
@@ -320,8 +320,8 @@ view across a `secrets_take`, `secrets_load` or `secrets_forget`.
   agrees with the model, and every take and captured lookup agrees with a model of the slots. For each host of the pools, after every load, take
   and lookup step, the walk `secrets_for_host_at` gives the views the model allows for that host, in its order (a
   configured value at the same offset in the store as in the file, a taken value with the same bytes), then empty, at
-  most 38 of them, and nothing at position 65,535. `secrets_taken_for_host` agrees with the model's passages for every
-  pair, and after each take for the taken name at the first 48 pooled hosts and, with the walk, at every host a passage
+  most 62 of them, and nothing at position 65,535. `secrets_taken_for_host` agrees with the model's passages for every
+  pair, and after each take for the taken name at the first 96 pooled hosts and, with the walk, at every host a passage
   names; after each accepted load the model finds no two
   passages sharing a taking or a further host; at the end of each case the slots are taken again in reverse order into
   a second store loaded from the same file, which must give the same answers and walk lengths. A refused load must leave

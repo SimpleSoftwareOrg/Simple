@@ -110,7 +110,7 @@ static void t_keys_of_64_bytes_and_48_keys_are_the_limits(ctest_t *test) {
     CHECK(test, credkit_value_is("K47", "v"));
     len = credkit_put_keys(room, CREDFILE_KEYS + 1u, "=v\n");
     CHECK_EQ_I64(test, credkit_load_bytes(room, len), CREDFILE_E_INVALID);
-    CHECK(test, credkit_why_is("the credentials file is invalid at line 49: it has more than 48 keys"));
+    CHECK(test, credkit_why_is("the credentials file is invalid at line 97: it has more than 96 keys"));
     memset(room, 'K', 64);
     memcpy(room + 64, "=v", 2);
     CHECK_EQ_I64(test, credkit_load_bytes(room, 66), CREDFILE_OK);

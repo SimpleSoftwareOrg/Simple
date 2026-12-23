@@ -13,6 +13,7 @@
 const run_view *run_screen_read_view(const ev_view *view);
 const run_output_index *run_screen_read_outputs(const ev_view *view);
 const run_ledger_book *run_screen_read_ledger(const ev_view *view);
+const run_issues_book *run_screen_read_issues(const ev_view *view);
 bool run_screen_emit_ask(ev_out *out, const run_output_wanted *event);
 bool run_screen_emit_read(ev_out *out, const run_show_read *event);
 bool run_screen_emit_said(ev_out *out, const run_said_read *event);
@@ -20,6 +21,7 @@ unsigned char *run_screen_emit_part(ev_out *out, const run_show_part *event, uin
 clockwake_need run_screen_need_view(const ev_view *view, int64_t time_us);
 
 void run_screen_on_answered(const ev_view *view, const ev_head *head, const run_answered *event, ev_out *out);
+void run_screen_on_listed(const ev_view *view, const ev_head *head, const run_issues_listed *event, ev_out *out);
 void run_screen_on_stored(const ev_view *view, const ev_head *head, const proc_output_stored *event, ev_out *out);
 void run_screen_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void run_screen_on_boot(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
