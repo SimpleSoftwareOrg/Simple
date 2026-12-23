@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
 
 c_library(
     name = "clone_rows",
@@ -24,3 +24,16 @@ c_test(
     srcs = ["tests/clone_rows_build_test.c"],
     deps = [":clone_rows"],
 )
+
+c_test(
+    name = "clone_rows_follow_test",
+    srcs = ["tests/clone_rows_follow_test.c"],
+    deps = [
+        ":clone_rows",
+        ":follow_git_test",
+        "//apps/factory/publish_rows:publish_rows",
+        "//systems/factory_work/run/patch:patch",
+    ],
+)
+
+c_embed(name = "follow_git_test", src = "tests/follow_git_test.sh", symbol = "clone_rows_follow_git_test", max_bytes = 65536)

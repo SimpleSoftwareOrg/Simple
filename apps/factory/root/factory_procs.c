@@ -233,7 +233,8 @@ static void factory_procs_code_rows(factory_programs_spec *spec) {
     char(*places)[ROOT_PATH_BYTES] = factory_procs.places;
     spec->container = factory_agent_spec(&factory_procs.agent);
     spec->clone = (clone_rows_spec){.git = FACTORY_GIT, .usage = FACTORY_USAGE, .mirror = places[FACTORY_PLACE_MIRROR],
-                                    .hooks = places[FACTORY_PLACE_HOOKS], .gate = places[FACTORY_PLACE_GATE]};
+                                    .hooks = places[FACTORY_PLACE_HOOKS], .gate = places[FACTORY_PLACE_GATE],
+                                    .blobs = places[FACTORY_PLACE_BLOBS]};
     spec->scan = factory_agent_scan(&factory_procs.agent, places[FACTORY_PLACE_BLOBS]);
     spec->said = factory_agent_said(&factory_procs.agent, places[FACTORY_PLACE_BLOBS]);
     spec->disk = factory_agent_disk(&factory_procs.agent, factory_procs.work_root, factory_procs.disk_roots);

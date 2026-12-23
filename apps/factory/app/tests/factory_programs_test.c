@@ -23,7 +23,8 @@ static factory_programs_spec small_spec(void) {
     return (factory_programs_spec){
         .container = container,
         .clone = {.git = "/usr/bin/git", .usage = "/usr/bin/du", .mirror = "/srv/factory/work/mirror",
-                  .hooks = "/srv/factory/work/hooks", .gate = "/srv/factory/work/gate-mirror"},
+                  .hooks = "/srv/factory/work/hooks", .gate = "/srv/factory/work/gate-mirror",
+                  .blobs = "/srv/factory/blobs"},
         .brief = {.github = "/usr/bin/gh", .git = "/usr/bin/git", .install = "/usr/bin/install",
                   .home = "/srv/factory/work/gh", .config = "/srv/factory/work/gh", .blobs = "/srv/factory/blobs"},
         .issues = {.github = "/usr/bin/gh", .home = "/srv/factory/work/gh", .config = "/srv/factory/work/gh",
@@ -109,6 +110,11 @@ static void t_the_clone_rows_follow_the_container_rows(ctest_t *test) {
     CHECK_EQ_STR(test, size->name, "du-size");
     CHECK_EQ_STR(test, size->path, "/usr/bin/du");
     CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_CLONE + CLONE_ROWS_GATE].name, "git-gate");
+    CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_CLONE + CLONE_ROWS_APPLY].name, "git-follow");
+    CHECK_EQ_U64(test, programs.rows[FACTORY_PROGRAM_CLONE + CLONE_ROWS_APPLY].templates[4].slot, PROCD_SLOT_IDENT);
+    CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_CLONE + CLONE_ROWS_APPLY].templates[4].prefix,
+                 "/srv/factory/blobs/");
+    CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_CLONE + CLONE_ROWS_DIFF].name, "git-follow-diff");
 }
 
 static void t_the_brief_rows_follow_the_clone_rows(ctest_t *test) {
@@ -143,17 +149,18 @@ static const char *const last_names[] = {"docker-harvest", "docker-harvest-again
 
 static const char *const all_names[] = {
     "docker", "docker-kill", "git-clone", "git-sparse", "git-switch", "git-unremote", "git-base", "du-size",
-    "git-gate", "gh-issue", "git-head", "git-rules", "install-brief", "gh-issues", "docker-harvest",
-    "docker-harvest-again", "docker-harvest-clear", "docker-agent-clear", "factory-scan", "factory-scan-publish",
-    "git-remote-ref", "git-apply", "git-commit", "git-push", "gh-pull-find", "gh-pull-make", "git-diff", "git-fetch",
-    "git-fetched", "rm-run", "rm-cache", "rm-brief", "rm-publish", "gh-pull", "factory-said", "factory-disk-watch"};
+    "git-gate", "git-follow", "git-follow-diff", "gh-issue", "git-head", "git-rules", "install-brief", "gh-issues",
+    "docker-harvest", "docker-harvest-again", "docker-harvest-clear", "docker-agent-clear", "factory-scan",
+    "factory-scan-publish", "git-remote-ref", "git-apply", "git-commit", "git-push", "gh-pull-find", "gh-pull-make",
+    "git-diff", "git-fetch", "git-fetched", "rm-run", "rm-cache", "rm-brief", "rm-publish", "gh-pull",
+    "factory-said", "factory-disk-watch"};
 
 static void t_the_rows_after_the_agent_are_the_last(ctest_t *test) {
     factory_programs_spec spec = small_spec();
     uint32_t count = sizeof last_names / sizeof last_names[0];
     uint32_t total = sizeof all_names / sizeof all_names[0];
     CHECK(test, factory_programs_build(&programs, &spec));
-    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 36u);
+    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 38u);
     CHECK_EQ_U64(test, total, FACTORY_PROGRAMS);
     CHECK_EQ_U64(test, FACTORY_PROGRAM_HARVEST + count, FACTORY_PROGRAMS);
     for (uint32_t index = 0; index < count; index++) {

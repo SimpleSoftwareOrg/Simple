@@ -6,13 +6,15 @@
 #include <stdint.h>
 
 enum {
-    CLONE_STEPS = 7,
+    CLONE_STEPS = 9,
     CLONE_HEX_BYTES = 40,
     CLONE_SIZE_DIGITS = 19,
     CLONE_DECIMAL = 10,
     CLONE_STEP_SHIFT = 56,
     CLONE_MARK_SHIFT = 62,
-    CLONE_STEP_FIELD = 63
+    CLONE_STEP_FIELD = 63,
+    CLONE_FOLLOW_FIRST_FIELD = 43,
+    CLONE_FOLLOW_LAST_FIELD = 44
 };
 
 typedef enum clone_step {
@@ -22,7 +24,9 @@ typedef enum clone_step {
     CLONE_STEP_UNREMOTE = 3,
     CLONE_STEP_BASE = 4,
     CLONE_STEP_SIZE = 5,
-    CLONE_STEP_GATE = 6
+    CLONE_STEP_GATE = 6,
+    CLONE_STEP_APPLY = 7,
+    CLONE_STEP_DIFF = 8
 } clone_step;
 
 extern const char *const clone_programs[CLONE_STEPS];

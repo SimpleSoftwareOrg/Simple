@@ -1,17 +1,28 @@
 # apps/factory/clone_rows
 
-The argument lists of the seven process-driver rows that prepare a run's own clone (#301), and the checks they rest
+The argument lists of the nine process-driver rows that prepare a run's own clone (#301, #305), and the checks they rest
 on. Pure: no I/O, no allocation. `apps/factory/app/factory_programs.c` turns the lists into driver rows; the module
 `run.clone` asks for the rows by name and reads their output (`systems/factory_work/run/clone` has the names, the
 step ids and the output parsers; a test checks that the names here are the same).
 
-- `clone_rows_spec {git, usage, mirror, hooks, gate}`: the git and `du` programs, the mirror, the hooks directory and the
-  mirror of the `gate` submodule. Each
-  is an absolute plain path of at most 256 bytes: segments of `A-Z a-z 0-9 . _ -`, never empty, `.` or `..`.
+- `clone_rows_spec {git, usage, mirror, hooks, gate, blobs}`: the git and `du` programs, the mirror, the hooks
+  directory, the mirror of the `gate` submodule and the blob store directory. Each is an absolute plain path of at
+  most 256 bytes: segments of `A-Z a-z 0-9 . _ -`, never empty, `.` or `..`.
 - `clone_rows_build(spec, step, list)`: piece 0 is the program path, the rest are the row's templates. The switch
-  step's last piece is the revision slot (no text). The lists are in `run/run_clone/README.md`.
+  and follow-diff steps have a revision slot (`CLONE_ROWS_REVISION`, no text). The follow-apply step's last piece is
+  the hash slot (`CLONE_ROWS_HASH`, prefix `<blobs>/`). The lists are in `run/run_clone/README.md`.
 - `clone_rows_programs`: the row names `git-clone`, `git-sparse`, `git-switch`, `git-unremote`, `git-base`,
-  `du-size`, `git-gate`.
+  `du-size`, `git-gate`, `git-follow`, `git-follow-diff`.
 - `clone_rows_environment`: the five pairs every row runs with: `LC_ALL=C`, `PATH=/usr/bin:/bin`,
   `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_TERMINAL_PROMPT=0`. No system or user git setting
   (credential helpers, URL rewrites, hooks) applies, and git never prompts.
+
+## Real-git test
+
+```
+apps/factory/clone_rows/tests/follow_git_test.sh
+```
+
+Exercises the real `git` on a sparse clone made with steps 0 to 2 and checked with steps 7 and 8 (normal patch,
+binary file, symlinks, wrong old mode, hidden sparse files, and a filter program in `.gitattributes`). Fails if `git`
+is missing.

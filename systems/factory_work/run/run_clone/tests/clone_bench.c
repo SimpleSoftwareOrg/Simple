@@ -6,17 +6,24 @@
 #include "systems/factory_work/run/run_clone/tests/clone_bench.h"
 
 enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 2097152, BENCH_SECOND = 1000000, BENCH_FILL = 0x55 };
+enum { BENCH_SCRATCH = RUN_CLONE_SCRATCH_BYTES > RUN_KEEP_SCRATCH_BYTES ? RUN_CLONE_SCRATCH_BYTES : RUN_KEEP_SCRATCH_BYTES };
+
+typedef struct bench_blob {
+    uint8_t hash[PROC_HASH_BYTES];
+    const void *bytes;
+    uint32_t len;
+} bench_blob;
 
 static const int64_t bench_t0 = 1700000000000000;
 static evtest_kit bench_kit;
 static run_table bench_table;
 static run_clone_state bench_clones;
-static const char *bench_blobs[CLONE_BENCH_BLOBS];
+static bench_blob bench_blobs[CLONE_BENCH_BLOBS];
 static uint32_t bench_blob_count;
 static uint64_t bench_starts;
 static int64_t bench_now;
 static _Alignas(8) unsigned char bench_area[BENCH_AREA];
-static _Alignas(8) unsigned char bench_scratch[RUN_KEEP_SCRATCH_BYTES];
+static _Alignas(8) unsigned char bench_scratch[BENCH_SCRATCH];
 static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL];
 
 static const ev_instance bench_instances[] = {
@@ -30,7 +37,10 @@ static const ev_subsystem bench_subsystem = {
 
 static const ev_kind_ref bench_inputs[] = {
     {RUN_CLONE_WANTED, &run_clone_wanted_entry},
+    {RUN_FOLLOWS, &run_follows_entry},
+    {RUN_CLONE_CHECK, &run_clone_check_entry},
     {RUN_CONTAINER_STOP, &run_container_stop_entry},
+    {RUN_BRIEF_FAILED, &run_brief_failed_entry},
     {RUN_PROC_STARTED, &proc_started_entry},
     {RUN_PROC_OUTPUT_STORED, &proc_output_stored_entry},
     {RUN_PROC_EXITED, &proc_exited_entry},
@@ -47,14 +57,12 @@ static void bench_hash(uint32_t blob, uint8_t *hash) {
 }
 
 static const unsigned char *bench_blob_of(void *context, const unsigned char *hash, uint32_t *bytes) {
-    uint8_t want[PROC_HASH_BYTES];
     (void)context;
     *bytes = 0;
     for (uint32_t blob = 0; blob < bench_blob_count; blob++) {
-        bench_hash(blob, want);
-        if (memcmp(want, hash, sizeof want) != 0) continue;
-        *bytes = strlen(bench_blobs[blob]) & UINT32_MAX;
-        return (const unsigned char *)bench_blobs[blob];
+        if (memcmp(bench_blobs[blob].hash, hash, PROC_HASH_BYTES) != 0) continue;
+        *bytes = bench_blobs[blob].len;
+        return bench_blobs[blob].bytes;
     }
     return NULL;
 }
@@ -87,6 +95,36 @@ evtest_rc clone_bench_want(uint64_t run_id, const char *base) {
     return bench_step(RUN_CLONE_WANTED, &want, sizeof want);
 }
 
+evtest_rc clone_bench_follows(uint64_t run_id, uint32_t patch_bytes, const uint8_t *patch) {
+    unsigned char buf[sizeof(run_follows) + 1];
+    run_follows follows = {.run_id = run_id, .parent = 99u, .patch_bytes = patch_bytes, .note_bytes = 1u, .tries = 1u};
+    memcpy(follows.patch, patch, RUN_FOLLOW_HASH_BYTES);
+    memcpy(buf, &follows, sizeof follows);
+    buf[sizeof follows] = 'x';
+    return bench_step(RUN_FOLLOWS, buf, sizeof buf);
+}
+
+evtest_rc clone_bench_check(uint64_t run_id, uint32_t patch_bytes, const uint8_t *patch) {
+    run_clone_check check = {.run_id = run_id, .patch_bytes = patch_bytes};
+    memcpy(check.patch, patch, RUN_FOLLOW_HASH_BYTES);
+    return bench_step(RUN_CLONE_CHECK, &check, sizeof check);
+}
+
+evtest_rc clone_bench_blob(const uint8_t *hash, const void *bytes, uint32_t len) {
+    if (bench_blob_count >= CLONE_BENCH_BLOBS) return EVTEST_ARG;
+    memcpy(bench_blobs[bench_blob_count].hash, hash, PROC_HASH_BYTES);
+    bench_blobs[bench_blob_count].bytes = bytes;
+    bench_blobs[bench_blob_count].len = len;
+    bench_blob_count++;
+    return EVTEST_OK;
+}
+
+evtest_rc clone_bench_output_hash(uint64_t run_id, uint8_t stream, uint32_t index, const uint8_t *hash) {
+    proc_output_stored stored = {.run_id = run_id, .index = index, .length = 1u, .stream = stream};
+    memcpy(stored.hash, hash, PROC_HASH_BYTES);
+    return bench_step(RUN_PROC_OUTPUT_STORED, &stored, sizeof stored);
+}
+
 evtest_rc clone_bench_exit(uint64_t run_id, int32_t code) {
     proc_exited exited = {.run_id = run_id, .exit_code = code, .term_kind = PROC_TERM_EXITED};
     return bench_step(RUN_PROC_EXITED, &exited, sizeof exited);
@@ -107,10 +145,8 @@ evtest_rc clone_bench_end(uint16_t kind, uint64_t run_id) {
 evtest_rc clone_bench_output(uint64_t run_id, const char *text) {
     proc_output_stored stored = {.run_id = run_id, .index = 0u, .length = strlen(text) & UINT32_MAX,
                                  .stream = PROC_STREAM_STDOUT};
-    if (bench_blob_count >= CLONE_BENCH_BLOBS) return EVTEST_ARG;
-    bench_blobs[bench_blob_count] = text;
     bench_hash(bench_blob_count, stored.hash);
-    bench_blob_count++;
+    if (clone_bench_blob(stored.hash, text, stored.length) != EVTEST_OK) return EVTEST_ARG;
     return bench_step(RUN_PROC_OUTPUT_STORED, &stored, sizeof stored);
 }
 
@@ -119,9 +155,19 @@ evtest_rc clone_bench_stop(uint64_t run_id) {
     return bench_step(RUN_CONTAINER_STOP, &stop, sizeof stop);
 }
 
+evtest_rc clone_bench_brief_failed(uint64_t run_id, uint8_t reason) {
+    run_brief_failed failed = {.run_id = run_id, .task_id = CLONE_BENCH_TASK, .reason = reason};
+    return bench_step(RUN_BRIEF_FAILED, &failed, sizeof failed);
+}
+
 evtest_rc clone_bench_restart(void) {
     bench_starts++;
     return evtest_kit_start(&bench_kit, bench_starts, bench_now);
+}
+
+void clone_bench_clear_follow(uint64_t run_id) {
+    uint32_t index = run_clone_follow_index(&bench_clones.table, run_id);
+    if (index < RUN_CLONE_SLOTS) memset(&bench_clones.table.follows[index], 0, sizeof bench_clones.table.follows[index]);
 }
 
 const run_clone_table *clone_bench_table(void) {
