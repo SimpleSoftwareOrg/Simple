@@ -187,6 +187,29 @@ static void t_a_run_started_after_the_drawing_is_never_hit(ctest_t *test) {
     CHECK_EQ_U64(test, discard.run_id, ROW);
 }
 
+static void t_the_page_publishes_only_what_was_opened(ctest_t *test) {
+    static const uint8_t two[] = {RUN_PHASE_READY, RUN_PHASE_READY};
+    uint32_t len = 0;
+    CHECK(test, order_bench_open());
+    CHECK(test, order_bench_rows(two, 2u));
+    CHECK(test, pressed(RUN_VERB_PUBLISH, ROW, RUN_ANSWER_UNREAD));
+    CHECK(test, order_bench_opened(0, 2u, 0) && pressed(RUN_VERB_PUBLISH, ROW, RUN_ANSWER_UNREAD));
+    CHECK(test, order_bench_opened(0, 2u, 1u) && pressed(RUN_VERB_PUBLISH, ROW, RUN_ANSWER_UNREAD));
+    CHECK(test, order_bench_opened(1u, 2u, 2u) && pressed(RUN_VERB_PUBLISH, ROW, RUN_ANSWER_UNREAD));
+    CHECK_EQ_U64(test, order_bench_outputs(), 1u);
+    CHECK_EQ_U64(test, order_bench_ledger()->rows[0].phase, RUN_PHASE_READY);
+    CHECK(test, order_bench_opened(0, 2u, 2u) && pressed(RUN_VERB_PUBLISH, ROW, RUN_ANSWER_TAKEN));
+    CHECK(test, order_bench_sent(RUN_PUBLISH_WANTED, &len) != NULL);
+}
+
+static void t_the_tool_publishes_without_the_page(ctest_t *test) {
+    run_answered answer = {.answer = 0};
+    CHECK(test, order_bench_open());
+    CHECK(test, order_bench_rows(ready, 1u) && order_bench_opened(0, 2u, 0));
+    CHECK_EQ_I64(test, order_bench_verb(RUN_VERB_PUBLISH, ROW, 0), EVTEST_OK);
+    CHECK(test, order_bench_answer(&answer) && answer.answer == RUN_ANSWER_TAKEN);
+}
+
 static void t_the_step_over_the_limit_stops_its_own_run_once(ctest_t *test) {
     static const uint8_t two[] = {RUN_PHASE_RUNNING, RUN_PHASE_RUNNING};
     run_limits_reached reached = {.run_id = 0};
@@ -218,6 +241,8 @@ static void t_a_run_without_a_step_limit_goes_on(ctest_t *test) {
 }
 
 CTEST_SUITE("run_order",
+            {"the_page_publishes_only_what_was_opened", t_the_page_publishes_only_what_was_opened},
+            {"the_tool_publishes_without_the_page", t_the_tool_publishes_without_the_page},
             {"the_step_over_the_limit_stops_its_own_run_once", t_the_step_over_the_limit_stops_its_own_run_once},
             {"a_run_without_a_step_limit_goes_on", t_a_run_without_a_step_limit_goes_on},
             {"the_old_and_the_new_start_are_the_same", t_the_old_and_the_new_start_are_the_same},

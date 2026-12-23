@@ -139,3 +139,11 @@ void run_screen_view_on_show_part(run_view *screen, const ev_head *head, const r
     patch->text_bytes = tail.len;
     if (tail.len > 0u) memcpy(patch->text, tail.bytes, tail.len);
 }
+
+bool run_screen_opened(const run_view *screen, const run_ledger_row *row) {
+    const run_screen_patch *patch = screen == NULL ? NULL : &screen->patch;
+    if (patch == NULL || row == NULL || patch->open == 0u || patch->what != RUN_SHOW_PATCH || patch->status != RUN_SHOW_WHOLE) return false;
+    if (patch->part >= patch->parts || patch->read.parts < patch->parts) return false;
+    if (patch->run_id != row->run_id || patch->bytes != row->patch_bytes) return false;
+    return memcmp(patch->hash, row->patch, sizeof patch->hash) == 0;
+}

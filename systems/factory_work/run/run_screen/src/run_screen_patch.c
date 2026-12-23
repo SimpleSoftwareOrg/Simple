@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
@@ -27,11 +26,6 @@ static bool is_said(const run_screen_patch *patch) {
 
 static bool is_read(const run_screen_patch *patch) {
     return !is_said(patch) && is_whole(patch) && patch->read.parts >= patch->parts;
-}
-
-static bool is_same(const run_screen_patch *patch, const run_ledger_row *row) {
-    if (patch == NULL || row == NULL || patch->bytes != row->patch_bytes) return false;
-    return memcmp(patch->hash, row->patch, sizeof patch->hash) == 0;
 }
 
 static bool is_refused(const run_screen_patch *patch, const run_ledger_row *row) {
@@ -96,8 +90,7 @@ static void say_facts(core_buf_t *into, const run_screen_patch *patch, const run
         run_words_put(into, ".");
         return;
     }
-    run_words_count(into, ", ", patch->read.parts, " shown. Publish needs all");
-    run_words_put(into, patch->read.parts == 0u ? ": open the patch again." : ".");
+    run_words_count(into, ", ", patch->read.parts, patch->read.parts == 0u ? " shown: open the patch again." : " shown. Publish needs all.");
 }
 
 static void say_refused(core_buf_t *into, const run_ledger_row *row) {
@@ -157,9 +150,10 @@ static void put_flag(json_writer_t *writer, const char *key, bool lit) {
     json_w_bool(writer, lit);
 }
 
-static void put_flags(json_writer_t *writer, const run_screen_patch *patch, const run_ledger_row *row) {
+static void put_flags(json_writer_t *writer, const run_view *screen, const run_ledger_row *row) {
+    const run_screen_patch *patch = &screen->patch;
     bool whole = is_whole(patch);
-    put_flag(writer, "publish", is_read(patch) && is_same(patch, row) && run_ledger_can(row, RUN_VERB_PUBLISH));
+    put_flag(writer, "publish", run_screen_opened(screen, row) && run_ledger_can(row, RUN_VERB_PUBLISH));
     put_flag(writer, "earlier", whole && patch->part > 0u);
     put_flag(writer, "later", whole && patch->part + 1u < patch->parts);
     put_flag(writer, "said", run_ledger_has_words(row));
@@ -177,7 +171,7 @@ static void put_open(json_writer_t *writer, const run_screen_sight *sight, core_
         run_screen_put_member(writer, keys[index], core_buf_str(words));
     }
     put_name(writer, sight, row, words);
-    put_flags(writer, patch, row);
+    put_flags(writer, sight->screen, row);
 }
 
 void run_screen_put_patch(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words) {

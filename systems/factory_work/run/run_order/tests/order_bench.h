@@ -7,14 +7,18 @@
 #include "lib/rt/evtest/evtest.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_issues/run_issues.h"
+#include "systems/factory_work/run/run_keep/run_keep.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 #include "systems/factory_work/run/run_order/run_order.h"
+#include "systems/factory_work/run/run_output/run_output.h"
+#include "systems/factory_work/run/run_screen/run_screen.h"
 
 enum { ORDER_BENCH_CALL = 77 };
 
 bool order_bench_open(void);
 bool order_bench_rows(const uint8_t *phases, uint32_t count);
 bool order_bench_pulls(const uint32_t *pulls, uint32_t count);
+bool order_bench_opened(uint32_t row, uint32_t parts, uint32_t read);
 bool order_bench_listed(const char *text);
 bool order_bench_titled(const char *title);
 evtest_rc order_bench_ask(const run_asked *asked);
