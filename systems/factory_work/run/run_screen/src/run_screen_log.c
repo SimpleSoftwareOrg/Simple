@@ -16,10 +16,6 @@ bool run_screen_beats(const run_ledger_book *ledger) {
     return false;
 }
 
-uint64_t run_screen_log_end(const run_view *screen) {
-    return screen->log_first + screen->log_count;
-}
-
 uint64_t run_screen_total(const run_view *screen, const run_output_index *outputs) {
     const run_output_log *log;
     if (screen == NULL || outputs == NULL || screen->run_id == 0u) return 0;

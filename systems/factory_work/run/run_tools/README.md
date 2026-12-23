@@ -60,8 +60,7 @@ A text has at most 32,767 bytes; a part of a patch at most 31,000, in rows of at
 
 ## Files
 
-`run_tools_text.h` and target `:text` are pure text from state, with pinned tests: `src/run_tools_say.c` (issues, log),
-`run_tools_rows.c` (runs, one run), `run_tools_answer.c` (answers), `run_tools_words.c` (names of states and reasons). The module: `run_tools_table.c` (the tool rows), `run_tools_args.c`, `run_tools_on.c`,
+The text itself is in `../run_tools_text`. The module: `src/run_tools_table.c` (the tool rows), `run_tools_args.c`, `run_tools_on.c`,
 `run_tools_patch.c`, `run_tools_fold.c`, `run_tools_glue.c`.
 
 ## What the root wires

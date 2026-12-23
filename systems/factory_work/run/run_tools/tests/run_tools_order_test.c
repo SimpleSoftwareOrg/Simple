@@ -2,7 +2,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "systems/factory_work/run/run_tools/run_tools_text.h"
+#include "systems/factory_work/run/run_tools_text/run_tools_text.h"
 #include "systems/factory_work/run/run_tools/tests/run_tools_bench.h"
 
 typedef struct whole_case {
