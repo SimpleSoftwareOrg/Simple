@@ -101,22 +101,25 @@ if not bad:
 sys.exit(1 if bad else 0)
 PY
 python3 - "$here/../workflows/ci.yml" << 'PY' || fail=1
-import json, os, subprocess, sys, tempfile, yaml
+import datetime, json, os, subprocess, sys, tempfile, yaml
 root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(sys.argv[1]))))
 steps = yaml.safe_load(open(sys.argv[1]))["jobs"]["fuzz-plan"]["steps"]
 script = [step["run"] for step in steps if step.get("id") == "plan"][0]
 names = sorted(f"simple//made/up{number}:up_fuzz" for number in range(300))
 bad = []
 few = names[:3]
+tonight = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d")
 for event, run_id, jobs, chosen, seeds in (("merge_group", 2, 7, names, "1"), ("push", 3, 7, names, "1"), ("pull_request", 4, 5, names, "1"),
-                                           ("pull_request", 5, 5, names, "1"), ("pull_request", 6, 1, few, "1,2,3,4,5")):
+                                           ("pull_request", 5, 5, names, "1"), ("pull_request", 6, 1, few, "1,2,3,4,5"),
+                                           ("schedule", 8, 5, names, tonight)):
     with tempfile.TemporaryDirectory() as work:
         stub, output = os.path.join(work, "buck2"), os.path.join(work, "output")
         with open(stub, "w") as file:
             file.write("#!/bin/sh\n[ $1 != uquery ] || printf '%s\\n' " + " ".join(names) + "\n")
         os.chmod(stub, 0o755)
         env = dict(os.environ, BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, GITHUB_RUN_ID=str(run_id), EVENT=event,
-                   SELECTED="all" if chosen is names else " ".join(chosen), FUZZ_SHARDS="5")
+                   SELECTED="all" if chosen is names else " ".join(chosen), FUZZ_SHARDS="5",
+                   NIGHTLY="true" if event == "schedule" else "false")
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL)
         legs = json.loads(open(output).read().split("matrix=", 1)[1])["include"]
     ran = sorted(target for leg in legs for target in leg["targets"].split())
