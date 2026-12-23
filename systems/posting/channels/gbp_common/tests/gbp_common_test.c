@@ -1,5 +1,5 @@
 #include "ctest/ctest.h"
-#include "systems/posting/channels/gbp/gbp_common.h"
+#include "systems/posting/channels/gbp_common/gbp_common.h"
 
 static void t_limits_are_pinned_by_value(ctest_t *test) {
     CHECK_EQ_U64(test, GBP_CHANNEL_SLOT, 3);

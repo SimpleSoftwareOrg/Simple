@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "systems/posting/channels/gbp/gbp_common.h"
+#include "systems/posting/channels/gbp_common/gbp_common.h"
 
 static char gbp_common_refusal_url[513];
 static char gbp_common_refusal_name[130];

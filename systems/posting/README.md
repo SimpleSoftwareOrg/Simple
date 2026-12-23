@@ -51,7 +51,7 @@ Subsystems and shared instances in `posting_system`:
   `lost_words`, `message_number`, `missed_words`, `need_words`, `posting_groups`, `posting_order`, `posting_plans`, `posting_request`,
   `pub_fields`, `resolve_number`, `resolve_words`, `sent_place`.
 - `channels` modules — `chan_sync`, `chan_sync_base`, `chan_sends`, `chan_whose`, `chan_watch`, `chan_setup`, `chan_keys`, `outcall.queue`, and codecs
-  `telegram`, `viber`, `gbp`, `facebook`, and `instagram`.
+  `telegram`, `viber`, `gbp`, `facebook`, and `instagram`, with the helper `gbp_common` of `gbp`.
 - `assist` modules — `desk_jobs`, `manual`, `manual_ask`, `desk_ask`, `desk_setup`, and helper `posting_content_desk`.
 - shared modules — `posting_approval`, `posting_book`, `posting_content`, `posting_desk_json`, `posting_halt`, `posting_media`,
   `posting_missed`, `posting_phase`, `posting_picture_form`, `posting_renew`, `posting_pictures`, `posting_pub_derive`, `posting_pub_rules`,

@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "gbp_common",
+    srcs = [
+        "src/gbp_time.c",
+        "src/gbp_utf8.c",
+    ],
+    headers = ["gbp_common.h"],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "gbp_common_test",
+    srcs = ["tests/gbp_common_test.c"],
+    deps = [":gbp_common"],
+)
+
+c_test(
+    name = "gbp_common_refusal_test",
+    srcs = ["tests/gbp_common_refusal_test.c"],
+    deps = [":gbp_common"],
+)

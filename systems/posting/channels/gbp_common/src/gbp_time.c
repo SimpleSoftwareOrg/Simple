@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "systems/posting/channels/gbp/gbp_common.h"
+#include "systems/posting/channels/gbp_common/gbp_common.h"
 
 enum {
     GBP_SECONDS_PER_DAY = 86400,

@@ -1,6 +1,6 @@
 # Google Business Profile channel (`systems/posting/channels/gbp`)
 
-Pure request codec (`gbp_request`), pure answer parser (`gbp_parse`), shared helpers (`gbp_common`),
+Pure request codec (`gbp_request`), pure answer parser (`gbp_parse`), shared helpers (`../gbp_common`),
 and event module glue (`gbp`) for Google Business Profile local event posts (`service` 3, slot 3).
 Targets live in one depth-4 package because `tools/evborders.py` requires `systems/<system>/<subsystem>/<module>/`.
 
@@ -168,8 +168,6 @@ stand in Google's pages as built here. Different or open:
 
 ## Tests and fuzz target
 
-- `gbp_common_test`: pinned limits, civil time and offset conversion, RFC 3339 parsing, UTF-8 count, post names and URLs.
-- `gbp_common_refusal_test`: null arguments, boundary values, unsafe characters and overlong names and URLs refused.
 - `gbp_request_build_test`: request wire shapes for send, edit, delete, check and token refresh.
 - `gbp_request_button_test`: the event button, the empty text, the edit mask, refused addresses and ended events.
 - `gbp_request_limit_test`: summary, title, media, schedule, language, service and operation refusals.

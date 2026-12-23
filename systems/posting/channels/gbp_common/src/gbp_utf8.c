@@ -1,4 +1,4 @@
-#include "systems/posting/channels/gbp/gbp_common.h"
+#include "systems/posting/channels/gbp_common/gbp_common.h"
 
 #include "lib/fmt/jutf8/jutf8.h"
 
