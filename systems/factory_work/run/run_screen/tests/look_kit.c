@@ -1,7 +1,19 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/buf.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
+
+enum { OUT_BYTES = 65536 };
+
+static a2ui_view_comp_t comps[RUN_SCREEN_COMPS];
+static a2ui_view_prop_t props[RUN_SCREEN_PROPS];
+static a2ui_view_data_t data[RUN_SCREEN_DATA];
+static char words[RUN_SCREEN_TEXT];
+static a2ui_view_surface_t surface;
+static a2ui_view_scratch_t scratch;
+static char out_room[OUT_BYTES];
+static core_buf_t out;
 
 run_view look_kit_view;
 run_ledger_book look_kit_ledger;
@@ -41,4 +53,17 @@ run_screen_patch *look_kit_patch(uint32_t part, uint32_t parts) {
     memcpy(patch->hash, row->patch, sizeof patch->hash);
     memcpy(patch->read.hash, row->patch, sizeof patch->read.hash);
     return patch;
+}
+
+bool look_kit_emits(void) {
+    a2ui_view_caps_t caps = {RUN_SCREEN_COMPS, RUN_SCREEN_PROPS, RUN_SCREEN_DATA, RUN_SCREEN_TEXT};
+    a2ui_view_mem_t mem = {comps, props, data, words};
+    uiscreens_draw request = {.state = &look_kit_sight, .bytes = sizeof look_kit_sight, .out = &surface, .scratch = &scratch};
+    (void)a2ui_view_init(&surface, &caps, &mem);
+    (void)core_buf_init(&out, out_room, sizeof out_room);
+    return run_screen_render(&request) == A2UI_VIEW_OK && a2ui_view_emit_full(&surface, &scratch, &out) == A2UI_VIEW_OK;
+}
+
+bool look_kit_has(const char *part) {
+    return strstr(core_buf_cstr(&out), part) != NULL;
 }
