@@ -156,7 +156,7 @@ static void put_left_action(posting_view_buf *buf, const posting_view_facts *fac
         live_words_typed_step(buf, &item, "delete the old post there by hand, then call resolve with outcome not_online");
         return;
     }
-    posting_view_buf_cstr(buf, item.can_edit != 0 ? " action=show" : " action=withdraw");
+    posting_view_buf_cstr(buf, item.can_edit != 0 || item.is_begun != 0 ? " action=show" : " action=withdraw");
     posting_view_buf_id(buf, " post_id=", record->post_id);
     posting_view_buf_cstr(buf, " do=");
     live_words_left_do(buf, &item);
