@@ -33,6 +33,7 @@ static const char WALK_NEIGHBOUR_TEXT[] = "Neighbour dances";
 typedef enum walk_status {
     WALK_REMOVED = 0,
     WALK_PUBLISHED = 1,
+    WALK_COMPLETED = 2,
     WALK_CANCELLED = 3,
     WALK_HIDDEN = 4
 } walk_status;
@@ -79,6 +80,9 @@ typedef struct walk_message {
     uint8_t is_asked_to_go;
     uint8_t may_go;
     uint8_t is_refused;
+    uint8_t is_foreign;
+    uint8_t is_taken_back;
+    uint8_t reserved[2];
     int64_t made_utc;
     char said[WALK_SAID];
 } walk_message;
@@ -113,6 +117,7 @@ typedef struct walk_finding {
 } walk_finding;
 
 typedef struct walk_world {
+    ctest_t *test;
     walk_message messages[WALK_MESSAGES];
     walk_finding findings[WALK_FINDINGS];
     walk_call lost[WALK_LOST];
@@ -159,6 +164,8 @@ walk_world *walk_now(void);
 void walk_note(uint32_t rule, const char *words, const char *more);
 void walk_read_log(void);
 void walk_pass(uint32_t seconds);
+bool walk_is_own(const walk_message *message);
+uint32_t walk_own_number(void);
 void walk_run(void);
 bool walk_answer_call(ctest_t *test, walk_answer answer);
 void walk_lose_the_call(uint8_t was_done);
@@ -188,6 +195,7 @@ void walk_read_call(walk_call *call, const char *bytes, size_t length);
 void walk_name_message(char *name, size_t size, uint32_t number);
 uint16_t walk_service_body(char *body, size_t size, const walk_reply *reply);
 void walk_answer_look(void);
+bool walk_somebody_posts_the_same(ctest_t *test);
 evstep_rc walk_answer_to(uint64_t go_seq, const e2e_answer_spec *spec);
 
 void walk_draft_without_event(ctest_t *test, uint32_t number, const char *text);

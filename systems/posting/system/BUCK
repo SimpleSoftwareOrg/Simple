@@ -1292,6 +1292,64 @@ c_test(
         "tests/posting_walk_kit.c",
         "tests/posting_walk_rules.c",
         "tests/posting_walk_service.c",
+        "tests/posting_walk_story.c",
+        "tests/posting_walk_week.c",
+        "tests/posting_approval_kit.c",
+    ],
+    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
+    name = "posting_walk_batch_test",
+    srcs = [
+        "tests/posting_walk_batch_test.c",
+        "tests/posting_walk_acts.c",
+        "tests/posting_walk_kit.c",
+        "tests/posting_walk_rules.c",
+        "tests/posting_walk_service.c",
+        "tests/posting_walk_story.c",
+        "tests/posting_walk_week.c",
+        "tests/posting_approval_kit.c",
+    ],
+    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
+    name = "posting_walk_google_test",
+    srcs = [
+        "tests/posting_walk_google_test.c",
+        "tests/posting_walk_acts.c",
+        "tests/posting_walk_kit.c",
+        "tests/posting_walk_rules.c",
+        "tests/posting_walk_service.c",
+        "tests/posting_walk_story.c",
+        "tests/posting_walk_week.c",
+        "tests/posting_approval_kit.c",
+    ],
+    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
+    name = "posting_walk_facebook_test",
+    srcs = [
+        "tests/posting_walk_facebook_test.c",
+        "tests/posting_walk_acts.c",
+        "tests/posting_walk_kit.c",
+        "tests/posting_walk_rules.c",
+        "tests/posting_walk_service.c",
+        "tests/posting_walk_story.c",
         "tests/posting_walk_week.c",
         "tests/posting_approval_kit.c",
     ],
