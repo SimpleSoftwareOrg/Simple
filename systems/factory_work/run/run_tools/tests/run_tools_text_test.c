@@ -130,7 +130,7 @@ static void t_a_run_without_a_usable_patch_is_not_ready(ctest_t *test) {
     CHECK(test, state_is(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_STOPPED, "stopped"));
     CHECK(test, state_is(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_SIGNAL, "crashed"));
     CHECK(test, state_is(RUN_AGENT_TIMEOUT, RUN_AGENT_CAUSE_WALL, "timed out"));
-    CHECK(test, state_is(RUN_AGENT_QUOTA, RUN_AGENT_CAUSE_QUOTA, "out of quota"));
+    CHECK(test, state_is(RUN_AGENT_QUOTA, RUN_AGENT_CAUSE_QUOTA, "the model's limit is reached"));
     CHECK(test, state_is(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_ERROR, "agent failed"));
     CHECK(test, state_is(RUN_AGENT_SUCCESS, RUN_AGENT_CAUSE_NONE, "ended without changes"));
 }

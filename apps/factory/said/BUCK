@@ -46,6 +46,12 @@ c_test(
 )
 
 c_test(
+    name = "said_agy_test",
+    srcs = ["tests/said_agy_test.c"],
+    deps = [":said_work"],
+)
+
+c_test(
     name = "said_claims_test",
     srcs = ["tests/said_claims_test.c"],
     deps = [

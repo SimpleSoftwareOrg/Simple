@@ -10,9 +10,13 @@ void said_begin(said_work *work, const scan_key *key, const said_list_head *head
     work->key = key;
     work->facts.mark = said_facts_mark;
     work->facts.whole = head->whole;
+    work->part_step = 0;
     work->used = 0;
+    work->part_used = 0;
     work->skipping = head->whole == 0u;
     work->ended = head->ended == 1u;
+    work->part_open = false;
+    work->part_lost = false;
 }
 
 void said_lose_line(said_work *work) {
@@ -20,6 +24,8 @@ void said_lose_line(said_work *work) {
     work->facts.message = SAID_MESSAGE_LOST;
     work->facts.message_bytes = 0;
     work->facts.message_shown = 0;
+    work->part_used = 0;
+    if (work->part_open) work->part_lost = true;
 }
 
 static void end_line(said_work *work) {
@@ -66,6 +72,7 @@ static uint32_t first_listed(const said_work *work) {
 bool said_finish(said_work *work, core_buf_t *into) {
     uint32_t first;
     end_line(work);
+    said_finish_message(work);
     if (!work->ended || (work->facts.whole == 0u && work->facts.message == SAID_NO_MESSAGE)) said_lose_line(work);
     first = first_listed(work);
     work->facts.listed = work->facts.commands - first;

@@ -6,9 +6,11 @@
 
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/factory_work/run/run_order/run_order.h"
+#include "systems/factory_work/run/run_screen/run_screen.h"
 
 const run_ledger_book *run_order_read_ledger(const ev_view *view);
 const run_issues_book *run_order_read_issues(const ev_view *view);
+const run_view *run_order_read_screen(const ev_view *view);
 bool run_order_emit_answered(ev_out *out, const run_answered *event);
 bool run_order_emit_limits(ev_out *out, const run_limits_set *event);
 bool run_order_emit_reached(ev_out *out, const run_limits_reached *event);
