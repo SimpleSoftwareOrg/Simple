@@ -257,6 +257,7 @@ static void t_an_approval_for_a_new_post_ends_when_an_older_message_comes(ctest_
     online_open(EDITORIAL_CHAN_CAN_EDIT, 0);
     memset(online_state.pubs, 0, sizeof online_state.pubs);
     memset(online_state.posts, 0, sizeof online_state.posts);
+    online_draft(1, 0);
     online_draft(2, 0);
     CHECK(test, posting_content_kit_approve(&online_state, online_post) && online_look());
     CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_OK);

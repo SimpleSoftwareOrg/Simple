@@ -7,7 +7,7 @@ Pure helper for `editorial.drafting`: finds the approved and planned posts whose
 - `approval_watch_next(content, &walk, &finding)`: the next post whose approval does not hold, with the cause
   (`posting_approval_why`), the reason for `editorial.stale_wanted`, and the attention reason when the post is live.
   A cause a person can only wait for or that ends by itself (event over, button without an address) is no finding.
-- A post is skipped when both its written and its present start are before `walk.now_utc`.
+- A post is skipped when both its written and its present start are before `walk.now_utc`, before anything is computed for it.
 - An approval given for an edit of a live post is judged as an edit: a cancelled event is no finding for it.
 
 | Cause | Stale reason | Attention for a live post |

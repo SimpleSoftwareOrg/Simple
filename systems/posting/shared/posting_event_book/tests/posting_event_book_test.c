@@ -175,6 +175,23 @@ static void t_events_an_ended_event_with_a_post_goes_after_one_without(ctest_t *
     CHECK_EQ_U64(test, events_put(101, POSTING_EVENT_CORE, EVENTS_NOW_S + EVENTS_HOUR_S), 3);
 }
 
+static uint32_t events_given_up_with_a_post(uint32_t named, uint8_t used) {
+    events_clear();
+    for (uint32_t number = 0; number < POSTING_EVENT_BOOK_ROWS; number++) {
+        int64_t age_s = number == 3u ? 2 * EVENTS_HOUR_S : EVENTS_HOUR_S;
+        events_put(number, POSTING_EVENT_CORE, number == 3u || number == 7u ? EVENTS_NOW_S - age_s : EVENTS_NOW_S + age_s);
+    }
+    memcpy(events_posts[POSTING_BOOK_POSTS - 1].event_id, events_id_of(named), POSTING_EVENT_BOOK_ID_BYTES);
+    events_posts[POSTING_BOOK_POSTS - 1].used = used;
+    return events_put(100, POSTING_EVENT_CORE, EVENTS_NOW_S + EVENTS_HOUR_S);
+}
+
+static void t_events_only_a_post_in_the_table_holds_its_event(ctest_t *test) {
+    CHECK_EQ_U64(test, events_given_up_with_a_post(3, 1), 7);
+    CHECK_EQ_U64(test, events_given_up_with_a_post(3, 0), 3);
+    CHECK_EQ_U64(test, events_given_up_with_a_post(200, 1), 3);
+}
+
 static void t_events_a_post_without_an_event_needs_no_route(ctest_t *test) {
     posting_route_subject subject;
     events_clear();
@@ -218,6 +235,7 @@ CTEST_SUITE("posting_event_book",
             {"a_known_event_keeps_its_row", t_events_a_known_event_keeps_its_row},
             {"an_ended_event_takes_no_free_row_for_a_late_word", t_events_an_ended_event_takes_no_free_row_for_a_late_word},
             {"an_ended_event_with_a_post_goes_after_one_without", t_events_an_ended_event_with_a_post_goes_after_one_without},
+            {"only_a_post_in_the_table_holds_its_event", t_events_only_a_post_in_the_table_holds_its_event},
             {"a_full_table_gives_up_the_ended_one_and_counts_a_refusal", t_events_a_full_table_gives_up_the_ended_one_and_counts_a_refusal},
             {"a_row_of_another_event_is_cleared", t_events_a_row_of_another_event_is_cleared},
             {"each_fact_has_its_place", t_events_each_fact_has_its_place},

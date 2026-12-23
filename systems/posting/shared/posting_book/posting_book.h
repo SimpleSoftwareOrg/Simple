@@ -8,7 +8,7 @@
 #include "systems/posting/shared/posting_route/posting_route.h"
 
 enum {
-    POSTING_BOOK_POSTS = 128,
+    POSTING_BOOK_POSTS = 2048,
     POSTING_BOOK_PUBS = 128,
     POSTING_BOOK_ID_BYTES = 16,
     POSTING_BOOK_HASH_BYTES = 32,
@@ -170,8 +170,7 @@ typedef struct posting_book_counts {
 
 uint32_t posting_book_find_post(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 uint32_t posting_book_find_pub(const posting_book_pub *pubs, const uint8_t pub_id[POSTING_BOOK_ID_BYTES]);
-uint32_t posting_book_place_post(const posting_book_post *posts, const posting_book_pub *pubs,
-                                 const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
+uint32_t posting_book_place_post(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 uint32_t posting_book_place_pub(const posting_book_pub *pubs, const uint8_t pub_id[POSTING_BOOK_ID_BYTES]);
 uint32_t posting_book_find_revision(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t revision);
 posting_book_counts posting_book_count(const posting_book_post *posts, const posting_book_pub *pubs);

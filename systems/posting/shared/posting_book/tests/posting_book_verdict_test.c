@@ -74,16 +74,6 @@ static void t_verdict_knows_what_waits_and_whose_pictures(ctest_t *test) {
     CHECK(test, !posting_book_waits_to_go(post));
 }
 
-static void t_verdict_finds_the_post_that_names_an_event(ctest_t *test) {
-    static const uint8_t event_id[POSTING_BOOK_ID_BYTES] = {7};
-    static const uint8_t other_id[POSTING_BOOK_ID_BYTES] = {8};
-    posting_book_post *post = verdict_test_post();
-    CHECK(test, posting_book_event_is_pinned(verdict_test_posts, event_id));
-    CHECK(test, !posting_book_event_is_pinned(verdict_test_posts, other_id));
-    post->used = 0;
-    CHECK(test, !posting_book_event_is_pinned(verdict_test_posts, event_id));
-}
-
 static void t_verdict_shows_the_half_with_title_and_end(ctest_t *test) {
     static posting_content_approval found;
     uint8_t shown[POSTING_BOOK_HASH_BYTES] = {0};
@@ -114,5 +104,4 @@ CTEST_SUITE("posting_book_verdict",
             {"offers_a_stale_post_again_after_new_settings", t_verdict_offers_a_stale_post_again_after_new_settings},
             {"knows_what_waits_and_whose_pictures", t_verdict_knows_what_waits_and_whose_pictures},
             {"shows_the_half_with_title_and_end", t_verdict_shows_the_half_with_title_and_end},
-            {"shows_another_hash_for_a_correction", t_verdict_shows_another_hash_for_a_correction},
-            {"finds_the_post_that_names_an_event", t_verdict_finds_the_post_that_names_an_event})
+            {"shows_another_hash_for_a_correction", t_verdict_shows_another_hash_for_a_correction})

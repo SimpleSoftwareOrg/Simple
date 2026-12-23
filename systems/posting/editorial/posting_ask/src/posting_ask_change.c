@@ -69,6 +69,7 @@ static void submit_note_target(const posting_ask_run *run, editorial_note_wanted
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
         return;
     }
+    if (is_withdraw && posting_ask_refuse_out_of_reach(run, entry, "Not withdrawn: ")) return;
     if (is_withdraw && posting_ask_clear_withdrawn(run, event, entry)) return;
     if (!posting_ask_note_state_ok(run, entry, is_withdraw)) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_TRANSITION);
