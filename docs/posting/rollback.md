@@ -46,6 +46,16 @@ an older build while any channel is on.
 - **Check afterwards:** read every live post of a running or coming event on its channel. Once the newer build is back,
   `posting_show` must give the text that is online; correct a difference there.
 
+### A withdrawal while a correction is on its way (from the change "a withdrawal stays wanted while a correction is on its way")
+
+- **Applies** while any real channel is on. To see whether a build contains the change: the word `pub_follow_lost_is_moot` in
+  `systems/posting/editorial/pub_follow`.
+- **What happens:** when the build changes in either direction while the answer to a deletion is outstanding, after a
+  correction and a new text for the same post, a later `withdraw` can close the alert without deleting anything and without saying so.
+  The message stays online. The older build also asks again about a lost correction whose message is already gone.
+- **Before going back:** read `posting_alerts` and `posting_waiting`, and wait until every withdrawal has its answer.
+- **Check afterwards:** for every post that was withdrawn, look on the channel and delete by hand what is still there.
+
 ### The mark of the test bot (from the change that adds the setting `test_account`)
 
 - **Applies** while any channel has `account=TEST` (`posting_setup_show` with `{"section":"all"}`). To see whether a
@@ -53,6 +63,6 @@ an older build while any channel is on.
 - **What happens:** the older build does not know the mark and posts with the live bot (`TELEGRAM_BOT_TOKEN`) into the
   chat of that channel. A post approved for the test bot then goes out through the live one.
 - **Instead:** before the older build starts, switch every channel with `account=TEST` off (`posting_switch_set` with
-  `"enabled":false`) and keep it off while the older build runs.
+  `"enabled":false`), wait until none of its publications is still on its way, and keep it off while the older build runs.
 - **Check afterwards:** read `account=TEST` again on the newer build before such a channel is switched on, and look in
   its chat for messages of the live bot.
