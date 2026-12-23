@@ -163,7 +163,7 @@ static const ev_field editorial_pub_attention_fields[] = {
     {.name = "channel", .scalar = EV_U8, .offset = offsetof(editorial_pub_attention, channel), .count = 1,
      .bounded = true, .low = 1, .high = EDITORIAL_CHANNELS_MAX},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(editorial_pub_attention, reason), .count = 1,
-     .bounded = true, .low = EDITORIAL_ATTENTION_EVENT_CHANGED, .high = EDITORIAL_ATTENTION_EVENT_HIDDEN},
+     .bounded = true, .low = EDITORIAL_ATTENTION_EVENT_CHANGED, .high = EDITORIAL_ATTENTION_ADDRESS_CHANGED},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
      .offset = offsetof(editorial_pub_attention, reserved), .count = 2},
 };

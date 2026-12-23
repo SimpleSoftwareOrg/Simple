@@ -224,8 +224,8 @@ static void t_week_batch_query_post_held_counts_held_posts(ctest_t *test) {
     CHECK(test, week_batch_post_held(&query, &counts));
     week_batch_query_check_counts(test, &counts, &week_batch_query_counts_held);
     query = week_batch_query_make(scheduled->post_id);
-    CHECK(test, week_batch_post_held(&query, &counts));
-    week_batch_query_check_counts(test, &counts, &week_batch_query_counts_held);
+    CHECK(test, !week_batch_post_held(&query, &counts));
+    week_batch_query_check_counts(test, &counts, &week_batch_query_counts_zero);
 }
 
 static void t_week_batch_query_group_counts_refuses_null_query(ctest_t *test) {

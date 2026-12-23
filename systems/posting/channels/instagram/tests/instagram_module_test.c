@@ -235,7 +235,7 @@ static void ig_story_refusal_no_request(ctest_t *test, uint8_t images, uint32_t 
     view.story = 1u;
     if (images == 2u) view.image_count = 2u;
     bench_load_pc(&pc_state, &view);
-    pc_state.channel_story[view.channel - 1u] = 2u;
+    pc_state.places.channel_story[view.channel - 1u] = 2u;
     memset(&host, 0, sizeof host);
     host.content = &pc_state;
     CHECK(test, bench_host_run_handler(&host, &instagram_module, &head, &send_ev));

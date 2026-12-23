@@ -50,8 +50,8 @@ uint16_t posting_pub_pending_remote_len(const publications_pending *item, uint16
     return result;
 }
 
-void posting_pub_fill_chan_live(publications_pending *slot, posting_pub_slice tail, posting_pub_slice url,
-                                uint32_t total) {
+void posting_pub_fill_chan_live(publications_pending *slot, char *room, posting_pub_slice tail, posting_pub_slice url) {
+    uint32_t total = tail.len + url.len;
     uint16_t total_bytes = 0;
     uint16_t url_bytes = 0;
     memcpy(&total_bytes, &total, sizeof total_bytes);
@@ -59,8 +59,8 @@ void posting_pub_fill_chan_live(publications_pending *slot, posting_pub_slice ta
     slot->tail_len = total_bytes;
     slot->url_bytes = url_bytes;
     slot->confirmed = 1u;
-    if (tail.len > 0) memcpy(slot->tail, tail.bytes, tail.len);
-    if (url.len > 0) memcpy(slot->tail + tail.len, url.bytes, url.len);
+    if (tail.len > 0) memcpy(room, tail.bytes, tail.len);
+    if (url.len > 0) memcpy(room + tail.len, url.bytes, url.len);
 }
 
 core_str_t posting_pub_desk_slice(const char *ptr, uint16_t len, uint16_t max_len) {

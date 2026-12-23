@@ -88,10 +88,10 @@ static void t_names_follow_added_and_named(ctest_t *test) {
 
 static void t_an_older_fact_arriving_later_changes_nothing_newer(ctest_t *test) {
     CHECK(test, fresh());
-    roles_bench_at(5000);
+    roles_bench_source(20);
     CHECK_EQ_I64(test, roles_bench_named(3, "New Name"), EVTEST_OK);
     CHECK_EQ_I64(test, roles_bench_removed(4), EVTEST_OK);
-    roles_bench_at(2000);
+    roles_bench_source(10);
     CHECK_EQ_I64(test, roles_bench_added(3, "Old Name", "three@example.com"), EVTEST_OK);
     CHECK_EQ_I64(test, roles_bench_added(4, "Gone Example", "four@example.com"), EVTEST_OK);
     CHECK_EQ_I64(test, roles_bench_named(3, "Older Name"), EVTEST_OK);
@@ -102,21 +102,21 @@ static void t_an_older_fact_arriving_later_changes_nothing_newer(ctest_t *test) 
     CHECK_EQ_U64(test, roles_bench_book()->unapplied, 0);
 }
 
-static void t_time_zero_is_oldest_and_a_tie_goes_to_the_later_delivery(ctest_t *test) {
+static void t_a_lower_number_loses_and_a_tie_goes_to_the_later_delivery(ctest_t *test) {
     static const char *const first[] = {"first@example.com"};
     static const char *const second[] = {"second@example.com"};
     CHECK(test, fresh());
-    roles_bench_at(0);
+    roles_bench_source(0);
     CHECK_EQ_I64(test, roles_bench_added(7, "Import Example", "first@example.com"), EVTEST_OK);
     CHECK_EQ_I64(test, roles_bench_owners(1, first), EVTEST_OK);
     CHECK_EQ_I64(test, roles_bench_removed(7), EVTEST_OK);
     CHECK_EQ_I64(test, roles_bench_added(7, "Import Again", "second@example.com"), EVTEST_OK);
     CHECK_EQ_I64(test, roles_bench_owners(1, second), EVTEST_OK);
     CHECK_EQ_U64(test, roles_bench_caller(7, CALL_CALLER_PERSON).role, HOUSE_ROLE_OWNER);
-    roles_bench_at(1);
+    roles_bench_source(1);
     CHECK_EQ_I64(test, roles_bench_removed(7), EVTEST_OK);
     CHECK_EQ_I64(test, roles_bench_owners(1, second), EVTEST_OK);
-    roles_bench_at(0);
+    roles_bench_source(0);
     CHECK_EQ_I64(test, roles_bench_added(7, "Import Late", "second@example.com"), EVTEST_OK);
     CHECK_EQ_I64(test, roles_bench_owners(1, first), EVTEST_OK);
     CHECK_EQ_U64(test, roles_bench_caller(7, CALL_CALLER_PERSON).role, HOUSE_ROLE_NONE);
@@ -190,7 +190,7 @@ CTEST_SUITE("house_roles", {"an_email_names_one_active_person_or_nobody", t_an_e
             {"the_class_is_passed_on_for_the_access_decision", t_the_class_is_passed_on_for_the_access_decision},
             {"names_follow_added_and_named", t_names_follow_added_and_named},
             {"an_older_fact_arriving_later_changes_nothing_newer", t_an_older_fact_arriving_later_changes_nothing_newer},
-            {"time_zero_is_oldest_and_a_tie_goes_to_the_later_delivery", t_time_zero_is_oldest_and_a_tie_goes_to_the_later_delivery},
+            {"a_lower_number_loses_and_a_tie_goes_to_the_later_delivery", t_a_lower_number_loses_and_a_tie_goes_to_the_later_delivery},
             {"texts_longer_than_64_bytes_are_not_applied", t_texts_longer_than_64_bytes_are_not_applied},
             {"a_bad_owner_list_is_not_applied_and_a_new_one_replaces_the_old",
              t_a_bad_owner_list_is_not_applied_and_a_new_one_replaces_the_old})

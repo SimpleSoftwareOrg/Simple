@@ -5,9 +5,10 @@ c_library(
     srcs = ["src/posting_content_shape.c"],
     headers = ["posting_content_shape.h"],
     deps = [
-        "//lib/fmt/post:post",
+        "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [
+        "//lib/fmt/post:post",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],

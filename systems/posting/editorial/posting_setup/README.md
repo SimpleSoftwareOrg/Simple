@@ -5,9 +5,13 @@ Owner-only setup actions for the `editorial` subsystem of the `posting` system.
 ## Ownership and authorization
 
 - Reads `people.added`, `people.email_set`, `people.removed`, and `people.owners_seeded` from `systems/posting/foreign`.
+- Each part of a person and the owner list keep the fact with the highest source number (`ev_source_seq`); a tie goes to
+  the later delivery; time decides nothing.
 - Allows a call only when `caller == 1` (`CALL_CALLER_PERSON`), `person` is 1..128, active, and email matches `people.owners_seeded` case-insensitively.
 - Refuses unseeded owners, non-owners, removed people, desk callers, and service callers.
 - Fails closed. Writes one `editorial.setup_audited` (56 B) per handled call.
+- The answers of `channel_set`, `channel_desc_set`, `route_set`, `limits_set` (planning window) and the `zone` rule say how many drafts
+  `drafting` writes in the next seconds, counted with `drafting_look_ahead`; at 0 they say nothing.
 - Stores SHA-256 of sensitive or free-text values (`route_ids`, `image_base`, `term`) in `value_hash` instead of raw text.
 
 ## Tool indices and actions (family `posting`)
@@ -26,7 +30,9 @@ This module handles tool indices 9..18 directly after `posting_ask`'s 0..8, with
 - 17 `approvers_set` (`posting_approvers_set`): `{person: 1..u32max, enabled: bool}` (cap 64 active).
 - 18 `rule_set` (`posting_rule_set`): `kind` in `zone`, `cadence`, `quiet_date_add`, `quiet_date_remove`, `term_add`,
   `term_remove`, `slot_set`, `slot_remove`; `week_batch_add`, `week_batch_remove`, and `route_story` (`route_id`
-  0..64, `channel` 1..16, `story` boolean) are dispatched by `week_rule_setup` with the same owner gate.
+  0..64, `channel` 1..16, `story` boolean) are dispatched by `week_rule_setup` with the same owner gate; `route_form` and
+  `image_form` by `form_setup`. `setup_show` prints under each route the form of its drafts (`as before` without one) and, under
+  the channels, the picture prefixes.
 
 ## Credentials
 

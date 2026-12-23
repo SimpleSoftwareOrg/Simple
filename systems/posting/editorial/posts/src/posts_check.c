@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posts/src/posts_internal.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 
 static void fill_entry_content_ref(const posts_state *state, size_t slot, const core_str_t *urls,
                                    posts_content_ref *ref) {
@@ -64,5 +65,6 @@ bool posts_approval_intact(const posts_state *state, size_t slot) {
         memcmp(computed, entry->content_hash, EDITORIAL_HASH_BYTES) != 0) {
         return false;
     }
+    if (entry->hash_version == POSTS_HASH_V3) return posting_approval_covers_content(entry->approved_hash, computed);
     return memcmp(computed, entry->approved_hash, EDITORIAL_HASH_BYTES) == 0;
 }

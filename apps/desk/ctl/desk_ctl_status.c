@@ -227,6 +227,8 @@ static void desk_st_put_outcomes(const desk_ctl_state *ctl, core_buf_t *out) {
     desk_ctl_status_put_kv(out, "last_claim_outcome", desk_st_claim_outcome_name(ctl->obs.last_claim_outcome));
     desk_st_put_i64(out, "last_report_utc", ctl->obs.last_report_utc);
     desk_ctl_status_put_kv(out, "last_report_outcome", desk_st_report_outcome_name(ctl->obs.last_report_outcome));
+    desk_st_put_i64(out, "last_club_stop_utc", ctl->obs.last_club_stop_utc);
+    desk_ctl_status_put_kv(out, "last_club_stop", desk_st_club_stop_name(ctl->obs.last_club_stop));
     desk_ctl_status_put_u64(out, "settings_errors", ctl->settings_errors);
     desk_ctl_status_put_u64(out, "settings_error_line", ctl->settings_error_line);
     desk_ctl_status_put_kv(out, "settings_error_reason",

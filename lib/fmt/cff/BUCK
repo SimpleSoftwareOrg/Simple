@@ -1,0 +1,64 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "cff",
+    srcs = [
+        "src/cff_dict.c",
+        "src/cff_exec.c",
+        "src/cff_num.c",
+        "src/cff_open.c",
+        "src/cff_ops_flex.c",
+        "src/cff_ops_path.c",
+    ],
+    headers = [
+        "cff.h",
+        "src/cff_internal.h",
+    ],
+    deps = [],
+    exported_deps = [],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "cff_builder",
+    srcs = ["tests/cff_builder.c"],
+    headers = ["tests/cff_builder.h"],
+    deps = [],
+    exported_deps = [":cff"],
+)
+
+c_test(
+    name = "cff_shapes_test",
+    srcs = ["tests/cff_shapes_test.c"],
+    deps = [":cff_builder"],
+)
+
+c_test(
+    name = "cff_open_test",
+    srcs = ["tests/cff_open_test.c"],
+    deps = [":cff_builder"],
+)
+
+c_test(
+    name = "cff_limits_test",
+    srcs = ["tests/cff_limits_test.c"],
+    deps = [":cff_builder"],
+)
+
+c_test(
+    name = "cff_truncate_test",
+    srcs = ["tests/cff_truncate_test.c"],
+    deps = [":cff_builder"],
+)
+
+c_fuzz(
+    name = "cff_open_fuzz",
+    srcs = ["tests/cff_open_fuzz.c"],
+    deps = [":cff_builder"],
+)
+
+c_fuzz(
+    name = "cff_charstring_fuzz",
+    srcs = ["tests/cff_charstring_fuzz.c"],
+    deps = [":cff_builder"],
+)

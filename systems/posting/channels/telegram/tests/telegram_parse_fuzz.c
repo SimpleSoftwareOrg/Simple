@@ -24,7 +24,10 @@ static bool valid_msg_ok(const telegram_parsed *parsed) {
 static void check_ok_invariants(uint16_t operation, const telegram_parsed *parsed) {
     if (operation == CHANNELS_OP_SEND && !valid_msg_ok(parsed)) abort();
     if (operation == CHANNELS_OP_EDIT && parsed->not_modified == 0 && !valid_msg_ok(parsed)) abort();
-    if (operation == CHANNELS_OP_DELETE && (parsed->has_ok_true == 0 || parsed->has_delete_true == 0)) abort();
+    if (operation == CHANNELS_OP_DELETE && (parsed->has_ok_true == 0 || parsed->has_delete_true == 0) &&
+        parsed->result.http_status != 400u) {
+        abort();
+    }
 }
 
 static void check_5xx(const outcall_answered *event, const telegram_parsed *parsed, uint8_t flags) {

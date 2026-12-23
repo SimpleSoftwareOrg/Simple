@@ -36,6 +36,7 @@ c_library(
         "//lib/rt/evcat:evcat",
         "//lib/view/rows:rows",
         "//systems/venue/people/catalog:catalog",
+        "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [
         ":manual_ask",

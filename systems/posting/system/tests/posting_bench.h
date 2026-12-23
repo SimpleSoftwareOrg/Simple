@@ -77,7 +77,7 @@ const chan_watch_book *posting_bench_watch(const posting_bench *bench);
 const desk_jobs_state *posting_bench_desk(const posting_bench *bench);
 const manual_state *posting_bench_manual(const posting_bench *bench);
 const posting_alerts_state *posting_bench_alerts(const posting_bench *bench);
-const posting_view_state *posting_bench_view_messages(const posting_bench *bench);
+const posting_facts_state *posting_bench_view_messages(const posting_bench *bench);
 
 typedef struct posting_bench_call {
     int64_t due_utc;
@@ -92,7 +92,6 @@ typedef struct posting_bench_call {
 } posting_bench_call;
 
 void posting_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num);
-bool posting_bench_hash(const char *text, const char lang[EDITORIAL_LANG_BYTES], uint8_t out[EDITORIAL_HASH_BYTES]);
 evstep_rc posting_bench_draft(posting_bench *bench, const posting_bench_call *call);
 evstep_rc posting_bench_edit(posting_bench *bench, const posting_bench_call *call);
 evstep_rc posting_bench_approve(posting_bench *bench, const posting_bench_call *call);

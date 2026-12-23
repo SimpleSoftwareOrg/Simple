@@ -15,7 +15,11 @@ static const char *secrets_book_start(secrets_keys *keys) {
 static const char *secrets_book_parse(secrets_keys *keys) {
     const ports_kfs_t *dir = &keys->config.dir;
     size_t len = 0;
-    ports_kfs_err_t result = dir->ops->read_all(dir->ctx, keys->config.file, keys->file, sizeof keys->file, &len);
+    ports_kfs_err_t result;
+    if (dir->ops == NULL) {
+        return secrets_book_unreadable;
+    }
+    result = dir->ops->read_all(dir->ctx, keys->config.file, keys->file, sizeof keys->file, &len);
     if (result == PORTS_KFS_E_NOT_FOUND) {
         return secrets_book_start(keys);
     }
@@ -70,12 +74,33 @@ secrets_rc secrets_keys_open(secrets *store, const secrets_keys_config *config, 
     return SECRETS_E_FILE;
 }
 
+bool secrets_keys_shut(secrets *store, const keybook_rule *rules, size_t count) {
+    if (store == NULL) {
+        return false;
+    }
+    secrets_wipe(&store->keys, sizeof store->keys);
+    if (!keybook_rules_ok(rules, count)) {
+        return false;
+    }
+    store->keys.config.rules = rules;
+    store->keys.config.rule_count = count;
+    store->keys.state = SECRETS_BOOK_UNUSABLE;
+    return true;
+}
+
 static bool secrets_book_in_use(const secrets_keys *keys) {
     return keys->state == SECRETS_BOOK_READY || keys->state == SECRETS_BOOK_UNSURE;
 }
 
+static bool secrets_book_rules(const secrets_keys *keys, const keybook_rule *rule) {
+    if (keys->state == SECRETS_BOOK_UNUSABLE || rule->number == keys->blocked) {
+        return true;
+    }
+    return keybook_holds(&keys->book, core_str_from_cstr(rule->name));
+}
+
 core_str_t secrets_rule_value(const secrets *store, const keybook_rule *rule) {
-    if (rule->number == store->keys.blocked) {
+    if (!secrets_book_in_use(&store->keys) || rule->number == store->keys.blocked) {
         return secrets_none();
     }
     return keybook_value(&store->keys.book, core_str_from_cstr(rule->name));
@@ -83,10 +108,10 @@ core_str_t secrets_rule_value(const secrets *store, const keybook_rule *rule) {
 
 const keybook_rule *secrets_book_rule(const secrets *store, core_str_t name) {
     const secrets_keys *keys = &store->keys;
-    for (size_t index = 0; secrets_book_in_use(keys) && index < keys->config.rule_count; index++) {
+    for (size_t index = 0; keys->state != SECRETS_BOOK_CLOSED && index < keys->config.rule_count; index++) {
         const keybook_rule *rule = &keys->config.rules[index];
         if (core_str_eq(core_str_from_cstr(rule->name), name)) {
-            return keybook_holds(&keys->book, name) || rule->number == keys->blocked ? rule : NULL;
+            return secrets_book_rules(keys, rule) ? rule : NULL;
         }
     }
     return NULL;

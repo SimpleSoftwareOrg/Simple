@@ -106,6 +106,11 @@ bool test_fold_note(uint16_t kind, const void *body, uint32_t body_len, const ch
     return posts_fold(&test_state, &head, fold_buffer);
 }
 
+bool test_approval_hash(const uint8_t content[EDITORIAL_HASH_BYTES], uint8_t out[EDITORIAL_HASH_BYTES]) {
+    posting_approval_facts facts = {.content = content};
+    return posting_approval_hash(&facts, out);
+}
+
 posts_approve_req test_approve_req(uint32_t number, uint32_t revision, uint32_t person, uint16_t cut_mask) {
     posts_approve_req request;
     uint8_t post_id[EDITORIAL_ID_BYTES];
@@ -116,7 +121,7 @@ posts_approve_req test_approve_req(uint32_t number, uint32_t revision, uint32_t 
     request.fact.revision = revision;
     request.fact.person = person;
     entry = posts_find(&test_state, post_id);
-    if (entry != NULL) memcpy(request.fact.content_hash, entry->content_hash, EDITORIAL_HASH_BYTES);
+    if (entry != NULL) (void)test_approval_hash(entry->content_hash, request.fact.content_hash);
     request.cut_mask = cut_mask;
     request.actor = POSTS_ACTOR_PERSON;
     return request;

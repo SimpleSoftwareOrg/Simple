@@ -108,9 +108,8 @@ static void t_text_assembles_fields_per_language_and_omits_image_urls(ctest_t *t
 
 static void t_cut_marks_preserved_even_past_8192_bytes(ctest_t *test) {
     static drafting_event event;
-    static char out[EDITORIAL_TEXT_MAX];
-    char suffix[256];
-    uint16_t len;
+    static draft_form_room room;
+    static draft_form_draft draft;
     memset(&event, 0, sizeof event);
     event.has_content = 1u;
     event.has_images = 1u;
@@ -118,9 +117,9 @@ static void t_cut_marks_preserved_even_past_8192_bytes(ctest_t *test) {
     event.cut_fields = 5u;
     event.description_bg_bytes = 8192u;
     memset(event.description_bg, 'a', 8192u);
-    len = drafting_assemble_text(&event, "bg", out, suffix);
-    CHECK_EQ_U64(test, len, 8192);
-    CHECK(test, strstr(out, "Cut: djs, description_bg, images") != NULL);
+    CHECK_EQ_U64(test, drafting_build(&event, drafting_bench_aim(1, "bg"), &room, &draft), DRAFT_FORM_READY);
+    CHECK_EQ_U64(test, draft.text_bytes, 8192);
+    CHECK(test, strstr(room.text, "Cut: djs, description_bg, images") != NULL);
     CHECK_EQ_U64(test, drafting_event_cut_mask(&event), 261);
     CHECK_EQ_U64(test, drafting_cut_mask_for_lang(&event, "en"), 257);
 }
@@ -153,10 +152,10 @@ static void t_used_fields_follows_language_tickets_and_images(ctest_t *test) {
     event.dress_code_bg_bytes = 6u;
     event.has_tickets = 1u;
     event.tickets_count = 1u;
-    CHECK_EQ_U64(test, drafting_used_fields(&event, "en", 0), 131);
-    CHECK_EQ_U64(test, drafting_used_fields(&event, "en", 1), 387);
-    CHECK_EQ_U64(test, drafting_used_fields(&event, "bg", 0), 193);
-    CHECK_EQ_U64(test, drafting_used_fields(&event, "bg", 2), 449);
+    CHECK_EQ_U64(test, drafting_used_fields(&event, drafting_bench_aim(1, "en"), 0), 131);
+    CHECK_EQ_U64(test, drafting_used_fields(&event, drafting_bench_aim(1, "en"), 1), 387);
+    CHECK_EQ_U64(test, drafting_used_fields(&event, drafting_bench_aim(1, "bg"), 0), 193);
+    CHECK_EQ_U64(test, drafting_used_fields(&event, drafting_bench_aim(1, "bg"), 2), 449);
 }
 
 CTEST_SUITE("drafting_content",

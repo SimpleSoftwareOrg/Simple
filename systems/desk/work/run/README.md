@@ -81,7 +81,8 @@ Fixed rows and remaining seams:
   While waiting for read-back, `work.tick` counts against `readback_wait_ticks` (default 600, bounds 1..86400
   via `work.readback_wait_set`); expiry ends `WORK_RESULT_UNKNOWN` (3), `WORK_STOP_CAP_REACHED` (4),
   `WORK_NEXT_PERSON` (2) without submitting again.
-  `work.run_stop_wanted` stops an active matching run before its next step.
+  `work.run_stop_wanted` stops an active matching run before its next step. Reason 4 (the post may not go out) leaves
+  a run alone that has already started its submit step, so that the read-back can still find the link.
 - **Old stored logs:** `work.guest_click_wanted` (8223) and `guest.input_click_wanted` (4096) keep their
   indices, names, and layouts. `run_state` layout is unchanged, so a pre-fix log whose `move` step recorded
   `work.guest_click_wanted` folds to the same state as before without re-running handlers.

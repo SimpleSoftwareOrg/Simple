@@ -112,6 +112,12 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "sources_setup_order_test",
+    srcs = ["tests/sources_setup_order_test.c"],
+    deps = [":bench", "//lib/view/args:args"],
+)
+
 c_fuzz(
     name = "sources_setup_fuzz",
     srcs = ["tests/sources_setup_fuzz.c"],

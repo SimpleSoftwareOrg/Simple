@@ -179,6 +179,10 @@ const root_driver_spec *root_default_drivers(uint8_t *count) {
 }
 
 const root_driver_spec *root_active_drivers(const root_memory *memory, uint8_t *count) {
+    if (memory->keys.table_count > 0) {
+        *count = memory->keys.table_count;
+        return memory->keys.table;
+    }
     if (memory->driver_count > 0 && memory->drivers != NULL) {
         *count = memory->driver_count;
         return memory->drivers;

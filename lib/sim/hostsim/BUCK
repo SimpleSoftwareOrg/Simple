@@ -25,6 +25,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/base/ports:ports",
         "//lib/drv/root:root",
+        "//lib/drv/rootkeys:rootkeys",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evreplay:evreplay",
         "//lib/rt/rawfile:rawfile",
@@ -78,6 +79,23 @@ c_test(name = "hostsim_https_test", srcs = ["tests/hostsim_https_test.c"], deps 
 c_test(name = "hostsim_wire_test", srcs = ["tests/hostsim_wire_test.c"], deps = _DEPS)
 
 c_test(name = "hostsim_keys_test", srcs = ["tests/hostsim_keys_test.c"], deps = _DEPS)
+
+c_library(
+    name = "hostsim_vault_kit",
+    srcs = ["tests/vault.c"],
+    headers = ["tests/vault.h"],
+    deps = ["//lib/rt/evcat:evcat"],
+    exported_deps = [
+        ":hostsim_kit",
+        "//lib/drv/rootsetup:rootsetup",
+    ],
+)
+
+c_test(name = "hostsim_keypage_test", srcs = ["tests/hostsim_keypage_test.c"], deps = _DEPS + [":hostsim_vault_kit"])
+
+c_test(name = "hostsim_keylost_test", srcs = ["tests/hostsim_keylost_test.c"], deps = _DEPS + [":hostsim_vault_kit"])
+
+c_test(name = "hostsim_keylines_test", srcs = ["tests/hostsim_keylines_test.c"], deps = _DEPS + [":hostsim_vault_kit"])
 
 c_test(name = "hostsim_life_test", srcs = ["tests/hostsim_life_test.c"], deps = _DEPS)
 

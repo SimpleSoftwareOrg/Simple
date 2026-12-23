@@ -1,10 +1,10 @@
 #include <string.h>
 
-#include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/assist/desk_ask/tests/desk_ask_bench.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 static desk_ask_state desk_ask_bench_own_storage;
 static desk_jobs_state desk_ask_bench_jobs_storage;
@@ -240,25 +240,6 @@ evtest_rc desk_ask_bench_ask(desk_ask_bench *bench, const desk_ask_bench_call *c
     return desk_ask_bench_ask_raw(bench, &req, tail, now_utc);
 }
 
-static void desk_ask_bench_fill_hash(const char *text, uint8_t image_count, uint8_t out_hash[ASSIST_HASH_BYTES]) {
-    uint8_t text_digest[SHA256_BYTES];
-    uint8_t images_digest[SHA256_BYTES];
-    uint8_t joined[69];
-    uint16_t text_len = desk_ask_bench_u16(strlen(text));
-    char images[EDITORIAL_IMAGES_BYTES];
-    memset(images, 0, sizeof images);
-    if (image_count > 0) memcpy(images, "poster", 6u);
-    (void)sha256_of(text, text_len, text_digest);
-    (void)sha256_of(images, (size_t)image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest);
-    memcpy(joined, text_digest, SHA256_BYTES);
-    memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
-    joined[64] = image_count;
-    memcpy(joined + 65, &text_len, 2);
-    joined[67] = 'e';
-    joined[68] = 'n';
-    (void)sha256_of(joined, sizeof joined, out_hash);
-}
-
 static uint32_t desk_ask_bench_free_post(void) {
     for (uint32_t idx = 0; idx < POSTING_CONTENT_POSTS_CAP; idx++) {
         if (desk_ask_bench_content_storage.posts[idx].used == 0) return idx;
@@ -274,8 +255,7 @@ static uint32_t desk_ask_bench_free_pub(void) {
 }
 
 static void desk_ask_bench_fill_post(posting_content_post *post, const desk_ask_bench_job_spec *spec,
-                                     const uint8_t post_id[ASSIST_ID_BYTES],
-                                     const uint8_t approval_hash[ASSIST_HASH_BYTES]) {
+                                     const uint8_t post_id[ASSIST_ID_BYTES]) {
     uint16_t text_len = desk_ask_bench_u16(strlen(spec->text));
     uint8_t state = spec->approved != 0 ? EDITORIAL_POST_SCHEDULED_STATE : EDITORIAL_POST_DRAFT;
     *post = (posting_content_post){.revision = 1u, .text_bytes = text_len, .channel = spec->channel,
@@ -283,29 +263,44 @@ static void desk_ask_bench_fill_post(posting_content_post *post, const desk_ask_
                                    .has_approval = spec->approved, .used = 1u};
     memcpy(post->post_id, post_id, ASSIST_ID_BYTES);
     desk_ask_bench_id(post->event_id, 0x20u, spec->num);
-    memcpy(post->approved_hash, approval_hash, ASSIST_HASH_BYTES);
     if (spec->image_count > 0) memcpy(post->images, "poster", 6u);
     if (text_len > 0) memcpy(post->text, spec->text, text_len);
 }
 
-static bool desk_ask_bench_seed_content(const desk_ask_bench_job_spec *spec, const uint8_t post_id[ASSIST_ID_BYTES],
-                                        const uint8_t pub_id[ASSIST_ID_BYTES],
-                                        const uint8_t approval_hash[ASSIST_HASH_BYTES]) {
-    uint32_t post_slot = desk_ask_bench_free_post();
-    uint32_t pub_slot = desk_ask_bench_free_pub();
-    posting_content_pub *pub;
-    if (post_slot == POSTING_CONTENT_POSTS_CAP || pub_slot == POSTING_CONTENT_PUBS_CAP) return false;
-    desk_ask_bench_fill_post(&desk_ask_bench_content_storage.posts[post_slot], spec, post_id, approval_hash);
-    pub = &desk_ask_bench_content_storage.pubs[pub_slot];
+static void desk_ask_bench_open_channel(uint8_t channel) {
+    posting_content_channel *slot;
+    if (channel < 1u || channel > POSTING_CONTENT_CHANNELS_CAP) return;
+    slot = &desk_ask_bench_content_storage.channels[channel - 1u];
+    slot->has_set = 1u;
+    slot->mode = EDITORIAL_MODE_DESK;
+    slot->enabled = 1u;
+}
+
+static void desk_ask_bench_fill_pub(posting_content_pub *pub, const desk_ask_bench_job_spec *spec) {
     memset(pub, 0, sizeof *pub);
-    memcpy(pub->pub_id, pub_id, ASSIST_ID_BYTES);
-    memcpy(pub->post_id, post_id, ASSIST_ID_BYTES);
     pub->due_utc = spec->due_utc;
     pub->revision = 1u;
     pub->channel = spec->channel;
     pub->mode = EDITORIAL_MODE_DESK;
     pub->state = EDITORIAL_PUB_DUE_STATE;
     pub->used = 1u;
+}
+
+static bool desk_ask_bench_seed_content(const desk_ask_bench_job_spec *spec, const uint8_t post_id[ASSIST_ID_BYTES],
+                                        const uint8_t pub_id[ASSIST_ID_BYTES],
+                                        uint8_t approval_hash[ASSIST_HASH_BYTES]) {
+    uint32_t post_slot = desk_ask_bench_free_post();
+    uint32_t pub_slot = desk_ask_bench_free_pub();
+    posting_content_pub *pub;
+    if (post_slot == POSTING_CONTENT_POSTS_CAP || pub_slot == POSTING_CONTENT_PUBS_CAP) return false;
+    desk_ask_bench_fill_post(&desk_ask_bench_content_storage.posts[post_slot], spec, post_id);
+    if (!posting_content_kit_approve_held(&desk_ask_bench_content_storage, post_id)) return false;
+    memcpy(approval_hash, desk_ask_bench_content_storage.posts[post_slot].approved_hash, ASSIST_HASH_BYTES);
+    pub = &desk_ask_bench_content_storage.pubs[pub_slot];
+    desk_ask_bench_fill_pub(pub, spec);
+    memcpy(pub->pub_id, pub_id, ASSIST_ID_BYTES);
+    memcpy(pub->post_id, post_id, ASSIST_ID_BYTES);
+    desk_ask_bench_open_channel(spec->channel);
     return true;
 }
 
@@ -332,7 +327,6 @@ bool desk_ask_bench_seed_job(const desk_ask_bench_job_spec *spec, uint8_t out_jo
     desk_ask_bench_id(post_id, 0x10u, spec->num);
     if (!desk_jobs_pub_key(post_id, 1u, spec->channel, out_pub_id)) return false;
     if (!desk_jobs_job_key(out_pub_id, out_job_id)) return false;
-    desk_ask_bench_fill_hash(spec->text, spec->image_count, approval_hash);
     if (!desk_ask_bench_seed_content(spec, post_id, out_pub_id, approval_hash)) return false;
     desk_ask_bench_fill_opened(&opened, spec, out_job_id, out_pub_id);
     memcpy(opened.approval_hash, approval_hash, ASSIST_HASH_BYTES);

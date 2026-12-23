@@ -35,9 +35,6 @@ void viber_request_limits_of(const editorial_channel_desc *desc, viber_limits *o
     apply_text_limits(desc, out_limits);
     if (desc->image_max_bytes > 0) out_limits->image_max_bytes = desc->image_max_bytes;
     if (desc->media_formats != 0) out_limits->media_formats = desc->media_formats;
-    if ((desc->flags & EDITORIAL_CHAN_IMAGE_UNLIMITED) == 0 && desc->image_max > 0) {
-        out_limits->image_max = desc->image_max;
-    }
 }
 
 bool viber_request_count_chars(core_str_t text, uint32_t *out_chars) {

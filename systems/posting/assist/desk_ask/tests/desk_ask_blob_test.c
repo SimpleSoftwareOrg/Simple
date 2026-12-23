@@ -171,9 +171,9 @@ static void t_desk_ask_blob_returns_full_field_object_and_stale_refuses(ctest_t 
     desk_ask_bench_job_spec spec = {.num = 1u, .channel = 7u, .approved = 1u, .due_utc = 1800000050,
                                     .text = "Approved body", .playbook_byte = 0xAAu};
     CHECK(test, desk_ask_bench_open(&blob_bench));
+    desk_ask_blob_seed_event();
     CHECK_EQ_I64(test, desk_ask_bench_set_caller(&blob_bench, DESK_ASK_BENCH_WORKER, 1u), EVTEST_OK);
     CHECK(test, desk_ask_bench_seed_job(&spec, job_id, pub_id));
-    desk_ask_blob_seed_event();
     CHECK(test, sha256_of(expected, sizeof expected - 1u, hash));
     desk_ask_bench_hex(job_id, ASSIST_ID_BYTES, job_hex);
     desk_ask_bench_hex(hash, ASSIST_HASH_BYTES, hash_hex);

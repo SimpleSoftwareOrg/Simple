@@ -66,39 +66,39 @@ static void desk_setup_audit_folds_bad_shape(ctest_t *test, uint16_t kind, uint3
     CHECK(test, desk_setup_audit_folds_unapplied_bumped());
 }
 
-static bool desk_setup_audit_folds_apply_added(uint32_t person, const char *email, int64_t time_us) {
+static bool desk_setup_audit_folds_apply_added(uint32_t person, const char *email, uint64_t source_seq) {
     people_added item = {.person = person, .name_bytes = 1u, .email_bytes = 0u};
     size_t email_len = strlen(email);
     ev_head head;
     if (!desk_setup_audit_folds_u16(email_len, &item.email_bytes)) return false;
     head = (ev_head){.kind = POSTING_FOREIGN_PEOPLE_ADDED, .len = 9u + item.email_bytes,
-                     .time_us = time_us};
+                     .cause = source_seq};
     memcpy(desk_setup_audit_folds_payload, &item, sizeof item);
     desk_setup_audit_folds_payload[8] = 0x6Eu;
     memcpy(desk_setup_audit_folds_payload + 9u, email, email_len);
     return desk_setup_fold(&desk_setup_audit_folds_state, &head, desk_setup_audit_folds_payload);
 }
 
-static bool desk_setup_audit_folds_apply_email(uint32_t person, const char *email, int64_t time_us) {
+static bool desk_setup_audit_folds_apply_email(uint32_t person, const char *email, uint64_t source_seq) {
     people_email_set item = {.person = person, .email_bytes = 0u};
     size_t email_len = strlen(email);
     ev_head head;
     if (!desk_setup_audit_folds_u16(email_len, &item.email_bytes)) return false;
     head = (ev_head){.kind = POSTING_FOREIGN_PEOPLE_EMAIL_SET, .len = 8u + item.email_bytes,
-                     .time_us = time_us};
+                     .cause = source_seq};
     memcpy(desk_setup_audit_folds_payload, &item, sizeof item);
     memcpy(desk_setup_audit_folds_payload + 8u, email, email_len);
     return desk_setup_fold(&desk_setup_audit_folds_state, &head, desk_setup_audit_folds_payload);
 }
 
-static bool desk_setup_audit_folds_apply_seeded(const char *email, int64_t time_us) {
+static bool desk_setup_audit_folds_apply_seeded(const char *email, uint64_t source_seq) {
     people_owners_seeded item = {.count = 1u, .email_1_bytes = 0u};
     size_t email_len = strlen(email);
     ev_head head;
     if (email_len > UINT8_MAX) return false;
     memcpy(&item.email_1_bytes, &email_len, sizeof item.email_1_bytes);
     head = (ev_head){.kind = POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, .len = 8u + item.email_1_bytes,
-                     .time_us = time_us};
+                     .cause = source_seq};
     memcpy(desk_setup_audit_folds_payload, &item, sizeof item);
     memcpy(desk_setup_audit_folds_payload + 8u, email, email_len);
     return desk_setup_fold(&desk_setup_audit_folds_state, &head, desk_setup_audit_folds_payload);
@@ -221,7 +221,7 @@ static void t_desk_setup_audit_folds_email_stale_dropped(ctest_t *test) {
 
 static void t_desk_setup_audit_folds_removed_stale_dropped(ctest_t *test) {
     people_removed item = {.person = 1u};
-    ev_head head = {.kind = POSTING_FOREIGN_PEOPLE_REMOVED, .len = 8u, .time_us = 100};
+    ev_head head = {.kind = POSTING_FOREIGN_PEOPLE_REMOVED, .len = 8u, .cause = 100u};
     desk_setup_audit_folds_reset();
     CHECK(test, desk_setup_audit_folds_apply_added(1u, "abc", 200));
     desk_setup_audit_folds_save();

@@ -36,6 +36,7 @@ static gbp_req_reason check_op(uint16_t want, const gbp_request_call *call, cons
 static gbp_req_reason fill_post_body(gbp_request_work *work, const gbp_post_input *input) {
     gbp_req_reason reason = gbp_req_check_times(input, &work->start_local, &work->end_local); if (reason != GBP_REQ_OK) return reason;
     if (!core_buf_init(&work->text, work->text_room, sizeof work->text_room)) return GBP_REQ_TOO_LARGE;
+    work->has_cta = input->cta_url.len > 0 ? 1u : 0u;
     return gbp_req_write_post_json(input, &work->start_local, &work->end_local, &work->text);
 }
 

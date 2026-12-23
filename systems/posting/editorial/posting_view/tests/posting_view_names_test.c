@@ -270,6 +270,24 @@ static void t_alert_rows_name_the_channel_without_a_second_key(ctest_t *test) {
     CHECK(test, names_has(" channel=Test channel date=2027-01-15 20:00Z title=Winter night\n"));
 }
 
+static void t_alert_row_of_a_post_online_prints_its_address(ctest_t *test) {
+    editorial_posting_answered answer = names_answer(POSTING_TOOL_ALERTS);
+    posting_view_bench_pub_spec online = {.num = 1u, .channel = 1u, .state = EDITORIAL_PUB_LIVE_STATE,
+                                          .url = "https://desk.example/p/1"};
+    names_open(test);
+    (void)names_post(1u, EDITORIAL_POST_WITHDRAWN_STATE, NAMES_WINTER_UTC);
+    (void)names_event(1u, "Winter night", NAMES_WINTER_UTC);
+    names_alert(1u, POSTING_ALERT_PUB_ATTENTION, 1u);
+    names_render(test, &answer);
+    CHECK(test, !names_has(" address="));
+    posting_view_bench_seed_pub(&online);
+    names_render(test, &answer);
+    CHECK(test, names_has(" address=https://desk.example/p/1 channel_name=Test channel "));
+    names_alert(1u, POSTING_ALERT_DESK_STOPPED, 0u);
+    names_render(test, &answer);
+    CHECK(test, !names_has(" address="));
+}
+
 static void names_image_row(posting_content_event *event, uint16_t order, const char *variant, const char *url) {
     calendar_image_row *row = &event->images[event->images_count];
     row->order = order;
@@ -346,5 +364,6 @@ CTEST_SUITE("posting_view_names",
             {"long_waiting_rows_that_do_not_fit_say_more", t_long_waiting_rows_that_do_not_fit_say_more},
             {"long_alert_rows_that_do_not_fit_say_more", t_long_alert_rows_that_do_not_fit_say_more},
             {"alert_rows_name_the_channel_without_a_second_key", t_alert_rows_name_the_channel_without_a_second_key},
+            {"alert_row_of_a_post_online_prints_its_address", t_alert_row_of_a_post_online_prints_its_address},
             {"show_prints_each_picture_as_posting_content_resolves_it",
              t_show_prints_each_picture_as_posting_content_resolves_it})

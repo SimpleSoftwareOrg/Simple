@@ -195,6 +195,12 @@ static bool check_plan(const channels_call_arg *arg, instagram_refuse_reason *re
     return false;
 }
 
+static bool publish_plan(const posting_content_view *content, const channels_call_arg *arg, instagram_refuse_reason *reason) {
+    if (content != NULL && content_matches_arg(content, arg)) return valid_ref_plan(arg, reason);
+    *reason = INSTAGRAM_REFUSE_BAD_CONTENT;
+    return false;
+}
+
 bool instagram_req_plan_valid(const posting_content_view *content, const instagram_carousel_table *carousel,
                               const outcall_go *event, instagram_refuse_reason *reason) {
     channels_call_arg arg;
@@ -211,7 +217,7 @@ bool instagram_req_plan_valid(const posting_content_view *content, const instagr
         if (!valid) *reason = plan.reason;
         return valid;
     }
-    if (event->operation == CHANNELS_OP_PUBLISH_STEP) return valid_ref_plan(&arg, reason);
+    if (event->operation == CHANNELS_OP_PUBLISH_STEP) return publish_plan(content, &arg, reason);
     if (event->operation == CHANNELS_OP_CHECK) return check_plan(&arg, reason);
     *reason = INSTAGRAM_REFUSE_UNSUPPORTED_OP;
     return false;

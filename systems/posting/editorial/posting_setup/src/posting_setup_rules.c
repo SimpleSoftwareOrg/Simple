@@ -54,6 +54,7 @@ static void posting_setup_rule_zone(posting_setup_run *run) {
     args_keys keys = {.names = RULE_ZONE_KEYS, .count = 7u};
     editorial_rule_zone_set item = {0};
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated timezone rule.\n"};
+    posting_zone_setting zone;
     run->setting = POSTING_SETUP_SET_ZONE;
     (void)args_known(run->reader, &keys);
     if (!posting_setup_read_zone(run->reader, &item)) {
@@ -62,7 +63,8 @@ static void posting_setup_rule_zone(posting_setup_run *run) {
         return;
     }
     if (!posting_setup_emit_rule_zone_set(run->out, &item)) return;
-    posting_setup_finish(run, &spec);
+    memcpy(&zone, &item, sizeof zone);
+    posting_setup_finish_ahead(run, &spec, (drafting_outlook){.zone = &zone});
 }
 
 static bool posting_setup_opt_cadence(args_reader *reader, editorial_rule_cadence_set *item) {
@@ -270,7 +272,9 @@ void posting_setup_do_rule(posting_setup_run *run) {
     }
     if (core_str_eq(kind, core_str_from_cstr("week_batch_add")) ||
         core_str_eq(kind, core_str_from_cstr("week_batch_remove")) ||
-        core_str_eq(kind, core_str_from_cstr("route_story"))) {
+        core_str_eq(kind, core_str_from_cstr("route_story")) ||
+        core_str_eq(kind, core_str_from_cstr("route_form")) ||
+        core_str_eq(kind, core_str_from_cstr("image_form"))) {
         return;
     }
     if (posting_setup_dispatch_rule_a(run, kind) || posting_setup_dispatch_rule_b(run, kind)) return;

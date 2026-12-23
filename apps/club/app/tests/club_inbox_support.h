@@ -23,6 +23,7 @@
 #include "systems/outside/d1/catalog/d1_catalog.h"
 #include "systems/outside/icash/catalog/icash_catalog.h"
 #include "systems/outside/viva/catalog/viva_catalog.h"
+#include "systems/posting/system/posting_system.h"
 
 enum {
     CLUB_INBOX_TEST_TEXT_BYTES = 2048,
@@ -85,7 +86,7 @@ typedef struct club_inbox_test_seven {
     declare_action actions[FRONT_ACTIONS];
     ev_system posting;
     ev_subsystem posting_parts[3];
-    ev_instance posting_instances[16];
+    ev_instance posting_instances[POSTING_EDITORIAL_INSTANCES];
     ev_module nofold_view;
     ev_selector nofold_selector;
 } club_inbox_test_seven;

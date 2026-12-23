@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/rt/evcontract/evsource.h"
 #include "systems/house/shared/house_roles/src/house_roles_glue.h"
 
 static void unapplied(house_roles_book *state) {
@@ -20,10 +21,10 @@ static bool text_fits(ev_bytes tail, uint32_t first, uint32_t second) {
     return tail.len == first + second;
 }
 
-static bool newest(house_roles_person *record, uint8_t part, int64_t *kept_us, int64_t time_us) {
-    if ((record->held & part) != 0u && time_us < *kept_us) return false;
+static bool newest(house_roles_person *record, uint8_t part, uint64_t *kept_seq, uint64_t seq) {
+    if ((record->held & part) != 0u && seq < *kept_seq) return false;
     record->held |= part;
-    *kept_us = time_us;
+    *kept_seq = seq;
     return true;
 }
 
@@ -33,16 +34,16 @@ static void store(char *field, uint8_t *length, const unsigned char *bytes, uint
     *length = count & UINT8_MAX;
 }
 
-static void set_name(house_roles_person *record, int64_t time_us, const unsigned char *bytes, uint32_t count) {
-    if (newest(record, HOUSE_ROLES_HAS_NAME, &record->name_us, time_us)) store(record->name, &record->name_bytes, bytes, count);
+static void set_name(house_roles_person *record, uint64_t seq, const unsigned char *bytes, uint32_t count) {
+    if (newest(record, HOUSE_ROLES_HAS_NAME, &record->name_seq, seq)) store(record->name, &record->name_bytes, bytes, count);
 }
 
-static void set_email(house_roles_person *record, int64_t time_us, const unsigned char *bytes, uint32_t count) {
-    if (newest(record, HOUSE_ROLES_HAS_EMAIL, &record->email_us, time_us)) store(record->email, &record->email_bytes, bytes, count);
+static void set_email(house_roles_person *record, uint64_t seq, const unsigned char *bytes, uint32_t count) {
+    if (newest(record, HOUSE_ROLES_HAS_EMAIL, &record->email_seq, seq)) store(record->email, &record->email_bytes, bytes, count);
 }
 
-static void set_active(house_roles_person *record, int64_t time_us, uint8_t active) {
-    if (newest(record, HOUSE_ROLES_HAS_ACTIVE, &record->active_us, time_us)) record->active = active;
+static void set_active(house_roles_person *record, uint64_t seq, uint8_t active) {
+    if (newest(record, HOUSE_ROLES_HAS_ACTIVE, &record->active_seq, seq)) record->active = active;
 }
 
 void house_roles_book_on_added(house_roles_book *state, const ev_head *head, const people_added *event, ev_bytes tail) {
@@ -52,9 +53,9 @@ void house_roles_book_on_added(house_roles_book *state, const ev_head *head, con
         return;
     }
     record = slot(state, event->person);
-    set_active(record, head->time_us, 1);
-    set_name(record, head->time_us, tail.bytes, event->name_bytes);
-    set_email(record, head->time_us, tail.bytes + event->name_bytes, event->email_bytes);
+    set_active(record, ev_source_seq(head), 1);
+    set_name(record, ev_source_seq(head), tail.bytes, event->name_bytes);
+    set_email(record, ev_source_seq(head), tail.bytes + event->name_bytes, event->email_bytes);
 }
 
 void house_roles_book_on_named(house_roles_book *state, const ev_head *head, const people_named *event, ev_bytes tail) {
@@ -62,7 +63,7 @@ void house_roles_book_on_named(house_roles_book *state, const ev_head *head, con
         unapplied(state);
         return;
     }
-    set_name(slot(state, event->person), head->time_us, tail.bytes, event->name_bytes);
+    set_name(slot(state, event->person), ev_source_seq(head), tail.bytes, event->name_bytes);
 }
 
 void house_roles_book_on_email_set(house_roles_book *state, const ev_head *head, const people_email_set *event, ev_bytes tail) {
@@ -70,7 +71,7 @@ void house_roles_book_on_email_set(house_roles_book *state, const ev_head *head,
         unapplied(state);
         return;
     }
-    set_email(slot(state, event->person), head->time_us, tail.bytes, event->email_bytes);
+    set_email(slot(state, event->person), ev_source_seq(head), tail.bytes, event->email_bytes);
 }
 
 void house_roles_book_on_removed(house_roles_book *state, const ev_head *head, const people_removed *event) {
@@ -79,5 +80,5 @@ void house_roles_book_on_removed(house_roles_book *state, const ev_head *head, c
         unapplied(state);
         return;
     }
-    set_active(record, head->time_us, 0);
+    set_active(record, ev_source_seq(head), 0);
 }

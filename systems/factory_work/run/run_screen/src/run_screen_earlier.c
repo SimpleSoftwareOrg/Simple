@@ -24,6 +24,37 @@ uint32_t run_screen_earlier(const run_screen_sight *sight) {
     return others < RUN_SCREEN_EARLIER_MAX ? others : RUN_SCREEN_EARLIER_MAX;
 }
 
+typedef struct run_screen_picks {
+    const run_ledger_row *rows[RUN_SCREEN_EARLIER_MAX];
+    uint32_t count;
+    uint32_t left;
+} run_screen_picks;
+
+static void keep(run_screen_picks *picks, const run_ledger_row *row, bool ready) {
+    if (picks->count == RUN_SCREEN_EARLIER_MAX) {
+        if (ready) picks->left++;
+        return;
+    }
+    picks->rows[picks->count] = row;
+    picks->count++;
+}
+
+static void pick(run_screen_picks *picks, const run_ledger_book *ledger, bool ready) {
+    for (uint32_t place = ledger->used - 1u; place > 0u; place--) {
+        const run_ledger_row *row = &ledger->rows[place - 1u];
+        if (run_ledger_can(row, RUN_VERB_PUBLISH) != ready) continue;
+        keep(picks, row, ready);
+    }
+}
+
+static run_screen_picks picks_of(const run_screen_sight *sight) {
+    run_screen_picks picks = {.count = 0};
+    if (run_screen_earlier(sight) == 0u) return picks;
+    pick(&picks, sight->ledger, true);
+    pick(&picks, sight->ledger, false);
+    return picks;
+}
+
 static bool makes_sense(const run_screen_sight *sight, const run_ledger_row *row, uint8_t verb) {
     if (verb == RUN_VERB_RETRY && run_screen_active(sight)) return false;
     return run_ledger_can(row, verb);
@@ -55,11 +86,18 @@ static void put_row(json_writer_t *writer, const run_screen_sight *sight, const 
     json_w_end_object(writer);
 }
 
+static void put_left(json_writer_t *writer, uint32_t left, core_buf_t *words) {
+    core_buf_truncate(words, 0);
+    run_words_count(words, "", left, " more can be published. Publish or discard one of these to see the next.");
+    json_w_begin_object(writer);
+    run_screen_put_member(writer, "t", core_buf_str(words));
+    json_w_end_object(writer);
+}
+
 void run_screen_put_earlier(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words) {
-    uint32_t shown = run_screen_earlier(sight);
+    run_screen_picks picks = picks_of(sight);
     json_w_begin_array(writer);
-    for (uint32_t index = 0; index < shown; index++) {
-        put_row(writer, sight, &sight->ledger->rows[sight->ledger->used - 2u - index], words);
-    }
+    for (uint32_t index = 0; index < picks.count; index++) put_row(writer, sight, picks.rows[index], words);
+    if (picks.left > 0u) put_left(writer, picks.left, words);
     json_w_end_array(writer);
 }

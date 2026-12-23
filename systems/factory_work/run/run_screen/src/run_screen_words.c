@@ -18,6 +18,10 @@ static const char *const run_screen_endings[RUN_ENDING_KINDS] = {
     "The agent failed", "Ended without changes", "The patch was refused",
 };
 
+static const char *const run_screen_unfinished[RUN_ENDING_KINDS] = {
+    "", "factory was restarted", "agent was stopped", "agent crashed", "agent ran out of time", "agent ran out of quota", "agent failed", "", "",
+};
+
 static const char run_screen_again[] = " Retry starts the issue again, Discard removes the files of this run.";
 
 static const char *const run_screen_stages[] = {"the run", "writing the brief", "cloning", "the run", "collecting the result",
@@ -38,7 +42,7 @@ static const char *const run_screen_whys[] = {
     "The agent has ended: its patch is being collected and checked.",
     "",
     "Wait: the pull request is being made.",
-    "This run has its pull request. Discard removes its local files only; the pull request stays.",
+    "This run has its pull request. Discard removes its local files only; the pull request and its branch stay.",
     "",
     "Wait: the files of the run are being removed.",
     "The files of the run are gone: only Retry is left.",
@@ -83,8 +87,16 @@ static const char *phase_words(const run_screen_sight *sight, const run_ledger_r
     return run_screen_stopping(sight) ? "Stopping" : run_screen_phases[row->phase];
 }
 
+static void put_unfinished(core_buf_t *into, const run_ledger_row *row, const char *joint) {
+    uint8_t kind = run_ledger_unfinished(row);
+    if (kind == RUN_ENDING_NONE) return;
+    run_words_put(into, joint);
+    run_words_put(into, run_screen_unfinished[kind]);
+}
+
 void run_screen_put_state(core_buf_t *into, const run_ledger_row *row) {
     run_words_put(into, phase_words(NULL, row));
+    put_unfinished(into, row, ", ");
 }
 
 void run_screen_say_run(core_buf_t *into, const run_screen_sight *sight) {
@@ -96,6 +108,7 @@ void run_screen_say_phase(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     if (row == NULL) return;
     run_words_put(into, phase_words(sight, row));
+    put_unfinished(into, row, ", but the ");
 }
 
 void run_screen_say_time(core_buf_t *into, const run_screen_sight *sight) {
@@ -317,7 +330,7 @@ static void put_short(core_buf_t *into, const run_ledger_row *row) {
 
 void run_screen_say_earlier(core_buf_t *into, const run_ledger_row *row) {
     run_words_count(into, "#", row->issue, ", ");
-    run_words_put(into, phase_words(NULL, row));
+    run_screen_put_state(into, row);
     put_short(into, row);
     if (row->pull != 0u) {
         run_words_count(into, ", pull request #", row->pull, "");

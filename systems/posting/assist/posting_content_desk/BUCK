@@ -1,0 +1,13 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "posting_content_desk",
+    srcs = ["src/posting_content_desk.c"],
+    headers = ["posting_content_desk.h"],
+    deps = ["//systems/posting/shared/posting_zone:posting_zone"],
+    exported_deps = [
+        "//lib/fmt/post:post",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+    visibility = ["PUBLIC"],
+)

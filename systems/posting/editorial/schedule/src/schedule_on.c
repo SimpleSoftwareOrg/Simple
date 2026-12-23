@@ -29,17 +29,9 @@ static void fill_schedule_req(schedule_req *request, const editorial_schedule_wa
     request->actor = event->actor;
 }
 
-static void maybe_wake_after_schedule(ev_out *out, const schedule_state *state, const schedule_wake *wake) {
-    if (wake->active == 0) return;
-    if (wake->after_s > 0) {
-        clockwake_need need = {.seconds = wake->after_s, .data_time = true};
-        (void)clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, need, state->wake_s);
-        return;
-    }
-    if (state->has_tick == 0) {
-        clockwake_need need = {.seconds = 1u, .data_time = false};
-        (void)clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, need, state->wake_s);
-    }
+static void wake_after_schedule(ev_out *out, const schedule_state *state) {
+    clockwake_need need = {.seconds = 1u, .data_time = false};
+    (void)clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, need, state->wake_s);
 }
 
 void schedule_state_on_clock_tick(void *state, const ev_head *head, const clock_tick *event) {
@@ -68,7 +60,7 @@ void schedule_on_schedule_checked(const ev_view *view, const ev_head *head, cons
         return;
     }
     (void)schedule_emit_post_scheduled(out, &result.scheduled);
-    maybe_wake_after_schedule(out, state, &result.wake);
+    wake_after_schedule(out, state);
 }
 
 static void emit_missed_item(ev_out *out, const schedule_missed_item *item) {
@@ -79,6 +71,16 @@ static void emit_missed_item(ev_out *out, const schedule_missed_item *item) {
     missed.revision = item->revision;
     missed.channel = item->channel;
     (void)schedule_emit_post_missed(out, &missed);
+}
+
+void schedule_on_pub_failed(const ev_view *view, const ev_head *head, const editorial_pub_failed *event, ev_out *out) {
+    const schedule_entry *entry;
+    schedule_missed_item item;
+    if (!ev_time_known(head)) return;
+    entry = schedule_find_refused_late(schedule_read_schedule(view), event, schedule_time_us_to_utc(head->time_us));
+    if (entry == NULL) return;
+    schedule_fill_missed(entry, &item);
+    emit_missed_item(out, &item);
 }
 
 static void maybe_wake_after_tick(ev_out *out, const schedule_tick_result *result, const clock_tick *event) {
@@ -92,22 +94,14 @@ static void maybe_wake_after_tick(ev_out *out, const schedule_tick_result *resul
     (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
 }
 
-static bool due_post_held(const ev_view *view, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    week_batch_query query = {.posts = schedule_read_posts(view), .rules = schedule_read_rules(view),
-                              .batch = schedule_read_week_batch(view), .post_id = post_id};
-    return week_batch_post_held(&query, NULL);
-}
-
-static void emit_unheld_due(const ev_view *view, ev_out *out, const schedule_tick_result *room) {
+static void emit_due(ev_out *out, const schedule_tick_result *room) {
     for (uint32_t index = 0; index < room->due_count && index < SCHEDULE_DUE_BATCH_MAX; index++) {
-        if (due_post_held(view, room->due[index].post_id)) continue;
         (void)schedule_emit_pub_due(out, &room->due[index]);
     }
 }
 
-static void emit_unheld_missed(const ev_view *view, ev_out *out, const schedule_tick_result *room) {
+static void emit_missed(ev_out *out, const schedule_tick_result *room) {
     for (uint32_t index = 0; index < room->missed_count && index < SCHEDULE_DUE_BATCH_MAX; index++) {
-        if (due_post_held(view, room->missed[index].post_id)) continue;
         emit_missed_item(out, &room->missed[index]);
     }
 }
@@ -117,7 +111,7 @@ void schedule_on_clock_tick(const ev_view *view, const ev_head *head, const cloc
     schedule_tick_result *room = get_scratch(out);
     if (state == NULL || room == NULL) return;
     if (!schedule_on_tick(state, head, event, room)) return;
-    emit_unheld_due(view, out, room);
-    emit_unheld_missed(view, out, room);
+    emit_due(out, room);
+    emit_missed(out, room);
     maybe_wake_after_tick(out, room, event);
 }

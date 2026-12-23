@@ -4,9 +4,11 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <sys/stat.h>
 
 #include "lib/drv/root/src/root_internal.h"
 #include "lib/io/httpsx/httpsx.h"
+#include "lib/io/posix_fs/posix_fs.h"
 #include "lib/io/posix_net/posix_net.h"
 
 typedef struct root_flock {
@@ -22,6 +24,16 @@ typedef struct root_httpsx {
     char incoming[HTTPSX_IN_BYTES];
 } root_httpsx;
 
+typedef struct root_keydir {
+    posix_fs_t files;
+    posix_fs_sys_t sys;
+    char book[ROOT_PATH_BYTES];
+} root_keydir;
+
+bool root_keydir_private(const struct stat *found, uint32_t user);
+bool root_keybook_private(posix_fs_lstat_rc looked, const posix_fs_lstat_info *found, uint32_t user);
+bool root_keydir_open(root_keydir *keydir, const posix_fs_sys_t *sys, const char *path);
+int64_t root_mkdir_refused(void *context, const char *path, uint32_t mode);
 ports_lock_t root_flock_port(root_flock *lock);
 bool root_httpsx_init(root_httpsx *transport, const pnet_sys_t *net, ports_clock_t clock, ports_wall_t wall);
 root_exchanger root_httpsx_transport(root_httpsx *transport);

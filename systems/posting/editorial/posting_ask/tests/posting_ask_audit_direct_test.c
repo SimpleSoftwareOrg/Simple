@@ -160,15 +160,18 @@ static void posting_ask_audit_direct_reads(ev_view_read *reads) {
     reads[2] = (ev_view_read){.state = posting_ask_bench_pubs(), .bytes = sizeof(publications_book)};
     reads[3] = (ev_view_read){.state = posting_ask_bench_drafting(), .bytes = sizeof(drafting_state)};
     reads[4] = (ev_view_read){.state = posting_ask_bench_rules(), .bytes = sizeof(rules_state)};
+    reads[5] = (ev_view_read){.state = posting_ask_bench_content(), .bytes = sizeof(posting_content_state)};
+    reads[6] = (ev_view_read){.state = posting_ask_bench_schedule(), .bytes = sizeof(schedule_state)};
+    reads[7] = (ev_view_read){.state = posting_ask_bench_week_batch(), .bytes = sizeof(week_batch_state)};
 }
 
 static void t_posting_ask_audit_direct_reader_mismatch_refused(ctest_t *test) {
     static const unsigned char tail[] = "{}";
     call_request request = posting_ask_audit_direct_req(POSTING_TOOL_WAITING, 5u);
-    ev_view_read reads[5];
+    ev_view_read reads[8];
     ev_out out = posting_ask_audit_mock_out();
     ev_head head = {.kind = EDITORIAL_CALL_ASKED, .len = (uint32_t)sizeof request + 2u, .seq = 1u};
-    ev_view view = {.read_count = 5u, .tail = tail, .tail_bytes = 2u, .slot_count = 0u,
+    ev_view view = {.read_count = 8u, .tail = tail, .tail_bytes = 2u, .slot_count = 0u,
                     .system = 1u, .base = EDITORIAL_SCOPE * EV_SCOPE_KINDS};
     const unsigned char *answer_payload = NULL;
     uint32_t answer_len = 0u;

@@ -44,11 +44,19 @@ static bool waiting_at(const hostsim_client *client, uint64_t now) {
     return !client->accepted && !client->refused && client->arrive_ms <= now;
 }
 
-static hostsim_client *next_waiting(hostsim *sim, uint64_t now) {
+static bool is_listener(int handle) {
+    return handle == HOSTSIM_LISTENER_HANDLE || handle == HOSTSIM_KEYS_HANDLE;
+}
+
+static bool calls(const hostsim_client *client, int handle) {
+    return client->calls_keys == (handle == HOSTSIM_KEYS_HANDLE);
+}
+
+static hostsim_client *next_waiting(hostsim *sim, int handle, uint64_t now) {
     hostsim_client *found = NULL;
     for (uint32_t index = 0; index < sim->client_count; index++) {
         hostsim_client *client = &sim->clients[index];
-        if (!waiting_at(client, now)) continue;
+        if (!waiting_at(client, now) || !calls(client, handle)) continue;
         if (found == NULL || client->arrive_ms < found->arrive_ms) found = client;
     }
     return found;
@@ -59,6 +67,11 @@ static int64_t sys_socket(void *context) {
     return HOSTSIM_LISTENER_HANDLE;
 }
 
+static int64_t keys_socket(void *context) {
+    (void)context;
+    return HOSTSIM_KEYS_HANDLE;
+}
+
 static int64_t sys_reuse(void *context, int handle) {
     (void)context;
     (void)handle;
@@ -66,11 +79,12 @@ static int64_t sys_reuse(void *context, int handle) {
 }
 
 static int64_t sys_bind(void *context, int handle, const uint8_t address[4], uint16_t port) {
-    const hostsim *sim = context;
-    (void)handle;
-    (void)port;
+    hostsim *sim = context;
     if (address[0] != 127 || address[1] != 0 || address[2] != 0 || address[3] != 1) return -EADDRNOTAVAIL;
-    return sim->port_in_use ? -EADDRINUSE : 0;
+    if (handle != HOSTSIM_KEYS_HANDLE) return sim->port_in_use ? -EADDRINUSE : 0;
+    if (sim->keys_port_in_use) return -EADDRINUSE;
+    sim->keys_port = port;
+    return 0;
 }
 
 static int64_t sys_listen(void *context, int handle, int backlog) {
@@ -81,17 +95,16 @@ static int64_t sys_listen(void *context, int handle, int backlog) {
 }
 
 static int64_t sys_name(void *context, int handle, uint16_t *port) {
-    (void)context;
-    (void)handle;
-    *port = HOSTSIM_PORT;
+    const hostsim *sim = context;
+    *port = handle == HOSTSIM_KEYS_HANDLE ? sim->keys_port : HOSTSIM_PORT;
     return 0;
 }
 
 static int64_t sys_accept(void *context, int handle) {
     hostsim *sim = context;
     uint64_t now = hostsim_now_of(sim);
-    hostsim_client *client = next_waiting(sim, now);
-    if (handle != HOSTSIM_LISTENER_HANDLE || client == NULL) return -EAGAIN;
+    hostsim_client *client = is_listener(handle) ? next_waiting(sim, handle, now) : NULL;
+    if (client == NULL) return -EAGAIN;
     client->accepted = true;
     client->accepted_ms = now;
     sim->moves++;
@@ -129,9 +142,10 @@ static int64_t sys_send(void *context, int handle, const void *buffer, size_t le
     return (int64_t)len;
 }
 
-static void refuse_waiting(hostsim *sim, uint64_t now) {
+static void refuse_waiting(hostsim *sim, int handle, uint64_t now) {
     for (uint32_t index = 0; index < sim->client_count; index++) {
-        if (waiting_at(&sim->clients[index], now)) sim->clients[index].refused = true;
+        hostsim_client *client = &sim->clients[index];
+        if (waiting_at(client, now) && calls(client, handle)) client->refused = true;
     }
 }
 
@@ -140,8 +154,9 @@ static int64_t sys_close(void *context, int handle) {
     hostsim_client *client = client_of(sim, handle);
     uint64_t now = hostsim_now_of(sim);
     sim->moves++;
-    if (handle == HOSTSIM_LISTENER_HANDLE) {
-        refuse_waiting(sim, now);
+    if (handle == HOSTSIM_KEYS_HANDLE) sim->keys_port = 0;
+    if (is_listener(handle)) {
+        refuse_waiting(sim, handle, now);
         return 0;
     }
     if (client == NULL) return -EBADF;
@@ -154,7 +169,7 @@ static int64_t sys_close(void *context, int handle) {
 static bool handle_ready(hostsim *sim, int handle, bool write) {
     hostsim_client *client = client_of(sim, handle);
     uint64_t now = hostsim_now_of(sim);
-    if (handle == HOSTSIM_LISTENER_HANDLE) return next_waiting(sim, now) != NULL;
+    if (is_listener(handle)) return next_waiting(sim, handle, now) != NULL;
     if (client == NULL || client->closed) return true;
     if (write) return broken(client, now) || client->answer_len < HOSTSIM_ANSWER_BYTES;
     return readable(client, now);
@@ -164,10 +179,11 @@ static uint64_t sooner(uint64_t moment, uint64_t now, uint64_t next) {
     return moment > now && moment < next ? moment : next;
 }
 
-static uint64_t listener_next(const hostsim *sim, uint64_t now, uint64_t next) {
+static uint64_t listener_next(const hostsim *sim, int handle, uint64_t next) {
+    uint64_t now = hostsim_now_of(sim);
     for (uint32_t index = 0; index < sim->client_count; index++) {
         const hostsim_client *client = &sim->clients[index];
-        if (!client->accepted && !client->refused) next = sooner(client->arrive_ms, now, next);
+        if (!client->accepted && !client->refused && calls(client, handle)) next = sooner(client->arrive_ms, now, next);
     }
     return next;
 }
@@ -192,7 +208,7 @@ static uint64_t next_due(hostsim *sim, const hostsim_watchset *set, uint64_t now
     for (size_t index = 0; index < set->count; index++) {
         int handle = set->handles[index];
         const hostsim_client *client = client_of(sim, handle);
-        if (handle == HOSTSIM_LISTENER_HANDLE) next = listener_next(sim, now, next);
+        if (is_listener(handle)) next = listener_next(sim, handle, next);
         if (client != NULL) next = client_next(client, set->write, now, next);
     }
     return next;
@@ -253,8 +269,15 @@ static int64_t sys_wait_fd(void *context, int handle, bool want_write, uint32_t 
 static const plis_sys_t LISTENER_TABLE = {sys_socket, sys_reuse, sys_bind,  sys_listen,        sys_name,   sys_accept,
                                           sys_recv,   sys_send,  sys_close, sys_wait_readable, sys_wait_fd};
 
+static const plis_sys_t KEYS_TABLE = {keys_socket, sys_reuse, sys_bind,  sys_listen,        sys_name,   sys_accept,
+                                      sys_recv,    sys_send,  sys_close, sys_wait_readable, sys_wait_fd};
+
 const plis_sys_t *hostsim_listener_table(void) {
     return &LISTENER_TABLE;
+}
+
+const plis_sys_t *hostsim_keys_table(void) {
+    return &KEYS_TABLE;
 }
 
 void hostsim_net_died(hostsim *sim) {
@@ -267,11 +290,13 @@ void hostsim_net_died(hostsim *sim) {
             client->closed_ms = now;
         }
     }
-    refuse_waiting(sim, now);
+    refuse_waiting(sim, HOSTSIM_LISTENER_HANDLE, now);
+    refuse_waiting(sim, HOSTSIM_KEYS_HANDLE, now);
 }
 
 bool hostsim_client_due(const hostsim *sim, uint32_t index) {
     const hostsim_client *client = &sim->clients[index];
+    if (client->calls_keys && sim->keys_port == 0) return false;
     return client->arrive_ms <= hostsim_now_of(sim) && !client->closed && !client->refused;
 }
 

@@ -6,18 +6,29 @@ c_library(
     headers = ["posting_ask.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
-        "//lib/fmt/jdom:jdom",
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/answer_words:answer_words",
+        "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_fields:posting_fields",
+        "//systems/posting/editorial/posting_length:posting_length",
+        "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/publications:publications",
+        "//systems/posting/editorial/schedule:schedule",
+        "//systems/posting/editorial/week_batch:week_batch",
     ],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/posting_request:posting_request",
+        "//systems/posting/editorial/posting_rights:posting_rights",
+        "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/shared/posting_desk_json:posting_desk_json",
     ],
@@ -31,6 +42,7 @@ c_library(
     deps = [
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evcat:evcat",
+        "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [
         ":posting_ask",
@@ -41,6 +53,9 @@ c_library(
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
+        "//systems/posting/editorial/schedule:schedule",
+        "//systems/posting/editorial/week_batch:week_batch",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
 )
 
@@ -54,6 +69,24 @@ c_test(
     name = "posting_ask_actions_test",
     srcs = ["tests/posting_ask_actions_test.c"],
     deps = [":bench", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(
+    name = "posting_ask_form_test",
+    srcs = ["tests/posting_ask_form_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "posting_ask_schedule_test",
+    srcs = ["tests/posting_ask_schedule_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "posting_ask_pictures_test",
+    srcs = ["tests/posting_ask_pictures_test.c"],
+    deps = [":bench"],
 )
 
 c_test(
