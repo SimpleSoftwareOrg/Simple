@@ -1538,6 +1538,15 @@ c_test(
 )
 
 c_test(
+    name = "club_life_rejected_test",
+    srcs = ["tests/club_life_rejected_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
     name = "club_life_pairs_gone_test",
     srcs = ["tests/club_life_pairs_gone_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
