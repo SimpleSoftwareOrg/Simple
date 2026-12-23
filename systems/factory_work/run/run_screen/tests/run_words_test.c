@@ -190,7 +190,7 @@ static void t_the_issue_list_says_its_state(ctest_t *test) {
     look_kit_issues.asking = 1;
     CHECK(test, said(run_screen_say_listing, "Reading the open issues."));
     (void)look_kit_open(RUN_PHASE_RUNNING);
-    CHECK(test, said(run_screen_say_listing, "The open issues come back here when the run has ended."));
+    CHECK(test, said(run_screen_say_listing, "One run is at work. The form and the open issues come back here when it has ended."));
 }
 
 static bool aged(int64_t seconds, const char *want) {

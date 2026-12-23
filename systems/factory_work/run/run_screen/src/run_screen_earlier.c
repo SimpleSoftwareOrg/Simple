@@ -56,7 +56,7 @@ static run_screen_picks picks_of(const run_screen_sight *sight) {
 }
 
 static bool makes_sense(const run_screen_sight *sight, const run_ledger_row *row, uint8_t verb) {
-    if (verb == RUN_VERB_RETRY && run_screen_active(sight)) return false;
+    if (verb == RUN_VERB_RETRY && run_screen_full(sight)) return false;
     return run_ledger_can(row, verb);
 }
 

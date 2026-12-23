@@ -87,15 +87,15 @@ static void page_children(run_screen_children *list, const run_screen_sight *sig
         add(list, "patch_card", true);
         return;
     }
-    add(list, "run_form", !run_screen_active(sight));
+    add(list, "run_form", !run_screen_full(sight));
     add(list, "run_answer", idle && answered);
     add(list, "run_listing", true);
-    add(list, "run_lists", !run_screen_active(sight) || run_screen_earlier(sight) > 0u);
+    add(list, "run_lists", !run_screen_full(sight) || run_screen_earlier(sight) > 0u);
     add(list, "run_card", !idle);
 }
 
 static void lists_children(run_screen_children *list, const run_screen_sight *sight) {
-    add(list, "run_issues", !run_screen_active(sight));
+    add(list, "run_issues", !run_screen_full(sight));
     add(list, "run_earlier", run_screen_earlier(sight) > 0u);
 }
 
@@ -175,7 +175,7 @@ static a2ui_view_rc_t put_children(const uiscreens_draw *draw, const run_screen_
 
 a2ui_view_rc_t run_screen_put_live(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
     const run_ledger_row *row = run_screen_row(sight);
-    if (live == RUN_SCREEN_LIVE_CARD) return put_weight(draw, run_screen_active(sight));
+    if (live == RUN_SCREEN_LIVE_CARD) return put_weight(draw, run_screen_full(sight));
     if (live == RUN_SCREEN_LIVE_TONE) return put_variant(draw, tone_of(row));
     if (live == RUN_SCREEN_LIVE_PUBLISH) return put_variant(draw, publish_variant(sight));
     if (live == RUN_SCREEN_LIVE_START) return put_variant(draw, run_ledger_can(row, RUN_VERB_PUBLISH) ? "default" : "primary");

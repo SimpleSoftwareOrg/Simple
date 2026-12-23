@@ -35,6 +35,9 @@ static const char *const run_screen_answers[] = {
     "minutes go from 1 to 60 and steps from 1 to 500",
 };
 
+static const char run_screen_busy_one[] = "One run is at work. The form and the open issues come back here when it has ended.";
+static const char run_screen_busy_two[] = "Two runs are at work. The form and the open issues come back here when one has ended.";
+
 static const char *const run_screen_whys[] = {
     "",
     "",
@@ -56,8 +59,8 @@ const run_ledger_row *run_screen_row(const run_screen_sight *sight) {
     return sight == NULL ? NULL : run_ledger_newest(sight->ledger);
 }
 
-bool run_screen_active(const run_screen_sight *sight) {
-    return sight != NULL && run_ledger_live(sight->ledger) != NULL;
+bool run_screen_full(const run_screen_sight *sight) {
+    return sight != NULL && run_ledger_working(sight->ledger) >= run_ledger_limit(sight->ledger);
 }
 
 bool run_screen_stopping(const run_screen_sight *sight) {
@@ -247,8 +250,8 @@ static void put_age(core_buf_t *into, const run_screen_sight *sight) {
 void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight) {
     const run_issues_book *book = sight == NULL ? NULL : sight->issues;
     if (book == NULL) return;
-    if (run_screen_active(sight)) {
-        run_words_put(into, "The open issues come back here when the run has ended.");
+    if (run_screen_full(sight)) {
+        run_words_put(into, run_ledger_working(sight->ledger) > 1u ? run_screen_busy_two : run_screen_busy_one);
         return;
     }
     if (run_screen_row(sight) == NULL) run_words_put(into, "No run yet: choose an issue and press Start. ");

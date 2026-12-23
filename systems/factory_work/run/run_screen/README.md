@@ -44,9 +44,9 @@ The components and their fixed properties are the table of `../run_parts`.
 
 The page is a card, for a margin at the window's edge; the current run is a card of its own inside it. All components are always
 sent; what the page, the run's card and its body hold (`src/run_screen_page.c`) follows the run, so a text with nothing to say takes
-no room: no card before the first run, no issue list while a run is going, no file list without files. The free height goes to the
-issue list and the run's card, one part to two, and during a run one to four: then the form to start a run is gone too, so the log has the
-room. The colour of the state and which button is the main one follow the run as well.
+no room: no card before the first run, no form and no issue list while no further run may start, no file list without files. The free height goes to the
+issue list and the run's card, one part to two, and one to four while no further run may start (as many
+runs work as the setting allows): then the form and the issue list are gone, one line says why, and the log has the room. The colour of the state and which button is the main one follow the run as well.
 
 | Part | Data |
 |---|---|
@@ -103,7 +103,7 @@ page the facts ("Publish needs all") or the note. Discard is the last one, so a 
 hit it. On a page of several parts "Previous part" and "Next part" stay, also at the ends, and come first: whoever pages through does not find
 another button under the pointer.
 
-**Earlier runs.** A row has only the buttons that make sense for its run (`run_ledger_can`; no Retry while a run is live). JUI has no
+**Earlier runs.** A row has only the buttons that make sense for its run (`run_ledger_can`; no Retry while no further run may start). JUI has no
 property that hides a component, so each button comes from a template over an array of one run or none. A run that failed, or
 whose patch was refused, says why in the words of `run.tools`. The list is beside the issue list, so the log loses no height. Files and log are those of the run in the card only.
 
@@ -114,7 +114,7 @@ left out, level by level from the top of the tree, so labels inside list rows an
 
 - at most 20 issues are listed, beside earlier runs 12, each with at most 80 bytes of its title (a cut title ends in "...", never inside
   a letter); any other issue is started by its number, and `/listing` says so;
-- the issue list is empty while a run is going: no run can be started then, and `/listing` says so;
+- the issue list is empty while no further run may start (`run_screen_full`), and `/listing` says so;
 - 8 files are listed, with the last 48 bytes of a path;
 - the log sits three columns deep, so it is the last to get room: in a very large window full of text, log lines go missing, never
   a button's label.

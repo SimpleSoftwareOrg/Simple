@@ -35,8 +35,8 @@ static const char IDLE_DATA[] =
 static const char PREPARING_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":true,\"stop"
     "ping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Preparing\",\"time\":\"0 s\",\"facts\":\"Issue #576 README"
-    ": name the licence, 0 tokens\",\"why\":\"\",\"answer\":\"\",\"listing\":\"The open issues "
-    "come back here when the run has ended.\",\"issues\":[],\""
+    ": name the licence, 0 tokens\",\"why\":\"\",\"answer\":\"\",\"listing\":\"One run is at "
+    "work. The form and the open issues come back here when it has ended.\",\"issues\":[],\""
     "result\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
@@ -48,7 +48,8 @@ static const char RUNNING_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":true,\"stop"
     "ping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Running\",\"time\":\"0 s\",\"facts\":\"Issue #576 README"
     ": name the licence, 0 tokens\",\"why\":\"\",\"answer\":\"Start was refused: ano"
-    "ther run is going.\",\"listing\":\"The open issues come back here when the run has ended.\",\"issues\":[],\"resu"
+    "ther run is going.\",\"listing\":\"One run is at work. "
+    "The form and the open issues come back here when it has ended.\",\"issues\":[],\"resu"
     "lt\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
@@ -246,6 +247,28 @@ static void t_only_buttons_that_work_are_shown(ctest_t *test) {
     CHECK(test, offers("[\"run_show\",\"run_said\",\"run_retry\",\"run_discard\"]") && has("\"why\":\"Publish is off, publishing failed: "));
     row->phase = RUN_PHASE_DISCARDED;
     CHECK(test, offers("[\"run_show\",\"run_said\",\"run_retry\"]"));
+}
+
+static bool form_is(uint32_t limit, uint32_t working, bool there, const char *line) {
+    run_ledger_row *row = open_run(RUN_PHASE_READY);
+    look_kit_ledger.used = 2;
+    row[1] = row[0];
+    row[0].run_id = OLDER_RUN;
+    look_kit_ledger.limit = limit;
+    for (uint32_t index = 0; index < working; index++) row[index].phase = RUN_PHASE_RUNNING;
+    if (!emits(&look_kit_sight) || !has(line)) return false;
+    if (has("[\"run_title\",\"run_form\",") != there || has("\"n\":\"576\"") != there) return false;
+    return has("\"active\":false") == there;
+}
+
+static void t_the_form_is_there_while_a_run_may_start(ctest_t *test) {
+    static const char one[] = "\"listing\":\"One run is at work. ";
+    static const char two[] = "\"listing\":\"Two runs are at work. ";
+    static const char list[] = "\"listing\":\"Open issues listed: 2.\"";
+    CHECK(test, form_is(1, 0, true, list) && form_is(1, 1, false, one) && form_is(1, 0, true, list));
+    CHECK(test, form_is(2, 0, true, list) && form_is(2, 1, true, list) && form_is(2, 2, false, two));
+    CHECK(test, form_is(2, 1, true, list));
+    CHECK(test, form_is(1, 2, false, two));
 }
 
 static void t_a_refused_start_shows_without_a_run(ctest_t *test) {
@@ -497,6 +520,7 @@ CTEST_SUITE("run_look",
             {"the_page_follows_the_run", t_the_page_follows_the_run},
             {"a_published_run_fills_the_page", t_a_published_run_fills_the_page},
             {"only_buttons_that_work_are_shown", t_only_buttons_that_work_are_shown},
+            {"the_form_is_there_while_a_run_may_start", t_the_form_is_there_while_a_run_may_start},
             {"a_refused_start_shows_without_a_run", t_a_refused_start_shows_without_a_run},
             {"the_colour_says_how_the_run_stands", t_the_colour_says_how_the_run_stands},
             {"earlier_runs_have_only_the_buttons_that_make_sense", t_earlier_runs_have_only_the_buttons_that_make_sense},
