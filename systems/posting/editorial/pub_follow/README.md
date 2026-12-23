@@ -52,8 +52,11 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 - Going back to a build before `PLACE_MOVED` and `CHANGE_REFUSED`: that build does not know the way from `failed` to `live`, so after a
   `resolve` "online" of a refused edit its `withdraw` deletes nothing. Do not go back once a real channel is on.
 - `editorial.post_approved` for an edit waits while the weekly batch rule holds that channel week by another
-  blocking draft; `editorial.week_batch_released` or a later `editorial.clock.tick` emits one pending edit at a time, also for an old
-  post that a person was told about because it is online after all, as long as the new text was never sent as a post of its own.
+  blocking draft; `editorial.week_batch_released` only asks for a tick (`editorial.clock.wake`, one second), so that a step that
+  releases many batches stays small. The next `editorial.clock.tick` checks everything anew and emits one pending edit, also for an old
+  post that a person was told about because it is online after all, as long as the new text was never sent as a post of its own. While
+  another edit waits it asks for one more tick, unless the actions are full. The first tick after a start does the same, so a restart
+  between the two loses nothing.
 - `editorial.post_withdrawn` visits every live publication of the withdrawn post. When `CAN_DELETE` is set on an
   API channel and the old remote id is valid it emits `editorial.pub_follow_op` operation `DELETE`; otherwise it
   emits `editorial.pub_follow_alert` with `PERSON`, `REMOVED`, or `CANCELLED`. A deletion is asked once: a publication with a mark, with

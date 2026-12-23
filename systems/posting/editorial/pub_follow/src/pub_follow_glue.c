@@ -115,6 +115,19 @@ static const ev_emit pub_follow_approved_emits[] = {
     {.kind = EDITORIAL_PUB_FAILED_REPORT, .most = 1, .entry = &editorial_pub_failed_report_entry},
 };
 
+static const ev_emit pub_follow_tick_emits[] = {
+    {.kind = EDITORIAL_PUB_DUE, .most = 1, .entry = &editorial_pub_due_entry},
+    {.kind = EDITORIAL_PUB_FOLLOW_OP, .most = 1, .entry = &editorial_pub_follow_op_entry},
+    {.kind = CHANNELS_ADDRESS, .most = 1, .entry = &channels_address_entry},
+    {.kind = EDITORIAL_PUB_FOLLOW_ALERT, .most = 1, .entry = &editorial_pub_follow_alert_entry},
+    {.kind = EDITORIAL_PUB_FAILED_REPORT, .most = 1, .entry = &editorial_pub_failed_report_entry},
+    {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
+static const ev_emit pub_follow_released_emits[] = {
+    {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
 static const ev_emit pub_follow_withdrawn_emits[] = {
     {.kind = EDITORIAL_PUB_FOLLOW_OP, .most = CHANNELS_CHANNELS_MAX, .entry = &editorial_pub_follow_op_entry},
     {.kind = EDITORIAL_PUB_FOLLOW_ALERT, .most = CHANNELS_CHANNELS_MAX,
@@ -144,10 +157,10 @@ static const ev_handler pub_follow_handlers[] = {
      .emits = pub_follow_approved_emits, .emit_count = 5},
     {.kind = EDITORIAL_WEEK_BATCH_RELEASED, .least = sizeof(editorial_week_batch_released),
      .entry = &editorial_week_batch_released_entry, .handle = pub_follow_thunk_week_batch_released,
-     .emits = pub_follow_approved_emits, .emit_count = 5},
+     .emits = pub_follow_released_emits, .emit_count = 1},
     {.kind = EDITORIAL_CLOCK_TICK, .least = sizeof(clock_tick),
      .entry = &clock_tick_entry, .handle = pub_follow_thunk_clock_tick,
-     .emits = pub_follow_approved_emits, .emit_count = 5},
+     .emits = pub_follow_tick_emits, .emit_count = 6},
     {.kind = EDITORIAL_POST_WITHDRAWN, .least = sizeof(editorial_post_withdrawn),
      .entry = &editorial_post_withdrawn_entry, .handle = pub_follow_thunk_post_withdrawn,
      .emits = pub_follow_withdrawn_emits, .emit_count = 2},

@@ -159,6 +159,7 @@ static void found_sent_anew(ctest_t *test, uint8_t state) {
 
 static void found_edit_waited(ctest_t *test, uint16_t flags, uint8_t new_state, uint32_t edits) {
     editorial_week_batch_released released = {.week_day = 20612, .total = 1, .channel = FOUND_CHANNEL};
+    clock_tick tick = {.at_s = 700u};
     found_seed(test, EDITORIAL_POST_DRAFT);
     pub_follow_bench_set_channel(FOUND_CHANNEL, flags);
     CHECK_EQ_I64(test, found_reported(EDITORIAL_PUB_ACTOR_SYSTEM, 1u), EVTEST_OK);
@@ -166,6 +167,8 @@ static void found_edit_waited(ctest_t *test, uint16_t flags, uint8_t new_state, 
     if (new_state != 0u) found_sent_anew(test, new_state);
     for (uint32_t round = 0; round < 3u; round++) {
         CHECK_EQ_I64(test, pub_follow_bench_step(EDITORIAL_WEEK_BATCH_RELEASED, &released, sizeof released), EVTEST_OK);
+        CHECK_EQ_U64(test, found_count(EDITORIAL_PUB_FOLLOW_OP), 0u);
+        CHECK_EQ_I64(test, pub_follow_bench_step(EDITORIAL_CLOCK_TICK, &tick, sizeof tick), EVTEST_OK);
         CHECK_EQ_U64(test, found_count(EDITORIAL_PUB_FOLLOW_OP), round == 0u ? edits : 0u);
         CHECK_EQ_U64(test, found_count(EDITORIAL_PUB_FOLLOW_ALERT), 0u);
     }
