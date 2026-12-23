@@ -104,7 +104,7 @@ static void put_reason(posting_view_buf *buf, const posting_view_facts *facts, c
 }
 
 static bool is_lost_number(const posting_view_facts *facts, const posting_alert_record *record) {
-    return record->kind == POSTING_ALERT_POST_GONE && posting_facts_typed_number(facts, record->post_id).len > 0u;
+    return record->kind == POSTING_ALERT_POST_GONE && posting_facts_typed_number(facts, record->subject).len > 0u;
 }
 
 static void put_by_kind(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {

@@ -522,6 +522,9 @@ the line `refused:` of `show` name the step.
   - A look that does not find that number says nothing about the post, because the number may be wrong. `show` then says
     `live, but a look did not find message ...` instead of `gone`, and `where` says `not_found=1` instead of `gone=1`. Look on the channel;
     call `withdraw` only if the post is not there.
+  - A newer message that Simple sent itself can be online beside it. Then `approve` and `show` name both: Simple changes its own message,
+    and leaves the typed one alone. If the typed one is an old copy of the post, delete it there by hand; if not, leave it. Then call
+    `resolve` as `alerts` says.
 - **A wrong or expired key** (401) stops the channel, also when the call was a deletion. The alert then says that the message is still
   online; its deletion runs by itself once the channel is switched on with the right key.
 

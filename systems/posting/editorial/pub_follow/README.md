@@ -74,6 +74,9 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   live publication of the post on that channel, passing over changes without a number. A number that comes with `editorial.pub_live` for a
   withdrawn post is judged by the same rule (`publications_typed_by`) before the deletion is asked.
   `pub_follow_typed_number` gives `posting_ask` and `posting_facts` the number of such a message that is still online, or nothing.
+  `pub_follow_next_change` says what an approval does now: the number of the newest live message, as `typed` (a person has to change it) or
+  as `own` (Simple changes it), a typed one that is online `beside` an own one, and whether the channel has another destination since then.
+  Words about one message ask `pub_follow_typed_number_of` with its publication, never the post.
 - `editorial.pub_live` of a post that was withdrawn while its call ran is treated like a withdrawal of a live post: `DELETE`
   when the channel can, else the alert with the withdrawal's own reason. The message id comes from the event, because the book
   does not have it yet. A second report of a live publication asks for nothing. When an edit goes live after the withdrawal

@@ -22,6 +22,14 @@ typedef struct pub_follow_scratch {
     editorial_draft_wanted request;
 } pub_follow_scratch;
 
+typedef struct pub_follow_before {
+    uint32_t revision;
+    uint8_t channel;
+    uint8_t reserved[3];
+} pub_follow_before;
+
+const publications_record *pub_follow_live_before(const pub_follow_state *follow, const publications_book *book,
+                                                  const uint8_t post_id[EDITORIAL_ID_BYTES], pub_follow_before before);
 const publications_book *pub_follow_read_publications(const ev_view *view);
 const posts_state *pub_follow_read_posts(const ev_view *view);
 const drafting_state *pub_follow_read_drafting(const ev_view *view);

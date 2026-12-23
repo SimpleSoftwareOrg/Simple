@@ -64,7 +64,7 @@ static live_words_case live_case_of(const posting_view_facts *facts, const posti
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     live_words_case item = {.reason = record->reason, .post_state = entry != NULL ? entry->state : 0u};
     item.is_kept = entry != NULL && posting_view_is_kept(facts, entry) ? 1u : 0u;
-    item.number = posting_facts_typed_number(facts, record->post_id);
+    item.number = posting_facts_typed_number(facts, record->subject);
     item.is_typed = item.number.len > 0u ? 1u : 0u;
     note_rights(&item, facts, record);
     return item;
@@ -95,14 +95,20 @@ bool posting_facts_is_double(const posting_view_facts *facts, const posting_aler
     return old != NULL && pub_follow_newer_is_out(facts->follow, facts->pubs, old);
 }
 
-core_str_t posting_facts_typed_number(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    if (facts->follow == NULL || facts->pubs == NULL) return (core_str_t){NULL, 0};
-    return pub_follow_typed_number(facts->follow, facts->pubs, post_id);
+core_str_t posting_facts_typed_number(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    const publications_record *record = facts->pubs == NULL ? NULL : publications_by_id(facts->pubs, pub_id);
+    return record == NULL ? (core_str_t){NULL, 0} : pub_follow_typed_number_of(facts->pubs, record);
+}
+
+pub_follow_next posting_facts_next_change(const posting_view_facts *facts, const posts_entry *entry) {
+    const pub_follow_facts asked = {.follow = facts->follow, .pubs = facts->pubs, .content = facts->content};
+    if (facts->follow == NULL || facts->pubs == NULL) return (pub_follow_next){0};
+    return pub_follow_next_change(&asked, entry->post_id, entry->channel);
 }
 
 static bool is_left_typed(const posting_view_facts *facts, const posting_alert_record *record) {
     if (record->kind != POSTING_ALERT_PUB_ATTENTION || record->reason >= POSTING_ALERT_REASON_DELETE_REFUSED) return false;
-    return posting_facts_typed_number(facts, record->post_id).len > 0u;
+    return posting_facts_typed_number(facts, record->subject).len > 0u;
 }
 
 bool posting_facts_left_online(const posting_view_facts *facts, const posting_alert_record *record) {
@@ -146,7 +152,7 @@ static void put_looks(posting_view_buf *buf, const posting_view_facts *facts, co
 }
 
 static bool put_typed_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
-    if (posting_facts_typed_number(facts, record->post_id).len == 0u) return false;
+    if (posting_facts_typed_number(facts, record->subject).len == 0u) return false;
     if (is_refused_change(record)) live_words_typed_change(buf);
     else if (is_left_typed(facts, record)) live_words_typed_left(buf);
     else if (record->kind == POSTING_ALERT_POST_GONE) live_words_typed_not_found(buf);

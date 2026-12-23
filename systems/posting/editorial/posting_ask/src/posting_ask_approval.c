@@ -1,10 +1,11 @@
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
 approval_words_post posting_ask_words_post(const posting_ask_run *run, const posts_entry *entry) {
+    const pub_follow_facts facts = {.follow = run->facts.follow, .pubs = run->facts.pubs, .content = run->facts.content};
     return (approval_words_post){.content = run->facts.content, .post_id = entry->post_id, .event_id = entry->event_id,
                                  .event_start_utc = entry->event_start_utc, .revision = entry->revision,
                                  .channel = entry->channel, .state = entry->state, .reason = entry->reason,
-                                 .typed_number = pub_follow_typed_number(run->facts.follow, run->facts.pubs, entry->post_id)};
+                                 .next = pub_follow_next_change(&facts, entry->post_id, entry->channel)};
 }
 
 bool posting_ask_put_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead, posting_view_buf *words) {

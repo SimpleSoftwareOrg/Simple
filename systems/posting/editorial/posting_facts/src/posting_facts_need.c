@@ -10,7 +10,7 @@ static uint8_t message_of(const posting_view_facts *facts, const posts_entry *en
     if (facts->alerts == NULL || entry->state != EDITORIAL_POST_SCHEDULED_STATE) return NEED_WORDS_MESSAGE_FINE;
     after = posting_alerts_after_live(facts->alerts, entry->post_id);
     if (after == NULL) return NEED_WORDS_MESSAGE_FINE;
-    if (after->kind == POSTING_ALERT_POST_GONE && posting_facts_typed_number(facts, entry->post_id).len > 0u) return NEED_WORDS_MESSAGE_FINE;
+    if (after->kind == POSTING_ALERT_POST_GONE && posting_facts_typed_number(facts, after->subject).len > 0u) return NEED_WORDS_MESSAGE_FINE;
     return after->kind == POSTING_ALERT_POST_GONE ? NEED_WORDS_MESSAGE_GONE : NEED_WORDS_MESSAGE_REJECTED;
 }
 

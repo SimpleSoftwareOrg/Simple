@@ -19,6 +19,7 @@ c_library(
     ],
     exported_deps = [
         "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],

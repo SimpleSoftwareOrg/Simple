@@ -74,29 +74,32 @@ uint32_t answer_words_approved(ev_bytes tail, uint8_t *post_ids) {
     return approved;
 }
 
+static void put_period_refusal(posting_view_buf *buf, uint8_t reason, const unsigned char *rest, size_t len) {
+    if (reason == POSTING_REASON_DESK_UNTYPEABLE && len > 0u) {
+        format_period_desk_refusal(buf, rest, len);
+        return;
+    }
+    if (reason == POSTING_REASON_TOO_FEW_PICTURES && len > 0u) {
+        format_period_pictures(buf, rest, len);
+        return;
+    }
+    posting_view_buf_cstr(buf, reason == POSTING_REASON_BAD_TRANSITION
+                                   ? "it is not a draft any more: it was approved, withdrawn or rejected, or it is stale; call show to see which"
+                                   : posting_view_reason_text(reason));
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
 void answer_words_period_line(posting_view_buf *buf, const unsigned char *line, size_t len) {
-    size_t reason_len;
-    uint8_t reason;
+    size_t rest;
     if (len < 36u || line[32] != ' ' || line[34] != ' ') return;
     posting_view_buf_plain(buf, (const char *)line, 32u);
-    if (line[33] == '1') { posting_view_buf_cstr(buf, " approved"); return; }
-    reason_len = find_space(line + 35u, len - 35u);
-    reason = parse_decimal_u8(line + 35u, reason_len);
+    if (line[33] == '1') {
+        posting_view_buf_cstr(buf, " approved");
+        return;
+    }
+    rest = 35u + find_space(line + 35u, len - 35u);
     posting_view_buf_cstr(buf, " refused: ");
-    if (reason == POSTING_REASON_DESK_UNTYPEABLE && 35u + reason_len + 1u < len) {
-        format_period_desk_refusal(buf, line + 36u + reason_len, len - 36u - reason_len);
-        return;
-    }
-    if (reason == POSTING_REASON_TOO_FEW_PICTURES && 35u + reason_len + 1u < len) {
-        format_period_pictures(buf, line + 36u + reason_len, len - 36u - reason_len);
-        return;
-    }
-    if (reason == POSTING_REASON_BAD_TRANSITION) {
-        posting_view_buf_cstr(buf, "it is not a draft any more: it was approved, withdrawn or rejected, or it is stale; call show to see which\n");
-        return;
-    }
-    posting_view_buf_cstr(buf, posting_view_reason_text(reason));
-    posting_view_buf_raw(buf, "\n", 1u);
+    put_period_refusal(buf, parse_decimal_u8(line + 35u, rest - 35u), line + rest + 1u, rest + 1u < len ? len - rest - 1u : 0u);
 }
 
 void answer_words_period_head(posting_view_buf *buf, const editorial_posting_answered *answer) {

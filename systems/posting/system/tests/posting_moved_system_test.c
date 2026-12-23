@@ -83,6 +83,8 @@ static void t_moved_live_post_is_not_changed_at_the_new_place(ctest_t *test) {
     approval_kit_run_to_call(test);
     moved_alerts_say(test, " kind=pub_attention ", "the old text is still online", MOVED_CHANGE);
     CHECK(test, approval_kit_approve(test));
+    CHECK(test, approval_kit_says("; Simple has changed nothing: this channel has another destination since then, so Simple cannot change the old post"));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("place: this channel has another destination since then"));
     moved_no_call_leaves(test, 1);
     moved_alerts_say(test, "alerts: 1 ", " action=withdraw ", MOVED_CHANGE);
     moved_alerts_say(test, "alerts: 1 ", " kind=pub_attention ",
