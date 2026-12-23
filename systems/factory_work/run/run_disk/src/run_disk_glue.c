@@ -260,6 +260,7 @@ static const ev_selector run_disk_selectors[] = {
 
 static const ev_read run_disk_reads[] = {
     {.selector = "run.disk", .bytes = sizeof(run_disk_state)},
+    {.selector = "run.ledger", .bytes = sizeof(run_ledger_book)},
 };
 
 const ev_module run_disk_module = {
@@ -276,6 +277,10 @@ const ev_module run_disk_module = {
 
 const run_disk_state *run_disk_read_state(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(run_disk_state));
+}
+
+const run_ledger_book *run_disk_read_ledger(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(run_ledger_book));
 }
 
 unsigned char *run_disk_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes) {

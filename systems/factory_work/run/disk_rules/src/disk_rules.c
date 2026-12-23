@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 #include "lib/fmt/eutime/eutime.h"
-#include "systems/factory_work/run/catalog/run_result_events.h"
+#include "systems/factory_work/run/catalog_records/run_result_records.h"
 #include "systems/factory_work/run/disk_rules/disk_rules.h"
 
 enum {

@@ -2,8 +2,15 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "guest_launch",
-    srcs = ["src/guest_launch.c"],
-    headers = ["guest_launch.h"],
+    srcs = [
+        "src/guest_launch.c",
+        "src/guest_launch_apart.c",
+        "src/guest_launch_check.c",
+    ],
+    headers = [
+        "guest_launch.h",
+        "src/guest_launch_internal.h",
+    ],
     visibility = ["PUBLIC"],
 )
 

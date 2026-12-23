@@ -5,7 +5,8 @@
 ## 1. What exists today
 
 - `apps/desk/README.md`, `apps/desk/root/README.md`: `desk_worker guest-args` prints the list; modes and sockets are listed; start/stop is not built.
-- `systems/desk/guest/guest_launch/README.md`: fixed `1280x800`, local monitor and console sockets, read-only share, no TCP; no encryption or stop.
+- `systems/desk/guest/guest_launch/README.md`: fixed `1280x800`, local sockets, read-only system disk and shares, encrypted profile disk, one way out.
+- `tools/desk/README.md`: builds the image, starts and stops the guest; `guest-args` prints the same argument list.
 - `lib/io/posix_proc/README.md`: starts one direct child from a fixed argument list and environment with no shell; non-blocking read, exit poll, kill step.
 - `lib/drv/guestmon/README.md`: monitor driver over `lib/io/qmp`; `guestmon.down` on any failure, `guestmon.vm_event` on `STOP`, `SHUTDOWN`, `RESET`.
 - `tools/deskimage/README.md`: C tool generating guest network rules and counter from playbooks; installed paths and modes in `apps/desk/root/README.md`.

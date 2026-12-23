@@ -16,8 +16,10 @@ run_disk_scratch *run_disk_begin(const ev_view *view, ev_out *out) {
     uint32_t bytes = 0u;
     run_disk_scratch *scratch = ev_scratch(out, &bytes);
     const run_disk_state *before = run_disk_read_state(view);
-    if (scratch == NULL || bytes < sizeof *scratch || before == NULL) return NULL;
+    const run_ledger_book *ledger = run_disk_read_ledger(view);
+    if (scratch == NULL || bytes < sizeof *scratch || before == NULL || ledger == NULL) return NULL;
     memcpy(&scratch->state, before, sizeof scratch->state);
+    scratch->ledger = ledger;
     scratch->same_count = 0u;
     scratch->free_sent = 0u;
     scratch->answers = 0u;

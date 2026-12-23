@@ -209,13 +209,13 @@ static void disk_book_apply_found(disk_book_row *row, const run_disk_size *event
     if (fresh) {
         (void)memset(row, 0, sizeof *row);
         row->number = event->number;
-        row->run_id = event->run_id;
         row->root = event->root;
         row->state = RUN_DISK_STATE_FOUND;
-        row->label = event->label;
-        row->reason = event->reason;
         row->used = 1u;
     }
+    row->run_id = event->run_id;
+    row->label = event->label;
+    row->reason = event->reason;
     row->hidden = event->hidden;
     row->cut = event->cut;
     disk_book_copy_name(row, name, event->name_bytes);

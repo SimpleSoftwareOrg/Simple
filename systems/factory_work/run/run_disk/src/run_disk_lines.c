@@ -33,6 +33,7 @@ static void take_size(ev_out *out, run_disk_scratch *scratch, const ev_head *hea
                             .hidden = line->hidden, .cut = line->cut};
     if (scratch->answers >= RUN_DISK_ANSWERS_MOST || !line_is_known(scratch) || !row_has_room(scratch, row)) return;
     scratch->answers++;
+    run_disk_label(scratch, row, head->time_us, &record);
     if (disk_book_news(row, &record)) {
         run_disk_send_size(out, scratch, head, &record);
         return;

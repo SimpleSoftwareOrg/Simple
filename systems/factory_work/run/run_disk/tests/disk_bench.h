@@ -13,8 +13,10 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/disk_book/disk_book.h"
 #include "systems/factory_work/run/disk_look/disk_look.h"
+#include "systems/factory_work/run/disk_rules/disk_rules.h"
 #include "systems/factory_work/run/run_disk/run_disk.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
 #include "systems/factory_work/run/steps/steps.h"
 
 enum {
@@ -39,6 +41,7 @@ evtest_rc disk_bench_exit(uint64_t step_id, int32_t code, uint32_t chunks);
 evtest_rc disk_bench_end(uint16_t kind, uint64_t step_id);
 evtest_rc disk_bench_restart(void);
 evtest_rc disk_bench_other_run(uint64_t run_id);
+evtest_rc disk_bench_fold(uint16_t kind, const void *payload, uint32_t len);
 evtest_rc disk_bench_refold(void);
 uint32_t disk_bench_odd(void);
 const run_disk_state *disk_bench_state(void);

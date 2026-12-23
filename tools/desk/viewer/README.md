@@ -71,7 +71,7 @@ and the phone's keyboard stay here: JUI remembers what is typed, and a password 
 
 - When the guest stands still for more than about a second while somebody types, QEMU throws keys away. The page then says "The desktop was too busy and lost
   a key or a click", and `run/qemu.log` has a line for each. Empty the field and type it again. We saw this only when we forced it.
-- The first tap after a start of the guest can get lost (3 of about 70). Tap again. The cause is not known.
+- Chrome throws away a tap or a key that comes before a new page has shown its first picture. So wait until you see the page, then tap.
 - Which site the guest really shows. The person sees the page, but no address. A bar with the address would need a change in the guest.
 - Every program of this user can connect to `run/vnc.sock` directly. File modes stop mistakes, not a program that means harm.
 - Simple itself must look at the lock before each step; the viewer cannot stop keys that others send.

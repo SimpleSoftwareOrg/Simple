@@ -22,6 +22,8 @@
   "MetricsReportingEnabled": false,
   "QuicAllowed": false,
   "TranslateEnabled": false,
+  "SSLErrorOverrideAllowed": false,
+  "SSLErrorOverrideAllowedForOrigins": ["@TESTS@"],
   "URLBlocklist": ["*"],
   "URLAllowlist": ["@ALLOWED@"],
   "HomepageLocation": "file:///config/start.html",

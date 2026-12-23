@@ -16,6 +16,8 @@ finish() {
   for folder in "$run" "$work/made-up"; do [ ! -s "$folder/viewer.lock" ] || flock -n "$folder/viewer.lock" true || kill "$(cat "$folder/viewer.lock")" 2> /dev/null || true; done
   "$here/../stop.sh" --run "$run" > /dev/null 2>&1 || true
   [ -z "$site" ] || kill "$site" 2> /dev/null || true
+  "$here/../filter/filter.sh" stop viewertest > /dev/null 2>&1 || true
+  "$here/../filter/world.sh" stop desk-world-viewertest || true
   rm -rf "$work"
   exit $code
 }
@@ -37,10 +39,13 @@ desk_checks "$work/checks" "$here/test/check.py" rules "$work" "$work/novnc/usr/
 
 echo "== with a guest"
 "$here/../profile.sh" new "$work/key" "$work/profile.qcow2" > /dev/null
-"$here/../test/site.py" "$work/site.sock" "$work/site.log" 8>&- &
+mkdir "$work/site"
+"$here/../test/site.py" "$work/site/sock" "$work/site.log" 8>&- &
 site=$!
-"$here/../start.sh" --key "$work/key" --hosts "$work/hosts" --page http://form.test.example/ --proxy "$here/../test/proxy.py" \
-  --profile "$work/profile.qcow2" --run "$run" --test-host form.test.example "$work/site.sock" 8>&-
+"$here/../filter/world.sh" start desk-world-viewertest desk-filter:current "$work/world" "$work/site/sock"
+DESK_FILTER_NETWORK=container:desk-world-viewertest "$here/../filter/filter.sh" start viewertest "$work/hosts"
+"$here/../start.sh" --key "$work/key" --page https://form.test.example/ --filter "$DESK_HOME/filter/viewertest" \
+  --profile "$work/profile.qcow2" --run "$run" 8>&-
 desk_checks "$work/checks" "$here/test/check.py" guest "$work" 8>&-
 [ "$(desk_judged "$here/..")" = "$judged" ] || desk_fail "the image or the scripts changed during the run"
 echo "== PASSED to the end: $(grep -c '^  ok ' "$work/checks") checks; $judged"

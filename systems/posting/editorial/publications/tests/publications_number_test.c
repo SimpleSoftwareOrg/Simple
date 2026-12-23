@@ -22,9 +22,7 @@ typedef struct number_end {
     char number[NUMBER_BYTES];
 } number_end;
 
-typedef number_step number_story[NUMBER_STEPS];
-
-static const number_story number_own[] = {
+static const number_step number_own[][NUMBER_STEPS] = {
     {{"live7", 1, 0, NUMBER_ANSWER, 0, 1, 1, {0}}, {"live7", 2, 1, NUMBER_ANSWER, 0, 1, 1, {0}}, {"live7", 3, 1, NUMBER_LOOK, 0, 1, 1, {0}},
      {"live7", 4, 1, NUMBER_PERSON, 0, 1, 1, {0}}, {"live7", 5, 1, NUMBER_ANSWER, 0, 1, 1, {0}}},
     {{"live7", 1, 0, NUMBER_LOOK, 0, 1, 1, {0}}, {"live7", 2, 1, NUMBER_ANSWER, 0, 1, 1, {0}}, {"live7", 3, 1, NUMBER_ANSWER, 0, 1, 1, {0}}},
@@ -34,7 +32,7 @@ static const number_story number_own[] = {
     {{"live4", 1, 0, NUMBER_PERSON, 1, 2, 1, {0}}, {"live4", 1, 0, NUMBER_ANSWER, 0, 1, 1, {0}}, {"live4", 2, 1, NUMBER_ANSWER, 0, 1, 1, {0}}},
 };
 
-static const number_story number_typed[] = {
+static const number_step number_typed[][NUMBER_STEPS] = {
     {{"live4", 1, 0, NUMBER_PERSON, 1, 1, 1, {0}}, {"live4", 2, 1, NUMBER_ANSWER, 1, 1, 1, {0}}, {"live4", 3, 1, NUMBER_LOOK, 1, 1, 1, {0}},
      {"live4", 4, 1, NUMBER_PERSON, 1, 1, 1, {0}}, {"place/live4", 5, 1, NUMBER_ANSWER, 1, 1, 1, {0}},
      {"live6", 6, 1, NUMBER_ANSWER, 1, 1, 1, {0}}},
@@ -79,7 +77,7 @@ static bool number_told(const number_step *step) {
     return bench_seed_to_state(&due, state, 0u) && number_ends(step) && number_live(step);
 }
 
-static void number_story_holds(ctest_t *test, const number_story *story) {
+static void number_story_holds(ctest_t *test, const number_step (*story)[NUMBER_STEPS]) {
     CHECK(test, bench_open());
     for (uint32_t index = 0; index < NUMBER_STEPS && (*story)[index].number != NULL; index++) {
         const number_step *step = &(*story)[index];

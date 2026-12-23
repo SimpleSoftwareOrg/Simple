@@ -158,7 +158,7 @@ out. `run.brief.compose {run_id, issue, card, rules, base}` is internal: the has
 `run.brief.failed {run_id, task_id, step, reason}` ends a brief: reasons 1 bad, 2 taken, 3 full, 4 refused, 5 exit,
 6 ended, 7 output, 8 issue, 9 no done, 10 rules, 11 store, 12 stopped, 13 outsider, 14 pull. `io.blob_part` and `io.blob_close` are the `io` library
 entries `run.brief` stores the brief with. They were appended as entries 32 to 38; the types are in
-`run_brief_events.h`.
+`run/catalog_records/run_brief_records.h`.
 
 ### The order entries (#302)
 
@@ -170,7 +170,7 @@ record, 0 from the screen. A new run's id is the seq of its `run.asked`. `run.an
 not every part of the patch counts as opened. `run.discard.wanted {run_id}` and
 `run.discarded {run_id, reason}` remove a run's files; reason 0 is done. `run.issues.wanted {ask_seq}`,
 `run.issues.listed {count, text_bytes}` and `run.issues.failed {reason}` read the open issues. The types are in
-`run_order_events.h`.
+`run/catalog_records/run_order_records.h`.
 
 Every failure reason of entries 42, 45, 48 and 51 is one of: 1 bad, 2 taken, 3 full, 4 refused, 5 exit, 6 ended,
 7 output, 8 content, 9 store. Entry 45 has one more: 10 different, the commit is not the patch that was shown.
@@ -187,7 +187,7 @@ removed, which alone does not end the run: it is held and the removal is sent ag
 `run.publish.wanted {run_id, issue, patch_bytes, patch, report, base, title_bytes, has_report}` asks for a pull
 request; `run.published {run_id, issue, pull, head}` and `run.publish.failed {run_id, step, reason}` (steps 0 to 11)
 end it. `run.pull.seen {run_id, pull, total, passed, failed, pending, state}` is a look at its checks; states 1 open,
-2 merged, 3 closed. The types are in `run_result_events.h`.
+2 merged, 3 closed. The types are in `run/catalog_records/run_result_records.h`.
 
 Two entries are internal second steps, because a handler may open a blob window only for a hash named in its own record
 and a fold opens none. `run.patch.check {run_id, bytes, has_report, patch, report}` names the harvested patch once its
@@ -218,7 +218,7 @@ must be in its range (at most 3,600,000 ms, 1 to 500 steps), so a 0 is refused a
 not bounded, because the refusal is an answer to a person. A start in `run.asked` still works and has the default steps.
 `run.limits.set {run_id, wall_limit_ms, steps}` says what holds for a run, right before its brief is asked for. A log from
 before it has none, and its runs have no step limit. `run.limits.reached {run_id, most, limit}` says that a run was stopped
-because of a limit; limit 1 is the steps. The types are in `run_limit_events.h`.
+because of a limit; limit 1 is the steps. The types are in `run/catalog_records/run_limit_records.h`.
 
 ### The disk entries
 
@@ -242,7 +242,7 @@ Its tail holds 1 to 64 `run_disk_seen {number}` records (at most 512 bytes).
 Values today: 1 on, 2 off because the program is missing, 3 off because the work directory is too long.
 The field `watch` has no bound in the catalog so a later build may add values; only 1 means on, and every other value means off.
 A build from commit a2c86e4d6 (F500) on skips records of a kind it does not know; see `lib/rt/evhost/README.md`.
-The types are in `run_disk_events.h`.
+The types are in `run/catalog_records/run_disk_records.h`.
 
 Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.

@@ -25,6 +25,7 @@ const int64_t disk_bench_t0 = 1700000000000000;
 static evtest_kit bench_kit;
 static run_table bench_runs;
 static run_disk_state bench_disk;
+static run_ledger_state bench_ledger;
 static disk_bench_blob bench_blobs[DISK_BENCH_BLOBS];
 static unsigned char bench_pool[DISK_BENCH_POOL_BYTES];
 static uint32_t bench_pool_used;
@@ -38,6 +39,7 @@ static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL];
 static const ev_instance bench_instances[] = {
     {.module = &run_keep_module, .state = &bench_runs, .state_bytes = sizeof bench_runs},
     {.module = &run_disk_module, .state = &bench_disk, .state_bytes = sizeof bench_disk},
+    {.module = &run_ledger_module, .state = &bench_ledger, .state_bytes = sizeof bench_ledger},
 };
 
 static const ev_subsystem bench_subsystem = {
@@ -102,6 +104,7 @@ bool disk_bench_open(void) {
                                .need = &bench_clock};
     memset(&bench_runs, 0, sizeof bench_runs);
     memset(&bench_disk, 0, sizeof bench_disk);
+    memset(&bench_ledger, 0, sizeof bench_ledger);
     bench_pool_used = 0u;
     bench_blob_count = 0u;
     bench_starts = 1u;
@@ -208,6 +211,11 @@ evtest_rc disk_bench_other_run(uint64_t run_id) {
     memcpy(bytes, &want, sizeof want);
     memcpy(bytes + sizeof want, tail, sizeof tail);
     return bench_step(RUN_WANTED, bytes, sizeof want + sizeof tail - 1u);
+}
+
+evtest_rc disk_bench_fold(uint16_t kind, const void *payload, uint32_t len) {
+    evtest_event event = {.kind = kind, .len = len, .payload = payload, .time_us = bench_now, .stored = false};
+    return evtest_kit_fold(&bench_kit, &event);
 }
 
 evtest_rc disk_bench_restart(void) {
