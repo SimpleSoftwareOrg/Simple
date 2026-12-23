@@ -56,6 +56,7 @@ base64 passed: a short token fits into one line of 76 characters, a real one doe
 - **Not found:** letters of a token written as numbers in a patch (`\u0079`; in the report they are read), an opaque token as a list of byte numbers,
   byte numbers with their places as a JSON object (`{"0":121,"1":97}`, a `Uint8Array` as text), with a suffix (`121u`) or with semicolons between
   them, base32, base85, uuencode, octal escapes, HTML numbers, `hexdump` and `od` without options (they swap the bytes of each pair), `x/8xb` of gdb,
+  an opaque token in a hex dump in capitals, behind a bar, or with an address of four digits or one with `0x`,
   a list of single characters in quotes, a token that is reversed, a piece from the middle of a token, anything packed or encrypted. A packed login as
   bytes is refused elsewhere: `systems/factory_work/run/patch` takes no added line that is not text. As base64 text it passes; the patch page then
   names its lines as "lines to look at" (a word of 32 characters that mixes cases and digits). As hex text it passes unnamed. Open: the page should
