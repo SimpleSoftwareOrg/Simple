@@ -409,7 +409,7 @@ static void t_every_word_is_known(ctest_t *test) {
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_STORE), "the brief cannot be stored");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_STOPPED), "stopped by order");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_CLONE, RUN_CLONE_WHY_STOPPED), "stopped by order");
-    CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_CLONE, RUN_CLONE_WHY_STOPPED + 1), "unknown");
+    CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_CLONE, RUN_CLONE_WHYS), "unknown");
 }
 
 static void t_a_full_list_does_not_claim_to_be_all(ctest_t *test) {

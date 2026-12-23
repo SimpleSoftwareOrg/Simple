@@ -29,7 +29,7 @@ static void t_a_brief_that_failed_before_says_the_same(ctest_t *test) {
 
 static void t_the_scan_of_a_brief_has_words(ctest_t *test) {
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_SECRET),
-                 "a key or a login token is in the note or in the issue");
+                 "a key or a login token is in the note or in the issue; it is recorded here now, so replace it");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_UNCHECKED),
                  "the brief could not be checked for keys and login tokens, try again");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_UNCHECKED + 1u), "unknown");

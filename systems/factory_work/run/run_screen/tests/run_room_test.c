@@ -351,6 +351,8 @@ static void t_every_answer_leaves_that_room(ctest_t *test) {
 static void t_the_fullest_screen_leaves_room_for_the_log(ctest_t *test) {
     add_pull(open_fullest(RUN_PHASE_FAILED, RUN_STAGE_HARVEST, RUN_PATCH_WHY_UNCHECKED));
     leaves_room_for_the_log(test);
+    add_pull(open_fullest(RUN_PHASE_FAILED, RUN_STAGE_BRIEF, RUN_BRIEF_WHY_SECRET));
+    leaves_room_for_the_log(test);
     add_pull(open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT));
     leaves_room_for_the_log(test);
     add_pull(open_fullest(RUN_PHASE_PUBLISHED, RUN_STAGE_NONE, 0));
@@ -367,6 +369,18 @@ static void t_earlier_runs_leave_room_too(ctest_t *test) {
     look_kit_view.run_id = look_kit_ledger.rows[RUN_LEDGER_ROWS - 1].run_id;
     look_kit_ledger.used = RUN_LEDGER_ROWS;
     add_pull(&look_kit_ledger.rows[RUN_LEDGER_ROWS - 1]);
+    leaves_room_for_the_log(test);
+}
+
+static void t_earlier_runs_that_failed_leave_room_too(ctest_t *test) {
+    static run_ledger_row one;
+    one = *open_fullest(RUN_PHASE_FAILED, RUN_STAGE_BRIEF, RUN_BRIEF_WHY_SECRET);
+    for (uint32_t index = 0; index < RUN_LEDGER_ROWS; index++) {
+        look_kit_ledger.rows[index] = one;
+        look_kit_ledger.rows[index].run_id = INT64_MAX - RUN_LEDGER_ROWS + index;
+    }
+    look_kit_view.run_id = look_kit_ledger.rows[RUN_LEDGER_ROWS - 1].run_id;
+    look_kit_ledger.used = RUN_LEDGER_ROWS;
     leaves_room_for_the_log(test);
 }
 
@@ -468,6 +482,7 @@ CTEST_SUITE("run_room",
             {"every_refusal_leaves_that_room", t_every_refusal_leaves_that_room},
             {"every_failed_publish_leaves_that_room", t_every_failed_publish_leaves_that_room},
             {"earlier_runs_leave_room_too", t_earlier_runs_leave_room_too},
+            {"earlier_runs_that_failed_leave_room_too", t_earlier_runs_that_failed_leave_room_too},
             {"a_second_working_run_leaves_room_too", t_a_second_working_run_leaves_room_too},
             {"the_fullest_screen_leaves_room_for_the_log", t_the_fullest_screen_leaves_room_for_the_log},
             {"every_card_beside_a_working_run_leaves_room", t_every_card_beside_a_working_run_leaves_room})

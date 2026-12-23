@@ -28,7 +28,7 @@ static const words_reason words_own[] = {
      .reason = RUN_BRIEF_WHY_OUTSIDER},
     {.words = "the number belongs to a pull request, not to an issue", .stage = RUN_STAGE_BRIEF,
      .reason = RUN_BRIEF_WHY_PULL},
-    {.words = "a key or a login token is in the note or in the issue", .stage = RUN_STAGE_BRIEF,
+    {.words = "a key or a login token is in the note or in the issue; it is recorded here now, so replace it", .stage = RUN_STAGE_BRIEF,
      .reason = RUN_BRIEF_WHY_SECRET},
     {.words = "the brief could not be checked for keys and login tokens, try again", .stage = RUN_STAGE_BRIEF,
      .reason = RUN_BRIEF_WHY_UNCHECKED},
