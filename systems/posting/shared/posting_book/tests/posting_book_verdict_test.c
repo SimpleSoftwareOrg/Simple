@@ -19,6 +19,9 @@ static posting_book_post *verdict_test_post(void) {
 static void t_verdict_names_why_an_edit_may_not_go(ctest_t *test) {
     posting_book_post *post = verdict_test_post();
     CHECK_EQ_U64(test, posting_book_edit_why(post, &verdict_test_found), POSTING_APPROVAL_OK);
+    verdict_test_found.around[15] = 1;
+    CHECK_EQ_U64(test, posting_book_edit_why(post, &verdict_test_found), POSTING_APPROVAL_CONTENT_CHANGED);
+    verdict_test_found.around[15] = 0;
     verdict_test_found.hash[0] = 8;
     CHECK_EQ_U64(test, posting_book_edit_why(post, &verdict_test_found), POSTING_APPROVAL_CONTENT_CHANGED);
     verdict_test_found.event_why = POSTING_APPROVAL_EVENT_MOVED;

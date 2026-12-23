@@ -33,7 +33,8 @@ typedef enum {
     SECRETS_KEY_E_FULL,
     SECRETS_KEY_E_FILE,
     SECRETS_KEY_E_GATE,
-    SECRETS_KEY_E_UNSURE
+    SECRETS_KEY_E_UNSURE,
+    SECRETS_KEY_E_TWIN
 } secrets_key_rc;
 
 typedef enum {
@@ -81,6 +82,7 @@ void secrets_forget(secrets *store);
 
 secrets_rc secrets_keys_open(secrets *store, const secrets_keys_config *config, core_buf_t *why);
 bool secrets_keys_keep(secrets *store);
+void secrets_keys_apart(secrets *store, const keybook_rule *rules, size_t count);
 bool secrets_keys_shut(secrets *store, const keybook_rule *rules, size_t count);
 secrets_key_rc secrets_key_change(secrets *store, const secrets_change *change, keybook_fact *facts);
 secrets_key_rc secrets_key_change_if(secrets *store, const secrets_change *change, const secrets_gate *gate, keybook_fact *facts);
@@ -110,6 +112,8 @@ struct secrets_store {
     credfile index;
     secrets_slot slots[SECRETS_TAKEN];
     secrets_keys keys;
+    const keybook_rule *apart;
+    size_t apart_count;
 };
 
 _Static_assert(SECRETS_KEYS == CREDFILE_KEYS, "the store holds every key of a file");

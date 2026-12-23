@@ -24,6 +24,8 @@ walk_kit_file club_sim_walked;
 static unsigned char snapshot[SNAPSHOT_BYTES];
 static sim_states live_states;
 static sim_states replay_states;
+static const char *visiting;
+static const char *differing;
 
 bool club_sim_fresh(const root_config *config) {
     hostsim_config given = {.root = config};
@@ -81,9 +83,13 @@ static void match_state(sim_states *states, const unsigned char *bytes, uint32_t
     uint32_t index = states->count;
     if (index >= live_states.count || live_states.sizes[index] != size) {
         states->broken = true;
+        differing = visiting;
         return;
     }
-    if (memcmp(snapshot + states->used, bytes, size) != 0) states->broken = true;
+    if (memcmp(snapshot + states->used, bytes, size) != 0) {
+        states->broken = true;
+        differing = visiting;
+    }
     states->sizes[index] = size;
     states->used += size;
     states->count++;
@@ -94,6 +100,7 @@ static void visit_states(sim_states *states, bool replayed) {
     sim_state_fn visit = replayed ? match_state : keep_state;
     memset(states, 0, sizeof *states);
     for (uint16_t system = 0; system < systems; system++) {
+        visiting = club_sim_host.config.root->host->application->systems[system]->name;
         for (uint16_t selector = 0; selector < SELECTORS; selector++) {
             uint32_t size = 0;
             const void *bytes = replayed ? evreplay_state(&club_sim_host.replay, system, selector, &size)
@@ -127,14 +134,20 @@ static evreplay_rc fold(evreplay_report *report) {
     return evreplay_run(&club_sim_host.replay, &config, report);
 }
 
-bool club_sim_recovered(void) {
+const char *club_sim_fold_differs(void) {
     evreplay_report report;
     memset(&report, 0, sizeof report);
-    if (!club_sim_again()) return false;
+    differing = "";
     visit_states(&live_states, false);
-    if (!club_sim_stopped() || fold(&report) != EVREPLAY_SAME) return false;
+    if (!club_sim_stopped()) return "the club does not stop";
+    if (fold(&report) != EVREPLAY_SAME) return "the log does not replay";
     visit_states(&replay_states, true);
-    return states_equal();
+    if (states_equal()) return "";
+    return differing[0] != '\0' ? differing : "the number of states";
+}
+
+bool club_sim_recovered(void) {
+    return club_sim_again() && club_sim_fold_differs()[0] == '\0';
 }
 
 uint64_t club_sim_state_bytes(void) {

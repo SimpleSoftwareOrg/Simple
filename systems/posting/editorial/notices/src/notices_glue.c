@@ -92,6 +92,12 @@ static void notices_thunk_job_reported(const ev_view *view, const ev_head *head,
     notices_on_job_reported(view, head, &event, out);
 }
 
+static void notices_thunk_notice_ended(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    channels_notice_ended event;
+    memcpy(&event, payload, sizeof event);
+    notices_on_notice_ended(view, head, &event, out);
+}
+
 static void notices_state_thunk_notices_set(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_notices_set event;
     memcpy(&event, payload, sizeof event);
@@ -110,6 +116,12 @@ static void notices_state_thunk_notices_told(void *state, const ev_head *head, c
     uint32_t fixed = sizeof event;
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
     notices_state_on_notices_told(state, head, &event, tail);
+}
+
+static void notices_state_thunk_notice_ended(void *state, const ev_head *head, const unsigned char *payload) {
+    channels_notice_ended event;
+    memcpy(&event, payload, sizeof event);
+    notices_state_on_notice_ended(state, head, &event);
 }
 
 static void notices_state_thunk_clock_tick(void *state, const ev_head *head, const unsigned char *payload) {
@@ -180,6 +192,9 @@ static const ev_handler notices_handlers[] = {
     {.kind = NOTICES_SLOT_JOB_REPORTED, .least = sizeof(assist_job_reported), .entry = &assist_job_reported_entry,
      .handle = notices_thunk_job_reported, .emits = notices_raised_emits,
      .emit_count = sizeof notices_raised_emits / sizeof notices_raised_emits[0]},
+    {.kind = NOTICES_SLOT_NOTICE_ENDED, .least = sizeof(channels_notice_ended), .entry = &channels_notice_ended_entry,
+     .handle = notices_thunk_notice_ended, .emits = notices_raised_emits,
+     .emit_count = sizeof notices_raised_emits / sizeof notices_raised_emits[0]},
 };
 
 static const ev_read notices_reads[] = {
@@ -202,6 +217,8 @@ static const ev_fold notices_state_folds[] = {
      .fold = notices_state_thunk_notice_wanted},
     {.kind = EDITORIAL_NOTICES_TOLD, .least = sizeof(editorial_notices_told), .entry = &editorial_notices_told_entry,
      .fold = notices_state_thunk_notices_told},
+    {.kind = NOTICES_SLOT_NOTICE_ENDED, .least = sizeof(channels_notice_ended), .entry = &channels_notice_ended_entry,
+     .fold = notices_state_thunk_notice_ended},
     {.kind = EDITORIAL_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .fold = notices_state_thunk_clock_tick},
     {.kind = EDITORIAL_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
@@ -215,7 +232,7 @@ static const ev_selector notices_selectors[] = {
 
 static const ev_entry *const notices_slots[] = {
     &channels_alert_entry, &channels_ended_entry, &channels_story_refused_entry, &assist_manual_alerted_entry,
-    &assist_job_reported_entry,
+    &assist_job_reported_entry, &channels_notice_ended_entry,
 };
 
 const ev_module notices_module = {

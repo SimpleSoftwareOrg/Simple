@@ -62,7 +62,7 @@ static void t_request_edit_reads_a_blob(ctest_t *test) {
 
 static void t_request_edit_names_the_reason(ctest_t *test) {
     CHECK_EQ_U64(test, request_edit_reason(test, "{\"text\":\"abc\"}"), POSTING_REASON_BAD_ARGS);
-    CHECK_EQ_U64(test, request_edit_reason(test, REQUEST_ONE_ID), POSTING_REASON_INLINE_TEXT);
+    CHECK_EQ_U64(test, request_edit_reason(test, REQUEST_ONE_ID), POSTING_REASON_NO_TEXT);
     CHECK_EQ_U64(test, request_edit_reason(test, "{\"post_id\":\"000102030405060708090a0b0c0d0e0f\",\"text\":\"abc\","
                                                  "\"text_blob\":{}}"), POSTING_REASON_BAD_ARGS);
     CHECK_EQ_U64(test, request_edit_reason(test, "{\"post_id\":\"000102030405060708090a0b0c0d0e0f\",\"text_blob\":{}}"),

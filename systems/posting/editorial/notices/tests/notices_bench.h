@@ -14,6 +14,8 @@ enum {
     NOTICES_BENCH_DAY = 86400
 };
 
+static const int64_t NOTICES_BENCH_CHAT = -1001234567890;
+
 typedef struct notices_bench {
     notice_words_bench words;
     evtest_kit kit;
@@ -21,7 +23,8 @@ typedef struct notices_bench {
     editorial_notice_wanted wanted;
     uint32_t wake_s;
     uint8_t has_sent;
-    uint8_t reserved[3];
+    uint8_t is_silent;
+    uint8_t reserved[2];
 } notices_bench;
 
 void notices_bench_open(notices_bench *bench);
@@ -31,8 +34,11 @@ notices_state *notices_bench_edit(void);
 posting_ask_access *notices_bench_access(void);
 notices_facts notices_bench_facts(int64_t utc);
 posting_alert_record *notices_bench_alert(notices_bench *bench, uint8_t kind, int64_t opened_utc);
+void notices_bench_choose(notices_bench *bench, int64_t chat_id, uint8_t enabled, int64_t utc);
+void notices_bench_ended(notices_bench *bench, const channels_notice_ended *ended, int64_t utc);
 void notices_bench_switch(notices_bench *bench, uint8_t enabled, int64_t utc);
 bool notices_bench_tick(notices_bench *bench, int64_t utc);
+void notices_bench_end(notices_bench *bench, uint8_t result, int64_t utc);
 uint32_t notices_bench_raise(notices_bench *bench, const ev_handler *handler, uint16_t kind);
 uint32_t notices_bench_run(notices_bench *bench, int64_t from, int64_t until);
 

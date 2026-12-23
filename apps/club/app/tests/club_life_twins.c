@@ -226,6 +226,7 @@ static uint32_t life_twins_place(const char *message) {
 
 bool club_life_twins_remove(const char *message) {
     uint32_t place = life_twins_place(message);
+    if (life_twins_channel == CLUB_LIFE_TWINS_VIBER || life_twins_channel == CLUB_LIFE_TWINS_INSTAGRAM) return true;
     if (life_twins_channel == CLUB_LIFE_TWINS_TELEGRAM && place < club_life_telegram.sends) {
         club_life_telegram.asked[place].online = false;
     } else if (life_twins_channel == CLUB_LIFE_TWINS_GOOGLE && place < club_life_google.posts) {

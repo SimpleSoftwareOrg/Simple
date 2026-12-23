@@ -110,6 +110,32 @@ static void t_test_keys_come_first_then_live_then_the_rest(ctest_t *test) {
     CHECK(test, strstr(line, "\"number\":8,") < strstr(line, "\"number\":9,"));
 }
 
+static void t_the_staff_key_says_where_it_writes(ctest_t *test) {
+    static keys_look_key keys[1];
+    keys_look_ask ask = keys_look_kit_ask(keys, 1u);
+    keys[0] = keys_look_kit_key(3u, KEYBOOK_ACCOUNT_STAFF);
+    CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
+    CHECK(test, keys_look_holds("This key writes to your staff group only."));
+    CHECK(test, keys_look_holds("Telegram bot token, staff group only"));
+    CHECK(test, !keys_look_holds("real posts") && !keys_look_holds("next post"));
+}
+
+static void t_the_staff_key_has_questions_of_its_own(ctest_t *test) {
+    static keys_look_key keys[2];
+    keys_look_ask ask = keys_look_kit_ask(keys, 2u);
+    keys_look_make(keys, 2u, KEYBOOK_ACCOUNT_STAFF);
+    keys_look_fill(&keys[0], KEYS_LOOK_KIT_OWNER, KEYBOOK_SOURCE_PERSON);
+    keys[0].has_previous = true;
+    CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
+    CHECK(test, keys_look_count(keys_look_kit_line(1u), "\"staff\":[{\"number\":1,\"change\":3,") == 1u);
+    CHECK(test, keys_look_holds("\"back\":[{\"title\":\"Telegram bot token, staff group only\",\"number\":1,\"change\":3}]"));
+    CHECK(test, keys_look_holds("\"missing\":[{\"number\":2,") && !keys_look_holds("\"have\":[{"));
+    CHECK(test, keys_look_shape_holds("{\"path\":\"staff\",\"componentId\":\"s\"}"));
+    CHECK(test, keys_look_shape_holds("${title}. Staff messages stop until you set a new key and switch them on again"));
+    CHECK(test, keys_look_shape_holds("${title}: the next staff message uses it."));
+    CHECK_EQ_U64(test, keys_look_count(keys_look_kit_line(2u), "Posts go on."), 1u);
+}
+
 static void t_the_list_is_last_and_nothing_stands_below_it(ctest_t *test) {
     keys_look_ask ask = keys_look_kit_ask(NULL, 0u);
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
@@ -240,7 +266,9 @@ static void t_more_keys_than_a_book_or_an_unknown_kind_are_refused(ctest_t *test
     keys[0].form = 5u;
     CHECK(test, keys_look_kit_screen(&ask)[0] == '\0');
     keys[0].form = KEYBOOK_FORM_NUMBER;
-    keys[0].account = 3u;
+    keys[0].account = KEYBOOK_ACCOUNT_STAFF;
+    CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
+    keys[0].account = KEYBOOK_ACCOUNT_STAFF + 1u;
     CHECK(test, keys_look_kit_screen(&ask)[0] == '\0');
     ask.keys = NULL;
     CHECK(test, keys_look_kit_screen(&ask)[0] == '\0');
@@ -252,6 +280,8 @@ CTEST_SUITE("keys_look",
             {"set_by_you_by_another_owner_and_on_the_server", t_set_by_you_by_another_owner_and_on_the_server},
             {"a_removed_key_and_one_with_a_previous", t_a_removed_key_and_one_with_a_previous},
             {"test_keys_come_first_then_live_then_the_rest", t_test_keys_come_first_then_live_then_the_rest},
+            {"the_staff_key_has_questions_of_its_own", t_the_staff_key_has_questions_of_its_own},
+            {"the_staff_key_says_where_it_writes", t_the_staff_key_says_where_it_writes},
             {"the_list_is_last_and_nothing_stands_below_it", t_the_list_is_last_and_nothing_stands_below_it},
             {"questions_stand_in_the_components_not_in_the_data", t_questions_stand_in_the_components_not_in_the_data},
             {"only_a_missing_key_has_a_strong_button", t_only_a_missing_key_has_a_strong_button},

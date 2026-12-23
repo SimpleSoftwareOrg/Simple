@@ -40,7 +40,7 @@ static void shown_check(ctest_t *test, uint8_t kind, uint8_t reason) {
         rows = shown_rows(notice_bench_tool(&shown_bench.words));
         shown_pick(shown_now());
         CHECK_EQ_U64(test, shown_list.open_total, rows);
-        CHECK_EQ_U64(test, shown_list.count, kind == POSTING_ALERT_DESK_JOB ? 0u : rows);
+        CHECK_EQ_U64(test, shown_list.count, kind == POSTING_ALERT_DESK_JOB || kind == POSTING_ALERT_STAFF_BOT ? 0u : rows);
     }
 }
 

@@ -20,14 +20,6 @@ static void manual_ask_audit_pack_refuse(ctest_t *test, const char *args,
     manual_ask_audit_helpers_check_refusal(test, &manual_ask_audit_pack_bench, &call, spec);
 }
 
-static void manual_ask_audit_pack_allow(ctest_t *test, const char *args) {
-    manual_ask_audit_expect spec = {.outputs = 2u, .outcome = ASSIST_AUDIT_ALLOWED,
-                                    .reason = MANUAL_ASK_REASON_OK};
-    manual_ask_bench_call call = {.tool = 9u, .caller = CALL_CALLER_PERSON,
-                                  .person = MANUAL_ASK_BENCH_EDITOR, .args = args};
-    manual_ask_audit_helpers_check_allowed(test, &manual_ask_audit_pack_bench, &call, &spec);
-}
-
 static bool manual_ask_audit_pack_seed(const char *text, uint8_t approved,
                                        uint8_t pub_id[ASSIST_ID_BYTES], uint8_t post_id[ASSIST_ID_BYTES]) {
     manual_ask_bench_pack_spec spec = {.num = 11u, .channel = 6u, .approved = approved,
@@ -194,15 +186,12 @@ static void t_manual_ask_audit_pack_bad_content_approval_hash_mismatch(ctest_t *
     manual_ask_audit_pack_refuse(test, manual_ask_audit_pack_args(pub_id), &manual_ask_audit_pack_bad_content);
 }
 
-static void t_manual_ask_audit_pack_empty_text_accepted_without_blob(ctest_t *test) {
+static void t_manual_ask_audit_pack_empty_text_refused(ctest_t *test) {
     uint8_t pub_id[ASSIST_ID_BYTES];
     uint8_t post_id[ASSIST_ID_BYTES];
     CHECK(test, manual_ask_audit_open_editor(&manual_ask_audit_pack_bench));
     CHECK(test, manual_ask_audit_pack_seed("", 1u, pub_id, post_id));
-    manual_ask_audit_pack_allow(test, manual_ask_audit_pack_args(pub_id));
-    CHECK_EQ_U64(test, manual_ask_bench_count(&manual_ask_audit_pack_bench, ASSIST_IO_BLOB_PART), 0u);
-    CHECK_EQ_U64(test, manual_ask_bench_count(&manual_ask_audit_pack_bench, ASSIST_IO_BLOB_CLOSE), 0u);
-    CHECK(test, strstr(manual_ask_audit_pack_bench.reply_text, "\"text_bytes\":0") != NULL);
+    manual_ask_audit_pack_refuse(test, manual_ask_audit_pack_args(pub_id), &manual_ask_audit_pack_bad_content);
 }
 
 CTEST_SUITE("manual_ask_audit_pack",
@@ -224,4 +213,4 @@ CTEST_SUITE("manual_ask_audit_pack",
             {"bad_content_revision_mismatch", t_manual_ask_audit_pack_bad_content_revision_mismatch},
             {"bad_content_post_id_mismatch", t_manual_ask_audit_pack_bad_content_post_id_mismatch},
             {"bad_content_approval_hash_mismatch", t_manual_ask_audit_pack_bad_content_approval_hash_mismatch},
-            {"empty_text_accepted_without_blob", t_manual_ask_audit_pack_empty_text_accepted_without_blob})
+            {"empty_text_refused", t_manual_ask_audit_pack_empty_text_refused})

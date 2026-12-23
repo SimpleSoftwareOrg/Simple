@@ -68,7 +68,7 @@ static bool keybook_text_ok(const char *text) { return text != NULL && strlen(te
 static bool keybook_choices_ok(const keybook_rule *rule) {
     bool number_ok = rule->number >= 1u && rule->number <= KEYBOOK_KEYS;
     bool form_ok = rule->form >= KEYBOOK_FORM_BOT_TOKEN && rule->form <= KEYBOOK_FORM_SHORT_SECRET;
-    return number_ok && form_ok && rule->account <= KEYBOOK_ACCOUNT_LIVE;
+    return number_ok && form_ok && rule->account <= KEYBOOK_ACCOUNT_STAFF;
 }
 
 static bool keybook_texts_ok(const keybook_rule *rule) {

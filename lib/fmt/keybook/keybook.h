@@ -49,7 +49,8 @@ typedef enum {
 typedef enum {
     KEYBOOK_ACCOUNT_NONE = 0,
     KEYBOOK_ACCOUNT_TEST = 1,
-    KEYBOOK_ACCOUNT_LIVE = 2
+    KEYBOOK_ACCOUNT_LIVE = 2,
+    KEYBOOK_ACCOUNT_STAFF = 3
 } keybook_account;
 
 typedef enum {

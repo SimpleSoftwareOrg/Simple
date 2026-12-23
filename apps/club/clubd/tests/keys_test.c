@@ -81,7 +81,7 @@ static void t_a_key_number_fits_the_event_or_is_refused(ctest_t *test) {
     news.number = 32;
     CHECK_EQ_U64(test, clubd_key_page.events.changed(&news, room, sizeof room), 32);
     rules = clubd_key_page.rules(&count);
-    CHECK_EQ_U64(test, count, 2);
+    CHECK_EQ_U64(test, count, 3);
     for (size_t index = 0; index < count; index++) {
         CHECK(test, rules[index].number >= 1 && rules[index].number <= 32);
     }

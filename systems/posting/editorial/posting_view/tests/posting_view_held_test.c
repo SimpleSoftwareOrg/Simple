@@ -120,6 +120,8 @@ static void period_seed_changed(char *tail, uint32_t count) {
         posting_content_post *post = &posting_view_bench_content()->posts[index];
         post->used = 1;
         post->channel = 1;
+        post->text_bytes = 1;
+        post->text[0] = 'a';
         post->revision = 1;
         post->state = EDITORIAL_POST_STALE_STATE;
         post->lost_why = POSTING_APPROVAL_SETUP_CHANGED;

@@ -1,7 +1,9 @@
 #include <string.h>
 
 #include "lib/fmt/jdom/jdom.h"
+#include "systems/posting/channels/catalog/channels_notices.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
+#include "systems/posting/editorial/staff_chat/staff_chat.h"
 
 static const char *const CHANNEL_KEYS[5] = {"channel", "mode", "enabled", "lang_count", "name"};
 static const char *const ROUTE_KEYS[8] = {"route_id", "channel", "brand", "kind_mask", "enabled", "lang", "lead_s", "flags"};
@@ -158,6 +160,9 @@ static bool posting_setup_check_desc_rules(const editorial_channel_desc *item, p
     if (item->mode == EDITORIAL_MODE_API && (item->service < 1u || item->service > EDITORIAL_SERVICES_MAX)) {
         return posting_setup_fail_chan(run, "Refused: API channel descriptor requires service 1 to 8.\n");
     }
+    if (item->service == CHANNELS_SERVICE_NOTICE) {
+        return posting_setup_fail_chan(run, "Refused: service 6 is for the messages about alerts (kind notices), not for a channel.\n");
+    }
     if (item->mode != EDITORIAL_MODE_API && item->service != 0u) {
         return posting_setup_fail_chan(run, "Refused: non-API channel descriptor requires service 0.\n");
     }
@@ -303,6 +308,21 @@ static void posting_setup_emit_rids(posting_setup_run *run, const editorial_rout
     posting_setup_finish(run, &spec);
 }
 
+static bool posting_setup_leaves_staff_chat(posting_setup_run *run, const editorial_route_ids_set *item) {
+    const uint8_t lens[EDITORIAL_ROUTE_IDS_MAX] = {item->len_0, item->len_1, item->len_2, item->len_3};
+    uint32_t offset = 0u;
+    for (uint32_t idx = 0u; idx < item->id_count; idx++) {
+        core_str_t value = {.ptr = (const char *)run->scratch->emit_buf + offset, .len = lens[idx]};
+        staff_chat_clash clash = staff_chat_check(value, run->facts.owners->staff_chat);
+        offset += lens[idx];
+        if (item->kinds[idx] != EDITORIAL_ROUTE_ID_CHAT || clash == STAFF_CHAT_FREE) continue;
+        return posting_setup_fail_chan(run, clash == STAFF_CHAT_SAME
+                                                ? "Refused: this is the staff chat of the messages about alerts (kind notices).\n"
+                                                : "Refused: a staff chat is set (kind notices), so a chat must be given as its number (-100...).\n");
+    }
+    return true;
+}
+
 void posting_setup_do_route_ids(posting_setup_run *run) {
     args_keys keys = {.names = ROUTE_IDS_KEYS, .count = 3u};
     uint64_t r_id = 0u, ch_val = 0u;
@@ -315,6 +335,7 @@ void posting_setup_do_route_ids(posting_setup_run *run) {
         (void)posting_setup_fail_chan(run, "Refused: destinations must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.\n");
         return;
     }
+    if (!posting_setup_leaves_staff_chat(run, &item)) return;
     (void)posting_values_narrow_u16(r_id, &item.route_id);
     (void)posting_values_narrow_u8(ch_val, &item.channel);
     posting_setup_emit_rids(run, &item, tail_len);

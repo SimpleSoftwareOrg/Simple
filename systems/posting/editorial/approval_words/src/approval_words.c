@@ -36,6 +36,8 @@ static const char AS_NEW[] = " To send it as a new post, call withdraw first, th
 static const char KEPT[] = " This channel cannot take a post down, so the approved text goes to the post that is online. To send a new one,"
                            " write it with compose.";
 
+static const char WRITE_TEXT[] = " Call edit with text set to the whole text of the post, then approve, then schedule.";
+
 static const char TOO_LONG[] = "with this channel's picture prefix, the address of a picture is too long, so the post would go out"
                                " without it.";
 
@@ -61,6 +63,7 @@ static const char *const PLAIN_WORDS[APPROVAL_WORDS_PICTURE_FORM + 1] = {
     [POSTING_APPROVAL_UNCLEAR] = "this post may already be online, because the channel's answer was lost.",
     [POSTING_APPROVAL_EVENT_BEGUN] = "the event has begun, so the post is not sent a second time.",
     [POSTING_APPROVAL_NO_NUMBER] = "Simple cannot change the post that is online, because its number is not known.",
+    [POSTING_APPROVAL_NO_TEXT] = "the text of this post is empty.",
     [APPROVAL_WORDS_NOT_HELD] = "the server keeps the newest 128 posts ready to send, and this one is not among them."
 };
 
@@ -154,7 +157,7 @@ static const char *what_to_do(uint8_t why) {
         [POSTING_APPROVAL_EVENT_OVER] = NOTHING, [POSTING_APPROVAL_EVENT_BEGUN] = NOTHING, [POSTING_APPROVAL_EVENT_NO_ROOM] = NOT_NOW,
         [POSTING_APPROVAL_EVENT_UNKNOWN] = NOT_NOW, [POSTING_APPROVAL_NO_ROUTE] = "",
         [POSTING_APPROVAL_OTHER_BRANDS] = "", [POSTING_APPROVAL_SETUP_CHANGED] = APPROVE_AGAIN,
-        [POSTING_APPROVAL_EDIT_ONLY] = AS_NEW
+        [POSTING_APPROVAL_EDIT_ONLY] = AS_NEW, [POSTING_APPROVAL_NO_TEXT] = WRITE_TEXT
     };
     return why > APPROVAL_WORDS_PICTURE_FORM || ways[why] == NULL ? AGAIN : ways[why];
 }

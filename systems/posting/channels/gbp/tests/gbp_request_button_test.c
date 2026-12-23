@@ -41,6 +41,7 @@ static void button_seed(const char *text, const char *base, const char *slug) {
     post.summary = core_str_from_cstr(text);
     (void)gbp_bench_open();
     gbp_bench_seed(&post, true, true);
+    if (text[0] == 0) gbp_bench_bare();
     gbp_bench_link(base, slug);
 }
 

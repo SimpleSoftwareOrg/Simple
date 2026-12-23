@@ -12,6 +12,8 @@ typedef struct compose_args_case {
 static const char ARGS_KEY_WORDS[] = "Refused: key must be 1..64 characters of a-z, 0-9 and -.\n";
 static const char ARGS_LANG_WORDS[] = "Refused: lang must be two lowercase letters.\n";
 static const char ARGS_TEXT_WORDS[] = "Refused: text must be 1..8192 bytes of UTF-8.\n";
+static const char ARGS_NO_TEXT_WORDS[] =
+    "Refused: the text is missing or empty. Call compose again with text set to the words of the post.\n";
 static const char ARGS_CHANNEL_WORDS[] = "Refused: channel must be 1..16.\n";
 static const char ARGS_BRAND_WORDS[] = "Refused: brand must be 1..8.\n";
 static const char ARGS_START_WORDS[] = "Refused: start_utc must be UTC seconds after 0 and before 7258032000.\n";
@@ -51,7 +53,7 @@ static void t_posting_compose_args_each_is_required(ctest_t *test) {
         {"{\"key\":\"a\",\"channel\":1,\"brand\":2,\"start_utc\":9,\"text\":\"a\"}", ARGS_LANG_WORDS},
         {"{\"key\":\"a\",\"channel\":1,\"lang\":\"en\",\"start_utc\":9,\"text\":\"a\"}", ARGS_BRAND_WORDS},
         {"{\"key\":\"a\",\"channel\":1,\"lang\":\"en\",\"brand\":2,\"text\":\"a\"}", ARGS_START_WORDS},
-        {"{\"key\":\"a\",\"channel\":1,\"lang\":\"en\",\"brand\":2,\"start_utc\":9}", ARGS_TEXT_WORDS},
+        {"{\"key\":\"a\",\"channel\":1,\"lang\":\"en\",\"brand\":2,\"start_utc\":9}", ARGS_NO_TEXT_WORDS},
         {"{}", ARGS_KEY_WORDS}};
     posting_compose_args_cases(test, cases, sizeof cases / sizeof cases[0]);
 }
@@ -80,7 +82,9 @@ static void t_posting_compose_args_wrong_words(ctest_t *test) {
         {"{\"key\":\"a\",\"channel\":1,\"lang\":\"eng\",\"brand\":2,\"start_utc\":9,\"text\":\"a\"}", ARGS_LANG_WORDS},
         {"{\"key\":\"a\",\"channel\":1,\"lang\":\"EN\",\"brand\":2,\"start_utc\":9,\"text\":\"a\"}", ARGS_LANG_WORDS},
         {"{\"key\":\"a\",\"channel\":1,\"lang\":\"e1\",\"brand\":2,\"start_utc\":9,\"text\":\"a\"}", ARGS_LANG_WORDS},
-        {"{\"key\":\"a\",\"channel\":1,\"lang\":\"en\",\"brand\":2,\"start_utc\":9,\"text\":\"\"}", ARGS_TEXT_WORDS},
+        {"{\"key\":\"a\",\"channel\":1,\"lang\":\"en\",\"brand\":2,\"start_utc\":9,\"text\":\"\"}", ARGS_NO_TEXT_WORDS},
+        {"{\"key\":\"a\",\"channel\":1,\"lang\":\"en\",\"brand\":2,\"start_utc\":9,\"text\":\" \\n\\t \"}", ARGS_NO_TEXT_WORDS},
+        {"{\"key\":\"a\",\"channel\":1,\"lang\":\"en\",\"brand\":2,\"start_utc\":9,\"text\":\"\\u200b\\u00a0\"}", ARGS_NO_TEXT_WORDS},
         {"{\"key\":\"a\",\"channel\":1,\"lang\":\"en\",\"brand\":2,\"start_utc\":9,\"text\":null}", ARGS_TEXT_WORDS},
         {"{\"key\":\"a\",\"channel\":1,\"lang\":\"en\",\"brand\":2,\"start_utc\":9,\"text\":\"a\",\"secretword\":1}",
          ARGS_UNKNOWN_WORDS}};

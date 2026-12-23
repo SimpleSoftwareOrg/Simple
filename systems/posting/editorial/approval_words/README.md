@@ -30,6 +30,8 @@ The cause is not asked for a post that is live.
 When the number of the post that is online is not known, on a channel that can edit, the cause is 21, `POSTING_APPROVAL_NO_NUMBER`:
 `approve` is refused, and `show` and the refusal name `resolve` and the `pub_id`.
 
+A post without a text is cause 22, `POSTING_APPROVAL_NO_TEXT`: `approve` is refused, and `show` and the refusal name `edit`.
+
 When a person typed the number of the message online (`typed_number`), Simple does not change it: `show` says so before the approval, and
 `approval_words_by_hand` adds to the answer of `approve` that Simple has changed nothing, that the number has to be looked at first, and the step.
 

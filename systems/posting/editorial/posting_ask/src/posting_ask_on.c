@@ -3,6 +3,7 @@
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/posting_length/posting_length.h"
+#include "systems/posting/shared/posting_utf8/posting_utf8.h"
 
 enum { POSTING_ASK_COMPOSE_TOOL = 22 };
 
@@ -260,6 +261,10 @@ void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting
         return;
     }
     if (posting_ask_refuse_unclear(run, event->post_id) || posting_ask_refuse_lost_deletion(run, event->post_id)) return;
+    if (!posting_utf8_says_something(text, event->text_bytes)) {
+        posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_NO_TEXT);
+        return;
+    }
     if (event->has_images != 0 && new_picture_refused(run, event->post_id)) return;
     build_edit_req(run, event, entry, text);
     if (caption_refused(run, event->post_id)) return;

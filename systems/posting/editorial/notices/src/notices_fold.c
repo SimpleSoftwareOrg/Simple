@@ -35,9 +35,24 @@ void notices_state_on_notices_set(notices_state *state, const ev_head *head, con
         note_unapplied(state);
         return;
     }
-    if (event->enabled != 0 && state->settings.enabled == 0) state->switched_on_at = state->number + 1u;
+    notices_note_set(state, event);
     state->settings = *event;
+    state->hold_us = 0;
+    state->tries = 0u;
     state->has_settings = 1u;
+}
+
+static void note_kind(notices_state *state, int64_t time_us, const editorial_notice_wanted *event) {
+    if (event->is_first != 0) {
+        state->switched_on_at = event->number + 1u;
+        return;
+    }
+    if (event->is_daily == 0) {
+        if (state->today < UINT8_MAX) state->today++;
+        return;
+    }
+    state->last_daily_us = time_us;
+    state->last_daily_day = event->local_day;
 }
 
 void notices_state_on_notice_wanted(notices_state *state, const ev_head *head, const editorial_notice_wanted *event) {
@@ -45,17 +60,12 @@ void notices_state_on_notice_wanted(notices_state *state, const ev_head *head, c
         note_unapplied(state);
         return;
     }
-    state->today = event->local_day != state->last_day ? 0u : state->today;
+    notices_note_wanted(state, event);
     state->number = event->number;
     state->last_us = head->time_us;
     state->last_day = event->local_day;
     state->last_alerts = event->alerts;
-    if (event->is_daily == 0) {
-        if (state->today < UINT8_MAX) state->today++;
-        return;
-    }
-    state->last_daily_us = head->time_us;
-    state->last_daily_day = event->local_day;
+    note_kind(state, head->time_us, event);
 }
 
 void notices_state_on_notices_told(notices_state *state, const ev_head *head, const editorial_notices_told *event,

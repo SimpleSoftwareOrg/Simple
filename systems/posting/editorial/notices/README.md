@@ -1,7 +1,8 @@
 # editorial.notices
 
-Decides which open alerts a message tells and when it goes. It writes `editorial.notice_wanted` with the finished text. Nothing
-sends that text yet. It is off by default, and no tool or input can switch it on yet.
+Decides which open alerts a message tells and when it goes. It writes `editorial.notice_wanted` with the finished text;
+`channels/notice_send` sends that text to the staff chat and answers with `channels.notice_ended`. It is off by default. Only an
+owner can switch it on (`notice_setup`).
 
 ## Which alerts
 
@@ -28,13 +29,35 @@ A deadline is near when it is ahead and before the next daily message plus 6 hou
 - One daily message at `daily_min`, only when something is new, at least 12 hours after the last one.
 - Quiet hours hold back everything, also over midnight. Equal times mean no quiet hours.
 - Nothing without a time zone, without an approver or without a known time.
-- The first message after switching on takes every open alert that is not told yet.
+- Nothing without a valid staff chat, and nothing while that chat is a destination of a channel or a destination is written as a
+  name, which cannot be compared (`staff_chat`). The settings refuse both; this is the second lock.
+- One message at a time: nothing goes for 900 s after a message whose end is not known.
+- The first message about alerts after switching on takes every open alert that is not told yet.
+
+## The first message
+
+After switching on, and after every change of the chat, one message goes out that says nothing about the club: `Simple will write
+here from now on. If this is not your staff group, switch it off.` It keeps the quiet hours, needs no open alert and goes once.
+Only when it arrived in a private group do the messages about alerts begin. With any other end (`stopped` in
+`channels.notice_ended`) the messages are off, the alert `staff_bot` is open, and a person switches on again. Another chat has
+been told nothing, so the book is empty for it.
 
 ## What was told
 
 An alert is told when kind, subject, opening time and reason are in the book. A new reason is a new cause.
 `editorial.notices_told` replaces the whole book in the same step as the message: new rows, rows still open, then closed rows
 younger than 6 hours. There are 512 rows, as many as open alerts, so no open row is ever dropped. A restart tells nothing twice.
+
+## How a message ended
+
+| Result | What follows |
+| --- | --- |
+| Arrived | the alerts stay told |
+| Not sent | nobody read it: its alerts are new again, and so is its place as daily or first message. The next try is 3,600 s later, at most 8 tries a day. A new setting ends the wait |
+| Unsure, or no end after 900 s | the alerts stay told and are **not** sent again. The next daily message says `An earlier message (alerts: N) may not have arrived.`; this line alone makes a daily message due, never one at another time |
+
+So a lost answer costs at most one line a day and never a second message at night. An end with the number of an older message
+changes nothing.
 
 ## Waking
 
@@ -66,4 +89,5 @@ While on, the module asks for the clock 120 s after an event that can raise an a
 and over.
 `notice_words_typed_test` goes over every kind and reason with a number typed by hand, and over the alerts of a look.
 `notice_words_line_test` covers titles, grouping, counts and the length limit. `notices_choose_test` goes over every kind,
-`notices_send_test` over storms, limits and a restart, `notices_time_test` over quiet hours and both clock changes.
+`notices_first_test` over the first message, `notices_send_test` over storms, limits and a restart, `notices_end_test` over every
+end of a message, `notices_time_test` over quiet hours and both clock changes.

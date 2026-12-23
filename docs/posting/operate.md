@@ -128,8 +128,18 @@ Do steps 1 through 10 in order.
    `jpeg/poster/one.webp.jpeg`. First make sure that the picture host answers there with a JPEG; Simple does not look. Any other `*` is refused.
    Without a prefix, Telegram and Google take only `.jpg`, `.jpeg` and `.png`, Facebook also `.gif`, `.bmp` and `.tiff`, and Instagram only
    `.jpg` and `.jpeg`: a `.webp` is refused before the approval. An address without a known ending passes, and `show` says so.
-   `notices` is about the messages that tell people of open alerts. **They are off, and nothing can switch them on yet: the
-   sending part does not exist.** `{"kind":"notices"}` shows the times, what is missing and the text the next message would
+   `notices` is about the messages that tell people of open alerts in a private Telegram group of the staff. **They are off until
+   an owner switches them on.** First make a bot of its own, add it to the group and enter its key as `TELEGRAM_STAFF_BOT_TOKEN`;
+   then `{"kind":"notices","chat":"-1001234567890","enabled":true}` with the number of the group. A group in which posts go out is
+   refused, and every channel destination that is a chat must be given as its number. Simple cannot see who is in the group.
+   Switching on, and every other chat, first sends one message without any content of the club. Only when it arrived in a private
+   group do the messages about alerts begin. With any other answer, or none, they switch themselves off and `alerts` shows `staff_bot`;
+   `{"kind":"notices"}` says why. A group that Telegram moved gets a new number, which is shown there and never followed by itself: set
+   it with `chat` and switch on again. The key page refuses the token of the bot that posts. If the credentials file holds one token for
+   both, the server starts and posts, but the staff bot gets no key: its next message, also the first one, stays unsent, the messages
+   switch themselves off, and `alerts` says that the staff group needs a bot of its own.
+   `{"kind":"notices","enabled":false}` stops it at once. A message whose answer is lost is not sent again; the next daily message
+   says that one may be missing. `{"kind":"notices"}` shows how the last message ended, the times, what is missing and the text the next message would
    have. `{"kind":"notices","daily":"10:00","quiet_from":"23:00","quiet_to":"09:00"}` sets the times (local, each one alone is
    fine). In the quiet hours nothing goes out, urgent alerts wait too; the same time twice means no quiet hours, and `daily`
    must not lie in them.
@@ -326,6 +336,15 @@ The address is `https://`, at most 256 bytes, inside the folder, ends in `.jpg`,
 limits the text, without one its `text_max_chars`. One post takes one picture.
 `compose` and `edit` refuse a longer text and say how many characters are over; Telegram counts an emoji as 2, the other
 channels as 1.
+
+No post goes out without a text. A text that is missing, or holds only spaces, line breaks or characters nobody can see, is
+refused by `compose` and `edit`. A draft without a text, for example one written from an event that gives no words, waits with
+the step `edit` in `waiting`, `alerts` and `show`, and `approve` refuses it; one approved earlier is not sent. `edit` with the
+whole text mends it. Like any draft nobody approved, it closes when its event begins.
+
+One case goes out without a text, by the owner's choice: a channel that sends the event's title, date and button as its own
+fields (Google event posts) whose route's form has an empty `parts` list. `show` says so. `route_form` takes an empty list only
+for such a channel.
 
 `reject` reasons: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` reasons: `1` person, `2` removed, `3` cancelled, `4` superseded.
 After `withdraw` of a live Telegram post, `show` still says `state=live` on its publication line: look at the channel.
@@ -983,7 +1002,9 @@ HTTP answer and nothing is stored.
 | `Refused: this channel takes only .jpg or .jpeg pictures; ...` | `.png` for a JPEG-only channel | Save it as JPEG |
 | `Refused: the text has <n> characters; with a picture ...` | Caption too long | Shorten the text or leave out the picture |
 | `Nothing was changed: ...` | New picture for a post that is live, going out, closed, or already has it | Read the sentence |
-| `Refused: upload the text and pass its blob reference.` | `posting_edit` got neither `text` nor `text_blob` | Pass the text inline or as `text_blob` |
+| `Refused: the text is missing or empty. Call edit again with text set to the whole text of the post.` | `posting_edit` got no text, or one that says nothing | Call `posting_edit` again with the whole text |
+| `Refused: the text is missing or empty. Call compose again with text set to the words of the post.` | `compose` got no text, or one that says nothing | Call `compose` again with the words |
+| `Not approved: the text of this post is empty. ...` | A draft without a text | Call `posting_edit` with the whole text, then `posting_approve` |
 | `an unknown publication moves only by read-back, escalation, or a person` | Tried to requeue `unknown` directly | Check far side; never blind-resend |
 | `bad_content: image hash and byte size are not recorded in calendar.event_images_set` | Desk job has images | Drop images or wait for hashes |
 | `lease_lost` (`desk_report` / `desk_renew`) | Lease expired or held by another worker | Do not resubmit; resolve `unknown` |

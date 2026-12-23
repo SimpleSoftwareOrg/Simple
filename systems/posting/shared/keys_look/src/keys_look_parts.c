@@ -28,7 +28,7 @@ static const keys_look_part KEYS_LOOK_TABLE[] = {
     {"list", "List", "weight", "1"},
     {"list", "List", "children", "{\"path\":\"/keys\",\"componentId\":\"key\"}"},
     {"key", "Card", "child", "\"key_body\""},
-    {"key_body", "Column", "children", "[\"key_name\",\"key_alarm\",\"key_when\",\"key_use\",\"key_halt\",\"key_missing\",\"key_have\"]"},
+    {"key_body", "Column", "children", "[\"key_name\",\"key_alarm\",\"key_when\",\"key_use\",\"key_halt\",\"key_missing\",\"key_have\",\"key_s\"]"},
     {"key_name", "Text", "text", "{\"@path\":\"title\"}"},
     {"key_alarm", "Column", "children", "{\"path\":\"alarm\",\"componentId\":\"alarm_line\"}"},
     {"alarm_line", "Row", "children", "[\"alarm_icon\",\"alarm_text\"]"},
@@ -81,6 +81,24 @@ static const keys_look_part KEYS_LOOK_TABLE[] = {
      "\"}},\"yes\":\"Yes, remove the key\"}}}"},
     {"remove", "Button", "@accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Remove: ${title}\"}}}"},
     {"remove_t", "Text", "text", "\"Remove\""},
+    {"key_s", "Column", "children", "{\"path\":\"staff\",\"componentId\":\"s\"}"},
+    {"s", "Column", "children", "[\"s_row\",\"s_backs\"]"},
+    {"s_row", "Row", "children", "[\"replace\",\"s_remove\"]"},
+    {"s_backs", "Row", "children", "{\"path\":\"back\",\"componentId\":\"s_back\"}"},
+    {"s_back", "Button", "child", "\"back_t\""},
+    {"s_back", "Button", "action",
+     "{\"event\":{\"name\":\"show\",\"context\":{\"at\":\"/ask\",\"run\":{\"@path\":\"/run\"},\"number\":{\"@path\":\"number\"},\"change\":{\"@path"
+     "\":\"change\"},\"deed\":\"back\",\"title\":\"Go back to the previous key?\",\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${title"
+     "}: the next staff message uses it. If it no longer works, they stop until you set a working key and switch them on again.\"}},\"yes\":\"Yes, u"
+     "se the previous key\"}}}"},
+    {"s_back", "Button", "@accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Use previous: ${title}\"}}}"},
+    {"s_remove", "Button", "child", "\"remove_t\""},
+    {"s_remove", "Button", "action",
+     "{\"event\":{\"name\":\"show\",\"context\":{\"at\":\"/ask\",\"run\":{\"@path\":\"/run\"},\"number\":{\"@path\":\"number\"},\"change\":{\"@path"
+     "\":\"change\"},\"deed\":\"remove\",\"title\":\"Remove this key?\",\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${title}. Staff m"
+     "essages stop until you set a new key and switch them on again in Claude. Posts go on. The previous value is removed too. This does not cancel "
+     "the key at the service itself.\"}},\"yes\":\"Yes, remove the key\"}}}"},
+    {"s_remove", "Button", "@accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Remove: ${title}\"}}}"},
     {"ask", "Dialog", "@catalogId", "\"io.github.simplesoftwareorg.jui.overlay.v1\""},
     {"ask", "Dialog", "title", "{\"@path\":\"/ask/title\"}"},
     {"ask", "Dialog", "open", "{\"@path\":\"/ask/open\"}"},

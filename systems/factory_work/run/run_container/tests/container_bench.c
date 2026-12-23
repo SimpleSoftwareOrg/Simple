@@ -31,6 +31,7 @@ static const ev_kind_ref bench_inputs[] = {
     {RUN_PROC_STARTED, &proc_started_entry},
     {RUN_PROC_EXITED, &proc_exited_entry},
     {RUN_PROC_KILLED, &proc_killed_entry},
+    {RUN_CLOCK_TICK, &clock_tick_entry},
 };
 
 bool container_bench_open(void) {
@@ -71,6 +72,11 @@ evtest_rc container_bench_answer(uint16_t kind, uint64_t run_id) {
     if (kind == RUN_PROC_EXITED) return bench_step(kind, &exited, sizeof exited);
     if (kind == RUN_PROC_KILLED) return bench_step(kind, &killed, sizeof killed);
     return EVTEST_ARG;
+}
+
+evtest_rc container_bench_tick(uint32_t missed, uint32_t at_s) {
+    clock_tick tick = {.missed = missed, .at_s = at_s, .asked_s = at_s};
+    return bench_step(RUN_CLOCK_TICK, &tick, sizeof tick);
 }
 
 evtest_rc container_bench_restart(uint64_t starts) {

@@ -2,8 +2,10 @@
 
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
+#include "systems/posting/shared/posting_utf8/posting_utf8.h"
 
 _Static_assert(POSTING_CONTENT_ROUTE_ID_BYTES == POSTING_BUTTON_BASE_MAX, "a button base is one route id");
+_Static_assert(POSTING_BOOK_AROUND_BYTES == POSTING_APPROVAL_HALF_BYTES, "a post keeps the whole half around its text");
 _Static_assert(CALENDAR_TEXT_MAX == POSTING_APPROVAL_TITLE_MAX, "an approval covers the whole event title");
 
 static uint8_t pc_missing_why(const posting_content_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]) {
@@ -51,20 +53,25 @@ static bool pc_replaces_live(const posting_content_state *state, const posting_c
     return post->older_live != 0 && pc_channel_has(state, post->channel, EDITORIAL_CHAN_CAN_EDIT);
 }
 
+static void pc_event_facts(const posting_content_event *event, posting_approval_facts *facts) {
+    if (event == NULL) return;
+    if (event->has_name != 0) facts->title = (core_str_t){event->name, event->name_len};
+    if (event->has_core == 0) return;
+    facts->start_utc = event->start_utc;
+    facts->end_utc = event->end_utc;
+    facts->has_event = 1u;
+}
+
 static bool pc_current_hash(const posting_content_state *state, const posting_content_post *post,
                             const posting_content_event *event, posting_content_approval *dest) {
     uint8_t content[POSTING_APPROVAL_CONTENT_BYTES];
     posting_approval_facts facts = {.content = content, .button_status = dest->current.status,
                                     .button = {dest->current.address, dest->current.len},
                                     .sends_event = pc_sends_event(state, post->channel) ? 1u : 0u};
-    if (event != NULL && event->has_core != 0) {
-        facts.start_utc = event->start_utc;
-        facts.end_utc = event->end_utc;
-    }
-    if (event != NULL && event->has_name != 0) facts.title = (core_str_t){event->name, event->name_len};
     facts.has_event = posting_approval_has_no_event(post->event_id) ? 0u : 1u;
-    if (event != NULL && event->has_core != 0) facts.has_event = 1u;
-    return pc_content_digest(state, post, content) && posting_approval_hash(&facts, dest->hash);
+    pc_event_facts(event, &facts);
+    return pc_content_digest(state, post, content) && posting_approval_hash(&facts, dest->hash) &&
+           posting_approval_around(&facts, dest->around);
 }
 
 const uint8_t *posting_content_unclear_pub(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
@@ -135,9 +142,38 @@ static void pc_judge_button(const posting_content_state *state, uint8_t channel,
     if (found->current.status > POSTING_CONTENT_BUTTON_ADDRESS) found->send_why = POSTING_APPROVAL_BUTTON_UNUSABLE;
 }
 
+static bool pc_would_go_out(uint8_t why) {
+    return why == POSTING_APPROVAL_OK || why == POSTING_APPROVAL_EDIT_ONLY;
+}
+
+bool posting_content_goes_bare(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    uint32_t slot = state == NULL ? PC_NO_SLOT : pc_find_post(state, post_id);
+    posting_route_form form;
+    if (slot == PC_NO_SLOT) return false;
+    const posting_content_post *post = &state->posts[slot];
+    if (posting_utf8_says_something(post->text, post->text_bytes) || !pc_sends_event(state, post->channel)) return false;
+    if (posting_approval_has_no_event(post->event_id)) return false;
+    return posting_content_post_form_of(state, post_id, &form) && form.parts == 0u;
+}
+
+static void pc_judge_text(const posting_content_state *state, const posting_content_post *post, posting_content_approval *found) {
+    if (posting_utf8_says_something(post->text, post->text_bytes) || posting_content_goes_bare(state, post->post_id)) return;
+    if (found->route_why == POSTING_APPROVAL_OK && found->pictures_why == POSTING_APPROVAL_OK) {
+        found->route_why = POSTING_APPROVAL_NO_TEXT;
+    }
+    if (found->edit_why == POSTING_APPROVAL_OK) found->edit_why = POSTING_APPROVAL_NO_TEXT;
+    if (pc_would_go_out(found->send_why)) found->send_why = POSTING_APPROVAL_NO_TEXT;
+}
+
 static void pc_note_post(const posting_content_state *state, const posting_content_post *post, posting_content_approval *dest) {
     posting_book_note_post(post, pc_channel_has(state, post->channel, EDITORIAL_CHAN_CAN_EDIT), dest);
     dest->without_number = pc_without_number(state, post) != NULL ? 1u : 0u;
+}
+
+static void pc_judge_parts(const posting_content_state *state, const posting_content_post *post, posting_content_approval *found) {
+    pc_judge_button(state, post->channel, found);
+    pc_judge_pictures(state, post, found);
+    pc_judge_text(state, post, found);
 }
 
 void pc_check_approval(const posting_content_state *state, const posting_content_post *post,
@@ -158,8 +194,7 @@ void pc_check_approval(const posting_content_state *state, const posting_content
     }
     dest->edit_why = posting_book_edit_why(post, dest);
     dest->send_why = pc_send_why(state, post, dest);
-    pc_judge_button(state, post->channel, dest);
-    pc_judge_pictures(state, post, dest);
+    pc_judge_parts(state, post, dest);
 }
 
 bool posting_content_approval_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
@@ -172,20 +207,26 @@ bool posting_content_approval_of(const posting_content_state *state, const uint8
     return true;
 }
 
-void pc_take_approval(posting_content_state *state, uint32_t slot, const uint8_t hash[EDITORIAL_HASH_BYTES]) {
-    posting_content_post *post = &state->posts[slot];
-    posting_content_approval found;
-    pc_check_approval(state, post, &found);
-    memcpy(post->approved_hash, hash, EDITORIAL_HASH_BYTES);
+static void pc_begin_approval(posting_content_post *post) {
+    memset(post->approved_around, 0, sizeof post->approved_around);
     memset(&post->approved_button, 0, sizeof post->approved_button);
     post->approval_form = PC_FORM_OLD;
     post->button_known = 0;
     post->lost_why = 0;
+}
+
+void pc_take_approval(posting_content_state *state, uint32_t slot, const uint8_t hash[EDITORIAL_HASH_BYTES]) {
+    posting_content_post *post = &state->posts[slot];
+    posting_content_approval found;
+    pc_check_approval(state, post, &found);
+    pc_begin_approval(post);
+    memcpy(post->approved_hash, hash, EDITORIAL_HASH_BYTES);
     post->has_approval = 1;
     post->state = EDITORIAL_POST_APPROVED_STATE;
     if (found.has_hash == 0 || memcmp(found.hash, hash, EDITORIAL_HASH_BYTES) != 0) return;
     post->approval_form = pc_replaces_live(state, post) ? PC_FORM_EDIT : PC_FORM_SEND;
     if (found.event_why != POSTING_APPROVAL_OK) post->approval_form = PC_FORM_EDIT_WITHOUT_EVENT;
+    memcpy(post->approved_around, found.around, sizeof post->approved_around);
     post->approved_button = found.current;
     post->button_known = 1;
     if (found.place_moved != 0) post->place_order = pc_take_order(state);
