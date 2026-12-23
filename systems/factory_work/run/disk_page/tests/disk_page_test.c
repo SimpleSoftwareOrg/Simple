@@ -113,26 +113,26 @@ static void dpt_fill_whole_folders(void) {
 static const char dpt_whole_want[] =
     "{\"state\":\"the disk watch is on, no look is running, the last folder was read 3 min ago\","
     "\"places\":["
-    "{\"t\":\"the factory's work folder: 124.0 GiB free of 200.0 GiB (2 min ago), floor 50.0 GiB\","
+    "{\"id\":\"p0\",\"t\":\"the factory's work folder: 124.0 GiB free of 200.0 GiB (2 min ago), floor 50.0 GiB\","
     "\"u\":\"2 folders listed, at least 10.0 GiB, 0 not measured yet, at most 65.9 GiB of what is used on this disk is not in this list\"},"
-    "{\"t\":\"the runs: 40.0 GiB free of 200.0 GiB (60 s ago), floor 50.0 GiB, below the floor\","
+    "{\"id\":\"p1\",\"t\":\"the runs: 40.0 GiB free of 200.0 GiB (60 s ago), floor 50.0 GiB, below the floor\","
     "\"u\":\"2 folders listed, 12.0 GiB, 1 not measured yet, 148.0 GiB of what is used on this disk is not in this list\"},"
-    "{\"t\":\"the caches of the runs: 60.0 GiB free of 100.0 GiB (2 min ago), no floor\","
+    "{\"id\":\"p2\",\"t\":\"the caches of the runs: 60.0 GiB free of 100.0 GiB (2 min ago), no floor\","
     "\"u\":\"2 folders listed, 3.0 GiB, 0 not measured yet, 37.0 GiB of what is used on this disk is not in this list\"},"
-    "{\"t\":\"place 3 (pool): 400.0 GiB free of 500.0 GiB (3 h ago), floor 300.0 GiB\","
+    "{\"id\":\"p3\",\"t\":\"place 3 (pool): 400.0 GiB free of 500.0 GiB (3 h ago), floor 300.0 GiB\","
     "\"u\":\"1 folder listed, 5.0 GiB, 0 not measured yet, 95.0 GiB of what is used on this disk is not in this list\"}"
     "],\"note\":\"\","
     "\"largest\":["
-    "{\"s\":\"12.0 GiB\",\"n\":\"123\",\"w\":\"the runs, garbage, read 4 min ago\"},"
-    "{\"s\":\"10.0 GiB\",\"n\":\"mirror\",\"w\":\"the factory's work folder, keep, read 3 min ago\"},"
-    "{\"s\":\"5.0 GiB\",\"n\":\"scratch\",\"w\":\"place 3 (pool), rebuild, read 2 days ago\"},"
-    "{\"s\":\"2.0 GiB\",\"n\":\"a private folder\",\"w\":\"the caches of the runs, read 10 min ago\"},"
-    "{\"s\":\"1.0 GiB\",\"n\":\"125\",\"w\":\"the caches of the runs, keep, read 20 min ago, grows 0.2 GiB/h\"},"
-    "{\"s\":\"at least 50 MiB\",\"n\":\"cache\",\"w\":\"the factory's work folder, read 5 min ago\"},"
-    "{\"s\":\"size not read yet\",\"n\":\"124\",\"w\":\"the runs\"}"
+    "{\"id\":\"f20\",\"s\":\"12.0 GiB\",\"n\":\"123\",\"w\":\"the runs, garbage, read 4 min ago\"},"
+    "{\"id\":\"f10\",\"s\":\"10.0 GiB\",\"n\":\"mirror\",\"w\":\"the factory's work folder, keep, read 3 min ago\"},"
+    "{\"id\":\"f40\",\"s\":\"5.0 GiB\",\"n\":\"scratch\",\"w\":\"place 3 (pool), rebuild, read 2 days ago\"},"
+    "{\"id\":\"h4\",\"s\":\"2.0 GiB\",\"n\":\"a private folder\",\"w\":\"the caches of the runs, read 10 min ago\"},"
+    "{\"id\":\"f31\",\"s\":\"1.0 GiB\",\"n\":\"125\",\"w\":\"the caches of the runs, keep, read 20 min ago, grows 0.2 GiB/h\"},"
+    "{\"id\":\"f11\",\"s\":\"at least 50 MiB\",\"n\":\"cache\",\"w\":\"the factory's work folder, read 5 min ago\"},"
+    "{\"id\":\"f21\",\"s\":\"size not read yet\",\"n\":\"124\",\"w\":\"the runs\"}"
     "],"
     "\"garbage\":\"Garbage by fixed rules: 1 folder, 12.0 GiB. Nothing is deleted from here.\","
-    "\"rows\":[{\"s\":\"12.0 GiB\",\"n\":\"123\",\"w\":\"the runs, the run was discarded, run 123\"}]}";
+    "\"rows\":[{\"id\":\"f20\",\"s\":\"12.0 GiB\",\"n\":\"123\",\"w\":\"the runs, the run was discarded, run 123\"}]}";
 
 static void dpt_the_whole_page(ctest_t *test) {
     disk_words_view view = {.book = &dpt_book, .now_us = DPT_EPOCH_US, .last_read_us = DPT_EPOCH_US - 3 * DPT_MIN_US, .watch = 1};

@@ -190,11 +190,15 @@ void disk_words_put_more(core_buf_t *buf, uint32_t count, uint64_t bytes) {
 
 static bool dwords_better(const disk_words_cursor *left, const disk_words_cursor *right) {
     if (left->value != right->value) return left->value > right->value;
-    return left->number < right->number;
+    if (left->hidden != right->hidden) return left->hidden < right->hidden;
+    return left->tie < right->tie;
 }
 
 static bool dwords_row_value(const disk_book *book, const disk_book_row *row, uint8_t kind, uint64_t *val_out) {
-    if (!disk_words_row_active(book, row) || row->read_us == 0) return false;
+    if (!disk_words_row_active(book, row)) return false;
+    *val_out = 0u;
+    if ((row->read_us == 0) != (kind == DISK_WORDS_WALK_UNREAD)) return false;
+    if (kind == DISK_WORDS_WALK_UNREAD) return true;
     if (kind == DISK_WORDS_WALK_GROWING) {
         *val_out = disk_book_growth(row);
         return *val_out > 0u;
@@ -204,12 +208,17 @@ static bool dwords_row_value(const disk_book *book, const disk_book_row *row, ui
     return true;
 }
 
+static disk_words_cursor dwords_cursor_at(const disk_book_row *row, uint32_t idx) {
+    bool hidden = row->hidden != 0u;
+    return (disk_words_cursor){.tie = hidden ? idx : row->number, .row_idx = idx, .valid = 1u, .hidden = hidden ? 1u : 0u};
+}
+
 bool disk_words_next_row(const disk_book *book, uint8_t kind, const disk_words_cursor *prev, disk_words_cursor *best) {
     if (book == NULL || best == NULL) return false;
     best->valid = 0u;
     for (uint32_t idx = 0u; idx < DISK_BOOK_ROWS; idx++) {
         const disk_book_row *row = &book->rows[idx];
-        disk_words_cursor cur = {.number = row->number, .row_idx = idx, .valid = 1u};
+        disk_words_cursor cur = dwords_cursor_at(row, idx);
         if (!dwords_row_value(book, row, kind, &cur.value)) continue;
         if (prev != NULL && prev->valid != 0u && !dwords_better(prev, &cur)) continue;
         if (best->valid == 0u || dwords_better(&cur, best)) *best = cur;

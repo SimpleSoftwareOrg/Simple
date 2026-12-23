@@ -35,6 +35,34 @@ static void dpage_put_words(dpage_ctx *ctx, const char *key) {
     dpage_put_str(ctx, key, core_buf_str(ctx->words));
 }
 
+static void dpage_begin_item(dpage_ctx *ctx) {
+    json_w_begin_object(ctx->writer);
+    json_w_key(ctx->writer, core_str_from_cstr("id"));
+    json_w_string(ctx->writer, core_buf_str(ctx->words));
+    core_buf_truncate(ctx->words, 0);
+}
+
+static void dpage_begin_numbered(dpage_ctx *ctx, char kind, uint64_t number) {
+    core_buf_truncate(ctx->words, 0);
+    core_buf_put_char(ctx->words, kind);
+    core_buf_put_u64(ctx->words, number);
+    dpage_begin_item(ctx);
+}
+
+static void dpage_begin_more(dpage_ctx *ctx) {
+    core_buf_truncate(ctx->words, 0);
+    core_buf_put_str(ctx->words, core_str_from_cstr("more"));
+    dpage_begin_item(ctx);
+}
+
+static void dpage_begin_row(dpage_ctx *ctx, const disk_book_row *row) {
+    if (row->hidden != 0u) {
+        dpage_begin_numbered(ctx, 'h', (uint64_t)(row - ctx->view->book->rows));
+        return;
+    }
+    dpage_begin_numbered(ctx, 'f', row->number);
+}
+
 static void dpage_put_empty(dpage_ctx *ctx, const char *state) {
     json_w_begin_object(ctx->writer);
     dpage_put_str(ctx, "state", core_str_from_cstr(state));
@@ -96,8 +124,7 @@ static void dpage_fmt_largest_where(dpage_ctx *ctx, const disk_book_row *row) {
 }
 
 static void dpage_emit_largest_row(dpage_ctx *ctx, const disk_book_row *row) {
-    json_w_begin_object(ctx->writer);
-    core_buf_truncate(ctx->words, 0);
+    dpage_begin_row(ctx, row);
     disk_words_put_row_size(ctx->words, row);
     dpage_put_words(ctx, "s");
     core_buf_truncate(ctx->words, 0);
@@ -108,23 +135,8 @@ static void dpage_emit_largest_row(dpage_ctx *ctx, const disk_book_row *row) {
     json_w_end_object(ctx->writer);
 }
 
-static bool dpage_next_unread(const disk_book *book, bool has_prev, uint64_t prev_num, uint32_t *idx_out) {
-    bool found = false;
-    uint64_t best_num = 0u;
-    for (uint32_t idx = 0u; idx < DISK_BOOK_ROWS; idx++) {
-        const disk_book_row *row = &book->rows[idx];
-        if (!disk_words_row_active(book, row) || row->read_us != 0) continue;
-        if (has_prev && row->number <= prev_num) continue;
-        if (found && row->number >= best_num) continue;
-        best_num = row->number;
-        *idx_out = idx;
-        found = true;
-    }
-    return found;
-}
-
 static void dpage_emit_unread_row(dpage_ctx *ctx, const disk_book_row *row) {
-    json_w_begin_object(ctx->writer);
+    dpage_begin_row(ctx, row);
     dpage_put_str(ctx, "s", core_str_from_cstr(dpage_not_read));
     core_buf_truncate(ctx->words, 0);
     disk_words_put_row_name(ctx->words, row);
@@ -147,7 +159,7 @@ static void dpage_put_largest_read(dpage_ctx *ctx) {
 
 static void dpage_emit_unread_more(dpage_ctx *ctx, uint32_t left) {
     if (left == 0u) return;
-    json_w_begin_object(ctx->writer);
+    dpage_begin_more(ctx);
     dpage_put_str(ctx, "s", (core_str_t){"", 0u});
     dpage_put_str(ctx, "n", (core_str_t){"", 0u});
     core_buf_truncate(ctx->words, 0);
@@ -160,13 +172,13 @@ static void dpage_emit_unread_more(dpage_ctx *ctx, uint32_t left) {
 }
 
 static void dpage_put_largest_unread(dpage_ctx *ctx) {
+    disk_words_cursor prev = {0};
     uint32_t listed = 0u;
-    uint64_t prev_num = 0u;
     while (listed < DPAGE_UNREAD_MAX) {
-        uint32_t idx = 0u;
-        if (!dpage_next_unread(ctx->view->book, listed > 0u, prev_num, &idx)) break;
-        dpage_emit_unread_row(ctx, &ctx->view->book->rows[idx]);
-        prev_num = ctx->view->book->rows[idx].number;
+        disk_words_cursor best = {0};
+        if (!disk_words_next_row(ctx->view->book, DISK_WORDS_WALK_UNREAD, &prev, &best)) break;
+        dpage_emit_unread_row(ctx, &ctx->view->book->rows[best.row_idx]);
+        prev = best;
         listed++;
     }
     dpage_emit_unread_more(ctx, ctx->unread_total - listed);
@@ -193,8 +205,7 @@ static size_t dpage_measure_garbage(dpage_ctx *ctx, const disk_book_row *row) {
 }
 
 static void dpage_emit_garbage_row(dpage_ctx *ctx, const disk_book_row *row) {
-    json_w_begin_object(ctx->writer);
-    core_buf_truncate(ctx->words, 0);
+    dpage_begin_row(ctx, row);
     disk_words_put_row_size(ctx->words, row);
     dpage_put_words(ctx, "s");
     core_buf_truncate(ctx->words, 0);
@@ -208,7 +219,7 @@ static void dpage_emit_garbage_row(dpage_ctx *ctx, const disk_book_row *row) {
 
 static void dpage_put_garbage_more(dpage_ctx *ctx, const dpage_sum *rem) {
     if (rem->count == 0u) return;
-    json_w_begin_object(ctx->writer);
+    dpage_begin_more(ctx);
     (void)dpage_more_garbage_text(ctx->words, rem);
     dpage_put_words(ctx, "w");
     json_w_end_object(ctx->writer);
@@ -256,8 +267,7 @@ static void dpage_put_places(dpage_ctx *ctx) {
     json_w_begin_array(ctx->writer);
     for (uint8_t root = 0u; root < DISK_BOOK_ROOTS; root++) {
         if (!disk_words_root_active(ctx->view->book, root)) continue;
-        json_w_begin_object(ctx->writer);
-        core_buf_truncate(ctx->words, 0);
+        dpage_begin_numbered(ctx, 'p', root);
         disk_words_put_place_line(ctx->words, ctx->view, root);
         dpage_put_words(ctx, "t");
         core_buf_truncate(ctx->words, 0);

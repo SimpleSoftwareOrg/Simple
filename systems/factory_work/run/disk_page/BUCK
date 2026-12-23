@@ -40,6 +40,16 @@ c_test(
     ],
 )
 
+c_test(
+    name = "disk_page_ids_test",
+    srcs = ["tests/disk_page_ids_test.c"],
+    deps = [
+        ":disk_page",
+        "//lib/fmt/jdom:jdom",
+        "//systems/factory_work/run/disk_rules:disk_rules",
+    ],
+)
+
 c_fuzz(
     name = "disk_page_fuzz",
     srcs = ["tests/disk_page_fuzz.c"],
