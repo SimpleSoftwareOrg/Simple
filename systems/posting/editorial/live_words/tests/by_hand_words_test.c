@@ -108,8 +108,9 @@ static void hand_two_online(ctest_t *test) {
 }
 
 static void t_by_hand_every_refusal_looks_first(ctest_t *test) {
-    static void (*const SAY[])(posting_view_buf *buf, core_str_t number) = {resolve_words_typed_number_edit, resolve_words_typed_number_left,
-                                                                            resolve_words_typed_kept, approval_words_by_hand};
+    static void (*const SAY[])(posting_view_buf *buf, core_str_t number) = {resolve_words_typed_number_edit, resolve_words_typed_number_begun,
+                                                                            resolve_words_typed_number_left, resolve_words_typed_kept,
+                                                                            approval_words_by_hand};
     static const resolve_words_no WHY[] = {RESOLVE_WORDS_NO_TYPED, RESOLVE_WORDS_NO_KNOWN, RESOLVE_WORDS_NO_TAKEN, RESOLVE_WORDS_NO_CLEAR};
     for (uint32_t index = 0; index < sizeof SAY / sizeof SAY[0]; index++) {
         posting_view_buf buf = hand_open();

@@ -28,6 +28,7 @@ typedef struct pub_follow_before {
     uint8_t reserved[3];
 } pub_follow_before;
 
+uint8_t pub_follow_event_reason(const ev_view *view, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const publications_record *pub_follow_live_before(const pub_follow_state *follow, const publications_book *book,
                                                   const uint8_t post_id[EDITORIAL_ID_BYTES], pub_follow_before before);
 const publications_book *pub_follow_read_publications(const ev_view *view);
@@ -74,6 +75,7 @@ void pub_follow_on_chan_ended(const ev_view *view, const ev_head *head, const ch
 void pub_follow_offer_again(const ev_view *view, uint8_t channel, ev_out *out);
 bool pub_follow_place_holds(const ev_view *view, const pub_follow_action *action);
 bool pub_follow_channel_can(const ev_view *view, const pub_follow_action *action);
+bool pub_follow_text_is_late(const ev_view *view, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool pub_follow_is_replaced_or_withdrawn(const ev_view *view, const pub_follow_action *action);
 uint8_t pub_follow_reason_of(uint8_t operation, pub_follow_hold hold);
 bool pub_follow_ends_deletion(uint8_t reason);

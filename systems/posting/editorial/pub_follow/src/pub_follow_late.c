@@ -8,14 +8,6 @@ static uint8_t pub_follow_stale_reason(const posts_entry *post) {
     return EDITORIAL_FOLLOW_ALERT_CHANGED;
 }
 
-static uint8_t pub_follow_event_reason(const ev_view *view, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    posting_content_approval found;
-    if (!posting_content_approval_of(pub_follow_read_content(view), post_id, &found)) return 0;
-    if (found.event_why == POSTING_APPROVAL_EVENT_CANCELLED) return EDITORIAL_FOLLOW_ALERT_CANCELLED;
-    if (found.event_why == POSTING_APPROVAL_EVENT_GONE) return EDITORIAL_FOLLOW_ALERT_REMOVED;
-    return found.event_why == POSTING_APPROVAL_EVENT_MOVED ? EDITORIAL_FOLLOW_ALERT_CHANGED : 0;
-}
-
 static uint8_t pub_follow_late_reason(const posts_entry *post, uint32_t revision) {
     if (post->revision != revision) return EDITORIAL_FOLLOW_ALERT_CHANGED;
     if (post->state == EDITORIAL_POST_STALE_STATE) return pub_follow_stale_reason(post);

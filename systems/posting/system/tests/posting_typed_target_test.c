@@ -394,13 +394,24 @@ static void target_approves_beside(ctest_t *test) {
     target_alerts_say(test, "replaces the old text by itself", "Simple does not change it");
 }
 
+static void target_corrects_its_own(ctest_t *test) {
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Other\"") && !approval_kit_says("typed by hand"));
+    CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_DRAFT);
+    target_calls(test, 2u, 1u, 0u);
+    CHECK(test, approval_kit_approve(test));
+    target_says_both(test, "revision=4; it ");
+    target_wait(test);
+    target_calls(test, 2u, 2u, 0u);
+    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "Other"));
+}
+
 static void t_target_an_approval_names_both_messages(ctest_t *test) {
     for (uint32_t index = 0; index < TARGET_SERVICES; index++) {
         target = &target_services[index];
         target_approves_beside(test);
         target_refused(test);
         target_alerts_say(test, "the channel refused to change it", "Simple has changed nothing");
-        CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Other\"") && !approval_kit_says("typed by hand"));
+        target_corrects_its_own(test);
     }
 }
 

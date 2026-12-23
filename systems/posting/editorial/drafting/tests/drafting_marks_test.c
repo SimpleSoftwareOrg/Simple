@@ -311,6 +311,24 @@ static void t_marks_tell_when_a_new_draft_came_before_the_answer(ctest_t *test) 
     CHECK_EQ_U64(test, marks_told(test), 0u);
 }
 
+static void t_marks_tell_when_the_event_changes_while_a_correction_waits(ctest_t *test) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES] = {0};
+    uint8_t event_id[CALENDAR_ID_BYTES];
+    uint32_t told = 0;
+    marks_open(test);
+    marks_approve(test, 0u);
+    marks_send(test, 0u, pub_id);
+    CHECK_EQ_U64(test, marks_goes_live(test, pub_id), 0u);
+    marks_edit(test, 0u);
+    CHECK_EQ_U64(test, marks_told(test), 0u);
+    drafting_bench_forget();
+    drafting_bench_event_id(event_id, MARKS_FIRST_EVENT);
+    CHECK_EQ_I64(test, drafting_bench_put_name(event_id, "Lantern Night"), EVTEST_OK);
+    told = drafting_bench_count(EDITORIAL_PUB_ATTENTION_NEEDED);
+    CHECK_EQ_U64(test, told + marks_told(test), 1u);
+    CHECK_EQ_U64(test, marks_told(test), 0u);
+}
+
 static void t_marks_stay_quiet_when_nothing_overtook_it(ctest_t *test) {
     uint8_t pub_id[EDITORIAL_ID_BYTES] = {0};
     marks_open(test);
@@ -354,5 +372,6 @@ CTEST_SUITE("drafting_marks",
             {"the_changed_facts_stay_with_an_edited_post", t_the_changed_facts_stay_with_an_edited_post},
             {"tell_when_the_event_overtook_a_send", t_marks_tell_when_the_event_overtook_a_send},
             {"tell_when_a_new_draft_came_before_the_answer", t_marks_tell_when_a_new_draft_came_before_the_answer},
+            {"tell_when_the_event_changes_while_a_correction_waits", t_marks_tell_when_the_event_changes_while_a_correction_waits},
             {"stay_quiet_when_nothing_overtook_it", t_marks_stay_quiet_when_nothing_overtook_it},
             {"tell_every_overtaken_send_over_the_ticks", t_marks_tell_every_overtaken_send_over_the_ticks})

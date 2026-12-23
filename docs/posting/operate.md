@@ -415,7 +415,7 @@ missed or refused post says `action=none do=the event has begun, nothing to do`,
 leave the lists. When the event is over, its posts that were not sent leave `waiting`, `waiting_all`, `alerts` and `missed=N` by themselves. An event without a known end is
 over 24 hours after its start. `show` and `where` still say what became of the post, with `the event is over, nothing to do`.
 When the event is moved to a later day, the rows come back. A post that may have left (`unknown`), waits for a person or is live
-stays in the lists.
+stays in the lists. A post that is online can still be corrected and taken down until its event is over, see "Correcting a post that is online".
 
 **A planned post that lost its approval:** when the event moves, a picture or a setting changes, or an update of Simple no longer
 accepts the approval, the planned post does not go out. `alerts` then has one `approval_lost` row at once: the post, the channel,
@@ -481,7 +481,7 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
   `withdraw` works, and says that the message may still be online; when it is found, delete it by hand, then call `withdraw` once more.
 - If the first message appears after `send_again`, delete one of the two by hand. Simple does not find this by itself.
 - **A correction whose answer was lost** is settled the same way: `online` when the new text is there, `not_online` when the old one
-  is. `send_again` is refused: change the message by hand.
+  is. `send_again` is refused. After `not_online`, `edit` and `approve` send the new text once more, until the event is over.
 - **A deletion whose answer was lost** has an alert with `action=withdraw post_id=...`: look at the channel. If the old
   message is still there, delete it by hand, then call `withdraw` once more. That closes the alert on your word: Simple deletes
   nothing with this call, and its answer says so. Until then `edit` refuses a new text. A text that was written meanwhile and not
@@ -605,8 +605,20 @@ destination, or the publish switch off and on, needs no new approval. Setting th
 - An event that posting does not hold: it was removed, or there was no room for it (it holds 64). The post waits; do not withdraw it
   only for that. Saving the event again without a change does not bring it back.
 
+**Correcting a post that is online.** Call `edit`, look at the draft with `show`, and `approve` it: Simple changes the message in place.
+This works before and after the start, until the event is over; it never sends a new message, and `schedule` is not needed. Until the
+approval the old text stays online. `reject` keeps the old text; no alert stays, unless the event changed too: then the text online is still
+wrong, and one alert stays until the event is over. When two people write, the later text counts, and an approval of the earlier one
+is refused with the way to the new one.
+- When the event is over, a correction that was not approved, or was approved and could not go out, is not sent any more, also not when the
+  channel is switched on again. `show` and `where` say so, and its rows leave the lists. `withdraw` still takes the post down.
+- Simple changes only a message whose number it noted itself. When the number was typed by hand, when a later look did not find the post, or when
+  the channel cannot change a message (Instagram, Viber), nothing is sent: correct it by hand in the channel. Before the start such a
+  post can also be replaced: `withdraw`, `edit`, `approve`, `schedule`. After the start no new post goes out.
+- When the event changed while a person's text waited, that text is kept, and `show` says so; read it again before you approve.
+
 **A live post and its picture.** `show` says `online: ...`: what is online stays as it is, and nothing has to be done unless the text
-online is wrong. Then call `edit` and `approve`. Telegram, Google and Facebook change the text of a live post, not its picture, so a new picture in the
+online is wrong. Then correct it as above. Telegram, Google and Facebook change the text of a live post, not its picture, so a new picture in the
 calendar alone gives no alert and no draft, and a new text for a live post never waits for a picture:
 `edit` with `images` is refused, and `show` says that the pictures named are not sent. To replace the picture, withdraw the post and
 send it as a new one. On a channel that can edit but not delete, a withdrawn post stays online; its next approval changes it,
@@ -990,7 +1002,7 @@ HTTP answer and nothing is stored.
 | `Refused: channel needs far-side ids before turning the publish switch on.` | No route ids set | Call `posting_route_ids_set` |
 | `Refused: confirm old_publisher_stopped=true before turning the publish switch on.` | Cutover not confirmed | Stop old publisher, verify, pass `true` |
 | `Refused: this draft is stale; use edit to make a new revision, then approve that one.` | The event, a route or a channel changed | Call `posting_edit`, then `posting_show` and `posting_approve` |
-| `Refused: content hash does not match the current revision; review and try again.` | Draft changed or stale hash | Call `posting_show`, review, re-approve |
+| `Refused: content hash does not match the current text, somebody may have changed it. Call show, read it, and approve with the hash it gives.` | Somebody wrote another text since you looked, or the hash is mistyped | Call `posting_show`, read the text, approve with its hash |
 | `Refused: every post in the period must be listed with its current content hash.` | Unlisted post in period | List all posts in `[from_utc, to_utc]` |
 | `source event has a cut field and cannot be approved` | Draft uses a cut source field (or unknown bit) | Fix source event or shorten draft |
 | `Refused: a post with this key exists; edit it instead.` | `compose` with a used key | Use `edit` with the post id in the answer |

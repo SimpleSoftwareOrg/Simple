@@ -186,6 +186,7 @@ static bool post_is_kept(const drafting_emit_ctx *ctx, const drafting_post *post
 static void sync_unsent_post(drafting_emit_ctx *ctx, const drafting_event *event, const drafting_route *route,
                              const drafting_post *post) {
     uint8_t reason = ctx->by_setting ? EDITORIAL_STALE_RULE_CHANGED : EDITORIAL_STALE_EVENT_CHANGED;
+    if (!ctx->by_setting) drafting_notify_live(ctx, post->post_id, EDITORIAL_ATTENTION_EVENT_CHANGED);
     if (drafting_needs_stale(post->state)) drafting_ask_stale(ctx, post, EDITORIAL_STALE_EVENT_CHANGED);
     if (!drafting_is_refreshable(post->state)) return;
     if (!post_is_kept(ctx, post)) {

@@ -236,7 +236,9 @@ static const char *approve_of_closed(uint8_t state) {
 }
 
 static const char *reject_of_closed(uint8_t state) {
-    if (state == EDITORIAL_POST_STALE_STATE) return "Not rejected: this draft is stale. Call withdraw to drop it, or edit to write it anew.";
+    if (state == EDITORIAL_POST_STALE_STATE) {
+        return "Not rejected: this draft is stale, so it does not go out. If another text shall go out, call edit, then approve.";
+    }
     if (state == EDITORIAL_POST_APPROVED_STATE || state == EDITORIAL_POST_SCHEDULED_STATE) {
         return "Not rejected: this post is approved already. To take it back, call withdraw.";
     }

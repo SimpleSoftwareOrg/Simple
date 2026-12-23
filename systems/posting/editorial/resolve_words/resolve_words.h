@@ -56,7 +56,8 @@ typedef struct resolve_words_case {
     uint8_t is_changed;
     uint8_t next;
     uint8_t is_typed;
-    uint8_t reserved[6];
+    uint8_t may_edit;
+    uint8_t reserved[5];
 } resolve_words_case;
 
 typedef struct resolve_words_deletion {
@@ -77,6 +78,7 @@ void resolve_words_change_lost(posting_view_buf *buf, const uint8_t pub_id[EDITO
 void resolve_words_deletion_lost(posting_view_buf *buf);
 void resolve_words_put_deletion(posting_view_buf *buf, const resolve_words_deletion *told);
 void resolve_words_typed_number_edit(posting_view_buf *buf, core_str_t number);
+void resolve_words_typed_number_begun(posting_view_buf *buf, core_str_t number);
 void resolve_words_typed_number_left(posting_view_buf *buf, core_str_t number);
 void resolve_words_look(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_ask(posting_view_buf *buf, const resolve_words_case *item);

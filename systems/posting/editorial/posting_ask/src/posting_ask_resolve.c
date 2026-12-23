@@ -92,6 +92,9 @@ static resolve_words_no read_number(const posting_ask_run *run, posting_ask_uncl
 
 static resolve_words_no choose_number(const posting_ask_run *run, posting_ask_unclear *item) {
     resolve_words_no why = read_number(run, item);
+    if (why == RESOLVE_WORDS_NO_CLEAR && item->record->state == EDITORIAL_PUB_LIVE_STATE && message_number_text(&item->number).len == 0) {
+        why = RESOLVE_WORDS_NO_ONLY_NUMBER;
+    }
     item->words.number = message_number_shown(message_number_text(&item->number));
     item->words.is_moved = sent_place_holds(&(sent_place_source){.content = run->facts.content}, item->record) ? 0u : 1u;
     return why;
@@ -138,27 +141,8 @@ static bool stands_beside_new(const posting_ask_run *run, const publications_rec
     return pub_follow_newer_is_out(run->facts.follow, run->facts.pubs, record);
 }
 
-static bool emit_gone(const posting_ask_run *run, const publications_record *record) {
-    editorial_pub_follow_closed closed = {.channel = record->channel, .reason = EDITORIAL_FOLLOW_CLOSED_WITHDRAWN};
-    memcpy(closed.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
-    memcpy(closed.post_id, record->post_id, EDITORIAL_ID_BYTES);
-    return posting_ask_emit_follow_closed(run->out, &closed);
-}
-
 static void number_look(const posting_ask_run *run, posting_ask_unclear *item) {
     resolve_words_ask_number(&item->buf, &item->words);
-    answer_settled(run, item);
-}
-
-static void number_given(const posting_ask_run *run, posting_ask_unclear *item) {
-    resolve_words_no why = choose_number(run, item);
-    if (why == RESOLVE_WORDS_NO_CLEAR && message_number_text(&item->number).len == 0) why = RESOLVE_WORDS_NO_ONLY_NUMBER;
-    if (why != RESOLVE_WORDS_NO_CLEAR) {
-        refuse_why(run, item, why, POSTING_REASON_BAD_ARGS);
-        return;
-    }
-    if (!emit_online(run, item)) return;
-    resolve_words_online(&item->buf, &item->words);
     answer_settled(run, item);
 }
 
@@ -171,7 +155,7 @@ static void number_gone(const posting_ask_run *run, posting_ask_unclear *item) {
         refuse_why(run, item, RESOLVE_WORDS_NO_NEW_TEXT, POSTING_REASON_BAD_TRANSITION);
         return;
     }
-    if (!emit_gone(run, item->record)) return;
+    if (!posting_ask_close_on_word(run, item->record)) return;
     resolve_words_gone(&item->buf, &item->words);
     answer_settled(run, item);
 }
@@ -184,13 +168,13 @@ static void settle_double(const posting_ask_run *run, posting_ask_unclear *item)
         else posting_ask_refuse_saying(run, item->record->post_id, POSTING_REASON_BAD_TRANSITION, &item->buf);
         return;
     }
-    if (!emit_gone(run, item->record)) return;
+    if (!posting_ask_close_on_word(run, item->record)) return;
     resolve_words_old_gone(&item->buf);
     answer_settled(run, item);
 }
 
 static void settle_number(const posting_ask_run *run, posting_ask_unclear *item) {
-    static const posting_ask_settle_fn SETTLE[] = {number_look, number_given, number_again, number_gone};
+    static const posting_ask_settle_fn SETTLE[] = {number_look, settle_online, number_again, number_gone};
     uint32_t outcome = (uint32_t)item->request.outcome;
     if (item->words.is_withdrawn != 0) refuse_why(run, item, RESOLVE_WORDS_NO_WITHDRAWN_LIVE, POSTING_REASON_BAD_TRANSITION);
     else if (outcome < sizeof SETTLE / sizeof SETTLE[0]) SETTLE[outcome](run, item);
@@ -283,6 +267,7 @@ static void fill_case(const posting_ask_run *run, posting_ask_unclear *item) {
     item->words.is_typed = record->due_utc == 0 && pub_follow_number_is_typed(run->facts.pubs, record) ? 1u : 0u;
     item->words.is_newer = item->entry->revision != record->revision ? 1u : 0u;
     item->words.is_withdrawn = item->entry->state == EDITORIAL_POST_WITHDRAWN_STATE ? 1u : 0u;
+    item->words.may_edit = (item->words.is_newer | item->words.is_withdrawn) == 0u && posting_ask_edit_is_open(run, item->entry) ? 1u : 0u;
 }
 
 static bool is_refused_change(const posting_ask_run *run, const posting_ask_unclear *item) {
@@ -303,7 +288,7 @@ static void settle_refused(const posting_ask_run *run, posting_ask_unclear *item
     posting_content_approval *found = &run->scratch->approval;
     item->words.is_refused = 1u;
     item->words.is_changed = posting_content_approval_of(run->facts.content, item->record->post_id, found) &&
-                             found->edit_why == POSTING_APPROVAL_OK ? 0u : 1u;
+                             (found->edit_why == POSTING_APPROVAL_OK || found->edit_why == POSTING_APPROVAL_EVENT_OVER) ? 0u : 1u;
     if (item->words.is_typed != 0) item->words.number = pub_follow_typed_number_of(run->facts.pubs, item->record);
     if (item->request.outcome == POSTING_REQUEST_LOOK) settle_look(run, item);
     else if (item->request.outcome == POSTING_REQUEST_ONLINE) settle_online(run, item);

@@ -3,7 +3,8 @@
 
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
-enum { REFUSED_BOT = 1, REFUSED_SOON = POSTING_BENCH_START_UTC + 50, REFUSED_MOVE_S = 3600, REFUSED_LATER_S = 86400, REFUSED_ID = 32, REFUSED_BEGUN_S = 30000,
+enum { REFUSED_BOT = 1, REFUSED_SOON = POSTING_BENCH_START_UTC + 50, REFUSED_MOVE_S = 3600, REFUSED_LATER_S = 86400, REFUSED_ID = 32, REFUSED_BEGUN_S = 12000,
+       REFUSED_REST_S = 7200,
        REFUSED_CAN_BOTH = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE };
 
 static const char REFUSED_ONLINE[] =
@@ -272,6 +273,15 @@ static void t_refused_change_after_the_event_began_names_no_new_post(ctest_t *te
     CHECK(test, refused_resolve(test, ",\"outcome\":\"online\"") && refused_alerts_say(test, "alerts: 0 ", "", ""));
 }
 
+static void t_refused_change_is_no_alert_when_the_event_is_over(ctest_t *test) {
+    refused_change(test);
+    CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, REFUSED_BEGUN_S), EVSTEP_DONE);
+    CHECK(test, refused_alerts_say(test, "alerts: 1 ", " action=resolve pub_id=", ""));
+    CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, REFUSED_REST_S), EVSTEP_DONE);
+    CHECK(test, refused_alerts_say(test, "alerts: 0 ", "", ""));
+    CHECK_EQ_U64(test, approval_kit_calls(), 2);
+}
+
 static void t_refused_first_post_never_counts_as_online(ctest_t *test) {
     approval_kit_open(test, REFUSED_BOT, REFUSED_CAN_BOTH);
     approval_kit_schedule(test, REFUSED_BOT, REFUSED_SOON);
@@ -328,6 +338,7 @@ CTEST_SUITE("posting_refused_system",
             {"change_on_a_channel_that_cannot_delete_names_the_hand_twice", t_refused_change_on_a_channel_that_cannot_delete_names_the_hand_twice},
             {"change_is_named_by_show", t_refused_change_is_named_by_show},
             {"change_after_the_event_began_names_no_new_post", t_refused_change_after_the_event_began_names_no_new_post},
+            {"change_is_no_alert_when_the_event_is_over", t_refused_change_is_no_alert_when_the_event_is_over},
             {"first_post_never_counts_as_online", t_refused_first_post_never_counts_as_online},
             {"change_and_deletion_name_the_hand", t_refused_change_and_deletion_name_the_hand},
             {"key_halts_and_names_the_message_still_online", t_refused_key_halts_and_names_the_message_still_online},

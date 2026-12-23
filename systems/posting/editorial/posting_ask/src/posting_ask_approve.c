@@ -76,6 +76,7 @@ static uint8_t check_approval(const posting_ask_run *run, const posting_request_
 
 static uint8_t check_draft(const posting_ask_run *run, const posting_request_pair *pair, const posts_entry *entry,
                            editorial_approve_wanted *wanted) {
+    if (posting_ask_correction_is_lost(run, entry)) return POSTING_REASON_APPROVAL_REFUSED;
     if (drafting_is_behind(run->facts.drafting, run->facts.content, entry->post_id)) return POSTING_REASON_DRAFT_BEHIND;
     return check_approve_via_posts(run, pair, entry, wanted);
 }

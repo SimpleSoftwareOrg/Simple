@@ -45,7 +45,7 @@ static const char *const REASONS[] = {
     "Refused: invalid argument.",
     "Not found: no post with that id.",
     "Not found: no posts for that event.",
-    "Refused: content hash does not match the current revision; review and try again.",
+    "Refused: content hash does not match the current text, somebody may have changed it. Call show, read it, and approve with the hash it gives.",
     "Refused: the text is missing or empty. Call edit again with text set to the whole text of the post.",
     "Refused: invalid blob reference.",
     "Refused: text blob is not available or size does not match.",

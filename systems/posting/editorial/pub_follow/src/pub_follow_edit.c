@@ -290,7 +290,7 @@ static bool follow_candidate_pending(const ev_view *view, const posts_entry *pos
     uint8_t new_pub_id[EDITORIAL_ID_BYTES];
     if (post->revision <= 1) return false;
     if (post->state != EDITORIAL_POST_APPROVED_STATE && post->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
-    if (post_follow_held(view, post)) return false;
+    if (post_follow_held(view, post) || pub_follow_text_is_late(view, post->post_id)) return false;
     old = pub_follow_pick_live_old(view, post->post_id, post->channel, post->revision);
     if (old == NULL) return false;
     if (!publications_key(post->post_id, post->revision, post->channel, new_pub_id)) return false;

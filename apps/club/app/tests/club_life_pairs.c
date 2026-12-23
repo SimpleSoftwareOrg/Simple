@@ -93,7 +93,7 @@ static bool pairs_again(const char *text) {
 
 static bool pairs_edit(const char *text) {
     bool done = club_life_twins_edit(CLUB_LIFE_THIS_WEEK, text);
-    if (!done && strstr(club_life_reply(), "To correct it, call withdraw") != NULL) return pairs_again(text);
+    if (!done && pairs_has_hand && strstr(club_life_reply(), "Or, for a new post, call withdraw") != NULL) return pairs_again(text);
     if (done && !pairs_online) done = club_life_twins_now(CLUB_LIFE_THIS_WEEK);
     if (!done) return false;
     pairs_text = text;

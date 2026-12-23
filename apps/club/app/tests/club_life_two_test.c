@@ -57,7 +57,7 @@ static bool two_edit_or_approve(uint32_t first) {
 
 static void club_life_two_telegram_edit_before_the_approval_of_the_old_text(ctest_t *test) {
     CHECK(test, two_edit_or_approve(TWO_SECOND) && club_life_two[TWO_SECOND].is_good);
-    CHECK(test, club_life_two_says(TWO_FIRST, "Refused: content hash does not match the current revision; review and try again."));
+    CHECK(test, club_life_two_says(TWO_FIRST, "Refused: content hash does not match the current text, somebody may have changed it."));
     CHECK(test, club_life_approve(two_post) && club_life_twins_now(CLUB_LIFE_THIS_WEEK) && club_life_begun_settled(1));
     CHECK_EQ_U64(test, club_life_twins_text("Person wrote Band 02"), 1);
 }

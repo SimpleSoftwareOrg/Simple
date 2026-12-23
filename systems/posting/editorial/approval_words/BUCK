@@ -14,6 +14,7 @@ c_library(
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/resolve_words:resolve_words",
         "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_phase:posting_phase",
         "//systems/posting/shared/posting_picture_form:posting_picture_form",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],

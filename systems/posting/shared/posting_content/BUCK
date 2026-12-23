@@ -29,6 +29,7 @@ c_library(
         "//systems/posting/shared/posting_event_texts:posting_event_texts",
         "//systems/posting/shared/posting_utf8:posting_utf8",
         "//systems/posting/shared/posting_missed:posting_missed",
+        "//systems/posting/shared/posting_phase:posting_phase",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [
@@ -139,7 +140,10 @@ c_test(
 c_test(
     name = "posting_content_live_test",
     srcs = ["tests/posting_content_live_test.c"],
-    deps = _TEST_DEPS + [":kit"],
+    deps = _TEST_DEPS + [
+        ":kit",
+        "//systems/posting/shared/posting_phase:posting_phase",
+    ],
 )
 
 c_test(

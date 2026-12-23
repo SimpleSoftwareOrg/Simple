@@ -12,6 +12,7 @@ c_library(
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/answer_words:answer_words",
         "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/correct_words:correct_words",
         "//systems/posting/editorial/need_words:need_words",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_fields:posting_fields",
@@ -19,6 +20,7 @@ c_library(
         "//systems/posting/editorial/posting_length:posting_length",
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/pub_follow:pub_follow",
+        "//systems/posting/editorial/pub_marks:pub_marks",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/resolve_number:resolve_number",
@@ -62,6 +64,7 @@ c_library(
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/pub_follow:pub_follow",
+        "//systems/posting/editorial/pub_marks:pub_marks",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/editorial/schedule:schedule",
         "//systems/posting/editorial/week_batch:week_batch",
@@ -102,6 +105,12 @@ c_test(
 c_test(
     name = "posting_ask_number_test",
     srcs = ["tests/posting_ask_number_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "posting_ask_live_test",
+    srcs = ["tests/posting_ask_live_test.c"],
     deps = [":bench"],
 )
 

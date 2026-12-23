@@ -46,7 +46,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   call goes there: an approved edit gives `CHANGED`, a withdrawal `PLACE_MOVED`. A waiting operation is asked for by the same two rules when it
   would be offered again (`src/pub_follow_offer.c`), and given up when one does not hold: a deletion becomes `FAILED` by its `CANNOT_DELETE`,
   `PERSON` or `PLACE_MOVED` alert (`posting_ask` gives up a waiting one in the same way), an edit by a `pub_failed_report` and an alert.
-  An edit of a post that was withdrawn, was rejected, lost its approval or has a newer revision ends without an alert of its own: the post
+  An edit of a post that was withdrawn, was rejected, lost its approval or has a newer revision, and one that still waits when the event is over
+  (`pub_follow_text_is_late`; it is not asked for anew either), ends without an alert of its own: the post
   itself says what to do. One edit is given up in a step, because that report is large; the others get their alert at once and are given up
   when the channel has room again.
 - A call that already waited in `chan_sync` is asked for once more when it would leave: the right by `chan_sync`, the place and the approval by

@@ -51,6 +51,7 @@ typedef struct posting_content_approval {
     uint8_t live_picture;
     uint8_t place_moved;
     uint8_t without_number;
+    uint8_t phase;
     int64_t place_changed_us;
     posting_route_applied route;
     posting_route_subject subject;

@@ -1896,3 +1896,30 @@ c_test(
         ":sim_kit",
     ],
 )
+
+c_test(
+    name = "club_life_begun_correct_test",
+    srcs = ["tests/club_life_begun_correct_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_begun_ends_test",
+    srcs = ["tests/club_life_begun_ends_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_revise_test",
+    srcs = ["tests/club_life_revise_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)

@@ -220,22 +220,34 @@ static bool advice_sees_the_text(void) {
     return club_life_twins_text(words) > 0u;
 }
 
-static bool advice_correct_by_hand(const advice_step *step) {
+static bool advice_shown_text(const advice_step *step, char text[ADVICE_TEXT]) {
     static const char before[] = "\\u000atext:\\u000a";
-    static char text[ADVICE_TEXT];
     char post[CLUB_LIFE_POST_CHARS];
     const char *place;
     size_t length;
-    bool looks_first = strstr(club_life_reply(), "Look first whether message ") != NULL;
-    bool done;
     if (!club_life_twins_id(step->number, post) || !club_life_show(post)) return false;
     place = strstr(club_life_reply(), before);
     if (place == NULL) return false;
     place += strlen(before);
     length = strcspn(place, "\"");
-    if (length == 0u || length >= sizeof text) return false;
+    if (length == 0u || length >= ADVICE_TEXT) return false;
     memcpy(text, place, length);
     text[length] = '\0';
+    return true;
+}
+
+static bool advice_close_and_send(const advice_step *step) {
+    static char text[ADVICE_TEXT];
+    if (!advice_resolve_as(step, ",\"outcome\":\"not_online\"")) return false;
+    if (!advice_wants || strstr(club_life_reply(), "To send the new text after all, call edit with it, then approve.") == NULL) return true;
+    return club_life_pass(ADVICE_SETTLE_S) && advice_shown_text(step, text) && club_life_twins_edit(step->number, text);
+}
+
+static bool advice_correct_by_hand(const advice_step *step) {
+    static char text[ADVICE_TEXT];
+    bool looks_first = strstr(club_life_reply(), "Look first whether message ") != NULL;
+    bool done;
+    if (!advice_shown_text(step, text)) return false;
     done = looks_first ? club_life_twins_correct(step->number, text) : club_life_twins_correct_named(step->message, text);
     return done && advice_resolve_as(step, ",\"outcome\":\"online\"");
 }
@@ -247,7 +259,7 @@ static bool advice_resolve_by_text(const advice_step *step) {
     if (advice_sees_the_text()) return false;
     if (strstr(club_life_reply(), "that begins ") == NULL && club_life_twins_online(step->number) > 0u) return false;
     again = advice_wants && strstr(club_life_reply(), "send_again") != NULL;
-    return advice_resolve_as(step, again ? ",\"outcome\":\"send_again\"" : ",\"outcome\":\"not_online\"");
+    return again ? advice_resolve_as(step, ",\"outcome\":\"send_again\"") : advice_close_and_send(step);
 }
 
 static bool advice_resolve(const advice_step *step) {

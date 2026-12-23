@@ -25,7 +25,7 @@ static void put_failed(posting_view_buf *buf, const posting_view_facts *facts, c
     else posting_view_put_failed_why(buf, facts, rec);
 }
 
-static const uint8_t *lost_change_of(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+const uint8_t *posting_facts_lost_change(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     uint32_t count = publications_count(facts->pubs);
     for (uint32_t index = 0; index < count; index++) {
         const publications_record *record = publications_at(facts->pubs, index);
@@ -44,7 +44,7 @@ static void put_event_changed(posting_view_buf *buf, const posting_view_facts *f
         (void)posting_names_append_time(buf, facts, old_start_utc, ": its start, from ");
         (void)posting_names_append_time(buf, facts, event->start_utc, " to ");
     }
-    posting_view_buf_cstr(buf, lost_change_of(facts, record->post_id) == NULL
+    posting_view_buf_cstr(buf, posting_facts_lost_change(facts, record->post_id) == NULL
                                    ? "; the old text is still online" : "; it is not known whether the new text is online");
 }
 
@@ -60,10 +60,15 @@ static void note_rights(live_words_case *item, const posting_view_facts *facts, 
     item->can_delete = sent_place_channel_can(facts->content, record->channel, EDITORIAL_CHAN_CAN_DELETE) ? 1u : 0u;
 }
 
+static uint8_t has_begun(const posting_view_facts *facts, const posts_entry *entry) {
+    return posting_rows_ahead(facts, entry) ? 0u : 1u;
+}
+
 static live_words_case live_case_of(const posting_view_facts *facts, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     live_words_case item = {.reason = record->reason, .post_state = entry != NULL ? entry->state : 0u};
     item.is_kept = entry != NULL && posting_view_is_kept(facts, entry) ? 1u : 0u;
+    item.is_begun = has_begun(facts, entry);
     item.number = posting_facts_typed_number(facts, record->subject);
     item.is_typed = item.number.len > 0u ? 1u : 0u;
     note_rights(&item, facts, record);
@@ -259,7 +264,7 @@ static lost_words_step first_step(const posting_view_facts *facts, const posting
     if (step.action != NULL || !posting_alerts_leads_to_text(record->kind, record->reason)) return step;
     step = lost_words_settle(facts->content, record->post_id);
     if (step.action != NULL) return step;
-    step.pub_id = lost_change_of(facts, record->post_id);
+    step.pub_id = posting_facts_lost_change(facts, record->post_id);
     if (step.pub_id == NULL) return step;
     step.action = "resolve";
     step.todo = "look whether the new text is online and call resolve; after that, change the post only if its text is still wrong";
@@ -305,8 +310,7 @@ static bool put_own_action(posting_view_buf *buf, const posting_view_facts *fact
         posting_alerts_put_halted_deletion(buf, record);
         return true;
     }
-    if (!is_left_typed(facts, record) && !live_words_covers(record->kind, record->reason)) return false;
-    if (!posting_alerts_has_post(record)) return false;
+    if ((!is_left_typed(facts, record) && !live_words_covers(record->kind, record->reason)) || !posting_alerts_has_post(record)) return false;
     put_live_action(buf, facts, record);
     return true;
 }

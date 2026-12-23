@@ -140,9 +140,12 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
 `../posting_facts/src/posting_facts_rows.c` decides it, and rows and counts ask the same functions.
 - `posting_rows_ahead`: the event has not begun.
 - `posting_rows_closed`: nothing of the post left, and the event has begun (a draft, a stale or an approved post) or is over (a missed
-  post, a failed publication, or a due one past the limit). An unknown, running, live or waiting publication is never closed.
+  post, a failed publication, or a due one past the limit). An unknown, running, live or waiting publication is never closed. The draft of a
+  post that is online (`posting_facts_is_online`) stays open until the event is over, because its approval changes the message in place.
 - `posting_rows_alert_shown`: hides alerts of an event that is over, and shows one record per channel for posts that were not
-  sent because the channel was switched off. `posting_rows_put_not_sent` writes that line.
+  sent because the channel was switched off. `posting_rows_put_not_sent` writes that line. When the event is over, alerts about the text
+  online go too (`posting_facts_text_ends`); alerts about a message that should be deleted stay.
+- `posting_facts_unsent_text`: the words for a correction that was not sent because the event is over.
 - `posting_rows_no_step`: the words in place of a step once the event has begun.
 
 It is a rule on the read side and not an event: replay stays as it was, old logs get it too, no clock tick has to ask for it, and an

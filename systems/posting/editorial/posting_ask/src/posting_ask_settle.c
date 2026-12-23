@@ -39,7 +39,7 @@ static bool leave_to_a_person(const posting_ask_run *run, const publications_rec
     return posting_ask_emit_follow_alert(run->out, &alert);
 }
 
-static bool close_on_word(const posting_ask_run *run, const publications_record *record) {
+bool posting_ask_close_on_word(const posting_ask_run *run, const publications_record *record) {
     editorial_pub_follow_closed closed = {.channel = record->channel, .reason = EDITORIAL_FOLLOW_CLOSED_WITHDRAWN};
     memcpy(closed.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
     memcpy(closed.post_id, record->post_id, EDITORIAL_ID_BYTES);
@@ -55,7 +55,7 @@ static bool take_step(const posting_ask_run *run, const publications_record *rec
     if (step == PUB_FOLLOW_STEP_MOVED) return leave_to_a_person(run, record, EDITORIAL_FOLLOW_ALERT_PLACE_MOVED);
     if (step == PUB_FOLLOW_STEP_TYPED) return leave_to_a_person(run, record, EDITORIAL_FOLLOW_ALERT_PERSON);
     if (step == PUB_FOLLOW_STEP_LEFT) return leave_to_a_person(run, record, EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE);
-    return step == PUB_FOLLOW_STEP_WAITS || close_on_word(run, record);
+    return step == PUB_FOLLOW_STEP_WAITS || posting_ask_close_on_word(run, record);
 }
 
 static void name_the_message(const posting_ask_run *run, const publications_record *record, resolve_words_deletion *told) {

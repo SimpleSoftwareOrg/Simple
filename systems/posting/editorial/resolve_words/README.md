@@ -18,6 +18,7 @@ module; the caller fills `resolve_words_case`. `posting_ask` uses it for `resolv
 | `resolve_words_change_lost`, `resolve_words_deletion_lost` | Why a new text has to wait for a lost change or a lost deletion |
 | `resolve_words_put_deletion` | The answer of a `withdraw`: a deletion still runs, is asked once more, is not asked because the destination changed, the channel cannot delete or a person typed the number, or a message was only closed on the word of the person |
 | `resolve_words_typed_number_edit` | The answer of an `edit` of such a live post: the way to a corrected one |
+| `resolve_words_typed_number_begun` | The same after the start of the event: by hand only, no new post |
 | `resolve_words_close_first`, `resolve_words_give_up` | What is left when the post cannot be sent again |
 | `resolve_words_refuse` | One sentence for each `RESOLVE_WORDS_NO_*` |
 | `resolve_words_taken` | The refusal of a number that belongs to another post, with the title, the start and the id of that post |
