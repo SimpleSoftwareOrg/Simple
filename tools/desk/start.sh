@@ -38,6 +38,8 @@ command -v bwrap > /dev/null || desk_fail "bwrap is missing; QEMU does not start
 exec 9> "$DESK_LOCK"
 flock -n 9 || desk_fail "a guest is running already"
 desk_profile_opens "$profile" "$key" || desk_fail "the key does not open the profile disk; nothing was started"
+state=$(desk_profile_state "$profile")
+[ "$state" = none ] || [ "$state" = kept ] || desk_fail "the last run with this profile is not finished; run profile.sh good or back"
 
 umask 077
 mkdir -p "$run"
@@ -78,6 +80,8 @@ trap 'exit 130' INT TERM HUP
 # The guest's memory holds sessions, passwords and the disk's key: no swap, no core dumps, and a system disk that cannot be written.
 # Processes and threads of QEMU and the proxies: the most we saw was 37, on public pages with many pictures. 1024 is a stop for a fault, not a budget.
 # No file it writes grows over 4 GB: the profile disk stays below 3, and console.log cannot fill the disk.
+[ "$state" = none ] || desk_profile_say "$profile" used
+
 # QEMU sees the system's programs, the image, the key, the profile, the run folder, the filter's socket and /dev/kvm. No home, no socket of the user's
 # session or of a container service, no other process, no network. Its own number for itself is no use outside, so it writes that into inner.pid.
 # Both files are made here: bwrap would make qemu.pid read only.

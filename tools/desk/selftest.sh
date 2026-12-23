@@ -99,6 +99,7 @@ passed "no path of one machine in the files"
 [ "$(bash -c '. "$1/lib.sh"; ulimit -Sc' _ "$here")" = 0 ] || wrong "a program that gets the key can leave a core dump"
 passed "no core dump of the programs that get the key"
 desk_checks "$work/checks" "$here/test/rules.py"
+desk_checks "$work/checks" "$here/test/profile.sh"
 
 [ "$DESK_NO_START_HOURS" = "$callers_hours" ] || wrong "the checks changed the caller's hours"
 passed "the caller's hours still hold for the guests below"
@@ -266,6 +267,20 @@ sleep 1
 "$here/stop.sh" --run "$run" | sed 's/^/  /'
 start | sed 's/^/  /'
 desk_checks "$work/checks" "$here/test/run.py" again "$work" | sed 's/second start/start after a crash/'
+"$here/stop.sh" --run "$run" > /dev/null
+
+echo "== the profile from before a run goes back"
+"$here/profile.sh" keep "$work/profile.qcow2" | sed 's/^/  /'
+start | sed 's/^/  /'
+"$here/profile.sh" back "$work/profile.qcow2" > /dev/null 2>&1 && wrong "the profile was changed under a running guest"
+"$here/stop.sh" --run "$run" > /dev/null
+used=$(sha256sum < "$work/profile.qcow2")
+message=$(start 2>&1) && wrong "a guest started although nobody said how the last run ended"
+[[ $message == *"is not finished"* ]] || wrong "unclear message: $message"
+"$here/profile.sh" back "$work/profile.qcow2" | sed 's/^/  /'
+[ "$(sha256sum < "$work/profile.qcow2")" != "$used" ] || wrong "the used profile is still there"
+start | sed 's/^/  /'
+desk_checks "$work/checks" "$here/test/run.py" again "$work" | sed 's/second start/start with the profile from before the run/'
 "$here/stop.sh" --run "$run" > /dev/null
 
 echo "== logs"

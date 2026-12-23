@@ -12,6 +12,7 @@ export DESK_NO_START_HOURS="12 13"                    # hours in which no deskto
 ./build.sh                                            # image from exactly those packages, about 3 minutes, needs 65 GB free
 ./selftest.sh                                         # proof on a local test page with a throw-away profile
 ./profile.sh new KEY_FILE $DESK_HOME/profile.qcow2     # once: an empty encrypted profile
+./profile.sh keep PROFILE                             # before a run: a copy. After it: good PROFILE or back PROFILE
 filter/filter.sh build                                # the way out: Squid in a container, judged by its own test
 filter/filter.sh start SITE HOSTS_FILE                # one container for each site, with that site's hosts only
 ./start.sh --key KEY_FILE --page https://HOST/PATH --filter $DESK_HOME/filter/SITE
@@ -27,6 +28,12 @@ filter/filter.sh start SITE HOSTS_FILE                # one container for each s
 - `pins.sh` and `build.sh` compare every package with the signed lists and with `versions.txt`, also those already in `debs/`, before anything is unpacked.
 - `start.sh` refuses: a filter that does not answer, a second guest, less than 60 GB free, a start in an hour of `DESK_NO_START_HOURS`, a wrong key, a bad hosts file, a page on another host,
   a changed image, a run folder with other files, a machine without a systemd user session. When it is broken off, the guest ends too.
+- **A run that is stopped halfway: the profile from before the run goes back.** A page can keep what was typed, in its storage or in a service worker, and send it later: at the next
+  visit, or by itself with no page open. Leaving the page or a new start of the guest does not help. So: `profile.sh keep` before the run; after a run that ended well
+  `good` (the copy is deleted), after any other end `back` (the copy becomes the profile, the used one is gone). Both only without a guest, and `back` before the filter opens
+  again. The state stands in `PROFILE.state` before each step, so whoever was ended in between only calls the same again. `start.sh` refuses a profile whose last run
+  is not finished. The copy is encrypted like the profile, with the same key, stands beside it with mode 0600, and there is never a second one. Not covered: a site that
+  changes its sign-in during a run may refuse the older one.
 - `stop.sh` presses the guest's power button. Chrome closes, the profile disk is closed, the guest ends. After 20 s it is ended by force.
   It touches only a folder that `start.sh` made and the QEMU of that folder. When another guest holds the desk, it stops nothing and ends with an error.
 
