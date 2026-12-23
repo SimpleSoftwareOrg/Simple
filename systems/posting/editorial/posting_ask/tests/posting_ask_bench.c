@@ -373,7 +373,7 @@ static bool ask_bench_seed_content(const editorial_post_drafted *fact, const cha
     if (!posting_content_kit_event(&ask_bench_content_state, fact->event_id, fact->event_start_utc) ||
         !posting_content_kit_post(&ask_bench_content_state, fact, text) ||
         !posting_content_approval_of(&ask_bench_content_state, fact->post_id, &found)) return false;
-    if (out_hash != NULL) memcpy(out_hash, found.hash, EDITORIAL_HASH_BYTES);
+    if (out_hash != NULL) posting_book_shown_hash(&found, out_hash);
     return true;
 }
 
@@ -403,7 +403,7 @@ bool posting_ask_bench_approval_hash(uint32_t slot, uint8_t out_hash[EDITORIAL_H
     post->image_count = entry->image_count;
     memcpy(post->images, entry->images, EDITORIAL_IMAGES_BYTES);
     if (!posting_content_approval_of(&ask_bench_content_state, entry->post_id, &found)) return false;
-    memcpy(out_hash, found.hash, EDITORIAL_HASH_BYTES);
+    posting_book_shown_hash(&found, out_hash);
     return found.has_hash != 0;
 }
 

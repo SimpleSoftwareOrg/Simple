@@ -6,7 +6,7 @@ same functions, and the facts come from `posting_content_approval_of`, the check
 
 | Function | Purpose |
 |---|---|
-| `approval_words_check` | May this draft be approved with this hash? The event must hold, a rule must send it here, its brand must have a place, and the post must be whole with its pictures; or an older revision must be live (then it is an edit). |
+| `approval_words_check` | May this draft be approved with this hash? It must be the one `approval_words_show` writes now: text, pictures, button, and the event's title, start and end, on every channel. The event must hold, a rule must send it here, its brand must have a place, and the post must be whole with its pictures; or an older revision must be live (then it is an edit). |
 | `approval_words_may_plan` | May this approved post be planned? An edit that is already on its way counts as planned. |
 | `approval_words_send_why` | Why this post cannot go out: the cause of the approval, and after it the cause of the pictures. |
 | `approval_words_refuse` | Writes lead, cause and what to do. Returns false and writes nothing when the approval holds. |

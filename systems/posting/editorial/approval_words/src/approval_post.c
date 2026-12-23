@@ -28,11 +28,17 @@ static bool is_held_up(const posting_content_approval *found) {
     return found->pictures_why != POSTING_APPROVAL_OK;
 }
 
+static bool is_as_shown(const posting_content_approval *found, const uint8_t asked[EDITORIAL_HASH_BYTES]) {
+    uint8_t shown[EDITORIAL_HASH_BYTES];
+    posting_book_shown_hash(found, shown);
+    return found->has_hash != 0 && memcmp(shown, asked, sizeof shown) == 0;
+}
+
 uint8_t approval_words_check(const approval_words_post *post, const uint8_t asked[EDITORIAL_HASH_BYTES],
                              posting_content_approval *found) {
     if (!look_up(post, found) || blocked_by(post) != NULL || found->without_number != 0) return POSTING_REASON_APPROVAL_REFUSED;
     if (is_held_up(found) || found->route_why != POSTING_APPROVAL_OK) return POSTING_REASON_APPROVAL_REFUSED;
-    if (found->has_hash == 0 || memcmp(found->hash, asked, EDITORIAL_HASH_BYTES) != 0) return POSTING_REASON_STALE_HASH;
+    if (!is_as_shown(found, asked)) return POSTING_REASON_STALE_HASH;
     return POSTING_REASON_OK;
 }
 
@@ -145,11 +151,13 @@ static void put_place(posting_view_buf *buf, const approval_words_post *post, co
 
 void approval_words_show(posting_view_buf *buf, const approval_words_post *post) {
     posting_content_approval found;
+    uint8_t shown[EDITORIAL_HASH_BYTES];
     posting_view_buf_cstr(buf, "content_hash: ");
     if (!look_up(post, &found) || found.has_hash == 0) {
         posting_view_buf_cstr(buf, "none\n");
     } else {
-        posting_view_buf_hex(buf, found.hash, EDITORIAL_HASH_BYTES);
+        posting_book_shown_hash(&found, shown);
+        posting_view_buf_hex(buf, shown, sizeof shown);
         posting_view_buf_cstr(buf, "\nbutton: ");
         approval_words_button(buf, &found.current);
         posting_view_buf_raw(buf, "\n", 1u);

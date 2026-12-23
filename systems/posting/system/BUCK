@@ -162,6 +162,7 @@ c_test(
     srcs = ["tests/posting_edit_system_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
+        "//systems/posting/shared/posting_content:kit",
     ],
 )
 
