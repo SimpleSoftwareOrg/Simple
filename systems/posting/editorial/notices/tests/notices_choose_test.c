@@ -23,7 +23,7 @@ static void t_notices_every_kind_has_its_class(ctest_t *test) {
         choose_bench.words.list.count = 0u;
         posting_view_bench_posts()->count = 0u;
         record.kind = kind;
-        if (kind == POSTING_ALERT_DESK_JOB) wanted = NOTICES_CLASS_NEVER;
+        if (kind == POSTING_ALERT_DESK_JOB || kind == POSTING_ALERT_STAFF_BOT) wanted = NOTICES_CLASS_NEVER;
         if (memchr(at_once, kind, sizeof at_once) != NULL) wanted = NOTICES_CLASS_AT_ONCE;
         CHECK_EQ_I64(test, class_at(&record, NOTICES_BENCH_NOON), wanted);
     }

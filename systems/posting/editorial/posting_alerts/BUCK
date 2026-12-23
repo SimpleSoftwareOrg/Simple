@@ -102,3 +102,9 @@ c_test(
     srcs = ["tests/posting_alerts_look_test.c"],
     deps = [":posting_alerts"],
 )
+
+c_test(
+    name = "posting_alerts_staff_test",
+    srcs = ["tests/posting_alerts_staff_test.c"],
+    deps = [":posting_alerts"],
+)

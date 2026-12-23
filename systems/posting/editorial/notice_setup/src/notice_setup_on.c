@@ -5,7 +5,7 @@
 
 enum { CLOCK_CHARS = 5, MINUTES_PER_HOUR = 60, HOURS_PER_DAY = 24 };
 
-static const char *const SETUP_KEYS[4] = {"kind", "daily", "quiet_from", "quiet_to"};
+static const char *const SETUP_KEYS[6] = {"kind", "daily", "quiet_from", "quiet_to", "chat", "enabled"};
 static const char BAD_TIMES[] = "Refused: daily, quiet_from and quiet_to are times like 09:30, and daily must not be in the quiet hours.\n";
 
 static void fill_reply(rows *builder, const void *subject) {
@@ -70,13 +70,13 @@ bool notice_setup_times(notice_setup_run *run, editorial_notices_set *settings) 
            read_clock(run, "quiet_to", &settings->quiet_to_min) && notices_times_valid(settings);
 }
 
-static bool same_times(const editorial_notices_set *left, const editorial_notices_set *right) {
+static bool same_settings(const editorial_notices_set *left, const editorial_notices_set *right) {
     return left->daily_min == right->daily_min && left->quiet_from_min == right->quiet_from_min &&
-           left->quiet_to_min == right->quiet_to_min;
+           left->quiet_to_min == right->quiet_to_min && left->chat_id == right->chat_id && left->enabled == right->enabled;
 }
 
 static bool may_apply(notice_setup_run *run) {
-    const args_keys keys = {.names = SETUP_KEYS, .count = 4u};
+    const args_keys keys = {.names = SETUP_KEYS, .count = 6u};
     if (!posting_setup_is_owner(run->owners, &run->call->ticket)) {
         refuse(run, (notice_setup_end){EDITORIAL_SETUP_OUTCOME_REFUSED, NOTICE_SETUP_REASON_NOT_OWNER},
                "Refused: only an active owner may use posting setup actions.\n");
@@ -84,7 +84,7 @@ static bool may_apply(notice_setup_run *run) {
     }
     if (!args_known(&run->reader, &keys)) {
         refuse(run, (notice_setup_end){EDITORIAL_SETUP_OUTCOME_INVALID, NOTICE_SETUP_REASON_BAD_ARGS},
-               "Refused: notices takes only daily, quiet_from and quiet_to. A chat and the switch cannot be set yet.\n");
+               "Refused: notices takes only daily, quiet_from, quiet_to, chat and enabled.\n");
         return false;
     }
     return true;
@@ -93,13 +93,19 @@ static bool may_apply(notice_setup_run *run) {
 static void apply(notice_setup_run *run) {
     const editorial_notices_set before = notices_settings(run->facts.state);
     editorial_notices_set after = before;
+    const char *why;
     if (!may_apply(run)) return;
     if (!notice_setup_times(run, &after)) {
         refuse(run, (notice_setup_end){EDITORIAL_SETUP_OUTCOME_INVALID, NOTICE_SETUP_REASON_OUT_OF_RANGE}, BAD_TIMES);
         return;
     }
+    why = notice_setup_switch(run, &before, &after);
+    if (why != NULL) {
+        refuse(run, (notice_setup_end){EDITORIAL_SETUP_OUTCOME_INVALID, NOTICE_SETUP_REASON_OUT_OF_RANGE}, why);
+        return;
+    }
     after.person = run->call->ticket.person;
-    if (!same_times(&before, &after) && !notice_setup_emit_notices_set(run->out, &after)) return;
+    if (!same_settings(&before, &after) && !notice_setup_emit_notices_set(run->out, &after)) return;
     notice_setup_show(run, &after);
     finish(run, (notice_setup_end){EDITORIAL_SETUP_OUTCOME_ALLOWED, NOTICE_SETUP_REASON_OK});
 }

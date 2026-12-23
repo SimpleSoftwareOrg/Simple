@@ -7,7 +7,7 @@
 #include "systems/posting/assist/catalog/assist_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 
-enum { BENCH_STUBS = 9, BENCH_SLOTS = 5, BENCH_PAYLOAD = 1024 };
+enum { BENCH_STUBS = 9, BENCH_SLOTS = 6, BENCH_PAYLOAD = 1024 };
 
 static notices_state bench_state;
 static posting_ask_access bench_access;
@@ -21,7 +21,7 @@ static ev_instance bench_shared[1];
 
 static const ev_entry *const bench_foreign_entries[BENCH_SLOTS] = {
     &channels_alert_entry, &channels_ended_entry, &channels_story_refused_entry, &assist_manual_alerted_entry,
-    &assist_job_reported_entry,
+    &assist_job_reported_entry, &channels_notice_ended_entry,
 };
 
 static const ev_catalog bench_foreign = {.name = "posting.foreign", .scope = EV_SCOPE_FOREIGN,
@@ -29,7 +29,7 @@ static const ev_catalog bench_foreign = {.name = "posting.foreign", .scope = EV_
 
 static const ev_bind bench_binds[BENCH_SLOTS] = {
     {0, NOTICES_BENCH_FOREIGN + 0}, {1, NOTICES_BENCH_FOREIGN + 1}, {2, NOTICES_BENCH_FOREIGN + 2},
-    {3, NOTICES_BENCH_FOREIGN + 3}, {4, NOTICES_BENCH_FOREIGN + 4},
+    {3, NOTICES_BENCH_FOREIGN + 3}, {4, NOTICES_BENCH_FOREIGN + 4}, {5, NOTICES_BENCH_FOREIGN + 5},
 };
 
 static ev_subsystem bench_subsystem = {.name = "editorial", .catalog = &editorial_catalog, .instances = bench_instances,
@@ -77,6 +77,7 @@ void notices_bench_open(notices_bench *bench) {
     if (evtest_kit_open(&bench->kit, &cfg, &extra, &report) != EVTEST_OK) abort();
     notice_bench_open(&bench->words);
     bench_approver();
+    bench->is_silent = 0u;
 }
 
 void notices_bench_restart(notices_bench *bench) {
@@ -133,12 +134,42 @@ static void bench_step(notices_bench *bench, const evtest_event *event) {
     if (evtest_kit_fold_outputs(&bench->kit) != EVTEST_OK) abort();
 }
 
-void notices_bench_switch(notices_bench *bench, uint8_t enabled, int64_t utc) {
-    const editorial_notices_set set = {.person = 1u, .daily_min = NOTICES_DAILY_DEFAULT_MIN, .enabled = enabled,
+void notices_bench_choose(notices_bench *bench, int64_t chat_id, uint8_t enabled, int64_t utc) {
+    const editorial_notices_set set = {.chat_id = chat_id, .person = 1u, .daily_min = NOTICES_DAILY_DEFAULT_MIN, .enabled = enabled,
                                        .quiet_from_min = NOTICES_QUIET_FROM_DEFAULT_MIN,
                                        .quiet_to_min = NOTICES_QUIET_TO_DEFAULT_MIN};
     const evtest_event event = {.kind = EDITORIAL_NOTICES_SET, .len = sizeof set, .payload = &set, .time_us = utc * 1000000};
     bench_step(bench, &event);
+}
+
+static int64_t noon_before(int64_t utc) {
+    int64_t noon = NOTICES_BENCH_NOON;
+    while (noon > utc) noon -= NOTICES_BENCH_DAY;
+    while (noon + NOTICES_BENCH_DAY <= utc) noon += NOTICES_BENCH_DAY;
+    return noon;
+}
+
+static void bench_begin(notices_bench *bench, int64_t utc) {
+    notices_bench_choose(bench, NOTICES_BENCH_CHAT, 1u, utc);
+    if (!notices_bench_tick(bench, utc) || bench->wanted.is_first == 0u) abort();
+    if (bench_state.is_started == 0u) notices_bench_end(bench, CHANNELS_NOTICE_ARRIVED, utc);
+}
+
+void notices_bench_switch(notices_bench *bench, uint8_t enabled, int64_t utc) {
+    if (enabled != 0u && bench_state.is_started == 0u) bench_begin(bench, noon_before(utc - NOTICES_GAP_S));
+    notices_bench_choose(bench, NOTICES_BENCH_CHAT, enabled, utc);
+}
+
+void notices_bench_end(notices_bench *bench, uint8_t result, int64_t utc) {
+    const channels_notice_ended ended = {.number = bench->wanted.number, .result = result,
+                                         .why = result == CHANNELS_NOTICE_ARRIVED ? CHANNELS_NOTICE_WHY_NONE : CHANNELS_NOTICE_WHY_NO_ANSWER};
+    notices_bench_ended(bench, &ended, utc);
+}
+
+void notices_bench_ended(notices_bench *bench, const channels_notice_ended *ended, int64_t utc) {
+    const evtest_event event = {.kind = NOTICES_BENCH_FOREIGN + 5, .len = sizeof *ended, .payload = ended,
+                                .time_us = utc * 1000000};
+    if (evtest_kit_fold(&bench->kit, &event) != EVTEST_OK) abort();
 }
 
 bool notices_bench_tick(notices_bench *bench, int64_t utc) {
@@ -148,6 +179,7 @@ bool notices_bench_tick(notices_bench *bench, int64_t utc) {
     memcpy(&tick.at_s, &utc, sizeof tick.at_s);
     tick.asked_s = tick.at_s;
     bench_step(bench, &event);
+    if (bench->has_sent != 0u && bench->is_silent == 0u) notices_bench_end(bench, CHANNELS_NOTICE_ARRIVED, utc);
     return bench->has_sent != 0;
 }
 

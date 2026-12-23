@@ -11,8 +11,10 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
+        "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/form_setup:words",
         "//systems/posting/editorial/posting_values:posting_values",
+        "//systems/posting/editorial/staff_chat:staff_chat",
     ],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",

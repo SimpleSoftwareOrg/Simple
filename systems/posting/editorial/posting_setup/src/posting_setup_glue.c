@@ -39,6 +39,12 @@ static void posting_setup_owners_thunk_audited(void *state, const ev_head *head,
     posting_setup_owners_on_audited(state, head, &event);
 }
 
+static void posting_setup_owners_thunk_notices_set(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_notices_set event;
+    memcpy(&event, payload, sizeof event);
+    posting_setup_owners_on_notices_set(state, head, &event);
+}
+
 static void posting_setup_thunk_call_asked(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                            ev_out *out) {
     call_request event;
@@ -103,6 +109,8 @@ static const ev_fold posting_setup_owners_folds[] = {
      .entry = &people_owners_seeded_entry, .fold = posting_setup_owners_thunk_owners_seeded},
     {.kind = EDITORIAL_SETUP_AUDITED, .least = sizeof(editorial_setup_audited),
      .entry = &editorial_setup_audited_entry, .fold = posting_setup_owners_thunk_audited},
+    {.kind = EDITORIAL_NOTICES_SET, .least = sizeof(editorial_notices_set), .entry = &editorial_notices_set_entry,
+     .fold = posting_setup_owners_thunk_notices_set},
 };
 
 static const ev_selector posting_setup_selectors[] = {

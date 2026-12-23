@@ -1383,6 +1383,12 @@ c_test(
 )
 
 c_test(
+    name = "club_staff_bot_test",
+    srcs = ["tests/club_staff_bot_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":life_kit", ":sim_kit", "//systems/posting/shared/posting_keys:posting_keys"],
+)
+
+c_test(
     name = "club_posting_first_test",
     srcs = ["tests/club_posting_first_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [":life_kit", ":sim_kit"],

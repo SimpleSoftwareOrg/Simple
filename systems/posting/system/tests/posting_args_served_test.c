@@ -83,7 +83,7 @@ static const args_call ARGS_OWNER_CALLS[ARGS_CALLS] = {
     {.slot = POSTING_EDITORIAL_SLOT, .tool = 18u,
      .args = "{\"kind\":\"image_form\",\"channel\":1,\"prefix\":\"as=jpeg/\"}"},
     {.slot = POSTING_EDITORIAL_SLOT, .tool = 18u,
-     .args = "{\"kind\":\"notices\",\"daily\":\"10:00\",\"quiet_from\":\"23:00\",\"quiet_to\":\"09:00\"}"},
+     .args = "{\"kind\":\"notices\",\"daily\":\"10:00\",\"quiet_from\":\"23:00\",\"quiet_to\":\"09:00\",\"chat\":\"-1001234567890\"}"},
     {.slot = POSTING_CHANNELS_SLOT, .tool = 0u,
      .args = "{\"channel\":1}"},
     {.slot = POSTING_CHANNELS_SLOT, .tool = 1u,

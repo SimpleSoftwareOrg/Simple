@@ -99,8 +99,8 @@ static bool line_has_a_field(void) {
     return next == NULL || (sign != NULL && sign < next);
 }
 
-static void t_notice_holds_no_words_of_a_post_no_id_and_no_address(ctest_t *test) {
-    for (uint8_t kind = 1u; kind <= POSTING_ALERT_MAX + 1u; kind++) {
+static void line_kinds(ctest_t *test, uint8_t first, uint8_t last) {
+    for (uint8_t kind = first; kind <= last; kind++) {
         for (uint8_t reason = 0u; reason <= POSTING_ALERT_REASON_ATTENTION_MAX; reason++) {
             notice_bench_open(&line_bench);
             (void)notice_bench_event(1u, "Winter ball");
@@ -114,6 +114,14 @@ static void t_notice_holds_no_words_of_a_post_no_id_and_no_address(ctest_t *test
     }
 }
 
+static void t_notice_holds_no_words_of_a_post_no_id_and_no_address(ctest_t *test) {
+    line_kinds(test, 1u, POSTING_ALERT_MAX / 2u);
+}
+
+static void t_notice_of_a_later_kind_holds_no_words_of_a_post(ctest_t *test) {
+    line_kinds(test, POSTING_ALERT_MAX / 2u + 1u, POSTING_ALERT_MAX + 1u);
+}
+
 CTEST_SUITE("notice_words_line",
             {"says_what_happened_and_what_to_do", t_notice_line_says_what_happened_and_what_to_do},
             {"names_only_a_public_event", t_notice_line_names_only_a_public_event},
@@ -121,4 +129,5 @@ CTEST_SUITE("notice_words_line",
             {"many_drafts_are_one_line", t_notice_many_drafts_are_one_line},
             {"posts_of_a_stopped_channel_stand_in_its_line", t_notice_posts_of_a_stopped_channel_stand_in_its_line},
             {"shows_five_lines_and_counts_the_rest", t_notice_shows_five_lines_and_counts_the_rest},
-            {"holds_no_words_of_a_post_no_id_and_no_address", t_notice_holds_no_words_of_a_post_no_id_and_no_address})
+            {"holds_no_words_of_a_post_no_id_and_no_address", t_notice_holds_no_words_of_a_post_no_id_and_no_address},
+            {"of_a_later_kind_holds_no_words_of_a_post", t_notice_of_a_later_kind_holds_no_words_of_a_post})

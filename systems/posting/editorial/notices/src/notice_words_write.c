@@ -2,7 +2,7 @@
 
 #include "systems/posting/editorial/notices/notice_words.h"
 
-enum { RANK_LAST = 17 };
+enum { RANK_LAST = 18 };
 
 static const uint32_t SUM_START = 2166136261u;
 static const uint32_t SUM_STEP = 16777619u;
@@ -22,7 +22,8 @@ static const uint8_t RANKS[POSTING_ALERT_MAX + 1] = {
     [POSTING_ALERT_POST_GONE] = 7, [POSTING_ALERT_NOT_SEEN] = 8, [POSTING_ALERT_POST_FAILED] = 9,
     [POSTING_ALERT_APPROVAL_LOST] = 10, [POSTING_ALERT_POST_MISSED] = 11, [POSTING_ALERT_PUB_WAIT] = 12,
     [POSTING_ALERT_LOOK_FAILED] = 13, [POSTING_ALERT_MANUAL_PACK] = 14, [POSTING_ALERT_DRAFT_WAIT] = 15,
-    [POSTING_ALERT_WEEK_BATCH_INCOMPLETE] = 16, [POSTING_ALERT_DESK_JOB] = RANK_LAST,
+    [POSTING_ALERT_WEEK_BATCH_INCOMPLETE] = 16, [POSTING_ALERT_STAFF_BOT] = 17,
+    [POSTING_ALERT_DESK_JOB] = RANK_LAST,
 };
 
 static const posting_alert_record *record_at(const writer *message, uint16_t slot) {
@@ -175,6 +176,13 @@ static void try_line(writer *message, notice_words_group *group) {
     message->lines += 1u;
 }
 
+static void put_unsure(const writer *message) {
+    if (message->list->unsure == 0u) return;
+    posting_view_buf_cstr(message->buf, "An earlier message (alerts: ");
+    posting_view_buf_u64(message->buf, message->list->unsure);
+    posting_view_buf_cstr(message->buf, ") may not have arrived. Next: ask for alerts.\n");
+}
+
 static void put_end(const writer *message) {
     uint32_t left = alerts_of(message) - message->told;
     if (left > 0) {
@@ -192,6 +200,7 @@ void notice_words_write(posting_view_buf *buf, const posting_view_facts *facts, 
     writer message = {.buf = buf, .facts = facts, .list = list, .room = room};
     memset(room, 0, sizeof *room);
     gather(&message);
+    put_unsure(&message);
     while (message.lines < NOTICE_WORDS_LINES_MAX) {
         notice_words_group *group = next_group(&message);
         if (group == NULL) break;

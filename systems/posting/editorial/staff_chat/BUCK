@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "staff_chat",
+    srcs = ["src/staff_chat.c"],
+    headers = ["staff_chat.h"],
+    deps = ["//systems/posting/editorial/editorial_inputs:editorial_inputs"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/shared/posting_route:posting_route",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "staff_chat_test",
+    srcs = ["tests/staff_chat_test.c"],
+    deps = [
+        ":staff_chat",
+        "//systems/posting/editorial/editorial_inputs:editorial_inputs",
+    ],
+)

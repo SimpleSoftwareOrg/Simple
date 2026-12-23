@@ -15,7 +15,8 @@ static const char *const KEYSERVE_FORMS[] = {[KEYBOOK_FORM_BOT_TOKEN] = "bot_tok
 
 static const char *const KEYSERVE_ACCOUNTS[] = {[KEYBOOK_ACCOUNT_NONE] = "none",
                                                 [KEYBOOK_ACCOUNT_TEST] = "test",
-                                                [KEYBOOK_ACCOUNT_LIVE] = "live"};
+                                                [KEYBOOK_ACCOUNT_LIVE] = "live",
+                                                [KEYBOOK_ACCOUNT_STAFF] = "staff"};
 
 static void keyserve_put_text(json_writer_t *json, const char *name, const char *text) {
     json_w_key(json, core_str_from_cstr(name));

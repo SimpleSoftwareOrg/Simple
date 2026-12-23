@@ -13,6 +13,7 @@ c_library(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/notices:notices",
         "//systems/posting/editorial/posting_setup:posting_setup",
+        "//systems/posting/editorial/staff_chat:staff_chat",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",

@@ -59,11 +59,13 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/editorial/week_batch` | weekly batch hold/release per channel, liveness release, and incomplete alerts |
 | `systems/posting/editorial/week_rule_setup` | `posting_rule_set` dispatch for `week_batch_add`, `week_batch_remove`, and `route_story` |
 | `systems/posting/editorial/notices` | which open alerts a message tells, when it goes (at once, daily, quiet hours), its text, and what was told |
-| `systems/posting/editorial/notice_setup` | `posting_rule_set` dispatch for `notices`: shows the next message, sets its times |
+| `systems/posting/editorial/notice_setup` | `posting_rule_set` dispatch for `notices`: shows the next message, sets its times, the staff chat and the switch |
+| `systems/posting/editorial/staff_chat` | the number of the staff chat, and whether posts go out in it |
+| `systems/posting/channels/notice_send` | sends one message to the staff chat, once, and says how it ended |
 | `systems/posting/editorial/editorial_follow` | header-only live-post follow event vocabulary, layouts, and limits |
 | `systems/posting/editorial/editorial_inputs` | header-only editorial entry structs, sizes, and shared scope/identity constants |
 | `systems/posting/editorial/posting_content_shape` | formatter adapter picking images, title, and text from `posting.content` views with `lib/fmt/post` |
-| `systems/posting/channels/catalog` | 35-entry `posting.channels` catalog (kinds 8192..8226), lock file, codec contract, and tests |
+| `systems/posting/channels/catalog` | 36-entry `posting.channels` catalog (kinds 8192..8227), lock file, codec contract, and tests |
 | `systems/posting/channels/chan_sends` | `channels.sends`: when the last send of a publication began |
 | `systems/posting/channels/chan_sync` | `channels.sync` reactor, cutover switch, retries, refresh, carousels, quota, and follow ops |
 | `systems/posting/channels/chan_sync_base` | stateless `channels.sync` queue, backoff, and lookup helpers |

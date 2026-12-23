@@ -205,6 +205,12 @@ bool posting_setup_fold(posting_setup_state *state, const ev_head *head, const v
     return false;
 }
 
+void posting_setup_owners_on_notices_set(void *raw_state, const ev_head *head, const editorial_notices_set *event) {
+    posting_setup_state *state = raw_state;
+    (void)head;
+    state->staff_chat = event->chat_id;
+}
+
 uint32_t posting_setup_audit_total(const posting_setup_state *state) {
     return state == NULL ? 0u : state->audit_total;
 }

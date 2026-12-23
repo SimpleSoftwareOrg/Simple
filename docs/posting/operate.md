@@ -128,8 +128,18 @@ Do steps 1 through 10 in order.
    `jpeg/poster/one.webp.jpeg`. First make sure that the picture host answers there with a JPEG; Simple does not look. Any other `*` is refused.
    Without a prefix, Telegram and Google take only `.jpg`, `.jpeg` and `.png`, Facebook also `.gif`, `.bmp` and `.tiff`, and Instagram only
    `.jpg` and `.jpeg`: a `.webp` is refused before the approval. An address without a known ending passes, and `show` says so.
-   `notices` is about the messages that tell people of open alerts. **They are off, and nothing can switch them on yet: the
-   sending part does not exist.** `{"kind":"notices"}` shows the times, what is missing and the text the next message would
+   `notices` is about the messages that tell people of open alerts in a private Telegram group of the staff. **They are off until
+   an owner switches them on.** First make a bot of its own, add it to the group and enter its key as `TELEGRAM_STAFF_BOT_TOKEN`;
+   then `{"kind":"notices","chat":"-1001234567890","enabled":true}` with the number of the group. A group in which posts go out is
+   refused, and every channel destination that is a chat must be given as its number. Simple cannot see who is in the group.
+   Switching on, and every other chat, first sends one message without any content of the club. Only when it arrived in a private
+   group do the messages about alerts begin. With any other answer, or none, they switch themselves off and `alerts` shows `staff_bot`;
+   `{"kind":"notices"}` says why. A group that Telegram moved gets a new number, which is shown there and never followed by itself: set
+   it with `chat` and switch on again. The key page refuses the token of the bot that posts. If the credentials file holds one token for
+   both, the server starts and posts, but the staff bot gets no key: its next message, also the first one, stays unsent, the messages
+   switch themselves off, and `alerts` says that the staff group needs a bot of its own.
+   `{"kind":"notices","enabled":false}` stops it at once. A message whose answer is lost is not sent again; the next daily message
+   says that one may be missing. `{"kind":"notices"}` shows how the last message ended, the times, what is missing and the text the next message would
    have. `{"kind":"notices","daily":"10:00","quiet_from":"23:00","quiet_to":"09:00"}` sets the times (local, each one alone is
    fine). In the quiet hours nothing goes out, urgent alerts wait too; the same time twice means no quiet hours, and `daily`
    must not lie in them.

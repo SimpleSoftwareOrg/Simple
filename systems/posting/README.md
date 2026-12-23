@@ -24,9 +24,9 @@ Subsystems and shared instances in `posting_system`:
   `posting_setup`, `pub_marks`, `pub_follow`, `week_batch`, `week_rule_setup`, `form_setup`, `posting_facts`,
   `notices`, `notice_setup`; helpers `editorial_follow`,
   `editorial_inputs`, `posting_content_shape`.
-- `channels` (slot 2) — built: catalog (35 entries), 14 instances: `chan_sync`, `chan_watch`, `outcall.queue`,
+- `channels` (slot 2) — built: catalog (36 entries), 16 instances: `chan_sync`, `chan_sends`, `chan_watch`, `outcall.queue`,
   `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`,
-  `declare.rows`, `call.unwrap_7`, `chan_keys`; helper `chan_sync_base`.
+  `declare.rows`, `call.unwrap_7`, `chan_keys`, `notice_send`; helper `chan_sync_base`.
 - `assist` (slot 4) — built: catalog (26 entries), 7 instances: `desk_jobs`, `manual`, `desk_ask`, `declare.rows`,
   `call.unwrap_7`, `desk_setup`, `manual_ask`; helper `posting_content_desk`.
 - `foreign` — 13-entry `posting.foreign` catalog: 7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, and

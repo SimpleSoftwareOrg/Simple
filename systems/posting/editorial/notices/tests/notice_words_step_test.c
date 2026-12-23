@@ -45,11 +45,19 @@ static void step_check(ctest_t *test, uint8_t kind, uint8_t reason) {
     }
 }
 
-static void t_notice_step_is_the_step_of_alerts_for_every_kind(ctest_t *test) {
+static void step_kinds(ctest_t *test, uint8_t first, uint8_t last) {
     notice_bench_open(&step_bench);
-    for (uint8_t kind = 1u; kind <= POSTING_ALERT_MAX; kind++) {
+    for (uint8_t kind = first; kind <= last; kind++) {
         for (uint8_t reason = 0u; reason <= STEP_REASONS; reason++) step_check(test, kind, reason);
     }
+}
+
+static void t_notice_step_is_the_step_of_alerts_for_every_kind(ctest_t *test) {
+    step_kinds(test, 1u, POSTING_ALERT_MAX / 2u);
+}
+
+static void t_notice_step_is_the_step_of_alerts_for_the_other_kinds(ctest_t *test) {
+    step_kinds(test, POSTING_ALERT_MAX / 2u + 1u, POSTING_ALERT_MAX);
 }
 
 static void t_notice_step_names_the_hand_only_where_simple_cannot(ctest_t *test) {
@@ -83,6 +91,7 @@ static void t_notice_step_of_a_later_kind_leads_to_alerts(ctest_t *test) {
 
 CTEST_SUITE("notice_words_step",
             {"is_the_step_of_alerts_for_every_kind", t_notice_step_is_the_step_of_alerts_for_every_kind},
+            {"is_the_step_of_alerts_for_the_other_kinds", t_notice_step_is_the_step_of_alerts_for_the_other_kinds},
             {"names_the_hand_only_where_simple_cannot", t_notice_step_names_the_hand_only_where_simple_cannot},
             {"leaves_an_unclear_post_alone_first", t_notice_step_leaves_an_unclear_post_alone_first},
             {"of_a_later_kind_leads_to_alerts", t_notice_step_of_a_later_kind_leads_to_alerts})

@@ -25,6 +25,7 @@ c_library(
         "//systems/posting/channels/facebook:facebook",
         "//systems/posting/channels/gbp:gbp",
         "//systems/posting/channels/instagram:instagram",
+        "//systems/posting/channels/notice_send:notice_send",
         "//systems/posting/channels/telegram:telegram",
         "//systems/posting/channels/viber:viber_parse",
         "//systems/posting/channels/viber:viber_request",
@@ -223,6 +224,7 @@ c_library(
     srcs = ["tests/posting_e2e_helpers.c"],
     headers = [
         "tests/posting_approval_kit.h",
+        "tests/posting_notices_kit.h",
         "tests/posting_composed_kit.h",
         "tests/posting_place_kit.h",
         "tests/posting_e2e_helpers.h",
@@ -642,7 +644,24 @@ c_test(
     name = "posting_notices_system_test",
     srcs = [
         "tests/posting_approval_kit.c",
+        "tests/posting_notices_kit.c",
         "tests/posting_notices_system_test.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_notice_send_system_test",
+    srcs = [
+        "tests/posting_approval_kit.c",
+        "tests/posting_notices_kit.c",
+        "tests/posting_notice_send_system_test.c",
     ],
     deps = [":e2e_helpers"] + _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
