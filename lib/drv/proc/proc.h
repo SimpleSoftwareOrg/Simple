@@ -13,7 +13,7 @@
 #include "lib/rt/evhost/evhost.h"
 
 enum {
-    PROCD_RUNS_MAX = 16,
+    PROCD_RUNS_MAX = 17,
     PROCD_RUN_LIMIT = 4,
     PROCD_PROGRAMS_MAX = 48,
     PROCD_TEMPLATES_MAX = 32,

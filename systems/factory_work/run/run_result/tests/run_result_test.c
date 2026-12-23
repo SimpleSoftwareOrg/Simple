@@ -185,7 +185,9 @@ static void t_every_other_end_fails_the_harvest(ctest_t *test) {
     run_patch_failed failed;
     for (size_t index = 0; index < sizeof kinds / sizeof kinds[0]; index++) {
         start(test);
-        CHECK_EQ_U64(test, result_bench_end(kinds[index], 7), EVTEST_OK);
+        evtest_rc ended = kinds[index] == RUN_REFUSED ? result_bench_refused_step(steps_id(7, STEPS_HARVEST), RUN_REFUSED_DUPLICATE)
+                                                      : result_bench_end(kinds[index], 7);
+        CHECK_EQ_U64(test, ended, EVTEST_OK);
         CHECK(test, result_bench_failed(&failed));
         CHECK_EQ_U64(test, failed.run_id, 7u);
         CHECK_EQ_U64(test, failed.reason, why[index]);

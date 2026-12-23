@@ -8,7 +8,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { OP_BYTES = 4, OPS_MAX = 96, RUN_IDS = 6, TASK_IDS = 3, OP_KINDS = 12, DRAIN_TICKS = 4 };
+enum { OP_BYTES = 4, OPS_MAX = 96, RUN_IDS = 6, TASK_IDS = 3, OP_KINDS = 12, DRAIN_TICKS = 8 };
 
 enum { OP_WANT = 0, OP_TICK = 8, OP_RESTART = 9, OP_STORED = 10 };
 
@@ -131,6 +131,7 @@ static uint32_t unreported(void) {
 static void check_tick(uint8_t pick, uint32_t could_expire) {
     if (pick != OP_TICK) return;
     require(outputs_of(RUN_PROC_KILL_WANTED) + outputs_of(RUN_LOST) <= could_expire);
+    require(outputs_of(RUN_PROC_KILL_WANTED) <= RUN_KEEP_TICK_MAX && outputs_of(RUN_LOST) <= RUN_KEEP_TICK_MAX);
 }
 
 static void check_step(uint8_t pick) {
