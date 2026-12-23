@@ -93,6 +93,7 @@ const char *posting_rows_no_step(const posting_view_facts *facts, const posting_
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     if (!posting_alerts_ends_with_event(record->kind)) return NULL;
     if (record->kind == POSTING_ALERT_DRAFT_WAIT && can_be_corrected(facts, entry)) return NULL;
+    if (record->kind == POSTING_ALERT_APPROVAL_LOST && posting_facts_unclear_words(facts, record->post_id) != NULL) return NULL;
     return missed_words_over(phase_of(facts, entry));
 }
 

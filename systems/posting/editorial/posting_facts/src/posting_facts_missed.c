@@ -21,7 +21,9 @@ const char *posting_view_no_step(const posting_view_facts *facts, const posts_en
     const uint8_t phase = posting_names_phase(facts, entry);
     const char *unsent = phase == POSTING_PHASE_OVER ? posting_facts_unsent_text(facts, entry) : NULL;
     if (unsent != NULL) return unsent;
-    return posting_rows_closed(facts, entry, rec) ? missed_words_over(phase) : NULL;
+    if (!posting_rows_closed(facts, entry, rec)) return NULL;
+    unsent = posting_facts_unclear_words(facts, entry->post_id);
+    return unsent != NULL ? unsent : missed_words_over(phase);
 }
 
 void posting_view_put_no_step(posting_view_buf *buf, const char *label, const char *note, const char *end) {
