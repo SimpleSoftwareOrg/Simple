@@ -19,6 +19,12 @@ c_test(
     deps = [":chan_sync_fold"],
 )
 
+c_test(
+    name = "chan_sync_fold_refused_test",
+    srcs = ["tests/chan_sync_fold_refused_test.c"],
+    deps = [":chan_sync_fold"],
+)
+
 c_fuzz(
     name = "chan_sync_fold_fuzz",
     srcs = ["tests/chan_sync_fold_fuzz.c"],

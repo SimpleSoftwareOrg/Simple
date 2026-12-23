@@ -39,13 +39,27 @@ static void t_live_words_name_the_hand_only_when_nothing_else_works(ctest_t *tes
 static void t_live_words_cover_only_a_changed_event(ctest_t *test) {
     CHECK(test, live_words_covers(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_EVENT));
     CHECK(test, live_words_covers(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_EVENT_HIDDEN));
-    CHECK(test, !live_words_covers(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_EVENT_HIDDEN + 1u));
+    CHECK(test, live_words_covers(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_CHANGE_REFUSED));
+    CHECK(test, !live_words_covers(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_CANNOT_DELETE + 1u));
+    CHECK(test, !live_words_covers(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_DELETE_REFUSED));
     CHECK(test, !live_words_covers(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_ADDRESS));
     CHECK(test, !live_words_covers(POSTING_ALERT_PUB_ATTENTION, 1u));
     CHECK(test, !live_words_covers(POSTING_ALERT_POST_MISSED, POSTING_ALERT_REASON_EVENT));
 }
 
+static void t_live_words_a_refused_change_leads_to_a_new_post(ctest_t *test) {
+    live_words_case item = {.reason = POSTING_ALERT_REASON_CHANGE_REFUSED, .can_edit = 1, .can_delete = 1};
+    live_words_case moved = {.reason = POSTING_ALERT_REASON_PLACE_MOVED, .can_edit = 1, .can_delete = 1};
+    CHECK_EQ_STR(test, live_words_action(&moved), "withdraw");
+    CHECK_EQ_STR(test, live_says(moved), "delete it there by hand, then call withdraw: that closes it");
+    CHECK_EQ_STR(test, live_words_action(&item), "withdraw");
+    CHECK_EQ_STR(test, live_says(item), "call withdraw to take it down, then edit, approve and schedule it: it goes out as a new post");
+    item.can_delete = 0;
+    CHECK(test, strstr(live_says(item), "delete it there by hand and call withdraw, then edit, approve and schedule it") != NULL);
+}
+
 CTEST_SUITE("live_words",
             {"lead_to_the_new_version", t_live_words_lead_to_the_new_version},
             {"name_the_hand_only_when_nothing_else_works", t_live_words_name_the_hand_only_when_nothing_else_works},
-            {"cover_only_a_changed_event", t_live_words_cover_only_a_changed_event})
+            {"cover_only_a_changed_event", t_live_words_cover_only_a_changed_event},
+            {"a_refused_change_leads_to_a_new_post", t_live_words_a_refused_change_leads_to_a_new_post})

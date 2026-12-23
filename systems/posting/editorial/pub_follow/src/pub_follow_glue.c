@@ -128,8 +128,9 @@ static const ev_emit pub_follow_live_emits[] = {
 
 static const ev_emit pub_follow_ended_emits[] = {
     {.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .most = 2, .entry = &editorial_pub_follow_closed_entry},
-    {.kind = EDITORIAL_PUB_FOLLOW_ALERT, .most = 1, .entry = &editorial_pub_follow_alert_entry},
+    {.kind = EDITORIAL_PUB_FOLLOW_ALERT, .most = PUB_FOLLOW_OFFERS_MAX, .entry = &editorial_pub_follow_alert_entry},
     {.kind = EDITORIAL_PUB_FOLLOW_OP, .most = PUB_FOLLOW_OFFERS_MAX, .entry = &editorial_pub_follow_op_entry},
+    {.kind = EDITORIAL_PUB_FAILED_REPORT, .most = 1, .entry = &editorial_pub_failed_report_entry},
 };
 
 static const ev_handler pub_follow_handlers[] = {
@@ -153,7 +154,7 @@ static const ev_handler pub_follow_handlers[] = {
      .emits = pub_follow_live_emits, .emit_count = 3},
     {.kind = CHANNELS_ENDED, .least = sizeof(channels_ended),
      .entry = &channels_ended_entry, .handle = pub_follow_thunk_chan_ended,
-     .emits = pub_follow_ended_emits, .emit_count = 3},
+     .emits = pub_follow_ended_emits, .emit_count = 4},
 };
 
 static const ev_fold pub_follow_book_folds[] = {
@@ -268,6 +269,13 @@ bool pub_follow_emit_pub_follow_alert(ev_out *out, const editorial_pub_follow_al
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *pub_follow_emit_pub_failed_report(ev_out *out, const editorial_pub_failed_report *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_FAILED_REPORT, EDITORIAL_PUB_FAILED_REPORT_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }
 
 bool pub_follow_emit_pub_follow_closed(ev_out *out, const editorial_pub_follow_closed *event) {

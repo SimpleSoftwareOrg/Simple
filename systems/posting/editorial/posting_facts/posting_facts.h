@@ -111,6 +111,7 @@ void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_fac
 void posting_view_put_failed_why(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
 const char *posting_view_no_step(const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_no_step(posting_view_buf *buf, const char *label, const char *note, const char *end);
+void posting_view_put_refused(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 bool posting_view_is_missed_post(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_view_is_lost_plan(const posting_view_facts *facts, const posts_entry *entry);

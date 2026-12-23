@@ -130,6 +130,28 @@ static void t_the_parts_read_are_counted_in_order(ctest_t *test) {
     CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
 }
 
+static void open_as_an_older_build(ctest_t *test, uint32_t rows) {
+    run_show_part old = {.run_id = RUN, .parts = 2, .rows = rows, .status = RUN_SHOW_WHOLE, .what = RUN_SHOW_PATCH};
+    old.bytes = shown()->bytes;
+    memcpy(old.hash, shown()->hash, sizeof old.hash);
+    CHECK_EQ_I64(test, screen_bench_step(RUN_SHOW_PART, &old, sizeof old), EVTEST_OK);
+    CHECK(test, shown()->part == 0u && shown()->rows == rows && shown()->read.parts == 1u);
+}
+
+static void t_a_restart_forgets_the_opened_parts(ctest_t *test) {
+    open_long(test);
+    check_read(test, 0, 1);
+    open_as_an_older_build(test, RUN_SHOW_ROWS_MAX - 1u);
+    CHECK_EQ_I64(test, screen_bench_restart(), EVTEST_OK);
+    CHECK(test, shown()->open == 1u && shown()->read.parts == 0u);
+    check_read(test, 1, 0);
+    check_read(test, 0, 1);
+    check_read(test, 1, 2);
+    CHECK_EQ_I64(test, screen_bench_restart(), EVTEST_OK);
+    CHECK_EQ_U64(test, shown()->read.parts, 0u);
+    CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
+}
+
 static core_str_t words(const char *message) {
     said_facts facts = {.mark = said_facts_mark, .message = SAID_MESSAGE, .whole = 1};
     core_buf_t into;
@@ -216,6 +238,7 @@ CTEST_SUITE("run_show",
             {"a_long_patch_has_parts", t_a_long_patch_has_parts},
             {"the_longest_row_fits_a_narrow_window", t_the_longest_row_fits_a_narrow_window},
             {"the_parts_read_are_counted_in_order", t_the_parts_read_are_counted_in_order},
+            {"a_restart_forgets_the_opened_parts", t_a_restart_forgets_the_opened_parts},
             {"a_run_without_words_opens_no_page", t_a_run_without_words_opens_no_page},
             {"the_words_of_the_agent_leave_the_patch_read", t_the_words_of_the_agent_leave_the_patch_read},
             {"a_page_opened_too_early_stays_true", t_a_page_opened_too_early_stays_true},

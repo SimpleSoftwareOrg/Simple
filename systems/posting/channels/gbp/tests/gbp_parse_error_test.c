@@ -123,6 +123,28 @@ static void t_token_refresh_verdicts(ctest_t *test) {
     CHECK_EQ_U64(test, parsed.result.outcome, OUTCALL_OUTCOME_UNKNOWN);
 }
 
+static uint8_t outcome_of_operation(uint16_t operation, uint16_t status, const char *body) {
+    gbp_parse_input input = gbp_pbench_input(operation, status, body);
+    gbp_parse_answer(&input, &scratch, &parsed);
+    return parsed.result.http_status == status ? parsed.result.outcome : UINT8_MAX;
+}
+
+static void t_a_missing_right_to_change_a_post_refuses_only_that_post(ctest_t *test) {
+    static const char denied[] = "{\"error\":{\"code\":403,\"message\":\"Forbidden\",\"status\":\"PERMISSION_DENIED\"}}";
+    static const char unauth[] = "{\"error\":{\"code\":401,\"message\":\"Bad token\",\"status\":\"UNAUTHENTICATED\"}}";
+    static const uint16_t changes[] = {CHANNELS_OP_EDIT, CHANNELS_OP_DELETE};
+    for (size_t index = 0; index < 2u; index++) {
+        CHECK_EQ_U64(test, outcome_of_operation(changes[index], 403, denied), OUTCALL_OUTCOME_REFUSED);
+        CHECK_EQ_U64(test, parsed.error_kind, GBP_ERR_PERMISSION_DENIED);
+        CHECK_EQ_U64(test, parsed.gone_absent, 0);
+        CHECK_EQ_U64(test, gbp_pbench_done_of(&parsed.result).flags, CHANNELS_DONE_FLAG_EXCHANGED);
+        CHECK_EQ_U64(test, outcome_of_operation(changes[index], 401, unauth), OUTCALL_OUTCOME_UNAUTHORIZED);
+        CHECK_EQ_U64(test, parsed.refresh_then_retry, 1);
+    }
+    CHECK_EQ_U64(test, outcome_of_operation(CHANNELS_OP_SEND, 403, denied), OUTCALL_OUTCOME_UNAUTHORIZED);
+    CHECK_EQ_U64(test, outcome_of_operation(CHANNELS_OP_CHECK, 403, denied), OUTCALL_OUTCOME_UNAUTHORIZED);
+}
+
 CTEST_SUITE("gbp_parse_error",
             {"400_invalid_argument_and_failed_precondition_keep_message",
              t_400_invalid_argument_and_failed_precondition_keep_message},
@@ -132,4 +154,5 @@ CTEST_SUITE("gbp_parse_error",
             {"429_is_rate_limited_with_retry_after_clamped_at_3600",
              t_429_is_rate_limited_with_retry_after_clamped_at_3600},
             {"500_503_and_post_send_cut_are_unknown", t_500_503_and_post_send_cut_are_unknown},
-            {"token_refresh_verdicts", t_token_refresh_verdicts})
+            {"token_refresh_verdicts", t_token_refresh_verdicts},
+            {"a_missing_right_to_change_a_post_refuses_only_that_post", t_a_missing_right_to_change_a_post_refuses_only_that_post})

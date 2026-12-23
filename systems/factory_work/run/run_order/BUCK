@@ -17,6 +17,7 @@ c_library(
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_issues:run_issues",
         "//systems/factory_work/run/run_ledger:run_ledger",
+        "//systems/factory_work/run/run_screen:run_screen",
     ],
     visibility = ["PUBLIC"],
 )
@@ -36,7 +37,10 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_issues:run_issues",
+        "//systems/factory_work/run/run_keep:run_keep",
         "//systems/factory_work/run/run_ledger:run_ledger",
+        "//systems/factory_work/run/run_output:run_output",
+        "//systems/factory_work/run/run_screen:run_screen",
     ],
 )
 

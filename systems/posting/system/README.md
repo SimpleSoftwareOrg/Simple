@@ -117,6 +117,11 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   delete call, for each outcome class; the queue and the publications agree after it, after a switch-on and a restart.
 - `tests/posting_missed_system_test.c` — a post that missed its time or was refused as too late: the alert, `show`, `waiting`
   and `waiting_all`, planned again by a person over restarts with exactly one message, withdrawn, and a channel switched off.
+- `tests/posting_moved_system_test.c` — a live message whose channel got another destination, or can no longer delete: no call goes out and
+  the alert leads a person to the end.
+- `tests/posting_refused_system_test.c` — the channel refuses to change or delete a live message (403): the channel goes on, the alert and
+  `show` name the step, `withdraw` asks once more, and `resolve` "online" closes a refused change only.
+- `tests/posting_way_out_system_test.c` — every state in which a person is asked has a named step that leads out of it.
 - `tests/posting_unhalt_system_test.c` — a stopped channel started by a person: the waiting post, the words, the alert,
   withdrawing and rescheduling while stopped, and restart.
 - `tests/posting_compose_system_test.c` — `compose` to one send request, the key refused at every later stage and after

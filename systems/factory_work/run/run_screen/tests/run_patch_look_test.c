@@ -49,7 +49,7 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
     (void)open_ready();
     (void)look_kit_patch(1, 3);
     CHECK(test, emits());
-    CHECK(test, has("\"children\":[\"run_title\",\"patch_card\"]"));
+    CHECK(test, has("\"children\":[\"patch_card\"]"));
     CHECK(test, has("\"children\":[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
     CHECK(test, has("\"children\":[\"patch_publish\",\"patch_said\",\"patch_back\",\"patch_next\",\"patch_close\"]"));
     CHECK(test, has("\"maxLines\":0,\"followTail\":false"));
@@ -66,7 +66,7 @@ static void t_the_card_names_the_same_hash(ctest_t *test) {
     look_kit_patch(0, 1)->open = 0;
     CHECK(test, shows("\"result\":\"3 files, +120 -4, patch 1a1a1a1a check passed, without a report\""));
     CHECK(test, has("\"path\":\"/can/patch\",\"value\":true") && has("\"patch\":{}"));
-    CHECK(test, has("\"maxLines\":40,\"followTail\":true") && !has("[\"run_title\",\"patch_card\"]"));
+    CHECK(test, has("\"maxLines\":40,\"followTail\":true") && !has("[\"patch_card\"]") && has("[\"run_title\","));
 }
 
 static void t_a_run_without_a_stored_patch_has_none_to_show(ctest_t *test) {
@@ -99,7 +99,7 @@ static void t_publish_waits_for_the_last_part(ctest_t *test) {
     (void)look_kit_patch(1, 2);
     CHECK(test, shows("Part 2 of 2.\"") && has("\"publish\":true,\"earlier\":true"));
     look_kit_patch(1, 2)->read.parts = 0;
-    CHECK(test, shows("Part 2 of 2, 0 shown. Publish") && has("\"publish\":false,\"earlier\":true"));
+    CHECK(test, shows("Part 2 of 2, 0 shown: open the patch again.\"") && has("\"publish\":false,\"earlier\":true"));
 }
 
 static void t_the_title_is_the_one_a_publish_sends(ctest_t *test) {

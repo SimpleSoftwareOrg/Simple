@@ -281,3 +281,8 @@ bool deskproxy_kit_refused(const char *line) {
            deskproxy_kit_said(&kit_world.guest, answer) && kit_world.outside.output_used == 0u &&
            kit_world.guest.finished_count == 1u && kit_world.net.open_sockets == 0;
 }
+
+bool deskproxy_kit_left_unanswered(const char *line) {
+    return kit_world.record_count == 1u && strcmp(kit_world.record_line, line) == 0 && kit_world.guest.output_used == 0u &&
+           kit_world.outside.output_used == 0u && kit_world.net.resolve_calls == 0u && kit_world.net.open_sockets == 0;
+}

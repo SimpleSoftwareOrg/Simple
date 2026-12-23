@@ -14,11 +14,11 @@ EVENTS = {}
 FORM = """<!doctype html><html lang=bg><meta charset=utf-8><title>Нова обява</title>
 <style>body{font:16px sans-serif;margin:24px 60px}label{display:block;margin-top:12px}
 input,textarea,[contenteditable]{width:640px;padding:6px;border:1px solid #888}[contenteditable]{min-height:60px}button{margin:14px 10px 0 0;padding:8px 18px}</style>
-<nav><a href="/other">Начало</a> · <span role=status>Signed in as test_club</span></nav><h1>Create event / Ново събитие</h1>
+<nav><a href="/other">Начало</a> · <span role=status>Signed in as test_user</span></nav><h1>Create event / Ново събитие</h1>
 <form id=f method=post action=/submit enctype=multipart/form-data>
 <label>Title <input name=title required maxlength=80></label><label>Date <input name=date placeholder=YYYY-MM-DD></label>
-<label>Category <select name=cat><option>Party<option>Workshop<option>Munch</select></label>
-<label><input type=checkbox name=adult style="width:auto"> Adults only</label>
+<label>Category <select name=cat><option>Music<option>Garden<option>Reading</select></label>
+<label><input type=checkbox name=age style="width:auto"> From 12 years</label>
 <label>Description <textarea name=body rows=4></textarea></label>
 <label id=lr>Notes (rich editor)</label><div contenteditable role=textbox aria-multiline=true aria-labelledby=lr id=rich></div><input type=hidden name=rich>
 <label>Picture <input type=file name=pic accept="image/*"></label><div style="height:900px"></div>
@@ -28,7 +28,7 @@ form.elements.rich.value=[...rich.childNodes].map(line=>line.textContent).join('
 # The places are fixed, because the reader lists nothing but the password field here. Its name does not say what it is: only its type does.
 # The page tells the log how much was typed, never what.
 LOGIN = """<!doctype html><title>Log in</title><style>input,button{position:absolute;left:100px;width:200px;height:30px}</style><h1>Log in</h1>
-<input style="top:100px" aria-label=Email autocomplete=username><input style="top:150px" aria-label="Club word" type=password id=p>
+<input style="top:100px" aria-label=Email autocomplete=username><input style="top:150px" aria-label="House word" type=password id=p>
 <p id=copy style="margin-top:250px"></p><button style="top:150px;left:400px" id=show>Show password</button><button style="top:200px;left:400px" id=swap>Show in a new field</button>
 <script>const field=()=>document.getElementById('p');
 addEventListener('input',()=>{document.getElementById('copy').textContent='You typed '+field().value;fetch('/typed/'+field().value.length)});
@@ -96,7 +96,7 @@ class Page(http.server.BaseHTTPRequestHandler):
                  "/challenge": CHALLENGE, "/questions": QUESTIONS, "/other": "<!doctype html><title>Other</title><h1>Other</h1>",
                  "/leave": "<!doctype html><title>Leave</title><a href='http://refused.test.example/'>Away</a><img src='http://refused.test.example/x.png'>"}
         if path == "/box":
-            self.answer("<!doctype html><title>Refused</title><h1>Refused</h1>", 401, [("WWW-Authenticate", 'Basic realm="Club"')])
+            self.answer("<!doctype html><title>Refused</title><h1>Refused</h1>", 401, [("WWW-Authenticate", 'Basic realm="House"')])
         elif path in fixed:
             self.answer(fixed[path])
         elif re.fullmatch(r"/(typed|shown)/[0-9]+", path):

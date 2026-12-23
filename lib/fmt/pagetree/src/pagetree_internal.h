@@ -37,5 +37,6 @@ bool pagetree_is_covered(const pagetree_doc *doc, uint32_t target_index);
 bool pagetree_name_equal(core_str_t left, core_str_t right);
 bool pagetree_host_valid(core_str_t host);
 bool pagetree_url_bytes_clean(core_str_t url);
+bool pagetree_link_valid(core_str_t address);
 
 #endif

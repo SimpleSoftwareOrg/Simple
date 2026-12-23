@@ -30,8 +30,17 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   carrying the old remote id, and `channels.address` with the old live url. Otherwise it emits
   `editorial.pub_follow_alert` reason `CHANGED`.
   A publication whose deletion was asked is not such an old publication, whatever became of the deletion: it is not edited and nobody
-  is asked again to remove it by hand. The new revision goes out as a new post. A refused deletion raises `FAILED`, a deletion whose
+  is asked again to remove it by hand. The new revision goes out as a new post. A refused deletion raises `FAILED`, a refused edit
+  `CHANGE_REFUSED`, a deletion whose
   answer was lost keeps its own alert.
+- Right before every edit and deletion `sent_place_holds` is asked. When the route names another place since the message went out, no
+  call goes there: an approved edit gives `CHANGED`, a withdrawal `PLACE_MOVED`. A waiting operation that would be offered again is
+  given up (`src/pub_follow_offer.c`): a deletion becomes `FAILED` by its `PLACE_MOVED` alert (`posting_ask` gives up one that waits on a
+  channel that can no longer delete by `CANNOT_DELETE` in the same way), an edit by a
+  `pub_failed_report`. One edit is given up in a step, because that report is large; the others get their alert at once and are given up
+  when the channel has room again.
+- Going back to a build before `PLACE_MOVED` and `CHANGE_REFUSED`: that build does not know the way from `failed` to `live`, so after a
+  `resolve` "online" of a refused edit its `withdraw` deletes nothing. Do not go back once a real channel is on.
 - `editorial.post_approved` for an edit waits while the weekly batch rule holds that channel week by another
   blocking draft; `editorial.week_batch_released` or a later `editorial.clock.tick` emits one pending edit at a time.
 - `editorial.post_withdrawn` visits every live publication of the withdrawn post. When `CAN_DELETE` is set on an
@@ -48,7 +57,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   lost.
 - `editorial.pub_live` for an edit action emits `editorial.pub_follow_closed` reason `SUPERSEDED` for the old
   publication; `channels.ended` for a delete result `LIVE` emits `editorial.pub_follow_closed` reason `WITHDRAWN`,
-  and `CONTENT_REFUSED` emits `editorial.pub_follow_alert` reason `FAILED`. `AUTH_REFUSED` changes nothing: the edit or
+  and `CONTENT_REFUSED` emits `editorial.pub_follow_alert` reason `FAILED` for a deletion, `CHANGE_REFUSED` for an edit. Neither is
+  asked again by itself. `AUTH_REFUSED` changes nothing: the edit or
   delete stays queued in `chan_sync` and goes out after a person switches the channel on.
 - `editorial.pub_live` on a desk channel for a post that went stale or got a newer revision, or whose event
   was cancelled, moved or removed meanwhile, emits `editorial.pub_follow_alert` (`src/pub_follow_late.c`): the desk
@@ -58,8 +68,21 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   actions, and `channels.ended` sets `APPLIED`/`FAILED`/`UNKNOWN`/`WITHDRAWN` and writes sticky marks
   (`SUPERSEDED`/`WITHDRAWN`). `channels.ended(QUEUE_BUSY)` with a zero `pub_id`, no call and operation `EDIT` says that the
   channel queue has room again: the handler emits `editorial.pub_follow_op` again for the first 16 `PENDING` actions of that
-  channel. The queue holds at most 15 of them, so at least one that was not taken is among them. `pub_follow_closed` clears an existing mark to its reason or keeps `SUPERSEDED`,
-  and preserves a manual action's `MANUAL` status.
+  channel. The queue holds at most 15 of them, so at least one that was not taken is among them. `pub_follow_closed` clears an
+  existing mark to its reason or keeps `SUPERSEDED`, and preserves a manual action's `MANUAL` status.
+
+## What a person can still do
+
+| Selector | True when |
+|---|---|
+| `pub_follow_deletion_refused` | the channel refused to delete this message, and nobody closed it |
+| `pub_follow_may_ask_again` | the same, and it was not asked a second time yet (`asked_again`) |
+| `pub_follow_deletion_waits` | the deletion is asked or runs |
+| `pub_follow_deletion_lost` | the answer to the deletion was lost |
+| `pub_follow_change_refused` | the channel refused this edit, and the message it should have changed was neither replaced nor asked to be deleted |
+
+`pub_follow_open_refusal` and `pub_follow_open_loss` name the message when nothing else of the post is online. `withdraw` of
+`posting_ask` emits `pub_follow_op` `DELETE` once more for a refused deletion; the fold then counts `asked_again`.
 
 ## Limits and failure cases
 

@@ -32,7 +32,10 @@ The program reads one request head of at most 8,192 bytes, within 10 seconds. It
 CONNECT host:443 HTTP/1.1
 ```
 
-Everything else gets `403 Forbidden` and the end of the connection. After `200` the bytes pass both ways unread. One side
+Everything else gets `403 Forbidden` and the end of the connection. A connection on which nothing was asked ends without an
+answer: Chrome opens some before it needs them, and would show an early `403` as the next page it loads.
+
+After `200` the bytes pass both ways unread. One side
 may finish first, and the rest of the other side still arrives. A connection on which no byte moves for 5 minutes ends.
 When the browser has finished and the site sends nothing for 30 seconds, it ends too, and at once when the browser's side
 is gone altogether.
@@ -93,8 +96,8 @@ One line for each connection, written when the decision is made:
 
 | After `refused` | Meaning |
 | --- | --- |
-| `no-request` | The browser closed the connection before it sent anything |
-| `slow-head` | The head was not complete after 10 seconds |
+| `no-request` | The browser sent nothing: it closed the connection, or 10 seconds passed. No answer is sent |
+| `slow-head` | The head had begun but was not complete after 10 seconds |
 | `long-head` | The head was longer than 8,192 bytes |
 | `bad-request` | Not a request this program reads |
 | `bad-name` | Not a clean host name, or an address |

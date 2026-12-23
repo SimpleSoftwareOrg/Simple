@@ -25,7 +25,8 @@ typedef enum resolve_words_no {
     RESOLVE_WORDS_NO_ELSEWHERE = 13,
     RESOLVE_WORDS_NO_COMPARE = 14,
     RESOLVE_WORDS_NO_KNOWN = 15,
-    RESOLVE_WORDS_NO_MAX = 15
+    RESOLVE_WORDS_NO_REFUSED = 16,
+    RESOLVE_WORDS_NO_MAX = 16
 } resolve_words_no;
 
 typedef struct resolve_words_case {
@@ -41,14 +42,25 @@ typedef struct resolve_words_case {
     uint8_t can_edit;
     uint8_t can_delete;
     uint8_t is_moved;
-    uint8_t reserved[2];
+    uint8_t is_refused;
+    uint8_t is_changed;
 } resolve_words_case;
+
+typedef struct resolve_words_deletion {
+    core_str_t number;
+    core_str_t url;
+    uint8_t is_running;
+    uint8_t is_asked;
+    uint8_t is_moved;
+    uint8_t is_left;
+    uint8_t is_closed;
+} resolve_words_deletion;
 
 void resolve_words_settle(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void resolve_words_blocked(posting_view_buf *buf, const char *lead, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void resolve_words_change_lost(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void resolve_words_deletion_lost(posting_view_buf *buf);
-void resolve_words_nothing_deleted(posting_view_buf *buf);
+void resolve_words_put_deletion(posting_view_buf *buf, const resolve_words_deletion *told);
 void resolve_words_look(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_ask(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_online(posting_view_buf *buf, const resolve_words_case *item);

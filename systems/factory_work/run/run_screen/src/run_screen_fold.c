@@ -46,4 +46,5 @@ void run_screen_view_on_boot(run_view *screen, const ev_head *head, const ev_sta
     (void)event;
     screen->wake_s = 0;
     screen->now_us = head->time_us;
+    screen->patch.read = (run_screen_read){.run_id = 0};
 }

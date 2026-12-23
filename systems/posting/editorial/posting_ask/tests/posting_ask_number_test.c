@@ -123,6 +123,13 @@ static void t_ask_num_another_destination_keeps_no_number(ctest_t *test) {
     ask_num_all(test, ROWS, 2u);
 }
 
+static void t_ask_num_a_bot_without_a_chat_has_not_moved(ctest_t *test) {
+    ask_num_setup(test, CHANNELS_SERVICE_BOT, EDITORIAL_ROUTE_ID_ACCOUNT, "100001");
+    ask_num_unclear(test, 1u, ASK_NUM_DUE);
+    ask_num_check(test, &(ask_num_row){",\"message\":\"42\"", "", "Noted: this post is online on channel 1."});
+    CHECK(test, strstr(ask_num_words, "another destination") == NULL);
+}
+
 static void t_ask_num_a_newer_draft_still_knows_the_place(ctest_t *test) {
     ask_num_setup(test, CHANNELS_SERVICE_BOT, EDITORIAL_ROUTE_ID_CHAT, ASK_NUM_CHAT);
     ask_num_unclear(test, 1u, ASK_NUM_DUE);
@@ -216,6 +223,7 @@ CTEST_SUITE("posting_ask_number",
             {"a_link_to_another_chat_is_refused", t_ask_num_a_link_to_another_chat_is_refused},
             {"a_taken_number_counts_with_its_chat", t_ask_num_a_taken_number_counts_with_its_chat},
             {"another_destination_keeps_no_number", t_ask_num_another_destination_keeps_no_number},
+            {"a_bot_without_a_chat_has_not_moved", t_ask_num_a_bot_without_a_chat_has_not_moved},
             {"a_newer_draft_still_knows_the_place", t_ask_num_a_newer_draft_still_knows_the_place},
             {"an_approval_for_another_chat_takes_no_message_there",
              t_ask_num_an_approval_for_another_chat_takes_no_message_there},

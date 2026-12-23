@@ -37,7 +37,8 @@ static uint32_t checked_slot_for(publications_book *book, const uint8_t pub_id[E
 static bool allow_fold_move(publications_book *book, uint32_t slot, uint8_t to_state, const publications_move *move) {
     publications_transition step = {.from_state = book->records[slot].state, .to_state = to_state,
                                     .actor = move->actor, .mode = book->records[slot].mode,
-                                    .confirmed = move->reserved[0]};
+                                    .confirmed = move->reserved[0],
+                                    .is_change = book->records[slot].due_utc == 0 ? 1u : 0u};
     if (publications_check_transition(&step) != PUB_REASON_OK) {
         posting_pub_bump_counter(&book->n_ignored);
         return false;

@@ -13,6 +13,7 @@ enum {
     ITEM_SELECTED = 1u << 7,
     ITEM_TEXT = 1u << 8,
     ITEM_HOST = 1u << 9,
+    ITEM_TO = 1u << 10,
     ITEM_REQUIRED = ITEM_ROLE | ITEM_NAME | ITEM_BOX
 };
 
@@ -78,24 +79,45 @@ static bool pagetree_parse_item_host(pagetree_json_cursor *cursor, pagetree_item
     return true;
 }
 
-static bool pagetree_parse_item_text(pagetree_json_cursor *cursor, pagetree_doc *doc, pagetree_item *item) {
-    core_str_t text = {NULL, 0u};
-    if (!pagetree_read_string_token(cursor, &text)) {
-        return false;
-    }
+static bool pagetree_keep_string(pagetree_json_cursor *cursor, pagetree_doc *doc, core_str_t text, uint32_t *offset) {
     size_t remain = (size_t)PAGETREE_TEXT_MAX - (size_t)doc->text_used;
     uint32_t add_len = 0u;
     if (text.len > remain || !pagetree_size_to_u32(text.len, &add_len)) {
         cursor->error = PAGETREE_E_TEXT_LIMIT;
         return false;
     }
-    item->text_offset = doc->text_used;
-    item->text_len = add_len;
-    item->has_text = true;
+    *offset = doc->text_used;
     if (add_len > 0u) {
         memcpy(doc->text_pool + doc->text_used, text.ptr, text.len);
         doc->text_used += add_len;
     }
+    return true;
+}
+
+static bool pagetree_parse_item_text(pagetree_json_cursor *cursor, pagetree_doc *doc, pagetree_item *item) {
+    core_str_t text = {NULL, 0u};
+    if (!pagetree_read_string_token(cursor, &text) || !pagetree_keep_string(cursor, doc, text, &item->text_offset)) {
+        return false;
+    }
+    item->text_len = doc->text_used - item->text_offset;
+    item->has_text = true;
+    return true;
+}
+
+static bool pagetree_parse_item_to(pagetree_json_cursor *cursor, pagetree_doc *doc, pagetree_item *item) {
+    core_str_t address = {NULL, 0u};
+    if (!pagetree_read_string_token(cursor, &address)) {
+        return false;
+    }
+    if (!pagetree_link_valid(address)) {
+        cursor->error = PAGETREE_E_BAD_LINK;
+        return false;
+    }
+    if (!pagetree_keep_string(cursor, doc, address, &item->to_offset)) {
+        return false;
+    }
+    item->to_len = doc->text_used - item->to_offset;
+    item->has_to = true;
     return true;
 }
 
@@ -130,6 +152,9 @@ static bool pagetree_item_opt_member(pagetree_json_cursor *cursor, pagetree_item
     }
     if (pagetree_key_equals(key, "host")) {
         return pagetree_mark_seen(cursor, &ctx->seen, ITEM_HOST) && pagetree_parse_item_host(cursor, item);
+    }
+    if (pagetree_key_equals(key, "to")) {
+        return pagetree_mark_seen(cursor, &ctx->seen, ITEM_TO) && pagetree_parse_item_to(cursor, ctx->doc, item);
     }
     uint32_t seen_bit = 0u;
     uint32_t flag_bit = 0u;
@@ -184,6 +209,10 @@ static bool pagetree_finish_item(pagetree_json_cursor *cursor, pagetree_item_ctx
     uint32_t item_index = ctx->doc->item_count;
     if ((ctx->seen & ITEM_HOST) != 0u && ctx->doc->items[item_index].role != PAGETREE_ROLE_FRAME) {
         cursor->error = PAGETREE_E_UNKNOWN_MEMBER;
+        return false;
+    }
+    if ((ctx->seen & ITEM_TO) != 0u && ctx->doc->items[item_index].role != PAGETREE_ROLE_LINK) {
+        cursor->error = PAGETREE_E_BAD_LINK;
         return false;
     }
     pagetree_record_blockers(ctx->doc, item_index, ctx->challenge);
