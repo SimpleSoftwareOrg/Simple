@@ -29,6 +29,7 @@ c_library(
         "//systems/posting/editorial/pub_follow:pub_follow",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/week_batch:week_batch",
+        "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     exported_deps = [
@@ -102,6 +103,12 @@ c_test(
 c_test(
     name = "posting_view_state_test",
     srcs = ["tests/posting_view_state_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "posting_view_written_test",
+    srcs = ["tests/posting_view_written_test.c"],
     deps = [":bench"],
 )
 

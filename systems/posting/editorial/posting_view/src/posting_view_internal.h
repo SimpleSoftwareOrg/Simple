@@ -77,6 +77,8 @@ void posting_view_render_where(const posting_view_ctx *ctx);
 void posting_view_append_undrafted(posting_view_buf *buf, const posting_view_facts *facts,
                                    const uint8_t event_id[EDITORIAL_ID_BYTES]);
 uint32_t posting_view_drafts_soon(const posting_view_ctx *ctx);
+void posting_view_put_written(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry);
+void posting_view_put_replaced(posting_view_buf *buf, const posting_view_ctx *ctx);
 void posting_view_append_kept(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, core_str_t text);
 void posting_view_render_period(const posting_view_ctx *ctx);
 void posting_view_render_simple(const posting_view_ctx *ctx);
