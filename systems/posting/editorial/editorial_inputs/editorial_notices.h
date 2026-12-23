@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_POSTING_EDITORIAL_EDITORIAL_INPUTS_EDITORIAL_NOTICES_H
 #define SYSTEMS_POSTING_EDITORIAL_EDITORIAL_INPUTS_EDITORIAL_NOTICES_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -60,6 +61,8 @@ typedef struct editorial_notices_row {
     uint8_t reason;
     uint8_t reserved[6];
 } editorial_notices_row;
+
+bool editorial_notices_chat_valid(int64_t chat_id);
 
 _Static_assert(sizeof(editorial_notices_set) == EDITORIAL_NOTICES_SET_BYTES, "editorial.notices_set is 24 bytes");
 _Static_assert(sizeof(editorial_notice_wanted) == EDITORIAL_NOTICE_WANTED_BYTES, "editorial.notice_wanted is 16 bytes");

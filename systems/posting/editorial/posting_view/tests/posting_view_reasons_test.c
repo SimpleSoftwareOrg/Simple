@@ -71,7 +71,7 @@ static void t_posting_view_own_reasons_pinned_first(ctest_t *test) {
     CHECK_EQ_STR(test, posting_view_reason_text(37), "Not found: no posts for that event.");
     CHECK_EQ_STR(test, posting_view_reason_text(38),
                  "Refused: content hash does not match the current revision; review and try again.");
-    CHECK_EQ_STR(test, posting_view_reason_text(39), "Refused: upload the text and pass its blob reference.");
+    CHECK_EQ_STR(test, posting_view_reason_text(39), "Refused: the text is missing or empty. Call edit again with text set to the whole text of the post.");
 }
 
 static void t_posting_view_own_reasons_pinned_second(ctest_t *test) {

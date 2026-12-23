@@ -688,7 +688,7 @@ case listed
  \\u000a- limits_set (posting_limits_set): Set the missed-window limit and or planning window days. Arguments: missed_limit_s, planning_window_days.
  \\u000a- editors_set (posting_editors_set): Grant or revoke reader or editor role for a person. Arguments: person (required), role (required).
  \\u000a- approvers_set (posting_approvers_set): Grant or revoke post approval right for a person. Arguments: person (required), enabled (required).
- \\u000a- rule_set (posting_rule_set): Set timezone, cadence, quiet date, term, slot, week batch, story, draft form or picture prefix rules. Arguments: kind (required), std_offset_s, dst_offset_s, dst_start_month, dst_start_hour_utc, dst_end_month, dst_end_hour_utc, channel, lead_s, min_gap_s, max_per_day, pref_hour, pref_minute, quiet_weekdays, forbid_prices, order_rank, story, route_id, enabled, parts, date_style, lang_two, text_max_chars, image_max, variants, prefix, daily, quiet_from, quiet_to, local_day, term, event_id, due_utc.
+ \\u000a- rule_set (posting_rule_set): Set timezone, cadence, quiet date, term, slot, week batch, story, draft form or picture prefix rules. Arguments: kind (required), std_offset_s, dst_offset_s, dst_start_month, dst_start_hour_utc, dst_end_month, dst_end_hour_utc, channel, lead_s, min_gap_s, max_per_day, pref_hour, pref_minute, quiet_weekdays, forbid_prices, order_rank, story, route_id, enabled, parts, date_style, lang_two, text_max_chars, image_max, variants, prefix, daily, chat, quiet_from, quiet_to, local_day, term, event_id, due_utc.
  \\u000a- chan_setup_show (posting_chan_setup_show): Show channel switch, readiness, halt state and watch policy without secrets. Arguments: channel.
  \\u000a- switch_set (posting_switch_set): Turn a channel's publish switch on (when ready and cut over) or off. Arguments: channel (required), enabled (required), old_publisher_stopped.
  \\u000a- watch_set (posting_watch_set): Set the channel watch policy or a publication watch_until override. Arguments: first_delay_s, repeat_s, watch_days, channel, pub_id, until_utc.
@@ -744,7 +744,7 @@ case listed
  "section":{"type":"string","enum":["all","channels","routes","rules","limits","access"],"description":"setup_show."},
  "channel":{"type":"integer","minimum":1,"maximum":16,"description":"channel_set, channel_desc_set, route_set, route_ids_set, rule_set, chan_setup_show, switch_set, watch_set, desk_setup_show, desk_site_set, playbook_set, status, compose."},
  "mode":{"type":"integer","minimum":1,"maximum":3,"description":"channel_set, channel_desc_set."},
- "enabled":{"type":"boolean","description":"channel_set, channel_desc_set, route_set, approvers_set, switch_set, desk_caller_set. rule_set: route_form: false removes it."},
+ "enabled":{"type":"boolean","description":"channel_set, channel_desc_set, route_set, approvers_set, switch_set, desk_caller_set. rule_set: route_form: false removes it. notices: true sends."},
  "lang_count":{"type":"integer","minimum":1,"maximum":4,"description":"channel_set."},
  "name":{"type":"string","minLength":1,"maxLength":32,"description":"channel_set, channel_desc_set, playbook_set."},
  "outcome_class":{"type":"integer","minimum":0,"maximum":4,"description":"channel_desc_set."},
@@ -806,7 +806,8 @@ case listed
  "variants":{"type":"array","maxItems":4,"items":{"type":"string","maxLength":32},
  "description":"rule_set."},
  "prefix":{"type":"string","maxLength":160,"description":"rule_set: image_form: empty clears."},
- "daily":{"type":"string","maxLength":5,"description":"rule_set: notices: HH:MM; without times it only shows."},
+ "daily":{"type":"string","maxLength":5,"description":"rule_set: notices: HH:MM; without any field it only shows."},
+ "chat":{"type":"string","maxLength":14,"description":"rule_set: notices: number of a private group, -100...; empty takes it away."},
  "quiet_from":{"type":"string","maxLength":5,"description":"rule_set."},
  "quiet_to":{"type":"string","maxLength":5,"description":"rule_set."},
  "local_day":{"type":"integer","minimum":0,"maximum":84005,"description":"rule_set."},

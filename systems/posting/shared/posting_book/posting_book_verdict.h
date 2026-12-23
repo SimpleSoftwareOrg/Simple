@@ -31,6 +31,7 @@ typedef struct posting_content_approval {
     uint8_t lost_why;
     uint8_t has_hash;
     uint8_t hash[POSTING_BOOK_HASH_BYTES];
+    uint8_t around[POSTING_BOOK_AROUND_BYTES];
     posting_content_button approved;
     posting_content_button current;
     uint8_t for_edit;

@@ -68,16 +68,21 @@ void run_keep_on_wanted(const ev_view *view, const ev_head *head, const run_want
     post_step(view, out);
 }
 
-static bool expire(ev_out *out, const run_slot *slot, uint64_t starts) {
+typedef struct tick_sent {
+    uint32_t kills;
+    uint32_t losses;
+} tick_sent;
+
+static void expire(ev_out *out, const run_slot *slot, uint64_t starts, tick_sent *sent) {
     proc_kill_wanted kill = {.starts = starts, .run_id = slot->run_id, .grace_ms = RUN_KEEP_GRACE_MS,
                              .reason = PROC_KILL_TIMEOUT_POLICY};
     run_lost lost = {.task_id = slot->task_id, .run_id = slot->run_id, .request_seq = slot->kill_seq,
                      .starts = slot->starts, .request_kind = RUN_PROC_KILL_WANTED, .reason = RUN_LOST_DEADLINE};
     if (slot->killing == 0u) {
-        (void)run_keep_send_kill(out, &kill);
-        return false;
+        if (sent->kills < RUN_KEEP_TICK_MAX && run_keep_send_kill(out, &kill)) sent->kills++;
+        return;
     }
-    return run_keep_send_lost(out, &lost);
+    if (sent->losses < RUN_KEEP_TICK_MAX && run_keep_send_lost(out, &lost)) sent->losses++;
 }
 
 static void lose_open(ev_out *out, const run_slot *slot) {
@@ -98,21 +103,21 @@ static void lose_unreported(ev_out *out, const run_table *table, uint32_t most) 
     }
 }
 
-static uint32_t loss_room(uint32_t expired) {
-    uint32_t room = RUN_KEEP_LIVE_MAX - (expired < RUN_KEEP_LIVE_MAX ? expired : RUN_KEEP_LIVE_MAX);
+static uint32_t loss_room(uint32_t losses) {
+    uint32_t room = RUN_KEEP_TICK_MAX - (losses < RUN_KEEP_TICK_MAX ? losses : RUN_KEEP_TICK_MAX);
     return room < RUN_KEEP_LOSS_MAX ? room : RUN_KEEP_LOSS_MAX;
 }
 
 void run_keep_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     run_after *after = run_keep_begin(view, head, out);
-    uint32_t expired = 0;
+    tick_sent sent = {0};
     if (after == NULL) return;
     run_keep_table_on_tick(&after->table, head, event);
     for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
         const run_slot *slot = &after->table.slots[index];
-        if (run_keep_live(slot->state) && slot->left_s == 0u && expire(out, slot, after->table.starts)) expired++;
+        if (run_keep_live(slot->state) && slot->left_s == 0u) expire(out, slot, after->table.starts, &sent);
     }
-    lose_unreported(out, &after->table, loss_room(expired));
+    lose_unreported(out, &after->table, loss_room(sent.losses));
     (void)clockwake_after_tick(out, RUN_CLOCK_WAKE, run_keep_need(&after->table), event);
 }
 

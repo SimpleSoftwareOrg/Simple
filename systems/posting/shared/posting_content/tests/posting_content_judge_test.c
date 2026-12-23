@@ -125,9 +125,32 @@ static void t_an_event_without_room_is_in_the_calendar(ctest_t *test) {
     CHECK_EQ_U64(test, judge_found.event_why, POSTING_APPROVAL_OK);
 }
 
+static void t_a_post_without_a_text_is_not_sent_even_if_it_was_approved(ctest_t *test) {
+    static const char *const texts[] = {"", "  \n ", "\xE2\x80\x8B\xEF\xBB\xBF"};
+    const uint8_t post_id[EDITORIAL_ID_BYTES] = {JUDGE_EVENT};
+    editorial_pub_due due = {.pub_id = {5}, .post_id = {JUDGE_EVENT}, .revision = 1, .channel = JUDGE_CHANNEL, .mode = 1};
+    for (uint32_t index = 0; index < 3; index++) {
+        editorial_post_drafted fact = {.post_id = {JUDGE_EVENT}, .event_id = {JUDGE_EVENT}, .event_start_utc = JUDGE_START,
+                                       .revision = 1, .text_bytes = (uint16_t)strlen(texts[index]), .channel = JUDGE_CHANNEL,
+                                       .brand = 1, .lang = {'e', 'n'}};
+        memset(&judge_state, 0, sizeof judge_state);
+        judge_event(JUDGE_EVENT, JUDGE_START, 1);
+        CHECK(test, posting_content_kit_post(&judge_state, &fact, texts[index]));
+        CHECK(test, posting_content_kit_approve(&judge_state, post_id));
+        judge_fold(EDITORIAL_PUB_DUE, &due, sizeof due);
+        CHECK(test, judge_look(JUDGE_EVENT));
+        CHECK_EQ_U64(test, judge_found.route_why, POSTING_APPROVAL_NO_TEXT);
+        CHECK_EQ_U64(test, judge_found.send_why, POSTING_APPROVAL_NO_TEXT);
+        CHECK_EQ_U64(test, judge_found.edit_why, POSTING_APPROVAL_NO_TEXT);
+        CHECK(test, !judge_may_go());
+        CHECK(test, judge_view.approved_edit == 0);
+    }
+}
+
 CTEST_SUITE("posting_content_judge",
             {"the_judge_alone_sees_what_happened_to_the_event", t_the_judge_alone_sees_what_happened_to_the_event},
             {"a_draft_of_a_moved_event_is_judged_before_the_approval", t_a_draft_of_a_moved_event_is_judged_before_the_approval},
             {"a_removed_event_is_no_longer_in_the_calendar", t_a_removed_event_is_no_longer_in_the_calendar},
             {"an_event_never_heard_of_is_unknown", t_an_event_never_heard_of_is_unknown},
-            {"an_event_without_room_is_in_the_calendar", t_an_event_without_room_is_in_the_calendar})
+            {"an_event_without_room_is_in_the_calendar", t_an_event_without_room_is_in_the_calendar},
+            {"a_post_without_a_text_is_not_sent_even_if_it_was_approved", t_a_post_without_a_text_is_not_sent_even_if_it_was_approved})

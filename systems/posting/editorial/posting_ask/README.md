@@ -114,7 +114,7 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 | 36 | `POSTING_REASON_POST_NOT_FOUND` | `Not found: no post with that id.` |
 | 37 | `POSTING_REASON_EVENT_NOT_FOUND` | `Not found: no posts for that event.` |
 | 38 | `POSTING_REASON_STALE_HASH` | `Refused: content hash does not match the current revision; review and try again.` |
-| 39 | `POSTING_REASON_INLINE_TEXT` | `Refused: upload the text and pass its blob reference.` |
+| 39 | `POSTING_REASON_NO_TEXT` | `Refused: the text is missing or empty. Call edit again with text set to the whole text of the post.` |
 | 40 | `POSTING_REASON_BAD_BLOB` | `Refused: invalid blob reference.` |
 | 41 | `POSTING_REASON_BLOB_MISSING` | `Refused: text blob is not available or size does not match.` |
 | 42 | `POSTING_REASON_BLOB_MISMATCH` | `Refused: text blob hash does not match.` |

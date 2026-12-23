@@ -41,6 +41,7 @@ bool club_sim_walk(walk_kit_file *file);
 bool club_sim_walk_left(walk_kit_file *file);
 uint64_t club_sim_points(void);
 uint64_t club_sim_syncs(void);
+const char *club_sim_fold_differs(void);
 bool club_sim_recovered(void);
 bool club_sim_replays_same(void);
 uint64_t club_sim_state_bytes(void);

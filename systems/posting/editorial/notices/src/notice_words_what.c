@@ -15,6 +15,7 @@ static const char *const LEADS[POSTING_ALERT_MAX + 1] = {
     [POSTING_ALERT_POST_MISSED] = "not sent, ",
     [POSTING_ALERT_APPROVAL_LOST] = "the approval was lost, ",
     [POSTING_ALERT_POST_FAILED] = "not sent, ",
+    [POSTING_ALERT_STAFF_BOT] = "for an owner, ",
 };
 
 static bool has_address(const posting_view_buf *buf, size_t mark) {

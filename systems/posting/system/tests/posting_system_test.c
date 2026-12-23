@@ -127,7 +127,7 @@ static void t_posting_system_declares_editorial_channels_and_assist(ctest_t *tes
     CHECK_EQ_STR(test, posting_system.subsystems[0].name, "editorial");
     CHECK_EQ_U64(test, posting_system.subsystems[0].instance_count, 20);
     CHECK_EQ_STR(test, posting_system.subsystems[1].name, "channels");
-    CHECK_EQ_U64(test, posting_system.subsystems[1].instance_count, 15);
+    CHECK_EQ_U64(test, posting_system.subsystems[1].instance_count, 16);
     CHECK_EQ_STR(test, posting_system.subsystems[2].name, "assist");
     CHECK_EQ_U64(test, posting_system.subsystems[2].instance_count, 7);
     CHECK(test, posting_system.foreign == &posting_foreign);

@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//systems/posting/editorial/sent_place:sent_place",
         "//lib/base/core:core",
+        "//lib/fmt/sha256:sha256",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/failed_words:failed_words",
@@ -33,6 +34,7 @@ c_library(
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posting_words:posting_words",
         "//systems/posting/editorial/posts:posts",
+        "//systems/posting/shared/posting_utf8:posting_utf8",
         "//systems/posting/editorial/pub_follow:pub_follow",
         "//systems/posting/editorial/pub_marks:pub_marks",
         "//systems/posting/editorial/publications:publications",

@@ -126,6 +126,12 @@ static void t_a_start_carries_only_the_limits_given(ctest_t *test) {
     }
 }
 
+static void t_the_texts_know_of_two_runs(ctest_t *test) {
+    CHECK(test, strstr(run_tools_rows[RUN_TOOLS_START].description, "One run works at a time") == NULL);
+    CHECK(test, strstr(run_tools_rows[RUN_TOOLS_START].description, "two when the factory is set so") != NULL);
+    CHECK(test, strstr(run_tools_rows[RUN_TOOLS_STOP].schema, "While two runs work, 'stop', 'discard' and 'retry' need it.") != NULL);
+}
+
 static void t_the_table_is_well_formed(ctest_t *test) {
     CHECK_EQ_U64(test, declare_table_check(&run_tools_table), DECLARE_FINE);
     CHECK_EQ_STR(test, run_tools_rows[RUN_TOOLS_ISSUES].name, "factory_issues");
@@ -143,4 +149,5 @@ CTEST_SUITE("run_tools_args",
             {"bad_arguments_are_refused_in_words", t_bad_arguments_are_refused_in_words},
             {"good_arguments_become_one_order", t_good_arguments_become_one_order},
             {"a_start_carries_only_the_limits_given", t_a_start_carries_only_the_limits_given},
-            {"the_table_is_well_formed", t_the_table_is_well_formed})
+            {"the_table_is_well_formed", t_the_table_is_well_formed},
+            {"the_texts_know_of_two_runs", t_the_texts_know_of_two_runs})

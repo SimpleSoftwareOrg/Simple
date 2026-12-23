@@ -32,7 +32,7 @@ static void fuzz_events(const uint8_t *seed) {
 }
 
 static void fuzz_open(const uint8_t *seed) {
-    editorial_notices_set set = {.daily_min = (uint16_t)(seed[0] * 6u), .quiet_from_min = (uint16_t)(seed[1] * 6u),
+    editorial_notices_set set = {.chat_id = NOTICES_BENCH_CHAT, .daily_min = (uint16_t)(seed[0] * 6u), .quiet_from_min = (uint16_t)(seed[1] * 6u),
                                  .quiet_to_min = (uint16_t)(seed[2] * 6u), .enabled = 1u};
     const ev_head head = {.len = sizeof set, .seq = 1u};
     memset(&fuzz_alerts, 0, sizeof fuzz_alerts);
@@ -69,7 +69,7 @@ static void fuzz_send(const notices_facts *facts, uint8_t is_daily) {
     for (uint32_t index = 0; index < fuzz_room.list.count; index++) {
         require(notices_is_shown(facts, &facts->words.alerts->records[fuzz_room.list.slots[index]]));
     }
-    require(fuzz_room.list.count > 0u && notices_now(facts).is_quiet == 0u);
+    require((fuzz_room.list.count > 0u || fuzz_room.list.unsure > 0u) && notices_now(facts).is_quiet == 0u);
     notice_words_write(&text, &facts->words, &fuzz_room.list, &fuzz_room.room);
     require(!text.overflow && text.used > 0u && text.used <= EDITORIAL_NOTICE_TEXT_MAX);
     told.count = (uint16_t)notices_rows(facts, &fuzz_room.list, fuzz_room.rows);
@@ -82,6 +82,36 @@ static void fuzz_send(const notices_facts *facts, uint8_t is_daily) {
     require(fuzz_room.list.count == 0u);
 }
 
+static void fuzz_first(const notices_facts *facts) {
+    const ev_head head = {.seq = 2u, .time_us = facts->now_us};
+    const editorial_notice_wanted wanted = {.number = fuzz_state.number + 1u, .local_day = notices_now(facts).local_day, .is_first = 1u};
+    require(fuzz_state.is_started == 0u && notices_now(facts).is_quiet == 0u);
+    notices_state_on_notice_wanted(&fuzz_state, &head, &wanted);
+    require(fuzz_state.unapplied == 0u && fuzz_state.number == wanted.number && fuzz_state.is_started == 0u);
+}
+
+static void fuzz_again(uint8_t pick) {
+    editorial_notices_set set = fuzz_state.settings;
+    const ev_head head = {.len = sizeof set, .seq = 4u};
+    if (fuzz_state.has_settings == 0u || set.enabled != 0u || (pick & 0x20u) == 0u) return;
+    set.enabled = 1u;
+    set.chat_id = (pick & 0x40u) == 0u ? NOTICES_BENCH_CHAT : NOTICES_BENCH_CHAT - 1;
+    notices_state_on_notices_set(&fuzz_state, &head, &set);
+    require(fuzz_state.settings.enabled == 1u && fuzz_state.is_started == 0u && fuzz_state.stop_why == 0u);
+}
+
+static void fuzz_end(uint8_t pick, int64_t utc) {
+    const ev_head head = {.seq = 3u, .time_us = utc * 1000000};
+    const channels_notice_ended ended = {.number = fuzz_state.number, .result = pick % 4u, .stopped = (pick & 0x10u) != 0u ? 1u : 0u};
+    if (ended.result == 0u || fuzz_state.is_waiting == 0u) return;
+    notices_state_on_notice_ended(&fuzz_state, &head, &ended);
+    require(fuzz_state.is_waiting == 0u && fuzz_state.last_result == ended.result);
+    require(ended.stopped == 0u || fuzz_state.settings.enabled == 0u);
+    for (uint32_t index = 0; index < fuzz_state.told_count && ended.result == CHANNELS_NOTICE_NOT_SENT; index++) {
+        require(fuzz_state.told[index].told_us != fuzz_state.last_us);
+    }
+}
+
 static void fuzz_tick(int64_t utc) {
     notices_facts facts = {.words = notice_bench_facts(), .access = &fuzz_access, .state = &fuzz_state, .now_us = utc * 1000000};
     notices_plan plan;
@@ -91,7 +121,11 @@ static void fuzz_tick(int64_t utc) {
     plan = notices_plan_of(&facts);
     require(plan.is_due == 0u || plan.wait_s == 0u);
     require(plan.wait_s <= NOTICES_BENCH_DAY);
-    if (plan.is_due != 0u) fuzz_send(&facts, plan.is_daily);
+    require(plan.is_due == 0u || !notices_in_flight(&fuzz_state, facts.now_us));
+    require(plan.is_due == 0u || fuzz_state.settings.enabled == 1u);
+    require(plan.is_due == 0u || (plan.is_first != 0u) == (fuzz_state.is_started == 0u));
+    if (plan.is_first != 0u) fuzz_first(&facts);
+    if (plan.is_due != 0u && plan.is_first == 0u) fuzz_send(&facts, plan.is_daily);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -105,6 +139,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         utc += seed[4] * INT64_C(60) + seed[5];
         fuzz_alert(seed, utc);
         fuzz_tick(utc);
+        fuzz_end(seed[2], utc);
+        fuzz_again(seed[2]);
     }
     return 0;
 }

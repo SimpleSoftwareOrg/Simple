@@ -11,6 +11,7 @@ enum { TARGET_SOON = POSTING_BENCH_START_UTC + 50, TARGET_DAY_S = 86400, TARGET_
 
 typedef struct target_service {
     const char *online;
+    const char *changed;
     const char *deleted;
     const char *empty;
     const char *wrong;
@@ -35,13 +36,15 @@ typedef struct target_row {
 } target_row;
 
 static const target_service target_services[TARGET_SERVICES] = {
-    {"{\"ok\":true,\"result\":{\"message_id\":77,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}", "{\"ok\":true,\"result\":true}",
+    {"{\"ok\":true,\"result\":{\"message_id\":77,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}",
+     "{\"ok\":true,\"result\":{\"message_id\":77,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}", "{\"ok\":true,\"result\":true}",
      "{\"ok\":true,\"result\":[]}", "42", "43", "-1009998887776:",
      "{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: message can't be edited\"}", 1, {0}},
-    {"{\"name\":\"accounts/100001/locations/200002/localPosts/live77\",\"state\":\"LIVE\"}", "{}", "{\"localPosts\":[]}", "live42", "live43",
+    {"{\"name\":\"accounts/100001/locations/200002/localPosts/live77\",\"state\":\"LIVE\"}",
+     "{\"name\":\"accounts/100001/locations/200002/localPosts/live77\",\"state\":\"LIVE\"}", "{}", "{\"localPosts\":[]}", "live42", "live43",
      "accounts/100001/locations/200002/localPosts/",
      "{\"error\":{\"code\":400,\"message\":\"Invalid argument\",\"status\":\"INVALID_ARGUMENT\"}}", 3, {0}},
-    {"{\"id\":\"101\",\"post_id\":\"100000000001_77\"}", "{\"success\":true}", "{\"data\":[]}", "100000000001_42", "100000000001_43", "",
+    {"{\"id\":\"101\",\"post_id\":\"100000000001_77\"}", "{\"success\":true}", "{\"success\":true}", "{\"data\":[]}", "100000000001_42", "100000000001_43", "",
      "{\"error\":{\"message\":\"Invalid parameter\",\"type\":\"OAuthException\",\"code\":100}}", 4, {0}},
 };
 static const target_service *target;
@@ -204,7 +207,7 @@ static void t_target_an_own_number_after_a_typed_one_is_simples(ctest_t *test) {
         target_change(test, 2u);
         target_calls(test, 2u, 1u, 0u);
         CHECK(test, e2e_area_has_request_text(approval_kit_bench(), index == 0 ? "/editMessage" : "77"));
-        approval_kit_answer(test, target->online);
+        approval_kit_answer(test, target->changed);
         target_wait(test);
         CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && !approval_kit_says("Simple has deleted nothing"));
         target_wait(test);
@@ -255,7 +258,7 @@ static void t_target_a_refused_change_keeps_the_own_number(ctest_t *test) {
         CHECK(test, target_settle(test, approval_kit_post()->revision, ",\"outcome\":\"online\""));
         target_change(test, 3u);
         target_calls(test, 2u, 2u, 0u);
-        approval_kit_answer(test, target->online);
+        approval_kit_answer(test, target->changed);
         target_wait(test);
         CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && !approval_kit_says("Simple has deleted nothing"));
         target_wait(test);
@@ -334,7 +337,7 @@ static void target_row_holds(ctest_t *test, const target_row *row) {
     row->way(test);
     target_change(test, 4u);
     CHECK_EQ_U64(test, target_started(CHANNELS_OP_EDIT), row->calls);
-    if (row->calls != 0) approval_kit_answer(test, target->online);
+    if (row->calls != 0) approval_kit_answer(test, target->changed);
     target_wait(test);
     if (row->calls != 0) target_change(test, 5u);
     CHECK_EQ_U64(test, target_started(CHANNELS_OP_EDIT), 2u * row->calls);

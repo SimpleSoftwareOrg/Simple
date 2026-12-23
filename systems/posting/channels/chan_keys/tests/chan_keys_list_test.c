@@ -7,6 +7,7 @@ static const char *const LIST_NOT_SET =
     "Posting keys. Values are never shown.\n"
     "1 Telegram, Bot token, test: not set.\n"
     "2 Telegram, Bot token, live: not set.\n"
+    "3 Telegram, Bot token, staff group only: not set.\n"
     "Not set can also mean that the key stands only in the server's credentials file.\n"
     "For now keys are entered on the server itself. There is no page and no link for it.\n"
     "Never write a key in the chat. A key written in the chat is not used and must be replaced at the provider.\n";

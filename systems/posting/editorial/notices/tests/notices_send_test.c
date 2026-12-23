@@ -116,7 +116,7 @@ static void t_notices_wake_for_every_event_that_raises(ctest_t *test) {
             raised += 1u;
         }
     }
-    CHECK_EQ_U64(test, raised, 26u);
+    CHECK_EQ_U64(test, raised, 28u);
 }
 
 CTEST_SUITE("notices_send",

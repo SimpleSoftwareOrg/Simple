@@ -53,6 +53,16 @@ static evstep_rc sched_sys_put_event(int64_t start_s, uint8_t status) {
     return posting_bench_routed(&sched_sys_bench, POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
 }
 
+static evstep_rc sched_sys_name_event(void) {
+    static const char name[] = "Winter Show";
+    unsigned char payload[sizeof(calendar_put_name) + sizeof name - 1u];
+    calendar_put_name event = {.text_bytes = sizeof name - 1u};
+    posting_bench_id(event.event_id, 0xE1u, 1u);
+    memcpy(payload, &event, sizeof event);
+    memcpy(payload + sizeof event, name, sizeof name - 1u);
+    return posting_bench_routed(&sched_sys_bench, POSTING_FOREIGN_CALENDAR_EVENT_NAMED, payload, sizeof payload);
+}
+
 static evstep_rc sched_sys_enable_channel(void) {
     unsigned char payload[sizeof(editorial_channel_set) + 5u];
     editorial_channel_set req = {.channel = 1u, .mode = 1u, .enabled = 1u, .lang_count = 1u, .name_bytes = 5u};
@@ -96,6 +106,7 @@ static void sched_sys_setup(ctest_t *test, int64_t start_s, uint8_t hour) {
     CHECK_EQ_I64(test, e2e_set_route_id(&sched_sys_bench, 1u, 1u, "-1009998887776"), EVSTEP_DONE);
     sched_sys_rules(test, hour);
     CHECK_EQ_I64(test, sched_sys_put_event(start_s, 1u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, sched_sys_name_event(), EVSTEP_DONE);
     posting_bench_id(event_id, 0xE1u, 1u);
     CHECK(test, drafting_post_id(event_id, 1u, "en", sched_sys_post));
     for (size_t index = 0; index < sizeof sched_sys_post; index++) {

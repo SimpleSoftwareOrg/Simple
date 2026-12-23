@@ -8,8 +8,8 @@
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
-    APPROVAL_WORDS_NOT_HELD = 22,
-    APPROVAL_WORDS_PICTURE_FORM = 23,
+    APPROVAL_WORDS_NOT_HELD = 23,
+    APPROVAL_WORDS_PICTURE_FORM = 24,
     APPROVAL_WORDS_MAX = 640
 };
 
@@ -60,6 +60,7 @@ void approval_words_times(posting_view_buf *buf, const posting_content_state *co
 void approval_words_online(posting_view_buf *buf, const approval_words_case *item);
 void approval_words_picture_stays(posting_view_buf *buf, const posting_content_state *content,
                                   const uint8_t post_id[EDITORIAL_ID_BYTES]);
+void approval_words_bare(posting_view_buf *buf, const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool approval_words_no_new_picture(posting_view_buf *buf, const posting_content_state *content,
                                    const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool approval_words_closed_for_edit(posting_view_buf *buf, const approval_words_post *post);

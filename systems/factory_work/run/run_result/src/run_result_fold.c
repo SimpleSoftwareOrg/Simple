@@ -22,6 +22,14 @@ static void queue(run_result_slot *slot) {
     slot->state = RUN_RESULT_SLOT_QUEUED;
 }
 
+static void unplaced(run_result_table *table, uint64_t step_id) {
+    uint32_t index = run_result_unplaced_index(table, step_id);
+    if (index >= RUN_RESULT_SLOTS) return;
+    table->slots[index].redo = steps_field(step_id);
+    table->slots[index].left_s = RUN_RESULT_RETRY_S;
+    table->slots[index].fresh = 1;
+}
+
 static void try_ended(run_result_table *table, uint64_t step_id) {
     for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
         run_result_slot *slot = &table->slots[index];
@@ -74,6 +82,7 @@ static void take_removal(run_result_table *table, const run_wanted *event) {
         if (slot->state == RUN_RESULT_SLOT_WAITING) slot->harvest_left = 1;
         slot->clear_id = event->run_id;
         slot->state = RUN_RESULT_SLOT_REMOVING;
+        slot->redo = 0;
     }
 }
 
@@ -85,6 +94,7 @@ void run_result_table_on_wanted(run_result_table *table, const ev_head *head, co
         return;
     }
     if (index >= RUN_RESULT_SLOTS) return;
+    if (table->slots[index].redo == steps_field(event->run_id)) table->slots[index].redo = 0;
     if (steps_is(event->run_id, STEPS_HARVEST, STEPS_HARVEST)) table->slots[index].state = RUN_RESULT_SLOT_WAITING;
     if (steps_is(event->run_id, STEPS_HARVEST_CLEAR, STEPS_HARVEST_CLEAR)) harvest_anew(&table->slots[index]);
     if (steps_is(event->run_id, STEPS_SCAN_AGAIN, STEPS_SCAN_AGAIN)) table->slots[index].again |= RUN_RESULT_AGAIN_SCAN;
@@ -117,6 +127,7 @@ void run_result_table_on_refused(run_result_table *table, const ev_head *head, c
     (void)head;
     try_ended(table, event->run_id);
     if (event->reason != RUN_REFUSED_AT_CAPACITY) return;
+    unplaced(table, event->run_id);
     for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
         run_result_slot *slot = &table->slots[index];
         if (slot->state == RUN_RESULT_SLOT_REMOVING && slot->clear_id == event->run_id) queue(slot);

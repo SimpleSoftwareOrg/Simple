@@ -7,6 +7,10 @@ go. It holds no value and never sees one. The key list (`channels/chan_keys`), t
 |---:|---|---|---|---|
 | 1 | `TELEGRAM_BOT_TOKEN_TEST` | test | 1 bot token | `api.telegram.org` |
 | 2 | `TELEGRAM_BOT_TOKEN` | live | 1 bot token | `api.telegram.org` |
+| 3 | `TELEGRAM_STAFF_BOT_TOKEN` | staff | 1 bot token | `api.telegram.org` |
+
+Row 3 is a bot of its own: it only writes the messages about alerts into the staff chat (`channels/notice_send`). The key store refuses
+the bot of row 1 or 2 here, and the bot of row 3 there.
 
 ## Rules
 

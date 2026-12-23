@@ -43,17 +43,23 @@ static void gbp_system_calendar(ctest_t *test) {
     CHECK_EQ_I64(test, gbp_system_text(POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED, "winter-show-01-15"), EVSTEP_DONE);
 }
 
-static void t_approved_post_with_no_text_goes_out_with_its_event_button(ctest_t *test) {
+static void gbp_system_due(ctest_t *test, uint8_t parts) {
     e2e_chan_spec chan = {.channel = 3u, .mode = 1u, .outcome_class = 1u, .service = 3u, .flags = 0u};
     e2e_post_spec spec = {.num = GBP_SYSTEM_EVENT, .channel = 3u, .mode = 1u, .text = "",
                           .due_utc = POSTING_BENCH_START_UTC + 50};
+    const editorial_route_form_set form = {.route_id = E2E_PLAIN_RULES + 3u, .channel = 3u, .enabled = 1u, .parts = parts};
     CHECK(test, e2e_open(&gbp_system_bench));
     CHECK_EQ_I64(test, e2e_set_channel(&gbp_system_bench, &chan), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_step(&gbp_system_bench, EDITORIAL_ROUTE_FORM_SET, &form, sizeof form), EVSTEP_DONE);
     CHECK_EQ_I64(test, gbp_system_route_ids(), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_set_switch(&gbp_system_bench, 3u, 1u), EVSTEP_DONE);
     gbp_system_calendar(test);
     CHECK_EQ_I64(test, e2e_schedule_to_due(&gbp_system_bench, &spec), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_tick_channels(&gbp_system_bench, 1u), EVSTEP_DONE);
+}
+
+static void t_approved_post_with_no_text_goes_out_with_its_event_button(ctest_t *test) {
+    gbp_system_due(test, 0u);
     CHECK_EQ_U64(test, e2e_count_token_calls(&gbp_system_bench), 1u);
     CHECK_EQ_U64(test, e2e_area_count_kind(&gbp_system_bench, CHANNELS_OUTCALL_REQUEST), 2u);
     CHECK(test, e2e_area_has_request_text(&gbp_system_bench,
@@ -62,6 +68,13 @@ static void t_approved_post_with_no_text_goes_out_with_its_event_button(ctest_t 
     CHECK(test, !e2e_area_has_request_text(&gbp_system_bench, "summary\":"));
 }
 
+static void t_a_post_emptied_on_a_route_that_writes_text_is_not_sent(ctest_t *test) {
+    gbp_system_due(test, EDITORIAL_FORM_PART_TITLE | EDITORIAL_FORM_PART_DATE);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&gbp_system_bench, CHANNELS_OUTCALL_REQUEST), 0u);
+}
+
 CTEST_SUITE("posting_gbp_system",
             {"approved_post_with_no_text_goes_out_with_its_event_button",
-             t_approved_post_with_no_text_goes_out_with_its_event_button})
+             t_approved_post_with_no_text_goes_out_with_its_event_button},
+            {"a_post_emptied_on_a_route_that_writes_text_is_not_sent",
+             t_a_post_emptied_on_a_route_that_writes_text_is_not_sent})

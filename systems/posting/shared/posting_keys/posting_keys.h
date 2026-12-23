@@ -8,7 +8,8 @@
 enum {
     POSTING_KEYS_TELEGRAM_BOT_TEST = 1,
     POSTING_KEYS_TELEGRAM_BOT_LIVE = 2,
-    POSTING_KEYS_ROWS = 2
+    POSTING_KEYS_TELEGRAM_BOT_STAFF = 3,
+    POSTING_KEYS_ROWS = 3
 };
 
 extern const keybook_rule posting_keys_rules[POSTING_KEYS_ROWS];

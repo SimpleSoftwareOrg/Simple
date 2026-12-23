@@ -85,6 +85,22 @@ static void t_title_and_end_count_only_where_the_channel_sends_them(ctest_t *tes
     CHECK(test, !approval_same(&base, &other));
 }
 
+static void t_what_is_around_the_text_counts_on_every_channel(ctest_t *test) {
+    uint8_t first[POSTING_APPROVAL_HALF_BYTES];
+    uint8_t second[POSTING_APPROVAL_HALF_BYTES];
+    for (uint32_t index = 0; index < 5u; index++) {
+        posting_approval_facts facts = approval_facts_kit();
+        facts.sends_event = 0;
+        CHECK(test, posting_approval_around(&facts, first));
+        if (index == 1u) facts.title = core_str_from_cstr("Winter Shows");
+        if (index == 2u) facts.end_utc += 1;
+        if (index == 3u) facts.start_utc += 1;
+        if (index == 4u) facts.sends_event = 1u;
+        CHECK(test, posting_approval_around(&facts, second));
+        CHECK(test, (memcmp(first, second, sizeof first) == 0) == (index == 0 || index == 4u));
+    }
+}
+
 static void t_the_first_half_covers_the_content_alone(ctest_t *test) {
     posting_approval_facts facts = approval_facts_kit();
     CHECK(test, posting_approval_hash(&facts, approval_first));
@@ -118,14 +134,14 @@ static void t_facts_over_their_bounds_have_no_hash(ctest_t *test) {
     static const char room[128] = "";
     posting_approval_facts facts = approval_facts_kit();
     facts.button = (core_str_t){room, 122};
-    CHECK(test, !posting_approval_hash(&facts, approval_first));
+    CHECK(test, !posting_approval_hash(&facts, approval_first) && !posting_approval_around(&facts, approval_first));
     facts = approval_facts_kit();
     facts.title = (core_str_t){room, 57};
-    CHECK(test, !posting_approval_hash(&facts, approval_first));
+    CHECK(test, !posting_approval_hash(&facts, approval_first) && !posting_approval_around(&facts, approval_first));
     facts = approval_facts_kit();
     facts.content = NULL;
-    CHECK(test, !posting_approval_hash(&facts, approval_first));
-    CHECK(test, !posting_approval_hash(NULL, approval_first));
+    CHECK(test, !posting_approval_hash(&facts, approval_first) && !posting_approval_around(&facts, approval_first));
+    CHECK(test, !posting_approval_hash(NULL, approval_first) && !posting_approval_around(NULL, approval_first));
 }
 
 static uint8_t approval_most(uint8_t service, uint8_t is_story, uint8_t set_max) {
@@ -169,6 +185,7 @@ CTEST_SUITE("posting_approval",
             {"every_covered_fact_changes_the_hash", t_every_covered_fact_changes_the_hash},
             {"title_and_end_count_only_where_the_channel_sends_them",
              t_title_and_end_count_only_where_the_channel_sends_them},
+            {"what_is_around_the_text_counts_on_every_channel", t_what_is_around_the_text_counts_on_every_channel},
             {"the_first_half_covers_the_content_alone", t_the_first_half_covers_the_content_alone},
             {"the_content_hash_itself_is_no_approval", t_the_content_hash_itself_is_no_approval},
             {"only_a_marked_id_has_no_event", t_only_a_marked_id_has_no_event},

@@ -11,7 +11,7 @@ adds the instance and binds the two requests to the process driver.
 |---|---|
 | module name | `run.keep`; descriptor `run_keep_module` |
 | handles | `run.wanted`, `clock.tick`, `rt.started` |
-| emits | `proc.start_wanted` or `run.refused` (1 per want), `proc.kill_wanted` and `run.lost` (at most 32 per tick), `run.lost` (at most 32 per start), `clock.wake` (at most 1 per step) |
+| emits | `proc.start_wanted` or `run.refused` (1 per want), `proc.kill_wanted` and `run.lost` (at most 4 of each per tick), `run.lost` (at most 4 per start), `clock.wake` (at most 1 per step) |
 | folds | `run.refused`, `run.lost`, all nine `proc` entries, `clock.tick`, `clock.wake`, `rt.started` into `run.table` |
 | state | `run_table`, 2,104 bytes: 32 slots of 64 bytes, `starts`, `wake_s`, the counters `refused`, `strays`, `dropped` and `counts[8]` |
 | scratch | 2,144 bytes: a copy of the table that the handler folds its input and its own records into, to compute the wake |
@@ -22,8 +22,8 @@ A handler decides on the table as it was before its record; only folds change th
 
 | From | Record | Condition | Emits | To |
 |---|---|---|---|---|
-| none | `run.wanted` | the id is not in the table and fewer than 10 runs are live | `proc.start_wanted` with `starts`, `corr_id = task_id`, `deadline_us = time + wall` and the want's tail | requested (the start's fold: a free slot, else the slot of the oldest ended run; `left_s` = the deadline) |
-| none | `run.wanted` | 10 runs are live | `run.refused {reason 1 at_capacity}` | none |
+| none | `run.wanted` | the id is not in the table and fewer than 13 runs are live | `proc.start_wanted` with `starts`, `corr_id = task_id`, `deadline_us = time + wall` and the want's tail | requested (the start's fold: a free slot, else the slot of the oldest ended run; `left_s` = the deadline) |
+| none | `run.wanted` | 13 runs are live | `run.refused {reason 1 at_capacity}` | none |
 | any | `run.wanted` | the id is in the table | `run.refused {reason 2 duplicate}` | unchanged |
 | requested | `proc.started` | | nothing | started |
 | requested or started | `proc.exited` / `proc.killed` / `proc.timed_out` / `proc.unknown` | | nothing | exited / killed / timed out / unknown |
@@ -58,6 +58,10 @@ So the driver's own `proc.timed_out` normally arrives first.
 - **A stop.** The kill request of another module (`run.container`, `run.clone`) also sets `left_s` to 8, fresh.
 - **Losing the run.** At 0 a second time, with still no answer, the run is lost.
 - **A dropped record.** A live run left at 0 by a refused step expires at the next tick.
+- **Many at once.** One tick sends at most 4 kill requests and reports at most 4 runs lost, those in the lowest slots
+  first. The others stay at 0 and are taken at the next ticks; the wake stays 1 second while one of them waits. With
+  all 17 live runs due at once the last one is taken 4 seconds late. A handled run leaves 0 (a kill gives it 8 s, a
+  loss ends it), so no slot waits for ever. The limit keeps the worst step of the tick small; the folds are unchanged.
 
 The wake follows `lib/mod/clock/catalog/README.md`:
 
@@ -72,30 +76,39 @@ The driver of an older start is gone, so no requested or started run can be work
 `rt.started` shows each of them as unknown at once and marks it `unreported`: its `run.lost {restarted}` is still
 to be sent. A marked run takes none of the places of a live run, and its slot is not given to another run.
 
-The start sends at most 4 `run.lost`, and every later `clock.tick` sends at most 4 more, so that the records of one
-step stay inside its budget. The wake is 1 second while a run is marked. The order is agent containers first (ids
+The start sends at most 4 `run.lost`, and every later `clock.tick` sends at most 4 more (deadline losses of that
+tick count in those 4), so that the records of one step stay inside its budget. The wake is 1 second while a run is marked. The order is agent containers first (ids
 without step bits), then the other steps, then stop helpers; inside each, the older request first. A second start
 before all are sent marks the newer runs too and goes on in the same order. An end that still arrives for a
 marked run (`proc.exited`, `killed`, `timed_out`, `unknown` or `start_refused`) counts as a stray and takes the mark
 off: the run has been reported, so no `run.lost` follows. It stays unknown.
 
+**Restarts in a row.** Four restarts with 13 new runs before each leave 28 runs marked and fill all 32 slots. No
+action is needed: 4 are reported each second, so all are reported after 7 seconds, and a want is refused only while
+no slot is free.
+
+**A stop by a person** does not queue behind the deadline kills: `run.container` sends its kill in the step of the
+stop itself, whatever the tick has still to do, and the tick sends no second one.
+
 ## Capacities
 
 | Constant | Value | Past it |
 |---|---|---|
-| `RUN_KEEP_ACTIVE_MAX` | 10 live ordinary runs | `run.refused {at_capacity}` |
+| `RUN_KEEP_ACTIVE_MAX` | 13 live ordinary runs | `run.refused {at_capacity}` |
 | `RUN_KEEP_HELPERS_MAX` | 4 live stop helpers, on top of the ordinary runs | `run.refused {at_capacity}` |
 | `RUN_KEEP_LOSS_MAX` | 4 runs reported lost in one step after a restart | the next tick |
+| `RUN_KEEP_TICK_MAX` | 4 kill requests and 4 losses in one tick | the next tick |
 | `RUN_KEEP_SLOTS` | 32 runs kept, live and ended | the oldest ended run gives up its slot |
 
 **Stop helpers.** A run id with bit 63 set is a stop helper: a short run (such as `docker kill`) that ends another
 run, started by `run.container` (#292). Ordinary run ids stay below 2^63. A helper is accepted only while its target
 (the id without bit 63) is live and being killed, or was lost at a restart (unknown, from an older start),
-and fewer than 4 helpers are live, whatever the number of ordinary runs, so a stop always has room. An ordinary want is refused once 10 ordinary runs are live, and any want, a helper's too, when no slot is free: a slot is free when it holds no run, or an ended one whose loss is not still to be reported. At most 14 runs are live
-at once, so an app that starts helpers sets the process driver's `run_limit` to 14.
+and fewer than 4 helpers are live, whatever the number of ordinary runs, so a stop always has room. An ordinary want is refused once 13 ordinary runs are live, and any want, a helper's too, when no slot is free: a slot is free when it holds no run, or an ended one whose loss is not still to be reported. At most 17 runs are live
+at once, so an app that starts helpers sets the process driver's `run_limit` to 17.
 
-**Why 10.** It is the most the factory can ask for at one time with two runs: one step of each run that is prepared or
-works, two publishes, four discards, one question about a pull request and one reading of the issues.
+**Why 13.** The factory can ask for 12 programs at one time with two runs: two of each run that is prepared, works or
+ends (a run that ends has its removal, harvest or scan beside `factory-said`), two publishes, four discards, one
+question about a pull request and one reading of the issues. One place more is for the disk watch.
 `apps/factory/app/factory_programs.h` checks the sum.
 
 ## Selectors

@@ -37,7 +37,7 @@ static void cunclear_wait(uint8_t reason) {
 }
 
 static uint8_t cunclear_why(ctest_t *test, uint32_t revision) {
-    posting_content_approval found;
+    static posting_content_approval found;
     for (uint32_t index = 0; index < POSTING_CONTENT_POSTS_CAP; index++) {
         posting_content_post *post = &cunclear_state.posts[index];
         if (memcmp(post->post_id, cunclear_post, EDITORIAL_ID_BYTES) == 0) post->revision = revision;

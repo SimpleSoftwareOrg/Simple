@@ -2,14 +2,13 @@
 
 #include "apps/club/app/club_posting.h"
 #include "apps/club/app/tests/club_order_kit.h"
-#include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { CLUB_ORDER_SELECTORS = 128, CLUB_ORDER_STATES = 512, CLUB_ORDER_TIME_SLACK_S = 2 };
+enum { CLUB_ORDER_TIME_SLACK_S = 2 };
 
 typedef struct club_order_search {
     uint16_t kind;
@@ -22,8 +21,6 @@ typedef struct club_order_search {
     bool late;
 } club_order_search;
 
-static uint8_t club_order_hashes[CLUB_ORDER_STATES][32];
-static uint32_t club_order_states;
 
 static bool club_order_about(const rawfile_record *record, uint32_t number) {
     uint8_t event_id[16];
@@ -125,63 +122,9 @@ bool club_order_agrees(uint32_t number) {
            club_order_content_agrees(event_id, truth);
 }
 
-static void club_order_take(const void *bytes, uint32_t size) {
-    if (club_order_states >= CLUB_ORDER_STATES || !sha256_of(bytes, size, club_order_hashes[club_order_states])) return;
-    club_order_states++;
-}
-
-static uint32_t club_order_snapshot(void) {
-    uint16_t systems = club_sim_host.config.root->host->application->system_count;
-    club_order_states = 0;
-    for (uint16_t system = 0; system < systems; system++) {
-        for (uint16_t selector = 0; selector < CLUB_ORDER_SELECTORS; selector++) {
-            uint32_t size = 0;
-            const void *bytes = evhost_state(&club_sim_host.memory.host, system, selector, &size);
-            if (bytes == NULL) break;
-            club_order_take(bytes, size);
-        }
-    }
-    return club_order_states;
-}
-
-static bool club_order_fold(void) {
-    const evhost_config *hosting = club_sim_host.config.root->host;
-    evreplay_report report = {0};
-    evreplay_config config = {.application = hosting->application,
-                              .files = club_sim_host.config.data,
-                              .file_name = core_str_from_cstr("events.raw"),
-                              .guard = &club_sim_host.guard,
-                              .tables = hosting->tables,
-                              .memory = hosting->memory.bytes,
-                              .memory_bytes = hosting->memory.size,
-                              .scratch = hosting->scratch,
-                              .scratch_bytes = hosting->scratch_bytes,
-                              .group_bytes = hosting->group_bytes,
-                              .window_bytes = hosting->window_bytes,
-                              .fold_only = true};
-    club_sim_host.guard.poisoned = false;
-    return evreplay_run(&club_sim_host.replay, &config, &report) == EVREPLAY_SAME;
-}
-
-static uint32_t club_order_folded(void) {
-    uint16_t systems = club_sim_host.config.root->host->application->system_count;
-    club_order_states = 0;
-    for (uint16_t system = 0; system < systems; system++) {
-        for (uint16_t selector = 0; selector < CLUB_ORDER_SELECTORS; selector++) {
-            uint32_t size = 0;
-            const void *bytes = evreplay_state(&club_sim_host.replay, system, selector, &size);
-            if (bytes == NULL) break;
-            club_order_take(bytes, size);
-        }
-    }
-    return club_order_states;
-}
-
-bool club_order_same_after_restart(void) {
-    static uint8_t live[CLUB_ORDER_STATES][32];
-    uint32_t count = club_order_snapshot();
-    memcpy(live, club_order_hashes, sizeof live);
-    if (count == 0 || count >= CLUB_ORDER_STATES || !club_sim_stopped() || !club_order_fold()) return false;
-    if (club_order_folded() != count || memcmp(live, club_order_hashes, (size_t)count * 32u) != 0) return false;
-    return club_sim_recovered() && club_sim_again();
+const char *club_order_differs(void) {
+    const char *module = club_sim_fold_differs();
+    if (module[0] != '\0') return module;
+    if (!club_sim_recovered() || !club_sim_again()) return "a restart";
+    return "";
 }

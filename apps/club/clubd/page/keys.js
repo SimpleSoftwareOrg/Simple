@@ -4,13 +4,15 @@ const LIST_MS = 20000;
 const CHANGE_MS = 30000;
 const MOST_CHARACTERS = 1024;
 const WHEN = { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" };
-const ORDER = { test: 0, live: 1, none: 2 };
+const ACCOUNTS = ["test", "live", "staff", "none"];
 
 const RUNNER = "tell the person who runs the server";
 const REPLACING = "Saving replaces the live key. The next live post uses the new one. "
   + "If it is wrong, live posts stop until a working key is set and the channel is switched on again.";
 const IN_USE = "The next post uses it. If the channel was stopped, switch it on again in Claude.";
 const STOPPING = "Posts stop. To start again, set a new key and switch the channel on again in Claude.";
+const STAFF_IN_USE = "The next message to your staff group uses it.";
+const STAFF_STOPPING = "Messages to your staff group stop. Set a new key, then ask Claude whether they are on. Posts go on.";
 const NOT_CHANGED = "Nothing was changed. ";
 const WRONG_REQUEST = `The server refused the way this page sent it. Load this page again; if it happens again, ${RUNNER}.`;
 const REFUSALS = {
@@ -20,6 +22,7 @@ const REFUSALS = {
   404: "The server does not know this key. Load this page again.",
   405: WRONG_REQUEST,
   411: WRONG_REQUEST,
+  412: "The staff bot must be a bot of its own. This key belongs to a bot that already has another task here.",
   413: "What you pasted is longer than any key. Copy only the key and paste it again.",
   415: WRONG_REQUEST,
   422: "The server says this does not have the form of this key. Copy it again at the service and paste it.",
@@ -51,6 +54,9 @@ let busy = false;
 let asked = null;
 
 const byId = (name) => document.getElementById(name);
+
+const inUse = (key) => (key.account === "staff" ? STAFF_IN_USE : IN_USE);
+const stopping = (key) => (key.account === "staff" ? STAFF_STOPPING : STOPPING);
 
 function lowered(title) {
   return /^[A-Z][a-z]/.test(title) ? title[0].toLowerCase() + title.slice(1) : title;
@@ -131,7 +137,7 @@ function parsed(text) {
 
 function isRow(row) {
   return Boolean(row) && Number.isInteger(row.number) && Number.isInteger(row.change) && typeof row.set === "boolean"
-    && [row.service, row.title, row.hint, row.account, row.form].every((word) => typeof word === "string") && row.account in ORDER;
+    && [row.service, row.title, row.hint, row.account, row.form].every((word) => typeof word === "string") && ACCOUNTS.includes(row.account);
 }
 
 function isList(body) {
@@ -176,7 +182,7 @@ function nowWords(number) {
 }
 
 function doneWords(key, deed, logged) {
-  const did = { set: `Saved. ${IN_USE}`, back: `The previous key is back. ${IN_USE}`, remove: `Removed. ${STOPPING}` }[deed];
+  const did = { set: `Saved. ${inUse(key)}`, back: `The previous key is back. ${inUse(key)}`, remove: `Removed. ${stopping(key)}` }[deed];
   const late = logged ? "" : " Changed, but not yet in the log: the server writes it there at its next start. You do not need to do anything.";
   return `${fullName(key)}: ${did}${late}`;
 }

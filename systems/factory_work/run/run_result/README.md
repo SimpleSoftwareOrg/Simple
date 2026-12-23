@@ -18,8 +18,8 @@ only the client, and the container may go on with the model key. So after every 
 included, `run.result` removes the container by name and waits for the result before the harvest (`rm -f` ends with 0
 when there is none). The harvest reads the run's folders on the host, never the container.
 
-**A place for the removal.** `run.keep` has 10 places for runs that are not stop helpers. Discards of earlier runs,
-publishes, the pull request check, the issue list and the other run's step can take all of them. A removal
+**A place for the removal.** `run.keep` has 13 places for runs that are not stop helpers. Discards of earlier runs,
+publishes, the pull request check, the issue list and the other run's steps can take all of them. A removal
 refused for a place does not count as failed and never holds the run: from the first refusal the slot waits, and the
 next end of another program (exit, kill, time limit, unknown, refused start) that is not a step of a run with a slot
 here sends it again, and so does a start. So the end of a removal that was sent at a start can send two: its own second
@@ -43,6 +43,10 @@ once, under a step id made of the start's record number. Where one start or one 
 counted up by one for each, so no two removals share an id. That is safe because a step that sends k removals writes at
 least k records, so the first end that can arrive has a higher number than any of those ids. A run is not over before the removal is confirmed, so a factory that was killed in between sends it again at its
 next start.
+
+**A harvest or a scan without a place.** It does not fail the run. The slot waits as for a removal, and the same step
+goes out when another step ends, by the clock after 30 seconds, or at a start. A refusal for any other reason still
+fails the run.
 
 A harvest or a scan open when the server restarts, or one whose end the process driver calls unknown, runs once more,
 each under its own step number (harvest again 18, scan again 19). The restart's second attempt is sent by this module's

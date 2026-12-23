@@ -72,7 +72,11 @@ static const alert_kind KINDS[POSTING_ALERT_MAX + 1] = {
         .reason = "the channel took the post, but no look has seen it online yet",
         .advice = "look at the channel: if the post is online, there is nothing to do; if it is not, withdraw it and post it by hand",
         .action = "show", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
-        .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB}
+        .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB},
+    [POSTING_ALERT_STAFF_BOT] = {.name = "staff_bot",
+        .reason = "the staff bot is switched off: its last message did not surely reach your private staff group",
+        .advice = "an owner calls rule_set with kind=notices to see why, repairs it and sets enabled=true again",
+        .action = "rule_set", .arg = POSTING_ALERT_ARG_NONE, .severity = POSTING_ALERT_SEVERITY_PERSON}
 };
 
 static const char *const STOP_ACTIONS[12] = {
@@ -156,12 +160,16 @@ static const char *ranged_reason(uint8_t reason, const char *const *table, uint8
     return reason <= limit ? table[reason] : fallback;
 }
 
+static const char STAFF_NO_KEY[] = "the staff bot is switched off: its key is missing on the server, or it is the key of the bot that posts; "
+                                   "the staff group needs a bot of its own";
+
 const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason) {
     if (kind == POSTING_ALERT_PUB_WAIT) return ranged_reason(reason, WAIT_REASONS, 5u, "unknown");
     if (kind == POSTING_ALERT_CHANNEL_HALTED) return channel_reason_text(reason);
     if (kind == POSTING_ALERT_REFRESH_FAILED) return posting_renew_word(reason);
     if (kind == POSTING_ALERT_PUB_ATTENTION) return ranged_reason(reason, ATTENTION_REASONS, POSTING_ALERT_REASON_ATTENTION_MAX, "unknown");
     if (kind == POSTING_ALERT_DESK_STOPPED) return ranged_reason(reason, DESK_STOP_REASONS, 11u, "unknown");
+    if (kind == POSTING_ALERT_STAFF_BOT && reason == POSTING_ALERT_REASON_STAFF_NO_KEY) return STAFF_NO_KEY;
     if (kind == 0 || kind > POSTING_ALERT_MAX) return "unknown";
     return KINDS[kind].reason;
 }

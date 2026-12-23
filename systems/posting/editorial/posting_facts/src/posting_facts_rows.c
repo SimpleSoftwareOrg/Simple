@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/missed_words/missed_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
@@ -35,12 +36,31 @@ static bool ends_now(const posting_view_facts *facts, const posting_alert_record
     return posting_alerts_ends_with_event(record->kind) && phase == POSTING_PHASE_OVER;
 }
 
+static const posting_book_sent *sent_of(const posting_view_facts *facts, const posting_alert_record *record) {
+    uint32_t slot = facts->content == NULL ? POSTING_BOOK_PUBS : posting_book_find_pub(facts->content->pubs, record->subject);
+    return slot < POSTING_BOOK_PUBS ? &facts->content->pubs[slot].sent : NULL;
+}
+
+int64_t posting_rows_start_online(const posting_view_facts *facts, const posting_alert_record *record) {
+    const posting_book_sent *sent = sent_of(facts, record);
+    return sent != NULL && (sent->known & POSTING_BOOK_SENT_START) != 0 ? sent->start_utc : record->due_utc;
+}
+
+static bool title_has_changed(const posting_view_facts *facts, const posting_alert_record *record, const posts_entry *entry) {
+    const posting_book_sent *sent = sent_of(facts, record);
+    const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);
+    uint8_t now[EDITORIAL_HASH_BYTES];
+    if (sent == NULL || (sent->known & POSTING_BOOK_SENT_TITLE) == 0 || event == NULL || event->has_name == 0) return false;
+    return sha256_of(event->name, event->name_len, now) && memcmp(now, sent->title_hash, sizeof now) != 0;
+}
+
 static bool event_is_back(const posting_view_facts *facts, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     const drafting_event *event = entry == NULL || facts->drafting == NULL ? NULL : drafting_event_find(facts->drafting, entry->event_id);
     uint8_t now[EDITORIAL_HASH_BYTES];
     draft_form_aim aim = {.content = facts->content};
-    if (event == NULL || event->has_core == 0 || event->core.start_utc != record->due_utc) return false;
+    if (event == NULL || event->has_core == 0 || event->core.start_utc != posting_rows_start_online(facts, record)) return false;
+    if (title_has_changed(facts, record, entry)) return false;
     aim.channel = entry->channel;
     memcpy(aim.lang, entry->lang, sizeof aim.lang);
     return drafting_source_hash(event, aim, now) && posting_plans_online_from(&facts->alerts->plans, record->post_id, now);
