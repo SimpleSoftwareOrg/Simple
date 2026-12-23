@@ -6,7 +6,7 @@
 #include "systems/factory_work/run/brief/src/brief_text.h"
 
 static const char done_heading[] = "## Done when";
-static const char done_line[] = "Done when:";
+static const char *const done_lines[] = {"Done when:", "**Done when**", "**Done when:**", "**Done when**:"};
 static const char done_item[] = "- [ ] ";
 static const char done_plain[] = "- ";
 static const char done_newline[] = "\n";
@@ -14,6 +14,13 @@ static const char done_newline[] = "\n";
 static bool same_line(const char *line, size_t len, const char *word) {
     size_t kept = brief_trimmed(line, len);
     return kept == strlen(word) && memcmp(line, word, kept) == 0;
+}
+
+static bool list_line(const char *line, size_t len) {
+    for (size_t index = 0; index < sizeof done_lines / sizeof done_lines[0]; index++) {
+        if (same_line(line, len, done_lines[index])) return true;
+    }
+    return false;
 }
 
 static size_t section_end(const char *body, size_t from, size_t len) {
@@ -47,7 +54,7 @@ bool brief_done_find(const char *body, size_t len, brief_done *done) {
         size_t stop = brief_line_stop(body + spot, len - spot);
         size_t next = spot + stop + 1u;
         bool heading = same_line(body + spot, stop, done_heading);
-        if (heading || same_line(body + spot, stop, done_line)) {
+        if (heading || list_line(body + spot, stop)) {
             done->first = next < len ? next : len;
             done->end = heading ? section_end(body, done->first, len) : list_end(body, done->first, len);
             return true;
