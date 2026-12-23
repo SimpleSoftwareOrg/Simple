@@ -1,6 +1,8 @@
-const DRAW_MS = 20000;
+const DRAW_MS = 45000;
+const SLOW_MS = 8000;
 const READ_MS = 20000;
 const CANNOT = "The page could not be drawn. Load it again, or open it in a current Safari, Chrome, Edge or Firefox.";
+const SLOW = "Still loading. Keep this page open.";
 
 const feeds = [];
 const waiting = new Map();
@@ -8,7 +10,6 @@ let ui = null;
 let surface = "";
 let deeds = {};
 let field = null;
-let ready = null;
 let fed = false;
 let shown = false;
 let told = false;
@@ -29,8 +30,17 @@ export async function request(path, options, limit) {
   }
 }
 
+function closeStage(closed) {
+  const stage = byId("stage");
+  stage.inert = closed;
+  if (closed) stage.setAttribute("aria-hidden", "true");
+  else stage.removeAttribute("aria-hidden");
+}
+
 function tell(words) {
   told = true;
+  closeStage(true);
+  field.closest("dialog")?.close();
   byId("notice").classList.remove("gone");
   byId("notice-text").textContent = words;
   byId("notice-link").hidden = false;
@@ -38,6 +48,10 @@ function tell(words) {
 
 function cannot() {
   if (!told) tell(CANNOT);
+}
+
+function slow() {
+  if (!shown && !told) byId("notice-text").textContent = SLOW;
 }
 
 function feed(lines) {
@@ -91,14 +105,14 @@ function acted(line) {
 }
 
 function picture() {
-  if (shown || !fed || told) return;
+  if (shown || !fed || told || byId("stage").querySelector("[aria-busy=\"true\"]")) return;
   shown = true;
   clearTimeout(timer);
   byId("notice").classList.add("gone");
+  closeStage(false);
 }
 
 function heard(source, message) {
-  if (source === "render" && message.type === "ready") ready();
   if (message.type === "a11y") picture();
   if (message.type === "streamed") streamed(message.tag);
   if (message.type === "error") cannot();
@@ -118,9 +132,7 @@ export async function openShell(name, table, keeps) {
   window.addEventListener("paste", guard, true);
   window.addEventListener("drop", guard, true);
   timer = setTimeout(cannot, DRAW_MS);
-  const drawable = new Promise((resolve) => {
-    ready = resolve;
-  });
+  setTimeout(slow, SLOW_MS);
   const base = document.querySelector("meta[name=\"jui\"]").content;
   try {
     const { startJui } = await import(`${base}js/main.js`);
@@ -133,5 +145,4 @@ export async function openShell(name, table, keeps) {
     cannot();
     throw error;
   }
-  await drawable;
 }
