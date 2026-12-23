@@ -42,6 +42,7 @@ c_library(
     exported_deps = [
         "//apps/factory/clone_rows:clone_rows",
         "//apps/factory/container:container",
+        "//apps/factory/disk_rows:disk_rows",
         "//apps/factory/said_rows:said_rows",
         "//apps/factory/scan_rows:scan_rows",
         "//lib/drv/proc:proc",
@@ -218,6 +219,19 @@ c_test(
 c_test(
     name = "factory_label_test",
     srcs = ["tests/factory_label_test.c"],
+    deps = [
+        ":procs_twin",
+        ":root",
+        "//apps/factory/app:app",
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
+    ],
+)
+
+c_test(
+    name = "factory_disk_test",
+    srcs = ["tests/factory_disk_test.c"],
     deps = [
         ":procs_twin",
         ":root",

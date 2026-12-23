@@ -8,6 +8,7 @@ typedef struct reviews_send_answer_expect {
     uint8_t fail_reason;
     uint8_t unk_reason;
     uint8_t result_exchanged;
+    uint8_t asks_for_key;
 } reviews_send_answer_expect;
 
 static bool reviews_send_answer_result(outcall_result *out_result) {
@@ -30,12 +31,15 @@ static const reviews_send_item *reviews_send_answer_open_item(void) {
     return reviews_send_find_reply(reviews_send_bench_book(), wanted.reply_id);
 }
 
-static void reviews_send_answer_only_result(ctest_t *test) {
-    CHECK_EQ_U64(test, evtest_output_count(&reviews_send_bench_kit()->bench), 1);
+static void reviews_send_answer_result_and_wants(ctest_t *test, uint32_t wants) {
+    CHECK_EQ_U64(test, evtest_output_count(&reviews_send_bench_kit()->bench), 1U + wants);
+    CHECK_EQ_U64(test, reviews_send_bench_count_kind(SOURCES_OUTCALL_WANT), wants);
     CHECK_EQ_U64(test, reviews_send_bench_count_kind(SOURCES_OUTCALL_RESULT), 1);
     CHECK_EQ_U64(test, reviews_send_bench_count_kind(SOURCES_SEND_ENDED), 0);
     CHECK_EQ_U64(test, reviews_send_bench_count_kind(SOURCES_OUTCALL_REQUEST_BLOBS), 0);
 }
+
+static void reviews_send_answer_only_result(ctest_t *test) { reviews_send_answer_result_and_wants(test, 0U); }
 
 static bool reviews_send_answer_step_raw(const outcall_answered_blobs *event, uint32_t len, bool stored) {
     evtest_event wrapped = {.kind = SOURCES_OUTCALL_ANSWERED_BLOBS, .len = len, .payload = event,
@@ -54,7 +58,7 @@ static void reviews_send_answer_check_driver(ctest_t *test, uint8_t driver_outco
     spec.driver_outcome = driver_outcome;
     spec.exchanged = exchanged;
     CHECK(test, reviews_send_bench_answer(&spec, item->go_seq));
-    reviews_send_answer_only_result(test);
+    reviews_send_answer_result_and_wants(test, expect->asks_for_key);
     CHECK(test, reviews_send_answer_result(&result));
     memcpy(&done_arg, result.done_arg, sizeof done_arg);
     CHECK_EQ_U64(test, result.outcome, expect->result_outcome);
@@ -62,7 +66,7 @@ static void reviews_send_answer_check_driver(ctest_t *test, uint8_t driver_outco
     CHECK_EQ_U64(test, result.http_status, 0);
     CHECK_EQ_U64(test, done_arg.fail_reason, expect->fail_reason);
     CHECK_EQ_U64(test, done_arg.unk_reason, expect->unk_reason);
-    CHECK_EQ_U64(test, item->state, 3);
+    CHECK_EQ_U64(test, item->state, expect->asks_for_key != 0U ? 2 : 3);
     CHECK_EQ_U64(test, reviews_send_pending_count(reviews_send_bench_book()), 1);
 }
 
@@ -104,7 +108,7 @@ static void t_reviews_send_refusal_answer_driver_timeout_after_send(ctest_t *tes
 
 static void t_reviews_send_refusal_answer_driver_no_secret_not_configured(ctest_t *test) {
     reviews_send_answer_expect expect = {.result_outcome = 8, .fail_reason = 3, .unk_reason = 0,
-                                         .result_exchanged = 0};
+                                         .result_exchanged = 0, .asks_for_key = 1U};
     reviews_send_answer_check_driver(test, 6U, 1U, &expect);
 }
 

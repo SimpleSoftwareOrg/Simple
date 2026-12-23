@@ -114,6 +114,27 @@ void chan_sync_book_on_switch_set(chan_sync_book *book, const ev_head *head, con
     chan->fail_streak = 0;
 }
 
+static bool call_is_own(const chan_sync_book *book, const outcall_done *event) {
+    for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
+        const chan_sync_item *item = &book->items[index];
+        bool flying = item->phase == CHAN_PHASE_IN_FLIGHT || item->phase == CHAN_PHASE_CHECK_IN_FLIGHT;
+        if (flying && item->call == event->call) return true;
+    }
+    return false;
+}
+
+void chan_sync_book_on_outcall_done(chan_sync_book *book, const ev_head *head, const outcall_done *event) {
+    bool no_token = event->outcome == OUTCALL_OUTCOME_UNAUTHORIZED || event->outcome == OUTCALL_OUTCOME_NOT_CONFIGURED;
+    (void)head;
+    if (!no_token || event->operation != CHANNELS_OP_CHECK || call_is_own(book, event)) return;
+    for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) {
+        chan_sync_channel *chan = &book->channels[index];
+        if (chan->service != event->service || chan->halted != 0 || !chan_sync_takes_token(chan->service)) continue;
+        chan->token_use_s = 0;
+        chan->refresh_pending = CHAN_SYNC_REFRESH_FOR_LOOK;
+    }
+}
+
 static void init_started_slot(chan_sync_item *item, const channels_started *event) {
     free_item(item);
     memcpy(item->pub_id, event->pub_id, CHANNELS_ID_BYTES);
@@ -248,7 +269,7 @@ static void fold_ended_unknown(chan_sync_channel *chan, chan_sync_item *item, co
     if (event->outcall_outcome == OUTCALL_OUTCOME_UNAUTHORIZED) {
         chan->halted = 1;
         chan->halt_reason = CHANNELS_ALERT_AUTH_EXPIRED;
-        chan->refresh_pending = 1;
+        chan->refresh_pending = CHAN_SYNC_REFRESH_AFTER_STOP;
     }
     if (repeatable && chan->outcome_class == CHAN_SYNC_FOLD_CLASS_LISTING && item->checks_done < CHAN_SYNC_CHECKS_MAX) {
         item->phase = CHAN_PHASE_UNKNOWN_WAIT;

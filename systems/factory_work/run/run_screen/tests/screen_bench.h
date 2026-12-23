@@ -23,6 +23,7 @@ evtest_rc screen_bench_reply(const run_answered *event);
 evtest_rc screen_bench_run(uint64_t run_id);
 evtest_rc screen_bench_listed(void);
 void screen_bench_wait(uint32_t seconds);
+int64_t screen_bench_time(void);
 const run_issues_book *screen_bench_issues(void);
 evtest_rc screen_bench_begin(uint64_t run_id);
 evtest_rc screen_bench_started(uint64_t run_id);

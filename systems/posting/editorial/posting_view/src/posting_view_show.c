@@ -40,8 +40,7 @@ static void append_pub_row(posting_view_buf *buf, const posting_view_facts *fact
     if (!posting_view_append_stopped(buf, facts, item->pub_id)) {
         posting_view_buf_cstr(buf, posting_view_pub_word(facts, item));
     }
-    posting_view_buf_cstr(buf, " confirmed=");
-    posting_view_buf_u64(buf, item->confirmed);
+    posting_view_put_seen(buf, facts, item);
     append_pub_step(buf, facts, item);
     posting_view_put_follow(buf, facts, item);
     append_pub_address(buf, item);
@@ -87,7 +86,8 @@ static void append_show_approval(const posting_view_ctx *ctx, const posts_entry 
     static const posting_view_labels labels = {"needs: ", "\ndo: ", "\n", true};
     approval_words_post post = {.content = ctx->facts.content, .post_id = entry->post_id, .event_id = entry->event_id,
                                 .event_start_utc = entry->event_start_utc, .revision = entry->revision,
-                                .channel = entry->channel, .state = entry->state, .reason = entry->reason};
+                                .channel = entry->channel, .state = entry->state, .reason = entry->reason,
+                                .typed_number = posting_facts_typed_number(&ctx->facts, entry->post_id)};
     if (posting_view_no_step(&ctx->facts, entry) != NULL) return;
     posting_view_put_need(reply, &ctx->facts, entry, &labels);
     posting_view_say_proposed(reply, ctx, entry);
@@ -100,6 +100,7 @@ static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry 
     approval_words_picture_stays(reply, ctx->facts.content, entry->post_id);
     answer_words_images(reply, entry->images, entry->image_count);
     posting_lines_append_images(reply, ctx->facts.content, &pictures);
+    approval_words_picture_unknown(reply, ctx->facts.content, entry->post_id);
 }
 
 static void render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
@@ -117,7 +118,7 @@ static void render_show_found(const posting_view_ctx *ctx, const posts_entry *en
     append_show_pictures(ctx, entry, reply);
     answer_words_cuts(reply, shown_cuts(&ctx->facts, entry));
     append_show_pubs(ctx, reply, entry);
-    posting_view_append_kept(reply, ctx, entry, text_len);
+    posting_view_append_kept(reply, ctx, entry, (core_str_t){text.ptr, text_len});
     answer_words_text(reply, text, text_len);
     posting_view_send_text(ctx, (core_str_t){reply->data, reply->used}, 0);
 }

@@ -122,7 +122,7 @@ static void put_issue(json_writer_t *writer, const listing_row *row, core_buf_t 
     (void)core_buf_init(&number, digits, sizeof digits);
     core_buf_put_u64(&number, row->number);
     json_w_begin_object(writer);
-    run_screen_put_member(writer, "n", core_buf_str(&number));
+    run_screen_put_member(writer, "id", core_buf_str(&number));
     core_buf_truncate(words, 0);
     run_screen_say_title(words, row->title);
     run_screen_put_member(writer, "t", core_buf_str(words));

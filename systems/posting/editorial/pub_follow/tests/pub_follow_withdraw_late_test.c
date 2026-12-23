@@ -23,14 +23,18 @@ static bool withdrawn_late_open(uint16_t flags, uint8_t post_state) {
     return true;
 }
 
-static bool withdrawn_goes_live(void) {
-    editorial_pub_live live = {.live_utc = 1800000000, .channel = 1u, .actor = EDITORIAL_PUB_ACTOR_SYSTEM, .confirmed = 1u,
-                               .remote_id_bytes = 10u};
+static bool withdrawn_told_live(uint8_t actor) {
+    editorial_pub_live live = {.live_utc = 1800000000, .channel = 1u, .actor = actor, .remote_id_bytes = 10u,
+                               .confirmed = actor == EDITORIAL_PUB_ACTOR_SYSTEM ? 1u : 0u};
     unsigned char bytes[sizeof live + 10u];
     memcpy(live.pub_id, late_pub_id, EDITORIAL_ID_BYTES);
     memcpy(bytes, &live, sizeof live);
     memcpy(bytes + sizeof live, "remote-one", 10u);
     return pub_follow_bench_step(EDITORIAL_PUB_LIVE, bytes, sizeof bytes) == EVTEST_OK;
+}
+
+static bool withdrawn_goes_live(void) {
+    return withdrawn_told_live(EDITORIAL_PUB_ACTOR_SYSTEM);
 }
 
 static uint32_t withdrawn_outputs_of(uint16_t kind, unsigned char *bytes, uint32_t room) {
@@ -72,6 +76,18 @@ static void t_withdrawn_late_a_withdrawn_post_that_goes_live_is_deleted(ctest_t 
     CHECK_EQ_U64(test, operation.operation, EDITORIAL_FOLLOW_OP_DELETE);
     CHECK_EQ_MEM(test, operation.pub_id, EDITORIAL_ID_BYTES, late_pub_id, EDITORIAL_ID_BYTES);
     CHECK_EQ_U64(test, operation.remote_id_bytes, 10u);
+}
+
+static void t_withdrawn_late_a_number_a_person_types_is_not_deleted(ctest_t *test) {
+    for (uint32_t index = 0; index < 2u; index++) {
+        editorial_pub_follow_alert alert = {0};
+        CHECK(test, withdrawn_late_open(EDITORIAL_CHAN_CAN_DELETE, EDITORIAL_POST_WITHDRAWN_STATE));
+        pub_follow_bench_pubs()->records[0].due_utc = index == 0 ? 1800000000 : 0;
+        pub_follow_bench_pubs()->records[0].state = EDITORIAL_PUB_UNKNOWN_STATE;
+        CHECK(test, withdrawn_told_live(EDITORIAL_PUB_ACTOR_PERSON));
+        CHECK_EQ_U64(test, pub_follow_bench_outputs(), 1u);
+        CHECK_EQ_U64(test, withdrawn_outputs_of(EDITORIAL_PUB_FOLLOW_ALERT, (unsigned char *)&alert, sizeof alert), 1u);
+    }
 }
 
 static void t_withdrawn_late_without_delete_a_person_gets_the_alert(ctest_t *test) {
@@ -129,6 +145,7 @@ static void t_withdrawn_late_a_delete_takes_the_edited_message_with_it(ctest_t *
 
 CTEST_SUITE("pub_follow_withdraw_late",
             {"a_withdrawn_post_that_goes_live_is_deleted", t_withdrawn_late_a_withdrawn_post_that_goes_live_is_deleted},
+            {"a_number_a_person_types_is_not_deleted", t_withdrawn_late_a_number_a_person_types_is_not_deleted},
             {"without_delete_a_person_gets_the_alert", t_withdrawn_late_without_delete_a_person_gets_the_alert},
             {"the_second_report_asks_for_nothing_more", t_withdrawn_late_the_second_report_asks_for_nothing_more},
             {"a_post_that_is_still_wanted_stays", t_withdrawn_late_a_post_that_is_still_wanted_stays},

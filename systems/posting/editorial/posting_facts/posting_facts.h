@@ -37,7 +37,8 @@ enum {
     POSTING_VIEW_GROUP_FAILED = 11,
     POSTING_VIEW_GROUP_NO_TIME = 12,
     POSTING_VIEW_GROUP_BEGUN = 13,
-    POSTING_VIEW_GROUPS = 14
+    POSTING_VIEW_GROUP_KEPT = 14,
+    POSTING_VIEW_GROUPS = 15
 };
 
 enum { POSTING_VIEW_ROW_POST = 0, POSTING_VIEW_ROW_PUB = 1, POSTING_VIEW_ROW_HELD = 2 };
@@ -102,6 +103,9 @@ bool posting_view_facts_pub_id(const posts_entry *entry, uint8_t out[EDITORIAL_I
 const posting_alert_record *posting_view_missed(const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_append_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
 const char *posting_view_pub_word(const posting_view_facts *facts, const publications_channel_view *item);
+bool posting_view_is_watched(const posting_view_facts *facts, uint8_t channel);
+void posting_view_put_unseen(posting_view_buf *buf, const posting_view_facts *facts);
+void posting_view_put_seen(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item);
 void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 bool posting_view_pub_stopped(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_view_append_stopped(posting_view_buf *buf, const posting_view_facts *facts,
@@ -111,6 +115,7 @@ void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_fac
 void posting_view_put_failed_why(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
 const char *posting_view_no_step(const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_no_step(posting_view_buf *buf, const char *label, const char *note, const char *end);
+core_str_t posting_facts_typed_number(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void posting_view_put_refused(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 bool posting_view_is_missed_post(const posting_view_facts *facts, const posts_entry *entry);
@@ -123,5 +128,6 @@ const uint8_t *posting_view_event_of(const posting_view_facts *facts, const post
 bool posting_view_lacks_picture(const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_need(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                            const posting_view_labels *labels);
+bool posting_view_is_kept(const posting_view_facts *facts, const posts_entry *entry);
 
 #endif

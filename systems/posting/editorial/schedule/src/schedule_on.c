@@ -77,7 +77,8 @@ void schedule_on_pub_failed(const ev_view *view, const ev_head *head, const edit
     const schedule_entry *entry;
     schedule_missed_item item;
     if (!ev_time_known(head)) return;
-    entry = schedule_find_refused_late(schedule_read_schedule(view), event, schedule_time_us_to_utc(head->time_us));
+    entry = schedule_find_refused_late(schedule_read_schedule(view), schedule_read_posts(view), event,
+                                       schedule_time_us_to_utc(head->time_us));
     if (entry == NULL) return;
     schedule_fill_missed(entry, &item);
     emit_missed_item(out, &item);
@@ -111,6 +112,10 @@ void schedule_on_clock_tick(const ev_view *view, const ev_head *head, const cloc
     schedule_tick_result *room = get_scratch(out);
     if (state == NULL || room == NULL) return;
     if (!schedule_on_tick(state, head, event, room)) return;
+    const schedule_others others = {.publications = schedule_read_publications(view), .posts = schedule_read_posts(view)};
+    if (others.publications != NULL && ev_time_known(head)) {
+        schedule_collect_begun(state, &others, schedule_time_us_to_utc(head->time_us), room);
+    }
     emit_due(out, room);
     emit_missed(out, room);
     maybe_wake_after_tick(out, room, event);

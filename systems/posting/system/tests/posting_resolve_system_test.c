@@ -301,7 +301,10 @@ static void t_settle_a_second_sending_ends_with_the_start(ctest_t *test) {
     settle_again_with_switch_off(test, 7200u);
     CHECK_EQ_U64(test, settle_requests(), 1u);
     CHECK_EQ_U64(test, settle_state(1u, pub_id), EDITORIAL_PUB_FAILED_STATE);
-    CHECK_EQ_U64(test, settle_alerts(POSTING_ALERT_POST_FAILED), 1u);
+    CHECK_EQ_U64(test, settle_alerts(POSTING_ALERT_POST_MISSED), 1u);
+    CHECK_EQ_U64(test, settle_alerts(POSTING_ALERT_POST_FAILED), 0u);
+    CHECK(test, settle_lists(test, POSTING_TOOL_ALERTS, "the event has already begun"));
+    CHECK(test, !settle_lists(test, POSTING_TOOL_ALERTS, "the channel was switched off"));
 }
 
 static void settle_move_event(ctest_t *test) {

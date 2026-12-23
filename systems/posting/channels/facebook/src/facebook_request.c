@@ -1,4 +1,11 @@
 #include "systems/posting/channels/facebook/facebook_request.h"
+#include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
+
+_Static_assert((int)FACEBOOK_SERVICE == (int)POSTING_PICTURE_FORM_FACEBOOK, "the picture rule means this service");
+_Static_assert((int)POSTING_PICTURE_FORM_FACEBOOK_TAKES == (1 << (int)POSTING_PICTURE_FORM_JPEG | 1 << (int)POSTING_PICTURE_FORM_PNG |
+                                                            1 << (int)POSTING_PICTURE_FORM_GIF | 1 << (int)POSTING_PICTURE_FORM_BMP |
+                                                            1 << (int)POSTING_PICTURE_FORM_TIFF),
+               "the picture formats this adapter states");
 
 static bool is_supported_operation(uint16_t operation) {
     return operation == CHANNELS_OP_SEND || operation == CHANNELS_OP_EDIT || operation == CHANNELS_OP_DELETE ||

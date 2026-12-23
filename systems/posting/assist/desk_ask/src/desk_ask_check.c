@@ -36,6 +36,7 @@ static const char *desk_ask_post_refusal(const desk_ask_run *run, const desk_job
     if (!posting_content_approval_of(run->facts.content, job->post_id, found)) return DESK_ASK_UNKNOWN;
     if (found->event_why != POSTING_APPROVAL_OK) return desk_ask_event_refusal(found->event_why);
     if (desk_ask_post_withdrawn(run->facts.content, job->post_id)) return "bad_content: the post was withdrawn";
+    if (run->scratch->content.starts_past != 0) return "bad_content: the event has already begun";
     if (found->revision != job->revision) return DESK_ASK_CHANGED;
     if (found->send_why == POSTING_APPROVAL_NOT_APPROVED) return "bad_content: nobody has approved this post";
     if (found->send_why != POSTING_APPROVAL_OK) return DESK_ASK_CHANGED;

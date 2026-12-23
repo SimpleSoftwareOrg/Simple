@@ -92,8 +92,14 @@ void reviews_in_poll_on_enabled_set(void *state, const ev_head *head, const sour
     if (poll == NULL || event == NULL || event->channel != SOURCES_CHANNEL_REVIEWS) return;
     if (event->enabled > 1U || !reviews_in_all_zero(event->reserved, sizeof event->reserved)) return;
     uint8_t mask = 0xFDU;
-    if (event->enabled == 0U) poll->tick_seen |= 2U;
-    else poll->tick_seen &= mask;
+    if (event->enabled == 0U) {
+        poll->tick_seen |= 2U;
+        return;
+    }
+    poll->tick_seen &= mask;
+    if (poll->stopped_reason == SOURCES_STOP_NONE) return;
+    poll->stopped_reason = SOURCES_STOP_NONE;
+    poll->left_s = 0;
 }
 
 void reviews_in_poll_on_stopped(void *state, const ev_head *head, const sources_reviews_stopped *event) {
@@ -154,12 +160,19 @@ void reviews_in_poll_on_page(void *state, const ev_head *head, const sources_rev
     copy_page_counts(poll, event);
 }
 
+static bool target_number_ok(const uint8_t *digits, uint8_t bytes) {
+    char number[SOURCES_REVIEWS_TARGET_MAX_BYTES];
+    if (bytes > sizeof number) return false;
+    memcpy(number, digits, bytes);
+    return reviews_shared_number_ok((core_str_t){number, bytes});
+}
+
 void reviews_in_poll_on_target(void *state, const ev_head *head, const sources_reviews_target *event) {
     reviews_in_poll *poll = state;
     (void)head;
     if (poll == NULL || event == NULL) return;
-    if (event->account_bytes < 1U || event->account_bytes > SOURCES_REVIEWS_TARGET_MAX_BYTES) return;
-    if (event->location_bytes < 1U || event->location_bytes > SOURCES_REVIEWS_TARGET_MAX_BYTES) return;
+    if (!target_number_ok(event->account, event->account_bytes)) return;
+    if (!target_number_ok(event->location, event->location_bytes)) return;
     if (!reviews_in_all_zero(event->reserved, sizeof event->reserved)) return;
     memset(poll->account, 0, sizeof poll->account);
     memset(poll->location, 0, sizeof poll->location);
@@ -295,6 +308,13 @@ reviews_in_rating_summary reviews_in_summary(const reviews_in_poll *poll) {
 
 bool reviews_in_in_flight(const reviews_in_poll *poll) {
     return poll != NULL && poll->in_flight != 0;
+}
+
+bool reviews_in_target(const reviews_in_poll *poll, reviews_shared_target *out_target) {
+    if (poll == NULL || out_target == NULL || poll->has_target == 0) return false;
+    out_target->account = (core_str_t){poll->account, poll->account_bytes};
+    out_target->location = (core_str_t){poll->location, poll->location_bytes};
+    return true;
 }
 
 bool reviews_in_poll_settings(const reviews_in_poll *poll, sources_reviews_settings *out_settings) {

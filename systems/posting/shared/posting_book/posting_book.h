@@ -19,15 +19,20 @@ enum {
 };
 
 typedef enum posting_book_state {
+    POSTING_BOOK_POST_DRAFT = 1,
     POSTING_BOOK_POST_STALE = 2,
+    POSTING_BOOK_POST_APPROVED = 3,
+    POSTING_BOOK_POST_SCHEDULED = 4,
     POSTING_BOOK_POST_REJECTED = 5,
     POSTING_BOOK_POST_WITHDRAWN = 6,
     POSTING_BOOK_PUB_DUE = 1,
     POSTING_BOOK_PUB_IN_FLIGHT = 2,
+    POSTING_BOOK_PUB_LIVE = 3,
     POSTING_BOOK_PUB_FAILED = 4,
     POSTING_BOOK_PUB_UNKNOWN = 5,
     POSTING_BOOK_PUB_WAITS = 6,
     POSTING_BOOK_WAIT_UNKNOWN = 2,
+    POSTING_BOOK_MODE_API = 1,
     POSTING_BOOK_MODE_DESK = 3
 } posting_book_state;
 
@@ -88,7 +93,7 @@ typedef struct posting_book_pub {
     uint8_t has_picture;
     uint8_t wait_reason;
     uint8_t is_answered;
-    uint8_t reserved;
+    uint8_t is_closed;
     char remote_id[POSTING_BOOK_REMOTE_ID_MAX];
 } posting_book_pub;
 
@@ -107,6 +112,9 @@ uint32_t posting_book_find_revision(const posting_book_post *posts, const uint8_
 posting_book_counts posting_book_count(const posting_book_post *posts, const posting_book_pub *pubs);
 bool posting_book_is_unclear(const posting_book_pub *pub, bool with_answer);
 const uint8_t *posting_book_other_send(const posting_book_pub *pubs, const posting_book_send *send);
+const posting_book_pub *posting_book_online(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
+const uint8_t *posting_book_without_number(const posting_book_pub *pubs, const posting_book_post *post);
+const posting_book_pub *posting_book_message_of(const posting_book_pub *pubs, const posting_book_pub *pub);
 bool posting_book_place_held(const posting_book_post *post, const posting_book_pub *pub);
 void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 void posting_book_note_live(posting_book_post *posts, const posting_book_pub *pub);

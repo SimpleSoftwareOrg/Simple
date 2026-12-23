@@ -27,6 +27,7 @@ enum {
     CHAN_WATCH_MAX_DAYS = CHANNELS_WATCH_DAYS_MAX,
     CHAN_WATCH_RETRY_BASE_S = 60,
     CHAN_WATCH_RETRY_CAP_S = 900,
+    CHAN_WATCH_BLIND_LOOKS = 96,
     CHAN_WATCH_RATE_MIN_S = 360,
     CHAN_WATCH_RATE_MAX_S = 3600,
     CHAN_WATCH_BUSY_WAIT_S = 5,
@@ -88,7 +89,9 @@ typedef struct chan_watch_item {
     uint8_t fresh;
     uint8_t has_until;
     uint8_t alert_sent;
-    uint8_t reserved[5];
+    uint8_t blind_looks;
+    uint8_t unseen_told;
+    uint8_t reserved[3];
     char remote_id[CHANNELS_REMOTE_ID_MAX];
 } chan_watch_item;
 
@@ -110,7 +113,8 @@ typedef struct chan_watch_link {
     uint32_t revision;
     uint8_t has_until;
     uint8_t used;
-    uint8_t reserved[2];
+    uint8_t withdrawn;
+    uint8_t reserved;
 } chan_watch_link;
 
 typedef struct chan_watch_book {

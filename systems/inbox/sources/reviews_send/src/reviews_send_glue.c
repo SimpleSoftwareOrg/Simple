@@ -39,6 +39,13 @@ static void reviews_send_thunk_answered_blobs(const ev_view *view, const ev_head
     reviews_send_on_answered_blobs(view, head, &event, out);
 }
 
+static void reviews_send_thunk_token_answered(const ev_view *view, const ev_head *head,
+                                              const unsigned char *payload, ev_out *out) {
+    outcall_answered event;
+    memcpy(&event, payload, sizeof event);
+    reviews_send_on_token_answered(view, head, &event, out);
+}
+
 static void reviews_send_thunk_outcall_done(const ev_view *view, const ev_head *head,
                                             const unsigned char *payload, ev_out *out) {
     outcall_done event;
@@ -117,11 +124,13 @@ static const ev_emit reviews_send_tick_emits[] = {
 };
 
 static const ev_emit reviews_send_go_emits[] = {
+    {.kind = SOURCES_OUTCALL_REQUEST, .most = 1, .entry = &outcall_request_entry},
     {.kind = SOURCES_OUTCALL_REQUEST_BLOBS, .most = 1, .entry = &outcall_request_blobs_entry},
     {.kind = SOURCES_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
 };
 
 static const ev_emit reviews_send_answered_emits[] = {
+    {.kind = SOURCES_OUTCALL_WANT, .most = 1, .entry = &outcall_want_entry},
     {.kind = SOURCES_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
 };
 
@@ -145,10 +154,12 @@ static const ev_handler reviews_send_handlers[] = {
     {.kind = SOURCES_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .handle = reviews_send_thunk_clock_tick, .emits = reviews_send_tick_emits, .emit_count = 2},
     {.kind = SOURCES_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry,
-     .handle = reviews_send_thunk_outcall_go, .emits = reviews_send_go_emits, .emit_count = 2},
+     .handle = reviews_send_thunk_outcall_go, .emits = reviews_send_go_emits, .emit_count = 3},
     {.kind = SOURCES_OUTCALL_ANSWERED_BLOBS, .least = sizeof(outcall_answered_blobs),
      .entry = &outcall_answered_blobs_entry, .handle = reviews_send_thunk_answered_blobs,
-     .emits = reviews_send_answered_emits, .emit_count = 1},
+     .emits = reviews_send_answered_emits, .emit_count = 2},
+    {.kind = SOURCES_OUTCALL_ANSWERED, .least = sizeof(outcall_answered), .entry = &outcall_answered_entry,
+     .handle = reviews_send_thunk_token_answered, .emits = reviews_send_answered_emits, .emit_count = 2},
     {.kind = SOURCES_OUTCALL_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,
      .handle = reviews_send_thunk_outcall_done, .emits = reviews_send_done_emits, .emit_count = 2},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
@@ -184,6 +195,7 @@ static const ev_selector reviews_send_selectors[] = {
 
 static const ev_read reviews_send_reads[] = {
     {.selector = "sources.reviews_send", .bytes = sizeof(reviews_send_book)},
+    {.selector = "sources.reviews_in", .bytes = sizeof(reviews_in_poll)},
 };
 
 const ev_module reviews_send_module = {
@@ -202,6 +214,10 @@ const reviews_send_book *reviews_send_read_book(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(reviews_send_book));
 }
 
+const reviews_in_poll *reviews_send_read_reader(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(reviews_in_poll));
+}
+
 bool reviews_send_emit_want(ev_out *out, const outcall_want *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_OUTCALL_WANT, sizeof *event);
     if (payload == NULL) return false;
@@ -216,6 +232,13 @@ bool reviews_send_emit_result(ev_out *out, const outcall_result *event) {
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *reviews_send_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, SOURCES_OUTCALL_REQUEST, OUTCALL_REQUEST_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }
 
 unsigned char *reviews_send_emit_request_blobs(ev_out *out, const outcall_request_blobs *event,

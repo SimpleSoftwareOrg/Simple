@@ -32,6 +32,7 @@ void reviews_in_on_clock_tick(const ev_view *view, const ev_head *head, const cl
     (void)head;
     if (poll == NULL || event == NULL || out == NULL) return;
     if ((poll->tick_seen & 2U) != 0U || reviews_in_stopped(poll, &reason) || poll->in_flight != 0) return;
+    if (poll->has_target == 0) return;
     left_s = next_left_after_tick(poll, event);
     if (left_s == 0) {
         (void)emit_poll_start(poll, event, out);

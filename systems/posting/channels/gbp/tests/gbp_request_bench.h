@@ -77,6 +77,7 @@ void gbp_bench_set_now_us(int64_t now_us);
 evtest_rc gbp_bench_step_go(const outcall_go *outgoing);
 uint32_t gbp_bench_outputs(void);
 bool gbp_bench_output(uint32_t index, ev_head *head, const unsigned char **payload);
+void gbp_bench_move_place(void);
 bool gbp_bench_is_refused(uint64_t go_seq);
 bool gbp_bench_is_refused_code(uint64_t go_seq, uint32_t code);
 uint64_t gbp_bench_last_seq(void);

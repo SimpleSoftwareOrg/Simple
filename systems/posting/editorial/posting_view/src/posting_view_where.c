@@ -33,16 +33,6 @@ static void format_where_prefix(posting_view_buf *buf, const posting_view_facts 
     posting_view_put_post_state(buf, facts, entry);
 }
 
-static bool view_channel_askable(const posting_view_ctx *ctx, uint8_t channel) {
-    posting_content_channel channel_info;
-    if (!posting_content_channel_of(ctx->facts.content, channel, &channel_info)) return false;
-    if (channel_info.has_desc == 0u) return false;
-    if (channel_info.desc.mode != EDITORIAL_MODE_API) return false;
-    if (channel_info.desc.outcome_class != EDITORIAL_CLASS_LISTING) return false;
-    if (channel_info.desc.service < 1u || channel_info.desc.service > EDITORIAL_SERVICES_MAX) return false;
-    return channel_info.desc.enabled != 0u;
-}
-
 static void format_where_alert_reason(posting_view_buf *buf, const posting_alert_record *alert) {
     posting_view_buf_cstr(buf, " reason=");
     posting_view_buf_cstr(buf, posting_alerts_reason_text(POSTING_ALERT_DESK_STOPPED, alert->reason));
@@ -76,11 +66,12 @@ static void format_where_marks(const posting_view_ctx *ctx, posting_view_buf *bu
     format_where_wait(ctx, buf, item, post_id);
     if (item->state != EDITORIAL_PUB_LIVE_STATE) return;
     if (pub_marks_gone_utc(ctx->facts.marks, item->pub_id, item->channel, &gone_utc)) {
-        posting_view_buf_cstr(buf, " gone=1 gone_utc=");
+        const bool is_typed = posting_facts_typed_number(&ctx->facts, post_id).len > 0u;
+        posting_view_buf_cstr(buf, is_typed ? " not_found=1 not_found_utc=" : " gone=1 gone_utc=");
         posting_view_buf_i64(buf, gone_utc);
         return;
     }
-    if (!view_channel_askable(ctx, item->channel)) {
+    if (!posting_view_is_watched(&ctx->facts, item->channel)) {
         posting_view_buf_cstr(buf, " watch=unwatched (channel cannot be asked)");
     }
 }
@@ -117,8 +108,7 @@ static void format_where_published(const posting_view_ctx *ctx, posting_view_buf
     if (!posting_view_append_stopped(buf, &ctx->facts, item->pub_id)) {
         posting_view_buf_cstr(buf, posting_view_pub_word(&ctx->facts, item));
     }
-    posting_view_buf_cstr(buf, " confirmed=");
-    posting_view_buf_u64(buf, item->confirmed);
+    posting_view_put_seen(buf, &ctx->facts, item);
     posting_view_put_follow(buf, &ctx->facts, item);
     format_where_marks(ctx, buf, item, entry->post_id);
     format_where_address(buf, item);

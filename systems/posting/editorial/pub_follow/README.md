@@ -2,6 +2,7 @@
 
 Pure live-post follow module for `systems/posting` subsystem `editorial` (scope 1).
 It holds no writable static data, performs no I/O, reads no clock, allocates nothing, and calls no other module.
+Its state and the questions about that alone are in the helper `../pub_follow_book`.
 It owns the `editorial.pub_follow` selector and keeps bounded follow actions and publication marks per
 `(pub_id, channel)`.
 
@@ -24,6 +25,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   scheduled emits `editorial.post_stale` for that revision and, when the drafted content hash differs,
   `editorial.edit_wanted` revision + 1 with the text of the route's form (or today's text without one) and the event's present start.
   If the draft cannot be built (no time zone rule, or name and date do not fit), only the stale is sent and nothing is edited.
+  A post whose text a person wrote gets no machine text either. `show` of `posting_view` puts both texts side by side.
+  A post that is stale already gets only the new revision: its event changed while the answer to the send was missing.
 - `editorial.post_approved` for revision > 1 with a live old publication finds the highest live old revision
   below it. With a non-empty `remote_id` within 128 B and the channel descriptor flag `CAN_EDIT` on an API
   channel it emits `editorial.pub_due` for the new publication key, `editorial.pub_follow_op` operation `EDIT`
@@ -33,21 +36,44 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   is asked again to remove it by hand. The new revision goes out as a new post. A refused deletion raises `FAILED`, a refused edit
   `CHANGE_REFUSED`, a deletion whose
   answer was lost keeps its own alert.
+- `pub_follow_deletion_hold` is the one rule for every deletion, here and in `posting_ask`: Simple deletes a message only when no person
+  typed its number, the channel can delete, and the route still names the place it went to. The answer names the first of the three that
+  does not hold. `pub_follow_change_hold` is the same rule for every change, asked in the order channel, number, place, because a channel
+  that cannot change anything gets a new post.
+- `pub_follow_step_of` (`src/pub_follow_step.c`) says what one `withdraw` does with one publication: ask, wait, tell a person, close, or
+  nothing. `posting_ask` carries it out.
 - Right before every edit and deletion `sent_place_holds` is asked. When the route names another place since the message went out, no
-  call goes there: an approved edit gives `CHANGED`, a withdrawal `PLACE_MOVED`. A waiting operation that would be offered again is
-  given up (`src/pub_follow_offer.c`): a deletion becomes `FAILED` by its `PLACE_MOVED` alert (`posting_ask` gives up one that waits on a
-  channel that can no longer delete by `CANNOT_DELETE` in the same way), an edit by a
-  `pub_failed_report`. One edit is given up in a step, because that report is large; the others get their alert at once and are given up
+  call goes there: an approved edit gives `CHANGED`, a withdrawal `PLACE_MOVED`. A waiting operation is asked for by the same two rules when it
+  would be offered again (`src/pub_follow_offer.c`), and given up when one does not hold: a deletion becomes `FAILED` by its `CANNOT_DELETE`,
+  `PERSON` or `PLACE_MOVED` alert (`posting_ask` gives up a waiting one in the same way), an edit by a `pub_failed_report` and an alert.
+  An edit of a post that was withdrawn, was rejected, lost its approval or has a newer revision ends without an alert of its own: the post
+  itself says what to do. One edit is given up in a step, because that report is large; the others get their alert at once and are given up
   when the channel has room again.
+- A call that already waited in `chan_sync` is asked for once more when it would leave: the right by `chan_sync`, the place and the approval by
+  the codec of the service. It ends unsent, and the alert says `CANNOT_DELETE`, `PLACE_MOVED` or `CHANGED`, not that the channel refused it.
+  An edit that nobody wants any more ends without an alert. A refusal that comes after the deletion was left to a person or closed changes nothing.
 - Going back to a build before `PLACE_MOVED` and `CHANGE_REFUSED`: that build does not know the way from `failed` to `live`, so after a
   `resolve` "online" of a refused edit its `withdraw` deletes nothing. Do not go back once a real channel is on.
 - `editorial.post_approved` for an edit waits while the weekly batch rule holds that channel week by another
-  blocking draft; `editorial.week_batch_released` or a later `editorial.clock.tick` emits one pending edit at a time.
+  blocking draft; `editorial.week_batch_released` only asks for a tick (`editorial.clock.wake`, one second), so that a step that
+  releases many batches stays small. The next `editorial.clock.tick` checks everything anew and emits one pending edit, also for an old
+  post that a person was told about because it is online after all, as long as the new text was never sent as a post of its own. While
+  another edit waits it asks for one more tick, unless the actions are full. The first tick after a start does the same, so a restart
+  between the two loses nothing.
 - `editorial.post_withdrawn` visits every live publication of the withdrawn post. When `CAN_DELETE` is set on an
   API channel and the old remote id is valid it emits `editorial.pub_follow_op` operation `DELETE`; otherwise it
   emits `editorial.pub_follow_alert` with `PERSON`, `REMOVED`, or `CANCELLED`. A deletion is asked once: a publication with a mark, with
   a `DELETE` action, or already left to a person by a withdrawal is passed over. An edit never stops the deletion, whatever became of it,
   and neither does the alert of a refused edit. When the publication holds no message id, the id of its edit is used.
+- **A message whose number a person typed is neither changed nor deleted** (`pub_follow_number_is_typed`): Simple did not look whether the
+  number is right, and it may be a message of somebody else. An approved change becomes a refused one without a call: `pub_due`,
+  `pub_failed_report` `CONTENT_REFUSED` and `pub_follow_alert` `CHANGE_REFUSED` with the new revision. The fold of that alert notes the
+  failed `EDIT` when there is none, so `resolve` "online" closes it as corrected by hand. For a deletion the alert goes out as on a channel that cannot delete, also for every later edit of that message. The mark of
+  the publication itself decides (`is_number_typed`, written by `publications` where it stores the number), never a comparison of numbers
+  here and never who spoke last. A change that has no number yet, such as a refused one, asks the message that it changes: the newest earlier
+  live publication of the post on that channel, passing over changes without a number. A number that comes with `editorial.pub_live` for a
+  withdrawn post is judged by the same rule (`publications_typed_by`) before the deletion is asked.
+  `pub_follow_typed_number` gives `posting_ask` and `posting_facts` the number of such a message that is still online, or nothing.
 - `editorial.pub_live` of a post that was withdrawn while its call ran is treated like a withdrawal of a live post: `DELETE`
   when the channel can, else the alert with the withdrawal's own reason. The message id comes from the event, because the book
   does not have it yet. A second report of a live publication asks for nothing. When an edit goes live after the withdrawal
@@ -55,6 +81,10 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   worked, the edited one is deleted.
 - A `DELETE` that worked also closes the publication of the edit that had changed the same message, also when the edit's answer was
   lost.
+- `editorial.pub_live` by the system, confirmed, for a publication that a person had closed as "not online" (mark `WITHDRAWN`, no `DELETE`
+  action) opens it again: the mark goes. When no newer send may be online (`pub_follow_newer_is_out`), an approved or planned new text gets
+  `editorial.post_stale`, so nothing goes out beside it. In both cases `editorial.pub_follow_alert` tells a person, reason `CHANGED`
+  (`PERSON` for a withdrawn post). `pub_follow_left_online` names such a publication to `posting_facts` and `posting_ask`.
 - `editorial.pub_live` for an edit action emits `editorial.pub_follow_closed` reason `SUPERSEDED` for the old
   publication; `channels.ended` for a delete result `LIVE` emits `editorial.pub_follow_closed` reason `WITHDRAWN`,
   and `CONTENT_REFUSED` emits `editorial.pub_follow_alert` reason `FAILED` for a deletion, `CHANGE_REFUSED` for an edit. Neither is
@@ -87,7 +117,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 ## Limits and failure cases
 
 - Actions and marks are capped at 4,096 each; excess entries increment `dropped`.
-- Stored open/closed marks are sticky: a mark with a non-zero state is never overwritten by a different mark;
+- Stored open/closed marks are sticky: a mark with a non-zero state is never overwritten by a different mark (only a find by the
+  system takes a `WITHDRAWN` mark away);
   closed records keep `SUPERSEDED` over `WITHDRAWN`.
 - Invalid operations, alerts, closed records, channel ids, revisions, reserved bytes, lengths, zero ids, or tail
   lengths are ignored without changing state.
@@ -95,5 +126,6 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   channel outcomes become `UNKNOWN` and are never retried.
 
 `tests/pub_follow_late_test.c` covers a desk post that went live after it was withdrawn or changed,
+`tests/pub_follow_found_test.c` a typed number and an old post that is online after all,
 `tests/pub_follow_withdraw_late_test.c` a withdrawn post on every kind of channel,
 `tests/pub_follow_withdraw_edited_test.c` the deletion of a message that was edited.

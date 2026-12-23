@@ -22,13 +22,14 @@ static const ev_entry *const bench_foreign_entries[] = {
     &editorial_channel_set_entry,
     &editorial_pub_follow_op_entry,
     &editorial_missed_limit_set_entry,
+    &editorial_pub_follow_alert_entry,
 };
 
 static const ev_catalog bench_foreign = {
     .name = "posting.foreign",
     .scope = EV_SCOPE_FOREIGN,
     .entries = bench_foreign_entries,
-    .entry_count = 5,
+    .entry_count = 6,
 };
 
 static const ev_bind bench_binds[] = {
@@ -37,6 +38,7 @@ static const ev_bind bench_binds[] = {
     {.slot = 2, .kind = BENCH_CHANNEL_SET_KIND},
     {.slot = 3, .kind = BENCH_PUB_FOLLOW_KIND},
     {.slot = 4, .kind = BENCH_MISSED_LIMIT_KIND},
+    {.slot = 5, .kind = BENCH_FOLLOW_ALERT_KIND},
 };
 
 static posting_content_state bench_content_state;
@@ -77,6 +79,7 @@ static const ev_kind_ref bench_inputs[] = {
     {BENCH_CHANNEL_SET_KIND, &editorial_channel_set_entry},
     {BENCH_PUB_FOLLOW_KIND, &editorial_pub_follow_op_entry},
     {BENCH_MISSED_LIMIT_KIND, &editorial_missed_limit_set_entry},
+    {BENCH_FOLLOW_ALERT_KIND, &editorial_pub_follow_alert_entry},
 };
 
 static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {

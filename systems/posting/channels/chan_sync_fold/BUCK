@@ -2,9 +2,10 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "chan_sync_fold",
-    srcs = ["src/chan_sync_fold.c"],
+    srcs = ["src/chan_sync_fold.c", "src/chan_sync_fold_looks.c"],
     headers = ["chan_sync_fold.h"],
     exported_deps = [
+        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/channels/chan_sync_base:chan_sync_base",
@@ -16,6 +17,12 @@ c_library(
 c_test(
     name = "chan_sync_fold_test",
     srcs = ["tests/chan_sync_fold_test.c"],
+    deps = [":chan_sync_fold"],
+)
+
+c_test(
+    name = "chan_sync_fold_looks_test",
+    srcs = ["tests/chan_sync_fold_looks_test.c"],
     deps = [":chan_sync_fold"],
 )
 

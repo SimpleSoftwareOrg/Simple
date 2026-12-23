@@ -9,7 +9,7 @@
 
 enum { OUT_BYTES = 65536, NAMES_MOST = 64, NAME_BYTES = 64, MARK_BYTES = 64, OLDEST_RUN = 990, OLDER_RUN = 995 };
 
-enum { PLAIN_BUTTONS = 9, ISSUES = 2, EARLIER = 2, EARLIER_BUTTONS = 3 };
+enum { PLAIN_BUTTONS = 10, ISSUES = 2, EARLIER = 2, EARLIER_BUTTONS = 3 };
 
 static a2ui_view_comp_t comps[RUN_SCREEN_COMPS];
 static a2ui_view_prop_t props[RUN_SCREEN_PROPS];
@@ -61,13 +61,13 @@ static void add_name(const char *pattern, const char *number) {
     used++;
 }
 
-static void add_rows(const char *pattern, const char *before, const char *key, const char *behind) {
+static void add_rows(const char *pattern, const char *list) {
     core_buf_t mark;
     char room[MARK_BYTES];
     (void)core_buf_init(&mark, room, sizeof room);
-    core_buf_put_str(&mark, core_str_from_cstr(before));
-    core_buf_put_str(&mark, core_str_from_cstr(key));
-    core_buf_put_str(&mark, core_str_from_cstr(behind));
+    core_buf_put_str(&mark, core_str_from_cstr("\""));
+    core_buf_put_str(&mark, core_str_from_cstr(list));
+    core_buf_put_str(&mark, core_str_from_cstr("\":[{\"id\":\""));
     for (const char *row = after(page, core_buf_cstr(&mark)); row != NULL; row = after(row, core_buf_cstr(&mark))) add_name(pattern, row);
 }
 
@@ -78,9 +78,19 @@ static const char *label_text(const char *child) {
     return after(page, "\"stop\":\"");
 }
 
+static void add_issues(const char *pattern) {
+    static const char start[] = "{\"id\":\"";
+    const char *row = after(page, "\"issues\":[");
+    while (row != NULL && strncmp(row, start, sizeof start - 1u) == 0) {
+        add_name(pattern, row + sizeof start - 1u);
+        row = after(row, "\"},");
+    }
+}
+
 static void add_button(const char *node_id, const char *child) {
     static const char given[] = "\",\"accessibility\":{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"";
     static const char earlier[] = "earlier_";
+    const char *list = strcmp(node_id, "earlier_drop") == 0 ? "publish" : node_id + strlen("earlier_");
     char label[NAME_BYTES];
     char pattern[NAME_BYTES];
     const char *rest = child + strcspn(child, "\"");
@@ -88,9 +98,9 @@ static void add_button(const char *node_id, const char *child) {
     copy_until(label, child, "\"");
     copy_until(pattern, named ? rest + sizeof given - 1u : label_text(label), "\"");
     if (strncmp(node_id, "patch_", strlen("patch_")) == 0) return;
-    if (strncmp(node_id, "issue_", strlen("issue_")) == 0) add_rows(pattern, "{\"", "n", "\":\"");
-    else if (strncmp(node_id, earlier, sizeof earlier - 1u) == 0) add_rows(pattern, "\"", node_id + sizeof earlier - 1u, "\":[{\"run\":\"");
-    else if (strncmp(node_id, "other_", strlen("other_")) == 0) add_rows("Stop run ${id}", "\"", "stop", "\":[{\"id\":\"");
+    if (strncmp(node_id, "issue_", strlen("issue_")) == 0) add_issues(pattern);
+    else if (strncmp(node_id, earlier, sizeof earlier - 1u) == 0) add_rows(pattern, list);
+    else if (strncmp(node_id, "other_", strlen("other_")) == 0) add_rows("Stop run ${id}", "stop");
     else add_name(pattern, "");
 }
 
@@ -141,7 +151,8 @@ static void t_a_button_in_a_row_says_its_number(ctest_t *test) {
 }
 
 static void t_the_buttons_of_the_card_keep_plain_names(ctest_t *test) {
-    static const char *const want[] = {"Start", "Reload issues", "Stop", "Publish\xE2\x80\xA6", "Discard", "Retry", "Patch", "Agent says"};
+    static const char *const want[] = {"Start", "Reload issues", "Stop", "Publish\xE2\x80\xA6", "Discard", "Discard\xE2\x80\xA6",
+                                       "Retry", "Patch", "Agent says"};
     open_three_of_one_issue();
     CHECK(test, emit_page());
     read_names();

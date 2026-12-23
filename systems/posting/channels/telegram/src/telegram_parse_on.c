@@ -2,6 +2,13 @@
 
 #include "systems/posting/channels/telegram/src/telegram_glue.h"
 
+typedef struct tg_parse_room {
+    unsigned char json[TELEGRAM_PARSE_JSON_SCRATCH];
+    telegram_parsed parsed;
+    char safe[CHANNELS_REFUSAL_TEXT_MAX];
+    posting_content_view content;
+} tg_parse_room;
+
 static const telegram_go_slot *find_go(const telegram_go_table *table, uint64_t go_seq) {
     if (table == NULL) return NULL;
     for (uint32_t index = 0; index < TELEGRAM_GO_SLOTS; index++) {
@@ -60,24 +67,28 @@ static void emit_refusal_if_any(ev_out *evout, const telegram_go_slot *slot, con
     ev_commit(evout);
 }
 
+static core_str_t chat_of(const ev_view *view, const telegram_go_slot *slot, posting_content_view *content) {
+    if (!posting_content_lookup(telegram_read_content(view), slot->pub_id, content) || content->place_moved != 0) {
+        return (core_str_t){NULL, 0};
+    }
+    return posting_content_find_route_id(content, EDITORIAL_ROUTE_ID_CHAT);
+}
+
 static bool run_parse(const ev_view *evview, const telegram_go_slot *slot, const outcall_answered *event,
                       ev_out *evout) {
     uint32_t scratch_bytes = 0;
-    unsigned char *scratch = ev_scratch(evout, &scratch_bytes);
-    size_t need = (size_t)TELEGRAM_PARSE_JSON_SCRATCH + sizeof(telegram_parsed) + CHANNELS_REFUSAL_TEXT_MAX;
+    void *scratch = ev_scratch(evout, &scratch_bytes);
+    tg_parse_room *room = scratch;
     telegram_ref call_ref;
     telegram_parse_input input;
-    telegram_parsed *parsed;
-    void *safe_room;
-    if (scratch == NULL || scratch_bytes < need) return false;
-    parsed = (void *)(scratch + TELEGRAM_PARSE_JSON_SCRATCH);
-    safe_room = scratch + TELEGRAM_PARSE_JSON_SCRATCH + sizeof(telegram_parsed);
+    if (room == NULL || scratch_bytes < sizeof *room) return false;
     init_input(slot, event, &call_ref, &input);
+    input.chat = chat_of(evview, slot, &room->content);
     input.body = body_of(evview, event);
-    input.scratch = scratch;
-    if (!telegram_parse_answer(&input, parsed)) return false;
-    emit_refusal_if_any(evout, slot, parsed, safe_room);
-    (void)telegram_emit_result(evout, &parsed->result);
+    input.scratch = room->json;
+    if (!telegram_parse_answer(&input, &room->parsed)) return false;
+    emit_refusal_if_any(evout, slot, &room->parsed, room->safe);
+    (void)telegram_emit_result(evout, &room->parsed.result);
     return true;
 }
 

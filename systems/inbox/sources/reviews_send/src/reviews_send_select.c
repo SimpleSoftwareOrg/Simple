@@ -9,9 +9,22 @@ bool reviews_send_all_zero(const uint8_t *bytes, size_t count) {
     return seen == 0U;
 }
 
-bool reviews_send_go_arg_matches(const reviews_send_item *item, const outcall_go *event) {
+bool reviews_send_operation_ok(uint16_t operation) {
+    return operation == SOURCES_OP_REPLY_REVIEW || operation == SOURCES_OP_REFRESH_TOKEN;
+}
+
+bool reviews_send_should_retry(const reviews_send_item *item, const outcall_done *event) {
+    if (event->outcome != OUTCALL_OUTCOME_LIMITED || event->retry_after_s == 0U) return false;
+    if (item->token_step == REVIEWS_SEND_TOKEN_ASKED) return false;
+    return item->attempts < REVIEWS_SEND_MAX_ATTEMPTS;
+}
+
+bool reviews_send_go_matches(const reviews_send_item *item, const outcall_go *event) {
     reviews_send_arg arg;
     if (item == NULL || event == NULL) return false;
+    if ((item->token_step == REVIEWS_SEND_TOKEN_ASKED) != (event->operation == SOURCES_OP_REFRESH_TOKEN)) {
+        return false;
+    }
     memcpy(&arg, event->arg, sizeof arg);
     if (!reviews_send_all_zero(arg.reserved, sizeof arg.reserved)) return false;
     if (item->send_seq != arg.send_seq) return false;

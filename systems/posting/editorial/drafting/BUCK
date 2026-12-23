@@ -54,6 +54,12 @@ c_test(
 )
 
 c_test(
+    name = "drafting_marks_test",
+    srcs = ["tests/drafting_marks_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest", "//systems/posting/shared/posting_pub_derive:posting_pub_derive"],
+)
+
+c_test(
     name = "drafting_form_test",
     srcs = ["tests/drafting_form_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
@@ -68,6 +74,12 @@ c_test(
 c_test(
     name = "drafting_content_test",
     srcs = ["tests/drafting_content_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_closed_test",
+    srcs = ["tests/drafting_closed_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
@@ -222,4 +234,10 @@ c_fuzz(
             "tests/drafting_audit_fuzz_capacity.c", "tests/drafting_audit_fuzz_step.c"],
     deps = [":drafting", "//lib/rt/evtest:evtest", "//systems/posting/foreign:foreign",
             "//systems/posting/shared/posting_content:alone", "//systems/posting/shared/posting_content:posting_content"],
+)
+
+c_test(
+    name = "drafting_names_test",
+    srcs = ["tests/drafting_names_test.c"],
+    deps = [":drafting"],
 )

@@ -81,7 +81,8 @@ static void t_moved_live_post_is_not_changed_at_the_new_place(ctest_t *test) {
     approval_kit_run_to_call(test);
     CHECK(test, approval_kit_approve(test));
     moved_no_call_leaves(test, 1);
-    moved_alerts_say(test, "alerts: 1 ", " kind=pub_attention ", " reason=old post remains live; remove it by hand ");
+    moved_alerts_say(test, "alerts: 1 ", " kind=pub_attention ",
+                     " reason=Simple has changed nothing: the old post is still online, so the new text was not sent old_message=");
     moved_withdraw(test, 1);
     moved_person_closes(test, 1);
 }

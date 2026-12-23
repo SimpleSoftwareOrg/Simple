@@ -250,20 +250,23 @@ static const char actor_creds_file[] = "TELEGRAM_BOT_TOKEN=000000:FAKE_ACTOR_BOT
     "FACEBOOK_PAGE_TOKEN=000000:FAKE_ACTOR_PAGE_TOKEN_001\n"
     "FACEBOOK_PAGE_TOKEN_HOSTS=graph.facebook.com\n"
     "IG_ACCESS_TOKEN=000000:FAKE_ACTOR_IG_TOKEN_001\n"
-    "IG_ACCESS_TOKEN_HOSTS=graph.facebook.com\nGMB_ACCOUNT_ID=100001\n"
-    "GMB_ACCOUNT_ID_HOSTS=mybusiness.googleapis.com\nGMB_LOCATION_ID=200002\n"
-    "GMB_LOCATION_ID_HOSTS=mybusiness.googleapis.com\nGMB_CLIENT_ID=FAKE_REVIEWS_CLIENT_ID\n"
-    "GMB_CLIENT_ID_HOSTS=oauth2.googleapis.com\nGMB_CLIENT_SECRET=FAKE_REVIEWS_CLIENT_SECRET\n"
-    "GMB_CLIENT_SECRET_HOSTS=oauth2.googleapis.com\nGMB_REFRESH_TOKEN=FAKE_REVIEWS_REFRESH_TOKEN\n"
-    "GMB_REFRESH_TOKEN_HOSTS=oauth2.googleapis.com\n"
-    "GMB_TAKEN_HOSTS=oauth2.googleapis.com,mybusiness.googleapis.com\n";
+    "IG_ACCESS_TOKEN_HOSTS=graph.facebook.com\n"
+    "GBP_CLIENT_ID=FAKE_REVIEWS_CLIENT_ID\n"
+    "GBP_CLIENT_ID_HOSTS=oauth2.googleapis.com\n"
+    "GBP_CLIENT_SECRET=FAKE_REVIEWS_CLIENT_SECRET\n"
+    "GBP_CLIENT_SECRET_HOSTS=oauth2.googleapis.com\n"
+    "GBP_REFRESH_TOKEN=FAKE_REVIEWS_REFRESH_TOKEN\n"
+    "GBP_REFRESH_TOKEN_HOSTS=oauth2.googleapis.com\n"
+    "GBP_TAKEN_HOSTS=oauth2.googleapis.com,mybusiness.googleapis.com\n";
 static bool actor_load_creds(void) {
     ports_kfs_t sdir = simfs_port(&actor_secret_fs);
     core_buf_t why;
     if (!core_buf_init(&why, actor_why, sizeof actor_why)) return false;
     if (sdir.ops->replace(sdir.ctx, core_str_from_cstr("credentials"), actor_creds_file,
                           strlen(actor_creds_file), 0600) != PORTS_KFS_OK) return false;
-    if (secrets_load(&actor_secrets, sdir, core_str_from_cstr("credentials"), &why) != SECRETS_OK) return false;
+    return secrets_load(&actor_secrets, sdir, core_str_from_cstr("credentials"), &why) == SECRETS_OK;
+}
+static bool actor_take_key(void) {
     return secrets_take(&actor_secrets, core_str_from_cstr("access_token"),
                         core_str_from_cstr("oauth2.googleapis.com"),
                         core_str_from_cstr("FAKE_REVIEWS_ACCESS_TOKEN_001")) == SECRETS_OK;
@@ -274,7 +277,7 @@ static void actor_reset_queues(void) {
     actor_guard.poisoned = false;
     actor_lock_held_flag = false;
 }
-bool actor_bench_open_fresh(void) {
+bool actor_bench_open_without_key(void) {
     memset(&actor_room, 0, sizeof actor_room);
     memset(actor_bench_twin(), 0, sizeof(actor_twin_state));
     memset(&actor_host, 0, sizeof actor_host);
@@ -290,6 +293,8 @@ bool actor_bench_open_fresh(void) {
     simclock_wall_set(&actor_clock, ACTOR_BASE_UTC, 0U);
     return actor_load_creds() && actor_open_drivers_and_host() && actor_bench_flush_all();
 }
+bool actor_bench_open_fresh(void) { return actor_bench_open_without_key() && actor_take_key(); }
+bool actor_bench_restart_without_key(void) { return actor_load_creds() && actor_bench_restart_host(); }
 bool actor_bench_restart_host(void) {
     memset(&actor_room, 0, sizeof actor_room);
     memset(&actor_host, 0, sizeof actor_host);
@@ -301,6 +306,12 @@ bool actor_bench_restart_host(void) {
 bool actor_bench_push(uint16_t kind, const void *payload, uint32_t len) {
     evhost_input inp = {.system = 0, .kind = kind, .len = len, .payload = payload};
     return evhost_push(&actor_host, &inp) == EVHOST_OK && actor_bench_flush_all();
+}
+bool actor_bench_set_numbers(void) {
+    sources_reviews_target target = {.account_bytes = 6U, .location_bytes = 6U};
+    memcpy(target.account, "100001", 6U);
+    memcpy(target.location, "200002", 6U);
+    return actor_bench_push(SOURCES_REVIEWS_TARGET, &target, sizeof target);
 }
 bool actor_bench_tick(uint32_t advance_s) {
     ports_wall_time_t wall;

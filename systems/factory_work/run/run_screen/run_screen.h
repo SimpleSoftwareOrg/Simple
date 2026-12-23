@@ -19,8 +19,9 @@ enum {
     RUN_SCREEN_ROWS_MAX = 2048,
     RUN_SCREEN_RESERVED = 1,
     RUN_SCREEN_PATCH_RESERVED = 5,
-    RUN_SCREEN_PATCH_BYTES = 8152,
-    RUN_SCREEN_VIEW_BYTES = 59608
+    RUN_SCREEN_PATCH_BYTES = 8160,
+    RUN_SCREEN_VIEW_BYTES = 59616,
+    RUN_SCREEN_LOOK_US = 1000000
 };
 
 enum { RUN_SCREEN_STREAM = PROC_STREAM_STDERR };
@@ -44,6 +45,7 @@ typedef struct run_screen_read {
 typedef struct run_screen_patch {
     uint64_t run_id;
     uint64_t key;
+    int64_t shown_us;
     uint32_t bytes;
     uint32_t part;
     uint32_t parts;
@@ -80,8 +82,8 @@ typedef struct run_view {
     run_screen_patch patch;
 } run_view;
 
-_Static_assert(sizeof(run_screen_patch) == RUN_SCREEN_PATCH_BYTES, "the shown patch is 8,152 bytes");
-_Static_assert(sizeof(run_view) == RUN_SCREEN_VIEW_BYTES, "run.screen is 59,608 bytes");
+_Static_assert(sizeof(run_screen_patch) == RUN_SCREEN_PATCH_BYTES, "the shown patch is 8,160 bytes");
+_Static_assert(sizeof(run_view) == RUN_SCREEN_VIEW_BYTES, "run.screen is 59,616 bytes");
 
 typedef struct run_screen_scratch {
     char text[RUN_SHOW_TEXT_MAX + 1];
@@ -95,7 +97,9 @@ typedef struct run_screen_state {
 extern const ev_module run_screen_module;
 extern const clockwake_probe run_screen_clock_probe;
 
+bool run_screen_shows(const run_view *screen, const run_ledger_row *row);
 bool run_screen_opened(const run_view *screen, const run_ledger_row *row);
+bool run_screen_looked(const run_view *screen, int64_t now_us);
 bool run_screen_beats(const run_ledger_book *ledger);
 uint64_t run_screen_log_end(const run_view *screen);
 uint64_t run_screen_total(const run_view *screen, const run_output_index *outputs);

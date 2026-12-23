@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "disk_rows",
+    srcs = ["src/disk_rows.c"],
+    headers = ["disk_rows.h"],
+    exported_deps = [
+        "//apps/factory/disk_watch:disk_watch_cli",
+        "//lib/drv/proc:proc",
+    ],
+    deps = ["//apps/factory/clone_rows:clone_rows"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "disk_rows_test",
+    srcs = ["tests/disk_rows_test.c"],
+    deps = [":disk_rows"],
+)

@@ -15,62 +15,6 @@ _Static_assert(POSTING_MEDIA_OUTCOME_UNAUTHORIZED == OUTCALL_OUTCOME_UNAUTHORIZE
 _Static_assert(POSTING_MEDIA_OUTCOME_LIMITED == OUTCALL_OUTCOME_LIMITED, "outcome limited matches");
 _Static_assert(POSTING_MEDIA_OUTCOME_NOT_CONFIGURED == OUTCALL_OUTCOME_NOT_CONFIGURED, "outcome not configured matches");
 
-static bool valid_channel(uint8_t channel) {
-    return channel >= 1 && channel <= CHANNELS_CHANNELS_MAX;
-}
-
-static void set_channel_wait(chan_sync_channel *chan, uint32_t wait_s, bool is_quota) {
-    if (wait_s > chan->wait_s) {
-        chan->wait_s = wait_s;
-        chan->fresh = 1;
-        chan->wait_is_quota = is_quota ? 1 : 0;
-    } else if (wait_s == chan->wait_s && is_quota) {
-        chan->wait_is_quota = 1;
-    }
-}
-
-void chan_sync_book_on_quota_read(chan_sync_book *book, const ev_head *head, const channels_quota_read *event) {
-    posting_media_quota_reading reading;
-    chan_sync_channel *chan;
-    uint32_t wait_s;
-    (void)head;
-    if (book == NULL || event == NULL || !valid_channel(event->channel)) return;
-    chan = &book->channels[event->channel - 1];
-    reading = (posting_media_quota_reading){event->used, event->total};
-    wait_s = posting_media_quota_set_reading(&chan->quota, event->read_utc, &reading);
-    if (wait_s > 0) {
-        set_channel_wait(chan, wait_s, true);
-        return;
-    }
-    if (chan->wait_is_quota != 0) {
-        chan->wait_s = 0;
-        chan->fresh = 0;
-        chan->wait_is_quota = 0;
-    }
-}
-
-static void quota_failed_reading(chan_sync_channel *chan, const channels_quota_failed *event) {
-    posting_media_quota_clear(&chan->quota);
-    if (event->result == CHANNELS_RESULT_AUTH_REFUSED) {
-        chan->halted = 1;
-        chan->halt_reason = event->outcall_outcome == OUTCALL_OUTCOME_NOT_CONFIGURED
-                                ? CHANNELS_ALERT_NOT_CONFIGURED : CHANNELS_ALERT_AUTH_EXPIRED;
-        return;
-    }
-    if (event->result == CHANNELS_RESULT_RATE_LIMITED) {
-        set_channel_wait(chan, posting_media_clamp_wait(event->wait_s), false);
-        return;
-    }
-    set_channel_wait(chan, event->wait_s > 0 ? posting_media_clamp_wait(event->wait_s) : CHAN_SYNC_RETRY_BASE_S,
-                     true);
-}
-
-void chan_sync_book_on_quota_failed(chan_sync_book *book, const ev_head *head, const channels_quota_failed *event) {
-    (void)head;
-    if (book == NULL || event == NULL || !valid_channel(event->channel)) return;
-    quota_failed_reading(&book->channels[event->channel - 1], event);
-}
-
 static void fill_quota_ended(const outcall_done *event, uint8_t channel, channels_ended *ended) {
     memset(ended, 0, sizeof *ended);
     ended->call = event->call;

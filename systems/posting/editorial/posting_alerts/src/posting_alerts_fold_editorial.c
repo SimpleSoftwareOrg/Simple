@@ -124,6 +124,12 @@ void posting_alerts_list_on_pub_unknown(posting_alerts_state *state, const ev_he
     }
 }
 
+static void take_over_lost(posting_alerts_state *state, posting_alert_raise_req *req) {
+    const posting_alert_record *lost = posting_alerts_record_of(state, POSTING_ALERT_UNKNOWN_GAVE_UP, req->subject);
+    if (lost != NULL) req->total = lost->total;
+    posting_alerts_close_subject(state, POSTING_ALERT_UNKNOWN_GAVE_UP, req->subject);
+}
+
 void posting_alerts_list_on_pub_waits(posting_alerts_state *state, const ev_head *head,
                                                 const editorial_pub_waits_person *event) {
     const posting_alert_link *link;
@@ -138,9 +144,9 @@ void posting_alerts_list_on_pub_waits(posting_alerts_state *state, const ev_head
     }
     link = posting_alerts_link_find(state, POSTING_ALERT_LINK_PUB, event->pub_id);
     if (link != NULL) memcpy(post_id, link->post_id, EDITORIAL_ID_BYTES);
-    posting_alerts_close_subject(state, POSTING_ALERT_UNKNOWN_GAVE_UP, event->pub_id);
     req = (posting_alert_raise_req){.subject = event->pub_id, .post_id = post_id, .time_us = head->time_us,
                                     .kind = POSTING_ALERT_PUB_WAIT, .channel = event->channel, .reason = event->reason};
+    take_over_lost(state, &req);
     posting_alerts_raise(state, &req);
 }
 

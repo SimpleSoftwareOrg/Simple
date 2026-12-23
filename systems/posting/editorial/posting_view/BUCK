@@ -13,6 +13,8 @@ c_library(
         "//systems/posting/editorial/answer_words:answer_words",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/kept_words:kept_words",
+        "//systems/posting/editorial/lost_words:lost_words",
         "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/need_words:need_words",
         "//systems/posting/editorial/posting_ask:posting_ask",
@@ -70,6 +72,7 @@ c_library(
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
     ],
+    visibility = ["PUBLIC"],
 )
 
 c_test(
@@ -188,4 +191,10 @@ c_test(
         "//systems/posting/editorial/posting_order:posting_order",
         "//systems/posting/shared/posting_phase:posting_phase",
     ],
+)
+
+c_test(
+    name = "posting_view_plan_test",
+    srcs = ["tests/posting_view_plan_test.c"],
+    deps = [":posting_view", "//systems/posting/editorial/schedule:choice_bench"],
 )

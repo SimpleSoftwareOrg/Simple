@@ -85,6 +85,8 @@ static const ev_kind_ref bench_inputs[] = {
     {EDITORIAL_POST_APPROVED, &editorial_post_approved_entry},
     {EDITORIAL_POST_WITHDRAWN, &editorial_post_withdrawn_entry},
     {EDITORIAL_PUB_LIVE, &editorial_pub_live_entry},
+    {EDITORIAL_WEEK_BATCH_RELEASED, &editorial_week_batch_released_entry},
+    {EDITORIAL_CLOCK_TICK, &clock_tick_entry},
     {CHANNELS_ENDED, &channels_ended_entry},
 };
 

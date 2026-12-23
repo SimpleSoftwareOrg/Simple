@@ -29,6 +29,8 @@ enum {
     CHAN_SYNC_CONTAINER_CAP = 32,
     CHAN_SYNC_REFRESH_FLOOR_S = 600,
     CHAN_SYNC_TOKEN_ASK_GAP_S = 60,
+    CHAN_SYNC_REFRESH_AFTER_STOP = 1,
+    CHAN_SYNC_REFRESH_FOR_LOOK = 2,
     CHAN_SYNC_TOKEN_MARGIN_S = 300,
     CHAN_SYNC_TOKEN_USE_MIN_S = 60,
     CHAN_SYNC_TOKEN_AGAIN_S = 1,
@@ -175,6 +177,7 @@ uint16_t chan_sync_token_use(uint32_t life_s);
 bool chan_sync_token_held(const chan_sync_channel *chan, int64_t now_utc);
 uint32_t chan_sync_token_wait(const chan_sync_channel *chan, int64_t now_utc);
 bool chan_sync_refresh_flying(const chan_sync_book *book);
+bool chan_sync_look_asks(const chan_sync_channel *chan);
 bool chan_sync_chan_flying(const chan_sync_book *book, uint8_t channel);
 uint32_t chan_sync_find_by_pub(const chan_sync_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
 uint32_t chan_sync_find_place(const chan_sync_book *book, uint8_t channel, uint8_t kind);
@@ -186,5 +189,15 @@ bool chan_sync_too_late(const chan_sync_book *book, const chan_sync_item *item, 
 uint32_t chan_sync_gap_left(const chan_sync_channel *chan, int64_t now_utc);
 uint32_t chan_sync_pick_check(const chan_sync_book *book, uint8_t channel);
 uint32_t chan_sync_pick_due(const chan_sync_book *book, uint8_t channel, int64_t now_utc);
+
+const chan_sync_channel *chan_sync_channel_of(const chan_sync_book *book, uint8_t channel);
+bool chan_sync_chan_usable(const chan_sync_channel *chan);
+bool chan_sync_refresh_due(const chan_sync_channel *chan);
+bool chan_sync_switch_is_on(const chan_sync_book *book, uint8_t channel);
+const chan_sync_item *chan_sync_in_flight(const chan_sync_book *book, uint8_t channel);
+bool chan_sync_last_success(const chan_sync_book *book, uint8_t channel, int64_t *time_utc);
+uint16_t chan_sync_last_success_remote(const chan_sync_book *book, uint8_t channel, const char **out_remote);
+bool chan_sync_last_failure(const chan_sync_book *book, uint8_t channel, chan_sync_failure *out);
+chan_sync_waiting_info chan_sync_waiting(const chan_sync_book *book, uint8_t channel);
 
 #endif

@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "resolve_number",
+    srcs = ["src/resolve_number.c"],
+    headers = ["resolve_number.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/editorial/message_number:message_number",
+        "//systems/posting/editorial/resolve_words:resolve_words",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "resolve_number_test",
+    srcs = ["tests/resolve_number_test.c"],
+    deps = [":resolve_number"],
+)

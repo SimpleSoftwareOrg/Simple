@@ -317,7 +317,7 @@ static bool emit_live_pub(const desk_open_job *job, const desk_report_req *reque
     live.url_bytes = request->url_bytes;
     live.channel = job->channel;
     live.actor = EDITORIAL_PUB_ACTOR_WORKER;
-    live.confirmed = 1;
+    live.confirmed = request->evidence_count > 0 ? 1u : 0u;
     memcpy(dest, &live, sizeof live);
     if (request->url_bytes > 0) memcpy(dest + fixed, request->url, request->url_bytes);
     outcome->emits[1].kind = EDITORIAL_PUB_LIVE;

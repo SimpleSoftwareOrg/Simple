@@ -252,6 +252,15 @@ static void t_post_stale_and_approved_states_accepted(ctest_t *test) {
     CHECK_EQ_U64(test, drafting_audit_post_state.posts[0].state, EDITORIAL_POST_APPROVED_STATE);
 }
 
+static void t_post_stale_by_a_persons_edit_accepted(ctest_t *test) {
+    editorial_post_stale stale = {.revision = 1, .reason = EDITORIAL_STALE_PERSON_EDITS};
+    drafting_audit_post_seed(test, 1);
+    drafting_audit_fill_id(stale.post_id, 1);
+    drafting_audit_accept(test, &drafting_audit_post_state,
+                          &(const drafting_audit_case){.kind = EDITORIAL_POST_STALE, .len = sizeof stale, .payload = &stale});
+    CHECK_EQ_U64(test, drafting_audit_post_state.posts[0].state, EDITORIAL_POST_STALE_STATE);
+}
+
 static void t_post_scheduled_state_accepted(ctest_t *test) {
     editorial_post_scheduled scheduled = {0};
     drafting_audit_post_seed(test, 1);
@@ -303,7 +312,7 @@ static void t_post_stale_bad_reason_or_padding_refused(ctest_t *test) {
     drafting_audit_fill_id(stale.post_id, 1);
     stale.revision = 1;
     drafting_audit_post_refuse(test, EDITORIAL_POST_STALE, sizeof stale, &stale);
-    stale.reason = 6;
+    stale.reason = 7;
     drafting_audit_post_refuse(test, EDITORIAL_POST_STALE, sizeof stale, &stale);
     stale.reason = 5;
     stale.reserved[0] = 1;
@@ -418,6 +427,7 @@ CTEST_SUITE("drafting_audit_stored_posts",
             {"post_rejected_withdrawn_older_revision_refused", t_post_rejected_withdrawn_older_revision_refused},
             {"post_transition_unknown_id_refused", t_post_transition_unknown_id_refused},
             {"post_stale_and_approved_states_accepted", t_post_stale_and_approved_states_accepted},
+            {"post_stale_by_a_persons_edit_accepted", t_post_stale_by_a_persons_edit_accepted},
             {"post_scheduled_state_accepted", t_post_scheduled_state_accepted},
             {"post_rejected_withdrawn_states_accepted", t_post_rejected_withdrawn_states_accepted},
             {"post_stale_bad_reason_or_padding_refused", t_post_stale_bad_reason_or_padding_refused},

@@ -109,6 +109,11 @@ static void fb_seed_pub(const posting_content_view *item) {
     pub->post_id[0] = 0xBBu;
     pub->revision = item->revision;
     pub->channel = item->channel;
+    pub->order = 1000u;
+    bench_pc_state.pubs[1] = *pub;
+    bench_pc_state.pubs[1].pub_id[0] = 0xCCu;
+    bench_pc_state.pubs[1].remote_id_bytes = 2u;
+    memcpy(bench_pc_state.pubs[1].remote_id, "42", 2);
     bench_pc_state.places.channel_route_ids[FACEBOOK_CHANNEL_SLOT - 1u] = item->route_ids;
 }
 

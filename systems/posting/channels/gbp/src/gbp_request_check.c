@@ -1,4 +1,9 @@
 #include "systems/posting/channels/gbp/src/gbp_request_part.h"
+#include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
+
+_Static_assert((int)GBP_SERVICE == (int)POSTING_PICTURE_FORM_GOOGLE, "the picture rule means this service");
+_Static_assert((int)POSTING_PICTURE_FORM_GOOGLE_TAKES == (1 << (int)POSTING_PICTURE_FORM_JPEG | 1 << (int)POSTING_PICTURE_FORM_PNG),
+               "the picture formats this adapter states");
 
 static bool safe_lang_char(unsigned char ch_val) {
     bool is_alpha = (ch_val >= 'a' && ch_val <= 'z') || (ch_val >= 'A' && ch_val <= 'Z'); bool is_digit = ch_val >= '0' && ch_val <= '9';

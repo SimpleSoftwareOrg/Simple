@@ -61,6 +61,7 @@ static bool post_is_held(const posting_view_facts *facts, const posts_entry *ent
 static uint8_t group_of_text(const posting_view_facts *facts, const posts_entry *entry) {
     if (posting_view_lacks_picture(facts, entry)) return POSTING_VIEW_GROUP_PICTURES;
     if (posting_view_is_lost_plan(facts, entry)) return POSTING_VIEW_GROUP_LOST;
+    if (posting_view_is_kept(facts, entry)) return POSTING_VIEW_GROUP_KEPT;
     return entry->state == EDITORIAL_POST_DRAFT ? POSTING_VIEW_GROUP_DRAFTS : POSTING_VIEW_GROUP_STALE;
 }
 
@@ -172,6 +173,7 @@ static void append_waiting_head(posting_view_buf *buf, const posting_view_ctx *c
     posting_view_buf_u64(buf, total);
     posting_view_buf_raw(buf, "\n", 1u);
     answer_words_drafts_soon(buf, posting_view_drafts_soon(ctx));
+    posting_view_put_unseen(buf, &ctx->facts);
 }
 
 void posting_view_render_waiting(const posting_view_ctx *ctx) {

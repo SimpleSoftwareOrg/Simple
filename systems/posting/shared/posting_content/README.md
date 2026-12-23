@@ -7,7 +7,7 @@ content handoff by `pub_id` without per-codec stub selectors.
 | Part | Content |
 |---|---|
 | module / selector | `posting.content` (`posting_content_module`) |
-| folds | 25 editorial entries (posts, missed posts, pictures of composed posts, pubs, follow ops, channels, routes, route ids, route story, route form, picture prefix, image base, rule zone, editors) and 7 foreign calendar entries |
+| folds | 26 editorial entries (posts, missed posts, pictures of composed posts, pubs, follow ops, closed follow ups, channels, routes, route ids, route story, route form, picture prefix, image base, rule zone, editors) and 7 foreign calendar entries |
 | formatter | Calls `lib/fmt/post` (`post_pick_images`, `post_format_title`, `post_format_text`) in the helper `systems/posting/editorial/posting_content_shape` |
 
 The seven texts of an event are checked and cut out by `../posting_event_texts`, an edit or deletion fact is checked by
@@ -19,7 +19,10 @@ The seven texts of an event are checked and cut out by `../posting_event_texts`,
 - `approved`: `1` only when this post may be sent now, see "The approval". `approved_edit`: `1` when an edit of the live post may go out
 - `text`: exact approved text bytes from `editorial.post_drafted` (never mutated)
 - `images[0..image_count)`: ordered variant names and resolved public `https://` addresses (empty unless `editorial.image_base_set` is set and the URL matches it at a `/` boundary), as the service gets them, see "Pictures"
-- `route_ids`: up to 4 far-side ids (up to 64 B each, with kind) matching an enabled `editorial.route_set` or falling back to channel default (`route_id = 0`)
+- `route_ids`: up to 4 far-side ids (up to 64 B each, with kind) matching an enabled `editorial.route_set` or falling back to channel default (`route_id = 0`);
+  the rule is that of the post as it is now, also for a publication of an older revision
+- `place_moved`: the route names another place than at the approval. `message_moved`: the message this publication edits or deletes does not
+  stand where the route points now, or nobody knows. A codec asks `message_moved` right before an edit or a deletion; it means nothing for a send
   - `posting_route` decides which route fits, for the event as it is now: its brand, extra brands, kind and whether it has a name.
     Only when the event is not held do the brand and kind written in the post decide.
 - `story`: `1` when a matching enabled route's `editorial.route_story_set` is 1, or its explicit 0/1 override is absent and the channel default (`route_id = 0`) is 1; `0` otherwise
@@ -57,11 +60,18 @@ The channel has the answer a moment before the publication tells it (`channels.e
 `posting_content_lookup` already gives `approved` 0 for another revision. A send that only waits for its next try does not count.
 A desk run counts from the moment a worker holds it, because nobody can tell whether the worker has pressed send already.
 
+`without_number` is the publication that is online without a known number, on a channel that can edit
+(`posting_content_without_number`). An approval would then replace nothing, or make a second message, so the cause is
+`POSTING_APPROVAL_NO_NUMBER` until `resolve` gets the number or hears that the message is gone. In the second case
+`editorial.pub_follow_closed` marks the publication as closed, the post counts as not online, and the next approval is for a new post.
+A confirmed `editorial.pub_live` by the system opens it again: the old message is online, so nothing new may go out beside it.
+
 `posting_content_place_held(state, pub_id)` answers whether the place of the post is still the one its publication was planned
 for: no approval since then was for another place. `place_order` in the row of the post is when the approved place last changed.
 Without this a number that a person gives for an old message would be read as a message of the new chat.
 
-`sent_again` is set when a publication whose answer was lost is made due again. From then on `send_why` is
+`sent_again` is set when a publication whose answer was lost is made due again, and when a
+person says that a post counted as online is gone. A new revision keeps it. From then on `send_why` is
 `POSTING_APPROVAL_EVENT_BEGUN` as soon as the event has begun, or the written start of a post without an event: the call may
 wait for its channel longer than that.
 
@@ -89,11 +99,11 @@ book are in `shared/posting_pictures`. A list that breaks a rule is ignored and 
 The fold keeps an address outside the image base, and a lookup returns that picture without an address (`has_url` 0). A changed address changes
 the hash, so the approval no longer holds.
 
-`editorial.image_form_set` gives a channel a picture prefix. A calendar picture goes out as `<base>/<prefix><path>`; a composed post's
-picture and a finished `.jpg` or `.jpeg` go out as stored (rules: `shared/posting_route`). `lookup`, the count and `show` ask one
+`editorial.image_form_set` gives a channel a picture prefix. A calendar picture goes out as `<base>/<prefix><path>`, or with
+the path in place of the `*` in `jpeg/*.jpeg`; a composed post's picture and a finished `.jpg` or `.jpeg` go out as stored (rules: `shared/posting_route`). `lookup`, the count and `show` ask one
 function. The prefix is not part of the hash: the approved picture is the stored address. A picture that has no address left with
-the prefix is not `ready`, so `approve` refuses it and no channel calls. The prefix does not help Viber, which takes only addresses that
-end in `.jpg` or `.jpeg`; `editorial/approval_words` refuses such a post before the approval.
+the prefix is not `ready`, so `approve` refuses it and no channel calls. Viber takes only addresses that
+end in `.jpg` or `.jpeg`, so a plain prefix does not help there and `jpeg/*.jpeg` does; `editorial/approval_words` refuses such a post before the approval.
 
 An edit of a live post sends its text alone, so its pictures hold up nothing (`pictures_why` 0). `live_picture` is what was sent with
 the post, whatever the newest draft names.

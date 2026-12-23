@@ -10,6 +10,7 @@ enum {
     NUMBERS_HAS = CLUB_LIFE_HAS_CALENDAR | CLUB_LIFE_HAS_PICTURES | CLUB_LIFE_HAS_GOOGLE,
     NUMBERS_CALLS = 14,
     NUMBERS_LEAD_S = 120,
+    NUMBERS_PERIOD_S = 3600,
     NUMBERS_FILE_BYTES = 4096
 };
 
@@ -26,18 +27,38 @@ static const char numbers_route[] =
     "{\"kind\":3,\"value\":\"104200000000000031007\"},{\"kind\":4,\"value\":\"208400000000000062014\"},"
     "{\"kind\":8,\"value\":\"https://club.example/events/\"}]";
 
+static const char numbers_source[] =
+    "\"action\":\"source_set\",\"source\":\"reviews\",\"enabled\":true,\"period_s\":3600,"
+    "\"account_id\":\"104200000000000031007\",\"location_id\":\"208400000000000062014\"";
+static const char numbers_review[] =
+    "{\"reviews\":[{\"reviewId\":\"rv-life-1\",\"name\":\"accounts/104200000000000031007/locations/"
+    "208400000000000062014/reviews/rv-life-1\",\"starRating\":\"FIVE\",\"comment\":\"a kind word\","
+    "\"updateTime\":\"2099-01-01T00:00:00Z\"}]}";
+
 static hostsim_serve_fn numbers_others;
 static const char *numbers_said;
 static uint32_t numbers_paths;
+static uint32_t numbers_polls;
 static char numbers_file[NUMBERS_FILE_BYTES];
 
 static bool numbers_has(core_str_t text, const char *words) {
     return core_str_find(text, core_str_from_cstr(words)) != CORE_NPOS;
 }
 
+static https_outcome numbers_page(const https_exchange *call, https_reply *reply) {
+    numbers_polls++;
+    memcpy(call->answer, numbers_review, sizeof numbers_review - 1u);
+    reply->exchanged = 1u;
+    reply->status = 200u;
+    reply->body_len = sizeof numbers_review - 1u;
+    return HTTPS_ANSWERED;
+}
+
 static https_outcome numbers_serve(void *context, const https_exchange *call, https_reply *reply) {
     size_t length = strlen(numbers_said);
-    https_outcome outcome = numbers_others(context, call, reply);
+    https_outcome outcome = HTTPS_ANSWERED;
+    if (numbers_has(call->wire->path, "/locations/208400000000000062014/reviews")) return numbers_page(call, reply);
+    outcome = numbers_others(context, call, reply);
     if (!numbers_has(call->wire->host, "mybusiness.googleapis.com") || call->wire->body.len == 0u) return outcome;
     if (numbers_has(call->wire->path, "/accounts/104200000000000031007/locations/208400000000000062014/")) numbers_paths++;
     memcpy(call->answer, numbers_said, length);
@@ -72,6 +93,7 @@ static void numbers_open(ctest_t *test, const char *said) {
     CHECK(test, club_sim_stopped() && numbers_add_lines() && club_sim_again());
     numbers_said = said;
     numbers_paths = 0;
+    numbers_polls = 0;
     numbers_others = club_sim_host.config.serve;
     club_sim_host.config.serve = numbers_serve;
 }
@@ -97,6 +119,25 @@ static void club_life_google_numbers_a_token_in_the_answer_still_needs_a_look(ct
     CHECK_EQ_U64(test, club_life_google.others, 1);
 }
 
+static void club_life_google_numbers_posts_and_reviews_share_the_key_and_the_numbers(ctest_t *test) {
+    numbers_open(test, numbers_answer);
+    CHECK(test, club_life_call("inbox", numbers_source));
+    CHECK(test, club_life_pass(NUMBERS_LEAD_S));
+    CHECK_EQ_U64(test, numbers_polls, 1);
+    CHECK_EQ_U64(test, club_life_google.tokens, 1);
+    CHECK(test, club_life_call("inbox", "\"action\":\"waiting\""));
+    CHECK(test, strstr(club_life_reply(), "waiting=1") != NULL);
+    CHECK(test, club_sim_stopped() && club_sim_again());
+    numbers_send(test);
+    CHECK_EQ_U64(test, club_life_google.others, 0);
+    CHECK_EQ_U64(test, club_life_google.tokens, 2);
+    CHECK(test, club_life_pass(NUMBERS_PERIOD_S));
+    CHECK_EQ_U64(test, numbers_polls, 2);
+    CHECK_EQ_U64(test, club_life_google.posts, 1);
+}
+
 CTEST_SUITE("club_life_google_numbers",
             {"among_the_keys_need_no_look", club_life_google_numbers_among_the_keys_need_no_look},
-            {"a_token_in_the_answer_still_needs_a_look", club_life_google_numbers_a_token_in_the_answer_still_needs_a_look})
+            {"a_token_in_the_answer_still_needs_a_look", club_life_google_numbers_a_token_in_the_answer_still_needs_a_look},
+            {"posts_and_reviews_share_the_key_and_the_numbers",
+             club_life_google_numbers_posts_and_reviews_share_the_key_and_the_numbers})

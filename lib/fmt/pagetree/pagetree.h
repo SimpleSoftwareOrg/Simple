@@ -55,7 +55,9 @@ typedef enum pagetree_code {
     PAGETREE_E_BAD_URL = 26,
     PAGETREE_E_BAD_CUT = 27,
     PAGETREE_E_CUT = 28,
-    PAGETREE_E_BAD_LINK = 29
+    PAGETREE_E_BAD_LINK = 29,
+    PAGETREE_E_BAD_AT = 30,
+    PAGETREE_E_BAD_HIT = 31
 } pagetree_code;
 
 typedef enum pagetree_role {
@@ -133,6 +135,12 @@ typedef enum pagetree_link_status {
     PAGETREE_LINK_OTHER_PATH = 3
 } pagetree_link_status;
 
+typedef enum pagetree_reach_status {
+    PAGETREE_REACH_NOT_KNOWN = 0,
+    PAGETREE_REACH_YES = 1,
+    PAGETREE_REACH_COVERED = 2
+} pagetree_reach_status;
+
 typedef struct pagetree_box {
     int32_t left;
     int32_t top;
@@ -160,6 +168,7 @@ typedef struct pagetree_item {
     bool has_text;
     bool has_host;
     bool has_to;
+    bool hit;
     char name[PAGETREE_NAME_MAX];
     char host[PAGETREE_HOST_MAX];
 } pagetree_item;
@@ -203,6 +212,9 @@ typedef struct pagetree_doc {
     bool password_seen;
     bool challenge_seen;
     bool dialog_seen;
+    bool has_at;
+    uint32_t at_x;
+    uint32_t at_y;
     uint32_t ask;
     uint32_t item_count;
     uint32_t url_len;
@@ -249,6 +261,7 @@ bool pagetree_host_is(const pagetree_doc *doc, core_str_t host);
 bool pagetree_path_starts(const pagetree_doc *doc, core_str_t prefix);
 pagetree_link_status pagetree_link_leads(const pagetree_doc *doc, uint32_t index, const pagetree_host_list *hosts,
                                          core_str_t path);
+pagetree_reach_status pagetree_reaches(const pagetree_doc *doc, uint32_t index, uint32_t point_x, uint32_t point_y);
 bool pagetree_url_host_is(core_str_t url, core_str_t host);
 bool pagetree_url_path_starts(core_str_t url, core_str_t prefix);
 

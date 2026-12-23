@@ -24,13 +24,6 @@ static bool reviews_in_refusal_input_go_page_two(void) {
     return reviews_in_bench_go(&event);
 }
 
-static core_str_t reviews_in_refusal_input_identity(const void *context, core_str_t name) {
-    (void)context;
-    if (core_str_eq(name, core_str_from_cstr("GMB_ACCOUNT_ID"))) return core_str_from_cstr("100001");
-    if (core_str_eq(name, core_str_from_cstr("GMB_LOCATION_ID"))) return core_str_from_cstr("200002");
-    return (core_str_t){NULL, 0};
-}
-
 static core_str_t reviews_in_refusal_input_lookup(const void *context, core_str_t name, bool taken) {
     (void)context;
     (void)name;
@@ -41,8 +34,7 @@ static core_str_t reviews_in_refusal_input_lookup(const void *context, core_str_
 static bool reviews_in_refusal_input_fill(core_str_t tpl, char *room, size_t cap, core_str_t *out_str) {
     static core_buf_t buf;
     static cred_filled filled;
-    cred_source source = {.lookup = reviews_in_refusal_input_lookup,
-                          .identity = reviews_in_refusal_input_identity};
+    cred_source source = {.lookup = reviews_in_refusal_input_lookup};
     memset(&filled, 0, sizeof filled);
     filled.out = &buf;
     filled.most = (uint32_t)cap;

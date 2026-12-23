@@ -11,13 +11,14 @@ and handles restarts with calls in flight according to each channel's `outcome_c
 |---|---|
 | module | `channels.sync`; descriptor `chan_sync_module` |
 | selector | `channels.sync` (`chan_sync_book`, 35,872 bytes) |
-| slots | 0 `editorial.pub_due`, 1 `editorial.channel_desc`, 2 `editorial.channel_set`, 3 `editorial.pub_follow_op`, 4 `editorial.missed_limit_set` |
+| slots | 0 `editorial.pub_due`, 1 `editorial.channel_desc`, 2 `editorial.channel_set`, 3 `editorial.pub_follow_op`, 4 `editorial.missed_limit_set`, 5 `editorial.pub_follow_alert` |
 | handles | `clock.tick`, `outcall.done`, `rt.started`, `channels.switch_set`, slots 0..3 (slot 4 is only folded) |
 | emits | `channels.started`, `channels.ended`, `channels.check_wanted`, `channels.check_result`, `channels.alert`, `channels.story_refused`, `channels.refusal_text`, `outcall.want`, `clock.wake` |
 | scratch | `CHAN_SYNC_SCRATCH_BYTES` (40,960 bytes) for wake computation and staged work |
 
 The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules.
-Its event folds for started, ended, carousel ready and switch set moved to the helper `systems/posting/channels/chan_sync_fold`.
+Its event folds for started, ended, carousel ready, switch set, quota, looks and alerts are in the helper `systems/posting/channels/chan_sync_fold`,
+its public selectors in `systems/posting/channels/chan_sync_base`.
 It never compares channel names or channel numbers; it reads `mode`, `outcome_class`, `service`, `enabled`,
 and `flags` from folded `editorial.channel_desc` records. Manual (`mode = 2`) and desk (`mode = 3`) publications
 are ignored and counted in `ignored`.
@@ -87,6 +88,8 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
     check directly before the call all count again after it.
     - A token is held from the refresh until 300 s before it runs out, at least 60 s and at most the 3,600 s that count.
       `rt.started` forgets it, because the driver keeps it in memory only.
+    - A look of `channels.watch` that ends `UNAUTHORIZED` or `NOT_CONFIGURED` asks for a token too, also while the channel is
+      switched off for posts, never while it is stopped. One failed look asks once; a restart forgets it.
     - One refresh flies at a time in the whole book, and one starts per channel in 60 s.
     - Token host not reachable, 429, 5xx, timeout or lost answer: `RETRY` after 60, 120, 240, 480, 900 s, no halt and no
       alert; the fifth failure in a row halts with `REPEATED_FAILURE`.
@@ -137,10 +140,17 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   not while the channel is off or stopped. The tick then emits `channels.refusal_text` with the reason in words and
   `channels.ended(CONTENT_REFUSED)` with `call = 0`, and the item leaves the queue; at most one post per tick. An edit and a
   delete have no limit, so a cancelled event always comes down.
+- **What a person has does not leave:** `editorial.pub_follow_alert` takes a waiting edit or delete of that post, revision and
+  channel out of the queue (`due_utc` = 0, still `DUE`). A call in flight stays. A new `editorial.pub_follow_op` puts it in again.
+- **Lost right:** an edit or a delete is refused like a late post when the channel's descriptor no longer has `CAN_EDIT` or `CAN_DELETE` at the
+  moment the call would leave.
 - **Gap between posts:** a new post waits until `min_gap_s` of the channel descriptor has passed since the last new post that
   went out or may have gone out (`last_post_utc`, folded from stored `channels.ended` times, so a stop and a restart keep it).
   Edits, deletes and a post past the missed limit do not wait. A held post counts as `ready` in `chan_sync_waiting`. After a
   clock set back by more than the gap the post leaves.
+- **A change waits for its order:** `editorial.pub_due` with `due_utc` 0 is a change of a live message. It is not queued: only its
+  `editorial.pub_follow_op` is. A change that Simple leaves to a person has no such order, so nothing starts for it, also not when a
+  stopped channel goes on.
 - **Room in the queue:** new posts take at most 48 of the 64 places, edits and deletes 16, of which one channel holds at
   most 15. Each described API channel keeps a share of 3 places for posts and 1 for edits and deletes, so a stopped channel with
   a long queue never blocks another. An entry that finds no place is counted in `dropped` and noted per channel (`no_room`). When there is a place
@@ -161,7 +171,8 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
     (even if the publish switch is off, so rollback resolves unknowns safely).
     `PRESENT` ends live (or advances step 1 to step 2). `ABSENT` is no proof that the post was not made, because a new
     post may be listed late: the next look follows, and nothing is sent again. Only a container (step 1), which is not
-    public, is made again after `ABSENT`. After 5 looks (30 minutes) comes `channels.alert(UNKNOWN_GAVE_UP, stopped = 0)`,
+    public, is made again after `ABSENT`. `REJECTED_AFTER` (the far side has the post and refused it) ends the send as
+    `CONTENT_REFUSED` with the reason, without an alert, and nothing is sent again. After 5 looks (30 minutes) comes `channels.alert(UNKNOWN_GAVE_UP, stopped = 0)`,
     and a person decides.
   - The looks end earlier when the post soon stops making sense, that is at its due time plus the missed limit or at the start
     of its event (`posting.content`). When the next look would leave a person less than 15 minutes until then, the alert comes
@@ -212,7 +223,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 
 | File | Content |
 |---|---|
-| `chan_sync.h` | constants, state structs, module descriptor, public selectors |
+| `chan_sync.h` | module descriptor, sizes of the state, wake; includes the state and the selectors of `chan_sync_base` |
 | `src/chan_sync_glue.h`, `src/chan_sync_glue.c` | `ev_module`, slot definitions, thunks, emits |
 | `src/chan_sync_rules.c` | backoff, timer math, channel/item lookup |
 | `src/chan_sync_classify.c` | generic `outcall.done` classification |
@@ -223,10 +234,11 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | `src/chan_sync_late.c` | refusal of a late post, room signal and its wake |
 | `src/chan_sync_quota.c` | quota reply, decision and start handling |
 | `src/chan_sync_need.c` | wake probe and scratch helpers |
-| `src/chan_sync_select.c` | public selectors |
+| `../chan_sync_base/src/chan_sync_select.c` | public selectors |
 | `tests/chan_sync_bench.h`, `tests/chan_sync_bench.c` | `evtest_kit` bench |
 | `tests/chan_sync_*_test.c` | flow, outcome, restart, refresh, re-arm, selector, carousel, quota, and entry tests |
 | `tests/chan_sync_refresh_test.c` | refresh request, capture, re-arm, loop bound, 10-minute floor, restart, replay |
+| `tests/chan_sync_look_token_test.c` | the token that a look at a live post needs |
 | `tests/chan_sync_token_test.c` | first token, its end, restart, refused key, side that is down, one refresh at a time |
 | `tests/chan_sync_late_test.c` | missed limit, gap, and own refusals in the failure streak |
 | `tests/chan_sync_room_test.c` | reserved places, room signal, repeated entries |

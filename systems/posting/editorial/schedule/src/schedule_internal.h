@@ -6,6 +6,8 @@
 #include <stdint.h>
 
 #include "lib/rt/evcontract/evcontract.h"
+#include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 
 typedef struct schedule_slot_scan {
@@ -30,8 +32,15 @@ bool schedule_insert_fired(schedule_state *state, const uint8_t pub_id[EDITORIAL
 
 bool schedule_entry_waiting(const schedule_entry *entry);
 void schedule_fill_missed(const schedule_entry *entry, schedule_missed_item *item);
-const schedule_entry *schedule_find_refused_late(const schedule_state *state, const editorial_pub_failed *event,
-                                                 int64_t now_utc);
+const schedule_entry *schedule_find_refused_late(const schedule_state *state, const posts_state *posts,
+                                                 const editorial_pub_failed *event, int64_t now_utc);
+typedef struct schedule_others {
+    const publications_book *publications;
+    const posts_state *posts;
+} schedule_others;
+
+void schedule_collect_begun(const schedule_state *state, const schedule_others *others, int64_t now_utc,
+                            schedule_tick_result *result);
 void schedule_scan_state(const schedule_state *state, int64_t now_utc, bool has_now, schedule_slot_scan *scan);
 void schedule_build_wake(const schedule_slot_scan *scan, int64_t now_utc, bool has_now, schedule_wake *wake);
 void schedule_mark_replaces(const schedule_wake *previous, schedule_wake *next);
@@ -55,6 +64,8 @@ void schedule_state_on_clock_tick(void *state, const ev_head *head, const clock_
 void schedule_state_on_clock_wake(void *state, const ev_head *head, const clock_wake *event);
 
 const schedule_state *schedule_read_schedule(const ev_view *view);
+const publications_book *schedule_read_publications(const ev_view *view);
+const posts_state *schedule_read_posts(const ev_view *view);
 bool schedule_emit_post_scheduled(ev_out *out, const editorial_post_scheduled *event);
 bool schedule_emit_rejected(ev_out *out, const editorial_rejected *event);
 bool schedule_emit_pub_due(ev_out *out, const editorial_pub_due *event);

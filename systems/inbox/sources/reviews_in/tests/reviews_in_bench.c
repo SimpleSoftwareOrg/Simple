@@ -54,7 +54,7 @@ static const unsigned char *reviews_in_bench_blob_lookup(void *context, const un
     return NULL;
 }
 
-bool reviews_in_bench_open(void) {
+bool reviews_in_bench_open_bare(void) {
     evtest_config config = {.system_name = "inbox", .subsystem = &subsystem, .module = "sources.reviews_in",
                             .area = area_room, .area_bytes = sizeof area_room,
                             .scratch = scratch_room, .scratch_bytes = sizeof scratch_room,
@@ -66,6 +66,10 @@ bool reviews_in_bench_open(void) {
     memset(&module_state, 0, sizeof module_state);
     reviews_in_bench_clear_blobs();
     return evtest_kit_open(&kit_store, &config, &extra, NULL) == EVTEST_OK;
+}
+
+bool reviews_in_bench_open(void) {
+    return reviews_in_bench_open_bare() && reviews_in_bench_set_target("100001", "200002");
 }
 
 const reviews_in_poll *reviews_in_bench_poll(void) { return &module_state.poll; }
@@ -116,6 +120,13 @@ bool reviews_in_bench_set_target(const char *account, const char *location) {
     target.account_bytes = account_u8;
     target.location_bytes = location_u8;
     evtest_event wrapped = {.kind = SOURCES_REVIEWS_TARGET, .len = sizeof target, .payload = &target,
+                            .time_us = (int64_t)BENCH_BASE_TIME_S * 1000000, .stored = true};
+    return evtest_kit_fold(&kit_store, &wrapped) == EVTEST_OK;
+}
+
+bool reviews_in_bench_enable(uint8_t enabled) {
+    sources_source_enabled_set event = {.channel = SOURCES_CHANNEL_REVIEWS, .enabled = enabled};
+    evtest_event wrapped = {.kind = SOURCES_SOURCE_ENABLED_SET, .len = sizeof event, .payload = &event,
                             .time_us = (int64_t)BENCH_BASE_TIME_S * 1000000, .stored = true};
     return evtest_kit_fold(&kit_store, &wrapped) == EVTEST_OK;
 }

@@ -140,6 +140,19 @@ static void t_changed_live_post_emits_attention_reason_changed(ctest_t *test) {
     CHECK(test, !drafting_bench_read_draft(EDITORIAL_EDIT_WANTED, 0, &edit_view));
 }
 
+static void t_changed_withdrawn_post_that_is_online_asks_nobody(ctest_t *test) {
+    calendar_event_set event = drafting_audit_change_event(1);
+    drafting_bench_content content = {.description_en = "Changed live body"};
+    uint8_t post_id[16];
+    drafting_audit_change_seed_draft(test, &event, post_id);
+    drafting_audit_change_seed_live(test, post_id, 77, 1);
+    drafting_audit_change_fold_withdrawn(test, post_id, 1);
+    drafting_bench_forget();
+    CHECK_EQ_I64(test, drafting_bench_put_content(event.event_id, &content), EVTEST_OK);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_PUB_ATTENTION_NEEDED), 0);
+    CHECK_EQ_U64(test, drafting_live_changed_count(drafting_bench_state(), drafting_bench_places()), 0);
+}
+
 static void t_changed_stale_post_gets_edit_wanted(ctest_t *test) {
     calendar_event_set event = drafting_audit_change_event(2);
     drafting_bench_content content = {.description_en = "Changed stale body"};
@@ -262,6 +275,7 @@ static void t_same_remove_twice_after_folding_emits_once(ctest_t *test) {
 CTEST_SUITE("drafting_audit_change",
             {"changed_live_post_emits_attention_reason_changed",
              t_changed_live_post_emits_attention_reason_changed},
+            {"changed_withdrawn_post_that_is_online_asks_nobody", t_changed_withdrawn_post_that_is_online_asks_nobody},
             {"changed_stale_post_gets_edit_wanted", t_changed_stale_post_gets_edit_wanted},
             {"changed_rejected_post_gets_edit_wanted", t_changed_rejected_post_gets_edit_wanted},
             {"changed_scheduled_post_gets_stale_wanted", t_changed_scheduled_post_gets_stale_wanted},

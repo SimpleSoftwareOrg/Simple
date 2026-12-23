@@ -225,7 +225,69 @@ static void t_a_live_post_is_left_alone(ctest_t *test) {
     CHECK_EQ_U64(test, mark_why(), POSTING_APPROVAL_OK);
 }
 
+static void mark_go_live(ctest_t *test) {
+    editorial_pub_due due = {.pub_id = {5}, .post_id = {9}, .revision = 1, .channel = MARK_CHANNEL, .mode = 1};
+    editorial_pub_live live = {.pub_id = {5}, .remote_id_bytes = 2};
+    mark_open(test, true, 1);
+    set_rule_place(0);
+    CHECK(test, posting_content_kit_approve(&mark_state, mark_post));
+    mark_fold(EDITORIAL_PUB_DUE, &due, sizeof due);
+    mark_text(EDITORIAL_PUB_LIVE, &live, sizeof live, "42");
+}
+
+static void mark_moves_are(ctest_t *test, uint8_t pub, uint8_t place_moved, uint8_t message_moved) {
+    static posting_content_view view;
+    const uint8_t pub_id[EDITORIAL_ID_BYTES] = {pub};
+    CHECK(test, posting_content_lookup(&mark_state, pub_id, &view));
+    CHECK_EQ_U64(test, view.place_moved, place_moved);
+    CHECK_EQ_U64(test, view.message_moved, message_moved);
+}
+
+static void t_the_view_says_that_the_message_has_moved(ctest_t *test) {
+    mark_go_live(test);
+    CHECK_EQ_U64(test, mark_state.pubs[0].remote_id_bytes, 2);
+    mark_moves_are(test, 5, 0, 0);
+    set_rule_place(1);
+    mark_moves_are(test, 5, 1, 1);
+    set_rule_place(0);
+    mark_moves_are(test, 5, 0, 0);
+    set_rule_place(1);
+    CHECK(test, posting_content_kit_approve(&mark_state, mark_post));
+    mark_moves_are(test, 5, 0, 1);
+    set_rule_place(0);
+    mark_moves_are(test, 5, 1, 1);
+}
+
+static void t_an_edit_asks_for_the_place_of_the_message_it_changes(ctest_t *test) {
+    editorial_pub_due edit = {.pub_id = {6}, .post_id = {9}, .revision = 1, .channel = MARK_CHANNEL, .mode = 1};
+    mark_go_live(test);
+    mark_fold(EDITORIAL_PUB_DUE, &edit, sizeof edit);
+    mark_moves_are(test, 6, 0, 0);
+    set_rule_place(1);
+    CHECK(test, posting_content_kit_approve(&mark_state, mark_post));
+    mark_moves_are(test, 6, 0, 1);
+    memset(&mark_state.pubs[0].remote_id_bytes, 0, sizeof mark_state.pubs[0].remote_id_bytes);
+    set_rule_place(1);
+    mark_moves_are(test, 6, 0, 1);
+}
+
+static void t_an_older_text_keeps_the_place_of_its_rule(ctest_t *test) {
+    static posting_content_view view;
+    const uint8_t pub_id[EDITORIAL_ID_BYTES] = {5};
+    mark_go_live(test);
+    mark_state.posts[0].revision = 2;
+    CHECK(test, posting_content_lookup(&mark_state, pub_id, &view));
+    CHECK(test, core_str_eq(posting_content_find_route_id(&view, EDITORIAL_ROUTE_ID_CHAT), core_str_from_cstr("-1000000003")));
+    CHECK_EQ_U64(test, view.message_moved, 0);
+    mark_state.posts[0].used = 0;
+    CHECK(test, posting_content_lookup(&mark_state, pub_id, &view));
+    CHECK_EQ_U64(test, view.message_moved, 1);
+}
+
 CTEST_SUITE("posting_content_marks",
+            {"the_view_says_that_the_message_has_moved", t_the_view_says_that_the_message_has_moved},
+            {"an_edit_asks_for_the_place_of_the_message_it_changes", t_an_edit_asks_for_the_place_of_the_message_it_changes},
+            {"an_older_text_keeps_the_place_of_its_rule", t_an_older_text_keeps_the_place_of_its_rule},
             {"every_change_stops_the_approved_post", t_every_change_stops_the_approved_post},
             {"the_picture_marks_ask_only_posts_they_concern", t_the_picture_marks_ask_only_posts_they_concern},
             {"a_written_post_needs_no_rule", t_a_written_post_needs_no_rule},

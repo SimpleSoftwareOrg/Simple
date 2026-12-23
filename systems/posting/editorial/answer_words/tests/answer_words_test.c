@@ -80,7 +80,8 @@ static void t_answer_words_of_a_single_answer(ctest_t *test) {
     CHECK_EQ_STR(test, words_room, "Cleared stop site_id=3 reason=2\n");
     buf = words_open();
     answer_words_edited(&buf, &answer, (ev_bytes){0});
-    CHECK_EQ_STR(test, words_room, "Edited post 05000000000000000000000000000000 revision=3\n");
+    CHECK_EQ_STR(test, words_room, "Edited post 05000000000000000000000000000000 revision=3\n"
+                                   "Nothing goes out before it is approved: call show, then approve.\n");
 }
 
 static void t_answer_words_of_a_shown_post(ctest_t *test) {
@@ -108,13 +109,48 @@ static void t_answer_words_why_there_is_no_draft(ctest_t *test) {
 }
 
 static void t_answer_words_say_why_a_text_was_kept(ctest_t *test) {
+    const answer_words_choice choice = {.places = 0};
     posting_view_buf buf = words_open();
-    answer_words_kept(&buf, EDITORIAL_STALE_RULE_CHANGED);
-    CHECK(test, strstr(words_room, "a person edited this text. Since then the form of the channel or the time zone changed.") != NULL);
+    answer_words_kept(&buf);
+    answer_words_cause(&buf, EDITORIAL_STALE_RULE_CHANGED);
+    CHECK_EQ_STR(test, words_room, "kept: a person wrote this text, so it was not replaced. Changed since: the channel's form or the time zone");
     buf = words_open();
-    answer_words_kept(&buf, EDITORIAL_STALE_EVENT_CHANGED);
-    CHECK(test, strstr(words_room, "Since then the event, a picture or a setting changed.") != NULL);
-    CHECK(test, strstr(words_room, "To take the new text, call edit with new_text.") != NULL);
+    answer_words_cause(&buf, EDITORIAL_STALE_EVENT_CHANGED);
+    CHECK_EQ_STR(test, words_room, "the event, a picture or a setting");
+    buf = words_open();
+    answer_words_cause(&buf, EDITORIAL_STALE_PERSON_EDITS);
+    CHECK_EQ_STR(test, words_room, "a person writes a new text");
+    buf = words_open();
+    answer_words_choose(&buf, &choice);
+    CHECK_EQ_STR(test, words_room, "choose: ask the person for one text, call edit with it, then approve. new_text is written by Simple;"
+                                   " text is theirs, unchanged.\n");
+}
+
+static void t_answer_words_offer_the_new_time_first(ctest_t *test) {
+    const answer_words_choice one = {.places = 1u, .is_moved = 1u};
+    const answer_words_choice none = {.is_moved = 1u, .is_new_day = 1u};
+    posting_view_buf buf = words_open();
+    answer_words_choose(&buf, &one);
+    CHECK(test, strstr(words_room, "then approve. edited_text_new_time is their text with the new time (changed in 1 place); new_text is") != NULL);
+    CHECK(test, strstr(words_room, "check: ") == NULL);
+    buf = words_open();
+    answer_words_choose(&buf, &none);
+    CHECK(test, strstr(words_room, "check: the edited text does not name the old start in numbers.\n") != NULL);
+    CHECK(test, strstr(words_room, "check: the day changed; look for weekdays") != NULL);
+    buf = words_open();
+    answer_words_new_time(&buf, core_str_from_cstr("At 22:00"), 10u);
+    CHECK_EQ_STR(test, words_room, "edited_text_new_time (without the \"| \" before each line):\n| At 22:00\n");
+}
+
+static void t_answer_words_name_the_changed_facts(ctest_t *test) {
+    posting_view_buf buf = words_open();
+    answer_words_facts(&buf, 0u, true);
+    CHECK_EQ_U64(test, buf.used, 0u);
+    answer_words_facts(&buf, DRAFT_EVENT_CHANGED_NAME | DRAFT_EVENT_CHANGED_PRICES, false);
+    CHECK_EQ_STR(test, words_room, "; the title; the tickets");
+    buf = words_open();
+    answer_words_facts(&buf, UINT8_MAX, true);
+    CHECK_EQ_STR(test, words_room, "the start or the end; the title; the page name; the texts; the tickets; the pictures");
 }
 
 static void t_answer_words_mark_every_line_of_a_new_text(ctest_t *test) {
@@ -151,6 +187,8 @@ CTEST_SUITE("answer_words",
             {"of_a_shown_post", t_answer_words_of_a_shown_post},
             {"why_there_is_no_draft", t_answer_words_why_there_is_no_draft},
             {"say_why_a_text_was_kept", t_answer_words_say_why_a_text_was_kept},
+            {"offer_the_new_time_first", t_answer_words_offer_the_new_time_first},
+            {"name_the_changed_facts", t_answer_words_name_the_changed_facts},
             {"mark_every_line_of_a_new_text", t_answer_words_mark_every_line_of_a_new_text},
             {"leave_room_for_the_text_of_the_person", t_answer_words_leave_room_for_the_text_of_the_person},
             {"count_the_later_drafts", t_answer_words_count_the_later_drafts})

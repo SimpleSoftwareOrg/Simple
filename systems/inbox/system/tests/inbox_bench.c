@@ -192,7 +192,9 @@ bool inbox_bench_set_tg_settings(inbox_bench *bench, uint32_t period_s, uint16_t
 bool inbox_bench_set_reviews_settings(inbox_bench *bench, uint32_t period_s, uint16_t cold_start_days) {
     sources_reviews_settings settings = {.period_s = period_s, .cold_start_days = cold_start_days,
                                          .channel = SOURCES_CHANNEL_REVIEWS};
-    return inbox_bench_step(bench, SOURCES_REVIEWS_SETTINGS, &settings, sizeof settings) == EVSTEP_DONE;
+    sources_reviews_target target = {.account = "101", .location = "202", .account_bytes = 3U, .location_bytes = 3U};
+    if (inbox_bench_step(bench, SOURCES_REVIEWS_SETTINGS, &settings, sizeof settings) != EVSTEP_DONE) return false;
+    return inbox_bench_step(bench, SOURCES_REVIEWS_TARGET, &target, sizeof target) == EVSTEP_DONE;
 }
 
 bool inbox_bench_set_hook_settings(inbox_bench *bench, const inbox_bench_hook_cfg *cfg) {

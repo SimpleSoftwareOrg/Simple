@@ -322,6 +322,7 @@ static const ev_selector chan_watch_selectors[] = {
 
 static const ev_read chan_watch_reads[] = {
     {.selector = "channels.watch", .bytes = sizeof(chan_watch_book)},
+    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
 };
 
 const ev_module chan_watch_module = {
@@ -329,7 +330,7 @@ const ev_module chan_watch_module = {
     .handlers = chan_watch_handlers,
     .handler_count = sizeof chan_watch_handlers / sizeof chan_watch_handlers[0],
     .reads = chan_watch_reads,
-    .read_count = 1,
+    .read_count = 2,
     .selectors = chan_watch_selectors,
     .selector_count = 1,
     .slots = chan_watch_slots,
@@ -340,6 +341,10 @@ const ev_module chan_watch_module = {
 
 const chan_watch_book *chan_watch_read_book(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(chan_watch_book));
+}
+
+const posting_content_state *chan_watch_read_content(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(posting_content_state));
 }
 
 bool chan_watch_emit_started(ev_out *out, const channels_watch_started *event) {

@@ -25,18 +25,29 @@ static void put_place(posting_view_buf *buf, const posting_content_approval *fou
     posting_view_buf_plain(buf, found->subject.lang, sizeof found->subject.lang);
 }
 
+static const char *no_new_place(const posting_content_approval *found) {
+    if (found->without_number != 0) return "is not decided yet, settle the post that is online first";
+    if (found->is_live != 0) return "is online already";
+    if (found->edits_live != 0) return "changes the post that is live";
+    if (found->route_why == POSTING_APPROVAL_NO_ROUTE) return "goes nowhere, no rule sends this event to this channel";
+    return NULL;
+}
+
 void approval_words_goes_to(posting_view_buf *buf, const posting_content_approval *found) {
-    if (found->edits_live != 0) {
-        posting_view_buf_cstr(buf, "changes the post that is live");
-        return;
-    }
-    if (found->route_why == POSTING_APPROVAL_NO_ROUTE) {
-        posting_view_buf_cstr(buf, "goes nowhere, no rule sends this event to this channel");
+    const char *said = no_new_place(found);
+    if (said != NULL) {
+        posting_view_buf_cstr(buf, said);
         return;
     }
     posting_view_buf_cstr(buf, "goes to ");
     put_place(buf, found);
     posting_view_buf_cstr(buf, found->route.is_story != 0 ? ", as a story" : ", as a feed post");
+}
+
+void approval_words_by_hand(posting_view_buf *buf, core_str_t number) {
+    posting_view_buf_cstr(buf, "; Simple has changed nothing: the number of the message online was typed by hand. ");
+    posting_view_put_look_first(buf, number, POSTING_LINES_LOOK_SENTENCE);
+    posting_view_buf_cstr(buf, "change it there by hand and call resolve as `alerts` says");
 }
 
 void approval_words_approved_for(posting_view_buf *buf, const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

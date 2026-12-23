@@ -1,6 +1,6 @@
 # Google Business Profile channel (`systems/posting/channels/gbp`)
 
-Pure request codec (`gbp_request`), pure answer parser (`gbp_parse`), shared helpers (`gbp_common`),
+Pure request codec (`gbp_request`), pure answer parser (`gbp_parse`), shared helpers (`../gbp_common`),
 and event module glue (`gbp`) for Google Business Profile local event posts (`service` 3, slot 3).
 Targets live in one depth-4 package because `tools/evborders.py` requires `systems/<system>/<subsystem>/<module>/`.
 
@@ -49,23 +49,32 @@ Capture rules: `TAKEN access_token` and `PLAIN_NUMBER expires_in` (max 86,400, p
 - `SEND` and `EDIT` of an event whose end is not after the step's time: `CONTENT_MISSING`.
 - The approval covers the button's address: after a change of the kind 8 id or the slug the post needs a new approval.
 - `SEND` needs `posting_content_view.approved`, `EDIT` needs `approved_edit`.
+- `EDIT` and `DELETE` are refused with `BAD_ROUTE` when `posting_content_view.message_moved` is set: the message stands at another place
+  than the route names.
 - Schedule: requires `has_event_time != 0` and `has_offsets != 0`, `0 < utc < 7258032000`, offset `-43200..50400`, `end_utc > start_utc`.
 - `EDIT` and `DELETE` read `arg.ref` first and fall back to `posting.content.remote_id`. `arg.ref` holds 31 bytes; when it is
   the cut beginning of the stored id, the whole stored id is used. `CHECK` by name does the same.
 - Pre-call refusals emit `OUTCALL_OUTCOME_REFUSED`, `exchanged = 0`, `http_status = 0`, `CHANNELS_DONE_FLAG_NOT_SENT`, and a
   shared `CHANNELS_REFUSE_*` code: `UNSUPPORTED_OP` (1), `CONTENT_MISSING` (2), `OVER_LIMIT` (3), or `BAD_ROUTE` (4).
 
+## Picture formats
+
+JPEG and PNG, 10 KB to 5 MB, at least 250 x 250 (support.google.com/business/answer/6103862, read 2026-12-23, no date on the page). The
+API's own page for posts names no format.
+Another picture is named before the approval (`show`, `waiting`, `approve`), not by the service after it. `shared/posting_picture_form`
+holds the same formats, compared at build time. An address changed by the channel's picture prefix (`image_form`) is not judged.
+
 ## Answers (`gbp_parse`)
 
 | Condition | `outcome` | `exchanged` / flags | Detail in `gbp_parsed` |
 |---|---|---|---|
-| `SEND`/`EDIT` 200/201, `LIVE` | `OK` (0) | `1` / `EXCHANGED` | full `name`, `searchUrl`, `GBP_POST_LIVE` |
-| `SEND`/`EDIT` 200/201, `PROCESSING` | `OK` (0) | `1` / `EXCHANGED` | `check_later = 1`, `GBP_POST_PROCESSING` |
+| `SEND`/`EDIT` 200/201, `LIVE` or `RECURRING` | `OK` (0) | `1` / `EXCHANGED` | full `name`, `searchUrl`, `GBP_POST_LIVE` |
+| `SEND`/`EDIT` 200/201, `PROCESSING` or `SCHEDULED` | `OK` (0) | `1` / `EXCHANGED` | `check_later = 1`, `GBP_POST_PROCESSING` |
 | `SEND`/`EDIT` 200/201, `REJECTED` | `REFUSED` (1) | `1` / `EXCHANGED` | `remote_id` kept, `GBP_POST_REJECTED` |
 | `DELETE` 200, `{}` | `OK` (0) | `1` / `EXCHANGED` | empty object only |
-| `CHECK` by name 200, a post with a name and a state | `OK` (0) | `1` / `EXCHANGED` | `check_verdict = PRESENT` (1) |
+| `CHECK` by name 200, a post with a name and a state | `OK` (0) | `1` / `EXCHANGED` | the verdict of its state, see below |
 | `CHECK` by name 404 | `OK` (0) | `1` / `EXCHANGED` | `check_verdict = ABSENT` (2) |
-| `CHECK` 200, matched | `OK` (0) | `1` / `EXCHANGED` | `check_verdict = PRESENT` (1) |
+| `CHECK` 200, matched | `OK` (0) | `1` / `EXCHANGED` | the verdict of its state, see below |
 | `CHECK` 200, clean no match | `OK` (0) | `1` / `EXCHANGED` | `check_verdict = ABSENT` (2) |
 | `CHECK` 200, more pages, a row that cannot be judged, or no `expect` | `OK` (0) | `1` / `EXCHANGED` | `check_verdict = UNSURE` (3) |
 | `TOKEN_REFRESH` 200, captured | `OK` (0) | `1` / `EXCHANGED | CAPTURED` | `expires_in_s` 1..86,400 |
@@ -100,6 +109,15 @@ of this holds:
 
 `expect` is filled from `"posting.content"` (a post that was approved) and `channels.sends`. When the title, the time of the event or the start of
 the send is not known, the verdict is `UNSURE`. It is also `UNSURE` when the list has a `nextPageToken` and ours was not found.
+The state of our post decides the verdict:
+
+| State | After a lost send | Post that is live for Simple |
+|---|---|---|
+| `LIVE`, `RECURRING` | `PRESENT` | `PRESENT` |
+| `PROCESSING`, `SCHEDULED` | `PRESENT`: Google has the post, its name is known | `UNSURE`: not online yet |
+| `REJECTED` | `REJECTED_AFTER`, with "Google has rejected this post" | `REJECTED_AFTER` |
+| any other | `UNSURE` | `UNSURE` |
+
 A row of ours without a name or a state gives `UNSURE`. Rows of other posts are read with patience: any state, a missing field or a wrong type in one of them never hides ours. When ours
 is not there and a row cannot be read, the whole answer is `BAD_ANSWER`, not `ABSENT`.
 
@@ -126,8 +144,8 @@ Host, path, verb, content type and form fields of `TOKEN_REFRESH`, the four `loc
 stand in Google's pages as built here. Different or open:
 
 - Google recommends a `DPoP` header on the token call. It is optional and not sent.
-- `state` may also be `SCHEDULED` or `RECURRING`. A `CHECK` accepts these and any unknown state. The answer to a `SEND` or `EDIT`
-  with such a state is still a bad answer, so the look follows.
+- `state` may also be `SCHEDULED` or `RECURRING`: they are read as `PROCESSING` and `LIVE`. The answer to a `SEND` or `EDIT`
+  with an unknown state is a bad answer, so the look follows.
 - `localPosts.create` has no request id. How soon a new post is listed and in which order the list comes is not said.
 - Google's pages do not name the HTTP status of `invalid_grant` and `invalid_client`; 400 and 401 are assumed.
 
@@ -150,8 +168,6 @@ stand in Google's pages as built here. Different or open:
 
 ## Tests and fuzz target
 
-- `gbp_common_test`: pinned limits, civil time and offset conversion, RFC 3339 parsing, UTF-8 count, post names and URLs.
-- `gbp_common_refusal_test`: null arguments, boundary values, unsafe characters and overlong names and URLs refused.
 - `gbp_request_build_test`: request wire shapes for send, edit, delete, check and token refresh.
 - `gbp_request_button_test`: the event button, the empty text, the edit mask, refused addresses and ended events.
 - `gbp_request_limit_test`: summary, title, media, schedule, language, service and operation refusals.
@@ -160,7 +176,7 @@ stand in Google's pages as built here. Different or open:
 - `gbp_request_refusal_test`: null arguments and bad inputs for checks and builders, refusal code mapping, module refusals.
 - `gbp_parse_post_test`: post answer shapes, states, remote id packing and delete answers.
 - `gbp_parse_check_test`: check list matching, absent, unsure and malformed list answers.
-- `gbp_parse_list_test`: every state, broken and long foreign rows, same title on another day or hour, posts of other
+- `gbp_parse_list_test`: the verdict of every state, before and after a post is live, a rejected post, broken and long foreign rows, same title on another day or hour, posts of other
   publications, more pages, unknown start, an event that moved or was renamed since the send and the look by name.
 - `gbp_request_named_test`: the look by name, the list without a name and an unsafe name.
 - `gbp_parse_error_test`: error statuses, messages, retry clamp and driver outcomes.

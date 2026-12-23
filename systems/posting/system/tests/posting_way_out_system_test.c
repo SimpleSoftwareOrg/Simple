@@ -72,10 +72,25 @@ static void way_person_does(ctest_t *test, char what) {
     else if (what == 'k') approval_kit_event(test, APPROVAL_KIT_START, WAY_CANCELLED);
 }
 
+static void way_is_online_without_a_number(ctest_t *test) {
+    char args[96];
+    char hex[2 * EDITORIAL_ID_BYTES + 1];
+    uint8_t pub_id[EDITORIAL_ID_BYTES] = {0};
+    CHECK(test, publications_key(approval_kit_post()->post_id, 1u, WAY_BOT, pub_id));
+    for (uint32_t index = 0; index < EDITORIAL_ID_BYTES; index++) (void)snprintf(hex + 2u * index, 3u, "%02x", (unsigned)pub_id[index]);
+    for (uint32_t round = 0; round < 3; round++) approval_kit_run_to_call(test);
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\",\"outcome\":\"online\"}", hex);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_RESOLVE, args));
+}
+
 static void way_reach(ctest_t *test, const char *story) {
     approval_kit_open(test, WAY_BOT, EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE);
     approval_kit_schedule(test, WAY_BOT, POSTING_BENCH_START_UTC + 50);
     for (const char *step = story + 1; *step != '\0'; step++) {
+        if (*step == 'u') {
+            way_is_online_without_a_number(test);
+            continue;
+        }
         if (!way_channel_does(test, *step)) way_person_does(test, *step);
     }
 }
@@ -209,6 +224,17 @@ static void t_way_out_when_a_new_text_follows_a_lost_deletion(ctest_t *test) {
     }
 }
 
+static void t_way_out_when_the_number_of_a_live_post_is_not_known(ctest_t *test) {
+    static const char *const STARTS[] = {"scxu", "scxum", "scxuw", "scxuwe", "scxmu"};
+    char story[WAY_STORY];
+    for (size_t start = 0; start < sizeof STARTS / sizeof STARTS[0]; start++) {
+        for (size_t tail = 0; tail < WAY_TAILS; tail++) {
+            (void)snprintf(story, sizeof story, "%s%s", STARTS[start], WAY_CHANGES[tail]);
+            way_judge(test, story);
+        }
+    }
+}
+
 static void t_way_out_when_a_refused_deletion_is_repeated(ctest_t *test) {
     static const char *const ANSWERS[] = {"", "c", "cd", "cf", "cx", "cfw", "cxw", "cfe", "cfew"};
     char story[WAY_STORY];
@@ -234,6 +260,7 @@ static void t_way_out_when_a_refused_change_is_corrected_by_hand(ctest_t *test) 
 }
 
 CTEST_SUITE("posting_way_out",
+            {"when_the_number_of_a_live_post_is_not_known", t_way_out_when_the_number_of_a_live_post_is_not_known},
             {"out_of_every_state_and_every_named_step_works", t_way_out_of_every_state_and_every_named_step_works},
             {"when_the_answer_comes_after_the_change", t_way_out_when_the_answer_comes_after_the_change},
             {"when_a_new_text_follows_a_lost_deletion", t_way_out_when_a_new_text_follows_a_lost_deletion},

@@ -12,17 +12,21 @@ static void posting_ask_emit_ok_reply(const posting_ask_run *run, const editoria
     posting_ask_emit_reply(run, &spec);
 }
 
+static void put_withdraw_words(const posting_ask_run *run, const posts_entry *withdrawn, posting_view_buf *words) {
+    const uint8_t *unclear = posting_ask_unclear_pub(run, withdrawn->post_id);
+    if (posting_ask_settle(run, withdrawn, words) == 0u) posting_ask_tell_left(run, withdrawn, words);
+    if (unclear != NULL) resolve_words_blocked(words, words->used > 0 ? " Look at the channel: " : "Look at the channel: ", unclear);
+}
+
 static void emit_note_and_reply(const posting_ask_run *run, const editorial_note_wanted *event,
                                 core_str_t note, const posts_entry *withdrawn) {
     unsigned char *tail = withdrawn != NULL ? posting_ask_emit_withdraw_wanted(run->out, event, event->note_bytes)
                                             : posting_ask_emit_reject_wanted(run->out, event, event->note_bytes);
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
-    const uint8_t *unclear = withdrawn != NULL ? posting_ask_unclear_pub(run, event->post_id) : NULL;
     if (tail == NULL) return;
     if (event->note_bytes > 0) memcpy(tail, note.ptr, event->note_bytes);
     ev_commit(run->out);
-    if (withdrawn != NULL) (void)posting_ask_settle(run, withdrawn, &words);
-    if (unclear != NULL) resolve_words_blocked(&words, words.used > 0 ? " Look at the channel: " : "Look at the channel: ", unclear);
+    if (withdrawn != NULL) put_withdraw_words(run, withdrawn, &words);
     posting_ask_emit_ok_reply(run, event, &words);
 }
 

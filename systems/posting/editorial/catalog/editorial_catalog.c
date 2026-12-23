@@ -34,6 +34,7 @@ static const ev_entry *const editorial_entries[] = {
     &editorial_route_form_set_entry,
     &editorial_image_form_set_entry,
     &editorial_post_images_set_entry,
+    &editorial_notices_set_entry, &editorial_notice_wanted_entry, &editorial_notices_told_entry,
 };
 
 static const ev_catalog *const editorial_libraries[] = {

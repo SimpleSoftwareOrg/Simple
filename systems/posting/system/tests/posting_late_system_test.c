@@ -8,7 +8,7 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
 
-enum { LATE_SYS_READER = 10, LATE_SYS_BURST = 100, LATE_SYS_FEED = 4, LATE_SYS_EVENTS = 40 };
+enum { LATE_SYS_READER = 10, LATE_SYS_BURST = 100, LATE_SYS_FEED = 4, LATE_SYS_EVENTS = 40, LATE_SYS_START_S = 100000 };
 
 static const char late_sys_ok[] =
     "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
@@ -17,6 +17,7 @@ static const char late_sys_forbidden[] = "{\"ok\":false,\"error_code\":403,\"des
 static posting_bench late_sys_bench;
 static unsigned char late_sys_buf[1024];
 static uint64_t late_sys_answered[8];
+static uint32_t late_sys_start_s;
 
 static void late_sys_channel(ctest_t *test, uint8_t channel, uint8_t service) {
     e2e_chan_spec chan = {.channel = channel, .mode = 1u, .outcome_class = 2u, .service = service, .flags = 3u};
@@ -29,6 +30,7 @@ static void late_sys_open(ctest_t *test) {
     ev_started started = {.starts = 1u};
     editorial_posting_editor_set reader = {.person = LATE_SYS_READER, .role = 1u};
     memset(late_sys_answered, 0, sizeof late_sys_answered);
+    late_sys_start_s = 0u;
     CHECK(test, e2e_open(&late_sys_bench));
     CHECK_EQ_I64(test, posting_bench_step(&late_sys_bench, EV_KIND_STARTED, &started, sizeof started), EVSTEP_DONE);
     late_sys_channel(test, 1u, 1u);
@@ -43,7 +45,7 @@ static void late_sys_switch(ctest_t *test, uint8_t channel, uint8_t enabled) {
 static void late_sys_due(ctest_t *test, uint32_t num, uint8_t channel) {
     char text[48];
     e2e_post_spec post = {.num = num, .channel = channel, .mode = 1u, .text = text,
-                          .event_num = 1u + (num - 1u) % LATE_SYS_EVENTS};
+                          .event_num = 1u + (num - 1u) % LATE_SYS_EVENTS, .event_after_s = late_sys_start_s};
     (void)snprintf(text, sizeof text, "An invented evening %u.", num);
     post.due_utc = POSTING_BENCH_START_UTC + (int64_t)late_sys_bench.tick_at_s + 50;
     CHECK_EQ_I64(test, e2e_schedule_to_due(&late_sys_bench, &post), EVSTEP_DONE);
@@ -151,6 +153,7 @@ static void late_sys_show(ctest_t *test, uint32_t num) {
 
 static void t_late_sys_a_burst_of_100_posts_loses_none(ctest_t *test) {
     late_sys_open(test);
+    late_sys_start_s = LATE_SYS_START_S;
     for (uint32_t num = 1; num <= LATE_SYS_BURST; num++) late_sys_due(test, num, 1u);
     CHECK_EQ_U64(test, chan_sync_waiting(posting_bench_sync(&late_sys_bench), 1u).total, 48u);
     CHECK_EQ_U64(test, late_sys_in_state(1u, LATE_SYS_BURST, 1u, EDITORIAL_PUB_DUE_STATE), LATE_SYS_BURST);
@@ -166,6 +169,7 @@ static void t_late_sys_a_burst_of_100_posts_loses_none(ctest_t *test) {
 
 static void t_late_sys_two_bursts_on_two_channels_lose_none(ctest_t *test) {
     late_sys_open(test);
+    late_sys_start_s = LATE_SYS_START_S;
     late_sys_channel(test, 2u, LATE_SYS_FEED);
     for (uint32_t num = 1; num <= 40u; num++) {
         late_sys_due(test, num, 1u);

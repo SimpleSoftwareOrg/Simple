@@ -4,8 +4,8 @@
 #include "systems/posting/editorial/form_setup/tests/form_setup_bench.h"
 
 static const char PREFIX_REFUSAL[] =
-    "Refused: prefix must be up to 160 visible ASCII bytes without ? # or .., ending in / and not starting with /; "
-    "an empty text clears it.\n";
+    "Refused: prefix must be up to 160 visible ASCII bytes without ? # or .., ending in / and not starting with /, or a folder"
+    " with * for the picture's path and .jpg or .jpeg after it, such as jpeg/*.jpeg; an empty text clears it.\n";
 
 static bool form_image_sent(uint8_t channel, const char *prefix) {
     ev_head head;
@@ -41,6 +41,29 @@ static void t_an_owner_sets_and_clears_a_prefix(ctest_t *test) {
     CHECK_EQ_I64(test, form_setup_bench_submit("{\"kind\":\"image_form\",\"channel\":1,\"prefix\":\"\"}"), EVTEST_OK);
     CHECK(test, form_image_sent(1u, ""));
     CHECK_EQ_STR(test, form_setup_bench_reply(), "Calendar pictures of channel 1 go out as stored.\n");
+}
+
+static void t_a_star_stands_for_the_path_of_the_picture(ctest_t *test) {
+    CHECK(test, form_setup_bench_open());
+    CHECK_EQ_I64(test, form_setup_bench_submit("{\"kind\":\"image_form\",\"channel\":2,\"prefix\":\"jpeg/*.jpeg\"}"), EVTEST_OK);
+    CHECK(test, form_image_sent(2u, "jpeg/*.jpeg"));
+    CHECK_EQ_STR(test, form_setup_bench_reply(),
+                 "Calendar pictures of channel 2 go out as jpeg/*.jpeg, where * is the picture's path, except finished JPEGs.\n");
+}
+
+static void t_every_other_star_is_refused(ctest_t *test) {
+    static const char *const cases[] = {
+        "{\"kind\":\"image_form\",\"channel\":2,\"prefix\":\"a*b/\"}",
+        "{\"kind\":\"image_form\",\"channel\":2,\"prefix\":\"*.jpeg\"}",
+        "{\"kind\":\"image_form\",\"channel\":2,\"prefix\":\"jpeg/*\"}",
+        "{\"kind\":\"image_form\",\"channel\":2,\"prefix\":\"jpeg/*/\"}",
+        "{\"kind\":\"image_form\",\"channel\":2,\"prefix\":\"jpeg/*.webp\"}",
+        "{\"kind\":\"image_form\",\"channel\":2,\"prefix\":\"jpeg/**.jpeg\"}",
+    };
+    CHECK(test, form_setup_bench_open());
+    for (size_t index = 0u; index < sizeof cases / sizeof cases[0]; index++) {
+        form_image_refused(test, cases[index], PREFIX_REFUSAL);
+    }
 }
 
 static void form_image_long(char *args, size_t prefix_bytes) {
@@ -99,6 +122,8 @@ static void t_only_an_owner_sets_a_prefix(ctest_t *test) {
 
 CTEST_SUITE("form_setup_image",
             {"an_owner_sets_and_clears_a_prefix", t_an_owner_sets_and_clears_a_prefix},
+            {"a_star_stands_for_the_path_of_the_picture", t_a_star_stands_for_the_path_of_the_picture},
+            {"every_other_star_is_refused", t_every_other_star_is_refused},
             {"the_prefix_holds_160_bytes_and_not_161", t_the_prefix_holds_160_bytes_and_not_161},
             {"a_prefix_that_cannot_stand_in_a_path_is_refused", t_a_prefix_that_cannot_stand_in_a_path_is_refused},
             {"the_channel_and_the_names_are_checked", t_the_channel_and_the_names_are_checked},

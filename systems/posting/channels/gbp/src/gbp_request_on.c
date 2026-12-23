@@ -101,10 +101,16 @@ static gbp_req_reason build_op_body(gbp_request_work *work, const outcall_go *ev
     return gbp_req_path_template(work, *remote_name, post_ref) ? GBP_REQ_OK : GBP_REQ_TOO_LARGE;
 }
 
+static gbp_req_reason check_place(const outcall_go *event, const posting_content_view *item) {
+    if (event->operation != CHANNELS_OP_EDIT && event->operation != CHANNELS_OP_DELETE) return GBP_REQ_OK;
+    return item == NULL || item->message_moved != 0 ? GBP_REQ_BAD_NAME : GBP_REQ_OK;
+}
+
 static gbp_req_reason build_templates(gbp_request_work *work, const outcall_go *event,
                                       const posting_content_view *item, int64_t now_us) {
     core_str_t remote_name = {NULL, 0}; gbp_req_reason reason = gbp_req_check_go(event);
     if (reason == GBP_REQ_OK) reason = gbp_req_check_ended(event, item, now_us);
+    if (reason == GBP_REQ_OK) reason = check_place(event, item);
     if (reason != GBP_REQ_OK) return reason; memset(work, 0, sizeof *work);
     work->operation = event->operation; save_route_ids(work, item);
     reason = build_op_body(work, event, item, &remote_name); if (reason != GBP_REQ_OK) return reason;

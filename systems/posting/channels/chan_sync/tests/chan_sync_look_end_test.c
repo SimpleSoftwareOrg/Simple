@@ -51,6 +51,7 @@ static uint32_t end_looks(ctest_t *test) {
     CHECK(test, bench_find_output(CHANNELS_ALERT, 0, &alert, sizeof alert));
     CHECK_EQ_U64(test, alert.reason, CHANNELS_ALERT_UNKNOWN_GAVE_UP);
     CHECK_EQ_U64(test, alert.stopped, 0);
+    CHECK_EQ_U64(test, alert.failure_count, looks);
     CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 0);
     return looks;
 }
@@ -90,6 +91,27 @@ static void t_look_end_a_long_wait_past_the_time_tells_at_once(ctest_t *test) {
     CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 1);
 }
 
+static void t_look_end_a_rejected_post_is_refused_and_not_sent_again(ctest_t *test) {
+    channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .check_verdict = CHANNELS_CHECK_REJECTED_AFTER};
+    channels_ended ended;
+    outcall_want want;
+    outcall_done done;
+    end_open(test, 21600, 0);
+    CHECK(test, bench_tick(0) && bench_tick(59));
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+    done = bench_make_done(want.call, 2, CHANNELS_OP_CHECK, OUTCALL_OUTCOME_OK);
+    done.http_status = 200;
+    done = bench_done_with_arg(&done, &arg);
+    CHECK(test, bench_answer(&done));
+    CHECK(test, bench_find_output(CHANNELS_ENDED, 0, &ended, sizeof ended));
+    CHECK_EQ_U64(test, ended.result, CHANNELS_RESULT_CONTENT_REFUSED);
+    CHECK_EQ_U64(test, ended.retryable, 0);
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 0);
+    CHECK(test, bench_tick(3600));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+}
+
 static void t_look_end_leaves_a_person_fifteen_minutes(ctest_t *test) {
     CHECK(test, chan_sync_look_fits(10960, 10000, 60));
     CHECK(test, !chan_sync_look_fits(10959, 10000, 60));
@@ -104,4 +126,5 @@ CTEST_SUITE("chan_sync_look_end",
             {"comes_early_before_the_missed_limit", t_look_end_comes_early_before_the_missed_limit},
             {"too_late_anyway_looks_to_the_end", t_look_end_too_late_anyway_looks_to_the_end},
             {"a_long_wait_past_the_time_tells_at_once", t_look_end_a_long_wait_past_the_time_tells_at_once},
+            {"a_rejected_post_is_refused_and_not_sent_again", t_look_end_a_rejected_post_is_refused_and_not_sent_again},
             {"leaves_a_person_fifteen_minutes", t_look_end_leaves_a_person_fifteen_minutes})

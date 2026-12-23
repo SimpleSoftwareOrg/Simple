@@ -64,13 +64,13 @@ static const run_screen_prop issue_row_props[] = {
     {"children", "[\"issue_text\",\"issue_start\",\"issue_end\"]"},
 };
 static const run_screen_prop issue_text_props[] = {
-    {"text", "{\"@call\":\"formatString\",\"args\":{\"value\":\"#${n} ${t}\"}}"},
+    {"text", "{\"@call\":\"formatString\",\"args\":{\"value\":\"#${id} ${t}\"}}"},
     {"weight", "1"},
 };
 static const run_screen_prop issue_start_props[] = {
     {"child", "\"issue_start_label\""},
-    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Start ${n}\"}}}"},
-    {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"issue\":{\"@path\":\"n\"},"
+    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Start ${id}\"}}}"},
+    {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"issue\":{\"@path\":\"id\"},"
                "\"minutes\":{\"@path\":\"/minutes\"},\"steps\":{\"@path\":\"/steps\"}}}}"},
 };
 static const run_screen_prop issue_start_label_props[] = {
@@ -93,7 +93,7 @@ static const run_screen_prop earlier_list_props[] = {
 };
 static const run_screen_prop earlier_row_props[] = {
     {"align", "\"center\""},
-    {"children", "[\"earlier_text\",\"earlier_publishes\",\"earlier_discards\",\"earlier_retries\",\"issue_end\"]"},
+    {"children", "[\"earlier_text\",\"earlier_publishes\",\"earlier_drops\",\"earlier_discards\",\"earlier_retries\",\"issue_end\"]"},
 };
 static const run_screen_prop earlier_text_props[] = {
     {"text", "{\"@path\":\"t\"}"},
@@ -104,19 +104,30 @@ static const run_screen_prop earlier_publishes_props[] = {
 };
 static const run_screen_prop earlier_publish_props[] = {
     {"child", "\"earlier_publish_label\""},
-    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Publish ${run}\"}}}"},
-    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"run\"}}}}"},
+    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Publish ${id}\"}}}"},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
 };
 static const run_screen_prop earlier_publish_label_props[] = {
     {"text", "\"Publish\xE2\x80\xA6\""},
+};
+static const run_screen_prop earlier_drops_props[] = {
+    {"children", "{\"path\":\"publish\",\"componentId\":\"earlier_drop\"}"},
+};
+static const run_screen_prop earlier_drop_props[] = {
+    {"child", "\"earlier_drop_label\""},
+    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Discard ${id}\"}}}"},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
+};
+static const run_screen_prop earlier_drop_label_props[] = {
+    {"text", "\"Discard\xE2\x80\xA6\""},
 };
 static const run_screen_prop earlier_discards_props[] = {
     {"children", "{\"path\":\"discard\",\"componentId\":\"earlier_discard\"}"},
 };
 static const run_screen_prop earlier_discard_props[] = {
     {"child", "\"earlier_discard_label\""},
-    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Discard ${run}\"}}}"},
-    {"action", "{\"event\":{\"name\":\"discard\",\"context\":{\"run\":{\"@path\":\"run\"}}}}"},
+    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Discard ${id}\"}}}"},
+    {"action", "{\"event\":{\"name\":\"discard\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
 };
 static const run_screen_prop earlier_discard_label_props[] = {
     {"text", "\"Discard\""},
@@ -126,8 +137,8 @@ static const run_screen_prop earlier_retries_props[] = {
 };
 static const run_screen_prop earlier_retry_props[] = {
     {"child", "\"earlier_retry_label\""},
-    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Retry ${run}\"}}}"},
-    {"action", "{\"event\":{\"name\":\"retry\",\"context\":{\"run\":{\"@path\":\"run\"}}}}"},
+    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Retry ${id}\"}}}"},
+    {"action", "{\"event\":{\"name\":\"retry\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
 };
 static const run_screen_prop earlier_retry_label_props[] = {
     {"text", "\"Retry\""},
@@ -214,6 +225,13 @@ static const run_screen_prop run_discard_props[] = {
 };
 static const run_screen_prop run_discard_label_props[] = {
     {"text", "\"Discard\""},
+};
+static const run_screen_prop run_drop_props[] = {
+    {"child", "\"run_drop_label\""},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
+};
+static const run_screen_prop run_drop_label_props[] = {
+    {"text", "\"Discard\xE2\x80\xA6\""},
 };
 static const run_screen_prop run_retry_props[] = {
     {"child", "\"run_retry_label\""},
@@ -312,6 +330,13 @@ static const run_screen_prop patch_close_props[] = {
 static const run_screen_prop patch_close_label_props[] = {
     {"text", "\"Close\""},
 };
+static const run_screen_prop patch_discard_props[] = {
+    {"child", "\"patch_discard_label\""},
+    {"action", "{\"event\":{\"name\":\"discard\",\"context\":{\"run\":{\"@path\":\"/patch/run\"}}}}"},
+};
+static const run_screen_prop patch_discard_label_props[] = {
+    {"text", "\"Discard for good\""},
+};
 static const run_screen_prop run_log_area_props[] = {
     {"children", "[\"run_log_frame\"]"},
     {"weight", "3"},
@@ -371,6 +396,9 @@ static const run_screen_part run_screen_parts[] = {
     {"earlier_publish", "Button", earlier_publish_props, sizeof earlier_publish_props / sizeof earlier_publish_props[0], RUN_SCREEN_FIXED},
     {"earlier_publish_label", "Text", earlier_publish_label_props,
      sizeof earlier_publish_label_props / sizeof earlier_publish_label_props[0], RUN_SCREEN_FIXED},
+    {"earlier_drops", "Row", earlier_drops_props, sizeof earlier_drops_props / sizeof earlier_drops_props[0], RUN_SCREEN_FIXED},
+    {"earlier_drop", "Button", earlier_drop_props, sizeof earlier_drop_props / sizeof earlier_drop_props[0], RUN_SCREEN_FIXED},
+    {"earlier_drop_label", "Text", earlier_drop_label_props, sizeof earlier_drop_label_props / sizeof earlier_drop_label_props[0], RUN_SCREEN_FIXED},
     {"earlier_discards", "Row", earlier_discards_props, sizeof earlier_discards_props / sizeof earlier_discards_props[0], RUN_SCREEN_FIXED},
     {"earlier_discard", "Button", earlier_discard_props, sizeof earlier_discard_props / sizeof earlier_discard_props[0], RUN_SCREEN_FIXED},
     {"earlier_discard_label", "Text", earlier_discard_label_props,
@@ -402,6 +430,8 @@ static const run_screen_part run_screen_parts[] = {
     {"run_publish_label", "Text", run_publish_label_props, sizeof run_publish_label_props / sizeof run_publish_label_props[0], RUN_SCREEN_FIXED},
     {"run_discard", "Button", run_discard_props, sizeof run_discard_props / sizeof run_discard_props[0], RUN_SCREEN_FIXED},
     {"run_discard_label", "Text", run_discard_label_props, sizeof run_discard_label_props / sizeof run_discard_label_props[0], RUN_SCREEN_FIXED},
+    {"run_drop", "Button", run_drop_props, sizeof run_drop_props / sizeof run_drop_props[0], RUN_SCREEN_FIXED},
+    {"run_drop_label", "Text", run_drop_label_props, sizeof run_drop_label_props / sizeof run_drop_label_props[0], RUN_SCREEN_FIXED},
     {"run_retry", "Button", run_retry_props, sizeof run_retry_props / sizeof run_retry_props[0], RUN_SCREEN_FIXED},
     {"run_retry_label", "Text", run_retry_label_props, sizeof run_retry_label_props / sizeof run_retry_label_props[0], RUN_SCREEN_FIXED},
     {"run_show", "Button", run_show_props, sizeof run_show_props / sizeof run_show_props[0], RUN_SCREEN_FIXED},
@@ -429,6 +459,9 @@ static const run_screen_part run_screen_parts[] = {
     {"patch_next_label", "Text", patch_next_label_props, sizeof patch_next_label_props / sizeof patch_next_label_props[0], RUN_SCREEN_FIXED},
     {"patch_close", "Button", patch_close_props, sizeof patch_close_props / sizeof patch_close_props[0], RUN_SCREEN_FIXED},
     {"patch_close_label", "Text", patch_close_label_props, sizeof patch_close_label_props / sizeof patch_close_label_props[0], RUN_SCREEN_FIXED},
+    {"patch_end", "Row", NULL, 0, RUN_SCREEN_LIVE_END},
+    {"patch_discard", "Button", patch_discard_props, sizeof patch_discard_props / sizeof patch_discard_props[0], RUN_SCREEN_FIXED},
+    {"patch_discard_label", "Text", patch_discard_label_props, sizeof patch_discard_label_props / sizeof patch_discard_label_props[0], RUN_SCREEN_FIXED},
     {"run_log_area", "Column", run_log_area_props, sizeof run_log_area_props / sizeof run_log_area_props[0], RUN_SCREEN_FIXED},
     {"run_log_frame", "Column", run_log_frame_props, sizeof run_log_frame_props / sizeof run_log_frame_props[0], RUN_SCREEN_FIXED},
     {"run_log_inner", "Column", run_log_inner_props, sizeof run_log_inner_props / sizeof run_log_inner_props[0], RUN_SCREEN_FIXED},

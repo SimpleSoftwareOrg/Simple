@@ -24,15 +24,6 @@ _Static_assert(CHANNELS_CALL_REF_MAX < CHAN_SYNC_CONTAINER_CAP, "container buffe
 extern const ev_module chan_sync_module;
 extern const clockwake_probe chan_sync_clock_probe;
 
-const chan_sync_channel *chan_sync_channel_of(const chan_sync_book *book, uint8_t channel);
-bool chan_sync_chan_usable(const chan_sync_channel *chan);
-bool chan_sync_refresh_due(const chan_sync_channel *chan);
-bool chan_sync_switch_is_on(const chan_sync_book *book, uint8_t channel);
-const chan_sync_item *chan_sync_in_flight(const chan_sync_book *book, uint8_t channel);
-bool chan_sync_last_success(const chan_sync_book *book, uint8_t channel, int64_t *time_utc);
-uint16_t chan_sync_last_success_remote(const chan_sync_book *book, uint8_t channel, const char **out_remote);
-bool chan_sync_last_failure(const chan_sync_book *book, uint8_t channel, chan_sync_failure *out);
-chan_sync_waiting_info chan_sync_waiting(const chan_sync_book *book, uint8_t channel);
 clockwake_need chan_sync_need(const chan_sync_book *book, int64_t time_us);
 clockwake_need chan_sync_need_view(const ev_view *view, int64_t time_us);
 

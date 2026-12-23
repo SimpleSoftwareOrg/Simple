@@ -2,7 +2,7 @@
 #define SYSTEMS_POSTING_CHANNELS_GBP_GBP_H
 
 #include "lib/rt/evdecl/evdecl.h"
-#include "systems/posting/channels/gbp/gbp_common.h"
+#include "systems/posting/channels/gbp_common/gbp_common.h"
 #include "systems/posting/channels/gbp/gbp_parse.h"
 #include "systems/posting/channels/gbp/gbp_request.h"
 

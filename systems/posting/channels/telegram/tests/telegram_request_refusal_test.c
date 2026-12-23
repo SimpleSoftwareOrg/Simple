@@ -294,6 +294,36 @@ static void t_telegram_refusal_message_id_text_structure_refusals(ctest_t *test)
     CHECK_EQ_U64(test, message_id, 42);
 }
 
+static void t_telegram_refusal_name_and_number_are_one_chat(ctest_t *test) {
+    core_str_t name = core_str_from_cstr("@example_one");
+    core_str_t chat = core_str_from_cstr("-1001");
+    uint64_t message_id = 0;
+    CHECK(test, telegram_request_message_id_text(core_str_from_cstr("-1001:42"), name, &message_id));
+    CHECK_EQ_U64(test, message_id, 42);
+    CHECK(test, telegram_request_message_id_text(core_str_from_cstr("@example_one:43"), chat, &message_id));
+    CHECK_EQ_U64(test, message_id, 43);
+    CHECK(test, telegram_request_message_id_text(core_str_from_cstr("@example_one:44"), name, &message_id));
+    CHECK(test, !telegram_request_message_id_text(core_str_from_cstr("@example_two:42"), name, &message_id));
+    CHECK(test, !telegram_request_message_id_text(core_str_from_cstr("@:42"), chat, &message_id));
+    CHECK(test, !telegram_request_message_id_text(core_str_from_cstr("-10x1:42"), name, &message_id));
+    CHECK(test, !telegram_request_message_id_text(core_str_from_cstr(":42"), name, &message_id));
+}
+
+static void t_telegram_refusal_moved_message_is_neither_edited_nor_deleted(ctest_t *test) {
+    static const uint16_t changes[] = {CHANNELS_OP_EDIT, CHANNELS_OP_DELETE};
+    outcall_go event;
+    telegram_refusal_default_content(&telegram_refusal_content);
+    for (size_t index = 0; index < sizeof changes / sizeof changes[0]; index++) {
+        event = tg_bench_make_go(changes[index], "-1009998887776:42");
+        telegram_refusal_content.message_moved = 0;
+        CHECK_EQ_U64(test, telegram_refusal_try(&telegram_refusal_content, &event), CHANNELS_REFUSE_NONE);
+        telegram_refusal_content.message_moved = 1;
+        telegram_refusal_expect(test, &telegram_refusal_content, &event, CHANNELS_REFUSE_BAD_ROUTE);
+    }
+    event = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    CHECK_EQ_U64(test, telegram_refusal_try(&telegram_refusal_content, &event), CHANNELS_REFUSE_NONE);
+}
+
 static void t_telegram_refusal_message_id_text_number_refusals(ctest_t *test) {
     core_str_t chat = core_str_from_cstr("-1001");
     uint64_t message_id = 99u;
@@ -352,6 +382,8 @@ CTEST_SUITE("telegram_request_refusal",
             {"chat_id_above_int64_refused", t_telegram_refusal_chat_id_above_int64_refused},
             {"photo_url_valid_refusals", t_telegram_refusal_photo_url_valid_refusals},
             {"message_id_text_structure_refusals", t_telegram_refusal_message_id_text_structure_refusals},
+            {"name_and_number_are_one_chat", t_telegram_refusal_name_and_number_are_one_chat},
+            {"moved_message_is_neither_edited_nor_deleted", t_telegram_refusal_moved_message_is_neither_edited_nor_deleted},
             {"message_id_text_number_refusals", t_telegram_refusal_message_id_text_number_refusals},
             {"message_id_of_refusals", t_telegram_refusal_message_id_of_refusals},
             {"count_utf16_refusals", t_telegram_refusal_count_utf16_refusals})

@@ -24,6 +24,7 @@ void posting_content_book_on_pfail(void *state, const ev_head *head, const edito
 void posting_content_book_on_punk(void *state, const ev_head *head, const editorial_pub_unknown *event);
 void posting_content_book_on_pwait(void *state, const ev_head *head, const editorial_pub_waits_person *event,
                                    ev_bytes tail);
+void posting_content_book_on_closed(void *state, const ev_head *head, const editorial_pub_follow_closed *event);
 void posting_content_book_on_follow(void *state, const ev_head *head, const editorial_pub_follow_op *event, ev_bytes tail);
 void posting_content_book_on_role(void *raw, const ev_head *head, const editorial_posting_editor_set *event);
 void posting_content_book_on_cset(void *state, const ev_head *head, const editorial_channel_set *event,
