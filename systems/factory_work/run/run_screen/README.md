@@ -168,11 +168,11 @@ under 6,144. It counts what is drawn: of a list's data only the texts of its row
 
 | Page | Counted | 1024x720 | 1600x900 | 2560x3200, everything in view |
 |---|---|---|---|---|
-| a run whose publish failed, 20 issues | 4,463 | 1,652 | 2,222 | 3,713 |
-| earlier runs, 12 issues | 4,814 | 2,067 | 3,012 | 3,887 |
-| a second run whose result is collected | 4,911 | 2,099 | 2,973 | 4,019 |
-| a second run at work | 4,897 | 2,078 | 2,952 | 3,998 |
-| a second run whose container is stuck, and a refused Start | 4,888 | 2,118 | 2,998 | 4,044 |
+| a run whose publish failed, 20 issues | 4,440 | 1,629 | 2,199 | 3,690 |
+| earlier runs, 12 issues | 4,791 | 2,044 | 2,994 | 3,864 |
+| a second run whose result is collected | 4,888 | 2,076 | 2,955 | 3,996 |
+| a second run at work | 4,874 | 2,055 | 2,934 | 3,975 |
+| a second run whose container is stuck, and a refused Start | 4,865 | 2,095 | 2,980 | 4,021 |
 | the patch page, of 2,048 | 1,187 | 912 | 912 | 931 |
 
 The count is never below the window: the smallest distance is 750 bytes on the overview and 256 on the patch page.
