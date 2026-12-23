@@ -1,0 +1,54 @@
+# apps/factory/out
+
+The one way out for an agent that runs on a login of its own (`FACTORY_ENGINE=agy`, #302). Its container has no network. `factory-out` runs
+HAProxy on the host and opens a Unix socket in a folder; the container gets that folder read-only, with a second HAProxy that carries port 443 of
+its loopback address to the socket. `hosts` in the same folder sends the listed names there.
+
+```sh
+apps/factory/out/factory-out --dir DIR --haproxy TREE [--requests PER_HOUR]   # stays in the foreground; its log is the list of requests
+apps/factory/out/tests/out_test.sh TREE                                       # in a container without network; ends with "out_test: ok"
+```
+
+`FACTORY_AGY_OUT_DIR` is `DIR/box`. `DIR/private` holds the certificate's key and is never mounted. `TREE` is an unpacked HAProxy (tried with
+3.2.25) with `usr/sbin/haproxy`, the libraries it needs and its loader in `lib`.
+
+## What passes
+
+`allowed.txt` is the whole list: method, name, path. A request passes when the greeting (SNI) and the inner `Host` are the same listed name, and
+method and path are on the list. It then goes to that name, with that `Host`, over a connection whose certificate must be for that name.
+Everything else gets 403 and is not sent on. The names alone would not do: the model's server also offers uploads, a web fetcher, remote commands and
+the recording of whole conversations, and other services share the certificate of the sign-in server.
+
+HAProxy ends the encryption, with a certificate of its own that only this container trusts; its authority's key is thrown away when it is made. The
+certificate is made again when it has under 30 days left or the names change. A container that is running then does not know the new one.
+
+- **Two lengths, two names, a length with a sign, a folded name, a space before the colon:** 400.
+- **A folded header line, bare line feeds:** HAProxy repairs them while it reads. The test holds that exactly one clean
+  request arrives, and that a request hidden behind the first one does not.
+- **A body in chunks:** 411. It states no length, and a large body is how a whole repository would leave. Whether agy's model calls state their
+  length is not known yet; if they do not, the first task ends with 411 in the log, and the choice is made again.
+- **A POST that states no length, HTTP/2 inside the connection:** 411 and 400. In HTTP/2 a body needs neither a length nor chunks.
+- **A stated length over 16 MiB:** 413.
+- **Another protocol asked for (`Upgrade`):** 400. A server that changes it unasked (101): 502. After a change HAProxy would read nothing more.
+- **More than PER_HOUR requests in an hour (1,000 if not said):** 429, in the log. It counts all runs together, which is enough while one run works at
+  a time. Before `FACTORY_RUNS_AT_ONCE=2` is used with this engine it must count per run, and each run needs
+  a socket of its own: one client can hold all 200 connections for a minute at a time.
+- **A connection that says nothing:** closed after 20 seconds. **A body that stops coming:** answered with 400 after 30
+  seconds, when the connection to the server ends too; the client's own connection is closed after 60. Measured, through both HAProxies.
+- **A server that is silent:** it may take 15 minutes for its answer. The test holds 60 seconds.
+- **A list that is empty or has a wrong line:** no start.
+- **The real server is away, or shows another name's certificate:** 503. **`factory-out` is not running:** the connection closes at once.
+
+`refused 403 own-check` in the log is our own question: the launcher asks it at the start of the factory, and `factory-agent` before every start of
+agy, to see that the way out answers. It is `GET https://oauth2.googleapis.com/own-check` and goes nowhere. More of them than starts are not ours: an
+agent can ask it too.
+
+The log line is verdict, status, method, name, path and bytes. A query, a header or a body is never in it. The agent chooses method, name and path,
+so they are printed only when they are on the list. Otherwise the line says `not listed` and a sum, which tells whether it was a name one already
+has in mind: `printf 'POST NAME PATH' | sha256sum | head -c 16`, in capitals. `refused unread` is a connection that ended before a request could
+be read, with the sum of its greeting (`-`: none) and the reason; `no-valid-request` is one that HAProxy could not read.
+
+## What it does not do
+
+It does not look into what is sent to a listed path. The agent holds a copy of its login and can use the listed methods itself. This is protection
+against accidents and simple attempts, not a wall against an agent that wants to tell the model's provider something.

@@ -1,0 +1,9 @@
+load("@gate//rules:c.bzl", "c_embed")
+
+c_embed(name = "out_program", src = "factory-out", symbol = "factory_out_program", max_bytes = 65536)
+
+c_embed(name = "out_allowed", src = "allowed.txt", symbol = "factory_out_allowed", max_bytes = 65536)
+
+c_embed(name = "out_test", src = "tests/out_test.sh", symbol = "factory_out_test_script", max_bytes = 65536)
+
+c_embed(name = "out_far_side", src = "tests/far_side.py", symbol = "factory_out_far_side", max_bytes = 65536)
