@@ -1,0 +1,108 @@
+#include "lib/view/screendoc/src/screendoc_internal.h"
+
+static const char *const setting_template[] = {"path", "componentId"};
+
+static void setting_choice(const screendoc_spot *spot, const screendoc_setting *setting, const json_value_t *given) {
+    screendoc_names choices = screendoc_names_text(setting->choices, setting->choice_count);
+    if (json_type(given) == JSON_STRING && screendoc_names_have(&choices, screendoc_text(given))) return;
+    screendoc_refuse(spot->judge, spot->where,
+                     &(screendoc_reason){.before = "is chosen by name in the screen, never taken from the data. Possible: ", .after = "", .names = choices});
+}
+
+static void setting_icon(const screendoc_spot *spot, const json_value_t *given) {
+    screendoc_names icons = screendoc_names_text(screendoc_icons, screendoc_icon_count);
+    if (json_type(given) != JSON_STRING) {
+        screendoc_say(spot->judge, spot->where,
+                      "is chosen by name in the screen, not from the data. For a mark that changes, make one short list for each mark.");
+        return;
+    }
+    if (screendoc_names_have(&icons, screendoc_text(given))) return;
+    screendoc_reason reason = {.before = "there is no icon ", .given = screendoc_text(given), .after = ".", .names = icons, .close = true};
+    screendoc_refuse(spot->judge, spot->where, &reason);
+}
+
+static bool setting_refused(const screendoc_spot *spot, core_str_t name, const char *why) {
+    screendoc_reason reason = {.before = "", .given = name, .after = why};
+    if (name.ptr == NULL) reason.given = core_str_from_cstr("");
+    screendoc_refuse(spot->judge, spot->where, &reason);
+    return false;
+}
+
+static bool setting_free(const screendoc_spot *spot, core_str_t name, uint32_t index) {
+    const screendoc *doc = spot->judge->doc;
+    if (name.ptr == NULL || index == doc->part_count) return setting_refused(spot, name, " is not a part of this screen.");
+    if (doc->parts[index].placed) return setting_refused(spot, name, " already stands somewhere else. A part has one place.");
+    if (spot->part->depth < SCREENDOC_DEPTH_MAX) return true;
+    screendoc_say(spot->judge, spot->where, "is nested deeper than 16 parts.");
+    return false;
+}
+
+static uint32_t setting_number_of(const screendoc *doc, const screendoc_part *part) {
+    return screendoc_part_named(doc, part->name) + 1;
+}
+
+void screendoc_place(const screendoc_spot *spot, const json_value_t *given, const screendoc_column *under) {
+    screendoc_judge *judge = spot->judge;
+    core_str_t name = screendoc_text(given);
+    uint32_t index = screendoc_part_named(judge->doc, name);
+    if (!setting_free(spot, name, index)) return;
+    screendoc_part *part = &judge->doc->parts[index];
+    part->placed = true;
+    part->depth = spot->part->depth + 1;
+    part->button = screendoc_is(spot->part->value, "Button") ? setting_number_of(judge->doc, spot->part) : spot->part->button;
+    part->table = under == NULL ? spot->part->table : under->table;
+    part->shape = under == NULL ? spot->part->shape : under->shape;
+    part->scope = under == NULL ? spot->part->scope : under->scope;
+    judge->doc->order[judge->placed] = index;
+    judge->placed++;
+}
+
+static void setting_from_data(const screendoc_spot *spot, const json_value_t *given) {
+    if (!screendoc_only(spot->judge, spot->where, given, screendoc_names_text(setting_template, 2))) return;
+    screendoc_column column = screendoc_column_named(spot, screendoc_text(screendoc_get(given, "path")));
+    if (!column.known) return;
+    if (!column.list) {
+        screendoc_say(spot->judge, spot->where, "needs the path of a list. This path is a single value.");
+        return;
+    }
+    screendoc_place(spot, screendoc_get(given, "componentId"), &column);
+}
+
+static void setting_children(const screendoc_spot *spot, const json_value_t *given) {
+    if (json_type(given) == JSON_OBJECT) {
+        setting_from_data(spot, given);
+        return;
+    }
+    if (json_type(given) != JSON_ARRAY || json_len(given) > SCREENDOC_LISTED_MAX) {
+        screendoc_say(spot->judge, spot->where, "is a list of at most 24 ids, or {\"path\":\"...\",\"componentId\":\"...\"}.");
+        return;
+    }
+    for (size_t index = 0; index < json_len(given); index++) screendoc_place(spot, json_at(given, index), NULL);
+}
+
+static void setting_number(const screendoc_spot *spot, const screendoc_setting *setting, const json_value_t *given) {
+    if (screendoc_within(given, setting->least, setting->most)) return;
+    screendoc_refuse_range(spot->judge, spot->where, setting->least, setting->most);
+}
+
+static void setting_child(const screendoc_spot *spot, const json_value_t *given) {
+    screendoc_place(spot, given, NULL);
+}
+
+void screendoc_setting_judge(const screendoc_spot *spot, const screendoc_setting *setting, const json_value_t *given) {
+    static void (*const judges[])(const screendoc_spot *, const json_value_t *) = {
+        [SCREENDOC_WORDS] = screendoc_words,
+        [SCREENDOC_PICTURE] = screendoc_picture,
+        [SCREENDOC_ICON] = setting_icon,
+        [SCREENDOC_CHILD] = setting_child,
+        [SCREENDOC_CHILDREN] = setting_children,
+        [SCREENDOC_PRESS] = screendoc_press_judge,
+    };
+    if (setting->kind == SCREENDOC_CHOICE) {
+        setting_choice(spot, setting, given);
+    } else if (setting->kind == SCREENDOC_NUMBER) {
+        setting_number(spot, setting, given);
+    } else {
+        judges[setting->kind](spot, given);
+    }
+}

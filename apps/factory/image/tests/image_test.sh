@@ -81,7 +81,7 @@ chmod 600 "$token"
 cp "$here/stub_agy.sh" "$work/agy"
 chmod 755 "$work/agy"
 login_state() { (cd "$work/login" && find . -printf '%P %m %s %T@\n' | sort && find . -type f -exec sha256sum {} + | sort); }
-mkdir -p "$work/way/haproxy" "$work/way_dead/haproxy" "$work/way_shut/haproxy" "$work/way_late/haproxy"
+mkdir -p "$work/way/haproxy" "$work/way_dead/haproxy" "$work/way_shut/haproxy" "$work/way_late/haproxy" "$work/way_full/haproxy"
 cat > "$work/way/haproxy/ld-linux-x86-64.so.2" << 'S'
 #!/usr/bin/python3 -I
 import os, socket, ssl, sys, time
@@ -98,19 +98,21 @@ while True:
         if not os.path.exists(way + "shut") and time.monotonic() >= opens:
             with proof.wrap_socket(caller, server_side=True) as line:
                 asked = line.recv(4096).startswith(b"GET /own-check ")
-                line.sendall(b"HTTP/1.1 %d Said\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" % (403 if asked else 404))
+                said = 429 if os.path.exists(way + "full") else 403
+                line.sendall(b"HTTP/1.1 %d Said\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" % (said if asked else 404))
     except OSError:
         pass
     caller.close()
 S
 cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_shut/haproxy/"
 cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_late/haproxy/"
-touch "$work/way_shut/shut" "$work/way_late/late"
+cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_full/haproxy/"
+touch "$work/way_shut/shut" "$work/way_late/late" "$work/way_full/full"
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=made-up -addext "subjectAltName=DNS:oauth2.googleapis.com" \
   -keyout "$work/made.key" -out "$work/made.crt" 2> /dev/null
 printf '127.0.0.1 localhost oauth2.googleapis.com\n' > "$work/hosts"
 printf '#!/bin/sh\nexit 1\n' > "$work/way_dead/haproxy/ld-linux-x86-64.so.2"
-for name in way way_dead way_shut way_late; do
+for name in way way_dead way_shut way_late way_full; do
   chmod 755 "$work/$name/haproxy/ld-linux-x86-64.so.2"
   touch "$work/$name/bridge.cfg"
   cp "$work/made.crt" "$work/$name/ca.crt"
@@ -157,6 +159,10 @@ check "its port opens but nobody answers behind it: no start" 69 \
 check "and agy did not run" "factory-agent: the way out does not answer" "$(cat "$work/out" "$work/err")"
 check "a way out that answers after 4 seconds is waited for" 7 \
   "$(status inside "${offline[@]}" --volume="$work/way_late:/run/factory/out:ro" "$tag" factory-agent agy gemini-test)"
+check "the hour's requests are used up: no start, with a code of its own" "75 none" \
+  "$(inside "${offline[@]}" --volume="$work/way_full:/run/factory/out:ro" "$tag" bash -c \
+    'code=0; factory-agent agy gemini-test > /tmp/said 2>&1 || code=$?; [ -e "$HOME/.gemini" ] || echo "$code none"; cat /tmp/said >&2' 2> "$work/err")"
+check "and it says so" "factory-agent: the runs before used up this hour's requests; try again in an hour" "$(cat "$work/err")"
 before="$(login_state)"
 check "the exit code is agy's" 7 "$(status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test)"
 check "the original login is unchanged" "$before" "$(login_state)"
@@ -167,6 +173,8 @@ check "JUI's tools are named where they are mounted" 7 "$(status inside "${with_
 check "69 from agy itself is not the 69 of a missing way out" 1 \
   "$(status inside "${with_login[@]}" --env=STUB_ENDS=69 "$tag" factory-agent agy gemini-test)"
 check "and the log keeps the true one" 1 "$(grep -c '^factory-agent: agy ended with 69;' "$work/err")"
+check "75 from agy itself is not the 75 of a full count" 1 \
+  "$(status inside "${with_login[@]}" --env=STUB_ENDS=75 "$tag" factory-agent agy gemini-test)"
 check "its neighbours pass as they are" "68 70" "$(status inside "${with_login[@]}" --env=STUB_ENDS=68 "$tag" factory-agent agy gemini-test) \
 $(status inside "${with_login[@]}" --env=STUB_ENDS=70 "$tag" factory-agent agy gemini-test)"
 status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test > /dev/null

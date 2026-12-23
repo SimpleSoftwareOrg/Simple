@@ -49,6 +49,24 @@ static void dpt_add_folder(const run_disk_size *event, const char *name, int64_t
     disk_book_take_size(&dpt_book, &head, &copy, tail);
 }
 
+static size_t dpt_member_len(const json_value_t *root, const char *key) {
+    return json_len(json_obj_get(root, core_str_from_cstr(key)));
+}
+
+static bool dpt_says(const json_value_t *root, const char *key) {
+    core_str_t said = {0};
+    return json_get_str(json_obj_get(root, core_str_from_cstr(key)), &said) && said.len > 0u;
+}
+
+static void dpt_check_parts(ctest_t *test, const disk_words_view *view, const json_value_t *root) {
+    disk_page_parts has = disk_page_has(view);
+    CHECK(test, has.watched == dpt_says(root, "garbage"));
+    CHECK(test, has.places == (dpt_member_len(root, "places") > 0u));
+    CHECK(test, has.note == dpt_says(root, "note"));
+    CHECK(test, has.folders == (dpt_member_len(root, "largest") > 0u && !has.note));
+    CHECK(test, has.garbage == (dpt_member_len(root, "rows") > 0u));
+}
+
 static const json_value_t *dpt_render_parse(ctest_t *test, const disk_words_view *view) {
     json_writer_t writer;
     const json_value_t *root = NULL;
@@ -59,6 +77,7 @@ static const json_value_t *dpt_render_parse(ctest_t *test, const disk_words_view
     CHECK(test, json_w_done(&writer));
     CHECK_EQ_I64(test, json_parse(&dpt_arena, core_buf_str(&dpt_json_buf), NULL, &root, &err_off), JSON_OK);
     CHECK(test, root != NULL);
+    dpt_check_parts(test, view, root);
     return root;
 }
 

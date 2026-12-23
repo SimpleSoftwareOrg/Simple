@@ -10,6 +10,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/disk_book/disk_book.h"
+#include "systems/factory_work/run/disk_words/disk_words.h"
 
 enum {
     RUN_DISK_LOOK_BYTES = 32,
@@ -54,5 +55,6 @@ extern const ev_module run_disk_module;
 extern const clockwake_probe run_disk_clock_probe;
 
 clockwake_need run_disk_need(const run_disk_state *state);
+disk_words_view run_disk_view(const run_disk_state *state, int64_t now_us);
 
 #endif

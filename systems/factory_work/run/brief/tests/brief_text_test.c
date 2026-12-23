@@ -129,6 +129,31 @@ static void t_a_plain_done_line_starts_a_list(ctest_t *test) {
     CHECK_EQ_U64(test, render(0u, &len), BRIEF_NO_DONE);
 }
 
+static void t_a_bold_done_line_starts_a_list(ctest_t *test) {
+    static const char *const bodies[] = {
+        "Why\n\n**Done when**\n- First.\n- [ ] Second.\n\n- Not an item.\n",
+        "Why\n\n**Done when:**\n\n- First.\n- Second.\n\n- Not an item.\n",
+        "Why\n\n**Done when**: \r\n- First.\r\n- Second.\r\n# Next\n- Not an item.\n"};
+    size_t len = 0;
+    for (size_t index = 0; index < sizeof bodies / sizeof bodies[0]; index++) {
+        card_of("t", "", bodies[index]);
+        CHECK_EQ_U64(test, render(0u, &len), BRIEF_OK);
+        CHECK(test, holds(len, "holds:\n\n- [ ] First.\n- [ ] Second.\n\n## The repository's rules"));
+    }
+}
+
+static void t_a_line_that_only_holds_the_words_is_no_list(ctest_t *test) {
+    static const char *const bodies[] = {
+        "**Done when.** It works.\n- One.\n", "**Done when** it works:\n- One.\n", "It is **Done when**\n- One.\n",
+        "**Done when\n- One.\n", "Done when\n- One.\n", "**Done when:**:\n- One.\n", "**done when**\n- One.\n",
+        "> **Done when**\n- One.\n", "- **Done when**\n- One.\n"};
+    size_t len = 0;
+    for (size_t index = 0; index < sizeof bodies / sizeof bodies[0]; index++) {
+        card_of("t", "", bodies[index]);
+        CHECK_EQ_U64(test, render(0u, &len), BRIEF_NO_DONE);
+    }
+}
+
 static void t_long_lists_and_rules_are_refused(ctest_t *test) {
     size_t len = 0;
     card_of("t", "", "## Done when\n");
@@ -204,6 +229,8 @@ CTEST_SUITE("brief_text",
             {"hidden_characters_reach_no_brief", t_hidden_characters_reach_no_brief},
             {"a_missing_list_is_no_done", t_a_missing_list_is_no_done},
             {"a_plain_done_line_starts_a_list", t_a_plain_done_line_starts_a_list},
+            {"a_bold_done_line_starts_a_list", t_a_bold_done_line_starts_a_list},
+            {"a_line_that_only_holds_the_words_is_no_list", t_a_line_that_only_holds_the_words_is_no_list},
             {"long_lists_and_rules_are_refused", t_long_lists_and_rules_are_refused},
             {"a_long_body_is_cut_with_a_mark", t_a_long_body_is_cut_with_a_mark},
             {"a_large_issue_with_the_longest_rules_is_whole", t_a_large_issue_with_the_longest_rules_is_whole},

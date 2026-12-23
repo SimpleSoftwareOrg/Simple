@@ -98,6 +98,8 @@ c_library(
     exported_deps = [
         ":golden",
         ":look",
+        "//systems/factory_work/run/disk_book:disk_book",
+        "//systems/factory_work/run/disk_words:disk_words",
     ],
     deps = ["//lib/base/core:core"],
 )
@@ -118,11 +120,24 @@ c_test(
 )
 
 c_test(
+    name = "run_disk_look_test",
+    srcs = ["tests/run_disk_look_test.c"],
+    deps = [
+        ":look_kit",
+        "//lib/base/core:core",
+        "//systems/factory_work/run/disk_page:disk_page",
+        "//systems/factory_work/run/disk_rules:disk_rules",
+        "//systems/factory_work/run/run_parts:run_parts",
+    ],
+)
+
+c_test(
     name = "run_names_test",
     srcs = ["tests/run_names_test.c"],
     deps = [
         ":look_kit",
         "//lib/base/core:core",
+        "//systems/factory_work/run/disk_rules:disk_rules",
     ],
 )
 
