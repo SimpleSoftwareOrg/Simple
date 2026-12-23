@@ -13,9 +13,10 @@ JSON, and the render of `brief.md`. No I/O, no allocation. The module `run.brief
 | 2 rules | 11 | `git-rules` | `mirror` |
 | 3 store | 12 | none: the blob driver | none |
 | 4 put | 13 | `install-brief` | `briefs/<run_id>` |
+| 5 scan | 14 | `factory-scan-text` of `apps/factory/scan_rows` | `mirror` |
 
 A step's run id is `(1 << 62) | ((step + 9) << 56) | run_id`, for run ids 1 to 2^56 − 1. The fields never meet the
-clone's (1 to 6), so the two modules never take each other's runs.
+clone's (1 to 7), so the two modules never take each other's runs. Only a follow-up run has the scan; it comes between 3 and 4.
 
 ## The card
 
@@ -55,11 +56,11 @@ passed for the wrong reason. Code changes only for a cause that was seen, becaus
   spaces. In the title, the labels and every quoted line the characters that show as nothing or turn the reading
   direction are left out (`json_utf8_hidden`).
 - The Done-when list is the section under the line `## Done when`, up to the next line starting with `#`, or the
-  list under the line `Done when:`, up to a blank line after it or a line starting with `#`. Its items are the lines
-  `- [ ] text` and `- text`; the brief writes both as `- [ ] text`. None: `BRIEF_NO_DONE`. Over 6,144 bytes: `BRIEF_BAD_ISSUE`.
+  list under a line of its own, `Done when:`, `**Done when**`, `**Done when:**` or `**Done when**:`, up to a blank line
+  after it or a line starting with `#`. The first of these lines counts. Its items are the lines `- [ ] text` and `- text`; the brief writes both as `- [ ] text`. None: `BRIEF_NO_DONE`. Over 6,144 bytes: `BRIEF_BAD_ISSUE`.
 - Rules over 16,384 bytes: `BRIEF_BAD_RULES`.
 - A follow-up run sets `note` and `note_len` on `brief_input` (`note` NULL and `note_len` 0 means no follow-up run).
   The section `## What to do now` stands between the repository's rules and `## How to work`, with the note quoted
   through `brief_quote`. A note over 2,048 bytes (`BRIEF_NOTE_MAX`), a note that shows nothing (only blanks and hidden characters), or a length without a
-  pointer returns `BRIEF_BAD_ISSUE` and writes nothing. A note is never cut.
+  pointer returns `BRIEF_BAD_ISSUE` and writes nothing. A note is never cut. `brief_note_ok` answers the same question before a run is asked for.
 - A brief over 49,152 bytes cuts the issue body (never inside a UTF-8 sequence) and says how many bytes were cut.

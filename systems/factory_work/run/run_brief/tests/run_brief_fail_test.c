@@ -8,7 +8,7 @@
 #include "systems/factory_work/run/brief/issue_42.h"
 #include "systems/factory_work/run/run_brief/tests/brief_bench.h"
 
-enum { RUN = 1000, OTHER = 2000, THIRD = 3000, LONG_RULES = 16385 };
+enum { RUN = 1000, OTHER = 2000, THIRD = 3000, LONG_RULES = 16385, OLD_TAKES_NO_SLOT = 3 };
 
 static const char base_line[] = "0123456789abcdef0123456789abcdef01234567\n";
 static char long_rules[LONG_RULES];
@@ -162,7 +162,33 @@ static void t_outsiders_and_pulls_fail_at_store(ctest_t *test) {
     CHECK(test, refused_card(RUN, pull_card, RUN_BRIEF_WHY_PULL));
 }
 
+static bool folded(uint8_t step, uint8_t reason) {
+    const run_brief_slot *slot;
+    if (!brief_bench_open() || brief_bench_want(RUN, BRIEF_BENCH_ISSUE) != EVTEST_OK) return false;
+    if (brief_bench_failed(RUN, step, reason) != EVTEST_OK || brief_bench_restart() != EVTEST_OK) return false;
+    slot = brief_bench_slot(RUN);
+    if (slot == NULL) return false;
+    if (reason <= OLD_TAKES_NO_SLOT) return slot->step == 0u && slot->why == RUN_BRIEF_WHY_ENDED;
+    return slot->state == RUN_BRIEF_SLOT_FAILED && slot->step == step && slot->why == reason;
+}
+
+static void t_the_failures_of_an_old_log_keep_their_meaning(ctest_t *test) {
+    static const uint8_t reasons[] = {
+        0, RUN_BRIEF_WHY_BAD, RUN_BRIEF_WHY_TAKEN, RUN_BRIEF_WHY_FULL, RUN_BRIEF_WHY_REFUSED, RUN_BRIEF_WHY_EXIT,
+        RUN_BRIEF_WHY_ENDED, RUN_BRIEF_WHY_OUTPUT, RUN_BRIEF_WHY_ISSUE, RUN_BRIEF_WHY_NO_DONE, RUN_BRIEF_WHY_RULES,
+        RUN_BRIEF_WHY_STORE, RUN_BRIEF_WHY_STOPPED, RUN_BRIEF_WHY_OUTSIDER, RUN_BRIEF_WHY_PULL};
+    static const uint8_t steps[] = {BRIEF_STEP_ISSUE, BRIEF_STEP_HEAD, BRIEF_STEP_RULES, BRIEF_STEP_STORE, BRIEF_STEP_PUT};
+    for (uint8_t reason = 1; reason < sizeof reasons; reason++) {
+        CHECK_EQ_U64(test, reasons[reason], reason);
+        for (uint8_t step = 0; step < sizeof steps; step++) {
+            CHECK_EQ_U64(test, steps[step], step);
+            CHECK(test, folded(step, reason));
+        }
+    }
+}
+
 CTEST_SUITE("run_brief_fail",
+            {"the_failures_of_an_old_log_keep_their_meaning", t_the_failures_of_an_old_log_keep_their_meaning},
             {"bad_and_duplicate_wants_are_refused", t_bad_and_duplicate_wants_are_refused},
             {"a_failed_step_ends_the_brief", t_a_failed_step_ends_the_brief},
             {"missing_output_fails_the_step", t_missing_output_fails_the_step},

@@ -169,7 +169,11 @@ static void t_brief_values_hold(ctest_t *test) {
     CHECK_EQ_I64(test, agent_values(&run_brief_failed_entry, &failed, sizeof failed), EVCAT_VALID);
     failed.reason = RUN_BRIEF_WHY_PULL;
     CHECK_EQ_I64(test, agent_values(&run_brief_failed_entry, &failed, sizeof failed), EVCAT_VALID);
-    failed.reason = RUN_BRIEF_WHY_PULL + 1u;
+    failed.reason = RUN_BRIEF_WHY_SECRET;
+    CHECK_EQ_I64(test, agent_values(&run_brief_failed_entry, &failed, sizeof failed), EVCAT_VALID);
+    failed.reason = RUN_BRIEF_WHY_UNCHECKED;
+    CHECK_EQ_I64(test, agent_values(&run_brief_failed_entry, &failed, sizeof failed), EVCAT_VALID);
+    failed.reason = RUN_BRIEF_WHY_UNCHECKED + 1u;
     CHECK_EQ_I64(test, agent_values(&run_brief_failed_entry, &failed, sizeof failed), EVCAT_OUT_OF_RANGE);
     failed.reason = RUN_BRIEF_WHY_BAD;
     failed.step = RUN_BRIEF_LAST_STEP + 1u;

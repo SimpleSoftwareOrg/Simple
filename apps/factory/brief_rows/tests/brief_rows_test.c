@@ -5,6 +5,7 @@
 
 #include "apps/factory/brief_rows/brief_rows.h"
 #include "apps/factory/clone_rows/clone_rows.h"
+#include "apps/factory/scan_rows/scan_rows.h"
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/brief/brief.h"
 
@@ -27,6 +28,7 @@ static void t_the_rows_name_the_brief_steps(ctest_t *test) {
     for (uint32_t index = 0; index < BRIEF_ROWS_COUNT; index++) {
         CHECK_EQ_STR(test, brief_rows_names[index], brief_programs[index]);
     }
+    CHECK_EQ_STR(test, brief_scan_program, scan_rows_text_program);
     CHECK(test, brief_rows_build(&spec, &rows));
     CHECK_EQ_STR(test, rows.rows[BRIEF_ROWS_PUT].templates[3].prefix, brief_file);
 }

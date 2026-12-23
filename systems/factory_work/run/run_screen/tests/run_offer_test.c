@@ -98,7 +98,7 @@ static bool form_is(uint32_t limit, uint32_t working, bool there, const char *li
     look_kit_ledger.limit = limit;
     for (uint32_t index = 0; index < working; index++) row[index].phase = RUN_PHASE_RUNNING;
     if (!look_kit_emits() || !look_kit_has(line)) return false;
-    if (look_kit_has("\"run_title\",\"run_form\",") != there || look_kit_has("\"id\":\"576\"") != there) return false;
+    if (look_kit_has("\"run_head\",\"run_form\",") != there || look_kit_has("\"id\":\"576\"") != there) return false;
     return look_kit_has("\"active\":false") == there;
 }
 
@@ -147,14 +147,14 @@ static void t_a_page_opened_later_sends_its_values_first(ctest_t *test) {
 
 static void t_a_refused_start_shows_without_a_run_and_moves_no_list(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_FREE);
-    CHECK(test, look_kit_emits() && look_kit_has("[\"run_title\",\"run_form\",\"run_listing\",\"run_lists\"]"));
+    CHECK(test, look_kit_emits() && look_kit_has("[\"run_head\",\"run_form\",\"run_listing\",\"run_lists\"]"));
     look_kit_view.verb = RUN_VERB_START;
     look_kit_view.answer = RUN_ANSWER_BAD_LIMIT;
     CHECK(test, look_kit_emits());
     CHECK(test, look_kit_has("Start was refused: minutes go from 1 to 60 and steps from 1 to 500."));
     look_kit_view.answer = RUN_ANSWER_UNREAD;
     CHECK(test, look_kit_emits());
-    CHECK(test, look_kit_has("[\"run_title\",\"run_form\",\"run_listing\",\"run_lists\",\"run_answer\"]"));
+    CHECK(test, look_kit_has("[\"run_head\",\"run_form\",\"run_listing\",\"run_lists\",\"run_answer\"]"));
 }
 
 CTEST_SUITE("run_offer",

@@ -1,0 +1,44 @@
+#include "lib/view/screendoc/src/screendoc_internal.h"
+
+enum { CHECK_JSON_DEPTH = 12 };
+
+static const json_value_t *check_read(screendoc_judge *judge, const screendoc_input *input) {
+    json_limits_t limits = {
+        .max_depth = CHECK_JSON_DEPTH, .max_input = SCREENDOC_BYTES_MAX, .max_string = SCREENDOC_BYTES_MAX, .max_elements = SCREENDOC_VALUES_MAX};
+    const json_value_t *root = NULL;
+    size_t place = 0;
+    if (input->text.len > SCREENDOC_BYTES_MAX) {
+        screendoc_say(judge, screendoc_at("screen"), "is longer than 16384 bytes. Take parts out, or make a second screen.");
+        return NULL;
+    }
+    json_err_t error = json_parse(input->arena, input->text, &limits, &root, &place);
+    if (error == JSON_OK) return root;
+    if (error == JSON_E_LIMIT || error == JSON_E_NOMEM || error == JSON_E_DEPTH) {
+        screendoc_say(judge, screendoc_at("screen"), "holds too many values, or lists inside lists too deep. Take parts out.");
+    } else {
+        screendoc_refuse_byte(judge, screendoc_at("screen"), place);
+    }
+    return NULL;
+}
+
+static void check_words(screendoc_judge *judge) {
+    if (judge->words > SCREENDOC_WORDS_MAX) {
+        screendoc_say(judge, screendoc_at("text"), "all written words are more than 4096 bytes. Long text belongs in the data.");
+    }
+    if (judge->reason_count == 0 && screendoc_stored(judge->doc, NULL) > SCREENDOC_STORED_MAX) {
+        screendoc_say(judge, screendoc_at("text"),
+                      "the written words alone fill the page: 5600 bytes, where a word counts twice, on a button three times. Take words out.");
+    }
+}
+
+bool screendoc_check(screendoc *doc, const screendoc_input *input, core_buf_t *reasons) {
+    screendoc_judge judge = {.doc = doc, .rules = input->rules, .reasons = reasons, .screen = input->screen};
+    *doc = (screendoc){0};
+    const json_value_t *root = check_read(&judge, input);
+    if (root == NULL) return false;
+    screendoc_about(&judge, root);
+    if (json_type(root) != JSON_OBJECT) return false;
+    screendoc_parts(&judge, screendoc_get(root, "components"));
+    check_words(&judge);
+    return judge.reason_count == 0;
+}

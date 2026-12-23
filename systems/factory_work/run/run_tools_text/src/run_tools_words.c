@@ -52,7 +52,9 @@ static const char *const brief_words[] = {
     "unexpected output", "the issue cannot be used", "the issue has no Done-when list", "the rules cannot be read",
     "the brief cannot be stored", "stopped by order",
     "the issue was written by someone outside the repository",
-    "the number belongs to a pull request, not to an issue"};
+    "the number belongs to a pull request, not to an issue",
+    "a key or a login token is in the note or in the issue",
+    "the brief could not be checked for keys and login tokens, try again"};
 
 static const char *const clone_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",

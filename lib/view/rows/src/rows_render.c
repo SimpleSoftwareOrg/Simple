@@ -3,15 +3,6 @@
 #include "lib/view/rows/rows.h"
 #include "lib/view/rows/src/rows_internal.h"
 
-typedef struct rows_item {
-    uint8_t tag;
-    uint32_t size;
-    uint32_t length;
-    const unsigned char *payload;
-    uint64_t value;
-    uint8_t rule;
-} rows_item;
-
 static uint64_t rows_load_le(const unsigned char *place, uint32_t width) {
     uint64_t value = 0;
     for (uint32_t position = width; position > 0; position--) value = (value << 8u) | place[position - 1];
@@ -39,23 +30,38 @@ static bool rows_item_number(const unsigned char *place, uint32_t left, rows_ite
     return true;
 }
 
-static bool rows_item_read(const unsigned char *tail, uint32_t bytes, uint32_t offset, rows_item *item) {
+static bool rows_tag_is_text(uint8_t tag) {
+    return tag == ROWS_TAG_TEXT || tag == ROWS_TAG_SPACED || tag == ROWS_TAG_DATA_TEXT;
+}
+
+static bool rows_tag_is_number(uint8_t tag) {
+    return (tag >= ROWS_TAG_UNSIGNED && tag <= ROWS_TAG_CENTS) || tag == ROWS_TAG_DATA_NUMBER;
+}
+
+bool rows_item_read(const unsigned char *tail, uint32_t bytes, uint32_t offset, rows_item *item) {
     const unsigned char *place = tail + offset;
     uint32_t left = bytes - offset;
     *item = (rows_item){.tag = place[0]};
-    switch (item->tag) {
-    case ROWS_TAG_ROW:
-        item->size = ROWS_ROW_BYTES;
-        return left >= ROWS_ROW_BYTES;
-    case ROWS_TAG_LITERAL: return rows_item_payload(place, left, ROWS_LITERAL_HEAD_BYTES, item);
-    case ROWS_TAG_TEXT:
-    case ROWS_TAG_SPACED: return rows_item_payload(place, left, ROWS_TEXT_HEAD_BYTES, item);
-    case ROWS_TAG_MASKED: return rows_item_masked(place, left, item);
-    case ROWS_TAG_UNSIGNED:
-    case ROWS_TAG_SIGNED:
-    case ROWS_TAG_CENTS: return rows_item_number(place, left, item);
-    default: return false;
-    }
+    if (rows_tag_is_text(item->tag)) return rows_item_payload(place, left, ROWS_TEXT_HEAD_BYTES, item);
+    if (rows_tag_is_number(item->tag)) return rows_item_number(place, left, item);
+    if (item->tag == ROWS_TAG_LITERAL) return rows_item_payload(place, left, ROWS_LITERAL_HEAD_BYTES, item);
+    if (item->tag == ROWS_TAG_MASKED) return rows_item_masked(place, left, item);
+    item->size = ROWS_ROW_BYTES;
+    return item->tag == ROWS_TAG_ROW && left >= ROWS_ROW_BYTES;
+}
+
+bool rows_item_is_data(const rows_item *item) {
+    return item->tag == ROWS_TAG_DATA_TEXT || item->tag == ROWS_TAG_DATA_NUMBER;
+}
+
+uint8_t rows_item_number_tag(const rows_item *item) {
+    return item->tag == ROWS_TAG_DATA_NUMBER ? ROWS_TAG_UNSIGNED : item->tag;
+}
+
+unsigned char rows_item_byte(const rows_item *item, uint32_t position) {
+    unsigned char byte = item->payload[position];
+    if (item->tag == ROWS_TAG_SPACED) return rows_spaced_byte(byte);
+    return item->tag == ROWS_TAG_MASKED ? rows_mask_byte(item->rule, byte) : byte;
 }
 
 static uint64_t rows_item_width(const rows_item *item) {
@@ -70,16 +76,9 @@ static uint64_t rows_item_width(const rows_item *item) {
     }
 }
 
-static void rows_put_spaced(core_buf_t *text, const rows_item *item) {
+static void rows_put_changed(core_buf_t *text, const rows_item *item) {
     for (uint32_t position = 0; position < item->length; position++) {
-        unsigned char shown = rows_spaced_byte(item->payload[position]);
-        core_buf_put(text, &shown, 1);
-    }
-}
-
-static void rows_put_masked(core_buf_t *text, const rows_item *item) {
-    for (uint32_t position = 0; position < item->length; position++) {
-        unsigned char shown = rows_mask_byte(item->rule, item->payload[position]);
+        unsigned char shown = rows_item_byte(item, position);
         core_buf_put(text, &shown, 1);
     }
 }
@@ -90,8 +89,8 @@ static void rows_item_put(core_buf_t *text, const rows_item *item) {
     case ROWS_TAG_ROW: return;
     case ROWS_TAG_LITERAL:
     case ROWS_TAG_TEXT: core_buf_put(text, item->payload, item->length); return;
-    case ROWS_TAG_SPACED: rows_put_spaced(text, item); return;
-    case ROWS_TAG_MASKED: rows_put_masked(text, item); return;
+    case ROWS_TAG_SPACED:
+    case ROWS_TAG_MASKED: rows_put_changed(text, item); return;
     default: core_buf_put(text, digits, rows_number_text(item->tag, item->value, digits)); return;
     }
 }
@@ -103,7 +102,7 @@ static bool rows_measure(const unsigned char *tail, uint32_t bytes, uint64_t *wi
     if (bytes > ROWS_TAIL_MAX || (tail == NULL && bytes > 0)) return false;
     if (bytes > 0 && tail[0] != ROWS_TAG_ROW) return false;
     while (offset < bytes) {
-        if (!rows_item_read(tail, bytes, offset, &item)) return false;
+        if (!rows_item_read(tail, bytes, offset, &item) || rows_item_is_data(&item)) return false;
         *width += rows_item_width(&item);
         offset += item.size;
     }

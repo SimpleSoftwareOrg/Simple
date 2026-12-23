@@ -14,7 +14,9 @@ tick, and the open part of a patch or of the agent's words.
 | `clock.tick` | `run.output.wanted` (at most 48 lines from the next unseen one, or the last 48), `clock.wake` 1 s after the tick | `run.output` knows more stderr lines than the screen holds |
 | `clock.tick` | `clock.wake` 10 s after the tick | nothing new, and the agent of a live run has not ended: the seconds move |
 | `clock.tick` | `clock.wake` when the list is 1, 5, 15 or 60 minutes old | the list is younger than an hour: at most four wakes for one reading, none after |
-| `rt.started` | `clock.wake` | one of the three above |
+| `run.show.asked` (`what` 4) | `clock.wake` after 1 s | the next tick begins the minutes of the disk page |
+| `clock.tick` | `clock.wake` 60 s after the tick | the disk page is open: its ages move; closed, it asks for nothing |
+| `rt.started` | `clock.wake` | one of the wakes above |
 | `run.show.asked` (`what` 2) | `run.show.read` with the hash and size of the run's ledger row, `source` 1 | the run has a stored patch |
 | `run.show.asked` (`what` 3) | `run.said.read` with the hashes of the stored words and the report, `source` 1 | the run has one of them |
 | `run.said.read` (`source` 1) | `run.show.part` (`what` 3) | always; without text when nothing can be read |
@@ -23,7 +25,7 @@ tick, and the open part of a patch or of the agent's words.
 Folds: `run.answered` (a taken start or retry begins the run and clears the log; a taken stop marks it as stopping; an answer to
 the screen, `source` 1, is kept when it is a refusal and cleared when it is not; answers to tools are not shown),
 `run.patch.ready` (the rows), `run.output.window` (only the screen's run, stderr), `run.show.part` (opens that part in place of the log), `run.show.asked`
-(`what` 1 goes back to the log; a new run does too), and the clock records. Reads: `run.screen`,
+(`what` 1 goes back to the log, a new run closes a patch; `what` 4 opens the disk page, which a new run leaves open), and the clock records. Reads: `run.screen`,
 `run.output` and `run.ledger`.
 
 **Of the streams only stream 2, stderr, is ever shown.** The agent's stdout can hold the model key; only its last message and its
@@ -36,8 +38,8 @@ that a later chunk continues is shown up to the end of its first chunk only.
 
 ## The look (`run_screen_look.h`)
 
-`run_screen_render` draws surface `run` (basic catalog) from a `run_screen_sight`: the states of `run.screen`, `run.ledger` and
-`run.issues`, each of which may be NULL. The run on screen is the newest of the ledger, which is also the one the card's buttons mean. Start, the issue list and Retry are off only while every place is taken (`run_ledger_limit`).
+`run_screen_render` draws surface `run` (basic catalog) from a `run_screen_sight`: the states of `run.screen`, `run.ledger`,
+`run.issues` and `run.disk`, each of which may be NULL. The run on screen is the newest of the ledger, which is also the one the card's buttons mean. Start, the issue list and Retry are off only while every place is taken (`run_ledger_limit`).
 `RUN_SCREEN_COMPS`, `_PROPS`, `_DATA` and `_TEXT` are the room a surface needs.
 
 The components and their fixed properties are the table of `../run_parts`.
@@ -53,6 +55,7 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Part | Data |
 |---|---|
 | Issue number, Minutes, Steps, Start, Reload issues | `/issue`, `/minutes`, `/steps` (the client's; an empty limit is the default), `/active`, `/asking` |
+| Beside the heading: the free space of the watched place nearest to its floor, with a sign and a colour (plain, a warning, below the floor), and Disks. Without a figure (no watch, nothing read yet) only the button is there | `/free` |
 | Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"id", "t"}`) |
 | The run: its state as a coloured heading, its time, issue with its title (at most 80 bytes; 40 in "Earlier runs") and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
@@ -62,10 +65,11 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Patch, on the card | `/can/patch` |
 | Agent says, on the card | `/can/said` |
 | The patch page and the agent's page, see below | `/patch`: `{"run", "title", "facts", "note", "back", "next", "words", "what", "name", "publish", "earlier", "later", "said", "patch"}`, or `{}` |
+| The disk page, see below | `/disk`: the object of `../disk_page`, or `{}` while the page is closed |
 | Log | a `LogView` of the JUI log catalog, at most 40 lines shown |
 | Result | `/result` (with whether there is a report and, with a report and a stored patch, how many Done-when items the agent calls met), `/pull` (with its address: JUI opens no links; ", conflicts with main" while it is open), `/files` (8 rows, then how many more) |
 
-Actions: `start {"issue", "minutes", "steps"}` (a Start in the list takes the two limits of the form too), `stop`, `publish`, `discard` and `retry` with `{"run"}`, `issues`; `patch {"run", "part", "what"}` (`what` 2 or none the patch, 3 the agent's words) and `log`, which change only what is shown. `/run` is the id of the run the card
+Actions: `start {"issue", "minutes", "steps"}` (a Start in the list takes the two limits of the form too), `stop`, `publish`, `discard` and `retry` with `{"run"}`, `issues`; `patch {"run", "part", "what"}` (`what` 2 or none the patch, 3 the agent's words), `disks` and `log`, which change only what is shown. `/run` is the id of the run the card
 shows, as text; a button sends it back, so a press never hits a run that started after the drawing. All texts are in `../run_say` and
 `../run_words`, with a sentence for every reason and verdict.
 A run that ended without a usable patch is never "Ready": its heading says how it ended (`run_ledger_ending`), and `/why` what
@@ -112,6 +116,13 @@ agent claims and whether a pull request says so or will, its last message, and t
 not checked by the factory, and has no Publish; "Patch" goes back. The parts of the patch already opened stay counted. The patch page
 says in one line what the agent left (`run_tools_say_said`) and, while a publish is possible or runs, that its claimed checks go public.
 
+**The disk page.** "Disks" puts a page in place of the heading, the form, the lists and the run's card: what the watch does, a line for every
+watched place, the largest folders, and those that a fixed rule calls garbage, with the rule. It only shows: nothing can be deleted there. The
+words and their limits are in `../disk_page`. With the watch off the page has its one sentence and no old figure. A part with nothing to
+say is not there: no list before the first size, no garbage rows without garbage. "Close" goes back. A run that starts
+meanwhile leaves the page open, and the opened parts of a patch stay counted. Opening and closing count for the second of "A page that just
+moved". An older build drops `what` 4 and shows the page it showed before.
+
 **Buttons.** The card's buttons stand directly below its heading, before the refused press, the result, the pull request and the reason
 why a button is off: they are in view on a low window, and they keep their place when a run ends and those
 texts come. A button that cannot work is not there. If Publish is missing for a reason a person can act on, `/why` says it, or on the patch
@@ -134,7 +145,7 @@ A discard keeps the stored patch: "Patch" still shows it.
 `run.order` refuses a press in the window on Retry, on Discard and on a Start button of the issue list within one second
 (`RUN_SCREEN_LOOK_US`) after one of these, with "... was refused: the page had just changed. Press again.":
 
-- a patch page or the agent's page was opened or closed;
+- a patch page, the agent's page or the disk page was opened or closed;
 - the card shows another run, the second run's row came or went, the rows of "Earlier runs" changed their order or number, or the buttons of
   a run changed (all of these come from the ledger: `run_ledger_places` sums what decides the places, and `moved_us` is the time of the event
   that changed it);
@@ -166,15 +177,17 @@ whose patch was refused, says why in the words of `run.tools`. The list is besid
 
 **Room on the page.** JUI keeps the text of one frame in 8 KiB. `run_room_test` counts what the fullest pages need beside the log and holds it
 under 6,144. It counts what is drawn: of a list's data only the texts of its rows, an id or an issue number where a button's name says it, and
-"Earlier runs" once. The label of a button counts three times; the windows measured here keep it once. Measured in `jui-linux` (JUI e2fc4c49) with the longest numbers and texts:
+"Earlier runs" once. The label of a button counts three times; the windows measured here keep it once. Measured in `jui-linux` (JUI e2fc4c49) with the longest numbers and texts, before the heading had its
+free space and its button (29 in the count):
 
 | Page | Counted | 1024x720 | 1600x900 | 2560x3200, everything in view |
 |---|---|---|---|---|
-| a run whose publish failed, 20 issues | 4,440 | 1,629 | 2,199 | 3,690 |
-| earlier runs, 12 issues | 4,791 | 2,044 | 2,994 | 3,864 |
-| a second run whose result is collected | 4,888 | 2,076 | 2,955 | 3,996 |
-| a second run at work | 4,874 | 2,055 | 2,934 | 3,975 |
-| a second run whose container is stuck, and a refused Start | 4,865 | 2,095 | 2,980 | 4,021 |
+| a run whose publish failed, 20 issues | 4,469 | 1,629 | 2,199 | 3,690 |
+| earlier runs, 12 issues | 4,820 | 2,044 | 2,994 | 3,864 |
+| a second run whose result is collected | 4,917 | 2,076 | 2,955 | 3,996 |
+| a second run at work | 4,903 | 2,055 | 2,934 | 3,975 |
+| a second run whose container is stuck, and a refused Start | 4,894 | 2,095 | 2,980 | 4,021 |
+| the disk page, at most | 5,923 | | | |
 | the patch page, of 2,048 | 1,187 | 912 | 912 | 931 |
 
 The count is never below the window: the smallest distance is 750 bytes on the overview and 256 on the patch page.

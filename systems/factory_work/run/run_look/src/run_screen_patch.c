@@ -12,7 +12,7 @@
 typedef void (*run_screen_say)(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row);
 
 const run_screen_patch *run_screen_shown_patch(const run_screen_sight *sight) {
-    if (sight == NULL || sight->screen == NULL || sight->screen->patch.open == 0u) return NULL;
+    if (sight == NULL || sight->screen == NULL || sight->screen->patch.open == 0u || run_screen_shown_disk(sight)) return NULL;
     return &sight->screen->patch;
 }
 

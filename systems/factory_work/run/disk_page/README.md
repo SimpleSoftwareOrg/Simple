@@ -10,6 +10,8 @@ It builds its text from `disk_words_lines.h` so the page uses the same words and
 - `disk_page_put(writer, view, words)`: writes one JSON object to `writer`. `words` needs at least `DISK_PAGE_WORDS` (256) bytes. If `writer` or `words` is NULL, or `words` is smaller, nothing is written.
 - `disk_page_free(text, view)`: writes at most `DISK_PAGE_BUTTON_BYTES` (14) bytes for the button and returns a tone constant (`DISK_PAGE_TONE_NONE`, `DISK_PAGE_TONE_PLAIN`, `DISK_PAGE_TONE_WARNING`, `DISK_PAGE_TONE_ERROR`).
 
+- `disk_page_has(view)`: which members of that object have something to say (`watched`: the watch is on; `places`; `note`; `folders`: `largest`; `garbage`: `rows`), so that a page leaves out the parts that stay empty.
+
 ## JSON members
 
 Every member is always present. An empty text is `""`. An empty list is `[]`.

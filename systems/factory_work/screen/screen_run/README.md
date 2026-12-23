@@ -14,7 +14,7 @@ and `run.order` takes the default. Anything else that is not such a number goes 
 `stop`, `publish`, `discard` and `retry` carry the run they were drawn for: the member `run`, a string or a number of 1 to 19
 digits, becomes `run_id`. A press without one goes out as run 0, and `run.order` refuses it; it never falls back to the newest run.
 
-`patch` with `{"run", "part"}` and `log` change only what the screen shows: they become `run.show.asked`, with the part counted from 0.
+`patch` with `{"run", "part"}`, `disks` and `log` change only what the screen shows: they become `run.show.asked`, with the part counted from 0.
 
 The emitted kinds are external entries of `factory.run`, so the press crosses into the `run` subsystem once. No state, no
 selector. Scratch: `screen_run_scratch` (the decoder's room and one decoded event). `src/screen_run_glue.c` holds the tables and

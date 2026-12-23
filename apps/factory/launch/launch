@@ -117,7 +117,7 @@ check_out() {
   else
     code="$(curl -s -m 10 -o /dev/null -w '%{http_code}' --unix-socket "$folder/out.sock" --cacert "$folder/ca.crt" \
       https://oauth2.googleapis.com/own-check 2> /dev/null)" || true
-    [ "$code" = 403 ] || problems+=("the way out of FACTORY_AGY_OUT_DIR does not answer: start apps/factory/out/factory-out")
+    [[ "$code" = 403 || "$code" = 429 ]] || problems+=("the way out of FACTORY_AGY_OUT_DIR does not answer: start apps/factory/out/factory-out")
   fi
 }
 

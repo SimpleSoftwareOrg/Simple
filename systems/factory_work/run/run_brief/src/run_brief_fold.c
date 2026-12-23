@@ -10,6 +10,35 @@ static run_brief_slot *working(run_brief_table *briefs, uint64_t run_id) {
     return &briefs->slots[index];
 }
 
+static void clear_note(run_brief_table *briefs, uint64_t run_id) {
+    for (uint32_t place = 0; place < RUN_BRIEF_NOTES; place++) {
+        if (briefs->notes[place].run_id == run_id) memset(&briefs->notes[place], 0, sizeof briefs->notes[place]);
+    }
+}
+
+void run_brief_table_on_follows(run_brief_table *briefs, const ev_head *head, const run_follows *event, ev_bytes note) {
+    uint32_t place = run_brief_note_room(briefs, event->run_id);
+    run_brief_note *kept;
+    (void)head;
+    if (place >= RUN_BRIEF_NOTES || note.len > BRIEF_NOTE_MAX) {
+        if (event->run_id > briefs->unplaced) briefs->unplaced = event->run_id;
+        return;
+    }
+    kept = &briefs->notes[place];
+    memset(kept, 0, sizeof *kept);
+    kept->run_id = event->run_id;
+    kept->bytes = note.len & UINT16_MAX;
+    memcpy(kept->base, event->base, RUN_BRIEF_HEX);
+    memcpy(kept->text, note.bytes, note.len);
+}
+
+static void take_note(run_brief_table *briefs, run_brief_slot *slot) {
+    const run_brief_note *note = run_brief_note_of(briefs, slot->run_id);
+    if (note == NULL) return;
+    slot->has = RUN_BRIEF_HAS_NOTE;
+    memcpy(slot->base, note->base, RUN_BRIEF_HEX);
+}
+
 void run_brief_table_on_wanted(run_brief_table *briefs, const ev_head *head, const run_brief_wanted *event) {
     uint32_t place;
     (void)head;
@@ -20,6 +49,7 @@ void run_brief_table_on_wanted(run_brief_table *briefs, const ev_head *head, con
     place = run_brief_free_slot(briefs);
     briefs->claims++;
     briefs->slots[place] = run_brief_fresh(event, briefs->claims);
+    take_note(briefs, &briefs->slots[place]);
 }
 
 void run_brief_table_on_based(run_brief_table *briefs, const ev_head *head, const run_brief_based *event) {
@@ -29,10 +59,10 @@ void run_brief_table_on_based(run_brief_table *briefs, const ev_head *head, cons
 }
 
 void run_brief_table_on_failed(run_brief_table *briefs, const ev_head *head, const run_brief_failed *event) {
-    run_brief_slot *slot;
+    run_brief_slot *slot = working(briefs, event->run_id);
     (void)head;
-    if (event->reason <= RUN_BRIEF_WHY_FULL) return;
-    slot = working(briefs, event->run_id);
+    if (slot != NULL && event->reason <= RUN_BRIEF_WHY_FULL) return;
+    clear_note(briefs, event->run_id);
     if (slot == NULL) return;
     slot->state = RUN_BRIEF_SLOT_FAILED;
     slot->step = event->step;
@@ -62,13 +92,13 @@ void run_brief_table_on_exited(run_brief_table *briefs, const ev_head *head, con
     if (index >= RUN_BRIEF_SLOTS) return;
     slot = &briefs->slots[index];
     if (run_brief_verdict(slot, event) != 0u) return;
-    if (slot->step == BRIEF_STEP_PUT) return;
-    slot->step = (slot->step + 1u) & UINT8_MAX;
+    slot->step = run_brief_next(slot);
 }
 
 void run_brief_table_on_ready(run_brief_table *briefs, const ev_head *head, const run_brief_ready *event) {
     run_brief_slot *slot = working(briefs, event->run_id);
     (void)head;
+    clear_note(briefs, event->run_id);
     if (slot != NULL) slot->state = RUN_BRIEF_SLOT_DONE;
 }
 
@@ -80,5 +110,5 @@ void run_brief_table_on_blob(run_brief_table *briefs, const ev_head *head, const
     slot = &briefs->slots[index];
     memcpy(slot->hash, event->hash, RUN_BRIEF_HASH_BYTES);
     slot->bytes = event->bytes & UINT32_MAX;
-    slot->step = BRIEF_STEP_PUT;
+    slot->step = run_brief_next(slot);
 }

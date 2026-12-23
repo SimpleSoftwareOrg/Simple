@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "systems/factory_work/run/run_parts/run_parts.h"
+#include "systems/factory_work/run/run_parts/src/run_parts_disk.h"
 
 static const run_screen_prop root_props[] = {
     {"child", "\"run_page\""},
@@ -10,6 +11,7 @@ static const run_screen_prop run_title_props[] = {
     {"@catalogId", "\"io.github.simplesoftwareorg.jui.table.v1\""},
     {"title", "\"Run an agent on an issue\""},
     {"children", "[]"},
+    {"weight", "3"},
 };
 static const run_screen_prop run_form_props[] = {
     {"align", "\"end\""},
@@ -477,5 +479,6 @@ static const run_screen_part run_screen_parts[] = {
 };
 
 const run_screen_part *run_screen_part_at(uint32_t index) {
-    return index < sizeof run_screen_parts / sizeof run_screen_parts[0] ? &run_screen_parts[index] : NULL;
+    const uint32_t count = sizeof run_screen_parts / sizeof run_screen_parts[0];
+    return index < count ? &run_screen_parts[index] : run_screen_disk_part_at(index - count);
 }

@@ -174,27 +174,27 @@ static bool starts(const char *places) {
 static void t_one_place_keeps_the_card_on_top(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_FREE);
     (void)add(OLDER, LOOK_KIT_ISSUE, RUN_PHASE_RUNNING);
-    CHECK(test, starts("[\"run_card\",\"run_title\","));
+    CHECK(test, starts("[\"run_card\",\"run_head\","));
     end(0, RUN_PHASE_FAILED);
-    CHECK(test, starts("[\"run_card\",\"run_title\",\"run_form\","));
+    CHECK(test, starts("[\"run_card\",\"run_head\",\"run_form\","));
     add(MIDDLE, OTHER_ISSUE, RUN_PHASE_RUNNING)->asked_us = 3 * LOOK_KIT_SECOND;
-    CHECK(test, starts("[\"run_card\",\"run_title\","));
+    CHECK(test, starts("[\"run_card\",\"run_head\","));
 }
 
 static void t_two_places_show_a_row_only_while_both_work(ctest_t *test) {
-    static const char both[] = "[\"run_other\",\"run_card\",\"run_title\",";
+    static const char both[] = "[\"run_other\",\"run_card\",\"run_head\",";
     (void)look_kit_open(RUN_PHASE_FREE);
     look_kit_ledger.limit = RUN_RUNS_MAX;
     (void)add(OLDER, LOOK_KIT_ISSUE, RUN_PHASE_RUNNING);
-    CHECK(test, starts("[\"run_card\",\"run_title\",\"run_form\","));
+    CHECK(test, starts("[\"run_card\",\"run_head\",\"run_form\","));
     (void)add(MIDDLE, OTHER_ISSUE, RUN_PHASE_RUNNING);
     CHECK(test, starts(both));
     end(0, RUN_PHASE_FAILED);
-    CHECK(test, starts("[\"run_card\",\"run_title\","));
+    CHECK(test, starts("[\"run_card\",\"run_head\","));
     end(1, RUN_PHASE_FAILED);
-    CHECK(test, starts("[\"run_card\",\"run_title\","));
+    CHECK(test, starts("[\"run_card\",\"run_head\","));
     add(NEWEST, LAST_ISSUE, RUN_PHASE_RUNNING)->asked_us = 3 * LOOK_KIT_SECOND;
-    CHECK(test, starts("[\"run_card\",\"run_title\",\"run_form\","));
+    CHECK(test, starts("[\"run_card\",\"run_head\",\"run_form\","));
 }
 
 static void t_a_run_that_had_ended_before_has_no_row(ctest_t *test) {

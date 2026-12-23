@@ -23,6 +23,16 @@ c_library(
 )
 
 c_test(
+    name = "run_tools_brief_test",
+    srcs = ["tests/run_tools_brief_test.c"],
+    deps = [
+        ":run_tools_text",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_names:run_names",
+    ],
+)
+
+c_test(
     name = "run_tools_text_test",
     srcs = ["tests/run_tools_text_test.c"],
     deps = [":run_tools_text"],

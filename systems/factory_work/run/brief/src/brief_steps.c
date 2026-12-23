@@ -7,6 +7,7 @@
 enum { BRIEF_NIBBLE = 4, BRIEF_LOW_NIBBLE = 15, BRIEF_PAIR = 2 };
 
 const char *const brief_programs[BRIEF_PROGRAMS] = {"gh-issue", "git-head", "git-rules", "install-brief"};
+const char brief_scan_program[] = "factory-scan-text";
 const char brief_gh_dir[] = "gh";
 const char brief_mirror_dir[] = "mirror";
 const char brief_dir[] = "briefs";
@@ -49,6 +50,12 @@ uint64_t brief_target_of(uint64_t run_id) {
 uint8_t brief_program_of(uint8_t step) {
     if (step < BRIEF_STEP_STORE) return step;
     return step == BRIEF_STEP_PUT ? BRIEF_PROGRAM_PUT : BRIEF_PROGRAMS;
+}
+
+const char *brief_program_name(uint8_t step) {
+    uint8_t program = brief_program_of(step);
+    if (step == BRIEF_STEP_SCAN) return brief_scan_program;
+    return program < BRIEF_PROGRAMS ? brief_programs[program] : "";
 }
 
 void brief_hex(const uint8_t *hash, char *hex) {
