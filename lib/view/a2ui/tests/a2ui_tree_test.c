@@ -376,6 +376,31 @@ static void test_peer_null_and_pad(ctest_t *test) {
     CHECK(test, peer_equals(&peer_actual, &peer_expected));
 }
 
+static void check_variant_json(ctest_t *test, a2ui_view_surface_t *surface, const char *json, a2ui_view_rc_t expected) {
+    const size_t props = surface->prop_count;
+    const size_t used = surface->text_used;
+    CHECK_EQ_I64(test, a2ui_view_prop_json(surface, &scratch, core_str_from_cstr("variant"), core_str_from_cstr(json)), expected);
+    CHECK_EQ_U64(test, surface->prop_count, props);
+    CHECK_EQ_U64(test, surface->text_used, used);
+}
+
+static void test_a_password_field_is_refused(ctest_t *test) {
+    a2ui_view_surface_t prev_surf;
+    a2ui_view_surface_t next_surf;
+    init_pair(&prev_surf, &next_surf);
+    CHECK_EQ_I64(test, a2ui_view_begin_component(&next_surf, core_str_from_cstr("key"), core_str_from_cstr("TextField")), A2UI_VIEW_OK);
+    const size_t props = next_surf.prop_count;
+    const core_str_t variant = core_str_from_cstr("variant");
+    CHECK_EQ_I64(test, a2ui_view_prop_str(&next_surf, &scratch, variant, core_str_from_cstr("obscured")), A2UI_VIEW_SECRET_FIELD);
+    CHECK_EQ_U64(test, next_surf.prop_count, props);
+    check_variant_json(test, &next_surf, "\"obscured\"", A2UI_VIEW_SECRET_FIELD);
+    check_variant_json(test, &next_surf, "\"\\u006fbscured\"", A2UI_VIEW_SECRET_FIELD);
+    check_variant_json(test, &next_surf, "{\"path\":\"/kind\"}", A2UI_VIEW_SECRET_FIELD);
+    check_variant_json(test, &next_surf, " {\"@call\":\"pick\"}", A2UI_VIEW_SECRET_FIELD);
+    CHECK_EQ_I64(test, a2ui_view_prop_str(&next_surf, &scratch, core_str_from_cstr("label"), core_str_from_cstr("obscured")), A2UI_VIEW_OK);
+    CHECK_EQ_I64(test, a2ui_view_prop_str(&next_surf, &scratch, variant, core_str_from_cstr("shortText")), A2UI_VIEW_OK);
+}
+
 CTEST_SUITE("a2ui_tree",
             {"list_shrink_end", test_list_shrink_end},
             {"list_shrink_middle", test_list_shrink_middle},
@@ -395,4 +420,5 @@ CTEST_SUITE("a2ui_tree",
             {"single_key_cap_shrink", test_single_key_cap_shrink},
             {"single_key_cap_growth", test_single_key_cap_growth},
             {"data_cap_over_limit_refused", test_data_cap_over_limit_refused},
-            {"peer_null_and_pad", test_peer_null_and_pad})
+            {"peer_null_and_pad", test_peer_null_and_pad},
+            {"a_password_field_is_refused", test_a_password_field_is_refused})
