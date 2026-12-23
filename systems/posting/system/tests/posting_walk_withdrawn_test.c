@@ -4,6 +4,34 @@
 #include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_walk_rules.h"
 
+static void walk_says_all(ctest_t *test, const char *const *parts, size_t count) {
+    for (size_t index = 0; index < count; index++) CHECK(test, approval_kit_says(parts[index]));
+}
+
+static void walk_the_arrived_message_ends_the_approval(ctest_t *test, const char *story) {
+    static const char *const SHOWN[] = {"state: stale\n", "Or approve this new text: then the post is wanted again"};
+    static const char *const WAITS[] = {" state=stale ", " action=approve "};
+    CHECK(test, walk_play(test, story));
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+    walk_says_all(test, SHOWN, sizeof SHOWN / sizeof SHOWN[0]);
+    CHECK(test, !approval_kit_says("this approval was given to change"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    walk_says_all(test, WAITS, sizeof WAITS / sizeof WAITS[0]);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, approval_kit_says("remove it by hand"));
+    CHECK(test, !walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    CHECK(test, approval_kit_says("an older message of this post turned out to be online") && approval_kit_says("then approve it again for"));
+}
+
+static void walk_a_new_approval_changes_the_message(ctest_t *test) {
+    const uint32_t calls = approval_kit_calls();
+    CHECK(test, walk_act(test, 'a'));
+    CHECK(test, walk_act(test, 'l'));
+    CHECK_EQ_U64(test, walk_online(), 1);
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("was withdrawn and is wanted again"));
+    CHECK_EQ_U64(test, approval_kit_calls(), calls + 1u);
+}
+
 static void walk_are_clean(ctest_t *test, const char *const *stories, size_t count) {
     for (size_t index = 0; index < count; index++) CHECK(test, walk_is_clean(test, stories[index]));
 }
@@ -21,6 +49,16 @@ static void t_walk_a_draft_keeps_a_withdrawal_that_cannot_delete(ctest_t *test) 
 static void t_walk_an_approval_ends_a_withdrawal_that_cannot_delete(ctest_t *test) {
     static const char *const STORIES[] = {"lDwea", "leacDwea", "lealDwea", "lDweae"};
     walk_are_clean(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
+}
+
+static void t_walk_a_message_that_arrives_late_asks_for_an_approval(ctest_t *test) {
+    static const char *const STORIES[] = {"cweDal", "ncweDal", "cweDapl", "cweDala"};
+    static const char *const ARRIVED[] = {"cweDal", "ncweDal", "WNBcweDal"};
+    walk_are_clean(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
+    for (size_t index = 0; index < sizeof ARRIVED / sizeof ARRIVED[0]; index++) {
+        walk_the_arrived_message_ends_the_approval(test, ARRIVED[index]);
+        walk_a_new_approval_changes_the_message(test);
+    }
 }
 
 static void withdrawn_answer(ctest_t *test, const char *story, const char *outcome) {
@@ -127,6 +165,15 @@ static void t_walk_a_withdrawn_post_is_to_go_until_an_approval(ctest_t *test) {
     }
 }
 
+static void t_walk_a_message_that_is_to_be_changed_is_not_to_be_removed(ctest_t *test) {
+    static const char *const STORIES[] = {"cweDala", "cweDalal", "ncweDala", "WNBcweDala", "cweDalaf", "cweDalam", "cweDalaH", "cweDalae"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_alerts_say(test, STORIES[index], "alerts: "));
+        CHECK(test, !approval_kit_says("old post remains live"));
+        CHECK(test, !approval_kit_says("Simple has changed nothing"));
+    }
+}
+
 static void t_walk_an_old_message_beside_a_new_one_is_closed_alone(ctest_t *test) {
     CHECK(test, walk_alerts_say(test, "lVwea", "reason=Simple has changed nothing: the old post is still online, so the new text was not sent"));
     CHECK(test, walk_alerts_say(test, "lVweapl", "reason=two posts are online: this old one and the new one"));
@@ -165,10 +212,12 @@ CTEST_SUITE("posting_walk_withdrawn",
             {"a_cancelled_event_offers_no_new_post", t_walk_a_cancelled_event_offers_no_new_post},
             {"an_approval_does_only_what_its_sheet_said", t_walk_an_approval_does_only_what_its_sheet_said},
             {"a_withdrawn_post_is_to_go_until_an_approval", t_walk_a_withdrawn_post_is_to_go_until_an_approval},
+            {"a_message_that_is_to_be_changed_is_not_to_be_removed", t_walk_a_message_that_is_to_be_changed_is_not_to_be_removed},
             {"a_wanted_post_is_not_to_be_removed", t_walk_a_wanted_post_is_not_to_be_removed},
             {"a_changed_event_leaves_an_approved_post_wanted", t_walk_a_changed_event_leaves_an_approved_post_wanted},
             {"a_cancelled_event_is_no_withdrawal_by_a_person", t_walk_a_cancelled_event_is_no_withdrawal_by_a_person},
             {"only_an_approval_takes_a_withdrawal_back", t_walk_only_an_approval_takes_a_withdrawal_back},
             {"a_draft_keeps_a_withdrawal_that_cannot_delete", t_walk_a_draft_keeps_a_withdrawal_that_cannot_delete},
             {"an_approval_ends_a_withdrawal_that_cannot_delete", t_walk_an_approval_ends_a_withdrawal_that_cannot_delete},
+            {"a_message_that_arrives_late_asks_for_an_approval", t_walk_a_message_that_arrives_late_asks_for_an_approval},
             {"a_false_answer_does_not_take_a_withdrawal_back", t_walk_a_false_answer_does_not_take_a_withdrawal_back})

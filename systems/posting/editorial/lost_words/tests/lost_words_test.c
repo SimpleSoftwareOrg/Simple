@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 
-enum { LOST_MOVED = 7, LOST_CONTENT = 10, LOST_SETUP = 15 };
+enum { LOST_MOVED = 7, LOST_CONTENT = 10, LOST_SETUP = 15, LOST_OLD_CAME = 24 };
 
 static posting_content_state lost_content;
 static char lost_room[1024];
@@ -96,6 +96,23 @@ static void t_lost_words_ask_for_an_approval_when_a_setting_changed(ctest_t *tes
     CHECK(test, lost_step(EDITORIAL_POST_STALE_STATE, "approve", "then approve it and schedule it again"));
 }
 
+static void t_lost_words_ask_for_a_new_look_when_an_older_message_came(ctest_t *test) {
+    posting_content_post *post = &lost_content.posts[0];
+    lost_open(LOST_OLD_CAME);
+    lost_event(1800093600);
+    lost_content.events[0].status = POSTING_CONTENT_STATUS_PUBLISHED;
+    lost_content.channels[0] = (posting_content_channel){.has_desc = 1, .desc = {.flags = EDITORIAL_CHAN_CAN_EDIT, .mode = EDITORIAL_MODE_API}};
+    post->state = EDITORIAL_POST_STALE_STATE;
+    post->lost_why = LOST_OLD_CAME;
+    post->older_live = 1;
+    post->channel = 1;
+    CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_EVENT_CHANGED),
+                 "this text was approved as a new post, and then an older message of this post turned out to be online.");
+    CHECK(test, lost_step(EDITORIAL_POST_STALE_STATE, "approve", "look at it with show, then approve it again for the message that is online; or withdraw it"));
+    post->lost_why = LOST_SETUP;
+    CHECK(test, !lost_step(EDITORIAL_POST_STALE_STATE, "approve", "for the message that is online"));
+}
+
 static void lost_send_is_lost(uint8_t state) {
     posting_content_pub *pub = &lost_content.pubs[0];
     memset(pub, 0, sizeof *pub);
@@ -163,6 +180,7 @@ static void t_lost_words_ask_for_a_missing_number_first(ctest_t *test) {
 }
 
 CTEST_SUITE("lost_words",
+            {"ask_for_a_new_look_when_an_older_message_came", t_lost_words_ask_for_a_new_look_when_an_older_message_came},
             {"replace_a_post_the_channel_cannot_change", t_lost_words_replace_a_post_the_channel_cannot_change},
             {"ask_for_a_missing_number_first", t_lost_words_ask_for_a_missing_number_first},
             {"lead_a_draft_of_another_date_to_edit", t_lost_words_lead_a_draft_of_another_date_to_edit},

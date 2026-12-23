@@ -68,7 +68,7 @@ void pub_follow_on_clock_tick(const ev_view *view, const ev_head *head, const cl
 void pub_follow_on_post_withdrawn(const ev_view *view, const ev_head *head, const editorial_post_withdrawn *event,
                                   ev_out *out);
 bool pub_follow_stays_withdrawn(const ev_view *view, const editorial_pub_live *event, const publications_record *record, ev_out *out);
-void pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *event, const editorial_post_withdrawn *withdrawn, ev_out *out);
+bool pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *event, const editorial_post_withdrawn *withdrawn, ev_out *out);
 void pub_follow_tell_late(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out);
 void pub_follow_on_pub_live(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out);
 void pub_follow_on_chan_ended(const ev_view *view, const ev_head *head, const channels_ended *event, ev_out *out);

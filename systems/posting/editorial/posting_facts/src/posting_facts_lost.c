@@ -160,7 +160,8 @@ static bool is_left_typed(const posting_view_facts *facts, const posting_alert_r
 static bool can_go_out_beside(const posting_view_facts *facts, const posts_entry *entry) {
     posting_content_approval found;
     if (entry == NULL || !posting_content_approval_of(facts->content, entry->post_id, &found)) return true;
-    return found.event_why != POSTING_APPROVAL_EVENT_CANCELLED && found.event_why != POSTING_APPROVAL_EVENT_GONE;
+    if (found.event_why == POSTING_APPROVAL_EVENT_CANCELLED || found.event_why == POSTING_APPROVAL_EVENT_GONE) return false;
+    return text_is_kept(entry->state) || found.earlier_why != POSTING_APPROVAL_OLD_CAME;
 }
 
 static bool is_beside_a_new_post(const posting_view_facts *facts, const posting_alert_record *record) {
