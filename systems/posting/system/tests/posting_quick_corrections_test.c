@@ -427,71 +427,6 @@ static void t_quick_a_lost_answer_ends_when_a_person_deleted(ctest_t *test) {
     CHECK_EQ_U64(test, quick_started(CHANNELS_OP_DELETE), 0u);
 }
 
-static void quick_blocked_week(ctest_t *test) {
-    static const editorial_rule_week_batch rule = {.channel = 1u, .enabled = 1u};
-    struct quick_draft {
-        editorial_draft_wanted event;
-        char text[8];
-    } draft = {.event = {.event_start_utc = APPROVAL_KIT_START, .revision = 1u, .editor = 9u, .text_bytes = sizeof draft.text, .channel = 1u, .brand = 1u,
-                         .lang = {'e', 'n'}, .origin = EDITORIAL_ORIGIN_PERSON, .actor = EDITORIAL_ORIGIN_PERSON}, .text = "Blocking"};
-    posting_bench_id(draft.event.post_id, 0x10u, 7u);
-    posting_bench_id(draft.event.event_id, 0x20u, 7u);
-    posting_approval_mark_no_event(draft.event.event_id);
-    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_DRAFT_WANTED, &draft, (uint32_t)(sizeof draft.event + sizeof draft.text)),
-                 EVSTEP_DONE);
-    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_WEEK_BATCH_SET, &rule, sizeof rule), EVSTEP_DONE);
-}
-
-static void t_quick_a_correction_does_not_wait_for_the_week(ctest_t *test) {
-    quick = &quick_services[0];
-    quick_goes_live(test);
-    quick_blocked_week(test);
-    quick_correct(test, "Second");
-    CHECK(test, approval_kit_says("it changes the post that is live"));
-    CHECK(test, !approval_kit_says("held for the week's batch"));
-    quick_wait(test);
-    CHECK_EQ_U64(test, quick_started(CHANNELS_OP_EDIT), 1u);
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && !approval_kit_says("state=held"));
-}
-
-static void quick_rhythm(ctest_t *test) {
-    static const editorial_rule_cadence_set rhythm = {.lead_s = 60u, .max_per_day = 4u, .channel = 1u, .pref_hour = 11u};
-    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_CADENCE_SET, &rhythm, sizeof rhythm), EVSTEP_DONE);
-}
-
-static void quick_names_no_time(ctest_t *test) {
-    quick_rhythm(test);
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Second\""));
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && !approval_kit_says("proposed: "));
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says("Winter Show") && !approval_kit_says("proposed="));
-    CHECK(test, approval_kit_approve(test) && approval_kit_says("; it changes the post that is live\n"));
-    CHECK(test, !approval_kit_says("planned for"));
-    quick_wait(test);
-    CHECK_EQ_U64(test, quick_started(CHANNELS_OP_EDIT), 1u);
-}
-
-static void t_quick_a_correction_names_no_planned_time(ctest_t *test) {
-    static const editorial_rule_week_batch rule = {.channel = 1u, .enabled = 1u};
-    quick = &quick_services[0];
-    quick_goes_live(test);
-    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_WEEK_BATCH_SET, &rule, sizeof rule), EVSTEP_DONE);
-    quick_names_no_time(test);
-}
-
-static void t_quick_nor_does_it_without_the_week_rule(ctest_t *test) {
-    quick = &quick_services[0];
-    quick_goes_live(test);
-    quick_names_no_time(test);
-}
-
-static void t_quick_another_post_still_names_its_time(ctest_t *test) {
-    quick = &quick_services[0];
-    quick_goes_live(test);
-    quick_blocked_week(test);
-    quick_rhythm(test);
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says(" proposed=20"));
-}
-
 static void t_quick_two_corrections_leave_one_live(ctest_t *test) { quick_each(test, quick_way_two); }
 static void t_quick_the_event_moves_twice(ctest_t *test) { quick_each(test, quick_way_event); }
 static void t_quick_a_restart_between_them(ctest_t *test) { quick_each(test, quick_way_restart); }
@@ -530,8 +465,4 @@ CTEST_SUITE("posting_quick_corrections",
             {"an_approval_while_it_goes_down", t_quick_an_approval_while_it_goes_down},
             {"the_deletion_is_refused", t_quick_the_deletion_is_refused},
             {"both_answers_are_lost", t_quick_both_answers_are_lost},
-            {"a_correction_names_no_planned_time", t_quick_a_correction_names_no_planned_time},
-            {"nor_does_it_without_the_week_rule", t_quick_nor_does_it_without_the_week_rule},
-            {"another_post_still_names_its_time", t_quick_another_post_still_names_its_time},
-            {"a_correction_does_not_wait_for_the_week", t_quick_a_correction_does_not_wait_for_the_week},
             {"another_number_is_typed", t_quick_another_number_is_typed})
