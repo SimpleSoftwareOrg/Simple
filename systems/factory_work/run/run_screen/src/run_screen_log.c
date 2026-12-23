@@ -8,8 +8,12 @@
 enum { RUN_SCREEN_STREAM_ROW = RUN_SCREEN_STREAM - 1 };
 
 bool run_screen_beats(const run_ledger_book *ledger) {
-    const run_ledger_row *row = run_ledger_live(ledger);
-    return row != NULL && row->ended_us == 0;
+    if (ledger == NULL) return false;
+    for (uint32_t index = 0; index < ledger->used && index < RUN_LEDGER_ROWS; index++) {
+        const run_ledger_row *row = &ledger->rows[index];
+        if (run_ledger_works(row) && row->ended_us == 0) return true;
+    }
+    return false;
 }
 
 uint64_t run_screen_log_end(const run_view *screen) {

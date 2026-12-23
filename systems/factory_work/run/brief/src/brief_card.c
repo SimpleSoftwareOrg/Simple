@@ -5,13 +5,18 @@
 
 #include "systems/factory_work/run/brief/brief.h"
 
-enum { CARD_OTHER = 0, CARD_TITLE = 1, CARD_BODY = 2, CARD_LABELS = 3 };
+enum { CARD_OTHER = 0, CARD_TITLE = 1, CARD_BODY = 2, CARD_LABELS = 3, CARD_AUTHOR = 4, CARD_PULL = 5 };
 
 enum { CARD_ROOT = 1, CARD_LABEL = 3, CARD_SEEN = 1 };
 
 static const char card_title[] = "title";
 static const char card_body[] = "body";
 static const char card_labels[] = "labels";
+static const char card_author[] = "author_association";
+static const char card_pull[] = "pull_request";
+static const char card_owner[] = "OWNER";
+static const char card_member[] = "MEMBER";
+static const char card_collaborator[] = "COLLABORATOR";
 static const char card_name[] = "name";
 static const char card_comma[] = ", ";
 
@@ -22,7 +27,9 @@ static bool same_key(core_str_t text, const char *word) {
 static uint32_t field_of(core_str_t text) {
     if (same_key(text, card_title)) return CARD_TITLE;
     if (same_key(text, card_body)) return CARD_BODY;
-    return same_key(text, card_labels) ? CARD_LABELS : CARD_OTHER;
+    if (same_key(text, card_labels)) return CARD_LABELS;
+    if (same_key(text, card_author)) return CARD_AUTHOR;
+    return same_key(text, card_pull) ? CARD_PULL : CARD_OTHER;
 }
 
 static void take_key(brief_reader *reader, core_str_t text) {
@@ -47,7 +54,21 @@ static bool label_name(const brief_reader *reader) {
     return reader->depth == CARD_LABEL && reader->field == CARD_LABELS && reader->name;
 }
 
+static bool inside_author(core_str_t text) {
+    return same_key(text, card_owner) || same_key(text, card_member) || same_key(text, card_collaborator);
+}
+
+static bool take_author(brief_card *card, const jpull_tok_t *token) {
+    if (!token->overlong && inside_author(token->text)) {
+        if (card->author != BRIEF_AUTHOR_OUTSIDE) card->author = BRIEF_AUTHOR_INSIDE;
+        return true;
+    }
+    card->author = BRIEF_AUTHOR_OUTSIDE;
+    return true;
+}
+
 static bool take_root(brief_reader *reader, const jpull_tok_t *token, brief_card *card) {
+    if (reader->field == CARD_AUTHOR) return take_author(card, token);
     if (reader->field != CARD_TITLE && reader->field != CARD_BODY) return true;
     if (token->overlong) return false;
     if (reader->field == CARD_BODY) return copy_text(card->body, &card->body_len, BRIEF_BODY_MAX, token->text);
@@ -61,12 +82,36 @@ static bool take_string(brief_reader *reader, const jpull_tok_t *token, brief_ca
     return !token->overlong && add_label(card, token->text);
 }
 
-static bool take_token(brief_reader *reader, const jpull_tok_t *token, brief_card *card) {
+static void take_sort(brief_reader *reader, const jpull_tok_t *token, brief_card *card) {
+    if (token->kind == JP_KEY || token->kind == JP_END_OBJ || token->kind == JP_END_ARR) return;
+    if (token->kind == JP_FALSE) {
+        if (card->sort != BRIEF_SORT_PULL) card->sort = BRIEF_SORT_ISSUE;
+    } else {
+        card->sort = BRIEF_SORT_PULL;
+    }
+    reader->field = CARD_OTHER;
+}
+
+static bool card_token_ok(const jpull_tok_t *token) {
+    return token->kind != JP_ERROR && token->kind != JP_NEED_MORE;
+}
+
+static uint32_t card_step_depth(brief_reader *reader, const jpull_tok_t *token) {
+    uint32_t before = reader->depth;
     if (token->kind == JP_BEGIN_OBJ || token->kind == JP_BEGIN_ARR) reader->depth++;
     if (token->kind == JP_END_OBJ || token->kind == JP_END_ARR) reader->depth--;
+    return before;
+}
+
+static bool take_token(brief_reader *reader, const jpull_tok_t *token, brief_card *card) {
+    uint32_t before = card_step_depth(reader, token);
     if (token->kind == JP_KEY) take_key(reader, token->text);
+    if (before == CARD_ROOT && reader->field == CARD_PULL) {
+        take_sort(reader, token, card);
+        return card_token_ok(token);
+    }
     if (token->kind == JP_STRING) return take_string(reader, token, card);
-    return token->kind != JP_ERROR && token->kind != JP_NEED_MORE;
+    return card_token_ok(token);
 }
 
 bool brief_card_read(brief_reader *reader, const unsigned char *bytes, size_t len, brief_card *card) {

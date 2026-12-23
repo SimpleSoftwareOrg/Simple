@@ -132,6 +132,7 @@ static const ev_kind_ref factory_inputs[] = {
     {RUN_PROC_UNKNOWN, &proc_unknown_entry},
     {RUN_PROC_START_REFUSED, &proc_start_refused_entry},
     {RUN_IO_BLOB_STORED, &io_blob_stored_entry},
+    {RUN_LIMIT, &run_limit_entry},
 };
 static const ev_kind_ref factory_outlets[] = {
     {TASK_CLOCK_WAKE, &clock_wake_entry},

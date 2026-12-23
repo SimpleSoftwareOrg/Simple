@@ -74,6 +74,7 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 65 | `run.start.asked` | 24 bytes | none | the run screen, the run tools (#302) | `run.order`, `run.tools` |
 | 66 | `run.limits.set` | 16 bytes | none | `run.order` | `run.ledger` keeps them |
 | 67 | `run.limits.reached` | 16 bytes | none | the module that counts the steps | `run.ledger` |
+| 68 | `run.limit` | 8 bytes | none | the program, from its settings file, when it differs from the ledger | `run.ledger` keeps it |
 
 ### `run.wanted`
 
@@ -93,7 +94,7 @@ ranges are those of `proc.start_wanted`:
 
 ### `run.refused` and `run.lost`
 
-`run.refused` reasons: 1 `at_capacity` (four runs are live), 2 `duplicate` (the `run_id` is still in the table).
+`run.refused` reasons: 1 `at_capacity` (ten runs are live), 2 `duplicate` (the `run_id` is still in the table).
 
 `run.lost` reasons: 1 `restarted` (a start with no `proc.started` at `rt.started`), 2 `deadline` (no answer by the
 deadline after the kill request).
@@ -151,7 +152,7 @@ clone. `run.brief.based {run_id, base}` records the mirror's `HEAD`, the commit 
 out. `run.brief.compose {run_id, issue, card, rules, base}` is internal: the hashes of `gh`'s JSON and of
 `AGENTS.md`. `run.brief.ready {run_id, task_id, bytes, issue, hash, base}` says `brief.md` is in place;
 `run.brief.failed {run_id, task_id, step, reason}` ends a brief: reasons 1 bad, 2 taken, 3 full, 4 refused, 5 exit,
-6 ended, 7 output, 8 issue, 9 no done, 10 rules, 11 store. `io.blob_part` and `io.blob_close` are the `io` library
+6 ended, 7 output, 8 issue, 9 no done, 10 rules, 11 store, 12 stopped, 13 outsider, 14 pull. `io.blob_part` and `io.blob_close` are the `io` library
 entries `run.brief` stores the brief with. They were appended as entries 32 to 38; the types are in
 `run_brief_events.h`.
 

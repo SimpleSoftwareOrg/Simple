@@ -10,5 +10,8 @@ c_library(
 c_test(
     name = "run_parts_test",
     srcs = ["tests/run_parts_test.c"],
-    deps = [":run_parts"],
+    deps = [
+        ":run_parts",
+        "//systems/factory_work/run/catalog:catalog",
+    ],
 )

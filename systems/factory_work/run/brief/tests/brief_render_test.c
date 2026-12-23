@@ -37,6 +37,49 @@ static void t_a_bad_input_is_refused(ctest_t *test) {
     CHECK(test, len > 0u && text[len - 1u] == '\n');
 }
 
+static bool read_card_text(const char *json) {
+    return brief_card_read(&reader, (const unsigned char *)json, strlen(json), &card);
+}
+
+static void check_sort_rows(ctest_t *test) {
+    static const char *const pulls[] = {
+        "{\"title\":\"t\",\"author_association\":\"MEMBER\",\"pull_request\":true}",
+        "{\"title\":\"t\",\"author_association\":\"MEMBER\",\"pull_request\":null}",
+        "{\"title\":\"t\",\"author_association\":\"MEMBER\",\"pull_request\":{}}",
+        "{\"title\":\"t\",\"author_association\":\"MEMBER\",\"pull_request\":\"false\"}",
+        "{\"title\":\"t\",\"author_association\":\"MEMBER\",\"pull_request\":false,\"pull_request\":true}",
+        "{\"title\":\"t\",\"author_association\":\"MEMBER\"}"};
+    brief_input input = {.card = &card, .rules = (const char *)brief_agents, .rules_len = brief_agents_len,
+                         .base = base, .issue = 42u};
+    size_t len = 9u;
+    text[0] = 'Z';
+    for (size_t index = 0; index < sizeof pulls / sizeof pulls[0]; index++) {
+        CHECK(test, read_card_text(pulls[index]));
+        CHECK_EQ_U64(test, brief_render(&input, text, sizeof text, &len), BRIEF_PULL);
+        CHECK_EQ_U64(test, len, 9u);
+        CHECK_EQ_U64(test, (uint8_t)text[0], (uint8_t)'Z');
+    }
+}
+
+static void t_outsider_and_pull_are_refused(ctest_t *test) {
+    static const char *const outsiders[] = {
+        "{\"title\":\"t\",\"body\":\"No list.\",\"pull_request\":false}",
+        "{\"title\":\"t\",\"body\":\"No list.\",\"author_association\":\"NONE\",\"pull_request\":false}",
+        "{\"title\":\"t\",\"body\":\"No list.\",\"author_association\":\"NONE\",\"pull_request\":true}"};
+    brief_input input = {.card = &card, .rules = (const char *)brief_agents, .rules_len = brief_agents_len,
+                         .base = base, .issue = 42u};
+    size_t len = 9u;
+    text[0] = 'Z';
+    for (size_t index = 0; index < sizeof outsiders / sizeof outsiders[0]; index++) {
+        CHECK(test, read_card_text(outsiders[index]));
+        CHECK_EQ_U64(test, brief_render(&input, text, sizeof text, &len), BRIEF_OUTSIDER);
+        CHECK_EQ_U64(test, len, 9u);
+        CHECK_EQ_U64(test, (uint8_t)text[0], (uint8_t)'Z');
+    }
+    check_sort_rows(test);
+}
+
 CTEST_SUITE("brief_render",
             {"the_brief_matches_the_golden_file", t_the_brief_matches_the_golden_file},
-            {"a_bad_input_is_refused", t_a_bad_input_is_refused})
+            {"a_bad_input_is_refused", t_a_bad_input_is_refused},
+            {"outsider_and_pull_are_refused", t_outsider_and_pull_are_refused})

@@ -55,6 +55,16 @@ static void t_the_run_seven_is_harvested_without_the_key(ctest_t *test) {
     CHECK(test, !holds(len, "agent"));
 }
 
+static void t_the_harvest_has_its_own_smaller_memory(ctest_t *test) {
+    container_spec spec = run_spec();
+    size_t len;
+    CHECK(test, harvest_rows_build(&spec, &rows));
+    len = render();
+    CHECK(test, holds(len, "--memory=2147483648"));
+    CHECK(test, !holds(len, "--memory=4294967296"));
+    CHECK(test, holds(len, "--cpus=2.000"));
+}
+
 static void t_the_row_takes_every_run_id_from_the_request(ctest_t *test) {
     container_spec spec = run_spec();
     uint32_t ids = 0;
@@ -123,6 +133,7 @@ CTEST_SUITE("harvest_rows",
             {"the_second_harvest_and_the_removal_are_named_by_the_run", t_the_second_harvest_and_the_removal_are_named_by_the_run},
             {"the_run_seven_is_harvested_without_the_key", t_the_run_seven_is_harvested_without_the_key},
             {"the_row_takes_every_run_id_from_the_request", t_the_row_takes_every_run_id_from_the_request},
+            {"the_harvest_has_its_own_smaller_memory", t_the_harvest_has_its_own_smaller_memory},
             {"the_container_of_a_run_is_removed_by_its_name", t_the_container_of_a_run_is_removed_by_its_name},
             {"a_run_without_the_key_mount_works", t_a_run_without_the_key_mount_works},
             {"another_count_of_ids_or_a_long_prefix_is_refused", t_another_count_of_ids_or_a_long_prefix_is_refused})

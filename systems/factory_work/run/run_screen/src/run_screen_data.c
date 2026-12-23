@@ -201,10 +201,17 @@ static a2ui_view_rc_t data_patch(const uiscreens_draw *draw, const run_screen_si
     return json_close(draw, "/patch", &json);
 }
 
+static a2ui_view_rc_t data_form(const uiscreens_draw *draw) {
+    a2ui_view_rc_t step_rc = put_empty(draw, "/issue");
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_empty(draw, "/minutes");
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_empty(draw, "/steps");
+    return step_rc;
+}
+
 a2ui_view_rc_t run_screen_data(const uiscreens_draw *draw, const run_screen_sight *sight) {
     static const run_screen_part parts[] = {data_status, data_run, data_issues, data_result, data_files, data_earlier, data_patch};
     core_buf_t words;
-    a2ui_view_rc_t step_rc = put_empty(draw, "/issue");
+    a2ui_view_rc_t step_rc = data_form(draw);
     (void)core_buf_init(&words, (char *)draw->scratch->wire.room + RUN_SCREEN_JSON_MAX, RUN_SCREEN_WORDS_MAX);
     if (step_rc == A2UI_VIEW_OK) step_rc = data_flags(draw, sight);
     if (step_rc == A2UI_VIEW_OK) step_rc = data_can(draw, sight);

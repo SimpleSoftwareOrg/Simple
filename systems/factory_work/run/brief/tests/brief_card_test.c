@@ -7,9 +7,16 @@
 #include "systems/factory_work/run/brief/brief.h"
 #include "systems/factory_work/run/brief/issue_42.h"
 
+enum { OVERLONG_AUTHOR = 70000 };
+
+typedef struct author_case {
+    const char *json;
+    uint16_t want;
+} author_case;
+
 static brief_reader reader;
 static brief_card card;
-static char big[BRIEF_BODY_MAX + 64];
+static char big[OVERLONG_AUTHOR + 64];
 
 static bool read_text(const char *text) {
     return brief_card_read(&reader, (const unsigned char *)text, strlen(text), &card);
@@ -60,8 +67,73 @@ static void t_a_long_body_is_refused(ctest_t *test) {
     CHECK(test, !brief_card_read(&reader, (const unsigned char *)big, len, &card));
 }
 
+static size_t big_author_card(size_t author_len) {
+    static const char head[] = "{\"title\":\"t\",\"author_association\":\"";
+    static const char tail[] = "\"}";
+    memcpy(big, head, sizeof head - 1u);
+    memset(big + sizeof head - 1u, 'a', author_len);
+    memcpy(big + sizeof head - 1u + author_len, tail, sizeof tail - 1u);
+    return sizeof head - 1u + author_len + sizeof tail - 1u;
+}
+
+static void check_author_rows(ctest_t *test, const author_case *cases, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        CHECK(test, read_text(cases[index].json));
+        CHECK_EQ_U64(test, card.author, cases[index].want);
+    }
+}
+
+static void t_author_association_is_checked(ctest_t *test) {
+    static const author_case cases[] = {
+        {"{\"title\":\"t\",\"author_association\":\"OWNER\"}", BRIEF_AUTHOR_INSIDE},
+        {"{\"title\":\"t\",\"author_association\":\"MEMBER\"}", BRIEF_AUTHOR_INSIDE},
+        {"{\"title\":\"t\",\"author_association\":\"COLLABORATOR\"}", BRIEF_AUTHOR_INSIDE},
+        {"{\"title\":\"t\",\"author_association\":\"NONE\"}", BRIEF_AUTHOR_OUTSIDE},
+        {"{\"title\":\"t\",\"author_association\":\"CONTRIBUTOR\"}", BRIEF_AUTHOR_OUTSIDE},
+        {"{\"title\":\"t\",\"author_association\":\"FIRST_TIME_CONTRIBUTOR\"}", BRIEF_AUTHOR_OUTSIDE},
+        {"{\"title\":\"t\",\"author_association\":\"FIRST_TIMER\"}", BRIEF_AUTHOR_OUTSIDE},
+        {"{\"title\":\"t\",\"author_association\":\"MANNEQUIN\"}", BRIEF_AUTHOR_OUTSIDE},
+        {"{\"title\":\"t\",\"author_association\":\"\"}", BRIEF_AUTHOR_OUTSIDE},
+        {"{\"title\":\"t\",\"author_association\":\"member\"}", BRIEF_AUTHOR_OUTSIDE},
+        {"{\"title\":\"t\",\"author_association\":\"MEMBER \"}", BRIEF_AUTHOR_OUTSIDE},
+        {"{\"title\":\"t\",\"author_association\":\"MEMBERS\"}", BRIEF_AUTHOR_OUTSIDE},
+        {"{\"title\":\"t\"}", BRIEF_AUTHOR_UNKNOWN},
+        {"{\"title\":\"t\",\"author_association\":null}", BRIEF_AUTHOR_UNKNOWN},
+        {"{\"title\":\"t\",\"author_association\":1}", BRIEF_AUTHOR_UNKNOWN},
+        {"{\"title\":\"t\",\"author_association\":{}}", BRIEF_AUTHOR_UNKNOWN},
+        {"{\"title\":\"t\",\"labels\":[{\"name\":\"a\",\"author_association\":\"MEMBER\"}]}", BRIEF_AUTHOR_UNKNOWN},
+        {"{\"title\":\"t\",\"body\":\"\\\"author_association\\\":\\\"MEMBER\\\"\"}", BRIEF_AUTHOR_UNKNOWN},
+        {"{\"title\":\"t\",\"author_association\":\"NONE\",\"author_association\":\"MEMBER\"}", BRIEF_AUTHOR_OUTSIDE},
+        {"{\"title\":\"t\",\"author_association\":\"MEMBER\",\"author_association\":\"NONE\"}", BRIEF_AUTHOR_OUTSIDE}};
+    size_t len = big_author_card(OVERLONG_AUTHOR);
+    CHECK_EQ_U64(test, offsetof(brief_card, title), 16u);
+    check_author_rows(test, cases, sizeof cases / sizeof cases[0]);
+    CHECK(test, brief_card_read(&reader, (const unsigned char *)big, len, &card));
+    CHECK_EQ_U64(test, card.author, BRIEF_AUTHOR_OUTSIDE);
+}
+
+static void t_pull_request_is_checked(ctest_t *test) {
+    static const author_case cases[] = {
+        {"{\"title\":\"t\",\"pull_request\":false}", BRIEF_SORT_ISSUE},
+        {"{\"title\":\"t\",\"pull_request\":true}", BRIEF_SORT_PULL},
+        {"{\"title\":\"t\",\"pull_request\":null}", BRIEF_SORT_PULL},
+        {"{\"title\":\"t\",\"pull_request\":{}}", BRIEF_SORT_PULL},
+        {"{\"title\":\"t\",\"pull_request\":\"false\"}", BRIEF_SORT_PULL},
+        {"{\"title\":\"t\",\"pull_request\":false,\"pull_request\":true}", BRIEF_SORT_PULL},
+        {"{\"title\":\"t\",\"pull_request\":true,\"pull_request\":false}", BRIEF_SORT_PULL},
+        {"{\"title\":\"t\"}", BRIEF_SORT_UNKNOWN},
+        {"{\"title\":\"t\",\"labels\":[{\"name\":\"a\",\"pull_request\":false}]}", BRIEF_SORT_UNKNOWN},
+        {"{\"title\":\"t\",\"body\":\"\\\"pull_request\\\":false\"}", BRIEF_SORT_UNKNOWN}};
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        CHECK(test, read_text(cases[index].json));
+        CHECK_EQ_U64(test, card.sort, cases[index].want);
+    }
+}
+
 CTEST_SUITE("brief_card",
             {"the_card_holds_the_title_labels_and_body", t_the_card_holds_the_title_labels_and_body},
             {"labels_are_the_names_in_the_labels_array", t_labels_are_the_names_in_the_labels_array},
             {"a_bad_card_is_refused", t_a_bad_card_is_refused},
-            {"a_long_body_is_refused", t_a_long_body_is_refused})
+            {"a_long_body_is_refused", t_a_long_body_is_refused},
+            {"author_association_is_checked", t_author_association_is_checked},
+            {"pull_request_is_checked", t_pull_request_is_checked})
