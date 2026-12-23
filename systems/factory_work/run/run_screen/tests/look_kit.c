@@ -4,13 +4,18 @@
 #include "lib/base/core/buf.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { OUT_BYTES = 65536, MARK_BYTES = 96 };
+enum { OUT_BYTES = 65536, MARK_BYTES = 96, PAGES = 2 };
 
-static a2ui_view_comp_t comps[RUN_SCREEN_COMPS];
-static a2ui_view_prop_t props[RUN_SCREEN_PROPS];
-static a2ui_view_data_t data[RUN_SCREEN_DATA];
-static char words[RUN_SCREEN_TEXT];
-static a2ui_view_surface_t surface;
+typedef struct page_room {
+    a2ui_view_comp_t comps[RUN_SCREEN_COMPS];
+    a2ui_view_prop_t props[RUN_SCREEN_PROPS];
+    a2ui_view_data_t data[RUN_SCREEN_DATA];
+    char words[RUN_SCREEN_TEXT];
+} page_room;
+
+static page_room rooms[PAGES];
+static a2ui_view_surface_t pages[PAGES];
+static uint32_t shown;
 static a2ui_view_scratch_t scratch;
 static char out_room[OUT_BYTES];
 static core_buf_t out;
@@ -55,13 +60,23 @@ run_screen_patch *look_kit_patch(uint32_t part, uint32_t parts) {
     return patch;
 }
 
-bool look_kit_emits(void) {
+static bool draws(uint32_t page) {
     a2ui_view_caps_t caps = {RUN_SCREEN_COMPS, RUN_SCREEN_PROPS, RUN_SCREEN_DATA, RUN_SCREEN_TEXT};
-    a2ui_view_mem_t mem = {comps, props, data, words};
-    uiscreens_draw request = {.state = &look_kit_sight, .bytes = sizeof look_kit_sight, .out = &surface, .scratch = &scratch};
-    (void)a2ui_view_init(&surface, &caps, &mem);
+    a2ui_view_mem_t mem = {rooms[page].comps, rooms[page].props, rooms[page].data, rooms[page].words};
+    uiscreens_draw request = {.state = &look_kit_sight, .bytes = sizeof look_kit_sight, .out = &pages[page], .scratch = &scratch};
+    (void)a2ui_view_init(&pages[page], &caps, &mem);
     (void)core_buf_init(&out, out_room, sizeof out_room);
-    return run_screen_render(&request) == A2UI_VIEW_OK && a2ui_view_emit_full(&surface, &scratch, &out) == A2UI_VIEW_OK;
+    return run_screen_render(&request) == A2UI_VIEW_OK;
+}
+
+bool look_kit_emits(void) {
+    return draws(shown) && a2ui_view_emit_full(&pages[shown], &scratch, &out) == A2UI_VIEW_OK;
+}
+
+bool look_kit_turns(void) {
+    uint32_t held = shown;
+    shown = (shown + 1u) % PAGES;
+    return draws(shown) && a2ui_view_emit_diff(&pages[held], &pages[shown], &scratch, &out) == A2UI_VIEW_OK;
 }
 
 bool look_kit_has(const char *part) {
@@ -101,4 +116,10 @@ bool look_kit_checks_known_values(bool paged) {
         if (!is_known((core_str_t){place, strcspn(place, "\"")}, parts)) return false;
     }
     return true;
+}
+
+bool look_kit_values_lead(void) {
+    const char *parts = strstr(core_buf_cstr(&out), "\"updateComponents\"");
+    const char *value = strstr(core_buf_cstr(&out), "\"updateDataModel\"");
+    return parts != NULL && value != NULL && value < parts && strstr(parts, "\"updateDataModel\"") == NULL;
 }
