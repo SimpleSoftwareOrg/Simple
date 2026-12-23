@@ -198,10 +198,17 @@ static bool usable(const brief_input *input) {
     return input->rules != NULL || input->rules_len == 0u;
 }
 
+static uint8_t card_gate(const brief_input *input) {
+    if (input == NULL || input->card == NULL) return BRIEF_BAD_ISSUE;
+    if (input->card->author != BRIEF_AUTHOR_INSIDE) return BRIEF_OUTSIDER;
+    return input->card->sort != BRIEF_SORT_ISSUE ? BRIEF_PULL : BRIEF_OK;
+}
+
 uint8_t brief_render(const brief_input *input, char *text, size_t cap, size_t *len) {
     render_plan plan;
     brief_writer writer = {text, 0, cap, false};
-    uint8_t result;
+    uint8_t result = card_gate(input);
+    if (result != BRIEF_OK) return result;
     if (!usable(input) || text == NULL || len == NULL) return BRIEF_BAD_ISSUE;
     result = check(input, &plan);
     if (result != BRIEF_OK) return result;
