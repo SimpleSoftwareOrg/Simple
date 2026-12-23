@@ -21,9 +21,12 @@ Before a line that would pass 59,900 bytes, it writes `END` with `done` 0 and ex
 Lines in order:
 
 - `FREE` for each root at start, then after a 1 GiB move or state change (looked at every 60 s).
-- `FOUND` for each direct folder of depth-1 roots, at most 256 lines and 24,000 bytes.
+- `FOUND` for each direct folder of depth-1 roots, at most 256 lines and 24,000 bytes over all roots together.
 - `SIZE` (`rebuild` as in `size`, `took_ms` with rests) or `GONE` for each item of `LIST` in order.
-- `END` last with `folders` (count of `SIZE`, `FOUND`, `GONE`) and `done` (1 if all answered).
+- `END` last with `folders` (count of `SIZE`, `FOUND`, `GONE`) and `done` (1 if all answered and every folder found has its line).
+
+When there are more folders than `FOUND` lines, the rest is left out without a line and `done` is 0. Roots are read in the order given, so the last roots lose; put the important ones first.
+`done` 0 while every item of `LIST` has its answer means: not all folders are listed.
 
 A folder number is 64-bit FNV-1a over `PATH`, `/`, and `NAME`; 0 becomes 1.
 Links, other devices, and folders that are another root are skipped.

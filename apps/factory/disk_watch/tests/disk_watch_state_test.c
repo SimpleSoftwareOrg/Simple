@@ -14,6 +14,8 @@ typedef struct state_world {
     uint32_t measured;
     uint32_t sizes;
     uint32_t found;
+    uint32_t found_in[2];
+    uint32_t many[2];
     uint32_t gone;
     uint8_t last_state;
     uint8_t done;
@@ -51,6 +53,7 @@ static bool state_write(void *ctx, const char *data, size_t len) {
         seen->last_state = state_line.state;
     }
     seen->found += state_line.kind == DISKLINE_FOUND ? 1u : 0u;
+    seen->found_in[state_line.root & 1u] += state_line.kind == DISKLINE_FOUND ? 1u : 0u;
     seen->gone += state_line.kind == DISKLINE_GONE ? 1u : 0u;
     if (state_line.kind == DISKLINE_END) {
         seen->done = state_line.done;
@@ -64,10 +67,25 @@ static bool state_root(void *ctx, const disk_watch_root_t *root, disk_watch_root
     return true;
 }
 
+static bool state_many(const state_world *seen, const disk_watch_list_req_t *req) {
+    char name[8];
+    uint32_t count = seen->many[req->root->path[6] == '1' ? 1u : 0u];
+    bool more = true;
+    for (uint32_t idx = 0u; idx < count && more; idx++) {
+        disk_watch_entry_t entry = {.name = name, .dev = 7u, .ino = 100u + idx};
+        entry.name_len = (uint8_t)snprintf(name, sizeof name, "f%03u", idx);
+        more = req->callback(req->cb_ctx, &entry);
+    }
+    return true;
+}
+
 static bool state_folders(void *ctx, const disk_watch_list_req_t *req) {
     disk_watch_entry_t first = {.name = "one", .name_len = 3u, .dev = 7u, .ino = 11u};
     disk_watch_entry_t second = {.name = "two", .name_len = 3u, .dev = 7u, .ino = 12u};
-    (void)ctx;
+    const state_world *seen = ctx;
+    if (seen->many[0] != 0u) {
+        return state_many(seen, req);
+    }
     if (req->callback(req->cb_ctx, &first)) {
         (void)req->callback(req->cb_ctx, &second);
     }
@@ -152,7 +170,31 @@ static void t_state_of_no_measurement_is_no_size(ctest_t *test) {
     CHECK_EQ_U64(test, world.done, 0u);
 }
 
+static bool state_two_roots(uint32_t in_first, uint32_t in_second) {
+    static char program[] = "factory-disk";
+    static char command[] = "watch";
+    static char seconds[] = "0";
+    static char none[] = "none";
+    static char first[] = "/srv/r0:0:1";
+    static char second[] = "/srv/r1:0:1";
+    char *words[] = {program, command, seconds, none, first, second};
+    world = (state_world){.many = {in_first, in_second}};
+    return disk_watch_cli_parse(6, words, &state_args) &&
+           disk_watch_run(&state_args, &state_ops, &world, &state_plan) == DISK_WATCH_EXIT_OK;
+}
+
+static void t_state_more_folders_than_lines(ctest_t *test) {
+    CHECK(test, state_two_roots(200u, 56u));
+    CHECK_EQ_U64(test, world.found, 256u);
+    CHECK_EQ_U64(test, world.done, 1u);
+    CHECK(test, state_two_roots(200u, 57u));
+    CHECK_EQ_U64(test, world.found_in[0], 200u);
+    CHECK_EQ_U64(test, world.found_in[1], 56u);
+    CHECK_EQ_U64(test, world.done, 0u);
+}
+
 CTEST_SUITE("disk_watch_state",
+            {"more_folders_than_lines", t_state_more_folders_than_lines},
             {"left_out_is_never_measured", t_state_left_out_is_never_measured},
             {"of_a_walk_is_carried", t_state_of_a_walk_is_carried},
             {"cut_by_the_end_of_the_life", t_state_cut_by_the_end_of_the_life},
