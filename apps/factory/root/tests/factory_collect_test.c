@@ -23,7 +23,7 @@ enum {
     RUN_MS = 15000,
     LIMIT_MS = 90000,
     PREPARING_TURNS = 400,
-    STOP_STRIDE = 4,
+    STOP_STRIDE = 16,
     TOOLS = 16,
     COLLECT_TURNS = 100000,
     CALL_BYTES = 512,
@@ -258,21 +258,22 @@ static void stop_at_every_stride(ctest_t *test, uint32_t first) {
     CHECK_EQ_U64(test, stuck, 0u);
 }
 
-static void t_a_stop_works_all_through_the_preparing_a(ctest_t *test) {
-    stop_at_every_stride(test, 0u);
-}
-
-static void t_a_stop_works_all_through_the_preparing_b(ctest_t *test) {
-    stop_at_every_stride(test, 1u);
-}
-
-static void t_a_stop_works_all_through_the_preparing_c(ctest_t *test) {
-    stop_at_every_stride(test, 2u);
-}
-
-static void t_a_stop_works_all_through_the_preparing_d(ctest_t *test) {
-    stop_at_every_stride(test, 3u);
-}
+static void t_a_stop_works_all_through_the_preparing_a(ctest_t *test) { stop_at_every_stride(test, 0u); }
+static void t_a_stop_works_all_through_the_preparing_b(ctest_t *test) { stop_at_every_stride(test, 1u); }
+static void t_a_stop_works_all_through_the_preparing_c(ctest_t *test) { stop_at_every_stride(test, 2u); }
+static void t_a_stop_works_all_through_the_preparing_d(ctest_t *test) { stop_at_every_stride(test, 3u); }
+static void t_a_stop_works_all_through_the_preparing_e(ctest_t *test) { stop_at_every_stride(test, 4u); }
+static void t_a_stop_works_all_through_the_preparing_f(ctest_t *test) { stop_at_every_stride(test, 5u); }
+static void t_a_stop_works_all_through_the_preparing_g(ctest_t *test) { stop_at_every_stride(test, 6u); }
+static void t_a_stop_works_all_through_the_preparing_h(ctest_t *test) { stop_at_every_stride(test, 7u); }
+static void t_a_stop_works_all_through_the_preparing_i(ctest_t *test) { stop_at_every_stride(test, 8u); }
+static void t_a_stop_works_all_through_the_preparing_j(ctest_t *test) { stop_at_every_stride(test, 9u); }
+static void t_a_stop_works_all_through_the_preparing_k(ctest_t *test) { stop_at_every_stride(test, 10u); }
+static void t_a_stop_works_all_through_the_preparing_l(ctest_t *test) { stop_at_every_stride(test, 11u); }
+static void t_a_stop_works_all_through_the_preparing_m(ctest_t *test) { stop_at_every_stride(test, 12u); }
+static void t_a_stop_works_all_through_the_preparing_n(ctest_t *test) { stop_at_every_stride(test, 13u); }
+static void t_a_stop_works_all_through_the_preparing_o(ctest_t *test) { stop_at_every_stride(test, 14u); }
+static void t_a_stop_works_all_through_the_preparing_p(ctest_t *test) { stop_at_every_stride(test, 15u); }
 
 static uint32_t harvests(void) {
     return simproc_starts_with(&procs_world, "/usr/bin/docker", "--name=factory-harvest-");
@@ -309,13 +310,19 @@ static void collect_gives_up(ctest_t *test, uint32_t (*starts)(void)) {
     CHECK(test, replays());
 }
 
-static void t_a_restart_during_the_collection_tries_once_more(ctest_t *test) {
+static void t_a_restart_during_the_harvest_tries_once_more(ctest_t *test) {
     collect_survives(test, harvests);
+}
+
+static void t_a_restart_during_the_scan_tries_once_more(ctest_t *test) {
     collect_survives(test, scans);
 }
 
-static void t_two_restarts_during_the_collection_end_the_run(ctest_t *test) {
+static void t_two_restarts_during_the_harvest_end_the_run(ctest_t *test) {
     collect_gives_up(test, harvests);
+}
+
+static void t_two_restarts_during_the_scan_end_the_run(ctest_t *test) {
     collect_gives_up(test, scans);
 }
 
@@ -436,8 +443,21 @@ CTEST_SUITE("factory_collect",
             {"a_stop_works_all_through_the_preparing_b", t_a_stop_works_all_through_the_preparing_b},
             {"a_stop_works_all_through_the_preparing_c", t_a_stop_works_all_through_the_preparing_c},
             {"a_stop_works_all_through_the_preparing_d", t_a_stop_works_all_through_the_preparing_d},
+            {"a_stop_works_all_through_the_preparing_e", t_a_stop_works_all_through_the_preparing_e},
+            {"a_stop_works_all_through_the_preparing_f", t_a_stop_works_all_through_the_preparing_f},
+            {"a_stop_works_all_through_the_preparing_g", t_a_stop_works_all_through_the_preparing_g},
+            {"a_stop_works_all_through_the_preparing_h", t_a_stop_works_all_through_the_preparing_h},
+            {"a_stop_works_all_through_the_preparing_i", t_a_stop_works_all_through_the_preparing_i},
+            {"a_stop_works_all_through_the_preparing_j", t_a_stop_works_all_through_the_preparing_j},
+            {"a_stop_works_all_through_the_preparing_k", t_a_stop_works_all_through_the_preparing_k},
+            {"a_stop_works_all_through_the_preparing_l", t_a_stop_works_all_through_the_preparing_l},
+            {"a_stop_works_all_through_the_preparing_m", t_a_stop_works_all_through_the_preparing_m},
+            {"a_stop_works_all_through_the_preparing_n", t_a_stop_works_all_through_the_preparing_n},
+            {"a_stop_works_all_through_the_preparing_o", t_a_stop_works_all_through_the_preparing_o},
+            {"a_stop_works_all_through_the_preparing_p", t_a_stop_works_all_through_the_preparing_p},
             {"an_unlisted_issue_keeps_its_title_over_a_restart", t_an_unlisted_issue_keeps_its_title_over_a_restart},
-            {"a_restart_during_the_collection_tries_once_more", t_a_restart_during_the_collection_tries_once_more},
+            {"a_restart_during_the_harvest_tries_once_more", t_a_restart_during_the_harvest_tries_once_more},
+            {"a_restart_during_the_scan_tries_once_more", t_a_restart_during_the_scan_tries_once_more},
             {"a_run_stopped_at_its_limit_keeps_its_early_report_as_a_claim",
              t_a_run_stopped_at_its_limit_keeps_its_early_report_as_a_claim},
             {"a_failed_discard_still_publishes_from_the_stored_patch",
@@ -445,4 +465,5 @@ CTEST_SUITE("factory_collect",
             {"a_discard_that_failed_halfway_can_be_published_and_discarded",
              t_a_discard_that_failed_halfway_can_be_published_and_discarded},
             {"a_failed_discard_can_be_asked_again", t_a_failed_discard_can_be_asked_again},
-            {"two_restarts_during_the_collection_end_the_run", t_two_restarts_during_the_collection_end_the_run})
+            {"two_restarts_during_the_harvest_end_the_run", t_two_restarts_during_the_harvest_end_the_run},
+            {"two_restarts_during_the_scan_end_the_run", t_two_restarts_during_the_scan_end_the_run})

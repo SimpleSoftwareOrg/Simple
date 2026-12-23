@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 tag="${1:?usage: image_test.sh TAG}"
+docker version > /dev/null 2>&1 || { echo "image_test: no docker here, so nothing was checked" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/factory-image.XXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
@@ -14,7 +15,7 @@ chmod 644 "$work/key" "$work/raw-key"
 inside() {
   docker run --rm --init --name "factory-image-test-$$" --user=1000:1000 --cap-drop=ALL --security-opt=no-new-privileges \
     --read-only --tmpfs=/tmp:rw,nosuid,nodev,size=1073741824 --network=none --env=HOME=/tmp/home \
-    --memory=2147483648 --cpus=2.000 --pids-limit=512 \
+    --memory=2147483648 --memory-swap=2147483648 --ulimit=core=0 --cpus=2.000 --pids-limit=512 \
     --volume="$work/repo:/work/repo" --volume="$work/cache:/cache" --volume="$work/brief:/work/brief:ro" "$@"
 }
 check() {
@@ -135,6 +136,16 @@ refused() { # NAME DOCKER-OPTION...: ends with 66, and no copy of the login is i
   check "$name" "66 none" "$(inside "${mounted[@]}" --volume="$work/way:/run/factory/out:ro" "$@" "$tag" bash -c \
     'code=0; factory-agent agy gemini-test > /dev/null 2>&1 || code=$?; [ -e "$HOME/.gemini" ] || echo "$code none"')"
 }
+swap=/sys/fs/cgroup/memory.swap.max
+check "a run without a login cannot swap" 0 "$(inside "$tag" cat "$swap")"
+check "a run with a login cannot swap" 0 "$(inside "${with_login[@]}" "$tag" cat "$swap")"
+check "a harvest cannot swap" 0 "$(inside --rm "$tag" cat "$swap")"
+refused "a container that may swap gets no copy of the login" "$disk" --memory-swap=4294967296
+refused "nor does one whose swap limit cannot be read" "$disk" --volume="$work/empty:/sys/fs/cgroup:ro"
+crash='cd /work/repo; sh -c "kill -SEGV \$\$"; find . -maxdepth 1 -name "core*" | wc -l; ulimit -H -c'
+check "a crash in the clone leaves no core file" "0 0" "$(inside "$tag" bash -c "$crash" 2> /dev/null | paste -sd " ")"
+check "the limit on core files cannot be raised" refused "$(inside "$tag" bash -c 'ulimit -c unlimited 2> /dev/null && echo raised || echo refused')"
+refused "a container that may write core files gets no copy of the login" "$disk" --ulimit=core=-1
 refused "without its own disk agy does not start"
 refused "a disk that starts nothing is refused" --tmpfs=/run/factory/tmp:rw,nosuid,nodev,size=2147483648,mode=1777
 refused "a home folder that starts programs is refused" "$disk" --env=HOME=/run/factory/tmp/home
