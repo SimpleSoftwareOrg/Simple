@@ -587,8 +587,10 @@ c_library(
     name = "life_before",
     srcs = [
         "tests/club_life_before.c",
+        "tests/club_life_begun.c",
         "tests/club_life_day.c",
         "tests/club_life_google.c",
+        "tests/club_life_hands.c",
         "tests/club_life_kit.c",
         "tests/club_life_pairs.c",
         "tests/club_life_posts.c",
@@ -601,8 +603,10 @@ c_library(
     ],
     headers = [
         "tests/club_life_before.h",
+        "tests/club_life_begun.h",
         "tests/club_life_day.h",
         "tests/club_life_google.h",
+        "tests/club_life_hands.h",
         "tests/club_life_kit.h",
         "tests/club_life_pairs.h",
         "tests/club_life_shadow.h",
@@ -1696,6 +1700,69 @@ c_test(
 c_test(
     name = "club_life_gone_begun_test",
     srcs = ["tests/club_life_gone_begun_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_begun_down_test",
+    srcs = ["tests/club_life_begun_down_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_begun_later_test",
+    srcs = ["tests/club_life_begun_later_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_begun_found_test",
+    srcs = ["tests/club_life_begun_found_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_right_test",
+    srcs = ["tests/club_life_right_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_format_test",
+    srcs = ["tests/club_life_format_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_hands_test",
+    srcs = ["tests/club_life_hands_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_queued_test",
+    srcs = ["tests/club_life_queued_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
         ":life_kit",
         ":sim_kit",

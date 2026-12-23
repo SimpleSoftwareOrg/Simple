@@ -53,7 +53,7 @@ static bool pairs_until_called(uint32_t before) {
     return false;
 }
 
-static bool pairs_typed(uint8_t channel) {
+bool club_life_pairs_typed(uint8_t channel) {
     club_life_google.late_looks = CLUB_LIFE_GOOGLE_ALL;
     club_life_facebook.late_looks = CLUB_LIFE_GOOGLE_ALL;
     club_life_change.next = CLUB_LIFE_CHANGE_LOST;
@@ -136,7 +136,7 @@ static bool pairs_event_goes_out(const club_life_pairs_case *story, uint32_t bef
 
 static bool pairs_first(const club_life_pairs_case *story) {
     uint32_t before;
-    if (story->first == CLUB_LIFE_PAIRS_TYPED) return pairs_typed(story->channel);
+    if (story->first == CLUB_LIFE_PAIRS_TYPED) return club_life_pairs_typed(story->channel);
     if (!pairs_live(story->first)) return false;
     before = club_life_change.calls;
     club_life_change.next = story->gap == CLUB_LIFE_PAIRS_AT_ONCE ? CLUB_LIFE_CHANGE_WELL : CLUB_LIFE_CHANGE_LOST;
