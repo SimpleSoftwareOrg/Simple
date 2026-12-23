@@ -9,6 +9,8 @@ c_library(
         "//lib/fmt/cred:cred",
         "//lib/fmt/jpull:jpull",
         "//lib/rt/evcontract:evcontract",
+        "//systems/inbox/sources/reviews_in:core",
+        "//systems/inbox/sources/reviews_shared:reviews_shared",
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
@@ -25,6 +27,7 @@ c_library(
     headers = ["tests/reviews_send_bench.h"],
     exported_deps = [
         ":reviews_send",
+        "//systems/inbox/sources/reviews_in:reviews_in",
         "//lib/base/core:core",
         "//lib/fmt/cred:cred",
         "//lib/fmt/sha256:sha256",
@@ -74,6 +77,12 @@ c_test(
 c_test(
     name = "reviews_send_refusal_done_test",
     srcs = ["tests/reviews_send_refusal_done_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "reviews_send_token_test",
+    srcs = ["tests/reviews_send_token_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 

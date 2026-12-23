@@ -125,7 +125,7 @@ means `telegram_send`, `reviews_send`, and `hooks_send`.
 | `sources.send_wanted` | `mail.bridge` from `mail.send_wanted` | `telegram_send` (channel 1), `reviews_send` (2), `hooks_send` (4, 6) |
 | `sources.send_cancel` | `mail.bridge` from `mail.send_cancel` | `telegram_send`, `reviews_send`, `hooks_send` |
 | `sources.outcall.answered_blobs` | HTTPS driver | `telegram_send`, `reviews_send`, `hooks_send` |
-| `sources.reviews_target` | host or configuration (no module emits it) | `reviews_in` fold |
+| `sources.reviews_target` | `sources_setup` (`inbox_source_set` with `account_id` and `location_id`) | `reviews_in` fold; `reviews_send` and `sources_setup` read it there |
 | `mail.recipient_blob_long` | `mail.bridge` from `sources.recipient_blob_long` | `mail.actor` fold |
 | `sources.send_wanted_long` | `mail.bridge` from `mail.send_wanted_long` | `reviews_send` (channel 2), `hooks_send` (channels 4, 6) |
 | `sources.send_wanted_page` | `mail.bridge` from `mail.send_wanted_page` | `hooks_send` (channels 3, 5) |
@@ -198,17 +198,15 @@ Credential names by module template:
 
 - Telegram (`telegram_in`, `telegram_send`): `TELEGRAM_BOT_TOKEN` as `CRED_SECRET` in
   `/bot<TELEGRAM_BOT_TOKEN>/getUpdates` and `/sendMessage`, bound to host `api.telegram.org`.
-- Reviews (`reviews_in`, `reviews_send`): `GMB_ACCOUNT_ID` and `GMB_LOCATION_ID` as `CRED_IDENTITY` in review paths;
-  `GMB_CLIENT_ID`, `GMB_CLIENT_SECRET`, and `GMB_REFRESH_TOKEN` as `CRED_PERCENT(CRED_SECRET(...))` in the
-  `oauth2.googleapis.com/token` form body; `GMB_TAKEN_HOSTS` passage from `oauth2.googleapis.com` to
-  `mybusiness.googleapis.com`; the captured `access_token` is the bearer for both list and reply calls.
+- Reviews (`reviews_in`, `reviews_send`): the keys of the Google posts. `GBP_CLIENT_ID`, `GBP_CLIENT_SECRET`, and
+  `GBP_REFRESH_TOKEN` as `CRED_PERCENT(CRED_SECRET(...))` in the `oauth2.googleapis.com/token` form body;
+  `GBP_TAKEN_HOSTS` passage from `oauth2.googleapis.com` to `mybusiness.googleapis.com`; the captured `access_token` is
+  the bearer for both list and reply calls. The account and location numbers are settings, not keys.
 - Page (`hooks_send`): `FACEBOOK_PAGE_TOKEN` as bearer, bound to host `graph.facebook.com`.
 - Instagram (`hooks_send`): `IG_ACCESS_TOKEN` as bearer, bound to host `graph.facebook.com`.
 
 An application must also:
 
-- Provide the `sources.reviews_target` input (account and location) for reviews name checks; no module emits it and
-  club binds no producer.
 - Store each decoded recipient blob in `lib/drv/blobs` under the hash emitted in `sources.recipient_blob` or
   `sources.recipient_blob_long`: canonical decimal Telegram `chat_id`, review id, Page/Instagram comment id, or
   Page/Instagram message sender id. No production ingest edge in the tree does this; tests seed the blobs directly.

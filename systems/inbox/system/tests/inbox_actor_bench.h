@@ -46,6 +46,8 @@ typedef struct actor_twin_state {
     uint32_t reply_calls;
     uint32_t poll_calls;
     uint32_t review_poll_calls;
+    uint32_t token_calls;
+    uint32_t token_refusal;
     const char *poll_body;
     const char *review_poll_body;
     char last_method[16];
@@ -60,6 +62,7 @@ typedef struct actor_twin_state {
     char last_reply_type[64];
     char last_reply_auth[ACTOR_REQ_CAP];
     char last_reply_body[ACTOR_REQ_CAP];
+    char last_token_body[256];
     uint32_t last_reply_body_len;
     bool pause_send;
     bool pause_send_wanted;
@@ -84,10 +87,13 @@ typedef struct actor_draft_spec {
 
 actor_twin_state *actor_bench_twin(void);
 bool actor_bench_open_fresh(void);
+bool actor_bench_open_without_key(void);
+bool actor_bench_restart_without_key(void);
 bool actor_bench_restart_host(void);
 bool actor_bench_flush_all(void);
 bool actor_bench_push(uint16_t kind, const void *payload, uint32_t len);
 bool actor_bench_tick(uint32_t advance_s);
+bool actor_bench_set_numbers(void);
 bool actor_bench_put_blob(const char *text, uint8_t out_hash[32], uint32_t *out_len);
 bool actor_bench_seed_thread(const actor_seed_spec *spec, uint8_t out_thread[16]);
 bool actor_bench_draft(const actor_draft_spec *spec, uint8_t out_reply[16], uint8_t out_hash[32]);

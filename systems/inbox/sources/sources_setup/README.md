@@ -27,8 +27,10 @@ Every handled call emits one metadata-only `sources.setup_viewed` audit entry an
   For `submit`, disabling also emits `sources.submit_settings` with `worker_count = 0` while keeping the last
   non-empty worker list in `sources.setup_config` so re-enabling restores it.
 - Bounds: `telegram` `period_s` `10..86400`, `timeout_s` `0..60`, `limit` `1..64`; `reviews` `period_s` `60..86400`,
-  `cold_start_days` `0..90`; `hooks` `dm_window_s`/`comment_window_s` `1..31536000`; `submit` `rate_per_hour` `1..256`,
+  `cold_start_days` `0..90`, `account_id` and `location_id` 1 to 32 digits; `hooks` `dm_window_s`/`comment_window_s` `1..31536000`; `submit` `rate_per_hour` `1..256`,
   `max_text_bytes` `1..1048576`.
+- `account_id` and `location_id` emit `sources.reviews_target`. The first time both are needed; later one alone changes
+  only that one. `inbox_source_settings` answers `numbers_set` 1 or 0 and never the numbers.
 - Caller caps: `submit` `4` workers and `16` sites (`[a-z0-9_-]{1,32}`); `hooks` `8` `(product, account_hash)` pairs;
   `telegram` `64` `chat_hash` digests. `hooks` and `telegram` accept non-zero 64-char lowercase hex hashes only.
 - Caller add and remove are idempotent: adding an existing caller and removing an absent caller are accepted.
@@ -45,6 +47,7 @@ Every handled call emits one metadata-only `sources.setup_viewed` audit entry an
   service and inactive callers, unavailable state error, and one reply plus one viewed event per handled call.
 - `tests/sources_setup_audit_settings_test.c`: settings keys, source enum, wrong types, duplicate keys, both sides
   of every bound, accepted limits, and a refused enabled change leaving state unchanged.
+- `tests/sources_setup_numbers_test.c`: the two numbers of the reviews, alone, together, wrong, and in the settings.
 - `tests/sources_setup_audit_callers_args_test.c`: caller keys, source errors, submit person and site refusals,
   site length and byte classes.
 - `tests/sources_setup_audit_callers_hooks_test.c`: hooks product and account hash refusals, hash lengths,

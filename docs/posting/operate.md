@@ -182,7 +182,7 @@ Do steps 1 through 10 in order.
 Google (3) needs two more things. Each of its three keys has a host line `oauth2.googleapis.com`, and one line lets the fetched
 token pass on: `GBP_TAKEN_HOSTS=oauth2.googleapis.com,mybusiness.googleapis.com`. Without that line the token is fetched and no
 post leaves. An account or place number may stand in the credentials file as well as in the channel's addresses: a number is not taken
-for a leaked key. The keys for posts (`GBP_*`) and for reviews (`GMB_*`) must come from a Google account that may do both.
+for a leaked key. Posts and reviews use the same `GBP_*` keys; they must come from a Google account that may do both.
 
 The API demands a registered webhook. Simple serves none. The owner registers one once, by hand, at an HTTPS
 address outside Simple that the owner controls and that answers 200; nothing Simple needs arrives there.
@@ -828,7 +828,10 @@ Configure sources with `inbox_source_set`, `inbox_caller_add`, `inbox_caller_rem
   `limit` (`1..64`, default `20`). Allowed chats: up to `64` 64-hex `chat_hash` digests.
   Host secret: `TELEGRAM_BOT_TOKEN`.
 - `reviews` (channel `2`): `enabled`, `period_s` (`60..86400`, default `3600`), `cold_start_days` (`0..90`, default `7`).
-  Host secrets/ids: `GMB_CLIENT_ID`, `GMB_CLIENT_SECRET`, `GMB_REFRESH_TOKEN`, `GMB_ACCOUNT_ID`, `GMB_LOCATION_ID`.
+  `account_id` and `location_id` are the two numbers of the business profile, digits only, set together the first time. The
+  same two numbers stand in the route of the posts. Without them no review is read and no reply is sent.
+  `inbox_source_settings` shows `numbers_set` 1 when both are set. Host secrets: the `GBP_*` keys of the posts.
+  After a refused key, switch the source off and on again.
 - `hooks` (channels `3` page DM, `4` page comment, `5` IG DM, `6` IG comment): `enabled`, `dm_window_s` (`1..31536000`,
   default `86400`), `comment_window_s` (`1..31536000`, default `604800`).
   Own accounts: up to `8` `(product: 1|2, account_hash: 64-hex)` pairs. No public webhook endpoint exists yet.

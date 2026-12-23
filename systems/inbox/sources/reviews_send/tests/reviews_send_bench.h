@@ -40,6 +40,8 @@ typedef struct reviews_send_req_parts {
 } reviews_send_req_parts;
 
 bool reviews_send_bench_open(void);
+bool reviews_send_bench_open_bare(void);
+bool reviews_send_bench_set_target(const char *account, const char *location);
 evtest_kit *reviews_send_bench_kit(void);
 const reviews_send_book *reviews_send_bench_book(void);
 bool reviews_send_bench_refold(void);
@@ -51,6 +53,7 @@ bool reviews_send_bench_tick(uint32_t at_s);
 bool reviews_send_bench_go_for(const reviews_send_item *item);
 bool reviews_send_bench_go_raw(const outcall_go *event);
 bool reviews_send_bench_answer(const reviews_send_answer_spec *spec, uint64_t go_seq);
+bool reviews_send_bench_answer_token(const outcall_answered *event);
 bool reviews_send_bench_answer_inline(uint16_t status, const char *json, uint32_t retry_s, uint64_t go_seq);
 typedef struct reviews_send_done_spec {
     uint32_t call;

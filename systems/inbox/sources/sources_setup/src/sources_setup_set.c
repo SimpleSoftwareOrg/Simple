@@ -5,7 +5,7 @@
 static const char *const sources_setup_empty_keys[] = {"source"};
 static const char *const sources_setup_set_keys[] = {
     "source", "enabled", "period_s", "timeout_s", "limit",
-    "cold_start_days", "dm_window_s", "comment_window_s", "rate_per_hour", "max_text_bytes"};
+    "cold_start_days", "account_id", "location_id", "dm_window_s", "comment_window_s", "rate_per_hour", "max_text_bytes"};
 
 typedef struct sources_setup_bound {
     const char *name;
@@ -72,24 +72,28 @@ static void sources_setup_put_kv(sources_setup_writer *writer, const char *key, 
     sources_setup_put_u64(writer, value);
 }
 
+static void sources_setup_write_reviews(sources_setup_writer *writer, const sources_setup_run *run) {
+    sources_reviews_settings rev_cfg = {0};
+    reviews_shared_target numbers;
+    (void)reviews_in_poll_settings(run->reviews, &rev_cfg);
+    sources_setup_put_kv(writer, "},\"reviews\":{\"enabled\":",
+                         sources_setup_source_enabled(run->config, SOURCES_CHANNEL_REVIEWS) ? 1U : 0U);
+    sources_setup_put_kv(writer, ",\"period_s\":", rev_cfg.period_s);
+    sources_setup_put_kv(writer, ",\"cold_start_days\":", rev_cfg.cold_start_days);
+    sources_setup_put_kv(writer, ",\"numbers_set\":", reviews_in_target(run->reviews, &numbers) ? 1U : 0U);
+    sources_setup_put_cstr(writer, "}");
+}
+
 static void sources_setup_write_poll(sources_setup_writer *writer, const sources_setup_run *run) {
     sources_settings_set tg_cfg;
-    sources_reviews_settings rev_cfg;
     memset(&tg_cfg, 0, sizeof tg_cfg);
-    memset(&rev_cfg, 0, sizeof rev_cfg);
     (void)telegram_in_poll_settings(run->telegram, &tg_cfg);
-    (void)reviews_in_poll_settings(run->reviews, &rev_cfg);
     sources_setup_put_kv(writer, "{\"telegram\":{\"enabled\":",
                          sources_setup_source_enabled(run->config, SOURCES_CHANNEL_TELEGRAM) ? 1U : 0U);
     sources_setup_put_kv(writer, ",\"period_s\":", tg_cfg.period_s);
     sources_setup_put_kv(writer, ",\"timeout_s\":", tg_cfg.timeout_s);
     sources_setup_put_kv(writer, ",\"limit\":", tg_cfg.limit);
     sources_setup_put_kv(writer, ",\"chats\":", telegram_in_allow_count(run->telegram));
-    sources_setup_put_kv(writer, "},\"reviews\":{\"enabled\":",
-                         sources_setup_source_enabled(run->config, SOURCES_CHANNEL_REVIEWS) ? 1U : 0U);
-    sources_setup_put_kv(writer, ",\"period_s\":", rev_cfg.period_s);
-    sources_setup_put_kv(writer, ",\"cold_start_days\":", rev_cfg.cold_start_days);
-    sources_setup_put_cstr(writer, "}");
 }
 
 static void sources_setup_write_push(sources_setup_writer *writer, const sources_setup_run *run) {
@@ -112,6 +116,7 @@ void sources_setup_handle_settings(sources_setup_run *run) {
     if (!sources_setup_keys_ok(run, sources_setup_empty_keys, 0U)) return;
     sources_setup_writer_init(&writer, run->scratch->text, sizeof run->scratch->text);
     sources_setup_write_poll(&writer, run);
+    sources_setup_write_reviews(&writer, run);
     sources_setup_write_push(&writer, run);
     if (writer.overflow) {
         sources_setup_reply(run, "Error: reply buffer overflow.\n", 1U, SOURCES_SETUP_AUDIT_INVALID);
@@ -167,7 +172,7 @@ static bool sources_setup_set_telegram(sources_setup_run *run) {
     return !any || sources_setup_emit_settings_set(run->out, &cfg);
 }
 
-static bool sources_setup_set_reviews(sources_setup_run *run) {
+static bool sources_setup_set_reviews_poll(sources_setup_run *run) {
     static const sources_setup_bound period_b = {
         "period_s", "Refused: period_s must be between 60 and 86400.\n",
         SOURCES_REVIEWS_PERIOD_MIN_S, SOURCES_REVIEWS_PERIOD_MAX_S};
@@ -179,6 +184,14 @@ static bool sources_setup_set_reviews(sources_setup_run *run) {
     if (!sources_setup_read_u32_bound(run, &period_b, &cfg.period_s, &any)) return false;
     if (!sources_setup_read_u16_bound(run, &cold_b, &cfg.cold_start_days, &any)) return false;
     return !any || sources_setup_emit_reviews_settings(run->out, &cfg);
+}
+
+static bool sources_setup_set_reviews(sources_setup_run *run) {
+    sources_reviews_target target = {0};
+    bool named = sources_setup_names_target(run);
+    if (named && !sources_setup_read_target(run, &target)) return false;
+    if (!sources_setup_set_reviews_poll(run)) return false;
+    return !named || sources_setup_emit_reviews_target(run->out, &target);
 }
 
 static bool sources_setup_set_hooks(sources_setup_run *run) {
@@ -248,23 +261,26 @@ static void sources_setup_emit_enabled(sources_setup_run *run, uint8_t source_id
 }
 
 static bool sources_setup_set_any(sources_setup_run *run, uint8_t source_id, bool en_given, bool en_val) {
-    if (source_id == SOURCES_SETUP_SRC_TELEGRAM) return sources_setup_set_telegram(run);
     if (source_id == SOURCES_SETUP_SRC_REVIEWS) return sources_setup_set_reviews(run);
+    if (sources_setup_names_target(run)) {
+        sources_setup_reply(run, "Refused: account_id and location_id belong to the source reviews.\n", 1U,
+                            SOURCES_SETUP_AUDIT_INVALID);
+        return false;
+    }
+    if (source_id == SOURCES_SETUP_SRC_TELEGRAM) return sources_setup_set_telegram(run);
     if (source_id == SOURCES_SETUP_SRC_HOOKS) return sources_setup_set_hooks(run);
     return sources_setup_set_submit(run, en_given, en_val);
 }
 
 static void sources_setup_apply_set(sources_setup_run *run, uint8_t source_id, bool en_given, bool en_val) {
-    bool applied;
-    applied = sources_setup_set_any(run, source_id, en_given, en_val);
-    if (!applied) {
+    if (!sources_setup_set_any(run, source_id, en_given, en_val)) {
         if (!run->replied) {
             sources_setup_reply(run, "Refused: invalid source setting.\n", 1U, SOURCES_SETUP_AUDIT_INVALID);
         }
         return;
     }
     if (en_given) sources_setup_emit_enabled(run, source_id, en_val);
-    if (en_given && en_val) {
+    if ((en_given && en_val) || sources_setup_names_target(run)) {
         clock_wake wake = {.after_s = 1U, .from_s = 0U};
         (void)sources_setup_emit_wake(run->out, &wake);
     }
@@ -276,7 +292,8 @@ void sources_setup_handle_source_set(sources_setup_run *run) {
     uint8_t source_id = 0;
     bool en_given = false;
     bool en_val = false;
-    if (!sources_setup_keys_ok(run, sources_setup_set_keys, 10U)) return;
+    if (!sources_setup_keys_ok(run, sources_setup_set_keys,
+                               sizeof sources_setup_set_keys / sizeof sources_setup_set_keys[0])) return;
     if (!sources_setup_read_source(run, &source_id)) {
         sources_setup_reply(run, "Refused: invalid source name.\n", 1U, SOURCES_SETUP_AUDIT_INVALID);
         return;

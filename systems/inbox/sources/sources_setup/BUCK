@@ -113,6 +113,12 @@ c_test(
 )
 
 c_test(
+    name = "sources_setup_numbers_test",
+    srcs = ["tests/sources_setup_numbers_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "sources_setup_order_test",
     srcs = ["tests/sources_setup_order_test.c"],
     deps = [":bench", "//lib/view/args:args"],

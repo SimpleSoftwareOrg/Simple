@@ -43,6 +43,12 @@ enum {
     REVIEWS_SEND_SLOT_CANCELLED = 5
 };
 
+enum {
+    REVIEWS_SEND_TOKEN_UNASKED = 0,
+    REVIEWS_SEND_TOKEN_ASKED = 1,
+    REVIEWS_SEND_TOKEN_TAKEN = 2
+};
+
 typedef struct reviews_send_arg {
     uint64_t send_seq;
     uint8_t reply_id[16];
@@ -72,7 +78,9 @@ typedef struct reviews_send_item {
     uint8_t state;
     uint8_t cancel_reason;
     uint8_t has_go;
-    uint8_t reserved[4];
+    uint8_t token_step;
+    uint8_t withdrawn;
+    uint8_t reserved[2];
 } reviews_send_item;
 
 typedef struct reviews_send_book {

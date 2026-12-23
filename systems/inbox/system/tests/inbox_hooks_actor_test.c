@@ -234,7 +234,7 @@ static void t_inbox_page_messenger_and_review_threads_still_go_to_senders(ctest_
     uint8_t telegram_thread[16];
     uint8_t review_thread[16];
     uint8_t reply_id[16];
-    CHECK(test, actor_bench_open_fresh());
+    CHECK(test, actor_bench_open_fresh() && actor_bench_set_numbers());
     CHECK(test, actor_bench_seed_thread(&telegram_spec, telegram_thread));
     CHECK(test, actor_bench_seed_thread(&review_spec, review_thread));
     CHECK(test, inbox_page_actor_reply(telegram_thread, 0x1bU, "Still messenger", reply_id));

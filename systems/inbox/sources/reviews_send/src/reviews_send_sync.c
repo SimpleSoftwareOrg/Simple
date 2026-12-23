@@ -9,22 +9,26 @@ static void reviews_send_emit_ended(ev_out *out, const uint8_t reply_id[16],
     (void)reviews_send_emit_send_ended(out, &ended);
 }
 
-static bool reviews_send_emit_item_want(ev_out *out, uint32_t last_call,
-                                        const reviews_send_item *item, uint32_t from_s) {
+bool reviews_send_emit_call(ev_out *out, uint32_t last_call, const reviews_send_item *item, uint16_t operation) {
     reviews_send_arg arg;
     outcall_want want;
-    clock_wake wake = {.after_s = 1U, .from_s = from_s};
     memset(&arg, 0, sizeof arg);
     arg.send_seq = item->send_seq;
     memcpy(arg.reply_id, item->reply_id, 16U);
     memset(&want, 0, sizeof want);
     want.call = reviews_send_next_call(last_call);
     want.service = SOURCES_SERVICE_REVIEWS_SEND;
-    want.operation = SOURCES_OP_REPLY_REVIEW;
+    want.operation = operation;
     want.budget_ms = REVIEWS_SEND_BUDGET_MS;
     want.attempts_max = 1U;
     memcpy(want.arg, &arg, sizeof arg);
-    if (!reviews_send_emit_want(out, &want)) return false;
+    return reviews_send_emit_want(out, &want);
+}
+
+static bool reviews_send_emit_item_want(ev_out *out, uint32_t last_call,
+                                        const reviews_send_item *item, uint32_t from_s) {
+    clock_wake wake = {.after_s = 1U, .from_s = from_s};
+    if (!reviews_send_emit_call(out, last_call, item, SOURCES_OP_REPLY_REVIEW)) return false;
     return reviews_send_emit_wake(out, &wake);
 }
 
@@ -151,6 +155,9 @@ static void reviews_send_finish_done(ev_out *out, const reviews_send_item *item,
     reviews_send_done_arg done_arg;
     sources_send_ended ended = {.ended_utc = now_utc};
     memcpy(&done_arg, event->done_arg, sizeof done_arg);
+    if (item->token_step == REVIEWS_SEND_TOKEN_ASKED && done_arg.fail_reason == 0U) {
+        done_arg.fail_reason = SOURCES_SEND_FAIL_NOT_SENT;
+    }
     memcpy(ended.reply_id, item->reply_id, 16U);
     ended.http_status = event->http_status <= OUTCALL_STATUS_MAX ? event->http_status : 0U;
     reviews_send_classify_end(&ended, event, &done_arg);
@@ -166,11 +173,6 @@ static bool reviews_send_other_waiting(const reviews_send_book *book, uint32_t s
     return false;
 }
 
-static bool reviews_send_should_retry(const outcall_done *event, const reviews_send_item *item) {
-    if (event->outcome != OUTCALL_OUTCOME_LIMITED || event->retry_after_s == 0U) return false;
-    return item->attempts < REVIEWS_SEND_MAX_ATTEMPTS;
-}
-
 void reviews_send_on_outcall_done(const ev_view *view, const ev_head *head,
                                   const outcall_done *event, ev_out *out) {
     const reviews_send_book *book = reviews_send_read_book(view);
@@ -181,7 +183,7 @@ void reviews_send_on_outcall_done(const ev_view *view, const ev_head *head,
     slot = reviews_send_find_slot_call(book, event->call);
     if (slot == REVIEWS_SEND_NO_SLOT) return;
     wake.from_s = book->tick_seen != 0U ? book->last_tick_s : 0U;
-    if (reviews_send_should_retry(event, &book->items[slot])) {
+    if (reviews_send_should_retry(&book->items[slot], event)) {
         wake.after_s = reviews_send_clamp_retry(event->retry_after_s, 0U);
         (void)reviews_send_emit_wake(out, &wake);
         return;
