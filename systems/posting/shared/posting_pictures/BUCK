@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "posting_pictures",
+    srcs = [
+        "src/posting_pictures_book.c",
+        "src/posting_pictures_check.c",
+        "src/posting_pictures_pick.c",
+    ],
+    headers = ["posting_pictures.h"],
+    deps = ["//systems/posting/shared/posting_approval:posting_approval"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/posting_pictures_kit.c"],
+    headers = ["tests/posting_pictures_kit.h"],
+    deps = ["//systems/posting/shared/posting_approval:posting_approval"],
+    exported_deps = [
+        ":posting_pictures",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/venue/calendar/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_pictures_test",
+    srcs = ["tests/posting_pictures_test.c"],
+    deps = [":kit"],
+)
+
+c_fuzz(
+    name = "posting_pictures_fuzz",
+    srcs = ["tests/posting_pictures_fuzz.c"],
+    deps = [":kit"],
+)

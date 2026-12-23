@@ -40,5 +40,6 @@ void run_tools_say_answer(core_buf_t *text, const run_answered *answer, const ru
     else if (answer->answer == RUN_ANSWER_UNKNOWN_RUN) run_tools_put(text, "no such run");
     else if (answer->answer == RUN_ANSWER_WRONG_STATE) say_wrong_state(text, answer, row);
     else if (answer->answer == RUN_ANSWER_BAD_ISSUE) run_tools_put(text, "issue must be an integer from 1 to 99999999");
-    else run_tools_put(text, "refused: a run takes at most 60 minutes");
+    else if (answer->answer == RUN_ANSWER_BAD_LIMIT) run_tools_put(text, "refused: minutes go from 1 to 60, steps from 1 to 500");
+    else run_tools_put(text, "refused: a value was not allowed");
 }

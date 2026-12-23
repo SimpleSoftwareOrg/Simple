@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/clubd/clubd_keys.h"
 #include "apps/club/clubd/media_page.h"
 #include "apps/club/clubd/media_script.h"
 #include "apps/club/venue/club_venue.h"
@@ -45,4 +46,5 @@ const root_config clubd_root_config = {
     .media_page = {.bytes = clubd_media_page, .len = CLUBD_PAGE_BYTES},
     .media_script = {.bytes = clubd_media_script, .len = CLUBD_SCRIPT_BYTES},
     .media_fate = {.context = NULL, .look = house_media_fate},
+    .key_page = &clubd_key_page,
 };

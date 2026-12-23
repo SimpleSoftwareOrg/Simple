@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "live_words",
+    srcs = ["src/live_words.c"],
+    headers = ["live_words.h"],
+    deps = [
+        "//systems/posting/editorial/alert_words:alert_words",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+    exported_deps = ["//systems/posting/editorial/posting_lines:posting_lines"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "live_words_test",
+    srcs = ["tests/live_words_test.c"],
+    deps = [
+        ":live_words",
+        "//systems/posting/editorial/alert_words:alert_words",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+)

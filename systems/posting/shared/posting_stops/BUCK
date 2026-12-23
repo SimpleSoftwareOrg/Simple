@@ -1,0 +1,14 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_stops",
+    srcs = ["src/posting_stops.c"],
+    headers = ["posting_stops.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_stops_test",
+    srcs = ["tests/posting_stops_test.c"],
+    deps = [":posting_stops"],
+)

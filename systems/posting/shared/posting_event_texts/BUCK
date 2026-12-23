@@ -1,0 +1,14 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_event_texts",
+    srcs = ["src/posting_event_texts.c"],
+    headers = ["posting_event_texts.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_event_texts_test",
+    srcs = ["tests/posting_event_texts_test.c"],
+    deps = [":posting_event_texts"],
+)

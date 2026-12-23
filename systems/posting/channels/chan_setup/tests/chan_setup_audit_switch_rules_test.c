@@ -98,7 +98,7 @@ static void t_chan_setup_audit_switch_on_no_route_refused(ctest_t *test) {
 
 static void t_chan_setup_audit_switch_on_disabled_route_refused(ctest_t *test) {
     chan_setup_audit_rules_seed_ready(test, 1u, true, true);
-    chan_setup_bench_content()->routes[0].enabled = 0u;
+    chan_setup_bench_content()->places.routes[0].enabled = 0u;
     chan_setup_audit_mark(&chan_setup_audit_rules_before);
     CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&chan_setup_audit_rules_bench, 1u,
         "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true}"), EVTEST_OK);
@@ -116,7 +116,7 @@ static void t_chan_setup_audit_switch_on_no_ids_refused(ctest_t *test) {
 static void t_chan_setup_audit_switch_on_channel_ids_only_allowed(ctest_t *test) {
     posting_content_route_ids *ids;
     chan_setup_audit_rules_seed_ready(test, 1u, true, false);
-    ids = &chan_setup_bench_content()->channel_route_ids[0];
+    ids = &chan_setup_bench_content()->places.channel_route_ids[0];
     ids->present = 1u;
     ids->count = 1u;
     ids->channel = 1u;
@@ -129,7 +129,7 @@ static void t_chan_setup_audit_switch_on_channel_ids_only_allowed(ctest_t *test)
 static void t_chan_setup_audit_switch_on_route_ids_only_allowed(ctest_t *test) {
     posting_content_route_ids *ids;
     chan_setup_audit_rules_seed_ready(test, 1u, true, false);
-    ids = &chan_setup_bench_content()->route_slot_ids[0];
+    ids = &chan_setup_bench_content()->places.route_slot_ids[0];
     ids->present = 1u;
     ids->count = 1u;
     ids->channel = 1u;

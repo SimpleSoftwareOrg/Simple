@@ -92,10 +92,10 @@ static void chan_setup_audit_fuzz_seed_people(const uint8_t *data) {
         (void)chan_setup_bench_add_person(&chan_setup_audit_fuzz_bench, 3u, "Guest", "guest@venue-example.test");
     }
     if ((data[0] & 16u) != 0u) {
-        chan_setup_bench_content()->roles[0] = (posting_content_role){.person = 2u, .role = 1u, .used = 1u};
+        chan_setup_bench_content()->roles[0] = (posting_roles_row){.person = 2u, .role = 1u, .used = 1u};
     }
     if ((data[0] & 32u) != 0u) {
-        chan_setup_bench_content()->roles[1] = (posting_content_role){.person = 3u, .role = 0u, .used = 1u};
+        chan_setup_bench_content()->roles[1] = (posting_roles_row){.person = 3u, .role = 0u, .used = 1u};
     }
     if ((data[0] & 64u) != 0u) (void)chan_setup_bench_remove_person(&chan_setup_audit_fuzz_bench, 1u, 200);
     if ((data[0] & 128u) != 0u) (void)chan_setup_bench_remove_person(&chan_setup_audit_fuzz_bench, 2u, 200);
@@ -117,10 +117,10 @@ static void chan_setup_audit_fuzz_seed_channel(const uint8_t *data) {
         slot->enabled = 0u;
         slot->desc.enabled = 0u;
     }
-    if ((data[9] & 16u) != 0u) chan_setup_bench_content()->routes[0].enabled = 0u;
-    if ((data[9] & 32u) != 0u) chan_setup_bench_content()->routes[0].used = 0u;
+    if ((data[9] & 16u) != 0u) chan_setup_bench_content()->places.routes[0].enabled = 0u;
+    if ((data[9] & 32u) != 0u) chan_setup_bench_content()->places.routes[0].used = 0u;
     if ((data[9] & 64u) != 0u) {
-        posting_content_route_ids *ids = &chan_setup_bench_content()->route_slot_ids[0];
+        posting_content_route_ids *ids = &chan_setup_bench_content()->places.route_slot_ids[0];
         ids->present = 1u;
         ids->count = 1u;
         ids->channel = 1u;

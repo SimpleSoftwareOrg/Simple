@@ -7,6 +7,7 @@
 #include "apps/club/app/tests/club_sim.h"
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 
 enum {
     CLUB_ALERT_TEXT_BYTES = 2048,
@@ -130,6 +131,7 @@ static bool club_alert_draft_wanted(void) {
     memset(&draft, 0, sizeof draft);
     memset(draft.post_id, 0x11, 16);
     memset(draft.event_id, 0x22, 16);
+    posting_approval_mark_no_event(draft.event_id);
     draft.event_start_utc = 1800000000;
     draft.revision = 1u;
     draft.text_bytes = text_len;
@@ -137,8 +139,9 @@ static bool club_alert_draft_wanted(void) {
     draft.brand = 1u;
     draft.lang[0] = 'e';
     draft.lang[1] = 'n';
-    draft.origin = 1u;
-    draft.actor = 1u;
+    draft.editor = 1u;
+    draft.origin = 2u;
+    draft.actor = 2u;
     memcpy(club_alert_buf, &draft, sizeof draft);
     memcpy(club_alert_buf + sizeof draft, body, text_len);
     return club_alert_push(EDITORIAL_DRAFT_WANTED, club_alert_buf, (uint32_t)sizeof draft + text_len);

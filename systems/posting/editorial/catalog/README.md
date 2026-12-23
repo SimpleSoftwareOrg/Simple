@@ -18,8 +18,8 @@ Entries 61..62 append `editorial.rule_week_batch_set` (external) and `editorial.
 Entry 66 appends `editorial.route_story_set` (external) for the owner route story setting and the
 `posting_content`/`drafting` folds.
 Entries 67..69 append `editorial.route_form_set`, `editorial.image_form_set` and `editorial.post_images_set` (all
-external) for the form of a route's posts, a channel's picture prefix and the pictures of composed posts. No module
-folds them yet.
+external) for the form of a route's posts, a channel's picture prefix and the pictures of composed posts. `posts` and
+`posting_content` fold `editorial.post_images_set`; no module folds the other two yet.
 
 Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) and
 [docs/posting/channels.md](../../../../docs/posting/channels.md).
@@ -118,7 +118,8 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
   4 `TOO_MANY_IMAGES`, 5 `CUT_FIELD`, 6 `BAD_TRANSITION`, 7 `BAD_RULE`.
 - `editorial.planning_window_set` is 8 B (`days_before` 1..365, `reserved[6]`); default in `drafting` is 30 days.
 - `editorial.pub_attention_needed` is 40 B (`pub_id[16]`, `post_id[16]`, `revision` 1..`UINT32_MAX`, `channel` 1..16,
-  `reason` 1..4, `reserved[2]`): 1 event changed, 2 event removed, 3 event cancelled, 4 event hidden.
+  `reason` 1..5, `reserved[2]`): 1 event changed, 2 event removed, 3 event cancelled, 4 event hidden, 5 the button's address
+  changed. A program from before reason 5 counts such an entry as unapplied and keeps the rest.
   Added because `editorial.pub_live` is terminal in `publications`, and `pub_waits_person` has no reason for a changed,
   cancelled, hidden, or removed event.
 - `editorial.route_ids_set` is 16 B fixed (`route_id` 0..64, `channel` 1..16, `id_count` 0..4, `kinds[4]` 0..8,
@@ -130,7 +131,9 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
   publication whose field object cannot be typed, exceeds 8,192 bytes, or carries images). Old logs with `1..4` fold
   unchanged.
 - `editorial_posting.h` appends `POSTING_REASON_DESK_UNTYPEABLE = 50` and `POSTING_REASON_DESK_TOO_LONG = 51` inside
-  the existing `0..63` range.
+  the existing `0..63` range. `POSTING_REASON_TIME_REFUSED = 52` (`schedule` cannot use this time) and
+  `POSTING_REASON_TOO_FEW_PICTURES = 53` follow them, then `POSTING_REASON_APPROVAL_REFUSED = 54` and `POSTING_REASON_DRAFT_BEHIND = 55`
+  (the next tick writes this draft anew).
 - `editorial.desk_cleared` is 8 B (`person` u32 1..`UINT32_MAX`, `site_id` u16 1..65535, `reason` u8 1..11,
   `reserved` u8): a person with the approver right clears the open desk stop for that site and stop reason.
 - `editorial.posting_audited` and `editorial.posting_answered` widen `action` from `0..21` to `0..22`: 21 is `clear`

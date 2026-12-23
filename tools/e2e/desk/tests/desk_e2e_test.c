@@ -5,7 +5,7 @@
 #include "tools/e2e/desk/kit/desk_scene_kit.h"
 
 static desk_scene stage_scene;
-static char stage_status[1024];
+static char stage_status[2048];
 static char stage_listing_first[DESK_SCENE_LISTING_BYTES];
 static char stage_listing_second[DESK_SCENE_LISTING_BYTES];
 static char stage_listing_third[DESK_SCENE_LISTING_BYTES];

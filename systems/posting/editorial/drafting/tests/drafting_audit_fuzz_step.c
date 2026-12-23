@@ -178,8 +178,34 @@ static void drafting_audit_step_tick(const uint8_t *record) {
     drafting_audit_step_len = sizeof event;
 }
 
+static void drafting_audit_step_form(const uint8_t *record) {
+    editorial_route_form_set event;
+    memset(&event, 0, sizeof event);
+    event.route_id = (uint16_t)(drafting_audit_step_byte(record, 3) % 5u);
+    event.channel = (uint8_t)(drafting_audit_step_byte(record, 4) % 5u);
+    event.enabled = (uint8_t)(drafting_audit_step_byte(record, 5) % 3u);
+    event.parts = (uint8_t)drafting_audit_step_byte(record, 6);
+    event.date_style = (uint8_t)(drafting_audit_step_byte(record, 7) % 3u);
+    event.image_max = (uint8_t)(drafting_audit_step_byte(record, 8) % 6u);
+    event.text_max_chars = (uint16_t)drafting_audit_step_byte(record, 9);
+    if ((drafting_audit_step_byte(record, 10) & 1u) != 0) memcpy(event.lang_two, "bg", sizeof event.lang_two);
+    memcpy(drafting_audit_step_payload, &event, sizeof event);
+    drafting_audit_step_len = sizeof event;
+}
+
+static void drafting_audit_step_zone(const uint8_t *record) {
+    editorial_rule_zone_set event;
+    memset(&event, 0, sizeof event);
+    event.std_offset_s = (int32_t)drafting_audit_step_byte(record, 3) * 300;
+    event.dst_offset_s = event.std_offset_s + (int32_t)(drafting_audit_step_byte(record, 4) % 3u) * 3600;
+    event.dst_start_month = (uint8_t)(drafting_audit_step_byte(record, 5) % 14u);
+    event.dst_end_month = (uint8_t)(drafting_audit_step_byte(record, 6) % 14u);
+    memcpy(drafting_audit_step_payload, &event, sizeof event);
+    drafting_audit_step_len = sizeof event;
+}
+
 static uint16_t drafting_audit_step_build_foreign(const uint8_t *record) {
-    switch (drafting_audit_step_byte(record, 0) % 11u) {
+    switch (drafting_audit_step_byte(record, 0) % 13u) {
         case 0: drafting_audit_step_set(record); return POSTING_FOREIGN_CALENDAR_EVENT_SET;
         case 1: drafting_audit_step_text(record, false); return POSTING_FOREIGN_CALENDAR_EVENT_NAMED;
         case 2: drafting_audit_step_text(record, true); return POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED;
@@ -191,16 +217,18 @@ static uint16_t drafting_audit_step_build_foreign(const uint8_t *record) {
 }
 
 static uint16_t drafting_audit_step_build_config(const uint8_t *record) {
-    switch (drafting_audit_step_byte(record, 0) % 11u) {
+    switch (drafting_audit_step_byte(record, 0) % 13u) {
         case 7: drafting_audit_step_route(record); return EDITORIAL_ROUTE_SET;
         case 8: drafting_audit_step_channel(record); return EDITORIAL_CHANNEL_SET;
         case 9: drafting_audit_step_window(record); return EDITORIAL_PLANNING_WINDOW_SET;
+        case 10: drafting_audit_step_form(record); return EDITORIAL_ROUTE_FORM_SET;
+        case 11: drafting_audit_step_zone(record); return EDITORIAL_RULE_ZONE_SET;
         default: drafting_audit_step_tick(record); return EDITORIAL_CLOCK_TICK;
     }
 }
 
 static uint16_t drafting_audit_step_build(const uint8_t *record) {
-    if (drafting_audit_step_byte(record, 0) % 11u < 7u) return drafting_audit_step_build_foreign(record);
+    if (drafting_audit_step_byte(record, 0) % 13u < 7u) return drafting_audit_step_build_foreign(record);
     return drafting_audit_step_build_config(record);
 }
 

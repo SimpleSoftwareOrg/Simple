@@ -18,6 +18,7 @@ c_library(
     deps = [
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_ledger:run_ledger",
         "//systems/factory_work/run/run_names:run_names",
     ],
     exported_deps = [
@@ -51,6 +52,7 @@ c_library(
         "//systems/factory_work/run/run_clone:run_clone",
         "//systems/factory_work/run/run_container:run_container",
         "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_ledger:run_ledger",
     ],
 )
 
@@ -69,6 +71,7 @@ c_test(
     srcs = ["tests/run_brief_test.c"],
     deps = [
         ":bench",
+        "//lib/base/core:core",
         "//systems/factory_work/run/brief:agents",
         "//systems/factory_work/run/brief:golden_42",
         "//systems/factory_work/run/brief:issue_42",

@@ -50,7 +50,8 @@ launcher made a full one) is set aside as `<name>.aside-<time>` and cloned again
 refresh behind `main`. The mirror is never packed by itself, so that nothing is removed under a run that is cloning; removing it
 makes a new one. Each fetch of an existing mirror is limited to `--fetch-timeout` seconds
 (default 120, with a 10 s grace before `SIGKILL`); on timeout it warns and goes on. It then prints the socket, the MCP address and a command for agents, and
-starts the window with `--connect unix:DIR/ui.sock` and your environment (choose the Vulkan driver there).
+starts the window with `--connect unix:DIR/ui.sock` and your environment (choose the Vulkan driver there). A `jui-linux` that takes
+`--title` is called "Factory"; the launcher looks for the option in the program, because an older one ends at a word it does not know.
 
 Close the window, or send `launch` SIGTERM or SIGINT, and both end; the exit code is the factory's. If the factory ends first, the
 window is ended and the exit code is 1. `--no-window` runs until SIGTERM. A run's container that is still there is left to the

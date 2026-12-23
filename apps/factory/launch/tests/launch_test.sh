@@ -68,7 +68,7 @@ await test -s "$work/jui.pid"
 check "the directory mode" 700 "$(stat -c %a "$work/dir")"
 check "the credentials mode" 600 "$(stat -c %a "$work/dir/credentials")"
 check "the socket mode" 600 "$(stat -c %a "$work/dir/ui.sock")"
-check "the window connects to the socket" "--connect unix:$work/dir/ui.sock" "$(cat "$work/jui.words")"
+check "an older window connects to the socket and gets no title" "--connect unix:$work/dir/ui.sock" "$(cat "$work/jui.words")"
 check "the URL is text" "FACTORY_JUI_URL=https://example.invalid/jui a b \"quoted\" \$(touch $work/injected)" \
   "$(grep '^FACTORY_JUI_URL=' "$work/dir/credentials")"
 [ ! -e "$work/injected" ] || fail "a setting was run as a command"
@@ -106,8 +106,12 @@ check "SIGTERM ends the launcher with the factory's code" 0 "$code"
 gone factory || fail "the factory is still running"
 gone jui || fail "the window is still running"
 
+rm "$work/bin/jui"
+{ cat "$here/stand_in"; echo ': "[--title TEXT]"'; } > "$work/bin/jui"
+chmod +x "$work/bin/jui"
 run
 await test -s "$work/jui.pid"
+check "a window that takes a title is called Factory" "--connect unix:$work/dir/ui.sock --title Factory" "$(cat "$work/jui.words")"
 kill -TERM "$(cat "$work/factory.pid")"
 ended
 check "a factory that ends first is an error" 1 "$code"

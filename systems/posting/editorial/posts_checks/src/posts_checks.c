@@ -6,15 +6,7 @@
 #include "systems/posting/editorial/posts_checks/posts_checks.h"
 
 enum {
-    HASH_V1_JOIN_BYTES = 69,
-    HASH_V2_TAG_BYTES = 9,
-    HASH_V2_JOIN_BYTES = 78,
-    HASH_IMAGE_ITEM_BYTES = 67,
-    HASH_URL_MAX_BYTES = 256
-};
-
-static const uint8_t POSTS_HASH_V2_TAG[HASH_V2_TAG_BYTES] = {
-    'P', 'O', 'S', 'T', 'H', 'A', 'S', 'H', 2u
+    HASH_V1_JOIN_BYTES = 69
 };
 
 bool posts_is_zero(const void *bytes, size_t len) {
@@ -108,6 +100,12 @@ bool posts_reject_with(editorial_rejected *rejected, const uint8_t subject[EDITO
     return false;
 }
 
+_Static_assert(EDITORIAL_TEXT_MAX == POSTING_APPROVAL_TEXT_MAX, "the content hash covers the whole text");
+_Static_assert(EDITORIAL_IMAGES_MAX == POSTING_APPROVAL_IMAGES_MAX, "the content hash covers every picture");
+_Static_assert(EDITORIAL_IMAGE_NAME_BYTES == POSTING_APPROVAL_IMAGE_NAME_BYTES, "one picture name is one slot");
+_Static_assert(EDITORIAL_LANG_BYTES == POSTING_APPROVAL_LANG_BYTES, "a language is two letters");
+_Static_assert(EDITORIAL_HASH_BYTES == POSTING_APPROVAL_CONTENT_BYTES, "a content hash is a SHA-256");
+
 static bool hash_parts_valid(const posts_content_ref *content) {
     if (content == NULL) return false;
     if (content->text_bytes > EDITORIAL_TEXT_MAX || content->image_count > EDITORIAL_IMAGES_MAX) return false;
@@ -121,50 +119,6 @@ static void put_le16(uint8_t out[2], uint16_t value) {
     uint32_t high = ((uint32_t)value >> 8) & 0xFFu;
     memcpy(out, &low, 1u);
     memcpy(out + 1u, &high, 1u);
-}
-
-static size_t slot_name_len(const char *slot) {
-    size_t used = 0;
-    while (used < EDITORIAL_IMAGE_NAME_BYTES && slot[used] != 0) used += 1u;
-    return used;
-}
-
-static size_t write_len_le16(uint8_t *dst, size_t len) {
-    uint16_t narrowed = 0;
-    uint8_t raw[2];
-    memcpy(&narrowed, &len, sizeof narrowed);
-    put_le16(raw, narrowed);
-    memcpy(dst, raw, 2u);
-    return 2u;
-}
-
-static bool hash_one_image_v2(const posts_content_ref *content, uint8_t idx, uint8_t out[SHA256_BYTES]) {
-    uint8_t item[HASH_IMAGE_ITEM_BYTES];
-    const char *name = content->images + (size_t)idx * EDITORIAL_IMAGE_NAME_BYTES;
-    size_t name_len = slot_name_len(name);
-    core_str_t url = content->image_urls != NULL ? content->image_urls[idx] : (core_str_t){NULL, 0};
-    uint8_t name_byte = 0;
-    if (url.len > HASH_URL_MAX_BYTES || (url.len > 0 && url.ptr == NULL)) return false;
-    if (!sha256_of(name, name_len, item + 1u)) return false;
-    if (!sha256_of(url.len > 0 ? url.ptr : "", url.len, item + 35u)) return false;
-    memcpy(&name_byte, &name_len, sizeof name_byte);
-    item[0] = name_byte;
-    (void)write_len_le16(item + 33u, url.len);
-    return sha256_of(item, sizeof item, out);
-}
-
-static bool hash_images_v2(const posts_content_ref *content, uint8_t out[SHA256_BYTES]) {
-    uint8_t count = content->image_count;
-    uint8_t pair[SHA256_BYTES * 2u];
-    uint8_t item[SHA256_BYTES];
-    if (!sha256_of(&count, 1u, out)) return false;
-    for (uint8_t idx = 0; idx < count; idx++) {
-        if (!hash_one_image_v2(content, idx, item)) return false;
-        memcpy(pair, out, SHA256_BYTES);
-        memcpy(pair + SHA256_BYTES, item, SHA256_BYTES);
-        if (!sha256_of(pair, sizeof pair, out)) return false;
-    }
-    return true;
 }
 
 bool posts_content_hash_legacy(const posts_content_ref *content, uint8_t out[EDITORIAL_HASH_BYTES]) {
@@ -188,18 +142,7 @@ bool posts_content_hash_legacy(const posts_content_ref *content, uint8_t out[EDI
 }
 
 bool posts_content_hash(const posts_content_ref *content, uint8_t out[EDITORIAL_HASH_BYTES]) {
-    uint8_t joined[HASH_V2_JOIN_BYTES];
-    uint8_t raw_len[2];
-    if (out == NULL || !hash_parts_valid(content)) return false;
-    if (!sha256_of(content->text, content->text_bytes, joined + 9u)) return false;
-    if (!hash_images_v2(content, joined + 41u)) return false;
-    put_le16(raw_len, content->text_bytes);
-    memcpy(joined, POSTS_HASH_V2_TAG, HASH_V2_TAG_BYTES);
-    joined[73] = content->image_count;
-    joined[74] = raw_len[0];
-    joined[75] = raw_len[1];
-    memcpy(joined + 76u, content->lang, EDITORIAL_LANG_BYTES);
-    return sha256_of(joined, sizeof joined, out);
+    return posting_approval_content_hash(content, out);
 }
 
 bool posts_can_draft(uint8_t state, uint8_t actor) {

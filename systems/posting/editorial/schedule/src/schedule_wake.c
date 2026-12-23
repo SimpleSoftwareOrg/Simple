@@ -9,7 +9,7 @@
 bool schedule_entry_waiting(const schedule_entry *entry) {
     if (entry == NULL) return false;
     if (entry->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
-    return entry->fired == 0 && entry->missed == 0;
+    return entry->fired != SCHEDULE_FIRED && entry->missed == 0;
 }
 
 static void note_candidate(schedule_slot_scan *scan, int64_t due_utc, int64_t now_utc, bool has_now) {

@@ -222,6 +222,7 @@ static const ev_selector run_brief_selectors[] = {
 static const ev_read run_brief_reads[] = {
     {.selector = "run.brief", .bytes = sizeof(run_brief_table)},
     {.selector = "run.table", .bytes = sizeof(run_table)},
+    {.selector = "run.ledger", .bytes = sizeof(run_ledger_book)},
 };
 
 const ev_module run_brief_module = {
@@ -242,6 +243,10 @@ const run_brief_table *run_brief_read_briefs(const ev_view *view) {
 
 const run_table *run_brief_read_runs(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(run_table));
+}
+
+const run_ledger_book *run_brief_read_ledger(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(run_ledger_book));
 }
 
 unsigned char *run_brief_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes) {

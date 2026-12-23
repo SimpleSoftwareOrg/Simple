@@ -6,12 +6,24 @@ c_library(
     headers = ["posting_alerts.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/missed_words:missed_words",
+        "//systems/posting/shared/posting_halt:posting_halt",
+        "//systems/posting/shared/posting_missed:posting_missed",
+        "//systems/posting/shared/posting_renew:posting_renew",
+        "//systems/posting/shared/posting_stops:posting_stops",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/alert_lines:alert_lines",
+        "//systems/posting/editorial/alert_words:alert_words",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posting_groups:posting_groups",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_plans:posting_plans",
     ],
     visibility = ["PUBLIC"],
 )
@@ -26,6 +38,21 @@ c_test(
     name = "posting_alerts_close_test",
     srcs = ["tests/posting_alerts_close_test.c"],
     deps = [":posting_alerts"],
+)
+
+c_test(
+    name = "posting_alerts_missed_test",
+    srcs = ["tests/posting_alerts_missed_test.c"],
+    deps = [":posting_alerts"],
+)
+
+c_test(
+    name = "posting_alerts_stopped_test",
+    srcs = ["tests/posting_alerts_stopped_test.c"],
+    deps = [
+        ":posting_alerts",
+        "//systems/posting/editorial/missed_words:missed_words",
+    ],
 )
 
 c_test(
@@ -49,5 +76,17 @@ c_test(
 c_fuzz(
     name = "posting_alerts_fuzz",
     srcs = ["tests/posting_alerts_fuzz.c"],
+    deps = [":posting_alerts"],
+)
+
+c_test(
+    name = "posting_alerts_failed_test",
+    srcs = ["tests/posting_alerts_failed_test.c"],
+    deps = [":posting_alerts"],
+)
+
+c_test(
+    name = "posting_alerts_lost_test",
+    srcs = ["tests/posting_alerts_lost_test.c"],
     deps = [":posting_alerts"],
 )

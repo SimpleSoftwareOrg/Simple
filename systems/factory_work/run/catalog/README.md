@@ -71,7 +71,10 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 62 | `run.said.ready` | 64 bytes | none | `run.said` | `run.ledger` folds it |
 | 63 | `run.said.read` | 96 bytes | none | `run.screen`, `run.tools` (internal) | `run.screen` and `run.tools` handle their own |
 | 64 | `run.brief.titled` | 16 bytes | text: the issue's title, at most 200 bytes | `run.brief` | `run.ledger` keeps it |
-| 65 | `run.limit` | 8 bytes | none | the program, from its settings file, when it differs from the ledger | `run.ledger` keeps it |
+| 65 | `run.start.asked` | 24 bytes | none | the run screen, the run tools (#302) | `run.order`, `run.tools` |
+| 66 | `run.limits.set` | 16 bytes | none | `run.order` | `run.ledger` keeps them |
+| 67 | `run.limits.reached` | 16 bytes | none | the module that counts the steps | `run.ledger` |
+| 68 | `run.limit` | 8 bytes | none | the program, from its settings file, when it differs from the ledger | `run.ledger` keeps it |
 
 ### `run.wanted`
 
@@ -159,7 +162,7 @@ entries `run.brief` stores the brief with. They were appended as entries 32 to 3
 4 discard, 5 retry, 6 issues; source 1 screen, 2 tool. Start uses `issue`, the others `run_id`, where 0 is the newest
 run. `wall_limit_ms` 0 is the default, 3,600,000, which is also the maximum. `call_seq` is the seq of the `call.asked`
 record, 0 from the screen. A new run's id is the seq of its `run.asked`. `run.answered` repeats the order with
-`answer`: 1 taken, 2 busy, 3 unknown run, 4 wrong state, 5 bad issue, 6 refused. `run.discard.wanted {run_id}` and
+`answer`: 1 taken, 2 busy, 3 unknown run, 4 wrong state, 5 bad issue, 6 refused, 7 a limit out of range. `run.discard.wanted {run_id}` and
 `run.discarded {run_id, reason}` remove a run's files; reason 0 is done. `run.issues.wanted {ask_seq}`,
 `run.issues.listed {count, text_bytes}` and `run.issues.failed {reason}` read the open issues. The types are in
 `run_order_events.h`.
@@ -204,10 +207,18 @@ none, 1 kept, 2 hidden because it holds the key, 3 not known. `run.said.read {ru
 step of a press or a call that asks for these words, as `run.show.read` is for a patch, and names the report and the row's status (0 to 6; 1 is being read) and
 where the claimed checks are (`claims`: 0 in no pull request, 1 a publish would put them into one, 2 a pull request was opened with them) too. Entries 62 and 63.
 
+`run.start.asked {call_seq, issue, wall_limit_ms, steps, given, source}` is a start with its limits; `given` has bit 1 for the
+wall limit and bit 2 for the steps. A limit that was not given is the default (3,600,000 ms, 150 steps); one that was given
+must be in its range (at most 3,600,000 ms, 1 to 500 steps), so a 0 is refused and never becomes the default. The fields are
+not bounded, because the refusal is an answer to a person. A start in `run.asked` still works and has the default steps.
+`run.limits.set {run_id, wall_limit_ms, steps}` says what holds for a run, right before its brief is asked for. A log from
+before it has none, and its runs have no step limit. `run.limits.reached {run_id, most, limit}` says that a run was stopped
+because of a limit; limit 1 is the steps. The types are in `run_limit_events.h`.
+
 Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.
 
-On merge, the catalog name `factory.run` (scope 3) and the order of these sixty-five entries become permanent.
+On merge, the catalog name `factory.run` (scope 3) and the order of these sixty-eight entries become permanent.
 
 `run.lock` is generated with:
 

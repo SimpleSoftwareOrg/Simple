@@ -1,0 +1,26 @@
+# What the guest is made of. pins.sh adds what these need and writes every version to versions.txt.
+# Package manager and kernel tools
+dash
+e2fsprogs
+busybox-static
+kmod
+linux-image-amd64
+# Screen, input, session
+weston
+seatd
+dbus-daemon
+dbus-bin
+xkb-data
+# The page reader
+at-spi2-core
+gir1.2-atspi-2.0
+python3-minimal
+python3-gi
+# Letters: Latin, Cyrillic, signs, emoji
+fonts-dejavu-core
+fonts-noto-core
+fonts-noto-color-emoji
+# The browser and its file window
+ca-certificates
+libgtk-3-0t64
+google-chrome-stable

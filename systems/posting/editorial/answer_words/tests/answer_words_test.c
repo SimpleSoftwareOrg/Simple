@@ -1,0 +1,156 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/editorial/answer_words/answer_words.h"
+
+static const char WORDS_LINES[] =
+    "05000000000000000000000000000000 1 0\n"
+    "06000000000000000000000000000000 0 50 2 title\n"
+    "07000000000000000000000000000000 1 0\n";
+static char words_room[1024];
+static uint8_t words_ids[POSTING_APPROVE_PERIOD_MAX][EDITORIAL_ID_BYTES];
+
+static posting_view_buf words_open(void) {
+    memset(words_room, 0, sizeof words_room);
+    return (posting_view_buf){.data = words_room, .cap = sizeof words_room - 1u};
+}
+
+static const char *words_line(const char *line) {
+    unsigned char bytes[128] = {0};
+    size_t len = strlen(line);
+    posting_view_buf buf = words_open();
+    if (len > sizeof bytes) return "the line is too long for this test";
+    memcpy(bytes, line, len);
+    answer_words_period_line(&buf, bytes, len);
+    return words_room;
+}
+
+static void t_answer_words_find_the_approved_lines(ctest_t *test) {
+    unsigned char bytes[sizeof WORDS_LINES];
+    memcpy(bytes, WORDS_LINES, sizeof bytes);
+    CHECK_EQ_U64(test, answer_words_approved((ev_bytes){.bytes = bytes, .len = sizeof bytes - 1u}, words_ids[0]), 2u);
+    CHECK_EQ_U64(test, words_ids[0][0], 5u);
+    CHECK_EQ_U64(test, words_ids[1][0], 7u);
+    CHECK_EQ_U64(test, answer_words_approved((ev_bytes){0}, words_ids[0]), 0u);
+}
+
+static void t_answer_words_of_a_period_line(ctest_t *test) {
+    CHECK_EQ_STR(test, words_line("05000000000000000000000000000000 1 0"), "05000000000000000000000000000000 approved");
+    CHECK_EQ_STR(test, words_line("06000000000000000000000000000000 0 50 2 title"),
+                 "06000000000000000000000000000000 refused: desk cannot type this post (2 characters, first field title).\n");
+    CHECK_EQ_STR(test, words_line("too short"), "");
+}
+
+static const char *words_item(uint16_t start, const answer_words_item *item, uint16_t *used) {
+    static char tail[EDITORIAL_POSTING_TAIL_MAX];
+    memset(tail, 0, sizeof tail);
+    *used = start;
+    answer_words_put_item(tail, used, item);
+    tail[sizeof tail - 1u] = '\0';
+    return tail + start;
+}
+
+static void t_answer_words_put_what_the_line_reader_reads(ctest_t *test) {
+    static const uint8_t POST[EDITORIAL_ID_BYTES] = {6};
+    answer_words_item item = {.post_id = POST};
+    uint16_t used = 0;
+    CHECK_EQ_STR(test, words_item(0, &item, &used), "06000000000000000000000000000000 1 0\n");
+    CHECK_EQ_U64(test, used, 37);
+    item = (answer_words_item){.post_id = POST, .reason = POSTING_REASON_DESK_UNTYPEABLE, .count = 1200u, .field = "title"};
+    CHECK_EQ_STR(test, words_item(0, &item, &used), "06000000000000000000000000000000 0 50 1200 title\n");
+    item = (answer_words_item){.post_id = POST, .reason = POSTING_REASON_TOO_FEW_PICTURES, .count = 0u, .least = 1u};
+    CHECK_EQ_STR(test, words_item(0, &item, &used) + 32, " 0 53 0 1\n");
+    item = (answer_words_item){.post_id = POST, .reason = 7u};
+    CHECK_EQ_STR(test, words_item(0, &item, &used) + 32, " 0 7\n");
+    CHECK_EQ_STR(test, words_item(EDITORIAL_POSTING_TAIL_MAX - 63u, &item, &used), "");
+    CHECK_EQ_U64(test, used, EDITORIAL_POSTING_TAIL_MAX - 63u);
+}
+
+static void t_answer_words_of_a_single_answer(ctest_t *test) {
+    editorial_posting_answered answer = {.post_id = {5}, .revision = 3, .count = 2, .action = POSTING_TOOL_REJECT,
+                                         .period_from_utc = 1800007200};
+    posting_view_buf buf = words_open();
+    answer_words_decided(&buf, &answer);
+    CHECK_EQ_STR(test, words_room, "Rejected post 05000000000000000000000000000000 revision=3");
+    buf = words_open();
+    answer_words_scheduled(&buf, &answer);
+    CHECK_EQ_STR(test, words_room, "Scheduled post 05000000000000000000000000000000 revision=3 ch=2 due_utc=1800007200\n");
+    buf = words_open();
+    answer_words_cleared(&buf, &answer);
+    CHECK_EQ_STR(test, words_room, "Cleared stop site_id=3 reason=2\n");
+    buf = words_open();
+    answer_words_edited(&buf, &answer, (ev_bytes){0});
+    CHECK_EQ_STR(test, words_room, "Edited post 05000000000000000000000000000000 revision=3\n");
+}
+
+static void t_answer_words_of_a_shown_post(ctest_t *test) {
+    char names[2][EDITORIAL_IMAGE_NAME_BYTES] = {"one", "two"};
+    posting_view_buf buf = words_open();
+    answer_words_images(&buf, names[0], 2);
+    answer_words_images(&buf, names[0], 0);
+    answer_words_cuts(&buf, 0);
+    answer_words_cuts(&buf, 1u | (1u << 7u) | (1u << 8u));
+    answer_words_text(&buf, core_str_from_cstr("a\tb\nc"), 5u);
+    CHECK_EQ_STR(test, words_room, "images: one,two\nimages: none\ncut: none\n"
+                 "cut: djs (over byte bound), tickets (over item or name bound), images (over limit or invalid url/variant)\n"
+                 "text:\na b\nc");
+}
+
+static void t_answer_words_why_there_is_no_draft(ctest_t *test) {
+    const char lang[EDITORIAL_LANG_BYTES] = {'e', 'n'};
+    posting_view_buf buf = words_open();
+    answer_words_no_draft(&buf, 2, lang, DRAFT_FORM_NO_TIME);
+    CHECK_EQ_STR(test, words_room, "ch=2 lang=en post=none, no draft: the venue's time zone is not set\n");
+    buf = words_open();
+    buf.cap = 20u;
+    answer_words_no_draft(&buf, 2, lang, DRAFT_FORM_TOO_LONG);
+    CHECK_EQ_U64(test, buf.used, 0u);
+}
+
+static void t_answer_words_say_why_a_text_was_kept(ctest_t *test) {
+    posting_view_buf buf = words_open();
+    answer_words_kept(&buf, EDITORIAL_STALE_RULE_CHANGED);
+    CHECK(test, strstr(words_room, "a person edited this text. Since then the form of the channel or the time zone changed.") != NULL);
+    buf = words_open();
+    answer_words_kept(&buf, EDITORIAL_STALE_EVENT_CHANGED);
+    CHECK(test, strstr(words_room, "Since then the event, a picture or a setting changed.") != NULL);
+    CHECK(test, strstr(words_room, "To take the new text, call edit with new_text.") != NULL);
+}
+
+static void t_answer_words_mark_every_line_of_a_new_text(ctest_t *test) {
+    posting_view_buf buf = words_open();
+    answer_words_new_text(&buf, core_str_from_cstr("one\ntext:"), 10u);
+    CHECK_EQ_STR(test, words_room, "new_text (without the \"| \" before each line):\n| one\n| text:\n");
+    buf = words_open();
+    answer_words_no_new_text(&buf, DRAFT_FORM_NO_TIME);
+    CHECK_EQ_STR(test, words_room, "new_text: none, the venue's time zone is not set\n");
+}
+
+static void t_answer_words_leave_room_for_the_text_of_the_person(ctest_t *test) {
+    posting_view_buf buf = words_open();
+    answer_words_new_text(&buf, core_str_from_cstr("one"), sizeof words_room - 40u);
+    CHECK_EQ_U64(test, buf.used, strlen("new_text: too long to show beside this one.\n"));
+    CHECK_EQ_MEM(test, words_room, buf.used, "new_text: too long to show beside this one.\n", buf.used);
+    CHECK(test, !buf.overflow && buf.cap == sizeof words_room - 1u);
+}
+
+static void t_answer_words_count_the_later_drafts(ctest_t *test) {
+    posting_view_buf buf = words_open();
+    answer_words_drafts_later(&buf, 0u);
+    CHECK_EQ_U64(test, buf.used, 0u);
+    answer_words_drafts_later(&buf, 3u);
+    CHECK_EQ_STR(test, words_room,
+                 "drafts_later count=3 action=none (events after the planning window; their drafts come by themselves)\n");
+}
+
+CTEST_SUITE("answer_words",
+            {"put_what_the_line_reader_reads", t_answer_words_put_what_the_line_reader_reads},
+            {"find_the_approved_lines", t_answer_words_find_the_approved_lines},
+            {"of_a_period_line", t_answer_words_of_a_period_line},
+            {"of_a_single_answer", t_answer_words_of_a_single_answer},
+            {"of_a_shown_post", t_answer_words_of_a_shown_post},
+            {"why_there_is_no_draft", t_answer_words_why_there_is_no_draft},
+            {"say_why_a_text_was_kept", t_answer_words_say_why_a_text_was_kept},
+            {"mark_every_line_of_a_new_text", t_answer_words_mark_every_line_of_a_new_text},
+            {"leave_room_for_the_text_of_the_person", t_answer_words_leave_room_for_the_text_of_the_person},
+            {"count_the_later_drafts", t_answer_words_count_the_later_drafts})

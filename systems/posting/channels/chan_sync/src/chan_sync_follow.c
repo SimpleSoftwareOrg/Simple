@@ -53,9 +53,9 @@ static void copy_follow_remote(chan_sync_item *item, const editorial_pub_follow_
 static uint32_t alloc_follow_item(chan_sync_book *book, const editorial_pub_follow_op *event) {
     uint32_t index = chan_sync_find_by_pub(book, event->pub_id);
     if (index < CHAN_SYNC_QUEUE_CAP) return index;
-    index = chan_sync_find_free(book);
+    index = chan_sync_find_place(book, event->channel, CHAN_NO_ROOM_FOLLOW);
     if (index == CHAN_SYNC_QUEUE_CAP) {
-        if (book->dropped < UINT32_MAX) book->dropped += 1u;
+        chan_sync_note_no_room(book, event->channel, CHAN_NO_ROOM_FOLLOW);
         return index;
     }
     memset(&book->items[index], 0, sizeof book->items[index]);
@@ -67,6 +67,10 @@ static uint32_t alloc_follow_item(chan_sync_book *book, const editorial_pub_foll
     book->items[index].revision = event->revision;
     book->items[index].phase = CHAN_PHASE_DUE;
     return index;
+}
+
+static bool follow_already_queued(const chan_sync_item *item, const editorial_pub_follow_op *event) {
+    return item->operation == event->operation && item->revision == event->revision && item->channel == event->channel;
 }
 
 static void apply_follow_item(chan_sync_item *item, const editorial_pub_follow_op *event, ev_bytes tail) {
@@ -88,7 +92,7 @@ void chan_sync_book_on_pub_follow(chan_sync_book *book, const ev_head *head, con
     uint32_t index;
     if (book == NULL || !follow_fields_valid(head, event, tail)) return;
     index = alloc_follow_item(book, event);
-    if (index == CHAN_SYNC_QUEUE_CAP) return;
+    if (index == CHAN_SYNC_QUEUE_CAP || follow_already_queued(&book->items[index], event)) return;
     apply_follow_item(&book->items[index], event, tail);
 }
 

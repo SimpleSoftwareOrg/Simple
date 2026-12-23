@@ -1,6 +1,8 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
+#include "systems/posting/shared/posting_pictures/posting_pictures.h"
 
 const posting_content_event *posting_lines_event(const posting_content_state *content,
                                                const uint8_t event_id[EDITORIAL_ID_BYTES]) {
@@ -12,59 +14,38 @@ const posting_content_event *posting_lines_event(const posting_content_state *co
     return NULL;
 }
 
-static const calendar_image_row *images_row(const posting_content_event *event, const char *variant, size_t len) {
-    const calendar_image_row *best = NULL;
-    if (event == NULL || event->has_images == 0 || event->images_count > CALENDAR_IMAGES_MAX) return NULL;
-    for (uint8_t idx = 0; idx < event->images_count; idx++) {
-        const calendar_image_row *row = &event->images[idx];
-        if (row->var_len != len || memcmp(row->variant, variant, len) != 0) continue;
-        if (best == NULL || row->order < best->order) best = row;
-    }
-    return best;
+static const char *images_why_not(core_str_t base, core_str_t address, bool composed) {
+    if (posting_pictures_under_base(base, address)) return " (will not be sent: its address cannot take the channel's picture prefix)";
+    if (!composed) return " (no address)";
+    if (address.ptr == NULL) return " (will not be sent: no picture of this name is stored)";
+    if (base.len == 0) return " (will not be sent: no picture folder is set)";
+    return " (will not be sent: its address is outside the picture folder)";
 }
 
-static bool images_https(const char *url, size_t len) {
-    static const char prefix[] = "https://";
-    size_t start = sizeof prefix - 1u;
-    if (len <= start || len > CALENDAR_IMAGE_URL_MAX || memcmp(url, prefix, start) != 0) return false;
-    if (url[start] == '/' || url[start] == '?' || url[start] == '#') return false;
-    for (size_t idx = 0; idx < len; idx++) {
-        unsigned char byte = (unsigned char)url[idx];
-        if (byte < 0x21u || byte > 0x7Eu) return false;
-    }
-    return true;
-}
-
-static bool images_under_base(const posting_content_state *content, const char *url, size_t len) {
-    size_t base = content->image_base_bytes;
-    if (content->has_image_base == 0 || base == 0 || base > POSTING_CONTENT_IMAGE_BASE_MAX) return false;
-    if (!images_https(url, len) || len < base) return false;
-    if (memcmp(url, content->image_base, base) != 0) return false;
-    if (content->image_base[base - 1u] == '/' || len == base) return true;
-    return url[base] == '/';
-}
-
-static void images_line(posting_view_buf *buf, const posting_content_state *content,
-                        const posting_content_event *event, core_str_t variant) {
-    const calendar_image_row *row = images_row(event, variant.ptr, variant.len);
+static void images_line(posting_view_buf *buf, const posting_content_state *content, const posting_content_picture *picture,
+                        core_str_t variant) {
+    bool composed = posting_approval_has_no_event(picture->event_id);
+    posting_route_address address;
     posting_view_buf_cstr(buf, "image: ");
     posting_view_buf_plain(buf, variant.ptr, variant.len);
-    if (row != NULL && images_under_base(content, row->url, row->url_len)) {
+    if (posting_content_picture_out(content, picture, &address)) {
         posting_view_buf_raw(buf, " ", 1u);
-        posting_view_buf_plain(buf, row->url, row->url_len);
+        posting_view_buf_plain(buf, address.text, address.len);
     } else {
-        posting_view_buf_cstr(buf, " (no address)");
+        posting_view_buf_cstr(buf, images_why_not(posting_content_image_base(content), picture->stored, composed));
     }
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
 void posting_lines_append_images(posting_view_buf *buf, const posting_content_state *content,
-                                 const uint8_t event_id[EDITORIAL_ID_BYTES], core_str_t images) {
-    const posting_content_event *event = posting_lines_event(content, event_id);
-    for (size_t start = 0; start + EDITORIAL_IMAGE_NAME_BYTES <= images.len; start += EDITORIAL_IMAGE_NAME_BYTES) {
-        const char *slot = images.ptr + start;
-        size_t len = 0;
-        while (len < EDITORIAL_IMAGE_NAME_BYTES && slot[len] != '\0') len += 1u;
-        if (len > 0) images_line(buf, content, event, (core_str_t){slot, len});
+                                 const posting_lines_pictures *pictures) {
+    posting_pictures_list list = posting_content_pictures_of(content, pictures->event_id);
+    core_str_t names = pictures->names;
+    for (size_t start = 0; start + EDITORIAL_IMAGE_NAME_BYTES <= names.len; start += EDITORIAL_IMAGE_NAME_BYTES) {
+        const char *slot = names.ptr + start;
+        core_str_t variant = {.ptr = slot, .len = posting_pictures_name_bytes(slot)};
+        posting_content_picture picture = {.event_id = pictures->event_id, .channel = pictures->channel,
+                                           .stored = posting_pictures_pick(list, variant)};
+        if (variant.len > 0) images_line(buf, content, &picture, variant);
     }
 }

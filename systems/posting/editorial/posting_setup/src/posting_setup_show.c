@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/form_setup/form_setup_words.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
 
 static const char *const SHOW_KEYS[1] = {"section"};
@@ -39,6 +40,17 @@ static void posting_setup_buf_kv(posting_setup_buf *buf, const char *label, uint
     posting_setup_buf_u64(buf, value);
 }
 
+static void posting_setup_show_prefixes(posting_setup_buf *buf, const posting_content_state *content) {
+    for (uint8_t channel = 1u; channel <= POSTING_CONTENT_CHANNELS_CAP; channel++) {
+        core_str_t prefix = posting_route_prefix_of(&content->places, channel);
+        if (prefix.len == 0u) continue;
+        posting_setup_buf_kv(buf, "  picture prefix ch=", channel);
+        posting_setup_buf_cstr(buf, ": ");
+        posting_setup_buf_raw(buf, prefix.ptr, prefix.len);
+        posting_setup_buf_raw(buf, "\n", 1u);
+    }
+}
+
 static void posting_setup_show_channels(posting_setup_buf *buf, const posting_content_state *content) {
     posting_setup_buf_cstr(buf, "channels:\n");
     for (uint32_t idx = 0u; idx < POSTING_CONTENT_CHANNELS_CAP; idx++) {
@@ -46,22 +58,44 @@ static void posting_setup_show_channels(posting_setup_buf *buf, const posting_co
         if (chan->has_desc == 0u && chan->has_set == 0u) continue;
         posting_setup_buf_kv(buf, "  ch=", idx + 1u); posting_setup_buf_kv(buf, " mode=", chan->mode);
         posting_setup_buf_kv(buf, " enabled=", chan->enabled); posting_setup_buf_kv(buf, " desc=", chan->has_desc);
-        posting_setup_buf_kv(buf, " service=", chan->desc.service); posting_setup_buf_kv(buf, " ids=", content->channel_route_ids[idx].present);
+        posting_setup_buf_kv(buf, " service=", chan->desc.service); posting_setup_buf_kv(buf, " ids=", content->places.channel_route_ids[idx].present);
         posting_setup_buf_raw(buf, "\n", 1u);
     }
+    posting_setup_show_prefixes(buf, content);
+}
+
+static void posting_setup_show_words(posting_setup_buf *buf, const posting_route_form *form, const char *lang) {
+    core_buf_t text;
+    if (buf->overflow || !core_buf_init(&text, buf->data + buf->used, buf->cap - buf->used)) return;
+    form_setup_words(&text, form, lang);
+    buf->used += core_buf_len(&text);
+    buf->overflow = core_buf_overflow(&text);
+}
+
+static void posting_setup_show_form(posting_setup_buf *buf, const posting_content_state *content,
+                                    const posting_route_row *route) {
+    posting_route_form form;
+    posting_setup_buf_cstr(buf, "    draft: ");
+    if (!posting_route_form_of(&content->places, route->route_id, route->channel, &form)) {
+        posting_setup_buf_cstr(buf, "as before\n");
+        return;
+    }
+    posting_setup_show_words(buf, &form, route->lang);
+    posting_setup_buf_raw(buf, "\n", 1u);
 }
 
 static void posting_setup_show_routes(posting_setup_buf *buf, const posting_content_state *content) {
     posting_setup_buf_cstr(buf, "routes:\n");
     for (uint32_t idx = 0u; idx < POSTING_CONTENT_ROUTES_CAP; idx++) {
-        const posting_content_route_entry *route = &content->routes[idx];
+        const posting_route_row *route = &content->places.routes[idx];
         if (route->used == 0u) continue;
         posting_setup_buf_kv(buf, "  route=", route->route_id); posting_setup_buf_kv(buf, " ch=", route->channel);
         posting_setup_buf_kv(buf, " brand=", route->brand); posting_setup_buf_kv(buf, " mask=", route->kind_mask);
         posting_setup_buf_kv(buf, " enabled=", route->enabled); posting_setup_buf_cstr(buf, " lang=");
-        posting_setup_buf_raw(buf, route->lang, EDITORIAL_LANG_BYTES); posting_setup_buf_kv(buf, " ids=", content->route_slot_ids[idx].present);
+        posting_setup_buf_raw(buf, route->lang, EDITORIAL_LANG_BYTES); posting_setup_buf_kv(buf, " ids=", content->places.route_slot_ids[idx].present);
         posting_setup_buf_kv(buf, " story=", posting_content_route_story_of(content, route->route_id, route->channel));
         posting_setup_buf_raw(buf, "\n", 1u);
+        posting_setup_show_form(buf, content, route);
     }
 }
 

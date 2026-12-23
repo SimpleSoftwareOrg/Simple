@@ -1,0 +1,14 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_roles",
+    srcs = ["src/posting_roles.c"],
+    headers = ["posting_roles.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_roles_test",
+    srcs = ["tests/posting_roles_test.c"],
+    deps = [":posting_roles"],
+)

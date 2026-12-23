@@ -213,6 +213,38 @@ static void t_a_young_run_has_little_to_show(ctest_t *test) {
                       "still working: ask again in about 30 s"));
 }
 
+static void t_a_reached_step_limit_is_the_cause(ctest_t *test) {
+    static run_ledger_row row;
+    put_full_row(&row);
+    run_tools_row_view view = {.row = &row, .patch = NULL, .now_us = now_us};
+    row.step_limit = 150;
+    row.halt = RUN_HALT_STEPS;
+    row.outcome = RUN_AGENT_FAILED;
+    row.cause = RUN_AGENT_CAUSE_STOPPED;
+    fresh();
+    run_tools_say_run(&text, &view);
+    CHECK(test, holds(" s of at most 3600 s\nstep limit: 150\n"));
+    CHECK(test, holds("\ncause: the limit of 150 steps was reached\nexit code: "));
+    row.halt = RUN_HALT_PERSON;
+    fresh();
+    run_tools_say_run(&text, &view);
+    CHECK(test, holds("\nstep limit: 150\n") && !holds("was reached"));
+}
+
+static void t_tokens_without_a_cost_are_not_called_free(ctest_t *test) {
+    static run_ledger_row row;
+    put_full_row(&row);
+    run_tools_row_view view = {.row = &row, .patch = NULL, .now_us = now_us};
+    row.cost_micro = 0;
+    fresh();
+    run_tools_say_run(&text, &view);
+    CHECK(test, holds("cache write 55555\ncost: the provider reports no cost\nbase: "));
+    memset(row.tokens, 0, sizeof row.tokens);
+    fresh();
+    run_tools_say_run(&text, &view);
+    CHECK(test, holds("cache write 0\ncost: 0.000000 USD\nbase: "));
+}
+
 static void t_files_of_another_run_are_not_shown(ctest_t *test) {
     static run_ledger_row row;
     put_full_row(&row);
@@ -338,24 +370,9 @@ static void t_refusals_have_their_words(ctest_t *test) {
     answer.answer = RUN_ANSWER_BAD_ISSUE;
     CHECK(test, answers(answer, NULL, "issue must be an integer from 1 to 99999999"));
     answer.answer = RUN_ANSWER_REFUSED;
-    CHECK(test, answers(answer, NULL, "refused: a run takes at most 60 minutes"));
-}
-
-static void t_a_busy_answer_says_why_when_two_may_run(ctest_t *test) {
-    run_answered answer = {.run_id = 1200, .issue = 7, .verb = RUN_VERB_START, .answer = RUN_ANSWER_BUSY};
-    book = (run_ledger_book){.used = 1, .limit = 2};
-    book.rows[0] = (run_ledger_row){.run_id = 1200, .issue = 7, .phase = RUN_PHASE_RUNNING};
-    fresh();
-    run_tools_say_answer(&text, &answer, &book);
-    CHECK(test, reads("busy: run 1200 is working on issue 7"));
-    answer.issue = 8;
-    fresh();
-    run_tools_say_answer(&text, &answer, &book);
-    CHECK(test, reads("busy: run 1200 is working on issue 7, and no more runs start at once"));
-    book.limit = 1;
-    fresh();
-    run_tools_say_answer(&text, &answer, &book);
-    CHECK(test, reads("busy: run 1200 is working"));
+    CHECK(test, answers(answer, NULL, "refused: a value was not allowed"));
+    answer.answer = RUN_ANSWER_BAD_LIMIT;
+    CHECK(test, answers(answer, NULL, "refused: minutes go from 1 to 60, steps from 1 to 500"));
 }
 
 static void t_a_run_freed_by_the_factory_says_so(ctest_t *test) {
@@ -442,6 +459,7 @@ static void t_only_a_run_at_work_says_ask_again(ctest_t *test) {
 }
 
 CTEST_SUITE("run_tools_text",
+            {"a_reached_step_limit_is_the_cause", t_a_reached_step_limit_is_the_cause},
             {"a_run_freed_by_the_factory_says_so", t_a_run_freed_by_the_factory_says_so},
             {"a_full_list_does_not_claim_to_be_all", t_a_full_list_does_not_claim_to_be_all},
             {"a_hand_stop_is_not_a_failed_agent", t_a_hand_stop_is_not_a_failed_agent},
@@ -456,11 +474,11 @@ CTEST_SUITE("run_tools_text",
             {"a_run_is_shown_in_full", t_a_run_is_shown_in_full},
             {"a_run_without_answers_says_so", t_a_run_without_answers_says_so},
             {"a_young_run_has_little_to_show", t_a_young_run_has_little_to_show},
+            {"tokens_without_a_cost_are_not_called_free", t_tokens_without_a_cost_are_not_called_free},
             {"files_of_another_run_are_not_shown", t_files_of_another_run_are_not_shown},
             {"a_patch_with_the_key_is_named_in_words", t_a_patch_with_the_key_is_named_in_words},
             {"the_log_says_whether_the_run_works", t_the_log_says_whether_the_run_works},
             {"a_long_log_keeps_its_newest_whole_lines", t_a_long_log_keeps_its_newest_whole_lines},
             {"taken_orders_have_their_words", t_taken_orders_have_their_words},
             {"refusals_have_their_words", t_refusals_have_their_words},
-            {"a_busy_answer_says_why_when_two_may_run", t_a_busy_answer_says_why_when_two_may_run},
             {"every_word_is_known", t_every_word_is_known})

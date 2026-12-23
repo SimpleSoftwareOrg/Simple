@@ -7,7 +7,6 @@
 
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/posting/editorial/schedule/schedule.h"
-#include "systems/posting/editorial/week_batch/week_batch.h"
 
 typedef struct schedule_slot_scan {
     int64_t earliest_utc;
@@ -30,6 +29,9 @@ uint32_t schedule_find_fired_slot(const schedule_state *state, const uint8_t pub
 bool schedule_insert_fired(schedule_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 
 bool schedule_entry_waiting(const schedule_entry *entry);
+void schedule_fill_missed(const schedule_entry *entry, schedule_missed_item *item);
+const schedule_entry *schedule_find_refused_late(const schedule_state *state, const editorial_pub_failed *event,
+                                                 int64_t now_utc);
 void schedule_scan_state(const schedule_state *state, int64_t now_utc, bool has_now, schedule_slot_scan *scan);
 void schedule_build_wake(const schedule_slot_scan *scan, int64_t now_utc, bool has_now, schedule_wake *wake);
 void schedule_mark_replaces(const schedule_wake *previous, schedule_wake *next);
@@ -53,9 +55,6 @@ void schedule_state_on_clock_tick(void *state, const ev_head *head, const clock_
 void schedule_state_on_clock_wake(void *state, const ev_head *head, const clock_wake *event);
 
 const schedule_state *schedule_read_schedule(const ev_view *view);
-const posts_state *schedule_read_posts(const ev_view *view);
-const rules_state *schedule_read_rules(const ev_view *view);
-const week_batch_state *schedule_read_week_batch(const ev_view *view);
 bool schedule_emit_post_scheduled(ev_out *out, const editorial_post_scheduled *event);
 bool schedule_emit_rejected(ev_out *out, const editorial_rejected *event);
 bool schedule_emit_pub_due(ev_out *out, const editorial_pub_due *event);
@@ -63,6 +62,7 @@ bool schedule_emit_post_missed(ev_out *out, const editorial_post_missed *event);
 
 void schedule_on_schedule_checked(const ev_view *view, const ev_head *head, const editorial_schedule_wanted *event,
                                   ev_out *out);
+void schedule_on_pub_failed(const ev_view *view, const ev_head *head, const editorial_pub_failed *event, ev_out *out);
 void schedule_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 
 #endif

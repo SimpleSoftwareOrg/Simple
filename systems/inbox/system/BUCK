@@ -262,3 +262,25 @@ c_test(
     srcs = ["tests/inbox_instagram_actor_test.c"],
     deps = [":actor_bench"],
 )
+
+c_test(
+    name = "inbox_rights_order_test",
+    srcs = ["tests/inbox_rights_order_test.c"],
+    deps = [
+        ":bench",
+        ":system",
+        "//lib/sim/simclock:simclock",
+    ],
+)
+
+c_test(
+    name = "inbox_line_test",
+    srcs = ["tests/inbox_line_test.c"],
+    deps = [
+        ":bench",
+        ":system",
+        "//lib/sim/queuesim:queuesim",
+        "//lib/mod/outcall:outcall",
+        "//systems/inbox/sources/catalog:catalog",
+    ],
+)

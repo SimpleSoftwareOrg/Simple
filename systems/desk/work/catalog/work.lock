@@ -169,7 +169,7 @@ range field plain_bytes_4 0 256
 52 work.readback_wait_set 0e0b168f94f9b89966672ff18adfbb5797d06c709d9a94bb51d505c7757d08af
 range field wait_ticks 1 86400
 53 work.run_stop_wanted e8e9538fc39239d6b120ed017e0eaf5e521f91db032b45a37e8f38f10339b238
-range field reason 1 3
+range field reason 1 4
 54 work.club_config_set 5cd277db5d23d6c3e2ecfcfeae31c090c15c35cad509771ec6c59b3b1d0e037a
 range field lease_renew_s 0 7200
 range field report_backoff_base_s 0 600
@@ -201,7 +201,7 @@ range field outcome 1 4
 range field result 1 4
 58 work.club_claim_done 3355e4191313fa8a87598ce2838a6ea00a87d89bb9d5af750555857eb0ad3717
 range field http_status 0 599
-range field outcome 1 6
+range field outcome 1 7
 59 work.guest_move_wanted 81e2bbd95b682a9d6f39ff9048fc4d4213648f89de544ee53d93364bdb49fffd
 60 work.guest_input_done 0bc12d9c3cb813f477ccb94719a418117c6ef7680173caab625f8de208d33aca
 61 work.guest_monitor_down 9e8ba9a78f105dc1e88828930af7d4c6df4423f082e075722a4620b53b70b881

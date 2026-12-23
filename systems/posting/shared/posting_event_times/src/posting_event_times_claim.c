@@ -7,31 +7,31 @@
 static uint32_t posting_event_times_oldest_gone(const posting_event_times *times) {
     uint32_t oldest = 0;
     for (uint32_t index = 1; index < POSTING_EVENT_TIMES_GONE; index++) {
-        if (times->gone[index].time_us < times->gone[oldest].time_us) oldest = index;
+        if (times->gone[index].last_seq < times->gone[oldest].last_seq) oldest = index;
     }
     return oldest;
 }
 
-static void posting_event_times_raise_floor(posting_event_times *times, int64_t time_us) {
-    if (times->has_floor != 0 && time_us <= times->floor_us) return;
-    times->floor_us = time_us;
+static void posting_event_times_raise_floor(posting_event_times *times, uint64_t last_seq) {
+    if (times->has_floor != 0 && last_seq <= times->floor_seq) return;
+    times->floor_seq = last_seq;
     times->has_floor = 1u;
 }
 
 static void posting_event_times_replace_oldest(posting_event_times *times, const posting_event_gone *grave) {
     uint32_t oldest = posting_event_times_oldest_gone(times);
-    if (grave->time_us <= times->gone[oldest].time_us) {
-        posting_event_times_raise_floor(times, grave->time_us);
+    if (grave->last_seq <= times->gone[oldest].last_seq) {
+        posting_event_times_raise_floor(times, grave->last_seq);
         return;
     }
-    posting_event_times_raise_floor(times, times->gone[oldest].time_us);
+    posting_event_times_raise_floor(times, times->gone[oldest].last_seq);
     times->gone[oldest] = *grave;
 }
 
 static void posting_event_times_bury(posting_event_times *times, const posting_event_gone *grave) {
     uint32_t index = posting_event_times_find_gone(times, grave->event_id);
     if (index < POSTING_EVENT_TIMES_GONE) {
-        if (grave->time_us > times->gone[index].time_us) times->gone[index].time_us = grave->time_us;
+        if (grave->last_seq > times->gone[index].last_seq) times->gone[index].last_seq = grave->last_seq;
         return;
     }
     if (times->gone_count < POSTING_EVENT_TIMES_GONE) {
@@ -43,16 +43,16 @@ static void posting_event_times_bury(posting_event_times *times, const posting_e
 }
 
 static void posting_event_times_bury_row(posting_event_times *times, const posting_event_row *row) {
-    posting_event_gone grave = {.time_us = row->removed_us};
+    posting_event_gone grave = {.last_seq = row->removed_seq};
     bool has_core = posting_event_times_holds(times, row->event_id, POSTING_EVENT_CORE);
     if (!has_core && row->has_removed == 0) return;
-    if (has_core) grave.time_us = row->time_us[POSTING_EVENT_CORE];
+    if (has_core) grave.last_seq = row->fact_seq[POSTING_EVENT_CORE];
     memcpy(grave.event_id, row->event_id, POSTING_EVENT_TIMES_ID_BYTES);
     posting_event_times_bury(times, &grave);
 }
 
 static void posting_event_times_bury_fact(posting_event_times *times, const posting_event_fact *fact) {
-    posting_event_gone grave = {.time_us = fact->time_us};
+    posting_event_gone grave = {.last_seq = fact->source_seq};
     memcpy(grave.event_id, fact->event_id, POSTING_EVENT_TIMES_ID_BYTES);
     posting_event_times_bury(times, &grave);
 }
@@ -118,7 +118,7 @@ static void posting_event_times_start_row(posting_event_row *row, const uint8_t 
 }
 
 posting_event_row *posting_event_times_claim(posting_event_times *times, const posting_event_fact *fact) {
-    posting_event_gone grave = {.time_us = 0};
+    posting_event_gone grave = {.last_seq = 0};
     bool was_gone = posting_event_times_dig_up(times, fact->event_id, &grave);
     uint32_t index = posting_event_times_make_room(times, fact);
     posting_event_row *row;
@@ -129,6 +129,6 @@ posting_event_row *posting_event_times_claim(posting_event_times *times, const p
     row = &times->rows[index];
     posting_event_times_start_row(row, fact->event_id);
     row->has_removed = was_gone ? 1u : 0u;
-    row->removed_us = grave.time_us;
+    row->removed_seq = grave.last_seq;
     return row;
 }

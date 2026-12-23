@@ -2,6 +2,8 @@
 
 Status: capture and passages already carry a refreshed access token from a token host to an API host.
 No product code change is needed in `lib/drv/https`, `lib/drv/secrets`, or `lib/fmt/cred`.
+`channels/chan_sync` asks for the token of the Google channel before the first call that needs it, after every restart, and
+before it runs out. The rules stand in its README under "First token".
 
 ## Finding
 
@@ -55,8 +57,14 @@ enters an event, an answer handed to a module, a blob, or an operator log line.
 - **Separate configured and taken namespaces.** `CRED_SECRET` reads only `secrets_for_host` and `CRED_TAKEN` reads only
   `secrets_taken_for_host` (`lib/drv/https/src/https_fill.c`). A file-provisioned initial refresh token cannot fall
   back into `CRED_TAKEN` or be overwritten by a captured rotation.
-- **In-memory lifetime.** Taken slots live only in memory (`lib/drv/secrets/README.md`). A restart clears them.
-- **No dedicated refresh-failure event or alert.** A channel or system turns the driver's answer into an alert later.
+- **In-memory lifetime.** Taken slots live only in memory (`lib/drv/secrets/README.md`). A restart clears them; the Google
+  channel then fetches a new token before its next call.
+- **The review reader has no first token.** `reviews_in` refreshes only after a 401, and a missing token is not a 401. It works
+  while the Google channel holds a token.
+- **One Google sign-in for posts and reviews.** `GBP_*` and `GMB_*` keys capture `access_token` from the same host into one slot,
+  the newer over the older. Both sets must belong to a Google account that may do both.
+- **No refresh-failure event in the driver.** `chan_sync` turns the answer into `channels.ended`, `posting_alerts` into the alert
+  `refresh_failed`, which names the key that is wrong.
 
 ## How a channel declares a refresh exchange
 

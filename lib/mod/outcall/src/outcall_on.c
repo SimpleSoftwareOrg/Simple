@@ -35,20 +35,24 @@ static bool end_lost(const outcall_calls *calls, uint32_t missed, ev_out *out) {
     return true;
 }
 
-static bool ready_to_go(const outcall_calls *calls, uint16_t service, uint32_t missed, uint32_t *index) {
-    if (outcall_service_flying(calls, service)) return false;
+static bool ready_to_go(const outcall_calls *calls, uint32_t place, uint32_t missed) {
+    uint16_t service = calls->slots[place].want.service;
+    uint32_t oldest = 0;
+    if (!outcall_service_known(service) || outcall_service_flying(calls, service)) return false;
     if (outcall_service_held(&calls->services[service - 1u], missed)) return false;
-    if (!outcall_next_to_go(calls, service, index)) return false;
-    return !outcall_slot_held(&calls->slots[*index], missed);
+    if (!outcall_next_to_go(calls, service, &oldest) || oldest != place) return false;
+    return !outcall_slot_held(&calls->slots[place], missed);
 }
 
 static void send_ready(const outcall_calls *calls, int64_t now_us, uint32_t missed, ev_out *out) {
-    for (uint16_t service = 1; service <= OUTCALL_QUEUE_SERVICES; service++) {
-        uint32_t index = 0;
+    uint32_t count = outcall_count(calls);
+    uint32_t gos = 0;
+    for (uint32_t place = 0; place < count && gos < OUTCALL_QUEUE_TICK_GOS; place++) {
         outcall_go sent;
-        if (!ready_to_go(calls, service, missed, &index)) continue;
-        sent = outcall_go_of(calls, &calls->slots[index], now_us);
+        if (!ready_to_go(calls, place, missed)) continue;
+        sent = outcall_go_of(calls, &calls->slots[place], now_us);
         if (!outcall_send_go(out, &sent)) return;
+        gos += 1u;
     }
 }
 

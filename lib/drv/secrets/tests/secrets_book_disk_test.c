@@ -45,6 +45,8 @@ static bool memory_is_the_disk(void) {
 
 static bool alpha_is(const char *value) { return kit_is(kit_for_host("ALPHA_TOKEN", api), value); }
 
+static bool alpha_is_silent(void) { return kit_empty(kit_for_host("ALPHA_TOKEN", api)) && kit_empty(kit_for_host("ALPHA_TOKEN", "old.example")); }
+
 static bool start_with(bool had_book) {
     if (!book_kit_fresh() || (had_book && book_kit_set(7, old_value) != SECRETS_KEY_OK)) {
         return false;
@@ -168,11 +170,11 @@ static void check_damaged(ctest_t *test, size_t len) {
     CHECK(test, book_kit_disk_put(disk_bytes, len));
     CHECK_EQ_I64(test, book_kit_reopen(), SECRETS_E_FILE);
     CHECK(test, kit_why_is("the key book is damaged or of another version; its keys are not used and none can be changed"));
-    CHECK(test, alpha_is(file_value) && !kit_store_holds(old_value) && book_kit_scratch_zero());
+    CHECK(test, alpha_is_silent() && !kit_store_holds(old_value) && book_kit_scratch_zero());
     CHECK_EQ_I64(test, secrets_key_facts(kit_store(), 7, &facts), SECRETS_KEY_E_FILE);
     CHECK_EQ_I64(test, book_kit_set(7, new_value), SECRETS_KEY_E_FILE);
     CHECK_EQ_I64(test, book_kit_apply(SECRETS_KEY_REMOVE, 7, ""), SECRETS_KEY_E_FILE);
-    CHECK(test, !kit_store_holds(new_value) && alpha_is(file_value));
+    CHECK(test, !kit_store_holds(new_value) && alpha_is_silent());
     if (len <= sizeof disk_later) {
         CHECK(test, book_kit_disk_take(disk_later));
         CHECK_EQ_MEM(test, disk_later, len, disk_bytes, len);
@@ -217,7 +219,8 @@ static void t_an_unreadable_file_closes_no_other_secret(ctest_t *test) {
     CHECK(test, simfs_fault(book_kit_disk(), &(simfs_fault_t){SIMFS_FAULT_DIE, 1}));
     CHECK_EQ_I64(test, book_kit_set(7, new_value), SECRETS_KEY_E_UNSURE);
     CHECK_EQ_I64(test, book_kit_reopen(), SECRETS_E_FILE);
-    CHECK(test, kit_why_is("cannot read the key book") && alpha_is(file_value));
+    CHECK(test, kit_why_is("cannot read the key book") && alpha_is_silent());
+    CHECK(test, kit_is(kit_for_host("OTHER_KEY", api), "fake-file-other-0003"));
 }
 
 static void t_without_random_bytes_no_book_is_started(ctest_t *test) {
@@ -226,12 +229,61 @@ static void t_without_random_bytes_no_book_is_started(ctest_t *test) {
     config = book_kit_config();
     config.random = simrng_port(NULL);
     CHECK_EQ_I64(test, secrets_keys_open(kit_store(), &config, kit_why()), SECRETS_E_FILE);
-    CHECK(test, kit_why_is("no random bytes for a new key book") && alpha_is(file_value));
+    CHECK(test, kit_why_is("no random bytes for a new key book") && alpha_is_silent());
     CHECK_EQ_I64(test, book_kit_set(7, new_value), SECRETS_KEY_E_FILE);
-    CHECK(test, book_kit_disk_empty() && kit_is(kit_local("HOOK_SECRET"), "fake-file-hook-0002"));
+    CHECK(test, book_kit_disk_empty() && kit_empty(kit_local("HOOK_SECRET")));
+}
+
+static void check_shut(ctest_t *test) {
+    CHECK_EQ_I64(test, kit_store()->keys.state, SECRETS_BOOK_UNUSABLE);
+    CHECK(test, alpha_is_silent() && kit_empty(kit_local("ALPHA_TOKEN")) && kit_empty(kit_local("HOOK_SECRET")));
+    CHECK(test, kit_is(kit_for_host("OTHER_KEY", api), "fake-file-other-0003"));
+    CHECK(test, kit_is(secrets_kit_walk(api, 0), "fake-file-other-0003") && kit_empty(secrets_kit_walk(api, 1)));
+}
+
+static void t_a_shut_table_gives_no_value_and_takes_no_change(ctest_t *test) {
+    secrets_keys_config config = book_kit_config();
+    keybook_fact facts;
+    CHECK(test, book_kit_fresh() && book_kit_set(7, old_value) == SECRETS_KEY_OK);
+    CHECK(test, secrets_keys_shut(kit_store(), config.rules, config.rule_count));
+    CHECK(test, !kit_store_holds(old_value));
+    check_shut(test);
+    CHECK_EQ_I64(test, secrets_key_facts(kit_store(), 7, &facts), SECRETS_KEY_E_FILE);
+    CHECK_EQ_I64(test, book_kit_set(7, new_value), SECRETS_KEY_E_FILE);
+    CHECK(test, !secrets_keys_keep(kit_store()));
+    check_shut(test);
+    CHECK_EQ_I64(test, book_kit_reopen(), SECRETS_OK);
+    CHECK(test, alpha_is(old_value));
+}
+
+static void t_a_table_that_cannot_be_shut_says_so(ctest_t *test) {
+    secrets_keys_config config = book_kit_config();
+    CHECK(test, book_kit_fresh());
+    CHECK(test, !secrets_keys_shut(NULL, config.rules, config.rule_count));
+    CHECK(test, !secrets_keys_shut(kit_store(), NULL, 0));
+    CHECK_EQ_I64(test, kit_store()->keys.state, SECRETS_BOOK_CLOSED);
+}
+
+static void t_an_empty_book_is_kept_on_purpose_only(ctest_t *test) {
+    uint16_t mode = 0;
+    CHECK(test, book_kit_fresh() && book_kit_disk_empty());
+    CHECK(test, secrets_keys_keep(kit_store()) && book_kit_scratch_zero());
+    CHECK(test, simfs_mode(book_kit_disk(), kit_view("keys.book"), &mode) && mode == 0600);
+    CHECK(test, memory_is_the_disk() && kit_store()->keys.book.count == 0);
+}
+
+static void t_a_book_that_cannot_be_kept_says_so(ctest_t *test) {
+    CHECK(test, book_kit_fresh());
+    CHECK(test, simfs_fault(book_kit_disk(), &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, 1}));
+    CHECK(test, !secrets_keys_keep(kit_store()) && book_kit_scratch_zero());
+    CHECK(test, !secrets_keys_keep(NULL));
 }
 
 CTEST_SUITE("secrets_book_disk",
+            {"a_shut_table_gives_no_value_and_takes_no_change", t_a_shut_table_gives_no_value_and_takes_no_change},
+            {"a_table_that_cannot_be_shut_says_so", t_a_table_that_cannot_be_shut_says_so},
+            {"a_book_that_cannot_be_kept_says_so", t_a_book_that_cannot_be_kept_says_so},
+            {"an_empty_book_is_kept_on_purpose_only", t_an_empty_book_is_kept_on_purpose_only},
             {"every_failed_write_leaves_the_old_book_or_the_new_one", t_every_failed_write_leaves_the_old_book_or_the_new_one},
             {"every_kind_of_change_survives_a_crash_at_each_step", t_every_kind_of_change_survives_a_crash_at_each_step},
             {"a_change_works_after_a_failed_one", t_a_change_works_after_a_failed_one},

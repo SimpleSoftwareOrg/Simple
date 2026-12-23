@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/factory_work/run/run_tools/run_tools_text.h"
 #include "systems/factory_work/run/run_tools/tests/run_tools_bench.h"
 
 typedef struct whole_case {
@@ -134,6 +135,25 @@ static void t_the_last_free_place_goes_to_one_of_two_starts(ctest_t *test) {
     CHECK_EQ_U64(test, run_tools_bench_count(RUN_BRIEF_WANTED), 0);
 }
 
+static bool busy_reads(run_answered answer, const char *want) {
+    static char room[128];
+    core_buf_t said;
+    (void)core_buf_init(&said, room, sizeof room);
+    run_tools_say_answer(&said, &answer, &book);
+    return strcmp(core_buf_cstr(&said), want) == 0;
+}
+
+static void t_a_busy_answer_says_why_when_two_may_run(ctest_t *test) {
+    run_answered answer = {.run_id = 1200, .issue = 7, .verb = RUN_VERB_START, .answer = RUN_ANSWER_BUSY};
+    book = (run_ledger_book){.used = 1, .limit = 2};
+    book.rows[0] = (run_ledger_row){.run_id = 1200, .issue = 7, .phase = RUN_PHASE_RUNNING};
+    CHECK(test, busy_reads(answer, "busy: run 1200 is working on issue 7"));
+    answer.issue = 8;
+    CHECK(test, busy_reads(answer, "busy: run 1200 is working on issue 7, and no more runs start at once"));
+    book.limit = 1;
+    CHECK(test, busy_reads(answer, "busy: run 1200 is working"));
+}
+
 static void t_an_unknown_run_is_no_such_run(ctest_t *test) {
     static const uint16_t tools[] = {RUN_TOOLS_STOP, RUN_TOOLS_PUBLISH, RUN_TOOLS_DISCARD, RUN_TOOLS_RETRY};
     CHECK(test, run_tools_bench_open(true));
@@ -164,5 +184,6 @@ CTEST_SUITE("run_tools_order",
             {"the_named_run_is_published", t_the_named_run_is_published},
             {"two_working_runs_need_a_name", t_two_working_runs_need_a_name},
             {"the_last_free_place_goes_to_one_of_two_starts", t_the_last_free_place_goes_to_one_of_two_starts},
+            {"a_busy_answer_says_why_when_two_may_run", t_a_busy_answer_says_why_when_two_may_run},
             {"an_unknown_run_is_no_such_run", t_an_unknown_run_is_no_such_run},
             {"an_old_list_is_read_again_with_one_reply", t_an_old_list_is_read_again_with_one_reply})

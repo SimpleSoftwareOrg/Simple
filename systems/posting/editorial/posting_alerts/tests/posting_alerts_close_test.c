@@ -199,6 +199,91 @@ static void t_channel_halted_and_refresh_failed_close(ctest_t *test) {
     CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_REFRESH_FAILED), 0);
 }
 
+static void t_channel_halted_stays_open_until_the_switch(ctest_t *test) {
+    channels_alert alert = {.channel = 4u, .stopped = 1u};
+    editorial_channel_set known = {.channel = 4u, .enabled = 1u};
+    for (uint8_t reason = 1u; reason <= 3u; reason++) {
+        posting_alerts_init(&close_state);
+        alert.reason = reason;
+        posting_alerts_close_fold(CHANNELS_ALERT, &alert, sizeof alert, 1000000000);
+        CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_CHANNEL_HALTED), 1);
+        posting_alerts_close_fold(EDITORIAL_CHANNEL_SET, &known, sizeof known, 2000000000);
+        CHECK_EQ_U64(test, close_state.unapplied, 0);
+        CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_CHANNEL_HALTED), 1);
+        posting_alerts_close_switch_on(4u);
+        CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_CHANNEL_HALTED), 0);
+        posting_alerts_close_fold(CHANNELS_ALERT, &alert, sizeof alert, 3000000000);
+        CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_CHANNEL_HALTED), 1);
+    }
+}
+
+static void close_check_stop(ctest_t *test, uint8_t reason, uint16_t status, const char *line) {
+    static char words[512];
+    posting_view_buf buf = {.data = words, .cap = sizeof words - 1u};
+    channels_alert alert = {.channel = 4u, .stopped = 1u, .reason = reason, .http_status = status};
+    posting_alerts_init(&close_state);
+    posting_alerts_close_fold(CHANNELS_ALERT, &alert, sizeof alert, 1000000000);
+    posting_alerts_put_reason(&buf, &close_state.records[0]);
+    posting_alerts_put_action(&buf, &close_state.records[0]);
+    words[buf.used] = '\0';
+    CHECK_EQ_STR(test, words, line);
+}
+
+static void t_stopped_channel_advice_names_the_step(ctest_t *test) {
+    close_check_stop(test, 1u, 401u, "the key is wrong or has expired action=switch_set channel=4 do=put the right key in"
+                                     " place, then switch the channel on again; if it stops on this post again, withdraw it,"
+                                     " or change it");
+    close_check_stop(test, 1u, 403u, "no right to post there action=switch_set channel=4 do=give the bot or the account the"
+                                     " right to post (on Telegram: make the bot an administrator of the channel), then switch"
+                                     " the channel on again; if it stops on this post again, withdraw it, or change it");
+    close_check_stop(test, 2u, 0u, "not configured action=switch_set channel=4 do=put the key in place, then switch the"
+                                   " channel on again");
+    close_check_stop(test, 3u, 503u, "repeated failure action=switch_set channel=4 do=look at the last failure, then switch"
+                                     " the channel on again");
+    CHECK(test, posting_alerts_advice(POSTING_ALERT_DRAFT_WAIT) == NULL);
+}
+
+static void close_check_renew(ctest_t *test, uint8_t outcome, uint16_t status, const char *line) {
+    static char words[512];
+    posting_view_buf buf = {.data = words, .cap = sizeof words - 1u};
+    channels_ended ended = {.channel = 4u, .operation = 5u, .result = 6u, .outcall_outcome = outcome, .http_status = status};
+    channels_alert alert = {.channel = 4u, .stopped = 1u, .reason = 1u, .http_status = status};
+    posting_alerts_init(&close_state);
+    posting_alerts_close_fold(CHANNELS_ENDED, &ended, sizeof ended, 1000000000);
+    posting_alerts_close_fold(CHANNELS_ALERT, &alert, sizeof alert, 1000000000);
+    CHECK_EQ_U64(test, posting_alerts_active(&close_state), 1);
+    CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_REFRESH_FAILED), 1);
+    posting_alerts_put_reason(&buf, &close_state.records[0]);
+    posting_alerts_put_action(&buf, &close_state.records[0]);
+    words[buf.used] = '\0';
+    CHECK(test, strstr(words, line) != NULL);
+}
+
+static void t_refused_renewal_is_one_alert_that_names_the_key(ctest_t *test) {
+    close_check_renew(test, 8u, 0u, " do=put the client id, the client secret and the refresh token in place, then switch"
+                                    " the channel on again");
+    close_check_renew(test, 6u, 401u, "the client id or the client secret was refused");
+    close_check_renew(test, 6u, 400u, "the refresh token was refused: it has run out or was taken back");
+    close_check_renew(test, 4u, 200u, "the platform gave no access token");
+}
+
+static void t_a_stop_on_a_post_is_told_beside_a_refused_renewal(ctest_t *test) {
+    channels_ended ended = {.channel = 4u, .operation = 5u, .result = 6u, .http_status = 400u};
+    channels_alert alert = {.channel = 4u, .stopped = 1u, .reason = 1u};
+    posting_alerts_init(&close_state);
+    posting_alerts_close_fold(CHANNELS_ALERT, &alert, sizeof alert, 1000000000);
+    CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_CHANNEL_HALTED), 1);
+    posting_alerts_init(&close_state);
+    posting_alerts_close_fold(CHANNELS_ENDED, &ended, sizeof ended, 1000000000);
+    alert.channel = 5u;
+    posting_alerts_close_fold(CHANNELS_ALERT, &alert, sizeof alert, 2000000000);
+    CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_CHANNEL_HALTED), 1);
+    alert.channel = 4u;
+    posting_alerts_close_id(alert.pub_id, 0x30u, 9u);
+    posting_alerts_close_fold(CHANNELS_ALERT, &alert, sizeof alert, 3000000000);
+    CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_CHANNEL_HALTED), 2);
+}
+
 static void t_post_gone_and_rejected_after_close(ctest_t *test) {
     uint8_t pub_id[16], post_id[16];
     channels_alert gone = {.channel = 2u, .reason = 5u};
@@ -344,7 +429,11 @@ CTEST_SUITE("posting_alerts_close",
             {"pub_wait_closes_on_live_failed_due_withdrawn", t_pub_wait_closes_on_live_failed_due_withdrawn},
             {"unknown_gave_up_closes_on_live_failed_waits_withdrawn",
              t_unknown_gave_up_closes_on_live_failed_waits_withdrawn},
+            {"refused_renewal_is_one_alert_that_names_the_key", t_refused_renewal_is_one_alert_that_names_the_key},
+            {"a_stop_on_a_post_is_told_beside_a_refused_renewal", t_a_stop_on_a_post_is_told_beside_a_refused_renewal},
             {"channel_halted_and_refresh_failed_close", t_channel_halted_and_refresh_failed_close},
+            {"channel_halted_stays_open_until_the_switch", t_channel_halted_stays_open_until_the_switch},
+            {"stopped_channel_advice_names_the_step", t_stopped_channel_advice_names_the_step},
             {"post_gone_and_rejected_after_close", t_post_gone_and_rejected_after_close},
             {"manual_pack_closes_on_link_closed_and_publication",
              t_manual_pack_closes_on_link_closed_and_publication},

@@ -12,17 +12,36 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/args/args.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_compose/posting_compose.h"
 #include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     POSTING_COMPOSE_ARENA_BYTES = 98304,
     POSTING_COMPOSE_WORDS_BYTES = 256,
-    POSTING_COMPOSE_HEX_BYTES = 32
+    POSTING_COMPOSE_HEX_BYTES = 32,
+    POSTING_COMPOSE_NAME_BYTES = 6,
+    POSTING_COMPOSE_LISTED = 16
 };
+
+typedef struct posting_compose_line {
+    const uint8_t *post_id;
+    const char *clause;
+    core_str_t channel_name;
+    char lang[EDITORIAL_LANG_BYTES];
+    uint8_t channel;
+    uint8_t reserved[5];
+} posting_compose_line;
+
+typedef struct posting_compose_shared {
+    uint32_t count;
+    uint32_t reserved;
+    posting_compose_line lines[POSTING_COMPOSE_LISTED];
+} posting_compose_shared;
 
 typedef struct posting_compose_scratch {
     _Alignas(16) unsigned char arena[POSTING_COMPOSE_ARENA_BYTES];
@@ -33,6 +52,9 @@ typedef struct posting_compose_scratch {
     editorial_rejected rejected;
     rules_text_answer text_answer;
     posting_content_channel channel;
+    posting_pictures_image picture;
+    editorial_post_images_set picture_set;
+    posting_compose_shared shared;
 } posting_compose_scratch;
 
 typedef struct posting_compose_run {
@@ -43,36 +65,63 @@ typedef struct posting_compose_run {
     const posts_state *posts;
     const rules_state *rules;
     const posting_content_state *content;
+    const publications_book *publications;
+    const drafting_state *drafting;
 } posting_compose_run;
 
 typedef struct posting_compose_input {
     core_str_t key;
     core_str_t text;
+    core_str_t image;
     int64_t start_utc;
     uint8_t channel;
     uint8_t brand;
     char lang[EDITORIAL_LANG_BYTES];
     uint8_t reserved[4];
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    bool replacing;
+    bool pictured;
 } posting_compose_input;
 
 typedef struct posting_compose_answer {
     core_str_t words;
+    core_str_t picture;
+    core_str_t next;
+    const posting_compose_shared *shared;
     const uint8_t *post_id;
     uint64_t units;
     uint64_t limit;
+    uint64_t bare_limit;
     uint8_t audit_outcome;
     uint8_t reason;
-    uint8_t reserved[6];
+    bool pictured;
+    bool created;
+    uint8_t reserved[4];
 } posting_compose_answer;
 
 const posting_ask_access *posting_compose_read_access(const ev_view *view);
 const posts_state *posting_compose_read_posts(const ev_view *view);
 const rules_state *posting_compose_read_rules(const ev_view *view);
 const posting_content_state *posting_compose_read_content(const ev_view *view);
+const publications_book *posting_compose_read_publications(const ev_view *view);
+const drafting_state *posting_compose_read_drafting(const ev_view *view);
+unsigned char *posting_compose_emit_images(ev_out *out, const editorial_post_images_set *event, uint32_t tail_bytes);
 unsigned char *posting_compose_emit_draft_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 bool posting_compose_emit_audited(ev_out *out, const editorial_posting_audited *event);
 unsigned char *posting_compose_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
+bool posting_compose_caller_may(const posting_compose_run *run);
+bool posting_compose_picture_allowed(const posting_compose_run *run, core_str_t address, uint8_t channel,
+                                     const uint8_t *named_post);
+bool posting_compose_picture_ready(const posting_compose_run *run, const uint8_t event_id[EDITORIAL_ID_BYTES],
+                                   core_str_t address);
+bool posting_compose_store_picture(const posting_compose_run *run);
+const posts_entry *posting_compose_next_sharer(const posting_compose_run *run, const uint8_t event_id[EDITORIAL_ID_BYTES],
+                                               size_t *cursor);
+bool posting_compose_key_keeps_picture(const posting_compose_run *run, const uint8_t event_id[EDITORIAL_ID_BYTES],
+                                       core_str_t address);
+uint32_t posting_compose_list_sharers(const posting_compose_run *run, const uint8_t event_id[EDITORIAL_ID_BYTES]);
+void posting_compose_replace(const posting_compose_run *run, const posting_compose_input *input);
 bool posting_compose_parse(const posting_compose_run *run, core_str_t tail, posting_compose_input *input);
 void posting_compose_answer_call(const posting_compose_run *run, const posting_compose_answer *answer);
 void posting_compose_refuse(const posting_compose_run *run, uint8_t audit_outcome, uint8_t reason, const char *words);

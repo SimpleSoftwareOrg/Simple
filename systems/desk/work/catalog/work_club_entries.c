@@ -65,7 +65,7 @@ static const ev_field work_run_stop_wanted_fields[] = {
     {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(work_run_stop_wanted, pub_id), .count = 16},
     {.name = "lease_seq", .scalar = EV_U64, .offset = offsetof(work_run_stop_wanted, lease_seq), .count = 1},
     {.name = "run_id", .scalar = EV_U32, .offset = offsetof(work_run_stop_wanted, run_id), .count = 1},
-    {.name = "reason", .scalar = EV_U8, .offset = offsetof(work_run_stop_wanted, reason), .count = 1, .bounded = true, .low = 1, .high = 3},
+    {.name = "reason", .scalar = EV_U8, .offset = offsetof(work_run_stop_wanted, reason), .count = 1, .bounded = true, .low = 1, .high = 4},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_run_stop_wanted, reserved), .count = 3},
 };
 
@@ -136,7 +136,7 @@ static const ev_field work_club_report_done_fields[] = {
 static const ev_field work_club_claim_done_fields[] = {
     {.name = "lease_seq", .scalar = EV_U64, .offset = offsetof(work_club_claim_done, lease_seq), .count = 1},
     {.name = "http_status", .scalar = EV_U32, .offset = offsetof(work_club_claim_done, http_status), .count = 1, .bounded = true, .low = 0, .high = 599},
-    {.name = "outcome", .scalar = EV_U8, .offset = offsetof(work_club_claim_done, outcome), .count = 1, .bounded = true, .low = 1, .high = 6},
+    {.name = "outcome", .scalar = EV_U8, .offset = offsetof(work_club_claim_done, outcome), .count = 1, .bounded = true, .low = 1, .high = 7},
     {.name = "detail", .scalar = EV_U8, .offset = offsetof(work_club_claim_done, detail), .count = 1},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_club_claim_done, reserved), .count = 2},
 };

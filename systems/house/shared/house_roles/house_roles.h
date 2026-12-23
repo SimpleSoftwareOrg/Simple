@@ -22,9 +22,9 @@ typedef struct house_roles_person {
     uint8_t name_bytes;
     uint8_t email_bytes;
     uint8_t held;
-    int64_t name_us;
-    int64_t email_us;
-    int64_t active_us;
+    uint64_t name_seq;
+    uint64_t email_seq;
+    uint64_t active_seq;
     char name[HOUSE_ROLES_TEXT];
     char email[HOUSE_ROLES_TEXT];
 } house_roles_person;
@@ -36,7 +36,7 @@ typedef struct house_roles_book {
     uint32_t owner_count;
     uint32_t unapplied;
     uint32_t owners_held;
-    int64_t owners_us;
+    uint64_t owners_seq;
 } house_roles_book;
 
 typedef struct house_roles_state {
@@ -47,7 +47,7 @@ _Static_assert(sizeof(house_roles_person) == HOUSE_ROLES_PERSON_BYTES, "a person
 _Static_assert(offsetof(house_roles_person, name) == 32, "house_roles_person.name is at 32");
 _Static_assert(sizeof(house_roles_book) == HOUSE_ROLES_BOOK_BYTES, "the roles book is 20,760 bytes");
 _Static_assert(offsetof(house_roles_book, owner_bytes) == 20736, "house_roles_book.owner_bytes is at 20,736");
-_Static_assert(offsetof(house_roles_book, owners_us) == 20752, "house_roles_book.owners_us is at 20,752");
+_Static_assert(offsetof(house_roles_book, owners_seq) == 20752, "house_roles_book.owners_seq is at 20,752");
 
 extern const ev_module house_roles_module;
 

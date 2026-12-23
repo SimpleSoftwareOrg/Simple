@@ -69,6 +69,7 @@ typedef struct brief_input {
     const char *base;
     uint32_t issue;
     uint32_t wall_limit_ms;
+    uint32_t step_limit;
 } brief_input;
 
 typedef struct brief_done {

@@ -18,7 +18,7 @@ typedef struct fuzz_reader {
 
 typedef struct model_part {
     bool held;
-    int64_t time_us;
+    uint64_t seq;
 } model_part;
 
 typedef struct model_person {
@@ -38,8 +38,9 @@ typedef struct model_book {
 static const char *const emails[EMAIL_POOL] = {"owner@example.com", "OWNER@EXAMPLE.COM", "staff@example.com", "x@",
                                                "boss@example.com"};
 static model_book model;
-static int64_t now_us;
-static const int64_t times_us[] = {0, 1, 1000, 2000};
+static uint64_t now_seq;
+static const uint64_t source_seqs[] = {0, 1, 2, 1000, UINT64_MAX};
+static const int64_t times_us[] = {0, 1, 1000, 3376800000000000, INT64_MAX, INT64_MIN};
 
 static uint8_t next_byte(fuzz_reader *reader) {
     if (reader->place >= reader->size) return 0;
@@ -57,9 +58,9 @@ static uint32_t pick_person(fuzz_reader *reader) {
 }
 
 static bool newest(model_part *part) {
-    if (part->held && now_us < part->time_us) return false;
+    if (part->held && now_seq < part->seq) return false;
     part->held = true;
-    part->time_us = now_us;
+    part->seq = now_seq;
     return true;
 }
 
@@ -90,8 +91,12 @@ static void do_removed(fuzz_reader *reader) {
 }
 
 static void do_time(fuzz_reader *reader) {
-    now_us = times_us[next_byte(reader) % (sizeof times_us / sizeof times_us[0])];
-    roles_bench_at(now_us);
+    roles_bench_at(times_us[next_byte(reader) % (sizeof times_us / sizeof times_us[0])]);
+}
+
+static void do_source(fuzz_reader *reader) {
+    now_seq = source_seqs[next_byte(reader) % (sizeof source_seqs / sizeof source_seqs[0])];
+    roles_bench_source(now_seq);
 }
 
 static void do_owners(fuzz_reader *reader) {
@@ -138,11 +143,13 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_reader reader = {.data = data, .size = size};
     memset(&model, 0, sizeof model);
     require(roles_bench_open());
-    now_us = 0;
-    roles_bench_at(now_us);
+    now_seq = 0;
+    roles_bench_source(now_seq);
+    roles_bench_at(0);
     for (uint32_t step = 0; step < STEPS_MAX && reader.place < reader.size; step++) {
-        uint8_t choice = next_byte(&reader) % 5u;
+        uint8_t choice = next_byte(&reader) % 6u;
         if (choice == 4u) do_time(&reader);
+        if (choice == 5u) do_source(&reader);
         if (choice == 0u) do_added(&reader);
         if (choice == 1u) do_email(&reader);
         if (choice == 2u) do_removed(&reader);

@@ -20,10 +20,8 @@ static drafting_state fuzz_state;
 static posting_content_state fuzz_content_state;
 static drafting_scratch fuzz_scratch;
 static evtest fuzz_bench;
-static char fuzz_text[EDITORIAL_TEXT_MAX];
-static char fuzz_suffix[256];
-static uint8_t fuzz_image_order[CALENDAR_IMAGES_MAX];
-static char fuzz_images[EDITORIAL_IMAGES_BYTES];
+static draft_form_room fuzz_room;
+static draft_form_draft fuzz_draft;
 static bool fuzz_opened;
 
 static const ev_instance fuzz_instances[] = {
@@ -57,6 +55,8 @@ static void drafting_audit_fuzz_open(void) {
 }
 
 static void drafting_audit_fuzz_check(void) {
+    const draft_form_aim aim = {.channel = 1u, .lang = {'e', 'n'}};
+    const draft_form_aim placed = {.content = &fuzz_content_state, .channel = 1u, .lang = {'e', 'n'}};
     uint16_t window = drafting_window_days(&fuzz_state);
     drafting_audit_fuzz_require(window >= 1u && window <= 365u);
     drafting_audit_fuzz_require(fuzz_state.event_count <= DRAFTING_EVENTS_CAP);
@@ -64,14 +64,14 @@ static void drafting_audit_fuzz_check(void) {
     drafting_audit_fuzz_require(fuzz_state.pub_count <= DRAFTING_PUBS_CAP);
     drafting_audit_fuzz_require(fuzz_state.route_count <= DRAFTING_ROUTES_CAP);
     (void)drafting_waiting_count(&fuzz_state);
-    (void)drafting_live_changed_count(&fuzz_state);
+    (void)drafting_live_changed_count(&fuzz_state, &fuzz_content_state);
     (void)drafting_attention_count(&fuzz_state);
     for (size_t index = 0; index < DRAFTING_EVENTS_CAP; index++) {
         if (fuzz_state.events[index].used == 0) continue;
-        drafting_audit_fuzz_require(drafting_assemble_text(&fuzz_state.events[index], "en",
-                                                           fuzz_text, fuzz_suffix) <= 8192u);
-        drafting_audit_fuzz_require(drafting_select_images(&fuzz_state.events[index], fuzz_images,
-                                                           fuzz_image_order) <= 4u);
+        drafting_audit_fuzz_require(drafting_build(&fuzz_state.events[index], aim, &fuzz_room, &fuzz_draft) == DRAFT_FORM_READY);
+        drafting_audit_fuzz_require(fuzz_draft.text_bytes <= EDITORIAL_TEXT_MAX && fuzz_draft.image_count <= 4u);
+        (void)drafting_build(&fuzz_state.events[index], placed, &fuzz_room, &fuzz_draft);
+        drafting_audit_fuzz_require(fuzz_draft.text_bytes <= EDITORIAL_TEXT_MAX && fuzz_draft.image_count <= 4u);
     }
 }
 

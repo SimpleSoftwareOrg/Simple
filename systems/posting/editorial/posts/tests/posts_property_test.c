@@ -29,7 +29,8 @@ static bool invariant_holds(void) {
         ref.lang[0] = entry->lang[0];
         ref.lang[1] = entry->lang[1];
         if (!posts_content_hash(&ref, digest)) return false;
-        if (memcmp(digest, entry->approved_hash, EDITORIAL_HASH_BYTES) != 0) return false;
+        if (entry->hash_version != POSTS_HASH_V3) return false;
+        if (!posting_approval_covers_content(entry->approved_hash, digest)) return false;
     }
     return true;
 }

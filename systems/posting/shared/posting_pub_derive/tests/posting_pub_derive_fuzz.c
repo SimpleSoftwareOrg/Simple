@@ -25,6 +25,7 @@ static publications_channel pub_derive_test_fuzz_channels[16];
 static publications_channel_view pub_derive_test_fuzz_channel_views[PUB_DERIVE_FUZZ_VIEW_CAP];
 static publications_unknown_view pub_derive_test_fuzz_unknown_views[PUB_DERIVE_FUZZ_VIEW_CAP];
 static publications_pending pub_derive_test_fuzz_pending;
+static char pub_derive_test_fuzz_room[POSTING_PUB_DERIVE_LIVE_TAIL_MAX];
 static publications_emitted pub_derive_test_fuzz_emitted;
 static unsigned char pub_derive_test_fuzz_event[PUB_DERIVE_FUZZ_INPUT_MAX];
 static unsigned char pub_derive_test_fuzz_tail[640];
@@ -280,14 +281,13 @@ static void pub_derive_test_fuzz_pending_helpers(const uint8_t *data, size_t siz
     posting_pub_slice tail = {pub_derive_test_fuzz_tail, tail_len};
     posting_pub_slice url = {pub_derive_test_fuzz_url, url_len};
     uint32_t total = (uint32_t)tail_len + (uint32_t)url_len;
-    posting_pub_fill_chan_live(&pub_derive_test_fuzz_pending, tail, url, total);
+    posting_pub_fill_chan_live(&pub_derive_test_fuzz_pending, pub_derive_test_fuzz_room, tail, url);
     pub_derive_test_fuzz_require(pub_derive_test_fuzz_pending.tail_len == total);
     pub_derive_test_fuzz_require(pub_derive_test_fuzz_pending.tail_len <= 640u);
     pub_derive_test_fuzz_require(pub_derive_test_fuzz_pending.url_bytes == url_len);
     pub_derive_test_fuzz_require(pub_derive_test_fuzz_pending.confirmed == 1u);
-    pub_derive_test_fuzz_require(memcmp(pub_derive_test_fuzz_pending.tail, pub_derive_test_fuzz_tail, tail_len) == 0);
-    pub_derive_test_fuzz_require(memcmp(pub_derive_test_fuzz_pending.tail + tail_len,
-                                        pub_derive_test_fuzz_url, url_len) == 0);
+    pub_derive_test_fuzz_require(memcmp(pub_derive_test_fuzz_room, pub_derive_test_fuzz_tail, tail_len) == 0);
+    pub_derive_test_fuzz_require(memcmp(pub_derive_test_fuzz_room + tail_len, pub_derive_test_fuzz_url, url_len) == 0);
     pub_derive_test_fuzz_pending.tail_len = pub_derive_test_fuzz_u16(data, size, 90u);
     uint16_t remote_len = posting_pub_pending_remote_len(&pub_derive_test_fuzz_pending, url_len);
     uint32_t difference = (uint32_t)pub_derive_test_fuzz_pending.tail_len - (uint32_t)url_len;

@@ -15,7 +15,16 @@ enum {
     WEEK_BATCH_RECORD_BYTES = 8,
     WEEK_BATCH_STATE_BYTES = 16400,
     WEEK_BATCH_EMIT_MAX = 16,
-    WEEK_BATCH_NO_RECORD = 0xFFFF
+    WEEK_BATCH_NO_RECORD = 0xFFFF,
+    WEEK_BATCH_LATE_MAX_S = 3600,
+    WEEK_BATCH_LOOK_BACK_S = 86400
+};
+
+enum {
+    WEEK_BATCH_OUTLOOK_NONE = 0,
+    WEEK_BATCH_OUTLOOK_HELD = 1,
+    WEEK_BATCH_OUTLOOK_PLANNED = 2,
+    WEEK_BATCH_OUTLOOK_NO_TIME = 3
 };
 
 typedef struct week_batch_record {
@@ -48,6 +57,22 @@ typedef struct week_batch_counts {
     uint16_t reserved;
 } week_batch_counts;
 
+typedef struct week_batch_approvals {
+    const uint8_t (*post_ids)[EDITORIAL_ID_BYTES];
+    rules_state *room;
+    int64_t now_us;
+    uint32_t count;
+    uint32_t reserved;
+} week_batch_approvals;
+
+typedef struct week_batch_outlook {
+    int64_t due_utc;
+    int64_t latest_utc;
+    week_batch_counts counts;
+    uint8_t kind;
+    uint8_t reserved[7];
+} week_batch_outlook;
+
 _Static_assert(sizeof(week_batch_record) == WEEK_BATCH_RECORD_BYTES, "week_batch_record is 8 bytes");
 _Static_assert(sizeof(week_batch_state) == WEEK_BATCH_STATE_BYTES, "week_batch_state is 16400 bytes");
 _Static_assert(sizeof(week_batch_counts) == 8, "week_batch_counts is 8 bytes");
@@ -63,5 +88,7 @@ bool week_batch_is_released(const week_batch_state *state, uint8_t channel, int3
 const week_batch_record *week_batch_find_record(const week_batch_state *state, uint8_t channel, int32_t week_day);
 bool week_batch_post_held(const week_batch_query *query, week_batch_counts *out);
 bool week_batch_group_counts(const week_batch_query *query, uint8_t channel, int32_t week_day, week_batch_counts *out);
+void week_batch_outlook_of(const week_batch_query *query, const week_batch_approvals *approvals,
+                           week_batch_outlook *answer);
 
 #endif

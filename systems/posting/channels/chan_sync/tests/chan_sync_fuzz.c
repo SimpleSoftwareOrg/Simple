@@ -91,8 +91,8 @@ static void fuzz_answer_flying(fuzz_cursor *cursor) {
 static void drive_step(fuzz_cursor *cursor, uint8_t tag) {
     uint8_t choice = (uint8_t)(tag % 7);
     if (choice == 0) {
-        (void)bench_add_channel((uint8_t)(take_byte(cursor) % 18), (uint8_t)(take_byte(cursor) % 10),
-                                (uint8_t)(take_byte(cursor) % 5), (uint16_t)take_byte(cursor));
+        (void)bench_add_tokenless_channel((uint8_t)(take_byte(cursor) % 18), (uint8_t)(take_byte(cursor) % 10),
+                                          (uint8_t)(take_byte(cursor) % 5), (uint16_t)take_byte(cursor));
     } else if (choice == 1) {
         (void)bench_set_switch((uint8_t)(take_byte(cursor) % 18), (uint8_t)(take_byte(cursor) % 3));
     } else if (choice == 2) {

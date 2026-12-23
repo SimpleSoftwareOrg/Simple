@@ -29,12 +29,14 @@ static core_str_t action(const char *name, const char *surface, const char *cont
 
 static uint8_t verb_of(const char *name, const char *surface) {
     run_asked asked = {.verb = UINT8_MAX};
+    run_start_asked start;
+    if (screen_run_read_start(&room, action(name, surface, "{}"), &start)) return RUN_VERB_START;
     return screen_run_read(&room, action(name, surface, "{}"), &asked) ? asked.verb : SCREEN_RUN_NONE;
 }
 
 static uint32_t issue_of(const char *context) {
-    run_asked asked;
-    return screen_run_read(&room, action("start", "run", context), &asked) ? asked.issue : NO_LINE;
+    run_start_asked asked;
+    return screen_run_read_start(&room, action("start", "run", context), &asked) ? asked.issue : NO_LINE;
 }
 
 static void t_every_action_has_its_verb(ctest_t *test) {
@@ -48,11 +50,15 @@ static void t_every_action_has_its_verb(ctest_t *test) {
 
 static void t_other_lines_are_ignored(ctest_t *test) {
     run_asked asked;
+    run_start_asked start;
     CHECK_EQ_U64(test, verb_of("add", "run"), SCREEN_RUN_NONE);
     CHECK_EQ_U64(test, verb_of("Start", "run"), SCREEN_RUN_NONE);
     CHECK_EQ_U64(test, verb_of("start", "skeleton"), SCREEN_RUN_NONE);
     CHECK_EQ_U64(test, verb_of("start", "runs"), SCREEN_RUN_NONE);
     CHECK(test, !screen_run_read(&room, core_str_from_cstr("not json"), &asked));
+    CHECK(test, !screen_run_read_start(&room, core_str_from_cstr("not json"), &start));
+    CHECK(test, !screen_run_read_start(&room, action("retry", "run", "{\"issue\":\"576\"}"), &start));
+    CHECK(test, !screen_run_read(&room, action("start", "run", "{\"issue\":\"576\"}"), &asked));
     CHECK_EQ_U64(test, screen_run_verb(NULL), SCREEN_RUN_NONE);
 }
 
@@ -75,14 +81,47 @@ static void t_a_bad_issue_goes_out_as_none(ctest_t *test) {
 
 static void t_only_a_start_carries_an_issue(ctest_t *test) {
     run_asked asked;
-    run_asked want = {.issue = ISSUE, .verb = RUN_VERB_START, .source = RUN_SOURCE_SCREEN};
-    CHECK(test, screen_run_read(&room, action("start", "run", "{\"issue\":\"576\",\"run\":\"715\"}"), &asked));
-    CHECK_EQ_MEM(test, &asked, sizeof asked, &want, sizeof want);
+    run_asked want;
+    run_start_asked start;
+    run_start_asked want_start = {.issue = ISSUE, .source = RUN_SOURCE_SCREEN};
+    CHECK(test, screen_run_read_start(&room, action("start", "run", "{\"issue\":\"576\",\"run\":\"715\"}"), &start));
+    CHECK_EQ_MEM(test, &start, sizeof start, &want_start, sizeof want_start);
     CHECK(test, screen_run_read(&room, action("retry", "run", "{\"issue\":\"576\",\"run\":\"715\"}"), &asked));
     want = (run_asked){.run_id = 715, .verb = RUN_VERB_RETRY, .source = RUN_SOURCE_SCREEN};
     CHECK_EQ_MEM(test, &asked, sizeof asked, &want, sizeof want);
     CHECK(test, screen_run_read(&room, action("issues", "run", "{\"run\":\"715\"}"), &asked));
     CHECK_EQ_U64(test, asked.run_id, 0u);
+}
+
+static bool limited(const char *context, uint32_t wall_limit_ms, uint16_t steps, uint8_t given) {
+    run_start_asked asked;
+    run_start_asked want = {.wall_limit_ms = wall_limit_ms, .steps = steps, .given = given, .source = RUN_SOURCE_SCREEN};
+    if (!screen_run_read_start(&room, action("start", "run", context), &asked)) return false;
+    return memcmp(&asked, &want, sizeof want) == 0;
+}
+
+static void t_an_empty_limit_is_not_given(ctest_t *test) {
+    CHECK(test, limited("{}", 0u, 0u, 0u));
+    CHECK(test, limited("{\"minutes\":\"\",\"steps\":\"  \"}", 0u, 0u, 0u));
+    CHECK(test, limited("{\"minutes\":\"45\"}", 45u * RUN_MINUTE_MS, 0u, RUN_GIVEN_WALL));
+    CHECK(test, limited("{\"steps\":\" 200 \"}", 0u, 200u, RUN_GIVEN_STEPS));
+    CHECK(test, limited("{\"minutes\":60,\"steps\":500}", RUN_ASKED_WALL_MAX_MS, RUN_STEPS_MAX, RUN_GIVEN_ALL));
+    CHECK(test, limited("{\"other\":{\"steps\":7}}", 0u, 0u, 0u));
+}
+
+static void t_a_wrong_limit_is_given_and_never_a_default(ctest_t *test) {
+    static const char *const bad[] = {"\"0\"", "\"abc\"", "\"-5\"", "\"1.5\"", "\"12a\"", "\"99999\"", "null", "true", "[7]", "{\"steps\":7}"};
+    char context[64];
+    core_buf_t text;
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
+        (void)core_buf_init(&text, context, sizeof context);
+        core_buf_put_str(&text, core_str_from_cstr("{\"steps\":"));
+        core_buf_put_str(&text, core_str_from_cstr(bad[index]));
+        core_buf_put_str(&text, core_str_from_cstr("}"));
+        CHECK(test, limited(core_buf_cstr(&text), 0u, 0u, RUN_GIVEN_STEPS));
+    }
+    CHECK(test, limited("{\"minutes\":\"abc\"}", 0u, 0u, RUN_GIVEN_WALL));
+    CHECK(test, limited("{\"minutes\":\"9999\",\"steps\":\"900\"}", 9999u * RUN_MINUTE_MS, 900u, RUN_GIVEN_ALL));
 }
 
 static uint64_t run_of(const char *name, const char *context) {
@@ -130,7 +169,9 @@ static void t_the_module_emits_the_ask(ctest_t *test) {
     CHECK_EQ_STR(test, screen_run_module.name, "screen.run");
     CHECK_EQ_U64(test, screen_run_module.handler_count, 1u);
     CHECK_EQ_U64(test, handler->kind, SCREEN_UI_ACTION);
-    CHECK_EQ_U64(test, handler->emit_count, 2u);
+    CHECK_EQ_U64(test, handler->emit_count, 3u);
+    CHECK_EQ_U64(test, handler->emits[2].kind, RUN_START_ASKED);
+    CHECK(test, handler->emits[2].entry == &run_start_asked_entry);
     CHECK_EQ_U64(test, handler->emits[1].kind, RUN_SHOW_ASKED);
     CHECK(test, handler->emits[1].entry == &run_show_asked_entry);
     CHECK_EQ_U64(test, handler->emits[0].kind, RUN_ASKED);
@@ -145,6 +186,8 @@ CTEST_SUITE("screen_run",
             {"the_issue_is_text_or_a_number", t_the_issue_is_text_or_a_number},
             {"a_bad_issue_goes_out_as_none", t_a_bad_issue_goes_out_as_none},
             {"only_a_start_carries_an_issue", t_only_a_start_carries_an_issue},
+            {"an_empty_limit_is_not_given", t_an_empty_limit_is_not_given},
+            {"a_wrong_limit_is_given_and_never_a_default", t_a_wrong_limit_is_given_and_never_a_default},
             {"a_press_carries_the_run_it_was_drawn_for", t_a_press_carries_the_run_it_was_drawn_for},
             {"a_press_opens_a_part_of_the_patch", t_a_press_opens_a_part_of_the_patch},
             {"the_module_emits_the_ask", t_the_module_emits_the_ask})

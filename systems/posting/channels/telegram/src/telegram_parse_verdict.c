@@ -126,16 +126,35 @@ static void judge_ok_true(tg_verdict_ctx *ctx) {
 }
 
 static bool is_content_refusal(uint32_t code) {
-    if (code == TG_HTTP_BAD_REQUEST || code == TG_HTTP_NOT_FOUND || code == TG_HTTP_NOT_ACCEPTABLE) return true;
+    if (code == TG_HTTP_BAD_REQUEST || code == TG_HTTP_NOT_ACCEPTABLE) return true;
     return code == TG_HTTP_UNSUPPORTED_MEDIA || code == TG_HTTP_UNPROCESSABLE;
+}
+
+static bool is_key_refusal(uint32_t code) {
+    return code == TG_HTTP_UNAUTHORIZED || code == TG_HTTP_FORBIDDEN || code == TG_HTTP_NOT_FOUND;
 }
 
 static uint8_t classify_http_error(uint32_t code) {
     if (code == TG_HTTP_TOO_MANY) return OUTCALL_OUTCOME_LIMITED;
-    if (code == TG_HTTP_UNAUTHORIZED || code == TG_HTTP_FORBIDDEN) return OUTCALL_OUTCOME_UNAUTHORIZED;
+    if (is_key_refusal(code)) return OUTCALL_OUTCOME_UNAUTHORIZED;
     if (code == TG_HTTP_PAYLOAD_TOO_LARGE) return OUTCALL_OUTCOME_TOO_LARGE;
     if (is_content_refusal(code)) return OUTCALL_OUTCOME_REFUSED;
     return code >= 500u && code <= 599u ? OUTCALL_OUTCOME_UNKNOWN : OUTCALL_OUTCOME_BAD_ANSWER;
+}
+
+static bool lacks_the_right_to_send(const tg_verdict_ctx *ctx) {
+    return ctx->input->event->status == TG_HTTP_BAD_REQUEST && ctx->input->operation == CHANNELS_OP_SEND &&
+           ctx->doc->said == TG_SAID_NO_RIGHTS;
+}
+
+static bool settled_already(tg_verdict_ctx *ctx, uint32_t code) {
+    uint16_t operation = ctx->input->operation;
+    if (code != TG_HTTP_BAD_REQUEST) return false;
+    if (operation == CHANNELS_OP_EDIT && ctx->doc->not_modified != 0) {
+        ctx->parsed->not_modified = 1;
+        return true;
+    }
+    return operation == CHANNELS_OP_DELETE && ctx->doc->said == TG_SAID_MESSAGE_GONE;
 }
 
 static void judge_error_code(tg_verdict_ctx *ctx, uint32_t code) {
@@ -144,13 +163,12 @@ static void judge_error_code(tg_verdict_ctx *ctx, uint32_t code) {
     ctx->done.flags = CHANNELS_DONE_FLAG_EXCHANGED;
     ctx->done.error_code = code;
     copy_desc(ctx->doc, ctx->parsed);
-    if (code == TG_HTTP_BAD_REQUEST && ctx->input->operation == CHANNELS_OP_EDIT && ctx->doc->not_modified != 0) {
+    if (settled_already(ctx, code)) {
         copy_ref(ctx->input->call_ref, &ctx->done);
-        ctx->parsed->not_modified = 1;
         finish(ctx, OUTCALL_OUTCOME_OK, 1u);
         return;
     }
-    outcome = classify_http_error(code);
+    outcome = lacks_the_right_to_send(ctx) ? OUTCALL_OUTCOME_UNAUTHORIZED : classify_http_error(code);
     if (outcome == OUTCALL_OUTCOME_LIMITED || outcome == OUTCALL_OUTCOME_UNKNOWN) {
         ctx->parsed->result.retry_after_s = clamp_wait(ctx->input->event->retry_after_s, ctx->doc->retry_after_s);
     }

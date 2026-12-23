@@ -1,0 +1,49 @@
+#ifndef APPS_CLUB_CLUBD_TESTS_KEYS_KIT_H
+#define APPS_CLUB_CLUBD_TESTS_KEYS_KIT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "apps/club/clubd/tests/kit.h"
+#include "lib/drv/keyserve/keyserve.h"
+
+enum { KEYS_KIT_REPLY_BYTES = 8192, KEYS_KIT_LIVE = 2 };
+
+typedef struct keys_kit_net {
+    const char *refused;
+    uint32_t turned_away;
+    uint32_t posts;
+    uint32_t first_used;
+    uint32_t second_used;
+    uint32_t events;
+} keys_kit_net;
+
+typedef struct keys_kit_ask {
+    const char *start;
+    const char *token_name;
+    const char *origin;
+    const char *type;
+    const char *body;
+} keys_kit_ask;
+
+extern const char keys_kit_owner[];
+extern const char keys_kit_first[];
+extern const char keys_kit_second[];
+extern const char keys_kit_lines[];
+extern keys_kit_net keys_kit_sent;
+extern char keys_kit_reply[KEYS_KIT_REPLY_BYTES];
+
+bool keys_kit_credentials(const char *owner, const char *lines);
+bool keys_kit_put(const char *name, const char *text);
+bool keys_kit_drop(const char *name);
+bool keys_kit_start(void);
+bool keys_kit_restart(void);
+bool keys_kit_call(const char *token_name, const char *tool, const char *arguments);
+uint16_t keys_kit_ask_page(const keys_kit_ask *ask);
+uint16_t keys_kit_change_typed(const char *method, const char *tail, const char *type, const char *body);
+uint16_t keys_kit_change(const char *method, const char *tail, const char *body);
+bool keys_kit_channel_ready(void);
+bool keys_kit_post_due(uint32_t event);
+uint32_t keys_kit_found(const char *text);
+
+#endif

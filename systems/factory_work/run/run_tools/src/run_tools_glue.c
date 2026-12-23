@@ -41,6 +41,12 @@ static void run_tools_waits_thunk_asked(void *state, const ev_head *head, const 
     run_tools_waits_on_asked(state, head, &event);
 }
 
+static void run_tools_waits_thunk_start_asked(void *state, const ev_head *head, const unsigned char *payload) {
+    run_start_asked event;
+    memcpy(&event, payload, sizeof event);
+    run_tools_waits_on_start_asked(state, head, &event);
+}
+
 static void run_tools_waits_thunk_answered(void *state, const ev_head *head, const unsigned char *payload) {
     run_answered event;
     memcpy(&event, payload, sizeof event);
@@ -64,6 +70,7 @@ static void run_tools_patch_thunk_ready(void *state, const ev_head *head, const 
 static const ev_emit run_tools_call_asked_emits[] = {
     {.kind = RUN_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
     {.kind = RUN_ASKED, .most = 1, .entry = &run_asked_entry},
+    {.kind = RUN_START_ASKED, .most = 1, .entry = &run_start_asked_entry},
     {.kind = RUN_SHOW_READ, .most = 1, .entry = &run_show_read_entry},
     {.kind = RUN_SAID_READ, .most = 1, .entry = &run_said_read_entry},
 };
@@ -95,6 +102,8 @@ static const ev_fold run_tools_waits_folds[] = {
     {.kind = RUN_CALL_ASKED, .least = sizeof(call_request), .entry = &call_asked_entry,
      .fold = run_tools_waits_thunk_call_asked},
     {.kind = RUN_ASKED, .least = sizeof(run_asked), .entry = &run_asked_entry, .fold = run_tools_waits_thunk_asked},
+    {.kind = RUN_START_ASKED, .least = sizeof(run_start_asked), .entry = &run_start_asked_entry,
+     .fold = run_tools_waits_thunk_start_asked},
     {.kind = RUN_ANSWERED, .least = sizeof(run_answered), .entry = &run_answered_entry,
      .fold = run_tools_waits_thunk_answered},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
@@ -162,6 +171,14 @@ unsigned char *run_tools_emit_call_reply(ev_out *out, const call_reply *event, u
 
 bool run_tools_emit_asked(ev_out *out, const run_asked *event) {
     unsigned char *payload = ev_reserve(out, RUN_ASKED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_tools_emit_start(ev_out *out, const run_start_asked *event) {
+    unsigned char *payload = ev_reserve(out, RUN_START_ASKED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

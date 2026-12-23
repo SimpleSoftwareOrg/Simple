@@ -31,7 +31,7 @@ enum {
     HOSTSIM_RULES = 16,
     HOSTSIM_EXCHANGE_LOG = 64,
     HOSTSIM_LINES = 128,
-    HOSTSIM_LINE_BYTES = 256,
+    HOSTSIM_LINE_BYTES = 512,
     HOSTSIM_WORDS = 10,
     HOSTSIM_WORD_BYTES = 128,
     HOSTSIM_CREDENTIALS_BYTES = 1024,
@@ -41,6 +41,8 @@ enum {
     HOSTSIM_BLOB_BYTES = 8388608,
     HOSTSIM_SECRET_FILES = 2,
     HOSTSIM_SECRET_BYTES = 65536,
+    HOSTSIM_KEY_FILES = 2,
+    HOSTSIM_KEY_BYTES = 196608,
     HOSTSIM_STORAGE_SLACK = 65536,
     HOSTSIM_PORT = 8080,
     HOSTSIM_CLOCK_START_MS = 5000,
@@ -49,10 +51,11 @@ enum {
     HOSTSIM_QUIESCE_MOST_MS = 600000,
     HOSTSIM_STUCK_TURNS = 100000,
     HOSTSIM_LISTENER_HANDLE = 3,
+    HOSTSIM_KEYS_HANDLE = 4,
     HOSTSIM_FIRST_HANDLE = 16
 };
 
-enum { HOSTSIM_PLACE_DATA = 1, HOSTSIM_PLACE_BLOBS, HOSTSIM_PLACE_SECRETS };
+enum { HOSTSIM_PLACE_DATA = 1, HOSTSIM_PLACE_BLOBS, HOSTSIM_PLACE_SECRETS, HOSTSIM_PLACE_KEYS };
 
 typedef https_outcome (*hostsim_serve_fn)(void *context, const https_exchange *call, https_reply *reply);
 
@@ -162,6 +165,7 @@ typedef struct hostsim_client {
     bool closed;
     bool refused;
     bool dropped;
+    bool calls_keys;
     unsigned char request[HOSTSIM_REQUEST_BYTES];
     unsigned char answer[HOSTSIM_ANSWER_BYTES];
 } hostsim_client;
@@ -183,7 +187,9 @@ typedef struct hostsim {
     simfs_t data_fs;
     simfs_t blob_fs;
     simfs_t secret_fs;
+    simfs_t key_fs;
     plis_t listener;
+    plis_t keys_listener;
     rawfile_guard guard;
     evreplay replay;
     hostsim_rule rules[HOSTSIM_RULES];
@@ -213,11 +219,13 @@ typedef struct hostsim {
     bool lock_busy;
     bool port_in_use;
     bool settling;
-    uint8_t reserved[1];
+    bool keys_port_in_use;
+    uint16_t keys_port;
     hostsim_client clients[HOSTSIM_CLIENTS];
     _Alignas(16) unsigned char data_storage[HOSTSIM_DATA_BYTES + HOSTSIM_STORAGE_SLACK];
     _Alignas(16) unsigned char blob_storage[HOSTSIM_BLOB_BYTES + HOSTSIM_STORAGE_SLACK];
     _Alignas(16) unsigned char secret_storage[HOSTSIM_SECRET_BYTES + HOSTSIM_STORAGE_SLACK];
+    _Alignas(16) unsigned char key_storage[HOSTSIM_KEY_BYTES + HOSTSIM_STORAGE_SLACK];
 } hostsim;
 
 bool hostsim_init(hostsim *sim, const hostsim_config *config);
@@ -237,6 +245,7 @@ int64_t hostsim_wall_ms(const hostsim *sim);
 
 uint32_t hostsim_client_at(hostsim *sim, uint64_t at_ms, const void *bytes, uint32_t len);
 bool hostsim_client_more(hostsim *sim, uint32_t client, uint64_t at_ms, core_str_t bytes);
+bool hostsim_client_keys(hostsim *sim, uint32_t client);
 bool hostsim_client_end(hostsim *sim, uint32_t client, uint64_t at_ms);
 bool hostsim_client_reset(hostsim *sim, uint32_t client, uint64_t at_ms);
 uint32_t hostsim_post(hostsim *sim, uint64_t at_ms, const hostsim_request *request);
@@ -246,6 +255,7 @@ core_str_t hostsim_body_of(const hostsim *sim, uint32_t client);
 bool hostsim_settled(const hostsim *sim, uint32_t client);
 uint32_t hostsim_idle_waits(const hostsim *sim);
 const plis_sys_t *hostsim_listener_table(void);
+const plis_sys_t *hostsim_keys_table(void);
 
 uint32_t hostsim_rule_add(hostsim *sim, const hostsim_answer *answer);
 uint32_t hostsim_rule_used(const hostsim *sim, uint32_t rule);

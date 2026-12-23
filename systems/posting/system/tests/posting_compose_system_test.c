@@ -102,6 +102,7 @@ static void compose_sys_setup(ctest_t *test) {
     CHECK_EQ_I64(test, posting_bench_step(bench, EDITORIAL_POSTING_APPROVER_SET, &approver, sizeof approver),
                  EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_set_channel(bench, &channel), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_plain_rule(bench, channel.channel, 0u), EVSTEP_DONE);
     CHECK_EQ_I64(test, compose_sys_channel(1u), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_set_route_id(bench, 1u, 1u, "-1009998887776"), EVSTEP_DONE);
 }
@@ -255,8 +256,11 @@ static void t_compose_system_a_matching_route_names_the_destination(ctest_t *tes
     compose_sys_setup(test);
     CHECK_EQ_I64(test, e2e_set_switch(&compose_sys_bench, 1u, 1u), EVSTEP_DONE);
     CHECK_EQ_I64(test, compose_sys_route(7u, 1u, 1u), EVSTEP_DONE);
+    compose_sys_accept(test, COMPOSE_SYS_BRAND_2);
+    compose_sys_approve_shown(test);
     compose_sys_route_ids(test, 7u, "-1002223334445");
-    compose_sys_send(test, COMPOSE_SYS_BRAND_2);
+    compose_sys_schedule(test);
+    compose_sys_run_ticks(test);
     CHECK_EQ_U64(test, compose_sys_sends(), 1);
     CHECK(test, e2e_area_has_request_text(&compose_sys_bench, "-1009998887776"));
     CHECK(test, !e2e_area_has_request_text(&compose_sys_bench, "-1002223334445"));
@@ -347,6 +351,131 @@ static void t_compose_system_lists_name_a_composed_post(ctest_t *test) {
     CHECK(test, strstr(compose_sys_reply, " channel_name=chan date=2027-01-16 08:00Z title=(written by a person)\n") != NULL);
 }
 
+static const char COMPOSE_SYS_PICTURED[] =
+    "{\"key\":\"week-41\",\"channel\":1,\"lang\":\"en\",\"brand\":1,\"start_utc\":1800086400,\"text\":\"Round-up of the week\","
+    "\"image_url\":\"https://media.example.test/poster/week-41.jpg\"}";
+
+static void compose_sys_pictured(ctest_t *test) {
+    compose_sys_setup(test);
+    CHECK_EQ_I64(test, e2e_set_image_base(&compose_sys_bench, "https://media.example.test/poster"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_set_switch(&compose_sys_bench, 1u, 1u), EVSTEP_DONE);
+    compose_sys_accept(test, COMPOSE_SYS_PICTURED);
+    CHECK(test, strstr(compose_sys_reply, "picture: https://media.example.test/poster/week-41.jpg\n") != NULL);
+    compose_sys_approve_shown(test);
+    compose_sys_schedule(test);
+}
+
+static bool compose_sys_replace(ctest_t *test, const char *address) {
+    (void)snprintf(compose_sys_args, sizeof compose_sys_args, "{\"post_id\":\"%s\",\"image_url\":\"%s\"}",
+                   compose_sys_post, address);
+    return compose_sys_tool(test, COMPOSE_SYS_TOOL, compose_sys_args);
+}
+
+static void t_compose_system_picture_goes_with_the_caption_once(ctest_t *test) {
+    compose_sys_pictured(test);
+    compose_sys_run_ticks(test);
+    CHECK_EQ_U64(test, compose_sys_sends(), 1);
+    CHECK(test, e2e_area_has_request_text(&compose_sys_bench, "\"photo\":\"https://media.example.test/poster/week-41.jpg\""));
+    CHECK(test, e2e_area_has_request_text(&compose_sys_bench, "\"caption\":\"Round-up of the week\""));
+}
+
+static void compose_sys_approve_new_picture(ctest_t *test) {
+    (void)snprintf(compose_sys_args, sizeof compose_sys_args, "{\"post_id\":\"%s\",\"text\":\"Round-up of the week\"}",
+                   compose_sys_post);
+    CHECK(test, compose_sys_tool(test, POSTING_TOOL_EDIT, compose_sys_args));
+    compose_sys_approve_shown(test);
+    compose_sys_schedule(test);
+    compose_sys_run_ticks(test);
+}
+
+static void t_compose_system_replaced_picture_waits_for_a_new_approval(ctest_t *test) {
+    compose_sys_pictured(test);
+    CHECK(test, compose_sys_replace(test, "https://media.example.test/poster/week-41b.jpg"));
+    CHECK(test, strstr(compose_sys_reply, "the old approval no longer holds, so nothing will be sent") != NULL);
+    CHECK_EQ_U64(test, compose_sys_state(), EDITORIAL_POST_STALE_STATE);
+    compose_sys_run_ticks(test);
+    CHECK_EQ_U64(test, compose_sys_sends(), 0);
+    compose_sys_approve_new_picture(test);
+    CHECK_EQ_U64(test, compose_sys_sends(), 1);
+    CHECK(test, e2e_area_has_request_text(&compose_sys_bench, "week-41b.jpg"));
+    CHECK(test, !e2e_area_has_request_text(&compose_sys_bench, "week-41.jpg"));
+}
+
+static void compose_sys_left_alone(ctest_t *test, const char *words) {
+    CHECK(test, !compose_sys_replace(test, "https://media.example.test/poster/week-41b.jpg"));
+    CHECK(test, strstr(compose_sys_reply, words) != NULL);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&compose_sys_bench, EDITORIAL_POST_IMAGES_SET), 0);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&compose_sys_bench, EDITORIAL_POST_STALE), 0);
+}
+
+static void t_compose_system_a_post_on_its_way_keeps_its_picture(ctest_t *test) {
+    e2e_answer_spec live = {.status = 200u, .outcome = 0u, .exchanged = 1u, .body = COMPOSE_SYS_LIVE};
+    compose_sys_pictured(test);
+    compose_sys_run_ticks(test);
+    CHECK_EQ_U64(test, compose_sys_sends(), 1);
+    compose_sys_left_alone(test, "Nothing was changed: this post is being sent or may already be out;");
+    CHECK_EQ_I64(test, e2e_answer_latest_go(&compose_sys_bench, &live), EVSTEP_DONE);
+    compose_sys_run_ticks(test);
+    compose_sys_left_alone(test, "Nothing was changed: this post is already live,");
+}
+
+static const char COMPOSE_SYS_VIBER[] =
+    "{\"key\":\"week-41\",\"channel\":2,\"lang\":\"en\",\"brand\":1,\"start_utc\":1800086400,\"text\":\"Round-up for the group\","
+    "\"image_url\":\"https://media.example.test/poster/week-41.jpg\"}";
+static const char COMPOSE_SYS_VIBER_OTHER[] =
+    "{\"key\":\"week-41\",\"channel\":2,\"lang\":\"en\",\"brand\":1,\"start_utc\":1800086400,\"text\":\"Round-up for the group\","
+    "\"image_url\":\"https://media.example.test/poster/week-41b.jpg\"}";
+
+static void compose_sys_second_channel(ctest_t *test) {
+    e2e_chan_spec channel = {.channel = 2u, .mode = 1u, .outcome_class = 2u, .service = 2u};
+    unsigned char payload[sizeof(editorial_channel_set) + 5u];
+    editorial_channel_set req = {.channel = 2u, .mode = 1u, .enabled = 1u, .lang_count = 1u, .name_bytes = 5u};
+    memcpy(payload, &req, sizeof req);
+    memcpy(payload + sizeof req, "group", 5u);
+    CHECK_EQ_I64(test, e2e_set_channel(&compose_sys_bench, &channel), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_step(&compose_sys_bench, EDITORIAL_CHANNEL_SET, payload, sizeof payload), EVSTEP_DONE);
+}
+
+static void compose_sys_first_of_two(ctest_t *test) {
+    compose_sys_setup(test);
+    compose_sys_second_channel(test);
+    CHECK_EQ_I64(test, e2e_set_image_base(&compose_sys_bench, "https://media.example.test/poster"), EVSTEP_DONE);
+    compose_sys_accept(test, COMPOSE_SYS_PICTURED);
+    compose_sys_approve_shown(test);
+}
+
+static void t_compose_system_a_used_key_with_another_picture_is_refused(ctest_t *test) {
+    compose_sys_first_of_two(test);
+    CHECK(test, !compose_sys_tool(test, COMPOSE_SYS_TOOL, COMPOSE_SYS_VIBER_OTHER));
+    CHECK(test, strstr(compose_sys_reply, "Refused: the post below already uses another picture under this key;") != NULL);
+    CHECK(test, strstr(compose_sys_reply, compose_sys_post) != NULL);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&compose_sys_bench, EDITORIAL_POST_IMAGES_SET), 0);
+    CHECK_EQ_U64(test, compose_sys_posts(), 1);
+    CHECK_EQ_U64(test, compose_sys_state(), EDITORIAL_POST_APPROVED_STATE);
+}
+
+static void t_compose_system_a_used_key_with_the_same_picture_is_fine(ctest_t *test) {
+    compose_sys_first_of_two(test);
+    CHECK(test, compose_sys_tool(test, COMPOSE_SYS_TOOL, COMPOSE_SYS_VIBER));
+    CHECK_EQ_U64(test, compose_sys_posts(), 2);
+    CHECK_EQ_U64(test, compose_sys_state(), EDITORIAL_POST_APPROVED_STATE);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&compose_sys_bench, EDITORIAL_POST_STALE), 0);
+}
+
+static void t_compose_system_replacing_a_shared_picture_names_both_posts(ctest_t *test) {
+    char second[33];
+    compose_sys_first_of_two(test);
+    CHECK(test, compose_sys_tool(test, COMPOSE_SYS_TOOL, COMPOSE_SYS_VIBER));
+    CHECK(test, compose_sys_field("post: ", second, 32));
+    CHECK(test, compose_sys_replace(test, "https://media.example.test/poster/week-41b.jpg"));
+    CHECK(test, strstr(compose_sys_reply, "The picture is replaced. It is used by 2 posts:\n") != NULL);
+    CHECK(test, strstr(compose_sys_reply, compose_sys_post) != NULL);
+    CHECK(test, strstr(compose_sys_reply, second) != NULL);
+    CHECK(test, strstr(compose_sys_reply, " channel=chan lang=en: was approved, will not be sent;") != NULL);
+    CHECK(test, strstr(compose_sys_reply, " channel=group lang=en: draft; show it and approve it") != NULL);
+    CHECK_EQ_U64(test, compose_sys_state(), EDITORIAL_POST_STALE_STATE);
+}
+
 CTEST_SUITE("posting_compose_system",
             {"one_send_with_the_text", t_compose_system_one_send_with_the_text},
             {"the_key_stays_used_at_every_stage", t_compose_system_the_key_stays_used_at_every_stage},
@@ -354,4 +483,10 @@ CTEST_SUITE("posting_compose_system",
             {"a_matching_route_names_the_destination", t_compose_system_a_matching_route_names_the_destination},
             {"settings_and_events_keep_the_draft", t_compose_system_settings_and_events_keep_the_draft},
             {"disabling_a_route_makes_the_draft_stale", t_compose_system_disabling_a_route_makes_the_draft_stale},
-            {"lists_name_a_composed_post", t_compose_system_lists_name_a_composed_post})
+            {"lists_name_a_composed_post", t_compose_system_lists_name_a_composed_post},
+            {"picture_goes_with_the_caption_once", t_compose_system_picture_goes_with_the_caption_once},
+            {"replaced_picture_waits_for_a_new_approval", t_compose_system_replaced_picture_waits_for_a_new_approval},
+            {"a_post_on_its_way_keeps_its_picture", t_compose_system_a_post_on_its_way_keeps_its_picture},
+            {"a_used_key_with_another_picture_is_refused", t_compose_system_a_used_key_with_another_picture_is_refused},
+            {"a_used_key_with_the_same_picture_is_fine", t_compose_system_a_used_key_with_the_same_picture_is_fine},
+            {"replacing_a_shared_picture_names_both_posts", t_compose_system_replacing_a_shared_picture_names_both_posts})

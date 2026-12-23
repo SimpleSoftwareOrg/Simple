@@ -54,16 +54,16 @@ static void t_waiting_selector_reports_disabled_and_switch_off(ctest_t *test) {
     CHECK_EQ_I64(test, wait.reason, CHAN_WAIT_DISABLED);
 }
 
-static void t_queue_cap_is_64_and_drops_overflow_visibly(ctest_t *test) {
+static void t_queue_takes_48_posts_and_counts_the_rest(ctest_t *test) {
     CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(1, 1, EDITORIAL_CLASS_RECORD_ONLY, 0));
-    for (uint32_t num = 1; num <= 64; num++) {
+    for (uint32_t num = 1; num <= 48; num++) {
         CHECK(test, bench_queue_pub(num, 1, EDITORIAL_MODE_API));
     }
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 64);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 48);
     CHECK_EQ_U64(test, bench_book()->dropped, 0);
     CHECK(test, bench_queue_pub(65, 1, EDITORIAL_MODE_API));
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 64);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 48);
     CHECK_EQ_U64(test, bench_book()->dropped, 1);
 }
 
@@ -93,9 +93,9 @@ static void t_limits_and_sizes_pinned_by_literal(ctest_t *test) {
     CHECK_EQ_U64(test, CHAN_SYNC_RATE_MAX_S, 3600);
     CHECK_EQ_U64(test, CHAN_SYNC_ALERT_STREAK, 5);
     CHECK_EQ_U64(test, CHAN_SYNC_REFRESH_FLOOR_S, 600);
-    CHECK_EQ_U64(test, sizeof(chan_sync_channel), 1240);
+    CHECK_EQ_U64(test, sizeof(chan_sync_channel), 1248);
     CHECK_EQ_U64(test, sizeof(chan_sync_item), 248);
-    CHECK_EQ_U64(test, sizeof(chan_sync_book), 35736);
+    CHECK_EQ_U64(test, sizeof(chan_sync_book), 35872);
 }
 
 
@@ -124,10 +124,59 @@ static void t_selectors_report_last_success_remote_id(ctest_t *test) {
     CHECK(test, remote == NULL);
 }
 
+static void t_token_life_is_counted_with_a_margin(ctest_t *test) {
+    CHECK_EQ_U64(test, chan_sync_token_use(0u), 60);
+    CHECK_EQ_U64(test, chan_sync_token_use(360u), 60);
+    CHECK_EQ_U64(test, chan_sync_token_use(361u), 61);
+    CHECK_EQ_U64(test, chan_sync_token_use(3599u), 3299);
+    CHECK_EQ_U64(test, chan_sync_token_use(3600u), 3300);
+    CHECK_EQ_U64(test, chan_sync_token_use(3920u), 3300);
+    CHECK_EQ_U64(test, chan_sync_token_use(UINT32_MAX), 3300);
+}
+
+static void t_token_is_held_until_its_last_second(ctest_t *test) {
+    static chan_sync_channel chan;
+    memset(&chan, 0, sizeof chan);
+    chan.service = 3u;
+    chan.token_use_s = 100u;
+    chan.refresh_time_set = 1u;
+    chan.last_refresh_utc = 1000;
+    CHECK(test, chan_sync_token_held(&chan, 1000) && chan_sync_token_held(&chan, 1099));
+    CHECK(test, !chan_sync_token_held(&chan, 1100) && !chan_sync_token_held(&chan, 999));
+    chan.token_use_s = 0;
+    CHECK(test, !chan_sync_token_held(&chan, 1000));
+    chan.service = 2u;
+    CHECK(test, chan_sync_token_held(&chan, 1000));
+}
+
+static void t_token_is_asked_for_once_in_a_minute(ctest_t *test) {
+    static chan_sync_channel chan;
+    memset(&chan, 0, sizeof chan);
+    chan.service = 3u;
+    chan.refresh_time_set = 1u;
+    chan.last_refresh_utc = 1000;
+    CHECK_EQ_U64(test, chan_sync_token_wait(&chan, 1000), 60);
+    CHECK_EQ_U64(test, chan_sync_token_wait(&chan, 1059), 1);
+    CHECK_EQ_U64(test, chan_sync_token_wait(&chan, 1060), 0);
+    CHECK_EQ_U64(test, chan_sync_token_wait(&chan, 900), 0);
+    chan.refresh_time_set = 0;
+    CHECK_EQ_U64(test, chan_sync_token_wait(&chan, 1000), 0);
+}
+
+static void t_only_google_fetches_its_token(ctest_t *test) {
+    for (uint32_t service = 0; service <= UINT8_MAX; service++) {
+        CHECK(test, chan_sync_takes_token((uint8_t)service) == (service == 3u));
+    }
+}
+
 CTEST_SUITE("chan_sync_select",
+            {"only_google_fetches_its_token", t_only_google_fetches_its_token},
+            {"token_life_is_counted_with_a_margin", t_token_life_is_counted_with_a_margin},
+            {"token_is_held_until_its_last_second", t_token_is_held_until_its_last_second},
+            {"token_is_asked_for_once_in_a_minute", t_token_is_asked_for_once_in_a_minute},
             {"selectors_report_last_success_and_last_failure", t_selectors_report_last_success_and_last_failure},
             {"waiting_selector_reports_disabled_and_switch_off", t_waiting_selector_reports_disabled_and_switch_off},
-            {"queue_cap_is_64_and_drops_overflow_visibly", t_queue_cap_is_64_and_drops_overflow_visibly},
+            {"queue_takes_48_posts_and_counts_the_rest", t_queue_takes_48_posts_and_counts_the_rest},
             {"backoff_schedule_pinned_by_literal_values", t_backoff_schedule_pinned_by_literal_values},
             {"out_of_range_channel_returns_empty", t_out_of_range_channel_returns_empty},
             {"limits_and_sizes_pinned_by_literal", t_limits_and_sizes_pinned_by_literal},

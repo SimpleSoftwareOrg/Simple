@@ -17,7 +17,7 @@ static const char ARGS_BRAND_WORDS[] = "Refused: brand must be 1..8.\n";
 static const char ARGS_START_WORDS[] = "Refused: start_utc must be UTC seconds after 0 and before 7258032000.\n";
 static const char ARGS_JSON_WORDS[] = "Refused: the arguments must be one JSON object in valid UTF-8.\n";
 static const char ARGS_UNKNOWN_WORDS[] =
-    "Refused: unknown argument; the arguments are key, channel, lang, brand, start_utc and text.\n";
+    "Refused: unknown argument; the arguments are key, channel, lang, brand, start_utc, text and image_url.\n";
 
 static char args_sent[65536];
 static char args_filled[8300];

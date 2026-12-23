@@ -54,7 +54,7 @@ static uint32_t drafting_model_check(ctest_t *test, uint32_t event) {
     return 1;
 }
 
-static void t_random_facts_end_as_the_newest_time_model(ctest_t *test) {
+static void t_random_facts_end_as_the_highest_number_model(ctest_t *test) {
     for (uint64_t seed = 1; seed <= DRAFTING_MODEL_SEEDS; seed++) {
         uint32_t held = 0;
         drafting_init(&drafting_model_state);
@@ -69,4 +69,4 @@ static void t_random_facts_end_as_the_newest_time_model(ctest_t *test) {
 }
 
 CTEST_SUITE("drafting_model",
-            {"random_facts_end_as_the_newest_time_model", t_random_facts_end_as_the_newest_time_model})
+            {"random_facts_end_as_the_highest_number_model", t_random_facts_end_as_the_highest_number_model})

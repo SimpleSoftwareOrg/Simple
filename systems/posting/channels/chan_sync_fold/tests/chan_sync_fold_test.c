@@ -370,7 +370,7 @@ static void t_chan_sync_fold_ended_terminal_auth_stops_channel(ctest_t *test) {
                             (ev_bytes){.bytes = NULL, .len = 0});
     CHECK_EQ_U64(test, chan_sync_fold_test_book.channels[0].halted, 1);
     CHECK_EQ_U64(test, chan_sync_fold_test_book.channels[0].halt_reason, CHANNELS_ALERT_AUTH_EXPIRED);
-    CHECK_EQ_U64(test, item->phase, CHAN_PHASE_FREE);
+    CHECK_EQ_U64(test, item->phase, CHAN_PHASE_DUE);
 }
 
 static void t_chan_sync_fold_ended_not_configured_keeps_due_item(ctest_t *test) {
@@ -436,7 +436,41 @@ static void t_chan_sync_fold_ended_rejects_bad_channel(ctest_t *test) {
     CHECK_EQ_U64(test, chan_sync_fold_test_book.channels[0].last_fail_set, 0);
 }
 
+static chan_sync_channel *chan_sync_fold_test_refresh(uint8_t service, uint8_t result, uint32_t wait_s) {
+    channels_ended event = {.channel = 3u, .operation = CHANNELS_OP_TOKEN_REFRESH, .result = result, .wait_s = wait_s};
+    chan_sync_channel *chan = &chan_sync_fold_test_book.channels[2];
+    chan_sync_fold_test_reset();
+    chan_sync_fold_test_book.items[0].channel = 3u;
+    chan_sync_fold_test_book.items[0].phase = CHAN_PHASE_IN_FLIGHT;
+    chan_sync_fold_test_book.items[0].operation = CHANNELS_OP_TOKEN_REFRESH;
+    chan->service = service;
+    chan->token_use_s = 7u;
+    chan->halted = 1u;
+    chan->halt_reason = 1u;
+    chan->refresh_pending = 1u;
+    chan_sync_book_on_ended(&chan_sync_fold_test_book, &chan_sync_fold_test_head, &event, (ev_bytes){0});
+    return chan;
+}
+
+static void t_chan_sync_fold_refresh_keeps_the_life_of_the_token(ctest_t *test) {
+    CHECK_EQ_U64(test, chan_sync_fold_test_refresh(3u, CHANNELS_RESULT_REFRESHED, 3599u)->token_use_s, 3299);
+    CHECK_EQ_U64(test, chan_sync_fold_test_refresh(3u, CHANNELS_RESULT_AUTH_REFUSED, 0u)->token_use_s, 0);
+    CHECK_EQ_U64(test, chan_sync_fold_test_refresh(2u, CHANNELS_RESULT_REFRESHED, 3599u)->token_use_s, 7);
+}
+
+static void t_chan_sync_fold_refresh_that_waits_does_not_halt(ctest_t *test) {
+    const chan_sync_channel *chan = chan_sync_fold_test_refresh(3u, CHANNELS_RESULT_RETRY, 120u);
+    CHECK_EQ_U64(test, chan->wait_s, 120);
+    CHECK_EQ_U64(test, chan->fresh, 1);
+    CHECK_EQ_U64(test, chan->halted, 0);
+    CHECK_EQ_U64(test, chan->halt_reason, 0);
+    CHECK_EQ_U64(test, chan->refresh_pending, 0);
+    CHECK_EQ_U64(test, chan_sync_fold_test_book.items[0].phase, 0);
+}
+
 CTEST_SUITE("chan_sync_fold",
+            {"refresh_keeps_the_life_of_the_token", t_chan_sync_fold_refresh_keeps_the_life_of_the_token},
+            {"refresh_that_waits_does_not_halt", t_chan_sync_fold_refresh_that_waits_does_not_halt},
             {"constants_pinned", t_chan_sync_fold_constants_pinned},
             {"item_set_stage_resets_item", t_chan_sync_fold_item_set_stage_resets_item},
             {"switch_set_clears_auth_halt", t_chan_sync_fold_switch_set_clears_auth_halt},

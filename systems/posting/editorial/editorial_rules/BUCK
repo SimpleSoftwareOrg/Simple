@@ -6,6 +6,7 @@ c_library(
     headers = ["rules.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
@@ -18,6 +19,12 @@ c_test(
     name = "rules_time_test",
     srcs = ["tests/rules_time_test.c"],
     deps = [":rules"],
+)
+
+c_test(
+    name = "rules_zone_setting_test",
+    srcs = ["tests/rules_zone_setting_test.c"],
+    deps = [":rules", "//systems/posting/shared/posting_zone:posting_zone"],
 )
 
 c_test(

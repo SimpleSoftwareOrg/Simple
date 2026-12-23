@@ -26,7 +26,8 @@ template for the request host.
 - `CHANNELS_OP_SEND` (`1`) with no media builds `{"from":"<member>","type":"text","text":"<escaped>"}`.
 - `CHANNELS_OP_SEND` (`1`) with one JPEG media item builds `{"from":"<member>","type":"picture","text":"<caption>","media":"<url>"}`.
 - A picture address must end in `.jpg` or `.jpeg` in any letter case before any query string; any other address
-  is refused with `CONTENT_MISSING` (`2`) before any call (`VIBER_IMAGE_NOT_JPEG`).
+  is refused with `CONTENT_MISSING` (`2`) before any call (`VIBER_IMAGE_NOT_JPEG`). The rule is `shared/posting_picture_form`,
+  and `approve` asks the same one.
 - Text is JSON-escaped through `lib/fmt/jw` (`json_w_string`), keeping valid Cyrillic UTF-8 verbatim and escaping quotes, backslashes, and bytes below `0x20`.
 - `CHANNELS_OP_EDIT` (`2`), `DELETE` (`3`), `CHECK` (`4`), `TOKEN_REFRESH` (`5`), and `PUBLISH_STEP` (`6`) are refused before any call.
 - Refusals emit `outcall.result` with `outcome = OUTCALL_OUTCOME_REFUSED` (`1`), `exchanged = 0`, `http_status = 0`, and `CHANNELS_DONE_FLAG_NOT_SENT` (`2`).
@@ -72,10 +73,10 @@ It is never converted through a floating-point type or signed 64-bit integer.
 | Input | Outcome | `exchanged` | `done_arg` |
 |---|---|---:|---|
 | HTTP 200, `status = 0`, `status_message = "ok"`, valid token | `OK` (`0`) | 1 | `EXCHANGED`, `remote_id = token` |
-| HTTP 200, `status` in `{1, 3, 4, 7}` | `REFUSED` (`1`) | 1 | `EXCHANGED`, `error_code = status` |
-| HTTP 200, `status` in `{2, 10}` | `UNAUTHORIZED` (`6`) | 1 | `EXCHANGED`, `error_code = status` |
+| HTTP 200, `status` in `{1, 3, 4, 5, 6, 7, 9, 10}` | `REFUSED` (`1`) | 1 | `EXCHANGED`, `error_code = status` |
+| HTTP 200, `status` in `{2, 8}` | `UNAUTHORIZED` (`6`) | 1 | `EXCHANGED`, `error_code = status` |
 | HTTP 200, `status = 12` | `LIMITED` (`7`) | 1 | `EXCHANGED`, `error_code = 12`, `retry_after_s = 360` |
-| HTTP 200, `status` undocumented (`5, 6, 8, 9, 11`, `>= 13`) | `BAD_ANSWER` (`4`) | 1 | `EXCHANGED`, `error_code = status` |
+| HTTP 200, `status` unknown (`11`, `>= 13`) | `BAD_ANSWER` (`4`) | 1 | `EXCHANGED`, `error_code = status` |
 | HTTP 200, bad JSON, missing/duplicate keys, bad token | `BAD_ANSWER` (`4`) | 1 | `EXCHANGED` |
 | HTTP 500..599 | `UNKNOWN` (`9`) | 1 | `EXCHANGED`, `retry_after_s` clamped to 3,600 |
 | HTTP 429 | `LIMITED` (`7`) | 1 | `EXCHANGED`, `retry_after_s` in `360..3600` |
@@ -88,8 +89,30 @@ It is never converted through a floating-point type or signed 64-bit integer.
 | Driver `BUSY` (`7`) | `LIMITED` (`7`) | 0 | `NOT_SENT` |
 | Driver `NO_ROOM` / `AGAIN` / unknown (`8`, `9`, `> 9`) | `UNKNOWN` (`9`) | 1 | `EXCHANGED` |
 
-On `REFUSED` with a non-empty `status_message`, `viber_on_answered` emits `channels.refusal_text` (sanitized via
-`channels_sanitize_refusal`, up to 128 bytes) before `outcall.result`.
+On `REFUSED`, `viber_on_answered` emits `channels.refusal_text` before `outcall.result`. The text is the sentence of the status
+table below, not Viber's `status_message`, which is a code name such as `webhookNotSet`.
+
+### Status numbers
+
+| Status | Viber's name | What is known | What the person reads |
+|---:|---|---|---|
+| 0 | ok | published | nothing |
+| 1 | invalidUrl | not published | an address is not valid; check that the picture address opens |
+| 2 | invalidAuthToken | not published | channel stops: put the right key in place |
+| 3 | badData | not published | could not read the post; make the text simpler, report a repeat |
+| 4 | missingData | not published | data is missing; check text, picture and member id |
+| 5 | receiverNotRegistered | not published | sender unknown; set a super admin's member id |
+| 6 | receiverNotSubscribed | not published | sender does not follow; set a super admin's member id |
+| 7 | publicAccountBlocked | not published | channel blocked; ask Viber support |
+| 8 | publicAccountNotFound | not published | channel stops: put the channel's own key in place |
+| 9 | publicAccountSuspended | not published | channel suspended; ask Viber support |
+| 10 | webhookNotSet | not published | no webhook; register one with set_webhook |
+| 12 | tooManyRequests | wait and repeat | nothing |
+| other | general error | unclear, never sent again | the words of an unclear post |
+
+The Channels Post API page documents 0 to 4, 7 to 10, 12 and "other"; 5 and 6 are taken from the bot API.
+After a refused post: put the cause right, then withdraw, edit, approve and schedule it, as `show` says.
+
 `viber_2_module` owns selector `"channels.viber_parse"` (last 4 Viber gos, cleared on `rt.started`) and ignores
 `outcall.answered_headers` events whose `go_seq` is not in the table.
 All rows of the answer table above apply to `outcall.answered_headers`.
@@ -113,7 +136,7 @@ posting, and no live request was made, so that part is unverified.
 
 - `status = 0` always includes `"status_message":"ok"` and a positive 1 to 19 digit integer `message_token`.
 - `status = 1..12` match the exact HTTP 200 JSON shape `{"status":N,"status_message":"..."}` and mean nothing was posted.
-- `status = 10` means permission refused and is treated as `UNAUTHORIZED` (halting the channel).
+- `status = 10` means no webhook; it refuses the post and does not halt the channel.
 - Picture posts accept an empty caption string `""`.
 - Member ids are 1 to 64 printable ASCII bytes (`0x21..0x7E`).
 - `HTTPS_TOO_LARGE` (`4`) is treated as `BAD_ANSWER` with `exchanged = 1` so an oversized reply after sending is never treated as a clean failure.
@@ -126,11 +149,11 @@ posting, and no live request was made, so that part is unverified.
 - `viber_request_limits_test`: literal limits, Cyrillic at and over 768, fallback 7,000, URL 2,000,
   bad URL/format/count, picture extension rule, JSON escaping, bad UTF-8.
 - `viber_request_image_test`: non-JPEG and oversize references refused before any call, the 2,000-byte reference
-  boundary, image count over the descriptor limit, and a good JPEG still sent.
+  boundary, a second picture (the descriptor cannot raise the limit of 1), and a good JPEG still sent.
 - `viber_request_secret_test`: header template names the secret, fills with a fake token, and no emitted event holds a credential byte.
 - `viber_request_stored_test`: missing reads, mismatched draft, bad member id, extreme budget clamp, descriptor service mismatch.
-- `viber_parse_answer_test`: status 0 with 19-digit token above `INT64_MAX`, statuses 1/2/3/4/7/10/12,
-  sanitized `status_message`, undocumented/13+ statuses, blob answer, all over `outcall.answered_headers`.
+- `viber_parse_answer_test`: status 0 with 19-digit token above `INT64_MAX`, statuses 1 to 10 and 12, the
+  sentence of each refusal, sanitized `status_message`, unknown statuses, blob answer, all over `outcall.answered_headers`.
 - `viber_parse_unknown_test`: HTTP 5xx, 429/401/403/unexpected statuses, driver failures including header and blob
   refusals, bad tokens, malformed/truncated JSON, missing blob/short tail.
 - `viber_parse_refusal_test`: null scratch and body pointer, non-number status and non-string message, duplicate

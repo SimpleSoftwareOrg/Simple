@@ -31,6 +31,12 @@ static void posting_content_book_thunk_sched(void *state, const ev_head *head, c
     posting_content_book_on_sched(state, head, &event);
 }
 
+static void posting_content_book_thunk_missed(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_missed event;
+    memcpy(&event, payload, sizeof event);
+    posting_content_book_on_missed(state, head, &event);
+}
+
 static void posting_content_book_thunk_rej(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_post_rejected event;
     memcpy(&event, payload, sizeof event);
@@ -131,6 +137,20 @@ static void posting_content_book_thunk_rstory(void *state, const ev_head *head, 
     editorial_route_story_set event; memcpy(&event, payload, sizeof event); posting_content_book_on_rstory(state, head, &event);
 }
 
+static void posting_content_book_thunk_rform(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_route_form_set event;
+    memcpy(&event, payload, sizeof event);
+    posting_content_book_on_rform(state, head, &event);
+}
+
+static void posting_content_book_thunk_iform(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_image_form_set event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    posting_content_book_on_iform(state, head, &event, tail);
+}
+
 static void posting_content_book_thunk_ibase(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_image_base_set event;
     memcpy(&event, payload, sizeof event);
@@ -159,6 +179,14 @@ static void posting_content_book_thunk_ename(void *state, const ev_head *head, c
     posting_content_book_on_ename(state, head, &event, tail);
 }
 
+static void posting_content_book_thunk_eslug(void *state, const ev_head *head, const unsigned char *payload) {
+    calendar_put_name event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    posting_content_book_on_eslug(state, head, &event, tail);
+}
+
 static void posting_content_book_thunk_edrop(void *state, const ev_head *head, const unsigned char *payload) {
     calendar_drop_event event;
     memcpy(&event, payload, sizeof event);
@@ -179,6 +207,14 @@ static void posting_content_book_thunk_etix(void *state, const ev_head *head, co
     uint32_t fixed = sizeof event;
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
     posting_content_book_on_etix(state, head, &event, tail);
+}
+
+static void posting_content_book_thunk_pics(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_images_set event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    posting_content_book_on_pics(state, head, &event, tail);
 }
 
 static void posting_content_book_thunk_eimg(void *state, const ev_head *head, const unsigned char *payload) {
@@ -210,6 +246,8 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &editorial_post_approved_entry, .fold = posting_content_book_thunk_appr},
     {.kind = EDITORIAL_POST_SCHEDULED, .least = sizeof(editorial_post_scheduled),
      .entry = &editorial_post_scheduled_entry, .fold = posting_content_book_thunk_sched},
+    {.kind = EDITORIAL_POST_MISSED, .least = sizeof(editorial_post_missed),
+     .entry = &editorial_post_missed_entry, .fold = posting_content_book_thunk_missed},
     {.kind = EDITORIAL_POST_REJECTED, .least = sizeof(editorial_post_rejected),
      .entry = &editorial_post_rejected_entry, .fold = posting_content_book_thunk_rej},
     {.kind = EDITORIAL_POST_WITHDRAWN, .least = sizeof(editorial_post_withdrawn),
@@ -240,8 +278,14 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &editorial_route_ids_set_entry, .fold = posting_content_book_thunk_rids},
     {.kind = EDITORIAL_ROUTE_STORY_SET, .least = sizeof(editorial_route_story_set),
      .entry = &editorial_route_story_set_entry, .fold = posting_content_book_thunk_rstory},
+    {.kind = EDITORIAL_POST_IMAGES_SET, .least = sizeof(editorial_post_images_set),
+     .entry = &editorial_post_images_set_entry, .fold = posting_content_book_thunk_pics},
     {.kind = EDITORIAL_IMAGE_BASE_SET, .least = sizeof(editorial_image_base_set),
      .entry = &editorial_image_base_set_entry, .fold = posting_content_book_thunk_ibase},
+    {.kind = EDITORIAL_ROUTE_FORM_SET, .least = sizeof(editorial_route_form_set),
+     .entry = &editorial_route_form_set_entry, .fold = posting_content_book_thunk_rform},
+    {.kind = EDITORIAL_IMAGE_FORM_SET, .least = sizeof(editorial_image_form_set),
+     .entry = &editorial_image_form_set_entry, .fold = posting_content_book_thunk_iform},
     {.kind = EDITORIAL_RULE_ZONE_SET, .least = sizeof(editorial_rule_zone_set),
      .entry = &editorial_rule_zone_set_entry, .fold = posting_content_book_thunk_zone},
     {.kind = EDITORIAL_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = posting_content_book_thunk_tick},
@@ -249,6 +293,8 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &calendar_event_set_entry, .fold = posting_content_book_thunk_eset},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_NAMED, .least = sizeof(calendar_put_name),
      .entry = &calendar_event_named_entry, .fold = posting_content_book_thunk_ename},
+    {.kind = POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED, .least = sizeof(calendar_put_name),
+     .entry = &calendar_event_slugged_entry, .fold = posting_content_book_thunk_eslug},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, .least = sizeof(calendar_drop_event),
      .entry = &calendar_event_removed_entry, .fold = posting_content_book_thunk_edrop},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, .least = sizeof(calendar_event_content_set),

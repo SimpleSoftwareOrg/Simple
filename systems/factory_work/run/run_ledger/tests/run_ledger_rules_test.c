@@ -177,6 +177,23 @@ static void t_a_good_patch_or_another_phase_is_no_ending(ctest_t *test) {
     CHECK_EQ_U64(test, ending(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST, RUN_PATCH_GOOD), RUN_ENDING_NONE);
 }
 
+static uint8_t unfinished(uint8_t phase, uint8_t outcome, uint8_t cause, uint8_t verdict) {
+    static run_ledger_row row;
+    row = (run_ledger_row){.phase = phase, .outcome = outcome, .cause = cause, .verdict = verdict};
+    return run_ledger_unfinished(&row);
+}
+
+static void t_a_good_patch_of_an_agent_that_did_not_finish(ctest_t *test) {
+    CHECK_EQ_U64(test, unfinished(RUN_PHASE_READY, RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_GOOD), RUN_ENDING_CRASHED);
+    CHECK_EQ_U64(test, unfinished(RUN_PHASE_READY, RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST, RUN_PATCH_GOOD), RUN_ENDING_LOST);
+    CHECK_EQ_U64(test, unfinished(RUN_PHASE_READY, RUN_AGENT_FAILED, RUN_AGENT_CAUSE_STOPPED, RUN_PATCH_GOOD), RUN_ENDING_STOPPED);
+    CHECK_EQ_U64(test, unfinished(RUN_PHASE_READY, RUN_AGENT_TIMEOUT, RUN_AGENT_CAUSE_WALL, RUN_PATCH_GOOD), RUN_ENDING_TIMEOUT);
+    CHECK_EQ_U64(test, unfinished(RUN_PHASE_READY, RUN_AGENT_SUCCESS, RUN_AGENT_CAUSE_NONE, RUN_PATCH_GOOD), RUN_ENDING_NONE);
+    CHECK_EQ_U64(test, unfinished(RUN_PHASE_READY, RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_EMPTY), RUN_ENDING_NONE);
+    CHECK_EQ_U64(test, unfinished(RUN_PHASE_PUBLISHED, RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_GOOD), RUN_ENDING_NONE);
+    CHECK_EQ_U64(test, run_ledger_unfinished(NULL), RUN_ENDING_NONE);
+}
+
 static bool freed(uint8_t phase, uint8_t pull_state, uint8_t by_hand) {
     static run_ledger_row row;
     row = (run_ledger_row){.phase = phase, .pull_state = pull_state, .by_hand = by_hand};
@@ -190,11 +207,27 @@ static void t_freed_means_by_the_factory_after_a_merge(ctest_t *test) {
     CHECK(test, !run_ledger_freed(NULL));
 }
 
+static bool ran_out(uint8_t halt, uint8_t cause) {
+    static run_ledger_row row;
+    row = (run_ledger_row){.phase = RUN_PHASE_READY, .halt = halt, .cause = cause};
+    return run_ledger_ran_out(&row);
+}
+
+static void t_only_a_run_stopped_by_its_limit_ran_out(ctest_t *test) {
+    CHECK(test, ran_out(RUN_HALT_STEPS, RUN_AGENT_CAUSE_STOPPED));
+    CHECK(test, !ran_out(RUN_HALT_STEPS, RUN_AGENT_CAUSE_WALL));
+    CHECK(test, !ran_out(RUN_HALT_STEPS, RUN_AGENT_CAUSE_LOST));
+    CHECK(test, !ran_out(RUN_HALT_PERSON, RUN_AGENT_CAUSE_STOPPED));
+    CHECK(test, !run_ledger_ran_out(NULL));
+}
+
 CTEST_SUITE("run_ledger_rules",
+            {"only_a_run_stopped_by_its_limit_ran_out", t_only_a_run_stopped_by_its_limit_ran_out},
             {"can_matches_the_table", t_can_matches_the_table},
             {"can_edges", t_can_edges},
             {"the_claims_are_where_the_run_brought_them", t_the_claims_are_where_the_run_brought_them},
             {"a_publish_refused_for_good_is_not_offered_again", t_a_publish_refused_for_good_is_not_offered_again},
+            {"a_good_patch_of_an_agent_that_did_not_finish", t_a_good_patch_of_an_agent_that_did_not_finish},
             {"readers_accept_null_and_empty", t_readers_accept_null_and_empty},
             {"readers_find_newest_and_live", t_readers_find_newest_and_live},
             {"the_number_of_runs_is_one_unless_two", t_the_number_of_runs_is_one_unless_two_is_recorded},

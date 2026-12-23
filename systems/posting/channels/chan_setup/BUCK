@@ -10,6 +10,8 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_halt:posting_halt",
+        "//systems/posting/shared/posting_phase:posting_phase",
     ],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
@@ -108,6 +110,12 @@ c_test(
 )
 
 c_test(
+    name = "chan_setup_unhalt_test",
+    srcs = ["tests/chan_setup_unhalt_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "chan_setup_audit_fold_test",
     srcs = ["tests/chan_setup_audit_fold_test.c"],
     deps = [":bench"],
@@ -119,8 +127,23 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "chan_setup_order_test",
+    srcs = ["tests/chan_setup_order_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "chan_setup_fuzz",
     srcs = ["tests/chan_setup_fuzz.c"],
     deps = [":bench"],
+)
+
+c_test(
+    name = "chan_setup_missed_test",
+    srcs = ["tests/chan_setup_missed_test.c"],
+    deps = [
+        ":bench",
+        "//lib/view/args:args",
+    ],
 )

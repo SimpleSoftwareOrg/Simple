@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/rt/evcontract/evsource.h"
 #include "systems/inbox/sources/sources_setup/src/sources_setup_internal.h"
 
 static void sources_setup_roles_bump(sources_setup_roles_book *roles) {
@@ -18,10 +19,10 @@ static bool sources_setup_tail_ok(ev_bytes tail, uint32_t first, uint32_t second
     return tail.len == first + second;
 }
 
-static bool sources_setup_newest(sources_setup_person *record, uint8_t part, int64_t *kept_us, int64_t time_us) {
-    if ((record->held & part) != 0U && time_us < *kept_us) return false;
+static bool sources_setup_newest(sources_setup_person *record, uint8_t part, uint64_t *kept_seq, uint64_t seq) {
+    if ((record->held & part) != 0U && seq < *kept_seq) return false;
     record->held |= part;
-    *kept_us = time_us;
+    *kept_seq = seq;
     return true;
 }
 
@@ -33,14 +34,14 @@ static void sources_setup_store_text(char *field, uint8_t *length, const unsigne
     *length = count_u8;
 }
 
-static void sources_setup_set_name(sources_setup_person *record, int64_t time_us, ev_bytes slice) {
-    if (sources_setup_newest(record, SOURCES_SETUP_HAS_NAME, &record->name_us, time_us)) {
+static void sources_setup_set_name(sources_setup_person *record, uint64_t seq, ev_bytes slice) {
+    if (sources_setup_newest(record, SOURCES_SETUP_HAS_NAME, &record->name_seq, seq)) {
         sources_setup_store_text(record->name, &record->name_bytes, slice.bytes, slice.len);
     }
 }
 
-static void sources_setup_set_email(sources_setup_person *record, int64_t time_us, ev_bytes slice) {
-    if (sources_setup_newest(record, SOURCES_SETUP_HAS_EMAIL, &record->email_us, time_us)) {
+static void sources_setup_set_email(sources_setup_person *record, uint64_t seq, ev_bytes slice) {
+    if (sources_setup_newest(record, SOURCES_SETUP_HAS_EMAIL, &record->email_seq, seq)) {
         sources_setup_store_text(record->email, &record->email_bytes, slice.bytes, slice.len);
     }
 }
@@ -56,11 +57,11 @@ void sources_setup_roles_on_added(void *state, const ev_head *head, const people
         return;
     }
     record = sources_setup_roles_slot(roles, event->person);
-    if (sources_setup_newest(record, SOURCES_SETUP_HAS_ACTIVE, &record->active_us, head->time_us)) {
+    if (sources_setup_newest(record, SOURCES_SETUP_HAS_ACTIVE, &record->active_seq, ev_source_seq(head))) {
         record->active = 1U;
     }
-    sources_setup_set_name(record, head->time_us, name_slice);
-    sources_setup_set_email(record, head->time_us, email_slice);
+    sources_setup_set_name(record, ev_source_seq(head), name_slice);
+    sources_setup_set_email(record, ev_source_seq(head), email_slice);
 }
 
 void sources_setup_roles_on_named(void *state, const ev_head *head, const people_named *event, ev_bytes tail) {
@@ -70,7 +71,7 @@ void sources_setup_roles_on_named(void *state, const ev_head *head, const people
         sources_setup_roles_bump(roles);
         return;
     }
-    sources_setup_set_name(sources_setup_roles_slot(roles, event->person), head->time_us,
+    sources_setup_set_name(sources_setup_roles_slot(roles, event->person), ev_source_seq(head),
                            (ev_bytes){.bytes = tail.bytes, .len = event->name_bytes});
 }
 
@@ -81,7 +82,7 @@ void sources_setup_roles_on_email_set(void *state, const ev_head *head, const pe
         sources_setup_roles_bump(roles);
         return;
     }
-    sources_setup_set_email(sources_setup_roles_slot(roles, event->person), head->time_us,
+    sources_setup_set_email(sources_setup_roles_slot(roles, event->person), ev_source_seq(head),
                             (ev_bytes){.bytes = tail.bytes, .len = event->email_bytes});
 }
 
@@ -92,7 +93,7 @@ void sources_setup_roles_on_removed(void *state, const ev_head *head, const peop
         sources_setup_roles_bump(roles);
         return;
     }
-    if (sources_setup_newest(record, SOURCES_SETUP_HAS_ACTIVE, &record->active_us, head->time_us)) {
+    if (sources_setup_newest(record, SOURCES_SETUP_HAS_ACTIVE, &record->active_seq, ev_source_seq(head))) {
         record->active = 0U;
     }
 }
@@ -123,9 +124,9 @@ void sources_setup_roles_on_owners(void *state, const ev_head *head, const peopl
         sources_setup_roles_bump(roles);
         return;
     }
-    if (roles->owners_held != 0U && head->time_us < roles->owners_us) return;
+    if (roles->owners_held != 0U && ev_source_seq(head) < roles->owners_seq) return;
     roles->owners_held = 1U;
-    roles->owners_us = head->time_us;
+    roles->owners_seq = ev_source_seq(head);
     roles->owner_count = event->count;
     for (uint32_t index = 0; index < SOURCES_SETUP_OWNERS_MAX; index++) {
         sources_setup_store_text(roles->owners[index], &roles->owner_bytes[index],

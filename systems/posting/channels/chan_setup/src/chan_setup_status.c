@@ -1,11 +1,10 @@
 #include <string.h>
 
 #include "systems/posting/channels/chan_setup/src/chan_setup_internal.h"
+#include "systems/posting/shared/posting_halt/posting_halt.h"
 
 static const char *const CHAN_SETUP_STATUS_KEYS[1] = {"channel"};
 static const char *const CHAN_SETUP_STATUS_MODES[4] = {"none", "api", "manual", "desk"};
-static const char *const CHAN_SETUP_STATUS_HALTS[4] = {
-    "none", "authorization expired", "not configured", "repeated failure"};
 static const char *const CHAN_SETUP_STATUS_RESULTS[10] = {
     "none", "live", "retry", "rate_limited", "queue_busy",
     "content_refused", "auth_refused", "unknown", "container_ready", "refreshed"};
@@ -54,6 +53,13 @@ static void chan_setup_status_append_ok(chan_setup_buf *buf, const chan_sync_boo
     else chan_setup_buf_cstr(buf, "none");
 }
 
+static const char *chan_setup_status_fail_word(const chan_sync_failure *failure) {
+    if (failure->result == CHANNELS_RESULT_CONTENT_REFUSED && failure->outcall_outcome == 0u && failure->http_status == 0u) {
+        return "never_sent";
+    }
+    return chan_setup_status_word(CHAN_SETUP_STATUS_OUTCOMES, 10u, failure->outcall_outcome);
+}
+
 static void chan_setup_status_append_fail(chan_setup_buf *buf, const chan_sync_book *sync, uint8_t channel) {
     chan_sync_failure failure;
     if (!chan_sync_last_failure(sync, channel, &failure)) {
@@ -65,8 +71,64 @@ static void chan_setup_status_append_fail(chan_setup_buf *buf, const chan_sync_b
     chan_setup_buf_cstr(buf, " fail_class=");
     chan_setup_buf_cstr(buf, chan_setup_status_word(CHAN_SETUP_STATUS_RESULTS, 9u, failure.result));
     chan_setup_buf_cstr(buf, " fail_reason=");
-    chan_setup_buf_cstr(buf, chan_setup_status_word(CHAN_SETUP_STATUS_OUTCOMES, 10u, failure.outcall_outcome));
+    chan_setup_buf_cstr(buf, chan_setup_status_fail_word(&failure));
     chan_setup_buf_kv(buf, " fail_status=", failure.http_status);
+}
+
+static bool chan_setup_takes_token(const chan_sync_book *sync, uint8_t channel) {
+    const chan_sync_channel *slot = chan_sync_channel_of(sync, channel);
+    return slot != NULL && chan_sync_takes_token(slot->service);
+}
+
+static uint16_t chan_setup_halt_status(const chan_sync_book *sync, uint8_t channel) {
+    chan_sync_failure failure;
+    if (!chan_sync_last_failure(sync, channel, &failure)) return 0u;
+    if (failure.result != CHANNELS_RESULT_AUTH_REFUSED) return 0u;
+    return failure.http_status == 400u && chan_setup_takes_token(sync, channel) ? 0u : failure.http_status;
+}
+
+const char *chan_setup_halt_word(const chan_sync_book *sync, uint8_t channel) {
+    const chan_sync_channel *slot = chan_sync_channel_of(sync, channel);
+    return posting_halt_word(slot != NULL ? slot->halt_reason : 0u, chan_setup_halt_status(sync, channel));
+}
+
+static void chan_setup_status_append_stop(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
+    const chan_sync_channel *sync = chan_sync_channel_of(facts->sync, channel);
+    uint32_t held;
+    if (sync == NULL || sync->halted == 0u || chan_sync_refresh_due(sync)) return;
+    held = chan_sync_waiting(facts->sync, channel).total;
+    if (held > 0u) {
+        chan_setup_buf_kv(buf, " held=", held);
+        if (sync->no_room != 0u) chan_setup_buf_cstr(buf, " or more");
+        chan_setup_buf_cstr(buf, " (waiting, the channel is stopped: ");
+        chan_setup_buf_cstr(buf, chan_setup_halt_word(facts->sync, channel));
+        chan_setup_buf_cstr(buf, ")");
+    }
+    chan_setup_buf_cstr(buf, " do=");
+    chan_setup_buf_cstr(buf, posting_halt_step(sync->halt_reason, chan_setup_halt_status(facts->sync, channel)));
+    chan_setup_buf_cstr(buf, ", then switch the channel on again");
+}
+
+static void chan_setup_status_append_off(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
+    const chan_sync_channel *sync = chan_sync_channel_of(facts->sync, channel);
+    uint32_t held;
+    if (sync == NULL || sync->halted != 0u || sync->switch_on != 0u) return;
+    held = chan_sync_waiting(facts->sync, channel).total;
+    if (held == 0u) return;
+    chan_setup_buf_kv(buf, " held=", held);
+    if (sync->no_room != 0u) chan_setup_buf_cstr(buf, " or more");
+    chan_setup_buf_cstr(buf, " (waits, the channel is switched off) do=switch the channel on, or withdraw the posts");
+}
+
+static void chan_setup_status_append_missed(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
+    uint32_t missed = chan_setup_missed_count(facts, channel);
+    if (missed > 0u) chan_setup_buf_kv(buf, " missed=", missed);
+}
+
+static void chan_setup_status_append_waiting(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
+    chan_setup_status_append_missed(buf, facts, channel);
+    chan_setup_status_append_stop(buf, facts, channel);
+    chan_setup_status_append_off(buf, facts, channel);
 }
 
 static void chan_setup_status_one(chan_setup_buf *buf, const chan_setup_facts *facts,
@@ -83,10 +145,10 @@ static void chan_setup_status_one(chan_setup_buf *buf, const chan_setup_facts *f
     chan_setup_buf_cstr(buf, " halted=");
     chan_setup_buf_cstr(buf, sync != NULL && sync->halted != 0u ? "yes" : "no");
     chan_setup_buf_cstr(buf, " why=");
-    chan_setup_buf_cstr(buf, chan_setup_status_word(CHAN_SETUP_STATUS_HALTS, 3u,
-                                                     sync != NULL ? sync->halt_reason : 0u));
+    chan_setup_buf_cstr(buf, chan_setup_halt_word(facts->sync, channel));
     chan_setup_status_append_ok(buf, facts->sync, channel);
     chan_setup_status_append_fail(buf, facts->sync, channel);
+    chan_setup_status_append_waiting(buf, facts, channel);
     chan_setup_buf_raw(buf, "\n", 1u);
 }
 

@@ -166,7 +166,35 @@ static void t_the_store_holds_the_access_values_while_serving(ctest_t *test) {
     CHECK(test, fx_store_zero());
 }
 
+static uint32_t releases_at_close;
+static uint32_t closes;
+
+static void close_keys(void *context, uint8_t place) {
+    (void)context;
+    closes += place == ROOT_PLACE_KEYS;
+    releases_at_close = fx_lock_releases;
+}
+
+static void t_the_key_directory_is_free_before_the_next_server_can_start(ctest_t *test) {
+    root_crew crew = {.world = &fx_world, .memory = &fx_memory, .program = "demo"};
+    root_fx_reset();
+    fx_world.close = close_keys;
+    closes = 0;
+    releases_at_close = 9;
+    CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
+    CHECK_EQ_U64(test, closes, 0);
+    CHECK_EQ_I64(test, fx_world.lock.ops->acquire(fx_world.lock.ctx, core_str_from_cstr("again"), 0), PORTS_LOCK_OK);
+    fx_memory.locked = true;
+    fx_memory.keys.opened = true;
+    fx_lock_releases = 0;
+    CHECK_EQ_I64(test, root_exit(&crew, ROOT_EXIT_OK), ROOT_EXIT_OK);
+    CHECK_EQ_U64(test, closes, 1);
+    CHECK_EQ_U64(test, releases_at_close, 0);
+    CHECK_EQ_U64(test, fx_lock_releases, 1);
+}
+
 CTEST_SUITE("root_exit",
+            {"the_key_directory_is_free_before_the_next_server_can_start", t_the_key_directory_is_free_before_the_next_server_can_start},
             {"the_store_is_zero_at_every_exit", t_the_store_is_zero_at_every_exit},
             {"a_host_failure_exits_3_and_a_restart_replays", t_a_host_failure_exits_3_and_a_restart_replays},
             {"a_refused_push_reports_its_cause", t_a_refused_push_reports_its_cause},

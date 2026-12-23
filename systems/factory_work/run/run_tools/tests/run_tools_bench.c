@@ -208,6 +208,14 @@ bool run_tools_bench_asked(run_asked *asked) {
     return true;
 }
 
+bool run_tools_bench_started(run_start_asked *start) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (!find_output(RUN_START_ASKED, &head, &payload) || head.len != sizeof *start) return false;
+    memcpy(start, payload, sizeof *start);
+    return true;
+}
+
 bool run_tools_bench_shown(run_show_read *event) {
     ev_head head;
     const unsigned char *payload = NULL;
