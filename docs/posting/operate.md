@@ -86,6 +86,10 @@ Do steps 1 through 10 in order.
    Refusal: `Refused: invalid route arguments; lang must be 2 lowercase ASCII letters.`.
    A route with `kind_mask` 0 matches no calendar event. Use it to switch a channel on for `compose` posts only: the
    switch needs an enabled route, and this one drafts nothing.
+   **The first real channel is switched on this way:** every route of the channel has `kind_mask` 0, and only `compose` posts
+   that name no event go out. Posts of events that move, change their name or are hidden still have open tasks, so no route of a
+   real channel gets another `kind_mask` before these are done. `posting_setup_show` with `{"section":"all"}` must say `mask=0`
+   for each route of the channel.
    The answer says what follows: `23 new drafts are written in the next seconds.` The setting itself writes none, so
    `waiting` may still say `drafts_soon count=23`; ask again after a few seconds. A form, a time zone, a channel and the
    planning window answer in the same way, for example `23 drafts are written anew in the next seconds.`
@@ -513,6 +517,8 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
   gone out, it is stopped: approve the new text (after `edit`, when the alert says so) and it replaces the old one, or call `withdraw`.
   When the new one is out or on its way, the alert says that two posts are online: delete the old one by hand, then call `resolve` with
   its `pub_id` and `not_online`.
+  The same alert can come although you have already deleted the old one by hand, as the alert before it asked. It sends nothing.
+  Look at the channel once more; if the old message is gone, answer it with `not_online` too.
 - The first answer counts. A second one, by the same or another person, is refused and changes nothing.
 - While a post waits for this, `edit`, `approve` and `schedule` refuse it, because a new text would be a second message.
   `withdraw` works, and says that the message may still be online; when it is found, delete it by hand, then call `withdraw` once more.
