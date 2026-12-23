@@ -156,7 +156,3 @@ bool run_screen_shows(const run_view *screen, const run_ledger_row *row) {
 bool run_screen_opened(const run_view *screen, const run_ledger_row *row) {
     return run_screen_shows(screen, row) && is_counted(&screen->patch);
 }
-
-bool run_screen_looked(const run_view *screen, int64_t now_us) {
-    return screen != NULL && now_us >= RUN_SCREEN_LOOK_US && screen->patch.shown_us <= now_us - RUN_SCREEN_LOOK_US;
-}

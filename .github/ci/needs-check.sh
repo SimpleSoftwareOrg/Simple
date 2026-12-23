@@ -82,6 +82,10 @@ if len(verdict) != 1 or any(key in green["steps"][verdict[0]] for key in ("if", 
     bad.append("ci green must have one verdict step, which always counts")
 elif not all(s.get("continue-on-error") is True and s.get("timeout-minutes") for s in green["steps"][verdict[0] + 1:]):
     bad.append("no step after ci green's verdict may change it: each needs continue-on-error and a time limit")
+places = "rb-legs-${{ " + " || ".join(f"matrix.place == {at} && '{at}'" for at in range(1, 43)) + " || '0' }}"
+for name in ("test", "fuzz"):
+    if jobs[name]["concurrency"] != {"group": places, "queue": "max"}:
+        bad.append(f"{name} must take one of the 43 places of rb-legs, by matrix.place")
 uploads = {"test": ("report-", "failed-"), "fuzz": ("fuzz-failed-",)}
 for name, job in jobs.items():
     if "continue-on-error" in job:
@@ -109,30 +113,57 @@ names = sorted(f"simple//made/up{number}:up_fuzz" for number in range(300))
 bad = []
 few = names[:3]
 tonight = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d")
-for event, run_id, jobs, chosen, seeds in (("merge_group", 2, 7, names, "1"), ("push", 3, 7, names, "1"), ("pull_request", 4, 5, names, "1"),
-                                           ("pull_request", 5, 5, names, "1"), ("pull_request", 6, 1, few, "1,2,3,4,5"),
-                                           ("schedule", 8, 5, names, tonight)):
+for event, after, jobs, chosen, seeds in (("merge_group", 10, 7, names, "1"), ("push", 40, 7, names, "1"), ("pull_request", 0, 5, names, "1"),
+                                          ("pull_request", 41, 5, names, "1"), ("pull_request", 42, 1, few, "1,2,3,4,5"),
+                                          ("schedule", 8, 5, names, tonight)):
     with tempfile.TemporaryDirectory() as work:
         stub, output = os.path.join(work, "buck2"), os.path.join(work, "output")
         with open(stub, "w") as file:
             file.write("#!/bin/sh\n[ $1 != uquery ] || printf '%s\\n' " + " ".join(names) + "\n")
         os.chmod(stub, 0o755)
-        env = dict(os.environ, BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, GITHUB_RUN_ID=str(run_id), EVENT=event,
+        env = dict(os.environ, BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT=str(after), EVENT=event,
                    SELECTED="all" if chosen is names else " ".join(chosen), FUZZ_SHARDS="5",
                    NIGHTLY="true" if event == "schedule" else "false")
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL)
         legs = json.loads(open(output).read().split("matrix=", 1)[1])["include"]
     ran = sorted(target for leg in legs for target in leg["targets"].split())
-    slots = {(leg["lane"], leg["slot"]) for leg in legs}
-    want = {(0, slot) for slot in range(7)} if jobs == 7 else {(run_id % 2, slot) for slot in range(5)}
-    if chosen is few:
-        want = {((run_id + leg) % 10 // 5, (run_id + leg) % 10 % 5) for leg in range(jobs)}
-    if ran != sorted(f"{name}={seeds}" for name in chosen) or len(legs) != jobs or slots != want:
-        bad.append(f"{event} run {run_id}: {len(legs)} fuzz jobs, {len(ran)} of {len(chosen)} targets, want seeds {seeds}, slots {sorted(slots)}, first {ran[:1]}")
+    taken = [leg["place"] for leg in legs]
+    want = [(after + leg) % 43 for leg in range(jobs)]
+    if ran != sorted(f"{name}={seeds}" for name in chosen) or len(legs) != jobs or taken != want:
+        bad.append(f"{event} after place {after}: {len(legs)} fuzz jobs, {len(ran)} of {len(chosen)} targets, want seeds {seeds}, places {taken}, first {ran[:1]}")
 for line in bad:
     print(f"needs-check: {line}")
 if not bad:
-    print("needs-check: every chosen fuzz target runs once with its seeds, in its own slot: ok")
+    print("needs-check: every chosen fuzz target runs once with its seeds, each job in the next place: ok")
+sys.exit(1 if bad else 0)
+PY
+python3 - "$here/../workflows/ci.yml" << 'PY' || fail=1
+import json, os, subprocess, sys, tempfile, yaml
+script = [step["run"] for step in yaml.safe_load(open(sys.argv[1]))["jobs"]["plan"]["steps"] if step.get("id") == "plan"][0]
+bad, before = [], []
+for number, legs in ((100, 10), (101, 10), (102, 8), (103, 0), (104, 3)):
+    with tempfile.TemporaryDirectory() as work:
+        os.makedirs(os.path.join(work, ".github/ci"))
+        output, stub = os.path.join(work, "output"), os.path.join(work, ".github/ci/plan.sh")
+        planned = json.dumps({"include": [{"mode": "san", "shard": leg + 1} for leg in range(legs)]})
+        with open(stub, "w") as file:
+            file.write(f"#!/bin/sh\necho '{planned}'\n")
+        os.chmod(stub, 0o755)
+        env = dict(os.environ, RUNNER_TEMP=work, GITHUB_OUTPUT=output, GITHUB_RUN_NUMBER=str(number), GITHUB_REF="refs/heads/x", PR="", SHARDS="3,7")
+        subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=work, env=env, check=True)
+        out = dict(line.split("=", 1) for line in open(output).read().splitlines())
+    first = number * 18 % 43
+    taken = [leg["place"] for leg in json.loads(out["matrix"])["include"]]
+    if taken != [(first + leg) % 43 for leg in range(legs)] or out["next"] != str((first + legs) % 43) or out["test"] != ("true" if legs else "false"):
+        bad.append(f"run {number}: {legs} test jobs take places {taken}, the fuzz jobs go on at {out['next']}")
+    full = {(first + leg) % 43 for leg in range(17)}
+    if full & set(before):
+        bad.append(f"run {number} meets the run before it")
+    before = full
+for line in bad:
+    print(f"needs-check: {line}")
+if not bad:
+    print("needs-check: the test jobs take one place after the other, and two runs after each other never meet: ok")
 sys.exit(1 if bad else 0)
 PY
 exit "$fail"

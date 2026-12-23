@@ -99,9 +99,7 @@ static void put_row(json_writer_t *writer, const run_screen_sight *sight, const 
 static void put_left(json_writer_t *writer, uint32_t left, core_buf_t *words) {
     core_buf_truncate(words, 0);
     run_words_count(words, "", left, " more can be published. Publish or discard one of these to see the next.");
-    json_w_begin_object(writer);
-    run_screen_put_member(writer, "t", core_buf_str(words));
-    json_w_end_object(writer);
+    run_screen_put_last(writer, words);
 }
 
 void run_screen_put_earlier(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words) {

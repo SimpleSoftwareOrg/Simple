@@ -8,7 +8,7 @@ are the helper `run/clone`'s):
 | Step | Row | Runs |
 |---|---|---|
 | 0 | `git-clone` | `git clone --quiet --no-checkout --no-hardlinks --template= --config=core.hooksPath=<hooks> -- <mirror> .` |
-| 1 | `git-sparse` | `git sparse-checkout set --no-cone /* !AGENTS.md !CLAUDE.md !opencode.json !opencode.jsonc` + `!.opencode !.claude !.agents` |
+| 1 | `git-sparse` | `git sparse-checkout set --no-cone /*` + `!NAME` for each of `patch_agent_names` (`../patch`) |
 | 2 | `git-switch` | `git switch --quiet --detach <base>` (`HEAD` when no base was asked) |
 | 3 | `git-unremote` | `git remote remove origin` |
 | 4 | `git-base` | `git rev-parse --verify HEAD`; its stdout is the base |

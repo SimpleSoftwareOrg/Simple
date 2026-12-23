@@ -100,7 +100,6 @@ extern const clockwake_probe run_screen_clock_probe;
 
 bool run_screen_shows(const run_view *screen, const run_ledger_row *row);
 bool run_screen_opened(const run_view *screen, const run_ledger_row *row);
-bool run_screen_looked(const run_view *screen, int64_t now_us);
 bool run_screen_beats(const run_ledger_book *ledger);
 uint64_t run_screen_log_end(const run_view *screen);
 uint64_t run_screen_total(const run_view *screen, const run_output_index *outputs);
