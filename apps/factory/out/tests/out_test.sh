@@ -90,6 +90,7 @@ wait_for bash -c ': < /dev/tcp/127.0.0.1/443'
 
 check "a listed request comes through" 200 "$(ask "$sign" /token -d a=b)"
 check "to the right name" "$sign" "$(jq -r .name "$work/arrived" | tail -n 1)"
+check "in HTTP/1.1, though the server offers HTTP/2 first" http/1.1 "$(jq -r .speaks "$work/arrived" | tail -n 1)"
 check "a query goes along" 200 "$(ask "$sign" '/token?with=made-up-query' -d a=b -H 'Authorization: made-up-header')"
 settled
 check "and is not in the log, nor is a header" 0 "$(grep -c made-up "$log" || true)"
@@ -254,6 +255,14 @@ way_out
 before="$(arrived)"
 check "a server with another name's certificate" 503 "$(ask "$sign" /token -d a=b)"
 check "gets nothing" "$before" "$(arrived)"
+stop "$far"
+stop "$out"
+real_certificate "DNS:*.googleapis.com"
+way_out
+real_certificate "DNS:*.googleapis.com"
+far_side
+check "a server with the right name and a certificate nobody signed" 503 "$(ask "$sign" /token -d a=b)"
+check "gets nothing either" "$before" "$(arrived)"
 
 settled
 unread="$(grep -c '^refused unread ' "$log" || true)"
