@@ -124,7 +124,10 @@ that frees a run change the rows while somebody points at one. Then a press can 
 discard keeps the stored patch: "Patch" still shows it.
 
 **Values first.** The page sends its values before its parts (`a2ui_view_send_data_first`). A window may draw between two messages; with the
-parts first every button with a check was there but off for a moment, and a press in it was lost.
+parts first every button with a check was there but off for a moment, and a press in it was lost. Between
+two messages of a change the old buttons already carry the new values, so a press in that moment can hit the run that has just come to the page:
+stop it, start its issue again, or discard it when it has nothing to publish (its stored patch stays). It cannot publish or discard a patch that
+could be published: `run.order` asks for that run's open patch page, and for the second after it.
 
 **Row ids.** Every item of a list has an `id`: the issue's number, or the run's id, in "Earlier runs" and in its lists of one button. A window
 that knows ids keeps focus and press with the item, and both are gone with it; one that does not goes by the place.
