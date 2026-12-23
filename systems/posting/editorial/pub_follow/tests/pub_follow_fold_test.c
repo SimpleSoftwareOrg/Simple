@@ -141,6 +141,8 @@ static void check_invalid_alert_and_event(ctest_t *test) {
     alert.reason = 0u;
     alert.channel = 1u;
     CHECK(test, fold_fixed(&fold_state, EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert));
+    alert.reason = EDITORIAL_FOLLOW_ALERT_MAX + 1;
+    CHECK(test, fold_fixed(&fold_state, EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert));
     memset(&head, 0, sizeof head);
     head.kind = 0xFFFFu;
     head.len = 0u;
@@ -346,7 +348,129 @@ static void t_fold_replay_rebuilds_same_state(ctest_t *test) {
     CHECK(test, memcmp(&fold_state, &replay_state, sizeof fold_state) == 0);
 }
 
+static bool fold_deletion_ended(const editorial_pub_follow_op *remove, uint8_t result) {
+    channels_ended ended = {.operation = CHANNELS_OP_DELETE, .channel = remove->channel, .result = result};
+    memcpy(ended.pub_id, remove->pub_id, EDITORIAL_ID_BYTES);
+    return fold_fixed(&fold_state, CHANNELS_ENDED, &ended, sizeof ended);
+}
+
+static void check_deletion(ctest_t *test, const editorial_pub_follow_op *remove, const char *is_true) {
+    CHECK_EQ_U64(test, pub_follow_deletion_waits(&fold_state, remove->pub_id, 1u), strchr(is_true, 'w') != NULL);
+    CHECK_EQ_U64(test, pub_follow_deletion_refused(&fold_state, remove->pub_id, 1u), strchr(is_true, 'r') != NULL);
+    CHECK_EQ_U64(test, pub_follow_may_ask_again(&fold_state, remove->pub_id, 1u), strchr(is_true, 'a') != NULL);
+    CHECK_EQ_U64(test, pub_follow_deletion_lost(&fold_state, remove->pub_id, 1u), strchr(is_true, 'l') != NULL);
+}
+
+static void t_fold_a_refused_deletion_may_be_asked_once_more(ctest_t *test) {
+    editorial_pub_follow_op remove = fold_make_op(40u, 40u, EDITORIAL_FOLLOW_OP_DELETE, "remote");
+    pub_follow_init(&fold_state);
+    check_deletion(test, &remove, "");
+    CHECK(test, fold_op(&fold_state, &remove, "remote") && fold_op(&fold_state, &remove, "remote"));
+    check_deletion(test, &remove, "w");
+    CHECK(test, fold_deletion_ended(&remove, CHANNELS_RESULT_CONTENT_REFUSED));
+    check_deletion(test, &remove, "ra");
+    CHECK(test, fold_op(&fold_state, &remove, "remote"));
+    check_deletion(test, &remove, "w");
+    CHECK(test, fold_deletion_ended(&remove, CHANNELS_RESULT_CONTENT_REFUSED));
+    check_deletion(test, &remove, "r");
+    CHECK(test, fold_op(&fold_state, &remove, "remote") && fold_deletion_ended(&remove, CHANNELS_RESULT_UNKNOWN));
+    check_deletion(test, &remove, "l");
+    CHECK(test, fold_op(&fold_state, &remove, "remote") && fold_deletion_ended(&remove, CHANNELS_RESULT_LIVE));
+    check_deletion(test, &remove, "");
+}
+
+static void t_fold_a_refused_change_is_no_refused_deletion(ctest_t *test) {
+    editorial_pub_follow_op change = fold_make_op(41u, 42u, EDITORIAL_FOLLOW_OP_EDIT, "remote");
+    editorial_pub_failed failed = {.channel = 1u, .outcome = 4u};
+    pub_follow_init(&fold_state);
+    CHECK(test, fold_op(&fold_state, &change, "remote"));
+    memcpy(failed.pub_id, change.pub_id, EDITORIAL_ID_BYTES);
+    CHECK(test, fold_fixed(&fold_state, EDITORIAL_PUB_FAILED, &failed, sizeof failed));
+    check_deletion(test, &change, "");
+    change.operation = EDITORIAL_FOLLOW_OP_DELETE;
+    CHECK(test, fold_op(&fold_state, &change, "remote") && fold_deletion_ended(&change, CHANNELS_RESULT_CONTENT_REFUSED));
+    check_deletion(test, &change, "ra");
+}
+
+static bool fold_change_ended(const editorial_pub_follow_op *change, uint8_t outcome) {
+    editorial_pub_failed failed = {.channel = 1u, .outcome = outcome};
+    memcpy(failed.pub_id, change->pub_id, EDITORIAL_ID_BYTES);
+    return fold_fixed(&fold_state, EDITORIAL_PUB_FAILED, &failed, sizeof failed);
+}
+
+static void check_change(ctest_t *test, const editorial_pub_follow_op *change, bool is_refused) {
+    CHECK_EQ_U64(test, pub_follow_change_refused(&fold_state, change->pub_id, 1u), is_refused);
+    CHECK(test, !pub_follow_change_refused(&fold_state, change->old_pub_id, 1u));
+    CHECK(test, !pub_follow_change_refused(&fold_state, change->pub_id, 2u));
+}
+
+static void fold_refused_change(ctest_t *test, const editorial_pub_follow_op *change) {
+    pub_follow_init(&fold_state);
+    check_change(test, change, false);
+    CHECK(test, fold_op(&fold_state, change, "remote"));
+    check_change(test, change, false);
+    CHECK(test, fold_change_ended(change, 4u));
+    check_change(test, change, true);
+}
+
+static void t_fold_a_refused_change_is_open_until_it_is_replaced_or_deleted(ctest_t *test) {
+    editorial_pub_follow_op change = fold_make_op(41u, 42u, EDITORIAL_FOLLOW_OP_EDIT, "remote");
+    editorial_pub_follow_op remove = fold_make_op(42u, 42u, EDITORIAL_FOLLOW_OP_DELETE, "remote");
+    editorial_pub_live live = {.live_utc = 1800000000, .channel = 1u, .actor = EDITORIAL_PUB_ACTOR_PERSON};
+    memcpy(live.pub_id, change.pub_id, EDITORIAL_ID_BYTES);
+    fold_refused_change(test, &change);
+    CHECK(test, fold_fixed(&fold_state, EDITORIAL_PUB_LIVE, &live, sizeof live));
+    check_change(test, &change, false);
+    fold_refused_change(test, &change);
+    CHECK(test, fold_op(&fold_state, &remove, "remote"));
+    check_change(test, &change, false);
+}
+
+static void t_fold_a_refused_change_of_a_message_that_has_to_go_is_closed(ctest_t *test) {
+    editorial_pub_follow_op change = fold_make_op(41u, 42u, EDITORIAL_FOLLOW_OP_EDIT, "remote");
+    editorial_pub_follow_alert alert = {.revision = 1u, .channel = 1u};
+    memcpy(alert.pub_id, change.old_pub_id, EDITORIAL_ID_BYTES);
+    memcpy(alert.post_id, change.post_id, EDITORIAL_ID_BYTES);
+    for (uint8_t reason = EDITORIAL_FOLLOW_ALERT_CHANGED; reason <= EDITORIAL_FOLLOW_ALERT_MAX; reason++) {
+        bool has_to_go = reason == EDITORIAL_FOLLOW_ALERT_REMOVED || reason == EDITORIAL_FOLLOW_ALERT_CANCELLED || reason == EDITORIAL_FOLLOW_ALERT_PERSON ||
+                          reason >= EDITORIAL_FOLLOW_ALERT_PLACE_MOVED;
+        alert.reason = reason;
+        pub_follow_init(&fold_state);
+        CHECK(test, fold_op(&fold_state, &change, "remote") && fold_change_ended(&change, 4u));
+        CHECK(test, fold_fixed(&fold_state, EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert));
+        CHECK_EQ_U64(test, pub_follow_change_refused(&fold_state, change.pub_id, 1u), !has_to_go);
+    }
+}
+
+static void t_fold_a_deletion_left_to_a_person_is_given_up(ctest_t *test) {
+    static const uint8_t held[] = {PUB_FOLLOW_STATUS_PENDING, PUB_FOLLOW_STATUS_FAILED, PUB_FOLLOW_STATUS_IN_FLIGHT, PUB_FOLLOW_STATUS_UNKNOWN};
+    editorial_pub_follow_op remove = fold_make_op(42u, 42u, EDITORIAL_FOLLOW_OP_DELETE, "remote");
+    editorial_pub_follow_alert alert = {.revision = 1u, .channel = 1u, .reason = EDITORIAL_FOLLOW_ALERT_PLACE_MOVED};
+    memcpy(alert.pub_id, remove.pub_id, EDITORIAL_ID_BYTES);
+    memcpy(alert.post_id, remove.post_id, EDITORIAL_ID_BYTES);
+    for (size_t index = 0; index < 2u * sizeof held; index++) {
+        alert.reason = index < sizeof held ? EDITORIAL_FOLLOW_ALERT_PLACE_MOVED : EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE;
+        pub_follow_init(&fold_state);
+        CHECK(test, fold_op(&fold_state, &remove, "remote"));
+        fold_state.actions[0].status = held[index % sizeof held];
+        CHECK(test, fold_fixed(&fold_state, EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert));
+        CHECK_EQ_U64(test, pub_follow_deletion_refused(&fold_state, remove.pub_id, 1u), index % sizeof held < 2u);
+        CHECK(test, !pub_follow_may_ask_again(&fold_state, remove.pub_id, 1u));
+    }
+}
+
+static void t_fold_a_change_given_up_by_a_person_is_not_refused(ctest_t *test) {
+    editorial_pub_follow_op change = fold_make_op(41u, 42u, EDITORIAL_FOLLOW_OP_EDIT, "remote");
+    pub_follow_init(&fold_state);
+    CHECK(test, fold_op(&fold_state, &change, "remote") && fold_change_ended(&change, 0u));
+    CHECK(test, !pub_follow_change_refused(&fold_state, change.pub_id, 1u));
+}
+
 CTEST_SUITE("pub_follow_fold",
+            {"a_refused_change_is_open_until_it_is_replaced_or_deleted", t_fold_a_refused_change_is_open_until_it_is_replaced_or_deleted},
+            {"a_refused_change_of_a_message_that_has_to_go_is_closed", t_fold_a_refused_change_of_a_message_that_has_to_go_is_closed},
+            {"a_deletion_left_to_a_person_is_given_up", t_fold_a_deletion_left_to_a_person_is_given_up},
+            {"a_change_given_up_by_a_person_is_not_refused", t_fold_a_change_given_up_by_a_person_is_not_refused},
             {"empty_and_null_accessors", t_fold_empty_and_null_accessors},
             {"an_empty_state_knows_no_lost_deletion", t_fold_an_empty_state_knows_no_lost_deletion},
             {"op_edit_stores_action_and_updates", t_fold_op_edit_stores_action_and_updates},
@@ -355,4 +479,6 @@ CTEST_SUITE("pub_follow_fold",
             {"pub_events_track_action_status", t_fold_pub_events_track_action_status},
             {"channel_events_track_delete_and_unknown", t_fold_channel_events_track_delete_and_unknown},
             {"capacity_clamps_and_drops", t_fold_capacity_clamps_and_drops},
-            {"replay_rebuilds_same_state", t_fold_replay_rebuilds_same_state})
+            {"replay_rebuilds_same_state", t_fold_replay_rebuilds_same_state},
+            {"a_refused_deletion_may_be_asked_once_more", t_fold_a_refused_deletion_may_be_asked_once_more},
+            {"a_refused_change_is_no_refused_deletion", t_fold_a_refused_change_is_no_refused_deletion})

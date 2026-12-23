@@ -239,7 +239,7 @@ range field remote_id_bytes 0 128
 64 editorial.pub_follow_alert 46490df228162ba53cc316199235a16034e546b7a7aa77d1cfdfd45dba89014f
 range field revision 1 4294967295
 range field channel 1 16
-range field reason 1 6
+range field reason 1 9
 65 editorial.pub_follow_closed 8fbcda845e511cfb94c4190eaf9443c58dee582ec047bc938685af1dda6bf1ff
 range field channel 1 16
 range field reason 1 2

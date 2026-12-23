@@ -19,6 +19,15 @@ static posting_ask_bench_pub_spec ask_unc_pub(uint8_t state) {
                                         .state = state, .reason = EDITORIAL_WAIT_UNKNOWN, .mode = EDITORIAL_MODE_API};
 }
 
+static void ask_unc_channel(uint16_t flags) {
+    posting_content_channel *slot = &posting_ask_bench_content()->channels[0];
+    slot->has_desc = 1u;
+    slot->desc.channel = 1u;
+    slot->desc.service = CHANNELS_SERVICE_BOT;
+    slot->desc.mode = EDITORIAL_MODE_API;
+    slot->desc.flags = flags;
+}
+
 static void ask_unc_setup(ctest_t *test, const posting_ask_bench_pub_spec *pub) {
     posting_ask_bench_post_spec spec = {.num = 1u, .channel = 1u, .text = "Blue Party",
                                         .start_utc = POSTING_ASK_BENCH_START_UTC + ASK_UNC_EVENT_S};
@@ -184,7 +193,132 @@ static void t_ask_unc_only_an_open_lost_deletion_stops_an_edit(ctest_t *test) {
     CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_EDIT, ASK_UNC_POST, ",\"text\":\"Better\""), 0);
 }
 
+static void ask_unc_refuse_the_deletion(ctest_t *test, uint8_t post_state, uint8_t asked_again) {
+    pub_follow_action *action = &posting_ask_bench_follow()->actions[0];
+    ask_unc_lose_the_deletion(test, EDITORIAL_PUB_LIVE_STATE);
+    posting_ask_bench_posts()->entries[0].state = post_state;
+    memcpy(action->old_pub_id, action->pub_id, EDITORIAL_ID_BYTES);
+    memcpy(action->post_id, posting_ask_bench_pubs()->records[0].post_id, EDITORIAL_ID_BYTES);
+    ask_unc_channel(EDITORIAL_CHAN_CAN_DELETE);
+    action->status = PUB_FOLLOW_STATUS_FAILED;
+    action->asked_again = asked_again;
+    action->revision = 1u;
+    action->remote_id_bytes = 2u;
+    memcpy(action->remote_id, "42", 2u);
+}
+
+static void ask_unc_withdraw_gives(ctest_t *test, uint32_t asked, uint32_t closed, uint32_t withdrawn) {
+    CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_WITHDRAW, ASK_UNC_POST, ""), 0);
+    CHECK_EQ_U64(test, posting_ask_bench_count(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_OP), asked);
+    CHECK_EQ_U64(test, posting_ask_bench_count(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_CLOSED), closed);
+    CHECK_EQ_U64(test, posting_ask_bench_count(&ask_unc_bench, EDITORIAL_WITHDRAW_WANTED), withdrawn);
+    CHECK_EQ_U64(test, strstr(ask_unc_words, "The channel is asked once more to delete the message.") != NULL, asked);
+}
+
+static void t_ask_unc_withdraw_repeats_a_refused_deletion_once(ctest_t *test) {
+    static const uint8_t closed_states[] = {EDITORIAL_POST_WITHDRAWN_STATE, EDITORIAL_POST_REJECTED_STATE};
+    for (size_t index = 0; index < 2u; index++) {
+        ask_unc_refuse_the_deletion(test, closed_states[index], 0u);
+        ask_unc_withdraw_gives(test, 1u, 0u, 0u);
+        ask_unc_refuse_the_deletion(test, closed_states[index], 1u);
+        ask_unc_withdraw_gives(test, 0u, 1u, 0u);
+    }
+}
+
+static void t_ask_unc_every_withdrawal_of_an_open_post_asks_again(ctest_t *test) {
+    static const uint8_t open_states[] = {EDITORIAL_POST_DRAFT, EDITORIAL_POST_STALE_STATE, EDITORIAL_POST_APPROVED_STATE,
+                                          EDITORIAL_POST_SCHEDULED_STATE};
+    for (size_t index = 0; index < 4u; index++) {
+        ask_unc_refuse_the_deletion(test, open_states[index], 0u);
+        ask_unc_withdraw_gives(test, 1u, 0u, 1u);
+        ask_unc_refuse_the_deletion(test, open_states[index], 1u);
+        ask_unc_withdraw_gives(test, 1u, 0u, 1u);
+    }
+}
+
+static void t_ask_unc_a_deleted_message_is_never_deleted_again(ctest_t *test) {
+    pub_follow_state *follow = posting_ask_bench_follow();
+    ask_unc_refuse_the_deletion(test, EDITORIAL_POST_DRAFT, 0u);
+    memcpy(follow->marks[0].pub_id, follow->actions[0].pub_id, EDITORIAL_ID_BYTES);
+    follow->marks[0].channel = 1u;
+    follow->marks[0].used = 1u;
+    follow->mark_count = 1u;
+    ask_unc_withdraw_gives(test, 0u, 0u, 1u);
+    ask_unc_refuse_the_deletion(test, EDITORIAL_POST_DRAFT, 0u);
+    posting_ask_bench_pubs()->records[0].state = EDITORIAL_PUB_FAILED_STATE;
+    ask_unc_withdraw_gives(test, 0u, 0u, 1u);
+}
+
+static void t_ask_unc_a_channel_that_cannot_delete_is_not_asked(ctest_t *test) {
+    ask_unc_refuse_the_deletion(test, EDITORIAL_POST_WITHDRAWN_STATE, 0u);
+    ask_unc_channel(0);
+    ask_unc_withdraw_gives(test, 0u, 1u, 0u);
+}
+
+static void t_ask_unc_a_queued_deletion_that_cannot_run_is_left_to_a_person(ctest_t *test) {
+    static const uint8_t states[] = {EDITORIAL_POST_WITHDRAWN_STATE, EDITORIAL_POST_REJECTED_STATE};
+    for (size_t index = 0; index < sizeof states; index++) {
+        editorial_pub_follow_alert alert = {0};
+        ask_unc_refuse_the_deletion(test, states[index], 0u);
+        posting_ask_bench_follow()->actions[0].status = PUB_FOLLOW_STATUS_PENDING;
+        ask_unc_channel(0);
+        ask_unc_withdraw_gives(test, 0u, 0u, 0u);
+        CHECK(test, strstr(ask_unc_words, "Simple has deleted nothing, delete it there by hand: this channel can no longer delete.") != NULL);
+        CHECK_EQ_U64(test, posting_ask_bench_count(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_ALERT), 1);
+        CHECK(test, posting_ask_bench_payload(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert));
+        CHECK_EQ_U64(test, alert.reason, EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE);
+        CHECK_EQ_U64(test, posting_ask_bench_pubs()->records[0].state, EDITORIAL_PUB_LIVE_STATE);
+        posting_ask_bench_follow()->actions[0].status = PUB_FOLLOW_STATUS_IN_FLIGHT;
+        ask_unc_withdraw_gives(test, 0u, 0u, 0u);
+        CHECK_EQ_STR(test, ask_unc_words, "Wait: the message is being deleted. `alerts` says so if that fails.");
+    }
+}
+
+static void t_ask_unc_a_running_deletion_is_never_closed(ctest_t *test) {
+    static const uint8_t running[] = {PUB_FOLLOW_STATUS_PENDING, PUB_FOLLOW_STATUS_IN_FLIGHT};
+    static const uint8_t states[] = {EDITORIAL_POST_WITHDRAWN_STATE, EDITORIAL_POST_REJECTED_STATE};
+    for (size_t index = 0; index < 4u; index++) {
+        ask_unc_refuse_the_deletion(test, states[index / 2u], 1u);
+        posting_ask_bench_follow()->actions[0].status = running[index % 2u];
+        ask_unc_withdraw_gives(test, 0u, 0u, 0u);
+        CHECK_EQ_STR(test, ask_unc_words, "Wait: the message is being deleted. `alerts` says so if that fails.");
+    }
+}
+
+static void t_ask_unc_another_place_is_told_and_not_asked(ctest_t *test) {
+    editorial_pub_follow_alert alert = {0};
+    ask_unc_refuse_the_deletion(test, EDITORIAL_POST_WITHDRAWN_STATE, 0u);
+    CHECK(test, posting_ask_bench_seed_place(1u, EDITORIAL_ROUTE_ID_CHAT, "-1005556667778"));
+    ask_unc_withdraw_gives(test, 0u, 0u, 0u);
+    CHECK_EQ_U64(test, posting_ask_bench_count(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_ALERT), 1);
+    CHECK(test, posting_ask_bench_payload(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert));
+    CHECK_EQ_U64(test, alert.reason, EDITORIAL_FOLLOW_ALERT_PLACE_MOVED);
+    CHECK_EQ_MEM(test, alert.pub_id, EDITORIAL_ID_BYTES, posting_ask_bench_pubs()->records[0].pub_id, EDITORIAL_ID_BYTES);
+}
+
+static void t_ask_unc_a_lost_deletion_beside_a_refused_one_stays_open(ctest_t *test) {
+    posting_ask_bench_pub_spec second = ask_unc_pub(EDITORIAL_PUB_LIVE_STATE);
+    pub_follow_state *follow = posting_ask_bench_follow();
+    second.num = 2u;
+    second.revision = 2u;
+    ask_unc_refuse_the_deletion(test, EDITORIAL_POST_WITHDRAWN_STATE, 0u);
+    CHECK(test, posting_ask_bench_seed_pub(&second));
+    follow->actions[1] = follow->actions[0];
+    memcpy(follow->actions[1].pub_id, posting_ask_bench_pubs()->records[1].pub_id, EDITORIAL_ID_BYTES);
+    follow->actions[1].status = PUB_FOLLOW_STATUS_UNKNOWN;
+    follow->action_count = 2u;
+    ask_unc_withdraw_gives(test, 1u, 0u, 0u);
+    follow->actions[0].asked_again = 1u;
+    ask_unc_withdraw_gives(test, 0u, 2u, 0u);
+    CHECK(test, strstr(ask_unc_words, "Simple has deleted nothing with this call.") != NULL);
+}
+
 CTEST_SUITE("posting_ask_unclear",
+            {"a_channel_that_cannot_delete_is_not_asked", t_ask_unc_a_channel_that_cannot_delete_is_not_asked},
+            {"a_queued_deletion_that_cannot_run_is_left_to_a_person", t_ask_unc_a_queued_deletion_that_cannot_run_is_left_to_a_person},
+            {"a_running_deletion_is_never_closed", t_ask_unc_a_running_deletion_is_never_closed},
+            {"another_place_is_told_and_not_asked", t_ask_unc_another_place_is_told_and_not_asked},
+            {"a_lost_deletion_beside_a_refused_one_stays_open", t_ask_unc_a_lost_deletion_beside_a_refused_one_stays_open},
             {"a_lost_deletion_stops_an_edit_until_withdraw", t_ask_unc_a_lost_deletion_stops_an_edit_until_withdraw},
             {"only_an_open_lost_deletion_stops_an_edit", t_ask_unc_only_an_open_lost_deletion_stops_an_edit},
             {"only_an_unclear_one_can_be_settled", t_ask_unc_only_an_unclear_one_can_be_settled},
@@ -193,4 +327,7 @@ CTEST_SUITE("posting_ask_unclear",
             {"a_withdrawn_or_newer_post_is_not_sent_again", t_ask_unc_a_withdrawn_or_newer_post_is_not_sent_again},
             {"edit_waits_until_it_is_settled", t_ask_unc_edit_waits_until_it_is_settled},
             {"another_revision_waits_until_it_is_settled", t_ask_unc_another_revision_waits_until_it_is_settled},
-            {"withdraw_asks_for_the_look", t_ask_unc_withdraw_asks_for_the_look})
+            {"withdraw_asks_for_the_look", t_ask_unc_withdraw_asks_for_the_look},
+            {"withdraw_repeats_a_refused_deletion_once", t_ask_unc_withdraw_repeats_a_refused_deletion_once},
+            {"every_withdrawal_of_an_open_post_asks_again", t_ask_unc_every_withdrawal_of_an_open_post_asks_again},
+            {"a_deleted_message_is_never_deleted_again", t_ask_unc_a_deleted_message_is_never_deleted_again})

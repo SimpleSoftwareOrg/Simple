@@ -21,7 +21,7 @@ The selector keeps the name it had while it belonged to `posting_view`.
 | `posting_facts_missed.c` | posts that missed their time |
 | `posting_facts_rows.c` | rows whose event has begun or is over and need nobody, and the one line for posts that were not sent |
 | `posting_facts_stopped.c` | publications that wait because their channel is stopped or switched off, and refusals in words |
-| `posting_facts_lost.c` | reason and next step of an alert, and the plan a post lost |
+| `posting_facts_lost.c` | reason and next step of an alert, also after a refused or lost edit or deletion, and the plan a post lost |
 | `posting_facts_held.c` | posts held by the weekly batch |
 | `posting_facts_need.c` | what a post needs from a person: the missing picture, the message that is gone, the step |
 | `posting_facts_wait_row.c` | one row of `waiting`, and the proposed time in a row |

@@ -71,6 +71,7 @@ static void t_resolve_words_online_says_what_works_then(ctest_t *test) {
     item.can_delete = 0;
     CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), "Simple cannot change or delete posts on this channel. To") != NULL);
     item.number = core_str_from_cstr("42");
+    item.is_moved = 0;
     for (uint8_t flags = 0; flags < 4; flags++) {
         item.can_edit = flags & 1u;
         item.can_delete = flags >> 1;
@@ -139,7 +140,84 @@ static void t_resolve_words_the_block_names_the_call(ctest_t *test) {
                  " withdraw, edit, approve and schedule.");
 }
 
+static void t_resolve_words_a_refused_change_is_corrected_by_hand(ctest_t *test) {
+    resolve_words_case item = resolve_words_plain();
+    item.is_edit = 1;
+    item.is_refused = 1;
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_ask, &item),
+                 "The channel refused to change this message, so the old text is still online, unless the message is gone, on"
+                 " channel 2. Either correct it there by hand, so that it is a post that begins \"Blue Party tonight\", then call resolve with"
+                 " pub_id=30000000000000000000000000000001 and outcome \"online\"; or call withdraw to take it down.");
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_online, &item), "Noted: the text was corrected by hand on channel 2. Simple sends nothing.");
+    item.is_changed = 1;
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_online, &item),
+                 "Noted: the text was corrected by hand on channel 2. Simple sends nothing. The event or its address changed since this text"
+                 " was approved: look whether the text there is still right.");
+    item.is_changed = 0;
+    item.number = core_str_from_cstr("42");
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_online, &item),
+                 "Noted: the text was corrected by hand on channel 2. Simple sends nothing. It is still message 42.");
+}
+
+static void t_resolve_words_a_repeated_deletion_says_what_to_do_when_it_fails(ctest_t *test) {
+    posting_view_buf buf = {.data = resolve_words_room, .cap = sizeof resolve_words_room - 1u};
+    resolve_words_put_deletion(&buf, &(resolve_words_deletion){.is_asked = 1});
+    resolve_words_room[buf.used] = '\0';
+    CHECK_EQ_STR(test, resolve_words_room,
+                 "The channel is asked once more to delete the message. If it refuses again, `alerts` says so: then delete the message"
+                 " there by hand and call withdraw again.");
+}
+
+static void t_resolve_words_every_end_of_a_deletion_is_told(ctest_t *test) {
+    posting_view_buf buf = {.data = resolve_words_room, .cap = sizeof resolve_words_room - 1u};
+    resolve_words_put_deletion(&buf, &(resolve_words_deletion){0});
+    CHECK_EQ_U64(test, buf.used, 0);
+    resolve_words_put_deletion(&buf, &(resolve_words_deletion){.is_running = 1, .is_moved = 1, .is_closed = 1});
+    resolve_words_room[buf.used] = '\0';
+    CHECK_EQ_STR(test, resolve_words_room,
+                 "Wait: the message is being deleted. `alerts` says so if that fails. This channel has another destination since the message"
+                 " went out, so Simple does not ask it to delete the message. Delete it there by hand, then call withdraw again. Simple has"
+                 " deleted nothing with this call. If the old message is still on the channel, delete it by hand.");
+}
+
+static void t_resolve_words_a_message_left_to_a_person_is_named(ctest_t *test) {
+    posting_view_buf buf = {.data = resolve_words_room, .cap = sizeof resolve_words_room - 1u};
+    resolve_words_deletion told = {.is_left = 1, .number = core_str_from_cstr("42")};
+    resolve_words_put_deletion(&buf, &told);
+    resolve_words_room[buf.used] = '\0';
+    CHECK_EQ_STR(test, resolve_words_room,
+                 "Simple has deleted nothing, delete it there by hand: this channel can no longer delete. Then call withdraw again."
+                 " The number of the message: 42");
+    told = (resolve_words_deletion){.is_moved = 1, .number = told.number, .url = core_str_from_cstr("https://example.test/42")};
+    buf.used = 0;
+    resolve_words_put_deletion(&buf, &told);
+    resolve_words_room[buf.used] = '\0';
+    CHECK(test, strstr(resolve_words_room, "then call withdraw again. The message: https://example.test/42") != NULL);
+    CHECK(test, strstr(resolve_words_room, "number") == NULL);
+}
+
+static void t_resolve_words_a_moved_place_promises_nothing(ctest_t *test) {
+    resolve_words_case item = resolve_words_plain();
+    item.is_edit = 1;
+    item.is_moved = 1;
+    item.can_edit = 1;
+    item.can_delete = 1;
+    item.number = core_str_from_cstr("42");
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_online, &item),
+                 "Noted: the changed text is online on channel 2. It is noted as message 42. This channel has another destination since then,"
+                 " so Simple cannot change or delete the message.");
+    item.is_withdrawn = 1;
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_online, &item),
+                 "Noted: the changed text is online on channel 2. This channel has another destination since then, so Simple cannot change"
+                 " or delete the message. This post was withdrawn: delete the message by hand, then call withdraw once more.");
+}
+
 CTEST_SUITE("resolve_words",
+            {"every_end_of_a_deletion_is_told", t_resolve_words_every_end_of_a_deletion_is_told},
+            {"a_message_left_to_a_person_is_named", t_resolve_words_a_message_left_to_a_person_is_named},
+            {"a_moved_place_promises_nothing", t_resolve_words_a_moved_place_promises_nothing},
+            {"a_refused_change_is_corrected_by_hand", t_resolve_words_a_refused_change_is_corrected_by_hand},
+            {"a_repeated_deletion_says_what_to_do_when_it_fails", t_resolve_words_a_repeated_deletion_says_what_to_do_when_it_fails},
             {"ask_names_place_text_time_and_answers", t_resolve_words_ask_names_place_text_time_and_answers},
             {"long_text_is_cut_between_letters", t_resolve_words_long_text_is_cut_between_letters},
             {"online_says_what_works_then", t_resolve_words_online_says_what_works_then},

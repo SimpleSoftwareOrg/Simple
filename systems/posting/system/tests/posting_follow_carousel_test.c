@@ -193,7 +193,7 @@ static void t_carousel_edit_keeps_carousel_and_reports_refusal(ctest_t *test) {
     CHECK(test, old_live != NULL && old_live->state == EDITORIAL_PUB_LIVE_STATE);
     CHECK_EQ_U64(test, e2e_area_count_kind(&posting_follow_carousel_bench, CHANNELS_OUTCALL_REQUEST), 6u);
     CHECK_EQ_U64(test, e2e_area_count_kind(&posting_follow_carousel_bench, CHANNELS_CAROUSEL_ITEM_READY), 3u);
-    CHECK_EQ_U64(test, posting_follow_carousel_alerts(EDITORIAL_FOLLOW_ALERT_FAILED), 1u);
+    CHECK_EQ_U64(test, posting_follow_carousel_alerts(POSTING_ALERT_REASON_CHANGE_REFUSED), 1u);
 }
 
 CTEST_SUITE("posting_follow_carousel",

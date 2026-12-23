@@ -40,10 +40,14 @@ static posting_group group_of(const posting_alert_record *record, uint8_t arg) {
     return group;
 }
 
-static void put_halt_advice(posting_view_buf *buf, const posting_alert_record *record) {
+static void put_halt_step(posting_view_buf *buf, const posting_alert_record *record) {
     posting_view_buf_cstr(buf, " do=");
     posting_view_buf_cstr(buf, posting_halt_step(record->reason, record->http_status));
     posting_view_buf_cstr(buf, ", then switch the channel on again");
+}
+
+static void put_halt_advice(posting_view_buf *buf, const posting_alert_record *record) {
+    put_halt_step(buf, record);
     if (record->reason != POSTING_HALT_KEY_REFUSED) return;
     posting_view_buf_cstr(buf, "; if it stops on this post again, withdraw it, or change it");
 }
@@ -54,13 +58,23 @@ static void put_renew_advice(posting_view_buf *buf, const posting_alert_record *
     posting_view_buf_cstr(buf, ", then switch the channel on again");
 }
 
-void posting_alerts_put_action(posting_view_buf *buf, const posting_alert_record *record) {
+static void put_named_action(posting_view_buf *buf, const posting_alert_record *record) {
     posting_alert_action action = posting_alerts_action(record->kind, record->reason,
                                                          posting_alerts_has_post(record));
     posting_group group = group_of(record, action.arg);
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, action.name);
     posting_groups_put_arg(buf, action.arg, &group);
+}
+
+void posting_alerts_put_halted_deletion(posting_view_buf *buf, const posting_alert_record *record) {
+    put_named_action(buf, record);
+    put_halt_step(buf, record);
+    posting_view_buf_cstr(buf, "; the deletion of the message then runs by itself");
+}
+
+void posting_alerts_put_action(posting_view_buf *buf, const posting_alert_record *record) {
+    put_named_action(buf, record);
     if (record->kind == POSTING_ALERT_CHANNEL_HALTED) put_halt_advice(buf, record);
     if (record->kind == POSTING_ALERT_REFRESH_FAILED) put_renew_advice(buf, record);
     if (posting_alerts_advice(record->kind) == NULL) return;

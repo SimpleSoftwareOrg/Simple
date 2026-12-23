@@ -262,7 +262,7 @@ static void t_a_second_withdraw_hides_no_refused_deletion(ctest_t *test) {
     CHECK_EQ_U64(test, approval_kit_calls(), 2);
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
     approval_kit_answer(test, ALERT_REFUSED);
-    CHECK(test, alert_says(test, "alerts: 1 ", " kind=pub_attention ") && approval_kit_says("remove by hand"));
+    CHECK(test, alert_says(test, "alerts: 1 ", " kind=pub_attention ") && approval_kit_says("delete it there by hand"));
 }
 
 static void t_a_lost_change_asks_whether_it_is_online(ctest_t *test) {

@@ -326,10 +326,9 @@ static void t_withdraw_delete_capability_emits_one_delete_per_live_pub(ctest_t *
     follow_identifier(second_pub, 0x30u, 2u);
     follow_identifier(other_pub, 0x30u, 3u);
     pub_follow_bench_set_channel(1u, EDITORIAL_CHAN_CAN_DELETE);
-    pub_follow_bench_set_channel(2u, EDITORIAL_CHAN_CAN_DELETE);
     pub_follow_bench_seed_post(post_id, post_id, 1u, EDITORIAL_POST_SCHEDULED_STATE);
     pub_follow_bench_seed_pub(first_pub, post_id, "remote-one");
-    pub_follow_bench_seed_pub_channel(second_pub, post_id, 2u, "remote-two");
+    pub_follow_bench_seed_pub_rev(second_pub, post_id, 2u, "remote-two");
     pub_follow_bench_seed_pub(other_pub, other_post, "remote-other");
     memset(&withdrawn, 0, sizeof withdrawn);
     memcpy(withdrawn.post_id, post_id, EDITORIAL_ID_BYTES);
@@ -340,7 +339,7 @@ static void t_withdraw_delete_capability_emits_one_delete_per_live_pub(ctest_t *
     CHECK_EQ_U64(test, pub_follow_bench_outputs(), 2u);
     check_delete_operation(test, 0u, first_pub, "remote-one");
     check_delete_operation(test, 1u, second_pub, "remote-two");
-    check_follow_channel(test, 1u, 2u);
+    check_follow_channel(test, 1u, 1u);
 }
 
 static void t_withdraw_without_delete_alerts_with_reason(ctest_t *test) {
@@ -453,7 +452,7 @@ static void t_chan_ended_edit_refused_and_unknown_alerts(ctest_t *test) {
     CHECK_EQ_I64(test, pub_follow_bench_step(CHANNELS_ENDED, &ended, sizeof ended), EVTEST_OK);
     CHECK(test, output_of_kind(EDITORIAL_PUB_FOLLOW_ALERT, 0u, &head, &payload));
     memcpy(&alert, payload, sizeof alert);
-    CHECK_EQ_U64(test, alert.reason, EDITORIAL_FOLLOW_ALERT_FAILED);
+    CHECK_EQ_U64(test, alert.reason, EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED);
     CHECK_EQ_MEM(test, alert.pub_id, EDITORIAL_ID_BYTES, old_pub_id, EDITORIAL_ID_BYTES);
     ended.result = CHANNELS_RESULT_UNKNOWN;
     CHECK_EQ_I64(test, pub_follow_bench_step(CHANNELS_ENDED, &ended, sizeof ended), EVTEST_OK);

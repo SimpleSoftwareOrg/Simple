@@ -91,6 +91,10 @@ static void copy_error_detail(const gbp_error_fields *error, gbp_parsed *parsed)
     }
 }
 
+static bool changes_a_post(uint16_t operation) {
+    return operation == CHANNELS_OP_EDIT || operation == CHANNELS_OP_DELETE;
+}
+
 static void named_verdict(const gbp_parse_input *input, uint8_t verdict, gbp_parsed *parsed) {
     channels_done_arg done;
     gbp_verdict_init_result(input, OUTCALL_OUTCOME_OK, 1, parsed);
@@ -106,7 +110,7 @@ static void handle_404(const gbp_parse_input *input, gbp_parsed *parsed) {
         named_verdict(input, CHANNELS_CHECK_ABSENT, parsed);
         return;
     }
-    if (input->operation == CHANNELS_OP_EDIT || input->operation == CHANNELS_OP_DELETE) {
+    if (changes_a_post(input->operation)) {
         parsed->gone_absent = 1; memcpy(&done, parsed->result.done_arg, sizeof done);
         done.check_verdict = CHANNELS_CHECK_ABSENT; memcpy(parsed->result.done_arg, &done, sizeof done);
     }
@@ -120,13 +124,20 @@ static void handle_400(const gbp_parse_input *input, bool parsed_err, uint8_t er
     }
 }
 
+static void handle_key_or_right(const gbp_parse_input *input, gbp_parsed *parsed) {
+    uint16_t status = input->answered.status;
+    bool only_this_post = status == 403 && changes_a_post(input->operation);
+    gbp_verdict_init_result(input, only_this_post ? OUTCALL_OUTCOME_REFUSED : OUTCALL_OUTCOME_UNAUTHORIZED, 1, parsed);
+    parsed->error_kind = status == 401 ? GBP_ERR_UNAUTHENTICATED : GBP_ERR_PERMISSION_DENIED;
+    parsed->refresh_then_retry = status == 401 ? 1u : 0u;
+}
+
 static void classify_4xx_body(const gbp_parse_input *input, bool parsed_err, uint8_t err_kind, gbp_parsed *parsed) {
     uint16_t status = input->answered.status;
     if (status == 429) {
         gbp_verdict_init_result(input, OUTCALL_OUTCOME_LIMITED, 1, parsed); parsed->error_kind = GBP_ERR_RESOURCE_EXHAUSTED;
     } else if (status == 401 || status == 403) {
-        gbp_verdict_init_result(input, OUTCALL_OUTCOME_UNAUTHORIZED, 1, parsed);
-        parsed->error_kind = status == 401 ? GBP_ERR_UNAUTHENTICATED : GBP_ERR_PERMISSION_DENIED; parsed->refresh_then_retry = status == 401 ? 1u : 0u;
+        handle_key_or_right(input, parsed);
     } else if (status == 404) {
         handle_404(input, parsed);
     } else if (status == 400) {
