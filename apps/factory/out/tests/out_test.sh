@@ -17,7 +17,8 @@ export no_proxy='*'
 
 fail() {
   echo "out_test: $*" >&2
-  tail -n 5 "$work/said-by-out" "$log" >&2 || true
+  tail -n 5 "$work/said-by-out" >&2 || true
+  [ -L "$log" ] || tail -n 5 "$log" >&2 || true
   exit 1
 }
 check() {
@@ -279,6 +280,54 @@ sleep 1
 check "3,000 refused requests on one connection: 1,200 lines" 1200 "$(lines_of "403 not listed $sum")"
 check "700 connections at once: 600 are taken" 599 "$(($(lines_of unread) - unread))"
 stop "$out"
+child_of() {
+  local list
+  list="$(cat "/proc/$1/task/$1/children")"
+  echo "${list%% *}"
+}
+gone() {
+  ! kill -0 "$1" 2> /dev/null
+}
+traced() {
+  export SHELLOPTS
+  set -x
+  way_out 2> /dev/null
+  { set +x; } 2> /dev/null
+  export -n SHELLOPTS
+  writer="$(child_of "$out")"
+}
+signals() {
+  grep -c '^+* *kill -TERM' "$work/said-by-out" || true
+}
+mv "$log" "$work/kept"
+ln -s /dev/full "$log"
+traced
+ask "$sign" /own-check > /dev/null
+wait_for gone "$out"
+check "a log that cannot be written ends the way out" "000 1" "$(ask "$sign" /own-check -m 5) $(signals)"
+traced
+kill -STOP "$(child_of "$writer")"
+ask "$sign" /own-check > /dev/null
+cat_of="$(child_of "$writer")"
+kill -KILL "$out"
+wait "$out" 2> /dev/null || true
+kill -CONT "$cat_of"
+wait_for gone "$writer"
+check "when HAProxy is gone already, nobody gets a signal" 1 "$(signals)"
+rm "$log"
+mv "$work/kept" "$log"
+traced
+check "with a log that can be written it works" 403 "$(ask "$sign" /own-check)"
+kill -KILL "$(child_of "$writer")"
+wait_for gone "$out"
+check "a writer that is killed ends the way out" "000 2" "$(ask "$sign" /own-check -m 5) $(signals)"
+for signal in TERM KILL; do
+  traced
+  kill "-$signal" "$out"
+  wait "$out" 2> /dev/null || true
+  wait_for gone "$writer"
+  check "ended by $signal, its writer ends too and sends nothing" 2 "$(signals)"
+done
 truncate -s 33554432 "$log"
 way_out
 settled

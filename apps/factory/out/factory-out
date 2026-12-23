@@ -144,6 +144,13 @@ program() {
 one_old_log() {
   [ "$(stat -c %s "$log" 2> /dev/null || echo 0)" -le "$most_log" ] || mv -f "$log" "$log.old"
 }
+keep_log() {
+  local self="$BASHPID"
+  trap '' TERM INT HUP
+  exec 9>&-
+  ! cat >> "$log" || return 0
+  [ "$(awk '/^PPid:/ {print $2}' "/proc/$self/status")" != "$$" ] || kill -TERM "$$"
+}
 words "$@"
 listed
 umask 077
@@ -162,4 +169,4 @@ run=("$dir/box/haproxy/ld-linux-x86-64.so.2" --library-path "$dir/box/haproxy" "
 [ "$make" = 0 ] || exit 0
 log="$dir/private/requests.log"
 one_old_log
-exec "${run[@]}" -db -f "$dir/private/out.cfg" > >(trap '' TERM INT HUP; exec cat >> "$log" 9>&-)
+exec "${run[@]}" -db -f "$dir/private/out.cfg" > >(keep_log)
