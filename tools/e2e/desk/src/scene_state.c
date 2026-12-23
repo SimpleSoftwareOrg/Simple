@@ -12,7 +12,7 @@ static const char desk_scene_reviewed_hash[] =
     "14981046a67859eb67af3731a6e8ed3b93f5738fd2fd8c573e59825afccb2b45";
 
 static const char desk_scene_field_object[] =
-    "{\"title\":\"Show 1\",\"body_text\":\"Doors 20:00\",\"event_date\":\"2027-03-14\"}";
+    "{\"title\":\"\xD0\xA8\xD0\xBE\xD1\x83 1\",\"body_text\":\"\xD0\x92\xD1\x80\xD0\xB0\xD1\x82\xD0\xB8 20:00\",\"event_date\":\"2027-03-14\"}";
 
 static const char desk_scene_creds[] =
     "DESK_CLUB_TOKEN=fake-club-secret-token-99\n"
@@ -184,9 +184,9 @@ static bool desk_scene_setup_fields(desk_scene *scene) {
     if (!sha256_of(desk_scene_field_object, length, object_hash)) return false;
     desk_scene_hex_lower(object_hash, 32u, scene->field_hash_hex);
     scene->field_hash_hex[64] = '\0';
-    if (!desk_scene_add_preview_field(scene, 0u, WORK_FIELD_TITLE, "Show 1")) return false;
+    if (!desk_scene_add_preview_field(scene, 0u, WORK_FIELD_TITLE, "\xD0\xA8\xD0\xBE\xD1\x83 1")) return false;
     if (!desk_scene_add_preview_field(scene, 1u, WORK_FIELD_EVENT_DATE, "2027-03-14")) return false;
-    if (!desk_scene_add_preview_field(scene, 2u, WORK_FIELD_BODY_TEXT, "Doors 20:00")) return false;
+    if (!desk_scene_add_preview_field(scene, 2u, WORK_FIELD_BODY_TEXT, "\xD0\x92\xD1\x80\xD0\xB0\xD1\x82\xD0\xB8 20:00")) return false;
     scene->preview_field_count = 3u;
     return true;
 }

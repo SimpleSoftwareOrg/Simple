@@ -459,7 +459,7 @@ static void club_mdb_setup_untypeable(ctest_t *test) {
     CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"approvers_set\",\"person\":1,\"enabled\":true"));
     (void)snprintf(club_mdb_net.d1_id, sizeof club_mdb_net.d1_id, "e2000000-0000-0000-0000-00000000000a");
     club_mdb_net.d1_status = "published";
-    club_mdb_net.d1_name = "Cafe \\u00e9\\u00fc";
+    club_mdb_net.d1_name = "Cafe \\u202e\\u2066";
     CHECK(test, club_mdb_ok("caller01", "sync", "\"action\":\"run\""));
     CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host, CLUB_MDB_SYNC_MS), HOSTSIM_RUNNING);
     CHECK_EQ_I64(test, hostsim_settle(&club_sim_host), HOSTSIM_RUNNING);

@@ -22,6 +22,7 @@ c_library(
         "//lib/fmt/url:url",
         "//lib/rt/evcontract:evcontract",
         "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/shared/key_plan:key_plan",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -116,7 +117,7 @@ c_test(
 c_test(
     name = "content_bind_audit_parse_test",
     srcs = ["tests/content_bind_audit_parse_test.c"],
-    deps = [":content_bind"],
+    deps = [":content_bind", "//systems/desk/shared/key_plan:key_plan"],
 )
 
 c_fuzz(

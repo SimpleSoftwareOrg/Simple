@@ -82,6 +82,10 @@ bool key_plan_needs_number(uint32_t code_point) {
     return !key_plan_refused(code_point) && !key_plan_ascii_key(code_point, &key) && !key_plan_alt_key(code_point, &key);
 }
 
+bool key_plan_goes_in(uint32_t code_point) {
+    return code_point != '\t' && code_point != '\n' && !key_plan_needs_number(code_point);
+}
+
 uint32_t key_plan_code_point(uint32_t code_point, key_plan_step steps[KEY_PLAN_STEPS_MAX]) {
     key_plan_writer writer = {.steps = steps};
     key_plan_key key;

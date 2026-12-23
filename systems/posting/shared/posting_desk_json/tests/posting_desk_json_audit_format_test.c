@@ -208,7 +208,7 @@ static void posting_desk_json_audit_format_wait_note_null_and_zero_capacity(ctes
 }
 
 static void posting_desk_json_audit_format_never_contains_post_text(ctest_t *test) {
-    posting_desk_json_fields fields = {.body_text = core_str_from_cstr("SecretPostText\xC3\xA9")};
+    posting_desk_json_fields fields = {.body_text = core_str_from_cstr("SecretPostText\xE2\x80\xAE")};
     posting_desk_json_result res =
         posting_desk_json_build(&fields, posting_desk_json_audit_format_out, sizeof posting_desk_json_audit_format_out);
     size_t note_len;

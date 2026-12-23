@@ -57,8 +57,11 @@ Malformed envelope or decoded-string failures are `"blob fetch failed"`.
 - Decoded text blob must be a JSON object mapping the closed field names (`title`, `short_text`, `body_text`,
   `event_date`, `event_time`, `lineup`, `dress_code`, `ticket_note`, `event_url`) to strings. Plain text, non-object
   JSON, unknown fields, or wrong value types fail the job before any step with `"bad content"`.
-- Every decoded character must be in the 97-character US-layout key table (`0x20..0x7E`, `\n`, `\t`). Any other byte or
-  code point fails the job before any step with `"text not typeable"` and the total count of untypeable characters.
+- Every decoded character must be one the key plan types without a number (`key_plan_goes_in`,
+  `systems/desk/shared/key_plan/README.md`): printable US ASCII and the characters of the right Alt layer, which hold
+  the Bulgarian letters. Line breaks, tabs, controls, the marks that turn text around, emoji, `ѝ` and every other
+  character that needs a number fail the job before any step with `"text not typeable"` and the total count. The count
+  and the key at an index come from the same key plan.
 - The image answer uses the same envelope. Its decoded `text` bytes are the image bytes, checked against the claimed
   image hash and byte size. The club has no image answer yet: `docs/posting/content.md` forbids image bytes in the
   club's blob store and the club refuses jobs with images.

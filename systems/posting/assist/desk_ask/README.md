@@ -76,8 +76,8 @@ A lost lease is answered first (`lease_lost`), whatever the post's state. After 
 
 `desk_ask_build_content_json` is a single pure function that reads `posting_content_desk_facts` and emits one compact
 JSON object with no extra whitespace, fixed key order below, and JSON escapes `\"`, `\\`, `\n`, and `\t`.
-Every character across every emitted field must be in the desk's 97 typeable characters (`0x20..0x7E`, `\n`, `\t`),
-and the encoded object must be at most `8192` bytes. `systems/desk/work/content_bind` accepts any subset of the 9
+Every character across every emitted field must pass `posting_desk_json` (every valid UTF-8 character but controls
+other than `\n` and `\t`, `0x7F` and the marks that turn text around), and the encoded object must be at most `8192` bytes. `systems/desk/work/content_bind` accepts any subset of the 9
 closed field names as string values, so absent or empty sources are omitted rather than sent as empty strings.
 
 | Order | Field | Source | When absent or empty |
@@ -99,12 +99,14 @@ after approval mark the post `stale`. Note that `editorial.rule_zone_set` is not
 
 The compact JSON builder itself lives in the shared pure helper `systems/posting/shared/posting_desk_json`
 (`posting_desk_json_build`); `desk_ask_build_content_json` adapts `posting_content_desk_facts` to it.
-If any emitted character is outside the 97 (including invalid UTF-8 bytes), `desk_claim` refuses the job on the same
+If any emitted character is refused (including invalid UTF-8 bytes), `desk_claim` refuses the job on the same
 `desk_ask_content_refusal` -> `desk_ask_refuse_claim` path used for images with
 `"bad_content: text not typeable (<N> character[s])"`, counting untypeable items across all emitted fields even past
-byte `8192`. If all characters are typeable and the encoded object exceeds `8192` bytes, `desk_claim` refuses with
+byte `8192`. If all characters pass and the encoded object exceeds `8192` bytes, `desk_claim` refuses with
 `"bad_content: field object exceeds 8192 bytes"`. No `assist.job_claimed` is emitted, and post text is never placed in
-a refusal string or audit record. `desk_ask_next_unclaimed` also skips any job whose publication is already in
+a refusal string or audit record. The limit is in bytes: a Cyrillic letter is 2, so an object with only a body holds
+4,088 Cyrillic letters. The desk refuses at content binding what its keys cannot type yet, such as line breaks and emoji.
+`desk_ask_next_unclaimed` also skips any job whose publication is already in
 `waits_person`, while keeping `desk_ask_content_refusal` as the last defence.
 
 ## Mismatches with `systems/desk/work/content_bind/README.md`
@@ -114,7 +116,7 @@ a refusal string or audit record. `desk_ask_next_unclaimed` also skips any job w
    `apps/club` has only `POST /mcp` served by `mcpserve`, which always returns HTTP 200 with a JSON-RPC 2.0 envelope
    wrapping tool text in `result.content[0].text`. It cannot emit raw binary HTTP bodies or HTTP 404/413 from a tool.
 2. **Text blob payload shape (closed):** `desk_claim` now hashes and `desk_blob` now returns the compact 9-field JSON
-   object described above, validated to `<= 8192` bytes and the 97 US-layout typeable characters.
+   object described above, validated to `<= 8192` bytes and the characters above.
 3. **Images:** `lib/drv/blobs` accepts arbitrary bytes up to `1048576` bytes (it does not refuse image bytes).
    Images cannot be served here because `docs/posting/content.md` section 3 forbids image bytes in the club's
    event log, state, and blob store, `calendar.event_images_set` stores only `order`, `variant`, and public
