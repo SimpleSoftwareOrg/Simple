@@ -88,11 +88,11 @@ static void keyserve_a_writer_that_says_no_sends_no_part_of_its_text(ctest_t *te
 static void keyserve_a_text_that_fills_the_room_is_sent_and_one_byte_more_is_not(ctest_t *test) {
     const keyserve_kit_client *client;
     CHECK(test, keyserve_kit_start());
-    keyserve_kit_screen_fill = 32767;
+    keyserve_kit_screen_fill = KEYSERVE_TEXT_BYTES - 1;
     client = keyserve_screen_fetch(test, "/keys/screen", 200);
-    CHECK_EQ_U64(test, keyserve_kit_body(client).len, 32767);
-    CHECK(test, keyserve_kit_says(client, "Content-Length: 32767\r\n"));
-    keyserve_kit_screen_fill = 32768;
+    CHECK_EQ_U64(test, keyserve_kit_body(client).len, KEYSERVE_TEXT_BYTES - 1);
+    CHECK(test, keyserve_kit_says(client, "Content-Length: 40959\r\n"));
+    keyserve_kit_screen_fill = KEYSERVE_TEXT_BYTES;
     client = keyserve_screen_fetch(test, "/keys/screen/again", 503);
     keyserve_screen_check_nothing(test, client);
     CHECK(test, !keyserve_kit_says(client, "xx"));

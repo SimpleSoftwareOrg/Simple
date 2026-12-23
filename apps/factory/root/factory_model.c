@@ -122,6 +122,19 @@ factory_model_rc factory_model_check(const factory_model_port *port, const char 
     return result;
 }
 
+factory_model_rc factory_model_login(const factory_model_port *port, const char *path) {
+    int64_t descriptor;
+    int64_t mode;
+    if (path == NULL || path[0] == 0) return FACTORY_MODEL_NONE;
+    if (port == NULL || port->sys == NULL) return FACTORY_MODEL_UNREADABLE;
+    descriptor = port->sys->open_read(port->ctx, path);
+    if (descriptor < 0) return FACTORY_MODEL_UNREADABLE;
+    mode = port->sys->mode_of(port->ctx, descriptor);
+    port->sys->close(port->ctx, descriptor);
+    if (mode < 0) return FACTORY_MODEL_UNREADABLE;
+    return mode_narrow(mode) ? FACTORY_MODEL_OK : FACTORY_MODEL_WIDE;
+}
+
 const char *factory_model_text(factory_model_rc result) {
     if ((size_t)result >= sizeof factory_model_texts / sizeof factory_model_texts[0]) return "";
     return factory_model_texts[result];

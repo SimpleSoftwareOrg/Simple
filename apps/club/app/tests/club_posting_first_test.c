@@ -21,8 +21,8 @@ static const char club_first_wrong_key[] = "the key is wrong or has expired";
 static const char club_first_right_key[] = "do=put the right key in place, then switch the channel on again";
 static const char club_first_unclear[] = "the key, the channel's number or the right to post was refused";
 static const char club_first_check_all[] =
-    "do=check the key, the channel's number and that the bot is an administrator of the channel, then switch the channel on"
-    " again";
+    "do=check the key, the channel's number and the right to post (on Telegram: the bot is an administrator of the channel),"
+    " then switch the channel on again";
 
 static void club_first_open(ctest_t *test, char post[CLUB_LIFE_POST_CHARS]) {
     CHECK(test, club_life_start(CLUB_LIFE_HAS_KEY));

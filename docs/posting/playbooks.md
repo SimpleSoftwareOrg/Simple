@@ -80,7 +80,7 @@ Reference crop images are immutable blobs named by `sha256hex` (`docs/architectu
 |---|---|---|
 | `move` | `control` name | Move pointer to validated control box center (or model point) |
 | `click` | `control` name | Left-click at control; requires prior `move` to same control |
-| `type` | `field_name` | Type approved post field key by key with honest pacing |
+| `type` | `field_name` | Type approved post field key by key at one fixed pace |
 | `upload` | `media_slot` | Type staged read-only shared-folder path into file dialog |
 | `key` | `key_name` | Press one listed single key (no page-leaving chords) |
 | `wait` | `screen` name | Wait up to `wait_ms` for target screen checks to pass |
@@ -92,7 +92,7 @@ Closed `media_slot` set (matches the 4-image cap in `records.md`):
 Closed `key_name` set:
 `Enter`, `Tab`, `Shift+Tab`, `Escape`, `Backspace`, `ArrowDown`, `ArrowUp`, `Space`.
 
-Typing emits one key event at a time with human-like, honest pacing (bounded randomized inter-key delay).
+Typing emits one key event at a time, 20,000 µs apart. The pace is fixed: nothing imitates a person.
 `input` refuses chords that leave the page (`Ctrl+W`, `Ctrl+L`, `Ctrl+T`, `Ctrl+Shift+I`, `F12`, `Alt+Tab`, `Alt+F4`,
 `Ctrl+Q`, `Ctrl+N`, `Ctrl+R`, `F5`) regardless of what a playbook requests.
 

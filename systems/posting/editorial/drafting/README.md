@@ -95,7 +95,9 @@ one event, and its drafts are still written in its own step.
   `EVENT_CHANGED` after a change in the calendar and with `RULE_CHANGED` after a form or time zone; `show` prints the new text beside
   it. An edit keeps the hash of the text before it, so for these posts the hash before the change is compared with the hash
   after it: a repeated fact asks nobody again.
-- A tick never touches a post that a person edited or approved (`touched`). A new revision by Simple clears the mark. When one change
+- An approved correction of a live post goes stale when the event changes again before it went out. If the text is Simple's own, the next
+  tick writes it anew, so a person only looks and approves: the live post stays as it is until then. A text of a person stays.
+- Otherwise a tick never touches a post that a person edited or approved (`touched`). A new revision by Simple clears the mark. When one change
   meets more than 64 posts that must go stale, the rest follows in the next ticks, 4 a second: approved and scheduled posts by the
   approval check, drafts by a mark (`marked`, set by the fold of a zone rule or of a route or channel that goes off, only when more
   than 64 posts are concerned). The tick asks for a marked post only while its reason still holds; a new revision clears the mark.
@@ -108,6 +110,9 @@ one event, and its drafts are still written in its own step.
 - `changed` says which facts of the event changed since a person wrote the text (`draft_event_changed_bit`).
 - With a form and no time zone rule nothing is drafted; the event waits. So does an event whose name and date do not fit the
   form's text limit. `where` says which of the two it is, and the first tick after the cause is gone makes the draft.
+- A change of the pictures alone says nothing about a live post: no channel gets a new picture for a live message, so there is no
+  `editorial.pub_attention_needed` and no new draft. For a live post every calendar fact is judged by what this fact changes, so the
+  old picture is not told later by a fact that does not concern the post.
 - Cancelled, hidden, or removed events withdraw non-live posts (also live posts on removal or cancellation,
   except hidden) and emit `editorial.pub_attention_needed` for live publications (never deleting anything on any
   channel).

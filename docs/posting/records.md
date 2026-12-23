@@ -163,7 +163,8 @@ Refused Post transitions:
   or `worker`.
 - No `post_scheduled` from `draft`, `stale`, `rejected`, or `withdrawn`; nothing schedules or publishes without approval.
 - No `post_drafted` directly overwriting an `approved` or `scheduled` revision; it must become `stale` or `withdrawn`
-  first, so edited text always gets a fresh approval.
+  first, so edited text always gets a fresh approval. `edit` of a post that is online does both: `post_stale` with the reason
+  "a person edits it", then the new draft; an approved or scheduled post that is not online stays refused.
 - No `post_approved` when the source event has a cut bit set in `venue.calendar_content` (`cut_mask`) for any field
   used by that draft (see [content.md](content.md) §4); refused with `editorial.rejected` (`CUT_FIELD`).
 - No `worker` event may change any Post state.

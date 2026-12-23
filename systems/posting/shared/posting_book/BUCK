@@ -4,6 +4,7 @@ c_library(
     name = "posting_book",
     srcs = [
         "src/posting_book.c",
+        "src/posting_book_marks.c",
         "src/posting_book_sent.c",
         "src/posting_book_verdict.c",
     ],
@@ -28,5 +29,11 @@ c_test(
 c_test(
     name = "posting_book_verdict_test",
     srcs = ["tests/posting_book_verdict_test.c"],
+    deps = [":posting_book"],
+)
+
+c_test(
+    name = "posting_book_marks_test",
+    srcs = ["tests/posting_book_marks_test.c"],
     deps = [":posting_book"],
 )

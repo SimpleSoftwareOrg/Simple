@@ -114,7 +114,7 @@ static void services_changed(ctest_t *test, const services_case *service, const 
     services_wait(test);
     if (!row->same_place) approval_kit_move_place(test);
     CHECK(test, approval_kit_approve(test));
-    CHECK(test, approval_kit_says("Simple has changed nothing") == (row->is_typed && (row->flags & EDITORIAL_CHAN_CAN_EDIT) != 0));
+    CHECK(test, approval_kit_says("Simple has changed nothing") == ((row->is_typed || !row->same_place) && (row->flags & EDITORIAL_CHAN_CAN_EDIT) != 0));
     services_wait(test);
     CHECK_EQ_U64(test, services_started(CHANNELS_OP_EDIT), services_may(row) ? 1u : 0u);
     CHECK_EQ_U64(test, services_started(CHANNELS_OP_SEND), 1u);

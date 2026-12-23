@@ -120,7 +120,7 @@ static void fb_seed_pub(const posting_content_view *item) {
 static void fb_copy_one_image(const posting_content_view *item, posting_content_post *post,
                               posting_content_event *event_row, uint8_t idx) {
     const posting_content_image *src = &item->images[idx];
-    calendar_image_row *dst = &event_row->images[idx];
+    posting_pictures_image *dst = &event_row->images[idx];
     memcpy(post->images + (size_t)idx * EDITORIAL_IMAGE_NAME_BYTES, src->variant, src->variant_len);
     dst->order = idx;
     dst->var_len = src->variant_len;

@@ -44,7 +44,7 @@ static uint8_t check_approve_via_posts(const posting_ask_run *run, const posting
     memcpy(req.fact.post_id, pair->post_id, EDITORIAL_ID_BYTES);
     req.fact.revision = entry->revision + req.again;
     req.fact.person = run->call->ticket.person;
-    memcpy(req.fact.content_hash, pair->content_hash, EDITORIAL_HASH_BYTES);
+    memcpy(req.fact.content_hash, run->scratch->approval.hash, EDITORIAL_HASH_BYTES);
     if (posts_approve(run->facts.posts, &req, &fact, &run->scratch->rejected)) {
         copy_approve_wanted(wanted, &fact);
         return POSTING_REASON_OK;
@@ -76,6 +76,7 @@ static uint8_t check_approval(const posting_ask_run *run, const posting_request_
 
 static uint8_t check_draft(const posting_ask_run *run, const posting_request_pair *pair, const posts_entry *entry,
                            editorial_approve_wanted *wanted) {
+    if (posting_ask_correction_is_lost(run, entry)) return POSTING_REASON_APPROVAL_REFUSED;
     if (drafting_is_behind(run->facts.drafting, run->facts.content, entry->post_id)) return POSTING_REASON_DRAFT_BEHIND;
     return check_approve_via_posts(run, pair, entry, wanted);
 }

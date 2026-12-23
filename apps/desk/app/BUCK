@@ -10,6 +10,7 @@ c_library(
         "desk_drivers.c",
         "desk_maps.c",
         "desk_media.c",
+        "desk_word.c",
     ],
     headers = ["desk_app.h"],
     deps = [
@@ -20,11 +21,12 @@ c_library(
         "//lib/mod/guestmon/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//systems/desk/guest/console_lock:console_lock",
-        "//systems/desk/guest/guest_gate:guest_gate",
+        "//systems/desk/guest/input:input",
         "//systems/desk/guest/screen:screen",
         "//systems/desk/work/club_calls:club_calls",
     ],
     exported_deps = [
+        "//systems/desk/guest/guest_gate:guest_gate",
         "//lib/base/core:core",
         "//lib/base/ports:ports",
         "//lib/drv/blobs:blobs",

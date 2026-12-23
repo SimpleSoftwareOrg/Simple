@@ -51,12 +51,14 @@ typedef struct posting_content_approval {
     uint8_t live_picture;
     uint8_t place_moved;
     uint8_t without_number;
+    uint8_t phase;
     int64_t place_changed_us;
     posting_route_applied route;
     posting_route_subject subject;
 } posting_content_approval;
 
 uint8_t posting_book_edit_why(const posting_book_post *post, const posting_content_approval *found);
+void posting_book_shown_hash(const posting_content_approval *found, uint8_t out[POSTING_BOOK_HASH_BYTES]);
 int64_t posting_book_start_of(const posting_content_approval *found);
 void posting_book_note_post(const posting_book_post *post, bool can_edit, posting_content_approval *dest);
 posting_route_pictures posting_book_pictures_kind(const posting_book_post *post);

@@ -38,6 +38,12 @@ uint8_t pub_follow_reason_of(uint8_t operation, pub_follow_hold hold) {
     return hold == PUB_FOLLOW_HOLD_TYPED ? EDITORIAL_FOLLOW_ALERT_PERSON : EDITORIAL_FOLLOW_ALERT_PLACE_MOVED;
 }
 
+bool pub_follow_text_is_late(const ev_view *view, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_content_approval found;
+    if (!posting_content_approval_of(pub_follow_read_content(view), post_id, &found)) return false;
+    return found.edits_live != 0 && found.route_why == POSTING_APPROVAL_EVENT_OVER;
+}
+
 bool pub_follow_is_replaced_or_withdrawn(const ev_view *view, const pub_follow_action *action) {
     const posts_state *posts = pub_follow_read_posts(view);
     const posts_entry *post = posts == NULL ? NULL : posts_find(posts, action->post_id);
@@ -96,14 +102,16 @@ static const char *words_of_hold(pub_follow_hold hold) {
 
 static bool offer_or_leave(const ev_view *view, ev_out *out, const pub_follow_action *action, bool has_given_up) {
     const pub_follow_hold hold = hold_of_waiting(view, action);
-    const bool is_dead = pub_follow_is_replaced_or_withdrawn(view, action);
+    const bool is_late = action->operation == CHANNELS_OP_EDIT && pub_follow_text_is_late(view, action->post_id);
+    const bool is_dead = is_late || pub_follow_is_replaced_or_withdrawn(view, action);
     if (hold == PUB_FOLLOW_HOLD_NONE && !is_dead) {
         offer_action_again(out, action);
         return has_given_up;
     }
     if (!is_dead) leave_to_a_person(view, out, action, hold);
     if (action->operation != CHANNELS_OP_EDIT || has_given_up) return has_given_up;
-    pub_follow_give_up_change(out, action->pub_id, action->channel, words_of_hold(is_dead ? PUB_FOLLOW_HOLD_NONE : hold));
+    pub_follow_give_up_change(out, action->pub_id, action->channel,
+                              is_late ? "the event is over" : words_of_hold(is_dead ? PUB_FOLLOW_HOLD_NONE : hold));
     return true;
 }
 

@@ -171,13 +171,13 @@ static void cbind_bench_drive_fetch(ctest_t *test, cbind_bench *bench, uint32_t 
 static void t_cbind_ascii_set_and_untypeable_count(ctest_t *test) {
     uint32_t key_events = 0u;
     uint32_t bad = 0u;
-    const char good[] = "Hello, World! 09\n\t~`@#$%^&*()_+{}|:\"<>?-=[]\\;',./";
-    const unsigned char utf8_bad[] = {'H', 'i', ' ', 0xC3u, 0xA9u, ' ', 0xD0u, 0x90u, '\r', 0x7Fu};
+    const char good[] = "Hello, World! 09~`@#$%^&*()_+{}|:\"<>?-=[]\\;',./";
+    const unsigned char utf8_bad[] = {'H', 'i', ' ', 0xC3u, 0xA9u, ' ', 0xD0u, 0x90u, '\r', 0x7Fu, '\n', '\t'};
     CHECK(test, cbind_check_text((core_str_t){good, sizeof good - 1u}, &key_events, &bad));
     CHECK_EQ_U64(test, bad, 0u);
     CHECK_EQ_U64(test, key_events > 90u ? 1u : 0u, 1u);
     CHECK(test, !cbind_check_text((core_str_t){(const char *)utf8_bad, sizeof utf8_bad}, &key_events, &bad));
-    CHECK_EQ_U64(test, bad, 4u);
+    CHECK_EQ_U64(test, bad, 6u);
     CHECK_EQ_U64(test, cbind_field_code_of(core_str_from_cstr("title")), 1u);
     CHECK_EQ_U64(test, cbind_field_code_of(core_str_from_cstr("event_url")), 9u);
     CHECK_EQ_U64(test, cbind_field_code_of(core_str_from_cstr("other")), 0u);
@@ -188,7 +188,7 @@ static void t_cbind_ascii_set_and_untypeable_count(ctest_t *test) {
 static void t_cbind_parse_text_blob_and_key_lookup(ctest_t *test) {
     static unsigned char scratch[16384];
     static cbind_text_parsed parsed;
-    const char json[] = "{\"title\":\"Hi!\",\"body_text\":\"A\\nB\"}";
+    const char json[] = "{\"title\":\"Hi!\",\"body_text\":\"A B\"}";
     uint16_t key_code = 0u;
     uint8_t pressed = 0u;
     cbind_key_query query;

@@ -25,6 +25,12 @@ events: `posting_content` keeps the two tables and calls these functions.
 - `posting_book_message_of`: the row that holds the number of the message: its own, or for an edit the newest of the same post and channel.
 - `posting_book_place_held`: no approval for another place came after this publication was planned.
 - `posting_book_event_is_pinned`: a post in the table still names this event.
+- `posting_book_start_post`, `posting_book_start_pub`: a new revision of a post, a planned publication. `start_pub` returns true when the row
+  already holds what was sent before (the same publication again), so it is not filled a second time.
+- `posting_book_end_live`: the post was withdrawn. `stays_online` is a channel that can edit but not delete: then it is kept as online
+  (`POSTING_BOOK_LIVE_KEPT`). `posting_book_take_offline`: it was deleted, unless a newer revision is online.
+- `posting_book_note_again`, `posting_book_note_told_gone`: the post may be online twice (`sent_again`).
+- `posting_book_sends_picture`, `posting_book_picture_online`: the message goes out with a picture; the one that is online has one.
 - `posting_book_start_revision` clears a row for the next text of a post and keeps what is still true: what is online, the
   approved button, the settings at the approval, since when its place is approved, and why an earlier approval was lost. A
   row of another post keeps nothing.
@@ -32,5 +38,6 @@ events: `posting_content` keeps the two tables and calls these functions.
 `posting_book_verdict.h` holds `posting_content_approval`, what `posting_content` answers about the approval of a post, and the parts of
 that answer that only need the row: `posting_book_note_post` copies what the row knows, `posting_book_edit_why` says why an edit may not
 go out (another hash, or another title, start or end of the event than at the approval: `approved_around`),
+`posting_book_shown_hash` is what `show` prints and `approve` takes (the text's half and `around`, so title and end count on every channel),
 `posting_book_start_of` is the event's start, else the one the text was written for, `posting_book_pictures_kind` says whose
 pictures a post has, and `posting_book_waits_to_go` is true for an approved send that is not online yet.

@@ -10,7 +10,7 @@ static const char *const guestmon_key_table[GUESTMON_KEY_CODE_MAX] = {
     "apostrophe", "grave_accent", "comma", "dot", "slash", "spc",
     "ret", "tab", "esc", "backspace", "delete",
     "up", "down", "left", "right", "home", "end", "pgup", "pgdn",
-    "shift", "ctrl", "alt",
+    "shift", "ctrl", "alt", "alt_r",
 };
 
 static const uint32_t guestmon_backoff_table[GUESTMON_BACKOFF_STEPS] = {

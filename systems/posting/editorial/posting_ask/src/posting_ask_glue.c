@@ -37,6 +37,7 @@ static void posting_ask_thunk_posting_edit_blob(const ev_view *view, const ev_he
 
 static const ev_emit posting_ask_call_asked_emits[] = {
     {.kind = EDITORIAL_POSTING_EDIT_BLOB, .most = 1, .entry = &editorial_posting_edit_blob_entry},
+    {.kind = EDITORIAL_POST_STALE, .most = 1, .entry = &editorial_post_stale_entry},
     {.kind = EDITORIAL_EDIT_WANTED, .most = 1, .entry = &editorial_edit_wanted_entry},
     {.kind = EDITORIAL_APPROVE_WANTED, .most = POSTING_APPROVE_PERIOD_MAX, .entry = &editorial_approve_wanted_entry},
     {.kind = EDITORIAL_REJECT_WANTED, .most = 1, .entry = &editorial_reject_wanted_entry},
@@ -54,6 +55,7 @@ static const ev_emit posting_ask_call_asked_emits[] = {
 };
 
 static const ev_emit posting_ask_posting_edit_blob_emits[] = {
+    {.kind = EDITORIAL_POST_STALE, .most = 1, .entry = &editorial_post_stale_entry},
     {.kind = EDITORIAL_EDIT_WANTED, .most = 1, .entry = &editorial_edit_wanted_entry},
     {.kind = EDITORIAL_POSTING_ANSWERED, .most = 1, .entry = &editorial_posting_answered_entry},
     {.kind = EDITORIAL_POSTING_AUDITED, .most = 1, .entry = &editorial_posting_audited_entry},
@@ -94,6 +96,7 @@ static const ev_read posting_ask_reads[] = {
     {.selector = "editorial.schedule", .bytes = sizeof(schedule_state)},
     {.selector = "editorial.week_batch", .bytes = sizeof(week_batch_state)},
     {.selector = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)},
+    {.selector = "editorial.pub_marks", .bytes = sizeof(pub_marks_state)},
 };
 
 const ev_module posting_ask_module = {
@@ -142,6 +145,18 @@ const week_batch_state *posting_ask_read_week_batch(const ev_view *view) {
 
 const pub_follow_state *posting_ask_read_follow(const ev_view *view) {
     return ev_view_state(view, 8, sizeof(pub_follow_state));
+}
+
+const pub_marks_state *posting_ask_read_marks(const ev_view *view) {
+    return ev_view_state(view, 9, sizeof(pub_marks_state));
+}
+
+bool posting_ask_emit_post_stale(ev_out *out, const editorial_post_stale *event) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_POST_STALE, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
 }
 
 bool posting_ask_emit_edit_blob(ev_out *out, const editorial_posting_edit_blob *event) {

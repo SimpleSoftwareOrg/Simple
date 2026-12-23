@@ -115,7 +115,7 @@ static void t_room_a_full_queue_says_nothing_until_there_is_room(ctest_t *test) 
     room_fill(test, ROOM_SENDS + 1);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 0);
-    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_CLOCK_WAKE), 0);
+    CHECK_EQ_U64(test, chan_sync_bench_wakes(), 0);
 }
 
 static void t_room_is_told_once_when_a_place_is_free(ctest_t *test) {

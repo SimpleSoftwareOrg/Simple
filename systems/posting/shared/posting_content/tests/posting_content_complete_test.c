@@ -9,10 +9,10 @@ static posting_content_state complete_state;
 static posting_content_approval complete_found;
 static const uint8_t complete_event[CALENDAR_ID_BYTES] = {7};
 
-static void complete_row(calendar_image_row *row, const char *name, const char *url) {
+static void complete_row(posting_pictures_image *row, const char *name, const char *url) {
     size_t name_len = strlen(name);
     size_t url_len = strlen(url);
-    *row = (calendar_image_row){0};
+    *row = (posting_pictures_image){0};
     memcpy(&row->var_len, &name_len, sizeof row->var_len);
     memcpy(&row->url_len, &url_len, sizeof row->url_len);
     memcpy(row->variant, name, name_len);

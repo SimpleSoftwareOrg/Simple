@@ -289,7 +289,7 @@ static void t_alert_row_of_a_post_online_prints_its_address(ctest_t *test) {
 }
 
 static void names_image_row(posting_content_event *event, uint16_t order, const char *variant, const char *url) {
-    calendar_image_row *row = &event->images[event->images_count];
+    posting_pictures_image *row = &event->images[event->images_count];
     row->order = order;
     row->var_len = (uint8_t)strlen(variant);
     row->url_len = (uint16_t)strlen(url);

@@ -368,7 +368,55 @@ static void t_target_a_number_typed_after_the_withdrawal_is_not_deleted(ctest_t 
     }
 }
 
+static void target_says_both(ctest_t *test, const char *before) {
+    static const char *const numbers[TARGET_SERVICES][2] = {{"77", "42"}, {"live77", "live42"}, {"100000000001_77", "100000000001_42"}};
+    const char *const *said = numbers[target - target_services];
+    char words[200];
+    (void)snprintf(words, sizeof words, "%schanges the post that is live, message %s; message %s is online too: its number was typed by hand", before,
+                   said[0], said[1]);
+    CHECK(test, approval_kit_says(words) && !approval_kit_says("Simple has changed nothing") && !approval_kit_says("Look first"));
+}
+
+static void target_alerts_say(ctest_t *test, const char *changed, const char *never) {
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says(changed));
+    CHECK(test, approval_kit_says("two posts are online"));
+    CHECK(test, !approval_kit_says(never));
+}
+
+static void target_approves_beside(ctest_t *test) {
+    target_typed(test);
+    target_beside(test, 1u);
+    target_change(test, 2u);
+    target_says_both(test, "revision=3; it ");
+    target_calls(test, 2u, 1u, 0u);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
+    target_says_both(test, "place: ");
+    target_alerts_say(test, "replaces the old text by itself", "Simple does not change it");
+}
+
+static void target_corrects_its_own(ctest_t *test) {
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Other\"") && !approval_kit_says("typed by hand"));
+    CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_DRAFT);
+    target_calls(test, 2u, 1u, 0u);
+    CHECK(test, approval_kit_approve(test));
+    target_says_both(test, "revision=4; it ");
+    target_wait(test);
+    target_calls(test, 2u, 2u, 0u);
+    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "Other"));
+}
+
+static void t_target_an_approval_names_both_messages(ctest_t *test) {
+    for (uint32_t index = 0; index < TARGET_SERVICES; index++) {
+        target = &target_services[index];
+        target_approves_beside(test);
+        target_refused(test);
+        target_alerts_say(test, "the channel refused to change it", "Simple has changed nothing");
+        target_corrects_its_own(test);
+    }
+}
+
 CTEST_SUITE("posting_typed_target",
+            {"an_approval_names_both_messages", t_target_an_approval_names_both_messages},
             {"a_typed_number_is_never_changed_or_deleted", t_target_a_typed_number_is_never_changed_or_deleted},
             {"a_call_goes_out_only_for_an_own_number", t_target_a_call_goes_out_only_for_an_own_number},
             {"a_number_typed_after_the_withdrawal_is_not_deleted", t_target_a_number_typed_after_the_withdrawal_is_not_deleted},

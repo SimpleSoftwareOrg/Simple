@@ -180,7 +180,9 @@ static bool desk_ctl_test_read_status(size_t *out_len) {
 }
 
 static bool desk_ctl_test_all_ones(const desk_ctl_kind_counts *counts) {
-    for (uint32_t idx = 0u; idx < 15u; idx++) if (counts->kind_hits[idx] != 1u) return false;
+    for (uint32_t idx = 0u; idx < 15u; idx++) {
+        if (counts->kind_hits[idx] != (desk_ctl_tracked_kinds[idx] == GUEST_INPUT_SEED_SET ? 0u : 1u)) return false;
+    }
     return true;
 }
 

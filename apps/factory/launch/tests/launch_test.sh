@@ -162,6 +162,67 @@ gone fetch.helper || fail "the refresh fetch's helper is still running after SIG
 echo "launch_test: stop during refresh fetch ok"
 unset STAND_IN_FETCH STAND_IN_FETCH_LOCK_FD
 
+mkdir -p -m 700 "$work/login" "$work/login/antigravity-cli"
+token_file="$work/login/antigravity-cli/antigravity-oauth-token-unified"
+printf '%s\n' '{"refresh_token":"planted-agy-login-0123456789"}' > "$token_file"
+chmod 600 "$token_file"
+agy_case() {
+  grep -v '^FACTORY_MODEL_KEY_FILE=' "$work/good" > "$work/settings"
+  printf '%s\n' "$@" >> "$work/settings"
+  rm -f "$work/scan.words"
+  run --no-window
+}
+agy_refused() {
+  local want="$1"
+  shift
+  agy_case "$@"
+  ended
+  check "refused: $want" 2 "$code"
+  grep -q -F "$want" "$work/out" || fail "it does not say: $want"
+}
+mkdir -p "$work/way"
+touch "$work/way/hosts" "$work/way/ca.crt" "$work/way/bridge.cfg"
+printf 403 > "$work/answer"
+agy_ready=(FACTORY_ENGINE=agy "FACTORY_AGY_LOGIN_DIR=$work/login" "FACTORY_AGY_OUT_DIR=$work/way")
+agy_case "${agy_ready[@]}" FACTORY_MODEL=gemini-helium-low
+await test -s "$work/factory.pid"
+check "the scan shows first that it finds a token" "--self-test" "$(cat "$work/scan.words")"
+check "the engine, its login, its way out and its model are handed on" 4 \
+  "$(grep -c -E '^FACTORY_(ENGINE=agy|AGY_LOGIN_DIR=.*/login|AGY_OUT_DIR=.*/way|MODEL=gemini-helium-low)$' "$work/dir/credentials")"
+kill -TERM "$runner"
+ended
+for number in 1 2; do
+  export STAND_IN_SCAN="$number"
+  agy_refused "FACTORY_SCAN_FILE is not a scan that finds agy's tokens" "${agy_ready[@]}"
+done
+unset STAND_IN_SCAN
+if grep -q -e planted-agy-login -e 'says too much' "$work/out" "$work/dir/factory.log" "$work/dir/credentials"; then fail "the login or the scan's words were printed"; fi
+chmod 750 "$work/login"
+agy_refused 'chmod 700 it' "${agy_ready[@]}"
+chmod 700 "$work/login"
+chmod 640 "$token_file"
+agy_refused "agy's login file can be read by others" "${agy_ready[@]}"
+chmod 600 "$token_file"
+: > "$token_file"
+agy_refused "agy's login file is empty" "${agy_ready[@]}"
+rm "$token_file"
+agy_refused "no login of agy in the folder" "${agy_ready[@]}"
+agy_refused "FACTORY_AGY_LOGIN_DIR is missing" FACTORY_ENGINE=agy
+printf '%s\n' '{"refresh_token":"planted-agy-login-0123456789"}' > "$token_file"
+chmod 600 "$token_file"
+agy_refused "FACTORY_AGY_OUT_DIR is missing" "${agy_ready[@]:0:2}"
+printf 200 > "$work/answer"
+agy_refused "the way out of FACTORY_AGY_OUT_DIR does not answer" "${agy_ready[@]}"
+rm "$work/answer"
+agy_refused "the way out of FACTORY_AGY_OUT_DIR does not answer" "${agy_ready[@]}"
+rm "$work/way/hosts"
+agy_refused "no way out in the folder of FACTORY_AGY_OUT_DIR" "${agy_ready[@]}"
+agy_refused "FACTORY_MODEL_KEY_FILE is missing" FACTORY_ENGINE=opencode
+agy_refused "FACTORY_ENGINE=agy works on one run at a time" "${agy_ready[@]}" FACTORY_RUNS_AT_ONCE=2
+agy_refused "FACTORY_ENGINE must be opencode or agy" FACTORY_ENGINE=codex
+cp "$work/good" "$work/settings"
+echo "launch_test: agy's login is checked before the start ok"
+
 for bad_limit in 0 -5 abc; do
   bad=0
   "$launch" --dir "$work/dir" --factory "$work/bin/factory" --settings "$work/settings" --no-window \

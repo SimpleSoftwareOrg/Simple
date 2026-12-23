@@ -107,25 +107,29 @@ steps = yaml.safe_load(open(sys.argv[1]))["jobs"]["fuzz-plan"]["steps"]
 script = [step["run"] for step in steps if step.get("id") == "plan"][0]
 names = sorted(f"simple//made/up{number}:up_fuzz" for number in range(300))
 bad = []
-for event, run_id, jobs in (("merge_group", 2, 7), ("push", 3, 7), ("pull_request", 4, 5), ("pull_request", 5, 5)):
+few = names[:3]
+for event, run_id, jobs, chosen, seeds in (("merge_group", 2, 7, names, "1"), ("push", 3, 7, names, "1"), ("pull_request", 4, 5, names, "1"),
+                                           ("pull_request", 5, 5, names, "1"), ("pull_request", 6, 1, few, "1,2,3,4,5")):
     with tempfile.TemporaryDirectory() as work:
         stub, output = os.path.join(work, "buck2"), os.path.join(work, "output")
         with open(stub, "w") as file:
             file.write("#!/bin/sh\n[ $1 != uquery ] || printf '%s\\n' " + " ".join(names) + "\n")
         os.chmod(stub, 0o755)
         env = dict(os.environ, BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, GITHUB_RUN_ID=str(run_id), EVENT=event,
-                   SELECTED="all", FUZZ_SHARDS="5")
+                   SELECTED="all" if chosen is names else " ".join(chosen), FUZZ_SHARDS="5")
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL)
         legs = json.loads(open(output).read().split("matrix=", 1)[1])["include"]
     ran = sorted(target for leg in legs for target in leg["targets"].split())
     slots = {(leg["lane"], leg["slot"]) for leg in legs}
     want = {(0, slot) for slot in range(7)} if jobs == 7 else {(run_id % 2, slot) for slot in range(5)}
-    if ran != names or len(legs) != jobs or slots != want:
-        bad.append(f"{event} run {run_id}: {len(legs)} fuzz jobs, {len(ran)} of {len(names)} targets, slots {sorted(slots)}")
+    if chosen is few:
+        want = {((run_id + leg) % 10 // 5, (run_id + leg) % 10 % 5) for leg in range(jobs)}
+    if ran != sorted(f"{name}={seeds}" for name in chosen) or len(legs) != jobs or slots != want:
+        bad.append(f"{event} run {run_id}: {len(legs)} fuzz jobs, {len(ran)} of {len(chosen)} targets, want seeds {seeds}, slots {sorted(slots)}, first {ran[:1]}")
 for line in bad:
     print(f"needs-check: {line}")
 if not bad:
-    print("needs-check: every chosen fuzz target runs once, in its own slot: ok")
+    print("needs-check: every chosen fuzz target runs once with its seeds, in its own slot: ok")
 sys.exit(1 if bad else 0)
 PY
 exit "$fail"

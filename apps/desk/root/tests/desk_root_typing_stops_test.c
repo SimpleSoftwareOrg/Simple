@@ -1,0 +1,167 @@
+#include <string.h>
+
+#include "apps/desk/root/tests/desk_root_kit.h"
+#include "ctest/ctest.h"
+
+static desk_root_kit keys_kit;
+
+static bool desk_keys_setup_unlocked_qmp(void) {
+    desk_kit_reset(&keys_kit, 1800000000);
+    if (!desk_kit_start(&keys_kit)) return false;
+    if (!desk_kit_configure_desk(&keys_kit)) return false;
+    desk_kit_bring_qmp_up(&keys_kit);
+    keys_kit.auto_answer_landmark = 1u;
+    if (!desk_kit_run_turns(&keys_kit, 6u, 100u)) return false;
+    return !desk_app_host_locked(&keys_kit.app);
+}
+
+static bool desk_keys_send(uint16_t key_code, uint8_t pressed, uint64_t request_id) {
+    desk_app_mon_req req = {.kind = DESK_MON_KEY, .button_or_pressed = pressed, .key_or_pad = key_code,
+                            .request_id = request_id};
+    return desk_app_enqueue_mon(&keys_kit.app, &req) && desk_kit_run_turns(&keys_kit, 3u, 50u);
+}
+
+static const char keys_esc_down[] = "{\"type\":\"qcode\",\"data\":\"esc\"},\"down\":true";
+
+static bool desk_keys_half_type(void) {
+    static const uint16_t chord[3] = {GUEST_KEY_CTRL, GUEST_KEY_SHIFT, GUEST_KEY_U};
+    static const uint16_t digits[2] = {GUEST_KEY_4, GUEST_KEY_5};
+    for (uint32_t index = 0u; index < 3u; index++) {
+        if (!desk_keys_send(chord[index], 1u, 50u + index)) return false;
+    }
+    for (uint32_t index = 3u; index > 0u; index--) {
+        if (!desk_keys_send(chord[index - 1u], 0u, 60u + index)) return false;
+    }
+    for (uint32_t index = 0u; index < 2u; index++) {
+        if (!desk_keys_send(digits[index], 1u, 70u + index)) return false;
+        if (!desk_keys_send(digits[index], 0u, 80u + index)) return false;
+    }
+    return keys_kit.app.mon_number.phase == GUEST_NUMBER_OPEN;
+}
+
+static void t_desk_keys_a_stop_inside_a_number_sends_one_escape(ctest_t *test) {
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_keys_half_type());
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_esc_down), 0u);
+    desk_app_queue_cancel_monitor(&keys_kit.app);
+    CHECK(test, desk_kit_run_turns(&keys_kit, 12u, 50u));
+    desk_app_queue_cancel_monitor(&keys_kit.app);
+    CHECK(test, desk_kit_run_turns(&keys_kit, 12u, 50u));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_esc_down), 1u);
+    CHECK(test, !desk_app_keys_any(&keys_kit.app.mon_keys_down));
+    CHECK(test, !desk_app_half_typed(&keys_kit.app));
+}
+
+static void t_desk_keys_no_escape_after_a_whole_number(ctest_t *test) {
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_keys_half_type());
+    CHECK(test, desk_keys_send(GUEST_KEY_SPACE, 1u, 90u));
+    CHECK(test, desk_keys_send(GUEST_KEY_SPACE, 0u, 91u));
+    desk_app_queue_cancel_monitor(&keys_kit.app);
+    CHECK(test, desk_kit_run_turns(&keys_kit, 12u, 50u));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_esc_down), 0u);
+    CHECK(test, !desk_app_half_typed(&keys_kit.app));
+}
+
+static void t_desk_keys_nothing_is_pressed_when_the_focus_is_elsewhere(ctest_t *test) {
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    keys_kit.app.mon_focus = DESK_FOCUS_ELSEWHERE;
+    CHECK(test, desk_keys_send(GUEST_KEY_W, 1u, 90u));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, "input-send-event"), 0u);
+}
+
+static void t_desk_keys_a_number_is_not_begun_when_the_focus_moved(ctest_t *test) {
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_keys_send(GUEST_KEY_W, 1u, 90u));
+    CHECK(test, desk_keys_send(GUEST_KEY_W, 0u, 91u));
+    keys_kit.app.mon_focus = DESK_FOCUS_ELSEWHERE;
+    CHECK(test, desk_keys_send(GUEST_KEY_CTRL, 1u, 92u));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, "\"data\":\"ctrl\""), 0u);
+}
+
+static bool desk_keys_type_a_space(uint32_t silent, uint32_t wrong) {
+    if (!desk_keys_setup_unlocked_qmp()) return false;
+    keys_kit.word_silent = silent;
+    keys_kit.word_no = wrong;
+    return desk_keys_send(GUEST_KEY_W, 1u, 90u) && desk_keys_send(GUEST_KEY_W, 0u, 91u) &&
+           desk_keys_send(GUEST_KEY_SPACE, 1u, 92u);
+}
+
+static void t_desk_keys_a_space_waits_until_the_word_is_shown(ctest_t *test) {
+    CHECK(test, desk_keys_type_a_space(1u, 0u));
+    uint32_t number = desk_app_word_waiting(&keys_kit.app);
+    CHECK(test, number != 0u);
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, "\"data\":\"spc\""), 0u);
+    CHECK(test, !desk_app_word_answer(&keys_kit.app, number + 1u, true));
+    CHECK(test, desk_app_word_answer(&keys_kit.app, number, true));
+    CHECK(test, desk_kit_run_turns(&keys_kit, 3u, 50u));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, "\"data\":\"spc\""), 1u);
+}
+
+static void t_desk_keys_a_space_is_never_pressed_without_an_answer(ctest_t *test) {
+    CHECK(test, desk_keys_type_a_space(1u, 0u));
+    uint32_t number = desk_app_word_waiting(&keys_kit.app);
+    CHECK(test, desk_kit_run_turns(&keys_kit, 12u, 500u));
+    CHECK_EQ_U64(test, desk_app_word_waiting(&keys_kit.app), 0u);
+    CHECK(test, !desk_app_word_answer(&keys_kit.app, number, true));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, "\"data\":\"spc\""), 0u);
+}
+
+static void t_desk_keys_a_late_answer_is_not_taken(ctest_t *test) {
+    CHECK(test, desk_keys_type_a_space(1u, 0u));
+    uint32_t number = desk_app_word_waiting(&keys_kit.app);
+    simclock_advance(&keys_kit.clock, DESK_APP_WORD_WAIT_US / 1000u + 1u);
+    CHECK(test, !desk_app_word_answer(&keys_kit.app, number, true));
+    CHECK(test, desk_kit_run_turns(&keys_kit, 3u, 50u));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, "\"data\":\"spc\""), 0u);
+}
+
+static void t_desk_keys_half_a_word_or_a_wrong_field_stops(ctest_t *test) {
+    CHECK(test, desk_keys_type_a_space(0u, 1u));
+    CHECK(test, desk_kit_run_turns(&keys_kit, 6u, 50u));
+    CHECK_EQ_U64(test, desk_app_word_waiting(&keys_kit.app), 0u);
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, "\"data\":\"spc\""), 0u);
+}
+
+static void t_desk_keys_no_escape_after_a_person_arrived(ctest_t *test) {
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_keys_half_type());
+    keys_kit.lock_file_present = 1u;
+    CHECK(test, desk_kit_run_turns(&keys_kit, 4u, 1000u));
+    keys_kit.lock_file_present = 0u;
+    CHECK(test, desk_kit_run_turns(&keys_kit, 10u, 1000u));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_esc_down), 0u);
+    CHECK(test, desk_app_half_typed(&keys_kit.app));
+}
+
+static void t_desk_keys_no_escape_when_the_monitor_went_down(ctest_t *test) {
+    guestmon_down down = {.reason = 1u};
+    unsigned char down_raw[sizeof down];
+    evhost_delivery down_in = {.system = 0u, .again = false,
+                               .head = {.kind = GUEST_GUESTMON_DOWN, .len = sizeof down}};
+    memcpy(down_raw, &down, sizeof down);
+    down_in.payload = down_raw;
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_keys_half_type());
+    CHECK(test, desk_app_handle_driver(&keys_kit.app, &down_in));
+    CHECK(test, desk_kit_run_turns(&keys_kit, 12u, 50u));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_esc_down), 0u);
+    CHECK(test, desk_app_half_typed(&keys_kit.app));
+}
+
+CTEST_SUITE("desk_root_typing_stops",
+            {"desk_keys_a_stop_inside_a_number_sends_one_escape",
+             t_desk_keys_a_stop_inside_a_number_sends_one_escape},
+            {"desk_keys_no_escape_after_a_whole_number", t_desk_keys_no_escape_after_a_whole_number},
+            {"desk_keys_nothing_is_pressed_when_the_focus_is_elsewhere",
+             t_desk_keys_nothing_is_pressed_when_the_focus_is_elsewhere},
+            {"desk_keys_a_number_is_not_begun_when_the_focus_moved",
+             t_desk_keys_a_number_is_not_begun_when_the_focus_moved},
+            {"desk_keys_a_space_waits_until_the_word_is_shown",
+             t_desk_keys_a_space_waits_until_the_word_is_shown},
+            {"desk_keys_a_space_is_never_pressed_without_an_answer",
+             t_desk_keys_a_space_is_never_pressed_without_an_answer},
+            {"desk_keys_a_late_answer_is_not_taken", t_desk_keys_a_late_answer_is_not_taken},
+            {"desk_keys_half_a_word_or_a_wrong_field_stops", t_desk_keys_half_a_word_or_a_wrong_field_stops},
+            {"desk_keys_no_escape_after_a_person_arrived", t_desk_keys_no_escape_after_a_person_arrived},
+            {"desk_keys_no_escape_when_the_monitor_went_down", t_desk_keys_no_escape_when_the_monitor_went_down})

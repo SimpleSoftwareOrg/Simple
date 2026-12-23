@@ -16,7 +16,7 @@ typedef struct cbind_name_row {
 } cbind_name_row;
 
 static const cbind_ascii_row cbind_punct_rows[] = {
-    {' ', GUEST_KEY_SPACE, 0, 0},       {'\n', GUEST_KEY_ENTER, 0, 0},     {'\t', GUEST_KEY_TAB, 0, 0},
+    {' ', GUEST_KEY_SPACE, 0, 0},
     {'-', GUEST_KEY_MINUS, 0, 0},       {'_', GUEST_KEY_MINUS, 1, 0},      {'=', GUEST_KEY_EQUAL, 0, 0},
     {'+', GUEST_KEY_EQUAL, 1, 0},       {'[', GUEST_KEY_LBRACKET, 0, 0},   {'{', GUEST_KEY_LBRACKET, 1, 0},
     {']', GUEST_KEY_RBRACKET, 0, 0},    {'}', GUEST_KEY_RBRACKET, 1, 0},   {'\\', GUEST_KEY_BACKSLASH, 0, 0},

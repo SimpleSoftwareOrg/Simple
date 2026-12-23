@@ -109,6 +109,7 @@ typedef struct desk_root_kit {
     uint32_t qmp_after_greeting;
     uint32_t qmp_send_seen;
     uint32_t qmp_recv_seen;
+    uint32_t qmp_refuse_ups;
     uint32_t lock_file_present;
     uint32_t lock_file_uid;
     uint32_t lock_probe_calls;
@@ -122,6 +123,9 @@ typedef struct desk_root_kit {
     uint32_t host_lock_held;
     uint32_t auto_answer_verifier;
     uint32_t auto_answer_preview;
+    uint32_t auto_preview_no;
+    uint32_t word_silent;
+    uint32_t word_no;
     uint32_t auto_answer_readback;
     uint32_t auto_answer_landmark;
     uint32_t auto_rb_live;

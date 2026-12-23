@@ -66,7 +66,7 @@ static void format_where_marks(const posting_view_ctx *ctx, posting_view_buf *bu
     format_where_wait(ctx, buf, item, post_id);
     if (item->state != EDITORIAL_PUB_LIVE_STATE) return;
     if (pub_marks_gone_utc(ctx->facts.marks, item->pub_id, item->channel, &gone_utc)) {
-        const bool is_typed = posting_facts_typed_number(&ctx->facts, post_id).len > 0u;
+        const bool is_typed = posting_facts_typed_number(&ctx->facts, item->pub_id).len > 0u;
         posting_view_buf_cstr(buf, is_typed ? " not_found=1 not_found_utc=" : " gone=1 gone_utc=");
         posting_view_buf_i64(buf, gone_utc);
         return;

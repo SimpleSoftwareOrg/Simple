@@ -32,5 +32,9 @@ void guest_gate_state_on_input_failed(guest_gate_state *state, const ev_head *he
                                       const guest_input_failed *event);
 void guest_gate_state_on_run_started(guest_gate_state *state, const ev_head *head,
                                      const guest_input_run_started *event);
+void guest_gate_state_on_key_wanted(guest_gate_state *state, const ev_head *head,
+                                    const guest_input_key_wanted *event);
+void guest_gate_state_on_input_refused(guest_gate_state *state, const ev_head *head,
+                                       const guest_input_refused *event);
 
 #endif

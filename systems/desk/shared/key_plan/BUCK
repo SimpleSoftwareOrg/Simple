@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "key_plan",
+    srcs = [
+        "src/key_plan_core.c",
+        "src/key_plan_tables.c",
+    ],
+    headers = [
+        "key_codes.h",
+        "key_plan.h",
+        "src/key_plan_tables.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "key_plan_test",
+    srcs = ["tests/key_plan_test.c"],
+    deps = [":key_plan"],
+)
+
+c_fuzz(
+    name = "key_plan_fuzz",
+    srcs = ["tests/key_plan_fuzz.c"],
+    deps = [":key_plan"],
+)

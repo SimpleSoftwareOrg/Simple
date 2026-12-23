@@ -130,7 +130,7 @@ input_problem input_type_problem(const input_state *state, const ev_head *head, 
     if (state->active_kind != INPUT_ACTIVE_IDLE) return input_make_problem(GUEST_REFUSE_BUSY, state->active_kind);
     cap = input_cap_problem(state, head->time_us, state->current_site_id, 0);
     if (cap.reason != 0) return cap;
-    if (tail == NULL || !input_text_valid(tail, len)) {
+    if (tail == NULL || !input_text_valid(tail, len) || !input_text_fits_field(tail, len)) {
         return input_make_problem(GUEST_REFUSE_BAD_TEXT, input_detail_u16(len));
     }
     return input_make_problem(0, 0);

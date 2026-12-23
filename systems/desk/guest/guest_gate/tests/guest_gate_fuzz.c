@@ -7,6 +7,7 @@
 #include "lib/rt/evtest/evtest.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/guest/guest_gate/guest_gate.h"
+#include "systems/desk/shared/key_plan/key_plan.h"
 
 enum {
     GATE_FUZZ_AREA = 16384,
@@ -62,7 +63,7 @@ static bool gate_fuzz_open(void) {
 static uint16_t gate_fuzz_dispatch_input(uint8_t choice, uint8_t arg, evtest_event *event) {
     guest_input_pointer_move move = {.request_id = arg, .pos_x = arg, .pos_y = arg, .delay_us = 1000};
     guest_input_button button = {.request_id = arg, .delay_us = 1000, .button = 1u, .pressed = arg & 1u};
-    guest_input_key key_ev = {.request_id = arg, .delay_us = 1000, .key_code = 1u + (arg % 73u), .pressed = arg & 1u};
+    guest_input_key key_ev = {.request_id = arg, .delay_us = 1000, .key_code = 1u + (arg % GUEST_KEY_MAX), .pressed = arg & 1u};
     if (choice == 0u) {
         event->kind = GUEST_INPUT_POINTER_MOVE;
         event->len = sizeof move;
@@ -93,17 +94,25 @@ static uint16_t gate_fuzz_dispatch(uint8_t tag, uint8_t arg) {
     return event.kind;
 }
 
-static void gate_fuzz_check_out(bool locked_before) {
+static void gate_fuzz_check_held(const guest_gate_state *before, uint16_t key_code) {
+    bool modifier = key_code == GUEST_KEY_SHIFT || key_code == GUEST_KEY_CTRL || key_code == GUEST_KEY_ALT_RIGHT;
+    if ((before->held_mods & GUEST_MOD_CTRL) != 0u) {
+        gate_fuzz_require(key_code == GUEST_KEY_SHIFT || key_code == GUEST_KEY_U);
+        gate_fuzz_require(before->alt_right == 0u);
+    }
+    if (before->alt_right != 0u) gate_fuzz_require(modifier ? key_code != GUEST_KEY_CTRL : key_plan_layout_key(key_code));
+    gate_fuzz_require(modifier || key_code < GUEST_KEY_F1);
+}
+
+static void gate_fuzz_check_out(const guest_gate_state *before) {
     ev_head head;
     const unsigned char *payload = NULL;
     guest_input_key emitted;
     if (!evtest_output(&gate_fuzz_kit.bench, 0, &head, &payload)) return;
-    if (locked_before) gate_fuzz_require(head.kind == GUEST_INPUT_FAILED);
+    if (before->locked != 0u) gate_fuzz_require(head.kind == GUEST_INPUT_FAILED);
     if (head.kind != GUEST_DRIVER_KEY) return;
     memcpy(&emitted, payload, sizeof emitted);
-    if (emitted.pressed != 0u) {
-        gate_fuzz_require(emitted.key_code < GUEST_KEY_F1 || emitted.key_code == GUEST_KEY_SHIFT);
-    }
+    if (emitted.pressed != 0u) gate_fuzz_check_held(before, emitted.key_code);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -111,11 +120,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (count > GATE_FUZZ_EVENTS) count = GATE_FUZZ_EVENTS;
     gate_fuzz_require(gate_fuzz_open());
     for (uint32_t index = 0; index < count; index++) {
-        bool locked_before = guest_gate_is_locked(&gate_fuzz_state);
+        guest_gate_state before = gate_fuzz_state;
         uint16_t kind = gate_fuzz_dispatch(data[index * 2u], data[index * 2u + 1u]);
         if (kind == GUEST_CONSOLE_LOCKED) gate_fuzz_require(guest_gate_is_locked(&gate_fuzz_state));
         if (kind == GUEST_CONSOLE_UNLOCKED) gate_fuzz_require(!guest_gate_is_locked(&gate_fuzz_state));
-        gate_fuzz_check_out(locked_before);
+        gate_fuzz_check_out(&before);
     }
     return 0;
 }

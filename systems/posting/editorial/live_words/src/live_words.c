@@ -8,12 +8,17 @@ bool live_words_covers(uint8_t alert_kind, uint8_t reason) {
            reason <= POSTING_ALERT_REASON_CANNOT_DELETE;
 }
 
-const char *live_words_action(const live_words_case *item) {
-    return item->reason == POSTING_ALERT_REASON_EVENT ? "show" : "withdraw";
-}
-
 static bool is_approved(uint8_t post_state) {
     return post_state == EDITORIAL_POST_APPROVED_STATE || post_state == EDITORIAL_POST_SCHEDULED_STATE;
+}
+
+static bool is_open_refusal(const live_words_case *item) {
+    return item->reason == POSTING_ALERT_REASON_CHANGE_REFUSED && item->can_edit != 0 && item->is_typed == 0;
+}
+
+const char *live_words_action(const live_words_case *item) {
+    if (is_open_refusal(item)) return "show";
+    return item->reason == POSTING_ALERT_REASON_EVENT ? "show" : "withdraw";
 }
 
 static const char *new_version_step(uint8_t post_state, bool is_kept) {
@@ -61,8 +66,19 @@ static bool simple_deletes(const live_words_case *item) {
     return item->can_delete != 0 && item->is_typed == 0;
 }
 
+static void put_retry_step(posting_view_buf *buf, const live_words_case *item) {
+    posting_view_buf_cstr(buf, new_version_step(is_approved(item->post_state) ? EDITORIAL_POST_STALE_STATE : item->post_state, item->is_kept != 0));
+}
+
 static void put_new_post_step(posting_view_buf *buf, const live_words_case *item) {
-    posting_view_buf_cstr(buf, "this channel cannot change a post that is online; if its text is wrong, ");
+    if (item->is_begun != 0) {
+        posting_view_buf_cstr(buf, "Simple cannot change this post; if its text is wrong, ");
+        live_words_typed_step(buf, item, "correct it there by hand");
+        return;
+    }
+    posting_view_buf_cstr(buf, item->is_moved != 0 ? "this channel has another destination since then, so Simple cannot change the old post"
+                                                    : "this channel cannot change a post that is online");
+    posting_view_buf_cstr(buf, "; if its text is wrong, ");
     if (simple_deletes(item)) posting_view_buf_cstr(buf, "call withdraw to take it down");
     else live_words_typed_step(buf, item, "remove it by hand in the channel and call withdraw");
     posting_view_buf_cstr(buf, NEW_POST);
@@ -88,6 +104,8 @@ static void put_unwanted_step(posting_view_buf *buf, const live_words_case *item
 void live_words_do(posting_view_buf *buf, const live_words_case *item) {
     if (item->reason == POSTING_ALERT_REASON_EVENT && item->can_edit != 0) put_version_step(buf, item);
     else if (item->reason == POSTING_ALERT_REASON_EVENT) put_new_post_step(buf, item);
+    else if (is_open_refusal(item)) put_retry_step(buf, item);
+    else if (item->reason == POSTING_ALERT_REASON_CHANGE_REFUSED && item->is_begun != 0) put_new_post_step(buf, item);
     else if (item->reason == POSTING_ALERT_REASON_CHANGE_REFUSED) put_refused_change_step(buf, item);
     else if (item->reason >= POSTING_ALERT_REASON_PLACE_MOVED) {
         live_words_typed_step(buf, item, "delete it there by hand, then call withdraw: that closes it");

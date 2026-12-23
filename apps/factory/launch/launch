@@ -3,7 +3,8 @@ set -euo pipefail
 usage="usage: launch --dir DIR --factory BINARY --jui BINARY --settings FILE [--port PORT] [--no-window] [--refresh SECONDS] [--fetch-timeout SECONDS]"
 names=(FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR
   FACTORY_JUI_URL FACTORY_GATE_URL)
-optional=(FACTORY_RUNS_AT_ONCE FACTORY_ISSUE_LABEL FACTORY_DISK_ROOTS)
+optional=(FACTORY_RUNS_AT_ONCE FACTORY_ISSUE_LABEL FACTORY_DISK_ROOTS FACTORY_ENGINE FACTORY_MODEL FACTORY_AGY_LOGIN_DIR
+  FACTORY_AGY_OUT_DIR)
 dir="" factory="" jui="" settings="" port=18120 window=1 refresh=60 fetch_timeout=120
 mirror_line=+refs/heads/main:refs/heads/main
 factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0
@@ -61,21 +62,72 @@ read_settings() {
   done < "$settings"
 }
 
+check_key() {
+  local value="${given[FACTORY_MODEL_KEY_FILE]:-}"
+  [ -n "$value" ] || return 0
+  if [ ! -f "$value" ] || [ ! -s "$value" ]; then
+    problems+=("the model key file is missing or empty: write the key into it")
+  elif [[ "$(stat -c %a "$value")" != *00 ]]; then
+    problems+=("the model key file can be read by others: chmod 600 it")
+  fi
+}
+
+check_login() {
+  local folder="${given[FACTORY_AGY_LOGIN_DIR]:-}" scan="${given[FACTORY_SCAN_FILE]:-}" file
+  if [ -z "$folder" ]; then
+    problems+=("FACTORY_AGY_LOGIN_DIR is missing: FACTORY_ENGINE=agy needs the folder with agy's login")
+    return 0
+  fi
+  file="$folder/antigravity-cli/antigravity-oauth-token-unified"
+  if [[ "$folder" != /* || ! -d "$folder" || ! -f "$file" ]]; then
+    problems+=("no login of agy in the folder of FACTORY_AGY_LOGIN_DIR: sign in with agy")
+  elif [ "$(stat -c %a "$folder")" != 700 ]; then
+    problems+=("the folder of FACTORY_AGY_LOGIN_DIR can be opened by others: chmod 700 it")
+  elif [[ "$(stat -c %a "$file")" != *00 ]]; then
+    problems+=("agy's login file can be read by others: chmod 600 it")
+  elif [ ! -s "$file" ]; then
+    problems+=("agy's login file is empty: sign in with agy again")
+  elif [ -x "$scan" ]; then
+    timeout 60 "$scan" --self-test > /dev/null 2>&1 \
+      || problems+=("FACTORY_SCAN_FILE is not a scan that finds agy's tokens: use apps/factory/leaks/factory-scan")
+  fi
+}
+
+check_out() {
+  local folder="${given[FACTORY_AGY_OUT_DIR]:-}" code
+  if [ -z "$folder" ]; then
+    problems+=("FACTORY_AGY_OUT_DIR is missing: FACTORY_ENGINE=agy needs the box folder of apps/factory/out/factory-out")
+  elif [[ "$folder" != /* || ! -f "$folder/hosts" || ! -f "$folder/ca.crt" || ! -f "$folder/bridge.cfg" ]]; then
+    problems+=("no way out in the folder of FACTORY_AGY_OUT_DIR: start apps/factory/out/factory-out")
+  else
+    code="$(curl -s -m 10 -o /dev/null -w '%{http_code}' --unix-socket "$folder/out.sock" --cacert "$folder/ca.crt" \
+      https://oauth2.googleapis.com/own-check 2> /dev/null)" || true
+    [ "$code" = 403 ] || problems+=("the way out of FACTORY_AGY_OUT_DIR does not answer: start apps/factory/out/factory-out")
+  fi
+}
+
+check_engine() {
+  case "${given[FACTORY_ENGINE]:-opencode}" in
+    opencode) check_key ;;
+    agy)
+      check_login
+      check_out
+      ;;
+    *) problems+=("FACTORY_ENGINE must be opencode or agy") ;;
+  esac
+}
+
 check_settings() {
   local name value
   for name in "${names[@]}"; do
+    [ "$name" != FACTORY_MODEL_KEY_FILE ] || [ "${given[FACTORY_ENGINE]:-}" != agy ] || continue
     [ -n "${given[$name]:-}" ] || problems+=("$name is missing: add it to the settings file")
   done
   value="${given[FACTORY_RUNS_AT_ONCE]:-}"
   [ -z "$value" ] || [ "$value" = 1 ] || [ "$value" = 2 ] || problems+=("FACTORY_RUNS_AT_ONCE must be 1 or 2")
-  value="${given[FACTORY_MODEL_KEY_FILE]:-}"
-  if [ -n "$value" ]; then
-    if [ ! -f "$value" ] || [ ! -s "$value" ]; then
-      problems+=("the model key file is missing or empty: write the key into it")
-    elif [[ "$(stat -c %a "$value")" != *00 ]]; then
-      problems+=("the model key file can be read by others: chmod 600 it")
-    fi
-  fi
+  check_engine
+  [ "$value" != 2 ] || [ "${given[FACTORY_ENGINE]:-}" != agy ] \
+    || problems+=("FACTORY_ENGINE=agy works on one run at a time: the way out has no limits and no socket per run yet; take out FACTORY_RUNS_AT_ONCE")
   value="${given[FACTORY_SCAN_FILE]:-}"
   [ -z "$value" ] || [[ -f "$value" && -x "$value" && "$value" == /* ]] \
     || problems+=("no factory-scan program at the FACTORY_SCAN_FILE path: build apps/factory/scan")

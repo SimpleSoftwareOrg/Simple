@@ -7,7 +7,6 @@ enum { PERSON_BOT = 1, PERSON_CAN_EDIT = 1, PERSON_CAN_DELETE = 2, PERSON_MOVE_S
 
 static const char PERSON_LIVE[] =
     "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
-static const char PERSON_DONE[] = "{\"ok\":true,\"result\":true}";
 static const char PERSON_OWN_RETIMED[] = ",\"text\":\"Our night starts at 13:00. Bring friends.\"";
 static const char PERSON_SIMPLES[] = ",\"text\":\"Winter Show\"";
 static const char PERSON_OWN[] = ",\"text\":\"Our night starts at 12:00. Bring friends.\"";
@@ -237,24 +236,26 @@ static void person_edit_is_refused(ctest_t *test, const char *way) {
     approval_kit_run_to_call(test);
 }
 
-static void t_an_edit_of_a_live_post_names_the_way_to_a_new_post(ctest_t *test) {
-    person_go_live_on(test, PERSON_CAN_EDIT | PERSON_CAN_DELETE);
-    person_edit_is_refused(test, "call withdraw, which takes it down, then edit, approve and schedule: it goes out as a new post.");
-    CHECK_EQ_U64(test, approval_kit_calls(), 2);
-    approval_kit_answer(test, PERSON_DONE);
+static void person_edits_a_live_post(ctest_t *test, uint16_t flags) {
+    person_go_live_on(test, flags);
     CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_EDIT, PERSON_OWN_RETIMED));
-    CHECK(test, place_kit_drafted_approve(test));
-    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_POST_STALE), 1);
     approval_kit_run_to_call(test);
-    CHECK_EQ_U64(test, approval_kit_calls(), 3);
-    CHECK(test, !e2e_area_has_request_text(approval_kit_bench(), "/editMessage"));
+    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("state: draft\n"));
+    CHECK(test, place_kit_drafted_approve(test));
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 2);
+    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "/editMessageCaption"));
+    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "Our night starts at 13:00. Bring friends."));
 }
 
-static void t_an_edit_of_a_live_post_names_the_way_on_the_spot(ctest_t *test) {
-    person_go_live_on(test, PERSON_CAN_EDIT);
-    person_edit_is_refused(test, "call withdraw, then edit and approve: the post online gets the new text.");
-    CHECK_EQ_U64(test, approval_kit_calls(), 1);
-    person_correct_with(test, PERSON_OWN_RETIMED);
+static void t_an_edit_of_a_live_post_is_a_new_draft(ctest_t *test) {
+    person_edits_a_live_post(test, PERSON_CAN_EDIT | PERSON_CAN_DELETE);
+}
+
+static void t_an_edit_of_a_live_post_needs_no_right_to_delete(ctest_t *test) {
+    person_edits_a_live_post(test, PERSON_CAN_EDIT);
 }
 
 static void t_an_edit_of_a_live_post_names_the_hand_last(ctest_t *test) {
@@ -285,7 +286,7 @@ CTEST_SUITE("posting_follow_person",
             {"a_correction_rewritten_before_its_answer_is_told", t_a_correction_rewritten_before_its_answer_is_told},
             {"a_first_send_rewritten_before_its_answer_is_told", t_a_first_send_rewritten_before_its_answer_is_told},
             {"a_second_move_after_the_text_of_the_system_writes_again", t_a_second_move_after_the_text_of_the_system_writes_again},
-            {"an_edit_of_a_live_post_names_the_way_to_a_new_post", t_an_edit_of_a_live_post_names_the_way_to_a_new_post},
-            {"an_edit_of_a_live_post_names_the_way_on_the_spot", t_an_edit_of_a_live_post_names_the_way_on_the_spot},
+            {"an_edit_of_a_live_post_is_a_new_draft", t_an_edit_of_a_live_post_is_a_new_draft},
+            {"an_edit_of_a_live_post_needs_no_right_to_delete", t_an_edit_of_a_live_post_needs_no_right_to_delete},
             {"an_edit_of_a_live_post_names_the_hand_last", t_an_edit_of_a_live_post_names_the_hand_last},
             {"an_edit_of_an_approved_post_names_the_way", t_an_edit_of_an_approved_post_names_the_way})

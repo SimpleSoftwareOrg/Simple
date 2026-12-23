@@ -136,7 +136,7 @@ static void t_the_place_line_says_when_the_place_was_changed(ctest_t *test) {
 static void t_a_live_post_asks_for_nothing(ctest_t *test) {
     static const char over[] = "the event is over. Nothing has to be done unless the text online is wrong.";
     static const char *const ways[4] = {" To correct it, approve this new text.", " To correct it, call edit, then approve.",
-                                        " To correct it, call withdraw, then edit, approve and schedule: it goes out as a new post.",
+                                        " To correct it, call edit, then approve.",
                                         " To correct it, call edit, then approve."};
     static const uint8_t states[4] = {EDITORIAL_POST_DRAFT, EDITORIAL_POST_STALE_STATE, EDITORIAL_POST_SCHEDULED_STATE,
                                       EDITORIAL_POST_WITHDRAWN_STATE};

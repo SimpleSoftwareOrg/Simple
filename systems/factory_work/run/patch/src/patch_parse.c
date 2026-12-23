@@ -343,7 +343,8 @@ static bool ends_its_side(const patch_line *line, const hunk_counts *left) {
     return left->last == ' ' && left->old_lines == 0 && left->new_lines == 0;
 }
 
-static patch_verdict mark_body(unsigned char marker, hunk_counts *left, patch_file *file) {
+static patch_verdict mark_body(const patch_line *line, hunk_counts *left, patch_file *file) {
+    unsigned char marker = line->ptr[0];
     if (marker == ' ' && left->old_lines > 0 && left->new_lines > 0) {
         left->old_lines -= 1u;
         left->new_lines -= 1u;
@@ -355,7 +356,7 @@ static patch_verdict mark_body(unsigned char marker, hunk_counts *left, patch_fi
     }
     if (consume_new(marker, left)) {
         file->added += 1u;
-        return PATCH_GOOD;
+        return patch_line_is_text(line) ? PATCH_GOOD : PATCH_BINARY;
     }
     return PATCH_MALFORMED;
 }
@@ -369,7 +370,7 @@ static patch_verdict take_body_line(patch_scan *scan, hunk_counts *left, patch_f
         return PATCH_MALFORMED;
     }
     left->last = line.ptr[0];
-    return left->last == '\\' ? PATCH_GOOD : mark_body(left->last, left, file);
+    return left->last == '\\' ? PATCH_GOOD : mark_body(&line, left, file);
 }
 
 static patch_verdict take_optional_newline(patch_scan *scan, const hunk_counts *left) {
@@ -387,9 +388,8 @@ static patch_verdict take_optional_newline(patch_scan *scan, const hunk_counts *
 
 static patch_verdict parse_body(patch_scan *scan, hunk_counts counts, patch_file *file) {
     while (counts.old_lines > 0 || counts.new_lines > 0) {
-        if (take_body_line(scan, &counts, file) != PATCH_GOOD) {
-            return PATCH_MALFORMED;
-        }
+        patch_verdict verdict = take_body_line(scan, &counts, file);
+        if (verdict != PATCH_GOOD) return verdict;
     }
     return take_optional_newline(scan, &counts);
 }

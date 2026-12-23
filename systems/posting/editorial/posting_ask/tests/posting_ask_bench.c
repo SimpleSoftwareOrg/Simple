@@ -16,6 +16,7 @@ static posting_content_state ask_bench_content_state;
 static schedule_state ask_bench_schedule_state;
 static week_batch_state ask_bench_week_state;
 static pub_follow_state ask_bench_follow_state;
+static pub_marks_state ask_bench_marks_state;
 static _Alignas(16) unsigned char ask_bench_area[POSTING_ASK_BENCH_AREA];
 static _Alignas(16) unsigned char ask_bench_journal[POSTING_ASK_BENCH_JOURNAL];
 static _Alignas(16) unsigned char ask_bench_scratch[sizeof(posting_ask_scratch) * 2u];
@@ -31,6 +32,7 @@ static const ev_selector ask_stub_content_sel[] = {
 static const ev_selector ask_stub_schedule_sel[] = {{.name = "editorial.schedule", .bytes = sizeof(schedule_state)}};
 
 static const ev_selector ask_stub_follow_sel[] = {{.name = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)}};
+static const ev_selector ask_stub_marks_sel[] = {{.name = "editorial.pub_marks", .bytes = sizeof(pub_marks_state)}};
 static const ev_selector ask_stub_week_sel[] = {{.name = "editorial.week_batch", .bytes = sizeof(week_batch_state)}};
 
 static const ev_module ask_stub_posts = {
@@ -58,6 +60,10 @@ static const ev_module ask_stub_follow = {
     .name = "editorial.pub_follow", .selectors = ask_stub_follow_sel, .selector_count = 1,
     .state_bytes = sizeof(pub_follow_state)};
 
+static const ev_module ask_stub_marks = {
+    .name = "editorial.pub_marks", .selectors = ask_stub_marks_sel, .selector_count = 1,
+    .state_bytes = sizeof(pub_marks_state)};
+
 static const ev_instance ask_bench_instances[] = {
     {.module = &posting_ask_module, .state = &ask_bench_ask_state, .state_bytes = sizeof ask_bench_ask_state},
     {.module = &ask_stub_posts, .state = &ask_bench_posts_state, .state_bytes = sizeof ask_bench_posts_state},
@@ -67,6 +73,7 @@ static const ev_instance ask_bench_instances[] = {
     {.module = &ask_stub_schedule, .state = &ask_bench_schedule_state, .state_bytes = sizeof ask_bench_schedule_state},
     {.module = &ask_stub_week, .state = &ask_bench_week_state, .state_bytes = sizeof ask_bench_week_state},
     {.module = &ask_stub_follow, .state = &ask_bench_follow_state, .state_bytes = sizeof ask_bench_follow_state},
+    {.module = &ask_stub_marks, .state = &ask_bench_marks_state, .state_bytes = sizeof ask_bench_marks_state},
 };
 
 static const ev_instance ask_bench_shared[] = {
@@ -126,6 +133,7 @@ void posting_ask_bench_reset_facts(posting_ask_bench *bench) {
     schedule_init(&ask_bench_schedule_state);
     week_batch_init(&ask_bench_week_state);
     pub_follow_init(&ask_bench_follow_state);
+    pub_marks_init(&ask_bench_marks_state);
     bench->kit.journal_used = 0;
     bench->kit.bench.next_seq = 1u;
     bench->kit.bench.outputs = 0;
@@ -373,7 +381,7 @@ static bool ask_bench_seed_content(const editorial_post_drafted *fact, const cha
     if (!posting_content_kit_event(&ask_bench_content_state, fact->event_id, fact->event_start_utc) ||
         !posting_content_kit_post(&ask_bench_content_state, fact, text) ||
         !posting_content_approval_of(&ask_bench_content_state, fact->post_id, &found)) return false;
-    if (out_hash != NULL) memcpy(out_hash, found.hash, EDITORIAL_HASH_BYTES);
+    if (out_hash != NULL) posting_book_shown_hash(&found, out_hash);
     return true;
 }
 
@@ -403,7 +411,7 @@ bool posting_ask_bench_approval_hash(uint32_t slot, uint8_t out_hash[EDITORIAL_H
     post->image_count = entry->image_count;
     memcpy(post->images, entry->images, EDITORIAL_IMAGES_BYTES);
     if (!posting_content_approval_of(&ask_bench_content_state, entry->post_id, &found)) return false;
-    memcpy(out_hash, found.hash, EDITORIAL_HASH_BYTES);
+    posting_book_shown_hash(&found, out_hash);
     return found.has_hash != 0;
 }
 
@@ -431,3 +439,4 @@ bool posting_ask_bench_records_valid(const posting_ask_bench *bench) {
 }
 week_batch_state *posting_ask_bench_week_batch(void) { return &ask_bench_week_state; }
 pub_follow_state *posting_ask_bench_follow(void) { return &ask_bench_follow_state; }
+pub_marks_state *posting_ask_bench_marks(void) { return &ask_bench_marks_state; }
