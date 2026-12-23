@@ -35,7 +35,7 @@ static void t_only_buttons_that_work_are_shown(ctest_t *test) {
     row->phase = RUN_PHASE_HARVESTING;
     CHECK(test, offers("[\"run_status\",\"run_why\",\"run_body\"]"));
     row->phase = RUN_PHASE_FAILED;
-    CHECK(test, offers("\"children\":[\"run_retry\",\"run_discard\"]") && look_kit_has("\"why\":\"Publish is off, the run failed: "));
+    CHECK(test, offers("\"children\":[\"run_stopped\",\"run_retry\",\"run_discard\"]") && look_kit_has("\"why\":\"Publish is off, the run failed: "));
     row = open_result(RUN_PHASE_READY);
     row->patch_bytes = LOOK_KIT_BYTES;
     row->patch[0] = 1;
@@ -44,6 +44,22 @@ static void t_only_buttons_that_work_are_shown(ctest_t *test) {
     CHECK(test, offers("[\"run_show\",\"run_said\",\"run_retry\",\"run_discard\"]") && look_kit_has("\"why\":\"Publish is off, publishing failed: "));
     row->phase = RUN_PHASE_DISCARDED;
     CHECK(test, offers("[\"run_show\",\"run_said\",\"run_retry\"]"));
+}
+
+static void t_retry_does_not_come_where_stop_was(ctest_t *test) {
+    run_ledger_row *row = open_run(RUN_PHASE_RUNNING);
+    CHECK(test, offers("\"children\":[\"run_stop\"]") && look_kit_has("\"path\":\"/can/stop\",\"value\":true"));
+    row->phase = RUN_PHASE_READY;
+    row->verdict = RUN_PATCH_EMPTY;
+    row->cause = RUN_AGENT_CAUSE_STOPPED;
+    CHECK(test, offers("\"children\":[\"run_stopped\",\"run_retry\",\"run_discard\"]"));
+    CHECK(test, look_kit_has("\"path\":\"/can/stop\",\"value\":false"));
+    row->has_report = 1;
+    row->said.status = RUN_SAID_UNREAD;
+    CHECK(test, offers("\"children\":[\"run_said\",\"run_retry\",\"run_discard\"]"));
+    row->said.status = 0;
+    row->phase = RUN_PHASE_DISCARDED;
+    CHECK(test, offers("\"children\":[\"run_stopped\",\"run_retry\"]"));
 }
 
 static bool form_is(uint32_t limit, uint32_t working, bool there, const char *line) {
@@ -70,4 +86,5 @@ static void t_the_form_is_there_while_a_run_may_start(ctest_t *test) {
 
 CTEST_SUITE("run_offer",
             {"only_buttons_that_work_are_shown", t_only_buttons_that_work_are_shown},
+            {"retry_does_not_come_where_stop_was", t_retry_does_not_come_where_stop_was},
             {"the_form_is_there_while_a_run_may_start", t_the_form_is_there_while_a_run_may_start})

@@ -169,6 +169,15 @@ static const run_screen_prop run_stop_props[] = {
 static const run_screen_prop run_stop_label_props[] = {
     {"text", "\"Stop\""},
 };
+static const run_screen_prop run_stopped_props[] = {
+    {"child", "\"run_stopped_label\""},
+    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Stop, this run has ended\"}}}"},
+    {"action", "{\"event\":{\"name\":\"stop\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
+    {"@checks", "[{\"condition\":{\"@path\":\"/can/stop\"},\"message\":\"This run has ended\"}]"},
+};
+static const run_screen_prop run_stopped_label_props[] = {
+    {"text", "\"Stop\""},
+};
 static const run_screen_prop run_publish_props[] = {
     {"child", "\"run_publish_label\""},
     {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
@@ -360,6 +369,8 @@ static const run_screen_part run_screen_parts[] = {
     {"run_buttons", "Row", NULL, 0, RUN_SCREEN_LIVE_BUTTONS},
     {"run_stop", "Button", run_stop_props, sizeof run_stop_props / sizeof run_stop_props[0], RUN_SCREEN_FIXED},
     {"run_stop_label", "Text", run_stop_label_props, sizeof run_stop_label_props / sizeof run_stop_label_props[0], RUN_SCREEN_FIXED},
+    {"run_stopped", "Button", run_stopped_props, sizeof run_stopped_props / sizeof run_stopped_props[0], RUN_SCREEN_FIXED},
+    {"run_stopped_label", "Text", run_stopped_label_props, sizeof run_stopped_label_props / sizeof run_stopped_label_props[0], RUN_SCREEN_FIXED},
     {"run_publish", "Button", run_publish_props, sizeof run_publish_props / sizeof run_publish_props[0], RUN_SCREEN_LIVE_PUBLISH},
     {"run_publish_label", "Text", run_publish_label_props, sizeof run_publish_label_props / sizeof run_publish_label_props[0], RUN_SCREEN_FIXED},
     {"run_discard", "Button", run_discard_props, sizeof run_discard_props / sizeof run_discard_props[0], RUN_SCREEN_FIXED},
