@@ -21,7 +21,8 @@ TOTAL_MAX = 1048576
 TEXT_MAX = 262144
 IN_FLIGHT = 256
 WATCH_SECONDS = 0.25  # how often the worker looks for password fields between questions
-PAUSE_MAX = 1  # a slow look makes the pause longer, but never so long that the watch has a gap
+PAUSE_MAX = 1  # a look of 0.1 s makes the pause longer than a quick one does, so that the watch takes little of the processor
+PERIOD = 2  # after a slow look the pause gets shorter, down to none: the look's own time and the pause together stay below UNWATCHED_SECONDS
 UNWATCHED_SECONDS = 3  # a page that stood longer without a look may have hidden its password field: no answer until it is loaded again
 PERSON = "/config/person"  # the viewer makes this file on the outside before a person sees the screen
 QUESTION_MAX = 16384
@@ -30,6 +31,8 @@ SCREEN = 1280, 800
 UNLISTED_MAX = 5
 POINT_WAITS = (0, 0.1, 0.3)  # Chrome answers with a guess from the boxes first and with what it really found when it is asked again
 MEMORY = "/run/user/1500/watched-pages"
+READY = "/run/user/1500/ready"  # is there from the first answer that showed the start page
+REASONS = "/tmp/reader.log"  # session.sh sends the standard error of this program there
 LEFT = "/run/user/1500/person-left"  # is there from a person's visit until the start page has been loaded again
 # The tree does not show the HTML attribute autocomplete, so fields for codes and new passwords are known only by what they are called.
 SECRET_WORDS = re.compile(
@@ -239,6 +242,7 @@ class Memory:
 
     def __init__(self):
         self.known = {"sign-in": set(), "unwatched": set()}
+        self.gap = "before this worker"
         self.fields = set()
         if os.path.exists(MEMORY):
             with open(MEMORY, encoding="utf-8") as file:
@@ -259,7 +263,12 @@ class Memory:
         began = time.time()
         note_person()
         person = os.path.exists(PERSON)
-        late = began - os.stat(MEMORY).st_mtime > UNWATCHED_SECONDS
+        # Until the desktop is ready it has shown nothing but its own start page. A slow start must not mark that page: nobody loads it again.
+        fresh = not os.path.exists(READY) and not os.path.exists(LEFT)
+        last = os.stat(MEMORY).st_mtime
+        late = began - last > UNWATCHED_SECONDS and not fresh
+        if late:
+            self.gap = f"{began - last:.1f} s without a look" if last else "a person was here"
         for window in bus.windows():
             if late:
                 self.add("unwatched", bus.with_role(window, bus.atspi.Role.DOCUMENT_WEB))
@@ -483,8 +492,9 @@ def page(bus, memory, names, links, point=None):
     fields = sign_in(bus, memory, nodes, shown, documents)
     if fields:
         return documents[0].address if documents else NO_PAGE, fields, False
-    if any(node.ref in memory.known["unwatched"] for node in documents):
-        raise Unsure("the page was not watched all the time")
+    # The start page is our own file and has no field. A machine that stood still for some seconds must not make it unreadable.
+    if any(node.ref in memory.known["unwatched"] and node.address != START_PAGE for node in documents):
+        raise Unsure(f"the page was not watched all the time: {memory.gap}")
     chosen = []
     for node in shown:
         role = role_of(node)
@@ -551,7 +561,7 @@ def cut(number):
 
 
 def pause_after(seconds):
-    return min(PAUSE_MAX, max(WATCH_SECONDS, 4 * seconds))
+    return min(PAUSE_MAX, max(WATCH_SECONDS, 4 * seconds), max(0, PERIOD - seconds))
 
 
 def worker():
@@ -669,15 +679,30 @@ class Line:
             data = data[os.write(self.handle, data[:4096]):]
 
 
+def last_reason(number=0):
+    """Why this question had no answer. The reasons in this file never hold anything from a page."""
+    start = f"question {number}: "
+    with open(REASONS, encoding="utf-8", errors="replace") as file:
+        rows = [row for row in file.read().split("\n") if row.startswith(start)]
+    return rows[-1][len(start):] if rows else f"nothing from Chrome in {ANSWER_SECONDS} s"
+
+
 def main():
-    asked, port = Worker(), Line(sys.argv[1])
-    while not os.path.exists("/run/user/1500/ready"):
+    asked, port, said = Worker(), Line(sys.argv[1]), time.monotonic()
+    while not os.path.exists(READY):
         if START_PAGE.encode() in asked.ask(0).split(b"\n", 1)[0]:
-            open("/run/user/1500/ready", "w").close()
+            open(READY, "w").close()
             print("desk: ready", flush=True)
+        elif time.monotonic() - said > 10:
+            said = time.monotonic()
+            print(f"desk: not ready yet: {last_reason()}", flush=True)
+    told = None
     for number, names, links, point in port.questions(asked.keep):
         silent = names is None or os.path.exists(PERSON)
         result = cut(number) if silent else asked.ask(number, names, links, point)
+        if not silent and result == cut(number) and last_reason(number) != told:
+            told = last_reason(number)
+            print(f"desk: no answer: {told}", flush=True)
         port.write(cut(number) if os.path.exists(PERSON) else result)
 
 

@@ -70,8 +70,14 @@ Outside git, in `$DESK_HOME`: `debs/` (packages), `image/` (system disk, kernel,
   `--test-host NAME SOCKET` is passed on; the name must end in `.test.example`.
 - **Start page:** `file:///config/start.html`, a file in the guest, so it needs no host. Alt+Home opens it. It has one link, `Open the job page`.
 
-**The first click after a start can get lost:** 3 of about 70 fresh guests, also 2 s after "ready". The pointer arrives, the press does nothing, and the
-second click worked each time. We do not know why. So look after each click whether it did what it should.
+**The first click and the first key on a page can get lost.** Chrome throws away every click and every key until a new page has shown its first picture, and
+tells nobody. Pointer moves pass. The page can be in the reader's answers before that. Measured: 60 presses at random moments, 25 before the first picture and 35
+after it; 22 were lost, every one of them before it. The start of the desktop is only the slowest case of it. So:
+1. **Before the first click or key on a page** wait until it stands still: the same answer of the reader again and again for at least 1 s (`settled()` in `test/desk.py`).
+2. **After every click and every text** look whether its effect shows. If not, that is an answer of its own, "not taken" (`taken()`): the run stops. Nobody presses
+   again, for perhaps the press did arrive and only its effect is late.
+
+**A slow start.** `start.sh` waits up to 180 s. Meanwhile `console.log` says every 10 s why the desktop is not ready yet, and `start.sh` repeats the last reason when it gives up.
 
 **Keys.** No key repeats in the guest: a key that is held types one letter. So a release that comes late, on a busy host, types nothing. Send one event at a time,
 20 ms apart: QEMU's queue holds 64 events and drops what does not fit, also a whole command. A drop writes `virtio_input_queue_full` to `qemu.log`. After a drop,
@@ -88,7 +94,8 @@ or when you do not know which keys are down, run `release.py RUN_FOLDER`, which 
 - **Sign-in pages.** A page with a password field in any frame gives only its password fields: name and position, no text and nothing else of the page.
   It stays so until the page is loaded anew, also after "show password", and also when a site signs in without loading a new page.
   Between questions the reader looks for password fields every 0.25 s, so it knows them although nobody asked. It keeps object numbers, no names or texts.
-  After a gap of more than 3 s in this watch the pages that were open are not read until they are loaded anew.
+  After a gap of more than 3 s in this watch the pages that were open are not read until they are loaded anew. The start page is still read: it is our own file.
+  `console.log` says why a question had no answer (`desk: no answer: ...`), once for each new reason; a reason never holds anything of a page.
 - A field for a one-time code or a new password in plain text counts as a password field when its name, id or placeholder says so (`SECRET_WORDS`).
   Chrome's tree does not show the HTML attribute `autocomplete`, so this is a guess. The rule "values only by name" does not depend on it.
 - Nothing inside a field is listed. The address ends before the first `?` or `#`.

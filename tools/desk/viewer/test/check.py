@@ -18,7 +18,7 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE + "/../../test", HERE + "/../.."]
 import release  # noqa: E402
-from desk import Input, Reader, Stop, named, start_page  # noqa: E402
+from desk import Input, Reader, Stop, named, settled, start_page  # noqa: E402
 
 VIEWER, PORT = HERE + "/../viewer.py", 18098
 HOST = f"127.0.0.1:{PORT}"
@@ -392,21 +392,16 @@ def job_page(folder, hand, reader, path):
 
 def guest(folder):
     run = folder + "/run"
+    hand, reader = Input(run), Reader(run)
+    settled(reader)
     screen = Screen(link(folder))
     screen.greet()
-    opened = lambda: any(row.get("get") == "/" for row in site_log(folder))
-    for number in ("first", "second"):  # the first tap since the guest's start is lost now and then; see README.md
-        for buttons in (1, 0):
-            screen.send(struct.pack(">BBHH", 5, buttons, 60, 89))
-        try:
-            wait_for("the page behind the link", opened)
-            break
-        except Stop:
-            pass
-    check(f"a tap opens the link: the {number} one", opened())
+    for buttons in (1, 0):
+        screen.send(struct.pack(">BBHH", 5, buttons, 60, 89))
+    wait_for("the page behind the link", lambda: any(row.get("get") == "/" for row in site_log(folder)))
+    check("a tap opens the link", True)
     screen.finish()
     handed_back(run)
-    hand, reader = Input(run), Reader(run)
     with open(folder + "/password", encoding="ascii") as file:
         password = file.read()
 
@@ -426,6 +421,7 @@ def guest(folder):
 
     job_page(folder, hand, reader, "/typing")
     reader.wait("the page for typing", lambda _, rows: named(rows, "entry", "Text"))
+    settled(reader)
     held = lambda down, *names: hand.events(*({"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": name}}} for name in names))
     held(True, "shift", "k")  # left over from somebody; the viewer has to free them, or the texts below come out wrong
     screen = Screen(second)

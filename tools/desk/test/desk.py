@@ -18,6 +18,10 @@ class Stop(Exception):
     pass
 
 
+class NotTaken(Stop):
+    """A click or a text had no effect that shows. Perhaps it was lost, perhaps it worked: nobody presses again, the run stops."""
+
+
 class Input:
     def __init__(self, folder):
         self.folder = folder
@@ -169,6 +173,28 @@ class Reader:
         raise Stop(f"did not see: {what}")
 
 
+def settled(reader, seconds=30):
+    """Before the first click or key on a page. Chrome throws away every click and key until the page's first picture and tells nobody; the page
+    can be in the reader's answers before that. So the page must stand still: the same answer again and again for at least 1 s."""
+    limit, last, since = time.monotonic() + seconds, None, 0
+    while time.monotonic() < limit:
+        page = reader.ask()
+        if page is None or page != last:
+            last, since = page, time.monotonic()
+        elif time.monotonic() - since >= 1:
+            return page
+        time.sleep(0.2)
+    raise Stop("the page does not come to rest")
+
+
+def taken(reader, what, test, seconds=15):
+    """After a click or a text: looks whether its effect shows. If not, NotTaken."""
+    try:
+        return reader.wait(what, test, seconds)
+    except Stop:
+        raise NotTaken(f"not taken: {what}; it was done once and is not done again") from None
+
+
 def reached(reader, row, point):
     """What the page says about a click there: "yes", "covered" or "not known"."""
     reader.point = point
@@ -201,7 +227,10 @@ def start_page(reader, hand, job):
         link = page and ready(*page)
         if not link:
             hand.keys("alt", "home")
-            link = reader.wait("the start page", ready)
+            reader.wait("the start page", ready)
+        link = ready(*settled(reader))
+        if not link:
+            raise Stop("the start page changed")
     finally:
         reader.links = False
     return link

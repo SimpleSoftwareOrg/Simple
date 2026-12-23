@@ -96,7 +96,8 @@ setsid systemd-run --user --scope --quiet --collect -p MemorySwapMax=0 -p Memory
   -trace enable=virtio_input_queue_full -pidfile "$run/qemu.pid" < /dev/null > "$run/qemu.log" 2>&1 &
 guest=$!
 
-for _ in {1..600}; do
+limit=$((SECONDS + 180))
+while [ $SECONDS -lt $limit ]; do
   if ! kill -0 $guest 2> /dev/null; then
     tail -5 "$run/qemu.log" >&2
     grep -a '^desk:' "$run/console.log" 2> /dev/null | tail -5 >&2 || true
@@ -110,4 +111,5 @@ for _ in {1..600}; do
   fi
   sleep 0.1
 done
-desk_fail "the guest was not ready after 60 s and was ended; see $run/console.log"
+why=$(grep -a '^desk: not ready yet' "$run/console.log" 2> /dev/null | tail -1 || true)
+desk_fail "the guest was not ready after 180 s and was ended; its last word: ${why:-none}; see $run/console.log"
