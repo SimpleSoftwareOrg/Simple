@@ -13,6 +13,7 @@ c_library(
         "//systems/posting/editorial/answer_words:answer_words",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/correct_words:correct_words",
+        "//systems/posting/editorial/edit_fact:edit_fact",
         "//systems/posting/editorial/need_words:need_words",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_fields:posting_fields",
