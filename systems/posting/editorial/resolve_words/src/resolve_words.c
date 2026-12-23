@@ -8,6 +8,8 @@ static const char *const NO_WORDS[RESOLVE_WORDS_NO_MAX + 1] = {
                                " Call show for its state.",
     [RESOLVE_WORDS_NO_LOOKING] = "Nothing changed: Simple is still looking whether this post is online. That can take half an"
                                  " hour; alerts names it when a person is needed.",
+    [RESOLVE_WORDS_NO_OPEN] = "Nothing changed: it is not known yet how this publication ends, or somebody settled it already. Wait a"
+                              " minute, then call alerts: it names this post when a person is needed.",
     [RESOLVE_WORDS_NO_ARGS] = "Refused: give pub_id, and outcome as online, send_again or not_online. message and url go only"
                               " with online.",
     [RESOLVE_WORDS_NO_NUMBER] = "Refused: message must be the number of the message on this channel, written with digits only.",
