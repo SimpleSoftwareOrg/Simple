@@ -21,11 +21,12 @@ static const char place_full[] = "accounts/100001/locations/200002/localPosts/li
 
 static gbp_parsed place_parsed;
 
-static void place_ask(gbp_parse_input *input, const char *number) {
+static void place_ask(gbp_parse_input *input, const char *number, uint8_t is_moved) {
     static gbp_parse_scratch scratch;
-    input->asked.location = core_str_from_cstr("200002");
-    input->asked.number = core_str_from_cstr(number);
+    const gbp_asked asked = {.location = core_str_from_cstr("200002"), .number = core_str_from_cstr(number), .is_moved = is_moved};
+    input->asked = &asked;
     gbp_parse_answer(input, &scratch, &place_parsed);
+    input->asked = NULL;
 }
 
 static void t_gbp_place_a_send_is_ours_only_at_our_location(ctest_t *test) {
@@ -36,7 +37,7 @@ static void t_gbp_place_a_send_is_ours_only_at_our_location(ctest_t *test) {
                                      {"", place_refused_elsewhere, OUTCALL_OUTCOME_BAD_ANSWER}};
     for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
         gbp_parse_input input = gbp_pbench_input(CHANNELS_OP_SEND, PLACE_FOUND, rows[index].body);
-        place_ask(&input, rows[index].asked);
+        place_ask(&input, rows[index].asked, 0);
         CHECK_EQ_U64(test, place_parsed.result.outcome, rows[index].outcome);
         CHECK_EQ_U64(test, place_parsed.result.exchanged, 1);
         CHECK_EQ_U64(test, gbp_pbench_done_of(&place_parsed.result).remote_id_bytes > 0u, rows[index].outcome == OUTCALL_OUTCOME_OK);
@@ -52,7 +53,7 @@ static void t_gbp_place_a_change_is_ours_only_with_the_number_asked_for(ctest_t 
                                      {"", place_other_post, OUTCALL_OUTCOME_OK}};
     for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
         gbp_parse_input input = gbp_pbench_input(CHANNELS_OP_EDIT, PLACE_FOUND, rows[index].body);
-        place_ask(&input, rows[index].asked);
+        place_ask(&input, rows[index].asked, 0);
         CHECK_EQ_U64(test, place_parsed.result.outcome, rows[index].outcome);
         CHECK_EQ_U64(test, gbp_pbench_done_of(&place_parsed.result).remote_id_bytes > 0u, rows[index].outcome == OUTCALL_OUTCOME_OK);
     }
@@ -62,8 +63,7 @@ static uint8_t place_look(ctest_t *test, const char *asked, const char *body, ui
     gbp_parse_input input = gbp_pbench_input(CHANNELS_OP_CHECK, PLACE_FOUND, body);
     input.by_name = 1u;
     input.is_live = 1u;
-    input.asked.is_moved = is_moved;
-    place_ask(&input, asked);
+    place_ask(&input, asked, is_moved);
     CHECK_EQ_U64(test, place_parsed.result.outcome, OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, gbp_pbench_done_of(&place_parsed.result).flags, CHANNELS_DONE_FLAG_EXCHANGED);
     return gbp_pbench_done_of(&place_parsed.result).check_verdict;
@@ -83,7 +83,7 @@ static void t_gbp_place_a_call_sent_aside_is_unclear(ctest_t *test) {
     static const uint16_t operations[] = {CHANNELS_OP_SEND, CHANNELS_OP_EDIT, CHANNELS_OP_DELETE, CHANNELS_OP_CHECK};
     for (size_t index = 0; index < sizeof operations / sizeof operations[0]; index++) {
         gbp_parse_input input = gbp_pbench_input(operations[index], PLACE_ASIDE, place_ours);
-        place_ask(&input, "live99");
+        place_ask(&input, "live99", 0);
         CHECK_EQ_U64(test, place_parsed.result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
         CHECK_EQ_U64(test, gbp_pbench_done_of(&place_parsed.result).check_verdict, PLACE_NOT_READ);
         CHECK_EQ_U64(test, gbp_pbench_done_of(&place_parsed.result).remote_id_bytes, 0);

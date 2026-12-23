@@ -13,17 +13,19 @@ static bool asks_for_one_post(const gbp_parse_input *input) {
 }
 
 static bool names_what_was_asked(const gbp_parse_input *input, core_str_t name) {
-    if (!same_when_asked(input->asked.location, gbp_post_location(name))) return false;
-    return !asks_for_one_post(input) || same_when_asked(short_of(input->asked.number), gbp_short_post_id(name));
+    if (!same_when_asked(input->asked->location, gbp_post_location(name))) return false;
+    return !asks_for_one_post(input) || same_when_asked(short_of(input->asked->number), gbp_short_post_id(name));
 }
 
 void gbp_place_check(const gbp_parse_input *input, gbp_parsed *parsed) {
     core_str_t name = {parsed->remote_name, parsed->remote_name_bytes};
-    bool is_other = name.len > 0 && !names_what_was_asked(input, name);
+    bool is_other;
+    if (input->asked == NULL) return;
+    is_other = name.len > 0 && !names_what_was_asked(input, name);
     if (input->operation != CHANNELS_OP_CHECK) {
         if (is_other) gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
         return;
     }
     if (parsed->result.outcome != OUTCALL_OUTCOME_OK) return;
-    if (is_other || input->asked.is_moved != 0) gbp_verdict_named(input, CHANNELS_CHECK_UNSURE, parsed);
+    if (is_other || input->asked->is_moved != 0) gbp_verdict_named(input, CHANNELS_CHECK_UNSURE, parsed);
 }
