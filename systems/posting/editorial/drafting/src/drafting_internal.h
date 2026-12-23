@@ -30,6 +30,7 @@ typedef struct drafting_emit_ctx {
     posting_route_change change;
     bool by_setting;
     bool in_tick;
+    bool only_pictures;
 } drafting_emit_ctx;
 
 bool drafting_needs_stale(uint8_t state);

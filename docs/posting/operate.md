@@ -271,8 +271,8 @@ Post text and event text are always treated as data and never parsed as commands
 | `edit` (`posting_edit`) | editor (`2`) | `post_id`, `text` or `text_blob: {hash, bytes}`, `images?` (0..4) | Creates next revision from inline text or a blob |
 | `approve` (`posting_approve`) | approver | `post_id`, `content_hash` (64 hex) | Approves the exact hash `show` prints; checks the event, cuts and rules |
 | `approve_period` (`posting_approve_period`) | approver | `from_utc`, `to_utc`, `items` (<= 64) | Approves listed pairs; refuses blind approval |
-| `reject` (`posting_reject`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Rejects draft with reason `1..4` |
-| `withdraw` (`posting_withdraw`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Withdraws non-rejected/non-withdrawn post (`1..4`) |
+| `reject` (`posting_reject`) | editor (`2`) | `post_id`, `reason_code?` (`1..4`), `note?` (<= 512 B) | Rejects draft with reason `1..4` |
+| `withdraw` (`posting_withdraw`) | editor (`2`) | `post_id`, `reason_code?` (`1..4`), `note?` (<= 512 B) | Withdraws non-rejected/non-withdrawn post (`1..4`) |
 | `resolve` (`posting_resolve`) | approver | `pub_id` (32 hex), `outcome?` (`online`, `send_again`, `not_online`), `message?`, `url?` | Settles a post whose answer from the channel was lost (see "When the channel's answer was lost"), or a refused correction made by hand |
 | `schedule` (`posting_schedule`) | editor (`2`) | `post_id`, `at?` or `due_utc?` | Plans an approved post or moves a planned one (see "When a post goes out") |
 | `where` (`posting_where`) | reader (`1+`) | `event_id` (32 hex) | Lists channels, post states, pub states, and live links for one event |
@@ -346,7 +346,7 @@ One case goes out without a text, by the owner's choice: a channel that sends th
 fields (Google event posts) whose route's form has an empty `parts` list. `show` says so. `route_form` takes an empty list only
 for such a channel.
 
-`reject` reasons: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` reasons: `1` person, `2` removed, `3` cancelled, `4` superseded.
+`reject` `reason_code`: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` `reason_code`: `1` person, `2` removed, `3` cancelled, `4` superseded.
 After `withdraw` of a live Telegram post, `show` still says `state=live` on its publication line: look at the channel.
 No `unschedule` action exists. Use `withdraw` to stop a scheduled post or `schedule` to move its time.
 `waiting`, `where` and `alerts` rows of a post end with its channel, event date and event title.
@@ -542,8 +542,8 @@ Facebook and Instagram a format the service does not document, such as `.webp`, 
 | `this channel takes only pictures ...` | The channel cannot take this picture: `show` names the step |
 | `state=stale` | `show` says what changed; call `edit`, then approve the new revision |
 | `action=schedule` | The post is approved and has no time, or it missed its time: call `schedule` |
-| `the channel has rejected it and does not say whether an older version is online` | Open the channel and look whether the post is still online. Then `withdraw`, `edit`, `approve` and `schedule` |
-| the post is gone from its channel | Open the channel and look first. Only if the post is really gone: `withdraw`, `edit`, `approve` and `schedule` |
+| `the channel has rejected it and does not say whether an older version is online` | Open the channel and look whether the post is still online. Then `withdraw`, `edit`, `approve` and `schedule`. After the start of the event only `withdraw` |
+| the post is gone from its channel | Open the channel and look first. Only if the post is really gone: `withdraw`, `edit`, `approve` and `schedule`. After the start of the event only `withdraw`: it is not sent a second time |
 | `action=manual_posted` | A post that a person puts up by hand: `manual_pack` shows it, then `manual_posted`, or `manual_skip` if it will not be posted. After the event the pack stays until one of the two is called |
 
 An approved or planned post cannot be edited. Call `withdraw` first, then `edit`, `approve` and `schedule`.
@@ -603,7 +603,8 @@ destination, or the publish switch off and on, needs no new approval. Setting th
   only for that. Saving the event again without a change does not bring it back.
 
 **A live post and its picture.** `show` says `online: ...`: what is online stays as it is, and nothing has to be done unless the text
-online is wrong. Then call `edit` and `approve`. Telegram, Google and Facebook change the text of a live post, not its picture:
+online is wrong. Then call `edit` and `approve`. Telegram, Google and Facebook change the text of a live post, not its picture, so a new picture in the
+calendar alone gives no alert and no draft, and a new text for a live post never waits for a picture:
 `edit` with `images` is refused, and `show` says that the pictures named are not sent. To replace the picture, withdraw the post and
 send it as a new one. On a channel that can edit but not delete, a withdrawn post stays online; its next approval changes it,
 and `schedule` says so.

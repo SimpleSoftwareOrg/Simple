@@ -4,6 +4,7 @@
 #include "systems/posting/editorial/live_words/live_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/message_number/message_number.h"
+#include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
@@ -297,11 +298,21 @@ static bool put_own_action(posting_view_buf *buf, const posting_view_facts *fact
     return true;
 }
 
+static bool put_begun_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    const bool is_gone = record->kind == POSTING_ALERT_POST_GONE;
+    lost_words_step step = {.action = "show"};
+    if (!is_gone && record->kind != POSTING_ALERT_REJECTED_AFTER) return false;
+    if (posting_rows_ahead(facts, posts_find(facts->posts, record->post_id))) return false;
+    step.todo = need_words_do(need_words_after_live(is_gone, true));
+    lost_put_step(buf, &step, record->post_id);
+    return true;
+}
+
 void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     bool failed = record->kind == POSTING_ALERT_POST_FAILED;
     lost_words_step step;
-    if (put_own_action(buf, facts, record) || put_picture_step(buf, facts, record)) return;
+    if (put_own_action(buf, facts, record) || put_picture_step(buf, facts, record) || put_begun_step(buf, facts, record)) return;
     if ((record->kind != POSTING_ALERT_APPROVAL_LOST && !failed) || entry == NULL) {
         posting_alerts_put_action(buf, record);
         return;

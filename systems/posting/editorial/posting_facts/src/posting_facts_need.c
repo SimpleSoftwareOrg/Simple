@@ -19,16 +19,23 @@ static bool lacks_text(const posting_view_facts *facts, const posts_entry *entry
     return !posting_utf8_says_something(text.ptr, text.len) && !posting_content_goes_bare(facts->content, entry->post_id);
 }
 
+static bool changes_a_live_post(const posting_view_facts *facts, const posts_entry *entry) {
+    posting_content_approval found;
+    return posting_content_approval_of(facts->content, entry->post_id, &found) && found.edits_live != 0;
+}
+
 static need_words_post look_at(const posting_view_facts *facts, const posts_entry *entry) {
     posting_content_channel channel;
     posting_picture_form_text refused;
-    need_words_post post = {.state = entry->state, .pictures = entry->image_count, .message = message_of(facts, entry)};
+    need_words_post post = {.state = entry->state, .pictures = entry->image_count, .message = message_of(facts, entry),
+                            .has_begun = posting_rows_ahead(facts, entry) ? 0u : 1u};
+    if (entry->state == EDITORIAL_POST_DRAFT) post.no_text = lacks_text(facts, entry) ? 1u : 0u;
+    if (changes_a_live_post(facts, entry)) return post;
     if (posting_content_channel_of(facts->content, entry->channel, &channel) && channel.has_desc != 0) {
         post.pictures_least = channel.desc.image_min;
     }
     if (post.pictures < post.pictures_least && posting_lines_event(facts->content, entry->event_id) == NULL) post.no_event = 1u;
     if (entry->state != EDITORIAL_POST_DRAFT) return post;
-    post.no_text = lacks_text(facts, entry) ? 1u : 0u;
     refused = posting_picture_form_words(approval_words_picture_form(facts->content, entry->post_id));
     post.picture_refused = refused.start;
     post.picture_format = refused.rest;
@@ -68,7 +75,7 @@ void posting_view_put_need(posting_view_buf *buf, const posting_view_facts *fact
                            const posting_view_labels *labels) {
     need_words_post post;
     uint8_t need = need_of(facts, entry, &post);
-    if (!need_words_lacks_part(need) && need != NEED_WORDS_GONE && need != NEED_WORDS_REJECTED) return;
+    if (!need_words_lacks_part(need) && !need_words_is_after_live(need)) return;
     if (labels->is_show && need == NEED_WORDS_PICTURE_REFUSED) return;
     posting_view_buf_cstr(buf, labels->why);
     need_words_put_why(buf, &post);
