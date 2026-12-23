@@ -99,6 +99,15 @@ static void name_drafts_step(const posting_view_facts *facts, posting_group *gro
     group->others_label = " others_to_edit=";
 }
 
+static void name_missing(const posting_view_facts *facts, posting_group *group, posting_group_line *line) {
+    const posts_entry *held = group->count == 0 ? NULL : posts_find(facts->posts, group->subject);
+    posting_facts_missing missing;
+    if (held == NULL) return;
+    missing = posting_facts_missing_beside(facts, held);
+    line->action = missing.step.action;
+    memcpy(group->subject, missing.post_id, EDITORIAL_ID_BYTES);
+}
+
 static void append_wait_group(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_view_group *wanted) {
     posting_group group = {0};
     posting_group_line line = wanted->line;
@@ -106,6 +115,7 @@ static void append_wait_group(posting_view_buf *buf, const posting_view_ctx *ctx
     scan_pubs(&ctx->facts, wanted->kind, &group);
     if (line.action == NULL) line.action = posting_alerts_action(POSTING_ALERT_PUB_WAIT, group.reason, false).name;
     if (wanted->kind == POSTING_VIEW_GROUP_DRAFTS) name_drafts_step(&ctx->facts, &group, &line);
+    if (wanted->kind == POSTING_VIEW_GROUP_HELD) name_missing(&ctx->facts, &group, &line);
     put_group(buf, ctx, &group, line);
 }
 
