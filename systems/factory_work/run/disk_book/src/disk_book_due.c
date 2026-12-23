@@ -45,7 +45,7 @@ static bool disk_book_row_due(const disk_book *book, uint32_t row_idx, int64_t n
     return true;
 }
 
-static uint32_t disk_book_limit_s(uint32_t took_ms) {
+uint32_t disk_book_limit_s(uint32_t took_ms) {
     uint32_t min_ms = DISK_BOOK_LIMIT_MIN_S * DISK_BOOK_MS_PER_S;
     uint32_t max_ms = DISK_BOOK_LIMIT_MAX_S * DISK_BOOK_MS_PER_S;
     if (took_ms < min_ms / 2u) {

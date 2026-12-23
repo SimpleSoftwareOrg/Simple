@@ -102,6 +102,7 @@ bool disk_book_left_s(const disk_book_root *root, uint64_t free_bytes, int64_t n
 uint8_t disk_book_level(const disk_book_root *root, uint64_t free_bytes, uint8_t state, int64_t now_us);
 
 uint32_t disk_book_due(const disk_book *book, int64_t now_us, disk_book_due_item *out, uint32_t cap);
+uint32_t disk_book_limit_s(uint32_t took_ms);
 uint64_t disk_book_growth(const disk_book_row *row);
 
 #endif
