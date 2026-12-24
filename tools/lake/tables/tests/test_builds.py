@@ -109,7 +109,8 @@ class RealBuild(Case):
         return subprocess.run([BUCK2, *words], cwd=self.project, capture_output=True, text=True, timeout=60, check=False)
 
     def test_the_tables_say_what_the_summary_says(self):
-        self.assertEqual(self.buck2("build", "//app:one", "//app:two").returncode, 0)
+        done = self.buck2("build", "//app:one", "//app:two")
+        self.assertEqual(done.returncode, 0, done.stderr)
         self.assertNotEqual(self.buck2("build", "//app:two", "//app:bad").returncode, 0)
         write = lake_files.write_parquet
 
@@ -123,8 +124,8 @@ class RealBuild(Case):
             if len(self.raw()) == 2:
                 break
             lake.time.sleep(0.1)
+        self.assertEqual(len(self.raw()), 2, self.out + self.err)
         self.do_import(now=lake.time.time_ns() // 1000000)
-        self.assertEqual(len(self.raw()), 2)
         builds = self.ask("SELECT build, command, success, actions, failed_actions, printf('%.1fs', duration_us / 1000000) FROM builds "
                           "ORDER BY time")
         self.assertEqual([build[1:5] for build in builds], [("build", "True", "2", "0"), ("build", "False", "1", "1")])
