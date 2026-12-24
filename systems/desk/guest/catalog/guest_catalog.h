@@ -62,7 +62,7 @@ enum {
 };
 
 enum {
-    GUEST_ENTRIES = 55,
+    GUEST_ENTRIES = 56,
     GUEST_TEXT_MAX = 2048,
     GUEST_BTN_LEFT = 1,
     GUEST_BTN_MIDDLE = 2,

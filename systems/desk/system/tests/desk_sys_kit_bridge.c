@@ -197,6 +197,9 @@ static void desk_kit_observe_work_req(desk_sys_kit *kit, const ev_head *head, co
         (void)desk_sys_kit_enqueue(kit, GUEST_SCREEN_WANTED, payload, head->len);
     } else if (head->kind == WORK_RUN_STARTED) {
         desk_kit_bridge_run_started(kit, payload);
+    } else if (head->kind == WORK_RUN_ENDED || head->kind == WORK_PAGE_RELEASE_WANTED) {
+        guest_input_end_wanted end = {{0}};
+        (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_END_WANTED, &end, sizeof end);
     }
 }
 

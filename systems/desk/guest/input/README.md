@@ -39,6 +39,11 @@ Holds no writable static data, performs no I/O, and reads no clock or random sou
   A second intent while active emits `guest.input_refused` (`GUEST_REFUSE_BUSY`).
   `guest.input_failed` matching the in-flight `request_id` emits `guest.input_refused` (`GUEST_REFUSE_DRIVER`)
   and clears the intent.
+- **Ends:** `guest.input_end_wanted` (the host sends it when a run ends or a page run wants everything released),
+  `guest.console_locked`, `guest.console_unlocked`, `guest.monitor_down` and the start of the application end the
+  intent that is under way. Nothing is emitted: whoever ended it says why. An answer to a part of an ended intent is
+  ignored, and the next intent is accepted. The host lets go of keys and buttons and sends no part that was still
+  waiting.
 
 ## Failure reasons
 
@@ -55,4 +60,5 @@ Holds no writable static data, performs no I/O, and reads no clock or random sou
 - `tests/input_audit_blob_test.c`: blob type validation boundaries and refusal details.
 - `tests/input_audit_caps_test.c`: actions, runs, submits and sites caps at the value and one past.
 - `tests/input_audit_driver_test.c`: driver failure mid-sequence, cleared pending state, and stale acknowledgements.
+- `tests/input_ends_test.c`: every cause of an end in the middle of every intent, and late answers.
 - `tests/input_fuzz.c`: fuzz target covering intents, controls, type length mismatches, and blob type requests.

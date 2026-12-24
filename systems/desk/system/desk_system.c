@@ -269,6 +269,7 @@ static const ev_kind_ref desk_inputs[DESK_INPUT_COUNT] = {
     {WORK_SITE_LOOKING_SET, &work_site_looking_set_entry},
     {WORK_PAGE_RELEASED, &work_page_released_entry},
     {WORK_PAGE_LINK_WRITTEN, &work_page_link_written_entry},
+    {GUEST_INPUT_END_WANTED, &guest_input_end_wanted_entry},
 };
 
 static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {

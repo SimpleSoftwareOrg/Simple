@@ -6,7 +6,7 @@ It accepts only narrow posting intents and never runs code or agents inside the 
 
 ## Subsystems
 
-- `guest` (scope 1, slot 1, `systems/desk/guest/catalog`, 55 entries):
+- `guest` (scope 1, slot 1, `systems/desk/guest/catalog`, 56 entries):
   - `input` — one-step pointer moves, UTF-8 typing at one pace, blob keys without text in events, refused chords, caps, `guest.input_done`.
   - `screen` — display size, frame capture lifecycle, 64-frame history ring, accepted `guest.driver_screen_wanted`.
   - `console_lock` — fail-closed lockout, probe silence timeout, rest countdown, landmark check gate, `clock.tick`/`wake`.
@@ -62,6 +62,8 @@ outlets and inputs, bridged by the host (or `desk_sys_kit` in tests).
 | `work.run`, `work.verify` | `work.guest_key_wanted` | `guest.input` (`guest.input_key_wanted`) | outlet -> bridge -> input |
 | `work.run`, `work.verify`, `work.landmark_check` | `work.guest_screen_wanted` | `guest.screen` (`guest.screen_wanted`) | outlet -> bridge -> input |
 | `work.run` | `work.run_started` | `guest.input`, `guest.screen` (`guest.input_run_started`) | outlet -> bridge -> input |
+| `work.run`, `work.page_run` | `work.run_ended`, `work.page_release_wanted` | `guest.input` (`guest.input_end_wanted`) | outlet -> bridge -> input |
+| `guest.console_lock` | `guest.console_locked`, `guest.console_unlocked` | `guest.input` (ends what is under way) | internal to `guest` |
 | `guest.input` | `guest.input_pointer_move`, `button`, `key` | `guest.guest_gate` | internal to `guest` |
 | `guest.input` | `guest.input_done` | `work.run` (`work.guest_input_done`) | outlet -> bridge -> input |
 | `guest.guest_gate` | `guest.input_failed` | `guest.input` | internal to `guest` |

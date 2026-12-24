@@ -14,7 +14,8 @@ enum {
     GUEST_MONITOR_DOWN = GUEST_LIFE_SCOPE * EV_SCOPE_KINDS + 35,
     GUEST_VM_EVENT = GUEST_LIFE_SCOPE * EV_SCOPE_KINDS + 36,
     GUEST_CLOCK_TICK = GUEST_LIFE_SCOPE * EV_SCOPE_KINDS + 37,
-    GUEST_CLOCK_WAKE = GUEST_LIFE_SCOPE * EV_SCOPE_KINDS + 38
+    GUEST_CLOCK_WAKE = GUEST_LIFE_SCOPE * EV_SCOPE_KINDS + 38,
+    GUEST_INPUT_END_WANTED = GUEST_LIFE_SCOPE * EV_SCOPE_KINDS + 55
 };
 
 enum {
@@ -25,7 +26,8 @@ enum {
     GUEST_INPUT_DONE_BYTES = 8,
     GUEST_MONITOR_UP_BYTES = 8,
     GUEST_MONITOR_DOWN_BYTES = 16,
-    GUEST_VM_EVENT_BYTES = 16
+    GUEST_VM_EVENT_BYTES = 16,
+    GUEST_INPUT_END_WANTED_BYTES = 8
 };
 
 typedef struct guest_input_done {
@@ -48,10 +50,15 @@ typedef struct guest_vm_event {
     uint8_t reserved[7];
 } guest_vm_event;
 
+typedef struct guest_input_end_wanted {
+    uint8_t reserved[8];
+} guest_input_end_wanted;
+
 extern const ev_entry guest_input_done_entry;
 extern const ev_entry guest_driver_screen_wanted_entry;
 extern const ev_entry guest_monitor_up_entry;
 extern const ev_entry guest_monitor_down_entry;
 extern const ev_entry guest_vm_event_entry;
+extern const ev_entry guest_input_end_wanted_entry;
 
 #endif

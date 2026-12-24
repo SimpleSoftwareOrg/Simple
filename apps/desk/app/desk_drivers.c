@@ -212,13 +212,11 @@ static void desk_app_dispatch_mon_payload(desk_app *app, const desk_app_mon_req 
 }
 
 static void desk_app_dispatch_button(desk_app *app, const desk_app_mon_req *req) {
-    uint8_t pressed = 0u;
-    guestmon_button btn;
-    desk_app_mon_msg msg;
-    if (req->key_or_pad != 0u) pressed = 1u;
-    btn = (guestmon_button){.request_num = app->next_mon_req_num,
-                            .button = req->button_or_pressed, .pressed = pressed};
-    msg = (desk_app_mon_msg){.driver_kind = GUEST_GUESTMON_BUTTON, .len = sizeof btn, .payload = &btn};
+    uint8_t pressed = req->key_or_pad != 0u ? 1u : 0u;
+    guestmon_button btn = {.request_num = app->next_mon_req_num, .button = req->button_or_pressed, .pressed = pressed};
+    desk_app_mon_msg msg = {.driver_kind = GUEST_GUESTMON_BUTTON, .len = sizeof btn, .payload = &btn};
+    if (pressed != 0u) app->opening.button_down = req->button_or_pressed;
+    app->mon_active_button = pressed;
     desk_app_dispatch_mon_payload(app, req, &msg);
 }
 
@@ -304,8 +302,9 @@ static void desk_app_send_release(desk_app *app, uint16_t code) {
 }
 
 static void desk_app_send_button_up(desk_app *app) {
-    guestmon_button button = {.request_num = app->next_mon_req_num, .button = DESK_APP_BUTTON_LEFT, .pressed = 0u};
+    guestmon_button button = {.request_num = app->next_mon_req_num, .button = app->opening.button_down, .pressed = 0u};
     desk_app_mon_req req = {.kind = DESK_MON_BUTTON};
+    app->mon_active_button = 0u;
     desk_app_mon_msg msg = {.driver_kind = GUEST_GUESTMON_BUTTON, .len = sizeof button, .payload = &button};
     app->mon_release_active = 1u;
     desk_app_dispatch_mon_payload(app, &req, &msg);
@@ -349,27 +348,54 @@ static bool desk_app_close_number(desk_app *app) {
     return true;
 }
 
-static void desk_app_drop_input(desk_app *app) {
-    while (app->mon_count > 0u && app->mon_q[app->mon_head].kind != DESK_MON_SHOT) {
-        (void)desk_app_take_mon(app);
-        app->counts.monitor_cancelled++;
+static const input_state *desk_app_input_state(const desk_app *app) {
+    uint32_t bytes = 0u;
+    const input_state *input = desk_app_selector_state(app, app->sel_input, &bytes);
+    return bytes == sizeof *input ? input : NULL;
+}
+
+static bool desk_app_input_settled(const desk_app *app) {
+    return app->bridge_count == 0u && app->host_count == 0u && !evhost_has_input(&app->host);
+}
+
+static bool desk_app_part_is_live(const desk_app_mon_req *part, const input_state *input) {
+    return part->kind == DESK_MON_SHOT || (input->active_kind != INPUT_ACTIVE_IDLE && input->last_request_id == part->request_id);
+}
+
+static void desk_app_drop_ended_parts(desk_app *app, const input_state *input) {
+    for (uint32_t left = app->mon_count; left > 0u; left--) {
+        desk_app_mon_req part = desk_app_take_mon(app);
+        if (desk_app_part_is_live(&part, input)) {
+            (void)desk_app_enqueue_mon(app, &part);
+        } else {
+            app->mon_word.state = DESK_WORD_NONE;
+            app->counts.monitor_cancelled++;
+        }
     }
 }
 
+static bool desk_app_part_waits(desk_app *app) {
+    const input_state *input = desk_app_input_state(app);
+    if (app->input_end_pending == 0u) return false;
+    if (input == NULL || !desk_app_input_settled(app)) return true;
+    app->input_end_pending = 0u;
+    desk_app_drop_ended_parts(app, input);
+    return false;
+}
+
 static bool desk_app_input_rests(desk_app *app) {
-    uint32_t bytes = 0u;
-    const input_state *input = desk_app_selector_state(app, app->sel_input, &bytes);
+    static const guest_input_end_wanted end = {{0}};
+    const input_state *input = desk_app_input_state(app);
     bool under_way = app->mon_active_kind != DESK_MON_NONE && app->mon_release_active == 0u;
-    if (under_way || app->host_count != 0u || evhost_has_input(&app->host) || input == NULL || bytes != sizeof *input) return false;
+    if (under_way || app->input_end_pending != 0u || !desk_app_input_settled(app) || input == NULL) return false;
     if (input->active_kind == INPUT_ACTIVE_IDLE) return true;
-    desk_app_send_fail_input(app, input->last_request_id, DESK_APP_ERR_STOPPED);
+    (void)desk_app_enqueue_host(app, GUEST_INPUT_END_WANTED, &end, sizeof end);
     return false;
 }
 
 static void desk_app_step_opening(desk_app *app) {
     work_page_released released;
     work_page_link_written written;
-    if (app->opening.release_wanted != 0u) desk_app_drop_input(app);
     if (desk_opening_released(&app->opening, &app->mon_keys_down, &released) && desk_app_input_rests(app) &&
         desk_app_enqueue_host(app, WORK_PAGE_RELEASED, &released, sizeof released)) {
         app->opening.release_wanted = 0u;
@@ -389,7 +415,7 @@ void desk_app_step_drivers(desk_app *app, uint32_t away_ms, bool low_space) {
         desk_app_queue_cancel_monitor(app);
         app->mon_number.person = 1u;
     } else if (!guestmon_in_flight(&app->guestmon_drv) && !desk_app_dispatch_release(app) &&
-               !desk_app_close_number(app) &&
+               !desk_app_close_number(app) && !desk_app_part_waits(app) &&
                !desk_app_refuse_elsewhere(app) &&
                !desk_app_word_holds(app) && app->mon_count > 0u) {
         desk_app_mon_req req = desk_app_take_mon(app);

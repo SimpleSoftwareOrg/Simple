@@ -95,7 +95,7 @@ static void input_audit_fuzz_type_intent(const uint8_t *rec, size_t avail, uint1
 }
 
 static void fuzz_build_intent(const uint8_t *rec, size_t avail, uint16_t *kind, uint32_t *len) {
-    uint8_t choice = rec[0] % 11u;
+    uint8_t choice = rec[0] % 12u;
     if (choice == 4) {
         input_audit_fuzz_blob_intent(rec, avail, kind, len);
         return;
@@ -130,7 +130,7 @@ static void fuzz_copy_ev(const void *src, uint32_t bytes, uint16_t ev_kind, uint
 }
 
 static void fuzz_build_control(const uint8_t *rec, size_t avail, uint16_t *kind, uint32_t *len) {
-    uint8_t choice = (uint8_t)((rec[0] % 11u) - 5u);
+    uint8_t choice = (uint8_t)((rec[0] % 12u) - 5u);
     uint32_t out_pair[2] = {0, 0};
     if (choice == 0) {
         guest_input_sent event = {fuzz_u64(rec, avail, 1)};
@@ -157,7 +157,12 @@ static void fuzz_build_control(const uint8_t *rec, size_t avail, uint16_t *kind,
 
 static void fuzz_build_event(const uint8_t *rec, size_t avail, uint16_t *kind, uint32_t *len) {
     memset(fuzz_payload, 0, sizeof fuzz_payload);
-    if (rec[0] % 11u < 5u) fuzz_build_intent(rec, avail, kind, len);
+    if (rec[0] % 12u == 11u) {
+        *kind = GUEST_INPUT_END_WANTED;
+        *len = sizeof(guest_input_end_wanted);
+        return;
+    }
+    if (rec[0] % 12u < 5u) fuzz_build_intent(rec, avail, kind, len);
     else fuzz_build_control(rec, avail, kind, len);
 }
 
@@ -198,6 +203,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         fuzz_build_event(data + offset, 16, &kind, &len);
         result = bench_step_raw(kind, fuzz_payload, len);
         fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
+        fuzz_require(kind != GUEST_INPUT_END_WANTED || bench_state()->active_kind == INPUT_ACTIVE_IDLE);
         fuzz_check_key_refusal(kind, result);
         fuzz_check_move_no_btn(active_before, kind);
         offset += 16;

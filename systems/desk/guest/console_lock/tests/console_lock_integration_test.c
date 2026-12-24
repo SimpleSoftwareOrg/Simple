@@ -166,8 +166,9 @@ static void t_input_module_lock_subscription_audit(ctest_t *test) {
     CHECK(test, module_folds_kind(&screen_module, GUEST_CONSOLE_LOCKED));
     CHECK(test, module_folds_kind(&screen_module, GUEST_CONSOLE_UNLOCKED));
     CHECK(test, !module_handles_kind(&input_module, GUEST_CONSOLE_LOCKED));
-    CHECK(test, !module_folds_kind(&input_module, GUEST_CONSOLE_LOCKED));
-    CHECK(test, !module_folds_kind(&input_module, GUEST_CONSOLE_UNLOCKED));
+    CHECK(test, !module_handles_kind(&input_module, GUEST_CONSOLE_UNLOCKED));
+    CHECK(test, module_folds_kind(&input_module, GUEST_CONSOLE_LOCKED));
+    CHECK(test, module_folds_kind(&input_module, GUEST_CONSOLE_UNLOCKED));
 }
 
 CTEST_SUITE("console_lock_integration",

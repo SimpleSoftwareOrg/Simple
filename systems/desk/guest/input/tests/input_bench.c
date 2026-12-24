@@ -40,6 +40,10 @@ static const ev_kind_ref bench_inputs[] = {
     {GUEST_INPUT_SEED_SET, &guest_input_seed_set_entry},
     {GUEST_INPUT_FRAME_SET, &guest_input_frame_set_entry},
     {GUEST_INPUT_RUN_STARTED, &guest_input_run_started_entry},
+    {GUEST_INPUT_END_WANTED, &guest_input_end_wanted_entry},
+    {GUEST_CONSOLE_LOCKED, &guest_console_locked_entry},
+    {GUEST_CONSOLE_UNLOCKED, &guest_console_unlocked_entry},
+    {GUEST_MONITOR_DOWN, &guest_monitor_down_entry},
 };
 
 bool bench_open(void) {
