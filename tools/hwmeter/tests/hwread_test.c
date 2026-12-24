@@ -72,6 +72,15 @@ static void hwread_test_container(ctest_t *test) {
     CHECK_EQ_I64(test, value[HWREAD_MEM_USE], 843776);
 }
 
+static void hwread_test_once(ctest_t *test) {
+    hwtree_container();
+    hwread_test_shot(test, "/");
+    CHECK_EQ_U64(test, hwtree_reads("/sys/fs/cgroup/memory.stat"), 1);
+    CHECK_EQ_U64(test, hwtree_reads("/sys/fs/cgroup/cpu.max"), 1);
+    CHECK_EQ_I64(test, test_shot.given[0].value[HWREAD_CPU_US], 7000000);
+    CHECK_EQ_I64(test, test_shot.given[0].value[HWREAD_MEM_USE], 843776);
+}
+
 static void hwread_test_no_swap(ctest_t *test) {
     hwtree_container();
     hwread_test_shot(test, "/");
@@ -208,6 +217,7 @@ CTEST_SUITE(
     {"hardware", hwread_test_hardware},
     {"given_group", hwread_test_given_group},
     {"container", hwread_test_container},
+    {"shared_group_read_once", hwread_test_once},
     {"no_swap", hwread_test_no_swap},
     {"whole_from_highest_group", hwread_test_whole_from_highest_group},
     {"limit_absent", hwread_test_limit_absent},

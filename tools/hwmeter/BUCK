@@ -171,3 +171,57 @@ c_fuzz(
     srcs = ["tests/hwturn_fuzz.c"],
     deps = [":hwturn"],
 )
+
+c_library(
+    name = "hwjudge",
+    srcs = [
+        "src/hwjudge.c",
+        "src/hwtruth.c",
+    ],
+    headers = ["hwjudge.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/hwline:hwline",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hwburn",
+    srcs = ["src/hwburn.c"],
+    headers = ["hwburn.h"],
+    exported_deps = [
+        ":hwjudge",
+        ":hwprint",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "hwcheck",
+    srcs = ["src/hwcheck_main.c"],
+    deps = [
+        ":hwburn",
+        ":hwsys",
+        "//lib/base/core:core",
+        "//lib/io/posix_clock:posix_clock",
+    ],
+)
+
+c_test(
+    name = "judge_test",
+    srcs = ["tests/judge_test.c"],
+    deps = [":hwjudge"],
+)
+
+c_test(
+    name = "hwburn_test",
+    srcs = ["tests/hwburn_test.c"],
+    deps = [":hwburn"],
+)
+
+c_fuzz(
+    name = "judge_fuzz",
+    srcs = ["tests/judge_fuzz.c"],
+    deps = [":hwjudge"],
+)
