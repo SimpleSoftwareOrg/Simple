@@ -1,0 +1,101 @@
+#include <string.h>
+
+#include "lib/mod/consentbook/tests/consentbook_bench.h"
+
+enum { AREA_BYTES = 65536, JOURNAL_BYTES = 262144, STEP_BYTES = 32768, CHECKED_DAY = 20800, REFERENCE = 0x33, PERSONS = 100 };
+
+const int64_t consentbook_bench_t0 = 1798106400000000;
+const consentbook_person consentbook_bench_waiter = {.number = 7, .person_class = CONSENTBOOK_STAFF};
+const consentbook_person consentbook_bench_visitor = {.number = 8, .person_class = CONSENTBOOK_GUEST};
+
+static _Alignas(8) unsigned char bench_area[AREA_BYTES];
+static _Alignas(8) unsigned char bench_journal[JOURNAL_BYTES];
+static consentgiven_state bench_initial;
+static consentgiven_state bench_given;
+static consentbook_state bench_state;
+static evtest_kit kit;
+
+static const ev_entry *const bench_entries[] = {&consentbook_wanted_entry, &consentbook_answered_entry, &consentbook_refused_entry,
+                                                &consentbook_switched_entry};
+static const ev_catalog *const bench_libraries[] = {&consentbook_library};
+static const ev_catalog bench_catalog = {
+    .name = "demo.shop", .scope = 1, .entries = bench_entries, .entry_count = 4, .libraries = bench_libraries, .library_count = 1};
+static const ev_instance bench_instances[] = {
+    {.module = &consentgiven_module, .state = &bench_given, .initial = &bench_initial, .state_bytes = sizeof bench_given},
+    {.module = &consentbook_module, .state = &bench_state, .state_bytes = sizeof bench_state}};
+static const ev_subsystem bench_subsystem = {
+    .name = "shop", .catalog = &bench_catalog, .instances = bench_instances, .instance_count = 2};
+static const ev_kind_ref bench_inputs[] = {{.kind = CONSENTBOOK_BENCH_WANTED, .entry = &consentbook_wanted_entry}};
+
+consentbook_settings consentbook_bench_settings(uint8_t word, uint8_t text) {
+    consentbook_settings settings = {.persons_most = PERSONS, .staff = {.word = word}, .guest = {.checked_day = CHECKED_DAY, .word = word}};
+    memset(settings.text, text, sizeof settings.text);
+    memset(settings.guest.reference, REFERENCE, sizeof settings.guest.reference);
+    return settings;
+}
+
+bool consentbook_bench_open(const consentbook_settings *settings) {
+    evtest_config config = {.system_name = "demo", .subsystem = &bench_subsystem, .module = "consentbook.keep",
+                            .area = bench_area, .area_bytes = sizeof bench_area};
+    evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal, .step_bytes = STEP_BYTES,
+                               .inputs = bench_inputs, .input_count = 1};
+    bench_initial.settings = *settings;
+    return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK &&
+           evtest_kit_start(&kit, 1, consentbook_bench_t0) == EVTEST_OK;
+}
+
+bool consentbook_bench_restart(const consentbook_settings *settings) {
+    bench_initial.settings = *settings;
+    return evtest_kit_refold(&kit) == EVTEST_OK && evtest_kit_start(&kit, 2, consentbook_bench_t0) == EVTEST_OK;
+}
+
+evtest_kit *consentbook_bench_kit(void) {
+    return &kit;
+}
+
+const consentbook_book *consentbook_bench_book(void) {
+    return &bench_state.book;
+}
+
+consentbook_wanted consentbook_bench_asked(const consentbook_person *person, uint8_t sorts, uint8_t answer, uint8_t text) {
+    consentbook_wanted event = {.person = person->number, .person_class = person->person_class, .sorts = sorts, .answer = answer};
+    memset(event.text, text, sizeof event.text);
+    return event;
+}
+
+static uint8_t outcome(const consentbook_wanted *event) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    consentbook_refused refused = {0};
+    if (evtest_output_count(&kit.bench) != 1 || !evtest_output(&kit.bench, 0, &head, &payload)) return CONSENTBOOK_BENCH_NOTHING;
+    if (head.kind == CONSENTBOOK_BENCH_ANSWERED && head.len == sizeof *event) {
+        return memcmp(payload, event, sizeof *event) == 0 ? CONSENTBOOK_TAKEN : CONSENTBOOK_BENCH_NOTHING;
+    }
+    if (head.kind != CONSENTBOOK_BENCH_REFUSED || head.len != sizeof refused) return CONSENTBOOK_BENCH_NOTHING;
+    memcpy(&refused, payload, sizeof refused);
+    return refused.why == CONSENTBOOK_TAKEN ? CONSENTBOOK_BENCH_NOTHING : refused.why;
+}
+
+uint8_t consentbook_bench_send(const consentbook_wanted *event, int64_t time_us) {
+    evtest_event record = {.kind = CONSENTBOOK_BENCH_WANTED, .len = sizeof *event, .payload = event, .time_us = time_us};
+    return evtest_kit_step(&kit, &record) == EVTEST_OK ? outcome(event) : CONSENTBOOK_BENCH_NOTHING;
+}
+
+uint8_t consentbook_bench_say(const consentbook_person *person, uint8_t sorts, uint8_t answer, uint8_t text) {
+    const consentbook_wanted event = consentbook_bench_asked(person, sorts, answer, text);
+    return consentbook_bench_send(&event, consentbook_bench_t0);
+}
+
+uint8_t consentbook_bench_word(const consentbook_person *person, uint8_t sort) {
+    return consentbook_word(&bench_given.settings, &bench_state.book, person, sort);
+}
+
+uint32_t consentbook_bench_switched(void) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < evtest_output_count(&kit.bench); index++) {
+        if (evtest_output(&kit.bench, index, &head, &payload) && head.kind == CONSENTBOOK_BENCH_SWITCHED) found++;
+    }
+    return found;
+}

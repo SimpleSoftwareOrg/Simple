@@ -1,0 +1,27 @@
+lock 1 consentbook library
+0 consentbook.wanted 6ee5d1d756fff582daf56a186ad5b7d193c7a9a8c0f6dba4f66b4937d517081a
+range field person_class 1 2
+range field sorts 1 3
+range field answer 1 2
+range field spare_byte 0 0
+range field spare_whole 0 0
+1 consentbook.answered 566ebcd6189b2bb289f379e37dee761c10df783a4be376bf851c9aa739530560
+range field person 1 4294967295
+range field person_class 1 2
+range field sorts 1 3
+range field answer 1 2
+range field spare_byte 0 0
+range field spare_whole 0 0
+2 consentbook.refused 7500f5a1fcc0bb0301892d912ea9af26199ba87765a12bf50a61de506e201336
+range field why 1 4
+range field spare_byte 0 0
+range field spare_code 0 0
+range field spare_number 0 0
+range field spare_whole 0 0
+3 consentbook.switched fdfaba674aa40ca082fce8acdc7a4e789f7587e997d3225cf98f93c7375eb409
+range field checked_day 0 2932896
+range field person_class 1 2
+range field word 0 2
+range field spare_code 0 0
+range field spare_whole 0 0
+head 4 44967b8398a1390ef87f1e9d54acf4ed6cad2aabd979705fcae730c5c3375722
