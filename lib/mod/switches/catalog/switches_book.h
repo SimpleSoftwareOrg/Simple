@@ -24,17 +24,21 @@ typedef struct switches_entry {
     uint32_t value;
     uint32_t parts;
     uint32_t set_by;
+    uint32_t order;
     uint8_t state;
     uint8_t property;
     bool absent;
-    uint8_t reserved;
+    uint8_t reserved[5];
 } switches_entry;
 
 typedef struct switches_book {
     uint32_t count;
     uint32_t refused;
     uint32_t dropped;
-    uint32_t reserved;
+    uint32_t orders;
+    char dropped_name[SWITCHES_NAME_MOST];
+    uint16_t dropped_name_bytes;
+    uint16_t reserved[3];
     switches_entry entries[SWITCHES_MOST];
 } switches_book;
 
@@ -45,7 +49,8 @@ typedef enum switches_answer {
     SWITCHES_WITHOUT_PERSON,
     SWITCHES_WITHOUT_VALUE,
     SWITCHES_BAD_SHARE,
-    SWITCHES_IS_ABSENT
+    SWITCHES_IS_ABSENT,
+    SWITCHES_OUT_OF_DATE
 } switches_answer;
 
 typedef struct switches_code {
@@ -74,12 +79,13 @@ typedef struct switches_asker {
 typedef struct switches_new {
     core_str_t name;
     core_str_t about;
+    uint32_t order;
     uint8_t reach;
 } switches_new;
 
-_Static_assert(sizeof(switches_entry) == 280, "an entry is 280 bytes");
-_Static_assert(offsetof(switches_entry, reserved) == 279, "an entry has no hidden bytes");
-_Static_assert(sizeof(switches_book) == 35856, "the book is 35,856 bytes");
+_Static_assert(sizeof(switches_entry) == 288, "an entry is 288 bytes");
+_Static_assert(offsetof(switches_entry, reserved) == 283, "an entry has no hidden bytes");
+_Static_assert(sizeof(switches_book) == 36936, "the book is 36,936 bytes");
 
 bool switches_table_good(const switches_table *table);
 switches_row switches_row_of(const switches_code *code);
@@ -88,6 +94,7 @@ void switches_book_on_declared(switches_book *book, const ev_head *head, const s
 void switches_book_on_set(switches_book *book, const ev_head *head, const switches_set *event, ev_bytes tail);
 
 const switches_entry *switches_find(const switches_book *book, core_str_t name);
+core_str_t switches_last_dropped(const switches_book *book);
 switches_answer switches_may_set(const switches_book *book, const switches_set *event, core_str_t name);
 bool switches_on(const switches_book *book, core_str_t name, const relroute_known *known);
 uint32_t switches_list(const switches_book *book, const switches_entry **list, uint32_t room);

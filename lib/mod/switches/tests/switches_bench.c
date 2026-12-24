@@ -82,7 +82,7 @@ switches_set switches_bench_order(uint8_t state, uint64_t customer, uint32_t val
                           .value = value, .state = state};
 }
 
-evtest_rc switches_bench_set_with(const switches_set *event, const char *name, int64_t time_us) {
+evtest_rc switches_bench_send(const switches_set *event, const char *name, int64_t time_us) {
     unsigned char payload[sizeof *event + SWITCHES_NAME_MOST] = {0};
     evtest_event record = {.kind = SWITCHES_SHOP_SET, .payload = payload, .time_us = time_us};
     switches_set named = *event;
@@ -94,6 +94,13 @@ evtest_rc switches_bench_set_with(const switches_set *event, const char *name, i
     record.len = bytes;
     record.len += SWITCHES_SET_BYTES;
     return evtest_kit_step(&kit, &record);
+}
+
+evtest_rc switches_bench_set_with(const switches_set *event, const char *name, int64_t time_us) {
+    const switches_entry *entry = switches_find(&bench_state.book, core_str_from_cstr(name));
+    switches_set informed = *event;
+    informed.after_order = entry != NULL ? entry->order : 0;
+    return switches_bench_send(&informed, name, time_us);
 }
 
 bool switches_bench_set(const char *name, uint8_t state, uint64_t customer, uint32_t value) {

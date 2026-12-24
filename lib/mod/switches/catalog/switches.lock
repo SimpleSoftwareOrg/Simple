@@ -8,9 +8,11 @@ range record about_bytes 1 160
 range record starts 1 2
 range record spare_byte 0 0
 range record spare_code 0 0
-1 switches.set c11c65abe9cf2b903551cf2c64ea97dcca90635c57e0e249737a935ebf3fc5ef
+1 switches.set 1c3d9d0e67c855370959d3036a940a90f0d32223c4d5bc26c3a57ff5bf451568
 range field state 1 5
 range field property 0 3
 range field name_bytes 1 48
+range field reason 0 0
+range field spare_code 0 0
 range field spare_number 0 0
-head 2 30472026b6262aac328335dd0742e0ebc65bceba37db6ae3e0181ca272319ace
+head 2 97a3bbef8bfa8bcfd46a8c3eca019d1c514fec360167adac9ac523b8afb4d7b9

@@ -209,9 +209,78 @@ static void t_an_absent_row_goes_after_400_days(ctest_t *test) {
     CHECK(test, switches_bench_restart(&older, end_us - 1));
     CHECK_EQ_U64(test, switches_bench_book()->count, 3);
     CHECK(test, switches_bench_restart(&older, end_us));
+    CHECK_EQ_U64(test, switches_bench_book()->count, 2);
+    CHECK(test, find("cheaper_tea") == NULL && stands("door_sign", SWITCHES_OFF));
+    CHECK_EQ_U64(test, switches_bench_book()->dropped, 0);
+}
+
+static void t_off_on_the_399th_day_of_an_absence_stays(ctest_t *test) {
+    const switches_set off = switches_bench_order(SWITCHES_OFF, 0, 0);
+    CHECK(test, switches_bench_open(&switches_bench_table));
+    CHECK(test, restart(&older, 0));
+    CHECK_EQ_I64(test, switches_bench_set_with(&off, "door_sign", switches_bench_t0 + 399 * day_us), EVTEST_OK);
+    CHECK(test, restart(&older, 400));
+    CHECK(test, restart(&switches_bench_table, 401));
+    CHECK(test, nobody_has("door_sign"));
+}
+
+static void t_a_start_with_a_clock_of_1970_loses_no_setting(ctest_t *test) {
+    CHECK(test, switches_bench_open(&switches_bench_table));
+    CHECK(test, switches_bench_set("door_sign", SWITCHES_OFF, 0, 0));
+    CHECK(test, switches_bench_restart(&older, 1000000));
+    CHECK(test, switches_bench_restart(&older, switches_bench_t0 + 60000000));
+    CHECK(test, restart(&switches_bench_table, 1));
+    CHECK(test, nobody_has("door_sign"));
+}
+
+static bool same_setting(uint32_t index) {
+    static switches_entry was;
+    static switches_entry is;
+    was = before.entries[index];
+    is = switches_bench_book()->entries[index];
+    was.fully_on_us = 0;
+    is.fully_on_us = 0;
+    return memcmp(&was, &is, sizeof was) == 0;
+}
+
+static void t_clocks_that_jump_at_every_start_lose_no_setting(ctest_t *test) {
+    static const int64_t clocks[] = {1, INT64_MAX, INT64_MIN, INT64_MIN + 1, 1798106400000000, 1, INT64_MAX, 1798106400000000};
+    CHECK(test, switches_bench_open(&switches_bench_table));
+    CHECK(test, switches_bench_set("cheaper_tea", SWITCHES_ONE_PERSON, SWITCHES_BENCH_PERSON, 0));
+    CHECK(test, switches_bench_set("cheaper_tea", SWITCHES_SHARE, 0, TENTH));
+    CHECK(test, switches_bench_set("new_till", SWITCHES_ALL, 0, 0));
+    CHECK(test, switches_bench_set("door_sign", SWITCHES_OFF, 0, 0));
+    before = *switches_bench_book();
+    for (uint32_t index = 0; index < sizeof clocks / sizeof clocks[0]; index++) {
+        CHECK(test, switches_bench_restart(index % 3 == 1 ? &older : &none, clocks[index]));
+    }
+    CHECK(test, switches_bench_restart(&switches_bench_table, 1));
+    for (uint32_t index = 0; index < 3; index++) CHECK(test, same_setting(index));
+}
+
+static void t_what_was_dropped_leaves_no_bytes_behind(ctest_t *test) {
+    static const switches_entry empty;
+    CHECK(test, switches_bench_open(&switches_bench_table));
+    CHECK(test, restart(&older, 0));
+    CHECK(test, restart(&older, SWITCHES_ABSENT_DAYS));
     CHECK_EQ_U64(test, switches_bench_book()->count, 1);
-    CHECK(test, find("new_till") != NULL && find("door_sign") == NULL);
+    for (uint32_t index = 1; index < 4; index++) {
+        CHECK_EQ_I64(test, memcmp(&switches_bench_book()->entries[index], &empty, sizeof empty), 0);
+    }
+}
+
+static void t_off_set_while_absent_goes_after_what_was_left_alone(ctest_t *test) {
+    const switches_table first = switches_bench_many(0, SWITCHES_MOST);
+    const switches_table others = switches_bench_many(1, SWITCHES_MOST - 1);
+    CHECK(test, switches_bench_open(&first));
+    CHECK(test, switches_bench_set("s0_0", SWITCHES_ALL, 0, 0));
+    CHECK(test, switches_bench_set("s0_1", SWITCHES_OFF, 0, 0));
+    CHECK(test, restart(&none, 0));
+    CHECK(test, switches_bench_set("s0_0", SWITCHES_OFF, 0, 0));
+    CHECK(test, restart(&others, 0));
+    CHECK(test, stands("s0_0", SWITCHES_OFF) && find("s0_1") == NULL);
     CHECK_EQ_U64(test, switches_bench_book()->dropped, 1);
+    CHECK(test, core_str_eq(switches_last_dropped(switches_bench_book()), core_str_from_cstr("s0_1")));
 }
 
 static void t_an_absent_row_stays_while_no_time_is_known(ctest_t *test) {
@@ -288,6 +357,11 @@ CTEST_SUITE("switches_absent",
             {"the_row_absent_longest_goes_first", t_the_row_absent_longest_goes_first},
             {"a_switch_that_comes_back_is_not_pushed_out_by_a_new_one", t_a_switch_that_comes_back_is_not_pushed_out_by_a_new_one},
             {"an_absent_row_goes_after_400_days", t_an_absent_row_goes_after_400_days},
+            {"off_on_the_399th_day_of_an_absence_stays", t_off_on_the_399th_day_of_an_absence_stays},
+            {"a_start_with_a_clock_of_1970_loses_no_setting", t_a_start_with_a_clock_of_1970_loses_no_setting},
+            {"clocks_that_jump_at_every_start_lose_no_setting", t_clocks_that_jump_at_every_start_lose_no_setting},
+            {"what_was_dropped_leaves_no_bytes_behind", t_what_was_dropped_leaves_no_bytes_behind},
+            {"off_set_while_absent_goes_after_what_was_left_alone", t_off_set_while_absent_goes_after_what_was_left_alone},
             {"an_absent_row_stays_while_no_time_is_known", t_an_absent_row_stays_while_no_time_is_known},
             {"a_restart_at_every_event_changes_nothing", t_a_restart_at_every_event_changes_nothing},
             {"a_row_that_is_not_good_is_refused_and_loses_no_setting", t_a_row_that_is_not_good_is_refused_and_loses_no_setting})

@@ -21,6 +21,7 @@ evtest_kit *switches_bench_kit(void);
 const switches_book *switches_bench_book(void);
 
 switches_set switches_bench_order(uint8_t state, uint64_t customer, uint32_t value);
+evtest_rc switches_bench_send(const switches_set *event, const char *name, int64_t time_us);
 evtest_rc switches_bench_set_with(const switches_set *event, const char *name, int64_t time_us);
 bool switches_bench_set(const char *name, uint8_t state, uint64_t customer, uint32_t value);
 bool switches_bench_on(const char *name, uint64_t customer);

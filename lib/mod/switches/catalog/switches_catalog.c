@@ -35,6 +35,11 @@ static const ev_field switches_set_fields[] = {
      .bounded = true, .low = 0, .high = SWITCHES_PROPERTY_LAST},
     {.name = "name_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(switches_set, name_bytes), .count = 1,
      .bounded = true, .low = 1, .high = SWITCHES_NAME_MOST},
+    {.name = "after_order", .scalar = EV_U32, .offset = offsetof(switches_set, after_order), .count = 1},
+    {.name = "reason", .scalar = EV_U16, .offset = offsetof(switches_set, reason), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "spare_code", .scalar = EV_U16, .offset = offsetof(switches_set, spare_code), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
     {.name = "spare_number", .scalar = EV_U32, .offset = offsetof(switches_set, spare_number), .count = 1,
      .bounded = true, .low = 0, .high = 0},
 };

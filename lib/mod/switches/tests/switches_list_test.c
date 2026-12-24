@@ -92,6 +92,16 @@ static void t_a_clock_that_went_back_gives_no_days(ctest_t *test) {
     CHECK_EQ_U64(test, take_out(end_us), 1);
 }
 
+static void t_a_clock_of_1970_starts_the_90_days_again(ctest_t *test) {
+    const switches_table none = {.codes = NULL, .count = 0};
+    const int64_t back_us = switches_bench_t0 + day_us;
+    CHECK(test, switches_bench_open(&switches_bench_table));
+    CHECK(test, switches_bench_restart(&none, day_us));
+    CHECK(test, switches_bench_restart(&switches_bench_table, back_us));
+    CHECK_EQ_U64(test, take_out(back_us + SWITCHES_TAKE_OUT_DAYS * day_us - 1), 0);
+    CHECK_EQ_U64(test, take_out(back_us + SWITCHES_TAKE_OUT_DAYS * day_us), 1);
+}
+
 static void t_an_absence_of_unknown_length_starts_the_90_days_again(ctest_t *test) {
     const switches_table none = {.codes = NULL, .count = 0};
     const int64_t back_us = switches_bench_t0 + 40 * day_us;
@@ -122,5 +132,6 @@ CTEST_SUITE("switches_list",
             {"a_break_between_two_starts_starts_the_90_days_again", t_a_break_between_two_starts_starts_the_90_days_again},
             {"the_time_a_switch_is_absent_does_not_count", t_the_time_a_switch_is_absent_does_not_count},
             {"a_clock_that_went_back_gives_no_days", t_a_clock_that_went_back_gives_no_days},
+            {"a_clock_of_1970_starts_the_90_days_again", t_a_clock_of_1970_starts_the_90_days_again},
             {"an_absence_of_unknown_length_starts_the_90_days_again", t_an_absence_of_unknown_length_starts_the_90_days_again},
             {"an_unknown_time_starts_at_the_next_known_one", t_an_unknown_time_starts_at_the_next_known_one})

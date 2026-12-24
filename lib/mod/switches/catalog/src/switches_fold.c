@@ -43,7 +43,7 @@ static void leave(switches_entry *entry, const ev_head *head) {
 }
 
 static int64_t without_absence(const switches_entry *entry, const ev_head *head) {
-    if (entry->fully_on_us == 0 || !ev_time_known(head)) return 0;
+    if (entry->fully_on_us == 0 || !ev_time_known(head) || entry->absent_us < entry->fully_on_us) return 0;
     if (head->time_us <= entry->absent_us) return entry->fully_on_us;
     return (int64_t)((uint64_t)entry->fully_on_us + ((uint64_t)head->time_us - (uint64_t)entry->absent_us));
 }
@@ -65,20 +65,24 @@ static void compare_with_table(switches_book *book, const ev_head *head, ev_byte
     }
 }
 
-static void count_dropped(switches_book *book, const switches_entry *entry) {
-    if (entry->state != SWITCHES_NEVER_SET) count_one(&book->dropped);
+static void note_dropped(switches_book *book, const switches_entry *entry) {
+    if (entry->state == SWITCHES_NEVER_SET) return;
+    count_one(&book->dropped);
+    memcpy(book->dropped_name, entry->row.name, sizeof book->dropped_name);
+    book->dropped_name_bytes = entry->row.name_bytes;
+}
+
+static bool too_old(const switches_entry *entry, const ev_head *head) {
+    if (!entry->absent || entry->state != SWITCHES_NEVER_SET) return false;
+    return switches_days_passed(entry->absent_us, head->time_us, SWITCHES_ABSENT_DAYS);
 }
 
 static void drop_old(switches_book *book, const ev_head *head) {
     uint32_t held = switches_held(book);
     uint32_t kept = 0;
     for (uint32_t index = 0; index < held; index++) {
-        const switches_entry *entry = &book->entries[index];
-        if (entry->absent && switches_days_passed(entry->absent_us, head->time_us, SWITCHES_ABSENT_DAYS)) {
-            count_dropped(book, entry);
-            continue;
-        }
-        if (kept != index) book->entries[kept] = *entry;
+        if (too_old(&book->entries[index], head)) continue;
+        if (kept != index) book->entries[kept] = book->entries[index];
         kept++;
     }
     memset(&book->entries[kept], 0, (SWITCHES_MOST - kept) * sizeof book->entries[0]);
@@ -108,7 +112,7 @@ static uint32_t make_room(switches_book *book) {
     }
     place = first_to_go(book);
     if (place == SWITCHES_MOST) return place;
-    count_dropped(book, &book->entries[place]);
+    note_dropped(book, &book->entries[place]);
     memset(&book->entries[place], 0, sizeof book->entries[0]);
     return place;
 }
@@ -165,5 +169,8 @@ void switches_book_on_set(switches_book *book, const ev_head *head, const switch
     entry->question = event->question;
     entry->set_by = event->set_by;
     entry->set_us = ev_time_known(head) ? head->time_us : 0;
+    if (entry->absent) entry->absent_seq = head->seq;
+    count_one(&book->orders);
+    entry->order = book->orders;
     note_fully_on(entry, head);
 }

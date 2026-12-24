@@ -40,6 +40,11 @@ const switches_entry *switches_find(const switches_book *book, core_str_t name) 
     return place < SWITCHES_MOST ? &book->entries[place] : NULL;
 }
 
+core_str_t switches_last_dropped(const switches_book *book) {
+    uint16_t bytes = book->dropped_name_bytes;
+    return (core_str_t){book->dropped_name, bytes < SWITCHES_NAME_MOST ? bytes : SWITCHES_NAME_MOST};
+}
+
 static bool value_good(const switches_set *event) {
     return event->value != 0 && event->property <= SWITCHES_PROPERTY_LAST;
 }
@@ -56,11 +61,18 @@ static switches_answer order_good(const switches_set *event) {
     return SWITCHES_TAKEN;
 }
 
+static bool saw_the_last(const switches_entry *entry, const switches_set *event) {
+    return event->after_order == entry->order && entry->order != UINT32_MAX;
+}
+
 switches_answer switches_may_set(const switches_book *book, const switches_set *event, core_str_t name) {
     const switches_entry *entry = switches_find(book, name);
+    switches_answer answer;
     if (entry == NULL) return SWITCHES_UNKNOWN_NAME;
     if (entry->absent && event->state != SWITCHES_OFF) return SWITCHES_IS_ABSENT;
-    return order_good(event);
+    answer = order_good(event);
+    if (answer != SWITCHES_TAKEN || event->state == SWITCHES_OFF) return answer;
+    return saw_the_last(entry, event) ? SWITCHES_TAKEN : SWITCHES_OUT_OF_DATE;
 }
 
 static uint64_t number_of(core_str_t name) {
@@ -108,7 +120,8 @@ uint32_t switches_for(const switches_book *book, const switches_asker *asker, sw
         const switches_entry *entry = &book->entries[index];
         core_str_t name = switches_name_of(&entry->row);
         if (entry->absent || entry->state != SWITCHES_ONE_PERSON || entry->person != asker->customer) continue;
-        list[found] = (switches_new){.name = name, .about = switches_about_of(&entry->row), .reach = reach_of(asker, name)};
+        list[found] = (switches_new){.name = name, .about = switches_about_of(&entry->row), .order = entry->order,
+                                     .reach = reach_of(asker, name)};
         found++;
     }
     return found;

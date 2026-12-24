@@ -38,7 +38,7 @@ static uint32_t put_declared(uint16_t count) {
 }
 
 static uint32_t put_set(uint16_t name_bytes) {
-    switches_set event = {.question = UINT64_MAX, .customer = UINT64_MAX, .set_by = UINT32_MAX, .value = UINT32_MAX,
+    switches_set event = {.question = UINT64_MAX, .customer = UINT64_MAX, .set_by = UINT32_MAX, .value = UINT32_MAX, .after_order = UINT32_MAX,
                           .state = SWITCHES_ALL, .name_bytes = name_bytes};
     memset(payload, 0, sizeof payload);
     memcpy(payload, &event, sizeof event);
@@ -84,9 +84,9 @@ static void t_declared_holds_none_to_128_switches(ctest_t *test) {
     for (size_t spare = 213; spare < 216; spare++) expect_zero(test, &switches_declared_entry, length, DECLARED_BYTES + spare);
 }
 
-static void t_set_is_32_bytes_and_the_name(ctest_t *test) {
+static void t_set_is_40_bytes_and_the_name(ctest_t *test) {
     uint32_t length = put_set(1);
-    CHECK_EQ_U64(test, switches_set_entry.fixed_bytes, 32);
+    CHECK_EQ_U64(test, switches_set_entry.fixed_bytes, 40);
     CHECK(test, valid(&switches_set_entry, length));
     CHECK(test, valid(&switches_set_entry, put_set(SWITCHES_NAME_MOST)));
     CHECK(test, !valid(&switches_set_entry, put_set(0)));
@@ -94,9 +94,9 @@ static void t_set_is_32_bytes_and_the_name(ctest_t *test) {
     (void)put_set(1);
     CHECK(test, !valid(&switches_set_entry, length - 1) && !valid(&switches_set_entry, length + 1));
     for (size_t index = 0; index < 2; index++) expect_edge(test, &switches_set_entry, length, &set_edges[index]);
-    for (size_t spare = 28; spare < 32; spare++) expect_zero(test, &switches_set_entry, length, spare);
+    for (size_t spare = 32; spare < 40; spare++) expect_zero(test, &switches_set_entry, length, spare);
 }
 
 CTEST_SUITE("switches_payload",
             {"declared_holds_none_to_128_switches", t_declared_holds_none_to_128_switches},
-            {"set_is_32_bytes_and_the_name", t_set_is_32_bytes_and_the_name})
+            {"set_is_40_bytes_and_the_name", t_set_is_40_bytes_and_the_name})

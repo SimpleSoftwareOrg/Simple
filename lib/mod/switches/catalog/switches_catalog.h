@@ -13,7 +13,7 @@ enum {
     SWITCHES_PROPERTY_LAST = 3,
     SWITCHES_ROW_BYTES = 216,
     SWITCHES_DECLARED_BYTES = 8,
-    SWITCHES_SET_BYTES = 32
+    SWITCHES_SET_BYTES = 40
 };
 
 enum { SWITCHES_STARTS_OFF = 1, SWITCHES_STARTS_ON = 2 };
@@ -44,6 +44,9 @@ typedef struct switches_set {
     uint8_t state;
     uint8_t property;
     uint16_t name_bytes;
+    uint32_t after_order;
+    uint16_t reason;
+    uint16_t spare_code;
     uint32_t spare_number;
 } switches_set;
 
@@ -57,14 +60,17 @@ _Static_assert(offsetof(switches_row, spare_code) == 214, "switches_row.spare_co
 _Static_assert(sizeof(switches_declared) == SWITCHES_DECLARED_BYTES, "switches_declared is 8 bytes");
 _Static_assert(offsetof(switches_declared, spare_code) == 2, "switches_declared.spare_code is at 2");
 _Static_assert(offsetof(switches_declared, spare_number) == 4, "switches_declared.spare_number is at 4");
-_Static_assert(sizeof(switches_set) == SWITCHES_SET_BYTES, "switches_set is 32 bytes");
+_Static_assert(sizeof(switches_set) == SWITCHES_SET_BYTES, "switches_set is 40 bytes");
 _Static_assert(offsetof(switches_set, customer) == 8, "switches_set.customer is at 8");
 _Static_assert(offsetof(switches_set, set_by) == 16, "switches_set.set_by is at 16");
 _Static_assert(offsetof(switches_set, value) == 20, "switches_set.value is at 20");
 _Static_assert(offsetof(switches_set, state) == 24, "switches_set.state is at 24");
 _Static_assert(offsetof(switches_set, property) == 25, "switches_set.property is at 25");
 _Static_assert(offsetof(switches_set, name_bytes) == 26, "switches_set.name_bytes is at 26");
-_Static_assert(offsetof(switches_set, spare_number) == 28, "switches_set.spare_number is at 28");
+_Static_assert(offsetof(switches_set, after_order) == 28, "switches_set.after_order is at 28");
+_Static_assert(offsetof(switches_set, reason) == 32, "switches_set.reason is at 32");
+_Static_assert(offsetof(switches_set, spare_code) == 34, "switches_set.spare_code is at 34");
+_Static_assert(offsetof(switches_set, spare_number) == 36, "switches_set.spare_number is at 36");
 
 extern const ev_entry switches_declared_entry;
 extern const ev_entry switches_set_entry;
