@@ -44,19 +44,25 @@ static bool take_placed(labjudge *judge, const labline *line) {
     return true;
 }
 
+static void close_try(labjudge *judge, const labtry *closed, bool result) {
+    bool again = closed->ended || closed->not_started;
+    if (again) fault(judge, closed->key, closed->job->number, "rule 3: a second end of one try");
+    closed->job->failures += again || result ? 0 : 1;
+}
+
 static void count_end(labjudge *judge, const labtry *ended, bool counts) {
     labjob *job = ended->job;
-    bool result = counts && ended->cause <= LAB_DISK;
-    if (result && job->results > 0) fault(judge, ended->key, job->number, "rule 3: a second result");
-    if (!counts && ended->cause == LAB_EXIT && job->exclusive) fault(judge, ended->key, job->number, "rule 3: an extra end of an exclusive job");
-    job->results += result ? 1 : 0;
-    job->failures += result ? 0 : 1;
+    bool result = ended->cause <= LAB_DISK;
+    if (counts && !result) fault(judge, ended->key, job->number, "rule 3: an end without a result counts");
+    if (counts && result && job->results > 0) fault(judge, ended->key, job->number, "rule 3: a second result");
+    if (!counts && result && job->exclusive) fault(judge, ended->key, job->number, "rule 3: an extra end of an exclusive job");
+    job->results += counts && result ? 1 : 0;
 }
 
 static bool take_ended(labjudge *judge, const labline *line) {
     labtry *ended = find_try(judge, line);
     if (ended == NULL) return false;
-    if (ended->ended) fault(judge, line->key, ended->job->number, "rule 3: a second end of one try");
+    close_try(judge, ended, line->part[LAB_MARK] == LAB_COUNTS && line->part[LAB_CAUSE] <= LAB_DISK);
     ended->ended = true;
     ended->cause = line->part[LAB_CAUSE];
     ended->code = line->part[LAB_CODE];
@@ -68,8 +74,8 @@ static bool take_ended(labjudge *judge, const labline *line) {
 static bool take_not_started(labjudge *judge, const labline *line) {
     labtry *closed = find_try(judge, line);
     if (closed == NULL) return false;
+    close_try(judge, closed, false);
     closed->not_started = true;
-    closed->job->failures++;
     return true;
 }
 

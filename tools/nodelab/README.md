@@ -98,7 +98,7 @@ end is not the job's result; a node is `healthy`, `suspect` or `away`. A digest 
 |---|---|
 | 1 | each try starts at most once, on the machine where the head placed it, and never after `not_started` |
 | 2 | there is no `twice` line |
-| 3 | each job has exactly one end that counts, or was dropped after 8 tries without one. A lost, rebooted or stopped try is no result. Another `exit` is fine for a pure job only |
+| 3 | each job has exactly one end that counts, or was dropped after 8 tries without one. Each try is closed once, by `ended` or `not_started`. `lost`, `reboot` and `stopped` are no results and never count. Another `exit`, `wall`, `memory` or `disk` is fine for a pure job only |
 | 4 | an `exit` has the code of the `end` line and the digest of the line that `labwork` prints. Without an `end` line only a `mortal` job may have it, with a code above 128 |
 | 5 | each `end` line is stored as an `exit`. `lost` and `reboot` are allowed only for a `mortal` job, or when the machine was killed: not over before the start of the try, and begun at most 5 s after its `end` line |
 
