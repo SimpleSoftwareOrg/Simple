@@ -4,6 +4,9 @@ passes; the measures agree with gate/docs/structure.md on tricky code; whatever 
 import contextlib
 import json
 import os
+import select
+import subprocess
+import sys
 import tempfile
 import unittest
 import unittest.mock
@@ -430,6 +433,19 @@ class ManyFiles(unittest.TestCase):
             code, output = run_main(evlimits.main, ["--root", built.root, "base"])
         self.assertEqual(code, evlock.EXIT_ERROR, output)
         self.assertIn("evlimits: error: a worker process ended", output)
+
+
+    def test_no_worker_outlives_a_killed_run(self):
+        slow = ("import os, sys, time, evlimits\n"
+                "def wait(context, path):\n    os.write(1, b'w')\n    time.sleep(60)\n"
+                "evlimits.Context.check = wait\nevlimits.run(sys.argv[1], 'base')\n")
+        tools = os.path.dirname(os.path.abspath(evlimits.__file__))
+        with limits_tree(self.many()) as built, subprocess.Popen(
+                [sys.executable, "-B", "-c", slow, built.root], cwd=tools, stdout=subprocess.PIPE) as started:
+            self.assertEqual(started.stdout.read(evlimits.WORKERS), b"w" * evlimits.WORKERS)
+            started.kill()
+            ended = select.select([started.stdout], [], [], 20)[0]
+            self.assertEqual((ended, ended and started.stdout.read()), ([started.stdout], b""))
 
 
 class FailsClosed(unittest.TestCase):

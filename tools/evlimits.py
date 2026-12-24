@@ -24,6 +24,7 @@ import multiprocessing
 import os
 import re
 import sys
+import threading
 import tomllib
 from concurrent.futures.process import BrokenProcessPool, ProcessPoolExecutor
 
@@ -928,9 +929,16 @@ def base_files(root, base):
     return git_names(root, ["ls-tree", "-r", "-z", "--name-only", commit])
 
 
+def end_with_parent():
+    multiprocessing.parent_process().join()
+    os._exit(evlock.EXIT_ERROR)
+
+
 def share(context):
-    """Hands a worker process the tree to check."""
+    """Hands a worker process the tree to check. The worker ends when the process that started it is gone, however
+    that one ended, so no worker keeps an output pipe open."""
     share.context = context
+    threading.Thread(target=end_with_parent, daemon=True).start()
 
 
 def check_shared(path):
