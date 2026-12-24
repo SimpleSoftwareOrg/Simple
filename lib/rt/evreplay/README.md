@@ -126,7 +126,9 @@ on each re-run step. False (the default) is group mode; true is step mode, the g
   again in step mode and returns that run's result and report: a failure is always reported exactly as step mode
   reports it (`evreplay.reran` says that it happened). A walk that stops at any other error (a damaged or wrong record,
   a broken link) takes a full pass first, so a far write made before it is not hidden behind the later error. A
-  group-mode run that ends `SAME` is not re-run.
+  group-mode run that ends `SAME` is not re-run. With `evreplay_config.first_difference` a `DIFFERENT` run is not run
+  again either: its report names the record where the files part, without the second, much slower run that names the
+  call (a failed full pass is still run again).
 - The pass before a refold sees the states while a refused step's own damage is still in them. A good log that holds a
   refusal by the guard itself (a handler wrote a state, a fold wrote past its bytes or changed its payload) therefore
   always runs a second time in step mode, and still ends `SAME`; it costs time only. Such a log needs `check_states`
