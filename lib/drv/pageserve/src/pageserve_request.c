@@ -29,7 +29,6 @@ static uint16_t pageserve_token_status(pageserve *driver, pageserve_slot *slot, 
     if (!pageserve_wall(driver, &slot->now_utc)) return PAGESERVE_UNAVAILABLE;
     signer.now_utc = slot->now_utc;
     status = webhead_person_check(fields, &signer, &asked, &caller);
-    pageserve_wipe(&driver->work, sizeof driver->work);
     slot->email_len = caller.email_len;
     slot->signed_in = status == 0;
     return status;
