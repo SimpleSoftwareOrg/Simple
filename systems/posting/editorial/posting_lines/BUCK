@@ -12,6 +12,7 @@ c_library(
         "//lib/base/core:core",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_route:posting_route",
     ],
     visibility = ["PUBLIC"],
 )
@@ -24,4 +25,10 @@ c_test(
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_pictures:kit",
     ],
+)
+
+c_test(
+    name = "posting_lines_place_test",
+    srcs = ["tests/posting_lines_place_test.c"],
+    deps = [":posting_lines"],
 )

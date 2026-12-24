@@ -98,7 +98,9 @@ static void t_posting_view_own_reasons_pinned_second(ctest_t *test) {
                  "Refused: the event or a setting changed after this draft was written; in a few seconds call show again and approve the new text.");
     CHECK_EQ_STR(test, posting_view_reason_text(56),
                  "Refused: an earlier sending of this post is not settled. Call waiting for it, then resolve.");
-    CHECK_EQ_STR(test, posting_view_reason_text(57), "Refused: unknown reason.");
+    CHECK_EQ_STR(test, posting_view_reason_text(57),
+                 "Refused: the destination changed since this post was shown. Ask an owner if you did not expect it. Then call show and"
+                 " approve with the new content_hash.");
 }
 
 CTEST_SUITE("posting_view_reasons",

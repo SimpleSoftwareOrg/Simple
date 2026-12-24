@@ -18,7 +18,6 @@ typedef struct posting_view_plan_facts {
     const week_batch_state *week_batch;
     const posting_content_state *content;
     rules_state *room;
-    uint8_t (*week_ids)[EDITORIAL_ID_BYTES];
     int64_t now_us;
 } posting_view_plan_facts;
 

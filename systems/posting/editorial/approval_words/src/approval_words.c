@@ -33,6 +33,8 @@ static const char APPROVE_AGAIN[] = " To post it after all, approve it again, th
 
 static const char CHANGE_IT[] = " Look at it with show, then approve it again for that message.";
 
+static const char APPROVE_ALONE[] = " To post it after all, approve it again; `schedule` is not needed.";
+
 static const char NOT_NOW[] = " Nothing goes out for it for now.";
 
 static const char AS_NEW[] = " To send it as a new post, call withdraw first, then edit, then approve, then schedule.";
@@ -226,6 +228,7 @@ static const char *advice_of(const approval_words_case *item) {
     if (item->why == APPROVAL_WORDS_PICTURE_FORM) return form_advice(item);
     if (item->why == APPROVAL_WORDS_BEGUN) return begun_advice(item);
     if (item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->composed != 0) return COMPOSED_PICTURE;
+    if (item->why == POSTING_APPROVAL_SETUP_CHANGED && item->will.kind > APPROVAL_WORDS_NEEDS_SCHEDULE) return APPROVE_ALONE;
     return item->found == NULL ? what_to_do(item->why) : old_post_advice(item);
 }
 

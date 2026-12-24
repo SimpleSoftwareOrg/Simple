@@ -59,6 +59,7 @@ static bool load_facts(const ev_view *view, ev_out *out, posting_ask_run *run) {
         .marks = posting_ask_read_marks(view),
         .alerts = posting_ask_read_alerts(view),
     };
+    if (run->facts.alerts == NULL) return false;
     return run->scratch != NULL && bytes >= sizeof *run->scratch && facts_are_whole(&run->facts);
 }
 

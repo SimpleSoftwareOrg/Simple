@@ -73,12 +73,10 @@ static void look_at_post(week_batch_plan *plan, const week_batch_query *query, w
     }
 }
 
-void week_batch_outlook_of(const week_batch_query *query, const week_batch_approvals *approvals,
-                           week_batch_outlook *answer) {
-    week_batch_override override = {0};
+static void look_with(const week_batch_query *query, const week_batch_approvals *approvals, uint8_t is_whole_week, week_batch_outlook *answer) {
+    week_batch_override override = {.is_whole_week = is_whole_week};
     week_batch_scan_ctx scan = {.override = &override};
     week_batch_plan plan = {.scan = &scan};
-    if (answer == NULL) return;
     memset(answer, 0, sizeof *answer);
     if (!query_complete(query, approvals) || !week_batch_time_utc(approvals->now_us, &plan.now_utc)) return;
     scan.posts = query->posts;
@@ -97,4 +95,14 @@ bool week_batch_waits(const week_batch_query *query, int64_t now_us, int64_t *ou
     week_batch_outlook_of(query, &approvals, &outlook);
     *out_latest_utc = outlook.latest_utc;
     return outlook.kind == WEEK_BATCH_OUTLOOK_HELD;
+}
+
+void week_batch_outlook_of(const week_batch_query *query, const week_batch_approvals *approvals,
+                           week_batch_outlook *answer) {
+    week_batch_outlook whole;
+    if (answer == NULL) return;
+    look_with(query, approvals, 0u, answer);
+    if (answer->kind != WEEK_BATCH_OUTLOOK_HELD) return;
+    look_with(query, approvals, 1u, &whole);
+    answer->whole_utc = whole.due_utc;
 }

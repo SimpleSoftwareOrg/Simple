@@ -3,7 +3,6 @@
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/pub_follow/pub_follow_left_words.h"
-#include "systems/posting/editorial/schedule/schedule_choice.h"
 #include "systems/posting/editorial/resolve_case/resolve_case.h"
 #include "systems/posting/editorial/resolve_number/resolve_number.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"

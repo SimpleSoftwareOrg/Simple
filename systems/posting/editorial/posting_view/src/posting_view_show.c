@@ -82,19 +82,8 @@ static void append_show_head(posting_view_buf *buf, const posting_view_facts *fa
     posting_view_put_no_step(buf, "do: ", posting_view_no_step(facts, entry), "\n");
 }
 
-static bool is_taken_down(const posting_view_facts *facts, const posts_entry *entry) {
-    const uint32_t count = publications_count(facts->pubs);
-    if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE || facts->follow == NULL) return false;
-    for (uint32_t index = 0; index < count; index++) {
-        const publications_record *record = publications_at(facts->pubs, index);
-        if (!pub_follow_left_of_post(record, entry)) continue;
-        if (pub_follow_deletion_waits(facts->follow, record->pub_id, record->channel)) return true;
-    }
-    return false;
-}
-
-static void append_taken_down(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    if (!is_taken_down(facts, entry)) return;
+static void append_taken_down(posting_view_buf *buf, const approval_words_post *post) {
+    if (post->will.kind == APPROVAL_WORDS_NOT_ASKED || (post->will.takes_back & PUB_FOLLOW_TAKEN_SOON) == 0) return;
     posting_view_buf_cstr(buf, "online: the post was withdrawn and its message is being taken down. What you approve now goes out as a new post.\n");
 }
 
@@ -110,15 +99,13 @@ static void append_wanted_again(posting_view_buf *buf, const posting_view_facts 
 
 static void append_show_approval(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     static const posting_view_labels labels = {"needs: ", "\ndo: ", "\n", true};
-    approval_words_post post = {.content = ctx->facts.content, .post_id = entry->post_id, .event_id = entry->event_id,
-                                .event_start_utc = entry->event_start_utc, .revision = entry->revision,
-                                .channel = entry->channel, .state = entry->state, .reason = entry->reason,
-                                .next = posting_facts_next_change(&ctx->facts, entry)};
+    const posting_ask_outlook *after;
     if (posting_view_no_step(&ctx->facts, entry) != NULL) return;
+    after = posting_view_after_approve(ctx, entry);
     posting_view_put_need(reply, &ctx->facts, entry, &labels);
-    posting_view_say_proposed(reply, ctx, entry);
-    approval_words_show(reply, &post);
-    append_taken_down(reply, &ctx->facts, entry);
+    posting_view_say_proposed(reply, ctx, entry, after);
+    approval_words_show(reply, &after->post);
+    append_taken_down(reply, &after->post);
     append_wanted_again(reply, &ctx->facts, entry);
 }
 

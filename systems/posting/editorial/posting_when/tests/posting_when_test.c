@@ -86,7 +86,16 @@ static void t_when_a_plan_and_a_proposal_name_the_same_time(ctest_t *test) {
                  "no free time is left before the start; after the approval, call schedule with at \"now\"");
 }
 
+static void t_when_a_day_is_named_without_an_hour(ctest_t *test) {
+    const posting_when_moment day = {.year = 2027, .month = 1, .day = 19, .hour = 12, .weekday = 1, .is_local = 1};
+    posting_view_buf buf = {.data = when_words, .cap = sizeof when_words - 1u};
+    posting_when_put_day(&buf, &day);
+    when_words[buf.used] = '\0';
+    CHECK_EQ_STR(test, when_words, "Tuesday, 19 January 2027");
+}
+
 CTEST_SUITE("posting_when",
+            {"a_day_is_named_without_an_hour", t_when_a_day_is_named_without_an_hour},
             {"a_row_names_the_time_in_short", t_when_a_row_names_the_time_in_short},
             {"a_plan_and_a_proposal_name_the_same_time", t_when_a_plan_and_a_proposal_name_the_same_time},
             {"only_the_exact_form_is_read", t_when_only_the_exact_form_is_read},

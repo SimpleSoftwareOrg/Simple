@@ -79,3 +79,17 @@ bool pub_follow_left_is_asked(const pub_follow_facts *facts, const publications_
     if (record->state != EDITORIAL_PUB_LIVE_STATE || record->remote_id_bytes == 0 || !pub_follow_left_of_post(record, entry)) return false;
     return pub_follow_left_not_asked(facts, record) && pub_follow_deletion_hold(facts->pubs, facts->content, record) == PUB_FOLLOW_HOLD_NONE;
 }
+
+uint8_t pub_follow_left_deletion(const pub_follow_facts *facts, const posts_entry *entry) {
+    const uint32_t count = facts->follow == NULL ? 0u : publications_count(facts->pubs);
+    uint8_t left = PUB_FOLLOW_TAKEN_NOT;
+    for (uint32_t index = 0; index < count; index++) {
+        const publications_record *record = publications_at(facts->pubs, index);
+        if (!pub_follow_left_of_post(record, entry)) continue;
+        if (pub_follow_withdrawal_stands(facts->follow, record->pub_id, record->channel)) left |= PUB_FOLLOW_TAKEN_NEVER;
+        if (pub_follow_deletion_waits(facts->follow, record->pub_id, record->channel)) left |= PUB_FOLLOW_TAKEN_SOON;
+        if (pub_follow_deletion_refused(facts->follow, record->pub_id, record->channel)) left |= PUB_FOLLOW_TAKEN_REFUSED;
+        if (pub_follow_deletion_lost(facts->follow, record->pub_id, record->channel)) left |= PUB_FOLLOW_TAKEN_UNKNOWN;
+    }
+    return left;
+}

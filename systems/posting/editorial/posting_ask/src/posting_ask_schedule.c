@@ -1,7 +1,6 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
-#include "systems/posting/editorial/schedule/schedule_choice.h"
 
 static posting_view_buf words_of(const posting_ask_run *run) {
     return (posting_view_buf){.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
@@ -34,13 +33,13 @@ static void answer_waiting(const posting_ask_run *run, const posts_entry *entry,
     posting_ask_emit_reply(run, &spec);
 }
 
-static schedule_choice_facts choice_facts(const posting_ask_run *run) {
+schedule_choice_facts posting_ask_choice_facts(const posting_ask_run *run) {
     return (schedule_choice_facts){.rules = run->facts.rules, .posts = run->facts.posts, .pubs = run->facts.pubs,
                                    .schedule = run->facts.schedule, .room = &run->scratch->when_room};
 }
 
 static bool utc_is_after_start(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc) {
-    schedule_choice_facts facts = choice_facts(run);
+    schedule_choice_facts facts = posting_ask_choice_facts(run);
     schedule_choice_wish ask = {.entry = entry, .now_us = run->now_us, .due_utc = due_utc, .form = POSTING_WHEN_FORM_UTC};
     posting_view_buf words = words_of(run);
     posting_when_place place = posting_ask_place_of(&run->facts, entry);
@@ -70,7 +69,7 @@ static void schedule_utc(const posting_ask_run *run, const posts_entry *entry, i
 
 static void schedule_chosen(const posting_ask_run *run, const posts_entry *entry, const posting_request_time *wish) {
     posting_view_buf words = words_of(run);
-    schedule_choice_facts facts = choice_facts(run);
+    schedule_choice_facts facts = posting_ask_choice_facts(run);
     schedule_choice_wish ask = {.entry = entry, .now_us = run->now_us, .local = wish->local, .form = wish->form};
     posting_when_place place = posting_ask_place_of(&run->facts, entry);
     posting_when_answer *answer = &run->scratch->when_answer;
@@ -85,12 +84,12 @@ static void schedule_chosen(const posting_ask_run *run, const posts_entry *entry
 
 static void refuse_state(const posting_ask_run *run, const posts_entry *entry) {
     posting_view_buf words = words_of(run);
-    approval_words_post post = posting_ask_words_post(run, entry);
+    const uint8_t reason = run->scratch->rejected.reason;
     bool closed = entry->state == EDITORIAL_POST_DRAFT || entry->state == EDITORIAL_POST_WITHDRAWN_STATE;
-    if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE && approval_words_event_hidden(&post)) closed = false;
+    if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE && posting_ask_event_hidden(run, entry)) closed = false;
     if (!closed && posting_ask_say_approval(run, entry, "Not planned: ")) return;
     posting_when_say_state(&words, entry->state, entry->reason);
-    posting_ask_refuse_saying(run, entry->post_id, run->scratch->rejected.reason, &words);
+    posting_ask_refuse_saying(run, entry->post_id, reason, &words);
 }
 
 static void refuse_closed(const posting_ask_run *run, const posts_entry *entry) {
@@ -104,8 +103,7 @@ static void refuse_closed(const posting_ask_run *run, const posts_entry *entry) 
 static void schedule_approved(const posting_ask_run *run, const posts_entry *entry, const posting_request_time *wish) {
     int64_t latest_utc = 0;
     uint8_t least = 0u;
-    approval_words_post post = posting_ask_words_post(run, entry);
-    if (!approval_words_may_plan(&post, &run->scratch->approval)) {
+    if (!posting_ask_may_plan(run, entry)) {
         (void)posting_ask_say_approval(run, entry, "Not planned: ");
     } else if (run->scratch->approval.edits_live == 0 && need_words_pictures_missing(run->facts.content, entry, &least)) {
         posting_ask_refuse_pictures(run, wish->post_id);

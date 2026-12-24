@@ -61,6 +61,10 @@ static void t_answer_words_put_what_the_line_reader_reads(ctest_t *test) {
     uint16_t used = 0;
     CHECK_EQ_STR(test, words_item(0, &item, &used), "06000000000000000000000000000000 1 0\n");
     CHECK_EQ_U64(test, used, 37);
+    item = (answer_words_item){.post_id = POST, .is_moved = 1u, .shown_day = 20834};
+    CHECK_EQ_STR(test, words_item(0, &item, &used) + 32, " 1 0 20834\n");
+    item.shown_day = 0;
+    CHECK_EQ_STR(test, words_item(0, &item, &used) + 32, " 1 0 0\n");
     item = (answer_words_item){.post_id = POST, .reason = POSTING_REASON_DESK_UNTYPEABLE, .count = 1200u, .field = "title"};
     CHECK_EQ_STR(test, words_item(0, &item, &used), "06000000000000000000000000000000 0 50 1200 title\n");
     item = (answer_words_item){.post_id = POST, .reason = POSTING_REASON_TOO_FEW_PICTURES, .count = 0u, .least = 1u};

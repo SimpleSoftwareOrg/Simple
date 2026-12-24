@@ -30,6 +30,11 @@ static const char *const POSTING_OWN_REASONS[] = {
     "Refused: the post may not go out as it was written. Call show for the cause.",
     "Refused: the event or a setting changed after this draft was written; in a few seconds call show again and approve the new text.",
     "Refused: an earlier sending of this post is not settled. Call waiting for it, then resolve.",
+    "Refused: the destination changed since this post was shown. Ask an owner if you did not expect it. Then call show and approve with the new content_hash.",
+    "Refused: the rule for this channel has changed since you looked. Call show, read it, and approve with the new content_hash.",
+    "Refused: this post would now go out on another day than its sheet said. Call show, read it, and approve with the new content_hash.",
+    "Refused: no free time for this post after the day you saw.",
+        "Refused: this post would now go out on an earlier day than its sheet said. Call show, read it, and approve with the new content_hash.",
 };
 
 const char *posting_view_reason_text(uint8_t reason) {
@@ -46,7 +51,7 @@ const char *posting_view_reason_text(uint8_t reason) {
     if (reason < POSTING_REASON_CALLER_CLASS) {
         return publications_reason_text(pub_codes[reason - POSTING_REASON_PUB_BASE]);
     }
-    if (reason <= POSTING_REASON_UNCLEAR) {
+    if (reason <= POSTING_REASON_SOONER) {
         return POSTING_OWN_REASONS[reason - POSTING_REASON_CALLER_CLASS];
     }
     return "Refused: unknown reason.";

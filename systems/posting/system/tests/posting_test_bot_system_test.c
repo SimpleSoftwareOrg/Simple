@@ -16,7 +16,7 @@ static const char TBOT_OFF[] = "{\"kind\":\"test_account\",\"channel\":1,\"enabl
 static const char TBOT_PAIR[] = "{\"post_id\":\"10000000000000000000000000000029\",\"content_hash\":\"%.64s\"}";
 static const char TBOT_PERIOD[] =
     "{\"from_utc\":1,\"to_utc\":4102444800,\"items\":[{\"post_id\":\"10000000000000000000000000000029\",\"content_hash\":\"%.64s\"}]}";
-static const char TBOT_OLD_SHEET[] = "Call show, read it, and approve with the hash it gives.";
+static const char TBOT_OLD_SHEET[] = "the destination changed since this post was shown. Ask an owner if you did not expect it. Then call show";
 static const char TBOT_ANSWER[] =
     "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"username\":\"example_one\",\"type\":\"channel\"}}}";
 static const char TBOT_PICTURE[] = "https://media.example.test/poster.jpg";

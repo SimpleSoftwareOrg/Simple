@@ -6,11 +6,11 @@
 #include "apps/club/app/club_posting.h"
 #include "apps/club/app/tests/club_sim.h"
 #include "ctest/ctest.h"
+#include "systems/posting/editorial/posting_ask/tests/posting_ask_sheet_kit.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
-#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum {
@@ -235,18 +235,26 @@ static void club_viber_hex(const uint8_t *bytes, uint32_t len, char *target) {
     target[len * 2u] = '\0';
 }
 
+static const void *club_viber_state(const char *selector) {
+    uint32_t bytes = 0;
+    return hostsim_state(&club_sim_host, CLUB_POSTING, selector, &bytes);
+}
+
+static bool club_viber_sheet(const uint8_t post_id[EDITORIAL_ID_BYTES], char hex_hash[65]) {
+    const posting_ask_sheet_kit kit = {.state = club_viber_state, .now_us = (int64_t)hostsim_wall_ms(&club_sim_host) * 1000};
+    return posting_ask_sheet_kit_hex(&kit, post_id, hex_hash);
+}
+
 static bool club_viber_approve_and_schedule(const uint8_t post_id[EDITORIAL_ID_BYTES], const char *hex_post) {
     char hex_hash[65];
     char arguments[256];
     uint32_t bytes = 0;
     const posts_state *posts = hostsim_state(&club_sim_host, CLUB_POSTING, "editorial.posts", &bytes);
     const posts_entry *entry = posts == NULL ? NULL : posts_find(posts, post_id);
-    const posting_content_state *content;
     int64_t due_utc;
     if (entry == NULL || entry->state != EDITORIAL_POST_DRAFT) return false;
     due_utc = (int64_t)hostsim_wall_ms(&club_sim_host) / 1000 + CLUB_VIBER_HOUR_S;
-    content = hostsim_state(&club_sim_host, CLUB_POSTING, "posting.content", &bytes);
-    if (content == NULL || !posting_content_kit_hex(content, post_id, hex_hash)) return false;
+    if (!club_viber_sheet(post_id, hex_hash)) return false;
     (void)snprintf(arguments, sizeof arguments, "\"action\":\"approve\",\"post_id\":\"%s\",\"content_hash\":\"%s\"",
                    hex_post, hex_hash);
     if (!club_viber_call_ok("posting", arguments)) return false;

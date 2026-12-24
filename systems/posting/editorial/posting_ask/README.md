@@ -8,8 +8,8 @@ metadata-only `editorial.posting_audited` entry per call.
 Parts without state are in their own packages: the book of rights and audits in `../posting_rights`, hexadecimal ids and
 picture names in `../posting_fields`, the arguments of every action in `../posting_request`,
 reading and wording a time in `../posting_when`, the lines of `approve_period` in `../answer_words`, and the sentences of
-`resolve` in `../resolve_words`, with the number a person names in `../resolve_number`, and what an edit takes over from the post in
-`../edit_fact`.
+`resolve` in `../resolve_words`, with the number a person names in `../resolve_number`, what an edit takes over from the post in
+`../edit_fact`, and the answer and audit events in `../answer_fact`.
 
 Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20, 21 and 23 are `alerts`, `waiting_all`,
 `clear` and `resolve`).
@@ -133,6 +133,11 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 | 54 | `POSTING_REASON_APPROVAL_REFUSED` | `approve`, `schedule`: the event or the button is not what it was; the tail is the sentence of `editorial/approval_words` |
 | 55 | `POSTING_REASON_DRAFT_BEHIND` | `approve`, `approve_period`: the event or a setting changed after the draft was written and the next tick writes it anew (`drafting_is_behind`) |
 | 56 | `POSTING_REASON_UNCLEAR` | `edit`: the answer to an earlier send, to a change or to a deletion was lost; the tail names `resolve` and the `pub_id`, or `withdraw` |
+| 57 | `POSTING_REASON_PLACE_CHANGED` | `Refused: the destination changed since this post was shown. Ask an owner if you did not expect it. Then call show and approve with the new content_hash.` (after it the old place, if the hash proves it, the new one, and whether the words changed too) |
+| 58 | `POSTING_REASON_RULE_CHANGED` | `Refused: the rule for this channel has changed since you looked. Call show, read it, and approve with the new content_hash.` |
+| 59 | `POSTING_REASON_DAY_CHANGED` | `approve`: the post would leave on another day than its sheet said; the tail names both |
+| 60 | `POSTING_REASON_NO_TIME_LATER` | `approve_period`: `Refused: no free time for this post after the day you saw.` |
+| 61 | `POSTING_REASON_SOONER` | `approve_period`: `Refused: this post would now go out on an earlier day than its sheet said. Call show, read it, and approve with the new content_hash.` |
 
 Code `48` is not returned by any tool. `approve_period` approves only listed pairs whose hashes still match; drafts in
 the period that were not listed are never approved and are counted in `revision`.
@@ -184,6 +189,19 @@ a deletion of a message that still counts as live (`pub_follow_open_loss`), unti
 online is not held back. `withdraw` closes such a deletion in the same call for a draft, a stale and a rejected post; for a rejected
 post it also closes a message that was left to a person. `../../system/tests/posting_way_out_system_test.c` walks through the states of
 a post and of its publication: each has an action that is accepted, and each action that `alerts` or `waiting` names is accepted.
+
+## What approving does
+
+`posting_ask_after_approve` is the only place that decides it. It goes through every gate of `approve` (a lost correction, a draft that is
+behind, cut fields, text rules, too few pictures, what the desk can type) and asks the functions that send later: `week_batch_outlook_of`,
+`schedule_choice_make` and `pub_follow_next_change`, with the publish switch and the stops from `../posting_alerts`. The answer is an
+`approval_words_will`: the kind, the reason, and what it waits for. `show` prints it, `approve` and `approve_period` act on it, and the
+`content_hash` holds it, so a new reason is in all three by itself. The time is passed in. It is in no event and in no stored hash.
+`approve` refuses a post that would leave on another day than its sheet said. `approve_period` checks each pair as `approve` does, except the
+day: `week_batch_take_turns` gives the posts of one call their times, the earlier wanted time first and then the order listed. A post may get a later
+day than its sheet said, never an earlier one: refused with `61`, or with `60` when no time is left. The approvals leave in that order, so the week's batch plans what the answer says.
+`../../system/tests/posting_sheet_kinds_system_test.c` compares two sheets
+line by line for every kind of event that `show` and `approve` read, and counts the calls that leave.
 
 ## Limits
 

@@ -144,12 +144,8 @@ core_str_t posting_facts_typed_number(const posting_view_facts *facts, const uin
 
 pub_follow_next posting_facts_next_change(const posting_view_facts *facts, const posts_entry *entry) {
     const pub_follow_facts asked = {.follow = facts->follow, .pubs = facts->pubs, .content = facts->content};
-    pub_follow_next next = {0};
-    if (facts->follow == NULL || facts->pubs == NULL) return next;
-    next = pub_follow_next_change(&asked, entry->post_id, entry->channel);
-    next.is_withdrawn = posting_facts_withdrawal_stands(facts, entry->post_id) ? 1u : 0u;
-    next.withdrawn_for = posting_facts_withdrawn_for(facts, entry->post_id);
-    return next;
+    if (facts->follow == NULL || facts->pubs == NULL) return (pub_follow_next){0};
+    return pub_follow_next_change(&asked, entry->post_id, entry->channel);
 }
 
 static bool is_left_typed(const posting_view_facts *facts, const posting_alert_record *record) {

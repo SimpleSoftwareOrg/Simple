@@ -4,6 +4,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/mod/call/catalog/call_catalog.h"
+#include "systems/posting/editorial/posting_ask/tests/posting_ask_sheet_kit.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
@@ -48,6 +49,16 @@ static void edit_system_setup(ctest_t *test) {
     CHECK_EQ_I64(test, posting_bench_draft(&edit_system_bench, &draft), EVSTEP_DONE);
 }
 
+static const void *edit_system_state(const char *selector) {
+    uint32_t bytes = 0;
+    return evplan_state(&edit_system_bench.plan, 0, evplan_selector_named(&edit_system_bench.plan, 0, selector), &bytes);
+}
+
+static bool edit_system_sheet_hash(const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t out[EDITORIAL_HASH_BYTES]) {
+    const posting_ask_sheet_kit kit = {.state = edit_system_state, .now_us = ((int64_t)POSTING_BENCH_START_UTC + edit_system_bench.tick_at_s) * 1000000};
+    return posting_ask_sheet_kit_hash(&kit, post_id, out);
+}
+
 static void t_inline_edit_then_approve_with_new_hash(ctest_t *test) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
     uint8_t old_hash[EDITORIAL_HASH_BYTES] = {0};
@@ -68,7 +79,8 @@ static void t_inline_edit_then_approve_with_new_hash(ctest_t *test) {
     CHECK_EQ_U64(test, entry->text_bytes, 14u);
     CHECK(test, memcmp(old_hash, entry->content_hash, sizeof old_hash) != 0);
     CHECK(test, posting_bench_approval_hash(&edit_system_bench, post_id, new_hash));
-    CHECK(test, posting_content_kit_hex(posting_bench_content(&edit_system_bench), post_id, hash_hex));
+    CHECK(test, edit_system_sheet_hash(post_id, new_hash));
+    edit_system_hex(new_hash, EDITORIAL_HASH_BYTES, hash_hex);
     (void)snprintf(edit_system_args, sizeof edit_system_args, "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}", post_hex, hash_hex);
     edit_system_tool(test, POSTING_TOOL_APPROVE, edit_system_args);
     CHECK_EQ_U64(test, entry->state, EDITORIAL_POST_APPROVED_STATE);

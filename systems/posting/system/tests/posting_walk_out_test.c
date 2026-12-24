@@ -192,7 +192,33 @@ static void t_a_withdrawn_post_was_sent_whatever_changed_before(ctest_t *test) {
     }
 }
 
+static void t_walk_a_lost_edit_right_ends_the_old_sheet(ctest_t *test) {
+    static const char *const STORIES[] = {"cweDalvC", "cwevDlC", "cwevDCl", "WNBcweDalvC", "lDwevC", "leacDwevC"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        CHECK(test, !walk_act(test, 'b') && approval_kit_says("content hash does not match the current text"));
+        CHECK(test, walk_act(test, 'v') && walk_act(test, 'b'));
+    }
+}
+
+static void t_walk_a_changed_destination_ends_the_old_sheet(ctest_t *test) {
+    static const char *const STORIES[][2] = {{"nwevV", "the destination changed since this post was shown"},
+                                             {"nlevV", "the destination changed since this post was shown"},
+                                             {"nlevd", "content hash does not match the current text"}};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        uint32_t calls;
+        CHECK(test, walk_play(test, STORIES[index][0]));
+        calls = approval_kit_calls();
+        CHECK(test, !walk_act(test, 'b') && approval_kit_says(STORIES[index][1]));
+        (void)walk_act(test, 'p');
+        approval_kit_run_to_call(test);
+        CHECK_EQ_U64(test, approval_kit_calls(), calls);
+    }
+}
+
 CTEST_SUITE("posting_walk_out",
+            {"a_changed_destination_ends_the_old_sheet", t_walk_a_changed_destination_ends_the_old_sheet},
+            {"a_lost_edit_right_ends_the_old_sheet", t_walk_a_lost_edit_right_ends_the_old_sheet},
             {"a_post_that_is_out_asks_for_nothing", t_a_post_that_is_out_asks_for_nothing},
             {"a_post_that_did_not_arrive_keeps_its_row", t_a_post_that_did_not_arrive_keeps_its_row},
             {"a_post_the_channel_put_off_keeps_its_row", t_a_post_the_channel_put_off_keeps_its_row},

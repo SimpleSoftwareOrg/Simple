@@ -17,7 +17,6 @@ c_library(
         "//systems/posting/editorial/lost_words:lost_words",
         "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/need_words:need_words",
-        "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_order:posting_order",
@@ -34,6 +33,7 @@ c_library(
     ],
     exported_deps = [
         "//systems/posting/editorial/posting_alerts:posting_alerts",
+        "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_facts:posting_facts",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_words:posting_words",

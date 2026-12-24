@@ -3,27 +3,33 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "approval_words",
     srcs = [
+        "src/approval_after.c",
         "src/approval_nowhere.c",
         "src/approval_online.c",
         "src/approval_post.c",
         "src/approval_setup.c",
+        "src/approval_sheet.c",
+        "src/approval_sheet_sum.c",
         "src/approval_where.c",
         "src/approval_words.c",
     ],
-    headers = ["approval_words.h"],
+    headers = ["approval_words.h", "src/approval_sheet_sum.h"],
     deps = [
         "//lib/fmt/sha256:sha256",
         "//systems/posting/editorial/post_moves:post_moves",
-        "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/editorial/posting_words:posting_words",
         "//systems/posting/editorial/resolve_words:resolve_words",
         "//systems/posting/editorial/sent_place:sent_place",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_phase:posting_phase",
         "//systems/posting/shared/posting_picture_form:posting_picture_form",
+        "//systems/posting/shared/posting_pictures:posting_pictures",
+        "//systems/posting/shared/posting_route:posting_route",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [
         "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/pub_follow_book:pub_follow_book",
         "//systems/posting/shared/posting_content:posting_content",
     ],
@@ -37,6 +43,12 @@ c_test(
         ":approval_words",
         "//systems/posting/shared/posting_content:kit",
     ],
+)
+
+c_test(
+    name = "approval_after_test",
+    srcs = ["tests/approval_after_test.c"],
+    deps = [":approval_words"],
 )
 
 c_test(

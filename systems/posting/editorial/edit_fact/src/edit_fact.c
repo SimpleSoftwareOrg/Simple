@@ -47,3 +47,11 @@ void edit_fact_pack(editorial_draft_wanted *wanted, const editorial_post_drafted
     memcpy(wanted, fact, sizeof *fact);
     wanted->actor = POSTS_ACTOR_PERSON;
 }
+
+void edit_fact_again(editorial_post_drafted *draft, const posts_entry *entry, uint32_t person) {
+    *draft = (editorial_post_drafted){.revision = entry->revision + 1u, .editor = person, .text_bytes = entry->text_bytes,
+                                      .image_count = entry->image_count};
+    edit_fact_copy_identity(draft, entry);
+    memcpy(draft->images, entry->images, EDITORIAL_IMAGES_BYTES);
+}
+

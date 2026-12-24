@@ -51,11 +51,6 @@ static bool lost_is_moot(const posting_view_facts *facts, const posting_alert_re
     return pub != NULL && pub_follow_lost_is_moot(facts->follow, pub);
 }
 
-bool posting_facts_withdrawal_stands(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    const publications_record *online = message_of_post(facts, post_id);
-    return online != NULL && pub_follow_withdrawal_stands(facts->follow, online->pub_id, online->channel);
-}
-
 bool posting_facts_tells_withdrawal(const posting_view_facts *facts, const posting_alert_record *record) {
     return record->kind == POSTING_ALERT_PUB_ATTENTION && pub_follow_withdrawal_stands(facts->follow, record->subject, record->channel);
 }

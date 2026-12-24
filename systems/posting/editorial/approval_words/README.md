@@ -6,8 +6,13 @@ same functions, and the facts come from `posting_content_approval_of`, the check
 
 | Function | Purpose |
 |---|---|
-| `approval_words_check` | May this draft be approved with this hash? It must be the one `approval_words_show` writes now: text, pictures, button, and the event's title, start and end, on every channel. The event must hold, a rule must send it here, its brand must have a place, and the post must be whole with its pictures; or it corrects an older revision that is live, on a channel that can edit. A new post is refused once its event has begun. |
-| `approval_words_sheet_hash` | The hash that a person sees and gives back. For the live bot it is the hash of the content; for the test bot it is another one, so a sheet read for one bot approves nothing for the other. The stored hash is always that of the content. |
+| `approval_words_may_approve` | Do the words allow an approval? The event must hold, a rule must send it here, its brand must have a place, and the post must be whole with its pictures; or it corrects an older revision that is live, on a channel that can edit. A new post is refused once its event has begun. The other gates are in `../posting_ask`. |
+| `approval_words_sheet_hash` | The hash that a person sees and gives back. The only definition of it. The first half covers what is read: the stored hash (text, pictures, language, button, start), title and end of the event, the name of the channel, the time zone, the picture addresses as they go out, what still holds the post up (`cannot go out`, `hidden`, `not settled`), for a lost approval the settings that changed, and `approval_words_will`: what approving does, why, everything it waits for, and for a withdrawn post what became of the deletion of the old message. Bytes 0 to 11 are the sum of that, 12 to 15 the rules a person set (`rules_setup_sum`), 16 to 27 the sum of the destination (service, bot, chat or page or account, feed or story, brand), and 28 to 31 the local day the post leaves on. So a refusal can say which of them changed. Only facts are hashed, no printed words. The stored hash is always that of the content alone. |
+| `approval_words_sheet_why` | What does not hold any more, the first of: `PLACE_CHANGED` for the destination, also when the words changed with it and the old place is known; `DAY_CHANGED` when nothing but the day changed; `RULE_CHANGED` when a rule changed; else `STALE_HASH`. |
+| `approval_words_sheet_day` | The local day a given hash was shown for, 0 when it named none. |
+| `approval_words_other_day` | The refusal for `DAY_CHANGED`, with the new time and the old day. |
+| `approval_words_put_after` | The line `after approve:` for an `approval_words_will`. The value is made in one place, `posting_ask_after_approve`; `show` prints it, `approve` acts on it and the hash holds it. Without a line: a post that is not asked, and a reason that another line of the sheet names. |
+| `approval_words_sheet_moved` | For a refusal with `PLACE_CHANGED`: the place now, and the place the sheet was shown for if the given hash proves it. It also says whether the words changed too. Tried are the ids now and those before the last change, each with both bots. |
 | `approval_words_may_plan` | May this approved post be planned? An edit that is already on its way counts as planned. |
 | `approval_words_send_why` | Why this post cannot go out: the cause of the approval, and after it the cause of the pictures. |
 | `approval_words_refuse` | Writes lead, cause and what to do. Returns false and writes nothing when the approval holds. |
@@ -26,6 +31,17 @@ same functions, and the facts come from `posting_content_approval_of`, the check
 | `approval_words_picture_unknown` | A line for `show` when a picture's address has no known ending: nothing is refused, but a person should look. |
 | `approval_words_moved_button` | ` button_address=changed from <old> to <new>` for an alert row. |
 | `approval_words_start` | The event's present start, for a new revision made by a person. |
+
+**What may read differently under the same hash.** This list is complete; `../../system/tests/posting_sheet_kinds_system_test.c` compares two
+sheets line by line and drops only these:
+
+- the hour in `proposed:` and `after approve:`, as long as the day stays; in `approve_period` also a later day;
+- whether a new post waits for the week's batch or leaves alone, and with it the latest time;
+- the rows `pub`, `publications:` and `more_publications=`, which only report earlier publications;
+- the date in `online: this post was withdrawn and is wanted again since`;
+- the value of a number typed by hand;
+- while a live post's event is hidden: whether `withdraw` alone takes the post down or a person deletes it there first, when the delete right of the
+  channel changes. Approving does the same in both cases.
 
 A picture the channel does not take (Viber: any ending but `.jpg` and `.jpeg`; the others: a format their adapter does not list, sent
 without a picture prefix) is cause 25, `APPROVAL_WORDS_PICTURE_FORM`. It lives here
@@ -54,7 +70,7 @@ When a person typed the number of the message online (`next.typed`), Simple does
 `approval_words_by_hand` adds to the answer of `approve` that Simple has changed nothing, that the number has to be looked at first, and the step.
 When Simple's own message is the newest and a typed one is online beside it, `approval_words_beside` names both. When the destination changed (`next.is_moved`), both say that Simple cannot change the old post.
 
-A place is named by brand and language, never by its id. A changed setting (`posting_route_marks`) names every setting that changed;
+A place is named by brand and language, and by the last four characters of each number (`posting_lines_put_place`), never by a whole one. A changed setting (`posting_route_marks`) names every setting that changed;
 such a post needs `approve` and `schedule`, no `edit`. For a live post the cause begins with `online:`, and the text says that nothing has
 to be done unless the text online is wrong; when the event was moved, it says that a text with the old time is wrong now.
 

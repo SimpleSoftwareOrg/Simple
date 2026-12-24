@@ -24,13 +24,6 @@ uint8_t posting_book_edit_why(const posting_book_post *post, const posting_conte
     return found->event_why != POSTING_APPROVAL_OK ? found->event_why : POSTING_APPROVAL_CONTENT_CHANGED;
 }
 
-void posting_book_shown_hash(const posting_content_approval *found, uint8_t out[POSTING_BOOK_HASH_BYTES]) {
-    memcpy(out, found->hash, POSTING_BOOK_AROUND_BYTES);
-    memcpy(out + POSTING_BOOK_AROUND_BYTES, found->around, POSTING_BOOK_AROUND_BYTES);
-    if (found->edits_live == 0) return;
-    for (uint32_t index = POSTING_BOOK_AROUND_BYTES; index < POSTING_BOOK_HASH_BYTES; index++) out[index] ^= UINT8_MAX;
-}
-
 int64_t posting_book_start_of(const posting_content_approval *found) {
     return found->event_start_utc != 0 ? found->event_start_utc : found->written_start_utc;
 }

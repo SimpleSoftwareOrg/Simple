@@ -26,7 +26,8 @@ typedef struct week_batch_override {
     uint8_t has_rule;
     uint8_t rule_channel;
     uint8_t rule_enabled;
-    uint8_t reserved[3];
+    uint8_t is_whole_week;
+    uint8_t reserved[2];
     uint32_t revision;
     int64_t approved_us;
     uint8_t post_id[EDITORIAL_ID_BYTES];

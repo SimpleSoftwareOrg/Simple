@@ -16,13 +16,13 @@
 #include "lib/view/rows/rows.h"
 #include "systems/posting/assist/catalog/assist_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/editorial/posting_ask/tests/posting_ask_sheet_kit.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/foreign/posting_foreign.h"
-#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/tests/posting_args_kit.h"
 #include "systems/posting/system/tests/posting_inbox_stub.h"
@@ -145,20 +145,22 @@ static void posting_tool_id(uint8_t out[16], uint8_t tag, uint32_t num) {
     out[15] = (uint8_t)(num & 0xFFu);
 }
 
-static const posts_state *posting_tool_posts(void) {
+static const void *posting_tool_state(const char *selector) {
     uint32_t bytes = 0;
-    return evplan_state(&tool_env.plan, 0, evplan_selector_named(&tool_env.plan, 0, "editorial.posts"), &bytes);
+    return evplan_state(&tool_env.plan, 0, evplan_selector_named(&tool_env.plan, 0, selector), &bytes);
 }
 
-static const posting_content_state *posting_tool_content(void) {
-    uint32_t bytes = 0;
-    return evplan_state(&tool_env.plan, 0, evplan_selector_named(&tool_env.plan, 0, "posting.content"), &bytes);
+static const posts_state *posting_tool_posts(void) {
+    return posting_tool_state("editorial.posts");
+}
+
+static bool posting_tool_sheet_hex(const uint8_t post_id[16], char out_hex[65]) {
+    const posting_ask_sheet_kit kit = {.state = posting_tool_state, .now_us = (int64_t)(TOOL_TEST_START_UTC + tool_env.tick_s) * 1000000};
+    return posting_ask_sheet_kit_hex(&kit, post_id, out_hex);
 }
 
 static const posting_ask_access *posting_tool_access(void) {
-    uint32_t bytes = 0;
-    return evplan_state(&tool_env.plan, 0,
-                        evplan_selector_named(&tool_env.plan, 0, "editorial.posting_access"), &bytes);
+    return posting_tool_state("editorial.posting_access");
 }
 
 static uint32_t posting_tool_count_kind(uint16_t kind) {
@@ -255,8 +257,7 @@ static void posting_tool_seed_roles(ctest_t *test, uint32_t reader, uint32_t edi
 
 static void posting_tool_setup_route(ctest_t *test) {
     editorial_channel_set ch_ev = {.channel = 1, .mode = 1, .enabled = 1, .lang_count = 1, .name_bytes = 3};
-    editorial_route_set rt_ev = {.route_id = 1, .channel = 1, .brand = 1, .kind_mask = 1, .enabled = 1,
-                                 .lang = {'e', 'n'}};
+    editorial_route_set rt_ev = {.route_id = 1, .channel = 1, .brand = 1, .kind_mask = 1, .enabled = 1, .lang = {'e', 'n'}};
     memcpy(tool_buf, &ch_ev, sizeof ch_ev);
     memcpy(tool_buf + sizeof ch_ev, "one", 3);
     CHECK_EQ_I64(test, posting_tool_step(EDITORIAL_CHANNEL_SET, tool_buf, (uint32_t)sizeof ch_ev + 3u, 0), EVSTEP_DONE);
@@ -311,10 +312,9 @@ static void posting_tool_tick(ctest_t *test, uint32_t advance_s) {
 }
 
 static void posting_tool_approve_id(ctest_t *test, const uint8_t post_id[16], uint32_t person) {
-    char hex_post[33];
-    char hex_hash[65];
+    char hex_post[33], hex_hash[65];
     posting_tool_hex(post_id, 16, hex_post);
-    (void)posting_content_kit_hex(posting_tool_content(), post_id, hex_hash);
+    (void)posting_tool_sheet_hex(post_id, hex_hash);
     (void)snprintf(tool_json, sizeof tool_json, "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}", hex_post, hex_hash);
     posting_tool_ask(test, &(posting_tool_ask_spec){.tool = 3, .caller = 1, .person = person, .args = tool_json});
 }
@@ -368,8 +368,8 @@ static void posting_tool_check_period_refusals(ctest_t *test, const uint8_t p_on
     char hex_one[33], hex_two[33], h_one[65], h_two[65];
     posting_tool_hex(p_one, 16, hex_one);
     posting_tool_hex(p_two, 16, hex_two);
-    CHECK(test, posting_content_kit_hex(posting_tool_content(), p_one, h_one));
-    CHECK(test, posting_content_kit_hex(posting_tool_content(), p_two, h_two));
+    CHECK(test, posting_tool_sheet_hex(p_one, h_one));
+    CHECK(test, posting_tool_sheet_hex(p_two, h_two));
     h_two[0] = h_two[0] == '0' ? '1' : '0';
     (void)snprintf(tool_json, sizeof tool_json, "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}", hex_two, h_two);
     posting_tool_ask(test, &(posting_tool_ask_spec){.tool = 3, .caller = 1, .person = 30, .args = tool_json});
