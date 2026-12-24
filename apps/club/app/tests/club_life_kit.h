@@ -42,7 +42,9 @@ typedef enum club_life_side {
     CLUB_LIFE_SIDE_429_WAIT,
     CLUB_LIFE_SIDE_503_SENT,
     CLUB_LIFE_SIDE_LOST_BEFORE,
-    CLUB_LIFE_SIDE_CUT
+    CLUB_LIFE_SIDE_CUT,
+    CLUB_LIFE_SIDE_TOO_LARGE,
+    CLUB_LIFE_SIDE_413
 } club_life_side;
 
 typedef struct club_life_asked {

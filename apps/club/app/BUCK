@@ -915,6 +915,15 @@ c_test(
 )
 
 c_test(
+    name = "club_life_unread_test",
+    srcs = ["tests/club_life_unread_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
     name = "club_life_setting_test",
     srcs = ["tests/club_life_setting_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
