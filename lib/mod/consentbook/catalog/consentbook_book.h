@@ -35,7 +35,8 @@ typedef struct consentbook_answer {
     int64_t time_us;
     uint8_t text[CONSENTBOOK_DIGEST_BYTES];
     uint8_t answer;
-    uint8_t spare[7];
+    char language[CONSENTBOOK_LANGUAGE_BYTES];
+    uint8_t spare[5];
 } consentbook_answer;
 
 typedef struct consentbook_entry {
@@ -62,7 +63,7 @@ typedef struct consentbook_view {
 _Static_assert((uint32_t)CONSENTBOOK_PERSONS_MOST == (uint32_t)SLOTINDEX_SLOTS, "the index has a slot for each person");
 _Static_assert(sizeof(consentbook_settings) == 120, "the settings are 120 bytes");
 _Static_assert(sizeof(consentbook_entry) == 104, "an entry is 104 bytes");
-_Static_assert(sizeof(consentbook_book) == 7340152, "the book is 7,340,152 bytes");
+_Static_assert(sizeof(consentbook_book) == 7340216, "the book is 7,340,216 bytes");
 _Static_assert(sizeof(consentbook_view) == 104, "a view is 104 bytes");
 
 consentbook_switched consentbook_switch_of(const consentbook_settings *settings, uint8_t person_class);
@@ -72,6 +73,7 @@ void consentbook_look(const consentbook_settings *settings, const consentbook_bo
                       consentbook_view *view);
 
 bool consentbook_wanted_of(const consentbook_person *signed_in, const consentbook_wanted *content, consentbook_wanted *event);
+consentbook_answered consentbook_answered_of(const consentbook_wanted *event);
 uint8_t consentbook_judge(const consentbook_settings *settings, const consentbook_book *book, const consentbook_wanted *event);
 
 void consentbook_book_on_answered(consentbook_book *book, const ev_head *head, const consentbook_answered *event);

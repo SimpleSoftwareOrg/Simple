@@ -11,6 +11,7 @@ typedef struct model {
     int64_t time_us;
     uint8_t answer;
     uint8_t text;
+    char language[2];
 } model;
 
 typedef struct guarded {
@@ -19,6 +20,7 @@ typedef struct guarded {
     unsigned char after[8];
 } guarded;
 
+static const char languages[4][2] = {{'b', 'g'}, {'e', 'n'}, {'B', '1'}, {'a', '\0'}};
 static const uint8_t table[3][3] = {{0, 0, 0}, {1, 2, 0}, {2, 2, 0}};
 static model models[PEOPLE][SORTS];
 static bool known[PEOPLE];
@@ -64,23 +66,26 @@ static uint8_t wanted_reason(const consentbook_wanted *event) {
     return may_enter(event->person, event->person_class) ? CONSENTBOOK_TAKEN : CONSENTBOOK_FULL;
 }
 
-static void keep(const consentbook_wanted *event, int64_t time_us) {
+static void keep(const consentbook_wanted *event, int64_t time_us, uint32_t language) {
     uint32_t place = person_at(event->person, event->person_class);
     people += known[place] ? 0u : 1u;
     known[place] = true;
     for (uint32_t sort = 0; sort < SORTS; sort++) {
         if ((event->sorts >> sort & 1u) == 0) continue;
         models[place][sort] = (model){.time_us = time_us, .answer = event->answer, .text = event->text[0]};
+        if (language < 2) memcpy(models[place][sort].language, languages[language], 2);
     }
 }
 
 static void answer(const uint8_t *code, const ev_head *head) {
+    const uint32_t language = code[0] / 4u % 4u;
     const consentbook_person person = {.number = code[1] % NUMBERS, .person_class = code[2] % 3u};
     consentbook_wanted content = consentbook_bench_asked(&consentbook_bench_waiter, code[3] % 5u, code[4] % 4u, code[5] % TEXTS);
     consentbook_wanted event;
     consentbook_answered answered;
     consentbook_refused reason = {0};
     bool good = person.person_class != 0 && content.sorts >= 1 && content.sorts <= 3 && content.answer >= 1 && content.answer <= 2;
+    memcpy(content.language, languages[language], 2);
     require(consentbook_wanted_of(&person, &content, &event) == good);
     require(event.person == person.number && event.person_class == person.person_class);
     if (!good) return;
@@ -91,9 +96,10 @@ static void answer(const uint8_t *code, const ev_head *head) {
         refused[reason.why - 1]++;
         return;
     }
-    memcpy(&answered, &event, sizeof answered);
+    answered = consentbook_answered_of(&event);
+    require(memcmp(&answered, &event, sizeof answered) == 0);
     consentbook_book_on_answered(&box.book, head, &answered);
-    keep(&event, head->time_us);
+    keep(&event, head->time_us, language);
 }
 
 static void change_settings(const uint8_t *code) {
@@ -117,6 +123,7 @@ static void check_person(uint32_t number, uint8_t person_class) {
         const model *said = &models[person_at(number, person_class)][sort];
         require(view.answers[sort].answer == said->answer && view.answers[sort].time_us == said->time_us);
         require(view.answers[sort].text[31] == said->text);
+        require(memcmp(view.answers[sort].language, said->language, 2) == 0);
         require(view.words[sort] == wanted_word(number, person_class, sort));
         require(consentbook_word(&settings, &box.book, &person, sorts[sort]) == view.words[sort]);
     }
@@ -136,7 +143,7 @@ static void fold_wild(const uint8_t *data, size_t size, const ev_head *head) {
     consentbook_refused reason;
     consentbook_view view;
     consentbook_person person;
-    if (size < sizeof answered) return;
+    if (size < sizeof switched) return;
     memcpy(&answered, data, sizeof answered);
     memcpy(&switched, data, sizeof switched);
     memcpy(&reason, data, sizeof reason);

@@ -5,7 +5,7 @@
 #include "lib/mod/consentbook/catalog/consentbook_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 
-enum { ANSWER_BYTES = 48, ANSWER_EDGES = 5, REFUSED_EDGES = 5, SWITCHED_EDGES = 5 };
+enum { LARGEST_BYTES = 80, ANSWER_EDGES = 6, REFUSED_EDGES = 5, SWITCHED_EDGES = 5 };
 
 typedef struct edge_case {
     size_t place;
@@ -14,17 +14,17 @@ typedef struct edge_case {
     uint64_t high;
 } edge_case;
 
-static _Alignas(8) unsigned char payload[ANSWER_BYTES + 8];
+static _Alignas(8) unsigned char payload[LARGEST_BYTES + 8];
 
 static const edge_case wanted_edges[ANSWER_EDGES] = {
     {offsetof(consentbook_wanted, person_class), 1, 1, 2}, {offsetof(consentbook_wanted, sorts), 1, 1, 3},
     {offsetof(consentbook_wanted, answer), 1, 1, 2},       {offsetof(consentbook_wanted, spare_byte), 1, 0, 0},
-    {offsetof(consentbook_wanted, spare_whole), 8, 0, 0},
+    {offsetof(consentbook_wanted, spare_code), 2, 0, 0},   {offsetof(consentbook_wanted, spare_number), 4, 0, 0},
 };
 static const edge_case answered_edges[ANSWER_EDGES] = {
     {offsetof(consentbook_answered, person_class), 1, 1, 2}, {offsetof(consentbook_answered, sorts), 1, 1, 3},
     {offsetof(consentbook_answered, answer), 1, 1, 2},       {offsetof(consentbook_answered, spare_byte), 1, 0, 0},
-    {offsetof(consentbook_answered, spare_whole), 8, 0, 0},
+    {offsetof(consentbook_answered, spare_code), 2, 0, 0},   {offsetof(consentbook_answered, spare_number), 4, 0, 0},
 };
 static const edge_case refused_edges[REFUSED_EDGES] = {
     {offsetof(consentbook_refused, why), 1, 1, 4},          {offsetof(consentbook_refused, spare_byte), 1, 0, 0},
@@ -65,7 +65,7 @@ static void expect_edges(ctest_t *test, const ev_entry *entry, const edge_case *
 
 static void t_wanted_is_48_bytes_and_may_name_nobody(ctest_t *test) {
     const edge_case person = {offsetof(consentbook_wanted, person), 4, 0, UINT32_MAX};
-    consentbook_wanted event = {.person = 7, .person_class = 1, .sorts = 1, .answer = 1};
+    consentbook_wanted event = {.person = 7, .person_class = 1, .sorts = 1, .answer = 1, .language = {'b', 'g'}};
     memset(event.text, UINT8_MAX, sizeof event.text);
     memcpy(payload, &event, sizeof event);
     CHECK_EQ_U64(test, consentbook_wanted_entry.fixed_bytes, 48);
@@ -75,7 +75,7 @@ static void t_wanted_is_48_bytes_and_may_name_nobody(ctest_t *test) {
 
 static void t_answered_is_48_bytes_and_names_somebody(ctest_t *test) {
     const edge_case person = {offsetof(consentbook_answered, person), 4, 1, UINT32_MAX};
-    consentbook_answered event = {.person = 7, .person_class = 1, .sorts = 1, .answer = 1};
+    consentbook_answered event = {.person = 7, .person_class = 1, .sorts = 1, .answer = 1, .language = {'b', 'g'}};
     memset(event.text, UINT8_MAX, sizeof event.text);
     memcpy(payload, &event, sizeof event);
     CHECK_EQ_U64(test, consentbook_answered_entry.fixed_bytes, 48);
@@ -91,11 +91,12 @@ static void t_refused_is_16_bytes_and_says_why(ctest_t *test) {
     expect_edges(test, &consentbook_refused_entry, refused_edges, REFUSED_EDGES);
 }
 
-static void t_switched_is_48_bytes_with_day_and_reference(ctest_t *test) {
+static void t_switched_is_80_bytes_with_day_reference_and_text(ctest_t *test) {
     consentbook_switched event = {.person_class = 1};
     memset(event.reference, UINT8_MAX, sizeof event.reference);
+    memset(event.text, UINT8_MAX, sizeof event.text);
     memcpy(payload, &event, sizeof event);
-    CHECK_EQ_U64(test, consentbook_switched_entry.fixed_bytes, 48);
+    CHECK_EQ_U64(test, consentbook_switched_entry.fixed_bytes, 80);
     expect_edges(test, &consentbook_switched_entry, switched_edges, SWITCHED_EDGES);
 }
 
@@ -103,4 +104,4 @@ CTEST_SUITE("consentbook_payload",
             {"wanted_is_48_bytes_and_may_name_nobody", t_wanted_is_48_bytes_and_may_name_nobody},
             {"answered_is_48_bytes_and_names_somebody", t_answered_is_48_bytes_and_names_somebody},
             {"refused_is_16_bytes_and_says_why", t_refused_is_16_bytes_and_says_why},
-            {"switched_is_48_bytes_with_day_and_reference", t_switched_is_48_bytes_with_day_and_reference})
+            {"switched_is_80_bytes_with_day_reference_and_text", t_switched_is_80_bytes_with_day_reference_and_text})

@@ -18,6 +18,7 @@ consentbook_switched consentbook_switch_of(const consentbook_settings *settings,
     if (person_class != CONSENTBOOK_STAFF && person_class != CONSENTBOOK_GUEST) return given;
     if (line->checked_day <= CONSENTBOOK_DAY_LAST) given.checked_day = line->checked_day;
     memcpy(given.reference, line->reference, sizeof given.reference);
+    memcpy(given.text, settings->text, sizeof given.text);
     if (line->word > CONSENTBOOK_ON) return given;
     if (person_class == CONSENTBOOK_STAFF || is_checked(&given)) given.word = line->word;
     return given;
@@ -73,13 +74,33 @@ void consentbook_look(const consentbook_settings *settings, const consentbook_bo
     }
 }
 
+static bool is_small_letter(uint8_t sign) {
+    return sign >= 0x61 && sign <= 0x7A;
+}
+
+void consentbook_put_language(char *kept, const char *given) {
+    uint8_t signs[CONSENTBOOK_LANGUAGE_BYTES];
+    memcpy(signs, given, sizeof signs);
+    if (!is_small_letter(signs[0]) || !is_small_letter(signs[1])) memset(signs, 0, sizeof signs);
+    memcpy(kept, signs, sizeof signs);
+}
+
 bool consentbook_wanted_of(const consentbook_person *signed_in, const consentbook_wanted *content, consentbook_wanted *event) {
     *event = (consentbook_wanted){.person = signed_in->number, .person_class = signed_in->person_class, .sorts = content->sorts,
                                   .answer = content->answer};
     memcpy(event->text, content->text, sizeof event->text);
+    consentbook_put_language(event->language, content->language);
     if (signed_in->person_class != CONSENTBOOK_STAFF && signed_in->person_class != CONSENTBOOK_GUEST) return false;
     if (content->sorts < CONSENTBOOK_USE || content->sorts > CONSENTBOOK_USE_AND_TAPS) return false;
     return content->answer == CONSENTBOOK_YES || content->answer == CONSENTBOOK_NO;
+}
+
+consentbook_answered consentbook_answered_of(const consentbook_wanted *event) {
+    consentbook_answered answered = {.person = event->person, .person_class = event->person_class, .sorts = event->sorts,
+                                     .answer = event->answer};
+    memcpy(answered.text, event->text, sizeof answered.text);
+    consentbook_put_language(answered.language, event->language);
+    return answered;
 }
 
 uint8_t consentbook_judge(const consentbook_settings *settings, const consentbook_book *book, const consentbook_wanted *event) {

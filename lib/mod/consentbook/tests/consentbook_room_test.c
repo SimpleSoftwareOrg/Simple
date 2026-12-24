@@ -122,6 +122,17 @@ static void t_an_answer_out_of_range_is_ignored(ctest_t *test) {
     CHECK_EQ_U64(test, whole.count, 0);
 }
 
+static void t_an_old_event_with_a_language_that_is_none_keeps_it_as_not_known(ctest_t *test) {
+    static const char none[CONSENTBOOK_LANGUAGE_BYTES] = {0};
+    const consentbook_answered event = {.person = 1, .person_class = CONSENTBOOK_STAFF, .sorts = BOTH, .answer = CONSENTBOOK_YES,
+                                        .language = {'B', 'g'}};
+    memset(&whole, 0, sizeof whole);
+    consentbook_book_on_answered(&whole, &wild_head, &event);
+    CHECK_EQ_U64(test, whole.count, 1);
+    CHECK_EQ_U64(test, whole.entries[0].answers[0].answer, CONSENTBOOK_YES);
+    CHECK_EQ_MEM(test, whole.entries[0].answers[0].language, sizeof none, none, sizeof none);
+}
+
 static void t_a_reason_or_class_out_of_range_is_ignored(ctest_t *test) {
     static const consentbook_refused reasons[] = {{.why = 0}, {.why = 5}};
     static const consentbook_switched classes[] = {{.person_class = 0}, {.person_class = 3}};
@@ -139,4 +150,6 @@ CTEST_SUITE("consentbook_room",
             {"a_smaller_number_forgets_nobody", t_a_smaller_number_forgets_nobody},
             {"65536_people_fit_and_not_one_more", t_65536_people_fit_and_not_one_more},
             {"an_answer_out_of_range_is_ignored", t_an_answer_out_of_range_is_ignored},
+            {"an_old_event_with_a_language_that_is_none_keeps_it_as_not_known",
+             t_an_old_event_with_a_language_that_is_none_keeps_it_as_not_known},
             {"a_reason_or_class_out_of_range_is_ignored", t_a_reason_or_class_out_of_range_is_ignored})

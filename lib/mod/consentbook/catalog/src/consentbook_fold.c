@@ -31,6 +31,7 @@ void consentbook_book_on_answered(consentbook_book *book, const ev_head *head, c
         return;
     }
     memcpy(given.text, event->text, sizeof given.text);
+    consentbook_put_language(given.language, event->language);
     if ((event->sorts & CONSENTBOOK_USE) != 0) book->entries[place].answers[0] = given;
     if ((event->sorts & CONSENTBOOK_TAPS) != 0) book->entries[place].answers[1] = given;
 }

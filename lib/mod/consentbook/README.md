@@ -6,9 +6,9 @@ the same way, and nobody who said no is measured. The events, the state and all 
 | Part | Content |
 |---|---|
 | module name | `consentbook.keep`; descriptor `consentbook_module` |
-| handles | `consentbook.wanted`: one `answered` or one `refused`. `rt.started`: one `switched` for each class whose switch changed since the last start |
+| handles | `consentbook.wanted`: one `answered` or one `refused`. `rt.started`: one `switched` for each class whose switch or text changed since the last start |
 | folds | `consentbook.answered`, `consentbook.refused`, `consentbook.switched` |
-| selector | `consentbook.book`, the whole state, 7,340,152 bytes |
+| selector | `consentbook.book`, the whole state, 7,340,216 bytes |
 | reads | `consentbook.settings` of [consentgiven](consentgiven/README.md), and its own book |
 | scratch | none |
 
@@ -18,9 +18,10 @@ without people in it is never written.
 ## Use
 
 1. Link `consentbook_module` and `consentgiven_module` into the subsystem that draws the screens. Fill a `consentgiven_state` before the start
-   and give it as `initial` of `consentbook.given`. Settings that say nothing are off.
+   and give it as `initial` of `consentbook.given`. Settings that say nothing are off. `text` is the digest of the texts in all languages; the
+   [catalog](catalog/README.md) says what it is made of.
 2. A module declares the reads `consentbook.settings` and `consentbook.book` and calls `consentbook_word` for each window and each page, for `USE`
-   and for `TAPS`. `ask`: show the question. `on`: measure. `off`: neither.
+   and for `TAPS`. `ask`: show the question, and send the language that was shown with the answer. `on`: measure. `off`: neither.
 3. An answer comes in: `consentbook_wanted_of(signed_in, content, &event)`. **Number and class come from the sign-in**; what the content names is not
    read. False: the content is no answer, send nothing. Whoever sends a `consentbook.wanted` in another way must keep this rule himself: the
    module cannot see where a number comes from.
@@ -34,9 +35,9 @@ It draws no screen, has no words for the question, makes no ticket, and knows no
 | File | Proves |
 |---|---|
 | `tests/consentbook_word_test.c` | the table for both classes and sorts, a no at once, a no while the switch is off, nobody without a number |
-| `tests/consentbook_text_test.c` | old and new texts, a no from an old window, no text at all |
+| `tests/consentbook_text_test.c` | old and new texts, a no from an old window, no text at all, an event for each change of the text alone |
 | `tests/consentbook_switch_test.c` | the legal check, unknown numbers, one event for each change and none without one |
-| `tests/consentbook_answer_test.c` | nobody answers for somebody else, the reasons, the view |
+| `tests/consentbook_answer_test.c` | nobody answers for somebody else, the reasons, the view, one yes for all languages of a version, a language that is none |
 | `tests/consentbook_room_test.c` | a full book, a smaller and a larger number, 65,536 people, events out of range |
 | `tests/consentbook_replay_test.c` | a restart after each request, and a replay with other settings |
 | `tests/consentbook_fuzz.c` | requests and settings in any order against a second plain computation, and any bytes as events |

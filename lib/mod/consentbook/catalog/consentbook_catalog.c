@@ -11,7 +11,10 @@ static const ev_field wanted_fields[] = {
     {.name = "spare_byte", .scalar = EV_U8, .offset = offsetof(consentbook_wanted, spare_byte), .count = 1,
      .bounded = true, .low = 0, .high = 0},
     {.name = "text", .scalar = EV_U8, .offset = offsetof(consentbook_wanted, text), .count = CONSENTBOOK_DIGEST_BYTES},
-    {.name = "spare_whole", .scalar = EV_U64, .offset = offsetof(consentbook_wanted, spare_whole), .count = 1,
+    {.name = "language", .scalar = EV_CHAR, .offset = offsetof(consentbook_wanted, language), .count = CONSENTBOOK_LANGUAGE_BYTES},
+    {.name = "spare_code", .scalar = EV_U16, .offset = offsetof(consentbook_wanted, spare_code), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "spare_number", .scalar = EV_U32, .offset = offsetof(consentbook_wanted, spare_number), .count = 1,
      .bounded = true, .low = 0, .high = 0},
 };
 
@@ -27,7 +30,10 @@ static const ev_field answered_fields[] = {
     {.name = "spare_byte", .scalar = EV_U8, .offset = offsetof(consentbook_answered, spare_byte), .count = 1,
      .bounded = true, .low = 0, .high = 0},
     {.name = "text", .scalar = EV_U8, .offset = offsetof(consentbook_answered, text), .count = CONSENTBOOK_DIGEST_BYTES},
-    {.name = "spare_whole", .scalar = EV_U64, .offset = offsetof(consentbook_answered, spare_whole), .count = 1,
+    {.name = "language", .scalar = EV_CHAR, .offset = offsetof(consentbook_answered, language), .count = CONSENTBOOK_LANGUAGE_BYTES},
+    {.name = "spare_code", .scalar = EV_U16, .offset = offsetof(consentbook_answered, spare_code), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "spare_number", .scalar = EV_U32, .offset = offsetof(consentbook_answered, spare_number), .count = 1,
      .bounded = true, .low = 0, .high = 0},
 };
 
@@ -54,6 +60,7 @@ static const ev_field switched_fields[] = {
     {.name = "spare_code", .scalar = EV_U16, .offset = offsetof(consentbook_switched, spare_code), .count = 1,
      .bounded = true, .low = 0, .high = 0},
     {.name = "reference", .scalar = EV_U8, .offset = offsetof(consentbook_switched, reference), .count = CONSENTBOOK_DIGEST_BYTES},
+    {.name = "text", .scalar = EV_U8, .offset = offsetof(consentbook_switched, text), .count = CONSENTBOOK_DIGEST_BYTES},
     {.name = "spare_whole", .scalar = EV_U64, .offset = offsetof(consentbook_switched, spare_whole), .count = 1,
      .bounded = true, .low = 0, .high = 0},
 };

@@ -4,7 +4,8 @@
 
 static bool same_switch(const consentbook_switched *left, const consentbook_switched *right) {
     if (left->word != right->word || left->checked_day != right->checked_day) return false;
-    return memcmp(left->reference, right->reference, sizeof left->reference) == 0;
+    if (memcmp(left->reference, right->reference, sizeof left->reference) != 0) return false;
+    return memcmp(left->text, right->text, sizeof left->text) == 0;
 }
 
 void consentbook_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
@@ -23,8 +24,7 @@ void consentbook_on_started(const ev_view *view, const ev_head *head, const ev_s
 void consentbook_on_wanted(const ev_view *view, const ev_head *head, const consentbook_wanted *event, ev_out *out) {
     const consentbook_settings *settings = consentbook_read_settings(view);
     const consentbook_book *book = consentbook_read_book(view);
-    consentbook_answered answered = {.person = event->person, .person_class = event->person_class, .sorts = event->sorts,
-                                     .answer = event->answer};
+    consentbook_answered answered;
     consentbook_refused refused = {0};
     (void)head;
     if (settings == NULL || book == NULL) return;
@@ -33,6 +33,6 @@ void consentbook_on_wanted(const ev_view *view, const ev_head *head, const conse
         (void)consentbook_emit_refused(out, &refused);
         return;
     }
-    memcpy(answered.text, event->text, sizeof answered.text);
+    answered = consentbook_answered_of(event);
     (void)consentbook_emit_answered(out, &answered);
 }
