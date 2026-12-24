@@ -289,7 +289,7 @@ static void check_open(ctest_t *test, const open_case *now, uint32_t first) {
     CHECK(test, is_until(two_windows[now->meant ^ first ^ 1u], 0));
 }
 
-static void t_an_open_limit_with_another_reset_comes_after_one_that_fits(ctest_t *test) {
+static void t_another_reset_comes_after_one_that_fits(ctest_t *test) {
     static const open_case cases[] = {{{HOURS_LEFT_S, 0}, HOURS_LEFT_S + BENCH_HOUR_S, 1},
                                       {{4 * BENCH_HOUR_S, 0}, HOURS_LEFT_S, 1},
                                       {{0, HOURS_LEFT_S}, 4 * BENCH_HOUR_S, 0},
@@ -300,7 +300,7 @@ static void t_an_open_limit_with_another_reset_comes_after_one_that_fits(ctest_t
     }
 }
 
-static void t_an_open_limit_comes_before_an_empty_one_with_another_end(ctest_t *test) {
+static void t_an_open_limit_comes_before_one_with_another_end(ctest_t *test) {
     bench_line pair[] = {{.window = "3p-5h", .state = "empty"}, {.window = "gemini-5h", .used_ppm = BENCH_POINT}};
     CHECK(test, open_with(CREW_GOOGLE));
     pair[0].reset_us = in_seconds(HOURS_LEFT_S);
@@ -426,13 +426,10 @@ CTEST_SUITE("limits_refusal",
             {"a_refusal_with_another_reset_does_not_move_a_known_end",
              t_a_refusal_with_another_reset_does_not_move_a_known_end},
             {"the_end_from_a_table_is_known_too", t_the_end_from_a_table_is_known_too},
-            {"an_open_limit_with_another_reset_comes_after_one_that_fits",
-             t_an_open_limit_with_another_reset_comes_after_one_that_fits},
-            {"an_open_limit_comes_before_an_empty_one_with_another_end",
-             t_an_open_limit_comes_before_an_empty_one_with_another_end},
+            {"another_reset_comes_after_one_that_fits", t_another_reset_comes_after_one_that_fits},
+            {"an_open_limit_comes_before_one_with_another_end", t_an_open_limit_comes_before_one_with_another_end},
             {"when_all_are_empty_no_end_comes_earlier", t_when_all_are_empty_no_end_comes_earlier},
-            {"a_refusal_near_the_known_end_stays_with_its_limit",
-             t_a_refusal_near_the_known_end_stays_with_its_limit},
+            {"a_refusal_near_the_known_end_stays_with_its_limit", t_a_refusal_near_the_known_end_stays_with_its_limit},
             {"an_empty_limit_without_a_known_end_takes_the_reset",
              t_an_empty_limit_without_a_known_end_takes_the_reset},
             {"the_largest_share_is_the_fullest", t_the_largest_share_is_the_fullest},
