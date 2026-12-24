@@ -94,7 +94,7 @@ void answer_words_period_line(posting_view_buf *buf, const unsigned char *line, 
     if (len < 36u || line[32] != ' ' || line[34] != ' ') return;
     posting_view_buf_plain(buf, (const char *)line, 32u);
     if (line[33] == '1') {
-        posting_view_buf_cstr(buf, " approved");
+        posting_view_buf_cstr(buf, len > 36u ? " approved, at another time than on its sheet" : " approved");
         return;
     }
     rest = 35u + find_space(line + 35u, len - 35u);

@@ -10,8 +10,13 @@ Stateless line helpers of `editorial.posting_view`:
   `image: <variant> (no address)` for a post of a calendar event; for a composed post `(will not be sent: ` and one of
   `no picture of this name is stored)`, `no picture folder is set)`, `its address is outside the picture folder)`. A stored address that
   is too long with the prefix, or is the picture folder itself: `(will not be sent: its address cannot take the channel's picture prefix)`.
+- `posting_lines_place_of`, `posting_lines_put_place`: a place as a person may read it: its kind and the last four characters of a number
+  that has at least eight, such as `chat ending in 1234`; a shorter number is only called short.
+- `posting_lines_put_moved`: where a sheet was shown for, if it is known, and where the post goes now, each with the test bot, and the
+  channel's own name. `posting_lines_pack_moved` and `posting_lines_read_moved` carry the same in a line of `approve_period`:
+  `<kind><T or L><ending>` of the new place, and after a space that of the old one.
 - `posting_view_put_look_first`: the one sentence before every step that a person does by hand on a message whose number a person typed.
   Every module that names such a message uses it.
 - `posting_view_put_past_end`, `posting_view_put_more`: the lines of a paged list; and the narrowing helpers.
 
-It holds no state and reads only what the caller gives it. `posting_lines_images_test` and the tests of `editorial.posting_view` cover it.
+It holds no state and reads only what the caller gives it. `posting_lines_images_test`, `posting_lines_place_test` and the tests of `editorial.posting_view` cover it.

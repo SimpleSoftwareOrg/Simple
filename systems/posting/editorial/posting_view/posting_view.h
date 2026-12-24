@@ -6,6 +6,7 @@
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/draft_form/draft_form.h"
+#include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
@@ -33,6 +34,7 @@ typedef struct posting_view_scratch {
     posting_view_order order;
     uint8_t approved_ids[POSTING_APPROVE_PERIOD_MAX][EDITORIAL_ID_BYTES];
     rules_state plan_room;
+    posting_ask_scratch judge_room;
     draft_form_room fresh;
 } posting_view_scratch;
 

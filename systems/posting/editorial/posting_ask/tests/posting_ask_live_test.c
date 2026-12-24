@@ -122,12 +122,10 @@ static void t_ask_live_a_message_that_is_gone_is_not_corrected(ctest_t *test) {
 }
 
 static uint8_t ask_live_approve(ctest_t *test) {
-    static posting_content_approval found;
     uint8_t shown[EDITORIAL_HASH_BYTES];
     char more[EDITORIAL_HASH_BYTES * 2 + 32];
     size_t used = (size_t)snprintf(more, sizeof more, ",\"content_hash\":\"");
-    CHECK(test, posting_content_approval_of(posting_ask_bench_content(), posting_ask_bench_posts()->entries[0].post_id, &found));
-    posting_book_shown_hash(&found, shown);
+    CHECK(test, posting_ask_bench_shown(posting_ask_bench_posts()->entries[0].post_id, shown));
     for (size_t index = 0; index < EDITORIAL_HASH_BYTES; index++) {
         used += (size_t)snprintf(more + used, sizeof more - used, "%02x", (unsigned)shown[index]);
     }

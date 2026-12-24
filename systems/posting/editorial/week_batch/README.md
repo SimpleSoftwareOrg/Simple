@@ -43,6 +43,11 @@ data, no I/O, and no clock read.
 - A rule that is off behaves exactly as before: the module emits nothing for that channel.
 - `week_batch_outlook_of` answers, without changing anything, what happens to an approved post: held (counts and latest
   time), planned (due time) or no free time. The posts of `week_batch_approvals` count as approved already.
+- For a held post `whole_utc` is the time it gets when every draft of the week is approved too, 0 when none is free then.
+- `week_batch_take_turns` answers for the posts of one call: the earlier wanted time first, then the order listed. A post whose time another one took
+  gets the next free one; it is out when there is none, or when that is on an earlier day than its sheet said (`shown_day`). A post whose sheet named
+  no day is never out for having no time: it is approved and stays without one, as with `approve`. Posts released together keep the
+  order of the batch, so they do not take each other's time.
 - `week_batch_waits` says only whether the post waits for its week, and until when at the latest.
 - `week_batch_post_held` answers the view with `approved` and `total` counts for a held approved post and the
   reason text is rendered by `posting_view` as `held for the week's batch: N of M approved`. `week_batch_missing_beside` names the
@@ -74,6 +79,7 @@ planned. `week_batch_state` is 16,400 bytes
 - `src/week_batch_eval.c` — release decision, scheduling, release event, wake arming.
 - `src/week_batch_plan.c` — the due second of one post: deadline, cadence, next free time, daily limit.
 - `src/week_batch_outlook.c` — the same plan as an answer for a person.
+- `src/week_batch_turns.c` — the times of several posts approved in one call.
 - `src/week_batch_on.c` — handlers for post, rule, and clock events.
 - `src/week_batch_glue.c` — selector, fold thunks, reads, module descriptor.
 - `tests/` — release, boundary, liveness, outlook, capacity, state refusal, query refusal, handler refusal, and fuzz tests.

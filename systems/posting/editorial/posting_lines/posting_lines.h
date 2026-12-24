@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
+#include "systems/posting/shared/posting_route/posting_route.h"
 
 typedef struct posting_view_buf {
     char *data;
@@ -21,6 +22,22 @@ typedef enum posting_lines_look {
     POSTING_LINES_LOOK_STEP = 0,
     POSTING_LINES_LOOK_SENTENCE = 1
 } posting_lines_look;
+
+enum { POSTING_LINES_ENDING = 4, POSTING_LINES_MOVED_BYTES = 14 };
+
+typedef struct posting_lines_place {
+    uint8_t kind;
+    uint8_t is_test;
+    uint8_t ending_bytes;
+    uint8_t reserved;
+    char ending[POSTING_LINES_ENDING];
+} posting_lines_place;
+
+typedef struct posting_lines_moved {
+    posting_lines_place now;
+    posting_lines_place shown;
+    bool has_new_words;
+} posting_lines_moved;
 
 typedef struct posting_lines_pictures {
     const uint8_t *event_id;
@@ -46,6 +63,12 @@ void posting_view_put_past_end(posting_view_buf *buf, size_t offset, size_t tota
 void posting_view_put_more(posting_view_buf *buf, size_t left, size_t next_offset);
 int64_t posting_view_utc(int64_t time_us);
 void posting_view_put_look_first(posting_view_buf *buf, core_str_t number, posting_lines_look how);
+
+posting_lines_place posting_lines_place_of(const posting_route_ids *ids, uint8_t kind, uint8_t is_test);
+void posting_lines_put_place(posting_view_buf *buf, const posting_lines_place *place);
+void posting_lines_put_moved(posting_view_buf *buf, const posting_lines_moved *moved, core_str_t channel_name);
+size_t posting_lines_pack_moved(const posting_lines_moved *moved, char dst[POSTING_LINES_MOVED_BYTES]);
+bool posting_lines_read_moved(core_str_t text, posting_lines_moved *moved);
 
 const posting_content_event *posting_lines_event(const posting_content_state *content,
                                                const uint8_t event_id[EDITORIAL_ID_BYTES]);

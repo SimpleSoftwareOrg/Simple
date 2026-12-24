@@ -75,14 +75,30 @@ typedef struct pub_follow_state {
     uint32_t reserved;
 } pub_follow_state;
 
+typedef enum pub_follow_hold {
+    PUB_FOLLOW_HOLD_NONE = 0,
+    PUB_FOLLOW_HOLD_TYPED = 1,
+    PUB_FOLLOW_HOLD_CHANNEL = 2,
+    PUB_FOLLOW_HOLD_PLACE = 3
+} pub_follow_hold;
+
+typedef enum pub_follow_taken {
+    PUB_FOLLOW_TAKEN_NOT = 0,
+    PUB_FOLLOW_TAKEN_NEVER = 1,
+    PUB_FOLLOW_TAKEN_SOON = 2,
+    PUB_FOLLOW_TAKEN_REFUSED = 4,
+    PUB_FOLLOW_TAKEN_UNKNOWN = 8
+} pub_follow_taken;
+
 typedef struct pub_follow_next {
     core_str_t typed;
     core_str_t own;
     core_str_t beside;
+    pub_follow_hold hold;
     uint8_t is_moved;
     uint8_t is_withdrawn;
     uint8_t withdrawn_for;
-    uint8_t reserved[5];
+    uint8_t reserved;
 } pub_follow_next;
 
 _Static_assert(sizeof(pub_follow_action) == PUB_FOLLOW_ACTION_BYTES, "an action is 216 bytes");

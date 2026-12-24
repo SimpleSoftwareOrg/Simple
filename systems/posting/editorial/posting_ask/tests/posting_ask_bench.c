@@ -18,6 +18,7 @@ static week_batch_state ask_bench_week_state;
 static pub_follow_state ask_bench_follow_state;
 static pub_marks_state ask_bench_marks_state;
 static posting_alerts_state ask_bench_alerts_state;
+static posting_ask_scratch ask_bench_judge_room;
 static _Alignas(16) unsigned char ask_bench_area[POSTING_ASK_BENCH_AREA];
 static _Alignas(16) unsigned char ask_bench_journal[POSTING_ASK_BENCH_JOURNAL];
 static _Alignas(16) unsigned char ask_bench_scratch[sizeof(posting_ask_scratch) * 2u];
@@ -148,6 +149,7 @@ void posting_ask_bench_reset_facts(posting_ask_bench *bench) {
     week_batch_init(&ask_bench_week_state);
     pub_follow_init(&ask_bench_follow_state);
     pub_marks_init(&ask_bench_marks_state);
+    posting_alerts_init(&ask_bench_alerts_state);
     bench->kit.journal_used = 0;
     bench->kit.bench.next_seq = 1u;
     bench->kit.bench.outputs = 0;
@@ -393,13 +395,22 @@ bool posting_ask_bench_cleared(const posting_ask_bench *bench, editorial_desk_cl
     return true;
 }
 
+bool posting_ask_bench_shown(const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t out_hash[EDITORIAL_HASH_BYTES]) {
+    static const posting_ask_facts facts = {.posts = &ask_bench_posts_state, .pubs = &ask_bench_pubs_state, .drafting = &ask_bench_drafting_state,
+                                            .rules = &ask_bench_rules_state, .content = &ask_bench_content_state,
+                                            .schedule = &ask_bench_schedule_state, .week_batch = &ask_bench_week_state,
+                                            .follow = &ask_bench_follow_state, .marks = &ask_bench_marks_state, .alerts = &ask_bench_alerts_state};
+    const posts_entry *entry = posts_find(&ask_bench_posts_state, post_id);
+    const posting_ask_outlook *after;
+    if (entry == NULL) return false;
+    after = posting_ask_after_approve(&facts, &ask_bench_judge_room, entry, (int64_t)POSTING_ASK_BENCH_START_UTC * 1000000);
+    return approval_words_sheet_hash(&after->post, &ask_bench_judge_room.approval, out_hash);
+}
+
 static bool ask_bench_seed_content(const editorial_post_drafted *fact, const char *text, uint8_t *out_hash) {
-    static posting_content_approval found;
     if (!posting_content_kit_event(&ask_bench_content_state, fact->event_id, fact->event_start_utc) ||
-        !posting_content_kit_post(&ask_bench_content_state, fact, text) ||
-        !posting_content_approval_of(&ask_bench_content_state, fact->post_id, &found)) return false;
-    if (out_hash != NULL) posting_book_shown_hash(&found, out_hash);
-    return true;
+        !posting_content_kit_post(&ask_bench_content_state, fact, text)) return false;
+    return out_hash == NULL || posting_ask_bench_shown(fact->post_id, out_hash);
 }
 
 bool posting_ask_bench_seed_post(const posting_ask_bench_post_spec *spec, uint8_t out_hash[EDITORIAL_HASH_BYTES]) {
@@ -421,15 +432,12 @@ bool posting_ask_bench_seed_post(const posting_ask_bench_post_spec *spec, uint8_
 }
 
 bool posting_ask_bench_approval_hash(uint32_t slot, uint8_t out_hash[EDITORIAL_HASH_BYTES]) {
-    static posting_content_approval found;
     const posts_entry *entry = &ask_bench_posts_state.entries[slot];
     posting_content_post *post = &ask_bench_content_state.posts[slot];
     if (memcmp(post->post_id, entry->post_id, EDITORIAL_ID_BYTES) != 0) return false;
     post->image_count = entry->image_count;
     memcpy(post->images, entry->images, EDITORIAL_IMAGES_BYTES);
-    if (!posting_content_approval_of(&ask_bench_content_state, entry->post_id, &found)) return false;
-    posting_book_shown_hash(&found, out_hash);
-    return found.has_hash != 0;
+    return posting_ask_bench_shown(entry->post_id, out_hash);
 }
 
 bool posting_ask_bench_seed_event_cut(const uint8_t event_id[EDITORIAL_ID_BYTES], uint16_t cut_mask) {

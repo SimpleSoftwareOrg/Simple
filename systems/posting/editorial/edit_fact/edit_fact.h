@@ -15,6 +15,7 @@ typedef struct edit_fact_sources {
 } edit_fact_sources;
 
 void edit_fact_copy_identity(editorial_post_drafted *dst, const posts_entry *entry);
+void edit_fact_again(editorial_post_drafted *draft, const posts_entry *entry, uint32_t person);
 void edit_fact_pack(editorial_draft_wanted *wanted, const editorial_post_drafted *fact);
 bool edit_fact_text_matches(const unsigned char *blob, uint32_t blob_bytes,
                             const editorial_posting_edit_blob *event, uint8_t *out_reason);

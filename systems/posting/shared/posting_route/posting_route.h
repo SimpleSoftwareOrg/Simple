@@ -96,6 +96,8 @@ typedef struct posting_route_table {
     posting_route_row routes[POSTING_ROUTE_ROUTES];
     posting_route_ids channel_route_ids[POSTING_ROUTE_CHANNELS];
     posting_route_ids route_slot_ids[POSTING_ROUTE_ROUTES];
+    posting_route_ids channel_ids_before[POSTING_ROUTE_CHANNELS];
+    posting_route_ids route_ids_before[POSTING_ROUTE_ROUTES];
     uint8_t route_story[POSTING_ROUTE_ROUTES];
     uint8_t channel_story[POSTING_ROUTE_CHANNELS];
     uint8_t channel_account[POSTING_ROUTE_CHANNELS];
@@ -171,6 +173,8 @@ const posting_route_ids *posting_route_ids_for(const posting_route_table *table,
 const posting_route_ids *posting_route_channel_ids(const posting_route_table *table, uint8_t channel);
 core_str_t posting_route_id_of(const posting_route_ids *ids, uint8_t kind);
 bool posting_route_names_place(const posting_route_ids *ids);
+const posting_route_ids *posting_route_ids_before(const posting_route_table *table, const posting_route_subject *subject);
+bool posting_route_place_of(const posting_route_ids *ids, uint8_t account, uint8_t dest[POSTING_ROUTE_PLACE_BYTES]);
 bool posting_route_same_place(const posting_route_ids *left, const posting_route_ids *right);
 bool posting_route_apply(const posting_route_table *table, const posting_route_subject *subject, posting_route_applied *dest);
 void posting_route_note(posting_route_setup *setup, const posting_route_applied *now, int64_t time_us);

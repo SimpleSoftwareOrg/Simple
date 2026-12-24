@@ -13,12 +13,15 @@
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 
 typedef struct answer_words_item {
+    posting_lines_moved moved;
     const uint8_t *post_id;
     const char *field;
     uint32_t count;
     uint8_t least;
     uint8_t reason;
-    uint8_t reserved[2];
+    uint8_t is_moved;
+    uint8_t reserved;
+    int32_t shown_day;
 } answer_words_item;
 
 void answer_words_put_item(char dst[EDITORIAL_POSTING_TAIL_MAX], uint16_t *tail_used, const answer_words_item *item);

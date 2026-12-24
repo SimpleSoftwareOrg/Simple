@@ -27,6 +27,9 @@ static bool state_counts_blocking(uint8_t state) {
 }
 
 static bool approved_with(const week_batch_override *override, const posts_entry *entry) {
+    if (override->is_whole_week != 0u && state_counts_blocking(entry->state)) {
+        return true;
+    }
     for (uint32_t index = 0u; index < override->approved_count; index++) {
         if (memcmp(override->approved_ids[index], entry->post_id, EDITORIAL_ID_BYTES) == 0) {
             return true;
@@ -69,7 +72,7 @@ uint8_t week_batch_effective_state(const week_batch_scan_ctx *scan, const posts_
 
 int64_t week_batch_effective_approved_us(const week_batch_override *override, const posts_entry *entry,
                                          int64_t now_us) {
-    if (override != NULL && override->approved_count > 0u && approved_with(override, entry)) {
+    if (override != NULL && approved_with(override, entry)) {
         return override->approved_us;
     }
     if (override != NULL && override->has_post != 0u && override->revision == entry->revision &&

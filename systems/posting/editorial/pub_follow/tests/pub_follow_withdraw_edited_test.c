@@ -137,6 +137,24 @@ static void t_edited_alert_of_an_edit_does_not_stop_the_deletion(ctest_t *test) 
     }
 }
 
+static uint8_t edited_left(void) {
+    const pub_follow_facts facts = {.follow = pub_follow_bench_follow(), .pubs = pub_follow_bench_pubs(), .content = pub_follow_bench_content()};
+    return pub_follow_left_deletion(&facts, &pub_follow_bench_posts()->entries[0]);
+}
+
+static void t_edited_what_became_of_the_deletion_is_told(ctest_t *test) {
+    static const uint8_t told[] = {[PUB_FOLLOW_STATUS_PENDING] = PUB_FOLLOW_TAKEN_SOON, [PUB_FOLLOW_STATUS_IN_FLIGHT] = PUB_FOLLOW_TAKEN_SOON,
+                                   [PUB_FOLLOW_STATUS_APPLIED] = PUB_FOLLOW_TAKEN_NOT, [PUB_FOLLOW_STATUS_FAILED] = PUB_FOLLOW_TAKEN_REFUSED,
+                                   [PUB_FOLLOW_STATUS_UNKNOWN] = PUB_FOLLOW_TAKEN_UNKNOWN};
+    CHECK(test, edited_open(EDITED_CAN_BOTH, "edited"));
+    CHECK_EQ_U64(test, edited_left(), PUB_FOLLOW_TAKEN_NOT);
+    CHECK(test, edited_fold_op(edited_pub_id, EDITORIAL_FOLLOW_OP_DELETE));
+    for (uint8_t status = PUB_FOLLOW_STATUS_PENDING; status <= PUB_FOLLOW_STATUS_UNKNOWN; status++) {
+        CHECK(test, edited_status(edited_pub_id, status));
+        CHECK_EQ_U64(test, edited_left(), told[status]);
+    }
+}
+
 static void t_edited_deletion_is_asked_once(ctest_t *test) {
     for (uint8_t status = PUB_FOLLOW_STATUS_PENDING; status <= PUB_FOLLOW_STATUS_WITHDRAWN; status++) {
         CHECK(test, edited_open(EDITED_CAN_BOTH, "edited"));
@@ -324,6 +342,7 @@ static void t_edited_late_change_is_told_while_the_withdrawal_stands(ctest_t *te
 }
 
 CTEST_SUITE("pub_follow_withdraw_edited",
+            {"what_became_of_the_deletion_is_told", t_edited_what_became_of_the_deletion_is_told},
             {"only_a_new_approval_takes_the_withdrawal_back", t_edited_only_a_new_approval_takes_the_withdrawal_back},
             {"withdrawal_of_a_corrected_message_stands_too", t_edited_withdrawal_of_a_corrected_message_stands_too},
             {"withdrawal_ends_when_the_message_is_said_to_be_gone", t_edited_withdrawal_ends_when_the_message_is_said_to_be_gone},

@@ -1,6 +1,5 @@
 #include <string.h>
 
-#include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/edit_fact/edit_fact.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
@@ -16,8 +15,7 @@ static uint8_t check_rules_for_post(const posting_ask_run *run, const posts_entr
     return rules_posting_reason(run->scratch->text_answer.reason);
 }
 
-static uint8_t check_approve_via_posts(const posting_ask_run *run, const posting_request_pair *pair,
-                                       const posts_entry *entry, editorial_approve_wanted *wanted) {
+static uint8_t check_approve_via_posts(const posting_ask_run *run, const posts_entry *entry) {
     uint8_t has_used = 0u;
     const edit_fact_sources sources = {.drafting = run->facts.drafting, .content = run->facts.content};
     uint16_t used = edit_fact_used_fields(&sources, entry, &has_used);
@@ -25,12 +23,12 @@ static uint8_t check_approve_via_posts(const posting_ask_run *run, const posting
                              .used_fields = used, .has_used_fields = has_used,
                              .actor = POSTS_ACTOR_PERSON, .again = run->scratch->approval.approve_again};
     editorial_post_approved fact;
-    memcpy(req.fact.post_id, pair->post_id, EDITORIAL_ID_BYTES);
+    memcpy(req.fact.post_id, entry->post_id, EDITORIAL_ID_BYTES);
     req.fact.revision = entry->revision + req.again;
     req.fact.person = run->call->ticket.person;
     memcpy(req.fact.content_hash, run->scratch->approval.hash, EDITORIAL_HASH_BYTES);
     if (posts_approve(run->facts.posts, &req, &fact, &run->scratch->rejected)) {
-        edit_fact_approval(wanted, &fact);
+        edit_fact_approval(&run->scratch->wanted, &fact);
         return POSTING_REASON_OK;
     }
     if (run->scratch->rejected.reason == EDITORIAL_REJECTED_BAD_RULE) return POSTING_REASON_STALE_HASH;
@@ -53,29 +51,15 @@ static uint8_t check_desk_for_post(const posting_ask_run *run, const posts_entry
     return POSTING_REASON_OK;
 }
 
-static uint8_t check_approval(const posting_ask_run *run, const posting_request_pair *pair, const posts_entry *entry) {
-    approval_words_post post = posting_ask_words_post(run, entry);
-    return approval_words_check(&post, pair->content_hash, &run->scratch->approval);
-}
-
-static uint8_t check_draft(const posting_ask_run *run, const posting_request_pair *pair, const posts_entry *entry,
-                           editorial_approve_wanted *wanted) {
+static uint8_t check_draft(const posting_ask_run *run, const posts_entry *entry) {
     if (posting_ask_correction_is_lost(run, entry)) return POSTING_REASON_APPROVAL_REFUSED;
     if (drafting_is_behind(run->facts.drafting, run->facts.content, entry->post_id)) return POSTING_REASON_DRAFT_BEHIND;
-    return check_approve_via_posts(run, pair, entry, wanted);
+    return check_approve_via_posts(run, entry);
 }
 
-uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_request_pair *pair,
-                                      editorial_approve_wanted *wanted, uint32_t *out_rev) {
-    const posts_entry *entry = posts_find(run->facts.posts, pair->post_id);
+uint8_t posting_ask_gates(const posting_ask_run *run, const posts_entry *entry) {
     uint8_t least = 0u;
-    uint8_t reason;
-    if (entry == NULL) return POSTING_REASON_POST_NOT_FOUND;
-    reason = check_approval(run, pair, entry);
-    *out_rev = entry->revision + run->scratch->approval.approve_again;
-    if (entry->state != EDITORIAL_POST_DRAFT && run->scratch->approval.approve_again == 0) return POSTING_REASON_BAD_TRANSITION;
-    if (reason != POSTING_REASON_OK) return reason;
-    reason = check_draft(run, pair, entry, wanted);
+    uint8_t reason = check_draft(run, entry);
     if (reason != POSTING_REASON_OK) return reason;
     reason = check_rules_for_post(run, entry);
     if (reason != POSTING_REASON_OK) return reason;
@@ -83,19 +67,14 @@ uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_
     return check_desk_for_post(run, entry);
 }
 
-static void refuse_desk_untypeable(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    const posting_desk_json_result *res = &run->scratch->desk_result;
-    const char *field = res->first_field != NULL ? res->first_field : "unknown";
-    size_t flen = strlen(field);
-    size_t clamped = res->untypeable_count > UINT16_MAX ? UINT16_MAX : res->untypeable_count;
-    uint16_t count_u16 = 0u;
-    uint16_t tail_len = 0u;
-    posting_ask_answer_spec spec;
-    if (!posting_values_narrow_u16(clamped, &count_u16) || !posting_values_narrow_u16(flen, &tail_len)) return;
-    spec = (posting_ask_answer_spec){.post_id = post_id, .revision = res->untypeable_count, .count = count_u16,
-                                     .outcome = POSTING_OUTCOME_REFUSED, .audit_outcome = POSTING_AUDIT_REFUSED,
-                                     .reason = POSTING_REASON_DESK_UNTYPEABLE, .tail = field, .tail_bytes = tail_len};
-    posting_ask_emit_reply(run, &spec);
+uint8_t posting_ask_check_pair(const posting_ask_run *run, const posting_request_pair *pair) {
+    const posts_entry *entry = posts_find(run->facts.posts, pair->post_id);
+    const approval_words_post *post;
+    if (entry == NULL) return POSTING_REASON_POST_NOT_FOUND;
+    post = &posting_ask_judge(run, entry)->post;
+    if (post->will.kind == APPROVAL_WORDS_NOT_ASKED) return POSTING_REASON_BAD_TRANSITION;
+    if (post->will.kind == APPROVAL_WORDS_CANNOT) return post->will.why;
+    return approval_words_sheet_why(post, &run->scratch->approval, pair->content_hash);
 }
 
 static bool draft_again(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -105,10 +84,7 @@ static bool draft_again(const posting_ask_run *run, const uint8_t post_id[EDITOR
     editorial_draft_wanted wanted;
     unsigned char *tail;
     if (entry == NULL) return false;
-    *draft = (editorial_post_drafted){.revision = entry->revision + 1u, .editor = run->call->ticket.person,
-                                      .text_bytes = entry->text_bytes, .image_count = entry->image_count};
-    edit_fact_copy_identity(draft, entry);
-    memcpy(draft->images, entry->images, EDITORIAL_IMAGES_BYTES);
+    edit_fact_again(draft, entry, run->call->ticket.person);
     edit_fact_pack(&wanted, draft);
     tail = posting_ask_emit_edit_wanted(run->out, &wanted, draft->text_bytes);
     if (tail == NULL) return false;
@@ -117,27 +93,33 @@ static bool draft_again(const posting_ask_run *run, const uint8_t post_id[EDITOR
     return true;
 }
 
-static bool emit_approval(const posting_ask_run *run, const editorial_approve_wanted *wanted) {
-    if (run->scratch->approval.approve_again != 0 && !draft_again(run, wanted->post_id)) return false;
-    return posting_ask_emit_approve_wanted(run->out, wanted);
+static bool emit_approval(const posting_ask_run *run) {
+    if (run->scratch->approval.approve_again != 0 && !draft_again(run, run->scratch->wanted.post_id)) return false;
+    return posting_ask_emit_approve_wanted(run->out, &run->scratch->wanted);
+}
+
+static bool refuse_in_words(const posting_ask_run *run, const posting_request_pair *pair, uint8_t reason) {
+    posting_ask_answer_spec desk;
+    if (reason == POSTING_REASON_APPROVAL_REFUSED) {
+        return posting_ask_say_approval(run, posts_find(run->facts.posts, pair->post_id), "Not approved: ");
+    }
+    if (reason == POSTING_REASON_DESK_UNTYPEABLE) desk = answer_fact_desk(pair->post_id, &run->scratch->desk_result);
+    if (reason == POSTING_REASON_DESK_UNTYPEABLE) posting_ask_emit_reply(run, &desk);
+    else if (reason == POSTING_REASON_TOO_FEW_PICTURES) posting_ask_refuse_pictures(run, pair->post_id);
+    else if (reason == POSTING_REASON_PLACE_CHANGED) posting_ask_refuse_place(run, pair);
+    else if (reason == POSTING_REASON_DAY_CHANGED) posting_ask_refuse_day(run, pair);
+    else return false;
+    return true;
 }
 
 static void finish_single_approve(const posting_ask_run *run, const posting_request_pair *pair) {
-    editorial_approve_wanted wanted;
-    uint32_t rev = 0;
-    uint8_t reason = posting_ask_check_approve_one(run, pair, &wanted, &rev);
-    uint8_t outcome = reason == POSTING_REASON_POST_NOT_FOUND ? POSTING_OUTCOME_NOT_FOUND : POSTING_OUTCOME_REFUSED;
+    const uint8_t reason = posting_ask_check_pair(run, pair);
+    const uint8_t outcome = reason == POSTING_REASON_POST_NOT_FOUND ? POSTING_OUTCOME_NOT_FOUND : POSTING_OUTCOME_REFUSED;
     posting_ask_answer_spec spec;
-    if (reason == POSTING_REASON_DESK_UNTYPEABLE) { refuse_desk_untypeable(run, pair->post_id); return; }
-    if (reason == POSTING_REASON_TOO_FEW_PICTURES) {
-        posting_ask_refuse_pictures(run, pair->post_id);
-        return;
-    }
-    if (reason == POSTING_REASON_APPROVAL_REFUSED &&
-        posting_ask_say_approval(run, posts_find(run->facts.posts, pair->post_id), "Not approved: ")) return;
+    if (refuse_in_words(run, pair, reason)) return;
     if (reason != POSTING_REASON_OK) { posting_ask_refuse(run, pair->post_id, outcome, reason); return; }
-    if (!emit_approval(run, &wanted)) return;
-    spec = (posting_ask_answer_spec){.post_id = pair->post_id, .revision = rev,
+    if (!emit_approval(run)) return;
+    spec = (posting_ask_answer_spec){.post_id = pair->post_id, .revision = run->scratch->wanted.revision,
                                      .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED};
     posting_ask_emit_reply(run, &spec);
 }
@@ -149,89 +131,4 @@ void posting_ask_do_approve(const posting_ask_run *run) {
         return;
     }
     finish_single_approve(run, &pair);
-}
-
-static void append_batch_line(const posting_ask_run *run, posting_ask_batch_counts *counts,
-                              const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason) {
-    const posting_desk_json_result *desk = &run->scratch->desk_result;
-    const posts_entry *entry = posts_find(run->facts.posts, post_id);
-    answer_words_item item = {.post_id = post_id, .reason = reason};
-    uint8_t least = 0u;
-    if (reason == POSTING_REASON_DESK_UNTYPEABLE) {
-        item.count = desk->untypeable_count;
-        item.field = desk->first_field != NULL ? desk->first_field : "unknown";
-    }
-    if (reason == POSTING_REASON_TOO_FEW_PICTURES && entry != NULL && need_words_pictures_missing(run->facts.content, entry, &least)) {
-        item.count = entry->image_count;
-        item.least = least;
-    }
-    answer_words_put_item(run->scratch->answer_tail, &counts->tail_used, &item);
-}
-
-static void bump_count(uint16_t *slot) {
-    size_t next = (size_t)*slot + 1u;
-    (void)posting_values_narrow_u16(next, slot);
-}
-
-static uint8_t check_in_period(const posting_ask_run *run, const posting_request_pair *pair, editorial_approve_wanted *wanted) {
-    uint32_t revision = 0;
-    uint8_t reason = posting_ask_check_approve_one(run, pair, wanted, &revision);
-    if (reason != POSTING_REASON_OK || run->scratch->approval.approve_again == 0) return reason;
-    return POSTING_REASON_APPROVAL_REFUSED;
-}
-
-static void process_batch_item(const posting_ask_run *run, const posting_request_pair *pair,
-                               const posting_request_period *period, posting_ask_batch_counts *counts) {
-    const posts_entry *entry = posts_find(run->facts.posts, pair->post_id);
-    editorial_approve_wanted wanted;
-    uint8_t reason;
-    if (entry == NULL) {
-        reason = POSTING_REASON_POST_NOT_FOUND;
-    } else if (!posting_request_in_period(period, entry->event_start_utc)) {
-        reason = POSTING_REASON_OUT_OF_PERIOD;
-    } else {
-        reason = check_in_period(run, pair, &wanted);
-    }
-    if (reason == POSTING_REASON_OK && posting_ask_emit_approve_wanted(run->out, &wanted)) {
-        bump_count(&counts->approved);
-    } else {
-        if (counts->refused == 0) counts->first_reason = reason;
-        bump_count(&counts->refused);
-    }
-    append_batch_line(run, counts, pair->post_id, reason);
-}
-
-static void emit_period_reply(const posting_ask_run *run, const posting_request_period *period,
-                              const posting_ask_batch_counts *counts) {
-    bool all_refused = counts->approved == 0 && counts->refused > 0;
-    posting_ask_answer_spec spec = {
-        .period_from_utc = period->from_utc,
-        .period_to_utc = period->to_utc,
-        .count = counts->approved,
-        .refused_count = counts->refused,
-        .outcome = all_refused ? POSTING_OUTCOME_REFUSED : POSTING_OUTCOME_OK,
-        .audit_outcome = all_refused ? POSTING_AUDIT_REFUSED : POSTING_AUDIT_ALLOWED,
-        .reason = counts->first_reason,
-        .tail = run->scratch->answer_tail,
-        .tail_bytes = counts->tail_used,
-    };
-    spec.revision = posting_request_unlisted(run->facts.posts, run->scratch->pairs, period,
-                                             (size_t)counts->approved + (size_t)counts->refused);
-    posting_ask_emit_reply(run, &spec);
-}
-
-void posting_ask_do_approve_period(const posting_ask_run *run) {
-    posting_request_period period = {0};
-    uint8_t reason = POSTING_REASON_BAD_ARGS;
-    posting_ask_batch_counts counts = {0};
-    uint8_t outcome;
-    if (!posting_request_read_period(run->reader, run->scratch->pairs, &period, &reason)) {
-        outcome = reason == POSTING_REASON_TOO_MANY_PAIRS ? POSTING_OUTCOME_REFUSED : POSTING_OUTCOME_INVALID;
-        posting_ask_refuse(run, NULL, outcome, reason);
-        return;
-    }
-    for (size_t idx = 0; idx < period.count; idx++) {
-        process_batch_item(run, &run->scratch->pairs[idx], &period, &counts);
-    }
-    emit_period_reply(run, &period, &counts);
 }

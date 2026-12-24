@@ -1,5 +1,3 @@
-#include <string.h>
-
 #include "systems/posting/editorial/posting_view/src/posting_view_plan.h"
 #include "systems/posting/editorial/schedule/schedule_choice.h"
 
@@ -26,40 +24,6 @@ static posting_when_plan rhythm_plan(const posting_view_plan_facts *facts, const
     return plan;
 }
 
-static bool waits_with(const posting_view_plan_facts *facts, const posts_entry *entry, const posts_entry *other) {
-    int32_t own_week = 0;
-    int32_t other_week = 0;
-    if (other->channel != entry->channel) return false;
-    if (other->state != EDITORIAL_POST_DRAFT && other->state != EDITORIAL_POST_STALE_STATE) return false;
-    return rules_week_day(facts->rules, entry->event_start_utc, &own_week) &&
-           rules_week_day(facts->rules, other->event_start_utc, &other_week) && own_week == other_week;
-}
-
-static uint32_t collect_week(const posting_view_plan_facts *facts, const posts_entry *entry) {
-    uint32_t count = facts->posts->count > POSTS_CAP ? POSTS_CAP : facts->posts->count;
-    uint32_t found = 0;
-    for (uint32_t index = 0; index < count; index++) {
-        const posts_entry *other = &facts->posts->entries[index];
-        if (!waits_with(facts, entry, other)) continue;
-        if (found == POSTING_APPROVE_PERIOD_MAX) return 0;
-        memcpy(facts->week_ids[found], other->post_id, EDITORIAL_ID_BYTES);
-        found += 1u;
-    }
-    return found;
-}
-
-static void add_whole_week(const posting_view_plan_facts *facts, const week_batch_query *query, const posts_entry *entry,
-                           posting_when_plan *plan) {
-    week_batch_approvals approvals = {.post_ids = facts->week_ids, .room = facts->room, .now_us = facts->now_us,
-                                      .count = collect_week(facts, entry)};
-    week_batch_outlook outlook;
-    if (approvals.count == 0u) return;
-    week_batch_outlook_of(query, &approvals, &outlook);
-    if (outlook.kind != WEEK_BATCH_OUTLOOK_PLANNED) return;
-    plan->whole_week = schedule_choice_moment(facts->rules, outlook.due_utc);
-    plan->has_whole_week = 1u;
-}
-
 posting_when_plan posting_view_plan_for(const posting_view_plan_facts *facts, const posts_entry *entry) {
     week_batch_query query = {.posts = facts->posts, .rules = facts->rules, .batch = facts->week_batch,
                               .content = facts->content, .post_id = entry->post_id};
@@ -70,6 +34,9 @@ posting_when_plan posting_view_plan_for(const posting_view_plan_facts *facts, co
     week_batch_outlook_of(&query, &approvals, &outlook);
     if (outlook.kind == WEEK_BATCH_OUTLOOK_NONE) return rhythm_plan(facts, entry);
     plan = posting_view_plan_of(facts->rules, &outlook);
-    if (plan.kind == POSTING_WHEN_PLAN_HELD) add_whole_week(facts, &query, entry, &plan);
+    if (outlook.whole_utc != 0) {
+        plan.whole_week = schedule_choice_moment(facts->rules, outlook.whole_utc);
+        plan.has_whole_week = 1u;
+    }
     return plan;
 }

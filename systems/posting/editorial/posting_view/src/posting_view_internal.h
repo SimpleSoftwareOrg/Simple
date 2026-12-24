@@ -93,7 +93,9 @@ void posting_view_append_messages(posting_view_buf *buf, const posting_view_ctx 
 void posting_view_append_needs(const posting_view_ctx *ctx, posting_view_buf *buf);
 void posting_view_put_follow(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item);
 void posting_view_say_approved(posting_view_buf *buf, const posting_view_ctx *ctx, uint32_t own, uint32_t approved);
-void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry);
+void posting_view_say_waiting(posting_view_buf *buf, const posting_view_ctx *ctx);
+const posting_ask_outlook *posting_view_after_approve(const posting_view_ctx *ctx, const posts_entry *entry);
+void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, const posting_ask_outlook *after);
 posting_when_plan posting_view_proposal_of(const posting_view_ctx *ctx, const posts_entry *entry);
 bool posting_view_is_near(const posting_view_ctx *ctx, const posts_entry *entry);
 void posting_view_note_waiting(const posting_view_facts *facts);

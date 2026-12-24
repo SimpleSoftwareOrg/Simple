@@ -58,6 +58,12 @@ pub_follow_hold pub_follow_change_hold(const publications_book *book, const post
     return sent_place_holds(&(sent_place_source){.content = content}, record) ? PUB_FOLLOW_HOLD_NONE : PUB_FOLLOW_HOLD_PLACE;
 }
 
+pub_follow_hold pub_follow_send_hold(const publications_book *book, const posting_content_state *content, const publications_record *record) {
+    const core_str_t remote = publications_remote_id(book, record);
+    if (remote.ptr == NULL || remote.len == 0 || remote.len > EDITORIAL_PUB_FOLLOW_REMOTE_MAX) return PUB_FOLLOW_HOLD_CHANNEL;
+    return pub_follow_change_hold(book, content, record);
+}
+
 static bool may_be_online(const publications_record *record) {
     return record->state == EDITORIAL_PUB_LIVE_STATE || record->state == EDITORIAL_PUB_IN_FLIGHT_STATE || publications_unclear(record);
 }

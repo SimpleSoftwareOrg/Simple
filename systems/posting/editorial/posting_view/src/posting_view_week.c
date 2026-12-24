@@ -1,5 +1,7 @@
 #include <string.h>
 
+#include "systems/posting/editorial/answer_words/answer_words.h"
+#include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_plan.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
@@ -27,6 +29,16 @@ void posting_view_say_approved(posting_view_buf *buf, const posting_view_ctx *ct
     put_outlook(buf, ctx->facts.rules, &outlook);
 }
 
+void posting_view_say_waiting(posting_view_buf *buf, const posting_view_ctx *ctx) {
+    const uint32_t approved = answer_words_approved(ctx->tail, ctx->scratch->approved_ids[0]);
+    for (uint32_t own = 0; own < approved; own++) {
+        if (outlook_of(ctx, ctx->scratch->approved_ids[own], approved).kind != WEEK_BATCH_OUTLOOK_HELD) continue;
+        posting_view_buf_cstr(buf, "Approved posts of a week wait until every draft of that week is approved or rejected, the refused ones too: "
+                                   "do that before the latest time of the week.\n");
+        return;
+    }
+}
+
 bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *ctx) {
     week_batch_outlook outlook = outlook_of(ctx, ctx->answer->post_id, 0u);
     if (outlook.kind != WEEK_BATCH_OUTLOOK_HELD) return false;
@@ -44,16 +56,27 @@ posting_when_plan posting_view_proposal_of(const posting_view_ctx *ctx, const po
     const posting_view_facts *facts = &ctx->facts;
     posting_view_plan_facts asked = {.rules = facts->rules, .posts = facts->posts, .pubs = facts->pubs, .content = facts->content,
                                         .schedule = facts->schedule, .week_batch = facts->week_batch,
-                                        .room = &ctx->scratch->plan_room, .week_ids = ctx->scratch->approved_ids, .now_us = ctx->now_us};
+                                        .room = &ctx->scratch->plan_room, .now_us = ctx->now_us};
     return posting_view_plan_for(&asked, entry);
 }
 
-void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry) {
-    posting_when_plan plan = posting_view_proposal_of(ctx, entry);
-    if (plan.kind == POSTING_WHEN_PLAN_NONE) return;
-    posting_view_buf_cstr(buf, "proposed: ");
-    posting_when_put_proposed(buf, &plan);
-    posting_view_buf_raw(buf, "\n", 1u);
+const posting_ask_outlook *posting_view_after_approve(const posting_view_ctx *ctx, const posts_entry *entry) {
+    const posting_view_facts *facts = &ctx->facts;
+    const posting_ask_facts asked = {.posts = facts->posts, .pubs = facts->pubs, .drafting = facts->drafting, .rules = facts->rules,
+                                     .content = facts->content, .schedule = facts->schedule, .week_batch = facts->week_batch,
+                                     .follow = facts->follow, .marks = facts->marks, .alerts = facts->alerts};
+    return posting_ask_after_approve(&asked, &ctx->scratch->judge_room, entry, ctx->now_us);
+}
+
+void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, const posting_ask_outlook *after) {
+    const posting_when_plan leaves = posting_view_plan_of(ctx->facts.rules, &after->leaves);
+    const posting_when_plan plan = posting_view_proposal_of(ctx, entry);
+    if (plan.kind != POSTING_WHEN_PLAN_NONE) {
+        posting_view_buf_cstr(buf, "proposed: ");
+        posting_when_put_proposed(buf, &plan);
+        posting_view_buf_raw(buf, "\n", 1u);
+    }
+    approval_words_put_after(buf, &after->post.will, &leaves);
 }
 
 bool posting_view_is_near(const posting_view_ctx *ctx, const posts_entry *entry) {

@@ -25,7 +25,7 @@ events: `posting_content` keeps the two tables and calls these functions.
   online, so a send that is not confirmed changes nothing. `posting_book_fill_sent` fills only what is not known yet.
 - `posting_book_without_number`: the newest such publication of a draft or stale post on an API channel that has no number, or `NULL`.
 - `posting_book_message_of`: the row that holds the number of the message: its own, or for an edit the newest of the same post and channel.
-- `posting_book_sent_place`: the place a publication was sent to, or `NULL` when it is not known.
+- `posting_book_sent_place`: the place a publication was sent to, and whether the test bot sent it (`is_test`), or `NULL` when it is not known.
 - `posting_book_event_is_pinned`: a post in the table still names this event.
 - `posting_book_start_post`, `posting_book_start_pub`: a new revision of a post, a planned publication. `start_pub` returns true when the row
   already holds what was sent before (the same publication again), so it is not filled a second time.
@@ -46,7 +46,5 @@ events: `posting_content` keeps the two tables and calls these functions.
 `posting_book_verdict.h` holds `posting_content_approval`, what `posting_content` answers about the approval of a post, and the parts of
 that answer that only need the row: `posting_book_note_post` copies what the row knows, `posting_book_edit_why` says why an edit may not
 go out (another hash, or another title, start or end of the event than at the approval: `approved_around`),
-`posting_book_shown_hash` is what `show` prints and `approve` takes (the text's half and `around`, so title and end count on every channel;
-for a post that changes the live message the second half is inverted, so a hash shown for a change never approves a new post),
 `posting_book_start_of` is the event's start, else the one the text was written for, `posting_book_pictures_kind` says whose
 pictures a post has, and `posting_book_waits_to_go` is true for an approved send that is not online yet.

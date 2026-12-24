@@ -8,6 +8,9 @@ holds for one post. `posting.content` keeps the table in its state.
   the place of the route it was written for. Brand 0 fits every post. Flag 2 (`EXTRA_BRANDS`) also looks at the event's extra
   brands, one bit for each brand from 1 to 8. Flag 1 (`NEEDS_NAME`) asks for a named event.
 - `posting_route_ids_for(table, subject)`: the ids of the first fitting route that has its own, else those of the channel.
+- `posting_route_ids_before(table, subject)`: what the same row held before its ids last named another place. Nothing after one change
+  only: a row that was set once has none. It serves only words: no decision reads it.
+- `posting_route_place_of(ids, account, digest)`: the digest of a place with one of the two bots, as `posting_route_apply` writes it.
 - `posting_route_story_for(table, subject)`: 1 when a fitting route says story, 0 when one says feed post, else what the channel
   says. `posting_route_story_of(table, route_id, channel)` asks one route.
 - `posting_route_apply(table, subject, &applied)`: all that holds for a post now: a digest of its place (the ids of kinds 1 to 7;

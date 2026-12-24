@@ -1,6 +1,5 @@
 #include <string.h>
 
-#include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
@@ -29,25 +28,10 @@ static bool is_held_up(const posting_content_approval *found) {
     return found->pictures_why != POSTING_APPROVAL_OK;
 }
 
-bool approval_words_sheet_hash(const posting_content_approval *found, uint8_t out[EDITORIAL_HASH_BYTES]) {
-    static const char bot[] = "posting.test_account";
-    uint8_t whole[sizeof bot + EDITORIAL_HASH_BYTES];
-    if (found->has_hash == 0) return false;
-    posting_book_shown_hash(found, out);
-    if (found->route.is_test == 0) return true;
-    memcpy(whole, bot, sizeof bot);
-    memcpy(whole + sizeof bot, out, EDITORIAL_HASH_BYTES);
-    return sha256_of(whole, sizeof whole, out);
-}
-
-uint8_t approval_words_check(const approval_words_post *post, const uint8_t asked[EDITORIAL_HASH_BYTES],
-                             posting_content_approval *found) {
-    uint8_t shown[EDITORIAL_HASH_BYTES];
-    if (!look_up(post, found) || blocked_by(post) != NULL || found->without_number != 0) return POSTING_REASON_APPROVAL_REFUSED;
-    if (approval_words_too_late(found) != POSTING_APPROVAL_OK) return POSTING_REASON_APPROVAL_REFUSED;
-    if (is_held_up(found) || found->route_why != POSTING_APPROVAL_OK) return POSTING_REASON_APPROVAL_REFUSED;
-    if (!approval_words_sheet_hash(found, shown) || memcmp(shown, asked, sizeof shown) != 0) return POSTING_REASON_STALE_HASH;
-    return POSTING_REASON_OK;
+bool approval_words_may_approve(const approval_words_post *post, posting_content_approval *found) {
+    if (!look_up(post, found) || blocked_by(post) != NULL || found->without_number != 0) return false;
+    if (approval_words_too_late(found) != POSTING_APPROVAL_OK) return false;
+    return !is_held_up(found) && found->route_why == POSTING_APPROVAL_OK;
 }
 
 static bool edit_is_under_way(const approval_words_post *post, const posting_content_approval *found) {
@@ -90,7 +74,7 @@ static uint8_t post_why(const approval_words_post *post, const posting_content_a
 
 static approval_words_case case_of(const approval_words_post *post, posting_content_approval *found) {
     approval_words_case item = {.content = post->content, .found = found, .why = APPROVAL_WORDS_NOT_HELD, .state = post->state,
-                                .typed_number = post->next.typed};
+                                .typed_number = post->next.typed, .will = post->will};
     if (look_up(post, found)) item.why = post_why(post, found);
     item.composed = composed_with_one_picture(post);
     item.settle_pub = item.why == POSTING_APPROVAL_NO_NUMBER ? posting_content_without_number(post->content, post->post_id) : blocked_by(post);
@@ -218,7 +202,7 @@ static void put_place(posting_view_buf *buf, const approval_words_post *post, co
     if (post->next.typed.len == 0) {
         posting_view_buf_cstr(buf, "place: ");
         if (post->next.is_moved != 0) approval_words_moved(buf, &post->next);
-        else approval_words_goes_to(buf, found);
+        else approval_words_goes_to(buf, post->content, found);
         if (post->next.is_moved == 0) approval_words_beside(buf, &post->next);
         posting_view_buf_raw(buf, "\n", 1u);
         return;
@@ -231,7 +215,7 @@ static void put_place(posting_view_buf *buf, const approval_words_post *post, co
 void approval_words_show(posting_view_buf *buf, const approval_words_post *post) {
     posting_content_approval found;
     posting_view_buf_cstr(buf, "content_hash: ");
-    if (!look_up(post, &found) || !approval_words_put_hash(buf, &found)) {
+    if (!look_up(post, &found) || !approval_words_put_hash(buf, post, &found)) {
         posting_view_buf_cstr(buf, "none\n");
     } else {
         posting_view_buf_cstr(buf, "\nbutton: ");

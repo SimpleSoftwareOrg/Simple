@@ -57,11 +57,21 @@ const publications_record *pub_follow_live_before(const pub_follow_state *follow
     return best;
 }
 
+static void note_withdrawal(const pub_follow_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES], pub_follow_next *next) {
+    const posting_book_pub *online = facts->content == NULL ? NULL : posting_book_online(facts->content->pubs, post_id);
+    const publications_record *record = online == NULL || facts->pubs == NULL ? NULL : publications_by_id(facts->pubs, online->pub_id);
+    if (record == NULL) return;
+    next->is_withdrawn = pub_follow_withdrawal_stands(facts->follow, record->pub_id, record->channel) ? 1u : 0u;
+    next->withdrawn_for = pub_follow_withdrawn_for(facts->follow, record->pub_id, record->channel);
+}
+
 pub_follow_next pub_follow_next_change(const pub_follow_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t channel) {
     const pub_follow_before before = {.revision = UINT32_MAX, .channel = channel};
     const publications_record *live = pub_follow_live_before(facts->follow, facts->pubs, post_id, before);
-    pub_follow_next next = {0};
+    pub_follow_next next = {.hold = PUB_FOLLOW_HOLD_CHANNEL};
+    note_withdrawal(facts, post_id, &next);
     if (live == NULL) return next;
+    next.hold = pub_follow_send_hold(facts->pubs, facts->content, live);
     if (pub_follow_change_hold(facts->pubs, facts->content, live) == PUB_FOLLOW_HOLD_PLACE) {
         next.is_moved = sent_place_stands(&(sent_place_source){.content = facts->content}, live);
     }

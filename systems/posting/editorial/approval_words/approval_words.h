@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
+#include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/pub_follow_book/pub_follow_book.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
@@ -14,6 +15,41 @@ enum {
     APPROVAL_WORDS_BEGUN = 27,
     APPROVAL_WORDS_MAX = 640
 };
+
+typedef enum approval_words_kind {
+    APPROVAL_WORDS_NOT_ASKED = 0,
+    APPROVAL_WORDS_CANNOT = 1,
+    APPROVAL_WORDS_NEEDS_SCHEDULE = 2,
+    APPROVAL_WORDS_GOES_OUT = 3,
+    APPROVAL_WORDS_CHANGES = 4,
+    APPROVAL_WORDS_DOES_NOTHING = 5
+} approval_words_kind;
+
+typedef enum approval_words_waits {
+    APPROVAL_WORDS_WAITS_NOT = 0,
+    APPROVAL_WORDS_WAITS_PERSON = 1,
+    APPROVAL_WORDS_WAITS_PLACE = 2,
+    APPROVAL_WORDS_WAITS_CHANNEL = 4,
+    APPROVAL_WORDS_WAITS_STOPPED = 8,
+    APPROVAL_WORDS_WAITS_SWITCH = 16,
+    APPROVAL_WORDS_WAITS_OLD = 32
+} approval_words_waits;
+
+enum { APPROVAL_WORDS_RULES_BYTES = 4 };
+
+typedef struct approval_words_will {
+    uint8_t kind;
+    uint8_t why;
+    uint8_t waits;
+    uint8_t is_lost;
+    uint8_t time;
+    uint8_t takes_back;
+    uint8_t reserved[2];
+    pub_follow_hold hold;
+    int32_t last_day;
+    int32_t day;
+    uint8_t rules[APPROVAL_WORDS_RULES_BYTES];
+} approval_words_will;
 
 typedef struct approval_words_case {
     const char *lead;
@@ -28,12 +64,14 @@ typedef struct approval_words_case {
     uint8_t state;
     uint8_t form;
     uint8_t reserved[2];
+    approval_words_will will;
 } approval_words_case;
 
 typedef struct approval_words_post {
     const posting_content_state *content;
     const uint8_t *post_id;
     const uint8_t *event_id;
+    core_str_t channel_name;
     pub_follow_next next;
     int64_t event_start_utc;
     uint32_t revision;
@@ -41,12 +79,20 @@ typedef struct approval_words_post {
     uint8_t state;
     uint8_t reason;
     uint8_t for_send;
+    approval_words_will will;
 } approval_words_post;
 
-bool approval_words_sheet_hash(const posting_content_approval *found, uint8_t out[EDITORIAL_HASH_BYTES]);
-bool approval_words_put_hash(posting_view_buf *buf, const posting_content_approval *found);
-uint8_t approval_words_check(const approval_words_post *post, const uint8_t asked[EDITORIAL_HASH_BYTES],
-                             posting_content_approval *found);
+bool approval_words_sheet_hash(const approval_words_post *post, const posting_content_approval *found,
+                               uint8_t out[EDITORIAL_HASH_BYTES]);
+bool approval_words_put_hash(posting_view_buf *buf, const approval_words_post *post, const posting_content_approval *found);
+uint8_t approval_words_sheet_why(const approval_words_post *post, const posting_content_approval *found,
+                                 const uint8_t asked[EDITORIAL_HASH_BYTES]);
+int32_t approval_words_sheet_day(const uint8_t asked[EDITORIAL_HASH_BYTES]);
+void approval_words_other_day(posting_view_buf *buf, const posting_when_moment *now, const posting_when_moment *then);
+bool approval_words_may_approve(const approval_words_post *post, posting_content_approval *found);
+void approval_words_put_after(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan);
+posting_lines_moved approval_words_sheet_moved(const approval_words_post *post, const posting_content_approval *found,
+                                               const uint8_t asked[EDITORIAL_HASH_BYTES]);
 bool approval_words_may_plan(const approval_words_post *post, posting_content_approval *found);
 bool approval_words_refuse(posting_view_buf *buf, const approval_words_post *post, const char *lead,
                            posting_content_approval *found);
@@ -56,7 +102,7 @@ void approval_words_show(posting_view_buf *buf, const approval_words_post *post)
 void approval_words_moved_button(posting_view_buf *buf, const posting_content_state *content,
                                  const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
-void approval_words_goes_to(posting_view_buf *buf, const posting_content_approval *found);
+void approval_words_goes_to(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found);
 void approval_words_place_line(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found);
 void approval_words_put_nowhere(posting_view_buf *buf, const approval_words_post *post);
 void approval_words_put_nowhere_note(posting_view_buf *buf, const approval_words_post *post);

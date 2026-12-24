@@ -44,6 +44,24 @@ static void append_batch_pictures(char *dst, uint16_t *used, const answer_words_
     put_batch_u32(dst, used, item->least);
 }
 
+static void append_batch_moved(char *dst, uint16_t *used, const answer_words_item *item) {
+    char packed[POSTING_LINES_MOVED_BYTES];
+    const size_t len = posting_lines_pack_moved(&item->moved, packed);
+    if (len == 0) return;
+    put_batch_byte(dst, used, ' ');
+    for (size_t idx = 0u; idx < len; idx++) put_batch_byte(dst, used, packed[idx]);
+}
+
+static void append_batch_facts(char *dst, uint16_t *used, const answer_words_item *item) {
+    if (item->reason == POSTING_REASON_DESK_UNTYPEABLE && item->field != NULL) append_batch_desk_info(dst, used, item);
+    if (item->reason == POSTING_REASON_TOO_FEW_PICTURES) append_batch_pictures(dst, used, item);
+    if (item->reason == POSTING_REASON_OK && item->is_moved != 0) {
+        put_batch_byte(dst, used, ' ');
+        put_batch_u32(dst, used, item->shown_day > 0 ? (uint32_t)item->shown_day : 0u);
+    }
+    if (item->reason == POSTING_REASON_PLACE_CHANGED) append_batch_moved(dst, used, item);
+}
+
 void answer_words_put_item(char dst[EDITORIAL_POSTING_TAIL_MAX], uint16_t *tail_used, const answer_words_item *item) {
     uint16_t used = *tail_used;
     size_t next_used = (size_t)used + 32u;
@@ -55,8 +73,7 @@ void answer_words_put_item(char dst[EDITORIAL_POSTING_TAIL_MAX], uint16_t *tail_
     put_batch_byte(dst, &used, ' ');
     if (item->reason >= 10u) put_batch_digit(dst, &used, item->reason / 10u);
     put_batch_digit(dst, &used, item->reason % 10u);
-    if (item->reason == POSTING_REASON_DESK_UNTYPEABLE && item->field != NULL) append_batch_desk_info(dst, &used, item);
-    if (item->reason == POSTING_REASON_TOO_FEW_PICTURES) append_batch_pictures(dst, &used, item);
+    append_batch_facts(dst, &used, item);
     put_batch_byte(dst, &used, '\n');
     *tail_used = used;
 }

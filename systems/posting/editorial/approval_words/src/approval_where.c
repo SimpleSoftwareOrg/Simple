@@ -11,7 +11,7 @@ static void put_brand_name(posting_view_buf *buf, uint8_t brand) {
     posting_view_buf_u64(buf, brand);
 }
 
-static void put_place(posting_view_buf *buf, const posting_content_approval *found) {
+static void put_rule(posting_view_buf *buf, const posting_content_approval *found) {
     if (found->route.has_place == 0) {
         posting_view_buf_cstr(buf, "nowhere yet, no place is set for this channel");
         return;
@@ -27,6 +27,20 @@ static void put_place(posting_view_buf *buf, const posting_content_approval *fou
     posting_view_buf_plain(buf, found->subject.lang, sizeof found->subject.lang);
 }
 
+static void put_place(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found) {
+    const posting_route_ids *ids = posting_route_ids_for(&content->places, &found->subject);
+    const char *before = " (";
+    put_rule(buf, found);
+    for (uint8_t kind = 1; kind <= POSTING_ROUTE_PLACE_KINDS && found->route.has_place != 0; kind++) {
+        const posting_lines_place place = posting_lines_place_of(ids, kind, found->route.is_test);
+        if (place.kind == 0) continue;
+        posting_view_buf_cstr(buf, before);
+        posting_lines_put_place(buf, &place);
+        before = ", ";
+    }
+    if (*before == ',') posting_view_buf_cstr(buf, ")");
+}
+
 static const char *no_new_place(const posting_content_approval *found) {
     if (found->without_number != 0) return "is not decided yet, settle the post that is online first";
     if (found->is_live != 0) return "is online already";
@@ -37,14 +51,14 @@ static const char *no_new_place(const posting_content_approval *found) {
     return NULL;
 }
 
-void approval_words_goes_to(posting_view_buf *buf, const posting_content_approval *found) {
+void approval_words_goes_to(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found) {
     const char *said = no_new_place(found);
     if (said != NULL) {
         posting_view_buf_cstr(buf, said);
         return;
     }
     posting_view_buf_cstr(buf, "goes to ");
-    put_place(buf, found);
+    put_place(buf, content, found);
     posting_view_buf_cstr(buf, found->route.is_story != 0 ? ", as a story" : ", as a feed post");
     if (found->route.is_test != 0) posting_view_buf_cstr(buf, ", with the TEST bot");
 }
@@ -96,7 +110,7 @@ static void put_approved_for(posting_view_buf *buf, const approval_words_post *p
         return;
     }
     posting_view_buf_cstr(buf, "; it ");
-    approval_words_goes_to(buf, found);
+    approval_words_goes_to(buf, post->content, found);
     if (found->edits_live != 0) approval_words_beside(buf, &post->next);
 }
 
@@ -111,7 +125,7 @@ void approval_words_approved_for(posting_view_buf *buf, const approval_words_pos
 
 void approval_words_place_line(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found) {
     posting_view_buf_cstr(buf, "place: ");
-    approval_words_goes_to(buf, found);
+    approval_words_goes_to(buf, content, found);
     if ((found->marks & POSTING_ROUTE_PLACE_CHANGED) != 0 && approval_words_has_zone(content)) {
         posting_view_buf_cstr(buf, " (the destination was changed on ");
         approval_words_moment(buf, content, found->place_changed_us / 1000000);
@@ -128,11 +142,4 @@ void approval_words_times(posting_view_buf *buf, const posting_content_state *co
     posting_view_buf_cstr(buf, "\nends: ");
     approval_words_moment(buf, content, event->end_utc);
     posting_view_buf_raw(buf, "\n", 1u);
-}
-
-bool approval_words_put_hash(posting_view_buf *buf, const posting_content_approval *found) {
-    uint8_t shown[EDITORIAL_HASH_BYTES];
-    if (!approval_words_sheet_hash(found, shown)) return false;
-    posting_view_buf_hex(buf, shown, sizeof shown);
-    return true;
 }
