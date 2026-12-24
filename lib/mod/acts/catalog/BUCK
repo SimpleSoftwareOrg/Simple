@@ -8,6 +8,19 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "rules",
+    srcs = ["src/acts_rules_open.c", "src/acts_rules_yes.c"],
+    headers = ["acts_rules.h"],
+    deps = ["//lib/mod/passkeys/catalog:rules"],
+    exported_deps = [
+        ":catalog",
+        "//lib/mod/members/catalog:catalog",
+        "//lib/mod/passkeys/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
 c_embed(name = "acts_lock", src = "acts.lock", symbol = "acts_lock", max_bytes = 65536)
 
 c_test(
@@ -20,4 +33,10 @@ c_test(
     name = "acts_payload_test",
     srcs = ["tests/acts_payload_test.c"],
     deps = [":catalog", "//lib/mod/members/catalog:catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "acts_rules_test",
+    srcs = ["tests/acts_rules_test.c"],
+    deps = [":rules"],
 )

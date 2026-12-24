@@ -11,7 +11,7 @@ A library's name stands in front of each of its entries (`lib/rt/evcat` refuses 
 |---|---|---|---|---|---|
 | 0 | `acts.asked` | `act.asked` | 64 | text shown (2,048), scope (128) | the system that wants the act |
 | 1 | `acts.agreed` | `act.agreed` | 32 | the proof: random bytes (32), device data (256), client data (1,024), signature (72) | the driver of the sign-in pages after a checked touch, and nobody else |
-| 2 | `acts.ended` | `act.ended` | 24 |  | the driver of the sign-in pages or the module that asks (refused), the module `acts` (late), the asking system (withdrawn, done, failed) |
+| 2 | `acts.ended` | `act.ended` | 24 |  | the driver of the sign-in pages or the module that asks (refused), the module `acts` (late, or refused), the asking system (withdrawn, done, failed) |
 
 ## Fields
 
@@ -60,7 +60,23 @@ module to refuse.
 when, 0 while nobody has. A zeroed table is the empty one. State types are not part of the lock.
 An application provides 144,904 bytes of static memory for them; its group, window and step hold no state (`lib/mod/members/catalog`).
 
+## Rules to read the list by
+
+`acts_rules.h` (target `:rules`) answers from the states of `acts`, `members` and `passkeys`, so that nobody has a second copy of a rule. It lies here
+because modules and the edge may use a library catalog and not the module. **Who writes an event asks first**: a stored event cannot be taken back.
+
+| Question | Answer |
+|---|---|
+| `acts_may_ask` | is this question new, known already, too late, or is there no place for it |
+| `acts_may_agree` | may this person agree to this act now, or why not |
+| `acts_yes_fits` | does this yes belong to an open act that waits for it, at this time |
+| `acts_yes_allowed` | is the passkey of the yes one of this person, and may the person agree |
+| `acts_yes_good` | may the act be done now: it has its yes, and 10 minutes are not over |
+| `acts_end_asked`, `acts_end_of` | the end of a question, 7 days at most; the end of an act, 10 minutes after its yes |
+| `acts_listed` | the open acts one after the other, without those behind a question to a person |
+
 ## Files
 
 `acts.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/acts/catalog`; `acts_lock_test` holds it to the catalog.
-`acts_payload_test` tries for each entry its smallest and largest record, wrong lengths, each spare byte and each range at its edges.
+`acts_payload_test` tries for each entry its smallest and largest record, wrong lengths, each spare byte and each range at its edges. `acts_rules_test`
+tries the rules at their edges.

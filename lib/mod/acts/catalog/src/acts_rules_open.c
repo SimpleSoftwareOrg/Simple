@@ -1,0 +1,66 @@
+#include <stddef.h>
+#include <string.h>
+
+#include "lib/mod/acts/catalog/acts_rules.h"
+
+static const int64_t wait_us = (int64_t)ACTS_WAIT_DAYS * 86400 * 1000000;
+static const int64_t use_us = (int64_t)ACTS_USE_MINUTES * 60 * 1000000;
+
+uint32_t acts_held(const acts_waiting *waiting) {
+    return waiting->count < ACTS_OPEN_MOST ? waiting->count : ACTS_OPEN_MOST;
+}
+
+const acts_open *acts_of(const acts_waiting *waiting, uint64_t act) {
+    uint32_t count = acts_held(waiting);
+    for (uint32_t index = 0; index < count; index++) {
+        if (waiting->rows[index].act == act) return &waiting->rows[index];
+    }
+    return NULL;
+}
+
+const acts_open *acts_listed(const acts_waiting *waiting, uint32_t index) {
+    uint32_t count = acts_held(waiting);
+    uint32_t seen = 0;
+    for (uint32_t place = 0; place < count; place++) {
+        if (waiting->rows[place].asking_part == ACTS_PART_QUESTIONS) continue;
+        if (seen == index) return &waiting->rows[place];
+        seen++;
+    }
+    return NULL;
+}
+
+static int64_t later(int64_t from_us, int64_t wait) {
+    return from_us > INT64_MAX - wait ? INT64_MAX : from_us + wait;
+}
+
+int64_t acts_end_asked(int64_t wanted_us, int64_t asked_us) {
+    int64_t latest = later(asked_us, wait_us);
+    return wanted_us < latest ? wanted_us : latest;
+}
+
+int64_t acts_end_of(const acts_open *act) {
+    return act->person == 0u ? act->until_us : later(act->agreed_us, use_us);
+}
+
+bool acts_yes_good(const acts_open *act, int64_t now_us) {
+    return act->person != 0u && now_us != INT64_MIN && now_us < acts_end_of(act);
+}
+
+static bool same_question(const acts_open *row, const acts_asked *event) {
+    return row->kind == event->kind && row->asking_part == event->asking_part && row->reference == event->reference &&
+           memcmp(row->subject_digest, event->subject_digest, sizeof row->subject_digest) == 0;
+}
+
+acts_asking acts_may_ask(const acts_waiting *waiting, const acts_asked *event, int64_t now_us) {
+    uint32_t count = acts_held(waiting);
+    uint32_t from_asker = 0;
+    for (uint32_t index = 0; index < count; index++) {
+        const acts_open *row = &waiting->rows[index];
+        if (same_question(row, event)) return ACTS_IS_KNOWN;
+        if (row->asker == event->asker && row->asker_class == event->asker_class) from_asker++;
+    }
+    if (now_us == INT64_MIN) return ACTS_CAME_WITHOUT_TIME;
+    if (event->until_us <= now_us) return ACTS_CAME_TOO_LATE;
+    if (from_asker >= ACTS_FROM_ONE_ASKER_MOST) return ACTS_ASKER_FULL;
+    return count < ACTS_OPEN_MOST ? ACTS_IS_NEW : ACTS_ALL_FULL;
+}
