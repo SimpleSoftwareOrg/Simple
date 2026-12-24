@@ -232,6 +232,13 @@ bool run_tools_working(const run_ledger_row *row) {
            row->phase == RUN_PHASE_PUBLISHING || row->phase == RUN_PHASE_DISCARDING;
 }
 
+bool run_tools_say_unchanged(core_buf_t *text, const char *before, const run_ledger_book *book, const run_ledger_row *row) {
+    if (!run_ledger_unchanged(book, row)) return false;
+    run_tools_put(text, before);
+    run_tools_put_number(text, "No change against run ", row->parent, "");
+    return true;
+}
+
 static void say_chain(core_buf_t *text, const run_tools_row_view *asked) {
     const run_ledger_row *follower = run_ledger_follower(asked->book, asked->row->run_id);
     if (asked->row->parent != 0u) {
@@ -299,6 +306,7 @@ void run_tools_say_run(core_buf_t *text, const run_tools_row_view *asked) {
     say_state(text, row);
     say_unfinished(text, row);
     say_chain(text, asked);
+    (void)run_tools_say_unchanged(text, "\n", asked->book, row);
     say_life(text, row, asked->now_us);
     say_cost(text, row);
     say_result(text, row);
