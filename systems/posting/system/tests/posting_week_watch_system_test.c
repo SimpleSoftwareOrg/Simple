@@ -69,6 +69,7 @@ static void t_a_move_between_writing_and_approval_is_named(ctest_t *test) {
     CHECK(test, weekly_tool(test, POSTING_TOOL_SHOW, ""));
     CHECK(test, approval_kit_says("Winter Show: was Friday, 15 January 2027 at 12:00, now Friday, 15 January 2027 at 13:00"));
     weekly_approve(test);
+    CHECK(test, approval_kit_says("Changed in its week since this text was written: Winter Show: was "));
     CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") != NULL);
 }
 
