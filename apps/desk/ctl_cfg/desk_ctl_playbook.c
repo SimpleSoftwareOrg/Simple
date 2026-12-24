@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "apps/desk/ctl_cfg/desk_ctl_cfg.h"
+#include "apps/desk/ctl_cfg/desk_ctl_cfg_internal.h"
 #include "lib/fmt/sha256/sha256.h"
 
 typedef struct desk_pb_key_row {
@@ -208,26 +208,6 @@ static bool desk_pb_fill_all_steps(const playbook_t *scratch, desk_ctl_parsed *o
         desk_pb_mark_preview(scratch, &scratch->steps[idx], &out->playbook_steps[idx]);
     }
     return true;
-}
-
-static bool desk_pb_refuse_landmark(const playbook_screen_t *screen, desk_ctl_parse_err *err) {
-    static const char text[] = "no step checks landmark: ";
-    char reason[DESK_CTL_REASON_MAX] = {0};
-    core_buf_t line;
-    if (core_buf_init(&line, reason, sizeof reason)) {
-        core_buf_put_str(&line, core_str_from_cstr(text));
-        core_buf_put_str(&line, (core_str_t){screen->name, screen->name_len});
-    }
-    desk_ctl_set_err(err, 0u, reason);
-    return false;
-}
-
-static bool desk_pb_landmark_is_checked(const playbook_t *book, const desk_ctl_parsed *out, desk_ctl_parse_err *err) {
-    for (uint8_t idx = 0u; idx < book->step_count; idx++) {
-        const work_step *step = &out->playbook_steps[idx];
-        if ((step->flags & WORK_STEP_FLAG_LANDMARK) != 0u || step->question_code == WORK_QID_SESSION_ALIVE) return true;
-    }
-    return desk_pb_refuse_landmark(&book->screens[book->landmark_screen], err);
 }
 
 static bool desk_pb_check_hash_and_parse(const desk_pb_input *input, uint8_t digest[WORK_HASH_BYTES],

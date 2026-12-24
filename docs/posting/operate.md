@@ -986,6 +986,9 @@ Exit codes: `0` ok, `1` not running / stale / failure, `2` bad CLI usage.
   the status command still succeeds for a running worker.
 - `console_locked` / `console_lock_reason` / `console_lock_since_utc`: lockout state (`none`, `start`, `held`,
   `unknown`, `probe_timeout`, `rest`, `no_landmark`, `landmark_pending`, `signin`).
+- `landmark_check`: how the screen of a locked console is judged: `picture` (compared with the stored one), `none` (no
+  playbook is loaded), or `only a model can answer, without one the console stays locked`: give the landmark screen a
+  `hash` or `crop` check.
 - `monitor`: `up` or `down`.
 - `input_events_since_lock`, `capture_events_since_lock`: must both be `0` while locked.
 - `half_typed`: shown only when the desk left a half-typed character open; do not click into the guest; press Escape once.
