@@ -106,7 +106,7 @@ static void t_the_key_field_is_the_browsers_own(ctest_t *test) {
     CHECK(test, has(keys_page_text(), "<dialog id=\"sheet\""));
     CHECK_EQ_U64(test, keys_count(keys_page_text(), "<input"), 1);
     CHECK(test, has(keys_script_text(), "byId(\"sheet\").showModal()"));
-    CHECK(test, has(keys_script_text(), "await openShell(\"keys\", deeds, byId(\"value\"))"));
+    CHECK(test, has(keys_script_text(), "await openShell(\"keys\", deeds, byId(\"value\"), [\"keys\"])"));
 }
 
 static void t_jui_gets_no_address_it_could_send_its_recording_to(ctest_t *test) {
@@ -182,7 +182,7 @@ typedef struct page_name {
     char text[PAGE_NAME_BYTES];
 } page_name;
 
-static const char *const browser_names[] = {"Blob", "Boolean", "Date", "Map", "Number", "Promise", "String", "fetch", "import",
+static const char *const browser_names[] = {"Blob", "Boolean", "Date", "Map", "Number", "Promise", "Set", "String", "fetch", "import",
                                             "matchMedia", "setTimeout", "clearTimeout"};
 
 static bool name_byte(unsigned char byte) {

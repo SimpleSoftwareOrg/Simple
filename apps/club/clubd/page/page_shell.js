@@ -15,6 +15,7 @@ let ui = null;
 let surface = "";
 let deeds = {};
 let field = null;
+let watched = [];
 let fed = false;
 let shown = false;
 let told = false;
@@ -76,7 +77,7 @@ function moves(line) {
   if (!data) return false;
   const part = data.path?.slice(1);
   const value = data.path ? { [part]: data.value } : data.value;
-  return [differs("keys", value.keys), differs("answers", value.answers)].includes(true);
+  return watched.map((part) => differs(part, value[part])).includes(true);
 }
 
 function feed(lines) {
@@ -179,10 +180,11 @@ function guard(event) {
   event.preventDefault();
 }
 
-export async function openShell(name, table, keeps) {
+export async function openShell(name, table, keeps, lists) {
   surface = name;
   deeds = table;
   field = keeps;
+  watched = [...lists, "answers"];
   window.addEventListener("paste", guard, true);
   window.addEventListener("drop", guard, true);
   byId("screen").addEventListener("pointerdown", down);
