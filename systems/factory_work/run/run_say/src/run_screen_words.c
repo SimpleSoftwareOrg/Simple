@@ -205,6 +205,11 @@ static void say_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
     run_words_put(into, run_screen_again);
 }
 
+static bool fails_again(const run_ledger_row *row) {
+    if (row->stage != RUN_STAGE_CLONE) return false;
+    return row->reason == RUN_CLONE_WHY_STORE || row->reason == RUN_CLONE_WHY_CONTENT || row->reason == RUN_CLONE_WHY_DIFFERENT;
+}
+
 static void say_failed_run(core_buf_t *into, const run_ledger_book *ledger, const run_ledger_row *row) {
     if (row->parent == 0u) {
         say_failed(into, row->stage, row->reason);
@@ -212,7 +217,7 @@ static void say_failed_run(core_buf_t *into, const run_ledger_book *ledger, cons
     }
     say_stage_failed(into, row->stage, row->reason);
     run_words_put(into, " Retry starts from scratch, without the note.");
-    if (run_ledger_goes_on(ledger, run_ledger_find(ledger, row->parent))) {
+    if (!fails_again(row) && run_ledger_goes_on(ledger, run_ledger_find(ledger, row->parent))) {
         bool key = row->stage == RUN_STAGE_BRIEF && row->reason == RUN_BRIEF_WHY_SECRET;
         run_words_put(into, key ? " To send it again without the key, " : " To send it again, ");
         run_words_count(into, "open the patch of run ", row->parent, ".");

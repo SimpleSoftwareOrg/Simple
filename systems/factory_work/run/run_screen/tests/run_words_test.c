@@ -306,9 +306,13 @@ static bool ends_as(uint8_t outcome, uint8_t cause, const char *want) {
     return said(run_screen_say_phase, want);
 }
 
+static bool tells(const char *facts, const char *spent) {
+    return said(run_screen_say_facts, facts) && said(run_screen_say_spent, spent);
+}
+
 static void t_a_run_without_a_usable_patch_is_not_ready(ctest_t *test) {
     CHECK(test, ends_as(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST, "Crashed: the factory was restarted"));
-    CHECK(test, said(run_screen_say_facts, "Issue #576") && said(run_screen_say_spent, "0 tokens"));
+    CHECK(test, tells("Issue #576", "0 tokens"));
     CHECK(test, said(run_screen_say_result, "No files changed, without a report"));
     CHECK(test, said(run_screen_say_why, "Publish is off: the patch is empty. Retry starts the issue again, Discard removes "
                                          "the files of this run."));

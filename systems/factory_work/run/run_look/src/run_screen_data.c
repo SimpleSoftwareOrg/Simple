@@ -46,6 +46,17 @@ static a2ui_view_rc_t put_fixed(const uiscreens_draw *draw, const char *path, co
     return a2ui_view_set_data_json(draw->out, draw->scratch, core_str_from_cstr(path), core_str_from_cstr(json));
 }
 
+static a2ui_view_rc_t data_facts(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
+    a2ui_view_rc_t step_rc;
+    core_buf_truncate(words, 0);
+    run_screen_say_facts(words, sight);
+    step_rc = put_words(draw, "/facts", words);
+    core_buf_truncate(words, 0);
+    run_screen_say_spent(words, sight);
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/spent", words);
+    return step_rc;
+}
+
 static a2ui_view_rc_t data_status(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
     a2ui_view_rc_t step_rc;
     core_buf_truncate(words, 0);
@@ -57,13 +68,7 @@ static a2ui_view_rc_t data_status(const uiscreens_draw *draw, const run_screen_s
     core_buf_truncate(words, 0);
     run_screen_say_time(words, sight);
     if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/time", words);
-    core_buf_truncate(words, 0);
-    run_screen_say_facts(words, sight);
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/facts", words);
-    core_buf_truncate(words, 0);
-    run_screen_say_spent(words, sight);
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/spent", words);
-    return step_rc;
+    return step_rc == A2UI_VIEW_OK ? data_facts(draw, sight, words) : step_rc;
 }
 
 static a2ui_view_rc_t data_run(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {

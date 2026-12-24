@@ -219,7 +219,8 @@ static void t_the_page_follows_the_run(ctest_t *test) {
     (void)open_run(RUN_PHASE_RUNNING);
     CHECK(test, emits(&look_kit_sight));
     CHECK(test, has("[\"run_card\",\"run_head\",\"run_listing\"]"));
-    CHECK(test, has("[\"run_status\",\"run_buttons\",\"run_spent\",\"run_body\"]") && has("\"children\":[\"run_stop\"]") && has("\"child\":\"run_run\",\"weight\":4"));
+    CHECK(test, has("[\"run_status\",\"run_buttons\",\"run_spent\",\"run_body\"]"));
+    CHECK(test, has("\"children\":[\"run_stop\"]") && has("\"child\":\"run_run\",\"weight\":4"));
     CHECK(test, has("\"children\":[\"run_log_area\"]}"));
     look_kit_view.verb = RUN_VERB_START;
     look_kit_view.answer = RUN_ANSWER_BUSY;
