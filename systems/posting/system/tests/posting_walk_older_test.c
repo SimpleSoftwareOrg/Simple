@@ -263,7 +263,40 @@ static void t_older_when_the_old_message_is_found_again_after_the_plan(ctest_t *
     }
 }
 
+static bool older_said_gone(ctest_t *test) {
+    static const char FIRST[] = "\npub ";
+    char args[96];
+    const char *line;
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+    line = strstr(approval_kit_reply(), FIRST);
+    CHECK(test, line != NULL && strstr(line, " rev=1 ") != NULL);
+    if (line == NULL) return false;
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%.32s\",\"outcome\":\"not_online\"}", line + strlen(FIRST));
+    return approval_kit_tool(test, POSTING_TOOL_RESOLVE, args);
+}
+
+static void t_older_is_not_closed_while_its_change_is_open(ctest_t *test) {
+    static const char *const STORIES[][2] = {{"lRapcCD", "x"}, {"lRapcCD", "f"}, {"lRapcxCD", ""}, {"lRapcfCD", ""}, {"lRapcxV", ""}, {"lRapcfV", ""}};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index][0]));
+        CHECK(test, !older_said_gone(test));
+        CHECK(test, STORIES[index][1][0] == '\0' || walk_act(test, STORIES[index][1][0]));
+        walk_settle(test);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alert kind="));
+        CHECK(test, approval_kit_says(" action="));
+    }
+}
+
+static void t_older_is_closed_while_no_change_was_handed_over(ctest_t *test) {
+    static const char *const STORIES[] = {"lRCD", "lRCDa", "leCDa"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]) && older_said_gone(test));
+    }
+}
+
 CTEST_SUITE("posting_no_new_text_beside_an_older_message",
+            {"is_not_closed_while_its_change_is_open", t_older_is_not_closed_while_its_change_is_open},
+            {"is_closed_while_no_change_was_handed_over", t_older_is_closed_while_no_change_was_handed_over},
             {"while_its_deletion_is_under_way", t_older_while_its_deletion_is_under_way},
             {"after_a_refused_deletion", t_older_after_a_refused_deletion},
             {"while_nobody_knows_whether_it_is_gone", t_older_while_nobody_knows_whether_it_is_gone},

@@ -59,6 +59,44 @@ bool pub_follow_left_unnumbered(const pub_follow_left *item) {
     return pub_follow_mark_for(item->facts.follow, record->pub_id, record->channel) == NULL;
 }
 
+static bool is_for_a_change(const pub_follow_left *item) {
+    posting_content_approval found;
+    return posting_content_approval_of(item->facts.content, item->record->post_id, &found) && found.edits_live != 0;
+}
+
+static bool holds_a_new_text(const pub_follow_left *item) {
+    if (item->entry == NULL || item->entry->revision == item->record->revision) return false;
+    if (is_approved(item->entry)) return !is_for_a_change(item);
+    return item->entry->state == EDITORIAL_POST_DRAFT || item->entry->state == EDITORIAL_POST_STALE_STATE;
+}
+
+static bool was_handed_over(const pub_follow_left *item) {
+    const publications_record *old = item->record;
+    const uint32_t count = publications_count(item->facts.pubs);
+    for (uint32_t index = 0; index < count; index++) {
+        const publications_record *newer = publications_at(item->facts.pubs, index);
+        if (newer == NULL || newer->channel != old->channel || newer->revision <= old->revision) continue;
+        if (memcmp(newer->post_id, old->post_id, EDITORIAL_ID_BYTES) == 0) return true;
+    }
+    return false;
+}
+
+static bool is_out_of_reach(pub_follow_hold hold) {
+    return hold == PUB_FOLLOW_HOLD_CHANNEL || hold == PUB_FOLLOW_HOLD_PLACE;
+}
+
+bool pub_follow_left_only_a_hand(const pub_follow_left *item) {
+    const publications_record *record = item->record;
+    if (record->state != EDITORIAL_PUB_LIVE_STATE || record->mode != EDITORIAL_MODE_API || !holds_a_new_text(item)) return false;
+    if (!is_out_of_reach(pub_follow_change_hold(item->facts.pubs, item->facts.content, record))) return false;
+    if (!is_out_of_reach(pub_follow_deletion_hold(item->facts.pubs, item->facts.content, record))) return false;
+    return pub_follow_left_not_asked(&item->facts, record) && !was_handed_over(item);
+}
+
+bool pub_follow_left_takes_word(const pub_follow_left *item) {
+    return pub_follow_left_by_word(item) || pub_follow_left_spares_new(item) || pub_follow_left_only_a_hand(item);
+}
+
 bool pub_follow_left_spares_new(const pub_follow_left *item) {
     const posts_wish wish = posts_wish_beside(item->entry, item->record->revision);
     return is_approved(item->entry) || wish == POSTS_WISH_NEWER || newer_is_out(item);

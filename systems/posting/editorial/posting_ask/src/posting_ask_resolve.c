@@ -187,7 +187,7 @@ static bool settle_held(const posting_ask_run *run, posting_ask_unclear *item) {
 
 static void settle_left_there(const posting_ask_run *run, posting_ask_unclear *item) {
     const pub_follow_left left = left_of(run, item);
-    if (item->request.outcome != POSTING_REQUEST_NOT_ONLINE || (!pub_follow_left_by_word(&left) && !pub_follow_left_spares_new(&left))) {
+    if (item->request.outcome != POSTING_REQUEST_NOT_ONLINE || !pub_follow_left_takes_word(&left)) {
         say_left(run, item, &left);
         return;
     }
@@ -309,11 +309,9 @@ static void settle_by_state(const posting_ask_run *run, posting_ask_unclear *ite
     else settle_unclear(run, item);
 }
 
-static resolve_words_no why_not_unclear(const publications_record *record) {
-    const bool is_open = record->state == EDITORIAL_PUB_DUE_STATE || record->state == EDITORIAL_PUB_IN_FLIGHT_STATE;
-    if (is_open) return RESOLVE_WORDS_NO_OPEN;
-    if (record->state != EDITORIAL_PUB_WAITS_PERSON_STATE || publications_unclear(record)) return RESOLVE_WORDS_NO_CLEAR;
-    return RESOLVE_WORDS_NO_WAITS;
+static bool takes_the_hand(const posting_ask_unclear *item, const pub_follow_left *left) {
+    if (pub_follow_left_to_the_hand(left)) return true;
+    return item->request.outcome == POSTING_REQUEST_NOT_ONLINE && pub_follow_left_only_a_hand(left);
 }
 
 static void settle(const posting_ask_run *run, posting_ask_unclear *item) {
@@ -324,10 +322,10 @@ static void settle(const posting_ask_run *run, posting_ask_unclear *item) {
     const bool lacks_number = (item->words.can_edit | item->words.can_delete) != 0u && pub_follow_left_unnumbered(&left);
     if (pub_follow_left_beside_new(&left)) {
         settle_double(run, item);
-    } else if (!is_refused && pub_follow_left_to_the_hand(&left)) {
+    } else if (!is_refused && takes_the_hand(item, &left)) {
         settle_left_there(run, item);
     } else if (!is_refused && !pub_follow_is_unclear(run->facts.follow, item->record) && !lacks_number) {
-        refuse_why(run, item, why_not_unclear(item->record), POSTING_REASON_BAD_TRANSITION);
+        refuse_why(run, item, pub_follow_left_why_clear(&left), POSTING_REASON_BAD_TRANSITION);
     } else if (run->now_us < 0) {
         refuse_why(run, item, RESOLVE_WORDS_NO_CLOCK, POSTING_REASON_TIME_REFUSED);
     } else {

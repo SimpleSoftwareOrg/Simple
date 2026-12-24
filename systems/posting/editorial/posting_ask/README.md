@@ -226,6 +226,8 @@ line by line for every kind of event that `show` and `approve` read, and counts 
   out, and one alert stays open until `resolve` with `not_online`, or until the channel itself proves it. A further `withdraw` that can do
   nothing is refused with reason `6`: its answer says that the message may still be online, to look, to delete it by hand, and names the
   `resolve` call with its `pub_id`. A withdrawn post without a message that may be online is refused with reason `6` as well.
+  When a new text waits that was never handed over and Simple can neither change nor delete the message (its number not typed by hand), `resolve` `not_online` closes it without a `withdraw` before it,
+  and the new text stays. For any other message that counts as online the answer names `withdraw`.
 - `clear`: `site_id` (alias `site`) 1..65535 and `stop_reason` (alias `reason`) 1..11; emits one
   `editorial.desk_cleared` with the caller person, site id, and reason, and answers
   `Cleared stop site_id=<n> reason=<n>` with `revision` site id and `count` reason. The published schema names

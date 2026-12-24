@@ -79,6 +79,8 @@ bool pub_follow_left_unchanged(const pub_follow_left *item);
 bool pub_follow_left_unnumbered(const pub_follow_left *item);
 bool pub_follow_left_needs_word(const pub_follow_facts *facts, const publications_record *record);
 bool pub_follow_left_by_word(const pub_follow_left *item);
+bool pub_follow_left_only_a_hand(const pub_follow_left *item);
+bool pub_follow_left_takes_word(const pub_follow_left *item);
 bool pub_follow_left_spares_new(const pub_follow_left *item);
 bool pub_follow_left_of_post(const publications_record *record, const posts_entry *entry);
 uint8_t pub_follow_left_deletion(const pub_follow_facts *facts, const posts_entry *entry);
