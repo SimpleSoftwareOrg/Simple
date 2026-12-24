@@ -35,12 +35,14 @@ Before `clubd_dispatch` starts the server, and so before a secret is read, it se
 processes of the same user cannot read the server's memory or open files under `/proc`. If the system refuses, one line says so and the
 server runs on. `status` and `states` read no secret and stay as they were.
 
-## The words for other programs
+## The club page
 
 `page/club.html`, `page/club.js` and `page/club.css` are the club page in the browser (`club_page`, `club_script`, `club_style`), for the page server of
 `lib/drv/pageserve`. The page starts the renderer, asks `/look` for its lines and says in one band what is wrong: sign-in over, connecting again, no
 connection, picture lost. It keeps nothing in the browser and types no colour: the ground is read from the renderer's own picture, the rest are the
 browser's own colour names. The version of the renderer stands only in `club.html`.
+
+## The words for other programs
 
 `page/outside.txt` holds the words that programs outside this repository look for or write: the journal lines of the page server, the link
 names of `PAGE_LINKS`, their separator and length, and the policy sent with every page. The line `off` ends with a blank. `outside_test`
