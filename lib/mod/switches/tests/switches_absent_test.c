@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "lib/mod/switches/tests/switches_bench.h"
 
-enum { HOME = 826, TENTH = 1000, STEPS = 9 };
+enum { HOME = 826, TENTH = 1000, STEPS = 10 };
 
 typedef enum { FULL = 0, OLDER, NONE, TABLES } table_name;
 
@@ -30,6 +30,7 @@ static const day_step steps[STEPS] = {
     {.name = "cheaper_tea", .set = SWITCHES_ALL, .table = OLDER, .day = 4},
     {.name = "new_till", .set = SWITCHES_ALL, .table = OLDER, .day = 5},
     {.table = NONE, .day = 6},
+    {.name = "new_till", .set = SWITCHES_OFF, .table = NONE, .day = 6},
     {.table = FULL, .day = 7},
     {.name = "cheaper_tea", .set = SWITCHES_SHARE, .value = TENTH, .day = 8},
     {.table = OLDER, .day = 9},
@@ -94,7 +95,6 @@ static void t_an_empty_table_loses_no_setting(ctest_t *test) {
 
 static void t_an_absent_switch_answers_no_and_is_not_listed(ctest_t *test) {
     const switches_asker asker = {.customer = SWITCHES_BENCH_PERSON};
-    const switches_set off = switches_bench_order(SWITCHES_OFF, 0, 0);
     CHECK(test, switches_bench_open(&switches_bench_table));
     CHECK(test, switches_bench_set("cheaper_tea", SWITCHES_ONE_PERSON, SWITCHES_BENCH_PERSON, 0));
     CHECK(test, switches_bench_set("new_till", SWITCHES_ALL, 0, 0));
@@ -106,9 +106,43 @@ static void t_an_absent_switch_answers_no_and_is_not_listed(ctest_t *test) {
     CHECK(test, nobody_has("door_sign"));
     CHECK_EQ_U64(test, switches_for(switches_bench_book(), &asker, list, SWITCHES_MOST), 0);
     CHECK_EQ_U64(test, switches_to_take_out(switches_bench_book(), INT64_MAX, offered, SWITCHES_MOST), 0);
-    CHECK_EQ_I64(test, switches_may_set(switches_bench_book(), &off, core_str_from_cstr("new_till")), SWITCHES_IS_ABSENT);
-    CHECK(test, !switches_bench_set("new_till", SWITCHES_OFF, 0, 0));
-    CHECK_EQ_U64(test, find("new_till")->state, SWITCHES_ALL);
+}
+
+static void t_off_is_allowed_for_an_absent_switch_and_stands_after_the_step_forward(ctest_t *test) {
+    CHECK(test, switches_bench_open(&switches_bench_table));
+    CHECK(test, switches_bench_set("cheaper_tea", SWITCHES_ALL, 0, 0));
+    CHECK(test, restart(&older, 1));
+    CHECK(test, switches_bench_set("cheaper_tea", SWITCHES_OFF, 0, 0));
+    CHECK(test, switches_bench_set("door_sign", SWITCHES_OFF, 0, 0));
+    CHECK(test, is_absent("cheaper_tea") && is_absent("door_sign"));
+    CHECK(test, restart(&switches_bench_table, 2));
+    CHECK(test, nobody_has("cheaper_tea") && nobody_has("door_sign"));
+    CHECK_EQ_U64(test, switches_bench_book()->refused, 0);
+}
+
+static void t_on_for_an_absent_switch_is_refused(ctest_t *test) {
+    CHECK(test, switches_bench_open(&switches_bench_table));
+    CHECK(test, restart(&older, 0));
+    for (uint8_t state = SWITCHES_ONE_PERSON; state <= SWITCHES_ALL; state++) {
+        const switches_set event = switches_bench_order(state, SWITCHES_BENCH_PERSON, TENTH);
+        before = *switches_bench_book();
+        CHECK_EQ_I64(test, switches_may_set(&before, &event, core_str_from_cstr("cheaper_tea")), SWITCHES_IS_ABSENT);
+        CHECK_EQ_I64(test, switches_bench_set_with(&event, "cheaper_tea", switches_bench_t0), EVTEST_OK);
+        before.refused++;
+        CHECK(test, same_as_before());
+    }
+    CHECK_EQ_U64(test, switches_bench_book()->refused, 4);
+}
+
+static void t_the_list_shows_absent_switches_with_their_setting(ctest_t *test) {
+    CHECK(test, switches_bench_open(&switches_bench_table));
+    CHECK(test, switches_bench_set("cheaper_tea", SWITCHES_ONE_PERSON, SWITCHES_BENCH_PERSON, 0));
+    CHECK(test, restart(&older, 0));
+    CHECK_EQ_U64(test, switches_list(switches_bench_book(), offered, SWITCHES_MOST), 3);
+    CHECK(test, offered[0] == find("cheaper_tea") && offered[0]->absent);
+    CHECK_EQ_U64(test, offered[0]->person, SWITCHES_BENCH_PERSON);
+    CHECK(test, offered[1] == find("new_till") && !offered[1]->absent);
+    CHECK_EQ_U64(test, switches_list(switches_bench_book(), offered, 2), 2);
 }
 
 static void t_the_person_keeps_it_after_a_step_back(ctest_t *test) {
@@ -245,6 +279,10 @@ CTEST_SUITE("switches_absent",
              t_a_switch_turned_off_stays_off_after_a_step_back_and_forward},
             {"an_empty_table_loses_no_setting", t_an_empty_table_loses_no_setting},
             {"an_absent_switch_answers_no_and_is_not_listed", t_an_absent_switch_answers_no_and_is_not_listed},
+            {"off_is_allowed_for_an_absent_switch_and_stands_after_the_step_forward",
+             t_off_is_allowed_for_an_absent_switch_and_stands_after_the_step_forward},
+            {"on_for_an_absent_switch_is_refused", t_on_for_an_absent_switch_is_refused},
+            {"the_list_shows_absent_switches_with_their_setting", t_the_list_shows_absent_switches_with_their_setting},
             {"the_person_keeps_it_after_a_step_back", t_the_person_keeps_it_after_a_step_back},
             {"a_full_book_drops_what_stood_as_declared_first", t_a_full_book_drops_what_stood_as_declared_first},
             {"the_row_absent_longest_goes_first", t_the_row_absent_longest_goes_first},

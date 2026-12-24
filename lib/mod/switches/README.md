@@ -17,7 +17,7 @@ event. The events, the state and all readings are in [catalog](catalog/README.md
 2. A module declares the read `switches.book`, and asks `switches_on` with the name, the customer number and his properties.
 3. **A switch that is missing in the table of one start keeps its setting**, also when an app forgets `initial` and declares an empty table.
    It answers no while it is absent, and stands as before when a later table names it. So a feature that was switched off in an emergency
-   stays off when the app steps back to an older program and forward again. The rules and their limits: [catalog](catalog/README.md).
+   (also while it is absent) stays off when the app steps back to an older program and forward again. The rules and their limits: [catalog](catalog/README.md).
 4. **It writes the answer into its own event when a request begins, and later steps read it from there.** So a request that began keeps its answer
    when the switch changes, and a replay gives the same. `tests/switches_shop.c` shows it: `paid` charges what `priced` noted.
 5. Whoever sends `switches.set` asks first whether the person may do it. This module knows no rights.

@@ -90,6 +90,7 @@ void switches_book_on_set(switches_book *book, const ev_head *head, const switch
 const switches_entry *switches_find(const switches_book *book, core_str_t name);
 switches_answer switches_may_set(const switches_book *book, const switches_set *event, core_str_t name);
 bool switches_on(const switches_book *book, core_str_t name, const relroute_known *known);
+uint32_t switches_list(const switches_book *book, const switches_entry **list, uint32_t room);
 uint32_t switches_for(const switches_book *book, const switches_asker *asker, switches_new *list, uint32_t room);
 uint32_t switches_to_take_out(const switches_book *book, int64_t now_us, const switches_entry **list, uint32_t room);
 

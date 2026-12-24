@@ -41,6 +41,7 @@ The state, its folds and all readings, as plain functions. They lie here because
 |---|---|
 | `switches_on(book, name, known)` | yes or no for this customer with his properties; no for an unknown or absent switch |
 | `switches_may_set(book, event, name)` | whether a `switches.set` will be taken, or why not. The caller asks before he sends it |
+| `switches_list(book, list, room)` | every entry with its setting, the absent ones too (`absent` true): the list for a page, where a person can turn one off |
 | `switches_for(book, asker, list, room)` | the switches on for this one person only: name, sentence, and how far the next step goes when the asker knows it |
 | `switches_to_take_out(book, now, list, room)` | the declared switches fully on for 90 days or longer: they can leave the code |
 | `switches_find(book, name)` | the whole entry, also who set it and when; an absent one too, with `absent` true |
@@ -55,7 +56,9 @@ The state, its folds and all readings, as plain functions. They lie here because
 - **A smaller reach is an order to take back.** One person after a share leaves this person only; off forgets everybody.
 - **A `set` for an unknown name, or without what its state needs, changes nothing** and is counted in `refused`.
 - **A switch that is not in the table of one start is absent, not forgotten.** Its entry stays with setting, person, country, share and times.
-  It answers no, no list names it, and a `set` for it is refused (`SWITCHES_IS_ABSENT`). When a table names it again, it stands as before.
+  It answers no, and only `switches_list` and `switches_find` show it, marked absent. When a table names it again, it stands as before.
+- **An absent switch can be turned off, nothing else.** Off stands when a table names it again, so a feature that made trouble does not come back
+  with the next step forward. Any other `set` is refused (`SWITCHES_IS_ABSENT`) and counted, because nobody could see its effect.
 - **An absent entry goes in two cases only.** After 400 days, at the next `declared` with a known time (an unknown time never counts). Or when a
   declared switch needs its place: declared switches always find room. Then those that were never set go first, any own setting (off, one person,
   a country, a share, all) only after them, and within each group the one absent longest.

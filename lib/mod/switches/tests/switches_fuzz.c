@@ -117,7 +117,7 @@ static void fold_declared(const uint8_t *code, const ev_head *head) {
 
 static void set_model(model *entry, const switches_set *event) {
     if (event->state == SWITCHES_OFF || event->state == SWITCHES_ONE_PERSON) {
-        *entry = (model){.known = true, .starts_on = entry->starts_on, .left_us = entry->left_us};
+        *entry = (model){.known = true, .absent = entry->absent, .starts_on = entry->starts_on, .left_us = entry->left_us};
     }
     if (event->state == SWITCHES_ONE_PERSON) entry->person = event->customer;
     if (event->state == SWITCHES_ONE_PROPERTY) entry->country = event->value;
@@ -139,7 +139,7 @@ static void fold_set(const uint8_t *code, const ev_head *head) {
     switches_set event = {.customer = code[2] % ASKED, .value = values[code[3] % 8u], .state = code[2] % 7u};
     ev_bytes tail = {.bytes = (const unsigned char *)names[index], .len = length};
     uint32_t refused = box.book.refused;
-    bool taken = models[index].known && !models[index].absent && sensible(&event);
+    bool taken = models[index].known && sensible(&event) && (!models[index].absent || event.state == SWITCHES_OFF);
     event.name_bytes = (uint16_t)(code[3] >= 128 ? UINT16_MAX : length);
     switches_book_on_set(&box.book, head, &event, tail);
     require(box.book.refused == refused + (taken ? 0u : 1u));
