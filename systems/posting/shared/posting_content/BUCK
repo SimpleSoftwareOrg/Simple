@@ -185,6 +185,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_content_leaving_test",
+    srcs = ["tests/posting_content_leaving_test.c"],
+    deps = _TEST_DEPS + [":kit"],
+)
+
+c_test(
     name = "posting_content_place_test",
     srcs = ["tests/posting_content_place_test.c"],
     deps = _TEST_DEPS + ["//systems/posting/editorial/posting_out:posting_out", ":kit"],
