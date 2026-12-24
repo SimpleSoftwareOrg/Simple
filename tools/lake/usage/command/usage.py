@@ -1,20 +1,24 @@
 """usage.py [--parquet] CONFIG STATE_DIRECTORY PROGRAM_DIRECTORY: limits, tokens and list prices of every account.
 
-Reads the usage histories, transcripts and session files that CONFIG names, keeps what they say in tables of
-STATE_DIRECTORY, runs usage-windows, usage-collect and usage-report of PROGRAM_DIRECTORY and prints the result.
+Reads the usage histories, transcripts, event streams, databases and session files that CONFIG names, keeps what they say
+in tables of STATE_DIRECTORY, runs usage-windows, usage-collect and usage-report of PROGRAM_DIRECTORY, prints the result.
 README.md has the words of CONFIG, the tables and the exit codes.
 """
 
 import collections
+import contextlib
 import datetime
 import fcntl
+import hashlib
 import json
 import os
 import re
+import sqlite3
 import stat
 import subprocess
 import sys
 import time
+import urllib.parse
 
 DONE, USAGE, CONFIG, STATE, SOURCE, DUCKDB, OUTPUT, BUSY = range(8)
 WINDOWS = {"sd": "seven_day", "fh": "five_hour"}
@@ -29,12 +33,18 @@ LIMIT_COLUMNS = 8
 OWNER_COLUMNS = 3
 PROGRAM_SECONDS = 60
 COLLECT_SECONDS = 3600
+METER_SECONDS = 20
+DATABASE_SECONDS = 10
 DAY_MS = 86400000
 DAYS_SHOWN = 7
 SESSIONS_SHOWN = 20
+EXPORT_AGAIN_MS = 2 * DAY_MS
 SESSION_KEYS = ("cliSessionId", "lastAssistantCliSessionId")
 UNFIT = re.compile(rb"[\x00-\x1f\x7f]")
 PATH_MOST = 512
+FIRST_LINE_MOST = 2**20
+STREAM_FILE = b"events.jsonl"
+EXPORT = re.compile(r"[0-9a-f]{64}\t(?:0|[1-9][0-9]{0,18})\t(?:0|[1-9][0-9]{0,18})")
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRICES = os.path.join(HERE, os.pardir, "price", "prices.tsv")
 DUCKDB_PIN = "duckdb==2.0.1"
@@ -42,6 +52,13 @@ HEADER = ("ACCOUNT", "WINDOW", "USED", "RESET", "POINTS/H", "EMPTY AT", "STATE",
 
 TOKENS_HEADER = ("ANSWERS", "FRESH", "CACHE READ", "WRITE 5M", "WRITE 1H", "TEXT", "THINKING", "LIST PRICE", "UNPRICED",
                  "PARTIAL")
+MESSAGES = """
+SELECT id, session_id, json_extract(data, '$.time.completed'), json_extract(data, '$.modelID'),
+       json_extract(data, '$.tokens.input'), json_extract(data, '$.tokens.cache.read'),
+       json_extract(data, '$.tokens.cache.write'), json_extract(data, '$.tokens.output'),
+       json_extract(data, '$.tokens.reasoning')
+FROM message WHERE time_created >= ? AND json_extract(data, '$.role') = 'assistant'
+"""
 PARQUET = """
 import os, sys
 import duckdb
@@ -59,7 +76,7 @@ for (day,) in connection.execute("SELECT DISTINCT day FROM answers ORDER BY day"
     os.replace(path + ".new", path)
 """
 
-Config = collections.namedtuple("Config", "histories anchors transcripts owners pins")
+Config = collections.namedtuple("Config", "histories anchors transcripts owners pins streams databases meters")
 
 
 class Stop(Exception):
@@ -119,6 +136,34 @@ def read_pin(config, text):
         raise ValueError("this session is pinned to two accounts")
 
 
+def read_agy_stream(config, text):
+    words = text.split(None, 1)
+    if len(words) != 2 or not ACCOUNT.fullmatch(words[0]):
+        raise ValueError("agy-stream ACCOUNT DIRECTORY")
+    config.streams.append(("agy-stream", words[0], "-", os.path.expanduser(words[1])))
+
+
+def read_opencode_stream(config, text):
+    words = text.split(None, 2)
+    if len(words) != 3 or not ACCOUNT.fullmatch(words[0]) or not WORD.fullmatch(words[1]):
+        raise ValueError("opencode-stream ACCOUNT MODEL DIRECTORY")
+    config.streams.append(("opencode-stream", words[0], words[1], os.path.expanduser(words[2])))
+
+
+def read_opencode_database(config, text):
+    words = text.split(None, 1)
+    if len(words) != 2 or not ACCOUNT.fullmatch(words[0]):
+        raise ValueError("opencode-database ACCOUNT FILE")
+    config.databases.append((words[0], os.path.abspath(os.path.expanduser(words[1]))))
+
+
+def read_agy_limits(config, text):
+    words = text.split(None, 1)
+    if len(words) != 2 or not ACCOUNT.fullmatch(words[0]):
+        raise ValueError("agy-limits ACCOUNT PROGRAM")
+    config.meters.append((words[0], os.path.abspath(os.path.expanduser(words[1]))))
+
+
 def time_from(text):
     try:
         moment = datetime.datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
@@ -130,7 +175,8 @@ def time_from(text):
 
 
 CONFIG_WORDS = {"history": read_history, "reset": read_reset, "claude": read_claude, "owners": read_owners_word,
-                "pin": read_pin}
+                "pin": read_pin, "agy-stream": read_agy_stream, "opencode-stream": read_opencode_stream,
+                "opencode-database": read_opencode_database, "agy-limits": read_agy_limits}
 
 
 def read_config(path):
@@ -139,7 +185,7 @@ def read_config(path):
             lines = stream.read().split("\n")
     except (OSError, UnicodeDecodeError):
         raise Stop(CONFIG, "the configuration cannot be read") from None
-    config = Config([], [], [], [], {})
+    config = Config([], [], [], [], {}, [], [], [])
     for number, line in enumerate(lines, 1):
         words = line.split(None, 1)
         if not words or words[0].startswith("#"):
@@ -189,9 +235,44 @@ def history_samples(path):
     return samples
 
 
-def collect(config):
+def meter_lines(account, answer, now_ms):
+    """The limit lines in the usage that an Antigravity program told as JSON."""
+    lines = []
+    for bucket in [bucket for group in answer["command"]["data"]["groups"] for bucket in group["buckets"]]:
+        if bucket.get("disabled") is True:
+            continue
+        left, reset = bucket["remaining_fraction"], bucket.get("reset_time")
+        if type(left) not in (int, float) or not 0 <= left <= 1 or not NAME.fullmatch(bucket["id"]):
+            raise ValueError
+        lines.append(limit_line(account, bucket["id"], now_ms, round((1 - left) * 1000000),
+                                time_from(reset) if reset else "", "agy"))
+    if not lines:
+        raise ValueError
+    return lines
+
+
+def read_meter(account, program, now_ms):
+    try:
+        done = subprocess.run([program, "usage", "--json"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, timeout=METER_SECONDS, check=False)
+        return meter_lines(account, json.loads(done.stdout), now_ms)
+    except OSError:
+        raise BadSource("cannot be started") from None
+    except subprocess.TimeoutExpired:
+        raise BadSource("gave no answer in %d seconds" % METER_SECONDS) from None
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        raise BadSource("answered in another shape") from None
+
+
+def collect(config, now_ms):
     """All limit lines of the sources, and whether every source could be read."""
     found, whole = set(), True
+    for number, (account, program) in enumerate(config.meters, 1):
+        try:
+            found.update(read_meter(account, program, now_ms))
+        except BadSource as error:
+            say("agy-limits %d (%s) %s; the others go on" % (number, account, error))
+            whole = False
     for number, (account, path) in enumerate(config.histories, 1):
         try:
             lines = [line for sample in history_samples(path) for line in sample_lines(account, sample)]
@@ -270,32 +351,98 @@ def join_owners(old, config):
     return known, whole
 
 
-def transcript_list(config):
-    """The lines for usage-collect in its order, and whether every folder could be read."""
-    found, whole, unfit = {}, True, 0
-    for number, directory in enumerate(config.transcripts, 1):
+def stream_kind(path):
+    """Which agent program wrote this stream: its first line tells it, None for any other file."""
+    try:
+        with open(path, "rb") as stream:
+            line = json.loads(stream.readline(FIRST_LINE_MOST))
+    except (OSError, ValueError, RecursionError):
+        return None
+    if isinstance(line, dict) and isinstance(line.get("event"), str):
+        return "agy-stream"
+    if isinstance(line, dict) and isinstance(line.get("type"), str) and isinstance(line.get("sessionID"), str):
+        return "opencode-stream"
+    return None
+
+
+def named_files(config):
+    """Path to (kind, account, model) of every file in the configured folders, and whether all folders could be read."""
+    found, kinds, whole = {}, {}, True
+    folders = [("stream folder %d (%s)" % (number, stream[1]),) + stream
+               for number, stream in enumerate(config.streams, 1)]
+    folders += [("transcript folder %d" % number, "claude", "-", "-", directory)
+                for number, directory in enumerate(config.transcripts, 1)]
+    for label, kind, account, model, directory in folders:
         try:
             paths = [os.path.join(os.path.abspath(folder), name) for folder, name in walk(directory)
-                     if name.endswith(b".jsonl")]
+                     if (name.endswith(b".jsonl") if kind == "claude" else name == STREAM_FILE)]
         except OSError:
-            say("transcript folder %d cannot be read; the others go on" % number)
+            say(label + " cannot be read; the others go on")
             whole = False
             continue
         for path in paths:
-            if UNFIT.search(path) or len(path) > PATH_MOST:
-                unfit += 1
+            if kind != "claude" and kinds.setdefault(path, stream_kind(path)) != kind:
                 continue
-            try:
-                state = os.lstat(path)
-            except OSError:
-                continue
-            if stat.S_ISREG(state.st_mode):
-                found[path] = (max(state.st_mtime_ns // 1000, 0), state.st_ino, state.st_size)
+            found.setdefault(path, (kind, account, model))
+    if None in kinds.values():
+        say("%d files %s begin like no known stream" % (list(kinds.values()).count(None), STREAM_FILE.decode("ascii")))
+    return found, whole
+
+
+def file_list(files, exports):
+    """The lines for usage-collect in its order: the exported rows, then all files by change time and path."""
+    lines, unfit = [], 0
+    for path, (kind, account, model) in list(exports.items()) + list(files.items()):
+        if UNFIT.search(path) or len(path) > PATH_MOST:
+            unfit += 1
+            continue
+        try:
+            state = os.lstat(path)
+        except OSError:
+            continue
+        if stat.S_ISREG(state.st_mode):
+            changed = max(state.st_mtime_ns // 1000, 0)
+            head = "%s\t%s\t%s\t%d\t%d\t%d\t" % (kind, account, model, state.st_ino, state.st_size, changed)
+            lines.append((kind != "rows", changed, path, head.encode("ascii") + path + b"\n"))
     if unfit:
         say("%d transcripts left out: a control character in the path, or more than %d bytes" % (unfit, PATH_MOST))
-    order = sorted((changed, path, inode, size) for path, (changed, inode, size) in found.items())
-    return b"".join(b"claude\t-\t-\t%d\t%d\t%d\t%s\n" % (inode, size, changed, path)
-                    for changed, path, inode, size in order), whole
+    return b"".join(line[-1] for line in sorted(lines))
+
+
+def message_line(row):
+    """The answer line of one OpenCode message, "" when it has no tokens or no end yet, None when it is odd."""
+    message, session, done_ms, model, fresh, cache_read, cache_write, text, thinking = row
+    tokens = [fresh, cache_read, cache_write, 0 if cache_write == 0 else None, text, thinking]
+    known = [number for number in tokens if number is not None]
+    if done_ms is None or not any(known):
+        return ""
+    if not all(is_whole(number, TIME_MOST) for number in known + [done_ms]):
+        return None
+    model = "" if model is None else model
+    if not all(isinstance(name, str) and TEXT.fullmatch(name) for name in (message, session, model)) or not message:
+        return None
+    columns = [message, "opencode", done_ms, "record", "", session, "", "", model]
+    return "\t".join(str(column) for column in columns + ["" if number is None else number for number in tokens])
+
+
+def export_database(database, since_ms, path):
+    """Writes the answer lines of an OpenCode database, which is opened for reading only; gives the number of odd messages."""
+    odd = 0
+    try:
+        address = "file:%s?mode=ro" % urllib.parse.quote(os.fsencode(database))
+        with contextlib.closing(sqlite3.connect(address, uri=True, timeout=DATABASE_SECONDS)) as connection:
+            with open(path, "w", encoding="ascii", newline="\n") as rows:
+                for message in connection.execute(MESSAGES, (since_ms,)):
+                    line = message_line(message)
+                    odd += line is None
+                    rows.write(line + "\n" if line else "")
+    except sqlite3.Error:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(path)
+        raise BadSource("cannot be read as a database of OpenCode") from None
+    except OSError:
+        raise Stop(OUTPUT, "%s cannot be written" % os.path.basename(path)) from None
+    return odd
 
 
 def is_limit(line):
@@ -510,9 +657,69 @@ class State:
         return self.limits | found, lost
 
 
-def run_tokens(config, state, programs):
-    listing, whole = transcript_list(config)
-    return run_collect(programs, state.path, listing) and whole
+def size_of(path):
+    try:
+        return os.path.getsize(path)
+    except OSError:
+        return 0
+
+
+class Exports:
+    """The rows of the OpenCode databases for one run, and until when each database was read by a good run."""
+
+    def __init__(self, state):
+        self.state = state
+        self.table = os.path.join(state, "exports.tsv")
+        self.answers = os.path.join(state, "answers.tsv")
+        self.files = {}
+        try:
+            lines = [line.split("\t") for line in read_table(self.table, EXPORT.fullmatch)[0]]
+        except Stop:
+            lines = None
+        if lines is None or any(int(size) > size_of(self.answers) for _, _, size in lines):
+            say("exports.tsv does not fit answers.tsv; the databases are read from their start")
+            replace(self.table, "")
+        self.times = {key: int(until) for key, until, _ in lines or []} if size_of(self.table) else {}
+
+    def add(self, databases, now_ms):
+        """Exports what is new since the last good run and the 2 days before it; tells whether all could be read."""
+        whole = True
+        for number, (account, database) in enumerate(databases, 1):
+            key = hashlib.sha256(os.fsencode(database)).hexdigest()
+            path = os.path.join(self.state, "opencode-%d.rows" % number)
+            try:
+                odd = export_database(database, max(self.times.get(key, 0) - EXPORT_AGAIN_MS, 0), path)
+            except BadSource as error:
+                say("opencode-database %d (%s) %s; the others go on" % (number, account, error))
+                whole = False
+                continue
+            if odd:
+                say("opencode-database %d (%s): %d odd messages left out" % (number, account, odd))
+            self.files[os.fsencode(path)] = ("rows", account, "-")
+            self.times[key] = now_ms
+        return whole
+
+    def remove(self):
+        for path in self.files:
+            os.unlink(path)
+
+    def keep(self):
+        size = size_of(self.answers)
+        replace(self.table, "".join("%s\t%d\t%d\n" % (key, self.times[key], size) for key in sorted(self.times)))
+
+
+def run_tokens(config, path, programs, now_ms):
+    """Collects all answers of the configured files and databases; tells whether all of them could be read."""
+    exports = Exports(path)
+    exported = exports.add(config.databases, now_ms)
+    files, found = named_files(config)
+    try:
+        read = run_collect(programs, path, file_list(files, exports.files))
+    finally:
+        exports.remove()
+    if read and config.databases:
+        exports.keep()
+    return exported and found and read
 
 
 def write_parquet(state):
@@ -523,22 +730,26 @@ def write_parquet(state):
         raise Stop(OUTPUT, "DuckDB could not write the Parquet files")
 
 
+def has_answers(config):
+    return bool(config.transcripts or config.streams or config.databases)
+
+
 def run_locked(config, path, programs, now_ms):
     state = State(path)
-    new, whole = collect(config)
+    new, whole = collect(config, now_ms)
     state.limits |= new
     owners, owners_whole = join_owners(state.owner_lines, config)
     state.write("owners.tsv", "".join("%s\t%s\t%s\n" % ((session,) + owners[session]) for session in sorted(owners)))
     limits, lost = state.join_refusals(owners)
-    if config.transcripts:
-        whole = run_tokens(config, state, programs) and whole
+    if has_answers(config):
+        whole = run_tokens(config, path, programs, now_ms) and whole
         limits, lost = state.join_refusals(owners)
     if lost:
         say("%d refused calls belong to no known account; `owners` or `pin` can name it" % lost)
     windows = run_windows(programs, now_ms, text_of(limits | set(config.anchors)))
     replace(os.path.join(path, "windows.tsv"), windows)
     print_table([HEADER] + [shown(line) for line in windows.splitlines()])
-    if config.transcripts:
+    if has_answers(config):
         print_tokens(run_report(programs, path), now_ms)
     return DONE if whole and owners_whole else SOURCE
 
@@ -546,8 +757,8 @@ def run_locked(config, path, programs, now_ms):
 def run(arguments, now_ms, parquet=False):
     config_path, state, programs = arguments
     config = read_config(config_path)
-    if parquet and not config.transcripts:
-        raise Stop(CONFIG, "--parquet needs a `claude` line in the configuration")
+    if parquet and not has_answers(config):
+        raise Stop(CONFIG, "--parquet needs a line in the configuration that names transcripts, streams or a database")
     if parquet and not run_duckdb("import duckdb", []):
         raise Stop(DUCKDB, "%s does not start through uv, offline; nothing is changed" % DUCKDB_PIN)
     state = os.path.abspath(state)

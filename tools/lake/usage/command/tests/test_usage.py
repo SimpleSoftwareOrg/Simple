@@ -5,6 +5,7 @@ import json
 import os
 import pathlib
 import re
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -488,6 +489,199 @@ class Tokens(Transcripts):
         self.configure("pin amber s-1", "pin birch s-1")
         self.assertEqual(self.run_at(0), usage.CONFIG)
         self.assertIn("configuration line 2: this session is pinned to two accounts", self.err)
+
+
+def agy_init(conversation, model="model-g"):
+    return {"event": "init", "conversation_id": conversation, "init": {"model": model, "cwd": "/" + MARKER}}
+
+
+def agy_step(conversation, number, kind="agent_response"):
+    counts = {"input_tokens": 70, "output_tokens": 90, "thinking_tokens": 25, "cache_read_tokens": 500, "total_tokens": 160}
+    return {"event": "step_update", "step_update": {"conversation_id": conversation, "step_index": number, "state": "DONE",
+                                                    "step_type": kind, "text_delta": MARKER, "usage": counts}}
+
+
+def agy_result(conversation):
+    return {"event": "result", "result": {"conversation_id": conversation, "usage": {"input_tokens": 9, "output_tokens": 9}}}
+
+
+def token_counts(output):
+    return {"total": 600 + output, "input": 70, "output": output, "reasoning": 25, "cache": {"read": 500, "write": 0}}
+
+
+def opencode_step(number, output=90):
+    return {"type": "step_finish", "timestamp": START + 7, "sessionID": "ses_1",
+            "part": {"messageID": "msg_%d" % number, "text": MARKER, "tokens": token_counts(output)}}
+
+
+def message(output, **more):
+    return dict({"role": "assistant", "modelID": "model-d", "path": {"cwd": "/" + MARKER}, "cost": 5,
+                 "time": {"created": START, "completed": START + 5}, "tokens": token_counts(output)}, **more)
+
+
+BUCKETS = {"command": {"name": "usage", "data": {"description": MARKER, "groups": [
+    {"name": "one", "buckets": [
+        {"id": "lamp-weekly", "window": "weekly", "remaining_fraction": 0.905, "reset_time": "2023-11-20T00:00:00Z"},
+        {"id": "lamp-5h", "window": "5h", "remaining_fraction": 1}]},
+    {"name": "two", "buckets": [{"id": "bulb-5h", "disabled": True, "remaining_fraction": 1}]}]}}}
+
+
+class Others(Transcripts):
+    def setUp(self):
+        super().setUp()
+        self.streams = self.home / "runs"
+        self.streams.mkdir()
+        self.database = self.home / "open code.db"
+        self.both = ["agy-stream amber HOME/runs", "opencode-stream birch model-l HOME/runs"]
+
+    def stream(self, name, *lines):
+        path = self.streams / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("".join(json.dumps(line, separators=(",", ":")) + "\n" for line in lines), encoding="utf-8")
+
+    def messages(self, *rows):
+        with contextlib.closing(sqlite3.connect(self.database)) as connection, connection:
+            connection.execute("CREATE TABLE IF NOT EXISTS message (id text PRIMARY KEY, session_id text NOT NULL, "
+                               "time_created integer NOT NULL, time_updated integer NOT NULL, data text NOT NULL)")
+            for name, created, data in rows:
+                connection.execute("INSERT INTO message VALUES (?, 'ses_1', ?, ?, ?)",
+                                   (name, created, created, json.dumps(data)))
+
+    def answers(self):
+        return {line.split("\t")[0]: line.split("\t")[1:] for line in self.lines("answers.tsv")}
+
+    def test_one_folder_with_both_kinds_gives_each_stream_to_its_reader(self):
+        self.stream("a/events.jsonl", agy_init("talk-1"), agy_step("talk-1", 1), agy_step("talk-1", 2, "checkpoint"),
+                    agy_result("talk-1"))
+        self.stream("b/events.jsonl", {"type": "step_start", "sessionID": "ses_1"}, opencode_step(1))
+        self.stream("c/events.jsonl", {"some": MARKER})
+        self.stream("c/copy.jsonl", agy_init("talk-9"), agy_step("talk-9", 1))
+        self.configure(*self.both)
+        self.assertEqual(self.run_at(DAY), usage.DONE, self.err)
+        self.assertEqual(self.err, "usage: 1 files events.jsonl begin like no known stream\n")
+        found = self.answers()
+        self.assertEqual(sorted(found), ["msg_1", "talk-1/1", "talk-1/2"])
+        self.assertEqual(found["msg_1"], ["opencode", str(START + 7), "record", "birch", "ses_1", "", "", "model-l",
+                                          "70", "500", "0", "0", "90", "25"])
+        for name in ("talk-1/1", "talk-1/2"):
+            self.assertEqual(found[name][2:], ["file", "amber", "talk-1", "", "", "model-g", "70", "500", "", "", "65", "25"])
+        self.assertEqual(self.token_row("account", "amber")[0], "2")
+        self.stream("a/events.jsonl", agy_init("talk-1"), agy_step("talk-1", 1), agy_step("talk-1", 2), agy_step("talk-1", 3))
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        self.assertEqual(self.answers()["talk-1/3"][7], "model-g")
+        self.assertEqual(self.answers()["talk-1/1"], found["talk-1/1"])
+        self.assertNotIn(MARKER, self.out + self.err + "".join(self.lines("answers.tsv")))
+
+    def test_only_messages_with_tokens_leave_the_database(self):
+        empty = token_counts(0)
+        empty.update(input=0, reasoning=0, cache={"read": 0, "write": 0})
+        bare = message(1)
+        del bare["tokens"]
+        self.messages(("msg_1", START, message(90)), ("msg_2", START, message(91, time={"created": START})),
+                      ("msg_3", START, message(0, tokens=empty, error={"name": MARKER})), ("msg_4", START, bare),
+                      ("msg_5", START, message(5, role="user", text=MARKER)),
+                      ("msg_6", START, message(-1)), ("msg_7", START, message(92, modelID=MARKER + "\n")))
+        self.configure("opencode-database birch HOME/open code.db")
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        self.assertEqual(self.err, "usage: opencode-database 1 (birch): 2 odd messages left out\n")
+        self.assertEqual(self.lines("answers.tsv"), ["\t".join(
+            ("msg_1", "opencode", str(START + 5), "record", "birch", "ses_1", "", "", "model-d", "70", "500", "0", "0", "90", "25"))])
+        self.assertEqual(sorted(path.name for path in self.state.iterdir() if path.suffix == ".rows"), [])
+        for path in self.state.iterdir():
+            self.assertNotIn(MARKER.encode("ascii"), path.read_bytes(), path.name)
+
+    def test_a_message_in_the_database_and_in_a_stream_is_one_row(self):
+        self.messages(("msg_1", START, message(90)))
+        self.stream("a/events.jsonl", opencode_step(1), opencode_step(2, 30))
+        self.configure("opencode-stream birch - HOME/runs", "opencode-database birch HOME/open code.db")
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        self.assertEqual(self.err, "")
+        self.assertEqual({name: columns[7] for name, columns in self.answers().items()}, {"msg_1": "model-d", "msg_2": ""})
+
+    def test_a_later_run_reads_the_database_from_two_days_before_the_last(self):
+        self.messages(("msg_1", START, message(1)))
+        self.configure("opencode-database birch HOME/open code.db")
+        self.assertEqual(self.run_at(9 * DAY), usage.DONE)
+        self.messages(("msg_2", START + 7 * DAY - 1, message(2)), ("msg_3", START + 7 * DAY, message(3)))
+        self.assertEqual(self.run_at(10 * DAY), usage.DONE)
+        self.assertEqual(sorted(self.answers()), ["msg_1", "msg_3"])
+        self.assertEqual(self.err, "")
+        (self.state / "answers.tsv").unlink()
+        self.assertEqual(self.run_at(11 * DAY), usage.DONE)
+        self.assertEqual(sorted(self.answers()), ["msg_1", "msg_2", "msg_3"])
+        self.assertIn("exports.tsv does not fit answers.tsv; the databases are read from their start", self.err)
+        (self.state / "exports.tsv").write_text("x", encoding="ascii")
+        self.assertEqual(self.run_at(11 * DAY), usage.DONE)
+        self.assertIn("exports.tsv does not fit", self.err)
+        self.assertEqual(self.run_at(11 * DAY), usage.DONE)
+        self.assertEqual(self.err, "")
+
+    def test_after_a_run_with_a_gap_the_database_is_not_taken_as_read(self):
+        self.messages(("msg_1", START, message(1)))
+        self.stream("a/events.jsonl", opencode_step(1))
+        self.configure("opencode-stream birch - HOME/runs", "opencode-database birch HOME/open code.db")
+        with unittest.mock.patch.object(usage, "run_collect", return_value=False):
+            with contextlib.suppress(FileNotFoundError):
+                self.run_at(9 * DAY)
+        self.assertFalse((self.state / "exports.tsv").exists())
+        self.assertEqual(list(self.state.glob("*.rows")), [])
+        self.assertEqual(self.run_at(9 * DAY), usage.DONE)
+        self.assertEqual(self.answers()["msg_1"][7], "model-d")
+
+    def test_a_database_that_cannot_be_read_does_not_stop_the_others(self):
+        self.messages(("msg_1", START, message(1)))
+        (self.home / "text.db").write_text(MARKER * 100, encoding="ascii")
+        self.configure("opencode-database amber HOME/none.db", "opencode-database amber HOME/text.db",
+                       "opencode-database birch HOME/open code.db", "agy-stream amber HOME/none")
+        self.assertEqual(self.run_at(DAY), usage.SOURCE)
+        self.assertEqual(list(self.answers()), ["msg_1"])
+        for label in ("opencode-database 1 (amber) cannot", "opencode-database 2 (amber) cannot", "stream folder 1 (amber) cannot"):
+            self.assertIn(label, self.err)
+        self.assertFalse((self.home / "none.db").exists())
+        self.assertEqual(list(self.state.glob("*.rows")), [])
+
+    def program(self, name, text):
+        path = self.home / name
+        path.write_text("#!/bin/sh\n" + text, encoding="ascii")
+        path.chmod(0o700)
+
+    def test_the_limits_of_antigravity_are_added(self):
+        (self.home / "usage.json").write_text(json.dumps(BUCKETS), encoding="ascii")
+        self.program("agy good", '[ "$1 $2" = "usage --json" ] && cat "%s/usage.json"\n' % self.home)
+        self.configure("agy-limits amber HOME/agy good")
+        self.assertEqual(self.run_at(0), usage.DONE, self.err)
+        self.assertEqual(self.lines("limits.tsv"), [
+            "amber\t\tlamp-5h\t%d\t0\t\t0\tagy" % START,
+            "amber\t\tlamp-weekly\t%d\t95000\t1700438400000\t0\tagy" % START])
+        self.assertEqual(self.row("amber", "lamp-weekly")[6], "no-rate")
+        BUCKETS["command"]["data"]["groups"][0]["buckets"][0]["remaining_fraction"] = 0.8
+        self.addCleanup(BUCKETS["command"]["data"]["groups"][0]["buckets"][0].update, remaining_fraction=0.905)
+        (self.home / "usage.json").write_text(json.dumps(BUCKETS), encoding="ascii")
+        self.assertEqual(self.run_at(HOUR), usage.DONE)
+        self.assertEqual(self.row("amber", "lamp-weekly")[3], "105000")
+        self.assertNotIn(MARKER, self.out + self.err + "".join(self.lines("limits.tsv")))
+
+    def test_a_missing_hanging_or_changed_antigravity_does_not_stop_the_run(self):
+        self.history("one.json", [sample(0, sd=10)])
+        self.program("slow", "exec sleep 30\n")
+        self.program("text", "echo hello\n")
+        self.program("other", "echo '{\"command\": {\"data\": {\"groups\": [{\"buckets\": [{\"id\": \"a\"}]}]}}}'\n")
+        self.program("none", "echo '{\"command\": {\"data\": {\"groups\": []}}}'\n")
+        self.configure("history amber HOME/one.json", *["agy-limits birch HOME/" + name
+                                                        for name in ("missing", "slow", "text", "other", "none")])
+        with unittest.mock.patch.object(usage, "METER_SECONDS", 1):
+            self.assertEqual(self.run_at(0), usage.SOURCE)
+        self.assertIn("agy-limits 1 (birch) cannot be started", self.err)
+        self.assertIn("agy-limits 2 (birch) gave no answer in 1 seconds", self.err)
+        for number in (3, 4, 5):
+            self.assertIn("agy-limits %d (birch) answered in another shape" % number, self.err)
+        self.assertEqual(self.row("amber", "seven_day")[0], "100000")
+
+    def test_wrong_lines_for_other_programs_are_refused(self):
+        for line in ("agy-stream amber", "opencode-stream amber model", "opencode-stream amber HOME", "opencode-database amber",
+                     "agy-limits amber"):
+            self.configure("# first", line)
+            self.assertEqual(self.run_at(0), usage.CONFIG, line)
 
 
 class Parquet(Transcripts):

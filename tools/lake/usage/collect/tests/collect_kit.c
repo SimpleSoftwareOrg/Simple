@@ -19,12 +19,13 @@ typedef struct kit_file {
     char text[KIT_FILE_BYTES];
     size_t length;
     uint64_t growth;
+    const char *word;
+    const char *names;
     uint64_t inode;
     uint32_t changes;
     bool gone;
 } kit_file;
 
-static const usage_list_kind *kit_kind;
 static kit_file kit_files[KIT_FILES];
 static uint32_t kit_opens;
 static uint32_t kit_listed;
@@ -67,7 +68,6 @@ bool collect_kit_start(void) {
     memset(&kit_collect, 0, sizeof kit_collect);
     kit_file_count = 0;
     kit_listed = KIT_FILES;
-    kit_kind = usage_collect_kinds()->kinds;
     if (!simfs_init(&kit_state, kit_store, sizeof kit_store, 4, KIT_DATA_BYTES)) return false;
     kit_collect.state = simfs_port(&kit_state);
     kit_collect.sources.read_at = read_file;
@@ -145,6 +145,11 @@ void collect_kit_growth(const char *path, uint64_t bytes) {
     file_of(path)->growth = bytes;
 }
 
+void collect_kit_kind(const char *path, const char *word, const char *names) {
+    file_of(path)->word = word;
+    file_of(path)->names = names;
+}
+
 void collect_kit_new_inode(const char *path) {
     file_of(path)->inode++;
 }
@@ -165,7 +170,8 @@ usage_collect_rc collect_kit_run(void) {
         const kit_file *file = &kit_files[index];
         uint64_t size = (file->gone ? 50 : file->length) - file->growth;
         length += (size_t)snprintf(kit_list_text + length, sizeof kit_list_text - length,
-                                   "%s\t-\t-\t%" PRIu64 "\t%" PRIu64 "\t%u\t%s\n", kit_kind->word, file->inode, size,
+                                   "%s\t%s\t%" PRIu64 "\t%" PRIu64 "\t%u\t%s\n", file->word == NULL ? "claude" : file->word,
+                                   file->names == NULL ? "-\t-" : file->names, file->inode, size,
                                    index * KIT_CHANGES + file->changes, file->path);
     }
     if (usage_list_read(&kit_list, (core_str_t){kit_list_text, length}, usage_collect_kinds()) != USAGE_LIST_OK) {

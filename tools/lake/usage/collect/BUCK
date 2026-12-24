@@ -49,4 +49,6 @@ c_test(name = "usage_collect_test", srcs = ["tests/usage_collect_test.c"], deps 
 
 c_test(name = "usage_collect_marks_test", srcs = ["tests/usage_collect_marks_test.c"], deps = [":collect_kit"])
 
+c_test(name = "usage_collect_streams_test", srcs = ["tests/usage_collect_streams_test.c"], deps = [":collect_kit"])
+
 c_test(name = "usage_collect_edge_test", srcs = ["tests/usage_collect_edge_test.c"], deps = [":collect_kit"])

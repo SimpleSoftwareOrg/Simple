@@ -1,6 +1,6 @@
 # tools/lake/usage/collect
 
-`usage-collect STATE_DIRECTORY` reads a list of transcripts from standard input (`tools/lake/usage/list`) and adds one row to
+`usage-collect STATE_DIRECTORY` reads a list of files from standard input (`tools/lake/usage/list`) and adds one row to
 `answers.tsv` for each answer that is not there yet. Transcripts repeat the same usage on several lines and in several files.
 
 - **The ids alone make it right.** All ids of `answers.tsv` are loaded first. So every file may be read again at any time, and a
@@ -8,7 +8,8 @@
 - The first row of an id wins, in the order of the list. The same id with other tokens adds no row and is counted in `different`.
 - A torn last row is cut. A whole row that cannot be read, or an id that stands there twice, stops the run before any row is
   added.
-- A refused call goes to `refusals.tsv`. It has no id: **each run writes it again, the reader of that table removes repeats.**
+- A refused call goes to `refusals.tsv`. It has no id: **each reading of its file writes it again, the reader of that table
+  removes repeats.**
 - The sources are opened for reading only. Reading stops at the size in the list; an unfinished last line waits for a later run.
 - **Marks save time, never rows.** `marks` (`tools/lake/usage/marks`) says how far each file was read. A file that did not change
   is not opened, a file that grew is read from there on. They are replaced atomically after all rows are written, so a stop
@@ -18,8 +19,17 @@
 - Only one run at a time may use a state folder. The program takes no lock, `tools/lake/usage/command` does.
 
 `usage_kinds.c` is the table of the kinds of files: word and rank in the list, bytes that a line must hold before any JSON is
-read, reader, and whether a grown file goes on at its mark or is always read whole. A later kind adds a row. Today there is
-`claude` with `"usage"`. An account in the list goes into the rows; the model of the list is not used by this kind.
+read, reader, and whether a grown file goes on at its mark or is always read whole. A later kind adds a row.
+
+| Word | What | Rank | A line must hold | When it grew |
+|---|---|---:|---|---|
+| `rows` | lines in the form of `answers.tsv` | 0 | | read whole |
+| `claude` | transcripts of Claude Code | 1 | `"usage"` | goes on |
+| `agy-stream` | event streams of Antigravity | 1 | | read whole, the model stands in the first line |
+| `opencode-stream` | event streams of OpenCode | 1 | `"step_finish"` | read whole |
+
+An account in the list goes into the rows. The model of the list is used by the two streams (`tools/lake/usage/read`). `rows`
+come first, so an answer that is found there and in a stream keeps the model of the rows.
 
 ## Counters, on standard error
 
@@ -77,4 +87,5 @@ The files were in the memory of the machine already. A later run mostly loads th
 ## Tests
 
 `usage_collect_test` (once each, a stop at every step of the state folder), `usage_collect_marks_test` (a line cut at every byte,
-replaced files, lost marks and rows) and `usage_collect_edge_test` (limits, damage, missing files), all in memory.
+replaced files, lost marks and rows), `usage_collect_streams_test` (the other kinds) and `usage_collect_edge_test` (limits,
+damage, missing files), all in memory.

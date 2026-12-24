@@ -5,9 +5,17 @@
 
 #include "tools/lake/usage/collect/src/usage_collect_parts.h"
 
+enum { USAGE_US_PER_MS = 1000 };
+
+static void put_account(char *account, core_str_t name) {
+    if (name.len == 0) return;
+    memset(account, 0, USAGE_ACCOUNT_BYTES + 1);
+    memcpy(account, name.ptr, name.len);
+}
+
 static usage_collect_rc take_answer(usage_collect *collect, const usage_source *source) {
     usage_answer *answer = &collect->reading.answer;
-    if (source->account.len > 0) memcpy(answer->account, source->account.ptr, source->account.len);
+    put_account(answer->account, source->account);
     switch (usage_seen_add(&collect->seen, answer)) {
         case USAGE_SEEN_NEW:
             collect->counts.answers++;
@@ -24,7 +32,7 @@ static usage_collect_rc take_answer(usage_collect *collect, const usage_source *
 }
 
 static usage_collect_rc take_refusal(usage_collect *collect, const usage_source *source) {
-    if (source->account.len > 0) memcpy(collect->reading.limit.account, source->account.ptr, source->account.len);
+    put_account(collect->reading.limit.account, source->account);
     collect->counts.refused++;
     return usage_tables_put(collect, USAGE_REFUSALS);
 }
@@ -44,6 +52,7 @@ static usage_collect_rc take_line(usage_collect *collect, const usage_source *so
 static usage_collect_rc take_lines(usage_collect *collect, const usage_source *source, usage_lines *lines) {
     usage_collect_rc result = USAGE_COLLECT_OK;
     core_str_t line;
+    if (!usage_reading_open(&collect->reading, source->model, source->changed_us / USAGE_US_PER_MS)) return USAGE_COLLECT_USAGE;
     if (!usage_lines_start(lines, collect->window, collect->window_bytes)) return USAGE_COLLECT_USAGE;
     while (result == USAGE_COLLECT_OK && usage_lines_next(lines, &line)) result = take_line(collect, source, line);
     collect->counts.too_long += lines->too_long;

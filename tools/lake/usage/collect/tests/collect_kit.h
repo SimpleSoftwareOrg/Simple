@@ -16,6 +16,7 @@ usage_collect *collect_kit_now(void);
 
 void collect_kit_file(const char *path, const char *text);
 void collect_kit_answer(const char *path, const char *answer_id, uint64_t output);
+void collect_kit_kind(const char *path, const char *word, const char *names);
 void collect_kit_refusal(const char *path);
 void collect_kit_text(const char *path, const char *text);
 void collect_kit_long_line(const char *path, size_t bytes);
