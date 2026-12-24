@@ -12,7 +12,7 @@
 enum { DAYS_MOST = 96, DAYS_HEX = 2 * EDITORIAL_ID_BYTES, DAYS_HASH = 2 * EDITORIAL_HASH_BYTES, DAYS_ARGS = 12000,
        DAYS_REPLY = 16384, DAYS_LINE = 256, DAYS_SHEET = 4096, DAYS_FIRST_NUM = 60, DAYS_ZONE_S = 7200, DAYS_DAY_S = 86400,
        DAYS_HOUR_S = 3600, DAYS_RANDOM = 100, DAYS_RANDOM_FIRST = 10000, DAYS_SECOND_ROUTE = 7, DAYS_MANY = 64,
-       DAYS_EARLY = 4, DAYS_LATE = 40, DAYS_WEEKS = 8 };
+       DAYS_EARLY = 4, DAYS_LATE = 40, DAYS_WEEKS = 8, DAYS_MANY_WEEKS = 20 };
 
 typedef struct days_week {
     uint32_t state;
@@ -396,9 +396,21 @@ static void t_forty_late_posts_in_one_call_are_all_planned(ctest_t *test) {
     days_timed_call(test, "40 late", DAYS_LATE);
 }
 
+static void t_twenty_weeks_in_one_call_are_all_planned(ctest_t *test) {
+    days_many(test, 0);
+    week.count = DAYS_MANY_WEEKS;
+    for (uint32_t num = 0; num < week.count; num++) {
+        week.channel[num] = 1;
+        week.asked[num] = true;
+        days_draft(test, num, POSTING_BENCH_START_UTC + DAYS_DAY_S * (10 + 7 * (int64_t)num));
+    }
+    days_timed_call(test, "20 weeks", DAYS_MANY_WEEKS);
+}
+
 CTEST_SUITE("posting_sheet_days_system",
             {"known_weeks_say_one_day_and_time_everywhere", t_known_weeks_say_one_day_and_time_everywhere},
             {"random_weeks_say_one_day_and_time_everywhere", t_random_weeks_say_one_day_and_time_everywhere},
             {"two_calls_on_parts_of_the_weeks_agree", t_two_calls_on_parts_of_the_weeks_agree},
             {"sixty_four_posts_over_eight_weeks_in_one_call", t_sixty_four_posts_over_eight_weeks_in_one_call},
-            {"forty_late_posts_in_one_call_are_all_planned", t_forty_late_posts_in_one_call_are_all_planned})
+            {"forty_late_posts_in_one_call_are_all_planned", t_forty_late_posts_in_one_call_are_all_planned},
+            {"twenty_weeks_in_one_call_are_all_planned", t_twenty_weeks_in_one_call_are_all_planned})
