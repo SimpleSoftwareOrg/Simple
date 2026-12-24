@@ -94,6 +94,59 @@ static void t_an_unknown_figure_uses_what_it_claimed(ctest_t *test) {
     CHECK_EQ_U64(test, kit_heard()->ended_ms[5], 3000);
 }
 
+static void job_of(uint32_t disk_operations, uint32_t network_kib) {
+    placesim_job *job = kit_job(0, 1000, 0);
+    job->truth.disk_operations = disk_operations;
+    job->truth.network_kib = network_kib;
+}
+
+static void ends_are(ctest_t *test, const uint64_t *ended_ms) {
+    CHECK_EQ_U64(test, kit_run(&g_result), PLACESIM_OK);
+    for (uint32_t job = 0; job < kit_plan()->job_count; job++) CHECK_EQ_U64(test, kit_heard()->ended_ms[job], ended_ms[job]);
+}
+
+static void two_jobs_end(ctest_t *test, uint32_t disk_operations, uint32_t network_kib, uint64_t second_ms) {
+    const uint64_t ended_ms[] = {1000, second_ms};
+    kit_begin();
+    kit_machine(9000, 1000);
+    job_of(disk_operations, network_kib);
+    job_of(disk_operations, network_kib);
+    ends_are(test, ended_ms);
+}
+
+static void t_two_jobs_share_the_disk_and_the_network_only_up_to_the_limit(ctest_t *test) {
+    two_jobs_end(test, 50, 0, 1000);
+    two_jobs_end(test, 51, 0, 2000);
+    two_jobs_end(test, 0, 50, 1000);
+    two_jobs_end(test, 0, 51, 2000);
+}
+
+static void t_a_claim_above_the_whole_disk_or_network_takes_it_all(ctest_t *test) {
+    static const uint64_t ended_ms[] = {1000, 2000, 1000};
+    kit_begin();
+    kit_machine(9000, 1000);
+    job_of(300, 0);
+    job_of(1, 0);
+    job_of(0, 0);
+    ends_are(test, ended_ms);
+    kit_begin();
+    kit_machine(9000, 1000);
+    job_of(0, 300);
+    job_of(0, 1);
+    job_of(0, 0);
+    ends_are(test, ended_ms);
+}
+
+static void t_a_claim_above_all_cores_takes_them_all(ctest_t *test) {
+    static const uint64_t ended_ms[] = {3847, 4847, 3848};
+    kit_begin();
+    kit_machine(2000, 1000);
+    kit_job(0, 1000, 10000);
+    kit_job(1, 1000, 1000);
+    kit_job(1, 1000, 0);
+    ends_are(test, ended_ms);
+}
+
 static void two_jobs_for_one_disk(uint32_t held_s, uint32_t used_kib) {
     kit_begin();
     kit_machine(9000, 1000)->held_s = held_s;
@@ -138,5 +191,8 @@ CTEST_SUITE("placesim_claim",
             {"a_job_stopped_with_the_largest_machine_never_fits", t_a_job_stopped_with_the_largest_machine_never_fits},
             {"a_job_that_fits_no_machine_is_never_placed", t_a_job_that_fits_no_machine_is_never_placed},
             {"an_unknown_figure_uses_what_it_claimed", t_an_unknown_figure_uses_what_it_claimed},
+            {"two_jobs_share_the_disk_and_the_network_only_up_to_the_limit", t_two_jobs_share_the_disk_and_the_network_only_up_to_the_limit},
+            {"a_claim_above_the_whole_disk_or_network_takes_it_all", t_a_claim_above_the_whole_disk_or_network_takes_it_all},
+            {"a_claim_above_all_cores_takes_them_all", t_a_claim_above_all_cores_takes_them_all},
             {"disk_space_stays_held_after_the_end", t_disk_space_stays_held_after_the_end},
             {"only_the_space_used_is_held_and_nothing_after_a_stop", t_only_the_space_used_is_held_and_nothing_after_a_stop})
