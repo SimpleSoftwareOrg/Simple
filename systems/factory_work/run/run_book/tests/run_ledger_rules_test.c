@@ -97,7 +97,8 @@ static bool only_thrown_away_or_tried_again(const run_ledger_row *row) {
 
 static void t_a_run_whose_agent_never_started_cannot_be_published(ctest_t *test) {
     static const int32_t codes[] = {69, 75, 125};
-    run_ledger_row row = ended_row(RUN_AGENT_CAUSE_REFUSED, 0, RUN_PATCH_GOOD);
+    static run_ledger_row row;
+    row = ended_row(RUN_AGENT_CAUSE_REFUSED, 0, RUN_PATCH_GOOD);
     CHECK(test, only_thrown_away_or_tried_again(&row));
     CHECK(test, run_ledger_may_follow(&row));
     for (size_t index = 0; index < sizeof codes / sizeof codes[0]; index++) {
