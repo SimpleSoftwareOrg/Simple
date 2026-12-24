@@ -99,7 +99,7 @@ static void t_unread_a_deletion_is_asked_only_once(ctest_t *test) {
     CHECK_EQ_I64(test, e2e_tick_channels(approval_kit_bench(), 1u), EVSTEP_DONE);
     unread_answer(test, HTTPS_TOO_LARGE, 200u);
     unread_deletion_says_look(test);
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_says("Simple has deleted nothing with this call"));
+    CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_says("Simple has deleted nothing with this call"));
     unread_wait(test);
     CHECK_EQ_U64(test, unread_calls(CHANNELS_OP_DELETE), 1u);
     CHECK_EQ_U64(test, unread_calls(CHANNELS_OP_SEND), 1u);
