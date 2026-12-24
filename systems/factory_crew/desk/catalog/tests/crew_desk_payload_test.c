@@ -90,14 +90,31 @@ static void t_every_choice_has_bounds(ctest_t *test) {
 }
 
 static uint32_t length_has_bounds(ctest_t *test, const crew_desk_part *part, const ev_field *field) {
+    const bool said = part->entry == &crew_chat_said_entry;
     if (strcmp(field->name, "words_bytes") != 0) return 0;
-    expect_refused(test, part, field, 0);
-    expect_refused(test, part, field, (part->entry == &crew_chat_said_entry ? 4096u : 16384u) + 40u + 1u);
+    CHECK_EQ_I64(test, field->low, said ? 0 : 1);
+    if (!said) expect_refused(test, part, field, 0);
+    expect_refused(test, part, field, (said ? 4096u : 16384u) + 40u + 1u);
     return 1;
 }
 
 static void t_a_text_has_a_length_that_can_be(ctest_t *test) {
     CHECK_EQ_U64(test, look_at_all(test, length_has_bounds), LENGTHS);
+}
+
+static evcat_validity verdict_of_said(uint32_t words, uint8_t pictures) {
+    crew_chat_said said = {.talk = 3, .person = 2, .words_bytes = words, .pictures = pictures};
+    if (words > 0) memset(said.words_digest, 7, sizeof said.words_digest);
+    memcpy(payload, &said, sizeof said);
+    memset(payload + sizeof said, 9, pictures * sizeof(crew_chat_picture));
+    return crew_desk_verdict(&crew_chat_said_entry, payload, (uint32_t)(sizeof said + pictures * sizeof(crew_chat_picture)));
+}
+
+static void t_a_message_is_words_or_a_picture_or_both(ctest_t *test) {
+    CHECK_EQ_I64(test, verdict_of_said(12, 0), EVCAT_VALID);
+    CHECK_EQ_I64(test, verdict_of_said(12, 1), EVCAT_VALID);
+    CHECK_EQ_I64(test, verdict_of_said(0, 1), EVCAT_VALID);
+    CHECK_EQ_I64(test, verdict_of_said(0, CREW_CHAT_PICTURES_MOST), EVCAT_VALID);
 }
 
 static bool may_be_none(const ev_field *field) {
@@ -169,6 +186,7 @@ CTEST_SUITE("crew_desk_payload",
             {"spare_bytes_must_be_zero", t_spare_bytes_must_be_zero},
             {"every_choice_has_bounds", t_every_choice_has_bounds},
             {"a_text_has_a_length_that_can_be", t_a_text_has_a_length_that_can_be},
+            {"a_message_is_words_or_a_picture_or_both", t_a_message_is_words_or_a_picture_or_both},
             {"an_event_names_its_talk_and_its_person", t_an_event_names_its_talk_and_its_person},
             {"a_length_that_does_not_fit_is_refused", t_a_length_that_does_not_fit_is_refused},
             {"no_event_holds_the_words", t_no_event_holds_the_words})

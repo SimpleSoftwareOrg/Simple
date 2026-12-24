@@ -1,7 +1,8 @@
 # crew.desk catalog
 
 The subsystem catalog of the part `desk` of the system `crew` (scope 4, kinds from 16,384): what a person said to the factory and what it
-answered. These events are kept for ever: a field never changes, a range only grows, a new entry comes at the end.
+answered. These events are kept for ever: a field never changes, a range only grows, a new entry comes at the end. The most
+pictures (3) and the most entries of a wanted answer (20) can never grow without a new entry, because the hash of an entry contains them.
 
 `lib/rt/evcat` wants the name of the part in front of each entry, so `chat.said` of the plan is `desk.chat_said` here. In C everything begins
 with `crew_chat_`. The first 7 entries are consumed, and external but for `chat_packed`: a page concerns only the book of the talks.
@@ -27,7 +28,7 @@ and the digests take every value.
 | Entry | Fields |
 |---|---|
 | `desk.chat_opened` | 0 `person` u64, not 0; 8 `item` u64; 16 `project` u32; 20 `reserved` u8[4] |
-| `desk.chat_said` | 0 `talk` u64, not 0; 8 `person` u64, not 0; 16 `item` u64; 24 `words_digest` u8[32]; 56 `words_bytes` u32, 1 to 4,136; 60 `pictures` u8, 0 to 3; 61 `device` u8, 0 to 32; 62 `words_seal` u8, 0 to 255; 63 `reserved` u8 |
+| `desk.chat_said` | 0 `talk` u64, not 0; 8 `person` u64, not 0; 16 `item` u64; 24 `words_digest` u8[32]; 56 `words_bytes` u32, 0 to 4,136; 60 `pictures` u8, 0 to 3; 61 `device` u8, 0 to 32; 62 `words_seal` u8, 0 to 255; 63 `reserved` u8 |
 | `desk.chat_answer_wanted` | 0 `talk` u64, not 0; 8 `said` u64, not 0; 16 `item` u64; 24 `entries` u8, 1 to 20; 25 `attempt` u8, 1 to 32; 26 `reserved` u8[6] |
 | `desk.chat_answered` | 0 `talk` u64, not 0; 8 `said` u64, not 0; 16 `run` u64, not 0; 24 `words_digest` u8[32]; 56 `words_bytes` u32, 1 to 16,424; 60 `cards` u8, 0 to 6; 61 `worst_origin` u8, 1 to 4; 62 `words_seal` u8, 0 to 255; 63 `reserved` u8 |
 | `desk.chat_unanswered` | 0 `talk` u64, not 0; 8 `said` u64, not 0; 16 `run` u64; 24 `until_us` i64; 32 `reason` u8, 1 to 7; 33 `reserved` u8[7] |
@@ -50,8 +51,11 @@ and the digests take every value.
 
 ### Words are never in an event of this part
 
-The words, the answer with its cards and a page are stored texts. The event has the digest (SHA-256, the name of the stored text) and the length in bytes.
-Both are those of the text as it is stored. A question has at most 4,096 bytes and an answer at most 16,384, each with room of 40 for a seal.
+The words, the answer with its cards, a page and a picture are stored outside. The event has the digest (SHA-256, the name of what is stored) and, for the
+words and the answer, the length in bytes. Both are those of the text as it is stored. `chat_packed` has two digests, of its page and of the page before it,
+and no length; a picture has a digest and no length. A question has at most 4,096 bytes and an answer at most 16,384, each with room of 40 for a seal.
+
+**A picture alone is a message too.** Then `words_bytes` in `chat_said` is 0 and `words_digest` is 32 zero bytes. An answer always has words.
 
 `words_seal` says how the text is stored: 0 is plain; any other number is the version of the key of the person of the talk that sealed it, as in
 `work.crew_asked`. It holds for the pictures of the same event too. The edge seals, no module opens anything. A page says that itself, inside.
@@ -70,11 +74,12 @@ Who writes the tools of this part has to seal the words first.
 | `why` | 1 by the person, 2 nobody said anything for a long time, 3 the person is gone |
 
 `lib/rt/evcat` checks each range, that spare bytes are zero, and that the length fits `pictures` and `entries`. It cannot check one field against
-another: a reader refuses an `until_us` with another reason than 3 and a page whose `last_entry` is before its `first_entry`.
+another. A reader refuses an `until_us` with another reason than 3, a page whose `last_entry` is before its `first_entry`, and a `chat_said` with
+`words_bytes` 0 that has no picture or a digest that is not all zero.
 
 ## Files
 
 `desk.lock` is the output of `python3 -I -B tools/evlock.py write systems/factory_crew/desk/catalog`; `crew_desk_lock_test` holds it to the catalog.
 `crew_desk_rows_test` compares every field with a table of the plan, `crew_desk_codes_test` pins the numbers above, `crew_desk_payload_test` tries the
-smallest and the largest record, each spare byte, each range at its edges, each count with a wrong length, and a planted sentence at every place;
-`crew_desk_fuzz` tries any bytes.
+smallest and the largest record, each spare byte, each range at its edges, each count with a wrong length, a message with words, with
+pictures and with both, and a planted sentence at every place; `crew_desk_fuzz` tries any bytes.

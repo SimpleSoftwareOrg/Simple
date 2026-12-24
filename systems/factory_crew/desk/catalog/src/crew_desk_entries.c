@@ -33,7 +33,7 @@ static const ev_field crew_chat_said_fields[] = {
      .bounded = true, .low = 0, .high = INT64_MAX},
     {.name = "words_digest", .scalar = EV_U8, .offset = offsetof(crew_chat_said, words_digest), .count = CREW_CHAT_DIGEST_BYTES},
     {.name = "words_bytes", .scalar = EV_U32, .offset = offsetof(crew_chat_said, words_bytes), .count = 1,
-     .bounded = true, .low = 1, .high = CREW_CHAT_WORDS_HELD_MOST},
+     .bounded = true, .low = 0, .high = CREW_CHAT_WORDS_HELD_MOST},
     {.name = "pictures", .scalar = EV_U8, .role = EV_TAIL_COUNT, .offset = offsetof(crew_chat_said, pictures), .count = 1,
      .bounded = true, .low = 0, .high = CREW_CHAT_PICTURES_MOST},
     {.name = "device", .scalar = EV_U8, .offset = offsetof(crew_chat_said, device), .count = 1,

@@ -6,7 +6,7 @@ range field item 0 9223372036854775807
 range field talk 1 9223372036854775807
 range field person 1 9223372036854775807
 range field item 0 9223372036854775807
-range field words_bytes 1 4136
+range field words_bytes 0 4136
 range field pictures 0 3
 range field device 0 32
 range field words_seal 0 255

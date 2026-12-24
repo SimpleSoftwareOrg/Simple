@@ -18,4 +18,5 @@ good it was. It decides; it starts no program and judges no code. A system in th
   through `foreign`, later.
 - A person is a number, never a name or a mail address. A login is a number and a version, never its content.
 - A message between agents and the answer to it stand in their events (`talk`). What a person and the factory say to each other in `desk` stands
-  in no event: that is a stored text, named by its digest.
+  in no event of `desk`: that is a stored text, named by its digest. But the words of the tool `talk_say` would stand in `call.asked` and `call.reply`,
+  which carry what they are given, unless they are sealed first; see [`desk/catalog`](desk/catalog/README.md).

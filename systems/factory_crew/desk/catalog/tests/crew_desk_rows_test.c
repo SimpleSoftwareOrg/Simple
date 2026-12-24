@@ -54,7 +54,7 @@ static const crew_desk_row chat_said_rows[] = {
     {"person", EV_U64, EV_PLAIN, 8, 1, true, 1, INT64_MAX},
     {"item", EV_U64, EV_PLAIN, 16, 1, true, 0, INT64_MAX},
     {"words_digest", EV_U8, EV_PLAIN, 24, 32, false, 0, 0},
-    {"words_bytes", EV_U32, EV_PLAIN, 56, 1, true, 1, 4136},
+    {"words_bytes", EV_U32, EV_PLAIN, 56, 1, true, 0, 4136},
     {"pictures", EV_U8, EV_TAIL_COUNT, 60, 1, true, 0, 3},
     {"device", EV_U8, EV_PLAIN, 61, 1, true, 0, 32},
     {"words_seal", EV_U8, EV_PLAIN, 62, 1, true, 0, 255},
