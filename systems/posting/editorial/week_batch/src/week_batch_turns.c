@@ -2,11 +2,25 @@
 
 #include "systems/posting/editorial/week_batch/src/week_batch_internal.h"
 
+static bool is_later(const week_batch_turn *left, const week_batch_turn *right) {
+    if (left->week_day != right->week_day) return left->week_day > right->week_day;
+    return left->wanted_utc > right->wanted_utc;
+}
+
+static void mark_weeks(const week_batch_query *query, const week_batch_turns *asked) {
+    for (uint32_t index = 0u; index < asked->count; index++) {
+        week_batch_turn *turn = &asked->turns[index];
+        const posts_entry *entry = posts_find(query->posts, turn->post_id);
+        turn->week_day = 0;
+        if (entry != NULL && !rules_week_day(query->rules, entry->event_start_utc, &turn->week_day)) turn->week_day = 0;
+    }
+}
+
 static void order_turns(week_batch_turn *turns, uint32_t count) {
     for (uint32_t index = 1u; index < count; index++) {
         const week_batch_turn turn = turns[index];
         uint32_t place = index;
-        for (; place > 0u && turns[place - 1u].wanted_utc > turn.wanted_utc; place--) {
+        for (; place > 0u && is_later(&turns[place - 1u], &turn); place--) {
             turns[place] = turns[place - 1u];
         }
         turns[place] = turn;
@@ -56,6 +70,7 @@ static bool one_more_is_out(const week_batch_query *query, week_batch_approvals 
 
 void week_batch_take_turns(const week_batch_query *query, const week_batch_approvals *approvals, const week_batch_turns *asked) {
     week_batch_approvals together = *approvals;
+    mark_weeks(query, asked);
     order_turns(asked->turns, asked->count);
     together.post_ids = asked->post_ids;
     do {

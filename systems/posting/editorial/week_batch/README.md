@@ -38,7 +38,10 @@ data, no I/O, and no clock read.
   goes out by itself, and the answer to the approval says so. There is no second alert.
 - Switching the rule on never sends at once: approved posts get a time from the cadence. Posts whose event started more
   than a day ago (`WEEK_BATCH_LOOK_BACK_S`) are left alone. A planned post keeps its time when the rule changes.
-- Each channel and week has its own deadline. One handler call releases one week; a wake of one second takes the next.
+- Each channel and week has its own deadline. One handler call books every ready week of a channel into one room, earlier week first, so a week
+  sees the days of the weeks before it though their plans are not in the state yet. Plan, answer and sheet use this one booking
+  (`src/week_batch_book.c`). A call schedules at most 16 posts and releases at most 16 weeks; a week that does not fit whole gets no release
+  event, and a wake of one second takes the rest.
 - A wait for a deadline or a planned time is at most 3,600 seconds (`CLOCKWAKE_DATA_MAX_S`), and at most 300 seconds
   (`EDITORIAL_SOON_WAIT_MAX_S`) while that time is no more than 3 hours away (`EDITORIAL_SOON_S`); the tick then waits
   again.
@@ -46,7 +49,7 @@ data, no I/O, and no clock read.
 - `week_batch_outlook_of` answers, without changing anything, what happens to an approved post: held (counts and latest
   time), planned (due time) or no free time. The posts of `week_batch_approvals` count as approved already.
 - For a held post `whole_utc` is the time it gets when every draft of the week is approved too, 0 when none is free then.
-- `week_batch_take_turns` answers for the posts of one call: the earlier wanted time first, then the order listed. A post whose time another one took
+- `week_batch_take_turns` answers for the posts of one call: the earlier week first, then the earlier wanted time, then the order listed. A post whose time another one took
   gets the next free one; it is out when there is none, or when that is on an earlier day than its sheet said (`shown_day`). A post whose sheet named
   no day is never out for having no time: it is approved and stays without one, as with `approve`. Posts released together keep the
   order of the batch, so they do not take each other's time.
@@ -81,8 +84,8 @@ planned. `week_batch_state` is 16,400 bytes
 - `src/week_batch_eval.c` — release decision, scheduling, release event, wake arming.
 - `src/week_batch_plan.c` — the due second of one post: deadline, cadence, next free time, daily limit.
 - `src/week_batch_outlook.c` — the same plan as an answer for a person.
-- Late approvals of one step: when a post is approved after its week has left, the posts approved before it in the same step keep their times,
-  in the order of their approvals. Their plans are not in the state yet, so `src/week_batch_eval.c` counts them first.
+- `src/week_batch_book.c` — the weeks of a channel that are planned now, in order, and the posts of each. A week that has left takes only new
+  approvals: a handler call plans all of them, in the order of their approvals, and schedules only its own post.
 - `src/week_batch_turns.c` — the times of several posts approved in one call.
 - `src/week_batch_on.c` — handlers for post, rule, and clock events.
 - `src/week_batch_glue.c` — selector, fold thunks, reads, module descriptor.
