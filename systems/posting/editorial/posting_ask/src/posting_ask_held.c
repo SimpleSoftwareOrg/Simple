@@ -3,12 +3,14 @@
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
 
 static change_held_facts held_facts(const posting_ask_run *run) {
-    return (change_held_facts){.alerts = run->facts.alerts, .follow = run->facts.follow, .now_utc = run->now_us < 0 ? 0 : run->now_us / 1000000};
+    return (change_held_facts){.alerts = run->facts.alerts, .follow = run->facts.follow, .channels = run->facts.pubs->channels,
+                               .now_utc = run->now_us < 0 ? 0 : run->now_us / 1000000};
 }
 
 static void note(resolve_words_deletion *told, change_held_why why, const publications_record *record) {
     told->held_by = change_held_words(why);
     told->is_paused = why == CHANGE_HELD_PAUSED ? 1u : 0u;
+    told->is_disabled = why == CHANGE_HELD_DISABLED ? 1u : 0u;
     told->gone_pub_id = record->pub_id;
 }
 

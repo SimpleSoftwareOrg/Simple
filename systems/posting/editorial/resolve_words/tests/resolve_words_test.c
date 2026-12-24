@@ -419,6 +419,9 @@ static void t_resolve_words_a_held_deletion_says_why_and_what_to_do(ctest_t *tes
                  " hand, then call resolve with pub_id=30000000000000000000000000000001 and outcome \"not_online\". Until then the message"
                  " counts as online. Or let the channel run again with `switch_set`: then Simple deletes it by itself, and all"
                  " that waits goes out too, so look at `waiting` first.");
+    told.held_by = "the channel is disabled";
+    told.is_disabled = 1;
+    CHECK(test, strstr(resolve_words_told(&told), "Or let the channel run again with `channel_set`: then Simple deletes it by itself") != NULL);
     told.held_by = "the channel asked for a pause";
     told.is_paused = 1;
     CHECK_EQ_STR(test, resolve_words_told(&told),

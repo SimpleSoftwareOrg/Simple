@@ -21,7 +21,7 @@ The selector keeps the name it had while it belonged to `posting_view`.
 | `posting_facts_seen.c` | whether Simple can look at a channel, and whether a look has seen the post online |
 | `posting_facts_missed.c` | posts that missed their time |
 | `posting_facts_rows.c` | rows whose event has begun, is over, or is again as it was when the post went online, and need nobody, and the one line for posts that were not sent; a withdrawn post that a new text will correct in place is not to be removed any more; `approval_lost` stays away while the same post has the alert about its old message |
-| `posting_facts_stopped.c` | publications that wait because their channel is stopped or switched off, and refusals in words |
+| `posting_facts_stopped.c` | publications that wait because their channel is disabled, stopped, switched off or paused, or because the bot takes no call, and refusals in words |
 | `posting_facts_lost.c` | reason and next step of an alert, also after a refused or lost edit or deletion, and the plan a post lost |
 | `posting_facts_settle.c` | what comes before any other step while a send or a change is unclear: Simple still looks, until about when; or, for `approval_lost`, the `pub_id` of the alert to settle first; and the words of `unknown_gave_up` when the lost answer belongs to a send or a change |
 | `posting_facts_leaving.c` | messages of withdrawn posts that are still online because the channel is off, stopped or wants a pause: the row of `waiting` and the row of `alerts` |
