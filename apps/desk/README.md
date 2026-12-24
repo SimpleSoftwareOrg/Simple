@@ -11,6 +11,7 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 - `apps/desk/keys`: the keys held down on the guest's keyboard.
 - `apps/desk/maps`: the key and coordinate maps and the rule for a secret's name.
 - `apps/desk/pages`: loads a format 2 plan with its site's description and asks the page reader for `work.page_run`.
+- `apps/desk/link`: writes the start page of the guest, with the loaded plan's start address behind its one link.
 - `apps/desk/ctl_cfg`: pure parsers, validators, playbook/read-back converters, and path/owner helpers.
 - `apps/desk/guest_cfg`: the guest's settings, from the settings file to the guest launch settings.
 - `apps/desk/ctl_status`: status text and name helpers, status file reader, and net counter status renderer.
