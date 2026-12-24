@@ -165,6 +165,8 @@ static void t_a_live_post_asks_for_nothing(ctest_t *test) {
                            " hand in the channel, or call withdraw, then edit, approve and schedule to send a new one."));
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_CANCELLED, 1, EDITORIAL_POST_STALE_STATE,
                            "the event was cancelled. If it should not stay online, call withdraw to take it down."));
+    CHECK(test, setup_says(POSTING_APPROVAL_EVENT_CANCELLED, 1, EDITORIAL_POST_WITHDRAWN_STATE,
+                           "the event was cancelled. If it should not stay online, delete it there by hand, then call resolve as `alerts` says."));
 }
 
 static void t_a_channel_that_cannot_take_down_gets_another_way(ctest_t *test) {
@@ -221,6 +223,8 @@ static void t_a_new_picture_for_a_live_post_is_refused(ctest_t *test) {
     CHECK(test, approval_words_no_new_picture(&buf, &setup_content, setup_content.posts[0].post_id));
     CHECK(test, setup_are(&buf, "Refused: this post is live, and this channel cannot change the picture of a live post. Leave images out, or"
                                 " write a new post with compose."));
+    setup_live_row(POSTING_CONTENT_LIVE_LEAVING, 1, 1);
+    CHECK(test, !approval_words_no_new_picture(&buf, &setup_content, setup_content.posts[0].post_id));
     setup_live_row(0, 0, 1);
     CHECK(test, !approval_words_no_new_picture(&buf, &setup_content, setup_content.posts[0].post_id));
     setup_live_row(1, 1, 1);

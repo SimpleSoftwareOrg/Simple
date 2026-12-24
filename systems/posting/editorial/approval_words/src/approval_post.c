@@ -185,7 +185,7 @@ static bool say_withdrawn(posting_view_buf *buf, const approval_words_post *post
     posting_view_buf_cstr(buf, why_it_goes(post->next.withdrawn_for));
     posting_view_buf_cstr(buf, " To end it, ");
     if (post->next.typed.len != 0u) posting_view_put_look_first(buf, post->next.typed, POSTING_LINES_LOOK_STEP);
-    posting_view_buf_cstr(buf, "delete it there by hand.");
+    posting_view_buf_cstr(buf, "delete it there by hand, then call resolve as `alerts` says.");
     if (brings_it_back(post, item)) {
         posting_view_buf_cstr(buf, " Or approve this new text: then the post is wanted again and the text changes the live message.");
     } else if (item->why != POSTING_APPROVAL_OK) {
@@ -199,7 +199,7 @@ static bool say_withdrawn(posting_view_buf *buf, const approval_words_post *post
 static void say_state(posting_view_buf *buf, const approval_words_post *post, posting_content_approval *found) {
     approval_words_case item = case_of(post, found);
     if (say_withdrawn(buf, post, &item) || say_rejected(buf, post, found)) return;
-    item.online = found->is_live != 0 || found->older_live != 0 || found->without_number != 0 ? 1u : 0u;
+    item.online = posting_content_stays_online(found) || found->without_number != 0 ? 1u : 0u;
     if (only_says_online(&item, post, found)) {
         say_online(buf, &item);
         return;

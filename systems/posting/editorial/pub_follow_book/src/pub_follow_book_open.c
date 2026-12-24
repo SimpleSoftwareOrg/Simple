@@ -59,6 +59,10 @@ bool pub_follow_may_ask_again(const pub_follow_state *state, const uint8_t pub_i
     return action != NULL && action->status == PUB_FOLLOW_STATUS_FAILED && action->asked_again == 0;
 }
 
+bool pub_follow_ends_deletion(uint8_t reason) {
+    return reason == EDITORIAL_FOLLOW_ALERT_PERSON || reason >= EDITORIAL_FOLLOW_ALERT_PLACE_MOVED;
+}
+
 bool pub_follow_deletion_waits(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel) {
     const pub_follow_action *action = pub_follow_open_deletion(state, pub_id, channel);
     return action != NULL && (action->status == PUB_FOLLOW_STATUS_PENDING || action->status == PUB_FOLLOW_STATUS_IN_FLIGHT);

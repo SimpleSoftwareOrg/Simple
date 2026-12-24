@@ -167,7 +167,7 @@ static void posting_alerts_close_raise_unknown(const uint8_t pub_id[16], uint8_t
     posting_alerts_close_fold(CHANNELS_ALERT, &alert, sizeof alert, 3000000000);
 }
 
-static void t_unknown_gave_up_closes_on_failed_waits_withdrawn(ctest_t *test) {
+static void t_unknown_gave_up_closes_on_failed_waits_and_outlives_a_withdrawal(ctest_t *test) {
     uint8_t pub_id[16], post_id[16];
     editorial_pub_waits_person wait = {.channel = 2u, .reason = 2u};
     posting_alerts_init(&close_state);
@@ -185,7 +185,7 @@ static void t_unknown_gave_up_closes_on_failed_waits_withdrawn(ctest_t *test) {
     CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_UNKNOWN_GAVE_UP), 0);
     posting_alerts_close_raise_unknown(pub_id, 2u);
     posting_alerts_close_post_withdrawn(post_id);
-    CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_UNKNOWN_GAVE_UP), 0);
+    CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_UNKNOWN_GAVE_UP), 1);
 }
 
 static void t_unknown_gave_up_closes_when_a_person_removed_the_message(ctest_t *test) {
@@ -483,8 +483,8 @@ CTEST_SUITE("posting_alerts_close",
             {"a_withdrawal_closes_every_wait_but_the_unclear_one", t_a_withdrawal_closes_every_wait_but_the_unclear_one},
             {"unknown_gave_up_closes_when_a_person_removed_the_message",
              t_unknown_gave_up_closes_when_a_person_removed_the_message},
-            {"unknown_gave_up_closes_on_failed_waits_withdrawn",
-             t_unknown_gave_up_closes_on_failed_waits_withdrawn},
+            {"unknown_gave_up_closes_on_failed_waits_and_outlives_a_withdrawal",
+             t_unknown_gave_up_closes_on_failed_waits_and_outlives_a_withdrawal},
             {"refused_renewal_is_one_alert_that_names_the_key", t_refused_renewal_is_one_alert_that_names_the_key},
             {"a_stop_on_a_post_is_told_beside_a_refused_renewal", t_a_stop_on_a_post_is_told_beside_a_refused_renewal},
             {"channel_halted_and_refresh_failed_close", t_channel_halted_and_refresh_failed_close},

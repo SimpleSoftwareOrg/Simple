@@ -60,19 +60,32 @@ lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const p
     return step;
 }
 
-static void format_wait_post(const posting_view_facts *facts, const posts_entry *entry, const posting_when_plan *proposed,
-                             posting_view_buf *buf) {
+static bool put_what_it_waits_for(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    const lost_words_step kept = posting_facts_kept_step(facts, entry);
+    if (kept.action == NULL) return false;
+    posting_facts_put_todo(buf, &kept);
+    return true;
+}
+
+static void put_wait_step(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const posting_when_plan *proposed) {
     static const posting_view_labels labels = {" reason=", " do=", "", false};
     const lost_words_step step = posting_facts_wait_step(facts, entry);
+    posting_view_buf_cstr(buf, " action=");
+    posting_view_buf_cstr(buf, step.action);
+    if (step.pub_id != NULL) posting_view_buf_id(buf, " pub_id=", step.pub_id);
+    if (!put_what_it_waits_for(buf, facts, entry)) posting_view_put_need(buf, facts, entry, &labels);
+    posting_view_put_proposed(buf, proposed);
+}
+
+static void format_wait_post(const posting_view_facts *facts, const posts_entry *entry, const posting_when_plan *proposed,
+                             posting_view_buf *buf) {
+    static const char TOO_LATE[] = " reason=not sent: the event has begun action=none do=nothing, this row ends with the event";
     posting_view_buf_id(buf, "post ", entry->post_id);
     format_wait_head(buf, entry->revision, entry->channel, posting_view_post_state_name(entry->state));
     posting_view_buf_cstr(buf, " ts=");
     posting_view_buf_i64(buf, posting_view_wait_stamp(entry) / 1000000);
-    posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, step.action);
-    if (step.pub_id != NULL) posting_view_buf_id(buf, " pub_id=", step.pub_id);
-    posting_view_put_need(buf, facts, entry, &labels);
-    posting_view_put_proposed(buf, proposed);
+    if (posting_rows_too_late(facts, entry)) posting_view_buf_cstr(buf, TOO_LATE);
+    else put_wait_step(buf, facts, entry, proposed);
     posting_names_append_tail(buf, facts, entry, " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
 }

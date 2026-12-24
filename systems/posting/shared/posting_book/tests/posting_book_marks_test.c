@@ -25,10 +25,56 @@ static void t_marks_a_withdrawn_post_stays_where_nothing_can_be_deleted(ctest_t 
     CHECK_EQ_U64(test, marks_posts[3].is_live, 0);
     posting_book_end_live(&marks_posts[3], true);
     CHECK_EQ_U64(test, marks_posts[3].older_live, POSTING_BOOK_LIVE_KEPT);
-    posting_book_end_live(&marks_posts[3], false);
-    CHECK_EQ_U64(test, marks_posts[3].older_live, 0);
+    marks_posts[3].older_live = 0;
     posting_book_end_live(&marks_posts[3], true);
     CHECK_EQ_U64(test, marks_posts[3].older_live, 0);
+}
+
+static void t_marks_a_message_on_the_way_out_counts_until_it_is_gone(ctest_t *test) {
+    marks_fill();
+    posting_book_end_live(&marks_posts[3], false);
+    CHECK(test, marks_posts[3].is_live == 0 && marks_posts[3].older_live == POSTING_BOOK_LIVE_LEAVING);
+    marks_pubs[4].is_final = 1;
+    posting_book_note_live(marks_posts, &marks_pubs[4]);
+    CHECK(test, marks_posts[3].is_live == 0 && marks_posts[3].older_live == POSTING_BOOK_LIVE_LEAVING);
+    posting_book_start_revision(&marks_posts[3], MARKS_POST);
+    CHECK_EQ_U64(test, marks_posts[3].older_live, POSTING_BOOK_LIVE_LEAVING);
+    posting_book_end_live(&marks_posts[3], true);
+    CHECK_EQ_U64(test, marks_posts[3].older_live, POSTING_BOOK_LIVE_LEAVING);
+    marks_fill();
+    posting_book_end_live(&marks_posts[3], false);
+    posting_book_take_offline(marks_posts, marks_pubs, MARKS_POST, 2);
+    CHECK_EQ_U64(test, marks_posts[3].older_live, 0);
+    posting_book_end_live(&marks_posts[3], false);
+    CHECK_EQ_U64(test, marks_posts[3].older_live, 0);
+}
+
+static void t_marks_a_newer_message_beside_one_on_the_way_out_can_be_corrected(ctest_t *test) {
+    marks_fill();
+    posting_book_end_live(&marks_posts[3], false);
+    posting_book_note_live(marks_posts, &marks_pubs[4]);
+    CHECK(test, marks_posts[3].is_live == 1 && marks_posts[3].older_live == POSTING_BOOK_LIVE_LEAVING);
+    posting_book_start_revision(&marks_posts[3], MARKS_POST);
+    CHECK_EQ_U64(test, marks_posts[3].older_live, 1);
+}
+
+static void t_marks_a_late_correction_brings_no_message_back(ctest_t *test) {
+    marks_fill();
+    posting_book_still_leaving(marks_posts, MARKS_POST);
+    CHECK_EQ_U64(test, marks_posts[3].is_live, 1);
+    marks_posts[3].older_live = POSTING_BOOK_LIVE_LEAVING;
+    posting_book_still_leaving(marks_posts, MARKS_OTHER);
+    CHECK_EQ_U64(test, marks_posts[3].is_live, 1);
+    posting_book_still_leaving(marks_posts, MARKS_POST);
+    CHECK(test, marks_posts[3].is_live == 0 && marks_posts[3].older_live == POSTING_BOOK_LIVE_LEAVING);
+}
+
+static void t_marks_a_deletion_of_an_old_message_is_no_way_out_for_the_newer_one(ctest_t *test) {
+    marks_fill();
+    posting_book_note_leaving(marks_posts, marks_pubs, &(posting_book_send){.post_id = MARKS_POST, .revision = 1});
+    CHECK(test, marks_posts[3].is_live == 1 && marks_posts[3].older_live == 0);
+    posting_book_note_leaving(marks_posts, marks_pubs, &(posting_book_send){.post_id = MARKS_POST, .revision = 2});
+    CHECK(test, marks_posts[3].is_live == 0 && marks_posts[3].older_live == POSTING_BOOK_LIVE_LEAVING);
 }
 
 static void t_marks_a_deletion_of_an_old_message_keeps_the_newer_one_online(ctest_t *test) {
@@ -148,6 +194,11 @@ static void t_marks_only_a_send_on_its_way_is_noted_as_withdrawn(ctest_t *test) 
 CTEST_SUITE("posting_book_marks",
             {"only_a_send_on_its_way_is_noted_as_withdrawn", t_marks_only_a_send_on_its_way_is_noted_as_withdrawn},
             {"a_withdrawn_post_stays_where_nothing_can_be_deleted", t_marks_a_withdrawn_post_stays_where_nothing_can_be_deleted},
+            {"a_message_on_the_way_out_counts_until_it_is_gone", t_marks_a_message_on_the_way_out_counts_until_it_is_gone},
+            {"a_newer_message_beside_one_on_the_way_out_can_be_corrected", t_marks_a_newer_message_beside_one_on_the_way_out_can_be_corrected},
+            {"a_late_correction_brings_no_message_back", t_marks_a_late_correction_brings_no_message_back},
+            {"a_deletion_of_an_old_message_is_no_way_out_for_the_newer_one",
+             t_marks_a_deletion_of_an_old_message_is_no_way_out_for_the_newer_one},
             {"a_deletion_of_an_old_message_keeps_the_newer_one_online", t_marks_a_deletion_of_an_old_message_keeps_the_newer_one_online},
             {"only_what_was_online_may_be_there_twice", t_marks_only_what_was_online_may_be_there_twice},
             {"the_picture_is_the_one_of_the_message", t_marks_the_picture_is_the_one_of_the_message},

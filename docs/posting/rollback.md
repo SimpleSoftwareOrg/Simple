@@ -33,6 +33,14 @@ an older build while any channel is on.
 - **Instead:** repair forward. If the older build runs, do not rely on `resolve` or `withdraw`: delete by hand.
 - **Check afterwards:** for every post that was withdrawn, look on the channel and delete by hand what is still there.
 
+### A message counts as online until it is proven gone (from the change with `POSTING_BOOK_LIVE_LEAVING`)
+
+- **Applies** while any real channel is on and `alerts` names a message that is to be deleted by hand.
+- **What happens:** for the older build such a message is gone as soon as the post is withdrawn. It sends an approved new text beside it,
+  and a second `withdraw` closes the alert.
+- **Instead:** repair forward. Before going back, end every such alert: look on the channel, delete by hand, then `resolve`.
+- **Check afterwards:** look on the channel for two posts of the same event, and delete the older one by hand.
+
 ## Safe for the log, but with a trap
 
 ### Correcting a live post (from the change "a live post is corrected in place until the event is over")

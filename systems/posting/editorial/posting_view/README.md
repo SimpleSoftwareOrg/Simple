@@ -152,6 +152,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   sent because the channel was switched off. `posting_rows_put_not_sent` writes that line. When the event is over, alerts about the text
   online go too (`posting_facts_text_ends`); alerts about a message that should be deleted stay.
 - `posting_facts_unsent_text`: the words for a correction that was not sent because the event is over.
+- `posting_rows_too_late`: the text a person approved last was never sent, and the event has begun. Its row stays until the event is over.
 - `posting_rows_no_step`: the words in place of a step once the event has begun.
 
 It is a rule on the read side and not an event: replay stays as it was, old logs get it too, no clock tick has to ask for it, and an

@@ -111,10 +111,15 @@ static bool spoken_resolve(spoken_turn *turn) {
     return club_life_call("posting", arguments);
 }
 
+static bool spoken_do_the_answer(spoken_turn *turn) {
+    (void)turn;
+    return strstr(club_life_reply(), "call resolve with pub_id=") == NULL || club_life_advice_answer("not_online");
+}
+
 static const spoken_verb spoken_verbs[] = {
     {"show", spoken_show},         {"edit", spoken_edit},     {"approve", spoken_approve}, {"schedule", spoken_schedule},
     {"withdraw", spoken_withdraw}, {"delete", spoken_delete}, {"remove", spoken_delete}, {"resolve", spoken_resolve},
-    {"correct", spoken_correct},
+    {"correct", spoken_correct},   {"do what its answer says", spoken_do_the_answer},
 };
 
 static bool spoken_is_word(const char *sentence, const char *place, size_t length) {

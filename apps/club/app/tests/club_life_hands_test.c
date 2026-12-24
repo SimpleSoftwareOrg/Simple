@@ -48,14 +48,14 @@ static bool hands_is_live(uint8_t channel) {
 
 static bool hands_tells_to_delete(void) {
     if (!club_life_withdraw(hands_post) || !hands_says("Simple has deleted nothing")) return false;
-    if (!hands_says("Delete the message there by hand, then call withdraw once more")) return false;
+    if (!hands_says("Delete the message there by hand, then call resolve with pub_id=")) return false;
     return club_life_pass(CLUB_LIFE_BEGUN_SETTLE_S) && club_life_advice_names(CLUB_LIFE_THIS_WEEK);
 }
 
 static void hands_withdrawn(ctest_t *test, uint8_t channel) {
     CHECK(test, hands_is_live(channel) && hands_picture("blue.webp"));
     CHECK(test, hands_tells_to_delete());
-    CHECK(test, club_life_withdraw(hands_post) && club_life_pass(CLUB_LIFE_BEGUN_SETTLE_S));
+    CHECK(test, !club_life_withdraw(hands_post) && club_life_advice_answer("not_online") && club_life_pass(CLUB_LIFE_BEGUN_SETTLE_S));
     CHECK(test, !club_life_advice_names(CLUB_LIFE_THIS_WEEK));
     CHECK_EQ_U64(test, club_life_hands.posts, 1);
 }

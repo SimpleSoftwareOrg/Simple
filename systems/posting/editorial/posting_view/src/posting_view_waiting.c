@@ -71,7 +71,12 @@ static bool was_handed_over(const posting_view_facts *facts, const posts_entry *
     return posting_view_facts_pub_id(entry, pub_id) && publications_by_id(facts->pubs, pub_id) != NULL;
 }
 
+static uint8_t group_of_late(const posting_view_facts *facts, const posts_entry *entry) {
+    return was_handed_over(facts, entry) ? POSTING_VIEW_GROUP_NONE : POSTING_VIEW_GROUP_BEGUN;
+}
+
 static uint8_t group_of_post(const posting_view_facts *facts, const posts_entry *entry) {
+    if (posting_rows_too_late(facts, entry)) return group_of_late(facts, entry);
     if (posting_rows_closed(facts, entry, NULL)) return POSTING_VIEW_GROUP_NONE;
     if (posting_view_is_missed_post(facts, entry)) return begun_or(facts, entry, POSTING_VIEW_GROUP_MISSED);
     if (entry->state == EDITORIAL_POST_DRAFT || entry->state == EDITORIAL_POST_STALE_STATE) return group_of_text(facts, entry);

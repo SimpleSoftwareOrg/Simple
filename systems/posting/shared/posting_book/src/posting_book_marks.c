@@ -51,15 +51,30 @@ void posting_book_note_again(posting_book_post *posts, const posting_book_pub *p
 }
 
 void posting_book_end_live(posting_book_post *post, bool stays_online) {
-    post->older_live = stays_online && (post->is_live != 0 || post->older_live != 0) ? POSTING_BOOK_LIVE_KEPT : 0;
+    if (post->is_live == 0 && post->older_live == POSTING_BOOK_LIVE_LEAVING) return;
+    if (post->is_live != 0 || post->older_live != 0) post->older_live = stays_online ? POSTING_BOOK_LIVE_KEPT : POSTING_BOOK_LIVE_LEAVING;
     post->is_live = 0;
+}
+
+static uint32_t newest_message(const posting_book_post *posts, const posting_book_pub *pubs, const posting_book_send *send) {
+    const posting_book_pub *online = posting_book_online(pubs, send->post_id);
+    return online != NULL && online->revision > send->revision ? MARKS_NONE : posting_book_find_post(posts, send->post_id);
+}
+
+void posting_book_note_leaving(posting_book_post *posts, const posting_book_pub *pubs, const posting_book_send *send) {
+    const uint32_t slot = newest_message(posts, pubs, send);
+    if (slot != MARKS_NONE) posting_book_end_live(&posts[slot], false);
+}
+
+void posting_book_still_leaving(posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {
+    const uint32_t slot = posting_book_find_post(posts, post_id);
+    if (slot != MARKS_NONE && posts[slot].older_live == POSTING_BOOK_LIVE_LEAVING) posts[slot].is_live = 0;
 }
 
 void posting_book_take_offline(posting_book_post *posts, const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES],
                                uint32_t revision) {
-    const posting_book_pub *online = posting_book_online(pubs, post_id);
-    uint32_t slot = posting_book_find_post(posts, post_id);
-    if (slot == MARKS_NONE || (online != NULL && online->revision > revision)) return;
+    const uint32_t slot = newest_message(posts, pubs, &(posting_book_send){.post_id = post_id, .revision = revision});
+    if (slot == MARKS_NONE) return;
     posts[slot].is_live = 0;
     posts[slot].older_live = 0;
 }

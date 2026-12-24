@@ -339,6 +339,24 @@ static void t_a_message_that_simple_could_not_change_keeps_its_words(ctest_t *te
     CHECK_EQ_U64(test, posting_alerts_unapplied(&raise_state), 1u);
 }
 
+static uint32_t raise_open_after_a_loss(ctest_t *test, uint8_t reason, uint8_t channel_reason) {
+    editorial_pub_follow_alert refused = {.revision = 1u, .channel = 3u, .reason = reason};
+    channels_alert lost = {.channel = 3u, .reason = channel_reason};
+    posting_alerts_init(&raise_state);
+    posting_alerts_raise_id(refused.pub_id, 0x30u, 8u);
+    posting_alerts_raise_id(refused.post_id, 0x10u, 8u);
+    memcpy(lost.pub_id, refused.pub_id, sizeof lost.pub_id);
+    CHECK(test, posting_alerts_raise_fold(EDITORIAL_PUB_FOLLOW_ALERT, &refused, sizeof refused, 1400000000));
+    CHECK(test, posting_alerts_raise_fold(CHANNELS_ALERT, &lost, sizeof lost, 1500000000));
+    return posting_alerts_active(&raise_state);
+}
+
+static void t_a_lost_repeat_takes_the_place_of_the_refused_deletion(ctest_t *test) {
+    CHECK_EQ_U64(test, raise_open_after_a_loss(test, EDITORIAL_FOLLOW_ALERT_FAILED, CHANNELS_ALERT_UNKNOWN_GAVE_UP), 1u);
+    CHECK_EQ_U64(test, raise_open_after_a_loss(test, EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED, CHANNELS_ALERT_UNKNOWN_GAVE_UP), 2u);
+    CHECK_EQ_U64(test, raise_open_after_a_loss(test, EDITORIAL_FOLLOW_ALERT_FAILED, CHANNELS_ALERT_POST_GONE), 2u);
+}
+
 static void t_story_refused_raises_pub_attention(ctest_t *test) {
     uint8_t pub_id[16], post_id[16];
     channels_story_refused story = {.channel = 4u, .reason = 2u};
@@ -392,5 +410,6 @@ CTEST_SUITE("posting_alerts_raise",
             {"pub_attention_raise", t_pub_attention_raise},
             {"a_changed_event_remembers_the_start_that_is_online", t_a_changed_event_remembers_the_start_that_is_online},
             {"a_message_that_simple_could_not_change_keeps_its_words", t_a_message_that_simple_could_not_change_keeps_its_words},
+            {"a_lost_repeat_takes_the_place_of_the_refused_deletion", t_a_lost_repeat_takes_the_place_of_the_refused_deletion},
             {"story_refused_raises_pub_attention", t_story_refused_raises_pub_attention},
             {"invalid_stored_event_is_ignored_and_counted", t_invalid_stored_event_is_ignored_and_counted})
