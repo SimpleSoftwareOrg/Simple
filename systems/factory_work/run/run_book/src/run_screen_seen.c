@@ -9,6 +9,19 @@ uint64_t run_screen_log_end(const run_view *screen) {
     return screen->log_first + screen->log_count;
 }
 
+const run_screen_note *run_screen_note_of(const run_view *screen, uint64_t run_id) {
+    if (screen == NULL || run_id == 0u) return NULL;
+    for (uint32_t index = 0; index < RUN_SCREEN_NOTES; index++) {
+        if (screen->notes[index].run_id == run_id) return &screen->notes[index];
+    }
+    return NULL;
+}
+
+bool run_screen_note_withheld(const run_ledger_row *row) {
+    if (row == NULL || row->stage != RUN_STAGE_BRIEF) return false;
+    return row->reason == RUN_BRIEF_WHY_SECRET || row->reason == RUN_BRIEF_WHY_UNCHECKED;
+}
+
 static bool is_counted(const run_screen_patch *patch) {
     if (patch->status != RUN_SHOW_WHOLE) return false;
     return patch->part < patch->parts && patch->read.parts >= patch->parts;

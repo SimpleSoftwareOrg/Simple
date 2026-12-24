@@ -38,6 +38,7 @@ static const ev_kind_ref bench_inputs[] = {
     {RUN_ISSUES_LISTED, &run_issues_listed_entry},
     {RUN_BRIEF_WANTED, &run_brief_wanted_entry},
     {RUN_BRIEF_FAILED, &run_brief_failed_entry},
+    {RUN_FOLLOWS, &run_follows_entry},
     {RUN_CLONE_BASED, &run_clone_based_entry},
     {RUN_CLONE_FAILED, &run_clone_failed_entry},
     {RUN_WANTED, &run_wanted_entry},

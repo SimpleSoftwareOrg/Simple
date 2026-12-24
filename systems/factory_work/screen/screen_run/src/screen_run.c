@@ -110,8 +110,9 @@ static bool screen_run_limit(a2ui_scratch_t *scratch, core_str_t context, const 
 }
 
 static uint8_t screen_run_what(a2ui_scratch_t *scratch, core_str_t context) {
-    bool said = screen_run_open(scratch, context) && screen_run_member(&scratch->pull, "what", SCREEN_RUN_DIGITS) == RUN_SHOW_SAID;
-    return said ? RUN_SHOW_SAID : RUN_SHOW_PATCH;
+    uint64_t what = screen_run_open(scratch, context) ? screen_run_member(&scratch->pull, "what", SCREEN_RUN_DIGITS) : 0u;
+    if (what == RUN_SHOW_SAID) return RUN_SHOW_SAID;
+    return what == RUN_SHOW_NOTE ? RUN_SHOW_NOTE : RUN_SHOW_PATCH;
 }
 
 static bool screen_run_decode(screen_run_scratch *scratch, core_str_t line) {

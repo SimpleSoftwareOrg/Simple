@@ -9,7 +9,7 @@
 #include "systems/factory_work/run/run_screen/run_screen.h"
 #include "systems/factory_work/run/viewlog/viewlog.h"
 
-enum { RUN_SCREEN_COMPS = 142, RUN_SCREEN_PROPS = 271, RUN_SCREEN_DATA = 32, RUN_SCREEN_TEXT = 40960 };
+enum { RUN_SCREEN_COMPS = 146, RUN_SCREEN_PROPS = 277, RUN_SCREEN_DATA = 32, RUN_SCREEN_TEXT = 40960 };
 
 enum { RUN_SCREEN_SAID_NONE = VIEWLOG_SAID_NONE, RUN_SCREEN_SAID_UNIT = VIEWLOG_SAID_UNIT, RUN_SCREEN_SAID_ROOM = VIEWLOG_SAID_ROOM };
 

@@ -133,6 +133,7 @@ static void t_a_taken_note_starts_a_run_that_names_its_parent(ctest_t *test) {
     CHECK_EQ_U64(test, run_tools_bench_waits()->open[0].call_seq, 0);
     CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_RUN, 2, "{}"), EVTEST_OK);
     CHECK(test, says_part(2, "\nstate: preparing\ncontinues: run 1200, try 1 of 3\n"));
+    CHECK(test, !says_part(2, "fix a.c") && !says_part(1, "fix a.c"));
 }
 
 static bool parent_refused(uint8_t phase, uint8_t tries, const char *words) {
