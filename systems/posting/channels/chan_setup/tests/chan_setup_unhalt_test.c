@@ -109,6 +109,19 @@ static void t_unhalt_setup_status_says_what_waits_for_the_switch(ctest_t *test) 
     CHECK(test, strstr(unhalt_setup_bench.reply_text, "destination") == NULL);
 }
 
+static void t_unhalt_setup_status_says_disabled_before_a_stop(ctest_t *test) {
+    unhalt_setup_open(test, 2u);
+    chan_setup_bench_sync()->channels[0].has_desc = 1u;
+    chan_setup_bench_sync()->channels[0].enabled = 0u;
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"), EVTEST_OK);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, " held=1 (waits, the channel is disabled) do=enable the channel with channel_set,"
+                                                      " or withdraw the posts\n") != NULL);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, "then switch the channel on again") == NULL);
+    chan_setup_bench_sync()->channels[0].enabled = 1u;
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"), EVTEST_OK);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, " held=1 (waiting, the channel is stopped: ") != NULL);
+}
+
 static void t_unhalt_setup_says_that_no_destination_is_set(ctest_t *test) {
     static const char said[] = " no default destination: set it with route_ids_set, route_id 0\n";
     unhalt_setup_open(test, 0u);
@@ -189,6 +202,7 @@ static void t_unhalt_setup_status_of_a_refused_refresh_blames_the_key_alone(ctes
 CTEST_SUITE("chan_setup_unhalt",
             {"status_of_a_refused_refresh_blames_the_key_alone", t_unhalt_setup_status_of_a_refused_refresh_blames_the_key_alone},
             {"on_starts_a_stopped_channel_and_says_why", t_unhalt_setup_on_starts_a_stopped_channel_and_says_why},
+            {"status_says_disabled_before_a_stop", t_unhalt_setup_status_says_disabled_before_a_stop},
             {"status_says_what_waits_for_the_switch", t_unhalt_setup_status_says_what_waits_for_the_switch},
             {"says_that_no_destination_is_set", t_unhalt_setup_says_that_no_destination_is_set},
             {"status_counts_missed_posts", t_unhalt_setup_status_counts_missed_posts},

@@ -719,7 +719,7 @@ When the other post needs something else first, such as a text, `action` names t
 A sheet without this line says elsewhere why it cannot be approved, such as `cannot go out:` or `needs: a picture is missing`.
 
 **Groups of `waiting_all`:** each row of `waiting` is in one group, so the counts of these groups add up to the number that `waiting` names:
-`pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `changes_paused` (a deletion or correction
+`pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `channels_disabled` (posts, corrections and deletions of a channel that is disabled: `channel_set`), `changes_paused` (a deletion, correction or planned post
 that goes out by itself after a pause the channel asked for), `no_time` (approved, without a
 time), `posts_missed`, `plans_lost`, `posts_failed`, `no_destination` (approved, but the channel does not know where to send it) and `event_begun` (missed, refused or never planned, and the event has begun: nothing to do).
 `desk_runs` and `channels_halted` are not posts and are counted apart.
@@ -845,9 +845,12 @@ When the answer to the deletion was lost, it says `withdrawn, it is not known wh
 
 | State | Meaning for a person | Resolving action in `waiting` |
 |---|---|---|
-| `due` | Waiting for switch, slot, hold, or worker claim | Not in `waiting`; check switch/watch/desk status |
+| `due` | Waiting for slot, hold, or worker claim | Not in `waiting`; check watch/desk status |
 | `in_flight` | Call or desk lease is currently running | While `show` says `in_flight`, do not approve again; wait for the answer (or for the end of the lease) |
 | `waiting, the channel is stopped: <reason>` | `due` or `in_flight`, and the channel stopped itself | `switch_set` after the cause is removed |
+| `waits, the channel is disabled` | `due`, and the channel is disabled in `channel_set` or in its descriptor | `channel_set`; past the missed limit `withdraw` |
+| `waits, the channel asked for a pause` | A planned post or a correction during a pause | None; it goes out by itself, a planned post only within the missed limit |
+| `waits, the bot takes no call for this channel now` | `in_flight`, but the call has not left: another channel of the same bot asked for a pause | None; it goes out by itself, also late and also when the channel is disabled or switched off by then; only `withdraw` stops it |
 | `live` | Published (`confirmed` is 0 after the send, 1 after a look has seen the post or a desk live report with evidence) | None; terminal state |
 | `failed`, then the refusal in words when one is stored | Did not publish; a planned post also has a `post_failed` alert | `show`, which says the next step |
 | `unknown` | May have published; never sent again without a person | `resolve`; while Simple still looks at the channel it answers that you should wait |

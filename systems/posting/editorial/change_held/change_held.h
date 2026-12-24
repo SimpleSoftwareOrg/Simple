@@ -5,17 +5,21 @@
 
 #include "systems/posting/editorial/alert_book/alert_book.h"
 #include "systems/posting/editorial/pub_follow_book/pub_follow_book.h"
+#include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 
 typedef enum change_held_why {
     CHANGE_HELD_NOT = 0,
     CHANGE_HELD_OFF = 1,
     CHANGE_HELD_STOPPED = 2,
-    CHANGE_HELD_PAUSED = 3
+    CHANGE_HELD_PAUSED = 3,
+    CHANGE_HELD_DISABLED = 4,
+    CHANGE_HELD_QUEUED = 5
 } change_held_why;
 
 typedef struct change_held_facts {
     const posting_alerts_state *alerts;
     const pub_follow_state *follow;
+    const publications_channel *channels;
     int64_t now_utc;
 } change_held_facts;
 
