@@ -19,7 +19,8 @@ systems = ["systems/desk"]
 [[application]]
 name = "factory"
 root = "apps/factory"
-systems = [{ name = "factory", root = "systems/factory_work" }, "systems/factory_front"]
+systems = [{ name = "factory", root = "systems/factory_work" }, "systems/factory_front",
+           { name = "crew", root = "systems/factory_crew" }]
 [[application]]
 name = "fleet"
 root = "apps/fleet"
@@ -54,6 +55,7 @@ checked = ["apps", "systems", "lib/rt", "lib/mod", "lib/drv", "lib/edge", "lib/v
            "lib/sim/simproc",
            "tools/postshadow", "tools/deskimage", "tools/deskimage/base",
            "tools/deskcrop", "tools/screenparts", "tools/hwmeter", "tools/nodelab", "tools/layoutpage",
+           "tools/crew",
            "tools/measure"]
 exempt = ["gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "tools/tests/fixtures",
           "lib/io/posix_proc/os"]
