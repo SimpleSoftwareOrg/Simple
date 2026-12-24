@@ -119,8 +119,8 @@ bool fleetsim_node_open(fleetsim_node *node) {
                                   .boot = machine_of(node)->boot, .cluster = node->fleet->setup.cluster,
                                   .epoch = NODEBOOK_EPOCH, .node = node->host};
     node->turn_at_ms = node->fleet->world_ms;
-    node->up = nodekeep_open(&node->keep, &setup);
-    return node->up;
+    node->up = true;
+    return nodekeep_open(&node->keep, &setup);
 }
 
 uint64_t fleetsim_node_due(const fleetsim_node *node) {
@@ -139,7 +139,7 @@ void fleetsim_node_pass(fleetsim_node *node, uint64_t milliseconds) {
 void fleetsim_node_take(fleetsim_node *node) {
     const netsim_frame *frame = &node->fleet->taken;
     node->turn_at_ms = node->fleet->world_ms;
-    if (!nodekeep_take(&node->keep, frame->bytes, frame->len)) fleetsim_fail(node->fleet, node->host);
+    (void)nodekeep_take(&node->keep, frame->bytes, frame->len);
 }
 
 void fleetsim_node_turn(fleetsim_node *node) {

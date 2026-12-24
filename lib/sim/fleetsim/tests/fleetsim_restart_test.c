@@ -12,7 +12,7 @@ static bool head_dies_at(uint64_t step, bool forges) {
     kit->die_at_step = step;
     good = good && fleetkit_ask(WORK_MS, START_MS) && fleetkit_run(60);
     good = good && kit->die_at_step == 0 && kit->fleet.stops == 1u && !kit->fleet.head.up;
-    return good && fleetkit_revive_head() && fleetkit_run(120);
+    return good && fleetkit_revive(FLEETSIM_HEAD) && fleetkit_run(120);
 }
 
 static void t_a_head_killed_before_its_commit_gets_the_result_again(ctest_t *test) {

@@ -7,7 +7,8 @@
 #include "lib/mod/nodework/catalog/nodebook_book.h"
 #include "lib/sim/fleetsim/fleetsim.h"
 
-enum { FLEETKIT_JOBS = 64, FLEETKIT_TRIES = 256, FLEETKIT_CLUSTER = 7, FLEETKIT_WALL_MS = 600000, FLEETKIT_INBOX = 4 };
+enum { FLEETKIT_JOBS = 64, FLEETKIT_TRIES = 256, FLEETKIT_CLUSTER = 7, FLEETKIT_WALL_MS = 600000, FLEETKIT_INBOX = 4,
+       FLEETKIT_ORDER = 4 };
 
 typedef struct fleetkit_try {
     uint64_t seq;
@@ -42,6 +43,11 @@ typedef struct fleetkit {
     uint32_t late_frames;
     uint32_t sent_to_first;
     uint32_t strangers;
+    uint32_t missed;
+    uint32_t impossible_acts;
+    uint64_t order_at_ms;
+    uint32_t order_count;
+    fleetsim_what order[FLEETKIT_ORDER];
     bool forges;
 } fleetkit;
 
@@ -51,7 +57,8 @@ bool fleetkit_open(uint64_t seed, uint32_t hosts);
 bool fleetkit_ask(uint32_t cpu_ms, uint32_t start_ms);
 bool fleetkit_run(uint32_t seconds);
 bool fleetkit_restart(uint16_t host);
-bool fleetkit_revive_head(void);
+bool fleetkit_revive(uint16_t host);
+void fleetkit_forge_stop(uint16_t node, uint64_t seq);
 
 const nodebook_state *fleetkit_book(void);
 uint32_t fleetkit_begun(void);

@@ -42,7 +42,9 @@ void fleetsim_fail(fleetsim *fleet, uint16_t host) {
 bool fleetsim_start(fleetsim *fleet, uint16_t host) {
     if (host >= fleet->setup.hosts || is_up(fleet, host) || !machinesim_runs(&fleet->machines[host])) return false;
     fleetsim_tell(fleet, &(fleetsim_note){.what = FLEETSIM_OPENED, .host = host, .number = fleet->machines[host].boot});
-    return host == FLEETSIM_HEAD ? fleetsim_head_open(fleet) : fleetsim_node_open(&fleet->nodes[host]);
+    if (host == FLEETSIM_HEAD ? fleetsim_head_open(fleet) : fleetsim_node_open(&fleet->nodes[host])) return true;
+    fleetsim_fail(fleet, host);
+    return false;
 }
 
 static bool make_machine(fleetsim *fleet, uint16_t host, const simrng_t *root) {
@@ -124,6 +126,12 @@ static void take_frames(fleetsim *fleet) {
     }
 }
 
+static void stop_without_disk(fleetsim *fleet) {
+    for (uint16_t host = 0; host < fleet->setup.hosts; host++) {
+        if (is_up(fleet, host) && !machinesim_is_up(&fleet->machines[host])) fleetsim_fail(fleet, host);
+    }
+}
+
 static void turn(fleetsim *fleet) {
     take_frames(fleet);
     for (uint16_t host = 1; host < fleet->setup.hosts; host++) {
@@ -133,6 +141,7 @@ static void turn(fleetsim *fleet) {
         if (machinesim_runs(&fleet->machines[host])) fleetsim_node_turn(&fleet->nodes[host]);
     }
     if (machinesim_runs(&fleet->machines[FLEETSIM_HEAD])) fleetsim_head_turn(fleet);
+    stop_without_disk(fleet);
 }
 
 bool fleetsim_run_to(fleetsim *fleet, uint64_t world_ms) {

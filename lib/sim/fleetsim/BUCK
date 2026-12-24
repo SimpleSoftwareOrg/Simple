@@ -64,4 +64,6 @@ c_test(name = "fleetsim_run_test", srcs = ["tests/fleetsim_run_test.c"], deps = 
 
 c_test(name = "fleetsim_restart_test", srcs = ["tests/fleetsim_restart_test.c"], deps = _DEPS)
 
+c_test(name = "fleetsim_rules_test", srcs = ["tests/fleetsim_rules_test.c"], deps = _DEPS)
+
 c_test(name = "fleetsim_time_test", srcs = ["tests/fleetsim_time_test.c"], deps = _DEPS)

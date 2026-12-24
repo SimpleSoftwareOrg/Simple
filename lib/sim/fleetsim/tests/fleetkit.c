@@ -44,10 +44,9 @@ static bool find_end(const fleetsim_note *note, nodework_report *report, nodewor
     return false;
 }
 
-static void forge_forget(fleetkit *kit, const nodework_seen *seen, uint16_t node) {
-    const nodework_want want = {.key = seen->key, .node = node, .verb = NODEWORK_FORGET};
-    const nodeframe_body body = {(const unsigned char *)&want, sizeof want, NODEFRAME_WANT};
-    kit->forged.path = (netsim_path){FLEETSIM_HEAD, node};
+static void forge_order(fleetkit *kit, const nodework_want *want) {
+    const nodeframe_body body = {(const unsigned char *)want, sizeof *want, NODEFRAME_WANT};
+    kit->forged.path = (netsim_path){FLEETSIM_HEAD, want->node};
     if (nodeframe_write(kit->forged.bytes, &kit->forged.len, &body) != NODEFRAME_OK) kit->strangers++;
     if (netsim_send(&kit->fleet.net, &kit->forged, kit->fleet.world_ms) != NETSIM_OK) kit->strangers++;
 }
@@ -56,7 +55,7 @@ static void on_report(fleetkit *kit, const fleetsim_note *note) {
     nodework_report report;
     nodework_seen seen;
     if (note->host != FLEETSIM_HEAD && note->what == FLEETSIM_SENT && kit->forges && find_end(note, &report, &seen)) {
-        forge_forget(kit, &seen, report.node);
+        forge_order(kit, &(nodework_want){.key = seen.key, .node = report.node, .verb = NODEWORK_FORGET});
     }
     if (note->host == FLEETSIM_HEAD && note->what == FLEETSIM_TAKEN && kit->die_at_step != 0 && find_end(note, &report, &seen)) {
         if (!simfs_fault(&kit->fleet.machines[FLEETSIM_HEAD].disk, &(simfs_fault_t){SIMFS_FAULT_DIE, kit->die_at_step})) kit->strangers++;
@@ -112,8 +111,28 @@ static void count_frames(fleetkit *kit, const fleetsim_note *note) {
     if (note->what == FLEETSIM_TAKEN && kit->turns != 0 && kit->last_turn_ms == note->world_ms) kit->late_frames++;
 }
 
+static bool acts(const fleetsim_note *note) {
+    return note->what == FLEETSIM_TAKEN || note->what == FLEETSIM_SENT || note->what == FLEETSIM_TURNED;
+}
+
+static bool can_act(fleetkit *kit, uint16_t host) {
+    const bool is_up = host == FLEETSIM_HEAD ? kit->fleet.head.up : kit->fleet.nodes[host].up;
+    return is_up && machinesim_runs(&kit->fleet.machines[host]);
+}
+
+static void on_act(fleetkit *kit, const fleetsim_note *note) {
+    if (note->what == FLEETSIM_MISSED) kit->missed++;
+    if (acts(note) && !can_act(kit, note->host)) kit->impossible_acts++;
+    if (kit->order_at_ms == 0 || note->world_ms != kit->order_at_ms || kit->order_count == FLEETKIT_ORDER) return;
+    if (acts(note) || note->what == FLEETSIM_BEGAN) {
+        kit->order[kit->order_count] = note->what;
+        kit->order_count++;
+    }
+}
+
 static void watch(void *context, const fleetsim_note *note) {
     fleetkit *kit = context;
+    on_act(kit, note);
     if (note->what == FLEETSIM_BEGAN) on_begun(try_of(kit, note->number), note);
     if (note->what == FLEETSIM_ENDED) on_ended(try_of(kit, note->number), note);
     if (note->what == FLEETSIM_STORED) on_stored(kit, note);
@@ -168,9 +187,14 @@ bool fleetkit_restart(uint16_t host) {
     return fleetsim_start(&fleetkit_world.fleet, host);
 }
 
-bool fleetkit_revive_head(void) {
+bool fleetkit_revive(uint16_t host) {
     fleetsim *fleet = &fleetkit_world.fleet;
-    return !fleet->head.up && simfs_revive(&fleet->machines[FLEETSIM_HEAD].disk) && fleetsim_start(fleet, FLEETSIM_HEAD);
+    return simfs_revive(&fleet->machines[host].disk) && fleetsim_start(fleet, host);
+}
+
+void fleetkit_forge_stop(uint16_t node, uint64_t seq) {
+    const nodework_want want = {.key = {.seq = seq, .cluster = FLEETKIT_CLUSTER, .epoch = NODEBOOK_EPOCH}, .node = node, .verb = NODEWORK_STOP};
+    forge_order(&fleetkit_world, &want);
 }
 
 const nodebook_state *fleetkit_book(void) {
