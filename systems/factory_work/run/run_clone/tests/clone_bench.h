@@ -15,6 +15,7 @@
 enum { CLONE_BENCH_BLOBS = 32, CLONE_BENCH_TASK = 3, CLONE_BENCH_WALL = 60000 };
 
 bool clone_bench_open(void);
+const evtest *clone_bench_view(void);
 evtest_rc clone_bench_want(uint64_t run_id, const char *base);
 evtest_rc clone_bench_follows(uint64_t run_id, uint32_t patch_bytes, const uint8_t *patch);
 evtest_rc clone_bench_check(uint64_t run_id, uint32_t patch_bytes, const uint8_t *patch);
