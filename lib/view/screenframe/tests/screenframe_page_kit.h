@@ -19,11 +19,13 @@ const char *page_kit_today(void);
 bool page_kit_read(page_kit *kit, core_str_t lines);
 bool page_kit_write(page_kit *kit);
 const char *page_kit_lines(void);
+const json_value_t *page_kit_field(const char *message, const char *field);
 const char *page_kit_word(const page_kit *kit, const char *name);
 const json_value_t *page_kit_part(const page_kit *kit, const char *name);
 size_t page_kit_shown(const page_kit *kit, const char *source);
 core_str_t page_kit_id(const page_kit *kit, const char *source, size_t row);
 
+extern const screenframe_note page_kit_unseen;
 extern const char page_kit_post[];
 extern const char page_kit_long[];
 extern const char page_kit_alert[];

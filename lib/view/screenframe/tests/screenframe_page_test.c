@@ -143,6 +143,30 @@ static void t_words_from_people_cannot_break_out(ctest_t *test) {
     CHECK_EQ_U64(test, json_len(json_obj_get(page_kit_part(kit, "root"), core_str_from_cstr("children"))), 1);
 }
 
+static const char *page_big(uint32_t bytes) {
+    return screendoc_kit_joined("{\"title\":\"", screendoc_kit_repeated("a", bytes), "\"}");
+}
+
+static page_kit *page_big_lists(uint32_t lists, uint32_t bytes) {
+    page_kit *kit = page_kit_begin(page_kit_today());
+    for (uint32_t index = 0; index < lists; index++) {
+        kit->sources[index].rows = page_kit_rows(page_big(bytes), 0, 3);
+        kit->sources[index].state = SCREENFRAME_ROWS;
+    }
+    return kit;
+}
+
+static void t_when_one_row_of_each_list_is_too_much_nothing_is_written(ctest_t *test) {
+    page_kit *kit = page_big_lists(3, 7000);
+    CHECK(test, page_kit_write(kit));
+    CHECK_EQ_U64(test, page_kit_shown(kit, "alerts"), 1);
+    CHECK_EQ_U64(test, page_kit_shown(kit, "waiting"), 1);
+    CHECK_EQ_U64(test, page_kit_shown(kit, "shifts"), 1);
+    CHECK(test, !page_kit_write(page_big_lists(4, 7000)));
+    CHECK_EQ_STR(test, page_kit_lines(), "");
+    CHECK(test, page_kit_write(page_big_lists(4, 5000)));
+}
+
 static bool page_context_sound(const json_value_t *value) {
     core_str_t path = {0};
     if (json_type(value) == JSON_STRING) return true;
@@ -213,6 +237,7 @@ CTEST_SUITE("screenframe_page", {"forty_long_posts_come_page_by_page_each_once",
             {"two_lists_too_long_both_say_so", t_two_lists_too_long_both_say_so},
             {"alerts_get_shorter_only_after_all_others", t_alerts_get_shorter_only_after_all_others},
             {"a_page_without_a_name_is_not_written", t_a_page_without_a_name_is_not_written},
+            {"when_one_row_of_each_list_is_too_much_nothing_is_written", t_when_one_row_of_each_list_is_too_much_nothing_is_written},
             {"words_from_people_cannot_break_out", t_words_from_people_cannot_break_out},
             {"the_frame_uses_nothing_that_is_weighed_too_light", t_the_frame_uses_nothing_that_is_weighed_too_light},
             {"no_button_carries_a_count_or_a_time", t_no_button_carries_a_count_or_a_time})

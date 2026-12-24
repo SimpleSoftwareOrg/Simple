@@ -48,19 +48,37 @@ static void parts_one(frame_work *work, const screendoc_part *part) {
     parts_tail(work, part->value, "id");
 }
 
+static void parts_tab_id(core_buf_t *out, uint32_t index) {
+    frame_put(out, "'_go__", (core_str_t){0});
+    core_buf_put_u64(out, index);
+    core_buf_put_char(out, '"');
+}
+
+static void parts_tab(core_buf_t *out, const screenframe_tab *tab, uint32_t index) {
+    core_str_t none = {0};
+    frame_put(out, ",{'id':", none);
+    parts_tab_id(out, index);
+    frame_put(out, ",'component':'NavItem','@catalogId':'io.github.simplesoftwareorg.jui.nav.v1','route':", none);
+    frame_put_string(out, tab->screen);
+    frame_put(out, ",'label':", none);
+    frame_put_string(out, tab->title);
+    frame_put(out, ",'icon':", none);
+    frame_put_string(out, tab->icon);
+    frame_put(out, ",'action':{'event':{'name':'_open','context':{'screen':", none);
+    frame_put_string(out, tab->screen);
+    frame_put(out, "}}}}", none);
+}
+
 static void parts_bar(frame_work *work) {
     const screenframe_page *page = work->page;
     frame_put(work->out, ",{'id':'_bar','component':'NavBar','@catalogId':'io.github.simplesoftwareorg.jui.nav.v1','route':{'@path':'/_/route'},'children':[",
               (core_str_t){0});
-    for (uint32_t index = 0; index < page->tab_count; index++) frame_put(work->out, index == 0 ? "'_go_~'" : ",'_go_~'", page->tabs[index].screen);
-    frame_put(work->out, "]}", (core_str_t){0});
     for (uint32_t index = 0; index < page->tab_count; index++) {
-        const screenframe_tab *tab = &page->tabs[index];
-        frame_put(work->out, ",{'id':'_go_~','component':'NavItem','@catalogId':'io.github.simplesoftwareorg.jui.nav.v1','route':'~','label':", tab->screen);
-        frame_put_string(work->out, tab->title);
-        frame_put(work->out, ",'icon':'~'", tab->icon);
-        frame_put(work->out, ",'action':{'event':{'name':'_open','context':{'screen':'~'}}}}", tab->screen);
+        if (index > 0) core_buf_put_char(work->out, ',');
+        parts_tab_id(work->out, index);
     }
+    frame_put(work->out, "]}", (core_str_t){0});
+    for (uint32_t index = 0; index < page->tab_count; index++) parts_tab(work->out, &page->tabs[index], index);
 }
 
 static void parts_top(frame_work *work, bool bar, bool drawn) {

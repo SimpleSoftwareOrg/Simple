@@ -7,6 +7,8 @@
 
 enum { KIT_ROWS_ARENA = 8388608, KIT_WORK_ARENA = 4194304, KIT_READ_ARENA = 4194304, KIT_TEXT = 262144, KIT_WORD = 1024 };
 
+const screenframe_note page_kit_unseen = {
+    .name = {"unseen", 6}, .words = {"You may approve posts, but you cannot see the list. An owner can change that: Linden.", 85}};
 const char page_kit_post[] =
     "{\"id\":\"p#.1\",\"post\":\"p#\",\"content_hash\":\"c#\",\"channel\":\"1\",\"channel_name\":\"Telegram\",\"title\":\"Night #\",\"beginning\":\"Come.\","
     "\"goes_out\":\"today\",\"pictures\":[],\"picture_note\":[],\"needs\":[],\"look\":[{\"id\":\"p#.1.c#\",\"words\":\"Look and approve\","
@@ -160,6 +162,10 @@ bool page_kit_write(page_kit *kit) {
 
 const char *page_kit_lines(void) {
     return kit_lines;
+}
+
+const json_value_t *page_kit_field(const char *message, const char *field) {
+    return kit_read(core_str_from_cstr(kit_lines), message, field);
 }
 
 const char *page_kit_word(const page_kit *kit, const char *name) {

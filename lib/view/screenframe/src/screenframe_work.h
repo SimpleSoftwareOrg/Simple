@@ -36,6 +36,7 @@ void frame_list_words(frame_work *work);
 void frame_list_part(frame_work *work, const screendoc_part *part, uint32_t index);
 uint32_t frame_list_of(const screendoc *doc, const json_value_t *part);
 
+bool frame_notes_sound(const screenframe_page *page);
 void frame_notes_words(frame_work *work);
 void frame_notes_ids(frame_work *work);
 void frame_notes_parts(frame_work *work);

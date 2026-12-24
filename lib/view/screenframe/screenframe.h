@@ -38,7 +38,9 @@ enum {
     SCREENFRAME_ROOM_TEXT = 8192,
     SCREENFRAME_ROOM_KEY = 255,
     SCREENFRAME_ROOM_KEPT = 24576,
-    SCREENFRAME_ROOM_SENT = 86016
+    SCREENFRAME_ROOM_SENT = 86016,
+    SCREENFRAME_NOTES_MAX = 4,
+    SCREENFRAME_NOTE_NAME_MAX = 32
 };
 
 typedef struct screenframe_range {
@@ -141,10 +143,20 @@ typedef struct screenframe_alerts {
     uint8_t reserved[2];
 } screenframe_alerts;
 
+typedef struct screenframe_note {
+    core_str_t name;
+    core_str_t words;
+    core_str_t button;
+    core_str_t action;
+    bool warns;
+    uint8_t reserved[7];
+} screenframe_note;
+
 typedef struct screenframe_page {
     screendoc *doc;
     const screenframe_source *sources;
     const screenframe_tab *tabs;
+    const screenframe_note *notes;
     core_str_t screen;
     core_str_t person;
     core_str_t owners;
@@ -155,9 +167,9 @@ typedef struct screenframe_page {
     screenframe_alerts alerts;
     uint32_t source_count;
     uint32_t tab_count;
+    uint32_t note_count;
     bool trying;
-    bool approves_unseen;
-    uint8_t reserved[6];
+    uint8_t reserved[3];
 } screenframe_page;
 
 bool screenframe_page_write(core_buf_t *lines, const screenframe_page *page, core_arena_t *arena);

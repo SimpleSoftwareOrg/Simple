@@ -36,6 +36,13 @@ old page stays. The caller has done the reads and knows the person; the document
   A list whose rows have no id cannot be continued: "Ask Claude for the whole list."
 - **What was not read is never shown as calm.** Read and empty, not read, not allowed, and cut are four states with four sentences.
 - Alerts that the screen does not show itself stand on top as a note, so no document can hide them.
+- **The caller's own notes** (`notes`, at most 4) stand below the alerts and above the screen. The module knows no words of an application: name, words, and
+  if wanted a warning and one button with its action come from the caller. A name is like a name in a screen, at most 32 letters, and each only once.
+  A note without words, or with only one of button and action, makes the whole page false.
+- Everything a caller hands in is written as one JSON value: the surface to drop, screen, title and icon of a tab, words and actions.
+- `owners` may be empty: then the sentence for a closed area ends without names.
+- **When not even one row of each list fits, nothing is written and the answer is false.** The person keeps the page they have, or sees the caller's own
+  words when there is none. So the caller must have such words ready.
 - At most 380 components are drawn after the lists are filled and 5,600 bytes of words computed by the renderer; pictures cost 1 or 2 of 12.
   Then the room below is checked.
 
@@ -115,7 +122,7 @@ The shape is version 1 of `signs-<hash>.json` in the renderer's bundle (JUI, `do
 The file is taken whole or not at all: ranges in order, every `maxKerning` for a sign of the ranges, all lists there.
 
 - `drawnAsNothing` and `drawnOnlyAtBreaks` are the second lock: such a sign is `HIDDEN`, unless it is a line end or a space. A tab, like every
-  control sign, is `CANNOT`: the renderer would draw "a", tab, "b" as "ab".
+  control sign, is `CANNOT`: one version of the renderer draws it as nothing, a newer one as a space.
 - `drawnAsSpace`: other kinds of space look like a space, so they are `SHOWN`, unless `json_utf8_hidden` or the second lock has them.
 
 `tests/signs.json` is made up. `tests/signs-b935cb0617ff.json` is the renderer's own, from JUI 618515377, unchanged.
@@ -131,6 +138,7 @@ The file is taken whole or not at all: ranges in order, every `maxKerning` for a
 | `screenframe_able_test` | the capabilities lines of two real bundles, one with `juiVerbatim` and one without; wrong places, cut and too long ones |
 | `screenframe_bundle_test` | the name, one file changed, a cut name, lists that are not whole |
 | `screenframe_room_test` | the count, each limit at its edge, forty long posts, pages that are not whole, text and data in a message that is not counted, pages at the renderer's own edge |
-| `screenframe_page_test` | forty long posts, page by page, each once; the bar; words that try to break out; no button with a count; only parts whose weight is right |
+| `screenframe_page_test` | forty long posts, page by page, each once; the bar; words that try to break out; no button with a count; only parts whose weight is right; one row of each list is too much |
+| `screenframe_notes_test` | notes of the caller: words, order, limits, names; hostile text in a note, a tab and the surface stays one value |
 | `screenframe_state_test` | read, empty, failed, denied and cut; alerts; pictures; the order of the parts |
 | `screenframe_fuzz` | any text: the parts together give the text again, or it is refused; any file: a whole list or none |

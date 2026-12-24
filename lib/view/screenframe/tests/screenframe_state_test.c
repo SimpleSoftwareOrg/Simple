@@ -64,6 +64,14 @@ static void t_without_the_right_nothing_is_shown(ctest_t *test) {
     CHECK_EQ_STR(test, page_kit_word(kit, "state_shifts"), "You do not have access to the rota. An owner can give it to you: Linden.");
 }
 
+static void t_without_an_owner_the_sentence_is_still_whole(ctest_t *test) {
+    page_kit *kit = page_kit_begin(page_kit_today());
+    kit->sources[PAGE_KIT_SHIFTS].state = SCREENFRAME_DENIED;
+    kit->page.owners = (core_str_t){0};
+    CHECK(test, page_kit_write(kit));
+    CHECK_EQ_STR(test, page_kit_word(kit, "state_shifts"), "You do not have access to the rota. An owner can give it to you.");
+}
+
 static void t_one_area_is_named_once(ctest_t *test) {
     page_kit *kit = page_kit_begin(page_kit_today());
     kit->sources[PAGE_KIT_SHIFTS].state = SCREENFRAME_DENIED;
@@ -98,13 +106,13 @@ static void t_an_alert_the_screen_does_not_show_stands_on_top(ctest_t *test) {
     kit->page.alerts.open = 3;
     CHECK(test, page_kit_write(kit));
     CHECK_EQ_STR(test, page_kit_word(kit, "alerts"), "1 alert needs you");
-    CHECK(test, page_kit_part(kit, "_alerts_go") != NULL);
+    CHECK(test, page_kit_part(kit, "_alerts__button") != NULL);
     kit->sources[PAGE_KIT_ALERTS].state = SCREENFRAME_NONE;
     kit->sources[PAGE_KIT_ALERTS].rows = NULL;
     kit->page.alerts.drawn_here = true;
     CHECK(test, page_kit_write(kit));
     CHECK_EQ_STR(test, page_kit_word(kit, "alerts"), "3 alerts need you");
-    CHECK(test, page_kit_part(kit, "_alerts_go") == NULL);
+    CHECK(test, page_kit_part(kit, "_alerts__button") == NULL);
     const json_value_t *scroll = json_obj_get(page_kit_part(kit, "_scroll"), core_str_from_cstr("children"));
     core_str_t first = {0};
     CHECK(test, json_get_str(json_at(scroll, 0), &first) && core_str_eq(first, core_str_from_cstr("_alerts")));
@@ -160,7 +168,7 @@ static void t_the_bar_is_there_for_two_screens(ctest_t *test) {
     CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_bar") == NULL);
     kit->page.tab_count = 2;
     kit->page.shown = core_str_from_cstr("ask");
-    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_go_week") != NULL);
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_go__1") != NULL);
     CHECK_EQ_STR(test, page_kit_word(kit, "route"), "today");
     CHECK(test, strstr(page_kit_lines(), "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"ask\"}}\n") == page_kit_lines());
 }
@@ -169,6 +177,7 @@ CTEST_SUITE("screenframe_state", {"a_calm_day_has_calm_words", t_a_calm_day_has_
             {"what_was_not_read_is_never_calm", t_what_was_not_read_is_never_calm},
             {"states_that_contradict_count_as_not_read", t_states_that_contradict_count_as_not_read},
             {"without_the_right_nothing_is_shown", t_without_the_right_nothing_is_shown},
+            {"without_an_owner_the_sentence_is_still_whole", t_without_an_owner_the_sentence_is_still_whole},
             {"one_area_is_named_once", t_one_area_is_named_once},
             {"what_a_person_may_read_is_never_called_closed", t_what_a_person_may_read_is_never_called_closed},
             {"a_person_without_any_right_sees_no_screen", t_a_person_without_any_right_sees_no_screen},

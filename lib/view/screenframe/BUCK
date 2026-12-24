@@ -89,4 +89,6 @@ c_test(name = "screenframe_page_test", srcs = ["tests/screenframe_page_test.c"],
 
 c_test(name = "screenframe_state_test", srcs = ["tests/screenframe_state_test.c"], deps = [":page_kit"])
 
+c_test(name = "screenframe_notes_test", srcs = ["tests/screenframe_notes_test.c"], deps = [":page_kit"])
+
 c_fuzz(name = "screenframe_fuzz", srcs = ["tests/screenframe_fuzz.c"], deps = [":kit"])

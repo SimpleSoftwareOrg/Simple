@@ -1,5 +1,7 @@
 #include "lib/view/screenframe/src/screenframe_work.h"
 
+enum { NOTES_BEFORE_GIVEN = 2, NOTES_NAME_BYTES = 40 };
+
 typedef struct frame_note {
     bool (*shown)(const frame_work *work);
     core_str_t (*says)(frame_work *work);
@@ -9,6 +11,17 @@ typedef struct frame_note {
     bool warns;
     uint8_t reserved[7];
 } frame_note;
+
+typedef struct frame_card {
+    core_str_t name;
+    core_str_t button;
+    core_str_t action;
+    const frame_note *own;
+    const screenframe_note *given;
+    char bytes[NOTES_NAME_BYTES];
+    bool warns;
+    uint8_t reserved[7];
+} frame_card;
 
 static bool notes_alerts(const frame_work *work) {
     return work->missing > 0;
@@ -27,14 +40,6 @@ static bool notes_unsure(const frame_work *work) {
 
 static core_str_t notes_unsure_words(frame_work *work) {
     return frame_words(work, "The alerts could not be read just now. So this page does not know if something is stuck. Load it again.", (core_str_t){0});
-}
-
-static bool notes_unseen(const frame_work *work) {
-    return work->page->approves_unseen;
-}
-
-static core_str_t notes_unseen_words(frame_work *work) {
-    return frame_words(work, "You may approve posts, but you cannot see the list. An owner can change that: ~.", work->page->owners);
 }
 
 static bool notes_said(const frame_work *work) {
@@ -67,15 +72,64 @@ static core_str_t notes_made_words(frame_work *work) {
 static const frame_note notes_all[] = {
     {.shown = notes_alerts, .says = notes_alerts_words, .name = "alerts", .button = "Show", .event = "_alerts", .warns = true},
     {.shown = notes_unsure, .says = notes_unsure_words, .name = "unsure", .warns = true},
-    {.shown = notes_unseen, .says = notes_unseen_words, .name = "unseen"},
     {.shown = notes_try, .says = notes_try_words, .name = "try", .button = "Throw it away", .event = "_drop"},
     {.shown = notes_said, .says = notes_said_words, .name = "said"},
     {.shown = notes_made, .says = notes_made_words, .name = "made"},
 };
 enum { NOTES_COUNT = sizeof notes_all / sizeof *notes_all };
 
-static bool notes_button(const frame_work *work, const frame_note *note) {
-    return note->button != NULL && !(note->shown == notes_alerts && work->page->alerts.drawn_here);
+static bool notes_named_before(const screenframe_page *page, uint32_t index) {
+    for (uint32_t before = 0; before < index; before++) {
+        if (core_str_eq(page->notes[before].name, page->notes[index].name)) return true;
+    }
+    return false;
+}
+
+bool frame_notes_sound(const screenframe_page *page) {
+    if (page->note_count > SCREENFRAME_NOTES_MAX || (page->note_count > 0 && page->notes == NULL)) return false;
+    for (uint32_t index = 0; index < page->note_count; index++) {
+        const screenframe_note *note = &page->notes[index];
+        if (!screendoc_name_sound(note->name, SCREENFRAME_NOTE_NAME_MAX) || notes_named_before(page, index)) return false;
+        if (note->words.len == 0 || (note->button.len > 0) != (note->action.len > 0)) return false;
+    }
+    return true;
+}
+
+static bool notes_own(const frame_work *work, frame_card *card, const frame_note *note) {
+    bool drawn_here = note->shown == notes_alerts && work->page->alerts.drawn_here;
+    if (!note->shown(work)) return false;
+    card->own = note;
+    card->name = core_str_from_cstr(note->name);
+    card->warns = note->warns;
+    if (note->button == NULL || drawn_here) return true;
+    card->button = core_str_from_cstr(note->button);
+    card->action = core_str_from_cstr(note->event);
+    return true;
+}
+
+static bool notes_given(frame_card *card, const screenframe_note *note) {
+    core_buf_t name;
+    if (!core_buf_init(&name, card->bytes, sizeof card->bytes)) return false;
+    core_buf_put_str(&name, core_str_from_cstr("note__"));
+    core_buf_put_str(&name, note->name);
+    card->given = note;
+    card->name = core_buf_str(&name);
+    card->button = note->button;
+    card->action = note->action;
+    card->warns = note->warns;
+    return !core_buf_overflow(&name);
+}
+
+static uint32_t notes_places(const frame_work *work) {
+    return NOTES_COUNT + work->page->note_count;
+}
+
+static bool notes_card_at(const frame_work *work, uint32_t place, frame_card *card) {
+    uint32_t given = work->page->note_count;
+    *card = (frame_card){0};
+    if (place < NOTES_BEFORE_GIVEN) return notes_own(work, card, &notes_all[place]);
+    if (place >= NOTES_BEFORE_GIVEN + given) return notes_own(work, card, &notes_all[place - given]);
+    return notes_given(card, &work->page->notes[place - NOTES_BEFORE_GIVEN]);
 }
 
 static void notes_source(frame_work *work, uint32_t index) {
@@ -86,7 +140,8 @@ static void notes_source(frame_work *work, uint32_t index) {
         frame_put_string(work->out, frame_words(work, "~ could not be read just now. Load the page again.", source->name));
     } else if (frame_says_denied(work->page, index)) {
         frame_put(work->out, ",'state_~':", name);
-        frame_words(work, "You do not have access to ~. An owner can give it to you: ", source->area);
+        frame_words(work, "You do not have access to ~. An owner can give it to you", source->area);
+        if (work->page->owners.len > 0) core_buf_put_str(&work->words, core_str_from_cstr(": "));
         core_buf_put_str(&work->words, work->page->owners);
         core_buf_put_char(&work->words, '.');
         frame_put_string(work->out, core_buf_str(&work->words));
@@ -94,11 +149,11 @@ static void notes_source(frame_work *work, uint32_t index) {
 }
 
 void frame_notes_words(frame_work *work) {
-    for (uint32_t index = 0; index < NOTES_COUNT; index++) {
-        const frame_note *note = &notes_all[index];
-        if (!note->shown(work)) continue;
-        frame_put(work->out, ",'~':", core_str_from_cstr(note->name));
-        frame_put_string(work->out, note->says(work));
+    frame_card card;
+    for (uint32_t place = 0; place < notes_places(work); place++) {
+        if (!notes_card_at(work, place, &card)) continue;
+        frame_put(work->out, ",'~':", card.name);
+        frame_put_string(work->out, card.own != NULL ? card.own->says(work) : card.given->words);
     }
     for (uint32_t index = 0; index < work->page->source_count; index++) notes_source(work, index);
 }
@@ -108,29 +163,39 @@ static bool notes_state(const frame_work *work, uint32_t index) {
 }
 
 void frame_notes_ids(frame_work *work) {
-    for (uint32_t index = 0; index < NOTES_COUNT; index++) {
-        if (notes_all[index].shown(work)) frame_put(work->out, "'_~',", core_str_from_cstr(notes_all[index].name));
+    frame_card card;
+    for (uint32_t place = 0; place < notes_places(work); place++) {
+        if (notes_card_at(work, place, &card)) frame_put(work->out, "'_~',", card.name);
     }
     for (uint32_t index = 0; index < work->page->source_count; index++) {
         if (notes_state(work, index)) frame_put(work->out, "'_state_~',", work->page->doc->sources[index].name);
     }
 }
 
-static void notes_card(frame_work *work, core_str_t name, const frame_note *note) {
-    bool warns = note->warns;
-    bool button = notes_button(work, note);
-    frame_put(work->out, ",{'id':'_~','component':'Card','child':'_~_b'},{'id':'_~_b','component':'Column','align':'start','children':[", name);
-    if (warns) frame_put(work->out, "'_~_r',", name);
-    frame_put(work->out, "'_~_t'", name);
-    if (button) frame_put(work->out, ",'_~_go'", name);
-    frame_put(work->out, "]},{'id':'_~_t','component':'Text','juiVerbatim':true,'text':{'@path':'/_/~'}}", name);
-    if (warns) frame_put(work->out, ",{'id':'_~_r','component':'Row','align':'center','children':['_~_i','_~_h']}", name);
-    if (warns) frame_put(work->out, ",{'id':'_~_i','component':'Icon','name':'warning'},{'id':'_~_h','component':'Text','text':'Attention','weight':1}", name);
-    if (!button) return;
-    frame_put(work->out, ",{'id':'_~_go','component':'Button','child':'_~_go_t','action':{'event':", name);
-    frame_put(work->out, "{'name':'~','context':{}}}}", core_str_from_cstr(note->event));
-    frame_put(work->out, ",{'id':'_~_go_t','component':'Text','text':", name);
-    frame_put(work->out, "'~'}", core_str_from_cstr(note->button));
+static void notes_warning(core_buf_t *out, core_str_t name) {
+    frame_put(out, ",{'id':'_~__top','component':'Row','align':'center','children':['_~__icon','_~__head']}", name);
+    frame_put(out, ",{'id':'_~__icon','component':'Icon','name':'warning'}", name);
+    frame_put(out, ",{'id':'_~__head','component':'Text','text':'Attention','weight':1}", name);
+}
+
+static void notes_button(core_buf_t *out, const frame_card *card) {
+    frame_put(out, ",{'id':'_~__button','component':'Button','child':'_~__label','action':{'event':{'name':", card->name);
+    frame_put_string(out, card->action);
+    frame_put(out, ",'context':{}}}},{'id':'_~__label','component':'Text','text':", card->name);
+    frame_put_string(out, card->button);
+    core_buf_put_char(out, '}');
+}
+
+static void notes_card(core_buf_t *out, const frame_card *card) {
+    bool button = card->button.len > 0;
+    frame_put(out, ",{'id':'_~','component':'Card','child':'_~__body'}", card->name);
+    frame_put(out, ",{'id':'_~__body','component':'Column','align':'start','children':[", card->name);
+    if (card->warns) frame_put(out, "'_~__top',", card->name);
+    frame_put(out, "'_~__text'", card->name);
+    if (button) frame_put(out, ",'_~__button'", card->name);
+    frame_put(out, "]},{'id':'_~__text','component':'Text','juiVerbatim':true,'text':{'@path':'/_/~'}}", card->name);
+    if (card->warns) notes_warning(out, card->name);
+    if (button) notes_button(out, card);
 }
 
 static void notes_state_card(frame_work *work, core_str_t name) {
@@ -139,8 +204,9 @@ static void notes_state_card(frame_work *work, core_str_t name) {
 }
 
 void frame_notes_parts(frame_work *work) {
-    for (uint32_t index = 0; index < NOTES_COUNT; index++) {
-        if (notes_all[index].shown(work)) notes_card(work, core_str_from_cstr(notes_all[index].name), &notes_all[index]);
+    frame_card card;
+    for (uint32_t place = 0; place < notes_places(work); place++) {
+        if (notes_card_at(work, place, &card)) notes_card(work->out, &card);
     }
     for (uint32_t index = 0; index < work->page->source_count; index++) {
         if (notes_state(work, index)) notes_state_card(work, work->page->doc->sources[index].name);

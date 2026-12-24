@@ -142,6 +142,7 @@ typedef struct screendoc_input {
 
 bool screendoc_rules_sound(const screendoc_rules *rules);
 bool screendoc_text_stands(const json_value_t *part);
+bool screendoc_name_sound(core_str_t name, size_t most);
 bool screendoc_check(screendoc *doc, const screendoc_input *input, core_buf_t *reasons);
 size_t screendoc_drawn(screendoc *doc, const screendoc_feed *feed);
 size_t screendoc_stored(screendoc *doc, const screendoc_feed *feed);

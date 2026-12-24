@@ -8,6 +8,7 @@ static void page_open(core_buf_t *out, char *bytes) {
 
 static bool page_sound(const screenframe_page *page) {
     if (page->person.len == 0 || page->screen.len == 0 || page->doc->part_count == 0) return false;
+    if (!frame_notes_sound(page)) return false;
     return page->source_count == page->doc->source_count && page->source_count <= SCREENDOC_SOURCES_MAX;
 }
 
@@ -16,8 +17,15 @@ static void page_line(frame_work *work, const char *message, const char *surface
     frame_put(work->out, "'~'", core_str_from_cstr(surface));
 }
 
+static void page_drop(frame_work *work) {
+    if (work->page->shown.len == 0) return;
+    frame_put(work->out, "{'version':'1.0','deleteSurface':{'surfaceId':", (core_str_t){0});
+    frame_put_string(work->out, work->page->shown);
+    frame_put(work->out, "}}\n", (core_str_t){0});
+}
+
 static void page_lines(frame_work *work) {
-    if (work->page->shown.len > 0) frame_put(work->out, "{'version':'1.0','deleteSurface':{'surfaceId':'~'}}\n", work->page->shown);
+    page_drop(work);
     page_line(work, "createSurface", "page");
     frame_put(work->out, ",'catalogId':'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json'}}\n", (core_str_t){0});
     page_line(work, "updateDataModel", "page");
