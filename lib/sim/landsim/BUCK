@@ -4,7 +4,10 @@ c_library(
     name = "landsim",
     srcs = [
         "src/landsim_fold.c",
+        "src/landsim_machines.c",
+        "src/landsim_post.c",
         "src/landsim_run.c",
+        "src/landsim_stop.c",
         "src/landsim_verdict.c",
         "src/landsim_work.c",
     ],
@@ -33,11 +36,21 @@ c_test(name = "landsim_faults_test", srcs = ["tests/landsim_faults_test.c"], dep
 
 c_test(name = "landsim_flaky_test", srcs = ["tests/landsim_flaky_test.c"], deps = [":landsim_kit"])
 
+c_test(name = "landsim_machines_test", srcs = ["tests/landsim_machines_test.c"], deps = [":landsim_kit"])
+
+c_test(name = "landsim_pause_test", srcs = ["tests/landsim_pause_test.c"], deps = [":landsim_kit"])
+
 c_test(name = "landsim_work_test", srcs = ["tests/landsim_work_test.c"], deps = [":landsim_kit"])
 
 c_test(name = "landsim_bad_rules_test", srcs = ["tests/landsim_bad_rules_test.c"], deps = [":landsim_kit"])
 
 c_test(name = "landsim_fold_test", srcs = ["tests/landsim_fold_test.c"], deps = [":landsim"])
+
+c_test(name = "landsim_stop_test", srcs = ["tests/landsim_stop_test.c"], deps = [":landsim_kit"])
+
+c_test(name = "landsim_every_place_test", srcs = ["tests/landsim_every_place_test.c"], deps = [":landsim_kit"])
+
+c_test(name = "landsim_post_test", srcs = ["tests/landsim_post_test.c"], deps = [":landsim_kit"])
 
 c_test(name = "landsim_random_test", srcs = ["tests/landsim_random_test.c"], deps = [":landsim_kit"])
 

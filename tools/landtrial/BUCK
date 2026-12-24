@@ -1,0 +1,42 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landtrial_table",
+    srcs = [
+        "src/landtrial_cases.c",
+        "src/landtrial_judge.c",
+        "src/landtrial_run.c",
+        "src/landtrial_untouched.c",
+        "src/landtrial_write.c",
+    ],
+    headers = ["landtrial.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/sim/landplain:landplain",
+        "//lib/sim/landsim:landsim",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(name = "landtrial", srcs = ["src/landtrial_main.c"], deps = [":landtrial_table"])
+
+c_library(
+    name = "landtrial_kit",
+    srcs = ["tests/landtrial_kit.c"],
+    headers = ["tests/landtrial_kit.h"],
+    exported_deps = [":landtrial_table"],
+)
+
+c_test(name = "landtrial_cases_test", srcs = ["tests/landtrial_cases_test.c"], deps = [":landtrial_kit"])
+
+c_test(name = "landtrial_judge_test", srcs = ["tests/landtrial_judge_test.c"], deps = [":landtrial_table"])
+
+c_test(name = "landtrial_run_test", srcs = ["tests/landtrial_run_test.c"], deps = [":landtrial_kit"])
+
+c_test(name = "landtrial_table_test", srcs = ["tests/landtrial_table_test.c"], deps = [":landtrial_kit"])
+
+c_test(name = "landtrial_text_test", srcs = ["tests/landtrial_text_test.c"], deps = [":landtrial_kit"])
+
+c_test(name = "landtrial_untouched_test", srcs = ["tests/landtrial_untouched_test.c"], deps = [":landtrial_table"])
+
+c_fuzz(name = "landtrial_fuzz", srcs = ["tests/landtrial_fuzz.c"], deps = [":landtrial_table"])
