@@ -260,6 +260,8 @@ static bool walk_time_to(int64_t utc) {
     const int64_t now = walk_clock();
     if (now >= utc) return false;
     walk_pass((uint32_t)(utc - now));
+    walk_pass(1u);
+    walk_pass(1u);
     return true;
 }
 
