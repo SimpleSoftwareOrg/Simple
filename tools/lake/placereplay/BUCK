@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "read",
@@ -13,11 +13,53 @@ c_library(
 )
 
 c_library(
+    name = "play",
+    srcs = [
+        "src/placereplay_guess.c",
+        "src/placereplay_lay.c",
+        "src/placereplay_play.c",
+        "src/placereplay_report.c",
+        "src/placereplay_request.c",
+    ],
+    headers = [
+        "placereplay_play.h",
+        "src/placereplay_internal.h",
+    ],
+    deps = ["//lib/sim/simrng:simrng"],
+    exported_deps = [
+        ":read",
+        "//lib/ds/costbook:costbook",
+        "//lib/ds/demand:demand",
+        "//lib/ds/placerule:placerule",
+        "//lib/sim/placesim:placesim",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "placereplay",
+    srcs = ["src/placereplay_main.c"],
+    deps = [":play"],
+)
+
+c_library(
     name = "read_kit",
     srcs = ["tests/read_kit.c"],
     headers = ["tests/read_kit.h"],
     exported_deps = [":read"],
 )
+
+c_library(
+    name = "play_kit",
+    srcs = ["tests/play_kit.c"],
+    headers = ["tests/play_kit.h"],
+    deps = ["//lib/sim/simrng:simrng"],
+    exported_deps = [":play"],
+)
+
+c_test(name = "placereplay_guess_test", srcs = ["tests/placereplay_guess_test.c"], deps = [":play_kit"])
+
+c_test(name = "placereplay_play_test", srcs = ["tests/placereplay_play_test.c"], deps = [":play_kit"])
 
 c_test(name = "placereplay_read_test", srcs = ["tests/placereplay_read_test.c"], deps = [":read_kit"])
 

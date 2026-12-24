@@ -1,0 +1,146 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "tools/lake/placereplay/tests/play_kit.h"
+
+enum { MARGIN = 32768 };
+
+static placereplay_total g_total;
+static kit_written g_written;
+
+static void run(ctest_t *test, const placereplay_input *input, placereplay_guess guess) {
+    placereplay *work = kit_work();
+    work->decisions = NULL;
+    CHECK(test, placereplay_lay(work, input, 1));
+    CHECK_EQ_U64(test, placereplay_run(work, guess, PLACEREPLAY_LEAST_LOADED, &g_total), PLACEREPLAY_OK);
+}
+
+static void memory_is(ctest_t *test, uint32_t job, uint32_t safe_kib, costbook_from from) {
+    const placereplay_answer *answer = &kit_work()->answers[job];
+    CHECK_EQ_U64(test, answer->value.safe_memory_kib, safe_kib);
+    CHECK_EQ_U64(test, answer->source.of[COSTBOOK_SAFE_MEMORY], from);
+}
+
+static const char three_jobs[] =
+    "0\t7\ttest\tnorth\texit\t1000\t1000\t500000\t\t\t\t\n"
+    "5000\t8\ttest\tnorth\texit\t1000\t1000\t400000\t\t\t\t\n"
+    "9000\t8\ttest\tnorth\texit\t1000\t1000\t450000\t\t\t\t\n";
+
+static void t_the_first_job_of_a_kind_gets_the_value_of_its_class(ctest_t *test) {
+    run(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_STATISTICS);
+    memory_is(test, 0, 600000, COSTBOOK_FROM_FIRST);
+    memory_is(test, 1, 500000 + MARGIN, COSTBOOK_FROM_CLASS);
+    CHECK_EQ_U64(test, kit_work()->answers[1].value.memory_kib, 500000);
+    CHECK_EQ_U64(test, kit_work()->answers[2].source.of[COSTBOOK_MEMORY], COSTBOOK_FROM_KIND);
+    CHECK_EQ_U64(test, kit_work()->answers[2].value.memory_kib, 400000);
+}
+
+static void t_a_fixed_prognosis_learns_nothing(ctest_t *test) {
+    run(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_FIXED);
+    memory_is(test, 1, 600000, COSTBOOK_FROM_FIRST);
+    memory_is(test, 2, 600000, COSTBOOK_FROM_FIRST);
+}
+
+static void t_a_true_prognosis_takes_only_what_it_names(ctest_t *test) {
+    run(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_TRUE_SPACE);
+    CHECK_EQ_U64(test, kit_work()->answers[0].value.safe_memory_kib, 500000);
+    CHECK_EQ_U64(test, kit_work()->answers[0].value.memory_kib, 500000);
+    CHECK_EQ_U64(test, kit_work()->answers[0].value.run_ms, 20000);
+    CHECK_EQ_U64(test, kit_work()->answers[0].value.safe_space_kib, 20000);
+    run(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_ALL_TRUE);
+    CHECK_EQ_U64(test, kit_work()->answers[0].value.safe_memory_kib, 500000);
+    CHECK_EQ_U64(test, kit_work()->answers[0].value.run_ms, 1000);
+    CHECK_EQ_U64(test, kit_work()->answers[0].value.processor_ms, 1000);
+}
+
+static void t_a_copy_does_not_teach_another_copy(ctest_t *test) {
+    static const char rows[] =
+        "0\t7\ttest\tnorth\texit\t10\t10\t500000\t\t\t\t\n"
+        "900000\t\ttest\tnorth\texit\t10\t10\t\t\t\t\t\n";
+    const placereplay *work = kit_work();
+    uint32_t seen = 0;
+    run(test, kit_input(rows, 3, 1), PLACEREPLAY_STATISTICS);
+    CHECK_EQ_U64(test, work->count, 6);
+    for (uint32_t job = 0; job < work->count; job++) {
+        CHECK(test, work->answers[job].source.of[COSTBOOK_MEMORY] != COSTBOOK_FROM_KIND);
+        if (work->laid[job].kind != 0) seen += work->answers[job].source.of[COSTBOOK_MEMORY] == COSTBOOK_FROM_CLASS ? 1u : 0u;
+    }
+    CHECK_EQ_U64(test, seen, 2);
+}
+
+static void t_copies_are_moved_inside_the_day_and_sorted(ctest_t *test) {
+    const placereplay *work = kit_work();
+    uint32_t moved = 0;
+    CHECK(test, placereplay_lay(kit_work(), kit_invented_day(3, 1), 1));
+    CHECK_EQ_U64(test, work->count % 3u, 0);
+    for (uint32_t job = 0; job < work->count; job++) {
+        const placereplay_laid *laid = &work->laid[job];
+        uint64_t recorded_ms = work->input->jobs->rows[laid->row].asked_ms;
+        CHECK(test, job == 0 || laid->asked_ms >= work->laid[job - 1u].asked_ms);
+        CHECK(test, laid->asked_ms >= 1000 && laid->asked_ms <= work->input->jobs->rows[work->input->jobs->count - 1u].asked_ms);
+        if (laid->number < work->count / 3u) CHECK_EQ_U64(test, laid->asked_ms, recorded_ms);
+        moved += laid->asked_ms != recorded_ms ? 1u : 0u;
+    }
+    CHECK(test, moved > work->count / 2u);
+}
+
+static void t_times_are_replayed_at_the_reference_speed(ctest_t *test) {
+    run(test, kit_input("0\t7\ttest\teast\texit\t1001\t3000\t\t\t\t\t\n", 1, 1), PLACEREPLAY_ALL_TRUE);
+    CHECK_EQ_U64(test, kit_work()->jobs[0].truth.run_ms, 701);
+    CHECK_EQ_U64(test, kit_work()->jobs[0].truth.processor_ms, 2100);
+}
+
+static void t_with_true_memory_and_disk_space_no_job_is_stopped(ctest_t *test) {
+    const placereplay_input *day = kit_invented_day(3, 1);
+    run(test, day, PLACEREPLAY_STATISTICS);
+    CHECK(test, kit_work()->sim.result.stopped > 0);
+    run(test, day, PLACEREPLAY_TRUE_SPACE);
+    CHECK_EQ_U64(test, kit_work()->sim.result.stopped, 0);
+    CHECK_EQ_U64(test, kit_work()->sim.result.ended, kit_work()->count);
+    run(test, day, PLACEREPLAY_ALL_TRUE);
+    CHECK_EQ_U64(test, kit_work()->sim.result.stopped, 0);
+}
+
+static void t_a_job_without_memory_teaches_nothing_and_has_no_truth(ctest_t *test) {
+    static const char rows[] =
+        "0\t7\ttest\tnorth\tmemory\t1000\t1000\t3999999\t\t\t\t\n"
+        "5000\t7\ttest\tnorth\texit\t1000\t2000\t\t\t\t\t9\n";
+    static const char wanted[] =
+        "job\tkind\tclass\tmachine\tforecast\tallowed_memory_kib\tallowed_space_kib\trun_ms\tprocessor_ms\tmemory_kib\tspace_kib\t"
+        "disk_operations\tdisk_kib\tnetwork_kib\tsafe_memory_kib\tsafe_space_kib\trun_ms_from\tprocessor_ms_from\tmemory_kib_from\t"
+        "space_kib_from\tdisk_operations_from\tdisk_kib_from\tnetwork_kib_from\tsafe_memory_kib_from\tsafe_space_kib_from\ttrue_run_ms\t"
+        "true_processor_ms\ttrue_memory_kib\ttrue_space_kib\ttrue_disk_operations\ttrue_disk_kib\ttrue_network_kib\n"
+        "1\t7\ttest\teast\t0\t\t\t20000\t40000\t300000\t10000\t\t\t\t600000\t20000\t"
+        "first\tfirst\tfirst\tfirst\tnothing\tnothing\tnothing\tfirst\tfirst\t1000\t1000\t\t\t\t\t\n"
+        "2\t7\ttest\teast\t0\t\t\t1000\t1000\t300000\t10000\t\t\t\t600000\t20000\t"
+        "kind\tkind\tfirst\tfirst\tnothing\tnothing\tnothing\tfirst\tfirst\t1000\t2000\t\t\t\t\t9\n";
+    static kit_written table;
+    placereplay_out out = kit_out(&table);
+    placereplay_out decisions = kit_out(&g_written);
+    CHECK_EQ_U64(test, placereplay_play(kit_work(), kit_input(rows, 1, 1), &out, &decisions), PLACEREPLAY_OK);
+    CHECK_EQ_STR(test, g_written.text, wanted);
+}
+
+static void t_a_stopped_job_has_a_line_with_its_row_for_each_try(ctest_t *test) {
+    static const char rows[] =
+        "0\t7\ttest\tnorth\texit\t\t1000\t700000\t\t\t\t\n"
+        "0\t7\ttest\tnorth\texit\t1000\t1000\t700000\t\t\t\t\n";
+    static kit_written table;
+    placereplay_out out = kit_out(&table);
+    placereplay_out decisions = kit_out(&g_written);
+    CHECK_EQ_U64(test, placereplay_play(kit_work(), kit_input(rows, 1, 1), &out, &decisions), PLACEREPLAY_OK);
+    CHECK(test, strstr(g_written.text, "\n2\t7\ttest\teast\t0\t\t\t20000\t40000\t300000\t10000\t\t\t\t600000\t") != NULL);
+    CHECK(test, strstr(g_written.text, "\n2\t7\ttest\teast\t0\t600000\t\t20000\t40000\t300000\t10000\t\t\t\t1200000\t") != NULL);
+    CHECK(test, strstr(g_written.text, "\tstop\tfirst\t1000\t1000\t700000\t") != NULL);
+}
+
+CTEST_SUITE("placereplay_guess",
+            {"the_first_job_of_a_kind_gets_the_value_of_its_class", t_the_first_job_of_a_kind_gets_the_value_of_its_class},
+            {"a_fixed_prognosis_learns_nothing", t_a_fixed_prognosis_learns_nothing},
+            {"a_true_prognosis_takes_only_what_it_names", t_a_true_prognosis_takes_only_what_it_names},
+            {"a_copy_does_not_teach_another_copy", t_a_copy_does_not_teach_another_copy},
+            {"copies_are_moved_inside_the_day_and_sorted", t_copies_are_moved_inside_the_day_and_sorted},
+            {"times_are_replayed_at_the_reference_speed", t_times_are_replayed_at_the_reference_speed},
+            {"with_true_memory_and_disk_space_no_job_is_stopped", t_with_true_memory_and_disk_space_no_job_is_stopped},
+            {"a_job_without_memory_teaches_nothing_and_has_no_truth", t_a_job_without_memory_teaches_nothing_and_has_no_truth},
+            {"a_stopped_job_has_a_line_with_its_row_for_each_try", t_a_stopped_job_has_a_line_with_its_row_for_each_try})
