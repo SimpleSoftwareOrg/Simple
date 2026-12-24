@@ -44,6 +44,9 @@ static void t_hidden_characters_are_left_out(ctest_t *test) {
     read_text("5\ta\xe2\x80\xae" "b\xc2\xad [x]\n6\t\xe2\x80\x8b\xef\xbb\xbf\n7\tok\n");
     CHECK_EQ_U64(test, list.count, 2u);
     expect_text(test, "5\tab [x]\n7\tok\n");
+    read_text("5\tParty \u2764\uFE0F!\n6\t\U0001F468\u200D\U0001F469\u200D\U0001F467\n7\ta\uFE0F\uFE0Fb\n8\t\uFE0F\uFE0F\uFE0F\n");
+    CHECK_EQ_U64(test, list.count, 3u);
+    expect_text(test, "5\tParty \u2764\uFE0F!\n6\t\U0001F468\u200D\U0001F469\u200D\U0001F467\n7\tab\n");
 }
 
 static void t_a_long_title_is_cut_at_a_whole_character(ctest_t *test) {

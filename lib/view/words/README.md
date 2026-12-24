@@ -82,3 +82,6 @@ setarch -R <words_fuzz__bin> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
 
 `tests/mutate.sh` applies each mutant of the sources in turn and requires that a directed test fails and that the
 repeatable fuzz run fails; it prints one line per mutant and `SURVIVORS n`.
+
+For a screen's day words, `words_day_text` writes a day as `Fri 4 Dec` and `words_near_day` gives `Today` or `Tomorrow`
+for the two nearest days, else nothing.

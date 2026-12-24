@@ -1,9 +1,11 @@
 #ifndef SYSTEMS_VENUE_CALENDAR_CALENDAR_VIEW_CALENDAR_VIEW_H
 #define SYSTEMS_VENUE_CALENDAR_CALENDAR_VIEW_CALENDAR_VIEW_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
+#include "lib/view/rows/rows.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 #include "systems/venue/shared/venue_calendar_content/venue_calendar_content.h"
@@ -12,7 +14,8 @@ enum {
     CALENDAR_VIEW_SHAPE_HEAD = 1,
     CALENDAR_VIEW_SHAPE_LINE = 2,
     CALENDAR_VIEW_SHAPE_TEXT = 3,
-    CALENDAR_VIEW_SHAPE_JSON = 4
+    CALENDAR_VIEW_SHAPE_JSON = 4,
+    CALENDAR_VIEW_SHAPE_UPCOMING = 5
 };
 
 enum {
@@ -26,7 +29,10 @@ enum {
     CALENDAR_VIEW_KEY_UPCOMING = 8,
     CALENDAR_VIEW_KEY_TIME = 9,
     CALENDAR_VIEW_KEY_JSON = 10,
-    CALENDAR_VIEW_KEY_TEXT = 11
+    CALENDAR_VIEW_KEY_TEXT = 11,
+    CALENDAR_VIEW_KEY_EVENT = 12,
+    CALENDAR_VIEW_KEY_TITLE = 13,
+    CALENDAR_VIEW_KEY_DAY_WORDS = 14
 };
 
 enum {
@@ -56,6 +62,20 @@ typedef struct calendar_view_scratch {
 
 _Static_assert(sizeof(calendar_view_scratch) == 12928, "the view scratch is 12,928 bytes");
 _Static_assert(CALENDAR_VIEW_TOOL_CONTENT + 1 == CALENDAR_TOOLS, "one reply per tool row of calendar_table");
+
+typedef struct calendar_view_upcoming_read {
+    const venue_calendar_calendar *calendar;
+    calendar_view_scratch *scratch;
+    int64_t now_utc;
+    uint8_t rows;
+    uint8_t brand;
+    uint8_t reserved[6];
+} calendar_view_upcoming_read;
+
+extern const rows_table calendar_view_upcoming_table;
+
+bool calendar_view_upcoming_collect(const calendar_view_upcoming_read *read, unsigned char *place, uint32_t capacity,
+                                    uint32_t *bytes);
 
 extern const ev_module calendar_view_module;
 
