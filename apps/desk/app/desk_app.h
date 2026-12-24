@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "apps/desk/keys/desk_keys.h"
+#include "apps/desk/keys/desk_press.h"
 #include "apps/desk/maps/desk_maps.h"
 #include "apps/desk/opening/desk_opening.h"
 #include "apps/desk/pages/desk_pages.h"
@@ -110,26 +111,6 @@ typedef struct desk_app_bridge_row {
     uint8_t form;
     uint8_t reserved[3];
 } desk_app_bridge_row;
-
-typedef enum desk_app_mon_kind {
-    DESK_MON_NONE = 0,
-    DESK_MON_MOVE = 1,
-    DESK_MON_BUTTON = 2,
-    DESK_MON_KEY = 3,
-    DESK_MON_SHOT = 4,
-    DESK_MON_BLOB_KEY = 5
-} desk_app_mon_kind;
-
-typedef struct desk_app_mon_req {
-    uint8_t kind;
-    uint8_t button_or_pressed;
-    uint16_t key_or_pad;
-    uint32_t pos_x;
-    uint32_t pos_y;
-    uint32_t key_index;
-    uint64_t request_id;
-    uint8_t blob_hash[EV_BLOB_HASH_BYTES];
-} desk_app_mon_req;
 
 typedef struct desk_app_queued {
     uint16_t kind;
@@ -285,11 +266,8 @@ typedef struct desk_app {
     guest_gate_number mon_number;
     uint8_t mon_focus;
     desk_app_word mon_word;
-    uint16_t mon_active_key_code;
-    uint8_t mon_active_key_pressed;
+    desk_release mon_release;
     uint8_t mon_release_pending;
-    uint8_t mon_release_active;
-    uint8_t mon_release_refused;
     uint8_t mon_active_button;
     uint8_t mon_key_pad;
     desk_opening opening;

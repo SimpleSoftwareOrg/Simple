@@ -67,28 +67,20 @@ bool desk_app_half_typed(const desk_app *app) {
 
 static void desk_app_note_key_result(desk_app *app, bool done) {
     if (!done) app->mon_number.stopped = 1u;
-    if (app->mon_active_key_pressed == 0u) return;
-    uint8_t kind = desk_app_number_key(app, app->mon_active_key_code);
+    if (app->mon_release.pressed == 0u) return;
+    uint8_t kind = desk_app_number_key(app, app->mon_release.code);
     if (done) guest_gate_number_done(&app->mon_number, kind);
     else guest_gate_number_refused(&app->mon_number, kind);
 }
 
-static void desk_app_clear_active_key(desk_app *app) {
-    app->mon_active_key_code = 0u; app->mon_active_key_pressed = 0u;
-}
-static void desk_app_clear_released_key(desk_app *app) {
-    if (app->mon_active_key_pressed == 0u) desk_app_keys_set(&app->mon_keys_down, app->mon_active_key_code, false);
-    desk_app_clear_active_key(app);
-    if (!desk_app_holds_any(app)) app->mon_release_pending = 0u;
-}
 static void desk_app_finish_done(desk_app *app) {
-    bool was_release = app->mon_release_active != 0u;
+    bool was_release = app->mon_release.active != 0u;
     guest_input_sent sent = {.request_id = app->mon_active_req_id};
     if (app->mon_active_kind == DESK_MON_BUTTON && app->mon_active_button == 0u) app->opening.button_down = 0u;
-    app->mon_active_kind = DESK_MON_NONE; app->mon_release_active = 0u;
+    app->mon_active_kind = DESK_MON_NONE;
     desk_app_note_key_result(app, true);
-    desk_app_clear_released_key(app);
-    if (was_release) app->mon_release_refused = 0u;
+    desk_keys_done(&app->mon_keys_down, &app->mon_release);
+    if (!desk_app_holds_any(app)) app->mon_release_pending = 0u;
     if (!was_release) (void)desk_app_enqueue_host(app, GUEST_INPUT_SENT, &sent, sizeof sent);
 }
 
@@ -108,10 +100,6 @@ static void desk_app_finish_mon_ok(desk_app *app, const evhost_delivery *deliver
     }
 }
 
-static void desk_app_count_refused_release(desk_app *app) {
-    if (app->mon_release_refused < DESK_APP_RELEASE_TRIES) app->mon_release_refused++;
-}
-
 static void desk_app_report_shot_failed(desk_app *app, uint32_t reason) {
     guest_screen_failed screen_fail = {.reason = reason};
     (void)desk_app_enqueue_host(app, GUEST_SCREEN_FAILED, &screen_fail, sizeof screen_fail);
@@ -120,13 +108,13 @@ static void desk_app_report_shot_failed(desk_app *app, uint32_t reason) {
 static void desk_app_finish_mon_fail(desk_app *app, const evhost_delivery *delivery) {
     guestmon_failed failed;
     uint8_t prev = app->mon_active_kind;
-    bool was_release = app->mon_release_active != 0u;
+    bool was_release = app->mon_release.active != 0u;
     if (delivery->head.len != sizeof failed) return;
     memcpy(&failed, delivery->payload, sizeof failed);
-    app->mon_active_kind = DESK_MON_NONE; app->mon_release_active = 0u;
+    app->mon_active_kind = DESK_MON_NONE;
     desk_app_note_key_result(app, false);
-    desk_app_clear_active_key(app);
-    if (was_release) { desk_app_count_refused_release(app); return; }
+    desk_keys_failed(&app->mon_release);
+    if (was_release) return;
     if (prev == DESK_MON_SHOT) { desk_app_report_shot_failed(app, failed.reason); return; }
     if (desk_app_holds_any(app)) app->mon_release_pending = 1u;
     guest_input_failed input_fail = {.request_id = app->mon_active_req_id, .error_code = failed.reason};

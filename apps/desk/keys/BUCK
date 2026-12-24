@@ -2,9 +2,9 @@ load("@gate//rules:c.bzl", "c_library")
 
 c_library(
     name = "keys",
-    srcs = ["desk_keys.c"],
-    headers = ["desk_keys.h"],
-    deps = [],
-    exported_deps = ["//lib/drv/guestmon:guestmon"],
+    srcs = ["desk_keys.c", "desk_press.c"],
+    headers = ["desk_keys.h", "desk_press.h"],
+    deps = ["//systems/desk/guest/catalog:catalog"],
+    exported_deps = ["//lib/drv/guestmon:guestmon", "//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
