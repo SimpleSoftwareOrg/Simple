@@ -29,6 +29,9 @@ static void t_silence_ends_as_no(ctest_t *test) {
     CHECK(test, acts_bench_row(act) == NULL);
     CHECK_EQ_U64(test, acts_bench_why(act), ACTS_WHY_NO_SUCH_ACT);
     CHECK_EQ_U64(test, acts_bench_count(ACTS_BENCH_ACCEPTED), 0);
+    act = ask_for(ACTS_PART_APPLICATION, 2);
+    CHECK(test, acts_bench_agree(act, ANNA, end_us + 1));
+    CHECK(test, acts_bench_count(ACTS_BENCH_ACCEPTED) == 0u && !acts_bench_agreed(act));
 }
 
 static void t_a_yes_at_the_end_comes_too_late(ctest_t *test) {
