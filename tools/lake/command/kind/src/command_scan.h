@@ -7,7 +7,7 @@
 
 #include "tools/lake/command/kind/command_kind.h"
 
-typedef enum { COMMAND_LIST = 0, COMMAND_SUBSTITUTION, COMMAND_DOUBLE, COMMAND_BRACE, COMMAND_PARENS } command_mode;
+typedef enum { COMMAND_LIST = 0, COMMAND_SUBSTITUTION, COMMAND_DOUBLE, COMMAND_BRACE, COMMAND_PARENS, COMMAND_INDEX } command_mode;
 
 typedef enum {
     COMMAND_PROGRAM = 0,

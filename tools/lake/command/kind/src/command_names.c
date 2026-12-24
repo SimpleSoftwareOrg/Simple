@@ -8,8 +8,12 @@ static bool is_digit(char byte) {
     return byte >= '0' && byte <= '9';
 }
 
+static bool is_letter(char byte) {
+    return (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z');
+}
+
 static bool is_allowed(char byte) {
-    if ((byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') || is_digit(byte)) return true;
+    if (is_letter(byte) || is_digit(byte)) return true;
     return byte == '_' || byte == '.' || byte == '+' || byte == '-';
 }
 
@@ -22,6 +26,13 @@ bool command_word_ok(core_str_t word) {
         if (is_digit(word.ptr[index])) digits++;
     }
     return digits <= COMMAND_MOST_DIGITS;
+}
+
+size_t command_identifier_length(core_str_t text) {
+    size_t length = 0;
+    if (text.len > 0 && is_digit(text.ptr[0])) return 0;
+    while (length < text.len && (text.ptr[length] == '_' || is_letter(text.ptr[length]) || is_digit(text.ptr[length]))) length++;
+    return length;
 }
 
 core_str_t command_name_text(const command_name *name) {

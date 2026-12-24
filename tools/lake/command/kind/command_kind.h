@@ -43,6 +43,7 @@ typedef struct command_frame {
     const struct command_rule *rule;
     command_name program;
     size_t word;
+    size_t index_end;
     uint32_t parens;
     uint32_t cases;
     uint8_t mode;

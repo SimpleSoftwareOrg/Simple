@@ -78,9 +78,9 @@ static bool keyword_closes(command_scan *scan, core_str_t word) {
     return true;
 }
 
-static bool is_assignment(core_str_t word) {
+static bool is_assignment(core_str_t word, size_t start) {
     size_t index;
-    for (index = 0; index < word.len; index++) {
+    for (index = start; index < word.len; index++) {
         if (word.ptr[index] == '=') return index > 0;
         if (strchr("/({` \t\n", word.ptr[index]) != NULL) return false;
     }
@@ -112,7 +112,7 @@ static void read_program(command_scan *scan, core_str_t word) {
         if ((take_option(scan, word) & COMMAND_OPTION_STOP) != 0) frame->stage = COMMAND_ARGUMENTS;
         return;
     }
-    if (is_assignment(word)) return;
+    if (is_assignment(word, frame->index_end - frame->word)) return;
     if (frame->operands > 0) {
         frame->operands--;
         return;
@@ -209,6 +209,7 @@ void command_word_start(command_scan *scan) {
     frame->in_word = true;
     frame->phrase = false;
     frame->word = scan->position;
+    frame->index_end = scan->position;
     if (!is_text || scan->collect != 0 || scan->inner_depth != 0) return;
     scan->collect = scan->depth;
     (void)core_buf_init(&scan->inner, scan->inner_text, sizeof scan->inner_text);

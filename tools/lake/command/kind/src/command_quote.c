@@ -135,6 +135,16 @@ static void take_dollar(command_scan *scan) {
     }
 }
 
+static void index_step(command_scan *scan) {
+    command_frame *frame = command_top(scan);
+    char byte = command_byte(scan, 0);
+    scan->position++;
+    if (byte == '[') frame->parens++;
+    if (byte != ']' || --frame->parens > 0) return;
+    scan->depth--;
+    command_top(scan)->index_end = scan->position;
+}
+
 static void bracket_step(command_scan *scan) {
     command_frame *frame = command_top(scan);
     char byte = command_byte(scan, 0);
@@ -181,6 +191,8 @@ void command_quoted_step(command_scan *scan) {
         take_literal(scan, byte);
     } else if (byte == '\'' && quotes_single(scan)) {
         take_single(scan);
+    } else if (command_top(scan)->mode == COMMAND_INDEX) {
+        index_step(scan);
     } else {
         bracket_step(scan);
     }

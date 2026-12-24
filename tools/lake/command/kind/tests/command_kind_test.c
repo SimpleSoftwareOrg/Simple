@@ -74,6 +74,10 @@ static void t_redirections_are_no_programs(ctest_t *test) {
         {"git 2>/dev/null log", "git log"},
         {"wasm-opt <<< \"a; b\"", "wasm-opt"},
         {"make 3<&- >| log | ninja |& meson", "make+ninja"},
+        {"exec {lock}>/a/lock; buck2 build; python3 y.py", "buck2 build+y.py"},
+        {"exec {lock}>/a/lock; flock \"$lock\"; make", "make"},
+        {"exec {lock_2}<> /a/lock {COPROC[1]}>&-; make", "make"},
+        {"{a,b}>log; make", "?+make"},
     };
     check_cases(test, cases, sizeof cases / sizeof cases[0]);
 }
@@ -85,6 +89,14 @@ static void t_assignments_are_passed_over(ctest_t *test) {
         {"A=1", "?"},
         {"list=(a 'b)' \"c\" $(meter)); make", "meter+make"},
         {"list[1]=a make", "make"},
+        {"seen[${x}]=1; buck2 build; python3 y.py", "buck2 build+y.py"},
+        {"seen[\"$x y]\"]=1; seen['a b']+=1; buck2 build; python3 y.py", "buck2 build+y.py"},
+        {"a[${#a[@]}]=x; make", "make"},
+        {"counts[$((i+1))]=1; make", "make"},
+        {"a[b[1] + (2)]=(x y) make", "make"},
+        {"if true; then seen[$(git log)]=1; fi; make", "git log+make"},
+        {"a[x y] b; make", "?+make"},
+        {"a[x y; make", "?"},
         {"x=$(git log)", "git log"},
         {"x=$(git log -1) make", "git log+make"},
     };

@@ -133,12 +133,22 @@ static bool opens_parens(const command_scan *scan) {
     return command_byte(scan, 0) == '(' && strchr("=?*+@!", scan->text.ptr[scan->position - 1]) != NULL;
 }
 
+static bool is_named_descriptor(core_str_t word) {
+    core_str_t name = {word.ptr + 1, word.len - 1};
+    size_t length;
+    if (word.len < 3 || word.ptr[0] != '{' || word.ptr[word.len - 1] != '}') return false;
+    length = command_identifier_length(name);
+    return length > 0 && (length + 2 == word.len || (name.ptr[length] == '[' && word.ptr[word.len - 2] == ']'));
+}
+
 static bool is_descriptor(const command_scan *scan, const command_frame *frame) {
+    const core_str_t word = {scan->text.ptr + frame->word, scan->position - frame->word};
     size_t index;
     char byte = command_byte(scan, 0);
     if (byte != '<' && byte != '>') return false;
-    for (index = frame->word; index < scan->position; index++) {
-        if (scan->text.ptr[index] < '0' || scan->text.ptr[index] > '9') return false;
+    if (is_named_descriptor(word)) return true;
+    for (index = 0; index < word.len; index++) {
+        if (word.ptr[index] < '0' || word.ptr[index] > '9') return false;
     }
     return true;
 }
@@ -175,6 +185,13 @@ static bool skip_between_words(command_scan *scan) {
     return true;
 }
 
+static bool opens_index(command_scan *scan) {
+    const command_frame *frame = command_top(scan);
+    const core_str_t name = {scan->text.ptr + frame->word, scan->position - frame->word};
+    if (command_byte(scan, 0) != '[' || frame->stage != COMMAND_PROGRAM || frame->rule != NULL) return false;
+    return frame->redirect == COMMAND_NO_REDIRECT && name.len > 0 && command_identifier_length(name) == name.len;
+}
+
 void command_list_step(command_scan *scan) {
     const command_frame *frame = command_top(scan);
     if (opens_process(scan)) {
@@ -185,6 +202,10 @@ void command_list_step(command_scan *scan) {
         read_operator(scan);
     } else if (frame->in_word || !skip_between_words(scan)) {
         if (!frame->in_word) command_word_start(scan);
-        command_word_step(scan);
+        if (opens_index(scan)) {
+            command_push(scan, COMMAND_INDEX, 1, 1);
+        } else {
+            command_word_step(scan);
+        }
     }
 }

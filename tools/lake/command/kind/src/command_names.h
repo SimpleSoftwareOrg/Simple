@@ -5,6 +5,7 @@
 
 #include "tools/lake/command/kind/command_kind.h"
 
+size_t command_identifier_length(core_str_t text);
 core_str_t command_name_text(const command_name *name);
 bool command_same_plain(core_str_t raw, core_str_t plain);
 void command_name_unknown(command_name *name);
