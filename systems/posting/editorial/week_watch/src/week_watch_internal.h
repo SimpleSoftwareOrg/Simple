@@ -10,4 +10,6 @@ const week_watch_event *week_watch_current(const week_watch_state *state, const 
 
 bool week_watch_was_removed(const week_watch_state *state, const uint8_t *event_id);
 
+bool week_watch_passed(const week_watch_state *state, int64_t week_start_utc, int64_t now_utc);
+
 #endif

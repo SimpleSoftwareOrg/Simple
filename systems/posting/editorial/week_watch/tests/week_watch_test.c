@@ -106,7 +106,36 @@ static void t_an_event_pushed_out_is_never_removed(ctest_t *test) {
     CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_REMOVED);
 }
 
-CTEST_SUITE("week_watch", {"an_event_pushed_out_is_never_removed", t_an_event_pushed_out_is_never_removed},
+static bool kit_write_post(uint8_t num, int64_t start_utc) {
+    uint8_t post_id[WEEK_WATCH_ID_BYTES] = {num, 1u};
+    uint8_t hash[WEEK_WATCH_HASH_BYTES] = {num};
+    week_watch_written written = {.post_id = post_id, .text_hash = hash, .start_utc = start_utc, .revision = 1u,
+                                  .brand = 1u, .channel = 1u};
+    week_watch_text(&kit_state, &written);
+    return week_watch_find(&kit_state, post_id) != NULL;
+}
+
+static void t_a_thirty_third_current_post_is_said_and_a_passed_week_makes_room(ctest_t *test) {
+    uint8_t post_id[WEEK_WATCH_ID_BYTES];
+    memset(&kit_state, 0, sizeof kit_state);
+    CHECK(test, kit_write_post(0u, KIT_MONDAY - 86400));
+    for (uint8_t num = 1u; num < WEEK_WATCH_POSTS; num++) CHECK(test, kit_write_post(num, KIT_MONDAY));
+    CHECK(test, week_watch_full(&kit_state, KIT_NOW));
+    CHECK(test, !kit_write_post(WEEK_WATCH_POSTS, KIT_MONDAY));
+    CHECK_EQ_U64(test, week_watch_left_out_count(&kit_state, post_id), 1u);
+    CHECK_EQ_U64(test, post_id[0], WEEK_WATCH_POSTS);
+    CHECK(test, week_watch_is_left_out(&kit_state, post_id));
+    CHECK(test, !week_watch_expire(&kit_state, KIT_MONDAY + 5 * 86400, post_id));
+    CHECK(test, week_watch_expire(&kit_state, KIT_MONDAY + 6 * 86400, post_id));
+    CHECK_EQ_U64(test, post_id[0], 0u);
+    CHECK(test, !week_watch_full(&kit_state, KIT_MONDAY + 6 * 86400));
+    CHECK(test, kit_write_post(WEEK_WATCH_POSTS + 1u, KIT_MONDAY));
+}
+
+CTEST_SUITE("week_watch",
+            {"a_thirty_third_current_post_is_said_and_a_passed_week_makes_room",
+             t_a_thirty_third_current_post_is_said_and_a_passed_week_makes_room},
+             {"an_event_pushed_out_is_never_removed", t_an_event_pushed_out_is_never_removed},
              {"a_move_and_a_move_back", t_a_move_and_a_move_back},
             {"out_of_the_week_and_into_it", t_out_of_the_week_and_into_it},
             {"only_public_events_count", t_only_public_events_count},

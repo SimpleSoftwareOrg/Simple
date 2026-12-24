@@ -29,6 +29,7 @@ static const ev_read posting_compose_reads[] = {
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
     {.selector = "editorial.publications", .bytes = sizeof(publications_book)},
     {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
+    {.selector = "editorial.posting_alerts", .bytes = sizeof(posting_alerts_state)},
 };
 
 const ev_module posting_compose_module = {
@@ -47,6 +48,10 @@ const posting_ask_access *posting_compose_read_access(const ev_view *view) {
 
 const posts_state *posting_compose_read_posts(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(posts_state));
+}
+
+const posting_alerts_state *posting_compose_read_alerts(const ev_view *view) {
+    return ev_view_state(view, 6, sizeof(posting_alerts_state));
 }
 
 const rules_state *posting_compose_read_rules(const ev_view *view) {

@@ -74,6 +74,38 @@ static void t_a_move_between_writing_and_approval_is_named(ctest_t *test) {
     CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") != NULL);
 }
 
+/* Whether any page of alerts holds the words. */
+static bool weekly_alert_says(ctest_t *test, const char *needle) {
+    static char args[32];
+    for (uint32_t offset = 0u; offset < 60u; offset += 10u) {
+        (void)snprintf(args, sizeof args, "{\"offset\":%u}", offset);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, args));
+        if (approval_kit_says(needle)) return true;
+    }
+    return false;
+}
+
+static void weekly_more(ctest_t *test, uint32_t number, int64_t start_utc) {
+    static char args[256];
+    (void)snprintf(args, sizeof args, "{\"key\":\"more%u\",\"channel\":1,\"lang\":\"en\",\"brand\":1,\"start_utc\":%lld,"
+                   "\"text\":\"Week %u\"}", number, (long long)start_utc, number);
+    CHECK(test, approval_kit_tool(test, WEEKLY_COMPOSE, args));
+}
+
+static void t_a_thirty_third_post_is_never_silent_and_a_passed_week_makes_room(ctest_t *test) {
+    weekly_compose(test, 0u, 0u);
+    for (uint32_t number = 1u; number < 32u; number++) weekly_more(test, number, WEEKLY_MONDAY + 86400);
+    CHECK(test, approval_kit_says("watched: a change to an event of "));
+    CHECK(test, !weekly_alert_says(test, "events are not watched for"));
+    weekly_more(test, 32u, WEEKLY_MONDAY + 86400);
+    CHECK(test, approval_kit_says("events of these days are not watched for this post: "));
+    CHECK(test, weekly_alert_says(test, "events are not watched for 1 hand-written post(s)"));
+    CHECK_EQ_I64(test, posting_bench_tick(approval_kit_bench(), 7 * 86400), EVSTEP_DONE);
+    approval_kit_event(test, WEEKLY_NEXT_MONTH, WEEKLY_PUBLISHED);
+    weekly_more(test, 33u, WEEKLY_NEXT_MONTH);
+    CHECK(test, approval_kit_says("watched: a change to an event of "));
+}
+
 static void t_a_move_and_back_closes_the_row(ctest_t *test) {
     weekly_compose(test, 0u, 0u);
     weekly_approve(test);
@@ -137,6 +169,8 @@ static void t_a_change_of_another_brand_is_listed_with_its_brand(ctest_t *test) 
 }
 
 CTEST_SUITE("posting_week_watch_system",
+            {"a_thirty_third_post_is_never_silent_and_a_passed_week_makes_room",
+             t_a_thirty_third_post_is_never_silent_and_a_passed_week_makes_room},
             {"a_move_and_back_closes_the_row", t_a_move_and_back_closes_the_row},
             {"a_change_of_another_brand_is_listed_with_its_brand", t_a_change_of_another_brand_is_listed_with_its_brand},
             {"a_move_between_writing_and_approval_is_named", t_a_move_between_writing_and_approval_is_named},

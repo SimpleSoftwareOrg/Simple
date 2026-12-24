@@ -22,6 +22,10 @@ bool week_watch_in_week(const week_watch_state *state, int64_t week_start_utc, i
     return day >= first && day < first + WEEK_WATCH_DAYS;
 }
 
+bool week_watch_passed(const week_watch_state *state, int64_t week_start_utc, int64_t now_utc) {
+    return week_watch_local_day(state, now_utc) >= week_watch_local_day(state, week_start_utc) + WEEK_WATCH_DAYS;
+}
+
 static uint32_t week_watch_slot(const week_watch_state *state, const uint8_t *event_id) {
     for (uint32_t index = 0; index < WEEK_WATCH_EVENTS; index++) {
         if (state->events[index].has_core == 0 && state->events[index].name_len == 0) continue;

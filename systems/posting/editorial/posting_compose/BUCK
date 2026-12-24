@@ -13,6 +13,8 @@ c_library(
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/shared/posting_zone:posting_zone",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/week_watch:week_watch",
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_length:posting_length",
