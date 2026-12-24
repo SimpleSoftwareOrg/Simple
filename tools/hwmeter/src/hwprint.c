@@ -14,7 +14,7 @@ static const char *const hwprint_reasons[] = {
     [HWLEVEL_NO_OWN] = "hwmeter: the own group of this program is not below /sys/fs/cgroup\n",
 };
 
-static int hwprint_end(const hwloop *loop, int code, const char *reason) {
+int hwprint_end(const hwloop *loop, int code, const char *reason) {
     (void)loop->ops->complain(loop->ctx, core_str_from_cstr(reason));
     return code;
 }
@@ -33,21 +33,42 @@ static bool hwprint_machine(hwloop *loop, core_str_t label) {
     return hwline_write(&into, &loop->line);
 }
 
-int hwprint_main(int count, char **arguments, hwloop *loop) {
-    uint64_t seconds = 0;
+int hwprint_start(hwloop *loop, const char *machine, const char *groups) {
     hwlevel_rc found;
-    if (count != HWPRINT_ARGUMENTS || strcmp(arguments[1], "print") != 0) {
-        return hwprint_end(loop, HWPRINT_REFUSED, "usage: hwmeter print MACHINE SECONDS GROUPS\n");
-    }
-    if (!hwprint_machine(loop, core_str_from_cstr(arguments[2]))) {
+    if (!hwprint_machine(loop, core_str_from_cstr(machine))) {
         return hwprint_end(loop, HWPRINT_REFUSED, "hwmeter: MACHINE is a label of 1 to 32 bytes from a-z 0-9 -\n");
+    }
+    found = hwread_levels(&loop->reader, core_str_from_cstr(groups), &loop->set);
+    return found == HWLEVEL_OK ? HWPRINT_DONE : hwprint_end(loop, HWPRINT_REFUSED, hwprint_reasons[found]);
+}
+
+static bool hwprint_header(hwloop *loop) {
+    core_buf_t into;
+    (void)core_buf_init(&into, loop->text, sizeof loop->text);
+    return hwline_write_header(&into) && loop->ops->write(loop->ctx, core_buf_str(&into));
+}
+
+static bool hwprint_line(void *ctx, hwline *line) {
+    hwloop *loop = ctx;
+    core_buf_t into;
+    (void)core_buf_init(&into, loop->text, sizeof loop->text);
+    return hwline_write(&into, line) && loop->ops->write(loop->ctx, core_buf_str(&into));
+}
+
+int hwprint_main(int count, char **arguments, hwloop *loop) {
+    const hwloop_sink sink = {hwprint_line, loop};
+    uint64_t seconds = 0;
+    int code;
+    if (count != HWPRINT_ARGUMENTS || strcmp(arguments[1], "print") != 0) {
+        return hwprint_end(loop, HWPRINT_REFUSED, "usage: hwmeter print MACHINE SECONDS GROUPS, or hwmeter keep MACHINE OUT GROUPS\n");
     }
     if (!core_parse_u64(core_str_from_cstr(arguments[3]), &seconds)) {
         return hwprint_end(loop, HWPRINT_REFUSED, "hwmeter: SECONDS is a number, 0 for no end\n");
     }
-    found = hwread_levels(&loop->reader, core_str_from_cstr(arguments[4]), &loop->set);
-    if (found != HWLEVEL_OK) {
-        return hwprint_end(loop, HWPRINT_REFUSED, hwprint_reasons[found]);
+    code = hwprint_start(loop, arguments[2], arguments[4]);
+    if (code != HWPRINT_DONE) {
+        return code;
     }
-    return hwloop_run(loop, seconds) ? HWPRINT_DONE : hwprint_end(loop, HWPRINT_BROKEN, "hwmeter: a clock or the output failed\n");
+    return hwprint_header(loop) && hwloop_run(loop, seconds, &sink) ? HWPRINT_DONE
+                                                                    : hwprint_end(loop, HWPRINT_BROKEN, "hwmeter: a clock or the output failed\n");
 }

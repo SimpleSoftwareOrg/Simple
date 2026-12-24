@@ -13,6 +13,7 @@ enum { TEST_STARTED_MS = 7300, TEST_LINES = 16, TEST_WORDS = 5, TEST_UTC_MS = 10
 typedef struct test_world {
     int64_t steady_ms;
     int64_t late_ms;
+    int64_t stop_ms;
     uint32_t late_wait;
     uint32_t waits;
     uint32_t writes;
@@ -60,11 +61,17 @@ static bool test_complain(void *ctx, core_str_t text) {
     return true;
 }
 
-static const hwloop_ops test_ops = {test_now, test_wait_until, test_write, test_complain};
+static bool test_stopping(void *ctx) {
+    (void)ctx;
+    return world.steady_ms >= world.stop_ms;
+}
+
+static const hwloop_ops test_ops = {test_now, test_wait_until, test_write, test_complain, test_stopping};
 
 static void hwprint_test_begin(void) {
     memset(&world, 0, sizeof world);
     world.steady_ms = TEST_STARTED_MS;
+    world.stop_ms = INT64_MAX;
     world.writes_allowed = TEST_LINES;
     test_loop.ops = &test_ops;
     test_loop.reader.ops = &hwtree_ops;
@@ -163,10 +170,19 @@ static void hwprint_test_output_fails(ctest_t *test) {
     CHECK_EQ_U64(test, world.complaints, 1);
 }
 
+static void hwprint_test_stopped(ctest_t *test) {
+    hwprint_test_begin();
+    world.stop_ms = 11000;
+    CHECK_EQ_I64(test, hwprint_test_run("box-1", "0", "/work/box"), HWPRINT_DONE);
+    CHECK_EQ_U64(test, world.writes, 3);
+    hwprint_test_line(test, 2, 1000, 10000);
+}
+
 CTEST_SUITE(
     "hwprint",
     {"each_second", hwprint_test_each_second},
     {"late_wake", hwprint_test_late_wake},
     {"inside", hwprint_test_inside},
     {"bad_arguments", hwprint_test_bad_arguments},
-    {"output_fails", hwprint_test_output_fails})
+    {"output_fails", hwprint_test_output_fails},
+    {"stopped", hwprint_test_stopped})

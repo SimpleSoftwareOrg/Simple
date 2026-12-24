@@ -66,10 +66,14 @@ c_library(
         "src/hwsys_run.c",
     ],
     headers = ["hwsys.h"],
-    deps = ["//lib/io/posix_clock:posix_clock"],
+    deps = [
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
+    ],
     exported_deps = [
         ":hwprint",
         ":hwread",
+        "//lib/base/ports:ports",
     ],
     visibility = ["PUBLIC"],
 )
@@ -99,6 +103,7 @@ c_test(
     deps = [
         ":hwsys",
         "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
     ],
 )
 
@@ -143,8 +148,10 @@ c_binary(
     srcs = ["src/hwmeter_main.c"],
     deps = [
         ":hwprint",
+        ":hwstore",
         ":hwsys",
         "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
     ],
 )
 
@@ -224,4 +231,79 @@ c_fuzz(
     name = "judge_fuzz",
     srcs = ["tests/judge_fuzz.c"],
     deps = [":hwjudge"],
+)
+
+c_library(
+    name = "hwkeep",
+    srcs = [
+        "src/hwkeep.c",
+        "src/hwname.c",
+    ],
+    headers = [
+        "hwkeep.h",
+        "hwname.h",
+    ],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":hwfold",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/hwline:hwline",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hwstore",
+    srcs = ["src/hwstore.c"],
+    headers = ["hwstore.h"],
+    exported_deps = [
+        ":hwkeep",
+        ":hwprint",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hwfolder",
+    srcs = ["tests/hwfolder.c"],
+    headers = ["tests/hwfolder.h"],
+    exported_deps = [
+        ":hwkeep",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_test(
+    name = "hwname_test",
+    srcs = ["tests/hwname_test.c"],
+    deps = [":hwkeep"],
+)
+
+c_test(
+    name = "hwkeep_test",
+    srcs = ["tests/hwkeep_test.c"],
+    deps = [":hwfolder"],
+)
+
+c_test(
+    name = "hwage_test",
+    srcs = ["tests/hwage_test.c"],
+    deps = [":hwfolder"],
+)
+
+c_test(
+    name = "hwstore_test",
+    srcs = ["tests/hwstore_test.c"],
+    deps = [
+        ":hwfolder",
+        ":hwstore",
+        ":hwtree",
+    ],
+)
+
+c_fuzz(
+    name = "hwkeep_fuzz",
+    srcs = ["tests/hwkeep_fuzz.c"],
+    deps = [":hwfolder"],
 )

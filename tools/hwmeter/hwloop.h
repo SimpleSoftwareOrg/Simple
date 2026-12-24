@@ -18,7 +18,13 @@ typedef struct hwloop_ops {
     bool (*wait_until)(void *ctx, int64_t steady_ms);
     bool (*write)(void *ctx, core_str_t text);
     bool (*complain)(void *ctx, core_str_t text);
+    bool (*stopping)(void *ctx);
 } hwloop_ops;
+
+typedef struct hwloop_sink {
+    bool (*take)(void *ctx, hwline *line);
+    void *ctx;
+} hwloop_sink;
 
 typedef struct hwloop_look {
     hwloop_now now;
@@ -35,6 +41,6 @@ typedef struct hwloop {
     char text[HWLINE_LONGEST];
 } hwloop;
 
-bool hwloop_run(hwloop *loop, uint64_t seconds);
+bool hwloop_run(hwloop *loop, uint64_t seconds, const hwloop_sink *sink);
 
 #endif

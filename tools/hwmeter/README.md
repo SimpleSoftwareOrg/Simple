@@ -3,10 +3,11 @@
 Honest numbers of a machine: what it has, split into ours, others and free. The line it writes is `lib/fmt/hwline`.
 
     hwmeter print MACHINE SECONDS GROUPS
+    hwmeter keep MACHINE OUT GROUPS
 
-writes the header and then one line a second to stdout. `MACHINE` is a label for the lines, `SECONDS` 0 means without end, `GROUPS` is one to
+`print` writes the header and then one line a second to stdout; `keep` writes files into the folder `OUT`, see below. `MACHINE` is a label for the lines, `SECONDS` 0 means without end, `GROUPS` is one to
 four cgroup paths with commas between them, such as `/work/box,/work/other`; in a container it is `/`. Root is not needed; cgroup v2 is. Exit
-code 0: done; 1: a clock or the output failed; 2: refused, with one line on stderr.
+code 0: done, or stopped by SIGTERM or SIGINT; 1: a clock or the output failed; 2: refused, with one line on stderr.
 
 | Header | Job |
 |---|---|
@@ -17,6 +18,9 @@ code 0: done; 1: a clock or the output failed; 2: refused, with one line on stde
 | `hwturn.h` | two snapshots become one line |
 | `hwloop.h` | waits for the next whole second of the steady clock and writes the line |
 | `hwprint.h` | the command `print` |
+| `hwname.h` | the names of the files, and the time in them |
+| `hwkeep.h` | lines to files, new files and removal of old ones |
+| `hwstore.h` | the command `keep` |
 | `hwsys.h` | the real files, clocks and output |
 | `hwburn.h` | does a known amount of work and measures it itself |
 | `hwjudge.h` | the line about that work, and its comparison with the report |
@@ -38,6 +42,55 @@ code 0: done; 1: a clock or the output failed; 2: refused, with one line on stde
 
 - `bent` counts the dimensions of a line whose parts had to be cut to fit. That is normal on a busy machine while `others` is near 0: the
   numbers are read a few milliseconds apart. A group that is a level and a given group too, such as `/` in a container, is read once.
+
+## The files
+
+`keep` runs until it is stopped. `OUT` must exist; nothing is written outside it.
+
+| | Seconds | Minutes |
+|---|---|---|
+| Name | `hw1s-<yyyymmdd>T<hhmmssmmm>.csv` | `hw1m-<yyyymmdd>T<hhmmssmmm>.csv` |
+| Contents | one line a second | `mean`, `min` and `max` of each minute |
+| New file | at the start and at each UTC hour | at the start and at each UTC day |
+| Kept | 7 days after its hour | 366 days after its day |
+
+- The time in the name is `at_ms` of the first line. A line belongs to the minute, hour and day in which it ends.
+- Lines go out once a minute, seconds and minute together, when the first line of the next minute is there. A crash loses the lines of the
+  running minute; a clean stop writes them. While the disk is slow no line is taken, so the next one has a long `span_ms`.
+- A file of an earlier start is never opened for writing again, and neither is a file after a failed write: the next minute begins a new
+  one. When its name is taken already, that minute is lost instead.
+- Each new file removes at most 2 old ones of its kind. Only names of exactly this form count, and the age is read from the name.
+- Below 2 GiB of free space no lines of seconds are written, lines of minutes go on.
+- `lost` counts the lines of both kinds that were not written since the line before it in the same file. So each kind of file tells of all
+  holes on its own; do not add them up. Lines lost in a crash are in no `lost`; the times show that hole.
+
+DuckDB reads a folder with a fixed list of columns. Without the list a column that is empty everywhere would come back as text; `whole` and
+`ignore_errors` drop a line that a crash has cut.
+
+```sql
+select * from read_csv('hw1s-*.csv', header = true, delim = ',', auto_detect = false, ignore_errors = true,
+    columns = {
+        'at_ms': 'BIGINT', 'span_ms': 'BIGINT', 'fold': 'VARCHAR', 'seen': 'BIGINT', 'machine': 'VARCHAR', 'cpu_size': 'BIGINT',
+        'cpu_ours': 'BIGINT', 'cpu_others': 'BIGINT', 'cpu_free': 'BIGINT', 'cpu_ours_limit': 'BIGINT', 'cpu_ours_held': 'BIGINT',
+        'mem_size': 'BIGINT', 'mem_ours': 'BIGINT', 'mem_others': 'BIGINT', 'mem_free': 'BIGINT', 'mem_ours_limit': 'BIGINT',
+        'mem_cache': 'BIGINT', 'mem_tmpfs': 'BIGINT', 'mem_tmpfs_ours': 'BIGINT', 'swap_size': 'BIGINT', 'swap_ours': 'BIGINT',
+        'swap_others': 'BIGINT', 'swap_free': 'BIGINT', 'cpu_wait': 'BIGINT', 'cpu_wait_ours': 'BIGINT', 'mem_wait': 'BIGINT',
+        'mem_wait_ours': 'BIGINT', 'io_wait': 'BIGINT', 'io_wait_ours': 'BIGINT', 'read_ops': 'BIGINT', 'read_ops_ours': 'BIGINT',
+        'write_ops': 'BIGINT', 'write_ops_ours': 'BIGINT', 'read_kib': 'BIGINT', 'read_kib_ours': 'BIGINT', 'write_kib': 'BIGINT',
+        'write_kib_ours': 'BIGINT', 'net_size_kib': 'BIGINT', 'net_in_kib': 'BIGINT', 'net_out_kib': 'BIGINT', 'cpu_heat': 'BIGINT',
+        'self_cpu_us': 'BIGINT', 'lost': 'BIGINT', 'bent': 'BIGINT', 'disk0_size_kib': 'BIGINT', 'disk0_free_kib': 'BIGINT',
+        'disk0_busy': 'BIGINT', 'disk0_write_wait_us': 'BIGINT', 'disk0_read_kib': 'BIGINT', 'disk0_write_kib': 'BIGINT',
+        'disk0_heat': 'BIGINT', 'disk1_size_kib': 'BIGINT', 'disk1_free_kib': 'BIGINT', 'disk1_busy': 'BIGINT',
+        'disk1_write_wait_us': 'BIGINT', 'disk1_read_kib': 'BIGINT', 'disk1_write_kib': 'BIGINT', 'disk1_heat': 'BIGINT',
+        'whole': 'BIGINT'
+    }) where whole = 1
+```
+
+`tests/test_duckdb.py` compares this list with the header and runs the query on invented files, by hand, with the DuckDB of `tools/lake/parquet`
+(nothing is downloaded; without the variables it skips):
+
+    HWMETER=<hwmeter> HWMETER_UV=<uv> UV_CACHE_DIR=<cache> HWMETER_TEST_TMP=<folder> \
+      python3 -I -B -m unittest discover -s tools/hwmeter/tests
 
 ## Is the report right?
 
