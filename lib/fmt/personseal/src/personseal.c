@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/fmt/personseal/src/personseal_parts.h"
 #include "mbedtls/chachapoly.h"
 
 enum {
@@ -27,6 +28,15 @@ static const size_t personseal_mosts[PERSONSEAL_TEXT_SORTS + 1] = {
     [PERSONSEAL_AGENT_TALK] = PERSONSEAL_AGENT_TALK_MOST,
     [PERSONSEAL_MESSAGE] = PERSONSEAL_MESSAGE_MOST,
     [PERSONSEAL_MESSAGE_ANSWER] = PERSONSEAL_MESSAGE_ANSWER_MOST,
+    [PERSONSEAL_FIRST_LINE] = PERSONSEAL_FIRST_LINE_MOST,
+    [PERSONSEAL_QUESTION] = PERSONSEAL_QUESTION_MOST,
+    [PERSONSEAL_REQUEST_WORDS] = PERSONSEAL_REQUEST_WORDS_MOST,
+    [PERSONSEAL_STANDING_YES] = PERSONSEAL_STANDING_YES_MOST,
+    [PERSONSEAL_PROOF] = PERSONSEAL_PROOF_MOST,
+    [PERSONSEAL_REMARK] = PERSONSEAL_REMARK_MOST,
+    [PERSONSEAL_REASON] = PERSONSEAL_REASON_MOST,
+    [PERSONSEAL_PURSE_NAME] = PERSONSEAL_PURSE_NAME_MOST,
+    [PERSONSEAL_FILE_PIECE] = PERSONSEAL_FILE_PIECE_MOST,
 };
 
 size_t personseal_most(uint8_t text_sort) {
@@ -50,7 +60,7 @@ static void bound_fill(uint8_t bound[BOUND_BYTES], const personseal_label *label
     }
 }
 
-static bool apart(core_str_t input, const personseal_room *room) {
+bool personseal_apart(core_str_t input, const personseal_room *room) {
     const void *text = input.ptr;
     const uint8_t *first = text;
     const uint8_t *second = room->bytes;
@@ -60,7 +70,7 @@ static bool apart(core_str_t input, const personseal_room *room) {
 static personseal_rc arguments(const personseal_label *label, core_str_t input, personseal_room *room) {
     if (room == NULL) return PERSONSEAL_E_ARG;
     room->length = 0;
-    if (room->bytes == NULL || input.ptr == NULL || !label_ok(label) || !apart(input, room)) return PERSONSEAL_E_ARG;
+    if (room->bytes == NULL || input.ptr == NULL || !label_ok(label) || !personseal_apart(input, room)) return PERSONSEAL_E_ARG;
     return PERSONSEAL_OK;
 }
 

@@ -8,7 +8,8 @@ enum { BYTE_BITS = 8, GUARD_BYTES = 8, GUARD = 0xC3, NUMBER_BITS = 32 };
 static const char ada[] = "ada@club.example";
 static char long_text[PERSONSEAL_TEXT_MOST + 1];
 
-static const size_t mosts[PERSONSEAL_TEXT_SORTS] = {254, 128, 40, 64, 96, 480, 2000, 4096, 4096, 16384};
+static const size_t mosts[PERSONSEAL_TEXT_SORTS] = {254, 128,  40,   64,    96,  480,   2000, 4096, 4096, 16384,
+                                                    96,  4096, 16384, 500, 16384, 2000, 2048, 64,   16384};
 
 static core_str_t text_of(size_t length) {
     memset(long_text, 'w', sizeof long_text);
@@ -188,9 +189,9 @@ static void t_one_place_for_both(ctest_t *test) {
     CHECK_EQ_I64(test, personseal_open(key.bytes, &label, personseal_kit_view(room.bytes, room.length), &room), PERSONSEAL_E_ARG);
 }
 
-CTEST_SUITE("personseal_text", {"the_longest_text_of_each_sort_and_one_byte_more", t_the_longest},
+CTEST_SUITE("personseal_text", {"the_longest_text_of_each_sort_is_sealed_and_one_more_is_refused", t_the_longest},
             {"a_text_longer_than_its_sort_is_damaged", t_longer_than_its_sort},
-            {"a_text_opens_only_as_its_own_sort", t_each_sort_as_itself},
+            {"a_text_of_one_sort_does_not_open_as_another", t_each_sort_as_itself},
             {"another_person_sort_of_key_or_version_is_refused", t_another_label},
             {"another_key_is_refused", t_another_key}, {"every_bit_of_a_sealed_text_counts", t_every_bit},
             {"a_text_that_is_cut_is_refused", t_cut}, {"an_empty_text_is_not_sealed", t_empty},

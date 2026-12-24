@@ -85,16 +85,38 @@ static void t_digests(ctest_t *test) {
     CHECK_EQ_MEM(test, digest, sizeof digest, digest_longest, sizeof digest_longest);
 }
 
-static void t_numbers(ctest_t *test) {
-    static const uint8_t numbers[] = {PERSONSEAL_ADDRESS,      PERSONSEAL_NAME,         PERSONSEAL_PASSKEY_NAME,
-                                      PERSONSEAL_KEYRING_NAME, PERSONSEAL_NOTICE_TITLE, PERSONSEAL_NOTICE_WORDS,
-                                      PERSONSEAL_ANSWER_NOTE,  PERSONSEAL_AGENT_TALK,   PERSONSEAL_MESSAGE,
-                                      PERSONSEAL_MESSAGE_ANSWER};
-    CHECK_EQ_U64(test, sizeof numbers, PERSONSEAL_TEXT_SORTS);
-    for (size_t place = 0; place < sizeof numbers; place++) CHECK_EQ_U64(test, numbers[place], place + 1u);
+typedef struct pinned_sort {
+    uint8_t number;
+    size_t most;
+} pinned_sort;
+
+static void check_sorts(ctest_t *test, const pinned_sort *sorts, size_t count, uint8_t first) {
+    for (size_t place = 0; place < count; place++) {
+        CHECK_EQ_U64(test, sorts[place].number, first + place);
+        CHECK_EQ_U64(test, personseal_most(sorts[place].number), sorts[place].most);
+    }
+}
+
+static void t_old_sorts(ctest_t *test) {
+    static const pinned_sort sorts[] = {
+        {PERSONSEAL_ADDRESS, 254},       {PERSONSEAL_NAME, 128},         {PERSONSEAL_PASSKEY_NAME, 40},
+        {PERSONSEAL_KEYRING_NAME, 64},   {PERSONSEAL_NOTICE_TITLE, 96},  {PERSONSEAL_NOTICE_WORDS, 480},
+        {PERSONSEAL_ANSWER_NOTE, 2000},  {PERSONSEAL_AGENT_TALK, 4096},  {PERSONSEAL_MESSAGE, 4096},
+        {PERSONSEAL_MESSAGE_ANSWER, 16384}};
+    CHECK_EQ_U64(test, sizeof sorts / sizeof sorts[0], 10);
+    check_sorts(test, sorts, sizeof sorts / sizeof sorts[0], 1);
     CHECK(test, PERSONSEAL_OF_PERSON == 1 && PERSONSEAL_OF_INVITATION == 2 && PERSONSEAL_OF_WAITING == 3);
+}
+
+static void t_new_sorts(ctest_t *test) {
+    static const pinned_sort sorts[] = {
+        {PERSONSEAL_FIRST_LINE, 96},      {PERSONSEAL_QUESTION, 4096}, {PERSONSEAL_REQUEST_WORDS, 16384},
+        {PERSONSEAL_STANDING_YES, 500},   {PERSONSEAL_PROOF, 16384},   {PERSONSEAL_REMARK, 2000},
+        {PERSONSEAL_REASON, 2048},        {PERSONSEAL_PURSE_NAME, 64}, {PERSONSEAL_FILE_PIECE, 16384}};
+    CHECK_EQ_U64(test, 10u + sizeof sorts / sizeof sorts[0], PERSONSEAL_TEXT_SORTS);
+    check_sorts(test, sorts, sizeof sorts / sizeof sorts[0], 11);
 }
 
 CTEST_SUITE("personseal_pinned", {"the_sealed_address_is_pinned", t_address}, {"the_sealed_name_is_pinned", t_name},
             {"the_sealed_name_of_a_machine_is_pinned", t_machine}, {"the_digests_of_addresses_are_pinned", t_digests},
-            {"the_numbers_of_the_sorts_are_pinned", t_numbers})
+            {"the_numbers_of_the_old_sorts_are_the_same", t_old_sorts}, {"the_numbers_of_the_new_sorts_are_pinned", t_new_sorts})

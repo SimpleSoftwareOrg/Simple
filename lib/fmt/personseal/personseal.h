@@ -13,7 +13,8 @@ enum {
     PERSONSEAL_SUM_BYTES = 16,
     PERSONSEAL_ADDED_BYTES = PERSONSEAL_NONCE_BYTES + PERSONSEAL_SUM_BYTES,
     PERSONSEAL_SPARE_BYTES = 40,
-    PERSONSEAL_DIGEST_BYTES = 32
+    PERSONSEAL_DIGEST_BYTES = 32,
+    PERSONSEAL_PIECE_BYTES = 16384
 };
 
 enum { PERSONSEAL_OF_PERSON = 1, PERSONSEAL_OF_INVITATION = 2, PERSONSEAL_OF_WAITING = 3 };
@@ -29,7 +30,16 @@ enum {
     PERSONSEAL_AGENT_TALK = 8,
     PERSONSEAL_MESSAGE = 9,
     PERSONSEAL_MESSAGE_ANSWER = 10,
-    PERSONSEAL_TEXT_SORTS = 10
+    PERSONSEAL_FIRST_LINE = 11,
+    PERSONSEAL_QUESTION = 12,
+    PERSONSEAL_REQUEST_WORDS = 13,
+    PERSONSEAL_STANDING_YES = 14,
+    PERSONSEAL_PROOF = 15,
+    PERSONSEAL_REMARK = 16,
+    PERSONSEAL_REASON = 17,
+    PERSONSEAL_PURSE_NAME = 18,
+    PERSONSEAL_FILE_PIECE = 19,
+    PERSONSEAL_TEXT_SORTS = 19
 };
 
 enum {
@@ -43,6 +53,15 @@ enum {
     PERSONSEAL_AGENT_TALK_MOST = 4096,
     PERSONSEAL_MESSAGE_MOST = 4096,
     PERSONSEAL_MESSAGE_ANSWER_MOST = 16384,
+    PERSONSEAL_FIRST_LINE_MOST = 96,
+    PERSONSEAL_QUESTION_MOST = 4096,
+    PERSONSEAL_REQUEST_WORDS_MOST = PERSONSEAL_PIECE_BYTES,
+    PERSONSEAL_STANDING_YES_MOST = 500,
+    PERSONSEAL_PROOF_MOST = PERSONSEAL_PIECE_BYTES,
+    PERSONSEAL_REMARK_MOST = 2000,
+    PERSONSEAL_REASON_MOST = 2048,
+    PERSONSEAL_PURSE_NAME_MOST = 64,
+    PERSONSEAL_FILE_PIECE_MOST = PERSONSEAL_PIECE_BYTES,
     PERSONSEAL_TEXT_MOST = 16384
 };
 
@@ -73,12 +92,28 @@ typedef struct personseal_room {
     size_t length;
 } personseal_room;
 
+typedef struct personseal_pieces {
+    core_str_t piece;
+    personseal_room part;
+    core_str_t rest;
+    personseal_room *whole;
+    size_t joined;
+    bool sealing;
+} personseal_pieces;
+
 size_t personseal_most(uint8_t text_sort);
 
 personseal_rc personseal_seal(personseal_key key, const personseal_label *label, core_str_t text, personseal_room *sealed);
 
 personseal_rc personseal_open(const uint8_t key[PERSONSEAL_KEY_BYTES], const personseal_label *label, core_str_t sealed,
                               personseal_room *text);
+
+size_t personseal_sealed_bytes(size_t text_bytes);
+size_t personseal_opened_bytes(size_t sealed_bytes);
+
+personseal_rc personseal_pieces_seal(personseal_pieces *pieces, core_str_t text, personseal_room *sealed);
+personseal_rc personseal_pieces_open(personseal_pieces *pieces, core_str_t sealed, personseal_room *text);
+bool personseal_pieces_next(personseal_pieces *pieces);
 
 bool personseal_digest(const uint8_t key[PERSONSEAL_KEY_BYTES], core_str_t address, uint8_t digest[PERSONSEAL_DIGEST_BYTES]);
 
