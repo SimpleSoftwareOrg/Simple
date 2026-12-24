@@ -1,0 +1,24 @@
+# lib/view/layouthistory
+
+The present layout of a screen, up to 15 earlier ones, and the way back to the standard. Pure; the caller owns the history (8,712 bytes)
+and the room for one change (1,320 bytes), because a function may use 512 bytes of stack only.
+
+| Part | Content |
+|---|---|
+| `layouthistory_begin` | a history whose present text is the standard, at revision 1; a standard that is no layout is refused |
+| `layouthistory_text` | the present text |
+| `layouthistory_change` | applies one line to the present text, or gives the reason of the refusal |
+
+## Rules
+
+- A line is a change of `lib/view/layout`, or `undo`, or `standard`.
+- `base` is the revision the person saw. Any other than the present one is refused as `LAYOUT_OLD`, so of two windows the slower one loses.
+- Every accepted line counts the revision up by one, `undo` too. A refused one changes nothing.
+- `undo` goes one step back. The 16th in a row is refused as `LAYOUT_NO_STEP`. There is no redo.
+- `standard` is a step like any other and can be undone. So can an accepted change that leaves the text as it was.
+- With 15 steps kept, the oldest one goes.
+- Unused bytes are zero, so the history can be part of a folded state.
+
+## Tests
+
+`layouthistory_test`: undo after every kind of change, the standard, old and future revisions, the 16th step back, refusals.

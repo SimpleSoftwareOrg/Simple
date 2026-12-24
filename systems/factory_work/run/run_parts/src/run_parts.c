@@ -68,6 +68,7 @@ static const run_screen_prop issue_row_props[] = {
 static const run_screen_prop issue_text_props[] = {
     {"text", "{\"@call\":\"formatString\",\"args\":{\"value\":\"#${id} ${t}\"}}"},
     {"weight", "1"},
+    {"juiVerbatim", "true"},
 };
 static const run_screen_prop issue_start_props[] = {
     {"child", "\"issue_start_label\""},
@@ -100,6 +101,7 @@ static const run_screen_prop earlier_row_props[] = {
 static const run_screen_prop earlier_text_props[] = {
     {"text", "{\"@path\":\"t\"}"},
     {"weight", "1"},
+    {"juiVerbatim", "true"},
 };
 static const run_screen_prop earlier_publishes_props[] = {
     {"children", "{\"path\":\"publish\",\"componentId\":\"earlier_publish\"}"},
@@ -182,6 +184,10 @@ static const run_screen_prop run_phase_props[] = {
 };
 static const run_screen_prop run_facts_props[] = {
     {"text", "{\"@path\":\"/facts\"}"},
+    {"juiVerbatim", "true"},
+};
+static const run_screen_prop run_spent_props[] = {
+    {"text", "{\"@path\":\"/spent\"}"},
 };
 static const run_screen_prop run_result_props[] = {
     {"text", "{\"@path\":\"/result\"}"},
@@ -277,6 +283,7 @@ static const run_screen_prop patch_title_props[] = {
 };
 static const run_screen_prop patch_name_props[] = {
     {"text", "{\"@path\":\"/patch/name\"}"},
+    {"juiVerbatim", "true"},
 };
 static const run_screen_prop patch_facts_props[] = {
     {"text", "{\"@path\":\"/patch/facts\"}"},
@@ -423,6 +430,7 @@ static const run_screen_part run_screen_parts[] = {
     {"run_status", "Timeline", run_status_props, sizeof run_status_props / sizeof run_status_props[0], RUN_SCREEN_FIXED},
     {"run_phase", "TimelineItem", run_phase_props, sizeof run_phase_props / sizeof run_phase_props[0], RUN_SCREEN_LIVE_TONE},
     {"run_facts", "Text", run_facts_props, sizeof run_facts_props / sizeof run_facts_props[0], RUN_SCREEN_FIXED},
+    {"run_spent", "Text", run_spent_props, sizeof run_spent_props / sizeof run_spent_props[0], RUN_SCREEN_FIXED},
     {"run_result", "Text", run_result_props, sizeof run_result_props / sizeof run_result_props[0], RUN_SCREEN_FIXED},
     {"run_pull", "Text", run_pull_props, sizeof run_pull_props / sizeof run_pull_props[0], RUN_SCREEN_FIXED},
     {"run_why", "Text", run_why_props, sizeof run_why_props / sizeof run_why_props[0], RUN_SCREEN_FIXED},

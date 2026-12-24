@@ -8,5 +8,11 @@ Puts stars over what looks like a key or a path of the machine, before a line an
 - `hide_put_line(text, line)`: the line with stars, control bytes as spaces.
 
 Hidden are: a word of 16 bytes or more with the head of a known kind of key; a word of 32 bytes or more that mixes upper case, lower case
-and digits; the value after `KEY=`, `TOKEN=`, `SECRET=` or `PASSWORD=`; an absolute path outside the container's usual roots. Stars are as
+and digits; the value after `KEY=`, `TOKEN=`, `SECRET=` or `PASSWORD=`, also in quotes or after up to four spaces; the quoted value of
+a quoted name that ends in `token`, `secret` or `password`, in any case, as in `"token": "..."`, and of one that ends in `key` when
+the value is 16 bytes or more (shorter ones are key names and the like); an absolute path outside the
+container's usual roots, also after a curly quote. After two slashes, which also begin a build target, and after two stars, which also
+stand in a file pattern, a path is hidden only when it begins with a folder of a machine (`home`, `root`, `data`, `srv`, `var`, `mnt`,
+`media`, `run`, `Users`). A value in quotes is hidden up to the closing quote, also when the quotes stand behind a backslash. A path
+after two slashes needs a further slash after that folder. Stars are as
 many as the bytes. It knows forms, not the key itself: a short key of an unknown form is not found.

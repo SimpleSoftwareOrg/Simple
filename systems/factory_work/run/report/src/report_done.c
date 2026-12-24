@@ -29,8 +29,19 @@ static unsigned char literal(unsigned char letter) {
     return report_plain(letter);
 }
 
-static bool links_at(core_str_t text, size_t place) {
-    return text.len - place >= 3u && memcmp(text.ptr + place, "://", 3u) == 0;
+static uint32_t address_at(const char *into, uint32_t used) {
+    for (uint32_t place = 0; place + 3u <= used; place++) {
+        if (memcmp(into + place, "://", 3u) == 0) return place;
+    }
+    return used;
+}
+
+static uint32_t unlinked(char *into, uint32_t used) {
+    for (uint32_t place = address_at(into, used); place < used; place = address_at(into, used)) {
+        memmove(into + place, into + place + 1u, used - place - 1u);
+        used--;
+    }
+    return used;
 }
 
 static uint32_t cut_short(char *into, uint32_t cap) {
@@ -39,16 +50,21 @@ static uint32_t cut_short(char *into, uint32_t cap) {
     return cap;
 }
 
-uint32_t report_words(char *into, uint32_t cap, core_str_t text) {
+static uint32_t copy_literal(char *into, uint32_t cap, core_str_t text) {
     uint32_t used = 0;
-    if (page_rows_telling(text)) text = core_str_from_cstr(done_withheld);
     for (size_t place = 0; place < text.len; place++) {
-        if (links_at(text, place)) continue;
         if (used == cap) return cut_short(into, cap);
         into[used] = (char)literal((unsigned char)text.ptr[place]);
         used++;
     }
     return used;
+}
+
+uint32_t report_words(char *into, uint32_t cap, core_str_t text) {
+    uint32_t used = unlinked(into, copy_literal(into, cap, text));
+    core_str_t written = {into, used};
+    if (!page_rows_telling(text) && !page_rows_telling(written)) return used;
+    return copy_literal(into, cap, core_str_from_cstr(done_withheld));
 }
 
 static const char *answer_word(uint32_t answer) {
