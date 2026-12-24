@@ -6,6 +6,7 @@ import json
 import os
 import tempfile
 import unittest
+import unittest.mock
 
 from fixturetree import FIXTURES, Tree, evlock, names, run_main
 import evlimits
@@ -347,6 +348,13 @@ class Measures(unittest.TestCase):
         self.assertEqual(functions["sample_brace"], evlimits.Function("sample_brace", 6, 1, 6, 3, 1, 3))
         self.assertEqual(functions["sample_after"], evlimits.Function("sample_after", 13, 0, 3, 1, 0, 1))
 
+    def test_a_prefixed_literal_is_one_token_and_a_digraph_is_its_mark(self):
+        lexed = evlimits.Lexer("u8\"a b\" L'\\'' u8c U\"\" <% a<:1.5e+3:> <<= - -> %>", "x.c").run()
+        self.assertEqual([(token.kind, token.text) for token in lexed.tokens],
+                         [("string", 'u8"a b"'), ("char", "L'\\''"), ("name", "u8c"), ("string", 'U""'), ("punct", "{"),
+                          ("name", "a"), ("punct", "["), ("number", "1.5e+3"), ("punct", "]"), ("punct", "<<="),
+                          ("punct", "-"), ("punct", "->"), ("punct", "}")])
+
     def test_an_else_if_chain_stays_flat(self):
         self.assertEqual(measured("else_if_chain.c")["sample_bucket"],
                          evlimits.Function("sample_bucket", 1, 1, 11, 7, 1, 4))
@@ -374,6 +382,54 @@ class Measures(unittest.TestCase):
     def test_a_variadic_function_counts_its_dots_as_a_parameter(self):
         lexed = evlimits.Lexer("int sample_print(const char *format, ...) {\n    return 0;\n}\n", "x.c").run()
         self.assertEqual(evlimits.Parser(lexed.tokens, "x.c", {}).unit().functions[0].params, 2)
+
+
+class ManyFiles(unittest.TestCase):
+    """More files than the worker processes take at once: the result is that of one file checked after the other."""
+
+    FILES = evlimits.WORKERS * evlimits.FILES_AT_ONCE + 9
+
+    def source(self, index):
+        return f"lib/mod/sample/src/many_{index:03}.c"
+
+    def many(self, **others):
+        """FILES sources; every seventh has a comment, so findings come from every worker."""
+        named = {int(key[1:]): name for key, name in others.items()}
+        return [place(self.source(index), named.get(index, "clean_source.c" if index % 7 else "comment_line.c"))
+                for index in range(self.FILES)]
+
+    def test_the_findings_come_in_the_order_of_the_files(self):
+        with limits_tree(self.many(f3="parameters_5.c", f100="body_21_lines.c")) as built:
+            findings, summary = check(built)
+            context = evlimits.Context(built.root, evlimits.ctest_macros(built.root), evlimits.Allows([]))
+            one_by_one = [finding for path in evlimits.tree_files(built.root) if path.startswith("lib/mod/")
+                          for finding in context.check(path).findings]
+        self.assertEqual(findings, one_by_one)
+        self.assertEqual(len({finding.where for finding in findings}), 2 + len(range(0, self.FILES, 7)))
+        self.assertIn(f"evlimits: {self.FILES + 5} files under checked paths (1 in tests/)", summary)
+
+    def test_the_first_file_that_cannot_be_parsed_is_named(self):
+        broken = self.many(f40="unbalanced_brace.c", f39="stray_character.c", f130="splice_outside_directive.c")
+        with limits_tree(broken) as built:
+            code, output = run_main(evlimits.main, ["--root", built.root, "base"])
+        self.assertEqual(code, evlock.EXIT_ERROR, output)
+        self.assertEqual(output.count("cannot parse"), 1, output)
+        self.assertIn(f"evlimits: error: {self.source(39)}:2: cannot parse", output)
+
+    def test_an_allow_entry_used_in_one_worker_is_in_use(self):
+        entries = [allow(file=self.source(120), function="sample_mix", measure="parameter-count", allowed=5)]
+        with limits_tree(self.many(f120="parameters_5.c") + entries) as built:
+            findings, summary = check(built)
+        self.assertEqual(names(findings), {"comment"})
+        self.assertIn("1 of 1 allow entries in use", summary)
+
+    def test_a_worker_that_dies_is_an_error(self):
+        def die(context, path):
+            os._exit(0)
+        with limits_tree() as built, unittest.mock.patch.object(evlimits.Context, "check", die):
+            code, output = run_main(evlimits.main, ["--root", built.root, "base"])
+        self.assertEqual(code, evlock.EXIT_ERROR, output)
+        self.assertIn("evlimits: error: a worker process ended", output)
 
 
 class FailsClosed(unittest.TestCase):
