@@ -59,6 +59,7 @@ static bool store(measurefile *file) {
     ports_kfs_t folder = file->settings.folder;
     if (rawfile_commit(&file->raw, file->group, file->used, sizeof file->group) == RAWFILE_OK) {
         file->records += file->waiting;
+        file->number_written = file->number;
         file->lost_told = file->lost_waiting;
         return true;
     }

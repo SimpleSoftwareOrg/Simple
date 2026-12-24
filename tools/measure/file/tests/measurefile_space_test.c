@@ -33,6 +33,70 @@ static void t_below_the_free_space_nothing_is_written(ctest_t *test) {
     CHECK(test, measurekit_balanced(&run, folder));
 }
 
+static void without_room(int64_t first) {
+    measurefile_turn(&run.file, measurekit_noon() + first * MEASUREKIT_SECOND_MS);
+    measurekit_free(0);
+}
+
+static void with_room(int64_t first) {
+    measurefile_turn(&run.file, measurekit_noon() + first * MEASUREKIT_SECOND_MS);
+    measurekit_free(UINT64_MAX);
+}
+
+static void check_file(ctest_t *test, ports_kfs_t folder, uint64_t sources, uint64_t said) {
+    measurekit_tally tally = measurekit_read(folder, 1);
+    CHECK_EQ_U64(test, tally.files, 1);
+    CHECK_EQ_U64(test, tally.closed, 1);
+    CHECK_EQ_U64(test, tally.wrong, 0);
+    CHECK_EQ_U64(test, tally.sources, sources);
+    CHECK_EQ_U64(test, tally.said, said);
+    CHECK(test, measurekit_balanced(&run, folder));
+}
+
+static void t_a_source_told_without_room_is_in_the_file(ctest_t *test) {
+    ports_kfs_t folder = measurekit_folder();
+    measurekit_open(&run, folder, measurekit_noon());
+    measurekit_second(&run, measurekit_noon());
+    without_room(10);
+    measurekit_source(&run, 8, 1);
+    measurekit_step(&run, 8);
+    measurefile_turn(&run.file, measurekit_noon() + 20 * MEASUREKIT_SECOND_MS);
+    measurekit_source(&run, 9, 1);
+    with_room(30);
+    measurekit_step(&run, 8);
+    measurekit_step(&run, 9);
+    measurefile_turn(&run.file, measurekit_noon() + 40 * MEASUREKIT_SECOND_MS);
+    measurekit_step(&run, 9);
+    measurefile_close(&run.file);
+    CHECK_EQ_U64(test, run.file.lost, 1);
+    check_file(test, folder, 3, 4);
+}
+
+static void t_a_source_told_again_without_room_is_in_the_file(ctest_t *test) {
+    ports_kfs_t folder = measurekit_folder();
+    measurekit_open(&run, folder, measurekit_noon());
+    measurekit_second(&run, measurekit_noon());
+    measurekit_source(&run, 8, 1);
+    without_room(10);
+    measurekit_source(&run, 8, 2);
+    with_room(20);
+    measurekit_step(&run, 8);
+    measurefile_close(&run.file);
+    CHECK_EQ_U64(test, run.file.lost, 0);
+    check_file(test, folder, 3, 2);
+}
+
+static void t_a_source_told_without_room_is_in_the_file_that_ends(ctest_t *test) {
+    ports_kfs_t folder = measurekit_folder();
+    measurekit_open(&run, folder, measurekit_noon());
+    measurekit_second(&run, measurekit_noon());
+    without_room(10);
+    measurekit_source(&run, 8, 1);
+    with_room(20);
+    measurefile_close(&run.file);
+    check_file(test, folder, 2, 1);
+}
+
 static void t_a_full_disk_is_counted_and_leaves_no_empty_files(ctest_t *test) {
     ports_kfs_t folder = measurekit_folder();
     measurekit_open(&run, folder, measurekit_noon());
@@ -97,6 +161,9 @@ static void t_a_group_that_cannot_be_taken_back_leaves_no_mark(ctest_t *test) {
 
 CTEST_SUITE("measurefile_space",
             {"below_the_free_space_nothing_is_written", t_below_the_free_space_nothing_is_written},
+            {"a_source_told_without_room_is_in_the_file", t_a_source_told_without_room_is_in_the_file},
+            {"a_source_told_again_without_room_is_in_the_file", t_a_source_told_again_without_room_is_in_the_file},
+            {"a_source_told_without_room_is_in_the_file_that_ends", t_a_source_told_without_room_is_in_the_file_that_ends},
             {"a_full_disk_is_counted_and_leaves_no_empty_files", t_a_full_disk_is_counted_and_leaves_no_empty_files},
             {"a_fault_at_any_step_is_counted", t_a_fault_at_any_step_is_counted},
             {"a_group_that_cannot_be_taken_back_leaves_no_mark", t_a_group_that_cannot_be_taken_back_leaves_no_mark})

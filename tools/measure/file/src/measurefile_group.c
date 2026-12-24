@@ -93,8 +93,10 @@ static void put_lost(measurefile *file) {
 
 void measurefile_begin_group(measurefile *file) {
     file->begun_ms = file->now_ms;
-    for (uint32_t index = 0; index < file->sources && !rawfile_is_open(&file->raw); index++) {
-        measurefile_put(file, MEASUREFILE_SAID, &file->source[index].head, file->source[index].payload);
+    for (uint32_t index = 0; index < file->sources; index++) {
+        const measurefile_source *kept = &file->source[index];
+        bool written = rawfile_is_open(&file->raw) && kept->head.seq <= file->number_written;
+        if (!written) measurefile_put(file, MEASUREFILE_SAID, &kept->head, kept->payload);
     }
     put_lost(file);
 }

@@ -29,10 +29,11 @@ None of them returns an error. What was not written is counted in `file.lost`.
 ## What is lost
 
 `lost` counts each record that is refused (not a sound entry of `measure`, a `closed`, a number that does not rise, a source that was not
-told) and each record of a group that could not be written. A sound `source` is not counted: the next file tells it again. The next group
-that is written says the number. When the file system cannot take a failed group back either, that group may be counted and still be there.
+told) and each record of a group that could not be written. A sound `source` is not counted: the next group tells it again, in the same file
+or in a new one, so no record stands in a file before its source. The next group that is written says the number. When the file system cannot
+take a failed group back either, that group may be counted and still be there.
 
-Below `bytes_free` nothing is written.
+Below `bytes_free` nothing is written. The open file goes on when there is room again.
 
 ## End date
 

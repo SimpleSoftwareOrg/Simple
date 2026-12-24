@@ -60,6 +60,7 @@ typedef struct measurefile {
     int64_t begun_ms;
     int64_t tidied_ms;
     uint64_t number;
+    uint64_t number_written;
     uint64_t own_number;
     uint64_t lost;
     uint64_t lost_told;
