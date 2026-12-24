@@ -151,6 +151,8 @@ static void t_a_busy_answer_says_why_when_two_may_run(ctest_t *test) {
     answer.issue = 8;
     CHECK(test, busy_reads(answer, "busy: run 1200 is working on issue 7, and no more runs start at once"));
     book.limit = 1;
+    CHECK(test, busy_reads(answer, "busy: only one run at a time is allowed now, and run 1200 is at work"));
+    answer.issue = 7;
     CHECK(test, busy_reads(answer, "busy: run 1200 is working"));
 }
 
