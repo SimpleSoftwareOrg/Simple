@@ -2,7 +2,7 @@
 
 The run screen's module of the `run` subsystem of the `factory` system (#294, #302, #309). It is pure: no I/O, no allocation. It
 decides nothing: a press becomes `run.asked` in `screen.run`, and `run.order` answers it. What a run is doing is in
-`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (59,624 bytes) with the screen's run, the last
+`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (59,632 bytes) with the screen's run, the last
 48 lines of its stderr, the rows of its patch (whole lines, at most 2,048 bytes), the last refused press, the time of the last
 tick, and the open part of a patch or of the agent's words.
 
@@ -134,7 +134,8 @@ refuses it too), a run went on from it, three tries were made, it went on from a
 
 The answer to such a press has the verb retry. `again` in the selector tells the two apart: the ask of the window sets it, the next answer to
 a retry settles it, an answer to another press leaves it, and a start of the program forgets an ask without an answer. Only this answer stands beside the
-field too, as "Trying again was refused: ..."; an answer to another press stands with the lines. The field needs a window with `NavHost` and with
+field too, as "Trying again was refused: ...", and only in the field of the run it was asked for (`again_run`, because a busy answer names the run in the
+way); an answer to another press stands with the lines. The field needs a window with `NavHost` and with
 typed texts counted once: JUI 46d8aa0b or newer.
 
 **The agent's page.** "Agent says", on the card and on the patch page, opens the rows of `../said_page` in the same place: the checks the

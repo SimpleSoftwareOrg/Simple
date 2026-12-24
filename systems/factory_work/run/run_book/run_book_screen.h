@@ -13,7 +13,7 @@ enum {
     RUN_SCREEN_ROWS_MAX = 2048,
     RUN_SCREEN_PATCH_RESERVED = 5,
     RUN_SCREEN_PATCH_BYTES = 8160,
-    RUN_SCREEN_VIEW_BYTES = 59624
+    RUN_SCREEN_VIEW_BYTES = 59632
 };
 
 enum {
@@ -60,6 +60,7 @@ typedef struct run_view {
     uint64_t next;
     uint64_t total;
     uint64_t refused_run;
+    uint64_t again_run;
     int64_t now_us;
     uint32_t log_count;
     uint32_t text_bytes;
@@ -76,7 +77,7 @@ typedef struct run_view {
 } run_view;
 
 _Static_assert(sizeof(run_screen_patch) == RUN_SCREEN_PATCH_BYTES, "the shown patch is 8,160 bytes");
-_Static_assert(sizeof(run_view) == RUN_SCREEN_VIEW_BYTES, "run.screen is 59,624 bytes");
+_Static_assert(sizeof(run_view) == RUN_SCREEN_VIEW_BYTES, "run.screen is 59,632 bytes");
 
 bool run_screen_shows(const run_view *screen, const run_ledger_row *row);
 bool run_screen_opened(const run_view *screen, const run_ledger_row *row);

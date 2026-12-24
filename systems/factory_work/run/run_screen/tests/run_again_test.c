@@ -34,6 +34,7 @@ static void t_the_answer_to_again_is_known_as_such(ctest_t *test) {
     CHECK(test, stands(RUN_SCREEN_AGAIN_ASKED, RUN_VERB_START, 0u));
     CHECK(test, answers(RUN_VERB_RETRY, RUN_SOURCE_SCREEN, RUN_ANSWER_TRIES));
     CHECK(test, stands(RUN_SCREEN_AGAIN_ANSWERED, RUN_VERB_RETRY, RUN_ANSWER_TRIES));
+    CHECK_EQ_U64(test, screen_bench_view()->again_run, RUN);
 }
 
 static void t_a_refused_retry_after_it_is_a_retry(ctest_t *test) {

@@ -117,6 +117,7 @@ static void t_the_field_with_a_full_note_leaves_that_room(ctest_t *test) {
     run_ledger_row *row = room_kit_fullest_patch();
     look_kit_view.verb = RUN_VERB_RETRY;
     look_kit_view.again = RUN_SCREEN_AGAIN_ANSWERED;
+    look_kit_view.again_run = look_kit_view.patch.run_id;
     for (uint8_t answer = 0; answer <= RUN_ANSWER_GONE; answer++) {
         look_kit_view.answer = answer;
         for (size_t index = 0; index < sizeof tries; index++) {
