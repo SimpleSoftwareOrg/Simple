@@ -4,6 +4,15 @@
 #include "lib/mod/endpoints/catalog/endpoints_complete.h"
 #include "lib/mod/mcpserve/src/mcpserve_internal.h"
 
+static void send_answered(mcpserve_work *work, const http_received *event, const mcpserve_parts *parts) {
+    if (!mcpserve_may_hear(work, event, parts)) {
+        (void)mcpserve_send_bare(work, MCPSERVE_STATUS_FORBIDDEN);
+        return;
+    }
+    work->keep = 1;
+    (void)mcpserve_send_routed(work);
+}
+
 static void serve_request(mcpserve_work *work, const http_received *event, const mcpserve_parts *parts) {
     mcp_in_t request = mcpserve_request_of(event->headers, parts);
     if (!mcpserve_work_fresh(work) || !served_build(&work->scratch->server, work->table, mcpserve_served_systems(work->view),
@@ -13,12 +22,7 @@ static void serve_request(mcpserve_work *work, const http_received *event, const
     }
     switch (mcpwrap_route(&work->scratch->server, &request, &work->wrap)) {
     case MCPWRAP_ANSWERED:
-        if (!mcpserve_may_hear(work, event, parts)) {
-            (void)mcpserve_send_bare(work, MCPSERVE_STATUS_FORBIDDEN);
-            return;
-        }
-        work->keep = 1;
-        (void)mcpserve_send_routed(work);
+        send_answered(work, event, parts);
         return;
     case MCPWRAP_CALL:
         mcpserve_take_call(work, event, parts, &request);
