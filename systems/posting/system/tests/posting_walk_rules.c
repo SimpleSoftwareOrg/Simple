@@ -65,7 +65,7 @@ static bool walk_has_step(const walk_step *step) {
 
 static const char *walk_id_after(const char *row) {
     static const char *const WORDS[] = {"action=resolve pub_id=", "outcome \"online\" and pub_id "};
-    if (strncmp(row, "pub ", 4) == 0) return row + 4;
+    if (strncmp(row, "pub ", 4) == 0 && strstr(row, WORDS[0]) == NULL) return row + 4;
     for (size_t index = 0; index < sizeof WORDS / sizeof WORDS[0]; index++) {
         const char *found = strstr(row, WORDS[index]);
         if (found != NULL) return found + strlen(WORDS[index]);
