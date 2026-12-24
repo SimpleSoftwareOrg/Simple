@@ -99,7 +99,7 @@ static void t_other_tools_are_not_answered_here(ctest_t *test) {
     CHECK_EQ_U64(test, answer.outputs, 0);
     answer = views_ask(stock_night(), MIX_TOOL_COUNT, "{}");
     CHECK_EQ_U64(test, answer.outputs, 0);
-    answer = views_ask(stock_night(), 5, "{\"from\":\"2026-01-09\",\"to\":\"2026-01-09\"}");
+    answer = views_ask(stock_night(), 5, "{\"from_date\":\"2026-01-09\",\"to_date\":\"2026-01-09\"}");
     CHECK_EQ_U64(test, answer.outputs, 0);
 }
 

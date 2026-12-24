@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "boxkeep",
+    srcs = [
+        "src/boxkeep_begin.c",
+        "src/boxkeep_end.c",
+        "src/boxkeep_files.c",
+        "src/boxkeep_limit.c",
+        "src/boxkeep_program.c",
+    ],
+    headers = [
+        "boxkeep.h",
+        "src/boxkeep_parts.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/boxout:boxout",
+        "//lib/fmt/attemptfile:attemptfile",
+        "//lib/fmt/boxorder:boxorder",
+        "//lib/io/posix_proc:posix_proc",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "boxkeep_kit",
+    srcs = ["tests/keepkit.c"],
+    headers = ["tests/keepkit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        ":boxkeep",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simproc:simproc",
+    ],
+)
+
+_DEPS = [
+    ":boxkeep",
+    ":boxkeep_kit",
+]
+
+c_test(name = "boxkeep_run_test", srcs = ["tests/boxkeep_run_test.c"], deps = _DEPS)
+
+c_test(name = "boxkeep_refuse_test", srcs = ["tests/boxkeep_refuse_test.c"], deps = _DEPS)
+
+c_test(name = "boxkeep_death_test", srcs = ["tests/boxkeep_death_test.c"], deps = _DEPS)
+
+c_test(name = "boxkeep_disk_test", srcs = ["tests/boxkeep_disk_test.c"], deps = _DEPS)
+
+c_test(name = "boxkeep_limit_test", srcs = ["tests/boxkeep_limit_test.c"], deps = _DEPS)

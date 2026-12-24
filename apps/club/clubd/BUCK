@@ -12,6 +12,18 @@ c_embed(name = "keys_style", src = "page/keys.css", symbol = "clubd_keys_style",
 
 c_embed(name = "keys_shell", src = "page/page_shell.js", symbol = "clubd_keys_shell", max_bytes = 8192)
 
+c_embed(name = "club_page", src = "page/club.html", symbol = "clubd_club_page", max_bytes = 4096)
+
+c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script", max_bytes = 24576)
+
+c_embed(name = "club_style", src = "page/club.css", symbol = "clubd_club_style", max_bytes = 8192)
+
+c_embed(name = "page_outside", src = "page/outside.txt", symbol = "clubd_page_outside", max_bytes = 4096)
+
+c_embed(name = "page_first_narrow", src = "page/first_narrow.json", symbol = "clubd_page_first_narrow", max_bytes = 16384)
+
+c_embed(name = "page_first", src = "page/first.json", symbol = "clubd_page_first", max_bytes = 16384)
+
 c_library(
     name = "keys",
     srcs = ["clubd_keys.c"],
@@ -33,10 +45,32 @@ c_library(
 )
 
 c_library(
+    name = "page",
+    srcs = ["clubd_page.c", "clubd_page_reads.c"],
+    headers = ["clubd_page.h", "clubd_page_reads.h"],
+    deps = [
+        ":club_script",
+        ":club_page",
+        ":club_style",
+        ":page_first",
+        ":page_first_narrow",
+        "//apps/club/app:app",
+        "//lib/view/pagelook:pagelook",
+        "//lib/view/words:words",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/people/people:people",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    exported_deps = ["//lib/drv/rootsetup:rootsetup"],
+)
+
+c_library(
     name = "root",
     srcs = ["clubd_root.c"],
     headers = ["clubd_root.h"],
     deps = [
+        ":page",
         ":keys",
         ":media_page",
         ":media_script",
@@ -119,12 +153,50 @@ c_test(
     ],
 )
 
+c_test(
+    name = "outside_test",
+    srcs = ["tests/outside_test.c"],
+    deps = [
+        ":kit",
+        ":page_outside",
+        "//lib/base/core:core",
+        "//lib/drv/pageserve:pageserve",
+    ],
+)
+
 c_library(
     name = "keys_kit",
     srcs = ["tests/keys_kit.c"],
     headers = ["tests/keys_kit.h"],
     deps = ["//lib/base/core:core", "//lib/sim/simfs:simfs"],
     exported_deps = [":kit", "//lib/drv/keyserve:keyserve"],
+)
+
+c_library(
+    name = "page_kit",
+    srcs = ["tests/page_kit.c"],
+    headers = ["tests/page_kit.h"],
+    deps = [
+        ":status",
+        "//apps/club/app:app",
+        "//lib/base/core:core",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+    exported_deps = [":keys_kit", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(name = "page_links_test", srcs = ["tests/page_links_test.c"], deps = [":page_kit"])
+
+c_test(
+    name = "page_first_test",
+    srcs = ["tests/page_first_test.c"],
+    deps = [":page_first", ":page_first_narrow", ":page_kit"],
+)
+
+c_test(
+    name = "page_rest_test",
+    srcs = ["tests/page_rest_test.c"],
+    deps = [":page", ":page_kit"],
 )
 
 c_test(name = "keys_flow_test", srcs = ["tests/keys_flow_test.c"], deps = [":keys_kit"])
@@ -156,9 +228,18 @@ c_test(
 c_test(name = "main_test", srcs = ["tests/main_test.c"], deps = [":root", "//systems/house/system:system"])
 
 c_test(
+    name = "club_page_test",
+    srcs = ["tests/club_page_test.c"],
+    deps = [":club_page", ":club_script", ":club_style", "//lib/base/core:core"],
+)
+
+c_test(
     name = "page_test",
     srcs = ["tests/page_test.c"],
     deps = [
+        ":club_page",
+        ":club_script",
+        ":club_style",
         ":keys",
         ":keys_page",
         ":keys_script",
@@ -166,6 +247,7 @@ c_test(
         ":keys_style",
         ":media_page",
         ":media_script",
+        ":page",
         ":root",
         "//lib/base/core:core",
         "//lib/drv/keyserve:keyserve",

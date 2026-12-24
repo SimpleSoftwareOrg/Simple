@@ -33,6 +33,8 @@ static void t_webhead_a_repeated_field_is_not_single(ctest_t *test) {
     CHECK_EQ_U64(test, webhead_single("Sec-Fetch-Site: none\r\n", "Sec-Fetch-Site: none\r\n", false), 400);
     CHECK_EQ_U64(test, webhead_single("Sec-Fetch-Site: none\r\n", "Sec-Fetch-Site: none\r\n", true), 0);
     CHECK_EQ_U64(test, webhead_single("Range: a\r\n", "Range: a\r\n", false), 0);
+    CHECK_EQ_U64(test, webhead_single("Host: a\r\n", "host: b\r\n", false), 0);
+    CHECK(test, fields.field[WEBHEAD_FIELD_HOST].count == 2 && webhead_equal(fields.field[WEBHEAD_FIELD_HOST].value, core_str_from_cstr("a")));
     CHECK_EQ_U64(test, webhead_single("Transfer-Encoding: chunked\r\n", "", false), 400);
     CHECK_EQ_U64(test, webhead_single("Expect:\r\n", "", true), 400);
 }

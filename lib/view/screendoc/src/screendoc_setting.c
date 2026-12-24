@@ -53,6 +53,7 @@ void screendoc_place(const screendoc_spot *spot, const json_value_t *given, cons
     part->table = under == NULL ? spot->part->table : under->table;
     part->shape = under == NULL ? spot->part->shape : under->shape;
     part->scope = under == NULL ? spot->part->scope : under->scope;
+    part->source = under == NULL ? spot->part->source : under->source;
     judge->doc->order[judge->placed] = index;
     judge->placed++;
 }

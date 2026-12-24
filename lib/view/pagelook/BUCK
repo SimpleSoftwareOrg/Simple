@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pagelook",
+    srcs = [
+        "src/pagelook.c",
+        "src/pagelook_columns.c",
+        "src/pagelook_plain.c",
+        "src/pagelook_plan.c",
+        "src/pagelook_read.c",
+    ],
+    headers = [
+        "pagelook.h",
+        "src/pagelook_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/rows:rows",
+        "//lib/view/screendoc:screendoc",
+        "//lib/view/screenframe:screenframe",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "first_json", src = "tests/first.json", symbol = "first_json", nul = True)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/pagelook_kit.c"],
+    headers = ["tests/pagelook_kit.h"],
+    deps = [":first_json"],
+    exported_deps = [":pagelook"],
+    visibility = ["//lib/view/pagelook/..."],
+)
+
+c_test(name = "pagelook_test", srcs = ["tests/pagelook_test.c"], deps = [":kit"])
+
+c_test(name = "pagelook_columns_test", srcs = ["tests/pagelook_columns_test.c"], deps = [":kit"])
+
+c_test(name = "pagelook_life_test", srcs = ["tests/pagelook_life_test.c"], deps = [":kit"])
+
+c_fuzz(name = "pagelook_fuzz", srcs = ["tests/pagelook_fuzz.c"], deps = [":kit"])

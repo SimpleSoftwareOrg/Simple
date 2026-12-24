@@ -153,9 +153,9 @@ static void t_a_job_without_memory_teaches_nothing_and_has_no_truth(ctest_t *tes
         "disk_operations\tdisk_kib\tnetwork_kib\tsafe_memory_kib\tsafe_space_kib\trun_ms_from\tprocessor_ms_from\tmemory_kib_from\t"
         "space_kib_from\tdisk_operations_from\tdisk_kib_from\tnetwork_kib_from\tsafe_memory_kib_from\tsafe_space_kib_from\ttrue_run_ms\t"
         "true_processor_ms\ttrue_memory_kib\ttrue_space_kib\ttrue_disk_operations\ttrue_disk_kib\ttrue_network_kib\n"
-        "1\t7\ttest\teast\t0\t\t\t20000\t40000\t300000\t10000\t\t\t\t600000\t20000\t"
+        "1\t7\ttest\tnorth\t0\t\t\t20000\t40000\t300000\t10000\t\t\t\t600000\t20000\t"
         "first\tfirst\tfirst\tfirst\tnothing\tnothing\tnothing\tfirst\tfirst\t1000\t1000\t\t\t\t\t\n"
-        "2\t7\ttest\teast\t0\t\t\t1000\t1000\t300000\t10000\t\t\t\t600000\t20000\t"
+        "2\t7\ttest\tnorth\t0\t\t\t1000\t1000\t300000\t10000\t\t\t\t600000\t20000\t"
         "kind\tkind\tfirst\tfirst\tnothing\tnothing\tnothing\tfirst\tfirst\t1000\t2000\t\t\t\t\t9\n";
     static kit_written table;
     placereplay_out out = kit_out(&table);
@@ -172,8 +172,8 @@ static void t_a_stopped_job_has_a_line_with_its_row_for_each_try(ctest_t *test) 
     placereplay_out out = kit_out(&table);
     placereplay_out decisions = kit_out(&g_written);
     CHECK_EQ_U64(test, placereplay_play(kit_work(), kit_input(rows, 1, 1), &out, &decisions), PLACEREPLAY_OK);
-    CHECK(test, strstr(g_written.text, "\n2\t7\ttest\teast\t0\t\t\t20000\t40000\t300000\t10000\t\t\t\t600000\t") != NULL);
-    CHECK(test, strstr(g_written.text, "\n2\t7\ttest\teast\t0\t600000\t\t20000\t40000\t300000\t10000\t\t\t\t1200000\t") != NULL);
+    CHECK(test, strstr(g_written.text, "\n2\t7\ttest\tnorth\t0\t\t\t20000\t40000\t300000\t10000\t\t\t\t600000\t") != NULL);
+    CHECK(test, strstr(g_written.text, "\n2\t7\ttest\tnorth\t0\t600000\t\t20000\t40000\t300000\t10000\t\t\t\t1200000\t") != NULL);
     CHECK(test, strstr(g_written.text, "\tstop\tfirst\t1000\t1000\t700000\t") != NULL);
 }
 

@@ -70,11 +70,11 @@ typedef struct factory_programs {
     procd_program rows[FACTORY_PROGRAMS];
     procd_template second_templates[PROCD_TEMPLATES_MAX];
     container_list second;
-    uint32_t count;
 } factory_programs;
 
 typedef struct factory_programs_spec {
     container_spec container;
+    container_spec second;
     clone_rows_spec clone;
     brief_rows_spec brief;
     list_rows_spec issues;

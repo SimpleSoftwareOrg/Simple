@@ -1,0 +1,70 @@
+lock 1 crew.desk 4
+0 desk.chat_opened 68a3354fe5171b86bec97bd497ae82ab3f4b4454d55e5fccf8014e3bb2ae90c2
+range field person 1 9223372036854775807
+range field item 0 9223372036854775807
+1 desk.chat_said 098ec5cc47a1b4285c20c232c045c6deaa1b9d8c1a2eee21a6c3310b3cc5f668
+range field talk 1 9223372036854775807
+range field person 1 9223372036854775807
+range field item 0 9223372036854775807
+range field words_bytes 0 4136
+range field pictures 0 3
+range field device 0 32
+range field words_seal 0 255
+2 desk.chat_answer_wanted 3969640462a21da306c9561044923f68fcb05d8dfd583a96edbf011566b3ca82
+range field talk 1 9223372036854775807
+range field said 1 9223372036854775807
+range field item 0 9223372036854775807
+range field entries 1 20
+range field attempt 1 32
+range record words_bytes 0 16424
+range record by_whom 1 2
+range record words_seal 0 255
+range record pictures 0 3
+3 desk.chat_answered ed566cc0001a7be655c31620cfe35d1402ec7d2739ffed0ae925293c652ba794
+range field talk 1 9223372036854775807
+range field said 1 9223372036854775807
+range field run 1 9223372036854775807
+range field words_bytes 1 16424
+range field cards 0 6
+range field worst_origin 1 4
+range field words_seal 0 255
+4 desk.chat_unanswered 90b3363bd22895593d9732f806af6be670f6985e11f4a82ad16ce8ad6baaef27
+range field talk 1 9223372036854775807
+range field said 1 9223372036854775807
+range field run 0 9223372036854775807
+range field until_us 0 9223372036854775807
+range field reason 1 7
+5 desk.chat_packed fa63b1b30cd36549263a300e2c0887bb8b5585ffdd6917f2266498f07abd5ac7
+range field talk 1 9223372036854775807
+range field first_entry 1 9223372036854775807
+range field last_entry 1 9223372036854775807
+6 desk.chat_closed 6653c198a43eec6aacbbbda1e9df912af8326d40af8a7b1b96bda5dd179f107a
+range field talk 1 9223372036854775807
+range field person 1 9223372036854775807
+range field why 1 3
+7 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+8 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+9 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 255
+range field wire_bytes 0 32768
+10 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
+11 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+12 io.blob_part f6cd79f863bc5f350e15415098a2bce189c143d1f2d846a49f069002650e4089
+range field bytes 1 65480
+13 io.blob_close e5c3fddeb8b855a2108fdd32d07051cfba64cd9539b8e3c9d2d2ffc2b372f456
+14 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
+range field system 1 16
+range field source 1 2
+range field outcome 0 4
+head 15 fe32b334ad1475bb5ecbe3c064020388caf2d8189cfeb0d237eebdcc5215abcc

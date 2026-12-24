@@ -67,7 +67,8 @@ static const run_ledger_row *row_of(const run_ledger_book *book, const run_order
 }
 
 static void check_publish_busy(run_order_choice *choice, const run_ledger_book *book, const run_ledger_row *row) {
-    const run_ledger_row *follower = run_ledger_continued_by(book, row->run_id);
+    const run_ledger_row *follower = run_ledger_working_after(book, row->run_id);
+    if (follower == NULL) follower = run_ledger_publishing_after(book, row->run_id);
     if (follower == NULL) return;
     choice->answer = RUN_ANSWER_BUSY;
     choice->run_id = follower->run_id;
@@ -83,7 +84,8 @@ static void choose_row(run_order_choice *choice, const run_ledger_book *book, co
     }
     choice->run_id = row->run_id;
     choice->issue = row->issue;
-    if (!run_ledger_can(row, asked->verb)) choice->answer = RUN_ANSWER_WRONG_STATE;
+    bool published = asked->verb == RUN_VERB_PUBLISH && run_ledger_published_after(book, row->run_id) != NULL;
+    if (!run_ledger_can(row, asked->verb) || published) choice->answer = RUN_ANSWER_WRONG_STATE;
     else if (asked->verb == RUN_VERB_PUBLISH) check_publish_busy(choice, book, row);
     if (asked->verb == RUN_VERB_RETRY) keep_limits(choice, row);
 }

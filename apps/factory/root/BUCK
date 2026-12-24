@@ -270,7 +270,6 @@ c_test(
         "//lib/base/core:core",
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
-        "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_ledger:run_ledger",
     ],
 )

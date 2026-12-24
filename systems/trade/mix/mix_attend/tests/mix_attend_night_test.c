@@ -110,7 +110,7 @@ static void t_a_night_with_payments_only_says_so(ctest_t *test) {
     CHECK(test, attend_reset(book));
     CHECK(test, strstr(attend_ask(MIX_TOOL_ATTENDANCE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\"}").text,
                        "1 receipt has a payment but no lines read; not in these sums.\n") != NULL);
-    CHECK(test, strstr(attend_ask(MIX_TOOL_NIGHTS, CALL_CALLER_PERSON, "{\"from\":\"2026-01-09\",\"to\":\"2026-01-10\"}").text,
+    CHECK(test, strstr(attend_ask(MIX_TOOL_NIGHTS, CALL_CALLER_PERSON, "{\"from_date\":\"2026-01-09\",\"to_date\":\"2026-01-10\"}").text,
                        "No sales detail.\n1 receipt has a payment but no lines read; not in these sums.\n") != NULL);
 }
 

@@ -9,6 +9,8 @@
 #include "apps/desk/root/desk_root_transport.h"
 #include "lib/io/httpsx/httpsx.h"
 #include "lib/io/posix_clock/posix_clock.h"
+#include "lib/io/posix_fs/foreign.h"
+#include "lib/io/posix_fs/own_file.h"
 #include "lib/io/posix_fs/posix_fs.h"
 #include "lib/io/posix_rand/posix_rand.h"
 #include "systems/desk/guest/screen/screen.h"
@@ -35,12 +37,16 @@ typedef struct desk_root_prod {
     posix_fs_t data_fs;
     posix_fs_t blobs_fs;
     posix_fs_t shots_fs;
+    posix_fs_foreign shots_reader;
     posix_fs_t media_fs;
     posix_fs_t creds_fs;
     posix_fs_t settings_fs;
     posix_fs_t status_fs;
     posix_fs_t spool_fs;
+    posix_fs_t guest_fs;
+    posix_fs_t guest_config_fs;
     posix_fs_sys_t ro_sys;
+    posix_fs_sys_t guest_sys;
     posix_clock_t clock;
     qmp_io qmp_client;
     char qmp_rx[GUESTMON_LINE_CAP];
@@ -92,6 +98,13 @@ static int64_t desk_root_refuse_mkdir(void *context, const char *path, unsigned 
     return -1;
 }
 
+static posix_fs_t *desk_root_guest_slot(desk_root_prod *prod, uint8_t place, const posix_fs_sys_t **sys) {
+    prod->guest_sys = posix_fs_own_sys();
+    prod->guest_sys.mkdir = desk_root_refuse_mkdir;
+    *sys = &prod->guest_sys;
+    return place == DESK_ROOT_PLACE_GUEST ? &prod->guest_fs : &prod->guest_config_fs;
+}
+
 static posix_fs_t *desk_root_fs_slot(desk_root_prod *prod, uint8_t place,
                                      const posix_fs_sys_t **sys) {
     *sys = &posix_fs_sys_libc;
@@ -116,7 +129,7 @@ static bool desk_root_open_place(void *context, uint8_t place, core_str_t path, 
     if (path.len == 0u || path.len > DESK_ROOT_PATH_MAX) return false;
     memcpy(zpath, path.ptr, path.len);
     zpath[path.len] = '\0';
-    slot = desk_root_fs_slot(prod, place, &sys);
+    slot = place >= DESK_ROOT_PLACE_GUEST ? desk_root_guest_slot(prod, place, &sys) : desk_root_fs_slot(prod, place, &sys);
     posix_fs_close(slot);
     if (posix_fs_open(slot, sys, NULL, zpath,
                       place == DESK_ROOT_PLACE_MEDIA ? DESK_ROOT_MEDIA_DIR_MODE : DESK_ROOT_DIR_MODE) != PORTS_KFS_OK) {
@@ -128,6 +141,8 @@ static bool desk_root_open_place(void *context, uint8_t place, core_str_t path, 
 
 static void desk_root_close_places(void *context) {
     desk_root_prod *prod = context;
+    posix_fs_close(&prod->guest_config_fs);
+    posix_fs_close(&prod->guest_fs);
     posix_fs_close(&prod->spool_fs);
     posix_fs_close(&prod->status_fs);
     posix_fs_close(&prod->settings_fs);
@@ -250,16 +265,20 @@ static bool desk_root_open_all_places(desk_root_world *world, const desk_root_se
 
 static void desk_root_fill_ports(const desk_root_world *world, desk_app_config *cfg) {
     cfg->lock = world->lock; cfg->lock_key = world->lock_key; cfg->mono = world->mono;
+    cfg->shots_reader = world->shots_reader;
+    cfg->reader_sys = world->reader_sys; cfg->reader_context = world->reader_context;
     cfg->wall = world->wall; cfg->random = world->random; cfg->qmp = world->qmp;
     cfg->console_stat = world->console_stat; cfg->transport = world->transport; cfg->sink = world->sink;
 }
 
-static void desk_root_fill_app_cfg(const desk_root_world *world, const desk_root_settings *settings,
+static void desk_root_fill_app_cfg(desk_root_world *world, const desk_root_settings *settings,
                                    desk_app_config *cfg) {
     desk_root_fill_ports(world, cfg);
     cfg->event_file_name = core_str_from_cstr("events.raw");
     cfg->creds_file = settings->creds_file;
     cfg->socket_path = settings->socket_path;
+    cfg->reader_socket = settings->reader_socket;
+    cfg->link = desk_root_link_port(world, settings->guest_folder);
     cfg->shots_dir = settings->shots_dir;
     cfg->lock_path = settings->lock_path;
     cfg->lock_uid = settings->lock_uid;
@@ -393,7 +412,10 @@ static void desk_root_bind_prod(desk_root_prod *prod, const char *lock_buf) {
     desk_root_bind_prod_min(prod);
     prod->world.lock = (ports_lock_t){.ops = &desk_root_lock_ops, .ctx = &prod->lock};
     prod->world.lock_key = core_str_from_cstr(lock_buf);
+    prod->shots_reader = (posix_fs_foreign){.folder = &prod->shots_fs, .sys = &posix_fs_foreign_libc};
+    prod->world.shots_reader = posix_fs_foreign_port(&prod->shots_reader);
     prod->world.qmp = qmp_io_port(&prod->qmp_client);
+    prod->world.reader_sys = &qmp_sys_libc;
     prod->world.console_stat = consolelock_posix_stat_port();
     prod->world.transport = (https_transport){.context = &prod->transport, .exchange = desk_root_https_exchange};
     prod->world.sink = (https_sink){.context = prod, .say = desk_root_say};

@@ -53,6 +53,7 @@ static void t_a_second_run_adds_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, collect_kit_run(), USAGE_COLLECT_OK);
     CHECK_EQ_U64(test, counts()->answers, 5);
     keep(collect_kit_table(answers));
+    collect_kit_drop_table("marks");
     CHECK_EQ_U64(test, collect_kit_run(), USAGE_COLLECT_OK);
     CHECK_EQ_STR(test, collect_kit_table(answers), kept);
     CHECK_EQ_U64(test, counts()->answers, 0);
@@ -127,7 +128,7 @@ static void t_a_stop_at_any_step_doubles_and_loses_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, collect_kit_run(), USAGE_COLLECT_OK);
     keep(collect_kit_table(answers));
     steps = simfs_steps(collect_kit_state());
-    CHECK_EQ_U64(test, steps, 10);
+    CHECK_EQ_U64(test, steps, 14);
     for (place = 1; place <= steps; place++) stop_at(test, SIMFS_FAULT_CRASH, place);
     for (place = 0; place < 80; place++) stop_at(test, SIMFS_FAULT_TORN_APPEND, place);
 }

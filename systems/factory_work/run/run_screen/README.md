@@ -39,11 +39,12 @@ whatever `hide_step` calls hidden, judged on the whole line before it is cut int
 
 **The followed run** (`run_screen_followed`) is the newest one, or the run whose log page is open. Only its lines are held: when it
 changes, the held lines go and the last 48 of the other run are asked for. An answer reads at most two stored pieces, and an agent
-that prints now and then leaves one line or a few in each: the 48 lines come oldest first, two pieces a second: 9 to 14
-seconds, counted from the stored pieces of our own long runs. As long as lines are missing at the end and fewer than 48 are held, the page
+that prints now and then leaves one line or a few in each. So one look asks up to six times (`RUN_SCREEN_ASKS`), each time from
+where the answer before it ends (`run_output_next`): the 48 lines come oldest first, up to twelve pieces at once and twelve
+more every second. As long as lines are missing at the end and fewer than 48 are held, the page
 and the card say "Reading the log: 12 of 48 lines"; a run that only prints faster than it is read is not called that.
 
-Apart from that change, asking only on ticks makes the screen ask at most once a second. A window that starts after the held lines (more than 48 new
+Apart from that change, asking only on ticks makes the screen look at most once a second. A window that starts after the held lines (more than 48 new
 lines, or lines the output index evicted) restarts the held lines there. An empty window that is not `whole` is skipped. A line
 that a later chunk continues is shown up to the end of its first chunk only.
 
@@ -81,9 +82,9 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"id", "t"}`) |
 | The run: its state as a coloured heading, its time, issue with its title (at most 80 bytes; 40 in "Earlier runs") and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
-| A second run at work (the run that works and is not the card's): one row above the card, there while that run is preparing, running or collecting, in a Column so that no scroll bar lies over its button, with its state, time and one Stop, "Stop run N", grey when it cannot be pressed; a run whose container cannot be removed says that instead of its state and time, in the card's words; Log opens the page of its log. A Start refused because of that run says "run N's container is stuck". Publishing and discarding stay in "Earlier runs": a run is in the row or in the list, never both and never neither. While both work the card's button says "Stop run N" too | `/other`: `{"id", "t", "stop": [{"id", "on"}]}`, `/stop` |
+| A second run at work (the run that works and is not the card's): one row above the card, there from the start of the card's run until the next start, also when its run has ended meanwhile: it then says how the run ended and its Stop is grey, so the card and its buttons stay where they are; in a Column so that no scroll bar lies over its button, with its state, time and one Stop, "Stop run N", grey when it cannot be pressed; a run whose container cannot be removed says that instead of its state and time, in the card's words; Log opens the page of its log. A Start refused because of that run says "run N's container is stuck". Publishing and discarding stay in "Earlier runs": a run at work is in the row only, one that has ended is in the list, also while its row still stands; no action is in both. As long as the row stands the card's button says "Stop run N" too | `/other`: `{"id", "t", "stop": [{"id", "on"}]}`, `/stop` |
 | Stop, Publish, Patch, Agent says, Retry, Discard: only those that can be pressed now (and a grey Stop, see Buttons), and no row without one | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
-| Earlier runs: 5 of the runs other than the newest and other than a second one at work (a run that is being published or discarded always has one of the 5), first those with a good patch that no publish refused for good (`run_ledger_worth_a_look`), then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "drop", "discard", "retry"}`, each of the last four an array with the run or empty |
+| Earlier runs: 5 of the runs other than the newest and other than a second one still at work (a run that is being published or discarded always has one of the 5), first those with a good patch that no publish refused for good (`run_ledger_worth_a_look`), then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "drop", "discard", "retry"}`, each of the last four an array with the run or empty |
 | Patch, on the card | `/can/patch` |
 | Agent says, on the card | `/can/said` |
 | The patch page and the agent's page, see below | `/patch`: `{"run", "title", "facts", "note", "back", "next", "words", "what", "name", "chain", "held", "publish", "earlier", "later", "said", "patch", "stop"}`, or `{}` |
@@ -159,7 +160,7 @@ the text alone. The label says how much the field takes, 500 letters; the event 
 button off with "Write a note first"; one of invisible characters alone is refused by `run.order`: "a value was not allowed".
 
 One line under the facts says where the run stands, the first of these that holds: a run is at work on this patch (then Publish is off, and `run.order`
-refuses it too), a run went on from it, three tries were made, it went on from another run itself.
+refuses it too), a run that went on from it at any remove is published, publishing or still at work (Publish is off then too), a run went on from it, three tries were made, it went on from another run itself.
 
 The answer to such a press has the verb retry. `again` in the selector tells the two apart: the ask of the window sets it, the next answer to
 a retry settles it, an answer to another press leaves it, and a start of the program forgets an ask without an answer. Only this answer stands beside the

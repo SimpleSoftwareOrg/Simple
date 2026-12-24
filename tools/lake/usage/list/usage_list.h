@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/ds/slotindex/slotindex.h"
 
@@ -45,5 +46,10 @@ typedef struct usage_list {
 } usage_list;
 
 usage_list_rc usage_list_read(usage_list *list, core_str_t text, const usage_list_kinds *kinds);
+
+void usage_list_start(usage_list *list);
+usage_list_rc usage_list_add(usage_list *list, core_str_t line, const usage_list_kinds *kinds);
+const usage_source *usage_list_find(const usage_list *list, core_str_t path);
+void usage_source_write(const usage_source *source, const usage_list_kinds *kinds, core_buf_t *line);
 
 #endif

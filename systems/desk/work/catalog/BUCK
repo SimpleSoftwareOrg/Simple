@@ -11,6 +11,7 @@ c_library(
         "work_entries.c",
         "work_evidence_entries.c",
         "work_keys_entries.c",
+        "work_page_entries.c",
         "work_seams_entries.c",
         "work_verify_entries.c",
         "work_site_rest_entries.c",
@@ -18,7 +19,6 @@ c_library(
     ],
     headers = [
         "work_catalog.h",
-        "work_club.h",
         "work_content.h",
         "work_control.h",
         "work_keys.h",
@@ -29,10 +29,13 @@ c_library(
         "//lib/mod/framecheck/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
+        "//lib/mod/pageread/catalog:catalog",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/desk/work/catalog_bridge:catalog_bridge",
+        "//systems/desk/work/catalog_club:catalog_club",
+        "//systems/desk/work/catalog_page:catalog_page",
         "//systems/desk/work/catalog_records:catalog_records",
     ],
     visibility = ["PUBLIC"],
@@ -89,11 +92,11 @@ c_test(
         "tests/work_values_fuzz.c",
         "tests/work_values_control.c",
     ],
-    deps = [":catalog", "//lib/rt/evcat:evcat"],
+    deps = [":catalog", "//lib/rt/evcat:evcat", "//lib/rt/evcat:model_rows"],
 )
 
 c_fuzz(
     name = "work_values_fuzz",
     srcs = ["tests/work_values_fuzz.c", "tests/work_values_control.c"],
-    deps = [":catalog", "//lib/rt/evcat:evcat"],
+    deps = [":catalog", "//lib/rt/evcat:evcat", "//lib/rt/evcat:model_rows"],
 )

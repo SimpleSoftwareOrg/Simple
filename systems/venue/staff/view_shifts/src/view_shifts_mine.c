@@ -48,7 +48,7 @@ static void view_shifts_data_day(rows *builder, const view_shifts_subject *subje
     char day[WORDS_DAY_BYTES];
     core_buf_t words;
     int32_t night = eutime_night(event->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    const char *near = words_near_day(night, eutime_night(subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S));
+    const char *near = words_near_start(event->start_utc, subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     (void)core_buf_init(&words, place, sizeof place);
     if (near != NULL) {
         core_buf_put_str(&words, core_str_from_cstr(near));

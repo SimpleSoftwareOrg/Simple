@@ -23,6 +23,8 @@ enum {
     DESK_ROOT_PLACE_STATUS = 6,
     DESK_ROOT_PLACE_SPOOL = 7,
     DESK_ROOT_PLACE_MEDIA = 8,
+    DESK_ROOT_PLACE_GUEST = 9,
+    DESK_ROOT_PLACE_GUEST_CONFIG = 10,
     DESK_ROOT_PATH_MAX = 255
 };
 
@@ -35,6 +37,8 @@ typedef struct desk_root_settings {
     core_str_t creds_dir;
     core_str_t creds_file;
     core_str_t socket_path;
+    core_str_t reader_socket;
+    core_str_t guest_folder;
     core_str_t lock_path;
     core_str_t club_host;
     core_str_t club_path;
@@ -84,6 +88,7 @@ typedef struct desk_root_world {
     void *context;
     bool (*open_place)(void *context, uint8_t place, core_str_t path, ports_kfs_t *out_files);
     void (*close_places)(void *context);
+    ports_foreign shots_reader;
     void (*say)(void *context, bool error, core_str_t line);
     bool (*stopping)(void *context);
     ports_lock_t lock;
@@ -92,6 +97,8 @@ typedef struct desk_root_world {
     ports_wall_t wall;
     ports_random_t random;
     qmp_port qmp;
+    const qmp_sys *reader_sys;
+    void *reader_context;
     consolelock_stat_port console_stat;
     desk_ctl_stat_port ctl_stat;
     https_transport transport;
@@ -105,6 +112,7 @@ bool desk_root_validate_guest_args(const desk_root_settings *settings, core_buf_
 bool desk_root_validate_settings(const desk_root_settings *settings, core_buf_t *why);
 int32_t desk_root_check_modes(desk_root_world *world, const desk_root_settings *settings);
 desk_ctl_stat_port desk_root_stat_port(void);
+desk_opening_port desk_root_link_port(desk_root_world *world, core_str_t guest_folder);
 desk_app_rc desk_root_open_app(desk_root_world *world, desk_app *app, desk_app_memory *memory,
                                const desk_root_settings *settings);
 desk_app_rc desk_root_open_ctl(desk_root_world *world, desk_app *app, desk_ctl_state *ctl,

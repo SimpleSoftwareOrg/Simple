@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -127,6 +128,14 @@ static void t_the_field_with_a_full_note_leaves_that_room(ctest_t *test) {
     }
 }
 
+static bool every_phase_has_room(run_ledger_row *row) {
+    for (uint8_t phase = RUN_PHASE_PREPARING; phase <= RUN_PHASE_DISCARDED; phase++) {
+        row->phase = phase;
+        if (!rows_have_room() || !page_has_room(ROOM_KIT_NOTE)) return false;
+    }
+    return true;
+}
+
 static void t_every_line_about_the_chain_leaves_that_room(ctest_t *test) {
     static run_ledger_row one;
     run_ledger_row *row = room_kit_fullest_patch();
@@ -141,10 +150,13 @@ static void t_every_line_about_the_chain_leaves_that_room(ctest_t *test) {
     one.parent = row->run_id;
     row[1] = one;
     look_kit_ledger.used = 2;
-    for (uint8_t phase = RUN_PHASE_PREPARING; phase <= RUN_PHASE_DISCARDED; phase++) {
-        row[1].phase = phase;
-        CHECK(test, rows_have_room() && page_has_room(ROOM_KIT_NOTE));
-    }
+    CHECK(test, every_phase_has_room(&row[1]));
+    row[1].phase = RUN_PHASE_READY;
+    one.run_id = UINT64_MAX;
+    one.parent = row[1].run_id;
+    row[2] = one;
+    look_kit_ledger.used = 3;
+    CHECK(test, every_phase_has_room(&row[2]));
 }
 
 static void t_the_fullest_screen_leaves_room_for_the_log(ctest_t *test) {
@@ -218,6 +230,7 @@ static void open_beside(uint8_t card, uint8_t beside) {
     look_kit_ledger.limit = RUN_RUNS_MAX;
     newest->phase = card;
     older->phase = beside;
+    older->beside = 1;
     if (beside == RUN_PHASE_HARVESTING) {
         older->stage = RUN_STAGE_HARVEST;
         older->reason = RUN_PATCH_WHY_CONTAINER;
@@ -226,17 +239,21 @@ static void open_beside(uint8_t card, uint8_t beside) {
     if (card == RUN_PHASE_PUBLISHED) room_kit_pull(newest);
 }
 
+static size_t words_with_a_refused_start(void) {
+    size_t quiet = room_kit_words(ROOM_KIT_ALL);
+    look_kit_view.verb = RUN_VERB_START;
+    look_kit_view.answer = RUN_ANSWER_BUSY;
+    look_kit_view.refused_issue = look_kit_ledger.rows[0].issue;
+    size_t refused = room_kit_words(ROOM_KIT_ALL);
+    return refused > quiet ? refused : quiet;
+}
+
 static size_t most_beside(uint8_t card) {
     static const uint8_t besides[] = {RUN_PHASE_PREPARING, RUN_PHASE_RUNNING, RUN_PHASE_HARVESTING};
     size_t most = 0;
     for (size_t index = 0; index < sizeof besides; index++) {
         open_beside(card, besides[index]);
-        size_t words = room_kit_words(ROOM_KIT_ALL);
-        most = words > most ? words : most;
-        look_kit_view.verb = RUN_VERB_START;
-        look_kit_view.answer = RUN_ANSWER_BUSY;
-        look_kit_view.refused_issue = look_kit_ledger.rows[0].issue;
-        words = room_kit_words(ROOM_KIT_ALL);
+        size_t words = words_with_a_refused_start();
         most = words > most ? words : most;
     }
     return most;
@@ -245,6 +262,47 @@ static size_t most_beside(uint8_t card) {
 static void t_every_card_beside_a_working_run_leaves_room(ctest_t *test) {
     for (uint8_t card = RUN_PHASE_PREPARING; card <= RUN_PHASE_DISCARDED; card++) {
         CHECK(test, most_beside(card) + LOG_SHARE + LABEL_REPAIR <= ROOM_KIT_FRAME_BYTES);
+    }
+}
+
+static size_t most_in_a_chain(uint8_t card) {
+    size_t most = 0;
+    for (uint8_t beside = RUN_PHASE_PREPARING; beside <= RUN_PHASE_DISCARDED; beside++) {
+        open_beside(card, beside);
+        for (uint32_t index = 1; index < RUN_LEDGER_ROWS; index++) {
+            look_kit_ledger.rows[index].parent = look_kit_ledger.rows[index - 1u].run_id;
+        }
+        size_t words = words_with_a_refused_start();
+        most = words > most ? words : most;
+    }
+    return most;
+}
+
+static void t_rows_that_name_a_later_run_leave_room(ctest_t *test) {
+    size_t most = 0;
+    for (uint8_t card = RUN_PHASE_PREPARING; card <= RUN_PHASE_DISCARDED; card++) {
+        size_t words = most_in_a_chain(card);
+        most = words > most ? words : most;
+        CHECK(test, words + LOG_SHARE + LABEL_REPAIR <= ROOM_KIT_FRAME_BYTES);
+    }
+    printf("run_room: rows that name a later run take %zu bytes with the log, of %u\n", most + LOG_SHARE + LABEL_REPAIR,
+           (unsigned)ROOM_KIT_FRAME_BYTES);
+    CHECK(test, look_kit_emits() && look_kit_has(" went on from this one"));
+}
+
+static bool ended_has_room(uint8_t card, uint8_t outcome, uint8_t cause) {
+    open_beside(card, RUN_PHASE_READY);
+    look_kit_ledger.rows[0].outcome = outcome;
+    look_kit_ledger.rows[0].cause = cause;
+    return room_kit_words(ROOM_KIT_ALL) + LOG_SHARE + LABEL_REPAIR <= ROOM_KIT_FRAME_BYTES && look_kit_emits() &&
+           look_kit_has("\"other\":[{\"id\":\"18446744073709551");
+}
+
+static void t_a_card_below_an_ended_run_leaves_room(ctest_t *test) {
+    for (uint8_t card = RUN_PHASE_PREPARING; card <= RUN_PHASE_DISCARDED; card++) {
+        for (uint8_t outcome = 0; outcome <= RUN_AGENT_CRASHED; outcome++) {
+            for (uint8_t cause = 0; cause <= RUN_AGENT_CAUSE_NO_ANSWER; cause++) CHECK(test, ended_has_room(card, outcome, cause));
+        }
     }
 }
 
@@ -314,4 +372,6 @@ CTEST_SUITE("run_room",
             {"earlier_runs_that_failed_leave_room_too", t_earlier_runs_that_failed_leave_room_too},
             {"a_second_working_run_leaves_room_too", t_a_second_working_run_leaves_room_too},
             {"the_fullest_screen_leaves_room_for_the_log", t_the_fullest_screen_leaves_room_for_the_log},
+            {"a_card_below_an_ended_run_leaves_room", t_a_card_below_an_ended_run_leaves_room},
+            {"rows_that_name_a_later_run_leave_room", t_rows_that_name_a_later_run_leave_room},
             {"every_card_beside_a_working_run_leaves_room", t_every_card_beside_a_working_run_leaves_room})

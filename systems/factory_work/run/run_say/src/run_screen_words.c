@@ -144,7 +144,7 @@ void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const
 void run_screen_say_stop_label(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     run_words_put(into, "Stop");
-    if (row == NULL || !run_ledger_works(row) || run_ledger_second(sight->ledger) == NULL) return;
+    if (row == NULL || !run_ledger_works(row) || run_ledger_beside(sight->ledger) == NULL) return;
     run_words_count(into, " run ", row->run_id, "");
 }
 
@@ -296,7 +296,7 @@ static void say_undiscarded(core_buf_t *into, const run_ledger_row *row) {
 }
 
 static void say_parent(core_buf_t *into, const run_ledger_row *row) {
-    if (row == NULL || row->parent == 0u || !run_ledger_works(row)) return;
+    if (row == NULL || row->parent == 0u) return;
     if (core_buf_len(into) > 0u) core_buf_put_char(into, ' ');
     run_words_count(into, "Goes on from run ", row->parent, ".");
 }
@@ -461,12 +461,27 @@ static void put_short(core_buf_t *into, const run_ledger_row *row) {
     if (is_undiscarded(row)) run_words_put(into, ", discard failed");
 }
 
+static void put_follower(core_buf_t *into, const run_ledger_book *ledger, const run_ledger_row *row) {
+    const run_ledger_row *published = run_ledger_published_after(ledger, row->run_id);
+    const run_ledger_row *publishing = run_ledger_publishing_after(ledger, row->run_id);
+    const run_ledger_row *working = run_ledger_working_after(ledger, row->run_id);
+    const run_ledger_row *follower = published != NULL ? published : publishing;
+    if (follower == NULL) follower = working;
+    if (follower == NULL) follower = run_ledger_follower(ledger, row->run_id);
+    if (follower == NULL) return;
+    run_words_count(into, ", run ", follower->run_id, " went on from this one");
+    if (published != NULL) run_words_put(into, " and is published");
+    else if (publishing != NULL) run_words_put(into, " and is publishing");
+    else if (working != NULL) run_words_put(into, " and is at work");
+}
+
 void run_screen_say_earlier(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
     run_words_count(into, "#", row->issue, "");
     put_named(into, sight, row, RUN_SCREEN_TITLE_FEW);
     run_words_put(into, ", ");
     run_screen_put_state(into, row);
     put_short(into, row);
+    put_follower(into, sight->ledger, row);
     if (row->pull != 0u) {
         run_words_count(into, ", pull request #", row->pull, "");
         return;
