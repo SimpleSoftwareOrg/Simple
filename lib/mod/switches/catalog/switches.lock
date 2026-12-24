@@ -1,0 +1,17 @@
+lock 1 switches library
+0 switches.declared b461b41209329dfaea1e71063ef3919dd06f5fc08b29a073b5fa63843ee11681
+range field count 0 128
+range field spare_code 0 0
+range field spare_number 0 0
+range record name_bytes 1 48
+range record about_bytes 1 160
+range record starts 1 2
+range record spare_byte 0 0
+range record spare_code 0 0
+1 switches.set a2dcda8243bacf21790f2d336fe0c7c4a840b5d3b1ef2f8c36fbae0e1bc944e9
+range field state 1 5
+range field property 0 3
+range field name_bytes 1 48
+range field reason 0 0
+range field spare_code 0 0
+head 2 a9263cc955594c88a70baabc6ad38fb9bf5a21da9c25612b8b48b7b93f6dae8d
