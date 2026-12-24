@@ -194,7 +194,17 @@ static void t_desk_keys_a_lost_opening_key_leaves_the_number_half_typed(ctest_t 
     CHECK(test, desk_app_half_typed(&keys_kit.app));
 }
 
+static void t_desk_keys_a_space_waits_while_the_input_state_cannot_be_read(ctest_t *test) {
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    keys_kit.app.sel_input = EVHOST_NONE;
+    CHECK(test, desk_keys_send(GUEST_KEY_SPACE, 1u, 92u));
+    CHECK_EQ_U64(test, desk_app_word_waiting(&keys_kit.app), 0u);
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, "\"data\":\"spc\""), 0u);
+}
+
 CTEST_SUITE("desk_root_typing_stops",
+            {"desk_keys_a_space_waits_while_the_input_state_cannot_be_read",
+             t_desk_keys_a_space_waits_while_the_input_state_cannot_be_read},
             {"desk_keys_a_lost_closing_key_leaves_the_number_half_typed",
              t_desk_keys_a_lost_closing_key_leaves_the_number_half_typed},
             {"desk_keys_a_lost_opening_key_leaves_the_number_half_typed",
