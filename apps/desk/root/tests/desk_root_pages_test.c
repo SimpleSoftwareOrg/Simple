@@ -12,6 +12,11 @@ typedef struct pages_files {
     const char *plan_as_named;
 } pages_files;
 
+typedef struct pages_tally {
+    uint32_t hits;
+    uint16_t kind;
+} pages_tally;
+
 static const char pages_plan[] =
     "deskplan local_form check_signed_in 2\n"
     "host marker-host.test.example\n"
@@ -43,6 +48,7 @@ static qmp_sys pages_sys;
 static uint8_t pages_plan_hash[WORK_HASH_BYTES];
 static char pages_config[1024];
 static char pages_status[DESK_CTL_STATUS_BUF_MAX];
+static ports_kfs_dirent_t pages_spool[4];
 
 static void pages_allow(uint32_t row, const char *path) {
     desk_kit_stat_entry *entry = &pages_kit.stat_rows[row];
@@ -108,11 +114,15 @@ static bool pages_begin_with(const pages_files *files, const char *reader_socket
     pages_kit.settings.settings_file = core_str_from_cstr("desk.cfg");
     pages_kit.settings.status_dir = core_str_from_cstr("/run/desk");
     pages_kit.settings.status_file = core_str_from_cstr("desk.status");
+    pages_kit.settings.spool_dir = core_str_from_cstr("/var/spool/desk");
     pages_kit.settings.owner_uid = DESK_KIT_LOCK_UID;
     pages_kit.settings.has_owner_uid = 1u;
     pages_allow(0u, "/etc/desk/desk.cfg");
     pages_allow(1u, "/etc/desk/page.plan");
     pages_allow(2u, "/etc/desk/page.site");
+    pages_allow(3u, "/var/spool/desk");
+    pages_kit.stat_rows[3].result = DESK_CTL_STAT_DIR;
+    pages_kit.stat_rows[3].info.mode = 0700u;
     return pages_write(files) && pages_open() && pages_turns(50u, 1000u);
 }
 
@@ -146,6 +156,17 @@ static bool pages_show(void) {
     core_buf_put_u64(&out, number);
     return readsim_say(&pages_reader, head, core_buf_len(&out)) && readsim_say_text(&pages_reader, pages_good_page) &&
            pages_turns(4u, 20u);
+}
+
+static bool pages_visit(void *context, const rawfile_record *record) {
+    pages_tally *tally = context;
+    tally->hits += record->type == RAWFILE_EVENT && record->head.kind == tally->kind ? 1u : 0u;
+    return true;
+}
+
+static uint32_t pages_count(uint16_t kind) {
+    pages_tally tally = {.kind = kind};
+    return evhost_scan(&pages_kit.app.host, pages_visit, &tally) == EVHOST_OK ? tally.hits : UINT32_MAX;
 }
 
 static uint32_t pages_markers_in_log(void) {
@@ -218,6 +239,50 @@ static void t_an_error_quotes_nothing(ctest_t *test) {
     CHECK(test, pages_refused_with(&files, "page_plan_hash_mismatch"));
 }
 
+static void t_a_plan_is_loaded_once(ctest_t *test) {
+    CHECK(test, pages_begin(&pages_good));
+    uint32_t before = pages_count(WORK_PAGE_PLAN_LOADED);
+    CHECK_EQ_U64(test, before, 1);
+    CHECK(test, pages_turns(20u, 1000u));
+    CHECK_EQ_U64(test, pages_count(WORK_PAGE_PLAN_LOADED), before);
+}
+
+static void t_a_step_without_a_control_loads_nothing(ctest_t *test) {
+    static const char bare_plan[] =
+        "deskplan local_form check_signed_in 2\nhost marker-host.test.example\nstart https://marker-host.test.example/marker-path\n"
+        "signed_in text \"MarkerSignedIn\"\ncontrol marker_control entry \"MarkerText\"\n"
+        "screen marker_screen /marker-path marker_control\nscreen marker_bare /marker-path\n"
+        "step open marker_screen 8000\nstep open marker_bare 8000\n";
+    pages_files files = {bare_plan, pages_site, bare_plan};
+    CHECK(test, pages_refused_with(&files, "page_step_without_control:2"));
+    CHECK(test, pages_turns(20u, 1000u));
+    CHECK_EQ_U64(test, pages_count(WORK_PAGE_PLAN_LOADED), 0);
+}
+
+static bool pages_clear(void) {
+    ports_kfs_t spool = simfs_port(&pages_kit.spool_fs);
+    uint32_t count = 0u;
+    bool more = false;
+    char full[256];
+    if (!desk_ctl_write_clear_req(spool, pages_kit.world.wall, pages_kit.world.random, core_str_from_cstr("site_alpha")) ||
+        spool.ops->list(spool.ctx, core_str_from_cstr(""), pages_spool, 4u, &count, &more) != PORTS_KFS_OK || count != 1u ||
+        !desk_ctl_join_path(pages_kit.settings.spool_dir, (core_str_t){pages_spool[0].name, pages_spool[0].name_len}, full)) return false;
+    pages_allow(4u, full);
+    return pages_turns(4u, 1000u);
+}
+
+static void t_a_clear_is_refused_while_a_page_run_goes_on(ctest_t *test) {
+    CHECK(test, pages_begin(&pages_good));
+    CHECK(test, pages_want());
+    CHECK_EQ_U64(test, pages_state()->active, 1);
+    CHECK(test, pages_clear());
+    CHECK_EQ_U64(test, pages_state()->active, 1);
+    CHECK_EQ_U64(test, pages_count(WORK_SITE_CLEARED), 0);
+    CHECK_EQ_U64(test, pages_markers_in_status(), 0);
+    CHECK(test, strstr(pages_status, "last_clear_outcome=refused") != NULL);
+    CHECK(test, strstr(pages_status, "last_clear_reason=run_active") != NULL);
+}
+
 static void t_another_description_stops_the_run(ctest_t *test) {
     static const char next_site[] =
         "desksite local_form 1\nhost \"marker-host.test.example\" site \"MarkerReason two\"\npath /marker-path\n"
@@ -258,6 +323,9 @@ CTEST_SUITE("desk_root_pages",
             {"a_page_run_goes_through_the_whole_program", t_a_page_run_goes_through_the_whole_program},
             {"the_log_holds_no_name_and_no_text", t_the_log_holds_no_name_and_no_text},
             {"an_error_quotes_nothing", t_an_error_quotes_nothing},
+            {"a_plan_is_loaded_once", t_a_plan_is_loaded_once},
+            {"a_step_without_a_control_loads_nothing", t_a_step_without_a_control_loads_nothing},
+            {"a_clear_is_refused_while_a_page_run_goes_on", t_a_clear_is_refused_while_a_page_run_goes_on},
             {"another_description_stops_the_run", t_another_description_stops_the_run},
             {"a_restart_ends_the_run_and_asks_nothing", t_a_restart_ends_the_run_and_asks_nothing},
             {"without_a_reader_no_plan_is_loaded", t_without_a_reader_no_plan_is_loaded})

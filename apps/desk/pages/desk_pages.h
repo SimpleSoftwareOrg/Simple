@@ -19,6 +19,7 @@ typedef enum desk_pages_where {
     DESK_PAGES_PLAN_REFUSED,
     DESK_PAGES_SITE_REFUSED,
     DESK_PAGES_NOT_OF_SITE,
+    DESK_PAGES_EMPTY_SCREEN,
     DESK_PAGES_NO_HASH
 } desk_pages_where;
 
