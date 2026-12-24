@@ -49,7 +49,7 @@ Each field with its place, type and range. A field without a range takes every v
 - **Names** have at most 64 bytes; the length leaves room for 40 more. `name_held`: 1 plain, 2 sealed with the key `seal_key`,
   as `lib/mod/members/catalog` describes it. Plain is right for a name that a program gives (a key from the list of known tools).
   A name that a person types in is sealed: the login of an account, a key that belongs to a person, a machine, a paper.
-  The key is the one of the person who typed it in.
+  The key is the one of the person it belongs to (`whose`), else of the person who typed it in.
 - `fingerprint` is the one of `lib/fmt/keybook`: made with a secret salt, so nobody can guess the key from it. Zeros when there is no value.
 - `key` is numbered from 1. The keys of the book and the logins share one numbering, because `key_used` and `key_stale` carry only `key`:
   a login never has the number of a key. `version` 0 means: not known. `whose` is the person the key belongs to, 0 for all.
