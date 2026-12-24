@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 
 #include "lib/drv/pageserve/src/pageserve_internal.h"
 
@@ -104,9 +103,8 @@ void pageserve_refuse(pageserve *driver, uint32_t index, uint16_t status) {
 }
 
 static void pageserve_answer_file(pageserve *driver, uint32_t index, const pageserve_place *place) {
-    pageserve_reply reply = {.status = PAGESERVE_OK, .kept = place->kept, .type = place->file->type, .bytes = NULL,
+    pageserve_reply reply = {.status = PAGESERVE_OK, .kept = place->kept, .type = place->file->type, .bytes = place->file->bytes,
                              .len = place->file->len};
-    memcpy(&reply.bytes, &place->file->bytes, sizeof reply.bytes);
     pageserve_begin_send(driver, index, &reply);
 }
 
@@ -134,10 +132,12 @@ void pageserve_answer_lines(pageserve *driver, uint32_t index) {
 static plis_rc_t pageserve_send_some(pageserve *driver, uint32_t index) {
     pageserve_slot *slot = &driver->slots[index];
     bool leading = slot->lead_sent < slot->lead_len;
-    const char *bytes = leading ? slot->lead + slot->lead_sent : slot->rest;
+    const void *bytes = slot->rest;
     size_t len = leading ? slot->lead_len - slot->lead_sent : slot->rest_len;
     size_t taken = 0;
-    plis_rc_t sent = plis_send(driver->config.listener, index, bytes, len, &taken);
+    plis_rc_t sent;
+    if (leading) bytes = slot->lead + slot->lead_sent;
+    sent = plis_send(driver->config.listener, index, bytes, len, &taken);
     if (sent != PLIS_OK) return sent;
     if (taken == 0 || taken > len) return PLIS_NET;
     if (leading) {

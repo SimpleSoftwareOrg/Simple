@@ -197,7 +197,7 @@ typedef struct pageserve_slot {
     size_t head_len;
     size_t lead_len;
     size_t lead_sent;
-    const char *rest;
+    const unsigned char *rest;
     size_t rest_len;
     uint16_t email_len;
     char email[EDGETOKEN_EMAIL_BYTES];

@@ -38,7 +38,7 @@ typedef struct pageserve_reply {
     uint16_t status;
     bool kept;
     const char *type;
-    const char *bytes;
+    const void *bytes;
     size_t len;
 } pageserve_reply;
 
