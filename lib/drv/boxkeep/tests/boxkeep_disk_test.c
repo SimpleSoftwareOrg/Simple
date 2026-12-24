@@ -20,6 +20,7 @@ static void live_until(ctest_t *test, uint64_t time_ms) {
 }
 
 static void expect_whole(ctest_t *test, int32_t code, core_str_t output) {
+    memset(&end, 0, sizeof end);
     CHECK_EQ_I64(test, keepkit_live(0), BOXKEEP_ENDED);
     CHECK(test, keepkit_end(&end) && end.code == code);
     CHECK(test, keepkit_digest_fits(&end));
@@ -33,7 +34,8 @@ static void t_a_full_disk_delays_the_end_and_does_not_lose_it(ctest_t *test) {
         const char *program;
         size_t bytes;
         int32_t code;
-    } cases[] = {{"/sim/flood", KEEPKIT_FLOOD_BYTES, 0}, {"/sim/brim", KEEPKIT_BRIM_BYTES, 4}};
+        attemptfile_cause cause;
+    } cases[] = {{"/sim/flood", KEEPKIT_BRIM_BYTES, 143, ATTEMPTFILE_CAUSE_DISK}, {"/sim/brim", KEEPKIT_BRIM_BYTES, 4, ATTEMPTFILE_CAUSE_EXIT}};
     begin(test, "/sim/talk");
     live_until(test, KEEPKIT_START_MS + 2900);
     CHECK(test, keepkit_holds("c1-e1-a7.out", core_str_from_cstr("first\n")));
@@ -49,6 +51,7 @@ static void t_a_full_disk_delays_the_end_and_does_not_lose_it(ctest_t *test) {
         CHECK(test, !keepkit_there("c1-e1-a7.end"));
         CHECK(test, keepkit_fault(SIMFS_FAULT_NONE, 0));
         expect_whole(test, cases[place].code, (core_str_t){keepkit_flood().ptr, cases[place].bytes});
+        CHECK_EQ_U64(test, end.cause, cases[place].cause);
     }
 }
 
@@ -129,6 +132,7 @@ static void t_a_read_error_alone_does_not_end_a_keeper(ctest_t *test) {
     CHECK(test, simfs_revive(&kit->disk));
     CHECK(test, !keepkit_there("c1-e1-a7.end"));
     expect_whole(test, 7, core_str_from_cstr("first\nlast\n"));
+    CHECK_EQ_U64(test, end.cause, ATTEMPTFILE_CAUSE_EXIT);
 }
 
 CTEST_SUITE("boxkeep_disk", {"a_full_disk_delays_the_end_and_does_not_lose_it", t_a_full_disk_delays_the_end_and_does_not_lose_it},

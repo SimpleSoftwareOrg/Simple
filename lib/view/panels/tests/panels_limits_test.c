@@ -4,7 +4,7 @@
 static const char own_limit[] = "\"This panel has more parts or longer texts than it may have, so it is not shown.\"";
 static const char no_room[] = "\"There is no room left on this page for this panel. Close another one.\"";
 
-static const char twelve[] = "row(500:tabs(runs,cost,alarms,p04,p05,p06),500:tabs(p07,p08,p09,p10,p11,p12))";
+static const char sixteen[] = "row(500:tabs(runs,cost,alarms,p04,p05,p06,p07,p08),500:tabs(p09,p10,p11,p12,p13,p14,p15,p16))";
 
 static void set(const char *name, uint32_t components, uint32_t drawn) {
     *kit_size_of(name) = (kit_size){.components = components, .drawn = drawn};
@@ -81,10 +81,10 @@ static void t_a_full_page_keeps_inside_the_limits_of_the_renderer(ctest_t *test)
     kit_begin();
     set("runs", 440, 440);
     CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
-    CHECK_EQ_I64(test, kit_show(twelve), A2UI_VIEW_OK);
+    CHECK_EQ_I64(test, kit_show(sixteen), A2UI_VIEW_OK);
     CHECK(test, kit_has("runsC_l439"));
-    CHECK_EQ_STR(test, kit_prop("p12C", "text"), no_room);
-    CHECK_EQ_U64(test, kit_surface()->comp_count, 14 + 440 + 11);
+    CHECK_EQ_STR(test, kit_prop("p16C", "text"), no_room);
+    CHECK_EQ_U64(test, kit_surface()->comp_count, 14 + 440 + 15);
 }
 
 static void t_a_text_too_long_to_send_becomes_a_sentence(ctest_t *test) {
@@ -162,8 +162,8 @@ static void t_a_page_of_long_texts_can_always_be_sent(ctest_t *test) {
     for (uint32_t parts = 300; parts <= 420; parts += 2) {
         kit_begin();
         *kit_size_of("runs") = (kit_size){.components = parts, .drawn = parts, .signs = 100};
-        CHECK_EQ_I64(test, kit_show(twelve), A2UI_VIEW_OK);
-        CHECK(test, kit_has("costC") && kit_has("p12C"));
+        CHECK_EQ_I64(test, kit_show(sixteen), A2UI_VIEW_OK);
+        CHECK(test, kit_has("costC") && kit_has("p16C"));
         if (!kit_has("runsC_l001")) continue;
         shown = parts;
         longest = kit_longest_line();

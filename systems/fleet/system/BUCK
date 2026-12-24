@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "system",
+    srcs = ["fleet_system.c"],
+    headers = ["fleet_system.h"],
+    deps = [
+        "//lib/mod/nodework/catalog:catalog",
+        "//lib/mod/nodework/nodebook:nodebook",
+        "//lib/mod/nodework/nodeplace:nodeplace",
+        "//systems/fleet/work/catalog:catalog",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)

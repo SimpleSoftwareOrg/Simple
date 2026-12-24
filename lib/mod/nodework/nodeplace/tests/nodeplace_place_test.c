@@ -161,6 +161,32 @@ static void t_folding_the_stored_records_again_gives_the_same_arrivals(ctest_t *
     CHECK_EQ_MEM(test, &before, sizeof before, farm_arrivals(), sizeof before);
 }
 
+static void t_a_job_in_the_last_row_of_a_full_book_is_placed(ctest_t *test) {
+    nodework_demand demand = farm_demand(1);
+    farm_placed placed = {0};
+    uint64_t last;
+    CHECK(test, farm_open());
+    want_jobs(test, NODEBOOK_JOBS - 1, 11);
+    last = farm_want_job(&demand, NODEWORK_PURE);
+    CHECK_EQ_U64(test, farm_book()->jobs[NODEBOOK_JOBS - 1].number, last);
+    CHECK(test, join(NODE, 10));
+    CHECK_EQ_U64(test, farm_placed_count(), 1);
+    CHECK(test, farm_placed_at(0, &placed));
+    CHECK_EQ_U64(test, placed.event.job, last);
+}
+
+static void t_all_of_this_holds_for_the_least_loaded_rule(ctest_t *test) {
+    static const ctest_fn cases[] = {
+        t_one_job_on_an_idle_fleet_is_placed_in_its_own_step, t_a_report_with_32_ends_places_no_job_twice,
+        t_a_step_places_the_first_32_of_40_jobs, t_the_older_job_goes_first_also_from_a_later_row,
+        t_a_job_that_fits_nowhere_lets_the_next_one_pass, t_a_pure_job_gets_one_second_try_elsewhere_while_its_node_is_away,
+        t_an_exclusive_job_gets_none, t_folding_the_stored_records_again_gives_the_same_arrivals,
+        t_a_job_in_the_last_row_of_a_full_book_is_placed,
+    };
+    farm_use_rule(NODEPLACE_LEAST_LOADED);
+    for (uint32_t index = 0; index < sizeof cases / sizeof cases[0]; index++) cases[index](test);
+}
+
 CTEST_SUITE("nodeplace_place",
             {"one_job_on_an_idle_fleet_is_placed_in_its_own_step", t_one_job_on_an_idle_fleet_is_placed_in_its_own_step},
             {"a_report_with_32_ends_places_no_job_twice", t_a_report_with_32_ends_places_no_job_twice},
@@ -171,4 +197,6 @@ CTEST_SUITE("nodeplace_place",
              t_a_pure_job_gets_one_second_try_elsewhere_while_its_node_is_away},
             {"an_exclusive_job_gets_none", t_an_exclusive_job_gets_none},
             {"folding_the_stored_records_again_gives_the_same_arrivals",
-             t_folding_the_stored_records_again_gives_the_same_arrivals})
+             t_folding_the_stored_records_again_gives_the_same_arrivals},
+            {"a_job_in_the_last_row_of_a_full_book_is_placed", t_a_job_in_the_last_row_of_a_full_book_is_placed},
+            {"all_of_this_holds_for_the_least_loaded_rule", t_all_of_this_holds_for_the_least_loaded_rule})

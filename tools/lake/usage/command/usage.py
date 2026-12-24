@@ -1,7 +1,8 @@
 """usage.py [--parquet] CONFIG STATE_DIRECTORY PROGRAM_DIRECTORY: limits, tokens and list prices of every account.
 
 Reads the usage histories, transcripts, event streams, databases and session files that CONFIG names, keeps what they say
-in tables of STATE_DIRECTORY, runs usage-windows, usage-collect and usage-report of PROGRAM_DIRECTORY, prints the result.
+in tables of STATE_DIRECTORY, runs the programs of PROGRAM_DIRECTORY (usage-windows, usage-collect, usage-report, usage-gaps)
+and prints the result.
 README.md has the words of CONFIG, the tables and the exit codes.
 """
 
@@ -52,6 +53,7 @@ HEADER = ("ACCOUNT", "WINDOW", "USED", "RESET", "POINTS/H", "EMPTY AT", "STATE",
 
 TOKENS_HEADER = ("ANSWERS", "FRESH", "CACHE READ", "WRITE 5M", "WRITE 1H", "TEXT", "THINKING", "LIST PRICE", "UNPRICED",
                  "PARTIAL")
+GAPS_HEADER = ("ACCOUNT", "WEEKLY WINDOW", "POINTS USED", "NOT EXPLAINED", "AT ANSWERS WITHOUT ACCOUNT", "STATE")
 MESSAGES = """
 SELECT id, session_id, json_extract(data, '$.time.completed'), json_extract(data, '$.modelID'),
        json_extract(data, '$.tokens.input'), json_extract(data, '$.tokens.cache.read'),
@@ -567,6 +569,16 @@ def run_report(directory, state):
         return [line.split("\t") for line in stream.read().splitlines()]
 
 
+def run_gaps(directory, state, now_ms):
+    """How much of each weekly window was used while no counted answer of its account ran."""
+    done = run_program(directory, "usage-gaps", [state, str(now_ms)])
+    outside = re.search(r"^outside ([0-9]+)$", done.stderr.decode("ascii", "replace"), re.MULTILINE)
+    if outside and outside[1] != "0":
+        say("%s answers lie outside of the last 400 days; they explain no use" % outside[1])
+    with open(os.path.join(state, "gaps.tsv"), encoding="ascii") as stream:
+        return [line.split("\t") for line in stream.read().splitlines()]
+
+
 def run_duckdb(code, arguments):
     command = [os.environ.get("LAKE_UV") or "uv", "run", "--offline", "--no-project", "--with", DUCKDB_PIN]
     try:
@@ -626,6 +638,17 @@ def print_tokens(rows, now_ms):
             (row[1], row[2]) + tuple(text or "-" for text in row[3:9]) + (dollars(row[9]), row[10], row[11]) for row in part])
     print("\nList prices, not what was paid. Runs of the factory are not in these numbers unless their streams lie in a\n"
           "configured folder.")
+
+
+def print_gaps(rows):
+    if not rows:
+        return
+    print()
+    print_table([GAPS_HEADER] + [(account, window) + tuple(tenths(points) if points else "-" for points in sums) + (state,)
+                                 for account, window, *sums, state in rows])
+    print("\nNot explained: a weekly limit went down while no counted answer of the account ran. The number is a lower bound: one\n"
+          "small answer explains a large rise, and use just before a drop is invisible. Possible causes: use on another\n"
+          "machine, sessions without an owner, runs of the factory whose streams are not configured.")
 
 
 def with_accounts(refusals, owners):
@@ -768,6 +791,7 @@ def run_locked(config, path, programs, now_ms):
     print_table([HEADER] + [shown(line) for line in windows.splitlines()])
     if has_answers(config):
         print_tokens(run_report(programs, path), now_ms)
+        print_gaps(run_gaps(programs, path, now_ms))
     return DONE if whole and owners_whole else SOURCE
 
 

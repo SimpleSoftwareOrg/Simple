@@ -20,5 +20,9 @@ void boxkeep_launch(boxkeep *keep);
 void boxkeep_fail(boxkeep *keep, uint64_t now_ms);
 bool boxkeep_save(boxkeep *keep, uint64_t now_ms, bool all);
 bool boxkeep_finish(boxkeep *keep, uint64_t now_ms);
+uint32_t boxkeep_until(uint32_t wait_ms, uint64_t due_ms, uint64_t now_ms);
+void boxkeep_limit_begin(boxkeep *keep);
+void boxkeep_limit(boxkeep *keep);
+uint32_t boxkeep_limit_wait(const boxkeep *keep, uint32_t wait_ms);
 
 #endif
