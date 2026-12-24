@@ -108,10 +108,26 @@ static void t_a_standard_must_be_a_layout(ctest_t *test) {
     CHECK_EQ_I64(test, ask_from(0, "add a"), LAYOUT_WORD);
 }
 
+static void t_a_change_and_its_undo_leave_only_the_revision(ctest_t *test) {
+    static const char *const changes[] = {"close c", "standard"};
+    static layouthistory before;
+    begin(test);
+    CHECK_EQ_I64(test, ask("add d"), LAYOUT_OK);
+    before = g_history;
+    for (size_t index = 0; index < sizeof changes / sizeof changes[0]; index++) {
+        CHECK_EQ_I64(test, ask(changes[index]), LAYOUT_OK);
+        CHECK_EQ_I64(test, ask("undo"), LAYOUT_OK);
+        CHECK_EQ_U64(test, g_history.revision, before.revision + 2);
+        before.revision = g_history.revision;
+        CHECK_EQ_MEM(test, &g_history, sizeof g_history, &before, sizeof before);
+    }
+}
+
 CTEST_SUITE("layouthistory",
             {"undo_gives_the_text_before_every_kind_of_change", t_undo_gives_the_text_before_every_kind_of_change},
             {"standard_is_one_more_step", t_standard_is_one_more_step},
             {"an_old_revision_is_refused", t_an_old_revision_is_refused},
             {"the_16th_step_back_is_refused", t_the_16th_step_back_is_refused},
             {"a_refused_change_is_no_step", t_a_refused_change_is_no_step},
-            {"a_standard_must_be_a_layout", t_a_standard_must_be_a_layout})
+            {"a_standard_must_be_a_layout", t_a_standard_must_be_a_layout},
+            {"a_change_and_its_undo_leave_only_the_revision", t_a_change_and_its_undo_leave_only_the_revision})
