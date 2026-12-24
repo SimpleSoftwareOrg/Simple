@@ -85,10 +85,16 @@ static void put_text(core_buf_t *label, core_str_t text) {
     core_buf_put_str(label, text);
 }
 
+static void put_names(const declare_row *row, const unsigned char *wire, core_buf_t *label) {
+    declare_view view = {0};
+    if (row->wire_bytes == 0 || !declare_wire_read(wire, row->wire_bytes, row->row_kind, &view)) return;
+    put_text(label, view.texts[0]);
+    if (row->row_kind == DECLARE_ACTION) put_text(label, view.texts[1]);
+}
+
 static bool row_label(const unsigned char *payload, uint32_t length, core_buf_t *label) {
     static const char *const words[] = {"none", "tool", "family", "action", "server", "endpoint"};
     declare_row row;
-    declare_view view = {0};
     if (length < DECLARE_ROW_BYTES) return false;
     memcpy(&row, payload, sizeof row);
     if (row.row_kind > DECLARE_ENDPOINT || row.wire_bytes > length - DECLARE_ROW_BYTES) return false;
@@ -100,9 +106,7 @@ static bool row_label(const unsigned char *payload, uint32_t length, core_buf_t 
     core_buf_put_char(label, ' ');
     put_two(label, row.row / 100u);
     put_two(label, row.row % 100u);
-    if (row.wire_bytes == 0 || !declare_wire_read(payload + DECLARE_ROW_BYTES, row.wire_bytes, row.row_kind, &view)) return true;
-    put_text(label, view.texts[0]);
-    if (row.row_kind == DECLARE_ACTION) put_text(label, view.texts[1]);
+    put_names(&row, payload + DECLARE_ROW_BYTES, label);
     return true;
 }
 
