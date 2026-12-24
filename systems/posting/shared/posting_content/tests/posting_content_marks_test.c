@@ -231,6 +231,70 @@ static void t_a_live_post_is_left_alone(ctest_t *test) {
     CHECK_EQ_U64(test, mark_why(), POSTING_APPROVAL_OK);
 }
 
+static void set_ids(const char *chat, const char *base) {
+    const char *const values[2] = {chat, base};
+    editorial_route_ids_set ids = {.channel = MARK_CHANNEL};
+    char both[64] = "";
+    size_t used = 0;
+    for (size_t index = 0; index < 2u; index++) {
+        const size_t len = strlen(values[index]);
+        if (len == 0u) continue;
+        memcpy(both + used, values[index], len);
+        memcpy(ids.id_count == 0 ? &ids.len_0 : &ids.len_1, &len, sizeof ids.len_0);
+        ids.kinds[ids.id_count] = index == 0u ? EDITORIAL_ROUTE_ID_CHAT : EDITORIAL_ROUTE_ID_OTHER;
+        ids.id_count++;
+        used += len;
+    }
+    mark_text(EDITORIAL_ROUTE_IDS_SET, &ids, sizeof ids, both);
+}
+
+static void mark_open_with_a_button(ctest_t *test) {
+    calendar_put_name slug = {.text_bytes = 4};
+    mark_open(test, true, 0);
+    memset(&mark_state.places.route_slot_ids, 0, sizeof mark_state.places.route_slot_ids);
+    pictures_kit_id(slug.event_id, 1, true);
+    mark_text(POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED, &slug, sizeof slug, "gala");
+    set_ids("-1000000001", "https://www.example.test/");
+    CHECK(test, posting_content_kit_approve(&mark_state, mark_post));
+    CHECK_EQ_U64(test, mark_why(), POSTING_APPROVAL_OK);
+    CHECK_EQ_U64(test, mark_found.current.status, POSTING_CONTENT_BUTTON_ADDRESS);
+}
+
+static void t_a_place_that_goes_away_is_the_cause_not_the_button(ctest_t *test) {
+    editorial_post_stale stale = {.revision = 1, .reason = EDITORIAL_STALE_RULE_CHANGED};
+    memcpy(stale.post_id, mark_post, sizeof stale.post_id);
+    mark_open_with_a_button(test);
+    set_ids("", "");
+    CHECK_EQ_U64(test, mark_why(), POSTING_APPROVAL_SETUP_CHANGED);
+    CHECK_EQ_U64(test, mark_found.edit_why, POSTING_APPROVAL_BUTTON_CHANGED);
+    mark_fold(EDITORIAL_POST_STALE, &stale, sizeof stale);
+    CHECK_EQ_U64(test, mark_why(), POSTING_APPROVAL_NOT_APPROVED);
+    CHECK_EQ_U64(test, mark_found.lost_why, POSTING_APPROVAL_SETUP_CHANGED);
+    CHECK_EQ_U64(test, mark_found.approve_again, 1);
+    CHECK_EQ_U64(test, posting_content_counts_of(&mark_state).unapplied, 0);
+}
+
+static void t_a_button_that_changes_alone_stays_the_cause(ctest_t *test) {
+    mark_open_with_a_button(test);
+    set_ids("-1000000001", "");
+    CHECK_EQ_U64(test, mark_why(), POSTING_APPROVAL_BUTTON_CHANGED);
+    mark_open_with_a_button(test);
+    set_ids("-1000000001", "https://new.example.test/");
+    CHECK_EQ_U64(test, mark_why(), POSTING_APPROVAL_BUTTON_CHANGED);
+    mark_open_with_a_button(test);
+    set_ids("-1000000002", "https://new.example.test/");
+    CHECK_EQ_U64(test, mark_why(), POSTING_APPROVAL_BUTTON_CHANGED);
+}
+
+static void t_the_place_away_does_not_hide_another_address(ctest_t *test) {
+    mark_open_with_a_button(test);
+    set_ids("", "https://www.example.test/");
+    CHECK_EQ_U64(test, mark_why(), POSTING_APPROVAL_SETUP_CHANGED);
+    mark_open_with_a_button(test);
+    set_ids("", "https://new.example.test/");
+    CHECK_EQ_U64(test, mark_why(), POSTING_APPROVAL_BUTTON_CHANGED);
+}
+
 static void mark_go_live(ctest_t *test) {
     editorial_pub_due due = {.due_utc = 1000, .pub_id = {5}, .post_id = {9}, .revision = 1, .channel = MARK_CHANNEL, .mode = 1};
     editorial_pub_live live = {.pub_id = {5}, .remote_id_bytes = 2};
@@ -319,6 +383,9 @@ CTEST_SUITE("posting_content_marks",
             {"the_view_says_that_the_message_has_moved", t_the_view_says_that_the_message_has_moved},
             {"an_edit_asks_for_the_place_of_the_message_it_changes", t_an_edit_asks_for_the_place_of_the_message_it_changes},
             {"an_older_text_keeps_the_place_of_its_rule", t_an_older_text_keeps_the_place_of_its_rule},
+            {"a_place_that_goes_away_is_the_cause_not_the_button", t_a_place_that_goes_away_is_the_cause_not_the_button},
+            {"a_button_that_changes_alone_stays_the_cause", t_a_button_that_changes_alone_stays_the_cause},
+            {"the_place_away_does_not_hide_another_address", t_the_place_away_does_not_hide_another_address},
             {"every_change_stops_the_approved_post", t_every_change_stops_the_approved_post},
             {"the_picture_marks_ask_only_posts_they_concern", t_the_picture_marks_ask_only_posts_they_concern},
             {"a_written_post_needs_no_rule", t_a_written_post_needs_no_rule},

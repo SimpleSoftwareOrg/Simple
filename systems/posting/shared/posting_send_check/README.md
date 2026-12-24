@@ -40,6 +40,10 @@ channel codecs right before a call (`posting_content_lookup`) all use it. It com
 | `approved`, `current` | the button when it was approved and now |
 | `for_edit` | 1: approved while an older revision was live; 2: approved while the event did not hold. Neither opens a send |
 
+The address of the button stands beside the place in the ids of the channel, so it goes away with the place. For a new post `send_why` is then
+`POSTING_APPROVAL_SETUP_CHANGED`: the place is the cause, and a new approval is enough. Another address, or an address that goes away while the
+place stays, is `POSTING_APPROVAL_BUTTON_CHANGED`.
+
 `send_why` is `POSTING_APPROVAL_UNCLEAR` while the answer to a send of another revision of the post is lost
 (`posting_content_unclear_pub`): a send now could be a second message. A lost edit does not count, it makes no message.
 The channel has the answer a moment before the publication tells it (`channels.ended`, live or unknown). In that moment

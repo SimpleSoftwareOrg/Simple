@@ -63,13 +63,23 @@ uint8_t posting_send_new_why(const posting_send_facts *facts, const posting_book
     return found->marks != 0 ? POSTING_APPROVAL_SETUP_CHANGED : POSTING_APPROVAL_OK;
 }
 
+static bool pc_place_took_the_button(const posting_book_post *post, const posting_content_approval *found) {
+    if (found->edit_why != POSTING_APPROVAL_BUTTON_CHANGED || post->approval_form != PC_FORM_SEND) return false;
+    if (found->is_live != 0 || found->older_live != 0 || found->route.has_place != 0) return false;
+    return (found->marks & POSTING_ROUTE_PLACE_CHANGED) != 0 && found->current.status == POSTING_CONTENT_BUTTON_NONE;
+}
+
+static uint8_t pc_uncovered_why(const posting_book_post *post, const posting_content_approval *found) {
+    return pc_place_took_the_button(post, found) ? POSTING_APPROVAL_SETUP_CHANGED : found->edit_why;
+}
+
 static uint8_t pc_send_why(const posting_send_facts *facts, const posting_book_post *post,
                            const posting_content_approval *found) {
     if (found->edit_why == POSTING_APPROVAL_NOT_APPROVED || found->edit_why == POSTING_APPROVAL_OLD_FORM) {
         return found->edit_why;
     }
     if (found->event_why != POSTING_APPROVAL_OK) return found->event_why;
-    if (found->edit_why != POSTING_APPROVAL_OK) return found->edit_why;
+    if (found->edit_why != POSTING_APPROVAL_OK) return pc_uncovered_why(post, found);
     if (post->approval_form != PC_FORM_SEND) return POSTING_APPROVAL_EDIT_ONLY;
     if (posting_send_replaces_live(found)) return POSTING_APPROVAL_OLD_CAME;
     if (found->out == POSTING_BOOK_OUT_MAYBE && found->older_live == 0) return POSTING_APPROVAL_UNCLEAR;
