@@ -153,6 +153,29 @@ static void t_walk_a_setting_that_does_not_arrive_is_not_played(ctest_t *test) {
     CHECK(test, !walk_has_arrived('G'));
 }
 
+static void t_walk_a_start_that_does_not_arrive_is_not_played(ctest_t *test) {
+    walk_expect_rights(EDITORIAL_CHAN_CAN_EDIT);
+    CHECK(test, !walk_play(test, ""));
+    CHECK(test, !walk_play(test, "l"));
+    CHECK_EQ_U64(test, walk_judge(test, "Z")->is_played, 0);
+    CHECK_EQ_U64(test, walk_judge(test, "Z")->missed, WALK_START);
+    walk_expect_rights(EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE);
+    CHECK(test, walk_play(test, "l"));
+    CHECK_EQ_U64(test, walk_judge(test, "l")->missed, 0);
+    CHECK_EQ_U64(test, walk_judge(test, "ll")->missed, 0);
+}
+
+static void t_walk_a_setting_lost_in_a_restart_is_a_finding(ctest_t *test) {
+    CHECK(test, walk_play(test, "lS"));
+    CHECK_EQ_U64(test, walk_now()->finding_count, 0);
+    walk_now()->flags = EDITORIAL_CHAN_CAN_EDIT;
+    CHECK(test, walk_act(test, 'S'));
+    CHECK_EQ_U64(test, walk_now()->finding_count, 1);
+    CHECK_EQ_U64(test, walk_now()->findings[0].rule, WALK_RULE_RESTART);
+    CHECK(test, !walk_act(test, 'V'));
+    CHECK_EQ_U64(test, walk_now()->missed, 'V');
+}
+
 CTEST_SUITE("posting_walk_batch",
             {"post_planned_for_later", t_walk_from_a_post_planned_for_later},
             {"full_week", t_walk_from_a_full_week},
@@ -167,4 +190,6 @@ CTEST_SUITE("posting_walk_batch",
             {"an_opened_pack_sends_nothing_after_the_switch", t_walk_an_opened_pack_sends_nothing_after_the_switch},
             {"a_rejected_text_gives_the_yes_before_back", t_walk_a_rejected_text_gives_the_yes_before_back},
             {"every_setting_arrives", t_walk_every_setting_arrives},
-            {"a_setting_that_does_not_arrive_is_not_played", t_walk_a_setting_that_does_not_arrive_is_not_played})
+            {"a_setting_that_does_not_arrive_is_not_played", t_walk_a_setting_that_does_not_arrive_is_not_played},
+            {"a_start_that_does_not_arrive_is_not_played", t_walk_a_start_that_does_not_arrive_is_not_played},
+            {"a_setting_lost_in_a_restart_is_a_finding", t_walk_a_setting_lost_in_a_restart_is_a_finding})

@@ -28,7 +28,8 @@ enum {
     WALK_NO_EVENT = 'n',
     WALK_IN_A_WEEK = 'W',
     WALK_WEEK_NO_EVENT = 'Q',
-    WALK_FOR_LATER = 'Z'
+    WALK_FOR_LATER = 'Z',
+    WALK_START = '^'
 };
 
 static const char WALK_NEIGHBOUR_TEXT[] = "Neighbour dances";
@@ -79,7 +80,8 @@ typedef enum walk_rule {
     WALK_RULE_NAMED_STEP = 8,
     WALK_RULE_NO_END = 9,
     WALK_RULE_NO_EVENT = 10,
-    WALK_RULE_WORKED_BY_HAND = 11
+    WALK_RULE_WORKED_BY_HAND = 11,
+    WALK_RULE_RESTART = 14
 } walk_rule;
 
 typedef struct walk_message {
@@ -207,6 +209,7 @@ typedef struct walk_world {
     uint8_t has_yes_before;
     walk_twin twin;
     char kind;
+    char missed;
     char neighbour[WALK_HEX];
     char started[WALK_HEX];
     char pack[WALK_HEX];
@@ -306,5 +309,6 @@ bool walk_is_of_another_post(const char *row);
 bool walk_answers_falsely(ctest_t *test);
 bool walk_act(ctest_t *test, char letter);
 bool walk_play(ctest_t *test, const char *story);
+void walk_expect_rights(uint16_t flags);
 
 #endif

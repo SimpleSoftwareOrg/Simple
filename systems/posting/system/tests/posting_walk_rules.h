@@ -18,6 +18,7 @@ typedef struct walk_verdict {
     walk_finding found[WALK_FOUND];
     uint32_t count;
     uint32_t is_played;
+    uint32_t missed;
     uint32_t is_half_judged;
     uint32_t hushed;
 } walk_verdict;

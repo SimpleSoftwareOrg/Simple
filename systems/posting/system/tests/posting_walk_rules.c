@@ -456,8 +456,9 @@ const walk_verdict *walk_judge_from_here(ctest_t *test) {
 
 const walk_verdict *walk_judge(ctest_t *test, const char *story) {
     memset(&verdict, 0, sizeof verdict);
-    if (!walk_play(test, story)) return &verdict;
-    verdict.is_played = 1;
+    verdict.is_played = walk_play(test, story) ? 1 : 0;
+    verdict.missed = (uint32_t)walk_now()->missed;
+    if (verdict.is_played == 0) return &verdict;
     walk_keep_played();
     walk_judge_the_week(test);
     walk_read_lists(test);

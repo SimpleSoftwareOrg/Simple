@@ -311,11 +311,19 @@ static const walk_letter WALK_LETTERS[] = {
     {'I', walk_worked_by_hand}, {'K', walk_open_the_pack}, {'L', walk_schedule_anew}, {'A', walk_back_at_the_api}, {'u', walk_answers_falsely},
     {'V', walk_place_changes}, {'d', walk_place_goes_away}, {'G', walk_place_on_a_wrong_route}, {'U', walk_place_is_set}};
 
+static bool walk_is_there_after(char letter) {
+    const bool is_restart = strchr("SY", letter) != NULL;
+    if ((!is_restart && strchr(WALK_SETTINGS, letter) == NULL) || walk_has_arrived(letter)) return true;
+    if (is_restart) walk_note(WALK_RULE_RESTART, "a setting is lost in a restart", "");
+    else walk_now()->missed = letter;
+    return is_restart;
+}
+
 static bool walk_do(ctest_t *test, const walk_letter *step) {
     const char letter = step->letter;
     const bool is_done = step->act(test);
     walk_judge_words("the tool: ", approval_kit_reply());
-    if (!is_done || (strchr(WALK_SETTINGS, letter) != NULL && !walk_has_arrived(letter))) return false;
+    if (!is_done || !walk_is_there_after(letter)) return false;
     walk_read_log();
     if (strchr("ab", letter) != NULL) walk_now()->has_pack = 0;
     if (walk_now()->is_by_hand == 0 && strchr("aberwpLmRHPkz", letter) != NULL) walk_now()->is_left_alone = 0;
@@ -382,7 +390,13 @@ static void walk_plan(ctest_t *test) {
     CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, 100), EVSTEP_DONE);
 }
 
-static void walk_open(ctest_t *test, uint8_t channel, char kind, bool has_twin) {
+static uint16_t walk_rights = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE;
+
+void walk_expect_rights(uint16_t flags) {
+    walk_rights = flags;
+}
+
+static bool walk_open(ctest_t *test, uint8_t channel, char kind, bool has_twin) {
     walk_world *world = walk_now();
     memset(world, 0, sizeof *world);
     world->test = test;
@@ -390,16 +404,17 @@ static void walk_open(ctest_t *test, uint8_t channel, char kind, bool has_twin) 
     world->status = WALK_PUBLISHED;
     world->kind = kind;
     world->channel = channel;
-    world->flags = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE;
-    approval_kit_open(test, walk_now()->channel, world->flags);
+    world->flags = walk_rights;
+    approval_kit_open(test, walk_now()->channel, EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE);
     if (kind == WALK_BY_HAND) approval_kit_schedule(test, walk_now()->channel, POSTING_BENCH_START_UTC + 50);
     if (walk_is_in_a_week()) walk_open_the_week(test);
     if (has_twin) walk_open_the_twin(test);
     if (walk_has_no_event()) walk_draft_without_event(test, channel, APPROVAL_KIT_EVENT, "Come and dance");
     if (kind == 0 || kind == WALK_FOR_LATER || kind == WALK_IN_A_WEEK) walk_simple_drafts(test);
     if (kind != WALK_BY_HAND) walk_plan(test);
-    CHECK(test, walk_has_arrived(0));
     walk_read_log();
+    if (!walk_has_arrived(0)) world->missed = WALK_START;
+    return world->missed == 0;
 }
 
 static bool walk_is_a_start(uint8_t channel, char kind) {
@@ -417,7 +432,7 @@ bool walk_play(ctest_t *test, const char *story) {
     if (channel != WALK_TELEGRAM || has_twin) story++;
     const bool has_kind = story[0] != '\0' && strchr("hnWQZ", story[0]) != NULL;
     if (!walk_is_a_start(channel, story[0])) return false;
-    walk_open(test, channel, (char)(has_kind ? story[0] : 0), has_twin);
+    if (!walk_open(test, channel, (char)(has_kind ? story[0] : 0), has_twin)) return false;
     for (const char *step = story + (has_kind ? 1 : 0); *step != '\0'; step++) {
         if (!walk_act(test, *step)) return false;
     }
