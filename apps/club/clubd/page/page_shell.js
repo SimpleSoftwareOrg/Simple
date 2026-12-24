@@ -102,7 +102,7 @@ function feed(lines) {
 }
 
 function unsettled(since) {
-  return blocked > 0 || moving.size > 0 || (undrawn && performance.now() - changed < DRAWN_MS) || changed > since - SEEN_MS;
+  return blocked > 0 || moving.size > 0 || (undrawn && performance.now() - changed < DRAWN_MS) || changed >= since - SEEN_MS;
 }
 
 function down(event) {
@@ -172,7 +172,7 @@ export function reload() {
 function acted(line) {
   const { action } = JSON.parse(line);
   if (blocked || !action || !Object.hasOwn(deeds, action.name)) return;
-  if (!stale && changed > pressed) {
+  if (!stale && changed >= pressed) {
     stale = true;
     held();
   }
