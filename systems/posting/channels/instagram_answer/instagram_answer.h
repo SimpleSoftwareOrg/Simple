@@ -113,7 +113,8 @@ typedef struct instagram_list_verdict {
     uint8_t remote_bytes;
     uint16_t permalink_bytes;
     bool malformed;
-    uint8_t reserved[3];
+    uint8_t doubt;
+    uint8_t reserved[2];
     char remote_id[INSTAGRAM_MEDIA_ID_MAX];
     char permalink[INSTAGRAM_PERMALINK_MAX];
 } instagram_list_verdict;

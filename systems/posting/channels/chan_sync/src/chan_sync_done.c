@@ -180,6 +180,22 @@ static bool handle_check_present(chan_sync_done_ctx *ctx) {
     return true;
 }
 
+static char doubt_of(const chan_sync_done_ctx *ctx) {
+    if ((ctx->arg.flags & CHANNELS_DONE_FLAG_TWO_FIT) != 0) return CHANNELS_DOUBT_TWO_FIT;
+    return (ctx->arg.flags & CHANNELS_DONE_FLAG_LIST_GOES_ON) != 0 ? CHANNELS_DOUBT_LIST_GOES_ON : CHANNELS_DOUBT_NONE;
+}
+
+static void emit_check_doubt(chan_sync_done_ctx *ctx, char doubt) {
+    channels_check_result check_res = {.remote_id_bytes = 1, .channel = ctx->item.channel, .step = ctx->item.step,
+                                       .check_number = ctx->item.checks_done, .verdict = CHANNELS_CHECK_UNSURE};
+    unsigned char *tail_dst;
+    memcpy(check_res.pub_id, ctx->item.pub_id, CHANNELS_ID_BYTES);
+    tail_dst = chan_sync_emit_check_result(ctx->out, &check_res, 1u);
+    if (tail_dst == NULL) return;
+    memcpy(tail_dst, &doubt, 1u);
+    ev_commit(ctx->out);
+}
+
 static void emit_check_verdict_event(chan_sync_done_ctx *ctx, uint8_t next_check) {
     channels_check_result check_res;
     uint8_t verdict = ctx->parsed.verdict != 0 ? ctx->parsed.verdict : CHANNELS_CHECK_UNSURE;
@@ -243,6 +259,11 @@ static void handle_check_verdict(chan_sync_done_ctx *ctx) {
     uint8_t verdict = ctx->parsed.verdict != 0 ? ctx->parsed.verdict : CHANNELS_CHECK_UNSURE;
     if (next_check < CHANNELS_CHECKS_MAX) next_check += 1;
     ctx->item.checks_done = next_check;
+    if (verdict == CHANNELS_CHECK_UNSURE && doubt_of(ctx) != CHANNELS_DOUBT_NONE) {
+        emit_alert_and_fold(ctx, CHANNELS_ALERT_UNKNOWN_GAVE_UP);
+        emit_check_doubt(ctx, doubt_of(ctx));
+        return;
+    }
     emit_check_verdict_event(ctx, next_check);
     if (verdict_settles(ctx, verdict)) return;
     if (looks_again(ctx, next_check)) {

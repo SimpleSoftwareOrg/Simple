@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -15,6 +16,7 @@ static const char look_nothing[] = "{\"data\":[]}";
 static const uint8_t look_pub[CHANNELS_ID_BYTES] = {0xAAu};
 
 static posting_content_view look_view;
+static channels_done_arg look_done;
 
 static void look_open(ctest_t *test, int64_t from_utc) {
     memset(&look_view, 0, sizeof look_view);
@@ -55,6 +57,7 @@ static uint8_t look_verdict(ctest_t *test, const char *body) {
     if (!bench_out_at(0, &head, &payload)) return LOOK_NOT_READ;
     memcpy(&result, payload, sizeof result);
     memcpy(&done, result.done_arg, sizeof done);
+    look_done = done;
     return result.outcome == OUTCALL_OUTCOME_OK ? done.check_verdict : LOOK_NOT_READ;
 }
 
@@ -102,7 +105,55 @@ static void t_facebook_look_at_a_full_page_is_not_absent(ctest_t *test) {
     }
 }
 
+static const char look_two[] =
+    "{\"data\":[{\"id\":\"100000000001_333\",\"message\":\"Winter show tonight\",\"created_time\":\"2026-01-31T20:03:00+0000\"},"
+    "{\"id\":\"100000000001_222\",\"message\":\"Winter show tonight\",\"created_time\":\"2026-01-31T20:00:05+0000\"}]}";
+
+static void t_facebook_look_at_two_that_fit_is_unsure(ctest_t *test) {
+    look_open(test, BENCH_TIME_S);
+    CHECK_EQ_U64(test, look_verdict(test, look_two), CHANNELS_CHECK_UNSURE);
+    CHECK_EQ_U64(test, look_done.remote_id_bytes, 0);
+}
+
+static void t_facebook_look_at_two_takes_the_one_known_by_name(ctest_t *test) {
+    look_open(test, BENCH_TIME_S);
+    look_known(0u, 0xAAu, "100000000001_222");
+    CHECK_EQ_U64(test, look_verdict(test, look_two), CHANNELS_CHECK_PRESENT);
+    CHECK_EQ_MEM(test, look_done.remote_id, look_done.remote_id_bytes, "100000000001_222", 16);
+}
+
+static void t_facebook_look_at_two_leaves_the_one_of_another_publication(ctest_t *test) {
+    look_open(test, BENCH_TIME_S);
+    look_known(7u, 0xABu, "100000000001_333");
+    CHECK_EQ_U64(test, look_verdict(test, look_two), CHANNELS_CHECK_PRESENT);
+    CHECK_EQ_MEM(test, look_done.remote_id, look_done.remote_id_bytes, "100000000001_222", 16);
+}
+
+static uint8_t look_verdict_of_ten(ctest_t *test, const char *last_utc) {
+    static char body[1536];
+    size_t used = strlen("{\"data\":[");
+    memcpy(body, "{\"data\":[", used);
+    for (unsigned row = 0; row < 10u; row++) {
+        used += (size_t)snprintf(body + used, sizeof body - used,
+                                 "%s{\"id\":\"100000000001_%u\",\"message\":\"%s\",\"created_time\":\"%s+0000\"}", row == 0 ? "" : ",",
+                                 500u + row, row == 4u ? "Winter show tonight" : "Another text", row == 9u ? last_utc : "2026-01-31T20:03:00");
+    }
+    memcpy(body + used, "]}", sizeof "]}");
+    return look_verdict(test, body);
+}
+
+static void t_facebook_look_at_a_full_page_with_one_that_fits_is_unsure(ctest_t *test) {
+    look_open(test, BENCH_TIME_S);
+    CHECK_EQ_U64(test, look_verdict_of_ten(test, "2026-01-31T20:03:00"), CHANNELS_CHECK_UNSURE);
+    CHECK_EQ_U64(test, look_done.remote_id_bytes, 0);
+    CHECK_EQ_U64(test, look_verdict_of_ten(test, "2026-01-30T20:03:00"), CHANNELS_CHECK_UNSURE);
+}
+
 CTEST_SUITE("facebook_look",
+            {"at_two_that_fit_is_unsure", t_facebook_look_at_two_that_fit_is_unsure},
+            {"at_two_takes_the_one_known_by_name", t_facebook_look_at_two_takes_the_one_known_by_name},
+            {"at_two_leaves_the_one_of_another_publication", t_facebook_look_at_two_leaves_the_one_of_another_publication},
+            {"at_a_full_page_with_one_that_fits_is_unsure", t_facebook_look_at_a_full_page_with_one_that_fits_is_unsure},
             {"counts_from_the_send", t_facebook_look_counts_from_the_send},
             {"without_a_start_is_unsure", t_facebook_look_without_a_start_is_unsure},
             {"goes_by_name_when_it_is_known", t_facebook_look_goes_by_name_when_it_is_known},

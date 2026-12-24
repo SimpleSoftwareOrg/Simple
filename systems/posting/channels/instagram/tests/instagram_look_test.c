@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -21,6 +22,7 @@ static posting_content_state ig_look_content;
 static chan_sends_state ig_look_sends;
 static instagram_state ig_look_state;
 static bench_host ig_look_host;
+static channels_done_arg ig_look_done;
 
 static void ig_look_open(int64_t from_utc) {
     memset(&ig_look_content, 0, sizeof ig_look_content);
@@ -59,6 +61,7 @@ static uint8_t ig_look_verdict(ctest_t *test, const char *body) {
     memcpy(&result, ig_look_host.items[0].bytes, sizeof result);
     CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
     memcpy(&done, result.done_arg, sizeof done);
+    ig_look_done = done;
     return done.check_verdict;
 }
 
@@ -105,7 +108,47 @@ static void t_instagram_look_at_a_full_page_is_not_absent(ctest_t *test) {
     }
 }
 
+static const char ig_look_two[] =
+    "{\"data\":[{\"id\":\"med_3\",\"caption\":\"Concert tonight\",\"timestamp\":\"2026-01-31T20:03:00+0000\"},"
+    "{\"id\":\"med_2\",\"caption\":\"Concert tonight\",\"timestamp\":\"2026-01-31T20:00:05+0000\"}]}";
+
+static void t_instagram_look_at_two_that_fit_is_unsure(ctest_t *test) {
+    ig_look_open(IG_LOOK_START_UTC);
+    CHECK_EQ_U64(test, ig_look_verdict(test, ig_look_two), CHANNELS_CHECK_UNSURE);
+    CHECK_EQ_MEM(test, ig_look_done.remote_id, ig_look_done.remote_id_bytes, "", 0);
+}
+
+static void t_instagram_look_at_two_takes_the_one_known_by_name(ctest_t *test) {
+    ig_look_open(IG_LOOK_START_UTC);
+    ig_look_known(0u, 0xAAu, "med_2");
+    CHECK_EQ_U64(test, ig_look_verdict(test, ig_look_two), CHANNELS_CHECK_PRESENT);
+    CHECK_EQ_MEM(test, ig_look_done.remote_id, ig_look_done.remote_id_bytes, "med_2", 5);
+}
+
+static uint8_t ig_look_verdict_of_ten(ctest_t *test, const char *last_utc) {
+    static char body[1536];
+    size_t used = strlen("{\"data\":[");
+    memcpy(body, "{\"data\":[", used);
+    for (unsigned row = 0; row < 10u; row++) {
+        used += (size_t)snprintf(body + used, sizeof body - used,
+                                 "%s{\"id\":\"med_%u\",\"caption\":\"%s\",\"timestamp\":\"%s+0000\"}", row == 0 ? "" : ",", row,
+                                 row == 4u ? "Concert tonight" : "Another text", row == 9u ? last_utc : "2026-01-31T20:03:00");
+    }
+    memcpy(body + used, "]}", sizeof "]}");
+    return ig_look_verdict(test, body);
+}
+
+static void t_instagram_look_at_a_full_page_with_one_that_fits_is_unsure(ctest_t *test) {
+    ig_look_open(IG_LOOK_START_UTC);
+    CHECK_EQ_U64(test, ig_look_verdict_of_ten(test, "2026-01-31T20:03:00"), CHANNELS_CHECK_UNSURE);
+    CHECK_EQ_U64(test, ig_look_done.remote_id_bytes, 0);
+    CHECK_EQ_U64(test, ig_look_verdict_of_ten(test, "2026-01-30T20:03:00"), CHANNELS_CHECK_UNSURE);
+}
+
 CTEST_SUITE("instagram_look",
+            {"at_a_full_page_with_one_that_fits_is_unsure", t_instagram_look_at_a_full_page_with_one_that_fits_is_unsure},
+            {"at_two_that_fit_is_unsure", t_instagram_look_at_two_that_fit_is_unsure},
+            {"at_two_takes_the_one_known_by_name", t_instagram_look_at_two_takes_the_one_known_by_name},
             {"counts_from_the_send", t_instagram_look_counts_from_the_send},
             {"without_a_start_is_unsure", t_instagram_look_without_a_start_is_unsure},
             {"goes_by_name_when_it_is_known", t_instagram_look_goes_by_name_when_it_is_known},

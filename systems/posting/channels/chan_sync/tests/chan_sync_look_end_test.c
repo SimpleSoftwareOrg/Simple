@@ -56,6 +56,31 @@ static uint32_t end_looks(ctest_t *test) {
     return looks;
 }
 
+static void t_look_end_comes_at_once_when_two_posts_fit(ctest_t *test) {
+    static const uint8_t FLAGS[] = {CHANNELS_DONE_FLAG_TWO_FIT, CHANNELS_DONE_FLAG_LIST_GOES_ON};
+    static const char DOUBTS[] = {CHANNELS_DOUBT_TWO_FIT, CHANNELS_DOUBT_LIST_GOES_ON};
+    for (size_t index = 0; index < sizeof FLAGS; index++) {
+        channels_done_arg arg = {.flags = FLAGS[index] | CHANNELS_DONE_FLAG_EXCHANGED, .check_verdict = CHANNELS_CHECK_UNSURE};
+        unsigned char result[sizeof(channels_check_result) + 1u];
+        outcall_want want;
+        outcall_done done;
+        channels_alert alert;
+        end_open(test, 21600, 0);
+        CHECK(test, bench_tick(0) && bench_tick(59));
+        CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+        done = bench_make_done(want.call, 2, CHANNELS_OP_CHECK, OUTCALL_OUTCOME_OK);
+        done = bench_done_with_arg(&done, &arg);
+        CHECK(test, bench_answer(&done));
+        CHECK(test, bench_find_output(CHANNELS_ALERT, 0, &alert, sizeof alert));
+        CHECK_EQ_U64(test, alert.reason, CHANNELS_ALERT_UNKNOWN_GAVE_UP);
+        CHECK_EQ_U64(test, alert.failure_count, 1);
+        CHECK(test, bench_find_output(CHANNELS_CHECK_RESULT, 0, result, sizeof result));
+        CHECK_EQ_U64(test, result[sizeof(channels_check_result)], (unsigned char)DOUBTS[index]);
+        CHECK_EQ_U64(test, bench_count_kind(CHANNELS_CHECK_WANTED), 0);
+        CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 0);
+    }
+}
+
 static void t_look_end_five_looks_when_there_is_time(ctest_t *test) {
     end_open(test, 21600, 0);
     CHECK_EQ_U64(test, end_looks(test), 5);
@@ -121,6 +146,7 @@ static void t_look_end_leaves_a_person_fifteen_minutes(ctest_t *test) {
 }
 
 CTEST_SUITE("chan_sync_look_end",
+            {"comes_at_once_when_two_posts_fit", t_look_end_comes_at_once_when_two_posts_fit},
             {"five_looks_when_there_is_time", t_look_end_five_looks_when_there_is_time},
             {"comes_early_before_the_event", t_look_end_comes_early_before_the_event},
             {"comes_early_before_the_missed_limit", t_look_end_comes_early_before_the_missed_limit},

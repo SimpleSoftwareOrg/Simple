@@ -281,6 +281,7 @@ static void handle_check_list_ok(const instagram_parse_input *input, instagram_p
         outcome->result.outcome = OUTCALL_OUTCOME_BAD_ANSWER;
     } else {
         done->check_verdict = input->is_moved != 0 ? CHANNELS_CHECK_UNSURE : list->verdict;
+        if (input->is_moved == 0) done->flags |= list->doubt;
         if (done->check_verdict == CHANNELS_CHECK_PRESENT) copy_list_match(list, outcome, done);
         outcome->result.outcome = OUTCALL_OUTCOME_OK;
     }

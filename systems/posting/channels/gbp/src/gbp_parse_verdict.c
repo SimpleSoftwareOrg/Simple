@@ -202,12 +202,13 @@ static void say_rejected(gbp_parsed *parsed) {
 }
 
 static void handle_check_ok(gbp_parse_work *work, const gbp_parse_input *input, gbp_parsed *parsed) {
-    channels_done_arg done; uint8_t verdict = gbp_check_list(work, input, &work->matched);
+    channels_done_arg done; uint8_t doubt = 0;
+    uint8_t verdict = gbp_check_list(work, input, &work->matched, &doubt);
     if (verdict == CHANNELS_CHECK_NONE) {
         gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed); return;
     }
     gbp_verdict_init_result(input, OUTCALL_OUTCOME_OK, 1, parsed); memcpy(&done, parsed->result.done_arg, sizeof done);
-    done.check_verdict = verdict;
+    done.check_verdict = verdict; done.flags |= doubt;
     if (verdict == CHANNELS_CHECK_PRESENT || verdict == CHANNELS_CHECK_REJECTED_AFTER) {
         core_str_t full_name = {work->matched.name, work->matched.name_bytes}; copy_post_detail(&work->matched, parsed);
         if (verdict == CHANNELS_CHECK_REJECTED_AFTER && input->is_live == 0) say_rejected(parsed);

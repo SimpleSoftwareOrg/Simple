@@ -241,7 +241,11 @@ static void t_enum_values_are_pinned_by_literal(ctest_t *test) {
     CHECK_EQ_U64(test, CHANNELS_DONE_FLAG_NOT_SENT, 2);
     CHECK_EQ_U64(test, CHANNELS_DONE_FLAG_CAPTURED, 4);
     CHECK_EQ_U64(test, CHANNELS_DONE_FLAG_REFRESH, 8);
-    CHECK_EQ_U64(test, CHANNELS_DONE_FLAGS_ALL, 15);
+    CHECK_EQ_U64(test, CHANNELS_DONE_FLAG_TWO_FIT, 16);
+    CHECK_EQ_U64(test, CHANNELS_DONE_FLAG_LIST_GOES_ON, 32);
+    CHECK_EQ_U64(test, CHANNELS_DONE_FLAGS_ALL, 63);
+    CHECK_EQ_U64(test, CHANNELS_DOUBT_TWO_FIT, 0x32);
+    CHECK_EQ_U64(test, CHANNELS_DOUBT_LIST_GOES_ON, 0x2b);
 }
 
 static void t_refuse_enum_values_are_pinned_by_literal(ctest_t *test) {
