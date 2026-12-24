@@ -133,12 +133,26 @@ static void t_a_list_out_of_order_is_refused(ctest_t *test) {
         {.floor = {0, 1, 1}},
         {.floor = {0, 0, 1}, .count = 1, .seqs = {3}},
         {.floor = {0, 1, 0}, .count = 1, .seqs = {3}},
-        {.floor = {0, 1, 1}, .count = ATTEMPTFILE_CLOSED_KEYS + 1, .seqs = {3}},
-        {.floor = {0, 1, 1}, .count = UINT64_MAX, .seqs = {3}},
     };
     for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
         CHECK_EQ_U64(test, refused(&bad[index]) ? index : UINT64_MAX, index);
     }
+}
+
+static void t_a_count_above_a_full_list_is_refused(ctest_t *test) {
+    static attemptfile_closed full;
+    memset(&full, 0, sizeof full);
+    full.floor = key_of(0);
+    full.count = ATTEMPTFILE_CLOSED_KEYS;
+    for (uint64_t place = 0; place < ATTEMPTFILE_CLOSED_KEYS; place++) {
+        full.seqs[place] = place + 1u;
+    }
+    records.closed = full;
+    CHECK(test, reads_back());
+    full.count = ATTEMPTFILE_CLOSED_KEYS + 1u;
+    CHECK(test, refused(&full));
+    full.count = UINT64_MAX;
+    CHECK(test, refused(&full));
 }
 
 CTEST_SUITE("attemptfile_closed",
@@ -149,4 +163,5 @@ CTEST_SUITE("attemptfile_closed",
             {"a_key_closed_twice_takes_one_place", t_a_key_closed_twice_takes_one_place},
             {"a_key_of_another_epoch_or_cluster_is_not_taken", t_a_key_of_another_epoch_or_cluster_is_not_taken},
             {"an_empty_list_reads_back", t_an_empty_list_reads_back},
-            {"a_list_out_of_order_is_refused", t_a_list_out_of_order_is_refused})
+            {"a_list_out_of_order_is_refused", t_a_list_out_of_order_is_refused},
+            {"a_count_above_a_full_list_is_refused", t_a_count_above_a_full_list_is_refused})
