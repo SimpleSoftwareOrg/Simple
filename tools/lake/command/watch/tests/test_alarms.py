@@ -5,8 +5,13 @@ import json
 import os
 import pathlib
 import random
+import sys
 import tempfile
 import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import world
 
 SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "alarms.py"
 SECOND = 1000
@@ -47,6 +52,10 @@ def end(name, at, exit_word="0"):
 
 def halt(name, at, task):
     return ["stop", name, str(at), "s", "a", "", "", "", "", "", task]
+
+
+def gone(name, at):
+    return ["gone", name, str(at), "s", "a", "", "", "", "", "", ""]
 
 
 def history_of(*rows, most=alarms.HISTORY_COMMANDS, now=NOW):
@@ -149,14 +158,14 @@ class Ladder(unittest.TestCase):
 class Late(unittest.TestCase):
     def late(self, rows, now):
         history = history_of(*rows)
-        return [line.split("\t") for line in alarms.late_lines(history, alarms.Limits(history), now)]
+        return [alarms.late_line(one, "why").split("\t") for one in alarms.late_commands(history, alarms.Limits(history), now)]
 
     def test_late_is_longer_than_the_limit_and_a_minute(self):
         rows = ended(100, 2 * MINUTE) + [start("c", NOW)]
         limit = 2 * MINUTE + 98 * SECOND
         self.assertEqual(self.late(rows, NOW + limit), [])
         self.assertEqual(self.late(rows, NOW + limit + 1),
-                         [["late", "218.0", "218.0", "kind", "make", "100", "make", "foreground", "s", "a", "c", ""]])
+                         [["late", "218.0", "218.0", "kind", "make", "100", "make", "foreground", "s", "a", "c", "", "why"]])
         self.assertEqual(self.late(ended(3, SECOND) + [start("c", NOW)], NOW + MINUTE), [])
         self.assertEqual(len(self.late(ended(3, SECOND) + [start("c", NOW)], NOW + MINUTE + 1)), 1)
 
@@ -167,6 +176,22 @@ class Late(unittest.TestCase):
         self.assertEqual([line[10] for line in self.late(rows, NOW)], ["d", "e", "c"])
         rows += [end("d", NOW, "error"), halt("h", NOW, "b7"), end("h", NOW)]
         self.assertEqual([line[10] for line in self.late(rows, NOW)], ["e"])
+
+
+class Gone(unittest.TestCase):
+    def test_a_command_that_is_gone_is_not_late_and_in_no_limit(self):
+        history = history_of(*ended(3, SECOND), start("c", NOW - HOUR), gone("c", NOW))
+        limits = alarms.Limits(history)
+        self.assertEqual((list(history.open), limits.rungs["all", "", False].ends), ([], 3))
+        self.assertEqual(alarms.late_commands(history, limits, NOW), [])
+
+    def test_a_real_end_wins_over_gone(self):
+        rows = [start("c", NOW - HOUR), gone("c", NOW - MINUTE), end("c", NOW)]
+        for mixed in (rows, rows[::-1], [rows[1], rows[0], rows[2]]):
+            history = history_of(*mixed)
+            self.assertEqual(alarms.Limits(history).rungs["kind", "make", False].median, HOUR)
+            history.sweep(NOW + 15 * DAY)
+            self.assertEqual((history.commands, history.started), ({}, 0))
 
 
 class Full(unittest.TestCase):
@@ -342,6 +367,35 @@ class Files(unittest.TestCase):
         self.assertIn("note\tthe history is full: 1 ended commands of 2023-11-13 are dropped", self.look())
         self.assertFalse(any(line.startswith("note") for line in self.look()))
 
+    def test_a_late_command_gets_an_answer_until_it_is_gone(self):
+        place = world.World(self)
+        text = "make 'MARKERCOMMAND' MARKER=1"
+        self.write(call("a", TIME % (11, 0, 0), text) + call("b", TIME % (11, 0, 0), "other") + call("e", TIME % (11, 0, 0)) +
+                   answer("e", TIME % (11, 0, 1)))
+        self.watch.processes = place.source
+        place.group("one")
+        place.group("two")
+        place.shell(10, text, start=NOW - HOUR)
+        place.process(11, ["/bin/MARKERNAME", "MARKERARGUMENT"], parent=10)
+        place.shell(12, "other", start=NOW - HOUR, group="two")
+        (place.proc / "10" / "environ").write_text("MARKERSECRET=1\0CLAUDE_CODE_SESSION_ID=s\0MARKERLAST=1\0")
+        seen = []
+        for second in (0, 60):
+            seen.append(self.look(second * SECOND))
+        self.assertEqual([line.split("\t")[-3:] for line in seen[-1] if line.startswith("late")], [["b", "", "stuck"], ["a", "", "stuck"]])
+        place.end(10)
+        place.end(11)
+        place.drop_group("one")
+        for second in (90, 120):
+            seen.append(self.look(second * SECOND))
+        self.assertEqual([line.split("\t")[-3:] for line in seen[-2] if line.startswith("late")][1],
+                         ["a", "", "cannot tell: not seen at this look"])
+        self.assertEqual([line.split("\t")[-3] for line in seen[-1] if line.startswith("late")], ["b"])
+        place.shell(12, "not known", group="two")
+        seen.append(self.look(150 * SECOND))
+        self.assertTrue(any(line.startswith("note\tprocesses not recognised") for line in seen[-1]))
+        self.assertNotIn("MARKER", "\n".join(line for lines in seen for line in lines))
+
     def test_a_program_that_fails_ends_the_run(self):
         self.write(call("a", TIME % (11, 0, 0)))
         for program in ("/bin/false", "/nonexistent"):
@@ -366,13 +420,15 @@ class Settings(unittest.TestCase):
         return code, out.getvalue(), err.getvalue()
 
     def test_one_look(self):
-        code, out, err = self.run_with("# invented\n\nclaude HOME\npass lane.sh\n", "--once")
+        code, out, err = self.run_with("# invented\n\nclaude HOME\npass lane.sh\ngroups /sys/fs/cgroup/invented\n", "--once")
         self.assertEqual((code, err), (alarms.DONE, ""))
         self.assertRegex(out, r"\Alook\t\S+Z\t0\t0\t0\t0\n\Z")
 
     def test_a_wrong_configuration_is_refused(self):
         for text, line in (("claude HOME/none\n", "line 1"), ("claude HOME\npass a/b\n", "line 2"), ("other HOME\n", "line 1"),
-                           ("", "names no folder"), ("claude HOME\n" + "pass a\n" * 17, "line 18")):
+                           ("", "names no folder"), ("claude HOME\n" + "pass a\n" * 17, "line 18"),
+                           ("claude HOME\ngroups HOME\n", "line 2"),
+                           ("claude HOME\n" + "groups /sys/fs/cgroup/a\n" * 2, "line 3")):
             code, out, err = self.run_with(text, "--once")
             self.assertEqual((code, out), (alarms.CONFIG, ""))
             self.assertIn(line, err)

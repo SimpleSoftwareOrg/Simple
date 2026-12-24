@@ -1,6 +1,7 @@
-"""alarms.py CONFIG PROGRAM_DIRECTORY [--once]: open shell commands that run longer than 99 of 100 of their kind.
+"""alarms.py CONFIG PROGRAM_DIRECTORY [--once]: open shell commands that run longer than 99 of 100 of their kind, and why.
 
-Reads the transcripts that CONFIG names through command-rows of PROGRAM_DIRECTORY, every 30 seconds the new lines only.
+Reads the transcripts that CONFIG names through command-rows of PROGRAM_DIRECTORY, every 30 seconds the new lines only, and looks at
+the processes of the late commands.
 README.md has the words of CONFIG, the lines of the output and the exit codes.
 """
 
@@ -13,6 +14,11 @@ import sys
 import threading
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import command_answer
+import processes
+
 DONE, USAGE, CONFIG, OUTPUT = 0, 1, 2, 6
 LOOK_SECONDS = 30
 HOUR = 3600000
@@ -23,14 +29,16 @@ SWEEP_ROWS = 50000
 LATE_FROM = 60000
 ENOUGH_ENDS = 100
 PASS_NAMES = 16
+GROUPS_ROOT = "/sys/fs/cgroup"
 BLOCK = 1 << 16
 WORD = re.compile(r"(?!-)(?!(?:.*[0-9]){6})[A-Za-z0-9_.+-]{1,24}")
 PROGRAM = re.compile(r"[^ +]*")
 COUNTS = re.compile(r"lines (\d+) rows (\d+) malformed (\d+) too-long (\d+) without-digest (\d+)\n")
 
-Config = collections.namedtuple("Config", "folders passed")
+Config = collections.namedtuple("Config", "folders passed groups", defaults=((),))
 Limit = collections.namedtuple("Limit", "ends stopped median ninety ninety_nine")
 Seen = collections.namedtuple("Seen", "inode size changed offset")
+Late = collections.namedtuple("Late", "runs name command limit sort group")
 
 
 class Stop(Exception):
@@ -42,12 +50,16 @@ class Stop(Exception):
 
 
 class Command:
-    """What is known of one call. A time or word that is not known is None; `ended` is the time of its own end."""
+    """What is known of one call. A time or word that is not known is None; `ended` is the time of its own end.
 
-    __slots__ = ("start", "kind", "asked", "session", "agent", "task", "ended", "exit", "halted", "halts")
+    `text` is the size and digest of an open command, `gone` the time when its process was missed.
+    """
+
+    __slots__ = ("start", "kind", "asked", "session", "agent", "task", "ended", "exit", "halted", "halts", "text", "gone")
 
     def __init__(self):
         self.start = self.kind = self.session = self.agent = self.task = self.ended = self.exit = self.halted = self.halts = None
+        self.text = self.gone = None
         self.asked = False
 
     def background(self):
@@ -73,7 +85,7 @@ class History:
         self.dropped = collections.Counter()
 
     def add(self, row, now):
-        phase, name, at, session, agent, asked, kind, _, _, exit_word, task = row
+        phase, name, at, session, agent, asked, kind, digest, size, exit_word, task = row
         if not at:
             return
         command = self.commands.get(name)
@@ -83,6 +95,7 @@ class History:
         if phase == "start" and command.start is None:
             command.start, command.asked = int(at), asked == "1"
             command.kind, command.session, command.agent = sys.intern(kind), sys.intern(session), sys.intern(agent)
+            command.text = (int(size or 0), digest)
             self.started += 1
             del self.waiting[name]
             self.open[name] = command
@@ -94,6 +107,8 @@ class History:
             command.halts = task
         elif phase == "end" and command.ended is None:
             command.ended, command.exit = int(at), sys.intern(exit_word)
+        elif phase == command_answer.GONE and command.gone is None:
+            command.gone = int(at)
         self.settle(name, command)
 
     def settle(self, name, command):
@@ -105,7 +120,8 @@ class History:
                 return
             if command.halted is None:
                 command.halted = self.halted[command.task]
-        if command.finish() is not None and self.open.pop(name, None) is not None:
+        if (command.finish() is not None or command.gone is not None) and self.open.pop(name, None) is not None:
+            command.text = None
             self.days.setdefault(command.start // DAY, []).append(name)
 
     def forget(self, name):
@@ -308,7 +324,7 @@ def day_text(day):
     return time.strftime("%Y-%m-%d", time.gmtime(day * DAY // 1000))
 
 
-def late_lines(history, limits, now):
+def late_commands(history, limits, now):
     """The open commands that run longer than 99 of 100 of their rung, the longest first."""
     late = []
     for name, command in history.open.items():
@@ -317,10 +333,15 @@ def late_lines(history, limits, now):
             continue
         (sort, group), limit = limits.rung_of(command)
         if limit is not None and runs > limit.ninety_nine:
-            late.append((runs, "\t".join(("late", seconds(runs), seconds(limit.ninety_nine), sort, group, str(limit.ends), command.kind,
-                                          place_text(command.background()), command.session, command.agent, name,
-                                          command.task or ""))))
-    return [line for _, line in sorted(late, reverse=True)]
+            late.append(Late(runs, name, command, limit, sort, group))
+    return sorted(late, key=lambda one: (one.runs, one.name), reverse=True)
+
+
+def late_line(late, answer):
+    command = late.command
+    return "\t".join(("late", seconds(late.runs), seconds(late.limit.ninety_nine), late.sort, late.group, str(late.limit.ends),
+                      command.kind, place_text(command.background()), command.session, command.agent, late.name, command.task or "",
+                      answer))
 
 
 def background_is_silent(history, now):
@@ -331,16 +352,37 @@ def background_is_silent(history, now):
     return bool(answered) and all(command.task is None for command in answered)
 
 
+def gone_row(late, now):
+    return [command_answer.GONE, late.name, str(now), late.command.session, late.command.agent, "", "", "", "", "", ""]
+
+
 class Watch:
-    """One look after the other: new rows, once an hour the limits, then what is late."""
+    """One look after the other: new rows, once an hour the limits, then what is late and why."""
 
     def __init__(self, config, program, most=HISTORY_COMMANDS):
         self.history = History(most)
         self.transcripts = Transcripts(config, program)
+        self.processes = processes.Processes(config.groups[0] if config.groups else None, root=GROUPS_ROOT)
+        self.answers = command_answer.Answers()
         self.limits = None
         self.limits_at = 0
         self.rows = 0
         self.silent = False
+
+    def explain(self, now, lines):
+        """The late commands with their answers. One whose process is gone is not late any more."""
+        late = late_commands(self.history, self.limits, now)
+        sights = {}
+        if late:
+            commands = {name: processes.Open(command.session, command.start, *command.text) for name, command in self.history.open.items()}
+            sights, strange = self.processes.look(commands, [one.name for one in late])
+            if strange:
+                lines.append("note\tprocesses not recognised: shells of agents run, but none holds the text of an open command")
+        answers = self.answers.look(sights, now)
+        for one in late:
+            if answers[one.name] == command_answer.GONE:
+                self.history.add(gone_row(one, now), now)
+        return [(one, answers[one.name]) for one in late if answers[one.name] != command_answer.GONE]
 
     def look(self, now):
         def take(row):
@@ -362,8 +404,8 @@ class Watch:
         for day, count in sorted(self.history.dropped.items()):
             lines.append("note\tthe history is full: %d ended commands of %s are dropped" % (count, day_text(day)))
         self.history.dropped.clear()
-        late = late_lines(self.history, self.limits, now)
-        lines.extend(late)
+        late = self.explain(now, lines)
+        lines.extend(late_line(one, answer) for one, answer in late)
         lines.append("look\t%s\t%d\t%d\t%d\t%d" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now // 1000)),
                                                    self.history.started, len(self.history.open), len(late),
                                                    self.transcripts.odd))
@@ -376,7 +418,7 @@ def read_config(path):
             lines = stream.read().split("\n")
     except (OSError, UnicodeDecodeError):
         raise Stop(CONFIG, "the configuration cannot be read") from None
-    config = Config([], [])
+    config = Config([], [], [])
     for number, line in enumerate(lines, 1):
         word, _, value = line.strip().partition(" ")
         value = value.strip()
@@ -386,9 +428,11 @@ def read_config(path):
             config.folders.append(os.path.expanduser(value))
         elif word == "pass" and WORD.fullmatch(value) and len(config.passed) < PASS_NAMES:
             config.passed.append(value)
+        elif word == "groups" and value.startswith(GROUPS_ROOT + "/") and not config.groups:
+            config.groups.append(value)
         else:
-            raise Stop(CONFIG, "configuration line %d: claude DIR (a folder that exists) or pass NAME (a program, at most %d)"
-                       % (number, PASS_NAMES))
+            raise Stop(CONFIG, "configuration line %d: claude DIR (a folder that exists), pass NAME (a program, at most %d) or "
+                               "groups DIR (once, below %s)" % (number, PASS_NAMES, GROUPS_ROOT))
     if not config.folders:
         raise Stop(CONFIG, "the configuration names no folder: claude DIR")
     return config
