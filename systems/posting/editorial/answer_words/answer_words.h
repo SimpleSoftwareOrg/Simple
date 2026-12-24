@@ -37,6 +37,7 @@ void answer_words_period_head(posting_view_buf *buf, const editorial_posting_ans
 void answer_words_period_line(posting_view_buf *buf, const unsigned char *line, size_t len);
 void answer_words_reason(posting_view_buf *buf, uint8_t reason);
 void answer_words_desk(posting_view_buf *buf, uint32_t count, core_str_t field);
+void answer_words_changed_text(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail);
 void answer_words_edited(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail, bool is_being_sent);
 void answer_words_scheduled(posting_view_buf *buf, const editorial_posting_answered *answer);
 void answer_words_cleared(posting_view_buf *buf, const editorial_posting_answered *answer);

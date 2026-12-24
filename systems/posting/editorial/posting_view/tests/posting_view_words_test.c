@@ -48,6 +48,29 @@ static void t_view_words_of_an_unknown_reason(ctest_t *test) {
     CHECK_EQ_U64(test, view_words_bench.is_error, 1);
 }
 
+static void t_view_words_of_an_edit(ctest_t *test) {
+    static const char HASH[] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    static const char CHANGED[] = "changed: 1 tab became a space.\nThe text as stored:\nDoors 22:00\nnow";
+    editorial_posting_answered ans = view_words_answer(POSTING_TOOL_EDIT, POSTING_REASON_OK);
+    CHECK(test, posting_view_bench_open(&view_words_bench));
+    ans.has_blob = 1u;
+    view_words_check(test, &ans, HASH,
+                     "Edited post 10000000000000000000000000000001 revision=2 text_blob="
+                     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bytes=3\n"
+                     "Nothing goes out before it is approved: call show, then approve.\n");
+    ans.has_blob = 0u;
+    CHECK_EQ_U64(test, sizeof CHANGED - 1u, 66u);
+    view_words_check(test, &ans, CHANGED,
+                     "Edited post 10000000000000000000000000000001 revision=2\n"
+                     "Nothing goes out before it is approved: call show, then approve.\n"
+                     "changed: 1 tab became a space.\nThe text as stored:\nDoors 22:00\nnow");
+    view_words_check(test, &ans, CHANGED + 2,
+                     "Edited post 10000000000000000000000000000001 revision=2\n"
+                     "Nothing goes out before it is approved: call show, then approve.\n"
+                     "anged: 1 tab became a space.\nThe text as stored:\nDoors 22:00\nnow");
+    CHECK_EQ_U64(test, view_words_bench.is_error, 0);
+}
+
 static void t_view_words_of_missing_pictures(ctest_t *test) {
     editorial_posting_answered ans = view_words_answer(POSTING_TOOL_APPROVE_PERIOD, POSTING_REASON_OK);
     const char *tail = "10000000000000000000000000000001 0 53 1 3\n10000000000000000000000000000002 0 53 0 1\n";
@@ -65,4 +88,5 @@ CTEST_SUITE("posting_view_words",
             {"of_an_accepted_schedule", t_view_words_of_an_accepted_schedule},
             {"of_a_refusal", t_view_words_of_a_refusal},
             {"of_an_unknown_reason", t_view_words_of_an_unknown_reason},
+            {"of_an_edit", t_view_words_of_an_edit},
             {"of_missing_pictures", t_view_words_of_missing_pictures})

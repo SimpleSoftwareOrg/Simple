@@ -18,6 +18,7 @@
 #include "systems/posting/editorial/posting_compose/posting_compose.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/text_signs/text_signs.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
@@ -55,6 +56,8 @@ typedef struct posting_compose_scratch {
     posting_pictures_image picture;
     editorial_post_images_set picture_set;
     posting_compose_shared shared;
+    text_signs_found signs;
+    char text[EDITORIAL_TEXT_MAX];
 } posting_compose_scratch;
 
 typedef struct posting_compose_run {
@@ -87,6 +90,7 @@ typedef struct posting_compose_answer {
     core_str_t words;
     core_str_t picture;
     core_str_t next;
+    core_str_t stored;
     const posting_compose_shared *shared;
     const uint8_t *post_id;
     uint64_t units;

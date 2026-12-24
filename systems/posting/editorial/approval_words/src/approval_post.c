@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
+#include "systems/posting/editorial/text_signs/text_signs.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
 static bool look_up(const approval_words_post *post, posting_content_approval *found) {
@@ -242,13 +243,19 @@ static void put_place(posting_view_buf *buf, const approval_words_post *post, co
     posting_view_buf_cstr(buf, "change it there by hand\n");
 }
 
-void approval_words_show(posting_view_buf *buf, const approval_words_post *post) {
+static bool may_still_go_out(const approval_words_post *post, const posting_content_approval *found) {
+    return post->state == EDITORIAL_POST_DRAFT || found->approve_again != 0 || may_go_out(post);
+}
+
+void approval_words_show(posting_view_buf *buf, const approval_words_post *post, core_str_t text) {
     posting_content_approval found;
     posting_view_buf_cstr(buf, "content_hash: ");
     if (!look_up(post, &found) || !approval_words_put_hash(buf, post, &found)) {
         posting_view_buf_cstr(buf, "none\n");
     } else {
-        posting_view_buf_cstr(buf, "\nbutton: ");
+        posting_view_buf_raw(buf, "\n", 1u);
+        if (may_still_go_out(post, &found)) text_signs_say_unseen(buf, text);
+        posting_view_buf_cstr(buf, "button: ");
         approval_words_button(buf, &found.current);
         posting_view_buf_raw(buf, "\n", 1u);
         if (!is_rejected_change(post, &found)) put_place(buf, post, &found);

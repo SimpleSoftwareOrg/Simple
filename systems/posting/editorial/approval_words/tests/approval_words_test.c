@@ -278,7 +278,7 @@ static bool words_promise_a_change(pub_follow_next next) {
                                       .revision = 2, .channel = 1, .state = EDITORIAL_POST_DRAFT};
     posting_view_buf buf = {.data = words_room, .cap = sizeof words_room - 1u};
     memset(words_room, 0, sizeof words_room);
-    approval_words_show(&buf, &post);
+    approval_words_show(&buf, &post, (core_str_t){NULL, 0});
     return strstr(words_room, STAYS) != NULL && strstr(words_room, "the text changes the live message") != NULL;
 }
 
@@ -299,6 +299,55 @@ static void t_only_a_message_simple_can_change_is_promised_a_change(ctest_t *tes
     CHECK(test, strstr(words_room, "is still online. To end it, ") != NULL);
 }
 
+static const char *words_sheet_of(uint8_t state, const char *text) {
+    static const uint8_t post_id[EDITORIAL_ID_BYTES] = {5};
+    const approval_words_post post = {.content = &words_content, .post_id = post_id, .event_id = words_content.posts[0].event_id,
+                                      .revision = 2, .channel = 1, .state = state};
+    posting_view_buf buf = {.data = words_room, .cap = sizeof words_room - 1u};
+    memset(words_room, 0, sizeof words_room);
+    approval_words_show(&buf, &post, core_str_from_cstr(text));
+    return strchr(words_room, '\n') != NULL ? strchr(words_room, '\n') + 1 : "no line";
+}
+
+static void words_open_one(void) {
+    memset(&words_content, 0, sizeof words_content);
+    words_content.posts[0] = (posting_content_post){.post_id = {5}, .revision = 2, .text_bytes = 4, .channel = 1, .state = EDITORIAL_POST_DRAFT,
+                                                    .lang = {'e', 'n'}, .used = 1, .text = "Text"};
+    posting_approval_mark_no_event(words_content.posts[0].event_id);
+}
+
+static void t_a_sign_nobody_sees_is_named_right_under_the_hash(ctest_t *test) {
+    static const uint8_t NAMED[] = {EDITORIAL_POST_DRAFT, EDITORIAL_POST_APPROVED_STATE, EDITORIAL_POST_SCHEDULED_STATE};
+    static const uint8_t SILENT[] = {EDITORIAL_POST_STALE_STATE, EDITORIAL_POST_REJECTED_STATE, EDITORIAL_POST_WITHDRAWN_STATE};
+    static const char LINE[] = "unseen: a tab in line 1 after \"free\"; it goes out as it is. To take it out, call edit with the text without it.\nbutton: ";
+    words_open_one();
+    for (size_t row = 0; row < sizeof NAMED; row++) {
+        CHECK(test, strncmp(words_sheet_of(NAMED[row], "free\tdrinks"), LINE, sizeof LINE - 1u) == 0);
+        CHECK(test, strncmp(words_room, "content_hash: ", 14u) == 0 && strncmp(words_room, "content_hash: none", 18u) != 0);
+        CHECK(test, strncmp(words_sheet_of(NAMED[row], "free drinks"), "button: ", 8u) == 0);
+    }
+    for (size_t row = 0; row < sizeof SILENT; row++) {
+        CHECK(test, strstr(words_sheet_of(SILENT[row], "free\tdrinks"), "unseen") == NULL);
+    }
+}
+
+static void t_a_sign_nobody_sees_is_named_before_an_approval_again(ctest_t *test) {
+    static const uint8_t AGAIN[] = {POSTING_APPROVAL_SETUP_CHANGED, POSTING_APPROVAL_NO_ROUTE, POSTING_APPROVAL_OLD_CAME};
+    static const char LINE[] = "unseen: a tab in line 1 after \"free\", and 1 more; they go out as they are.";
+    static posting_content_approval found;
+    words_open_one();
+    words_content.posts[0].state = EDITORIAL_POST_STALE_STATE;
+    for (size_t row = 0; row < sizeof AGAIN; row++) {
+        words_content.posts[0].lost_why = AGAIN[row];
+        CHECK(test, posting_content_approval_of(&words_content, words_content.posts[0].post_id, &found) && found.approve_again == 1u);
+        CHECK(test, strncmp(words_sheet_of(EDITORIAL_POST_STALE_STATE, "free\tdri\xe2\x80\xaenks"), LINE, sizeof LINE - 1u) == 0);
+        CHECK(test, strncmp(words_sheet_of(EDITORIAL_POST_STALE_STATE, "free drinks"), "button: ", 8u) == 0);
+    }
+    words_content.posts[0].lost_why = POSTING_APPROVAL_CONTENT_CHANGED;
+    CHECK(test, posting_content_approval_of(&words_content, words_content.posts[0].post_id, &found) && found.approve_again == 0u);
+    CHECK(test, strstr(words_sheet_of(EDITORIAL_POST_STALE_STATE, "free\tdrinks"), "unseen") == NULL);
+}
+
 static bool words_of_a_cancelled_event(uint8_t state, uint8_t withdrawn_for, const char *needle) {
     static const uint8_t post_id[EDITORIAL_ID_BYTES] = {5};
     const approval_words_post post = {.content = &words_content, .post_id = post_id, .event_id = words_content.posts[0].event_id,
@@ -306,7 +355,7 @@ static bool words_of_a_cancelled_event(uint8_t state, uint8_t withdrawn_for, con
                                       .reason = state == EDITORIAL_POST_WITHDRAWN_STATE ? EDITORIAL_WITHDRAW_EVENT_CANCELLED : 0};
     posting_view_buf buf = {.data = words_room, .cap = sizeof words_room - 1u};
     memset(words_room, 0, sizeof words_room);
-    approval_words_show(&buf, &post);
+    approval_words_show(&buf, &post, (core_str_t){NULL, 0});
     return strstr(words_room, needle) != NULL;
 }
 
@@ -320,6 +369,8 @@ static void t_only_a_person_is_said_to_have_withdrawn_a_post(ctest_t *test) {
 }
 
 CTEST_SUITE("approval_words",
+            {"a_sign_nobody_sees_is_named_right_under_the_hash", t_a_sign_nobody_sees_is_named_right_under_the_hash},
+            {"a_sign_nobody_sees_is_named_before_an_approval_again", t_a_sign_nobody_sees_is_named_before_an_approval_again},
             {"only_a_person_is_said_to_have_withdrawn_a_post", t_only_a_person_is_said_to_have_withdrawn_a_post},
             {"only_a_message_simple_can_change_is_promised_a_change", t_only_a_message_simple_can_change_is_promised_a_change},
             {"an_older_message_that_came_is_changed_by_a_new_approval", t_an_older_message_that_came_is_changed_by_a_new_approval},

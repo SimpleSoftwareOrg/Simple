@@ -21,6 +21,7 @@
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/editorial/sent_words/sent_words.h"
+#include "systems/posting/editorial/text_signs/text_signs.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/shared/posting_desk_json/posting_desk_json.h"
@@ -63,6 +64,8 @@ typedef struct posting_ask_scratch {
     rules_text_answer text_answer;
     posting_request_pair pairs[POSTING_APPROVE_PERIOD_MAX];
     unsigned char edit_buf[EDITORIAL_DRAFT_WANTED_BYTES + EDITORIAL_TEXT_MAX];
+    text_signs_found signs;
+    editorial_posting_edit_blob edit_event;
     char answer_tail[EDITORIAL_POSTING_TAIL_MAX];
     posting_content_approval approval;
     sent_words_event event;

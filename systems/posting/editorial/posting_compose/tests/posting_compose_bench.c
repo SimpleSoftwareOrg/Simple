@@ -222,6 +222,16 @@ bool posting_compose_bench_reply(char out[POSTING_COMPOSE_BENCH_REPLY_BYTES], ui
     return true;
 }
 
+uint32_t posting_compose_bench_reply_overflow(void) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    uint32_t seen = 0;
+    call_reply reply;
+    if (!compose_bench_find(EDITORIAL_CALL_REPLY, &seen, &head, &payload) || head.len < sizeof reply) return UINT32_MAX;
+    memcpy(&reply, payload, sizeof reply);
+    return reply.overflow;
+}
+
 bool posting_compose_bench_audit(editorial_posting_audited *out) {
     ev_head head;
     const unsigned char *payload = NULL;
