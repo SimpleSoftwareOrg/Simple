@@ -31,7 +31,8 @@ old page stays. The caller has done the reads and knows the person; the document
 - **No two ids can be equal**, by their form. Ids of the frame begin with `_`, ids of the document with a letter; its `root` is drawn as `_page`.
   A joined id has `__` between its parts, which no name of a document, a source or a note may hold: `waiting_list__more`, `_state__alerts`,
   `_note__late__text`. Tabs are numbered (`_go__0`). Only small letters, digits and `_` are used, because the renderer refuses other ids.
-- The part that scrolls holds, in this order: the notes, the screen, who is signed in, and at its very end the list `/answers`. The bar with
+- The part that scrolls holds, in this order: the title line, the notes, the screen, the links, who is signed in, and at its very end the list
+  `/answers`. The bar with
   the other screens stands below it and is left out when there is only one.
 - **A list never ends silently.** When not all rows fit, the longest list gets shorter, alerts last. Below it stands "12 more posts wait." with
   "Show the next ones", which carries the id of the last shown row and never a count. A later page says "You see 24 to 40 of 40.".
@@ -44,6 +45,10 @@ old page stays. The caller has done the reads and knows the person; the document
   if wanted a warning and one button with its action come from the caller. A name is like a name in a screen, at most 32 letters, and each only once.
   A note without words, or with only one of button and action, makes the whole page false. So do two notes with one name: a page with a key twice is
   refused when it is counted.
+- **The title line** has the `title` on the left and "As of 23:40" (`read_at`) on the right. The time is itself the button that reads again
+  (`_again`); a screen reader hears "As of 23:40. Read again". Without a title there is no line, and a time without a title makes the page false.
+- **Links** (`links`, at most 4) are buttons below the screen that open an address outside. A document cannot hold one, so they come from the
+  caller: words and an address of at most 200 bytes that begins with `https://`. Anything else makes the page false.
 - Everything a caller hands in is written as one JSON value: the surface to drop, screen, title and icon of a tab, words and actions.
 - `owners` may be empty: then the sentence for a closed area ends without names.
 - **When not even one row of each list fits, nothing is written and the answer is false.** The person keeps the page they have, or sees the caller's own
@@ -136,6 +141,7 @@ The file is taken whole or not at all: ranges in order, every `maxKerning` for a
 
 | File | What |
 |---|---|
+| `screenframe_head_test` | the title line and its button, links and their limits |
 | `screenframe_signs_test` | good list, cut short, another version, wrong faces, ranges, kerning and blanks, too many signs |
 | `screenframe_judge_test` | every row of the table above |
 | `screenframe_lines_test` | breaks, pieces, parts, widths not told, a room too small |

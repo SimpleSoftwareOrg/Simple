@@ -41,6 +41,10 @@ bool frame_notes_sound(const screenframe_page *page);
 void frame_notes_words(frame_work *work);
 void frame_notes_ids(frame_work *work);
 void frame_notes_parts(frame_work *work);
+bool frame_head_sound(const screenframe_page *page);
+void frame_head_words(frame_work *work);
+void frame_head_parts(frame_work *work);
+void frame_links_parts(frame_work *work);
 void frame_parts(frame_work *work);
 
 #endif

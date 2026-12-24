@@ -8,7 +8,7 @@ static void page_open(core_buf_t *out, char *bytes) {
 
 static bool page_sound(const screenframe_page *page) {
     if (page->person.len == 0 || page->screen.len == 0 || page->doc->part_count == 0) return false;
-    if (!frame_notes_sound(page)) return false;
+    if (!frame_notes_sound(page) || !frame_head_sound(page)) return false;
     return page->source_count == page->doc->source_count && page->source_count <= SCREENDOC_SOURCES_MAX;
 }
 

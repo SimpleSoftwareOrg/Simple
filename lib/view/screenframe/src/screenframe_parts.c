@@ -86,9 +86,11 @@ static void parts_top(frame_work *work, bool bar, bool drawn) {
     frame_put(work->out, bar ? "{'id':'root','component':'Column','children':['_scroll','_bar']}"
                              : "{'id':'root','component':'Column','children':['_scroll']}", none);
     frame_put(work->out, ",{'id':'_scroll','component':'List','weight':1,'children':[", none);
+    if (work->page->title.len > 0) frame_put(work->out, "'_head',", none);
     frame_notes_ids(work);
     if (drawn) frame_put(work->out, "'_page',", none);
     if (frame_nothing(work->page)) frame_put(work->out, "'_nothing',", none);
+    if (work->page->link_count > 0) frame_put(work->out, "'_links',", none);
     frame_put(work->out, "'_who','_answers']}", none);
 }
 
@@ -98,9 +100,11 @@ void frame_parts(frame_work *work) {
     bool bar = page->tab_count > 1;
     bool drawn = !frame_all_denied(page);
     parts_top(work, bar, drawn);
+    frame_head_parts(work);
     frame_notes_parts(work);
     for (uint32_t index = 0; drawn && index < page->doc->part_count; index++) parts_one(work, &page->doc->parts[index]);
     if (frame_nothing(page)) frame_put(work->out, parts_nothing, none);
+    frame_links_parts(work);
     frame_put(work->out, parts_foot, none);
     frame_answers(work->out);
     if (bar) parts_bar(work);
