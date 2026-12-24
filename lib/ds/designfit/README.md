@@ -24,7 +24,7 @@ order of lines and gives changes nothing.**
 | `NO_SENDER` | an event goes in, and the brother or the edge of the parent named in it does not have it |
 | `NO_RECEIVER` | an event goes out, is not only recorded, and the brother or the edge of the parent does not take it |
 | `NO_CHILD_TAKES`, `NO_CHILD_SENDS` | an event goes over the edge of a parent and no child carries it |
-| `OTHER_LAYOUT` | the two ends of an event have different layouts |
+| `OTHER_LAYOUT` | the two ends of an event have different layouts, also when a part and its parent both only record it |
 | `SECOND_SENDER` | two parts without children send the same event, or one sends what also comes from outside the tree. `other` is the first sender, or none for the outside |
 | `RING` | an event starts itself again and no step of the way is in a part that touches the outside. The event is the smallest of the ring, the part the one that gives it again; rings with the same smallest event are one finding |
 

@@ -111,6 +111,23 @@ static void t_two_layouts_of_one_event_are_found(ctest_t *test) {
     finds_only(test, (designfit_finding){DESIGNFIT_OTHER_LAYOUT, KIT_LOCK, KIT_OPEN, KIT_DOOR});
 }
 
+static void t_a_record_on_two_levels_has_one_layout(ctest_t *test) {
+    kit_sound(&tree);
+    kit_line(&tree, KIT_ENTRY, KIT_REFUSED, DESIGNFIT_NONE)->layout = 1;
+    finds_only(test, (designfit_finding){DESIGNFIT_OTHER_LAYOUT, KIT_ENTRY, KIT_REFUSED, KIT_DOOR});
+    kit_sound(&tree);
+    kit_line(&tree, KIT_DOOR, KIT_REFUSED, DESIGNFIT_NONE)->layout = 1;
+    finds_only(test, (designfit_finding){DESIGNFIT_OTHER_LAYOUT, KIT_ENTRY, KIT_REFUSED, KIT_DOOR});
+    kit_line(&tree, KIT_ENTRY, KIT_REFUSED, DESIGNFIT_NONE)->layout = 0;
+    finds(test, 0);
+    kit_line(&tree, KIT_ENTRY, KIT_REFUSED, DESIGNFIT_NONE)->layout = 2;
+    kit_line(&tree, KIT_DOOR, KIT_REFUSED, DESIGNFIT_NONE)->layout = 0;
+    finds(test, 0);
+    kit_add_line(&tree, (kit_row){KIT_BOOK, KIT_SCAN, DESIGNFIT_RECORDED, DESIGNFIT_NONE});
+    kit_line(&tree, KIT_BOOK, KIT_SCAN, DESIGNFIT_NONE)->layout = 1;
+    finds_only(test, (designfit_finding){DESIGNFIT_SECOND_SENDER, KIT_BOOK, KIT_SCAN, DESIGNFIT_NONE});
+}
+
 static void t_a_layout_that_is_not_said_is_not_compared(ctest_t *test) {
     kit_sound(&tree);
     kit_line(&tree, KIT_LIST, KIT_LET_IN, KIT_DOOR)->layout = 0;
@@ -226,6 +243,7 @@ CTEST_SUITE("designfit", {"a_sound_tree_of_three_levels_has_no_finding", t_a_sou
             {"an_edge_that_no_child_carries_is_found", t_an_edge_that_no_child_carries_is_found},
             {"a_record_of_the_parent_may_come_over_the_edge", t_a_record_of_the_parent_may_come_over_the_edge},
             {"two_layouts_of_one_event_are_found", t_two_layouts_of_one_event_are_found},
+            {"a_record_on_two_levels_has_one_layout", t_a_record_on_two_levels_has_one_layout},
             {"a_layout_that_is_not_said_is_not_compared", t_a_layout_that_is_not_said_is_not_compared},
             {"a_second_sender_is_found", t_a_second_sender_is_found},
             {"one_sender_may_have_two_receivers", t_one_sender_may_have_two_receivers},

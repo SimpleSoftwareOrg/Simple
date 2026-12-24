@@ -238,12 +238,21 @@ static void t_a_line_that_is_missing_is_refused(ctest_t *test) {
         {DESIGNFORM_DESIGN, "one person yes\n", 27},
         {DESIGNFORM_DESIGN, "risk high two doors can scan the same ticket at once\n", 27},
         {DESIGNFORM_TREE, "one person no the list of tickets is shared by all doors\n", 8},
+        {DESIGNFORM_TREE, "from 3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c\n", 8},
+        {DESIGNFORM_RESULT, "from 51d251d251d251d251d251d251d251d251d251d251d251d251d251d251d251d2\n", 10},
         {DESIGNFORM_RESULT, "app door\n", 10},
+        {DESIGNFORM_RESULT, "commit 4b1d4b1d4b1d4b1d4b1d4b1d4b1d4b1d4b1d4b1d\n", 10},
+        {DESIGNFORM_RESULT, "tree 9e029e029e029e029e029e029e029e029e029e02\n", 10},
     };
     for (size_t place = 0; place < sizeof rows / sizeof rows[0]; place++) {
         refuses_change(test, (change){rows[place].kind, rows[place].line, ""}, (designform_refusal){DESIGNFORM_MISSING, rows[place].end, 1});
     }
     refuses(test, "form 1\n", (designform_refusal){DESIGNFORM_MISSING, 2, 1});
+}
+
+static void t_a_tree_without_a_part_is_refused(ctest_t *test) {
+    refuses(test, "form 1\nkind tree\nname a\ngoal b\none person yes\nfrom 3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c\n",
+            (designform_refusal){DESIGNFORM_MISSING, 7, 1});
 }
 
 CTEST_SUITE("designform_refusal", {"an_unknown_word_is_refused", t_an_unknown_word_is_refused},
@@ -272,4 +281,5 @@ CTEST_SUITE("designform_refusal", {"an_unknown_word_is_refused", t_an_unknown_wo
             {"an_event_without_its_example_is_refused", t_an_event_without_its_example_is_refused},
             {"children_and_a_module_exclude_each_other", t_children_and_a_module_exclude_each_other},
             {"an_example_needs_an_event_now_and_one_expected", t_an_example_needs_an_event_now_and_one_expected},
-            {"a_line_that_is_missing_is_refused", t_a_line_that_is_missing_is_refused})
+            {"a_line_that_is_missing_is_refused", t_a_line_that_is_missing_is_refused},
+            {"a_tree_without_a_part_is_refused", t_a_tree_without_a_part_is_refused})

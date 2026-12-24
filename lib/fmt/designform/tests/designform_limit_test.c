@@ -2,6 +2,7 @@
 #include "lib/fmt/designform/tests/designform_kit.h"
 
 #define HASH "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+#define ID "0123456789abcdef0123456789abcdef01234567"
 
 enum { DESIGN_LINES = 6, SHORT_LINES = 4 };
 
@@ -100,6 +101,34 @@ static void t_16_steps_of_a_release_and_not_17(ctest_t *test) {
     refuses(test, DESIGNFORM_TOO_MANY, 11 + 17, 1);
 }
 
+static void start_result(uint32_t rules) {
+    (void)core_buf_init(&made.buf, made.room, sizeof made.room);
+    more("form 1\nkind result\nname a\ngoal b\nfrom " HASH "\napp none\ncommit " ID "\ntree " ID "\n");
+    kit_repeat(&made, "rule R# not checked a\n", rules);
+}
+
+static void t_64_rules_in_a_result_and_not_65(ctest_t *test) {
+    start_result(64);
+    reads(test, 6 + 64);
+    start_result(65);
+    refuses(test, DESIGNFORM_TOO_MANY, 8 + 65, 1);
+}
+
+static void t_one_of_each_single_line_of_a_program(ctest_t *test) {
+    static const char *const lines[] = {"from " HASH "\n", "app none\n", "commit " ID "\n", "tree " ID "\n"};
+    for (size_t place = 0; place < sizeof lines / sizeof lines[0]; place++) {
+        start_result(0);
+        more(lines[place]);
+        refuses(test, DESIGNFORM_TOO_MANY, 9, 1);
+    }
+    start_tree(1);
+    more("from " HASH "\n");
+    refuses(test, DESIGNFORM_TOO_MANY, 8, 1);
+    start_analysis(0);
+    more("seen outside no\n");
+    refuses(test, DESIGNFORM_TOO_MANY, 12, 1);
+}
+
 static void start_example(uint32_t given) {
     kit_start(&made, DESIGNFORM_CARD);
     more("rule R1 a\nexample X1 for R1\nwhen a b=1\nthen a b=1\n");
@@ -191,6 +220,8 @@ CTEST_SUITE("designform_limit", {"as_many_lines_as_allowed_and_one_more", t_as_m
             {"one_of_each_single_line", t_one_of_each_single_line},
             {"64_parts_in_a_tree_and_not_65", t_64_parts_in_a_tree_and_not_65},
             {"16_steps_of_a_release_and_not_17", t_16_steps_of_a_release_and_not_17},
+            {"64_rules_in_a_result_and_not_65", t_64_rules_in_a_result_and_not_65},
+            {"one_of_each_single_line_of_a_program", t_one_of_each_single_line_of_a_program},
             {"32_examples_with_16_events_each_and_not_one_more", t_32_examples_with_16_events_each_and_not_one_more},
             {"32_fields_an_event_and_not_33", t_32_fields_an_event_and_not_33},
             {"the_length_of_a_name_and_of_a_path", t_the_length_of_a_name_and_of_a_path},

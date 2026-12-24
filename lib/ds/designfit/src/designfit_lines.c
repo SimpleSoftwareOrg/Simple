@@ -15,6 +15,10 @@ static bool answers(const designfit_line *line, const designfit_line *far, bool 
     return far->partner == line->part && (far->way == DESIGNFIT_IN) != (line->way == DESIGNFIT_IN);
 }
 
+static bool has_other_layout(const designfit_line *line, const designfit_line *far) {
+    return far->layout != 0 && line->layout != 0 && far->layout != line->layout;
+}
+
 static ends far_ends(const designfit_tree *tree, const designfit_line *line) {
     ends result = {false, false};
     bool edge = is_edge(tree, line);
@@ -24,7 +28,7 @@ static ends far_ends(const designfit_tree *tree, const designfit_line *line) {
         const designfit_line *far = &tree->lines[place];
         if (!answers(line, far, edge)) continue;
         result.found = true;
-        if (far->layout != 0 && line->layout != 0 && far->layout != line->layout) result.other_layout = edge || line->way == DESIGNFIT_IN;
+        if (has_other_layout(line, far)) result.other_layout = edge || line->way == DESIGNFIT_IN;
     }
     return result;
 }
@@ -32,9 +36,17 @@ static ends far_ends(const designfit_tree *tree, const designfit_line *line) {
 static void check_ends(const designfit_tree *tree, const designfit_line *line, designfit_report *report) {
     ends far = far_ends(tree, line);
     designfit_rule rule = line->way == DESIGNFIT_IN ? DESIGNFIT_NO_SENDER : DESIGNFIT_NO_RECEIVER;
-    if (line->way == DESIGNFIT_RECORDED) return;
     if (!far.found) designfit_add(report, (designfit_finding){rule, line->part, line->event, line->partner});
     if (far.other_layout) designfit_add(report, (designfit_finding){DESIGNFIT_OTHER_LAYOUT, line->part, line->event, line->partner});
+}
+
+static void check_record(const designfit_tree *tree, const designfit_line *line, designfit_report *report) {
+    uint32_t parent = tree->parts[line->part].parent;
+    for (uint32_t place = 0; place < tree->line_count; place++) {
+        const designfit_line *far = &tree->lines[place];
+        if (far->part != parent || far->event != line->event || far->way != DESIGNFIT_RECORDED) continue;
+        if (has_other_layout(line, far)) designfit_add(report, (designfit_finding){DESIGNFIT_OTHER_LAYOUT, line->part, line->event, parent});
+    }
 }
 
 static bool is_carried(const designfit_tree *tree, const designfit_line *line) {
@@ -85,7 +97,8 @@ static void check_sender(const designfit_tree *tree, const designfit_line *line,
 
 void designfit_check_lines(const designfit_tree *tree, designfit_report *report) {
     for (uint32_t place = 0; place < tree->line_count; place++) {
-        check_ends(tree, &tree->lines[place], report);
+        if (tree->lines[place].way == DESIGNFIT_RECORDED) check_record(tree, &tree->lines[place], report);
+        else check_ends(tree, &tree->lines[place], report);
         check_edge(tree, &tree->lines[place], report);
         check_sender(tree, &tree->lines[place], report);
     }
