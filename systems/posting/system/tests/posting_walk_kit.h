@@ -177,6 +177,8 @@ typedef struct walk_world {
     uint32_t approved_text;
     uint32_t shown_version;
     uint32_t approved_version;
+    uint32_t text_before;
+    uint32_t version_before;
     uint16_t flags;
     uint8_t status;
     uint8_t has_shown;
@@ -201,6 +203,8 @@ typedef struct walk_world {
     uint8_t place;
     uint8_t shown_place;
     uint8_t approved_place;
+    uint8_t place_before;
+    uint8_t has_yes_before;
     walk_twin twin;
     char kind;
     char neighbour[WALK_HEX];
@@ -228,6 +232,7 @@ int64_t walk_clock(void);
 void walk_all_may_go(void);
 void walk_take_back(void);
 void walk_approved_as_shown(void);
+void walk_give_up_what_waits(void);
 bool walk_is_wanted(void);
 bool walk_waits_for_approval(void);
 bool walk_is_to_go(void);

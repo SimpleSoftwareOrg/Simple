@@ -232,6 +232,24 @@ static void t_walk_an_opened_pack_sends_nothing_after_the_switch(ctest_t *test) 
     CHECK_EQ_U64(test, walk_now()->finding_count, 0);
 }
 
+static void t_walk_a_rejected_text_gives_the_yes_before_back(ctest_t *test) {
+    CHECK(test, walk_play(test, "lealeCa"));
+    CHECK_EQ_U64(test, walk_now()->approved_text, 2);
+    walk_give_up_what_waits();
+    CHECK_EQ_U64(test, walk_now()->approved_text, 1);
+    CHECK(test, walk_old_words() == NULL);
+    CHECK(test, walk_play(test, "lealeCa"));
+    walk_now()->text_before = 9;
+    walk_give_up_what_waits();
+    CHECK(test, walk_old_words() != NULL);
+    CHECK(test, walk_play(test, "leCa"));
+    walk_give_up_what_waits();
+    CHECK_EQ_U64(test, walk_now()->approved_text, 0);
+    CHECK(test, walk_play(test, "leac"));
+    walk_give_up_what_waits();
+    CHECK_EQ_U64(test, walk_now()->approved_text, 1);
+}
+
 CTEST_SUITE("posting_walk_system",
             {"planned_post", t_walk_from_a_planned_post},
             {"live_post", t_walk_from_a_live_post},
@@ -262,6 +280,7 @@ CTEST_SUITE("posting_walk_system",
             {"a_hidden_event_is_told_while_its_post_is_online", t_walk_a_hidden_event_is_told_while_its_post_is_online},
             {"a_withdrawal_that_simple_forgets_is_a_finding", t_walk_a_withdrawal_that_simple_forgets_is_a_finding},
             {"an_event_shown_again_asks_for_no_withdrawal", t_walk_an_event_shown_again_asks_for_no_withdrawal},
+            {"a_rejected_text_gives_the_yes_before_back", t_walk_a_rejected_text_gives_the_yes_before_back},
             {"a_person_posts_the_pack", t_walk_a_person_posts_the_pack},
             {"a_plan_that_lies_ahead_may_go_out_after_the_switch", t_walk_a_plan_that_lies_ahead_may_go_out_after_the_switch},
             {"the_switch_names_what_goes_out", t_walk_the_switch_names_what_goes_out},

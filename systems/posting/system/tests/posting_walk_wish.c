@@ -22,8 +22,37 @@ static void walk_keep_what_is_live(void) {
     }
 }
 
+static void walk_remember_the_yes_before(uint32_t text) {
+    walk_world *world = walk_now();
+    if (text == world->approved_text) return;
+    world->has_yes_before = 1;
+    world->text_before = world->approved_text;
+    world->version_before = world->approved_version;
+    world->place_before = world->approved_place;
+}
+
+static bool walk_may_be_the_text_online(uint32_t text) {
+    const walk_world *world = walk_now();
+    if (world->call.is_open != 0 && world->call.text == text) return true;
+    for (uint32_t index = 0; index < world->message_count; index++) {
+        if (walk_is_own(&world->messages[index]) && world->messages[index].text == text) return true;
+    }
+    return false;
+}
+
+void walk_give_up_what_waits(void) {
+    walk_world *world = walk_now();
+    if (world->draft_text != world->approved_text || world->has_yes_before == 0) return;
+    if (walk_online() == 0 || walk_may_be_the_text_online(world->approved_text)) return;
+    world->approved_text = world->text_before;
+    world->approved_version = world->version_before;
+    world->approved_place = world->place_before;
+    world->has_yes_before = 0;
+}
+
 void walk_approved_as_shown(void) {
     walk_world *world = walk_now();
+    walk_remember_the_yes_before(walk_shown_text(world->shown));
     world->approved_version = world->shown_version;
     world->approved_place = world->shown_place;
     world->approved_text = walk_shown_text(world->shown);

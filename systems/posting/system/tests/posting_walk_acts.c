@@ -134,6 +134,7 @@ static bool walk_edit(ctest_t *test) {
 
 static bool walk_reject(ctest_t *test) {
     if (!walk_post_tool(test, POSTING_TOOL_REJECT, ",\"note\":\"no\"")) return false;
+    walk_give_up_what_waits();
     walk_now()->is_rejected = 1;
     walk_now()->is_unapproved = 0;
     return true;
