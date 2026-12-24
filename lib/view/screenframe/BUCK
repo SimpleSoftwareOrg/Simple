@@ -29,6 +29,7 @@ c_library(
         "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/jw:jw",
         "//lib/fmt/sha256:sha256",
+        "//lib/fmt/url:url",
     ],
     exported_deps = [
         "//lib/base/core:core",

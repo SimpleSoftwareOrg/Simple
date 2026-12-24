@@ -1,3 +1,4 @@
+#include "lib/fmt/url/url.h"
 #include "lib/view/screenframe/src/screenframe_work.h"
 
 static const char head_title[] =
@@ -9,8 +10,7 @@ static const char head_again[] =
     ",{'id':'_again__text','component':'Text','juiVerbatim':true,'text':{'@path':'/_/read_at'}}";
 
 static bool head_link_sound(const screenframe_link *link) {
-    core_str_t start = core_str_from_cstr("https://");
-    return link->words.len > 0 && link->address.len > start.len && link->address.len <= SCREENFRAME_LINK_BYTES && core_str_starts_with(link->address, start);
+    return link->words.len > 0 && link->address.len <= SCREENFRAME_LINK_BYTES && http_url_opens(link->address);
 }
 
 bool frame_head_sound(const screenframe_page *page) {
@@ -54,7 +54,7 @@ static void head_link(core_buf_t *out, const screenframe_link *link, uint32_t in
     core_str_t none = {0};
     frame_put(out, ",{'id':", none);
     head_link_id(out, index);
-    frame_put(out, "','component':'Button','variant':'borderless','child':", none);
+    frame_put(out, "','component':'Button','child':", none);
     head_link_id(out, index);
     frame_put(out, "__text','action':{'functionCall':{'@call':'openUrl','args':{'url':", none);
     frame_put_string(out, link->address);

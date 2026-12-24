@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "lib/drv/rootpages/rootpages.h"
+#include "lib/fmt/url/url.h"
 
 enum { ROOT_PAGES_FUZZ_TEXTS = 5, ROOT_PAGES_FUZZ_BYTES = 8192 };
 
@@ -35,7 +36,7 @@ static void root_pages_fuzz_plain(core_str_t text) {
 }
 
 static void root_pages_fuzz_host(core_str_t address) {
-    for (size_t index = 8; index < address.len && address.ptr[index] != '/'; index++) root_pages_fuzz_require(address.ptr[index] != '@');
+    for (size_t index = 8; index < address.len && memchr("/?#", address.ptr[index], 3) == NULL; index++) root_pages_fuzz_require(address.ptr[index] != '@');
 }
 
 static void root_pages_fuzz_links(core_str_t text) {
@@ -51,6 +52,7 @@ static void root_pages_fuzz_links(core_str_t text) {
         root_pages_fuzz_require(core_str_starts_with(part.address, core_str_from_cstr("https://")));
         root_pages_fuzz_plain(part.address);
         root_pages_fuzz_host(part.address);
+        root_pages_fuzz_require(http_url_opens(part.address));
     }
     root_pages_fuzz_require(good <= ROOT_PAGE_LINKS);
 }

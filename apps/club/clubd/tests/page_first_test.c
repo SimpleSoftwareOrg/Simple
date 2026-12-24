@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/clubd/page_first.h"
+#include "apps/club/clubd/page_first_narrow.h"
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
 
@@ -44,6 +46,69 @@ static void t_a_known_person_gets_the_first_page(ctest_t *test) {
     first_shows(test, shown);
     CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=359&line=30", "page02"), 200);
     CHECK(test, page_kit_says("\"title\":\"Fri 15 Jan\""));
+}
+
+static uint32_t first_count(const char *text) {
+    uint32_t found = 0;
+    for (const char *place = strstr(page_kit_reply, text); place != NULL; place = strstr(place + 1, text)) found++;
+    return found;
+}
+
+static bool first_parted(const char *now, const char *later) {
+    if (now == NULL || later == NULL || now > later) return false;
+    return strstr(now, "Masks and Mirrors") < later && strstr(now, "Velvet Saturday") > later && strstr(later, "Masks and Mirrors") == NULL;
+}
+
+static void t_tonight_stands_before_the_other_nights(ctest_t *test) {
+    CHECK(test, first_ready());
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page04"), 200);
+    CHECK(test, first_parted(strstr(page_kit_reply, "\"tonight\":{"), strstr(page_kit_reply, "\"nights\":{")));
+    CHECK(test, page_kit_says("\"text\":\"### Tonight\"") && page_kit_says("\"next_may\",\"tonight_may\",\"nights_may\""));
+}
+
+static void t_a_narrow_page_has_each_name_below_its_day(ctest_t *test) {
+    CHECK(test, first_ready());
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=359&line=30", "page02"), 200);
+    CHECK(test, page_kit_says("\"id\":\"night_line\",\"component\":\"Column\"") && page_kit_says("\"id\":\"now\",\"component\":\"Column\""));
+    CHECK(test, page_kit_says("\"id\":\"shift_line\",\"component\":\"Column\""));
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=360&line=30", "page02"), 200);
+    CHECK(test, page_kit_says("\"id\":\"night_line\",\"component\":\"Row\"") && page_kit_says("\"id\":\"now\",\"component\":\"Row\""));
+    CHECK(test, page_kit_says("\"id\":\"shift_line\",\"component\":\"Row\""));
+}
+
+static bool first_may_differ(core_str_t line) {
+    static const char *const ids[] = {"now", "now_day", "now_title", "night_line", "night_day", "night_title", "shift_line", "shift_day", "shift_what"};
+    core_str_t named = {0};
+    core_str_t rest = {0};
+    if (!core_str_starts_with(line, core_str_from_cstr("{\"id\":\""))) return false;
+    (void)core_str_split_once((core_str_t){line.ptr + 7, line.len - 7}, core_str_from_cstr("\""), &named, &rest);
+    for (size_t index = 0; index < sizeof ids / sizeof ids[0]; index++) {
+        if (core_str_eq(named, core_str_from_cstr(ids[index]))) return true;
+    }
+    return false;
+}
+
+static void t_the_two_documents_differ_only_in_their_rows(ctest_t *test) {
+    core_str_t wide = {(const char *)clubd_page_first, clubd_page_first_len};
+    core_str_t narrow = {(const char *)clubd_page_first_narrow, clubd_page_first_narrow_len};
+    core_str_t line;
+    core_str_t other;
+    uint32_t differ = 0;
+    while (core_str_split_once(wide, core_str_from_cstr("\n"), &line, &wide) && core_str_split_once(narrow, core_str_from_cstr("\n"), &other, &narrow)) {
+        if (core_str_eq(line, other)) continue;
+        differ++;
+        CHECK(test, first_may_differ(line) && first_may_differ(other));
+    }
+    CHECK_EQ_U64(test, differ, 9);
+    CHECK_EQ_U64(test, wide.len + narrow.len, 0);
+}
+
+static void t_only_the_columns_of_the_document_leave_the_club(ctest_t *test) {
+    CHECK(test, first_ready());
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
+    CHECK(test, page_kit_says("Your next shift: ${day_words}"));
+    CHECK_EQ_U64(test, first_count("e1000000"), 0);
+    CHECK_EQ_U64(test, first_count("Masks and Mirrors"), 2);
 }
 
 static void t_two_people_get_only_their_own_shifts(ctest_t *test) {
@@ -307,8 +372,29 @@ static void t_without_the_lines_the_server_is_as_before(ctest_t *test) {
     CHECK_EQ_MEM(test, &now, sizeof now, &before, sizeof before);
 }
 
+static void t_no_page_of_the_club_has_a_button_nobody_answers(ctest_t *test) {
+    static const char *const nights[] = {"Night A", "Night B", "Night C", "Night D", "Night E", "Night F", "Night G", "Night H", "Night I", "Night J",
+                                         "Night K", "Night L", "Night M"};
+    static const char *const people[] = {"page02", "page03", "page04", "page05", "page06"};
+    CHECK(test, first_ready());
+    keys_kit_sent.nights = nights;
+    keys_kit_sent.events = 13;
+    CHECK(test, keys_kit_call("caller01", "sync", "\"action\":\"run\"") && hostsim_run_for(&clubd_kit_sim, 30000) == HOSTSIM_RUNNING);
+    clubd_kit_sim.client_count = 0;
+    for (uint32_t index = 0; index < 5; index++) {
+        CHECK_EQ_U64(test, page_kit_get(page_kit_first, people[index]), 200);
+        CHECK_EQ_U64(test, page_kit_says("2 more nights. Ask Claude for the whole list."), index < 3);
+        CHECK(test, !page_kit_says("_next") && !page_kit_says("Show the next ones"));
+    }
+}
+
 CTEST_SUITE("clubd_page_first",
             {"a_known_person_gets_the_first_page", t_a_known_person_gets_the_first_page},
+            {"no_page_of_the_club_has_a_button_nobody_answers", t_no_page_of_the_club_has_a_button_nobody_answers},
+            {"tonight_stands_before_the_other_nights", t_tonight_stands_before_the_other_nights},
+            {"a_narrow_page_has_each_name_below_its_day", t_a_narrow_page_has_each_name_below_its_day},
+            {"the_two_documents_differ_only_in_their_rows", t_the_two_documents_differ_only_in_their_rows},
+            {"only_the_columns_of_the_document_leave_the_club", t_only_the_columns_of_the_document_leave_the_club},
             {"two_people_get_only_their_own_shifts", t_two_people_get_only_their_own_shifts},
             {"another_audience_an_unknown_and_a_former_person_get_nothing", t_another_audience_an_unknown_and_a_former_person_get_nothing},
             {"a_known_person_who_is_no_owner_gets_the_page_too", t_a_known_person_who_is_no_owner_gets_the_page_too},
