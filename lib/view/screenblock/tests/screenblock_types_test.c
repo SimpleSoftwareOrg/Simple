@@ -54,6 +54,8 @@ static void t_the_numbers_of_the_types_are_fixed(ctest_t *test) {
     CHECK_EQ_U64(test, SCREENBLOCK_AREA, 4);
     CHECK_EQ_U64(test, SCREENBLOCK_ANY, 2);
     CHECK_EQ_U64(test, SCREENBLOCK_CHANGE, 2);
+    CHECK_EQ_U64(test, SCREENBLOCK_NUMBER, 1);
+    CHECK_EQ_U64(test, SCREENBLOCK_CHOICE, 2);
     CHECK_EQ_U64(test, SCREENBLOCK_FROM_READ, 3);
 }
 
