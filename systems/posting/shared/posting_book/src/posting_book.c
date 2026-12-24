@@ -94,8 +94,13 @@ typedef struct book_marks {
     uint8_t button_known;
 } book_marks;
 
+static uint8_t older_mark(const posting_book_post *post) {
+    if (post->is_live != 0 && post->older_live == POSTING_BOOK_LIVE_LEAVING) return 1;
+    return post->older_live != 0 ? post->older_live : post->is_live;
+}
+
 static book_marks book_marks_of(const posting_book_post *post) {
-    return (book_marks){.older_live = post->older_live != 0 ? post->older_live : post->is_live,
+    return (book_marks){.older_live = older_mark(post),
                         .earlier_why = post->earlier_why,
                         .live_picture = post->live_picture,
                         .sent_again = post->sent_again,
@@ -141,6 +146,20 @@ const uint8_t *posting_book_other_send(const posting_book_pub *pubs, const posti
         if (same_id(pub->post_id, send->post_id)) return pub->pub_id;
     }
     return NULL;
+}
+
+static bool is_under_way(const posting_book_pub *pub) {
+    if (pub->state == POSTING_BOOK_PUB_IN_FLIGHT && pub->mode == POSTING_BOOK_MODE_DESK) return true;
+    return pub->sent.is_under_way != 0 && (pub->state == POSTING_BOOK_PUB_DUE || pub->state == POSTING_BOOK_PUB_IN_FLIGHT);
+}
+
+bool posting_book_withdrawn_send(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t revision) {
+    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
+        const posting_book_pub *pub = &pubs[slot];
+        if (pub->used == 0 || pub->sent.withdrawn_for == 0 || !is_under_way(pub)) continue;
+        if (pub->revision < revision && same_id(pub->post_id, post_id)) return true;
+    }
+    return false;
 }
 
 const posting_book_pub *posting_book_online(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {
@@ -199,6 +218,7 @@ posting_book_counts posting_book_count(const posting_book_post *posts, const pos
 void posting_book_note_live(posting_book_post *posts, const posting_book_pub *pub) {
     uint32_t slot = posting_book_find_post(posts, pub->post_id);
     if (slot == BOOK_NONE) return;
+    if (pub->is_final != 0 && posts[slot].older_live == POSTING_BOOK_LIVE_LEAVING) return;
     posts[slot].live_picture = pub->has_picture;
     if (pub->revision >= posts[slot].revision) posts[slot].is_live = 1;
     else if (posts[slot].older_live == 0) posts[slot].older_live = 1;

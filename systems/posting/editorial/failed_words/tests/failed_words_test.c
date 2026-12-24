@@ -25,6 +25,11 @@ static void t_failed_words_fall_back_to_who_and_status(ctest_t *test) {
     CHECK_EQ_STR(test, failed_says(item), "the platform refused it with status 422");
     item.http_status = 0;
     CHECK_EQ_STR(test, failed_says(item), "it was refused, no reason was given");
+    item.held_why = POSTING_APPROVAL_OLD_ONLINE;
+    CHECK_EQ_STR(test, failed_says(item), "Simple did not send it; an older message of this post may still be online, and a new text is"
+                                          " not sent beside it");
+    item.held_why = 200;
+    CHECK_EQ_STR(test, failed_says(item), "Simple did not send it, the reason is not known");
     item.actor = EDITORIAL_PUB_ACTOR_WORKER;
     CHECK_EQ_STR(test, failed_says(item), "the desk run ended without posting it");
     item.actor = EDITORIAL_PUB_ACTOR_PERSON;

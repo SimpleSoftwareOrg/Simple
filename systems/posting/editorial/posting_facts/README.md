@@ -26,6 +26,7 @@ The selector keeps the name it had while it belonged to `posting_view`.
 | `posting_facts_settle.c` | what comes before any other step while a send or a change is unclear: Simple still looks, until about when; or, for `approval_lost`, the `pub_id` of the alert to settle first; and the words of `unknown_gave_up` when the lost answer belongs to a send or a change |
 | `posting_facts_held.c` | posts held by the weekly batch |
 | `posting_facts_need.c` | what a post needs from a person: the missing picture, the message that is gone, the step |
+| `posting_facts_kept.c` | the step for a text that waits for the old message: the same words for `alerts` and `waiting` |
 | `posting_facts_wait_row.c` | one row of `waiting`, and the proposed time in a row |
 | `posting_facts_messages.c` | the fold |
 

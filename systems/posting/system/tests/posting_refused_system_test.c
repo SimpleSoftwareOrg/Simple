@@ -54,16 +54,32 @@ static bool refused_show_says(ctest_t *test, const char *reason, const char *ste
 static bool refused_names_the_message(ctest_t *test) {
     return refused_alerts_say(test, "alerts: 1 ", " kind=pub_attention ",
                               " reason=still online, to be deleted there by hand: the channel refused to delete it ") &&
-           approval_kit_says(" action=withdraw post_id=10000000000000000000000000000029 do=delete it there by hand, then call withdraw");
+           approval_kit_says(" action=resolve pub_id=") &&
+           approval_kit_says(" do=delete it there by hand, then call resolve with outcome not_online; until then it counts as online ");
+}
+
+static void refused_sends_the_new_text(ctest_t *test, uint32_t calls) {
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), calls);
+    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "Second text"));
 }
 
 static void refused_post_again(ctest_t *test, uint32_t calls) {
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Second text\""));
     CHECK(test, approval_kit_approve(test));
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    refused_sends_the_new_text(test, calls);
+}
+
+static void refused_waits_for_the_hand(ctest_t *test) {
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Second text\"") && approval_kit_approve(test));
+    CHECK(test, refused_alerts_say(test, "alerts: 1 ", " action=resolve pub_id=",
+                                   " do=delete the old message there by hand, then call resolve with outcome not_online; do not call withdraw,"
+                                   " it takes down the new text "));
+    CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
     approval_kit_run_to_call(test);
-    CHECK_EQ_U64(test, approval_kit_calls(), calls);
-    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "Second text"));
+    CHECK_EQ_U64(test, approval_kit_calls(), 2);
+    CHECK(test, approval_kit_deleted_by_hand(test));
 }
 
 static void t_refused_deletion_names_the_message_and_the_channel_goes_on(ctest_t *test) {
@@ -73,11 +89,10 @@ static void t_refused_deletion_names_the_message_and_the_channel_goes_on(ctest_t
         refused_deletion(test, statuses[index], bodies[index]);
         CHECK(test, refused_names_the_message(test));
         CHECK_EQ_U64(test, approval_kit_count(CHANNELS_ALERT), 0);
-        refused_post_again(test, 3);
+        refused_waits_for_the_hand(test);
+        refused_sends_the_new_text(test, 3);
         approval_kit_answer(test, REFUSED_ONLINE);
-        CHECK(test, refused_alerts_say(test, "alerts: 1 ", " action=resolve pub_id=",
-                                       " do=delete the old message there by hand, then call resolve with outcome not_online; do not call withdraw,"
-                                       " it takes down the new text "));
+        CHECK(test, refused_alerts_say(test, "alerts: 0 ", "", ""));
     }
 }
 
@@ -88,7 +103,7 @@ static void t_refused_deletion_is_not_repeated_by_itself(ctest_t *test) {
     approval_kit_run_to_call(test);
     CHECK_EQ_U64(test, approval_kit_calls(), 2);
     CHECK(test, refused_names_the_message(test));
-    CHECK(test, refused_show_says(test, "the channel refused to delete it", " action=withdraw post_id="));
+    CHECK(test, refused_show_says(test, "the channel refused to delete it", " action=resolve pub_id="));
     refused_withdraw(test, 3);
     CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "/deleteMessage"));
 }
@@ -121,21 +136,27 @@ static void t_refused_deletion_repeated_by_withdraw_ends_the_alert(ctest_t *test
                     !approval_kit_says("refused: "));
 }
 
+static void refused_only_the_hand_closes(ctest_t *test) {
+    CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_says("call resolve with pub_id="));
+    CHECK(test, refused_alerts_say(test, "alerts: 1 ", " action=resolve pub_id=", ""));
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 3);
+    CHECK(test, approval_kit_deleted_by_hand(test) && refused_alerts_say(test, "alerts: 0 ", "", ""));
+}
+
 static void t_refused_deletion_twice_is_closed_by_the_person(ctest_t *test) {
     refused_ask_again(test);
     refused_answer(test, 403u, REFUSED_NO_RIGHT);
-    CHECK(test, refused_names_the_message(test) && approval_kit_says(": that closes it, the channel refused again "));
-    refused_withdraw(test, 3);
-    CHECK(test, refused_alerts_say(test, "alerts: 0 ", "", ""));
+    CHECK(test, refused_names_the_message(test));
+    refused_only_the_hand_closes(test);
 }
 
 static void t_refused_deletion_whose_repeat_is_lost_asks_for_the_look(ctest_t *test) {
     refused_ask_again(test);
     refused_answer(test, 502u, "{\"bad\":true}");
-    CHECK(test, refused_alerts_say(test, " kind=unknown_gave_up ", " action=withdraw ",
+    CHECK(test, refused_alerts_say(test, " kind=unknown_gave_up ", " action=resolve pub_id=",
                                    "look at the channel: if the old message is still there, delete it by hand"));
-    refused_withdraw(test, 3);
-    CHECK(test, refused_alerts_say(test, "alerts: 0 ", "", ""));
+    refused_only_the_hand_closes(test);
 }
 
 static void refused_move_and_refuse(ctest_t *test) {
@@ -260,8 +281,8 @@ static void t_refused_change_on_a_channel_that_cannot_delete_names_the_hand_twic
     approval_kit_answer(test, REFUSED_ONLINE);
     refused_move_and_refuse(test);
     CHECK(test, refused_alerts_say(test, "alerts: 1 ", " action=resolve pub_id=",
-                                   " do=correct the text there by hand, then call resolve with outcome \"online\"; or delete it there by hand"
-                                   " and call withdraw, then edit, approve and schedule it: it goes out as a new post "));
+                                   " do=correct the text there by hand, then call resolve with outcome \"online\"; or delete it there by hand,"
+                                   " call withdraw and do what its answer says, then edit, approve and schedule it: it goes out as a new post "));
 }
 
 static void t_refused_change_after_the_event_began_names_no_new_post(ctest_t *test) {

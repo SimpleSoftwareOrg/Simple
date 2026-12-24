@@ -46,6 +46,24 @@ void pub_follow_set_mark(pub_follow_state *state, const uint8_t pub_id[EDITORIAL
     item->state = value.state; item->changed_us = value.changed_us;
 }
 
+void pub_follow_give_up_deletion(pub_follow_action *item, uint8_t reason, int64_t time_us) {
+    if (item->status != PUB_FOLLOW_STATUS_PENDING && item->status != PUB_FOLLOW_STATUS_FAILED) return;
+    item->status = PUB_FOLLOW_STATUS_FAILED;
+    item->reason = reason;
+    item->asked_again = 1u;
+    item->changed_us = time_us;
+}
+
+void pub_follow_leave_to_person(pub_follow_action *item, const editorial_pub_follow_alert *event, int64_t time_us) {
+    memcpy(item->old_pub_id, event->pub_id, EDITORIAL_ID_BYTES);
+    memcpy(item->post_id, event->post_id, EDITORIAL_ID_BYTES);
+    memcpy(item->event_id, event->event_id, EDITORIAL_ID_BYTES);
+    item->revision = event->revision;
+    item->status = PUB_FOLLOW_STATUS_MANUAL;
+    item->reason = event->reason;
+    item->changed_us = time_us;
+}
+
 void pub_follow_note_withdrawal(pub_follow_action *item, uint8_t reason) {
     if (item->operation == EDITORIAL_FOLLOW_OP_DELETE) return;
     item->withdrawn_for = reason;

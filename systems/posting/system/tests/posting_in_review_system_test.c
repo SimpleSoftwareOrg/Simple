@@ -188,7 +188,9 @@ static void t_in_review_a_lost_deletion_has_one_alert_that_a_person_closes(ctest
     CHECK_EQ_U64(test, review_rows(POSTING_ALERT_UNKNOWN_GAVE_UP), 1);
     approval_kit_restart(test);
     review_stays_quiet(test);
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK_EQ_U64(test, review_rows(POSTING_ALERT_UNKNOWN_GAVE_UP), 1);
+    CHECK(test, approval_kit_deleted_by_hand(test));
     review_stays_quiet(test);
     CHECK_EQ_U64(test, posting_alerts_active(posting_bench_alerts(approval_kit_bench())), 0);
 }
@@ -207,7 +209,8 @@ static void review_alert_stays(ctest_t *test, const char *said) {
 }
 
 static void review_person_closes(ctest_t *test) {
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_says("call resolve with pub_id="));
+    CHECK(test, approval_kit_deleted_by_hand(test));
     review_stays_quiet(test);
     CHECK(test, review_alert_says(test, "alerts: 0 "));
 }
@@ -242,9 +245,9 @@ static void t_in_review_a_person_who_still_sees_the_post_closes_nothing(ctest_t 
     review_withdrawn_then_found(test, 503, "{}");
     CHECK(test, !review_resolve(test, ",\"outcome\":\"online\""));
     CHECK(test, approval_kit_says("Nothing changed. The channel's answer to the deletion of this message was lost."));
-    CHECK(test, approval_kit_says("if the message is still there, delete it by hand on the channel, then call withdraw."));
+    CHECK(test, approval_kit_says("if the message is still there, delete it there by hand, then call resolve with pub_id="));
     CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Own words\""));
-    CHECK(test, approval_kit_says("if the old message is still there, delete it by hand, then call withdraw"));
+    CHECK(test, approval_kit_says("if the old message is still there, delete it by hand; then call resolve with pub_id="));
     review_alert_stays(test, "alert kind=unknown_gave_up");
     review_person_closes(test);
 }
@@ -266,7 +269,7 @@ static void review_withdrawn_then_typed(ctest_t *test) {
 static void t_in_review_a_typed_number_stays_told_until_a_person_ends_it(ctest_t *test) {
     review_withdrawn_then_typed(test);
     CHECK_EQ_U64(test, review_record()->state, EDITORIAL_PUB_LIVE_STATE);
-    review_alert_stays(test, "remove it by hand");
+    review_alert_stays(test, "delete it there by hand");
     CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_PUB_FOLLOW_OP), 0);
     review_person_closes(test);
 }

@@ -24,7 +24,8 @@ bool posting_view_pub_stopped(const posting_view_facts *facts, const uint8_t pub
 }
 
 void posting_view_put_failed_why(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
-    failed_words_case item = {.told = publications_text(facts->pubs, rec), .http_status = rec->http_status, .actor = rec->actor};
+    failed_words_case item = {.told = publications_text(facts->pubs, rec), .http_status = rec->http_status, .actor = rec->actor,
+                              .held_why = posting_content_held_why(facts->content, rec->pub_id)};
     failed_words_why(buf, &item);
 }
 

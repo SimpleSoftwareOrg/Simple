@@ -12,6 +12,7 @@ bool club_life_advice_names(uint32_t number);
 bool club_life_advice_follow(const char *row);
 bool club_life_advice_settle(uint32_t number, const char *outcome, const char *more);
 bool club_life_advice_settle_pub(const char *pub, const char *outcome);
+bool club_life_advice_answer(const char *outcome);
 void club_life_advice_wants(bool online);
 uint32_t club_life_advice_open(void);
 uint32_t club_life_advice_left(void);
