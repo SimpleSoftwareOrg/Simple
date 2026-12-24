@@ -31,6 +31,11 @@ static void make_room(layout *tree, uint32_t node) {
     for (uint32_t index = 0; index < tree->panel_count; index++) tree->panels[index].group += tree->panels[index].group >= node ? 1 : 0;
 }
 
+void layout_new_area(layout *tree, uint32_t node) {
+    make_room(tree, node);
+    tree->nodes[node] = (layout_node){.share = LAYOUT_WHOLE, .kind = LAYOUT_GROUP, .parent = node & UINT8_MAX};
+}
+
 static uint32_t end_of(const layout *tree, uint32_t node) {
     uint32_t end = node + 1;
     while (end < tree->node_count && !layout_is_root(tree, end) && tree->nodes[end].parent >= node) end++;

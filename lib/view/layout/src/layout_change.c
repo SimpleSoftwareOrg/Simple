@@ -89,6 +89,7 @@ static layout_rc move_bar(layout *tree, const layout_wish *wish) {
 
 static layout_rc put_panel(layout *tree, const layout_wish *wish) {
     uint32_t target = layout_find(tree, wish->target);
+    if (wish->side == LAYOUT_ON_SIDE) return layout_put_on_side(tree, wish);
     if (wish->side == LAYOUT_ANYWHERE) return add_at_end(tree, &wish->moved);
     if (!wish->whole && target == tree->panel_count) return LAYOUT_UNKNOWN;
     return wish->side == LAYOUT_INTO ? put_into(tree, wish, target) : put_beside(tree, wish, target);
@@ -104,7 +105,13 @@ static layout_rc change_panel(layout *tree, layout_wish *wish) {
     }
     if (!stands) return LAYOUT_UNKNOWN;
     wish->moved = tree->panels[panel];
-    return wish->verb == LAYOUT_CLOSE ? close_panel(tree, panel) : put_panel(tree, wish);
+    if (wish->verb == LAYOUT_CLOSE) return close_panel(tree, panel);
+    return wish->verb == LAYOUT_MOVE ? put_panel(tree, wish) : layout_change_look(tree, wish, panel);
+}
+
+static layout_rc change_tree(layout *tree, layout_wish *wish) {
+    if (wish->verb == LAYOUT_RESIZE) return move_bar(tree, wish);
+    return wish->verb == LAYOUT_SET_SIDE ? layout_change_side(tree, wish) : change_panel(tree, wish);
 }
 
 layout_rc layout_change(layout *tree, core_str_t change, layout *spare) {
@@ -112,7 +119,7 @@ layout_rc layout_change(layout *tree, core_str_t change, layout *spare) {
     layout_rc fault = tree->node_count == 0 ? LAYOUT_EMPTY : layout_words(change, &wish);
     if (fault != LAYOUT_OK) return fault;
     *spare = *tree;
-    fault = wish.verb == LAYOUT_RESIZE ? move_bar(spare, &wish) : change_panel(spare, &wish);
+    fault = change_tree(spare, &wish);
     if (fault == LAYOUT_OK && layout_length(spare) > LAYOUT_TEXT_MAX) return LAYOUT_LONG;
     if (fault == LAYOUT_OK) *tree = *spare;
     return fault;

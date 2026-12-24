@@ -99,7 +99,7 @@ static const refusal refusals[] = {
     {"tabs(a,b)", "move nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn", LAYOUT_LONG, {0}},
     {"tabs(a,b)", "", LAYOUT_WORD, {0}},
     {"tabs(a,b)", "close", LAYOUT_WORD, {0}},
-    {"tabs(a,b)", "open a", LAYOUT_WORD, {0}},
+    {"tabs(a,b)", "show a", LAYOUT_WORD, {0}},
     {"tabs(a,b)", "close  a", LAYOUT_WORD, {0}},
     {"tabs(a,b)", "close a ", LAYOUT_WORD, {0}},
     {"tabs(a,b)", "close a b", LAYOUT_WORD, {0}},
@@ -136,6 +136,35 @@ static const refusal refusals[] = {
     {"left(280:tabs(a));tabs(b)", "move b top a", LAYOUT_LAST, {0}},
     {"left(280:tabs(a));tabs(b,c)", "move b left a", LAYOUT_INSIDE, {0}},
     {"bottom(220:tabs(a));tabs(b,c)", "add d top a", LAYOUT_INSIDE, {0}},
+    {"left(280:tabs(a));tabs(b,c)", "tiles a", LAYOUT_INSIDE, {0}},
+    {"tabs(a,b)", "move a side", LAYOUT_WORD, {0}},
+    {"tabs(a,b)", "move a side top", LAYOUT_WORD, {0}},
+    {"tabs(a,b)", "move a side left 0", LAYOUT_WORD, {0}},
+    {"left(280:tabs(a));tabs(b)", "side left", LAYOUT_WORD, {0}},
+    {"left(280:tabs(a));tabs(b)", "side left close", LAYOUT_WORD, {0}},
+    {"left(280:tabs(a));tabs(b)", "side a fold", LAYOUT_WORD, {0}},
+    {"left(280:tabs(a));tabs(b)", "side left fold 1", LAYOUT_WORD, {0}},
+    {"tiles(1:a)", "tile a", LAYOUT_WORD, {0}},
+    {"tiles(1:a)", "tile a -", LAYOUT_WORD, {0}},
+    {"tiles(1:a)", "tiles a b", LAYOUT_WORD, {0}},
+    {"tabs(a)", "tabs", LAYOUT_WORD, {0}},
+    {"tabs(a)", "open a 1", LAYOUT_WORD, {0}},
+    {"tabs(a)", "phone a", LAYOUT_WORD, {0}},
+    {"tabs(a)", "phone a x", LAYOUT_WORD, {0}},
+    {"tabs(a)", "open A", LAYOUT_NAME, {0}},
+    {"tabs(a)", "open b", LAYOUT_UNKNOWN, {0}},
+    {"tabs(a)", "phone b -", LAYOUT_UNKNOWN, {0}},
+    {"tabs(a)", "add a side left", LAYOUT_THERE, {0}},
+    {"tabs(a,b);phone(a)", "phone b 2", LAYOUT_PLACE, {0}},
+    {"tabs(a,b);phone(a)", "phone a 1", LAYOUT_PLACE, {0}},
+    {"tiles(1:a)", "tile a 0", LAYOUT_COLUMNS, {0}},
+    {"tiles(1:a)", "tile a 5", LAYOUT_COLUMNS, {0}},
+    {"tabs(a)", "tile a 2", LAYOUT_NO_TILE, {0}},
+    {"left(280:tabs(a));tabs(b)", "side right 300", LAYOUT_NO_SIDE, {0}},
+    {"left(280:tabs(a));tabs(b)", "side bottom fold", LAYOUT_NO_SIDE, {0}},
+    {"left(280:tabs(a,b,c,d,e,f,g,h));tabs(i,j)", "move i side left", LAYOUT_TABS, {0}},
+    {eight_groups, "add j side left", LAYOUT_GROUPS, {0}},
+    {eight_groups, "move i side left", LAYOUT_GROUPS, {0}},
 };
 
 static void check_examples(ctest_t *test, const example *examples, size_t count) {
@@ -172,7 +201,7 @@ static void t_a_change_may_lead_to_640_bytes(ctest_t *test) {
     CHECK_EQ_U64(test, strlen(kit_write(&tree)), LAYOUT_TEXT_MAX);
 }
 
-static void t_a_refused_change_leaves_the_tree_as_it_was(ctest_t *test) {
+static void t_a_refused_line_changes_nothing(ctest_t *test) {
     static layout tree;
     static layout before;
     static layout spare;
@@ -203,5 +232,5 @@ CTEST_SUITE("layout_change",
             {"a_joined_split_multiplies_its_shares", t_a_joined_split_multiplies_its_shares},
             {"the_lines_work_in_every_area", t_the_lines_work_in_every_area},
             {"a_change_may_lead_to_640_bytes", t_a_change_may_lead_to_640_bytes},
-            {"a_refused_change_leaves_the_tree_as_it_was", t_a_refused_change_leaves_the_tree_as_it_was},
+            {"a_refused_line_changes_nothing", t_a_refused_line_changes_nothing},
             {"eight_groups_still_move", t_eight_groups_still_move})

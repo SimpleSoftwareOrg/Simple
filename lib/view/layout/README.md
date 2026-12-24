@@ -50,6 +50,20 @@ add cost                   add cost right runs      close cost
 share 2 437
 ```
 
+| Line | Meaning |
+|---|---|
+| `move cost side left`, `add cost side left` | to that side: `left`, `right`, `bottom` |
+| `side left 320` | the size of a side, held between 160 and 960 |
+| `side left fold`, `side left unfold` | folds a side or opens it; the size is kept, and a second `fold` changes nothing |
+| `tile cost 2` | the width of a tile in columns, 1 to 4 |
+| `tiles cost`, `tabs cost` | the group of this panel becomes tiles of 1 column, or tabs with the first one open; the order stays |
+| `open alarms` | this tab is the open one; among tiles it changes nothing |
+| `phone alarms 0`, `phone alarms -` | the place of a panel in `phone`, counted from 0 as it is afterwards, or out of it |
+
+A panel comes to the end of the first group with room on its side. A missing side is made, 320 px wide or 220 px high. A folded one stays
+folded, also when its size changes.
+
+
 - **A group is named by any panel in it**, also by the moved one. `.` is the whole centre. The sides are `left right top bottom`.
 - `into runs 0`: the place the panel has afterwards, counted from 0. `add` takes the same places as `move`; `add cost` alone puts the
   panel at the end of the first group with room; the centre comes before the sides.
@@ -83,7 +97,8 @@ the order for narrow screens, counted from 1 (0: not in it). Unused places are z
 | `layout_text_test` | every line of `tests/layouts.txt`, the tree of two texts, sides out of order or twice, repeated names, `phone`, too little room |
 | `layout_limits_test` | each limit at its edge and one over it |
 | `layout_change_test` | every kind of change, joined shares byte for byte, every reason of refusal |
-| `layout_random_test` | 100,000 random changes: a valid layout with the expected panels that reads back the same |
+| `layout_lines_test` | sides, tiles, the open tab and `phone`, each line by examples |
+| `layout_random_test` | 100,000 random changes with all lines: a valid layout with the expected panels that reads back the same |
 | `layout_change_fuzz` | any line: a refused one changes nothing, an accepted one leaves a valid layout |
 | `layout_text_fuzz` | an accepted text writes back byte for byte, a refused one leaves an empty tree |
 
