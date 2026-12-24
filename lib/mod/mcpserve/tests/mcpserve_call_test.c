@@ -112,6 +112,7 @@ static void t_a_reader_is_sent_as_the_reader(ctest_t *test) {
     bench_http http = mcpserve_bench_call(24, NULL, ping_body);
     CHECK(test, mcpserve_bench_open());
     CHECK_EQ_I64(test, bench_known(0, 3, "reader@service.test"), EVTEST_OK);
+    CHECK(test, bench_front(menu_reader_front(1)));
     http.check.identity = BENCH_IDENTITY_READER;
     CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
     check_envelope(test, BENCH_REQUEST_1, 3, CALL_CALLER_READER);

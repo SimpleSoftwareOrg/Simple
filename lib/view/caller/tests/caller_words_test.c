@@ -53,9 +53,18 @@ static void t_admission_texts_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, strlen(kit_reserved), 54);
 }
 
+static void t_a_refused_action_is_a_refusal_without_an_email(ctest_t *test) {
+    caller_admission admission = caller_refuse_action();
+    CHECK_EQ_U64(test, admission.kind, CALLER_ADMIT_REFUSED);
+    CHECK_EQ_U64(test, admission.reader, 0);
+    CHECK_EQ_U64(test, admission.email.len, 0);
+    CHECK(test, caller_kit_is(admission.refusal, "Refused: this service token may not use this action. Nothing changed."));
+}
+
 CTEST_SUITE("caller_words", {"refusal_texts_of_the_directory", t_refusal_texts_of_the_directory},
             {"reason_zero_is_no_people_list", t_reason_zero_is_no_people_list},
             {"unknown_reason_is_not_added", t_unknown_reason_is_not_added},
+            {"a_refused_action_is_a_refusal_without_an_email", t_a_refused_action_is_a_refusal_without_an_email},
             {"verdict_words_are_tokencheck_words", t_verdict_words_are_tokencheck_words},
             {"unknown_verdict_word_is_unknown", t_unknown_verdict_word_is_unknown},
             {"admission_texts_are_pinned", t_admission_texts_are_pinned})
