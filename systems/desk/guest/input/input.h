@@ -77,7 +77,7 @@ typedef struct input_state {
     uint8_t run_blocked;
     uint8_t active_kind;
     uint8_t phase;
-    uint8_t reserved;
+    uint8_t cut_at_start;
     uint8_t blob_hash[EV_BLOB_HASH_BYTES];
     input_click_plan click;
     input_key_step queue[INPUT_QUEUE_MAX];

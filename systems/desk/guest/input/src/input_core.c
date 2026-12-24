@@ -343,6 +343,7 @@ void input_state_on_blob_key(input_state *state, const ev_head *head, const gues
 void input_state_on_sent(input_state *state, const ev_head *head, const guest_input_sent *event) {
     (void)head;
     if (state->active_kind == INPUT_ACTIVE_IDLE || event->request_id != state->last_request_id) return;
+    state->cut_at_start = 0;
     if (state->phase == INPUT_PHASE_WAIT_DONE) input_clear_active(state);
 }
 
@@ -379,6 +380,7 @@ void input_state_on_monitor_down(input_state *state, const ev_head *head, const 
 void input_state_on_started(input_state *state, const ev_head *head, const ev_started *event) {
     (void)head;
     (void)event;
+    if (state->active_kind != INPUT_ACTIVE_IDLE) state->cut_at_start = 1;
     input_clear_active(state);
 }
 

@@ -254,7 +254,7 @@ static void t_desk_keys_after_a_restart_mid_chord_all_is_let_go(ctest_t *test) {
     (void)desk_app_turn(&keys_kit.app);
     CHECK(test, desk_kit_restart(&keys_kit));
     desk_kit_bring_qmp_up(&keys_kit);
-    CHECK(test, desk_kit_run_turns(&keys_kit, 40u, 50u));
+    CHECK(test, desk_kit_run_turns(&keys_kit, 12u, 1000u));
     CHECK(test, desk_keys_place(keys_tab_up) != 0u);
     CHECK(test, desk_keys_place(keys_tab_up) < desk_keys_place(keys_space_up));
     CHECK(test, desk_kit_count_qmp_substr(&keys_kit, "\"data\":\"shift\"},\"down\":false") != 0u);
