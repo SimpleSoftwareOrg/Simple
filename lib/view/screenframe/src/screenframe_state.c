@@ -32,12 +32,18 @@ bool frame_all_denied(const screenframe_page *page) {
     return state_all(page, false);
 }
 
+bool frame_alerts_unsure(const screenframe_page *page) {
+    if (page->alerts.state == SCREENFRAME_DENIED || page->alerts.state == SCREENFRAME_ROWS) return false;
+    return page->alerts.state != SCREENFRAME_NONE || page->alerts.open > 0;
+}
+
 bool frame_nothing(const screenframe_page *page) {
-    return !page->trying && !frame_all_denied(page) && state_all(page, true);
+    return !page->trying && !frame_all_denied(page) && !frame_alerts_unsure(page) && state_all(page, true);
 }
 
 static bool state_denied_here(const screenframe_page *page, uint32_t index) {
-    return frame_state(&page->sources[index]) == SCREENFRAME_DENIED && !frame_asks_may(page->doc, page->doc->sources[index].name);
+    if (frame_state(&page->sources[index]) != SCREENFRAME_DENIED) return false;
+    return frame_all_denied(page) || !frame_asks_may(page->doc, page->doc->sources[index].name);
 }
 
 bool frame_says_denied(const screenframe_page *page, uint32_t index) {

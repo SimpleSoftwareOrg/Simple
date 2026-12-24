@@ -223,12 +223,25 @@ static void t_a_document_that_no_page_can_take_is_refused(ctest_t *test) {
     CHECK(test, limits_too_heavy(6));
 }
 
+static bool limits_name(const char *name) {
+    return screendoc_name_sound(core_str_from_cstr(name), 32);
+}
+
+static void t_a_name_falls_apart_at_two_underscores_in_one_way_only(ctest_t *test) {
+    static const char *const good[] = {"a", "a_b", "a1_2_c", "a_name_of_32_letters_is_the_most"};
+    static const char *const wrong[] = {"", "_", "_a", "1a", "a_", "a__", "a__b", "a___b",
+                                        "a-b", "a.b", "A", "aB", "a\u00e9", "a_name_of_33_letters_is_too_muchh"};
+    for (size_t index = 0; index < sizeof good / sizeof *good; index++) CHECK(test, limits_name(good[index]));
+    for (size_t index = 0; index < sizeof wrong / sizeof *wrong; index++) CHECK(test, !limits_name(wrong[index]));
+}
+
 CTEST_SUITE("screendoc_limits", {"a_hundred_and_sixty_parts_are_the_most", t_a_hundred_and_sixty_parts_are_the_most},
             {"sixteen_parts_inside_each_other_are_the_most", t_sixteen_parts_inside_each_other_are_the_most},
             {"eight_sources_and_eight_reasons_are_the_most", t_eight_sources_and_eight_reasons_are_the_most},
             {"a_document_of_sixteen_thousand_bytes_is_the_longest", t_a_document_of_sixteen_thousand_bytes_is_the_longest},
             {"the_arena_holds_every_document_within_the_limits", t_the_arena_holds_every_document_within_the_limits},
             {"written_words_that_alone_fill_the_page_are_refused", t_written_words_that_alone_fill_the_page_are_refused},
+            {"a_name_falls_apart_at_two_underscores_in_one_way_only", t_a_name_falls_apart_at_two_underscores_in_one_way_only},
             {"a_document_that_no_page_can_take_is_refused", t_a_document_that_no_page_can_take_is_refused},
             {"unsound_reads_are_noticed", t_unsound_reads_are_noticed},
             {"an_action_with_a_word_takes_the_state_that_was_shown", t_an_action_with_a_word_takes_the_state_that_was_shown},

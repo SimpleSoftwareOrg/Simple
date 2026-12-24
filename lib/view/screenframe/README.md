@@ -28,14 +28,18 @@ answer to one question: **can this page surely show this text?** If not, nobody 
 `screenframe_page_write(lines, page, arena)` writes the three lines of a page: the surface, the data, the components. False means: send nothing, the
 old page stays. The caller has done the reads and knows the person; the document is one `screendoc` has accepted.
 
-- All ids of the frame begin with `_`, which `screendoc` allows in no document. The document's `root` is drawn as `_page`.
+- **No two ids can be equal**, by their form. Ids of the frame begin with `_`, ids of the document with a letter; its `root` is drawn as `_page`.
+  A joined id has `__` between its parts, which no name of a document, a source or a note may hold: `waiting_list__more`, `_state__alerts`,
+  `_note__late__text`. Tabs are numbered (`_go__0`). Only small letters, digits and `_` are used, because the renderer refuses other ids.
 - The part that scrolls holds, in this order: the notes, the screen, who is signed in, and at its very end the list `/answers`. The bar with
   the other screens stands below it and is left out when there is only one.
 - **A list never ends silently.** When not all rows fit, the longest list gets shorter, alerts last. Below it stands "12 more posts wait." with
   "Show the next ones", which carries the id of the last shown row and never a count. A later page says "You see 24 to 40 of 40.".
   A list whose rows have no id cannot be continued: "Ask Claude for the whole list."
 - **What was not read is never shown as calm.** Read and empty, not read, not allowed, and cut are four states with four sentences.
-- Alerts that the screen does not show itself stand on top as a note, so no document can hide them.
+- Without any right, a person reads one sentence for each closed area, also when the document asks for its rights itself.
+- Alerts that the screen does not show itself stand on top as a note, so no document can hide them. Alerts that are "none" with a count above 0, or in an
+  unknown state, count as not read; then the page never says that there is nothing more.
 - **The caller's own notes** (`notes`, at most 4) stand below the alerts and above the screen. The module knows no words of an application: name, words, and
   if wanted a warning and one button with its action come from the caller. A name is like a name in a screen, at most 32 letters, and each only once.
   A note without words, or with only one of button and action, makes the whole page false.
@@ -137,8 +141,9 @@ The file is taken whole or not at all: ranges in order, every `maxKerning` for a
 | `screenframe_real_test` | the renderer's own list: its hash, its counts, ordinary posts, and that all it draws as nothing is hidden for us |
 | `screenframe_able_test` | the capabilities lines of two real bundles, one with `juiVerbatim` and one without; wrong places, cut and too long ones |
 | `screenframe_bundle_test` | the name, one file changed, a cut name, lists that are not whole |
-| `screenframe_room_test` | the count, each limit at its edge, forty long posts, pages that are not whole, text and data in a message that is not counted, pages at the renderer's own edge |
-| `screenframe_page_test` | forty long posts, page by page, each once; the bar; words that try to break out; no button with a count; only parts whose weight is right; one row of each list is too much |
+| `screenframe_room_test` | the count, each limit at its edge, pages that are not whole, messages that are not counted, pages at the renderer's own edge |
+| `screenframe_page_test` | forty long posts, page by page; words that try to break out; no count in a button; the weight of parts; too much for one row each |
+| `screenframe_ids_test` | names that look alike, every id once and of the letters the renderer takes, a list that is the whole screen |
 | `screenframe_notes_test` | notes of the caller: words, order, limits, names; hostile text in a note, a tab and the surface stays one value |
 | `screenframe_state_test` | read, empty, failed, denied and cut; alerts; pictures; the order of the parts |
 | `screenframe_fuzz` | any text: the parts together give the text again, or it is refused; any file: a whole list or none |

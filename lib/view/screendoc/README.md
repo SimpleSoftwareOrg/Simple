@@ -17,6 +17,8 @@ nobody sees; more than two empty lines in a row or 12 lines in one text; more th
 
 - **Marks nobody sees** are those of `json_utf8_hidden`, and signs without a shape of their own: U+2800, private letters, rings around
   letters. U+200D passes only between two emoji, U+FE0F only right after one.
+- **Names of parts and sources** are small letters, digits and `_`, a letter first, without `__` and without `_` at the end (`screendoc_name_sound`).
+  `screenframe` joins its ids from them with `__`. So an id falls apart at its first `__` in one way only, and no two parts of a page can share one.
 - **Words from the data stand sign for sign.** A Text whose `text` is not written in the document needs `"juiVerbatim": true`, written so. Without it
   the renderer reads Markdown: "# Friday" becomes a heading without its sign. No document can set it to anything else. `screendoc_text_stands`
   answers this for one part; `screenframe` asks the same function for every part of a finished page. A renderer that does not know the

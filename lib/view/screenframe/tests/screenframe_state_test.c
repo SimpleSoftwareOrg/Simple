@@ -34,21 +34,21 @@ static void t_what_was_not_read_is_never_calm(ctest_t *test) {
     page_kit *kit = page_kit_begin(page_kit_today());
     kit->sources[PAGE_KIT_WAITING].state = 0;
     CHECK(test, page_kit_write(kit));
-    CHECK_EQ_STR(test, page_kit_word(kit, "state_waiting"), "The posts could not be read just now. Load the page again.");
-    CHECK(test, page_kit_part(kit, "_state_waiting") != NULL && !state_says("No post waits.") && page_kit_part(kit, "_nothing") == NULL);
+    CHECK_EQ_STR(test, page_kit_word(kit, "state__waiting"), "The posts could not be read just now. Load the page again.");
+    CHECK(test, page_kit_part(kit, "_state__waiting") != NULL && !state_says("No post waits.") && page_kit_part(kit, "_nothing") == NULL);
 }
 
 static void t_states_that_contradict_count_as_not_read(ctest_t *test) {
     page_kit *kit = page_kit_begin(page_kit_today());
     kit->sources[PAGE_KIT_WAITING].state = UINT8_MAX;
-    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state_waiting") != NULL);
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state__waiting") != NULL);
     kit->sources[PAGE_KIT_WAITING].state = SCREENFRAME_ROWS;
-    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state_waiting") != NULL);
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state__waiting") != NULL);
     kit->sources[PAGE_KIT_WAITING].rows = page_kit_rows(page_kit_post, 0, 2);
     kit->sources[PAGE_KIT_WAITING].state = SCREENFRAME_NONE;
-    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state_waiting") != NULL && page_kit_shown(kit, "waiting") == 0);
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state__waiting") != NULL && page_kit_shown(kit, "waiting") == 0);
     kit->sources[PAGE_KIT_WAITING] = (screenframe_source){.name = core_str_from_cstr("The posts"), .state = SCREENFRAME_NONE, .cut = true};
-    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state_waiting") != NULL);
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state__waiting") != NULL);
 }
 
 static void t_without_the_right_nothing_is_shown(ctest_t *test) {
@@ -60,8 +60,8 @@ static void t_without_the_right_nothing_is_shown(ctest_t *test) {
     CHECK(test, page_kit_write(kit));
     CHECK(test, !state_says("Night 0") && !state_says("p0") && !state_says(" more posts wait"));
     CHECK_EQ_U64(test, state_list(kit, "waiting", "may"), 0);
-    CHECK(test, page_kit_part(kit, "_state_waiting") == NULL);
-    CHECK_EQ_STR(test, page_kit_word(kit, "state_shifts"), "You do not have access to the rota. An owner can give it to you: Linden.");
+    CHECK(test, page_kit_part(kit, "_state__waiting") == NULL);
+    CHECK_EQ_STR(test, page_kit_word(kit, "state__shifts"), "You do not have access to the rota. An owner can give it to you: Linden.");
 }
 
 static void t_without_an_owner_the_sentence_is_still_whole(ctest_t *test) {
@@ -69,24 +69,24 @@ static void t_without_an_owner_the_sentence_is_still_whole(ctest_t *test) {
     kit->sources[PAGE_KIT_SHIFTS].state = SCREENFRAME_DENIED;
     kit->page.owners = (core_str_t){0};
     CHECK(test, page_kit_write(kit));
-    CHECK_EQ_STR(test, page_kit_word(kit, "state_shifts"), "You do not have access to the rota. An owner can give it to you.");
+    CHECK_EQ_STR(test, page_kit_word(kit, "state__shifts"), "You do not have access to the rota. An owner can give it to you.");
 }
 
 static void t_one_area_is_named_once(ctest_t *test) {
     page_kit *kit = page_kit_begin(page_kit_today());
     kit->sources[PAGE_KIT_SHIFTS].state = SCREENFRAME_DENIED;
     kit->sources[PAGE_KIT_NIGHTS].state = SCREENFRAME_DENIED;
-    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state_shifts") != NULL && page_kit_part(kit, "_state_nights") != NULL);
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state__shifts") != NULL && page_kit_part(kit, "_state__nights") != NULL);
     kit->sources[PAGE_KIT_NIGHTS].area = kit->sources[PAGE_KIT_SHIFTS].area;
-    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state_shifts") != NULL && page_kit_part(kit, "_state_nights") == NULL);
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state__shifts") != NULL && page_kit_part(kit, "_state__nights") == NULL);
 }
 
 static void t_what_a_person_may_read_is_never_called_closed(ctest_t *test) {
     page_kit *kit = page_kit_begin(page_kit_today());
     state_rows(kit, PAGE_KIT_SHIFTS, page_kit_shift, 2);
-    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state_shifts") == NULL && !state_says("You do not have access"));
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state__shifts") == NULL && !state_says("You do not have access"));
     kit->sources[PAGE_KIT_NIGHTS].state = SCREENFRAME_DENIED;
-    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state_shifts") == NULL && page_kit_part(kit, "_state_nights") != NULL);
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_state__shifts") == NULL && page_kit_part(kit, "_state__nights") != NULL);
 }
 
 static void t_a_person_without_any_right_sees_no_screen(ctest_t *test) {
@@ -94,7 +94,41 @@ static void t_a_person_without_any_right_sees_no_screen(ctest_t *test) {
     for (uint32_t index = 0; index < PAGE_KIT_SOURCES; index++) kit->sources[index].state = SCREENFRAME_DENIED;
     CHECK(test, page_kit_write(kit));
     CHECK(test, page_kit_part(kit, "_page") == NULL && page_kit_part(kit, "waiting_list") == NULL && page_kit_part(kit, "_nothing") == NULL);
-    CHECK(test, page_kit_part(kit, "_state_shifts") != NULL && page_kit_part(kit, "_out") != NULL);
+    CHECK(test, page_kit_part(kit, "_state__shifts") != NULL && page_kit_part(kit, "_out") != NULL);
+}
+
+static const char *state_all_ask(void) {
+    static const char sources[] = "\"one\":{\"read\":\"diary.upcoming\"},\"two\":{\"read\":\"diary.upcoming\"},"
+                                  "\"three\":{\"read\":\"diary.upcoming\"},\"four\":{\"read\":\"diary.upcoming\"}";
+    static const char parts[] =
+        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"a\",\"b\",\"c\",\"d\"]},"
+        "{\"id\":\"a\",\"component\":\"Column\",\"children\":{\"path\":\"/one/may\",\"componentId\":\"a_t\"}},"
+        "{\"id\":\"b\",\"component\":\"Column\",\"children\":{\"path\":\"/two/may\",\"componentId\":\"b_t\"}},"
+        "{\"id\":\"c\",\"component\":\"Column\",\"children\":{\"path\":\"/three/may\",\"componentId\":\"c_t\"}},"
+        "{\"id\":\"d\",\"component\":\"Column\",\"children\":{\"path\":\"/four/may\",\"componentId\":\"d_t\"}},"
+        "{\"id\":\"a_t\",\"component\":\"Text\",\"text\":\"One\"},{\"id\":\"b_t\",\"component\":\"Text\",\"text\":\"Two\"},"
+        "{\"id\":\"c_t\",\"component\":\"Text\",\"text\":\"Three\"},{\"id\":\"d_t\",\"component\":\"Text\",\"text\":\"Four\"}";
+    return screendoc_kit_small(sources, parts);
+}
+
+static uint32_t state_times(const char *words) {
+    uint32_t times = 0;
+    for (const char *place = page_kit_lines(); (place = strstr(place, words)) != NULL; place++) times++;
+    return times;
+}
+
+static void t_without_any_right_each_area_is_named_once_though_the_screen_asks(ctest_t *test) {
+    page_kit *kit = page_kit_begin(state_all_ask());
+    CHECK(test, kit != NULL);
+    if (kit == NULL) return;
+    for (uint32_t index = 0; index < PAGE_KIT_SOURCES; index++) kit->sources[index].state = SCREENFRAME_DENIED;
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_page") == NULL);
+    CHECK_EQ_U64(test, state_times("You do not have access to "), 3);
+    CHECK_EQ_U64(test, state_times("You do not have access to posting."), 1);
+    CHECK_EQ_U64(test, state_times("You do not have access to the rota."), 1);
+    CHECK_EQ_U64(test, state_times("You do not have access to the calendar."), 1);
+    kit->sources[0].state = SCREENFRAME_NONE;
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_page") != NULL && !state_says("You do not have access to "));
 }
 
 static void t_an_alert_the_screen_does_not_show_stands_on_top(ctest_t *test) {
@@ -137,6 +171,18 @@ static void t_alerts_not_read_are_said_and_denied_ones_are_not(ctest_t *test) {
     kit->page.alerts.state = SCREENFRAME_DENIED;
     CHECK(test, page_kit_write(kit));
     CHECK(test, page_kit_part(kit, "_unsure") == NULL && page_kit_part(kit, "_alerts") == NULL && !state_says("alert needs") && !state_says("alerts need"));
+}
+
+static void t_no_alerts_but_a_count_means_not_read(ctest_t *test) {
+    page_kit *kit = page_kit_begin(page_kit_today());
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_unsure") == NULL && page_kit_part(kit, "_nothing") != NULL);
+    kit->page.alerts.open = 1;
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_unsure") != NULL && page_kit_part(kit, "_nothing") == NULL);
+    kit->page.alerts.open = 0;
+    kit->page.alerts.state = SCREENFRAME_FAILED;
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_unsure") != NULL && page_kit_part(kit, "_nothing") == NULL);
+    kit->page.alerts.state = UINT8_MAX;
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_unsure") != NULL && page_kit_part(kit, "_nothing") == NULL);
 }
 
 static void t_pictures_have_a_largest_number(ctest_t *test) {
@@ -184,5 +230,7 @@ CTEST_SUITE("screenframe_state", {"a_calm_day_has_calm_words", t_a_calm_day_has_
             {"an_alert_the_screen_does_not_show_stands_on_top", t_an_alert_the_screen_does_not_show_stands_on_top},
             {"the_answers_stand_at_the_end_of_what_scrolls", t_the_answers_stand_at_the_end_of_what_scrolls},
             {"alerts_not_read_are_said_and_denied_ones_are_not", t_alerts_not_read_are_said_and_denied_ones_are_not},
+            {"no_alerts_but_a_count_means_not_read", t_no_alerts_but_a_count_means_not_read},
+            {"without_any_right_each_area_is_named_once_though_the_screen_asks", t_without_any_right_each_area_is_named_once_though_the_screen_asks},
             {"pictures_have_a_largest_number", t_pictures_have_a_largest_number},
             {"the_bar_is_there_for_two_screens", t_the_bar_is_there_for_two_screens})

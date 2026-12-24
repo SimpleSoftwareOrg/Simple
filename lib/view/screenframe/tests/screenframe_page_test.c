@@ -25,7 +25,7 @@ static uint32_t page_number(core_str_t name) {
 
 static void page_follow(page_kit *kit, uint32_t until) {
     screenframe_source *waiting = &kit->sources[PAGE_KIT_WAITING];
-    uint32_t after = page_number(core_str_from_cstr(page_kit_word(kit, "after_waiting"))) + 1;
+    uint32_t after = page_number(core_str_from_cstr(page_kit_word(kit, "after__waiting"))) + 1;
     waiting->before = after;
     waiting->rows = page_kit_rows(page_kit_long, after, until - after);
 }
@@ -37,7 +37,7 @@ static void t_forty_long_posts_come_page_by_page_each_once(ctest_t *test) {
     for (bool more = true; more && turns < PAGE_TURNS; turns++) {
         CHECK(test, page_kit_write(kit));
         for (size_t row = 0; row < page_kit_shown(kit, "waiting"); row++) CHECK_EQ_U64(test, page_number(page_kit_id(kit, "waiting", row)), next++);
-        more = page_kit_part(kit, "_next_waiting_list") != NULL;
+        more = page_kit_part(kit, "waiting_list__next") != NULL;
         CHECK(test, more == (next < PAGE_POSTS));
         if (more) page_follow(kit, PAGE_POSTS);
     }
@@ -47,22 +47,22 @@ static void t_forty_long_posts_come_page_by_page_each_once(ctest_t *test) {
 
 static void t_the_line_says_how_many_more_wait(ctest_t *test) {
     page_kit *kit = page_with(page_kit_post, 9);
-    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_more_waiting_list") == NULL);
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "waiting_list__more") == NULL);
     kit = page_kit_begin(page_kit_today());
     kit->sources[PAGE_KIT_WAITING].rows = page_kit_rows(page_kit_post, 0, 9);
     kit->sources[PAGE_KIT_WAITING].state = SCREENFRAME_ROWS;
     CHECK(test, page_kit_write(kit));
     CHECK_EQ_U64(test, page_kit_shown(kit, "waiting"), 8);
-    CHECK_EQ_STR(test, page_kit_word(kit, "more_waiting"), "1 more post waits.");
-    CHECK_EQ_STR(test, page_kit_word(kit, "after_waiting"), "p7.1");
+    CHECK_EQ_STR(test, page_kit_word(kit, "more__waiting"), "1 more post waits.");
+    CHECK_EQ_STR(test, page_kit_word(kit, "after__waiting"), "p7.1");
     kit->sources[PAGE_KIT_WAITING].rows = page_kit_rows(page_kit_post, 0, 20);
     CHECK(test, page_kit_write(kit));
-    CHECK_EQ_STR(test, page_kit_word(kit, "more_waiting"), "12 more posts wait.");
+    CHECK_EQ_STR(test, page_kit_word(kit, "more__waiting"), "12 more posts wait.");
     kit->sources[PAGE_KIT_WAITING].cut = true;
     CHECK(test, page_kit_write(kit));
-    CHECK_EQ_STR(test, page_kit_word(kit, "more_waiting"), "More posts wait.");
+    CHECK_EQ_STR(test, page_kit_word(kit, "more__waiting"), "More posts wait.");
     kit->sources[PAGE_KIT_WAITING].rows = page_kit_rows(page_kit_post, 0, 3);
-    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_next_waiting_list") != NULL);
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "waiting_list__next") != NULL);
 }
 
 static void t_short_rows_end_where_the_page_draws_no_more(ctest_t *test) {
@@ -76,14 +76,14 @@ static void t_a_later_page_says_where_it_stands(ctest_t *test) {
     page_kit *kit = page_with(page_kit_post, 4);
     kit->sources[PAGE_KIT_WAITING].before = 28;
     CHECK(test, page_kit_write(kit));
-    CHECK_EQ_STR(test, page_kit_word(kit, "head_waiting"), "You see 29 to 32 of 32.");
-    CHECK(test, page_kit_part(kit, "_first_waiting_list") != NULL);
+    CHECK_EQ_STR(test, page_kit_word(kit, "head__waiting"), "You see 29 to 32 of 32.");
+    CHECK(test, page_kit_part(kit, "waiting_list__first") != NULL);
     kit->sources[PAGE_KIT_WAITING].before = 0;
-    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_head_waiting_list") == NULL);
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "waiting_list__head") == NULL);
     kit->sources[PAGE_KIT_WAITING].gone = true;
     CHECK(test, page_kit_write(kit));
-    CHECK_EQ_STR(test, page_kit_word(kit, "head_waiting"), "This list has changed, so it starts at the first one again. You see 1 to 4 of 4.");
-    CHECK(test, page_kit_part(kit, "_first_waiting_list") == NULL);
+    CHECK_EQ_STR(test, page_kit_word(kit, "head__waiting"), "This list has changed, so it starts at the first one again. You see 1 to 4 of 4.");
+    CHECK(test, page_kit_part(kit, "waiting_list__first") == NULL);
 }
 
 static void t_rows_without_an_id_lead_to_claude(ctest_t *test) {
@@ -91,8 +91,8 @@ static void t_rows_without_an_id_lead_to_claude(ctest_t *test) {
     kit->sources[PAGE_KIT_SHIFTS].rows = page_kit_rows(page_kit_shift, 0, 9);
     kit->sources[PAGE_KIT_SHIFTS].state = SCREENFRAME_ROWS;
     CHECK(test, page_kit_write(kit));
-    CHECK_EQ_STR(test, page_kit_word(kit, "more_shifts"), "5 more shifts. Ask Claude for the whole list.");
-    CHECK(test, page_kit_part(kit, "_more_shifts_list") != NULL && page_kit_part(kit, "_next_shifts_list") == NULL);
+    CHECK_EQ_STR(test, page_kit_word(kit, "more__shifts"), "5 more shifts. Ask Claude for the whole list.");
+    CHECK(test, page_kit_part(kit, "shifts_list__more") != NULL && page_kit_part(kit, "shifts_list__next") == NULL);
 }
 
 static void t_two_lists_too_long_both_say_so(ctest_t *test) {
@@ -103,7 +103,7 @@ static void t_two_lists_too_long_both_say_so(ctest_t *test) {
     kit->sources[PAGE_KIT_NIGHTS].rows = page_kit_rows(page_kit_night, 0, PAGE_POSTS);
     kit->sources[PAGE_KIT_NIGHTS].state = SCREENFRAME_ROWS;
     CHECK(test, page_kit_write(kit));
-    CHECK(test, page_kit_part(kit, "_more_waiting_list") != NULL && page_kit_part(kit, "_more_nights_list") != NULL);
+    CHECK(test, page_kit_part(kit, "waiting_list__more") != NULL && page_kit_part(kit, "nights_list__more") != NULL);
     CHECK(test, page_kit_shown(kit, "waiting") > 0 && page_kit_shown(kit, "nights") > 0);
 }
 
@@ -171,7 +171,7 @@ static bool page_context_sound(const json_value_t *value) {
     core_str_t path = {0};
     if (json_type(value) == JSON_STRING) return true;
     json_get_str(json_obj_get(value, core_str_from_cstr("@path")), &path);
-    static const char *const fixed[] = {"post", "content_hash", "step", "/_/after_waiting"};
+    static const char *const fixed[] = {"post", "content_hash", "step", "/_/after__waiting"};
     for (size_t index = 0; index < sizeof fixed / sizeof *fixed; index++) {
         if (core_str_eq(path, core_str_from_cstr(fixed[index]))) return true;
     }
@@ -195,8 +195,12 @@ static void t_no_button_carries_a_count_or_a_time(ctest_t *test) {
 
 static bool page_own(const json_value_t *part) {
     core_str_t name = {0};
+    core_str_t before = {0};
+    core_str_t after = {0};
     json_get_str(json_obj_get(part, core_str_from_cstr("id")), &name);
-    return name.len > 0 && name.ptr[0] == '_' && !core_str_starts_with(name, core_str_from_cstr("_rows_")) && !core_str_eq(name, core_str_from_cstr("_page"));
+    bool joined = core_str_split_once(name, core_str_from_cstr("__"), &before, &after);
+    if (core_str_eq(name, core_str_from_cstr("_page")) || (joined && core_str_eq(after, core_str_from_cstr("rows")))) return false;
+    return joined || core_str_starts_with(name, core_str_from_cstr("_"));
 }
 
 static void t_the_frame_uses_nothing_that_is_weighed_too_light(ctest_t *test) {

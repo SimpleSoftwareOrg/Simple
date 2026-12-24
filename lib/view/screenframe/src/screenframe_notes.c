@@ -35,7 +35,7 @@ static core_str_t notes_alerts_words(frame_work *work) {
 }
 
 static bool notes_unsure(const frame_work *work) {
-    return work->page->alerts.state == SCREENFRAME_FAILED;
+    return frame_alerts_unsure(work->page);
 }
 
 static core_str_t notes_unsure_words(frame_work *work) {
@@ -136,10 +136,10 @@ static void notes_source(frame_work *work, uint32_t index) {
     const screenframe_source *source = &work->page->sources[index];
     core_str_t name = work->page->doc->sources[index].name;
     if (frame_says_failed(work->page, index)) {
-        frame_put(work->out, ",'state_~':", name);
+        frame_put(work->out, ",'state__~':", name);
         frame_put_string(work->out, frame_words(work, "~ could not be read just now. Load the page again.", source->name));
     } else if (frame_says_denied(work->page, index)) {
-        frame_put(work->out, ",'state_~':", name);
+        frame_put(work->out, ",'state__~':", name);
         frame_words(work, "You do not have access to ~. An owner can give it to you", source->area);
         if (work->page->owners.len > 0) core_buf_put_str(&work->words, core_str_from_cstr(": "));
         core_buf_put_str(&work->words, work->page->owners);
@@ -168,7 +168,7 @@ void frame_notes_ids(frame_work *work) {
         if (notes_card_at(work, place, &card)) frame_put(work->out, "'_~',", card.name);
     }
     for (uint32_t index = 0; index < work->page->source_count; index++) {
-        if (notes_state(work, index)) frame_put(work->out, "'_state_~',", work->page->doc->sources[index].name);
+        if (notes_state(work, index)) frame_put(work->out, "'_state__~',", work->page->doc->sources[index].name);
     }
 }
 
@@ -199,8 +199,8 @@ static void notes_card(core_buf_t *out, const frame_card *card) {
 }
 
 static void notes_state_card(frame_work *work, core_str_t name) {
-    frame_put(work->out, ",{'id':'_state_~','component':'Card','child':'_state_~_t'}", name);
-    frame_put(work->out, ",{'id':'_state_~_t','component':'Text','juiVerbatim':true,'text':{'@path':'/_/state_~'}}", name);
+    frame_put(work->out, ",{'id':'_state__~','component':'Card','child':'_state__~__text'}", name);
+    frame_put(work->out, ",{'id':'_state__~__text','component':'Text','juiVerbatim':true,'text':{'@path':'/_/state__~'}}", name);
 }
 
 void frame_notes_parts(frame_work *work) {

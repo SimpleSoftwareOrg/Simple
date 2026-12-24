@@ -41,6 +41,7 @@ bool screendoc_name_sound(core_str_t name, size_t most) {
     for (size_t index = 1; index < name.len; index++) {
         unsigned char letter = (unsigned char)name.ptr[index];
         if (!value_letter(letter) && !(letter >= '0' && letter <= '9') && letter != '_') return false;
+        if (letter == '_' && name.ptr[index - 1] == '_') return false;
     }
-    return true;
+    return name.ptr[name.len - 1] != '_';
 }

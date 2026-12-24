@@ -25,7 +25,7 @@ static void parts_add(screendoc_judge *judge, const json_value_t *value) {
         return;
     }
     if (!screendoc_name_sound(name, PARTS_ID_MAX)) {
-        screendoc_say(judge, where, "needs an id of at most 48 small letters, digits and _, a letter first.");
+        screendoc_say(judge, where, "needs an id of at most 48 small letters, digits and _, a letter first. It holds no __ and does not end in _.");
         return;
     }
     if (screendoc_part_named(doc, name) < doc->part_count) {

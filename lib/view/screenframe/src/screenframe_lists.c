@@ -66,43 +66,43 @@ void frame_list_words(frame_work *work) {
     for (uint32_t index = 0; index < work->page->source_count; index++) {
         core_str_t name = work->page->doc->sources[index].name;
         if (frame_list_more(work, index)) {
-            frame_put(work->out, ",'more_~':", name);
+            frame_put(work->out, ",'more__~':", name);
             frame_put_string(work->out, lists_more_words(work, index));
         }
         if (frame_list_next(work, index)) {
-            frame_put(work->out, ",'after_~':", name);
+            frame_put(work->out, ",'after__~':", name);
             frame_put_string(work->out, lists_last(work, index));
         }
         if (!frame_list_head(work, index)) continue;
-        frame_put(work->out, ",'head_~':", name);
+        frame_put(work->out, ",'head__~':", name);
         frame_put_string(work->out, lists_head_words(work, index));
     }
 }
 
 static void lists_more(frame_work *work, const screendoc_part *part, uint32_t index) {
     core_str_t source = work->page->doc->sources[index].name;
-    frame_put(work->out, ",{'id':'_more_~','component':'Card','child':'_more_b_~'}", part->name);
-    frame_put(work->out, ",{'id':'_more_b_~','component':'Column','align':'start','children':['_more_t_~'", part->name);
-    if (frame_list_next(work, index)) frame_put(work->out, ",'_next_~'", part->name);
-    frame_put(work->out, "]},{'id':'_more_t_~','component':'Text','juiVerbatim':true,'text':{'@path':", part->name);
-    frame_put(work->out, "'/_/more_~'}}", source);
+    frame_put(work->out, ",{'id':'~__more','component':'Card','child':'~__more_body'}", part->name);
+    frame_put(work->out, ",{'id':'~__more_body','component':'Column','align':'start','children':['~__more_text'", part->name);
+    if (frame_list_next(work, index)) frame_put(work->out, ",'~__next'", part->name);
+    frame_put(work->out, "]},{'id':'~__more_text','component':'Text','juiVerbatim':true,'text':{'@path':", part->name);
+    frame_put(work->out, "'/_/more__~'}}", source);
     if (!frame_list_next(work, index)) return;
-    frame_put(work->out, ",{'id':'_next_~','component':'Button','child':'_next_t_~','action':{'event':{'name':'_next','context':{'source':", part->name);
-    frame_put(work->out, "'~','after':{'@path':'/_/after_~'}}}}}", source);
-    frame_put(work->out, ",{'id':'_next_t_~','component':'Text','text':'Show the next ones'}", part->name);
+    frame_put(work->out, ",{'id':'~__next','component':'Button','child':'~__next_text','action':{'event':{'name':'_next','context':{'source':", part->name);
+    frame_put(work->out, "'~','after':{'@path':'/_/after__~'}}}}}", source);
+    frame_put(work->out, ",{'id':'~__next_text','component':'Text','text':'Show the next ones'}", part->name);
 }
 
 static void lists_head(frame_work *work, const screendoc_part *part, uint32_t index) {
     core_str_t source = work->page->doc->sources[index].name;
     bool first = work->page->sources[index].before > 0;
-    frame_put(work->out, ",{'id':'_head_~','component':'Column','align':'start','children':['_head_t_~'", part->name);
-    if (first) frame_put(work->out, ",'_first_~'", part->name);
-    frame_put(work->out, "]},{'id':'_head_t_~','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':", part->name);
-    frame_put(work->out, "'/_/head_~'}}", source);
+    frame_put(work->out, ",{'id':'~__head','component':'Column','align':'start','children':['~__head_text'", part->name);
+    if (first) frame_put(work->out, ",'~__first'", part->name);
+    frame_put(work->out, "]},{'id':'~__head_text','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':", part->name);
+    frame_put(work->out, "'/_/head__~'}}", source);
     if (!first) return;
-    frame_put(work->out, ",{'id':'_first_~','component':'Button','child':'_first_t_~','action':{'event':{'name':'_first','context':{'source':", part->name);
+    frame_put(work->out, ",{'id':'~__first','component':'Button','child':'~__first_text','action':{'event':{'name':'_first','context':{'source':", part->name);
     frame_put(work->out, "'~'}}}}", source);
-    frame_put(work->out, ",{'id':'_first_t_~','component':'Text','text':'Back to the first'}", part->name);
+    frame_put(work->out, ",{'id':'~__first_text','component':'Text','text':'Back to the first'}", part->name);
 }
 
 void frame_list_part(frame_work *work, const screendoc_part *part, uint32_t index) {
@@ -116,9 +116,9 @@ void frame_list_part(frame_work *work, const screendoc_part *part, uint32_t inde
         core_buf_put_u64(work->out, (uint64_t)weight);
     }
     frame_put(work->out, ",'children':[", (core_str_t){0});
-    if (head) frame_put(work->out, "'_head_~',", part->name);
-    frame_put(work->out, "'_rows_~'", part->name);
-    if (more) frame_put(work->out, ",'_more_~'", part->name);
+    if (head) frame_put(work->out, "'~__head',", part->name);
+    frame_put(work->out, "'~__rows'", part->name);
+    if (more) frame_put(work->out, ",'~__more'", part->name);
     frame_put(work->out, "]}", (core_str_t){0});
     if (head) lists_head(work, part, index);
     if (more) lists_more(work, part, index);

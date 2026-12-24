@@ -26,6 +26,7 @@ bool frame_all_denied(const screenframe_page *page);
 bool frame_nothing(const screenframe_page *page);
 bool frame_says_denied(const screenframe_page *page, uint32_t index);
 bool frame_says_failed(const screenframe_page *page, uint32_t index);
+bool frame_alerts_unsure(const screenframe_page *page);
 uint32_t frame_alerts_missing(frame_work *work);
 
 void frame_data(frame_work *work);

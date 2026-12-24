@@ -40,7 +40,7 @@ static void parts_one(frame_work *work, const screendoc_part *part) {
     bool root = core_str_eq(part->name, core_str_from_cstr("root"));
     if (list) {
         frame_list_part(work, part, source);
-        frame_put(work->out, ",{'id':'_rows_~'", part->name);
+        frame_put(work->out, ",{'id':'~__rows'", part->name);
         parts_tail(work, part->value, "weight");
         return;
     }
