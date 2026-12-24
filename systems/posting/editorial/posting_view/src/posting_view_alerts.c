@@ -43,7 +43,7 @@ static void join_drafts(posting_view_order *order, uint8_t channel) {
 }
 
 static size_t order_alerts(const posting_view_ctx *ctx) {
-    size_t shown = 0;
+    size_t shown = posting_view_more_alerts(&ctx->facts);
     rank_alerts(ctx);
     for (uint8_t channel = 1u; channel <= EDITORIAL_CHANNELS_MAX; channel++) join_drafts(ctx->facts.order, channel);
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
@@ -61,6 +61,7 @@ static posting_order_key next_alert(const posting_view_facts *facts, const posti
         memcpy(cand.item_id, record->subject, EDITORIAL_ID_BYTES);
         posting_order_consider(&cand, cursor, &best);
     }
+    posting_view_more_next(facts, cursor, &best);
     return best;
 }
 
@@ -142,10 +143,10 @@ static void format_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx,
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
-static bool append_whole_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx,
-                                   const posting_alert_record *record) {
+static bool append_whole_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx, uint32_t slot) {
     size_t mark = buf->used;
-    format_alert_row(buf, ctx, record);
+    if (slot < POSTING_ALERTS_CAP) format_alert_row(buf, ctx, &ctx->facts.alerts->records[slot]);
+    else posting_view_more_put(buf, &ctx->facts, slot);
     if (!buf->overflow) return true;
     buf->used = mark;
     return false;
@@ -159,7 +160,7 @@ static size_t collect_alert_rows(const posting_view_ctx *ctx, size_t offset, siz
         cursor = next_alert(&ctx->facts, &cursor);
         if (cursor.active == 0) break;
         if (step < offset) continue;
-        if (!append_whole_alert_row(buf, ctx, &ctx->facts.alerts->records[cursor.slot])) break;
+        if (!append_whole_alert_row(buf, ctx, cursor.slot)) break;
         emitted += 1u;
     }
     return emitted;

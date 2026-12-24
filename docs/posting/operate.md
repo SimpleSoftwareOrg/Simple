@@ -103,13 +103,19 @@ Do steps 1 through 10 in order.
    every `compose` post goes there, unless a route with the same brand and language, whose `kind_mask` contains the value 1, has its
    own ids. Give a route its own ids only when its events shall go to another place.
    **See that it worked:** the line `place:` in `posting_show` of the first post must say `goes to the channel's main place`. If it
-   says `goes to nowhere yet`, do not approve the post: it would never go out. Set the ids with `route_id` 0 first.
+   says `goes to nowhere yet`, set the ids with `route_id` 0. An approval given before that says it as its first sentence, and the
+   post stands in `alerts` and `waiting` with `action=route_ids_set route_id=0 channel=<n>` until the ids are there. The approval then
+   still holds, and the post goes out once at its time. Ids on a route whose `kind_mask` is 0 count for no post. See "A post without a
+   destination" for what happens when the time passes first.
    Give a Telegram channel as its number, never as `@name`: with a name, a live message cannot be edited or withdrawn.
    The number of a private channel starts with `-100`. Copy the link of one of its messages,
    `https://t.me/c/<number>/<message>`: the id is `-100` followed by `<number>`. No token is needed for this.
    A page (kind `2`) must be its number. An account, a location and a user (kinds `3`, `4`, `7`) may hold only letters, digits,
    `-` and `_`: give the bare number, without `accounts/` or `locations/` before it.
    Refusal: `Refused: destinations must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.`.
+   **Do not change or remove the destination while a post of the channel is online or its answer is open** (a `waiting` row that asks
+   whether the message is there): Simple then cannot correct or delete the message, and it does not keep a number that you give with
+   `posting_resolve`. If it has happened, set the old destination again and then call `posting_resolve`.
    **Write down the old destination before you change it.** Simple never shows its id. Messages that are online stay at the old place, and a
    person has to change or delete them there by hand. If it was not written down, look it up on the platform itself: its list of the
    channels, pages or locations that the account manages, or the link of an old message.
@@ -247,7 +253,8 @@ address outside Simple that the owner controls and that answers 200; nothing Sim
     - Not API or service outside `1..8`: `Refused: publish switch requires an API channel with service 1..8.`
     - Channel disabled: `Refused: channel must be enabled before turning the publish switch on.`
     - No enabled route: `Refused: channel needs an enabled route before turning the publish switch on.`
-    - No far-side ids: `Refused: channel needs far-side ids before turning the publish switch on.`
+    - No far-side ids, or only on a route that no post uses (`kind_mask` 0, or switched off):
+      `Refused: channel needs far-side ids before turning the publish switch on. Set them with route_ids_set, route_id 0.`
     - Old publisher not confirmed: `Refused: confirm old_publisher_stopped=true before turning the publish switch on.`
     Inspect state with `posting_setup_show` (`{"section":"all"}`) and `posting_chan_setup_show` (`{"channel":1}`).
 
@@ -468,6 +475,15 @@ so it can go out later, once. Until a person acts:
 What to do: call `schedule` with `post_id` and `at` (`"now"` or a new time), or call `withdraw`. The approval stays valid. To
 change the text first, call `withdraw`, `edit`, `approve` and `schedule`.
 
+**A post without a destination:** `alerts` and `waiting` name it from its approval on, with `action=route_ids_set`, the `route_id` and the
+channel; `waiting_all` counts it under `no_destination`, and `posting_status` and `posting_chan_setup_show` say `no default destination`.
+At its time nothing is sent. Set the destination within the late limit (`missed_limit_s`, 6 hours if it is not set) and it goes out then,
+once. After the limit, or when its event has begun, it is a missed post like any other (`it has no destination; ...`, as long as it has none),
+and setting the destination sends nothing by itself. A post of the weekly batch is named the same way.
+The first destination keeps the approval. Any change after that, also taking the destination away, ends it: a planned post gets an
+`approval_lost` alert with `the place this post goes to was changed`, and one without a time stands in `waiting` with `action=approve`.
+No staff notice goes out about a missing destination; one goes out only when the post was missed.
+
 **Approved posts of a switched off channel:** they are not sent, and that is what the switch is for. They get no `post_missed`
 row each. `alerts` has one line for the channel: `alert kind=posts_not_sent channel=3 severity=info count=7 reason=7 approved
 posts were not sent, because the channel was switched off at the planned time`. It stands for 7 days after the last of them.
@@ -661,7 +677,7 @@ When the other post needs something else first, such as a text, `action` names t
 
 **Groups of `waiting_all`:** each row of `waiting` is in one group, so the counts of these groups add up to the number that `waiting` names:
 `pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `no_time` (approved, without a
-time), `posts_missed`, `plans_lost`, `posts_failed` and `event_begun` (missed, refused or never planned, and the event has begun: nothing to do).
+time), `posts_missed`, `plans_lost`, `posts_failed`, `no_destination` (approved, but the channel does not know where to send it) and `event_begun` (missed, refused or never planned, and the event has begun: nothing to do).
 `desk_runs` and `channels_halted` are not posts and are counted apart.
 
 **Drafts in `alerts`:** all waiting drafts of a channel are one row, `alert kind=drafts_wait channel=3 severity=person count=23 reason=23 drafts wait for
@@ -1107,7 +1123,7 @@ HTTP answer and nothing is stored.
 | `Refused: publish switch requires an API channel with service 1..8.` | Switch ON for manual/desk or bad service | Use API descriptor with `service` `1..8` |
 | `Refused: channel must be enabled before turning the publish switch on.` | Channel disabled | Enable via `posting_channel_set` / descriptor |
 | `Refused: channel needs an enabled route before turning the publish switch on.` | No enabled route for channel | Add enabled route via `posting_route_set` |
-| `Refused: channel needs far-side ids before turning the publish switch on.` | No route ids set | Call `posting_route_ids_set` |
+| `Refused: channel needs far-side ids before turning the publish switch on. Set them with route_ids_set, route_id 0.` | No ids that a post would use | Call `posting_route_ids_set` with `route_id` 0 |
 | `Refused: the page (kind 2) must be its number, digits only.` | A name or a link was given | `posting_route_ids_set` with the number |
 | `Refused: the account (kind 3) may hold only letters, digits, - and _.` | Also for `location (kind 4)` and `user (kind 7)` | `posting_route_ids_set` with the bare id |
 | `Refused: confirm old_publisher_stopped=true before turning the publish switch on.` | Cutover not confirmed | Stop old publisher, verify, pass `true` |
