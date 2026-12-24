@@ -76,7 +76,9 @@ A run that ended without a usable patch is never "Ready": its heading says how i
 Retry and Discard do. A run with a good patch whose agent did not end with success (`run_ledger_unfinished`) is never "Ready" either:
 its heading is "Not finished: the agent ran out of time". It has no check mark, and Publish works but is not the blue button.
 Where nobody decided that the agent ends (`run_ledger_cut_off`: lost, killed, ended by a signal or with an exit code from 129 to
-192), the work may be half done: Publish is not offered and a press of it is refused; Patch, Retry and Discard stay. Its patch
+192, or with docker's 125), the work may be half done: Publish is not offered and a press of it is refused; Patch, Retry and Discard stay.
+A run whose agent never started counts the same (`run_ledger_never_started`: the start was refused, the exit code is 69 or 75, or it is
+125 and the agent's output was read and holds no command and no message): its heading is "Not finished: the agent did not start". Its patch
 is as hard to lose as any good one: Discard opens the patch page, and the server asks for that page (`run_ledger_worth_a_look`). An issue's title comes from outside: it is data, never a
 template. Bytes of a file name outside printable ASCII are shown as `?`.
 
