@@ -8,7 +8,7 @@ It builds its text from `disk_words_lines.h` so the page uses the same words and
 ## API
 
 - `disk_page_put(writer, view, words)`: writes one JSON object to `writer`. `words` needs at least `DISK_PAGE_WORDS` (256) bytes. If `writer` or `words` is NULL, or `words` is smaller, nothing is written.
-- `disk_page_free(text, view)`: writes at most `DISK_PAGE_BUTTON_BYTES` (14) bytes for the button and returns a tone constant (`DISK_PAGE_TONE_NONE`, `DISK_PAGE_TONE_PLAIN`, `DISK_PAGE_TONE_WARNING`, `DISK_PAGE_TONE_ERROR`).
+- `disk_page_free(text, view)`: writes at most `DISK_PAGE_BUTTON_BYTES` (27) bytes for the button (`90 GiB free`, `Getting low: 11 GiB free`, `Low space: 3 GiB free`) and returns a tone constant (`DISK_PAGE_TONE_NONE`, `DISK_PAGE_TONE_PLAIN`, `DISK_PAGE_TONE_WARNING`, `DISK_PAGE_TONE_ERROR`).
 
 - `disk_page_has(view)`: which members of that object have something to say (`watched`: the watch is on; `places`; `note`; `folders`: `largest`; `garbage`: `rows`), so that a page leaves out the parts that stay empty.
 
@@ -30,13 +30,13 @@ The members:
 - `note`: says no folder has a size yet when folders were found and none was read; else `""`.
 - `largest`: up to 10 read rows, largest first, with `s` (size, `At least` when partial), `n` (name), and `w` (place, label unless `keep`, age, and `, grows X/h` from 1 MiB an hour on). Then up to 3 unread rows (`read_us` 0), in the order `disk_words` gives ties, with `s` = `Size not read yet`, `n` (name), and `w` (place). Extra unread rows fold into one row with `s` and `n` empty and `w` = `And N more, size not read yet`.
 - `garbage`: `Can go, by fixed rules: N folders, X GiB. Nothing is deleted from here.` (singular `1 folder`), or `No folder can go, by fixed rules`.
-- `rows`: up to 6 garbage rows, largest first, with `s`, `n`, and `w` (place, reason, and run number when present and not hidden). Extra garbage rows fold into one row with only `w` = `And N more, X GiB together`.
+- `rows`: up to 6 garbage rows, largest first, with `s`, `n`, and `w` (place, reason, and run number when present, not hidden and not already in the name). Extra garbage rows fold into one row with only `w` = `And N more, X GiB together`.
 
 ## Budget
 
 All string values but the `id`s, which are not drawn, stay within `DISK_PAGE_BYTES` (5,888) bytes together, counted as text before JSON escapes.
 A row is written whole or not at all.
-Only garbage rows give way. The longest texts of all else, with 10 read and 3 unread folders, stay below 5,500 bytes together.
+A stretch of a folder's name with no space or hyphen is cut after 24 characters and ends with `...`, so the window does not clip it without a sign; the tool says the name in full. Only garbage rows give way. The longest texts of all else, with 10 read and 3 unread folders, stay below 5,500 bytes together.
 The count in `And N more` covers every row not shown, for any reason.
 
 ## Button

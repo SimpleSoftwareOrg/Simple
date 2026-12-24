@@ -59,6 +59,8 @@ uint8_t disk_page_free(core_buf_t *text, const disk_words_view *view) {
     if (view == NULL || view->book == NULL || view->watch != RUN_DISK_WATCH_ON) return DISK_PAGE_TONE_NONE;
     best = dpage_find_nearest(view->book);
     if (best == NULL) return DISK_PAGE_TONE_NONE;
+    if (disk_words_trouble(best) == 2u) core_buf_put_str(text, core_str_from_cstr("Low space: "));
+    if (disk_words_trouble(best) == 1u) core_buf_put_str(text, core_str_from_cstr("Getting low: "));
     dpage_format_free(text, best->free);
     return dpage_level_tone(best->level);
 }

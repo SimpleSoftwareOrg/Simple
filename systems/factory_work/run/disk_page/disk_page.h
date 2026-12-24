@@ -11,7 +11,7 @@
 enum {
     DISK_PAGE_WORDS = 256,
     DISK_PAGE_BYTES = 5888,
-    DISK_PAGE_BUTTON_BYTES = 14
+    DISK_PAGE_BUTTON_BYTES = 27
 };
 
 enum {

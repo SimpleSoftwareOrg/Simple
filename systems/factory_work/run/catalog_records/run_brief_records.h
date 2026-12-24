@@ -37,7 +37,8 @@ enum {
     RUN_BRIEF_WHY_OUTSIDER = 13,
     RUN_BRIEF_WHY_PULL = 14,
     RUN_BRIEF_WHY_SECRET = 15,
-    RUN_BRIEF_WHY_UNCHECKED = 16
+    RUN_BRIEF_WHY_UNCHECKED = 16,
+    RUN_BRIEF_WHYS
 };
 
 typedef struct run_brief_wanted {

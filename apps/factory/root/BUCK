@@ -161,6 +161,37 @@ c_library(
 )
 
 c_library(
+    name = "again_watch",
+    srcs = ["tests/again_watch.c"],
+    headers = ["tests/again_watch.h"],
+    exported_deps = [
+        "//lib/sim/simproc:simproc",
+    ],
+)
+
+c_library(
+    name = "again_bench",
+    srcs = ["tests/again_bench.c", "tests/again_files.c"],
+    headers = ["tests/again_bench.h", "tests/again_files.h"],
+    deps = [
+        ":procs_twin",
+        ":root",
+        "//apps/factory/app:app",
+        "//apps/factory/leaks:leaks_rules",
+        "//apps/factory/leaks:leaks_said",
+        "//apps/factory/leaks:leaks_scan",
+        "//lib/sim/hostsim:hostsim_unix",
+    ],
+    exported_deps = [
+        ":again_watch",
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/simproc:simproc",
+        "//systems/factory_work/run/run_ledger:run_ledger",
+    ],
+)
+
+c_library(
     name = "ui_tap",
     srcs = ["tests/ui_tap.c"],
     headers = ["tests/ui_tap.h"],
@@ -239,6 +270,7 @@ c_test(
         "//lib/base/core:core",
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
+        "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_ledger:run_ledger",
     ],
 )
@@ -295,6 +327,28 @@ c_test(
         "//lib/base/core:core",
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
+        "//systems/factory_work/run/run_ledger:run_ledger",
+    ],
+)
+
+c_test(
+    name = "factory_again_test",
+    srcs = ["tests/factory_again_test.c"],
+    deps = [
+        ":again_bench",
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
+        "//systems/factory_work/run/run_ledger:run_ledger",
+    ],
+)
+
+c_test(
+    name = "factory_again_halt_test",
+    srcs = ["tests/factory_again_halt_test.c"],
+    deps = [
+        ":again_bench",
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
         "//systems/factory_work/run/run_ledger:run_ledger",
     ],
 )

@@ -47,7 +47,7 @@ static uint32_t passing_lists(container_spec spec) {
     if (!container_run_list(&spec, &list)) return 0;
     for (uint32_t index = 0; index < RUNS; index++) {
         size_t len = container_render(&list, (container_fill){.run_id = run_ids[index]}, text, sizeof text);
-        passed += container_policy_check(text, len, run_ids[index]) == CONTAINER_POLICY_OK ? 1u : 0u;
+        passed += container_policy_check(text, len, run_ids[index], CONTAINER_FIRST_PLACE) == CONTAINER_POLICY_OK ? 1u : 0u;
     }
     return passed;
 }
