@@ -8,6 +8,7 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 
 - `apps/desk/app`: composition root library (`desk_application`, bridge table, key/coordinate maps,
   driver loop wiring, external input gate, replay).
+- `apps/desk/keys`: the keys held down on the guest's keyboard.
 - `apps/desk/ctl_cfg`: pure parsers, validators, playbook/read-back converters, and path/owner helpers.
 - `apps/desk/guest_cfg`: the guest's settings, from the settings file to the guest launch settings.
 - `apps/desk/ctl_status`: status text and name helpers, status file reader, and net counter status renderer.
