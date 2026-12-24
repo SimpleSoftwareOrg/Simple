@@ -1,0 +1,42 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "boxargs",
+    srcs = [
+        "src/boxargs_check.c",
+        "src/boxargs_digest.c",
+        "src/boxargs_make.c",
+        "src/boxargs_version.c",
+    ],
+    headers = [
+        "boxargs.h",
+        "src/boxargs_check.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "boxargskit",
+    srcs = ["tests/boxargskit.c"],
+    headers = ["tests/boxargskit.h"],
+    exported_deps = [":boxargs"],
+)
+
+_DEPS = [
+    ":boxargs",
+    ":boxargskit",
+]
+
+c_test(name = "boxargs_list_test", srcs = ["tests/boxargs_list_test.c"], deps = _DEPS)
+
+c_test(name = "boxargs_digest_test", srcs = ["tests/boxargs_digest_test.c"], deps = _DEPS)
+
+c_test(name = "boxargs_refusal_test", srcs = ["tests/boxargs_refusal_test.c"], deps = _DEPS)
+
+c_test(name = "boxargs_version_test", srcs = ["tests/boxargs_version_test.c"], deps = [":boxargs"])
+
+c_test(name = "boxargs_program_test", srcs = ["tests/boxargs_program_test.c"], deps = [":boxargs"])
+
+c_fuzz(name = "boxargs_fuzz", srcs = ["tests/boxargs_fuzz.c"], deps = _DEPS)
