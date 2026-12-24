@@ -151,6 +151,14 @@ static uint16_t read_rest(core_str_t rest, screenline *line) {
     return SCREENREASON_NONE;
 }
 
+static bool sline_word_shows(core_str_t word) {
+    for (size_t index = 0; index < word.len; index++) {
+        unsigned char byte = (unsigned char)word.ptr[index];
+        if (byte <= ' ' || byte > '~') return false;
+    }
+    return true;
+}
+
 static uint16_t sline_read_form(const screenline_limits *limits, core_str_t text, screenline *line) {
     core_str_t rest = text;
     core_str_t first = {NULL, 0};
@@ -158,7 +166,7 @@ static uint16_t sline_read_form(const screenline_limits *limits, core_str_t text
     if (limits->lines_max == 0 || limits->text_max == 0) return SCREENREASON_COUNT;
     if (screenline_word_later(first)) return SCREENREASON_LATER;
     if (!screenline_word_find(first, &line->word)) {
-        line->words = first;
+        if (sline_word_shows(first)) line->words = first;
         return SCREENREASON_WORD;
     }
     return read_rest(rest, line);

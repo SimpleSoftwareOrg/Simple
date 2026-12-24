@@ -118,13 +118,13 @@ static uint16_t columns_line(const screenline_limits *limits, size_t length) {
     return screenline_read(limits, (core_str_t){text, length}, &line);
 }
 
-static void t_96_bytes_pass_and_97_not_and_640_under_other_limits(ctest_t *test) {
-    static const screenline_limits long_lines = {640, 2, 1282, 0};
+static void t_96_bytes_pass_and_97_not_and_647_under_other_limits(ctest_t *test) {
+    static const screenline_limits long_lines = {647, 2, 1296, 0};
     CHECK_EQ_U64(test, columns_line(&club_lines, 96), 0);
     CHECK_EQ_U64(test, columns_line(&club_lines, 97), 1);
     CHECK_EQ_U64(test, columns_line(&long_lines, 97), 0);
-    CHECK_EQ_U64(test, columns_line(&long_lines, 640), 0);
-    CHECK_EQ_U64(test, columns_line(&long_lines, 641), 1);
+    CHECK_EQ_U64(test, columns_line(&long_lines, 647), 0);
+    CHECK_EQ_U64(test, columns_line(&long_lines, 648), 1);
 }
 
 static void t_a_limit_of_0_refuses_everything(ctest_t *test) {
@@ -162,6 +162,6 @@ CTEST_SUITE("screenline_read",
     { "drop_undo_standard_and_adopt", t_drop_undo_standard_and_adopt },
     { "the_lines_of_a_list_are_read", t_the_lines_of_a_list_are_read },
     { "a_line_of_another_form_gives_reason_1", t_a_line_of_another_form_gives_reason_1 },
-    { "96_bytes_pass_and_97_not_and_640_under_other_limits", t_96_bytes_pass_and_97_not_and_640_under_other_limits },
+    { "96_bytes_pass_and_97_not_and_647_under_other_limits", t_96_bytes_pass_and_97_not_and_647_under_other_limits },
     { "a_limit_of_0_refuses_everything", t_a_limit_of_0_refuses_everything },
     { "lines_are_given_one_by_one", t_lines_are_given_one_by_one })

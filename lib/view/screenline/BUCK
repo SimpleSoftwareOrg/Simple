@@ -25,4 +25,6 @@ c_test(name = "screenline_write_test", srcs = ["tests/write_test.c"], deps = [":
 
 c_test(name = "screenline_words_test", srcs = ["tests/words_test.c"], deps = [":screenline"])
 
+c_test(name = "screenline_pinned_test", srcs = ["tests/pinned_test.c"], deps = [":screenline"])
+
 c_fuzz(name = "screenline_fuzz", srcs = ["fuzz/screenline_fuzz.c"], deps = [":screenline"])

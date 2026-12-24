@@ -24,7 +24,7 @@ static void screenline_round(const screenline_limits *limits, core_str_t text) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static const screenline_limits club_lines = {96, 16, 1552, 0};
-    static const screenline_limits long_lines = {640, 2, 1282, 0};
+    static const screenline_limits long_lines = {647, 2, 1296, 0};
     if (size > INPUT_BYTES) return 0;
     core_str_t rest = {(const char *)data, size};
     core_str_t line = {NULL, 0};

@@ -32,7 +32,7 @@ most 88 bytes, valid UTF-8, nothing that shows as nothing or turns the reading d
 
 | Function | Result |
 |---|---|
-| `screenline_read(limits, text, &line)` | 0 and `line` set, else a reason of `screenreason.h`. With reason 2 `line.words` holds the word |
+| `screenline_read(limits, text, &line)` | 0 and `line` set, else a reason of `screenreason.h`. With reason 2 `line.words` holds the word, only when all its bytes are printable ASCII |
 | `screenline_write(limits, &line, &text)` | appends the line; true only when reading it back gives the same fields |
 | `screenline_next(&rest, &line)` | the next line; false once all are given. A `\n` at the end gives one empty line |
 | `screenline_is_name(text)` | the name form |

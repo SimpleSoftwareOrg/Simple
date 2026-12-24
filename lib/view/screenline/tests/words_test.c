@@ -18,6 +18,16 @@ static void t_an_unknown_word_is_refused_by_its_name(ctest_t *test) {
     CHECK(test, sline_refused_by_name("closed", "closed", 2));
 }
 
+static void t_a_word_that_does_not_show_is_not_given_back(ctest_t *test) {
+    static const char *const hidden[] = {"a\xe2\x80\xae b", "\xe2\x80\x8b b", "a\xd0 b", "\xff\xfe b", "\xd1\x81\xd0\xba\xd1\x80\xd0\xb8\xd0\xb9 b"};
+    screenline line;
+    for (size_t index = 0; index < 5; index++) {
+        CHECK_EQ_U64(test, screenline_read(&club_lines, core_str_from_cstr(hidden[index]), &line), 2);
+        CHECK_EQ_U64(test, line.words.len, 0);
+    }
+    CHECK(test, sline_refused_by_name("a~! b", "a~!", 2));
+}
+
 static void t_layout_is_refused_by_its_name(ctest_t *test) {
     CHECK(test, sline_refused_by_name("layout h(a,b)", "layout", 2));
 }
@@ -28,19 +38,6 @@ static void t_left_right_into_and_share_come_later(ctest_t *test) {
     for (size_t index = 0; index < 4; index++) {
         CHECK_EQ_U64(test, screenline_read(&club_lines, core_str_from_cstr(later[index]), &line), 3);
     }
-}
-
-static void t_the_numbers_of_the_words_and_reasons_are_fixed(ctest_t *test) {
-    CHECK_EQ_U64(test, SCREENLINE_MOVE, 1);
-    CHECK_EQ_U64(test, SCREENLINE_TITLE, 6);
-    CHECK_EQ_U64(test, SCREENLINE_ADOPT, 11);
-    CHECK_EQ_U64(test, SCREENLINE_ONLY, 17);
-    CHECK_EQ_U64(test, SCREENREASON_FORM, 1);
-    CHECK_EQ_U64(test, SCREENREASON_TITLE, 18);
-    CHECK_EQ_U64(test, SCREENREASON_GROUP, 24);
-    CHECK_EQ_U64(test, SCREENREASON_FILTER, 34);
-    CHECK_EQ_U64(test, SCREENREASON_WEIGHT, 38);
-    CHECK_EQ_U64(test, SCREENREASON_COMPILED, 43);
 }
 
 static void t_a_name_is_a_letter_and_up_to_23_more_without_two_underscores(ctest_t *test) {
@@ -114,9 +111,9 @@ static void t_a_copy_sign_is_an_underscore_and_2_to_9(ctest_t *test) {
 
 CTEST_SUITE("screenline_words",
     { "an_unknown_word_is_refused_by_its_name", t_an_unknown_word_is_refused_by_its_name },
+    { "a_word_that_does_not_show_is_not_given_back", t_a_word_that_does_not_show_is_not_given_back },
     { "layout_is_refused_by_its_name", t_layout_is_refused_by_its_name },
     { "left_right_into_and_share_come_later", t_left_right_into_and_share_come_later },
-    { "the_numbers_of_the_words_and_reasons_are_fixed", t_the_numbers_of_the_words_and_reasons_are_fixed },
     { "a_name_is_a_letter_and_up_to_23_more", t_a_name_is_a_letter_and_up_to_23_more_without_two_underscores },
     { "a_title_has_1_to_40_letters_in_two_scripts", t_a_title_has_1_to_40_letters_in_two_scripts },
     { "a_title_has_at_most_88_bytes", t_a_title_has_at_most_88_bytes },
