@@ -60,6 +60,9 @@ static a2ui_view_rc_t data_status(const uiscreens_draw *draw, const run_screen_s
     core_buf_truncate(words, 0);
     run_screen_say_facts(words, sight);
     if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/facts", words);
+    core_buf_truncate(words, 0);
+    run_screen_say_spent(words, sight);
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/spent", words);
     return step_rc;
 }
 

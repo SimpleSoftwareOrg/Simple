@@ -41,7 +41,7 @@ static void t_a_ready_run_says_that_its_agent_did_not_finish(ctest_t *test) {
                               "#576, Not finished: the agent ran out of time"));
     CHECK(test, unfinished_is(RUN_AGENT_QUOTA, RUN_AGENT_CAUSE_QUOTA, "Not finished: the model's limit is reached",
                               "#576, Not finished: the model's limit is reached"));
-    CHECK(test, says_part(run_screen_say_facts, ", the agent stopped (the model's limit is reached)"));
+    CHECK(test, says_part(run_screen_say_spent, ", the agent stopped (the model's limit is reached)"));
     CHECK(test, unfinished_is(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_EXIT, "Not finished: the agent failed",
                               "#576, Not finished: the agent failed"));
     CHECK(test, unfinished_is(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_STOPPED, "Not finished: the agent was stopped",

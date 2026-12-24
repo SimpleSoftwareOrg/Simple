@@ -177,11 +177,15 @@ static void put_named(core_buf_t *into, const run_screen_sight *sight, const run
 
 void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
-    uint8_t ending = run_ledger_ending(row);
     if (row == NULL) return;
     run_words_count(into, "Issue #", row->issue, "");
     put_named(into, sight, row, RUN_SCREEN_TITLE_MAX);
-    run_words_put(into, ", ");
+}
+
+void run_screen_say_spent(core_buf_t *into, const run_screen_sight *sight) {
+    const run_ledger_row *row = run_screen_row(sight);
+    uint8_t ending = run_ledger_ending(row);
+    if (row == NULL) return;
     put_tokens(into, row);
     if (run_ledger_ran_out(row)) run_words_count(into, ", the limit of ", row->step_limit, " steps was reached");
     else if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_words_agent(into, row->outcome, row->cause);
