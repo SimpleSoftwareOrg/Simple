@@ -223,6 +223,7 @@ function judged(error) {
 function acted({ action, error }) {
   if (action?.name === "_again") look();
   if (action?.name === "_signin") reload();
+  if (action?.name === "_go./") location.assign("/");
   if (!error || error.code === "INVALID_ACTION") return;
   const kind = judged(error);
   trouble(kind);

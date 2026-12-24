@@ -135,6 +135,12 @@ static void t_the_script_asks_as_the_server_reads(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(club_js(), "fetch("), 1);
 }
 
+static void t_every_button_of_the_server_does_something(ctest_t *test) {
+    CHECK_EQ_U64(test, club_count(club_js(), "if (action?.name === \"_again\") look();"), 1);
+    CHECK_EQ_U64(test, club_count(club_js(), "if (action?.name === \"_signin\") reload();"), 1);
+    CHECK_EQ_U64(test, club_count(club_js(), "if (action?.name === \"_go./\") location.assign(\"/\");"), 1);
+}
+
 static void t_the_renderer_gets_no_address_it_could_send_its_recording_to(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(club_js(), "replay:") + club_count(club_js(), "actions:") + club_count(club_js(), "stream:"), 0);
     CHECK_EQ_U64(test, club_count(club_js(), "startJui("), 1);
@@ -148,4 +154,5 @@ CTEST_SUITE("clubd_club_page", {"the_files_of_the_club_page_stay_small", t_the_f
             {"every_part_the_script_looks_for_is_on_the_page", t_every_part_the_script_looks_for_is_on_the_page},
             {"the_script_has_words_for_every_trouble", t_the_script_has_words_for_every_trouble},
             {"the_script_asks_as_the_server_reads", t_the_script_asks_as_the_server_reads},
+            {"every_button_of_the_server_does_something", t_every_button_of_the_server_does_something},
             {"the_renderer_gets_no_address_it_could_send_its_recording_to", t_the_renderer_gets_no_address_it_could_send_its_recording_to})
