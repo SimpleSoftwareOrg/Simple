@@ -63,13 +63,16 @@ typedef struct calendar_view_scratch {
 _Static_assert(sizeof(calendar_view_scratch) == 12928, "the view scratch is 12,928 bytes");
 _Static_assert(CALENDAR_VIEW_TOOL_CONTENT + 1 == CALENDAR_TOOLS, "one reply per tool row of calendar_table");
 
+enum { CALENDAR_VIEW_EVERY_DAY = 0, CALENDAR_VIEW_THIS_DAY = 1, CALENDAR_VIEW_LATER_DAYS = 2 };
+
 typedef struct calendar_view_upcoming_read {
     const venue_calendar_calendar *calendar;
     calendar_view_scratch *scratch;
     int64_t now_utc;
     uint8_t rows;
     uint8_t brand;
-    uint8_t reserved[6];
+    uint8_t days;
+    uint8_t reserved[5];
 } calendar_view_upcoming_read;
 
 extern const rows_table calendar_view_upcoming_table;

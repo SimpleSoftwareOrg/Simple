@@ -84,6 +84,7 @@ static void t_links_stand_below_the_screen_and_open_their_address(ctest_t *test)
     CHECK(test, head_text_is(head_get(call, "@call"), "openUrl"));
     CHECK(test, head_text_is(head_get(head_get(call, "args"), "url"), "https://keys.example/a?b=\"c\""));
     CHECK(test, head_text_is(head_get(page_kit_part(kit, "_link__0__text"), "text"), "Staff app"));
+    CHECK(test, head_get(page_kit_part(kit, "_link__0"), "variant") == NULL);
 }
 
 static void t_four_links_are_the_most(ctest_t *test) {

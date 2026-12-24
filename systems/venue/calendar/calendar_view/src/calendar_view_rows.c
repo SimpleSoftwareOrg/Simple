@@ -46,22 +46,29 @@ static void calendar_view_put_upcoming_row(rows *builder, int64_t now_utc, const
     calendar_view_data_day(builder, now_utc, entry->core.start_utc);
 }
 
+static bool calendar_view_day_asked(const calendar_view_upcoming_read *read, const venue_calendar_entry *entry) {
+    bool this_day = eutime_night(entry->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S) == words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    return read->days == CALENDAR_VIEW_EVERY_DAY || this_day == (read->days == CALENDAR_VIEW_THIS_DAY);
+}
+
 static void calendar_view_fill_upcoming_rows(rows *builder, const void *asked) {
     const calendar_view_upcoming_read *read = asked;
     venue_calendar_filter filter = {.now_utc = read->now_utc, .brand = read->brand};
     size_t total = venue_calendar_upcoming(read->calendar, &filter, read->scratch->events, CALENDAR_VIEW_EVENTS_CAP);
-    size_t shown = total < read->rows ? total : read->rows;
-    for (size_t index = 0; index < shown; index++) {
-        calendar_view_put_upcoming_row(builder, read->now_utc, read->scratch->events[index]);
+    size_t asked_for = 0;
+    for (size_t index = 0; index < total; index++) {
+        if (!calendar_view_day_asked(read, read->scratch->events[index])) continue;
+        if (asked_for < read->rows) calendar_view_put_upcoming_row(builder, read->now_utc, read->scratch->events[index]);
+        asked_for++;
     }
-    rows_rest(builder, CALENDAR_VIEW_SHAPE_UPCOMING, total - shown);
+    rows_rest(builder, CALENDAR_VIEW_SHAPE_UPCOMING, asked_for > read->rows ? asked_for - read->rows : 0);
 }
 
 bool calendar_view_upcoming_collect(const calendar_view_upcoming_read *read, unsigned char *place, uint32_t capacity,
                                     uint32_t *bytes) {
     if (bytes != NULL) *bytes = 0;
     if (read == NULL || read->calendar == NULL || read->scratch == NULL) return false;
-    if (read->rows < 1u || read->rows > CALENDAR_VIEW_LIMIT_MAX) return false;
+    if (read->rows < 1u || read->rows > CALENDAR_VIEW_LIMIT_MAX || read->days > CALENDAR_VIEW_LATER_DAYS) return false;
     rows_reply reply = {.fill = calendar_view_fill_upcoming_rows, .subject = read};
     return rows_collect(&reply, place, capacity, bytes);
 }
