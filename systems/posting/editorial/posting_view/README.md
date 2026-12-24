@@ -53,13 +53,17 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
 - `waiting`: ordered by event (see "Long lists"), then oldest first, across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
   each with its resolving action (`approve`, `edit`, `show`, `resolve`, `manual_posted`,
   `complete_challenge`, `refresh_auth`, `fix_desk_content`). An approved post held by the weekly batch rule also
-  appears as `pub <pub_id> post=<post_id> ... state=held action=approve reason=held for the week's batch: N of M
-  approved`. Publications waiting with `EDITORIAL_WAIT_DESK_CONTENT` (5) also print `reason=desk_content` and the
+  appears as `pub <pub_id> post=<post_id> ... state=held action=<step> post_id=<missing> do=... reason=held for the week's batch: N of M
+  approved`. The step is the one of the post it waits for, never of the approved post itself; when it is not `approve`, `do` leads to that post's own row; `held_batches` in `waiting_all` names the same post. Publications waiting with `EDITORIAL_WAIT_DESK_CONTENT` (5) also print `reason=desk_content` and the
   metadata-only note (counts and field name).
   A `due` or `in_flight` API publication of a stopped channel prints `state=waiting, the channel is stopped: <reason>
   action=switch_set channel=<n>`; `show` and `where` use the same words, and `never sent, the post was withdrawn or
   changed` when its post no longer wants it. The stop is read from the open `channel_halted` or `refresh_failed` alert.
   A `due` publication of a channel that is switched off prints `state=waits, the channel is switched off` the same way.
+  The message of a withdrawn post that Simple cannot delete now, because the channel is off, stopped or wants a pause, has its row too:
+  `state=the message is still online, its deletion waits: <why> action=resolve pub_id=<hex> do=...`, or `action=none` during a pause. A
+  correction during a pause reads `state=waits, the channel asked for a pause`. `alerts` has the same deletion as `kind=pub_attention`, unless
+  another alert already names the message. Both rows are computed (`posting_view_alerts_more.c`): they end by themselves, and no staff notice goes out for them.
   A scheduled post with an open `post_missed` alert prints `state=missed, planned for <time>, not sent: <reason>` with
   `action=schedule` in `waiting` and the same state in `show`; `where` prints `post_state=missed`. A failed publication does
   not wait when its post missed its time, was planned again, changed or was withdrawn: the post's own row says what to do.
@@ -124,9 +128,10 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   (`drafting_look_ahead`). Those drafts keep their state until then, so no row shows `stale` and vanishes a moment later.
 - `waiting` and `waiting_all` then say `not_seen_online count=<n> in_review_by_google=<n> action=none` while live posts of a channel that
   Simple can look at have not been seen online yet. It asks nothing of a person; `alerts` has a `not_seen` row when it takes too long.
-- `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 14 groups, and both
+- `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 15 groups, and both
   answers read that note, so the counts add up to the total of `waiting`: `pictures_missing`, `drafts`, `edited_texts_kept`, `stale`, `held_batches`, `publications_wait`,
-  `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `event_begun`. `desk_runs` and
+  `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `event_begun`, `no_destination`,
+  `changes_paused`. `desk_runs` and
   `channels_halted` count alerts, not posts.
   Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
   `clear site_id=<n> reason=<n>`). For an active seeded owner (the posting setup owner rule), a `messages` group
@@ -152,6 +157,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   sent because the channel was switched off. `posting_rows_put_not_sent` writes that line. When the event is over, alerts about the text
   online go too (`posting_facts_text_ends`); alerts about a message that should be deleted stay.
 - `posting_facts_unsent_text`: the words for a correction that was not sent because the event is over.
+- `posting_rows_too_late`: the text a person approved last was never sent, and the event has begun. Its row stays until the event is over.
 - `posting_rows_no_step`: the words in place of a step once the event has begun.
 
 It is a rule on the read side and not an event: replay stays as it was, old logs get it too, no clock tick has to ask for it, and an

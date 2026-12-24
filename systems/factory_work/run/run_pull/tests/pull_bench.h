@@ -16,6 +16,7 @@
 enum { PULL_BENCH_BLOBS = 64 };
 
 bool pull_bench_open(void);
+const evtest *pull_bench_view(void);
 evtest_rc pull_bench_published(uint64_t run_id, uint32_t issue, uint32_t pull);
 evtest_idle pull_bench_idle(void);
 evtest_rc pull_bench_tick(uint32_t missed, uint32_t at_s);

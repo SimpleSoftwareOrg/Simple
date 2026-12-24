@@ -40,7 +40,9 @@ static void write_draft_entry(posts_entry *entry, const editorial_post_drafted *
                               bool is_new) {
     int64_t created_us = is_new ? head->time_us : entry->created_us;
     uint64_t created_seq = is_new ? head->seq : entry->created_seq;
+    uint32_t wanted_revision = is_new ? 0 : entry->wanted_revision;
     memset(entry, 0, sizeof *entry);
+    entry->wanted_revision = wanted_revision;
     entry->created_us = created_us;
     entry->created_seq = created_seq;
     entry->updated_us = head->time_us;
@@ -145,6 +147,7 @@ static uint8_t match_approved_hash_version(const posts_state *state, size_t slot
 static void mark_approved_entry(posts_entry *entry, const editorial_post_approved *approved,
                                 const ev_head *head, uint8_t hash_version) {
     entry->state = EDITORIAL_POST_APPROVED_STATE;
+    entry->wanted_revision = approved->revision;
     entry->approver = approved->person;
     entry->hash_version = hash_version;
     memcpy(entry->approved_hash, approved->content_hash, EDITORIAL_HASH_BYTES);
@@ -256,6 +259,7 @@ static bool apply_withdrawn_parts(posts_state *state, const ev_head *head, const
     if (state->entries[slot.index].revision != withdrawn->revision) return false;
     apply_closed_meta(&state->entries[slot.index], EDITORIAL_POST_WITHDRAWN_STATE, withdrawn->person,
                       withdrawn->actor);
+    state->entries[slot.index].wanted_revision = 0;
     finish_closed_note(state, slot.index, withdrawn->reason, head);
     store_note(state, slot.index, tail.bytes, withdrawn->note_bytes);
     return true;

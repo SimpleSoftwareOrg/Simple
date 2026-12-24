@@ -2,9 +2,10 @@
 
 The run screen's module of the `run` subsystem of the `factory` system (#294, #302, #309). It is pure: no I/O, no allocation. It
 decides nothing: a press becomes `run.asked` in `screen.run`, and `run.order` answers it. What a run is doing is in
-`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (59,632 bytes) with the screen's run, the last
+`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (63,792 bytes) with the screen's run, the last
 48 lines of its stderr, the rows of its patch (whole lines, at most 2,048 bytes), the last refused press, the time of the last
-tick, and the open part of a patch or of the agent's words.
+tick, the open part of a patch or of the agent's words, and the
+notes of the four newest follow-ups.
 
 | Handles | Emits | When |
 |---|---|---|
@@ -20,6 +21,9 @@ tick, and the open part of a patch or of the agent's words.
 | `run.show.asked` (`what` 2) | `run.show.read` with the hash and size of the run's ledger row, `source` 1 | the run has a stored patch |
 | `run.show.asked` (`what` 3) | `run.said.read` with the hashes of the stored words and the report, `source` 1 | the run has one of them |
 | `run.said.read` (`source` 1) | `run.show.part` (`what` 3) | always; without text when nothing can be read |
+| `run.show.asked` (`what` 5) | `run.show.part` (`what` 5) with the kept note | the run follows another; without text when the note is not shown |
+| `run.follows` | nothing | the fold keeps the note |
+| `run.brief.failed` | nothing | the scan refused a note or could not check it: the fold drops it and empties its open page |
 | `run.show.read` (`source` 1) | `run.show.part` | always; without text when the store has no blob of that hash and size |
 
 Folds: `run.answered` (a taken start or retry begins the run and clears the log; a taken stop marks it as stopping; an answer to
@@ -146,6 +150,15 @@ agent claims and whether a pull request says so or will, its last message, and t
 not checked by the factory, and has no Publish; "Patch" goes back. The parts of the patch already opened stay counted. The patch page
 says in one line what the agent left (`run_tools_say_said`) and, while a publish is possible or runs, that its claimed checks go public.
 
+**The note.** A run that follows another (from the screen or from `factory_run_again`) has a `Note` button on its card and on its patch
+page, and `Note` opens "Note sent for run N": the words the follow-up was started with, keys hidden. The fold keeps them from
+`run.follows`, so a replay of an older log has them too: the four newest runs, at most 1,024 bytes each, a longer one ends in "...".
+An older one says "The note is no longer kept.". A note that the scan for keys refused, or could not check, is not shown and the page says
+which of the two, also when the page stood open as the scan refused it (the fold then drops the text); a run that failed
+for another reason before its agent started shows it. "Retry" starts a run from scratch: no parent, no note, no button. The card of a failed follow-up says so ("Retry starts from
+scratch, without the note."), and while the run it came from can still be continued also where to send the note again. No tool answer, commit message or pull
+request holds the note.
+
 **The disk page.** "Disks" puts a page in place of the heading, the form, the lists and the run's card: what the watch does, a line for every
 watched place, the largest folders, and those that a fixed rule calls garbage, with the rule. It only shows: nothing can be deleted there. The
 words and their limits are in `../disk_page`. With the watch off the page has its one sentence and no old figure. A part with nothing to
@@ -228,8 +241,8 @@ text at two places twice, and a text that is cut only as far as it is shown.
 
 Text that finds no room is left out, level by level from the top of the tree, so labels inside list rows and buttons go first. Therefore:
 
-- at most 20 issues are listed, beside earlier runs 12, each with at most 80 bytes of its title (a cut title ends in "...", never inside
-  a letter); any other issue is started by its number, and `/listing` says so;
+- at most 20 issues are listed, beside earlier runs 12, each with its whole title as the list keeps it, at most 120 bytes (the list cuts a longer one, never inside a
+  letter, without saying so, therefore a title of 117 bytes or more ends in "..."); any other issue is started by its number, and `/listing` says so;
 - the issue list is empty while no further run may start (`run_screen_full`), and `/listing` says so;
 - 8 files are listed, with the last 48 bytes of a path;
 - a list of children on this screen holds nine (`RUN_SCREEN_CHILDREN_MAX`): the card's row of buttons and the disk page are the longest, with eight.

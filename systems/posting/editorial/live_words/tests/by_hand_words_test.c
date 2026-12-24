@@ -106,7 +106,7 @@ static void hand_two_online(ctest_t *test) {
     resolve_words_two_online(&buf, HAND_PUB, core_str_from_cstr("42"));
     hand_judge(test, &buf);
     buf = hand_open();
-    resolve_words_stays(&buf, &(resolve_words_old){.typed_number = core_str_from_cstr("42")});
+    resolve_words_stays(&buf, &(resolve_words_old){.pub_id = HAND_PUB, .typed_number = core_str_from_cstr("42")});
     hand_judge(test, &buf);
 }
 
@@ -130,7 +130,7 @@ static void t_by_hand_every_refusal_looks_first(ctest_t *test) {
 }
 
 static void t_by_hand_the_answer_of_withdraw_looks_first(ctest_t *test) {
-    const resolve_words_deletion told = {.number = core_str_from_cstr("42"), .is_typed = 1};
+    const resolve_words_deletion told = {.number = core_str_from_cstr("42"), .is_typed = 1, .gone_pub_id = HAND_PUB};
     posting_view_buf buf = hand_open();
     resolve_words_put_deletion(&buf, &told);
     hand_judge(test, &buf);

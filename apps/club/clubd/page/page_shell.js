@@ -2,6 +2,7 @@ const DRAW_MS = 45000;
 const SLOW_MS = 8000;
 const READ_MS = 20000;
 const CANNOT = "The page could not be drawn. Load it again, or open it in a current Safari, Chrome, Edge or Firefox.";
+const PARTLY = "This page could not be shown whole. Load it again. If it stays like this, ask Claude.";
 const SLOW = "Still loading. Keep this page open.";
 const SEEN_MS = 500;
 const DRAWN_MS = 2000;
@@ -69,6 +70,10 @@ function cannot() {
   if (!told) tell(CANNOT);
 }
 
+function partly() {
+  if (!told) tell(PARTLY);
+}
+
 function slow() {
   if (!shown && !told) byId("notice-text").textContent = SLOW;
 }
@@ -125,7 +130,8 @@ function drawn() {
   changed = performance.now();
 }
 
-function streamed(tag) {
+function streamed(tag, failures) {
+  if (failures > 0) partly();
   if (tag === saying) said = blocked;
   if (moving.delete(tag)) {
     changed = performance.now();
@@ -172,8 +178,10 @@ export function reload() {
 }
 
 function acted(line) {
-  const { action } = JSON.parse(line);
-  if (blocked || !action || !Object.hasOwn(deeds, action.name)) return;
+  const { action, error } = JSON.parse(line);
+  if (error?.code === "INVALID_ACTION") return void (blocked || held());
+  if (error) partly();
+  if (told || blocked || !action || !Object.hasOwn(deeds, action.name)) return;
   if (!stale && changed >= pressed) {
     stale = true;
     held();
@@ -194,7 +202,7 @@ function heard(source, message) {
     drawn();
     picture();
   }
-  if (message.type === "streamed") streamed(message.tag);
+  if (message.type === "streamed") streamed(message.tag, message.failures);
   if (message.type === "error") cannot();
   if (message.type === "action") message.json.split("\n").filter(Boolean).forEach(acted);
 }

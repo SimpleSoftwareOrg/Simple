@@ -92,6 +92,10 @@ static const evtest_need_config bench_clock = {.need = bench_need, .wake_selecto
                                                .tick_kind = RUN_CLOCK_TICK, .wake_kind = RUN_CLOCK_WAKE,
                                                .posters = BENCH_POSTERS};
 
+const evtest *pull_bench_view(void) {
+    return &bench_kit.bench;
+}
+
 bool pull_bench_open(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.pull",
                             .area = bench_area, .area_bytes = sizeof bench_area,

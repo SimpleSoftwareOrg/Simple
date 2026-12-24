@@ -19,6 +19,7 @@ typedef struct lost_words_step {
     const char *action;
     const char *todo;
     const uint8_t *pub_id;
+    core_str_t typed_number;
 } lost_words_step;
 
 void lost_words_why(posting_view_buf *buf, const lost_words_plan *plan);

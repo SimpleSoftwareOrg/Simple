@@ -209,6 +209,16 @@ static void hwread_machine(hwread *reader, const hwlevel_set *set, hwshot *shot)
     }
 }
 
+static void hwread_given(hwread *reader, const hwlevel_set *set, uint32_t place, hwshot *shot) {
+    for (uint32_t index = 0; index < set->groups; index++) {
+        if (core_str_eq(set->group[index], set->given[place])) {
+            shot->given[place] = shot->level[index + 1u];
+            return;
+        }
+    }
+    hwread_one(reader, set->given[place], &shot->given[place]);
+}
+
 void hwread_shot(hwread *reader, const hwlevel_set *set, hwshot *shot) {
     core_str_t text;
     memset(shot, 0, sizeof *shot);
@@ -220,6 +230,6 @@ void hwread_shot(hwread *reader, const hwlevel_set *set, hwshot *shot) {
         hwread_one(reader, set->group[index], &shot->level[index + 1u]);
     }
     for (uint32_t index = 0; index < set->givens; index++) {
-        hwread_one(reader, set->given[index], &shot->given[index]);
+        hwread_given(reader, set, index, shot);
     }
 }

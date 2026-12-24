@@ -27,13 +27,12 @@ typedef enum pub_follow_hold {
 
 enum {
     PUB_FOLLOW_STEP_LEAVE = 0,
-    PUB_FOLLOW_STEP_CLOSE = 1,
-    PUB_FOLLOW_STEP_WAITS = 2,
-    PUB_FOLLOW_STEP_ASK = 3,
-    PUB_FOLLOW_STEP_MOVED = 4,
-    PUB_FOLLOW_STEP_LEFT = 5,
-    PUB_FOLLOW_STEP_TYPED = 6,
-    PUB_FOLLOW_STEPS = 7
+    PUB_FOLLOW_STEP_WAITS = 1,
+    PUB_FOLLOW_STEP_ASK = 2,
+    PUB_FOLLOW_STEP_MOVED = 3,
+    PUB_FOLLOW_STEP_LEFT = 4,
+    PUB_FOLLOW_STEP_TYPED = 5,
+    PUB_FOLLOW_STEPS = 6
 };
 
 _Static_assert(EDITORIAL_FOLLOW_OP_EDIT == CHANNELS_OP_EDIT, "a kept operation is the one of the channel");
@@ -67,11 +66,12 @@ pub_follow_hold pub_follow_change_hold(const publications_book *book, const post
 bool pub_follow_is_unclear(const pub_follow_state *state, const publications_record *record);
 bool pub_follow_lost_is_moot(const pub_follow_state *state, const publications_record *record);
 uint32_t pub_follow_step_of(const pub_follow_facts *facts, const posts_entry *entry, const publications_record *record);
-uint32_t pub_follow_step_anew(const pub_follow_facts *facts, const posts_entry *entry, const publications_record *record);
 bool pub_follow_number_is_typed(const publications_book *book, const publications_record *record);
 bool pub_follow_newer_is_out(const pub_follow_state *state, const publications_book *book, const publications_record *old);
 const publications_record *pub_follow_left_online(const pub_follow_state *state, const publications_book *book,
                                                   const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+const publications_record *pub_follow_left_withdrawn(const pub_follow_state *state, const publications_book *book,
+                                                     const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 core_str_t pub_follow_typed_number_of(const publications_book *book, const publications_record *record);
 core_str_t pub_follow_typed_number(const pub_follow_state *state, const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 pub_follow_next pub_follow_next_change(const pub_follow_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t channel);
@@ -81,6 +81,8 @@ bool pub_follow_left_beside_new(const pub_follow_left *item);
 bool pub_follow_left_to_the_hand(const pub_follow_left *item);
 bool pub_follow_left_unchanged(const pub_follow_left *item);
 bool pub_follow_left_unnumbered(const pub_follow_left *item);
+bool pub_follow_left_needs_word(const pub_follow_facts *facts, const publications_record *record);
+bool pub_follow_left_by_word(const pub_follow_left *item);
 bool pub_follow_left_spares_new(const pub_follow_left *item);
 bool pub_follow_left_of_post(const publications_record *record, const posts_entry *entry);
 bool pub_follow_left_not_asked(const pub_follow_facts *facts, const publications_record *record);

@@ -95,6 +95,20 @@ static void run_screen_view_thunk_show_part(void *state, const ev_head *head, co
     run_screen_view_on_show_part(state, head, &event, tail);
 }
 
+static void run_screen_view_thunk_brief_failed(void *state, const ev_head *head, const unsigned char *payload) {
+    run_brief_failed event;
+    memcpy(&event, payload, sizeof event);
+    run_screen_view_on_brief_failed(state, head, &event);
+}
+
+static void run_screen_view_thunk_follows(void *state, const ev_head *head, const unsigned char *payload) {
+    run_follows event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    run_screen_view_on_follows(state, head, &event, tail);
+}
+
 static void run_screen_view_thunk_tick(void *state, const ev_head *head, const unsigned char *payload) {
     clock_tick event;
     memcpy(&event, payload, sizeof event);
@@ -137,6 +151,7 @@ static const ev_emit run_screen_boot_emits[] = {
 static const ev_emit run_screen_show_asked_emits[] = {
     {.kind = RUN_SHOW_READ, .most = 1, .entry = &run_show_read_entry},
     {.kind = RUN_SAID_READ, .most = 1, .entry = &run_said_read_entry},
+    {.kind = RUN_SHOW_PART, .most = 1, .entry = &run_show_part_entry},
     {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
@@ -188,6 +203,10 @@ static const ev_fold run_screen_view_folds[] = {
      .fold = run_screen_view_thunk_show_asked},
     {.kind = RUN_SHOW_PART, .least = sizeof(run_show_part), .entry = &run_show_part_entry,
      .fold = run_screen_view_thunk_show_part},
+    {.kind = RUN_BRIEF_FAILED, .least = sizeof(run_brief_failed), .entry = &run_brief_failed_entry,
+     .fold = run_screen_view_thunk_brief_failed},
+    {.kind = RUN_FOLLOWS, .least = sizeof(run_follows), .entry = &run_follows_entry,
+     .fold = run_screen_view_thunk_follows},
 };
 
 static const ev_selector run_screen_selectors[] = {

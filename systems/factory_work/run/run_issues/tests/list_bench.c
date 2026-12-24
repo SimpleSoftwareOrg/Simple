@@ -37,6 +37,7 @@ static const ev_kind_ref bench_inputs[] = {
     {RUN_PROC_KILLED, &proc_killed_entry},
     {RUN_PROC_TIMED_OUT, &proc_timed_out_entry},
     {RUN_PROC_UNKNOWN, &proc_unknown_entry},
+    {RUN_LOST, &run_lost_entry},
     {RUN_PROC_START_REFUSED, &proc_start_refused_entry},
     {RUN_CLOCK_TICK, &clock_tick_entry},
 };
@@ -47,6 +48,10 @@ static const unsigned char *bench_blob_of(void *context, const unsigned char *ha
     if (bench_blob == NULL || hash[0] != BENCH_FILL) return NULL;
     *bytes = strlen(bench_blob) & UINT32_MAX;
     return (const unsigned char *)bench_blob;
+}
+
+const evtest *list_bench_view(void) {
+    return &bench_kit.bench;
 }
 
 bool list_bench_open(void) {
@@ -95,6 +100,8 @@ evtest_rc list_bench_exit(uint64_t step_id, int32_t code, uint32_t chunks) {
 }
 
 evtest_rc list_bench_end(uint16_t kind, uint64_t step_id) {
+    run_lost lost = {.task_id = 1u, .run_id = step_id, .request_kind = RUN_PROC_START_WANTED,
+                     .reason = RUN_LOST_RESTARTED};
     proc_killed killed = {.run_id = step_id, .signal = 15, .reason = PROC_KILL_CANCEL};
     proc_timed_out timed = {.run_id = step_id, .wall_limit_ms = RUN_ISSUES_STEP_WALL_MS, .signal = 9};
     proc_unknown unknown = {.run_id = step_id, .request_kind = RUN_PROC_START_WANTED, .reason = PROC_UNKNOWN_LOST_CHILD};
@@ -103,6 +110,7 @@ evtest_rc list_bench_end(uint16_t kind, uint64_t step_id) {
     if (kind == RUN_PROC_TIMED_OUT) return bench_step(kind, &timed, sizeof timed);
     if (kind == RUN_PROC_UNKNOWN) return bench_step(kind, &unknown, sizeof unknown);
     if (kind == RUN_PROC_START_REFUSED) return bench_step(kind, &refused, sizeof refused);
+    if (kind == RUN_LOST) return bench_step(kind, &lost, sizeof lost);
     return EVTEST_ARG;
 }
 

@@ -49,9 +49,12 @@ static const ev_subsystem bench_with_disk = {
 static const ev_kind_ref bench_inputs[] = {
     {RUN_CALL_ASKED, &call_asked_entry},
     {RUN_ANSWERED, &run_answered_entry},
+    {RUN_BRIEF_FAILED, &run_brief_failed_entry},
     {RUN_PATCH_READY, &run_patch_ready_entry},
     {RUN_PROC_OUTPUT_STORED, &proc_output_stored_entry},
     {RUN_OUTPUT_WINDOW, &run_output_window_entry},
+    {RUN_PROC_UNKNOWN, &proc_unknown_entry},
+    {RUN_LOST, &run_lost_entry},
 };
 
 static const char *bench_blob;
@@ -132,6 +135,13 @@ static evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t len) {
     return evtest_kit_step(&bench_kit, &event);
 }
 
+evtest_rc run_tools_bench_end(uint16_t kind, uint64_t run_id) {
+    proc_unknown unknown = {.run_id = run_id, .request_kind = RUN_PROC_START_WANTED, .reason = PROC_UNKNOWN_AGAIN};
+    run_lost lost = {.task_id = 1u, .run_id = run_id, .request_kind = RUN_PROC_START_WANTED, .reason = RUN_LOST_RESTARTED};
+    if (kind == RUN_PROC_UNKNOWN) return bench_step(kind, &unknown, sizeof unknown);
+    return kind == RUN_LOST ? bench_step(kind, &lost, sizeof lost) : EVTEST_ARG;
+}
+
 evtest_rc run_tools_bench_call_bytes(uint16_t tool, uint32_t which, core_str_t args) {
     call_request call = {.ticket = {.conn = run_tools_bench_conn(which), .person = 1, .tool = tool, .caller = CALL_CALLER_PERSON},
                          .starts = 1, .address = {.system = 1, .slot = RUN_SCOPE}, .args_bytes = args.len & UINT32_MAX};
@@ -147,6 +157,11 @@ evtest_rc run_tools_bench_call(uint16_t tool, uint32_t which, const char *args) 
 
 evtest_rc run_tools_bench_answer(const run_answered *answer) {
     return bench_step(RUN_ANSWERED, answer, sizeof *answer);
+}
+
+evtest_rc run_tools_bench_brief_failed(uint64_t run_id, uint8_t reason) {
+    run_brief_failed failed = {.run_id = run_id, .step = 1u, .reason = reason};
+    return bench_step(RUN_BRIEF_FAILED, &failed, sizeof failed);
 }
 
 evtest_rc run_tools_bench_patch(uint64_t run_id, const char *rows) {

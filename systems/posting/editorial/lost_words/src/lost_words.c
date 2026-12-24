@@ -88,9 +88,15 @@ static const char *const TODO_ONLINE[POST_MOVES_STEPS] = {
     [POST_MOVES_LEAVE] = "the new text can not go out any more; the post that is online stays as it is, withdraw would take it back"
 };
 
+static const char CHANGE_WHAT_CAME[] = "look at it with show, then approve it again for the message that is online; or withdraw it";
+
 static const char REPLACE_DRAFT[] = "this channel cannot change the post that is online; if its text is right, reject the new one; if it is wrong,"
                                     " call withdraw (if an alert then says that the old post is still online, do what it says first), then edit,"
                                     " approve and schedule it: it goes out as a new post";
+
+static bool changes_what_came(const posting_content_approval *found, post_moves_step named) {
+    return named == POST_MOVES_APPROVE && found->approve_again != 0 && found->lost_why == POSTING_APPROVAL_OLD_CAME;
+}
 
 lost_words_step lost_words_next(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state) {
     const lost_words_step settle = lost_words_settle(content, post_id);
@@ -103,5 +109,6 @@ lost_words_step lost_words_next(const posting_content_state *content, const uint
     step = STEPS[named];
     if (!post_moves_is_online(&found)) return step;
     step.todo = named == POST_MOVES_REPLACE && post_state == EDITORIAL_POST_DRAFT ? REPLACE_DRAFT : TODO_ONLINE[named];
+    if (changes_what_came(&found, named)) step.todo = CHANGE_WHAT_CAME;
     return step;
 }

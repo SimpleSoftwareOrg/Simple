@@ -83,6 +83,12 @@ before all are sent marks the newer runs too and goes on in the same order. An e
 marked run (`proc.exited`, `killed`, `timed_out`, `unknown` or `start_refused`) counts as a stray and takes the mark
 off: the run has been reported, so no `run.lost` follows. It stays unknown.
 
+**A child can get two ends after a restart:** `run.lost` from here, then `proc.unknown` from the process driver, which
+never performs a start again that it is given a second time. Both stay. A start that was asked for may never be delivered
+again (`lib/rt/evhost/README.md`), so holding `run.lost` back would leave some runs with no end, and waiting for the
+driver would still not rule out two. Instead every handler of both takes the second as nothing: no state changes and no
+event is sent (only this module counts it as a stray). The `*_ends_test` of each module holds that, in both orders.
+
 **Restarts in a row.** Four restarts with 13 new runs before each leave 28 runs marked and fill all 32 slots. No
 action is needed: 4 are reported each second, so all are reported after 7 seconds, and a want is refused only while
 no slot is free.

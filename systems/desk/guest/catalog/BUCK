@@ -45,8 +45,14 @@ c_test(
     ],
 )
 
+c_test(
+    name = "guest_values_replay_test",
+    srcs = ["tests/guest_values_replay_test.c", "tests/guest_values_fuzz.c"],
+    deps = [":catalog", "//lib/mod/guestmon/catalog:catalog", "//lib/rt/evcat:evcat"],
+)
+
 c_fuzz(
     name = "guest_values_fuzz",
     srcs = ["tests/guest_values_fuzz.c"],
-    deps = [":catalog", "//lib/rt/evcat:evcat"],
+    deps = [":catalog", "//lib/mod/guestmon/catalog:catalog", "//lib/rt/evcat:evcat"],
 )

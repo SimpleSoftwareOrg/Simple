@@ -1,25 +1,42 @@
 # apps/factory/leaks
 
-The scan for an agent that runs on a login of its own (`FACTORY_ENGINE=agy`, #302). `apps/factory/scan` looks for one known key; a login is a
-document with several tokens, and the program renews them while it runs. So this scan uses [gitleaks](https://github.com/gitleaks/gitleaks)
-(tried with 8.30.1) and knows the present tokens besides.
+The scan of what leaves the factory, the same folder for both engines (#302). It uses [gitleaks](https://github.com/gitleaks/gitleaks) (tried with
+8.30.1), and besides it knows the secret of the engine. What `SECRET` is, its whole form says:
+
+- One JSON object or array, with any space, empty lines or byte order mark around it: the login of agy, a document with several tokens, which the
+  program renews while it runs. The present ones are looked for.
+- One line of 8 to 4096 letters, digits and `_.~+/=:-`: the model key of OpenCode, bare or behind `OPENCODE_API_KEY=`. `apps/factory/scan` looks first, with the same files: it finds
+  parts of the key, and a key that is split over several commands. Then the same rules look for every other token.
+
+- Anything else, such as a quoted key, a second line, a comment or a cut login: exit 2, and the line names the two forms, never a byte of the file.
+
+Both must have looked and found nothing. The factory itself takes any printable byte in a key. A key with one that is not in the list above would be
+refused here, so the launcher asks for the form before the start. The rule stands in `factory-scan` alone; `factory-said` and the launcher ask it.
 
 ```sh
-factory-scan LOGIN PATCH REPORT [PATCH]     # 0 clean, 1 a token is there, 2 could not be checked; every exit but 0 refuses the run
-factory-scan LOGIN --plain FILE             # the same exits for one text that is neither a patch nor a report, such as a brief
+factory-scan SECRET PATCH REPORT [PATCH]    # 0 clean, 1 a token is there, 2 could not be checked; every exit but 0 refuses the run
+factory-scan SECRET --plain FILE            # the same exits for one text that is neither a patch nor a report, such as a brief
+factory-scan --kind SECRET                  # prints "login" or "key"; 2 for any other file. It looks at no text
 factory-scan --self-test                    # 0 only if made-up tokens are found and a clean text is clean
-tests/leaks_test.sh GITLEAKS                # a made-up login, no network; ends with "leaks_test: ok"
+tests/leaks_test.sh GITLEAKS SCAN           # SCAN: apps/factory/scan, built; a made-up login and key, no network; ends with "leaks_test: ok"
 ```
 
-`FACTORY_SCAN_FILE` is `factory-scan` in a folder that holds, beside it: `factory-said`, `leaks.toml` and `no.key` from here, `gitleaks`, and
-`apps/factory/said` built as `factory-said-words`. The factory takes this engine only if the first three are byte for byte those of its own
-build. It looks at every start and before every run. The launcher also asks for the self-test. **Trusted, not compared:** `no.key`, `gitleaks` and
-`factory-said-words`; whoever can write into that folder can replace them.
+`FACTORY_SCAN_FILE` is `factory-scan` in a folder that holds, beside it: `factory-said`, `leaks.toml` and `no.key` from here, `gitleaks`,
+`apps/factory/scan` built as `factory-scan-key`, `apps/factory/said` built as `factory-said-words`, and `factory-disk` when disks are watched.
+The factory starts, with either engine, only if the first three are byte for byte those of its own build. It looks at every start and before every
+run. The launcher also asks for the self-test and tries a made-up login and a made-up key, so a folder without `factory-scan-key` does not start with
+either engine. **Trusted, not compared:** `no.key`, `gitleaks`, `factory-scan-key` and `factory-said-words`; whoever can write into that folder
+can replace them. A factory started without the launcher and without one of them ends its runs as "could not be checked".
+
+**From an older setting:** a `FACTORY_SCAN_FILE` that names the program of `apps/factory/scan` itself is refused at the start. Make the folder, put
+that program into it as `factory-scan-key`, and name the folder's `factory-scan`.
 
 `--plain` takes exactly one file and counts only as the second word. One file without it is exit 2, as every call with a wrong number of files.
 An upgrade takes `factory`, `factory-scan`, `factory-said` and `leaks.toml` together, from one build: with other files the factory does not start.
 
-`factory-said` runs `factory-said-words` and lets its output through only if the same scan finds nothing in it.
+`factory-said` runs `factory-said-words` and lets its output through only if the same scan finds nothing in it. With a login `factory-said-words` gets
+`no.key`; with a key it gets the key and leaves out every message with a part of it. `factory-scan SECRET --text` reads such output from its
+input; there it looks for the whole key only, and `factory-scan-key` does not run, because the parts were looked for before.
 
 ## What it finds
 
@@ -37,7 +54,7 @@ Nothing is written to a disk. Neither a token nor a place is in its output, and 
 
 ## When it refuses because it could not look
 
-An empty, missing, unreadable or cut file, a file of 1 MiB or more, a login without a token, gitleaks missing, over 60 seconds, or ending in any way but
+An empty, missing, unreadable or cut file, a file of 1 MiB or more, a login without a token, a key that is not one line of 8 to 4096 printable bytes, `factory-scan-key` missing or ending in any way but 0 or 1, gitleaks missing, over 60 seconds, or ending in any way but
 "found". It must always end with "found": every scan begins and ends with a made-up token, and both must be in the report. gitleaks
 itself says "clean" for an empty or missing file.
 
@@ -53,9 +70,9 @@ base64 passed: a short token fits into one line of 76 characters, a real one doe
 ## Choices and known limits
 
 - **`generic-api-key` is off.** On the last 100 commits of this repository it stopped 3, for test values, an example in a document and the
-  fingerprint of a public key. A stop for nothing teaches people to ignore the alarm. All other rules had no hit there. The model key of the
-  other engine is not looked for here: `apps/factory/scan` looks for it exactly.
-- **A token that is cut into short parts with other text between them is not found**, whichever call looks at it.
+  fingerprint of a public key. A stop for nothing teaches people to ignore the alarm. All other rules had no hit there. The model key
+  is not found by a rule: `factory-scan-key` looks for it exactly.
+- **A token of a login that is cut into short parts with other text between them is not found**, whichever call looks at it.
 - **A count needs the complete patches.** A first count was too low, because the copy of the repository lacked objects. In the factory the scan runs on
   the harvested patch itself.
 - **Not found:** letters of a token written as numbers in a patch (`\u0079`; in the report they are read), an opaque token as a list of byte numbers,

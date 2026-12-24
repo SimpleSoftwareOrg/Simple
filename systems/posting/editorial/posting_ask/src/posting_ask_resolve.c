@@ -47,7 +47,8 @@ static bool put_owner(const posting_ask_run *run, posting_ask_unclear *item) {
 
 static void refuse_why(const posting_ask_run *run, posting_ask_unclear *item, resolve_words_no why, uint8_t reason) {
     if (why != RESOLVE_WORDS_NO_TAKEN || !put_owner(run, item)) resolve_words_refuse(&item->buf, why);
-    refuse_with_look(run, item, reason);
+    if (why == RESOLVE_WORDS_NO_CLEAR || why == RESOLVE_WORDS_NO_WAITS) posting_ask_refuse_saying(run, item->record->post_id, reason, &item->buf);
+    else refuse_with_look(run, item, reason);
 }
 
 static void answer_settled(const posting_ask_run *run, const posting_ask_unclear *item) {
@@ -167,19 +168,35 @@ static pub_follow_left left_of(const posting_ask_run *run, const posting_ask_unc
                           .entry = item->entry, .record = item->record};
 }
 
+static void say_left(const posting_ask_run *run, posting_ask_unclear *item, const pub_follow_left *left) {
+    if (item->request.outcome != 0) posting_view_buf_cstr(&item->buf, left == NULL ? "Nothing changed." : "Nothing changed. ");
+    if (left == NULL) posting_ask_put_held(run, item->record, &item->buf);
+    else pub_follow_left_say(&item->buf, left);
+    if (item->request.outcome == 0) answer_settled(run, item);
+    else posting_ask_refuse_saying(run, item->record->post_id, POSTING_REASON_BAD_TRANSITION, &item->buf);
+}
+
+static void close_left(const posting_ask_run *run, posting_ask_unclear *item) {
+    if (!posting_ask_close_on_word(run, item->record)) return;
+    if (pub_follow_newer_is_out(run->facts.follow, run->facts.pubs, item->record)) resolve_words_old_gone(&item->buf);
+    else resolve_words_deleted(&item->buf, posting_content_waits_only_for(run->facts.content, item->record->pub_id));
+    answer_settled(run, item);
+}
+
+static bool settle_held(const posting_ask_run *run, posting_ask_unclear *item) {
+    if (!posting_ask_is_held(run, item->record)) return false;
+    if (item->request.outcome == POSTING_REQUEST_NOT_ONLINE) close_left(run, item);
+    else say_left(run, item, NULL);
+    return true;
+}
+
 static void settle_left_there(const posting_ask_run *run, posting_ask_unclear *item) {
     const pub_follow_left left = left_of(run, item);
-    if (item->request.outcome != POSTING_REQUEST_NOT_ONLINE || !pub_follow_left_spares_new(&left)) {
-        if (item->request.outcome != 0) posting_view_buf_cstr(&item->buf, "Nothing changed. ");
-        pub_follow_left_say(&item->buf, &left);
-        if (item->request.outcome == 0) answer_settled(run, item);
-        else posting_ask_refuse_saying(run, item->record->post_id, POSTING_REASON_BAD_TRANSITION, &item->buf);
+    if (item->request.outcome != POSTING_REQUEST_NOT_ONLINE || (!pub_follow_left_by_word(&left) && !pub_follow_left_spares_new(&left))) {
+        say_left(run, item, &left);
         return;
     }
-    if (!posting_ask_close_on_word(run, item->record)) return;
-    if (pub_follow_newer_is_out(left.facts.follow, left.facts.pubs, left.record)) resolve_words_old_gone(&item->buf);
-    else resolve_words_deleted(&item->buf);
-    answer_settled(run, item);
+    close_left(run, item);
 }
 
 static void settle_number(const posting_ask_run *run, posting_ask_unclear *item) {
@@ -323,11 +340,14 @@ static void settle_by_state(const posting_ask_run *run, posting_ask_unclear *ite
 
 static resolve_words_no why_not_unclear(const publications_record *record) {
     const bool is_open = record->state == EDITORIAL_PUB_DUE_STATE || record->state == EDITORIAL_PUB_IN_FLIGHT_STATE;
-    return is_open ? RESOLVE_WORDS_NO_OPEN : RESOLVE_WORDS_NO_CLEAR;
+    if (is_open) return RESOLVE_WORDS_NO_OPEN;
+    if (record->state != EDITORIAL_PUB_WAITS_PERSON_STATE || publications_unclear(record)) return RESOLVE_WORDS_NO_CLEAR;
+    return RESOLVE_WORDS_NO_WAITS;
 }
 
 static void settle(const posting_ask_run *run, posting_ask_unclear *item) {
     fill_case(run, item);
+    if (settle_held(run, item)) return;
     const pub_follow_left left = left_of(run, item);
     const bool is_refused = pub_follow_left_unchanged(&left);
     const bool lacks_number = (item->words.can_edit | item->words.can_delete) != 0u && pub_follow_left_unnumbered(&left);

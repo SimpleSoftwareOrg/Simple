@@ -128,7 +128,6 @@ _Static_assert(sizeof(cbind_text_parsed) <= CBIND_PARSE_HEAD_BYTES, "cbind_text_
 
 uint8_t cbind_field_code_of(core_str_t name);
 uint8_t cbind_media_slot_of(core_str_t name);
-bool cbind_ascii_key(uint32_t code_point, uint16_t *out_key_code, bool *out_shift);
 bool cbind_check_text(core_str_t text, uint32_t *out_key_events, uint32_t *out_untypeable);
 bool cbind_parse_text_blob(core_str_t text, unsigned char *scratch, size_t scratch_cap, cbind_text_parsed *out_parsed);
 bool cbind_blob_key_at(const cbind_key_query *query, uint16_t *out_key_code, uint8_t *out_pressed);
