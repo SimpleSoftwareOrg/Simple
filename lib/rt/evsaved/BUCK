@@ -1,0 +1,43 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evsaved",
+    srcs = [
+        "src/evsaved_bytes.c",
+        "src/evsaved_find.c",
+        "src/evsaved_form.c",
+        "src/evsaved_read.c",
+        "src/evsaved_write.c",
+    ],
+    headers = [
+        "evsaved.h",
+        "src/evsaved_internal.h",
+    ],
+    deps = ["//lib/rt/rawfile:rawfile"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "evsaved_kit",
+    srcs = [
+        "tests/evsaved_judge.c",
+        "tests/evsaved_kit.c",
+    ],
+    headers = ["tests/evsaved_kit.h"],
+    exported_deps = [
+        ":evsaved",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_test(name = "evsaved_form_test", srcs = ["tests/evsaved_form_test.c"], deps = [":evsaved_kit"])
+
+c_test(name = "evsaved_doubt_test", srcs = ["tests/evsaved_doubt_test.c"], deps = [":evsaved_kit"])
+
+c_test(name = "evsaved_turn_test", srcs = ["tests/evsaved_turn_test.c"], deps = [":evsaved_kit"])
+
+c_fuzz(name = "evsaved_fuzz", srcs = ["tests/evsaved_fuzz.c"], deps = [":evsaved_kit"])
