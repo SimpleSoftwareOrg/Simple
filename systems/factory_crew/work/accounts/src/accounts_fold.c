@@ -78,16 +78,14 @@ void accounts_book_on_ruled(accounts_book *book, const ev_head *head, const crew
     if (place != NULL) *place = *event;
 }
 
-static void see_goal(accounts_book *book, uint64_t number, uint64_t seen) {
-    accounts_goal *place = &book->goals[0];
-    for (uint32_t index = 0; index < ACCOUNTS_GOALS; index++) {
-        accounts_goal *goal = &book->goals[index];
-        if (goal->seen < place->seen) place = goal;
-        if (goal->number != number) continue;
-        place = goal;
-        break;
+static void see_goal(accounts_book *book, uint64_t number) {
+    uint64_t *lowest = &book->goals[0];
+    if (accounts_knows_goal(book, number)) return;
+    for (uint32_t index = 1; index < ACCOUNTS_GOALS; index++) {
+        if (book->goals[index] < *lowest) lowest = &book->goals[index];
     }
-    *place = (accounts_goal){.number = number, .seen = seen};
+    book->goals_known_up_to = number < *lowest ? number : *lowest;
+    if (number > *lowest) *lowest = number;
 }
 
 void accounts_book_on_seat_asked(accounts_book *book, const ev_head *head, const crew_seat_asked *event) {
@@ -98,7 +96,7 @@ void accounts_book_on_seat_asked(accounts_book *book, const ev_head *head, const
         if (accounts_next_goes(book, row, event)) memset(row, 0, sizeof *row);
         if (row->goal == event->goal) row->used_us = used_at(head);
     }
-    see_goal(book, event->goal, head->seq);
+    see_goal(book, event->goal);
 }
 
 void accounts_book_on_tick(accounts_book *book, const ev_head *head, const clock_tick *event) {

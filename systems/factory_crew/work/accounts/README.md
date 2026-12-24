@@ -8,7 +8,7 @@ It is not linked into a program yet.
 |---|---|
 | handles | `crew.asked` 1 to 11, `crew.seat_asked`, `clock.tick`, `rt.started` |
 | emits | `crew.account_added`, `account_changed`, `account_lent`, `account_bound`, `vendor_rule`, `answered`, `clock.wake` |
-| book | 64 accounts, 256 loans, 256 bindings, 16 vendor rules, the last 256 goals; 33,736 bytes |
+| book | 64 accounts, 256 loans, 256 bindings, 16 vendor rules, the 256 youngest goals; 31,696 bytes |
 | scratch | the same size: the book as this step leaves it |
 
 - **Owners of the factory** come from the program that links the module, in `factory_owners` of the initial state.
@@ -22,6 +22,8 @@ It is not linked into a program yet.
 - **Bindings** hold for one goal, person and vendor. Under the rule `never` a goal stays with its bound account while
   that is open; a goal without a binding counts as bound to the oldest open account of that person and vendor.
 - **My next goal** is a binding with goal 0. The first seat asked for a goal of that person that the book has not seen
-  uses it up. Talks and the factory's own work do not count, and a goal with a binding of its own leaves it waiting.
+  uses it up. Goals are log numbers: the book holds the 256 highest it has seen and the highest it had to drop, and every
+  goal up to that one counts as seen. So a goal that ran may wait behind any number of others and still changes nothing.
+  An old goal whose first seat comes that late counts as seen too, and leaves "my next goal" waiting. Talks and the factory's own work do not count, and a goal with a binding of its own leaves it waiting.
 - **Full.** The 65th account, 257th loan or 17th vendor is `full`. A closed account keeps its row until its place is
   needed, the oldest first. A binding gives its place up after 35 days without a seat for its goal.

@@ -19,7 +19,7 @@ enum {
 
 enum { ACCOUNTS_GOAL_AT_START = CREW_WHOLE_MILLI, ACCOUNTS_RESERVE_AT_START = 50, ACCOUNTS_RUNS_AT_START = 1 };
 
-enum { ACCOUNTS_QUIET_DAYS = 35, ACCOUNTS_ENDS_MOST = 64, ACCOUNTS_BOOK_BYTES = 33736 };
+enum { ACCOUNTS_QUIET_DAYS = 35, ACCOUNTS_ENDS_MOST = 64, ACCOUNTS_BOOK_BYTES = 31696 };
 
 typedef struct accounts_row {
     uint64_t number;
@@ -57,17 +57,13 @@ typedef struct accounts_binding {
     uint8_t reserved[7];
 } accounts_binding;
 
-typedef struct accounts_goal {
-    uint64_t number;
-    uint64_t seen;
-} accounts_goal;
-
 typedef struct accounts_book {
     accounts_row rows[ACCOUNTS_MOST];
     accounts_loan loans[ACCOUNTS_LOANS];
     accounts_binding bindings[ACCOUNTS_BINDINGS];
     crew_vendor_rule rules[ACCOUNTS_VENDORS];
-    accounts_goal goals[ACCOUNTS_GOALS];
+    uint64_t goals[ACCOUNTS_GOALS];
+    uint64_t goals_known_up_to;
     uint64_t factory_owners[ACCOUNTS_FACTORY_OWNERS];
     uint32_t wake_s;
     uint32_t reserved;
@@ -94,8 +90,7 @@ typedef struct accounts_wish {
 _Static_assert(sizeof(accounts_row) == 160, "an account is 160 bytes");
 _Static_assert(sizeof(accounts_loan) == 32, "a loan is 32 bytes");
 _Static_assert(sizeof(accounts_binding) == 40, "a binding is 40 bytes");
-_Static_assert(sizeof(accounts_goal) == 16, "a goal is 16 bytes");
-_Static_assert(sizeof(accounts_book) == ACCOUNTS_BOOK_BYTES, "the book is 33,736 bytes");
+_Static_assert(sizeof(accounts_book) == ACCOUNTS_BOOK_BYTES, "the book is 31,696 bytes");
 
 extern const ev_module accounts_module;
 extern const clockwake_probe accounts_clock_probe;

@@ -79,9 +79,10 @@ bool accounts_rule_allows(const accounts_book *book, uint64_t goal, const accoun
     return held == NULL || held->is_closed != 0 || held->number == row->number;
 }
 
-static bool is_known_goal(const accounts_book *book, uint64_t number) {
+bool accounts_knows_goal(const accounts_book *book, uint64_t number) {
+    if (number <= book->goals_known_up_to) return true;
     for (uint32_t index = 0; index < ACCOUNTS_GOALS; index++) {
-        if (book->goals[index].number == number) return true;
+        if (book->goals[index] == number) return true;
     }
     return false;
 }
@@ -90,6 +91,6 @@ bool accounts_next_goes(const accounts_book *book, const accounts_binding *next,
     accounts_wish wish = {.goal = seat->goal, .person = next->person, .vendor = next->vendor};
     const accounts_row *row = accounts_find(book, next->account);
     if (row == NULL || next->goal != 0 || next->person != seat->person) return false;
-    if (seat->job == CREW_JOB_ANSWERER || seat->own_work != 0 || is_known_goal(book, seat->goal)) return false;
+    if (seat->job == CREW_JOB_ANSWERER || seat->own_work != 0 || accounts_knows_goal(book, seat->goal)) return false;
     return accounts_bound(book, &wish) == NULL && accounts_rule_allows(book, seat->goal, row);
 }

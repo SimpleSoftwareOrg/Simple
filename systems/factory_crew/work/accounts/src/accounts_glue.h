@@ -33,6 +33,7 @@ accounts_loan *accounts_loan_place(accounts_book *book, const crew_account_lent 
 accounts_binding *accounts_binding_place(accounts_book *book, const accounts_wish *wish, int64_t now_us);
 crew_vendor_rule *accounts_rule_place(accounts_book *book, uint8_t vendor);
 bool accounts_rule_allows(const accounts_book *book, uint64_t goal, const accounts_row *row);
+bool accounts_knows_goal(const accounts_book *book, uint64_t number);
 bool accounts_next_goes(const accounts_book *book, const accounts_binding *next, const crew_seat_asked *seat);
 
 const accounts_book *accounts_read_book(const ev_view *view);
