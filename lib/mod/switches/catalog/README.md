@@ -64,7 +64,8 @@ The state, its folds and all readings, as plain functions. They lie here because
 - **An absent switch can be turned off, nothing else.** Off stands when a table names it again, so a feature that made trouble does not come back
   with the next step forward. Any other `set` is refused (`SWITCHES_IS_ABSENT`) and counted, because nobody could see its effect.
 - **Off, one person, a country and a share never go by age,** whatever the clocks say. An absent entry goes after 400 days, at the next `declared`
-  with a known time, when it was never set or is on for all: that feature is finished and has left the code.
+  with a known time, when it was never set or is on for all: that feature is finished and has left the code. One start with a clock that is
+  years behind can bring that forward: an entry on for all is then gone, and the switch stands as declared when a table names it again.
 - **Declared switches always find room.** When a place is needed, absent entries go in this order: never set, on for all, a share, a country, one
   person, and off last of all. Within a group the one that was left alone longest goes first: since it became absent, or since it was turned off
   while absent (`absent_seq`). So finished features never push out an off.
@@ -89,6 +90,8 @@ gives each number once, so no number comes back, also after an entry was dropped
 
 **The book of the system that owns the switches decides.** A sender reads `order` there. A copy in another system gets both events by routes, and its
 two folds are called with `switches_routed_head(head)`, so it keeps the numbers of the owner. A copy that is linked from the start is the same book.
+Never send a number that was read in a copy: the owner may refuse that `set` while the copy accepts it, and then the copy turns on what the owner keeps
+off. No copy decides what a customer sees.
 **A copy that is linked late** knows only what it heard. A switch that was set before stands there as declared, so one that was turned off may answer
 yes. It also holds a newer number than the owner, so it refuses each `set` until the next *off*, which gives both the same number. So link a copy
 together with the owner; when that is too late, turn each switch off once and set it again.
