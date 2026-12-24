@@ -558,7 +558,7 @@ row 07.1 tool 0000 posting_waiting 2 16d5bc078edc3ed1
 row 07.1 tool 0001 posting_show 2 cd4bce2690517535
 row 07.1 tool 0002 posting_edit 2 aa8c65dd32d86d63
 row 07.1 tool 0003 posting_approve 2 420a3a77e18b4328
-row 07.1 tool 0004 posting_approve_period 2 512752eea6bd8fb7
+row 07.1 tool 0004 posting_approve_period 2 bf8bd512d9df521d
 row 07.1 tool 0005 posting_reject 2 3b852c52d3c42355
 row 07.1 tool 0006 posting_withdraw 2 3c5343e005ec7909
 row 07.1 tool 0007 posting_schedule 2 667f973bd16f2dce
