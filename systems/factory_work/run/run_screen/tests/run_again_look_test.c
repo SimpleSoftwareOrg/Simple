@@ -189,6 +189,7 @@ static void t_only_an_answer_to_again_stands_at_the_field(ctest_t *test) {
     look_kit_view.verb = RUN_VERB_RETRY;
     look_kit_view.answer = RUN_ANSWER_UNREAD;
     look_kit_view.again = RUN_SCREEN_AGAIN_ANSWERED;
+    look_kit_view.again_run = LOOK_KIT_RUN;
     CHECK(test, look_kit_emits() && look_kit_has("\"children\":[\"patch_field\",\"patch_refused\",\"patch_warn\",\"patch_does\"]"));
     CHECK(test, look_kit_has("\"patch_words\",\"run_answer\",\"patch_buttons\""));
     look_kit_view.again = RUN_SCREEN_AGAIN_NONE;
@@ -206,9 +207,24 @@ static void t_a_refused_note_stays_in_the_field_beside_the_reason(ctest_t *test)
     look_kit_view.answer = RUN_ANSWER_REFUSED;
     look_kit_view.refused_run = LOOK_KIT_RUN;
     look_kit_view.again = RUN_SCREEN_AGAIN_ANSWERED;
+    look_kit_view.again_run = LOOK_KIT_RUN;
     CHECK(test, look_kit_turns() && look_kit_has("Trying again was refused: a value was not allowed."));
     CHECK(test, !look_kit_has("\"path\":\"/again") && !look_kit_has("\"path\":\"/nav"));
     CHECK(test, is_offered("\"children\":[\"patch_field\",\"patch_refused\",\"patch_warn\",\"patch_does\"]") && is_same_field());
+}
+
+static void t_a_refusal_stands_only_at_the_field_of_its_run(ctest_t *test) {
+    static const char beside[] = "\"children\":[\"patch_field\",\"patch_refused\",\"patch_warn\",\"patch_does\"]";
+    run_ledger_row *row = open_patch();
+    look_kit_view.verb = RUN_VERB_RETRY;
+    look_kit_view.answer = RUN_ANSWER_BUSY;
+    look_kit_view.refused_run = OLDER;
+    look_kit_view.again = RUN_SCREEN_AGAIN_ANSWERED;
+    look_kit_view.again_run = LOOK_KIT_RUN;
+    CHECK(test, look_kit_emits() && look_kit_has(beside));
+    row->run_id = OLDER;
+    look_kit_view.patch.run_id = OLDER;
+    CHECK(test, look_kit_emits() && look_kit_has("/again/990-0") && !look_kit_has(beside));
 }
 
 static void t_the_label_says_how_much_the_field_takes(ctest_t *test) {
@@ -229,4 +245,5 @@ CTEST_SUITE("run_again_look",
             {"the_typed_text_is_never_sent_over", t_the_typed_text_is_never_sent_over},
             {"only_an_answer_to_again_stands_at_the_field", t_only_an_answer_to_again_stands_at_the_field},
             {"a_refused_note_stays_in_the_field_beside_the_reason", t_a_refused_note_stays_in_the_field_beside_the_reason},
+            {"a_refusal_stands_only_at_the_field_of_its_run", t_a_refusal_stands_only_at_the_field_of_its_run},
             {"the_label_says_how_much_the_field_takes", t_the_label_says_how_much_the_field_takes})

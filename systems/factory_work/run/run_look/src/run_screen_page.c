@@ -76,9 +76,14 @@ static void line_children(run_screen_children *list, const run_screen_sight *sig
     add(list, "patch_buttons", true);
 }
 
+static bool refused_here(const run_screen_sight *sight) {
+    const run_screen_patch *patch = run_screen_shown_patch(sight);
+    return patch != NULL && run_screen_says_again(sight) && sight->screen->again_run == patch->run_id;
+}
+
 static void note_children(run_screen_children *list, const run_screen_sight *sight, const run_screen_spoken *spoken) {
     add(list, "patch_field", true);
-    add(list, "patch_refused", spoken->answer && run_screen_says_again(sight));
+    add(list, "patch_refused", spoken->answer && refused_here(sight));
     add(list, "patch_held", spoken->held);
     add(list, "patch_warn", true);
     add(list, "patch_does", true);

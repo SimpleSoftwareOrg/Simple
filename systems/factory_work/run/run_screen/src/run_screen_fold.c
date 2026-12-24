@@ -11,7 +11,9 @@ static bool starts_run(const run_answered *event) {
 
 void run_screen_view_on_again_asked(run_view *screen, const ev_head *head, const run_again_asked *event) {
     (void)head;
-    if (event->source == RUN_SOURCE_SCREEN) screen->again = RUN_SCREEN_AGAIN_ASKED;
+    if (event->source != RUN_SOURCE_SCREEN) return;
+    screen->again = RUN_SCREEN_AGAIN_ASKED;
+    screen->again_run = event->run_id;
 }
 
 static uint8_t again_after(const run_view *screen, const run_answered *event) {
