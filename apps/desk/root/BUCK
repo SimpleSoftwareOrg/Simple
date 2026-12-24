@@ -100,6 +100,12 @@ c_test(
 )
 
 c_test(
+    name = "desk_root_screen_check_test",
+    srcs = ["tests/desk_root_screen_check_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
     name = "desk_root_fault_test",
     srcs = ["tests/desk_root_fault_test.c"],
     deps = _TEST_DEPS,

@@ -402,6 +402,22 @@ static void desk_app_step_opening(desk_app *app) {
     }
 }
 
+static bool desk_app_check_shot_waits(const desk_app *app) {
+    const desk_app_mon_req *head = &app->mon_q[app->mon_head];
+    return app->mon_count == 1u && head->kind == DESK_MON_SHOT && head->pos_x == (uint32_t)GUEST_SCREEN_LANDMARK_STEP &&
+           !consolelock_is_locked(&app->consolelock_drv);
+}
+
+static void desk_app_step_locked(desk_app *app) {
+    app->mon_number.person = 1u;
+    if (!desk_app_check_shot_waits(app)) {
+        desk_app_queue_cancel_monitor(app);
+    } else if (!guestmon_in_flight(&app->guestmon_drv)) {
+        desk_app_mon_req req = desk_app_take_mon(app);
+        desk_app_dispatch_mon(app, &req);
+    }
+}
+
 void desk_app_step_drivers(desk_app *app, uint32_t away_ms, bool low_space) {
     drv_turn turn = {.wait_ms = 0u, .away_ms = away_ms, .starts = evhost_starts(&app->host),
                      .accept = true, .low_space = low_space};
@@ -409,8 +425,7 @@ void desk_app_step_drivers(desk_app *app, uint32_t away_ms, bool low_space) {
     desk_app_step_opening(app);
     app->consolelock_port.turn(app->consolelock_port.self, &turn);
     if (desk_app_host_locked(app)) {
-        desk_app_queue_cancel_monitor(app);
-        app->mon_number.person = 1u;
+        desk_app_step_locked(app);
     } else if (!guestmon_in_flight(&app->guestmon_drv) && !desk_app_dispatch_release(app) &&
                !desk_app_close_number(app) && !desk_app_part_waits(app) &&
                !desk_app_refuse_elsewhere(app) &&
