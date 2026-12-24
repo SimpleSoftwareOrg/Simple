@@ -20,7 +20,13 @@ typedef enum run_screen_live {
     RUN_SCREEN_LIVE_LOG,
     RUN_SCREEN_LIVE_START,
     RUN_SCREEN_LIVE_TONE,
-    RUN_SCREEN_LIVE_PUBLISH
+    RUN_SCREEN_LIVE_PUBLISH,
+    RUN_SCREEN_LIVE_LINES,
+    RUN_SCREEN_LIVE_NOTE,
+    RUN_SCREEN_LIVE_SWITCH,
+    RUN_SCREEN_LIVE_FIELD,
+    RUN_SCREEN_LIVE_AGAIN,
+    RUN_SCREEN_LIVE_OPEN
 } run_screen_live;
 
 typedef struct run_screen_prop {

@@ -85,6 +85,43 @@ static void t_a_publish_refused_for_good_is_not_offered_again(ctest_t *test) {
     }
 }
 
+static run_ledger_row ended_row(uint8_t cause, int32_t exit_code, uint8_t verdict) {
+    return (run_ledger_row){.run_id = 9, .phase = RUN_PHASE_READY, .verdict = verdict, .outcome = RUN_AGENT_CRASHED,
+                            .cause = cause, .exit_code = exit_code, .patch = {1}, .patch_bytes = 1};
+}
+
+static bool only_thrown_away_or_tried_again(const run_ledger_row *row) {
+    if (run_ledger_can(row, RUN_VERB_PUBLISH)) return false;
+    return run_ledger_can(row, RUN_VERB_DISCARD) && run_ledger_can(row, RUN_VERB_RETRY);
+}
+
+static void t_a_run_whose_agent_never_started_cannot_be_published(ctest_t *test) {
+    static const int32_t codes[] = {69, 75, 125};
+    static run_ledger_row row;
+    row = ended_row(RUN_AGENT_CAUSE_REFUSED, 0, RUN_PATCH_GOOD);
+    CHECK(test, only_thrown_away_or_tried_again(&row));
+    CHECK(test, run_ledger_may_follow(&row));
+    for (size_t index = 0; index < sizeof codes / sizeof codes[0]; index++) {
+        row = ended_row(RUN_AGENT_CAUSE_EXIT, codes[index], RUN_PATCH_GOOD);
+        CHECK(test, only_thrown_away_or_tried_again(&row));
+    }
+    row = ended_row(RUN_AGENT_CAUSE_EXIT, 1, RUN_PATCH_GOOD);
+    CHECK(test, run_ledger_can(&row, RUN_VERB_PUBLISH));
+}
+
+static void t_docker_s_exit_after_work_is_not_a_run_that_never_started(ctest_t *test) {
+    static run_ledger_row row;
+    row = ended_row(RUN_AGENT_CAUSE_EXIT, 125, RUN_PATCH_GOOD);
+    CHECK(test, !run_ledger_never_started(&row) && only_thrown_away_or_tried_again(&row));
+    row.said = (run_ledger_said){.bytes = 90, .status = RUN_SAID_WHOLE};
+    CHECK(test, run_ledger_never_started(&row));
+    row.said.commands = 37;
+    CHECK(test, !run_ledger_never_started(&row) && only_thrown_away_or_tried_again(&row));
+    row.said.commands = 0;
+    row.said.message = 1;
+    CHECK(test, !run_ledger_never_started(&row));
+}
+
 static void t_readers_accept_null_and_empty(ctest_t *test) {
     (void)memset(&rules_book, 0, sizeof rules_book);
     CHECK(test, run_ledger_find(NULL, 1u) == NULL);
@@ -289,6 +326,22 @@ static void t_may_follow_requires_publishable_patch(ctest_t *test) {
     CHECK(test, !run_ledger_may_follow(&row));
 }
 
+static void t_goes_on_until_the_third_try_and_while_nothing_works_on_it(ctest_t *test) {
+    memset(&rules_book, 0, sizeof rules_book);
+    rules_book.used = 2u;
+    rules_book.rows[0] = (run_ledger_row){.run_id = 10u, .phase = RUN_PHASE_READY, .verdict = RUN_PATCH_GOOD, .patch_bytes = 1u, .patch = {1u}};
+    rules_book.rows[1] = (run_ledger_row){.run_id = 20u, .parent = 10u, .phase = RUN_PHASE_FAILED};
+    CHECK(test, run_ledger_goes_on(&rules_book, &rules_book.rows[0]) && !run_ledger_goes_on(&rules_book, &rules_book.rows[1]));
+    CHECK(test, !run_ledger_goes_on(&rules_book, NULL));
+    rules_book.rows[1].phase = RUN_PHASE_RUNNING;
+    CHECK(test, !run_ledger_goes_on(&rules_book, &rules_book.rows[0]));
+    rules_book.rows[1].phase = RUN_PHASE_DISCARDED;
+    rules_book.rows[0].tries = RUN_TRIES_MAX - 1u;
+    CHECK(test, run_ledger_goes_on(&rules_book, &rules_book.rows[0]));
+    rules_book.rows[0].tries = RUN_TRIES_MAX;
+    CHECK(test, !run_ledger_goes_on(&rules_book, &rules_book.rows[0]));
+}
+
 static void t_follower_and_continued_by_null_and_zero(ctest_t *test) {
     (void)memset(&rules_book, 0, sizeof rules_book);
     CHECK(test, run_ledger_follower(NULL, 10u) == NULL);
@@ -321,6 +374,22 @@ static void t_follower_and_continued_by(ctest_t *test) {
     CHECK(test, run_ledger_follower(&rules_book, 12u) == NULL);
 }
 
+static void t_only_a_press_in_a_window_counts_as_pressed_after(ctest_t *test) {
+    (void)memset(&rules_book, 0, sizeof rules_book);
+    rules_book.used = 4u;
+    rules_book.rows[0] = (run_ledger_row){.run_id = 10u, .source = RUN_SOURCE_SCREEN};
+    rules_book.rows[1] = (run_ledger_row){.run_id = 11u, .parent = 10u, .source = RUN_SOURCE_SCREEN};
+    rules_book.rows[2] = (run_ledger_row){.run_id = 12u, .parent = 10u, .source = RUN_SOURCE_SCREEN};
+    rules_book.rows[3] = (run_ledger_row){.run_id = 13u, .parent = 10u, .source = RUN_SOURCE_TOOL};
+    CHECK_EQ_U64(test, run_ledger_pressed_after(&rules_book, 10u), 12u);
+    CHECK_EQ_U64(test, run_ledger_pressed_after(&rules_book, 11u), 0u);
+    CHECK_EQ_U64(test, run_ledger_pressed_after(&rules_book, 0u), 0u);
+    CHECK_EQ_U64(test, run_ledger_pressed_after(NULL, 10u), 0u);
+    rules_book.rows[1].source = RUN_SOURCE_TOOL;
+    rules_book.rows[2].source = RUN_SOURCE_TOOL;
+    CHECK_EQ_U64(test, run_ledger_pressed_after(&rules_book, 10u), 0u);
+}
+
 static void look_is_the_old_publish_rule(ctest_t *test, const run_ledger_row *row) {
     bool want = row->phase == RUN_PHASE_READY && row->verdict == RUN_PATCH_GOOD && row->refused == 0u;
     CHECK(test, run_ledger_worth_a_look(row) == want);
@@ -349,11 +418,15 @@ CTEST_SUITE("run_ledger_rules",
             {"the_rows_and_their_runs_are_places", t_the_rows_and_their_runs_are_places},
             {"only_a_run_stopped_by_its_limit_ran_out", t_only_a_run_stopped_by_its_limit_ran_out},
             {"may_follow_requires_publishable_patch", t_may_follow_requires_publishable_patch},
+            {"goes_on_until_the_third_try_and_alone", t_goes_on_until_the_third_try_and_while_nothing_works_on_it},
             {"follower_and_continued_by_null_and_zero", t_follower_and_continued_by_null_and_zero},
+            {"only_a_press_in_a_window_counts_as_pressed_after", t_only_a_press_in_a_window_counts_as_pressed_after},
             {"follower_and_continued_by", t_follower_and_continued_by},
             {"can_matches_the_table", t_can_matches_the_table},
             {"can_edges", t_can_edges},
             {"the_claims_are_where_the_run_brought_them", t_the_claims_are_where_the_run_brought_them},
+            {"a_run_whose_agent_never_started_cannot_be_published", t_a_run_whose_agent_never_started_cannot_be_published},
+            {"docker_s_exit_after_work_is_not_a_run_that_never_started", t_docker_s_exit_after_work_is_not_a_run_that_never_started},
             {"a_publish_refused_for_good_is_not_offered_again", t_a_publish_refused_for_good_is_not_offered_again},
             {"a_good_patch_of_an_agent_that_did_not_finish", t_a_good_patch_of_an_agent_that_did_not_finish},
             {"readers_accept_null_and_empty", t_readers_accept_null_and_empty},

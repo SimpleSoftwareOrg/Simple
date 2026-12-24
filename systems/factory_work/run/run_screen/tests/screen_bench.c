@@ -60,6 +60,7 @@ static const ev_kind_ref bench_inputs[] = {
     {RUN_PROC_START_REFUSED, &proc_start_refused_entry},
     {RUN_CLOCK_TICK, &clock_tick_entry},
     {RUN_SHOW_ASKED, &run_show_asked_entry},
+    {RUN_AGAIN_ASKED, &run_again_asked_entry},
     {RUN_SHOW_READ, &run_show_read_entry},
     {RUN_SHOW_PART, &run_show_part_entry},
     {RUN_SAID_READY, &run_said_ready_entry},

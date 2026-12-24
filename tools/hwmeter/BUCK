@@ -1,0 +1,173 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "hwparts",
+    srcs = ["src/hwparts.c"],
+    headers = ["hwparts.h"],
+    exported_deps = ["//lib/fmt/hwline:hwline"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hwfold",
+    srcs = ["src/hwfold.c"],
+    headers = ["hwfold.h"],
+    exported_deps = ["//lib/fmt/hwline:hwline"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "hwparts_test",
+    srcs = ["tests/hwparts_test.c"],
+    deps = [":hwparts"],
+)
+
+c_test(
+    name = "hwfold_test",
+    srcs = ["tests/hwfold_test.c"],
+    deps = [":hwfold"],
+)
+
+c_fuzz(
+    name = "hwparts_fuzz",
+    srcs = ["tests/hwparts_fuzz.c"],
+    deps = [
+        ":hwfold",
+        ":hwparts",
+    ],
+)
+
+c_library(
+    name = "hwread",
+    srcs = [
+        "src/hwlevel.c",
+        "src/hwread.c",
+    ],
+    headers = [
+        "hwlevel.h",
+        "hwread.h",
+    ],
+    deps = [
+        ":hwparts",
+        "//lib/fmt/kerntables:kerntables",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/hwline:hwline",
+        "//lib/fmt/kernkeys:kernkeys",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hwsys",
+    srcs = [
+        "src/hwsys_read.c",
+        "src/hwsys_run.c",
+    ],
+    headers = ["hwsys.h"],
+    deps = ["//lib/io/posix_clock:posix_clock"],
+    exported_deps = [
+        ":hwprint",
+        ":hwread",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hwtree",
+    srcs = ["tests/hwtree.c"],
+    headers = ["tests/hwtree.h"],
+    exported_deps = [":hwread"],
+)
+
+c_test(
+    name = "hwlevel_test",
+    srcs = ["tests/hwlevel_test.c"],
+    deps = [":hwtree"],
+)
+
+c_test(
+    name = "hwread_test",
+    srcs = ["tests/hwread_test.c"],
+    deps = [":hwtree"],
+)
+
+c_test(
+    name = "hwsys_test",
+    srcs = ["tests/hwsys_test.c"],
+    deps = [
+        ":hwsys",
+        "//lib/io/posix_clock:posix_clock",
+    ],
+)
+
+c_fuzz(
+    name = "hwread_fuzz",
+    srcs = ["tests/hwread_fuzz.c"],
+    deps = [":hwread"],
+)
+
+c_library(
+    name = "hwturn",
+    srcs = ["src/hwturn.c"],
+    headers = ["hwturn.h"],
+    deps = [":hwparts"],
+    exported_deps = [
+        ":hwread",
+        "//lib/fmt/hwline:hwline",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hwprint",
+    srcs = [
+        "src/hwloop.c",
+        "src/hwprint.c",
+    ],
+    headers = [
+        "hwloop.h",
+        "hwprint.h",
+    ],
+    deps = [":hwturn"],
+    exported_deps = [
+        ":hwread",
+        "//lib/fmt/hwline:hwline",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "hwmeter",
+    srcs = ["src/hwmeter_main.c"],
+    deps = [
+        ":hwprint",
+        ":hwsys",
+        "//lib/io/posix_clock:posix_clock",
+    ],
+)
+
+c_test(
+    name = "hwturn_test",
+    srcs = ["tests/hwturn_test.c"],
+    deps = [
+        ":hwtree",
+        ":hwturn",
+    ],
+)
+
+c_test(
+    name = "hwprint_test",
+    srcs = ["tests/hwprint_test.c"],
+    deps = [
+        ":hwprint",
+        ":hwtree",
+    ],
+)
+
+c_fuzz(
+    name = "hwturn_fuzz",
+    srcs = ["tests/hwturn_fuzz.c"],
+    deps = [":hwturn"],
+)

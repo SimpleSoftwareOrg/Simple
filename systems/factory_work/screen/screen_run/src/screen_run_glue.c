@@ -15,6 +15,7 @@ static const ev_emit screen_run_action_emits[] = {
     {.kind = RUN_ASKED, .most = 1, .entry = &run_asked_entry},
     {.kind = RUN_SHOW_ASKED, .most = 1, .entry = &run_show_asked_entry},
     {.kind = RUN_START_ASKED, .most = 1, .entry = &run_start_asked_entry},
+    {.kind = RUN_AGAIN_ASKED, .most = 1, .entry = &run_again_asked_entry},
 };
 
 static const ev_handler screen_run_handlers[] = {
@@ -51,4 +52,11 @@ bool screen_run_emit_show(ev_out *out, const run_show_asked *event) {
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *screen_run_emit_again(ev_out *out, const run_again_asked *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, RUN_AGAIN_ASKED, RUN_AGAIN_ASKED_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }

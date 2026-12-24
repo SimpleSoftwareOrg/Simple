@@ -77,7 +77,7 @@ While on, the module asks for the clock 120 s after an event that can raise an a
 - For a post whose result is unclear the step says first: do nothing else with this post, look whether it is online, then
   settle it.
 - The title is there only while the event is published or over. It is cut at 40 characters; control characters, line breaks
-  and invisible characters become one space. Other events have only their date.
+  and invisible characters become one space, an emoji stays whole. Other events have only their date.
 - No text of a post, no id, no address and no words of a platform are in a message. A reason of `alerts` ends at its first field
   (`name=value`), so a number of a message that stands there never comes into the chat. Where a step of `alerts` names a number
   that was typed by hand, the chat says "the message that Simple knows". How often Simple looked at a waiting post is left out.

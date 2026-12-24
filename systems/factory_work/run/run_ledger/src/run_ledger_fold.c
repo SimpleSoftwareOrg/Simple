@@ -50,6 +50,7 @@ static void append_row(run_ledger_book *book, const run_answered *event, const e
     (void)memset(row, 0, sizeof *row);
     row->run_id = event->run_id;
     row->issue = event->issue;
+    row->source = event->source;
     row->phase = RUN_PHASE_PREPARING;
     row->asked_us = head->time_us;
     book->used++;

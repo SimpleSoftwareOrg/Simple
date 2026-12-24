@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "windows",
+    srcs = ["src/usage_windows.c"],
+    headers = ["usage_windows.h"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//tools/lake/usage/record:record",
+        "//tools/lake/usage/window:window",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "usage-windows",
+    srcs = ["src/usage_windows_main.c"],
+    deps = [":windows"],
+)
+
+c_test(name = "usage_windows_test", srcs = ["tests/usage_windows_test.c"], deps = [":windows"])

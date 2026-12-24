@@ -100,3 +100,12 @@ the kit. Every reply is compared byte for byte with `tests/view_shifts_model*.c`
 behaviour with its own text builder. The model does not call the module under test; it reads the derived data of the other
 module (`shifts_view`, `shifts_events_between`, `shifts_of_person`, `shifts_event_of`, the selectors of `venue.calendar` and
 `venue.people`), which `shifts` proves with its own tests and fuzz.
+
+## Named columns for a screen
+
+`view_shifts_mine_collect` writes the rows of `shifts.mine` for a screen (`lib/view/rows`, "Rows as data"), from the person,
+the state and the time it is given; the columns are `view_shifts_mine_table`: `event` (the event's id), `title`,
+`day_words` ("Tomorrow, Fri 4 Dec"), `time_words` ("21:00 to 06:00") and `position`. Pay and notes are neither a column nor
+a byte of the rows. It writes at most `rows` of them, in the order of `my_shifts`, and counts the rest (`rows_rest`).
+It is a fill of its own: the text of `my_shifts` is not touched, and the screen's read does not pay for the text's overlap
+search. A cancelled event says so in its title.

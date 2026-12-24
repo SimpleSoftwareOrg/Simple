@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "window",
+    srcs = [
+        "src/usage_window_add.c",
+        "src/usage_window_forecast.c",
+    ],
+    headers = [
+        "src/usage_window_internal.h",
+        "usage_window.h",
+    ],
+    deps = ["//lib/base/core:core"],
+    exported_deps = ["//tools/lake/usage/record:record"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "window_kit",
+    srcs = ["tests/window_kit.c"],
+    headers = ["tests/window_kit.h"],
+    deps = [],
+    exported_deps = [":window"],
+)
+
+c_test(name = "usage_window_rate_test", srcs = ["tests/usage_window_rate_test.c"], deps = [":window_kit"])
+
+c_test(name = "usage_window_state_test", srcs = ["tests/usage_window_state_test.c"], deps = [":window_kit"])

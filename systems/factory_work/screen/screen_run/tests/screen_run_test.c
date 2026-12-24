@@ -175,7 +175,9 @@ static void t_the_module_emits_the_ask(ctest_t *test) {
     CHECK_EQ_STR(test, screen_run_module.name, "screen.run");
     CHECK_EQ_U64(test, screen_run_module.handler_count, 1u);
     CHECK_EQ_U64(test, handler->kind, SCREEN_UI_ACTION);
-    CHECK_EQ_U64(test, handler->emit_count, 3u);
+    CHECK_EQ_U64(test, handler->emit_count, 4u);
+    CHECK_EQ_U64(test, handler->emits[3].kind, RUN_AGAIN_ASKED);
+    CHECK(test, handler->emits[3].entry == &run_again_asked_entry);
     CHECK_EQ_U64(test, handler->emits[2].kind, RUN_START_ASKED);
     CHECK(test, handler->emits[2].entry == &run_start_asked_entry);
     CHECK_EQ_U64(test, handler->emits[1].kind, RUN_SHOW_ASKED);
