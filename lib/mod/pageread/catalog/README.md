@@ -28,7 +28,7 @@ plan, the approved text stays in the blob store, and `done` holds only numbers.
 | 36 | `kind` | u8 | 1 `SCREEN`, 2 `LOCATE`, 3 `READY`, 4 `EQUAL`, 5 `CHECKED` |
 | 37 | `role` | u8 | role of the control, numbers of `lib/fmt/pagetree` |
 | 38 | `mark_role` | u8 | role of the signed-in mark |
-| 39 | `flags` | u8 | bit 0: `at_x`, `at_y` are set; bit 1: `EQUAL` also requires the focus |
+| 39 | `flags` | u8 | bit 0: `at_x`, `at_y` are set; bit 1: `EQUAL` also requires the focus; bit 2: `LOCATE` of a link on the desk's start page, then host and path are empty and the link's are given |
 | 40 | `text_hash` | 32 bytes | `EQUAL`: hash of the blob |
 
 The tail holds, in this order and without separators: name, host, path, mark, link host, link path, items, frames.

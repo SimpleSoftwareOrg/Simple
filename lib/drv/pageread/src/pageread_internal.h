@@ -12,6 +12,7 @@ typedef struct pageread_verdict {
 } pageread_verdict;
 
 bool pageread_role_of(uint8_t byte, pagetree_role *role);
+bool pageread_on_start_page(const pageread_request *request);
 bool pageread_parse(const pageread_question *question, pageread_request *request);
 size_t pageread_compose(const pageread_request *request, uint32_t number, char *line);
 pageread_verdict pageread_judge(pageread *driver, const pageread_request *request);

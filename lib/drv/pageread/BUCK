@@ -63,4 +63,6 @@ c_test(name = "pageread_line_test", srcs = ["tests/pageread_line_test.c"], deps 
 
 c_test(name = "pageread_marker_test", srcs = ["tests/pageread_marker_test.c"], deps = _DEPS)
 
+c_test(name = "pageread_start_test", srcs = ["tests/pageread_start_test.c"], deps = _DEPS)
+
 c_fuzz(name = "pageread_fuzz", srcs = ["tests/pageread_fuzz.c"], deps = _DEPS)

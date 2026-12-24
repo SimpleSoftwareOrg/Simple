@@ -68,6 +68,11 @@ has to count its open questions as `silent` when it starts.
 Only a `yes` to a `LOCATE` **with** a point says that a click reaches the control. `pagetree_find` calls many free
 controls covered, so a `no` without a point is a reason to ask again with it, not to click.
 
+With the flag "start page" a `LOCATE` of a link asks about the desk's own start page. The page's address has to be exactly
+`file:///config/start.html`, and the link has to lead to the whole given address, never to one below it. Any other kind,
+role or address with this flag is a `bad request`. No other `file:` page is ever judged: without the flag the answer is
+`wrong address`.
+
 `EQUAL` compares as `pagetree_text_equal` does: byte for byte, except that `\r\n` counts as `\n`, **one** trailing
 `\n` is ignored and U+00A0 counts as a space. A letter missing, one too many or a repeated last letter is `no`.
 

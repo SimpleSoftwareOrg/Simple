@@ -296,6 +296,22 @@ pagetree_link_status pagetree_link_leads(const pagetree_doc *doc, uint32_t index
     return PAGETREE_LINK_YES;
 }
 
+bool pagetree_link_is(const pagetree_doc *doc, uint32_t index, core_str_t host, core_str_t path) {
+    pagetree_host_list hosts = {.count = 1u, .hosts = {host}};
+    pagetree_url_parts parts;
+    if (pagetree_link_leads(doc, index, &hosts, path) != PAGETREE_LINK_YES) {
+        return false;
+    }
+    const pagetree_item *item = &doc->items[index];
+    return pagetree_parse_url((core_str_t){doc->text_pool + item->to_offset, item->to_len}, &parts) &&
+           core_str_eq(parts.path, path);
+}
+
+bool pagetree_is_start_page(const pagetree_doc *doc) {
+    return pagetree_doc_usable(doc) &&
+           core_str_eq((core_str_t){doc->url, doc->url_len}, core_str_from_cstr("file:///config/start.html"));
+}
+
 bool pagetree_url_host_is(core_str_t url, core_str_t host) {
     pagetree_url_parts parts;
     if (!pagetree_host_valid(host)) {
