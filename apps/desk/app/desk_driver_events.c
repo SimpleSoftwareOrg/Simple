@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/desk/app/desk_app.h"
+#include "systems/desk/guest/input/input.h"
 
 int64_t desk_app_wall_us(const desk_app *app) {
     ports_wall_time_t now = {0};
@@ -166,9 +167,21 @@ static void desk_app_handle_mon_down(desk_app *app, const evhost_delivery *deliv
     (void)desk_app_enqueue_host(app, GUEST_MONITOR_DOWN, &down_ev, sizeof down_ev);
 }
 
+static void desk_app_assume_keys_held(desk_app *app) {
+    static const uint16_t codes[5] = {GUESTMON_KEY_SHIFT, GUESTMON_KEY_CTRL, GUESTMON_KEY_ALT, GUESTMON_KEY_ALT_RIGHT,
+                                      GUESTMON_KEY_SPACE};
+    uint32_t bytes = 0u;
+    const input_state *input = desk_app_selector_state(app, app->sel_input, &bytes);
+    if (input != NULL && bytes == sizeof *input && input->active_kind == INPUT_ACTIVE_IDLE) return;
+    for (size_t index = 0u; index < sizeof codes / sizeof codes[0]; index++) {
+        desk_app_keys_set(&app->mon_keys_down, codes[index], true);
+    }
+}
+
 static void desk_app_handle_mon_state(desk_app *app, const evhost_delivery *delivery) {
     if (delivery->head.kind == GUEST_GUESTMON_UP) {
         guest_monitor_up up_ev = {.session_num = app->counts.monitor_up_events + 1u};
+        if (app->counts.monitor_up_events == 0u) desk_app_assume_keys_held(app);
         if (app->counts.monitor_up_events < UINT64_MAX) app->counts.monitor_up_events++;
         if (desk_app_keys_any(&app->mon_keys_down)) app->mon_release_pending = 1u;
         (void)desk_app_enqueue_host(app, GUEST_MONITOR_UP, &up_ev, sizeof up_ev);
