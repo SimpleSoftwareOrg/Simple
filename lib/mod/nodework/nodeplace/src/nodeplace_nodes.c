@@ -28,6 +28,10 @@ static uint32_t open_tries(const nodebook_state *book, uint16_t number) {
     return count;
 }
 
+bool nodeplace_has_size(const nodework_demand *size) {
+    return size->memory_bytes != 0 && size->cpu_milli != 0;
+}
+
 void nodeplace_nodes_read(const nodebook_state *book, nodeplace_node *nodes) {
     for (uint16_t number = 0; number < NODEBOOK_NODES; number++) {
         const nodebook_node *known = &book->nodes[number];
@@ -36,7 +40,7 @@ void nodeplace_nodes_read(const nodebook_state *book, nodeplace_node *nodes) {
         node.open_tries = open_tries(book, number);
         node.places = nodebook_places_used(book, number);
         node.open = known->health == NODEWORK_HEALTHY && known->no_new_work == 0 && known->no_room == 0 &&
-                    node.places < NODEWORK_TRIES_MOST;
+                    node.places < NODEWORK_TRIES_MOST && nodeplace_has_size(&known->size);
         nodes[number] = node;
     }
 }

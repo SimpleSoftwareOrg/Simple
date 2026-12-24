@@ -4,12 +4,6 @@
 #include "lib/view/screendoc/screendoc.h"
 
 typedef enum {
-    SCREENDOC_TOP = 0,
-    SCREENDOC_ROW = 1,
-    SCREENDOC_LINE = 2
-} screendoc_scope;
-
-typedef enum {
     SCREENDOC_WORDS = 1,
     SCREENDOC_PICTURE = 2,
     SCREENDOC_ICON = 3,
@@ -85,9 +79,10 @@ typedef struct screendoc_column {
     uint32_t shape;
     uint32_t scope;
     uint32_t kind;
+    uint32_t source;
     bool list;
     bool known;
-    uint8_t reserved[2];
+    uint8_t reserved[6];
 } screendoc_column;
 
 typedef struct screendoc_spot {
@@ -115,7 +110,6 @@ bool screendoc_only(screendoc_judge *judge, screendoc_where where, const json_va
 core_str_t screendoc_text(const json_value_t *value);
 const json_value_t *screendoc_get(const json_value_t *value, const char *key);
 bool screendoc_within(const json_value_t *value, int32_t least, int32_t most);
-bool screendoc_name_sound(core_str_t name, size_t most);
 size_t screendoc_letters(core_str_t text);
 bool screendoc_is(const json_value_t *part, const char *component);
 
@@ -141,6 +135,8 @@ void screendoc_about(screendoc_judge *judge, const json_value_t *root);
 void screendoc_source_judge(screendoc_judge *judge, screendoc_source *source);
 const screendoc_source *screendoc_source_named(const screendoc *doc, core_str_t name);
 
+void screendoc_mark_shown(screendoc_source *source, const rows_field *column, const rows_list *list);
+
 const screendoc_kind *screendoc_kind_of(const json_value_t *part);
 uint32_t screendoc_part_named(const screendoc *doc, core_str_t name);
 void screendoc_buttons(screendoc_judge *judge);
@@ -149,6 +145,7 @@ void screendoc_parts(screendoc_judge *judge, const json_value_t *list);
 void screendoc_place(const screendoc_spot *spot, const json_value_t *given, const screendoc_column *under);
 void screendoc_setting_judge(const screendoc_spot *spot, const screendoc_setting *setting, const json_value_t *given);
 screendoc_column screendoc_column_named(const screendoc_spot *spot, core_str_t path);
+void screendoc_verbatim(const screendoc_spot *spot);
 void screendoc_words(const screendoc_spot *spot, const json_value_t *given);
 void screendoc_picture(const screendoc_spot *spot, const json_value_t *given);
 void screendoc_press_judge(const screendoc_spot *spot, const json_value_t *given);

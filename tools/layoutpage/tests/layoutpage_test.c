@@ -79,7 +79,33 @@ static void t_a_panel_the_program_does_not_have_is_refused(ctest_t *test) {
     CHECK(test, core_buf_str(&answer).len > 0);
 }
 
+static layoutpage_rc change(const char *words) {
+    static char bytes[512];
+    core_buf_t line;
+    if (!core_buf_init(&line, bytes, sizeof bytes)) return LAYOUTPAGE_BROKEN;
+    core_buf_put_str(&line, core_str_from_cstr("{\"version\":\"1.0\",\"action\":{\"name\":\"layout.change\",\"surfaceId\":\"layoutpage\","
+                                               "\"sourceComponentId\":\"Dock\",\"timestamp\":\"2030-01-01T00:00:00Z\",\"context\":{\"change\":\""));
+    core_buf_put_str(&line, core_str_from_cstr(words));
+    core_buf_put_str(&line, core_str_from_cstr("\",\"base\":"));
+    core_buf_put_char(&line, (char)('0' + (int)(page.history.revision % 10)));
+    core_buf_put_str(&line, core_str_from_cstr("}}}"));
+    return send(core_buf_str(&line));
+}
+
+static void t_a_side_and_tiles_reach_the_page(ctest_t *test) {
+    CHECK_EQ_I64(test, begin(), LAYOUTPAGE_SHOWN);
+    CHECK_EQ_I64(test, change("move cost side left"), LAYOUTPAGE_SHOWN);
+    CHECK(test, strstr(core_buf_cstr(&answer), "/closed") == NULL);
+    CHECK_EQ_I64(test, change("tiles machines"), LAYOUTPAGE_SHOWN);
+    CHECK_EQ_I64(test, change("phone cost 0"), LAYOUTPAGE_SHOWN);
+    CHECK_EQ_STR(test, core_buf_cstr(&answer),
+                 "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"layoutpage\",\"path\":\"/dock/layout\","
+                 "\"value\":\"left(320:tabs(cost));row(600:tabs(runs,alarms),400:tiles(1:machines));phone(cost)\"}}\n"
+                 "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"layoutpage\",\"path\":\"/dock/revision\",\"value\":4}}\n");
+}
+
 CTEST_SUITE("layoutpage",
             {"a_session_is_pinned_byte_for_byte", t_a_session_is_pinned_byte_for_byte},
             {"a_line_that_is_no_change_gets_no_answer", t_a_line_that_is_no_change_gets_no_answer},
+            {"a_side_and_tiles_reach_the_page", t_a_side_and_tiles_reach_the_page},
             {"a_panel_the_program_does_not_have_is_refused", t_a_panel_the_program_does_not_have_is_refused})

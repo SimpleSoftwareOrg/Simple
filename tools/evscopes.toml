@@ -20,6 +20,10 @@ systems = ["systems/desk"]
 name = "factory"
 root = "apps/factory"
 systems = [{ name = "factory", root = "systems/factory_work" }, "systems/factory_front"]
+[[application]]
+name = "fleet"
+root = "apps/fleet"
+systems = ["systems/fleet"]
 
 [libraries]
 module_may_use = ["lib/rt/evcontract", "lib/rt/evdecl", "lib/base/core", "lib/fmt", "lib/ds", "lib/view",
@@ -27,7 +31,7 @@ module_may_use = ["lib/rt/evcontract", "lib/rt/evdecl", "lib/base/core", "lib/fm
 test_may_use = ["lib/rt/evtest", "lib/rt/evcat", "lib/rt/evplan", "lib/rt/evwire", "lib/sim", "lib/mod"]
 driver_may_use = ["lib/rt/evhost", "lib/rt/evcat", "lib/rt/evcontract", "lib/mod/*/catalog", "lib/edge", "lib/fmt", "lib/io",
                   "lib/base"]
-edge_may_use = ["lib/fmt", "lib/io/rs256", "lib/view/caller", "lib/mod/*/catalog", "lib/base"]
+edge_may_use = ["lib/fmt", "lib/io/rs256", "lib/io/es256", "lib/view/caller", "lib/mod/*/catalog", "lib/base"]
 view_may_use = ["lib/fmt", "lib/base", "lib/mod/*/catalog", "lib/rt/evcontract"]
 runtime_may_use = ["lib/base"]
 
@@ -49,7 +53,8 @@ checked = ["apps", "systems", "lib/rt", "lib/mod", "lib/drv", "lib/edge", "lib/v
            "lib/io/posix_proc",
            "lib/sim/simproc",
            "tools/postshadow", "tools/deskimage", "tools/deskimage/base",
-           "tools/deskcrop", "tools/screenparts", "tools/hwmeter", "tools/nodelab", "tools/layoutpage"]
+           "tools/deskcrop", "tools/screenparts", "tools/hwmeter", "tools/nodelab", "tools/layoutpage",
+           "tools/measure"]
 exempt = ["gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "tools/tests/fixtures",
           "lib/io/posix_proc/os"]
 # The append-only extension points of F502: headers of initializer rows included inside an array, never parsed alone.

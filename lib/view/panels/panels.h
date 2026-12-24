@@ -14,8 +14,11 @@ enum {
     PANELS_PARTS_MAX = 440,
     PANELS_COMPONENTS_MAX = 512,
     PANELS_PART_NAME_MAX = 24,
-    PANELS_JSON_MAX = 24576
+    PANELS_JSON_MAX = 24576,
+    PANELS_TEXT_ROOM = LAYOUT_TEXT_MAX + 4
 };
+
+_Static_assert(LAYOUT_PANELS_MAX <= PANELS_TABS_MAX, "every panel of a layout has a tab");
 
 typedef struct panels_known {
     uint8_t rows[PANELS_TABS_MAX];
@@ -27,7 +30,7 @@ typedef struct panels_room {
     layout spare;
     panels_known open;
     panels_known known;
-    char text[LAYOUT_TEXT_MAX];
+    char text[PANELS_TEXT_ROOM];
     char json[PANELS_JSON_MAX];
 } panels_room;
 

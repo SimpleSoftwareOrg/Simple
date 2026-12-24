@@ -1,0 +1,55 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "shline",
+    srcs = [
+        "src/shline.c",
+        "src/shline_command.c",
+        "src/shline_cursor.c",
+        "src/shline_for.c",
+        "src/shline_form.c",
+        "src/shline_here.c",
+        "src/shline_pattern.c",
+        "src/shline_word.c",
+    ],
+    headers = [
+        "shline.h",
+        "src/shline_internal.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "shline_dump",
+    srcs = ["tests/shline_dump.c"],
+    headers = ["tests/shline_dump.h"],
+    exported_deps = [
+        ":shline",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "shline_lines_test",
+    srcs = ["tests/shline_lines_test.c"],
+    deps = [":shline_dump"],
+)
+
+c_test(
+    name = "shline_refusal_test",
+    srcs = ["tests/shline_refusal_test.c"],
+    deps = [":shline_dump"],
+)
+
+c_test(
+    name = "shline_limits_test",
+    srcs = ["tests/shline_limits_test.c"],
+    deps = [":shline_dump"],
+)
+
+c_fuzz(
+    name = "shline_fuzz",
+    srcs = ["tests/shline_fuzz.c"],
+    deps = [":shline_dump"],
+)

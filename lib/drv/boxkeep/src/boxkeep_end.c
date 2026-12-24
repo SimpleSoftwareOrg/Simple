@@ -25,7 +25,7 @@ static uint32_t boxkeep_narrow(uint64_t value) {
 
 static bool boxkeep_write_end(boxkeep *keep) {
     uint8_t bytes[ATTEMPTFILE_END_BYTES];
-    attemptfile_end end = {.key = keep->key, .cause = ATTEMPTFILE_CAUSE_EXIT, .code = keep->code};
+    attemptfile_end end = {.key = keep->key, .cause = keep->cause, .code = keep->code};
     end.cpu_ms = boxkeep_narrow((keep->exit.user_time_us + keep->exit.system_time_us) / BOXKEEP_US_PER_MS);
     end.peak_kib = boxkeep_narrow(keep->exit.max_rss_bytes / BOXKEEP_BYTES_PER_KIB);
     return boxout_digest(&keep->out, end.result_digest) && attemptfile_end_write(bytes, &end)

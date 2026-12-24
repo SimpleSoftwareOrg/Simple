@@ -1,0 +1,37 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "designform",
+    srcs = glob(["src/*.c"]),
+    headers = ["designform.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "designform_readme",
+    src = "README.md",
+    symbol = "designform_readme",
+)
+
+c_library(
+    name = "designform_kit",
+    srcs = ["tests/designform_kit.c"],
+    headers = ["tests/designform_kit.h"],
+    deps = [":designform_readme"],
+    exported_deps = [":designform"],
+)
+
+c_test(name = "designform_kind_test", srcs = ["tests/designform_kind_test.c"], deps = [":designform_kit"])
+
+c_test(name = "designform_write_test", srcs = ["tests/designform_write_test.c"], deps = [":designform_kit"])
+
+c_test(name = "designform_refusal_test", srcs = ["tests/designform_refusal_test.c"], deps = [":designform_kit"])
+
+c_test(name = "designform_limit_test", srcs = ["tests/designform_limit_test.c"], deps = [":designform_kit"])
+
+c_fuzz(name = "designform_fuzz", srcs = ["tests/designform_fuzz.c"], deps = [":designform_kit"])

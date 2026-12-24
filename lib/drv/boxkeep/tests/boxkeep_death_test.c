@@ -6,8 +6,19 @@
 typedef struct life {
     uint64_t steps;
     uint32_t starts;
+    uint32_t cause;
     bool ended;
 } life;
+
+typedef struct scene {
+    const char *program;
+    uint64_t wall_ms;
+    uint32_t cause;
+} scene;
+
+static const scene scenes[] = {{"/sim/talk", KEEPKIT_WALL_MS, ATTEMPTFILE_CAUSE_EXIT},
+                               {"/sim/deaf", 1000, ATTEMPTFILE_CAUSE_WALL},
+                               {"/sim/deaf", KEEPKIT_WALL_MS, ATTEMPTFILE_CAUSE_STOPPED}};
 
 static void die(bool machine, bool started_is_lost) {
     keepkit *kit = keepkit_now();
@@ -20,32 +31,41 @@ static void die(bool machine, bool started_is_lost) {
     kit->boot += machine ? 1u : 0u;
 }
 
-static life live_twice(uint64_t step, bool machine, bool started_is_lost) {
-    keepkit *kit = keepkit_begin_world("/sim/talk", 0);
-    attemptfile_end first = {0};
-    attemptfile_end second = {0};
-    uint64_t before = simfs_steps(&kit->disk);
-    bool ended;
-    (void)keepkit_fault(SIMFS_FAULT_DIE, step);
-    if (keepkit_start(0) == BOXKEEP_RUNS) {
-        (void)keepkit_live(0);
+static void run(const scene *now, int32_t who) {
+    if (keepkit_start(who) != BOXKEEP_RUNS) {
+        return;
     }
-    die(machine, started_is_lost);
-    ended = keepkit_end(&first);
-    if (keepkit_start(1) == BOXKEEP_RUNS) {
-        (void)keepkit_live(1);
+    if (now->cause == ATTEMPTFILE_CAUSE_STOPPED) {
+        keepkit_stop();
     }
-    (void)keepkit_end(&second);
-    return (life){simfs_steps(&kit->disk) - before, keepkit_starts(), ended && memcmp(&first, &second, sizeof first) == 0};
+    (void)keepkit_live(who);
 }
 
-static uint32_t most_starts(ctest_t *test, bool started_is_lost) {
+static life live_twice(const scene *now, uint64_t step, bool machine, bool started_is_lost) {
+    keepkit *kit = keepkit_begin_world(now->program, 0);
+    attemptfile_end first = {0};
+    attemptfile_end second = {0};
+    uint64_t before;
+    bool ended;
+    keepkit_wall(now->wall_ms);
+    before = simfs_steps(&kit->disk);
+    (void)keepkit_fault(SIMFS_FAULT_DIE, step);
+    run(now, 0);
+    die(machine, started_is_lost);
+    ended = keepkit_end(&first);
+    run(now, 1);
+    (void)keepkit_end(&second);
+    return (life){simfs_steps(&kit->disk) - before, keepkit_starts(), second.cause, ended && memcmp(&first, &second, sizeof first) == 0};
+}
+
+static uint32_t most_starts(ctest_t *test, const scene *now, bool started_is_lost) {
     uint32_t most = 0;
-    uint64_t steps = live_twice(UINT64_MAX, false, false).steps;
-    CHECK(test, steps >= 12u);
-    for (uint64_t step = 1; step <= steps; step++) {
+    life whole = live_twice(now, UINT64_MAX, false, false);
+    CHECK(test, whole.ended && whole.steps >= 11u);
+    CHECK_EQ_U64(test, whole.cause, now->cause);
+    for (uint64_t step = 1; step <= whole.steps; step++) {
         for (uint32_t machine = 0; machine < 2u; machine++) {
-            uint32_t starts = live_twice(step, machine == 1u, started_is_lost).starts;
+            uint32_t starts = live_twice(now, step, machine == 1u, started_is_lost).starts;
             most = starts > most ? starts : most;
         }
     }
@@ -53,19 +73,25 @@ static uint32_t most_starts(ctest_t *test, bool started_is_lost) {
 }
 
 static void t_a_death_at_every_file_step_starts_at_most_once(ctest_t *test) {
-    CHECK_EQ_U64(test, most_starts(test, false), 1);
+    for (size_t place = 0; place < sizeof scenes / sizeof scenes[0]; place++) {
+        CHECK_EQ_U64(test, most_starts(test, &scenes[place], false), 1);
+    }
 }
 
 static void t_the_check_sees_a_second_start(ctest_t *test) {
-    CHECK_EQ_U64(test, most_starts(test, true), 2);
+    for (size_t place = 0; place < sizeof scenes / sizeof scenes[0]; place++) {
+        CHECK_EQ_U64(test, most_starts(test, &scenes[place], true), 2);
+    }
 }
 
 static void t_a_written_end_stays_as_it_is(ctest_t *test) {
-    uint64_t steps = live_twice(UINT64_MAX, false, false).steps;
-    life last = live_twice(steps, true, false);
-    CHECK(test, last.ended);
-    CHECK_EQ_U64(test, last.starts, 1);
-    CHECK(test, !live_twice(steps - 1u, true, false).ended);
+    for (size_t place = 0; place < sizeof scenes / sizeof scenes[0]; place++) {
+        uint64_t steps = live_twice(&scenes[place], UINT64_MAX, false, false).steps;
+        life last = live_twice(&scenes[place], steps, true, false);
+        CHECK(test, last.ended);
+        CHECK_EQ_U64(test, last.starts, 1);
+        CHECK(test, !live_twice(&scenes[place], steps - 1u, true, false).ended);
+    }
 }
 
 CTEST_SUITE("boxkeep_death", {"a_death_at_every_file_step_starts_at_most_once", t_a_death_at_every_file_step_starts_at_most_once},

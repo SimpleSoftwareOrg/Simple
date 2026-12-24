@@ -141,7 +141,7 @@ static http_status_t port_parse(core_str_t p, uint16_t *port) {
 }
 
 /* "host[:port]". Userinfo ('@') and brackets fail the host or port check, so they need no test of their own;
- * `auth.ptr` is not NULL (both callers slice a URL). */
+ * `auth.ptr` is not NULL (every caller slices a URL). */
 http_status_t http_authority_parse(core_str_t auth, core_str_t *host, uint16_t *port) {
     const char *colon = memchr(auth.ptr, ':', auth.len);
     core_str_t h = {auth.ptr, colon == NULL ? auth.len : (size_t)(colon - auth.ptr)};
@@ -228,4 +228,21 @@ http_status_t http_url_split(core_str_t url, http_url_t *out) {
     u.target = (core_str_t){url.ptr + i, fragment_start(url, i) - i};
     *out = u;
     return HTTP_OK;
+}
+
+static size_t authority_end(core_str_t url) {
+    size_t end = URL_SCHEME_LEN;
+    while (end < url.len && url.ptr[end] != '/' && url.ptr[end] != '?' && url.ptr[end] != '#') {
+        end++;
+    }
+    return end;
+}
+
+bool http_url_opens(core_str_t url) {
+    core_str_t host;
+    uint16_t port;
+    if (url.len > HTTP_MAX_URL || !core_str_starts_with(url, LIT("https://")) || url_has_bad_byte(url)) {
+        return false;
+    }
+    return http_authority_parse((core_str_t){url.ptr + URL_SCHEME_LEN, authority_end(url) - URL_SCHEME_LEN}, &host, &port) == HTTP_OK;
 }

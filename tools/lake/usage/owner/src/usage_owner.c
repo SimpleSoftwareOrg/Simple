@@ -65,3 +65,10 @@ const char *usage_owner_of(const usage_owners *owners, const char *session) {
     }
     return NULL;
 }
+
+const char *usage_account_of(const usage_owners *owners, const usage_answer *answer) {
+    const char *owner;
+    if (answer->account[0] != '\0') return answer->account;
+    owner = usage_owner_of(owners, answer->session);
+    return owner == NULL ? "" : owner;
+}
