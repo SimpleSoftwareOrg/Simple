@@ -137,15 +137,20 @@ static void t_a_limit_of_0_refuses_everything(ctest_t *test) {
     CHECK_EQ_U64(test, screenline_read(&no_text, core_str_from_cstr("undo"), &line), 4);
 }
 
+static bool sline_next_is(core_str_t *rest, const char *wanted) {
+    core_str_t line = {NULL, 0};
+    return screenline_next(rest, &line) && field_is(line, wanted);
+}
+
 static void t_lines_are_given_one_by_one(ctest_t *test) {
     core_str_t rest = core_str_from_cstr("close a\nundo\n");
     core_str_t line = {NULL, 0};
-    CHECK(test, screenline_next(&rest, &line) && field_is(line, "close a"));
-    CHECK(test, screenline_next(&rest, &line) && field_is(line, "undo"));
-    CHECK(test, screenline_next(&rest, &line) && line.len == 0);
+    CHECK(test, sline_next_is(&rest, "close a"));
+    CHECK(test, sline_next_is(&rest, "undo"));
+    CHECK(test, sline_next_is(&rest, ""));
     CHECK(test, !screenline_next(&rest, &line));
     rest = core_str_from_cstr("undo");
-    CHECK(test, screenline_next(&rest, &line) && field_is(line, "undo"));
+    CHECK(test, sline_next_is(&rest, "undo"));
     CHECK(test, !screenline_next(&rest, &line));
 }
 
