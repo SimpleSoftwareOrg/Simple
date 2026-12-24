@@ -174,7 +174,8 @@ uint8_t club_calls_map_run_stop(uint8_t stop_reason) {
                                                      WORK_CLUB_STOP_PREVIEW, WORK_CLUB_STOP_IO, WORK_CLUB_STOP_LOCKED,
                                                      WORK_CLUB_STOP_MODEL_BAD_REPLY, WORK_CLUB_STOP_GATE,
                                                      WORK_CLUB_STOP_IO, WORK_CLUB_STOP_IO, WORK_CLUB_STOP_MODEL_BAD_REPLY,
-                                                     WORK_CLUB_STOP_CONTROL};
+                                                     WORK_CLUB_STOP_CONTROL, WORK_CLUB_STOP_SCREEN, WORK_CLUB_STOP_SCREEN,
+                                                     WORK_CLUB_STOP_SCREEN};
     return stop_reason <= WORK_STOP_MAX ? table[stop_reason] : WORK_CLUB_STOP_PRECOND;
 }
 

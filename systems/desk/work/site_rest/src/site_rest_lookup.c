@@ -51,7 +51,8 @@ bool site_rest_in_working_hours(const site_rest_state *state, int64_t now_us) {
 }
 
 bool site_rest_is_warning_stop(uint8_t stop_reason) {
-    return stop_reason == WORK_STOP_UNEXPECTED_SCREEN || stop_reason == WORK_STOP_VERIFIER_REFUSED;
+    return stop_reason == WORK_STOP_UNEXPECTED_SCREEN || stop_reason == WORK_STOP_VERIFIER_REFUSED ||
+           stop_reason == WORK_STOP_KEY_STUCK || stop_reason == WORK_STOP_FOCUS_MOVED || stop_reason == WORK_STOP_WORD_NOT_SHOWN;
 }
 
 bool site_rest_is_person_stop(uint8_t result, uint8_t next_action) {
