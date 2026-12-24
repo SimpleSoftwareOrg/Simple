@@ -1,0 +1,113 @@
+#include "lib/mod/members/catalog/members_catalog.h"
+
+static const ev_field people_address_fields[] = {
+    {.name = "text", .scalar = EV_CHAR, .offset = offsetof(people_address, text), .count = PEOPLE_ADDRESS_MOST},
+};
+
+static const ev_field people_owners_set_fields[] = {
+    {.name = "count", .scalar = EV_U8, .role = EV_TAIL_COUNT, .offset = offsetof(people_owners_set, count), .count = 1,
+     .bounded = true, .low = 0, .high = PEOPLE_OWNERS_MOST},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(people_owners_set, reserved), .count = 3},
+    {.name = "bytes", .scalar = EV_U32, .offset = offsetof(people_owners_set, bytes), .count = 1,
+     .bounded = true, .low = 0, .high = PEOPLE_OWNERS_BYTES_MOST},
+};
+
+static const ev_field people_owner_accepted_fields[] = {
+    {.name = "act", .scalar = EV_U64, .offset = offsetof(people_owner_accepted, act), .count = 1,
+     .bounded = true, .low = 0, .high = INT64_MAX},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(people_owner_accepted, person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "how", .scalar = EV_U8, .offset = offsetof(people_owner_accepted, how), .count = 1,
+     .bounded = true, .low = PEOPLE_BY_CODE, .high = PEOPLE_BY_TOUCH},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(people_owner_accepted, reserved), .count = 3},
+};
+
+static const ev_field people_person_added_fields[] = {
+    {.name = "act", .scalar = EV_U64, .offset = offsetof(people_person_added, act), .count = 1,
+     .bounded = true, .low = 0, .high = INT64_MAX},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(people_person_added, person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "by_person", .scalar = EV_U32, .offset = offsetof(people_person_added, by_person), .count = 1},
+    {.name = "invite", .scalar = EV_U32, .offset = offsetof(people_person_added, invite), .count = 1},
+    {.name = "address_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(people_person_added, address_bytes), .count = 1,
+     .bounded = true, .low = 1, .high = PEOPLE_ADDRESS_MOST},
+    {.name = "name_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(people_person_added, name_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = PEOPLE_NAME_MOST},
+};
+
+static const ev_field people_person_removed_fields[] = {
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(people_person_removed, person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "by_person", .scalar = EV_U32, .offset = offsetof(people_person_removed, by_person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "why", .scalar = EV_U8, .offset = offsetof(people_person_removed, why), .count = 1,
+     .bounded = true, .low = PEOPLE_TAKEN_OUT, .high = PEOPLE_LEFT},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(people_person_removed, reserved), .count = 7},
+};
+
+static const ev_field people_invite_made_fields[] = {
+    {.name = "until_us", .scalar = EV_I64, .offset = offsetof(people_invite_made, until_us), .count = 1,
+     .bounded = true, .low = 1, .high = INT64_MAX},
+    {.name = "invite", .scalar = EV_U32, .offset = offsetof(people_invite_made, invite), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "by_person", .scalar = EV_U32, .offset = offsetof(people_invite_made, by_person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "code_digest", .scalar = EV_U8, .offset = offsetof(people_invite_made, code_digest), .count = PEOPLE_DIGEST_BYTES},
+    {.name = "address_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(people_invite_made, address_bytes), .count = 1,
+     .bounded = true, .low = 1, .high = PEOPLE_ADDRESS_MOST},
+    {.name = "name_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(people_invite_made, name_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = PEOPLE_NAME_MOST},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(people_invite_made, reserved), .count = 4},
+};
+
+static const ev_field people_invite_ended_fields[] = {
+    {.name = "invite", .scalar = EV_U32, .offset = offsetof(people_invite_ended, invite), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "how", .scalar = EV_U8, .offset = offsetof(people_invite_ended, how), .count = 1,
+     .bounded = true, .low = PEOPLE_INVITE_USED, .high = PEOPLE_INVITE_LATE},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(people_invite_ended, reserved), .count = 3},
+};
+
+const ev_entry people_owners_set_entry = {
+    .name = "members.owners_set", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_owners_set),
+    .fields = people_owners_set_fields, .field_count = sizeof people_owners_set_fields / sizeof people_owners_set_fields[0],
+    .tail = EV_TAIL_RECORDS, .tail_max_bytes = PEOPLE_OWNERS_MOST * sizeof(people_address), .tail_record_bytes = sizeof(people_address),
+    .tail_fields = people_address_fields, .tail_field_count = sizeof people_address_fields / sizeof people_address_fields[0]};
+
+const ev_entry people_owner_accepted_entry = {
+    .name = "members.owner_accepted", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_owner_accepted),
+    .fields = people_owner_accepted_fields, .field_count = sizeof people_owner_accepted_fields / sizeof people_owner_accepted_fields[0]};
+
+const ev_entry people_person_added_entry = {
+    .name = "members.person_added", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_person_added),
+    .fields = people_person_added_fields, .field_count = sizeof people_person_added_fields / sizeof people_person_added_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = PEOPLE_ADDRESS_MOST + PEOPLE_NAME_MOST};
+
+const ev_entry people_person_removed_entry = {
+    .name = "members.person_removed", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_person_removed),
+    .fields = people_person_removed_fields, .field_count = sizeof people_person_removed_fields / sizeof people_person_removed_fields[0]};
+
+const ev_entry people_invite_made_entry = {
+    .name = "members.invite_made", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_invite_made),
+    .fields = people_invite_made_fields, .field_count = sizeof people_invite_made_fields / sizeof people_invite_made_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = PEOPLE_ADDRESS_MOST + PEOPLE_NAME_MOST};
+
+const ev_entry people_invite_ended_entry = {
+    .name = "members.invite_ended", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_invite_ended),
+    .fields = people_invite_ended_fields, .field_count = sizeof people_invite_ended_fields / sizeof people_invite_ended_fields[0]};
+
+static const ev_entry *const people_entries[] = {
+    &people_owners_set_entry,
+    &people_owner_accepted_entry,
+    &people_person_added_entry,
+    &people_person_removed_entry,
+    &people_invite_made_entry,
+    &people_invite_ended_entry,
+};
+
+const ev_catalog people_library = {
+    .name = "members",
+    .scope = EV_SCOPE_LIBRARY,
+    .entries = people_entries,
+    .entry_count = sizeof people_entries / sizeof people_entries[0],
+};

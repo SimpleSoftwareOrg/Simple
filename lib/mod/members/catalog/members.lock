@@ -1,0 +1,27 @@
+lock 1 members library
+0 members.owners_set b6dff86693f1144710da804af4cc8f37959cc8ebeecda0b3c3735fe1becfa636
+range field count 0 8
+range field bytes 0 512
+1 members.owner_accepted d81f40dbfc4c93804c9cbcc64327ecd0a686c6136376d5edbfdbbd208c9d46ac
+range field act 0 9223372036854775807
+range field person 1 4294967295
+range field how 1 2
+2 members.person_added 7627b1093a016960c140bb8f0e9c0c2fc972db99272c9c15ab579a87c22c4b38
+range field act 0 9223372036854775807
+range field person 1 4294967295
+range field address_bytes 1 64
+range field name_bytes 0 64
+3 members.person_removed 7c026908b2c85beefec839ff550146f240d587e57755c36ea8381bf82c366765
+range field person 1 4294967295
+range field by_person 1 4294967295
+range field why 1 2
+4 members.invite_made 18bff6d61053ad684a0aaacd6eca3754099408b66df16cf0a66be2f5ad35250c
+range field until_us 1 9223372036854775807
+range field invite 1 4294967295
+range field by_person 1 4294967295
+range field address_bytes 1 64
+range field name_bytes 0 64
+5 members.invite_ended 930240f2dfe1afc7f5dda0e9cea2245c105723b243be933d47cb1e7c44dc53d6
+range field invite 1 4294967295
+range field how 1 3
+head 6 841a639f9dc3ad2a76bd86a6e5e6c8494bbf5a4e42caf643d7663737803e8da5

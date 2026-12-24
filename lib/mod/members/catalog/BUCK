@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["members_catalog.c"],
+    headers = ["members_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "members_lock", src = "members.lock", symbol = "members_lock", max_bytes = 65536)
+
+c_test(
+    name = "members_lock_test",
+    srcs = ["tests/members_lock_test.c"],
+    deps = [":catalog", ":members_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "members_payload_test",
+    srcs = ["tests/members_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
