@@ -56,3 +56,24 @@ c_test(
 c_test(name = "run_keep_select_test", srcs = ["tests/run_keep_select_test.c"], deps = [":bench"])
 
 c_fuzz(name = "run_keep_fuzz", srcs = ["tests/run_keep_fuzz.c"], deps = [":bench"])
+
+c_library(
+    name = "ends_once",
+    srcs = ["tests/ends_once.c"],
+    headers = ["tests/ends_once.h"],
+    exported_deps = [
+        ":run_keep",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/run/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "run_keep_ends_test",
+    srcs = ["tests/run_keep_ends_test.c"],
+    deps = [
+        ":bench",
+        "//systems/factory_work/run/run_keep:ends_once",
+    ],
+)

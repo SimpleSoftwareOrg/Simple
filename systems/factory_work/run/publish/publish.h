@@ -63,7 +63,8 @@ typedef struct publish_room {
 _Static_assert(sizeof(publish_card) == 56, "a publish card is 56 bytes");
 _Static_assert(sizeof(publish_room) == PUBLISH_BODY_MAX + PUBLISH_REQUEST_MAX + PUBLISH_TITLE_ROOM + PUBLISH_HEAD_MAX,
                "the publish room has no padding");
-_Static_assert(PATCH_ROWS_BYTES + REPORT_CHECKS * (REPORT_COMMAND + 8) + 1024 < PUBLISH_BODY_MAX, "every body fits");
+_Static_assert(PATCH_ROWS_BYTES + REPORT_CHECKS * (REPORT_COMMAND + 8) + REPORT_DONE_BYTES + 1024 < PUBLISH_BODY_MAX,
+               "every body fits");
 
 extern const char publish_branch_prefix[];
 extern const char *const publish_programs[PUBLISH_PROGRAMS];

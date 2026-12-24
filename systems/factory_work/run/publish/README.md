@@ -19,4 +19,7 @@ outputs with it.
 - `publish_read_ref`, `publish_read_head`, `publish_read_number`: one exact line of `git ls-remote`, `git rev-parse` and `gh`.
 - `publish_programs`: the driver row of each step.
 
-Words of the agent stand only between `~~~` lines, as `../report` cleaned them.
+Words of the agent stand only between `~~~` lines, as `../report` cleaned them. After the checks, when the report has a note to a
+Done item, the answers to all of them follow under a line that says they are the agent's own words and not checked (`done` of
+`../report`, which says what is cut and what is made literal: a letter that is not ASCII becomes `?`). The commit message does not
+hold them.

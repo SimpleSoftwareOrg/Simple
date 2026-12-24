@@ -31,6 +31,10 @@ pins "url=x" "$good_sum"
 check "no version makes nothing" "1 " "$(made box "$work/right.tgz")"
 pins 'version="9.8.7/../../.."' "$good_sum"
 check "a version that is not digits and dots makes nothing" "1 " "$(made box "$work/right.tgz")"
+pins "$(printf 'version="9.8.\xC2\xB2"')" "$good_sum"
+check "other digits than 0 to 9 make nothing" "1 " "$(LC_ALL=en_US.UTF-8 made box "$work/right.tgz")"
+pins 'version="123456.8.7"' "$good_sum"
+check "a long number makes nothing" "1 " "$(made box "$work/right.tgz")"
 pins "$good_version" 'integrity="$(cat sum)"'
 check "a sum that is no sum makes nothing" "1 " "$(made box "$work/right.tgz")"
 pins "$good_version" "$good_sum
