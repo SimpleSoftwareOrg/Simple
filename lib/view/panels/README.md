@@ -21,6 +21,7 @@ root Column
 
 - `Dock` and `DockMark` come from the catalog `io.github.simplesoftwareorg.jui.dock.v1`, `Popover` from the renderer's overlay catalog.
 - Every button and every drag sends the action `layout.change` with `change` (a line of `lib/view/layout`) and `base` (the revision shown).
+- The renderer's `Dock` cannot draw side panels, tiles and the order for narrow screens (`phone`) yet; the page already sends them.
 - The data: `/dock/layout`, `/dock/revision`, `/closed` (the panels that can be added) and `/adding` (is the list open). `/closed` stands
   apart, so a change there never resets `/dock`.
 - The page's own ids start with an upper-case letter, except `root`. The content of panel `runs` is `runsC`, its other parts are `runsC_...`,
@@ -52,7 +53,7 @@ difference then sends the whole page anew.
 - A content that does not scroll itself is put into a List, `runsC`; the panel's first part is then `runsC_Body`. The List counts as a part.
 - Give the surface room for 512 components.
 
-A panel that is in the layout but not in the table is left out. When none is left, or the text cannot be read, the standard is shown. When
+A panel that is in the layout but not in the table is left out. When none is left in the centre, or the text cannot be read, the standard is shown. When
 that fails too, the answer is `A2UI_VIEW_BAD_ARG`. The number of a bar counts in the text that is shown, so a `share` line can mean another
 bar in a stored text with a panel that is gone. Take such panels out of the stored text first.
 An `add` with a name that is not in the table is valid for `lib/view/layout` and shows nothing. Ask `panels_can_take` before a change is
@@ -82,5 +83,5 @@ The application checks each read for the person who looks. An approval is never 
 |---|---|
 | `panels_diff_test` | what a move, also on a full page, a close, a step back, an added panel and a 17th tab send |
 | `panels_limits_test` | each limit at its edge and one over it, long texts, full storage |
-| `panels_page_test` | ids, the List around a content, panels that are not in the table, the closed ones, faults of a panel |
+| `panels_page_test` | ids, the List around a content, panels that are not in the table, sides and tiles, a text of 640 bytes, the closed ones, faults of a panel |
 | `panels_fuzz` | any text, any sizes: a page inside the limits that can be sent anew |

@@ -20,6 +20,15 @@ static const char *layout_shown(void) {
     return value;
 }
 
+static const char bytes_640[] =
+    "column(500:row(500:column(500:tiles(1:p00_xxxxxxxxxxxxxxxxxxxx,1:p01_xxxxxxxxxxxxxxx),500:tiles(1:p0"
+    "2_xxxxxxxxxxxxxxxxxxxx,1:p03_xxxxxxxxxxxxxxxxxxxx)),500:column(500:tiles(1:p04_xxxxxxxxxxxxxxxxxxxx,"
+    "1:p05_xxxxxxxxxxxxxxxxxxxx),500:tiles(1:p06_xxxxxxxxxxxxxxxxxxxx,1:p07_xxxxxxxxxxxxxxxxxxxx))),500:r"
+    "ow(500:column(500:tiles(1:p08_xxxxxxxxxxxxxxxxxxxx,1:p09_xxxxxxxxxxxxxxxxxxxx),500:tiles(1:p10_xxxxx"
+    "xxxxxxxxxxxxxxx,1:p11_xxxxxxxxxxxxxxxxxxxx)),500:column(500:tiles(1:p12_xxxxxxxxxxxxxxxxxxxx,1:p13_x"
+    "xxxxxxxxxxxxxxxxxxx),500:tiles(1:p14_xxxxxxxxxxxxxxxxxxxx,1:p15_xxxxxxxxxxxxxxxxxxxx))));phone(p00_x"
+    "xxxxxxxxxxxxxxxxxxx,p01_xxxxxxxxxxxxxxx)";
+
 static uint32_t draw_tab(panels_pen *pen, const void *context) {
     (void)context;
     panels_part(pen, "", "Card");
@@ -65,6 +74,37 @@ static void t_a_panel_that_is_not_in_the_table_is_left_out(ctest_t *test) {
     kit_begin();
     kit_table_ends_before("runs");
     CHECK_EQ_I64(test, kit_show("tabs(cost)"), A2UI_VIEW_BAD_ARG);
+}
+
+static void t_a_text_of_640_bytes_is_shown_whole(ctest_t *test) {
+    static layout tree;
+    core_str_t shown;
+    kit_begin();
+    CHECK_EQ_U64(test, strlen(bytes_640), LAYOUT_TEXT_MAX);
+    CHECK_EQ_I64(test, layout_read(&tree, core_str_from_cstr(bytes_640)), LAYOUT_OK);
+    for (uint32_t panel = 0; panel < tree.panel_count; panel++) kit_row("runs")[panel].name = tree.panels[panel].name;
+    CHECK_EQ_I64(test, kit_show(bytes_640), A2UI_VIEW_OK);
+    shown = core_str_from_cstr(layout_shown());
+    CHECK_EQ_U64(test, shown.len, LAYOUT_TEXT_MAX + 2);
+    CHECK_EQ_MEM(test, shown.ptr + 1, LAYOUT_TEXT_MAX, bytes_640, LAYOUT_TEXT_MAX);
+    CHECK_EQ_U64(test, kit_known()->count, LAYOUT_PANELS_MAX);
+}
+
+static void t_panels_in_sides_and_tiles_are_open_too(ctest_t *test) {
+    kit_begin();
+    kit_table_ends_before("p07");
+    CHECK_EQ_I64(test,
+                 kit_show("left(280:tabs(runs,gone*));bottom(-220:tabs(cost));"
+                          "row(500:tabs(alarms),500:tiles(2:p04,1:p05));phone(p05,gone,runs)"),
+                 A2UI_VIEW_OK);
+    CHECK_EQ_STR(test, layout_shown(),
+                 "\"left(280:tabs(runs));bottom(-220:tabs(cost));row(500:tabs(alarms),500:tiles(2:p04,1:p05));phone(p05,runs)\"");
+    CHECK_EQ_STR(test, kit_prop("Dock", "children"), "[\"Mark\",\"runsC\",\"costC\",\"alarmsC\",\"p04C\",\"p05C\"]");
+    CHECK(test, kit_has("runsC_l001") && kit_has("costC_l001") && kit_has("p05C_l001"));
+    CHECK(test, strstr(kit_sent(), "\"closed\":[{\"title\":\"runs_tab\",\"change\":\"add runs_tab\"},"
+                                   "{\"title\":\"p06\",\"change\":\"add p06\"}]") != NULL);
+    CHECK_EQ_I64(test, kit_show("left(280:tabs(cost));tabs(gone)"), A2UI_VIEW_OK);
+    CHECK_EQ_STR(test, layout_shown(), "\"tabs(runs)\"");
 }
 
 static void t_the_closed_panels_can_be_added(ctest_t *test) {
@@ -119,8 +159,8 @@ static void t_a_panel_draws_only_under_its_own_name(ctest_t *test) {
 static void t_only_a_panel_of_the_table_may_be_added(ctest_t *test) {
     kit_begin();
     kit_table_ends_before("p04");
-    CHECK(test, kit_can_take("add runs") && kit_can_take("add runs_tab left runs"));
-    CHECK(test, !kit_can_take("add p04") && !kit_can_take("add ghost left runs"));
+    CHECK(test, kit_can_take("add runs") && kit_can_take("add runs_tab left runs") && kit_can_take("add runs side left"));
+    CHECK(test, !kit_can_take("add p04") && !kit_can_take("add ghost left runs") && !kit_can_take("add ghost side left"));
     CHECK(test, !kit_can_take("add") && !kit_can_take("add  runs"));
     CHECK(test, kit_can_take("close ghost") && kit_can_take("undo") && kit_can_take("share 1 300"));
 }
@@ -129,6 +169,8 @@ CTEST_SUITE("panels_page",
             {"runs_and_runs_tab_stand_on_one_page", t_runs_and_runs_tab_stand_on_one_page},
             {"a_content_that_does_not_scroll_stands_in_a_list", t_a_content_that_does_not_scroll_stands_in_a_list},
             {"a_panel_that_is_not_in_the_table_is_left_out", t_a_panel_that_is_not_in_the_table_is_left_out},
+            {"a_text_of_640_bytes_is_shown_whole", t_a_text_of_640_bytes_is_shown_whole},
+            {"panels_in_sides_and_tiles_are_open_too", t_panels_in_sides_and_tiles_are_open_too},
             {"the_closed_panels_can_be_added", t_the_closed_panels_can_be_added},
             {"a_panel_draws_only_under_its_own_name", t_a_panel_draws_only_under_its_own_name},
             {"only_a_panel_of_the_table_may_be_added", t_only_a_panel_of_the_table_may_be_added})

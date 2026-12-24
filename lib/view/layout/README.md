@@ -53,7 +53,7 @@ share 2 437
 | Line | Meaning |
 |---|---|
 | `move cost side left`, `add cost side left` | to that side: `left`, `right`, `bottom` |
-| `side left 320` | the size of a side, held between 160 and 960 |
+| `side left 320` | the size of a side, held between 160 and 960; more than four digits (`side left 10000`) are refused as `LAYOUT_WORD` |
 | `side left fold`, `side left unfold` | folds a side or opens it; the size is kept, and a second `fold` changes nothing |
 | `tile cost 2` | the width of a tile in columns, 1 to 4 |
 | `tiles cost`, `tabs cost` | the group of this panel becomes tiles of 1 column, or tabs with the first one open; the order stays |
@@ -63,8 +63,7 @@ share 2 437
 A panel comes to the end of the first group with room on its side. A missing side is made, 320 px wide or 220 px high. A folded one stays
 folded, also when its size changes.
 
-
-- **A group is named by any panel in it**, also by the moved one. `.` is the whole centre. The sides are `left right top bottom`.
+- **A group is named by any panel in it**, also by the moved one. `.` is the whole centre. The directions are `left right top bottom`.
 - `into runs 0`: the place the panel has afterwards, counted from 0. `add` takes the same places as `move`; `add cost` alone puts the
   panel at the end of the first group with room; the centre comes before the sides.
 - **The open tab.** A moved or added panel is open. When the open tab leaves a group, the first one is open.
@@ -81,6 +80,7 @@ folded, also when its size changes.
   largest part, the first one on a tie.
 
 A moved panel leaves first and the tree is tidied; then it gets its new place. So a screen with 8 groups can still be rearranged.
+`move X side S` to a side that already stands is the exception: the tree is tidied only at the end, so X can come back into the group it left.
 
 ## The tree
 
