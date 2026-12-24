@@ -173,16 +173,18 @@ static void t_alerts_not_read_are_said_and_denied_ones_are_not(ctest_t *test) {
     CHECK(test, page_kit_part(kit, "_unsure") == NULL && page_kit_part(kit, "_alerts") == NULL && !state_says("alert needs") && !state_says("alerts need"));
 }
 
+static bool state_alerts_unread(page_kit *kit, uint8_t state, uint32_t open) {
+    kit->page.alerts.state = state;
+    kit->page.alerts.open = open;
+    return page_kit_write(kit) && page_kit_part(kit, "_unsure") != NULL && page_kit_part(kit, "_nothing") == NULL;
+}
+
 static void t_no_alerts_but_a_count_means_not_read(ctest_t *test) {
     page_kit *kit = page_kit_begin(page_kit_today());
     CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_unsure") == NULL && page_kit_part(kit, "_nothing") != NULL);
-    kit->page.alerts.open = 1;
-    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_unsure") != NULL && page_kit_part(kit, "_nothing") == NULL);
-    kit->page.alerts.open = 0;
-    kit->page.alerts.state = SCREENFRAME_FAILED;
-    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_unsure") != NULL && page_kit_part(kit, "_nothing") == NULL);
-    kit->page.alerts.state = UINT8_MAX;
-    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_unsure") != NULL && page_kit_part(kit, "_nothing") == NULL);
+    CHECK(test, state_alerts_unread(kit, SCREENFRAME_NONE, 1));
+    CHECK(test, state_alerts_unread(kit, SCREENFRAME_FAILED, 0));
+    CHECK(test, state_alerts_unread(kit, UINT8_MAX, 0));
 }
 
 static void t_pictures_have_a_largest_number(ctest_t *test) {

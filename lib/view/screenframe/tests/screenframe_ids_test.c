@@ -65,6 +65,7 @@ static void t_every_id_is_one_the_renderer_takes(ctest_t *test) {
         {.screen = {"today", 5}, .title = {"Today", 5}, .icon = {"home", 4}},
         {.screen = core_str_from_cstr("not-a \"name\""), .title = {"Week", 4}, .icon = {"info", 4}},
     };
+    static const char *const names[] = {"_unsure", "_go__1", "_note__unseen__text", "_try", "_made"};
     page_kit *kit = ids_page();
     CHECK(test, kit != NULL);
     if (kit == NULL) return;
@@ -76,7 +77,7 @@ static void t_every_id_is_one_the_renderer_takes(ctest_t *test) {
     kit->page.trying = true;
     kit->page.alerts.state = SCREENFRAME_FAILED;
     CHECK(test, page_kit_write(kit) && ids_sound(kit));
-    CHECK(test, page_kit_part(kit, "_unsure") != NULL && page_kit_part(kit, "_go__1") != NULL && page_kit_part(kit, "_note__unseen__text") != NULL);
+    for (size_t index = 0; index < sizeof names / sizeof *names; index++) CHECK(test, page_kit_part(kit, names[index]) != NULL);
     kit->page.alerts.state = SCREENFRAME_ROWS;
     kit->page.alerts.open = 1;
     CHECK(test, page_kit_write(kit) && ids_sound(kit) && page_kit_part(kit, "_alerts__button") != NULL);
