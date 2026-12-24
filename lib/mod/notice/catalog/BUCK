@@ -1,0 +1,55 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["notice_catalog.c"],
+    headers = ["notice_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "book",
+    srcs = ["src/notice_book.c", "src/notice_texts.c"],
+    headers = ["notice_book.h"],
+    exported_deps = [":catalog", "//lib/rt/evcontract:evcontract"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "notice_lock", src = "notice.lock", symbol = "notice_lock", max_bytes = 65536)
+
+c_test(
+    name = "notice_lock_test",
+    srcs = ["tests/notice_lock_test.c"],
+    deps = [":catalog", ":notice_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "notice_rows_test",
+    srcs = ["tests/notice_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(name = "notice_codes_test", srcs = ["tests/notice_codes_test.c"], deps = [":catalog"])
+
+c_test(
+    name = "notice_payload_test",
+    srcs = ["tests/notice_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "notice_texts_test",
+    srcs = ["tests/notice_texts_test.c"],
+    deps = [":book", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "notice_examples_test",
+    srcs = ["tests/notice_examples_test.c"],
+    deps = [":book", "//lib/rt/evcat:evcat"],
+)
+
+c_test(name = "notice_book_test", srcs = ["tests/notice_book_test.c"], deps = [":book"])
+
+c_fuzz(name = "notice_book_fuzz", srcs = ["tests/notice_book_fuzz.c"], deps = [":book"])
