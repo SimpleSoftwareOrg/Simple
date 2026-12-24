@@ -6,7 +6,7 @@
 
 #include "lib/ds/landline/landline.h"
 
-enum { RECORD = 2, FACTS = 1024, KINDS = 12, NEAR = 3, SPREAD = 80, CHECKS = 20, HALF = 128, PARTS = 16 };
+enum { START = 2, RECORD = 2, FACTS = 1024, KINDS = 12, NEAR = 3, SPREAD = 80, CHECKS = 20, HALF = 128, PARTS = 16 };
 
 static landline g_line;
 static landline g_before;
@@ -33,9 +33,20 @@ static uint32_t depth_of(landline_kind kind, uint8_t detail) {
     return kind == LANDLINE_LANDED && detail < HALF ? g_line.landing : detail % (landline_waiting(&g_line) + 1u);
 }
 
+static const landline_build *row_of(uint8_t detail) {
+    uint32_t rows = 0;
+    while (rows < LANDLINE_BUILDS && g_line.builds[rows].number != 0) rows++;
+    return &g_line.builds[rows == 0 ? 0 : detail % rows];
+}
+
 static uint32_t build_of(landline_kind kind, uint8_t detail) {
     if (kind == LANDLINE_BUILD_STARTED) return g_line.newest_build + (detail >= HALF + SPREAD ? 0u : 1u);
-    return detail / PARTS == 0 ? detail : g_line.builds[detail % LANDLINE_BUILDS].number;
+    return detail / PARTS == 0 ? detail : row_of(detail)->number;
+}
+
+static uint32_t check_of(uint8_t kind, uint8_t detail) {
+    if (kind % KINDS != LANDLINE_RED_CLEARED) return detail % CHECKS;
+    return row_of(detail)->named_reds[kind / KINDS % LANDLINE_NAMED_REDS];
 }
 
 static void add_build(landline_fact *fact, uint8_t kind, uint8_t detail) {
@@ -53,7 +64,7 @@ static landline_fact fact_of(uint8_t kind, uint8_t detail) {
     fact.repair = kind >= HALF;
     fact.digest = landline_digest(&g_line, depth_of(fact.kind, detail));
     fact.main_number = g_line.main_number + detail % NEAR;
-    fact.check = detail % CHECKS;
+    fact.check = check_of(kind, detail);
     fact.time_s = detail;
     fact.other_seat = seat_of(kind / KINDS);
     add_build(&fact, kind, detail);
@@ -106,6 +117,15 @@ static void check_builds(void) {
     }
 }
 
+static void check_started(void) {
+    for (uint32_t index = 0; index < LANDLINE_BUILDS; index++) {
+        const landline_build *old = &g_before.builds[index];
+        uint32_t depth;
+        if (old->number == g_line.builds[index].number || old->digest == g_line.builds[index].digest) continue;
+        require(!landline_depth_of(&g_before, old->digest, &depth));
+    }
+}
+
 static void check_landed(void) {
     uint32_t depth = g_before.landing;
     uint32_t behind = landline_waiting(&g_before) - depth;
@@ -142,6 +162,7 @@ static void step(const landline_fact *fact) {
     check_marks();
     check_builds();
     check_open_landing();
+    if (fact->kind == LANDLINE_BUILD_STARTED) check_started();
     if (fact->kind == LANDLINE_LANDED) check_landed();
 }
 
@@ -152,10 +173,24 @@ static void begin(uint32_t main_number, uint32_t count) {
     for (uint32_t seat = 1; seat <= count; seat++) step(&(landline_fact){.kind = LANDLINE_JOINED, .seat = seat, .change = SPREAD + seat});
 }
 
+static void begin_builds(uint8_t start) {
+    for (uint32_t depth = 0; depth < start % (2u * LANDLINE_BUILDS) && depth < LANDLINE_BUILDS; depth++) {
+        landline_fact fact = {.build = depth + 1u, .depth = depth, .how = LANDLINE_DONE};
+        fact.reds = (depth + start / LANDLINE_BUILDS) % CHECKS;
+        for (uint32_t index = 0; index < LANDLINE_NAMED_REDS; index++) fact.named_reds[index] = index;
+        fact.digest = landline_digest(&g_line, depth);
+        fact.kind = LANDLINE_BUILD_STARTED;
+        step(&fact);
+        fact.kind = LANDLINE_BUILD_ENDED;
+        if (depth % NEAR != 0) step(&fact);
+    }
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t start = size == 0 ? 0 : data[0];
     begin(start / HALF, start % (LANDLINE_CHANGES + 1u));
-    for (size_t at = 1; at + RECORD <= size && g_accepted < FACTS; at += RECORD) {
+    begin_builds(size < START ? 0 : data[1]);
+    for (size_t at = START; at + RECORD <= size && g_accepted < FACTS; at += RECORD) {
         landline_fact fact = fact_of(data[at], data[at + 1u]);
         step(&fact);
     }
