@@ -27,6 +27,7 @@ is the caller's. A `landsim` is about 85 KiB and a record about 330 bytes, so ke
 - **Red main.** The marked checks run on main again every 10 minutes. One green takes the mark away. When a marked check is
   red in the build of all waiting repairs, it runs on that stack too: at once, then every 10 minutes. One green clears
   that red. So the repair of a check that is flaky as well lands in the end; reds alone blame nobody and never stop this.
+  When the repair itself is sent back, also wrongly through another flaky check, main stays red until the next one arrives.
 - **Other rules.** A replaced `blame` must name a step of its question: at least 1 for `CHANGE` and `RUN_ALONE`, at least 2
   for `TOGETHER`. Any other answer, `NO_QUESTION` too, ends the run without a fact.
 

@@ -87,19 +87,6 @@ static bool is_marked(const landline *line, uint32_t check) {
     return false;
 }
 
-static bool is_all_repairs(const landline *line, uint32_t depth) {
-    if (line->changes[depth - 1u].repair == 0) return false;
-    return depth == LANDLINE_REPAIR_STACK || depth == landline_waiting(line) || line->changes[depth].repair == 0;
-}
-
-static void look_at_repairs(landsim *sim, uint32_t depth, uint32_t check, uint32_t build) {
-    const landworld_stack stack = landsim_stack(&sim->state.line, depth);
-    const landline_fact fact = {.kind = LANDLINE_RED_CLEARED, .check = check, .build = build};
-    if (!is_all_repairs(&sim->state.line, depth)) return;
-    if (landsim_seen(sim, &stack, check).green) landsim_put_fact(sim, &fact);
-    else if (sim->state.repairs_looked_s[check] + LANDSIM_LOOK_S <= sim->world->now_s) landsim_ask_run(sim, &stack, check, LANDSIM_LOOK_AT_REPAIRS);
-}
-
 static void ask_whose_fault(landsim *sim, uint32_t depth, uint32_t check, uint32_t build) {
     red_check red = {.check = check};
     landblame_answer answer;
@@ -113,7 +100,7 @@ static void judge_build(landsim *sim, const landline_build *build, uint32_t dept
         const uint32_t check = build->named_reds[index];
         if ((build->cleared >> index & 1u) != 0 || sim->is_judged[check]) continue;
         if (is_marked(&sim->state.line, check)) {
-            look_at_repairs(sim, depth, check, build->number);
+            landsim_look_at_repairs(sim, depth, check, build->number);
             continue;
         }
         sim->is_judged[check] = true;

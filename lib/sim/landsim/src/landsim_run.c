@@ -76,6 +76,19 @@ static void look_at_main(landsim *sim) {
     }
 }
 
+static bool is_all_repairs(const landline *line, uint32_t depth) {
+    if (line->changes[depth - 1u].repair == 0) return false;
+    return depth == LANDLINE_REPAIR_STACK || depth == landline_waiting(line) || line->changes[depth].repair == 0;
+}
+
+void landsim_look_at_repairs(landsim *sim, uint32_t depth, uint32_t check, uint32_t build) {
+    const landworld_stack stack = landsim_stack(&sim->state.line, depth);
+    const landline_fact fact = {.kind = LANDLINE_RED_CLEARED, .check = check, .build = build};
+    if (!is_all_repairs(&sim->state.line, depth)) return;
+    if (landsim_seen(sim, &stack, check).green) landsim_put_fact(sim, &fact);
+    else if (sim->state.repairs_looked_s[check] + LANDSIM_LOOK_S <= sim->world->now_s) landsim_ask_run(sim, &stack, check, LANDSIM_LOOK_AT_REPAIRS);
+}
+
 static void do_all_now(landsim *sim) {
     uint32_t records;
     do {

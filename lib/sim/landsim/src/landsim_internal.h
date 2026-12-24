@@ -6,6 +6,7 @@
 bool landsim_put(landsim *sim);
 bool landsim_put_fact(landsim *sim, const landline_fact *fact);
 landworld_stack landsim_stack(const landline *line, uint32_t depth);
+void landsim_look_at_repairs(landsim *sim, uint32_t depth, uint32_t check, uint32_t build);
 
 void landsim_take_answers(landsim *sim);
 typedef enum { LANDSIM_ANY_MACHINE, LANDSIM_OTHER_MACHINE, LANDSIM_LOOK_AT_REPAIRS } landsim_wish;
