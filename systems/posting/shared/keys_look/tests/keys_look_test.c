@@ -70,11 +70,36 @@ static void t_set_by_you_by_another_owner_and_on_the_server(ctest_t *test) {
     CHECK(test, keys_look_holds("\"when\":\"Set by another owner on 23 Dec, 11:00. Check code 7c1e90ab (not the key)\""));
     CHECK(test, keys_look_holds("\"when\":\"Set on the server. Check code 7c1e90ab (not the key)\""));
     CHECK(test, keys_look_holds("\"title\":\"Telegram bot token, test\",\"when\":\"Set by you"));
-    CHECK(test, keys_look_holds("\"have\":[{\"number\":1,"));
+    CHECK(test, keys_look_holds("\"have\":[{\"id\":769,\"number\":1,"));
     CHECK(test, !keys_look_holds("\"missing\""));
     ask.has_zone = false;
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
     CHECK(test, keys_look_holds("\"when\":\"Set by you on 23 Dec, 09:00 UTC. Check code 7c1e90ab (not the key)\""));
+}
+
+static size_t keys_look_nameless(const char *line, const char *start) {
+    size_t found = 0;
+    for (const char *item = strstr(line, start); item != NULL; item = strstr(item + 1, start)) {
+        found += strncmp(item + strlen(start), "\"id\":", 5u) != 0 ? 1u : 0u;
+    }
+    return found;
+}
+
+static void t_every_item_of_a_list_is_named_by_its_key(ctest_t *test) {
+    static keys_look_key keys[2];
+    keys_look_ask ask = keys_look_kit_ask(keys, 2u);
+    keys_look_make(keys, 2u, KEYBOOK_ACCOUNT_TEST);
+    keys_look_fill(&keys[1], KEYS_LOOK_KIT_OWNER, KEYBOOK_SOURCE_PERSON);
+    keys[1].has_previous = true;
+    keys[1].used_by = core_str_from_cstr("telegram_weekly (on)");
+    CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
+    CHECK_EQ_U64(test, keys_look_nameless(keys_look_kit_line(1u), "[{"), 0u);
+    CHECK_EQ_U64(test, keys_look_nameless(keys_look_kit_line(1u), "},{"), 0u);
+    CHECK(test, keys_look_holds("\"keys\":[{\"id\":1,"));
+    CHECK(test, keys_look_holds("},{\"id\":770,"));
+    CHECK(test, keys_look_holds("\"missing\":[{\"id\":1,\"number\":1,"));
+    CHECK(test, keys_look_holds("\"have\":[{\"id\":770,\"number\":2,"));
+    CHECK(test, keys_look_holds("\"back\":[{\"id\":770,"));
 }
 
 static void t_a_removed_key_and_one_with_a_previous(ctest_t *test) {
@@ -88,9 +113,9 @@ static void t_a_removed_key_and_one_with_a_previous(ctest_t *test) {
     keys[1].used_by = core_str_from_cstr("telegram_weekly (on)");
     CHECK_EQ_STR(test, keys_look_kit_digest(keys_look_kit_screen(&ask)), KEYS_LOOK_PIN_USED_DIGEST);
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
-    CHECK(test, keys_look_holds("\"alarm\":[{\"text\":\"Removed\"}],\"when\":\"From @BotFather\",\"missing\":[{"));
-    CHECK(test, keys_look_holds("\"back\":[{\"title\":\"Telegram bot token, live\",\"number\":2,\"change\":3}]}]}"));
-    CHECK(test, keys_look_holds("\"use\":[{\"text\":\"Used by: telegram_weekly (on)\"}]"));
+    CHECK(test, keys_look_holds("\"alarm\":[{\"id\":\"alarm\",\"text\":\"Removed\"}],\"when\":\"From @BotFather\",\"missing\":[{"));
+    CHECK(test, keys_look_holds("\"back\":[{\"id\":770,\"title\":\"Telegram bot token, live\",\"number\":2,\"change\":3}]}]}"));
+    CHECK(test, keys_look_holds("\"use\":[{\"id\":\"use\",\"text\":\"Used by: telegram_weekly (on)\"}]"));
     CHECK(test, keys_look_count(keys_look_kit_line(1u), "\"have\":[{") == 1u);
 }
 
@@ -127,9 +152,9 @@ static void t_the_staff_key_has_questions_of_its_own(ctest_t *test) {
     keys_look_fill(&keys[0], KEYS_LOOK_KIT_OWNER, KEYBOOK_SOURCE_PERSON);
     keys[0].has_previous = true;
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
-    CHECK(test, keys_look_count(keys_look_kit_line(1u), "\"staff\":[{\"number\":1,\"change\":3,") == 1u);
-    CHECK(test, keys_look_holds("\"back\":[{\"title\":\"Telegram bot token, staff group only\",\"number\":1,\"change\":3}]"));
-    CHECK(test, keys_look_holds("\"missing\":[{\"number\":2,") && !keys_look_holds("\"have\":[{"));
+    CHECK(test, keys_look_count(keys_look_kit_line(1u), "\"staff\":[{\"id\":769,\"number\":1,\"change\":3,") == 1u);
+    CHECK(test, keys_look_holds("\"back\":[{\"id\":769,\"title\":\"Telegram bot token, staff group only\",\"number\":1,\"change\":3}]"));
+    CHECK(test, keys_look_holds("\"missing\":[{\"id\":2,\"number\":2,") && !keys_look_holds("\"have\":[{"));
     CHECK(test, keys_look_shape_holds("{\"path\":\"staff\",\"componentId\":\"s\"}"));
     CHECK(test, keys_look_shape_holds("${title}. Staff messages stop until you set a new key and switch them on again"));
     CHECK(test, keys_look_shape_holds("${title}: the next staff message uses it."));
@@ -163,8 +188,8 @@ static void t_only_a_missing_key_has_a_strong_button(ctest_t *test) {
     keys_look_make(keys, 2u, KEYBOOK_ACCOUNT_TEST);
     keys_look_fill(&keys[1], KEYS_LOOK_KIT_OWNER, KEYBOOK_SOURCE_PERSON);
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
-    CHECK(test, keys_look_holds("\"alarm\":[{\"text\":\"Not set\"}]"));
-    CHECK(test, keys_look_holds("\"missing\":[{\"number\":1,\"change\":0,"));
+    CHECK(test, keys_look_holds("\"alarm\":[{\"id\":\"alarm\",\"text\":\"Not set\"}]"));
+    CHECK(test, keys_look_holds("\"missing\":[{\"id\":1,\"number\":1,\"change\":0,"));
     CHECK(test, keys_look_shape_holds("{\"id\":\"paste\",\"component\":\"Button\",\"child\":\"paste_t\""));
     CHECK_EQ_U64(test, keys_look_count(keys_look_kit_line(2u), "\"variant\":\"primary\""), 2u);
     CHECK(test, keys_look_shape_holds("\"children\":[\"replace\",\"remove\"]"));
@@ -177,7 +202,7 @@ static void t_a_stopped_channel_is_marked(ctest_t *test) {
     keys[0].used_by = core_str_from_cstr("telegram_weekly (stopped: no key)");
     keys[0].used_stopped = true;
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
-    CHECK(test, keys_look_holds("\"halt\":[{\"text\":\"Used by: telegram_weekly (stopped: no key)\"}]"));
+    CHECK(test, keys_look_holds("\"halt\":[{\"id\":\"halt\",\"text\":\"Used by: telegram_weekly (stopped: no key)\"}]"));
     CHECK(test, keys_look_shape_holds("\"text\":\"Channel stopped\""));
 }
 
@@ -248,7 +273,7 @@ static void t_text_from_outside_stays_data(ctest_t *test) {
     keys[0].used_by = core_str_from_cstr("\"${x}\n (on)");
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
     CHECK(test, keys_look_holds("\"who\":\"Signed in as a\\\"b${/run}???@example.org. A saved key can never be read again.\""));
-    CHECK(test, keys_look_holds("\"use\":[{\"text\":\"Used by: \\\"${x}? (on)\"}]"));
+    CHECK(test, keys_look_holds("\"use\":[{\"id\":\"use\",\"text\":\"Used by: \\\"${x}? (on)\"}]"));
     CHECK(test, !keys_look_shape_holds("example.org"));
     ask.email = core_str_from_cstr("abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz@example.org");
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
@@ -275,6 +300,7 @@ static void t_more_keys_than_a_book_or_an_unknown_kind_are_refused(ctest_t *test
 }
 
 CTEST_SUITE("keys_look",
+            {"every_item_of_a_list_is_named_by_its_key", t_every_item_of_a_list_is_named_by_its_key},
             {"the_three_lines_stand_in_order", t_the_three_lines_stand_in_order},
             {"the_components_are_pinned", t_the_components_are_pinned},
             {"set_by_you_by_another_owner_and_on_the_server", t_set_by_you_by_another_owner_and_on_the_server},
