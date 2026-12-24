@@ -16,14 +16,15 @@ more, and must be opened again. The names and records of the files are those of 
 
 ## Orders
 
-- `run` stores the spec, then starts the box. For a try the node holds it does nothing, unless the box never ran: then it starts it.
+- `run` stores the spec, then starts the box. For a try the node holds it does nothing, unless the box never ran: then it starts it,
+  and a `stop` that came before is settled by that: it was meant for the box that is gone. After a restart it is the same.
   Another spec digest is refused with `other_work`. A `run` without a wall limit is ignored.
 - **A "no" is written down before it is said:** key into `closed`, ask the box port again, then answer, then delete the spec. When a
   box is there by then, there is no answer and the try is held.
 - `stop` goes to the box as long as there is one. The answer comes when it is gone and nothing shows that the program began;
   otherwise the try is reported as ended.
 - `forget` is only for an ended or unknown key: key into `closed`, `forget` of the box port, then `spec`, `started` and, last, `end`.
-- Orders for another node, cluster or epoch are ignored, and files of another cluster or epoch are left alone.
+- Orders for another node, cluster or epoch are ignored, and files and boxes of another cluster or epoch are left alone.
 - **Room** is the size less the demand of all tries that have not ended. An ended try keeps its place.
 
 ## What a try is
@@ -33,7 +34,7 @@ First the box port is asked, then the files are read.
 | Files | Box | Reported as |
 |---|---|---|
 | `end` | any | ended |
-| `spec` | none, also after an alive one | accepted; the next `run` starts it. With the key in `closed` the spec is deleted instead |
+| `spec` | none, also after an alive one | accepted; the next `run` starts it. With the key in `closed` the spec is deleted instead, at the next turn, which first reads the files again |
 | `spec` | starting, or alive | accepted |
 | `spec`, `started` | alive | running |
 | `started` | none | ended by `reboot` (other boot number), `stopped` (told to stop) or `lost`; the node writes this `end` itself |
@@ -46,6 +47,8 @@ lost. After a `forget` that was cut short the end is reported once more, and the
 
 - `state` says gone only when the box has written its last file and no start of it is on its way, except one that began before
   `closed` was written. `started` is synced before the program begins, `end` before the box is gone.
+- `start` may come for a key whose box is gone but was never forgotten. The port then clears what is left of the old box and starts
+  the new one. It never does so while a box of that key is starting or alive.
 - After `start` said true, `state` says starting or alive until the box is gone. `stop` and `forget` may be repeated.
 - `forget` says false while it cannot forget; the files then stay.
 

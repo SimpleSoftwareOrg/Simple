@@ -14,6 +14,7 @@ typedef struct world_life {
     uint32_t begun;
     uint32_t over;
     uint32_t forgotten;
+    bool leftover;
 } world_life;
 
 typedef struct world {
@@ -23,6 +24,7 @@ typedef struct world {
     machinesim machine;
     boxsim boxes;
     world_life lives[WORLD_KEYS];
+    attemptfile_key stranger;
     uint64_t late_seq;
     uint64_t held_stop;
     uint32_t start_ms;
@@ -56,5 +58,6 @@ bool world_write_end(world *place, uint64_t seq, uint32_t cause, int32_t code);
 bool world_write_closed(world *place, uint64_t seq);
 bool world_write_under(world *place, uint64_t seq, attemptfile_kind kind, uint64_t name_seq);
 bool world_write_text(world *place, const char *name, const char *text);
+bool world_holds_text(world *place, const char *name, const char *text);
 
 #endif
