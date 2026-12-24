@@ -123,11 +123,11 @@ static bool failed_by(uint8_t stage, uint8_t reason, const char *want) {
 
 static void t_the_scan_and_the_hash_in_words(ctest_t *test) {
     CHECK(test, failed_by(RUN_STAGE_HARVEST, RUN_PATCH_WHY_SECRET,
-                          "Publish is off, collecting the result failed: the model key is in the patch or in the report."
+                          "Publish is off, collecting the result failed: a key or a login token is in the patch or in the report."
                           " Retry starts the issue again, Discard removes the files of this run."));
     CHECK(test, failed_by(RUN_STAGE_HARVEST, RUN_PATCH_WHY_UNCHECKED,
                           "Publish is off, collecting the result failed: the patch and the report could not be checked for "
-                          "the model key."
+                          "keys and login tokens."
                           " Retry starts the issue again, Discard removes the files of this run."));
     CHECK(test, failed_by(RUN_STAGE_PUBLISH, RUN_WHY_CONTENT,
                           "Publishing failed: this is not the patch or the report that was checked, or it is not good any "
@@ -150,12 +150,12 @@ static void t_the_scan_and_the_hash_in_words(ctest_t *test) {
 static void t_the_scan_before_the_push_in_words(ctest_t *test) {
     run_ledger_row *row;
     CHECK(test, failed_by(RUN_STAGE_PUBLISH, RUN_WHY_UNCHECKED,
-                          "Publishing failed: the patch or the text of the pull request could not be checked for the model key, publish again."));
+                          "Publishing failed: the patch or the text of the pull request could not be checked for keys and login tokens, publish again."));
     row = look_kit_open(RUN_PHASE_READY);
     row->refused = RUN_WHY_SECRET;
     row->stage = RUN_STAGE_DISCARD;
     row->reason = RUN_WHY_STORE;
-    CHECK(test, said(run_screen_say_why, "Publish is off, publishing failed: the patch or the text of the pull request contains the model key."
+    CHECK(test, said(run_screen_say_why, "Publish is off, publishing failed: the patch or the text of the pull request contains a key or a login token."
                                          " Retry starts the issue again, Discard removes the files of this run."
                                          " Discarding failed: a stored file is gone or could not be kept."));
 }

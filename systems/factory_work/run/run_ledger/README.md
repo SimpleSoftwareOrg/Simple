@@ -96,7 +96,7 @@ All readers accept NULL and an empty book.
 | verb | true when |
 |---|---|
 | stop (2) | phase 1 with `base[0] != 0`, or phase 2 |
-| publish (3) | phase 4 and `verdict` 0, and `refused` 0: no publish was refused for good (reason 13, the patch or the text of the pull request contains the model key; trying again would send the same). `refused` keeps that reason whatever happens to the run later, so a discard that failed offers no Publish either |
+| publish (3) | phase 4 and `verdict` 0, and `refused` 0: no publish was refused for good (reason 13, the patch or the text of the pull request contains a key or a login token; trying again would send the same). `refused` keeps that reason whatever happens to the run later, so a discard that failed offers no Publish either |
 | discard (4) | phase 4, 6 or 7 |
 | retry (5) | phase 4, 6, 7 or 9 |
 

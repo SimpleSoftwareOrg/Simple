@@ -62,7 +62,8 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
                     " Publish needs all.\",\"note\":\"\","
                     "\"back\":\"0\",\"next\":\"2\",\"words\":\"The agent's output was not read: an older version made the run, "
                     "or too many were open.\",\"what\":\"2\","
-                    "\"name\":\"Pull request title: Work on issue 576\",\"chain\":\"\",\"publish\":false,\"earlier\":true,\"later\":true,\"said\":false,\"patch\":true}"));
+                    "\"name\":\"Pull request title: Work on issue 576\","
+                    "\"chain\":\"\",\"publish\":false,\"earlier\":true,\"later\":true,\"said\":false,\"patch\":true}"));
 }
 
 static void t_the_card_names_the_same_hash(ctest_t *test) {
@@ -200,11 +201,11 @@ static void t_a_run_refused_for_good_promises_no_publish(ctest_t *test) {
     row->refused = RUN_WHY_SECRET;
     CHECK(test, shows("Part 1 of 2.\"") && has("\"publish\":false,\"earlier\":false,\"later\":true"));
     CHECK(test, !has("Publish needs all"));
-    CHECK(test, has("\"note\":\"Publish is off for good: the patch or the text of the pull request contains the model key.\""));
+    CHECK(test, has("\"note\":\"Publish is off for good: the patch or the text of the pull request contains a key or a login token.\""));
     CHECK(test, has("[\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\"]") && has(PLAIN));
     patch->marked = 1;
     patch->lines[0] = 12;
-    CHECK(test, shows("contains the model key. 1 place looks like a key or a path of this machine: line 12\""));
+    CHECK(test, shows("contains a key or a login token. 1 place looks like a key or a path of this machine: line 12\""));
     patch->what = RUN_SHOW_SAID;
     CHECK(test, emits() && !has("Publish is off for good"));
 }
