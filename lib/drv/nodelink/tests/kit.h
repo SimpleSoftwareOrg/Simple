@@ -90,7 +90,7 @@ extern const ev_application nodelink_kit_app;
 extern kit_env kit;
 
 void kit_app_reset(void);
-const kit_log *kit_seen(void);
+const kit_log *link_seen(void);
 uint32_t kit_changes(uint8_t health);
 
 void kit_reset(void);
@@ -102,7 +102,7 @@ bool kit_order_push(const kit_order *order);
 nodelink_wire kit_wire(void);
 void kit_wire_reset(void);
 uint64_t kit_now(void);
-void kit_pass(uint32_t milliseconds);
+void link_pass(uint32_t milliseconds);
 void kit_live(uint16_t count);
 void kit_queue_body(const nodeframe_body *body);
 void kit_queue_report(uint16_t node);

@@ -10,4 +10,4 @@ is missing: files, lock and its key, wall clock, random bytes, outlet and guard.
 The group size is written into the event file when it is made. It may grow later, but a smaller one cannot open an older file.
 
 `tests/fleet_wiring_test.c` builds the application in strict mode, prints the bound of the largest step, and compares the tables,
-the memory and the disk reserve with what the host asks for.
+the memory, the disk reserve and the scratch with what the host and the modules ask for.

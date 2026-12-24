@@ -20,12 +20,12 @@ static void t_pause(ctest_t *test) {
         kit_live(3);
         CHECK(test, kit_start());
         CHECK(test, kit_run_until(STEADY_MS));
-        CHECK_EQ_U64(test, kit_seen()->changes, 3u);
-        kit_pass(PAUSE_MS);
+        CHECK_EQ_U64(test, link_seen()->changes, 3u);
+        link_pass(PAUSE_MS);
         CHECK(test, kit.queue_count >= 21u);
         CHECK(test, kit_run_until(kit_now() + STEADY_MS));
         CHECK_EQ_U64(test, kit_changes(NODEWORK_HEALTHY), 3u);
-        CHECK_EQ_U64(test, kit_seen()->changes, 3u);
+        CHECK_EQ_U64(test, link_seen()->changes, 3u);
     }
 }
 
@@ -36,9 +36,9 @@ static void t_silence(ctest_t *test) {
     CHECK(test, kit_run_until(STEADY_MS));
     kit_live(2);
     CHECK(test, kit_run_until(STEADY_MS + 8000));
-    CHECK_EQ_U64(test, kit_seen()->changes, 4u);
-    CHECK_EQ_U64(test, kit_seen()->changed[3].node, 2u);
-    CHECK_EQ_U64(test, kit_seen()->changed[3].health, NODEWORK_SUSPECT);
+    CHECK_EQ_U64(test, link_seen()->changes, 4u);
+    CHECK_EQ_U64(test, link_seen()->changed[3].node, 2u);
+    CHECK_EQ_U64(test, link_seen()->changed[3].health, NODEWORK_SUSPECT);
 }
 
 static void t_idle(ctest_t *test) {
@@ -49,9 +49,9 @@ static void t_idle(ctest_t *test) {
     CHECK_EQ_U64(test, port.idle_ms(port.self), 0u);
     CHECK(test, kit_turn());
     CHECK_EQ_U64(test, port.idle_ms(port.self), NODELINK_BEAT_MS);
-    kit_pass(700);
+    link_pass(700);
     CHECK_EQ_U64(test, port.idle_ms(port.self), 1300u);
-    kit_pass(1300);
+    link_pass(1300);
     CHECK_EQ_U64(test, port.idle_ms(port.self), 0u);
     CHECK(test, kit_turn());
     kit.turns = 0;
@@ -89,7 +89,7 @@ static void t_never_stored(ctest_t *test) {
     kit_live(KIT_NODES);
     CHECK(test, kit_start());
     CHECK(test, kit_run_until(STEADY_MS));
-    CHECK_EQ_U64(test, kit_seen()->changes, KIT_NODES);
+    CHECK_EQ_U64(test, link_seen()->changes, KIT_NODES);
     next = evhost_next_seq(&kit.host, KIT_SYSTEM);
     kit.nodes[0].beats = 0;
     CHECK(test, kit_run_until(STEADY_MS + 30000));
@@ -106,11 +106,11 @@ static void t_other_signs(ctest_t *test) {
         queue_refused(2);
         CHECK(test, kit_run_until(kit_now() + 5000u));
     }
-    CHECK_EQ_U64(test, kit_seen()->reports, 14u);
-    CHECK_EQ_U64(test, kit_seen()->refused, 14u);
-    CHECK_EQ_U64(test, kit_seen()->changes, 1u);
-    CHECK_EQ_U64(test, kit_seen()->changed[0].node, 1u);
-    CHECK_EQ_U64(test, kit_seen()->changed[0].health, NODEWORK_AWAY);
+    CHECK_EQ_U64(test, link_seen()->reports, 14u);
+    CHECK_EQ_U64(test, link_seen()->refused, 14u);
+    CHECK_EQ_U64(test, link_seen()->changes, 1u);
+    CHECK_EQ_U64(test, link_seen()->changed[0].node, 1u);
+    CHECK_EQ_U64(test, link_seen()->changed[0].health, NODEWORK_AWAY);
 }
 
 static void t_flood(ctest_t *test) {
@@ -123,7 +123,7 @@ static void t_flood(ctest_t *test) {
     kit_queue_body(&(nodeframe_body){(const unsigned char *)&beat, sizeof beat, NODEFRAME_BEAT});
     kit.flood = true;
     for (uint32_t round = 0; round < 10u; round++) {
-        kit_pass(1000);
+        link_pass(1000);
         CHECK(test, kit_turn());
     }
     CHECK_EQ_U64(test, kit_changes(NODEWORK_SUSPECT), 2u);

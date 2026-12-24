@@ -9,16 +9,16 @@
 enum { STEADY_MS = 10000, STUCK_SECONDS = 20, REPORTS = 12 };
 
 static void check_reports(ctest_t *test, uint32_t count) {
-    CHECK_EQ_U64(test, kit_seen()->reports, count);
+    CHECK_EQ_U64(test, link_seen()->reports, count);
     for (uint32_t index = 0; index < count; index++) {
-        CHECK_EQ_U64(test, kit_seen()->numbers[index], index + 1u);
+        CHECK_EQ_U64(test, link_seen()->numbers[index], index + 1u);
     }
 }
 
 static void turn_without_host(void) {
     const drv port = nodelink_driver(&kit.link);
     const drv_turn turn = {.starts = evhost_starts(&kit.host)};
-    kit_pass(1000);
+    link_pass(1000);
     port.turn(port.self, &turn);
 }
 
@@ -39,12 +39,12 @@ static void t_full(ctest_t *test) {
     port = nodelink_driver(&kit.link);
     CHECK(test, evhost_is_open(&kit.host));
     CHECK_EQ_U64(test, port.idle_ms(port.self), 0u);
-    CHECK_EQ_U64(test, kit_seen()->reports, 0u);
+    CHECK_EQ_U64(test, link_seen()->reports, 0u);
     CHECK(test, kit.queue_count > REPORTS - KIT_INBOX_INPUTS - 1u);
     CHECK_EQ_U64(test, kit.nodes[0].beats, STUCK_SECONDS * 1000u / NODELINK_BEAT_MS);
     CHECK(test, kit_run_until(kit_now() + STEADY_MS));
     check_reports(test, REPORTS);
-    CHECK_EQ_U64(test, kit_seen()->changes, 3u);
+    CHECK_EQ_U64(test, link_seen()->changes, 3u);
 }
 
 static void queue_largest(uint32_t number, nodework_seen *tries) {
@@ -75,8 +75,8 @@ static void t_largest(ctest_t *test) {
     CHECK_EQ_U64(test, kit.link.inlet.held_len, 3136u);
     CHECK(test, kit_run_until(kit_now() + STEADY_MS));
     check_reports(test, REPORTS);
-    CHECK_EQ_U64(test, kit_seen()->tries, REPORTS * NODEWORK_TRIES_MOST);
-    CHECK_EQ_MEM(test, kit_seen()->seen, sizeof tries, tries, sizeof tries);
+    CHECK_EQ_U64(test, link_seen()->tries, REPORTS * NODEWORK_TRIES_MOST);
+    CHECK_EQ_MEM(test, link_seen()->seen, sizeof tries, tries, sizeof tries);
 }
 
 static bool leave_free(uint64_t bytes) {
@@ -100,15 +100,15 @@ static void t_low_space(ctest_t *test) {
         kit_queue_report(1);
     }
     for (uint32_t second = 0; second < STUCK_SECONDS; second++) {
-        kit_pass(1000);
+        link_pass(1000);
         CHECK(test, drvloop_turn(&kit.loop) == DRVLOOP_LOW_SPACE);
     }
-    CHECK_EQ_U64(test, kit_seen()->reports, 0u);
+    CHECK_EQ_U64(test, link_seen()->reports, 0u);
     CHECK(test, simfs_fault(&kit.files, &none));
     CHECK(test, drvloop_turn(&kit.loop) == DRVLOOP_OK);
     CHECK(test, kit_run_until(kit_now() + STEADY_MS));
     check_reports(test, REPORTS);
-    CHECK_EQ_U64(test, kit_seen()->changes, 3u);
+    CHECK_EQ_U64(test, link_seen()->changes, 3u);
 }
 
 static void t_many_changes(ctest_t *test) {
@@ -116,10 +116,10 @@ static void t_many_changes(ctest_t *test) {
     kit_live(KIT_NODES);
     CHECK(test, kit_start());
     CHECK(test, kit_run_until(STEADY_MS));
-    CHECK_EQ_U64(test, kit_seen()->changes, KIT_NODES);
+    CHECK_EQ_U64(test, link_seen()->changes, KIT_NODES);
     for (uint16_t node = 0; node < KIT_NODES; node++) {
-        CHECK_EQ_U64(test, kit_seen()->changed[node].node, node);
-        CHECK_EQ_U64(test, kit_seen()->changed[node].health, NODEWORK_HEALTHY);
+        CHECK_EQ_U64(test, link_seen()->changed[node].node, node);
+        CHECK_EQ_U64(test, link_seen()->changed[node].health, NODEWORK_HEALTHY);
     }
 }
 
@@ -129,8 +129,8 @@ static void t_refused(ctest_t *test) {
     CHECK(test, kit_start());
     kit_queue_body(&(nodeframe_body){(const unsigned char *)&refused, sizeof refused, NODEFRAME_REFUSED});
     CHECK(test, kit_turn());
-    CHECK_EQ_U64(test, kit_seen()->refused, 1u);
-    CHECK_EQ_MEM(test, &kit_seen()->last_refused, sizeof refused, &refused, sizeof refused);
+    CHECK_EQ_U64(test, link_seen()->refused, 1u);
+    CHECK_EQ_MEM(test, &link_seen()->last_refused, sizeof refused, &refused, sizeof refused);
 }
 
 static void t_other_frames(ctest_t *test) {

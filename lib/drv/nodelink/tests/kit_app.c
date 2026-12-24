@@ -136,7 +136,7 @@ void kit_app_reset(void) {
     memset(&kit_log_state, 0, sizeof kit_log_state);
 }
 
-const kit_log *kit_seen(void) {
+const kit_log *link_seen(void) {
     return &kit_log_state;
 }
 

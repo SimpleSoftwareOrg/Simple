@@ -27,6 +27,24 @@ static uint64_t largest_bound(void) {
     return largest;
 }
 
+static uint32_t scratch_of(const ev_subsystem *part) {
+    uint32_t largest = 0;
+    for (uint16_t index = 0; index < part->instance_count; index++) {
+        const uint32_t bytes = part->instances[index].module->scratch_bytes;
+        if (bytes > largest) largest = bytes;
+    }
+    return largest;
+}
+
+static uint32_t largest_scratch(void) {
+    uint32_t largest = 0;
+    for (uint16_t index = 0; index < fleet_system.subsystem_count; index++) {
+        const uint32_t bytes = scratch_of(&fleet_system.subsystems[index]);
+        if (bytes > largest) largest = bytes;
+    }
+    return largest;
+}
+
 static void t_the_application_builds_in_strict_mode(ctest_t *test) {
     evwire_report report;
     CHECK_EQ_I64(test, build(&report), EVPLAN_OK);
@@ -49,6 +67,12 @@ static void t_tables_and_memory_have_the_size_the_host_needs(ctest_t *test) {
     CHECK_EQ_U64(test, evhost_drain_bytes(&fleet_host), fleet_host.reserve_bytes);
 }
 
+static void t_the_host_has_scratch_for_every_module(ctest_t *test) {
+    CHECK(test, largest_scratch() > 0);
+    CHECK(test, fleet_host.scratch_bytes >= largest_scratch());
+}
+
 CTEST_SUITE("fleet_wiring",
             {"the_application_builds_in_strict_mode", t_the_application_builds_in_strict_mode},
-            {"tables_and_memory_have_the_size_the_host_needs", t_tables_and_memory_have_the_size_the_host_needs})
+            {"tables_and_memory_have_the_size_the_host_needs", t_tables_and_memory_have_the_size_the_host_needs},
+            {"the_host_has_scratch_for_every_module", t_the_host_has_scratch_for_every_module})

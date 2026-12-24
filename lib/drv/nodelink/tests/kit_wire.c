@@ -51,7 +51,7 @@ static uint32_t kit_step(uint32_t milliseconds) {
     return step;
 }
 
-void kit_pass(uint32_t milliseconds) {
+void link_pass(uint32_t milliseconds) {
     while (milliseconds > 0u) {
         milliseconds -= kit_step(milliseconds);
     }
