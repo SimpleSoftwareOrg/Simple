@@ -1,0 +1,13 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "maps",
+    srcs = ["desk_maps.c"],
+    headers = ["desk_maps.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/drv/guestmon:guestmon",
+        "//systems/desk/guest/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)

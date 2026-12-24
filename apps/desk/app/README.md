@@ -8,7 +8,7 @@ maps, and external input gate.
 - One system (`desk_system`), `events.raw` group size 4 MiB, window size 72 KiB, block size 4 KiB.
 - Bridge, host, and monitor queues: 64 entries each (`DESK_APP_QUEUE_CAP`), max payload 2,056 bytes.
 - Secret names: exactly 2 (`club_secret_name`, `verifier_secret_name`), 1..64 bytes, distinct.
-- Coordinate scaling: `pos * 32767 / (dim - 1)` for `dim` in `1..16384` and `pos < dim` (`0` when `dim == 1`).
+- Coordinate scaling and the key map: `apps/desk/maps`.
 - Verifier bounded wait: `1..60` seconds (default `5`).
 - Framecheck driver: `1,116,624` bytes in `desk_app`; bound to `framecheck.wanted` at driver `3` and answers with
   one `framecheck.done` through the blob window. No module asks it yet.

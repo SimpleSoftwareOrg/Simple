@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "apps/desk/app/desk_app.h"
+#include "apps/desk/maps/desk_maps.h"
 
 const uint16_t desk_app_key_map[GUEST_KEY_MAX + 1u] = {
     0u,

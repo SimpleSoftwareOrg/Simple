@@ -8,7 +8,6 @@ c_library(
         "desk_content.c",
         "desk_driver_events.c",
         "desk_drivers.c",
-        "desk_maps.c",
         "desk_media.c",
         "desk_word.c",
     ],
@@ -27,6 +26,7 @@ c_library(
     ],
     exported_deps = [
         "//apps/desk/keys:keys",
+        "//apps/desk/maps:maps",
         "//systems/desk/guest/guest_gate:guest_gate",
         "//lib/base/core:core",
         "//lib/base/ports:ports",
