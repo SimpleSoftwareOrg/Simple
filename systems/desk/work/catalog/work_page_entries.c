@@ -1,0 +1,114 @@
+#include "systems/desk/work/catalog/work_catalog.h"
+
+#include "lib/mod/pageread/catalog/pageread_catalog.h"
+
+static const ev_field work_page_step_fields[] = {
+    {.name = "wait_ms", .scalar = EV_U32, .offset = offsetof(work_page_step, wait_ms), .count = 1,
+     .bounded = true, .low = 0, .high = WORK_PAGE_WAIT_MAX_MS},
+    {.name = "kind", .scalar = EV_U8, .offset = offsetof(work_page_step, kind), .count = 1,
+     .bounded = true, .low = WORK_PAGE_STEP_OPEN, .high = WORK_PAGE_STEP_MAX},
+    {.name = "screen", .scalar = EV_U8, .offset = offsetof(work_page_step, screen), .count = 1,
+     .bounded = true, .low = 0, .high = WORK_PAGE_SCREENS_MAX - 1},
+    {.name = "control", .scalar = EV_U8, .offset = offsetof(work_page_step, control), .count = 1,
+     .bounded = true, .low = 0, .high = WORK_PAGE_CONTROLS_MAX - 1},
+    {.name = "field", .scalar = EV_U8, .offset = offsetof(work_page_step, field), .count = 1,
+     .bounded = true, .low = 0, .high = WORK_FIELD_MAX},
+};
+
+static const ev_field work_page_plan_loaded_fields[] = {
+    {.name = "plan_hash", .scalar = EV_U8, .offset = offsetof(work_page_plan_loaded, plan_hash), .count = WORK_HASH_BYTES},
+    {.name = "site_hash", .scalar = EV_U8, .offset = offsetof(work_page_plan_loaded, site_hash), .count = WORK_HASH_BYTES},
+    {.name = "screen_controls", .scalar = EV_U8, .offset = offsetof(work_page_plan_loaded, screen_controls), .count = WORK_PAGE_SCREENS_MAX,
+     .bounded = true, .low = 0, .high = WORK_PAGE_CONTROLS_MAX},
+    {.name = "step_count", .scalar = EV_U16, .role = EV_TAIL_COUNT, .offset = offsetof(work_page_plan_loaded, step_count), .count = 1,
+     .bounded = true, .low = 1, .high = WORK_PAGE_STEPS_MAX},
+    {.name = "screen_count", .scalar = EV_U8, .offset = offsetof(work_page_plan_loaded, screen_count), .count = 1,
+     .bounded = true, .low = 1, .high = WORK_PAGE_SCREENS_MAX},
+    {.name = "job", .scalar = EV_U8, .offset = offsetof(work_page_plan_loaded, job), .count = 1,
+     .bounded = true, .low = WORK_PAGE_JOB_CREATE, .high = WORK_PAGE_JOB_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_page_plan_loaded, reserved), .count = 4},
+};
+
+static const ev_field work_page_run_started_fields[] = {
+    {.name = "plan_hash", .scalar = EV_U8, .offset = offsetof(work_page_run_started, plan_hash), .count = WORK_HASH_BYTES},
+    {.name = "site_hash", .scalar = EV_U8, .offset = offsetof(work_page_run_started, site_hash), .count = WORK_HASH_BYTES},
+    {.name = "run_id", .scalar = EV_U32, .offset = offsetof(work_page_run_started, run_id), .count = 1},
+    {.name = "site_id", .scalar = EV_U16, .offset = offsetof(work_page_run_started, site_id), .count = 1},
+    {.name = "step_count", .scalar = EV_U16, .offset = offsetof(work_page_run_started, step_count), .count = 1,
+     .bounded = true, .low = 1, .high = WORK_PAGE_STEPS_MAX},
+};
+
+static const ev_field work_page_moved_fields[] = {
+    {.name = "run_id", .scalar = EV_U32, .offset = offsetof(work_page_moved, run_id), .count = 1},
+    {.name = "step_index", .scalar = EV_U16, .offset = offsetof(work_page_moved, step_index), .count = 1,
+     .bounded = true, .low = 0, .high = WORK_STEP_INDEX_MAX},
+    {.name = "state", .scalar = EV_U8, .offset = offsetof(work_page_moved, state), .count = 1,
+     .bounded = true, .low = WORK_PAGE_STATE_LOADING, .high = WORK_PAGE_STATE_MOST},
+    {.name = "part", .scalar = EV_U8, .offset = offsetof(work_page_moved, part), .count = 1,
+     .bounded = true, .low = 0, .high = WORK_PAGE_PARTS_MAX - 1},
+};
+
+static const ev_field work_page_asked_fields[] = {
+    {.name = "plan_hash", .scalar = EV_U8, .offset = offsetof(work_page_asked, plan_hash), .count = WORK_HASH_BYTES},
+    {.name = "site_hash", .scalar = EV_U8, .offset = offsetof(work_page_asked, site_hash), .count = WORK_HASH_BYTES},
+    {.name = "request_num", .scalar = EV_U64, .offset = offsetof(work_page_asked, request_num), .count = 1},
+    {.name = "run_id", .scalar = EV_U32, .offset = offsetof(work_page_asked, run_id), .count = 1},
+    {.name = "step_index", .scalar = EV_U16, .offset = offsetof(work_page_asked, step_index), .count = 1,
+     .bounded = true, .low = 0, .high = WORK_STEP_INDEX_MAX},
+    {.name = "question", .scalar = EV_U8, .offset = offsetof(work_page_asked, question), .count = 1,
+     .bounded = true, .low = PAGEREAD_KIND_SCREEN, .high = PAGEREAD_KIND_CHECKED},
+    {.name = "screen", .scalar = EV_U8, .offset = offsetof(work_page_asked, screen), .count = 1,
+     .bounded = true, .low = 0, .high = WORK_PAGE_SCREENS_MAX - 1},
+    {.name = "part", .scalar = EV_U8, .offset = offsetof(work_page_asked, part), .count = 1,
+     .bounded = true, .low = 0, .high = WORK_PAGE_PARTS_MAX - 1},
+    {.name = "state", .scalar = EV_U8, .offset = offsetof(work_page_asked, state), .count = 1,
+     .bounded = true, .low = WORK_PAGE_STATE_LOADING, .high = WORK_PAGE_STATE_MOST},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_page_asked, reserved), .count = 6},
+};
+
+static const ev_field work_page_stopped_fields[] = {
+    {.name = "run_id", .scalar = EV_U32, .offset = offsetof(work_page_stopped, run_id), .count = 1},
+    {.name = "first_diff", .scalar = EV_U32, .offset = offsetof(work_page_stopped, first_diff), .count = 1},
+    {.name = "step_index", .scalar = EV_U16, .offset = offsetof(work_page_stopped, step_index), .count = 1,
+     .bounded = true, .low = 0, .high = WORK_STEP_INDEX_MAX},
+    {.name = "state", .scalar = EV_U8, .offset = offsetof(work_page_stopped, state), .count = 1,
+     .bounded = true, .low = WORK_PAGE_STATE_IDLE, .high = WORK_PAGE_STATE_MOST},
+    {.name = "why", .scalar = EV_U8, .offset = offsetof(work_page_stopped, why), .count = 1,
+     .bounded = true, .low = WORK_PAGE_WHY_ANSWER, .high = WORK_PAGE_WHY_MOST},
+    {.name = "outcome", .scalar = EV_U8, .offset = offsetof(work_page_stopped, outcome), .count = 1},
+    {.name = "question", .scalar = EV_U8, .offset = offsetof(work_page_stopped, question), .count = 1,
+     .bounded = true, .low = 0, .high = PAGEREAD_KIND_CHECKED},
+    {.name = "screen", .scalar = EV_U8, .offset = offsetof(work_page_stopped, screen), .count = 1,
+     .bounded = true, .low = 0, .high = WORK_PAGE_SCREENS_MAX - 1},
+    {.name = "part", .scalar = EV_U8, .offset = offsetof(work_page_stopped, part), .count = 1,
+     .bounded = true, .low = 0, .high = WORK_PAGE_PARTS_MAX - 1},
+    {.name = "request_num", .scalar = EV_U64, .offset = offsetof(work_page_stopped, request_num), .count = 1},
+};
+
+const ev_entry work_page_plan_loaded_entry = {
+    .name = "work.page_plan_loaded", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_page_plan_loaded), .fields = work_page_plan_loaded_fields,
+    .field_count = sizeof work_page_plan_loaded_fields / sizeof work_page_plan_loaded_fields[0],
+    .tail = EV_TAIL_RECORDS, .tail_max_bytes = WORK_PAGE_STEPS_TAIL_MAX,
+    .tail_record_bytes = sizeof(work_page_step), .tail_fields = work_page_step_fields,
+    .tail_field_count = sizeof work_page_step_fields / sizeof work_page_step_fields[0]};
+
+const ev_entry work_page_run_started_entry = {
+    .name = "work.page_run_started", .border = EV_INTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_page_run_started), .fields = work_page_run_started_fields,
+    .field_count = sizeof work_page_run_started_fields / sizeof work_page_run_started_fields[0]};
+
+const ev_entry work_page_moved_entry = {
+    .name = "work.page_moved", .border = EV_INTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_page_moved), .fields = work_page_moved_fields,
+    .field_count = sizeof work_page_moved_fields / sizeof work_page_moved_fields[0]};
+
+const ev_entry work_page_asked_entry = {
+    .name = "work.page_asked", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_page_asked), .fields = work_page_asked_fields,
+    .field_count = sizeof work_page_asked_fields / sizeof work_page_asked_fields[0]};
+
+const ev_entry work_page_stopped_entry = {
+    .name = "work.page_stopped", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_page_stopped), .fields = work_page_stopped_fields,
+    .field_count = sizeof work_page_stopped_fields / sizeof work_page_stopped_fields[0]};

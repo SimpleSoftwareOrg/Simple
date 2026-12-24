@@ -10,6 +10,7 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
   driver loop wiring, external input gate, replay).
 - `apps/desk/keys`: the keys held down on the guest's keyboard.
 - `apps/desk/maps`: the key and coordinate maps and the rule for a secret's name.
+- `apps/desk/pages`: loads a format 2 plan with its site's description and asks the page reader for `work.page_run`.
 - `apps/desk/ctl_cfg`: pure parsers, validators, playbook/read-back converters, and path/owner helpers.
 - `apps/desk/guest_cfg`: the guest's settings, from the settings file to the guest launch settings.
 - `apps/desk/ctl_status`: status text and name helpers, status file reader, and net counter status renderer.
@@ -53,6 +54,8 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 | `work.media_stage_wanted` / `staged` | `desk_media.c` | Stages `image_1..image_4` (`0640`); clears on run end, start, and claim |
 | `work.io_blob_stored` | `lib/drv/blobs` | Shared `stored_only` row for `https` and `guestmon` |
 | `framecheck.wanted` / `framecheck.done` | `lib/drv/framecheck` | Bound at driver 3; hash and crop screen checks over the blob window |
+| `work.page_asked` / `pageread.done` | `lib/drv/pageread` through `apps/desk/pages` | Bound at driver 4, only with `--reader-socket`; the names come from the plan in memory |
+| `work.page_stopped` | `lib/drv/pageread` | Ends an open question |
 | Playbook screen checks | `apps/desk/ctl` settings apply | Crop blobs checked via `blobs_drv`; `work.screen_checks_loaded` follows load and mods |
 | Playbook control checks | `apps/desk/ctl` settings apply | Crop blobs checked; `work.control_checks_loaded` follows screen checks and load |
 | `events.raw` | `lib/rt/evhost` / `lib/rt/evreplay` | Replayed before any driver runs |

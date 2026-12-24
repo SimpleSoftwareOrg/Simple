@@ -35,6 +35,7 @@ typedef struct desk_root_settings {
     core_str_t creds_dir;
     core_str_t creds_file;
     core_str_t socket_path;
+    core_str_t reader_socket;
     core_str_t lock_path;
     core_str_t club_host;
     core_str_t club_path;
@@ -93,6 +94,8 @@ typedef struct desk_root_world {
     ports_wall_t wall;
     ports_random_t random;
     qmp_port qmp;
+    const qmp_sys *reader_sys;
+    void *reader_context;
     consolelock_stat_port console_stat;
     desk_ctl_stat_port ctl_stat;
     https_transport transport;

@@ -7,6 +7,7 @@
 
 #include "apps/desk/keys/desk_keys.h"
 #include "apps/desk/maps/desk_maps.h"
+#include "apps/desk/pages/desk_pages.h"
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/blobs/blobs.h"
@@ -78,9 +79,9 @@ enum {
     DESK_APP_DEFAULT_HEIGHT = 800,
     DESK_APP_DEFAULT_VERIFIER_TIMEOUT_S = 5,
     DESK_APP_VERIFIER_TIMEOUT_MAX_S = 60,
-    DESK_APP_LOOP_DRIVERS = 4,
+    DESK_APP_LOOP_DRIVERS = 5,
     DESK_APP_LOOP_BINDINGS = 7,
-    DESK_APP_LOOP_BINDINGS_MOST = 9
+    DESK_APP_LOOP_BINDINGS_MOST = 11
 };
 
 typedef enum desk_app_rc {
@@ -193,6 +194,9 @@ typedef struct desk_app_config {
     https_transport transport;
     https_sink sink;
     core_str_t socket_path;
+    core_str_t reader_socket;
+    const qmp_sys *reader_sys;
+    void *reader_context;
     core_str_t shots_dir;
     core_str_t lock_path;
     uint32_t lock_uid;
@@ -228,6 +232,7 @@ typedef struct desk_app_memory {
     _Alignas(8) evplan_ref refs[DESK_APP_PLAN_REFS];
     _Alignas(8) evplan_instance instances[DESK_APP_PLAN_INSTANCES];
     blobs_windows windows;
+    desk_pages pages;
     desk_app_config open_config;
     desk_system_binding sys_binding;
     const ev_system *bound_systems[1];

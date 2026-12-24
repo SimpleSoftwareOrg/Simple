@@ -10,6 +10,7 @@ maps, and external input gate.
 - Secret names: exactly 2 (`club_secret_name`, `verifier_secret_name`), 1..64 bytes, distinct.
 - Coordinate scaling and the key map: `apps/desk/maps`.
 - Verifier bounded wait: `1..60` seconds (default `5`).
+- Page reader: driver `4`, bound only when the config names a reader socket (`apps/desk/pages`).
 - Framecheck driver: `1,116,624` bytes in `desk_app`; bound to `framecheck.wanted` at driver `3` and answers with
   one `framecheck.done` through the blob window. No module asks it yet.
 

@@ -59,6 +59,14 @@ static const drv_binding desk_app_loop_bindings[DESK_APP_LOOP_BINDINGS] = {
     {.system = DESK_APP_SYSTEM, .kind = WORK_FRAMECHECK_WANTED, .driver = 3u},
 };
 
+static uint16_t desk_app_bind_pages(drv_binding *bindings, uint16_t count) {
+    bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = WORK_PAGE_ASKED, .driver = 4u};
+    count++;
+    bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = WORK_PAGE_STOPPED, .driver = 4u};
+    count++;
+    return count;
+}
+
 uint16_t desk_app_fill_bindings(const desk_app *app, drv_binding *bindings) {
     uint16_t count = 0u;
     for (uint16_t index = 0u; index < DESK_APP_LOOP_BINDINGS; index++) {
@@ -75,7 +83,7 @@ uint16_t desk_app_fill_bindings(const desk_app *app, drv_binding *bindings) {
                                         .driver = 2u};
         count++;
     }
-    return count;
+    return app->memory->pages.ready ? desk_app_bind_pages(bindings, count) : count;
 }
 
 const ev_application desk_application = {

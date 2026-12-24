@@ -13,6 +13,7 @@ desk_worker serve --data DIR --blobs DIR --shots DIR --credentials PATH \
   [--club-path PATH] [--club-secret NAME] [--verifier-secret NAME] \
   [--media-dir PATH] [--guest-media-dir PATH] \
   [--width N] [--height N] [--verifier-timeout SEC] [--qmp-timeout MS] \
+  [--reader-socket PATH] \
   [--settings PATH] [--status PATH] [--spool DIR] [--owner-uid UID]
 
 desk_worker guest-args --settings PATH [--program PATH]
@@ -137,6 +138,8 @@ enable=virtio_input_queue_full
    - `site ID NAME` (ID `1..65535`, name `[a-z][a-z0-9_]{2,31}`, max 32)
    - `playbook FILENAME SHA256HEX` (file in settings directory; hash must match)
    - `readback FILENAME SHA256HEX` (optional standalone read-back script; hash must match)
+   - `page_plan FILENAME SHA256HEX` and `page_site FILENAME SHA256HEX` (optional, only together, and only with
+     `--reader-socket`: a format 2 plan and the reviewed description of its site)
    - `site_hours ENABLED START_MIN_UTC END_MIN_UTC` (`0|1`, `0..1439`, global)
    - `site_rest WARN_S OTHER_S GAP_S` (`3600..2592000`, `0..2592000`, `0..86400`, global)
    - `step_classes PLAYBOOK_SHA256HEX keep,short,...` (`1..64` items)
@@ -190,6 +193,8 @@ enable=virtio_input_queue_full
   `ArrowUp`, `Space`); `Shift+Tab` is emitted via `work.playbook_mods_set` (kind 8264).
 - Status file: max `8192` bytes, atomic replace with mode `0600`, written at most once per `1000` ms
   (heartbeat every `2000` ms); site blocks that do not fit are omitted and marked `sites_truncated=true`.
+- Page plan and site description: max `32768` bytes each. A question to the reader goes over `--reader-socket`,
+  the guest's `guest_reader_socket_path`. Without that option no question is ever asked.
 - Net-counter file: read with a bounded read of at most `64` bytes; digits only, no overflow; format
   `refused_count <packets> <bytes>` written by the root counter service and timer from `tools/deskimage`.
   Install that generator's `# deskimage: counter` script as `/usr/local/libexec/desk-net-counter` (mode `0755`)

@@ -543,6 +543,10 @@ No step may use a control that looks like the gate or like a `forbidden` name, a
 A `forbidden` name may not look like the gate. It must also be a clickable control listed on a screen that the plan visits
 before the gate: a screen of a `step open`, or the gate's. The program looks for every listed control when it arrives,
 so a misspelt or renamed `forbidden` button stops the run instead of protecting nothing.
+A plan runs only together with the reviewed description of its site (`lib/fmt/desksite`): which hosts and paths a run may visit,
+which are closed to it, and which page keeps the focus while somebody types. A description is code and comes through review and merge.
+So far the desk runs only plans of the job `check_signed_in` whose steps are all `open`; it refuses to start any other.
+For an `open` it waits until the page shows with the plan's controls. It does not bring the page up itself yet.
 A `frame_host` names the host of an embedded frame, such as a video player. A frame of such a host may stay unread while the
 program works. Any other frame that was not read stops the run. A `frame_host` gives no permission to open or click anything there.
 `deskplan_write` emits the exact canonical bytes of any accepted plan, including `forbidden` lines in order,

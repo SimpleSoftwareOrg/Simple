@@ -1,0 +1,90 @@
+#ifndef SYSTEMS_DESK_WORK_PAGE_RUN_SRC_PAGE_RUN_INTERNAL_H
+#define SYSTEMS_DESK_WORK_PAGE_RUN_SRC_PAGE_RUN_INTERNAL_H
+
+#include "lib/mod/clock/catalog/clockwake.h"
+#include "lib/mod/pageread/catalog/pageread_catalog.h"
+#include "lib/rt/evcontract/evcontract.h"
+#include "systems/desk/guest/catalog/guest_catalog.h"
+#include "systems/desk/work/page_run/page_run.h"
+#include "systems/desk/work/run/run.h"
+#include "systems/desk/work/site_rest/site_rest.h"
+
+enum {
+    PAGE_RUN_SLOT_CONSOLE_LOCKED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
+    PAGE_RUN_SLOT_MONITOR_DOWN = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1,
+    PAGE_RUN_SLOT_VM_EVENT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2,
+    PAGE_RUN_SLOT_CLOCK_TICK = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 3,
+    PAGE_RUN_SLOT_CLOCK_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 4
+};
+
+typedef enum page_run_verb {
+    PAGE_RUN_NOTHING = 0,
+    PAGE_RUN_WAIT,
+    PAGE_RUN_ASK,
+    PAGE_RUN_PAUSE,
+    PAGE_RUN_STOP,
+    PAGE_RUN_FINISH
+} page_run_verb;
+
+typedef struct page_run_next {
+    page_run_verb verb;
+    uint32_t step_index;
+    uint8_t page_state;
+    uint8_t part;
+    uint8_t why;
+    uint8_t outcome;
+    uint32_t first_diff;
+} page_run_next;
+
+typedef struct page_run_who {
+    const page_run_state *state;
+    const uint8_t *plan_hash;
+    const uint8_t *site_hash;
+    uint32_t run_id;
+    uint16_t site_id;
+    uint8_t job_id[WORK_JOB_ID_BYTES];
+    uint8_t pub_id[WORK_PUB_ID_BYTES];
+} page_run_who;
+
+bool page_run_plan_runnable(const page_run_state *state);
+page_run_next page_run_after_answer(const page_run_state *state, const pageread_done *done);
+page_run_next page_run_after_tick(const page_run_state *state, uint32_t delta);
+page_run_next page_run_first(void);
+page_run_next page_run_stop_for(uint8_t why);
+uint8_t page_run_stop_reason(const page_run_next *next);
+
+const page_run_state *page_run_read_state(const ev_view *view);
+const run_state *page_run_read_run(const ev_view *view);
+const site_rest_state *page_run_read_rest(const ev_view *view);
+bool page_run_emit_work_rejected(ev_out *out, const work_rejected *event);
+bool page_run_emit_work_page_run_started(ev_out *out, const work_page_run_started *event);
+bool page_run_emit_work_run_started(ev_out *out, const work_run_started *event);
+bool page_run_emit_work_page_asked(ev_out *out, const work_page_asked *event);
+bool page_run_emit_work_page_moved(ev_out *out, const work_page_moved *event);
+bool page_run_emit_work_page_stopped(ev_out *out, const work_page_stopped *event);
+bool page_run_emit_work_run_ended(ev_out *out, const work_run_ended *event);
+page_run_who page_run_who_runs(const page_run_state *state);
+void page_run_carry_out(const page_run_who *who, const page_run_next *next, ev_out *out);
+
+void page_run_on_plan(const ev_view *view, const ev_head *head, const work_page_plan_loaded *event, ev_out *out);
+void page_run_on_start_allowed(const ev_view *view, const ev_head *head, const work_site_start_allowed *event, ev_out *out);
+void page_run_on_answer(const ev_view *view, const ev_head *head, const pageread_done *event, ev_out *out);
+void page_run_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
+void page_run_on_stop_wanted(const ev_view *view, const ev_head *head, const work_run_stop_wanted *event, ev_out *out);
+void page_run_on_console_locked(const ev_view *view, const ev_head *head, const work_guest_console_locked *event, ev_out *out);
+void page_run_on_monitor_down(const ev_view *view, const ev_head *head, const work_guest_monitor_down *event, ev_out *out);
+void page_run_on_vm_event(const ev_view *view, const ev_head *head, const work_guest_vm_event *event, ev_out *out);
+void page_run_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
+
+void page_run_state_on_plan(page_run_state *state, const ev_head *head, const work_page_plan_loaded *event, ev_bytes tail);
+void page_run_state_on_page_started(page_run_state *state, const ev_head *head, const work_page_run_started *event);
+void page_run_state_on_run_started(page_run_state *state, const ev_head *head, const work_run_started *event);
+void page_run_state_on_moved(page_run_state *state, const ev_head *head, const work_page_moved *event);
+void page_run_state_on_asked(page_run_state *state, const ev_head *head, const work_page_asked *event);
+void page_run_state_on_answer(page_run_state *state, const ev_head *head, const pageread_done *event);
+void page_run_state_on_run_ended(page_run_state *state, const ev_head *head, const work_run_ended *event);
+void page_run_state_on_tick(page_run_state *state, const ev_head *head, const clock_tick *event);
+void page_run_state_on_wake(page_run_state *state, const ev_head *head, const clock_wake *event);
+void page_run_state_on_restart(page_run_state *state, const ev_head *head, const ev_started *event);
+
+#endif

@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "pages",
+    srcs = [
+        "desk_pages_ask.c",
+        "desk_pages_driver.c",
+        "desk_pages_load.c",
+    ],
+    headers = ["desk_pages.h"],
+    deps = [
+        "//lib/fmt/pagetree:pagetree",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/drv/loop:loop",
+        "//lib/drv/pageread:pageread",
+        "//lib/fmt/deskplan:deskplan",
+        "//lib/fmt/desksite:desksite",
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "desk_pages_plan",
+    srcs = ["tests/desk_pages_plan.c"],
+    headers = ["tests/desk_pages_plan.h"],
+    deps = ["//lib/fmt/desksite:desksite_fixture"],
+    exported_deps = [":pages"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "desk_pages_load_test",
+    srcs = ["tests/desk_pages_load_test.c"],
+    deps = [
+        ":desk_pages_plan",
+        ":pages",
+        "//lib/fmt/desksite:desksite_fixture",
+        "//systems/desk/work/run_rules:run_rules",
+    ],
+)
+
+c_test(
+    name = "desk_pages_ask_test",
+    srcs = ["tests/desk_pages_ask_test.c"],
+    deps = [
+        ":desk_pages_plan",
+        ":pages",
+        "//lib/fmt/pagetree:pagetree",
+    ],
+)

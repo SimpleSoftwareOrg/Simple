@@ -27,6 +27,8 @@ c_library(
     exported_deps = [
         "//apps/desk/keys:keys",
         "//apps/desk/maps:maps",
+        "//apps/desk/pages:pages",
+        "//lib/drv/pageread:pageread",
         "//systems/desk/guest/guest_gate:guest_gate",
         "//lib/base/core:core",
         "//lib/base/ports:ports",

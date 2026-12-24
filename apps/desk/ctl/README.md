@@ -28,6 +28,18 @@ and pushes again after a restart when that set is missing or names another playb
 loaded control set pushes nothing, and a playbook with no control record pushes no such event. The packed event
 fits `pack_buf` (at most `40 + 64 * 112` bytes).
 
+## Page plan and site description
+
+A settings file may name a format 2 plan and the description of its site (`page_plan`, `page_site`).
+`desk_ctl_pages_load` reads both with the same owner and mode checks as a playbook, checks the plan against the
+description and compares both hashes with the settings line. Then `desk_ctl_pages_apply` pushes
+`work.page_plan_loaded` when either hash differs from the loaded one. A run that is going on stops on that event.
+
+A refusal pushes nothing. `settings_error_reason` is a word and a number and never quotes the file:
+`bad_page_plan:<reason>` and `bad_page_site:<reason>` with `settings_error_line`, `page_plan_not_of_site:<reason>`,
+`page_plan_hash_mismatch`, `page_site_hash_mismatch`, or `page_plan_without_reader` when the worker has no `--reader-socket`.
+The numbers are `deskplan_rc` and `desksite_rc`.
+
 ## Local screen check status
 
 After a run has started, `desk_ctl_render_status` reads the active or last run counters through `verify_client`'s

@@ -155,6 +155,17 @@ static void run_state_thunk_started(void *state, const ev_head *head, const unsi
     ev_started event; memcpy(&event, payload, sizeof event); run_state_on_started(state, head, &event);
 }
 
+static void run_state_thunk_page_plan(void *state, const ev_head *head, const unsigned char *payload) {
+    work_page_plan_loaded event; memcpy(&event, payload, sizeof event); uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed}; run_state_on_page_plan(state, head, &event, tail);
+}
+static void run_state_thunk_page_started(void *state, const ev_head *head, const unsigned char *payload) {
+    work_page_run_started event; memcpy(&event, payload, sizeof event); run_state_on_page_started(state, head, &event);
+}
+static void run_state_thunk_site_cleared(void *state, const ev_head *head, const unsigned char *payload) {
+    work_site_cleared event; memcpy(&event, payload, sizeof event); run_state_on_site_cleared(state, head, &event);
+}
+
 static const ev_entry *const run_slots[] = {
     &work_guest_click_wanted_entry,
     &work_guest_type_wanted_entry,
@@ -304,6 +315,12 @@ static const ev_fold run_state_folds[] = {
     {.kind = WORK_MEDIA_DIR_SET, .least = sizeof(work_media_dir_set), .entry = &work_media_dir_set_entry,
      .fold = run_state_thunk_media_dir_set},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = run_state_thunk_started},
+    {.kind = WORK_PAGE_PLAN_LOADED, .least = sizeof(work_page_plan_loaded), .entry = &work_page_plan_loaded_entry,
+     .fold = run_state_thunk_page_plan},
+    {.kind = WORK_PAGE_RUN_STARTED, .least = sizeof(work_page_run_started), .entry = &work_page_run_started_entry,
+     .fold = run_state_thunk_page_started},
+    {.kind = WORK_SITE_CLEARED, .least = sizeof(work_site_cleared), .entry = &work_site_cleared_entry,
+     .fold = run_state_thunk_site_cleared},
 };
 
 static const ev_selector run_selectors[] = {

@@ -76,6 +76,11 @@ void run_state_on_started(run_state *state, const ev_head *head, const ev_starte
 
 typedef run_plan_stop_ctx run_stop_ctx;
 
+bool run_is_page_run(const run_state *state, uint32_t run_id);
+void run_page_ended(run_state *state, const work_run_ended *event);
+void run_state_on_page_plan(run_state *state, const ev_head *head, const work_page_plan_loaded *event, ev_bytes tail);
+void run_state_on_page_started(run_state *state, const ev_head *head, const work_page_run_started *event);
+void run_state_on_site_cleared(run_state *state, const ev_head *head, const work_site_cleared *event);
 void run_emit_stop(const run_state *state, ev_out *out, uint16_t step_index, run_stop_spec spec);
 void run_emit_stop_ctx(const run_stop_ctx *ctx, ev_out *out, uint16_t step_index, run_stop_spec spec);
 void run_emit_reject(ev_out *out, uint32_t run_id, uint16_t reason, uint16_t detail);

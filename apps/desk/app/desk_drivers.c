@@ -102,19 +102,29 @@ static bool desk_app_init_consolelock(desk_app *app) {
     return consolelock_init(&app->consolelock_drv, &cfg);
 }
 
+static bool desk_app_init_pages(desk_app *app) {
+    desk_pages_port port = {
+        .host = &app->host, .mono = app->config.mono, .sys = app->config.reader_sys,
+        .sys_context = app->config.reader_context, .socket_path = app->config.reader_socket, .system = DESK_APP_SYSTEM,
+    };
+    app->memory->pages.ready = false;
+    return port.socket_path.len == 0u || desk_pages_init(&app->memory->pages, &port);
+}
+
 static bool desk_app_init_loop(desk_app *app) {
     drv drivers[DESK_APP_LOOP_DRIVERS] = {
         drvclock_driver(&app->clock_drv),
         blobs_driver(&app->blobs_drv),
         https_driver(&app->https_drv),
         framecheck_driver(&app->framecheck_drv),
+        pageread_driver(&app->memory->pages.reader),
     };
     drv_binding bindings[DESK_APP_LOOP_BINDINGS_MOST];
     uint16_t count = desk_app_fill_bindings(app, bindings);
     drvloop_config cfg = {
         .host = &app->host, .mono = app->config.mono,
         .drivers = drivers, .bindings = bindings,
-        .driver_count = DESK_APP_LOOP_DRIVERS, .binding_count = count,
+        .driver_count = app->memory->pages.ready ? DESK_APP_LOOP_DRIVERS : DESK_APP_LOOP_DRIVERS - 1u, .binding_count = count,
     };
     return drvloop_init(&app->loop, &cfg);
 }
@@ -123,7 +133,7 @@ bool desk_app_init_drivers(desk_app *app) {
     if (!desk_app_init_blobs(app) || !desk_app_init_https(app)) return false;
     if (!desk_app_init_clock(app)) return false;
     if (!desk_app_init_guestmon(app) || !desk_app_init_consolelock(app)) return false;
-    if (!desk_app_init_framecheck(app)) return false;
+    if (!desk_app_init_framecheck(app) || !desk_app_init_pages(app)) return false;
     app->guestmon_port = guestmon_driver(&app->guestmon_drv);
     app->consolelock_port = consolelock_driver(&app->consolelock_drv);
     evhost_set_blobs(&app->host, blobs_window, &app->blobs_drv);

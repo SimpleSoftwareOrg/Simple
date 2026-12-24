@@ -27,6 +27,7 @@ enum {
     DESK_FLAG_MEDIA = 1u << 20,
     DESK_FLAG_GUEST_MEDIA = 1u << 21,
     DESK_FLAG_NET_COUNTER = 1u << 22,
+    DESK_FLAG_READER_SOCKET = 1u << 24,
     DESK_FLAGS_REQUIRED = 0xFFu
 };
 
@@ -164,6 +165,10 @@ static bool desk_root_apply_endpoint(desk_root_settings *settings, const char *f
 
 static bool desk_root_apply_names(desk_root_settings *settings, const char *flag,
                                   core_str_t val, core_buf_t *why) {
+    if (desk_root_flag_eq(flag, "--reader-socket")) {
+        return desk_root_set_str(settings, DESK_FLAG_READER_SOCKET, &settings->reader_socket, val) ||
+               desk_root_fail(why, "duplicate option");
+    }
     if (desk_root_flag_eq(flag, "--club-secret")) {
         return desk_root_set_str(settings, DESK_FLAG_CLUB_SECRET, &settings->club_secret_name, val) ||
                desk_root_fail(why, "duplicate option");
@@ -213,12 +218,12 @@ static bool desk_root_apply_flag(desk_root_settings *settings, const char *flag,
                                               "--guest-media-dir", "--credentials"};
     static const char *const ctl_flags[3] = {"--settings", "--status", "--spool"};
     static const char *const end_flags[4] = {"--socket", "--lock", "--club-host", "--club-path"};
-    static const char *const name_flags[2] = {"--club-secret", "--verifier-secret"};
+    static const char *const name_flags[3] = {"--reader-socket", "--club-secret", "--verifier-secret"};
     core_str_t val = core_str_from_cstr(value);
     if (desk_root_flag_in(flag, path_flags, 6u)) return desk_root_apply_path(settings, flag, val, why);
     if (desk_root_flag_in(flag, ctl_flags, 3u)) return desk_root_apply_ctl_path(settings, flag, val, why);
     if (desk_root_flag_in(flag, end_flags, 4u)) return desk_root_apply_endpoint(settings, flag, val, why);
-    if (desk_root_flag_in(flag, name_flags, 2u)) return desk_root_apply_names(settings, flag, val, why);
+    if (desk_root_flag_in(flag, name_flags, 3u)) return desk_root_apply_names(settings, flag, val, why);
     return desk_root_apply_num(settings, flag, val, why);
 }
 
@@ -269,6 +274,9 @@ static bool desk_root_validate_paths(const desk_root_settings *settings, core_bu
         return desk_root_fail(why, "bad credentials path");
     }
     if (!desk_root_path_clean(settings->socket_path, QMP_SOCKET_PATH_MAX)) return desk_root_fail(why, "bad socket");
+    if (settings->reader_socket.len > 0u && !desk_root_path_clean(settings->reader_socket, QMP_SOCKET_PATH_MAX)) {
+        return desk_root_fail(why, "bad reader socket");
+    }
     if (!desk_root_path_clean(settings->lock_path, CONSOLELOCK_PATH_MAX)) return desk_root_fail(why, "bad lock path");
     return desk_root_validate_ctl_paths(settings, why);
 }
