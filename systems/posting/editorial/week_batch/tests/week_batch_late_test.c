@@ -14,6 +14,8 @@ static posting_content_state late_content;
 static _Alignas(16) unsigned char late_place[LATE_ROOM];
 static uint16_t late_kind;
 static int64_t late_due;
+static uint32_t late_scheduled;
+static uint32_t late_released;
 
 static int64_t late_at(int32_t day, int64_t hour) {
     return ((int64_t)LATE_MONDAY + day) * LATE_DAY + hour * LATE_HOUR;
@@ -28,7 +30,9 @@ static unsigned char *late_reserve(ev_out *out, uint16_t kind, uint32_t length) 
 static void late_commit(ev_out *out) {
     editorial_post_scheduled event;
     (void)out;
+    late_released += late_kind == EDITORIAL_WEEK_BATCH_RELEASED ? 1u : 0u;
     if (late_kind != EDITORIAL_POST_SCHEDULED) return;
+    late_scheduled += 1u;
     memcpy(&event, late_place, sizeof event);
     late_due = event.due_utc;
 }
@@ -63,6 +67,8 @@ static void late_open(ctest_t *test) {
     week_batch_init(&late_batch);
     memset(&late_content, 0, sizeof late_content);
     late_due = 0;
+    late_scheduled = 0u;
+    late_released = 0u;
     CHECK_EQ_U64(test, rules_apply_zone(&late_rules, &zone), RULES_OK);
     CHECK_EQ_U64(test, rules_apply_cadence(&late_rules, &rhythm), RULES_OK);
     CHECK_EQ_U64(test, rules_apply_week_batch(&late_rules, 1u, 1u), RULES_OK);
@@ -119,8 +125,47 @@ static void t_an_approval_of_an_earlier_step_holds_no_day(ctest_t *test) {
     CHECK_EQ_I64(test, late_approve(2u, now_us), late_at(4, 9));
 }
 
+static void late_add_week(uint32_t num, uint8_t channel, int32_t week, uint8_t state) {
+    late_add(num, state, 5);
+    late_posts.entries[late_posts.count - 1u].channel = channel;
+    late_posts.entries[late_posts.count - 1u].event_start_utc = late_at(4 + 7 * week, 18);
+}
+
+static void late_open_two_channels(ctest_t *test, int32_t open_weeks) {
+    const rules_cadence_set shut = {.lead_s = 3600u, .max_per_day = 1u, .channel = 1u, .pref_hour = 9u, .quiet_weekdays = 0x7f};
+    const rules_cadence_set open = {.lead_s = 3600u, .max_per_day = 1u, .channel = 2u, .pref_hour = 9u};
+    late_open(test);
+    CHECK_EQ_U64(test, rules_apply_cadence(&late_rules, &shut), RULES_OK);
+    CHECK_EQ_U64(test, rules_apply_cadence(&late_rules, &open), RULES_OK);
+    CHECK_EQ_U64(test, rules_apply_week_batch(&late_rules, 2u, 1u), RULES_OK);
+    late_add_week(1u, 1u, 1, EDITORIAL_POST_APPROVED_STATE);
+    late_add_week(2u, 1u, 2, EDITORIAL_POST_APPROVED_STATE);
+    for (int32_t week = 1; week <= open_weeks; week++) late_add_week(20u + (uint32_t)week, 2u, week, EDITORIAL_POST_APPROVED_STATE);
+}
+
+static void t_a_week_past_the_sixteenth_release_sends_only_the_posts_it_has(ctest_t *test) {
+    late_open_two_channels(test, 14);
+    late_add_week(35u, 2u, 15, EDITORIAL_POST_DRAFT);
+    (void)late_approve(35u, late_at(1, 1) * 1000000);
+    CHECK_EQ_U64(test, late_released, 16);
+    CHECK_EQ_U64(test, late_scheduled, 15);
+}
+
+static void t_a_week_past_the_sixteenth_release_fills_the_places_left(ctest_t *test) {
+    late_open_two_channels(test, 14);
+    late_add_week(35u, 2u, 15, EDITORIAL_POST_APPROVED_STATE);
+    late_add_week(36u, 2u, 15, EDITORIAL_POST_APPROVED_STATE);
+    late_add_week(37u, 2u, 15, EDITORIAL_POST_DRAFT);
+    (void)late_approve(37u, late_at(1, 1) * 1000000);
+    CHECK_EQ_U64(test, late_released, 16);
+    CHECK_EQ_U64(test, late_scheduled, 16);
+}
+
 CTEST_SUITE("week_batch_late",
             {"a_late_approval_alone_takes_the_nearest_day", t_a_late_approval_alone_takes_the_nearest_day},
             {"a_post_approved_before_it_in_the_same_step_keeps_its_day", t_a_post_approved_before_it_in_the_same_step_keeps_its_day},
             {"two_approved_before_it_keep_their_days", t_two_approved_before_it_keep_their_days},
-            {"an_approval_of_an_earlier_step_holds_no_day", t_an_approval_of_an_earlier_step_holds_no_day})
+            {"an_approval_of_an_earlier_step_holds_no_day", t_an_approval_of_an_earlier_step_holds_no_day},
+            {"a_week_past_the_sixteenth_release_sends_only_the_posts_it_has",
+             t_a_week_past_the_sixteenth_release_sends_only_the_posts_it_has},
+            {"a_week_past_the_sixteenth_release_fills_the_places_left", t_a_week_past_the_sixteenth_release_fills_the_places_left})
