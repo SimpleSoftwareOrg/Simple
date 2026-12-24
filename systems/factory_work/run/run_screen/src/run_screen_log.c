@@ -16,12 +16,16 @@ bool run_screen_beats(const run_ledger_book *ledger) {
     return false;
 }
 
-uint64_t run_screen_total(const run_view *screen, const run_output_index *outputs) {
+uint64_t run_screen_total_of(const run_output_index *outputs, uint64_t run_id) {
     const run_output_log *log;
-    if (screen == NULL || outputs == NULL || screen->run_id == 0u) return 0;
-    log = run_output_find(outputs, screen->run_id);
+    if (outputs == NULL || run_id == 0u) return 0;
+    log = run_output_find(outputs, run_id);
     if (log == NULL) return 0;
     return run_output_total(&log->streams[RUN_SCREEN_STREAM_ROW]);
+}
+
+uint64_t run_screen_total(const run_view *screen, const run_output_index *outputs) {
+    return run_screen_total_of(outputs, run_screen_followed(screen));
 }
 
 uint64_t run_screen_ask_from(const run_view *screen, uint64_t total) {
@@ -85,8 +89,15 @@ static void restart_log(run_view *screen, uint64_t first) {
     screen->text_bytes = 0;
 }
 
+void run_screen_turn(run_view *screen, uint64_t before) {
+    if (run_screen_followed(screen) == before) return;
+    restart_log(screen, 0);
+    screen->next = 0;
+    screen->total = 0;
+}
+
 static bool window_fits(const run_view *screen, const run_output_window *window) {
-    if (screen->run_id == 0u || window->run_id != screen->run_id) return false;
+    if (window->run_id == 0u || window->run_id != run_screen_followed(screen)) return false;
     if (window->stream != RUN_SCREEN_STREAM || window->count > RUN_OUTPUT_LINES_MAX) return false;
     return window->text_bytes <= RUN_OUTPUT_TEXT_MAX;
 }

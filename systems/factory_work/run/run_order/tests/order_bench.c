@@ -138,6 +138,11 @@ bool order_bench_opened(uint32_t row, uint32_t parts, uint32_t read) {
     return evtest_kit_preset(&bench_kit, "run.screen", &bench_view, sizeof bench_view) == EVTEST_OK;
 }
 
+bool order_bench_turned(uint8_t what) {
+    bench_view.patch.what = what;
+    return evtest_kit_preset(&bench_kit, "run.screen", &bench_view, sizeof bench_view) == EVTEST_OK;
+}
+
 bool order_bench_listed(const char *text) {
     memset(&bench_list, 0, sizeof bench_list);
     bench_list.count = 1;

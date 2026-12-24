@@ -96,6 +96,8 @@ bool run_screen_note_withheld(const run_ledger_row *row);
 bool run_screen_shows(const run_view *screen, const run_ledger_row *row);
 bool run_screen_opened(const run_view *screen, const run_ledger_row *row);
 uint64_t run_screen_log_end(const run_view *screen);
+bool run_screen_reads_log(const run_view *screen);
+uint64_t run_screen_followed(const run_view *screen);
 uint32_t run_screen_age(int64_t now_us, const run_issues_book *issues);
 clockwake_need run_screen_fresh_need(void);
 clockwake_need run_screen_age_need(int64_t now_us, const run_issues_book *issues);

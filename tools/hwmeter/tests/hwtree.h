@@ -11,6 +11,7 @@ void hwtree_put(const char *path, const char *text);
 void hwtree_fail(const char *path, int64_t error);
 void hwtree_drop(const char *prefix);
 void hwtree_cut(const char *path, size_t length);
+void hwtree_space(const char *path, hwspace space);
 uint32_t hwtree_reads(const char *path);
 
 #endif

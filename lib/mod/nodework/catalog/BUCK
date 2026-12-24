@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["nodework_catalog.c"],
+    headers = ["nodework_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "nodework_lock", src = "nodework.lock", symbol = "nodework_lock", max_bytes = 65536)
+
+c_test(
+    name = "nodework_lock_test",
+    srcs = ["tests/nodework_lock_test.c"],
+    deps = [":catalog", ":nodework_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "nodework_rows_test",
+    srcs = ["tests/nodework_rows_test.c"],
+    deps = [":catalog", "//lib/fmt/attemptfile:attemptfile", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "nodework_payload_test",
+    srcs = ["tests/nodework_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)

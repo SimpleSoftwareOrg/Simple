@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { HWTREE_FILES = 128 };
+enum { HWTREE_FILES = 128, HWTREE_SPACES = 4 };
 
 typedef struct hwtree_file {
     const char *path;
@@ -17,6 +17,13 @@ typedef struct hwtree_file {
 } hwtree_file;
 
 static hwtree_file hwtree_files[HWTREE_FILES];
+
+typedef struct hwtree_place {
+    const char *path;
+    hwspace space;
+} hwtree_place;
+
+static hwtree_place hwtree_places[HWTREE_SPACES];
 
 static const hwtree_file hwtree_host_files[] = {
     {.path = "/proc/self/cgroup", .text = "0::/work/probe\n"},
@@ -115,6 +122,7 @@ void hwtree_drop(const char *prefix) {
 
 void hwtree_host(void) {
     memset(hwtree_files, 0, sizeof hwtree_files);
+    memset(hwtree_places, 0, sizeof hwtree_places);
     for (size_t index = 0; index < sizeof hwtree_host_files / sizeof hwtree_host_files[0]; index++) {
         hwtree_put(hwtree_host_files[index].path, hwtree_host_files[index].text);
     }
@@ -145,4 +153,26 @@ static int64_t hwtree_read_text(void *ctx, const char *path, char *into, size_t 
     return (int64_t)length;
 }
 
-const hwread_ops hwtree_ops = {hwtree_read_text};
+void hwtree_space(const char *path, hwspace space) {
+    size_t index = 0;
+    while (index < HWTREE_SPACES && hwtree_places[index].path != NULL && strcmp(hwtree_places[index].path, path) != 0) {
+        index++;
+    }
+    if (index == HWTREE_SPACES) {
+        abort();
+    }
+    hwtree_places[index] = (hwtree_place){path, space};
+}
+
+static bool hwtree_read_space(void *ctx, const char *path, hwspace *space) {
+    (void)ctx;
+    for (size_t index = 0; index < HWTREE_SPACES; index++) {
+        if (hwtree_places[index].path != NULL && strcmp(hwtree_places[index].path, path) == 0) {
+            *space = hwtree_places[index].space;
+            return true;
+        }
+    }
+    return false;
+}
+
+const hwread_ops hwtree_ops = {hwtree_read_text, hwtree_read_space};
