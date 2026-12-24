@@ -1,7 +1,8 @@
-"""An invented home with rows of commands and a log of the build queue, and a program that is killed at a chosen step."""
+"""An invented home with rows of commands, a log of the build queue and logs of builds, and a program that is killed at a chosen step."""
 
 import contextlib
 import io
+import json
 import os
 import pathlib
 import signal
@@ -16,6 +17,7 @@ sys.path.insert(0, str(HERE.parent))
 import duckdb
 
 import lake
+import lake_builds
 import lake_files
 
 MINUTE = 60000
@@ -51,6 +53,40 @@ def job(command, asked=NOW - HOUR, waited=MINUTE, ran=MINUTE, code=0, slot="1", 
     return "\t".join((stamp(asked), stamp(asked + waited), stamp(asked + waited + ran), str(code), "100", "99", slot, lane, command) + more)
 
 
+def build_id(number):
+    return "%08d-0000-4000-8000-000000000000" % number
+
+
+def log_name(at, number, command="build"):
+    return "%s_%s_%s_events.pb.zst" % (time.strftime("%Y%m%d-%H%M%S", time.gmtime(at // 1000)), command, build_id(number))
+
+
+def span_end(at, seconds, data):
+    """A line of `buck2 log show`: something that ended at the time `at`."""
+    event = {"timestamp": [at // 1000, at % 1000 * 1000000], "span_id": 1, "data": {"SpanEnd": {
+        "stats": {}, "duration_us": round(seconds * 1000000), "data": data}}}
+    return json.dumps({"Event": event}, separators=(",", ":")) + "\n"
+
+
+def action(at, name="app", failed=False, exit_code=0, kind=1, size=10, memory=None, seconds=1, said=""):
+    stats = {"cpu_instructions_user": 5, "memory_peak": memory} if memory else None
+    details = {"signed_exit_code": exit_code, "stdout": said, "stderr": said, "metadata": {"execution_stats": stats},
+               "command_kind": {"command": {"LocalCommand": {"argv": ["/bin/sh", said], "env": [{"key": "A", "value": said}]}}}}
+    label = {"package": "root//lib", "name": name}
+    return span_end(at, seconds, {"ActionExecution": {
+        "key": {"id": "1", "owner": {"TargetLabel": {"label": label, "configuration": {"full_name": "x"}}}}, "kind": "Run",
+        "name": {"category": "c_compile", "identifier": said}, "failed": failed, "execution_kind": kind,
+        "output_size": size, "wall_time_us": 300,
+        "commands": [{"details": details}] if kind == 1 else []}})
+
+
+def command_end(at, completed=True, seconds=2, result=None):
+    """The end of the command and the last line. `is_success` is false at any time in the logs of the real program."""
+    last = json.dumps({"Result": {"result": result or {"build_response": {"errors": []}}}}, separators=(",", ":")) + "\n"
+    return span_end(at, seconds, {"Command": {
+        "is_success": False, "build_result": None if completed is None else {"build_completed": completed}, "data": {"Build": {}}}}) + last
+
+
 class Home(unittest.TestCase):
     def setUp(self):
         if not os.path.isfile(os.path.join(PROGRAMS, "command-kind")):
@@ -77,6 +113,36 @@ class Home(unittest.TestCase):
 
     def jobs(self, *lines):
         (self.home / "jobs.tsv").write_text("".join(line + "\n" for line in lines), encoding="utf-8")
+
+    def program(self, version="one", damaged="damaged"):
+        """A program in the place of buck2: a log is the text that it shows. One that begins with `damaged` cannot be read,
+        and one that begins with {"stops ends with an error after its last line."""
+        path = self.home / "buck2"
+        path.write_text("""#!/bin/sh
+echo "$1" >> '%s/calls'
+if [ "$1" = --version ]; then echo %s; exit; fi
+case "$(head -c 7 "$3")" in
+%s) echo secretmarker; echo "Command failed: Data corruption detected" >&2; exit 1;;
+'{"stops') cat "$3"; exit 1;;
+cut-off) cat "$3"; echo "Command failed: zstd stream did not finish" >&2; exit 1;;
+esac
+exec cat "$3"
+""" % (self.home, version, damaged), encoding="ascii")
+        path.chmod(0o755)
+
+    def shows(self):
+        """How many logs the program was asked to show."""
+        path = self.home / "calls"
+        return path.read_text(encoding="ascii").split().count("log") if path.exists() else 0
+
+    def log(self, at, number, *lines, folder="out/v2", command="build"):
+        path = self.home / "builds" / folder / "log" / log_name(at, number, command)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("".join(lines), encoding="ascii")
+        return path
+
+    def raw(self):
+        return [path.name for path in sorted(self.lake.glob("raw/**/*")) if not path.is_dir()]
 
     def run_lake(self, *words, now=NOW):
         """The exit code; what was printed is kept in out and err."""
@@ -150,8 +216,9 @@ def run_killed(arguments, now, left):
     """The whole program, killed at step `left`. Its code is 0 when it had fewer steps."""
     killer = Killer(left)
     write_parquet = lake_files.write_parquet
-    lake_files.os = killer
-    lake_files.open = lambda path, mode="r", **more: (killer.writes(path, open, path, mode, **more) if "w" in mode else
+    for module in (lake, lake_files, lake_builds):
+        module.os = killer
+        module.open = lambda path, mode="r", **more: (killer.writes(path, open, path, mode, **more) if "w" in mode else
                                                       open(path, mode, **more))
     lake_files.write_parquet = lambda connection, query, path: killer.writes(path, write_parquet, connection, query, path)
     return lake.run(arguments, now)

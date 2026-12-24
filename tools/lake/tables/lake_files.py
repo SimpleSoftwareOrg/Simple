@@ -3,6 +3,7 @@
 import contextlib
 import fcntl
 import filecmp
+import glob
 import os
 import stat
 import sys
@@ -125,6 +126,20 @@ class Lake:
 
     def days(self, table):
         return self.connection.execute("SELECT %s AS day, count(*) FROM %s GROUP BY day ORDER BY day" % (DAY_OF_ROW, table)).fetchall()
+
+    def read(self, table, columns, condition="true"):
+        """Rows from the files of a table; none when it has no file yet."""
+        pattern = os.path.join(self.folder, table, "*", table + "-*.parquet")
+        if not glob.glob(pattern):
+            return []
+        return self.connection.execute("SELECT %s FROM read_parquet(%s) WHERE %s" % (columns, literal(pattern), condition)).fetchall()
+
+    def add_old_rows(self, table, condition):
+        """For each day of the temporary table also the rows of its file for which the condition holds."""
+        for day, _ in self.days(table):
+            path = self.path(table, day)
+            if os.path.exists(path):
+                self.connection.execute("INSERT INTO %s BY NAME FROM read_parquet(%s) WHERE %s" % (table, literal(path), condition))
 
     def write(self, table):
         """The number of rows and of files that changed. A file with the same content stays as it is."""

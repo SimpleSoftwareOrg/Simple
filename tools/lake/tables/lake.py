@@ -1,4 +1,5 @@
-"""lake.py CONFIG import: writes what agents ran and what the build queue did as Parquet, one file per table and day.
+"""lake.py CONFIG import [--dry]: writes what agents ran, the build queue did and Buck2 built as Parquet, one file per table and day.
+lake.py CONFIG copy [--every SECONDS]: copies the logs of Buck2 before their folders are deleted.
 lake.py CONFIG ask FILE.sql: runs a query on these tables, read only.
 
 README.md has the words of CONFIG, the tables and the exit codes.
@@ -8,6 +9,7 @@ import collections
 import datetime
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -16,12 +18,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "command", "watch")]
 
 import command_state
+import lake_builds
 import lake_files
 from lake_files import CONFIG, DONE, LAKE, PROGRAM, SOURCE, USAGE, Stop, say
 
 DUCKDB_PIN = "duckdb==2.0.1"
 DAY = 86400000
 HISTORY_DAYS = 14
+RAW_DAYS = 90
+MOST = 40
 PROGRAM_SECONDS = 60
 ANSWER_ROWS = 1000
 NOTHING = "/dev/null"
@@ -30,6 +35,7 @@ TIME = re.compile(r"[0-9]{1,14}")
 SIZE = re.compile(r"[0-9]{0,18}")
 NAME = r"[A-Za-z0-9_.?-]{1,64}"
 WHEN = r"([0-9-]{10}T[0-9:]{8}Z)"
+CALL = re.compile(r"import(?P<dry>\0--dry)?|(?P<copy>copy)(?:\0--every\0(?P<every>[1-9][0-9]{0,5}))?|ask\0(?P<query>[^\0]+)")
 JOB = re.compile(r"%s\t%s\t%s\t(-?[0-9]{1,9})\t[^\t]*\t[^\t]*\t(%s)\t(%s)\t([^\t]*)(?:\t.*)?" % (WHEN, WHEN, WHEN, NAME, NAME))
 
 
@@ -46,10 +52,17 @@ def a_path(value):
     return fitting(r"/[^*?\[]*", os.path.normpath)(os.path.expanduser(value))
 
 
+def a_program_and_folders(value):
+    words = [a_path(word) for word in shlex.split(value)]
+    if len(words) < 2:
+        raise ValueError
+    return words
+
+
 a_name, a_text, a_number = fitting(NAME), fitting(r"[ -~]{1,64}"), fitting(r"[1-9][0-9]{0,6}", int)
 WORDS = {"lake": (a_path, 1), "free": (a_number, 1), "machine": (a_name, 1), "state": (a_path, 1), "answers": (a_path, 1),
          "jobs": (a_path, 1), "programs": (a_path, 1), "pass": (a_name, 16), "front": (a_text, 16), "again": (a_text, 1),
-         "cut": (a_number, 1)}
+         "cut": (a_number, 1), "buck2": (a_program_and_folders, 1), "raw-days": (a_number, 1), "most": (a_number, 1)}
 
 
 def read_config(path):
@@ -73,6 +86,8 @@ def read_config(path):
             raise Stop(CONFIG, "configuration line %d: an unknown word, a wrong value or one line too many" % number) from None
     if not config["lake"] or not config["free"] or (config["jobs"] and not config["programs"]):
         raise Stop(CONFIG, "the configuration needs `lake` and `free`, and `programs` when it has `jobs`")
+    config["raw-days"] = config["raw-days"] or [RAW_DAYS]
+    config["most"] = config["most"] or [MOST]
     return config
 
 
@@ -156,12 +171,55 @@ def import_jobs(lake, config, oldest, odd):
 IMPORTS = (("commands", "state", import_commands), ("jobs", "jobs", import_jobs))
 
 
+def import_builds(lake, config, oldest):
+    """Many builds have no log, because their folder was deleted at once: the complete list is the table `jobs`."""
+    added, written, unreadable = lake_builds.Builds(lake, config["buck2"][0][0]).add()
+    print("builds: %d logs read, %d files written, %d logs cannot be read" % (added, written, unreadable))
+    since = "time >= epoch_ms(%d)" % (oldest * DAY)
+    jobs = lake.read("jobs", "count(*)", since + " AND contains(kind, 'buck2')")
+    builds = lake.read("builds", "count(*)", since)
+    print("the last %d days: %s jobs that name buck2, %d builds with a log" % (
+        HISTORY_DAYS, jobs[0][0] if jobs else "an unknown number of", builds[0][0] if builds else 0))
+
+
+def make_room(config, now):
+    """Old copies go first. When the lake is still too large, nothing is added."""
+    for log in lake_builds.old_logs(config["lake"][0], config["raw-days"][0], now):
+        os.unlink(log.path)
+    lake_builds.check_size(config["lake"][0], config["most"][0])
+
+
+def run_dry(config, now):
+    for log in lake_builds.old_logs(config["lake"][0], config["raw-days"][0], now):
+        print("would remove " + os.path.relpath(log.path, config["lake"][0]))
+    return DONE
+
+
+def run_copy(config, now, every):
+    if not config["buck2"]:
+        raise Stop(CONFIG, "the configuration needs `buck2`")
+    folder, (program, *folders) = config["lake"][0], config["buck2"][0]
+    copier = lake_builds.Copier(folder, program, folders, config["raw-days"][0])
+    begin = time.monotonic()
+    while True:
+        lake_files.check_room(folder, config["free"][0])
+        with lake_files.open_lake(folder, "copy.lock"):
+            lake_builds.check_size(folder, config["most"][0])
+            copied = copier.look(now + round((time.monotonic() - begin) * 1000))
+        if copied or not every:
+            print("%d logs copied, %d unfinished" % (copied, len(copier.waiting)), flush=True)
+        if not every:
+            return DONE
+        time.sleep(every)
+
+
 def run_import(config, now):
     """One table after the other; a source that cannot be read does not stop the others."""
     folder, code = config["lake"][0], DONE
     odd, oldest = collections.Counter(), now // DAY - HISTORY_DAYS + 1
     lake_files.check_room(folder, config["free"][0])
     with lake_files.open_lake(folder):
+        make_room(config, now)
         lake = lake_files.Lake(folder, lake_files.connect())
         lake.set(machine=(config["machine"] or [None])[0], oldest=str(oldest * DAY))
         for table, word, read in IMPORTS:
@@ -174,6 +232,8 @@ def run_import(config, now):
                 code = SOURCE
                 continue
             print("%s: %d rows, %d files written" % ((table,) + lake.write(table)))
+        if config["buck2"]:
+            import_builds(lake, config, oldest)
         lake.clean()
     if odd:
         say("left out: %d damaged command rows, %d lines of the queue" % (odd["rows"], odd["jobs"]))
@@ -259,12 +319,22 @@ def start_with_duckdb(arguments):
 
 
 def run(arguments, now):
-    if len(arguments) < 2 or (arguments[1], len(arguments)) not in (("import", 2), ("ask", 3)):
-        raise Stop(USAGE, "lake.py CONFIG import, or lake.py CONFIG ask FILE.sql")
+    call = CALL.fullmatch("\0".join(arguments[1:]))
+    if call is None:
+        raise Stop(USAGE, "lake.py CONFIG import [--dry], CONFIG copy [--every SECONDS] or CONFIG ask FILE.sql")
     config = read_config(arguments[0])
+    if call["dry"]:
+        return run_dry(config, now)
+    if call["copy"]:
+        return run_copy(config, now, int(call["every"] or 0))
     if not has_duckdb():
         start_with_duckdb(arguments)
-    return run_import(config, now) if arguments[1] == "import" else run_ask(config, arguments[2])
+    import duckdb
+
+    try:
+        return run_ask(config, call["query"]) if call["query"] else run_import(config, now)
+    except duckdb.Error as error:
+        raise Stop(PROGRAM, "DuckDB cannot go on: %s" % str(error).partition("\n")[0]) from None
 
 
 def main(arguments):
@@ -273,6 +343,8 @@ def main(arguments):
     except Stop as stop:
         say(str(stop))
         return stop.code
+    except KeyboardInterrupt:
+        return DONE
     except OSError as error:
         say("a file of the lake cannot be written: %s" % (error.strerror or error))
         return PROGRAM
