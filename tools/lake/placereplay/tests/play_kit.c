@@ -6,7 +6,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/sim/simrng/simrng.h"
 
-enum { DAY_JOBS = 200, KINDS = 20, TEXT_BYTES = 524288 };
+enum { DAY_JOBS = 200, KINDS = 20, TEXT_BYTES = 524288, NO_QUEUE_MS = 100 };
 
 static const char machine_text[] = "name\tcpu_milli\tspeed\tmemory_kib\tspace_kib\tdisk_ops\tnet_kib\theld_s\n"
                                    "north\t10000\t1000\t4000000\t9000000\t\t\t60\n"
@@ -91,7 +91,7 @@ placereplay_input *kit_many_kinds(uint32_t kinds) {
     core_buf_t text = job_file();
     g_input = (placereplay_input){&g_machines, &g_classes, &g_jobs, 1, 1};
     for (uint32_t kind = KIT_KIND_IN_USE + 1u; kind <= kinds; kind++) {
-        core_buf_put_u64(&text, kind * 10u);
+        core_buf_put_u64(&text, kind * NO_QUEUE_MS);
         put_field(&text, kind % KIT_KIND_EVERY == 0 ? KIT_KIND_IN_USE : kind);
         core_buf_put_str(&text, core_str_from_cstr("\ttest\tnorth\texit\t1\t1\t\t\t\t\t\n"));
     }

@@ -134,6 +134,7 @@ static void t_a_full_table_loses_its_longest_unused_rows_and_counts_them(ctest_t
     for (uint32_t again = 0; again < 2; again++) {
         run(test, input, PLACEREPLAY_STATISTICS);
         CHECK_EQ_U64(test, g_total.figures[PUSHED_OUT], ROWS_OF_MANY - PLACEREPLAY_ROWS);
+        CHECK_EQ_U64(test, work->sim.result.longest_wait_ms, 0);
     }
     for (uint32_t job = 0; job < work->count; job++) {
         if (work->laid[job].kind != KIT_KIND_IN_USE) continue;
