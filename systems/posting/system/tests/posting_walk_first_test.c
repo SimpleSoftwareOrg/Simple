@@ -51,6 +51,15 @@ static void t_walk_a_changed_destination_hides_no_fault(ctest_t *test) {
     CHECK(test, walk_is_clean(test, "nlwVea"));
 }
 
+static void t_walk_no_row_may_ask_to_remove_a_wanted_post(ctest_t *test) {
+    static const char *const STORIES[] = {"nlwf", "nlVw", "lVweaR", "lVweam", "nlVweapl"};
+    walk_each_is_clean(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
+    CHECK(test, walk_play(test, "nlwf"));
+    walk_now()->is_withdrawn = 0;
+    walk_now()->messages[0].is_taken_back = 0;
+    CHECK(test, walk_sees(test, WALK_RULE_LOST_POST, "a wanted post is to be removed by hand"));
+}
+
 static void t_walk_a_wrong_answer_hides_no_fault_of_the_other_channel(ctest_t *test) {
     static const char *const STORIES[] = {"2nxtt", "2nxttu"};
     for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
@@ -120,6 +129,7 @@ CTEST_SUITE("posting_walk_first",
             {"one_channel_leaves_the_other_alone", t_walk_one_channel_leaves_the_other_alone},
             {"a_destination_that_is_set_again_sends_once", t_walk_a_destination_that_is_set_again_sends_once},
             {"a_changed_destination_hides_no_fault", t_walk_a_changed_destination_hides_no_fault},
+            {"no_row_may_ask_to_remove_a_wanted_post", t_walk_no_row_may_ask_to_remove_a_wanted_post},
             {"a_wrong_answer_hides_no_fault_of_the_other_channel", t_walk_a_wrong_answer_hides_no_fault_of_the_other_channel},
             {"a_wrong_answer_deletes_nothing", t_walk_a_wrong_answer_deletes_nothing},
             {"a_withdrawal_is_no_proof_that_the_post_is_gone", t_walk_a_withdrawal_is_no_proof_that_the_post_is_gone},
