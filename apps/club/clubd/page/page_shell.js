@@ -82,7 +82,7 @@ export function set(path, value) {
 }
 
 export function say(head, words, signIn) {
-  if (shown) return set("/answers", head ? [{ head, text: words, signin: signIn ? [{}] : [] }] : []);
+  if (shown) return set("/answers", head ? [{ id: "answer", head, text: words, signin: signIn ? [{ id: "signin" }] : [] }] : []);
   if (head) tell(`${head} ${words}`.trim());
   return null;
 }
