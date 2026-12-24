@@ -1,7 +1,7 @@
 # shellcheck shell=bash disable=SC2154
-pinned() {
+pinned() { # VERSION [LINES_BEFORE]
   mkdir -p "$source/tools/web"
-  printf '#!/bin/sh\nversion="%s"\n' "$1" > "$source/tools/web/minify.sh"
+  { head -c "${2:-0}" /dev/zero | tr '\0' '\n'; printf 'version="%s"\n' "$1"; } > "$source/tools/web/minify.sh"
   made "$source" add tools
   made "$source" commit -q -m "esbuild $1"
 }
@@ -51,3 +51,16 @@ compared
 await grep -q "$unknown" "$work/out"
 check "a version that is a path is none" 0 "$(lines "$wanted")"
 leaves "and it is no refusal"
+strange=("1.2.$(printf '\xC2\xB2')" "$(head -c 60000 /dev/zero | tr '\0' 1).2.3" 123456.2.3)
+for version in "${strange[@]}"; do
+  pinned "$version"
+  LC_ALL=en_US.UTF-8 compared
+  await grep -q "$unknown" "$work/out"
+  check "no other digits and no long numbers (${version:0:8})" "0 yes" "$(lines "$wanted") $([ "$(wc -c < "$work/out")" -lt 4096 ] && echo yes)"
+  leaves "and the factory starts with it"
+done
+pinned 1.2.4 65536
+compared
+await grep -q "$unknown" "$work/out"
+check "a script of more than 64 KiB is not read" 0 "$(lines "$wanted")"
+leaves "and that is no refusal"

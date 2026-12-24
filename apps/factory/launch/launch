@@ -263,9 +263,12 @@ mirrors() {
 }
 
 esbuild_answer() {
-  local line folder="${given[FACTORY_TOOLCHAINS]}/jui-tools"
-  line="$(git -C "$dir/work/mirror" show main:tools/web/minify.sh 2> /dev/null | grep '^version=')" || true
-  if [[ ! "$line" =~ ^version=\"([0-9]+(\.[0-9]+){2})\"$ ]]; then
+  local LC_ALL=C line="" size pins=main:tools/web/minify.sh folder="${given[FACTORY_TOOLCHAINS]}/jui-tools"
+  size="$(git -C "$dir/work/mirror" cat-file -s "$pins" 2> /dev/null)" || size=""
+  if [[ "$size" =~ ^[0-9]{1,5}$ ]] && [ "$size" -le 65536 ]; then
+    line="$(git -C "$dir/work/mirror" show "$pins" 2> /dev/null | grep '^version=')" || true
+  fi
+  if [[ ! "$line" =~ ^version=\"([0-9]{1,5}(\.[0-9]{1,5}){2})\"$ ]]; then
     echo "esbuild could not be compared: tools/web/minify.sh of the local copy of JUI's main names no version"
   elif [ ! -x "$folder/esbuild-${BASH_REMATCH[1]}/package/bin/esbuild" ]; then
     echo "warning: JUI's main wants esbuild ${BASH_REMATCH[1]}, which is not in FACTORY_TOOLCHAINS:" \
@@ -275,7 +278,7 @@ esbuild_answer() {
 }
 
 say_esbuild() {
-  [ -z "$esbuild" ] || say "$esbuild"
+  [ -z "$esbuild" ] || say "$esbuild" || true
 }
 
 keep_fresh() {
@@ -401,6 +404,7 @@ main() {
   refresh_pid=$!
   start_factory
   [ "$stop" = 1 ] || start_window
+  esbuild="$(esbuild_answer)"
   say_esbuild
   while [ "$stop" = 0 ] && alive "$factory_pid" && { [ "$window" = 0 ] || alive "$jui_pid"; }; do
     sleep 0.2 || true

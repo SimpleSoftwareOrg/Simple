@@ -29,10 +29,19 @@ else
   [ "$#" -le 1 ] && [[ "$model" == opencode-go/?* ]] || fail 64 "usage: factory-agent [opencode-go/MODEL]"
 fi
 [ -r "$brief" ] || fail 66 "no brief at $brief"
+jui_tools() {
+  local program folder
+  export JUI_TOOLS_CACHE=/cache/jui-tools
+  mkdir -p "$JUI_TOOLS_CACHE"
+  for program in "$tools"/esbuild-*/package/bin/esbuild; do
+    folder="${program%/package/bin/esbuild}"
+    [ ! -x "$program" ] || ln -sfn "$folder" "$JUI_TOOLS_CACHE/${folder##*/}"
+  done
+}
 places() {
   mkdir -p "$HOME" /cache/tmp /cache/buck2-client /cache/data /cache/state /cache/xdg-cache /work/repo/.git/factory
   chmod 700 /cache/buck2-client
-  [ ! -d "$tools" ] || export JUI_TOOLS_CACHE="$tools"
+  jui_tools
   export TMPDIR=/cache/tmp XDG_DATA_HOME=/cache/data XDG_STATE_HOME=/cache/state XDG_CACHE_HOME=/cache/xdg-cache
   cd /work/repo
 }
