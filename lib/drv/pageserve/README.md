@@ -11,7 +11,7 @@ Every address needs somebody who is signed in for this page's own origin and aud
 - `GET /look?...`: the lines of one page (`application/jsonl`), written by the callbacks.
 - `GET /app/<mark>/<name>`: one of the files of the configuration, by its exact name.
 - `GET /app/in`: a small page that says "You are signed in. Go back to the other page."
-- `GET` of any other path of `a-z 0-9 / _ . -`, at most 128 bytes, without `..`, with or without a query: the shell. The bytes are the same for every address and every person.
+- `GET` of any other path of `a-z 0-9 / _ . -`, at most 128 bytes, without `..` or `//`, with or without a query: the shell. The bytes are the same for every address and every person.
 - Never pages: what begins with `/ui/`, `/cdn-cgi/`, `/app/` or `/pic/`, and exactly `/look`, `/press`, `/text`, `/receipt`, `/pic-ok`.
 
 ## The target of a look
@@ -33,7 +33,8 @@ Head, sign-in and origin, address, method, no body, target, counters. Then the l
 - 400: a head that cannot be read for certain, a body, a wrong target, or a name behind `?` that the page does not have (`begin` says no).
 - 401: no token, a bad or old one, or one made for another page.
 - 403: a look or a file asked for by another site, or a token without an e-mail. A link from elsewhere may open the shell.
-- 404: a reserved address without an answer. 405: another method than `GET`. 431: a head over 8,192 bytes.
+- 404: a reserved address without an answer. 405: another method than `GET`; before that its `Origin` is checked like that of
+  every change, so `HEAD` or `POST` without the page's own `Origin` is 403. 431: a head over 8,192 bytes.
 - 429 with `Retry-After: 10`: over a counter.
 - 503 with `Retry-After: 2`: the sign-in keys are not loaded or older than a day, the time is not known, the log is not open, or the look failed or took too long.
 

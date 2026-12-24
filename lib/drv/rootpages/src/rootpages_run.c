@@ -72,7 +72,7 @@ void root_pages_open(const root_crew *crew) {
     uint16_t port = pages->port;
     core_buf_t line;
     if (!pages->served) return;
-    if (pages->page->owned != NULL && !pages->page->owned(pages->page->asks.context)) {
+    if (pages->page->owned == NULL || !pages->page->owned(pages->page->asks.context)) {
         root_pages_shut(crew, NOT_OWNED);
         return;
     }

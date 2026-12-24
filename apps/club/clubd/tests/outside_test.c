@@ -54,6 +54,10 @@ static core_str_t outside_name(void *context) {
     return core_str_from_cstr("stand");
 }
 
+static bool outside_owned(void *context) {
+    return context != NULL;
+}
+
 static void outside_told(void *context, const root_page_facts *facts) {
     outside_seen *seen = context;
     seen->link_count = facts->link_count;
@@ -67,6 +71,7 @@ static const root_club_page outside_page = {
     .asks = {.context = &outside_book, .person = outside_person, .begin = outside_begin, .step = outside_step,
              .drop = outside_drop, .page_name = outside_name},
     .told = outside_told,
+    .owned = outside_owned,
     .shell = {OUTSIDE_SHELL, sizeof OUTSIDE_SHELL - 1u},
     .files = OUTSIDE_FILES,
     .file_count = 1,

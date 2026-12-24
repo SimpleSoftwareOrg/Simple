@@ -13,7 +13,8 @@ line, and the server runs on. No line holds a value from the credentials file.
 
 The application gives `root_config.club_page` (`lib/drv/rootsetup/rootclubpage.h`): the callbacks of `pageserve`, the shell, the files and
 two calls of its own. `told` gets the good links, the note and the root's memory, once in each start, before the event log is opened; what it
-gets stays valid until the end. `owned` is asked after the replay, before the port opens; no means that the port stays shut. Both may be NULL.
+gets stays valid until the end. `owned` is asked after the replay, before the port opens; no means that the port stays shut. `told` may be NULL. A program
+without `owned` cannot say that there is an owner, so its port stays shut too.
 
 ## The lines
 
@@ -26,7 +27,7 @@ None has a `_HOSTS` line. Without any of them nothing happens: no output line, n
 | `PAGE_AUDIENCE` | 64 signs of `0-9 a-f`, not `ACCESS_AUDIENCE` or `KEYS_AUDIENCE` | `PAGE_AUDIENCE must be the audience of the page's own sign-in` |
 
 With some of the three missing, or only one of the lines below: `PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE belong together`. Without
-`ACCESS_ISSUER`: `it needs a sign-in with ACCESS_ISSUER`. Later: `no owner is set` (`owned` said no), `cannot listen on the port of PAGE_PORT`,
+`ACCESS_ISSUER`: `it needs a sign-in with ACCESS_ISSUER`. Later: `no owner is set` (`owned` said no or is missing), `cannot listen on the port of PAGE_PORT`,
 `its driver did not start`, `the program has no place for its driver`.
 
 Two lines are optional. A fault in them is said without `no page server: `, because the pages run without the wrong part.
@@ -49,6 +50,6 @@ On success the server says exactly `serving pages on http://127.0.0.1:<port>/`. 
 
 ## Tests
 
-`tests/rootpages_lines_test.c`, `tests/rootpages_lines_fuzz.c` and `tests/rootpages_seat_test.c` (the eight tables of keys, pages and hooks)
-here; the whole path in `lib/sim/hostsim/tests/hostsim_pages_test.c`; the words that other programs look for in
+`tests/rootpages_lines_test.c`, `tests/rootpages_lines_fuzz.c`, `tests/rootpages_around_test.c` (each value of the neighbours is read) and
+`tests/rootpages_seat_test.c` (the eight tables of keys, pages and hooks) here; the whole path in `lib/sim/hostsim/tests/hostsim_pages_test.c`; the words that other programs look for in
 `apps/club/clubd/tests/outside_test.c`.

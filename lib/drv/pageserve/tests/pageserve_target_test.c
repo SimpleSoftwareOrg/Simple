@@ -70,7 +70,9 @@ static void pageserve_an_address_is_one_of_ours(ctest_t *test) {
     static const char *const wrong[] = {"at=&wide=412&line=38", "at=nights&wide=412&line=38", "at=/look&wide=412&line=38",
                                         "at=/pic/1&wide=412&line=38", "at=/a..b&wide=412&line=38", "at=/Night&wide=412&line=38",
                                         "at=/a%20&wide=412&line=38", "at=/a?q=b+c&wide=412&line=38", "at=/a?q=b;c&wide=412&line=38",
-                                        "at=/&from=/press&wide=412&line=38", "at=/&from=/a:b&wide=412&line=38"};
+                                        "at=/&from=/press&wide=412&line=38", "at=/&from=/a:b&wide=412&line=38",
+                                        "at=//other.example.org/a&wide=412&line=38", "at=/a//b&wide=412&line=38",
+                                        "at=/&from=//other.example.org&wide=412&line=38"};
     for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK(test, !pageserve_target_text(wrong[index]));
     CHECK(test, pageserve_target_text("at=/pick/person?for=Bar,then=/a&wide=412&line=38"));
     CHECK_EQ_U64(test, target.address_len, 28);

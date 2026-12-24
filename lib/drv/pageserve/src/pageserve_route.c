@@ -20,7 +20,7 @@ static bool pageserve_path_sound(webhead_bytes path) {
     if (path.len == 0 || path.len > PAGESERVE_AT_BYTES || path.bytes[0] != '/') return false;
     for (size_t index = 0; index < path.len; index++) {
         if (!pageserve_path_sign(path.bytes[index])) return false;
-        if (index > 0 && path.bytes[index] == '.' && path.bytes[index - 1u] == '.') return false;
+        if (index > 0 && path.bytes[index] == path.bytes[index - 1u] && (path.bytes[index] == '.' || path.bytes[index] == '/')) return false;
     }
     return true;
 }

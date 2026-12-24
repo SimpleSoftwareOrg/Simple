@@ -31,6 +31,16 @@ c_library(
 c_test(name = "rootpages_lines_test", srcs = ["tests/rootpages_lines_test.c"], deps = [":rootpages"])
 
 c_test(
+    name = "rootpages_around_test",
+    srcs = ["tests/rootpages_around_test.c"],
+    deps = [
+        ":rootpages",
+        "//lib/drv/secrets:secrets",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_test(
     name = "rootpages_seat_test",
     srcs = ["tests/rootpages_seat_test.c"],
     deps = [

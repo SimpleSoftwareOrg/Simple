@@ -100,6 +100,19 @@ static void pageserve_only_get_is_a_method(ctest_t *test) {
     CHECK_EQ_U64(test, pageserve_kit_told(&ask), 404);
 }
 
+static void pageserve_another_method_needs_our_origin_first(ctest_t *test) {
+    static const char *const methods[] = {"HEAD", "POST", "PUT"};
+    pageserve_kit_ask ask = pageserve_kit_get("/");
+    CHECK(test, pageserve_kit_start());
+    for (size_t index = 0; index < sizeof methods / sizeof methods[0]; index++) {
+        ask.method = methods[index];
+        ask.origin = NULL;
+        CHECK_EQ_U64(test, pageserve_kit_told(&ask), 403);
+        ask.origin = pageserve_kit_origin;
+        CHECK_EQ_U64(test, pageserve_kit_told(&ask), 405);
+    }
+}
+
 static void pageserve_a_get_has_no_body(ctest_t *test) {
     pageserve_kit_ask ask = pageserve_kit_get(LOOK);
     CHECK(test, pageserve_kit_start());
@@ -180,6 +193,7 @@ CTEST_SUITE("pageserve_refusal",
             {"without_the_time_or_the_log_nothing_opens", pageserve_without_the_time_or_the_log_nothing_opens},
             {"a_wrong_target_is_a_bad_request", pageserve_a_wrong_target_is_a_bad_request},
             {"only_get_is_a_method", pageserve_only_get_is_a_method}, {"a_get_has_no_body", pageserve_a_get_has_no_body},
+            {"another_method_needs_our_origin_first", pageserve_another_method_needs_our_origin_first},
             {"only_our_own_script_may_look", pageserve_only_our_own_script_may_look},
             {"a_link_from_elsewhere_opens_the_shell_only", pageserve_a_link_from_elsewhere_opens_the_shell_only},
             {"a_head_has_at_most_8192_bytes", pageserve_a_head_has_at_most_8192_bytes},

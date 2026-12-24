@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/drv/pageserve/tests/pageserve_kit.h"
@@ -57,8 +58,32 @@ static void pageserve_every_address_asks_for_the_token(ctest_t *test) {
     }
 }
 
+static bool pageserve_token_wiped(void) {
+    static const pageserve_work nothing;
+    static const unsigned char no_head[WEBHEAD_BYTES_MAX];
+    if (memcmp(pageserve_kit_driver.work.scratch, nothing.scratch, sizeof nothing.scratch) != 0) return false;
+    return memcmp(pageserve_kit_driver.slots[0].head, no_head, sizeof no_head) == 0;
+}
+
+static void pageserve_the_token_is_wiped_before_the_answer_is_sent(ctest_t *test) {
+    static const char *const targets[] = {"/", "/press", "/look?at=/&wide=412&line=38"};
+    CHECK(test, pageserve_kit_start());
+    for (size_t index = 0; index < sizeof targets / sizeof targets[0]; index++) {
+        pageserve_kit_ask ask = pageserve_kit_get(targets[index]);
+        pageserve_kit_client *client = pageserve_kit_send(&ask);
+        client->window = 1;
+        pageserve_kit_turns(1);
+        CHECK_EQ_U64(test, client->out_len, 1);
+        CHECK(test, pageserve_token_wiped());
+        client->gone = true;
+        pageserve_kit_turns(1);
+        pageserve_kit_net_forget();
+    }
+}
+
 CTEST_SUITE("pageserve_token", {"the_page_token_opens", pageserve_the_page_token_opens},
             {"tokens_of_other_doors_are_refused", pageserve_tokens_of_other_doors_are_refused},
             {"the_page_token_is_refused_by_another_audience", pageserve_the_page_token_is_refused_by_another_audience},
             {"no_token_or_two_open_nothing", pageserve_no_token_or_two_open_nothing},
-            {"every_address_asks_for_the_token", pageserve_every_address_asks_for_the_token})
+            {"every_address_asks_for_the_token", pageserve_every_address_asks_for_the_token},
+            {"the_token_is_wiped_before_the_answer_is_sent", pageserve_the_token_is_wiped_before_the_answer_is_sent})

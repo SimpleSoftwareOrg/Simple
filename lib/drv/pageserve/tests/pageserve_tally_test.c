@@ -119,6 +119,20 @@ static void pageserve_noon_tells_the_night_and_clears_it(ctest_t *test) {
     CHECK_EQ_STR(test, strstr(pageserve_kit_lines(), "I night"), "I night 2027-01-16: people 1, phone 1, wide 0, presses 0\n");
 }
 
+static void pageserve_only_known_people_count_in_the_night(ctest_t *test) {
+    static const uint8_t standings[] = {PAGESERVE_NOBODY, PAGESERVE_LEFT, PAGESERVE_PAUSED, PAGESERVE_KNOWN};
+    CHECK(test, pageserve_kit_start());
+    for (uint32_t index = 0; index < sizeof standings; index++) {
+        pageserve_kit_asked.person = (pageserve_person){.number = 70 + index, .standing = standings[index]};
+        CHECK_EQ_U64(test, pageserve_kit_told_target(PHONE), 200);
+        CHECK_EQ_U64(test, pageserve_kit_told_target(WIDE), 200);
+    }
+    pageserve_kit_lines_reset();
+    pageserve_kit_wait((uint64_t)24 * HOUR_MS);
+    pageserve_tally_looks(test, "tonight", 1);
+    CHECK(test, strstr(pageserve_kit_lines(), ": people 1, phone 1, wide 1, presses 0\n") != NULL);
+}
+
 static void pageserve_the_129th_person_does_not_break_the_count(ctest_t *test) {
     CHECK(test, pageserve_kit_start());
     for (uint32_t number = 1; number <= 129; number++) {
@@ -139,4 +153,5 @@ CTEST_SUITE("pageserve_tally", {"an_hour_is_two_lines_at_the_next_request", page
             {"only_plain_page_names_are_told", pageserve_only_plain_page_names_are_told},
             {"the_33rd_page_name_is_other", pageserve_the_33rd_page_name_is_other},
             {"noon_tells_the_night_and_clears_it", pageserve_noon_tells_the_night_and_clears_it},
+            {"only_known_people_count_in_the_night", pageserve_only_known_people_count_in_the_night},
             {"the_129th_person_does_not_break_the_count", pageserve_the_129th_person_does_not_break_the_count})

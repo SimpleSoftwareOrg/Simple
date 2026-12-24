@@ -214,6 +214,54 @@ static void t_a_bad_link_or_note_is_left_out_and_the_pages_run(ctest_t *test) {
     CHECK_EQ_U64(test, pagestand_get("/", "page01"), 200);
 }
 
+static void t_the_audience_of_the_key_page_is_not_free_for_the_pages(ctest_t *test) {
+    CHECK(test, pagestand_ready(pages_with("KEYS_DIR=/srv/hostsim-keys\nKEYS_PORT=18100\nKEYS_ORIGIN=https://keys.example.org\n"
+                                           "KEYS_AUDIENCE=4af4f55d12dbe7fc2bf819ebf6f420147b1998dcd6d2da85103528d8da44a29c\n")));
+    CHECK(test, vault_started());
+    CHECK_EQ_U64(test, hostsim_said(&fix_sim, "no page server: PAGE_AUDIENCE must be the audience of the page's own sign-in"), 1);
+    CHECK_EQ_U64(test, fix_sim.pages_port, 0);
+    CHECK_EQ_U64(test, fix_sim.keys_port, 18100);
+}
+
+static void t_a_program_that_cannot_name_an_owner_opens_no_port(ctest_t *test) {
+    static root_club_page without;
+    without = pagestand_page;
+    without.owned = NULL;
+    CHECK(test, pagestand_ready(pagestand_lines));
+    fix_root.club_page = &without;
+    CHECK(test, vault_started());
+    CHECK_EQ_U64(test, pagestand_errors(), 1);
+    CHECK_EQ_U64(test, hostsim_said(&fix_sim, "hostsim: no page server: no owner is set"), 1);
+    CHECK(test, pages_memory_empty());
+    check_no_pages(test);
+}
+
+static uint32_t pages_accepted(uint32_t count) {
+    uint32_t accepted = 0;
+    for (uint32_t client = 1; client <= count; client++) accepted += hostsim_client_of(&fix_sim, client)->accepted ? 1u : 0u;
+    return accepted;
+}
+
+static void t_a_full_page_listener_does_not_hold_up_the_connector(ctest_t *test) {
+    const hostsim_client *caller;
+    uint32_t client;
+    CHECK(test, pagestand_started(pagestand_lines));
+    fix_sim.client_count = 0;
+    for (uint32_t silent = 0; silent < 11; silent++) {
+        client = hostsim_client_at(&fix_sim, hostsim_now(&fix_sim), "GET / HTTP/1.1\r\n", 16);
+        CHECK(test, hostsim_client_pages(&fix_sim, client));
+    }
+    CHECK_EQ_I64(test, hostsim_run_for(&fix_sim, 200), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, pages_accepted(11), 8);
+    client = fix_call(hostsim_now(&fix_sim), "caller01");
+    CHECK_EQ_I64(test, hostsim_run_for(&fix_sim, 200), HOSTSIM_RUNNING);
+    caller = hostsim_client_of(&fix_sim, client);
+    CHECK(test, caller != NULL && caller->accepted);
+    CHECK_EQ_U64(test, caller->accepted_ms, caller->arrive_ms);
+    CHECK(test, fix_answer_has(client, "present 1 verdict 00 email caller01@example.org"));
+    CHECK_EQ_U64(test, pages_accepted(11), 8);
+}
+
 static void t_without_an_owner_the_port_stays_shut(ctest_t *test) {
     CHECK(test, pagestand_ready(pagestand_lines));
     pagestand_book.owned = false;
@@ -283,6 +331,9 @@ CTEST_SUITE("hostsim_pages",
             {"of_two_equal_ports_neither_page_opens", t_of_two_equal_ports_neither_page_opens},
             {"good_links_and_the_note_reach_the_program", t_good_links_and_the_note_reach_the_program},
             {"a_bad_link_or_note_is_left_out_and_the_pages_run", t_a_bad_link_or_note_is_left_out_and_the_pages_run},
+            {"the_audience_of_the_key_page_is_not_free_for_the_pages", t_the_audience_of_the_key_page_is_not_free_for_the_pages},
+            {"a_program_that_cannot_name_an_owner_opens_no_port", t_a_program_that_cannot_name_an_owner_opens_no_port},
+            {"a_full_page_listener_does_not_hold_up_the_connector", t_a_full_page_listener_does_not_hold_up_the_connector},
             {"without_an_owner_the_port_stays_shut", t_without_an_owner_the_port_stays_shut},
             {"a_taken_port_is_said_and_the_server_runs_on", t_a_taken_port_is_said_and_the_server_runs_on},
             {"the_port_opens_after_the_replay", t_the_port_opens_after_the_replay},
