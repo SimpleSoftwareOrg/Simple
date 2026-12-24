@@ -67,7 +67,7 @@ static void a_list_row_finds_the_end_of_the_list(ctest_t *test) {
         {"k=[\"a\",]", "k", "", "'n'", "k=[\"a\",\n    'n',\n]"},
         {"k = [\"a]\", \"\\\"]\" ]\n", "k", "", "'n'", "k = [\"a]\", \"\\\"]\",\n    'n',\n]\n"},
         {"k = ['a\\']\nm = ['b']\n", "k", "", "'n'", "k = ['a\\',\n    'n',\n]\nm = ['b']\n"},
-        {"k = [\n\t'a' # why, ]\n  ]\n", "k", "", "'n'", "k = [\n\t'a', # why, ]\n\t'n',\n  ]\n"},
+        {"k = [\n\t'a' # why, ]\n  ]\n", "k", "", "'n'", "k = [\n\t'a', # why, ]\n    'n',\n  ]\n"},
         {"k = [{ a = [1, 2] }, 'b']\n", "k", "", "{ a = 3 }", "k = [{ a = [1, 2] }, 'b',\n    { a = 3 },\n]\n"},
         {"# k = ['a']\nkk = ['b']\nk = 1\nk = ['c']\n", "k", "", "'n'",
          "# k = ['a']\nkk = ['b']\nk = 1\nk = ['c',\n    'n',\n]\n"},
@@ -101,6 +101,10 @@ static void a_dropped_element_leaves_a_list(ctest_t *test) {
         {"k = ['a',\n  'b'\n]\n", "k", "'b'", "", "k = ['a',\n]\n"},
         {"k = ['a',\n  'b', # why\n]\n", "k", "'b'", "", "k = ['a',\n  # why\n]\n"},
         {"k = ['a']\nm = ['b']\n", "k", "'b'", "", "k = ['a']\nm = ['b']\n"},
+        {"k = ['a', 'b',\n  'c']\n", "k", "'b'", "", "k = ['a',\n  'c']\n"},
+        {"k = ['a', 'b', ]\n", "k", "'b'", "", "k = ['a',]\n"},
+        {"k = [ 'a',\n  'b']\n", "k", "'a'", "", "k = [\n  'b']\n"},
+        {"k = ['a', 'b' # why\n]\n", "k", "'b'", "", "k = ['a', # why\n]\n"},
     };
     rowedit_edge_all(test, ROWEDIT_DROP, cases, sizeof cases / sizeof cases[0]);
 }

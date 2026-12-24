@@ -6,7 +6,7 @@
 
 #include "lib/fmt/rowedit/rowedit.h"
 
-enum { ROWEDIT_PIECES = 6 };
+enum { ROWEDIT_PIECES = 5 };
 
 typedef struct rowedit_plan {
     size_t from;

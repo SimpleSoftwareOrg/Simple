@@ -130,16 +130,6 @@ static bool rowedit_read_list(core_str_t text, core_str_t element, rowedit_view 
     return false;
 }
 
-static core_str_t rowedit_indent(core_str_t text, size_t place) {
-    size_t begin = place;
-    size_t end;
-    while (begin > 0u && text.ptr[begin - 1u] != '\n') {
-        begin--;
-    }
-    end = rowedit_forward(text, begin);
-    return end > begin ? rowedit_part(text, begin, end) : core_str_from_cstr("    ");
-}
-
 static void rowedit_plan_add(core_str_t text, const rowedit_view *view, core_str_t element, rowedit_plan *plan) {
     size_t line = rowedit_back(text, view->close, view->last.end);
     bool alone = line > view->last.end && text.ptr[line - 1u] == '\n';
@@ -148,22 +138,18 @@ static void rowedit_plan_add(core_str_t text, const rowedit_view *view, core_str
     plan->to = alone ? line : view->close;
     plan->piece[0] = core_str_from_cstr(comma ? "" : ",");
     plan->piece[1] = rowedit_part(text, view->last.end, line);
-    plan->piece[2] = core_str_from_cstr(alone ? "" : "\n");
-    plan->piece[3] = rowedit_indent(text, view->last.start);
-    plan->piece[4] = element;
-    plan->piece[5] = core_str_from_cstr(",\n");
+    plan->piece[2] = core_str_from_cstr(alone ? "    " : "\n    ");
+    plan->piece[3] = element;
+    plan->piece[4] = core_str_from_cstr(",\n");
 }
 
 static void rowedit_plan_take(core_str_t text, const rowedit_view *view, rowedit_plan *plan) {
     bool comma = text.ptr[view->found.behind] == ',';
     size_t back = rowedit_back(text, view->found.start, view->open);
-    plan->from = view->found.start;
     plan->to = rowedit_forward(text, comma ? view->found.behind + 1u : view->found.end);
+    plan->from = text.ptr[plan->to] == '\n' || text.ptr[plan->to] == ']' ? back : view->found.start;
     if (text.ptr[back - 1u] == '\n' && text.ptr[plan->to] == '\n') {
-        plan->from = back;
         plan->to++;
-    } else if (!comma) {
-        plan->from = back;
     }
 }
 

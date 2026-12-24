@@ -7,7 +7,7 @@
 #include "lib/fmt/rowedit/rowedit.h"
 #include "lib/fmt/rowedit/shared_table.h"
 
-enum { TEST_ROOM = 8192, TEST_ROWS = 4 };
+enum { TEST_ROOM = 8192, TEST_ROWS = 5, TEST_YOURS = 3 };
 
 typedef struct rowedit_step {
     char room[TEST_ROOM];
@@ -92,7 +92,7 @@ static void an_end_row_may_be_a_block_of_lines(ctest_t *test) {
 
 static void a_list_row_stands_in_the_list_of_that_name(ctest_t *test) {
     rowedit_test_once(test, rowedit_test_list("checked", "\"tools/new\""), "\"tools/nodelab\"]\n",
-                      "\"tools/nodelab\",\n           \"tools/new\",\n]\n");
+                      "\"tools/nodelab\",\n    \"tools/new\",\n]\n");
     rowedit_test_once(test, rowedit_test_list("runtime_may_use", "\"lib/new\""), "runtime_may_use = [\"lib/base\"]\n",
                       "runtime_may_use = [\"lib/base\",\n    \"lib/new\",\n]\n");
     rowedit_test_once(test, rowedit_test_list("fragments", "\"lib/new.h\""),
@@ -128,6 +128,8 @@ static void a_drop_row_takes_out_one_line_or_one_element(ctest_t *test) {
                       "           \"lib/io/posix_proc\",\n", "");
     rowedit_test_once(test, rowedit_test_drop("exempt", "\"lib/ds\""),
                       "\"lib/base\", \"lib/ds\", \"lib/fmt\", \"lib/io\", ", "\"lib/base\", \"lib/fmt\", \"lib/io\", ");
+    rowedit_test_once(test, rowedit_test_drop("checked", "\"tools/e2e\""), "\"lib/draw\", \"tools/e2e\",\n",
+                      "\"lib/draw\",\n");
 }
 
 static void a_swap_that_stands_twice_is_refused(ctest_t *test) {
@@ -179,7 +181,16 @@ static rowedit_row rowedit_test_mine(uint32_t place) {
         case 0u: return rowedit_test_end("# mine");
         case 1u: return rowedit_test_list("checked", "\"tools/mine\"");
         case 2u: return rowedit_test_swap("allowed = 5", "allowed = 6");
-        default: return rowedit_test_drop("checked", "\"tools/bench\"");
+        case 3u: return rowedit_test_drop("checked", "\"tools/bench\"");
+        default: return rowedit_test_drop("checked", "\"tools/nodelab\"");
+    }
+}
+
+static rowedit_row rowedit_test_yours(uint32_t place) {
+    switch (place) {
+        case 0u: return rowedit_test_end("# yours");
+        case 1u: return rowedit_test_list("checked", "\"tools/yours\"");
+        default: return rowedit_test_drop("checked", "\"tools/hwmeter\"");
     }
 }
 
@@ -189,14 +200,21 @@ static void rowedit_test_with_yours(ctest_t *test, rowedit_row yours) {
     }
 }
 
+static void rowedit_test_last_gone(ctest_t *test, const char *key, const char *last) {
+    rowedit_test_both_orders(test, rowedit_test_drop(key, last), rowedit_test_list(key, "\"lib/yours\""));
+}
+
 static void two_rows_of_two_agents_come_out_the_same_in_both_orders(ctest_t *test) {
     static const char *const keys[] = {"checked", "driver_may_use", "fragments", "runtime_may_use", "roots"};
     for (size_t place = 0; place < sizeof keys / sizeof keys[0]; place++) {
         rowedit_test_both_orders(test, rowedit_test_list(keys[place], "\"lib/mine\""),
                                  rowedit_test_list(keys[place], "\"lib/yours\""));
     }
-    rowedit_test_with_yours(test, rowedit_test_end("# yours"));
-    rowedit_test_with_yours(test, rowedit_test_list("checked", "\"tools/yours\""));
+    for (uint32_t place = 0; place < TEST_YOURS; place++) {
+        rowedit_test_with_yours(test, rowedit_test_yours(place));
+    }
+    rowedit_test_last_gone(test, "exempt", "\"lib/io/posix_proc/os\"");
+    rowedit_test_last_gone(test, "runtime_may_use", "\"lib/base\"");
 }
 
 CTEST_SUITE("rowedit_test", {"an_end_row_is_a_new_last_line", an_end_row_is_a_new_last_line},
