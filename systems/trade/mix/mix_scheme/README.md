@@ -6,7 +6,7 @@ Venue's facts, and the schemes folded from `mix.scheme_set`, which it emits itse
 
 | Tool | Arguments | Answer |
 |---|---|---|
-| `set_sales_scheme` | `series` (a calendar series id) or `date` (one night); `from` (only with `series`); `rows` (required, 0..8) of `who`, `product`, `price`, `visitors` | emits `mix.scheme_set` and shows the scheme; an empty list removes it; only a person may |
+| `set_sales_scheme` | `series_id` (a calendar series id) or `date` (one night); `from_date` (only with `series_id`; the old `series`, `from` are still read); `rows` (required, 0..8) of `who`, `product`, `price`, `visitors` | emits `mix.scheme_set` and shows the scheme; an empty list removes it; only a person may |
 | `list_sales_schemes` | none | every scheme, then the series with an event in the last 30 or the next 60 days that have none |
 
 ## Rules

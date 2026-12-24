@@ -18,7 +18,7 @@ static void t_each_request_is_folded_and_counted(ctest_t *test) {
     const mix_backfill_book *book = NULL;
     int64_t asked = backfill_noon_us("2026-12-14") + 7000000;
     CHECK(test, backfill_reset());
-    (void)backfill_ask(MIX_TOOL_BACKFILL, CALL_CALLER_PERSON, "{\"from\":\"2026-12-01\",\"to\":\"2026-12-10\"}", asked);
+    (void)backfill_ask(MIX_TOOL_BACKFILL, CALL_CALLER_PERSON, "{\"from_date\":\"2026-12-01\",\"to_date\":\"2026-12-10\"}", asked);
     book = backfill_book_after();
     CHECK(test, book != NULL);
     if (book == NULL) return;
@@ -26,7 +26,7 @@ static void t_each_request_is_folded_and_counted(ctest_t *test) {
     CHECK_EQ_I64(test, book->to_night, 20797);
     CHECK_EQ_U64(test, book->requests, 1);
     CHECK_EQ_I64(test, book->asked_us, asked);
-    (void)backfill_ask(MIX_TOOL_BACKFILL, CALL_CALLER_PERSON, "{\"from\":\"2026-11-01\",\"to\":\"2026-11-02\"}", asked + 5);
+    (void)backfill_ask(MIX_TOOL_BACKFILL, CALL_CALLER_PERSON, "{\"from_date\":\"2026-11-01\",\"to_date\":\"2026-11-02\"}", asked + 5);
     book = backfill_book_after();
     CHECK(test, book != NULL);
     if (book == NULL) return;
@@ -39,7 +39,7 @@ static void t_each_request_is_folded_and_counted(ctest_t *test) {
 static void t_a_refusal_folds_nothing(ctest_t *test) {
     const mix_backfill_book *book = NULL;
     CHECK(test, backfill_reset());
-    (void)backfill_ask(MIX_TOOL_BACKFILL, CALL_CALLER_READER, "{\"from\":\"2026-12-01\",\"to\":\"2026-12-10\"}",
+    (void)backfill_ask(MIX_TOOL_BACKFILL, CALL_CALLER_READER, "{\"from_date\":\"2026-12-01\",\"to_date\":\"2026-12-10\"}",
                        backfill_noon_us("2026-12-14"));
     book = backfill_book_after();
     CHECK(test, book != NULL);

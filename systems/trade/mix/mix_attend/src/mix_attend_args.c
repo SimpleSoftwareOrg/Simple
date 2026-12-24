@@ -2,18 +2,19 @@
 #include "lib/view/argday/argday.h"
 #include "systems/trade/mix/mix_attend/src/mix_attend_part.h"
 
-enum { NIGHT_KEYS = 2, RANGE_KEYS = 2, PRODUCT_KEYS = 1, HOUR_LAST = 23 };
+enum { NIGHT_KEYS = 2, RANGE_KEYS = 4, PRODUCT_KEYS = 1, HOUR_LAST = 23 };
 
 static const char *const night_names[NIGHT_KEYS] = {"date", "hour"};
-static const char *const range_names[RANGE_KEYS] = {"from", "to"};
+static const char *const range_names[RANGE_KEYS] = {"from_date", "to_date", "from", "to"};
 static const char *const product_names[PRODUCT_KEYS] = {"products"};
 
 static const args_field date_field = {.name = "date", .missing = "date: required.", .wrong = "date: give a night as YYYY-MM-DD."};
 static const args_field hour_field = {.name = "hour", .wrong = "hour: give a whole number from 0 to 23.", .low = 0,
                                       .high = HOUR_LAST};
-static const args_field from_field = {.name = "from", .missing = "from: required.",
-                                      .wrong = "from: give a night as YYYY-MM-DD."};
-static const args_field until_field = {.name = "to", .missing = "to: required.", .wrong = "to: give a night as YYYY-MM-DD."};
+static const args_field from_field = {.name = "from_date", .missing = "from_date: required.",
+                                      .wrong = "from_date: give a night as YYYY-MM-DD."};
+static const args_field until_field = {.name = "to_date", .missing = "to_date: required.",
+                                       .wrong = "to_date: give a night as YYYY-MM-DD."};
 
 static bool known(const mix_attend_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_QUESTION, .before = "unknown argument: ", .after = "."};
@@ -31,12 +32,16 @@ bool mix_attend_parse_night(mix_attend_run *run) {
 }
 
 bool mix_attend_parse_range(mix_attend_run *run) {
+    args_field first;
+    args_field last;
     if (!known(run, range_names, RANGE_KEYS)) return false;
-    (void)argday_day_2000(run->reader, &from_field, &run->query.first);
-    (void)argday_day_2000(run->reader, &until_field, &run->query.last);
+    first = args_old_spelling(run->reader, &from_field, "from");
+    last = args_old_spelling(run->reader, &until_field, "to");
+    (void)argday_day_2000(run->reader, &first, &run->query.first);
+    (void)argday_day_2000(run->reader, &last, &run->query.last);
     if (args_failing(run->reader)) return false;
-    if (run->query.first > run->query.last) args_fail(run->reader, "from: must not be after to.");
-    else if (run->query.last - run->query.first >= MIX_ATTEND_NIGHTS_MAX) args_fail(run->reader, "from and to: at most 62 nights.");
+    if (run->query.first > run->query.last) args_fail(run->reader, "from_date: must not be after to_date.");
+    else if (run->query.last - run->query.first >= MIX_ATTEND_NIGHTS_MAX) args_fail(run->reader, "from_date and to_date: at most 62 nights.");
     return !args_failing(run->reader);
 }
 

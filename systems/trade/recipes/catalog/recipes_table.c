@@ -35,8 +35,8 @@ static const char recipes_size_schema[] =
 
 static const char recipes_nights_schema[] =
     "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"One night, YYYY-MM-DD (the night "
-    "that starts on that day). Instead of from and to.\"},\"from\":{\"type\":\"string\",\"description\":\"The first night, "
-    "YYYY-MM-DD.\"},\"to\":{\"type\":\"string\",\"description\":\"The last night, YYYY-MM-DD; at most 400 nights after from."
+    "that starts on that day). Instead of from_date and to_date.\"},\"from_date\":{\"type\":\"string\",\"description\":\"The first night, "
+    "YYYY-MM-DD.\"},\"to_date\":{\"type\":\"string\",\"description\":\"The last night, YYYY-MM-DD; at most 400 nights after from_date."
     "\"}},\"additionalProperties\":false}";
 
 const declare_tool recipes_rows[RECIPES_TOOLS] = {

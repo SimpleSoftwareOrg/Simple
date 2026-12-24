@@ -19,7 +19,7 @@ static attend_answer set_scheme(const char *args) {
 static void t_a_series_scheme_is_set_shown_and_removed(ctest_t *test) {
     attend_answer answer;
     CHECK(test, start_series());
-    answer = set_scheme("{\"series\":\"07000000-0000-0000-0000-000000000000\",\"rows\":[{\"who\":\"couple\",\"product\":702,"
+    answer = set_scheme("{\"series_id\":\"07000000-0000-0000-0000-000000000000\",\"rows\":[{\"who\":\"couple\",\"product\":702,"
                         "\"price\":20,\"visitors\":2},{\"who\":\"woman\",\"price\":\"5.00\",\"visitors\":1}]}");
     CHECK(test, answer.replied && !answer.is_error && answer.scheme_sent);
     CHECK_EQ_STR(test, answer.text,
@@ -33,7 +33,7 @@ static void t_a_series_scheme_is_set_shown_and_removed(ctest_t *test) {
                  "  Entry late at 20.00 EUR = 2 visitors (couple)\n"
                  "  5.00 EUR = 1 visitor (woman)\n"
                  "No price scheme: series of Gala (08000000-0000-0000-0000-000000000000), event on 2026-01-12\n");
-    answer = set_scheme("{\"series\":\"07000000-0000-0000-0000-000000000000\",\"rows\":[]}");
+    answer = set_scheme("{\"series_id\":\"07000000-0000-0000-0000-000000000000\",\"rows\":[]}");
     CHECK(test, strstr(answer.text, ": none, each ticket counts as 1 visitor\n") != NULL);
     CHECK(test, attend_fold_outputs());
     answer = attend_ask(MIX_TOOL_SCHEMES, CALL_CALLER_READER, "{}");
@@ -49,16 +49,16 @@ static void t_a_night_scheme_and_a_later_series_scheme_are_named(ctest_t *test) 
     CHECK_EQ_STR(test, answer.text,
                  "Price scheme set, night of 2026-01-09: none of its own; the series' scheme counts if there is one, "
                  "otherwise 1 visitor per ticket\n");
-    answer = set_scheme("{\"series\":\"08000000-0000-0000-0000-000000000000\",\"from\":\"2026-02-01\",\"rows\":[{\"product\":701,\"visitors\":1}]}");
+    answer = set_scheme("{\"series_id\":\"08000000-0000-0000-0000-000000000000\",\"from_date\":\"2026-02-01\",\"rows\":[{\"product\":701,\"visitors\":1}]}");
     CHECK(test, strstr(answer.text, ") from 2026-02-01:\n  Entry early = 1 visitor\n") != NULL);
 }
 
 static void t_bad_arguments_are_refused_with_their_reason(ctest_t *test) {
     static const char *const cases[][2] = {
-        {"{\"rows\":[]}", "give series or date, one of them."},
-        {"{\"date\":\"2026-01-09\",\"from\":\"2026-01-09\",\"rows\":[]}", "from: only with series."},
-        {"{\"series\":\"09000000-0000-0000-0000-000000000000\",\"rows\":[]}", "series: no event of this series is known."},
-        {"{\"series\":\"Gala\",\"rows\":[]}", "series: give a series id, as the calendar shows it."},
+        {"{\"rows\":[]}", "give series_id or date, one of them."},
+        {"{\"date\":\"2026-01-09\",\"from_date\":\"2026-01-09\",\"rows\":[]}", "from_date: only with series_id."},
+        {"{\"series_id\":\"09000000-0000-0000-0000-000000000000\",\"rows\":[]}", "series_id: no event of this series is known."},
+        {"{\"series_id\":\"Gala\",\"rows\":[]}", "series_id: give a series id, as the calendar shows it."},
         {"{\"date\":\"2026-01-09\"}", "rows: required; an empty list removes the scheme."},
         {"{\"date\":\"2026-01-09\",\"rows\":[{\"visitors\":1}]}", "rows[0]: give a product, a price or both."},
         {"{\"date\":\"2026-01-09\",\"rows\":[{\"price\":0,\"visitors\":1}]}", "rows[0]: a price of 0 needs a product."},
@@ -85,7 +85,21 @@ static void t_only_a_person_sets_a_scheme(ctest_t *test) {
     CHECK(test, attend_ask(MIX_TOOL_SCHEMES, CALL_CALLER_PERSON, "{\"date\":1}").is_error);
 }
 
+static void t_the_old_argument_names_are_still_read(ctest_t *test) {
+    attend_answer answer;
+    CHECK(test, start_series());
+    answer = set_scheme("{\"series\":\"08000000-0000-0000-0000-000000000000\",\"from\":\"2026-02-01\",\"rows\":[{\"product\":701,\"visitors\":1}]}");
+    CHECK(test, strstr(answer.text, ") from 2026-02-01:\n  Entry early = 1 visitor\n") != NULL);
+    answer = set_scheme("{\"series\":\"08000000-0000-0000-0000-000000000000\",\"series_id\":\"08000000-0000-0000-0000-000000000000\",\"rows\":[]}");
+    CHECK(test, strstr(answer.text, "give series_id or series, not both") != NULL);
+    CHECK(test, !answer.scheme_sent);
+    answer = set_scheme("{\"date\":\"2026-01-09\",\"from\":\"2026-01-09\",\"from_date\":\"2026-01-09\",\"rows\":[]}");
+    CHECK(test, strstr(answer.text, "give from_date or from, not both") != NULL);
+    CHECK(test, !answer.scheme_sent);
+}
+
 CTEST_SUITE("mix_scheme_ask", {"a_series_scheme_is_set_shown_and_removed", t_a_series_scheme_is_set_shown_and_removed},
             {"a_night_scheme_and_a_later_series_scheme_are_named", t_a_night_scheme_and_a_later_series_scheme_are_named},
             {"bad_arguments_are_refused_with_their_reason", t_bad_arguments_are_refused_with_their_reason},
-            {"only_a_person_sets_a_scheme", t_only_a_person_sets_a_scheme})
+            {"only_a_person_sets_a_scheme", t_only_a_person_sets_a_scheme},
+            {"the_old_argument_names_are_still_read", t_the_old_argument_names_are_still_read})
