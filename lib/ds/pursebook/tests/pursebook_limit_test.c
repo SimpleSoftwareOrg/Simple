@@ -21,7 +21,7 @@ static void t_r4_silence_spends_no_money(ctest_t *test) {
     pursebook_kit_open(PURSEBOOK_ONCE);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, KIT_LIMIT);
     pursebook_kit_use(KIT_RUN, 1, KIT_LIMIT);
-    pursebook_release(book, KIT_RUN);
+    pursebook_kit_end(KIT_RUN);
     for (uint64_t day = 0; day <= YEAR_DAYS; day++) spends_nothing(test, KIT_NOW + day * KIT_DAY_S);
 }
 
@@ -85,12 +85,25 @@ static void t_a_lower_limit_closes_until_it_fits_again(ctest_t *test) {
 }
 
 static void t_a_release_opens_a_purse_that_fits_again(ctest_t *test) {
-    pursebook *book = pursebook_kit_open(PURSEBOOK_MONTH);
+    pursebook_kit_open(PURSEBOOK_MONTH);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 600);
     CHECK_EQ_U64(test, pursebook_kit_say(KIT_KEY, 50, PURSEBOOK_MONTH, KIT_NOW), PURSEBOOK_APPLIED_AND_CLOSED);
-    pursebook_release(book, KIT_RUN);
+    pursebook_kit_end(KIT_RUN);
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_KEY).state, PURSEBOOK_OPEN);
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_KEY).room, 50);
+}
+
+static void t_a_lower_limit_or_one_below_what_is_used_ends_no_overrun(ctest_t *test) {
+    pursebook_kit_open(PURSEBOOK_MONTH);
+    pursebook_kit_reserve(KIT_RUN, KIT_KEY, 100);
+    pursebook_kit_use(KIT_RUN, 1, 500);
+    CHECK_EQ_U64(test, pursebook_kit_say(KIT_KEY, KIT_LIMIT - 1, PURSEBOOK_MONTH, KIT_NOW), PURSEBOOK_APPLIED_AND_CLOSED);
+    CHECK_EQ_U64(test, pursebook_kit_look(KIT_KEY).state, PURSEBOOK_ABOVE_RESERVATION);
+    pursebook_kit_say(KIT_KEY, 400, PURSEBOOK_MONTH, KIT_NOW);
+    CHECK_EQ_U64(test, pursebook_kit_say(KIT_KEY, 500, PURSEBOOK_MONTH, KIT_NOW), PURSEBOOK_APPLIED_AND_CLOSED);
+    CHECK_EQ_U64(test, pursebook_kit_look(KIT_KEY).state, PURSEBOOK_ABOVE_RESERVATION);
+    CHECK_EQ_U64(test, pursebook_kit_say(KIT_KEY, 501, PURSEBOOK_MONTH, KIT_NOW), PURSEBOOK_APPLIED);
+    CHECK_EQ_U64(test, pursebook_kit_look(KIT_KEY).room, 1);
 }
 
 static void t_a_purse_is_named_once_and_32_fit(ctest_t *test) {
@@ -114,4 +127,6 @@ CTEST_SUITE("pursebook_limit",
             {"the_highest_limit", t_the_highest_limit},
             {"a_lower_limit_closes_until_it_fits_again", t_a_lower_limit_closes_until_it_fits_again},
             {"a_release_opens_a_purse_that_fits_again", t_a_release_opens_a_purse_that_fits_again},
+            {"a_lower_limit_or_one_below_what_is_used_ends_no_overrun",
+             t_a_lower_limit_or_one_below_what_is_used_ends_no_overrun},
             {"a_purse_is_named_once_and_32_fit", t_a_purse_is_named_once_and_32_fit})

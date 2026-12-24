@@ -170,6 +170,24 @@ static void t_a_change_and_its_undo_leave_only_the_revision(ctest_t *test) {
     }
 }
 
+static void t_a_whole_layout_is_one_step(ctest_t *test) {
+    static const layout empty;
+    static layouthistory before;
+    static layout tree;
+    begin(test);
+    CHECK_EQ_I64(test, layout_read(&tree, core_str_from_cstr("tabs(a)")), LAYOUT_OK);
+    CHECK_EQ_I64(test, layouthistory_put(&g_history, &tree, 1, &g_room), LAYOUT_OK);
+    CHECK_EQ_STR(test, present(), "tabs(a)");
+    CHECK_EQ_U64(test, g_history.revision, 2);
+    before = g_history;
+    CHECK_EQ_I64(test, layouthistory_put(&g_history, &tree, 1, &g_room), LAYOUT_OLD);
+    CHECK_EQ_I64(test, layouthistory_put(&g_history, &empty, 2, &g_room), LAYOUT_LONG);
+    CHECK_EQ_MEM(test, &g_history, sizeof g_history, &before, sizeof before);
+    CHECK_EQ_I64(test, ask("undo"), LAYOUT_OK);
+    CHECK_EQ_STR(test, present(), standard);
+    CHECK_EQ_I64(test, ask("undo"), LAYOUT_NO_STEP);
+}
+
 CTEST_SUITE("layouthistory",
             {"undo_gives_the_text_before_every_kind_of_change", t_undo_gives_the_text_before_every_kind_of_change},
             {"standard_is_one_more_step", t_standard_is_one_more_step},
@@ -180,4 +198,5 @@ CTEST_SUITE("layouthistory",
             {"a_text_of_640_bytes_has_room", t_a_text_of_640_bytes_has_room},
             {"opening_a_tab_is_no_undo_step", t_opening_a_tab_is_no_undo_step},
             {"undo_keeps_the_choice_where_the_tab_still_stands", t_undo_keeps_the_choice_where_the_tab_still_stands},
-            {"a_change_and_its_undo_leave_only_the_revision", t_a_change_and_its_undo_leave_only_the_revision})
+            {"a_change_and_its_undo_leave_only_the_revision", t_a_change_and_its_undo_leave_only_the_revision},
+            {"a_whole_layout_is_one_step", t_a_whole_layout_is_one_step})

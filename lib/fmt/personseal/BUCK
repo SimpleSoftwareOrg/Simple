@@ -5,8 +5,12 @@ c_library(
     srcs = [
         "src/personseal.c",
         "src/personseal_digest.c",
+        "src/personseal_pieces.c",
     ],
-    headers = ["personseal.h"],
+    headers = [
+        "personseal.h",
+        "src/personseal_parts.h",
+    ],
     deps = [
         "//lib/fmt/hmac:hmac",
         "gate//third_party/mbedtls:mbedtls",
@@ -37,6 +41,12 @@ c_test(
 c_test(
     name = "personseal_text_test",
     srcs = ["tests/personseal_text_test.c"],
+    deps = [":personseal", ":testkit"],
+)
+
+c_test(
+    name = "personseal_pieces_test",
+    srcs = ["tests/personseal_pieces_test.c"],
     deps = [":personseal", ":testkit"],
 )
 

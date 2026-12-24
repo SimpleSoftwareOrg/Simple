@@ -28,14 +28,14 @@ static void t_a_parent_without_a_limit_stops_the_child(ctest_t *test) {
 }
 
 static void t_uses_and_ends_reach_the_parent(ctest_t *test) {
-    pursebook *book = pursebook_kit_family(1000, 800);
+    pursebook_kit_family(1000, 800);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 700);
     pursebook_kit_reserve(KIT_RUN + 1, KIT_OTHER, 200);
     pursebook_kit_use(KIT_RUN, 1, 50);
     pursebook_kit_use(KIT_RUN + 1, 1, 20);
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_ABOVE).used, 70);
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_ABOVE).reserved, 830);
-    pursebook_release(book, KIT_RUN);
+    pursebook_kit_end(KIT_RUN);
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_ABOVE).reserved, 180);
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_ABOVE).used, 70);
 }
@@ -50,8 +50,46 @@ static void t_a_use_above_the_reservation_leaves_the_parent_open_while_it_fits(c
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_ABOVE).used, 800);
     CHECK_EQ_U64(test, pursebook_kit_use(KIT_RUN, 2, 1), PURSEBOOK_APPLIED_AND_CLOSED);
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_ABOVE).state, PURSEBOOK_ABOVE_LIMIT);
-    CHECK_EQ_U64(test, pursebook_kit_look(KIT_OTHER).state, PURSEBOOK_OPEN);
+    CHECK_EQ_U64(test, pursebook_kit_look(KIT_OTHER).state, PURSEBOOK_PARENT_CLOSED);
     CHECK_EQ_U64(test, pursebook_kit_reserve(KIT_RUN + 2, KIT_OTHER, 1), PURSEBOOK_PARENT_STOPS);
+}
+
+static void t_a_purse_says_that_the_one_above_is_shut(ctest_t *test) {
+    pursebook_kit_family(KIT_LIMIT, 800);
+    pursebook_kit_reserve(KIT_RUN, KIT_ABOVE, 100);
+    pursebook_kit_use(KIT_RUN, 1, 101);
+    CHECK_EQ_U64(test, pursebook_kit_look(KIT_ABOVE).state, PURSEBOOK_ABOVE_RESERVATION);
+    CHECK_EQ_U64(test, pursebook_kit_look(KIT_KEY).state, PURSEBOOK_PARENT_CLOSED);
+    CHECK_EQ_U64(test, pursebook_kit_look(KIT_KEY).room, 0);
+    CHECK_EQ_U64(test, pursebook_kit_look(KIT_KEY).own_room, 800);
+    pursebook_kit_note(KIT_OTHER, 1, 801);
+    CHECK_EQ_U64(test, pursebook_kit_look(KIT_OTHER).state, PURSEBOOK_ABOVE_LIMIT);
+    CHECK_EQ_U64(test, pursebook_kit_say(KIT_KEY, 700, PURSEBOOK_MONTH, KIT_NOW), PURSEBOOK_APPLIED_AND_CLOSED);
+    pursebook_kit_say(KIT_ABOVE, KIT_LIMIT, PURSEBOOK_MONTH, KIT_NOW);
+    CHECK_EQ_U64(test, pursebook_kit_look(KIT_KEY).state, PURSEBOOK_OPEN);
+    CHECK_EQ_U64(test, pursebook_kit_look(KIT_OTHER).state, PURSEBOOK_ABOVE_LIMIT);
+}
+
+static void t_the_next_month_of_the_one_above_opens_those_below(ctest_t *test) {
+    pursebook_kit_family(500, 800);
+    pursebook_kit_note(KIT_KEY, 1, 501);
+    CHECK_EQ_U64(test, pursebook_kit_look(KIT_OTHER).state, PURSEBOOK_PARENT_CLOSED);
+    CHECK_EQ_U64(test, pursebook_kit_look_at(KIT_OTHER, KIT_JANUARY).state, PURSEBOOK_OPEN);
+    CHECK_EQ_U64(test, pursebook_kit_reserve_at(KIT_RUN, KIT_OTHER, 500, KIT_JANUARY), PURSEBOOK_APPLIED);
+}
+
+static void t_a_run_above_its_reservation_is_the_stronger_reason(ctest_t *test) {
+    pursebook_kit_family(200, 250);
+    pursebook_kit_reserve(KIT_RUN, KIT_KEY, 170);
+    pursebook_kit_use(KIT_RUN, 1, 160);
+    pursebook_kit_note(KIT_OTHER, 1, 41);
+    CHECK_EQ_U64(test, pursebook_kit_look(KIT_KEY).state, PURSEBOOK_PARENT_CLOSED);
+    CHECK_EQ_U64(test, pursebook_kit_use(KIT_RUN, 2, 30), PURSEBOOK_APPLIED_AND_CLOSED);
+    CHECK_EQ_U64(test, pursebook_kit_look(KIT_KEY).state, PURSEBOOK_ABOVE_RESERVATION);
+    pursebook_kit_say(KIT_KEY, 240, PURSEBOOK_MONTH, KIT_NOW);
+    CHECK_EQ_U64(test, pursebook_kit_look_at(KIT_KEY, KIT_JANUARY).state, PURSEBOOK_ABOVE_RESERVATION);
+    CHECK_EQ_U64(test, pursebook_kit_look_at(KIT_OTHER, KIT_JANUARY).state, PURSEBOOK_OPEN);
+    CHECK_EQ_U64(test, pursebook_kit_say(KIT_KEY, 250, PURSEBOOK_MONTH, KIT_JANUARY), PURSEBOOK_APPLIED);
 }
 
 static void t_there_is_one_level(ctest_t *test) {
@@ -69,4 +107,7 @@ CTEST_SUITE("pursebook_parent",
             {"uses_and_ends_reach_the_parent", t_uses_and_ends_reach_the_parent},
             {"a_use_above_the_reservation_leaves_the_parent_open_while_it_fits",
              t_a_use_above_the_reservation_leaves_the_parent_open_while_it_fits},
+            {"a_purse_says_that_the_one_above_is_shut", t_a_purse_says_that_the_one_above_is_shut},
+            {"the_next_month_of_the_one_above_opens_those_below", t_the_next_month_of_the_one_above_opens_those_below},
+            {"a_run_above_its_reservation_is_the_stronger_reason", t_a_run_above_its_reservation_is_the_stronger_reason},
             {"there_is_one_level", t_there_is_one_level})

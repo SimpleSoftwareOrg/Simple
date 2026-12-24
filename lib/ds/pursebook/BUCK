@@ -5,7 +5,10 @@ c_library(
     srcs = [
         "src/pursebook_limit.c",
         "src/pursebook_look.c",
+        "src/pursebook_month.c",
+        "src/pursebook_note.c",
         "src/pursebook_run.c",
+        "src/pursebook_use.c",
     ],
     headers = [
         "pursebook.h",
@@ -31,5 +34,9 @@ c_test(name = "pursebook_answer_test", srcs = ["tests/pursebook_answer_test.c"],
 c_test(name = "pursebook_parent_test", srcs = ["tests/pursebook_parent_test.c"], deps = [":pursebook_kit"])
 
 c_test(name = "pursebook_month_test", srcs = ["tests/pursebook_month_test.c"], deps = [":pursebook_kit"])
+
+c_test(name = "pursebook_whole_test", srcs = ["tests/pursebook_whole_test.c"], deps = [":pursebook_kit"])
+
+c_test(name = "pursebook_bill_test", srcs = ["tests/pursebook_bill_test.c"], deps = [":pursebook_kit"])
 
 c_fuzz(name = "pursebook_fuzz", srcs = ["tests/pursebook_fuzz.c"], deps = [":pursebook"])

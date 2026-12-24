@@ -1,0 +1,67 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "linematch",
+    srcs = [
+        "src/linematch_block.c",
+        "src/linematch_compile.c",
+        "src/linematch_find.c",
+        "src/linematch_read.c",
+        "src/linematch_set.c",
+    ],
+    headers = [
+        "linematch.h",
+        "src/linematch_internal.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "linematch_cases",
+    src = "tests/linematch_cases.txt",
+    symbol = "linematch_cases",
+)
+
+c_library(
+    name = "linematch_kit",
+    srcs = ["tests/linematch_kit.c"],
+    headers = ["tests/linematch_kit.h"],
+    exported_deps = [
+        ":linematch",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "linematch_grep_test",
+    srcs = ["tests/linematch_grep_test.c"],
+    deps = [
+        ":linematch_cases",
+        ":linematch_kit",
+    ],
+)
+
+c_test(
+    name = "linematch_match_test",
+    srcs = ["tests/linematch_match_test.c"],
+    deps = [":linematch_kit"],
+)
+
+c_test(
+    name = "linematch_refusal_test",
+    srcs = ["tests/linematch_refusal_test.c"],
+    deps = [":linematch_kit"],
+)
+
+c_test(
+    name = "linematch_time_test",
+    srcs = ["tests/linematch_time_test.c"],
+    deps = [":linematch_kit"],
+)
+
+c_fuzz(
+    name = "linematch_fuzz",
+    srcs = ["tests/linematch_fuzz.c"],
+    deps = [":linematch_kit"],
+)
