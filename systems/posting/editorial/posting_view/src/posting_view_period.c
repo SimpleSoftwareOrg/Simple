@@ -167,6 +167,8 @@ static void render_decision(posting_view_buf *buf, const posting_view_ctx *ctx) 
     if (is_approved) {
         approval_words_approved_for(buf, &post);
         posting_view_say_approved(buf, ctx, 0u, 1u);
+        (void)posting_facts_put_week(buf, &ctx->facts, ctx->answer->post_id,
+                                     "\nChanged in its week since this text was written: ");
     }
     posting_view_buf_raw(buf, "\n", 1u);
     put_answer_words(buf, ctx);
