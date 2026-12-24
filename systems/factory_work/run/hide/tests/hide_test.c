@@ -25,6 +25,16 @@ static const hide_case hidden[] = {
     {"-I/srv/x", "-I******"},
     {"/root/.ssh/id", "*************"},
     {"\\n/srv/x", "\\n******"},
+    {"TOKEN='abc123456'", "TOKEN='*********'"},
+    {"PASSWORD=\"abc123456\" x", "PASSWORD=\"*********\" x"},
+    {"SECRET= abc123456", "SECRET= *********"},
+    {"KEY= 'abc'", "KEY= '***'"},
+    {"{\"token\": \"abc123\"}", "{\"token\": \"******\"}"},
+    {"{\"apiKey\":\"abc123\"}", "{\"apiKey\":\"******\"}"},
+    {"'Password' : 'abc'", "'Password' : '***'"},
+    {"see //home/somebody/x", "see *****************"},
+    {"**/home/somebody/x", "******************"},
+    {"\xE2\x80\x9C/home/somebody/x", "\xE2\x80\x9C****************"},
     {"\x01" "a\x1F" "b\x7F" "c ", " a b c "},
 };
 
@@ -38,6 +48,10 @@ static const char *const shown[] = {
     "t_a_long_test_name_that_is_not_a_key_at_all_ok",
     "28 /31 and / alone, 3 +4 -1",
     "na\xc3\xafve sk-short",
+    "//lib/fmt/jw:jw_test and //systems/factory_work/run/hide:hide",
+    "git ls-files 'src/**/foo.c' **/node_modules",
+    "{\"name\": \"value\", \"keys\": \"a\"}",
+    "http://home/page and // a comment",
 };
 
 static bool gives(const char *line, const char *want) {

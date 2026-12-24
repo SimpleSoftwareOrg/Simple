@@ -98,7 +98,7 @@ static bool noted_as(const char *note, const char *want) {
 }
 
 static void t_no_address_is_left_in_what_is_written(ctest_t *test) {
-    CHECK(test, noted_as("https:://e.org/a", "https//e.org/a") && noted_as("x:::// y", "x// y"));
+    CHECK(test, noted_as("https:://e.org/a", "https//e.org/a") && noted_as("x:::// y", "x// y") && noted_as("x:/:// y", "x/// y"));
     CHECK(test, noted_as("https:\\\\\\\\e.org\\\\\\\\o", "https//e.org//o") && noted_as("a:/tmp/x :y", "a:/tmp/x :y"));
 }
 
@@ -107,6 +107,7 @@ static void t_a_path_or_a_key_that_shows_only_when_literal_is_withheld(ctest_t *
     CHECK(test, noted_as("in \\\\home\\\\somebody\\\\x", withheld));
     CHECK(test, noted_as("see /TOKEN=abc123456", withheld));
     CHECK(test, noted_as("see /ghp_madeup000000000000", withheld));
+    CHECK(test, noted_as("TOKEN=\\\"abc123456\\\"", withheld) && noted_as("set PASSWORD= 'abc'", withheld));
 }
 
 static size_t item_with(size_t used, size_t note_bytes) {

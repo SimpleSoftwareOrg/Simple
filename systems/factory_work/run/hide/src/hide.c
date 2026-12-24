@@ -4,12 +4,16 @@
 
 #include "systems/factory_work/run/hide/hide.h"
 
-enum { HIDE_PREFIX_MIN = 16, HIDE_MIXED_MIN = 32, HIDE_SPACE = 0x20, HIDE_DELETE = 0x7F };
+enum { HIDE_PREFIX_MIN = 16, HIDE_MIXED_MIN = 32, HIDE_GAP = 4, HIDE_CASE = 0x20, HIDE_CURLY_FIRST = 0x98, HIDE_CURLY_LAST = 0x9F, HIDE_SPACE = 0x20, HIDE_DELETE = 0x7F };
 
 static const char *const key_heads[] = {"sk-",   "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_",
                                         "xoxb-", "xoxp-", "AKIA", "AIza", "eyJ"};
 
 static const char *const key_names[] = {"KEY=", "TOKEN=", "SECRET=", "PASSWORD="};
+
+static const char *const pair_names[] = {"key", "token", "secret", "password"};
+
+static const char *const machine_roots[] = {"home", "root", "data", "srv", "var", "mnt", "media", "run", "Users"};
 
 static const char *const open_roots[] = {"work", "cache", "tmp", "usr", "bin", "lib", "lib64", "etc", "opt", "dev", "proc"};
 
@@ -76,11 +80,54 @@ static bool is_key(core_str_t word) {
     return word.len >= HIDE_MIXED_MIN && is_mixed(word);
 }
 
-static bool after_name(core_str_t line, size_t place) {
+static bool is_quote(unsigned char byte) {
+    return byte == '"' || byte == '\'';
+}
+
+static size_t before_spaces(core_str_t line, size_t end) {
+    size_t skipped = 0;
+    while (skipped < HIDE_GAP && end > 0u && byte_at(line, end - 1u) == ' ') {
+        end--;
+        skipped++;
+    }
+    return end;
+}
+
+static bool named_at(core_str_t line, size_t place) {
     for (size_t index = 0; index < sizeof key_names / sizeof key_names[0]; index++) {
         core_str_t name = core_str_from_cstr(key_names[index]);
         if (place < name.len) continue;
         if (core_str_eq((core_str_t){.ptr = line.ptr + (place - name.len), .len = name.len}, name)) return true;
+    }
+    return false;
+}
+
+static bool assigned(core_str_t line, size_t place) {
+    if (place > 0u && is_quote(byte_at(line, place - 1u))) place--;
+    return named_at(line, before_spaces(line, place));
+}
+
+static bool ends_with_word(core_str_t line, size_t end, const char *word) {
+    size_t len = core_str_from_cstr(word).len;
+    if (end < len) return false;
+    for (size_t index = 0; index < len; index++) {
+        if ((byte_at(line, end - len + index) | HIDE_CASE) != (unsigned char)word[index]) return false;
+    }
+    return true;
+}
+
+static size_t before_mark(core_str_t line, size_t end, unsigned char mark) {
+    end = before_spaces(line, end);
+    return end > 0u && byte_at(line, end - 1u) == mark ? end - 1u : 0u;
+}
+
+static bool paired(core_str_t line, size_t place) {
+    size_t end;
+    if (place == 0u || !is_quote(byte_at(line, place - 1u))) return false;
+    end = before_mark(line, place - 1u, ':');
+    if (end > 0u) end = before_mark(line, end, byte_at(line, place - 1u));
+    for (size_t index = 0; end > 0u && index < sizeof pair_names / sizeof pair_names[0]; index++) {
+        if (ends_with_word(line, end, pair_names[index])) return true;
     }
     return false;
 }
@@ -90,12 +137,17 @@ static bool after_flag(core_str_t line, size_t place) {
     return place == 2u || !in_word(byte_at(line, place - 3u));
 }
 
+static bool after_curly_quote(core_str_t line, size_t place) {
+    if (place < 3u || byte_at(line, place - 3u) != 0xE2u || byte_at(line, place - 2u) != 0x80u) return false;
+    return byte_at(line, place - 1u) >= HIDE_CURLY_FIRST && byte_at(line, place - 1u) <= HIDE_CURLY_LAST;
+}
+
 static bool starts_path(core_str_t line, size_t place) {
     unsigned char before;
     if (place == 0u) return true;
     before = byte_at(line, place - 1u);
     if (place > 1u && byte_at(line, place - 2u) == '\\') return true;
-    if (after_flag(line, place)) return true;
+    if (after_flag(line, place) || after_curly_quote(line, place)) return true;
     return !in_path(before) || before == '=';
 }
 
@@ -114,21 +166,34 @@ static core_str_t root_name(core_str_t line, size_t root) {
     return name;
 }
 
+static bool is_machine_root(core_str_t name) {
+    for (size_t index = 0; index < sizeof machine_roots / sizeof machine_roots[0]; index++) {
+        if (core_str_eq(name, core_str_from_cstr(machine_roots[index]))) return true;
+    }
+    return false;
+}
+
+static bool is_machine_path(core_str_t line, size_t place, size_t slashes, core_str_t name) {
+    bool stars = place > 1u && byte_at(line, place - 1u) == '*' && byte_at(line, place - 2u) == '*';
+    if (slashes == 2u) return is_machine_root(name) && (place == 0u || byte_at(line, place - 1u) != ':');
+    if (starts_path(line, place)) return true;
+    return stars && is_machine_root(name);
+}
+
 static size_t hidden_path(core_str_t line, size_t place) {
     size_t root = place;
     core_str_t name;
-    if (byte_at(line, place) != '/' || !starts_path(line, place)) return 0;
+    if (byte_at(line, place) != '/') return 0;
     while (root < line.len && byte_at(line, root) == '/') root++;
-    if (root - place == 2u || root >= line.len || is_digit(byte_at(line, root))) return 0;
+    if (root >= line.len || is_digit(byte_at(line, root))) return 0;
     name = root_name(line, root);
-    if (name.len == 0u || is_open_root(name)) return 0;
+    if (name.len == 0u || is_open_root(name) || !is_machine_path(line, place, root - place, name)) return 0;
     return path_bytes(line, place);
 }
-
 size_t hide_bytes(core_str_t line, size_t place) {
     size_t length;
     if (line.ptr == NULL || place >= line.len) return 0;
-    if (after_name(line, place)) return path_bytes(line, place);
+    if (assigned(line, place) || paired(line, place)) return path_bytes(line, place);
     length = word_bytes(line, place);
     if (length > 0u) return is_key((core_str_t){.ptr = line.ptr + place, .len = length}) ? length : 0;
     return hidden_path(line, place);
