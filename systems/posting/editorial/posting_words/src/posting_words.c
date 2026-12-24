@@ -37,6 +37,13 @@ static const char *const POSTING_OWN_REASONS[] = {
         "Refused: this post would now go out on an earlier day than its sheet said. Call show, read it, and approve with the new content_hash.",
 };
 
+_Static_assert(POSTING_REASON_CALLER_CLASS + sizeof POSTING_OWN_REASONS / sizeof POSTING_OWN_REASONS[0] == POSTING_REASON_END,
+               "every refusal reason has its sentence");
+
+bool posting_view_reason_known(uint8_t reason) {
+    return reason < POSTING_REASON_END;
+}
+
 const char *posting_view_reason_text(uint8_t reason) {
     static const publications_reason pub_codes[22] = {
         PUB_REASON_BAD_ARG, PUB_REASON_BAD_ACTOR, PUB_REASON_WORKER_FORBIDDEN, PUB_REASON_BAD_TRANSITION,
@@ -51,9 +58,7 @@ const char *posting_view_reason_text(uint8_t reason) {
     if (reason < POSTING_REASON_CALLER_CLASS) {
         return publications_reason_text(pub_codes[reason - POSTING_REASON_PUB_BASE]);
     }
-    if (reason <= POSTING_REASON_SOONER) {
-        return POSTING_OWN_REASONS[reason - POSTING_REASON_CALLER_CLASS];
-    }
+    if (posting_view_reason_known(reason)) return POSTING_OWN_REASONS[reason - POSTING_REASON_CALLER_CLASS];
     return "Refused: unknown reason.";
 }
 

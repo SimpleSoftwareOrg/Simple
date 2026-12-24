@@ -125,7 +125,7 @@ static bool posting_setup_audit_valid(const editorial_setup_audited *event) {
     if (event->outcome < EDITORIAL_SETUP_OUTCOME_ALLOWED || event->outcome > EDITORIAL_SETUP_OUTCOME_INVALID) {
         return false;
     }
-    return event->reason <= POSTING_REASON_MAX && posting_values_all_zero(event->reserved, sizeof event->reserved);
+    return event->reason <= POSTING_REASON_READ_MAX && posting_values_all_zero(event->reserved, sizeof event->reserved);
 }
 
 void posting_setup_owners_on_audited(void *raw_state, const ev_head *head, const editorial_setup_audited *event) {

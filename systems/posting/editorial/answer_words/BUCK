@@ -27,5 +27,8 @@ c_library(
 c_test(
     name = "answer_words_test",
     srcs = ["tests/answer_words_test.c"],
-    deps = [":answer_words"],
+    deps = [
+        ":answer_words",
+        "//systems/posting/editorial/posting_words:posting_words",
+    ],
 )
