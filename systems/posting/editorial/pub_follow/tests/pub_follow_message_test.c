@@ -88,6 +88,11 @@ static void t_message_knows_a_refused_change(ctest_t *test) {
     message_follow.actions[0].old_pub_id[0] = 2;
     message_follow.actions[0].reason = 1;
     CHECK(test, pub_follow_left_unchanged(&item));
+    message_entry.state = EDITORIAL_POST_STALE_STATE;
+    CHECK(test, pub_follow_left_unchanged(&item));
+    message_entry.state = EDITORIAL_POST_REJECTED_STATE;
+    CHECK(test, !pub_follow_left_unchanged(&item));
+    message_entry.state = EDITORIAL_POST_STALE_STATE;
     message_entry.revision = 2;
     CHECK(test, !pub_follow_left_unchanged(&item));
 }
