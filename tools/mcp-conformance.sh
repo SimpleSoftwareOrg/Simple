@@ -430,7 +430,7 @@ ACTIONS = [
 READ_ONLY = {'calendar'}
 IDEMPOTENT = {'sync', 'money', 'notifications', 'sales', 'recipes', 'supply'}
 DESTRUCTIVE = {'people', 'feedback', 'pos', 'reservations', 'shifts', 'cash', 'notifications', 'bank', 'invoices',
-               'books', 'monthend', 'recipes', 'cases', 'posting'}
+               'books', 'monthend', 'recipes', 'cases', 'posting', 'inbox'}
 DESCRIPTION_LIMIT = 2048
 SCHEMA_KEYS = {
     'type', 'properties', 'required', 'additionalProperties', 'description', 'enum', 'minimum',
