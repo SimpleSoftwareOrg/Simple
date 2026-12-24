@@ -40,6 +40,15 @@ Asking only on ticks makes the screen ask at most once a second. A window that s
 lines, or lines the output index evicted) restarts the held lines there. An empty window that is not `whole` is skipped. A line
 that a later chunk continues is shown up to the end of its first chunk only.
 
+No action's context may hold a value that changes by itself while a run works or a page is reloaded (a time, a count, the
+facts), or the window refuses the press ("Not sent: the page has just changed", jui#1447). A context names the thing, never
+its state: the row's `id`, the typed `/issue`, `/minutes`, `/steps`, and on the patch page `/patch/run`, `/patch/back`,
+`/patch/next`, `/patch/what`. `run_names_test` holds every action of the parts to this list. Publish names the run only: that
+the shown patch is still the checked one is the server's check, not the window's.
+
+The card's buttons stand right under the run's phase, time and issue, none of which changes its number of lines while the run
+works; what does (tokens, the reason it ended, the words about it) comes below them.
+
 ## The look (`run_screen_look.h`)
 
 `run_screen_render` draws surface `run` (basic catalog) from a `run_screen_sight`: the states of `run.screen`, `run.ledger`,
@@ -156,7 +165,8 @@ page, and `Note` opens "Note sent for run N": the words the follow-up was starte
 An older one says "The note is no longer kept.". A note that the scan for keys refused, or could not check, is not shown and the page says
 which of the two, also when the page stood open as the scan refused it (the fold then drops the text); a run that failed
 for another reason before its agent started shows it. "Retry" starts a run from scratch: no parent, no note, no button. The card of a failed follow-up says so ("Retry starts from
-scratch, without the note."), and while the run it came from can still be continued also where to send the note again. No tool answer, commit message or pull
+scratch, without the note."), and while the run it came from can still be continued also where to send the note again. Not after
+the three clone failures that say "start the issue again": a note from the same patch would fail the same way. No tool answer, commit message or pull
 request holds the note.
 
 **The disk page.** "Disks" puts a page in place of the heading, the form, the lists and the run's card: what the watch does, a line for every

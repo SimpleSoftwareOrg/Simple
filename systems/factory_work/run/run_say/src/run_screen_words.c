@@ -180,11 +180,15 @@ static void put_named(core_buf_t *into, const run_screen_sight *sight, const run
 
 void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
-    uint8_t ending = run_ledger_ending(row);
     if (row == NULL) return;
     run_words_count(into, "Issue #", row->issue, "");
     put_named(into, sight, row, RUN_SCREEN_TITLE_MAX);
-    run_words_put(into, ", ");
+}
+
+void run_screen_say_spent(core_buf_t *into, const run_screen_sight *sight) {
+    const run_ledger_row *row = run_screen_row(sight);
+    uint8_t ending = run_ledger_ending(row);
+    if (row == NULL) return;
     put_tokens(into, row);
     if (run_ledger_ran_out(row)) run_words_count(into, ", the limit of ", row->step_limit, " steps was reached");
     else if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_words_agent(into, row->outcome, row->cause);
@@ -204,6 +208,11 @@ static void say_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
     run_words_put(into, run_screen_again);
 }
 
+static bool fails_again(const run_ledger_row *row) {
+    if (row->stage != RUN_STAGE_CLONE) return false;
+    return row->reason == RUN_CLONE_WHY_STORE || row->reason == RUN_CLONE_WHY_CONTENT || row->reason == RUN_CLONE_WHY_DIFFERENT;
+}
+
 static void say_failed_run(core_buf_t *into, const run_ledger_book *ledger, const run_ledger_row *row) {
     if (row->parent == 0u) {
         say_failed(into, row->stage, row->reason);
@@ -211,7 +220,7 @@ static void say_failed_run(core_buf_t *into, const run_ledger_book *ledger, cons
     }
     say_stage_failed(into, row->stage, row->reason);
     run_words_put(into, " Retry starts from scratch, without the note.");
-    if (run_ledger_goes_on(ledger, run_ledger_find(ledger, row->parent))) {
+    if (!fails_again(row) && run_ledger_goes_on(ledger, run_ledger_find(ledger, row->parent))) {
         bool key = row->stage == RUN_STAGE_BRIEF && row->reason == RUN_BRIEF_WHY_SECRET;
         run_words_put(into, key ? " To send it again without the key, " : " To send it again, ");
         run_words_count(into, "open the patch of run ", row->parent, ".");
