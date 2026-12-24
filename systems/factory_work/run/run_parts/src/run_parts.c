@@ -68,6 +68,7 @@ static const run_screen_prop issue_row_props[] = {
 static const run_screen_prop issue_text_props[] = {
     {"text", "{\"@call\":\"formatString\",\"args\":{\"value\":\"#${id} ${t}\"}}"},
     {"weight", "1"},
+    {"juiVerbatim", "true"},
 };
 static const run_screen_prop issue_start_props[] = {
     {"child", "\"issue_start_label\""},
@@ -100,6 +101,7 @@ static const run_screen_prop earlier_row_props[] = {
 static const run_screen_prop earlier_text_props[] = {
     {"text", "{\"@path\":\"t\"}"},
     {"weight", "1"},
+    {"juiVerbatim", "true"},
 };
 static const run_screen_prop earlier_publishes_props[] = {
     {"children", "{\"path\":\"publish\",\"componentId\":\"earlier_publish\"}"},
@@ -182,6 +184,7 @@ static const run_screen_prop run_phase_props[] = {
 };
 static const run_screen_prop run_facts_props[] = {
     {"text", "{\"@path\":\"/facts\"}"},
+    {"juiVerbatim", "true"},
 };
 static const run_screen_prop run_result_props[] = {
     {"text", "{\"@path\":\"/result\"}"},
@@ -277,6 +280,7 @@ static const run_screen_prop patch_title_props[] = {
 };
 static const run_screen_prop patch_name_props[] = {
     {"text", "{\"@path\":\"/patch/name\"}"},
+    {"juiVerbatim", "true"},
 };
 static const run_screen_prop patch_facts_props[] = {
     {"text", "{\"@path\":\"/patch/facts\"}"},
