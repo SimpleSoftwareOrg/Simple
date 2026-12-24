@@ -143,6 +143,16 @@ c_test(
     ],
 )
 
+c_test(
+    name = "descriptions_test",
+    srcs = ["tests/descriptions_test.c"],
+    deps = [
+        ":kit",
+        "//apps/club/app:app",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
+
 c_test(name = "main_test", srcs = ["tests/main_test.c"], deps = [":root", "//systems/house/system:system"])
 
 c_test(

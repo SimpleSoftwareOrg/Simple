@@ -15,7 +15,9 @@ static void t_the_sales_family_row_is_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, TRADE_FAMILY_INDEX, FRONT_LEGACY_FAMILIES);
     CHECK_EQ_STR(test, family->name, "sales");
     CHECK_EQ_STR(test, family->title, "Sales detail");
-    CHECK_EQ_STR(test, family->summary, "Sales per receipt and per product, from the point of sale. Read-only.");
+    CHECK_EQ_STR(test, family->summary, "Sales per receipt and per product, from the point of sale. Reads, except set_entries and set_scheme "
+                 "(immediate; they change only how visitors are counted) and backfill (runs in the background without "
+                 "waiting; it only adds detail).");
     CHECK_EQ_U64(test, family->order, TRADE_FAMILY_INDEX);
 }
 
