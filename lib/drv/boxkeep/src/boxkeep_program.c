@@ -49,14 +49,16 @@ static void boxkeep_watch_exit(boxkeep *keep, uint64_t now_ms) {
     keep->code = keep->exit.signal_number != 0 ? BOXKEEP_SIGNAL_CODE + keep->exit.signal_number : keep->exit.status;
 }
 
-static bool boxkeep_drained(boxkeep *keep, uint64_t now_ms) {
-    bool all_closed = true;
+static void boxkeep_hold_drain(boxkeep *keep, uint64_t now_ms) {
     for (boxout_stream stream = BOXOUT_OUTPUT; stream < BOXOUT_STREAMS; stream++) {
-        all_closed = all_closed && keep->closed[stream];
         if (!keep->closed[stream] && boxout_room(&keep->out, stream) == 0u) {
             keep->drain_from_ms = now_ms;
         }
     }
+}
+
+static bool boxkeep_drained(const boxkeep *keep, uint64_t now_ms) {
+    bool all_closed = keep->closed[BOXOUT_OUTPUT] && keep->closed[BOXOUT_ERRORS];
     return all_closed || now_ms - keep->drain_from_ms >= keep->config.drain_ms;
 }
 
@@ -64,6 +66,7 @@ static void boxkeep_follow(boxkeep *keep, uint64_t now_ms) {
     boxkeep_watch_exit(keep, now_ms);
     boxkeep_read(keep, BOXOUT_OUTPUT, now_ms);
     boxkeep_read(keep, BOXOUT_ERRORS, now_ms);
+    boxkeep_hold_drain(keep, now_ms);
     (void)boxkeep_save(keep, now_ms, false);
     if (keep->exited && boxkeep_drained(keep, now_ms)) {
         keep->phase = BOXKEEP_ENDING;

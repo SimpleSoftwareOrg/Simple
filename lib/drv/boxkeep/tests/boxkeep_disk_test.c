@@ -3,9 +3,10 @@
 #include "ctest/ctest.h"
 #include "lib/drv/boxkeep/tests/keepkit.h"
 
-enum { LONG_MS = 60000, OUTPUT_BYTES = 16, ODD_MS = 130 };
+enum { LONG_MS = 60000, OUTPUT_BYTES = 16, ODD_MS = 130, SLOW_MS = 6000, SLOW_WRITES = 2 };
 
 static attemptfile_end end;
+static uint32_t slow_writes;
 
 static void begin(ctest_t *test, const char *program) {
     (void)keepkit_begin_world(program, 0);
@@ -51,6 +52,43 @@ static void t_a_full_disk_delays_the_end_and_does_not_lose_it(ctest_t *test) {
     }
 }
 
+static void t_a_late_turn_after_a_full_disk_loses_no_output(ctest_t *test) {
+    static const uint64_t late_ms[] = {0, KEEPKIT_DRAIN_MS - 100, KEEPKIT_DRAIN_MS, KEEPKIT_DRAIN_MS + 100, LONG_MS};
+    for (size_t place = 0; place < sizeof late_ms / sizeof late_ms[0]; place++) {
+        begin(test, "/sim/brim");
+        CHECK(test, keepkit_fault(SIMFS_FAULT_NO_SPACE, keepkit_used()));
+        live_until(test, KEEPKIT_START_MS + KEEPKIT_RETRY_MS - 100);
+        CHECK(test, keepkit_now()->keepers[0].exited);
+        CHECK(test, keepkit_fault(SIMFS_FAULT_NONE, 0));
+        simclock_advance(&keepkit_now()->clock, late_ms[place]);
+        expect_whole(test, 4, (core_str_t){keepkit_flood().ptr, KEEPKIT_BRIM_BYTES});
+    }
+}
+
+static ports_kfs_err_t slow_append(void *ctx, core_str_t name, const void *bytes, size_t count) {
+    ports_kfs_t disk = simfs_port(&keepkit_now()->disk);
+    (void)ctx;
+    if (slow_writes == 0u) {
+        return disk.ops->append_sync(disk.ctx, name, bytes, count);
+    }
+    slow_writes--;
+    simclock_advance(&keepkit_now()->clock, SLOW_MS);
+    return PORTS_KFS_E_IO;
+}
+
+static void t_a_slow_failing_disk_loses_no_output(ctest_t *test) {
+    static ports_kfs_ops_t slow_disk;
+    keepkit *kit = keepkit_begin_world("/sim/brim", 0);
+    boxkeep_config config = keepkit_config(0);
+    slow_disk = *config.files.ops;
+    slow_disk.append_sync = slow_append;
+    config.files.ops = &slow_disk;
+    slow_writes = SLOW_WRITES;
+    CHECK_EQ_I64(test, boxkeep_begin(&kit->keepers[0], &config, &keepkit_key), BOXKEEP_RUNS);
+    expect_whole(test, 4, (core_str_t){keepkit_flood().ptr, KEEPKIT_BRIM_BYTES});
+    CHECK_EQ_U64(test, slow_writes, 0);
+}
+
 static void t_a_new_try_comes_after_exactly_five_seconds(ctest_t *test) {
     uint64_t failed_ms = KEEPKIT_START_MS + KEEPKIT_LAST_MS;
     begin(test, "/sim/talk");
@@ -94,6 +132,8 @@ static void t_a_read_error_alone_does_not_end_a_keeper(ctest_t *test) {
 }
 
 CTEST_SUITE("boxkeep_disk", {"a_full_disk_delays_the_end_and_does_not_lose_it", t_a_full_disk_delays_the_end_and_does_not_lose_it},
+            {"a_late_turn_after_a_full_disk_loses_no_output", t_a_late_turn_after_a_full_disk_loses_no_output},
+            {"a_slow_failing_disk_loses_no_output", t_a_slow_failing_disk_loses_no_output},
             {"a_new_try_comes_after_exactly_five_seconds", t_a_new_try_comes_after_exactly_five_seconds},
             {"a_keeper_without_its_files_ends", t_a_keeper_without_its_files_ends},
             {"a_read_error_alone_does_not_end_a_keeper", t_a_read_error_alone_does_not_end_a_keeper})

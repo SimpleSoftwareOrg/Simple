@@ -46,7 +46,7 @@ process or a stream has news.
 - `BOXKEEP_ENDED`: `.end` is on disk and the lock is free. The code is that of the program, 128 plus the signal number after a signal, 127 when the
   program could not be started. The cause is always `exit`.
 - After the exit the streams are read to their end, but not longer than `drain_ms`: a child that is left over can hold a pipe open. The time in
-  which a full buffer cannot be written does not count.
+  which a full buffer cannot be written does not count, however late a turn comes: the time starts again in the turn that empties the buffer.
 - When output or `.end` cannot be written, the lock stays held and all of it is tried again after `retry_ms`. Until then full buffers let the
   program wait. No byte that was read is lost, and there is no `.end` while bytes wait.
 - While a new try is waited for, each turn first looks for the keeper's own `.started`. When it is not found (a read error does not count), the keeper
@@ -66,4 +66,4 @@ keeper was killed.
 | `boxkeep_run_test` | a whole life, the codes, a pipe held open, more output than a buffer holds |
 | `boxkeep_refuse_test` | a second keeper, closed keys, every refusal |
 | `boxkeep_death_test` | the keeper or the machine dies at every file step, then a second keeper; a disk that answered OK and has no `.started` afterwards makes the same check see two starts |
-| `boxkeep_disk_test` | a full disk, the time of a new try, a keeper without its files |
+| `boxkeep_disk_test` | a full disk, also with a late turn, a slow failing disk, the time of a new try, a keeper without its files |
