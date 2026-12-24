@@ -44,24 +44,6 @@ static void desk_app_handle_cl_event(desk_app *app, const evhost_delivery *deliv
     }
 }
 
-void desk_app_keys_set(desk_app_keys *keys, uint16_t driver_key, bool down) {
-    if (driver_key == 0u || driver_key > GUESTMON_KEY_CODE_MAX) return;
-    uint32_t place = driver_key - 1u;
-    uint64_t bit = UINT64_C(1) << (place % DESK_APP_KEY_WORD_BITS);
-    if (down) keys->words[place / DESK_APP_KEY_WORD_BITS] |= bit;
-    else keys->words[place / DESK_APP_KEY_WORD_BITS] &= ~bit;
-}
-uint16_t desk_app_keys_first(const desk_app_keys *keys) {
-    for (uint16_t code = 1u; code <= GUESTMON_KEY_CODE_MAX; code++) {
-        uint32_t place = code - 1u;
-        uint64_t word = keys->words[place / DESK_APP_KEY_WORD_BITS];
-        if ((word & (UINT64_C(1) << (place % DESK_APP_KEY_WORD_BITS))) != 0u) return code;
-    }
-    return 0u;
-}
-bool desk_app_keys_any(const desk_app_keys *keys) {
-    return desk_app_keys_first(keys) != 0u;
-}
 uint8_t desk_app_number_key(const desk_app *app, uint16_t mon_key) {
     desk_app_keys chord = {{0u, 0u}};
     desk_app_keys_set(&chord, GUESTMON_KEY_CTRL, true);

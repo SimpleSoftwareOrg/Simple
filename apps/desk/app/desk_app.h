@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "apps/desk/keys/desk_keys.h"
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/blobs/blobs.h"
@@ -115,14 +116,6 @@ typedef enum desk_app_mon_kind {
     DESK_MON_SHOT = 4,
     DESK_MON_BLOB_KEY = 5
 } desk_app_mon_kind;
-
-enum { DESK_APP_RELEASE_TRIES = 3, DESK_APP_KEY_WORD_BITS = 64, DESK_APP_KEY_WORDS = 2 };
-
-typedef struct desk_app_keys {
-    uint64_t words[DESK_APP_KEY_WORDS];
-} desk_app_keys;
-
-_Static_assert(GUESTMON_KEY_CODE_MAX <= DESK_APP_KEY_WORDS * DESK_APP_KEY_WORD_BITS, "every key has its bit");
 
 typedef struct desk_app_mon_req {
     uint8_t kind;
@@ -370,9 +363,6 @@ uint8_t desk_app_number_key(const desk_app *app, uint16_t mon_key);
 bool desk_app_half_typed(const desk_app *app);
 bool desk_app_enqueue_host(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
 void desk_app_push_probe(desk_app *app);
-void desk_app_keys_set(desk_app_keys *keys, uint16_t driver_key, bool down);
-bool desk_app_keys_any(const desk_app_keys *keys);
-uint16_t desk_app_keys_first(const desk_app_keys *keys);
 bool desk_app_enqueue_mon(desk_app *app, const desk_app_mon_req *req);
 void desk_app_flush_queues(desk_app *app);
 void desk_app_flush_host_queue(desk_app *app);

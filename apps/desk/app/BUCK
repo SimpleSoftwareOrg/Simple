@@ -26,6 +26,7 @@ c_library(
         "//systems/desk/work/club_calls:club_calls",
     ],
     exported_deps = [
+        "//apps/desk/keys:keys",
         "//systems/desk/guest/guest_gate:guest_gate",
         "//lib/base/core:core",
         "//lib/base/ports:ports",
