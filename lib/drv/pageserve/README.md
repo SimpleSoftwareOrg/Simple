@@ -45,6 +45,27 @@ For each person in 60 seconds: 30 looks, 90 changes, 60 receipts, 200 pictures. 
 Only looks are asked today. 32 persons are counted at once; one more is refused with 429 until a counter is free. All persons with number 0 share one counter.
 There is no counter by address, because every request comes from the proxy.
 
+## Turns
+
+- One connection holds one request. A look that passed its checks gets a rising number; the lowest is worked on, and only one at a time.
+- One turn of the loop accepts up to eight connections, reads heads, makes **one** step of one look and sends what the clients take.
+- `begin` gets the ask; its strings stay until the answer is written. `step` appends to the same text until it says DONE, at most 65,536 bytes in all. FAILED, an empty text or one that does not fit gives 503.
+- `drop` is called when the client went away, the five seconds of a look were over, the text did not fit or the server started anew while the look was being worked on. It is never called after DONE or FAILED, nor after a `begin` that said no.
+- The driver is never busy, so a look does not stop other drivers from taking work. With little disk space looks go on, because they write nothing.
+
+## Lines for the operator
+
+- `page <name>: a step took <n> ms`: a step over 20 ms, at most once a minute.
+- At the first signed-in request after a full hour, if there were looks:
+  `looks 21:00: tonight 14, night 6, menu 2, trouble 1:3 6:1` and
+  `slow 21:00: page tonight 7000 us, read calendar.night 1400 us, failed 1, limited 0`.
+- At the first signed-in request after noon, if there were looks: `night 2026-12-26: people 5, phone 40, wide 6, presses 12`.
+
+The hours are those of `config.base_offset_s` with the summer time of the EU. A page is named by `asks.page_name` and a read by `asks.slowest_read` (which may be missing), both asked after the last step.
+A name has 1 to 24 signs of `a-z 0-9 _`, for reads also `.`; any other is told as `other`, and so are refused looks, looks of people who are not known, and the 33rd name of an hour. So no line holds a day, a person or a searched word, as long as the application gives plain names.
+The time of a page is the sum of its steps. The clock has whole milliseconds, so the last three digits of it are 0.
+`phone` is a width under 600. `people` counts at most 128. `presses` is 0 until presses exist. A restart loses the hour and the night so far.
+
 ## The mark
 
 The mark is the first 12 hex digits of SHA-256 over the SHA-256 digests of the files, in their order.
@@ -56,4 +77,5 @@ A file under the present mark may be kept by the browser. Under another mark the
 - Eight connections, one request each; sixteen more wait in the listener. The head has 8,192 bytes and ten seconds.
 - A client that takes no byte of an answer for ten seconds is cut, and every answer ends after thirty seconds. Time in which the server itself was away is not counted against a client.
 - A refusal to somebody who is not signed in is closed at once, also when the client does not read it. So strangers hold no place.
+- A look has five seconds from the moment it waits, else 503.
 - At most 8 files; the shell has at most 4,096 bytes.

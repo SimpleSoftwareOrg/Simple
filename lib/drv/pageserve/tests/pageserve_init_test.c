@@ -35,6 +35,9 @@ static void pageserve_a_missing_port_does_not_start(ctest_t *test) {
     setup.mono.ops = NULL;
     CHECK(test, !pageserve_setup_starts());
     setup = pageserve_kit_config();
+    setup.sink.say = NULL;
+    CHECK(test, !pageserve_setup_starts());
+    setup = pageserve_kit_config();
     setup.wall.ops = NULL;
     CHECK(test, !pageserve_setup_starts());
     setup = pageserve_kit_config();

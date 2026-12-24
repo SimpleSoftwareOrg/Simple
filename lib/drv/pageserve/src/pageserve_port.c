@@ -12,6 +12,7 @@ static const char PAGESERVE_SCHEME[] = "https://";
 static bool pageserve_ports_sound(const pageserve_config *config) {
     if (config->host == NULL || config->listener == NULL) return false;
     if (config->mono.ops == NULL || config->mono.ops->now_ms == NULL) return false;
+    if (config->sink.say == NULL) return false;
     if (config->base_offset_s < -PAGESERVE_OFFSET_MOST_S || config->base_offset_s > PAGESERVE_OFFSET_MOST_S) return false;
     return config->wall.ops != NULL && config->wall.ops->now_utc != NULL;
 }

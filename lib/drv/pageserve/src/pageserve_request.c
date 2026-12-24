@@ -59,9 +59,13 @@ static uint16_t pageserve_head_status(pageserve *driver, pageserve_slot *slot, s
     if (status != 0) return status;
     *place = pageserve_place_of(driver, fields.target);
     status = pageserve_token_status(driver, slot, &fields, place);
-    if (status == 0) status = pageserve_route_status(&fields, place);
+    if (status != 0) return status;
+    pageserve_tally_roll(driver, slot->now_utc);
+    status = pageserve_route_status(&fields, place);
     if (status != 0 || place->route != PAGESERVE_ROUTE_LOOK) return status;
-    return pageserve_look_status(driver, slot, fields.target);
+    status = pageserve_look_status(driver, slot, fields.target);
+    if (status != 0) pageserve_tally_refused(driver, status);
+    return status;
 }
 
 static bool pageserve_head_done(pageserve *driver, uint32_t index) {

@@ -58,6 +58,13 @@ __attribute__((warn_unused_result)) bool pageserve_target_read(webhead_bytes que
 
 __attribute__((warn_unused_result)) bool pageserve_rate_take(pageserve *driver, uint32_t number, pageserve_kind kind);
 
+void pageserve_tally_roll(pageserve *driver, int64_t now_utc);
+void pageserve_tally_refused(pageserve *driver, uint16_t status);
+void pageserve_tally_troubles(pageserve *driver, const pageserve_target *target);
+void pageserve_tally_done(pageserve *driver, uint32_t index);
+void pageserve_tally_failed(pageserve *driver, uint32_t index);
+void pageserve_tally_step(pageserve *driver, uint32_t index, uint64_t millis);
+
 void pageserve_look_enter(pageserve *driver, uint32_t index);
 void pageserve_look_late(pageserve *driver, uint32_t index);
 void pageserve_look_work(pageserve *driver);

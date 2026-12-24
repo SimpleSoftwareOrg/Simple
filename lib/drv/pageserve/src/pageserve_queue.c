@@ -11,6 +11,7 @@ bool pageserve_looking(const pageserve_slot *slot) {
 void pageserve_look_enter(pageserve *driver, uint32_t index) {
     pageserve_slot *slot = &driver->slots[index];
     pageserve_wipe(slot->head, sizeof slot->head);
+    pageserve_tally_troubles(driver, &slot->target);
     if (!core_buf_init(&slot->lines, slot->text, sizeof slot->text)) {
         pageserve_close(driver, index);
         return;
@@ -47,27 +48,28 @@ static bool pageserve_look_begin(pageserve *driver, uint32_t index) {
 }
 
 static void pageserve_look_failed(pageserve *driver, uint32_t index) {
+    pageserve_tally_failed(driver, index);
     pageserve_refuse(driver, index, PAGESERVE_UNAVAILABLE);
 }
 
-static void pageserve_look_drop(pageserve *driver, uint32_t index) {
-    if (driver->slots[index].phase == PAGESERVE_WORKING) driver->config.asks.drop(driver->config.asks.context);
-    pageserve_look_failed(driver, index);
-}
-
 void pageserve_look_late(pageserve *driver, uint32_t index) {
-    pageserve_look_drop(driver, index);
+    bool working = driver->slots[index].phase == PAGESERVE_WORKING;
+    pageserve_look_failed(driver, index);
+    if (working) driver->config.asks.drop(driver->config.asks.context);
 }
 
 static void pageserve_look_step(pageserve *driver, uint32_t index) {
     pageserve_slot *slot = &driver->slots[index];
+    uint64_t start = pageserve_now(driver);
     pageserve_step step = driver->config.asks.step(driver->config.asks.context, &slot->lines);
     bool sound = !core_buf_overflow(&slot->lines);
+    pageserve_tally_step(driver, index, pageserve_now(driver) - start);
     if (step == PAGESERVE_MORE) {
-        if (!sound) pageserve_look_drop(driver, index);
+        if (!sound) pageserve_look_late(driver, index);
         return;
     }
     if (step == PAGESERVE_DONE && sound && core_buf_len(&slot->lines) > 0) {
+        pageserve_tally_done(driver, index);
         pageserve_answer_lines(driver, index);
     } else {
         pageserve_look_failed(driver, index);
@@ -78,6 +80,7 @@ void pageserve_look_work(pageserve *driver) {
     uint32_t index = pageserve_look_next(driver);
     if (index == PAGESERVE_CONNECTIONS) return;
     if (driver->slots[index].phase == PAGESERVE_WAITING && !pageserve_look_begin(driver, index)) {
+        pageserve_tally_refused(driver, PAGESERVE_BAD_REQUEST);
         pageserve_refuse(driver, index, PAGESERVE_BAD_REQUEST);
     } else {
         pageserve_look_step(driver, index);

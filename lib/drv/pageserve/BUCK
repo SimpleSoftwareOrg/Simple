@@ -11,6 +11,7 @@ c_library(
         "src/pageserve_request.c",
         "src/pageserve_route.c",
         "src/pageserve_slots.c",
+        "src/pageserve_tally.c",
         "src/pageserve_target.c",
     ],
     headers = [
@@ -18,6 +19,7 @@ c_library(
         "src/pageserve_internal.h",
     ],
     deps = [
+        "//lib/fmt/eutime:eutime",
         "//lib/fmt/sha256:sha256",
     ],
     exported_deps = [
@@ -60,11 +62,15 @@ _DEPS = [
     ":pageserve_kit",
 ]
 
+c_test(name = "pageserve_drop_test", srcs = ["tests/pageserve_drop_test.c"], deps = _DEPS)
+
 c_test(name = "pageserve_files_test", srcs = ["tests/pageserve_files_test.c"], deps = _DEPS)
 
 c_test(name = "pageserve_header_test", srcs = ["tests/pageserve_header_test.c"], deps = _DEPS)
 
 c_test(name = "pageserve_init_test", srcs = ["tests/pageserve_init_test.c"], deps = _DEPS)
+
+c_test(name = "pageserve_queue_test", srcs = ["tests/pageserve_queue_test.c"], deps = _DEPS)
 
 c_test(name = "pageserve_rate_test", srcs = ["tests/pageserve_rate_test.c"], deps = _DEPS)
 
@@ -74,6 +80,10 @@ c_test(name = "pageserve_shell_test", srcs = ["tests/pageserve_shell_test.c"], d
 
 c_test(name = "pageserve_slow_test", srcs = ["tests/pageserve_slow_test.c"], deps = _DEPS)
 
+c_test(name = "pageserve_tally_test", srcs = ["tests/pageserve_tally_test.c"], deps = _DEPS)
+
 c_test(name = "pageserve_target_test", srcs = ["tests/pageserve_target_test.c"], deps = _DEPS)
 
 c_test(name = "pageserve_token_test", srcs = ["tests/pageserve_token_test.c"], deps = _DEPS)
+
+c_test(name = "pageserve_turn_test", srcs = ["tests/pageserve_turn_test.c"], deps = _DEPS)

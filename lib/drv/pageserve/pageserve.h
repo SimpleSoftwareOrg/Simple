@@ -37,7 +37,7 @@ enum {
     PAGESERVE_AT_BYTES = 128,
     PAGESERVE_HOLDS_BYTES = 128,
     PAGESERVE_NAME_BYTES = 24,
-    PAGESERVE_LINE_BYTES = 1024,
+    PAGESERVE_LINE_BYTES = 1536,
     PAGESERVE_MARK_SIGNS = 12
 };
 
@@ -51,7 +51,9 @@ enum {
 
 enum {
     PAGESERVE_FILES = 8,
-    PAGESERVE_TROUBLES = 8
+    PAGESERVE_TROUBLES = 8,
+    PAGESERVE_NAMES = 32,
+    PAGESERVE_NIGHT_PEOPLE = 128
 };
 
 typedef enum pageserve_standing {
@@ -184,6 +186,7 @@ typedef struct pageserve_slot {
     uint64_t until_ms;
     uint64_t order;
     int64_t now_utc;
+    uint32_t work_ms;
     pageserve_phase phase;
     pageserve_person person;
     pageserve_target target;
@@ -203,6 +206,39 @@ typedef struct pageserve_slot {
     char text[PAGESERVE_TEXT_BYTES + 1];
 } pageserve_slot;
 
+typedef struct pageserve_name {
+    char text[PAGESERVE_NAME_BYTES];
+    size_t len;
+} pageserve_name;
+
+typedef struct pageserve_page_looks {
+    pageserve_name name;
+    uint32_t looks;
+} pageserve_page_looks;
+
+typedef struct pageserve_hour {
+    uint64_t number;
+    pageserve_page_looks pages[PAGESERVE_NAMES];
+    uint32_t page_count;
+    uint32_t others;
+    uint32_t troubles[PAGESERVE_TROUBLES];
+    pageserve_name slow_page;
+    pageserve_name slow_read;
+    uint32_t slow_page_ms;
+    uint32_t slow_read_us;
+    uint32_t failed;
+    uint32_t limited;
+} pageserve_hour;
+
+typedef struct pageserve_night {
+    int32_t number;
+    uint32_t people_count;
+    uint32_t phone;
+    uint32_t wide;
+    uint32_t presses;
+    uint32_t people[PAGESERVE_NIGHT_PEOPLE];
+} pageserve_night;
+
 typedef struct pageserve_work {
     _Alignas(16) unsigned char scratch[EDGETOKEN_SCRATCH_BYTES];
     edgetoken_result_t result;
@@ -213,6 +249,10 @@ typedef struct pageserve {
     uint64_t starts;
     uint64_t ended_ms;
     uint64_t looks;
+    uint64_t slow_told_ms;
+    pageserve_hour hour;
+    pageserve_night night;
+    char line[PAGESERVE_LINE_BYTES];
     size_t shell_len;
     char mark[PAGESERVE_MARK_SIGNS];
     char shell[PAGESERVE_SHELL_BYTES];

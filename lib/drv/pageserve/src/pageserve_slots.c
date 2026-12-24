@@ -70,7 +70,7 @@ bool pageserve_discard_ended(pageserve *driver, uint32_t index) {
     for (uint32_t round = 0; round < PAGESERVE_DISCARDS; round++) {
         size_t got = 0;
         plis_rc_t received = plis_recv(driver->config.listener, index, slot->head, sizeof slot->head, &got);
-        pageserve_wipe(slot->head, sizeof slot->head);
+        pageserve_wipe(slot->head, got < sizeof slot->head ? got : sizeof slot->head);
         if (received == PLIS_AGAIN) return false;
         if (received != PLIS_OK || got == 0) return true;
     }
@@ -84,6 +84,7 @@ static void pageserve_watch(pageserve *driver, uint32_t index) {
 static void pageserve_time_over(pageserve *driver, uint32_t index) {
     if (pageserve_looking(&driver->slots[index])) {
         pageserve_look_late(driver, index);
+        if (driver->slots[index].phase == PAGESERVE_SENDING) pageserve_send(driver, index);
     } else {
         pageserve_close(driver, index);
     }
