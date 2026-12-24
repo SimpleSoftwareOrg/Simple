@@ -40,6 +40,12 @@ c_test(
 )
 
 c_test(
+    name = "desk_cfg_pages_test",
+    srcs = ["tests/desk_cfg_pages_test.c"],
+    deps = [":ctl_cfg"],
+)
+
+c_test(
     name = "desk_cfg_screen_test",
     srcs = ["tests/desk_cfg_screen_test.c"],
     deps = [

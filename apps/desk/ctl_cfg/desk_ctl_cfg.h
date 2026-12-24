@@ -127,6 +127,8 @@ typedef struct desk_ctl_parsed {
     uint8_t has_playbook;
     uint8_t has_readback_ref;
     uint8_t has_readback;
+    uint8_t has_page_plan_ref;
+    uint8_t has_page_site_ref;
     uint8_t has_guest_media_dir;
     uint8_t guest_media_dir_len;
     uint8_t reserved_pad;
@@ -156,6 +158,12 @@ typedef struct desk_ctl_parsed {
     uint8_t readback_file_len;
     uint8_t readback_expected_hash[WORK_HASH_BYTES];
     uint8_t ref_pad[6];
+    char page_plan_file[PORTS_KFS_NAME_MAX + 1u];
+    uint8_t page_plan_file_len;
+    uint8_t page_plan_expected_hash[WORK_HASH_BYTES];
+    char page_site_file[PORTS_KFS_NAME_MAX + 1u];
+    uint8_t page_site_file_len;
+    uint8_t page_site_expected_hash[WORK_HASH_BYTES];
     work_playbook_loaded playbook_hdr;
     work_step playbook_steps[WORK_STEPS_MAX];
     uint8_t playbook_mods[WORK_STEPS_MAX];

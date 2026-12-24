@@ -99,6 +99,16 @@ c_test(
 )
 
 c_test(
+    name = "desk_root_pages_test",
+    srcs = ["tests/desk_root_pages_test.c"],
+    deps = _TEST_DEPS + [
+        "//lib/fmt/sha256:sha256",
+        "//lib/sim/readsim:readsim",
+        "//systems/desk/work/page_run:page_run",
+    ],
+)
+
+c_test(
     name = "desk_root_modes_test",
     srcs = ["tests/desk_root_modes_test.c"],
     deps = _TEST_DEPS + ["//lib/io/posix_unix:posix_unix"],

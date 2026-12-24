@@ -298,6 +298,23 @@ static bool desk_cfg_on_book_ref(desk_ctl_span key, desk_ctl_span line, desk_cfg
     return false;
 }
 
+static bool desk_cfg_on_page_ref(desk_ctl_span key, desk_ctl_span line, desk_cfg_ctx *ctx) {
+    desk_ctl_parsed *out = ctx->out;
+    if (desk_cfg_key_eq(key, "page_plan")) {
+        if (out->has_page_plan_ref == 0u &&
+            desk_cfg_on_file_ref(line, out->page_plan_file, &out->page_plan_file_len, out->page_plan_expected_hash)) {
+            out->has_page_plan_ref = 1u;
+            return true;
+        }
+    } else if (out->has_page_site_ref == 0u &&
+               desk_cfg_on_file_ref(line, out->page_site_file, &out->page_site_file_len, out->page_site_expected_hash)) {
+        out->has_page_site_ref = 1u;
+        return true;
+    }
+    desk_ctl_set_err(ctx->err, ctx->line_num, "bad_page_ref");
+    return false;
+}
+
 static bool desk_cfg_on_site_or_retention(desk_ctl_span key, desk_ctl_span line, desk_cfg_ctx *ctx) {
     if (desk_cfg_key_eq(key, "site")) return desk_cfg_on_site(line, ctx);
     if (desk_cfg_key_eq(key, "site_hours")) return desk_cfg_on_hours(line, ctx);
@@ -330,6 +347,7 @@ static bool desk_cfg_dispatch_work(desk_ctl_span key, desk_ctl_span line, desk_c
     if (desk_cfg_key_eq(key, "playbook") || desk_cfg_key_eq(key, "readback")) {
         return desk_cfg_on_book_ref(key, line, ctx);
     }
+    if (desk_cfg_key_eq(key, "page_plan") || desk_cfg_key_eq(key, "page_site")) return desk_cfg_on_page_ref(key, line, ctx);
     if (desk_cfg_key_eq(key, "club_config")) return desk_cfg_on_club(line, ctx);
     if (desk_cfg_key_eq(key, "guest_media_dir")) return desk_cfg_on_media_dir(line, ctx);
     return desk_cfg_on_site_or_retention(key, line, ctx);
@@ -392,5 +410,10 @@ bool desk_ctl_parse_settings(core_str_t text, core_str_t verifier_secret,
         desk_ctl_set_err(err, 0u, "settings_too_large");
         return false;
     }
-    return desk_cfg_scan_lines(text, &ctx);
+    if (!desk_cfg_scan_lines(text, &ctx)) return false;
+    if (out->has_page_plan_ref != out->has_page_site_ref) {
+        desk_ctl_set_err(err, 0u, "page_plan_without_its_pair");
+        return false;
+    }
+    return true;
 }

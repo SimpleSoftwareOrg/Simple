@@ -253,6 +253,7 @@ static bool desk_root_open_all_places(desk_root_world *world, const desk_root_se
 static void desk_root_fill_ports(const desk_root_world *world, desk_app_config *cfg) {
     cfg->lock = world->lock; cfg->lock_key = world->lock_key; cfg->mono = world->mono;
     cfg->shots_reader = world->shots_reader;
+    cfg->reader_sys = world->reader_sys; cfg->reader_context = world->reader_context;
     cfg->wall = world->wall; cfg->random = world->random; cfg->qmp = world->qmp;
     cfg->console_stat = world->console_stat; cfg->transport = world->transport; cfg->sink = world->sink;
 }
@@ -263,6 +264,7 @@ static void desk_root_fill_app_cfg(const desk_root_world *world, const desk_root
     cfg->event_file_name = core_str_from_cstr("events.raw");
     cfg->creds_file = settings->creds_file;
     cfg->socket_path = settings->socket_path;
+    cfg->reader_socket = settings->reader_socket;
     cfg->shots_dir = settings->shots_dir;
     cfg->lock_path = settings->lock_path;
     cfg->lock_uid = settings->lock_uid;
@@ -399,6 +401,7 @@ static void desk_root_bind_prod(desk_root_prod *prod, const char *lock_buf) {
     prod->shots_reader = (posix_fs_foreign){.folder = &prod->shots_fs, .sys = &posix_fs_foreign_libc};
     prod->world.shots_reader = posix_fs_foreign_port(&prod->shots_reader);
     prod->world.qmp = qmp_io_port(&prod->qmp_client);
+    prod->world.reader_sys = &qmp_sys_libc;
     prod->world.console_stat = consolelock_posix_stat_port();
     prod->world.transport = (https_transport){.context = &prod->transport, .exchange = desk_root_https_exchange};
     prod->world.sink = (https_sink){.context = prod, .say = desk_root_say};

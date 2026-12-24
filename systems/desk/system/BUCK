@@ -10,6 +10,7 @@ c_library(
         "//lib/mod/framecheck/catalog:catalog",
         "//lib/mod/guestmon/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
+        "//lib/mod/pageread/catalog:catalog",
         "//systems/desk/guest/catalog:catalog",
         "//systems/desk/guest/console_lock:console_lock",
         "//systems/desk/guest/guest_gate:guest_gate",
@@ -20,6 +21,7 @@ c_library(
         "//systems/desk/work/content_bind:content_bind",
         "//systems/desk/work/evidence:evidence",
         "//systems/desk/work/landmark_check:landmark_check",
+        "//systems/desk/work/page_run:page_run",
         "//systems/desk/work/run:run",
         "//systems/desk/work/site_rest:site_rest",
         "//systems/desk/work/verify:verify",
@@ -60,11 +62,18 @@ c_library(
         "//systems/desk/work/content_bind:content_bind",
         "//systems/desk/work/evidence:evidence",
         "//systems/desk/work/landmark_check:landmark_check",
+        "//systems/desk/work/page_run:page_run",
         "//systems/desk/work/run:run",
         "//systems/desk/work/site_rest:site_rest",
         "//systems/desk/work/verify:verify",
         "//systems/desk/work/verify_client:verify_client",
     ],
+)
+
+c_test(
+    name = "desk_page_run_test",
+    srcs = ["tests/desk_page_run_test.c"],
+    deps = [":desk_sys_kit", ":system", "//lib/mod/pageread/catalog:catalog"],
 )
 
 c_test(

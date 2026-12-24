@@ -12,8 +12,12 @@ It accepts only narrow posting intents and never runs code or agents inside the 
   - `console_lock` — fail-closed lockout, probe silence timeout, rest countdown, landmark check gate, `clock.tick`/`wake`.
   - `guest_gate` — fail-closed gate between `guest.input` and external `guest.driver_*` entries (including `guest.driver_blob_key`).
   - `guest_launch` — helper building the validated QEMU guest argument list (`guest_launch_build`).
-- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 81 entries):
+- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 91 entries):
   - `run` — playbook run state machine, binds content field hashes/slices and media slot paths, waits for `input_done` before capture.
+  - `page_run` — walks a format 2 plan (`lib/fmt/deskplan`) on a page the page reader sees. One question at a time, every
+    answer the plan does not name is a stop, nothing is repeated. Only one of `run` and `page_run` is active, and a
+    stop of either waits for a person before either starts again. So far it only looks whether the page of an
+    `open` step shows; it does not bring the page up.
   - `landmark_check` — bridged console landmark check: captures the sentinel landmark frame while locked, asks
     `work.verify_asked` (`WORK_QKIND_LANDMARK`, `WORK_QID_SESSION_ALIVE`) with timeout, answers via
     `work.guest_landmark_checked`.

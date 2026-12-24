@@ -114,6 +114,10 @@ const run_state *desk_sys_kit_run(const desk_sys_kit *kit) {
     return desk_sys_kit_selector(kit, "work.run");
 }
 
+const page_run_state *desk_sys_kit_page_run(const desk_sys_kit *kit) {
+    return desk_sys_kit_selector(kit, "work.page_run");
+}
+
 const verify_state *desk_sys_kit_verify(const desk_sys_kit *kit) {
     return desk_sys_kit_selector(kit, "work.verify");
 }

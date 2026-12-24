@@ -325,4 +325,35 @@ range record left 0 1279
 range record top 0 799
 range record width 1 1280
 range record height 1 800
-head 85 b04f9da35658a1ba279a74f1fd822d821728e45754021314955b6c624fd7c0b7
+85 work.page_plan_loaded 6a7a445d1919ef9f8e30f15c187c24dd30c89afb634a6ab820814a6f98bf3110
+range field screen_controls 0 64
+range field step_count 1 64
+range field screen_count 1 16
+range field job 1 7
+range record wait_ms 0 30000
+range record kind 1 9
+range record screen 0 15
+range record control 0 63
+range record field 0 10
+86 work.page_run_started fe96ba24e0d60b192f10c63f74e7c624ab27b3444796933254f595b0fc35567d
+range field step_count 1 64
+87 work.page_moved 1e29e62bbaf9264a4ab1f3d044130458babae5e478ca94582d37d62e0e03622a
+range field step_index 0 63
+range field state 1 63
+range field part 0 7
+88 work.page_asked 9072c3f36f5be201c9c71664625b4d7aaa8717cfd561d3863ce88bf972803b2c
+range field step_index 0 63
+range field question 1 5
+range field screen 0 15
+range field part 0 7
+range field state 1 63
+89 pageread.done 187676c2b6f6387ba3acda9691f9d9d9bf0a7575f3275906ef7873ab34f749b8
+range field outcome 1 14
+90 work.page_stopped 8c3e80a59c9fb50661cb24adc0946d8e1e795d7c8d6553fe208a4d58254c3e4c
+range field step_index 0 63
+range field state 0 63
+range field why 1 63
+range field question 0 5
+range field screen 0 15
+range field part 0 7
+head 91 f640b5c2741bf40ba1036f6a67171f86b5f5dcfc50adbf096d1a3aa0525ce149

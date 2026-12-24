@@ -6,6 +6,7 @@
 #include "lib/mod/guestmon/catalog/guestmon_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/outcall.h"
+#include "lib/mod/pageread/catalog/pageread_catalog.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/guest/console_lock/console_lock.h"
 #include "systems/desk/guest/guest_gate/guest_gate.h"
@@ -16,6 +17,7 @@
 #include "systems/desk/work/content_bind/content_bind.h"
 #include "systems/desk/work/evidence/evidence.h"
 #include "systems/desk/work/landmark_check/landmark_check.h"
+#include "systems/desk/work/page_run/page_run.h"
 #include "systems/desk/work/run/run.h"
 #include "systems/desk/work/site_rest/site_rest.h"
 #include "systems/desk/work/verify/verify.h"
@@ -36,6 +38,7 @@ static screen_state desk_screen_state;
 static console_lock_state desk_console_lock_state;
 static guest_gate_state desk_guest_gate_state;
 static run_state desk_run_state;
+static page_run_state desk_page_run_state;
 static verify_state desk_verify_state;
 static evidence_state desk_evidence_state;
 static site_rest_state desk_site_rest_state;
@@ -127,6 +130,14 @@ static const ev_bind desk_landmark_check_binds[] = {
     {2, GUEST_CONSOLE_UNLOCKED},
 };
 
+static const ev_bind desk_page_run_binds[] = {
+    {0, WORK_GUEST_CONSOLE_LOCKED},
+    {1, WORK_GUEST_MONITOR_DOWN},
+    {2, WORK_GUEST_VM_EVENT},
+    {3, WORK_CLOCK_TICK},
+    {4, WORK_CLOCK_WAKE},
+};
+
 static const ev_bind desk_verify_client_binds[] = {
     {0, GUEST_CONSOLE_UNLOCKED},
 };
@@ -166,6 +177,8 @@ static const ev_instance desk_work_instances[DESK_WORK_INSTANCES] = {
     {.module = &verify_client_module, .state = &desk_verify_client_state, .initial = &desk_verify_client_initial,
      .state_bytes = sizeof desk_verify_client_state,
      .binds = desk_verify_client_binds, .bind_count = sizeof desk_verify_client_binds / sizeof desk_verify_client_binds[0]},
+    {.module = &page_run_module, .state = &desk_page_run_state, .state_bytes = sizeof desk_page_run_state,
+     .binds = desk_page_run_binds, .bind_count = sizeof desk_page_run_binds / sizeof desk_page_run_binds[0]},
 };
 
 static const ev_subsystem desk_subsystems[] = {
@@ -247,6 +260,8 @@ static const ev_kind_ref desk_inputs[DESK_INPUT_COUNT] = {
     {WORK_FRAMECHECK_DONE, &framecheck_done_entry},
     {WORK_SCREEN_CHECKS_LOADED, &work_screen_checks_loaded_entry},
     {WORK_CONTROL_CHECKS_LOADED, &work_control_checks_loaded_entry},
+    {WORK_PAGE_PLAN_LOADED, &work_page_plan_loaded_entry},
+    {WORK_PAGE_ANSWERED, &pageread_done_entry},
 };
 
 static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {
@@ -315,6 +330,8 @@ static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {
     {GUEST_CONSOLELOCK_LOCKED, &consolelock_locked_entry},
     {GUEST_CONSOLELOCK_UNLOCKED, &consolelock_unlocked_entry},
     {WORK_FRAMECHECK_WANTED, &framecheck_wanted_entry},
+    {WORK_PAGE_ASKED, &work_page_asked_entry},
+    {WORK_PAGE_STOPPED, &work_page_stopped_entry},
 };
 
 const ev_system desk_system = {

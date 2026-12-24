@@ -28,6 +28,11 @@ crop reference and a screen `crop` check, in first-seen playbook order (controls
 entries. The length of each entry is `width * height * 3` of its rectangle. The same hash with two different
 lengths refuses the playbook with reason `crop_blob_size_conflict` at the line of the second use.
 
+## Page plan lines
+
+`page_plan FILE SHA256HEX` and `page_site FILE SHA256HEX` name a format 2 plan and its site's description. Each stands
+at most once (`bad_page_ref`), and one without the other is refused (`page_plan_without_its_pair`).
+
 ## Failure cases and limits
 
 `desk_ctl_parse_err.reason` carries a short fixed reason text and `line` the 1-based playbook line. Playbook files

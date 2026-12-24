@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "desk_ctl.c",
         "desk_ctl_control_checks.c",
+        "desk_ctl_pages.c",
         "desk_ctl_playbook_checks.c",
         "desk_ctl_settings_apply.c",
         "desk_ctl_status.c",
@@ -21,11 +22,13 @@ c_library(
         "//systems/desk/guest/input:input",
         "//systems/desk/guest/screen:screen",
         "//systems/desk/work/club_calls:club_calls",
+        "//systems/desk/work/page_run:page_run",
         "//systems/desk/work/run:run",
         "//systems/desk/work/verify:verify",
         "//systems/desk/work/verify_client:verify_client",
     ],
     exported_deps = [
+        "//apps/desk/pages:pages",
         "//apps/desk/app:app",
         "//apps/desk/ctl_cfg:ctl_cfg",
         "//apps/desk/ctl_spool:ctl_spool",

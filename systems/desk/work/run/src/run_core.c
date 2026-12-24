@@ -95,7 +95,7 @@ void run_on_run_wanted(const ev_view *view, const ev_head *head, const work_run_
     work_run_started started;
     uint16_t problem;
     (void)head;
-    if (state == NULL) return;
+    if (state == NULL || run_plan_is_page_plan(state, event->playbook_hash)) return;
     problem = run_plan_wanted_problem(state, event);
     if (problem != 0u) {
         run_emit_reject(out, state->run_id, problem, event->flags);

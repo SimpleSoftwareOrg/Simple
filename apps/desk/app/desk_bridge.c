@@ -55,6 +55,7 @@ static const uint16_t desk_app_external_kinds[] = {
     WORK_READBACK_WAIT_SET,
     WORK_VERIFY_TIMEOUT_SET,
     WORK_MEDIA_DIR_SET,
+    WORK_PAGE_PLAN_LOADED,
 };
 
 bool desk_app_is_external_input(uint16_t kind) {
