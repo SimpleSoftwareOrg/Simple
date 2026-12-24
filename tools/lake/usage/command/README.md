@@ -1,14 +1,17 @@
 # tools/lake/usage/command
 
-One command that shows how much of each limit window is used, when it resets and when it will be empty at the present pace.
-It reads the usage history that the Claude desktop app keeps. It needs no transcript and no network.
+One command that shows how much of each limit window is used, when it resets and when it will be empty at the present pace,
+and where the tokens went and what they would cost at list prices. It reads the usage history and the session files that the
+Claude desktop app keeps, and the transcripts of Claude Code. It needs no network.
 
 ```
-gate/tools/buck2 build //tools/lake/usage/windows:usage-windows --target-platforms toolchains//:linux_release --show-full-output
-python3 -I -B tools/lake/usage/command/usage.py CONFIG STATE_DIRECTORY PROGRAM_DIRECTORY
+gate/tools/buck2 build //tools/lake/usage/windows:usage-windows //tools/lake/usage/collect:usage-collect \
+    //tools/lake/usage/report:usage-report --target-platforms toolchains//:linux_release --show-full-output
+python3 -I -B tools/lake/usage/command/usage.py [--parquet] CONFIG STATE_DIRECTORY PROGRAM_DIRECTORY
 ```
 
-`PROGRAM_DIRECTORY` is the folder of the built `usage-windows`. Only Python's standard library is used.
+`PROGRAM_DIRECTORY` is a folder that holds the three built programs. Only Python's standard library is used, and DuckDB for
+`--parquet`. Without a `claude` line in the configuration only the limits are shown, and `usage-windows` is enough.
 
 **The history of the app reaches back about 30 days only.** Older samples stay in `limits.tsv`, so the first run should come
 soon, and a later one at least every few weeks.
@@ -22,6 +25,11 @@ line stops the script with the line number, before anything is written.
 |---|---|
 | `history ACCOUNT FILE` | the usage history of one account; `FILE` may hold spaces and begin with `~` |
 | `reset ACCOUNT WINDOW TIME` | a time at which this window did or will reset, in UTC, as `2026-01-02T03:04:05Z` |
+| `claude DIRECTORY` | all `*.jsonl` files below it are transcripts of Claude Code |
+| `owners ACCOUNT DIRECTORY` | all `local_*.json` files below it are session files of the desktop app of this account |
+| `pin ACCOUNT SESSION` | this session belongs to this account, whatever the apps say |
+
+Directories may hold spaces and begin with `~`.
 
 `ACCOUNT` is a label of your own, at most 32 bytes without spaces. The history holds no reset, so a weekly window needs one
 `reset` line; whole weeks are added to it. It is read from the configuration at each run and never stored.
@@ -47,16 +55,65 @@ Of a history file only the time and the shares of each sample: `sd` becomes `sev
 name stays as its own window. The owner of the samples is only compared: a file with samples of two owners is not used,
 because their shares would be mixed. A value that is no share is left out and counted.
 
+Of a session file only the two session ids `cliSessionId` and `lastAssistantCliSessionId`. Of a transcript what
+`tools/lake/usage/read` names. **No title, folder or text of a message is stored.** A path with a control character or more than
+512 bytes is left out and counted.
+
+## Whose session
+
+1. A `pin`, as long as it stands in the configuration.
+2. The account that `owners.tsv` already names. It stays when the app forgets the session.
+3. The first app, in the order of the configuration, that has the session. When another app names it too, a message counts it.
+
+Answers of any other session show as `(no account)`. A refused call says when a window resets, but not whose window it is: it
+counts for the account of its session, and is only counted in a message while that is unknown.
+
 ## State folder
 
 Made with mode 0700; a folder with another mode is refused. A lock lets one run work at a time.
 
 | File | What |
 |---|---|
-| `limits.tsv` | every sample ever seen, once, in the columns of `usage_limit` (`tools/lake/usage/record`), sorted by account, window and time; written only when something is new |
+| `limits.tsv` | every sample ever seen and every refused call with an account, once, in the columns of `usage_limit` (`tools/lake/usage/record`), sorted by account, window and time |
 | `windows.tsv` | one line per window, in the columns of `tools/lake/usage/windows` |
+| `owners.tsv` | session, account and who said so (`app` or `pin`), sorted by session |
+| `answers.tsv` | one line per answer; `usage-collect` adds to it (`tools/lake/usage/collect`) |
+| `refusals.tsv` | refused calls without an account; this script removes the repeats |
+| `tokens.tsv` | sums by day, model, account, session and agent (`tools/lake/usage/report`) |
+| `parquet/DAY.parquet` | with `--parquet`: the answers of one day (UTC) in the columns of `usage_answer`, sorted by time |
 
-Both are replaced atomically. When the program fails, `windows.tsv` stays as it was.
+All but `answers.tsv` are replaced atomically, `limits.tsv` and `owners.tsv` only when they change. When a program fails, its table stays as it was.
+**Keep `answers.tsv` and `limits.tsv`:** the transcripts and the history that they come from are deleted after some weeks.
+
+## What it prints
+
+The windows; then tokens and list price of the last 7 days (UTC), all models, all accounts, the 20 largest sessions and the
+types of agents, the largest list price first. The numbers are list prices, not what was paid. **Runs of the factory are not in
+them** unless their streams lie in a configured folder.
+
+## Parquet
+
+`--parquet` runs `usage.sql` with the pinned `duckdb==2.0.1` through `uv run --offline`, so the package must already be in the
+cache of `uv`. `LAKE_UV` names the `uv` program, `UV_CACHE_DIR` its cache; without them `uv` decides. When DuckDB does not start,
+the script stops before it changes anything.
+
+## Check against the transcripts
+
+`check.sql` counts the ids and the six sums of one day straight from the raw transcripts, without the programs above, and beside
+them those of `answers.tsv`. The two lines must be equal for a day that is over. It reads all transcripts.
+
+```
+uv run --offline --no-project --with duckdb==2.0.1 python -I -c '
+import duckdb, sys
+connection = duckdb.connect()
+for name, value in zip(("transcripts", "answers", "day"), sys.argv[2:]):
+    connection.execute("SET VARIABLE %s = $$%s$$" % (name, value))
+print(connection.sql(open(sys.argv[1]).read()))
+' tools/lake/usage/command/check.sql "$HOME/invented/projects/**/*.jsonl" STATE_DIRECTORY/answers.tsv 2026-01-02
+```
+
+An answer with a doubt (`tools/lake/usage/read`) or an answer whose lines have times on both sides of midnight can make a
+difference.
 
 ## Exit codes
 
@@ -65,15 +122,17 @@ Both are replaced atomically. When the program fails, `windows.tsv` stays as it 
 | 0 | done |
 | 1 | usage |
 | 2 | the configuration cannot be read or has a wrong line |
-| 3 | the state folder or `limits.tsv` cannot be used; nothing is changed |
-| 4 | a history could not be used; the others are done |
-| 6 | `usage-windows` failed or a file cannot be written |
+| 3 | the state folder or one of its tables cannot be used; the damaged table is not changed |
+| 4 | a history, session folder or transcript could not be used; the others are done |
+| 5 | `--parquet`, and DuckDB does not start; nothing is changed |
+| 6 | a program failed or a file cannot be written |
 | 7 | another run is at work; nothing is changed |
 
 ## Tests
 
-CI does not run them. From the repository root, with the built program:
+CI does not run them. From the repository root, with the built programs; without `LAKE_UV` the tests that need DuckDB are
+skipped:
 
 ```
-USAGE_PROGRAMS=PROGRAM_DIRECTORY python3 -I -B tools/lake/usage/command/tests/test_usage.py -v
+USAGE_PROGRAMS=PROGRAM_DIRECTORY LAKE_UV=uv python3 -I -B tools/lake/usage/command/tests/test_usage.py -v
 ```

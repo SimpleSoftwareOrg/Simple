@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 
 SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "usage.py"
 START = 1700000000000
@@ -37,8 +38,9 @@ usage = load()
 def setUpModule():
     os.environ["TZ"] = "UTC"
     time.tzset()
-    if not os.path.isfile(os.path.join(os.environ.get("USAGE_PROGRAMS", ""), "usage-windows")):
-        raise RuntimeError("set USAGE_PROGRAMS to the folder of the built program usage-windows")
+    for name in ("usage-windows", "usage-collect", "usage-report"):
+        if not os.path.isfile(os.path.join(os.environ.get("USAGE_PROGRAMS", ""), name)):
+            raise RuntimeError("set USAGE_PROGRAMS to the folder of the built programs; %s is not there" % name)
 
 
 def sample(after, **shares):
@@ -61,12 +63,12 @@ class Home(unittest.TestCase):
     def configure(self, *lines):
         self.config.write_text("".join(line.replace("HOME", str(self.home)) + "\n" for line in lines), encoding="utf-8")
 
-    def run_at(self, after):
+    def run_at(self, after, parquet=False):
         """The exit code of a run at START + after; what it printed is kept in out and err."""
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             try:
-                code = usage.run([str(self.config), str(self.state), self.programs], START + after)
+                code = usage.run([str(self.config), str(self.state), self.programs], START + after, parquet)
             except usage.Stop as stop:
                 usage.say(str(stop))
                 code = stop.code
@@ -248,6 +250,267 @@ class State(Home):
         self.assertEqual({path.name: (path.read_bytes(), path.stat().st_mtime_ns) for path in self.state.iterdir()}, before)
         (self.home / "go").touch()
         self.assertEqual(first.wait(timeout=30), usage.DONE)
+
+
+def moment(after):
+    return time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime((START + after) // 1000))
+
+
+def answer(number, after, session, output=100, **more):
+    usage_block = {"input_tokens": 10, "cache_read_input_tokens": 2000, "cache_creation_input_tokens": 300,
+                   "cache_creation": {"ephemeral_5m_input_tokens": 200, "ephemeral_1h_input_tokens": 100},
+                   "output_tokens": output, "output_tokens_details": {"thinking_tokens": 40}, "service_tier": "standard"}
+    message = {"id": "msg_%d" % number, "model": more.pop("model", "model-a"), "usage": usage_block,
+               "content": [{"type": "text", "text": MARKER}]}
+    return dict({"type": "assistant", "timestamp": moment(after), "sessionId": session, "cwd": "/" + MARKER,
+                 "message": message}, **more)
+
+
+def refusal(after, session, reset):
+    return {"type": "assistant", "timestamp": moment(after), "sessionId": session, "error": MARKER,
+            "message": {"id": "x", "model": "<synthetic>", "usage": {"input_tokens": 0}},
+            "quotaLimits": {"status": "rejected", "rateLimitType": "seven_day", "resetsAt": (START + reset) // 1000}}
+
+
+def duckdb_run(test, code, *arguments):
+    """Runs Python code with the pinned DuckDB; the test is skipped without LAKE_UV."""
+    if not os.environ.get("LAKE_UV"):
+        test.skipTest("set LAKE_UV and UV_CACHE_DIR to run the tests with DuckDB")
+    command = [os.environ["LAKE_UV"], "run", "--offline", "--no-project", "--with", usage.DUCKDB_PIN, "python", "-I", "-c"]
+    done = subprocess.run(command + [code] + [str(argument) for argument in arguments], capture_output=True, text=True,
+                          check=False)
+    test.assertEqual(done.returncode, 0, done.stderr)
+    return json.loads(done.stdout)
+
+
+class Transcripts(Home):
+    def setUp(self):
+        super().setUp()
+        self.transcripts = self.home / "my projects"
+        self.apps = {name: self.home / ("app " + name) for name in ("one", "two")}
+        for folder in [self.transcripts] + list(self.apps.values()):
+            folder.mkdir()
+        self.lines_of = ["claude HOME/my projects", "owners amber HOME/app one", "owners birch HOME/app two"]
+        self.configure(*self.lines_of)
+        prices = self.home / "prices.tsv"
+        prices.write_text("model-a\t2023-01-01\t0\t4000000\t200000\t5000000\t8000000\t20000000\tinvented\n", encoding="ascii")
+        patch = unittest.mock.patch.object(usage, "PRICES", str(prices))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def transcript(self, name, *lines):
+        path = self.transcripts / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("".join(json.dumps(line, separators=(",", ":")) + "\n" for line in lines), encoding="utf-8")
+        return path
+
+    def owner(self, app, name, session):
+        text = json.dumps({"title": MARKER, "cwd": "/" + MARKER, "cliSessionId": session, "lastAssistantCliSessionId": session})
+        (self.apps[app] / ("local_%s.json" % name)).write_text(text, encoding="utf-8")
+
+    def tables(self):
+        return {path.name: path.read_bytes() for path in self.state.iterdir() if path.suffix == ".tsv"}
+
+    def token_row(self, dimension, key):
+        found = [line.split("\t")[2:] for line in self.lines("tokens.tsv") if line.startswith(dimension + "\t" + key + "\t")]
+        self.assertEqual(len(found), 1)
+        return found[0]
+
+    def two_sessions(self):
+        self.transcript("a/s-1.jsonl", {"type": "user", "message": MARKER}, answer(1, 0, "s-1"), answer(1, 0, "s-1"),
+                        answer(2, DAY, "s-1", 200))
+        self.transcript("a/copy.jsonl", answer(1, 0, "s-1"))
+        self.transcript("b b/s-2.jsonl", answer(3, DAY, "s-2", agentId="a-1", attributionAgent="reader"),
+                        refusal(DAY, "s-2", 3 * DAY))
+        self.owner("one", "x", "s-1")
+        self.owner("two", "y", "s-2")
+
+
+class Tokens(Transcripts):
+    def test_a_second_run_gives_the_same_tables(self):
+        self.two_sessions()
+        self.assertEqual(self.run_at(DAY), usage.DONE, self.err)
+        first = self.tables()
+        self.assertEqual(sorted(first), ["answers.tsv", "limits.tsv", "owners.tsv", "refusals.tsv", "tokens.tsv", "windows.tsv"])
+        self.assertEqual(len(self.lines("answers.tsv")), 3)
+        self.assertEqual(self.token_row("account", "amber"), ["2", "20", "4000", "400", "200", "220", "80", "10480", "0", "0"])
+        self.assertEqual(self.token_row("account", "birch")[0], "1")
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        self.assertEqual(self.tables(), first)
+        self.assertEqual(self.err, "")
+
+    def test_a_pin_beats_the_app(self):
+        self.two_sessions()
+        self.configure(*self.lines_of, "pin cedar s-1")
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        self.assertEqual(self.lines("owners.tsv"), ["s-1\tcedar\tpin", "s-2\tbirch\tapp"])
+        self.assertEqual(self.token_row("account", "cedar")[0], "2")
+        self.configure(*self.lines_of)
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        self.assertEqual(self.lines("owners.tsv"), ["s-1\tamber\tapp", "s-2\tbirch\tapp"])
+
+    def test_the_first_app_stays_and_an_old_owner_is_kept(self):
+        self.two_sessions()
+        self.owner("two", "z", "s-1")
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        self.assertIn("1 sessions have more than one account in the apps; the first stays", self.err)
+        self.assertEqual(self.lines("owners.tsv")[0], "s-1\tamber\tapp")
+        (self.apps["one"] / "local_x.json").unlink()
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        self.assertEqual(self.lines("owners.tsv")[0], "s-1\tamber\tapp")
+        self.assertIn("1 sessions have more than one account", self.err)
+
+    def test_a_refusal_sets_the_reset_of_the_right_account_once(self):
+        self.two_sessions()
+        self.history("one.json", [sample(DAY, sd=50)])
+        self.configure(*self.lines_of, "history amber HOME/one.json", "history birch HOME/one.json")
+        for _ in range(2):
+            self.assertEqual(self.run_at(DAY), usage.DONE)
+            self.assertEqual(self.row("birch", "seven_day")[1:3], [str(START + 3 * DAY), "0"])
+            self.assertEqual(self.row("amber", "seven_day")[1], "")
+            self.assertEqual(len([line for line in self.lines("limits.tsv") if line.endswith("\ttranscript")]), 1)
+            self.assertEqual(len(self.lines("refusals.tsv")), 1)
+
+    def test_a_refusal_follows_the_pin_of_its_session(self):
+        self.transcript("s-9.jsonl", refusal(0, "s-9", DAY))
+        self.assertEqual(self.run_at(0), usage.DONE)
+        self.assertIn("1 refused calls belong to no known account", self.err)
+        self.assertFalse((self.state / "limits.tsv").exists())
+        for account in ("cedar", "amber"):
+            self.configure(*self.lines_of, "pin %s s-9" % account)
+            self.assertEqual(self.run_at(0), usage.DONE)
+            self.assertEqual([line.split("\t")[:2] for line in self.lines("limits.tsv")], [[account, "s-9"]])
+            self.assertEqual(self.err, "")
+
+    def test_torn_tables_of_a_stopped_collector_are_repaired(self):
+        self.two_sessions()
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        first = self.tables()
+        for name in ("answers.tsv", "refusals.tsv"):
+            (self.state / name).write_bytes(first[name][:-9])
+        self.assertEqual(self.run_at(DAY), usage.DONE, self.err)
+        self.assertEqual(self.tables(), first)
+
+    def test_a_marker_in_titles_and_texts_appears_in_no_output(self):
+        self.two_sessions()
+        self.transcript(MARKER + "/s-3.jsonl", answer(5, 0, "s-3"))
+        (self.apps["one"] / "local_bad.json").write_text('{"cliSessionId": "%s id"}' % MARKER, encoding="ascii")
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        self.assertIn("1 session files name no session", self.err)
+        for name, text in self.tables().items():
+            self.assertNotIn(MARKER.encode("ascii"), text, name)
+        self.assertNotIn(MARKER, self.out + self.err)
+
+    def test_a_path_that_cannot_stand_in_the_list_is_counted(self):
+        self.two_sessions()
+        self.transcript("line\nend/s-4.jsonl", answer(6, 0, "s-4"))
+        self.transcript("tab\tone.jsonl", answer(7, 0, "s-4"))
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        self.assertIn("2 transcripts left out", self.err)
+        self.assertEqual(len(self.lines("answers.tsv")), 3)
+
+    def test_an_unreadable_source_does_not_stop_the_others(self):
+        self.two_sessions()
+        self.transcript("closed.jsonl", answer(8, 0, "s-5")).chmod(0)
+        self.assertEqual(self.run_at(DAY), usage.SOURCE)
+        self.assertIn("transcripts: 1 unreadable", self.err)
+        self.assertEqual(len(self.lines("answers.tsv")), 3)
+        (self.transcripts / "closed.jsonl").unlink()
+        self.configure("claude HOME/none", *self.lines_of, "owners cedar HOME/none")
+        self.assertEqual(self.run_at(DAY), usage.SOURCE)
+        self.assertIn("transcript folder 1 cannot be read", self.err)
+        self.assertIn("session folder 3 (cedar) cannot be read", self.err)
+
+    def test_damaged_tables_stop_the_run_unchanged(self):
+        self.two_sessions()
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        good = self.tables()
+        self.transcript("new.jsonl", answer(9, 0, "s-1"))
+        for name in ("answers.tsv", "owners.tsv", "refusals.tsv"):
+            (self.state / name).write_bytes(b"not a line\n" + good[name])
+            before = self.tables()
+            self.assertEqual(self.run_at(DAY), usage.STATE, name)
+            self.assertEqual(self.tables(), before)
+            (self.state / name).write_bytes(good[name])
+
+    def test_the_text_shows_seven_days_and_the_twenty_largest_sessions(self):
+        self.transcript("many.jsonl", *[answer(number, number // 3 * DAY, "s-%02d" % number, 100 + number, model="model-x")
+                                        for number in range(30)])
+        self.assertEqual(self.run_at(9 * DAY), usage.DONE)
+        days = [line.split()[0] for line in self.out.splitlines() if line.startswith("2023-11-")]
+        self.assertEqual(days, ["2023-11-%d" % day for day in range(17, 24)])
+        sessions = [line.split()[0] for line in self.out.splitlines() if line.startswith("s-")]
+        self.assertEqual(sessions, ["s-%02d" % number for number in range(29, 9, -1)])
+        self.assertRegex(self.out, r"model-x +30 .* - +72735 +0\n")
+        self.assertRegex(self.out, r"\(no account\) +30 ")
+        self.assertIn("Runs of the factory are not in these numbers", self.out)
+
+    def test_wrong_lines_for_transcripts_are_refused(self):
+        for line in ("claude", "owners amber", "pin amber", "pin amber s 1"):
+            self.configure("# first", line)
+            self.assertEqual(self.run_at(0), usage.CONFIG, line)
+        self.configure("pin amber s-1", "pin birch s-1")
+        self.assertEqual(self.run_at(0), usage.CONFIG)
+        self.assertIn("configuration line 2: this session is pinned to two accounts", self.err)
+
+
+class Parquet(Transcripts):
+    ROWS = """
+import duckdb, json, sys
+rows = duckdb.connect().execute("SELECT parse_filename(filename), count(*), sum(out_text), count(DISTINCT id) FROM "
+                                "read_parquet(?, filename = true) GROUP BY ALL ORDER BY ALL", [sys.argv[1] + "/*.parquet"])
+print(json.dumps([[str(value) for value in row] for row in rows.fetchall()]))
+"""
+    CHECK = """
+import duckdb, json, sys
+connection = duckdb.connect()
+for name, value in zip(("transcripts", "answers", "day"), sys.argv[2:]):
+    connection.execute("SET VARIABLE %s = '%s'" % (name, value.replace("'", "''")))
+rows = connection.execute(open(sys.argv[1], encoding="utf-8").read()).fetchall()
+print(json.dumps([[str(value) for value in row] for row in rows]))
+"""
+
+    def test_parquet_has_the_rows_of_the_answers(self):
+        duckdb_run(self, "print(0)")
+        self.two_sessions()
+        for _ in range(2):
+            self.assertEqual(self.run_at(DAY, parquet=True), usage.DONE, self.err)
+            self.assertEqual(duckdb_run(self, self.ROWS, self.state / "parquet"),
+                             [["2023-11-14.parquet", "1", "60", "1"], ["2023-11-15.parquet", "2", "220", "2"]])
+            self.assertEqual(len(list((self.state / "parquet").iterdir())), 2)
+
+    def test_a_missing_duckdb_stops_before_anything_is_changed(self):
+        self.two_sessions()
+        with unittest.mock.patch.dict(os.environ, {"LAKE_UV": str(self.home / "none")}):
+            self.assertEqual(self.run_at(DAY, parquet=True), usage.DUCKDB)
+            self.assertIn("does not start through uv, offline; nothing is changed", self.err)
+            self.assertFalse(self.state.exists())
+            self.assertEqual(self.run_at(DAY), usage.DONE)
+            before = self.tables()
+            self.transcript("new.jsonl", answer(9, 0, "s-1"))
+            self.assertEqual(self.run_at(DAY, parquet=True), usage.DUCKDB)
+            self.assertEqual(self.tables(), before)
+
+    def check(self, day):
+        return duckdb_run(self, self.CHECK, SCRIPT.parent / "check.sql", self.transcripts / "**" / "*.jsonl",
+                          self.state / "answers.tsv", day)
+
+    def test_the_check_agrees_until_a_row_is_missing(self):
+        duckdb_run(self, "print(0)")
+        self.two_sessions()
+        no_thinking = answer(4, DAY, "s-3")
+        del no_thinking["message"]["usage"]["output_tokens_details"]
+        self.transcript("s-3.jsonl", no_thinking)
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        raw, table = self.check("2023-11-15")
+        self.assertEqual((raw[0], table[0], raw[1:]), ("transcripts", "answers.tsv", table[1:]))
+        self.assertEqual([table[1]] + table[3:], ["3", "30", "6000", "600", "300", "320", "80"])
+        kept = [line for line in self.lines("answers.tsv") if not line.startswith("msg_2\t")]
+        (self.state / "answers.tsv").write_text("".join(line + "\n" for line in kept), encoding="ascii")
+        raw, table = self.check("2023-11-15")
+        self.assertNotEqual(raw[1:], table[1:])
+        raw, table = self.check("2023-11-14")
+        self.assertEqual(raw[1:], table[1:])
 
 
 class Command(unittest.TestCase):
