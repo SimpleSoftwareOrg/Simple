@@ -92,7 +92,7 @@ static void add_issues(const char *pattern) {
 }
 
 static void add_button(const char *node_id, const char *child) {
-    static const char given[] = "\",\"accessibility\":{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"";
+    static const char given[] = "\",\"@accessibility\":{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"";
     static const char earlier[] = "earlier_";
     const char *list = node_id + strlen("earlier_");
     char label[NAME_BYTES];

@@ -59,6 +59,12 @@ static void run_screen_view_thunk_answered(void *state, const ev_head *head, con
     run_screen_view_on_answered(state, head, &event);
 }
 
+static void run_screen_view_thunk_again_asked(void *state, const ev_head *head, const unsigned char *payload) {
+    run_again_asked event;
+    memcpy(&event, payload, sizeof event);
+    run_screen_view_on_again_asked(state, head, &event);
+}
+
 static void run_screen_view_thunk_patch_ready(void *state, const ev_head *head, const unsigned char *payload) {
     run_patch_ready event;
     memcpy(&event, payload, sizeof event);
@@ -168,6 +174,8 @@ static const ev_handler run_screen_handlers[] = {
 static const ev_fold run_screen_view_folds[] = {
     {.kind = RUN_ANSWERED, .least = sizeof(run_answered), .entry = &run_answered_entry,
      .fold = run_screen_view_thunk_answered},
+    {.kind = RUN_AGAIN_ASKED, .least = sizeof(run_again_asked), .entry = &run_again_asked_entry,
+     .fold = run_screen_view_thunk_again_asked},
     {.kind = RUN_PATCH_READY, .least = sizeof(run_patch_ready), .entry = &run_patch_ready_entry,
      .fold = run_screen_view_thunk_patch_ready},
     {.kind = RUN_OUTPUT_WINDOW, .least = sizeof(run_output_window), .entry = &run_output_window_entry,
