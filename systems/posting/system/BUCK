@@ -158,6 +158,19 @@ c_test(
 )
 
 c_test(
+    name = "posting_week_watch_system_test",
+    srcs = [
+        "tests/posting_approval_kit.c",
+        "tests/posting_week_watch_system_test.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
     name = "posting_alerts_system_test",
     srcs = ["tests/posting_alerts_system_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS,
