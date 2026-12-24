@@ -7,7 +7,7 @@
 #include "lib/drv/pageserve/tests/pageserve_kit.h"
 #include "lib/sim/hostsim/hostsim.h"
 
-enum { STATUS_AT = 9, STATUS_DIGITS = 3, DECIMAL = 10, ROUNDS = 3, TOKEN_ROOM = 2048 };
+enum { STATUS_AT = 9, STATUS_DIGITS = 3, DECIMAL = 10, ROUNDS = 3, TOKEN_ROOM = 2048, TARGET_ROOM = 8192 };
 
 static char said[PAGESERVE_KIT_LINES];
 static core_buf_t lines;
@@ -99,6 +99,26 @@ uint32_t pageserve_kit_told(const pageserve_kit_ask *ask) {
 uint32_t pageserve_kit_told_target(const char *target) {
     pageserve_kit_ask ask = pageserve_kit_get(target);
     return pageserve_kit_told(&ask);
+}
+
+uint32_t pageserve_kit_told_look(const char *query) {
+    static char target[TARGET_ROOM];
+    core_buf_t text;
+    if (!core_buf_init(&text, target, sizeof target)) return 0;
+    core_buf_put_str(&text, core_str_from_cstr("/look?"));
+    core_buf_put_str(&text, core_str_from_cstr(query));
+    return core_buf_overflow(&text) ? 0 : pageserve_kit_told_target(core_buf_cstr(&text));
+}
+
+pageserve_kit_client *pageserve_kit_look(const char *at) {
+    static char target[TARGET_ROOM];
+    core_buf_t text;
+    pageserve_kit_ask ask;
+    if (!core_buf_init(&text, target, sizeof target)) return NULL;
+    core_buf_put_str(&text, core_str_from_cstr("/look?wide=412&line=38&at="));
+    core_buf_put_str(&text, core_str_from_cstr(at));
+    ask = pageserve_kit_get(core_buf_cstr(&text));
+    return pageserve_kit_send(&ask);
 }
 
 static bool pageserve_kit_split(const pageserve_kit_client *client, core_str_t *head, core_str_t *body) {

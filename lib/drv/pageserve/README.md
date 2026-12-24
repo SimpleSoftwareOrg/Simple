@@ -8,10 +8,42 @@ It keeps nothing: no event, no store. A restart loses only the requests that wer
 
 Every address needs somebody who is signed in for this page's own origin and audience.
 
+- `GET /look?...`: the lines of one page (`application/jsonl`), written by the callbacks.
 - `GET /app/<mark>/<name>`: one of the files of the configuration, by its exact name.
 - `GET /app/in`: a small page that says "You are signed in. Go back to the other page."
 - `GET` of any other path of `a-z 0-9 / _ . -`, at most 128 bytes, without `..`, with or without a query: the shell. The bytes are the same for every address and every person.
 - Never pages: what begins with `/ui/`, `/cdn-cgi/`, `/app/` or `/pic/`, and exactly `/look`, `/press`, `/text`, `/receipt`, `/pic-ok`.
+
+## The target of a look
+
+`/look?at=/night/2026-12-26&from=/nights&wide=412&line=38&ground=1&holds=p3.9f2c0d1e2a3b4c5d.212.640.9120`
+
+The names stand in any order, each at most once; `at`, `wide` and `line` are needed. A value holds only letters, digits and `/ _ . , ? = -`; nothing is decoded.
+
+- `at`: the address of a page, at most 128 bytes. What follows its `?` goes to the page as it is, parted by `,`. `from`: the page before, by the same rule, or empty.
+- `wide`: 200 to 9,999. `line`: 6 to 80. `ground`: 1 for a coarse pointer, else 0.
+- `holds`: up to two entries `surface.stamp.components.values.bytes`, parted by `,`; at most 512 components, 2,047 values and 32,768 bytes each.
+- `trouble`: what the drawing engine reported since the last look, digits 1 to 8 parted by `,`, each once: 1 signs, 2 unsent, 3 left, 4 other, 5 refused, 6 lost, 7 broken, 8 package.
+- `a2uiRendererCapabilities`: accepted with up to 4,096 visible bytes and passed over, because the engine adds it to every address.
+
+## Order of checks
+
+Head, sign-in and origin, address, method, no body, target, counters. Then the look waits for its turn. Every refusal has the body `{}`.
+
+- 400: a head that cannot be read for certain, a body, a wrong target, or a name behind `?` that the page does not have (`begin` says no).
+- 401: no token, a bad or old one, or one made for another page.
+- 403: a look or a file asked for by another site, or a token without an e-mail. A link from elsewhere may open the shell.
+- 404: a reserved address without an answer. 405: another method than `GET`. 431: a head over 8,192 bytes.
+- 429 with `Retry-After: 10`: over a counter.
+- 503 with `Retry-After: 2`: the sign-in keys are not loaded or older than a day, the time is not known, the log is not open, or the look failed or took too long.
+
+Somebody who is signed in and whom the application does not know gets the shell and a look like everybody. `person.standing` tells the callbacks, and they write the page with the words for it.
+
+## Counters
+
+For each person in 60 seconds: 30 looks, 90 changes, 60 receipts, 200 pictures. None eats from another. The shell and the files are not counted, and a refused request is not counted.
+Only looks are asked today. 32 persons are counted at once; one more is refused with 429 until a counter is free. All persons with number 0 share one counter.
+There is no counter by address, because every request comes from the proxy.
 
 ## The mark
 

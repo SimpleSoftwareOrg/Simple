@@ -38,6 +38,7 @@ static const char PAGESERVE_SHIELD[] =
 static const char PAGESERVE_NOT_KEPT[] = "Cache-Control: no-store\r\n";
 static const char PAGESERVE_KEPT[] = "Cache-Control: private, max-age=31536000, immutable\r\n";
 static const char PAGESERVE_JSON[] = "application/json";
+static const char PAGESERVE_LINES[] = "application/jsonl";
 static const char PAGESERVE_HTML[] = "text/html; charset=utf-8";
 static const char PAGESERVE_NOTHING[] = "{}";
 static const char PAGESERVE_SIGNED_IN_PAGE[] =
@@ -121,6 +122,13 @@ void pageserve_answer(pageserve *driver, uint32_t index, const pageserve_place *
         page.len = sizeof PAGESERVE_SIGNED_IN_PAGE - 1u;
     }
     pageserve_begin_send(driver, index, &page);
+}
+
+void pageserve_answer_lines(pageserve *driver, uint32_t index) {
+    const pageserve_slot *slot = &driver->slots[index];
+    pageserve_reply lines = {.status = PAGESERVE_OK, .kept = false, .type = PAGESERVE_LINES, .bytes = slot->text,
+                             .len = core_buf_len(&slot->lines)};
+    pageserve_begin_send(driver, index, &lines);
 }
 
 static plis_rc_t pageserve_send_some(pageserve *driver, uint32_t index) {

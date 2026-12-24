@@ -14,7 +14,8 @@ enum {
     PAGESERVE_KIT_CLIENTS = 96,
     PAGESERVE_KIT_GIVEN = 12288,
     PAGESERVE_KIT_TAKEN = 73728,
-    PAGESERVE_KIT_LINES = 32768
+    PAGESERVE_KIT_LINES = 32768,
+    PAGESERVE_KIT_ORDER = 256
 };
 
 typedef struct pageserve_kit_client {
@@ -40,9 +41,24 @@ typedef struct pageserve_kit_ask {
 
 typedef struct pageserve_kit_club {
     pageserve_person person;
+    bool refuses;
+    uint32_t steps_needed;
+    uint32_t step_ms;
+    size_t step_bytes;
+    pageserve_step ends;
+    const char *page;
+    pageserve_read read;
     uint32_t begins;
     uint32_t steps;
     uint32_t drops;
+    uint32_t steps_of_look;
+    pageserve_ask ask;
+    char at[PAGESERVE_AT_BYTES + 1];
+    char from[PAGESERVE_AT_BYTES + 1];
+    char holds[PAGESERVE_HOLDS_BYTES + 1];
+    char email[EDGETOKEN_EMAIL_BYTES + 1];
+    char order[PAGESERVE_KIT_ORDER];
+    uint32_t order_len;
 } pageserve_kit_club;
 
 extern const char pageserve_kit_origin[];
@@ -80,6 +96,8 @@ size_t pageserve_kit_write_ask(const pageserve_kit_ask *ask, char *out, size_t c
 pageserve_kit_client *pageserve_kit_send(const pageserve_kit_ask *ask);
 uint32_t pageserve_kit_status(const pageserve_kit_client *client);
 uint32_t pageserve_kit_told(const pageserve_kit_ask *ask);
+uint32_t pageserve_kit_told_look(const char *query);
+pageserve_kit_client *pageserve_kit_look(const char *at);
 uint32_t pageserve_kit_told_target(const char *target);
 core_str_t pageserve_kit_head(const pageserve_kit_client *client);
 core_str_t pageserve_kit_body(const pageserve_kit_client *client);

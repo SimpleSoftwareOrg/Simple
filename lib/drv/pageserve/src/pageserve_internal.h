@@ -24,7 +24,8 @@ typedef enum pageserve_route {
     PAGESERVE_ROUTE_BAD,
     PAGESERVE_ROUTE_SHELL,
     PAGESERVE_ROUTE_SIGNED_IN,
-    PAGESERVE_ROUTE_FILE
+    PAGESERVE_ROUTE_FILE,
+    PAGESERVE_ROUTE_LOOK
 } pageserve_route;
 
 typedef struct pageserve_place {
@@ -49,7 +50,18 @@ bool pageserve_wall(const pageserve *driver, int64_t *seconds);
 bool pageserve_files_sound(const pageserve_config *config);
 bool pageserve_shell_write(pageserve *driver);
 pageserve_place pageserve_file_place(const pageserve *driver, webhead_bytes rest);
+webhead_bytes pageserve_path_part(webhead_bytes target);
+pageserve_route pageserve_path_route(webhead_bytes path);
 pageserve_place pageserve_place_of(const pageserve *driver, webhead_bytes target);
+
+__attribute__((warn_unused_result)) bool pageserve_target_read(webhead_bytes query, pageserve_target *target);
+
+__attribute__((warn_unused_result)) bool pageserve_rate_take(pageserve *driver, uint32_t number, pageserve_kind kind);
+
+void pageserve_look_enter(pageserve *driver, uint32_t index);
+void pageserve_look_late(pageserve *driver, uint32_t index);
+void pageserve_look_work(pageserve *driver);
+bool pageserve_looking(const pageserve_slot *slot);
 
 void pageserve_accept(pageserve *driver);
 void pageserve_close(pageserve *driver, uint32_t index);
@@ -62,6 +74,7 @@ void pageserve_read_head(pageserve *driver, uint32_t index);
 
 void pageserve_refuse(pageserve *driver, uint32_t index, uint16_t status);
 void pageserve_answer(pageserve *driver, uint32_t index, const pageserve_place *place);
+void pageserve_answer_lines(pageserve *driver, uint32_t index);
 void pageserve_send(pageserve *driver, uint32_t index);
 
 #endif

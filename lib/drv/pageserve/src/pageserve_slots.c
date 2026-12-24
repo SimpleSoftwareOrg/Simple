@@ -20,6 +20,7 @@ uint64_t pageserve_later(uint64_t moment, uint64_t span) {
 }
 
 void pageserve_close(pageserve *driver, uint32_t index) {
+    if (driver->slots[index].phase == PAGESERVE_WORKING) driver->config.asks.drop(driver->config.asks.context);
     (void)plis_close_conn(driver->config.listener, index);
     pageserve_wipe(&driver->slots[index], sizeof driver->slots[index]);
     driver->ended_ms = pageserve_now(driver);
@@ -76,18 +77,26 @@ bool pageserve_discard_ended(pageserve *driver, uint32_t index) {
     return false;
 }
 
-static void pageserve_drain(pageserve *driver, uint32_t index) {
+static void pageserve_watch(pageserve *driver, uint32_t index) {
     if (pageserve_discard_ended(driver, index)) pageserve_close(driver, index);
+}
+
+static void pageserve_time_over(pageserve *driver, uint32_t index) {
+    if (pageserve_looking(&driver->slots[index])) {
+        pageserve_look_late(driver, index);
+    } else {
+        pageserve_close(driver, index);
+    }
 }
 
 void pageserve_service(pageserve *driver, uint32_t index) {
     const pageserve_slot *slot = &driver->slots[index];
     if (slot->phase == PAGESERVE_FREE) return;
     if (pageserve_now(driver) >= slot->deadline_ms) {
-        pageserve_close(driver, index);
+        pageserve_time_over(driver, index);
         return;
     }
     if (slot->phase == PAGESERVE_HEAD) pageserve_read_head(driver, index);
     if (slot->phase == PAGESERVE_SENDING) pageserve_send(driver, index);
-    if (slot->phase == PAGESERVE_DRAINING) pageserve_drain(driver, index);
+    if (slot->phase == PAGESERVE_DRAINING || pageserve_looking(slot)) pageserve_watch(driver, index);
 }

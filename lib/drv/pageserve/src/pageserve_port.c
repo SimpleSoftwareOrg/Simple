@@ -81,7 +81,7 @@ static uint32_t pageserve_idle(const void *self) {
     if (driver == NULL || driver->config.host == NULL) return UINT32_MAX;
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
         const pageserve_slot *slot = &driver->slots[index];
-        if (slot->phase == PAGESERVE_SENDING && !slot->blocked) return 0;
+        if (pageserve_looking(slot) || (slot->phase == PAGESERVE_SENDING && !slot->blocked)) return 0;
         active = active || slot->phase != PAGESERVE_FREE;
     }
     return active || pageserve_awake(driver) ? PAGESERVE_POLL_MS : PAGESERVE_LISTEN_MS;
@@ -114,6 +114,7 @@ static void pageserve_turn(void *self, const drv_turn *turn) {
     pageserve_charge(driver, turn->away_ms);
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) pageserve_service(driver, index);
     pageserve_accept(driver);
+    pageserve_look_work(driver);
 }
 
 drv pageserve_driver(pageserve *driver) {

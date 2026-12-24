@@ -6,9 +6,12 @@ c_library(
         "src/pageserve_answer.c",
         "src/pageserve_files.c",
         "src/pageserve_port.c",
+        "src/pageserve_queue.c",
+        "src/pageserve_rate.c",
         "src/pageserve_request.c",
         "src/pageserve_route.c",
         "src/pageserve_slots.c",
+        "src/pageserve_target.c",
     ],
     headers = [
         "pageserve.h",
@@ -63,6 +66,14 @@ c_test(name = "pageserve_header_test", srcs = ["tests/pageserve_header_test.c"],
 
 c_test(name = "pageserve_init_test", srcs = ["tests/pageserve_init_test.c"], deps = _DEPS)
 
+c_test(name = "pageserve_rate_test", srcs = ["tests/pageserve_rate_test.c"], deps = _DEPS)
+
+c_test(name = "pageserve_refusal_test", srcs = ["tests/pageserve_refusal_test.c"], deps = _DEPS)
+
 c_test(name = "pageserve_shell_test", srcs = ["tests/pageserve_shell_test.c"], deps = _DEPS)
 
 c_test(name = "pageserve_slow_test", srcs = ["tests/pageserve_slow_test.c"], deps = _DEPS)
+
+c_test(name = "pageserve_target_test", srcs = ["tests/pageserve_target_test.c"], deps = _DEPS)
+
+c_test(name = "pageserve_token_test", srcs = ["tests/pageserve_token_test.c"], deps = _DEPS)

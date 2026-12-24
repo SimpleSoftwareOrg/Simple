@@ -140,6 +140,22 @@ typedef struct pageserve_config {
     int32_t base_offset_s;
 } pageserve_config;
 
+typedef enum pageserve_kind {
+    PAGESERVE_KIND_LOOK = 0,
+    PAGESERVE_KIND_CHANGE,
+    PAGESERVE_KIND_RECEIPT,
+    PAGESERVE_KIND_PICTURE,
+    PAGESERVE_KINDS
+} pageserve_kind;
+
+typedef struct pageserve_counter {
+    uint32_t number;
+    bool used;
+    uint16_t first[PAGESERVE_KINDS];
+    uint16_t count[PAGESERVE_KINDS];
+    uint64_t stamps[PAGESERVE_LOOKS + PAGESERVE_CHANGES + PAGESERVE_RECEIPTS + PAGESERVE_PICTURES];
+} pageserve_counter;
+
 typedef enum pageserve_phase {
     PAGESERVE_FREE = 0,
     PAGESERVE_HEAD,
@@ -149,10 +165,29 @@ typedef enum pageserve_phase {
     PAGESERVE_DRAINING
 } pageserve_phase;
 
+typedef struct pageserve_target {
+    size_t at_len;
+    size_t from_len;
+    size_t holds_len;
+    uint16_t wide;
+    uint8_t line;
+    bool ground;
+    uint8_t trouble_count;
+    uint8_t troubles[PAGESERVE_TROUBLES];
+    char at[PAGESERVE_AT_BYTES];
+    char from[PAGESERVE_AT_BYTES];
+    char holds[PAGESERVE_HOLDS_BYTES];
+} pageserve_target;
+
 typedef struct pageserve_slot {
     uint64_t deadline_ms;
     uint64_t until_ms;
+    uint64_t order;
+    int64_t now_utc;
     pageserve_phase phase;
+    pageserve_person person;
+    pageserve_target target;
+    core_buf_t lines;
     bool signed_in;
     bool blocked;
     bool drain;
@@ -165,7 +200,7 @@ typedef struct pageserve_slot {
     char email[EDGETOKEN_EMAIL_BYTES];
     unsigned char head[WEBHEAD_BYTES_MAX];
     char lead[PAGESERVE_LEAD_BYTES];
-    char text[PAGESERVE_TEXT_BYTES];
+    char text[PAGESERVE_TEXT_BYTES + 1];
 } pageserve_slot;
 
 typedef struct pageserve_work {
@@ -177,10 +212,12 @@ typedef struct pageserve {
     pageserve_config config;
     uint64_t starts;
     uint64_t ended_ms;
+    uint64_t looks;
     size_t shell_len;
     char mark[PAGESERVE_MARK_SIGNS];
     char shell[PAGESERVE_SHELL_BYTES];
     pageserve_work work;
+    pageserve_counter counters[PAGESERVE_PERSONS];
     pageserve_slot slots[PAGESERVE_CONNECTIONS];
 } pageserve;
 
