@@ -443,22 +443,6 @@ static void dpm_the_button_takes_a_place_that_can_be_read(ctest_t *test) {
     CHECK_EQ_STR(test, core_buf_cstr(&dpm_btn_buf), "Low space: 40 GiB free");
 }
 
-static void dpm_the_button_in_trouble_has_27_bytes(ctest_t *test) {
-    static const uint8_t levels[] = {RUN_DISK_WARNING, RUN_DISK_BELOW};
-    static const uint8_t tones[] = {DISK_PAGE_TONE_WARNING, DISK_PAGE_TONE_ERROR};
-    static const char *const wants[] = {"Getting low: 16383 PiB free", "Low space: 16383 PiB free"};
-    disk_words_view view = {.book = &dpm_book, .now_us = DPM_EPOCH_US, .watch = 1u};
-    for (size_t idx = 0u; idx < sizeof levels / sizeof levels[0]; idx++) {
-        disk_book_init(&dpm_book);
-        dpm_add_place(&(run_disk_free){.free = UINT64_MAX, .size = UINT64_MAX, .root = 0u, .level = levels[idx]}, "/work/a",
-                      DPM_EPOCH_US);
-        dpm_reset();
-        CHECK_EQ_U64(test, disk_page_free(&dpm_btn_buf, &view), tones[idx]);
-        CHECK(test, core_buf_len(&dpm_btn_buf) <= DISK_PAGE_BUTTON_BYTES);
-        CHECK_EQ_STR(test, core_buf_cstr(&dpm_btn_buf), wants[idx]);
-    }
-}
-
 static void dpm_the_figure_has_14_bytes(ctest_t *test) {
     static const uint64_t values[] = {
         0u, DPM_ONE_GIB - 1u, 9999u * DPM_ONE_GIB, 10000u * DPM_ONE_GIB,
@@ -511,5 +495,4 @@ CTEST_SUITE("disk_page_more",
             {"the_button_takes_the_nearest_place", dpm_the_button_takes_the_nearest_place},
             {"the_button_takes_a_place_that_can_be_read", dpm_the_button_takes_a_place_that_can_be_read},
             {"the_figure_has_14_bytes", dpm_the_figure_has_14_bytes},
-            {"the_button_in_trouble_has_27_bytes", dpm_the_button_in_trouble_has_27_bytes},
             {"the_button_is_empty_when_off", dpm_the_button_is_empty_when_off})

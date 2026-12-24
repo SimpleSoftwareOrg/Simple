@@ -320,6 +320,24 @@ static void dpt_zeros_and_the_normal_case_are_not_said(ctest_t *test) {
     dpt_check_member_str(test, root, "garbage", "No folder can go, by fixed rules");
 }
 
+static void dpt_the_button_in_trouble_has_27_bytes(ctest_t *test) {
+    static const uint8_t levels[] = {RUN_DISK_WARNING, RUN_DISK_BELOW};
+    static const uint8_t tones[] = {DISK_PAGE_TONE_WARNING, DISK_PAGE_TONE_ERROR};
+    static const char *const wants[] = {"Getting low: 16383 PiB free", "Low space: 16383 PiB free"};
+    char room[DISK_PAGE_BUTTON_BYTES + 4];
+    core_buf_t button;
+    disk_words_view view = {.book = &dpt_book, .now_us = DPT_EPOCH_US, .watch = 1u};
+    for (size_t idx = 0u; idx < sizeof levels / sizeof levels[0]; idx++) {
+        disk_book_init(&dpt_book);
+        dpt_add_place(&(run_disk_free){.free = UINT64_MAX, .size = UINT64_MAX, .root = 0u, .level = levels[idx]}, "/work/a",
+                      DPT_EPOCH_US);
+        (void)core_buf_init(&button, room, sizeof room);
+        CHECK_EQ_U64(test, disk_page_free(&button, &view), tones[idx]);
+        CHECK(test, core_buf_len(&button) <= DISK_PAGE_BUTTON_BYTES);
+        CHECK_EQ_STR(test, core_buf_cstr(&button), wants[idx]);
+    }
+}
+
 static void dpt_place_at(uint8_t root, uint8_t level, uint8_t state) {
     static const char *const paths[] = {"/srv/a", "/srv/b", "/srv/c", "/srv/pool"};
     uint64_t measured = state == RUN_DISK_STATE_UNREADABLE ? 0u : 100u * DPT_ONE_GIB;
@@ -327,7 +345,8 @@ static void dpt_place_at(uint8_t root, uint8_t level, uint8_t state) {
                   paths[root], DPT_EPOCH_US);
 }
 
-static bool dpt_item_has(const json_value_t *root, const char *list, size_t index, const char *key, const char *want) {
+static bool dpt_item_has(const json_value_t *root, const char *list, size_t index, const char *want) {
+    const char *key = strcmp(list, "places") == 0 ? "t" : "n";
     const json_value_t *item = json_at(json_obj_get(root, core_str_from_cstr(list)), index);
     core_str_t text = {0};
     if (!json_get_str(json_obj_get(item, core_str_from_cstr(key)), &text)) return false;
@@ -343,14 +362,14 @@ static void dpt_places_in_trouble_come_first(ctest_t *test) {
     dpt_place_at(2u, RUN_DISK_BELOW, RUN_DISK_STATE_WHOLE);
     dpt_place_at(3u, RUN_DISK_BELOW, RUN_DISK_STATE_UNREADABLE);
     root = dpt_render_parse(test, &view);
-    CHECK(test, dpt_item_has(root, "places", 0u, "t", "Low space, below the limit: the caches of the runs: 50.0 GiB free"));
-    CHECK(test, dpt_item_has(root, "places", 1u, "t", "Space is getting low: the runs: 50.0 GiB free"));
-    CHECK(test, dpt_item_has(root, "places", 2u, "t", "The factory's work folder: 50.0 GiB free"));
-    CHECK(test, dpt_item_has(root, "places", 3u, "t", "Place 3 (pool): cannot be read"));
+    CHECK(test, dpt_item_has(root, "places", 0u, "Low space, below the limit: the caches of the runs: 50.0 GiB free"));
+    CHECK(test, dpt_item_has(root, "places", 1u, "Space is getting low: the runs: 50.0 GiB free"));
+    CHECK(test, dpt_item_has(root, "places", 2u, "The factory's work folder: 50.0 GiB free"));
+    CHECK(test, dpt_item_has(root, "places", 3u, "Place 3 (pool): cannot be read"));
 }
 
-static void dpt_named(uint64_t number, uint8_t root, uint64_t gib, const char *name, uint8_t hidden) {
-    dpt_add_folder(&(run_disk_size){.number = number, .bytes = gib * DPT_ONE_GIB, .root = root, .hidden = hidden}, name, DPT_EPOCH_US);
+static void dpt_named(uint64_t number, uint8_t root, uint64_t gib, const char *name) {
+    dpt_add_folder(&(run_disk_size){.number = number, .bytes = gib * DPT_ONE_GIB, .root = root, .hidden = name[0] == '\0'}, name, DPT_EPOCH_US);
 }
 
 static void dpt_run_folders_say_run_and_long_names_end_in_dots(ctest_t *test) {
@@ -361,19 +380,19 @@ static void dpt_run_folders_say_run_and_long_names_end_in_dots(ctest_t *test) {
     disk_book_init(&dpt_book);
     dpt_place_at(0u, RUN_DISK_ENOUGH, RUN_DISK_STATE_WHOLE);
     dpt_place_at(1u, RUN_DISK_ENOUGH, RUN_DISK_STATE_WHOLE);
-    dpt_named(1u, 1u, 9u, "12", 0u);
-    dpt_named(2u, 1u, 8u, "007", 0u);
-    dpt_named(3u, 1u, 7u, "12a", 0u);
-    dpt_named(4u, 0u, 6u, "12", 0u);
-    dpt_named(5u, 1u, 5u, "", 1u);
-    dpt_named(6u, 0u, 4u, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 0u);
-    dpt_named(7u, 0u, 3u, "mirror.aside-20261201T000000Z", 0u);
-    dpt_named(8u, 0u, 2u, "two words-bbbbbbbbbbbbbbbbbbbbbbbb", 0u);
+    dpt_named(1u, 1u, 9u, "12");
+    dpt_named(2u, 1u, 8u, "007");
+    dpt_named(3u, 1u, 7u, "12a");
+    dpt_named(4u, 0u, 6u, "12");
+    dpt_named(5u, 1u, 5u, "");
+    dpt_named(6u, 0u, 4u, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+    dpt_named(7u, 0u, 3u, "mirror.aside-20261201T000000Z");
+    dpt_named(8u, 0u, 2u, "two words-bbbbbbbbbbbbbbbbbbbbbbbb");
     root = dpt_render_parse(test, &view);
     for (size_t index = 0u; index < sizeof wants / sizeof wants[0]; index++) {
-        CHECK(test, dpt_item_has(root, "largest", index, "n", wants[index]));
+        CHECK(test, dpt_item_has(root, "largest", index, wants[index]));
     }
-    CHECK(test, !dpt_item_has(root, "largest", 5u, "n", "aaaaaaaaaaaaaaaaaaaaaaaaa"));
+    CHECK(test, !dpt_item_has(root, "largest", 5u, "aaaaaaaaaaaaaaaaaaaaaaaaa"));
 }
 
 CTEST_SUITE("disk_page",
@@ -385,5 +404,6 @@ CTEST_SUITE("disk_page",
             {"not_read_is_never_zero", dpt_not_read_is_never_zero},
             {"no_size_at_all_is_said", dpt_no_size_at_all_is_said},
             {"garbage_beyond_six_is_summed", dpt_garbage_beyond_six_is_summed},
+            {"the_button_in_trouble_has_27_bytes", dpt_the_button_in_trouble_has_27_bytes},
             {"places_in_trouble_come_first", dpt_places_in_trouble_come_first},
             {"run_folders_say_run_and_long_names_end_in_dots", dpt_run_folders_say_run_and_long_names_end_in_dots})

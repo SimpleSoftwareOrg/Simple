@@ -74,7 +74,7 @@ bool disk_words_next_place(const disk_book *book, uint32_t *place, uint8_t *root
     if (book == NULL || place == NULL || root == NULL) return false;
     while (*place < DWORDS_TROUBLE_KINDS * DISK_BOOK_ROOTS) {
         uint32_t wanted = DWORDS_TROUBLE_KINDS - 1u - *place / DISK_BOOK_ROOTS;
-        uint8_t candidate = (uint8_t)(*place % DISK_BOOK_ROOTS);
+        uint8_t candidate = (*place % DISK_BOOK_ROOTS) & UINT8_MAX;
         (*place)++;
         if (!disk_words_root_active(book, candidate) || disk_words_trouble(&book->roots[candidate]) != wanted) continue;
         *root = candidate;
@@ -185,7 +185,7 @@ bool dwords_names_a_run(const disk_book_row *row) {
     if (row->root != DWORDS_RUNS_ROOT || row->hidden != 0u || row->cut != 0u) return false;
     if (row->name_bytes == 0u || row->name_bytes > RUN_DISK_NAME_MAX || row->name[0] == '0') return false;
     for (size_t index = 0u; index < row->name_bytes; index++) {
-        if (row->name[index] < '0' || row->name[index] > '9') return false;
+        if (memchr("0123456789", row->name[index], 10u) == NULL) return false;
     }
     return true;
 }
