@@ -5,7 +5,7 @@
 #include "lib/io/posix_clock/posix_clock.h"
 #include "tools/nodelab/tests/wirekit.h"
 
-enum { MANY = 200000, HELD = 65536, TRIES = 2000 };
+enum { MANY = 200000, HELD = 65536, TRIES = 2000, FRAME = 96, ROUNDS = 30 };
 
 static char sent[MANY];
 static char came[MANY];
@@ -180,6 +180,149 @@ static void t_a_break_cuts_inside_the_given_byte(ctest_t *test) {
     kit_stop(test);
 }
 
+static uint32_t talk(ctest_t *test, int32_t node, int32_t head) {
+    for (uint32_t round = 0; round < ROUNDS; round++) {
+        CHECK_EQ_U64(test, kit_give(node, sent, FRAME), FRAME);
+        check_came(test, head, FRAME);
+        CHECK_EQ_U64(test, kit_give(head, sent, FRAME), FRAME);
+        check_came(test, node, FRAME);
+    }
+    return ROUNDS * FRAME;
+}
+
+static void give_two(ctest_t *test, int32_t head) {
+    CHECK_EQ_U64(test, kit_give(head, sent, FRAME), FRAME);
+    CHECK(test, wireloop_turn(&kit.wire, 1));
+    CHECK_EQ_U64(test, kit_give(head, sent + FRAME, FRAME), FRAME);
+}
+
+static void t_a_small_frame_does_not_wait_for_the_one_before(ctest_t *test) {
+    fill();
+    kit_start(test);
+    int32_t node = kit_dial(test, 2, 0);
+    int32_t head = kit_accept(test);
+    (void)talk(test, node, head);
+    give_two(test, head);
+    CHECK(test, wireloop_turn(&kit.wire, 1));
+    CHECK_EQ_U64(test, kit_take(node, came, MANY), 2 * FRAME);
+    kit_stop(test);
+}
+
+static void t_a_break_is_exact_while_the_node_talks(ctest_t *test) {
+    fill();
+    kit_start(test);
+    kit_rules(test, "2 into break 3030\n");
+    int32_t node = kit_dial(test, 2, 0);
+    int32_t head = kit_accept(test);
+    CHECK_EQ_U64(test, talk(test, node, head), 2880);
+    give_two(test, head);
+    CHECK_EQ_U64(test, kit_give(node, sent, FRAME), FRAME);
+    check_came(test, node, 3030 - 2880);
+    CHECK(test, kit_ended(node));
+    CHECK(test, kit_logged("closed 2 1 break dropped=42\n"));
+    kit_stop(test);
+}
+
+static void t_the_last_frame_arrives_while_the_node_is_held(ctest_t *test) {
+    fill();
+    kit_start(test);
+    int32_t node = kit_dial(test, 2, 0);
+    int32_t head = kit_accept(test);
+    (void)talk(test, node, head);
+    kit_rules(test, "2 from hold\n");
+    CHECK(test, kit_give(node, sent, MANY) > HELD);
+    kit_turns(test);
+    give_two(test, head);
+    (void)close(head);
+    check_came(test, node, 2 * FRAME);
+    CHECK(test, kit_ended(node));
+    kit_stop(test);
+}
+
+static uint32_t pour(ctest_t *test, int32_t into) {
+    uint32_t given = 0;
+    for (uint32_t try = 0; try < TRIES; try++) {
+        given += kit_give(into, sent, 1000);
+        CHECK(test, wireloop_turn(&kit.wire, 0));
+    }
+    return given;
+}
+
+static void drain(ctest_t *test, int32_t from, uint32_t len) {
+    uint32_t taken = 0;
+    for (uint32_t try = 0; try < TRIES && taken < len; try++) {
+        CHECK(test, wireloop_turn(&kit.wire, 1));
+        taken += kit_take(from, came, MANY);
+    }
+    CHECK_EQ_U64(test, taken, len);
+}
+
+static void t_a_slow_node_gets_all_before_the_end(ctest_t *test) {
+    kit_start(test);
+    int32_t node = kit_dial(test, 2, 0);
+    int32_t head = kit_accept(test);
+    kit_rules(test, "2 from hold\n");
+    while (kit_give(node, sent, MANY) > 0) {
+        kit_turns(test);
+    }
+    uint32_t given = pour(test, head);
+    CHECK(test, given > MANY);
+    (void)close(head);
+    kit_turns(test);
+    CHECK(test, kit_logged("closed 2 1 head_ended dropped=65536\n"));
+    CHECK(test, kit_give(node, sent, MANY) > 0);
+    drain(test, node, given);
+    CHECK(test, kit_ended(node));
+    kit_stop(test);
+}
+
+static int32_t cut(ctest_t *test, uint32_t node) {
+    int32_t caller = kit_dial(test, node, 0);
+    int32_t head = kit_accept(test);
+    (void)close(head);
+    kit_turns(test);
+    CHECK(test, kit_ended(caller));
+    return caller;
+}
+
+static bool is_cut_off(ctest_t *test, int32_t node) {
+    (void)kit_give(node, sent, 1);
+    kit_turns(test);
+    return kit_give(node, sent, 1) == 0;
+}
+
+static void t_a_node_that_does_not_end_is_cut_after_two_seconds(ctest_t *test) {
+    kit_start(test);
+    int32_t node = cut(test, 2);
+    kit.now += WIRE_LEAVE_MS - 1;
+    kit_turns(test);
+    CHECK(test, !is_cut_off(test, node));
+    kit.now += 1;
+    kit_turns(test);
+    CHECK(test, is_cut_off(test, node));
+    node = cut(test, 3);
+    CHECK(test, kit.wire.leaves[0].until_ms != 0);
+    (void)close(node);
+    kit_turns(test);
+    CHECK_EQ_U64(test, kit.wire.leaves[0].until_ms, 0);
+    kit_stop(test);
+}
+
+static void t_the_seventeenth_leaver_cuts_the_first(ctest_t *test) {
+    int32_t nodes[WIRE_JOINS + 1];
+    kit_start(test);
+    for (uint32_t index = 0; index < WIRE_JOINS; index++) {
+        nodes[index] = cut(test, 2 + index);
+        kit.now += 1;
+    }
+    CHECK(test, !is_cut_off(test, nodes[0]));
+    nodes[WIRE_JOINS] = cut(test, 99);
+    CHECK(test, is_cut_off(test, nodes[0]));
+    CHECK(test, !is_cut_off(test, nodes[1]));
+    CHECK(test, !is_cut_off(test, nodes[WIRE_JOINS]));
+    kit_stop(test);
+}
+
 static uint32_t give_all(ctest_t *test, int32_t into) {
     uint32_t given = 0;
     for (uint32_t try = 0; try < 20; try++) {
@@ -301,6 +444,12 @@ CTEST_SUITE("wireloop",
             {"a_side_that_ends_without_a_hold_leaves_its_bytes", t_a_side_that_ends_without_a_hold_leaves_its_bytes},
             {"late_bytes_are_late_and_in_order", t_late_bytes_are_late_and_in_order},
             {"a_break_cuts_inside_the_given_byte", t_a_break_cuts_inside_the_given_byte},
+            {"a_small_frame_does_not_wait_for_the_one_before", t_a_small_frame_does_not_wait_for_the_one_before},
+            {"a_break_is_exact_while_the_node_talks", t_a_break_is_exact_while_the_node_talks},
+            {"the_last_frame_arrives_while_the_node_is_held", t_the_last_frame_arrives_while_the_node_is_held},
+            {"a_slow_node_gets_all_before_the_end", t_a_slow_node_gets_all_before_the_end},
+            {"a_node_that_does_not_end_is_cut_after_two_seconds", t_a_node_that_does_not_end_is_cut_after_two_seconds},
+            {"the_seventeenth_leaver_cuts_the_first", t_the_seventeenth_leaver_cuts_the_first},
             {"a_full_side_stops_reading", t_a_full_side_stops_reading},
             {"nobody_behind_the_socket_closes_the_caller", t_nobody_behind_the_socket_closes_the_caller},
             {"sixteen_connections_pass_and_the_next_is_closed", t_sixteen_connections_pass_and_the_next_is_closed},

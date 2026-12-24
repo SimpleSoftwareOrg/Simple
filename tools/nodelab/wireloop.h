@@ -1,12 +1,13 @@
 #ifndef TOOLS_NODELAB_WIRELOOP_H
 #define TOOLS_NODELAB_WIRELOOP_H
 
+#include <poll.h>
 #include <stdio.h>
 
 #include "lib/base/ports/ports.h"
 #include "tools/nodelab/wirepass.h"
 
-enum { WIRE_JOINS = 16 };
+enum { WIRE_JOINS = 16, WIRE_LEAVE_MS = 2000, WIRE_LEAVES = 1 + WIRE_JOINS * WIRE_WAYS, WIRE_POLLS = WIRE_LEAVES + WIRE_JOINS };
 
 typedef struct wirejoin {
     uint32_t number;
@@ -16,6 +17,11 @@ typedef struct wirejoin {
     wirepass passes[WIRE_WAYS];
 } wirejoin;
 
+typedef struct wireleave {
+    int32_t source;
+    uint64_t until_ms;
+} wireleave;
+
 typedef struct wireloop {
     int32_t listener;
     const char *path;
@@ -24,6 +30,9 @@ typedef struct wireloop {
     uint32_t opened;
     wirerules rules;
     wirejoin joins[WIRE_JOINS];
+    wireleave leaves[WIRE_JOINS];
+    char waste[WIREPASS_BYTES];
+    struct pollfd polls[WIRE_POLLS];
 } wireloop;
 
 void wireloop_rules(wireloop *loop, const wirerules *rules);

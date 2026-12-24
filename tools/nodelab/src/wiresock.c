@@ -3,6 +3,7 @@
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -35,8 +36,14 @@ uint16_t wiresock_port(int32_t listener) {
 int32_t wiresock_accept(int32_t listener, uint32_t *node) {
     struct sockaddr_in place = {.sin_family = AF_INET};
     socklen_t len = sizeof place;
+    int32_t at_once = 1;
     int32_t caller = accept(listener, (struct sockaddr *)&place, &len);
     if (caller < 0) return -1;
+    (void)setsockopt(caller, IPPROTO_TCP, TCP_NODELAY, &at_once, sizeof at_once);
     *node = ntohl(place.sin_addr.s_addr) & 0xffu;
     return good_or_closed(caller, fcntl(caller, F_SETFL, O_NONBLOCK));
+}
+
+void wiresock_finish(int32_t caller) {
+    (void)shutdown(caller, SHUT_WR);
 }

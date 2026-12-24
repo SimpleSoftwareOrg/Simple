@@ -29,6 +29,10 @@ with its number. So write a new file beside it and rename it.
 on `hold`, its bytes are dropped: a machine that dies takes along what was still on its way. There is no half end: a side that only stops
 sending counts as ended. The end of a sender that has much more on its way than wire and kernel hold is seen only when they take the rest.
 
+**The last bytes.** What went out towards the node also arrives, with a `break` to the byte: the wire ends its own sending, throws away what the
+node still sends, and closes when the node ends, at the latest two seconds later. Limit: a node that after this time still has not taken all
+and goes on sending is cut by the kernel and loses the rest. Sixteen such connections wait beside the open ones; one more cuts the oldest.
+
 **Output**, one line each:
 
     listening 40123

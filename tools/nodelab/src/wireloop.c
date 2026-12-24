@@ -1,12 +1,11 @@
 #include "tools/nodelab/wireloop.h"
 
 #include <errno.h>
-#include <poll.h>
 
 #include "lib/io/posix_unix/posix_unix.h"
 #include "tools/nodelab/wiresock.h"
 
-enum { WIRE_POLLS = 1 + WIRE_JOINS * WIRE_WAYS, WIRE_PEER_ENDED = 0x2000 };
+enum { WIRE_PEER_ENDED = 0x2000 };
 
 static const char *const END_WORDS[] = {"head_ended", "node_ended"};
 
@@ -18,10 +17,20 @@ static uint64_t now_of(const wireloop *loop) {
     return loop->clock.ops->now_ms(loop->clock.ctx);
 }
 
-static void close_join(const wireloop *loop, wirejoin *join, const char *reason) {
+static void leave(wireloop *loop, int32_t source) {
+    wireleave *place = &loop->leaves[0];
+    for (uint32_t index = 1; index < WIRE_JOINS; index++) {
+        if (loop->leaves[index].until_ms < place->until_ms) place = &loop->leaves[index];
+    }
+    if (place->until_ms != 0) shut(place->source);
+    wiresock_finish(source);
+    *place = (wireleave){.source = source, .until_ms = now_of(loop) + WIRE_LEAVE_MS};
+}
+
+static void close_join(wireloop *loop, wirejoin *join, const char *reason) {
     uint32_t dropped = join->passes[WIRE_INTO].held + join->passes[WIRE_FROM].held;
     shut(join->sources[WIRE_INTO]);
-    shut(join->sources[WIRE_FROM]);
+    leave(loop, join->sources[WIRE_FROM]);
     (void)fprintf(loop->log, "closed %u %u %s dropped=%u\n", join->node, join->number, reason, dropped);
     join->number = 0;
 }
@@ -59,6 +68,10 @@ static int64_t moved(int64_t count) {
     return count == -EAGAIN || count == -EINTR ? 0 : count;
 }
 
+static bool is_end(int64_t count) {
+    return count == 0 || moved(count) < 0;
+}
+
 static void take(wirejoin *join, uint32_t way, int32_t seen, uint64_t now_ms) {
     wirepass *pass = &join->passes[way];
     wireroom room = wirepass_room(pass);
@@ -70,7 +83,7 @@ static void take(wirejoin *join, uint32_t way, int32_t seen, uint64_t now_ms) {
     }
     if (seen == 0 || room.len == 0) return;
     count = punix_sys_libc.recv(NULL, join->sources[way], room.ptr, room.len);
-    join->ended[way] = count == 0 || moved(count) < 0;
+    join->ended[way] = is_end(count);
     if (count > 0) wirepass_add(pass, (uint32_t)count, now_ms);
 }
 
@@ -87,7 +100,7 @@ static bool is_over(const wirejoin *join, uint32_t way) {
     return join->ended[way] && (pass->held == 0 || pass->rule.mode == WIRE_HOLD);
 }
 
-static void step(const wireloop *loop, wirejoin *join, const struct pollfd *polls) {
+static void step(wireloop *loop, wirejoin *join, const struct pollfd *polls) {
     uint64_t now_ms = now_of(loop);
     for (uint32_t way = 0; way < WIRE_WAYS; way++) {
         take(join, way, polls[way].revents, now_ms);
@@ -102,6 +115,15 @@ static void step(const wireloop *loop, wirejoin *join, const struct pollfd *poll
             return;
         }
     }
+}
+
+static void see_off(wireloop *loop, wireleave *place) {
+    int64_t count;
+    if (place->until_ms == 0) return;
+    count = punix_sys_libc.recv(NULL, place->source, loop->waste, sizeof loop->waste);
+    if (!is_end(count) && now_of(loop) < place->until_ms) return;
+    shut(place->source);
+    place->until_ms = 0;
 }
 
 static int32_t dial(const char *path) {
@@ -140,18 +162,28 @@ static void welcome(wireloop *loop) {
     open_join(loop, &loop->joins[place]);
 }
 
-bool wireloop_turn(wireloop *loop, uint32_t most_ms) {
-    struct pollfd polls[WIRE_POLLS] = {{.fd = loop->listener, .events = POLLIN}};
+static uint32_t wish_all(wireloop *loop, uint32_t most_ms) {
     uint64_t now_ms = now_of(loop);
+    loop->polls[0] = (struct pollfd){.fd = loop->listener, .events = POLLIN};
     for (uint32_t index = 0; index < WIRE_JOINS * WIRE_WAYS; index++) {
         wirejoin *join = &loop->joins[index / WIRE_WAYS];
-        polls[1 + index] = wish(join, index % WIRE_WAYS, now_ms);
+        loop->polls[1 + index] = wish(join, index % WIRE_WAYS, now_ms);
         most_ms = join->number != 0 ? wirepass_wait(&join->passes[index % WIRE_WAYS], now_ms, most_ms) : most_ms;
     }
-    if (poll(polls, WIRE_POLLS, (int32_t)most_ms) < 0) return errno == EINTR;
     for (uint32_t index = 0; index < WIRE_JOINS; index++) {
-        if (loop->joins[index].number != 0) step(loop, &loop->joins[index], &polls[1 + index * WIRE_WAYS]);
+        const wireleave *place = &loop->leaves[index];
+        loop->polls[WIRE_LEAVES + index] = (struct pollfd){.fd = place->until_ms != 0 ? place->source : -1, .events = POLLIN};
     }
-    if (polls[0].revents != 0) welcome(loop);
+    return most_ms;
+}
+
+bool wireloop_turn(wireloop *loop, uint32_t most_ms) {
+    most_ms = wish_all(loop, most_ms);
+    if (poll(loop->polls, WIRE_POLLS, (int32_t)most_ms) < 0) return errno == EINTR;
+    for (uint32_t index = 0; index < WIRE_JOINS; index++) {
+        if (loop->joins[index].number != 0) step(loop, &loop->joins[index], &loop->polls[1 + index * WIRE_WAYS]);
+        see_off(loop, &loop->leaves[index]);
+    }
+    if (loop->polls[0].revents != 0) welcome(loop);
     return true;
 }
