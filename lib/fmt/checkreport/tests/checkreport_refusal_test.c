@@ -95,7 +95,7 @@ static void t_a_bad_rule_or_file_is_refused(ctest_t *test) {
         {FIRST_FILE " 48211", "48211", 14},
         {FIRST_FILE " 48211", FIRST_FILE " 048211", 14}, {FIRST_FILE " 48211", FIRST_FILE " 18446744073709551616", 14},
         {FIRST_FILE " 48211", FIRST_FILE "00 48211", 14}, {"list/phone-dark.png ", "", 14},
-        {"list/phone-dark.png", "", 14}, {"phone-dark", "phone\x7f", 14},
+        {"list/phone-dark.png", "", 14},
     };
     refuse_all(test, swaps, COUNT(swaps), CHECKREPORT_BAD_LINE);
 }

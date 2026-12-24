@@ -63,8 +63,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     core_str_t input = {size == 0u ? "" : (const char *)data, size};
     core_str_t sample;
     checkreportkit_sample(&fuzz_report);
+    fuzz_report.protected_by = (uint32_t)(size % (CHECKREPORT_PROTECTED_JUDGE + 1u));
     sample = checkreportkit_write(&fuzz_sample, &fuzz_report);
     checkreportfuzz_require(checkreportfuzz_read(sample));
+    checkreportfuzz_require(fuzz_report.protected_by == size % (CHECKREPORT_PROTECTED_JUDGE + 1u));
     (void)checkreportfuzz_read(input);
     if (size < CHECKREPORT_BYTES) {
         (void)core_buf_init(&fuzz_text.into, fuzz_text.bytes, sizeof fuzz_text.bytes);

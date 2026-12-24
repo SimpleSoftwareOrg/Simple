@@ -25,7 +25,7 @@ static checkreport_reason take_end(checkreport_cursor *cursor, core_str_t said, 
     if (!checkreport_take_hash(said, hash)) return CHECKREPORT_BAD_LINE;
     if (!sha256_of(cursor->whole.ptr, before, wanted)) return CHECKREPORT_BAD_END;
     if (memcmp(hash, wanted, sizeof wanted) != 0) return CHECKREPORT_BAD_END;
-    for (uint32_t word = 0; word < CHECKREPORT_SINGLES; word++) {
+    for (uint32_t word = 0; word < CHECKREPORT_NEEDED; word++) {
         if (cursor->single_at[word] == 0) return CHECKREPORT_MISSING;
     }
     checkreport_word wrong = checkreport_contradiction(report);

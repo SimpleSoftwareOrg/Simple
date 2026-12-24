@@ -8,7 +8,7 @@
 #include "lib/fmt/checkreport/tests/checkreportkit.h"
 #include "lib/fmt/designform/designform.h"
 
-enum { PATH_BYTES = 41, FIRST_LISTED = 8, MANY_FINDS = 70000 };
+enum { PATH_BYTES = 41, FIRST_LISTED = 8, MANY_FINDS = 70000, BYTE_VALUES = 256 };
 
 #define INPUT "1112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30"
 #define FIRST_FILE "3132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f50"
@@ -178,7 +178,7 @@ static void t_the_longest_report_is_read(ctest_t *test) {
 
 static void t_a_long_path_and_a_double_path_are_handed_on(ctest_t *test) {
     static const char *const paths[] = {LONG_PATH, LONG_PATH, "../out", "/etc/list", "a page.png", " b ", "\xc3\xa9.png",
-                                        "\xc2\xa0\xc3\x9f.png", "\xe2\x80\xae.png"};
+                                        "\xc2\xa0\xc3\x9f.png", "\xe2\x80\xae.png", "half\xc3", "\xff", "\xc2\x85", " "};
     uint32_t count = sizeof paths / sizeof paths[0];
     CHECK(test, core_str_from_cstr(LONG_PATH).len > DESIGNFORM_PATH_BYTES);
     checkreportkit_sample(&report);
@@ -194,6 +194,21 @@ static void t_a_long_path_and_a_double_path_are_handed_on(ctest_t *test) {
         CHECK_EQ_U64(test, seen.file[place].hash[0], place);
         CHECK_EQ_U64(test, seen.file[place].line, FIRST_LISTED + 6u + place);
     }
+}
+
+static void t_a_path_may_hold_every_byte_but_a_line_break(ctest_t *test) {
+    static char names[BYTE_VALUES][3];
+    checkreportkit_sample(&report);
+    report.file_count = 0;
+    for (uint32_t byte = 0; byte < BYTE_VALUES; byte++) {
+        if (byte == '\n') continue;
+        memset(names[byte], 'a', sizeof names[byte]);
+        memset(&names[byte][1], (int)byte, 1);
+        report.file[report.file_count] = (checkreport_file){.path = {names[byte], sizeof names[byte]}, .bytes = byte};
+        report.file_count++;
+    }
+    there_and_back(test);
+    for (uint32_t place = 0; place < BYTE_VALUES - 1; place++) CHECK(test, core_str_eq(seen.file[place].path, report.file[place].path));
 }
 
 static void t_the_order_of_the_lines_has_no_meaning(ctest_t *test) {
@@ -234,6 +249,7 @@ CTEST_SUITE("checkreport_form", {"the_text_is_fixed", t_the_text_is_fixed},
             {"what_was_written_is_read_again", t_what_was_written_is_read_again}, {"every_list_may_be_full", t_every_list_may_be_full},
             {"the_longest_report_is_read", t_the_longest_report_is_read},
             {"a_long_path_and_a_double_path_are_handed_on", t_a_long_path_and_a_double_path_are_handed_on},
+            {"a_path_may_hold_every_byte_but_a_line_break", t_a_path_may_hold_every_byte_but_a_line_break},
             {"the_order_of_the_lines_has_no_meaning", t_the_order_of_the_lines_has_no_meaning},
             {"the_example_of_the_readme_is_a_report", t_the_example_of_the_readme_is_a_report},
             {"more_finds_than_lines_fit", t_more_finds_than_lines_fit}, {"a_whole_design_fits", t_a_whole_design_fits})

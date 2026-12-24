@@ -43,6 +43,9 @@ static void put_head(core_buf_t *into, const checkreport *report) {
     put_number(into, report->covered, '\n');
     put_word(into, CHECKREPORT_WORD_FINDS);
     put_number(into, report->finds, '\n');
+    if (report->protected_by == CHECKREPORT_PROTECTED_NOT_SAID) return;
+    put_word(into, CHECKREPORT_WORD_PROTECTED);
+    put_text(into, core_str_from_cstr(checkreport_guards[report->protected_by]), '\n');
 }
 
 static void put_finds(core_buf_t *into, const checkreport *report) {
@@ -98,6 +101,7 @@ static checkreport_reason lists_fit(const checkreport *report) {
 
 static checkreport_reason report_fits(const checkreport *report) {
     bool head = checkreport_is_word(report->check) && checkreport_is_text(report->tool) && checkreport_is_input(report->input);
+    head = head && report->protected_by <= CHECKREPORT_PROTECTED_JUDGE;
     checkreport_reason reason = head ? lists_fit(report) : CHECKREPORT_BAD_LINE;
     if (reason != CHECKREPORT_FINE) return reason;
     return checkreport_contradiction(report) == CHECKREPORT_WORDS ? CHECKREPORT_FINE : CHECKREPORT_CONTRADICTION;

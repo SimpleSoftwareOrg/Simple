@@ -50,6 +50,13 @@ static bool take_mark(core_str_t text, char letter, uint32_t *number) {
     return text.len > 1u && text.ptr[0] == letter && take_count((core_str_t){text.ptr + 1, text.len - 1u}, number);
 }
 
+static bool take_guard(core_str_t text, checkreport *report) {
+    for (checkreport_protected guard = CHECKREPORT_PROTECTED_NOBODY; guard <= CHECKREPORT_PROTECTED_JUDGE; guard++) {
+        if (checkreport_is(text, checkreport_guards[guard])) report->protected_by = guard;
+    }
+    return report->protected_by != CHECKREPORT_PROTECTED_NOT_SAID;
+}
+
 static bool single_fits(core_str_t rest, checkreport_word word, checkreport *report) {
     switch (word) {
     case CHECKREPORT_WORD_CHECK: report->check = rest; return checkreport_is_word(rest);
@@ -57,6 +64,7 @@ static bool single_fits(core_str_t rest, checkreport_word word, checkreport *rep
     case CHECKREPORT_WORD_INPUT: return checkreport_take_hash(rest, report->input) && checkreport_is_input(report->input);
     case CHECKREPORT_WORD_EXPECTED: return take_count(rest, &report->expected);
     case CHECKREPORT_WORD_COVERED: return take_count(rest, &report->covered);
+    case CHECKREPORT_WORD_PROTECTED: return take_guard(rest, report);
     default: return take_count(rest, &report->finds);
     }
 }

@@ -9,6 +9,7 @@ enum { LAST_CONTROL = 0x1F, DELETE_SIGN = 0x7F, LAST_LONG_CONTROL = 0x9F };
 const char *const checkreport_words[CHECKREPORT_WORDS] = {
     [CHECKREPORT_WORD_CHECK] = "check",       [CHECKREPORT_WORD_INPUT] = "input",     [CHECKREPORT_WORD_TOOL] = "tool",
     [CHECKREPORT_WORD_EXPECTED] = "expected", [CHECKREPORT_WORD_COVERED] = "covered", [CHECKREPORT_WORD_FINDS] = "finds",
+    [CHECKREPORT_WORD_PROTECTED] = "protected",
     [CHECKREPORT_WORD_FIND] = "find",         [CHECKREPORT_WORD_EXAMPLE] = "example", [CHECKREPORT_WORD_RULE] = "rule",
     [CHECKREPORT_WORD_FILE] = "file",         [CHECKREPORT_WORD_END] = "end",
 };
@@ -17,6 +18,12 @@ const char *const checkreport_results[CHECKREPORT_EXAMPLE_NOT_RUN + 1] = {
     [CHECKREPORT_EXAMPLE_PASSED] = "passed",
     [CHECKREPORT_EXAMPLE_FAILED] = "failed",
     [CHECKREPORT_EXAMPLE_NOT_RUN] = "not run",
+};
+
+const char *const checkreport_guards[CHECKREPORT_PROTECTED_JUDGE + 1] = {
+    [CHECKREPORT_PROTECTED_NOT_SAID] = "",       [CHECKREPORT_PROTECTED_NOBODY] = "nobody",
+    [CHECKREPORT_PROTECTED_READERS] = "readers", [CHECKREPORT_PROTECTED_OWNER] = "owner",
+    [CHECKREPORT_PROTECTED_JUDGE] = "judge",
 };
 
 bool checkreport_is(core_str_t text, const char *wanted) {
@@ -45,6 +52,10 @@ bool checkreport_is_text(core_str_t text) {
 
 bool checkreport_is_word(core_str_t text) {
     return checkreport_is_text(text) && core_str_find(text, core_str_from_cstr(" ")) == CORE_NPOS;
+}
+
+bool checkreport_is_path(core_str_t text) {
+    return text.len > 0 && core_str_find(text, core_str_from_cstr("\n")) == CORE_NPOS;
 }
 
 bool checkreport_is_input(const uint8_t input[CHECKREPORT_HASH_BYTES]) {
@@ -84,7 +95,7 @@ checkreport_reason checkreport_rule_fits(const checkreport *report, uint32_t pla
 }
 
 checkreport_reason checkreport_file_fits(const checkreport *report, uint32_t place) {
-    return checkreport_is_text(report->file[place].path) ? CHECKREPORT_FINE : CHECKREPORT_BAD_LINE;
+    return checkreport_is_path(report->file[place].path) ? CHECKREPORT_FINE : CHECKREPORT_BAD_LINE;
 }
 
 checkreport_word checkreport_contradiction(const checkreport *report) {

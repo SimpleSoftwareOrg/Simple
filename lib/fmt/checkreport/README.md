@@ -12,11 +12,11 @@ else, has not checked anything, and that can be seen here. Pure: no files, no me
 
 ## The text
 
-UTF-8, one fact a line, one space between the parts, at most 262,144 bytes. The first line is `report 1`, the last is
+UTF-8 but for the paths, one fact a line, one space between the parts, at most 262,144 bytes. The first line is `report 1`, the last is
 `end`. The order of the lines between them has no meaning. A word that this version does not know is refused, never
 skipped.
 
-Control signs are refused: U+0000 to U+001F, but for the line break that ends a line, and U+007F to U+009F. All other signs
+Control signs are refused outside of paths: U+0000 to U+001F, but for the line break that ends a line, and U+007F to U+009F. All other signs
 pass, also those that show as nothing or turn the reading direction. Who shows a report has to look for them.
 
 | Line | How often | Content |
@@ -26,6 +26,7 @@ pass, also those that show as nothing or turn the reading direction. Who shows a
 | `input HASH` | once | SHA-256 of what was checked, never all zeros |
 | `tool VERSION` | once | a text |
 | `expected N`, `covered N`, `finds N` | once each | 0 to 4294967295 |
+| `protected nobody\|readers\|owner\|judge` | never or once | what `tools/guard` answered |
 | `find PLACE RULE TEXT` | 64 | two words and a text |
 | `example X1 passed\|failed\|not run` | 32 | each example once |
 | `rule R1 checked TEST`, `rule R1 not checked REASON` | 64 | each rule once; a word, or a text |
@@ -35,8 +36,12 @@ pass, also those that show as nothing or turn the reading direction. Who shows a
 A hash has 64 signs, `0` to `9` and `a` to `f`. Numbers have no leading zero; those of examples and rules go from 1 to 9999.
 A text holds more than spaces. No part has a limit of its own, only the whole text has one.
 
-**Paths are not judged.** A path may be long, stand twice, lead out of the folder or hold spaces: its line is read from the
-right. So the caller can say which files it refuses.
+**Paths are not judged.** A path has at least one byte and no line break, nothing more. It may be long, stand twice, lead out of
+the folder with `..`, hold control signs or bytes that are no UTF-8, and even spaces: its line is read from the right. So the
+caller refuses a file and can name its line. It must do so before it opens or shows the path.
+
+**`protected` is handed on, not judged.** Without the line `protected_by` is 0, "not said". That is not the same as `nobody`, and
+the answer of the judge does not depend on it.
 
 **A report must not contradict itself.** There are as many lines `find` as `finds` says, or 64 when it says more. An example
 that failed is a find, so `finds` is not 0 then. Every example with a line is covered, so there are never more of them than

@@ -52,6 +52,8 @@ c_test(
 
 c_test(name = "checkreport_write_test", srcs = ["tests/checkreport_write_test.c"], deps = _DEPS)
 
+c_test(name = "checkreport_protected_test", srcs = ["tests/checkreport_protected_test.c"], deps = _DEPS)
+
 c_test(name = "checkreport_judge_test", srcs = ["tests/checkreport_judge_test.c"], deps = _DEPS)
 
 c_test(name = "checkreport_refusal_test", srcs = ["tests/checkreport_refusal_test.c"], deps = _DEPS)

@@ -47,6 +47,14 @@ typedef enum checkreport_silence {
     CHECKREPORT_NOT_COVERED
 } checkreport_silence;
 
+typedef enum checkreport_protected {
+    CHECKREPORT_PROTECTED_NOT_SAID = 0,
+    CHECKREPORT_PROTECTED_NOBODY,
+    CHECKREPORT_PROTECTED_READERS,
+    CHECKREPORT_PROTECTED_OWNER,
+    CHECKREPORT_PROTECTED_JUDGE
+} checkreport_protected;
+
 typedef struct checkreport_find {
     core_str_t place;
     core_str_t rule;
@@ -81,6 +89,7 @@ typedef struct checkreport {
     uint32_t expected;
     uint32_t covered;
     uint32_t finds;
+    checkreport_protected protected_by;
     uint32_t find_count;
     uint32_t example_count;
     uint32_t rule_count;
