@@ -60,6 +60,14 @@ static void t_a_class_and_a_kind_with_one_number_are_two_rows(ctest_t *test) {
     CHECK_EQ_U64(test, kit_used_rows(), 2);
 }
 
+static void t_a_kind_does_not_get_the_row_of_a_class_with_its_number(ctest_t *test) {
+    costbook_question question = kit_question(KIT_CLASS);
+    kit_begin(8);
+    kit_add_used(0, kit_run(40));
+    question.job_class = 9;
+    CHECK_EQ_U64(test, kit_ask(&question).source.of[COSTBOOK_RUN], COSTBOOK_FROM_NOTHING);
+}
+
 static void t_a_job_without_a_kind_enters_its_class_only(ctest_t *test) {
     kit_begin(8);
     kit_add_used(0, kit_run(40));
@@ -147,6 +155,7 @@ CTEST_SUITE("costbook_expect",
             {"a_kind_answers_before_its_class", t_a_kind_answers_before_its_class},
             {"each_figure_takes_its_own_step", t_each_figure_takes_its_own_step},
             {"a_class_and_a_kind_with_one_number_are_two_rows", t_a_class_and_a_kind_with_one_number_are_two_rows},
+            {"a_kind_does_not_get_the_row_of_a_class_with_its_number", t_a_kind_does_not_get_the_row_of_a_class_with_its_number},
             {"a_job_without_a_kind_enters_its_class_only", t_a_job_without_a_kind_enters_its_class_only},
             {"times_are_kept_at_the_reference_speed", t_times_are_kept_at_the_reference_speed},
             {"a_new_kind_gets_its_class_at_the_reference_speed", t_a_new_kind_gets_its_class_at_the_reference_speed},

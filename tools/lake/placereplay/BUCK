@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "read",
+    srcs = ["src/placereplay_read.c"],
+    headers = ["placereplay_read.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/costbook:costbook",
+        "//lib/ds/demand:demand",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "read_kit",
+    srcs = ["tests/read_kit.c"],
+    headers = ["tests/read_kit.h"],
+    exported_deps = [":read"],
+)
+
+c_test(name = "placereplay_read_test", srcs = ["tests/placereplay_read_test.c"], deps = [":read_kit"])
+
+c_test(name = "placereplay_refuse_test", srcs = ["tests/placereplay_refuse_test.c"], deps = [":read_kit"])
+
+c_fuzz(name = "placereplay_machines_fuzz", srcs = ["tests/placereplay_machines_fuzz.c"], deps = [":read_kit"])
+
+c_fuzz(name = "placereplay_classes_fuzz", srcs = ["tests/placereplay_classes_fuzz.c"], deps = [":read_kit"])
+
+c_fuzz(name = "placereplay_jobs_fuzz", srcs = ["tests/placereplay_jobs_fuzz.c"], deps = [":read_kit"])
