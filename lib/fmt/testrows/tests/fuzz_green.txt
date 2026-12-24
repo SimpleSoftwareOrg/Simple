@@ -1,0 +1,2 @@
+pass
+fuzz: -seed=1 -runs=20000 verdict: pass

@@ -1,0 +1,11 @@
+fail rc=1
+fuzz: -seed=1 -runs=20000 verdict: fail rc=1
+reproducer: crash-89abcdef0123456789abcdef0123456789abcdef (the crash output; feed it to the fuzz binary to replay)
+lib/ds/kettle/src/kettle.c:34:5: runtime error: signed integer overflow: 2147483647 + 1 cannot be represented in type 'int'
+    #0 0xADDR in kettle_heat lib/ds/kettle/src/kettle.c:34:5
+    #1 0xADDR in LLVMFuzzerTestOneInput lib/ds/kettle/tests/kettle_fuzz.c:95:9
+    runtime 2: fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long)
+    runtime 3: main
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior lib/ds/kettle/src/kettle.c:34:5
+0x7f,0x1,
+Base64: fwE=

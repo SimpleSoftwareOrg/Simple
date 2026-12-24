@@ -1,0 +1,3 @@
+{"id":"kettle/it_boils","status":"pass","asserts":3,"reason":""}
+{"id":"kettle/it_cools","status":"pass","asserts":41,"reason":""}
+{"summary":{"total":2,"passed":2}}
