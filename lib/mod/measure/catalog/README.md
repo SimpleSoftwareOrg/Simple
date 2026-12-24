@@ -25,12 +25,13 @@ and how long each is kept. The catalog defines no kind numbers. Every entry is e
   there. A program that speaks for several versions gives each a number of its own.
 - **`source`:** the text is the name of the program. `starts` counts its starts from 1. A `version` of zeros is not known. `clock_us` is the
   clock of `step.begin_us` and `wire.at_us`, read at the time in the head: so these two can be turned into a time of day.
-- **`machine`:** the time in the head is `at_ms`; `span_ms`, `seen` and `fold` are those of the line. Bit n of `known` is column n of
-  `hwline_column`. The tail has one figure for each set bit, from the lowest bit up, and `count` is their number: an unknown column has no
-  figure and is never 0. The label of the machine is not in the record; `machine` of the source stands for it.
+- **`machine`:** the time in the head is `at_ms` times 1000, because the head holds microseconds; `span_ms`, `seen` and `fold`
+  are those of the line. Bit n of `known` is column n of `hwline_column`. The tail has one figure for each set bit, from the lowest bit up,
+  and `count` is their number: an unknown column has no figure and is never 0. The label of the machine is not in the record; `machine` of
+  the source stands for it.
 - **`step`:** `system` counts from 1, as in the raw event file. `seq` is that of the input. `work_us` is the time in the step, `wait_us` from its
   end until it was stored. A sum has `seq` 0 and `steps` above 1: the times are added up, `longest_us` is the longest step, `begin_us` the
-  begin of the first one. `refused` counts refused steps.
+  begin of the first one. For a single step (`steps` 1) `longest_us` equals `work_us`. `refused` counts refused steps.
 - **`wire`:** `line` counts the lines of a connection from 1, each `way` for itself. `connection` is the number that the events of `system`
   hold. `press_number` 0: no press stood in the line.
 - **`tap`:** `press_session` and `press_number` are the two halves of the press number in an action. The four times count from finger down on
@@ -40,7 +41,7 @@ and how long each is kept. The catalog defines no kind numbers. Every entry is e
   one day.
 - **`seen`** and **`trouble`:** `place` is the order in the visit, from 1. An empty element in `seen` is the screen itself. `touched` is the
   number of fields touched in a form that was broken off, 255 for more, and 0 for a tap.
-- **`count`:** `cases` of `total` since the last record of this name, in `span_ms`; 0 is not known.
+- **`count`:** `cases` of `total` since the last record of this name, in `span_ms`. `span_ms` 0 is not known; `cases` 0 means that none happened.
 - **`lost`:** `dropped` since the last such record, `total` since the start of the program, so a `lost` that is lost itself does no harm.
 - **`closed`:** `records` of the file before this one.
 
@@ -49,6 +50,7 @@ time in the head is a whole minute, is for the writer to hold and for the reader
 
 ## Files
 
-`measure.lock` is made by `python3 -I -B tools/evlock.py write lib/mod/measure/catalog`. `tests/measure_lock_test.c` checks it against the
-catalog, `tests/measure_rows_test.c` every row, size and code, `tests/measure_payload_test.c` the smallest and the largest record of each
-entry, each range at its edges and each reserved field, `tests/measure_machine_test.c` the 53 columns, `tests/measure_groups_test.c` rule R3.
+`measure.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/measure/catalog`. The command only prints the lock;
+the output has to be redirected into the file. `tests/measure_lock_test.c` checks it against the catalog, `tests/measure_rows_test.c` every
+row, size and code, `tests/measure_payload_test.c` the smallest and the largest record of each entry, each range at its edges and each
+reserved field, `tests/measure_machine_test.c` the 53 columns, `tests/measure_groups_test.c` rule R3.
