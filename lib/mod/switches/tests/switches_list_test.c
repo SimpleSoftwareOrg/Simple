@@ -107,6 +107,7 @@ static void t_an_absence_of_unknown_length_starts_the_90_days_again(ctest_t *tes
     const int64_t back_us = switches_bench_t0 + 40 * day_us;
     CHECK(test, switches_bench_open(&switches_bench_table));
     CHECK(test, switches_bench_restart(&none, INT64_MIN));
+    CHECK(test, switches_bench_restart(&none, back_us - day_us));
     CHECK(test, switches_bench_restart(&switches_bench_table, back_us));
     CHECK_EQ_U64(test, take_out(back_us + SWITCHES_TAKE_OUT_DAYS * day_us - 1), 0);
     CHECK_EQ_U64(test, take_out(back_us + SWITCHES_TAKE_OUT_DAYS * day_us), 1);
