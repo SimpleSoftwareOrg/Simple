@@ -1,0 +1,38 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "hwparts",
+    srcs = ["src/hwparts.c"],
+    headers = ["hwparts.h"],
+    exported_deps = ["//lib/fmt/hwline:hwline"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hwfold",
+    srcs = ["src/hwfold.c"],
+    headers = ["hwfold.h"],
+    exported_deps = ["//lib/fmt/hwline:hwline"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "hwparts_test",
+    srcs = ["tests/hwparts_test.c"],
+    deps = [":hwparts"],
+)
+
+c_test(
+    name = "hwfold_test",
+    srcs = ["tests/hwfold_test.c"],
+    deps = [":hwfold"],
+)
+
+c_fuzz(
+    name = "hwparts_fuzz",
+    srcs = ["tests/hwparts_fuzz.c"],
+    deps = [
+        ":hwfold",
+        ":hwparts",
+    ],
+)
