@@ -87,8 +87,9 @@ typedef struct nodework_want {
 
 typedef struct nodework_refused {
     nodework_key key;
+    uint16_t node;
     uint8_t reason;
-    uint8_t reserved[7];
+    uint8_t reserved[5];
 } nodework_refused;
 
 typedef struct nodework_beat {
