@@ -35,8 +35,9 @@ static void require(bool holds) {
 }
 
 static bool too_old(const model *entry, const ev_head *head) {
-    const int64_t days_400 = 34560000000000;
-    return entry->left_us != 0 && ev_time_known(head) && head->time_us - entry->left_us >= days_400;
+    const uint64_t days_400 = 34560000000000;
+    if (entry->left_us == 0 || !ev_time_known(head) || head->time_us < entry->left_us) return false;
+    return (uint64_t)head->time_us - (uint64_t)entry->left_us >= days_400;
 }
 
 static void leave_model(model *entry, const ev_head *head) {

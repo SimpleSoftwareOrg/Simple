@@ -204,25 +204,29 @@ static void t_a_restart_at_every_event_changes_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, before.entries[2].state, SWITCHES_OFF);
 }
 
-static switches_row row_with(uint16_t name_bytes, uint16_t about_bytes, uint8_t starts) {
-    return (switches_row){.name = "door_sign", .about = "Open.", .name_bytes = name_bytes, .about_bytes = about_bytes,
-                          .starts = starts};
+static void fold_row_with(uint16_t name_bytes, uint16_t about_bytes, uint8_t starts) {
+    static switches_row row;
+    const ev_head head = {.time_us = switches_bench_t0};
+    const switches_declared one = {.count = 1};
+    row = (switches_row){.name = "door_sign", .about = "Open.", .name_bytes = name_bytes, .about_bytes = about_bytes, .starts = starts};
+    before = *switches_bench_book();
+    switches_book_on_declared(&before, &head, &one, (ev_bytes){.bytes = (const unsigned char *)&row, .len = sizeof row});
 }
 
 static void t_a_row_that_is_not_good_is_refused_and_loses_no_setting(ctest_t *test) {
-    const switches_row bad[] = {row_with(0, 5, 2), row_with(SWITCHES_NAME_MOST + 1, 5, 2), row_with(9, 0, 2),
-                                row_with(9, SWITCHES_ABOUT_MOST + 1, 2), row_with(9, 5, 0), row_with(9, 5, 3)};
-    const ev_head head = {.time_us = switches_bench_t0};
-    const switches_declared one = {.count = 1};
+    static const uint16_t bad[][3] = {{0, 5, 2}, {SWITCHES_NAME_MOST + 1, 5, 2}, {9, 0, 2},
+                                      {9, SWITCHES_ABOUT_MOST + 1, 2}, {9, 5, 0}, {9, 5, 3}};
     CHECK(test, switches_bench_open(&switches_bench_table));
     CHECK(test, switches_bench_set("door_sign", SWITCHES_OFF, 0, 0));
     for (uint32_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
-        before = *switches_bench_book();
-        switches_book_on_declared(&before, &head, &one, (ev_bytes){.bytes = (const unsigned char *)&bad[index], .len = sizeof bad[0]});
+        fold_row_with(bad[index][0], bad[index][1], (uint8_t)bad[index][2]);
         CHECK_EQ_U64(test, before.refused, 1);
         CHECK_EQ_U64(test, before.count, 3);
         CHECK(test, before.entries[2].absent && before.entries[2].state == SWITCHES_OFF);
     }
+    fold_row_with(9, 5, 2);
+    CHECK_EQ_U64(test, before.refused, 0);
+    CHECK(test, !before.entries[2].absent);
 }
 
 CTEST_SUITE("switches_absent",
