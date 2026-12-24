@@ -32,7 +32,7 @@ static void put_row(json_writer_t *writer, const run_screen_sight *sight, const 
 }
 
 void run_screen_put_other(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words) {
-    const run_ledger_row *row = sight == NULL ? NULL : run_ledger_second(sight->ledger);
+    const run_ledger_row *row = sight == NULL ? NULL : run_ledger_beside(sight->ledger);
     json_w_begin_array(writer);
     if (row != NULL) put_row(writer, sight, row, words);
     json_w_end_array(writer);

@@ -123,7 +123,26 @@ static void t_the_log_page_is_no_look_at_the_patch(ctest_t *test) {
     CHECK_EQ_U64(test, pressed(RUN_VERB_PUBLISH), RUN_ANSWER_TAKEN);
 }
 
+static void stop_comes_late(ctest_t *test, uint8_t phase) {
+    static run_ledger_row ended;
+    static run_ledger_row working;
+    uint32_t len = 0;
+    ended = (run_ledger_row){.run_id = OLDER, .issue = FIRST_ISSUE, .phase = phase, .beside = 1u};
+    working = (run_ledger_row){.run_id = OLDER + OLDER, .issue = SECOND_ISSUE, .phase = RUN_PHASE_RUNNING};
+    CHECK(test, order_bench_open() && order_bench_set_row(0u, &ended) && order_bench_set_row(1u, &working) && two_at_once());
+    CHECK_EQ_U64(test, pressed(RUN_VERB_STOP), RUN_ANSWER_WRONG_STATE);
+    CHECK(test, order_bench_sent(RUN_CONTAINER_STOP, &len) == NULL);
+    CHECK_EQ_U64(test, order_bench_outputs(), 1u);
+    CHECK_EQ_U64(test, order_bench_ledger()->rows[0].halt, RUN_HALT_NONE);
+    CHECK_EQ_U64(test, order_bench_ledger()->rows[1].halt, RUN_HALT_NONE);
+}
+
+static void t_a_stop_after_the_end_is_answered_and_stops_nothing(ctest_t *test) {
+    for (uint8_t phase = RUN_PHASE_HARVESTING; phase <= RUN_PHASE_DISCARDED; phase++) stop_comes_late(test, phase);
+}
+
 CTEST_SUITE("run_order_place",
+            {"a_stop_after_the_end_is_answered_and_stops_nothing", t_a_stop_after_the_end_is_answered_and_stops_nothing},
             {"the_log_page_is_no_look_at_the_patch", t_the_log_page_is_no_look_at_the_patch},
             {"the_first_start_says_no_place_and_the_second_says_two", t_the_first_start_says_no_place_and_the_second_says_two},
             {"a_working_run_holds_its_place_until_its_patch_is_in", t_a_working_run_holds_its_place_until_its_patch_is_in},

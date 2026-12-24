@@ -87,6 +87,21 @@ const run_ledger_row *run_ledger_second(const run_ledger_book *book) {
     return NULL;
 }
 
+const run_ledger_row *run_ledger_beside(const run_ledger_book *book) {
+    const run_ledger_row *second = run_ledger_second(book);
+    if (second != NULL) return second;
+    for (uint32_t place = rows_used(book); place > 1u; place--) {
+        if (book->rows[place - 2u].beside != 0u) return &book->rows[place - 2u];
+    }
+    return NULL;
+}
+
+void run_ledger_set_beside(run_ledger_book *book) {
+    for (uint32_t index = 0; index < rows_used(book); index++) {
+        book->rows[index].beside = run_ledger_works(&book->rows[index]) ? 1u : 0u;
+    }
+}
+
 bool run_ledger_held(const run_ledger_row *row) {
     return row->phase == RUN_PHASE_HARVESTING && row->stage == RUN_STAGE_HARVEST;
 }
