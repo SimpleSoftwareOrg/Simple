@@ -1,0 +1,46 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "goodline",
+    srcs = [
+        "src/goodline_apply.c",
+        "src/goodline_look.c",
+        "src/goodline_names.c",
+        "src/goodline_question.c",
+        "src/goodline_reds.c",
+    ],
+    headers = [
+        "goodline.h",
+        "src/goodline_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "goodline_kit",
+    srcs = ["tests/goodline_kit.c"],
+    headers = ["tests/goodline_kit.h"],
+    exported_deps = [":goodline"],
+)
+
+c_test(name = "goodline_test", srcs = ["tests/goodline_test.c"], deps = [":goodline_kit"])
+
+c_test(name = "goodline_mark_test", srcs = ["tests/goodline_mark_test.c"], deps = [":goodline_kit"])
+
+c_test(name = "goodline_doubt_test", srcs = ["tests/goodline_doubt_test.c"], deps = [":goodline_kit"])
+
+c_test(name = "goodline_limits_test", srcs = ["tests/goodline_limits_test.c"], deps = [":goodline_kit"])
+
+c_test(name = "goodline_refusal_test", srcs = ["tests/goodline_refusal_test.c"], deps = [":goodline_kit"])
+
+c_test(
+    name = "goodline_random_test",
+    srcs = ["tests/goodline_random_test.c"],
+    deps = [
+        ":goodline_kit",
+        "//lib/ds/landblame:landblame",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "goodline_fuzz", srcs = ["tests/goodline_fuzz.c"], deps = [":goodline"])
