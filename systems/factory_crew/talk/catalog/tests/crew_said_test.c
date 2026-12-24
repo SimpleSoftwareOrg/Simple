@@ -33,6 +33,16 @@ static void t_a_question_carries_its_default(ctest_t *test) {
     }
 }
 
+static void t_a_fifth_choice_is_refused_without_the_catalog(ctest_t *test) {
+    crew_talk_said said = whole_question();
+    said.choices = CREW_TALK_CHOICES_MOST;
+    said.default_choice = CREW_TALK_CHOICES_MOST;
+    CHECK(test, crew_talk_said_holds(&said));
+    said.choices = 5;
+    said.default_choice = 5;
+    CHECK(test, !crew_talk_said_holds(&said));
+}
+
 static void t_a_question_has_an_end_and_says_whether_it_can_be_undone(ctest_t *test) {
     crew_talk_said said = whole_question();
     CHECK(test, taken(&said));
@@ -80,6 +90,7 @@ static void t_an_answer_names_its_question(ctest_t *test) {
 
 CTEST_SUITE("crew_said",
             {"a_question_carries_its_default", t_a_question_carries_its_default},
+            {"a_fifth_choice_is_refused_without_the_catalog", t_a_fifth_choice_is_refused_without_the_catalog},
             {"a_question_has_an_end_and_says_whether_it_can_be_undone", t_a_question_has_an_end_and_says_whether_it_can_be_undone},
             {"only_a_question_has_choices", t_only_a_question_has_choices},
             {"an_answer_names_its_question", t_an_answer_names_its_question})
