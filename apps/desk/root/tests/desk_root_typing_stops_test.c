@@ -246,7 +246,23 @@ static void t_desk_keys_no_space_up_while_the_focus_cannot_be_moved(ctest_t *tes
     CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_tab_down), DESK_APP_RELEASE_TRIES);
 }
 
+static void t_desk_keys_after_a_restart_mid_chord_all_is_let_go(ctest_t *test) {
+    static const guest_input_key_wanted wanted = {.key_code = GUEST_KEY_TAB, .modifiers = GUEST_MOD_SHIFT};
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_app_enqueue_host(&keys_kit.app, GUEST_INPUT_KEY_WANTED, &wanted, sizeof wanted));
+    (void)desk_app_turn(&keys_kit.app);
+    (void)desk_app_turn(&keys_kit.app);
+    CHECK(test, desk_kit_restart(&keys_kit));
+    desk_kit_bring_qmp_up(&keys_kit);
+    CHECK(test, desk_kit_run_turns(&keys_kit, 40u, 50u));
+    CHECK(test, desk_keys_place(keys_tab_up) != 0u);
+    CHECK(test, desk_keys_place(keys_tab_up) < desk_keys_place(keys_space_up));
+    CHECK(test, desk_kit_count_qmp_substr(&keys_kit, "\"data\":\"shift\"},\"down\":false") != 0u);
+    CHECK(test, !desk_app_keys_any(&keys_kit.app.mon_keys_down));
+}
+
 CTEST_SUITE("desk_root_typing_stops",
+            {"desk_keys_after_a_restart_mid_chord_all_is_let_go", t_desk_keys_after_a_restart_mid_chord_all_is_let_go},
             {"desk_keys_the_focus_leaves_before_a_space_comes_up", t_desk_keys_the_focus_leaves_before_a_space_comes_up},
             {"desk_keys_a_space_on_the_field_just_comes_up", t_desk_keys_a_space_on_the_field_just_comes_up},
             {"desk_keys_no_space_up_while_the_focus_cannot_be_moved",
