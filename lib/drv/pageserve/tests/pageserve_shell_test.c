@@ -10,7 +10,8 @@ static const char *const SHELL_PAGES[] = {
     "/", "/night/2026-12-26", "/pick/person", "/nights?open=1", "/no-such-page", "/a_b.c-d/9", "/look/more", "/pictures", "/text-list"};
 static const char *const SHELL_NEVER_PAGES[] = {
     "/ui/1/jui.js", "/cdn-cgi/trace", "/app/", "/app/club.js", "/pic/1", "/press", "/text", "/receipt", "/pic-ok", "/pic-ok?number=1"};
-static const char *const SHELL_WRONG_PAGES[] = {"/../a", "/a..b", "/Night", "/a%20b", "/a+b", "/a//..", "//other.example.org/a", "/a//b", "/a/..//", "//", "*", "/a~b", "/a:b"};
+static const char *const SHELL_WRONG_PAGES[] = {"/../a", "/a..b", "/Night", "/a%20b", "/a+b", "/a//..", "//other.example.org/a",
+                                                "/a//b", "/a/..//", "//", "*", "/a~b", "/a:b"};
 
 static void pageserve_every_address_gives_the_same_shell(ctest_t *test) {
     static char first[SHELL_ROOM];

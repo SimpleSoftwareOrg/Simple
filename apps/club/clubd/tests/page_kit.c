@@ -8,7 +8,8 @@
 
 _Static_assert(PAGE_KIT_SYSTEMS == CLUB_SYSTEMS, "a record holds the number of every system");
 
-enum { PAGE_KIT_TEXT_BYTES = 8192, PAGE_KIT_LINE_BYTES = 2048, PAGE_KIT_EVENTS = 7, PAGE_KIT_STATES_BYTES = 65536, PAGE_KIT_LOG_BYTES = 33554432, PAGE_KIT_SYNC_MS = 30000 };
+enum { PAGE_KIT_TEXT_BYTES = 8192, PAGE_KIT_LINE_BYTES = 2048, PAGE_KIT_EVENTS = 7, PAGE_KIT_STATES_BYTES = 65536 };
+enum { PAGE_KIT_LOG_BYTES = 33554432, PAGE_KIT_SYNC_MS = 30000 };
 
 const char page_kit_lines[] = "PAGE_PORT=18101\nPAGE_ORIGIN=https://club.example.org\n"
                               "PAGE_AUDIENCE=4af4f55d12dbe7fc2bf819ebf6f420147b1998dcd6d2da85103528d8da44a29c\n";

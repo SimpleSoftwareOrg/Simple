@@ -25,33 +25,45 @@ static bool first_says_nothing_of_the_club(void) {
     return !page_kit_says("calendar.upcoming") && !page_kit_says("shifts.mine");
 }
 
+static void first_shows(ctest_t *test, const char *const *texts) {
+    for (uint32_t index = 0; texts[index] != NULL; index++) CHECK_EQ_STR(test, page_kit_says(texts[index]) ? texts[index] : "", texts[index]);
+}
+
+static void first_hides(ctest_t *test, const char *const *texts) {
+    for (uint32_t index = 0; texts[index] != NULL; index++) CHECK_EQ_STR(test, page_kit_says(texts[index]) ? texts[index] : "", "");
+}
+
 static void t_a_known_person_gets_the_first_page(ctest_t *test) {
+    static const char *const shown[] = {"\"As of 10:", "Bar Example", "### Coming nights", "\"Tonight, 21:30\"", "\"Tomorrow, 21:30\"",
+                                        "\"Sun 17 Jan, 21:30\"", "Masks and Mirrors", "Red Thread", "### My shifts",
+                                        "\"Tonight, Fri 15 Jan\"", "\"21:30 to 01:30\"", NULL};
     CHECK(test, first_ready());
     CHECK_EQ_U64(test, kit_said("serving pages on http://127.0.0.1:18101/"), 1);
     CHECK_EQ_U64(test, page_kit_get("/", "page02"), 200);
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
     CHECK(test, strncmp(page_kit_reply, FIRST_LINE, strlen(FIRST_LINE)) == 0);
-    CHECK(test, page_kit_says("\"As of 10:"));
-    CHECK(test, page_kit_says("Bar Example"));
-    CHECK(test, page_kit_says("\"Tonight, 21:30\"") && page_kit_says("\"Tomorrow, 21:30\"") && page_kit_says("\"Sun 17 Jan, 21:30\""));
-    CHECK(test, page_kit_says("Masks and Mirrors") && page_kit_says("Red Thread"));
-    CHECK(test, page_kit_says("### Coming nights") && page_kit_says("### My shifts"));
-    CHECK(test, page_kit_says("\"Tonight, Fri 15 Jan\"") && page_kit_says("\"21:30 to 01:30\""));
+    first_shows(test, shown);
     CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=359&line=30", "page02"), 200);
     CHECK(test, page_kit_says("\"title\":\"Fri 15 Jan\""));
 }
 
 static void t_two_people_get_only_their_own_shifts(ctest_t *test) {
+    static const char *const bar_sees[] = {"\"Bar\"", "\"Sun 17 Jan\"", NULL};
+    static const char *const bar_never[] = {"\"Door\"", "Door Example", "zz-note-of-bar", NULL};
+    static const char *const door_sees[] = {"\"Door\"", "\"Tomorrow, Sat 16 Jan\"", NULL};
+    static const char *const door_never[] = {"\"Bar\"", "Bar Example", "\"Tonight, Fri 15 Jan\"", NULL};
+    static const char *const other_sees[] = {"No shift is known for you.", "Masks and Mirrors", NULL};
+    static const char *const other_never[] = {"\"Door\"", "\"Bar\"", NULL};
     CHECK(test, first_ready());
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
-    CHECK(test, page_kit_says("\"Bar\"") && !page_kit_says("\"Door\"") && !page_kit_says("Door Example"));
-    CHECK(test, page_kit_says("\"Sun 17 Jan\"") && !page_kit_says("zz-note-of-bar"));
+    first_shows(test, bar_sees);
+    first_hides(test, bar_never);
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page03"), 200);
-    CHECK(test, page_kit_says("\"Door\"") && !page_kit_says("\"Bar\"") && !page_kit_says("Bar Example"));
-    CHECK(test, page_kit_says("\"Tomorrow, Sat 16 Jan\"") && !page_kit_says("\"Tonight, Fri 15 Jan\""));
+    first_shows(test, door_sees);
+    first_hides(test, door_never);
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page04"), 200);
-    CHECK(test, page_kit_says("No shift is known for you.") && page_kit_says("Masks and Mirrors"));
-    CHECK(test, !page_kit_says("\"Door\"") && !page_kit_says("\"Bar\""));
+    first_shows(test, other_sees);
+    first_hides(test, other_never);
 }
 
 static void t_another_audience_an_unknown_and_a_former_person_get_nothing(ctest_t *test) {
