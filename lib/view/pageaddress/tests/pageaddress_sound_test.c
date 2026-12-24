@@ -57,103 +57,103 @@ static pageaddress_fault fault_of_kinds(const char *first, const char *second) {
     return left > 0 && right > 0 ? fault_of(one, other) : PAGEADDRESS_BAD_ROW;
 }
 
-static void t_two_placeholders_that_share_a_text_are_ambiguous(ctest_t *t) {
+static void t_two_placeholders_that_share_a_text_are_ambiguous(ctest_t *test) {
     for (size_t first = 0; first < KINDS; first++) {
         for (size_t second = 0; second < KINDS; second++) {
             bool shared = kinds_share_a_text(kinds[first], kinds[second]);
-            CHECK_EQ_I64(t, fault_of_kinds(kinds[first], kinds[second]), shared ? PAGEADDRESS_AMBIGUOUS : PAGEADDRESS_SOUND);
+            CHECK_EQ_I64(test, fault_of_kinds(kinds[first], kinds[second]), shared ? PAGEADDRESS_AMBIGUOUS : PAGEADDRESS_SOUND);
         }
     }
 }
 
-static void t_the_same_pattern_twice_is_ambiguous(ctest_t *t) {
-    CHECK_EQ_I64(t, fault_of("/a/b", "/a/b"), PAGEADDRESS_AMBIGUOUS);
-    CHECK_EQ_I64(t, fault_of("/a/{number}", "/a/{number}"), PAGEADDRESS_AMBIGUOUS);
-    CHECK_EQ_I64(t, fault_of("/", "/"), PAGEADDRESS_AMBIGUOUS);
+static void t_the_same_pattern_twice_is_ambiguous(ctest_t *test) {
+    CHECK_EQ_I64(test, fault_of("/a/b", "/a/b"), PAGEADDRESS_AMBIGUOUS);
+    CHECK_EQ_I64(test, fault_of("/a/{number}", "/a/{number}"), PAGEADDRESS_AMBIGUOUS);
+    CHECK_EQ_I64(test, fault_of("/", "/"), PAGEADDRESS_AMBIGUOUS);
 }
 
-static void t_crossed_fixed_words_are_ambiguous(ctest_t *t) {
-    CHECK_EQ_I64(t, fault_of("/a/x/{name}", "/a/{name}/y"), PAGEADDRESS_AMBIGUOUS);
-    CHECK_EQ_I64(t, fault_of("/a/x/{name}", "/a/{name}/{number}"), PAGEADDRESS_SOUND);
-    CHECK_EQ_I64(t, fault_of("/a/x", "/a/{number}"), PAGEADDRESS_SOUND);
-    CHECK_EQ_I64(t, fault_of("/a/stock", "/a/{till}"), PAGEADDRESS_SOUND);
+static void t_crossed_fixed_words_are_ambiguous(ctest_t *test) {
+    CHECK_EQ_I64(test, fault_of("/a/x/{name}", "/a/{name}/y"), PAGEADDRESS_AMBIGUOUS);
+    CHECK_EQ_I64(test, fault_of("/a/x/{name}", "/a/{name}/{number}"), PAGEADDRESS_SOUND);
+    CHECK_EQ_I64(test, fault_of("/a/x", "/a/{number}"), PAGEADDRESS_SOUND);
+    CHECK_EQ_I64(test, fault_of("/a/stock", "/a/{till}"), PAGEADDRESS_SOUND);
 }
 
-static void t_a_reserved_path_stops_the_table(ctest_t *t) {
+static void t_a_reserved_path_stops_the_table(ctest_t *test) {
     static const char *const reserved[] = {"/ui/x", "/cdn-cgi/x", "/app/x", "/pic/x", "/look", "/press", "/text", "/receipt",
                                            "/pic-ok", "/{name}", "/{number}/a"};
     static const char *const allowed[] = {"/pick/x", "/looks", "/ui", "/look/x", "/app", "/a/ui"};
-    for (size_t index = 0; index < sizeof reserved / sizeof reserved[0]; index++) CHECK_EQ_I64(t, address_alone(reserved[index]), PAGEADDRESS_RESERVED);
-    for (size_t index = 0; index < sizeof allowed / sizeof allowed[0]; index++) CHECK_EQ_I64(t, address_alone(allowed[index]), PAGEADDRESS_SOUND);
+    for (size_t index = 0; index < sizeof reserved / sizeof reserved[0]; index++) CHECK_EQ_I64(test, address_alone(reserved[index]), PAGEADDRESS_RESERVED);
+    for (size_t index = 0; index < sizeof allowed / sizeof allowed[0]; index++) CHECK_EQ_I64(test, address_alone(allowed[index]), PAGEADDRESS_SOUND);
 }
 
-static void t_a_pattern_of_another_form_is_refused(ctest_t *t) {
+static void t_a_pattern_of_another_form_is_refused(ctest_t *test) {
     static const char *const bad[] = {"", "a", "/a/", "//a", "/A", "/{nope}", "/a/{name", "/a b", "/a?x", "/a.b",
                                       "/a/{name}/{name}/{name}"};
-    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) CHECK_EQ_I64(t, address_alone(bad[index]), PAGEADDRESS_BAD_PATTERN);
-    CHECK_EQ_I64(t, address_alone("/a/{name}/{name}"), PAGEADDRESS_SOUND);
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) CHECK_EQ_I64(test, address_alone(bad[index]), PAGEADDRESS_BAD_PATTERN);
+    CHECK_EQ_I64(test, address_alone("/a/{name}/{name}"), PAGEADDRESS_SOUND);
 }
 
-static void t_every_parent_exists(ctest_t *t) {
+static void t_every_parent_exists(ctest_t *test) {
     static pageaddress_row rows[2];
     uint16_t bad = 0;
     rows[0] = (pageaddress_row){"top", "/a", NULL, "t", "h", 0, 0};
     rows[1] = (pageaddress_row){"under", "/a/b", "top", "t", "h", 0, 0};
-    CHECK_EQ_I64(t, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_SOUND);
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_SOUND);
     rows[1].parent = "other";
-    CHECK_EQ_I64(t, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_NO_PARENT);
-    CHECK_EQ_U64(t, bad, 1);
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_NO_PARENT);
+    CHECK_EQ_U64(test, bad, 1);
     rows[1].parent = "under";
-    CHECK_EQ_I64(t, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_NO_PARENT);
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_NO_PARENT);
 }
 
-static void t_a_row_needs_its_texts_and_known_names(ctest_t *t) {
+static void t_a_row_needs_its_texts_and_known_names(ctest_t *test) {
     static pageaddress_row rows[2];
     uint16_t bad = 0;
     rows[0] = address_plain("same", "/a");
     rows[1] = address_plain("same", "/b");
-    CHECK_EQ_I64(t, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_BAD_ROW);
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_BAD_ROW);
     rows[1] = address_plain("", "/b");
-    CHECK_EQ_I64(t, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_BAD_ROW);
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_BAD_ROW);
     rows[1] = address_plain("next", "/b");
     rows[1].takes = 1;
-    CHECK_EQ_I64(t, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_BAD_ROW);
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_BAD_ROW);
     rows[1].takes = 1 << 10;
-    CHECK_EQ_I64(t, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_BAD_ROW);
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_BAD_ROW);
     rows[1].takes = 0;
     rows[1].title = NULL;
-    CHECK_EQ_I64(t, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_BAD_ROW);
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_BAD_ROW);
 }
 
-static void t_the_longest_path_is_at_most_128_bytes(ctest_t *t) {
+static void t_the_longest_path_is_at_most_128_bytes(ctest_t *test) {
     static char pattern[160];
     memset(pattern, 'a', sizeof pattern);
     pattern[0] = '/';
     pattern[128] = '\0';
-    CHECK_EQ_I64(t, address_alone(pattern), PAGEADDRESS_SOUND);
+    CHECK_EQ_I64(test, address_alone(pattern), PAGEADDRESS_SOUND);
     pattern[128] = 'a';
     pattern[129] = '\0';
-    CHECK_EQ_I64(t, address_alone(pattern), PAGEADDRESS_TOO_LONG);
-    CHECK(t, snprintf(pattern + 117, 40, "/{number}") > 0);
-    CHECK_EQ_I64(t, address_alone(pattern), PAGEADDRESS_SOUND);
+    CHECK_EQ_I64(test, address_alone(pattern), PAGEADDRESS_TOO_LONG);
+    CHECK(test, snprintf(pattern + 117, 40, "/{number}") > 0);
+    CHECK_EQ_I64(test, address_alone(pattern), PAGEADDRESS_SOUND);
     pattern[117] = 'a';
-    CHECK(t, snprintf(pattern + 118, 40, "/{number}") > 0);
-    CHECK_EQ_I64(t, address_alone(pattern), PAGEADDRESS_TOO_LONG);
+    CHECK(test, snprintf(pattern + 118, 40, "/{number}") > 0);
+    CHECK_EQ_I64(test, address_alone(pattern), PAGEADDRESS_TOO_LONG);
 }
 
-static void t_a_table_has_1_to_128_rows(ctest_t *t) {
+static void t_a_table_has_1_to_128_rows(ctest_t *test) {
     static pageaddress_row rows[MANY];
     static char names[MANY][16];
     static char patterns[MANY][16];
     uint16_t bad = 0;
     for (uint16_t index = 0; index < MANY; index++) {
-        CHECK(t, snprintf(names[index], 16, "n%u", index) > 0);
-        CHECK(t, snprintf(patterns[index], 16, "/p%u", index) > 0);
+        CHECK(test, snprintf(names[index], 16, "n%u", index) > 0);
+        CHECK(test, snprintf(patterns[index], 16, "/p%u", index) > 0);
         rows[index] = address_plain(names[index], patterns[index]);
     }
-    CHECK_EQ_I64(t, pageaddress_sound(rows, 0, &bad), PAGEADDRESS_BAD_ROW);
-    CHECK_EQ_I64(t, pageaddress_sound(rows, 128, &bad), PAGEADDRESS_SOUND);
-    CHECK_EQ_I64(t, pageaddress_sound(rows, 129, &bad), PAGEADDRESS_BAD_ROW);
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 0, &bad), PAGEADDRESS_BAD_ROW);
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 128, &bad), PAGEADDRESS_SOUND);
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 129, &bad), PAGEADDRESS_BAD_ROW);
 }
 
 CTEST_SUITE("pageaddress_sound",
