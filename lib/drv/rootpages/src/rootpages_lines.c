@@ -1,0 +1,122 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/parse.h"
+#include "lib/drv/rootpages/rootpages.h"
+#include "lib/fmt/keyset/keyset.h"
+
+enum {
+    ROOT_PAGES_PORT_LEAST = 1024,
+    ROOT_PAGES_PORT_DIGITS = 5,
+    ROOT_PAGES_AUDIENCE_SIGNS = 64,
+    ROOT_PAGES_FIRST_SIGN = 0x20,
+    ROOT_PAGES_LAST_SIGN = 0x7E
+};
+
+const char *const root_pages_link_names[ROOT_PAGE_LINKS] = {"keys", "staff", "shift_sheet", "site"};
+
+static const char TOGETHER[] = "PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE belong together";
+static const char BAD_PORT[] = "PAGE_PORT is used by another part of this server or is no port";
+static const char BAD_ORIGIN[] = "PAGE_ORIGIN must be https and an address of its own";
+static const char BAD_AUDIENCE[] = "PAGE_AUDIENCE must be the audience of the page's own sign-in";
+static const char NO_ISSUER[] = "it needs a sign-in with ACCESS_ISSUER";
+static const char SCHEME[] = "https://";
+
+static bool root_pages_port_of(core_str_t text, uint16_t *port) {
+    uint64_t value = 0;
+    if (text.len == 0 || text.len > ROOT_PAGES_PORT_DIGITS || text.ptr[0] == '0') return false;
+    if (!core_parse_u64(text, &value) || value < ROOT_PAGES_PORT_LEAST || value > UINT16_MAX) return false;
+    *port = value & UINT16_MAX;
+    return true;
+}
+
+static bool root_pages_port_good(core_str_t text, const root_pages_around *around, uint16_t *port) {
+    if (!root_pages_port_of(text, port)) return false;
+    for (uint32_t index = 0; index < ROOT_PAGES_OTHER_PORTS; index++) {
+        if (around->ports[index] == *port) return false;
+    }
+    return true;
+}
+
+static bool root_pages_origin_good(core_str_t origin, const root_pages_around *around) {
+    core_str_t host = {NULL, 0};
+    if (origin.len > ROOT_PAGES_ORIGIN_BYTES || !keyset_issuer_host(origin, &host)) return false;
+    for (uint32_t index = 0; index < ROOT_PAGES_OTHER_ORIGINS; index++) {
+        if (core_str_eq(around->origins[index], origin)) return false;
+    }
+    return true;
+}
+
+static bool root_pages_audience_good(core_str_t audience, const root_pages_around *around) {
+    if (audience.len != ROOT_PAGES_AUDIENCE_SIGNS) return false;
+    for (size_t index = 0; index < audience.len; index++) {
+        char sign = audience.ptr[index];
+        if ((sign < '0' || sign > '9') && (sign < 'a' || sign > 'f')) return false;
+    }
+    for (uint32_t index = 0; index < ROOT_PAGES_OTHER_AUDIENCES; index++) {
+        if (core_str_eq(around->audiences[index], audience)) return false;
+    }
+    return true;
+}
+
+root_pages_verdict root_pages_judge(const root_pages_lines *lines, const root_pages_around *around) {
+    root_pages_verdict verdict = {.problem = NULL, .port = 0};
+    if (lines->port.ptr == NULL || lines->origin.ptr == NULL || lines->audience.ptr == NULL) {
+        verdict.problem = TOGETHER;
+    } else if (!root_pages_port_good(lines->port, around, &verdict.port)) {
+        verdict.problem = BAD_PORT;
+    } else if (!root_pages_origin_good(lines->origin, around)) {
+        verdict.problem = BAD_ORIGIN;
+    } else if (!root_pages_audience_good(lines->audience, around)) {
+        verdict.problem = BAD_AUDIENCE;
+    } else if (around->issuer.len == 0) {
+        verdict.problem = NO_ISSUER;
+    }
+    return verdict;
+}
+
+static bool root_pages_address_good(core_str_t address) {
+    core_str_t scheme = {.ptr = SCHEME, .len = sizeof SCHEME - 1u};
+    if (address.len <= scheme.len || address.len > ROOT_PAGE_LINK_BYTES || !core_str_starts_with(address, scheme)) return false;
+    if (address.ptr[scheme.len] == '/') return false;
+    for (size_t index = 0; index < address.len; index++) {
+        char sign = address.ptr[index];
+        if (sign <= ROOT_PAGES_FIRST_SIGN || sign > ROOT_PAGES_LAST_SIGN) return false;
+        if (sign == '"' || sign == '\'' || sign == '`' || sign == '\\') return false;
+    }
+    return true;
+}
+
+static uint32_t root_pages_name_of(core_str_t name) {
+    uint32_t found = 0;
+    while (found < ROOT_PAGE_LINKS && !core_str_eq(name, core_str_from_cstr(root_pages_link_names[found]))) found++;
+    return found;
+}
+
+bool root_pages_link_next(core_str_t *rest, uint32_t *seen, root_pages_part *part) {
+    core_str_t text;
+    core_str_t tail = {NULL, 0};
+    core_str_t name = {NULL, 0};
+    if (rest->ptr == NULL) return false;
+    if (!core_str_split_once(*rest, core_str_from_cstr(";"), &text, &tail)) {
+        text = *rest;
+        tail = (core_str_t){NULL, 0};
+    }
+    *rest = tail;
+    *part = (root_pages_part){.address = {NULL, 0}, .place = part->place + 1u, .name = ROOT_PAGE_LINKS, .good = false};
+    if (!core_str_split_once(text, core_str_from_cstr("="), &name, &part->address)) return true;
+    part->name = root_pages_name_of(name);
+    if (part->name == ROOT_PAGE_LINKS || (*seen & (1u << part->name)) != 0) return true;
+    part->good = root_pages_address_good(part->address);
+    if (part->good) *seen |= 1u << part->name;
+    return true;
+}
+
+bool root_pages_note_sound(core_str_t note) {
+    if (note.ptr == NULL || note.len == 0 || note.len > ROOT_PAGE_NOTE_BYTES) return false;
+    for (size_t index = 0; index < note.len; index++) {
+        if (note.ptr[index] < ROOT_PAGES_FIRST_SIGN || note.ptr[index] > ROOT_PAGES_LAST_SIGN) return false;
+    }
+    return true;
+}

@@ -254,6 +254,7 @@ typedef struct pageserve {
     pageserve_night night;
     char line[PAGESERVE_LINE_BYTES];
     size_t shell_len;
+    bool listening;
     char mark[PAGESERVE_MARK_SIGNS];
     char shell[PAGESERVE_SHELL_BYTES];
     pageserve_work work;

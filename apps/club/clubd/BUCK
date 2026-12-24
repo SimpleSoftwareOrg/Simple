@@ -12,6 +12,8 @@ c_embed(name = "keys_style", src = "page/keys.css", symbol = "clubd_keys_style",
 
 c_embed(name = "keys_shell", src = "page/page_shell.js", symbol = "clubd_keys_shell", max_bytes = 8192)
 
+c_embed(name = "page_outside", src = "page/outside.txt", symbol = "clubd_page_outside", max_bytes = 4096)
+
 c_library(
     name = "keys",
     srcs = ["clubd_keys.c"],
@@ -116,6 +118,17 @@ c_test(
         ":keys_style",
         ":root",
         "//systems/posting/channels/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "outside_test",
+    srcs = ["tests/outside_test.c"],
+    deps = [
+        ":kit",
+        ":page_outside",
+        "//lib/base/core:core",
+        "//lib/drv/pageserve:pageserve",
     ],
 )
 

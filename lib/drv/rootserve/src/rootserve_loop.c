@@ -15,6 +15,7 @@ static const char *const DRIVER_NAMES[] = {
     [ROOT_DRIVER_EXPORTS] = "exports",
     [ROOT_DRIVER_HOOKS] = "hooks",
     [ROOT_DRIVER_KEYS] = "keys",
+    [ROOT_DRIVER_PAGES] = "pages",
 };
 
 static uint8_t driver_id_at(const root_memory *memory, uint8_t slot) {

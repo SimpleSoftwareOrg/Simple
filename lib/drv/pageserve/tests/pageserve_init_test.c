@@ -48,6 +48,17 @@ static void pageserve_a_missing_port_does_not_start(ctest_t *test) {
     CHECK(test, !pageserve_setup_starts());
 }
 
+static void pageserve_without_a_port_it_sleeps(ctest_t *test) {
+    drv port = pageserve_driver(&pageserve_spare);
+    drv_turn turn = {.wait_ms = 10, .starts = 1, .accept = true};
+    setup = pageserve_kit_config();
+    CHECK(test, pageserve_kit_start());
+    CHECK(test, pageserve_setup_starts());
+    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
+    port.turn(port.self, &turn);
+    CHECK_EQ_U64(test, pageserve_spare.starts, 0);
+}
+
 static void pageserve_a_missing_answer_does_not_start(ctest_t *test) {
     setup = pageserve_kit_config();
     setup.asks.person = NULL;
@@ -143,7 +154,9 @@ static void pageserve_the_listener_has_a_backlog_of_16(ctest_t *test) {
     CHECK_EQ_I64(test, pageserve_kit_backlog, 16);
 }
 
-CTEST_SUITE("pageserve_init", {"a_whole_setup_starts", pageserve_a_whole_setup_starts},
+CTEST_SUITE("pageserve_init",
+            {"without_a_port_it_sleeps", pageserve_without_a_port_it_sleeps},
+            {"a_whole_setup_starts", pageserve_a_whole_setup_starts},
             {"a_missing_port_does_not_start", pageserve_a_missing_port_does_not_start},
             {"a_missing_answer_does_not_start", pageserve_a_missing_answer_does_not_start},
             {"only_an_https_origin_starts", pageserve_only_an_https_origin_starts},

@@ -31,6 +31,7 @@ c_library(
         "//lib/drv/media:media",
         "//lib/drv/mediaserve:mediaserve",
         "//lib/drv/rootkeys:rootkeys",
+        "//lib/drv/rootpages:rootpages",
         "//lib/drv/rootserve:rootserve",
         "//lib/drv/rootsetup:rootsetup",
         "//lib/drv/rootslots:rootslots",

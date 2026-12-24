@@ -35,6 +35,12 @@ Before `clubd_dispatch` starts the server, and so before a secret is read, it se
 processes of the same user cannot read the server's memory or open files under `/proc`. If the system refuses, one line says so and the
 server runs on. `status` and `states` read no secret and stay as they were.
 
+## The words for other programs
+
+`page/outside.txt` holds the words that programs outside this repository look for or write: the journal lines of the page server, the link
+names of `PAGE_LINKS`, their separator and length, and the policy sent with every page. The line `off` ends with a blank. `outside_test`
+starts the server with good and with bad lines and compares.
+
 ## The `/media` page
 
 `page/media.html` and `page/media.js` are built into the binary (`media_page`, `media_script`) and served by
@@ -141,6 +147,7 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `kept_test` | with a blob place as large as the data disk, `tools/list` asked three times leaves a `STORED` row; after a stop, `blobs/` emptied or each blob overwritten, the restart answers `tools/list` three times with status 200 and the first answer's bytes and says the rebuild once; with `blobs/` whole it rebuilds nothing |
 | `people_test` | `serves_people_over_mcp_in_simulation`: a fixture token of `hostsim` (`tools/e2e/keys`, S2) signs `caller01` in; `people list`, `people add` and `people list` are answered over MCP and the file replays `SAME` |
 | `main_test` | the production `root_main` with this configuration: `import` is usage (exit 2); an unreadable credentials directory exits 1 and makes no directory |
+| `outside_test` | `page/outside.txt` has its six lines; the server says its words for good and bad `PAGE_*` lines, takes each link name with 200 bytes and not with 201, and sends its policy |
 | `page_test` | the page and its script are the two files, whole; no inline style or script, no other address |
 | `status_newer_test` | `a_newer_log_is_read_and_the_skipped_records_are_said`: a served file with an added OPEN whose first catalog lists one more kind, and two records of that kind: exit 0, the line on standard error, the five lines on standard output; `the_states_of_a_newer_log_are_refused`: exit 1 and only the line |
 | `states_test` | `prints_every_declared_state_as_the_server_held_it` (each hash equals the one of the running server's own state, each line once, and the count), `only_the_declared_tables_are_fixed` (17, all `declare.table`), `the_working_memory_never_changes_a_hash`, `no_hashed_state_holds_a_memory_address`, `no_module_keeps_anything_outside_its_declared_states`; each failure exits 1 and says why: `an_unreadable_state_is_named`, `a_torn_end_is_a_failure_and_kept`, `a_failed_replay_is_a_failure`, `a_missing_event_file_is_a_failure_and_not_made`, `output_that_stops_is_a_failure` |

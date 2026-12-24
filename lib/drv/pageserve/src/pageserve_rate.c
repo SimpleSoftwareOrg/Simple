@@ -21,7 +21,7 @@ static void pageserve_counter_expire(pageserve_counter *counter, uint32_t kind, 
     while (counter->count[kind] > 0) {
         uint64_t oldest = counter->stamps[share.start + counter->first[kind]];
         if (now < pageserve_later(oldest, PAGESERVE_WINDOW_MS)) return;
-        counter->first[kind] = (uint16_t)((counter->first[kind] + 1u) % share.most);
+        counter->first[kind] = ((counter->first[kind] + 1u) % share.most) & UINT16_MAX;
         counter->count[kind]--;
     }
 }

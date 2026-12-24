@@ -59,7 +59,8 @@ bool pageserve_listen(pageserve *driver, uint16_t *port) {
     if (driver == NULL || port == NULL || driver->config.host == NULL) return false;
     listener = driver->config.listener;
     if (plis_set_limits(listener, PAGESERVE_CONNECTIONS, PAGESERVE_BACKLOG) != PLIS_OK) return false;
-    return plis_listen(listener, port) == PLIS_OK;
+    driver->listening = plis_listen(listener, port) == PLIS_OK;
+    return driver->listening;
 }
 
 bool pageserve_wall(const pageserve *driver, int64_t *seconds) {
@@ -79,7 +80,7 @@ static bool pageserve_awake(const pageserve *driver) {
 static uint32_t pageserve_idle(const void *self) {
     const pageserve *driver = self;
     bool active = false;
-    if (driver == NULL || driver->config.host == NULL) return UINT32_MAX;
+    if (driver == NULL || !driver->listening) return UINT32_MAX;
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
         const pageserve_slot *slot = &driver->slots[index];
         if (pageserve_looking(slot) || (slot->phase == PAGESERVE_SENDING && !slot->blocked)) return 0;
@@ -109,7 +110,7 @@ static void pageserve_charge(pageserve *driver, uint32_t away_ms) {
 
 static void pageserve_turn(void *self, const drv_turn *turn) {
     pageserve *driver = self;
-    if (driver == NULL || turn == NULL || driver->config.host == NULL) return;
+    if (driver == NULL || turn == NULL || !driver->listening) return;
     if (turn->starts != driver->starts) pageserve_restart(driver, turn->starts);
     if (driver->starts == 0) return;
     pageserve_charge(driver, turn->away_ms);

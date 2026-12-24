@@ -21,7 +21,8 @@ The behaviour and every text are those of `lib/drv/root/README.md` ("The start, 
 
 The active driver table is the built-in eight in order when `root_config.driver_count` is 0. A binding naming
 `ROOT_DRIVER_HOOKS`, or `--hooks-port`, adds a ninth hooks row between exports and the socket. With a key page the
-active table is the copy that `lib/drv/rootkeys` made, with the keys row before the socket's. `rootserve_hooks.c`
+active table is the copy that `lib/drv/rootkeys` made, with the keys row before the socket's; with pages it is
+the copy of `lib/drv/rootpages`, with the pages row before the socket's. `rootserve_hooks.c`
 uses the fixed `/hooks/page` and `/hooks/instagram` paths and the credential names `PAGE_SECRET`, `PAGE_TOKEN`,
 `INSTAGRAM_SECRET` and `INSTAGRAM_TOKEN`. Only with `--hooks-port` and a `ROOT_DRIVER_HOOKS` binding does it start
 and listen; a taken port prints one error line and the server goes on.

@@ -148,6 +148,9 @@ The transport forwards the extra headers of `https_wire` (`header_count` up to 4
   socket's. `src/root_keydir.c` opens its directory (never makes it; refuses a link, another owner and any right for group or others, a `keys.book` that is a link or that
   others can use, and a directory that another server holds by `flock`; removes a temporary file that a crash left, and `keys.new` beside a `keys.book` it refuses) and
   `tests/root_keydir_test.c` runs the key book on a real directory.
+- `ROOT_DRIVER_PAGES` (11) serves the pages of the application (`lib/drv/rootpages`, `lib/drv/pageserve`). No binding names it and it is
+  in no application's table: when the `PAGE_*` lines are good and `root_config.club_page` is given, it gets a row before the socket's.
+  Its port opens after the replay.
 - `ROOT_DRIVER_DROP` (6) takes an outlet that has no driver in the binary: the loop counts each delivery in
   `root_memory.dropped` and drops it; nothing is pushed. `wire_one` refuses it for Front's http input kinds and for
   the entries `outcall.request`, `outcall.request_blobs`, `outcall.request_headers`, `io.blob_part`, `io.blob_close`,

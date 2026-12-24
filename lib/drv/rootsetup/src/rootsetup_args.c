@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 
 enum { PORT_DIGITS = 5, DECIMAL = 10, DIGIT_ZERO = '0', DIGIT_NINE = '9' };
@@ -97,4 +98,11 @@ bool root_args_parse(const root_words *words, root_args *args) {
     if (take_all(args, words)) return true;
     memset(args, 0, sizeof *args);
     return false;
+}
+
+uint16_t root_port_named(const root_memory *memory, const char *name) {
+    uint64_t port = 0;
+    core_str_t text = secrets_local(&memory->store, core_str_from_cstr(name));
+    if (text.len == 0 || !core_parse_u64(text, &port) || port > UINT16_MAX) return 0;
+    return port & UINT16_MAX;
 }
