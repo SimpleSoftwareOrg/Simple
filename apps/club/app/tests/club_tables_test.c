@@ -288,6 +288,37 @@ static void t_no_tables_stop_the_check_as_a_count(ctest_t *test) {
     CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 0 of 256, actions 0 of 256, families 0 of 24, tables 0 of 80");
 }
 
+static bool takes_away(const char *action) {
+    static const char *const verbs[] = {"erase", "delete", "remove"};
+    for (size_t verb = 0; verb < sizeof verbs / sizeof verbs[0]; verb++) {
+        size_t length = strlen(verbs[verb]);
+        if (strncmp(action, verbs[verb], length) == 0 && (action[length] == 0 || action[length] == '_')) return true;
+    }
+    return false;
+}
+
+static const declare_tool *declared_tool(const char *name) {
+    for (uint16_t table = 0; table < CLUB_TABLES; table++) {
+        for (uint16_t row = 0; row < club_tables[table]->tool_count; row++) {
+            if (strcmp(club_tables[table]->tools[row].name, name) == 0) return &club_tables[table]->tools[row];
+        }
+    }
+    return NULL;
+}
+
+static void t_an_action_that_takes_away_is_marked_destructive(ctest_t *test) {
+    uint32_t asked = 0;
+    for (uint16_t row = 0; row < front_table.action_count; row++) {
+        if (!takes_away(front_table.actions[row].name)) continue;
+        const declare_tool *tool = declared_tool(front_table.actions[row].tool);
+        bool marked = tool != NULL && (tool->annotations & DECLARE_DESTRUCTIVE) != 0;
+        if (!marked) printf("not marked destructive: %s\n", front_table.actions[row].tool);
+        CHECK(test, marked);
+        asked++;
+    }
+    CHECK(test, asked > 0);
+}
+
 CTEST_SUITE("club_tables",
             {"every_tool_is_declared_once_and_run_by_one_action", t_every_tool_is_declared_once_and_run_by_one_action},
             {"the_table_list_is_every_declare_rows_table", t_the_table_list_is_every_declare_rows_table},
@@ -306,4 +337,5 @@ CTEST_SUITE("club_tables",
             {"the_25th_family_stops_the_check", t_the_25th_family_stops_the_check},
             {"a_table_of_161_tools_stops_the_check", t_a_table_of_161_tools_stops_the_check},
             {"the_club_takes_256_tools_and_names_the_limit_at_257", t_the_club_takes_256_tools_and_names_the_limit_at_257},
+            {"an_action_that_takes_away_is_marked_destructive", t_an_action_that_takes_away_is_marked_destructive},
             {"no_tables_stop_the_check_as_a_count", t_no_tables_stop_the_check_as_a_count})
