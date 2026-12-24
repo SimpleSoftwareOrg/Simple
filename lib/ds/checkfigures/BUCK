@@ -1,0 +1,45 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "checkfigures",
+    srcs = [
+        "src/checkfigures_most.c",
+        "src/checkfigures_put.c",
+        "src/checkfigures_row.c",
+    ],
+    headers = [
+        "checkfigures.h",
+        "src/checkfigures_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "checkfigures_kit",
+    srcs = [
+        "tests/checkfigures_kit.c",
+        "tests/checkfigures_model.c",
+    ],
+    headers = [
+        "tests/checkfigures_kit.h",
+        "tests/checkfigures_model.h",
+    ],
+    exported_deps = [":checkfigures"],
+)
+
+c_test(name = "checkfigures_most_test", srcs = ["tests/checkfigures_most_test.c"], deps = [":checkfigures_kit"])
+
+c_test(name = "checkfigures_put_test", srcs = ["tests/checkfigures_put_test.c"], deps = [":checkfigures_kit"])
+
+c_test(name = "checkfigures_table_test", srcs = ["tests/checkfigures_table_test.c"], deps = [":checkfigures_kit"])
+
+c_test(
+    name = "checkfigures_random_test",
+    srcs = ["tests/checkfigures_random_test.c"],
+    deps = [
+        ":checkfigures_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "checkfigures_fuzz", srcs = ["tests/checkfigures_fuzz.c"], deps = [":checkfigures_kit"])
