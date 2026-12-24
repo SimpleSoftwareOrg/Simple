@@ -9,11 +9,12 @@
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { OP_BYTES = 4, OPS_MOST = 64, OP_KINDS = 8, NODES = 3, REFOLD_EVERY = 16, SIZE_MOST = 24, SIZE_FIRST = 8, DEMAND_MOST = 6,
-       REASONS = 4, TIME_STEP_US = 100000 };
+       REASONS = 4, TIME_STEP_US = 100000, WORKS = 4, WORK_MS = 60000 };
 
 typedef evtest_rc (*fuzz_op)(const uint8_t *code);
 
 static nodework_demand limits[NODES];
+static uint32_t rule;
 
 static void require(bool holds) {
     if (!holds) abort();
@@ -31,7 +32,9 @@ static nodework_demand amounts(uint8_t base, uint8_t shape, uint32_t most) {
 
 static evtest_rc op_want(const uint8_t *code) {
     nodework_demand demand = amounts(code[1], code[2], DEMAND_MOST);
-    return farm_want_job(&demand, (uint8_t)(NODEWORK_PURE + code[3] % 2u)) != 0 ? EVTEST_OK : EVTEST_ARG;
+    uint32_t work = code[3] / 2u % WORKS;
+    uint8_t work_class = (uint8_t)(NODEWORK_PURE + code[3] % 2u);
+    return farm_want_work(&demand, work_class, work == 0 ? UINT32_MAX : work * WORK_MS) != 0 ? EVTEST_OK : EVTEST_ARG;
 }
 
 static const nodebook_try *row_of(uint8_t code) {
@@ -99,12 +102,17 @@ static bool holds(uint64_t demand, uint64_t used, uint64_t limit) {
     return demand == 0 || used <= limit;
 }
 
+static bool soft_holds(uint64_t demand, uint64_t used, uint64_t limit) {
+    if (rule == NODEPLACE_FIRST_FIT || demand <= limit) return holds(demand, used, limit);
+    return limit == 0 || used == demand;
+}
+
 static bool within(const nodework_demand *demand, const nodework_demand *used, const nodework_demand *limit) {
     return holds(demand->memory_bytes, used->memory_bytes, limit->memory_bytes) &&
            holds(demand->disk_bytes, used->disk_bytes, limit->disk_bytes) &&
-           holds(demand->network_bytes, used->network_bytes, limit->network_bytes) &&
-           holds(demand->cpu_milli, used->cpu_milli, limit->cpu_milli) &&
-           holds(demand->disk_operations, used->disk_operations, limit->disk_operations);
+           soft_holds(demand->network_bytes, used->network_bytes, limit->network_bytes) &&
+           soft_holds(demand->cpu_milli, used->cpu_milli, limit->cpu_milli) &&
+           soft_holds(demand->disk_operations, used->disk_operations, limit->disk_operations);
 }
 
 static void check_room(const nodebook_state *book, const nodework_placed *placed) {
@@ -117,6 +125,7 @@ static bool could_go(const nodebook_state *book, const nodebook_job *job, uint16
     const nodebook_node *node = &book->nodes[number];
     nodework_demand used = nodebook_room_used(book, number);
     if (node->health != NODEWORK_HEALTHY || node->no_new_work != 0 || node->no_room != 0) return false;
+    if (limits[number].memory_bytes == 0 || limits[number].cpu_milli == 0) return false;
     used.memory_bytes += job->demand.memory_bytes;
     used.disk_bytes += job->demand.disk_bytes;
     used.network_bytes += job->demand.network_bytes;
@@ -153,6 +162,7 @@ static void check_refold(void) {
 }
 
 static void open_fleet(void) {
+    farm_use_rule(rule);
     require(farm_open());
     for (uint16_t node = 0; node < NODES; node++) {
         limits[node] = farm_demand(SIZE_FIRST);
@@ -160,7 +170,7 @@ static void open_fleet(void) {
     }
 }
 
-int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+static void run(const uint8_t *data, size_t size) {
     uint32_t count = 0;
     open_fleet();
     for (size_t offset = 0; offset + OP_BYTES <= size && count < OPS_MOST; offset += OP_BYTES) {
@@ -172,5 +182,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         count++;
     }
     if (count % REFOLD_EVERY == 1u) check_refold();
+}
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    for (rule = NODEPLACE_FIRST_FIT; rule <= NODEPLACE_LEAST_LOADED; rule++) run(data, size);
     return 0;
 }

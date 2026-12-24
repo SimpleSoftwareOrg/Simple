@@ -1,8 +1,18 @@
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
 #include "lib/mod/nodework/nodeplace/src/nodeplace_glue.h"
 #include "lib/mod/nodework/nodeplace/src/nodeplace_internal.h"
+
+static bool take_way(nodeplace_request *request, const nodeplace_setup *setup) {
+    const nodeplace_way *way = nodeplace_way_of(setup->rule);
+    if (way == NULL || setup->cluster == 0) return false;
+    request->rule = way->rule;
+    request->before = way->before;
+    request->fits = way->fits;
+    return true;
+}
 
 void nodeplace_on_look(const ev_view *view, const ev_head *head, const nodework_look *event, ev_out *out) {
     const nodeplace_setup *setup = nodeplace_read_setup(view);
@@ -13,9 +23,9 @@ void nodeplace_on_look(const ev_view *view, const ev_head *head, const nodework_
     uint32_t count;
     (void)event;
     if (setup == NULL || request.book == NULL || request.arrivals == NULL || bytes != sizeof *scratch) return;
-    request.rule = nodeplace_rule_of(setup->rule);
-    if (request.rule == NULL || setup->cluster == 0) return;
+    if (!take_way(&request, setup)) return;
     request.nodes = scratch->nodes;
+    request.jobs = scratch->jobs;
     count = nodeplace_choose(&request, scratch->answers);
     for (uint32_t index = 0; index < count; index++) {
         const nodeplace_answer *answer = &scratch->answers[index];
