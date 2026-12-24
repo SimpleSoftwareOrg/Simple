@@ -35,3 +35,9 @@ c_test(
     srcs = ["tests/container_mounts_test.c"],
     deps = [":container"],
 )
+
+c_test(
+    name = "container_place_test",
+    srcs = ["tests/container_place_test.c"],
+    deps = [":container"],
+)

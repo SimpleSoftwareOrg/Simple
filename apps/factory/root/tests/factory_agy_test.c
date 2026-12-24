@@ -12,6 +12,7 @@
 #include "apps/factory/leaks/leaks_said.h"
 #include "apps/factory/leaks/leaks_scan.h"
 #include "apps/factory/root/factory_root.h"
+#include "apps/factory/root/factory_settings.h"
 #include "apps/factory/root/factory_stream.h"
 #include "apps/factory/root/tests/procs_twin.h"
 #include "ctest/ctest.h"
@@ -19,6 +20,7 @@
 #include "lib/base/core/str.h"
 #include "lib/sim/hostsim/hostsim.h"
 #include "lib/sim/hostsim/hostsim_unix.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 
 enum {
@@ -28,6 +30,9 @@ enum {
     AGENT_END_MS = 3000,
     RUN_MS = 15000,
     TOOLS = 13,
+    TOOL_HARVEST = 0,
+    TOOL_AGENT = 2,
+    LONG_AGENT_MS = 60000,
     PATH_BYTES = 128,
     SETTINGS_BYTES = 2048,
     CALL_BYTES = 256,
@@ -148,8 +153,10 @@ static bool settings_made(const char *engine) {
     return core_buf_cstr(&text) != NULL && !core_buf_overflow(&text);
 }
 
+static const root_config *started_root = &factory_root_config;
+
 static bool starts_with(const char *engine) {
-    hostsim_config given = {.root = &factory_root_config,
+    hostsim_config given = {.root = started_root,
                             .blobs = {.storage = blob_room, .storage_bytes = sizeof blob_room, .data_bytes = BLOB_DATA_BYTES}};
     if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given) || !settings_made(engine)) return false;
     given.credentials = settings;
@@ -184,6 +191,13 @@ static run_ledger_row newest_row(void) {
     return row == NULL ? (run_ledger_row){.phase = RUN_PHASE_FREE} : *row;
 }
 
+static run_ledger_row row_of(uint64_t run_id) {
+    uint32_t bytes = 0;
+    const run_ledger_book *book = hostsim_state(&sim_host, FACTORY_TASK, "run.ledger", &bytes);
+    const run_ledger_row *row = book != NULL && bytes == sizeof *book ? run_ledger_find(book, run_id) : NULL;
+    return row == NULL ? (run_ledger_row){.phase = RUN_PHASE_FREE} : *row;
+}
+
 static bool stored(const char *text) {
     size_t len = strlen(text);
     for (size_t start = 0; start + len <= sizeof blob_room; start++) {
@@ -208,6 +222,58 @@ static void t_a_run_with_agy_reaches_its_pull_request(ctest_t *test) {
     CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_PUBLISHED);
     CHECK_EQ_U64(test, simproc_starts_with(&procs_world, scan_file, file), 2u);
     CHECK(test, !stored("made-up-for-this-test"));
+    login_removed();
+}
+
+static root_setting two_settings[FACTORY_SETTINGS];
+static root_config two_root;
+
+static uint8_t two_at_once(root_setting_job *job) {
+    run_limit limit = {.runs = 2};
+    if (job->capacity < sizeof limit) return ROOT_SETTING_REFUSED;
+    memcpy(job->payload, &limit, sizeof limit);
+    job->length = sizeof limit;
+    return job->state != NULL && run_ledger_limit(job->state) == 2u ? ROOT_SETTING_SAME : ROOT_SETTING_POST;
+}
+
+static const root_config *without_the_one_run_rule(void) {
+    memcpy(two_settings, factory_settings, sizeof two_settings);
+    two_settings[0].make = two_at_once;
+    two_root = factory_root_config;
+    two_root.settings = two_settings;
+    return &two_root;
+}
+
+static void second_run_is_refused(ctest_t *test, uint64_t first) {
+    uint32_t harvests = docker_with("--name=factory-harvest-");
+    CHECK(test, taken("\"start\",\"issue\":", 648u));
+    CHECK(test, newest_row().run_id != first);
+    CHECK_EQ_U64(test, newest_row().place, RUN_PLACE_SECOND);
+    CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_READY);
+    CHECK_EQ_U64(test, newest_row().outcome, RUN_AGENT_CRASHED);
+    CHECK_EQ_U64(test, newest_row().cause, RUN_AGENT_CAUSE_REFUSED);
+    CHECK_EQ_U64(test, newest_row().verdict, RUN_PATCH_EMPTY);
+    CHECK_EQ_U64(test, docker_with(login_word), 1u);
+    CHECK_EQ_U64(test, docker_with("--name=factory-harvest-"), harvests + 1u);
+}
+
+static void t_a_second_place_with_agy_starts_no_container(ctest_t *test) {
+    uint64_t first;
+    CHECK(test, login_made(0600));
+    started_root = without_the_one_run_rule();
+    CHECK(test, starts_with("agy") && hostsim_run_for(&sim_host, RUN_MS) == HOSTSIM_RUNNING);
+    procs_world.programs[TOOL_AGENT].end_ms = LONG_AGENT_MS;
+    CHECK(test, taken("\"start\",\"issue\":", 576u));
+    first = newest_row().run_id;
+    procs_world.programs[TOOL_HARVEST].chunk_count = 0;
+    second_run_is_refused(test, first);
+    second_run_is_refused(test, first);
+    CHECK_EQ_U64(test, row_of(first).phase, RUN_PHASE_RUNNING);
+    procs_world.programs[TOOL_HARVEST].chunk_count = 1;
+    CHECK(test, hostsim_run_for(&sim_host, LONG_AGENT_MS) == HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, row_of(first).phase, RUN_PHASE_READY);
+    CHECK_EQ_U64(test, docker_with(login_word), 1u);
+    started_root = &factory_root_config;
     login_removed();
 }
 
@@ -239,6 +305,7 @@ static void t_a_wrong_engine_stops_the_start_by_name(ctest_t *test) {
 }
 
 CTEST_SUITE("factory_agy",
+            {"a_second_place_with_agy_starts_no_container", t_a_second_place_with_agy_starts_no_container},
             {"a_run_with_agy_reaches_its_pull_request", t_a_run_with_agy_reaches_its_pull_request},
             {"a_login_that_opens_up_ends_the_next_start", t_a_login_that_opens_up_ends_the_next_start},
             {"another_scan_ends_the_start", t_another_scan_ends_the_start},

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "systems/factory_work/run/run_clone/tests/clone_bench.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
 
 enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 2097152, BENCH_SECOND = 1000000, BENCH_FILL = 0x55 };
 enum { BENCH_SCRATCH = RUN_CLONE_SCRATCH_BYTES > RUN_KEEP_SCRATCH_BYTES ? RUN_CLONE_SCRATCH_BYTES : RUN_KEEP_SCRATCH_BYTES };
@@ -26,14 +27,16 @@ static _Alignas(8) unsigned char bench_area[BENCH_AREA];
 static _Alignas(8) unsigned char bench_scratch[BENCH_SCRATCH];
 static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL];
 
+static run_ledger_state bench_ledger;
 static const ev_instance bench_instances[] = {
     {.module = &run_keep_module, .state = &bench_table, .state_bytes = sizeof bench_table},
+    {.module = &run_ledger_module, .state = &bench_ledger, .state_bytes = sizeof bench_ledger},
     {.module = &run_container_module},
     {.module = &run_clone_module, .state = &bench_clones, .state_bytes = sizeof bench_clones},
 };
 
 static const ev_subsystem bench_subsystem = {
-    .name = "run", .catalog = &factory_run_catalog, .instances = bench_instances, .instance_count = 3};
+    .name = "run", .catalog = &factory_run_catalog, .instances = bench_instances, .instance_count = 4};
 
 static const ev_kind_ref bench_inputs[] = {
     {RUN_CLONE_WANTED, &run_clone_wanted_entry},
@@ -75,6 +78,7 @@ bool clone_bench_open(void) {
                                .step_bytes = BENCH_STEP, .inputs = bench_inputs,
                                .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob_of};
     memset(&bench_table, 0, sizeof bench_table);
+    memset(&bench_ledger, 0, sizeof bench_ledger);
     memset(&bench_clones, 0, sizeof bench_clones);
     bench_blob_count = 0;
     bench_starts = 1;

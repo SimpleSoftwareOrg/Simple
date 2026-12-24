@@ -5,12 +5,14 @@
 
 #include "systems/factory_work/run/run_container/tests/container_bench.h"
 
-enum { BENCH_AREA = 16384, BENCH_STEP = 8192, BENCH_JOURNAL = 262144, BENCH_SECOND = 1000000, BENCH_RECORD = 256 };
+enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 2097152, BENCH_SECOND = 1000000, BENCH_RECORD = 256 };
 
 evtest_kit container_bench_kit;
 
 static const int64_t bench_t0 = 1700000000000000;
 static run_table bench_table;
+static run_ledger_state bench_ledger;
+static run_ledger_book bench_book;
 static int64_t bench_now;
 static int64_t bench_last;
 static _Alignas(8) unsigned char bench_area[BENCH_AREA];
@@ -19,11 +21,12 @@ static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL];
 
 static const ev_instance bench_instances[] = {
     {.module = &run_keep_module, .state = &bench_table, .state_bytes = sizeof bench_table},
+    {.module = &run_ledger_module, .state = &bench_ledger, .state_bytes = sizeof bench_ledger},
     {.module = &run_container_module},
 };
 
 static const ev_subsystem bench_subsystem = {
-    .name = "run", .catalog = &factory_run_catalog, .instances = bench_instances, .instance_count = 2};
+    .name = "run", .catalog = &factory_run_catalog, .instances = bench_instances, .instance_count = 3};
 
 static const ev_kind_ref bench_inputs[] = {
     {RUN_CONTAINER_WANTED, &run_container_wanted_entry},
@@ -42,6 +45,7 @@ bool container_bench_open(void) {
                                .step_bytes = BENCH_STEP, .inputs = bench_inputs,
                                .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
     memset(&bench_table, 0, sizeof bench_table);
+    memset(&bench_ledger, 0, sizeof bench_ledger);
     bench_now = bench_t0;
     if (evtest_kit_open(&container_bench_kit, &config, &extra, NULL) != EVTEST_OK) return false;
     return evtest_kit_start(&container_bench_kit, 1u, bench_now) == EVTEST_OK;
@@ -52,6 +56,14 @@ static evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t len) {
     bench_last = bench_now;
     bench_now += BENCH_SECOND;
     return evtest_kit_step(&container_bench_kit, &event);
+}
+
+bool container_bench_place(uint64_t run_id, uint8_t place) {
+    memset(&bench_book, 0, sizeof bench_book);
+    bench_book.used = 1;
+    bench_book.rows[0].run_id = run_id;
+    bench_book.rows[0].place = place;
+    return evtest_kit_preset(&container_bench_kit, "run.ledger", &bench_book, sizeof bench_book) == EVTEST_OK;
 }
 
 evtest_rc container_bench_want(uint64_t run_id, uint64_t task_id) {
