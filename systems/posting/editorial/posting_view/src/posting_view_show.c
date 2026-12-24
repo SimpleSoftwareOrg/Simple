@@ -3,6 +3,7 @@
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/week_words/week_words.h"
 
 static size_t image_name_bytes(const posts_entry *entry) {
     size_t count = entry->image_count <= EDITORIAL_IMAGES_MAX ? entry->image_count : EDITORIAL_IMAGES_MAX;
@@ -61,10 +62,15 @@ static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf,
     }
 }
 
+bool posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id, const char *lead) {
+    const week_words_ask ask = {.post_id = post_id, .now_utc = facts->now_utc, .lead = lead};
+    return facts->alerts != NULL && week_words_put(buf, &facts->alerts->week, &ask);
+}
+
 static void append_show_notes(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     posting_view_put_lost_plan(buf, facts, entry);
     posting_view_put_refused(buf, facts, entry);
-    posting_view_put_week(buf, facts, entry);
+    if (posting_view_put_week(buf, facts, entry->post_id, "week: ")) posting_view_buf_raw(buf, "\n", 1u);
 }
 
 static void append_show_head(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {

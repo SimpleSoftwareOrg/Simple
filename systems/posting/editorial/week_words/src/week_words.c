@@ -1,7 +1,7 @@
 #include <string.h>
 
-#include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
+#include "systems/posting/editorial/week_words/week_words.h"
 
 enum { WEEK_LINES_CHANGES = 8 };
 
@@ -73,42 +73,37 @@ static void week_put_brand(posting_view_buf *buf, const week_watch_post *post, c
     posting_view_buf_cstr(buf, ")");
 }
 
-void posting_facts_put_week_left_out(posting_view_buf *buf, const posting_view_facts *facts) {
+void week_words_put_left_out(posting_view_buf *buf, const week_watch_state *week) {
     uint8_t first[EDITORIAL_ID_BYTES] = {0};
-    uint32_t count = facts->alerts == NULL ? 0u : week_watch_left_out_count(&facts->alerts->week, first);
+    uint32_t count = week == NULL ? 0u : week_watch_left_out_count(week, first);
     posting_view_buf_cstr(buf, "events are not watched for ");
     posting_view_buf_u64(buf, count);
     posting_view_buf_cstr(buf, " hand-written post(s), this one among them: 32 others are watched already");
 }
 
-static bool week_put_changes(posting_view_buf *buf, const posting_view_facts *facts, const week_watch_post *post,
+static bool week_put_changes(posting_view_buf *buf, const week_watch_state *week, const week_watch_since *since,
                              const char *lead) {
     static week_watch_change changes[WEEK_LINES_CHANGES];
-    const week_watch_state *week = &facts->alerts->week;
-    const week_watch_since since = {.post = post, .mark = week_watch_sheet_mark(post), .now_utc = facts->now_utc};
-    uint32_t count = week_watch_changes(week, &since, changes, WEEK_LINES_CHANGES);
+    uint32_t count = week_watch_changes(week, since, changes, WEEK_LINES_CHANGES);
     for (uint32_t index = 0; index < count && index < WEEK_LINES_CHANGES; index++) {
         posting_view_buf_cstr(buf, index == 0 ? lead : "; ");
         week_put_change(buf, week, &changes[index]);
-        week_put_brand(buf, post, &changes[index]);
+        week_put_brand(buf, since->post, &changes[index]);
     }
     if (count > WEEK_LINES_CHANGES) posting_view_buf_cstr(buf, "; and more");
     return count > 0;
 }
 
-bool posting_facts_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id,
-                            const char *lead) {
+bool week_words_put(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask) {
     const week_watch_post *post;
-    if (facts->alerts == NULL) return false;
-    if (week_watch_is_left_out(&facts->alerts->week, post_id)) {
-        posting_view_buf_cstr(buf, lead);
+    if (week == NULL) return false;
+    if (week_watch_is_left_out(week, ask->post_id)) {
+        posting_view_buf_cstr(buf, ask->lead);
         posting_view_buf_cstr(buf, "events of these days are not watched for this post: 32 hand-written posts are watched");
         return true;
     }
-    post = week_watch_find(&facts->alerts->week, post_id);
-    return post != NULL && week_put_changes(buf, facts, post, lead);
-}
-
-void posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    if (posting_facts_put_week(buf, facts, entry->post_id, "week: ")) posting_view_buf_raw(buf, "\n", 1u);
+    post = week_watch_find(week, ask->post_id);
+    if (post == NULL) return false;
+    const week_watch_since since = {.post = post, .mark = week_watch_sheet_mark(post), .now_utc = ask->now_utc};
+    return week_put_changes(buf, week, &since, ask->lead);
 }

@@ -1,0 +1,19 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_WEEK_WORDS_WEEK_WORDS_H
+#define SYSTEMS_POSTING_EDITORIAL_WEEK_WORDS_WEEK_WORDS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
+#include "systems/posting/editorial/week_watch/week_watch.h"
+
+typedef struct week_words_ask {
+    const uint8_t *post_id;
+    int64_t now_utc;
+    const char *lead;
+} week_words_ask;
+
+bool week_words_put(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask);
+void week_words_put_left_out(posting_view_buf *buf, const week_watch_state *week);
+
+#endif
