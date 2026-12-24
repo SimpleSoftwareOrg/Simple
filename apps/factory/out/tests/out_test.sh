@@ -274,6 +274,14 @@ signed_in "a server that stays silent gives no answer" 000 "9 5 3" silent
 check "another path is no sign-in" "200 9 5 3" "$(ask "$model" /v1internal:loadCodeAssist -d answer=502) $(counts)"
 check "nor is a sign-in that we refuse" "411 9 5 3" "$(ask "$sign" /token -H 'Transfer-Encoding: chunked' -d a=b) $(counts)"
 stop "$out"
+way_out
+crowd=()
+for _ in $(seq 200); do crowd+=(-o /dev/null "https://$sign/token"); done
+curl -s -m 60 -Z --parallel-max 200 --parallel-immediate --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 -d answer=200 \
+  -w '%{http_code}\n' "${crowd[@]}" > "$work/crowd"
+check "200 sign-ins at once come through" 200 "$(grep -c '^200$' "$work/crowd")"
+check "and not one is lost from the counts" "200 200 0" "$(counts)"
+stop "$out"
 stop "$far"
 way_out
 signed_in "the real server is away" 503 "1 0 0" a=b
