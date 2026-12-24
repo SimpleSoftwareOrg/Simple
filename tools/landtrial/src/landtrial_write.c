@@ -77,21 +77,23 @@ static void put_failures(core_buf_t *text, const char *name, uint32_t failures) 
     }
 }
 
-static void put_case(core_buf_t *text, const landtrial_request *request, const landtrial_room *room, uint32_t index) {
-    const landtrial_case *tried = &request->cases[index];
-    const uint32_t failures = room->failures[index];
+uint32_t landtrial_put_case(core_buf_t *text, const landtrial_case *tried, const landtrial_sum *rules, uint32_t seeds) {
+    const landtrial_sum *order = &rules[LANDTRIAL_ORDER];
+    const uint32_t best = landtrial_best_simple(rules);
+    const uint32_t failures = landtrial_failures(order, &rules[best]);
     put(text, tried->name);
     put(text, tried->is_only_shown ? " (only shown, no condition): " : ": ");
-    put_number(text, room->rules[LANDTRIAL_ORDER].all[LANDTRIAL_GUILTY_PERMILLE] * TEN / request->seeds);
+    put_number(text, order->all[LANDTRIAL_GUILTY_PERMILLE] * TEN / seeds);
     put(text, "% of the changes are guilty, ");
-    put_number(text, room->rules[LANDTRIAL_ORDER].all[LANDTRIAL_OVERLAP_PERMILLE] * TEN / request->seeds);
+    put_number(text, order->all[LANDTRIAL_OVERLAP_PERMILLE] * TEN / seeds);
     put(text, "% of the pairs overlap\n");
     put(text, columns);
-    for (uint32_t line = 0; line < sizeof rows / sizeof rows[0]; line++) put_row(text, &rows[line], room->rules, request->seeds);
+    for (uint32_t line = 0; line < sizeof rows / sizeof rows[0]; line++) put_row(text, &rows[line], rules, seeds);
     put(text, "compared with: ");
-    put(text, names[landtrial_best_simple(room->rules)]);
+    put(text, names[best]);
     put_failures(text, failures == 0 ? "; all conditions hold" : "; failed", failures);
     put(text, "\n\n");
+    return failures;
 }
 
 bool landtrial_write(landtrial_room *room, const landtrial_request *request, core_buf_t *text) {
@@ -99,8 +101,7 @@ bool landtrial_write(landtrial_room *room, const landtrial_request *request, cor
     if (request->case_count > LANDTRIAL_CASES || request->seeds == 0) return false;
     for (uint32_t index = 0; index < request->case_count; index++) {
         if (!landtrial_run_case(room, request, &request->cases[index])) return false;
-        room->failures[index] = landtrial_failures(&room->rules[LANDTRIAL_ORDER], &room->rules[landtrial_best_simple(room->rules)]);
-        put_case(text, request, room, index);
+        room->failures[index] = landtrial_put_case(text, &request->cases[index], room->rules, request->seeds);
     }
     for (uint32_t index = 0; index < request->case_count; index++) {
         if (room->failures[index] == 0 || request->cases[index].is_only_shown) continue;

@@ -69,6 +69,7 @@ void landtrial_add(landtrial_sum *sum, landtrial_room *room);
 uint64_t landtrial_untouched_s(landworld *replay, const landworld *world, const landscore *score);
 uint32_t landtrial_best_simple(const landtrial_sum *rules);
 uint32_t landtrial_failures(const landtrial_sum *order, const landtrial_sum *simple);
+uint32_t landtrial_put_case(core_buf_t *text, const landtrial_case *tried, const landtrial_sum *rules, uint32_t seeds);
 bool landtrial_write(landtrial_room *room, const landtrial_request *request, core_buf_t *text);
 
 #endif

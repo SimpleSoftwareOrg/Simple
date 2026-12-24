@@ -19,8 +19,10 @@ another one. `the order` is the landing order. The one build of a simple rule ge
 - Waits go from the arrival to the landing; a wrongly returned change waits until the end of the run. `none`: in at least one seed nothing landed.
 - `left over`: changes that neither landed nor went back. They have no wait, so no case with one of them counts as reached.
 - Build work does not hold the runs of single checks. A build of the order that was stopped counts in full.
-- `waited for a red main they do not touch`: the minutes that all changes of a world waited together while a check was always red on main that they
-  do not touch. Only shown. It helps to decide later whether such changes may land in the meantime.
+- `waited for a red main they do not touch`: the minutes that the changes of a world waited together while a check was always red on main that they
+  do not touch. Changes that landed count up to then, those that were taken back up to then, those left over or wrongly returned up to the end.
+  Changes that were rightly sent back are not counted, because the score does not keep when they went. Only shown. It helps to decide later
+  whether such changes may land in the meantime.
 
 **Comparison.** With the simple rule that has the least wrong blame, and when equal the shortest 90th wait. The last line is `reached`, or `not
 reached` with each case and condition that failed. In every case:
@@ -41,5 +43,6 @@ them back at once: they are no longer in its way, and those that land have waite
   machine, nothing ever lands. The slow cases are chosen below that; `tests/landtrial_run_test.c` holds them there.
 - Machine 0 is the sick one, the machine on which the simple rules build.
 
-`tests/landtrial_judge_test.c` covers each condition at its limit and the choice of the simple rule, `tests/landtrial_table_test.c` the text and two
-planted bad rules, `tests/landtrial_run_test.c` the sums, `tests/landtrial_untouched_test.c` the last number, `tests/landtrial_fuzz.c` any small world.
+`tests/landtrial_judge_test.c` covers each condition at its limit and the choice of the simple rule, `tests/landtrial_cases_test.c` that each
+case is what its name says, `tests/landtrial_text_test.c` every cell and word of a table, `tests/landtrial_table_test.c` the last line and two planted
+bad rules, `tests/landtrial_run_test.c` the sums, `tests/landtrial_untouched_test.c` the last number, `tests/landtrial_fuzz.c` any small world.

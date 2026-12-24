@@ -13,14 +13,20 @@ static uint64_t red_packages(const landworld *replay) {
     return packages;
 }
 
+static uint32_t waits_until_s(const landworld *replay, const landscore *score, uint32_t change, uint32_t to_s) {
+    const uint32_t leaves_s = replay->plan->changes[change].leaves_s;
+    if (score->fates[change] == LANDSCORE_SENT_BACK) return 0;
+    return score->fates[change] == LANDSCORE_NOTHING && leaves_s != 0 && leaves_s < to_s ? leaves_s : to_s;
+}
+
 static uint64_t waited(const landworld *replay, const landscore *score, uint32_t to_s) {
     const uint64_t red = red_packages(replay);
     const landworld_plan *plan = replay->plan;
     uint64_t sum_s = 0;
     for (uint32_t change = 0; red != 0 && change < plan->config.changes + plan->added; change++) {
         const uint32_t from_s = plan->changes[change].arrives_s > replay->now_s ? plan->changes[change].arrives_s : replay->now_s;
-        const bool waits = score->fates[change] == LANDSCORE_LANDED || score->fates[change] == LANDSCORE_WRONGLY_SENT_BACK;
-        if (waits && !replay->in_main[change] && (replay->touched[change] & red) == 0 && from_s < to_s) sum_s += to_s - from_s;
+        const uint32_t until_s = waits_until_s(replay, score, change, to_s);
+        if (!replay->in_main[change] && (replay->touched[change] & red) == 0 && from_s < until_s) sum_s += until_s - from_s;
     }
     return sum_s;
 }

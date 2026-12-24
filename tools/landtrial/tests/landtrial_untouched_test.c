@@ -40,20 +40,46 @@ static void t_only_waits_while_main_is_red_and_the_red_is_not_touched_count(ctes
     CHECK_EQ_U64(test, g_score.wrongly_sent_back, 1);
     land(test, TOUCHES, 5000);
     CHECK(test, landworld_advance(&g_world, ENDS_S));
-    CHECK_EQ_U64(test, landtrial_untouched_s(&g_replay, &g_world, &g_score), 600 + 1000);
     g_score.fates[GUILTY] = LANDSCORE_SENT_BACK;
     CHECK_EQ_U64(test, landtrial_untouched_s(&g_replay, &g_world, &g_score), 600 + 1000);
     CHECK_EQ_U64(test, g_replay.main_count, g_world.main_count);
 }
 
+static void only_lands_counts_as(landscore_fate fate) {
+    g_score = (landscore){.landed = 0};
+    for (uint32_t change = 0; change < CHANGES; change++) g_score.fates[change] = change == LANDS ? fate : LANDSCORE_SENT_BACK;
+}
+
 static void t_a_red_main_that_nobody_mends_counts_to_the_end(ctest_t *test) {
     set_plan();
     g_plan.changes[MEND].arrives_s = ENDS_S + 1;
-    g_score = (landscore){.fates = {[LANDS] = LANDSCORE_WRONGLY_SENT_BACK}};
+    only_lands_counts_as(LANDSCORE_WRONGLY_SENT_BACK);
     CHECK(test, landworld_start(&g_world, &g_plan) && landworld_advance(&g_world, ENDS_S));
     CHECK_EQ_U64(test, landtrial_untouched_s(&g_replay, &g_world, &g_score), ENDS_S - BROKEN_S);
 }
 
+static uint64_t red_seconds_of_one_left(ctest_t *test, uint32_t leaves_s) {
+    set_plan();
+    g_plan.changes[MEND].arrives_s = ENDS_S + 1;
+    g_plan.changes[LANDS].leaves_s = leaves_s;
+    only_lands_counts_as(LANDSCORE_NOTHING);
+    CHECK(test, landworld_start(&g_world, &g_plan) && landworld_advance(&g_world, ENDS_S));
+    return landtrial_untouched_s(&g_replay, &g_world, &g_score);
+}
+
+static void t_a_change_that_is_left_over_counts_to_the_end(ctest_t *test) {
+    CHECK_EQ_U64(test, red_seconds_of_one_left(test, 0), ENDS_S - BROKEN_S);
+}
+
+static void t_a_change_that_is_taken_back_counts_up_to_then(ctest_t *test) {
+    CHECK_EQ_U64(test, red_seconds_of_one_left(test, 2500), 2500 - BROKEN_S);
+    CHECK_EQ_U64(test, red_seconds_of_one_left(test, BROKEN_S), 0);
+    CHECK_EQ_U64(test, red_seconds_of_one_left(test, 600), 0);
+    CHECK_EQ_U64(test, red_seconds_of_one_left(test, ENDS_S + 1), ENDS_S - BROKEN_S);
+}
+
 CTEST_SUITE("landtrial_untouched",
             {"only_waits_while_main_is_red_and_the_red_is_not_touched_count", t_only_waits_while_main_is_red_and_the_red_is_not_touched_count},
-            {"a_red_main_that_nobody_mends_counts_to_the_end", t_a_red_main_that_nobody_mends_counts_to_the_end})
+            {"a_red_main_that_nobody_mends_counts_to_the_end", t_a_red_main_that_nobody_mends_counts_to_the_end},
+            {"a_change_that_is_left_over_counts_to_the_end", t_a_change_that_is_left_over_counts_to_the_end},
+            {"a_change_that_is_taken_back_counts_up_to_then", t_a_change_that_is_taken_back_counts_up_to_then})

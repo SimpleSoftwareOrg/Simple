@@ -27,11 +27,15 @@ c_library(
     exported_deps = [":landtrial_table"],
 )
 
+c_test(name = "landtrial_cases_test", srcs = ["tests/landtrial_cases_test.c"], deps = [":landtrial_kit"])
+
 c_test(name = "landtrial_judge_test", srcs = ["tests/landtrial_judge_test.c"], deps = [":landtrial_table"])
 
 c_test(name = "landtrial_run_test", srcs = ["tests/landtrial_run_test.c"], deps = [":landtrial_kit"])
 
 c_test(name = "landtrial_table_test", srcs = ["tests/landtrial_table_test.c"], deps = [":landtrial_kit"])
+
+c_test(name = "landtrial_text_test", srcs = ["tests/landtrial_text_test.c"], deps = [":landtrial_kit"])
 
 c_test(name = "landtrial_untouched_test", srcs = ["tests/landtrial_untouched_test.c"], deps = [":landtrial_table"])
 
