@@ -135,6 +135,13 @@ static void t_a_published_successor_ends_publishing_of_the_runs_before_it(ctest_
     CHECK(test, run_ledger_may_publish(&chain, &chain.rows[0]));
 }
 
+static void t_a_closed_pull_request_of_a_successor_keeps_publish_off(ctest_t *test) {
+    hold_later(7);
+    chain.rows[2].pull_state = RUN_PULL_CLOSED;
+    CHECK(test, !run_ledger_may_publish(&chain, &chain.rows[0]));
+    CHECK(test, run_ledger_can(&chain.rows[0], RUN_VERB_RETRY));
+}
+
 static void t_a_follow_up_that_changed_nothing_says_so(ctest_t *test) {
     CHECK(test, follower_says(1, "No change against run "));
     CHECK(test, !follower_says(2, "No change against run "));
@@ -195,6 +202,7 @@ CTEST_SUITE("run_why",
             {"a_follow_up_names_its_parent_to_the_end", t_a_follow_up_names_its_parent_to_the_end},
             {"a_continued_run_says_which_run_went_on", t_a_continued_run_says_which_run_went_on},
             {"a_published_successor_ends_publishing_of_the_runs_before_it", t_a_published_successor_ends_publishing_of_the_runs_before_it},
+            {"a_closed_pull_request_of_a_successor_keeps_publish_off", t_a_closed_pull_request_of_a_successor_keeps_publish_off},
             {"an_agent_without_its_way_out_says_what_to_do", t_an_agent_without_its_way_out_says_what_to_do},
             {"an_agent_after_a_full_hour_says_when_to_try_again", t_an_agent_after_a_full_hour_says_when_to_try_again},
             {"an_agent_that_never_started_is_said_to_have_not", t_an_agent_that_never_started_is_said_to_have_not},

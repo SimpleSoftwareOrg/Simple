@@ -48,6 +48,38 @@ static void t_eviction_skips_live_and_keeps_order(ctest_t *test) {
     CHECK(test, run_ledger_newest(book) == &book->rows[63]);
 }
 
+static evtest_rc answer_runs(uint64_t first, uint64_t last) {
+    evtest_rc step_rc = EVTEST_OK;
+    for (uint64_t run_id = first; run_id <= last && step_rc == EVTEST_OK; run_id++) {
+        step_rc = ledger_bench_answered(run_id, LEDGER_BENCH_ISSUE, RUN_VERB_START, LEDGER_ASKED_US);
+    }
+    return step_rc;
+}
+
+static evtest_rc ready_run(uint64_t run_id) {
+    evtest_rc step_rc = ledger_bench_proc_started(run_id, LEDGER_START_US);
+    if (step_rc == EVTEST_OK) step_rc = ledger_bench_ended(run_id, 0, RUN_AGENT_SUCCESS, LEDGER_END_US);
+    if (step_rc == EVTEST_OK) step_rc = ledger_bench_patch_ready(run_id, LEDGER_PATCH_US);
+    return step_rc;
+}
+
+static void t_eviction_keeps_what_went_on_from_a_listed_run(ctest_t *test) {
+    const run_ledger_book *book;
+    CHECK(test, ledger_bench_open());
+    CHECK_EQ_I64(test, answer_runs(1u, 1u), EVTEST_OK);
+    CHECK_EQ_I64(test, ready_run(1u), EVTEST_OK);
+    CHECK_EQ_I64(test, answer_runs(2u, 2u), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_follows(2u, 1u, 1u, LEDGER_ASKED_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ready_run(2u), EVTEST_OK);
+    CHECK_EQ_I64(test, answer_runs(3u, 3u), EVTEST_OK);
+    CHECK_EQ_I64(test, ready_run(3u), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_discard_wanted(1u, LEDGER_END_US), EVTEST_OK);
+    CHECK_EQ_I64(test, answer_runs(4u, 65u), EVTEST_OK);
+    book = ledger_bench_book();
+    CHECK(test, run_ledger_find(book, 2u) != NULL);
+    CHECK(test, run_ledger_find(book, 3u) == NULL);
+}
+
 static void t_eviction_falls_back_to_oldest(ctest_t *test) {
     const run_ledger_book *book;
     CHECK(test, ledger_bench_open());
@@ -164,5 +196,6 @@ CTEST_SUITE("run_ledger_limits",
             {"a_limit_after_the_end_changes_nothing", t_a_limit_after_the_end_changes_nothing},
             {"eviction_skips_live_and_keeps_order", t_eviction_skips_live_and_keeps_order},
             {"eviction_falls_back_to_oldest", t_eviction_falls_back_to_oldest},
+            {"eviction_keeps_what_went_on_from_a_listed_run", t_eviction_keeps_what_went_on_from_a_listed_run},
             {"usage_saturates_tokens_and_cost", t_usage_saturates_tokens_and_cost},
             {"usage_cost_only_with_has_cost", t_usage_cost_only_with_has_cost})

@@ -65,7 +65,9 @@ folded. Every fold in a phase the row is not in changes nothing.
 The pull request outlives the run: `run.pull` keeps asking after a discard, so its answers change the row in every phase as
 long as they name the row's own pull request. They never change the phase.
 
-A 65th row removes the oldest row in phase 4, 6, 7 or 9, or, if there is none, the oldest row. The remaining rows
+A 65th row removes the oldest row in phase 4, 6, 7 or 9 whose `parent` is no longer in the book; if there is none, the
+oldest row in one of those phases, and else the oldest row. A follow-up so stays while the run it went on from is listed
+(one that is being discarded, and whose discard may fail): without its row that run could be published again. The remaining rows
 move up and `evicted` counts the removal.
 
 ## Readers
