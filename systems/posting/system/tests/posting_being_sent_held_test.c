@@ -63,15 +63,23 @@ static void held_one_message(ctest_t *test) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && !approval_kit_says("takes back the post that is online"));
 }
 
+static void held_no_plan_before_the_pause_ends(ctest_t *test) {
+    CHECK(test, !walk_act(test, 'p') && approval_kit_says("Not planned: "));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says(" state=approved "));
+    CHECK(test, !approval_kit_says(" action=schedule "));
+}
+
 static void t_a_text_approved_in_the_pause_goes_out_alone(ctest_t *test) {
     static const char *const ACTS[] = {"a", "ea", "wea"};
     for (size_t index = 0; index < 6u; index++) {
-        const bool is_refused = index == 2u;
         held_open(test);
         for (const char *act = ACTS[index % 3u]; *act != '\0'; act++) CHECK(test, walk_act(test, *act));
-        if (index >= 3u) held_pass_to(walk_clock() + HELD_PAUSE_S);
-        CHECK(test, walk_act(test, 'p') != is_refused);
-        if (!is_refused) held_one_message(test);
+        if (index < 3u) held_no_plan_before_the_pause_ends(test);
+        held_ends(test);
+        CHECK_EQ_U64(test, walk_now()->message_count, 0);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says(" action=schedule "));
+        CHECK(test, walk_act(test, 'p'));
+        held_one_message(test);
     }
 }
 

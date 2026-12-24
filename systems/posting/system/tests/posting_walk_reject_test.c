@@ -96,7 +96,7 @@ static void reject_ends_it(ctest_t *test, const char *story, const char *words) 
 }
 
 static void t_reject_is_the_way_when_the_destination_changed(ctest_t *test) {
-    static const char *const STORIES[] = {"ncdla", "nTdla", "nOdla", "ncdOal", "nTdOal", "ncVla", "nleVa", "nleaV", "leaV", "QpleVa", "QpleaV",
+    static const char *const STORIES[] = {"ncdla", "nTdla", "nOdla", "ncdOla", "nTdOla", "ncVla", "nleVa", "nleaV", "leaV", "QpleVa", "QpleaV",
                                           "QNBleVa", "QNBleaV", "2nltteVa", "2nltteaV", "2QtNBleaV"};
     for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) reject_ends_it(test, STORIES[index], "set it again with route_ids_set");
 }
