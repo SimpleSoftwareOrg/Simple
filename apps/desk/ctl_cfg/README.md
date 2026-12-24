@@ -14,8 +14,8 @@ console takes its records and its question from the first step that waits for th
 screen, the playbook is refused (`landmark check looks at: <screen>`): the console would open on that screen's picture,
 or never.
 
-`desk_pb_landmark_way` says how the landmark is answered: `none` (no playbook), `picture`, or that only a model can
-answer because the landmark has no `hash` and no `crop` check.
+A `console_landmark` line whose playbook hash is 64 zeros is refused (`bad_console_landmark`): that value takes a landmark
+back (`systems/desk/guest/console_lock`).
 
 `desk_pb_fill_screen_checks` fills `desk_ctl_parsed.screen_checks_hdr` (playbook hash and `record_count`) and
 `screen_checks` with at most 128 `work_screen_check` records in ascending (`step_index`, `kind`) order. Each step

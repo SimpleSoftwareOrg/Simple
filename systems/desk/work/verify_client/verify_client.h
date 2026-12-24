@@ -118,6 +118,12 @@ typedef struct verify_client_item {
     uint8_t reserved[2];
 } verify_client_item;
 
+enum {
+    VERIFY_CLIENT_JUDGE_NOBODY = 0,
+    VERIFY_CLIENT_JUDGE_MODEL = 1,
+    VERIFY_CLIENT_JUDGE_PICTURE = 2
+};
+
 typedef struct verify_client_pending {
     uint64_t request_num;
     uint8_t frame_hash[WORK_HASH_BYTES];
@@ -239,6 +245,7 @@ uint32_t verify_client_local_run_id(const verify_client_state *state);
 bool verify_client_checks_loaded(const verify_client_state *state,
                                  uint8_t out_playbook_hash[WORK_HASH_BYTES]);
 bool verify_client_landmark_step(const work_playbook_loaded *event, ev_bytes steps, uint16_t *out_step);
+uint8_t verify_client_landmark_judge(const verify_client_state *state, const uint8_t playbook_hash[WORK_HASH_BYTES]);
 extern const ev_module verify_client_module;
 
 #endif
