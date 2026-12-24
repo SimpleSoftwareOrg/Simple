@@ -12,7 +12,7 @@ void command_id_take(core_str_t text, char *value);
 void command_letters_start(command_reading *reading);
 void command_letters_add(command_reading *reading, const jpull_tok_t *token);
 void command_letters_end(command_reading *reading);
-void command_opening_read(command_item *item, const jpull_tok_t *token);
+void command_answer_read(command_item *item, const jpull_tok_t *token);
 void command_notice_read(command_item *item, core_str_t text);
 
 #endif

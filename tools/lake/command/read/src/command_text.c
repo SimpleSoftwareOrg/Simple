@@ -99,15 +99,38 @@ static bool take_moved(core_str_t *rest) {
     return seconds[0] != '\0' && take(rest, "s timeout and was moved to the background (ID: ");
 }
 
-void command_opening_read(command_item *item, const jpull_tok_t *token) {
+static void take_task(core_str_t text, char *task) {
+    if (!take_moved(&text)) return;
+    take_id(&text, task);
+    if (text.len == 0 || (text.ptr[0] != '.' && text.ptr[0] != ')')) task[0] = '\0';
+}
+
+static core_str_t cut_last_line(core_str_t *text) {
+    core_str_t line = *text;
+    size_t start = text->len;
+    while (start > 0 && text->ptr[start - 1] != '\n') start--;
+    if (start == 0) {
+        text->len = 0;
+        return line;
+    }
+    line.ptr += start;
+    line.len -= start;
+    text->len = start - 1;
+    return line;
+}
+
+static core_str_t closing_of(core_str_t text) {
+    const core_str_t line = cut_last_line(&text);
+    return core_str_starts_with(line, core_str_from_cstr("Session cwd remains ")) ? cut_last_line(&text) : line;
+}
+
+void command_answer_read(command_item *item, const jpull_tok_t *token) {
     core_str_t rest = token->text;
     if (item->opened) return;
     item->opened = true;
     item->opening_lost = token->overlong;
-    if (take_moved(&rest)) {
-        take_id(&rest, item->values[COMMAND_TASK]);
-        if (rest.len == 0 || (rest.ptr[0] != '.' && rest.ptr[0] != ')')) item->values[COMMAND_TASK][0] = '\0';
-    }
+    take_task(rest, item->values[COMMAND_TASK]);
+    if (item->values[COMMAND_TASK][0] == '\0') take_task(closing_of(rest), item->values[COMMAND_TASK]);
     if (!take(&rest, "Exit code ")) return;
     take_number(&rest, item->values[COMMAND_EXIT]);
     if (rest.len > 0 && rest.ptr[0] != '\n') item->values[COMMAND_EXIT][0] = '\0';

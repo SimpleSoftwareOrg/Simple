@@ -15,13 +15,15 @@ Columns with tabs between them. Unknown is an empty column, never 0.
 | Phase | Written for | Columns besides id, time, session and agent |
 |---|---|---|
 | `start` | a call of the tool `Bash` | `background` (1: it was asked for), `kind`, `digest` and `size` of the command |
-| `moved` | a result that begins with the sentence that names a background task | `task` |
+| `moved` | a result with the sentence that names a background task, see below | `task` |
 | `end` | any other result | `exit`, `digest` and `size` of the answer |
 | `end` | a notice about a background task | `exit` |
 | `stop` | a call of the tool `TaskStop` | `task`; `id` is that of this call, and its own `end` says whether the stop worked |
 
 - Calls count in lines of type `assistant`, results in lines of type `user`, notices in lines of type `user` or `queue-operation`.
 - A notice must stand at the beginning of the text and name a call and a state. One without a state ends nothing.
+- The sentence counts at the beginning of the answer, or after some output as its last line. A line `Session cwd remains ...` may
+  follow it. Elsewhere, or in a result with an error, it moves nothing.
 - `exit`: the stated number; `0` for a result without error; `error` for an error without a number; empty for a notice that states none.
 - `digest`: the first 8 bytes of SHA-256 over the ASCII letters and digits, over all text parts in their order; `size`: their number.
   It is empty, and counted, when a text is too long or a part is no text. **Two empty digests are never the same.**

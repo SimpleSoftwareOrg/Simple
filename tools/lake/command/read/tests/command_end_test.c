@@ -38,7 +38,26 @@ static void t_a_result_that_names_a_background_task_moves(ctest_t *test) {
                               "(ID: b7x). Output\"}]", ""), row);
 }
 
-static void t_a_sentence_about_a_task_must_be_the_beginning(ctest_t *test) {
+static void t_a_command_that_moves_after_some_output_moves(ctest_t *test) {
+    static const char row[] = "moved\tc@\t\t\t\t\tb7x\n";
+    CHECK_EQ_STR(test, result("\"one\\ntwo\\nCommand did not complete within its 120s timeout and was moved to the background (ID: b7x). Output\"", ""),
+                 row);
+    CHECK_EQ_STR(test, result("\"one\\nCommand was moved to the background (ID: b7x) after running for 180s. Output\"", ",\"is_error\":false"), row);
+    CHECK_EQ_STR(test, result("\"one\\nCommand was moved to the background (ID: b7x) after 180s. Output\\nSession cwd remains /a\"", ""), row);
+    CHECK_EQ_STR(test, result("\"\\nCommand was manually backgrounded by user with ID: b7x. Output\"", ""), row);
+}
+
+static void t_a_sentence_in_the_middle_of_an_answer_moves_nothing(ctest_t *test) {
+    static const char end[] = "end\tc";
+    CHECK(test, strstr(result("\"one\\nCommand running in background with ID: b7x. Output\\ntwo\"", ""), end) != NULL);
+    CHECK(test, strstr(result("\"one\\nCommand running in background with ID: b7x. Output\\n\"", ""), end) != NULL);
+    CHECK(test, strstr(result("\"one\\nCommand running in background with ID: b7x. Output\\ntwo\\nSession cwd remains /a\"", ""), end) != NULL);
+    CHECK(test, strstr(result("\"one\\nx Command running in background with ID: b7x. Output\"", ""), end) != NULL);
+    CHECK(test, strstr(result("\"one\\nCommand running in background with ID: b7x\"", ""), end) != NULL);
+    CHECK(test, strstr(result("\"one\\nCommand running in background with ID: b7x. Output\"", ",\"is_error\":true"), "\terror\t\n") != NULL);
+}
+
+static void t_a_sentence_about_a_task_must_begin_its_line(ctest_t *test) {
     static const char end[] = "end\tc";
     CHECK(test, strstr(result("\"x Command running in background with ID: b7x. Output\"", ""), end) != NULL);
     CHECK(test, strstr(result("\"Command running in background with ID: b7x\"", ""), end) != NULL);
@@ -97,7 +116,9 @@ static void t_a_stop_that_worked_and_one_that_did_not(ctest_t *test) {
 CTEST_SUITE("command_end", {"an_answer_ends_with_its_exit", t_an_answer_ends_with_its_exit},
             {"a_refused_call_ends_with_error", t_a_refused_call_ends_with_error},
             {"a_result_that_names_a_background_task_moves", t_a_result_that_names_a_background_task_moves},
-            {"a_sentence_about_a_task_must_be_the_beginning", t_a_sentence_about_a_task_must_be_the_beginning},
+            {"a_command_that_moves_after_some_output_moves", t_a_command_that_moves_after_some_output_moves},
+            {"a_sentence_in_the_middle_of_an_answer_moves_nothing", t_a_sentence_in_the_middle_of_an_answer_moves_nothing},
+            {"a_sentence_about_a_task_must_begin_its_line", t_a_sentence_about_a_task_must_begin_its_line},
             {"a_notice_ends_its_command", t_a_notice_ends_its_command},
             {"a_notice_without_a_state_or_call_ends_nothing", t_a_notice_without_a_state_or_call_ends_nothing},
             {"a_notice_quoted_in_an_answer_ends_nothing", t_a_notice_quoted_in_an_answer_ends_nothing},

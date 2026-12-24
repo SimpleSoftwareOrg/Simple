@@ -94,7 +94,7 @@ static void read_input(command_reading *reading) {
 static void take_answer(command_reading *reading) {
     if (reading->token.kind != JP_STRING) reading->letters_lost = true;
     if (reading->token.kind == JP_STRING) command_letters_add(reading, &reading->token);
-    command_opening_read(&reading->item, &reading->token);
+    command_answer_read(&reading->item, &reading->token);
 }
 
 static void read_part(command_reading *reading) {

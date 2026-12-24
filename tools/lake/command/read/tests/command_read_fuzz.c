@@ -13,6 +13,7 @@ static const char *const fuzz_items[] = {
     "{\"type\":\"tool_result\",\"tool_use_id\":\"c1\",\"content\":\"marker\"}",
     "{\"type\":\"tool_result\",\"tool_use_id\":\"c1\",\"is_error\":true,\"content\":\"Exit code 2\\nmarker\"}",
     "{\"type\":\"tool_result\",\"tool_use_id\":\"c1\",\"content\":[{\"type\":\"text\",\"text\":\"Command running in background with ID: b7. marker\"}]}",
+    "{\"type\":\"tool_result\",\"tool_use_id\":\"c1\",\"content\":\"marker\\nCommand running in background with ID: b7. x\\nSession cwd remains /marker\"}",
     "{\"type\":\"text\",\"text\":\"<task-notification><tool-use-id>c1</tool-use-id><status>killed</status><summary>marker</summary>\"}",
     "{\"content\":[[{\"type\":\"image\"}],{}],\"type\":\"tool_result\",\"tool_use_id\":\"c3\"}",
     "{\"type\":\"tool_use\",\"id\":7,\"name\":\"Bash\",\"input\":[{\"command\":\"marker\"}]}",
