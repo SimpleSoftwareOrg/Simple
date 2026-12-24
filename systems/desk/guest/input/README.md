@@ -16,7 +16,8 @@ Holds no writable static data, performs no I/O, and reads no clock or random sou
   layout (`EVTEST_INVALID`) before this module runs, with no output and no state change. Empty text, invalid UTF-8,
   and control characters other than `\n` and `\t` emit `guest.input_refused` (`GUEST_REFUSE_BAD_TEXT`, 5).
 - **Refused chords:** `guest.input_key_wanted` allows only the closed `key_name` set: `Enter`, `Tab`, `Shift+Tab`,
-  `Escape`, `Backspace`, `ArrowDown`, `ArrowUp`, and `Space`. It refuses `Ctrl`, `Alt`, and `Super` modifiers,
+  `Escape`, `Backspace`, `ArrowDown`, `ArrowUp`, `Space`, and `Alt+Home`, the browser's start page, which no
+  playbook can name. It refuses every other use of the `Ctrl`, `Alt`, and `Super` modifiers,
   `F1..F12`, `Super`, and `Shift` with any key other than `Tab` (`GUEST_REFUSE_CHORD`, 2), including all developer
   tools, address bar, reload, quit, new tab/window, close, downloads/history, view source, print/save, and
   window/terminal switching chords. Any other key code, including unlisted keys and bad modifier bits, is refused

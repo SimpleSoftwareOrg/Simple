@@ -26,7 +26,7 @@ static void t_guest_catalog_pins_limits_and_kinds(ctest_t *test) {
     CHECK_EQ_U64(test, GUEST_INPUT_FRAME_SET, 4107);
     CHECK_EQ_U64(test, GUEST_INPUT_RUN_STARTED, 4108);
     CHECK_EQ_U64(test, GUEST_TEXT_MAX, 2048);
-    CHECK_EQ_U64(test, GUEST_KEY_MAX, 74);
+    CHECK_EQ_U64(test, GUEST_KEY_MAX, 75);
     CHECK_EQ_U64(test, GUEST_REFUSE_MAX, 12);
 }
 
@@ -207,7 +207,7 @@ static void t_guest_driver_entries_and_ranges(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&guest_driver_button_entry, raw_button, 16), EVCAT_VALID);
     CHECK_EQ_I64(test, evcat_values(&guest_driver_key_entry, raw_key, 16), EVCAT_VALID);
     button.button = 0;
-    key_event.key_code = 75;
+    key_event.key_code = GUEST_KEY_MAX + 1;
     memcpy(raw_button, &button, sizeof button);
     memcpy(raw_key, &key_event, sizeof key_event);
     CHECK_EQ_I64(test, evcat_values(&guest_driver_button_entry, raw_button, 16), EVCAT_OUT_OF_RANGE);

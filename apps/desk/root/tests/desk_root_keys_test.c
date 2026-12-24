@@ -286,10 +286,19 @@ static bool desk_keys_type_w(uint64_t request_id) {
     return desk_app_enqueue_mon(&keys_kit.app, &req) && desk_kit_run_turns(&keys_kit, 12u, 50u);
 }
 
-static bool desk_keys_ctrl_up_before_w(void) {
+static bool desk_keys_up_before_w(const char *up_event) {
     size_t w_down = desk_keys_find_from(0u, "{\"type\":\"qcode\",\"data\":\"w\"},\"down\":true");
-    size_t ctrl_up = desk_keys_find_from(0u, "{\"type\":\"qcode\",\"data\":\"ctrl\"},\"down\":false");
-    return w_down != SIZE_MAX && ctrl_up != SIZE_MAX && ctrl_up < w_down;
+    size_t key_up = desk_keys_find_from(0u, up_event);
+    return w_down != SIZE_MAX && key_up != SIZE_MAX && key_up < w_down;
+}
+
+static bool desk_keys_ctrl_up_before_w(void) {
+    return desk_keys_up_before_w("{\"type\":\"qcode\",\"data\":\"ctrl\"},\"down\":false");
+}
+
+static bool desk_keys_alt_up_before_w(void) {
+    return desk_keys_up_before_w("{\"type\":\"qcode\",\"data\":\"alt\"},\"down\":false") &&
+           desk_keys_find_from(0u, "\"data\":\"home\"") == SIZE_MAX;
 }
 
 static void t_desk_keys_release_a_letter_on_lock(ctest_t *test) {
@@ -366,6 +375,27 @@ static void t_desk_keys_release_on_driver_fail(ctest_t *test) {
     CHECK(test, !desk_app_keys_any(&keys_kit.app.mon_keys_down));
 }
 
+static void t_desk_keys_alt_goes_up_when_the_run_stops_before_home(ctest_t *test) {
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_keys_hold(GUEST_KEY_ALT, 50u));
+    desk_app_queue_cancel_monitor(&keys_kit.app);
+    CHECK(test, desk_keys_type_w(51u));
+    CHECK(test, desk_keys_alt_up_before_w());
+}
+
+static void t_desk_keys_alt_goes_up_when_the_driver_fails_before_home(ctest_t *test) {
+    guestmon_failed failed = {.reason = 3u};
+    unsigned char fail_raw[sizeof failed];
+    evhost_delivery fail_in = {.head = {.kind = GUEST_GUESTMON_FAILED, .len = sizeof failed}};
+    memcpy(fail_raw, &failed, sizeof failed);
+    fail_in.payload = fail_raw;
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_keys_hold(GUEST_KEY_ALT, 52u));
+    CHECK(test, desk_app_handle_driver(&keys_kit.app, &fail_in));
+    CHECK(test, desk_keys_type_w(53u));
+    CHECK(test, desk_keys_alt_up_before_w());
+}
+
 static void t_desk_keys_refused_at_load_for_forbidden_and_unmapped(ctest_t *test) {
     static const char *const bad_pb_keys[10] = {
         "Ctrl+W", "Ctrl+L", "Ctrl+T", "Ctrl+Shift+I", "F12", "Alt+Tab", "Ctrl+A", "Ctrl+C", "Ctrl+V", "Home",
@@ -402,5 +432,7 @@ CTEST_SUITE("desk_root_keys",
              t_desk_keys_nothing_is_typed_while_a_key_is_stuck},
             {"desk_keys_release_on_monitor_down", t_desk_keys_release_on_monitor_down},
             {"desk_keys_release_on_driver_fail", t_desk_keys_release_on_driver_fail},
+            {"desk_keys_alt_goes_up_when_the_run_stops_before_home", t_desk_keys_alt_goes_up_when_the_run_stops_before_home},
+            {"desk_keys_alt_goes_up_when_the_driver_fails_before_home", t_desk_keys_alt_goes_up_when_the_driver_fails_before_home},
             {"desk_keys_refused_at_load_for_forbidden_and_unmapped",
              t_desk_keys_refused_at_load_for_forbidden_and_unmapped})

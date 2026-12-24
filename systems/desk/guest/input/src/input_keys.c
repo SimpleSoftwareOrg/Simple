@@ -1,8 +1,13 @@
 #include "systems/desk/guest/input/src/input_glue.h"
 
+static bool input_is_start_page(uint16_t key_code, uint8_t modifiers) {
+    return key_code == GUEST_KEY_HOME && modifiers == GUEST_MOD_ALT;
+}
+
 bool input_is_refused_chord(uint16_t key_code, uint8_t modifiers) {
     bool has_shift = (modifiers & GUEST_MOD_SHIFT) != 0;
     bool has_other = (modifiers & (GUEST_MOD_CTRL | GUEST_MOD_ALT | GUEST_MOD_SUPER)) != 0;
+    if (input_is_start_page(key_code, modifiers)) return false;
     if (key_code == GUEST_KEY_SUPER) return true;
     if (key_code >= GUEST_KEY_F1 && key_code <= GUEST_KEY_F12) return true;
     if (has_other) return true;
@@ -24,6 +29,10 @@ static bool input_key_is_listed(uint16_t key_code) {
     }
 }
 
+static bool input_key_is_sent(const guest_input_key_wanted *event) {
+    return input_key_is_listed(event->key_code) || input_is_start_page(event->key_code, event->modifiers);
+}
+
 input_problem input_key_wanted_problem(const guest_input_key_wanted *event) {
     input_problem problem = {0, 0};
     if (input_is_refused_chord(event->key_code, event->modifiers)) {
@@ -31,7 +40,7 @@ input_problem input_key_wanted_problem(const guest_input_key_wanted *event) {
         problem.detail = event->key_code;
         return problem;
     }
-    if ((event->modifiers & ~GUEST_MOD_MASK) != 0 || !input_key_is_listed(event->key_code)) {
+    if ((event->modifiers & ~GUEST_MOD_MASK) != 0 || !input_key_is_sent(event)) {
         problem.reason = GUEST_REFUSE_BAD_KEY;
         problem.detail = event->key_code;
     }
