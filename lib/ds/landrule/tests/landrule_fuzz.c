@@ -185,13 +185,20 @@ static void end_running(void) {
     }
 }
 
+static bool start_or_move_main(uint32_t depth) {
+    landline_rc started = rulekit_start(&g_line, g_line.newest_build + 1u, depth, g_now);
+    if (started != LANDLINE_BUILDS_FULL) return started == LANDLINE_APPLIED;
+    for (uint32_t index = 0; index < LANDLINE_BUILDS; index++) require(is_current(&g_line.builds[index]));
+    return rulekit_main_moved(&g_line, g_line.main_number + 1u) == LANDLINE_APPLIED;
+}
+
 static bool advance(void) {
     landrule_build next = check();
     landrule_landing landing = landrule_may_land(&g_line);
     g_now++;
     if (next.step == LANDRULE_VOID) return rulekit_end(&g_line, next.number, LANDLINE_VOID, 0) == LANDLINE_APPLIED;
     if (landing.depth != 0) return rulekit_land(&g_line, landing.depth) == LANDLINE_APPLIED;
-    return next.step == LANDRULE_START && rulekit_start(&g_line, g_line.newest_build + 1u, next.depth, g_now) == LANDLINE_APPLIED;
+    return next.step == LANDRULE_START && start_or_move_main(next.depth);
 }
 
 static void check_that_all_land(void) {
@@ -209,6 +216,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t first = size == 0 ? 0 : data[0];
     rulekit_begin(&g_line, first % WAITING);
     g_now = SECONDS;
+    if (size == 0) rulekit_begin_full(&g_line, g_now);
     if (first >= HALF) memset(&g_line, 0, sizeof g_line);
     for (size_t at = START; at + RECORD <= size; at += RECORD) {
         moves[data[at] % KINDS](data[at + 1u]);

@@ -3,6 +3,8 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/ds/landrule/landrule.h"
+
 enum { KIT_CHANGE = 1000 };
 
 static landline_rc join(landline *line, uint32_t seat, bool repair) {
@@ -13,6 +15,14 @@ void rulekit_begin(landline *line, uint32_t count) {
     memset(line, 0, sizeof *line);
     rulekit_main_moved(line, 1);
     for (uint32_t seat = 1; seat <= count; seat++) rulekit_join(line, seat);
+}
+
+void rulekit_begin_full(landline *line, uint32_t time_s) {
+    rulekit_begin(line, LANDRULE_BATCH + LANDLINE_BUILDS);
+    for (uint32_t build = 1; build <= LANDLINE_BUILDS; build++) {
+        rulekit_start(line, build, LANDRULE_BATCH + build, time_s);
+        rulekit_end(line, build, LANDLINE_MACHINE_FAILED, 0);
+    }
 }
 
 landline_rc rulekit_join(landline *line, uint32_t seat) {
