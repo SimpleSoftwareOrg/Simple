@@ -4,13 +4,15 @@
 
 #include "lib/view/layout/tests/layout_kit.h"
 
-enum { WORDS_IN_A_LINE = 5, LINE_BYTES = 128, STARTS = 4 };
+enum { WORDS_IN_A_LINE = 5, LINE_BYTES = 128, STARTS = 6 };
 
 static const char *const starts[STARTS] = {
     "tabs(a)",
     "row(500:tabs(a,b),500:column(500:tabs(c),500:tabs(d)))",
     "row(500:column(500:row(500:column(500:tabs(a),500:tabs(b)),500:tabs(c)),500:tabs(d)),500:tabs(e,f))",
     "row(1:tabs(a),1:tabs(b),1:tabs(c),1:tabs(d),1:tabs(e),1:tabs(f),1:tabs(k),993:tabs(h,i,j))",
+    "left(280:tabs(a));right(-300:column(500:tabs(b),500:tabs(c)));bottom(220:row(500:tabs(d),500:tabs(e)));tiles(2:f,1:g);phone(f,a,g)",
+    "left(280:tabs(a));bottom(220:tabs(b,c*));tabs(d);phone(d)",
 };
 
 static const char *const pieces[WORDS_IN_A_LINE][8] = {
