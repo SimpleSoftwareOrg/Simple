@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "seen",
+    srcs = ["src/usage_seen.c"],
+    headers = ["usage_seen.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = ["//tools/lake/usage/record:record"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "usage_seen_test", srcs = ["tests/usage_seen_test.c"], deps = [":seen"])
