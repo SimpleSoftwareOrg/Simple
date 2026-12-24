@@ -3,6 +3,7 @@
 #include "apps/desk/app/desk_app.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "systems/desk/guest/input/input.h"
 
 static bool desk_app_init_blobs(desk_app *app) {
     static const blobs_kinds rows[1] = {
@@ -348,10 +349,28 @@ static bool desk_app_close_number(desk_app *app) {
     return true;
 }
 
+static void desk_app_drop_input(desk_app *app) {
+    while (app->mon_count > 0u && app->mon_q[app->mon_head].kind != DESK_MON_SHOT) {
+        (void)desk_app_take_mon(app);
+        app->counts.monitor_cancelled++;
+    }
+}
+
+static bool desk_app_input_rests(desk_app *app) {
+    uint32_t bytes = 0u;
+    const input_state *input = desk_app_selector_state(app, app->sel_input, &bytes);
+    bool under_way = app->mon_active_kind != DESK_MON_NONE && app->mon_release_active == 0u;
+    if (under_way || app->host_count != 0u || evhost_has_input(&app->host) || input == NULL || bytes != sizeof *input) return false;
+    if (input->active_kind == INPUT_ACTIVE_IDLE) return true;
+    desk_app_send_fail_input(app, input->last_request_id, DESK_APP_ERR_STOPPED);
+    return false;
+}
+
 static void desk_app_step_opening(desk_app *app) {
     work_page_released released;
     work_page_link_written written;
-    if (desk_opening_released(&app->opening, &app->mon_keys_down, &released) &&
+    if (app->opening.release_wanted != 0u) desk_app_drop_input(app);
+    if (desk_opening_released(&app->opening, &app->mon_keys_down, &released) && desk_app_input_rests(app) &&
         desk_app_enqueue_host(app, WORK_PAGE_RELEASED, &released, sizeof released)) {
         app->opening.release_wanted = 0u;
     }
