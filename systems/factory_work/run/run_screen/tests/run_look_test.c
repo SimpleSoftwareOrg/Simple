@@ -8,7 +8,7 @@
 #include "systems/factory_work/run/run_screen/tests/look_golden.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { OUT_BYTES = 65536, SHORT_STATE = 7, DATA_MOST = 32768, SHARE_MOST = 4962, FILE_IDS = 84, PATH_FILL = 240, ROWS_FULL = 8, FIRST_ISSUE = 99999900 };
+enum { OUT_BYTES = 65536, SHORT_STATE = 7, DATA_MOST = 32768, SHARE_MOST = 4971, FILE_IDS = 84, PATH_FILL = 240, ROWS_FULL = 8, FIRST_ISSUE = 99999900 };
 
 enum { OLDER_RUN = 990 };
 
@@ -402,8 +402,7 @@ static void t_rows_of_another_run_are_not_shown(ctest_t *test) {
 
 static void t_other_draws_are_refused(ctest_t *test) {
     init_surface(&before, &arenas[0]);
-    CHECK_EQ_I64(test, draw(&before, &look_kit_sight, sizeof look_kit_sight, 1u), A2UI_VIEW_OK);
-    CHECK_EQ_U64(test, before.surface_id.len, 0u);
+    CHECK(test, draw(&before, &look_kit_sight, sizeof look_kit_sight, 1u) == A2UI_VIEW_OK && before.surface_id.len == 0u);
     CHECK_EQ_I64(test, draw(&before, &look_kit_sight, SHORT_STATE, 0u), A2UI_VIEW_BAD_ARG);
     CHECK_EQ_I64(test, run_screen_render(NULL), A2UI_VIEW_BAD_ARG);
 }
