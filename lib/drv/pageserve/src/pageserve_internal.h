@@ -43,6 +43,7 @@ typedef struct pageserve_reply {
 } pageserve_reply;
 
 void pageserve_wipe(void *memory, size_t bytes);
+core_str_t pageserve_host_of(core_str_t origin);
 uint64_t pageserve_now(const pageserve *driver);
 uint64_t pageserve_later(uint64_t moment, uint64_t span);
 bool pageserve_wall(const pageserve *driver, int64_t *seconds);

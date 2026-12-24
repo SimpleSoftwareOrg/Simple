@@ -22,6 +22,10 @@ static bool pageserve_asks_sound(const pageserve_asks *asks) {
     return asks->drop != NULL && asks->page_name != NULL;
 }
 
+core_str_t pageserve_host_of(core_str_t origin) {
+    return (core_str_t){.ptr = origin.ptr + sizeof PAGESERVE_SCHEME - 1u, .len = origin.len - (sizeof PAGESERVE_SCHEME - 1u)};
+}
+
 static bool pageserve_host_sound(core_str_t origin) {
     for (size_t index = sizeof PAGESERVE_SCHEME - 1u; index < origin.len; index++) {
         unsigned char code = (unsigned char)origin.ptr[index];

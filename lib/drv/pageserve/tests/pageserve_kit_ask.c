@@ -42,7 +42,7 @@ const char *pageserve_kit_token(const char *name) {
 
 pageserve_kit_ask pageserve_kit_get(const char *target) {
     return (pageserve_kit_ask){.method = "GET", .target = target, .origin = NULL, .fetch_site = "same-origin",
-                               .token = pageserve_kit_token("page01"), .extra = NULL};
+                               .token = pageserve_kit_token("page01"), .extra = NULL, .host = "pages.example.org"};
 }
 
 static void pageserve_kit_put_line(core_buf_t *text, const char *name, const char *value) {
@@ -58,7 +58,8 @@ size_t pageserve_kit_write_ask(const pageserve_kit_ask *ask, char *out, size_t c
     core_buf_put_str(&text, core_str_from_cstr(ask->method));
     core_buf_put_char(&text, ' ');
     core_buf_put_str(&text, core_str_from_cstr(ask->target));
-    core_buf_put_str(&text, core_str_from_cstr(" HTTP/1.1\r\nHost: pages.example.org\r\n"));
+    core_buf_put_str(&text, core_str_from_cstr(" HTTP/1.1\r\n"));
+    pageserve_kit_put_line(&text, "Host: ", ask->host);
     pageserve_kit_put_line(&text, "Origin: ", ask->origin);
     pageserve_kit_put_line(&text, "Sec-Fetch-Site: ", ask->fetch_site);
     pageserve_kit_put_line(&text, "Cf-Access-Jwt-Assertion: ", ask->token);

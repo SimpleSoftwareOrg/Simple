@@ -32,7 +32,8 @@ Head, sign-in and origin, address, method, no body, target, counters. Then the l
 
 - 400: a head that cannot be read for certain, a body, a wrong target, or a name behind `?` that the page does not have (`begin` says no).
 - 401: no token, a bad or old one, or one made for another page.
-- 403: a look or a file asked for by another site, or a token without an e-mail. A link from elsewhere may open the shell.
+- 403: a look or a file asked for by another site, a token without an e-mail, or a `Host` that is not exactly the one of the page's own
+  origin, once and without a port; the proxy has to hand it on as it came. This is looked at after the token and before the person. A link from elsewhere may open the shell.
 - 404: a reserved address without an answer. 405: another method than `GET`; before that its `Origin` is checked like that of
   every change, so `HEAD` or `POST` without the page's own `Origin` is 403. 431: a head over 8,192 bytes.
 - 429 with `Retry-After: 10`: over a counter.

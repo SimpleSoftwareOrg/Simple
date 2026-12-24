@@ -15,6 +15,11 @@ static bool pageserve_opened_by_hand(const pageserve_place *place) {
     return place->route == PAGESERVE_ROUTE_SHELL || place->route == PAGESERVE_ROUTE_SIGNED_IN;
 }
 
+static bool pageserve_host_ours(const webhead_fields *fields, core_str_t origin) {
+    const webhead_field *host = &fields->field[WEBHEAD_FIELD_HOST];
+    return host->count == 1 && webhead_equal_folded(host->value, pageserve_host_of(origin));
+}
+
 static uint16_t pageserve_token_status(pageserve *driver, pageserve_slot *slot, const webhead_fields *fields,
                                        const pageserve_place *place) {
     const pageserve_signin *signin = &driver->config.signin;
@@ -29,6 +34,7 @@ static uint16_t pageserve_token_status(pageserve *driver, pageserve_slot *slot, 
     if (!pageserve_wall(driver, &slot->now_utc)) return PAGESERVE_UNAVAILABLE;
     signer.now_utc = slot->now_utc;
     status = webhead_person_check(fields, &signer, &asked, &caller);
+    if (status == 0 && !pageserve_host_ours(fields, signin->site.origin)) status = WEBHEAD_FORBIDDEN;
     slot->email_len = caller.email_len;
     slot->signed_in = status == 0;
     return status;

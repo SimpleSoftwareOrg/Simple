@@ -10,7 +10,7 @@ uint16_t webhead_single_check(const webhead_fields *fields, bool reading) {
     if (fields->field[WEBHEAD_FIELD_TRANSFER].count != 0 || fields->field[WEBHEAD_FIELD_EXPECT].count != 0) return WEBHEAD_BAD_REQUEST;
     for (uint32_t index = 0; index < WEBHEAD_FIELD_COUNT; index++) {
         if (reading && index == WEBHEAD_FIELD_FETCH_SITE) continue;
-        if (index == WEBHEAD_FIELD_RANGE || index == WEBHEAD_FIELD_IF_RANGE) continue;
+        if (index == WEBHEAD_FIELD_RANGE || index == WEBHEAD_FIELD_IF_RANGE || index == WEBHEAD_FIELD_HOST) continue;
         if (fields->field[index].count > 1) return WEBHEAD_BAD_REQUEST;
     }
     return 0;

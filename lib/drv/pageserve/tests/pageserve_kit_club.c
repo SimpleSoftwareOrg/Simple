@@ -18,10 +18,11 @@ static bool pageserve_kit_keep(core_str_t text, char *room, size_t capacity) {
 }
 
 static pageserve_person pageserve_kit_person(void *context, core_str_t email) {
-    const pageserve_kit_club *club = context;
+    pageserve_kit_club *club = context;
     pageserve_person person = club->person;
     static const size_t digits_at = sizeof "caller" - 1u;
     uint64_t number = 0;
+    club->persons++;
     if (person.number != 0 || person.standing == PAGESERVE_NOBODY || email.len < digits_at + 2u) return person;
     if (core_parse_u64((core_str_t){.ptr = email.ptr + digits_at, .len = 2}, &number)) person.number = number & UINT32_MAX;
     return person;

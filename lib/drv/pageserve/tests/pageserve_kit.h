@@ -37,6 +37,7 @@ typedef struct pageserve_kit_ask {
     const char *fetch_site;
     const char *token;
     const char *extra;
+    const char *host;
 } pageserve_kit_ask;
 
 typedef struct pageserve_kit_club {
@@ -48,6 +49,7 @@ typedef struct pageserve_kit_club {
     pageserve_step ends;
     const char *page;
     pageserve_read read;
+    uint32_t persons;
     uint32_t begins;
     uint32_t steps;
     uint32_t drops;

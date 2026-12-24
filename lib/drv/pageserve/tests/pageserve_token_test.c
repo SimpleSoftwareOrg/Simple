@@ -58,6 +58,51 @@ static void pageserve_every_address_asks_for_the_token(ctest_t *test) {
     }
 }
 
+static const char *const pageserve_doors[] = {"/", "/look?at=/&wide=412&line=38", "/app/in", "/app/bfd2632829b8/club.js", "/press"};
+
+static void pageserve_check_nobody_asked(ctest_t *test) {
+    CHECK_EQ_U64(test, pageserve_kit_asked.persons, 0);
+    CHECK_EQ_U64(test, pageserve_kit_asked.begins, 0);
+}
+
+static void pageserve_another_host_is_refused_before_anybody_is_looked_up(ctest_t *test) {
+    static const char *const hosts[] = {NULL, "", "other.example.org", "127.0.0.1:18101", "localhost", "pages.example.org.", "pages.example.org:443",
+                                        "pages.example.or", "apages.example.org", "https://pages.example.org", "pages.example.org, other.example.org"};
+    CHECK(test, pageserve_kit_start());
+    for (size_t index = 0; index < sizeof hosts / sizeof hosts[0]; index++) {
+        for (size_t door = 0; door < sizeof pageserve_doors / sizeof pageserve_doors[0]; door++) {
+            pageserve_kit_ask ask = pageserve_kit_get(pageserve_doors[door]);
+            ask.host = hosts[index];
+            CHECK_EQ_U64(test, pageserve_kit_told(&ask), 403);
+        }
+    }
+    pageserve_check_nobody_asked(test);
+}
+
+static void pageserve_two_hosts_are_refused_and_capitals_are_the_same_name(ctest_t *test) {
+    pageserve_kit_ask ask = pageserve_kit_get(LOOK);
+    CHECK(test, pageserve_kit_start());
+    ask.extra = "Host: pages.example.org\r\n";
+    CHECK_EQ_U64(test, pageserve_kit_told(&ask), 403);
+    pageserve_check_nobody_asked(test);
+    ask.extra = NULL;
+    ask.host = "Pages.Example.ORG";
+    CHECK_EQ_U64(test, pageserve_kit_told(&ask), 200);
+    CHECK_EQ_U64(test, pageserve_kit_asked.persons, 1);
+}
+
+static void pageserve_no_token_a_forged_one_and_one_of_another_door_look_nobody_up(ctest_t *test) {
+    static const char *const names[] = {NULL, "page_other_key", "caller01", "wrong_audience", "page_expired"};
+    CHECK(test, pageserve_kit_start());
+    for (size_t index = 0; index < sizeof names / sizeof names[0]; index++) {
+        CHECK(test, names[index] == NULL || pageserve_kit_token(names[index]) != NULL);
+        for (size_t door = 0; door < sizeof pageserve_doors / sizeof pageserve_doors[0]; door++) {
+            CHECK_EQ_U64(test, pageserve_token_told(pageserve_doors[door], names[index]), 401);
+        }
+    }
+    pageserve_check_nobody_asked(test);
+}
+
 static bool pageserve_token_wiped(void) {
     static const pageserve_work nothing;
     static const unsigned char no_head[WEBHEAD_BYTES_MAX];
@@ -86,4 +131,7 @@ CTEST_SUITE("pageserve_token", {"the_page_token_opens", pageserve_the_page_token
             {"the_page_token_is_refused_by_another_audience", pageserve_the_page_token_is_refused_by_another_audience},
             {"no_token_or_two_open_nothing", pageserve_no_token_or_two_open_nothing},
             {"every_address_asks_for_the_token", pageserve_every_address_asks_for_the_token},
+            {"another_host_is_refused_before_anybody_is_looked_up", pageserve_another_host_is_refused_before_anybody_is_looked_up},
+            {"two_hosts_are_refused_and_capitals_are_the_same_name", pageserve_two_hosts_are_refused_and_capitals_are_the_same_name},
+            {"no_token_a_forged_one_and_one_of_another_door_look_nobody_up", pageserve_no_token_a_forged_one_and_one_of_another_door_look_nobody_up},
             {"the_token_is_wiped_before_the_answer_is_sent", pageserve_the_token_is_wiped_before_the_answer_is_sent})
