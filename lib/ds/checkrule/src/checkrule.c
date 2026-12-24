@@ -67,11 +67,15 @@ static checkrule_reason why_not_yet(const checkrule_figures *figures, const chec
     return looks_until(runs, limits) > looks_until(asked, limits) ? CHECKRULE_QUIET : CHECKRULE_NO_LOOK;
 }
 
+static bool waits_long(const checkrule_figures *figures, const checkrule_limits *limits) {
+    return figures->wait_timed != 0 && figures->wait_ms / figures->wait_timed >= limits->drawn_wait_ms;
+}
+
 static checkrule_reason why_not_rare(const checkrule_figures *figures, const checkrule_facts *facts,
                                      const checkrule_limits *limits) {
     if (days_seen(figures, facts->today) < limits->drawn_days) return CHECKRULE_FEW_DAYS;
     if (figures->chance == 0 || figures->chance > limits->drawn_chance) return CHECKRULE_MAY_CATCH;
-    if (figures->wait_ms / figures->runs < limits->drawn_wait_ms) return CHECKRULE_SHORT_WAIT;
+    if (!waits_long(figures, limits)) return CHECKRULE_SHORT_WAIT;
     return week_is_full(facts, limits) ? CHECKRULE_WEEK_FULL : CHECKRULE_QUIET;
 }
 
