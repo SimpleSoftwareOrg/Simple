@@ -12,8 +12,10 @@ static _Alignas(16) unsigned char kit_storage[KEEPKIT_STORAGE_BYTES];
 static char kit_flood_bytes[KEEPKIT_FLOOD_BYTES];
 static char kit_copy[KEEPKIT_DISK_BYTES];
 static pproc_sys_t kit_sys;
+static uint8_t kit_digest[SHA256_BYTES];
 
 static const simproc_chunk kit_talk[] = {{0, "first\n", 6, PPROC_STDOUT}, {100, "warn\n", 5, PPROC_STDERR}, {3000, "last\n", 5, PPROC_STDOUT}};
+static const simproc_chunk kit_steps[] = {{0, "first\n", 6, PPROC_STDOUT}, {1000, "more\n", 5, PPROC_STDOUT}};
 static const simproc_chunk kit_flood[] = {
     {0, kit_flood_bytes, KEEPKIT_PIECE, PPROC_STDOUT},
     {0, kit_flood_bytes + KEEPKIT_PIECE, KEEPKIT_PIECE, PPROC_STDOUT},
@@ -30,6 +32,9 @@ static const simproc_program kit_programs[] = {
     {.path = "/sim/flood", .chunks = kit_flood, .chunk_count = 6, .end = SIMPROC_EXITS},
     {.path = "/sim/brim", .chunks = kit_flood, .chunk_count = 5, .end = SIMPROC_EXITS, .code = 4},
     {.path = "/sim/held", .chunks = kit_talk, .chunk_count = 1, .end = SIMPROC_EXITS, .code = 3, .hold_ms = 600000},
+    {.path = "/sim/deaf", .chunks = kit_talk, .chunk_count = 1, .end = SIMPROC_HANGS, .ignores_term = true},
+    {.path = "/sim/hangs", .chunks = kit_talk, .chunk_count = 1, .end = SIMPROC_HANGS},
+    {.path = "/sim/slow", .chunks = kit_steps, .chunk_count = 2, .code = 5, .end_ms = 4000, .ignores_term = true},
     {.path = "/sim/broken", .exec_error = ENOEXEC},
 };
 
@@ -103,18 +108,27 @@ void keepkit_order(const char *cwd, const char *program) {
     static char words[3][64];
     static char text[BOXORDER_TEXT_BYTES];
     static boxorder order;
-    attemptfile_spec spec = {.key = keepkit_key, .job = 5, .wall_limit_ms = 60000};
-    uint8_t bytes[ATTEMPTFILE_SPEC_BYTES];
     size_t len;
     (void)strncpy(words[0], cwd, sizeof words[0] - 1u);
     (void)strncpy(words[1], program, sizeof words[1] - 1u);
     memcpy(words[2], "HOME=/work", sizeof "HOME=/work");
     order = (boxorder){.cwd = words[0], .environment = {words[2]}, .arguments = {words[1], words[1]}};
     len = boxorder_write(text, &order);
-    (void)sha256_of(text, len, spec.spec_digest);
-    (void)attemptfile_spec_write(bytes, &spec);
+    (void)sha256_of(text, len, kit_digest);
     keepkit_put("c1-e1-a7.order", text, len);
+    keepkit_wall(KEEPKIT_WALL_MS);
+}
+
+void keepkit_wall(uint64_t wall_limit_ms) {
+    attemptfile_spec spec = {.key = keepkit_key, .job = 5, .wall_limit_ms = wall_limit_ms};
+    uint8_t bytes[ATTEMPTFILE_SPEC_BYTES];
+    memcpy(spec.spec_digest, kit_digest, sizeof kit_digest);
+    (void)attemptfile_spec_write(bytes, &spec);
     keepkit_put("c1-e1-a7.spec", bytes, sizeof bytes);
+}
+
+void keepkit_stop(void) {
+    keepkit_put("c1-e1-a7.stop", "", 0);
 }
 
 keepkit *keepkit_begin_world(const char *program, uint64_t seed) {
@@ -141,7 +155,8 @@ boxkeep_config keepkit_config(int32_t who) {
     return (boxkeep_config){.files = simfs_port(&kit.disk), .lock = {&kit_lock_ops, &kit.locks[who]}, .clock = simclock_port(&kit.clock),
                             .sys = &kit_sys, .sys_ctx = &kit.world, .lock_folder = core_str_from_cstr("/keep"), .boot = kit.boot,
                             .limits = {KEEPKIT_DISK_BYTES, KEEPKIT_DISK_BYTES}, .lock_wait_ms = KEEPKIT_LOCK_WAIT_MS, .output_wait_ms = 2000,
-                            .start_wait_ms = 10, .turn_wait_ms = KEEPKIT_TURN_MS, .drain_ms = KEEPKIT_DRAIN_MS, .retry_ms = KEEPKIT_RETRY_MS};
+                            .start_wait_ms = 10, .turn_wait_ms = KEEPKIT_TURN_MS, .drain_ms = KEEPKIT_DRAIN_MS, .retry_ms = KEEPKIT_RETRY_MS,
+                            .stop_look_ms = KEEPKIT_LOOK_MS, .term_wait_ms = KEEPKIT_TERM_MS};
 }
 
 boxkeep_rc keepkit_start(int32_t who) {
@@ -206,6 +221,17 @@ uint32_t keepkit_closed_folders(void) {
     uint32_t count = 0;
     for (uint32_t place = 0; place < kit.world.log_count && place < SIMPROC_LOG; place++) {
         count += kit.world.log[place].call == SIMPROC_CALL_CLOSE && kit.world.log[place].target == KEEPKIT_CWD_FD ? 1u : 0u;
+    }
+    return count;
+}
+
+uint32_t keepkit_signals(uint64_t *first_ms) {
+    uint32_t count = 0;
+    for (uint32_t place = 0; place < kit.world.log_count && place < SIMPROC_LOG; place++) {
+        if (kit.world.log[place].call == SIMPROC_CALL_KILL) {
+            *first_ms = count == 0u ? kit.world.log[place].at_ms : *first_ms;
+            count++;
+        }
     }
     return count;
 }
