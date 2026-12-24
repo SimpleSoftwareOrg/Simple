@@ -107,7 +107,7 @@ static bool posting_setup_bench_u32(size_t value, uint32_t *out) {
     return true;
 }
 
-void posting_setup_bench_reset(posting_setup_bench *bench) {
+static void posting_setup_bench_forget(void) {
     memset(&setup_bench_owners_state, 0, sizeof setup_bench_owners_state);
     posting_ask_init(&setup_bench_access_state);
     rules_state_init(&setup_bench_rules_state);
@@ -115,6 +115,10 @@ void posting_setup_bench_reset(posting_setup_bench *bench) {
     schedule_init(&setup_bench_schedule_state);
     memset(&setup_bench_content_state, 0, sizeof setup_bench_content_state);
     memset(&setup_bench_posts_state, 0, sizeof setup_bench_posts_state);
+}
+
+void posting_setup_bench_reset(posting_setup_bench *bench) {
+    posting_setup_bench_forget();
     bench->kit.journal_used = 0;
     bench->kit.bench.next_seq = 1u;
     bench->kit.bench.outputs = 0;
