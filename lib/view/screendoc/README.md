@@ -16,7 +16,7 @@ columns of the same names, or are not identities or switches; a part with no pla
 nobody sees; more than two empty lines in a row or 12 lines in one text; more than the limits in `screendoc.h`.
 
 - **Marks nobody sees** are those of `json_utf8_hidden`, and signs without a shape of their own: U+2800, private letters, rings around
-  letters. U+200D passes only between two emoji, U+FE0F only right after one.
+  letters. U+200D passes only between two emoji, U+FE0F only where an emoji has it (`json_utf8_in_emoji`).
 - **Addresses and telephone numbers** are looked for after folding: letters, digits, dots and dashes of other alphabets become the plain
   ones they look like. `evil.com`, `клуб.бг` and `name@evil.de` are addresses. A date (`31/12/2026`, `2026-12-31`) never counts as digits of
   a telephone number. The lists are not complete and cannot be: `evil dot com` passes.
