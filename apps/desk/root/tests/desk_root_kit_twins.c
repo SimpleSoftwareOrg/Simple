@@ -150,26 +150,32 @@ static void desk_kit_note_qmp_site(desk_root_kit *kit, const char *text, size_t 
     kit->qmp_input_site_count++;
 }
 
+static bool desk_kit_hides(const desk_root_kit *kit, const char *text, size_t len) {
+    return kit->keep_start_release == 0u && kit->app.mon_start_release != 0u && desk_kit_has_bytes(text, len, "input-send-event");
+}
+
+static void desk_kit_answer_or_close(desk_root_kit *kit, const char *text, size_t len) {
+    if (kit->qmp_close_armed == 0u || kit->qmp_cmd_count != kit->qmp_cmds_before_close) {
+        desk_kit_answer_command(kit, text, len, desk_kit_parse_cmd_id(text, len));
+        return;
+    }
+    kit->qmp_close_armed = 0u;
+    kit->qmp_reply_step = (qmpsim_step){QMPSIM_STEP_CLOSE, {NULL, 0u}};
+    kit->qmp.config.steps = &kit->qmp_reply_step;
+    kit->qmp.config.step_count = 1u;
+    kit->qmp.step_pos = 0u;
+}
+
 static qmp_io_rc desk_kit_qmp_send(void *context, const void *buf, size_t len, size_t *sent) {
     desk_root_kit *kit = context;
     const char *text = buf;
-    uint64_t cmd_id = desk_kit_parse_cmd_id(text, len);
     size_t recorded = kit->qmp.record_len;
-    bool hidden = kit->keep_start_release == 0u && kit->app.mon_start_release != 0u &&
-                  desk_kit_has_bytes(text, len, "input-send-event");
+    bool hidden = desk_kit_hides(kit, text, len);
     desk_kit_note_qmp_site(kit, text, len);
     kit->qmp_send_seen++;
     kit->qmp_cmd_count += hidden ? 0u : 1u;
     if (desk_kit_has_bytes(text, len, "\"screendump\"")) desk_kit_write_fake_shot(kit, text, len);
-    if (kit->qmp_close_armed != 0u && kit->qmp_cmd_count == kit->qmp_cmds_before_close) {
-        kit->qmp_close_armed = 0u;
-        kit->qmp_reply_step = (qmpsim_step){QMPSIM_STEP_CLOSE, {NULL, 0u}};
-        kit->qmp.config.steps = &kit->qmp_reply_step;
-        kit->qmp.config.step_count = 1u;
-        kit->qmp.step_pos = 0u;
-    } else {
-        desk_kit_answer_command(kit, text, len, cmd_id);
-    }
+    desk_kit_answer_or_close(kit, text, len);
     qmp_io_rc status = qmpsim_send(&kit->qmp, buf, len, sent);
     if (hidden) {
         memset(kit->qmp_record + recorded, 0, kit->qmp.record_len - recorded);
