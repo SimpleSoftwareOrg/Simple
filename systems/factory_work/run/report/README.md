@@ -26,8 +26,9 @@ What keeps a key in a note from the public text (tried with made-up ones):
 | The model key; a present token of agy's login, whatever its form | yes, by value | by form, where it has a known one |
 | `ghp_`, `github_pat_`, `xoxb-`, `AKIA`, `AIza`, a signed token (JWT), `ya29.` in their full shape | yes, by form | yes, but `ya29.` only after a `/` |
 | `sk-` of no known maker, `NAME=value`, a shortened key | no | yes: this is the only guard |
-| A token renewed during a run, of no known form | no | only if it looks like a key | An item has 100 bytes, a note 800 and all lines together 5,600: a text
+| A token renewed during a run, of no known form | no | only if it looks like a key |
 
+An item has 100 bytes, a note 800 and all lines together 5,600: a text
 that does not fit ends ` (cut)`, and the entries after it, and those after the twentieth, are only counted.
 
 `report_line` writes `agent reports N checks: P passed, F failed; Q open questions`, or `agent gave no report` for NULL.
