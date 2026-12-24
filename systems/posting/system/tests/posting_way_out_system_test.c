@@ -152,6 +152,7 @@ static bool way_take(ctest_t *test, const way_step *step) {
     static char args[128];
     if (strcmp(step->name, "approve") == 0) return approval_kit_approve(test);
     if (strcmp(step->name, "withdraw") == 0) return approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "");
+    if (strcmp(step->name, "reject") == 0) return approval_kit_post_tool(test, POSTING_TOOL_REJECT, "");
     if (strcmp(step->name, "edit") == 0) return approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Third text\"");
     if (strcmp(step->name, "schedule") == 0) return approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
     if (strcmp(step->name, "show") == 0) return approval_kit_post_tool(test, POSTING_TOOL_SHOW, "");

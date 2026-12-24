@@ -306,7 +306,37 @@ static void t_a_change_of_another_brand_is_listed_with_its_brand(ctest_t *test) 
     CHECK(test, strstr(weekly_alerts(test), "(brand 2)") != NULL);
 }
 
+static void weekly_online_and_changed(ctest_t *test, uint16_t flags) {
+    weekly_compose(test, flags, 0u);
+    weekly_approve(test);
+    CHECK(test, weekly_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    approval_kit_run_to_call(test);
+    approval_kit_answer(test, "{\"ok\":true,\"result\":{\"message_id\":42}}");
+    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+}
+
+static bool weekly_row_says(ctest_t *test, const char *words, const char *never) {
+    return strstr(weekly_alerts(test), "kind=week_changed") != NULL && approval_kit_says(words) && !approval_kit_says(never);
+}
+
+static void t_the_row_names_edit_only_where_the_post_can_be_changed(ctest_t *test) {
+    static const char BY_HAND[] = "if its text is now wrong, correct it there by hand";
+    static const char BY_EDIT[] = "if its text is now wrong, call edit, then approve";
+    weekly_online_and_changed(test, EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE);
+    CHECK(test, weekly_row_says(test, BY_EDIT, BY_HAND));
+    approval_kit_move_place(test);
+    CHECK(test, weekly_row_says(test, BY_HAND, BY_EDIT));
+    CHECK(test, approval_kit_says("this channel has another destination since then") && approval_kit_says("set it again with route_ids_set"));
+    weekly_online_and_changed(test, EDITORIAL_CHAN_CAN_DELETE);
+    CHECK(test, weekly_row_says(test, BY_HAND, BY_EDIT));
+    CHECK(test, approval_kit_says("this channel cannot change a post that is online") && !approval_kit_says("route_ids_set"));
+    CHECK_EQ_I64(test, posting_bench_tick(approval_kit_bench(), 7 * 86400), EVSTEP_DONE);
+    approval_kit_event(test, WEEKLY_NEXT_MONTH, WEEKLY_PUBLISHED);
+    CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") == NULL);
+}
+
 CTEST_SUITE("posting_week_watch_system",
+            {"the_row_names_edit_only_where_the_post_can_be_changed", t_the_row_names_edit_only_where_the_post_can_be_changed},
             {"a_week_that_changed_after_the_look_is_shown_again", t_a_week_that_changed_after_the_look_is_shown_again},
             {"without_the_line_the_sheet_is_the_one_from_before", t_without_the_line_the_sheet_is_the_one_from_before},
             {"a_second_move_ends_the_sheet_that_already_had_a_line", t_a_second_move_ends_the_sheet_that_already_had_a_line},

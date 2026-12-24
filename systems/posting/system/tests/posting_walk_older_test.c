@@ -254,7 +254,7 @@ static void t_older_beside_a_stale_text_is_not_withdrawn_again(ctest_t *test) {
     CHECK(test, walk_play(test, "lweamx"));
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
     CHECK(test, approval_kit_says(" action=resolve pub_id=") && !approval_kit_says(" action=withdraw"));
-    CHECK(test, approval_kit_says("do not call withdraw"));
+    CHECK(test, approval_kit_says("until then it counts as online") && !approval_kit_says("takes down the new text"));
 }
 
 static void t_older_when_a_planned_post_comes_due(ctest_t *test) {

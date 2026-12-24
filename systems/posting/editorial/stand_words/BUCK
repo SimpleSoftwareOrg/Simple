@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "stand_words",
+    srcs = ["src/stand_words.c"],
+    headers = ["stand_words.h"],
+    exported_deps = ["//systems/posting/editorial/post_step:post_step"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "stand_words_test",
+    srcs = ["tests/stand_words_test.c"],
+    deps = [":stand_words"],
+)

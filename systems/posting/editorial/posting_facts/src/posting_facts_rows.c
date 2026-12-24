@@ -104,10 +104,16 @@ static bool event_is_shown(const posting_view_facts *facts, const posting_alert_
     return event->has_core != 0 && event->core.status == POSTING_CONTENT_STATUS_PUBLISHED;
 }
 
-static bool event_has_no_news(const posting_view_facts *facts, const posting_alert_record *record) {
+bool posting_rows_is_no_news(const posting_view_facts *facts, const posting_alert_record *record) {
     if (record->kind != POSTING_ALERT_PUB_ATTENTION) return false;
     if (record->reason == POSTING_ALERT_REASON_EVENT_HIDDEN) return event_is_shown(facts, record);
     return record->reason == POSTING_ALERT_REASON_EVENT && event_is_back(facts, record);
+}
+
+bool posting_rows_is_event_news(const posting_view_facts *facts, const posting_alert_record *record) {
+    if (record->active == 0 || record->kind != POSTING_ALERT_PUB_ATTENTION) return false;
+    if (record->reason == POSTING_ALERT_REASON_EVENT || record->reason == POSTING_ALERT_REASON_ADDRESS) return !posting_rows_is_no_news(facts, record);
+    return posting_facts_text_is_dropped(facts, record) && event_has_changed(facts, record);
 }
 
 static bool told_as_left_online(const posting_view_facts *facts, const posting_alert_record *lost) {
@@ -128,8 +134,9 @@ bool posting_rows_alert_shown(const posting_view_facts *facts, const posting_ale
     if (record->active == 0) return false;
     if (posting_alerts_not_sent(record)) return posting_alerts_leads_line(facts->alerts, record, facts->now_utc);
     if (posting_facts_tells_withdrawal(facts, record)) return true;
+    if (posting_facts_has_to_go(facts, record)) return true;
     if (posting_facts_text_is_dropped(facts, record) && !event_has_changed(facts, record)) return false;
-    if (event_has_no_news(facts, record) || lost_approval_is_told_elsewhere(facts, record)) return false;
+    if (posting_rows_is_no_news(facts, record) || lost_approval_is_told_elsewhere(facts, record)) return false;
     return !posting_facts_text_is_moot(facts, record) && !ends_now(facts, record);
 }
 

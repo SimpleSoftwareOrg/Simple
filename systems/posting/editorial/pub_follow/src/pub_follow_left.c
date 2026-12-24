@@ -46,10 +46,14 @@ static bool is_approved(const posts_entry *entry) {
     return entry != NULL && (entry->state == EDITORIAL_POST_APPROVED_STATE || entry->state == EDITORIAL_POST_SCHEDULED_STATE);
 }
 
+static bool may_be_corrected(const posts_entry *entry) {
+    return is_approved(entry) || (entry != NULL && entry->state == EDITORIAL_POST_STALE_STATE);
+}
+
 bool pub_follow_left_unchanged(const pub_follow_left *item) {
     const publications_record *record = item->record;
     if (record->state != EDITORIAL_PUB_FAILED_STATE || record->due_utc != 0) return false;
-    if (!is_approved(item->entry) || item->entry->revision != record->revision) return false;
+    if (!may_be_corrected(item->entry) || item->entry->revision != record->revision) return false;
     return pub_follow_change_refused(item->facts.follow, record->pub_id, record->channel);
 }
 

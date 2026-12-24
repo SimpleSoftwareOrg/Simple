@@ -127,8 +127,11 @@ static void t_reject_leaves_the_row_of_an_event_that_changed(ctest_t *test) {
         walk_settle(test);
         CHECK(test, walk_act(test, 'r') && approval_kit_says("; the old post stays online"));
         reject_event_row_stays(test);
-        reject_sends_nothing(test, "S");
+        CHECK(test, walk_act(test, 'S'));
         reject_event_row_stays(test);
+        reject_sends_nothing(test, "");
+        CHECK(test, walk_event_is_over());
+        reject_both_lists_say(test, "alerts: 0", "waiting: 0");
     }
 }
 

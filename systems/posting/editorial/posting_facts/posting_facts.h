@@ -9,6 +9,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
+#include "systems/posting/editorial/post_stand/post_stand.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_order/posting_order.h"
@@ -102,6 +103,7 @@ void posting_names_append_tail(posting_view_buf *buf, const posting_view_facts *
 bool posting_names_append_time(posting_view_buf *buf, const posting_view_facts *facts, int64_t utc,
                                const char *label);
 void posting_names_append_show(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
+post_stand posting_facts_stand(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_rows_ahead(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_rows_too_late(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_rows_closed(const posting_view_facts *facts, const posts_entry *entry, const publications_record *rec);

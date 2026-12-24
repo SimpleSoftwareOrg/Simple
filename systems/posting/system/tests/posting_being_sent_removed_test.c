@@ -130,11 +130,6 @@ static void removed_during_its_change(ctest_t *test, const char *story) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && !approval_kit_says(" action=approve "));
 }
 
-static const char *removed_step_after(const char *story, char answer) {
-    const bool is_out_of_reach = strstr(story, "CD") != NULL;
-    return is_out_of_reach && answer == 'f' ? " action=show post_id=" : " action=resolve pub_id=";
-}
-
 static void t_a_message_removed_during_its_change_is_not_sent_anew_by_itself(ctest_t *test) {
     static const char ANSWERS[] = {'f', 'x'};
     for (size_t index = 0; index < 2u * REMOVED_CHANGE_COUNT; index++) {
@@ -143,7 +138,7 @@ static void t_a_message_removed_during_its_change_is_not_sent_anew_by_itself(cte
         removed_during_its_change(test, story);
         CHECK(test, walk_act(test, answer));
         removed_ends_with(test, 0u, 1u);
-        CHECK(test, removed_tool_says(test, POSTING_TOOL_ALERTS, removed_step_after(story, answer)));
+        CHECK(test, removed_tool_says(test, POSTING_TOOL_ALERTS, " action=resolve pub_id="));
     }
 }
 

@@ -7,8 +7,6 @@
 #include "apps/club/app/tests/club_life_twins.h"
 #include "ctest/ctest.h"
 
-enum { REMOVED_TURNS = 4 };
-
 static char removed_post[CLUB_LIFE_POST_CHARS];
 
 static bool removed_live(uint8_t channel) {
@@ -60,8 +58,13 @@ static bool removed_said(void) {
 
 static void club_life_removed_as_told_after_a_new_place(ctest_t *test) {
     CHECK(test, removed_live(CLUB_LIFE_TWINS_TELEGRAM) && removed_new_place() && removed_approved());
-    CHECK(test, club_life_spoken_all(CLUB_LIFE_THIS_WEEK, REMOVED_TURNS, false));
+    CHECK(test, club_life_told("\"action\":\"alerts\"", " action=reject ") && strstr(club_life_reply(), "remove it by hand") == NULL);
+    CHECK(test, club_life_spoken_do(CLUB_LIFE_THIS_WEEK, "call withdraw"));
+    club_life_twins_by_hand(CLUB_LIFE_THIS_WEEK);
+    CHECK(test, club_life_advice_answer("not_online") && club_life_pass(CLUB_LIFE_BEGUN_SETTLE_S));
+    CHECK(test, club_life_spoken_do(CLUB_LIFE_THIS_WEEK, "edit, approve and schedule"));
     removed_ends(test);
+    CHECK_EQ_U64(test, club_life_twins_online(CLUB_LIFE_THIS_WEEK), 1);
 }
 
 static void club_life_removed_as_told_viber(ctest_t *test) {

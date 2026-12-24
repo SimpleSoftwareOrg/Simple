@@ -11,6 +11,7 @@ static void walk_says_all(ctest_t *test, const char *const *parts, size_t count)
 static void walk_the_arrived_message_ends_the_approval(ctest_t *test, const char *story) {
     static const char *const SHOWN[] = {"state: stale\n", "Or approve this new text: then the post is wanted again"};
     static const char *const WAITS[] = {" state=stale ", " action=approve "};
+    static const char *const ALERTS[] = {" action=approve ", "then approve it: it replaces the old text there; or"};
     CHECK(test, walk_play(test, story));
     CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
     walk_says_all(test, SHOWN, sizeof SHOWN / sizeof SHOWN[0]);
@@ -18,7 +19,7 @@ static void walk_the_arrived_message_ends_the_approval(ctest_t *test, const char
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
     walk_says_all(test, WAITS, sizeof WAITS / sizeof WAITS[0]);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
-    CHECK(test, approval_kit_says("remove it by hand"));
+    walk_says_all(test, ALERTS, sizeof ALERTS / sizeof ALERTS[0]);
     CHECK(test, !walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
     CHECK(test, approval_kit_says("an older message of this post turned out to be online") && approval_kit_says("then approve it again for"));
 }
@@ -116,6 +117,14 @@ static void walk_the_lists_ask_for_the_deletion(ctest_t *test, const char *story
     CHECK(test, !walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
 }
 
+static void walk_the_old_one_goes_and_no_new_text_comes(ctest_t *test, const char *story) {
+    static const char STEP[] = " do=delete it there by hand, then call resolve with outcome not_online; until then it counts as online";
+    CHECK(test, walk_alerts_say(test, story, "reason=Simple has changed nothing: the old post is still online, so the new text was not sent"));
+    CHECK(test, approval_kit_says(" action=resolve pub_id=") && approval_kit_says(STEP) && !approval_kit_says("old post remains live"));
+    CHECK(test, walk_waiting_says(test, " action=resolve pub_id=") && approval_kit_says(STEP));
+    CHECK(test, !walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+}
+
 static bool walk_a_new_text_waits(ctest_t *test, const char *story) {
     walk_the_lists_ask_for_the_deletion(test, story);
     return approval_kit_says("it is not certain yet that it is gone, so the new text is not sent.");
@@ -131,7 +140,7 @@ static void t_walk_a_text_approved_after_a_withdrawal_stays_wanted(ctest_t *test
 
 static void t_walk_a_changed_event_leaves_the_text_wanted(ctest_t *test) {
     static const char *const STORIES[] = {"lVweaR", "lVweam", "lVweaH", "lVweaHP", "lVweaRe"};
-    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) walk_the_lists_ask_for_the_deletion(test, STORIES[index]);
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) walk_the_old_one_goes_and_no_new_text_comes(test, STORIES[index]);
 }
 
 static void t_walk_a_cancelled_event_offers_no_new_post(ctest_t *test) {

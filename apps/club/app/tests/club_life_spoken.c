@@ -158,7 +158,7 @@ static const spoken_verb *spoken_next(const char *sentence, const char **from) {
 }
 
 static void spoken_cut(char *sentence) {
-    static const char *const ends[] = {" channel=", " channel_name=", "; or ", ", or ", "\\u000a"};
+    static const char *const ends[] = {" channel=", " channel_name=", "; or ", ", or ", "; if the destination was changed by mistake", "\\u000a"};
     for (size_t index = 0; index < sizeof ends / sizeof ends[0]; index++) {
         char *place = strstr(sentence, ends[index]);
         if (place != NULL) *place = '\0';
@@ -272,11 +272,25 @@ bool club_life_spoken_waiting(uint32_t number) {
     return spoken_row(number, row);
 }
 
+static bool spoken_lasts(const char *row) {
+    return strstr(row, "; this notice stays until the event is over") != NULL;
+}
+
+bool club_life_spoken_only_a_notice(void) {
+    static char row[CLUB_LIFE_ADVICE_BYTES];
+    uint32_t open = club_life_advice_open();
+    for (uint32_t index = 0; index < open; index++) {
+        if (!club_life_advice_row(index, row) || !spoken_lasts(row)) return false;
+    }
+    return open > 0u;
+}
+
 bool club_life_spoken_all(uint32_t number, uint32_t turns, bool last_first) {
     static char row[CLUB_LIFE_ADVICE_BYTES];
     for (uint32_t turn = 0; turn < turns; turn++) {
         if (!spoken_find(number, last_first, row)) return true;
         if (!spoken_row(number, row) || !club_life_pass(SPOKEN_SETTLE_S)) return false;
+        if (spoken_lasts(row) && club_life_spoken_only_a_notice()) return true;
     }
     if (!spoken_find(number, last_first, row)) return true;
     (void)fprintf(stderr, "still open after its own steps: %s\n", row);

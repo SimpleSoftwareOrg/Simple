@@ -12,6 +12,7 @@ typedef struct walk_lists {
     uint32_t looks;
     uint32_t neighbours;
     uint32_t twins;
+    uint32_t own;
 } walk_lists;
 
 static walk_verdict verdict;
@@ -108,18 +109,25 @@ static void walk_read_action(const char *row, const char *name, uint8_t is_alert
     if (strncmp(name, "manual_posted", 13) == 0 && walk_says(row, "or manual_skip")) walk_add_step("manual_skip", row, is_alert, 0);
 }
 
+static bool walk_is_a_row(const char *row) {
+    return strncmp(row, "alert ", 6) == 0 || strncmp(row, "post ", 5) == 0 || strncmp(row, "pub ", 4) == 0;
+}
+
+static void walk_read_own_row(const char *row, uint8_t is_alert) {
+    const char *action = strstr(row, " action=");
+    if (walk_is_the_neighbour(row) || walk_says(row, "kind=week_batch_incomplete")) return;
+    if (walk_is_a_row(row)) lists.own += 1u;
+    if (action != NULL) walk_read_action(row, action + 8, is_alert);
+}
+
 static void walk_read_row(const char *line, size_t length, uint8_t is_alert) {
     static char row[WALK_ROW];
-    const char *action;
     if (length >= sizeof row) length = sizeof row - 1u;
     memcpy(row, line, length);
     row[length] = '\0';
-    action = strstr(row, " action=");
-    if (action != NULL && walk_names_the_neighbour(row)) lists.neighbours += 1u;
+    if (walk_says(row, " action=") && walk_names_the_neighbour(row)) lists.neighbours += 1u;
     if (walk_is_of_the_twin(row)) lists.twins += 1u;
-    if (walk_is_of_the_twin(row) || walk_is_of_another_post(row)) return;
-    if (action == NULL || walk_is_the_neighbour(row) || walk_says(row, "kind=week_batch_incomplete")) return;
-    walk_read_action(row, action + 8, is_alert);
+    if (!walk_is_of_the_twin(row) && !walk_is_of_another_post(row)) walk_read_own_row(row, is_alert);
 }
 
 static bool walk_is_unsettled(const walk_call *lost) {
@@ -163,7 +171,8 @@ static void walk_read_lists(ctest_t *test) {
 }
 
 static bool walk_names_an_act(const walk_step *step) {
-    return walk_is_an_act(step->name) || (strcmp(step->name, "show") == 0 && walk_says(step->row, "by hand") && walk_called_act(step->row) == NULL);
+    if (walk_is_an_act(step->name)) return true;
+    return !walk_notice_lasts(step->row) && (strcmp(step->name, "show") == 0 && walk_says(step->row, "by hand") && walk_called_act(step->row) == NULL);
 }
 
 static const walk_step *walk_first_act(void) {
@@ -200,7 +209,7 @@ bool walk_answers_falsely(ctest_t *test) {
 static bool walk_somebody_is_asked(void) {
     for (uint32_t index = 0; index < lists.count; index++) {
         const walk_step *step = &lists.steps[index];
-        if (walk_names_an_act(step) || (step->is_alert == 0 && strcmp(step->name, "show") == 0)) return true;
+        if (walk_names_an_act(step) || walk_notice_lasts(step->row) || (step->is_alert == 0 && strcmp(step->name, "show") == 0)) return true;
     }
     return false;
 }
@@ -256,32 +265,10 @@ static void walk_judge_rows_left(const char *first) {
     (void)snprintf(words, sizeof words, "a row stays after %s: ", first);
     for (uint32_t index = 0; index < lists.count; index++) {
         const walk_step *step = &lists.steps[index];
-        if (step->is_alert == 0 || walk_says(step->row, "the event has begun, nothing to do") ||
+        if (step->is_alert == 0 || walk_notice_lasts(step->row) || walk_says(step->row, "the event has begun, nothing to do") ||
             walk_says(step->row, "publish the event in the calendar first")) continue;
         walk_keep(WALK_RULE_NO_END, words, step->row);
     }
-}
-
-static bool walk_is_fair_to_withdraw(const char *row) {
-    const bool can_edit = (walk_now()->flags & EDITORIAL_CHAN_CAN_EDIT) != 0;
-    if (!walk_is_wanted() || (walk_says(row, "if its text is right") && !can_edit && walk_online() > 0)) return true;
-    if (walk_says(row, "by hand") && walk_by_hand_is_fair()) return true;
-    return walk_says(row, "edit") && (walk_online() == 0 || walk_old_words() != NULL);
-}
-
-static bool walk_asks_to_remove_a_wanted_post(const char *row) {
-    static const char *const REMOVES[] = {"remove it by hand", "delete it there by hand", "delete it by hand", "delete the message there by hand"};
-    if (walk_online() == 0 || !walk_is_wanted() || walk_is_to_go()) return false;
-    if (walk_says(row, "correct the text there by hand") || walk_says(row, "change the message there by hand")) return false;
-    for (size_t index = 0; index < sizeof REMOVES / sizeof REMOVES[0]; index++) {
-        if (walk_says(row, REMOVES[index])) return true;
-    }
-    return false;
-}
-
-static const char *walk_what_to_do(const char *row) {
-    const char *found = strstr(row, " do=");
-    return found == NULL ? row : found + 1;
 }
 
 static void walk_judge_advice(const walk_step *step) {
@@ -301,6 +288,24 @@ static void walk_judge_every_advice(void) {
     for (uint32_t index = 0; index < lists.count; index++) walk_judge_advice(&lists.steps[index]);
 }
 
+static const char *walk_lasting_row(void) {
+    for (uint32_t index = 0; index < lists.count; index++) {
+        if (walk_notice_lasts(lists.steps[index].row)) return lists.steps[index].row;
+    }
+    return NULL;
+}
+
+static void walk_judge_a_lasting_notice(ctest_t *test) {
+    const char *row = walk_lasting_row();
+    if (row == NULL) return;
+    if (!walk_may_leave_a_notice()) walk_keep(WALK_RULE_NO_END, "a notice stays, and Simple or a call could end it: ", walk_what_to_do(row));
+    walk_correct_by_hand();
+    if (!walk_event_is_over() && !walk_act(test, 'O')) return;
+    walk_settle(test);
+    walk_read_lists(test);
+    if (lists.own > 0) walk_keep(WALK_RULE_NO_END, "a notice stays after the event is over: ", lists.count > 0 ? lists.steps[0].row : "");
+}
+
 static void walk_follow(ctest_t *test, const char *first) {
     static walk_step step;
     static char words[WALK_WORDS];
@@ -314,6 +319,7 @@ static void walk_follow(ctest_t *test, const char *first) {
             walk_judge_rows_left(first);
             (void)snprintf(words, sizeof words, "after %s and the steps that follow", first);
             walk_judge_end(test, words);
+            walk_judge_a_lasting_notice(test);
             return;
         }
         step = *next;
@@ -444,6 +450,7 @@ static void walk_judge_the_end(ctest_t *test) {
     walk_judge_every_advice();
     walk_judge_end(test, "at the end");
     walk_judge_twin(lists.twins > 0);
+    walk_judge_a_lasting_notice(test);
     walk_keep_played();
 }
 
