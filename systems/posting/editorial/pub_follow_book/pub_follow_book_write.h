@@ -20,5 +20,6 @@ void pub_follow_give_up_deletion(pub_follow_action *item, uint8_t reason, int64_
 void pub_follow_leave_to_person(pub_follow_action *item, const editorial_pub_follow_alert *event, int64_t time_us);
 void pub_follow_note_withdrawal(pub_follow_action *item, uint8_t reason);
 void pub_follow_take_back(pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel, int64_t time_us);
+void pub_follow_point_newer_at(pub_follow_state *state, const pub_follow_action *landed, core_str_t number);
 
 #endif

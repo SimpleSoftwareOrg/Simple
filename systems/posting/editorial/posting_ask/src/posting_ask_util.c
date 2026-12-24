@@ -63,10 +63,3 @@ void posting_ask_refuse_saying(const posting_ask_run *run, const uint8_t *post_i
     }
     posting_ask_emit_reply(run, &spec);
 }
-
-uint8_t posting_ask_reason_from_rules(uint8_t rules_reason) {
-    if (rules_reason == RULES_REFUSE_RESTRICTED_TERM) return POSTING_REASON_RESTRICTED_TERM;
-    if (rules_reason == RULES_REFUSE_PRICE) return POSTING_REASON_FORBIDDEN_PRICE;
-    if (rules_reason == RULES_REFUSE_INVALID_UTF8) return POSTING_REASON_INVALID_UTF8;
-    return POSTING_REASON_BAD_RULE;
-}

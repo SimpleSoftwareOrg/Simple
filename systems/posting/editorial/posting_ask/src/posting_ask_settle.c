@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/pub_follow/pub_follow_left_words.h"
+#include "systems/posting/editorial/resolve_case/resolve_case.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
 
 typedef struct settle_tally {
@@ -12,13 +13,8 @@ typedef struct settle_tally {
 
 static bool ask_to_delete_again(const posting_ask_run *run, const publications_record *record) {
     const pub_follow_action *action = pub_follow_action_for(run->facts.follow, record->pub_id, record->channel);
-    editorial_pub_follow_op event = {.revision = action->revision, .operation = EDITORIAL_FOLLOW_OP_DELETE,
-                                     .channel = action->channel, .remote_id_bytes = action->remote_id_bytes};
-    unsigned char *tail;
-    memcpy(event.pub_id, action->pub_id, EDITORIAL_ID_BYTES);
-    memcpy(event.old_pub_id, action->old_pub_id, EDITORIAL_ID_BYTES);
-    memcpy(event.post_id, action->post_id, EDITORIAL_ID_BYTES);
-    tail = posting_ask_emit_follow_op(run->out, &event, event.remote_id_bytes);
+    const editorial_pub_follow_op event = resolve_case_delete_again(action);
+    unsigned char *tail = posting_ask_emit_follow_op(run->out, &event, event.remote_id_bytes);
     if (tail == NULL) return false;
     memcpy(tail, action->remote_id, action->remote_id_bytes);
     ev_commit(run->out);

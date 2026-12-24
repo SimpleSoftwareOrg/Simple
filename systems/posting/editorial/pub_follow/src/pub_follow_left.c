@@ -74,3 +74,8 @@ bool pub_follow_left_not_asked(const pub_follow_facts *facts, const publications
     if (pub_follow_mark_for(facts->follow, record->pub_id, record->channel) != NULL) return false;
     return action == NULL || action->operation != EDITORIAL_FOLLOW_OP_DELETE;
 }
+
+bool pub_follow_left_is_asked(const pub_follow_facts *facts, const publications_record *record, const posts_entry *entry) {
+    if (record->state != EDITORIAL_PUB_LIVE_STATE || record->remote_id_bytes == 0 || !pub_follow_left_of_post(record, entry)) return false;
+    return pub_follow_left_not_asked(facts, record) && pub_follow_deletion_hold(facts->pubs, facts->content, record) == PUB_FOLLOW_HOLD_NONE;
+}

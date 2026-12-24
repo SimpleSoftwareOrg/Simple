@@ -19,4 +19,5 @@ The missing picture comes before the missing text, and both before the approval,
 out bare when its channel sends the event as its own fields and its route's form names no parts (`../../shared/posting_content`). A draft that
 changes the text of a live post needs no picture: `../posting_facts` then leaves the pictures out, as `approve` does. `need_words_pack` is the step for a pack that a person posts by hand, before and
 after the start of its event, and `need_words_put_drafts` is the one line of `alerts` for all waiting drafts of a channel. `need_words_refuse_pictures` is
-the answer to an approval or a plan that lacks pictures.
+the answer to an approval or a plan that lacks pictures. `need_words_pictures_missing` says whether a post has fewer pictures than its
+channel needs.

@@ -10,6 +10,8 @@ A helper: no events, no clock, no writable data. `../pub_follow` keeps one `pub_
 |---|---|
 | `src/pub_follow_book_find.c` | the action and the mark of a publication, the counts |
 | `src/pub_follow_book_open.c` | what is still open: a deletion refused, lost or waiting, a change refused, what was left to a person |
+| `src/pub_follow_book_gone.c` | whether the message of a publication, or the one that a change was made for, is gone |
+| `src/pub_follow_book_quick.c` | a change that landed while a newer one was on its way: which message the newer one points at |
 | `src/pub_follow_book_words.c` | the word for `show` |
 | `src/pub_follow_book_write.c` | a new action, a mark, a message left to a person, a deletion given up, a withdrawal noted and taken back, the count of dropped ones |
 

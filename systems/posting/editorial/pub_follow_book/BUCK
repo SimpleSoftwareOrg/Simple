@@ -7,6 +7,9 @@ c_library(
         "pub_follow_book.h",
         "pub_follow_book_write.h",
     ],
+    deps = [
+        "//systems/posting/editorial/message_number:message_number",
+    ],
     exported_deps = ["//systems/posting/editorial/catalog:catalog"],
     visibility = ["PUBLIC"],
 )

@@ -11,6 +11,7 @@ exists or may change. `posting_ask` is its user and says the refusals.
 - `posting_request_text_not_utf8`: whether arguments that are no JSON fail only because the value of `text` is not UTF-8.
 - `posting_request_read_pair`, `posting_request_read_period`: `approve` and `approve_period`. A period takes at most
   `POSTING_APPROVE_PERIOD_MAX` pairs, each post once. `posting_request_has_post` looks a post up in them.
+- `posting_request_unlisted`: how many drafts of the period the call did not name.
 - `posting_request_read_note`: `reject` and `withdraw`. Without `reason_code` it is 1.
 - `posting_request_read_resolve`: `resolve`. Without `outcome` it is a question; `message` and `url` go only with `online`;
   what they mean on a channel is judged by `../message_number`.
