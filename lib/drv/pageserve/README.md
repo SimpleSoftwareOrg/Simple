@@ -1,0 +1,83 @@
+# pageserve
+
+The driver behind the pages of an application: it takes requests from the tunnel on a loopback port, checks who asks, and answers with a fixed shell, our own files, or the lines of a page.
+It knows connections, sign-in, addresses, turns and limits. It knows no page, no block and no drawing engine; what a page says comes from the callbacks in `config.asks`.
+It keeps nothing: no event, no store. A restart loses only the requests that were open.
+
+## Addresses
+
+Every address needs somebody who is signed in for this page's own origin and audience.
+
+- `GET /look?...`: the lines of one page (`application/jsonl`), written by the callbacks.
+- `GET /app/<mark>/<name>`: one of the files of the configuration, by its exact name.
+- `GET /app/in`: a small page that says "You are signed in. Go back to the other page."
+- `GET` of any other path of `a-z 0-9 / _ . -`, at most 128 bytes, without `..` or `//`, with or without a query: the shell. The bytes are the same for every address and every person.
+- Never pages: what begins with `/ui/`, `/cdn-cgi/`, `/app/` or `/pic/`, and exactly `/look`, `/press`, `/text`, `/receipt`, `/pic-ok`.
+
+## The target of a look
+
+`/look?at=/night/2026-12-26&from=/nights&wide=412&line=38&ground=1&holds=p3.9f2c0d1e2a3b4c5d.212.640.9120`
+
+The names stand in any order, each at most once; `at`, `wide` and `line` are needed. A value holds only letters, digits and `/ _ . , ? = -`; nothing is decoded.
+
+- `at`: the address of a page, at most 128 bytes. What follows its `?` goes to the page as it is, parted by `,`. `from`: the page before, by the same rule, or empty.
+- `wide`: 200 to 9,999. `line`: 6 to 80. `ground`: 1 for a coarse pointer, else 0.
+- `holds`: up to two entries `surface.stamp.components.values.bytes`, parted by `,`; at most 512 components, 2,047 values and 32,768 bytes each.
+- `trouble`: what the drawing engine reported since the last look, digits 1 to 8 parted by `,`, each once: 1 signs, 2 unsent, 3 left, 4 other, 5 refused, 6 lost, 7 broken, 8 package.
+- `a2uiRendererCapabilities`: accepted with up to 4,096 visible bytes and passed over, because the engine adds it to every address.
+
+## Order of checks
+
+Head, sign-in and origin, address, method, no body, target, counters. Then the look waits for its turn. Every refusal has the body `{}`.
+
+- 400: a head that cannot be read for certain, a body, a wrong target, or a name behind `?` that the page does not have (`begin` says no).
+- 401: no token, a bad or old one, or one made for another page.
+- 403: a look or a file asked for by another site, a token without an e-mail, or a `Host` that is not exactly the one of the page's own
+  origin, once and without a port; the proxy has to hand it on as it came. This is looked at after the token and before the person. A link from elsewhere may open the shell.
+- 404: a reserved address without an answer. 405: another method than `GET`; before that its `Origin` is checked like that of
+  every change, so `HEAD` or `POST` without the page's own `Origin` is 403. 431: a head over 8,192 bytes.
+- 429 with `Retry-After: 10`: over a counter.
+- 503 with `Retry-After: 2`: the sign-in keys are not loaded or older than a day, the time is not known, the log is not open, or the look failed or took too long.
+
+Somebody who is signed in and whom the application does not know gets the shell and a look like everybody. `person.standing` tells the callbacks, and they write the page with the words for it.
+
+## Counters
+
+For each person in 60 seconds: 30 looks, 90 changes, 60 receipts, 200 pictures. None eats from another. The shell and the files are not counted, and a refused request is not counted.
+Only looks are asked today. 32 persons are counted at once; one more is refused with 429 until a counter is free. All persons with number 0 share one counter.
+There is no counter by address, because every request comes from the proxy.
+
+## Turns
+
+- One connection holds one request. A look that passed its checks gets a rising number; the lowest is worked on, and only one at a time.
+- One turn of the loop accepts up to eight connections, reads heads, makes **one** step of one look and sends what the clients take.
+- `begin` gets the ask; its strings stay until the answer is written. `step` appends to the same text until it says DONE, at most 65,536 bytes in all. FAILED, an empty text or one that does not fit gives 503.
+- `drop` is called when the client went away, the five seconds of a look were over, the text did not fit or the server started anew while the look was being worked on. It is never called after DONE or FAILED, nor after a `begin` that said no.
+- The driver is never busy, so a look does not stop other drivers from taking work. With little disk space looks go on, because they write nothing.
+
+## Lines for the operator
+
+- `page <name>: a step took <n> ms`: a step over 20 ms, at most once a minute.
+- At the first signed-in request after a full hour, if there were looks:
+  `looks 21:00: tonight 14, night 6, menu 2, trouble 1:3 6:1` and
+  `slow 21:00: page tonight 7000 us, read calendar.night 1400 us, failed 1, limited 0`.
+- At the first signed-in request after noon, if there were looks: `night 2026-12-26: people 5, phone 40, wide 6, presses 12`.
+
+The hours are those of `config.base_offset_s` with the summer time of the EU. A page is named by `asks.page_name` and a read by `asks.slowest_read` (which may be missing), both asked after the last step.
+A name has 1 to 24 signs of `a-z 0-9 _`, for reads also `.`; any other is told as `other`, and so are refused looks, looks of people who are not known, and the 33rd name of an hour. So no line holds a day, a person or a searched word, as long as the application gives plain names.
+The time of a page is the sum of its steps. The clock has whole milliseconds, so the last three digits of it are 0.
+`phone` is a width under 600. `people` counts at most 128. `presses` is 0 until presses exist. A restart loses the hour and the night so far.
+
+## The mark
+
+The mark is the first 12 hex digits of SHA-256 over the SHA-256 digests of the files, in their order.
+It is worked out at the start. `config.files_mark` holds 12 signs that stand in the shell for it, and every one of them is replaced; a shell without them does not start.
+A file under the present mark may be kept by the browser. Under another mark the present file is given and may not be kept: a shell from before a restart must not stay without its script.
+
+## Limits
+
+- Eight connections, one request each; sixteen more wait in the listener. The head has 8,192 bytes and ten seconds.
+- A client that takes no byte of an answer for ten seconds is cut, and every answer ends after thirty seconds. Time in which the server itself was away is not counted against a client.
+- A refusal to somebody who is not signed in is closed at once, also when the client does not read it. So strangers hold no place.
+- A look has five seconds from the moment it waits, else 503.
+- At most 8 files; the shell has at most 4,096 bytes.

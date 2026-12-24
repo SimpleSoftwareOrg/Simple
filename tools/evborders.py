@@ -34,6 +34,7 @@ LABEL_LISTS = ("deps", "exported_deps", "tests", "perf")
 RUNTIME_KINDS = {"EV_KIND_STARTED", "EV_KIND_STEP_REFUSED"}
 WORD = r"[a-z][a-z0-9_]*"
 LIST_ENTRY = re.compile(r"lib(?:/(?:[a-z0-9_]+|\*))*")
+APART_TEST = "tools/measure/apart/tests/measure_apart_test.c"
 WIRING_TEST = re.compile(r"tests/[a-z0-9_]+_wiring_test\.c")
 RAW_CALL = re.compile(r"\bev_reserve\s*\(|\bev_view_state\s*\(|\bout\s*->|\bview\s*->")
 SLOT_CONSTANT = re.compile(r"\b(\w+)\s*=\s*EV_SCOPE_SLOT\s*\*\s*EV_SCOPE_KINDS\s*\+\s*\d+")
@@ -534,6 +535,19 @@ def wiring_findings(root, application, targets):
             return []
     return [Finding("application-without-wiring-test", application.root,
                     f"no c_test in {package}/BUCK lists an existing tests/*_wiring_test.c")]
+
+
+def apart_findings(root, scopes, notes):
+    """Rule R1 of docs/measurements.md is tested for the applications in the list `declared` of APART_TEST."""
+    try:
+        with open(os.path.join(root, APART_TEST), encoding="utf-8") as handle:
+            rows = re.search(r"\bdeclared\[\] = \{(.*?)\};", handle.read(), re.DOTALL)
+    except FileNotFoundError:
+        notes.append(f"{APART_TEST} not present, not checked")
+        return []
+    listed = set(re.findall(r"&(\w+)_application\b", rows.group(1))) if rows else set()
+    return [Finding("application-not-apart", application.root, f"{APART_TEST} does not list &{application.name}_application")
+            for application in scopes.applications if application.name not in listed]
 
 
 def module_sources(root, package):
@@ -1065,7 +1079,7 @@ def run(root):
     catalogs = catalog_directories(root, scopes)
     for directory in catalogs:
         findings += lock_findings(root, directory, targets.get(directory, []))
-    findings += application_findings(root, scopes, targets, notes) + kit_findings(targets)
+    findings += application_findings(root, scopes, targets, notes) + apart_findings(root, scopes, notes) + kit_findings(targets)
     count = sum(len(items) for items in targets.values())
     kits = sum(target.kit for items in targets.values() for target in items)
     largest = max(context.sizes, default=(0, "none"))

@@ -11,6 +11,7 @@ static hostsim_client *open_client(hostsim *sim, uint64_t at_ms) {
     if (sim == NULL || sim->client_count >= HOSTSIM_CLIENTS) return NULL;
     client = &sim->clients[sim->client_count++];
     memset(client, 0, offsetof(hostsim_client, request));
+    client->handle = HOSTSIM_LISTENER_HANDLE;
     client->arrive_ms = at_ms;
     client->end_ms = UINT64_MAX;
     client->reset_ms = UINT64_MAX;
@@ -45,11 +46,19 @@ bool hostsim_client_more(hostsim *sim, uint32_t client, uint64_t at_ms, core_str
     return add_chunk(found, at_ms, bytes);
 }
 
-bool hostsim_client_keys(hostsim *sim, uint32_t client) {
+static bool hostsim_client_calls(hostsim *sim, uint32_t client, uint8_t handle) {
     hostsim_client *found = client_at(sim, client);
     if (found == NULL || found->accepted) return false;
-    found->calls_keys = true;
+    found->handle = handle;
     return true;
+}
+
+bool hostsim_client_keys(hostsim *sim, uint32_t client) {
+    return hostsim_client_calls(sim, client, HOSTSIM_KEYS_HANDLE);
+}
+
+bool hostsim_client_pages(hostsim *sim, uint32_t client) {
+    return hostsim_client_calls(sim, client, HOSTSIM_PAGES_HANDLE);
 }
 
 bool hostsim_client_end(hostsim *sim, uint32_t client, uint64_t at_ms) {

@@ -20,6 +20,8 @@ c_test(name = "survivor_url_test", srcs = ["tests/survivor_url_test.c"], deps = 
 c_test(name = "url_base_test", srcs = ["tests/url_base_test.c"], deps = [":url", "//lib/base/core:core"])
 
 c_test(name = "url_test", srcs = ["tests/url_test.c"], deps = [":url", "//lib/base/core:core"])
+c_test(name = "url_opens_test", srcs = ["tests/url_opens_test.c"], deps = [":url", "//lib/base/core:core"])
+
 c_test(name = "url_edge_test", srcs = ["tests/url_edge_test.c"], deps = [":url", "//lib/fmt/pct:pct", "//lib/base/core:core"])
 
 c_fuzz(

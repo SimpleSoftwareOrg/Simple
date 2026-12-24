@@ -107,17 +107,21 @@ static core_str_t mine_shown(void *context, uint8_t kind, core_str_t text) {
     return text;
 }
 
-static view_shifts_mine_read mine_read(uint32_t person) {
+static view_shifts_mine_read mine_read(uint32_t person, int64_t now_utc) {
     size_t scratch_bytes = 0;
     view_shifts_mine_read read = {.roster = vb_roster(), .calendar = vb_calendar(), .people = vb_people(),
-                                  .now_utc = vb_local("2026-12-03", 12, 0), .person = person, .rows = ROWS_ASKED};
+                                  .now_utc = now_utc, .person = person, .rows = ROWS_ASKED};
     read.scratch = (view_shifts_scratch *)vb_scratch(&scratch_bytes);
     return read;
 }
 
-static bool mine_collect(uint32_t person) {
-    view_shifts_mine_read read = mine_read(person);
+static bool mine_collect_at(uint32_t person, int64_t now_utc) {
+    view_shifts_mine_read read = mine_read(person, now_utc);
     return view_shifts_mine_collect(&read, mine_place, sizeof mine_place, &mine_bytes);
+}
+
+static bool mine_collect(uint32_t person) {
+    return mine_collect_at(person, vb_local("2026-12-03", 12, 0));
 }
 
 static bool mine_rows_json(const rows_data *data, json_writer_t *writer) {
@@ -151,6 +155,13 @@ static void t_my_shifts_gives_named_columns(ctest_t *test) {
 
 static bool mine_holds(const char *part) {
     return strstr(mine_json, part) != NULL;
+}
+
+static void t_a_shift_of_this_evening_is_tonight(ctest_t *test) {
+    CHECK(test, crew() && mine_collect_at(VB_SAM, vb_local("2026-12-04", 7, 0)));
+    CHECK(test, strstr(mine_written(), "\"day_words\":\"Tonight, Fri 4 Dec\"") != NULL);
+    CHECK(test, mine_collect_at(VB_SAM, vb_local("2026-12-04", 6, 59)));
+    CHECK(test, strstr(mine_written(), "\"day_words\":\"Tomorrow, Fri 4 Dec\"") != NULL);
 }
 
 static bool mine_column_is_safe(const char *name) {
@@ -217,6 +228,7 @@ static void t_a_full_book_is_collected_and_measured(ctest_t *test) {
 CTEST_SUITE("view_shifts_mine_rows", {"the_text_of_my_shifts_is_unchanged", t_the_text_of_my_shifts_is_unchanged},
             {"the_text_of_a_full_book_is_unchanged", t_the_text_of_a_full_book_is_unchanged},
             {"my_shifts_gives_named_columns", t_my_shifts_gives_named_columns},
+            {"a_shift_of_this_evening_is_tonight", t_a_shift_of_this_evening_is_tonight},
             {"neither_pay_nor_a_note_reaches_a_column", t_neither_pay_nor_a_note_reaches_a_column},
             {"a_person_sees_only_their_own_rows", t_a_person_sees_only_their_own_rows},
             {"a_full_book_is_collected_and_measured", t_a_full_book_is_collected_and_measured})

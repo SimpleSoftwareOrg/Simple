@@ -20,6 +20,7 @@ c_library(
         "src/screendoc_rules.c",
         "src/screendoc_say.c",
         "src/screendoc_setting.c",
+        "src/screendoc_shown.c",
         "src/screendoc_source.c",
         "src/screendoc_value.c",
         "src/screendoc_verbatim.c",
@@ -85,6 +86,10 @@ c_test(
 )
 
 c_test(name = "screendoc_limits_test", srcs = ["tests/screendoc_limits_test.c"], deps = [":kit"])
+
+c_test(name = "screendoc_shown_test", srcs = ["tests/screendoc_shown_test.c"], deps = [":kit", ":today_json"])
+
+c_test(name = "screendoc_weight_test", srcs = ["tests/screendoc_weight_test.c"], deps = [":kit"])
 
 c_fuzz(
     name = "screendoc_fuzz",

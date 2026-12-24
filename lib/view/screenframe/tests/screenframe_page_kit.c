@@ -5,7 +5,7 @@
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 #include "lib/view/screendoc/today_json.h"
 
-enum { KIT_ROWS_ARENA = 8388608, KIT_WORK_ARENA = 4194304, KIT_READ_ARENA = 4194304, KIT_TEXT = 262144, KIT_WORD = 1024 };
+enum { KIT_ROWS_ARENA = 8388608, KIT_WORK_ARENA = 4194304, KIT_READ_ARENA = 4194304, KIT_TEXT = 524288, KIT_WORD = 1024 };
 
 const screenframe_note page_kit_unseen = {
     .name = {"unseen", 6}, .words = {"You may approve posts, but you cannot see the list. An owner can change that: Linden.", 85}};
@@ -66,7 +66,7 @@ page_kit *page_kit_begin(const char *document) {
         kit_all.sources[index] = names[index];
         kit_all.sources[index].state = SCREENFRAME_NONE;
     }
-    kit_all.page = (screenframe_page){.doc = screendoc_kit_read(), .sources = kit_all.sources, .source_count = PAGE_KIT_SOURCES,
+    kit_all.page = (screenframe_page){.next_answered = true, .doc = screendoc_kit_read(), .sources = kit_all.sources, .source_count = PAGE_KIT_SOURCES,
                                       .screen = kit_str("today"), .person = kit_str("Ash"), .owners = kit_str("Linden"),
                                       .alerts = {.read = kit_str("desk.alerts"), .state = SCREENFRAME_NONE}};
     return &kit_all;

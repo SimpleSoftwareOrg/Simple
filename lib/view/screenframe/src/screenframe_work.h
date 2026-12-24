@@ -17,6 +17,7 @@ typedef struct frame_work {
     uint8_t reserved[7];
 } frame_work;
 
+void frame_name(core_buf_t *out, core_str_t name);
 core_str_t frame_words(frame_work *work, const char *pattern, core_str_t name);
 core_str_t frame_key(const json_value_t *part, const char *key);
 
@@ -41,6 +42,10 @@ bool frame_notes_sound(const screenframe_page *page);
 void frame_notes_words(frame_work *work);
 void frame_notes_ids(frame_work *work);
 void frame_notes_parts(frame_work *work);
+bool frame_head_sound(const screenframe_page *page);
+void frame_head_words(frame_work *work);
+void frame_head_parts(frame_work *work);
+void frame_links_parts(frame_work *work);
 void frame_parts(frame_work *work);
 
 #endif

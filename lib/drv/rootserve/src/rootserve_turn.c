@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "lib/drv/rootkeys/rootkeys.h"
+#include "lib/drv/rootpages/rootpages.h"
 #include "lib/drv/rootserve/rootserve.h"
 
 static const char APPEND_FAILED[] = "appending to the event log failed; stopping so that a restart replays the log";
@@ -35,7 +36,7 @@ static uint32_t custom_stop_cause(const root_memory *memory) {
 
 static uint32_t stop_cause(const root_memory *memory) {
     uint32_t result = memory->loop.host_rc;
-    bool built_in = memory->driver_count == 0 && memory->keys.table_count == 0;
+    bool built_in = memory->driver_count == 0 && memory->keys.table_count == 0 && memory->pages.table_count == 0;
     uint32_t code;
     if (result != EVHOST_OK && result != EVHOST_NOT_OPEN) return result;
     code = built_in ? default_stop_cause(memory) : custom_stop_cause(memory);
@@ -149,6 +150,7 @@ static void ports_close(const root_crew *crew) {
     if (memory->media.listening) (void)plis_close(crew->world->media_listener);
     if (memory->hooks.listening) (void)plis_close(crew->world->hooks_listener);
     root_keys_end(crew);
+    root_pages_end(crew);
     memory->listening = false;
     memory->media.listening = false;
     memory->hooks.listening = false;
