@@ -59,6 +59,8 @@ c_test(
         ":app",
         "//lib/rt/evplan:evplan",
         "//lib/rt/evwire:evwire",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/screen/catalog:catalog",
     ],
 )
 

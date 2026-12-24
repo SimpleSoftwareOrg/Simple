@@ -28,10 +28,10 @@ typedef struct run_screen_picks {
     uint32_t reserved;
 } run_screen_picks;
 
-static void keep(run_screen_picks *picks, const run_ledger_row *row, bool ready) {
+static void keep(run_screen_picks *picks, const run_ledger_book *ledger, const run_ledger_row *row, bool ready) {
     bool flight = run_ledger_in_flight(row);
     if (picks->count == RUN_SCREEN_EARLIER_MAX || (!flight && picks->count + picks->pending >= RUN_SCREEN_EARLIER_MAX)) {
-        if (ready && run_ledger_can(row, RUN_VERB_PUBLISH)) picks->left++;
+        if (ready && run_ledger_may_publish(ledger, row)) picks->left++;
         return;
     }
     if (flight && picks->pending > 0u) picks->pending--;
@@ -45,7 +45,7 @@ static void pick(run_screen_picks *picks, const run_screen_sight *sight, bool re
     for (uint32_t place = ledger->used - 1u; place > 0u; place--) {
         const run_ledger_row *row = &ledger->rows[place - 1u];
         if (row == above || run_ledger_worth_a_look(row) != ready) continue;
-        keep(picks, row, ready);
+        keep(picks, ledger, row, ready);
     }
 }
 
@@ -62,6 +62,7 @@ static bool makes_sense(const run_screen_sight *sight, const run_ledger_row *row
     if (act->verb == RUN_VERB_RETRY && run_screen_full(sight)) return false;
     if (act->looks != 0u) return run_ledger_worth_a_look(row);
     if (act->verb == RUN_VERB_DISCARD && run_ledger_worth_a_look(row)) return false;
+    if (act->verb == RUN_VERB_PUBLISH) return run_ledger_may_publish(sight->ledger, row);
     return run_ledger_can(row, act->verb);
 }
 

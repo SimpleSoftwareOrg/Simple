@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "rootpages",
+    srcs = [
+        "src/rootpages_lines.c",
+        "src/rootpages_plan.c",
+        "src/rootpages_run.c",
+    ],
+    headers = [
+        "rootpages.h",
+        "src/rootpages_internal.h",
+    ],
+    deps = [
+        "//lib/drv/loop:loop",
+        "//lib/drv/pageserve:pageserve",
+        "//lib/drv/rootslots:rootslots",
+        "//lib/drv/secrets:secrets",
+        "//lib/fmt/keyset:keyset",
+        "//lib/io/posix_listen:posix_listen",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/mod/signin/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "rootpages_lines_test", srcs = ["tests/rootpages_lines_test.c"], deps = [":rootpages"])
+
+c_test(
+    name = "rootpages_around_test",
+    srcs = ["tests/rootpages_around_test.c"],
+    deps = [
+        ":rootpages",
+        "//lib/drv/secrets:secrets",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_test(
+    name = "rootpages_seat_test",
+    srcs = ["tests/rootpages_seat_test.c"],
+    deps = [
+        ":rootpages",
+        "//lib/drv/rootkeys:rootkeys",
+        "//lib/drv/rootserve:rootserve",
+    ],
+)
+
+c_fuzz(name = "rootpages_lines_fuzz", srcs = ["tests/rootpages_lines_fuzz.c"], deps = [":rootpages"])

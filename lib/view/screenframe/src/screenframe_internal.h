@@ -3,7 +3,7 @@
 
 #include "lib/view/screenframe/screenframe.h"
 
-enum { SCREENFRAME_SPACE = 0x20, SCREENFRAME_NO_BREAK_SPACE = 0xA0, SCREENFRAME_POINT_LAST = 0x10FFFF };
+enum { SCREENFRAME_SPACE = 0x20, SCREENFRAME_NO_BREAK_SPACE = 0xA0, SCREENFRAME_POINT_LAST = 0x10FFFF, SCREENFRAME_LINE_USED = 9, SCREENFRAME_LINE_WHOLE = 10 };
 
 typedef struct screenframe_sign {
     size_t bytes;

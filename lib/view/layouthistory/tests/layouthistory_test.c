@@ -7,6 +7,15 @@ enum { MANY_CHANGES = 20 };
 
 static const char standard[] = "row(500:tabs(a,b),500:tabs(c))";
 
+static const char bytes_640[] =
+    "column(500:row(500:column(500:tiles(1:p00_xxxxxxxxxxxxxxxxxxxx,1:p01_xxxxxxxxxxxxxxx),500:tiles(1:p0"
+    "2_xxxxxxxxxxxxxxxxxxxx,1:p03_xxxxxxxxxxxxxxxxxxxx)),500:column(500:tiles(1:p04_xxxxxxxxxxxxxxxxxxxx,"
+    "1:p05_xxxxxxxxxxxxxxxxxxxx),500:tiles(1:p06_xxxxxxxxxxxxxxxxxxxx,1:p07_xxxxxxxxxxxxxxxxxxxx))),500:r"
+    "ow(500:column(500:tiles(1:p08_xxxxxxxxxxxxxxxxxxxx,1:p09_xxxxxxxxxxxxxxxxxxxx),500:tiles(1:p10_xxxxx"
+    "xxxxxxxxxxxxxxx,1:p11_xxxxxxxxxxxxxxxxxxxx)),500:column(500:tiles(1:p12_xxxxxxxxxxxxxxxxxxxx,1:p13_x"
+    "xxxxxxxxxxxxxxxxxxx),500:tiles(1:p14_xxxxxxxxxxxxxxxxxxxx,1:p15_xxxxxxxxxxxxxxxxxxxx))));phone(p00_x"
+    "xxxxxxxxxxxxxxxxxxx,p01_xxxxxxxxxxxxxxx)";
+
 static layouthistory g_history;
 static layouthistory_room g_room;
 
@@ -31,8 +40,9 @@ static void begin(ctest_t *test) {
 
 static void t_undo_gives_the_text_before_every_kind_of_change(ctest_t *test) {
     static const char *const changes[] = {"move a into c 0", "move b left c", "move b bottom .", "add d",   "add d right a",
-                                          "add d into c 1",  "close a",       "share 1 300",     "standard"};
-    static char before[LAYOUT_TEXT_MAX];
+                                          "add d into c 1",  "close a",       "share 1 300",     "standard",
+                                          "add d side left", "tiles a",       "phone c 0"};
+    static char before[LAYOUTHISTORY_TEXT_ROOM];
     begin(test);
     CHECK_EQ_I64(test, ask("share 1 700"), LAYOUT_OK);
     memcpy(before, present(), sizeof before);
@@ -73,7 +83,7 @@ static void t_an_old_revision_is_refused(ctest_t *test) {
 }
 
 static void t_the_16th_step_back_is_refused(ctest_t *test) {
-    static char texts[MANY_CHANGES + 1][LAYOUT_TEXT_MAX];
+    static char texts[MANY_CHANGES + 1][LAYOUTHISTORY_TEXT_ROOM];
     uint32_t kept = MANY_CHANGES;
     begin(test);
     for (uint32_t change = 1; change <= MANY_CHANGES; change++) {
@@ -108,6 +118,43 @@ static void t_a_standard_must_be_a_layout(ctest_t *test) {
     CHECK_EQ_I64(test, ask_from(0, "add a"), LAYOUT_WORD);
 }
 
+static void t_a_text_of_640_bytes_has_room(ctest_t *test) {
+    memset(&g_history, 0xa5, sizeof g_history);
+    CHECK_EQ_I64(test, layouthistory_begin(&g_history, core_str_from_cstr(bytes_640), &g_room), LAYOUT_OK);
+    CHECK_EQ_U64(test, layouthistory_text(&g_history).len, LAYOUT_TEXT_MAX);
+    CHECK_EQ_I64(test, ask("standard"), LAYOUT_OK);
+    CHECK_EQ_STR(test, present(), bytes_640);
+    CHECK_EQ_I64(test, ask("undo"), LAYOUT_OK);
+    CHECK_EQ_STR(test, present(), bytes_640);
+}
+
+static void t_opening_a_tab_is_no_undo_step(ctest_t *test) {
+    begin(test);
+    CHECK_EQ_I64(test, ask("open b"), LAYOUT_OK);
+    CHECK_EQ_STR(test, present(), "row(500:tabs(a,b*),500:tabs(c))");
+    CHECK_EQ_U64(test, g_history.revision, 2);
+    CHECK_EQ_I64(test, ask("undo"), LAYOUT_NO_STEP);
+    CHECK_EQ_I64(test, ask_from(1, "open a"), LAYOUT_OLD);
+    CHECK_EQ_I64(test, ask("open d"), LAYOUT_UNKNOWN);
+    CHECK_EQ_U64(test, g_history.revision, 2);
+}
+
+static void t_undo_keeps_the_choice_where_the_tab_still_stands(ctest_t *test) {
+    begin(test);
+    CHECK_EQ_I64(test, ask("add d into c 1"), LAYOUT_OK);
+    CHECK_EQ_I64(test, ask("share 1 300"), LAYOUT_OK);
+    CHECK_EQ_I64(test, ask("open b"), LAYOUT_OK);
+    CHECK_EQ_I64(test, ask("open c"), LAYOUT_OK);
+    CHECK_EQ_STR(test, present(), "row(300:tabs(a,b*),700:tabs(c,d))");
+    CHECK_EQ_I64(test, ask("undo"), LAYOUT_OK);
+    CHECK_EQ_STR(test, present(), "row(500:tabs(a,b*),500:tabs(c,d))");
+    CHECK_EQ_I64(test, ask("open d"), LAYOUT_OK);
+    CHECK_EQ_I64(test, ask("undo"), LAYOUT_OK);
+    CHECK_EQ_STR(test, present(), "row(500:tabs(a,b*),500:tabs(c))");
+    CHECK_EQ_I64(test, ask("standard"), LAYOUT_OK);
+    CHECK_EQ_STR(test, present(), standard);
+}
+
 static void t_a_change_and_its_undo_leave_only_the_revision(ctest_t *test) {
     static const char *const changes[] = {"close c", "standard"};
     static layouthistory before;
@@ -130,4 +177,7 @@ CTEST_SUITE("layouthistory",
             {"the_16th_step_back_is_refused", t_the_16th_step_back_is_refused},
             {"a_refused_change_is_no_step", t_a_refused_change_is_no_step},
             {"a_standard_must_be_a_layout", t_a_standard_must_be_a_layout},
+            {"a_text_of_640_bytes_has_room", t_a_text_of_640_bytes_has_room},
+            {"opening_a_tab_is_no_undo_step", t_opening_a_tab_is_no_undo_step},
+            {"undo_keeps_the_choice_where_the_tab_still_stands", t_undo_keeps_the_choice_where_the_tab_still_stands},
             {"a_change_and_its_undo_leave_only_the_revision", t_a_change_and_its_undo_leave_only_the_revision})

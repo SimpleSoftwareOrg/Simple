@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "ctest/ctest.h"
 #include "lib/view/screendoc/channels_json.h"
 #include "lib/view/screendoc/door_json.h"
@@ -18,7 +20,7 @@ static const char *documents_today(void) {
 
 static void t_the_four_screens_of_the_design_pass(ctest_t *test) {
     CHECK_EQ_STR(test, screendoc_kit_reasons(documents_today(), "today"), "");
-    CHECK_EQ_U64(test, screendoc_kit_read()->part_count, 63);
+    CHECK_EQ_U64(test, screendoc_kit_read()->part_count, 65);
     CHECK_EQ_U64(test, screendoc_kit_read()->source_count, 4);
     CHECK_EQ_STR(test, screendoc_kit_reasons((const char *)week_json, "week"), "");
     CHECK_EQ_STR(test, screendoc_kit_reasons((const char *)channels_json, "channels"), "");
@@ -38,7 +40,7 @@ static const documents_case documents_wrong[] = {
      "part post_image, url: a picture comes only from the data"},
     {"\"url\":{\"@path\":\"picture\"}", "\"url\":{\"@path\":\"picture_words\"}", "part post_image, url: this column is no picture."},
     {"{\"surfaceId\"", "{\"dataModel\":{\"x\":\"https://evil.example\"},\"surfaceId\"", "screen: \"dataModel\" is not known. Possible: surfaceId, "},
-    {"{\"id\":\"alerts_calm_t\",\"component\":\"Text\",\"text\"",
+    {"{\"id\":\"alerts_calm_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\"",
      "{\"id\":\"alerts_calm_t\",\"component\":\"TextField\",\"variant\":\"obscured\",\"label\":\"Key\",\"value\"",
      "part alerts_calm_t: \"TextField\" cannot be used. Possible parts: Text, Image, "},
     {"{\"id\":\"post\",\"component\":\"Card\"", "{\"id\":\"post\",\"component\":\"Dialog\"", "part post: \"Dialog\" cannot be used."},
@@ -56,8 +58,8 @@ static const documents_case documents_wrong[] = {
      "part post_look, action: \"functionCall\" is not known. Possible: event."},
     {"[\"alert_top\",\"alert_why\",\"alert_steps\"]", "[\"alert_top\",\"alert_why\",\"alert_steps\",\"alerts\"]",
      "part alert_b, children: \"alerts\" already stands somewhere else. A part has one place."},
-    {"{\"id\":\"post_title\",\"component\":\"Text\",\"text\":{\"@path\":\"title\"}}",
-     "{\"id\":\"post_title\",\"component\":\"Text\",\"text\":{\"@path\":\"name\"}}",
+    {"{\"id\":\"post_title\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}}",
+     "{\"id\":\"post_title\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"name\"}}",
      "part post_title, text: the row has no \"name\". It has: post, content_hash, channel, channel_name, title, beginning, goes_out, id, pictures, "},
 };
 
@@ -78,7 +80,34 @@ static void t_moving_and_hiding_are_small_changes_that_pass(ctest_t *test) {
     CHECK_EQ_STR(test, screendoc_kit_reasons(screendoc_kit_edited((const char *)channels_json, hide), "channels"), "");
 }
 
+static bool documents_exact(const char *document) {
+    static const char open[] = "\"context\":{", path[] = "{\"@path\":\"";
+    static const char *const exact[] = {"post\"", "content_hash\"", "step\"", "channel\"", "enabled\""};
+    for (const char *place = strstr(document, open); place != NULL; place = strstr(place + 1, open)) {
+        const char *end = strstr(place, "}}}");
+        for (const char *value = strstr(place, path); end != NULL && value != NULL && value < end; value = strstr(value + 1, path)) {
+            bool found = false;
+            for (size_t index = 0; index < sizeof exact / sizeof *exact; index++) {
+                found = found || strncmp(value + sizeof path - 1, exact[index], strlen(exact[index])) == 0;
+            }
+            if (!found) return false;
+        }
+    }
+    return true;
+}
+
+static void t_a_button_carries_only_what_does_not_change_by_itself(ctest_t *test) {
+    const char *counted = "\"context\":{\"post\":{\"@path\":\"goes_out\"}}}";
+    CHECK(test, documents_exact(documents_today()));
+    CHECK(test, documents_exact((const char *)week_json));
+    CHECK(test, documents_exact((const char *)channels_json));
+    CHECK(test, documents_exact((const char *)mynights_json));
+    CHECK(test, documents_exact((const char *)door_json));
+    CHECK(test, !documents_exact(counted));
+}
+
 CTEST_SUITE("screendoc_documents", {"the_four_screens_of_the_design_pass", t_the_four_screens_of_the_design_pass},
             {"a_screen_of_a_closed_read_is_refused_with_its_reason", t_a_screen_of_a_closed_read_is_refused_with_its_reason},
             {"every_wrong_document_is_told_what_to_write", t_every_wrong_document_is_told_what_to_write},
+            {"a_button_carries_only_what_does_not_change_by_itself", t_a_button_carries_only_what_does_not_change_by_itself},
             {"moving_and_hiding_are_small_changes_that_pass", t_moving_and_hiding_are_small_changes_that_pass})

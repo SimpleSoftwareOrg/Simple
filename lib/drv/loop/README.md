@@ -13,7 +13,7 @@ enum `DRVLOOP_RUN_STEPS` added after the first enum, `drvloop_config` and `drvlo
 |---|---|
 | `src/drvport.c` | `drv_inlet_push`, `drv_inlet_retry`, `drv_inlet_holding`: a driver's push with hold on `FULL` |
 | `src/drvloop.c` | `drvloop_init` and its checks (the wait port's refusals included), `drvloop_deliver`, `drvloop_wait_ms` |
-| `src/drvloop_run.c` | `drvloop_turn`: the drivers' turns, the wait set, the bounded run, the space reading |
+| `src/drvloop_run.c` | `drvloop_turn`: the drivers' turns, the slow turns, the wait set, the bounded run, the space reading |
 
 ## The turn
 
@@ -53,6 +53,28 @@ While `low_space` is set the loop never waits 0 for an input: a held or queued i
 so queued input is not counted and a driver that answers `idle_ms` 0 counts as `DRVLOOP_WAIT_MAX_MS`. A shorter
 `idle_ms` above 0 still bounds the wait, an entry of the wait set still ends it, and `work_left` still makes it 0. The
 free space is read again at every turn, so the loop goes on at most 1 second after space returned.
+
+### A slow turn
+
+One thread turns every driver, so a driver whose turn takes long keeps all the others waiting. The loop measures each
+driver's turn with the monotonic clock, from the two readings it takes for `away_ms`, and tells the port that
+`drvloop_tell_slow(loop, slow)` gave it after `drvloop_init`:
+
+| Field | Meaning |
+|---|---|
+| `slow.context` | the port's context, passed back unchanged |
+| `slow.say` | `void (*)(void *context, uint8_t driver, uint32_t millis)`: driver `driver` (its index in the table) took `millis` ms, more than `DRVLOOP_SLOW_MS` (50) |
+
+The port is optional: without the call nothing is said. The call is false, with nothing changed, for a loop that is not
+initialised and for a port without its function; `drvloop_init` forgets the port. Each driver is
+told at most once in `DRVLOOP_SLOW_EVERY_MS` (60,000), counted from the end of the turn that was told. The figure goes to the
+port only: never into an input, so never into the event file or a replay. The root writes it as one line
+(`lib/drv/rootserve`). What it does not see:
+
+- The `wait_ms` a driver was given does not count: only the time beyond it does. The last driver may come back early from
+  its wait and then work; work that fits into the rest of that wait is not told.
+- The bounded run after the drivers' turns (steps, group writes, every `take`) belongs to no driver's turn and is not
+  measured.
 
 ### The first driver (slot 0)
 
@@ -233,7 +255,7 @@ A stopped loop is re-initialised with `drvloop_init` before the host is opened a
 Static memory: `drv_watch` is 8 bytes and `drv_turn` lives on the stack, with no static cost. The wait-set table is
 32 * 8 = 256 bytes in `drvloop.watches`, the per-driver slice arrays are `watch_offset[16]` +
 `watch_count[16]` = 128 bytes, the overflow counter is 4 bytes plus padding, and the wait port in
-`drvloop_config` is 16 bytes. `drv` is 64 bytes, 16 bytes above the 48 of main: the `report` pointer (8 bytes)
+`drvloop_config` is 16 bytes. The slow port is 16 bytes and `slow_said_ms[16]` 128 bytes of `drvloop`. `drv` is 64 bytes, 16 bytes above the 48 of main: the `report` pointer (8 bytes)
 and `watch_max` (4 bytes plus 4 padding), so `drvloop.drivers[16]` and the root's
 `root_wiring.drivers[16]` each grow by 256 bytes. Structure growth is 920 bytes in `root_memory`: `drvloop` 664
 and `root_wiring.drivers` 256.
@@ -248,6 +270,8 @@ has more than four.
 `SIMFS_FAULT_DIE` and a reopen, at every crash point of a turn), `drvloop_turn_test` (order, wait, away, accept,
 starts, the run until idle, stops, a byte-identical file from the same inputs), `drvloop_space_test` (low space in
 one turn, held inputs in order, no wait of 0 while an input is held or queued),
+`drvloop_slow_test` (50 ms is silent and 51 is told, once in 60,000 ms for each driver, a given wait does not count, a clock
+that goes back, no port, the same event file with and without the port),
 `drvloop_first_test` (slot 0 turns first, its held input offered before any `take`, another driver's not),
 `drvloop_bound_test` (64 steps a turn, both spinning systems progress, 32-step fairness),
 `drvloop_wait_test` (two reporting fake drivers and a scripted wait port: the least timeout and elapsed time

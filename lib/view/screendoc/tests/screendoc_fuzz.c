@@ -18,7 +18,7 @@ static const char *const fuzz_words[] = {
     "{\"@call\":\"formatString\",\"args\":{\"value\":\"${\"}}", "{\"@call\":\"formatString\",\"args\":{\"value\":\"\\\\${}\"}}", "\"www.x\"",
         "\"0888 123 456\"",
     "\"31/12/2026 22:00\"", "\"\\u2764\\ufe0f\"", "\"a@b\"", "\"\\uff10\\uff18\\uff18\\uff18 123 456\"", "\"Approve\"", "\"Row\"", "9", "[\"list\"]",
-    "\"a\\u200db\"", "\"\\ud83d\\udc69\\u200d\\ud83d\\udcbb\"", "\"a\\n\\n\\n\\nb\"", "\"Text\"", "\"Card\"", "\"Column\"", "\"Divider\"",
+    "\"a\\u200db\"", "\"\\ud83d\\udc69\\u200d\\ud83d\\udcbb\"", "\"a\\n\\n\\n\\nb\"", "\"Text\"", "\"juiVerbatim\"", "\"Card\"", "\"Column\"", "\"Divider\"",
         "\"Button\"", "\"Image\"",
     "\"caption\"", "\"contain\"", "\"center\"", "\"home\"", "\"screens.open\"", "\"desk.approve\"", "\"desk.alerts\"", "\"cases.list\"",
     "{\"event\":{\"name\":\"screens.open\",\"context\":{\"screen\":\"week\"}}}"};

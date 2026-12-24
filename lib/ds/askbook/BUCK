@@ -1,0 +1,37 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "askbook",
+    srcs = [
+        "src/askbook_apply.c",
+        "src/askbook_enter.c",
+        "src/askbook_settle.c",
+        "src/askbook_withdraw.c",
+    ],
+    headers = [
+        "askbook.h",
+        "src/askbook_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "askbook_kit",
+    srcs = ["tests/askbook_kit.c"],
+    headers = ["tests/askbook_kit.h"],
+    exported_deps = [":askbook"],
+)
+
+c_test(name = "askbook_enter_test", srcs = ["tests/askbook_enter_test.c"], deps = [":askbook_kit"])
+
+c_test(name = "askbook_silence_test", srcs = ["tests/askbook_silence_test.c"], deps = [":askbook_kit"])
+
+c_test(name = "askbook_answer_test", srcs = ["tests/askbook_answer_test.c"], deps = [":askbook_kit"])
+
+c_test(name = "askbook_again_test", srcs = ["tests/askbook_again_test.c"], deps = [":askbook_kit"])
+
+c_test(name = "askbook_agent_test", srcs = ["tests/askbook_agent_test.c"], deps = [":askbook_kit"])
+
+c_test(name = "askbook_withdraw_test", srcs = ["tests/askbook_withdraw_test.c"], deps = [":askbook_kit"])
+
+c_fuzz(name = "askbook_fuzz", srcs = ["tests/askbook_fuzz.c"], deps = [":askbook"])

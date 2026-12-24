@@ -105,7 +105,7 @@ module (`shifts_view`, `shifts_events_between`, `shifts_of_person`, `shifts_even
 
 `view_shifts_mine_collect` writes the rows of `shifts.mine` for a screen (`lib/view/rows`, "Rows as data"), from the person,
 the state and the time it is given; the columns are `view_shifts_mine_table`: `event` (the event's id), `title`,
-`day_words` ("Tomorrow, Fri 4 Dec"), `time_words` ("21:00 to 06:00") and `position`. Pay and notes are neither a column nor
+`day_words` ("Tonight, Fri 4 Dec"), `time_words` ("21:00 to 06:00") and `position`. Pay and notes are neither a column nor
 a byte of the rows. It writes at most `rows` of them, in the order of `my_shifts`, and counts the rest (`rows_rest`).
 It is a fill of its own: the text of `my_shifts` is not touched, and the screen's read does not pay for the text's overlap
 search. A cancelled event says so in its title.
