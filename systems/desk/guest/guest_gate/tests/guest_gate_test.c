@@ -244,6 +244,12 @@ static void t_no_other_order_opens_a_shortcut(ctest_t *test) {
     CHECK(test, gate_test_press(GUEST_KEY_SHIFT));
     CHECK(test, gate_test_refused(GUEST_KEY_CTRL));
     CHECK(test, gate_test_release(GUEST_KEY_SHIFT));
+    CHECK(test, gate_test_press(GUEST_KEY_ALT_RIGHT));
+    CHECK(test, gate_test_refused(GUEST_KEY_F4));
+}
+
+static void t_neither_alt_key_opens_a_shortcut(ctest_t *test) {
+    CHECK(test, gate_test_start());
     CHECK(test, gate_test_press(GUEST_KEY_ALT));
     CHECK(test, gate_test_refused(GUEST_KEY_F4));
     CHECK(test, gate_test_release(GUEST_KEY_ALT));
@@ -398,6 +404,7 @@ CTEST_SUITE("guest_gate",
             {"ctrl_shift_opens_only_u", t_ctrl_shift_opens_only_u},
             {"a_number_begins_with_ctrl_shift_u", t_a_number_begins_with_ctrl_shift_u},
             {"no_other_order_opens_a_shortcut", t_no_other_order_opens_a_shortcut},
+            {"neither_alt_key_opens_a_shortcut", t_neither_alt_key_opens_a_shortcut},
             {"a_lock_a_failure_and_a_new_run_forget_what_was_held",
              t_a_lock_a_failure_and_a_new_run_forget_what_was_held},
             {"guest_gate_starts_locked_and_blocks_all_three", t_guest_gate_starts_locked_and_blocks_all_three},

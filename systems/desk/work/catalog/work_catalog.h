@@ -100,6 +100,13 @@ extern const ev_entry work_tick_entry; extern const ev_entry work_rejected_entry
 extern const ev_entry work_page_plan_loaded_entry; extern const ev_entry work_page_run_started_entry;
 extern const ev_entry work_page_moved_entry; extern const ev_entry work_page_asked_entry; extern const ev_entry work_page_stopped_entry;
 extern const ev_entry work_site_looking_set_entry;
+extern const ev_entry work_readback_wait_set_entry;
+extern const ev_entry work_run_stop_wanted_entry;
+extern const ev_entry work_club_config_set_entry;
+extern const ev_entry work_club_job_claimed_entry;
+extern const ev_entry work_club_report_queued_entry;
+extern const ev_entry work_club_report_done_entry;
+extern const ev_entry work_club_claim_done_entry;
 extern const ev_entry work_typed_content_entry;
 extern const ev_entry work_preview_fields_entry;
 extern const ev_entry work_preview_asked_entry;

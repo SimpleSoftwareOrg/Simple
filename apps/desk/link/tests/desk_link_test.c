@@ -137,6 +137,8 @@ static void t_a_host_is_listed_by_whole_labels(ctest_t *test) {
         {"*.test.example\n", "form.test.example", true, true},
         {"*.form.test.example\n", "form.test.example", true, false},
         {"*.test.example\n", "test.example", true, false},
+        {"*.house.test.example\n", "warehouse.test.example", true, false},
+        {"*.house.test.example\n", "ware.house.test.example", true, true},
         {"orm.test.example\n", "form.test.example", true, false},
         {"form.test.example.other.example\n", "form.test.example", false, false},
         {"form.test.example\nhouse.example\n", "form.test.example", true, false},
