@@ -184,6 +184,10 @@ static void put_least(core_buf_t *text, const run_ledger_said *said, uint32_t co
 }
 
 void run_tools_say_said(core_buf_t *text, const run_ledger_row *row) {
+    if (run_ledger_never_started(row)) {
+        run_tools_put(text, "The agent did not start, so it said nothing");
+        return;
+    }
     if (!run_ledger_has_said(row)) {
         run_tools_put(text, unread_word(row->said.status));
         return;

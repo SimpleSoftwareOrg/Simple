@@ -19,7 +19,8 @@ enum {
 
 enum {
     RUN_ENDING_NONE = 0, RUN_ENDING_LOST = 1, RUN_ENDING_STOPPED = 2, RUN_ENDING_CRASHED = 3, RUN_ENDING_TIMEOUT = 4,
-    RUN_ENDING_QUOTA = 5, RUN_ENDING_FAILED = 6, RUN_ENDING_EMPTY = 7, RUN_ENDING_REFUSED = 8, RUN_ENDING_KINDS = 9
+    RUN_ENDING_QUOTA = 5, RUN_ENDING_FAILED = 6, RUN_ENDING_EMPTY = 7, RUN_ENDING_REFUSED = 8, RUN_ENDING_NOT_STARTED = 9,
+    RUN_ENDING_KINDS = 10
 };
 
 typedef struct run_ledger_said {
@@ -105,6 +106,8 @@ uint32_t run_ledger_working(const run_ledger_book *book);
 const run_ledger_row *run_ledger_working_newest(const run_ledger_book *book);
 const run_ledger_row *run_ledger_working_on(const run_ledger_book *book, uint32_t issue);
 bool run_ledger_can(const run_ledger_row *row, uint8_t verb);
+bool run_ledger_never_started(const run_ledger_row *row);
+
 bool run_ledger_cut_off(const run_ledger_row *row);
 bool run_ledger_worth_a_look(const run_ledger_row *row);
 bool run_ledger_half_done(const run_ledger_row *row);

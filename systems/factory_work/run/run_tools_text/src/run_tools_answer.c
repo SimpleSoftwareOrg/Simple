@@ -16,6 +16,10 @@ static void say_state_now(core_buf_t *text, const run_answered *answer, const ru
     bool ended = run_ledger_ending(row) != RUN_ENDING_NONE;
     run_tools_put_number(text, "run ", answer->run_id, ended ? ": " : " is ");
     run_tools_put(text, row == NULL ? "gone" : run_tools_state_word(row));
+    if (answer->verb == RUN_VERB_PUBLISH && run_ledger_never_started(row) && row->verdict == RUN_PATCH_GOOD) {
+        run_tools_put(text, ", but its agent did not start: retry or discard it");
+        return;
+    }
     if (answer->verb == RUN_VERB_PUBLISH && run_ledger_half_done(row)) {
         run_tools_put(text, ", but its agent was cut off, so its work may be half done: retry or discard it");
         return;
