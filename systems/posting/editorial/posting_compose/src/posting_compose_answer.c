@@ -123,9 +123,9 @@ static void fill_answer(rows *builder, const void *subject) {
     if (answer->shared != NULL) put_shared(builder, answer->shared);
     if (answer->post_id != NULL) put_post(builder, answer->post_id);
     if (answer->created) rows_literal(builder, "revision: 1\n");
-    if (answer->zone != NULL) put_watched(builder, answer);
     if (answer->picture.len > 0) put_picture(builder, answer->picture);
     if (answer->next.len > 0) rows_text(builder, 0, answer->next);
+    if (answer->zone != NULL) put_watched(builder, answer);
     if (answer->stored.len > 0) put_stored(builder, answer->stored);
 }
 

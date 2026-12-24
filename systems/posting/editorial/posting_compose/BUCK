@@ -42,6 +42,7 @@ c_library(
     deps = [
         "//lib/view/rows:rows",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/alert_book:alert_book",
         "//systems/posting/editorial/posting_values:posting_values",
     ],
     exported_deps = [
