@@ -19,5 +19,5 @@ c_test(
 c_test(
     name = "acts_payload_test",
     srcs = ["tests/acts_payload_test.c"],
-    deps = [":catalog", "//lib/rt/evcat:evcat"],
+    deps = [":catalog", "//lib/mod/members/catalog:catalog", "//lib/rt/evcat:evcat"],
 )

@@ -13,11 +13,14 @@ static const ev_field passkeys_added_fields[] = {
     {.name = "id_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(passkeys_added, id_bytes), .count = 1,
      .bounded = true, .low = PASSKEYS_ID_LEAST, .high = PASSKEYS_ID_MOST},
     {.name = "name_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(passkeys_added, name_bytes), .count = 1,
-     .bounded = true, .low = 0, .high = PASSKEYS_NAME_MOST},
+     .bounded = true, .low = 0, .high = PASSKEYS_NAME_HELD_MOST},
     {.name = "how", .scalar = EV_U8, .offset = offsetof(passkeys_added, how), .count = 1,
      .bounded = true, .low = PASSKEYS_BY_CODE, .high = PASSKEYS_BY_RESCUE},
     {.name = "flags", .scalar = EV_U8, .offset = offsetof(passkeys_added, flags), .count = 1},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(passkeys_added, reserved), .count = 6},
+    {.name = "name_held", .scalar = EV_U8, .offset = offsetof(passkeys_added, name_held), .count = 1,
+     .bounded = true, .low = PASSKEYS_PLAIN, .high = PASSKEYS_SEALED},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(passkeys_added, reserved), .count = 1},
+    {.name = "seal_key", .scalar = EV_U32, .offset = offsetof(passkeys_added, seal_key), .count = 1},
 };
 
 static const ev_field passkeys_used_fields[] = {
@@ -91,7 +94,7 @@ static const ev_field passkeys_session_ended_fields[] = {
 const ev_entry passkeys_added_entry = {
     .name = "passkeys.added", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(passkeys_added),
     .fields = passkeys_added_fields, .field_count = sizeof passkeys_added_fields / sizeof passkeys_added_fields[0],
-    .tail = EV_TAIL_TEXT, .tail_max_bytes = PASSKEYS_ID_MOST + PASSKEYS_NAME_MOST};
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = PASSKEYS_ID_MOST + PASSKEYS_NAME_HELD_MOST};
 
 const ev_entry passkeys_used_entry = {
     .name = "passkeys.used", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(passkeys_used),

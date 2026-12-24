@@ -12,11 +12,11 @@ than in the plan.
 
 | Index | Entry | In the plan | Bytes | Text behind it | Who writes it |
 |---|---|---|---|---|---|
-| 0 | `keyring.key_changed` | `key.changed` | 40 | name (64) | the key page; the place that keeps the logins |
+| 0 | `keyring.key_changed` | `key.changed` | 40 | name (104) | the key page; the place that keeps the logins |
 | 1 | `keyring.key_used` | `key.used` | 24 |  | the place that uses the key: the first use at once, then at most once an hour |
 | 2 | `keyring.key_stale` | `key.stale` | 16 |  | the module `keyring` |
-| 3 | `keyring.opener_asked` | `opener.asked` | 16 | public part (2,560), name (64) | the module that takes the wish of a person (`access_ask`) |
-| 4 | `keyring.opener_added` | `opener.added` | 24 | public part (2,560), name (64) | the module `keyring`, after the touch |
+| 3 | `keyring.opener_asked` | `opener.asked` | 24 | public part (2,560), name (104) | the module that takes the wish of a person (`access_ask`) |
+| 4 | `keyring.opener_added` | `opener.added` | 32 | public part (2,560), name (104) | the module `keyring`, after the touch |
 | 5 | `keyring.opener_removed` | `opener.removed` | 16 |  | the module `keyring`, after the touch |
 | 6 | `keyring.book_lock_wanted` | `book.lock_wanted` | 16 |  | the module `keyring` |
 | 7 | `keyring.book_locked` | `book.locked` | 48 |  | the driver that locks the book |
@@ -29,11 +29,11 @@ Each field with its place, type and range. A field without a range takes every v
 
 | Entry | Fields |
 |---|---|
-| `key_changed` | 0 `act` u64, 0 to 2^63 - 1; 8 `fingerprint` u8[8]; 16 `person` u32; 20 `version` u32; 24 `whose` u32; 28 `key` u16, not 0; 30 `action` u8, 1 to 6; 31 `form` u8, 1 to 2; 32 `name_bytes` u16, 1 to 64; 34 `reserved` u8[6] |
+| `key_changed` | 0 `act` u64, 0 to 2^63 - 1; 8 `fingerprint` u8[8]; 16 `person` u32; 20 `version` u32; 24 `whose` u32; 28 `key` u16, not 0; 30 `action` u8, 1 to 6; 31 `form` u8, 1 to 2; 32 `name_bytes` u16, 1 to 104; 34 `name_held` u8, 1 to 2; 35 `reserved` u8; 36 `seal_key` u32 |
 | `key_used` | 0 `last_us` i64, 1 to 2^63 - 1; 8 `times` u32, not 0; 12 `version` u32; 16 `key` u16, not 0; 18 `place` u16; 20 `reserved` u8[4] |
 | `key_stale` | 0 `version` u32; 4 `key` u16, not 0; 6 `opener` u16, 1 to 32; 8 `why` u8, 1 to 2; 9 `reserved` u8[7] |
-| `opener_asked` | 0 `person` u32; 4 `machine` u16; 6 `replaces` u16, 0 to 32; 8 `public_bytes` u16, 1 to 2,560; 10 `name_bytes` u16, 1 to 64; 12 `kind` u8, 1 to 2; 13 `asker_class` u8, 1 to 3; 14 `reserved` u8[2] |
-| `opener_added` | 0 `act` u64, 1 to 2^63 - 1; 8 `person` u32, not 0; 12 `opener` u16, 1 to 32; 14 `machine` u16; 16 `kind` u8, 1 to 2; 17 `reserved` u8[3]; 20 `public_bytes` u16, 1 to 2,560; 22 `name_bytes` u16, 1 to 64 |
+| `opener_asked` | 0 `person` u32; 4 `machine` u16; 6 `replaces` u16, 0 to 32; 8 `public_bytes` u16, 1 to 2,560; 10 `name_bytes` u16, 1 to 104; 12 `kind` u8, 1 to 2; 13 `asker_class` u8, 1 to 3; 14 `name_held` u8, 1 to 2; 15 `reserved` u8; 16 `seal_key` u32; 20 `spare` u8[4] |
+| `opener_added` | 0 `act` u64, 1 to 2^63 - 1; 8 `person` u32, not 0; 12 `opener` u16, 1 to 32; 14 `machine` u16; 16 `kind` u8, 1 to 2; 17 `name_held` u8, 1 to 2; 18 `reserved` u8[2]; 20 `public_bytes` u16, 1 to 2,560; 22 `name_bytes` u16, 1 to 104; 24 `seal_key` u32; 28 `spare` u8[4] |
 | `opener_removed` | 0 `act` u64, 1 to 2^63 - 1; 8 `opener` u16, 1 to 32; 10 `why` u8, 1 to 3; 11 `reserved` u8[5] |
 | `book_lock_wanted` | 0 `number` u64, 1 to 2^63 - 1; 8 `openers` u32, not 0; 12 `why` u8, 1 to 3; 13 `reserved` u8[3] |
 | `book_locked` | 0 `digest` u8[32]; 32 `number` u64, 1 to 2^63 - 1; 40 `bytes` u32, not 0; 44 `openers` u32, not 0 |
@@ -46,6 +46,10 @@ Each field with its place, type and range. A field without a range takes every v
   microseconds since 1970.
 - `act` is the number of the `acts.asked` that was agreed. In `key_changed` it is 0 when there was no touch: a key that the server
   renewed, or one found or missing at the start. `person` is 0 then, too.
+- **Names** have at most 64 bytes; the length leaves room for 40 more. `name_held`: 1 plain, 2 sealed with the key `seal_key`,
+  as `lib/mod/members/catalog` describes it. Plain is right for a name that a program gives (a key from the list of known tools).
+  A name that a person types in is sealed: the login of an account, a key that belongs to a person, a machine, a paper.
+  The key is the one of the person who typed it in.
 - `fingerprint` is the one of `lib/fmt/keybook`: made with a secret salt, so nobody can guess the key from it. Zeros when there is no value.
 - `key` is numbered from 1. The keys of the book and the logins share one numbering, because `key_used` and `key_stale` carry only `key`:
   a login never has the number of a key. `version` 0 means: not known. `whose` is the person the key belongs to, 0 for all.
@@ -70,9 +74,9 @@ that names a machine is for the module to refuse.
 
 | Type | Bytes | Content |
 |---|---|---|
-| `keyring_keys` | 23,048 | 64 rows `keyring_key` (360): 32 of the book and 32 logins; `uses` has the last use at each of 16 places, `copies` how many other machines have this version, `stale` the reason or 0 |
-| `keyring_openers` | 84,744 | 32 rows `keyring_opener` (2,648) |
-| `keyring_waiting` | 21,256 | 8 rows `keyring_asked` (2,656): openers that wait for a touch; `asked` is the number of the `opener_asked` |
+| `keyring_keys` | 25,608 | 64 rows `keyring_key` (400): 32 of the book and 32 logins; `uses` has the last use at each of 16 places, `copies` how many other machines have this version, `stale` the reason or 0 |
+| `keyring_openers` | 86,280 | 32 rows `keyring_opener` (2,696) |
+| `keyring_waiting` | 21,640 | 8 rows `keyring_asked` (2,704): openers that wait for a touch; `asked` is the number of the `opener_asked` |
 | `keyring_book` | 120 | the last number and digest, and in `machines` the first `machine_count` machines that have it |
 
 The first `count` rows are in use. A zeroed table is the empty one. State types are not part of the lock.

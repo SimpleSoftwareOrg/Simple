@@ -10,7 +10,7 @@ A library's name stands in front of each of its entries (`lib/rt/evcat` refuses 
 
 | Index | Entry | In the plan | Bytes | Text behind it | Who writes it |
 |---|---|---|---|---|---|
-| 0 | `passkeys.added` | `passkey.added` | 96 | id (1,023), name (40) | the driver of the sign-in pages |
+| 0 | `passkeys.added` | `passkey.added` | 96 | id (1,023), name (80) | the driver of the sign-in pages |
 | 1 | `passkeys.used` | `passkey.used` | 24 |  | the driver of the sign-in pages |
 | 2 | `passkeys.refused` | `passkey.refused` | 16 |  | the driver of the sign-in pages: the first at once, then one line a minute |
 | 3 | `passkeys.removed` | `passkey.removed` | 16 |  | the module `passkeys`; the driver of the sign-in pages after a rescue |
@@ -24,7 +24,7 @@ Each field with its place, type and range. A field without a range takes every v
 
 | Entry | Fields |
 |---|---|
-| `added` | 0 `point_x` u8[32]; 32 `point_y` u8[32]; 64 `act` u64, 0 to 2^63 - 1; 72 `key` u32, not 0; 76 `person` u32, not 0; 80 `counter` u32; 84 `id_bytes` u16, 16 to 1,023; 86 `name_bytes` u16, 0 to 40; 88 `how` u8, 1 to 4; 89 `flags` u8; 90 `reserved` u8[6] |
+| `added` | 0 `point_x` u8[32]; 32 `point_y` u8[32]; 64 `act` u64, 0 to 2^63 - 1; 72 `key` u32, not 0; 76 `person` u32, not 0; 80 `counter` u32; 84 `id_bytes` u16, 16 to 1,023; 86 `name_bytes` u16, 0 to 80; 88 `how` u8, 1 to 4; 89 `flags` u8; 90 `name_held` u8, 1 to 2; 91 `reserved` u8; 92 `seal_key` u32 |
 | `used` | 0 `act` u64, 0 to 2^63 - 1; 8 `key` u32, not 0; 12 `person` u32, not 0; 16 `counter` u32; 20 `purpose` u8, 1 to 2; 21 `flags` u8; 22 `reserved` u8[2] |
 | `refused` | 0 `key` u32; 4 `times` u32, not 0; 8 `reason` u8, 1 to 13; 9 `purpose` u8, 1 to 2; 10 `reserved` u8[6] |
 | `removed` | 0 `key` u32, not 0; 4 `person` u32, not 0; 8 `by_person` u32, not 0; 12 `why` u8, 1 to 3; 13 `reserved` u8[3] |
@@ -37,6 +37,9 @@ Each field with its place, type and range. A field without a range takes every v
 - The time and the number of an event stand in its head and are not repeated. `until_us` counts like the time in the head:
   microseconds since 1970.
 - Passkeys (`key`) and sessions are numbered from 1; a number is never given twice. `point_x` and `point_y` are the public key on the curve P-256.
+- **The name** of a passkey is typed in by a person and often holds their own name, so it is held like one: `name_held` 1 plain (tests and
+  invented people only), 2 sealed with the key `seal_key` of this person, as `lib/mod/members/catalog` describes it. It has at most 40 bytes; the length leaves room for
+  40 more. The id and the public key are made by the device and hold no name; they stay as they are, because a sign-in looks for them.
 - `act` is the number of the `acts.asked`, 0 when there was none (a sign-in, a code, an invitation).
 - `counter` and `flags` are what the device sent, unchanged. The bits of `flags` are judged before the event, by the check of a touch.
 - `how` in `added`: 1 code of the first owner, 2 invitation, 3 touch of another passkey, 4 rescue. `purpose`: 1 sign-in, 2 act.
@@ -55,7 +58,7 @@ refuse.
 
 | Type | Bytes | Content |
 |---|---|---|
-| `passkeys_keys` | 593,928 | 512 rows `passkeys_key` (1,160), at most 8 for one person; `used_us` the last use, `refused` the refusals of the last day |
+| `passkeys_keys` | 614,408 | 512 rows `passkeys_key` (1,200), at most 8 for one person; `used_us` the last use, `refused` the refusals of the last day |
 | `passkeys_sessions` | 28,680 | 512 rows `passkeys_session` (56) |
 
 The first `count` rows are in use. `last` is the highest number given so far. A zeroed table is the empty one. State types are not

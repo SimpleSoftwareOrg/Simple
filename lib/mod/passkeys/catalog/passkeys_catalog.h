@@ -11,8 +11,12 @@ enum {
     PASSKEYS_DIGEST_BYTES = 32,
     PASSKEYS_ID_LEAST = 16,
     PASSKEYS_ID_MOST = 1023,
-    PASSKEYS_NAME_MOST = 40
+    PASSKEYS_NAME_MOST = 40,
+    PASSKEYS_SEAL_MOST = 40,
+    PASSKEYS_NAME_HELD_MOST = PASSKEYS_NAME_MOST + PASSKEYS_SEAL_MOST
 };
+
+enum { PASSKEYS_PLAIN = 1, PASSKEYS_SEALED = 2 };
 
 enum { PASSKEYS_KEYS_MOST = 512, PASSKEYS_KEYS_PER_PERSON = 8, PASSKEYS_SESSIONS_MOST = 512 };
 
@@ -60,7 +64,9 @@ typedef struct passkeys_added {
     uint16_t name_bytes;
     uint8_t how;
     uint8_t flags;
-    uint8_t reserved[6];
+    uint8_t name_held;
+    uint8_t reserved;
+    uint32_t seal_key;
 } passkeys_added;
 
 typedef struct passkeys_used {
@@ -119,12 +125,13 @@ typedef struct passkeys_key {
     uint32_t person;
     uint32_t counter;
     uint32_t refused;
+    uint32_t seal_key;
     uint16_t id_bytes;
     uint8_t name_bytes;
+    uint8_t name_held;
     uint8_t flags;
-    uint8_t reserved[5];
     uint8_t key_id[PASSKEYS_ID_MOST];
-    char name[PASSKEYS_NAME_MOST];
+    char name[PASSKEYS_NAME_HELD_MOST];
 } passkeys_key;
 
 typedef struct passkeys_keys {
@@ -160,7 +167,9 @@ _Static_assert(offsetof(passkeys_added, id_bytes) == 84, "passkeys_added.id_byte
 _Static_assert(offsetof(passkeys_added, name_bytes) == 86, "passkeys_added.name_bytes is at 86");
 _Static_assert(offsetof(passkeys_added, how) == 88, "passkeys_added.how is at 88");
 _Static_assert(offsetof(passkeys_added, flags) == 89, "passkeys_added.flags is at 89");
-_Static_assert(offsetof(passkeys_added, reserved) == 90, "passkeys_added.reserved is at 90");
+_Static_assert(offsetof(passkeys_added, name_held) == 90, "passkeys_added.name_held is at 90");
+_Static_assert(offsetof(passkeys_added, reserved) == 91, "passkeys_added.reserved is at 91");
+_Static_assert(offsetof(passkeys_added, seal_key) == 92, "passkeys_added.seal_key is at 92");
 
 _Static_assert(sizeof(passkeys_used) == 24, "passkeys_used is 24 bytes");
 _Static_assert(offsetof(passkeys_used, act) == 0, "passkeys_used.act is at 0");
@@ -204,8 +213,8 @@ _Static_assert(offsetof(passkeys_session_ended, session) == 0, "passkeys_session
 _Static_assert(offsetof(passkeys_session_ended, how) == 4, "passkeys_session_ended.how is at 4");
 _Static_assert(offsetof(passkeys_session_ended, reserved) == 5, "passkeys_session_ended.reserved is at 5");
 
-_Static_assert(sizeof(passkeys_key) == 1160, "passkeys_key is 1160 bytes");
-_Static_assert(sizeof(passkeys_keys) == 593928, "passkeys_keys is 593928 bytes");
+_Static_assert(sizeof(passkeys_key) == 1200, "passkeys_key is 1200 bytes");
+_Static_assert(sizeof(passkeys_keys) == 614408, "passkeys_keys is 614408 bytes");
 _Static_assert(sizeof(passkeys_session) == 56, "passkeys_session is 56 bytes");
 _Static_assert(sizeof(passkeys_sessions) == 28680, "passkeys_sessions is 28680 bytes");
 

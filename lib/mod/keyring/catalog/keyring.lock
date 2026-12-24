@@ -1,10 +1,11 @@
 lock 1 keyring library
-0 keyring.key_changed 26e4894709cb818d2bdf00d099322f20d7ecfe592d32823add6ab7dd16b1343a
+0 keyring.key_changed f822e13625377fdc2432a568955d2c10e6e690829d589156dd292265996ec21a
 range field act 0 9223372036854775807
 range field key 1 65535
 range field action 1 6
 range field form 1 2
-range field name_bytes 1 64
+range field name_bytes 1 104
+range field name_held 1 2
 1 keyring.key_used 4841ddf1e7904bcfa6a9d0d4719fd3db94185f56e73d980b442e98d607b17af1
 range field last_us 1 9223372036854775807
 range field times 1 4294967295
@@ -13,19 +14,21 @@ range field key 1 65535
 range field key 1 65535
 range field opener 1 32
 range field why 1 2
-3 keyring.opener_asked 6c2fce3b3a60a97ed6a9841a63a838fe46a932f2c903f48f2ad9aa65de97c39c
+3 keyring.opener_asked 0e52f21b30fe16c09bf3d30943386c7f43507f7960dcd0de8ed8c1b745ba8f6b
 range field replaces 0 32
 range field public_bytes 1 2560
-range field name_bytes 1 64
+range field name_bytes 1 104
 range field kind 1 2
 range field asker_class 1 3
-4 keyring.opener_added 74dfd4026d18d3ff6b72363cd8a4934f3a6634270ddf3670529782a0018d315b
+range field name_held 1 2
+4 keyring.opener_added 2f789bfa09e3aebc32f9056332c25b086c841ab5a831742fcfddeb59ce475a9f
 range field act 1 9223372036854775807
 range field person 1 4294967295
 range field opener 1 32
 range field kind 1 2
+range field name_held 1 2
 range field public_bytes 1 2560
-range field name_bytes 1 64
+range field name_bytes 1 104
 5 keyring.opener_removed 2439c98ed409675b98178689f21e447c20135b39047d083d58a3497dd933eee6
 range field act 1 9223372036854775807
 range field opener 1 32
@@ -43,4 +46,4 @@ range field number 1 9223372036854775807
 range field reason 1 6
 9 keyring.book_copied 3e3c9172ecfba92a66429c900874bbbf407e20a94df9757bb3dc315fe11402de
 range field number 1 9223372036854775807
-head 10 fd1a353595d16faa24d4ff2972c5adeb8af80e8f3f10fdc2e3b6c630f3d5ca4d
+head 10 f4378a7d3cca3dfba8c226e40ac7adce28f4ccf47c23789679a92dcf14e95e3a

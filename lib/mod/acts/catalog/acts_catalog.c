@@ -10,13 +10,17 @@ static const ev_field acts_asked_fields[] = {
     {.name = "kind", .scalar = EV_U16, .offset = offsetof(acts_asked, kind), .count = 1,
      .bounded = true, .low = ACTS_NEW_VERSION, .high = ACTS_INTO_TEAM},
     {.name = "text_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(acts_asked, text_bytes), .count = 1,
-     .bounded = true, .low = 1, .high = ACTS_TEXT_MOST},
+     .bounded = true, .low = 1, .high = ACTS_TEXT_HELD_MOST},
     {.name = "scope_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(acts_asked, scope_bytes), .count = 1,
      .bounded = true, .low = 0, .high = ACTS_SCOPE_MOST},
     {.name = "asker_class", .scalar = EV_U8, .offset = offsetof(acts_asked, asker_class), .count = 1,
      .bounded = true, .low = ACTS_ASKER_PERSON, .high = ACTS_ASKER_MACHINE},
     {.name = "asking_part", .scalar = EV_U8, .offset = offsetof(acts_asked, asking_part), .count = 1,
      .bounded = true, .low = ACTS_PART_QUESTIONS, .high = ACTS_PART_APPLICATION},
+    {.name = "seal_key", .scalar = EV_U32, .offset = offsetof(acts_asked, seal_key), .count = 1},
+    {.name = "text_held", .scalar = EV_U8, .offset = offsetof(acts_asked, text_held), .count = 1,
+     .bounded = true, .low = ACTS_PLAIN, .high = ACTS_SEALED},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(acts_asked, reserved), .count = 3},
 };
 
 static const ev_field acts_agreed_fields[] = {
@@ -54,7 +58,7 @@ static const ev_field acts_ended_fields[] = {
 const ev_entry acts_asked_entry = {
     .name = "acts.asked", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(acts_asked),
     .fields = acts_asked_fields, .field_count = sizeof acts_asked_fields / sizeof acts_asked_fields[0],
-    .tail = EV_TAIL_TEXT, .tail_max_bytes = ACTS_TEXT_MOST + ACTS_SCOPE_MOST};
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = ACTS_TEXT_HELD_MOST + ACTS_SCOPE_MOST};
 
 const ev_entry acts_agreed_entry = {
     .name = "acts.agreed", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(acts_agreed),

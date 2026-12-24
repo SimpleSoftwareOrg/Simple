@@ -8,6 +8,10 @@
 
 enum { KEYRING_NAME_MOST = 64, KEYRING_PUBLIC_MOST = 2560, KEYRING_DIGEST_BYTES = 32, KEYRING_FINGERPRINT_BYTES = 8 };
 
+enum { KEYRING_SEAL_MOST = 40, KEYRING_NAME_HELD_MOST = KEYRING_NAME_MOST + KEYRING_SEAL_MOST };
+
+enum { KEYRING_PLAIN = 1, KEYRING_SEALED = 2 };
+
 enum { KEYRING_KEYS_MOST = 64, KEYRING_PLACES_MOST = 16, KEYRING_OPENERS_MOST = 32, KEYRING_WAITING_MOST = 8 };
 
 enum {
@@ -48,7 +52,9 @@ typedef struct keyring_key_changed {
     uint8_t action;
     uint8_t form;
     uint16_t name_bytes;
-    uint8_t reserved[6];
+    uint8_t name_held;
+    uint8_t reserved;
+    uint32_t seal_key;
 } keyring_key_changed;
 
 typedef struct keyring_key_used {
@@ -76,7 +82,10 @@ typedef struct keyring_opener_asked {
     uint16_t name_bytes;
     uint8_t kind;
     uint8_t asker_class;
-    uint8_t reserved[2];
+    uint8_t name_held;
+    uint8_t reserved;
+    uint32_t seal_key;
+    uint8_t spare[4];
 } keyring_opener_asked;
 
 typedef struct keyring_opener_added {
@@ -85,9 +94,12 @@ typedef struct keyring_opener_added {
     uint16_t opener;
     uint16_t machine;
     uint8_t kind;
-    uint8_t reserved[3];
+    uint8_t name_held;
+    uint8_t reserved[2];
     uint16_t public_bytes;
     uint16_t name_bytes;
+    uint32_t seal_key;
+    uint8_t spare[4];
 } keyring_opener_added;
 
 typedef struct keyring_opener_removed {
@@ -136,14 +148,15 @@ typedef struct keyring_key {
     uint32_t person;
     uint32_t version;
     uint32_t whose;
+    uint32_t seal_key;
     uint16_t key;
     uint8_t name_bytes;
+    uint8_t name_held;
     uint8_t form;
     uint8_t action;
     uint8_t stale;
     uint8_t copies;
-    uint8_t reserved[5];
-    char name[KEYRING_NAME_MOST];
+    char name[KEYRING_NAME_HELD_MOST];
     keyring_use uses[KEYRING_PLACES_MOST];
 } keyring_key;
 
@@ -156,14 +169,16 @@ typedef struct keyring_keys {
 typedef struct keyring_opener {
     int64_t added_us;
     uint32_t person;
+    uint32_t seal_key;
     uint16_t opener;
     uint16_t machine;
     uint16_t public_bytes;
     uint8_t name_bytes;
+    uint8_t name_held;
     uint8_t kind;
-    uint8_t reserved[4];
+    uint8_t reserved[7];
     char public_part[KEYRING_PUBLIC_MOST];
-    char name[KEYRING_NAME_MOST];
+    char name[KEYRING_NAME_HELD_MOST];
 } keyring_opener;
 
 typedef struct keyring_openers {
@@ -176,15 +191,17 @@ typedef struct keyring_asked {
     uint64_t asked;
     uint64_t act;
     uint32_t person;
+    uint32_t seal_key;
     uint16_t machine;
     uint16_t replaces;
     uint16_t public_bytes;
     uint8_t name_bytes;
+    uint8_t name_held;
     uint8_t kind;
     uint8_t asker_class;
-    uint8_t reserved[3];
+    uint8_t reserved[6];
     char public_part[KEYRING_PUBLIC_MOST];
-    char name[KEYRING_NAME_MOST];
+    char name[KEYRING_NAME_HELD_MOST];
 } keyring_asked;
 
 typedef struct keyring_waiting {
@@ -213,7 +230,9 @@ _Static_assert(offsetof(keyring_key_changed, key) == 28, "keyring_key_changed.ke
 _Static_assert(offsetof(keyring_key_changed, action) == 30, "keyring_key_changed.action is at 30");
 _Static_assert(offsetof(keyring_key_changed, form) == 31, "keyring_key_changed.form is at 31");
 _Static_assert(offsetof(keyring_key_changed, name_bytes) == 32, "keyring_key_changed.name_bytes is at 32");
-_Static_assert(offsetof(keyring_key_changed, reserved) == 34, "keyring_key_changed.reserved is at 34");
+_Static_assert(offsetof(keyring_key_changed, name_held) == 34, "keyring_key_changed.name_held is at 34");
+_Static_assert(offsetof(keyring_key_changed, reserved) == 35, "keyring_key_changed.reserved is at 35");
+_Static_assert(offsetof(keyring_key_changed, seal_key) == 36, "keyring_key_changed.seal_key is at 36");
 
 _Static_assert(sizeof(keyring_key_used) == 24, "keyring_key_used is 24 bytes");
 _Static_assert(offsetof(keyring_key_used, last_us) == 0, "keyring_key_used.last_us is at 0");
@@ -230,7 +249,7 @@ _Static_assert(offsetof(keyring_key_stale, opener) == 6, "keyring_key_stale.open
 _Static_assert(offsetof(keyring_key_stale, why) == 8, "keyring_key_stale.why is at 8");
 _Static_assert(offsetof(keyring_key_stale, reserved) == 9, "keyring_key_stale.reserved is at 9");
 
-_Static_assert(sizeof(keyring_opener_asked) == 16, "keyring_opener_asked is 16 bytes");
+_Static_assert(sizeof(keyring_opener_asked) == 24, "keyring_opener_asked is 24 bytes");
 _Static_assert(offsetof(keyring_opener_asked, person) == 0, "keyring_opener_asked.person is at 0");
 _Static_assert(offsetof(keyring_opener_asked, machine) == 4, "keyring_opener_asked.machine is at 4");
 _Static_assert(offsetof(keyring_opener_asked, replaces) == 6, "keyring_opener_asked.replaces is at 6");
@@ -238,17 +257,23 @@ _Static_assert(offsetof(keyring_opener_asked, public_bytes) == 8, "keyring_opene
 _Static_assert(offsetof(keyring_opener_asked, name_bytes) == 10, "keyring_opener_asked.name_bytes is at 10");
 _Static_assert(offsetof(keyring_opener_asked, kind) == 12, "keyring_opener_asked.kind is at 12");
 _Static_assert(offsetof(keyring_opener_asked, asker_class) == 13, "keyring_opener_asked.asker_class is at 13");
-_Static_assert(offsetof(keyring_opener_asked, reserved) == 14, "keyring_opener_asked.reserved is at 14");
+_Static_assert(offsetof(keyring_opener_asked, name_held) == 14, "keyring_opener_asked.name_held is at 14");
+_Static_assert(offsetof(keyring_opener_asked, reserved) == 15, "keyring_opener_asked.reserved is at 15");
+_Static_assert(offsetof(keyring_opener_asked, seal_key) == 16, "keyring_opener_asked.seal_key is at 16");
+_Static_assert(offsetof(keyring_opener_asked, spare) == 20, "keyring_opener_asked.spare is at 20");
 
-_Static_assert(sizeof(keyring_opener_added) == 24, "keyring_opener_added is 24 bytes");
+_Static_assert(sizeof(keyring_opener_added) == 32, "keyring_opener_added is 32 bytes");
 _Static_assert(offsetof(keyring_opener_added, act) == 0, "keyring_opener_added.act is at 0");
 _Static_assert(offsetof(keyring_opener_added, person) == 8, "keyring_opener_added.person is at 8");
 _Static_assert(offsetof(keyring_opener_added, opener) == 12, "keyring_opener_added.opener is at 12");
 _Static_assert(offsetof(keyring_opener_added, machine) == 14, "keyring_opener_added.machine is at 14");
 _Static_assert(offsetof(keyring_opener_added, kind) == 16, "keyring_opener_added.kind is at 16");
-_Static_assert(offsetof(keyring_opener_added, reserved) == 17, "keyring_opener_added.reserved is at 17");
+_Static_assert(offsetof(keyring_opener_added, name_held) == 17, "keyring_opener_added.name_held is at 17");
+_Static_assert(offsetof(keyring_opener_added, reserved) == 18, "keyring_opener_added.reserved is at 18");
 _Static_assert(offsetof(keyring_opener_added, public_bytes) == 20, "keyring_opener_added.public_bytes is at 20");
 _Static_assert(offsetof(keyring_opener_added, name_bytes) == 22, "keyring_opener_added.name_bytes is at 22");
+_Static_assert(offsetof(keyring_opener_added, seal_key) == 24, "keyring_opener_added.seal_key is at 24");
+_Static_assert(offsetof(keyring_opener_added, spare) == 28, "keyring_opener_added.spare is at 28");
 
 _Static_assert(sizeof(keyring_opener_removed) == 16, "keyring_opener_removed is 16 bytes");
 _Static_assert(offsetof(keyring_opener_removed, act) == 0, "keyring_opener_removed.act is at 0");
@@ -280,12 +305,12 @@ _Static_assert(offsetof(keyring_book_copied, machine) == 40, "keyring_book_copie
 _Static_assert(offsetof(keyring_book_copied, reserved) == 42, "keyring_book_copied.reserved is at 42");
 
 _Static_assert(sizeof(keyring_use) == 16, "keyring_use is 16 bytes");
-_Static_assert(sizeof(keyring_key) == 360, "keyring_key is 360 bytes");
-_Static_assert(sizeof(keyring_keys) == 23048, "keyring_keys is 23048 bytes");
-_Static_assert(sizeof(keyring_opener) == 2648, "keyring_opener is 2648 bytes");
-_Static_assert(sizeof(keyring_openers) == 84744, "keyring_openers is 84744 bytes");
-_Static_assert(sizeof(keyring_asked) == 2656, "keyring_asked is 2656 bytes");
-_Static_assert(sizeof(keyring_waiting) == 21256, "keyring_waiting is 21256 bytes");
+_Static_assert(sizeof(keyring_key) == 400, "keyring_key is 400 bytes");
+_Static_assert(sizeof(keyring_keys) == 25608, "keyring_keys is 25608 bytes");
+_Static_assert(sizeof(keyring_opener) == 2696, "keyring_opener is 2696 bytes");
+_Static_assert(sizeof(keyring_openers) == 86280, "keyring_openers is 86280 bytes");
+_Static_assert(sizeof(keyring_asked) == 2704, "keyring_asked is 2704 bytes");
+_Static_assert(sizeof(keyring_waiting) == 21640, "keyring_waiting is 21640 bytes");
 _Static_assert(sizeof(keyring_book) == 120, "keyring_book is 120 bytes");
 
 extern const ev_entry keyring_key_changed_entry;

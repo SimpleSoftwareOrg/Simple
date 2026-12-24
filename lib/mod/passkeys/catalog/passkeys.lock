@@ -1,11 +1,12 @@
 lock 1 passkeys library
-0 passkeys.added 2208666e4fa9b7d33c4b3ec57f5b9e4c140c1c1ac9dde317f420c2f2af6f5895
+0 passkeys.added 3e8dddfeef2e54fe785f2f80059c077aba91fd0b745cbd333d7f6dfdc9ba291e
 range field act 0 9223372036854775807
 range field key 1 4294967295
 range field person 1 4294967295
 range field id_bytes 16 1023
-range field name_bytes 0 40
+range field name_bytes 0 80
 range field how 1 4
+range field name_held 1 2
 1 passkeys.used f0fc0d6818d8ccfa2ff95a66035a91883d7c550fd4ea150c94aa6187bc04ab9c
 range field act 0 9223372036854775807
 range field key 1 4294967295
@@ -32,4 +33,4 @@ range field session 1 4294967295
 6 passkeys.session_ended 516c625b58f9422d7b64706a6ce00c69f0957a3836f738d2c35b48e09ed15f00
 range field session 1 4294967295
 range field how 1 6
-head 7 bf9b18c491dcd42b57b8ad4e2db3f29b02411907cca74c951c32a8ed657268a1
+head 7 3c3bf4c4cca01e13f5abd5c5396260d482e97dcedef155b8c5412c592a6f03fd

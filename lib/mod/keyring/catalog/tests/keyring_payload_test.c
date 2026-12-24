@@ -8,7 +8,7 @@
 #include "lib/mod/keyring/catalog/keyring_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 
-enum { LARGEST = 2648 };
+enum { LARGEST = 2696 };
 
 typedef struct good_case {
     const ev_entry *entry;
@@ -32,12 +32,13 @@ typedef struct spare_case {
 
 static unsigned char payload[LARGEST + 1];
 
-static const keyring_key_changed least_key_changed = {.key = 1, .action = 1, .form = 1, .name_bytes = 1};
+static const keyring_key_changed least_key_changed = {.key = 1, .action = 1, .form = 1, .name_bytes = 1, .name_held = 1};
 static const keyring_key_used least_key_used = {.last_us = 1, .times = 1, .key = 1};
 static const keyring_key_stale least_key_stale = {.key = 1, .opener = 1, .why = 1};
-static const keyring_opener_asked least_opener_asked = {.public_bytes = 1, .name_bytes = 1, .kind = 1, .asker_class = 1};
+static const keyring_opener_asked least_opener_asked = {.public_bytes = 1, .name_bytes = 1, .kind = 1, .asker_class = 1,
+    .name_held = 1};
 static const keyring_opener_added least_opener_added = {.act = 1, .person = 1, .opener = 1, .kind = 1, .public_bytes = 1,
-    .name_bytes = 1};
+    .name_bytes = 1, .name_held = 1};
 static const keyring_opener_removed least_opener_removed = {.act = 1, .opener = 1, .why = 1};
 static const keyring_book_lock_wanted least_book_lock_wanted = {.number = 1, .openers = 1, .why = 1};
 static const keyring_book_locked least_book_locked = {.number = 1, .bytes = 1, .openers = 1};
@@ -45,14 +46,15 @@ static const keyring_book_not_locked least_book_not_locked = {.number = 1, .reas
 static const keyring_book_copied least_book_copied = {.number = 1};
 
 static const keyring_key_changed most_key_changed = {.act = INT64_MAX, .person = UINT32_MAX, .version = UINT32_MAX,
-    .whose = UINT32_MAX, .key = 65535, .action = 6, .form = 2, .name_bytes = 64};
+    .whose = UINT32_MAX, .key = 65535, .action = 6, .form = 2, .name_bytes = 104, .name_held = 2, .seal_key = UINT32_MAX};
 static const keyring_key_used most_key_used = {.last_us = INT64_MAX, .times = UINT32_MAX, .version = UINT32_MAX,
     .key = 65535, .place = 65535};
 static const keyring_key_stale most_key_stale = {.version = UINT32_MAX, .key = 65535, .opener = 32, .why = 2};
 static const keyring_opener_asked most_opener_asked = {.person = UINT32_MAX, .machine = 65535, .replaces = 32,
-    .public_bytes = 2560, .name_bytes = 64, .kind = 2, .asker_class = 3};
+    .public_bytes = 2560, .name_bytes = 104, .kind = 2, .asker_class = 3, .name_held = 2, .seal_key = UINT32_MAX};
 static const keyring_opener_added most_opener_added = {.act = INT64_MAX, .person = UINT32_MAX, .opener = 32,
-    .machine = 65535, .kind = 2, .public_bytes = 2560, .name_bytes = 64};
+    .machine = 65535, .kind = 2, .public_bytes = 2560, .name_bytes = 104, .name_held = 2,
+    .seal_key = UINT32_MAX};
 static const keyring_opener_removed most_opener_removed = {.act = INT64_MAX, .opener = 32, .why = 3};
 static const keyring_book_lock_wanted most_book_lock_wanted = {.number = INT64_MAX, .openers = UINT32_MAX, .why = 3};
 static const keyring_book_locked most_book_locked = {.number = INT64_MAX, .bytes = UINT32_MAX, .openers = UINT32_MAX};
@@ -61,15 +63,15 @@ static const keyring_book_copied most_book_copied = {.number = INT64_MAX, .machi
 
 static const good_case good_cases[] = {
     {&keyring_key_changed_entry, &least_key_changed, 40, 1},
-    {&keyring_key_changed_entry, &most_key_changed, 40, 64},
+    {&keyring_key_changed_entry, &most_key_changed, 40, 104},
     {&keyring_key_used_entry, &least_key_used, 24, 0},
     {&keyring_key_used_entry, &most_key_used, 24, 0},
     {&keyring_key_stale_entry, &least_key_stale, 16, 0},
     {&keyring_key_stale_entry, &most_key_stale, 16, 0},
-    {&keyring_opener_asked_entry, &least_opener_asked, 16, 2},
-    {&keyring_opener_asked_entry, &most_opener_asked, 16, 2624},
-    {&keyring_opener_added_entry, &least_opener_added, 24, 2},
-    {&keyring_opener_added_entry, &most_opener_added, 24, 2624},
+    {&keyring_opener_asked_entry, &least_opener_asked, 24, 2},
+    {&keyring_opener_asked_entry, &most_opener_asked, 24, 2664},
+    {&keyring_opener_added_entry, &least_opener_added, 32, 2},
+    {&keyring_opener_added_entry, &most_opener_added, 32, 2664},
     {&keyring_opener_removed_entry, &least_opener_removed, 16, 0},
     {&keyring_opener_removed_entry, &most_opener_removed, 16, 0},
     {&keyring_book_lock_wanted_entry, &least_book_lock_wanted, 16, 0},
@@ -90,7 +92,9 @@ static const bad_case bad_cases[] = {
     {&keyring_key_changed_entry, offsetof(keyring_key_changed, form), 1, 0},
     {&keyring_key_changed_entry, offsetof(keyring_key_changed, form), 1, 3},
     {&keyring_key_changed_entry, offsetof(keyring_key_changed, name_bytes), 2, 0},
-    {&keyring_key_changed_entry, offsetof(keyring_key_changed, name_bytes), 2, 65},
+    {&keyring_key_changed_entry, offsetof(keyring_key_changed, name_bytes), 2, 105},
+    {&keyring_key_changed_entry, offsetof(keyring_key_changed, name_held), 1, 0},
+    {&keyring_key_changed_entry, offsetof(keyring_key_changed, name_held), 1, 3},
     {&keyring_key_used_entry, offsetof(keyring_key_used, last_us), 8, 0},
     {&keyring_key_used_entry, offsetof(keyring_key_used, times), 4, 0},
     {&keyring_key_used_entry, offsetof(keyring_key_used, key), 2, 0},
@@ -103,7 +107,9 @@ static const bad_case bad_cases[] = {
     {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, public_bytes), 2, 0},
     {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, public_bytes), 2, 2561},
     {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, name_bytes), 2, 0},
-    {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, name_bytes), 2, 65},
+    {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, name_bytes), 2, 105},
+    {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, name_held), 1, 0},
+    {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, name_held), 1, 3},
     {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, kind), 1, 0},
     {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, kind), 1, 3},
     {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, asker_class), 1, 0},
@@ -118,7 +124,9 @@ static const bad_case bad_cases[] = {
     {&keyring_opener_added_entry, offsetof(keyring_opener_added, public_bytes), 2, 0},
     {&keyring_opener_added_entry, offsetof(keyring_opener_added, public_bytes), 2, 2561},
     {&keyring_opener_added_entry, offsetof(keyring_opener_added, name_bytes), 2, 0},
-    {&keyring_opener_added_entry, offsetof(keyring_opener_added, name_bytes), 2, 65},
+    {&keyring_opener_added_entry, offsetof(keyring_opener_added, name_bytes), 2, 105},
+    {&keyring_opener_added_entry, offsetof(keyring_opener_added, name_held), 1, 0},
+    {&keyring_opener_added_entry, offsetof(keyring_opener_added, name_held), 1, 3},
     {&keyring_opener_removed_entry, offsetof(keyring_opener_removed, act), 8, 0},
     {&keyring_opener_removed_entry, offsetof(keyring_opener_removed, act), 8, (uint64_t)INT64_MAX + 1u},
     {&keyring_opener_removed_entry, offsetof(keyring_opener_removed, opener), 2, 0},
@@ -143,11 +151,13 @@ static const bad_case bad_cases[] = {
 };
 
 static const spare_case spare_cases[] = {
-    {&keyring_key_changed_entry, 34, 6},
+    {&keyring_key_changed_entry, 35, 1},
     {&keyring_key_used_entry, 20, 4},
     {&keyring_key_stale_entry, 9, 7},
-    {&keyring_opener_asked_entry, 14, 2},
-    {&keyring_opener_added_entry, 17, 3},
+    {&keyring_opener_asked_entry, 15, 1},
+    {&keyring_opener_asked_entry, 20, 4},
+    {&keyring_opener_added_entry, 18, 2},
+    {&keyring_opener_added_entry, 28, 4},
     {&keyring_opener_removed_entry, 11, 5},
     {&keyring_book_lock_wanted_entry, 13, 3},
     {&keyring_book_not_locked_entry, 9, 7},
@@ -218,7 +228,7 @@ static void expect_event(ctest_t *test, const ev_entry *entry, size_t spare_byte
 }
 
 static void t_key_changed_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
-    expect_event(test, &keyring_key_changed_entry, 6, 8);
+    expect_event(test, &keyring_key_changed_entry, 1, 10);
 }
 
 static void t_key_used_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
@@ -230,11 +240,11 @@ static void t_key_stale_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *t
 }
 
 static void t_opener_asked_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
-    expect_event(test, &keyring_opener_asked_entry, 2, 9);
+    expect_event(test, &keyring_opener_asked_entry, 5, 11);
 }
 
 static void t_opener_added_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
-    expect_event(test, &keyring_opener_added_entry, 3, 11);
+    expect_event(test, &keyring_opener_added_entry, 6, 13);
 }
 
 static void t_opener_removed_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
@@ -281,13 +291,15 @@ static void t_sizes_and_classes_are_the_ones_of_their_sources(ctest_t *test) {
     CHECK_EQ_U64(test, KEYRING_FINGERPRINT_BYTES, KEYBOOK_FINGERPRINT_BYTES);
     CHECK_EQ_U64(test, KEYRING_NAME_MOST, KEYBOOK_NAME_MAX);
     CHECK_EQ_U64(test, KEYRING_KEYS_MOST, 2 * KEYBOOK_KEYS);
+    CHECK_EQ_U64(test, KEYRING_PLAIN, ACTS_PLAIN);
+    CHECK_EQ_U64(test, KEYRING_SEALED, ACTS_SEALED);
     CHECK_EQ_U64(test, KEYRING_ASKER_PERSON, ACTS_ASKER_PERSON);
     CHECK_EQ_U64(test, KEYRING_ASKER_AGENT, ACTS_ASKER_AGENT);
     CHECK_EQ_U64(test, KEYRING_ASKER_MACHINE, ACTS_ASKER_MACHINE);
 }
 
 static void t_the_largest_opener_stays_below_the_event_limit(ctest_t *test) {
-    CHECK_EQ_U64(test, evcat_payload_max(&keyring_opener_added_entry), 24 + 2560 + 64);
+    CHECK_EQ_U64(test, evcat_payload_max(&keyring_opener_added_entry), 32 + 2560 + 64 + 40);
     CHECK(test, evcat_payload_max(&keyring_opener_added_entry) < EV_MAX_PAYLOAD_BYTES);
 }
 

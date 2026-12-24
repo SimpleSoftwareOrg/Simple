@@ -6,7 +6,7 @@
 #include "lib/mod/passkeys/catalog/passkeys_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 
-enum { LARGEST = 1159 };
+enum { LARGEST = 1199 };
 
 typedef struct good_case {
     const ev_entry *entry;
@@ -30,7 +30,7 @@ typedef struct spare_case {
 
 static unsigned char payload[LARGEST + 1];
 
-static const passkeys_added least_added = {.key = 1, .person = 1, .id_bytes = 16, .how = 1};
+static const passkeys_added least_added = {.key = 1, .person = 1, .id_bytes = 16, .how = 1, .name_held = 1};
 static const passkeys_used least_used = {.key = 1, .person = 1, .purpose = 1};
 static const passkeys_refused least_refused = {.times = 1, .reason = 1, .purpose = 1};
 static const passkeys_removed least_removed = {.key = 1, .person = 1, .by_person = 1, .why = 1};
@@ -39,7 +39,7 @@ static const passkeys_session_kept least_session_kept = {.until_us = 1, .session
 static const passkeys_session_ended least_session_ended = {.session = 1, .how = 1};
 
 static const passkeys_added most_added = {.act = INT64_MAX, .key = UINT32_MAX, .person = UINT32_MAX, .counter = UINT32_MAX,
-    .id_bytes = 1023, .name_bytes = 40, .how = 4, .flags = 255};
+    .id_bytes = 1023, .name_bytes = 80, .how = 4, .flags = 255, .name_held = 2, .seal_key = UINT32_MAX};
 static const passkeys_used most_used = {.act = INT64_MAX, .key = UINT32_MAX, .person = UINT32_MAX, .counter = UINT32_MAX,
     .purpose = 2, .flags = 255};
 static const passkeys_refused most_refused = {.key = UINT32_MAX, .times = UINT32_MAX, .reason = 13, .purpose = 2};
@@ -51,7 +51,7 @@ static const passkeys_session_ended most_session_ended = {.session = UINT32_MAX,
 
 static const good_case good_cases[] = {
     {&passkeys_added_entry, &least_added, 96, 16},
-    {&passkeys_added_entry, &most_added, 96, 1063},
+    {&passkeys_added_entry, &most_added, 96, 1103},
     {&passkeys_used_entry, &least_used, 24, 0},
     {&passkeys_used_entry, &most_used, 24, 0},
     {&passkeys_refused_entry, &least_refused, 16, 0},
@@ -72,9 +72,11 @@ static const bad_case bad_cases[] = {
     {&passkeys_added_entry, offsetof(passkeys_added, person), 4, 0},
     {&passkeys_added_entry, offsetof(passkeys_added, id_bytes), 2, 15},
     {&passkeys_added_entry, offsetof(passkeys_added, id_bytes), 2, 1024},
-    {&passkeys_added_entry, offsetof(passkeys_added, name_bytes), 2, 41},
+    {&passkeys_added_entry, offsetof(passkeys_added, name_bytes), 2, 81},
     {&passkeys_added_entry, offsetof(passkeys_added, how), 1, 0},
     {&passkeys_added_entry, offsetof(passkeys_added, how), 1, 5},
+    {&passkeys_added_entry, offsetof(passkeys_added, name_held), 1, 0},
+    {&passkeys_added_entry, offsetof(passkeys_added, name_held), 1, 3},
     {&passkeys_used_entry, offsetof(passkeys_used, act), 8, (uint64_t)INT64_MAX + 1u},
     {&passkeys_used_entry, offsetof(passkeys_used, key), 4, 0},
     {&passkeys_used_entry, offsetof(passkeys_used, person), 4, 0},
@@ -104,7 +106,7 @@ static const bad_case bad_cases[] = {
 };
 
 static const spare_case spare_cases[] = {
-    {&passkeys_added_entry, 90, 6},
+    {&passkeys_added_entry, 91, 1},
     {&passkeys_used_entry, 22, 2},
     {&passkeys_refused_entry, 10, 6},
     {&passkeys_removed_entry, 13, 3},
@@ -177,7 +179,7 @@ static void expect_event(ctest_t *test, const ev_entry *entry, size_t spare_byte
 }
 
 static void t_added_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
-    expect_event(test, &passkeys_added_entry, 6, 8);
+    expect_event(test, &passkeys_added_entry, 1, 10);
 }
 
 static void t_used_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
@@ -205,11 +207,13 @@ static void t_session_ended_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_
 }
 
 static void t_the_largest_passkey_stays_below_the_event_limit(ctest_t *test) {
-    CHECK_EQ_U64(test, evcat_payload_max(&passkeys_added_entry), 96 + 1023 + 40);
+    CHECK_EQ_U64(test, evcat_payload_max(&passkeys_added_entry), 96 + 1023 + 40 + 40);
     CHECK(test, evcat_payload_max(&passkeys_added_entry) < EV_MAX_PAYLOAD_BYTES);
 }
 
 static void t_codes_keep_their_numbers(ctest_t *test) {
+    CHECK_EQ_U64(test, PASSKEYS_PLAIN, 1);
+    CHECK_EQ_U64(test, PASSKEYS_SEALED, 2);
     CHECK_EQ_U64(test, PASSKEYS_BY_CODE, 1);
     CHECK_EQ_U64(test, PASSKEYS_BY_INVITE, 2);
     CHECK_EQ_U64(test, PASSKEYS_BY_TOUCH, 3);

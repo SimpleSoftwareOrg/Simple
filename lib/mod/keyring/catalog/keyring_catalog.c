@@ -14,8 +14,11 @@ static const ev_field keyring_key_changed_fields[] = {
     {.name = "form", .scalar = EV_U8, .offset = offsetof(keyring_key_changed, form), .count = 1,
      .bounded = true, .low = KEYRING_KEY, .high = KEYRING_LOGIN},
     {.name = "name_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(keyring_key_changed, name_bytes), .count = 1,
-     .bounded = true, .low = 1, .high = KEYRING_NAME_MOST},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_key_changed, reserved), .count = 6},
+     .bounded = true, .low = 1, .high = KEYRING_NAME_HELD_MOST},
+    {.name = "name_held", .scalar = EV_U8, .offset = offsetof(keyring_key_changed, name_held), .count = 1,
+     .bounded = true, .low = KEYRING_PLAIN, .high = KEYRING_SEALED},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_key_changed, reserved), .count = 1},
+    {.name = "seal_key", .scalar = EV_U32, .offset = offsetof(keyring_key_changed, seal_key), .count = 1},
 };
 
 static const ev_field keyring_key_used_fields[] = {
@@ -49,12 +52,16 @@ static const ev_field keyring_opener_asked_fields[] = {
     {.name = "public_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(keyring_opener_asked, public_bytes), .count = 1,
      .bounded = true, .low = 1, .high = KEYRING_PUBLIC_MOST},
     {.name = "name_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(keyring_opener_asked, name_bytes), .count = 1,
-     .bounded = true, .low = 1, .high = KEYRING_NAME_MOST},
+     .bounded = true, .low = 1, .high = KEYRING_NAME_HELD_MOST},
     {.name = "kind", .scalar = EV_U8, .offset = offsetof(keyring_opener_asked, kind), .count = 1,
      .bounded = true, .low = KEYRING_MACHINE, .high = KEYRING_PAPER},
     {.name = "asker_class", .scalar = EV_U8, .offset = offsetof(keyring_opener_asked, asker_class), .count = 1,
      .bounded = true, .low = KEYRING_ASKER_PERSON, .high = KEYRING_ASKER_MACHINE},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_opener_asked, reserved), .count = 2},
+    {.name = "name_held", .scalar = EV_U8, .offset = offsetof(keyring_opener_asked, name_held), .count = 1,
+     .bounded = true, .low = KEYRING_PLAIN, .high = KEYRING_SEALED},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_opener_asked, reserved), .count = 1},
+    {.name = "seal_key", .scalar = EV_U32, .offset = offsetof(keyring_opener_asked, seal_key), .count = 1},
+    {.name = "spare", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_opener_asked, spare), .count = 4},
 };
 
 static const ev_field keyring_opener_added_fields[] = {
@@ -67,11 +74,15 @@ static const ev_field keyring_opener_added_fields[] = {
     {.name = "machine", .scalar = EV_U16, .offset = offsetof(keyring_opener_added, machine), .count = 1},
     {.name = "kind", .scalar = EV_U8, .offset = offsetof(keyring_opener_added, kind), .count = 1,
      .bounded = true, .low = KEYRING_MACHINE, .high = KEYRING_PAPER},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_opener_added, reserved), .count = 3},
+    {.name = "name_held", .scalar = EV_U8, .offset = offsetof(keyring_opener_added, name_held), .count = 1,
+     .bounded = true, .low = KEYRING_PLAIN, .high = KEYRING_SEALED},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_opener_added, reserved), .count = 2},
     {.name = "public_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(keyring_opener_added, public_bytes), .count = 1,
      .bounded = true, .low = 1, .high = KEYRING_PUBLIC_MOST},
     {.name = "name_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(keyring_opener_added, name_bytes), .count = 1,
-     .bounded = true, .low = 1, .high = KEYRING_NAME_MOST},
+     .bounded = true, .low = 1, .high = KEYRING_NAME_HELD_MOST},
+    {.name = "seal_key", .scalar = EV_U32, .offset = offsetof(keyring_opener_added, seal_key), .count = 1},
+    {.name = "spare", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_opener_added, spare), .count = 4},
 };
 
 static const ev_field keyring_opener_removed_fields[] = {
@@ -123,7 +134,7 @@ static const ev_field keyring_book_copied_fields[] = {
 const ev_entry keyring_key_changed_entry = {
     .name = "keyring.key_changed", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(keyring_key_changed),
     .fields = keyring_key_changed_fields, .field_count = sizeof keyring_key_changed_fields / sizeof keyring_key_changed_fields[0],
-    .tail = EV_TAIL_TEXT, .tail_max_bytes = KEYRING_NAME_MOST};
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = KEYRING_NAME_HELD_MOST};
 
 const ev_entry keyring_key_used_entry = {
     .name = "keyring.key_used", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(keyring_key_used),
@@ -136,12 +147,12 @@ const ev_entry keyring_key_stale_entry = {
 const ev_entry keyring_opener_asked_entry = {
     .name = "keyring.opener_asked", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(keyring_opener_asked),
     .fields = keyring_opener_asked_fields, .field_count = sizeof keyring_opener_asked_fields / sizeof keyring_opener_asked_fields[0],
-    .tail = EV_TAIL_TEXT, .tail_max_bytes = KEYRING_PUBLIC_MOST + KEYRING_NAME_MOST};
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = KEYRING_PUBLIC_MOST + KEYRING_NAME_HELD_MOST};
 
 const ev_entry keyring_opener_added_entry = {
     .name = "keyring.opener_added", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(keyring_opener_added),
     .fields = keyring_opener_added_fields, .field_count = sizeof keyring_opener_added_fields / sizeof keyring_opener_added_fields[0],
-    .tail = EV_TAIL_TEXT, .tail_max_bytes = KEYRING_PUBLIC_MOST + KEYRING_NAME_MOST};
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = KEYRING_PUBLIC_MOST + KEYRING_NAME_HELD_MOST};
 
 const ev_entry keyring_opener_removed_entry = {
     .name = "keyring.opener_removed", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(keyring_opener_removed),

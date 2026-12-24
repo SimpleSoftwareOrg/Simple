@@ -4,7 +4,7 @@ The `looks` library catalog (`EV_SCOPE_LIBRARY`): who wants to open protected co
 kind numbers; an application gives them. Both entries are external and consumed: the system that asks is another one, and systems meet
 only through events. They are kept for ever: a field never changes, a range only grows, a new event comes at the end.
 
-**No event has a field for the content.**
+**No event has a field for the content, or for a name:** people are numbers here.
 
 A library's name stands in front of each of its entries (`lib/rt/evcat` refuses others): `look.asked` of the plan is `looks.asked` here.
 
