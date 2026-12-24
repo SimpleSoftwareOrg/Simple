@@ -43,7 +43,7 @@ static void say_over(posting_view_buf *words, const posting_length *size) {
 static bool goes_with_picture(const posting_content_state *content, const editorial_post_drafted *draft) {
     posting_content_approval found;
     if (!posting_content_approval_of(content, draft->post_id, &found) || found.can_edit == 0) return draft->image_count > 0;
-    return found.is_live != 0 || found.older_live != 0 ? found.live_picture != 0 : draft->image_count > 0;
+    return posting_content_stays_online(&found) ? found.live_picture != 0 : draft->image_count > 0;
 }
 
 bool posting_length_caption_over(const posting_content_state *content, const editorial_post_drafted *draft,

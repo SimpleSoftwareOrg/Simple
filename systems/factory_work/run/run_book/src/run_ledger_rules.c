@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "systems/factory_work/run/listing/listing.h"
 #include "systems/factory_work/run/run_book/run_book.h"
@@ -211,6 +212,14 @@ bool run_ledger_has_patch(const run_ledger_row *row) {
 
 bool run_ledger_may_follow(const run_ledger_row *row) {
     return run_ledger_worth_a_look(row) && run_ledger_has_patch(row);
+}
+
+bool run_ledger_unchanged(const run_ledger_book *book, const run_ledger_row *row) {
+    const run_ledger_row *parent;
+    if (book == NULL || row == NULL || row->phase != RUN_PHASE_READY || row->parent == 0u) return false;
+    if (run_ledger_never_started(row) || !run_ledger_may_follow(row)) return false;
+    parent = run_ledger_find(book, row->parent);
+    return run_ledger_has_patch(parent) && memcmp(parent->patch, row->patch, sizeof row->patch) == 0;
 }
 
 const run_ledger_row *run_ledger_follower(const run_ledger_book *book, uint64_t run_id) {

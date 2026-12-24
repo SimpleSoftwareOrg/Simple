@@ -8,7 +8,7 @@
 #include "systems/factory_work/run/run_say/run_say.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-static const char LETTERS[] = "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW";
+static const char LETTERS[] = "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW";
 
 enum { SECONDS = 95, TOKENS = 45678, PULL = 812, TOTAL = 31, PASSED = 28 };
 
@@ -166,6 +166,8 @@ static void t_a_refused_press_is_explained(ctest_t *test) {
     look_kit_view.verb = RUN_VERB_START;
     look_kit_view.answer = RUN_ANSWER_BUSY;
     CHECK(test, said(run_screen_say_answer, "Start was refused: another run is going."));
+    look_kit_view.refused_run = LOOK_KIT_RUN;
+    CHECK(test, said(run_screen_say_answer, "Start was refused: only one run at a time is allowed now, and run 1000 is at work."));
     look_kit_view.answer = RUN_ANSWER_BAD_ISSUE;
     CHECK(test, said(run_screen_say_answer, "Start was refused: the issue number must have 1 to 8 digits."));
     look_kit_view.verb = RUN_VERB_PUBLISH;
@@ -335,8 +337,8 @@ static void t_a_file_row(ctest_t *test) {
 }
 
 static bool title_is(uint32_t letters, const char *end, uint32_t kept, const char *dots) {
-    static char title[LISTING_TITLE_MAX + 1];
-    static char want[LISTING_TITLE_MAX + 1];
+    static char title[LISTING_TITLE_MAX + 8];
+    static char want[LISTING_TITLE_MAX + 8];
     core_buf_t text;
     (void)snprintf(title, sizeof title, "%.*s%s", (int)letters, LETTERS, end);
     (void)snprintf(want, sizeof want, "%.*s%s", (int)kept, LETTERS, dots);
@@ -345,10 +347,21 @@ static bool title_is(uint32_t letters, const char *end, uint32_t kept, const cha
     return strcmp(core_buf_cstr(&text), want) == 0;
 }
 
-static void t_a_long_title_is_cut_between_letters(ctest_t *test) {
-    CHECK(test, title_is(80, "", 80, "") && title_is(81, "", 77, "..."));
-    CHECK(test, title_is(78, "\xd0\xb9", 78, "\xd0\xb9") && title_is(76, "\xd0\xb9\xd0\xb9\xd0\xb9", 76, "..."));
-    CHECK(test, title_is(75, "\xd0\xb9\xd0\xb9\xd0\xb9", 75, "\xd0\xb9..."));
+static void t_a_title_that_fills_the_list_ends_in_dots(ctest_t *test) {
+    CHECK(test, title_is(81, "", 81, "") && title_is(116, "", 116, ""));
+    CHECK(test, title_is(117, "", 117, "...") && title_is(120, "", 120, "..."));
+    CHECK(test, title_is(115, "\xd0\xb9", 115, "\xd0\xb9...") && title_is(114, "\xd0\xb9", 114, "\xd0\xb9"));
+}
+
+static void t_a_listed_title_of_four_byte_letters_is_whole(ctest_t *test) {
+    static char title[LISTING_TITLE_MAX + 1];
+    core_buf_t letters;
+    core_buf_t text;
+    (void)core_buf_init(&letters, title, sizeof title);
+    for (uint32_t place = 0; place < LISTING_TITLE_MAX / 4u; place++) core_buf_put_str(&letters, core_str_from_cstr("\xf0\x9d\x90\x96"));
+    (void)core_buf_init(&text, room, sizeof room);
+    run_screen_say_title(&text, core_buf_str(&letters));
+    CHECK(test, core_buf_len(&text) == LISTING_TITLE_MAX + 3u && memcmp(core_buf_cstr(&text), title, LISTING_TITLE_MAX) == 0);
 }
 
 static void t_fewer_issues_beside_earlier_runs(ctest_t *test) {
@@ -470,4 +483,5 @@ CTEST_SUITE("run_words",
             {"an_earlier_run_says_why", t_an_earlier_run_says_why},
             {"an_earlier_run_in_one_line", t_an_earlier_run_in_one_line},
             {"a_file_row", t_a_file_row},
-            {"a_long_title_is_cut_between_letters", t_a_long_title_is_cut_between_letters})
+            {"a_title_that_fills_the_list_ends_in_dots", t_a_title_that_fills_the_list_ends_in_dots},
+            {"a_listed_title_of_four_byte_letters_is_whole", t_a_listed_title_of_four_byte_letters_is_whole})

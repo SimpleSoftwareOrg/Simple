@@ -12,6 +12,7 @@ static _Alignas(8) unsigned char bench_scratch[sizeof(schedule_tick_result)];
 static schedule_state bench_state;
 static publications_book bench_pubs_state;
 static posts_state bench_posts_state;
+static posting_content_state bench_content_state;
 static evtest_kit bench_kit;
 static simclock_t bench_clock;
 static sched_log_entry bench_log[SCHED_BENCH_LOG_CAP];
@@ -20,6 +21,10 @@ static uint64_t bench_seq;
 
 static const ev_selector bench_pubs_selectors[] = {{.name = "editorial.publications", .bytes = sizeof(publications_book)}};
 static const ev_selector bench_posts_selectors[] = {{.name = "editorial.posts", .bytes = sizeof(posts_state)}};
+static const ev_selector bench_content_selectors[] = {{.name = "posting.content", .bytes = sizeof(posting_content_state)}};
+static const ev_module bench_content_module = {
+    .name = "posting.content", .selectors = bench_content_selectors, .selector_count = 1,
+    .state_bytes = sizeof(posting_content_state)};
 static const ev_module bench_pubs_module = {
     .name = "editorial.publications", .selectors = bench_pubs_selectors, .selector_count = 1,
     .state_bytes = sizeof(publications_book)};
@@ -32,6 +37,10 @@ static const ev_instance bench_instances[] = {
     {.module = &bench_posts_module, .state = &bench_posts_state, .state_bytes = sizeof bench_posts_state},
 };
 
+static const ev_instance bench_shared[] = {
+    {.module = &bench_content_module, .state = &bench_content_state, .state_bytes = sizeof bench_content_state},
+};
+
 static const ev_subsystem bench_subsystem = {
     .name = "editorial",
     .catalog = &editorial_catalog,
@@ -41,12 +50,13 @@ static const ev_subsystem bench_subsystem = {
 
 bool sched_bench_open(void) {
     evtest_config config = {.system_name = "posting", .subsystem = &bench_subsystem,
-                            .module = "editorial.schedule", .area = bench_area,
+                            .shared = bench_shared, .shared_count = 1u, .module = "editorial.schedule", .area = bench_area,
                             .area_bytes = sizeof bench_area, .scratch = bench_scratch,
                             .scratch_bytes = sizeof bench_scratch, .system_number = SCHED_BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = SCHED_BENCH_STEP_BYTES};
     schedule_init(&bench_state);
+    memset(&bench_content_state, 0, sizeof bench_content_state);
     simclock_init(&bench_clock, 1000u);
     simclock_wall_set(&bench_clock, SCHED_BENCH_START_UTC, 0u);
     sched_bench_log_clear();
@@ -56,6 +66,10 @@ bool sched_bench_open(void) {
 
 evtest_kit *sched_bench_kit(void) {
     return &bench_kit;
+}
+
+posting_content_state *sched_bench_content(void) {
+    return &bench_content_state;
 }
 
 schedule_state *sched_bench_state(void) {
@@ -80,6 +94,14 @@ void sched_bench_post_id(uint8_t out_id[EDITORIAL_ID_BYTES], uint32_t number) {
     out_id[13] = low_byte_of(number >> 16);
     out_id[14] = low_byte_of(number >> 8);
     out_id[15] = low_byte_of(number);
+}
+
+posts_entry *sched_bench_post(uint32_t number) {
+    memset(&bench_posts_state, 0, sizeof bench_posts_state);
+    bench_posts_state.count = 1u;
+    sched_bench_post_id(bench_posts_state.entries[0].post_id, number);
+    bench_posts_state.entries[0].state = EDITORIAL_POST_SCHEDULED_STATE;
+    return &bench_posts_state.entries[0];
 }
 
 void sched_bench_advance_s(uint64_t seconds) {

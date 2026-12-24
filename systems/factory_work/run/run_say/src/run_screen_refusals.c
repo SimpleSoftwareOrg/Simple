@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "systems/factory_work/run/run_say/run_say.h"
+#include "systems/factory_work/run/run_tools_text/run_tools_text.h"
 
 static const char *const run_screen_verbs[] = {"", "Start", "Stop", "Publish", "Discard", "Retry", "Reload issues"};
 
@@ -57,7 +58,9 @@ static void say_issue_busy(core_buf_t *into, const run_screen_sight *sight) {
     else if (run_ledger_working_on(sight->ledger, sight->screen->refused_issue) != NULL) {
         run_words_count(into, "issue #", sight->screen->refused_issue, " is being worked on already");
     } else if (run_ledger_working(sight->ledger) >= RUN_RUNS_MAX) run_words_put(into, "two runs are going");
-    else run_words_put(into, reason_of(sight->screen, sight->ledger));
+    else if (!run_tools_say_only_one(into, "", sight->ledger, sight->screen->refused_run)) {
+        run_words_put(into, reason_of(sight->screen, sight->ledger));
+    }
 }
 
 static bool say_busy(core_buf_t *into, const run_screen_sight *sight) {

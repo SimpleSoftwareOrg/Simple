@@ -32,6 +32,12 @@ bool run_screen_patch_writes(const run_screen_sight *sight) {
     return row_of(sight) != NULL && run_screen_shown_patch(sight)->what == RUN_SHOW_PATCH;
 }
 
+static void say_started(core_buf_t *into, const run_ledger_book *ledger, const run_ledger_row *row) {
+    if (row->parent == 0u) return;
+    run_words_count(into, "Started from the patch of run ", row->parent, ".");
+    if (run_ledger_unchanged(ledger, row)) run_words_put(into, " No change against it.");
+}
+
 void run_screen_say_chain(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = row_of(sight);
     if (row == NULL || run_screen_shown_patch(sight)->what != RUN_SHOW_PATCH) return;
@@ -41,7 +47,7 @@ void run_screen_say_chain(core_buf_t *into, const run_screen_sight *sight) {
     else if (follower != NULL) run_words_count(into, "Run ", follower->run_id, " continues this one.");
     else if (row->tries >= RUN_TRIES_MAX) {
         run_words_put(into, "Three tries were made from this patch. Finish it by hand, or start the issue again.");
-    } else if (row->parent != 0u) run_words_count(into, "Started from the patch of run ", row->parent, ".");
+    } else say_started(into, sight->ledger, row);
 }
 
 void run_screen_say_held(core_buf_t *into, const run_screen_sight *sight) {

@@ -44,12 +44,21 @@ static void say_continued(core_buf_t *text, const run_ledger_row *follower) {
     run_tools_put_number(text, "", follower->run_id, "; publish is possible when that has ended, or stop it");
 }
 
+bool run_tools_say_only_one(core_buf_t *text, const char *before, const run_ledger_book *book, uint64_t run_id) {
+    const run_ledger_row *other = run_ledger_find(book, run_id);
+    if (other == NULL || !run_ledger_works(other) || run_ledger_limit(book) != RUN_RUNS_DEFAULT) return false;
+    run_tools_put(text, before);
+    run_tools_put_number(text, "only one run at a time is allowed now, and run ", run_id, " is at work");
+    return true;
+}
+
 static void say_busy(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
     const run_ledger_row *other = run_ledger_find(book, answer->run_id);
     if (answer->verb == RUN_VERB_PUBLISH && other != NULL && other->parent != 0u) {
         say_continued(text, other);
         return;
     }
+    if (other != NULL && other->issue != answer->issue && run_tools_say_only_one(text, "busy: ", book, answer->run_id)) return;
     run_tools_put_number(text, "busy: run ", answer->run_id, " is working");
     if (other == NULL || run_ledger_limit(book) == RUN_RUNS_DEFAULT) return;
     run_tools_put(text, " on issue ");

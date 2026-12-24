@@ -97,6 +97,7 @@ static const ev_read posting_ask_reads[] = {
     {.selector = "editorial.week_batch", .bytes = sizeof(week_batch_state)},
     {.selector = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)},
     {.selector = "editorial.pub_marks", .bytes = sizeof(pub_marks_state)},
+    {.selector = "editorial.posting_alerts", .bytes = sizeof(posting_alerts_state)},
 };
 
 const ev_module posting_ask_module = {
@@ -145,6 +146,10 @@ const week_batch_state *posting_ask_read_week_batch(const ev_view *view) {
 
 const pub_follow_state *posting_ask_read_follow(const ev_view *view) {
     return ev_view_state(view, 8, sizeof(pub_follow_state));
+}
+
+const posting_alerts_state *posting_ask_read_alerts(const ev_view *view) {
+    return ev_view_state(view, 10, sizeof(posting_alerts_state));
 }
 
 const pub_marks_state *posting_ask_read_marks(const ev_view *view) {

@@ -30,6 +30,7 @@ uint64_t run_tools_bench_conn(uint32_t which);
 evtest_rc run_tools_bench_call(uint16_t tool, uint32_t which, const char *args);
 evtest_rc run_tools_bench_call_bytes(uint16_t tool, uint32_t which, core_str_t args);
 evtest_rc run_tools_bench_answer(const run_answered *answer);
+evtest_rc run_tools_bench_brief_failed(uint64_t run_id, uint8_t reason);
 evtest_rc run_tools_bench_patch(uint64_t run_id, const char *rows);
 evtest_rc run_tools_bench_stored(uint64_t run_id, uint8_t stream, uint8_t fill);
 evtest_rc run_tools_bench_window(uint64_t run_id, uint8_t stream, const char *lines);

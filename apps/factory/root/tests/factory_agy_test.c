@@ -293,7 +293,8 @@ static void t_another_scan_ends_the_start(ctest_t *test) {
     CHECK(test, login_made(0600));
     CHECK(test, file_made(rules_file, "other rules", sizeof "other rules"));
     CHECK(test, !starts_with("agy"));
-    CHECK_EQ_U64(test, hostsim_said(&sim_host, "agy needs the FACTORY_SCAN_FILE of apps/factory/leaks"), 1u);
+    CHECK_EQ_U64(test, hostsim_said(&sim_host, "FACTORY_SCAN_FILE must be the factory-scan of apps/factory/leaks"), 1u);
+    CHECK_EQ_U64(test, hostsim_said(&sim_host, "as factory-scan-key (apps/factory/leaks/README.md)"), 1u);
     login_removed();
 }
 

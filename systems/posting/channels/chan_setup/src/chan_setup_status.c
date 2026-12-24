@@ -136,6 +136,13 @@ static void chan_setup_status_append_waiting(chan_setup_buf *buf, const chan_set
     chan_setup_status_append_off(buf, facts, channel);
 }
 
+void chan_setup_put_no_place(chan_setup_buf *buf, const posting_content_state *content, uint8_t channel) {
+    const posting_content_channel *slot = &content->channels[channel - 1u];
+    if (slot->has_desc == 0u || slot->desc.mode != EDITORIAL_MODE_API) return;
+    if (posting_route_names_place(posting_route_channel_ids(&content->places, channel))) return;
+    chan_setup_buf_cstr(buf, " no default destination: set it with route_ids_set, route_id 0");
+}
+
 static void chan_setup_status_one(chan_setup_buf *buf, const chan_setup_facts *facts,
                                   uint8_t channel, bool forced) {
     const chan_sync_channel *sync;
@@ -154,6 +161,7 @@ static void chan_setup_status_one(chan_setup_buf *buf, const chan_setup_facts *f
     chan_setup_status_append_ok(buf, facts->sync, channel);
     chan_setup_status_append_fail(buf, facts->sync, channel);
     chan_setup_status_append_waiting(buf, facts, channel);
+    chan_setup_put_no_place(buf, facts->content, channel);
     chan_setup_buf_raw(buf, "\n", 1u);
 }
 

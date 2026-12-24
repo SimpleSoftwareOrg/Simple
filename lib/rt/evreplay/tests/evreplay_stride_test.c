@@ -15,7 +15,8 @@ enum {
     BATCH = 64,
     ONE_STEP = 1,
     BIG_GROUP = 64,
-    STRETCH_GROUPS = 16
+    STRETCH_GROUPS = 16,
+    SEQ_AT = 24
 };
 
 typedef struct strays {
@@ -119,6 +120,36 @@ static void t_a_stray_write_undone_many_bytes_later_is_different(ctest_t *test) 
     ends_as_step_mode_does(test, 2, 500);
 }
 
+static bool damaged(uint32_t nth, bool sealed) {
+    rawfile_record record;
+    if (!kit_find_record((kit_wanted){RAWFILE_EVENT, FRONT + 1u, DESK_REPLY, nth}, &record)) return false;
+    if (sealed) return kit_seal_change(record.offset + SEQ_AT, STRAY);
+    return kit_raw_change(record.offset + SEQ_AT, STRAY);
+}
+
+static void t_a_stray_write_before_a_damaged_record_is_named(ctest_t *test) {
+    static const plan_of_file file = {ONE_STEP, 8, NEVER, ASK_FORWARD};
+    CHECK(test, written(&file));
+    CHECK(test, damaged(6, false));
+    ends_as_step_mode_does(test, 2, NEVER);
+}
+
+static void t_a_stray_write_before_a_wrong_record_is_named(ctest_t *test) {
+    static const plan_of_file file = {ONE_STEP, 8, NEVER, ASK_FORWARD};
+    CHECK(test, written(&file));
+    CHECK(test, damaged(6, true));
+    ends_as_step_mode_does(test, 2, NEVER);
+}
+
+static void t_a_damaged_record_alone_is_reported_without_a_rerun(ctest_t *test) {
+    static const plan_of_file file = {ONE_STEP, 8, NEVER, ASK_FORWARD};
+    static evreplay_report report;
+    CHECK(test, written(&file));
+    CHECK(test, damaged(6, false));
+    CHECK_EQ_I64(test, replayed(false, NEVER, NEVER, &report), EVREPLAY_CORRUPT);
+    CHECK(test, !kit_replayed()->reran);
+}
+
 static void t_a_stray_write_undone_between_two_sums_is_not_seen(ctest_t *test) {
     static const plan_of_file file = {ONE_STEP, 8, NEVER, ASK_FORWARD};
     static evreplay_report report;
@@ -132,4 +163,7 @@ CTEST_SUITE("evreplay_stride", {"a_stray_write_that_stays", t_a_stray_write_that
             {"one_undone_a_stride_later", t_a_stray_write_undone_a_stride_later_is_different},
             {"one_in_a_state_later_refolded", t_a_stray_write_in_a_state_later_refolded_is_different},
             {"one_undone_many_bytes_later", t_a_stray_write_undone_many_bytes_later_is_different},
+            {"one_before_a_damaged_record", t_a_stray_write_before_a_damaged_record_is_named},
+            {"one_before_a_wrong_record", t_a_stray_write_before_a_wrong_record_is_named},
+            {"a_damaged_record_alone", t_a_damaged_record_alone_is_reported_without_a_rerun},
             {"one_undone_between_two_sums", t_a_stray_write_undone_between_two_sums_is_not_seen})

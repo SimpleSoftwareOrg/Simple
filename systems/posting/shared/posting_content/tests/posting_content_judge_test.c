@@ -147,7 +147,29 @@ static void t_a_post_without_a_text_is_not_sent_even_if_it_was_approved(ctest_t 
     }
 }
 
+static void t_a_missing_text_is_named_before_an_older_message_that_came(ctest_t *test) {
+    static const struct { const char *text; uint8_t why; } CASES[] = {{"Text", POSTING_APPROVAL_OLD_CAME}, {"", POSTING_APPROVAL_NO_TEXT}};
+    const uint8_t post_id[EDITORIAL_ID_BYTES] = {JUDGE_EVENT};
+    static const editorial_pub_due due = {.pub_id = {5}, .post_id = {JUDGE_EVENT}, .revision = 1, .channel = JUDGE_CHANNEL, .mode = 1};
+    static const editorial_pub_live live = {.pub_id = {5}};
+    for (uint32_t index = 0; index < 2; index++) {
+        editorial_post_drafted fact = {.post_id = {JUDGE_EVENT}, .event_id = {JUDGE_EVENT}, .event_start_utc = JUDGE_START,
+                                       .revision = 2, .text_bytes = (uint16_t)strlen(CASES[index].text), .channel = JUDGE_CHANNEL,
+                                       .brand = 1, .lang = {'e', 'n'}};
+        memset(&judge_state, 0, sizeof judge_state);
+        judge_state.channels[JUDGE_CHANNEL - 1] = (posting_content_channel){.has_desc = 1, .desc = {.service = 1, .flags = EDITORIAL_CHAN_CAN_EDIT}};
+        judge_event(JUDGE_EVENT, JUDGE_START, 1);
+        CHECK(test, posting_content_kit_post(&judge_state, &fact, CASES[index].text));
+        CHECK(test, posting_content_kit_approve(&judge_state, post_id));
+        judge_fold(EDITORIAL_PUB_DUE, &due, sizeof due);
+        judge_fold(EDITORIAL_PUB_LIVE, &live, sizeof live);
+        CHECK(test, judge_look(JUDGE_EVENT));
+        CHECK_EQ_U64(test, judge_found.send_why, CASES[index].why);
+    }
+}
+
 CTEST_SUITE("posting_content_judge",
+            {"a_missing_text_is_named_before_an_older_message_that_came", t_a_missing_text_is_named_before_an_older_message_that_came},
             {"the_judge_alone_sees_what_happened_to_the_event", t_the_judge_alone_sees_what_happened_to_the_event},
             {"a_draft_of_a_moved_event_is_judged_before_the_approval", t_a_draft_of_a_moved_event_is_judged_before_the_approval},
             {"a_removed_event_is_no_longer_in_the_calendar", t_a_removed_event_is_no_longer_in_the_calendar},

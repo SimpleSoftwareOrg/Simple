@@ -172,7 +172,7 @@ static void t_edit_of_a_cancelled_live_post_is_no_send(ctest_t *test) {
     words_go_live(test);
     approval_kit_event(test, APPROVAL_KIT_START, 3);
     words_shown(test, "online: this post is live and stays online as it is. Changed since then: the event was cancelled."
-                      " If it should not stay online, call withdraw to take it down.");
+                      " If it should not stay online, delete it there by hand, then call resolve as `alerts` says.");
     CHECK_EQ_U64(test, approval_kit_calls(), 1);
     words_edit_is_no_send(test, "Not planned: the event was cancelled.");
 }

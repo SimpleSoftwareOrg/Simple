@@ -10,15 +10,26 @@ typedef struct walk_letter {
     bool (*act)(ctest_t *test);
 } walk_letter;
 
-bool walk_post_tool(ctest_t *test, uint16_t tool, const char *more) {
-    static char args[512];
-    char post_hex[WALK_HEX];
+void walk_name_post(char post_hex[WALK_HEX]) {
     uint8_t event_id[EDITORIAL_ID_BYTES];
     uint8_t post_id[EDITORIAL_ID_BYTES] = {0};
     posting_bench_id(event_id, 0x20u, APPROVAL_KIT_EVENT);
     if (walk_now()->kind != 0 && walk_now()->kind != WALK_FOR_LATER && walk_now()->kind != WALK_IN_A_WEEK) posting_bench_id(post_id, 0x10u, APPROVAL_KIT_EVENT);
     else (void)drafting_post_id(event_id, walk_now()->channel, "en", post_id);
     walk_hex(post_id, post_hex);
+}
+
+bool walk_is_of_another_post(const char *row) {
+    char post_hex[WALK_HEX];
+    if (!walk_has_no_event() || (strstr(row, "kind=draft_wait") == NULL && strncmp(row, "post ", 5) != 0)) return false;
+    walk_name_post(post_hex);
+    return strstr(row, post_hex) == NULL;
+}
+
+bool walk_post_tool(ctest_t *test, uint16_t tool, const char *more) {
+    static char args[512];
+    char post_hex[WALK_HEX];
+    walk_name_post(post_hex);
     (void)snprintf(args, sizeof args, "{\"post_id\":\"%s\"%s}", post_hex, more);
     return approval_kit_tool(test, tool, args);
 }
@@ -60,6 +71,7 @@ static bool walk_show(ctest_t *test) {
     found = strstr(world->shown, label);
     world->has_shown = found != NULL ? 1 : 0;
     world->shown_version = world->version;
+    world->shown_place = world->place;
     if (found != NULL) (void)snprintf(world->hash, sizeof world->hash, "%.64s", found + strlen(label));
     return found != NULL;
 }
@@ -81,6 +93,7 @@ uint32_t walk_shown_text(const char *shown) {
 static const char *walk_other_than_shown(ctest_t *test) {
     static const char *const LABELS[] = {"\ntitle: ", "\nstarts: ", "\nends: ", "\nbutton: ", "\nplace: ", "\nimage: "};
     (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
+    if (walk_now()->place != walk_now()->shown_place) return "the destination";
     if (walk_shown_text(approval_kit_reply()) != walk_shown_text(walk_now()->shown)) return "the text";
     for (size_t index = 0; index < sizeof LABELS / sizeof LABELS[0]; index++) {
         if (walk_line_changed(LABELS[index], approval_kit_reply())) return LABELS[index] + 1;
@@ -97,11 +110,7 @@ static bool walk_approve_shown(ctest_t *test) {
     (void)snprintf(more, sizeof more, ",\"content_hash\":\"%s\"", world->hash);
     if (!walk_post_tool(test, POSTING_TOOL_APPROVE, more)) return false;
     if (other != NULL) walk_note(WALK_RULE_SHOWN, "approved, but this was shown otherwise: ", other);
-    world->approved_version = world->shown_version;
-    world->is_unapproved = 0;
-    world->is_approved_late = walk_clock() >= world->start_utc ? 1 : 0;
-    world->is_withdrawn = 0;
-    world->is_rejected = 0;
+    walk_approved_as_shown();
     return true;
 }
 
@@ -116,9 +125,7 @@ static bool walk_edit(ctest_t *test) {
     if (!walk_post_tool(test, POSTING_TOOL_EDIT, more)) return false;
     world->texts += 1u;
     world->draft_text = world->texts;
-    world->wanted_text = world->texts;
     world->is_rejected = 0;
-    world->is_withdrawn = 0;
     world->is_told = 0;
     world->is_unapproved = 1;
     return true;
@@ -127,6 +134,7 @@ static bool walk_edit(ctest_t *test) {
 static bool walk_reject(ctest_t *test) {
     if (!walk_post_tool(test, POSTING_TOOL_REJECT, ",\"note\":\"no\"")) return false;
     walk_now()->is_rejected = 1;
+    walk_now()->is_unapproved = 0;
     return true;
 }
 
@@ -134,9 +142,7 @@ static bool walk_withdraw(ctest_t *test) {
     const uint32_t before = walk_now()->read_to;
     if (!walk_post_tool(test, POSTING_TOOL_WITHDRAW, "")) return false;
     CHECK(test, walk_now()->read_to == before);
-    walk_all_may_go();
-    walk_now()->is_withdrawn = 1;
-    walk_now()->is_told = strstr(approval_kit_reply(), "by hand") != NULL ? 1 : 0;
+    walk_take_back();
     return true;
 }
 
@@ -154,11 +160,7 @@ static bool walk_event_is(ctest_t *test, uint8_t status) {
 static void walk_event_changed(void) {
     walk_world *world = walk_now();
     world->version += 1u;
-    if (world->is_rejected == 0 || walk_online() == 0) return;
-    world->is_rejected = 0;
-    for (uint32_t index = 0; index < world->message_count; index++) {
-        if (world->messages[index].is_online != 0) world->wanted_text = world->messages[index].text;
-    }
+    if (walk_online() > 0) world->is_rejected = 0;
 }
 
 static bool walk_move(ctest_t *test) {
@@ -172,8 +174,13 @@ static bool walk_hide(ctest_t *test) {
     return walk_now()->status == WALK_PUBLISHED && walk_event_is(test, WALK_HIDDEN);
 }
 
+static bool walk_complete(ctest_t *test) {
+    return walk_now()->status == WALK_PUBLISHED && walk_event_is(test, WALK_COMPLETED);
+}
+
 static bool walk_publish(ctest_t *test) {
-    return walk_now()->status == WALK_HIDDEN && walk_event_is(test, WALK_PUBLISHED);
+    const uint8_t status = walk_now()->status;
+    return (status == WALK_HIDDEN || status == WALK_COMPLETED) && walk_event_is(test, WALK_PUBLISHED);
 }
 
 static bool walk_cancel(ctest_t *test) {
@@ -199,13 +206,45 @@ static bool walk_rename(ctest_t *test) {
     return true;
 }
 
+static void walk_channel_goes_by(ctest_t *test, uint8_t mode) {
+    static const char name[] = "chan";
+    unsigned char room[sizeof(editorial_channel_set) + sizeof name - 1u] = {0};
+    const editorial_channel_set item = {.channel = walk_now()->channel, .mode = mode, .enabled = 1, .lang_count = 1, .name_bytes = sizeof name - 1u};
+    memcpy(room, &item, sizeof item);
+    memcpy(room + sizeof item, name, sizeof name - 1u);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, room, sizeof room), EVSTEP_DONE);
+}
+
+static bool walk_channel_is(ctest_t *test, uint16_t flags) {
+    const uint8_t mode = walk_now()->is_by_hand != 0 ? EDITORIAL_MODE_MANUAL : EDITORIAL_MODE_API;
+    const uint8_t channel = walk_now()->channel;
+    const e2e_chan_spec chan = {.channel = channel, .mode = mode, .service = channel, .flags = flags, .image_max = 4,
+                                .outcome_class = channel == WALK_GOOGLE || channel == WALK_FACEBOOK ? 1 : 2};
+    CHECK_EQ_I64(test, e2e_set_channel(approval_kit_bench(), &chan), EVSTEP_DONE);
+    if (walk_now()->is_left_alone != 0) walk_channel_goes_by(test, mode);
+    return true;
+}
+
 static bool walk_channel_keeps(ctest_t *test, uint16_t flags) {
-    const e2e_chan_spec chan = {.channel = walk_now()->channel, .mode = 1, .service = walk_now()->channel, .flags = flags, .image_max = 4,
-                                .outcome_class = walk_now()->channel == WALK_TELEGRAM ? 2 : 1};
     if (walk_now()->flags == flags) return false;
     walk_now()->flags = flags;
-    CHECK_EQ_I64(test, e2e_set_channel(approval_kit_bench(), &chan), EVSTEP_DONE);
-    return true;
+    return walk_channel_is(test, flags);
+}
+
+static bool walk_goes_by_mode(ctest_t *test, uint8_t is_by_hand) {
+    if (walk_now()->is_by_hand == is_by_hand) return false;
+    walk_now()->is_by_hand = is_by_hand;
+    return walk_channel_is(test, walk_now()->flags);
+}
+
+static bool walk_worked_by_hand(ctest_t *test) {
+    if (walk_now()->is_by_hand != 0) return false;
+    walk_now()->is_left_alone = 1;
+    return walk_goes_by_mode(test, 1);
+}
+
+static bool walk_back_at_the_api(ctest_t *test) {
+    return walk_goes_by_mode(test, 0);
 }
 
 static bool walk_loses_its_edit(ctest_t *test) {
@@ -250,19 +289,23 @@ static const walk_letter WALK_LETTERS[] = {
     {'c', walk_call_goes}, {'l', walk_ok}, {'f', walk_refused}, {'x', walk_lost}, {'y', walk_lost_but_done},
     {'v', walk_show}, {'b', walk_approve_shown}, {'a', walk_approve}, {'e', walk_edit}, {'r', walk_reject},
     {'w', walk_withdraw}, {'p', walk_schedule_now}, {'m', walk_move}, {'R', walk_rename}, {'H', walk_hide},
-    {'P', walk_publish}, {'k', walk_cancel}, {'z', walk_remove}, {'C', walk_loses_its_edit}, {'D', walk_loses_its_deletion},
+    {'E', walk_complete}, {'P', walk_publish}, {'k', walk_cancel}, {'z', walk_remove}, {'C', walk_loses_its_edit}, {'D', walk_loses_its_deletion},
     {'T', walk_begins}, {'O', walk_is_over}, {'S', walk_restart}, {'Y', walk_restart_after_it_was_done},
     {'N', walk_neighbour_approved}, {'X', walk_neighbour_withdrawn},
-    {'B', walk_week_goes_out}};
+    {'B', walk_week_goes_out}, {'M', walk_somebody_posts_the_same},
+    {'t', walk_twin_approved}, {'j', walk_twin_corrected}, {'i', walk_twin_withdrawn}, {'g', walk_twin_loses_an_answer}, {'o', walk_twin_is_switched},
+    {'I', walk_worked_by_hand}, {'A', walk_back_at_the_api}, {'u', walk_answers_falsely},
+    {'V', walk_place_changes}, {'d', walk_place_goes_away}, {'G', walk_place_on_a_wrong_route}, {'U', walk_place_is_set}};
 
 bool walk_act(ctest_t *test, char letter) {
     for (size_t index = 0; index < sizeof WALK_LETTERS / sizeof WALK_LETTERS[0]; index++) {
         bool is_done = false;
         if (WALK_LETTERS[index].letter != letter) continue;
-        if (walk_has_no_event() && strchr("mRHPkz", letter) != NULL) return false;
+        if (walk_has_no_event() && strchr("mRHEPkz", letter) != NULL) return false;
         is_done = WALK_LETTERS[index].act(test);
         walk_judge_words("the tool: ", approval_kit_reply());
         if (is_done) walk_read_log();
+        if (is_done && walk_now()->is_by_hand == 0 && strchr("aberwpmRHPkz", letter) != NULL) walk_now()->is_left_alone = 0;
         return is_done;
     }
     return false;
@@ -277,11 +320,11 @@ void walk_judge_words(const char *where, const char *words) {
     }
 }
 
-void walk_draft_without_event(ctest_t *test, uint32_t number, const char *text) {
+void walk_draft_without_event(ctest_t *test, uint8_t channel, uint32_t number, const char *text) {
     static _Alignas(8) unsigned char room[sizeof(editorial_draft_wanted) + 32];
     const size_t length = strlen(text);
     editorial_draft_wanted draft = {.event_start_utc = APPROVAL_KIT_START, .revision = 1, .editor = APPROVAL_KIT_PERSON,
-                                    .channel = walk_now()->channel, .brand = 1, .lang = {'e', 'n'},
+                                    .channel = channel, .brand = 1, .lang = {'e', 'n'},
                                     .origin = EDITORIAL_ORIGIN_PERSON, .actor = EDITORIAL_ORIGIN_PERSON};
     if (length > sizeof room - sizeof draft) return;
     memcpy(&draft.text_bytes, &(uint16_t){(uint16_t)length}, sizeof(uint16_t));
@@ -320,9 +363,10 @@ static void walk_plan(ctest_t *test) {
     CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, 100), EVSTEP_DONE);
 }
 
-static void walk_open(ctest_t *test, uint8_t channel, char kind) {
+static void walk_open(ctest_t *test, uint8_t channel, char kind, bool has_twin) {
     walk_world *world = walk_now();
     memset(world, 0, sizeof *world);
+    world->test = test;
     world->start_utc = APPROVAL_KIT_START;
     world->status = WALK_PUBLISHED;
     world->kind = kind;
@@ -331,10 +375,15 @@ static void walk_open(ctest_t *test, uint8_t channel, char kind) {
     approval_kit_open(test, walk_now()->channel, world->flags);
     if (kind == WALK_BY_HAND) approval_kit_schedule(test, walk_now()->channel, POSTING_BENCH_START_UTC + 50);
     if (walk_is_in_a_week()) walk_open_the_week(test);
-    if (walk_has_no_event()) walk_draft_without_event(test, APPROVAL_KIT_EVENT, "Come and dance");
+    if (has_twin) walk_open_the_twin(test);
+    if (walk_has_no_event()) walk_draft_without_event(test, channel, APPROVAL_KIT_EVENT, "Come and dance");
     if (kind == 0 || kind == WALK_FOR_LATER || kind == WALK_IN_A_WEEK) walk_simple_drafts(test);
     if (kind != WALK_BY_HAND) walk_plan(test);
     walk_read_log();
+}
+
+static bool walk_is_a_start(uint8_t channel, char kind) {
+    return channel != WALK_GOOGLE || (kind != WALK_NO_EVENT && kind != WALK_WEEK_NO_EVENT);
 }
 
 static uint8_t walk_channel_of(char first) {
@@ -344,11 +393,11 @@ static uint8_t walk_channel_of(char first) {
 
 bool walk_play(ctest_t *test, const char *story) {
     const uint8_t channel = walk_channel_of(story[0]);
-    bool has_kind;
-    if (channel != WALK_TELEGRAM) story++;
-    has_kind = story[0] != '\0' && strchr("hnWQZ", story[0]) != NULL;
-    if (channel == WALK_GOOGLE && has_kind && strchr("nQ", story[0]) != NULL) return false;
-    walk_open(test, channel, (char)(has_kind ? story[0] : 0));
+    const bool has_twin = story[0] == '2';
+    if (channel != WALK_TELEGRAM || has_twin) story++;
+    const bool has_kind = story[0] != '\0' && strchr("hnWQZ", story[0]) != NULL;
+    if (!walk_is_a_start(channel, story[0])) return false;
+    walk_open(test, channel, (char)(has_kind ? story[0] : 0), has_twin);
     for (const char *step = story + (has_kind ? 1 : 0); *step != '\0'; step++) {
         if (!walk_act(test, *step)) return false;
     }

@@ -1,29 +1,10 @@
-#include <stdio.h>
-#include <string.h>
-
 #include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_walk_rules.h"
 
-static const char WALK_ACTS[] = "clfxyvbaerwpmRHPkzCDTOSY";
-
-static bool walk_is_clean(ctest_t *test, const char *story) {
-    const walk_verdict *seen = walk_judge(test, story);
-    for (uint32_t index = 0; index < seen->count; index++) {
-        (void)fprintf(stderr, "history %s breaks rule %u: %s\n", story, (unsigned)seen->found[index].rule, seen->found[index].words);
-    }
-    CHECK_EQ_U64(test, seen->count, 0);
-    return seen->is_played != 0;
-}
+static const char WALK_ACTS[] = "clfxyvbaerwpmRHPkzCDTOSYE";
 
 static void walk_every_act_from(ctest_t *test, const char *start) {
-    char story[WALK_STORY];
-    uint32_t played = 0;
-    CHECK(test, walk_is_clean(test, start));
-    for (const char *act = WALK_ACTS; *act != '\0'; act++) {
-        (void)snprintf(story, sizeof story, "%s%c", start, *act);
-        if (walk_is_clean(test, story)) played += 1u;
-    }
-    CHECK(test, played >= 5u);
+    walk_acts_from(test, start, WALK_ACTS);
 }
 
 static void t_walk_from_a_planned_post(ctest_t *test) {
@@ -142,6 +123,7 @@ static void t_walk_the_week_sends_nothing_beside_a_live_post(ctest_t *test) {
 
 static void t_walk_a_message_that_stays_is_told_after_every_withdrawal(ctest_t *test) {
     CHECK(test, walk_is_clean(test, "lkDe"));
+    CHECK(test, walk_is_clean(test, "lwDe"));
     CHECK(test, walk_is_clean(test, "lwfDe"));
     CHECK(test, walk_is_clean(test, "lwfek"));
     CHECK(test, walk_is_clean(test, "lwferk"));
@@ -161,6 +143,19 @@ static void t_walk_an_event_shown_again_asks_for_no_withdrawal(ctest_t *test) {
     CHECK(test, walk_is_clean(test, "hcHlP"));
     CHECK(test, walk_is_clean(test, "lmHP"));
     CHECK(test, walk_is_clean(test, "lRHP"));
+}
+
+static void t_walk_a_withdrawal_that_simple_forgets_is_a_finding(ctest_t *test) {
+    static const char *const STARTS[] = {"", "n", "h", "Z"};
+    for (size_t index = 0; index < sizeof STARTS / sizeof STARTS[0]; index++) {
+        CHECK(test, walk_play(test, STARTS[index]));
+        walk_take_back();
+        walk_run();
+        if (walk_now()->call.is_open == 0) (void)walk_week_goes_out(test);
+        walk_run();
+        CHECK_EQ_U64(test, walk_now()->finding_count, 1);
+        CHECK_EQ_U64(test, walk_now()->findings[0].rule, WALK_RULE_WITHDRAW);
+    }
 }
 
 CTEST_SUITE("posting_walk_system",
@@ -191,4 +186,5 @@ CTEST_SUITE("posting_walk_system",
             {"no_row_takes_down_a_good_live_post", t_walk_no_row_takes_down_a_good_live_post},
             {"a_message_that_stays_is_told_after_every_withdrawal", t_walk_a_message_that_stays_is_told_after_every_withdrawal},
             {"a_hidden_event_is_told_while_its_post_is_online", t_walk_a_hidden_event_is_told_while_its_post_is_online},
+            {"a_withdrawal_that_simple_forgets_is_a_finding", t_walk_a_withdrawal_that_simple_forgets_is_a_finding},
             {"an_event_shown_again_asks_for_no_withdrawal", t_walk_an_event_shown_again_asks_for_no_withdrawal})

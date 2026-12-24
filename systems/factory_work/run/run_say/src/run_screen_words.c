@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/factory_work/run/listing/listing.h"
 #include "systems/factory_work/run/run_say/run_say.h"
 #include "systems/factory_work/run/run_tools_text/run_tools_text.h"
 #include "systems/factory_work/run/viewlog/viewlog.h"
@@ -155,6 +156,8 @@ void run_screen_say_time(core_buf_t *into, const run_screen_sight *sight) {
     run_words_span(into, run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us));
 }
 
+enum { RUN_SCREEN_LISTED_FULL = LISTING_TITLE_MAX - 3 };
+
 static void put_title(core_buf_t *into, core_str_t title, size_t most) {
     size_t cut = most - RUN_SCREEN_DOTS;
     if (title.len <= most) {
@@ -249,6 +252,13 @@ static void say_parent(core_buf_t *into, const run_ledger_row *row) {
     run_words_count(into, "Goes on from run ", row->parent, ".");
 }
 
+static void say_unchanged(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
+    const char *before;
+    if (row == NULL) return;
+    before = core_buf_str(into).len > 0u ? " " : "";
+    if (run_tools_say_unchanged(into, before, sight->ledger, row)) run_words_put(into, ".");
+}
+
 void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     uint8_t phase = row == NULL || row->phase > RUN_PHASE_DISCARDED ? RUN_PHASE_FREE : row->phase;
@@ -262,6 +272,7 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     if (phase == RUN_PHASE_READY) say_ready(into, sight->ledger, row);
     say_undiscarded(into, row);
     say_parent(into, row);
+    say_unchanged(into, sight, row);
 }
 
 uint32_t run_screen_issues_shown(const run_screen_sight *sight) {
@@ -368,7 +379,8 @@ static void put_path(core_buf_t *into, core_str_t path) {
 }
 
 void run_screen_say_title(core_buf_t *into, core_str_t title) {
-    put_title(into, title, RUN_SCREEN_TITLE_MAX);
+    core_buf_put_str(into, title);
+    if (title.len >= RUN_SCREEN_LISTED_FULL) run_words_put(into, "...");
 }
 
 void run_screen_say_file(core_buf_t *into, core_str_t row) {

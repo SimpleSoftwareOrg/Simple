@@ -31,6 +31,8 @@ typedef struct advice_step {
     bool nothing;
     bool no_number;
     bool old_by_hand;
+    bool gone_by_hand;
+    bool is_beside;
     bool writes;
 } advice_step;
 
@@ -136,11 +138,14 @@ static bool advice_post_call(const char *action, const advice_step *step, const 
 }
 
 
+static bool advice_looks_first(const advice_step *step) {
+    if (!step->is_typed || step->looks_first) return true;
+    (void)fprintf(stderr, "a typed number, and no word to look at the message first\n");
+    return false;
+}
+
 static bool advice_remove_by_hand(const advice_step *step) {
-    if (step->is_typed && !step->looks_first) {
-        (void)fprintf(stderr, "a typed number, and no word to look at the message first\n");
-        return false;
-    }
+    if (!advice_looks_first(step)) return false;
     if (step->number != 0u) club_life_twins_by_hand(step->number);
     return true;
 }
@@ -305,10 +310,35 @@ static bool advice_resolve_by_text(const advice_step *step) {
     return again ? advice_resolve_as(step, ",\"outcome\":\"send_again\"") : advice_close_and_send(step);
 }
 
+static bool advice_may_delete(const advice_step *step) {
+    if (advice_wants && !step->is_beside) {
+        (void)fprintf(stderr, "a row asks to delete a post that is wanted\n");
+        return false;
+    }
+    return advice_looks_first(step);
+}
+
+static bool advice_delete_the_one(const advice_step *step) {
+    uint32_t online = club_life_twins_online(step->number);
+    if (!advice_may_delete(step)) return false;
+    if (!step->is_typed && step->message[0] != '\0') return club_life_twins_remove(step->message);
+    if (online > 1u) {
+        (void)fprintf(stderr, "more than one is online, and the row does not say which to delete\n");
+        return false;
+    }
+    if (online == 1u) club_life_twins_by_hand(step->number);
+    return true;
+}
+
+static bool advice_delete_and_resolve(const advice_step *step) {
+    return advice_delete_the_one(step) && advice_resolve_as(step, ",\"outcome\":\"not_online\"");
+}
+
 static bool advice_resolve(const advice_step *step) {
     uint32_t message = club_life_twins_message(step->number);
     char more[ADVICE_WORD * 2] = ",\"outcome\":\"online\"";
     if (step->number == 0u) return false;
+    if (step->gone_by_hand) return advice_delete_and_resolve(step);
     if (advice_reads && advice_resolve_by_text(step)) return true;
     if (step->no_number && message == 0u) return advice_send_anew(step);
     if (club_life_twins_online(step->number) == 0u) return advice_resolve_as(step, ",\"outcome\":\"not_online\"");
@@ -335,6 +365,14 @@ bool club_life_advice_settle_pub(const char *pub, const char *outcome) {
     return club_life_call("posting", arguments);
 }
 
+bool club_life_advice_answer(const char *outcome) {
+    char pub[ADVICE_ID];
+    advice_take(club_life_reply(), "call resolve with pub_id=", pub);
+    if (pub[0] != '\0' && strstr(club_life_reply(), outcome) != NULL) return club_life_advice_settle_pub(pub, outcome);
+    (void)fprintf(stderr, "no call of resolve with %s in: %.400s\n", outcome, club_life_reply());
+    return false;
+}
+
 bool club_life_advice_names(uint32_t number) {
     static char row[CLUB_LIFE_ADVICE_BYTES];
     char post[CLUB_LIFE_POST_CHARS];
@@ -353,6 +391,8 @@ static void advice_read(const char *row, advice_step *step) {
     advice_take(row, "pub_id=", step->pub);
     advice_take(row, " message=", step->message);
     step->old_by_hand = strstr(row, "do=delete the old message there by hand") != NULL;
+    step->gone_by_hand = strstr(row, "then call resolve with outcome not_online") != NULL;
+    step->is_beside = strstr(row, "it takes down the new text") != NULL || strstr(row, "delete the old post there by hand") != NULL;
     step->by_hand = strstr(row, "by hand") != NULL;
     step->looks_first = strstr(row, "look first whether message ") != NULL;
     step->is_typed = strstr(row, "was typed by hand") != NULL;
@@ -404,6 +444,7 @@ uint32_t club_life_advice_left(void) {
 
 static bool advice_choose(bool last_first, char row[CLUB_LIFE_ADVICE_BYTES]) {
     uint32_t open = club_life_advice_open();
+    if (open == 0u) return club_life_advice_row(0, row);
     for (uint32_t index = 0; index < open; index++) {
         if (!club_life_advice_row(last_first ? open - 1u - index : index, row)) return false;
         if (strstr(row, "nothing to do") == NULL && strstr(row, "do=nothing") == NULL) return true;

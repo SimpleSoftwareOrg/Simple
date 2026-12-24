@@ -82,7 +82,7 @@ static void place_files(void) {
 
 static bool refused(const char *scan) {
     const char *refusal = factory_leaks_refusal(&port, scan);
-    return refusal != NULL && strstr(refusal, "FACTORY_SCAN_FILE of apps/factory/leaks") != NULL && open_now == 0u;
+    return refusal != NULL && strstr(refusal, "FACTORY_SCAN_FILE must be the factory-scan of apps/factory/leaks") != NULL && open_now == 0u;
 }
 
 static void t_the_scan_of_this_build_is_taken(ctest_t *test) {

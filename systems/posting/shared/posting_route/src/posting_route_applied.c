@@ -5,7 +5,8 @@
 
 enum { ROUTE_PLACE_ROOM = POSTING_ROUTE_IDS * (2 + POSTING_ROUTE_ID_BYTES) + 1, ROUTE_PLACE_TEST = 255 };
 
-static bool names_a_place(const posting_route_ids *ids) {
+bool posting_route_names_place(const posting_route_ids *ids) {
+    if (ids == NULL || ids->present == 0) return false;
     for (uint8_t kind = 1; kind <= POSTING_ROUTE_PLACE_KINDS; kind++) {
         if (posting_route_id_of(ids, kind).len > 0) return true;
     }
@@ -50,7 +51,7 @@ static void note_brands(const posting_route_table *table, const posting_route_su
     for (uint32_t index = 0; index < POSTING_ROUTE_ROUTES; index++) {
         const posting_route_row *route = &table->routes[index];
         if (route->used == 0 || route->enabled == 0 || route->channel != subject->channel) continue;
-        if (!names_a_place(&table->route_slot_ids[index])) continue;
+        if (!posting_route_names_place(&table->route_slot_ids[index])) continue;
         if (posting_route_has_brand(route, subject)) {
             dest->brand_has_place = 1;
             if (memcmp(route->lang, subject->lang, sizeof route->lang) == 0) dest->lang_has_place = 1;
@@ -75,12 +76,24 @@ bool posting_route_apply(const posting_route_table *table, const posting_route_s
     if (any_route_matches(table, subject)) dest->has_route = 1;
     if (subject->needs_route != 0 && dest->has_route == 0) return true;
     dest->is_story = posting_route_story_for(table, subject);
-    if (names_a_place(ids)) dest->has_place = 1;
+    if (posting_route_names_place(ids)) dest->has_place = 1;
     if (ids != posting_route_channel_ids(table, subject->channel)) dest->has_own = 1;
     return place_digest(ids, posting_route_account_of(table, subject->channel), dest->place);
 }
 
+static bool is_first_place(const posting_route_setup *setup, const posting_route_applied *now) {
+    if (setup->route.has_place != 0 || (setup->marks & POSTING_ROUTE_PLACE_CHANGED) != 0) return false;
+    return now->has_place != 0 && setup->route.is_test == now->is_test;
+}
+
+static void take_first_place(posting_route_setup *setup, const posting_route_applied *now) {
+    const uint8_t is_story = setup->route.is_story;
+    setup->route = *now;
+    setup->route.is_story = is_story;
+}
+
 void posting_route_note(posting_route_setup *setup, const posting_route_applied *now, int64_t time_us) {
+    if (is_first_place(setup, now)) take_first_place(setup, now);
     if (memcmp(setup->route.place, now->place, sizeof now->place) != 0) {
         if ((setup->marks & POSTING_ROUTE_PLACE_CHANGED) == 0) setup->place_changed_us = time_us;
         setup->marks |= POSTING_ROUTE_PLACE_CHANGED;

@@ -78,18 +78,18 @@ static void no_number_lose(ctest_t *test) {
 static bool no_number_shows_the_way_out(ctest_t *test) {
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("state: withdrawn"));
     return approval_kit_says("state: withdrawn, as far as Simple knows the message is still on the channel: look first whether message 42 is this post,") &&
-           approval_kit_says(" Then delete it there by hand and call withdraw again\n");
+           approval_kit_says(" Then delete it there by hand and ");
 }
 
 static void no_number_by_hand_only(ctest_t *test) {
     approval_kit_restart(test);
     no_number_wait(test);
     CHECK(test, !e2e_area_has_request_text(approval_kit_bench(), "/deleteMessage"));
-    CHECK(test, no_number_alert(test, "remove it by hand"));
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK(test, no_number_alert(test, "by hand"));
+    CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_says("call resolve with pub_id="));
     no_number_wait(test);
     CHECK(test, !e2e_area_has_request_text(approval_kit_bench(), "/deleteMessage"));
-    CHECK(test, no_number_alert(test, "alerts: 0 "));
+    CHECK(test, approval_kit_deleted_by_hand(test) && no_number_alert(test, "alerts: 0 "));
 }
 
 static void no_number_live(ctest_t *test) {
@@ -211,7 +211,6 @@ static void t_no_number_a_withdrawal_opens_no_second_post(ctest_t *test) {
     no_number_moved(test);
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
     no_number_wait(test);
-    CHECK(test, no_number_refuses(test, NO_NUMBER_GONE, "then call withdraw once more"));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Own words\""));
     CHECK(test, !approval_kit_approve(test) && approval_kit_says(NO_NUMBER_WORDS));
     CHECK(test, no_number_resolve(test, NO_NUMBER_GONE) && approval_kit_approve(test));
@@ -302,7 +301,7 @@ static void t_no_number_a_new_text_after_a_typed_number_goes_out_anew(ctest_t *t
     no_number_lose(test);
     CHECK(test, no_number_resolve(test, NO_NUMBER_GIVEN));
     CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Second text\""));
-    CHECK(test, !approval_kit_says("takes it down") && no_number_both("Simple does not change or delete it", "withdraw once more"));
+    CHECK(test, !approval_kit_says("takes it down") && no_number_both("Simple does not change or delete it", "call withdraw and do what its answer says"));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
     no_number_by_hand_only(test);
     approval_kit_event(test, APPROVAL_KIT_START + NO_NUMBER_DAY_S, 1);
@@ -313,7 +312,7 @@ static void t_no_number_a_new_text_after_a_typed_number_goes_out_anew(ctest_t *t
 }
 
 static void no_number_says_the_steps(ctest_t *test) {
-    CHECK(test, no_number_both("Look first whether message 42 is this post;", "Then delete it there by hand and call withdraw once more."));
+    CHECK(test, no_number_both("Look first whether message 42 is this post;", "delete it there by hand and call resolve as `alerts` says"));
     CHECK(test, approval_kit_says(" After that, edit it."));
 }
 

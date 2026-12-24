@@ -105,8 +105,9 @@ static void right_taken_down(ctest_t *test) {
     right_nothing_left(test);
     CHECK(test, right_alert(test, "look first whether message 43 is this post,") && !approval_kit_says("message 42"));
     approval_kit_restart(test);
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
     right_nothing_left(test);
+    CHECK(test, approval_kit_deleted_by_hand(test));
     CHECK(test, right_alert(test, "alerts: 0 "));
 }
 
@@ -148,7 +149,7 @@ static void t_right_number_without_one_keeps_the_known(ctest_t *test) {
 }
 
 static void right_send_again(ctest_t *test) {
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_deleted_by_hand(test));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"A new post\"") && approval_kit_approve(test));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, RIGHT_SOON));
     right_wait(test);
