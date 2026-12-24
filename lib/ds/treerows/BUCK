@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "treerows",
+    srcs = [
+        "src/treerows_change.c",
+        "src/treerows_digest.c",
+        "src/treerows_table.c",
+        "src/treerows_view.c",
+    ],
+    headers = [
+        "src/treerows_internal.h",
+        "treerows.h",
+    ],
+    deps = ["gate//third_party/mbedtls:mbedtls"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "treerows_kit",
+    srcs = ["tests/treerows_kit.c"],
+    headers = ["tests/treerows_kit.h"],
+    exported_deps = [":treerows"],
+)
+
+c_test(name = "treerows_test", srcs = ["tests/treerows_test.c"], deps = [":treerows_kit"])
+
+c_test(name = "treerows_change_test", srcs = ["tests/treerows_change_test.c"], deps = [":treerows_kit"])
+
+c_test(
+    name = "treerows_digest_test",
+    srcs = ["tests/treerows_digest_test.c"],
+    deps = [
+        ":treerows_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "treerows_fuzz", srcs = ["tests/treerows_fuzz.c"], deps = [":treerows_kit"])
