@@ -106,18 +106,23 @@ static void pushes_out(ctest_t *test, uint32_t build, uint32_t depth, uint32_t o
     CHECK_EQ_U64(test, kit_depth(&g_line, build), depth);
 }
 
-static void t_a_seventeenth_digest_pushes_out_the_oldest_that_is_not_current(ctest_t *test) {
+static void t_an_eighteenth_digest_pushes_out_the_oldest_that_is_not_current(ctest_t *test) {
     kit_begin(&g_line, WIDE);
     for (uint32_t build = 1; build <= LANDLINE_BUILDS; build++) CHECK_EQ_U64(test, kit_start(&g_line, build, build), LANDLINE_APPLIED);
     remember();
-    refused(test, kit_start(&g_line, 17, 17), LANDLINE_BUILDS_FULL);
+    refused(test, kit_start(&g_line, LANDLINE_BUILDS + 1, LANDLINE_BUILDS + 1), LANDLINE_BUILDS_FULL);
     kit_leave(&g_line, 10);
-    pushes_out(test, 17, 12, 10);
-    pushes_out(test, 18, 13, 11);
+    pushes_out(test, 18, 12, 10);
+    pushes_out(test, 19, 13, 11);
     for (uint32_t build = 1; build < 10; build++) CHECK_EQ_U64(test, kit_depth(&g_line, build), build);
     kit_main_moved(&g_line, 2);
-    for (uint32_t build = 1; build < 10; build++) pushes_out(test, 18 + build, build, build);
-    pushes_out(test, 28, 10, 12);
+    for (uint32_t build = 1; build < 10; build++) pushes_out(test, 19 + build, build, build);
+    pushes_out(test, 29, 10, 12);
+}
+
+static void t_the_state_has_the_size_the_readme_names(ctest_t *test) {
+    CHECK_EQ_U64(test, LANDLINE_BUILDS, 17);
+    CHECK_EQ_U64(test, sizeof g_line, 3216);
 }
 
 static void t_a_build_needs_a_new_number_and_a_present_stack(ctest_t *test) {
@@ -210,8 +215,9 @@ CTEST_SUITE("landline_build",
             {"a_build_keeps_its_start", t_a_build_keeps_its_start},
             {"a_build_keeps_its_end", t_a_build_keeps_its_end},
             {"a_repeat_replaces_the_build_of_the_same_digest", t_a_repeat_replaces_the_build_of_the_same_digest},
-            {"a_seventeenth_digest_pushes_out_the_oldest_that_is_not_current",
-             t_a_seventeenth_digest_pushes_out_the_oldest_that_is_not_current},
+            {"an_eighteenth_digest_pushes_out_the_oldest_that_is_not_current",
+             t_an_eighteenth_digest_pushes_out_the_oldest_that_is_not_current},
+            {"the_state_has_the_size_the_readme_names", t_the_state_has_the_size_the_readme_names},
             {"a_build_needs_a_new_number_and_a_present_stack", t_a_build_needs_a_new_number_and_a_present_stack},
             {"no_stack_is_present_before_main_is_known", t_no_stack_is_present_before_main_is_known},
             {"a_build_ends_once", t_a_build_ends_once},
