@@ -145,7 +145,42 @@ static void t_an_address_set_after_the_approval_keeps_a_post_without_an_event(ct
     CHECK_EQ_U64(test, found.current.status, POSTING_CONTENT_BUTTON_NONE);
 }
 
+static uint8_t place_lost_why(ctest_t *test, uint16_t kind, uint8_t marks) {
+    static posting_content_approval found;
+    const editorial_post_stale stale = {.post_id = {9}, .revision = 1, .reason = EDITORIAL_STALE_RULE_CHANGED};
+    const editorial_post_withdrawn withdrawn = {.post_id = {9}, .revision = 1, .person = 20};
+    const editorial_post_rejected rejected = {.post_id = {9}, .revision = 1, .person = 20};
+    const void *facts[] = {&stale, &withdrawn, &rejected};
+    const uint16_t which = kind == EDITORIAL_POST_STALE ? 0u : kind == EDITORIAL_POST_WITHDRAWN ? 1u : 2u;
+    const ev_selector *selector = &posting_content_module.selectors[0];
+    const ev_head head = {.kind = kind, .len = sizeof withdrawn};
+    place_open_eventless(test, "a");
+    place_state.posts[0].setup.marks |= marks;
+    place_state.posts[0].is_live = 1;
+    for (uint16_t index = 0; index < selector->fold_count; index++) {
+        if (selector->folds[index].kind == kind) selector->folds[index].fold(&place_state, &head, facts[which]);
+    }
+    CHECK(test, posting_content_approval_of(&place_state, place_state.posts[0].post_id, &found));
+    CHECK_EQ_U64(test, place_state.posts[0].has_approval, 0);
+    return found.lost_why;
+}
+
+static void t_an_answer_before_the_stale_mark_keeps_the_reason(ctest_t *test) {
+    CHECK_EQ_U64(test, place_lost_why(test, EDITORIAL_POST_STALE, POSTING_ROUTE_PLACE_CHANGED), POSTING_APPROVAL_SETUP_CHANGED);
+    CHECK_EQ_U64(test, place_lost_why(test, EDITORIAL_POST_STALE, 0), POSTING_APPROVAL_OK);
+}
+
+static void t_a_person_who_ends_a_sent_post_gives_no_reason(ctest_t *test) {
+    static const uint8_t MARKS[] = {POSTING_ROUTE_PLACE_CHANGED, POSTING_ROUTE_BASE_CHANGED, POSTING_ROUTE_ZONE_CHANGED};
+    for (size_t index = 0; index < sizeof MARKS / sizeof MARKS[0]; index++) {
+        CHECK_EQ_U64(test, place_lost_why(test, EDITORIAL_POST_WITHDRAWN, MARKS[index]), POSTING_APPROVAL_OK);
+        CHECK_EQ_U64(test, place_lost_why(test, EDITORIAL_POST_REJECTED, MARKS[index]), POSTING_APPROVAL_OK);
+    }
+}
+
 CTEST_SUITE("posting_content_place",
+            {"an_answer_before_the_stale_mark_keeps_the_reason", t_an_answer_before_the_stale_mark_keeps_the_reason},
+            {"a_person_who_ends_a_sent_post_gives_no_reason", t_a_person_who_ends_a_sent_post_gives_no_reason},
             {"an_address_set_after_the_approval_keeps_it", t_an_address_set_after_the_approval_keeps_a_post_without_an_event},
             {"only_an_approved_post_of_an_api_channel_goes_nowhere", t_only_an_approved_post_of_an_api_channel_goes_nowhere},
             {"ids_without_a_place_name_their_route", t_ids_without_a_place_name_their_route},

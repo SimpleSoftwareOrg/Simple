@@ -122,7 +122,50 @@ static void club_life_spoken_telegram_nowhere_approve(ctest_t *test) {
     spoken_leaves_at_its_time(test);
 }
 
+static bool spoken_withdrawn_while_off(uint8_t channel) {
+    if (!spoken_open(channel) || !club_life_twins_plan(CLUB_LIFE_THIS_WEEK) || !club_life_pass(CLUB_LIFE_BEGUN_SETTLE_S)) return false;
+    return club_life_twins_switch(false) && club_life_withdraw(spoken_post);
+}
+
+static void spoken_off_ends(ctest_t *test) {
+    CHECK(test, club_life_begun_settled(0) && club_life_twins_switch(true));
+    CHECK(test, club_life_pass(CLUB_LIFE_TWINS_SOON_S) && club_life_begun_settled(0));
+}
+
+static void spoken_off(ctest_t *test, uint8_t channel) {
+    CHECK(test, spoken_withdrawn_while_off(channel) && strstr(club_life_reply(), "does not delete it now: the channel is switched off") != NULL);
+    CHECK(test, club_life_spoken_alert(CLUB_LIFE_THIS_WEEK));
+    spoken_off_ends(test);
+}
+
+static void club_life_spoken_telegram_off(ctest_t *test) {
+    spoken_off(test, CLUB_LIFE_TWINS_TELEGRAM);
+}
+
+static void club_life_spoken_google_off(ctest_t *test) {
+    spoken_off(test, CLUB_LIFE_TWINS_GOOGLE);
+}
+
+static void club_life_spoken_facebook_off(ctest_t *test) {
+    spoken_off(test, CLUB_LIFE_TWINS_FACEBOOK);
+}
+
+static void club_life_spoken_telegram_off_withdraw(ctest_t *test) {
+    static char sentence[SPOKEN_SAID];
+    const char *told;
+    CHECK(test, spoken_withdrawn_while_off(CLUB_LIFE_TWINS_TELEGRAM));
+    told = strstr(club_life_reply(), "The message is still on the channel");
+    CHECK(test, told != NULL);
+    (void)snprintf(sentence, sizeof sentence, "%s", told == NULL ? "" : told);
+    CHECK(test, club_life_spoken_do(CLUB_LIFE_THIS_WEEK, sentence));
+    spoken_off_ends(test);
+}
+
 CTEST_SUITE("club_life_spoken",
+            {"telegram_off", club_life_spoken_telegram_off},
+            {"google_off", club_life_spoken_google_off},
+            {"facebook_off", club_life_spoken_facebook_off},
+            {"telegram_off_withdraw", club_life_spoken_telegram_off_withdraw},
             {"telegram_nowhere", club_life_spoken_telegram_nowhere},
             {"telegram_nowhere_approve", club_life_spoken_telegram_nowhere_approve},
             {"telegram_draft", club_life_spoken_telegram_draft},

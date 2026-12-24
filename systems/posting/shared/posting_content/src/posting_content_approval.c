@@ -293,12 +293,18 @@ void pc_take_approval(posting_content_state *state, uint32_t slot, const uint8_t
     post->setup = (posting_route_setup){.route = found.route, .counts = pc_counts_of(state, post->channel)};
 }
 
-void pc_drop_approval(posting_content_state *state, uint32_t slot) {
+static uint8_t pc_lost_why(const posting_content_state *state, const posting_content_post *post, const posting_content_approval *found, uint8_t new_state) {
+    if (post->approval_form > PC_FORM_SEND) return found->edit_why;
+    if (new_state == EDITORIAL_POST_STALE_STATE && post->is_live != 0 && found->send_why == POSTING_APPROVAL_OK) return pc_new_send_why(state, post, found);
+    return found->send_why;
+}
+
+void pc_drop_approval(posting_content_state *state, uint32_t slot, uint8_t new_state) {
     posting_content_post *post = &state->posts[slot];
     posting_content_approval found;
     if (post->has_approval == 0) return;
     pc_check_approval(state, post, &found);
-    post->lost_why = post->approval_form > PC_FORM_SEND ? found.edit_why : found.send_why;
+    post->lost_why = pc_lost_why(state, post, &found, new_state);
     post->earlier_why = post->lost_why;
     post->has_approval = 0;
     post->approval_form = PC_FORM_OLD;

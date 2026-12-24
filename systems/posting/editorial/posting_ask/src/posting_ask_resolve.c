@@ -169,10 +169,25 @@ static pub_follow_left left_of(const posting_ask_run *run, const posting_ask_unc
 }
 
 static void say_left(const posting_ask_run *run, posting_ask_unclear *item, const pub_follow_left *left) {
-    if (item->request.outcome != 0) posting_view_buf_cstr(&item->buf, "Nothing changed. ");
-    pub_follow_left_say(&item->buf, left);
+    if (item->request.outcome != 0) posting_view_buf_cstr(&item->buf, left == NULL ? "Nothing changed." : "Nothing changed. ");
+    if (left == NULL) posting_ask_put_held(run, item->record, &item->buf);
+    else pub_follow_left_say(&item->buf, left);
     if (item->request.outcome == 0) answer_settled(run, item);
     else posting_ask_refuse_saying(run, item->record->post_id, POSTING_REASON_BAD_TRANSITION, &item->buf);
+}
+
+static void close_left(const posting_ask_run *run, posting_ask_unclear *item) {
+    if (!posting_ask_close_on_word(run, item->record)) return;
+    if (pub_follow_newer_is_out(run->facts.follow, run->facts.pubs, item->record)) resolve_words_old_gone(&item->buf);
+    else resolve_words_deleted(&item->buf, posting_content_waits_only_for(run->facts.content, item->record->pub_id));
+    answer_settled(run, item);
+}
+
+static bool settle_held(const posting_ask_run *run, posting_ask_unclear *item) {
+    if (!posting_ask_is_held(run, item->record)) return false;
+    if (item->request.outcome == POSTING_REQUEST_NOT_ONLINE) close_left(run, item);
+    else say_left(run, item, NULL);
+    return true;
 }
 
 static void settle_left_there(const posting_ask_run *run, posting_ask_unclear *item) {
@@ -181,10 +196,7 @@ static void settle_left_there(const posting_ask_run *run, posting_ask_unclear *i
         say_left(run, item, &left);
         return;
     }
-    if (!posting_ask_close_on_word(run, item->record)) return;
-    if (pub_follow_newer_is_out(left.facts.follow, left.facts.pubs, left.record)) resolve_words_old_gone(&item->buf);
-    else resolve_words_deleted(&item->buf, posting_content_waits_only_for(run->facts.content, item->record->pub_id));
-    answer_settled(run, item);
+    close_left(run, item);
 }
 
 static void settle_number(const posting_ask_run *run, posting_ask_unclear *item) {
@@ -335,6 +347,7 @@ static resolve_words_no why_not_unclear(const publications_record *record) {
 
 static void settle(const posting_ask_run *run, posting_ask_unclear *item) {
     fill_case(run, item);
+    if (settle_held(run, item)) return;
     const pub_follow_left left = left_of(run, item);
     const bool is_refused = pub_follow_left_unchanged(&left);
     const bool lacks_number = (item->words.can_edit | item->words.can_delete) != 0u && pub_follow_left_unnumbered(&left);

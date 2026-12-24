@@ -1,3 +1,5 @@
+#include <stdio.h>
+
 #include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_walk_rules.h"
 
@@ -132,10 +134,70 @@ static void t_a_post_that_waits_for_its_week_says_both(ctest_t *test) {
     CHECK(test, !approval_kit_says("then the post goes out at its time"));
 }
 
+static void out_lists_are_empty(ctest_t *test, int32_t from_start, uint32_t more) {
+    const bool nothing_waits = approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says("waiting: 0\n");
+    const bool nothing_rings = approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 0 ");
+    CHECK(test, nothing_waits && nothing_rings);
+    if (!nothing_waits || !nothing_rings) (void)fprintf(stderr, "the place went away %d s after the start and %u s\n", (int)from_start, (unsigned)more);
+}
+
+static void out_place_goes_away_at(ctest_t *test, int32_t from_start, uint32_t more) {
+    CHECK(test, walk_play(test, "n"));
+    walk_pass((uint32_t)(walk_now()->start_utc + from_start - walk_clock()));
+    if (more > 0) walk_pass(more);
+    CHECK(test, walk_act(test, 'd') && walk_act(test, 'l'));
+    walk_settle(test);
+    out_lists_are_empty(test, from_start, more);
+}
+
+static void t_a_place_that_goes_away_during_the_send_asks_for_nothing(ctest_t *test) {
+    static const int32_t MOMENTS[] = {-3600, -1, 0, 1, 2, 20};
+    for (size_t index = 0; index < sizeof MOMENTS / sizeof MOMENTS[0]; index++) {
+        for (uint32_t more = 0; more < 3u; more++) out_place_goes_away_at(test, MOMENTS[index], more);
+    }
+}
+
+static void out_time_zone_changes(ctest_t *test) {
+    const editorial_rule_zone_set zone = {.std_offset_s = 10800, .dst_offset_s = 10800};
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone), EVSTEP_DONE);
+}
+
+static void out_picture_folder_changes(ctest_t *test) {
+    CHECK_EQ_I64(test, e2e_set_image_base(approval_kit_bench(), "https://media.example.test/other"), EVSTEP_DONE);
+}
+
+static void out_show_calls_it_sent(ctest_t *test) {
+    CHECK(test, walk_act(test, 'v'));
+    CHECK(test, approval_kit_says("content_hash: "));
+    CHECK(test, !approval_kit_says("not sent: "));
+}
+
+static void out_is_withdrawn_after(ctest_t *test, const char *story, void (*change)(ctest_t *test)) {
+    CHECK(test, walk_play(test, story));
+    CHECK_EQ_U64(test, walk_online(), 1);
+    change(test);
+    CHECK(test, walk_act(test, 'w'));
+    out_show_calls_it_sent(test);
+    walk_settle(test);
+    CHECK_EQ_U64(test, walk_online(), 0);
+    out_show_calls_it_sent(test);
+}
+
+static void t_a_withdrawn_post_was_sent_whatever_changed_before(ctest_t *test) {
+    static const char *const WITH_PICTURES[] = {"cl", "3cl", "4cl"};
+    out_is_withdrawn_after(test, "ncl", out_time_zone_changes);
+    for (size_t index = 0; index < sizeof WITH_PICTURES / sizeof WITH_PICTURES[0]; index++) {
+        out_is_withdrawn_after(test, WITH_PICTURES[index], out_time_zone_changes);
+        out_is_withdrawn_after(test, WITH_PICTURES[index], out_picture_folder_changes);
+    }
+}
+
 CTEST_SUITE("posting_walk_out",
             {"a_post_that_is_out_asks_for_nothing", t_a_post_that_is_out_asks_for_nothing},
             {"a_post_that_did_not_arrive_keeps_its_row", t_a_post_that_did_not_arrive_keeps_its_row},
             {"a_post_the_channel_put_off_keeps_its_row", t_a_post_the_channel_put_off_keeps_its_row},
+            {"a_place_that_goes_away_during_the_send_asks_for_nothing", t_a_place_that_goes_away_during_the_send_asks_for_nothing},
+            {"a_withdrawn_post_was_sent_whatever_changed_before", t_a_withdrawn_post_was_sent_whatever_changed_before},
             {"a_new_text_keeps_its_row", t_a_new_text_keeps_its_row},
             {"a_lost_correction_keeps_its_row", t_a_lost_correction_keeps_its_row},
             {"a_correction_that_cannot_go_out_keeps_its_row", t_a_correction_that_cannot_go_out_keeps_its_row},

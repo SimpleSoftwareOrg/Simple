@@ -93,7 +93,7 @@ static void mark_post_inactive(posting_content_state *state, const uint8_t post_
                                uint32_t revision, uint8_t new_state) {
     uint32_t slot = posting_book_find_revision(state->posts, post_id, revision);
     if (slot == PC_NO_SLOT) return;
-    pc_drop_approval(state, slot);
+    pc_drop_approval(state, slot, new_state);
     state->posts[slot].state = new_state;
     state->posts[slot].final_order = pc_take_order(state);
 }

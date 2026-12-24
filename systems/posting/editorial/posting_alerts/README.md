@@ -135,8 +135,8 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 
 - Alert records: 512 (`POSTING_ALERTS_CAP`); a full table drops the oldest finished record, else the oldest lowest-severity alert, which it counts.
 - Publication and job link ring: 1,024 entries (`POSTING_ALERTS_LINKS`); the oldest link is overwritten.
-- Record size: 88 bytes; link size: 56 bytes; state size: 235,336 bytes: the alerts and links, the 16-entry channel-to-site
-  map, 2,048 plans of 64 bytes, then the stops of 16 channels (1,792 bytes).
+- Record size: 88 bytes; link size: 56 bytes; state size: 235,464 bytes: the alerts and links, the 16-entry channel-to-site
+  map, 2,048 plans of 64 bytes, then the stops of 16 channels (1,920 bytes).
   A record keeps `site_id` at 58, `person` at 60, `week_day` at 64, `left_out` at 68, `total` at 70 and
   `due_utc` at 72.
 - Invalid stored fields (wrong length, zero subject, channel outside 1..16, reason or result outside range,

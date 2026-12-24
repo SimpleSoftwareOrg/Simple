@@ -35,9 +35,9 @@ static uint8_t begun_or(const posting_view_facts *facts, const posts_entry *entr
 }
 
 static uint8_t group_of_unsent(const posting_view_facts *facts, const publications_record *rec) {
+    if (rec->state == EDITORIAL_PUB_LIVE_STATE) return posting_view_held_group(facts, rec);
     if (rec->state != EDITORIAL_PUB_DUE_STATE && rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE) return POSTING_VIEW_GROUP_NONE;
-    if (!posting_view_pub_stopped(facts, rec->pub_id) || is_closed_pub(facts, rec)) return POSTING_VIEW_GROUP_NONE;
-    return POSTING_VIEW_GROUP_STOPPED;
+    return is_closed_pub(facts, rec) ? POSTING_VIEW_GROUP_NONE : posting_view_held_group(facts, rec);
 }
 
 static uint8_t group_of_pub(const posting_view_facts *facts, const publications_record *rec) {

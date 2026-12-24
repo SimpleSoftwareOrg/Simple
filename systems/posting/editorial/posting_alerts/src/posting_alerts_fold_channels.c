@@ -175,6 +175,7 @@ void posting_alerts_list_on_chan_ended(posting_alerts_state *state, const ev_hea
         posting_alerts_note_unapplied(state);
         return;
     }
+    if (event->result == CHANNELS_RESULT_RATE_LIMITED) posting_stops_pause(&state->stops, event->channel, head->time_us, event->wait_s);
     if (event->operation != CHANNELS_OP_TOKEN_REFRESH) return;
     if (event->result == CHANNELS_RESULT_REFRESHED) {
         posting_alerts_close_channel(state, event->channel);
