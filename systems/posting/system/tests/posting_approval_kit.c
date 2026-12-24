@@ -129,6 +129,13 @@ void approval_kit_event(ctest_t *test, int64_t start_utc, uint8_t status) {
                  EVSTEP_DONE);
 }
 
+void approval_kit_other_brand_event(ctest_t *test, int64_t start_utc, uint8_t status) {
+    calendar_event_set event = {.start_utc = start_utc, .end_utc = start_utc + 3600, .brand = 2, .status = status};
+    posting_bench_id(event.event_id, 0x20u, APPROVAL_KIT_EVENT + 1);
+    CHECK_EQ_I64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event),
+                 EVSTEP_DONE);
+}
+
 void approval_kit_remove_event(ctest_t *test) {
     calendar_drop_event event = {0};
     posting_bench_id(event.event_id, 0x20u, APPROVAL_KIT_EVENT);

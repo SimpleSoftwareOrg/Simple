@@ -46,7 +46,7 @@ static const posting_alert_record *posting_alerts_raise_find(uint8_t kind, const
 static void t_layout_and_limits_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(posting_alert_record), 88);
     CHECK_EQ_U64(test, sizeof(posting_alert_link), 56);
-    CHECK_EQ_U64(test, sizeof(posting_alerts_state), 235464);
+    CHECK_EQ_U64(test, sizeof(posting_alerts_state), 393440);
     CHECK_EQ_U64(test, offsetof(posting_alert_record, site_id), 58);
     CHECK_EQ_U64(test, offsetof(posting_alert_record, person), 60);
     CHECK_EQ_U64(test, offsetof(posting_alert_record, week_day), 64);
@@ -54,7 +54,7 @@ static void t_layout_and_limits_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(posting_alert_record, total), 70);
     CHECK_EQ_U64(test, offsetof(posting_alert_record, due_utc), 72);
     CHECK_EQ_U64(test, POSTING_ALERTS_CAP, 512);
-    CHECK_EQ_U64(test, POSTING_ALERT_MAX, 18);
+    CHECK_EQ_U64(test, POSTING_ALERT_MAX, 19);
     CHECK_EQ_U64(test, posting_alerts_severity(POSTING_ALERT_DESK_JOB), 1);
     CHECK_EQ_U64(test, posting_alerts_severity(POSTING_ALERT_DRAFT_WAIT), 2);
     CHECK_EQ_U64(test, posting_alerts_severity(POSTING_ALERT_PUB_WAIT), 2);
