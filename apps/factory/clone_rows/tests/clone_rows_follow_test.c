@@ -108,9 +108,10 @@ static bool script_has_line(const char *line) {
 }
 
 static void t_script_row_lines_match_built_rows(ctest_t *test) {
-    static const uint8_t steps[] = {CLONE_ROWS_COPY, CLONE_ROWS_SPARSE, CLONE_ROWS_SWITCH, CLONE_ROWS_APPLY,
-                                    CLONE_ROWS_DIFF};
-    static const char *const names[] = {"row_copy", "row_sparse", "row_switch", "row_apply", "row_diff"};
+    static const uint8_t steps[] = {CLONE_ROWS_COPY,  CLONE_ROWS_SPARSE, CLONE_ROWS_SWITCH, CLONE_ROWS_UNREMOTE,
+                                    CLONE_ROWS_GATE,  CLONE_ROWS_APPLY,  CLONE_ROWS_DIFF};
+    static const char *const names[] = {"row_copy", "row_sparse", "row_switch", "row_unremote",
+                                        "row_gate", "row_apply",  "row_diff"};
     static char line[CLONE_ROWS_TEXT_BYTES];
     for (size_t index = 0; index < sizeof steps / sizeof steps[0]; index++) {
         CHECK(test, build_row_line(steps[index], names[index], line, sizeof line));

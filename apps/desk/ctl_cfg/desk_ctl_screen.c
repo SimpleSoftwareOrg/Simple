@@ -59,7 +59,6 @@ static bool desk_pb_step_checks(const playbook_t *book, const playbook_step_t *s
         desk_ctl_set_err(target.err, 0u, "bad_playbook_screen");
         return false;
     }
-    if (screen_index == book->landmark_screen) return true;
     screen = &book->screens[screen_index];
     if (!desk_pb_add_check(target.out->screen_checks, &target.out->screen_checks_hdr.record_count,
                            step_index, &screen->checks[PLAYBOOK_CHECK_HASH])) return false;

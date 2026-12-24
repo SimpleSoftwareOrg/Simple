@@ -34,10 +34,14 @@ It uses caller-provided static storage only, allocates nothing, and never repeat
 
 - The driver chooses every filename itself: `shot-<16 lower hex>.png` (25 bytes) from a monotonic counter, placed under `shots_dir`.
 - No path or filename field exists in `guestmon.screendump`.
-- After the monitor returns ok for `screendump`, the driver reads the file with bound `GUESTMON_SHOT_MAX_BYTES` (1,048,576 bytes, matching
-  `lib/drv/blobs` `BLOBS_BYTES_MAX`), removes the file, rejects empty or oversized files, and calls `blobs_put` on the caller's `lib/drv/blobs` store.
-- Larger files answer `GUESTMON_FAIL_TOO_LARGE` (8); missing files answer `GUESTMON_FAIL_NO_FILE` (9); empty files, read errors, or `blobs_put`
-  failures answer `GUESTMON_FAIL_BLOB` (10).
+- The folder is one in which somebody else writes: the monitor's program puts the file there, and it may have been taken over. So the driver does not
+  read through the ordinary file port. It uses `shots_reader` (`lib/base/ports/foreign.h`), a type of its own.
+- `read_once` opens the name once, follows no link, does not wait at a named pipe, looks at the opened file and reads from that same descriptor.
+  It takes only a regular file with exactly one name, up to `GUESTMON_SHOT_MAX_BYTES` (1,048,576 bytes, matching `lib/drv/blobs` `BLOBS_BYTES_MAX`).
+- The bytes must begin as a PNG file of `shot_width` by `shot_height` (`lib/fmt/pngrows`). Only the head is checked here, not the whole picture.
+- The file is removed in every case, and `blobs_put` stores it on the caller's `lib/drv/blobs` store. A refused file never leaves an older picture in its place.
+- Answers: larger files `GUESTMON_FAIL_TOO_LARGE` (8); missing files `GUESTMON_FAIL_NO_FILE` (9); empty files, read errors, or `blobs_put` failures
+  `GUESTMON_FAIL_BLOB` (10); a file that is not plain, no PNG, or of another size `GUESTMON_FAIL_NOT_PICTURE` (11).
 - Leftover `shot-<16 lower hex>.png` files are removed at `guestmon_init`.
 
 Note on image format and size cap: the driver asks the monitor for compressed PNG via the pinned command
@@ -90,7 +94,8 @@ Buttons are `1` (`left`), `2` (`middle`), and `3` (`right`); all other values ar
   without repeat, VM lifecycle events (`STOP`, `SHUTDOWN`, `RESET`, ignored unknown event), oversized line recovery.
 - `guestmon_requests_test`: exact wire bytes for pointer move, left/middle/right button down/up, key down/up, closed 65-key table pin, bad requests,
   init refusals.
-- `guestmon_shot_test`: screenshot via `simfs` and `blobs_put`, too-large file, missing file, empty file, leftover file cleanup at start.
+- `guestmon_shot_test`: screenshot via `simfs` and `blobs_put`, too-large file, missing file, empty file, a text, another size, a file that is not plain,
+  no older picture after a refusal, leftover file cleanup at start. The real files are in `lib/io/posix_fs/tests/foreign_real_test.c`.
 - `guestmon_replay_test`: reopening and folding a stored log produces zero I/O on the scripted twin (and `again` redelivery is dropped).
 - `guestmon_fuzz`: feeds arbitrary lines from the twin and checks that every request is answered exactly once, never two commands are in flight,
   and no command is sent while down.

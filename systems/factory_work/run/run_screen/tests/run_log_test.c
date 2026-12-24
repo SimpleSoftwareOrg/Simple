@@ -63,18 +63,48 @@ static void t_two_runs_print_in_turns_and_never_mix(ctest_t *test) {
     CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
 }
 
-static void t_a_long_log_comes_two_pieces_a_second(ctest_t *test) {
-    two_print_in_turns(test);
-    CHECK(test, prints(NEWEST, 2, "b3\n") && opens(OLDER, "a1\na2\n"));
-    CHECK(test, opens(0, "b1\nb2\n") && asks_for(NEWEST, 3u) && comes("b1\nb2\nb3\n"));
-    CHECK(test, prints(OLDER, 2, "a3\n") && comes("b1\nb2\nb3\n"));
+static bool prints_many(uint64_t run_id, uint32_t pieces) {
+    bool printed = runs(run_id);
+    for (uint32_t index = 0; index < pieces; index++) printed = printed && prints(run_id, index, "x\n");
+    return printed;
+}
+
+static bool holds_lines(uint32_t lines) {
+    const run_view *view = screen_bench_view();
+    return view->log_first == 0u && view->log_count == lines && view->next == lines && view->text_bytes == lines * 2u;
+}
+
+static void t_a_long_log_comes_twelve_pieces_a_second(ctest_t *test) {
+    CHECK(test, screen_bench_open() && prints_many(OLDER, 2u * RUN_SCREEN_ASKS + 2u) && runs(NEWEST));
+    CHECK(test, shows(OLDER, RUN_SHOW_LOG) && holds_lines(12u));
+    CHECK_EQ_U64(test, screen_bench_kinds(RUN_OUTPUT_WANTED), RUN_SCREEN_ASKS);
+    CHECK_EQ_U64(test, screen_bench_kinds(RUN_OUTPUT_WINDOW), RUN_SCREEN_ASKS);
+    CHECK(test, ticks() && holds_lines(2u * RUN_SCREEN_ASKS + 2u));
+    CHECK_EQ_U64(test, screen_bench_kinds(RUN_OUTPUT_WANTED), 1u);
+    CHECK_EQ_I64(test, screen_bench_tick(), EVTEST_OK);
+    CHECK_EQ_U64(test, screen_bench_kinds(RUN_OUTPUT_WANTED), 0u);
+}
+
+static void t_a_tick_asks_as_often(ctest_t *test) {
+    CHECK(test, screen_bench_open() && prints_many(NEWEST, 2u * RUN_SCREEN_ASKS + 1u));
+    CHECK(test, ticks() && holds_lines(2u * RUN_SCREEN_ASKS));
+    CHECK_EQ_U64(test, screen_bench_kinds(RUN_OUTPUT_WANTED), RUN_SCREEN_ASKS);
+    CHECK(test, ticks() && holds_lines(2u * RUN_SCREEN_ASKS + 1u));
+}
+
+static void t_a_piece_that_is_gone_is_passed_over(ctest_t *test) {
+    CHECK(test, screen_bench_open() && runs(NEWEST) && prints(NEWEST, 0, "b1\n") && prints(NEWEST, 1, "b2\n") && prints(NEWEST, 2, "gone\n"));
+    screen_bench_tamper(NULL);
+    CHECK(test, comes("b1\nb2\n") && screen_bench_view()->next == 3u);
+    CHECK(test, prints(NEWEST, 3, "b4\n") && comes("b4\n"));
+    CHECK_EQ_U64(test, screen_bench_view()->log_first, 3u);
 }
 
 static void t_a_line_between_switch_and_tick_goes_to_its_own_run(ctest_t *test) {
     two_print_in_turns(test);
     CHECK(test, opens(OLDER, "a1\na2\n") && prints(OLDER, 2, "a3\n") && prints(NEWEST, 2, "b3\n"));
-    CHECK(test, opens(0, "b1\nb2\n") && comes("b1\nb2\nb3\n"));
-    CHECK(test, opens(OLDER, "a1\na2\n") && comes("a1\na2\na3\n"));
+    CHECK(test, opens(0, "b1\nb2\nb3\n") && prints(OLDER, 3, "a4\n") && comes("b1\nb2\nb3\n"));
+    CHECK(test, opens(OLDER, "a1\na2\na3\na4\n"));
 }
 
 static void t_another_page_gives_the_card_its_log_back(ctest_t *test) {
@@ -148,7 +178,9 @@ static void t_an_unknown_run_has_no_lines(ctest_t *test) {
 CTEST_SUITE("run_log",
             {"the_log_page_is_no_look_at_the_patch", t_the_log_page_is_no_look_at_the_patch},
             {"a_switch_asks_for_the_lines_of_the_other_run", t_a_switch_asks_for_the_lines_of_the_other_run},
-            {"a_long_log_comes_two_pieces_a_second", t_a_long_log_comes_two_pieces_a_second},
+            {"a_long_log_comes_twelve_pieces_a_second", t_a_long_log_comes_twelve_pieces_a_second},
+            {"a_tick_asks_as_often", t_a_tick_asks_as_often},
+            {"a_piece_that_is_gone_is_passed_over", t_a_piece_that_is_gone_is_passed_over},
             {"the_disk_page_gives_it_back_too", t_the_disk_page_gives_it_back_too},
             {"two_runs_print_in_turns_and_never_mix", t_two_runs_print_in_turns_and_never_mix},
             {"a_line_between_switch_and_tick_goes_to_its_own_run", t_a_line_between_switch_and_tick_goes_to_its_own_run},

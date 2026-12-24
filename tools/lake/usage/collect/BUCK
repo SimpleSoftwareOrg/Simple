@@ -4,6 +4,7 @@ c_library(
     name = "collect",
     srcs = [
         "src/usage_collect.c",
+        "src/usage_collect_marks.c",
         "src/usage_kinds.c",
         "src/usage_tables.c",
     ],
@@ -17,6 +18,7 @@ c_library(
         "//lib/base/ports:ports",
         "//tools/lake/usage/lines:lines",
         "//tools/lake/usage/list:list",
+        "//tools/lake/usage/marks:marks",
         "//tools/lake/usage/read:read",
         "//tools/lake/usage/record:record",
         "//tools/lake/usage/seen:seen",
@@ -44,5 +46,9 @@ c_library(
 )
 
 c_test(name = "usage_collect_test", srcs = ["tests/usage_collect_test.c"], deps = [":collect_kit"])
+
+c_test(name = "usage_collect_marks_test", srcs = ["tests/usage_collect_marks_test.c"], deps = [":collect_kit"])
+
+c_test(name = "usage_collect_streams_test", srcs = ["tests/usage_collect_streams_test.c"], deps = [":collect_kit"])
 
 c_test(name = "usage_collect_edge_test", srcs = ["tests/usage_collect_edge_test.c"], deps = [":collect_kit"])

@@ -864,6 +864,8 @@ max `32,768` B (`160` B per line). Read-back scripts are max `4,096` B (`readbac
 | `site` | `site ID NAME` | `ID` `1..65535`, `NAME` `[a-z][a-z0-9_]{2,31}`, max `32` |
 | `playbook` | `playbook FILE SHA256HEX` | Reviewed canonical playbook; lowercase hash must match |
 | `readback` | `readback FILE SHA256HEX` | Optional read-back script; lowercase hash must match |
+| `page_plan` | `page_plan FILE SHA256HEX` | Optional format 2 plan; only with `page_site` and `--reader-socket`. A run also needs `--guest-folder` |
+| `page_site` | `page_site FILE SHA256HEX` | Reviewed description of the plan's site; a change stops a run that is going on |
 | `site_hours` | `site_hours EN START END` | Global UTC minutes: `EN` `0|1`, `START`/`END` `0..1439` (`start == end`: 24 h) |
 | `site_rest` | `site_rest WARN OTHER GAP` | Global seconds: `WARN` `3600..2592000`, `OTHER` `0..2592000`, `GAP` `0..86400` |
 | `step_classes` | `step_classes SHA256HEX CSV` | `1..64` items of `keep` or `short`; max `16` entries |
@@ -916,7 +918,7 @@ Exit codes: `0` ok, `1` not running / stale / failure, `2` bad CLI usage.
   `unknown`, `probe_timeout`, `rest`, `no_landmark`, `landmark_pending`, `signin`).
 - `monitor`: `up` or `down`.
 - `input_events_since_lock`, `capture_events_since_lock`: must both be `0` while locked.
-- `half_typed`: shown only when the desk left a half-typed character open; click into the guest and press Escape once.
+- `half_typed`: shown only when the desk left a half-typed character open; do not click into the guest; press Escape once.
 - `job`, `job_step`, `job_phase`: active job hex id or `none`, step index, and phase (`idle`, `act`, `capture`,
   `check`, `waiting_readback`, `at_gate`, `waiting_person`, `done`, `stopped`, `unknown`).
 - `last_claim_utc` / `last_claim_outcome` (`none`, `job`, `empty`, `bad_job`, `refused`, `failed`),
@@ -954,14 +956,16 @@ A rising `refused_connections` means a playbook or a site tries to reach a host 
 
 A **stop** halts a site without touching the screen and opens a `work.person_needed` item:
 `landmark_failed` (1), `unexpected_screen` (2, applies `warning_rest_s`), `preview_differs` (3), `cap_reached` (4),
-`person_at_console` (5), `verifier_unavailable` (6), `submit_gate_closed` (7), `monitor_down` (8), `vm_gone` (9).
+`person_at_console` (5), `verifier_unavailable` (6), `submit_gate_closed` (7), `monitor_down` (8), `vm_gone` (9),
+`key_stuck` (12), `focus_moved` (13), `word_not_shown` (14); these three rest the site like `unexpected_screen`.
 1. Take the console via the `desk-console` SSH lock wrapper.
 2. Confirm `console_locked=true`, `input_events_since_lock=0`, and `capture_events_since_lock=0` in `status`.
 3. Inspect and fix the guest screen manually, then close the console.
 4. Confirm `console_locked=false`, wait for `resting_until_utc` to expire if set (clearing never shortens rest),
    and run `desk_worker clear SITE --spool DIR` as `--owner-uid`.
    The spool dir must be `0700` and request files mode `0600` (`clear 1 SITE TIME_US NONCE_HEX`, max `160` B).
-   Each clear runs at most once across crashes; it refuses with `console_locked` or `run_active`.
+   Each clear runs at most once across crashes; it refuses with `console_locked` or `run_active`,
+   the second also while a page run goes on.
 
 **After a crash:** restart `desk_worker serve`.
 It replays `events.raw` in fold-only mode before starting any driver, resets `console_lock` to `start` (locked),
@@ -972,7 +976,7 @@ Checked against: `apps/desk/README.md`, `apps/desk/root/README.md`, `apps/desk/c
 `apps/desk/ctl/desk_ctl_spool.c`, `apps/desk/ctl/desk_ctl_settings_apply.c`, `apps/desk/ctl_cfg/desk_ctl_settings_parse.c`,
 `apps/desk/ctl_cfg/desk_ctl_settings_guest.c`, `systems/desk/system/README.md`, `systems/desk/work/site_rest/README.md`,
 `systems/desk/work/run/README.md`, `systems/desk/guest/console_lock/README.md`, `systems/posting/assist/desk_setup/README.md`,
-`systems/posting/assist/desk_ask/README.md`, `systems/desk/work/catalog/work_club.h`,
+`systems/posting/assist/desk_ask/README.md`, `systems/desk/work/catalog_club/catalog_club.h`,
 `systems/desk/guest/catalog/guest_catalog.h`.
 
 ### Making reference crops
@@ -1171,6 +1175,7 @@ HTTP answer and nothing is stored.
 | `worker=not_running` (`reason=stale` / `missing` / `bad_file`) | Desk status old, absent, or unreadable | Check `desk_worker` process and `--status` path |
 | `landmark_failed` / `signin` | Landmark check failed or session expired | Take console, sign in, close, `clear` |
 | `unexpected_screen` | Blocker, popup, or warning seen | Take console, resolve, wait rest, `clear` |
+| `key_stuck` / `focus_moved` / `word_not_shown` | The desk stopped typing: a key would not come up, the focus left the field, or the word did not appear | Take console, look at the field, clear it, `clear` |
 | `preview_differs` | Preview check failed before submit | Inspect evidence hash, fix content/playbook |
 | `control_missing` | Crop missed, model missed, or no fallback | Console: evidence frame, `deskcrop` crop, new hash |
 | `verifier_unavailable` | Verifier unanswered past `verify_timeout` | Check verifier service (not built yet) |

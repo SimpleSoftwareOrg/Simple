@@ -22,6 +22,7 @@
 #include "systems/desk/work/content_bind/content_bind.h"
 #include "systems/desk/work/evidence/evidence.h"
 #include "systems/desk/work/landmark_check/landmark_check.h"
+#include "systems/desk/work/page_run/page_run.h"
 #include "systems/desk/work/run/run.h"
 #include "systems/desk/work/site_rest/site_rest.h"
 #include "systems/desk/work/verify/verify.h"
@@ -243,6 +244,7 @@ const screen_state *desk_sys_kit_screen(const desk_sys_kit *kit);
 const console_lock_state *desk_sys_kit_console(const desk_sys_kit *kit);
 const guest_gate_state *desk_sys_kit_gate(const desk_sys_kit *kit);
 const run_state *desk_sys_kit_run(const desk_sys_kit *kit);
+const page_run_state *desk_sys_kit_page_run(const desk_sys_kit *kit);
 const verify_state *desk_sys_kit_verify(const desk_sys_kit *kit);
 const evidence_state *desk_sys_kit_evidence(const desk_sys_kit *kit);
 const landmark_check_state *desk_sys_kit_landmark_check(const desk_sys_kit *kit);

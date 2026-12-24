@@ -20,7 +20,7 @@ static void club_calls_audit_send_site_refused(ctest_t *test, uint8_t reason) {
 }
 
 static void t_club_calls_audit_run_ended_maps_all_desk_stop_reasons_pinned(ctest_t *test) {
-    static const uint8_t expected[] = {3u, 4u, 7u, 8u, 11u, 2u, 10u, 9u, 11u, 11u, 10u, 6u};
+    static const uint8_t expected[] = {3u, 4u, 7u, 8u, 11u, 2u, 10u, 9u, 11u, 11u, 10u, 6u, 7u, 7u, 7u};
     for (uint8_t stop_reason = WORK_STOP_NONE; stop_reason <= WORK_STOP_MAX; stop_reason++) {
         work_run_ended ended = {.run_id = 1u, .result = WORK_RESULT_STOPPED, .stop_reason = stop_reason};
         work_club_report_queued report;
@@ -38,7 +38,7 @@ static void t_club_calls_audit_run_ended_maps_all_desk_stop_reasons_pinned(ctest
 }
 
 static void t_club_calls_audit_run_ended_stop_12_refused_at_boundary_and_stored_precond(ctest_t *test) {
-    work_run_ended ended = {.run_id = 1u, .result = WORK_RESULT_STOPPED, .stop_reason = 12u};
+    work_run_ended ended = {.run_id = 1u, .result = WORK_RESULT_STOPPED, .stop_reason = WORK_STOP_MAX + 1u};
     work_club_report_queued report;
     const club_calls_state *state;
     CHECK(test, club_calls_audit_setup_claimed(&club_calls_audit_stored_bench, 0u));

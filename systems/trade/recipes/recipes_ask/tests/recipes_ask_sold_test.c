@@ -36,7 +36,7 @@ static void t_drain_adds_the_nights_of_a_range(ctest_t *test) {
     CHECK(test, with_sales());
     bench_night(BENCH_NIGHT + 2, 1, refund);
     CHECK(test, bench_preset());
-    CHECK(test, bench_answer_is(RECIPES_TOOL_DRAIN, "{\"from\":\"2026-12-04\",\"to\":\"2026-12-07\"}",
+    CHECK(test, bench_answer_is(RECIPES_TOOL_DRAIN, "{\"from_date\":\"2026-12-04\",\"to_date\":\"2026-12-07\"}",
                                 "Stock drained on the nights 2026-12-04 to 2026-12-07, 2 nights with sales:\n"
                                 "Stock: Gin\n"
                                 "- 201 | House gin: 760 ml, 1 bottle of 700 ml and 60 ml\n"
@@ -86,7 +86,7 @@ static void t_nights_without_sales_say_so(ctest_t *test) {
     CHECK(test, with_sales());
     CHECK(test, bench_answer_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2026-12-06\"}",
                                 "Stock drained on the night of 2026-12-06: no sales are kept for it.\n"));
-    CHECK(test, bench_answer_is(RECIPES_TOOL_MISSING, "{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"}",
+    CHECK(test, bench_answer_is(RECIPES_TOOL_MISSING, "{\"from_date\":\"2026-11-01\",\"to_date\":\"2026-11-30\"}",
                                 "Sold without a recipe on the nights 2026-11-01 to 2026-11-30, 0 nights with sales.\n"));
 }
 
@@ -96,7 +96,7 @@ static void t_missing_lists_the_products_without_a_recipe(ctest_t *test) {
                                 "Sold without a recipe on the night of 2026-12-05:\n- 118 | Entry 10 | Door: 5 sold\n"));
     bench_recipe(BENCH_ENTRY, 0, NULL);
     CHECK(test, bench_preset());
-    CHECK(test, bench_answer_is(RECIPES_TOOL_MISSING, "{\"from\":\"2026-12-05\",\"to\":\"2026-12-05\"}",
+    CHECK(test, bench_answer_is(RECIPES_TOOL_MISSING, "{\"from_date\":\"2026-12-05\",\"to_date\":\"2026-12-05\"}",
                                 "Sold without a recipe on the nights 2026-12-05 to 2026-12-05, 1 night with sales:\n"
                                 "Every product sold has a recipe.\n"));
 }
@@ -152,21 +152,21 @@ static void t_a_recipe_part_may_be_a_supplier_article(ctest_t *test) {
 
 static void t_the_nights_are_checked(ctest_t *test) {
     CHECK(test, with_sales());
-    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{}", "date, or from and to, is required\n"));
-    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2026-12-05\",\"to\":\"2026-12-06\"}",
-                                 "give date, or from and to, not both\n"));
-    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"from\":\"2026-12-05\"}", "to is required with from\n"));
-    CHECK(test, bench_refused_is(RECIPES_TOOL_MISSING, "{\"to\":\"2026-12-05\"}", "from is required with to\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{}", "date, or from_date and to_date, is required\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2026-12-05\",\"to_date\":\"2026-12-06\"}",
+                                 "give date, or from_date and to_date, not both\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"from_date\":\"2026-12-05\"}", "to_date is required with from_date\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_MISSING, "{\"to_date\":\"2026-12-05\"}", "from_date is required with to_date\n"));
     CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"date\":\"05.12.2026\"}", "date must be a day such as 2026-12-05\n"));
-    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"from\":\"2026-12-05\",\"to\":\"2026-12-04\"}", "to must not be before from\n"));
-    CHECK(test, bench_refused_is(RECIPES_TOOL_MISSING, "{\"from\":\"2025-10-31\",\"to\":\"2026-12-05\"}",
-                                 "from to to spans at most 400 nights\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"from_date\":\"2026-12-05\",\"to_date\":\"2026-12-04\"}", "to_date must not be before from_date\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_MISSING, "{\"from_date\":\"2025-10-31\",\"to_date\":\"2026-12-05\"}",
+                                 "from_date to to_date spans at most 400 nights\n"));
     CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2026-12-05\",\"night\":1}", "unknown argument: night.\n"));
 }
 
 static void t_a_range_of_400_nights_is_taken(ctest_t *test) {
     CHECK(test, with_sales());
-    CHECK(test, bench_answer_is(RECIPES_TOOL_MISSING, "{\"from\":\"2025-11-01\",\"to\":\"2026-12-05\"}",
+    CHECK(test, bench_answer_is(RECIPES_TOOL_MISSING, "{\"from_date\":\"2025-11-01\",\"to_date\":\"2026-12-05\"}",
                                 "Sold without a recipe on the nights 2025-11-01 to 2026-12-05, 1 night with sales:\n"
                                 "- 118 | Entry 10 | Door: 5 sold\n"));
 }
@@ -175,8 +175,8 @@ static void t_nights_older_than_the_ring_are_refused(ctest_t *test) {
     CHECK(test, with_sales());
     CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2025-10-31\"}",
                                  "date must be on or after 2025-11-01: only the last 400 nights of sales are kept\n"));
-    CHECK(test, bench_refused_is(RECIPES_TOOL_MISSING, "{\"from\":\"2025-10-01\",\"to\":\"2025-11-15\"}",
-                                 "from must be on or after 2025-11-01: only the last 400 nights of sales are kept\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_MISSING, "{\"from_date\":\"2025-10-01\",\"to_date\":\"2025-11-15\"}",
+                                 "from_date must be on or after 2025-11-01: only the last 400 nights of sales are kept\n"));
     CHECK(test, bench_answer_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2025-11-01\"}",
                                 "Stock drained on the night of 2025-11-01: no sales are kept for it.\n"));
 }
@@ -196,6 +196,17 @@ static void t_too_many_stock_items_fail(ctest_t *test) {
                                  "Failed: these nights name more than 256 stock items or products; ask for fewer nights.\n"));
 }
 
+static void t_the_old_night_names_are_still_read(ctest_t *test) {
+    CHECK(test, with_sales());
+    CHECK(test, bench_answer_is(RECIPES_TOOL_MISSING, "{\"from\":\"2025-11-01\",\"to\":\"2026-12-05\"}",
+                                "Sold without a recipe on the nights 2025-11-01 to 2026-12-05, 1 night with sales:\n"
+                                "- 118 | Entry 10 | Door: 5 sold\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"from_date\":\"2026-12-05\",\"from\":\"2026-12-05\"}",
+                                 "give from_date or from, not both\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"from\":\"2026-12-05\",\"to_date\":\"2026-12-05\",\"to\":\"2026-12-05\"}",
+                                 "give to_date or to, not both\n"));
+}
+
 CTEST_SUITE("recipes_ask_sold", {"drain_shows_one_night_per_stock_category", t_drain_shows_one_night_per_stock_category},
             {"drain_adds_the_nights_of_a_range", t_drain_adds_the_nights_of_a_range},
             {"a_refund_drains_back", t_a_refund_drains_back},
@@ -208,4 +219,5 @@ CTEST_SUITE("recipes_ask_sold", {"drain_shows_one_night_per_stock_category", t_d
             {"too_many_stock_items_fail", t_too_many_stock_items_fail},
             {"a_product_its_own_article_restocks_drains_itself", t_a_product_its_own_article_restocks_drains_itself},
             {"missing_lists_what_has_neither_a_recipe_nor_an_article", t_missing_lists_what_has_neither_a_recipe_nor_an_article},
-            {"a_recipe_part_may_be_a_supplier_article", t_a_recipe_part_may_be_a_supplier_article})
+            {"a_recipe_part_may_be_a_supplier_article", t_a_recipe_part_may_be_a_supplier_article},
+            {"the_old_night_names_are_still_read", t_the_old_night_names_are_still_read})

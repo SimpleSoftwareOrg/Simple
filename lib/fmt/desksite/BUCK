@@ -1,0 +1,71 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "desksite",
+    srcs = glob(["src/*.c"]),
+    headers = ["desksite.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/deskplan/address:address",
+        "//lib/fmt/deskplan/names:names",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/deskplan:deskplan",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "desksite_fixture",
+    srcs = ["tests/desksite_fixture.c"],
+    headers = ["tests/desksite_fixture.h"],
+    deps = [],
+    exported_deps = [
+        ":desksite",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "desksite_parse_test",
+    srcs = ["tests/desksite_parse_test.c"],
+    deps = [
+        ":desksite",
+        ":desksite_fixture",
+        "//lib/base/core:core",
+        "//lib/fmt/deskplan:deskplan",
+    ],
+)
+
+c_test(
+    name = "desksite_path_test",
+    srcs = ["tests/desksite_path_test.c"],
+    deps = [
+        ":desksite",
+        ":desksite_fixture",
+        "//lib/base/core:core",
+        "//lib/fmt/deskplan:deskplan",
+    ],
+)
+
+c_test(
+    name = "desksite_plan_test",
+    srcs = ["tests/desksite_plan_test.c"],
+    deps = [
+        ":desksite",
+        ":desksite_fixture",
+        "//lib/base/core:core",
+        "//lib/fmt/deskplan:deskplan",
+    ],
+)
+
+c_fuzz(
+    name = "desksite_fuzz",
+    srcs = ["tests/desksite_fuzz.c"],
+    deps = [
+        ":desksite",
+        ":desksite_fixture",
+        "//lib/base/core:core",
+        "//lib/fmt/deskplan:deskplan",
+    ],
+)

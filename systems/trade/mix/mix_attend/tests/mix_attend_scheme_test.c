@@ -60,7 +60,7 @@ static void t_two_events_with_schemes_count_one_each(ctest_t *test) {
 static void t_the_range_says_how_many_nights_have_no_scheme(ctest_t *test) {
     attend_answer answer;
     CHECK(test, start_night() && attend_scheme(0, NIGHT, 0, per_product));
-    answer = attend_ask(MIX_TOOL_NIGHTS, CALL_CALLER_PERSON, "{\"from\":\"2026-01-09\",\"to\":\"2026-01-10\"}");
+    answer = attend_ask(MIX_TOOL_NIGHTS, CALL_CALLER_PERSON, "{\"from_date\":\"2026-01-09\",\"to_date\":\"2026-01-10\"}");
     CHECK(test, strstr(answer.text, "2026-01-09: 12 visitors (9 paid, 3 comps);") != NULL);
     CHECK(test, strstr(answer.text, "Total: 13 visitors (10 paid, 3 comps);") != NULL);
     CHECK(test, strstr(answer.text, "Nights with no price scheme, each ticket 1 visitor: 1\n") != NULL);

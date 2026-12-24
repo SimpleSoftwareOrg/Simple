@@ -34,8 +34,11 @@ Refusals have `is_error` set: `busy: run 1200 is working`, `run is required: the
 for a bad argument, and `busy, ask again` when eight orders wait for their answer.
 
 A follow-up is `run.order`'s to decide, whose answer has the verb retry for both tools. A run in a state in which a plain retry is possible, but not this, `cannot be continued`; a third try in a row
-and a patch that is no longer stored have their own words. A run whose follow-up works is not published: the refusal names both runs, `factory_run` says `continued by: run 1300` and leaves `publish`
-out of `possible now`. The new run says `continues: run 1200, try 1 of 3`. A note is never cut and never repeated in a reply.
+and a patch that is no longer stored have their own words. A run whose follow-up works is not published: the refusal names the run at work, `factory_run` says `continued by: run 1300` and leaves `publish`
+out of `possible now`. While a run that went
+on from it, at any remove, is at work or publishing, publish is busy. Once a run that went on from it, at any remove, is published, a run stays unpublished for good
+(`run_ledger_published_after`): `factory_publish` and the page say which run that is. A pull request that is closed
+without a merge does not change this: the old run stays unpublished, and `factory_retry` starts the issue again. The new run says `continues: run 1200, try 1 of 3`. A note is never cut and never repeated in a reply.
 
 ## State, 8,352 bytes
 

@@ -6,13 +6,13 @@
 #include "lib/base/core/str.h"
 #include "lib/view/layout/layout.h"
 
-enum { LAYOUTHISTORY_STEPS_MAX = 15 };
+enum { LAYOUTHISTORY_STEPS_MAX = 15, LAYOUTHISTORY_TEXT_ROOM = LAYOUT_TEXT_MAX + 4 };
 
 typedef struct layouthistory {
     uint32_t revision;
     uint32_t steps;
-    char texts[LAYOUTHISTORY_STEPS_MAX + 1][LAYOUT_TEXT_MAX];
-    char standard[LAYOUT_TEXT_MAX];
+    char texts[LAYOUTHISTORY_STEPS_MAX + 1][LAYOUTHISTORY_TEXT_ROOM];
+    char standard[LAYOUTHISTORY_TEXT_ROOM];
 } layouthistory;
 
 typedef struct layouthistory_wish {
@@ -24,10 +24,10 @@ typedef struct layouthistory_wish {
 typedef struct layouthistory_room {
     layout tree;
     layout spare;
-    char text[LAYOUT_TEXT_MAX];
+    char text[LAYOUTHISTORY_TEXT_ROOM];
 } layouthistory_room;
 
-_Static_assert(sizeof(layouthistory_room) == 1320, "the room for a change is 1,320 bytes");
+_Static_assert(sizeof(layouthistory_room) == 1748, "the room for a change is 1,748 bytes");
 
 layout_rc layouthistory_begin(layouthistory *history, core_str_t standard, layouthistory_room *room);
 core_str_t layouthistory_text(const layouthistory *history);

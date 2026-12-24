@@ -227,7 +227,7 @@ static void agentrow_test_unknown_slot(ctest_t *test) {
     agentrow_job job = agentrow_test_job(true);
     for (size_t place = 0; place < sizeof bad / sizeof bad[0]; place++) {
         const char *list[] = {"first", bad[place], NULL};
-        agentrow row = {"any", "any", list, list, list};
+        agentrow row = {.name = "any", .program = "any", .start = list, .go_on = list, .environment = list};
         CHECK(test, !agentrow_test_words(&row, &job));
         CHECK(test, !agentrow_test_environment(&row, &job));
         CHECK_EQ_U64(test, core_buf_len(&test_buf), 0);

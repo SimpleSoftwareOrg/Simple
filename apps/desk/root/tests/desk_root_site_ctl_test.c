@@ -232,6 +232,7 @@ static void t_site_ctl_crash_between_store_and_remove_once(ctest_t *test) {
     CHECK(test, site_ctl_crash_once(DESK_CTL_MODE_REST, "site_alpha", 15u, WORK_SITE_RESTED));
     CHECK(test, site_ctl_crash_once(DESK_CTL_MODE_DISABLE, "site_beta", 0u, WORK_SITE_ENABLED_SET));
     CHECK(test, site_ctl_crash_once(DESK_CTL_MODE_ENABLE, "site_alpha", 0u, WORK_SITE_ENABLED_SET));
+    CHECK(test, site_ctl_crash_once(DESK_CTL_MODE_NOLOOK, "site_alpha", 0u, WORK_SITE_LOOKING_SET));
 }
 
 static bool site_ctl_parse_check(char **words, int32_t count, bool want_ok) {
@@ -259,8 +260,20 @@ static void t_site_ctl_rest_minutes_bounds_and_args(ctest_t *test) {
     CHECK_EQ_U64(test, site_ctl_parsed.mode, 6u);
 }
 
+static void t_site_ctl_look_args(ctest_t *test) {
+    char *look_cmd[] = {"desk_worker", "look", "site_alpha", "--spool", "/var/spool/desk"};
+    char *nolook_cmd[] = {"desk_worker", "nolook", "site_beta", "--spool", "/var/spool/desk"};
+    char *bare_cmd[] = {"desk_worker", "look", "--spool", "/var/spool/desk"};
+    CHECK(test, site_ctl_parse_check(look_cmd, 5, true));
+    CHECK_EQ_U64(test, site_ctl_parsed.mode, 8u);
+    CHECK(test, site_ctl_parse_check(nolook_cmd, 5, true));
+    CHECK_EQ_U64(test, site_ctl_parsed.mode, 9u);
+    CHECK(test, site_ctl_parse_check(bare_cmd, 4, false));
+}
+
 CTEST_SUITE("desk_root_site_ctl",
             {"site_ctl_rest_command_and_independence", t_site_ctl_rest_command_and_independence},
             {"site_ctl_disable_enable_and_unknown", t_site_ctl_disable_enable_and_unknown},
             {"site_ctl_crash_between_store_and_remove_once", t_site_ctl_crash_between_store_and_remove_once},
-            {"site_ctl_rest_minutes_bounds_and_args", t_site_ctl_rest_minutes_bounds_and_args})
+            {"site_ctl_rest_minutes_bounds_and_args", t_site_ctl_rest_minutes_bounds_and_args},
+            {"site_ctl_look_args", t_site_ctl_look_args})

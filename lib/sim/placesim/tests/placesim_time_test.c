@@ -66,6 +66,15 @@ static void t_a_machine_of_half_speed_needs_twice_the_time(ctest_t *test) {
     CHECK_EQ_U64(test, g_result.mean_ms, 2000);
 }
 
+static void t_the_rule_sees_the_speed_of_each_machine(ctest_t *test) {
+    kit_begin();
+    kit_machine(2000, 500);
+    kit_machine(2000, 1000);
+    kit_job(0, 1000, 1000);
+    CHECK_EQ_U64(test, kit_run(&g_result), PLACESIM_OK);
+    CHECK_EQ_U64(test, g_result.mean_ms, 1000);
+}
+
 static void t_shares_of_a_hundred_jobs(ctest_t *test) {
     kit_begin();
     kit_machine(100000, 1000)->size.memory_kib = 100000;
@@ -137,6 +146,7 @@ CTEST_SUITE("placesim_time",
             {"threads_beyond_twice_the_cores_add_nothing", t_threads_beyond_twice_the_cores_add_nothing},
             {"a_job_slows_down_while_another_shares_its_cores", t_a_job_slows_down_while_another_shares_its_cores},
             {"a_machine_of_half_speed_needs_twice_the_time", t_a_machine_of_half_speed_needs_twice_the_time},
+            {"the_rule_sees_the_speed_of_each_machine", t_the_rule_sees_the_speed_of_each_machine},
             {"shares_of_a_hundred_jobs", t_shares_of_a_hundred_jobs},
             {"a_job_of_a_minute_is_not_short", t_a_job_of_a_minute_is_not_short},
             {"the_use_of_a_large_machine_weighs_more", t_the_use_of_a_large_machine_weighs_more},

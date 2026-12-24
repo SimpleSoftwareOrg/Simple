@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "marks",
+    srcs = ["src/usage_marks.c"],
+    headers = ["usage_marks.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//tools/lake/usage/lines:lines",
+        "//tools/lake/usage/list:list",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "usage_marks_test", srcs = ["tests/usage_marks_test.c"], deps = [":marks"])
+
+c_fuzz(name = "usage_marks_fuzz", srcs = ["tests/usage_marks_fuzz.c"], deps = [":marks"])

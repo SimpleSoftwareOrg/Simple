@@ -41,7 +41,9 @@ typedef struct site_rest_site {
     uint8_t has_warning;
     uint8_t warning_cursor;
     uint8_t warning_count;
-    uint8_t reserved[4];
+    uint8_t looking;
+    uint8_t reserved[3];
+    uint8_t looking_hash[WORK_HASH_BYTES];
 } site_rest_site;
 
 typedef struct site_rest_item {
@@ -139,6 +141,8 @@ uint16_t site_rest_work_start_min(const site_rest_state *state);
 uint16_t site_rest_work_end_min(const site_rest_state *state);
 bool site_rest_is_warning_stop(uint8_t stop_reason);
 bool site_rest_site_enabled(const site_rest_state *state, const uint8_t site_key[WORK_HASH_BYTES]);
+bool site_rest_site_looking(const site_rest_state *state, const uint8_t site_key[WORK_HASH_BYTES],
+                            const uint8_t site_hash[WORK_HASH_BYTES]);
 
 extern const ev_module site_rest_module;
 

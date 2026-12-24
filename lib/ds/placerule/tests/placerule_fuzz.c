@@ -6,7 +6,7 @@
 
 #include "lib/ds/placerule/tests/placerule_kit.h"
 
-enum { MACHINES = 3, WORDS = 14, JOB_WORDS = 9 };
+enum { MACHINES = 3, WORDS = 15, JOB_WORDS = 9 };
 
 typedef struct fuzz_input {
     uint32_t job[JOB_WORDS];
@@ -31,7 +31,7 @@ static placerule_job job_of(const uint32_t *words) {
 }
 
 static placerule_machine machine_of(const uint32_t *words) {
-    return (placerule_machine){claim_of(words), claim_of(words + 5), words[10], {words[11], words[12]}, 0, (words[13] & 1u) == 0};
+    return (placerule_machine){claim_of(words), claim_of(words + 5), words[10], {words[11], words[12]}, 0, words[14], (words[13] & 1u) == 0};
 }
 
 static void check_order(const placerule_job *left, const placerule_job *right) {
@@ -52,5 +52,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     }
     require(kit_answer_holds(&question, placerule_least_loaded(&question)));
     check_order(&question.job, &other);
+    for (uint32_t index = 0; index < MACHINES; index++) g_machines[index].speed_milli = g_input.machine[0][WORDS - 1];
+    require(kit_lowest_share_holds(&question, placerule_least_loaded(&question)));
     return 0;
 }
