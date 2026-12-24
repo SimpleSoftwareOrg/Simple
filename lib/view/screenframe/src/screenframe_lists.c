@@ -16,7 +16,7 @@ bool frame_list_more(const frame_work *work, uint32_t index) {
 }
 
 bool frame_list_next(const frame_work *work, uint32_t index) {
-    return frame_list_more(work, index) && lists_last(work, index).len > 0;
+    return work->page->next_answered && frame_list_more(work, index) && lists_last(work, index).len > 0;
 }
 
 bool frame_list_head(const frame_work *work, uint32_t index) {

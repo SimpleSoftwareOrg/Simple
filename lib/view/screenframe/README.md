@@ -35,7 +35,8 @@ old page stays. The caller has done the reads and knows the person; the document
   `/answers`. The bar with
   the other screens stands below it and is left out when there is only one. There is no button to sign out.
 - **A list never ends silently.** When not all rows fit, the longest list gets shorter, alerts last. Below it stands "12 more posts wait." with
-  "Show the next ones", which carries the id of the last shown row and never a count. A later page says "You see 24 to 40 of 40.".
+  "Show the next ones", which carries the id of the last shown row and never a count. **The button is drawn only with `next_answered`.** The caller sets
+  it in the same change that answers the press `_next`; without it the line says "Ask Claude for the whole list." A later page says "You see 24 to 40 of 40.".
   A list whose rows have no id cannot be continued: "Ask Claude for the whole list."
   At most 40 rows of one source are taken; 41 count as not read. Rows of more than 262,144 bytes together are shortened before anything else.
 - **What was not read is never shown as calm.** Read and empty, not read, not allowed, and cut are four states with four sentences.

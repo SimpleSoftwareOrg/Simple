@@ -80,7 +80,8 @@ typedef struct pagelook_page {
     uint32_t word_count;
     uint32_t link_count;
     uint32_t note_count;
-    uint8_t reserved[4];
+    bool next_answered;
+    uint8_t reserved[3];
 } pagelook_page;
 
 typedef struct pagelook {

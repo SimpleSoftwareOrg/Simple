@@ -91,8 +91,9 @@ When everything is read and empty, the page says so and adds `page->advice`, the
 
 - `hide` and `only` of a document: such a document is refused, so nobody believes that something was hidden.
 - Several blocks, one read for two sources, a page that keeps its place when it is read again.
-- **The button for the next rows.** `screenframe` draws it under a shortened list whose rows send `id` as text. Nothing here answers its press yet, so
-  name a text `id` in `also` only when the caller does.
+- **The button for the next rows.** Nothing answers its press yet, so it is not drawn and the page says "2 more nights. Ask Claude for the whole list."
+  `page->next_answered` draws it under a shortened list whose rows send `id` as text. Set it only in the change that answers the press `_next`:
+  a button nobody answers is never on a page that a person sees.
 - A column is shown or not for everybody. Rights to single columns are for the read: it leaves the value out of its answer.
 - No text is compared with the letters of the renderer's fonts. A sign that the fonts do not have is drawn as the renderer draws it.
 

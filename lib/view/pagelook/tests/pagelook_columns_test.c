@@ -112,7 +112,7 @@ static void t_a_button_in_rows_needs_its_id_named_in_the_words(ctest_t *test) {
     kit = columns_also(also, 1);
     kit->page.document = core_str_from_cstr(look_kit_document(columns_rule, columns_button));
     CHECK(test, columns_run(kit) == PAGELOOK_DONE && !look_kit_leaks());
-    CHECK(test, look_kit_says("{\"event\":0,\"title\":\"Lantern Night\",\"day_words\":\"Tonight, 22:00\",\"id\":500}"));
+    CHECK(test, look_kit_says("{\"event\":0,\"title\":\"Lantern Night\",\"day_words\":\"Tonight, 22:00\",\"id\":\"n5\"}"));
 }
 
 static void t_a_button_in_a_list_inside_a_row_needs_both_ids(ctest_t *test) {
@@ -128,7 +128,18 @@ static void t_a_button_in_a_list_inside_a_row_needs_both_ids(ctest_t *test) {
     kit = columns_also(also, 2);
     kit->page.document = core_str_from_cstr(document);
     CHECK(test, columns_run(kit) == PAGELOOK_DONE && !look_kit_leaks());
-    CHECK(test, look_kit_says("\"id\":500,\"helpers\":[{\"event\":0,\"id\":900}]}"));
+    CHECK(test, look_kit_says("\"id\":\"n5\",\"helpers\":[{\"event\":0,\"id\":900}]}"));
+}
+
+static void t_a_button_nobody_answers_is_on_no_page(ctest_t *test) {
+    static const char *const also[] = {"id"};
+    look_kit *kit = columns_also(also, 1);
+    kit->reads[KIT_NIGHTS].count = 12;
+    CHECK(test, columns_run(kit) == PAGELOOK_DONE && look_kit_says("\"id\":\"n5\""));
+    CHECK(test, look_kit_says("\"2 more nights. Ask Claude for the whole list.\""));
+    CHECK(test, !look_kit_says("_next") && !look_kit_says("Show the next ones") && !look_kit_says("after__"));
+    kit->page.next_answered = true;
+    CHECK(test, columns_run(kit) == PAGELOOK_DONE && look_kit_says("\"2 more nights.\"") && look_kit_says("\"name\":\"_next\""));
 }
 
 static void t_a_source_with_only_fixed_words_sends_empty_rows(ctest_t *test) {
@@ -191,6 +202,7 @@ CTEST_SUITE("pagelook_columns", {"only_the_columns_that_are_shown_leave", t_only
             {"a_name_that_is_no_column_is_refused_before_any_read", t_a_name_that_is_no_column_is_refused_before_any_read},
             {"a_button_in_rows_needs_its_id_named_in_the_words", t_a_button_in_rows_needs_its_id_named_in_the_words},
             {"a_button_in_a_list_inside_a_row_needs_both_ids", t_a_button_in_a_list_inside_a_row_needs_both_ids},
+            {"a_button_nobody_answers_is_on_no_page", t_a_button_nobody_answers_is_on_no_page},
             {"a_source_with_only_fixed_words_sends_empty_rows", t_a_source_with_only_fixed_words_sends_empty_rows},
             {"a_source_of_1000_values_is_whole_and_of_1001_loses_a_row", t_a_source_of_1000_values_is_whole_and_of_1001_loses_a_row},
             {"a_first_row_past_the_values_could_not_be_read", t_a_first_row_past_the_values_could_not_be_read},

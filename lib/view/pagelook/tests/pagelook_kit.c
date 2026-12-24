@@ -81,7 +81,7 @@ static void kit_put_night(rows *builder, const look_kit_read *read, uint32_t ind
     rows_text_data(builder, 2, core_str_from_cstr(read->title));
     rows_text_data(builder, 3, core_str_from_cstr(index == 0 ? "Tonight, 22:00" : "Sat 27 Dec, 22:00"));
     rows_text_data(builder, 4, core_str_from_cstr(read->hidden));
-    rows_unsigned_data(builder, 6, 500 + index);
+    rows_text_data(builder, 6, core_str_from_cstr("n5"));
     if (read->odd && index == 1) {
         rows_text_data(builder, 5, core_str_from_cstr(read->hidden));
     } else {

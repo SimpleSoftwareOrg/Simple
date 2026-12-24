@@ -72,7 +72,7 @@ static bool look_write(pagelook *look, core_buf_t *lines) {
                              .title = look->ask.title, .read_at = look->ask.read_at, .screen = asked->screen,
                              .person = look->ask.person, .owners = asked->owners, .advice = asked->advice,
                              .shown = look->ask.held ? core_str_from_cstr(look_surface) : (core_str_t){0},
-                             .alerts = {.state = SCREENFRAME_NONE},
+                             .alerts = {.state = SCREENFRAME_NONE}, .next_answered = asked->next_answered,
                              .source_count = look->doc->source_count, .note_count = asked->note_count, .link_count = asked->link_count};
     core_buf_truncate(lines, 0);
     if (!core_buf_init(&drawn, look->lines, sizeof look->lines)) return false;
