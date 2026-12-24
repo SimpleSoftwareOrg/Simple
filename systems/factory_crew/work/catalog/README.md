@@ -92,8 +92,12 @@ Each field with its place, type and range. "not 0" for a u64 is 1 to 2^63 - 1. E
 - **One amount of a purse** is `purse`, `run` and `answer` together: a second row with the same three is a repeat and changes nothing. `answer` is never 0.
   With a `run` it is the place of the answer among the answers of this run, from 1, in the order in which each first appears in the output of the run.
   An answer that is read again, also after a restart, keeps its place; it is written once, when it is whole. A run that goes on with an
-  older session begins at 1 again and counts only its own answers. **A bill** (`basis` 3) has `run` 0, and `answer` is the number of the `crew_asked` that noted it,
+  older session begins at 1 again and counts only its own answers. For one answer only one amount is written: the one the vendor told, when there is
+  one, else the computed one. **A bill** (`basis` 3) has `run` 0, and `answer` is the number of the `crew_asked` that noted it,
   so the bills of two months are two amounts.
+- **The whole run in one amount.** Some vendors tell the cost only for a whole run. Then `answer` is 2^63 - 1 (`CREW_ANSWER_WHOLE_RUN`): the whole run, as
+  told by the vendor. It goes only with `basis` 2 and a `run`, and a run has at most one such row. A reader that finds it counts it **in place of all rows
+  of the single answers of this run**, whichever came first. Without it, the reader counts the sum of the single answers.
 - **A choice that will grow** has room up to 32: `job`, `vendor`, `program`, `window`, `limit_group`. A model is a name in the text and never a number.
 
 ### Rules that stand in the layouts
@@ -156,6 +160,7 @@ most 64 bytes, with room of 40 for the seal.
 | `source` | 1 the usage command, 2 a refusal of the vendor |
 | `state` in `pace_changed` | 0 not known, 1 fits, 2 too fast, 3 too slow |
 | `period`, `kind` of a purse | 1 month, 2 once; 1 key, 2 service, 3 common: only others under it |
+| `answer` | from 1; 2^63 - 1 the whole run, as told by the vendor |
 | `basis` in `purse_used` | 1 computed from tokens, 2 told by the vendor, 3 a bill |
 | `reason` in `purse_shut` | 1 limit reached, 2 more than was reserved, 3 the purse above is shut |
 | `job` | 1 analyst, 2 designer, 3 critic, 4 coder, 5 reader, 6 investigator, 7 clerk, 8 lead, 9 answerer |
@@ -180,7 +185,7 @@ the cache for a short and for a long time, and output with thinking. A run that 
 places of `records` are used.
 
 `lib/rt/evcat` checks ranges. It cannot check one field against another, so a reader refuses a word above 4, a sum over the limit of a purse, a
-`count` that does not fit `records`, a bill with a `run`, and any other amount without one.
+`count` that does not fit `records`, a bill with a `run`, any other amount without one, and an amount of a whole run with another `basis` than 2.
 
 ## Files
 

@@ -221,4 +221,10 @@ static void t_codes_keep_their_numbers(ctest_t *test) {
     }
 }
 
-CTEST_SUITE("crew_codes", {"codes_keep_their_numbers", t_codes_keep_their_numbers})
+static void t_the_answer_of_a_whole_run_keeps_its_number(ctest_t *test) {
+    CHECK_EQ_U64(test, CREW_ANSWER_WHOLE_RUN, UINT64_C(9223372036854775807));
+}
+
+CTEST_SUITE("crew_codes",
+            {"codes_keep_their_numbers", t_codes_keep_their_numbers},
+            {"the_answer_of_a_whole_run_keeps_its_number", t_the_answer_of_a_whole_run_keeps_its_number})
