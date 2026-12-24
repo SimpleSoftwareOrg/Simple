@@ -248,7 +248,7 @@ Club claim/renew outcomes (`work.club_claim_done`):
 
 ## Fuzz smoke
 
-`work_values_fuzz` validates all 91 entries, including the page events (85 to 90), `work.guest_landmark_wanted` (77),
+`work_values_fuzz` validates all 92 entries, including the page events (85 to 91), `work.guest_landmark_wanted` (77),
 `work.guest_landmark_checked` (78), `outcall.request_headers` (75), `outcall.answered_headers` (76),
 `outcall.request_blobs` (79), `outcall.answered_blobs` (80), `framecheck.wanted` (81), `framecheck.done` (82),
 `work.screen_checks_loaded` (83), `work.control_checks_loaded` (84), `work.playbook_mods_set` (72),
