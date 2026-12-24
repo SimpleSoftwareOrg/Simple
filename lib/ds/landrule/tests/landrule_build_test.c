@@ -174,7 +174,7 @@ static void t_no_build_before_main_is_known(ctest_t *test) {
     starts(test, 1);
 }
 
-static void t_a_start_comes_again_while_all_sixteen_builds_are_current(ctest_t *test) {
+static void t_a_start_comes_again_while_all_builds_are_current(ctest_t *test) {
     rulekit_begin_full(&g_line, NOW);
     starts(test, 4);
     CHECK_EQ_U64(test, rulekit_start(&g_line, LANDLINE_BUILDS + 1, 4, NOW), LANDLINE_BUILDS_FULL);
@@ -183,21 +183,12 @@ static void t_a_start_comes_again_while_all_sixteen_builds_are_current(ctest_t *
     starts_as(test, LANDLINE_BUILDS + 1, 4);
 }
 
-static void t_the_sixteenth_repair_after_a_landing_waits_until_one_leaves(ctest_t *test) {
-    rulekit_begin(&g_line, 1);
-    rulekit_green(&g_line, 1, 1, NOW);
-    CHECK_EQ_U64(test, rulekit_land(&g_line, 1), LANDLINE_APPLIED);
-    rulekit_main_red(&g_line, KIT_CHECK, NOW - 1);
-    for (uint32_t repair = 1; repair < LANDRULE_REPAIRS; repair++) {
-        rulekit_join_repair(&g_line, repair + 1);
-        starts_as(test, repair + 1, repair);
-        rulekit_end(&g_line, repair + 1, LANDLINE_DONE, 1);
-    }
-    rulekit_join_repair(&g_line, LANDRULE_REPAIRS + 1);
-    starts(test, LANDRULE_REPAIRS);
-    CHECK_EQ_U64(test, rulekit_start(&g_line, LANDRULE_REPAIRS + 1, LANDRULE_REPAIRS, NOW), LANDLINE_BUILDS_FULL);
-    CHECK_EQ_U64(test, rulekit_leave(&g_line, LANDRULE_REPAIRS), LANDLINE_APPLIED);
-    starts_as(test, LANDRULE_REPAIRS + 1, LANDRULE_REPAIRS - 1);
+static void t_the_sixteenth_repair_after_a_landing_is_built(ctest_t *test) {
+    rulekit_begin_repairs(&g_line, NOW);
+    CHECK_EQ_U64(test, g_line.newest_build, LANDRULE_REPAIRS);
+    starts_as(test, LANDRULE_REPAIRS + 1, LANDRULE_REPAIRS);
+    CHECK_EQ_U64(test, rulekit_end(&g_line, LANDRULE_REPAIRS + 1, LANDLINE_DONE, 0), LANDLINE_APPLIED);
+    CHECK_EQ_U64(test, landrule_may_land(&g_line).depth, LANDRULE_REPAIRS);
 }
 
 CTEST_SUITE("landrule_build",
@@ -216,6 +207,5 @@ CTEST_SUITE("landrule_build",
             {"a_red_main_builds_all_repairs_and_nothing_else", t_a_red_main_builds_all_repairs_and_nothing_else},
             {"a_held_change_is_not_built", t_a_held_change_is_not_built},
             {"no_build_before_main_is_known", t_no_build_before_main_is_known},
-            {"a_start_comes_again_while_all_sixteen_builds_are_current", t_a_start_comes_again_while_all_sixteen_builds_are_current},
-            {"the_sixteenth_repair_after_a_landing_waits_until_one_leaves",
-             t_the_sixteenth_repair_after_a_landing_waits_until_one_leaves})
+            {"a_start_comes_again_while_all_builds_are_current", t_a_start_comes_again_while_all_builds_are_current},
+            {"the_sixteenth_repair_after_a_landing_is_built", t_the_sixteenth_repair_after_a_landing_is_built})

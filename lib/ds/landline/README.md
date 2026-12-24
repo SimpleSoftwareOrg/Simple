@@ -17,7 +17,7 @@ A fact is one flat row of fixed size; the fields a kind does not name are not re
 | main moved | main number | main gets a new digest, an open landing is closed, all marks go, every change stays | a number not above the last one |
 | main red | check, time | marks a check on main | marked already, 16 marks |
 | main green | check | takes one mark away | not marked |
-| build started | build, digest, depth, machine, time | remembers the build | a number not above the last one, no stack with this digest at this depth, 16 current builds |
+| build started | build, digest, depth, machine, time | remembers the build | a number not above the last one, no stack with this digest at this depth, 17 current builds |
 | build ended | build, how, required, seen, reds, named reds | adds how it ended, the checks and the reds, the first 16 by name | no such build, over already |
 | red cleared | build, check | sets the bit of this red in `cleared` | no such build, not among the named reds, cleared already |
 | held | seat, other seat (the blocker) | takes the change out of the order | landing open, no such seat, held already, the blocker is not ahead of it in the order |
@@ -31,7 +31,9 @@ A fact is one flat row of fixed size; the fields a kind does not name are not re
   `main moved` has said what main is.
 - **Current builds.** `landline_depth_of(line, digest, depth)` says whether a digest is one of the present ones and at
   which depth. A build is current while its digest is. The depth it started with is checked once and not kept.
-- **16 builds.** A repeat takes the row of the build with the same digest. Otherwise a free row is used, then the one of
+- **17 builds.** One for main and one for each stack of 1 to 16 repairs (`LANDLINE_REPAIR_STACK`), so while main is red every
+  repair in line can be built. The state is 3,216 bytes. A deeper stack may be started too, as long as there is a place.
+  A repeat takes the row of the build with the same digest. Otherwise a free row is used, then the one of
   the oldest build that is not current. A free row has number 0.
 - **Held.** A held change is in no stack but counts among the 64. When its blocker has left the line, landed or not, it
   gets a new place behind all others by itself; a repair stays ahead of the changes that are none. In `changes` the
