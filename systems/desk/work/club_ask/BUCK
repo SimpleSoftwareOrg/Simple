@@ -1,0 +1,60 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "club_ask",
+    srcs = [
+        "src/club_ask_fold.c",
+        "src/club_ask_glue.c",
+        "src/club_ask_judge.c",
+        "src/club_ask_on.c",
+    ],
+    headers = [
+        "club_ask.h",
+        "src/club_ask_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/fmt/url:url",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/desk/shared/club_calls_parse:club_calls_parse",
+        "//systems/desk/shared/club_request:club_request",
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    testonly = True,
+    srcs = ["tests/club_ask_bench.c"],
+    headers = ["tests/club_ask_bench.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        ":club_ask",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(
+    name = "club_ask_answer_test",
+    srcs = ["tests/club_ask_answer_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "club_ask_question_test",
+    srcs = ["tests/club_ask_question_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "club_ask_time_test",
+    srcs = ["tests/club_ask_time_test.c"],
+    deps = [":bench"],
+)

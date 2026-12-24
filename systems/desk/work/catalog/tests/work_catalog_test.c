@@ -9,7 +9,7 @@
 static void t_work_catalog_pins_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_STR(test, work_catalog.name, "desk.work");
     CHECK_EQ_U64(test, work_catalog.scope, 2);
-    CHECK_EQ_U64(test, work_catalog.entry_count, 99);
+    CHECK_EQ_U64(test, work_catalog.entry_count, 103);
     CHECK_EQ_U64(test, WORK_PLAYBOOK_LOADED, 8192);
     CHECK_EQ_U64(test, WORK_RUN_WANTED, 8193);
     CHECK_EQ_U64(test, WORK_RUN_STARTED, 8194);
@@ -162,7 +162,7 @@ static void t_work_evidence_entries_pin_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_RETENTION_SET, 8214);
     CHECK_EQ_U64(test, WORK_FRAME_REMOVED, 8215);
     CHECK_EQ_U64(test, WORK_VERIFY_USAGE, 8216);
-    CHECK_EQ_U64(test, WORK_ENTRIES, 99);
+    CHECK_EQ_U64(test, WORK_ENTRIES, 103);
     CHECK_EQ_U64(test, WORK_RETENTION_KEEP, 1);
     CHECK_EQ_U64(test, WORK_RETENTION_SHORT, 2);
     CHECK_EQ_U64(test, WORK_SHORT_SPAN_DEFAULT_S, 86400);

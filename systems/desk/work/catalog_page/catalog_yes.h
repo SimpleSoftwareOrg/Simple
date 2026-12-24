@@ -9,14 +9,19 @@
 enum {
     WORK_RUN_YES_SET = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 96,
     WORK_YES_WANTED = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 97,
-    WORK_YES_ANSWERED = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 98
+    WORK_YES_ANSWERED = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 98,
+    WORK_CLUB_WAY_SET = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 99,
+    WORK_CLUB_TERMS = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 100,
+    WORK_CLUB_QUESTION = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 101,
+    WORK_CLUB_ANSWER = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 102
 };
 
 enum {
-    WORK_RUN_YES_SET_BYTES = 152, WORK_YES_WANTED_BYTES = 112, WORK_YES_ANSWERED_BYTES = 40
+    WORK_RUN_YES_SET_BYTES = 152, WORK_YES_WANTED_BYTES = 112, WORK_YES_ANSWERED_BYTES = 40,
+    WORK_CLUB_WAY_SET_BYTES = 8, WORK_CLUB_TERMS_BYTES = 88
 };
 
-enum { WORK_YES_HOST_MOST_S = 3600, WORK_YES_CODE_MAX = 63 };
+enum { WORK_YES_HOST_MOST_S = 3600, WORK_YES_CODE_MAX = 63, WORK_CLUB_WAY_ON = 1 };
 
 enum {
     WORK_YES_BEFORE_OPEN = 1,
@@ -90,6 +95,25 @@ typedef struct work_yes_answered {
     uint8_t reserved[3];
 } work_yes_answered;
 
+typedef struct work_club_way_set {
+    uint32_t person_id;
+    uint8_t way;
+    uint8_t reserved[3];
+} work_club_way_set;
+
+typedef struct work_club_terms {
+    uint8_t job_id[WORK_JOB_ID_BYTES];
+    uint8_t text_hash[WORK_HASH_BYTES];
+    uint8_t account_hash[WORK_HASH_BYTES];
+    uint64_t lease_seq;
+} work_club_terms;
+
+_Static_assert(sizeof(work_club_way_set) == WORK_CLUB_WAY_SET_BYTES, "club_way_set keeps its size");
+_Static_assert(offsetof(work_club_way_set, way) == 4, "club_way_set.way at 4");
+_Static_assert(sizeof(work_club_terms) == WORK_CLUB_TERMS_BYTES, "club_terms keeps its size");
+_Static_assert(offsetof(work_club_terms, text_hash) == 16, "club_terms.text_hash at 16");
+_Static_assert(offsetof(work_club_terms, account_hash) == 48, "club_terms.account_hash at 48");
+_Static_assert(offsetof(work_club_terms, lease_seq) == 80, "club_terms.lease_seq at 80");
 _Static_assert(sizeof(work_run_yes_set) == WORK_RUN_YES_SET_BYTES, "run_yes_set keeps its size");
 _Static_assert(offsetof(work_run_yes_set, plan_hash) == 0, "run_yes_set.plan_hash at 0");
 _Static_assert(offsetof(work_run_yes_set, site_hash) == 32, "run_yes_set.site_hash at 32");

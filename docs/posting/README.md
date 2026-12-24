@@ -110,7 +110,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/desk/guest/screen` | display size, frame capture lifecycle, 64-frame history ring, and coordinate mapping |
 | `systems/desk/shared/club_calls_parse` | stateless parser for club MCP JSON-RPC answers and pure integer helpers |
 | `systems/desk/shared/club_request` | the one writer of a request to the club, and the only place with the name of its key |
-| `systems/desk/work/catalog` | 99-entry `desk.work` catalog (kinds 8192..8290), lock file, and tests |
+| `systems/desk/work/catalog` | 103-entry `desk.work` catalog (kinds 8192..8294), lock file, and tests |
 | `systems/desk/work/catalog_bridge` | header-only bridge and seam event kinds, layouts, and limit constants |
 | `systems/desk/work/catalog_club` | header-only kinds, layouts and limits of the events about the club's jobs and reports |
 | `systems/desk/work/catalog_page` | header-only kinds, sizes and layouts of a page run's events: numbers and hashes only |

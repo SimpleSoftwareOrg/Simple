@@ -105,6 +105,10 @@ static const ev_entry *const work_entries[] = {
     &work_run_yes_set_entry,
     &work_yes_wanted_entry,
     &work_yes_answered_entry,
+    &work_club_way_set_entry,
+    &work_club_terms_entry,
+    &work_club_question_entry,
+    &work_club_answer_entry,
 };
 
 static const ev_catalog *const work_libraries[] = {

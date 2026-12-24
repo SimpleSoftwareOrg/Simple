@@ -46,6 +46,19 @@ static const ev_field work_yes_answered_fields[] = {
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_yes_answered, reserved), .count = 3},
 };
 
+static const ev_field work_club_way_set_fields[] = {
+    {.name = "person_id", .scalar = EV_U32, .offset = offsetof(work_club_way_set, person_id), .count = 1},
+    {.name = "way", .scalar = EV_U8, .offset = offsetof(work_club_way_set, way), .count = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_club_way_set, reserved), .count = 3},
+};
+
+static const ev_field work_club_terms_fields[] = {
+    {.name = "job_id", .scalar = EV_U8, .offset = offsetof(work_club_terms, job_id), .count = WORK_JOB_ID_BYTES},
+    {.name = "text_hash", .scalar = EV_U8, .offset = offsetof(work_club_terms, text_hash), .count = WORK_HASH_BYTES},
+    {.name = "account_hash", .scalar = EV_U8, .offset = offsetof(work_club_terms, account_hash), .count = WORK_HASH_BYTES},
+    {.name = "lease_seq", .scalar = EV_U64, .offset = offsetof(work_club_terms, lease_seq), .count = 1},
+};
+
 const ev_entry work_run_yes_set_entry = {
     .name = "work.run_yes_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(work_run_yes_set), .fields = work_run_yes_set_fields,
@@ -58,5 +71,25 @@ const ev_entry work_yes_wanted_entry = {
 
 const ev_entry work_yes_answered_entry = {
     .name = "work.yes_answered", .border = EV_INTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_yes_answered), .fields = work_yes_answered_fields,
+    .field_count = sizeof work_yes_answered_fields / sizeof work_yes_answered_fields[0]};
+
+const ev_entry work_club_way_set_entry = {
+    .name = "work.club_way_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_club_way_set), .fields = work_club_way_set_fields,
+    .field_count = sizeof work_club_way_set_fields / sizeof work_club_way_set_fields[0]};
+
+const ev_entry work_club_terms_entry = {
+    .name = "work.club_terms", .border = EV_INTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_club_terms), .fields = work_club_terms_fields,
+    .field_count = sizeof work_club_terms_fields / sizeof work_club_terms_fields[0]};
+
+const ev_entry work_club_question_entry = {
+    .name = "work.club_question", .border = EV_INTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_yes_wanted), .fields = work_yes_wanted_fields,
+    .field_count = sizeof work_yes_wanted_fields / sizeof work_yes_wanted_fields[0]};
+
+const ev_entry work_club_answer_entry = {
+    .name = "work.club_answer", .border = EV_INTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(work_yes_answered), .fields = work_yes_answered_fields,
     .field_count = sizeof work_yes_answered_fields / sizeof work_yes_answered_fields[0]};

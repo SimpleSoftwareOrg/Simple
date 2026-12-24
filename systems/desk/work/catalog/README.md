@@ -1,7 +1,7 @@
 # desk.work catalog
 
-Subsystem catalog for `systems/desk/work` (scope 2, kinds from 8192). It has 99 entries.
-The layouts of kinds 85 to 98 live in `systems/desk/work/catalog_page`.
+Subsystem catalog for `systems/desk/work` (scope 2, kinds from 8192). It has 103 entries.
+The layouts of kinds 85 to 102 live in `systems/desk/work/catalog_page`.
 Entry names carry the `work.` prefix required by `tools/evlock.py lint`.
 Run and verify record layouts live in the header-only helper `systems/desk/work/catalog_records` (`catalog_records.h`).
 
@@ -94,6 +94,10 @@ Run and verify record layouts live in the header-only helper `systems/desk/work/
 | 96 | 8288 | `work.run_yes_set` | 152 B | none | external |
 | 97 | 8289 | `work.yes_wanted` | 112 B | none | internal |
 | 98 | 8290 | `work.yes_answered` | 40 B | none | internal |
+| 99 | 8291 | `work.club_way_set` | 8 B | none | external |
+| 100 | 8292 | `work.club_terms` | 88 B | none | internal |
+| 101 | 8293 | `work.club_question` | 112 B | none | internal |
+| 102 | 8294 | `work.club_answer` | 40 B | none | internal |
 
 ## Screen checks
 
@@ -255,7 +259,7 @@ Club claim/renew outcomes (`work.club_claim_done`):
 
 ## Fuzz smoke
 
-`work_values_fuzz` validates all 99 entries, including the page events (85 to 98), `work.guest_landmark_wanted` (77),
+`work_values_fuzz` validates all 103 entries, including the page events (85 to 102), `work.guest_landmark_wanted` (77),
 `work.guest_landmark_checked` (78), `outcall.request_headers` (75), `outcall.answered_headers` (76),
 `outcall.request_blobs` (79), `outcall.answered_blobs` (80), `framecheck.wanted` (81), `framecheck.done` (82),
 `work.screen_checks_loaded` (83), `work.control_checks_loaded` (84), `work.playbook_mods_set` (72),
