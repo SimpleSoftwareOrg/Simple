@@ -96,7 +96,8 @@ static const row_expect repaired_rows[] = {
     {"person", EV_U32, EV_PLAIN, 0, 1, false, 0, 0},
     {"kind", EV_U16, EV_PLAIN, 4, 1, true, 1, UINT16_MAX},
     {"way", EV_U8, EV_PLAIN, 6, 1, true, 1, 3},
-    {"spare", EV_U8, EV_PLAIN, 7, 9, true, 0, 0},
+    {"spare_byte", EV_U8, EV_PLAIN, 7, 1, true, 0, 0},
+    {"act", EV_U64, EV_PLAIN, 8, 1, true, 0, INT64_MAX},
 };
 
 static const row_expect kept_rows[] = {

@@ -174,7 +174,8 @@ typedef struct notice_repaired {
     uint32_t person;
     uint16_t kind;
     uint8_t way;
-    uint8_t spare[9];
+    uint8_t spare_byte;
+    uint64_t act;
 } notice_repaired;
 
 typedef struct notice_kept {

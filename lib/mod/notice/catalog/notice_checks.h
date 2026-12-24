@@ -11,5 +11,6 @@ bool notice_raise_holds(const notice_raise *raise);
 bool notice_way_holds(uint8_t way, uint32_t person, uint64_t act);
 bool notice_answer_holds(const notice_answer *answer);
 bool notice_answered_holds(const notice_answered *answered);
+bool notice_repaired_holds(const notice_repaired *repaired);
 
 #endif

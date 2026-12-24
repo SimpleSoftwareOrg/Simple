@@ -167,9 +167,11 @@ static void t_each_way_needs_its_person_and_its_act(ctest_t *test) {
         bool holds = want->known && person == want->person && act == want->act;
         const notice_answer answer = {.act = act ? ACT : 0, .person = person ? PERSON : 0, .way = want->way};
         const notice_answered answered = {.act = answer.act, .person = answer.person, .way = want->way};
+        const notice_repaired repaired = {.act = answer.act, .person = answer.person, .way = want->way};
         CHECK_EQ_I64(test, notice_way_holds(want->way, answer.person, answer.act), holds);
         CHECK_EQ_I64(test, notice_answered_holds(&answered), holds);
         CHECK_EQ_I64(test, notice_answer_holds(&answer), holds && want->way != NOTICE_WAY_SILENCE);
+        CHECK_EQ_I64(test, notice_repaired_holds(&repaired), holds && want->way != NOTICE_WAY_SILENCE);
     }
 }
 

@@ -129,7 +129,7 @@ Mockups have a place too: the page of the factory, opened at exactly this questi
 | `text_seal`, `words_seal` | the text is plain |
 | `text_person` | title and words are both plain |
 | `choice` in `answer`, `answered` | a note alone, which asks back; the entry stays open |
-| `act` | the answer came without a touch |
+| `act` | it came without a touch |
 | `source`, `source_system` in `closed` | no `over` ended it |
 | `number`, `subject`, `kind`, `change` in `refused` | not known, or it does not belong to the request |
 | `until_s` in `handed` | no next step |
@@ -164,9 +164,10 @@ them then. Bit 1 is for an act that has **not** been done yet. An act that perha
 | 1 own sign-in | needed | 0 | none |
 | 2 own sign-in with a new touch | needed | needed | none |
 | 3 the lead | 0 | 0 | the lead itself is the agent; there is one, so it has no number here |
-| 4 silence, only in `answered` | 0 | 0 | none; `turn` writes it |
+| 4 silence, only in `answered`, never in a request | 0 | 0 | none; `turn` writes it |
 
-`notice_way_holds` refuses everything else. In `repaired` and `kind_held` the column `person` holds too; they have no field for an act.
+`notice_way_holds` refuses everything else. The table holds for `answer`, `answered` and `repaired`. `kind_held` has no field for an act: it follows from
+`repaired` in the same log, and the act stands there. Its `way` 0 means that the count itself decided, with `person` 0.
 
 ## Fields
 
@@ -260,7 +261,8 @@ A night that begins and ends at one minute is no night. Equal sending times are 
 | 0 `person` u32 | the tool, from the sign-in; 0 for the lead | `mistaken` |
 | 4 `kind` u16, not 0 | the lead or an owner | `mistaken` |
 | 6 `way` u8, 1 to 3 | the tool, from the sign-in | `mistaken` |
-| 7 `spare` u8[9], 0 | nobody | nobody |
+| 7 `spare_byte` u8, 0 | nobody | nobody |
+| 8 `act` u64, 0 to 2^63 - 1 | the tool: number of the `acts.asked` whose touch belongs to it; never 0 with `way` 2, else 0 | `mistaken` |
 
 ### `notice.kept`
 
@@ -440,12 +442,13 @@ Behind it: the rows.
 
 ## The checks of two fields (`notice_checks.h`, target `:checks`)
 
-`lib/rt/evcat` looks at each field alone. Who sends an entry can ask here first; `keep` and `answers` refuse what does not hold, with reason 16.
+`lib/rt/evcat` looks at each field alone. Who sends an entry can ask here first; `keep`, `answers` and `mistaken` refuse what does not hold, with reason 16.
 
 | Function | False when |
 |---|---|
 | `notice_raise_holds` | there are no choices and `can_undo` is 1; a number stands beside its "not known"; one of the two seals without `text_person`, or `text_person` without a seal; title or words that do not fit |
 | `notice_answer_holds`, `notice_answered_holds` | the way does not fit to person and act; silence in `answer`; a sealed note without a person; a note that does not fit |
+| `notice_repaired_holds` | the way does not fit to person and act; silence |
 | `notice_way_holds` | see "Who answers" |
 | `notice_text_fits` | a plain text is longer than its limit; a sealed one has 28 bytes or less, or more than its limit and 40 |
 

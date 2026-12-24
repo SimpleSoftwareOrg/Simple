@@ -109,8 +109,10 @@ static const ev_field notice_repaired_fields[] = {
      .bounded = true, .low = 1, .high = UINT16_MAX},
     {.name = "way", .scalar = EV_U8, .offset = offsetof(notice_repaired, way), .count = 1,
      .bounded = true, .low = NOTICE_WAY_OWN, .high = NOTICE_WAY_LEAD},
-    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_repaired, spare), .count = 9,
+    {.name = "spare_byte", .scalar = EV_U8, .offset = offsetof(notice_repaired, spare_byte), .count = 1,
      .bounded = true, .low = 0, .high = 0},
+    {.name = "act", .scalar = EV_U64, .offset = offsetof(notice_repaired, act), .count = 1,
+     .bounded = true, .low = 0, .high = INT64_MAX},
 };
 
 static const ev_field notice_kept_fields[] = {
