@@ -123,6 +123,8 @@ static void guestmon_complete_flight(guestmon *driver, const qmp_message *msg) {
         guestmon_push_failed(driver, driver->flight.request_num, driver->flight.cmd_id, GUESTMON_FAIL_MONITOR_ERR);
     } else if (driver->flight.kind == GUESTMON_REQ_SHOT) {
         guestmon_finish_shot(driver);
+    } else if (guestmon_release_continue(driver)) {
+        return;
     } else {
         guestmon_push_done(driver, driver->flight.request_num, driver->flight.cmd_id);
     }
@@ -240,7 +242,7 @@ static void guestmon_step_ready(guestmon *driver, uint64_t now_ms) {
         }
         guestmon_abort_flight(driver, GUESTMON_FAIL_TIMEOUT);
     }
-    if (driver->flight.active && driver->tx_off < driver->tx_len) {
+    if (driver->flight.active && driver->tx_off < driver->tx_len && now_ms >= driver->flight.send_at_ms) {
         guestmon_flush_tx(driver, now_ms);
     }
     if (driver->state == GUESTMON_ST_READY) {
@@ -274,7 +276,8 @@ static uint32_t guestmon_state_wait_ms(const guestmon *driver, uint64_t now_ms) 
         return guestmon_wait_left(now_ms, driver->handshake_deadline_ms);
     if (!driver->flight.active)
         return UINT32_MAX;
-    return driver->tx_off < driver->tx_len ? 0u : guestmon_wait_left(now_ms, driver->flight.deadline_ms);
+    bool to_send = driver->tx_off < driver->tx_len;
+    return guestmon_wait_left(now_ms, to_send ? driver->flight.send_at_ms : driver->flight.deadline_ms);
 }
 
 uint32_t guestmon_idle_ms(const void *self) {

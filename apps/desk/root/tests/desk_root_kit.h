@@ -38,6 +38,8 @@ enum {
     DESK_KIT_CLUB_AUTH_MAX = 256,
     DESK_KIT_QMP_STEPS_MAX = 8,
     DESK_KIT_QMP_SITES_MAX = 1024,
+    DESK_KIT_START_TURNS = 40,
+    DESK_KIT_FIRST_JOB_COMMAND = 8,
     DESK_KIT_SITE_ID = 1,
     DESK_KIT_HASH_SEED = 17,
     DESK_KIT_LOCK_UID = 1001,
@@ -103,6 +105,7 @@ typedef struct desk_root_kit {
     char qmp_record[DESK_KIT_QMP_LOG_CAP];
     char qmp_line_buf[256];
     uint16_t qmp_input_sites[DESK_KIT_QMP_SITES_MAX];
+    uint8_t keep_start_release;
     uint32_t qmp_input_site_count;
     uint32_t qmp_cmd_count;
     uint32_t qmp_cmds_before_close;
@@ -160,6 +163,8 @@ bool desk_kit_start(desk_root_kit *kit);
 void desk_kit_stop(desk_root_kit *kit);
 bool desk_kit_restart(desk_root_kit *kit);
 void desk_kit_bring_qmp_up(desk_root_kit *kit);
+bool desk_kit_finish_start(desk_root_kit *kit);
+uint32_t desk_kit_count_target_moves(const desk_root_kit *kit);
 void desk_kit_queue_club(desk_root_kit *kit, const desk_kit_club_reply *reply);
 void desk_kit_queue_club_bytes(desk_root_kit *kit, const desk_kit_club_reply *reply, uint32_t body_len);
 bool desk_kit_load_custom_playbook(desk_root_kit *kit, const work_step *steps, uint16_t count, uint16_t gate_step);

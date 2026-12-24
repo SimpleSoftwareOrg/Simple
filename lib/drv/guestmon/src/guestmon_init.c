@@ -33,12 +33,12 @@ static bool guestmon_kinds_unique(const uint16_t *list, size_t count) {
 }
 
 static bool guestmon_kinds_valid(const guestmon_kinds *kinds) {
-    uint16_t list[11] = {
+    uint16_t list[12] = {
         kinds->move_kind, kinds->button_kind, kinds->key_kind, kinds->shot_kind,
         kinds->done_kind, kinds->shot_done_kind, kinds->failed_kind,
-        kinds->up_kind, kinds->down_kind, kinds->vm_event_kind, kinds->blob_stored_kind,
+        kinds->up_kind, kinds->down_kind, kinds->vm_event_kind, kinds->blob_stored_kind, kinds->release_kind,
     };
-    return kinds->system < EV_MAX_SYSTEMS && guestmon_kinds_unique(list, 11u);
+    return kinds->system < EV_MAX_SYSTEMS && guestmon_kinds_unique(list, 12u);
 }
 
 static bool guestmon_timeout_ok(uint32_t timeout_ms) {

@@ -125,6 +125,28 @@ static void guestmon_take_shot(guestmon *driver, const evhost_delivery *delivery
         guestmon_launch_flight(driver, GUESTMON_REQ_SHOT, req.request_num, core_buf_len(&out));
 }
 
+static void guestmon_take_release(guestmon *driver, const evhost_delivery *delivery) {
+    guestmon_release req;
+    uint64_t req_num = guestmon_peek_req_num(delivery);
+    if (!guestmon_admit_common(driver, req_num, delivery->payload != NULL && delivery->head.len == sizeof req))
+        return;
+    memcpy(&req, delivery->payload, sizeof req);
+    if (!guestmon_zero_bytes(req.reserved, sizeof req.reserved) || req.keep_space > GUESTMON_PRESSED_MAX) {
+        guestmon_push_failed(driver, req.request_num, 0u, GUESTMON_FAIL_BAD_REQUEST);
+        return;
+    }
+    driver->flight.keep_space = req.keep_space != 0u;
+    driver->flight.released = 0u;
+    driver->flight.moved_away = false;
+    size_t length = guestmon_release_encode(driver);
+    if (length == 0u) {
+        guestmon_push_failed(driver, req.request_num, 0u, GUESTMON_FAIL_BAD_REQUEST);
+        return;
+    }
+    driver->flight.send_at_ms = 0u;
+    guestmon_launch_flight(driver, GUESTMON_REQ_RELEASE, req.request_num, length);
+}
+
 bool guestmon_take(void *self, const evhost_delivery *delivery) {
     guestmon *driver = self;
     const guestmon_kinds *kinds;
@@ -141,5 +163,7 @@ bool guestmon_take(void *self, const evhost_delivery *delivery) {
         guestmon_take_key(driver, delivery);
     else if (delivery->head.kind == kinds->shot_kind)
         guestmon_take_shot(driver, delivery);
+    else if (delivery->head.kind == kinds->release_kind)
+        guestmon_take_release(driver, delivery);
     return true;
 }

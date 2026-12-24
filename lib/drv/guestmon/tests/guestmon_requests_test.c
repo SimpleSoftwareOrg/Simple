@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -84,6 +85,48 @@ static void t_guestmon_key_down_and_up_exact_bytes(ctest_t *test) {
     CHECK_EQ_MEM(test, rec.ptr, rec.len, want, strlen(want));
 }
 
+static uint32_t req_count(const char *part) {
+    core_str_t sent = guestmon_kit_recorded();
+    size_t length = strlen(part);
+    uint32_t found = 0u;
+    for (size_t pos = 0u; pos + length <= sent.len; pos++) {
+        if (memcmp(sent.ptr + pos, part, length) == 0) found++;
+    }
+    return found;
+}
+
+static bool req_release(ctest_t *test, uint8_t keep_space) {
+    static const char *const replies[] = {"{\"return\":{},\"id\":2}", "{\"return\":{},\"id\":3}", "{\"return\":{},\"id\":4}",
+                                          "{\"return\":{},\"id\":5}", "{\"return\":{},\"id\":6}", "{\"return\":{},\"id\":7}"};
+    guestmon_release wanted = {.request_num = 41u, .keep_space = keep_space};
+    req_bring_up(test);
+    if (!guestmon_kit_deliver_raw(KIT_OUT_RELEASE, &wanted, sizeof wanted, false)) return false;
+    for (uint32_t index = 0u; index < sizeof replies / sizeof replies[0]; index++) {
+        req_round_trip(test, replies[index]);
+        if (req_count("input-send-event") != index + 1u) return false;
+        simclock_advance(&guestmon_kit.clock, GUESTMON_RELEASE_GAP_MS);
+    }
+    return true;
+}
+
+static void t_guestmon_release_lets_go_of_every_key_and_button_once(ctest_t *test) {
+    CHECK(test, req_release(test, 0u));
+    for (uint16_t code = 1u; code <= 65u; code++) {
+        char wanted[64];
+        (void)snprintf(wanted, sizeof wanted, "\"data\":\"%s\"},\"down\":false", pinned_qcodes[code - 1u]);
+        CHECK_EQ_U64(test, req_count(wanted), 1u);
+    }
+    CHECK_EQ_U64(test, req_count("\"button\":\""), 3u);
+    CHECK_EQ_U64(test, req_count("\"down\":false"), 68u);
+    CHECK_EQ_U64(test, guestmon_kit_state()->events[1].kind, KIT_IN_DONE);
+}
+
+static void t_guestmon_release_can_keep_the_space(ctest_t *test) {
+    CHECK(test, req_release(test, 1u));
+    CHECK_EQ_U64(test, req_count("\"data\":\"spc\""), 0u);
+    CHECK_EQ_U64(test, req_count("\"down\":false"), 67u);
+}
+
 static void t_guestmon_closed_key_table_pinned(ctest_t *test) {
     CHECK(test, guestmon_key_qcode(0u) == NULL);
     for (uint16_t code = 1u; code <= 65u; code++) {
@@ -126,6 +169,8 @@ static void t_guestmon_init_refuses_bad_config(ctest_t *test) {
 }
 
 CTEST_SUITE("guestmon_requests",
+            {"guestmon_release_lets_go_of_every_key_and_button_once", t_guestmon_release_lets_go_of_every_key_and_button_once},
+            {"guestmon_release_can_keep_the_space", t_guestmon_release_can_keep_the_space},
             {"guestmon_move_exact_bytes_and_done", t_guestmon_move_exact_bytes_and_done},
             {"guestmon_button_left_middle_right_exact_bytes", t_guestmon_button_left_middle_right_exact_bytes},
             {"guestmon_key_down_and_up_exact_bytes", t_guestmon_key_down_and_up_exact_bytes},

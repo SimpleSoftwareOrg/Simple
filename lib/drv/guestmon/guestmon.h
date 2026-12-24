@@ -17,7 +17,7 @@ enum {
     GUESTMON_DIR_MAX = 255,
     GUESTMON_SHOT_NAME_BYTES = 25,
     GUESTMON_PATH_MAX = GUESTMON_DIR_MAX + 1 + GUESTMON_SHOT_NAME_BYTES,
-    GUESTMON_TX_CAP = 512,
+    GUESTMON_TX_CAP = 2048,
     GUESTMON_LINE_CAP = 1024,
     GUESTMON_PENDING_MAX = 16,
     GUESTMON_RESULT_MAX_BYTES = GUESTMON_SHOT_DONE_BYTES,
@@ -27,7 +27,13 @@ enum {
     GUESTMON_TIMEOUT_MAX_MS = 60000,
     GUESTMON_BACKOFF_STEPS = 8,
     GUESTMON_READ_BUDGET = 16,
-    GUESTMON_WRITE_BUDGET = 16
+    GUESTMON_WRITE_BUDGET = 16,
+    GUESTMON_RELEASE_CHUNK = 16,
+    GUESTMON_RELEASE_GAP_MS = 20,
+    GUESTMON_NEUTRAL_X = 32511,
+    GUESTMON_NEUTRAL_Y = 32357,
+    GUESTMON_BUTTONS = 3,
+    GUESTMON_RELEASE_TOTAL = GUESTMON_KEY_CODE_MAX + GUESTMON_BUTTONS
 };
 
 typedef enum guestmon_state {
@@ -44,7 +50,8 @@ typedef enum guestmon_req_kind {
     GUESTMON_REQ_MOVE,
     GUESTMON_REQ_BUTTON,
     GUESTMON_REQ_KEY,
-    GUESTMON_REQ_SHOT
+    GUESTMON_REQ_SHOT,
+    GUESTMON_REQ_RELEASE
 } guestmon_req_kind;
 
 typedef enum guestmon_key_code {
@@ -81,6 +88,7 @@ typedef struct guestmon_kinds {
     uint16_t down_kind;
     uint16_t vm_event_kind;
     uint16_t blob_stored_kind;
+    uint16_t release_kind;
 } guestmon_kinds;
 
 typedef struct guestmon_config {
@@ -115,6 +123,10 @@ typedef struct guestmon_flight {
     uint64_t deadline_ms;
     guestmon_req_kind kind;
     bool active;
+    bool keep_space;
+    bool moved_away;
+    uint16_t released;
+    uint64_t send_at_ms;
     char shot_name[GUESTMON_SHOT_NAME_BYTES + 1u];
 } guestmon_flight;
 

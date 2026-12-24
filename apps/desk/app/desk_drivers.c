@@ -57,6 +57,7 @@ static const guestmon_kinds desk_app_guestmon_kinds = {
     .shot_done_kind = GUEST_GUESTMON_SHOT_DONE, .failed_kind = GUEST_GUESTMON_FAILED,
     .up_kind = GUEST_GUESTMON_UP, .down_kind = GUEST_GUESTMON_DOWN,
     .vm_event_kind = GUEST_GUESTMON_VM_EVENT, .blob_stored_kind = WORK_IO_BLOB_STORED,
+    .release_kind = GUEST_GUESTMON_RELEASE,
 };
 
 static bool desk_app_init_guestmon(desk_app *app) {
@@ -310,19 +311,48 @@ static void desk_app_send_button_up(desk_app *app) {
     desk_app_dispatch_mon_payload(app, &req, &msg);
 }
 
+static void desk_app_send_step_away(desk_app *app) {
+    guestmon_pointer_move move = {.request_num = app->next_mon_req_num, .pos_x = GUESTMON_NEUTRAL_X, .pos_y = GUESTMON_NEUTRAL_Y};
+    desk_app_mon_req req = {.kind = DESK_MON_MOVE};
+    desk_app_mon_msg msg = {.driver_kind = GUEST_GUESTMON_POINTER_MOVE, .len = sizeof move, .payload = &move};
+    app->mon_release.active = 1u;
+    desk_app_dispatch_mon_payload(app, &req, &msg);
+}
+
+static void desk_app_send_start_release(desk_app *app) {
+    guestmon_release wanted = {.request_num = app->next_mon_req_num,
+                               .keep_space = desk_app_keys_any(&app->mon_keys_down) ? 1u : 0u};
+    desk_app_mon_req req = {.kind = DESK_MON_RELEASE};
+    desk_app_mon_msg msg = {.driver_kind = GUEST_GUESTMON_RELEASE, .len = sizeof wanted, .payload = &wanted};
+    app->mon_release.active = 1u;
+    desk_app_dispatch_mon_payload(app, &req, &msg);
+}
+
+static bool desk_app_release_is_stuck(desk_app *app) {
+    if (app->mon_count == 0u || app->mon_q[app->mon_head].kind == DESK_MON_SHOT) return false;
+    desk_app_fail_head(app, DESK_APP_ERR_STUCK_KEY);
+    return true;
+}
+
+static bool desk_app_dispatch_start_release(desk_app *app) {
+    if (app->mon_release.refused >= DESK_APP_RELEASE_TRIES) return desk_app_release_is_stuck(app);
+    if (guestmon_session_state(&app->guestmon_drv) == GUESTMON_ST_READY) desk_app_send_start_release(app);
+    return true;
+}
+
 static bool desk_app_dispatch_release(desk_app *app) {
+    if (app->mon_start_release != 0u) return desk_app_dispatch_start_release(app);
     uint16_t code = desk_keys_next(&app->mon_keys_down);
     if (code == 0u && app->opening.button_down == 0u) app->mon_release_pending = 0u;
     if (app->mon_release_pending == 0u) return false;
     if (app->mon_release.refused < DESK_APP_RELEASE_TRIES &&
         guestmon_session_state(&app->guestmon_drv) == GUESTMON_ST_READY) {
         if (code != 0u) desk_app_send_release(app, code);
+        else if (app->mon_release.moved_away == 0u) desk_app_send_step_away(app);
         else desk_app_send_button_up(app);
         return true;
     }
-    if (app->mon_count == 0u || app->mon_q[app->mon_head].kind == DESK_MON_SHOT) return false;
-    desk_app_fail_head(app, DESK_APP_ERR_STUCK_KEY);
-    return true;
+    return desk_app_release_is_stuck(app);
 }
 
 static bool desk_app_refuse_elsewhere(desk_app *app) {
@@ -396,8 +426,8 @@ static bool desk_app_input_rests(desk_app *app) {
 static void desk_app_step_opening(desk_app *app) {
     work_page_released released;
     work_page_link_written written;
-    if (desk_opening_released(&app->opening, &app->mon_keys_down, &released) && desk_app_input_rests(app) &&
-        desk_app_enqueue_host(app, WORK_PAGE_RELEASED, &released, sizeof released)) {
+    if (app->mon_start_release == 0u && desk_opening_released(&app->opening, &app->mon_keys_down, &released) &&
+        desk_app_input_rests(app) && desk_app_enqueue_host(app, WORK_PAGE_RELEASED, &released, sizeof released)) {
         app->opening.release_wanted = 0u;
     }
     if (desk_opening_link(&app->opening, &app->config.link, &app->memory->pages.loaded, &written)) {
