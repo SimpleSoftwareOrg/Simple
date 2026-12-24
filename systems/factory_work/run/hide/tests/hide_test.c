@@ -1,10 +1,11 @@
 #include <stdint.h>
 #include <string.h>
+#include <time.h>
 
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/hide/hide.h"
 
-enum { ROOM = 1024, STARS_AT = 4 };
+enum { ROOM = 1024, STARS_AT = 4, ROW_BYTES = 262144 };
 
 typedef struct hide_case {
     const char *line;
@@ -30,8 +31,14 @@ static const hide_case hidden[] = {
     {"SECRET= abc123456", "SECRET= *********"},
     {"KEY= 'abc'", "KEY= '***'"},
     {"{\"token\": \"abc123\"}", "{\"token\": \"******\"}"},
-    {"{\"apiKey\":\"abc123\"}", "{\"apiKey\":\"******\"}"},
+    {"{\"apiKey\":\"abc123abc123abc1\"}", "{\"apiKey\":\"****************\"}"},
+    {"{\"token\":\"a\"}", "{\"token\":\"*\"}"},
     {"'Password' : 'abc'", "'Password' : '***'"},
+    {"TOKEN='(abc123456'", "TOKEN='**********'"},
+    {"PASSWORD=\"ab;cd 123456\"", "PASSWORD=\"************\""},
+    {"{\"token\": \"(abc123456\"}", "{\"token\": \"**********\"}"},
+    {"TOKEN=\\\"abc123456\\\"", "TOKEN=\\\"*********\\\""},
+    {"-d \"{\\\"token\\\": \\\"abc123456\\\"}\"", "-d \"{\\\"token\\\": \\\"*********\\\"}\""},
     {"see //home/somebody/x", "see *****************"},
     {"**/home/somebody/x", "******************"},
     {"\xE2\x80\x9C/home/somebody/x", "\xE2\x80\x9C****************"},
@@ -52,6 +59,10 @@ static const char *const shown[] = {
     "git ls-files 'src/**/foo.c' **/node_modules",
     "{\"name\": \"value\", \"keys\": \"a\"}",
     "http://home/page and // a comment",
+    "//run the tests, //data is read here",
+    "{\"key\": \"Tab\"}, {\"key\": \"Home\"}",
+    "add(\"TOKEN=\", value) and \"KEY=\" + name",
+    "{\"key\": \"ArrowRight\"}, {\"rowKey\": \"id\"}, {\"key\":\"abc123abc123abc\"}",
 };
 
 static bool gives(const char *line, const char *want) {
@@ -75,6 +86,20 @@ static void t_ordinary_lines_stay_as_they_are(ctest_t *test) {
     }
 }
 
+static char slashes[ROW_BYTES];
+static char marked[ROW_BYTES + 1];
+
+static void t_a_long_row_of_slashes_is_marked_at_once(ctest_t *test) {
+    core_buf_t text;
+    clock_t begun;
+    memset(slashes, '/', sizeof slashes);
+    CHECK(test, core_buf_init(&text, marked, sizeof marked));
+    begun = clock();
+    hide_put_line(&text, (core_str_t){.ptr = slashes, .len = sizeof slashes});
+    CHECK(test, clock() - begun < 2 * CLOCKS_PER_SEC);
+    CHECK_EQ_U64(test, core_buf_len(&text), sizeof slashes);
+}
+
 static void t_a_place_outside_the_line_hides_nothing(ctest_t *test) {
     core_str_t line = core_str_from_cstr("key sk-abcdefghijklmnop");
     CHECK_EQ_U64(test, hide_bytes(line, STARS_AT), 19);
@@ -85,4 +110,5 @@ static void t_a_place_outside_the_line_hides_nothing(ctest_t *test) {
 CTEST_SUITE("hide",
             {"keys_and_machine_paths_become_stars", t_keys_and_machine_paths_become_stars},
             {"ordinary_lines_stay_as_they_are", t_ordinary_lines_stay_as_they_are},
+            {"a_long_row_of_slashes_is_marked_at_once", t_a_long_row_of_slashes_is_marked_at_once},
             {"a_place_outside_the_line_hides_nothing", t_a_place_outside_the_line_hides_nothing})
