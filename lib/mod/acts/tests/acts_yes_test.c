@@ -49,13 +49,14 @@ static void t_a_yes_at_the_end_comes_too_late(ctest_t *test) {
 }
 
 static void t_a_yes_for_one_act_does_not_open_another(ctest_t *test) {
+    acts_accepted heard;
     uint64_t first = one_open_act();
     uint64_t second = ask_for(ACTS_PART_APPLICATION, 2);
     CHECK(test, first != 0u && second != 0u && first != second);
     CHECK(test, acts_bench_agree(second, ANNA, acts_bench_t0));
     CHECK(test, acts_bench_agreed(second) && !acts_bench_agreed(first));
-    CHECK(test, acts_yes_good(acts_bench_row(second), acts_bench_t0));
-    CHECK(test, !acts_yes_good(acts_bench_row(first), acts_bench_t0));
+    CHECK(test, acts_bench_yes_heard(second, &heard) && heard.reference == 2u);
+    CHECK(test, !acts_bench_yes_heard(first, &heard));
 }
 
 static void t_a_yes_works_once(ctest_t *test) {
@@ -88,11 +89,13 @@ static void t_a_second_yes_does_not_make_the_first_last_longer(ctest_t *test) {
 
 static void t_a_yes_ends_after_ten_minutes(ctest_t *test) {
     int64_t end_us = acts_bench_t0 + 10 * acts_bench_minute_us;
+    acts_asked asked = acts_bench_question(ACTS_DELETE, ACTS_PART_APPLICATION, 1);
+    acts_accepted heard;
     uint64_t act = one_open_act();
-    CHECK(test, acts_bench_agree(act, ANNA, acts_bench_t0));
-    CHECK(test, acts_yes_good(acts_bench_row(act), end_us - 1));
-    CHECK(test, !acts_yes_good(acts_bench_row(act), end_us));
-    CHECK(test, !acts_yes_good(acts_bench_row(act), INT64_MIN));
+    CHECK(test, acts_bench_agree(act, ANNA, acts_bench_t0) && acts_bench_yes_heard(act, &heard));
+    CHECK_EQ_I64(test, acts_may_use(&asked, &heard, acts_bench_t0), ACTS_USE_NOW);
+    CHECK_EQ_I64(test, acts_may_use(&asked, &heard, end_us - 1), ACTS_USE_NOW);
+    CHECK_EQ_I64(test, acts_may_use(&asked, &heard, end_us), ACTS_USE_TOO_LATE);
     CHECK(test, acts_bench_tick(end_us - 1));
     CHECK(test, acts_bench_agreed(act));
     CHECK(test, acts_bench_tick(end_us));
@@ -173,11 +176,15 @@ static void t_a_yes_that_counts_says_all_that_the_asker_needs(ctest_t *test) {
     acts_asked event = acts_bench_question(ACTS_MONEY_LIMIT, ACTS_PART_MONEY, 7);
     acts_accepted heard;
     uint64_t act;
+    uint64_t note;
     event.whose = CARA;
     event.asker_class = ACTS_ASKER_AGENT;
     CHECK(test, acts_bench_open_with_people());
     act = acts_bench_ask(&event);
+    note = evtest_next_seq(&acts_bench_kit()->bench);
     CHECK(test, acts_bench_agree(act, ANNA, acts_bench_t0) && acts_bench_yes_heard(act, &heard));
+    CHECK_EQ_U64(test, heard.agreed, note);
+    CHECK_EQ_U64(test, heard.key, acts_bench_key_of(ANNA));
     CHECK(test, memcmp(heard.subject_digest, event.subject_digest, sizeof heard.subject_digest) == 0);
     CHECK_EQ_I64(test, heard.until_us, acts_bench_t0 + 10 * acts_bench_minute_us);
     CHECK_EQ_U64(test, heard.reference, 7);
@@ -211,7 +218,8 @@ static void t_the_note_of_the_driver_alone_opens_nothing(ctest_t *test) {
 
 static bool accept(uint64_t act, uint64_t reference, uint8_t asking_part, uint32_t person) {
     acts_accepted event = {.until_us = acts_bench_t0 + 5, .act = act, .reference = reference, .person = person,
-                           .kind = ACTS_DELETE, .asker_class = ACTS_ASKER_PERSON, .asking_part = asking_part};
+                           .kind = ACTS_DELETE, .asker_class = ACTS_ASKER_PERSON, .asking_part = asking_part,
+                           .agreed = 1, .key = 1};
     return acts_bench_step(ACTS_BENCH_ACCEPTED, &event, sizeof event, acts_bench_t0) == EVTEST_OK;
 }
 
@@ -231,8 +239,9 @@ static void t_a_yes_that_counted_stays_when_the_person_is_removed_afterwards(cte
     CHECK(test, acts_bench_agree(act, ANNA, acts_bench_t0));
     CHECK(test, acts_bench_remove_person(ANNA));
     CHECK_EQ_U64(test, acts_bench_said(act), 0);
-    CHECK(test, acts_yes_good(acts_bench_row(act), acts_bench_t0 + 10 * acts_bench_minute_us - 1));
-    CHECK_EQ_U64(test, acts_bench_row(act)->person, ANNA);
+    CHECK(test, acts_bench_tick(acts_bench_t0 + 10 * acts_bench_minute_us - 1));
+    CHECK_EQ_U64(test, acts_bench_said(act), 0);
+    CHECK(test, acts_bench_row(act) != NULL && acts_bench_row(act)->person == ANNA);
 }
 
 CTEST_SUITE("acts_yes", {"silence_ends_as_no", t_silence_ends_as_no},

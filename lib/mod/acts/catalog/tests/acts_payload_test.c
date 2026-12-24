@@ -36,7 +36,8 @@ static const acts_agreed least_agreed = {.act = 1, .person = 1, .key = 1, .rando
     .device_bytes = 37, .client_bytes = 1, .signature_bytes = 8};
 static const acts_ended least_ended = {.act = 1, .how = 1, .asking_part = 1};
 
-static const acts_accepted least_accepted = {.until_us = 1, .act = 1, .person = 1, .kind = 1, .asker_class = 1, .asking_part = 1};
+static const acts_accepted least_accepted = {.until_us = 1, .act = 1, .person = 1, .kind = 1, .asker_class = 1, .asking_part = 1,
+    .agreed = 1, .key = 1};
 static const acts_not_counted least_not_counted = {.act = 1, .person = 1, .why = 1, .asking_part = 1};
 
 static const acts_asked most_asked = {.until_us = INT64_MAX, .reference = UINT64_MAX, .asker = UINT32_MAX,
@@ -47,7 +48,8 @@ static const acts_ended most_ended = {.act = INT64_MAX, .reference = UINT64_MAX,
     .asking_part = 5};
 
 static const acts_accepted most_accepted = {.until_us = INT64_MAX, .act = INT64_MAX, .reference = UINT64_MAX,
-    .asker = UINT32_MAX, .whose = UINT32_MAX, .person = UINT32_MAX, .kind = 11, .asker_class = 3, .asking_part = 5};
+    .asker = UINT32_MAX, .whose = UINT32_MAX, .person = UINT32_MAX, .kind = 11, .asker_class = 3, .asking_part = 5,
+    .agreed = INT64_MAX, .key = UINT32_MAX};
 static const acts_not_counted most_not_counted = {.act = INT64_MAX, .reference = UINT64_MAX, .person = UINT32_MAX, .why = 6,
     .asking_part = 5};
 
@@ -105,8 +107,9 @@ static const bad_case bad_cases[] = {
     {&acts_accepted_entry, offsetof(acts_accepted, asker_class), 1, 4},
     {&acts_accepted_entry, offsetof(acts_accepted, asking_part), 1, 0},
     {&acts_accepted_entry, offsetof(acts_accepted, asking_part), 1, 6},
-    {&acts_accepted_entry, offsetof(acts_accepted, spare_number), 8, 1},
-    {&acts_accepted_entry, offsetof(acts_accepted, spare_mark), 4, 1},
+    {&acts_accepted_entry, offsetof(acts_accepted, agreed), 8, 0},
+    {&acts_accepted_entry, offsetof(acts_accepted, agreed), 8, (uint64_t)INT64_MAX + 1u},
+    {&acts_accepted_entry, offsetof(acts_accepted, key), 4, 0},
     {&acts_accepted_entry, offsetof(acts_accepted, spare_code), 4, 1},
     {&acts_not_counted_entry, offsetof(acts_not_counted, act), 8, 0},
     {&acts_not_counted_entry, offsetof(acts_not_counted, act), 8, (uint64_t)INT64_MAX + 1u},
@@ -199,7 +202,7 @@ static void t_ended_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test)
 }
 
 static void t_accepted_refuses_wrong_lengths_and_numbers(ctest_t *test) {
-    expect_event(test, &acts_accepted_entry, 0, 13);
+    expect_event(test, &acts_accepted_entry, 0, 14);
 }
 
 static void t_not_counted_refuses_wrong_lengths_and_numbers(ctest_t *test) {

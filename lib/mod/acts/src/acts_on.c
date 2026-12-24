@@ -66,10 +66,11 @@ static uint8_t why_not(const ev_view *view, const acts_waiting *waiting, const a
     return acts_yes_allowed(&rights, acts_of(waiting, event->act), event) == ACTS_COUNTS ? 0u : ACTS_WHY_NO_RIGHT;
 }
 
-static acts_accepted yes_to(const acts_open *row, uint32_t person, int64_t now_us) {
-    acts_accepted accepted = {.until_us = acts_end_agreed(now_us), .act = row->act, .reference = row->reference,
-                              .asker = row->asker, .whose = row->whose, .person = person, .kind = row->kind,
-                              .asker_class = row->asker_class, .asking_part = row->asking_part};
+static acts_accepted yes_to(const acts_open *row, const acts_agreed *event, const ev_head *head) {
+    acts_accepted accepted = {.until_us = acts_end_agreed(head->time_us), .act = row->act, .reference = row->reference,
+                              .asker = row->asker, .whose = row->whose, .person = event->person, .kind = row->kind,
+                              .asker_class = row->asker_class, .asking_part = row->asking_part,
+                              .agreed = head->seq, .key = event->key};
     memcpy(accepted.subject_digest, row->subject_digest, sizeof accepted.subject_digest);
     return accepted;
 }
@@ -85,7 +86,7 @@ void acts_on_agreed(const ev_view *view, const ev_head *head, const acts_agreed 
         (void)acts_emit_not_counted(out, &refused);
         return;
     }
-    accepted = yes_to(acts_of(after, event->act), event->person, head->time_us);
+    accepted = yes_to(acts_of(after, event->act), event, head);
     if (!acts_emit_accepted(out, &accepted)) return;
     acts_waiting_on_accepted(after, head, &accepted);
     ask_for_clock(view, head, after, out);

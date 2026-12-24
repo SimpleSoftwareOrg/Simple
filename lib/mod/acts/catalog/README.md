@@ -24,7 +24,7 @@ Each field with its place, type and range. A field without a range takes every v
 | `asked` | 0 `subject_digest` u8[32]; 32 `until_us` i64, 1 to 2^63 - 1; 40 `reference` u64; 48 `asker` u32; 52 `whose` u32; 56 `kind` u16, 1 to 11; 58 `text_bytes` u16, 1 to 2,048; 60 `scope_bytes` u16, 0 to 128; 62 `asker_class` u8, 1 to 3; 63 `asking_part` u8, 1 to 5 |
 | `agreed` | 0 `act` u64, 1 to 2^63 - 1; 8 `reference` u64; 16 `person` u32, not 0; 20 `key` u32, not 0; 24 `random_bytes` u8, always 32; 25 `asking_part` u8, 1 to 5; 26 `device_bytes` u16, 37 to 256; 28 `client_bytes` u16, 1 to 1,024; 30 `signature_bytes` u16, 8 to 72 |
 | `ended` | 0 `act` u64, 1 to 2^63 - 1; 8 `reference` u64; 16 `by_person` u32; 20 `how` u8, 1 to 5; 21 `asking_part` u8, 1 to 5; 22 `reserved` u8[2] |
-| `accepted` | 0 `subject_digest` u8[32]; 32 `until_us` i64, 1 to 2^63 - 1; 40 `act` u64, 1 to 2^63 - 1; 48 `reference` u64; 56 `asker` u32; 60 `whose` u32; 64 `person` u32, not 0; 68 `kind` u16, 1 to 11; 70 `asker_class` u8, 1 to 3; 71 `asking_part` u8, 1 to 5; 72 `spare_number` u64, 80 `spare_mark` u32, 84 `spare_code` u32, each 0 to 0 |
+| `accepted` | 0 `subject_digest` u8[32]; 32 `until_us` i64, 1 to 2^63 - 1; 40 `act` u64, 1 to 2^63 - 1; 48 `reference` u64; 56 `asker` u32; 60 `whose` u32; 64 `person` u32, not 0; 68 `kind` u16, 1 to 11; 70 `asker_class` u8, 1 to 3; 71 `asking_part` u8, 1 to 5; 72 `agreed` u64, 1 to 2^63 - 1; 80 `key` u32, not 0; 84 `spare_code` u32, 0 to 0 |
 | `not_counted` | 0 `act` u64, 1 to 2^63 - 1; 8 `reference` u64; 16 `person` u32, not 0; 20 `why` u8, 1 to 6; 21 `asking_part` u8, 1 to 5; 22 `spare_code` u16, 24 `spare_number` u64, each 0 to 0 |
 
 ## Meaning of the fields
@@ -32,7 +32,8 @@ Each field with its place, type and range. A field without a range takes every v
 - The time and the number of an event stand in its head and are not repeated. `until_us` counts like the time in the head:
   microseconds since 1970. **`act` is the number of the `acts.asked`.**
 - **Which question was answered.** An asker in another system does not know the number of the act. So `agreed` and `ended` repeat
-  `reference` and `asking_part` of `asked` unchanged. `reference` is the asker's own number, and any value is allowed. Two askers can use the
+  `reference` and `asking_part` of `asked` unchanged. `reference` is the asker's own number, and any value is allowed, but **a new question gets a
+  new one, never one used before** (kind 11 has its own rule, below). Two askers can use the
   same one; `asking_part` tells them apart: 1 questions to a person, 2 limits for money, 3 keys and openers, 4 people and passkeys, 5 an
   action of the application itself. 0 is refused; new parts come behind them.
 - `kind`: 1 new version for all users, 2 key, 3 machine in, 4 machine out, 5 new owner, 6 new passkey, 7 delete for good, 8 standing yes,
@@ -43,7 +44,9 @@ Each field with its place, type and range. A field without a range takes every v
   system fills it from its own facts, never from a request.
 - **Kind 11.** `reference` is the bytes 8 to 15 of the `members.team_joined` that follows: `person` (u32), then `project` (u32), each with the
   lowest byte first. As a number it is `person + project * 2^32`. `agreed` and `ended` repeat it. `subject_digest` is the SHA-256 of
-  these 8 bytes.
+  these 8 bytes. This is the one kind whose reference comes again when the same person is asked for the same project a second time: the `late` of the
+  first question then ends the second one for its asker, who has to ask once more. No yes is used for something else by that: digest, `whose` and the
+  own clock are compared as always.
 - `subject_digest` is the SHA-256 of what the act is about. For a new owner (kind 5) it is the `address_digest` of `members`, because anybody
   could try addresses against a digest without a key.
 - **The text** is shown whole to the person. Neither the text nor `scope` ever holds the name or the mail address of a person: people are
@@ -54,12 +57,13 @@ Each field with its place, type and range. A field without a range takes every v
   good for one challenge only. `random_bytes` is always 32. It stands where the plan has a spare byte, because all lengths together
   must give the text behind the event.
 - **`accepted`** repeats digest, reference, asker, class, `whose`, kind and asking part of `asked` as they were stored, so an asker in another system
-  needs no second event. `person` is who agreed. `until_us` is the first moment at which the yes is no longer good. `asker`, `whose` and `reference`
-  can be 0 and mean the same as in `asked`; no other field of it is ever 0.
+  needs no second event. `person` is who agreed. `agreed` is the number of the `acts.agreed` that counted, and `key` the passkey that was used, as that event names it.
+  Both are numbers of the system that holds `acts`, for its history and not for the asker. `until_us` is the first moment at which the yes is no longer
+  good. `asker`, `whose` and `reference` can be 0 and mean the same as in `asked`; of the others only `spare_code` is 0.
 - **`not_counted`** repeats `act`, `reference`, `asking_part` and `person` of the `agreed` it answers, also when they fit no act. `why`: 1 no right
   (not in the list, not theirs, no passkey of this person, an owner without a second one), 2 the act is over, 3 it has its yes already, 4 no such
   act is open, 5 reference or asking part belong to another question, 6 the time is not known. New reasons come behind them.
-- **The spare fields** of both are plain fields that take only 0 today. 0 means "nothing said". Their range can grow, their place and hash cannot
+- **The spare fields** (`spare_code` of both, `spare_number` of `not_counted`) are plain fields that take only 0 today. 0 means "nothing said". Their range can grow, their place and hash cannot
   change. A reader that knows no meaning for a value treats it like 0.
 - `how` in `ended`: 1 refused, 2 late, 3 withdrawn, 4 done, 5 failed. `by_person` is who ended it, 0 for nobody.
 
@@ -83,22 +87,44 @@ because modules and the edge may use a library catalog and not the module. **Who
 | `acts_may_agree` | may this person agree to this act now, or why not |
 | `acts_yes_fits` | does this yes belong to an open act that waits for it, at this time |
 | `acts_yes_allowed` | is the passkey of the yes one of this person, and may the person agree |
-| `acts_yes_good` | may the act be done now: it has its yes, and 10 minutes are not over |
+| `acts_may_use` | **for every asker**: may the act be done now with this `accepted`, or why not |
 | `acts_end_asked`, `acts_end_agreed` | the end of a question, 7 days at most; the end of a yes, 10 minutes after it |
 | `acts_over` | is this act over; a row stays in the list until the clock comes |
 | `acts_wiring_good` | does an application keep to who hears and writes what (below) |
 | `acts_listed` | the open acts one after the other, without those behind a question to a person |
+
+## What an asker does
+
+It keeps the `acts_asked` it wrote, and acts only when `acts_may_use(asked, accepted, own_clock_us)` answers `ACTS_USE_NOW`. Nobody writes these
+comparisons by hand.
+
+| Answer | Reason |
+|---|---|
+| `ACTS_USE_NOT_MINE` | reference or asking part are not those of the question |
+| `ACTS_USE_OTHER_ACT` | digest, kind or `whose` are not what was asked |
+| `ACTS_USE_NO_TIME` | the asker does not know the time |
+| `ACTS_USE_TOO_EARLY` | the own clock is before the time of the yes: it was set back, or not read since |
+| `ACTS_USE_TOO_LATE` | the 10 minutes are over |
+
+- **The clock is the asker's own.** An event from another system keeps the time of its origin: compared with its own head, each yes looks good, also
+  one that arrives a day late. So the asker takes the time of a `clock.tick` or `clock.wake` of its own system that came after the `accepted`,
+  never the time of the `accepted` and never an older tick.
+- **A new question gets a new reference.** The asker does not know the number of its act, and the end of an earlier question can come after the new
+  one was asked. An `accepted` or `ended` (*late*, *refused*) with a reference it no longer waits for is ignored.
+- It acts once for a yes, and writes `ended` (*done*) as soon as the act cannot be taken back.
 
 ## Who hears what
 
 Every asker, in this or another system, hears `accepted` and `ended`; the page that asked for the touch hears `not_counted`. `agreed` is for the module
 `acts` alone. The runtime cannot say so: `lib/rt/evcat` refuses an internal event in a library catalog, and where one is allowed,
 the other modules of its subsystem still hear it. So `acts_wiring_good` answers it for a whole application: no route, no outlet and no
-other module takes `agreed`, no other module writes one of these three, and no driver pushes `accepted` or `not_counted`. **The wiring test of each
-application that links the module `acts` has to call it.** Nothing forces that yet.
+other module takes `agreed`, no other module writes one of these three, and no driver pushes `accepted` or `not_counted`. No other module has one of the
+three bound to an open slot, because a slot does not say whether it is heard or written. `accepted` and `not_counted` go into no system that has a module
+`acts` of its own: it would take them for its own. **The wiring test of each application that links the module `acts` has to call it**;
+`tools/evborders.py` reports `application-without-acts-wiring` when it does not.
 
 ## Files
 
 `acts.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/acts/catalog`; `acts_lock_test` holds it to the catalog.
 `acts_payload_test` tries for each entry its smallest and largest record, wrong lengths, each spare byte and each range at its edges. `acts_rules_test`
-tries the rules at their edges, `acts_wiring_test` each way on which `agreed` could get out.
+tries the rules at their edges, `acts_use_test` each reason not to use a yes, `acts_wiring_test` each way on which `agreed` could get out.

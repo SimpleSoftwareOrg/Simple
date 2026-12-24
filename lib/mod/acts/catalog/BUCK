@@ -10,7 +10,7 @@ c_library(
 
 c_library(
     name = "rules",
-    srcs = ["src/acts_rules_open.c", "src/acts_rules_wiring.c", "src/acts_rules_yes.c"],
+    srcs = glob(["src/*.c"]),
     headers = ["acts_rules.h"],
     deps = ["//lib/mod/passkeys/catalog:rules"],
     exported_deps = [
@@ -39,6 +39,12 @@ c_test(
 c_test(
     name = "acts_rules_test",
     srcs = ["tests/acts_rules_test.c"],
+    deps = [":rules"],
+)
+
+c_test(
+    name = "acts_use_test",
+    srcs = ["tests/acts_use_test.c"],
     deps = [":rules"],
 )
 

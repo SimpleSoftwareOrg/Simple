@@ -3,14 +3,17 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/acts/tests/acts_asker.h"
 #include "lib/mod/acts/tests/acts_bench.h"
 
 enum { ANNA = ACTS_BENCH_ANNA, BEN = ACTS_BENCH_BEN, PLACES = 16, HOWS = 6 };
+enum { KEYS, MONEY, MACHINES, ASKERS };
 
 typedef struct story {
     uint32_t place;
     uint32_t crash;
     uint32_t done;
+    uint32_t closed;
     uint32_t heard[HOWS];
     uint32_t accepted;
     uint32_t refused;
@@ -18,8 +21,10 @@ typedef struct story {
 } story;
 
 static acts_waiting before;
+static acts_asker askers[ASKERS];
 
 static void listen(story *told) {
+    for (uint32_t index = 0; index < ASKERS; index++) acts_asker_hears(&askers[index]);
     told->accepted += acts_bench_count(ACTS_BENCH_ACCEPTED);
     told->refused += acts_bench_count(ACTS_BENCH_NOT_COUNTED);
     for (uint32_t index = 0; index < evtest_output_count(&acts_bench_kit()->bench); index++) {
@@ -42,18 +47,9 @@ static void perhaps_crash(story *told, int64_t now_us) {
 }
 
 static void do_what_is_agreed(story *told, int64_t now_us) {
-    const acts_waiting *waiting = acts_bench_waiting();
-    uint32_t place = 0;
-    while (place < waiting->count) {
-        const acts_open *row = &waiting->rows[place];
-        if (!acts_yes_good(row, now_us)) {
-            place++;
-            continue;
-        }
-        told->done++;
-        told->holds = told->holds && acts_bench_end(row->act, ACTS_DONE, now_us);
-        if (told->done > PLACES) return;
-    }
+    for (uint32_t index = 0; index < ASKERS; index++) (void)acts_asker_acts(&askers[index], now_us);
+    told->done = askers[KEYS].done + askers[MONEY].done + askers[MACHINES].done;
+    told->closed = askers[KEYS].closed + askers[MONEY].closed + askers[MACHINES].closed;
 }
 
 static void after(story *told, bool stepped, int64_t now_us) {
@@ -67,16 +63,19 @@ static void after(story *told, bool stepped, int64_t now_us) {
 static story tell(uint32_t crash) {
     acts_asked first = acts_bench_question(ACTS_KEY, ACTS_PART_KEYS, 1);
     acts_asked other = acts_bench_question(ACTS_MONEY_LIMIT, ACTS_PART_MONEY, 1);
-    acts_asked third = acts_bench_question(ACTS_MACHINE_OUT, ACTS_PART_KEYS, 2);
+    acts_asked third = acts_bench_question(ACTS_MACHINE_OUT, ACTS_PART_APPLICATION, 1);
     story told = {.crash = crash, .holds = acts_bench_open_with_people()};
     int64_t week_us = acts_bench_t0 + acts_bench_week_us;
-    uint64_t act = acts_bench_ask(&first);
-    acts_agreed yes = acts_bench_yes(act, ANNA);
+    uint64_t act;
+    acts_agreed yes;
+    memset(askers, 0, sizeof askers);
+    act = acts_asker_ask(&askers[KEYS], &first, acts_bench_t0);
+    yes = acts_bench_yes(act, ANNA);
     after(&told, act != 0u, acts_bench_t0);
-    after(&told, acts_bench_ask(&other) != 0u, acts_bench_t0);
+    after(&told, acts_asker_ask(&askers[MONEY], &other, acts_bench_t0) != 0u, acts_bench_t0);
     after(&told, acts_bench_agree_with(&yes, acts_bench_t0), acts_bench_t0);
     after(&told, acts_bench_agree_with(&yes, acts_bench_t0 + 1), acts_bench_t0 + 1);
-    act = acts_bench_ask(&third);
+    act = acts_asker_ask(&askers[MACHINES], &third, acts_bench_t0 + 1);
     after(&told, act != 0u, acts_bench_t0 + 1);
     after(&told, acts_bench_agree(act, BEN, acts_bench_t0 + 1), acts_bench_t0 + 1);
     after(&told, acts_bench_tick(week_us - 1), week_us - 1);
@@ -90,6 +89,7 @@ static void t_a_restart_at_every_event_does_nothing_twice_and_loses_nothing(ctes
         CHECK(test, told.holds);
         CHECK_EQ_U64(test, told.place, PLACES);
         CHECK_EQ_U64(test, told.done, 1);
+        CHECK_EQ_U64(test, told.closed, 2);
         CHECK_EQ_U64(test, told.accepted, 1);
         CHECK_EQ_U64(test, told.refused, 2);
         CHECK_EQ_U64(test, told.heard[ACTS_LATE], 2);

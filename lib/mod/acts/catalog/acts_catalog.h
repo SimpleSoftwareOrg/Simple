@@ -97,8 +97,8 @@ typedef struct acts_accepted {
     uint16_t kind;
     uint8_t asker_class;
     uint8_t asking_part;
-    uint64_t spare_number;
-    uint32_t spare_mark;
+    uint64_t agreed;
+    uint32_t key;
     uint32_t spare_code;
 } acts_accepted;
 
@@ -179,8 +179,8 @@ _Static_assert(offsetof(acts_accepted, person) == 64, "acts_accepted.person is a
 _Static_assert(offsetof(acts_accepted, kind) == 68, "acts_accepted.kind is at 68");
 _Static_assert(offsetof(acts_accepted, asker_class) == 70, "acts_accepted.asker_class is at 70");
 _Static_assert(offsetof(acts_accepted, asking_part) == 71, "acts_accepted.asking_part is at 71");
-_Static_assert(offsetof(acts_accepted, spare_number) == 72, "acts_accepted.spare_number is at 72");
-_Static_assert(offsetof(acts_accepted, spare_mark) == 80, "acts_accepted.spare_mark is at 80");
+_Static_assert(offsetof(acts_accepted, agreed) == 72, "acts_accepted.agreed is at 72");
+_Static_assert(offsetof(acts_accepted, key) == 80, "acts_accepted.key is at 80");
 _Static_assert(offsetof(acts_accepted, spare_code) == 84, "acts_accepted.spare_code is at 84");
 
 _Static_assert(sizeof(acts_not_counted) == 32, "acts_not_counted is 32 bytes");

@@ -46,10 +46,6 @@ bool acts_over(const acts_open *act, int64_t now_us) {
     return now_us != INT64_MIN && now_us >= act->until_us;
 }
 
-bool acts_yes_good(const acts_open *act, int64_t now_us) {
-    return act->person != 0u && now_us != INT64_MIN && !acts_over(act, now_us);
-}
-
 static bool same_question(const acts_open *row, const acts_asked *event) {
     return row->kind == event->kind && row->asking_part == event->asking_part && row->reference == event->reference &&
            memcmp(row->subject_digest, event->subject_digest, sizeof row->subject_digest) == 0;

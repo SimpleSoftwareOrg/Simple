@@ -21,8 +21,8 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/acts_bench.c", "tests/acts_people.c"],
-    headers = ["tests/acts_bench.h", "tests/acts_people.h"],
+    srcs = ["tests/acts_asker.c", "tests/acts_bench.c", "tests/acts_people.c"],
+    headers = ["tests/acts_asker.h", "tests/acts_bench.h", "tests/acts_people.h"],
     exported_deps = [
         ":acts",
         "//lib/mod/clock/catalog:catalog",
@@ -38,6 +38,8 @@ c_test(name = "acts_yes_test", srcs = ["tests/acts_yes_test.c"], deps = [":bench
 c_test(name = "acts_rights_test", srcs = ["tests/acts_rights_test.c"], deps = [":bench"])
 
 c_test(name = "acts_asked_test", srcs = ["tests/acts_asked_test.c"], deps = [":bench"])
+
+c_test(name = "acts_asker_test", srcs = ["tests/acts_asker_test.c"], deps = [":bench"])
 
 c_test(name = "acts_wake_test", srcs = ["tests/acts_wake_test.c"], deps = [":bench"])
 
