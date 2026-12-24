@@ -79,6 +79,7 @@ static void append_show_head(posting_view_buf *buf, const posting_view_facts *fa
     posting_view_buf_raw(buf, "\n", 1u);
     posting_view_put_lost_plan(buf, facts, entry);
     posting_view_put_refused(buf, facts, entry);
+    posting_view_put_week(buf, facts, entry);
     posting_view_put_no_step(buf, "do: ", posting_view_no_step(facts, entry), "\n");
 }
 

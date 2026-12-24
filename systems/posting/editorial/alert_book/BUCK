@@ -9,6 +9,7 @@ c_library(
         "//systems/posting/editorial/posting_lines:posting_lines",
     ],
     exported_deps = [
+        "//systems/posting/editorial/week_watch:week_watch",
         "//systems/posting/editorial/alert_words:alert_words",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posting_plans:posting_plans",

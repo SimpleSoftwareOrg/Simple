@@ -6,9 +6,11 @@
 #include <stdint.h>
 
 #include "lib/rt/evcontract/evcontract.h"
+#include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/shared/posting_stops/posting_stops.h"
+#include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum {
     POSTING_ALERTS_SLOT_SWITCH_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
@@ -98,5 +100,17 @@ void posting_alerts_list_on_notice_ended(posting_alerts_state *state, const ev_h
 void posting_alerts_list_on_notices_set(posting_alerts_state *state, const ev_head *head, const editorial_notices_set *event);
 void posting_alerts_list_on_desk_cleared(posting_alerts_state *state, const ev_head *head,
                                          const editorial_desk_cleared *event);
+
+void posting_alerts_week_drafted(posting_alerts_state *state, const ev_head *head, const void *payload);
+void posting_alerts_week_approved(posting_alerts_state *state, const ev_head *head, const uint8_t *post_id);
+void posting_alerts_week_online(posting_alerts_state *state, const ev_head *head, const uint8_t *pub_id);
+void posting_alerts_week_editing(posting_alerts_state *state, const editorial_pub_follow_op *event);
+void posting_alerts_week_edited(posting_alerts_state *state, const ev_head *head, const channels_ended *event);
+void posting_alerts_week_dropped(posting_alerts_state *state, const uint8_t *post_id);
+void posting_alerts_week_on_event_set(posting_alerts_state *state, const ev_head *head, const calendar_event_set *event);
+void posting_alerts_week_on_event_named(posting_alerts_state *state, const ev_head *head, const void *payload);
+void posting_alerts_week_on_event_removed(posting_alerts_state *state, const ev_head *head,
+                                          const calendar_drop_event *event);
+void posting_alerts_week_on_zone(posting_alerts_state *state, const editorial_rule_zone_set *event);
 
 #endif

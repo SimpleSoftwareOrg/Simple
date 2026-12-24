@@ -55,6 +55,7 @@ typedef struct week_watch_mark {
 typedef struct week_watch_post {
     uint8_t post_id[WEEK_WATCH_ID_BYTES];
     uint8_t text_hash[WEEK_WATCH_HASH_BYTES];
+    uint8_t edit_pub[WEEK_WATCH_ID_BYTES];
     int64_t start_utc;
     uint32_t revision;
     uint8_t used;
@@ -98,6 +99,10 @@ void week_watch_event_removed(week_watch_state *state, const uint8_t event_id[WE
 void week_watch_text(week_watch_state *state, const week_watch_written *written);
 void week_watch_approved(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 void week_watch_online(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
+/* A correction of an online post is on its way, and later: the channel took it. */
+void week_watch_editing(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES],
+                        const uint8_t pub_id[WEEK_WATCH_ID_BYTES]);
+const uint8_t *week_watch_edited(week_watch_state *state, const uint8_t pub_id[WEEK_WATCH_ID_BYTES]);
 void week_watch_drop(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 const week_watch_post *week_watch_find(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 

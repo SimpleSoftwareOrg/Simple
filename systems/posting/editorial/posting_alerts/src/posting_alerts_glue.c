@@ -8,6 +8,7 @@ static void posting_alerts_list_thunk_post_drafted(void *state, const ev_head *h
     editorial_post_drafted event;
     memcpy(&event, payload, sizeof event);
     posting_alerts_list_on_post_drafted(state, head, &event);
+    posting_alerts_week_drafted(state, head, payload);
 }
 
 static void posting_alerts_list_thunk_post_stale(void *state, const ev_head *head,
@@ -22,6 +23,7 @@ static void posting_alerts_list_thunk_post_approved(void *state, const ev_head *
     editorial_post_approved event;
     memcpy(&event, payload, sizeof event);
     posting_alerts_list_on_post_approved(state, head, &event);
+    posting_alerts_week_approved(state, head, event.post_id);
 }
 
 static void posting_alerts_list_thunk_post_rejected(void *state, const ev_head *head,
@@ -29,6 +31,7 @@ static void posting_alerts_list_thunk_post_rejected(void *state, const ev_head *
     editorial_post_rejected event;
     memcpy(&event, payload, sizeof event);
     posting_alerts_list_on_post_rejected(state, head, &event);
+    posting_alerts_week_dropped(state, event.post_id);
 }
 
 static void posting_alerts_list_thunk_post_withdrawn(void *state, const ev_head *head,
@@ -36,6 +39,7 @@ static void posting_alerts_list_thunk_post_withdrawn(void *state, const ev_head 
     editorial_post_withdrawn event;
     memcpy(&event, payload, sizeof event);
     posting_alerts_list_on_post_withdrawn(state, head, &event);
+    posting_alerts_week_dropped(state, event.post_id);
 }
 
 static void posting_alerts_list_thunk_post_scheduled(void *state, const ev_head *head,
@@ -75,6 +79,7 @@ static void posting_alerts_list_thunk_pub_live(void *state, const ev_head *head,
     editorial_pub_live event;
     memcpy(&event, payload, sizeof event);
     posting_alerts_list_on_pub_live(state, head, &event);
+    posting_alerts_week_online(state, head, event.pub_id);
 }
 
 static void posting_alerts_list_thunk_pub_failed(void *state, const ev_head *head,
@@ -158,6 +163,7 @@ static void posting_alerts_list_thunk_chan_ended(void *state, const ev_head *hea
     channels_ended event;
     memcpy(&event, payload, sizeof event);
     posting_alerts_list_on_chan_ended(state, head, &event);
+    posting_alerts_week_edited(state, head, &event);
 }
 
 static void posting_alerts_list_thunk_chan_confirmed(void *state, const ev_head *head,
@@ -242,7 +248,47 @@ static void posting_alerts_list_thunk_lease_expired(void *state, const ev_head *
     posting_alerts_list_on_lease_expired(state, head, &event);
 }
 
+static void posting_alerts_week_thunk_event_set(void *state, const ev_head *head, const unsigned char *payload) {
+    calendar_event_set event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_week_on_event_set(state, head, &event);
+}
+
+static void posting_alerts_week_thunk_event_named(void *state, const ev_head *head, const unsigned char *payload) {
+    posting_alerts_week_on_event_named(state, head, payload);
+}
+
+static void posting_alerts_week_thunk_event_removed(void *state, const ev_head *head, const unsigned char *payload) {
+    calendar_drop_event event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_week_on_event_removed(state, head, &event);
+}
+
+static void posting_alerts_week_thunk_zone(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_rule_zone_set event;
+    (void)head;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_week_on_zone(state, &event);
+}
+
+static void posting_alerts_week_thunk_follow_op(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_follow_op event;
+    (void)head;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_week_editing(state, &event);
+}
+
 static const ev_fold posting_alerts_list_folds[] = {
+    {.kind = EDITORIAL_PUB_FOLLOW_OP, .least = sizeof(editorial_pub_follow_op),
+     .entry = &editorial_pub_follow_op_entry, .fold = posting_alerts_week_thunk_follow_op},
+    {.kind = POSTING_FOREIGN_CALENDAR_EVENT_SET, .least = sizeof(calendar_event_set),
+     .entry = &calendar_event_set_entry, .fold = posting_alerts_week_thunk_event_set},
+    {.kind = POSTING_FOREIGN_CALENDAR_EVENT_NAMED, .least = sizeof(calendar_put_name),
+     .entry = &calendar_event_named_entry, .fold = posting_alerts_week_thunk_event_named},
+    {.kind = POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, .least = sizeof(calendar_drop_event),
+     .entry = &calendar_event_removed_entry, .fold = posting_alerts_week_thunk_event_removed},
+    {.kind = EDITORIAL_RULE_ZONE_SET, .least = sizeof(editorial_rule_zone_set),
+     .entry = &editorial_rule_zone_set_entry, .fold = posting_alerts_week_thunk_zone},
     {.kind = EDITORIAL_POST_DRAFTED, .least = sizeof(editorial_post_drafted),
      .entry = &editorial_post_drafted_entry, .fold = posting_alerts_list_thunk_post_drafted},
     {.kind = EDITORIAL_POST_STALE, .least = sizeof(editorial_post_stale),
