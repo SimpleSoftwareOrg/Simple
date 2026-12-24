@@ -2,6 +2,8 @@
 #define SYSTEMS_FRONT_SYSTEM_FRONT_FAMILIES_TRADE_H
 
     {.name = "sales", .title = "Sales detail",
-     .summary = "Sales per receipt and per product, from the point of sale. Read-only.", .order = 15},
+     .summary = "Sales per receipt and per product, from the point of sale. Reads, except set_entries and set_scheme (immediate; "
+               "they change only how visitors are counted) and backfill (runs in the background without waiting; it only "
+               "adds detail).", .order = 15},
 
 #endif

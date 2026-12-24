@@ -33,7 +33,7 @@ static void t_only_buttons_that_work_are_shown(ctest_t *test) {
     look_kit_view.stopping = 1;
     CHECK(test, offers("\"children\":[\"run_stop\"]"));
     row->phase = RUN_PHASE_HARVESTING;
-    CHECK(test, offers("[\"run_status\",\"run_why\",\"run_body\"]"));
+    CHECK(test, offers("[\"run_status\",\"run_spent\",\"run_why\",\"run_body\"]"));
     row->phase = RUN_PHASE_FAILED;
     CHECK(test, offers("\"children\":[\"run_stopped\",\"run_retry\",\"run_discard\"]") && look_kit_has("\"why\":\"Publish is off, the run failed: "));
     row = open_result(RUN_PHASE_READY);

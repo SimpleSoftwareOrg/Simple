@@ -1,13 +1,22 @@
+#include <string.h>
+
 #include "lib/io/posix_clock/posix_clock.h"
+#include "lib/io/posix_fs/posix_fs.h"
 #include "tools/hwmeter/hwprint.h"
+#include "tools/hwmeter/hwstore.h"
 #include "tools/hwmeter/hwsys.h"
 
 static posix_clock_t main_clock;
+static posix_fs_t main_folder;
 static hwloop main_loop = {.ops = &hwsys_running, .ctx = &main_clock, .reader = {.ops = &hwsys_reading}};
+static hwstore main_store = {.open_folder = hwsys_open_folder, .ctx = &main_folder};
 
 int main(int count, char **arguments) {
-    if (!posix_clock_init_real(&main_clock)) {
+    if (!posix_clock_init_real(&main_clock) || !hwsys_catch_stop()) {
         return HWPRINT_BROKEN;
+    }
+    if (count > 1 && strcmp(arguments[1], "keep") == 0) {
+        return hwstore_main(count, arguments, &main_loop, &main_store);
     }
     return hwprint_main(count, arguments, &main_loop);
 }

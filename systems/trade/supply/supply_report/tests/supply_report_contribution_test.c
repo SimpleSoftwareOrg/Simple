@@ -4,7 +4,7 @@
 #include "systems/trade/supply/supply_report/tests/supply_report_bench.h"
 
 static const char one_night[] = "{\"date\":\"2027-01-02\"}";
-static const char three_nights[] = "{\"from\":\"2027-01-01\",\"to\":\"2027-01-05\"}";
+static const char three_nights[] = "{\"from_date\":\"2027-01-01\",\"to_date\":\"2027-01-05\"}";
 
 static void drink_night(int32_t night) {
     report_bench_drain(night, REPORT_BENCH_GIN, SUPPLY_UNIT_ML, 1000000);
@@ -70,6 +70,16 @@ static void t_an_empty_night_and_span(ctest_t *test) {
                                        "contribution 0.00 EUR; 0 visitors.\n"));
 }
 
+static void t_the_old_date_names_are_still_read(ctest_t *test) {
+    report_bench_reset();
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_CONTRIBUTION, "{\"from\":\"2027-01-01\",\"to\":\"2027-01-05\"}",
+                                       "Contribution on the nights 2027-01-01 to 2027-01-05, 0 nights with sales.\n"
+                                       "Total of 0 nights: net income 0.00 EUR, staff 0.00 EUR, restock 0.00 EUR, "
+                                       "contribution 0.00 EUR; 0 visitors.\n"));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_CONTRIBUTION, "{\"to_date\":\"2027-01-05\",\"to\":\"2027-01-05\"}",
+                                        "give to_date or to, not both\n"));
+}
+
 static void t_a_night_older_than_the_kept_nights_is_not_available(ctest_t *test) {
     two_nights();
     for (int32_t night = 2; night < SUPPLY_NIGHTS; night++) (void)report_bench_night(REPORT_BENCH_NIGHT + 10 + night, 0, 0);
@@ -87,4 +97,5 @@ CTEST_SUITE("supply_report_contribution",
             {"a_span_lists_nights_with_sales_or_shifts_and_totals", t_a_span_lists_nights_with_sales_or_shifts_and_totals},
             {"removed_events_and_uncosted_items_show", t_removed_events_and_uncosted_items_show},
             {"an_empty_night_and_span", t_an_empty_night_and_span},
+            {"the_old_date_names_are_still_read", t_the_old_date_names_are_still_read},
             {"a_night_older_than_the_kept_nights_is_not_available", t_a_night_older_than_the_kept_nights_is_not_available})

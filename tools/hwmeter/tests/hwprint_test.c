@@ -13,6 +13,7 @@ enum { TEST_STARTED_MS = 7300, TEST_LINES = 16, TEST_WORDS = 5, TEST_UTC_MS = 10
 typedef struct test_world {
     int64_t steady_ms;
     int64_t late_ms;
+    int64_t stop_ms;
     uint32_t late_wait;
     uint32_t waits;
     uint32_t writes;
@@ -60,12 +61,19 @@ static bool test_complain(void *ctx, core_str_t text) {
     return true;
 }
 
-static const hwloop_ops test_ops = {test_now, test_wait_until, test_write, test_complain};
+static bool test_stopping(void *ctx) {
+    (void)ctx;
+    return world.steady_ms >= world.stop_ms;
+}
+
+static const hwloop_ops test_ops = {test_now, test_wait_until, test_write, test_complain, test_stopping};
 
 static void hwprint_test_begin(void) {
     memset(&world, 0, sizeof world);
     world.steady_ms = TEST_STARTED_MS;
+    world.stop_ms = INT64_MAX;
     world.writes_allowed = TEST_LINES;
+    memset(&test_loop.heat, 0, sizeof test_loop.heat);
     test_loop.ops = &test_ops;
     test_loop.reader.ops = &hwtree_ops;
     hwtree_host();
@@ -163,10 +171,63 @@ static void hwprint_test_output_fails(ctest_t *test) {
     CHECK_EQ_U64(test, world.complaints, 1);
 }
 
+static int hwprint_test_folders(int count, char *first, char *second) {
+    static char hwmeter[] = "hwmeter";
+    static char print[] = "print";
+    static char machine[] = "box";
+    static char seconds[] = "1";
+    static char groups[] = "/work/box";
+    char *arguments[] = {hwmeter, print, machine, seconds, groups, first, second, first};
+    hwprint_test_begin();
+    hwtree_put("/proc/diskstats", "8 0 sda 1 0 2 3 4 0 5 6 0 7 0\n");
+    hwtree_put("/sys/dev/block/8:0/device/uevent", "MAJOR=8\n");
+    hwtree_put("/sys/dev/block/8:0/device/hwmon/hwmon1/temp1_input", "31000\n");
+    hwtree_put("/sys/class/hwmon/hwmon0/name", "coretemp\n");
+    hwtree_put("/sys/class/hwmon/hwmon0/temp1_input", "62000\n");
+    hwtree_put("/proc/net/dev", "eth0: 1 1 0 0 0 0 0 0 1 1 0 0 0 0 0 0\n");
+    hwtree_put("/sys/class/net/eth0/speed", "1000\n");
+    hwtree_space("/first", (hwspace){1000, 400, {8, 0}});
+    hwtree_space("/second", (hwspace){2000, 500, {0, 9}});
+    return hwprint_main(count, arguments, &test_loop);
+}
+
+static void hwprint_test_watched(ctest_t *test) {
+    static char first[] = "/first";
+    static char second[] = "/second";
+    static char missing[] = "/missing";
+    CHECK_EQ_I64(test, hwprint_test_folders(7, first, second), HWPRINT_DONE);
+    hwprint_test_line(test, 1, 1000, 9000);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK0_FREE_KIB], 400);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK0_BUSY], 0);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK0_HEAT], 31);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_CPU_HEAT], 62);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_NET_SIZE_KIB], 122070);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_NET_OUT_KIB], 0);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK1_FREE_KIB], 500);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK1_BUSY], HWLINE_UNKNOWN);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_WRITE_OPS], 0);
+    CHECK_EQ_I64(test, hwprint_test_folders(5, first, second), HWPRINT_DONE);
+    hwprint_test_line(test, 1, 1000, 9000);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK0_FREE_KIB], HWLINE_UNKNOWN);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_WRITE_OPS], 0);
+    hwprint_test_refused(test, hwprint_test_folders(6, missing, second), "FOLDER");
+    hwprint_test_refused(test, hwprint_test_folders(8, first, second), "usage: hwmeter print");
+}
+
+static void hwprint_test_stopped(ctest_t *test) {
+    hwprint_test_begin();
+    world.stop_ms = 11000;
+    CHECK_EQ_I64(test, hwprint_test_run("box-1", "0", "/work/box"), HWPRINT_DONE);
+    CHECK_EQ_U64(test, world.writes, 3);
+    hwprint_test_line(test, 2, 1000, 10000);
+}
+
 CTEST_SUITE(
     "hwprint",
     {"each_second", hwprint_test_each_second},
     {"late_wake", hwprint_test_late_wake},
     {"inside", hwprint_test_inside},
     {"bad_arguments", hwprint_test_bad_arguments},
-    {"output_fails", hwprint_test_output_fails})
+    {"output_fails", hwprint_test_output_fails},
+    {"watched", hwprint_test_watched},
+    {"stopped", hwprint_test_stopped})
