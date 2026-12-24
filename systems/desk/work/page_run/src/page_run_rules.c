@@ -23,16 +23,24 @@ static bool page_run_last_part(const page_run_state *state) {
     return seen >= state->screen_controls[screen];
 }
 
-static page_run_next page_run_go(page_run_verb verb, uint8_t page_state, const page_run_state *state) {
+page_run_next page_run_go(page_run_verb verb, uint8_t page_state, const page_run_state *state) {
     return (page_run_next){.verb = verb, .page_state = page_state, .step_index = state->step_index};
 }
 
 page_run_next page_run_first(void) {
-    return (page_run_next){.verb = PAGE_RUN_ASK, .page_state = WORK_PAGE_STATE_LOADING};
+    return (page_run_next){.verb = PAGE_RUN_LET_GO, .page_state = WORK_PAGE_STATE_RELEASE_FIRST};
 }
 
 page_run_next page_run_stop_for(uint8_t why) {
-    return (page_run_next){.verb = PAGE_RUN_STOP, .why = why};
+    return page_run_stop_with(why, 0u);
+}
+
+page_run_next page_run_stop_with(uint8_t why, uint8_t outcome) {
+    return (page_run_next){.verb = PAGE_RUN_STOP, .why = why, .outcome = outcome};
+}
+
+bool page_run_time_over(const page_run_state *state) {
+    return (uint64_t)state->waited_s * 1000u >= state->steps[state->step_index].wait_ms;
 }
 
 static page_run_next page_run_after_yes(const page_run_state *state) {
@@ -58,8 +66,11 @@ static bool page_run_may_still_load(uint8_t outcome) {
 }
 
 page_run_next page_run_after_answer(const page_run_state *state, const pageread_done *done) {
-    if (done->request_num != state->open_num) {
+    if (done->request_num != state->open_num || page_run_question(state->page_state) == 0u) {
         return page_run_stop_for(WORK_PAGE_WHY_ANSWER_NUMBER);
+    }
+    if (page_run_question(state->page_state) == PAGEREAD_KIND_LOCATE) {
+        return page_run_after_start_answer(state, done);
     }
     if (done->outcome == PAGEREAD_YES) {
         return page_run_after_yes(state);
@@ -68,23 +79,54 @@ page_run_next page_run_after_answer(const page_run_state *state, const pageread_
     if (state->page_state != WORK_PAGE_STATE_LOADING || !page_run_may_still_load(done->outcome)) {
         return stop;
     }
-    if ((uint64_t)state->waited_s * 1000u >= state->steps[state->step_index].wait_ms) {
+    if (page_run_time_over(state)) {
         stop.why = WORK_PAGE_WHY_NOT_THERE;
         return stop;
     }
     return page_run_go(PAGE_RUN_PAUSE, WORK_PAGE_STATE_LOAD_PAUSE, state);
 }
 
+static page_run_next page_run_after_silence(const page_run_state *state) {
+    if (page_run_question(state->page_state) != 0u) {
+        return page_run_stop_for(WORK_PAGE_WHY_NO_ANSWER);
+    }
+    return page_run_stop_for(state->page_state == WORK_PAGE_STATE_LINK ? WORK_PAGE_WHY_LINK : WORK_PAGE_WHY_NOT_TAKEN);
+}
+
+static page_run_next page_run_ending_tick(const page_run_state *state, uint32_t delta) {
+    if (state->release_tries >= PAGE_RUN_RELEASE_TRIES) {
+        return (page_run_next){.verb = PAGE_RUN_NOTHING};
+    }
+    bool late = delta >= PAGE_RUN_ACT_LIMIT_S || state->asked_s + delta >= PAGE_RUN_ACT_LIMIT_S;
+    return late ? page_run_go(PAGE_RUN_LET_GO, WORK_PAGE_STATE_RELEASES, state) : (page_run_next){.verb = PAGE_RUN_WAIT};
+}
+
+static page_run_next page_run_after_pause(const page_run_state *state) {
+    page_run_next next = page_run_go(PAGE_RUN_ASK, WORK_PAGE_STATE_LOOK, state);
+    if (state->page_state == WORK_PAGE_STATE_START_PAUSE) {
+        next.page_state = WORK_PAGE_STATE_START_FIND;
+    }
+    if (state->page_state == WORK_PAGE_STATE_START_LOOK_PAUSE) {
+        next.page_state = WORK_PAGE_STATE_START_LOOK_AGAIN;
+        next.spot = state->spot;
+    }
+    return next;
+}
+
 page_run_next page_run_after_tick(const page_run_state *state, uint32_t delta) {
-    if (state->open_num != 0u) {
-        bool silent = delta >= PAGE_RUN_ANSWER_LIMIT_S || state->asked_s + delta >= PAGE_RUN_ANSWER_LIMIT_S;
-        return silent ? page_run_stop_for(WORK_PAGE_WHY_NO_ANSWER) : (page_run_next){.verb = PAGE_RUN_WAIT};
+    if (state->ending != 0u) {
+        return page_run_ending_tick(state, delta);
+    }
+    if (state->open_num != 0u || page_run_is_act(state->page_state)) {
+        uint32_t limit = page_run_is_act(state->page_state) ? PAGE_RUN_ACT_LIMIT_S : PAGE_RUN_ANSWER_LIMIT_S;
+        bool silent = delta >= limit || state->asked_s + delta >= limit;
+        return silent ? page_run_after_silence(state) : (page_run_next){.verb = PAGE_RUN_WAIT};
     }
     if (state->page_state == WORK_PAGE_STATE_LOAD_PAUSE) {
         return page_run_go(PAGE_RUN_ASK, WORK_PAGE_STATE_LOADING, state);
     }
     if (delta >= PAGE_RUN_LOOK_PAUSE_TICKS || state->paused_ticks + delta >= PAGE_RUN_LOOK_PAUSE_TICKS) {
-        return page_run_go(PAGE_RUN_ASK, WORK_PAGE_STATE_LOOK, state);
+        return page_run_after_pause(state);
     }
     return (page_run_next){.verb = PAGE_RUN_WAIT};
 }
@@ -99,10 +141,27 @@ static uint8_t page_run_answer_reason(uint8_t outcome) {
     return WORK_STOP_UNEXPECTED_SCREEN;
 }
 
-uint8_t page_run_stop_reason(const page_run_next *next) {
+static uint8_t page_run_refusal_reason(uint8_t refused) {
+    return refused >= GUEST_REFUSE_CAP_ACTIONS && refused <= GUEST_REFUSE_CAP_SITES ? WORK_STOP_CAP_REACHED : WORK_STOP_UNEXPECTED_SCREEN;
+}
+
+static uint8_t page_run_act_reason(const page_run_next *next) {
     switch (next->why) {
     case WORK_PAGE_WHY_ANSWER:
         return page_run_answer_reason(next->outcome);
+    case WORK_PAGE_WHY_NOT_TAKEN:
+        return page_run_refusal_reason(next->outcome);
+    case WORK_PAGE_WHY_MOVED:
+        return WORK_STOP_UNEXPECTED_SCREEN;
+    case WORK_PAGE_WHY_LINK:
+        return WORK_STOP_VERIFIER_UNAVAILABLE;
+    default:
+        return WORK_STOP_NONE;
+    }
+}
+
+uint8_t page_run_stop_reason(const page_run_next *next) {
+    switch (next->why) {
     case WORK_PAGE_WHY_ANSWER_NUMBER:
     case WORK_PAGE_WHY_NO_ANSWER:
         return WORK_STOP_VERIFIER_UNAVAILABLE;
@@ -115,6 +174,6 @@ uint8_t page_run_stop_reason(const page_run_next *next) {
     case WORK_PAGE_WHY_GUEST_GONE:
         return WORK_STOP_VM_GONE;
     default:
-        return WORK_STOP_NONE;
+        return page_run_act_reason(next);
     }
 }

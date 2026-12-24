@@ -302,15 +302,22 @@ static void desk_app_send_release(desk_app *app, uint16_t code) {
     desk_app_dispatch_mon_payload(app, &req, &msg);
 }
 
+static void desk_app_send_button_up(desk_app *app) {
+    guestmon_button button = {.request_num = app->next_mon_req_num, .button = DESK_APP_BUTTON_LEFT, .pressed = 0u};
+    desk_app_mon_req req = {.kind = DESK_MON_BUTTON};
+    desk_app_mon_msg msg = {.driver_kind = GUEST_GUESTMON_BUTTON, .len = sizeof button, .payload = &button};
+    app->mon_release_active = 1u;
+    desk_app_dispatch_mon_payload(app, &req, &msg);
+}
+
 static bool desk_app_dispatch_release(desk_app *app) {
     uint16_t code = desk_app_keys_first(&app->mon_keys_down);
-    if (app->mon_release_pending == 0u || code == 0u) {
-        if (code == 0u) app->mon_release_pending = 0u;
-        return false;
-    }
+    if (code == 0u && app->opening.button_down == 0u) app->mon_release_pending = 0u;
+    if (app->mon_release_pending == 0u) return false;
     if (app->mon_release_refused < DESK_APP_RELEASE_TRIES &&
         guestmon_session_state(&app->guestmon_drv) == GUESTMON_ST_READY) {
-        desk_app_send_release(app, code);
+        if (code != 0u) desk_app_send_release(app, code);
+        else desk_app_send_button_up(app);
         return true;
     }
     if (app->mon_count == 0u || app->mon_q[app->mon_head].kind == DESK_MON_SHOT) return false;
@@ -341,10 +348,23 @@ static bool desk_app_close_number(desk_app *app) {
     return true;
 }
 
+static void desk_app_step_opening(desk_app *app) {
+    work_page_released released;
+    work_page_link_written written;
+    if (desk_opening_released(&app->opening, &app->mon_keys_down, &released) &&
+        desk_app_enqueue_host(app, WORK_PAGE_RELEASED, &released, sizeof released)) {
+        app->opening.release_wanted = 0u;
+    }
+    if (desk_opening_link(&app->opening, &app->config.link, &app->memory->pages.loaded, &written)) {
+        (void)desk_app_enqueue_host(app, WORK_PAGE_LINK_WRITTEN, &written, sizeof written);
+    }
+}
+
 void desk_app_step_drivers(desk_app *app, uint32_t away_ms, bool low_space) {
     drv_turn turn = {.wait_ms = 0u, .away_ms = away_ms, .starts = evhost_starts(&app->host),
                      .accept = true, .low_space = low_space};
     desk_media_run_pending_stage(app);
+    desk_app_step_opening(app);
     app->consolelock_port.turn(app->consolelock_port.self, &turn);
     if (desk_app_host_locked(app)) {
         desk_app_queue_cancel_monitor(app);

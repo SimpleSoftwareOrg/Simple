@@ -12,6 +12,7 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 - `apps/desk/maps`: the key and coordinate maps and the rule for a secret's name.
 - `apps/desk/pages`: loads a format 2 plan with its site's description and asks the page reader for `work.page_run`.
 - `apps/desk/link`: writes the start page of the guest, with the loaded plan's start address behind its one link.
+- `apps/desk/opening`: lets go of every key before a page is brought up, and passes on the order to write the link.
 - `apps/desk/ctl_cfg`: pure parsers, validators, playbook/read-back converters, and path/owner helpers.
 - `apps/desk/guest_cfg`: the guest's settings, from the settings file to the guest launch settings.
 - `apps/desk/ctl_status`: status text and name helpers, status file reader, and net counter status renderer.
@@ -57,6 +58,8 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 | `framecheck.wanted` / `framecheck.done` | `lib/drv/framecheck` | Bound at driver 3; hash and crop screen checks over the blob window |
 | `work.page_asked` / `pageread.done` | `lib/drv/pageread` through `apps/desk/pages` | Bound at driver 4, only with `--reader-socket`; the names come from the plan in memory |
 | `work.page_stopped` | `lib/drv/pageread` | Ends an open question |
+| `work.page_release_wanted` / `page_released` | `apps/desk/opening` | Alt goes up first; the answer comes when the guest has taken all of it |
+| `work.page_link_wanted` / `page_link_written` | `apps/desk/link` through `apps/desk/opening` | Only with `--guest-folder`; otherwise "cannot write" |
 | Playbook screen checks | `apps/desk/ctl` settings apply | Crop blobs checked via `blobs_drv`; `work.screen_checks_loaded` follows load and mods |
 | Playbook control checks | `apps/desk/ctl` settings apply | Crop blobs checked; `work.control_checks_loaded` follows screen checks and load |
 | `events.raw` | `lib/rt/evhost` / `lib/rt/evreplay` | Replayed before any driver runs |

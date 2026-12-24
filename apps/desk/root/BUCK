@@ -7,6 +7,7 @@ c_library(
         "desk_root_args.c",
         "desk_root_ctl_io.c",
         "desk_root_guest_args.c",
+        "desk_root_link.c",
         "desk_root_modes.c",
         "desk_root_transport.c",
     ],
@@ -40,6 +41,18 @@ c_binary(
     name = "desk_worker",
     srcs = ["main.c"],
     deps = [":root"],
+)
+
+c_library(
+    name = "desk_root_pages_kit",
+    srcs = ["tests/desk_root_pages_kit.c"],
+    headers = ["tests/desk_root_pages_kit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        ":desk_root_kit",
+        "//lib/sim/readsim:readsim",
+        "//systems/desk/work/page_run:page_run",
+    ],
 )
 
 c_library(
@@ -101,11 +114,13 @@ c_test(
 c_test(
     name = "desk_root_pages_test",
     srcs = ["tests/desk_root_pages_test.c"],
-    deps = _TEST_DEPS + [
-        "//lib/fmt/sha256:sha256",
-        "//lib/sim/readsim:readsim",
-        "//systems/desk/work/page_run:page_run",
-    ],
+    deps = _TEST_DEPS + [":desk_root_pages_kit"],
+)
+
+c_test(
+    name = "desk_root_opening_test",
+    srcs = ["tests/desk_root_opening_test.c"],
+    deps = _TEST_DEPS + [":desk_root_pages_kit"],
 )
 
 c_test(

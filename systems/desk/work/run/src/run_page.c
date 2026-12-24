@@ -22,6 +22,16 @@ void run_state_on_page_started(run_state *state, const ev_head *head, const work
     state->last_run_id = event->run_id;
 }
 
+void run_state_on_page_releases(run_state *state, const ev_head *head, const work_page_release_wanted *event) {
+    (void)head;
+    if (event->state == WORK_PAGE_STATE_RELEASES && run_is_page_run(state, event->run_id)) state->page_active = 1u;
+}
+
+void run_state_on_page_moved(run_state *state, const ev_head *head, const work_page_moved *event) {
+    (void)head;
+    if (event->state == WORK_PAGE_STATE_IDLE && run_is_page_run(state, event->run_id)) state->page_active = 0u;
+}
+
 void run_page_ended(run_state *state, const work_run_ended *event) {
     if (state->page_active == 0u) return;
     state->page_active = 0u;

@@ -29,6 +29,7 @@ enum {
     DESK_KIT_STATUS_BYTES = 65536,
     DESK_KIT_SPOOL_BYTES = 65536,
     DESK_KIT_MEDIA_BYTES = 524288,
+    DESK_KIT_GUEST_BYTES = 65536,
     DESK_KIT_STAT_MAX = 24,
     DESK_KIT_SLACK = 65536,
     DESK_KIT_QMP_LOG_CAP = 32768,
@@ -89,6 +90,7 @@ typedef struct desk_root_kit {
     simfs_t status_fs;
     simfs_t spool_fs;
     simfs_t media_fs;
+    simfs_t guest_fs;
     desk_kit_stat_entry stat_rows[DESK_KIT_STAT_MAX];
     uint32_t open_place_mask;
     uint32_t only_place;
@@ -142,6 +144,7 @@ typedef struct desk_root_kit {
     _Alignas(16) unsigned char status_mem[DESK_KIT_STATUS_BYTES + DESK_KIT_SLACK];
     _Alignas(16) unsigned char spool_mem[DESK_KIT_SPOOL_BYTES + DESK_KIT_SLACK];
     _Alignas(16) unsigned char media_mem[DESK_KIT_MEDIA_BYTES + DESK_KIT_SLACK];
+    _Alignas(16) unsigned char guest_mem[DESK_KIT_GUEST_BYTES + DESK_KIT_SLACK];
     _Alignas(8) unsigned char pack_buf[8192];
     _Alignas(8) unsigned char scan_buf[DESK_KIT_DATA_BYTES];
     char rb_url[WORK_READBACK_URL_MAX];

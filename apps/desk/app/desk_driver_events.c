@@ -75,11 +75,12 @@ static void desk_app_clear_active_key(desk_app *app) {
 static void desk_app_clear_released_key(desk_app *app) {
     if (app->mon_active_key_pressed == 0u) desk_app_keys_set(&app->mon_keys_down, app->mon_active_key_code, false);
     desk_app_clear_active_key(app);
-    if (!desk_app_keys_any(&app->mon_keys_down)) app->mon_release_pending = 0u;
+    if (!desk_app_keys_any(&app->mon_keys_down) && app->opening.button_down == 0u) app->mon_release_pending = 0u;
 }
 static void desk_app_finish_done(desk_app *app) {
     bool was_release = app->mon_release_active != 0u;
     guest_input_sent sent = {.request_id = app->mon_active_req_id};
+    if (was_release && app->mon_active_kind == DESK_MON_BUTTON) app->opening.button_down = 0u;
     app->mon_active_kind = DESK_MON_NONE; app->mon_release_active = 0u;
     desk_app_note_key_result(app, true);
     desk_app_clear_released_key(app);

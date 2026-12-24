@@ -7,6 +7,7 @@ c_library(
         "src/page_run_fold.c",
         "src/page_run_glue.c",
         "src/page_run_handle.c",
+        "src/page_run_opening.c",
         "src/page_run_rules.c",
         "src/page_run_start.c",
     ],
@@ -75,6 +76,18 @@ c_test(
 c_test(
     name = "page_run_release_test",
     srcs = ["tests/page_run_release_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "page_run_opening_test",
+    srcs = ["tests/page_run_opening_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "page_run_ending_test",
+    srcs = ["tests/page_run_ending_test.c"],
     deps = [":bench"],
 )
 

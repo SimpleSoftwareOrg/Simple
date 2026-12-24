@@ -162,6 +162,12 @@ static void run_state_thunk_page_plan(void *state, const ev_head *head, const un
 static void run_state_thunk_page_started(void *state, const ev_head *head, const unsigned char *payload) {
     work_page_run_started event; memcpy(&event, payload, sizeof event); run_state_on_page_started(state, head, &event);
 }
+static void run_state_thunk_page_releases(void *state, const ev_head *head, const unsigned char *payload) {
+    work_page_release_wanted event; memcpy(&event, payload, sizeof event); run_state_on_page_releases(state, head, &event);
+}
+static void run_state_thunk_page_moved(void *state, const ev_head *head, const unsigned char *payload) {
+    work_page_moved event; memcpy(&event, payload, sizeof event); run_state_on_page_moved(state, head, &event);
+}
 static void run_state_thunk_site_cleared(void *state, const ev_head *head, const unsigned char *payload) {
     work_site_cleared event; memcpy(&event, payload, sizeof event); run_state_on_site_cleared(state, head, &event);
 }
@@ -319,6 +325,10 @@ static const ev_fold run_state_folds[] = {
      .fold = run_state_thunk_page_plan},
     {.kind = WORK_PAGE_RUN_STARTED, .least = sizeof(work_page_run_started), .entry = &work_page_run_started_entry,
      .fold = run_state_thunk_page_started},
+    {.kind = WORK_PAGE_RELEASE_WANTED, .least = sizeof(work_page_release_wanted), .entry = &work_page_release_wanted_entry,
+     .fold = run_state_thunk_page_releases},
+    {.kind = WORK_PAGE_MOVED, .least = sizeof(work_page_moved), .entry = &work_page_moved_entry,
+     .fold = run_state_thunk_page_moved},
     {.kind = WORK_SITE_CLEARED, .least = sizeof(work_site_cleared), .entry = &work_site_cleared_entry,
      .fold = run_state_thunk_site_cleared},
 };

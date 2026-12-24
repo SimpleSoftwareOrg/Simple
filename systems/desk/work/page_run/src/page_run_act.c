@@ -13,11 +13,19 @@ page_run_who page_run_who_runs(const page_run_state *state) {
 }
 
 static void page_run_ask(const page_run_who *who, const page_run_next *next, ev_out *out) {
-    work_page_asked asked = {.request_num = who->state->last_num + 1u, .run_id = who->run_id, .question = PAGEREAD_KIND_SCREEN,
+    work_page_asked asked = {.request_num = who->state->last_num + 1u, .run_id = who->run_id, .question = page_run_question(next->page_state),
                              .screen = who->state->steps[next->step_index].screen, .part = next->part, .state = next->page_state};
     memcpy(asked.plan_hash, who->plan_hash, sizeof asked.plan_hash);
     memcpy(asked.site_hash, who->site_hash, sizeof asked.site_hash);
     asked.step_index = run_u16_of(next->step_index);
+    if (asked.question == PAGEREAD_KIND_LOCATE) {
+        asked.flags = WORK_PAGE_ASKED_START_PAGE;
+    }
+    if (next->spot.point_x != 0u || next->spot.point_y != 0u) {
+        asked.flags |= WORK_PAGE_ASKED_AT;
+        asked.at_x = next->spot.point_x;
+        asked.at_y = next->spot.point_y;
+    }
     (void)page_run_emit_work_page_asked(out, &asked);
 }
 
@@ -25,6 +33,33 @@ static void page_run_pause(const page_run_who *who, const page_run_next *next, e
     work_page_moved moved = {.run_id = who->run_id, .state = next->page_state, .part = next->part};
     moved.step_index = run_u16_of(next->step_index);
     (void)page_run_emit_work_page_moved(out, &moved);
+}
+
+static void page_run_let_go(const page_run_who *who, uint8_t page_state, ev_out *out) {
+    work_page_release_wanted wanted = {.request_num = who->state->last_num + 1u, .run_id = who->run_id, .state = page_state};
+    if (who->state->ending != 0u) {
+        wanted.request_num = who->state->open_num;
+    }
+    (void)page_run_emit_work_page_release_wanted(out, &wanted);
+}
+
+static void page_run_write_link(const page_run_who *who, ev_out *out) {
+    work_page_link_wanted wanted = {.request_num = who->state->last_num + 1u, .run_id = who->run_id};
+    memcpy(wanted.plan_hash, who->plan_hash, sizeof wanted.plan_hash);
+    memcpy(wanted.site_hash, who->site_hash, sizeof wanted.site_hash);
+    (void)page_run_emit_work_page_link_wanted(out, &wanted);
+}
+
+static void page_run_press_start(const page_run_who *who, const page_run_next *next, ev_out *out) {
+    work_guest_key_wanted wanted = {.key_code = GUEST_KEY_HOME, .site_id = who->site_id, .modifiers = GUEST_MOD_ALT};
+    page_run_pause(who, next, out);
+    (void)page_run_emit_guest_key_wanted(out, &wanted);
+}
+
+static void page_run_click(const page_run_who *who, const page_run_next *next, ev_out *out) {
+    work_guest_click_wanted wanted = {.pos_x = next->spot.point_x, .pos_y = next->spot.point_y, .site_id = who->site_id, .button = PAGE_RUN_BUTTON_LEFT};
+    page_run_pause(who, next, out);
+    (void)page_run_emit_guest_click_wanted(out, &wanted);
 }
 
 static void page_run_say_stopped(const page_run_who *who, const page_run_next *next, ev_out *out) {
@@ -35,7 +70,7 @@ static void page_run_say_stopped(const page_run_who *who, const page_run_next *n
         stopped.state = state->page_state;
         stopped.part = state->part;
         stopped.request_num = state->open_num;
-        stopped.question = state->open_num != 0u ? PAGEREAD_KIND_SCREEN : 0u;
+        stopped.question = state->open_num != 0u ? page_run_question(state->page_state) : 0u;
         stopped.screen = state->steps[state->step_index].screen;
     }
     (void)page_run_emit_work_page_stopped(out, &stopped);
@@ -51,19 +86,41 @@ static void page_run_end(const page_run_who *who, run_plan_stop spec, ev_out *ou
     (void)page_run_emit_work_run_ended(out, &ended);
 }
 
+static void page_run_stop(const page_run_who *who, const page_run_next *next, ev_out *out) {
+    run_plan_stop spec = {.run_result = WORK_RESULT_STOPPED, .stop_reason = page_run_stop_reason(next), .next_action = WORK_NEXT_PERSON};
+    if (next->why == WORK_PAGE_WHY_STOP_WANTED) {
+        spec.next_action = WORK_NEXT_NONE;
+    }
+    page_run_say_stopped(who, next, out);
+    page_run_end(who, spec, out);
+    if (next->why != WORK_PAGE_WHY_GUEST_GONE) {
+        page_run_let_go(who, WORK_PAGE_STATE_RELEASES, out);
+    }
+}
+
+static void page_run_act(const page_run_who *who, const page_run_next *next, ev_out *out) {
+    if (next->verb == PAGE_RUN_LET_GO) {
+        page_run_let_go(who, next->page_state, out);
+    } else if (next->verb == PAGE_RUN_WRITE_LINK) {
+        page_run_write_link(who, out);
+    } else if (next->verb == PAGE_RUN_PRESS_START) {
+        page_run_press_start(who, next, out);
+    } else if (next->verb == PAGE_RUN_CLICK) {
+        page_run_click(who, next, out);
+    }
+}
+
 void page_run_carry_out(const page_run_who *who, const page_run_next *next, ev_out *out) {
-    run_plan_stop spec = {.run_result = WORK_RESULT_DONE};
+    run_plan_stop done = {.run_result = WORK_RESULT_DONE};
     if (next->verb == PAGE_RUN_ASK) {
         page_run_ask(who, next, out);
-    } else if (next->verb == PAGE_RUN_PAUSE) {
+    } else if (next->verb == PAGE_RUN_PAUSE || next->verb == PAGE_RUN_SETTLED) {
         page_run_pause(who, next, out);
     } else if (next->verb == PAGE_RUN_FINISH) {
-        page_run_end(who, spec, out);
+        page_run_end(who, done, out);
     } else if (next->verb == PAGE_RUN_STOP) {
-        spec.run_result = WORK_RESULT_STOPPED;
-        spec.stop_reason = page_run_stop_reason(next);
-        spec.next_action = next->why == WORK_PAGE_WHY_STOP_WANTED ? WORK_NEXT_NONE : WORK_NEXT_PERSON;
-        page_run_say_stopped(who, next, out);
-        page_run_end(who, spec, out);
+        page_run_stop(who, next, out);
+    } else {
+        page_run_act(who, next, out);
     }
 }

@@ -7,11 +7,14 @@ void desk_app_keys_set(desk_app_keys *keys, uint16_t driver_key, bool down) {
     if (down) keys->words[place / DESK_APP_KEY_WORD_BITS] |= bit;
     else keys->words[place / DESK_APP_KEY_WORD_BITS] &= ~bit;
 }
+static bool desk_app_keys_has(const desk_app_keys *keys, uint16_t driver_key) {
+    uint32_t place = driver_key - 1u;
+    return (keys->words[place / DESK_APP_KEY_WORD_BITS] & (UINT64_C(1) << (place % DESK_APP_KEY_WORD_BITS))) != 0u;
+}
 uint16_t desk_app_keys_first(const desk_app_keys *keys) {
+    if (desk_app_keys_has(keys, GUESTMON_KEY_ALT)) return GUESTMON_KEY_ALT;
     for (uint16_t code = 1u; code <= GUESTMON_KEY_CODE_MAX; code++) {
-        uint32_t place = code - 1u;
-        uint64_t word = keys->words[place / DESK_APP_KEY_WORD_BITS];
-        if ((word & (UINT64_C(1) << (place % DESK_APP_KEY_WORD_BITS))) != 0u) return code;
+        if (desk_app_keys_has(keys, code)) return code;
     }
     return 0u;
 }

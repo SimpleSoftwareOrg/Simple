@@ -20,6 +20,7 @@ static const ev_catalog page_bench_foreign = {.name = "desk.foreign", .scope = E
 
 static const ev_bind page_bench_page_binds[] = {
     {0, WORK_GUEST_CONSOLE_LOCKED}, {1, WORK_GUEST_MONITOR_DOWN}, {2, WORK_GUEST_VM_EVENT}, {3, PAGE_BENCH_TICK}, {4, PAGE_BENCH_WAKE},
+    {5, WORK_GUEST_INPUT_DONE}, {6, WORK_GUEST_INPUT_REFUSED}, {7, WORK_GUEST_KEY_WANTED}, {8, WORK_GUEST_CLICK_WANTED},
 };
 
 static const ev_bind page_bench_run_binds[] = {
@@ -32,7 +33,7 @@ static const ev_bind page_bench_run_binds[] = {
 static const ev_bind page_bench_rest_binds[] = {{0, PAGE_BENCH_TICK}};
 
 static const ev_instance page_bench_instances[] = {
-    {.module = &page_run_module, .state = &page_bench_page, .state_bytes = sizeof page_bench_page, .binds = page_bench_page_binds, .bind_count = 5},
+    {.module = &page_run_module, .state = &page_bench_page, .state_bytes = sizeof page_bench_page, .binds = page_bench_page_binds, .bind_count = 9},
     {.module = &run_module, .state = &page_bench_run, .state_bytes = sizeof page_bench_run, .binds = page_bench_run_binds, .bind_count = 17},
     {.module = &site_rest_module, .state = &page_bench_rest, .state_bytes = sizeof page_bench_rest, .binds = page_bench_rest_binds, .bind_count = 1},
 };
@@ -53,6 +54,10 @@ static const ev_kind_ref page_bench_inputs[] = {
     {WORK_GUEST_MONITOR_DOWN, &work_guest_monitor_down_entry},
     {WORK_GUEST_VM_EVENT, &work_guest_vm_event_entry},
     {PAGE_BENCH_TICK, &clock_tick_entry},
+    {WORK_PAGE_RELEASED, &work_page_released_entry},
+    {WORK_PAGE_LINK_WRITTEN, &work_page_link_written_entry},
+    {WORK_GUEST_INPUT_DONE, &work_guest_input_done_entry},
+    {WORK_GUEST_INPUT_REFUSED, &work_guest_input_refused_entry},
 };
 
 bool page_bench_open_unreleased(void) {
@@ -133,6 +138,44 @@ evtest_rc page_bench_answer(uint8_t outcome) {
     return page_bench_answer_num(page_bench_page.open_num, outcome);
 }
 
+evtest_rc page_bench_released_num(uint64_t request_num) {
+    work_page_released released = {.request_num = request_num, .run_id = page_bench_page.run_id};
+    return page_bench_event(WORK_PAGE_RELEASED, &released, sizeof released);
+}
+
+evtest_rc page_bench_released(void) {
+    return page_bench_released_num(page_bench_page.open_num);
+}
+
+evtest_rc page_bench_written_num(uint64_t request_num, uint8_t answer) {
+    work_page_link_written written = {.request_num = request_num, .run_id = page_bench_page.run_id, .answer = answer};
+    return page_bench_event(WORK_PAGE_LINK_WRITTEN, &written, sizeof written);
+}
+
+evtest_rc page_bench_written(uint8_t answer) {
+    return page_bench_written_num(page_bench_page.open_num, answer);
+}
+
+evtest_rc page_bench_taken(void) {
+    work_guest_input_done done = {.request_id = 1u};
+    return page_bench_event(WORK_GUEST_INPUT_DONE, &done, sizeof done);
+}
+
+evtest_rc page_bench_not_taken(uint16_t reason) {
+    work_guest_input_refused refused = {.reason = reason};
+    return page_bench_event(WORK_GUEST_INPUT_REFUSED, &refused, sizeof refused);
+}
+
+page_run_spot page_bench_link(void) {
+    return (page_run_spot){.left = 100, .top = 200, .width = 240, .height = 40, .point_x = 220u, .point_y = 220u};
+}
+
+evtest_rc page_bench_found(uint8_t outcome, const page_run_spot *spot) {
+    pageread_done done = {.request_num = page_bench_page.open_num, .outcome = outcome, .box_left = spot->left, .box_top = spot->top,
+                          .box_width = spot->width, .box_height = spot->height, .point_x = spot->point_x, .point_y = spot->point_y};
+    return page_bench_event(WORK_PAGE_ANSWERED, &done, sizeof done);
+}
+
 evtest_rc page_bench_ticks(uint32_t count) {
     clock_tick tick = {0};
     evtest_rc result = EVTEST_OK;
@@ -152,23 +195,71 @@ evtest_rc page_bench_restart(void) {
     return evtest_kit_start(&page_bench_evkit, 2u, page_bench_time_us);
 }
 
-bool page_bench_begin(void) {
+bool page_bench_start(void) {
     page_bench_plan plan = page_bench_usual();
     return page_bench_open() && page_bench_load(&plan) == EVTEST_OK && page_bench_want(PAGE_BENCH_PLAN) == EVTEST_OK;
 }
 
-bool page_bench_reach(uint8_t page_state) {
-    bool good = page_bench_begin();
+static evtest_rc page_bench_next(void) {
+    page_run_spot link = page_bench_link();
+    switch (page_bench_page.page_state) {
+    case WORK_PAGE_STATE_RELEASE_FIRST:
+        return page_bench_released();
+    case WORK_PAGE_STATE_LINK:
+        return page_bench_written(WORK_PAGE_LINK_GOOD);
+    case WORK_PAGE_STATE_START_PAGE:
+    case WORK_PAGE_STATE_START_CLICK:
+        return page_bench_taken();
+    case WORK_PAGE_STATE_START_FIND:
+    case WORK_PAGE_STATE_START_LOOK:
+    case WORK_PAGE_STATE_START_LOOK_AGAIN:
+        return page_bench_found(PAGEREAD_YES, &link);
+    default:
+        return page_bench_ticks(PAGE_RUN_LOOK_PAUSE_TICKS);
+    }
+}
+
+static bool page_bench_walk(uint8_t page_state) {
+    bool good = true;
+    for (uint32_t idx = 0; idx < PAGE_BENCH_OPENING_STATES && good && page_bench_page.page_state != page_state; idx++) {
+        good = page_bench_next() == EVTEST_OK && page_bench_page.active == 1u;
+    }
+    return good && page_bench_page.page_state == page_state;
+}
+
+bool page_bench_through(void) {
+    return page_bench_walk(WORK_PAGE_STATE_LOADING);
+}
+
+bool page_bench_begin(void) {
+    return page_bench_start() && page_bench_through();
+}
+
+static bool page_bench_look_to(uint8_t page_state) {
     if (page_state == WORK_PAGE_STATE_LOAD_PAUSE) {
-        good = good && page_bench_answer(PAGEREAD_NONE) == EVTEST_OK;
+        return page_bench_answer(PAGEREAD_NONE) == EVTEST_OK;
     }
-    if (page_state == WORK_PAGE_STATE_LOOK_PAUSE || page_state == WORK_PAGE_STATE_LOOK) {
-        good = good && page_bench_answer(PAGEREAD_YES) == EVTEST_OK;
+    if (page_state == WORK_PAGE_STATE_LOOK_PAUSE) {
+        return page_bench_answer(PAGEREAD_YES) == EVTEST_OK;
     }
-    if (page_state == WORK_PAGE_STATE_LOOK) {
-        good = good && page_bench_ticks(2u) == EVTEST_OK;
-    }
-    return good && page_bench_page.active == 1u && page_bench_page.page_state == page_state;
+    return page_state != WORK_PAGE_STATE_LOOK ||
+           (page_bench_answer(PAGEREAD_YES) == EVTEST_OK && page_bench_ticks(PAGE_RUN_LOOK_PAUSE_TICKS) == EVTEST_OK);
+}
+
+bool page_bench_reach(uint8_t page_state) {
+    bool in_opening = page_state > WORK_PAGE_STATE_LOOK;
+    return page_bench_start() && page_bench_walk(in_opening ? page_state : WORK_PAGE_STATE_LOADING) && page_bench_look_to(page_state) &&
+           page_bench_page.active == 1u && page_bench_page.page_state == page_state;
+}
+
+bool page_bench_releases(uint8_t tries) {
+    return page_bench_page.active == 0u && page_bench_page.ending == 1u && page_bench_page.page_state == WORK_PAGE_STATE_RELEASES &&
+           page_bench_page.open_num != 0u && page_bench_page.release_tries == tries && page_bench_run.page_active == 1u;
+}
+
+bool page_bench_settled(void) {
+    return page_bench_page.active == 0u && page_bench_page.ending == 0u && page_bench_page.page_state == WORK_PAGE_STATE_IDLE &&
+           page_bench_page.open_num == 0u && page_bench_run.page_active == 0u;
 }
 
 uint32_t page_bench_count(void) {
@@ -195,7 +286,7 @@ bool page_bench_rejected(uint16_t reason) {
 bool page_bench_ended(uint8_t result, uint8_t stop_reason, uint8_t next_action) {
     work_run_ended event;
     return page_bench_said(WORK_RUN_ENDED, &event, sizeof event) && event.result == result && event.stop_reason == stop_reason &&
-           event.next_action == next_action && page_bench_page.active == 0u && page_bench_page.open_num == 0u;
+           event.next_action == next_action && page_bench_page.active == 0u;
 }
 
 bool page_bench_stopped(uint8_t why, uint8_t outcome) {
