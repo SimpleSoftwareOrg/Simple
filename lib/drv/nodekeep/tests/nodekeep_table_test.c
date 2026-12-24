@@ -137,6 +137,36 @@ static void t_a_box_without_files_that_vanishes_ends_as_lost(ctest_t *test) {
     CHECK_EQ_U64(test, kit_begun(&bench, SEQ), 1);
 }
 
+static void t_a_box_that_vanishes_before_started_is_accepted(ctest_t *test) {
+    lay(test, &(table_row){.files = SPEC, .box = NODEKEEP_BOX_ALIVE});
+    CHECK(test, kit_shows(&bench, SEQ, NODEWORK_ACCEPTED, 0));
+    boxsim_crash(&bench.place.boxes);
+    CHECK(test, comes_to(SHORT_MS, NODEWORK_ACCEPTED, 0) && !world_holds(&bench.place, SEQ, ATTEMPTFILE_END));
+    CHECK_EQ_U64(test, bench.place.starts, 0);
+    CHECK(test, order(NODEWORK_RUN) && comes_to(SHORT_MS, NODEWORK_RUNNING, 0));
+    CHECK_EQ_U64(test, bench.place.starts, 1);
+}
+
+static void t_a_box_that_vanishes_before_started_after_a_stop_is_a_no(ctest_t *test) {
+    lay(test, &(table_row){.files = SPEC, .box = NODEKEEP_BOX_ALIVE});
+    bench.place.holds_stops = true;
+    CHECK(test, order(NODEWORK_STOP) && kit_pass(&bench, SHORT_MS) && bench.refusals == 0u);
+    boxsim_crash(&bench.place.boxes);
+    CHECK(test, comes_to(SHORT_MS, 0, 0) && kit_refused(&bench, 1, SEQ, NODEWORK_STOPPED));
+    CHECK(test, world_is_closed(&bench.place, SEQ) && !world_holds(&bench.place, SEQ, ATTEMPTFILE_SPEC));
+}
+
+static nodekeep_box ends_while_asked(void *context, const attemptfile_key *key) {
+    world_advance(context, 2000);
+    return world_port(context).state(context, key);
+}
+
+static void t_a_box_that_ends_while_it_is_asked_keeps_its_end(ctest_t *test) {
+    CHECK(test, begin() && comes_to(SHORT_MS, NODEWORK_RUNNING, 0));
+    bench.node.setup.boxes.state = ends_while_asked;
+    CHECK(test, order(NODEWORK_RUN) && comes_to(0, NODEWORK_ENDED, NODEWORK_CAUSE_EXIT));
+}
+
 static void t_each_cause_is_reported_as_the_file_says(ctest_t *test) {
     for (uint8_t cause = NODEWORK_CAUSE_EXIT; cause <= NODEWORK_CAUSE_LOST; cause++) {
         CHECK(test, kit_open(&bench) && world_write_end(&bench.place, SEQ, cause, 0));
@@ -217,6 +247,9 @@ CTEST_SUITE("nodekeep_table",
             {"a_box_that_vanishes_ends_as_lost", t_a_box_that_vanishes_ends_as_lost},
             {"a_box_that_vanishes_after_a_stop_ends_as_stopped", t_a_box_that_vanishes_after_a_stop_ends_as_stopped},
             {"a_box_without_files_that_vanishes_ends_as_lost", t_a_box_without_files_that_vanishes_ends_as_lost},
+            {"a_box_that_vanishes_before_started_is_accepted", t_a_box_that_vanishes_before_started_is_accepted},
+            {"a_box_that_vanishes_before_started_after_a_stop_is_a_no", t_a_box_that_vanishes_before_started_after_a_stop_is_a_no},
+            {"a_box_that_ends_while_it_is_asked_keeps_its_end", t_a_box_that_ends_while_it_is_asked_keeps_its_end},
             {"each_cause_is_reported_as_the_file_says", t_each_cause_is_reported_as_the_file_says},
             {"an_end_is_reported_until_it_is_forgotten", t_an_end_is_reported_until_it_is_forgotten},
             {"the_end_of_a_box_that_appeared_after_closed_survives_a_restart", t_the_end_of_a_box_that_appeared_after_closed_survives_a_restart},

@@ -75,7 +75,8 @@ static uint8_t phase_of(const nodekeep_try *row, const nodekeep_found *found) {
 }
 
 static bool has_vanished(const nodekeep_try *row, nodekeep_box box, const nodekeep_found *found) {
-    return !found->has_end && box == NODEKEEP_BOX_GONE && (found->has_started || row->box == NODEKEEP_BOX_ALIVE);
+    const bool began = found->has_started || (row->box == NODEKEEP_BOX_ALIVE && !found->has_spec);
+    return !found->has_end && box == NODEKEEP_BOX_GONE && began;
 }
 
 static void show(nodekeep *node, nodekeep_try *row, const nodekeep_found *found) {
