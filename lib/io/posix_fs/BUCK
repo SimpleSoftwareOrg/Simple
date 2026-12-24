@@ -3,7 +3,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "posix_fs",
     srcs = glob(["src/*.c"]),
-    headers = ["foreign.h", "posix_fs.h"] + glob(["src/*.h"]),
+    headers = ["foreign.h", "own_file.h", "posix_fs.h"] + glob(["src/*.h"]),
     deps = ["//lib/base/core:core"], exported_deps = ["//lib/base/ports:ports"],
     visibility = ["PUBLIC"],
 )
@@ -53,3 +53,5 @@ c_test(name = "posix_fs_lstat_real_test", srcs = ["tests/posix_fs_lstat_real_tes
 c_test(name = "posix_fs_open_file_real_test", srcs = ["tests/posix_fs_open_file_real_test.c"], deps = [":posix_fs"])
 
 c_test(name = "foreign_real_test", srcs = ["tests/foreign_real_test.c"], deps = [":posix_fs"])
+
+c_test(name = "own_file_real_test", srcs = ["tests/own_file_real_test.c"], deps = [":posix_fs"])
