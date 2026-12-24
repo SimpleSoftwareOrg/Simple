@@ -1,0 +1,45 @@
+== tests_green.jsonl
+test pass shop//lib/ds/kettle:kettle_test kettle/it_boils -:0:0 | -
+test pass shop//lib/ds/kettle:kettle_test kettle/it_cools -:0:0 | -
+== tests_red.jsonl
+test pass shop//lib/ds/kettle:kettle_test kettle/it_boils -:0:0 | -
+test fail shop//lib/ds/kettle:kettle_test kettle/it_whistles lib/ds/kettle/tests/kettle_test.c:41:0 | 2 of 5 checks failed; first: lib/ds/kettle/tests/kettle_test.c:41: CHECK_EQ_U64(kettle_heat(&kettle), 100u): 99 != 100
+test crash shop//lib/ds/kettle:kettle_test kettle/it_is_dropped lib/ds/kettle/src/kettle.c:17:0 | killed by signal 11; AddressSanitizer: SEGV at lib/ds/kettle/src/kettle.c:17 kettle_pour
+test crash shop//lib/ds/kettle:kettle_test kettle/it_overflows lib/ds/kettle/src/kettle.c:34:0 | exited with status 1 before reporting; UBSan: signed integer overflow: 2147483647 + 1 cannot be represented in type 'int' at lib/ds/kettle/src/kettle.c:34 kettle_heat
+test crash shop//lib/ds/kettle:kettle_test kettle/it_leaves -:0:0 | exited with status 3 before reporting
+test timeout shop//lib/ds/kettle:kettle_test kettle/it_never_boils -:0:0 | timeout after 10 s
+test fail shop//lib/ds/kettle:kettle_test kettle/it_checks_nothing -:0:0 | no checks executed
+test fail shop//lib/ds/kettle:kettle_test kettle/it_reads_a_file lib/ds/kettle/tests/kettle_test.c:77:0 | 1 of 2 checks failed; first: lib/ds/kettle/tests/kettle_test.c:77: CHECK(open_file("lib/ds/kettle/tests/tea.txt"))
+== fuzz_green.txt
+test pass shop//lib/ds/kettle:kettle_test - -:0:0 | -
+== fuzz_red.txt
+test crash shop//lib/ds/kettle:kettle_test crash-0123456789abcdef0123456789abcdef01234567 lib/ds/kettle/tests/kettle_fuzz.c:95:9 | AddressSanitizer: ABRT on unknown address 0xADDR (pc 0xADDR bp 0xADDR sp 0xADDR T0)/pour lib/ds/kettle/tests/kettle_fuzz.c/LLVMFuzzerTestOneInput lib/ds/kettle/tests/kettle_fuzz.c:95:9
+== fuzz_overflow.txt
+test crash shop//lib/ds/kettle:kettle_test crash-89abcdef0123456789abcdef0123456789abcdef lib/ds/kettle/src/kettle.c:34:5 | signed integer overflow: 2147483647 + 1 cannot be represented in type 'int'/kettle_heat lib/ds/kettle/src/kettle.c:34:5/LLVMFuzzerTestOneInput lib/ds/kettle/tests/kettle_fuzz.c:95:9
+== report_green.json
+target pass shop//lib/ds/kettle:kettle - -:0:0 | -
+target pass shop//lib/ds/kettle:kettle_test - -:0:0 | -
+== report_red.json
+target pass shop//lib/ds/kettle:kettle - -:0:0 | -
+target fail shop//lib/ds/kettle:kettle_test - -:0:0 | -
+target not_run shop//lib/ds/kettle:kettle_test_structure - -:0:0 | not built because of shop//lib/ds/kettle:kettle_test
+target fail shop//lib/ds/kettle:kettle_fuzz - -:0:0 | -
+target fail shop//lib/ds/mug:mug_test - -:0:0 | -
+error fail shop//lib/ds/kettle:kettle_test c_compile tests/kettle_test.c lib/ds/kettle/tests/kettle_test.c:193:58 | use of undeclared identifier 'kettle_lid'
+error fail shop//lib/ds/kettle:kettle_fuzz fuzz_run -:0:0 | fuzz: -seed=1 -runs=20000 verdict: fail rc=1
+error fail shop//lib/ds/mug:mug_test - -:0:0 | Unknown target `mug_test` from package `shop//lib/ds/mug`.
+== checks.jsonl
+check fail shop//lib/ds/kettle:kettle_test structure lib/ds/kettle/src/kettle.c:0:0 aaaa 412ms 2 findings 2 keys | function-lines in kettle_pour
+check pass shop//lib/ds/kettle:kettle_test suppressions -:0:0 bbbb 9ms 0 findings 0 keys | -
+check skip shop//lib/ds/kettle:kettle_test buckfiles -:0:0 cccc 1ms 0 findings 0 keys | nothing to judge
+check not_run shop//lib/ds/kettle:kettle_test symbols -:0:0 dddd 0ms 0 findings 0 keys | did not run
+== compiler_plain.txt
+error fail shop//lib/ds/kettle:kettle_test - lib/ds/kettle/tests/kettle_test.c:193:58 | use of undeclared identifier 'kettle_lid'
+error fail shop//lib/ds/kettle:kettle_test - lib/ds/kettle/tests/kettle_test.c:201:5 | call to undeclared function 'kettle_open'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+== compiler_macro.txt
+error fail shop//lib/ds/kettle:kettle_test - lib/io/stove/flame.h:7:3 | expected identifier
+== compiler_header.txt
+error fail shop//lib/ds/kettle:kettle_test - lib/sim/cup/cup.h:64:10 | 'lib/base/spoon/spoon.h' file not found
+== compiler_link.txt
+error fail shop//lib/ds/kettle:kettle_test - -:0:0 | ld.lld: error: undefined symbol: kettle_pour
+error fail shop//lib/ds/kettle:kettle_test - -:0:0 | clang: error: linker command failed with exit code 1 (use -v to see invocation)
