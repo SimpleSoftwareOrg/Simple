@@ -48,12 +48,56 @@ static void t_a_value_of_a_wrong_type_is_refused(ctest_t *t) {
     CHECK_EQ_I64(t, read("{" NEEDED ",\"topOrigin\":true}"), PASSKEYDATA_E_VALUE);
 }
 
-static void t_an_escape_in_a_value_we_read_is_refused(ctest_t *t) {
-    CHECK_EQ_I64(t, read("{" TYPE "," CHALLENGE ",\"origin\":\"https:\\/\\/door.example\"}"), PASSKEYDATA_E_VALUE);
-    CHECK_EQ_I64(t, read("{" TYPE "," CHALLENGE ",\"origin\":\"https://door.exampl\\u0065\"}"), PASSKEYDATA_E_VALUE);
-    CHECK_EQ_I64(t, read("{" TYPE "," CHALLENGE ",\"origin\":\"\\\\\\\"\"}"), PASSKEYDATA_E_VALUE);
-    CHECK_EQ_I64(t, read("{" TYPE "," CHALLENGE ",\"origin\":\"\\\\\"}"), PASSKEYDATA_E_VALUE);
-    CHECK_EQ_I64(t, read("{" TYPE "," CHALLENGE ",\"origin\":\"a\\\"\"}"), PASSKEYDATA_E_VALUE);
+static void check_text(ctest_t *t, core_str_t got, const char *wanted) {
+    CHECK_EQ_MEM(t, got.ptr, got.len, wanted, strlen(wanted));
+}
+
+static void t_escaped_slashes_of_an_android_phone_are_read(ctest_t *t) {
+    CHECK_EQ_I64(t,
+                 read("{" TYPE "," CHALLENGE ",\"origin\":\"https:\\/\\/door.example\","
+                      "\"androidPackageName\":\"com.android.chrome\"}"),
+                 PASSKEYDATA_OK);
+    check_text(t, client.type, "webauthn.get");
+    check_text(t, client.challenge, "AAEC");
+    check_text(t, client.origin, "https://door.example");
+}
+
+static void t_an_escape_in_any_value_is_decoded(ctest_t *t) {
+    CHECK_EQ_I64(t,
+                 read("{\"type\":\"webauthn.g\\u0065t\",\"challenge\":\"\\u0041AEC\",\"origin\":\"\\\\a\\\"\","
+                      "\"topOrigin\":\"https:\\/\\/a.test\"}"),
+                 PASSKEYDATA_OK);
+    check_text(t, client.type, "webauthn.get");
+    check_text(t, client.challenge, "AAEC");
+    check_text(t, client.origin, "\\a\"");
+    check_text(t, client.top_origin, "https://a.test");
+    CHECK_EQ_I64(t, read("{" TYPE "," ORIGIN ",\"challenge\":\"AA\\/C\"}"), PASSKEYDATA_E_BASE64);
+    CHECK_EQ_I64(t, read("{" TYPE "," CHALLENGE ",\"origin\":\"\\x\"}"), PASSKEYDATA_E_JSON);
+    CHECK_EQ_I64(t, read("{" TYPE "," CHALLENGE ",\"origin\":\"\\ud800\"}"), PASSKEYDATA_E_JSON);
+}
+
+static void t_the_result_needs_the_scratch_and_not_the_text(ctest_t *t) {
+    static char scratch[PASSKEYDATA_SCRATCH_BYTES];
+    char text[] = "{" NEEDED "}";
+    core_str_t whole = {text, sizeof text - 1};
+    CHECK_EQ_I64(t, passkeydata_client_read(whole, scratch, sizeof scratch, &client), PASSKEYDATA_OK);
+    memset(text, 'x', sizeof text);
+    check_text(t, client.type, "webauthn.get");
+    check_text(t, client.challenge, "AAEC");
+    check_text(t, client.origin, "https://door.example");
+}
+
+static void t_the_longest_values_are_kept_whole(ctest_t *t) {
+    static const char front[] = "{" TYPE "," CHALLENGE ",\"origin\":\"";
+    static char text[PASSKEYDATA_CLIENT_MAX_BYTES + 1];
+    size_t length = PASSKEYDATA_CLIENT_MAX_BYTES - (sizeof front - 1) - 2;
+    memset(text, 'a', PASSKEYDATA_CLIENT_MAX_BYTES);
+    memcpy(text, front, sizeof front - 1);
+    memcpy(text + PASSKEYDATA_CLIENT_MAX_BYTES - 2, "\"}", 2);
+    CHECK_EQ_I64(t, read(text), PASSKEYDATA_OK);
+    check_text(t, client.type, "webauthn.get");
+    check_text(t, client.challenge, "AAEC");
+    CHECK_EQ_MEM(t, client.origin.ptr, client.origin.len, text + sizeof front - 1, length);
 }
 
 static void t_unknown_keys_are_passed_over(ctest_t *t) {
@@ -129,7 +173,10 @@ CTEST_SUITE("passkeydata_client", {"a_challenge_given_twice_is_refused", t_a_cha
             {"every_other_key_given_twice_is_refused", t_every_other_key_given_twice_is_refused},
             {"each_of_the_first_three_is_needed", t_each_of_the_first_three_is_needed},
             {"a_value_of_a_wrong_type_is_refused", t_a_value_of_a_wrong_type_is_refused},
-            {"an_escape_in_a_value_we_read_is_refused", t_an_escape_in_a_value_we_read_is_refused},
+            {"escaped_slashes_of_an_android_phone_are_read", t_escaped_slashes_of_an_android_phone_are_read},
+            {"an_escape_in_any_value_is_decoded", t_an_escape_in_any_value_is_decoded},
+            {"the_result_needs_the_scratch_and_not_the_text", t_the_result_needs_the_scratch_and_not_the_text},
+            {"the_longest_values_are_kept_whole", t_the_longest_values_are_kept_whole},
             {"unknown_keys_are_passed_over", t_unknown_keys_are_passed_over},
             {"an_empty_top_origin_is_seen", t_an_empty_top_origin_is_seen},
             {"a_challenge_is_strict_base64url", t_a_challenge_is_strict_base64url},

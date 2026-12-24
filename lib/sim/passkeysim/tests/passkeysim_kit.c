@@ -11,6 +11,7 @@ enum { POOL_BYTES = 262144, DIGEST = 32, BACKUP = PASSKEYDATA_MAY_BACK_UP | PASS
 typedef struct view {
     passkeydata_client client;
     passkeydata_device device;
+    char scratch[PASSKEYDATA_SCRATCH_BYTES];
 } view;
 
 static _Alignas(16) uint8_t pool[POOL_BYTES];
@@ -42,9 +43,8 @@ passkeysim_request passkeysim_kit_request(uint8_t first_byte, passkeysim_fault f
 }
 
 static bool read_answer(const passkeysim_answer *answer, view *read) {
-    static char scratch[PASSKEYDATA_SCRATCH_BYTES];
     core_str_t text = {answer->client, answer->client_size};
-    return passkeydata_client_read(text, scratch, sizeof scratch, &read->client) == PASSKEYDATA_OK &&
+    return passkeydata_client_read(text, read->scratch, sizeof read->scratch, &read->client) == PASSKEYDATA_OK &&
            passkeydata_device_read(answer->device, answer->device_size, &read->device) == PASSKEYDATA_OK;
 }
 
@@ -65,8 +65,8 @@ static uint32_t flag_differences(uint32_t changed) {
 
 uint32_t passkeysim_kit_differences(const passkeysim_answer *left, const passkeysim_answer *right) {
     enum { FIXED = 37 };
-    view first;
-    view second;
+    static view first;
+    static view second;
     uint32_t found;
     if (!read_answer(left, &first) || !read_answer(right, &second) || left->device_size != right->device_size) {
         return PASSKEYSIM_KIT_UNREAD;

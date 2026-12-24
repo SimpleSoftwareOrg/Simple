@@ -43,7 +43,7 @@ static void check_client(ctest_t *t, const passkeydata_example *example) {
     CHECK(t, client.cross_origin == example->cross_origin);
     CHECK(t, (client.top_origin.ptr != NULL) == example->top_origin);
     check_text(t, client.top_origin, example->top_origin ? "https://example.com" : "");
-    CHECK(t, client.challenge.ptr > text.ptr && client.challenge.ptr < text.ptr + text.len);
+    CHECK(t, client.challenge.ptr >= scratch && client.challenge.ptr < scratch + sizeof scratch);
 }
 
 static void t_the_examples_of_the_standard_are_read(ctest_t *t) {

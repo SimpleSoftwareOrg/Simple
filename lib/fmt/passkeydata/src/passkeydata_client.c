@@ -1,8 +1,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/fmt/claims/claims.h"
 #include "lib/fmt/jpull/jpull.h"
 #include "lib/fmt/passkeydata/passkeydata.h"
@@ -12,7 +12,7 @@ typedef enum { FIELD_TYPE = 0, FIELD_CHALLENGE, FIELD_ORIGIN, FIELD_CROSS_ORIGIN
 enum { FIELDS_NEEDED = 1 << FIELD_TYPE | 1 << FIELD_CHALLENGE | 1 << FIELD_ORIGIN, PIECE_SIGNS = 64, PIECE_BYTES = 48 };
 
 typedef struct client_scan {
-    core_str_t text;
+    core_buf_t kept;
     passkeydata_client *client;
     size_t depth;
     uint32_t seen;
@@ -43,13 +43,10 @@ static passkeydata_code base64url_ok(core_str_t text) {
     return PASSKEYDATA_OK;
 }
 
-static bool view_of(core_str_t text, const jpull_tok_t *token, core_str_t *view) {
-    size_t start = (size_t)token->offset + 1;
-    if (token->kind != JP_STRING || text.len - start <= token->text.len || text.ptr[start + token->text.len] != '"') {
-        return false;
-    }
-    *view = (core_str_t){text.ptr + start, token->text.len};
-    return core_str_eq(*view, token->text);
+static core_str_t keep(core_buf_t *kept, core_str_t decoded) {
+    size_t before = core_buf_len(kept);
+    core_buf_put_str(kept, decoded);
+    return (core_str_t){core_buf_cstr(kept) + before, core_buf_len(kept) - before};
 }
 
 static passkeydata_code note_value(client_scan *scan, const jpull_tok_t *token) {
@@ -61,9 +58,10 @@ static passkeydata_code note_value(client_scan *scan, const jpull_tok_t *token) 
         scan->client->cross_origin = token->kind == JP_TRUE;
         return token->kind == JP_TRUE || token->kind == JP_FALSE ? PASSKEYDATA_OK : PASSKEYDATA_E_VALUE;
     }
-    if (!view_of(scan->text, token, views[waiting])) {
+    if (token->kind != JP_STRING) {
         return PASSKEYDATA_E_VALUE;
     }
+    *views[waiting] = keep(&scan->kept, token->text);
     return waiting == FIELD_CHALLENGE ? base64url_ok(scan->client->challenge) : PASSKEYDATA_OK;
 }
 
@@ -99,11 +97,12 @@ static passkeydata_code note_token(client_scan *scan, const jpull_tok_t *token) 
     return PASSKEYDATA_OK;
 }
 
-static passkeydata_code read_all(client_scan *scan, void *scratch, size_t scratch_size) {
+static passkeydata_code read_all(client_scan *scan, core_str_t text, char *scratch) {
     jpull_t parser;
     jpull_tok_t token;
     passkeydata_code code = PASSKEYDATA_OK;
-    if (!jpull_init(&parser, scratch, scratch_size, NULL) || !jpull_feed(&parser, scan->text, true)) {
+    if (!core_buf_init(&scan->kept, scratch + PASSKEYDATA_CLIENT_MAX_BYTES, PASSKEYDATA_CLIENT_MAX_BYTES) ||
+        !jpull_init(&parser, scratch, PASSKEYDATA_CLIENT_MAX_BYTES, NULL) || !jpull_feed(&parser, text, true)) {
         return PASSKEYDATA_E_ARG;
     }
     while (code == PASSKEYDATA_OK && jpull_next(&parser, &token) != JP_END) {
@@ -117,7 +116,7 @@ static passkeydata_code read_all(client_scan *scan, void *scratch, size_t scratc
 
 passkeydata_code passkeydata_client_read(core_str_t text, void *scratch, size_t scratch_size,
                                          passkeydata_client *client) {
-    client_scan scan = {.text = text, .client = client, .waiting = FIELD_NONE};
+    client_scan scan = {.client = client, .waiting = FIELD_NONE};
     passkeydata_code code;
     if (client == NULL) {
         return PASSKEYDATA_E_ARG;
@@ -126,7 +125,7 @@ passkeydata_code passkeydata_client_read(core_str_t text, void *scratch, size_t 
     if (text.ptr == NULL || scratch == NULL || scratch_size < PASSKEYDATA_SCRATCH_BYTES) {
         return PASSKEYDATA_E_ARG;
     }
-    code = text.len > PASSKEYDATA_CLIENT_MAX_BYTES ? PASSKEYDATA_E_SIZE : read_all(&scan, scratch, scratch_size);
+    code = text.len > PASSKEYDATA_CLIENT_MAX_BYTES ? PASSKEYDATA_E_SIZE : read_all(&scan, text, scratch);
     if (code != PASSKEYDATA_OK) {
         *client = (passkeydata_client){0};
     }

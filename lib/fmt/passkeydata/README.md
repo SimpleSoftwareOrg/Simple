@@ -1,7 +1,7 @@
 # lib/fmt/passkeydata
 
 Reads the two kinds of bytes that a browser hands over after a touch of a passkey (WebAuthn Level 3). Pure: no
-allocation, no writable static data. The result points into the caller's bytes. Nothing is judged here: neither a
+allocation, no writable static data. The result points into memory of the caller. Nothing is judged here: neither a
 value, nor a flag, nor a signature. After a refusal the struct is all zero.
 
 ## Device data (`authData`): `passkeydata_device_read`
@@ -22,13 +22,15 @@ value, nor a flag, nor a signature. After a refusal the struct is all zero.
 
 ## Client data (JSON): `passkeydata_client_read`
 
-At most 1,024 bytes, read with `lib/fmt/jpull`. The caller lends `PASSKEYDATA_SCRATCH_BYTES`.
+At most 1,024 bytes, read with `lib/fmt/jpull`. The caller lends `PASSKEYDATA_SCRATCH_BYTES`. The four strings stand
+there, decoded: the result is good until the scratch is used again, so two results need two of them. The text may go.
 
 - `type`, `challenge`, `origin` must be there (`PASSKEYDATA_E_MISSING`). `crossOrigin` is false when it is missing;
   `top_origin.ptr` is NULL when `topOrigin` is missing.
 - One of these five given twice is `PASSKEYDATA_E_TWICE`, also when one of the two names is written with an escape.
-- A wrong type is `PASSKEYDATA_E_VALUE`. So is an escape inside one of the four strings: no browser writes one there,
-  and the view would not be the text.
+- A wrong type is `PASSKEYDATA_E_VALUE`.
+- Escapes are decoded in all four strings. Google Play services on Android was seen to write
+  `"https:\/\/door.example"`. A signature is over the text as it came, not over the decoded strings.
 - Unknown keys are passed over, whatever is in them, also when they come twice.
 - `challenge` stays text. It is strict base64url: no other sign, no padding, no spare bit (`PASSKEYDATA_E_BASE64`).
   `claims_decode` of `lib/fmt/claims` turns it, and any other base64url field of a request, into bytes.

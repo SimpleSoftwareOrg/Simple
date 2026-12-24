@@ -11,7 +11,7 @@ enum { KNOWN = 5, NEEDED = 3, MEMBERS = 8, MOST_MEMBERS = 12 };
 
 static const char *const members[MEMBERS] = {
     "\"type\":\"webauthn.get\"", "\"challenge\":\"AAECAwQF\"",      "\"origin\":\"https://door.example\"",
-    "\"crossOrigin\":true",      "\"topOrigin\":\"https://a.test\"", "\"other\":{\"type\":[1,{\"origin\":2}]}",
+    "\"crossOrigin\":true",      "\"topOrigin\":\"\\/a.test\"",     "\"other\":{\"type\":[1,{\"origin\":2}]}",
     "\"typ\\u0065s\":\"\\\"\"",  "\"Challenge\":null"};
 static char scratch[PASSKEYDATA_SCRATCH_BYTES];
 
@@ -24,9 +24,8 @@ static void require(bool holds) {
 }
 
 static void require_view(core_str_t text, core_str_t view) {
-    require(view.ptr > text.ptr && view.ptr + view.len < text.ptr + text.len);
-    require(view.ptr[-1] == '"' && view.ptr[view.len] == '"');
-    require(view.len == 0 || (memchr(view.ptr, '"', view.len) == NULL && memchr(view.ptr, '\\', view.len) == NULL));
+    require(view.ptr >= scratch && view.ptr + view.len < scratch + sizeof scratch && view.len < text.len);
+    require(memchr(text.ptr, '\\', text.len) != NULL || core_str_find(text, view) != CORE_NPOS);
 }
 
 static passkeydata_code check(core_str_t text) {
@@ -42,7 +41,7 @@ static passkeydata_code check(core_str_t text) {
     if (client.top_origin.ptr != NULL) {
         require_view(text, client.top_origin);
     }
-    require(client.challenge.len % 4 != 1 && memchr(client.challenge.ptr, '=', client.challenge.len + 1) == NULL);
+    require(client.challenge.len % 4 != 1 && core_str_find(client.challenge, core_str_from_cstr("=")) == CORE_NPOS);
     return code;
 }
 
