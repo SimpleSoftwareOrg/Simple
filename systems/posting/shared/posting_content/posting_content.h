@@ -135,6 +135,7 @@ typedef struct posting_content_busy {
     uint32_t scheduled;
     uint32_t under_way;
     uint32_t live;
+    uint32_t leaving;
     uint8_t first_post[EDITORIAL_ID_BYTES];
 } posting_content_busy;
 

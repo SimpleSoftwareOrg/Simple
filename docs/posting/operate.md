@@ -77,7 +77,10 @@ Do steps 1 through 10 in order.
    `Refused: TEXT_UNLIMITED requires text and caption limits to be 0.`,
    `Refused: IMAGE_UNLIMITED requires image_max to be 0.`,
    `Refused: image_min must not exceed image_max.`,
-   `Refused: invalid channel descriptor field or range.`.
+   `Refused: invalid channel descriptor field or range.`,
+   `Refused: nothing was changed. A channel keeps its service while posts of it are under way. ...`: the `service` of a channel stays while its
+   posts wait for their time, are being sent, have a lost answer, are online before their event, or are withdrawn but not yet deleted
+   there. The answer counts them and names the first. Withdraw them, or wait until the events have begun; or use another channel number.
 
 3. **Add a draft route (`posting_route_set`).**
    Required: `route_id` (`1..64`), `channel` (`1..16`), `brand` (`0..8`), `kind_mask` (`0..15`), `enabled` (`bool`),
@@ -137,7 +140,7 @@ Do steps 1 through 10 in order.
    Two channels, one for each bot, are the usual way: the test bot in a test chat, the live bot in the real one. To change the bot of one
    channel: switch the channel off, save the key of the new bot on the key page, add that bot to the chat as an administrator, set
    `test_account`, approve the posts again, switch the channel on. The setting is refused while posts of the channel wait for their time, are being
-   sent, have a lost answer, or are online before their event: one bot cannot change or delete the messages of another. The answer names
+   sent, have a lost answer, are online before their event, or are withdrawn but not yet deleted there: one bot cannot change or delete the messages of another. The answer names
    the first of these posts; withdraw it, or wait until the event has begun. A post approved for one bot needs a new approval for the other. The live
    bot, the test bot and the staff bot must be three bots: the key page refuses the same bot twice, and of two equal ones in the
    credentials file only the first of live, test, staff gets its key.

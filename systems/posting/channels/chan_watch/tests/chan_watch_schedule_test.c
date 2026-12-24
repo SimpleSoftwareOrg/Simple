@@ -155,6 +155,27 @@ static void t_the_answer_of_another_call_frees_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
 }
 
+static void t_another_service_ends_the_wait_of_its_own_channel_only(ctest_t *test) {
+    schedule_reactor_waits(test);
+    CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 3).reactor_flying, 1);
+    CHECK(test, chan_watch_bench_add_channel(3, 5, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 3).reactor_flying, 0);
+    CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 4).reactor_flying, 1);
+}
+
+static void t_another_service_keeps_the_check_of_the_other_channel(ctest_t *test) {
+    CHECK(test, chan_watch_bench_open());
+    CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK(test, chan_watch_bench_add_channel(4, 4, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK(test, chan_watch_bench_pub_live(1, 4, CHAN_WATCH_BENCH_BASE_TIME_S, "p1"));
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK(test, chan_watch_bench_tick(600));
+    CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 4).watch_flying, 1);
+    CHECK(test, chan_watch_bench_add_channel(3, 5, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 4).watch_flying, 1);
+}
+
 static void t_at_most_eight_checks_started_per_tick(ctest_t *test) {
     CHECK(test, chan_watch_bench_open());
     for (uint8_t channel = 1; channel <= 12; channel++) {
@@ -206,6 +227,8 @@ CTEST_SUITE("chan_watch_schedule",
             {"never_starts_while_reactor_has_call_in_flight", t_never_starts_while_reactor_has_call_in_flight},
             {"the_answer_frees_the_channel_without_an_end", t_the_answer_frees_the_channel_without_an_end},
             {"the_answer_of_another_call_frees_nothing", t_the_answer_of_another_call_frees_nothing},
+            {"another_service_ends_the_wait_of_its_own_channel_only", t_another_service_ends_the_wait_of_its_own_channel_only},
+            {"another_service_keeps_the_check_of_the_other_channel", t_another_service_keeps_the_check_of_the_other_channel},
             {"at_most_eight_checks_started_per_tick", t_at_most_eight_checks_started_per_tick},
             {"until_slot_and_default_span_stop_watching", t_until_slot_and_default_span_stop_watching},
             {"every_wait_starts_after_the_idle_time", t_every_wait_starts_after_the_idle_time})

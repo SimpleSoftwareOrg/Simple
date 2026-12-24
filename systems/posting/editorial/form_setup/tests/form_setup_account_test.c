@@ -51,6 +51,7 @@ static const account_busy ACCOUNT_BUSY[] = {
     {.post_state = EDITORIAL_POST_SCHEDULED_STATE, .pub_state = EDITORIAL_PUB_IN_FLIGHT_STATE, .says = " 1 due, being sent, or with a lost answer. "},
     {.post_state = EDITORIAL_POST_SCHEDULED_STATE, .pub_state = EDITORIAL_PUB_UNKNOWN_STATE, .says = " 1 due, being sent, or with a lost answer. "},
     {.post_state = EDITORIAL_POST_SCHEDULED_STATE, .pub_state = EDITORIAL_PUB_LIVE_STATE, .says = "under way. 1 online before the event, or without"},
+    {.post_state = EDITORIAL_POST_WITHDRAWN_STATE, .pub_state = EDITORIAL_PUB_LIVE_STATE, .says = " 1 withdrawn, but not yet deleted there. The deletion"},
     {.post_state = EDITORIAL_POST_SCHEDULED_STATE, .pub_state = EDITORIAL_PUB_FAILED_STATE}
 };
 

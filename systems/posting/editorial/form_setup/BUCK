@@ -32,6 +32,7 @@ c_library(
         "//lib/view/args:args",
         "//lib/view/rows:rows",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/busy_words:busy_words",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/draft_form:draft_form",
         "//systems/posting/editorial/drafting:drafting",

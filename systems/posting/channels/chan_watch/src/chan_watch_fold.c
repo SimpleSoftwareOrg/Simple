@@ -245,6 +245,17 @@ static void relabel_unwatched_for_channel(chan_watch_book *book, uint8_t channel
     }
 }
 
+static void forget_checks_of_channel(chan_watch_book *book, uint8_t channel) {
+    book->channels[channel - 1].reactor_flying = 0;
+    book->channels[channel - 1].reactor_call = 0;
+    for (uint32_t index = 0; index < CHAN_WATCH_CAP; index++) {
+        chan_watch_item *item = &book->items[index];
+        if (item->state == CHAN_WATCH_STATE_NONE || item->flying == 0 || item->channel != channel) continue;
+        item->flying = 0;
+        item->call = 0;
+    }
+}
+
 void chan_watch_book_on_channel_desc(chan_watch_book *book, const ev_head *head, const editorial_channel_desc *event) {
     chan_watch_channel *chan;
     (void)head;
@@ -253,6 +264,7 @@ void chan_watch_book_on_channel_desc(chan_watch_book *book, const ev_head *head,
     }
     if (event->service > CHANNELS_SERVICES_MAX || event->outcome_class > EDITORIAL_CLASS_DESK) return;
     chan = &book->channels[event->channel - 1];
+    if (chan->service != event->service) forget_checks_of_channel(book, event->channel);
     chan->channel = event->channel;
     chan->has_desc = 1;
     chan->mode = event->mode;

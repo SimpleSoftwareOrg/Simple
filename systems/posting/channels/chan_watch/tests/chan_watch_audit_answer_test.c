@@ -149,6 +149,26 @@ static void chan_watch_audit_t_answer_service_mismatch_refused(ctest_t *test) {
     CHECK(test, chan_watch_audit_no_outputs());
 }
 
+static void chan_watch_audit_t_another_service_ends_the_wait_for_the_old_answer(ctest_t *test) {
+    static chan_watch_book before;
+    outcall_done done_event;
+    outcall_want want;
+    uint32_t call;
+    CHECK(test, chan_watch_audit_answer_setup_live(103));
+    call = chan_watch_audit_answer_start_after(test, 600);
+    CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 3).watch_flying, 1);
+    CHECK(test, chan_watch_bench_add_channel(3, 4, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 3).watch_flying, 0);
+    chan_watch_audit_snapshot(&before);
+    done_event = chan_watch_bench_make_done(call, 3, OUTCALL_OUTCOME_OK, CHANNELS_CHECK_ABSENT);
+    CHECK(test, chan_watch_bench_answer(&done_event));
+    CHECK(test, chan_watch_audit_unchanged(&before));
+    CHECK(test, chan_watch_bench_tick(CHAN_WATCH_DEFAULT_REPEAT_S));
+    CHECK(test, chan_watch_bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+    CHECK_EQ_U64(test, want.service, 4);
+}
+
 static void chan_watch_audit_t_done_remote_id_over_max_clamped_36(ctest_t *test) {
     uint8_t pub_id[CHANNELS_ID_BYTES];
     outcall_done done_event;
@@ -211,6 +231,7 @@ CTEST_SUITE("chan_watch_audit_answer",
             {"answer_operation_not_check_refused",
              chan_watch_audit_t_answer_operation_not_check_refused},
             {"answer_call_mismatch_refused", chan_watch_audit_t_answer_call_mismatch_refused},
+            {"another_service_ends_the_wait_for_the_old_answer", chan_watch_audit_t_another_service_ends_the_wait_for_the_old_answer},
             {"answer_service_mismatch_refused", chan_watch_audit_t_answer_service_mismatch_refused},
             {"done_remote_id_over_max_clamped_36",
              chan_watch_audit_t_done_remote_id_over_max_clamped_36},

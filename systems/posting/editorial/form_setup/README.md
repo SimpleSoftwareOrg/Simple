@@ -30,7 +30,7 @@ with `drafting_look_ahead`; nothing at 0). `posting_setup` prints both settings 
   form has a picture). A channel that is not described is not checked here; `approve` checks again.
 - `test_account` true for a channel described with another service, or with a mode other than API.
 - Another bot while posts of the channel are under way (`posting_content_busy_of`): waiting for their time, being sent, with a lost
-  answer, or online before the event. A written post without an event counts until it is withdrawn. The answer says how many and names
+  answer, online before the event, or withdrawn but not yet deleted there. The words are those of `../busy_words`. A written post without an event counts until it is withdrawn. The answer says how many and names
   the first one. The mark is part of the place of a post, so an approval for one bot never holds for the other.
 
 ## Limits

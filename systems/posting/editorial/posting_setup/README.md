@@ -37,6 +37,8 @@ This module handles tool indices 9..18 directly after `posting_ask`'s 0..8, with
   `image_form` and `test_account` by `form_setup`. `setup_show` prints under each route the form of its drafts (`as before` without one) and, under
   the channels, the picture prefixes. A channel that posts with the test bot has `account=TEST` in its row, and `channel_desc_set`
   refuses to make it a channel of another service.
+- `channel_desc_set` also refuses another `service` while posts of the channel are under way (`posting_content_busy_of`, words from
+  `../busy_words`, audit reason 10): the answer of the old service would find no channel. All other fields may change at any time.
 
 ## Credentials
 

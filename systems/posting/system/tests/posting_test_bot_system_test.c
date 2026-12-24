@@ -5,7 +5,7 @@
 #include "systems/posting/system/tests/posting_approval_kit.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 
-enum { TBOT_CHANNEL = 1, TBOT_RULE_TOOL = 18, TBOT_SOON = POSTING_BENCH_START_UTC + 50, TBOT_ROOM = 128, TBOT_LATER_S = 3600,
+enum { TBOT_CHANNEL = 1, TBOT_RULE_TOOL = 18, TBOT_DESC_TOOL = 11, TBOT_SOON = POSTING_BENCH_START_UTC + 50, TBOT_ROOM = 128, TBOT_LATER_S = 3600,
        TBOT_CAN_BOTH = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE };
 
 static const char TBOT_OWNER[] = "owner@venue-example.test";
@@ -192,7 +192,26 @@ static void t_test_bot_a_refused_key_is_named_with_the_waiting_deletion(ctest_t 
     }
 }
 
+static void t_test_bot_the_service_stays_until_the_answer_came(ctest_t *test) {
+    static const char other[] = "{\"channel\":1,\"mode\":2,\"outcome_class\":0,\"service\":0,\"enabled\":true,\"langs\":[\"en\"],\"name\":\"main\"}";
+    tbot_open(test, EDITORIAL_ACCOUNT_LIVE);
+    approval_kit_schedule(test, TBOT_CHANNEL, TBOT_SOON);
+    approval_kit_run_to_call(test);
+    CHECK(test, !approval_kit_tool(test, TBOT_DESC_TOOL, other));
+    CHECK(test, approval_kit_says("A channel keeps its service while posts of it are under way. 1 due, being sent, or with a lost answer."));
+    approval_kit_answer(test, TBOT_ANSWER);
+    CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_PUB_LIVE), 1);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    approval_kit_run_to_call(test);
+    CHECK(test, !approval_kit_tool(test, TBOT_DESC_TOOL, other));
+    CHECK(test, approval_kit_says(" 1 withdrawn, but not yet deleted there."));
+    approval_kit_answer(test, TBOT_DELETED);
+    CHECK(test, approval_kit_tool(test, TBOT_DESC_TOOL, other));
+    tbot_calls_are(test, 0, 2);
+}
+
 CTEST_SUITE("posting_test_bot_system",
+            {"the_service_stays_until_the_answer_came", t_test_bot_the_service_stays_until_the_answer_came},
             {"a_refused_key_is_named_with_the_waiting_deletion", t_test_bot_a_refused_key_is_named_with_the_waiting_deletion},
             {"the_words_name_it_and_the_live_bot_stays_unnamed", t_test_bot_the_words_name_it_and_the_live_bot_stays_unnamed},
             {"every_call_names_the_key_of_the_channel", t_test_bot_every_call_names_the_key_of_the_channel},

@@ -3,6 +3,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/channels/catalog/channels_notices.h"
+#include "systems/posting/editorial/busy_words/busy_words.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
 #include "systems/posting/editorial/staff_chat/staff_chat.h"
 
@@ -164,6 +165,20 @@ static bool posting_setup_check_desc_account(const editorial_channel_desc *item,
                                         "posting_rule_set with kind test_account and enabled=false.\n");
 }
 
+static bool posting_setup_check_desc_busy(const editorial_channel_desc *item, posting_setup_run *run) {
+    const posting_content_channel *row = &run->facts.content->channels[item->channel - 1u];
+    posting_content_busy busy;
+    if (row->has_desc == 0u || row->desc.service == item->service) return true;
+    busy = posting_content_busy_of(run->facts.content, item->channel);
+    if (!busy_words_refuse(run->reader->text, &busy, "service")) return true;
+    posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_REFUSED, POSTING_SETUP_REASON_BUSY, "");
+    return false;
+}
+
+static bool posting_setup_check_desc_kept(const editorial_channel_desc *item, posting_setup_run *run) {
+    return posting_setup_check_desc_account(item, run) && posting_setup_check_desc_busy(item, run);
+}
+
 static bool posting_setup_check_desc_rules(const editorial_channel_desc *item, posting_setup_run *run) {
     if (item->mode == EDITORIAL_MODE_API && (item->service < 1u || item->service > EDITORIAL_SERVICES_MAX)) {
         return posting_setup_fail_chan(run, "Refused: API channel descriptor requires service 1 to 8.\n");
@@ -216,7 +231,7 @@ void posting_setup_do_desc(posting_setup_run *run) {
         (void)posting_setup_fail_chan(run, "Refused: invalid channel descriptor field or range.\n");
         return;
     }
-    if (!posting_setup_check_desc_rules(&item, run) || !posting_setup_check_desc_account(&item, run)) return;
+    if (!posting_setup_check_desc_rules(&item, run) || !posting_setup_check_desc_kept(&item, run)) return;
     (void)posting_values_narrow_u8(name.len, &item.name_bytes);
     tail = posting_setup_emit_channel_desc(run->out, &item, item.name_bytes);
     if (tail == NULL) return;

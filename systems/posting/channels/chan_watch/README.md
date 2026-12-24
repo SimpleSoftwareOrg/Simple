@@ -19,7 +19,8 @@ The module is pure: no allocation, no writable static data, no I/O, and no calls
 the reader `chan_whose`. It reads `channels.watch` and `posting.content` (only the start of the event).
 It never depends on `chan_sync`; it folds `channels.started` and `channels.ended` to avoid starting a check
 while the channel reactor has a call in flight. The reactor's call is over at its `outcall.done` (same call, service of the
-channel), at its `channels.ended`, or at a restart: a look after a lost send whose answer is unclear has no `channels.ended`,
+channel), at its `channels.ended`, at a restart, or when the
+channel gets another service (this also ends the wait for a check of the watch, because an answer of the old service no longer fits): a look after a lost send whose answer is unclear has no `channels.ended`,
 and every call gets an `outcall.done`, also one that is never answered (`LOST`).
 It uses `channels.watch_started` (with `operation` locked to 4) and call numbers from `1073741825` upward
 so watch checks never collide with `chan_sync`'s `channels.started` or call numbering.
