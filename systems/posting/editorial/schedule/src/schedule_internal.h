@@ -68,6 +68,7 @@ const publications_book *schedule_read_publications(const ev_view *view);
 bool schedule_start_has_begun(const posts_state *posts, const schedule_entry *entry, int64_t now_utc);
 const posting_content_state *schedule_read_content(const ev_view *view);
 const posts_state *schedule_read_posts(const ev_view *view);
+const rules_state *schedule_read_rules(const ev_view *view);
 bool schedule_emit_post_scheduled(ev_out *out, const editorial_post_scheduled *event);
 bool schedule_emit_rejected(ev_out *out, const editorial_rejected *event);
 bool schedule_emit_pub_due(ev_out *out, const editorial_pub_due *event);

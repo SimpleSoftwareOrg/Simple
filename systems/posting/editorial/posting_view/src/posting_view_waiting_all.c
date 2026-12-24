@@ -54,6 +54,7 @@ static const posting_view_group WAIT_GROUPS[] = {
     {{"posts_stopped", "switch_set", POSTING_ALERT_ARG_CHANNEL, {0}}, POSTING_VIEW_GROUP_STOPPED, {0}},
     {{"channels_disabled", "channel_set", POSTING_ALERT_ARG_CHANNEL, {0}}, POSTING_VIEW_GROUP_DISABLED, {0}},
     {{"no_destination", "route_ids_set", POSTING_ALERT_ARG_CHANNEL, {0}}, POSTING_VIEW_GROUP_NOWHERE, {0}},
+    {{"quiet_days", "withdraw", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_QUIET, {0}},
     {{"changes_paused", "none", POSTING_ALERT_ARG_NONE, {0}}, POSTING_VIEW_GROUP_PAUSED, {0}},
     {{"no_time", "schedule", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_NO_TIME, {0}},
     {{"posts_missed", "schedule", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_MISSED, {0}},
@@ -112,12 +113,16 @@ static void name_missing(const posting_view_facts *facts, posting_group *group, 
     memcpy(group->subject, missing.post_id, EDITORIAL_ID_BYTES);
 }
 
+static bool is_rare(uint8_t kind) {
+    return kind == POSTING_VIEW_GROUP_DISABLED || kind == POSTING_VIEW_GROUP_QUIET;
+}
+
 static void append_wait_group(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_view_group *wanted) {
     posting_group group = {0};
     posting_group_line line = wanted->line;
     scan_posts(&ctx->facts, wanted->kind, &group);
     scan_pubs(&ctx->facts, wanted->kind, &group);
-    if (wanted->kind == POSTING_VIEW_GROUP_DISABLED && group.count == 0) return;
+    if (is_rare(wanted->kind) && group.count == 0) return;
     if (line.action == NULL) line.action = posting_alerts_action(POSTING_ALERT_PUB_WAIT, group.reason, false).name;
     if (wanted->kind == POSTING_VIEW_GROUP_DRAFTS) name_drafts_step(&ctx->facts, &group, &line);
     if (wanted->kind == POSTING_VIEW_GROUP_HELD) name_missing(&ctx->facts, &group, &line);

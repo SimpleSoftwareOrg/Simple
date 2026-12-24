@@ -21,6 +21,8 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | `schedule_request` | Checks scheduling or rescheduling an approved post and returns the wanted wake. |
 | `schedule_tick_with` | `schedule_on_tick` with the tables it reads: the content of the posts and the posts. |
 | `schedule_on_tick` | Emits up to 16 `editorial.pub_due` facts, reports up to 16 missed posts, and returns the next wake. |
+| `schedule_planned_at` | The place in the log of the approval or of the time, whichever came last. |
+| `schedule_day_turned_quiet` | Says whether a local day became quiet for the channel after the post got its time. |
 | `schedule_find` | Looks up a post entry by `post_id`. |
 | `schedule_due_utc` | Returns the UTC due second for a waiting scheduled post. |
 | `schedule_earliest_due` | Returns the earliest UTC due second among waiting scheduled posts. |
@@ -36,8 +38,8 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 `schedule_module` exposes selector `editorial.schedule` folding `editorial.post_approved`, `editorial.post_scheduled`,
 `editorial.post_stale`, `editorial.post_withdrawn`, `editorial.post_rejected`, `editorial.pub_due`,
 `editorial.channel_set`, `editorial.channel_desc`, `editorial.post_missed`, `editorial.missed_limit_set`,
-`clock.tick`, and `clock.wake`. It reads `editorial.schedule`, `editorial.posts`, `editorial.publications`
-and `posting.content`, and handles:
+`clock.tick`, and `clock.wake`. It reads `editorial.schedule`, `editorial.posts`, `editorial.publications`,
+`posting.content` and `editorial.rules`, and handles:
 
 | Request | Emits |
 |---|---|
@@ -62,6 +64,10 @@ Handler scratch holds `schedule_tick_result` via `ev_scratch`.
   - A post that goes nowhere (`posting_content_goes_nowhere`) is not handed over: it stays planned, `schedule` looks again after
     `CLOCKWAKE_UNKNOWN_S` at the latest, and it is handed over once when its destination is set within the limit. It takes no place in the
     batch of 16, so it holds back no other post. When its event has begun it counts as missed at once.
+  - A post whose day became quiet after it got its time is not handed over either (`schedule_day_turned_quiet`): the place in the log of the
+    time (`planned_at`) is compared with the one of the quiet day, for the planned day and for today. It waits for a new time, for a
+    withdrawal, or for the day to be free again. A time given after the day became quiet was chosen on purpose and goes out.
+    A post that was handed over before the day became quiet is not looked at again here.
   - Posts whose age exceeds `missed_limit_s` are NOT sent; they are returned in `result->missed`.
   - Ticks with `head->time_us == INT64_MIN` (unsynced wall clock) are ignored.
 - At most 16 `editorial.pub_due` facts (and 16 missed items) are returned per tick. When more remain, `more_waiting`
@@ -131,4 +137,4 @@ or after the start.
 - `schedule_entry`: 32 bytes.
 - `schedule_channel`: 8 bytes.
 - `schedule_wake`: 24 bytes.
-- `schedule_state`: 155,848 bytes (zero implicit padding, fits `EV_MAX_STATE_BYTES`).
+- `schedule_state`: 172,232 bytes (zero implicit padding, fits `EV_MAX_STATE_BYTES`).

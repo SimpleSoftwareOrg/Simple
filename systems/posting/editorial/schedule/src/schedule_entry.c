@@ -313,9 +313,15 @@ static void drain_missed_batch(const schedule_state *state, const schedule_batch
 
 typedef enum due_fate { DUE_IS_SENT, DUE_IS_MISSED, DUE_IS_HELD } due_fate;
 
+static bool is_held_back(const schedule_sources *sources, const schedule_entry *entry, int64_t now_utc) {
+    return posting_content_goes_nowhere(sources->content, entry->post_id) ||
+           schedule_day_turned_quiet(sources->state, sources->rules, entry, entry->due_utc) ||
+           schedule_day_turned_quiet(sources->state, sources->rules, entry, now_utc);
+}
+
 static due_fate fate_of(const schedule_sources *sources, const schedule_entry *entry, int64_t now_utc) {
     if (posting_missed_is_late(entry->due_utc, now_utc, schedule_missed_limit(sources->state))) return DUE_IS_MISSED;
-    if (!posting_content_goes_nowhere(sources->content, entry->post_id)) return DUE_IS_SENT;
+    if (!is_held_back(sources, entry, now_utc)) return DUE_IS_SENT;
     return schedule_start_has_begun(sources->posts, entry, now_utc) ? DUE_IS_MISSED : DUE_IS_HELD;
 }
 

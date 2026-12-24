@@ -111,7 +111,8 @@ void schedule_on_clock_tick(const ev_view *view, const ev_head *head, const cloc
     const schedule_state *state = schedule_read_schedule(view);
     schedule_tick_result *room = get_scratch(out);
     if (state == NULL || room == NULL) return;
-    const schedule_sources sources = {.state = state, .content = schedule_read_content(view), .posts = schedule_read_posts(view)};
+    const schedule_sources sources = {.state = state, .content = schedule_read_content(view), .posts = schedule_read_posts(view),
+                                      .rules = schedule_read_rules(view)};
     if (!schedule_tick_with(&sources, head, event, room)) return;
     const schedule_others others = {.publications = schedule_read_publications(view), .posts = sources.posts};
     if (others.publications != NULL && ev_time_known(head)) {
