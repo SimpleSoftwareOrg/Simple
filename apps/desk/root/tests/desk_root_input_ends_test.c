@@ -84,7 +84,7 @@ static void t_the_lock_during_a_chord_ends_it(ctest_t *test) {
     static const guest_input_key_wanted wanted = {.key_code = GUEST_KEY_TAB, .modifiers = GUEST_MOD_SHIFT};
     CHECK(test, ends_open());
     CHECK(test, desk_app_enqueue_host(&ends_kit.app, GUEST_INPUT_KEY_WANTED, &wanted, sizeof wanted));
-    CHECK(test, ends_until("\\"data\\":\\"shift\\"},\\"down\\":true", 1u));
+    CHECK(test, ends_until("\"data\":\"shift\"},\"down\":true", 1u));
     CHECK_EQ_U64(test, ends_input()->active_kind, INPUT_ACTIVE_KEY);
     ends_kit.lock_file_present = 1u;
     CHECK(test, desk_kit_run_turns(&ends_kit, 4u, 1000u));
