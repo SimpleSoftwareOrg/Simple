@@ -5,6 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+enum { CONTAINER_FIRST_PLACE = 1, CONTAINER_SECOND_PLACE = 2 };
+
 enum {
     CONTAINER_MOUNTS_MAX = 7,
     CONTAINER_WORDS_MAX = 5,
@@ -44,6 +46,7 @@ typedef struct container_spec {
     uint32_t cpu_millis;
     uint32_t pids;
     bool offline;
+    uint8_t place;
 } container_spec;
 
 typedef struct container_piece {
@@ -66,8 +69,10 @@ typedef struct container_fill {
 } container_fill;
 
 extern const char container_run_program[];
+extern const char container_second_program[];
 extern const char container_kill_program[];
 
+const char *container_program_of(uint8_t place);
 bool container_spec_ok(const container_spec *spec);
 size_t container_decimal(uint64_t value, char *out);
 bool container_run_list(const container_spec *spec, container_list *list);

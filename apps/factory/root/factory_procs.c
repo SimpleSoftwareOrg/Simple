@@ -124,7 +124,7 @@ static procd_config factory_procs_config(const root_crew *crew) {
     procd_config config = {
         .host = &crew->memory->host, .mono = crew->world->mono, .sys = factory_procs.ports.sys,
         .sys_ctx = factory_procs.ports.sys_ctx, .dirs = factory_procs.ports.dirs, .programs = factory_procs.programs.rows,
-        .work_root = factory_procs.work_root, .kinds = factory_procs_kinds(), .program_count = FACTORY_PROGRAMS,
+        .work_root = factory_procs.work_root, .kinds = factory_procs_kinds(), .program_count = factory_procs.programs.count,
         .kill_grace_ms = PROCD_KILL_GRACE_MS, .drain_grace_ms = PROCD_DRAIN_GRACE_MS, .poll_ms = PROCD_POLL_MS,
         .watches = false, .store = &crew->memory->stores, .run_limit = FACTORY_RUN_LIMIT, .flush_ms = PROCD_FLUSH_MS,
         .instance = factory_procs.key, .scan = factory_procs.ports.scan};

@@ -45,6 +45,7 @@ static const ev_handler run_container_handlers[] = {
 
 static const ev_read run_container_reads[] = {
     {.selector = "run.table", .bytes = sizeof(run_table)},
+    {.selector = "run.ledger", .bytes = sizeof(run_ledger_book)},
 };
 
 const ev_module run_container_module = {
@@ -58,6 +59,10 @@ const ev_module run_container_module = {
 
 const run_table *run_container_read_table(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(run_table));
+}
+
+const run_ledger_book *run_container_read_ledger(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(run_ledger_book));
 }
 
 unsigned char *run_container_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes) {

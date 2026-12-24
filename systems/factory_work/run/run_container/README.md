@@ -1,11 +1,11 @@
 # run.container
 
 The second module of the `run` subsystem of the `factory` system (#292). It is pure: no I/O, no allocation, no state
-of its own. It reads `run.table`, the selector of `run.keep`, and emits records that stay on the subsystem bus.
+of its own. It reads `run.table`, the selector of `run.keep`, and `run.ledger`, for the place of a run, and emits records that stay on the subsystem bus.
 
 | Handles | Emits | When |
 |---|---|---|
-| `run.container.wanted {run_id, task_id, wall_limit_ms}` | `run.wanted` for the program `docker`, cwd `runs/<run_id>`, no arguments, both output streams, no CPU or memory limit | always; `run.keep` then starts it, or refuses it (a known id, or ten live runs) |
+| `run.container.wanted {run_id, task_id, wall_limit_ms}` | `run.wanted` for the program `docker`, or `docker-2` for a run in place 2, cwd `runs/<run_id>`, no arguments, both output streams, no CPU or memory limit | always; `run.keep` then starts it, or refuses it (a known id, or ten live runs) |
 | `run.container.stop {run_id}` | `proc.kill_wanted {starts, run_id, grace 5,000 ms, reason 1}`, then `run.wanted` for the program `docker-kill` with the one argument `<run_id>`: its own run id is `run_keep_helper_id(run_id)` (bit 63 set), its task the run's, its wall limit 30,000 ms | the run is requested or started and not already being killed |
 
 Any other stop emits nothing: an unknown run, an ended run, or a run already being killed by a stop or by its

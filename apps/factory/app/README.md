@@ -5,8 +5,9 @@ at index 1, system number 2), nine routes between them, 16 driver bindings (toda
 driver takes no bindings, see `apps/factory/root`), the declare-table check (`factory_check`), and the host
 template (`factory_host`).
 `factory_programs` turns the app's container settings (`container_spec`, `apps/factory/container`) into
-the two rows of the process driver the factory may start: `docker` (`docker run ...`, one per run) and
-`docker-kill` (`docker kill`, started by a stop). The rows point into the `factory_programs` object, which the
+the rows of the process driver the factory may start, among them `docker` (`docker run ...`, one per run),
+`docker-kill` (`docker kill`, started by a stop) and `docker-2` (the run in the second place, only for an agent without a
+login). The rows point into the `factory_programs` object, which the
 caller keeps in place. Wiring the driver into the app is not done yet.
 
 `tests/factory_docker_real_test.c` runs a small image by digest through a real docker. It passes with a "skipped"

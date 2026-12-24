@@ -291,6 +291,25 @@ static void t_the_second_place_is_there_after_a_restart_right_after_the_start(ct
     CHECK(test, replays());
 }
 
+static void t_a_place_stays_taken_while_its_run_collects_across_a_restart(ctest_t *test) {
+    two_runs runs;
+    uint64_t later;
+    CHECK(test, start_factory());
+    procs_world.programs[TOOL_AGENT].end_ms = HELD_AGENT_MS;
+    runs = started_two(test);
+    CHECK(test, ordered("stop", runs.second) && ran(STOP_MS));
+    procs_world.programs[TOOL_HARVEST].end_ms = LATER_MS;
+    CHECK(test, ordered("stop", runs.first) && ran(STOP_MS));
+    CHECK_EQ_U64(test, phase_of(runs.first), RUN_PHASE_HARVESTING);
+    hostsim_crash(&sim_host);
+    hostsim_unix_crash(&twin);
+    CHECK(test, hostsim_start(&sim_host) == HOSTSIM_RUNNING && ran(STOP_MS));
+    later = started(ASK_THIRD);
+    CHECK_EQ_U64(test, phase_of(runs.first), RUN_PHASE_HARVESTING);
+    CHECK(test, later != 0u);
+    CHECK_EQ_U64(test, row_of(later)->place, RUN_PLACE_SECOND);
+}
+
 static void make_old_runs(ctest_t *test, uint64_t *old) {
     for (uint32_t index = 0; index < OLD_RUNS; index++) {
         static char words[WORDS_BYTES];
@@ -377,6 +396,8 @@ static void t_a_look_never_blocks_a_harvest_late(ctest_t *test) {
 }
 
 CTEST_SUITE("factory_two",
+            {"a_place_stays_taken_while_its_run_collects_across_a_restart",
+             t_a_place_stays_taken_while_its_run_collects_across_a_restart},
             {"two_runs_work_to_the_end", t_two_runs_work_to_the_end},
             {"the_second_place_is_there_after_a_restart_right_after_the_start",
              t_the_second_place_is_there_after_a_restart_right_after_the_start},
