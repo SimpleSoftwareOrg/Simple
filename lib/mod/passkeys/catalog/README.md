@@ -61,15 +61,32 @@ refuse.
 
 | Type | Bytes | Content |
 |---|---|---|
-| `passkeys_keys` | 614,408 | 512 rows `passkeys_key` (1,200), at most 8 for one person; `used_us` the last use, `refused` the refusals of the last day |
+| `passkeys_keys` | 614,408 | 512 rows `passkeys_key` (1,200), at most 8 for one person; `used_us` the last use, 0 for never; `refused` the refusals of the day `refused_day` (days since 1970, UTC) |
 | `passkeys_sessions` | 28,680 | 512 rows `passkeys_session` (56) |
 
 The first `count` rows are in use. `last` is the highest number given so far. A zeroed table is the empty one. State types are not
 part of the lock.
 An application provides 643,088 bytes of static memory for them; its group, window and step hold no state (`lib/mod/members/catalog`).
 
+## Rules to read the lists by
+
+`passkeys_rules.h` (target `:rules`) answers from the two states, so that nobody has a second copy of a rule. It lies here because modules
+and the edge may use a library catalog and not the module. **Who writes an event asks first**: a stored event cannot be taken back.
+
+| Question | Answer |
+|---|---|
+| `passkeys_may_touch` | *needs a second* for an owner with one passkey, but for the act that adds one |
+| `passkeys_may_add` | not for an id that is known, whoever has it; not a ninth of one person; not when 512 are there |
+| `passkeys_may_remove` | not the last of a person, and *needs a second* for the last two of an owner |
+| `passkeys_may_open` | only when all 512 sessions are taken and none is the person's own: no |
+| `passkeys_may_end`, `passkeys_other_session` | an own session; one after the other all others of the same person |
+| `passkeys_session_good`, `passkeys_session_end` | good before its end and never without a time; the end is 30 days after the last use |
+| `passkeys_refused_on` | the refusals of a passkey on the day of a time |
+
+Whether somebody is an owner stands in `members`; the caller says it in `passkeys_holder`.
+
 ## Files
 
 `passkeys.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/passkeys/catalog`; `passkeys_lock_test` holds it to the
 catalog. `passkeys_payload_test` tries for each entry its smallest and largest record, wrong lengths, each spare byte and each range
-at its edges.
+at its edges. `passkeys_rules_test` tries the rules at their edges.

@@ -50,6 +50,11 @@ ROLL_EMIT_LINE = "{.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_
 EMIT_SLOT = ("\nunsigned char *roll_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes) {\n"
              "    return ev_reserve(out, ev_view_kind(view, slot), bytes);\n}\n")
 SIZE_BUCK = 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "sub", srcs = ["sub.c"], deps = [])\n'
+ACTS_BUCK = 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "acts", srcs = [], deps = [])\n'
+ACTS_GLUE = "#include <stddef.h>\n"
+ACTS_CALL = "static bool acts_good(void) { return acts_wiring_good(&demo_application); }"
+TALLY_ROLL = ("systems/demo_tally/system/BUCK", '"//lib/mod/roll:roll"')
+WIRING_TEST = "apps/demo/app/tests/demo_wiring_test.c"
 COUNTER_LINES = evborders.code_lines(os.path.join(FIXTURES, "demo"), COUNTER)
 
 
@@ -106,6 +111,15 @@ def open_slot(row=True, function=EMIT_SLOT):
                                                                      ".entry = NULL},")] if row else [])
 
 
+def linked_acts(anchor=(APP_BUCK, '"//lib/mod/roll/catalog:catalog"'), call=None):
+    """The sample application links lib/mod/acts at the anchor; `call` is a line of its wiring test."""
+    path, label = anchor
+    suite = 'CTEST_SUITE("demo_wiring")'
+    return [("write", "lib/mod/acts/BUCK", ACTS_BUCK), ("write", "lib/mod/acts/src/acts_glue.c", ACTS_GLUE),
+            edit(path, label, f'{label}, "//lib/mod/acts:acts"')] + \
+        ([edit(WIRING_TEST, suite, f"{call}\n\n{suite}")] if call else [])
+
+
 def catalog_under_tests():
     package = "systems/demo_tally/tests/catalog"
     buck = ('load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")\n\n'
@@ -139,6 +153,11 @@ CASES = [
     ("catalog-without-lock", [("remove", "lib/mod/probe/catalog/BUCK")]),
     ("application-without-wiring-test", [("remove", "apps/demo/app/tests/demo_wiring_test.c")]),
     ("application-without-wiring-test", [edit(APP_BUCK, "c_test(\n    name", "c_library(\n    name")]),
+    ("application-without-acts-wiring", linked_acts()),
+    ("application-without-acts-wiring", linked_acts(TALLY_ROLL)),
+    ("application-without-acts-wiring", linked_acts(call=ACTS_CALL.replace("&demo_", "&demo_served_"))),
+    ("application-without-acts-wiring", linked_acts(call="/* " + ACTS_CALL + " */")),
+    ("application-without-acts-wiring", linked_acts(call=f"const char *text = \"{ACTS_CALL}\";")),
     ("application-not-apart", [apart_list(["demo_served", "other"])]),
     ("raw-contract-call", [edit(f"{COUNTER}/src/counter_fold.c", "    state->changes++;",
                                 "    state->changes++;\n    (void)ev_view_state(NULL, 0, 0);")]),
@@ -211,6 +230,9 @@ PASSING = [
     [("write", f"{COUNTER}/src/counter_big.h", code_text(2000 - COUNTER_LINES, "counter"))],
     open_slot(),
     [apart_list(["demo", "demo_served"])],
+    linked_acts(call=ACTS_CALL),
+    linked_acts(TALLY_ROLL, ACTS_CALL),
+    linked_acts((APP_BUCK, '"//lib/rt/evplan:evplan"')),
     [test_dep(EVSTEP_BUCK, KIT_DEPS, "//lib/rt/evtest:evtest")],
     [edit("lib/rt/evcontract/BUCK", EVCONTRACT_TEST, 'deps = [":evcontract", "//lib/rt/evstep:kit"])')],
     [edit(EVSTEP_BUCK, KIT_FILES, 'srcs = [],\n    headers = ["tests/kit.h", "tests/fixtures/kit_rows.h"],')],
