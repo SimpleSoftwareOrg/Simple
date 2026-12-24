@@ -15,6 +15,9 @@ typedef struct test_world {
     int64_t self_us;
     int64_t gained_us;
     int64_t spoiled_ms;
+    int64_t writes;
+    int64_t writes_allowed;
+    uint64_t furthest;
 } test_world;
 
 static test_world world;
@@ -40,7 +43,14 @@ static bool test_wait_until(void *ctx, int64_t steady_ms) {
 
 static const hwloop_ops test_ops = {.now = test_now, .wait_until = test_wait_until};
 static char test_path[256];
-static const hwburn test_burn = {&test_ops, NULL, test_memory, sizeof test_memory, test_path, TEST_HOLD_MS};
+
+static bool test_write(void *file, const void *bytes, size_t count, uint64_t offset) {
+    world.writes++;
+    world.furthest = offset + count > world.furthest ? offset + count : world.furthest;
+    return file == &world && bytes == test_memory && count == HWBURN_MIB && world.writes <= world.writes_allowed;
+}
+
+static const hwburn test_burn = {&test_ops, NULL, test_memory, sizeof test_memory, test_path, TEST_HOLD_MS, test_write, &world};
 
 static int64_t hwburn_test_cpu(ctest_t *test, int64_t gained_us, uint64_t amount) {
     world = (test_world){.gained_us = gained_us};
@@ -56,6 +66,17 @@ static void hwburn_test_cpu_paced(ctest_t *test) {
 
 static void hwburn_test_cpu_measured(ctest_t *test) {
     CHECK_EQ_I64(test, hwburn_test_cpu(test, 400, 900), 400);
+}
+
+static void hwburn_test_disk(ctest_t *test) {
+    world = (test_world){.writes_allowed = 1000};
+    CHECK(test, hwburn_run(&test_burn, HWTRUTH_DISK, 50, &test_truth));
+    CHECK(test, world.writes >= 199 && world.writes <= 201);
+    CHECK_EQ_I64(test, test_truth.number[HWTRUTH_AMOUNT],
+                 world.writes * 1024 * 1000 / (test_truth.number[HWTRUTH_END_MS] - test_truth.number[HWTRUTH_FULL_MS]));
+    CHECK_EQ_U64(test, world.furthest, (uint64_t)64 * HWBURN_MIB);
+    world = (test_world){.writes_allowed = 5};
+    CHECK(test, !hwburn_run(&test_burn, HWTRUTH_DISK, 50, &test_truth));
 }
 
 static void hwburn_test_memory(ctest_t *test) {
@@ -101,6 +122,7 @@ CTEST_SUITE(
     "hwburn",
     {"cpu_paced", hwburn_test_cpu_paced},
     {"cpu_measured", hwburn_test_cpu_measured},
+    {"disk", hwburn_test_disk},
     {"memory", hwburn_test_memory},
     {"files", hwburn_test_files},
     {"refused", hwburn_test_refused})

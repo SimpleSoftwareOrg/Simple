@@ -5,6 +5,9 @@
 #include <stdint.h>
 
 #include "lib/fmt/hwline/hwline.h"
+#include "tools/hwmeter/hwdisk.h"
+#include "tools/hwmeter/hwheat.h"
+#include "tools/hwmeter/hwnet.h"
 #include "tools/hwmeter/hwread.h"
 
 typedef struct hwloop_now {
@@ -18,11 +21,19 @@ typedef struct hwloop_ops {
     bool (*wait_until)(void *ctx, int64_t steady_ms);
     bool (*write)(void *ctx, core_str_t text);
     bool (*complain)(void *ctx, core_str_t text);
+    bool (*stopping)(void *ctx);
 } hwloop_ops;
+
+typedef struct hwloop_sink {
+    bool (*take)(void *ctx, hwline *line);
+    void *ctx;
+} hwloop_sink;
 
 typedef struct hwloop_look {
     hwloop_now now;
     hwshot shot;
+    hwdisk_shot disks;
+    hwnet_shot cards;
 } hwloop_look;
 
 typedef struct hwloop {
@@ -30,11 +41,13 @@ typedef struct hwloop {
     void *ctx;
     hwread reader;
     hwlevel_set set;
+    hwdisk_folders folders;
+    hwheat heat;
     hwloop_look looks[2];
     hwline line;
     char text[HWLINE_LONGEST];
 } hwloop;
 
-bool hwloop_run(hwloop *loop, uint64_t seconds);
+bool hwloop_run(hwloop *loop, uint64_t seconds, const hwloop_sink *sink);
 
 #endif

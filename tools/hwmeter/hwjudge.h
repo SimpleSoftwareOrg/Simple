@@ -8,7 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/hwline/hwline.h"
 
-typedef enum hwtruth_kind { HWTRUTH_CPU = 0, HWTRUTH_MEMORY, HWTRUTH_TMPFS, HWTRUTH_CACHE, HWTRUTH_KINDS } hwtruth_kind;
+typedef enum hwtruth_kind { HWTRUTH_CPU = 0, HWTRUTH_MEMORY, HWTRUTH_TMPFS, HWTRUTH_CACHE, HWTRUTH_DISK, HWTRUTH_KINDS } hwtruth_kind;
 
 typedef enum hwtruth_number { HWTRUTH_START_MS = 0, HWTRUTH_FULL_MS, HWTRUTH_END_MS, HWTRUTH_AMOUNT, HWTRUTH_NUMBERS } hwtruth_number;
 

@@ -15,6 +15,8 @@ typedef struct hwburn {
     size_t memory_size;
     const char *path;
     int64_t hold_ms;
+    bool (*write)(void *file, const void *bytes, size_t count, uint64_t offset);
+    void *file;
 } hwburn;
 
 bool hwburn_run(const hwburn *burn, hwtruth_kind kind, uint64_t amount, hwtruth *truth);

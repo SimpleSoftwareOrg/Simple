@@ -5,6 +5,8 @@
 
 enum { HWPRINT_DONE = 0, HWPRINT_BROKEN = 1, HWPRINT_REFUSED = 2 };
 
+int hwprint_end(const hwloop *loop, int code, const char *reason);
+int hwprint_start(int count, char **arguments, hwloop *loop);
 int hwprint_main(int count, char **arguments, hwloop *loop);
 
 #endif
