@@ -13,6 +13,7 @@ static const char publish_unread[] = " No person has reviewed it yet.\n\n";
 static const char publish_files[] = "Files changed: ";
 static const char publish_fence[] = "~~~\n";
 static const char publish_claims[] = "Reported by the agent, not verified:\n\n";
+static const char publish_answers[] = "Done items as the agent answers them; its own words, not checked by the factory:\n\n";
 static const char publish_gap[] = "\n\n";
 static const char publish_line[] = "\n";
 static const char publish_stop[] = ".";
@@ -110,6 +111,16 @@ static void put_end(core_buf_t *into, const char *unfinished) {
     put_text(into, publish_gap);
 }
 
+static void put_done(core_buf_t *into, const report *agent) {
+    if (agent == NULL || agent->done_notes == 0u) return;
+    put_text(into, publish_line);
+    put_text(into, publish_answers);
+    put_text(into, publish_fence);
+    core_buf_put(into, agent->done, agent->done_bytes);
+    put_more(into, agent->done_all, agent->done_shown);
+    put_text(into, publish_fence);
+}
+
 static void put_agent(core_buf_t *into, const report *agent) {
     char line[REPORT_LINE];
     core_buf_put(into, line, report_line(agent, line, sizeof line));
@@ -141,6 +152,7 @@ static size_t body_of(const publish_card *card, publish_room *room) {
     put_files(&body, card->sum);
     put_end(&body, card->unfinished);
     put_agent(&body, card->agent);
+    put_done(&body, card->agent);
     return core_buf_overflow(&body) ? 0u : core_buf_len(&body);
 }
 
