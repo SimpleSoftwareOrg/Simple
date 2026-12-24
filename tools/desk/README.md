@@ -17,7 +17,7 @@ filter/filter.sh build                                # the way out: Squid in a 
 filter/filter.sh start SITE HOSTS_FILE                # one container for each site, with that site's hosts only
 ./start.sh --key KEY_FILE --page https://HOST/PATH --filter $DESK_HOME/filter/SITE
 ./page.sh https://HOST/OTHER                          # another job page while the guest runs, on a host of the same file
-./stop.sh
+./stop.sh                                             # takes about 60 s; --now does not wait
 ```
 
 - **When:** choose a time when the machine does not update or restart itself. List the hours in which it does in `DESK_NO_START_HOURS`.
@@ -32,9 +32,19 @@ filter/filter.sh start SITE HOSTS_FILE                # one container for each s
   visit, or by itself with no page open. Leaving the page or a new start of the guest does not help. So: `profile.sh keep` before the run; after a run that ended well
   `good` (the copy is deleted), after any other end `back` (the copy becomes the profile, the used one is gone). Both only without a guest, and `back` before the filter opens
   again. The state stands in `PROFILE.state` before each step, so whoever was ended in between only calls the same again. `start.sh` refuses a profile whose last run
-  is not finished. The copy is encrypted like the profile, with the same key, stands beside it with mode 0600, and there is never a second one. Not covered: a site that
-  changes its sign-in during a run may refuse the older one.
-- `stop.sh` presses the guest's power button. Chrome closes, the profile disk is closed, the guest ends. After 20 s it is ended by force.
+  is not finished. The copy is encrypted like the profile, with the same key, and stands beside it with mode 0600.
+- **The copy from the middle of a run:** `profile.sh snap KEY_FILE PROFILE RUN_FOLDER`, 45 s after the last page and before the first key, so that a sign-in that the site has just renewed is
+  in it. The guest stands still while its file is copied. The new copy takes the place of the older one only when it is whole, checked and on the disk; until then
+  there are two for a moment. Nothing is ever written into the older one, so no end by force can damage it. When it fails, the older copy stays, and no run goes on.
+  Ended by force between the two orders to QEMU, the guest goes on standing still: `stop.sh --now`.
+- **After going back** no guest starts until a person has looked at the site and said `profile.sh seen`: the sign-in may be older, and something may have been done since.
+- **Each start checks the profile's file.** Lost space, as every end by force leaves it, is given back. A damaged file starts nothing: move it aside, make a new one, sign in again.
+- `stop.sh` waits until nothing has gone in or out for 5 s, at most 30 s, cuts the guest's network, waits 45 s, then presses the guest's power button. Chrome closes, the profile disk is closed, the guest ends.
+  After 20 s more it is ended by force. The wait is for the sign-in: Chrome writes a cookie to the disk up to 30 s after a page has set it, and not always
+  when it closes. Without the network no page can renew a sign-in during the wait. An answer that takes
+  the site longer than 5 s can still be cut off, and with it a sign-in that the site has just renewed. Broken off with Ctrl-C, it gives the network back and the guest runs on.
+  **`stop.sh --now`** is for an emergency: it presses the button at once, and a sign-in of the last 45 s may be lost.
+  After every end by force, whatever was waited for, a person may have to sign in again.
   It touches only a folder that `start.sh` made and the QEMU of that folder. When another guest holds the desk, it stops nothing and ends with an error.
 
 ## Files

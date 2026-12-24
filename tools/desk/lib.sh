@@ -9,6 +9,9 @@ DESK_SOCKETS=(read.sock qmp.sock stop.sock vnc.sock)
 DESK_MARK=.desk-run
 DESK_MIN_FREE_GB=60
 DESK_IMAGE_MAX_DAYS=14
+DESK_SIGN_IN_SECONDS=45 # after the last page, before the guest ends: measured, see README.md
+DESK_QUIET_SECONDS=5    # so long nothing goes in or out before the network is cut,
+DESK_QUIET_MOST=30      # unless the page does not come to rest in this time
 
 desk_fail() { echo "desk: $*" >&2; exit 1; }
 
@@ -71,12 +74,13 @@ desk_fetch() {
   return 1
 }
 
-# Beside a profile stands its state during a run: copying, kept, used, good or back. It is written before the step that it names.
+# Beside a profile stands its state during a run: copying, kept, used, good or back. It is written before the step that it names. After going back it says
+# returned until a person has seen it.
 desk_profile_state() {
   [ -e "$1.state" ] || { echo none; return; }
   local state
   state=$(cat "$1.state")
-  case $state in copying | kept | used | good | back) echo "$state" ;; *) desk_fail "$1.state says nothing that is known; nothing was changed" ;; esac
+  case $state in copying | kept | used | good | back | returned) echo "$state" ;; *) desk_fail "$1.state says nothing that is known; nothing was changed" ;; esac
 }
 desk_profile_say() {
   echo "$2" > "$1.state.new"
@@ -129,6 +133,18 @@ desk_profile_opens() {
   qemu-io -r --object "secret,id=key,file=$2" --image-opts "driver=qcow2,file.driver=file,file.filename=$1,encrypt.key-secret=key" \
     -c 'read -q 0 512' > /dev/null 2>&1
 }
+
+# desk_profile_check PROFILE KEY [REPAIR]: whole, leaks (space lost, nothing wrong) or damaged. REPAIR=yes gives lost space back first.
+desk_profile_check() {
+  local file="driver=qcow2,file.driver=file,file.filename=$1,encrypt.key-secret=key" code=0
+  [ "${3:-}" != yes ] || qemu-img check -q -r leaks --object "secret,id=key,file=$2" --image-opts "$file" > /dev/null 2>&1 || true
+  qemu-img check -q --object "secret,id=key,file=$2" --image-opts "$file" > /dev/null 2>&1 || code=$?
+  case $code in 0) echo whole ;; 3) echo leaks ;; *) echo damaged ;; esac
+}
+
+# desk_ask RUN COMMAND: what QEMU answers to one command, without its greeting and the answer to qmp_capabilities. desk_tell: true when QEMU did it.
+desk_ask() { printf '{"execute":"qmp_capabilities"}\n%s\n' "$2" | timeout 3 socat -t 1 - "UNIX-CONNECT:$1/stop.sock" 2> /dev/null | grep '"return"' | tail -n +2; }
+desk_tell() { [ -n "$(desk_ask "$1" "$2")" ]; }
 
 # The guest and all that belongs to it is one scope of the user's systemd. QEMU holds the desk's lock and could give it back while it runs on, so the lock
 # alone never says that no guest runs. Who holds the lock itself asks desk_guest_left; everybody else asks desk_running.

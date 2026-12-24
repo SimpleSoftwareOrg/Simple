@@ -19,7 +19,7 @@ finish() {
   if [ $code != 0 ] && [ -d "$run" ]; then
     desk_keep_evidence "$here" "$run" "$failure" "$work/site.log"
   fi
-  for folder in "$run" "$work/other" "$work/let-go"; do "$here/stop.sh" --run "$folder" > /dev/null 2>&1 || true; done
+  for folder in "$run" "$work/other" "$work/let-go"; do "$here/stop.sh" --now --run "$folder" > /dev/null 2>&1 || true; done
   [ -z "$stranger" ] || pkill -P "$stranger" 2> /dev/null || true
   for helper in $site $stranger $holder $starting; do kill "$helper" 2> /dev/null || true; done
   [ $code = 0 ] || "$here/filter/filter.sh" log selftest > "$failure/filter.log" 2> /dev/null || true
@@ -213,8 +213,9 @@ message=$("$here/profile.sh" keep "$let_go/profile" 2>&1) && wrong "its profile 
 desk_tidy "$let_go"
 [ -e "$let_go/read.sock" ] || wrong "its sockets were deleted"
 passed "no start, no copy of the profile, no tidying beside it"
-message=$("$here/stop.sh" --run "$let_go" 2>&1) || wrong "stop.sh did not end it: $message"
+message=$("$here/stop.sh" --now --run "$let_go" 2>&1) || wrong "stop.sh did not end it: $message"
 [ "$(state)" = inactive ] || wrong "stop.sh says \"$message\" and it runs on"
+[[ $message == *"was ended; a person may have to sign in again" ]] || wrong "unclear message: $message"
 passed "stop.sh ends it" "$message"
 
 echo "== a start that is broken off"
@@ -317,9 +318,12 @@ memory=$(awk '$1 == "VmHWM:" {printf "%.1f", $2 / 1e6}' "/proc/$guest/status")
 
 echo "== stop, and a second start with the same profile"
 began=$(date +%s%N)
-"$here/stop.sh" --run "$run" | sed 's/^/  /'
+message=$("$here/stop.sh" --run "$run")
 stop_time=$(seconds "$began")
 desk_running && wrong "the guest still runs"
+[[ $message == *"the guest's network is cut; waiting $DESK_SIGN_IN_SECONDS s"*"desk: stopped" ]] || wrong "unclear message: $message"
+[ "${stop_time%.*}" -ge "$DESK_SIGN_IN_SECONDS" ] || wrong "stop.sh waited $stop_time s only"
+passed "stop.sh cuts the network and waits until the last sign-in is on the disk"
 grep -aq '^desk: profile closed' "$run/console.log" || wrong "Chrome or the profile was not closed in order"
 passed "Chrome and the profile were closed in order"
 mkdir "$work/logs"
@@ -327,13 +331,24 @@ cp "$run"/*.log "$work/logs/"
 began=$(date +%s%N)
 start | sed 's/^/  /'
 second_start=$(seconds "$began")
+"$here/stop.sh" --run "$run" > "$work/broken-off" 2>&1 8>&- &
+stopping=$!
+for _ in $(seq $((DESK_QUIET_MOST * 10 + 100))); do grep -q waiting "$work/broken-off" && break; sleep 0.1; done
+kill $stopping
+wait $stopping && wrong "a stop that was broken off reports success"
+desk_running && grep -q "broken off; the guest runs on" "$work/broken-off" || wrong "unclear: $(cat "$work/broken-off")"
 desk_checks "$work/checks" "$here/test/run.py" again "$work"
+passed "a stop that is broken off gives the guest its network back"
 kill -9 "$(cat "$run/qemu.pid")"
 sleep 1
 "$here/stop.sh" --run "$run" | sed 's/^/  /'
 start | sed 's/^/  /'
 desk_checks "$work/checks" "$here/test/run.py" again "$work" | sed 's/second start/start after a crash/'
-"$here/stop.sh" --run "$run" > /dev/null
+began=$(date +%s%N)
+message=$("$here/stop.sh" --now --run "$run")
+[ "$(seconds "$began" | cut -d. -f1)" -lt "$DESK_SIGN_IN_SECONDS" ] || wrong "stop.sh --now waited"
+[[ $message == "desk: stopped at once; a sign-in may be lost"* ]] || wrong "unclear message: $message"
+passed "stop.sh --now does not wait and says what that can cost"
 
 echo "== the profile from before a run goes back"
 "$here/profile.sh" keep "$work/profile.qcow2" | sed 's/^/  /'
@@ -345,6 +360,10 @@ message=$(start 2>&1) && wrong "a guest started although nobody said how the las
 [[ $message == *"is not finished"* ]] || wrong "unclear message: $message"
 "$here/profile.sh" back "$work/profile.qcow2" | sed 's/^/  /'
 [ "$(sha256sum < "$work/profile.qcow2")" != "$used" ] || wrong "the used profile is still there"
+message=$(start 2>&1) && wrong "a guest started although nobody has seen that the profile went back"
+[[ $message == *"went back to that of"*"profile.sh seen"* ]] || wrong "unclear message: $message"
+"$here/profile.sh" seen "$work/profile.qcow2" | sed 's/^/  /'
+passed "after going back no guest starts until a person has seen it"
 start | sed 's/^/  /'
 desk_checks "$work/checks" "$here/test/run.py" again "$work" | sed 's/second start/start with the profile from before the run/'
 "$here/stop.sh" --run "$run" > /dev/null

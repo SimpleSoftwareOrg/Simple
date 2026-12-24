@@ -16,7 +16,7 @@ finish() {
   [ $code = 0 ] || tail -n 5 "$run/viewer.log" "$run/viewer-errors.log" 2> /dev/null || true
   for folder in "$run" "$work/made-up"; do [ ! -s "$folder/viewer.lock" ] || flock -n "$folder/viewer.lock" true || kill "$(cat "$folder/viewer.lock")" 2> /dev/null || true; done
   [ $code = 0 ] || [ ! -d "$run" ] || desk_keep_evidence "$here/.." "$run" "$failure" "$work/site.log"
-  "$here/../stop.sh" --run "$run" > /dev/null 2>&1 || true
+  "$here/../stop.sh" --now --run "$run" > /dev/null 2>&1 || true
   [ -z "$site" ] || kill "$site" 2> /dev/null || true
   "$here/../filter/filter.sh" stop viewertest > /dev/null 2>&1 || true
   "$here/../filter/world.sh" stop desk-world-viewertest || true

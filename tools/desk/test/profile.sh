@@ -1,5 +1,5 @@
 #!/bin/bash
-# profile.sh keep, good and back, without a guest. Each is ended hard before and after every program that it calls, and then called again: there is always exactly
+# profile.sh keep, snap, good, back and seen, without a guest. Each is ended hard before and after every program that it calls, and then called again: there is always exactly
 # one right profile, and never a guess. Usage: DESK_HOME=... test/profile.sh
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -7,8 +7,8 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 wrong() { echo "  FAILED  $*"; exit 1; }
 mkdir -p "$DESK_HOME"
 work=$(mktemp -d "$DESK_HOME/profile-test.XXXXXX")
-trap 'rm -rf "$work"' EXIT
-disk=$work/profile.qcow2 checked=0
+trap '[ -z "$guest" ] || kill "$guest" 2> /dev/null || true; rm -rf "$work"' EXIT
+disk=$work/profile.qcow2 checked=0 guest=
 mkdir "$work/shims" "$work/quick"
 ln -s "$(command -v true)" "$work/quick/sync" # a hard end of a program does not lose what is not on the disk yet; only a power cut does, and that is not tested
 real() { case $1 in sync) command -v true ;; *) command -v "$1" ;; esac; }
@@ -28,7 +28,11 @@ tool() { PATH="$work/quick:$PATH" "$here/profile.sh" "$1" "$disk" > "$work/said"
 broken() { echo 0 > "$work/count"; { KILL_AT=$2 KILL_WHEN=$3 PATH="$work/shims:$PATH" "$here/profile.sh" "$1" "$disk"; } > "$work/said" 2>&1; }
 fresh() { rm -f "$disk"*; echo old > "$disk"; }
 use() { echo used > "$disk.state"; echo new > "$disk"; } # what start.sh and the guest do
-only() { # only WORD WHERE: this is the profile, and nothing else is left
+only() { # only WORD WHERE: this is the profile, and nothing else is left. A profile that went back needs a person first
+  if [ "$(cat "$disk.state" 2> /dev/null)" = returned ]; then
+    tool keep && wrong "$2: a new run although nobody has seen that the profile went back"
+    tool seen || wrong "$2: $(cat "$work/said")"
+  fi
   [ "$(cat "$disk")" = "$1" ] || wrong "$2: the profile is $(cat "$disk"), not $1"
   [ "$(ls "$work" | grep -c '^profile')" = 1 ] || [ "$(ls "$work" | grep '^profile')" = "$(printf 'profile.qcow2\nprofile.qcow2.state.new')" ] || wrong "$2: left over: $(ls "$work" | grep '^profile' | tr '\n' ' ')"
   checked=$((checked + 1))
@@ -64,8 +68,10 @@ after_good() { # ended before the decision was written: the caller says good aga
 }
 after_back() {
   tool back || wrong "$1: $(cat "$work/said")"
+  [ "$(cat "$disk.state")" = returned ] || wrong "$1: nothing says that the profile went back"
   only old "$1"
 }
+after_back_to() { tool back || wrong "$2: $(cat "$work/said")"; only "$1" "$2"; }
 crossed_good() { # good was ended, and somebody says back: the state decides, not the last word
   local state
   state=$(cat "$disk.state" 2> /dev/null || echo none)
@@ -76,7 +82,35 @@ crossed_back() {
   local state
   state=$(cat "$disk.state" 2> /dev/null || echo none)
   tool good || true
-  case $state in back | none) only old "$1, then good" ;; *) only new "$1, then good" ;; esac
+  case $state in back | returned | none) only old "$1, then good" ;; *) only new "$1, then good" ;; esac
+}
+# A stand-in for the guest: it holds the desk's lock and answers like QEMU. "qemu-img" says what $work/check holds.
+cat > "$work/answers" << ANSWERS
+#!/bin/bash
+echo '{"QMP":{}}'
+while read -r line; do case \$line in
+  *query-block*) echo '{"return":[{"inserted":{"file":"$disk"}}]}' ;;
+  *'"stop"'*) echo stop >> "$work/asked"; [ ! -e "$work/no-stop" ] && echo '{"return":{}}' || echo '{"error":{}}' ;;
+  *'"cont"'*) echo cont >> "$work/asked"; echo '{"return":{}}' ;;
+  *) echo '{"return":{}}' ;;
+esac; done
+ANSWERS
+printf '#!/bin/bash\nexit "$(cat "%s")"\n' "$work/check" > "$work/quick/qemu-img"
+chmod +x "$work/answers" "$work/quick/qemu-img"; cp "$work/quick/qemu-img" "$work/shims/"
+guest() {
+  mkdir -p "$work/run"; rm -f "$work/run/stop.sock"
+  (exec 9> "$DESK_LOCK"; flock 9; exec socat "UNIX-LISTEN:$work/run/stop.sock,fork" "EXEC:$work/answers") & guest=$!
+  for _ in {1..100}; do [ -S "$work/run/stop.sock" ] && return; sleep 0.05; done
+  wrong "the stand-in for the guest does not come up"
+}
+gone() { kill "$guest"; wait "$guest" 2> /dev/null || true; for _ in {1..100}; do flock -n "$DESK_LOCK" true && return; sleep 0.05; done; wrong "the stand-in keeps the lock"; }
+asks() { PATH="${1:-$work/quick}:$PATH" "$here/profile.sh" snap "$work/key" "$disk" "$work/run" > "$work/said" 2>&1; }
+half() { # the middle of a run: the copy from before it is there, and the guest has changed the profile
+  fresh; cp "$disk" "$disk.before"; echo used > "$disk.state"; echo 0 > "$work/check"; : > "$work/asked"; rm -f "$work/no-stop"; echo half > "$disk";
+}
+refused() { # refused WHAT: the older copy is as it was, no other is left, and the guest does not stand still
+  [ "$(cat "$disk.before")" = old ] && [ ! -e "$disk.before.new" ] || wrong "$1: the older copy did not stay alone"
+  [ "$(tail -n 1 "$work/asked")" != stop ] || wrong "$1: the guest stands still"
 }
 echo "== a new one"
 "$here/profile.sh" new "$work/key" "$disk" > /dev/null || wrong "no new profile"
@@ -100,4 +134,28 @@ each good ran after_good
 each good ran crossed_good
 each back ran after_back
 each back ran crossed_back
+echo "== a copy from the middle of a run"
+half; asks && wrong "a copy although no guest runs"; refused "no guest"
+guest
+asks || wrong "$(cat "$work/said")"
+[ "$(cat "$disk.before")" = half ] && [ "$(stat -c %a "$disk.before")" = 600 ] && [ "$(tr '\n' ' ' < "$work/asked")" = "stop cont " ] || wrong "no whole copy, open to others, or the guest did not go on"
+half; echo 2 > "$work/check"; asks && wrong "a damaged copy was taken"; refused "a damaged copy"
+half; touch "$work/no-stop"; asks && wrong "a copy of a guest that runs on"; [ "$(cat "$disk.before")" = old ] || wrong "the older copy is gone"
+half; echo kept > "$disk.state"; asks && wrong "a copy although no run is open"; refused "no open run"
+echo "  ok  snap: the guest stands still and goes on, 0600; no guest, no open run, a guest that runs on and a damaged copy are refused, the older copy stays"
+older=0 newer=0
+for when in before after; do
+  for ((at = 1; ; at++)); do
+    half; echo 0 > "$work/count"
+    if KILL_AT=$at KILL_WHEN=$when asks "$work/shims"; then break; fi
+    [ $at -le 50 ] || wrong "snap fails also when nobody ends it: $(cat "$work/said")"
+    case $(cat "$disk.before") in old) older=$((older + 1)) ;; half) newer=$((newer + 1)) ;; *) wrong "snap, ended $when call $at: the copy is neither" ;; esac
+    whole=$(cat "$disk.before"); gone
+    after_back_to "$whole" "snap, ended $when call $at"
+    guest
+  done
+done
+gone
+[ $older -ge 2 ] && [ $newer -ge 2 ] || wrong "snap was ended with the older copy $older times and with the newer $newer times; this proves too little"
+echo "  ok  snap: ended hard at every call, $older times the older copy is whole and $newer times the newer"
 echo "  ok  $checked endings judged, to the end"

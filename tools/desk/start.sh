@@ -40,7 +40,12 @@ flock -n 9 || desk_fail "a guest is running already"
 ! desk_guest_left || desk_fail "a guest gave the desk's lock back and still runs; end it with stop.sh"
 desk_profile_opens "$profile" "$key" || desk_fail "the key does not open the profile disk; nothing was started"
 state=$(desk_profile_state "$profile")
+[ "$state" != returned ] || desk_fail "after a run that was broken off the profile went back to that of $(date -r "$profile" '+%F %H:%M'). Since then a sign-in may have become" \
+  "too old, and something may have been done on the site. Look at the site by hand, then run profile.sh seen"
 [ "$state" = none ] || [ "$state" = kept ] || desk_fail "the last run with this profile is not finished; run profile.sh good or back"
+
+[ "$(desk_profile_check "$profile" "$key" yes)" = whole ] || desk_fail "the profile disk is damaged and nothing was started. Move $profile aside, make a new one with" \
+  "profile.sh new, and sign in again"
 
 umask 077
 mkdir -p "$run"
@@ -112,7 +117,7 @@ ulimit -f 4194304
   -object "secret,id=profile-key,file=$key" \
   -drive "file=$profile,format=qcow2,if=virtio,encrypt.key-secret=profile-key,discard=unmap" \
   -device virtio-vga,edid=on,xres=1280,yres=800 -device virtio-keyboard-pci -device virtio-tablet-pci \
-  -netdev "user,id=net,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:3128-cmd:$outside" -device virtio-net-pci,netdev=net \
+  -netdev "user,id=net,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:3128-cmd:$outside" -device virtio-net-pci,netdev=net,id=card \
   -virtfs "local,path=$run/config,mount_tag=config,security_model=none,readonly=on" \
   -virtfs "local,path=$run/media,mount_tag=media,security_model=none,readonly=on" \
   -device virtio-serial-pci -chardev "socket,id=read,path=$run/read.sock,server=on,wait=off" -device virtserialport,chardev=read,name=desk.read \
