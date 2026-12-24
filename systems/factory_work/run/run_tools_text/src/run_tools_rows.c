@@ -247,6 +247,7 @@ static void say_chain(core_buf_t *text, const run_tools_row_view *asked) {
         core_buf_put_u64(text, RUN_TRIES_MAX);
     }
     if (follower != NULL) run_tools_put_number(text, "\ncontinued by: run ", follower->run_id, "");
+    (void)run_tools_say_unchanged(text, "\n", asked->book, asked->row);
 }
 
 static bool possible(const run_tools_row_view *asked, uint8_t verb) {
@@ -306,7 +307,6 @@ void run_tools_say_run(core_buf_t *text, const run_tools_row_view *asked) {
     say_state(text, row);
     say_unfinished(text, row);
     say_chain(text, asked);
-    (void)run_tools_say_unchanged(text, "\n", asked->book, row);
     say_life(text, row, asked->now_us);
     say_cost(text, row);
     say_result(text, row);
