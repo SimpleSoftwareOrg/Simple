@@ -1,7 +1,8 @@
 #include "ctest/ctest.h"
 #include "lib/sim/landsim/tests/landsim_kit.h"
 
-enum { SIX = 6, COMMON = 0, OTHER_COMMON = 7, FIRST = 1, SECOND = 3, BROKEN_S = 50, REPAIR_S = 7000, USELESS_S = 4000, LATE_S = 20000, LONG_S = 1000000, SEEDS = 20 };
+enum { SIX = 6, COMMON = 0, OTHER_COMMON = 7, FIRST = 1, SECOND = 3, SEEDS = 20 };
+enum { BROKEN_S = 50, USELESS_S = 4000, REPAIR_S = 7000, LATE_S = 20000, LONG_S = 1000000 };
 
 static void check_score(ctest_t *test, uint32_t landed, uint32_t sent_back) {
     CHECK_EQ_U64(test, kit_score.landed, landed);
