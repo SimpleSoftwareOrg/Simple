@@ -24,7 +24,7 @@ static root_keys_around usual(void) {
     return (root_keys_around){.data_dir = "/srv/data",
                               .issuer = text_of("https://issuer.example"),
                               .audience = text_of("connector-audience"),
-                              .ports = {8080, 18090, 18095}};
+                              .ports = {8080, 18090, 18095, 18101}};
 }
 
 static bool says(const root_keys_lines *lines, const char *text) {
@@ -113,7 +113,7 @@ static void t_a_port_is_a_plain_number(ctest_t *test) {
 }
 
 static void t_a_port_of_another_page_is_refused(ctest_t *test) {
-    static const char *const taken[] = {"8080", "18090", "18095"};
+    static const char *const taken[] = {"8080", "18090", "18095", "18101"};
     root_keys_lines lines = good_lines();
     for (uint32_t index = 0; index < sizeof taken / sizeof taken[0]; index++) {
         lines.port = text_of(taken[index]);

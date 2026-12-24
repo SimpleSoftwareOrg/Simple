@@ -9,6 +9,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/jdom/jdom.h"
+#include "lib/view/rows/rows.h"
 #include "lib/view/screendoc/screendoc.h"
 #include "lib/view/screenframe/screenframe.h"
 
@@ -62,6 +63,9 @@ typedef struct pagelook_words {
     const char *calm;
     const char *one;
     const char *many;
+    const char *const *also;
+    uint32_t also_count;
+    uint8_t reserved[4];
 } pagelook_words;
 
 typedef struct pagelook_page {
@@ -76,7 +80,8 @@ typedef struct pagelook_page {
     uint32_t word_count;
     uint32_t link_count;
     uint32_t note_count;
-    uint8_t reserved[4];
+    bool next_answered;
+    uint8_t reserved[3];
 } pagelook_page;
 
 typedef struct pagelook {
@@ -88,6 +93,8 @@ typedef struct pagelook {
     size_t capacity;
     screendoc *doc;
     screenframe_source sources[SCREENDOC_SOURCES_MAX];
+    rows_table tables[SCREENDOC_SOURCES_MAX];
+    uint32_t ends[SCREENDOC_ROWS_MAX];
     uint32_t next;
     uint8_t phase;
     uint8_t reserved[3];

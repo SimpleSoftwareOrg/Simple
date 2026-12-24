@@ -9,6 +9,7 @@ enum {
     KEYS_KIT_BLOB_ROOM = 16777216,
     KEYS_KIT_CHUNK_BYTES = 65536,
     KEYS_KIT_NAMES = 16,
+    KEYS_KIT_FIRST_NIGHT = 15,
     KEYS_KIT_SETTLE_MS = 500,
     KEYS_KIT_SYNC_MS = 30000,
     KEYS_KIT_DUE_S = 120,
@@ -55,18 +56,40 @@ static https_outcome kit_answer(const https_exchange *call, https_reply *reply, 
     return HTTPS_ANSWERED;
 }
 
+static void kit_event_day(core_buf_t *rows, uint32_t event) {
+    core_buf_put_str(rows, core_str_from_cstr("2027-01-"));
+    core_buf_put_u64(rows, KEYS_KIT_FIRST_NIGHT + (keys_kit_sent.nights == NULL ? 1u : event - 1u));
+}
+
+static void kit_event_name(core_buf_t *rows, uint32_t event) {
+    if (keys_kit_sent.nights != NULL) {
+        core_buf_put_str(rows, core_str_from_cstr(keys_kit_sent.nights[event - 1u]));
+        return;
+    }
+    core_buf_put_str(rows, core_str_from_cstr("Invented concert "));
+    core_buf_put_u64(rows, event);
+}
+
+static void kit_event_id(core_buf_t *rows, uint32_t event) {
+    core_buf_put_str(rows, core_str_from_cstr("{\"id\":\"e1000000-0000-0000-0000-0000000000"));
+    core_buf_put_str(rows, core_str_from_cstr(event < 10 ? "0" : ""));
+    core_buf_put_u64(rows, event);
+}
+
 static core_str_t kit_event_rows(void) {
     core_buf_t rows;
     if (!core_buf_init(&rows, kit_rows, sizeof kit_rows)) return (core_str_t){NULL, 0};
     core_buf_put_str(&rows, core_str_from_cstr("{\"result\":[{\"results\":["));
     for (uint32_t event = 1; event <= keys_kit_sent.events; event++) {
         core_buf_put_str(&rows, core_str_from_cstr(event == 1 ? "" : ","));
-        core_buf_put_str(&rows, core_str_from_cstr("{\"id\":\"e1000000-0000-0000-0000-00000000000"));
-        core_buf_put_u64(&rows, event);
-        core_buf_put_str(&rows, core_str_from_cstr("\",\"starts\":\"2027-01-16T19:30:00+00:00\",\"ends\":\"2027-01-17T01:30:00+00:00\","
-                                                   "\"brand\":\"5c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5\",\"status\":\"published\","
-                                                   "\"name\":\"Invented concert "));
-        core_buf_put_u64(&rows, event);
+        kit_event_id(&rows, event);
+        core_buf_put_str(&rows, core_str_from_cstr("\",\"starts\":\""));
+        kit_event_day(&rows, event);
+        core_buf_put_str(&rows, core_str_from_cstr("T19:30:00+00:00\",\"ends\":\""));
+        kit_event_day(&rows, event);
+        core_buf_put_str(&rows, core_str_from_cstr("T23:30:00+00:00\",\"brand\":\"5c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5\","
+                                                   "\"status\":\"published\",\"name\":\""));
+        kit_event_name(&rows, event);
         core_buf_put_str(&rows, core_str_from_cstr("\",\"series\":null,\"extra\":null,\"sold_out\":0,\"kind\":\"concert\"}"));
     }
     core_buf_put_str(&rows, core_str_from_cstr("],\"success\":true,\"meta\":{\"changes\":0}}],\"errors\":[],\"messages\":[],\"success\":true}"));
@@ -127,17 +150,21 @@ bool keys_kit_drop(const char *name) {
     return files.ops->remove(files.ctx, core_str_from_cstr(name)) == PORTS_KFS_OK;
 }
 
-bool keys_kit_start(void) {
-    uint64_t mark = hostsim_push_mark(&clubd_root_config);
+bool keys_kit_start_with(const root_config *root, const char *lines) {
+    uint64_t mark = hostsim_push_mark(root);
     size_t blob_bytes = (size_t)mark + KEYS_KIT_BLOB_ROOM;
-    hostsim_config given = {.root = &clubd_root_config, .serve = kit_serve, .serve_context = &keys_kit_sent,
+    hostsim_config given = {.root = root, .serve = kit_serve, .serve_context = &keys_kit_sent,
                             .blobs = {kit_blobs, sizeof kit_blobs, blob_bytes}};
     memset(&keys_kit_sent, 0, sizeof keys_kit_sent);
     if (mark == 0 || simfs_storage_bytes(HOSTSIM_BLOB_FILES, blob_bytes) > sizeof kit_blobs) return false;
     if (!club_disk_ready(&given) || !hostsim_init(&clubd_kit_sim, &given)) return false;
-    if (!keys_kit_put("keys.new", "") || !keys_kit_credentials(keys_kit_owner, keys_kit_lines)) return false;
+    if (!keys_kit_put("keys.new", "") || !keys_kit_credentials(keys_kit_owner, lines)) return false;
     if (hostsim_serve_keys(&clubd_kit_sim) != 1 || !kit_begin()) return false;
     return keys_kit_call("caller01", "people", "\"action\":\"add\",\"name\":\"guest\",\"email\":\"caller02@example.org\"");
+}
+
+bool keys_kit_start(void) {
+    return keys_kit_start_with(&clubd_root_config, keys_kit_lines);
 }
 
 bool keys_kit_restart(void) {
@@ -261,6 +288,11 @@ static bool kit_posting(const char *format, const char *post, const char *last) 
     return written > 0 && (size_t)written < sizeof arguments && keys_kit_call("caller01", "posting", arguments);
 }
 
+static bool kit_due_reached(void) {
+    if (keys_kit_sent.before_due != NULL && !keys_kit_sent.before_due()) return false;
+    return hostsim_run_for(&clubd_kit_sim, KEYS_KIT_RUN_MS) == HOSTSIM_RUNNING;
+}
+
 bool keys_kit_post_due(uint32_t event) {
     static char last[128];
     char post[33];
@@ -273,7 +305,7 @@ bool keys_kit_post_due(uint32_t event) {
     (void)snprintf(last, sizeof last, ",\"content_hash\":\"%s\"", hash);
     if (!kit_posting("approve", post, last)) return false;
     (void)snprintf(last, sizeof last, ",\"due_utc\":%lld", (long long)(hostsim_wall_ms(&clubd_kit_sim) / 1000 + KEYS_KIT_DUE_S));
-    return kit_posting("schedule", post, last) && hostsim_run_for(&clubd_kit_sim, KEYS_KIT_RUN_MS) == HOSTSIM_RUNNING;
+    return kit_posting("schedule", post, last) && kit_due_reached();
 }
 
 static uint32_t kit_file_found(ports_kfs_t files, core_str_t name, const char *text) {

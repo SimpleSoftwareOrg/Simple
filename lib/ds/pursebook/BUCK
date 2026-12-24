@@ -1,0 +1,35 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pursebook",
+    srcs = [
+        "src/pursebook_limit.c",
+        "src/pursebook_look.c",
+        "src/pursebook_run.c",
+    ],
+    headers = [
+        "pursebook.h",
+        "src/pursebook_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+    deps = ["//lib/fmt/eutime:eutime"],
+)
+
+c_library(
+    name = "pursebook_kit",
+    srcs = ["tests/pursebook_kit.c"],
+    headers = ["tests/pursebook_kit.h"],
+    exported_deps = [":pursebook"],
+)
+
+c_test(name = "pursebook_limit_test", srcs = ["tests/pursebook_limit_test.c"], deps = [":pursebook_kit"])
+
+c_test(name = "pursebook_reserve_test", srcs = ["tests/pursebook_reserve_test.c"], deps = [":pursebook_kit"])
+
+c_test(name = "pursebook_answer_test", srcs = ["tests/pursebook_answer_test.c"], deps = [":pursebook_kit"])
+
+c_test(name = "pursebook_parent_test", srcs = ["tests/pursebook_parent_test.c"], deps = [":pursebook_kit"])
+
+c_test(name = "pursebook_month_test", srcs = ["tests/pursebook_month_test.c"], deps = [":pursebook_kit"])
+
+c_fuzz(name = "pursebook_fuzz", srcs = ["tests/pursebook_fuzz.c"], deps = [":pursebook"])

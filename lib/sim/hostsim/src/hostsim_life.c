@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/drv/rootkeys/rootkeys.h"
+#include "lib/drv/rootpages/rootpages.h"
 #include "lib/sim/hostsim/src/hostsim_internal.h"
 
 typedef struct hostsim_watch {
@@ -36,8 +37,10 @@ static void files_init(hostsim *sim) {
 
 static void listeners_init(hostsim *sim) {
     sim->keys_port = 0;
+    sim->pages_port = 0;
     (void)plis_init(&sim->listener, hostsim_listener_table(), sim);
     (void)plis_init(&sim->keys_listener, hostsim_keys_table(), sim);
+    (void)plis_init(&sim->pages_listener, hostsim_pages_table(), sim);
 }
 
 bool hostsim_init(hostsim *sim, const hostsim_config *config) {
@@ -78,6 +81,7 @@ static int32_t finish(hostsim *sim, int32_t code) {
     evhost_close(&memory->host);
     if (memory->listening) (void)plis_close(sim->world.listener);
     root_keys_end(&crew);
+    root_pages_end(&crew);
     if (memory->locked) (void)sim->world.lock.ops->release(sim->world.lock.ctx);
     memory->listening = false;
     memory->locked = false;

@@ -1,5 +1,5 @@
 /* lib/fmt/url/url.h: base-URL normalisation, http_url_t, http_host_valid, http_url_split, HTTP_MAX_URL,
- * http_url_byte_bad and http_authority_parse (public because a redirect resolver needs them).
+ * http_url_opens, http_url_byte_bad and http_authority_parse (public because a redirect resolver needs them).
  * Pure, no allocation, no IO. Deps: //lib/base/core:core, //lib/fmt/httpdef:httpdef (http_status_t).
  * Percent-encoding (url_pct_encode, url_pct_decode) is in //lib/fmt/pct, which builds on this header.
  *
@@ -79,6 +79,8 @@ bool http_host_valid(core_str_t s);
  *   4. a '/' must follow the authority: "https://host" and "https://host?x" are HTTP_E_URL.
  * On any error *out is untouched. */
 http_status_t http_url_split(core_str_t url, http_url_t *out);
+
+bool http_url_opens(core_str_t url);
 
 /* True for a byte that no URL may contain: <= 0x20, 0x7F, >= 0x80 or backslash. */
 bool http_url_byte_bad(unsigned char c);

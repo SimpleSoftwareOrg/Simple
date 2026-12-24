@@ -1,0 +1,135 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "apps/club/clubd/clubd_page.h"
+#include "apps/club/clubd/tests/page_kit.h"
+#include "ctest/ctest.h"
+
+enum { REST_CALLS = 100, REST_LOOKS = 10, REST_LOOKERS = 4, REST_GAP_MS = 5200, REST_STUCK = 12, REST_SLOW_MS = 40, REST_EVERY_MS = 60000 };
+
+static root_config rest_root;
+static root_club_page rest_page;
+static uint32_t rest_steps;
+
+static pageserve_step rest_step_fails(void *context, core_buf_t *lines) {
+    (void)context;
+    core_buf_put_char(lines, 'x');
+    rest_steps++;
+    return PAGESERVE_FAILED;
+}
+
+static pageserve_step rest_step_never_ends(void *context, core_buf_t *lines) {
+    (void)context;
+    (void)lines;
+    rest_steps++;
+    hostsim_advance(&clubd_kit_sim, REST_SLOW_MS);
+    return PAGESERVE_MORE;
+}
+
+static bool rest_started(pageserve_step (*step)(void *context, core_buf_t *lines), const char *more) {
+    rest_root = clubd_root_config;
+    rest_page = clubd_app_page;
+    rest_steps = 0;
+    if (step != NULL) rest_page.asks.step = step;
+    rest_root.club_page = &rest_page;
+    return page_kit_start_root(&rest_root, more) && page_kit_club();
+}
+
+static uint32_t rest_call(void) {
+    hostsim_request request = {.token = hostsim_token("caller02"), .body = core_str_from_cstr(
+        "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"shifts\",\"arguments\":{\"action\":\"mine\"}}}")};
+    return hostsim_post(&clubd_kit_sim, hostsim_now(&clubd_kit_sim), &request);
+}
+
+static uint32_t rest_answered(uint32_t looks, uint16_t status) {
+    uint32_t found = 0;
+    for (uint32_t client = 1; client <= looks; client++) found += clubd_kit_status_of(client) == status ? 1u : 0u;
+    return found;
+}
+
+static uint32_t rest_round(uint32_t first, uint32_t looks, uint16_t status) {
+    static const char *const tokens[REST_LOOKERS] = {"page01", "page02", "page03", "page04"};
+    uint32_t answered;
+    clubd_kit_sim.client_count = 0;
+    for (uint32_t look = 0; look < looks; look++) (void)page_kit_ask(page_kit_first, tokens[(first + look) % REST_LOOKERS]);
+    answered = rest_call();
+    if (hostsim_run_for(&clubd_kit_sim, REST_GAP_MS) != HOSTSIM_RUNNING) return 0;
+    if (!clubd_kit_answer_has(answered, "Masks and Mirrors")) return 0;
+    return 1u + rest_answered(looks, status);
+}
+
+static void rest_run(ctest_t *test, uint32_t looks, uint16_t status, page_kit_record *record) {
+    for (uint32_t call = 0; call < REST_CALLS; call++) CHECK_EQ_U64(test, rest_round(call * looks, looks, status), looks + 1u);
+    CHECK(test, page_kit_stop(record));
+}
+
+static void rest_check_same(ctest_t *test, const page_kit_record *with, const page_kit_record *without) {
+    CHECK(test, without->log_bytes > 0 && without->state_count > 20);
+    CHECK_EQ_MEM(test, with, sizeof *with, without, sizeof *without);
+}
+
+static void t_a_thousand_looks_leave_no_trace_and_hold_up_no_call(ctest_t *test) {
+    static page_kit_record without;
+    static page_kit_record with;
+    CHECK(test, rest_started(NULL, ""));
+    rest_run(test, 0, 200, &without);
+    CHECK(test, rest_started(NULL, ""));
+    rest_run(test, REST_LOOKS, 200, &with);
+    rest_check_same(test, &with, &without);
+}
+
+static void t_a_failing_page_leaves_no_trace_and_holds_up_no_call(ctest_t *test) {
+    static page_kit_record without;
+    static page_kit_record with;
+    CHECK(test, rest_started(NULL, ""));
+    rest_run(test, 0, 503, &without);
+    CHECK(test, rest_started(rest_step_fails, ""));
+    rest_run(test, REST_LOOKS, 503, &with);
+    CHECK_EQ_U64(test, rest_steps, REST_CALLS * REST_LOOKS);
+    rest_check_same(test, &with, &without);
+}
+
+static bool rest_stuck(void) {
+    static const char half[] = "GET / HTTP/1.1\r\n";
+    uint64_t now = hostsim_now(&clubd_kit_sim);
+    for (uint32_t browser = 0; browser < REST_STUCK; browser++) {
+        uint32_t client = hostsim_client_at(&clubd_kit_sim, now + (browser / 4u) * REST_EVERY_MS, half, sizeof half - 1u);
+        if (!hostsim_client_pages(&clubd_kit_sim, client)) return false;
+    }
+    return page_kit_ask(page_kit_first, "page02") != 0;
+}
+
+static void t_a_stuck_page_is_given_up_and_the_calls_go_on(ctest_t *test) {
+    CHECK(test, rest_started(rest_step_never_ends, ""));
+    for (uint32_t call = 0; call < 10; call++) {
+        uint32_t answered;
+        clubd_kit_sim.client_count = 0;
+        CHECK(test, page_kit_ask(page_kit_first, "page02") != 0);
+        answered = rest_call();
+        CHECK_EQ_I64(test, hostsim_run_for(&clubd_kit_sim, 2 * REST_GAP_MS), HOSTSIM_RUNNING);
+        CHECK_EQ_U64(test, clubd_kit_status_of(1), 503);
+        CHECK(test, clubd_kit_answer_has(answered, "Masks and Mirrors"));
+        CHECK(test, hostsim_client_of(&clubd_kit_sim, answered)->closed_ms <= hostsim_client_of(&clubd_kit_sim, answered)->arrive_ms + 1000);
+    }
+    CHECK_EQ_U64(test, page_kit_open(), 0);
+    CHECK(test, clubd_kit_stopped());
+}
+
+static void t_a_post_goes_out_with_stuck_browsers_and_a_stuck_page(ctest_t *test) {
+    CHECK(test, rest_started(rest_step_never_ends, keys_kit_lines));
+    CHECK(test, keys_kit_channel_ready());
+    CHECK_EQ_U64(test, keys_kit_change("PUT", "", keys_kit_first), 200);
+    keys_kit_sent.before_due = rest_stuck;
+    CHECK(test, keys_kit_post_due(1));
+    CHECK_EQ_U64(test, keys_kit_sent.posts, 1);
+    CHECK(test, rest_steps > 0);
+    CHECK(test, clubd_kit_stopped());
+}
+
+CTEST_SUITE("clubd_page_rest",
+            {"a_thousand_looks_leave_no_trace_and_hold_up_no_call", t_a_thousand_looks_leave_no_trace_and_hold_up_no_call},
+            {"a_failing_page_leaves_no_trace_and_holds_up_no_call", t_a_failing_page_leaves_no_trace_and_holds_up_no_call},
+            {"a_stuck_page_is_given_up_and_the_calls_go_on", t_a_stuck_page_is_given_up_and_the_calls_go_on},
+            {"a_post_goes_out_with_stuck_browsers_and_a_stuck_page",
+             t_a_post_goes_out_with_stuck_browsers_and_a_stuck_page})

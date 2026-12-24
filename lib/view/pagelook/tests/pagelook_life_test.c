@@ -51,6 +51,20 @@ static void t_a_new_look_takes_the_place_of_an_unfinished_one(ctest_t *test) {
     CHECK_EQ_U64(test, kit->reads[KIT_NEXT].calls, 2);
 }
 
+static void t_lines_that_once_ran_over_make_no_page_until_begun_anew(ctest_t *test) {
+    static char lines[KIT_LINES_BYTES];
+    look_kit *kit = look_kit_begin();
+    for (uint32_t round = 0; round < 2; round++) {
+        pagelook *look = look_kit_look(PAGELOOK_ARENA_BYTES);
+        pagelook_turn turn = PAGELOOK_MORE;
+        CHECK(test, core_buf_init(&kit->lines, lines, sizeof lines));
+        if (round == 0) core_buf_put(&kit->lines, NULL, 1);
+        CHECK(test, pagelook_begin(look, &kit->page, &kit->ask, &kit->asks));
+        while (turn == PAGELOOK_MORE) turn = pagelook_step(look, &kit->lines);
+        CHECK(test, turn == (round == 0 ? PAGELOOK_BROKEN : PAGELOOK_DONE));
+    }
+}
+
 static void t_an_incomplete_question_does_not_begin(ctest_t *test) {
     look_kit *kit = look_kit_begin();
     pagelook *look = look_kit_look(PAGELOOK_ARENA_BYTES);
@@ -127,6 +141,7 @@ static void t_the_advice_of_an_empty_page_comes_from_the_caller(ctest_t *test) {
 CTEST_SUITE("pagelook_life", {"nothing_of_a_look_stays_behind", t_nothing_of_a_look_stays_behind},
             {"a_dropped_look_leaves_nothing_and_gives_no_page", t_a_dropped_look_leaves_nothing_and_gives_no_page},
             {"a_new_look_takes_the_place_of_an_unfinished_one", t_a_new_look_takes_the_place_of_an_unfinished_one},
+            {"lines_that_once_ran_over_make_no_page_until_begun_anew", t_lines_that_once_ran_over_make_no_page_until_begun_anew},
             {"an_incomplete_question_does_not_begin", t_an_incomplete_question_does_not_begin},
             {"a_page_the_phone_holds_is_taken_away_first", t_a_page_the_phone_holds_is_taken_away_first},
             {"a_page_of_words_needs_no_document", t_a_page_of_words_needs_no_document},

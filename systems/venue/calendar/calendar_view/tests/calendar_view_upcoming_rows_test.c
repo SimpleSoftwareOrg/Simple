@@ -86,10 +86,14 @@ static core_str_t upcoming_shown(void *context, uint8_t kind, core_str_t text) {
     return text;
 }
 
-static bool upcoming_collect(uint8_t limit) {
-    calendar_view_upcoming_read read = {.calendar = vb_staged(), .scratch = &upcoming_scratch, .now_utc = VB_NOON_DEC_4,
+static bool upcoming_collect_at(uint8_t limit, int64_t now_utc) {
+    calendar_view_upcoming_read read = {.calendar = vb_staged(), .scratch = &upcoming_scratch, .now_utc = now_utc,
                                         .rows = limit};
     return calendar_view_upcoming_collect(&read, upcoming_place, sizeof upcoming_place, &upcoming_bytes);
+}
+
+static bool upcoming_collect(uint8_t limit) {
+    return upcoming_collect_at(limit, VB_NOON_DEC_4);
 }
 
 static bool upcoming_rows_json(const rows_data *data, json_writer_t *writer) {
@@ -127,6 +131,47 @@ static void t_upcoming_gives_named_columns(ctest_t *test) {
     CHECK_EQ_STR(test, upcoming_written(), golden_columns);
 }
 
+static bool upcoming_says(int64_t now_utc, const char *words) {
+    return upcoming_collect_at(ASKED, now_utc) && strstr(upcoming_written(), words) != NULL;
+}
+
+static void t_an_evening_of_the_day_is_tonight(ctest_t *test) {
+    CHECK(test, nights());
+    CHECK(test, upcoming_says(FIRST_START, "\"day_words\":\"Tonight, 22:00\""));
+    CHECK(test, upcoming_says(FIRST_START - 15 * APART, "\"day_words\":\"Tonight, 22:00\""));
+    CHECK(test, upcoming_says(FIRST_START - 15 * APART - 1, "\"day_words\":\"Tomorrow, 22:00\""));
+    CHECK(test, vb_event(1, FIRST_START - 5 * APART, FIRST_START, "Afternoon") != NULL && calendar_view_vb_publish() == EVTEST_OK);
+    CHECK(test, upcoming_says(FIRST_START - 15 * APART, "\"day_words\":\"Today, 17:00\""));
+}
+
+static bool upcoming_days(uint8_t days, uint8_t limit) {
+    calendar_view_upcoming_read read = {.calendar = vb_staged(), .scratch = &upcoming_scratch, .now_utc = FIRST_START, .rows = limit, .days = days};
+    return calendar_view_upcoming_collect(&read, upcoming_place, sizeof upcoming_place, &upcoming_bytes);
+}
+
+static void upcoming_only(ctest_t *test, uint8_t days, const char *title, const char *other) {
+    CHECK(test, upcoming_days(days, 1));
+    CHECK_EQ_U64(test, upcoming_left_out(), 0);
+    CHECK(test, strstr(upcoming_written(), title) != NULL && strstr(upcoming_written(), other) == NULL);
+}
+
+static void t_this_day_and_the_later_ones_come_apart(ctest_t *test) {
+    CHECK(test, nights());
+    upcoming_only(test, CALENDAR_VIEW_THIS_DAY, "Spring social", "Odd");
+    upcoming_only(test, CALENDAR_VIEW_LATER_DAYS, "Odd", "Spring social");
+    CHECK(test, upcoming_days(CALENDAR_VIEW_EVERY_DAY, 1) && upcoming_left_out() == 1);
+    CHECK(test, !upcoming_days(3, 1));
+}
+
+static void t_the_days_of_a_full_book_add_up(ctest_t *test) {
+    uint64_t today;
+    CHECK(test, full_book());
+    CHECK(test, upcoming_days(CALENDAR_VIEW_THIS_DAY, 1));
+    today = upcoming_left_out() + 1;
+    CHECK(test, today > 1 && upcoming_days(CALENDAR_VIEW_LATER_DAYS, 1));
+    CHECK_EQ_U64(test, today + upcoming_left_out() + 1, BOOKED);
+}
+
 static int64_t upcoming_nanos(void) {
     struct timespec now;
     (void)timespec_get(&now, TIME_UTC);
@@ -148,4 +193,7 @@ static void t_a_full_book_is_collected_and_measured(ctest_t *test) {
 CTEST_SUITE("calendar_view_upcoming_rows", {"the_text_of_upcoming_is_unchanged", t_the_text_of_upcoming_is_unchanged},
             {"the_text_of_a_full_book_is_unchanged", t_the_text_of_a_full_book_is_unchanged},
             {"upcoming_gives_named_columns", t_upcoming_gives_named_columns},
+            {"an_evening_of_the_day_is_tonight", t_an_evening_of_the_day_is_tonight},
+            {"this_day_and_the_later_ones_come_apart", t_this_day_and_the_later_ones_come_apart},
+            {"the_days_of_a_full_book_add_up", t_the_days_of_a_full_book_add_up},
             {"a_full_book_is_collected_and_measured", t_a_full_book_is_collected_and_measured})

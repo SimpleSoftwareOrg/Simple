@@ -24,6 +24,7 @@ static bool rules_columns(const screendoc_read *read) {
 
 static bool rules_read(const screendoc_rules *rules, const screendoc_read *read) {
     if (!rules_text(read->name) || !rules_text(read->says) || !rows_table_sound(read->table)) return false;
+    if (read->table->column_count > SCREENDOC_COLUMNS_MAX || read->table->list_count > SCREENDOC_LISTS_MAX) return false;
     if (rows_closed_why(rules->closed, rules->closed_count, core_str_from_cstr(read->name)) != NULL) return false;
     return rules_arguments(read) && rules_columns(read);
 }
