@@ -240,6 +240,8 @@ its rounds.
 - With the new words of `posting_approve_period` it was written again: 945,056 bytes and the same 4,959 records (4,958 folded), and the
   prefix holds 544. 10 payloads changed, the same ones as above, for that tool; no sequence number and no time moved, only the places in
   the file (72 bytes for each of the two rows). `small-prev.raw` is now the file before it (944,912 bytes, 4,959 records). No bound changed.
+- A step that approves posts may now release sixteen ready weeks instead of one (`editorial.week_batch_released`, `week_batch`):
+  system 7 posting's bound moved from 3295480 to 3482920 (15 more rows of 12496). The recording did not change.
 
 ## Layout
 
