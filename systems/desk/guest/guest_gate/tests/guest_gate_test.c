@@ -147,7 +147,7 @@ static void t_guest_gate_refuses_bad_chords_and_clears_mods(ctest_t *test) {
     CHECK_EQ_I64(test, gate_test_step(GUEST_CONSOLE_UNLOCKED, &unlocked, sizeof unlocked), EVTEST_OK);
     CHECK(test, gate_test_key_out(71u, 1u, GUEST_DRIVER_KEY, 0u));
     CHECK(test, gate_test_key_out(71u, 0u, GUEST_DRIVER_KEY, 0u));
-    CHECK(test, gate_test_key_out(72u, 1u, GUEST_INPUT_FAILED, 2u));
+    CHECK(test, gate_test_key_out(73u, 1u, GUEST_INPUT_FAILED, 2u));
     CHECK(test, gate_test_key_out(73u, 1u, GUEST_INPUT_FAILED, 2u));
     CHECK(test, gate_test_key_out(69u, 1u, GUEST_INPUT_FAILED, 2u));
     CHECK(test, gate_test_key_out(70u, 1u, GUEST_DRIVER_KEY, 0u));
@@ -244,7 +244,9 @@ static void t_no_other_order_opens_a_shortcut(ctest_t *test) {
     CHECK(test, gate_test_press(GUEST_KEY_SHIFT));
     CHECK(test, gate_test_refused(GUEST_KEY_CTRL));
     CHECK(test, gate_test_release(GUEST_KEY_SHIFT));
-    CHECK(test, gate_test_refused(GUEST_KEY_ALT));
+    CHECK(test, gate_test_press(GUEST_KEY_ALT));
+    CHECK(test, gate_test_refused(GUEST_KEY_F4));
+    CHECK(test, gate_test_release(GUEST_KEY_ALT));
     CHECK(test, gate_test_refused(GUEST_KEY_F4));
     CHECK(test, gate_test_press(GUEST_KEY_ALT_RIGHT));
     CHECK(test, gate_test_refused(GUEST_KEY_F4));
@@ -266,6 +268,39 @@ static void t_a_lock_a_failure_and_a_new_run_forget_what_was_held(ctest_t *test)
     CHECK(test, gate_test_press(GUEST_KEY_CTRL));
     CHECK_EQ_I64(test, gate_test_step(GUEST_INPUT_RUN_STARTED, &start, sizeof start), EVTEST_OK);
     CHECK(test, gate_test_press(GUEST_KEY_SPACE));
+}
+
+static uint32_t gate_test_passing(uint16_t *last) {
+    uint32_t passing = 0u;
+    for (uint16_t key = GUEST_KEY_A; key <= GUEST_KEY_MAX; key++) {
+        if (gate_test_refused(key)) continue;
+        *last = key;
+        passing++;
+        if (!gate_test_release(key)) return 0u;
+    }
+    return passing;
+}
+
+static void t_alt_opens_only_the_start_page(ctest_t *test) {
+    uint16_t last = 0u;
+    CHECK(test, gate_test_start());
+    CHECK(test, gate_test_refused(GUEST_KEY_HOME));
+    CHECK(test, gate_test_press(GUEST_KEY_ALT));
+    CHECK_EQ_U64(test, gate_test_passing(&last), 1u);
+    CHECK_EQ_U64(test, last, GUEST_KEY_HOME);
+    CHECK(test, gate_test_release(GUEST_KEY_ALT));
+    CHECK(test, gate_test_refused(GUEST_KEY_HOME));
+}
+
+static void t_alt_waits_until_nothing_is_held(ctest_t *test) {
+    static const uint16_t others[] = {GUEST_KEY_SHIFT, GUEST_KEY_CTRL, GUEST_KEY_ALT_RIGHT};
+    CHECK(test, gate_test_start());
+    for (uint32_t index = 0u; index < sizeof others / sizeof others[0]; index++) {
+        CHECK(test, gate_test_press(others[index]));
+        CHECK(test, gate_test_refused(GUEST_KEY_ALT));
+        CHECK(test, gate_test_refused(GUEST_KEY_HOME));
+        CHECK(test, gate_test_release(others[index]));
+    }
 }
 
 static guest_gate_number gate_test_number(uint32_t code) {
@@ -348,6 +383,8 @@ static void t_shift_enter_passes_as_a_line_break(ctest_t *test) {
 }
 
 CTEST_SUITE("guest_gate",
+            {"alt_opens_only_the_start_page", t_alt_opens_only_the_start_page},
+            {"alt_waits_until_nothing_is_held", t_alt_waits_until_nothing_is_held},
             {"a_plain_enter_passes_only_when_it_was_asked_as_a_key", t_a_plain_enter_passes_only_when_it_was_asked_as_a_key},
             {"a_refused_request_leaves_no_plain_enter_behind", t_a_refused_request_leaves_no_plain_enter_behind},
             {"shift_enter_passes_as_a_line_break", t_shift_enter_passes_as_a_line_break},

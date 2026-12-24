@@ -8,7 +8,7 @@ range field text_bytes 0 2048
 range field button 1 3
 range field pressed 0 1
 5 guest.input_key 22f75a33f40190bf1535cbde9b5f7086f18ede55b9c3a51ca2c4e90be1dc6bac
-range field key_code 1 74
+range field key_code 1 75
 range field pressed 0 1
 6 guest.input_sent 7661fb4255c0689d15fa5254ff303a80650570507367a32491b157780e88a9fe
 7 guest.input_failed 8ce3d06489289776e5d8663a77d3114f1c8f9a52627c30c242d0bfd1b92d4f94
@@ -44,7 +44,7 @@ range field reason 1 1
 range field button 1 3
 range field pressed 0 1
 30 guest.driver_key f396267d4d61a8ff47a2638ec5cc9100d8f5b64fb8a24d65580c094f2c62b233
-range field key_code 1 74
+range field key_code 1 75
 range field pressed 0 1
 31 guest.input_move_wanted 54d2624d19f73ee2882b1cef57189464c61dfb0b16d7ab743b1ec37f8ade9a50
 32 guest.input_done c6657b7a15ee0d780dca5004e00a725c9b7e23d87a1df62f9fc4284583697fd4
