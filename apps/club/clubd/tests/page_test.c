@@ -126,8 +126,8 @@ static void t_jui_gets_no_address_it_could_send_its_recording_to(ctest_t *test) 
     CHECK(test, has(keys_shell_text(), "layout: `${base}catalogs/site.json`"));
     CHECK(test, has(keys_shell_text(), "window.addEventListener(\"paste\", guard, true)"));
     CHECK(test, has(keys_shell_text(), "window.addEventListener(\"drop\", guard, true)"));
-    CHECK(test, has(keys_page_text(), "<meta name=\"jui\" content=\"/ui/bdb39dca5386/\">"));
-    CHECK_EQ_U64(test, keys_count(keys_page_text(), "<link rel=\"modulepreload\" href=\"/ui/bdb39dca5386/js/"), 5);
+    CHECK(test, has(keys_page_text(), "<meta name=\"jui\" content=\"/ui/6af455805550/\">"));
+    CHECK_EQ_U64(test, keys_count(keys_page_text(), "<link rel=\"modulepreload\" href=\"/ui/6af455805550/js/"), 5);
     CHECK_EQ_U64(test, keys_count(keys_page_text(), "rel=\"modulepreload\""), 5);
     CHECK(test, !has(keys_shell_text(), "keys"));
 }

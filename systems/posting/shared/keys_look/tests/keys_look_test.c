@@ -182,6 +182,39 @@ static void t_questions_stand_in_the_components_not_in_the_data(ctest_t *test) {
     CHECK(test, !keys_look_holds("Posts stop"));
 }
 
+static bool keys_look_is_fixed(const char *name) {
+    static const char *const fixed[] = {"/run", "number", "change", "title", "form", "note", "/ask/run", "/ask/number", "/ask/change", "/ask/deed"};
+    size_t length = strcspn(name, "\"}");
+    for (size_t index = 0; index < sizeof fixed / sizeof fixed[0]; index++) {
+        if (strlen(fixed[index]) == length && strncmp(name, fixed[index], length) == 0) return true;
+    }
+    return false;
+}
+
+static size_t keys_look_unfixed(const char *start, const char *end, const char *before) {
+    size_t found = 0;
+    for (const char *name = strstr(start, before); name != NULL && name < end; name = strstr(name + 1, before)) {
+        found += keys_look_is_fixed(name + strlen(before)) ? 0u : 1u;
+    }
+    return found;
+}
+
+static void t_a_button_carries_nothing_that_changes_by_itself(ctest_t *test) {
+    static const char context[] = "\"context\":{";
+    static keys_look_key keys[1];
+    keys_look_ask ask = keys_look_kit_ask(keys, 1u);
+    size_t buttons = 0;
+    keys_look_make(keys, 1u, KEYBOOK_ACCOUNT_LIVE);
+    CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
+    for (const char *start = strstr(keys_look_kit_line(2u), context); start != NULL; start = strstr(start + 1, context)) {
+        const char *end = strstr(start, "}}}");
+        CHECK_EQ_U64(test, keys_look_unfixed(start, end, "\"@path\":\""), 0u);
+        CHECK_EQ_U64(test, keys_look_unfixed(start, end, "${"), 0u);
+        buttons++;
+    }
+    CHECK_EQ_U64(test, buttons, 10u);
+}
+
 static void t_only_a_missing_key_has_a_strong_button(ctest_t *test) {
     static keys_look_key keys[2];
     keys_look_ask ask = keys_look_kit_ask(keys, 2u);
@@ -310,6 +343,7 @@ CTEST_SUITE("keys_look",
             {"the_staff_key_says_where_it_writes", t_the_staff_key_says_where_it_writes},
             {"the_list_is_last_and_nothing_stands_below_it", t_the_list_is_last_and_nothing_stands_below_it},
             {"questions_stand_in_the_components_not_in_the_data", t_questions_stand_in_the_components_not_in_the_data},
+            {"a_button_carries_nothing_that_changes_by_itself", t_a_button_carries_nothing_that_changes_by_itself},
             {"only_a_missing_key_has_a_strong_button", t_only_a_missing_key_has_a_strong_button},
             {"a_stopped_channel_is_marked", t_a_stopped_channel_is_marked},
             {"no_component_hides_text_as_typed", t_no_component_hides_text_as_typed},
