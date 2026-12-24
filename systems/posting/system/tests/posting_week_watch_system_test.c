@@ -160,6 +160,26 @@ static void t_an_online_post_keeps_the_row_until_the_new_text_is_online(ctest_t 
     CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") == NULL);
 }
 
+static void t_a_rejected_new_text_leaves_the_row_of_the_text_online(ctest_t *test) {
+    weekly_publish(test);
+    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+    CHECK(test, weekly_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Winter Show at one\""));
+    CHECK(test, weekly_tool(test, POSTING_TOOL_REJECT, ",\"note\":\"no\""));
+    CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") != NULL);
+    CHECK(test, weekly_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Winter Show at 13:00\""));
+    weekly_approve(test);
+    approval_kit_run_to_call(test);
+    approval_kit_answer(test, "{\"ok\":true,\"result\":{\"message_id\":42}}");
+    CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") == NULL);
+}
+
+static void t_a_rejected_text_that_never_went_out_leaves_no_row(ctest_t *test) {
+    weekly_compose(test, 0u, 0u);
+    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+    CHECK(test, weekly_tool(test, POSTING_TOOL_REJECT, ",\"note\":\"no\""));
+    CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") == NULL);
+}
+
 static char weekly_sheet[2][4096];
 static char weekly_hash[2][96];
 
@@ -302,5 +322,7 @@ CTEST_SUITE("posting_week_watch_system",
             {"an_event_that_leaves_the_week_gives_a_row", t_an_event_that_leaves_the_week_gives_a_row},
             {"an_event_hidden_after_writing_is_not_named", t_an_event_hidden_after_writing_is_not_named},
             {"an_event_never_public_gives_no_row", t_an_event_never_public_gives_no_row},
+            {"a_rejected_new_text_leaves_the_row_of_the_text_online", t_a_rejected_new_text_leaves_the_row_of_the_text_online},
+            {"a_rejected_text_that_never_went_out_leaves_no_row", t_a_rejected_text_that_never_went_out_leaves_no_row},
             {"an_online_post_keeps_the_row_until_the_new_text_is_online",
              t_an_online_post_keeps_the_row_until_the_new_text_is_online})

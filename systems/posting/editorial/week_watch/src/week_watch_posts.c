@@ -150,6 +150,16 @@ void week_watch_drop(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_I
     if (slot < WEEK_WATCH_POSTS) memset(&state->posts[slot], 0, sizeof state->posts[slot]);
 }
 
+bool week_watch_rejected(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
+    uint32_t slot = week_watch_post_slot(state, post_id);
+    if (slot == WEEK_WATCH_POSTS || state->posts[slot].online.set == 0) {
+        week_watch_drop(state, post_id);
+        return false;
+    }
+    state->posts[slot].sent = state->posts[slot].online;
+    return true;
+}
+
 const week_watch_mark *week_watch_row_mark(const week_watch_post *post) {
     if (post->online.set != 0) return &post->online;
     return post->sent.set != 0 ? &post->written : NULL;

@@ -116,6 +116,25 @@ static void t_the_online_text_keeps_its_row_until_the_new_one_is_online(ctest_t 
     CHECK_EQ_U64(test, kit_row(), 0u);
 }
 
+static void t_a_rejected_new_text_leaves_the_online_one_watched(ctest_t *test) {
+    kit_open();
+    week_watch_online(&kit_state, kit_post);
+    kit_event(1u, KIT_FRIDAY + KIT_HOUR, WEEK_WATCH_PUBLISHED);
+    kit_write(2u);
+    week_watch_approved(&kit_state, kit_post);
+    CHECK(test, week_watch_rejected(&kit_state, kit_post));
+    CHECK_EQ_U64(test, kit_row(), 1u);
+    week_watch_online(&kit_state, kit_post);
+    CHECK_EQ_U64(test, kit_row(), 1u);
+}
+
+static void t_a_rejected_text_that_was_never_online_is_watched_no_longer(ctest_t *test) {
+    kit_open();
+    CHECK(test, !week_watch_rejected(&kit_state, kit_post));
+    CHECK(test, week_watch_find(&kit_state, kit_post) == NULL);
+    CHECK(test, !week_watch_rejected(&kit_state, kit_post));
+}
+
 static void t_an_unchanged_text_keeps_the_mark_and_a_removal_is_told(ctest_t *test) {
     static const uint8_t first[WEEK_WATCH_ID_BYTES] = {1};
     kit_open();
@@ -185,5 +204,7 @@ CTEST_SUITE("week_watch",
             {"only_public_events_count", t_only_public_events_count},
             {"the_online_text_keeps_its_row_until_the_new_one_is_online",
              t_the_online_text_keeps_its_row_until_the_new_one_is_online},
+            {"a_rejected_new_text_leaves_the_online_one_watched", t_a_rejected_new_text_leaves_the_online_one_watched},
+            {"a_rejected_text_that_was_never_online_is_watched_no_longer", t_a_rejected_text_that_was_never_online_is_watched_no_longer},
             {"an_unchanged_text_keeps_the_mark_and_a_removal_is_told",
              t_an_unchanged_text_keeps_the_mark_and_a_removal_is_told})
