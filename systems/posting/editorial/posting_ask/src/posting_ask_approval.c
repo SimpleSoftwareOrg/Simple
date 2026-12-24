@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
 
@@ -79,4 +81,19 @@ void posting_ask_refuse_place(const posting_ask_run *run, const posting_request_
     posting_view_buf_cstr(&words, posting_view_reason_text(POSTING_REASON_PLACE_CHANGED));
     posting_lines_put_moved(&words, &moved, drafting_channel_name(run->facts.drafting, entry->channel));
     posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_PLACE_CHANGED, &words);
+}
+
+static bool is_online(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const uint32_t count = publications_count(run->facts.pubs);
+    for (uint32_t index = 0; index < count; index++) {
+        const publications_record *record = publications_at(run->facts.pubs, index);
+        if (record == NULL || record->state != EDITORIAL_PUB_LIVE_STATE) continue;
+        if (memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return true;
+    }
+    return false;
+}
+
+bool posting_ask_refuse_out_of_reach(const posting_ask_run *run, const posts_entry *entry, const char *lead) {
+    if (run->facts.content == NULL || posting_content_approval_of(run->facts.content, entry->post_id, &run->scratch->approval)) return false;
+    return is_online(run, entry->post_id) && posting_ask_say_approval(run, entry, lead);
 }

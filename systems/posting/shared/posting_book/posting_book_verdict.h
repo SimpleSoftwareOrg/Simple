@@ -62,6 +62,5 @@ int64_t posting_book_start_of(const posting_content_approval *found);
 void posting_book_note_post(const posting_book_post *post, bool can_edit, posting_content_approval *dest);
 posting_route_pictures posting_book_pictures_kind(const posting_book_post *post);
 bool posting_book_waits_to_go(const posting_book_post *post);
-bool posting_book_event_is_pinned(const posting_book_post *posts, const uint8_t event_id[POSTING_BOOK_ID_BYTES]);
 
 #endif

@@ -93,6 +93,7 @@ bool posting_ask_say_approval(const posting_ask_run *run, const posts_entry *ent
 const posting_ask_outlook *posting_ask_judge(const posting_ask_run *run, const posts_entry *entry);
 uint8_t posting_ask_check_pair(const posting_ask_run *run, const posting_request_pair *pair);
 uint8_t posting_ask_gates(const posting_ask_run *run, const posts_entry *entry);
+bool posting_ask_refuse_out_of_reach(const posting_ask_run *run, const posts_entry *entry, const char *lead);
 
 correct_words_case posting_ask_correction(const posting_ask_run *run, const posts_entry *entry);
 bool posting_ask_edit_is_open(const posting_ask_run *run, const posts_entry *entry);

@@ -148,6 +148,9 @@ revision, then `approve_wanted` for that revision. One call does this for one po
 `approve` refuses a draft whose event is cancelled, removed, hidden, over or moved, unless an older revision is live: then the
 approval is for the edit of that post, and `schedule` refuses to send it. `edit` writes the new revision for the event's present start.
 
+When `posting.content` holds no row for a post that is online, `edit`, `approve` and `withdraw` refuse with `54` and the true reason
+(`posting_ask_refuse_out_of_reach`): without the row nothing says where the message is, so an edit would go out as a second post.
+
 ## A post whose answer was lost (`resolve`)
 
 `src/posting_ask_resolve.c` settles a publication in `waits_person` with the reason of a lost answer. Without `outcome` it
