@@ -62,6 +62,22 @@ void week_watch_online(week_watch_state *state, const uint8_t post_id[WEEK_WATCH
     if (slot < WEEK_WATCH_POSTS) state->posts[slot].online = state->posts[slot].sent;
 }
 
+void week_watch_editing(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES],
+                        const uint8_t pub_id[WEEK_WATCH_ID_BYTES]) {
+    uint32_t slot = week_watch_post_slot(state, post_id);
+    if (slot < WEEK_WATCH_POSTS) memcpy(state->posts[slot].edit_pub, pub_id, WEEK_WATCH_ID_BYTES);
+}
+
+const uint8_t *week_watch_edited(week_watch_state *state, const uint8_t pub_id[WEEK_WATCH_ID_BYTES]) {
+    for (uint32_t index = 0; index < WEEK_WATCH_POSTS; index++) {
+        week_watch_post *post = &state->posts[index];
+        if (post->used == 0 || !week_watch_same_id(post->edit_pub, pub_id)) continue;
+        post->online = post->sent;
+        return post->post_id;
+    }
+    return NULL;
+}
+
 void week_watch_drop(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
     uint32_t slot = week_watch_post_slot(state, post_id);
     if (slot < WEEK_WATCH_POSTS) memset(&state->posts[slot], 0, sizeof state->posts[slot]);
