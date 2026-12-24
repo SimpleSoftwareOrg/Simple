@@ -69,7 +69,7 @@ static bool look_write(pagelook *look, core_buf_t *lines) {
     const pagelook_page *asked = &look->page;
     screenframe_page page = {.doc = look->doc, .sources = look->sources, .notes = asked->notes, .links = asked->links,
                              .title = look->ask.title, .read_at = look->ask.read_at, .screen = asked->screen,
-                             .person = look->ask.person, .owners = asked->owners,
+                             .person = look->ask.person, .owners = asked->owners, .advice = asked->advice,
                              .shown = look->ask.held ? core_str_from_cstr(look_surface) : (core_str_t){0},
                              .alerts = {.state = SCREENFRAME_NONE},
                              .source_count = look->doc->source_count, .note_count = asked->note_count, .link_count = asked->link_count};

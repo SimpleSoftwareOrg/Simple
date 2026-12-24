@@ -190,7 +190,7 @@ static void t_no_button_carries_a_count_or_a_time(ctest_t *test) {
         if (action != NULL) buttons++;
         for (size_t word = 0; word < json_len(context); word++) CHECK(test, page_context_sound(json_at(context, word)));
     }
-    CHECK_EQ_U64(test, buttons, 7);
+    CHECK_EQ_U64(test, buttons, 6);
 }
 
 static bool page_own(const json_value_t *part) {

@@ -52,6 +52,8 @@ when the page leads to the rest in another way. Every other source asks for 40 r
 The first line is for the script in the browser: `{"at":"/","title":"Friday 26 December","how":"new","surface":"page"}`. The lines of `screenframe` follow.
 Every page is drawn anew. `ask->held` says that the browser still shows a page of ours; then its surface is taken away first.
 
+When everything is read and empty, the page says so and adds `page->advice`, the caller's own sentence, if there is one.
+
 **A page of words** has no document (`document` is empty): the title line, the caller's notes and links. For "There is no such page for you." and the like.
 
 ## Not done here
