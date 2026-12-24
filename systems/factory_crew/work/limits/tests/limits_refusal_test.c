@@ -265,6 +265,12 @@ static void t_an_empty_limit_without_a_known_end_takes_the_reset(ctest_t *test) 
     CHECK(test, is_until("3p-5h", in_seconds(HOURS_LEFT_S)) && is_until("gemini-5h", 0));
 }
 
+static void t_the_largest_share_is_the_fullest(ctest_t *test) {
+    bench_line pair[] = {{.window = "3p-5h", .used_ppm = BENCH_POINT}, {.window = "gemini-5h", .used_ppm = UINT32_MAX}};
+    CHECK(test, open_with(CREW_GOOGLE) && see_pair(pair) && limits_bench_refuse(BENCH_FIRST, 0));
+    CHECK(test, is_group_refused(CREW_WINDOW_HOURS, CREW_LIMIT_GOOGLE_GEMINI));
+}
+
 static void t_after_a_new_reset_the_shares_count_again(ctest_t *test) {
     static const uint32_t shares[] = {WEEK_USED, HOURS_USED};
     for (uint32_t index = 0; index < 2; index++) {
@@ -327,6 +333,7 @@ CTEST_SUITE("limits_refusal",
              t_a_refusal_near_the_known_end_stays_with_its_limit},
             {"an_empty_limit_without_a_known_end_takes_the_reset",
              t_an_empty_limit_without_a_known_end_takes_the_reset},
+            {"the_largest_share_is_the_fullest", t_the_largest_share_is_the_fullest},
             {"after_a_new_reset_the_shares_count_again", t_after_a_new_reset_the_shares_count_again},
             {"an_older_table_does_not_lift_a_refusal", t_an_older_table_does_not_lift_a_refusal},
             {"a_vendor_without_a_whole_limit_gets_no_invented_one",
