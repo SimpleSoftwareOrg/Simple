@@ -126,6 +126,7 @@ static void t_walk_a_text_approved_after_a_withdrawal_stays_wanted(ctest_t *test
     static const char *const OTHERS[] = {"lVwead", "nlVwead", "ldweaU"};
     for (size_t index = 0; index < sizeof WAITS / sizeof WAITS[0]; index++) CHECK(test, walk_a_new_text_waits(test, WAITS[index]));
     for (size_t index = 0; index < sizeof OTHERS / sizeof OTHERS[0]; index++) walk_the_lists_ask_for_the_deletion(test, OTHERS[index]);
+    walk_the_lists_ask_for_the_deletion(test, "cweDalCa");
 }
 
 static void t_walk_a_changed_event_leaves_the_text_wanted(ctest_t *test) {
@@ -312,7 +313,7 @@ static void walk_asks_to_delete_only_the_old_message(ctest_t *test) {
 }
 
 static void t_walk_a_withdrawal_deletes_what_it_can_delete_by_now(ctest_t *test) {
-    static const struct { const char *story; uint32_t online; } CASES[] = {{"lVweaVw", 0}, {"nlVweaVw", 0}, {"ldweaUw", 0}, {"lVweaVk", 0}};
+    static const struct { const char *story; uint32_t online; } CASES[] = {{"lVweaVw", 0}, {"nlVweaVw", 0}, {"ldweaUw", 0}, {"lVweaVk", 0}, {"leacIwealAw", 0}};
     for (size_t index = 0; index < sizeof CASES / sizeof CASES[0]; index++) {
         uint32_t calls = 0;
         CHECK(test, walk_is_clean(test, CASES[index].story));
@@ -329,9 +330,11 @@ static void t_walk_a_withdrawal_deletes_what_it_can_delete_by_now(ctest_t *test)
 }
 
 static void t_walk_a_withdrawal_leaves_the_rest_to_the_person(ctest_t *test) {
-    static const char *const STORIES[] = {"lVweVw", "lVweaw", "lVweak", "nlVweaw"};
+    static const char *const STORIES[] = {"lVweVw", "lVweaw", "lVweak", "nlVweaw", "lVweaweVw", "nlVweaweVw", "lIweaweAw"};
     for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
-        CHECK(test, walk_play(test, STORIES[index]) && walk_now()->messages[0].is_online != 0);
+        CHECK(test, walk_play(test, STORIES[index]));
+        walk_run();
+        CHECK(test, walk_now()->messages[0].is_online != 0);
         CHECK(test, !e2e_area_has_request_text(approval_kit_bench(), "\"message_id\":42}"));
     }
 }
