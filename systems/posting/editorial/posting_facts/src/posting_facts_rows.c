@@ -119,15 +119,17 @@ static bool told_as_left_online(const posting_view_facts *facts, const posting_a
     return false;
 }
 
+static bool lost_approval_is_told_elsewhere(const posting_view_facts *facts, const posting_alert_record *record) {
+    if (record->kind != POSTING_ALERT_APPROVAL_LOST) return false;
+    return posting_facts_is_being_sent(facts, posts_find(facts->posts, record->post_id)) || told_as_left_online(facts, record);
+}
+
 bool posting_rows_alert_shown(const posting_view_facts *facts, const posting_alert_record *record) {
     if (record->active == 0) return false;
     if (posting_alerts_not_sent(record)) return posting_alerts_leads_line(facts->alerts, record, facts->now_utc);
     if (posting_facts_tells_withdrawal(facts, record)) return true;
     if (posting_facts_text_is_dropped(facts, record) && !event_has_changed(facts, record)) return false;
-    if (event_has_no_news(facts, record)) return false;
-    if (record->kind == POSTING_ALERT_APPROVAL_LOST) {
-        if (posting_facts_is_being_sent(facts, posts_find(facts->posts, record->post_id)) || told_as_left_online(facts, record)) return false;
-    }
+    if (event_has_no_news(facts, record) || lost_approval_is_told_elsewhere(facts, record)) return false;
     return !posting_facts_text_is_moot(facts, record) && !ends_now(facts, record);
 }
 

@@ -86,15 +86,17 @@ static uint8_t composed_with_one_picture(const approval_words_post *post) {
     return 0;
 }
 
+static bool went_with_its_event(const approval_words_post *post) {
+    if (post->state != EDITORIAL_POST_WITHDRAWN_STATE) return false;
+    return post->reason == EDITORIAL_WITHDRAW_EVENT_CANCELLED || post->reason == EDITORIAL_WITHDRAW_EVENT_REMOVED;
+}
+
 static uint8_t post_why(const approval_words_post *post, const posting_content_approval *found) {
-    uint8_t why;
     if (!may_go_out(post) && blocked_by(post) != NULL) return POSTING_APPROVAL_UNCLEAR;
     if (is_being_sent(post)) return APPROVAL_WORDS_BEING_SENT;
     if (found->without_number != 0) return POSTING_APPROVAL_NO_NUMBER;
     if (lacks_room(post, found)) return APPROVAL_WORDS_NO_ROOM;
-    why = post->for_send != 0 ? approval_words_send_why(found) : approval_words_why(found, post->state);
-    if (post->state != EDITORIAL_POST_WITHDRAWN_STATE) return why;
-    if (post->reason != EDITORIAL_WITHDRAW_EVENT_CANCELLED && post->reason != EDITORIAL_WITHDRAW_EVENT_REMOVED) return why;
+    if (!went_with_its_event(post)) return post->for_send != 0 ? approval_words_send_why(found) : approval_words_why(found, post->state);
     return found->event_why != POSTING_APPROVAL_OK ? found->event_why : POSTING_APPROVAL_NOT_APPROVED;
 }
 
