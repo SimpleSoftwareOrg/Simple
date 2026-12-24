@@ -25,13 +25,17 @@ static char page_kit_setting[PAGE_KIT_LINE_BYTES];
 static char page_kit_states_text[PAGE_KIT_STATES_BYTES];
 static unsigned char page_kit_file[PAGE_KIT_LOG_BYTES];
 
-bool page_kit_start(const char *more) {
+bool page_kit_start_root(const root_config *root, const char *more) {
     core_buf_t text;
     memset(page_kit_setting, 0, sizeof page_kit_setting);
     if (!core_buf_init(&text, page_kit_setting, sizeof page_kit_setting - 1u)) return false;
     core_buf_put_str(&text, core_str_from_cstr(page_kit_lines));
     core_buf_put_str(&text, core_str_from_cstr(more));
-    return !core_buf_overflow(&text) && keys_kit_start_with(&clubd_root_config, page_kit_setting);
+    return !core_buf_overflow(&text) && keys_kit_start_with(root, page_kit_setting);
+}
+
+bool page_kit_start(const char *more) {
+    return page_kit_start_root(&clubd_root_config, more);
 }
 
 bool page_kit_start_without_owner(void) {

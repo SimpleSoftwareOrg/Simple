@@ -295,7 +295,8 @@ bool keys_kit_post_due(uint32_t event) {
     (void)snprintf(last, sizeof last, ",\"content_hash\":\"%s\"", hash);
     if (!kit_posting("approve", post, last)) return false;
     (void)snprintf(last, sizeof last, ",\"due_utc\":%lld", (long long)(hostsim_wall_ms(&clubd_kit_sim) / 1000 + KEYS_KIT_DUE_S));
-    return kit_posting("schedule", post, last) && hostsim_run_for(&clubd_kit_sim, KEYS_KIT_RUN_MS) == HOSTSIM_RUNNING;
+    if (!kit_posting("schedule", post, last) || (keys_kit_sent.before_due != NULL && !keys_kit_sent.before_due())) return false;
+    return hostsim_run_for(&clubd_kit_sim, KEYS_KIT_RUN_MS) == HOSTSIM_RUNNING;
 }
 
 static uint32_t kit_file_found(ports_kfs_t files, core_str_t name, const char *text) {

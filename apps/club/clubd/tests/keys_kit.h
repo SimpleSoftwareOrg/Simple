@@ -17,6 +17,7 @@ typedef struct keys_kit_net {
     uint32_t second_used;
     uint32_t events;
     const char *const *nights;
+    bool (*before_due)(void);
 } keys_kit_net;
 
 typedef struct keys_kit_ask {

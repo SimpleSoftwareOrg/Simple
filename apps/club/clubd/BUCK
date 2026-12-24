@@ -184,6 +184,12 @@ c_library(
 
 c_test(name = "page_first_test", srcs = ["tests/page_first_test.c"], deps = [":page_kit"])
 
+c_test(
+    name = "page_rest_test",
+    srcs = ["tests/page_rest_test.c"],
+    deps = [":page", ":page_kit"],
+)
+
 c_test(name = "keys_flow_test", srcs = ["tests/keys_flow_test.c"], deps = [":keys_kit"])
 
 c_test(name = "keys_again_test", srcs = ["tests/keys_again_test.c"], deps = [":keys_kit"])
