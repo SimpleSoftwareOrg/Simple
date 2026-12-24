@@ -6,6 +6,9 @@ Honest numbers of a machine: what it has, split into ours, others and free. The 
 |---|---|
 | `hwparts.h` | the arithmetic: growth of counters, and levels to `size`, `ours`, `others`, `free` |
 | `hwfold.h` | the lines of one minute become the three lines `mean`, `min` and `max` |
+| `hwlevel.h` | which control groups are levels |
+| `hwread.h` | one snapshot of processor, memory, swap and pressure, read through a table of functions |
+| `hwsys.h` | the real table |
 
 ## The parts
 
@@ -28,3 +31,25 @@ limit and the room left in it, and our own use:
 - An unknown value does not count; a column that was always unknown stays unknown. `seen` is the number of lines that went in.
 - `lost` and `bent` are sums, the same in all three lines: a mean of 3 lost lines in 60 would be 0 and hide the hole.
 - A line of another machine, a line that is itself a summary, a span of 0 and more than 4,294,967,295 ms in all are refused.
+
+## The snapshot
+
+`hwread_levels` runs once: it finds our own group and the levels. `hwread_shot` fills a snapshot in the caller's storage. Memory is in KiB,
+time in microseconds, processor limits in thousandths of a thread.
+
+- **Levels.** Level 0 is the hardware. Then each group from the highest visible one down to the deepest common parent of our own group and all
+  given groups, that one included. The program's private group below it is no level. At most 16 levels and 4 given groups; a given group inside
+  another one is refused. When our own group cannot be found below `/sys/fs/cgroup`, that is an error at the start.
+- **Processor.** The threads of `/proc/stat`, only those in `cpuset.cpus.effective` of the lowest level that has this file. Busy is user, nice,
+  system, irq, softirq and steal; a tick is 10 ms. Waiting for a disk is idle.
+- **Memory.** The use of a group is `memory.current` without `active_file`, `inactive_file` and `slab_reclaimable`; these three are the cache.
+  Files in tmpfs cannot be dropped, so they stay in the use. The hardware uses `MemTotal - MemAvailable`.
+- **The whole.** Cache, tmpfs and pressure of the whole stand in level `whole`: the highest visible group when it has `memory.current`, because
+  `/proc` shows the host inside a container; else the hardware.
+
+| Seen | Value |
+|---|---|
+| limit file absent and `cgroup.controllers` of that group can be read, or the word `max` | `INT64_MAX`, so that the smallest limit is right |
+| any other error, a cut text, a text that fills the 64 KiB buffer, a folder that is gone, an absent use file | `HWLINE_UNKNOWN` |
+
+A limit above a container cannot be seen from inside. `hwread` has 66 KB and a snapshot 2.8 KB: keep them as static data.
