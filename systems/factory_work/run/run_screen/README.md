@@ -39,11 +39,12 @@ whatever `hide_step` calls hidden, judged on the whole line before it is cut int
 
 **The followed run** (`run_screen_followed`) is the newest one, or the run whose log page is open. Only its lines are held: when it
 changes, the held lines go and the last 48 of the other run are asked for. An answer reads at most two stored pieces, and an agent
-that prints now and then leaves one line or a few in each: the 48 lines come oldest first, two pieces a second: 9 to 14
-seconds, counted from the stored pieces of our own long runs. As long as lines are missing at the end and fewer than 48 are held, the page
+that prints now and then leaves one line or a few in each. So one look asks up to six times (`RUN_SCREEN_ASKS`), each time from
+where the answer before it ends (`run_output_next`): the 48 lines come oldest first, up to twelve pieces at once and twelve
+more every second. As long as lines are missing at the end and fewer than 48 are held, the page
 and the card say "Reading the log: 12 of 48 lines"; a run that only prints faster than it is read is not called that.
 
-Apart from that change, asking only on ticks makes the screen ask at most once a second. A window that starts after the held lines (more than 48 new
+Apart from that change, asking only on ticks makes the screen look at most once a second. A window that starts after the held lines (more than 48 new
 lines, or lines the output index evicted) restarts the held lines there. An empty window that is not `whole` is skipped. A line
 that a later chunk continues is shown up to the end of its first chunk only.
 

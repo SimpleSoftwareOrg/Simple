@@ -16,12 +16,13 @@ bool run_screen_beats(const run_ledger_book *ledger) {
     return false;
 }
 
+const run_output_stream *run_screen_lines_of(const run_output_index *outputs, uint64_t run_id) {
+    const run_output_log *log = outputs == NULL || run_id == 0u ? NULL : run_output_find(outputs, run_id);
+    return log == NULL ? NULL : &log->streams[RUN_SCREEN_STREAM_ROW];
+}
+
 uint64_t run_screen_total_of(const run_output_index *outputs, uint64_t run_id) {
-    const run_output_log *log;
-    if (outputs == NULL || run_id == 0u) return 0;
-    log = run_output_find(outputs, run_id);
-    if (log == NULL) return 0;
-    return run_output_total(&log->streams[RUN_SCREEN_STREAM_ROW]);
+    return run_output_total(run_screen_lines_of(outputs, run_id));
 }
 
 uint64_t run_screen_total(const run_view *screen, const run_output_index *outputs) {
