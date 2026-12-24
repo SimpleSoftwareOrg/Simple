@@ -38,6 +38,7 @@ bool frame_alerts_unsure(const screenframe_page *page) {
 }
 
 bool frame_nothing(const screenframe_page *page) {
+    if (page->alerts.state == SCREENFRAME_ROWS && page->alerts.open > 0) return false;
     return !page->trying && !frame_all_denied(page) && !frame_alerts_unsure(page) && state_all(page, true);
 }
 

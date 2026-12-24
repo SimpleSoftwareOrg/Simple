@@ -17,6 +17,7 @@ typedef struct frame_work {
     uint8_t reserved[7];
 } frame_work;
 
+void frame_name(core_buf_t *out, core_str_t name);
 core_str_t frame_words(frame_work *work, const char *pattern, core_str_t name);
 core_str_t frame_key(const json_value_t *part, const char *key);
 

@@ -9,7 +9,7 @@
 #include "ctest/ctest.h"
 #include "lib/base/core/str.h"
 
-enum { CLUB_VERSION_SIGNS = 12, CLUB_PRELOADS = 5 };
+enum { CLUB_VERSION_SIGNS = 12, CLUB_PRELOADS = 3 };
 
 static core_str_t club_html(void) {
     return (core_str_t){.ptr = (const char *)clubd_club_page, .len = clubd_club_page_len};
@@ -138,6 +138,7 @@ static void t_the_script_asks_as_the_server_reads(ctest_t *test) {
 static void t_the_renderer_gets_no_address_it_could_send_its_recording_to(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(club_js(), "replay:") + club_count(club_js(), "actions:") + club_count(club_js(), "stream:"), 0);
     CHECK_EQ_U64(test, club_count(club_js(), "startJui("), 1);
+    CHECK_EQ_U64(test, club_count(club_js(), "page: false"), 1);
 }
 
 CTEST_SUITE("clubd_club_page", {"the_files_of_the_club_page_stay_small", t_the_files_of_the_club_page_stay_small},

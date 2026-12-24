@@ -271,7 +271,7 @@ async function start() {
   const { startJui } = await import(`${base}js/main.js`);
   return startJui(byId("screen"), {
     core: `${base}jui.wasm`, protocol: `${base}protocol.wasm`, packages: `${base}catalogs/site.json`, layout: `${base}catalogs/site.json`,
-    shader: `${base}quad.wgsl`, fonts: `${base}fonts/fonts.json`, theme: "ant", density: coarse() ? "touch" : "comfortable", onMessage: heard,
+    shader: `${base}quad.wgsl`, fonts: `${base}fonts/fonts.json`, theme: "ant", page: false, density: coarse() ? "touch" : "comfortable", onMessage: heard,
   });
 }
 

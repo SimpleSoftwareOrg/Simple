@@ -1,3 +1,4 @@
+#include "lib/fmt/jutf8/jutf8.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/view/screenframe/src/screenframe_work.h"
 
@@ -19,11 +20,23 @@ void frame_put_string(core_buf_t *out, core_str_t text) {
     json_w_string(&writer, text);
 }
 
+void frame_name(core_buf_t *out, core_str_t name) {
+    const unsigned char *bytes = (const unsigned char *)name.ptr;
+    size_t place = 0;
+    while (place < name.len) {
+        size_t length = json_utf8_seq_len(bytes + place, name.len - place);
+        size_t taken = length == 0 ? name.len - place : length;
+        bool seen = length == 0 || !json_utf8_hidden(bytes + place, length) || json_utf8_in_emoji(bytes, name.len, place);
+        if (seen) core_buf_put(out, name.ptr + place, taken);
+        place += taken;
+    }
+}
+
 core_str_t frame_words(frame_work *work, const char *pattern, core_str_t name) {
     core_buf_truncate(&work->words, 0);
     for (const char *letter = pattern; *letter != '\0'; letter++) {
         if (*letter == '~') {
-            core_buf_put_str(&work->words, name);
+            frame_name(&work->words, name);
         } else {
             core_buf_put_char(&work->words, *letter);
         }

@@ -38,20 +38,6 @@ static void page_lines(frame_work *work) {
     frame_put(work->out, "]}}\n", (core_str_t){0});
 }
 
-static bool page_feed(frame_work *work) {
-    char *bytes = core_arena_alloc(work->arena, PAGE_DATA_BYTES, 1);
-    core_buf_t data;
-    core_buf_t *lines = work->out;
-    if (bytes == NULL || !core_buf_init(&data, bytes, PAGE_DATA_BYTES)) return false;
-    work->out = &data;
-    frame_data(work);
-    work->out = lines;
-    if (core_buf_overflow(&data)) return false;
-    if (json_parse(work->arena, core_buf_str(&data), NULL, &work->data, NULL) != JSON_OK) return false;
-    work->feed.data = work->data;
-    return true;
-}
-
 static bool page_fits(frame_work *work) {
     screendoc *doc = work->page->doc;
     screenframe_room room;
@@ -83,6 +69,23 @@ static bool page_shorten(frame_work *work) {
     uint32_t rows = work->feed.rows[longest];
     uint32_t step = rows < PAGE_STEP ? 1 : rows / PAGE_STEP;
     work->feed.rows[longest] = (rows - step) & UINT8_MAX;
+    return true;
+}
+
+static bool page_feed(frame_work *work) {
+    char *bytes = core_arena_alloc(work->arena, PAGE_DATA_BYTES, 1);
+    core_buf_t data;
+    core_buf_t *lines = work->out;
+    bool room = bytes != NULL;
+    do {
+        if (!room || !core_buf_init(&data, bytes, PAGE_DATA_BYTES)) return false;
+        work->out = &data;
+        frame_data(work);
+        work->out = lines;
+        room = !core_buf_overflow(&data) || page_shorten(work);
+    } while (core_buf_overflow(&data));
+    if (json_parse(work->arena, core_buf_str(&data), NULL, &work->data, NULL) != JSON_OK) return false;
+    work->feed.data = work->data;
     return true;
 }
 

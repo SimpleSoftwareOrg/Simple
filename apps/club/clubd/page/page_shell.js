@@ -252,7 +252,7 @@ export async function openShell(name, table, keeps, lists) {
     const { startJui } = await import(`${base}js/main.js`);
     ui = await startJui(byId("screen"), {
       core: `${base}jui.wasm`, protocol: `${base}protocol.wasm`, packages: `${base}catalogs/site.json`, layout: `${base}catalogs/site.json`,
-      shader: `${base}quad.wgsl`, fonts: `${base}fonts/fonts.json`, theme: "ant",
+      shader: `${base}quad.wgsl`, fonts: `${base}fonts/fonts.json`, theme: "ant", page: false,
       density: matchMedia("(pointer:coarse)").matches ? "touch" : "comfortable", onMessage: heard,
     });
   } catch (error) {

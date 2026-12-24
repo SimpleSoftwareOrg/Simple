@@ -115,6 +115,15 @@ static void t_words_past_1020_bytes_end_with_a_sign_for_more(ctest_t *test) {
     CHECK(test, life_run(kit) == PAGELOOK_DONE && look_kit_says("m\xE2\x80\xA6\"") && !look_kit_says(life_long));
 }
 
+static void t_the_advice_of_an_empty_page_comes_from_the_caller(ctest_t *test) {
+    look_kit *kit = look_kit_begin();
+    kit->reads[KIT_NEXT].count = 0;
+    kit->reads[KIT_NIGHTS].count = 0;
+    kit->page.advice = core_str_from_cstr("Ask the harbour.");
+    CHECK(test, look_kit_run(kit, PAGELOOK_ARENA_BYTES) == PAGELOOK_DONE);
+    CHECK(test, look_kit_says("There is nothing more here for you now. Ask the harbour."));
+}
+
 CTEST_SUITE("pagelook_life", {"nothing_of_a_look_stays_behind", t_nothing_of_a_look_stays_behind},
             {"a_dropped_look_leaves_nothing_and_gives_no_page", t_a_dropped_look_leaves_nothing_and_gives_no_page},
             {"a_new_look_takes_the_place_of_an_unfinished_one", t_a_new_look_takes_the_place_of_an_unfinished_one},
@@ -123,4 +132,5 @@ CTEST_SUITE("pagelook_life", {"nothing_of_a_look_stays_behind", t_nothing_of_a_l
             {"a_page_of_words_needs_no_document", t_a_page_of_words_needs_no_document},
             {"links_come_from_the_caller", t_links_come_from_the_caller},
             {"words_lose_hidden_marks_and_line_ends", t_words_lose_hidden_marks_and_line_ends},
-            {"words_past_1020_bytes_end_with_a_sign_for_more", t_words_past_1020_bytes_end_with_a_sign_for_more})
+            {"words_past_1020_bytes_end_with_a_sign_for_more", t_words_past_1020_bytes_end_with_a_sign_for_more},
+            {"the_advice_of_an_empty_page_comes_from_the_caller", t_the_advice_of_an_empty_page_comes_from_the_caller})

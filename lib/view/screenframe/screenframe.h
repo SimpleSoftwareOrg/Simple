@@ -170,6 +170,7 @@ typedef struct screenframe_page {
     core_str_t screen;
     core_str_t person;
     core_str_t owners;
+    core_str_t advice;
     core_str_t maker;
     core_str_t made;
     core_str_t said;
