@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "systems/posting/editorial/alert_book/alert_book.h"
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
@@ -71,6 +72,8 @@ typedef struct posting_compose_run {
     const posting_content_state *content;
     const publications_book *publications;
     const drafting_state *drafting;
+    const posting_alerts_state *alerts;
+    int64_t now_utc;
 } posting_compose_run;
 
 typedef struct posting_compose_input {
@@ -103,11 +106,13 @@ typedef struct posting_compose_answer {
     bool created;
     uint8_t reserved[4];
     int64_t watch_start_utc;
+    bool watch_full;
     const rules_zone_set *zone;
 } posting_compose_answer;
 
 const posting_ask_access *posting_compose_read_access(const ev_view *view);
 const posts_state *posting_compose_read_posts(const ev_view *view);
+const posting_alerts_state *posting_compose_read_alerts(const ev_view *view);
 const rules_state *posting_compose_read_rules(const ev_view *view);
 const posting_content_state *posting_compose_read_content(const ev_view *view);
 const publications_book *posting_compose_read_publications(const ev_view *view);

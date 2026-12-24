@@ -46,7 +46,7 @@ static const posting_alert_record *posting_alerts_raise_find(uint8_t kind, const
 static void t_layout_and_limits_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(posting_alert_record), 88);
     CHECK_EQ_U64(test, sizeof(posting_alert_link), 56);
-    CHECK_EQ_U64(test, sizeof(posting_alerts_state), 393440);
+    CHECK_EQ_U64(test, sizeof(posting_alerts_state), 394464);
     CHECK_EQ_U64(test, offsetof(posting_alert_record, site_id), 58);
     CHECK_EQ_U64(test, offsetof(posting_alert_record, person), 60);
     CHECK_EQ_U64(test, offsetof(posting_alert_record, week_day), 64);

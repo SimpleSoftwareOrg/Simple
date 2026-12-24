@@ -9,8 +9,13 @@ enum {
     WEEK_ROW_CHANGES = 16,
     WEEK_ROW_PART = WEEK_WATCH_ID_BYTES + 9,
     WEEK_ROW_OWN_BRAND = 1,
-    WEEK_ROW_OTHER_BRANDS = 2
+    WEEK_ROW_OTHER_BRANDS = 2,
+    WEEK_ROW_LEFT_OUT = 3
 };
+
+/* One row for all posts that found no place in the watch; its subject is no post's id. */
+static const uint8_t week_left_out_subject[EDITORIAL_ID_BYTES] = {0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE,
+                                                                 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE};
 
 /* What the chat was told of: the changes of the post's own brand. Zero when there is none. */
 static uint32_t week_row_mark_of_own(const week_watch_change *changes, uint32_t count, uint8_t brand) {
@@ -47,7 +52,29 @@ static void posting_alerts_week_row(posting_alerts_state *state, const ev_head *
     if (count > 0u) posting_alerts_raise(state, &req);
 }
 
+static void posting_alerts_week_left_out_row(posting_alerts_state *state, const ev_head *head) {
+    uint8_t first[EDITORIAL_ID_BYTES] = {0};
+    uint32_t count = week_watch_left_out_count(&state->week, first);
+    posting_alert_raise_req req = {.subject = week_left_out_subject, .post_id = first, .time_us = head->time_us,
+                                   .kind = POSTING_ALERT_WEEK_CHANGED, .reason = WEEK_ROW_LEFT_OUT, .limit_s = count};
+    const posting_alert_record *open = posting_alerts_record_of(state, POSTING_ALERT_WEEK_CHANGED, week_left_out_subject);
+    bool is_open = posting_alerts_is_open(state, POSTING_ALERT_WEEK_CHANGED, week_left_out_subject);
+    if (is_open && open != NULL && count > 0u && open->limit_s == count) return;
+    if (is_open) posting_alerts_close_subject(state, POSTING_ALERT_WEEK_CHANGED, week_left_out_subject);
+    if (count > 0u) posting_alerts_raise(state, &req);
+}
+
+/* Posts whose seven days have passed leave the watch, with their rows. */
+static void posting_alerts_week_expire(posting_alerts_state *state, const ev_head *head) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    while (week_watch_expire(&state->week, head->time_us / WEEK_WATCH_US_PER_S, post_id)) {
+        posting_alerts_close_subject(state, POSTING_ALERT_WEEK_CHANGED, post_id);
+    }
+    posting_alerts_week_left_out_row(state, head);
+}
+
 static void posting_alerts_week_rows(posting_alerts_state *state, const ev_head *head) {
+    posting_alerts_week_expire(state, head);
     for (uint32_t index = 0; index < WEEK_WATCH_POSTS; index++) {
         if (state->week.posts[index].used != 0) posting_alerts_week_row(state, head, &state->week.posts[index]);
     }
@@ -72,7 +99,9 @@ void posting_alerts_week_drafted(posting_alerts_state *state, const ev_head *hea
                                   .brand = event->brand, .channel = event->channel};
     if (!posting_approval_has_no_event(event->event_id)) return;
     if (week_watch_find(&state->week, event->post_id) == NULL && event->origin != EDITORIAL_ORIGIN_PERSON) return;
+    posting_alerts_week_expire(state, head);
     week_watch_text(&state->week, &written);
+    posting_alerts_week_left_out_row(state, head);
     posting_alerts_week_row_of(state, head, event->post_id);
 }
 

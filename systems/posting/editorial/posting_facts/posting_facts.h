@@ -147,6 +147,7 @@ pub_follow_next posting_facts_next_change(const posting_view_facts *facts, const
 /* What changed in the week of a hand-written post since its text: the lead, then one part for each change. */
 bool posting_facts_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id,
                             const char *lead);
+void posting_facts_put_week_left_out(posting_view_buf *buf, const posting_view_facts *facts);
 void posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_refused(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
