@@ -71,3 +71,12 @@ c_test(
         "//systems/factory_work/run/steps:steps",
     ],
 )
+
+c_test(
+    name = "run_result_ends_test",
+    srcs = ["tests/run_result_ends_test.c"],
+    deps = [
+        ":bench",
+        "//systems/factory_work/run/run_keep:ends_once",
+    ],
+)

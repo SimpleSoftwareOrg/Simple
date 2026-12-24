@@ -34,6 +34,7 @@ evtest_rc run_tools_bench_patch(uint64_t run_id, const char *rows);
 evtest_rc run_tools_bench_stored(uint64_t run_id, uint8_t stream, uint8_t fill);
 evtest_rc run_tools_bench_window(uint64_t run_id, uint8_t stream, const char *lines);
 evtest_rc run_tools_bench_restart(void);
+evtest_rc run_tools_bench_end(uint16_t kind, uint64_t run_id);
 evtest_rc run_tools_bench_refold(void);
 void run_tools_bench_blob(const char *text);
 void run_tools_bench_said_blobs(core_str_t words, const char *report);
