@@ -23,3 +23,6 @@ asks the channel once to delete the message, if the message can be deleted by no
 A question that also reads the publications (the number of a message, whether it may be changed or deleted, what `withdraw` does) is in
 `../pub_follow`, because a helper reads no module. `tests/pub_follow_book_test.c` covers the lookups, the words and a full table; the rest is
 tested by `../pub_follow`.
+
+While an action is `IN_FLIGHT`, its `reason` says whether the call came back and goes again: 0 it is on its way, `PUB_FOLLOW_BACK` it was not
+taken, `PUB_FOLLOW_BACK_FOR_A_PAUSE` the channel asked for a pause. `pub_follow_waits_to_leave` is true then and while the action is `PENDING`.

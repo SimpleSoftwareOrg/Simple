@@ -405,7 +405,29 @@ static void t_resolve_words_find_by_what_was_sent_and_correct_to_what_is_now(cte
     CHECK(test, strstr(resolve_words_of(resolve_words_ask, &item), "begins \"Blue Party tonight\". Then") != NULL);
 }
 
+static const char *resolve_words_told(const resolve_words_deletion *told) {
+    posting_view_buf buf = {.data = resolve_words_room, .cap = sizeof resolve_words_room - 1u};
+    resolve_words_put_deletion(&buf, told);
+    resolve_words_room[buf.used] = '\0';
+    return resolve_words_room;
+}
+
+static void t_resolve_words_a_held_deletion_says_why_and_what_to_do(ctest_t *test) {
+    resolve_words_deletion told = {.held_by = "the channel is switched off", .gone_pub_id = RESOLVE_WORDS_PUB};
+    CHECK_EQ_STR(test, resolve_words_told(&told),
+                 "The message is still on the channel, and Simple does not delete it now: the channel is switched off. Delete it there by"
+                 " hand, then call resolve with pub_id=30000000000000000000000000000001 and outcome \"not_online\". Until then the message"
+                 " counts as online. Or let the channel run again with `switch_set`: then Simple deletes it by itself, and all"
+                 " that waits goes out too, so look at `waiting` first.");
+    told.held_by = "the channel asked for a pause";
+    told.is_paused = 1;
+    CHECK_EQ_STR(test, resolve_words_told(&told),
+                 "The message is still on the channel, and Simple does not delete it now: the channel asked for a pause. It deletes it by"
+                 " itself after the pause. If that is too late, delete the message there by hand.");
+}
+
 CTEST_SUITE("resolve_words",
+            {"a_held_deletion_says_why_and_what_to_do", t_resolve_words_a_held_deletion_says_why_and_what_to_do},
             {"find_by_what_was_sent_and_correct_to_what_is_now", t_resolve_words_find_by_what_was_sent_and_correct_to_what_is_now},
             {"a_taken_number_names_its_post", t_resolve_words_a_taken_number_names_its_post},
             {"two_online_name_the_step", t_resolve_words_two_online_name_the_step},

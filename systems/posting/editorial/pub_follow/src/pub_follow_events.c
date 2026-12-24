@@ -63,6 +63,14 @@ void pub_follow_book_on_pub_unknown(void *state, const ev_head *head, const edit
     book->actions[index].changed_us = head->time_us;
 }
 
+static void note_started(pub_follow_action *item, const ev_head *head) {
+    if (item->status == PUB_FOLLOW_STATUS_PENDING) {
+        item->status = PUB_FOLLOW_STATUS_IN_FLIGHT;
+        item->changed_us = head->time_us;
+    }
+    if (item->status == PUB_FOLLOW_STATUS_IN_FLIGHT) item->reason = 0;
+}
+
 void pub_follow_book_on_chan_started(void *state, const ev_head *head, const channels_started *event) {
     pub_follow_state *book = state;
     uint32_t index;
@@ -70,11 +78,7 @@ void pub_follow_book_on_chan_started(void *state, const ev_head *head, const cha
     if (event->operation != CHANNELS_OP_EDIT && event->operation != CHANNELS_OP_DELETE) return;
     index = pub_follow_find_action_key(book, event->pub_id, event->channel);
     if (index == PUB_FOLLOW_ACTION_CAP) return;
-    if (book->actions[index].operation != event->operation) return;
-    if (book->actions[index].status == PUB_FOLLOW_STATUS_PENDING) {
-        book->actions[index].status = PUB_FOLLOW_STATUS_IN_FLIGHT;
-        book->actions[index].changed_us = head->time_us;
-    }
+    if (book->actions[index].operation == event->operation) note_started(&book->actions[index], head);
 }
 
 static void finish_ended_success(pub_follow_state *book, uint32_t index, const ev_head *head) {
@@ -95,6 +99,11 @@ bool pub_follow_is_settled(const pub_follow_action *action) {
     return action->status == PUB_FOLLOW_STATUS_FAILED && pub_follow_ends_deletion(action->reason);
 }
 
+static bool goes_again(uint8_t result) {
+    return result == CHANNELS_RESULT_RETRY || result == CHANNELS_RESULT_RATE_LIMITED || result == CHANNELS_RESULT_QUEUE_BUSY ||
+           result == CHANNELS_RESULT_AUTH_REFUSED;
+}
+
 static void apply_ended_result(pub_follow_state *book, uint32_t index, const ev_head *head,
                               const channels_ended *event) {
     pub_follow_action *item = &book->actions[index];
@@ -107,6 +116,8 @@ static void apply_ended_result(pub_follow_state *book, uint32_t index, const ev_
         item->status = PUB_FOLLOW_STATUS_UNKNOWN;
         item->reason = event->reason;
         item->changed_us = head->time_us;
+    } else if (goes_again(event->result) && item->status == PUB_FOLLOW_STATUS_IN_FLIGHT) {
+        item->reason = event->result == CHANNELS_RESULT_RATE_LIMITED ? PUB_FOLLOW_BACK_FOR_A_PAUSE : PUB_FOLLOW_BACK;
     }
 }
 

@@ -62,6 +62,18 @@ static void t_what_finds_no_room_is_counted(ctest_t *test) {
     CHECK_EQ_U64(test, pub_follow_dropped(&book), 2);
 }
 
+static void t_only_a_call_that_has_not_left_waits_to_leave(ctest_t *test) {
+    pub_follow_action action = {.status = PUB_FOLLOW_STATUS_PENDING};
+    CHECK(test, !pub_follow_waits_to_leave(NULL));
+    CHECK(test, pub_follow_waits_to_leave(&action));
+    action.status = PUB_FOLLOW_STATUS_IN_FLIGHT;
+    CHECK(test, !pub_follow_waits_to_leave(&action));
+    action.reason = 1;
+    CHECK(test, pub_follow_waits_to_leave(&action));
+    action.status = PUB_FOLLOW_STATUS_FAILED;
+    CHECK(test, !pub_follow_waits_to_leave(&action));
+}
+
 static void t_an_approval_takes_a_withdrawal_back(ctest_t *test) {
     pub_follow_action *action;
     memset(&book, 0, sizeof book);
@@ -133,6 +145,7 @@ CTEST_SUITE("pub_follow_book", {"a_deletion_that_ended_is_not_given_up_again", t
             {"an_approval_takes_a_withdrawal_back", t_an_approval_takes_a_withdrawal_back},
             {"a_withdrawal_ends_with_its_message", t_a_withdrawal_ends_with_its_message},
             {"a_correction_knows_since_when_its_message_is_wanted_again", t_a_correction_knows_since_when_its_message_is_wanted_again},
+            {"only_a_call_that_has_not_left_waits_to_leave", t_only_a_call_that_has_not_left_waits_to_leave},
             {"the_old_publication_has_the_word_of_its_edit", t_the_old_publication_has_the_word_of_its_edit},
             {"a_deletion_is_not_the_edit_of_an_old_publication", t_a_deletion_is_not_the_edit_of_an_old_publication},
             {"a_replaced_message_says_so_and_a_withdrawn_one_says_nothing", t_a_replaced_message_says_so_and_a_withdrawn_one_says_nothing},

@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "change_held",
+    srcs = ["src/change_held.c"],
+    headers = ["change_held.h"],
+    exported_deps = [
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "change_held_test",
+    srcs = ["tests/change_held_test.c"],
+    deps = [":change_held"],
+)

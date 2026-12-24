@@ -264,16 +264,23 @@ Sends stop on the next tick; due publications stay waiting with reason `switch_o
 counted by `posting_status` (`held=N (waits, the channel is switched off)`); there is no alert, because a person did it.
 A call already in flight finishes and settles normally (`live`, `failed`, or `unknown`).
 The switch holds back everything that has not started: new posts, corrections and deletions. So a message that is withdrawn while the
-channel is off stays online until the channel is on again; until then `posting_show` says `follow=delete_pending`, and `held=` counts
-it. If it must go at once, delete it by hand. A new post that is withdrawn while the channel is off is not sent later either; `held=`
-counts it until the channel is on again, and then it ends as `failed`.
-Use this switch to stop a channel. Do not make it a manual channel for that: what already waits could still go out afterwards.
+channel is off stays online until the channel is on again. The answer to `posting_withdraw` says so, `posting_waiting` and `posting_alerts`
+name it (`the message is still online, its deletion waits: the channel is switched off`), and `held=` counts it. If it must go at once,
+delete it by hand and then call `posting_resolve` with the `pub_id` of the row and the outcome `not_online`: both rows go. Once the
+channel is on again it is still asked one time. It answers that the message is gone, and nothing more follows (on Facebook an alert can come
+once, see below); if the message was still there after all, it is deleted then. The same rows stand there when a channel is stopped, and while
+a channel wants a pause after too many calls (`the channel asked for a pause`): then Simple deletes the message by itself after the pause.
+A new post that is withdrawn while the channel is off is not sent later either; `held=` counts it until the channel is on again, and then it
+ends as `failed`.
+Use this switch to stop a channel, `posting_switch_set` with `"enabled":false`. **Never change a running channel to manual:** approved posts
+then do not go out, a withdrawn message can stay online, and nothing says so. Once the channel is back at the API, what waited can still
+go out by itself, late.
 On `listing` channels (`outcome_class = 1`), read-only `CHECK` calls for `unknown` items still run while switched off.
 Resolve every `in_flight` and `unknown` publication before re-enabling the old publisher.
 
 **Switching on again** sends at once, within seconds, all that waited: new posts whose time came, corrections and deletions. Before it:
 1. Call `posting_status`, and when it says `held=N`, call `posting_waiting` and read the rows of the channel on every page.
-   A deletion that waits has no row: `held=` counts it, and `posting_show` names it (`follow=delete_pending`).
+   A deletion that waits has a row too, with the words `its deletion waits`.
 2. Withdraw each post that should no longer go out. What was approved before the switch needs no second approval.
 3. Was a message deleted by hand in the meantime? A deletion that still waits asks the channel once, hears that the message is gone, and
    ends; on Facebook an alert comes once although nothing is online (see "A refused deletion"). A correction for a message that is
@@ -551,7 +558,17 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
    post begins. If the channel has another destination by now, it says to look at the destination the channel had when the message went
    out, not at the one it has now, and when it was changed.
    When Simple has looked itself, the row in `alerts` says how often and when last: `Simple looked 5 times, last at ..., and could not settle it`.
-2. Look at the channel, then call `resolve` with one `outcome`:
+2. **Look at the channel itself before you answer. Simple believes your answer.** A wrong answer about a post whose send was lost:
+   - `online`, and it is not there: it never goes out.
+   - `not_online`, and it is there: it stays online, nothing names it, and a new text goes out beside it as a second post.
+   - `send_again`, and it is there: two posts are online, and Simple does not notice.
+
+   After a lost correction, a wrong `online` leaves the old text online, and a wrong `not_online` makes `show` name the old text although
+   the new one is there. Do not count on a later look: on Telegram there is none. Google, Facebook and Instagram are looked at again after
+   `online`, but not after `not_online`. Only a deletion that was still waiting, on a channel that was off, stopped or in a pause, is sent
+   once more.
+
+   Then call `resolve` with one `outcome`:
 
 | `outcome` | When | What happens |
 |---|---|---|
@@ -676,7 +693,8 @@ approved already and waits for post ...`. Approve that one, or withdraw it, and 
 When the other post needs something else first, such as a text, `action` names that step and `do` leads to its own row. To send the approved post on its own, call `schedule`.
 
 **Groups of `waiting_all`:** each row of `waiting` is in one group, so the counts of these groups add up to the number that `waiting` names:
-`pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `no_time` (approved, without a
+`pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `changes_paused` (a deletion or correction
+that goes out by itself after a pause the channel asked for), `no_time` (approved, without a
 time), `posts_missed`, `plans_lost`, `posts_failed`, `no_destination` (approved, but the channel does not know where to send it) and `event_begun` (missed, refused or never planned, and the event has begun: nothing to do).
 `desk_runs` and `channels_halted` are not posts and are counted apart.
 
@@ -770,7 +788,7 @@ When the answer to the deletion was lost, it says `withdrawn, it is not known wh
 | State | Meaning for a person | Resolving action in `waiting` |
 |---|---|---|
 | `due` | Waiting for switch, slot, hold, or worker claim | Not in `waiting`; check switch/watch/desk status |
-| `in_flight` | Call or desk lease is currently running | Wait for settlement or lease expiry |
+| `in_flight` | Call or desk lease is currently running | While `show` says `in_flight`, do not approve again; wait for the answer (or for the end of the lease) |
 | `waiting, the channel is stopped: <reason>` | `due` or `in_flight`, and the channel stopped itself | `switch_set` after the cause is removed |
 | `live` | Published (`confirmed` is 0 after the send, 1 after a look has seen the post or a desk live report with evidence) | None; terminal state |
 | `failed`, then the refusal in words when one is stored | Did not publish; a planned post also has a `post_failed` alert | `show`, which says the next step |
