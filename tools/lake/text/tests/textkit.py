@@ -1,0 +1,74 @@
+"""What the tests of clean.py and index.py share: made-up values, built here so that none stands in the repository."""
+
+import base64
+import hashlib
+import importlib.util
+import os
+import pathlib
+
+HERE = pathlib.Path(__file__).resolve().parent
+GITLEAKS = os.environ.get("GITLEAKS", "")
+
+
+def load(name):
+    specification = importlib.util.spec_from_file_location(name, HERE.parent / (name + ".py"))
+    module = importlib.util.module_from_spec(specification)
+    specification.loader.exec_module(module)
+    return module
+
+
+def need_gitleaks():
+    if not os.access(GITLEAKS, os.X_OK):
+        raise RuntimeError("set GITLEAKS to the program gitleaks 8.30.1")
+
+
+def noise(name, size):
+    """The same bytes for the same name at each run, without any order in them."""
+    return b"".join(hashlib.sha256(b"%s %d" % (name.encode(), step)).digest() for step in range(size // 32 + 1))[:size]
+
+
+def key_lines(name, count=8):
+    """Lines of 64 characters and a last one of 12."""
+    text = base64.b64encode(noise(name, 48 * count - 40)).decode()
+    return [text[place:place + 64] for place in range(0, len(text), 64)]
+
+
+def service_key(name):
+    return "gh" + "p_" + base64.b64encode(noise(name, 60)).decode().replace("+", "a").replace("/", "b")[:36]
+
+
+def google_token(name):
+    return "ya" + "29." + noise(name, 30).hex()
+
+
+BEGIN = "-----BEGIN PRIVATE" + " KEY-----"
+END = "-----END PRIVATE" + " KEY-----"
+KEY = key_lines("key")
+SERVICE = service_key("service")
+PLANTED = {
+    "service key": [SERVICE],
+    "service key that asks to be allowed": ["x " + service_key("allowed") + " # gitleaks" + ":allow"],
+    "google token": ["Bearer " + google_token("google")],
+    "whole private key": [BEGIN, *KEY, END],
+    "private key without END": [BEGIN, *key_lines("no end")],
+    "private key without BEGIN": [*key_lines("no begin")],
+    "quoted private key": ["> " + line for line in [BEGIN, *key_lines("quoted"), END]],
+    "quoted private key without END": ["> " + line for line in [BEGIN, *key_lines("quoted, no end")]],
+    "indented key text": ["    " + line for line in key_lines("indented", 3)],
+    "key text in a program": ['"%s\\n" +' % line for line in key_lines("program")],
+    "short key behind headers": [BEGIN, "Proc-Type: 4,ENCRYPTED", "DEK-Info: none", "", *key_lines("headers", 2)],
+    "bank number": ["to BG11 ABCD 1234 5678 9012 34 please"],
+    "bank number in one piece": ["to BG11ABCD12345678901234 please"],
+    "short bank number": ["to NO11 1234 5678 901 please"],
+    "mail address": ["ask invented.person@mail.example today"],
+    "phone number": ["call +359 00 123 4567 today"],
+    "phone number at home": ["call 0999123456 today"],
+    "phone number in groups": ["call (555) 010-1234 today"],
+    "private network address": ["on 192.168.77.88:80 now"],
+    "private network address of ten": ["on http://10.77.88.99/x now"],
+    "private network address, version 6": ["on fd77:88::99 now"],
+}
+KEYS = {"key": 8, "no end": 8, "no begin": 8, "quoted": 8, "quoted, no end": 8, "indented": 3, "program": 8, "headers": 2}
+SECRETS = [line for name, count in KEYS.items() for line in key_lines(name, count)] + [
+    SERVICE, service_key("allowed"), google_token("google"), "BG11 ABCD", "BG11ABCD", "NO11 1234", "invented.person", "123 4567",
+    "0999123456", "010-1234", "192.168.77.88", "10.77.88.99", "fd77:88"]
