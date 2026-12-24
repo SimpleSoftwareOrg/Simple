@@ -27,8 +27,14 @@ static bool state_counts_blocking(uint8_t state) {
     return state == EDITORIAL_POST_DRAFT || state == EDITORIAL_POST_STALE_STATE;
 }
 
+static bool in_whole_week(const week_batch_override *override, const posts_entry *entry) {
+    int32_t week_day = 0;
+    return override->is_whole_week != 0u && entry->channel == override->whole_channel &&
+           rules_week_day(override->whole_rules, entry->event_start_utc, &week_day) && week_day == override->whole_week_day;
+}
+
 static bool approved_with(const week_batch_override *override, const posts_entry *entry) {
-    if (override->is_whole_week != 0u && state_counts_blocking(entry->state)) {
+    if (state_counts_blocking(entry->state) && in_whole_week(override, entry)) {
         return true;
     }
     for (uint32_t index = 0u; index < override->approved_count; index++) {

@@ -1174,6 +1174,23 @@ c_test(
 )
 
 c_test(
+    name = "posting_sheet_days_system_test",
+    srcs = [
+        "tests/posting_sheet_days_system_test.c",
+        "tests/posting_approval_kit.c",
+        "tests/posting_composed_kit.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
     name = "posting_sheet_waits_system_test",
     srcs = [
         "tests/posting_sheet_waits_system_test.c",
