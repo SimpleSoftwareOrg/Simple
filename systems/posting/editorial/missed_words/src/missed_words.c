@@ -16,6 +16,10 @@ void missed_words_why(posting_view_buf *buf, uint8_t cause, uint32_t limit_s) {
         posting_view_buf_cstr(buf, "the event has already begun");
         return;
     }
+    if (cause == MISSED_WORDS_BY_HAND) {
+        posting_view_buf_cstr(buf, "its time came while the channel was worked by hand");
+        return;
+    }
     posting_view_buf_cstr(buf, cause_text(cause));
     posting_view_buf_cstr(buf, "it was more than ");
     posting_view_buf_length(buf, limit_s);

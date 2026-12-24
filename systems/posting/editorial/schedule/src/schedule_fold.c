@@ -222,10 +222,24 @@ static bool valid_channel_name(uint8_t name_bytes, uint32_t tail_len) {
     return name_bytes >= 1u && name_bytes <= EDITORIAL_CHANNEL_NAME_MAX && tail_len == name_bytes;
 }
 
+static void keep_back_the_due(schedule_state *state, uint8_t channel, int64_t now_utc) {
+    const uint32_t count = schedule_safe_post_count(state);
+    for (uint32_t slot = 0; slot < count; slot++) {
+        schedule_entry *entry = &state->entries[slot];
+        if (entry->channel == channel && schedule_entry_waiting(entry) && entry->due_utc <= now_utc) entry->fired = SCHEDULE_KEPT_BACK;
+    }
+}
+
+static void schedule_set_mode(schedule_state *state, const ev_head *head, uint8_t channel, uint8_t mode) {
+    const bool is_back = mode == EDITORIAL_MODE_API && schedule_channel_mode(state, channel) != EDITORIAL_MODE_API;
+    if (is_back && ev_time_known(head)) keep_back_the_due(state, channel, schedule_time_us_to_utc(head->time_us));
+    state->channels[channel - 1u].mode = mode;
+    state->channels[channel - 1u].has_mode = 1u;
+}
+
 void schedule_state_on_channel_set(void *raw_state, const ev_head *head, const editorial_channel_set *event,
                                    ev_bytes tail) {
     schedule_state *state = raw_state;
-    (void)head;
     if (state == NULL || event == NULL) return;
     if (!valid_channel_scalars(event->channel, event->mode, event->enabled, event->lang_count) ||
         !valid_channel_name(event->name_bytes, tail.len) ||
@@ -233,14 +247,12 @@ void schedule_state_on_channel_set(void *raw_state, const ev_head *head, const e
         schedule_bump(&state->unapplied);
         return;
     }
-    state->channels[event->channel - 1u].mode = event->mode;
-    state->channels[event->channel - 1u].has_mode = 1u;
+    schedule_set_mode(state, head, event->channel, event->mode);
 }
 
 void schedule_state_on_channel_desc(void *raw_state, const ev_head *head, const editorial_channel_desc *event,
                                     ev_bytes tail) {
     schedule_state *state = raw_state;
-    (void)head;
     if (state == NULL || event == NULL) return;
     if (!valid_channel_scalars(event->channel, event->mode, event->enabled, event->lang_count) ||
         !valid_channel_name(event->name_bytes, tail.len) ||
@@ -248,8 +260,7 @@ void schedule_state_on_channel_desc(void *raw_state, const ev_head *head, const 
         schedule_bump(&state->unapplied);
         return;
     }
-    state->channels[event->channel - 1u].mode = event->mode;
-    state->channels[event->channel - 1u].has_mode = 1u;
+    schedule_set_mode(state, head, event->channel, event->mode);
 }
 
 void schedule_state_on_post_missed(void *raw_state, const ev_head *head, const editorial_post_missed *event) {

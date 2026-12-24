@@ -3,6 +3,8 @@
 #include <string.h>
 #include "systems/posting/editorial/publications/src/publications_glue.h"
 
+_Static_assert(POSTING_PUB_DERIVE_NO_CALL == OUTCALL_OUTCOME_OK, "a failure without a failed call never left");
+
 static const ev_bytes no_bytes = {.bytes = NULL, .len = 0, .reserved = 0};
 static int64_t utc_of_head(const ev_head *head) { return (head == NULL || head->time_us == INT64_MIN) ? 0 : head->time_us / 1000000; }
 static const publications_record *lookup_pub(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel) {

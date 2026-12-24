@@ -4,6 +4,7 @@ c_library(
     name = "resolve_words",
     srcs = [
         "src/resolve_words.c",
+        "src/resolve_words_hand.c",
         "src/resolve_words_held.c",
     ],
     headers = ["resolve_words.h", "src/resolve_words_internal.h"],

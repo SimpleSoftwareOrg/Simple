@@ -333,6 +333,11 @@ static void ask_token_again(chan_sync_done_ctx *ctx) {
     emit_ended_and_fold(ctx);
 }
 
+static bool stopped_by_hand(const chan_sync_done_ctx *ctx) {
+    return chan_sync_is_for_a_hand(&ctx->after->book, &ctx->item) && ctx->event->outcome == OUTCALL_OUTCOME_REFUSED &&
+           (ctx->arg.flags & CHANNELS_DONE_FLAG_NOT_SENT) != 0;
+}
+
 static void handle_check_refused(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
     if (refresh_wanted(ctx, chan)) {
         mark_refresh_unknown(ctx);
@@ -401,7 +406,7 @@ static void handle_publish_after(chan_sync_done_ctx *ctx, const chan_sync_channe
 
 static void handle_publish_done(chan_sync_done_ctx *ctx) { channels_story_refused ref = {0}; uint32_t err = ctx->arg.error_code;
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
-    if (token_gone(ctx, chan)) {
+    if (token_gone(ctx, chan) || stopped_by_hand(ctx)) {
         ask_token_again(ctx);
         return;
     }

@@ -158,7 +158,27 @@ static void test_a_post_without_a_place_is_missed_when_it_is_late(ctest_t *test)
     CHECK_EQ_U64(test, missed_result.missed_count, 1u);
 }
 
+static void missed_by_hand(ctest_t *test, uint32_t back_after_s, uint32_t due, uint32_t missed) {
+    CHECK(test, missed_open());
+    CHECK(test, sched_bench_channel_set(MISSED_CHANNEL, EDITORIAL_MODE_MANUAL, 1u));
+    sched_bench_advance_s(back_after_s);
+    CHECK(test, sched_bench_channel_set(MISSED_CHANNEL, EDITORIAL_MODE_API, 1u));
+    CHECK(test, missed_tick(100u, 100u));
+    CHECK_EQ_U64(test, missed_result.due_count, due);
+    CHECK_EQ_U64(test, missed_result.missed_count, missed);
+}
+
+static void test_the_switch_back_sends_only_what_was_still_ahead(ctest_t *test) {
+    missed_by_hand(test, 99u, 1u, 0u);
+    missed_by_hand(test, 100u, 0u, 1u);
+    CHECK(test, missed_fold(SCHED_BENCH_START_UTC + 100));
+    CHECK(test, sched_bench_schedule(MISSED_POST, 1u, MISSED_CHANNEL, sched_bench_now_utc() + 10));
+    CHECK(test, missed_tick(10u, 210u));
+    CHECK_EQ_U64(test, missed_result.due_count, 1u);
+}
+
 CTEST_SUITE("schedule_missed",
+            {"the_switch_back_sends_only_what_was_still_ahead", test_the_switch_back_sends_only_what_was_still_ahead},
             {"a_post_without_a_place_holds_back_no_other", test_a_post_without_a_place_holds_back_no_other},
             {"a_post_without_a_place_is_missed_when_it_is_late", test_a_post_without_a_place_is_missed_when_it_is_late},
             {"only_an_event_has_begun", test_only_an_event_has_begun},

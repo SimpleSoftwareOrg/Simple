@@ -6,21 +6,32 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/args/args.h"
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
+#include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/foreign/posting_foreign.h"
 
 enum {
     POSTING_SETUP_REASON_OK = 0, POSTING_SETUP_REASON_CALLER = 1, POSTING_SETUP_REASON_NOT_OWNER = 2,
     POSTING_SETUP_REASON_BAD_ARGS = 3, POSTING_SETUP_REASON_UNAVAILABLE = 4, POSTING_SETUP_REASON_OUT_OF_RANGE = 5,
     POSTING_SETUP_REASON_FULL = 6, POSTING_SETUP_REASON_NOT_FOUND = 7, POSTING_SETUP_REASON_DUPLICATE = 8,
-    POSTING_SETUP_REASON_NO_ZONE = 9, POSTING_SETUP_ACTUAL_TOOLS = 10
+    POSTING_SETUP_REASON_NO_ZONE = 9, POSTING_SETUP_ACTUAL_TOOLS = 10, POSTING_SETUP_BACK_ROOM = 1024
 };
 
 typedef struct posting_setup_facts {
     const posting_setup_state *owners; const posting_ask_access *access; const rules_state *rules;
     const drafting_state *drafting; const schedule_state *schedule; const posting_content_state *content;
+    const posts_state *posts; const week_batch_state *week_batch;
 } posting_setup_facts;
+
+typedef struct posting_setup_back {
+    const posts_state *posts; const rules_state *rules; const week_batch_state *week_batch;
+    const posting_content_state *content; const schedule_state *schedule;
+    int64_t now_us;
+    uint8_t channel, is_off, reserved[6];
+} posting_setup_back;
 
 typedef struct posting_setup_run {
     const call_request *call;
@@ -52,6 +63,8 @@ const rules_state *posting_setup_read_rules(const ev_view *view);
 const drafting_state *posting_setup_read_drafting(const ev_view *view);
 const schedule_state *posting_setup_read_schedule(const ev_view *view);
 const posting_content_state *posting_setup_read_content(const ev_view *view);
+const posts_state *posting_setup_read_posts(const ev_view *view);
+const week_batch_state *posting_setup_read_week_batch(const ev_view *view);
 
 unsigned char *posting_setup_emit_channel_set(ev_out *out, const editorial_channel_set *event, uint32_t tail_bytes);
 unsigned char *posting_setup_emit_channel_desc(ev_out *out, const editorial_channel_desc *event, uint32_t tail_bytes);
@@ -81,6 +94,8 @@ void posting_setup_finish(posting_setup_run *run, const posting_setup_audit_spec
 void posting_setup_finish_ahead(posting_setup_run *run, const posting_setup_audit_spec *spec, drafting_outlook look);
 void posting_setup_finish_fail(posting_setup_run *run, uint8_t outcome, uint8_t reason, const char *fallback);
 void posting_setup_emit_audit(const posting_setup_run *run, uint8_t outcome, uint8_t reason);
+
+void posting_setup_put_back(posting_view_buf *buf, const posting_setup_back *facts);
 
 void posting_setup_buf_raw(posting_setup_buf *buf, const char *text, size_t len);
 void posting_setup_buf_cstr(posting_setup_buf *buf, const char *text);

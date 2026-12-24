@@ -42,3 +42,19 @@ void posting_view_put_look_first(posting_view_buf *buf, core_str_t number, posti
     posting_view_buf_cstr(buf, how == POSTING_LINES_LOOK_STEP ? " is this post, because its number was typed by hand" : " is this post");
     posting_view_buf_cstr(buf, "; if it is not, leave that message alone and find this post on the channel. Then ");
 }
+
+static bool lines_removed(const posting_lines_named *post) {
+    if (post->is_withdrawn == 0) return false;
+    return post->reason == EDITORIAL_WITHDRAW_EVENT_REMOVED || post->reason == EDITORIAL_WITHDRAW_EVENT_CANCELLED;
+}
+
+core_str_t posting_lines_title(const posting_content_state *content, const posting_lines_named *post) {
+    const posting_content_event *event = posting_lines_event(content, post->event_id);
+    if (event != NULL) {
+        if (event->has_name == 0 || event->name_len == 0 || event->name_len > CALENDAR_TEXT_MAX) return core_str_from_cstr("(no name)");
+        return (core_str_t){event->name, event->name_len};
+    }
+    if (lines_removed(post)) return core_str_from_cstr("(event removed)");
+    if (post->origin == EDITORIAL_ORIGIN_PERSON) return core_str_from_cstr("(written by a person)");
+    return core_str_from_cstr("(event not known)");
+}

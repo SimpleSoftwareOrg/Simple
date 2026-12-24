@@ -196,6 +196,7 @@ static const ev_emit chan_sync_tick_emits[] = {
     {.kind = CHANNELS_OUTCALL_WANT, .most = CHANNELS_CHANNELS_MAX, .entry = &outcall_want_entry},
     {.kind = CHANNELS_REFUSAL_TEXT, .most = 1, .entry = &channels_refusal_text_entry},
     {.kind = CHANNELS_ENDED, .most = 2, .entry = &channels_ended_entry},
+    {.kind = CHANNELS_ALERT, .most = 1, .entry = &channels_alert_entry},
     {.kind = CHANNELS_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
@@ -223,7 +224,7 @@ static const ev_emit chan_sync_wake_emits[] = {
 
 static const ev_handler chan_sync_handlers[] = {
     {.kind = CHANNELS_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
-     .handle = chan_sync_thunk_clock_tick, .emits = chan_sync_tick_emits, .emit_count = 5},
+     .handle = chan_sync_thunk_clock_tick, .emits = chan_sync_tick_emits, .emit_count = 6},
     {.kind = CHANNELS_OUTCALL_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,
      .handle = chan_sync_thunk_outcall_done, .emits = chan_sync_done_emits, .emit_count = 9},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,

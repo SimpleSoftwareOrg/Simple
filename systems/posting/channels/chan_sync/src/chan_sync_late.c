@@ -4,23 +4,33 @@
 
 #include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
 
-static const char unable_text[] = "not done: this channel can no longer do that to a message";
-static const char late_text[] = "not sent: its time passed too long ago; to send it, schedule it again";
+typedef enum late_why {
+    LATE_NONE = 0,
+    LATE_PASSED = 1,
+    LATE_UNABLE = 2,
+    LATE_BY_HAND_POST = 3,
+    LATE_BY_HAND_CHANGE = 4
+} late_why;
 
-_Static_assert(sizeof unable_text <= sizeof late_text, "the shorter refusal fits as well");
-_Static_assert(sizeof late_text - 1 <= CHANNELS_REFUSAL_TEXT_MAX, "the refusal fits its text");
+static const char *const late_texts[] = {
+    "", "not sent: its time passed too long ago; to send it, schedule it again",
+    "not done: this channel can no longer do that to a message",
+    "not sent: this channel was set to be worked by hand",
+    "not done: this channel was set to be worked by hand"};
 
-static bool emit_refusal(const chan_sync_item *item, bool is_unable, ev_out *out) {
-    const uint8_t bytes = is_unable ? sizeof unable_text - 1 : sizeof late_text - 1;
+static bool emit_refusal(const chan_sync_item *item, late_why why, ev_out *out) {
+    const char *text = late_texts[why];
+    const size_t length = strlen(text);
     channels_refusal_text refusal;
     unsigned char *tail;
+    if (length > CHANNELS_REFUSAL_TEXT_MAX) return false;
     memset(&refusal, 0, sizeof refusal);
     memcpy(refusal.pub_id, item->pub_id, CHANNELS_ID_BYTES);
     refusal.channel = item->channel;
-    refusal.text_bytes = bytes;
-    tail = chan_sync_emit_refusal_text(out, &refusal, bytes);
+    memcpy(&refusal.text_bytes, &length, sizeof refusal.text_bytes);
+    tail = chan_sync_emit_refusal_text(out, &refusal, refusal.text_bytes);
     if (tail == NULL) return false;
-    memcpy(tail, is_unable ? unable_text : late_text, bytes);
+    memcpy(tail, text, length);
     ev_commit(out);
     return true;
 }
@@ -38,22 +48,56 @@ static bool has_lost_the_right(const chan_sync_after *after, const chan_sync_ite
     return item->operation == CHANNELS_OP_DELETE && (flags & EDITORIAL_CHAN_CAN_DELETE) == 0;
 }
 
+static late_why why_unsent(const chan_sync_after *after, const chan_sync_item *item) {
+    if (chan_sync_is_for_a_hand(&after->book, item)) {
+        return chan_sync_is_send(item) ? LATE_BY_HAND_POST : LATE_BY_HAND_CHANGE;
+    }
+    if (has_lost_the_right(after, item)) return LATE_UNABLE;
+    return chan_sync_too_late(&after->book, item, posting_media_time_utc(after->head.time_us)) ? LATE_PASSED : LATE_NONE;
+}
+
+static void fill_ended(channels_ended *ended, const chan_sync_item *item, late_why why) {
+    memset(ended, 0, sizeof *ended);
+    memcpy(ended->pub_id, item->pub_id, CHANNELS_ID_BYTES);
+    ended->operation = item->operation;
+    ended->attempt = item->attempt <= CHANNELS_ATTEMPTS_MAX ? item->attempt : CHANNELS_ATTEMPTS_MAX;
+    ended->channel = item->channel;
+    ended->result = CHANNELS_RESULT_CONTENT_REFUSED;
+    ended->step = item->step;
+    if (why == LATE_BY_HAND_CHANGE) ended->outcall_outcome = OUTCALL_OUTCOME_REFUSED;
+}
+
 bool chan_sync_refuse_unsent(chan_sync_after *after, uint32_t index, ev_out *out) {
     const chan_sync_item *item = &after->book.items[index];
+    const late_why why = why_unsent(after, item);
     channels_ended ended;
-    const bool is_unable = has_lost_the_right(after, item);
-    if (!is_unable && !chan_sync_too_late(&after->book, item, posting_media_time_utc(after->head.time_us))) return false;
+    if (why == LATE_NONE) return false;
     if (after->refused_late) return true;
     after->refused_late = true;
-    if (!emit_refusal(item, is_unable, out)) return true;
-    memset(&ended, 0, sizeof ended);
-    memcpy(ended.pub_id, item->pub_id, CHANNELS_ID_BYTES);
-    ended.operation = item->operation;
-    ended.attempt = item->attempt <= CHANNELS_ATTEMPTS_MAX ? item->attempt : CHANNELS_ATTEMPTS_MAX;
-    ended.channel = item->channel;
-    ended.result = CHANNELS_RESULT_CONTENT_REFUSED;
-    ended.step = item->step;
+    if (!emit_refusal(item, why, out)) return true;
+    fill_ended(&ended, item, why);
     emit_ended_in_tick(after, &ended, out);
+    return true;
+}
+
+static void give_up_the_look(chan_sync_after *after, uint32_t index, ev_out *out) {
+    const chan_sync_item *item = &after->book.items[index];
+    channels_alert alert;
+    if (after->refused_late) return;
+    after->refused_late = true;
+    memset(&alert, 0, sizeof alert);
+    memcpy(alert.pub_id, item->pub_id, CHANNELS_ID_BYTES);
+    alert.failure_count = item->checks_done;
+    alert.channel = item->channel;
+    alert.reason = CHANNELS_ALERT_UNKNOWN_GAVE_UP;
+    if (chan_sync_emit_alert(out, &alert)) chan_sync_book_on_alert(&after->book, &after->head, &alert);
+}
+
+bool chan_sync_hand_over(chan_sync_after *after, uint8_t channel, ev_out *out) {
+    const uint32_t index = chan_sync_pick_waiting(&after->book, channel);
+    if (index == CHAN_SYNC_QUEUE_CAP) return false;
+    if (after->book.items[index].phase == CHAN_PHASE_UNKNOWN_WAIT) give_up_the_look(after, index, out);
+    else (void)chan_sync_refuse_unsent(after, index, out);
     return true;
 }
 

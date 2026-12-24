@@ -157,6 +157,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_content_hand_test",
+    srcs = ["tests/posting_content_hand_test.c"],
+    deps = _TEST_DEPS + [":kit"],
+)
+
+c_test(
     name = "posting_content_zone_test",
     srcs = ["tests/posting_content_zone_test.c"],
     deps = _TEST_DEPS + ["//systems/posting/shared/posting_zone:posting_zone"],

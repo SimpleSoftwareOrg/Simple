@@ -51,6 +51,24 @@ void posting_setup_finish(posting_setup_run *run, const posting_setup_audit_spec
     posting_setup_send_reply(run->out, run->call->ticket.conn, core_str_from_cstr(spec->text), spec->is_error);
 }
 
+static bool goes_back_to_simple(const posting_setup_run *run, const drafting_outlook *look, posting_setup_back *facts) {
+    const uint8_t mode = look->channel != NULL ? look->channel->mode : look->desc->mode;
+    const uint8_t enabled = look->channel != NULL ? look->channel->enabled : look->desc->enabled;
+    *facts = (posting_setup_back){.posts = run->facts.posts, .rules = run->facts.rules, .week_batch = run->facts.week_batch,
+                               .content = run->facts.content, .schedule = run->facts.schedule, .now_us = run->now_us,
+                               .channel = look->channel != NULL ? look->channel->channel : look->desc->channel,
+                               .is_off = enabled == 0 ? 1u : 0u};
+    return mode == EDITORIAL_MODE_API && schedule_channel_mode(facts->schedule, facts->channel) != EDITORIAL_MODE_API;
+}
+
+static void add_what_goes_out(const posting_setup_run *run, const drafting_outlook *look, size_t used) {
+    posting_view_buf names = {.data = run->scratch->show_buf, .cap = sizeof run->scratch->show_buf - 1u, .used = used};
+    posting_setup_back facts;
+    if (look->channel == NULL && look->desc == NULL) return;
+    if (goes_back_to_simple(run, look, &facts)) posting_setup_put_back(&names, &facts);
+    names.data[names.used] = '\0';
+}
+
 void posting_setup_finish_ahead(posting_setup_run *run, const posting_setup_audit_spec *spec, drafting_outlook look) {
     posting_setup_audit_spec told = *spec;
     drafting_ahead ahead;
@@ -59,10 +77,11 @@ void posting_setup_finish_ahead(posting_setup_run *run, const posting_setup_audi
     look.content = run->facts.content;
     look.now_utc = run->now_us / 1000000;
     ahead = drafting_look_ahead(&look);
-    (void)core_buf_init(&text, run->scratch->reply_buf, sizeof run->scratch->reply_buf);
+    (void)core_buf_init(&text, run->scratch->show_buf, sizeof run->scratch->show_buf);
     core_buf_put_str(&text, core_str_from_cstr(spec->text));
     form_setup_ahead_words(&text, ahead.fresh, ahead.anew);
     told.text = core_buf_cstr(&text);
+    add_what_goes_out(run, &look, core_buf_len(&text));
     posting_setup_finish(run, &told);
 }
 

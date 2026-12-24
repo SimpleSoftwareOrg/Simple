@@ -22,7 +22,8 @@ typedef enum pub_follow_hold {
     PUB_FOLLOW_HOLD_NONE = 0,
     PUB_FOLLOW_HOLD_TYPED = 1,
     PUB_FOLLOW_HOLD_CHANNEL = 2,
-    PUB_FOLLOW_HOLD_PLACE = 3
+    PUB_FOLLOW_HOLD_PLACE = 3,
+    PUB_FOLLOW_HOLD_HAND = 4
 } pub_follow_hold;
 
 enum {
@@ -80,6 +81,7 @@ const publications_record *pub_follow_number_owner(const pub_follow_state *state
 bool pub_follow_left_beside_new(const pub_follow_left *item);
 bool pub_follow_left_to_the_hand(const pub_follow_left *item);
 bool pub_follow_left_unchanged(const pub_follow_left *item);
+bool pub_follow_left_unsent(const pub_follow_left *item);
 bool pub_follow_left_unnumbered(const pub_follow_left *item);
 bool pub_follow_left_needs_word(const pub_follow_facts *facts, const publications_record *record);
 bool pub_follow_left_by_word(const pub_follow_left *item);

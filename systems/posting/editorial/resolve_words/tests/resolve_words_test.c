@@ -426,8 +426,18 @@ static void t_resolve_words_a_held_deletion_says_why_and_what_to_do(ctest_t *tes
                  " itself after the pause. If that is too late, delete the message there by hand.");
 }
 
+static void t_resolve_words_an_unsent_post_names_the_work_by_hand(ctest_t *test) {
+    resolve_words_case item = resolve_words_plain();
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_ask_unsent, &item),
+                 "Simple did not send this post, and this channel is worked by hand now. Open channel 2 and post it there by hand; it"
+                 " is a post that begins \"Blue Party tonight\"; show has the whole text and the pictures. Then call resolve with"
+                 " pub_id=30000000000000000000000000000001 and outcome \"online\", with its message number or url if you have it; or call"
+                 " withdraw if nobody shall post it.");
+}
+
 CTEST_SUITE("resolve_words",
             {"a_held_deletion_says_why_and_what_to_do", t_resolve_words_a_held_deletion_says_why_and_what_to_do},
+            {"an_unsent_post_names_the_work_by_hand", t_resolve_words_an_unsent_post_names_the_work_by_hand},
             {"find_by_what_was_sent_and_correct_to_what_is_now", t_resolve_words_find_by_what_was_sent_and_correct_to_what_is_now},
             {"a_taken_number_names_its_post", t_resolve_words_a_taken_number_names_its_post},
             {"two_online_name_the_step", t_resolve_words_two_online_name_the_step},

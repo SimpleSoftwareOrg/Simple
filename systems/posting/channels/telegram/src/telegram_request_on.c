@@ -32,7 +32,7 @@ static void *prepare_scratch(ev_out *out, telegram_req_work *work, telegram_req_
 static const posting_content_view *load_view(const ev_view *evview, const outcall_go *event, void *slot) {
     channels_call_arg arg;
     memcpy(&arg, event->arg, sizeof arg);
-    if (!posting_content_lookup(telegram_read_content(evview), arg.pub_id, slot)) return NULL;
+    if (!posting_content_lookup_to_call(telegram_read_content(evview), arg.pub_id, slot)) return NULL;
     return slot;
 }
 

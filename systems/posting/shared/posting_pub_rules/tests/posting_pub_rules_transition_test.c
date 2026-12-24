@@ -205,6 +205,15 @@ static void t_pub_rules_only_a_failed_change_becomes_live_by_a_person(ctest_t *t
     }
 }
 
+static void t_pub_rules_only_an_unsent_post_becomes_live_by_a_person(ctest_t *test) {
+    for (uint8_t mode = 1u; mode <= 3u; mode++) {
+        for (uint8_t actor = 1u; actor <= 2u; actor++) {
+            const publications_transition step = {.from_state = 4u, .to_state = 3u, .actor = actor, .mode = mode, .is_unsent = 1u};
+            CHECK_EQ_U64(test, publications_check_transition(&step), mode == 1u && actor == 2u ? 0u : 4u);
+        }
+    }
+}
+
 static void t_pub_rules_null_and_invalid_actor_are_bad_actor(ctest_t *test) {
     publications_transition step = {.from_state = 1u, .to_state = 2u, .actor = 1u, .mode = 1u};
     CHECK_EQ_U64(test, publications_check_transition(NULL), 2);
@@ -255,6 +264,7 @@ CTEST_SUITE("posting_pub_rules_transition",
             {"live_transitions", t_pub_rules_live_transitions},
             {"failed_transitions", t_pub_rules_failed_transitions},
             {"only_a_failed_change_becomes_live_by_a_person", t_pub_rules_only_a_failed_change_becomes_live_by_a_person},
+            {"only_an_unsent_post_becomes_live_by_a_person", t_pub_rules_only_an_unsent_post_becomes_live_by_a_person},
             {"unknown_transitions", t_pub_rules_unknown_transitions},
             {"wait_transitions", t_pub_rules_wait_transitions},
             {"null_and_invalid_actor_are_bad_actor", t_pub_rules_null_and_invalid_actor_are_bad_actor},

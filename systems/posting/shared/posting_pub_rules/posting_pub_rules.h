@@ -60,6 +60,7 @@ typedef struct publications_transition {
     uint8_t confirmed;
     uint8_t reason;
     uint8_t is_change;
+    uint8_t is_unsent;
 } publications_transition;
 
 const char *publications_reason_text(publications_reason reason);

@@ -36,7 +36,8 @@ typedef enum resolve_words_no {
     RESOLVE_WORDS_NO_TYPED = 20,
     RESOLVE_WORDS_NO_OPEN = 21,
     RESOLVE_WORDS_NO_WAITS = 22,
-    RESOLVE_WORDS_NO_MAX = 22
+    RESOLVE_WORDS_NO_UNSENT = 23,
+    RESOLVE_WORDS_NO_MAX = 23
 } resolve_words_no;
 
 typedef enum resolve_words_next {
@@ -66,7 +67,8 @@ typedef struct resolve_words_case {
     uint8_t is_typed;
     uint8_t may_edit;
     uint8_t is_begun;
-    uint8_t reserved[4];
+    uint8_t is_by_hand;
+    uint8_t reserved[3];
 } resolve_words_case;
 
 typedef struct resolve_words_deletion {
@@ -109,6 +111,7 @@ void resolve_words_typed_number_begun(posting_view_buf *buf, core_str_t number);
 void resolve_words_typed_number_left(posting_view_buf *buf, core_str_t number);
 void resolve_words_look(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_ask(posting_view_buf *buf, const resolve_words_case *item);
+void resolve_words_ask_unsent(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_ask_number(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_online(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_again(posting_view_buf *buf, const resolve_words_case *item);

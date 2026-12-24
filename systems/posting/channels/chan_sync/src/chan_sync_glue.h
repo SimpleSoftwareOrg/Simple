@@ -99,6 +99,7 @@ void chan_sync_quota_on_done(chan_sync_after *after, const outcall_done *event, 
 bool chan_sync_start_quota(chan_sync_after *after, uint8_t channel, const chan_sync_item *due, ev_out *out);
 
 bool chan_sync_refuse_unsent(chan_sync_after *after, uint32_t index, ev_out *out);
+bool chan_sync_hand_over(chan_sync_after *after, uint8_t channel, ev_out *out);
 void chan_sync_tell_room(chan_sync_after *after, ev_out *out);
 uint32_t chan_sync_room_need(const chan_sync_book *book, uint8_t channel, bool *ready);
 
