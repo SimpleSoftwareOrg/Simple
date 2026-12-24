@@ -6,12 +6,14 @@ The pages of the club: what their blocks are built from. Only the skeleton is he
 
 - `face_hours.h`: the hours, in venue time, at which a phase of the day starts, and at which "tonight" changes.
   Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00.
-- `screens.lock`: the numbers and names of blocks, pages, settings and sources that are kept for ever.
-- `tests/screens.lock.held`: the second copy of the lock that the test compares with.
+- `screens.list`: the lock, that is, the numbers and names of blocks, pages, settings and sources that are kept for ever.
+- `tests/screens.list.held`: the second copy of the lock that the test compares with.
 - `tests/lockrules.*`: the reader and checker of the lock, used by the test only.
 - `tests/invented/`: the invented club of the tests. Empty here.
 
-## `screens.lock`
+## `screens.list`
+
+It is the screens lock. It does not end in `.lock` because the repository keeps that ending for the lock file of a catalog.
 
 Each line has four words parted by one space and ends with a line feed. There are no empty lines.
 
@@ -24,7 +26,7 @@ A name is 1 to 24 bytes, a lower-case letter and then lower-case letters, digits
 a leading zero. At most 16 families and 512 entries; the file is at most 32,768 bytes. Ranges of two families do not
 overlap. Within one kind, a number and a name stand once. A number lies in the range of its family.
 
-A new block is one new line, the same in `screens.lock` and in `tests/screens.lock.held`.
+A new block is one new line, the same in `screens.list` and in `tests/screens.list.held`.
 
 ## What the test sees, and what it does not
 

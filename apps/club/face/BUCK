@@ -7,9 +7,9 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-c_embed(name = "screens_lock", src = "screens.lock", symbol = "face_screens_lock", max_bytes = 32768)
+c_embed(name = "screens_lock", src = "screens.list", symbol = "face_screens_lock", max_bytes = 32768)
 
-c_embed(name = "screens_held", src = "tests/screens.lock.held", symbol = "face_screens_held", max_bytes = 32768)
+c_embed(name = "screens_held", src = "tests/screens.list.held", symbol = "face_screens_held", max_bytes = 32768)
 
 c_library(
     name = "lockrules",

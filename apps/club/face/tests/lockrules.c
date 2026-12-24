@@ -53,16 +53,17 @@ static bool facelock_number(core_str_t text, uint32_t *out) {
         return false;
     }
     for (size_t index = 0; index < text.len; index++) {
-        if (text.ptr[index] < '0' || text.ptr[index] > '9') {
+        unsigned char byte = (unsigned char)text.ptr[index];
+        if (byte < '0' || byte > '9') {
             return false;
         }
-        value = value * 10u + (uint32_t)(text.ptr[index] - '0');
+        value = value * 10u + (uint32_t)(byte - (unsigned char)'0');
     }
     *out = value;
     return value <= FACELOCK_NUMBER_MAX;
 }
 
-static bool facelock_name_byte(char byte, size_t index) {
+static bool facelock_name_byte(unsigned char byte, size_t index) {
     if (byte >= 'a' && byte <= 'z') {
         return true;
     }
@@ -74,7 +75,7 @@ static bool facelock_name(core_str_t name) {
         return false;
     }
     for (size_t index = 0; index < name.len; index++) {
-        if (!facelock_name_byte(name.ptr[index], index)) {
+        if (!facelock_name_byte((unsigned char)name.ptr[index], index)) {
             return false;
         }
     }
@@ -100,7 +101,8 @@ static facelock_verdict facelock_add_family(const core_str_t *fields) {
     if (g_book.family_count >= FACELOCK_FAMILIES_MAX) {
         return FACELOCK_E_FULL;
     }
-    g_book.families[g_book.family_count++] = family;
+    g_book.families[g_book.family_count] = family;
+    g_book.family_count++;
     return FACELOCK_OK;
 }
 
@@ -113,7 +115,8 @@ static facelock_verdict facelock_add_entry(const core_str_t *fields) {
     if (g_book.entry_count >= FACELOCK_ENTRIES_MAX) {
         return FACELOCK_E_FULL;
     }
-    g_book.entries[g_book.entry_count++] = entry;
+    g_book.entries[g_book.entry_count] = entry;
+    g_book.entry_count++;
     return FACELOCK_OK;
 }
 
