@@ -64,7 +64,7 @@ static const nodework_want most_want = {
     .key = {.seq = INT64_MAX, .cluster = UINT32_MAX, .epoch = UINT32_MAX}, .job = UINT64_MAX,
     .demand = {.memory_bytes = 9007199254740991, .disk_bytes = 9007199254740991, .network_bytes = 9007199254740991,
                .cpu_milli = 4194303, .disk_operations = 4194303},
-    .wall_limit_ms = 604800000, .verb = 3,
+    .wall_limit_ms = 604800000, .node = 23, .verb = 3,
 };
 static const nodework_refused most_refused = {.key = {.seq = INT64_MAX, .cluster = UINT32_MAX, .epoch = UINT32_MAX}, .reason = 4};
 static const nodework_beat most_beat = {
@@ -130,10 +130,11 @@ static const bad_case bad_cases[] = {
     {&nodework_want_entry, offsetof(nodework_want, demand.cpu_milli), 4, 4194304, EVCAT_OUT_OF_RANGE},
     {&nodework_want_entry, offsetof(nodework_want, demand.disk_operations), 4, 4194304, EVCAT_OUT_OF_RANGE},
     {&nodework_want_entry, offsetof(nodework_want, wall_limit_ms), 4, 604800001, EVCAT_OUT_OF_RANGE},
+    {&nodework_want_entry, offsetof(nodework_want, node), 2, 24, EVCAT_OUT_OF_RANGE},
     {&nodework_want_entry, offsetof(nodework_want, verb), 1, 0, EVCAT_OUT_OF_RANGE},
     {&nodework_want_entry, offsetof(nodework_want, verb), 1, 4, EVCAT_OUT_OF_RANGE},
     {&nodework_want_entry, offsetof(nodework_want, reserved), 1, 1, EVCAT_NOT_ZERO},
-    {&nodework_want_entry, offsetof(nodework_want, reserved) + 2, 1, 128, EVCAT_NOT_ZERO},
+    {&nodework_want_entry, offsetof(nodework_want, reserved), 1, 128, EVCAT_NOT_ZERO},
     {&nodework_refused_entry, offsetof(nodework_refused, key.seq), 8, 0, EVCAT_OUT_OF_RANGE},
     {&nodework_refused_entry, offsetof(nodework_refused, key.seq), 8, (uint64_t)INT64_MAX + 1u, EVCAT_OUT_OF_RANGE},
     {&nodework_refused_entry, offsetof(nodework_refused, key.cluster), 4, 0, EVCAT_OUT_OF_RANGE},

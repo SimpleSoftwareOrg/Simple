@@ -66,8 +66,9 @@ static const row_expect want_rows[] = {
     {"demand.cpu_milli", EV_U32, EV_PLAIN, 48, 1, true, 0, 4194303},
     {"demand.disk_operations", EV_U32, EV_PLAIN, 52, 1, true, 0, 4194303},
     {"wall_limit_ms", EV_U32, EV_PLAIN, 56, 1, true, 0, 604800000},
-    {"verb", EV_U8, EV_PLAIN, 60, 1, true, 1, 3},
-    {"reserved", EV_U8, EV_RESERVED, 61, 3, false, 0, 0},
+    {"node", EV_U16, EV_PLAIN, 60, 1, true, 0, 23},
+    {"verb", EV_U8, EV_PLAIN, 62, 1, true, 1, 3},
+    {"reserved", EV_U8, EV_RESERVED, 63, 1, false, 0, 0},
     {"spec_digest", EV_U8, EV_PLAIN, 64, 32, false, 0, 0},
 };
 

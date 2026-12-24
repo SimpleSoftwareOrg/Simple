@@ -13,7 +13,7 @@ range record key.cluster 1 4294967295
 range record key.epoch 1 4294967295
 range record phase 1 3
 range record cause 0 7
-1 nodework.want d2349f868f4baeb5eb94f2fd73b48da0d18fbb01b05abd52818eb6af0af822c4
+1 nodework.want c656a7ad5ad444569cd2855d4b4966c22fd7b1f45d69eae3f24a81d23e7a8f62
 range field key.seq 1 9223372036854775807
 range field key.cluster 1 4294967295
 range field key.epoch 1 4294967295
@@ -23,6 +23,7 @@ range field demand.network_bytes 0 9007199254740991
 range field demand.cpu_milli 0 4194303
 range field demand.disk_operations 0 4194303
 range field wall_limit_ms 0 604800000
+range field node 0 23
 range field verb 1 3
 2 nodework.refused e53b3b4264eabeecfa293c147c1be2c8a4ff86386bd3630f9906289b54adf253
 range field key.seq 1 9223372036854775807
@@ -64,4 +65,4 @@ range field reason 1 4
 10 nodework.job_dropped d4ebae9932aadb6fff6a5f0ad45e3cd26f4376cc2dade424289732c9e52f53b5
 range field job 1 9223372036854775807
 range field reason 1 2
-head 11 66d481362f435f48c86a4b4a0559342a9f8aaeea86056d7099c09539c9a23729
+head 11 272840169c37dc28653f4f0fb1f8943cbb868575dbc2bc8201253476951a6e65

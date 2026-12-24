@@ -79,8 +79,9 @@ typedef struct nodework_want {
     uint64_t job;
     nodework_demand demand;
     uint32_t wall_limit_ms;
+    uint16_t node;
     uint8_t verb;
-    uint8_t reserved[3];
+    uint8_t reserved;
     uint8_t spec_digest[NODEWORK_DIGEST_BYTES];
 } nodework_want;
 

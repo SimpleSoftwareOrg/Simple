@@ -62,9 +62,11 @@ static const ev_field nodework_want_fields[] = {
      .bounded = true, .low = 0, .high = UINT32_MAX / NODEWORK_SUM_MOST},
     {.name = "wall_limit_ms", .scalar = EV_U32, .offset = offsetof(nodework_want, wall_limit_ms), .count = 1,
      .bounded = true, .low = 0, .high = NODEWORK_WALL_MOST_MS},
+    {.name = "node", .scalar = EV_U16, .offset = offsetof(nodework_want, node), .count = 1,
+     .bounded = true, .low = 0, .high = NODEWORK_NODE_LAST},
     {.name = "verb", .scalar = EV_U8, .offset = offsetof(nodework_want, verb), .count = 1,
      .bounded = true, .low = NODEWORK_RUN, .high = NODEWORK_FORGET},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(nodework_want, reserved), .count = 3},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(nodework_want, reserved), .count = 1},
     {.name = "spec_digest", .scalar = EV_U8, .offset = offsetof(nodework_want, spec_digest), .count = NODEWORK_DIGEST_BYTES},
 };
 

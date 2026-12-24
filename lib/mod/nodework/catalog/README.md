@@ -23,7 +23,8 @@ the head keeps in its log about it. It defines no kind numbers. Every entry is e
   `cluster` and `epoch`. The epoch is always 1 for now. No part of a key is 0.
 - **Demand**, also the size of a machine: memory, disk space and network a second in bytes, `cpu_milli` in thousandths of a core,
   disk operations a second. The ranges end at 1/1,024 of the number's type, so 1,024 demands can be added without overflow.
-- `node` is a host number, 0 to 23. In a `beat` it is that of the sender. `number` rises with every report of one start of the node.
+- `node` is a host number, 0 to 23. In a `beat` it is that of the sender, in a `want` that of the
+  node the order is for. `number` rises with every report of one start of the node.
 - `cause` has the numbers of `lib/fmt/attemptfile`. It is 0 for a try that has not ended.
 - A digest of zeros is "not known". `cpu_ms` and `peak_kib` have 32 bits, so that a try fits 96 bytes: a larger figure is
   written as all ones.
