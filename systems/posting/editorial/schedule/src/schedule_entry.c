@@ -267,7 +267,7 @@ static bool is_due_candidate(const schedule_state *state, uint32_t slot, int64_t
     if (!schedule_entry_waiting(entry) || entry->due_utc > now_utc) return false;
     if (entry->channel == 0 || entry->channel > EDITORIAL_CHANNELS_MAX || entry->revision == 0) return false;
     if (!publications_key(entry->post_id, entry->revision, entry->channel, pub_id)) return false;
-    return entry->fired == SCHEDULE_FIRED_AGAIN || schedule_find_fired_slot(state, pub_id) == SCHEDULE_NO_SLOT;
+    return entry->fired != SCHEDULE_NOT_FIRED || schedule_find_fired_slot(state, pub_id) == SCHEDULE_NO_SLOT;
 }
 
 static void emit_due_item(const schedule_state *state, const schedule_entry *entry, schedule_tick_result *result) {
@@ -314,6 +314,7 @@ static void drain_missed_batch(const schedule_state *state, const schedule_batch
 typedef enum due_fate { DUE_IS_SENT, DUE_IS_MISSED, DUE_IS_HELD } due_fate;
 
 static due_fate fate_of(const schedule_sources *sources, const schedule_entry *entry, int64_t now_utc) {
+    if (entry->fired == SCHEDULE_KEPT_BACK) return DUE_IS_MISSED;
     if (posting_missed_is_late(entry->due_utc, now_utc, schedule_missed_limit(sources->state))) return DUE_IS_MISSED;
     if (!posting_content_goes_nowhere(sources->content, entry->post_id)) return DUE_IS_SENT;
     return schedule_start_has_begun(sources->posts, entry, now_utc) ? DUE_IS_MISSED : DUE_IS_HELD;

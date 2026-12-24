@@ -83,7 +83,8 @@ typedef enum pub_follow_hold {
     PUB_FOLLOW_HOLD_NONE = 0,
     PUB_FOLLOW_HOLD_TYPED = 1,
     PUB_FOLLOW_HOLD_CHANNEL = 2,
-    PUB_FOLLOW_HOLD_PLACE = 3
+    PUB_FOLLOW_HOLD_PLACE = 3,
+    PUB_FOLLOW_HOLD_HAND = 4
 } pub_follow_hold;
 
 typedef enum pub_follow_taken {

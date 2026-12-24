@@ -16,6 +16,7 @@ resolve_words_no resolve_case_no_second_send(const resolve_words_case *words, ui
 
 uint8_t resolve_case_channel(const posting_content_state *content, const publications_record *record, resolve_words_case *words) {
     posting_content_channel channel;
+    words->is_by_hand = posting_content_by_hand(content, record->channel) ? 1u : 0u;
     if (!posting_content_channel_of(content, record->channel, &channel) || channel.has_desc == 0) return 0;
     if (record->mode != EDITORIAL_MODE_API) return channel.desc.service;
     words->can_edit = (channel.desc.flags & EDITORIAL_CHAN_CAN_EDIT) != 0 ? 1u : 0u;

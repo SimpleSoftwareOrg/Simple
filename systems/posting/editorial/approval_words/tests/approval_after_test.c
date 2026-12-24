@@ -65,6 +65,8 @@ static const after_row AFTER_LIVE[] = {
     {.will = {.kind = APPROVAL_WORDS_DOES_NOTHING, .hold = PUB_FOLLOW_HOLD_PLACE},
      .said = "after approve: Simple changes nothing online, a person has to change the post there: it is not certain that the message online is where"
              " this channel posts now\n"},
+    {.will = {.kind = APPROVAL_WORDS_DOES_NOTHING, .hold = PUB_FOLLOW_HOLD_HAND},
+     .said = "after approve: Simple changes nothing online, a person has to change the post there: this channel is worked by hand now\n"},
 };
 
 static const after_row AFTER_REFUSED[] = {

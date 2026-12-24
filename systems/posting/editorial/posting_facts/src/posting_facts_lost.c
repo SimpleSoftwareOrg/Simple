@@ -1,6 +1,5 @@
 #include <string.h>
 
-#include "systems/posting/editorial/failed_words/failed_words.h"
 #include "systems/posting/editorial/live_words/live_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/message_number/message_number.h"
@@ -235,8 +234,20 @@ static void put_looks(posting_view_buf *buf, const posting_view_facts *facts, co
     posting_view_buf_cstr(buf, ", and could not settle it");
 }
 
+static bool put_not_deleted(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    if (posting_content_by_hand(facts->content, record->channel) || live_case_of(facts, record).can_delete == 0) return false;
+    posting_view_buf_cstr(buf, "still online: Simple has deleted nothing, delete it there by hand");
+    return true;
+}
+
+static bool put_not_asked(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    if (is_refused_change(record)) return posting_facts_put_not_changed(buf, facts, record);
+    if (record->kind != POSTING_ALERT_PUB_ATTENTION || record->reason != POSTING_ALERT_REASON_CANNOT_DELETE) return false;
+    return put_not_deleted(buf, facts, record);
+}
+
 static bool put_typed_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
-    if (posting_facts_typed_number(facts, record->subject).len == 0u) return false;
+    if (posting_facts_typed_number(facts, record->subject).len == 0u) return put_not_asked(buf, facts, record);
     if (is_refused_change(record)) live_words_typed_change(buf);
     else if (is_left_typed(facts, record)) live_words_typed_left(buf);
     else if (record->kind == POSTING_ALERT_POST_GONE) live_words_typed_not_found(buf);
@@ -386,7 +397,7 @@ static lost_words_step text_step(const posting_view_facts *facts, const posting_
     if (!is_draft && !failed && record->kind != POSTING_ALERT_APPROVAL_LOST) return step;
     step = posting_facts_first(facts, entry);
     if (step.action != NULL) return step;
-    if (failed) return failed_words_next(facts->content, entry->post_id, entry->state);
+    if (failed) return posting_facts_failed_step(facts, entry);
     step = lost_words_next(facts->content, entry->post_id, entry->state);
     return is_draft && strcmp(step.action, "approve") == 0 ? (lost_words_step){0} : step;
 }
@@ -417,7 +428,7 @@ void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts 
     posting_view_put_alert_reason(buf, facts, record);
     if (!lost && posting_rows_no_step(facts, record) == NULL) {
         posting_view_buf_cstr(buf, "\ndo: ");
-        posting_view_buf_cstr(buf, failed_words_next(facts->content, entry->post_id, entry->state).todo);
+        posting_view_buf_cstr(buf, posting_facts_failed_step(facts, entry).todo);
     }
     posting_view_buf_raw(buf, "\n", 1u);
 }

@@ -58,6 +58,11 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 - A call that already waited in `chan_sync` is asked for once more when it would leave: the right by `chan_sync`, the place and the approval by
   the codec of the service. It ends unsent, and the alert says `CANNOT_DELETE`, `PLACE_MOVED` or `CHANGED`, not that the channel refused it.
   An edit that nobody wants any more ends without an alert. A refusal that comes after the deletion was left to a person or closed changes nothing.
+- On a channel worked by hand no operation is asked for: `pub_follow_change_hold` answers `PUB_FOLLOW_HOLD_HAND` for a post that went out by API. A
+  waiting edit gives `CHANGE_REFUSED`, a deletion `CANNOT_DELETE`. `pub_follow_left_unsent` finds a post that was due when the channel was switched:
+  a person posts it and says so with `resolve`.
+- Going back to a build before `PUB_FOLLOW_HOLD_HAND`: that build ignores the `pub_live` of a post that a person put up in place of Simple and
+  shows it as failed, and it sends again for a channel that was set by hand with `posting_channel_set` alone.
 - Going back to a build before `PLACE_MOVED` and `CHANGE_REFUSED`: that build does not know the way from `failed` to `live`, so after a
   `resolve` "online" of a refused edit its `withdraw` deletes nothing. Do not go back once a real channel is on.
 - `editorial.post_approved` for an edit asks for the edit at once; the weekly batch rule never holds it (`../week_batch`).

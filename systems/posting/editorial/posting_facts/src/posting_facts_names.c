@@ -21,22 +21,10 @@ static core_str_t names_channel(const posting_view_facts *facts, uint8_t channel
     return (core_str_t){NULL, 0};
 }
 
-static bool names_removed(const posts_entry *entry) {
-    if (entry->state != EDITORIAL_POST_WITHDRAWN_STATE) return false;
-    return entry->reason == EDITORIAL_WITHDRAW_EVENT_REMOVED || entry->reason == EDITORIAL_WITHDRAW_EVENT_CANCELLED;
-}
-
 static core_str_t names_title(const posting_view_facts *facts, const posts_entry *entry) {
-    const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);
-    if (event != NULL) {
-        if (event->has_name == 0 || event->name_len == 0 || event->name_len > CALENDAR_TEXT_MAX) {
-            return core_str_from_cstr("(no name)");
-        }
-        return (core_str_t){event->name, event->name_len};
-    }
-    if (names_removed(entry)) return core_str_from_cstr("(event removed)");
-    if (entry->origin == EDITORIAL_ORIGIN_PERSON) return core_str_from_cstr("(written by a person)");
-    return core_str_from_cstr("(event not known)");
+    const posting_lines_named post = {.event_id = entry->event_id, .is_withdrawn = entry->state == EDITORIAL_POST_WITHDRAWN_STATE ? 1u : 0u,
+                                      .reason = entry->reason, .origin = entry->origin};
+    return posting_lines_title(facts->content, &post);
 }
 
 int64_t posting_names_rank(const posting_view_facts *facts, const posts_entry *entry, int64_t now_utc) {
@@ -58,14 +46,6 @@ uint8_t posting_names_phase(const posting_view_facts *facts, const posts_entry *
     return posting_phase_of(event->start_utc, event->end_utc, facts->now_utc);
 }
 
-static void names_stamp(posting_view_buf *buf, const rules_local_time *when) {
-    posting_view_buf_day(buf, when->year, when->month, when->day);
-    posting_view_buf_raw(buf, " ", 1u);
-    posting_view_buf_digits(buf, when->hour, 2u);
-    posting_view_buf_raw(buf, ":", 1u);
-    posting_view_buf_digits(buf, when->minute, 2u);
-}
-
 bool posting_names_append_time(posting_view_buf *buf, const posting_view_facts *facts, int64_t utc,
                                const char *label) {
     rules_local_time when;
@@ -73,7 +53,8 @@ bool posting_names_append_time(posting_view_buf *buf, const posting_view_facts *
     if (utc <= 0) return false;
     if (!rules_utc_to_local(local ? &facts->rules->zone : &NAMES_UTC, utc, &when)) return false;
     posting_view_buf_cstr(buf, label);
-    names_stamp(buf, &when);
+    posting_view_buf_day(buf, when.year, when.month, when.day);
+    posting_view_buf_clock(buf, when.hour, when.minute);
     if (!local) posting_view_buf_raw(buf, "Z", 1u);
     return true;
 }

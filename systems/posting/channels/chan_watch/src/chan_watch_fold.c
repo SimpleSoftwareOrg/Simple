@@ -272,5 +272,5 @@ void chan_watch_book_on_channel_set(chan_watch_book *book, const ev_head *head, 
     chan = &book->channels[event->channel - 1];
     chan->channel = event->channel;
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
-    if (chan->has_desc == 0) chan->mode = event->mode;
+    chan->mode = event->mode;
 }

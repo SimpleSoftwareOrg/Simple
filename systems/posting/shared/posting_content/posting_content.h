@@ -170,6 +170,9 @@ extern const ev_module posting_content_module;
 
 bool posting_content_lookup(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                             posting_content_view *out);
+bool posting_content_by_hand(const posting_content_state *state, uint8_t channel);
+bool posting_content_lookup_to_call(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                    posting_content_view *out);
 bool posting_content_post_hash(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                uint32_t revision, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
 bool posting_content_approval_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],

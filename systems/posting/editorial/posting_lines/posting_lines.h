@@ -46,6 +46,14 @@ typedef struct posting_lines_pictures {
     uint8_t reserved[7];
 } posting_lines_pictures;
 
+typedef struct posting_lines_named {
+    const uint8_t *event_id;
+    uint8_t is_withdrawn;
+    uint8_t reason;
+    uint8_t origin;
+    uint8_t reserved[5];
+} posting_lines_named;
+
 void posting_view_buf_raw(posting_view_buf *buf, const char *text, size_t len);
 void posting_view_buf_cstr(posting_view_buf *buf, const char *text);
 void posting_view_buf_hex(posting_view_buf *buf, const uint8_t *bytes, size_t len);
@@ -55,6 +63,7 @@ void posting_view_buf_plain(posting_view_buf *buf, const char *text, size_t len)
 void posting_view_buf_digits(posting_view_buf *buf, uint64_t value, uint32_t width);
 void posting_view_buf_length(posting_view_buf *buf, uint32_t seconds);
 void posting_view_buf_day(posting_view_buf *buf, int32_t year, uint8_t month, uint8_t day);
+void posting_view_buf_clock(posting_view_buf *buf, uint8_t hour, uint8_t minute);
 void posting_view_buf_id(posting_view_buf *buf, const char *label, const uint8_t id_bytes[EDITORIAL_ID_BYTES]);
 
 bool posting_view_narrow_u32(size_t value, uint32_t *out);
@@ -72,6 +81,7 @@ bool posting_lines_read_moved(core_str_t text, posting_lines_moved *moved);
 
 const posting_content_event *posting_lines_event(const posting_content_state *content,
                                                const uint8_t event_id[EDITORIAL_ID_BYTES]);
+core_str_t posting_lines_title(const posting_content_state *content, const posting_lines_named *post);
 void posting_lines_append_images(posting_view_buf *buf, const posting_content_state *content,
                                  const posting_lines_pictures *pictures);
 

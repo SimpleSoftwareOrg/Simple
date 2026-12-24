@@ -347,6 +347,7 @@ void posting_content_book_on_cset(void *raw, const ev_head *head, const editoria
     slot = &state->channels[event->channel - 1u];
     slot->has_set = 1;
     slot->mode = event->mode;
+    if (slot->has_desc != 0) slot->desc.mode = event->mode;
     slot->enabled = event->enabled;
 }
 
@@ -363,10 +364,8 @@ void posting_content_book_on_cdesc(void *raw, const ev_head *head, const editori
     slot = &state->channels[event->channel - 1u];
     slot->desc = *event;
     slot->has_desc = 1;
-    if (slot->has_set == 0) {
-        slot->mode = event->mode;
-        slot->enabled = event->enabled;
-    }
+    slot->mode = event->mode;
+    if (slot->has_set == 0) slot->enabled = event->enabled;
 }
 
 void posting_content_book_on_ibase(void *raw, const ev_head *head, const editorial_image_base_set *event,

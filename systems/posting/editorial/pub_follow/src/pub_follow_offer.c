@@ -31,9 +31,10 @@ static pub_follow_hold hold_of_waiting(const ev_view *view, const pub_follow_act
     return pub_follow_deletion_hold(book, pub_follow_read_content(view), record);
 }
 
+bool pub_follow_left_to_a_hand(pub_follow_hold hold) { return hold == PUB_FOLLOW_HOLD_TYPED || hold == PUB_FOLLOW_HOLD_HAND; }
+
 uint8_t pub_follow_reason_of(uint8_t operation, pub_follow_hold hold) {
-    if (operation == CHANNELS_OP_EDIT)
-        return hold == PUB_FOLLOW_HOLD_TYPED ? EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED : EDITORIAL_FOLLOW_ALERT_CHANGED;
+    if (operation == CHANNELS_OP_EDIT) return pub_follow_left_to_a_hand(hold) ? EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED : EDITORIAL_FOLLOW_ALERT_CHANGED;
     if (hold == PUB_FOLLOW_HOLD_CHANNEL) return EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE;
     return hold == PUB_FOLLOW_HOLD_TYPED ? EDITORIAL_FOLLOW_ALERT_PERSON : EDITORIAL_FOLLOW_ALERT_PLACE_MOVED;
 }
@@ -93,9 +94,10 @@ bool pub_follow_channel_can(const ev_view *view, const pub_follow_action *action
     return sent_place_channel_can(pub_follow_read_content(view), action->channel, flag);
 }
 
-static const char *words_of_hold(pub_follow_hold hold) {
+const char *pub_follow_words_of_hold(pub_follow_hold hold) {
     if (hold == PUB_FOLLOW_HOLD_NONE) return "the post was withdrawn, lost its approval or has a newer text";
     if (hold == PUB_FOLLOW_HOLD_TYPED) return "the number of the message was typed by hand";
+    if (hold == PUB_FOLLOW_HOLD_HAND) return "this channel is worked by hand";
     if (hold == PUB_FOLLOW_HOLD_CHANNEL) return "this channel can no longer change a message";
     return "this channel has another destination since then";
 }
@@ -111,7 +113,7 @@ static bool offer_or_leave(const ev_view *view, ev_out *out, const pub_follow_ac
     if (!is_dead) leave_to_a_person(view, out, action, hold);
     if (action->operation != CHANNELS_OP_EDIT || has_given_up) return has_given_up;
     pub_follow_give_up_change(out, action->pub_id, action->channel,
-                              is_late ? "the event is over" : words_of_hold(is_dead ? PUB_FOLLOW_HOLD_NONE : hold));
+                              is_late ? "the event is over" : pub_follow_words_of_hold(is_dead ? PUB_FOLLOW_HOLD_NONE : hold));
     return true;
 }
 

@@ -76,6 +76,7 @@ const publications_record *pub_follow_number_owner(const pub_follow_state *state
 bool pub_follow_left_beside_new(const pub_follow_left *item);
 bool pub_follow_left_to_the_hand(const pub_follow_left *item);
 bool pub_follow_left_unchanged(const pub_follow_left *item);
+bool pub_follow_left_unsent(const pub_follow_left *item);
 bool pub_follow_left_unnumbered(const pub_follow_left *item);
 bool pub_follow_left_needs_word(const pub_follow_facts *facts, const publications_record *record);
 bool pub_follow_left_by_word(const pub_follow_left *item);

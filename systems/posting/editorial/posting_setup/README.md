@@ -12,6 +12,9 @@ Owner-only setup actions for the `editorial` subsystem of the `posting` system.
 - Fails closed. Writes one `editorial.setup_audited` (56 B) per handled call.
 - The answers of `channel_set`, `channel_desc_set`, `route_set`, `limits_set` (planning window) and the `zone` rule say how many drafts
   `drafting` writes in the next seconds, counted with `drafting_look_ahead`; at 0 they say nothing.
+- The answers of `channel_set` and `channel_desc_set` name each post that goes out by itself when a channel worked by hand goes back to
+  API: title, venue time (of a post that waits for its week the latest one) and the call that stops it. What was due before is not named:
+  `editorial.schedule` keeps it back and reports it as missed.
 - Stores SHA-256 of sensitive or free-text values (`route_ids`, `image_base`, `term`) in `value_hash` instead of raw text.
 
 ## Tool indices and actions (family `posting`)

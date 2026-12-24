@@ -17,10 +17,11 @@ static const waits_words WAITS[] = {
 
 static const char BY_A_PERSON[] = "; this channel is not posted through its API, so somebody has to put it up there";
 
-static const char *const LEFT_TO_A_PERSON[PUB_FOLLOW_HOLD_PLACE + 1] = {
+static const char *const LEFT_TO_A_PERSON[PUB_FOLLOW_HOLD_HAND + 1] = {
     [PUB_FOLLOW_HOLD_TYPED] = "the number of the message online was typed by hand",
     [PUB_FOLLOW_HOLD_CHANNEL] = "Simple cannot change a post on this channel",
-    [PUB_FOLLOW_HOLD_PLACE] = "it is not certain that the message online is where this channel posts now"};
+    [PUB_FOLLOW_HOLD_PLACE] = "it is not certain that the message online is where this channel posts now",
+    [PUB_FOLLOW_HOLD_HAND] = "this channel is worked by hand now"};
 
 static void put_waits(posting_view_buf *buf, uint8_t waits) {
     const char *until = NULL;

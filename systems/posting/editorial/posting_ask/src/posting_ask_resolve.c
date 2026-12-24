@@ -293,6 +293,17 @@ static void settle_refused(const posting_ask_run *run, posting_ask_unclear *item
     else refuse_the_rest(run, item);
 }
 
+static void settle_unsent(const posting_ask_run *run, posting_ask_unclear *item) {
+    if (item->request.outcome == POSTING_REQUEST_ONLINE) {
+        settle_online(run, item);
+    } else if (item->request.outcome == POSTING_REQUEST_LOOK) {
+        resolve_words_ask_unsent(&item->buf, &item->words);
+        answer_settled(run, item);
+    } else {
+        refuse_why(run, item, RESOLVE_WORDS_NO_UNSENT, POSTING_REASON_BAD_TRANSITION);
+    }
+}
+
 static void settle_unclear(const posting_ask_run *run, posting_ask_unclear *item) {
     static const posting_ask_settle_fn SETTLE[] = {settle_look, settle_online, settle_again, settle_left};
     uint32_t outcome = (uint32_t)item->request.outcome;
@@ -305,6 +316,7 @@ static void settle_unclear(const posting_ask_run *run, posting_ask_unclear *item
 
 static void settle_by_state(const posting_ask_run *run, posting_ask_unclear *item, bool is_refused) {
     if (is_refused) settle_refused(run, item);
+    else if (item->record->state == EDITORIAL_PUB_FAILED_STATE) settle_unsent(run, item);
     else if (item->record->state == EDITORIAL_PUB_LIVE_STATE) settle_number(run, item);
     else settle_unclear(run, item);
 }
@@ -321,12 +333,13 @@ static void settle(const posting_ask_run *run, posting_ask_unclear *item) {
     if (settle_held(run, item)) return;
     const pub_follow_left left = left_of(run, item);
     const bool is_refused = pub_follow_left_unchanged(&left);
+    const bool is_told = is_refused | pub_follow_left_unsent(&left);
     const bool lacks_number = (item->words.can_edit | item->words.can_delete) != 0u && pub_follow_left_unnumbered(&left);
     if (pub_follow_left_beside_new(&left)) {
         settle_double(run, item);
     } else if (!is_refused && pub_follow_left_to_the_hand(&left)) {
         settle_left_there(run, item);
-    } else if (!is_refused && !pub_follow_is_unclear(run->facts.follow, item->record) && !lacks_number) {
+    } else if (!is_told && !pub_follow_is_unclear(run->facts.follow, item->record) && !lacks_number) {
         refuse_why(run, item, why_not_unclear(item->record), POSTING_REASON_BAD_TRANSITION);
     } else if (run->now_us < 0) {
         refuse_why(run, item, RESOLVE_WORDS_NO_CLOCK, POSTING_REASON_TIME_REFUSED);

@@ -37,9 +37,12 @@ static bool posting_setup_load_facts(const ev_view *view, ev_out *out, posting_s
         .drafting = posting_setup_read_drafting(view),
         .schedule = posting_setup_read_schedule(view),
         .content = posting_setup_read_content(view),
+        .posts = posting_setup_read_posts(view),
+        .week_batch = posting_setup_read_week_batch(view),
     };
     if (run->scratch == NULL || room < sizeof *run->scratch) return false;
     if (run->facts.owners == NULL || run->facts.access == NULL || run->facts.rules == NULL) return false;
+    if (run->facts.posts == NULL || run->facts.week_batch == NULL) return false;
     return run->facts.drafting != NULL && run->facts.schedule != NULL && run->facts.content != NULL;
 }
 

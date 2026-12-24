@@ -53,6 +53,12 @@ bool pub_follow_left_unchanged(const pub_follow_left *item) {
     return pub_follow_change_refused(item->facts.follow, record->pub_id, record->channel);
 }
 
+bool pub_follow_left_unsent(const pub_follow_left *item) {
+    const publications_record *record = item->record;
+    if (!posting_pub_is_unsent(record) || !posting_content_by_hand(item->facts.content, record->channel)) return false;
+    return is_approved(item->entry) && item->entry->revision == record->revision;
+}
+
 bool pub_follow_left_unnumbered(const pub_follow_left *item) {
     const publications_record *record = item->record;
     if (record->state != EDITORIAL_PUB_LIVE_STATE || record->mode != EDITORIAL_MODE_API || record->remote_id_bytes != 0) return false;
