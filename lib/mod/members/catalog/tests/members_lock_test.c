@@ -40,7 +40,9 @@ static void t_members_lock_names_the_library_and_each_entry_once(ctest_t *test) 
     CHECK_EQ_U64(test, count_lines("5 members.team_left "), 1);
     CHECK_EQ_U64(test, count_lines("6 members.invite_made "), 1);
     CHECK_EQ_U64(test, count_lines("7 members.invite_ended "), 1);
-    CHECK_EQ_U64(test, count_lines("head 8 "), 1);
+    CHECK_EQ_U64(test, count_lines("8 members.person_sealed "), 1);
+    CHECK_EQ_U64(test, count_lines("9 members.invite_sealed "), 1);
+    CHECK_EQ_U64(test, count_lines("head 10 "), 1);
 }
 
 CTEST_SUITE("members_lock",

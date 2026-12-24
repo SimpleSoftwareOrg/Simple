@@ -60,7 +60,8 @@ static const ev_field keyring_opener_asked_fields[] = {
     {.name = "name_held", .scalar = EV_U8, .offset = offsetof(keyring_opener_asked, name_held), .count = 1,
      .bounded = true, .low = KEYRING_PLAIN, .high = KEYRING_SEALED},
     {.name = "seal_version", .scalar = EV_U8, .offset = offsetof(keyring_opener_asked, seal_version), .count = 1},
-    {.name = "seal_key", .scalar = EV_U32, .offset = offsetof(keyring_opener_asked, seal_key), .count = 1},
+    {.name = "seal_key", .scalar = EV_U32, .offset = offsetof(keyring_opener_asked, seal_key), .count = 1,
+     .bounded = true, .low = KEYRING_KEY_OF_INSTALLATION, .high = KEYRING_KEY_OF_INSTALLATION},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_opener_asked, reserved), .count = 4},
 };
 
@@ -82,7 +83,8 @@ static const ev_field keyring_opener_added_fields[] = {
      .bounded = true, .low = 1, .high = KEYRING_PUBLIC_MOST},
     {.name = "name_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(keyring_opener_added, name_bytes), .count = 1,
      .bounded = true, .low = 1, .high = KEYRING_NAME_HELD_MOST},
-    {.name = "seal_key", .scalar = EV_U32, .offset = offsetof(keyring_opener_added, seal_key), .count = 1},
+    {.name = "seal_key", .scalar = EV_U32, .offset = offsetof(keyring_opener_added, seal_key), .count = 1,
+     .bounded = true, .low = KEYRING_KEY_OF_INSTALLATION, .high = KEYRING_KEY_OF_INSTALLATION},
     {.name = "spare", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_opener_added, spare), .count = 4},
 };
 

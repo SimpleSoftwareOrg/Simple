@@ -43,7 +43,8 @@ Each field with its place, type and range. A field without a range takes every v
 - `subject_digest` is the SHA-256 of what the act is about. For a new owner (kind 5) it is the `address_digest` of `members`, because anybody
   could try addresses against a digest without a key.
 - **The text** is shown whole to the person. Neither the text nor `scope` ever holds the name or the mail address of a person: people are
-  named by their number, and the page writes the name beside it. So nothing here has to be sealed.
+  named by their number, and the page writes the name beside it. The same holds for every name that `lib/mod/keyring/catalog` seals (a
+  machine, a paper, a login, an own key): the text gives its number. So nothing here has to be sealed.
 - **The proof** in `agreed` is four parts, each with its length: 32 random bytes, the device data (37 to 256), the client data (1 to
   1,024, the most that is read of it), the signature (8 to 72). A record without one of them is refused. A proof is no secret: it is
   good for one challenge only. `random_bytes` is always 32. It stands where the plan has a spare byte, because all lengths together
@@ -57,6 +58,7 @@ module to refuse.
 
 `acts_waiting` (144,904 bytes) holds 64 rows `acts_open` (2,264); the first `count` are in use. `person` and `agreed_us` say who agreed and
 when, 0 while nobody has. A zeroed table is the empty one. State types are not part of the lock.
+An application provides 144,904 bytes of static memory for them; its group, window and step hold no state (`lib/mod/members/catalog`).
 
 ## Files
 

@@ -32,8 +32,8 @@ Each field with its place, type and range. A field without a range takes every v
 | `key_changed` | 0 `act` u64, 0 to 2^63 - 1; 8 `fingerprint` u8[8]; 16 `person` u32; 20 `version` u32; 24 `whose` u32; 28 `key` u16, not 0; 30 `action` u8, 1 to 6; 31 `form` u8, 1 to 2; 32 `name_bytes` u16, 1 to 104; 34 `name_held` u8, 1 to 2; 35 `seal_version` u8; 36 `seal_key` u32 |
 | `key_used` | 0 `last_us` i64, 1 to 2^63 - 1; 8 `times` u32, not 0; 12 `version` u32; 16 `key` u16, not 0; 18 `place` u16; 20 `reserved` u8[4] |
 | `key_stale` | 0 `version` u32; 4 `key` u16, not 0; 6 `opener` u16, 1 to 32; 8 `why` u8, 1 to 2; 9 `reserved` u8[7] |
-| `opener_asked` | 0 `person` u32; 4 `machine` u16; 6 `replaces` u16, 0 to 32; 8 `public_bytes` u16, 1 to 2,560; 10 `name_bytes` u16, 1 to 104; 12 `kind` u8, 1 to 2; 13 `asker_class` u8, 1 to 3; 14 `name_held` u8, 1 to 2; 15 `seal_version` u8; 16 `seal_key` u32; 20 `reserved` u8[4] |
-| `opener_added` | 0 `act` u64, 1 to 2^63 - 1; 8 `person` u32, not 0; 12 `opener` u16, 1 to 32; 14 `machine` u16; 16 `kind` u8, 1 to 2; 17 `name_held` u8, 1 to 2; 18 `seal_version` u8; 19 `reserved` u8; 20 `public_bytes` u16, 1 to 2,560; 22 `name_bytes` u16, 1 to 104; 24 `seal_key` u32; 28 `spare` u8[4] |
+| `opener_asked` | 0 `person` u32; 4 `machine` u16; 6 `replaces` u16, 0 to 32; 8 `public_bytes` u16, 1 to 2,560; 10 `name_bytes` u16, 1 to 104; 12 `kind` u8, 1 to 2; 13 `asker_class` u8, 1 to 3; 14 `name_held` u8, 1 to 2; 15 `seal_version` u8; 16 `seal_key` u32, 0; 20 `reserved` u8[4] |
+| `opener_added` | 0 `act` u64, 1 to 2^63 - 1; 8 `person` u32, not 0; 12 `opener` u16, 1 to 32; 14 `machine` u16; 16 `kind` u8, 1 to 2; 17 `name_held` u8, 1 to 2; 18 `seal_version` u8; 19 `reserved` u8; 20 `public_bytes` u16, 1 to 2,560; 22 `name_bytes` u16, 1 to 104; 24 `seal_key` u32, 0; 28 `spare` u8[4] |
 | `opener_removed` | 0 `act` u64, 1 to 2^63 - 1; 8 `opener` u16, 1 to 32; 10 `why` u8, 1 to 3; 11 `reserved` u8[5] |
 | `book_lock_wanted` | 0 `number` u64, 1 to 2^63 - 1; 8 `openers` u32, not 0; 12 `why` u8, 1 to 3; 13 `reserved` u8[3] |
 | `book_locked` | 0 `digest` u8[32]; 32 `number` u64, 1 to 2^63 - 1; 40 `bytes` u32, not 0; 44 `openers` u32, not 0 |
@@ -48,8 +48,11 @@ Each field with its place, type and range. A field without a range takes every v
   renewed, or one found or missing at the start. `person` is 0 then, too.
 - **Names** have at most 64 bytes; the length leaves room for 40 more. `name_held`: 1 plain, 2 sealed, as `lib/mod/members/catalog`
   describes it. Plain is right for a name that a program gives (a key from the list of known tools). A name that a person types in is
-  sealed: the login of an account, a key that belongs to a person, a machine, a paper. `seal_key` is the number of the person whose
-  key it is: the person it belongs to (`whose`), else the one who typed it in. `seal_version` is the version of this key.
+  sealed. `seal_key` says with which key, `seal_version` with which version of it:
+  - **0, the key of the installation**: machines and papers always (no other number is taken), and keys and logins that belong to nobody
+    (`whose` 0). It does not hang on the person who typed the name in, and an erasure never destroys it: people are numbered from 1.
+    **So such a name should not name a person.**
+  - **the number of a person**, the same as `whose`: a key or a login of their own. It goes when this person is erased.
 - `fingerprint` is the one of `lib/fmt/keybook`: made with a secret salt, so nobody can guess the key from it. Zeros when there is no value.
 - `key` is numbered from 1. The keys of the book and the logins share one numbering, because `key_used` and `key_stale` carry only `key`:
   a login never has the number of a key. `version` 0 means: not known. `whose` is the person the key belongs to, 0 for all.
@@ -68,7 +71,7 @@ Each field with its place, type and range. A field without a range takes every v
   could not be written, 6 the written file did not pass the check.
 
 `lib/rt/evcat` checks the ranges; a lock without an opener is refused there. It cannot check one field against another: a paper opener
-that names a machine is for the module to refuse.
+that names a machine, or a `seal_key` that is neither 0 nor `whose`, is for the module to refuse.
 
 ## State types
 
@@ -80,6 +83,7 @@ that names a machine is for the module to refuse.
 | `keyring_book` | 120 | the last number and digest, and in `machines` the first `machine_count` machines that have it |
 
 The first `count` rows are in use. A zeroed table is the empty one. State types are not part of the lock.
+An application provides 134,160 bytes of static memory for them; its group, window and step hold no state (`lib/mod/members/catalog`).
 
 ## Files
 

@@ -51,10 +51,9 @@ static const keyring_key_used most_key_used = {.last_us = INT64_MAX, .times = UI
     .key = 65535, .place = 65535};
 static const keyring_key_stale most_key_stale = {.version = UINT32_MAX, .key = 65535, .opener = 32, .why = 2};
 static const keyring_opener_asked most_opener_asked = {.person = UINT32_MAX, .machine = 65535, .replaces = 32,
-    .public_bytes = 2560, .name_bytes = 104, .kind = 2, .asker_class = 3, .name_held = 2, .seal_key = UINT32_MAX, .seal_version = 255};
+    .public_bytes = 2560, .name_bytes = 104, .kind = 2, .asker_class = 3, .name_held = 2, .seal_version = 255};
 static const keyring_opener_added most_opener_added = {.act = INT64_MAX, .person = UINT32_MAX, .opener = 32,
-    .machine = 65535, .kind = 2, .public_bytes = 2560, .name_bytes = 104, .name_held = 2,
-    .seal_key = UINT32_MAX, .seal_version = 255};
+    .machine = 65535, .kind = 2, .public_bytes = 2560, .name_bytes = 104, .name_held = 2, .seal_version = 255};
 static const keyring_opener_removed most_opener_removed = {.act = INT64_MAX, .opener = 32, .why = 3};
 static const keyring_book_lock_wanted most_book_lock_wanted = {.number = INT64_MAX, .openers = UINT32_MAX, .why = 3};
 static const keyring_book_locked most_book_locked = {.number = INT64_MAX, .bytes = UINT32_MAX, .openers = UINT32_MAX};
@@ -110,6 +109,7 @@ static const bad_case bad_cases[] = {
     {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, name_bytes), 2, 105},
     {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, name_held), 1, 0},
     {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, name_held), 1, 3},
+    {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, seal_key), 4, 1},
     {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, kind), 1, 0},
     {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, kind), 1, 3},
     {&keyring_opener_asked_entry, offsetof(keyring_opener_asked, asker_class), 1, 0},
@@ -127,6 +127,7 @@ static const bad_case bad_cases[] = {
     {&keyring_opener_added_entry, offsetof(keyring_opener_added, name_bytes), 2, 105},
     {&keyring_opener_added_entry, offsetof(keyring_opener_added, name_held), 1, 0},
     {&keyring_opener_added_entry, offsetof(keyring_opener_added, name_held), 1, 3},
+    {&keyring_opener_added_entry, offsetof(keyring_opener_added, seal_key), 4, 1},
     {&keyring_opener_removed_entry, offsetof(keyring_opener_removed, act), 8, 0},
     {&keyring_opener_removed_entry, offsetof(keyring_opener_removed, act), 8, (uint64_t)INT64_MAX + 1u},
     {&keyring_opener_removed_entry, offsetof(keyring_opener_removed, opener), 2, 0},
@@ -238,11 +239,11 @@ static void t_key_stale_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *t
 }
 
 static void t_opener_asked_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
-    expect_event(test, &keyring_opener_asked_entry, 4, 11);
+    expect_event(test, &keyring_opener_asked_entry, 4, 12);
 }
 
 static void t_opener_added_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
-    expect_event(test, &keyring_opener_added_entry, 5, 13);
+    expect_event(test, &keyring_opener_added_entry, 5, 14);
 }
 
 static void t_opener_removed_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
@@ -278,6 +279,15 @@ static void t_a_lock_without_an_opener_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, verdict(answer.entry, put(&answer)), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_the_name_of_an_opener_never_hangs_on_a_person(ctest_t *test) {
+    keyring_opener_added added = {.act = 1, .person = 7, .opener = 1, .kind = KEYRING_PAPER, .public_bytes = 1, .name_bytes = 41,
+        .name_held = KEYRING_SEALED, .seal_version = 1, .seal_key = KEYRING_KEY_OF_INSTALLATION};
+    const good_case good = {&keyring_opener_added_entry, &added, 32, 42};
+    CHECK_EQ_I64(test, verdict(good.entry, put(&good)), EVCAT_VALID);
+    added.seal_key = added.person;
+    CHECK_EQ_I64(test, verdict(good.entry, put(&good)), EVCAT_OUT_OF_RANGE);
+}
+
 static void t_each_opener_has_its_bit(ctest_t *test) {
     const keyring_book_lock_wanted wanted = {.number = 3, .openers = 1u << (KEYRING_OPENERS_MOST - 1), .why = 1};
     const good_case order = {&keyring_book_lock_wanted_entry, &wanted, 16, 0};
@@ -302,6 +312,7 @@ static void t_the_largest_opener_stays_below_the_event_limit(ctest_t *test) {
 static void t_codes_of_keys_keep_their_numbers(ctest_t *test) {
     CHECK_EQ_U64(test, KEYRING_PLAIN, 1);
     CHECK_EQ_U64(test, KEYRING_SEALED, 2);
+    CHECK_EQ_U64(test, KEYRING_KEY_OF_INSTALLATION, 0);
     CHECK_EQ_U64(test, KEYRING_SET, 1);
     CHECK_EQ_U64(test, KEYRING_BACK, 2);
     CHECK_EQ_U64(test, KEYRING_REMOVED, 3);
@@ -341,6 +352,7 @@ CTEST_SUITE("keyring_payload",
             {"book_not_locked_refuses_wrong_lengths_spare_bytes_and_numbers", t_book_not_locked_refuses_wrong_lengths_spare_bytes_and_numbers},
             {"book_copied_refuses_wrong_lengths_spare_bytes_and_numbers", t_book_copied_refuses_wrong_lengths_spare_bytes_and_numbers},
             {"a_lock_without_an_opener_is_refused", t_a_lock_without_an_opener_is_refused},
+            {"the_name_of_an_opener_never_hangs_on_a_person", t_the_name_of_an_opener_never_hangs_on_a_person},
             {"each_opener_has_its_bit", t_each_opener_has_its_bit},
             {"sizes_and_classes_are_the_ones_of_their_sources", t_sizes_and_classes_are_the_ones_of_their_sources},
             {"the_largest_opener_stays_below_the_event_limit", t_the_largest_opener_stays_below_the_event_limit},

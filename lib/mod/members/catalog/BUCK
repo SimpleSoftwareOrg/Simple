@@ -21,3 +21,9 @@ c_test(
     srcs = ["tests/members_payload_test.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
 )
+
+c_test(
+    name = "members_change_test",
+    srcs = ["tests/members_change_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)

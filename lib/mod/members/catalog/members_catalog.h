@@ -15,6 +15,8 @@ enum {
 
 enum { PEOPLE_PLAIN = 1, PEOPLE_SEALED = 2 };
 
+enum { PEOPLE_KEY_OF_PERSON = 1, PEOPLE_KEY_OF_INVITATION = 2 };
+
 enum { PEOPLE_OWNERS_MOST = 8, PEOPLE_MOST = 128, PEOPLE_INVITES_MOST = 32 };
 
 enum { PEOPLE_TEAM_ROWS_MOST = 1024, PEOPLE_TEAMS_PER_PERSON = 32 };
@@ -65,7 +67,8 @@ typedef struct people_person_added {
     uint16_t digest_key;
     uint8_t held;
     uint8_t seal_version;
-    uint8_t reserved[4];
+    uint8_t key_sort;
+    uint8_t reserved[3];
 } people_person_added;
 
 typedef struct people_person_removed {
@@ -97,11 +100,11 @@ typedef struct people_invite_made {
     uint8_t address_digest[PEOPLE_DIGEST_BYTES];
     uint16_t address_bytes;
     uint16_t name_bytes;
-    uint32_t seal_key;
     uint16_t digest_key;
     uint8_t held;
     uint8_t seal_version;
-    uint8_t reserved[4];
+    uint8_t key_sort;
+    uint8_t reserved[7];
 } people_invite_made;
 
 typedef struct people_invite_ended {
@@ -111,6 +114,37 @@ typedef struct people_invite_ended {
     uint8_t why;
     uint8_t reserved[6];
 } people_invite_ended;
+
+typedef struct people_person_sealed {
+    uint8_t address_digest[PEOPLE_DIGEST_BYTES];
+    uint32_t person;
+    uint16_t address_bytes;
+    uint16_t name_bytes;
+    uint16_t digest_key;
+    uint8_t held;
+    uint8_t seal_version;
+    uint8_t key_sort;
+    uint8_t reserved[3];
+} people_person_sealed;
+
+typedef struct people_invite_sealed {
+    uint8_t address_digest[PEOPLE_DIGEST_BYTES];
+    uint32_t invite;
+    uint16_t address_bytes;
+    uint16_t name_bytes;
+    uint16_t digest_key;
+    uint8_t held;
+    uint8_t seal_version;
+    uint8_t key_sort;
+    uint8_t reserved[3];
+} people_invite_sealed;
+
+typedef struct people_owners {
+    uint32_t count;
+    uint16_t digest_key;
+    uint16_t reserved;
+    people_owner rows[PEOPLE_OWNERS_MOST];
+} people_owners;
 
 typedef struct people_person {
     uint32_t person;
@@ -149,13 +183,12 @@ typedef struct people_invite {
     int64_t until_us;
     uint32_t invite;
     uint32_t by_person;
-    uint32_t seal_key;
     uint16_t address_bytes;
     uint16_t name_bytes;
     uint16_t digest_key;
     uint8_t held;
     uint8_t seal_version;
-    uint8_t reserved[6];
+    uint8_t reserved[2];
     uint8_t code_digest[PEOPLE_DIGEST_BYTES];
     uint8_t address_digest[PEOPLE_DIGEST_BYTES];
     char address[PEOPLE_ADDRESS_HELD_MOST];
@@ -191,7 +224,8 @@ _Static_assert(offsetof(people_person_added, address_digest) == 24, "people_pers
 _Static_assert(offsetof(people_person_added, digest_key) == 56, "people_person_added.digest_key is at 56");
 _Static_assert(offsetof(people_person_added, held) == 58, "people_person_added.held is at 58");
 _Static_assert(offsetof(people_person_added, seal_version) == 59, "people_person_added.seal_version is at 59");
-_Static_assert(offsetof(people_person_added, reserved) == 60, "people_person_added.reserved is at 60");
+_Static_assert(offsetof(people_person_added, key_sort) == 60, "people_person_added.key_sort is at 60");
+_Static_assert(offsetof(people_person_added, reserved) == 61, "people_person_added.reserved is at 61");
 
 _Static_assert(sizeof(people_person_removed) == 16, "people_person_removed is 16 bytes");
 _Static_assert(offsetof(people_person_removed, person) == 0, "people_person_removed.person is at 0");
@@ -219,11 +253,11 @@ _Static_assert(offsetof(people_invite_made, code_digest) == 16, "people_invite_m
 _Static_assert(offsetof(people_invite_made, address_digest) == 48, "people_invite_made.address_digest is at 48");
 _Static_assert(offsetof(people_invite_made, address_bytes) == 80, "people_invite_made.address_bytes is at 80");
 _Static_assert(offsetof(people_invite_made, name_bytes) == 82, "people_invite_made.name_bytes is at 82");
-_Static_assert(offsetof(people_invite_made, seal_key) == 84, "people_invite_made.seal_key is at 84");
-_Static_assert(offsetof(people_invite_made, digest_key) == 88, "people_invite_made.digest_key is at 88");
-_Static_assert(offsetof(people_invite_made, held) == 90, "people_invite_made.held is at 90");
-_Static_assert(offsetof(people_invite_made, seal_version) == 91, "people_invite_made.seal_version is at 91");
-_Static_assert(offsetof(people_invite_made, reserved) == 92, "people_invite_made.reserved is at 92");
+_Static_assert(offsetof(people_invite_made, digest_key) == 84, "people_invite_made.digest_key is at 84");
+_Static_assert(offsetof(people_invite_made, held) == 86, "people_invite_made.held is at 86");
+_Static_assert(offsetof(people_invite_made, seal_version) == 87, "people_invite_made.seal_version is at 87");
+_Static_assert(offsetof(people_invite_made, key_sort) == 88, "people_invite_made.key_sort is at 88");
+_Static_assert(offsetof(people_invite_made, reserved) == 89, "people_invite_made.reserved is at 89");
 
 _Static_assert(sizeof(people_invite_ended) == 16, "people_invite_ended is 16 bytes");
 _Static_assert(offsetof(people_invite_ended, invite) == 0, "people_invite_ended.invite is at 0");
@@ -232,13 +266,36 @@ _Static_assert(offsetof(people_invite_ended, how) == 8, "people_invite_ended.how
 _Static_assert(offsetof(people_invite_ended, why) == 9, "people_invite_ended.why is at 9");
 _Static_assert(offsetof(people_invite_ended, reserved) == 10, "people_invite_ended.reserved is at 10");
 
+_Static_assert(sizeof(people_person_sealed) == 48, "people_person_sealed is 48 bytes");
+_Static_assert(offsetof(people_person_sealed, address_digest) == 0, "people_person_sealed.address_digest is at 0");
+_Static_assert(offsetof(people_person_sealed, person) == 32, "people_person_sealed.person is at 32");
+_Static_assert(offsetof(people_person_sealed, address_bytes) == 36, "people_person_sealed.address_bytes is at 36");
+_Static_assert(offsetof(people_person_sealed, name_bytes) == 38, "people_person_sealed.name_bytes is at 38");
+_Static_assert(offsetof(people_person_sealed, digest_key) == 40, "people_person_sealed.digest_key is at 40");
+_Static_assert(offsetof(people_person_sealed, held) == 42, "people_person_sealed.held is at 42");
+_Static_assert(offsetof(people_person_sealed, seal_version) == 43, "people_person_sealed.seal_version is at 43");
+_Static_assert(offsetof(people_person_sealed, key_sort) == 44, "people_person_sealed.key_sort is at 44");
+_Static_assert(offsetof(people_person_sealed, reserved) == 45, "people_person_sealed.reserved is at 45");
+
+_Static_assert(sizeof(people_invite_sealed) == 48, "people_invite_sealed is 48 bytes");
+_Static_assert(offsetof(people_invite_sealed, address_digest) == 0, "people_invite_sealed.address_digest is at 0");
+_Static_assert(offsetof(people_invite_sealed, invite) == 32, "people_invite_sealed.invite is at 32");
+_Static_assert(offsetof(people_invite_sealed, address_bytes) == 36, "people_invite_sealed.address_bytes is at 36");
+_Static_assert(offsetof(people_invite_sealed, name_bytes) == 38, "people_invite_sealed.name_bytes is at 38");
+_Static_assert(offsetof(people_invite_sealed, digest_key) == 40, "people_invite_sealed.digest_key is at 40");
+_Static_assert(offsetof(people_invite_sealed, held) == 42, "people_invite_sealed.held is at 42");
+_Static_assert(offsetof(people_invite_sealed, seal_version) == 43, "people_invite_sealed.seal_version is at 43");
+_Static_assert(offsetof(people_invite_sealed, key_sort) == 44, "people_invite_sealed.key_sort is at 44");
+_Static_assert(offsetof(people_invite_sealed, reserved) == 45, "people_invite_sealed.reserved is at 45");
+
 _Static_assert(sizeof(people_owner) == 32, "people_owner is 32 bytes");
+_Static_assert(sizeof(people_owners) == 264, "people_owners is 264 bytes");
 _Static_assert(sizeof(people_person) == 512, "people_person is 512 bytes");
 _Static_assert(sizeof(people_members) == 65544, "people_members is 65544 bytes");
 _Static_assert(sizeof(people_team_row) == 24, "people_team_row is 24 bytes");
 _Static_assert(sizeof(people_teams) == 24584, "people_teams is 24584 bytes");
-_Static_assert(sizeof(people_invite) == 560, "people_invite is 560 bytes");
-_Static_assert(sizeof(people_invites) == 17928, "people_invites is 17928 bytes");
+_Static_assert(sizeof(people_invite) == 552, "people_invite is 552 bytes");
+_Static_assert(sizeof(people_invites) == 17672, "people_invites is 17672 bytes");
 
 extern const ev_entry people_owners_set_entry;
 extern const ev_entry people_owner_accepted_entry;
@@ -248,6 +305,8 @@ extern const ev_entry people_team_joined_entry;
 extern const ev_entry people_team_left_entry;
 extern const ev_entry people_invite_made_entry;
 extern const ev_entry people_invite_ended_entry;
+extern const ev_entry people_person_sealed_entry;
+extern const ev_entry people_invite_sealed_entry;
 extern const ev_catalog people_library;
 
 #endif
