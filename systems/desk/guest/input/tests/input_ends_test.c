@@ -58,6 +58,19 @@ static void t_every_cause_ends_every_act_without_a_word(ctest_t *test) {
     }
 }
 
+static void t_a_new_start_remembers_the_chord_until_a_part_is_confirmed(ctest_t *test) {
+    CHECK(test, ends_open());
+    CHECK_EQ_I64(test, ends_begin(3u), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_state()->cut_at_start, 0u);
+    for (uint32_t start = 2u; start < 4u; start++) {
+        CHECK_EQ_I64(test, evtest_kit_start(bench_kit(), start, 1), EVTEST_OK);
+        CHECK_EQ_U64(test, bench_state()->cut_at_start, INPUT_ACTIVE_KEY);
+    }
+    CHECK_EQ_I64(test, bench_click(400u, 300u, GUEST_BTN_LEFT, 0u), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_sent(bench_last_req_id()), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_state()->cut_at_start, 0u);
+}
+
 static void t_a_late_answer_does_not_move_the_next_act_on(ctest_t *test) {
     CHECK(test, ends_open());
     CHECK_EQ_I64(test, bench_click(900u, 600u, GUEST_BTN_LEFT, 0u), EVTEST_OK);
@@ -83,6 +96,8 @@ static void t_an_end_with_nothing_under_way_changes_nothing(ctest_t *test) {
 }
 
 CTEST_SUITE("input_ends",
+            {"a_new_start_remembers_the_chord_until_a_part_is_confirmed",
+             t_a_new_start_remembers_the_chord_until_a_part_is_confirmed},
             {"every_cause_ends_every_act_without_a_word", t_every_cause_ends_every_act_without_a_word},
             {"a_late_answer_does_not_move_the_next_act_on", t_a_late_answer_does_not_move_the_next_act_on},
             {"an_end_with_nothing_under_way_changes_nothing", t_an_end_with_nothing_under_way_changes_nothing})
