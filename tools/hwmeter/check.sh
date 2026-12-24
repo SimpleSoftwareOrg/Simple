@@ -17,6 +17,7 @@ own=$(readlink -f "$0")
 out=$(mktemp -d "$(readlink -f "$4")/hwcheck.XXXXXX")
 box=hwcheck-$$
 trap 'docker rm -f "$box" > /dev/null 2>&1 || true; [ -z "$meter" ] || kill "$meter" 2> /dev/null || true; rm -rf -- "$out"' EXIT
+trap 'exit 130' INT TERM HUP
 command='/programs/hwmeter print box 0 / > /out/lines & /bin/sh /check.sh steps > /out/truth'
 [ "$where" = inside ] || command='/bin/sh /check.sh steps > /out/truth'
 docker run -d --pull never --name "$box" --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
@@ -24,7 +25,7 @@ docker run -d --pull never --name "$box" --network none --read-only --cap-drop A
   -v "$out:/out" "$image" /bin/sh -c "$command" > /dev/null
 if [ "$where" = outside ]; then
   [ -n "$group" ] || group=$(cut -d: -f3 "/proc/$(docker inspect -f '{{.State.Pid}}' "$box")/cgroup")
-  "$programs/hwmeter" print outside 0 "$group" > "$out/lines" &
+  "$programs/hwmeter" print outside 200 "$group" > "$out/lines" &
   meter=$!
 fi
 code=$(docker wait "$box")
