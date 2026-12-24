@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_calls",
+    srcs = ["src/posting_calls.c"],
+    headers = ["posting_calls.h"],
+    exported_deps = ["//systems/posting/shared/posting_book:posting_book"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_calls_test",
+    srcs = ["tests/posting_calls_test.c"],
+    deps = [":posting_calls"],
+)

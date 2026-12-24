@@ -94,7 +94,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   as `own` (Simple changes it), a typed one that is online `beside` an own one, and whether the channel has another destination since then.
   Words about one message ask `pub_follow_typed_number_of` with its publication, never the post.
 - Only an approval takes a withdrawal back. A message left to a person keeps its alert while a new text is written: when a correction from before
-  the withdrawal lands, the alert goes to the new publication with the same reason (`pub_follow_stays_withdrawn`). A first send that was
+  the withdrawal lands, the alert goes to the new publication with the same reason (`pub_follow_stays_withdrawn`). The same holds
+  when the deletion was asked for and then given up, because the channel lost `CAN_DELETE` or a person has to do it. A first send that was
   withdrawn on its way (`withdrawn_for` in `posting_book`) is taken down when it lands, whatever text was written or approved since.
   When Simple cannot take it down but can change it, a text that was approved as a new post meanwhile becomes stale
   (`editorial.post_stale`): its approval did not cover a change of that message, and a new `approve` does.

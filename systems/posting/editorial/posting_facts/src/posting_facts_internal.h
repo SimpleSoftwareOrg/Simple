@@ -30,12 +30,16 @@ lost_words_step posting_facts_deletion_step(const posting_view_facts *facts, con
 void posting_facts_put_todo(posting_view_buf *buf, const lost_words_step *step);
 void posting_facts_put_why_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
 void posting_facts_put_nowhere_note(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
-bool posting_facts_put_nowhere_change(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *old, const live_words_case *item);
+live_words_case posting_facts_live_case(const posting_view_facts *facts, const posting_alert_record *record);
+bool posting_facts_put_nowhere_change(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 change_held_why posting_facts_held_deletion(const posting_view_facts *facts, const publications_record *rec);
 change_held_why posting_facts_held_edit(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_deletion_needs_person(const posting_view_facts *facts, const publications_record *rec);
 void posting_facts_put_leaving_wait(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
 lost_words_step posting_facts_first(const posting_view_facts *facts, const posts_entry *entry);
+lost_words_step posting_facts_held_step(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_put_held_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
+void posting_facts_put_held_reason(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const posts_entry *entry);
 

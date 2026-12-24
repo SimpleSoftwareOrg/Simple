@@ -39,7 +39,6 @@ static void fill_sent_start(const posting_content_state *state, const posting_co
 static void fill_post_info(const posting_content_state *state, const posting_content_post *post, int64_t due_utc,
                            posting_content_view *dest) {
     posting_content_approval found;
-    posting_book_send send = {.post_id = post->post_id, .revision = post->revision, .with_answer = 1};
     pc_check_approval(state, post, &found);
     memcpy(dest->post_id, post->post_id, EDITORIAL_ID_BYTES);
     dest->revision = post->revision;
@@ -48,7 +47,7 @@ static void fill_post_info(const posting_content_state *state, const posting_con
         dest->text = (core_str_t){post->text, post->text_bytes};
     }
     dest->starts_past = pc_past_start(state, post, &found, due_utc) ? 1u : 0u;
-    bool held = dest->starts_past != 0 || posting_book_other_send(state->pubs, &send) != NULL;
+    bool held = dest->starts_past != 0 || found.out != POSTING_BOOK_OUT_NONE;
     dest->approved = found.send_why == POSTING_APPROVAL_OK && !held ? 1u : 0u;
     dest->approved_edit = found.edit_why == POSTING_APPROVAL_OK ? 1u : 0u;
     dest->pictures_why = found.pictures_why;

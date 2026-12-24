@@ -42,6 +42,7 @@ static const ev_bind bench_binds[] = {
 };
 
 static posting_content_state bench_content_state;
+static posting_book_pub kept_pubs[POSTING_BOOK_PUBS];
 
 static const ev_selector bench_content_selectors[] = {
     {.name = "posting.content", .offset = 0, .bytes = sizeof(posting_content_state), .folds = NULL, .fold_count = 0},
@@ -151,7 +152,11 @@ bool bench_preset(const chan_sync_book *book) {
 }
 
 bool bench_refold(void) {
-    return opened && evtest_kit_refold(&kit) == EVTEST_OK;
+    bool folded;
+    memcpy(kept_pubs, bench_content_state.pubs, sizeof kept_pubs);
+    folded = opened && evtest_kit_refold(&kit) == EVTEST_OK;
+    memcpy(bench_content_state.pubs, kept_pubs, sizeof kept_pubs);
+    return folded;
 }
 
 bool bench_fold(uint16_t kind, const void *payload, uint32_t len) {
@@ -165,7 +170,11 @@ bool bench_step(uint16_t kind, const void *payload, uint32_t len) {
 }
 
 bool chan_sync_bench_start(uint64_t starts) {
-    return opened && evtest_kit_start(&kit, starts, bench_time_us) == EVTEST_OK;
+    bool started;
+    memcpy(kept_pubs, bench_content_state.pubs, sizeof kept_pubs);
+    started = opened && evtest_kit_start(&kit, starts, bench_time_us) == EVTEST_OK;
+    memcpy(bench_content_state.pubs, kept_pubs, sizeof kept_pubs);
+    return started;
 }
 
 bool bench_tick(uint32_t missed) {
@@ -269,6 +278,23 @@ bool bench_set_missed_limit(uint32_t limit_s) {
     return bench_step(BENCH_MISSED_LIMIT_KIND, &event, sizeof event);
 }
 
+posting_book_pub *bench_hold_message(uint32_t pub_num, uint32_t post_num, uint8_t channel) {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    posting_book_pub *row;
+    bench_make_id(pub_id, pub_num);
+    row = &bench_content_state.pubs[posting_book_place_pub(bench_content_state.pubs, pub_id) % POSTING_BOOK_PUBS];
+    memset(row, 0, sizeof *row);
+    memcpy(row->pub_id, pub_id, sizeof pub_id);
+    bench_make_id(row->post_id, post_num);
+    row->due_utc = BENCH_BASE_TIME_S;
+    row->revision = pub_num;
+    row->channel = channel;
+    row->mode = POSTING_BOOK_MODE_API;
+    row->state = POSTING_BOOK_PUB_DUE;
+    row->used = 1;
+    return row;
+}
+
 bool bench_queue_pub(uint32_t pub_num, uint8_t channel, uint8_t mode) {
     editorial_pub_due due;
     memset(&due, 0, sizeof due);
@@ -279,6 +305,9 @@ bool bench_queue_pub(uint32_t pub_num, uint8_t channel, uint8_t mode) {
     due.attempt = 0;
     due.channel = channel;
     due.mode = mode;
+    if (posting_book_find_pub(bench_content_state.pubs, due.pub_id) >= POSTING_BOOK_PUBS) {
+        (void)bench_hold_message(pub_num, pub_num + 1000, channel);
+    }
     return bench_step(BENCH_PUB_DUE_KIND, &due, sizeof due);
 }
 

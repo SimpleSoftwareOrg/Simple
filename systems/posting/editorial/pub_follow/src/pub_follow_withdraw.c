@@ -191,10 +191,16 @@ bool pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *eve
     return !pub_follow_deletion_holds(before) && pub_follow_take_down(view, out, withdrawn, &message);
 }
 
+static uint8_t standing_reason(const pub_follow_action *before) {
+    if (pub_follow_is_withdrawn(before)) return before->withdrawn_for;
+    if (before == NULL || before->status != PUB_FOLLOW_STATUS_FAILED || !pub_follow_is_settled(before)) return 0;
+    return before->reason;
+}
+
 bool pub_follow_stays_withdrawn(const ev_view *view, const editorial_pub_live *event, const publications_record *record, ev_out *out) {
-    const pub_follow_action *before = pub_follow_action_before(pub_follow_read_follow(view), event);
-    if (!pub_follow_is_withdrawn(before)) return false;
-    pub_follow_emit_withdraw_alert(view, out, record, before->withdrawn_for);
+    const uint8_t reason = standing_reason(pub_follow_action_before(pub_follow_read_follow(view), event));
+    if (reason == 0) return false;
+    pub_follow_emit_withdraw_alert(view, out, record, reason);
     return true;
 }
 

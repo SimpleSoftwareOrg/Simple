@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/held_words/held_words.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
 static posting_view_buf words_of(const posting_ask_run *run) {
@@ -100,9 +101,19 @@ static void refuse_closed(const posting_ask_run *run, const posts_entry *entry) 
     posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);
 }
 
+static bool refuse_held_back(const posting_ask_run *run, const posts_entry *entry) {
+    const approval_words_post post = posting_ask_words_post(run, entry);
+    posting_view_buf words = words_of(run);
+    if (posting_ask_refuse_lost_change(run, entry->post_id)) return true;
+    if (post.next.typed.len != 0u || !held_words_refuse(&words, run->facts.content, entry->post_id, "Not planned: ")) return false;
+    posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_APPROVAL_REFUSED, &words);
+    return true;
+}
+
 static void schedule_approved(const posting_ask_run *run, const posts_entry *entry, const posting_request_time *wish) {
     int64_t latest_utc = 0;
     uint8_t least = 0u;
+    if (refuse_held_back(run, entry)) return;
     if (!posting_ask_may_plan(run, entry)) {
         (void)posting_ask_say_approval(run, entry, "Not planned: ");
     } else if (run->scratch->approval.edits_live == 0 && need_words_pictures_missing(run->facts.content, entry, &least)) {
