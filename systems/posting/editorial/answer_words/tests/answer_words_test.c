@@ -88,9 +88,18 @@ static void t_answer_words_of_a_single_answer(ctest_t *test) {
     answer_words_cleared(&buf, &answer);
     CHECK_EQ_STR(test, words_room, "Cleared stop site_id=3 reason=2\n");
     buf = words_open();
-    answer_words_edited(&buf, &answer, (ev_bytes){0});
+    answer_words_edited(&buf, &answer, (ev_bytes){0}, false);
     CHECK_EQ_STR(test, words_room, "Edited post 05000000000000000000000000000000 revision=3\n"
                                    "Nothing goes out before it is approved: call show, then approve.\n");
+}
+
+static void t_answer_words_of_an_edit_during_a_call(ctest_t *test) {
+    editorial_posting_answered answer = {.post_id = {5}, .revision = 3};
+    posting_view_buf buf = words_open();
+    answer_words_edited(&buf, &answer, (ev_bytes){0}, true);
+    CHECK_EQ_STR(test, words_room, "Edited post 05000000000000000000000000000000 revision=3\n"
+                                   "Nothing of this new text goes out before it is approved. The post is being sent right now with its older text,"
+                                   " and the channel has not answered yet. Wait a minute, then call waiting: it names the next step.\n");
 }
 
 static void t_answer_words_of_a_shown_post(ctest_t *test) {
@@ -193,6 +202,7 @@ CTEST_SUITE("answer_words",
             {"find_the_approved_lines", t_answer_words_find_the_approved_lines},
             {"of_a_period_line", t_answer_words_of_a_period_line},
             {"of_a_single_answer", t_answer_words_of_a_single_answer},
+            {"of_an_edit_during_a_call", t_answer_words_of_an_edit_during_a_call},
             {"of_a_shown_post", t_answer_words_of_a_shown_post},
             {"why_there_is_no_draft", t_answer_words_why_there_is_no_draft},
             {"say_why_a_text_was_kept", t_answer_words_say_why_a_text_was_kept},

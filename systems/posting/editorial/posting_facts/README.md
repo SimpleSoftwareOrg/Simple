@@ -28,7 +28,7 @@ The selector keeps the name it had while it belonged to `posting_view`.
 | `posting_facts_nowhere.c` | posts that are approved and have no destination: the row of `waiting` and the row of `alerts`; posts that are out while only the destination changed: no row |
 | `posting_facts_held.c` | posts held by the weekly batch |
 | `posting_facts_need.c` | what a post needs from a person: the missing picture, the message that is gone, the step |
-| `posting_facts_kept.c` | the step for a text that waits for the old message: the same words for `alerts` and `waiting` |
+| `posting_facts_kept.c` | the step for a text that waits for the old message: the same words for `alerts` and `waiting`; and the one row of a post that is being sent: wait, `approval_lost` is hidden until the answer |
 | `posting_facts_wait_row.c` | one row of `waiting`, and the proposed time in a row |
 | `posting_facts_messages.c` | the fold |
 

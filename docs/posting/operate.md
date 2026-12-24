@@ -518,6 +518,11 @@ has the line `plan lost, it was planned for ...: <reason>`, and `waiting_all` co
 post has a new time (`show`, `approve`, `schedule`; a post that is `stale` needs `edit` first, except after a changed setting of its
 channel), or when it is withdrawn or rejected. The row names the step. A post that was approved without a time gets no alert; `waiting` lists it.
 
+When this happens while the post is being sent, `alerts` says nothing yet, and `waiting` has one row with `action=show`: `it is being sent
+right now; wait a minute and look here again`. `approve` and `schedule` refuse too and say to wait; `edit` keeps the new text and says to wait. After
+the answer the usual rows come. `withdraw` is possible at once: if the message arrives, Simple deletes it, or `alerts` asks a person
+to delete it where the channel cannot. While the channel has asked its bot to pause, the post has not left yet, and the usual rows stay.
+
 **A planned post that was refused:** when the platform refuses a post for good, or a desk run ends without posting it, nothing is
 on the channel and nothing is tried again. `alerts` then has one `post_failed` row: the post, the channel, `planned=<date and
 time>`, the reason in words (the platform's own when it gave one), and the next step. `show` says `state: failed, <reason>` and

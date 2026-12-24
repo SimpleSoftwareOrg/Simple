@@ -72,7 +72,9 @@ uint8_t posting_ask_check_pair(const posting_ask_run *run, const posting_request
     const approval_words_post *post;
     if (entry == NULL) return POSTING_REASON_POST_NOT_FOUND;
     post = &posting_ask_judge(run, entry)->post;
-    if (post->will.kind == APPROVAL_WORDS_NOT_ASKED) return POSTING_REASON_BAD_TRANSITION;
+    if (post->will.kind == APPROVAL_WORDS_NOT_ASKED) {
+        return posting_ask_is_being_sent(run, entry) ? POSTING_REASON_APPROVAL_REFUSED : POSTING_REASON_BAD_TRANSITION;
+    }
     if (post->will.kind == APPROVAL_WORDS_CANNOT) return post->will.why;
     return approval_words_sheet_why(post, &run->scratch->approval, pair->content_hash);
 }

@@ -25,6 +25,7 @@ bool posting_facts_put_answer_reason(posting_view_buf *buf, const posting_view_f
 bool posting_facts_put_answer_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_facts_holds_a_new_post(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_gone_step(const posting_view_facts *facts, const posting_alert_record *record);
+bool posting_facts_is_being_sent(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_kept_step(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_deletion_step(const posting_view_facts *facts, const posting_alert_record *record);
 void posting_facts_put_todo(posting_view_buf *buf, const lost_words_step *step);

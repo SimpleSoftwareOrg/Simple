@@ -160,12 +160,16 @@ static void render_decision(posting_view_buf *buf, const posting_view_ctx *ctx) 
     put_answer_words(buf, ctx);
 }
 
+static bool is_sent_right_now(const posting_view_ctx *ctx) {
+    return approval_words_is_being_sent(ctx->facts.content, ctx->answer->post_id, EDITORIAL_POST_DRAFT, ctx->answer->revision);
+}
+
 void posting_view_render_simple(const posting_view_ctx *ctx) {
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     uint8_t action = ctx->answer->action;
     if (action == POSTING_TOOL_EDIT) {
         reply = (posting_view_buf){.data = ctx->scratch->show_buf, .cap = POSTING_VIEW_SHOW_MAX};
-        answer_words_edited(&reply, ctx->answer, ctx->tail);
+        answer_words_edited(&reply, ctx->answer, ctx->tail, is_sent_right_now(ctx));
         posting_view_put_replaced(&reply, ctx);
     } else if (action == POSTING_TOOL_SCHEDULE) {
         render_schedule(&reply, ctx);

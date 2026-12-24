@@ -75,7 +75,7 @@ week, the rhythm, and once more right before the call. Unless the new text repla
 `editorial.pub_follow_closed` `WITHDRAWN`, after a confirmed deletion, a certain look, or the word of a person (`resolve` `not_online`).
 Asking for the deletion is no proof, and neither is `withdraw`. A post that was withdrawn while its send was on its way counts the same
 (`posting_book_withdrawn_send`): its message may come online any moment, and it is deleted then. A send is on its way from
-`channels.started` until `channels.ended` says that nothing went out; one that was withdrawn before never starts, and holds nothing back. Other posts on the channel are not held back.
+`channels.started` (`SEND` or `PUBLISH_STEP`) until `channels.ended` says that nothing went out; one that was withdrawn before never starts, and holds nothing back. Other posts on the channel are not held back.
 `posting_content_stays_online` is the narrower question for words, lengths and pictures: is a message online that is to stay? A message on the
 way out holds back the new text, but that text is a new post, with its own picture and its own steps.
 Where the channel can edit it and the approval was given for a new post, `send_why` is `POSTING_APPROVAL_OLD_CAME`: the older message came
