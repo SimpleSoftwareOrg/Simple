@@ -90,8 +90,17 @@ static uint8_t window_for(int64_t left_us) {
     return left_us <= LIMITS_WEEK_MOST_S * LIMITS_SECOND_US ? CREW_WINDOW_WEEK : CREW_WINDOW_MONTH;
 }
 
-static uint32_t fullness_of(const limits_row *row, int64_t now_us) {
-    return limits_is_empty_row(row, now_us) ? UINT32_MAX : row->seen.used_ppm;
+static int64_t known_end(const limits_row *row, int64_t now_us) {
+    if (row->refused_until_us > now_us) return row->refused_until_us;
+    return (row->seen.known & CREW_LIMIT_KNOWN_RESET) != 0 ? row->seen.resets_us : 0;
+}
+
+static uint32_t fullness_of(const limits_row *row, int64_t resets_us, int64_t now_us) {
+    const uint64_t same_us = LIMITS_SAME_RESET_S * LIMITS_SECOND_US;
+    int64_t end_us = known_end(row, now_us);
+    if (!limits_is_empty_row(row, now_us)) return row->seen.used_ppm + 1;
+    if (resets_us == 0 || end_us == 0 || apart(end_us, resets_us) < same_us) return UINT32_MAX;
+    return distance_of(row, resets_us) < same_us ? row->seen.used_ppm + 1 : 0;
 }
 
 static const limits_row *refused_row(const limits_account *account, int64_t resets_us, int64_t now_us) {
@@ -99,12 +108,16 @@ static const limits_row *refused_row(const limits_account *account, int64_t rese
     bool is_near = nearest_us < (uint64_t)(LIMITS_SAME_RESET_S * LIMITS_SECOND_US);
     uint8_t window = window_for(resets_us - now_us);
     const limits_row *fullest = NULL;
+    uint32_t most = 0;
     for (uint32_t index = 0; index < LIMITS_ROWS; index++) {
         const limits_row *row = &account->rows[index];
+        uint32_t fullness = fullness_of(row, resets_us, now_us);
         if (row->seen.account == 0) continue;
         if (is_near && distance_of(row, resets_us) - nearest_us >= LIMITS_RESET_MOVED_S * LIMITS_SECOND_US) continue;
         if (!is_near && resets_us != 0 && row->seen.window != window) continue;
-        if (fullest == NULL || fullness_of(row, now_us) > fullness_of(fullest, now_us)) fullest = row;
+        if (fullest != NULL && fullness <= most) continue;
+        fullest = row;
+        most = fullness;
     }
     return fullest;
 }

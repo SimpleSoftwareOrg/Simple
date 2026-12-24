@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/factory_crew/work/limits/tests/limits_bench.h"
@@ -187,6 +188,99 @@ static void t_of_two_limits_with_one_reset_the_fullest_is_meant(ctest_t *test) {
     }
 }
 
+static const limits_row *row_named(const char *window) {
+    static const struct {
+        const char *name;
+        uint8_t window;
+        uint8_t group;
+    } rows[] = {{"3p-5h", CREW_WINDOW_HOURS, CREW_LIMIT_GOOGLE_OTHERS},
+                {"gemini-5h", CREW_WINDOW_HOURS, CREW_LIMIT_GOOGLE_GEMINI},
+                {"seven_day", CREW_WINDOW_WEEK, CREW_LIMIT_WHOLE_ACCOUNT},
+                {"seven_day_overage_included", CREW_WINDOW_WEEK, CREW_LIMIT_ANTHROPIC_OVERAGE}};
+    for (uint32_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
+        if (strcmp(rows[index].name, window) == 0) return limits_bench_row(BENCH_FIRST, rows[index].window, rows[index].group);
+    }
+    return NULL;
+}
+
+static bool is_until(const char *window, int64_t until_us) {
+    const limits_row *row = row_named(window);
+    return row != NULL && row->refused_until_us == until_us;
+}
+
+typedef struct other_reset_case {
+    const char *windows[2];
+    int64_t closed_s;
+    int64_t open_s;
+    int64_t second_s;
+    uint32_t open_used_ppm;
+    uint8_t closed;
+    uint8_t vendor;
+} other_reset_case;
+
+static void check_other_reset(ctest_t *test, const other_reset_case *now) {
+    bench_line pair[] = {{.window = now->windows[0]}, {.window = now->windows[1]}};
+    bench_line *closed = &pair[now->closed];
+    bench_line *open = &pair[1 - now->closed];
+    int64_t second_us;
+    CHECK(test, open_with(now->vendor));
+    closed->used_ppm = HOURS_USED;
+    closed->reset_us = in_seconds(now->closed_s);
+    open->used_ppm = now->open_used_ppm;
+    open->reset_us = now->open_s == 0 ? 0 : in_seconds(now->open_s);
+    CHECK(test, see_pair(pair) && limits_bench_refuse(BENCH_FIRST, closed->reset_us));
+    limits_bench_pass(BENCH_HOUR_S / 3);
+    second_us = in_seconds(now->second_s);
+    CHECK(test, limits_bench_refuse(BENCH_FIRST, second_us) && limits_bench_refuse(BENCH_FIRST, closed->reset_us));
+    CHECK(test, limits_bench_refuse(BENCH_FIRST, second_us) && is_until(open->window, second_us));
+    CHECK(test, is_until(closed->window, closed->reset_us));
+    CHECK_EQ_U64(test, limits_bench_total(CREW_KIND_LIMIT_SEEN), 4);
+}
+
+static void t_a_refusal_with_another_reset_does_not_move_a_known_end(ctest_t *test) {
+    static const other_reset_case cases[] = {
+        {{"3p-5h", "gemini-5h"}, HOURS_LEFT_S, 600, 5 * BENCH_HOUR_S, 10 * BENCH_POINT, 0, CREW_GOOGLE},
+        {{"3p-5h", "gemini-5h"}, HOURS_LEFT_S, 0, 5 * BENCH_HOUR_S, 0, 0, CREW_GOOGLE},
+        {{"3p-5h", "gemini-5h"}, HOURS_LEFT_S, 600, 5 * BENCH_HOUR_S, 0, 1, CREW_GOOGLE},
+        {{"3p-5h", "gemini-5h"}, HOURS_LEFT_S, 0, HOURS_LEFT_S + BENCH_HOUR_S * 2 / 3, 0, 0, CREW_GOOGLE},
+        {{"seven_day", "seven_day_overage_included"}, WEEK_LEFT_S, 0, 7 * BENCH_DAY_S, BENCH_POINT, 0, CREW_ANTHROPIC}};
+    for (uint32_t index = 0; index < sizeof cases / sizeof cases[0]; index++) check_other_reset(test, &cases[index]);
+}
+
+static void t_a_refusal_near_the_known_end_stays_with_its_limit(ctest_t *test) {
+    bench_line pair[] = {{.window = "3p-5h", .used_ppm = HOURS_USED}, {.window = "gemini-5h", .used_ppm = BENCH_POINT}};
+    int64_t reset_us;
+    CHECK(test, open_with(CREW_GOOGLE));
+    pair[0].reset_us = in_seconds(HOURS_LEFT_S);
+    reset_us = in_seconds(HOURS_LEFT_S + 2 * BENCH_HOUR_S);
+    CHECK(test, see_pair(pair) && limits_bench_refuse(BENCH_FIRST, reset_us) && is_until("3p-5h", reset_us));
+    CHECK(test, see_pair(pair) && limits_bench_refuse(BENCH_FIRST, reset_us - BENCH_HOUR_S * BENCH_SECOND_US + 1));
+    CHECK(test, is_until("3p-5h", reset_us - BENCH_HOUR_S * BENCH_SECOND_US + 1) && is_until("gemini-5h", 0));
+}
+
+static void t_an_empty_limit_without_a_known_end_takes_the_reset(ctest_t *test) {
+    bench_line pair[] = {{.window = "3p-5h", .used_ppm = HOURS_USED}, {.window = "gemini-5h", .used_ppm = BENCH_POINT}};
+    CHECK(test, open_with(CREW_GOOGLE) && see_pair(pair) && limits_bench_refuse(BENCH_FIRST, 0));
+    CHECK(test, limits_bench_refuse(BENCH_FIRST, in_seconds(HOURS_LEFT_S)));
+    CHECK(test, is_until("3p-5h", in_seconds(HOURS_LEFT_S)) && is_until("gemini-5h", 0));
+}
+
+static void t_after_a_new_reset_the_shares_count_again(ctest_t *test) {
+    static const uint32_t shares[] = {WEEK_USED, HOURS_USED};
+    for (uint32_t index = 0; index < 2; index++) {
+        bench_line pair[] = {{.window = "seven_day", .used_ppm = shares[index]},
+                             {.window = "seven_day_overage_included", .used_ppm = shares[1 - index]}};
+        int64_t first_us;
+        CHECK(test, open_with(CREW_ANTHROPIC));
+        first_us = pair[0].reset_us = in_seconds(WEEK_LEFT_S);
+        CHECK(test, see_pair(pair) && limits_bench_refuse(BENCH_FIRST, first_us) && is_until("seven_day", first_us));
+        pair[0].reset_us = pair[1].reset_us = in_seconds(7 * BENCH_DAY_S);
+        CHECK(test, see_pair(pair) && limits_bench_refuse(BENCH_FIRST, pair[0].reset_us));
+        CHECK(test, is_until(pair[1 - index].window, pair[0].reset_us));
+        CHECK(test, is_until(pair[index].window, index == 0 ? first_us : 0));
+    }
+}
+
 static void t_an_older_table_does_not_lift_a_refusal(ctest_t *test) {
     bench_line line = {.account = BENCH_FIRST, .window = "seven_day", .state = "lasts", .used_ppm = WEEK_USED,
                        .pace_ppm = PACE, .age_s = LIMITS_ASK_S + 1};
@@ -227,6 +321,13 @@ CTEST_SUITE("limits_refusal",
             {"the_nearest_reset_is_meant", t_the_nearest_reset_is_meant},
             {"of_two_limits_with_one_reset_the_fullest_is_meant",
              t_of_two_limits_with_one_reset_the_fullest_is_meant},
+            {"a_refusal_with_another_reset_does_not_move_a_known_end",
+             t_a_refusal_with_another_reset_does_not_move_a_known_end},
+            {"a_refusal_near_the_known_end_stays_with_its_limit",
+             t_a_refusal_near_the_known_end_stays_with_its_limit},
+            {"an_empty_limit_without_a_known_end_takes_the_reset",
+             t_an_empty_limit_without_a_known_end_takes_the_reset},
+            {"after_a_new_reset_the_shares_count_again", t_after_a_new_reset_the_shares_count_again},
             {"an_older_table_does_not_lift_a_refusal", t_an_older_table_does_not_lift_a_refusal},
             {"a_vendor_without_a_whole_limit_gets_no_invented_one",
              t_a_vendor_without_a_whole_limit_gets_no_invented_one},
