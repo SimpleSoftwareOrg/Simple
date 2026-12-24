@@ -32,5 +32,6 @@ _Static_assert(sizeof(layouthistory_room) == 1748, "the room for a change is 1,7
 layout_rc layouthistory_begin(layouthistory *history, core_str_t standard, layouthistory_room *room);
 core_str_t layouthistory_text(const layouthistory *history);
 layout_rc layouthistory_change(layouthistory *history, const layouthistory_wish *wish, layouthistory_room *room);
+layout_rc layouthistory_put(layouthistory *history, const layout *tree, uint32_t base, layouthistory_room *room);
 
 #endif
