@@ -1,0 +1,59 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "checkreport",
+    srcs = [
+        "src/checkreport_judge.c",
+        "src/checkreport_read.c",
+        "src/checkreport_rules.c",
+        "src/checkreport_take.c",
+        "src/checkreport_write.c",
+    ],
+    headers = [
+        "checkreport.h",
+        "src/checkreport_rules.h",
+        "src/checkreport_take.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "checkreport_readme",
+    src = "README.md",
+    symbol = "checkreport_readme",
+)
+
+c_library(
+    name = "checkreportkit",
+    srcs = ["tests/checkreportkit.c"],
+    headers = ["tests/checkreportkit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [":checkreport"],
+)
+
+_DEPS = [
+    ":checkreport",
+    ":checkreportkit",
+]
+
+c_test(
+    name = "checkreport_form_test",
+    srcs = ["tests/checkreport_form_test.c"],
+    deps = _DEPS + [
+        ":checkreport_readme",
+        "//lib/fmt/designform:designform",
+    ],
+)
+
+c_test(name = "checkreport_write_test", srcs = ["tests/checkreport_write_test.c"], deps = _DEPS)
+
+c_test(name = "checkreport_judge_test", srcs = ["tests/checkreport_judge_test.c"], deps = _DEPS)
+
+c_test(name = "checkreport_refusal_test", srcs = ["tests/checkreport_refusal_test.c"], deps = _DEPS)
+
+c_fuzz(name = "checkreport_fuzz", srcs = ["tests/checkreport_fuzz.c"], deps = _DEPS)
