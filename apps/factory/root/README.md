@@ -55,7 +55,7 @@ Six local settings of the credentials file name what a run needs. Nothing is cop
 | `FACTORY_AGENT_IMAGE` | the agent image, `<name>@sha256:<64 hex>` | a `busybox` placeholder writes a numbered line to stderr each second for ten minutes |
 | `FACTORY_MODEL_KEY_FILE` | the model key file, mode `0600` or narrower; mounted read-only | refused at start when an image is set |
 | `FACTORY_TOOLCHAINS` | the prefetched toolchain tree; mounted read-only | the run has no toolchains |
-| `FACTORY_SCAN_FILE` | the built `factory-scan` program (`apps/factory/scan`); it looks for the model key in a patch before the patch can be published | refused at start when an image is set |
+| `FACTORY_SCAN_FILE` | the `factory-scan` of a folder made from `apps/factory/leaks`, for both engines; it looks for the model key or the login, and for every other known token, before anything is shown or published | refused at start when an image is set, also when `factory-scan`, `factory-said` or `leaks.toml` there is not that of this build |
 | `FACTORY_GH_CONFIG_DIR` | an existing `gh` configuration directory, given to `gh` as `GH_CONFIG_DIR`; never mounted into a container; a start is refused while its login file `hosts.yml` is open to the group or others, and the line names the `chmod` that closes it; its `HOME` is always `<--dir>/work/gh` | `<--dir>/work/gh` |
 | `FACTORY_ISSUE_LABEL` | the label of the issues that are listed: 1 to 48 letters, digits, `_` and `-`, not beginning with `-` | `factory` |
 | `FACTORY_DISK_ROOTS` | up to 5 `factory-disk watch` roots joined by `,`, at most 1,024 bytes, for example `/srv/disk:50:1:mount:-private,/srv/other:20:0` | only the factory's own three roots |

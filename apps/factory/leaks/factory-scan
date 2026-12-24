@@ -84,6 +84,14 @@ gather() {
   fi
   gather_text "$(tr '\000' '\n' < "$file" && echo && tr -d '\000' < "$file")"
 }
+with_key() {
+  local code=0
+  known="$(sed 's/^OPENCODE_API_KEY=//' "$1" | tr -d '\000')"
+  [ "$2" != --text ] || return 0
+  "$here/factory-scan-key" "$@" > /dev/null 2>&1 || code=$?
+  [ "$code" != 1 ] || exit 1
+  [ "$code" = 0 ] || unchecked "the scan for the model key ended with $code"
+}
 clean() {
   local text="$canary"$'\n'"$gathered$canary" report code=0 others
   report="$(cd / && printf '%s\n' "$text" | timeout -k 5 "$seconds" "$leaks" stdin --config "$rules" --max-decode-depth 3 --redact=100 \
@@ -98,7 +106,7 @@ clean() {
 }
 check() {
   local code=0
-  [ -n "$known" ] || unchecked "the login file holds no token"
+  [ -n "$known" ] || unchecked "the key or login file holds no token"
   grep -q -F -f <(printf '%s\n' "$known") <(printf '%s\n' "$gathered") || code=$?
   [ "$code" != 0 ] || return 1
   [ "$code" = 1 ] || unchecked "the tokens cannot be looked for"
@@ -122,11 +130,14 @@ if [ "$#" = 1 ] && [ "$1" = --self-test ]; then
   self_test
   exit 0
 fi
-[ "$#" -ge 2 ] && [ "$#" -le 4 ] || unchecked "usage: factory-scan LOGIN PATCH REPORT [PATCH], LOGIN --plain FILE, or LOGIN --text"
-[ -f "$1" ] && [ -r "$1" ] || unchecked "the login file cannot be read"
-known="$(tokens < "$1")"
+[ "$#" -ge 2 ] && [ "$#" -le 4 ] || unchecked "usage: factory-scan SECRET PATCH REPORT [PATCH], SECRET --plain FILE, or SECRET --text"
+[ -f "$1" ] && [ -r "$1" ] || unchecked "the key or login file cannot be read"
+case "$(head -c 1 "$1" | tr -d '\000')" in
+  "{" | "[") known="$(tokens < "$1")" ;;
+  *) with_key "$@" ;;
+esac
 if [ "$#" = 2 ]; then
-  [ "$2" = --text ] || unchecked "two words are LOGIN --text"
+  [ "$2" = --text ] || unchecked "two words are SECRET --text"
   gather_text "$(tr '\000' '\n')"
 elif [ "$2" = --plain ]; then
   [ "$#" = 3 ] || unchecked "--plain takes one file"

@@ -1,8 +1,8 @@
 # apps/factory/said
 
 `factory-said KEY_FILE STORE LIST` reads the stored stdout of an agent and prints its last message and its commands in the form of
-`lib/fmt/said` (#302). It is a trusted program of the factory's host, like `factory-scan`, and must lie beside it: it uses
-no network, and the key file comes by path.
+`lib/fmt/said` (#302). It is a trusted program of the factory's host, and lies as `factory-said-words` beside the `factory-scan` of
+`apps/factory/leaks`, whose `factory-said` calls it: it uses no network, and the key file comes by path.
 
 It reads both OpenCode (`type`) and agy (`event`) lines. A top-level text `event` selects agy. For agy, the last message joins
 the `text_delta` parts of the last `agent_response` step that has text (up to 65,536 bytes; `result.response` is not used), and

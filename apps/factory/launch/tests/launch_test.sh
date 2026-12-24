@@ -66,6 +66,7 @@ ended() {
 run
 await test -s "$work/jui.pid"
 check "the directory mode" 700 "$(stat -c %a "$work/dir")"
+check "the scan shows first that it finds a token, also for opencode" "--self-test" "$(cat "$work/scan.words")"
 check "the credentials mode" 600 "$(stat -c %a "$work/dir/credentials")"
 check "the socket mode" 600 "$(stat -c %a "$work/dir/ui.sock")"
 check "an older window connects to the socket and gets no title" "--connect unix:$work/dir/ui.sock" "$(cat "$work/jui.words")"
@@ -198,12 +199,18 @@ check "a way out whose count is full still answers: the factory starts" 1 "$(gre
 kill -TERM "$runner"
 ended
 printf 403 > "$work/answer"
+stopped() { ! kill -0 "$runner"; }
 for number in 1 2; do
   export STAND_IN_SCAN="$number"
-  agy_refused "FACTORY_SCAN_FILE is not a scan that finds agy's tokens" "${agy_ready[@]}"
+  agy_refused "FACTORY_SCAN_FILE is not a scan that finds tokens: both engines need" "${agy_ready[@]}"
+  cp "$work/good" "$work/settings"
+  run --no-window
+  await stopped
+  ended
+  check "refused: a scan for the model key alone, opencode" 2 "$code"
+  grep -q -F 'goes beside it as factory-scan-key' "$work/out" || fail "it does not say where the program for the key goes"
 done
 unset STAND_IN_SCAN
-stopped() { ! kill -0 "$runner"; }
 plain_refused() {
   await stopped
   ended
@@ -221,12 +228,20 @@ for number in 0 1 2; do
   plain_refused opencode
 done
 unset STAND_IN_PLAIN
+export STAND_IN_NO_KEY=1
+cp "$work/good" "$work/settings"
+run --no-window
+await stopped
+ended
+check "refused: a scan that cannot look for a model key" 2 "$code"
+grep -q -F 'cannot look for a model key: build apps/factory/scan and put it beside it as factory-scan-key' "$work/out" || fail "the key is not named"
+unset STAND_IN_NO_KEY
 rm "$work/plain.words"
 mkdir "$work/dir/scan-check"
 touch "$work/dir/scan-check/left-by-a-kill"
 run --no-window
 await test -s "$work/factory.pid"
-check "the scan shows with made-up files that it reads a plain one" "$(printf '%s\n' with without | sed "s|.*|$work/dir/scan-check/key --plain $work/dir/scan-check/&|")" \
+check "the scan shows with made-up files that it reads a plain one" "$(printf '%s\n' with without with without | sed "s|.*|$work/dir/scan-check/key --plain $work/dir/scan-check/&|")" \
   "$(cat "$work/plain.words")"
 [ ! -e "$work/dir/scan-check" ] || fail "the made-up files were left behind"
 kill -TERM "$runner"
