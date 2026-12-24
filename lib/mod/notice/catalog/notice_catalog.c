@@ -9,12 +9,14 @@ static const ev_field notice_raise_fields[] = {
     {.name = "place", .scalar = EV_U32, .offset = offsetof(notice_raise, place), .count = 1},
     {.name = "until_s", .scalar = EV_U32, .offset = offsetof(notice_raise, until_s), .count = 1},
     {.name = "holds_up", .scalar = EV_U32, .offset = offsetof(notice_raise, holds_up), .count = 1},
+    {.name = "project", .scalar = EV_U32, .offset = offsetof(notice_raise, project), .count = 1},
+    {.name = "text_person", .scalar = EV_U32, .offset = offsetof(notice_raise, text_person), .count = 1},
     {.name = "kind", .scalar = EV_U16, .offset = offsetof(notice_raise, kind), .count = 1,
      .bounded = true, .low = 1, .high = UINT16_MAX},
     {.name = "title_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(notice_raise, title_bytes), .count = 1,
-     .bounded = true, .low = 1, .high = NOTICE_TITLE_MOST},
+     .bounded = true, .low = 1, .high = NOTICE_TITLE_HELD_MOST},
     {.name = "words_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(notice_raise, words_bytes), .count = 1,
-     .bounded = true, .low = 0, .high = NOTICE_WORDS_MOST},
+     .bounded = true, .low = 0, .high = NOTICE_WORDS_HELD_MOST},
     {.name = "choices_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(notice_raise, choices_bytes), .count = 1,
      .bounded = true, .low = 0, .high = NOTICE_CHOICES_BYTES_MOST},
     {.name = "source_system", .scalar = EV_U8, .offset = offsetof(notice_raise, source_system), .count = 1,
@@ -28,7 +30,12 @@ static const ev_field notice_raise_fields[] = {
      .bounded = true, .low = 0, .high = NOTICE_CHOICES_MOST},
     {.name = "can_undo", .scalar = EV_U8, .offset = offsetof(notice_raise, can_undo), .count = 1,
      .bounded = true, .low = 0, .high = 1},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_raise, reserved), .count = 10},
+    {.name = "text_seal", .scalar = EV_U8, .offset = offsetof(notice_raise, text_seal), .count = 1,
+     .bounded = true, .low = 0, .high = UINT8_MAX},
+    {.name = "state", .scalar = EV_U8, .offset = offsetof(notice_raise, state), .count = 1,
+     .bounded = true, .low = NOTICE_STATE_NOT_KNOWN, .high = NOTICE_STATE_COPY},
+    {.name = "spare", .scalar = EV_U32, .offset = offsetof(notice_raise, spare), .count = 2,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_over_fields[] = {
@@ -47,16 +54,23 @@ static const ev_field notice_over_fields[] = {
 static const ev_field notice_answer_fields[] = {
     {.name = "number", .scalar = EV_U64, .offset = offsetof(notice_answer, number), .count = 1,
      .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "act", .scalar = EV_U64, .offset = offsetof(notice_answer, act), .count = 1,
+     .bounded = true, .low = 0, .high = INT64_MAX},
     {.name = "person", .scalar = EV_U32, .offset = offsetof(notice_answer, person), .count = 1},
     {.name = "change", .scalar = EV_U16, .offset = offsetof(notice_answer, change), .count = 1,
      .bounded = true, .low = 1, .high = UINT16_MAX},
     {.name = "note_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(notice_answer, note_bytes), .count = 1,
-     .bounded = true, .low = 0, .high = NOTICE_NOTE_MOST},
+     .bounded = true, .low = 0, .high = NOTICE_NOTE_HELD_MOST},
     {.name = "choice", .scalar = EV_U8, .offset = offsetof(notice_answer, choice), .count = 1,
      .bounded = true, .low = 0, .high = NOTICE_CHOICES_MOST},
     {.name = "way", .scalar = EV_U8, .offset = offsetof(notice_answer, way), .count = 1,
      .bounded = true, .low = NOTICE_WAY_OWN, .high = NOTICE_WAY_LEAD},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_answer, reserved), .count = 6},
+    {.name = "text_seal", .scalar = EV_U8, .offset = offsetof(notice_answer, text_seal), .count = 1,
+     .bounded = true, .low = 0, .high = UINT8_MAX},
+    {.name = "spare_byte", .scalar = EV_U8, .offset = offsetof(notice_answer, spare_byte), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "spare", .scalar = EV_U32, .offset = offsetof(notice_answer, spare), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_later_fields[] = {
@@ -81,7 +95,8 @@ static const ev_field notice_habits_fields[] = {
      .bounded = true, .low = 0, .high = NOTICE_MINUTE_LAST},
     {.name = "sounds", .scalar = EV_U8, .offset = offsetof(notice_habits, sounds), .count = 1,
      .bounded = true, .low = 0, .high = 1},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_habits, reserved), .count = 7},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_habits, spare), .count = 7,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_repaired_fields[] = {
@@ -90,7 +105,8 @@ static const ev_field notice_repaired_fields[] = {
      .bounded = true, .low = 1, .high = UINT16_MAX},
     {.name = "way", .scalar = EV_U8, .offset = offsetof(notice_repaired, way), .count = 1,
      .bounded = true, .low = NOTICE_WAY_OWN, .high = NOTICE_WAY_LEAD},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_repaired, reserved), .count = 9},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_repaired, spare), .count = 9,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_kept_fields[] = {
@@ -112,12 +128,14 @@ static const ev_field notice_kept_fields[] = {
     {.name = "raise.place", .scalar = EV_U32, .offset = offsetof(notice_kept, raise.place), .count = 1},
     {.name = "raise.until_s", .scalar = EV_U32, .offset = offsetof(notice_kept, raise.until_s), .count = 1},
     {.name = "raise.holds_up", .scalar = EV_U32, .offset = offsetof(notice_kept, raise.holds_up), .count = 1},
+    {.name = "raise.project", .scalar = EV_U32, .offset = offsetof(notice_kept, raise.project), .count = 1},
+    {.name = "raise.text_person", .scalar = EV_U32, .offset = offsetof(notice_kept, raise.text_person), .count = 1},
     {.name = "raise.kind", .scalar = EV_U16, .offset = offsetof(notice_kept, raise.kind), .count = 1,
      .bounded = true, .low = 1, .high = UINT16_MAX},
     {.name = "raise.title_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(notice_kept, raise.title_bytes), .count = 1,
-     .bounded = true, .low = 1, .high = NOTICE_TITLE_MOST},
+     .bounded = true, .low = 1, .high = NOTICE_TITLE_HELD_MOST},
     {.name = "raise.words_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(notice_kept, raise.words_bytes), .count = 1,
-     .bounded = true, .low = 0, .high = NOTICE_WORDS_MOST},
+     .bounded = true, .low = 0, .high = NOTICE_WORDS_HELD_MOST},
     {.name = "raise.choices_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(notice_kept, raise.choices_bytes), .count = 1,
      .bounded = true, .low = 0, .high = NOTICE_CHOICES_BYTES_MOST},
     {.name = "raise.source_system", .scalar = EV_U8, .offset = offsetof(notice_kept, raise.source_system), .count = 1,
@@ -131,7 +149,12 @@ static const ev_field notice_kept_fields[] = {
      .bounded = true, .low = 0, .high = NOTICE_CHOICES_MOST},
     {.name = "raise.can_undo", .scalar = EV_U8, .offset = offsetof(notice_kept, raise.can_undo), .count = 1,
      .bounded = true, .low = 0, .high = 1},
-    {.name = "raise.reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_kept, raise.reserved), .count = 10},
+    {.name = "raise.text_seal", .scalar = EV_U8, .offset = offsetof(notice_kept, raise.text_seal), .count = 1,
+     .bounded = true, .low = 0, .high = UINT8_MAX},
+    {.name = "raise.state", .scalar = EV_U8, .offset = offsetof(notice_kept, raise.state), .count = 1,
+     .bounded = true, .low = NOTICE_STATE_NOT_KNOWN, .high = NOTICE_STATE_COPY},
+    {.name = "raise.spare", .scalar = EV_U32, .offset = offsetof(notice_kept, raise.spare), .count = 2,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_closed_fields[] = {
@@ -144,7 +167,8 @@ static const ev_field notice_closed_fields[] = {
      .bounded = true, .low = 0, .high = NOTICE_SYSTEM_MOST},
     {.name = "how", .scalar = EV_U8, .offset = offsetof(notice_closed, how), .count = 1,
      .bounded = true, .low = NOTICE_HOW_OVER, .high = NOTICE_HOW_OLD},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_closed, reserved), .count = 2},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_closed, spare), .count = 2,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_refused_fields[] = {
@@ -156,8 +180,9 @@ static const ev_field notice_refused_fields[] = {
     {.name = "request", .scalar = EV_U8, .offset = offsetof(notice_refused, request), .count = 1,
      .bounded = true, .low = NOTICE_REQUEST_RAISE, .high = NOTICE_REQUEST_MISTAKEN},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(notice_refused, reason), .count = 1,
-     .bounded = true, .low = NOTICE_REASON_KIND, .high = NOTICE_REASON_NOT_HELD},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_refused, reserved), .count = 2},
+     .bounded = true, .low = NOTICE_REASON_KIND, .high = NOTICE_REASON_FIELDS},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_refused, spare), .count = 2,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_answered_fields[] = {
@@ -167,13 +192,15 @@ static const ev_field notice_answered_fields[] = {
     {.name = "source", .scalar = EV_U64, .offset = offsetof(notice_answered, source), .count = 1,
      .bounded = true, .low = 1, .high = INT64_MAX},
     {.name = "opens_number", .scalar = EV_U64, .offset = offsetof(notice_answered, opens_number), .count = 1},
+    {.name = "act", .scalar = EV_U64, .offset = offsetof(notice_answered, act), .count = 1,
+     .bounded = true, .low = 0, .high = INT64_MAX},
     {.name = "person", .scalar = EV_U32, .offset = offsetof(notice_answered, person), .count = 1},
     {.name = "kind", .scalar = EV_U16, .offset = offsetof(notice_answered, kind), .count = 1,
      .bounded = true, .low = 1, .high = UINT16_MAX},
     {.name = "change", .scalar = EV_U16, .offset = offsetof(notice_answered, change), .count = 1,
      .bounded = true, .low = 1, .high = UINT16_MAX},
     {.name = "note_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(notice_answered, note_bytes), .count = 1,
-     .bounded = true, .low = 0, .high = NOTICE_NOTE_MOST},
+     .bounded = true, .low = 0, .high = NOTICE_NOTE_HELD_MOST},
     {.name = "source_system", .scalar = EV_U8, .offset = offsetof(notice_answered, source_system), .count = 1,
      .bounded = true, .low = 1, .high = NOTICE_SYSTEM_MOST},
     {.name = "opens", .scalar = EV_U8, .offset = offsetof(notice_answered, opens), .count = 1},
@@ -181,7 +208,10 @@ static const ev_field notice_answered_fields[] = {
      .bounded = true, .low = 0, .high = NOTICE_CHOICES_MOST},
     {.name = "way", .scalar = EV_U8, .offset = offsetof(notice_answered, way), .count = 1,
      .bounded = true, .low = NOTICE_WAY_OWN, .high = NOTICE_WAY_SILENCE},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_answered, reserved), .count = 10},
+    {.name = "text_seal", .scalar = EV_U8, .offset = offsetof(notice_answered, text_seal), .count = 1,
+     .bounded = true, .low = 0, .high = UINT8_MAX},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_answered, spare), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_look_fields[] = {
@@ -193,7 +223,8 @@ static const ev_field notice_look_fields[] = {
      .bounded = true, .low = NOTICE_LOOK_BEGINS, .high = NOTICE_LOOK_ENDS},
     {.name = "what", .scalar = EV_U8, .offset = offsetof(notice_look, what), .count = 1,
      .bounded = true, .low = NOTICE_LOOK_ENTRY, .high = NOTICE_LOOK_REPORT},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_look, reserved), .count = 2},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_look, spare), .count = 2,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_handed_fields[] = {
@@ -207,7 +238,8 @@ static const ev_field notice_handed_fields[] = {
      .bounded = true, .low = 1, .high = UINT16_MAX},
     {.name = "step", .scalar = EV_U8, .offset = offsetof(notice_handed, step), .count = 1,
      .bounded = true, .low = NOTICE_STEP_AGENT, .high = NOTICE_STEP_PERSON},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_handed, reserved), .count = 7},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_handed, spare), .count = 7,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_mistaken_fields[] = {
@@ -216,7 +248,8 @@ static const ev_field notice_mistaken_fields[] = {
     {.name = "person", .scalar = EV_U32, .offset = offsetof(notice_mistaken, person), .count = 1},
     {.name = "change", .scalar = EV_U16, .offset = offsetof(notice_mistaken, change), .count = 1,
      .bounded = true, .low = 1, .high = UINT16_MAX},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_mistaken, reserved), .count = 2},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_mistaken, spare), .count = 2,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_send_wanted_fields[] = {
@@ -230,7 +263,8 @@ static const ev_field notice_send_wanted_fields[] = {
      .bounded = true, .low = NOTICE_NOW, .high = NOTICE_NEWS},
     {.name = "sound", .scalar = EV_U8, .offset = offsetof(notice_send_wanted, sound), .count = 1,
      .bounded = true, .low = 0, .high = 1},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_send_wanted, reserved), .count = 6},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_send_wanted, spare), .count = 6,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_sent_fields[] = {
@@ -242,7 +276,8 @@ static const ev_field notice_sent_fields[] = {
      .bounded = true, .low = 1, .high = UINT32_MAX},
     {.name = "result", .scalar = EV_U8, .offset = offsetof(notice_sent, result), .count = 1,
      .bounded = true, .low = NOTICE_SENT_ARRIVED, .high = NOTICE_SENT_UNSURE},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_sent, reserved), .count = 7},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_sent, spare), .count = 7,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_figures_fields[] = {
@@ -256,7 +291,8 @@ static const ev_field notice_figures_fields[] = {
      .bounded = true, .low = NOTICE_OF_MACHINE, .high = NOTICE_OF_ACCOUNT},
     {.name = "unit", .scalar = EV_U8, .offset = offsetof(notice_figures, unit), .count = 1,
      .bounded = true, .low = NOTICE_IN_THOUSANDTHS, .high = NOTICE_IN_TOKENS},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_figures, reserved), .count = 8},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_figures, spare), .count = 8,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_report_row_fields[] = {
@@ -266,7 +302,8 @@ static const ev_field notice_report_row_fields[] = {
      .bounded = true, .low = 1, .high = UINT16_MAX},
     {.name = "section", .scalar = EV_U8, .offset = offsetof(notice_report_row, section), .count = 1,
      .bounded = true, .low = NOTICE_SECTION_NEEDS_YOU, .high = NOTICE_SECTION_PLAN},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_report_row, reserved), .count = 1},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_report_row, spare), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_report_made_fields[] = {
@@ -279,7 +316,8 @@ static const ev_field notice_report_made_fields[] = {
      .bounded = true, .low = 0, .high = NOTICE_REPORT_ROWS_MOST},
     {.name = "sort", .scalar = EV_U8, .offset = offsetof(notice_report_made, sort), .count = 1,
      .bounded = true, .low = NOTICE_REPORT_MORNING, .high = NOTICE_REPORT_AWAY},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_report_made, reserved), .count = 2},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_report_made, spare), .count = 2,
+     .bounded = true, .low = 0, .high = 0},
     {.name = "section_counts", .scalar = EV_U16, .offset = offsetof(notice_report_made, section_counts), .count = NOTICE_SECTIONS},
 };
 
@@ -289,7 +327,8 @@ static const ev_field notice_day_spent_fields[] = {
      .bounded = true, .low = 1, .high = UINT32_MAX},
     {.name = "seconds", .scalar = EV_U32, .offset = offsetof(notice_day_spent, seconds), .count = 1},
     {.name = "decisions", .scalar = EV_U32, .offset = offsetof(notice_day_spent, decisions), .count = 1},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_day_spent, reserved), .count = 8},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_day_spent, spare), .count = 8,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field notice_kind_held_fields[] = {
@@ -303,7 +342,8 @@ static const ev_field notice_kind_held_fields[] = {
      .bounded = true, .low = 0, .high = 1},
     {.name = "way", .scalar = EV_U8, .offset = offsetof(notice_kind_held, way), .count = 1,
      .bounded = true, .low = NOTICE_WAY_NONE, .high = NOTICE_WAY_LEAD},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notice_kind_held, reserved), .count = 4},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(notice_kind_held, spare), .count = 4,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 const ev_entry notice_raise_entry = {
@@ -318,7 +358,7 @@ const ev_entry notice_over_entry = {
 const ev_entry notice_answer_entry = {
     .name = "notice.answer", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(notice_answer),
     .fields = notice_answer_fields, .field_count = sizeof notice_answer_fields / sizeof notice_answer_fields[0],
-    .tail = EV_TAIL_TEXT, .tail_max_bytes = NOTICE_NOTE_MOST};
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = NOTICE_NOTE_HELD_MOST};
 
 const ev_entry notice_later_entry = {
     .name = "notice.later", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(notice_later),
@@ -348,7 +388,7 @@ const ev_entry notice_refused_entry = {
 const ev_entry notice_answered_entry = {
     .name = "notice.answered", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(notice_answered),
     .fields = notice_answered_fields, .field_count = sizeof notice_answered_fields / sizeof notice_answered_fields[0],
-    .tail = EV_TAIL_TEXT, .tail_max_bytes = NOTICE_NOTE_MOST};
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = NOTICE_NOTE_HELD_MOST};
 
 const ev_entry notice_look_entry = {
     .name = "notice.look", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(notice_look),

@@ -13,8 +13,15 @@ enum {
     NOTICE_CHOICES_MOST = 5,
     NOTICE_CHOICE_MOST = 80,
     NOTICE_CHOICES_BYTES_MOST = NOTICE_CHOICES_MOST * (NOTICE_CHOICE_MOST + 1),
-    NOTICE_TAIL_MOST = 1024,
     NOTICE_NOTE_MOST = 2000
+};
+
+enum {
+    NOTICE_SEAL_BYTES = 40,
+    NOTICE_TITLE_HELD_MOST = NOTICE_TITLE_MOST + NOTICE_SEAL_BYTES,
+    NOTICE_WORDS_HELD_MOST = NOTICE_WORDS_MOST + NOTICE_SEAL_BYTES,
+    NOTICE_NOTE_HELD_MOST = NOTICE_NOTE_MOST + NOTICE_SEAL_BYTES,
+    NOTICE_TAIL_MOST = 1104
 };
 
 enum {
@@ -25,7 +32,16 @@ enum {
     NOTICE_SECTIONS = 8
 };
 
-enum { NOTICE_FACT_WAITS = 1, NOTICE_FACT_USERS_HURT = 2, NOTICE_FACT_STANDS_STILL = 4, NOTICE_FACTS_ALL = 7 };
+enum {
+    NOTICE_FACT_WAITS = 1,
+    NOTICE_FACT_USERS_HURT = 2,
+    NOTICE_FACT_STANDS_STILL = 4,
+    NOTICE_FACT_UNTIL_NOT_KNOWN = 8,
+    NOTICE_FACT_HOLDS_UP_NOT_KNOWN = 16,
+    NOTICE_FACTS_ALL = 31
+};
+
+enum { NOTICE_STATE_NOT_KNOWN = 0, NOTICE_STATE_LIVE = 1, NOTICE_STATE_COPY = 2 };
 
 enum { NOTICE_NOW = 1, NOTICE_FOR_YOU = 2, NOTICE_NEWS = 3 };
 
@@ -61,7 +77,8 @@ enum {
     NOTICE_REASON_NEEDS_TOUCH = 12,
     NOTICE_REASON_TIME = 13,
     NOTICE_REASON_PEOPLE = 14,
-    NOTICE_REASON_NOT_HELD = 15
+    NOTICE_REASON_NOT_HELD = 15,
+    NOTICE_REASON_FIELDS = 16
 };
 
 enum { NOTICE_LOOK_BEGINS = 1, NOTICE_LOOK_ENDS = 2 };
@@ -95,6 +112,8 @@ typedef struct notice_raise {
     uint32_t place;
     uint32_t until_s;
     uint32_t holds_up;
+    uint32_t project;
+    uint32_t text_person;
     uint16_t kind;
     uint16_t title_bytes;
     uint16_t words_bytes;
@@ -105,7 +124,9 @@ typedef struct notice_raise {
     uint8_t choices;
     uint8_t proposal;
     uint8_t can_undo;
-    uint8_t reserved[10];
+    uint8_t text_seal;
+    uint8_t state;
+    uint32_t spare[2];
 } notice_raise;
 
 typedef struct notice_over {
@@ -119,12 +140,15 @@ typedef struct notice_over {
 
 typedef struct notice_answer {
     uint64_t number;
+    uint64_t act;
     uint32_t person;
     uint16_t change;
     uint16_t note_bytes;
     uint8_t choice;
     uint8_t way;
-    uint8_t reserved[6];
+    uint8_t text_seal;
+    uint8_t spare_byte;
+    uint32_t spare;
 } notice_answer;
 
 typedef struct notice_later {
@@ -140,14 +164,14 @@ typedef struct notice_habits {
     uint16_t send_at[NOTICE_SEND_TIMES];
     uint16_t report_at;
     uint8_t sounds;
-    uint8_t reserved[7];
+    uint8_t spare[7];
 } notice_habits;
 
 typedef struct notice_repaired {
     uint32_t person;
     uint16_t kind;
     uint8_t way;
-    uint8_t reserved[9];
+    uint8_t spare[9];
 } notice_repaired;
 
 typedef struct notice_kept {
@@ -165,7 +189,7 @@ typedef struct notice_closed {
     uint32_t person;
     uint8_t source_system;
     uint8_t how;
-    uint8_t reserved[2];
+    uint8_t spare[2];
 } notice_closed;
 
 typedef struct notice_refused {
@@ -175,7 +199,7 @@ typedef struct notice_refused {
     uint16_t change;
     uint8_t request;
     uint8_t reason;
-    uint8_t reserved[2];
+    uint8_t spare[2];
 } notice_refused;
 
 typedef struct notice_answered {
@@ -183,6 +207,7 @@ typedef struct notice_answered {
     uint8_t subject[NOTICE_SUBJECT_BYTES];
     uint64_t source;
     uint64_t opens_number;
+    uint64_t act;
     uint32_t person;
     uint16_t kind;
     uint16_t change;
@@ -191,7 +216,8 @@ typedef struct notice_answered {
     uint8_t opens;
     uint8_t choice;
     uint8_t way;
-    uint8_t reserved[10];
+    uint8_t text_seal;
+    uint8_t spare;
 } notice_answered;
 
 typedef struct notice_look {
@@ -199,7 +225,7 @@ typedef struct notice_look {
     uint32_t person;
     uint8_t sign;
     uint8_t what;
-    uint8_t reserved[2];
+    uint8_t spare[2];
 } notice_look;
 
 typedef struct notice_handed {
@@ -209,14 +235,14 @@ typedef struct notice_handed {
     uint16_t kind;
     uint16_t change;
     uint8_t step;
-    uint8_t reserved[7];
+    uint8_t spare[7];
 } notice_handed;
 
 typedef struct notice_mistaken {
     uint64_t number;
     uint32_t person;
     uint16_t change;
-    uint8_t reserved[2];
+    uint8_t spare[2];
 } notice_mistaken;
 
 typedef struct notice_send_wanted {
@@ -225,7 +251,7 @@ typedef struct notice_send_wanted {
     uint32_t count;
     uint8_t level;
     uint8_t sound;
-    uint8_t reserved[6];
+    uint8_t spare[6];
 } notice_send_wanted;
 
 typedef struct notice_sent {
@@ -233,7 +259,7 @@ typedef struct notice_sent {
     uint32_t person;
     uint32_t count;
     uint8_t result;
-    uint8_t reserved[7];
+    uint8_t spare[7];
 } notice_sent;
 
 typedef struct notice_figures {
@@ -245,14 +271,14 @@ typedef struct notice_figures {
     uint16_t missing_minutes;
     uint8_t what;
     uint8_t unit;
-    uint8_t reserved[8];
+    uint8_t spare[8];
 } notice_figures;
 
 typedef struct notice_report_row {
     uint32_t entry;
     uint16_t change;
     uint8_t section;
-    uint8_t reserved;
+    uint8_t spare;
 } notice_report_row;
 
 typedef struct notice_report_made {
@@ -261,7 +287,7 @@ typedef struct notice_report_made {
     uint32_t until_s;
     uint8_t count;
     uint8_t sort;
-    uint8_t reserved[2];
+    uint8_t spare[2];
     uint16_t section_counts[NOTICE_SECTIONS];
 } notice_report_made;
 
@@ -270,7 +296,7 @@ typedef struct notice_day_spent {
     uint32_t person;
     uint32_t seconds;
     uint32_t decisions;
-    uint8_t reserved[8];
+    uint8_t spare[8];
 } notice_day_spent;
 
 typedef struct notice_kind_held {
@@ -281,16 +307,16 @@ typedef struct notice_kind_held {
     uint16_t kind;
     uint8_t held;
     uint8_t way;
-    uint8_t reserved[4];
+    uint8_t spare[4];
 } notice_kind_held;
 
-_Static_assert(sizeof(notice_raise) == 72, "notice_raise is 72 bytes");
+_Static_assert(sizeof(notice_raise) == 80, "notice_raise is 80 bytes");
 _Static_assert(sizeof(notice_over) == 32, "notice_over is 32 bytes");
-_Static_assert(sizeof(notice_answer) == 24, "notice_answer is 24 bytes");
+_Static_assert(sizeof(notice_answer) == 32, "notice_answer is 32 bytes");
 _Static_assert(sizeof(notice_later) == 16, "notice_later is 16 bytes");
 _Static_assert(sizeof(notice_habits) == 24, "notice_habits is 24 bytes");
 _Static_assert(sizeof(notice_repaired) == 16, "notice_repaired is 16 bytes");
-_Static_assert(sizeof(notice_kept) == 88, "notice_kept is 88 bytes");
+_Static_assert(sizeof(notice_kept) == 96, "notice_kept is 96 bytes");
 _Static_assert(sizeof(notice_closed) == 24, "notice_closed is 24 bytes");
 _Static_assert(sizeof(notice_refused) == 32, "notice_refused is 32 bytes");
 _Static_assert(sizeof(notice_answered) == 64, "notice_answered is 64 bytes");
@@ -304,6 +330,8 @@ _Static_assert(sizeof(notice_report_made) == 32, "notice_report_made is 32 bytes
 _Static_assert(sizeof(notice_day_spent) == 24, "notice_day_spent is 24 bytes");
 _Static_assert(sizeof(notice_kind_held) == 24, "notice_kind_held is 24 bytes");
 _Static_assert(sizeof(notice_report_row) == 8, "notice_report_row is 8 bytes");
+_Static_assert(NOTICE_TITLE_HELD_MOST + NOTICE_WORDS_HELD_MOST + NOTICE_CHOICES_BYTES_MOST <= NOTICE_TAIL_MOST,
+               "the longest title and words fit, each with its seal");
 
 extern const ev_entry notice_raise_entry;
 extern const ev_entry notice_over_entry;

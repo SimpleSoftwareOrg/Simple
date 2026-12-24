@@ -1,41 +1,50 @@
 lock 1 notice library
-0 notice.raise 86243ab2711e6c7bb82f57ab6bcf7de698d37f87e3d5c52b6864258fb2375bf6
+0 notice.raise f8e52303d4dae2c742cd0ff2f10a86b49ea03b32fe7f0aed3d5d2fb3d676c6a0
 range field source 1 9223372036854775807
 range field kind 1 65535
-range field title_bytes 1 96
-range field words_bytes 0 480
+range field title_bytes 1 136
+range field words_bytes 0 520
 range field choices_bytes 0 405
 range field source_system 1 16
-range field facts 0 7
+range field facts 0 31
 range field choices 0 5
 range field proposal 0 5
 range field can_undo 0 1
+range field text_seal 0 255
+range field state 0 2
+range field spare 0 0
 1 notice.over 1f78bab0473dbac9e90b5c64c639ddd31d138d8818fb2d79853dc48e2909b9a4
 range field source 1 9223372036854775807
 range field kind 1 65535
 range field source_system 1 16
 range field how 1 3
-2 notice.answer d2b5646d5d4a39e88f83af980c2d2f0bf6186e2945262fc1727f1791b1e0bb81
+2 notice.answer 498f5c54c8999ed3bb64ac65ee94086c471f42cafb1081c39cf395f532b657b8
 range field number 1 4294967295
+range field act 0 9223372036854775807
 range field change 1 65535
-range field note_bytes 0 2000
+range field note_bytes 0 2040
 range field choice 0 5
 range field way 1 3
+range field text_seal 0 255
+range field spare_byte 0 0
+range field spare 0 0
 3 notice.later c5d7a8f383f44c463417880f56d5db1906b0beb3200639f8a75589d6e885ffc0
 range field number 1 4294967295
 range field person 1 4294967295
 range field until_s 1 4294967295
-4 notice.habits 4b3821e0bd66e4484ce476d155965715cccf3a7b50d2d669caa48747574ebed4
+4 notice.habits 75d0f6f50248e8c49a11213932617f8a0d2803658d9d845bcfc03d3aa2ac28a6
 range field person 1 4294967295
 range field night_from 0 1439
 range field night_to 0 1439
 range field send_at 0 1439
 range field report_at 0 1439
 range field sounds 0 1
-5 notice.repaired cfc58179d40e0ba5f8d3bf7b75598c5e41311dc6898838c7e9833807127230db
+range field spare 0 0
+5 notice.repaired b35588132b1ccb41cc2e9e28a9eb219625c8381af52c6fb8ae527161b3c93a56
 range field kind 1 65535
 range field way 1 3
-6 notice.kept a03f7254c31a50d183c1da6bd24b2f34d1fc507070b063e378e76bb22fb5cddc
+range field spare 0 0
+6 notice.kept 61cd26fe3f998a8478f0de9983a7d5ef8fc1f8f5e41cdb64b86b4eb0640c4299
 range field number 1 4294967295
 range field since_s 1 4294967295
 range field change 1 65535
@@ -43,71 +52,89 @@ range field level 1 3
 range field step 1 4
 range field raise.source 1 9223372036854775807
 range field raise.kind 1 65535
-range field raise.title_bytes 1 96
-range field raise.words_bytes 0 480
+range field raise.title_bytes 1 136
+range field raise.words_bytes 0 520
 range field raise.choices_bytes 0 405
 range field raise.source_system 1 16
-range field raise.facts 0 7
+range field raise.facts 0 31
 range field raise.choices 0 5
 range field raise.proposal 0 5
 range field raise.can_undo 0 1
-7 notice.closed d42fe4c4077d40d56fb138432b6709af40c9a716cf8cde7ac33b5cf4f843e28d
+range field raise.text_seal 0 255
+range field raise.state 0 2
+range field raise.spare 0 0
+7 notice.closed 86d1e9bf4732cef152a43f1efafbd9fc083b4485e13e9a9688dc0f4475f1e03f
 range field number 1 4294967295
 range field source 0 9223372036854775807
 range field source_system 0 16
 range field how 1 4
-8 notice.refused 548e376a7e33b074f2de984a8ac95f3509fc590c413f77158cf81b5417e6649b
+range field spare 0 0
+8 notice.refused 2e6a86cdf2cdde8ad75864d25a67f7a8112eef65af8c02258b386bd11a0dba6c
 range field number 0 4294967295
 range field request 1 8
-range field reason 1 15
-9 notice.answered 5147c83c4b450608f4c9c5f429f5cf7392f4563d4104a8c544cfcf7e8f377ae9
+range field reason 1 16
+range field spare 0 0
+9 notice.answered 200de8f11dc06d28a952734bfc8e25a1866f17abf22a348c5418ccb316396067
 range field number 1 4294967295
 range field source 1 9223372036854775807
+range field act 0 9223372036854775807
 range field kind 1 65535
 range field change 1 65535
-range field note_bytes 0 2000
+range field note_bytes 0 2040
 range field source_system 1 16
 range field choice 0 5
 range field way 1 4
-10 notice.look 61f75a41ec3f5b4260affaa00303ec79742eaed0aaf3233cb6271ff4c2cf79c4
+range field text_seal 0 255
+range field spare 0 0
+10 notice.look 273873d728dcdde137ac037e265781cf4df6a84a47619be0c712356647cde421
 range field number 1 9223372036854775807
 range field person 1 4294967295
 range field sign 1 2
 range field what 1 2
-11 notice.handed 0715af411ed023a70f7ab270217ec06e9909609825c3a029d9dd8b5cb524b939
+range field spare 0 0
+11 notice.handed e5b91b65b43059beb51b1fc21889ce0ef585ae115ed8c2cb24e1c581d218d363
 range field number 1 4294967295
 range field kind 1 65535
 range field change 1 65535
 range field step 1 4
-12 notice.mistaken 9124b32aeae5ad8bc1dc64e57b2c7bca46a53c55e673b78171d5e4cf324074ad
+range field spare 0 0
+12 notice.mistaken 0ef6f1efa1afa5956ad8a9b804f25087788a2229f56f99928aa34cea4c6ac71e
 range field number 1 4294967295
 range field change 1 65535
-13 notice.send_wanted 25011c9c42c71a6bffa2bb081381bb5ceefdd04d81bf889257f1dbfc242562a2
+range field spare 0 0
+13 notice.send_wanted 6b45fa385605987bfe4ac45e97888ca69bf4170849194914122df045933d1f1f
 range field message 1 9223372036854775807
 range field person 1 4294967295
 range field count 1 4294967295
 range field level 1 3
 range field sound 0 1
-14 notice.sent d03776cbb8ec0212a19338273257c1374408a5f59cd47b94d365ccde24b15453
+range field spare 0 0
+14 notice.sent b831cf9805158115366fde54395ee1fd5bad7b8586bd1d3a27725cdde9bd0649
 range field message 1 9223372036854775807
 range field person 1 4294967295
 range field count 1 4294967295
 range field result 1 3
-15 notice.figures 419dede5f56a2bc250fd14fb612f4be95324894948fcc95aea1c0ae3352cacd7
+range field spare 0 0
+15 notice.figures f54d2f14aa2d72ac07d69c58565bee15fc17dc4d14d6c52419477cafed847d0a
 range field what 1 2
 range field unit 1 3
-16 notice.report_made 9ebe1f088a3994bc44b311cf5433c687b68a2c9a29bbf5cf91afa96fbfde5ed9
+range field spare 0 0
+16 notice.report_made 4b6e587fd1bdf3247818fd91f07c42115e34fc14db320d1ebfa759a9b74ac67c
 range field person 1 4294967295
 range field until_s 1 4294967295
 range field count 0 240
 range field sort 1 2
+range field spare 0 0
 range record entry 1 4294967295
 range record change 1 65535
 range record section 1 8
-17 notice.day_spent d0e6398667acab1b6102f27c05adb2f3b0c819868cc0e78945fae03a2e6bec95
+range record spare 0 0
+17 notice.day_spent 9623b7cae7cb9cea210a18dd9c1b992e86a1fe8d59ffef97f56a9d7f4eff502e
 range field person 1 4294967295
-18 notice.kind_held 100d9317d5dbe312c0af954155d2f090e6d7b4d670a64d00c8fffc45c6ac9625
+range field spare 0 0
+18 notice.kind_held 60f3bf7084731454baca0be1d3b29fcd7290689bc5d944c50f2cefc3b96a2337
 range field kind 1 65535
 range field held 0 1
 range field way 0 3
-head 19 7caa6731e7b500133d63961a5de684f6b72588ee30f6826f03aad1110cc7ae13
+range field spare 0 0
+head 19 d0a4881dc7cdac7f0eb4db3f15b5f27acdac4a2bb212fa7a1c814e0181526f33

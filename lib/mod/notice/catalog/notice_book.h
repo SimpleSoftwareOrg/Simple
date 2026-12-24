@@ -42,8 +42,8 @@ typedef struct notice_texts {
     ev_bytes choices[NOTICE_CHOICES_MOST];
 } notice_texts;
 
-_Static_assert(sizeof(notice_row) == 192, "a row of the book is 192 bytes");
-_Static_assert(sizeof(notice_book) == 1245192, "the book is 1,245,192 bytes");
+_Static_assert(sizeof(notice_row) == 200, "a row of the book is 200 bytes");
+_Static_assert(sizeof(notice_book) == 1335304, "the book is 1,335,304 bytes");
 
 bool notice_book_next(const notice_book *book, uint32_t *place);
 uint32_t notice_book_by_number(const notice_book *book, uint64_t number);

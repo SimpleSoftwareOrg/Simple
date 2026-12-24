@@ -143,11 +143,28 @@ static void t_nothing_behind_the_texts_is_read(ctest_t *test) {
     expect_nothing(test, &texts);
 }
 
+static void t_sealed_texts_are_cut_like_plain_ones(ctest_t *test) {
+    static const uint32_t eighty[FIVE] = {CHOICE, CHOICE, CHOICE, CHOICE, CHOICE};
+    notice_raise raise = {.title_bytes = 136, .words_bytes = 520, .choices = FIVE, .text_seal = 1, .text_person = 3};
+    notice_texts texts;
+    uint32_t length = build(raise, eighty);
+    CHECK(test, stored(length));
+    CHECK(test, reads(length, &texts));
+    expect_part(test, &texts.title, 0, 136);
+    expect_part(test, &texts.words, 136, 520);
+    expect_part(test, &texts.choices[FIVE - 1], 136 + 520 + 4 * (CHOICE + 1), CHOICE);
+    raise.text_seal = 0;
+    CHECK(test, !reads(build(raise, eighty), &texts));
+    expect_nothing(test, &texts);
+}
+
 static void t_a_length_beyond_its_border_is_refused(ctest_t *test) {
     static const notice_raise wrong[] = {
         {.title_bytes = 0, .words_bytes = 5}, {.title_bytes = 97}, {.title_bytes = 1, .words_bytes = 481},
         {.title_bytes = UINT16_MAX, .words_bytes = UINT16_MAX, .choices_bytes = UINT16_MAX},
-        {.title_bytes = 1, .choices_bytes = 406, .choices = 5}};
+        {.title_bytes = 1, .choices_bytes = 406, .choices = 5}, {.title_bytes = 40, .text_seal = 1},
+        {.title_bytes = 137, .text_seal = 1}, {.title_bytes = 41, .words_bytes = 40, .text_seal = 1},
+        {.title_bytes = 41, .words_bytes = 521, .text_seal = 1}};
     notice_texts texts;
     memset(payload, 'x', sizeof payload);
     for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) {
@@ -165,4 +182,5 @@ CTEST_SUITE("notice_texts",
             {"the_number_of_choices_must_be_that_of_the_texts", t_the_number_of_choices_must_be_that_of_the_texts},
             {"a_choice_is_never_empty_and_always_ended", t_a_choice_is_never_empty_and_always_ended},
             {"nothing_behind_the_texts_is_read", t_nothing_behind_the_texts_is_read},
+            {"sealed_texts_are_cut_like_plain_ones", t_sealed_texts_are_cut_like_plain_ones},
             {"a_length_beyond_its_border_is_refused", t_a_length_beyond_its_border_is_refused})

@@ -39,8 +39,9 @@ static void t_the_book_has_1024_rows_of_one_size(ctest_t *test) {
     CHECK_EQ_U64(test, NOTICE_BOOK_ROWS, 1024);
     CHECK_EQ_U64(test, sizeof book.rows / sizeof book.rows[0], 1024);
     CHECK_EQ_U64(test, sizeof book.texts / sizeof book.texts[0], 1024);
-    CHECK_EQ_U64(test, sizeof(notice_row), 192);
-    CHECK_EQ_U64(test, sizeof(notice_book), 1245192);
+    CHECK_EQ_U64(test, sizeof book.texts[0], 1104);
+    CHECK_EQ_U64(test, sizeof(notice_row), 200);
+    CHECK_EQ_U64(test, sizeof(notice_book), 1335304);
 }
 
 static void t_an_empty_book_has_no_entry(ctest_t *test) {

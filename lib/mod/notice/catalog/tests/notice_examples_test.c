@@ -5,6 +5,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/mod/notice/catalog/notice_book.h"
+#include "lib/mod/notice/catalog/notice_checks.h"
 #include "lib/rt/evcat/evcat.h"
 
 enum { FIXED = sizeof(notice_raise), HEX = 2 * FIXED + 1 };
@@ -20,48 +21,48 @@ typedef struct example {
 } example;
 
 static const example examples[] = {
-    {.raise = {.subject = {103, 18, 0, 0, 0, 0, 0, 0, 0}, .source = 90101, .source_system = 7, .kind = 2, .opens = 2, .opens_number =
-               4711, .person = 3, .holds_up = 2, .can_undo = 1},
+    {.raise = {.subject = {103, 18, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1}, .source = 90101, .source_system = 7, .kind = 2, .opens = 2, .opens_number = 4711,
+               .person = 3, .holds_up = 2, .project = 2},
      .title = "Ready for review: why imports are slow",
      .words = "Round 2: 3 remarks answered. Without an answer it waits here.",
-     .bytes = "67120000000000000000000000000000f55f010000000000671200000000000003000000"
-              "000000000000000002000000020026003d00000007020000000100000000000000000000"},
-    {.raise = {.subject = {104, 18, 0, 0, 0, 0, 0, 0, 0}, .source = 90150, .source_system = 7, .kind = 1, .opens = 2, .opens_number =
-               4712, .person = 3, .place = 5, .can_undo = 1},
+     .bytes = "67120000000000000100000001000000f55f01000000000067120000000000000300000000000000"
+              "00000000020000000200000000000000020026003d00000007020000000000000000000000000000"},
+    {.raise = {.subject = {104, 18, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1}, .source = 90150, .source_system = 7, .kind = 1, .opens = 2, .opens_number = 4712,
+               .person = 3, .place = 5, .project = 2, .state = NOTICE_STATE_LIVE},
      .title = "Live, only for you: colours in the calendar",
      .words = "You see it in the calendar. Nobody else has it yet. It stays here until you answer.",
-     .bytes = "681200000000000000000000000000002660010000000000681200000000000003000000"
-              "05000000000000000000000001002b005300000007020000000100000000000000000000"},
-    {.raise = {.subject = {88, 0, 0, 0, 0, 0, 0, 0, 2}, .source = 90202, .source_system = 2, .kind = 30, .opens = 6, .opens_number =
-               88, .holds_up = 1, .choices = 3},
+     .bytes = "68120000000000000100000001000000266001000000000068120000000000000300000005000000"
+              "0000000000000000020000000000000001002b005300000007020000000000010000000000000000"},
+    {.raise = {.subject = {88, 0, 0, 0, 0, 0, 0, 0, 2}, .source = 90202, .source_system = 2, .kind = 30, .opens = 6, .opens_number = 88,
+               .holds_up = 1, .choices = 3},
      .title = "Nobody knows whether the upload of run 88 happened",
      .words = "The program ended before its answer came. It is not done again by itself.",
      .choices = {"It happened", "It did not, do it again", "Leave it"},
-     .bytes = "580000000000000002000000000000005a60010000000000580000000000000000000000"
-              "0000000000000000010000001e00320049002d0002060003000000000000000000000000"},
-    {.raise = {.subject = {105, 18, 0, 0, 0, 0, 0, 0, 0}, .source = 90260, .source_system = 7, .kind = 4, .opens = 2, .opens_number =
-               4713, .person = 3, .place = 6, .until_s = 1900086400, .holds_up = 1, .can_undo = 1},
+     .bytes = "580000000000000002000000000000005a6001000000000058000000000000000000000000000000"
+              "000000000100000000000000000000001e00320049002d0002060003000000000000000000000000"},
+    {.raise = {.subject = {105, 18, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1}, .source = 90260, .source_system = 7, .kind = 4, .opens = 2, .opens_number = 4713,
+               .person = 3, .place = 6, .until_s = 1900086400, .holds_up = 1, .project = 3},
      .title = "3 mockups to look at: list of guests",
      .words = "After one day the first one is built and marked \"nobody has looked\".",
-     .bytes = "691200000000000000000000000000009460010000000000691200000000000003000000"
-              "060000008004417101000000040024004400000007020000000100000000000000000000"},
-    {.raise = {.subject = {2, 0, 0, 0, 0, 0, 0, 0, 7}, .source = 90311, .source_system = 8, .kind = 12, .opens = 5, .opens_number =
-               2, .person = 1, .until_s = 1900190800, .holds_up = 4},
+     .bytes = "69120000000000000100000001000000946001000000000069120000000000000300000006000000"
+              "80044171010000000300000000000000040024004400000007020000000000000000000000000000"},
+    {.raise = {.subject = {2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1}, .source = 90311, .source_system = 8, .kind = 12, .opens = 5, .opens_number = 2,
+               .person = 1, .until_s = 1900190800, .holds_up = 4},
      .title = "Account 2 is used up for this week",
      .words = "4 pieces of work wait for it or go to another account.",
-     .bytes = "02000000000000000700000000000000c760010000000000020000000000000001000000"
-              "00000000509c4271040000000c0022003600000008050000000000000000000000000000"},
-    {.raise = {.subject = {3, 0, 0, 0, 0, 0, 0, 0, 0}, .source = 90377, .source_system = 9, .kind = 20, .opens = 4, .opens_number = 3},
+     .bytes = "02000000000000000200000001000000c76001000000000002000000000000000100000000000000"
+              "509c42710400000000000000000000000c0022003600000008050000000000000000000000000000"},
+    {.raise = {.subject = {3}, .source = 90377, .source_system = 9, .kind = 20, .opens = 4, .opens_number = 3},
      .title = "Machine 3 does not answer",
      .words = "Its 5 pieces of work run on other machines now. Look at the machine.",
-     .bytes = "030000000000000000000000000000000961010000000000030000000000000000000000"
-              "000000000000000000000000140019004400000009040000000000000000000000000000"},
-    {.raise = {.subject = {82, 18, 0, 0, 0, 0, 0, 0, 0}, .source = 90415, .source_system = 7, .kind = 40, .opens = 1, .opens_number =
-               4690, .person = 3},
+     .bytes = "03000000000000000000000000000000096101000000000003000000000000000000000000000000"
+              "00000000000000000000000000000000140019004400000009040000000000000000000000000000"},
+    {.raise = {.subject = {82, 18, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1}, .source = 90415, .source_system = 7, .kind = 40, .opens = 1, .opens_number = 4690,
+               .person = 3, .project = 2},
      .title = "Done: export of the calendar",
      .words = "It is in use by everybody.",
-     .bytes = "521200000000000000000000000000002f61010000000000521200000000000003000000"
-              "00000000000000000000000028001c001a00000007010000000000000000000000000000"},
+     .bytes = "521200000000000001000000010000002f6101000000000052120000000000000300000000000000"
+              "0000000000000000020000000000000028001c001a00000007010000000000000000000000000000"},
 };
 
 static unsigned char payload[FIXED + NOTICE_TAIL_MOST];
@@ -102,6 +103,16 @@ static void t_the_seven_examples_have_these_bytes(ctest_t *test) {
     }
 }
 
+static void t_the_examples_hold_together(ctest_t *test) {
+    for (size_t index = 0; index < EXAMPLES; index++) {
+        notice_raise raise;
+        build(&examples[index]);
+        memcpy(&raise, payload, sizeof raise);
+        CHECK(test, notice_raise_holds(&raise));
+        CHECK_EQ_U64(test, raise.facts, 0);
+    }
+}
+
 static void expect_text(ctest_t *test, const ev_bytes *part, const char *want) {
     size_t length = want == NULL ? 0 : strlen(want);
     CHECK_EQ_U64(test, part->len, length);
@@ -128,7 +139,8 @@ static void t_the_examples_give_their_texts_back(ctest_t *test) {
 static void t_the_examples_say_what_the_design_asks(ctest_t *test) {
     const notice_raise *live = &examples[LIVE_FOR_ONE].raise;
     const notice_raise *unknown = &examples[UNKNOWN_END].raise;
-    CHECK(test, live->person != 0 && live->place != 0);
+    CHECK(test, live->person != 0 && live->place != 0 && live->project != 0);
+    CHECK_EQ_U64(test, live->state, NOTICE_STATE_LIVE);
     CHECK_EQ_U64(test, live->until_s, 0);
     CHECK_EQ_U64(test, examples[REVIEW].raise.until_s, 0);
     CHECK_EQ_U64(test, unknown->choices, 3);
@@ -141,5 +153,6 @@ static void t_the_examples_say_what_the_design_asks(ctest_t *test) {
 
 CTEST_SUITE("notice_examples",
             {"the_seven_examples_have_these_bytes", t_the_seven_examples_have_these_bytes},
+            {"the_examples_hold_together", t_the_examples_hold_together},
             {"the_examples_give_their_texts_back", t_the_examples_give_their_texts_back},
             {"the_examples_say_what_the_design_asks", t_the_examples_say_what_the_design_asks})

@@ -35,17 +35,21 @@ static const row_expect raise_rows[] = {
     {"place", EV_U32, EV_PLAIN, 36, 1, false, 0, 0},
     {"until_s", EV_U32, EV_PLAIN, 40, 1, false, 0, 0},
     {"holds_up", EV_U32, EV_PLAIN, 44, 1, false, 0, 0},
-    {"kind", EV_U16, EV_PLAIN, 48, 1, true, 1, UINT16_MAX},
-    {"title_bytes", EV_U16, EV_TAIL_PART, 50, 1, true, 1, 96},
-    {"words_bytes", EV_U16, EV_TAIL_PART, 52, 1, true, 0, 480},
-    {"choices_bytes", EV_U16, EV_TAIL_PART, 54, 1, true, 0, 405},
-    {"source_system", EV_U8, EV_PLAIN, 56, 1, true, 1, 16},
-    {"opens", EV_U8, EV_PLAIN, 57, 1, false, 0, 0},
-    {"facts", EV_U8, EV_PLAIN, 58, 1, true, 0, 7},
-    {"choices", EV_U8, EV_PLAIN, 59, 1, true, 0, 5},
-    {"proposal", EV_U8, EV_PLAIN, 60, 1, true, 0, 5},
-    {"can_undo", EV_U8, EV_PLAIN, 61, 1, true, 0, 1},
-    {"reserved", EV_U8, EV_RESERVED, 62, 10, false, 0, 0},
+    {"project", EV_U32, EV_PLAIN, 48, 1, false, 0, 0},
+    {"text_person", EV_U32, EV_PLAIN, 52, 1, false, 0, 0},
+    {"kind", EV_U16, EV_PLAIN, 56, 1, true, 1, UINT16_MAX},
+    {"title_bytes", EV_U16, EV_TAIL_PART, 58, 1, true, 1, 136},
+    {"words_bytes", EV_U16, EV_TAIL_PART, 60, 1, true, 0, 520},
+    {"choices_bytes", EV_U16, EV_TAIL_PART, 62, 1, true, 0, 405},
+    {"source_system", EV_U8, EV_PLAIN, 64, 1, true, 1, 16},
+    {"opens", EV_U8, EV_PLAIN, 65, 1, false, 0, 0},
+    {"facts", EV_U8, EV_PLAIN, 66, 1, true, 0, 31},
+    {"choices", EV_U8, EV_PLAIN, 67, 1, true, 0, 5},
+    {"proposal", EV_U8, EV_PLAIN, 68, 1, true, 0, 5},
+    {"can_undo", EV_U8, EV_PLAIN, 69, 1, true, 0, 1},
+    {"text_seal", EV_U8, EV_PLAIN, 70, 1, true, 0, UINT8_MAX},
+    {"state", EV_U8, EV_PLAIN, 71, 1, true, 0, 2},
+    {"spare", EV_U32, EV_PLAIN, 72, 2, true, 0, 0},
 };
 
 static const row_expect over_rows[] = {
@@ -59,12 +63,15 @@ static const row_expect over_rows[] = {
 
 static const row_expect answer_rows[] = {
     {"number", EV_U64, EV_PLAIN, 0, 1, true, 1, UINT32_MAX},
-    {"person", EV_U32, EV_PLAIN, 8, 1, false, 0, 0},
-    {"change", EV_U16, EV_PLAIN, 12, 1, true, 1, UINT16_MAX},
-    {"note_bytes", EV_U16, EV_TAIL_PART, 14, 1, true, 0, 2000},
-    {"choice", EV_U8, EV_PLAIN, 16, 1, true, 0, 5},
-    {"way", EV_U8, EV_PLAIN, 17, 1, true, 1, 3},
-    {"reserved", EV_U8, EV_RESERVED, 18, 6, false, 0, 0},
+    {"act", EV_U64, EV_PLAIN, 8, 1, true, 0, INT64_MAX},
+    {"person", EV_U32, EV_PLAIN, 16, 1, false, 0, 0},
+    {"change", EV_U16, EV_PLAIN, 20, 1, true, 1, UINT16_MAX},
+    {"note_bytes", EV_U16, EV_TAIL_PART, 22, 1, true, 0, 2040},
+    {"choice", EV_U8, EV_PLAIN, 24, 1, true, 0, 5},
+    {"way", EV_U8, EV_PLAIN, 25, 1, true, 1, 3},
+    {"text_seal", EV_U8, EV_PLAIN, 26, 1, true, 0, UINT8_MAX},
+    {"spare_byte", EV_U8, EV_PLAIN, 27, 1, true, 0, 0},
+    {"spare", EV_U32, EV_PLAIN, 28, 1, true, 0, 0},
 };
 
 static const row_expect later_rows[] = {
@@ -80,14 +87,14 @@ static const row_expect habits_rows[] = {
     {"send_at", EV_U16, EV_PLAIN, 8, 3, true, 0, 1439},
     {"report_at", EV_U16, EV_PLAIN, 14, 1, true, 0, 1439},
     {"sounds", EV_U8, EV_PLAIN, 16, 1, true, 0, 1},
-    {"reserved", EV_U8, EV_RESERVED, 17, 7, false, 0, 0},
+    {"spare", EV_U8, EV_PLAIN, 17, 7, true, 0, 0},
 };
 
 static const row_expect repaired_rows[] = {
     {"person", EV_U32, EV_PLAIN, 0, 1, false, 0, 0},
     {"kind", EV_U16, EV_PLAIN, 4, 1, true, 1, UINT16_MAX},
     {"way", EV_U8, EV_PLAIN, 6, 1, true, 1, 3},
-    {"reserved", EV_U8, EV_RESERVED, 7, 9, false, 0, 0},
+    {"spare", EV_U8, EV_PLAIN, 7, 9, true, 0, 0},
 };
 
 static const row_expect kept_rows[] = {
@@ -103,17 +110,21 @@ static const row_expect kept_rows[] = {
     {"raise.place", EV_U32, EV_PLAIN, 52, 1, false, 0, 0},
     {"raise.until_s", EV_U32, EV_PLAIN, 56, 1, false, 0, 0},
     {"raise.holds_up", EV_U32, EV_PLAIN, 60, 1, false, 0, 0},
-    {"raise.kind", EV_U16, EV_PLAIN, 64, 1, true, 1, UINT16_MAX},
-    {"raise.title_bytes", EV_U16, EV_TAIL_PART, 66, 1, true, 1, 96},
-    {"raise.words_bytes", EV_U16, EV_TAIL_PART, 68, 1, true, 0, 480},
-    {"raise.choices_bytes", EV_U16, EV_TAIL_PART, 70, 1, true, 0, 405},
-    {"raise.source_system", EV_U8, EV_PLAIN, 72, 1, true, 1, 16},
-    {"raise.opens", EV_U8, EV_PLAIN, 73, 1, false, 0, 0},
-    {"raise.facts", EV_U8, EV_PLAIN, 74, 1, true, 0, 7},
-    {"raise.choices", EV_U8, EV_PLAIN, 75, 1, true, 0, 5},
-    {"raise.proposal", EV_U8, EV_PLAIN, 76, 1, true, 0, 5},
-    {"raise.can_undo", EV_U8, EV_PLAIN, 77, 1, true, 0, 1},
-    {"raise.reserved", EV_U8, EV_RESERVED, 78, 10, false, 0, 0},
+    {"raise.project", EV_U32, EV_PLAIN, 64, 1, false, 0, 0},
+    {"raise.text_person", EV_U32, EV_PLAIN, 68, 1, false, 0, 0},
+    {"raise.kind", EV_U16, EV_PLAIN, 72, 1, true, 1, UINT16_MAX},
+    {"raise.title_bytes", EV_U16, EV_TAIL_PART, 74, 1, true, 1, 136},
+    {"raise.words_bytes", EV_U16, EV_TAIL_PART, 76, 1, true, 0, 520},
+    {"raise.choices_bytes", EV_U16, EV_TAIL_PART, 78, 1, true, 0, 405},
+    {"raise.source_system", EV_U8, EV_PLAIN, 80, 1, true, 1, 16},
+    {"raise.opens", EV_U8, EV_PLAIN, 81, 1, false, 0, 0},
+    {"raise.facts", EV_U8, EV_PLAIN, 82, 1, true, 0, 31},
+    {"raise.choices", EV_U8, EV_PLAIN, 83, 1, true, 0, 5},
+    {"raise.proposal", EV_U8, EV_PLAIN, 84, 1, true, 0, 5},
+    {"raise.can_undo", EV_U8, EV_PLAIN, 85, 1, true, 0, 1},
+    {"raise.text_seal", EV_U8, EV_PLAIN, 86, 1, true, 0, UINT8_MAX},
+    {"raise.state", EV_U8, EV_PLAIN, 87, 1, true, 0, 2},
+    {"raise.spare", EV_U32, EV_PLAIN, 88, 2, true, 0, 0},
 };
 
 static const row_expect closed_rows[] = {
@@ -122,7 +133,7 @@ static const row_expect closed_rows[] = {
     {"person", EV_U32, EV_PLAIN, 16, 1, false, 0, 0},
     {"source_system", EV_U8, EV_PLAIN, 20, 1, true, 0, 16},
     {"how", EV_U8, EV_PLAIN, 21, 1, true, 1, 4},
-    {"reserved", EV_U8, EV_RESERVED, 22, 2, false, 0, 0},
+    {"spare", EV_U8, EV_PLAIN, 22, 2, true, 0, 0},
 };
 
 static const row_expect refused_rows[] = {
@@ -131,8 +142,8 @@ static const row_expect refused_rows[] = {
     {"kind", EV_U16, EV_PLAIN, 24, 1, false, 0, 0},
     {"change", EV_U16, EV_PLAIN, 26, 1, false, 0, 0},
     {"request", EV_U8, EV_PLAIN, 28, 1, true, 1, 8},
-    {"reason", EV_U8, EV_PLAIN, 29, 1, true, 1, 15},
-    {"reserved", EV_U8, EV_RESERVED, 30, 2, false, 0, 0},
+    {"reason", EV_U8, EV_PLAIN, 29, 1, true, 1, 16},
+    {"spare", EV_U8, EV_PLAIN, 30, 2, true, 0, 0},
 };
 
 static const row_expect answered_rows[] = {
@@ -140,15 +151,17 @@ static const row_expect answered_rows[] = {
     {"subject", EV_U8, EV_PLAIN, 8, 16, false, 0, 0},
     {"source", EV_U64, EV_PLAIN, 24, 1, true, 1, INT64_MAX},
     {"opens_number", EV_U64, EV_PLAIN, 32, 1, false, 0, 0},
-    {"person", EV_U32, EV_PLAIN, 40, 1, false, 0, 0},
-    {"kind", EV_U16, EV_PLAIN, 44, 1, true, 1, UINT16_MAX},
-    {"change", EV_U16, EV_PLAIN, 46, 1, true, 1, UINT16_MAX},
-    {"note_bytes", EV_U16, EV_TAIL_PART, 48, 1, true, 0, 2000},
-    {"source_system", EV_U8, EV_PLAIN, 50, 1, true, 1, 16},
-    {"opens", EV_U8, EV_PLAIN, 51, 1, false, 0, 0},
-    {"choice", EV_U8, EV_PLAIN, 52, 1, true, 0, 5},
-    {"way", EV_U8, EV_PLAIN, 53, 1, true, 1, 4},
-    {"reserved", EV_U8, EV_RESERVED, 54, 10, false, 0, 0},
+    {"act", EV_U64, EV_PLAIN, 40, 1, true, 0, INT64_MAX},
+    {"person", EV_U32, EV_PLAIN, 48, 1, false, 0, 0},
+    {"kind", EV_U16, EV_PLAIN, 52, 1, true, 1, UINT16_MAX},
+    {"change", EV_U16, EV_PLAIN, 54, 1, true, 1, UINT16_MAX},
+    {"note_bytes", EV_U16, EV_TAIL_PART, 56, 1, true, 0, 2040},
+    {"source_system", EV_U8, EV_PLAIN, 58, 1, true, 1, 16},
+    {"opens", EV_U8, EV_PLAIN, 59, 1, false, 0, 0},
+    {"choice", EV_U8, EV_PLAIN, 60, 1, true, 0, 5},
+    {"way", EV_U8, EV_PLAIN, 61, 1, true, 1, 4},
+    {"text_seal", EV_U8, EV_PLAIN, 62, 1, true, 0, UINT8_MAX},
+    {"spare", EV_U8, EV_PLAIN, 63, 1, true, 0, 0},
 };
 
 static const row_expect look_rows[] = {
@@ -156,7 +169,7 @@ static const row_expect look_rows[] = {
     {"person", EV_U32, EV_PLAIN, 8, 1, true, 1, UINT32_MAX},
     {"sign", EV_U8, EV_PLAIN, 12, 1, true, 1, 2},
     {"what", EV_U8, EV_PLAIN, 13, 1, true, 1, 2},
-    {"reserved", EV_U8, EV_RESERVED, 14, 2, false, 0, 0},
+    {"spare", EV_U8, EV_PLAIN, 14, 2, true, 0, 0},
 };
 
 static const row_expect handed_rows[] = {
@@ -166,14 +179,14 @@ static const row_expect handed_rows[] = {
     {"kind", EV_U16, EV_PLAIN, 20, 1, true, 1, UINT16_MAX},
     {"change", EV_U16, EV_PLAIN, 22, 1, true, 1, UINT16_MAX},
     {"step", EV_U8, EV_PLAIN, 24, 1, true, 1, 4},
-    {"reserved", EV_U8, EV_RESERVED, 25, 7, false, 0, 0},
+    {"spare", EV_U8, EV_PLAIN, 25, 7, true, 0, 0},
 };
 
 static const row_expect mistaken_rows[] = {
     {"number", EV_U64, EV_PLAIN, 0, 1, true, 1, UINT32_MAX},
     {"person", EV_U32, EV_PLAIN, 8, 1, false, 0, 0},
     {"change", EV_U16, EV_PLAIN, 12, 1, true, 1, UINT16_MAX},
-    {"reserved", EV_U8, EV_RESERVED, 14, 2, false, 0, 0},
+    {"spare", EV_U8, EV_PLAIN, 14, 2, true, 0, 0},
 };
 
 static const row_expect send_wanted_rows[] = {
@@ -182,7 +195,7 @@ static const row_expect send_wanted_rows[] = {
     {"count", EV_U32, EV_PLAIN, 12, 1, true, 1, UINT32_MAX},
     {"level", EV_U8, EV_PLAIN, 16, 1, true, 1, 3},
     {"sound", EV_U8, EV_PLAIN, 17, 1, true, 0, 1},
-    {"reserved", EV_U8, EV_RESERVED, 18, 6, false, 0, 0},
+    {"spare", EV_U8, EV_PLAIN, 18, 6, true, 0, 0},
 };
 
 static const row_expect sent_rows[] = {
@@ -190,7 +203,7 @@ static const row_expect sent_rows[] = {
     {"person", EV_U32, EV_PLAIN, 8, 1, true, 1, UINT32_MAX},
     {"count", EV_U32, EV_PLAIN, 12, 1, true, 1, UINT32_MAX},
     {"result", EV_U8, EV_PLAIN, 16, 1, true, 1, 3},
-    {"reserved", EV_U8, EV_RESERVED, 17, 7, false, 0, 0},
+    {"spare", EV_U8, EV_PLAIN, 17, 7, true, 0, 0},
 };
 
 static const row_expect figures_rows[] = {
@@ -202,7 +215,7 @@ static const row_expect figures_rows[] = {
     {"missing_minutes", EV_U16, EV_PLAIN, 36, 1, false, 0, 0},
     {"what", EV_U8, EV_PLAIN, 38, 1, true, 1, 2},
     {"unit", EV_U8, EV_PLAIN, 39, 1, true, 1, 3},
-    {"reserved", EV_U8, EV_RESERVED, 40, 8, false, 0, 0},
+    {"spare", EV_U8, EV_PLAIN, 40, 8, true, 0, 0},
 };
 
 static const row_expect report_made_rows[] = {
@@ -211,7 +224,7 @@ static const row_expect report_made_rows[] = {
     {"until_s", EV_U32, EV_PLAIN, 8, 1, true, 1, UINT32_MAX},
     {"count", EV_U8, EV_TAIL_COUNT, 12, 1, true, 0, 240},
     {"sort", EV_U8, EV_PLAIN, 13, 1, true, 1, 2},
-    {"reserved", EV_U8, EV_RESERVED, 14, 2, false, 0, 0},
+    {"spare", EV_U8, EV_PLAIN, 14, 2, true, 0, 0},
     {"section_counts", EV_U16, EV_PLAIN, 16, 8, false, 0, 0},
 };
 
@@ -220,7 +233,7 @@ static const row_expect day_spent_rows[] = {
     {"person", EV_U32, EV_PLAIN, 4, 1, true, 1, UINT32_MAX},
     {"seconds", EV_U32, EV_PLAIN, 8, 1, false, 0, 0},
     {"decisions", EV_U32, EV_PLAIN, 12, 1, false, 0, 0},
-    {"reserved", EV_U8, EV_RESERVED, 16, 8, false, 0, 0},
+    {"spare", EV_U8, EV_PLAIN, 16, 8, true, 0, 0},
 };
 
 static const row_expect kind_held_rows[] = {
@@ -231,27 +244,27 @@ static const row_expect kind_held_rows[] = {
     {"kind", EV_U16, EV_PLAIN, 16, 1, true, 1, UINT16_MAX},
     {"held", EV_U8, EV_PLAIN, 18, 1, true, 0, 1},
     {"way", EV_U8, EV_PLAIN, 19, 1, true, 0, 3},
-    {"reserved", EV_U8, EV_RESERVED, 20, 4, false, 0, 0},
+    {"spare", EV_U8, EV_PLAIN, 20, 4, true, 0, 0},
 };
 
 static const row_expect report_row_rows[] = {
     {"entry", EV_U32, EV_PLAIN, 0, 1, true, 1, UINT32_MAX},
     {"change", EV_U16, EV_PLAIN, 4, 1, true, 1, UINT16_MAX},
     {"section", EV_U8, EV_PLAIN, 6, 1, true, 1, 8},
-    {"reserved", EV_U8, EV_RESERVED, 7, 1, false, 0, 0},
+    {"spare", EV_U8, EV_PLAIN, 7, 1, true, 0, 0},
 };
 
 static const entry_expect entries[] = {
-    {&notice_raise_entry, "notice.raise", raise_rows, sizeof raise_rows / sizeof raise_rows[0], 72, EV_TAIL_TEXT, 1024},
+    {&notice_raise_entry, "notice.raise", raise_rows, sizeof raise_rows / sizeof raise_rows[0], 80, EV_TAIL_TEXT, 1104},
     {&notice_over_entry, "notice.over", over_rows, sizeof over_rows / sizeof over_rows[0], 32, EV_TAIL_NONE, 0},
-    {&notice_answer_entry, "notice.answer", answer_rows, sizeof answer_rows / sizeof answer_rows[0], 24, EV_TAIL_TEXT, 2000},
+    {&notice_answer_entry, "notice.answer", answer_rows, sizeof answer_rows / sizeof answer_rows[0], 32, EV_TAIL_TEXT, 2040},
     {&notice_later_entry, "notice.later", later_rows, sizeof later_rows / sizeof later_rows[0], 16, EV_TAIL_NONE, 0},
     {&notice_habits_entry, "notice.habits", habits_rows, sizeof habits_rows / sizeof habits_rows[0], 24, EV_TAIL_NONE, 0},
     {&notice_repaired_entry, "notice.repaired", repaired_rows, sizeof repaired_rows / sizeof repaired_rows[0], 16, EV_TAIL_NONE, 0},
-    {&notice_kept_entry, "notice.kept", kept_rows, sizeof kept_rows / sizeof kept_rows[0], 88, EV_TAIL_TEXT, 1024},
+    {&notice_kept_entry, "notice.kept", kept_rows, sizeof kept_rows / sizeof kept_rows[0], 96, EV_TAIL_TEXT, 1104},
     {&notice_closed_entry, "notice.closed", closed_rows, sizeof closed_rows / sizeof closed_rows[0], 24, EV_TAIL_NONE, 0},
     {&notice_refused_entry, "notice.refused", refused_rows, sizeof refused_rows / sizeof refused_rows[0], 32, EV_TAIL_NONE, 0},
-    {&notice_answered_entry, "notice.answered", answered_rows, sizeof answered_rows / sizeof answered_rows[0], 64, EV_TAIL_TEXT, 2000},
+    {&notice_answered_entry, "notice.answered", answered_rows, sizeof answered_rows / sizeof answered_rows[0], 64, EV_TAIL_TEXT, 2040},
     {&notice_look_entry, "notice.look", look_rows, sizeof look_rows / sizeof look_rows[0], 16, EV_TAIL_NONE, 0},
     {&notice_handed_entry, "notice.handed", handed_rows, sizeof handed_rows / sizeof handed_rows[0], 32, EV_TAIL_NONE, 0},
     {&notice_mistaken_entry, "notice.mistaken", mistaken_rows, sizeof mistaken_rows / sizeof mistaken_rows[0], 16, EV_TAIL_NONE, 0},

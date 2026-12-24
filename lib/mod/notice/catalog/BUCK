@@ -9,9 +9,18 @@ c_library(
 )
 
 c_library(
+    name = "checks",
+    srcs = ["src/notice_checks.c"],
+    headers = ["notice_checks.h"],
+    exported_deps = [":catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
     name = "book",
     srcs = ["src/notice_book.c", "src/notice_texts.c"],
     headers = ["notice_book.h"],
+    deps = [":checks"],
     exported_deps = [":catalog", "//lib/rt/evcontract:evcontract"],
     visibility = ["PUBLIC"],
 )
@@ -39,6 +48,12 @@ c_test(
 )
 
 c_test(
+    name = "notice_checks_test",
+    srcs = ["tests/notice_checks_test.c"],
+    deps = [":checks", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
     name = "notice_texts_test",
     srcs = ["tests/notice_texts_test.c"],
     deps = [":book", "//lib/rt/evcat:evcat"],
@@ -47,7 +62,7 @@ c_test(
 c_test(
     name = "notice_examples_test",
     srcs = ["tests/notice_examples_test.c"],
-    deps = [":book", "//lib/rt/evcat:evcat"],
+    deps = [":book", ":checks", "//lib/rt/evcat:evcat"],
 )
 
 c_test(name = "notice_book_test", srcs = ["tests/notice_book_test.c"], deps = [":book"])
