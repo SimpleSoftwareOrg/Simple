@@ -189,6 +189,8 @@ Do steps 1 through 10 in order.
 7. **Grant editor and approver rights (`posting_editors_set`, `posting_approvers_set`).**
    Empty lists deny everyone. `role`: `0` none, `1` reader, `2` editor (cap 128). Approver is a separate grant (cap 64).
    Examples: `{"person":2,"role":2}` and `{"person":2,"enabled":true}`.
+   Approvals stay valid when a person loses the right to approve or gets a smaller role. The answer names the posts they approved that are
+   still to go out: withdraw a post that should not.
    Refusals: `Refused: editors list is full (max 128).`, `Refused: approvers list is full (max 64).`.
 
 8. **Place credentials in the host secrets store (`lib/drv/secrets`).**

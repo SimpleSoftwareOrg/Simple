@@ -31,6 +31,8 @@ This module handles tool indices 9..18 directly after `posting_ask`'s 0..8, with
 - 15 `limits_set` (`posting_limits_set`): `{missed_limit_s?: 60..604800, planning_window_days?: 1..365}` (at least one required).
 - 16 `editors_set` (`posting_editors_set`): `{person: 1..u32max, role: 0..2}` (cap 128 active).
 - 17 `approvers_set` (`posting_approvers_set`): `{person: 1..u32max, enabled: bool}` (cap 64 active).
+  When a person loses this right or gets a smaller role, their approvals stay valid. The answer names the posts they approved that are still to
+  go out, each with `action=withdraw post_id=<hex>`.
 - 18 `rule_set` (`posting_rule_set`): `kind` in `zone`, `cadence`, `quiet_date_add`, `quiet_date_remove`, `term_add`,
   `term_remove`, `slot_set`, `slot_remove`; `week_batch_add`, `week_batch_remove`, and `route_story` (`route_id`
   0..64, `channel` 1..16, `story` boolean) are dispatched by `week_rule_setup` with the same owner gate; `route_form`,

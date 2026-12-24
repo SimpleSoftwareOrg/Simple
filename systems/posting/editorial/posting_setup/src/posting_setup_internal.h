@@ -83,6 +83,7 @@ unsigned char *posting_setup_emit_call_reply(ev_out *out, const call_reply *even
 void posting_setup_send_reply(ev_out *out, uint64_t conn, core_str_t text, uint8_t is_error);
 void posting_setup_finish(posting_setup_run *run, const posting_setup_audit_spec *spec);
 void posting_setup_finish_ahead(posting_setup_run *run, const posting_setup_audit_spec *spec, drafting_outlook look);
+void posting_setup_finish_approver(posting_setup_run *run, const posting_setup_audit_spec *spec, uint32_t person);
 void posting_setup_finish_quiet(posting_setup_run *run, const posting_setup_audit_spec *spec, const posting_setup_quiet *quiet);
 void posting_setup_finish_fail(posting_setup_run *run, uint8_t outcome, uint8_t reason, const char *fallback);
 void posting_setup_emit_audit(const posting_setup_run *run, uint8_t outcome, uint8_t reason);
