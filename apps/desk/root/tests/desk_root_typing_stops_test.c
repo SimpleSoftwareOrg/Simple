@@ -163,7 +163,42 @@ static void t_desk_keys_the_wait_for_a_word_ignores_the_wall_clock(ctest_t *test
     CHECK_EQ_U64(test, desk_app_word_waiting(&keys_kit.app), 0u);
 }
 
+static bool desk_keys_lose_the_answer(uint16_t key_code) {
+    desk_app_mon_req req = {.kind = DESK_MON_KEY, .button_or_pressed = 1u, .key_or_pad = key_code, .request_id = 95u};
+    guestmon_failed failed = {.reason = GUESTMON_FAIL_TIMEOUT};
+    unsigned char raw[sizeof failed];
+    evhost_delivery in = {.system = 0u, .again = false, .head = {.kind = GUEST_GUESTMON_FAILED, .len = sizeof failed}};
+    memcpy(raw, &failed, sizeof failed);
+    in.payload = raw;
+    if (!desk_app_enqueue_mon(&keys_kit.app, &req)) return false;
+    desk_app_step_drivers(&keys_kit.app, 0u, false);
+    if (desk_app_word_answer(&keys_kit.app, desk_app_word_waiting(&keys_kit.app), true)) {
+        desk_app_step_drivers(&keys_kit.app, 0u, false);
+    }
+    if (keys_kit.app.mon_active_kind != DESK_MON_KEY) return false;
+    return desk_app_handle_driver(&keys_kit.app, &in) && desk_kit_run_turns(&keys_kit, 12u, 50u);
+}
+
+static void t_desk_keys_a_lost_closing_key_leaves_the_number_half_typed(ctest_t *test) {
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_keys_half_type());
+    CHECK(test, desk_keys_lose_the_answer(GUEST_KEY_SPACE));
+    CHECK(test, desk_app_half_typed(&keys_kit.app));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_esc_down), 0u);
+}
+
+static void t_desk_keys_a_lost_opening_key_leaves_the_number_half_typed(ctest_t *test) {
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_keys_send(GUEST_KEY_CTRL, 1u, 50u) && desk_keys_send(GUEST_KEY_SHIFT, 1u, 51u));
+    CHECK(test, desk_keys_lose_the_answer(GUEST_KEY_U));
+    CHECK(test, desk_app_half_typed(&keys_kit.app));
+}
+
 CTEST_SUITE("desk_root_typing_stops",
+            {"desk_keys_a_lost_closing_key_leaves_the_number_half_typed",
+             t_desk_keys_a_lost_closing_key_leaves_the_number_half_typed},
+            {"desk_keys_a_lost_opening_key_leaves_the_number_half_typed",
+             t_desk_keys_a_lost_opening_key_leaves_the_number_half_typed},
             {"desk_keys_a_failed_head_forgets_its_word", t_desk_keys_a_failed_head_forgets_its_word},
             {"desk_keys_the_wait_for_a_word_ignores_the_wall_clock",
              t_desk_keys_the_wait_for_a_word_ignores_the_wall_clock},
