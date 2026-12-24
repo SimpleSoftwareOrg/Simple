@@ -70,7 +70,7 @@ static const char *const REASONS[] = {
     "Refused: this post would now go out on another day than its sheet said. Call show, read it, and approve with the new content_hash.",
     "Refused: no free time for this post after the day you saw.",
     "Refused: this post would now go out on an earlier day than its sheet said. Call show, read it, and approve with the new content_hash.",
-    "Refused: unknown reason.",
+    "Refused: the text has a sign that nobody can see.",
     "Refused: unknown reason.",
     "Refused: unknown reason.",
     "Refused: unknown reason.",

@@ -77,6 +77,11 @@ static void put_shared(rows *builder, const posting_compose_shared *shared) {
     rows_literal(builder, " more posts with this key\n");
 }
 
+static void put_stored(rows *builder, core_str_t text) {
+    rows_literal(builder, "The text as stored:\n");
+    rows_text(builder, 0, text);
+}
+
 static void fill_answer(rows *builder, const void *subject) {
     const posting_compose_answer *answer = subject;
     rows_begin(builder, 0);
@@ -87,6 +92,7 @@ static void fill_answer(rows *builder, const void *subject) {
     if (answer->created) rows_literal(builder, "revision: 1\n");
     if (answer->picture.len > 0) put_picture(builder, answer->picture);
     if (answer->next.len > 0) rows_text(builder, 0, answer->next);
+    if (answer->stored.len > 0) put_stored(builder, answer->stored);
 }
 
 static void send_audit(const posting_compose_run *run, const posting_compose_answer *answer) {

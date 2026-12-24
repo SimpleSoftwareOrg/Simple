@@ -105,6 +105,20 @@ static bool text_fits(const posting_compose_run *run, core_str_t text) {
     return false;
 }
 
+static bool text_is_clean(const posting_compose_run *run, core_str_t *text) {
+    posting_view_buf words = {.data = run->scratch->text, .cap = sizeof run->scratch->text};
+    posting_compose_answer answer = {.audit_outcome = POSTING_AUDIT_REFUSED, .reason = POSTING_REASON_UNSEEN_SIGN};
+    text_signs_found *signs = &run->scratch->signs;
+    *signs = text_signs_look(*text);
+    if (signs->tabs + signs->breaks + signs->refused == 0u) return true;
+    if (text_signs_clean(text, run->scratch->text, sizeof run->scratch->text)) return true;
+    text_signs_say_refused(&words, *text, signs);
+    posting_view_buf_raw(&words, "\n", 1u);
+    answer.words = (core_str_t){words.data, words.used};
+    posting_compose_answer_call(run, &answer);
+    return false;
+}
+
 static void read_post_id(args_reader *reader, posting_compose_input *input) {
     core_str_t shown = {NULL, 0};
     if (args_string(reader, &POST_FIELD, &shown) != ARGS_GIVEN) return;
@@ -150,5 +164,5 @@ bool posting_compose_parse(const posting_compose_run *run, core_str_t tail, post
     }
     read_fields(&reader, input);
     if (args_failing(&reader)) return refuse_words(run, &words);
-    return text_fits(run, input->text);
+    return text_fits(run, input->text) && text_is_clean(run, &input->text);
 }

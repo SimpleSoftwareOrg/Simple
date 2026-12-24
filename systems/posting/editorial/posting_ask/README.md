@@ -51,6 +51,10 @@ Inline `text` is a JSON string of 0..8,192 bytes of UTF-8 after decoding. Not a 
 UTF-8 (a lone surrogate escape included) is `47`. The call handler runs the post checks and emits `edit_wanted` with
 the exact text as its tail; the answer carries the text's SHA-256 and size.
 
+In both ways a tab is stored as a space and CR LF as a line break, and any other sign that nobody can see is refused with
+`62` (`text_signs`). After such a change the answer carries, in place of the SHA-256, what changed and the text as stored; a
+text too long for the 4,096 bytes of the answer is not cut: the words say to call `show`.
+
 `text_blob` is `{"hash": "<64 hex>", "bytes": 0..8192}`. Because `ev_view_blob` only serves a hash present as 32 raw
 bytes in the handler's payload, `call.asked` emits internal `editorial.posting_edit_blob` carrying the raw 32-byte
 hash, and its handler reads and SHA-256 checks the blob bytes before emitting `editorial.edit_wanted`.
@@ -138,6 +142,7 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 | 59 | `POSTING_REASON_DAY_CHANGED` | `approve`: the post would leave on another day than its sheet said; the tail names both |
 | 60 | `POSTING_REASON_NO_TIME_LATER` | `approve_period`: `Refused: no free time for this post after the day you saw.` |
 | 61 | `POSTING_REASON_SOONER` | `approve_period`: `Refused: this post would now go out on an earlier day than its sheet said. Call show, read it, and approve with the new content_hash.` |
+| 62 | `POSTING_REASON_UNSEEN_SIGN` | `edit`, `compose`: the text has a sign that nobody can see (`text_signs`); the words name the line, the characters before it and the kind of sign |
 
 Code `48` is not returned by any tool. `approve_period` approves only listed pairs whose hashes still match; drafts in
 the period that were not listed are never approved and are counted in `revision`.

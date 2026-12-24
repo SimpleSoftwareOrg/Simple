@@ -14,7 +14,10 @@ becomes a draft post that is tied to no calendar event, with one finished pictur
   text), one `editorial.posting_audited`, one `call.reply` with the post id and the next action.
 - With `image_url`: one `editorial.post_images_set` (one row, `poster`, order 0) before the draft, whose image list is `poster`.
 - Refused: one audit record and one error reply, nothing else. The audit action is 2 (`edit`) in both cases.
-- No text, key or argument name of the caller is in an audit record or a refusal.
+- No text, key or argument name of the caller is in an audit record or a refusal, but for one: a sign that nobody can see is
+  refused (62) with the last characters before it, at most 24, so that the caller finds the place.
+- A tab in `text` is stored as a space and CR LF as a line break (`text_signs`), after the length is measured and before the
+  rules, the channel's limit and the hash. The answer then says what changed, and shows the text as stored at its end.
 
 ## The picture
 
