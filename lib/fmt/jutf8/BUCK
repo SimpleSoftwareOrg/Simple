@@ -2,9 +2,11 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "jutf8",
-    srcs = ["src/jutf8.c"],
-    headers = ["jutf8.h"],
+    srcs = ["src/jutf8.c", "src/jutf8_emoji.c"],
+    headers = ["jutf8.h", "src/jutf8_emoji.h"],
     visibility = ["PUBLIC"],
 )
 
 c_test(name = "jutf8_test", srcs = ["tests/jutf8_test.c"], deps = [":jutf8"])
+
+c_test(name = "jutf8_emoji_test", srcs = ["tests/jutf8_emoji_test.c"], deps = [":jutf8"])
