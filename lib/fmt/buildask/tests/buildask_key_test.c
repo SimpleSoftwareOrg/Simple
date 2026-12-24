@@ -6,10 +6,11 @@
 #include "ctest/ctest.h"
 #include "lib/fmt/buildask/tests/buildaskkit.h"
 
-enum { KEY_FIELDS = 17, QUESTION_LINES = 16, OTHER = BUILDASKKIT_FOREIGN };
+enum { KEY_FIELDS = 18, QUESTION_LINES = 17, OTHER = BUILDASKKIT_FOREIGN };
 
 static buildaskkit_text text;
 static buildask_order order;
+static buildask_order seen_order;
 static buildask_question question;
 static buildask_question seen;
 static buildask_digest keys[KEY_FIELDS + 1];
@@ -24,20 +25,21 @@ static void change_what(buildask_question *asked, uint32_t field) {
         case 4: asked->use = BUILDASK_LOOK; break;
         case 5: asked->modes = BUILDASK_RELEASE; break;
         case 6: asked->targets = core_str_from_cstr("//lib/a:a_test"); break;
-        default: asked->part = 2; break;
+        case 7: asked->part = 2; break;
+        default: asked->parts = 3; break;
     }
 }
 
 static void change_with(buildask_question *asked, uint32_t field) {
     switch (field) {
-        case 8: asked->parts = 3; break;
         case 9: asked->required = buildaskkit_digest(OTHER); break;
         case 10: asked->engine = buildaskkit_digest(OTHER); break;
         case 11: asked->image = buildaskkit_digest(OTHER); break;
         case 12: asked->policy = buildaskkit_digest(OTHER); break;
         case 13: asked->wall_limit_ms++; break;
         case 14: asked->memory_limit_bytes++; break;
-        case 15: asked->tree.bytes[BUILDASK_DIGEST_BYTES - 1] = 1; break;
+        case 15: asked->store = BUILDASK_STORE_NONE; break;
+        case 16: asked->tree.bytes[BUILDASK_DIGEST_BYTES - 1] = 1; break;
         default: asked->targets = core_str_from_cstr("//lib/b:b_test //lib/c:c_test"); break;
     }
 }
@@ -64,7 +66,7 @@ static void t_every_field_changes_the_key(ctest_t *test) {
     keys[KEY_FIELDS] = question.key;
     for (uint32_t field = 0; field < KEY_FIELDS; field++) {
         question = split_question();
-        if (field < 8u) {
+        if (field < 9u) {
             change_what(&question, field);
         } else {
             change_with(&question, field);
@@ -85,6 +87,36 @@ static void order_from_another(uint32_t change) {
     order.table = buildaskkit_digest(change == 3u ? 0 : OTHER);
     order.ended[1].edit += change == 4u ? 1u : 0u;
     order.question.asker = buildaskkit_digest(change == 5u ? 0 : OTHER);
+}
+
+static void t_a_fresh_question_has_another_key(ctest_t *test) {
+    buildask_digest usual;
+    buildaskkit_question(&question);
+    CHECK(test, buildaskkit_write_question(&text, &question).len > 0u);
+    usual = question.key;
+    question.store = BUILDASK_STORE_NONE;
+    CHECK(test, buildask_question_read(buildaskkit_write_question(&text, &question), &seen));
+    CHECK_EQ_U64(test, seen.store, BUILDASK_STORE_NONE);
+    CHECK(test, memcmp(&seen.key, &question.key, sizeof usual) == 0);
+    CHECK(test, memcmp(&seen.key, &usual, sizeof usual) != 0);
+}
+
+static void t_machines_to_avoid_do_not_change_the_key(ctest_t *test) {
+    static const uint64_t avoided[] = {0, 1u << 1, 1u << 3 | 1u << 7, 0xfffffffe};
+    buildask_digest key;
+    buildask_digest before = {{0}};
+    buildaskkit_question(&question);
+    CHECK(test, buildaskkit_write_question(&text, &question).len > 0u);
+    key = question.key;
+    for (size_t index = 0; index < sizeof avoided / sizeof avoided[0]; index++) {
+        buildaskkit_order(&order);
+        order.avoid = avoided[index];
+        CHECK(test, buildask_order_read(buildaskkit_write_order(&text, &order), &seen_order));
+        CHECK_EQ_U64(test, seen_order.avoid, avoided[index]);
+        CHECK(test, memcmp(&seen_order.question.key, &key, sizeof key) == 0);
+        CHECK(test, memcmp(&seen_order.digest, &before, sizeof before) != 0);
+        before = seen_order.digest;
+    }
 }
 
 static void t_who_asks_does_not_change_the_key(ctest_t *test) {
@@ -122,5 +154,7 @@ static void t_the_key_is_the_digest_of_the_lines_before_the_asker(ctest_t *test)
 }
 
 CTEST_SUITE("buildask_key", {"every_field_changes_the_key", t_every_field_changes_the_key},
+            {"a_fresh_question_has_another_key", t_a_fresh_question_has_another_key},
+            {"machines_to_avoid_do_not_change_the_key", t_machines_to_avoid_do_not_change_the_key},
             {"who_asks_does_not_change_the_key", t_who_asks_does_not_change_the_key},
             {"the_key_is_the_digest_of_the_lines_before_the_asker", t_the_key_is_the_digest_of_the_lines_before_the_asker})
