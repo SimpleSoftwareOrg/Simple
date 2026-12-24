@@ -158,11 +158,18 @@ static void walk_judge_deletion(walk_message *message) {
     walk_state.deletions += 1u;
 }
 
+static const char *walk_why_not_by_itself(uint8_t method) {
+    if (method != WALK_SEND || walk_state.is_ahead == 0) return "back at the API, something old goes out by itself";
+    if (walk_state.has_pack != 0) return "back at the API, a post goes out by itself that a person had as a pack";
+    return walk_state.is_named == 0 ? "back at the API, a post goes out by itself that the switch did not name" : NULL;
+}
+
 static void walk_judge_mode(uint8_t method) {
+    const char *why = walk_why_not_by_itself(method);
     if (walk_state.is_by_hand != 0) {
         walk_note(WALK_RULE_WORKED_BY_HAND, "a call leaves a channel that is worked by hand", "");
-    } else if (walk_state.is_left_alone != 0 && method != WALK_LOOK) {
-        walk_note(WALK_RULE_WORKED_BY_HAND, "back at the API, something old goes out by itself", "");
+    } else if (walk_state.is_left_alone != 0 && method != WALK_LOOK && why != NULL) {
+        walk_note(WALK_RULE_WORKED_BY_HAND, why, "");
     }
 }
 
@@ -218,6 +225,30 @@ static void walk_read_started(const rawfile_record *record) {
     walk_state.operation = (uint8_t)started.operation;
 }
 
+static void walk_read_plan(const rawfile_record *record) {
+    char own_hex[WALK_HEX];
+    char post_hex[WALK_HEX];
+    editorial_post_scheduled plan;
+    if (record->head.len != sizeof plan) return;
+    memcpy(&plan, record->payload, sizeof plan);
+    walk_name_post(own_hex);
+    walk_hex(plan.post_id, post_hex);
+    if (strcmp(own_hex, post_hex) == 0 && plan.channel == walk_state.channel) walk_state.planned_utc = plan.due_utc;
+}
+
+static void walk_read_pack(const rawfile_record *record) {
+    char own_hex[WALK_HEX];
+    char post_hex[WALK_HEX];
+    assist_manual_opened pack;
+    if (record->head.len != sizeof pack) return;
+    memcpy(&pack, record->payload, sizeof pack);
+    walk_name_post(own_hex);
+    walk_hex(pack.post_id, post_hex);
+    if (strcmp(own_hex, post_hex) != 0) return;
+    walk_state.has_pack = 1;
+    walk_hex(pack.pub_id, walk_state.pack);
+}
+
 void walk_read_log(void) {
     const evstep_area *area = &approval_kit_bench()->area;
     rawfile_record record;
@@ -226,6 +257,8 @@ void walk_read_log(void) {
         if (record.head.kind == CHANNELS_STARTED) walk_read_started(&record);
         if (record.head.kind == CHANNELS_WATCH_STARTED) walk_state.operation = CHANNELS_OP_CHECK;
         if (record.head.kind == CHANNELS_OUTCALL_REQUEST) walk_read_request(&record);
+        if (record.head.kind == EDITORIAL_POST_SCHEDULED) walk_read_plan(&record);
+        if (record.head.kind == ASSIST_MANUAL_OPENED) walk_read_pack(&record);
         walk_state.read_to += record.size;
     }
 }

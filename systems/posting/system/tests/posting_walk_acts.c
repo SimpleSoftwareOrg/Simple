@@ -151,6 +151,12 @@ static bool walk_schedule_now(ctest_t *test) {
     return walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
 }
 
+static bool walk_schedule_anew(ctest_t *test) {
+    char more[48];
+    (void)snprintf(more, sizeof more, ",\"due_utc\":%lld", (long long)walk_clock() + WALK_ANEW_S);
+    return walk_post_tool(test, POSTING_TOOL_SCHEDULE, more);
+}
+
 static bool walk_event_is(ctest_t *test, uint8_t status) {
     walk_now()->status = status;
     if (status == WALK_CANCELLED) walk_all_may_go();
@@ -241,10 +247,13 @@ static bool walk_goes_by_mode(ctest_t *test, uint8_t is_by_hand) {
 static bool walk_worked_by_hand(ctest_t *test) {
     if (walk_now()->is_by_hand != 0) return false;
     walk_now()->is_left_alone = 1;
+    walk_now()->has_pack = 0;
+    walk_now()->is_named = 0;
     return walk_goes_by_mode(test, 1);
 }
 
 static bool walk_back_at_the_api(ctest_t *test) {
+    if (walk_now()->is_by_hand == 0 || !walk_switch_back(test)) return false;
     return walk_goes_by_mode(test, 0);
 }
 
@@ -297,7 +306,7 @@ static const walk_letter WALK_LETTERS[] = {
     {'N', walk_neighbour_approved}, {'X', walk_neighbour_withdrawn},
     {'B', walk_week_goes_out}, {'M', walk_somebody_posts_the_same},
     {'t', walk_twin_approved}, {'j', walk_twin_corrected}, {'i', walk_twin_withdrawn}, {'g', walk_twin_loses_an_answer}, {'o', walk_twin_is_switched},
-    {'I', walk_worked_by_hand}, {'A', walk_back_at_the_api}, {'u', walk_answers_falsely},
+    {'I', walk_worked_by_hand}, {'K', walk_open_the_pack}, {'L', walk_schedule_anew}, {'A', walk_back_at_the_api}, {'u', walk_answers_falsely},
     {'V', walk_place_changes}, {'d', walk_place_goes_away}, {'G', walk_place_on_a_wrong_route}, {'U', walk_place_is_set}};
 
 bool walk_act(ctest_t *test, char letter) {
@@ -308,7 +317,8 @@ bool walk_act(ctest_t *test, char letter) {
         is_done = WALK_LETTERS[index].act(test);
         walk_judge_words("the tool: ", approval_kit_reply());
         if (is_done) walk_read_log();
-        if (is_done && walk_now()->is_by_hand == 0 && strchr("aberwpmRHPkz", letter) != NULL) walk_now()->is_left_alone = 0;
+        if (is_done && strchr("ab", letter) != NULL) walk_now()->has_pack = 0;
+        if (is_done && walk_now()->is_by_hand == 0 && strchr("aberwpLmRHPkz", letter) != NULL) walk_now()->is_left_alone = 0;
         return is_done;
     }
     return false;

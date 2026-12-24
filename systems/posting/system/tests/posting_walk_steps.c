@@ -173,6 +173,75 @@ static bool walk_skip_the_pack(ctest_t *test, const walk_step *step) {
     return true;
 }
 
+bool walk_open_the_pack(ctest_t *test) {
+    char args[WALK_PACK_ARGS];
+    walk_pass(5u);
+    if (walk_now()->pack[0] == '\0') return false;
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\"}", walk_now()->pack);
+    return walk_pack_tool(test, ASSIST_MANUAL_ACTION_PACK, args) != NULL;
+}
+
+static void walk_make_an_owner(ctest_t *test) {
+    static const char words[] = "Ownerowner@example.test";
+    static _Alignas(8) unsigned char room[sizeof(people_owners_seeded) + sizeof(people_added) + sizeof words];
+    const people_added person = {.person = APPROVAL_KIT_PERSON, .name_bytes = 5, .email_bytes = sizeof words - 6u};
+    const people_owners_seeded owners = {.count = 1, .email_1_bytes = sizeof words - 6u};
+    memcpy(room, &person, sizeof person);
+    memcpy(room + sizeof person, words, sizeof words - 1u);
+    CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_PEOPLE_ADDED, room,
+                                            (uint32_t)(sizeof person + sizeof words - 1u)), EVSTEP_DONE);
+    memcpy(room, &owners, sizeof owners);
+    memcpy(room + sizeof owners, words + 5, sizeof words - 6u);
+    CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, room,
+                                            (uint32_t)(sizeof owners + sizeof words - 6u)), EVSTEP_DONE);
+}
+
+static bool walk_line_has(const char *line, const char *words) {
+    const char *found = strstr(line, words);
+    return found != NULL && found < line + strcspn(line, "\n");
+}
+
+bool walk_answer_names(const char *answer, const walk_named *post) {
+    const unsigned minute = (unsigned)((post->utc / 60 + 120) % 1440);
+    uint32_t named = 0;
+    bool has_own = false;
+    char at_time[16];
+    (void)snprintf(at_time, sizeof at_time, "%02u:%02u", minute / 60u, minute % 60u);
+    while (*answer != '\0') {
+        if (walk_line_has(answer, "withdraw") && walk_line_has(answer, post->title)) {
+            named += 1u;
+            if (walk_line_has(answer, at_time)) has_own = true;
+        }
+        answer += strcspn(answer, "\n");
+        answer += *answer == '\n' ? 1 : 0;
+    }
+    return has_own && named >= post->count;
+}
+
+static void walk_read_title(char *title, size_t room) {
+    static const char LABEL[] = "\ntitle: ";
+    const char *found = strstr(approval_kit_reply(), LABEL);
+    title[0] = '\0';
+    if (found == NULL) return;
+    found += sizeof LABEL - 1u;
+    (void)snprintf(title, room, "%.*s", (int)strcspn(found, "\n"), found);
+}
+
+bool walk_switch_back(ctest_t *test) {
+    walk_world *world = walk_now();
+    const bool has_neighbour = walk_is_in_a_week() && world->neighbour_state == WALK_NEIGHBOUR_APPROVED && world->neighbour_sent == 0;
+    walk_named post = {.utc = walk_goes_out_at(), .count = has_neighbour ? 2u : 1u};
+    char args[128];
+    (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
+    walk_read_title(post.title, sizeof post.title);
+    walk_make_an_owner(test);
+    (void)snprintf(args, sizeof args, "{\"channel\":%u,\"mode\":1,\"enabled\":true,\"lang_count\":1,\"name\":\"chan\"}", (unsigned)world->channel);
+    CHECK(test, approval_kit_tool(test, EDITORIAL_SETUP_TOOL_FIRST + 1u, args));
+    world->is_ahead = post.utc > walk_clock();
+    world->is_named = post.title[0] != '\0' && walk_answer_names(approval_kit_reply(), &post);
+    return true;
+}
+
 bool walk_take(ctest_t *test, const walk_step *step) {
     const size_t used = strlen(walk_now()->trail);
     (void)snprintf(walk_now()->trail + used, sizeof walk_now()->trail - used, "%s%s", used > 0 ? " " : "", step->name);
