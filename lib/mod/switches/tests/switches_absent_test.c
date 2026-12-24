@@ -235,27 +235,30 @@ static void t_a_start_with_a_clock_of_1970_loses_no_setting(ctest_t *test) {
 
 static bool same_setting(uint32_t index) {
     static switches_entry was;
-    static switches_entry is;
+    static switches_entry now;
     was = before.entries[index];
-    is = switches_bench_book()->entries[index];
+    now = switches_bench_book()->entries[index];
     was.fully_on_us = 0;
-    is.fully_on_us = 0;
-    return memcmp(&was, &is, sizeof was) == 0;
+    now.fully_on_us = 0;
+    return memcmp(&was, &now, sizeof was) == 0;
+}
+
+static bool set_each_kind(void) {
+    return switches_bench_set("cheaper_tea", SWITCHES_ONE_PERSON, SWITCHES_BENCH_PERSON, 0) &&
+           switches_bench_set("cheaper_tea", SWITCHES_SHARE, 0, TENTH) && switches_bench_set("new_till", SWITCHES_ALL, 0, 0) &&
+           switches_bench_set("door_sign", SWITCHES_OFF, 0, 0);
 }
 
 static void t_clocks_that_jump_at_every_start_lose_no_setting(ctest_t *test) {
     static const int64_t clocks[] = {1, INT64_MAX, INT64_MIN, INT64_MIN + 1, 1798106400000000, 1, INT64_MAX, 1798106400000000};
     CHECK(test, switches_bench_open(&switches_bench_table));
-    CHECK(test, switches_bench_set("cheaper_tea", SWITCHES_ONE_PERSON, SWITCHES_BENCH_PERSON, 0));
-    CHECK(test, switches_bench_set("cheaper_tea", SWITCHES_SHARE, 0, TENTH));
-    CHECK(test, switches_bench_set("new_till", SWITCHES_ALL, 0, 0));
-    CHECK(test, switches_bench_set("door_sign", SWITCHES_OFF, 0, 0));
+    CHECK(test, set_each_kind());
     before = *switches_bench_book();
     for (uint32_t index = 0; index < sizeof clocks / sizeof clocks[0]; index++) {
         CHECK(test, switches_bench_restart(index % 3 == 1 ? &older : &none, clocks[index]));
     }
     CHECK(test, switches_bench_restart(&switches_bench_table, 1));
-    for (uint32_t index = 0; index < 3; index++) CHECK(test, same_setting(index));
+    CHECK(test, same_setting(0) && same_setting(1) && same_setting(2));
 }
 
 static void t_what_was_dropped_leaves_no_bytes_behind(ctest_t *test) {
