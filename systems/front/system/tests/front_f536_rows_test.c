@@ -6,12 +6,12 @@
 enum { CASES_FAMILY_INDEX = 19, CASES_ACTION_INDEX = 139, CASES_ACTIONS = 6, READ_ACTION_INDEX = 138 };
 
 static const declare_action cases_actions[CASES_ACTIONS] = {
-    {.family = "cases", .name = "open", .summary = "Open a new case file (owners).", .tool = "open_case"},
-    {.family = "cases", .name = "get", .summary = "Read a case you may see.", .tool = "get_case"},
-    {.family = "cases", .name = "list", .summary = "The cases you may see, newest first.", .tool = "list_cases"},
-    {.family = "cases", .name = "grant", .summary = "Let a person view or add to a case (owners).", .tool = "grant_case_access"},
-    {.family = "cases", .name = "revoke", .summary = "End a person's access to a case (owners).", .tool = "revoke_case_access"},
-    {.family = "cases", .name = "status", .summary = "How full the case files are; a warning from 80%.", .tool = "get_cases_status"},
+    {.family = "cases", .name = "open", .summary = "Open (owners).", .tool = "open_case"},
+    {.family = "cases", .name = "get", .summary = "Read a case.", .tool = "get_case"},
+    {.family = "cases", .name = "list", .summary = "Cases, newest first.", .tool = "list_cases"},
+    {.family = "cases", .name = "grant", .summary = "Grant (owners).", .tool = "grant_case_access"},
+    {.family = "cases", .name = "revoke", .summary = "Revoke (owners).", .tool = "revoke_case_access"},
+    {.family = "cases", .name = "status", .summary = "How full the files are.", .tool = "get_cases_status"},
 };
 
 static void t_the_cases_family_row_is_pinned(ctest_t *test) {
@@ -19,7 +19,7 @@ static void t_the_cases_family_row_is_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, front_table.families[CASES_FAMILY_INDEX - 1u].name, "supply");
     CHECK_EQ_STR(test, family->name, "cases");
     CHECK_EQ_STR(test, family->title, "Case files");
-    CHECK_EQ_STR(test, family->summary, "Incident case files, kept indefinitely: owners and the people they grant.");
+    CHECK_EQ_STR(test, family->summary, "Incident cases, kept indefinitely, for owners and those they grant. Changes are immediate.");
     CHECK_EQ_U64(test, family->order, CASES_FAMILY_INDEX);
 }
 
