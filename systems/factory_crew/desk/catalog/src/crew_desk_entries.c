@@ -7,12 +7,14 @@ static const ev_field crew_chat_picture_fields[] = {
 static const ev_field crew_chat_piece_fields[] = {
     {.name = "words_digest", .scalar = EV_U8, .offset = offsetof(crew_chat_piece, words_digest), .count = CREW_CHAT_DIGEST_BYTES},
     {.name = "words_bytes", .scalar = EV_U32, .offset = offsetof(crew_chat_piece, words_bytes), .count = 1,
-     .bounded = true, .low = 1, .high = CREW_CHAT_ANSWER_HELD_MOST},
+     .bounded = true, .low = 0, .high = CREW_CHAT_ANSWER_HELD_MOST},
     {.name = "by_whom", .scalar = EV_U8, .offset = offsetof(crew_chat_piece, by_whom), .count = 1,
      .bounded = true, .low = CREW_CHAT_BY_PERSON, .high = CREW_CHAT_BY_FACTORY},
     {.name = "words_seal", .scalar = EV_U8, .offset = offsetof(crew_chat_piece, words_seal), .count = 1,
      .bounded = true, .low = CREW_CHAT_PLAIN_WORDS, .high = CREW_CHAT_SEAL_MOST},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(crew_chat_piece, reserved), .count = 2},
+    {.name = "pictures", .scalar = EV_U8, .offset = offsetof(crew_chat_piece, pictures), .count = 1,
+     .bounded = true, .low = 0, .high = CREW_CHAT_PICTURES_MOST},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(crew_chat_piece, reserved), .count = 1},
 };
 
 static const ev_field crew_chat_opened_fields[] = {

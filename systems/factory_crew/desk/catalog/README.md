@@ -35,7 +35,7 @@ and the digests take every value.
 | `desk.chat_packed` | 0 `talk` u64, not 0; 8 `first_entry` u64, not 0; 16 `last_entry` u64, not 0; 24 `page_digest` u8[32]; 56 `before_digest` u8[32] |
 | `desk.chat_closed` | 0 `talk` u64, not 0; 8 `person` u64, not 0; 16 `why` u8, 1 to 3; 17 `reserved` u8[7] |
 | each picture behind `chat_said` | 0 `digest` u8[32] |
-| each entry behind `chat_answer_wanted` | 0 `words_digest` u8[32]; 32 `words_bytes` u32, 1 to 16,424; 36 `by_whom` u8, 1 to 2; 37 `words_seal` u8, 0 to 255; 38 `reserved` u8[2] |
+| each entry behind `chat_answer_wanted` | 0 `words_digest` u8[32]; 32 `words_bytes` u32, 0 to 16,424; 36 `by_whom` u8, 1 to 2; 37 `words_seal` u8, 0 to 255; 38 `pictures` u8, 0 to 3; 39 `reserved` u8 |
 
 ## Meaning of the fields
 
@@ -55,7 +55,9 @@ The words, the answer with its cards, a page and a picture are stored outside. T
 words and the answer, the length in bytes. Both are those of the text as it is stored. `chat_packed` has two digests, of its page and of the page before it,
 and no length; a picture has a digest and no length. A question has at most 4,096 bytes and an answer at most 16,384, each with room of 40 for a seal.
 
-**A picture alone is a message too.** Then `words_bytes` in `chat_said` is 0 and `words_digest` is 32 zero bytes. An answer always has words.
+**A picture alone is a message too.** Then `words_bytes` in `chat_said` is 0 and `words_digest` is 32 zero bytes. The same holds for its entry behind
+`chat_answer_wanted`: `pictures` there says how many pictures that message had, and their digests stand in its `chat_said`. An answer always has words
+and no picture.
 
 `words_seal` says how the text is stored: 0 is plain; any other number is the version of the key of the person of the talk that sealed it, as in
 `work.crew_asked`. It holds for the pictures of the same event too. The edge seals, no module opens anything. A page says that itself, inside.
@@ -74,8 +76,9 @@ Who writes the tools of this part has to seal the words first.
 | `why` | 1 by the person, 2 nobody said anything for a long time, 3 the person is gone |
 
 `lib/rt/evcat` checks each range, that spare bytes are zero, and that the length fits `pictures` and `entries`. It cannot check one field against
-another. A reader refuses an `until_us` with another reason than 3, a page whose `last_entry` is before its `first_entry`, and a `chat_said` with
-`words_bytes` 0 that has no picture or a digest that is not all zero.
+another. A reader refuses an `until_us` with another reason than 3, a page whose `last_entry` is before its `first_entry`, and a `chat_said` or
+an entry of `chat_answer_wanted` with `words_bytes` 0 that has no picture or a digest that is not all zero. It also refuses an entry of the factory
+(`by_whom` 2) with a picture or without words.
 
 ## Files
 

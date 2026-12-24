@@ -10,15 +10,16 @@ range field words_bytes 0 4136
 range field pictures 0 3
 range field device 0 32
 range field words_seal 0 255
-2 desk.chat_answer_wanted bd875b1c1f17a733a0dad4736ea15b17cd345f8596082bfb3d5e02e301ccce88
+2 desk.chat_answer_wanted 3969640462a21da306c9561044923f68fcb05d8dfd583a96edbf011566b3ca82
 range field talk 1 9223372036854775807
 range field said 1 9223372036854775807
 range field item 0 9223372036854775807
 range field entries 1 20
 range field attempt 1 32
-range record words_bytes 1 16424
+range record words_bytes 0 16424
 range record by_whom 1 2
 range record words_seal 0 255
+range record pictures 0 3
 3 desk.chat_answered ed566cc0001a7be655c31620cfe35d1402ec7d2739ffed0ae925293c652ba794
 range field talk 1 9223372036854775807
 range field said 1 9223372036854775807
@@ -66,4 +67,4 @@ range field bytes 1 65480
 range field system 1 16
 range field source 1 2
 range field outcome 0 4
-head 15 f836c29e84386a9bddfd1f752c124cf2589654bf200055278965cf05bb439865
+head 15 fe32b334ad1475bb5ecbe3c064020388caf2d8189cfeb0d237eebdcc5215abcc

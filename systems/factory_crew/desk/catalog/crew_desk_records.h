@@ -57,7 +57,8 @@ typedef struct crew_chat_piece {
     uint32_t words_bytes;
     uint8_t by_whom;
     uint8_t words_seal;
-    uint8_t reserved[2];
+    uint8_t pictures;
+    uint8_t reserved;
 } crew_chat_piece;
 
 typedef struct crew_chat_opened {
@@ -132,7 +133,8 @@ _Static_assert(offsetof(crew_chat_piece, words_digest) == 0, "crew_chat_piece.wo
 _Static_assert(offsetof(crew_chat_piece, words_bytes) == 32, "crew_chat_piece.words_bytes is at 32");
 _Static_assert(offsetof(crew_chat_piece, by_whom) == 36, "crew_chat_piece.by_whom is at 36");
 _Static_assert(offsetof(crew_chat_piece, words_seal) == 37, "crew_chat_piece.words_seal is at 37");
-_Static_assert(offsetof(crew_chat_piece, reserved) == 38, "crew_chat_piece.reserved is at 38");
+_Static_assert(offsetof(crew_chat_piece, pictures) == 38, "crew_chat_piece.pictures is at 38");
+_Static_assert(offsetof(crew_chat_piece, reserved) == 39, "crew_chat_piece.reserved is at 39");
 
 _Static_assert(sizeof(crew_chat_opened) == 24, "crew_chat_opened is 24 bytes");
 _Static_assert(offsetof(crew_chat_opened, person) == 0, "crew_chat_opened.person is at 0");

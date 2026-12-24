@@ -36,10 +36,11 @@ static const crew_desk_row chat_picture_rows[] = {
 
 static const crew_desk_row chat_piece_rows[] = {
     {"words_digest", EV_U8, EV_PLAIN, 0, 32, false, 0, 0},
-    {"words_bytes", EV_U32, EV_PLAIN, 32, 1, true, 1, 16424},
+    {"words_bytes", EV_U32, EV_PLAIN, 32, 1, true, 0, 16424},
     {"by_whom", EV_U8, EV_PLAIN, 36, 1, true, 1, 2},
     {"words_seal", EV_U8, EV_PLAIN, 37, 1, true, 0, 255},
-    {"reserved", EV_U8, EV_RESERVED, 38, 2, false, 0, 0},
+    {"pictures", EV_U8, EV_PLAIN, 38, 1, true, 0, 3},
+    {"reserved", EV_U8, EV_RESERVED, 39, 1, false, 0, 0},
 };
 
 static const crew_desk_row chat_opened_rows[] = {
