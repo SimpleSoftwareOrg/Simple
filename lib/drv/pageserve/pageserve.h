@@ -1,0 +1,270 @@
+#ifndef LIB_DRV_PAGESERVE_PAGESERVE_H
+#define LIB_DRV_PAGESERVE_PAGESERVE_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/buf.h"
+#include "lib/base/core/str.h"
+#include "lib/base/ports/ports.h"
+#include "lib/drv/loop/drvport.h"
+#include "lib/drv/webhead/webhead.h"
+#include "lib/io/posix_listen/posix_listen.h"
+#include "lib/mod/signin/catalog/signin_catalog.h"
+
+enum {
+    PAGESERVE_CONNECTIONS = 8,
+    PAGESERVE_BACKLOG = 16
+};
+
+enum {
+    PAGESERVE_HEAD_MS = 10000,
+    PAGESERVE_STALL_MS = 10000,
+    PAGESERVE_ANSWER_MS = 30000,
+    PAGESERVE_WORK_MS = 5000,
+    PAGESERVE_DRAIN_MS = 2000,
+    PAGESERVE_LISTEN_MS = 50,
+    PAGESERVE_POLL_MS = 10,
+    PAGESERVE_AWAKE_MS = 30000,
+    PAGESERVE_WINDOW_MS = 60000
+};
+
+enum {
+    PAGESERVE_LEAD_BYTES = 1536,
+    PAGESERVE_TEXT_BYTES = 65536,
+    PAGESERVE_SHELL_BYTES = 4096,
+    PAGESERVE_AT_BYTES = 128,
+    PAGESERVE_HOLDS_BYTES = 128,
+    PAGESERVE_NAME_BYTES = 24,
+    PAGESERVE_LINE_BYTES = 1536,
+    PAGESERVE_MARK_SIGNS = 12
+};
+
+enum {
+    PAGESERVE_PERSONS = 32,
+    PAGESERVE_LOOKS = 30,
+    PAGESERVE_CHANGES = 90,
+    PAGESERVE_RECEIPTS = 60,
+    PAGESERVE_PICTURES = 200
+};
+
+enum {
+    PAGESERVE_FILES = 8,
+    PAGESERVE_TROUBLES = 8,
+    PAGESERVE_NAMES = 32,
+    PAGESERVE_NIGHT_PEOPLE = 128
+};
+
+typedef enum pageserve_standing {
+    PAGESERVE_NOBODY = 0,
+    PAGESERVE_KNOWN,
+    PAGESERVE_LEFT,
+    PAGESERVE_PAUSED
+} pageserve_standing;
+
+typedef struct pageserve_person {
+    uint32_t number;
+    uint8_t standing;
+    uint8_t reserved[3];
+} pageserve_person;
+
+typedef struct pageserve_ask {
+    core_str_t address;
+    core_str_t from;
+    core_str_t holds;
+    core_str_t email;
+    pageserve_person person;
+    uint16_t wide;
+    uint8_t line;
+    bool ground;
+    int64_t now_utc;
+    uint64_t starts;
+    uint64_t counter;
+} pageserve_ask;
+
+typedef struct pageserve_read {
+    core_str_t name;
+    uint32_t micros;
+} pageserve_read;
+
+typedef enum pageserve_step {
+    PAGESERVE_MORE = 0,
+    PAGESERVE_DONE,
+    PAGESERVE_FAILED
+} pageserve_step;
+
+typedef struct pageserve_asks {
+    void *context;
+    pageserve_person (*person)(void *context, core_str_t email);
+    bool (*begin)(void *context, const pageserve_ask *ask);
+    pageserve_step (*step)(void *context, core_buf_t *lines);
+    void (*drop)(void *context);
+    core_str_t (*page_name)(void *context);
+    pageserve_read (*slowest_read)(void *context);
+} pageserve_asks;
+
+typedef struct pageserve_file {
+    const char *name;
+    const char *type;
+    const unsigned char *bytes;
+    size_t len;
+} pageserve_file;
+
+typedef struct pageserve_text {
+    const unsigned char *bytes;
+    size_t len;
+} pageserve_text;
+
+typedef struct pageserve_signin {
+    webhead_site site;
+    void *context;
+    const signin_store *(*keys)(void *context);
+} pageserve_signin;
+
+typedef struct pageserve_sink {
+    void *context;
+    void (*say)(void *context, bool error, core_str_t line);
+} pageserve_sink;
+
+typedef struct pageserve_config {
+    evhost *host;
+    plis_t *listener;
+    ports_clock_t mono;
+    ports_wall_t wall;
+    pageserve_signin signin;
+    pageserve_asks asks;
+    pageserve_sink sink;
+    pageserve_text shell;
+    const pageserve_file *files;
+    size_t file_count;
+    const char *files_mark;
+    int32_t base_offset_s;
+} pageserve_config;
+
+typedef enum pageserve_kind {
+    PAGESERVE_KIND_LOOK = 0,
+    PAGESERVE_KIND_CHANGE,
+    PAGESERVE_KIND_RECEIPT,
+    PAGESERVE_KIND_PICTURE,
+    PAGESERVE_KINDS
+} pageserve_kind;
+
+typedef struct pageserve_counter {
+    uint32_t number;
+    bool used;
+    uint16_t first[PAGESERVE_KINDS];
+    uint16_t count[PAGESERVE_KINDS];
+    uint64_t stamps[PAGESERVE_LOOKS + PAGESERVE_CHANGES + PAGESERVE_RECEIPTS + PAGESERVE_PICTURES];
+} pageserve_counter;
+
+typedef enum pageserve_phase {
+    PAGESERVE_FREE = 0,
+    PAGESERVE_HEAD,
+    PAGESERVE_WAITING,
+    PAGESERVE_WORKING,
+    PAGESERVE_SENDING,
+    PAGESERVE_DRAINING
+} pageserve_phase;
+
+typedef struct pageserve_target {
+    size_t address_len;
+    size_t from_len;
+    size_t holds_len;
+    uint16_t wide;
+    uint8_t line;
+    bool ground;
+    uint8_t trouble_count;
+    uint8_t troubles[PAGESERVE_TROUBLES];
+    char address[PAGESERVE_AT_BYTES];
+    char from[PAGESERVE_AT_BYTES];
+    char holds[PAGESERVE_HOLDS_BYTES];
+} pageserve_target;
+
+typedef struct pageserve_slot {
+    uint64_t deadline_ms;
+    uint64_t until_ms;
+    uint64_t order;
+    int64_t now_utc;
+    uint32_t work_ms;
+    pageserve_phase phase;
+    pageserve_person person;
+    pageserve_target target;
+    core_buf_t lines;
+    bool signed_in;
+    bool blocked;
+    bool drain;
+    size_t head_len;
+    size_t lead_len;
+    size_t lead_sent;
+    const unsigned char *rest;
+    size_t rest_len;
+    uint16_t email_len;
+    char email[EDGETOKEN_EMAIL_BYTES];
+    unsigned char head[WEBHEAD_BYTES_MAX];
+    char lead[PAGESERVE_LEAD_BYTES];
+    char text[PAGESERVE_TEXT_BYTES + 1];
+} pageserve_slot;
+
+typedef struct pageserve_name {
+    char text[PAGESERVE_NAME_BYTES];
+    size_t len;
+} pageserve_name;
+
+typedef struct pageserve_page_looks {
+    pageserve_name name;
+    uint32_t looks;
+} pageserve_page_looks;
+
+typedef struct pageserve_hour {
+    uint64_t number;
+    pageserve_page_looks pages[PAGESERVE_NAMES];
+    uint32_t page_count;
+    uint32_t others;
+    uint32_t troubles[PAGESERVE_TROUBLES];
+    pageserve_name slow_page;
+    pageserve_name slow_read;
+    uint32_t slow_page_ms;
+    uint32_t slow_read_us;
+    uint32_t failed;
+    uint32_t limited;
+} pageserve_hour;
+
+typedef struct pageserve_night {
+    int32_t number;
+    uint32_t people_count;
+    uint32_t phone;
+    uint32_t wide;
+    uint32_t presses;
+    uint32_t people[PAGESERVE_NIGHT_PEOPLE];
+} pageserve_night;
+
+typedef struct pageserve_work {
+    _Alignas(16) unsigned char scratch[EDGETOKEN_SCRATCH_BYTES];
+    edgetoken_result_t result;
+} pageserve_work;
+
+typedef struct pageserve {
+    pageserve_config config;
+    uint64_t starts;
+    uint64_t ended_ms;
+    uint64_t looks;
+    uint64_t slow_told_ms;
+    pageserve_hour hour;
+    pageserve_night night;
+    char line[PAGESERVE_LINE_BYTES];
+    size_t shell_len;
+    bool listening;
+    char mark[PAGESERVE_MARK_SIGNS];
+    char shell[PAGESERVE_SHELL_BYTES];
+    pageserve_work work;
+    pageserve_counter counters[PAGESERVE_PERSONS];
+    pageserve_slot slots[PAGESERVE_CONNECTIONS];
+} pageserve;
+
+bool pageserve_init(pageserve *driver, const pageserve_config *config);
+bool pageserve_listen(pageserve *driver, uint16_t *port);
+drv pageserve_driver(pageserve *driver);
+core_str_t pageserve_policy(void);
+
+#endif

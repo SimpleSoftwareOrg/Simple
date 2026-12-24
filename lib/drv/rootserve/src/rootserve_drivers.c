@@ -180,6 +180,10 @@ const root_driver_spec *root_default_drivers(uint8_t *count) {
 }
 
 const root_driver_spec *root_active_drivers(const root_memory *memory, uint8_t *count) {
+    if (memory->pages.table_count > 0) {
+        *count = memory->pages.table_count;
+        return memory->pages.table;
+    }
     if (memory->keys.table_count > 0) {
         *count = memory->keys.table_count;
         return memory->keys.table;

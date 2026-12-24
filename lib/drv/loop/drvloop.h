@@ -11,12 +11,19 @@ enum { DRVLOOP_DRIVERS = 16, DRVLOOP_BINDINGS = 128, DRVLOOP_WAIT_MAX_MS = 1000,
 
 enum { DRVLOOP_RUN_STEPS = 64 };
 
+enum { DRVLOOP_SLOW_MS = 50, DRVLOOP_SLOW_EVERY_MS = 60000 };
+
 typedef enum { DRVLOOP_OK = 0, DRVLOOP_ARG, DRVLOOP_HOST, DRVLOOP_DRIVER, DRVLOOP_LOW_SPACE } drvloop_rc;
 
 typedef struct drvloop_wait_port {
     void *context;
     void (*wait)(void *context, drv_watch *watches, uint32_t count, uint32_t timeout_ms);
 } drvloop_wait_port;
+
+typedef struct drvloop_slow_port {
+    void *context;
+    void (*say)(void *context, uint8_t driver, uint32_t millis);
+} drvloop_slow_port;
 
 typedef struct drvloop_config {
     evhost *host;
@@ -31,6 +38,7 @@ typedef struct drvloop_config {
 
 typedef struct drvloop {
     drvloop_config config;
+    drvloop_slow_port slow;
     drv drivers[DRVLOOP_DRIVERS];
     drv_binding bindings[DRVLOOP_BINDINGS];
     drv_watch watches[DRVLOOP_WATCHES];
@@ -39,6 +47,7 @@ typedef struct drvloop {
     uint32_t watch_overflows;
     uint64_t last_seq[EV_MAX_SYSTEMS];
     uint64_t turn_ended_ms[DRVLOOP_DRIVERS];
+    uint64_t slow_said_ms[DRVLOOP_DRIVERS];
     evhost_rc host_rc;
     bool stopped;
     bool low_space;
@@ -46,6 +55,7 @@ typedef struct drvloop {
 } drvloop;
 
 bool drvloop_init(drvloop *loop, const drvloop_config *config);
+bool drvloop_tell_slow(drvloop *loop, const drvloop_slow_port *slow);
 bool drvloop_deliver(void *context, const evhost_delivery *delivery);
 drvloop_rc drvloop_turn(drvloop *loop);
 uint32_t drvloop_wait_ms(const drvloop *loop);

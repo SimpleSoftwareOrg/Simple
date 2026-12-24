@@ -1,0 +1,111 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/drv/rootpages/rootpages.h"
+#include "lib/drv/secrets/secrets.h"
+#include "lib/sim/simfs/simfs.h"
+
+enum { AROUND_FILES = 2, AROUND_DATA = 65536, AROUND_ROOM = 131072, AROUND_TEXT = 1024, AROUND_LINE = 256 };
+
+static const char AROUND_PAGES[] = "PAGE_PORT=18101\nPAGE_ORIGIN=https://club.example.org\n"
+                                   "PAGE_AUDIENCE=4af4f55d12dbe7fc2bf819ebf6f420147b1998dcd6d2da85103528d8da44a29c\n";
+static const char AROUND_PORT[] = "demo: no page server: PAGE_PORT is used by another part of this server or is no port";
+static const char AROUND_ORIGIN[] = "demo: no page server: PAGE_ORIGIN must be https and an address of its own";
+static const char AROUND_AUDIENCE[] = "demo: no page server: PAGE_AUDIENCE must be the audience of the page's own sign-in";
+
+static root_memory around_memory;
+static root_world around_world;
+static root_club_page around_page;
+static simfs_t around_disk;
+static _Alignas(16) unsigned char around_room[AROUND_ROOM];
+static char around_text[AROUND_TEXT];
+static char around_said[AROUND_LINE];
+
+static void around_say(void *context, const root_said *said) {
+    (void)context;
+    memset(around_said, 0, sizeof around_said);
+    if (said->line.len < sizeof around_said) memcpy(around_said, said->line.ptr, said->line.len);
+}
+
+static bool around_ready(const char *more) {
+    char why[AROUND_LINE];
+    core_buf_t text;
+    core_buf_t reason;
+    ports_kfs_t files;
+    memset(&around_memory, 0, sizeof around_memory);
+    memset(around_said, 0, sizeof around_said);
+    around_world.say = around_say;
+    around_memory.args.port = 8080;
+    around_memory.access.edge.issuer = core_str_from_cstr("https://team.example.com");
+    around_memory.access.edge.audience = core_str_from_cstr("connector");
+    if (!simfs_init(&around_disk, around_room, sizeof around_room, AROUND_FILES, AROUND_DATA)) return false;
+    files = simfs_port(&around_disk);
+    if (!core_buf_init(&text, around_text, sizeof around_text) || !core_buf_init(&reason, why, sizeof why)) return false;
+    core_buf_put_str(&text, core_str_from_cstr(AROUND_PAGES));
+    core_buf_put_str(&text, core_str_from_cstr(more));
+    if (files.ops->replace(files.ctx, core_str_from_cstr("credentials"), around_text, core_buf_len(&text), 0600) != PORTS_KFS_OK) return false;
+    return secrets_load(&around_memory.store, files, core_str_from_cstr("credentials"), &reason) == SECRETS_OK;
+}
+
+static const char *around_taken(void) {
+    root_crew crew = {.world = &around_world, .memory = &around_memory, .program = "demo"};
+    root_pages_take(&crew, &around_page);
+    return around_said;
+}
+
+static void t_without_a_neighbour_in_the_way_the_pages_are_planned(ctest_t *test) {
+    CHECK(test, around_ready("KEYS_PORT=18100\nKEYS_ORIGIN=https://keys.example.org\nKEYS_AUDIENCE=keys\n"));
+    around_memory.args.media_port = 18102;
+    around_memory.args.hooks_port = 18103;
+    around_memory.args.media_origin = core_str_from_cstr("https://media.example.org");
+    CHECK_EQ_STR(test, around_taken(), "");
+    CHECK(test, around_memory.pages.planned);
+    CHECK_EQ_U64(test, around_memory.pages.port, 18101);
+}
+
+static void t_the_audiences_of_the_connector_and_the_key_page_are_taken(ctest_t *test) {
+    CHECK(test, around_ready("KEYS_AUDIENCE=4af4f55d12dbe7fc2bf819ebf6f420147b1998dcd6d2da85103528d8da44a29c\n"));
+    CHECK_EQ_STR(test, around_taken(), AROUND_AUDIENCE);
+    CHECK(test, !around_memory.pages.planned);
+    CHECK(test, around_ready(""));
+    around_memory.access.edge.audience = core_str_from_cstr("4af4f55d12dbe7fc2bf819ebf6f420147b1998dcd6d2da85103528d8da44a29c");
+    CHECK_EQ_STR(test, around_taken(), AROUND_AUDIENCE);
+}
+
+static void t_every_other_port_is_taken(ctest_t *test) {
+    CHECK(test, around_ready(""));
+    around_memory.args.port = 18101;
+    CHECK_EQ_STR(test, around_taken(), AROUND_PORT);
+    CHECK(test, around_ready(""));
+    around_memory.args.media_port = 18101;
+    CHECK_EQ_STR(test, around_taken(), AROUND_PORT);
+    CHECK(test, around_ready(""));
+    around_memory.args.hooks_port = 18101;
+    CHECK_EQ_STR(test, around_taken(), AROUND_PORT);
+    CHECK(test, around_ready("KEYS_PORT=18101\n"));
+    CHECK_EQ_STR(test, around_taken(), AROUND_PORT);
+}
+
+static void t_every_other_origin_is_taken(ctest_t *test) {
+    CHECK(test, around_ready("KEYS_ORIGIN=https://club.example.org\n"));
+    CHECK_EQ_STR(test, around_taken(), AROUND_ORIGIN);
+    CHECK(test, around_ready(""));
+    around_memory.args.media_origin = core_str_from_cstr("https://club.example.org");
+    CHECK_EQ_STR(test, around_taken(), AROUND_ORIGIN);
+    for (uint8_t place = 0; place < ROOT_ORIGINS; place++) {
+        CHECK(test, around_ready(""));
+        for (uint8_t index = 0; index < place; index++) around_memory.args.origins[index] = core_str_from_cstr("https://other.example.org");
+        around_memory.args.origins[place] = core_str_from_cstr("https://club.example.org");
+        around_memory.args.origin_count = (place + 1u) & UINT8_MAX;
+        CHECK_EQ_STR(test, around_taken(), AROUND_ORIGIN);
+    }
+}
+
+CTEST_SUITE("rootpages_around",
+            {"without_a_neighbour_in_the_way_the_pages_are_planned", t_without_a_neighbour_in_the_way_the_pages_are_planned},
+            {"the_audiences_of_the_connector_and_the_key_page_are_taken", t_the_audiences_of_the_connector_and_the_key_page_are_taken},
+            {"every_other_port_is_taken", t_every_other_port_is_taken},
+            {"every_other_origin_is_taken", t_every_other_origin_is_taken})
