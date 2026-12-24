@@ -64,18 +64,29 @@ static void t_the_report_holds_owner_forecast_and_goal(ctest_t *test) {
     CHECK_EQ_U64(test, changed.window, CREW_WINDOW_WEEK);
 }
 
+static int64_t far_since(void) {
+    return limits_bench_row(BENCH_FIRST, CREW_WINDOW_WEEK, 0)->line.since_us;
+}
+
+static bool open_fast(bench_line *line, uint32_t tables, int64_t age_s) {
+    if (!open_with(line, FAST_PACE)) return false;
+    line->age_s = age_s;
+    return see_tables(line, tables) && pace_now() == CREW_PACE_FAST;
+}
+
+static bool lose_table(const bench_line *line) {
+    if (!limits_bench_ask() || !limits_bench_ask() || pace_now() != CREW_PACE_FAST) return false;
+    limits_bench_line(line);
+    return limits_bench_read() && limits_bench_book()->lost_tables == 1;
+}
+
 static bool survives_a_lost_table(uint32_t tables, int64_t age_s) {
     bench_line line;
     int64_t since_us;
-    if (!open_with(&line, FAST_PACE)) return false;
-    line.age_s = age_s;
-    if (!see_tables(&line, tables) || pace_now() != CREW_PACE_FAST || !limits_bench_ask()) return false;
-    since_us = limits_bench_row(BENCH_FIRST, CREW_WINDOW_WEEK, 0)->line.since_us;
-    if (!limits_bench_ask() || pace_now() != CREW_PACE_FAST) return false;
-    limits_bench_line(&line);
-    if (!limits_bench_read() || !see_tables(&line, TABLES_IN_HOUR) || limits_bench_book()->lost_tables != 1) return false;
-    return limits_bench_row(BENCH_FIRST, CREW_WINDOW_WEEK, 0)->line.since_us == since_us &&
-           limits_bench_total(CREW_KIND_PACE_CHANGED) == 2;
+    if (!open_fast(&line, tables, age_s)) return false;
+    since_us = far_since();
+    if (!lose_table(&line) || !see_tables(&line, TABLES_IN_HOUR)) return false;
+    return far_since() == since_us && limits_bench_total(CREW_KIND_PACE_CHANGED) == 2;
 }
 
 static void t_one_lost_table_changes_no_pace(ctest_t *test) {

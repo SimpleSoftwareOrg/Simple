@@ -109,19 +109,27 @@ static const limits_row *refused_row(const limits_account *account, int64_t rese
     return fullest;
 }
 
+static int64_t end_of(const limits_row *row, int64_t resets_us, int64_t now_us) {
+    bool is_kept = resets_us == 0 && row != NULL && row->refused_until_us > now_us;
+    return is_kept ? row->refused_until_us : resets_us;
+}
+
+static crew_limit_seen refused_sample(const limits_row *row, uint64_t account, int64_t resets_us, int64_t now_us) {
+    return (crew_limit_seen){.account = account, .read_us = now_us, .resets_us = resets_us, .state = CREW_LIMIT_EMPTY,
+                             .known = resets_us == 0 ? 0 : CREW_LIMIT_KNOWN_RESET, .source = CREW_FROM_REFUSAL,
+                             .window = row == NULL ? window_for(resets_us - now_us) : row->seen.window,
+                             .limit_group = row == NULL ? CREW_LIMIT_WHOLE_ACCOUNT : row->seen.limit_group};
+}
+
 void limits_take_refusal(limits_turn *turn, const crew_seat_ended *event) {
     const limits_account *account = limits_find(turn->after, event->account);
     int64_t now_us = turn->head->time_us;
     int64_t resets_us = event->resets_us > now_us ? event->resets_us : 0;
-    crew_limit_seen seen = {.account = event->account, .read_us = now_us, .state = CREW_LIMIT_EMPTY, .source = CREW_FROM_REFUSAL};
     const limits_row *row;
+    crew_limit_seen seen;
     if (account == NULL || account->is_closed != 0) return;
     row = refused_row(account, resets_us, now_us);
     if (row == NULL && !limits_has_whole(account->vendor)) return;
-    if (resets_us == 0 && row != NULL && row->refused_until_us > now_us) resets_us = row->refused_until_us;
-    seen.window = row == NULL ? window_for(resets_us - now_us) : row->seen.window;
-    seen.limit_group = row == NULL ? CREW_LIMIT_WHOLE_ACCOUNT : row->seen.limit_group;
-    seen.resets_us = resets_us;
-    seen.known = resets_us == 0 ? 0 : CREW_LIMIT_KNOWN_RESET;
+    seen = refused_sample(row, event->account, end_of(row, resets_us, now_us), now_us);
     if (is_news(row, &seen, now_us)) send_seen(turn, &seen);
 }

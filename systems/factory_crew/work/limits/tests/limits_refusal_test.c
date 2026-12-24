@@ -23,17 +23,15 @@ static bool see_both(int64_t hours_us, int64_t week_us, uint32_t hours_used_ppm)
     return limits_bench_read();
 }
 
-static bool see_pair(const char *first, bench_line line, const char *second, int64_t reset_us, uint32_t used_ppm) {
+static bool see_pair(const bench_line *pair) {
     if (!limits_bench_ask()) return false;
-    line.account = BENCH_FIRST;
-    line.state = "lasts";
-    line.pace_ppm = PACE;
-    line.window = first;
-    limits_bench_line(&line);
-    line.window = second;
-    line.reset_us = reset_us;
-    line.used_ppm = used_ppm;
-    limits_bench_line(&line);
+    for (uint32_t index = 0; index < 2; index++) {
+        bench_line line = pair[index];
+        line.account = BENCH_FIRST;
+        line.state = "lasts";
+        line.pace_ppm = PACE;
+        limits_bench_line(&line);
+    }
     return limits_bench_read();
 }
 
@@ -153,31 +151,36 @@ static void t_a_limit_that_is_open_again_is_not_the_fullest(ctest_t *test) {
     CHECK_EQ_U64(test, limits_bench_count(CREW_KIND_LIMIT_SEEN), 0);
 }
 
+static bool is_nearest_refused(int64_t reset_us, uint8_t group, uint8_t other) {
+    return limits_bench_refuse(BENCH_FIRST, reset_us) && is_group_refused(CREW_WINDOW_HOURS, group) &&
+           !is_group_refused(CREW_WINDOW_HOURS, other);
+}
+
 static void t_the_nearest_reset_is_meant(ctest_t *test) {
-    int64_t first_us;
-    int64_t second_us;
-    for (uint32_t index = 0; index < 2; index++) {
+    static const uint32_t shares[] = {BENCH_POINT, HOURS_USED};
+    for (uint32_t index = 0; index < 4; index++) {
+        bench_line pair[] = {{.window = "3p-5h", .used_ppm = shares[index / 2]},
+                             {.window = "gemini-5h", .used_ppm = shares[1 - index / 2]}};
         CHECK(test, open_with(CREW_GOOGLE));
-        first_us = in_seconds(HOURS_LEFT_S);
-        second_us = in_seconds(HOURS_LEFT_S + BENCH_HOUR_S / 2);
-        CHECK(test, see_pair("3p-5h", (bench_line){.reset_us = first_us, .used_ppm = index == 0 ? BENCH_POINT : HOURS_USED},
-                             "gemini-5h", second_us, index == 0 ? HOURS_USED : BENCH_POINT));
-        CHECK(test, limits_bench_refuse(BENCH_FIRST, second_us));
-        CHECK(test, is_group_refused(CREW_WINDOW_HOURS, CREW_LIMIT_GOOGLE_GEMINI));
-        CHECK(test, !is_group_refused(CREW_WINDOW_HOURS, CREW_LIMIT_GOOGLE_OTHERS));
-        CHECK(test, limits_bench_refuse(BENCH_FIRST, first_us));
-        CHECK(test, is_group_refused(CREW_WINDOW_HOURS, CREW_LIMIT_GOOGLE_OTHERS));
+        pair[0].reset_us = in_seconds(HOURS_LEFT_S);
+        pair[1].reset_us = in_seconds(HOURS_LEFT_S + BENCH_HOUR_S / 2);
+        CHECK(test, see_pair(pair));
+        if (index % 2 == 0) CHECK(test, is_nearest_refused(pair[0].reset_us, CREW_LIMIT_GOOGLE_OTHERS, CREW_LIMIT_GOOGLE_GEMINI));
+        if (index % 2 == 1) CHECK(test, is_nearest_refused(pair[1].reset_us, CREW_LIMIT_GOOGLE_GEMINI, CREW_LIMIT_GOOGLE_OTHERS));
     }
 }
 
 static void t_of_two_limits_with_one_reset_the_fullest_is_meant(ctest_t *test) {
     static const int64_t shakes_s[] = {0, 5, -5};
     for (uint32_t index = 0; index < sizeof shakes_s / sizeof shakes_s[0]; index++) {
+        bench_line pair[] = {{.window = "seven_day", .used_ppm = WEEK_USED},
+                             {.window = "seven_day_overage_included", .used_ppm = HOURS_USED}};
         int64_t reset_us;
         CHECK(test, open_with(CREW_ANTHROPIC));
         reset_us = in_seconds(WEEK_LEFT_S);
-        CHECK(test, see_pair("seven_day", (bench_line){.reset_us = reset_us, .used_ppm = WEEK_USED},
-                             "seven_day_overage_included", reset_us + shakes_s[index] * BENCH_SECOND_US, HOURS_USED));
+        pair[0].reset_us = reset_us;
+        pair[1].reset_us = in_seconds(WEEK_LEFT_S + shakes_s[index]);
+        CHECK(test, see_pair(pair));
         CHECK(test, limits_bench_refuse(BENCH_FIRST, reset_us) && limits_bench_refuse(BENCH_FIRST, reset_us));
         CHECK(test, is_group_refused(CREW_WINDOW_WEEK, CREW_LIMIT_ANTHROPIC_OVERAGE) && !is_refused(CREW_WINDOW_WEEK));
         CHECK_EQ_U64(test, limits_bench_total(CREW_KIND_LIMIT_SEEN), 3);
