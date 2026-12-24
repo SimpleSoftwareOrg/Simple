@@ -33,7 +33,8 @@ static const nodework_want most_want = {
                .cpu_milli = 4194303, .disk_operations = 4194303},
     .wall_limit_ms = 604800000, .node = 23, .verb = 3, .spec_digest = {[0] = 255, [31] = 255},
 };
-static const nodework_refused most_refused = {.key = {.seq = INT64_MAX, .cluster = UINT32_MAX, .epoch = UINT32_MAX}, .reason = 4};
+static const nodework_refused most_refused = {.key = {.seq = INT64_MAX, .cluster = UINT32_MAX, .epoch = UINT32_MAX},
+                                              .node = 23, .reason = 4};
 static const nodework_beat most_beat = {
     .boot = UINT64_MAX, .starts = UINT64_MAX, .own_ms = UINT64_MAX, .heard_ms = UINT64_MAX, .heard_starts = UINT64_MAX, .node = 23,
 };

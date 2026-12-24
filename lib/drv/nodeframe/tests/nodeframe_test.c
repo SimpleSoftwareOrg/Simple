@@ -41,7 +41,7 @@ static void t_a_written_frame_reads_back_equal(ctest_t *test) {
 }
 
 static void t_a_frame_has_these_bytes(ctest_t *test) {
-    static const unsigned char want[HEAD_BYTES + 24] = {32, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1};
+    static const unsigned char want[HEAD_BYTES + 24] = {32, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1};
     const nodeframe_body body = {.bytes = body_bytes, .len = framekit_least(body_bytes, NODEFRAME_REFUSED), .entry = NODEFRAME_REFUSED};
     uint32_t len = 0;
     CHECK_EQ_I64(test, nodeframe_write(frame, &len, &body), NODEFRAME_OK);
