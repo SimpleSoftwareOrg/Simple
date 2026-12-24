@@ -90,6 +90,10 @@ static void one_step(reader *input) {
     if (pick == 8u) require(passkeys_bench_tick(time_us));
 }
 
+static bool same_id(const passkeys_key *one, const passkeys_key *other) {
+    return one->id_bytes == other->id_bytes && memcmp(one->key_id, other->key_id, one->id_bytes) == 0;
+}
+
 static void check_keys(void) {
     const passkeys_keys *keys = passkeys_bench_keys();
     require(keys->count <= PASSKEYS_KEYS_MOST);
@@ -99,6 +103,7 @@ static void check_keys(void) {
         require(row->key != 0u && row->key <= keys->last && (index == 0u || keys->rows[index - 1u].key < row->key));
         require(passkeys_count_of(keys, row->person) <= PASSKEYS_KEYS_PER_PERSON);
         require(passkeys_may_add(keys, row->person, key_id) == PASSKEYS_ID_KNOWN);
+        for (uint32_t other = 0; other < index; other++) require(!same_id(&keys->rows[other], row));
     }
 }
 
