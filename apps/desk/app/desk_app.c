@@ -266,7 +266,10 @@ static desk_app_rc desk_app_open_and_clear(desk_app *app) {
 
 static void desk_app_assume_keys_held(desk_app *app) {
     const input_state *input = desk_app_input_state(app);
-    if (input != NULL && input->cut_at_start != 0u) desk_keys_assume_held(&app->mon_keys_down);
+    if (input == NULL) return;
+    uint8_t cut = input->cut_at_start;
+    if (cut == INPUT_ACTIVE_IDLE || cut == INPUT_ACTIVE_CLICK || cut == INPUT_ACTIVE_MOVE) return;
+    desk_keys_assume_held(&app->mon_keys_down, cut != INPUT_ACTIVE_KEY);
 }
 
 desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_app_config *config) {

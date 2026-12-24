@@ -380,7 +380,7 @@ void input_state_on_monitor_down(input_state *state, const ev_head *head, const 
 void input_state_on_started(input_state *state, const ev_head *head, const ev_started *event) {
     (void)head;
     (void)event;
-    if (state->active_kind != INPUT_ACTIVE_IDLE) state->cut_at_start = 1;
+    if (state->active_kind != INPUT_ACTIVE_IDLE) state->cut_at_start = state->active_kind;
     input_clear_active(state);
 }
 

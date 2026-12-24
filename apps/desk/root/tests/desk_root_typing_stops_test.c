@@ -247,9 +247,12 @@ static void t_desk_keys_no_space_up_while_the_focus_cannot_be_moved(ctest_t *tes
 }
 
 static void t_desk_keys_after_a_restart_mid_chord_all_is_let_go(ctest_t *test) {
-    static const guest_input_key_wanted wanted = {.key_code = GUEST_KEY_TAB, .modifiers = GUEST_MOD_SHIFT};
+    unsigned char wanted[sizeof(guest_input_type_wanted) + 2u] = {0};
+    guest_input_type_wanted head = {.text_bytes = 2u};
+    memcpy(wanted, &head, sizeof head);
+    memcpy(wanted + sizeof head, "Ab", 2u);
     CHECK(test, desk_keys_setup_unlocked_qmp());
-    CHECK(test, desk_app_enqueue_host(&keys_kit.app, GUEST_INPUT_KEY_WANTED, &wanted, sizeof wanted));
+    CHECK(test, desk_app_enqueue_host(&keys_kit.app, GUEST_INPUT_TYPE_WANTED, wanted, sizeof wanted));
     (void)desk_app_turn(&keys_kit.app);
     (void)desk_app_turn(&keys_kit.app);
     CHECK(test, desk_kit_restart(&keys_kit));
