@@ -35,8 +35,9 @@ static void week_watch_old_events(const week_watch_state *state, const week_watc
     for (uint32_t index = 0; index < mark->count; index++) {
         const week_watch_event *before = &mark->seen[index];
         const week_watch_event *after = week_watch_current(state, before->event_id);
-        week_watch_change change = {.before = before, .after = after, .kind = WEEK_WATCH_REMOVED};
+        week_watch_change change = {.before = before, .after = after, .kind = WEEK_WATCH_UNWATCHED};
         if (week_watch_over(before, after, now_utc)) continue;
+        if (week_watch_was_removed(state, before->event_id)) change.kind = WEEK_WATCH_REMOVED;
         if (after != NULL && after->has_core != 0) change.kind = week_watch_compare(before, after);
         if (change.kind != WEEK_WATCH_SAME) week_watch_note(list, change);
     }
