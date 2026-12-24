@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["stepguard_catalog.c"],
+    headers = ["stepguard_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "stepguard_lock", src = "stepguard.lock", symbol = "stepguard_lock", max_bytes = 65536)
+
+_DEPS = [":catalog", "//lib/rt/evcat:evcat"]
+
+c_test(name = "stepguard_lock_test", srcs = ["tests/stepguard_lock_test.c"], deps = _DEPS + [":stepguard_lock"])
+
+c_test(name = "stepguard_payload_test", srcs = ["tests/stepguard_payload_test.c"], deps = _DEPS)

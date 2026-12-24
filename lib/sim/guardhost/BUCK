@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "guardhost",
+    srcs = ["tests/guardhost.c", "tests/guardhost_app.c", "tests/guardhost_file.c"],
+    headers = ["tests/guardhost.h", "tests/guardhost_app.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/clock:clock",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/stepguard:stepguard",
+        "//lib/rt/evhost:evhost",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(name = "guardhost_test", srcs = ["tests/guardhost_test.c"], deps = [":guardhost"])
