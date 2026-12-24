@@ -2,7 +2,7 @@
 
 #include "lib/view/pageaddress/src/pageaddress_internal.h"
 
-static bool row_id_byte_fits(char byte) {
+static bool row_id_byte_fits(unsigned char byte) {
     bool letter = (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z');
     return letter || (byte >= '0' && byte <= '9') || byte == '.' || byte == '_' || byte == '-';
 }
@@ -10,7 +10,7 @@ static bool row_id_byte_fits(char byte) {
 static bool is_row_id(core_str_t text) {
     if (text.len == 0 || text.len > PAGEADDRESS_ROW_ID_BYTES) return false;
     for (size_t index = 0; index < text.len; index++) {
-        if (!row_id_byte_fits(text.ptr[index])) return false;
+        if (!row_id_byte_fits((unsigned char)text.ptr[index])) return false;
     }
     return true;
 }
@@ -34,7 +34,7 @@ static bool is_from_shape(core_str_t text) {
 typedef struct name_row {
     const char *word;
     bool (*accepts)(core_str_t text);
-    pageaddress_kind kind;
+    uint8_t kind;
 } name_row;
 
 static const name_row names[] = {

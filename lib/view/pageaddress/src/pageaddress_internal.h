@@ -29,9 +29,9 @@ typedef struct pageaddress_step {
     uint8_t reserved[6];
 } pageaddress_step;
 
-bool pageaddress_kind_accepts(pageaddress_kind kind, core_str_t text);
-uint16_t pageaddress_kind_longest(pageaddress_kind kind);
-bool pageaddress_kinds_overlap(pageaddress_kind first, pageaddress_kind second);
+bool pageaddress_kind_accepts(uint8_t kind, core_str_t text);
+uint16_t pageaddress_kind_longest(uint8_t kind);
+bool pageaddress_kinds_overlap(uint8_t first, uint8_t second);
 bool pageaddress_kind_find(core_str_t word, uint8_t *kind);
 bool pageaddress_name_accepts(uint8_t name, core_str_t value);
 bool pageaddress_name_find(core_str_t word, uint8_t *name);

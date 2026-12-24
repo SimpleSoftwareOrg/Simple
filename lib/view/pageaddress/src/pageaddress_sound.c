@@ -5,13 +5,13 @@
 static const char *const reserved_trees[] = {"ui", "cdn-cgi", "app", "pic"};
 static const char *const reserved_words[] = {"look", "press", "text", "receipt", "pic-ok"};
 
-static bool fixed_byte_fits(char byte) {
+static bool fixed_byte_fits(unsigned char byte) {
     return (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') || byte == '_' || byte == '-';
 }
 
 static bool fixed_word_fits(core_str_t word) {
     for (size_t index = 0; index < word.len; index++) {
-        if (!fixed_byte_fits(word.ptr[index])) return false;
+        if (!fixed_byte_fits((unsigned char)word.ptr[index])) return false;
     }
     return word.len > 0;
 }
@@ -45,25 +45,29 @@ static bool pattern_reserved(core_str_t pattern) {
     return address_word_in(step.word, reserved_words, sizeof reserved_words / sizeof reserved_words[0]);
 }
 
-static uint32_t pattern_longest(core_str_t pattern) {
+static size_t pattern_longest(core_str_t pattern) {
     core_str_t rest = pattern;
-    uint32_t bytes = 0;
+    size_t bytes = 0;
     if (pattern.len == 1) return 1;
     while (rest.len > 0) {
         pageaddress_step step;
-        if (!pageaddress_pattern_step(&rest, &step)) return UINT32_MAX;
+        if (!pageaddress_pattern_step(&rest, &step)) return SIZE_MAX;
         bytes += 1;
-        bytes += step.fixed ? (uint32_t)(step.word.len <= PAGEADDRESS_PATH_BYTES ? step.word.len : PAGEADDRESS_PATH_BYTES)
-                            : pageaddress_kind_longest((pageaddress_kind)step.kind);
+        bytes += step.fixed ? step.word.len : pageaddress_kind_longest(step.kind);
     }
     return bytes;
 }
 
 static bool steps_meet(const pageaddress_step *one, const pageaddress_step *other) {
     if (one->fixed && other->fixed) return core_str_eq(one->word, other->word);
-    if (one->fixed) return pageaddress_kind_accepts((pageaddress_kind)other->kind, one->word);
-    if (other->fixed) return pageaddress_kind_accepts((pageaddress_kind)one->kind, other->word);
-    return pageaddress_kinds_overlap((pageaddress_kind)one->kind, (pageaddress_kind)other->kind);
+    if (one->fixed) return pageaddress_kind_accepts(other->kind, one->word);
+    if (other->fixed) return pageaddress_kind_accepts(one->kind, other->word);
+    return pageaddress_kinds_overlap(one->kind, other->kind);
+}
+
+static bool steps_compare(core_str_t *first, core_str_t *second, pageaddress_step *one, pageaddress_step *other) {
+    if (!pageaddress_pattern_step(first, one) || !pageaddress_pattern_step(second, other)) return false;
+    return steps_meet(one, other);
 }
 
 static bool patterns_clash(core_str_t first, core_str_t second) {
@@ -72,8 +76,7 @@ static bool patterns_clash(core_str_t first, core_str_t second) {
     while (first.len > 0 && second.len > 0) {
         pageaddress_step one;
         pageaddress_step other;
-        if (!pageaddress_pattern_step(&first, &one) || !pageaddress_pattern_step(&second, &other)) return false;
-        if (!steps_meet(&one, &other)) return false;
+        if (!steps_compare(&first, &second, &one, &other)) return false;
         first_wins = first_wins || (one.fixed && !other.fixed);
         second_wins = second_wins || (other.fixed && !one.fixed);
     }

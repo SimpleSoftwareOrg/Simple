@@ -19,22 +19,22 @@ enum {
     FORM_BYTES = 32
 };
 
-static bool address_is_lower(char byte) {
+static bool address_is_lower(unsigned char byte) {
     return byte >= 'a' && byte <= 'z';
 }
 
-static bool address_is_digit(char byte) {
+static bool address_is_digit(unsigned char byte) {
     return byte >= '0' && byte <= '9';
 }
 
 static bool address_all_digits(core_str_t text) {
     for (size_t index = 0; index < text.len; index++) {
-        if (!address_is_digit(text.ptr[index])) return false;
+        if (!address_is_digit((unsigned char)text.ptr[index])) return false;
     }
     return text.len > 0;
 }
 
-static bool is_small_hex(char byte) {
+static bool is_small_hex(unsigned char byte) {
     return address_is_digit(byte) || (byte >= 'a' && byte <= 'f');
 }
 
@@ -57,7 +57,7 @@ static bool is_number(core_str_t text) {
     return value <= UINT32_MAX;
 }
 
-static bool id_byte_fits(size_t index, char byte) {
+static bool id_byte_fits(size_t index, unsigned char byte) {
     bool dash = index == 8 || index == 13 || index == 18 || index == 23;
     if (dash) return byte == '-';
     return is_small_hex(byte);
@@ -66,19 +66,19 @@ static bool id_byte_fits(size_t index, char byte) {
 static bool is_id(core_str_t text) {
     if (text.len != ID_BYTES) return false;
     for (size_t index = 0; index < text.len; index++) {
-        if (!id_byte_fits(index, text.ptr[index])) return false;
+        if (!id_byte_fits(index, (unsigned char)text.ptr[index])) return false;
     }
     return true;
 }
 
-static bool name_byte_fits(char byte) {
+static bool name_byte_fits(unsigned char byte) {
     return address_is_lower(byte) || address_is_digit(byte) || byte == '_';
 }
 
 static bool all_name_bytes(core_str_t text, size_t longest) {
     if (text.len == 0 || text.len > longest) return false;
     for (size_t index = 0; index < text.len; index++) {
-        if (!name_byte_fits(text.ptr[index])) return false;
+        if (!name_byte_fits((unsigned char)text.ptr[index])) return false;
     }
     return true;
 }
@@ -92,7 +92,7 @@ static bool has_two_underscores(core_str_t text) {
 
 static bool address_is_name(core_str_t text) {
     if (!all_name_bytes(text, NAME_BYTES)) return false;
-    return address_is_lower(text.ptr[0]) && !has_two_underscores(text);
+    return address_is_lower((unsigned char)text.ptr[0]) && !has_two_underscores(text);
 }
 
 static bool address_is_own(core_str_t text) {
@@ -121,7 +121,7 @@ static bool is_place(core_str_t text) {
 static bool is_form(core_str_t text) {
     if (text.len != FORM_BYTES) return false;
     for (size_t index = 0; index < text.len; index++) {
-        if (!is_small_hex(text.ptr[index])) return false;
+        if (!is_small_hex((unsigned char)text.ptr[index])) return false;
     }
     return true;
 }
@@ -168,15 +168,18 @@ static const kind_row kinds[PAGEADDRESS_KIND_COUNT] = {
     {"{field}", is_field, NAME_BYTES + 1 + NUMBER_DIGITS, BIT_NAME | BIT_OWN | BIT_FIELD},
 };
 
-bool pageaddress_kind_accepts(pageaddress_kind kind, core_str_t text) {
+bool pageaddress_kind_accepts(uint8_t kind, core_str_t text) {
+    if (kind >= PAGEADDRESS_KIND_COUNT) return false;
     return kinds[kind].accepts(text);
 }
 
-uint16_t pageaddress_kind_longest(pageaddress_kind kind) {
+uint16_t pageaddress_kind_longest(uint8_t kind) {
+    if (kind >= PAGEADDRESS_KIND_COUNT) return 0;
     return kinds[kind].longest;
 }
 
-bool pageaddress_kinds_overlap(pageaddress_kind first, pageaddress_kind second) {
+bool pageaddress_kinds_overlap(uint8_t first, uint8_t second) {
+    if (first >= PAGEADDRESS_KIND_COUNT || second >= PAGEADDRESS_KIND_COUNT) return false;
     return (kinds[first].overlaps & (1U << second)) != 0;
 }
 

@@ -24,7 +24,7 @@ bool pageaddress_pattern_step(core_str_t *rest, pageaddress_step *step) {
 static bool step_takes(const pageaddress_step *step, core_str_t segment, pageaddress *address) {
     if (step->fixed) return core_str_eq(step->word, segment);
     if (address->path_count >= PAGEADDRESS_VALUES_MAX) return false;
-    if (!pageaddress_kind_accepts((pageaddress_kind)step->kind, segment)) return false;
+    if (!pageaddress_kind_accepts(step->kind, segment)) return false;
     address->path[address->path_count] = segment;
     address->path_count++;
     return true;
