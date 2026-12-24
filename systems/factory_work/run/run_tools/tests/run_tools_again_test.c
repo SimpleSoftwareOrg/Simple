@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/run_tools/tests/run_tools_bench.h"
 
-enum { PARENT = 1200, FOLLOWER = 1300, ISSUE = 576 };
+enum { PARENT = 1200, FOLLOWER = 1300, THIRD = 1400, ISSUE = 576 };
 
 static const char patch_text[] = "diff --git a/a.c b/a.c\n";
 static const char fix_args[] = "{\"run\":1200,\"note\":\"fix a.c:3\"}";
@@ -187,7 +187,7 @@ static void t_a_run_waits_while_its_successor_is_publishing(ctest_t *test) {
 
 static void t_a_continued_run_says_so_and_is_not_published(ctest_t *test) {
     static const char continued[] =
-        "run 1200 is being continued by run 1300; publish is possible when that has ended, or stop it";
+        "busy: run 1300, which went on from this one, is at work; publish is possible when it has ended, or stop it";
     CHECK(test, hold_chain(RUN_PHASE_RUNNING));
     CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_PUBLISH, 1, "{\"run\":1200}"), EVTEST_OK);
     CHECK(test, run_tools_bench_says(1, 1, continued));
@@ -199,6 +199,24 @@ static void t_a_continued_run_says_so_and_is_not_published(ctest_t *test) {
     CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_RUN, 3, "{\"run\":1200}"), EVTEST_OK);
     CHECK(test, says_part(3, "\ncontinued by: run 1300\n"));
     CHECK(test, says_part(3, "\npossible now: publish, discard, retry"));
+}
+
+static void t_the_first_of_three_names_the_run_at_work(ctest_t *test) {
+    static const char at_work[] =
+        "busy: run 1400, which went on from this one, is at work; publish is possible when it has ended, or stop it";
+    CHECK(test, hold_chain(RUN_PHASE_READY));
+    book.used = 3;
+    book.rows[2] = ready_row(THIRD);
+    book.rows[2].parent = FOLLOWER;
+    book.rows[2].tries = 2;
+    book.rows[2].phase = RUN_PHASE_RUNNING;
+    CHECK(test, open_with(true));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_PUBLISH, 1, "{\"run\":1200}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(1, 1, at_work));
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_PUBLISH_WANTED), 0);
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_PUBLISH, 2, "{\"run\":1300}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(2, 1, at_work));
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_PUBLISH_WANTED), 0);
 }
 
 static bool tells_nothing_of_the_note(uint32_t which) {
@@ -252,4 +270,5 @@ CTEST_SUITE("run_tools_again",
             {"a_run_with_a_published_successor_is_not_published", t_a_run_with_a_published_successor_is_not_published},
             {"a_run_waits_while_its_successor_is_publishing", t_a_run_waits_while_its_successor_is_publishing},
             {"a_continued_run_says_so_and_is_not_published", t_a_continued_run_says_so_and_is_not_published},
+            {"the_first_of_three_names_the_run_at_work", t_the_first_of_three_names_the_run_at_work},
             {"the_answer_reaches_the_caller_who_asked", t_the_answer_reaches_the_caller_who_asked})

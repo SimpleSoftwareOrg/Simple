@@ -53,7 +53,7 @@ static bool continued(void) {
 }
 
 static bool parent_waits(void) {
-    const char *want = with_run("is being continued by run ", follower.run_id);
+    const char *want = with_run("busy: run ", follower.run_id);
     if (!again_bench_refuses("publish", parent.run_id, want) || !again_bench_until('A')) return false;
     return again_bench_refuses("publish", parent.run_id, want);
 }

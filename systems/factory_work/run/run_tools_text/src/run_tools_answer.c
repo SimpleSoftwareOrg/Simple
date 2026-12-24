@@ -47,11 +47,6 @@ static void say_no_repair(core_buf_t *text, const run_answered *answer) {
     run_tools_put(text, "or its patch has changed since you read it; look at the run again");
 }
 
-static void say_continued(core_buf_t *text, const run_ledger_row *follower) {
-    run_tools_put_number(text, "run ", follower->parent, " is being continued by run ");
-    run_tools_put_number(text, "", follower->run_id, "; publish is possible when that has ended, or stop it");
-}
-
 bool run_tools_say_only_one(core_buf_t *text, const char *before, const run_ledger_book *book, uint64_t run_id) {
     const run_ledger_row *other = run_ledger_find(book, run_id);
     if (other == NULL || !run_ledger_works(other) || run_ledger_limit(book) != RUN_RUNS_DEFAULT) return false;
@@ -67,7 +62,7 @@ static bool say_publish_busy(core_buf_t *text, const run_ledger_row *other) {
         return true;
     }
     if (other->parent == 0u) return false;
-    say_continued(text, other);
+    run_tools_put_number(text, "busy: run ", other->run_id, ", which went on from this one, is at work; publish is possible when it has ended, or stop it");
     return true;
 }
 
