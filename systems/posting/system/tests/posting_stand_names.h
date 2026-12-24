@@ -46,7 +46,7 @@ static const stand_names STAND_NAMES[] = {
     {POST_STEP_ROW_STAYS,
      "leCaH"},
     {POST_STEP_ROW_NO_PLACE,
-     "nTdOfa d Zd hd Wd WBd WNd QdO 2QdO 2QtdO"},
+     "nTdOfa d Zd hd Wd WNd QdO 2QdO 2QtdO"},
     {POST_STEP_ROW_PLAN,
      "lweal"},
     {POST_STEP_ROW_NOTHING,
