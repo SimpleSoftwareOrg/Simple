@@ -83,5 +83,7 @@ setarch -R <words_fuzz__bin> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
 `tests/mutate.sh` applies each mutant of the sources in turn and requires that a directed test fails and that the
 repeatable fuzz run fails; it prints one line per mutant and `SURVIVORS n`.
 
-For a screen's day words, `words_day_text` writes a day as `Fri 4 Dec` and `words_near_day` gives `Today` or `Tomorrow`
-for the two nearest days, else nothing.
+For a screen's day words, `words_day_text` writes a day as `Fri 4 Dec`, `words_long_day_text` as `Friday 4 December`, and
+`words_near_day` gives `Today` or `Tomorrow` for the two nearest days, else nothing. `words_shown_day` is the day a screen is about: before 07:00
+it is still the day before. `words_near_start` puts a start into words against it: `Tonight` for a start of that night from 18:00 on, `Today` for one
+between noon and 18:00, `Tomorrow` for the night after, else nothing. A night lasts from noon to noon, as in `eutime_night`.
