@@ -230,6 +230,7 @@ PASSING = [
     [("write", f"{COUNTER}/src/counter_big.h", code_text(2000 - COUNTER_LINES, "counter"))],
     open_slot(),
     [apart_list(["demo", "demo_served"])],
+    [("rmtree", "apps"), apart_list(["other"])],
     linked_acts(call=ACTS_CALL),
     linked_acts(TALLY_ROLL, ACTS_CALL),
     linked_acts((APP_BUCK, '"//lib/rt/evplan:evplan"')),

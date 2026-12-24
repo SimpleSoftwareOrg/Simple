@@ -572,7 +572,9 @@ def wiring_findings(root, application, targets):
 
 
 def apart_findings(root, scopes, notes):
-    """Rule R1 of docs/measurements.md is tested for the applications in the list `declared` of APART_TEST."""
+    """Rule R1 of docs/measurements.md is tested for the applications in the list `declared` of APART_TEST.
+
+    One whose folder does not exist yet has no descriptor to list; application_findings names it as not checked."""
     try:
         with open(os.path.join(root, APART_TEST), encoding="utf-8") as handle:
             rows = re.search(r"\bdeclared\[\] = \{(.*?)\};", handle.read(), re.DOTALL)
@@ -581,7 +583,8 @@ def apart_findings(root, scopes, notes):
         return []
     listed = set(re.findall(r"&(\w+)_application\b", rows.group(1))) if rows else set()
     return [Finding("application-not-apart", application.root, f"{APART_TEST} does not list &{application.name}_application")
-            for application in scopes.applications if application.name not in listed]
+            for application in scopes.applications
+            if application.name not in listed and os.path.isdir(os.path.join(root, application.root))]
 
 
 def module_sources(root, package):
