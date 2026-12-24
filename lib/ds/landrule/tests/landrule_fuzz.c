@@ -30,6 +30,11 @@ static uint32_t depth_of(uint8_t detail) {
     return detail % (landline_waiting(&g_line) + 1u);
 }
 
+static uint32_t stack_of(uint8_t detail) {
+    uint32_t waiting = landline_waiting(&g_line);
+    return detail % ((waiting < LANDRULE_REPAIRS ? waiting : LANDRULE_REPAIRS) + 1u);
+}
+
 static const landline_build *row_of(uint8_t detail) {
     return &g_line.builds[detail % LANDLINE_BUILDS];
 }
@@ -74,7 +79,7 @@ static void unmark(uint8_t detail) {
 }
 
 static void start(uint8_t detail) {
-    rulekit_start(&g_line, g_line.newest_build + 1u, depth_of(detail), g_now);
+    rulekit_start(&g_line, g_line.newest_build + 1u, stack_of(detail), g_now);
 }
 
 static void end(uint8_t detail) {
@@ -87,11 +92,11 @@ static void end_seen(uint8_t detail) {
 }
 
 static void clear(uint8_t detail) {
-    for (uint32_t index = 0; index <= detail / LANDLINE_BUILDS; index++) rulekit_clear(&g_line, row_of(detail)->number, KIT_CHECK + index);
+    for (uint32_t index = 0; index <= detail % LANDLINE_NAMED_REDS; index++) rulekit_clear(&g_line, row_of(detail)->number, KIT_CHECK + index);
 }
 
 static void build_green(uint8_t detail) {
-    rulekit_green(&g_line, g_line.newest_build + 1u, depth_of(detail), g_now);
+    rulekit_green(&g_line, g_line.newest_build + 1u, stack_of(detail), g_now);
 }
 
 static void pass_time(uint8_t detail) {
@@ -174,6 +179,7 @@ static landrule_build check(void) {
         check_missing(&next);
     }
     require(memcmp(&g_before, &g_line, sizeof g_line) == 0);
+    if (next.step == LANDRULE_START) require(rulekit_start(&g_before, g_line.newest_build + 1u, next.depth, g_now) == LANDLINE_APPLIED);
     return next;
 }
 
@@ -185,20 +191,13 @@ static void end_running(void) {
     }
 }
 
-static bool start_or_move_main(uint32_t depth) {
-    landline_rc started = rulekit_start(&g_line, g_line.newest_build + 1u, depth, g_now);
-    if (started != LANDLINE_BUILDS_FULL) return started == LANDLINE_APPLIED;
-    for (uint32_t index = 0; index < LANDLINE_BUILDS; index++) require(is_current(&g_line.builds[index]));
-    return rulekit_main_moved(&g_line, g_line.main_number + 1u) == LANDLINE_APPLIED;
-}
-
 static bool advance(void) {
     landrule_build next = check();
     landrule_landing landing = landrule_may_land(&g_line);
     g_now++;
     if (next.step == LANDRULE_VOID) return rulekit_end(&g_line, next.number, LANDLINE_VOID, 0) == LANDLINE_APPLIED;
     if (landing.depth != 0) return rulekit_land(&g_line, landing.depth) == LANDLINE_APPLIED;
-    return next.step == LANDRULE_START && start_or_move_main(next.depth);
+    return next.step == LANDRULE_START && rulekit_start(&g_line, g_line.newest_build + 1u, next.depth, g_now) == LANDLINE_APPLIED;
 }
 
 static void check_that_all_land(void) {
@@ -216,7 +215,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t first = size == 0 ? 0 : data[0];
     rulekit_begin(&g_line, first % WAITING);
     g_now = SECONDS;
-    if (size == 0) rulekit_begin_full(&g_line, g_now);
+    if (size == 0) rulekit_begin_repairs(&g_line, g_now);
     if (first >= HALF) memset(&g_line, 0, sizeof g_line);
     for (size_t at = START; at + RECORD <= size; at += RECORD) {
         moves[data[at] % KINDS](data[at + 1u]);
