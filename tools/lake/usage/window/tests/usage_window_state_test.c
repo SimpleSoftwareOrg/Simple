@@ -65,6 +65,47 @@ static void t_a_share_older_than_an_hour_is_stale(ctest_t *test) {
     CHECK_EQ_U64(test, kit_forecast(3 * KIT_HOUR_MS + 1).state, USAGE_STALE);
 }
 
+static bool only_a_share_is_told(const usage_forecast *forecast) {
+    return forecast->used_known && !forecast->rate_known && !forecast->early_end.known && !forecast->late_end.known;
+}
+
+static void t_a_full_meter_is_stale_after_its_reset(ctest_t *test) {
+    usage_forecast forecast;
+    kit_begin("seven_day");
+    CHECK(test, kit_share(0, 1000000) && kit_share(115 * KIT_MINUTE_MS, 1000000) && kit_anchor(2 * KIT_HOUR_MS, 2 * KIT_HOUR_MS));
+    CHECK_EQ_U64(test, kit_forecast(2 * KIT_HOUR_MS - 1).state, USAGE_EMPTY);
+    CHECK_EQ_U64(test, kit_forecast(2 * KIT_HOUR_MS).state, USAGE_STALE);
+    forecast = kit_forecast(125 * KIT_MINUTE_MS);
+    CHECK_EQ_U64(test, forecast.state, USAGE_STALE);
+    CHECK(test, only_a_share_is_told(&forecast) && resets_at(&forecast, 7 * kit_day + 2 * KIT_HOUR_MS, true));
+    CHECK(test, kit_share(2 * KIT_HOUR_MS, 1000000));
+    CHECK_EQ_U64(test, kit_forecast(125 * KIT_MINUTE_MS).state, USAGE_EMPTY);
+}
+
+static void t_a_rising_meter_is_stale_after_its_reset(ctest_t *test) {
+    static const char *const names[] = {"seven_day", "five_hour"};
+    usage_forecast forecast;
+    uint32_t index;
+    for (index = 0; index < 2; index++) {
+        kit_begin(names[index]);
+        CHECK(test, kit_anchor(0, 125 * KIT_MINUTE_MS) && kit_share(0, 800000) && kit_share(2 * KIT_HOUR_MS, 900000));
+        CHECK_EQ_U64(test, kit_forecast(125 * KIT_MINUTE_MS - 1).state, USAGE_LASTS);
+        forecast = kit_forecast(130 * KIT_MINUTE_MS);
+        CHECK_EQ_U64(test, forecast.state, USAGE_STALE);
+        CHECK(test, only_a_share_is_told(&forecast));
+    }
+}
+
+static void t_an_inferred_reset_ends_a_period_too(ctest_t *test) {
+    int64_t reset = 14 * kit_day;
+    kit_begin("seven_day");
+    CHECK(test, kit_anchor(0, 0) && kit_share(reset - 2 * KIT_HOUR_MS, 800000) && kit_share(reset - 5 * KIT_MINUTE_MS, 900000));
+    CHECK_EQ_U64(test, kit_forecast(reset - 1).state, USAGE_LASTS);
+    CHECK_EQ_U64(test, kit_forecast(reset + 5 * KIT_MINUTE_MS).state, USAGE_STALE);
+    CHECK(test, kit_share(reset + 10 * KIT_MINUTE_MS, 0));
+    CHECK_EQ_U64(test, kit_forecast(reset + 10 * KIT_MINUTE_MS).state, USAGE_NO_RATE);
+}
+
 static usage_window_state state_with_reset(int64_t reset_after_ms) {
     kit_begin("five_hour");
     if (!kit_anchor(0, reset_after_ms) || !kit_share(0, 100000) || !kit_share(2 * KIT_HOUR_MS, 300000)) return USAGE_WINDOW_STATES;
@@ -177,6 +218,9 @@ CTEST_SUITE("usage_window_state", {"a_meter_flat_at_the_top_is_empty", t_a_meter
             {"a_sample_after_a_refusal_ends_it", t_a_sample_after_a_refusal_ends_it},
             {"a_refusal_alone_has_no_share", t_a_refusal_alone_has_no_share},
             {"a_share_older_than_an_hour_is_stale", t_a_share_older_than_an_hour_is_stale},
+            {"a_full_meter_is_stale_after_its_reset", t_a_full_meter_is_stale_after_its_reset},
+            {"a_rising_meter_is_stale_after_its_reset", t_a_rising_meter_is_stale_after_its_reset},
+            {"an_inferred_reset_ends_a_period_too", t_an_inferred_reset_ends_a_period_too},
             {"the_range_is_compared_with_the_reset", t_the_range_is_compared_with_the_reset},
             {"an_open_late_end_never_says_empties", t_an_open_late_end_never_says_empties},
             {"an_early_drop_does_not_move_the_anchor", t_an_early_drop_does_not_move_the_anchor},

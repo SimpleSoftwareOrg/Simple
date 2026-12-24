@@ -74,12 +74,20 @@ static bool is_stale(const usage_window_sample *newest, int64_t now_ms) {
     return now_ms > newest->time_ms && now_ms - newest->time_ms > USAGE_STALE_MS;
 }
 
+static bool was_reset_since(const usage_window *window, const usage_window_sample *newest, int64_t now_ms) {
+    int64_t passed_ms;
+    if (!window->reset.known || window->reset.at_ms > now_ms) return false;
+    passed_ms = now_ms - window->reset.at_ms;
+    if (window->weekly) passed_ms %= USAGE_WEEK_MS;
+    return newest->time_ms < now_ms - passed_ms;
+}
+
 static usage_window_state put_state(const usage_window *window, int64_t now_ms, usage_forecast *forecast) {
     const usage_window_sample *newest = put_newest(window, forecast);
     const usage_window_sample *oldest;
     if (window->refusal_reset.known && window->refusal_reset.at_ms > now_ms) return USAGE_EMPTY;
     if (newest == NULL) return USAGE_NO_RATE;
-    if (is_stale(newest, now_ms)) return USAGE_STALE;
+    if (is_stale(newest, now_ms) || was_reset_since(window, newest, now_ms)) return USAGE_STALE;
     if (newest->used_ppm >= USAGE_WHOLE_PPM) return USAGE_EMPTY;
     oldest = oldest_near(window, newest);
     if (newest->time_ms - oldest->time_ms < USAGE_SPAN_LEAST_MS) return USAGE_NO_RATE;

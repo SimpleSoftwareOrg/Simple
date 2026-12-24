@@ -18,13 +18,15 @@ belongs into static memory.
   counted from the newest sample. With a rise of 1 point or less the late end is open.
 - **Reset.** The one stated last. A record with a reset and no share is an anchor. If the reset has passed and the window is
   weekly (`seven_day`, `seven_day_...`, `seven_day:...`), whole weeks are added and it is marked inferred. Otherwise unknown.
+- **After a reset.** When a reset, stated or inferred, lies after the newest sample and not after `now`, the share belongs to
+  the period that has ended. The state is stale until the next sample.
 
 ## States, the first match wins
 
 | State | When |
 |---|---|
 | `USAGE_EMPTY` | a refusal is newer than every sample, and the reset it names is still ahead |
-| `USAGE_STALE` | the newest share is older than 60 minutes; no forecast |
+| `USAGE_STALE` | the newest share is older than 60 minutes or than the last reset; no forecast |
 | `USAGE_EMPTY` | the share is 100% or more |
 | `USAGE_NO_RATE` | too little time between the samples, or no sample at all |
 | `USAGE_UNKNOWN_RESET` | a range, but no reset to compare it with |
