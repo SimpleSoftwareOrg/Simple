@@ -40,7 +40,7 @@ static void ask_signs_blob(const char *text) {
 }
 
 static void ask_signs_stored(ctest_t *test, const char *text) {
-    static unsigned char wanted[EDITORIAL_DRAFT_WANTED_BYTES + EDITORIAL_TEXT_MAX];
+    static unsigned char wanted[EDITORIAL_DRAFT_WANTED_BYTES + EDITORIAL_TEXT_MAX + 1];
     const posting_ask_bench *bench = posting_ask_audit_bench_ref();
     const size_t bytes = strlen(text);
     CHECK_EQ_U64(test, posting_ask_bench_count(bench, EDITORIAL_EDIT_WANTED), 1u);
