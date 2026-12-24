@@ -212,6 +212,7 @@ bool desk_ctl_dir_owner_mode_ok(const desk_ctl_stat_info *info, uint32_t owner_u
 bool desk_ctl_join_path(core_str_t dir, core_str_t name, char out[324]);
 
 bool desk_pb_convert_file(const desk_pb_input *input, desk_ctl_parsed *out, desk_ctl_parse_err *err);
+const char *desk_pb_landmark_way(const desk_ctl_parsed *parsed);
 bool desk_pb_fill_screen_checks(const playbook_t *book, const uint8_t playbook_hash[WORK_HASH_BYTES],
                                 desk_ctl_parsed *out, desk_ctl_parse_err *err);
 bool desk_pb_fill_control_checks(const playbook_t *book, const uint8_t playbook_hash[WORK_HASH_BYTES],

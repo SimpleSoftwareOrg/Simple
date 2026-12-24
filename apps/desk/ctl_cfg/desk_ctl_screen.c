@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "apps/desk/ctl_cfg/desk_ctl_cfg.h"
+#include "apps/desk/ctl_cfg/desk_ctl_cfg_internal.h"
 
 typedef struct desk_pb_screen_target {
     desk_ctl_parsed *out;
@@ -15,8 +15,7 @@ typedef struct desk_pb_crop_ctx {
     uint32_t use_count;
 } desk_pb_crop_ctx;
 
-static bool desk_pb_step_screen_index(const playbook_t *book, const playbook_step_t *step,
-                                      uint8_t *out_index) {
+bool desk_pb_step_screen_index(const playbook_t *book, const playbook_step_t *step, uint8_t *out_index) {
     uint8_t screen_index = step->kind == PLAYBOOK_STEP_WAIT ? step->arg_index : step->screen_index;
     if (screen_index >= book->screen_count || screen_index >= PLAYBOOK_SCREENS_MAX) return false;
     *out_index = screen_index;
