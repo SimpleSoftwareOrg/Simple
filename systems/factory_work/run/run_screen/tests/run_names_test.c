@@ -104,7 +104,8 @@ static void add_button(const char *node_id, const char *child) {
     if (strncmp(node_id, "patch_", strlen("patch_")) == 0 || strncmp(node_id, "disk_", strlen("disk_")) == 0) return;
     if (strncmp(node_id, "issue_", strlen("issue_")) == 0) add_issues(pattern);
     else if (strncmp(node_id, earlier, sizeof earlier - 1u) == 0) add_rows(pattern, list);
-    else if (strncmp(node_id, "other_", strlen("other_")) == 0) add_rows("Stop run ${id}", "stop");
+    else if (strcmp(node_id, "other_log") == 0) add_rows(pattern, "other");
+    else if (strcmp(node_id, "other_stop") == 0) add_rows("Stop run ${id}", "stop");
     else add_name(pattern, "");
 }
 
@@ -173,6 +174,7 @@ static void t_two_working_runs_have_two_stop_names(ctest_t *test) {
     read_names();
     CHECK_EQ_U64(test, times("Stop run 995"), 1u);
     CHECK_EQ_U64(test, times("Stop run 1000"), 1u);
+    CHECK_EQ_U64(test, times("Log of run 995"), 1u);
     CHECK_EQ_U64(test, times("Stop"), 0u);
 }
 

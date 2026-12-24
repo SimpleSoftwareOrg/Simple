@@ -151,6 +151,10 @@ void run_tools_say_log(core_buf_t *text, const run_view *screen, const run_ledge
     }
     run_tools_put_number(text, "run ", screen->run_id, ": ");
     say_state(text, run_ledger_find(book, screen->run_id));
+    if (run_screen_followed(screen) != screen->run_id) {
+        run_tools_put_number(text, "\nNot followed while the log of run ", run_screen_followed(screen), " is open");
+        return;
+    }
     if (screen->log_count == 0u || screen->text_bytes > sizeof screen->text) run_tools_put(text, "\nno lines yet");
     else say_held(text, screen);
 }

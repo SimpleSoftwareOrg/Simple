@@ -57,8 +57,15 @@ const char look_golden_second[] =
     "vent\":{\"name\":\"retry\",\"context\":{\"run\":{\"@path\":\"id\"}}}}},{\"id\":\"earlier_retry_label\",\"compone"
     "nt\":\"Text\",\"text\":\"Retry\"},{\"id\":\"run_other\",\"component\":\"Column\",\"children\":{\"path\":\"/other"
     "\",\"componentId\":\"other_row\"}},{\"id\":\"other_row\",\"component\":\"Row\",\"align\":\"center\",\"children\""
-    ":[\"other_text\",\"other_stops\"]},{\"id\":\"other_text\",\"component\":\"Text\",\"text\":{\"@path\":\"t\"},\"we"
-    "ight\":1},{\"id\":\"other_stops\",\"component\":\"Row\",\"children\":{\"path\":\"stop\",\"componentId\":\"other_"
+    ":[\"other_text\""
+    ",\"other_log\""
+    ",\"other_stops\"]},{\"id\":\"other_text\",\"component\":\"Text\",\"text\":{\"@path\":\"t\"},\"we"
+    "ight\":1},"
+    "{\"id\":\"other_log\",\"component\":\"Button\",\"child\":\"other_log_label\",\"@accessibility\":{\"label\":{\""
+    "@call\":\"formatString\",\"args\":{\"value\":\"Log of run ${id}\"}}},\"action\":{\"event\":{\"name\":\"log\","
+    "\"context\":{\"run\":{\"@path\":\"id\"}}}}},{\"id\":\"other_log_label\",\"component\":\"Text\",\"text\":\"Log"
+    "\"},"
+    "{\"id\":\"other_stops\",\"component\":\"Row\",\"children\":{\"path\":\"stop\",\"componentId\":\"other_"
     "stop\"}},{\"id\":\"other_stop\",\"component\":\"Button\",\"child\":\"other_stop_label\",\"action\":{\"event\":{"
     "\"name\":\"stop\",\"context\":{\"run\":{\"@path\":\"id\"}}}},\"@checks\":[{\"condition\":{\"@path\":\"on\"},\"me"
     "ssage\":\"Not now\"}]},{\"id\":\"other_stop_label\",\"component\":\"Text\",\"text\":{\"@call\":\"formatString\","
@@ -82,15 +89,15 @@ const char look_golden_second[] =
     "ped_label\",\"component\":\"Text\",\"text\":\"Stop\"},{\"id\":\"run_publish\",\"component\":\"Button\",\"child\""
     ":\"run_publish_label\",\"action\":{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"id\"}}}},\"@c"
     "hecks\":[{\"condition\":{\"@path\":\"/can/publish\"},\"message\":\"Only a ready run with a good patch can be pub"
-    "lished\"}],\"variant\":\"primary\"},{\"id\":\"run_publish_label\",\"component\":\"Text\",\"text\":\"Publish…\"},"
+    "lished\"}],\"variant\":\"primary\"},{\"id\":\"run_publish_label\",\"component\":\"Text\",\"text\":\"Publish…\"},";
+
+const char look_golden_third[] =
     "{\"id\":\"run_discard\",\"component\":\"Button\",\"child\":\"run_discard_label\",\"action\":{\"event\":{\"name\""
     ":\"discard\",\"context\":{\"run\":{\"@path\":\"id\"}}}},\"@checks\":[{\"condition\":{\"@path\":\"/can/discard\"}"
     ",\"message\":\"Only a run that has ended can be discarded\"}]},{\"id\":\"run_discard_label\",\"component\":\"Tex"
     "t\",\"text\":\"Discard\"},{\"id\":\"run_drop\",\"component\":\"Button\",\"child\":\"run_drop_label\",\"action\":"
     "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"id\"}}}}},{\"id\":\"run_drop_label\",\"componen"
-    "t\":\"Text\",\"text\":\"Discard…\"},";
-
-const char look_golden_third[] =
+    "t\":\"Text\",\"text\":\"Discard…\"},"
     "{\"id\":\"run_retry\",\"component\":\"Button\",\"child\":\"run_retry_label\",\"action\":{\"event\":{\"name\":\"r"
     "etry\",\"context\":{\"run\":{\"@path\":\"id\"}}}},\"@checks\":[{\"condition\":{\"@path\":\"/can/retry\"},\"messa"
     "ge\":\"Only a run that has ended can be tried again\"}]},{\"id\":\"run_retry_label\",\"component\":\"Text\",\"te"
@@ -125,15 +132,19 @@ const char look_golden_third[] =
     "nt\":\"Button\",\"child\":\"patch_next_label\",\"action\":{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{"
     "\"@path\":\"/patch/run\"},\"part\":{\"@path\":\"/patch/next\"},\"what\":{\"@path\":\"/patch/what\"}}}},\"@checks"
     "\":[{\"condition\":{\"@path\":\"/patch/later\"},\"message\":\"This is the last part\"}]},{\"id\":\"patch_next_la"
-    "bel\",\"component\":\"Text\",\"text\":\"Next part\"},{\"id\":\"patch_close\",\"component\":\"Button\",\"child\":"
+    "bel\",\"component\":\"Text\",\"text\":\"Next part\"},";
+
+const char look_golden_fourth[] =
+    "{\"id\":\"patch_stop\",\"component\":\"Button\",\"child\":\"patch_stop_label\",\"action\":{\"event\":{\"name\""
+    ":\"stop\",\"context\":{\"run\":{\"@path\":\"/patch/run\"}}}},\"@checks\":[{\"condition\":{\"@path\":\"/patch/s"
+    "top\"},\"message\":\"Not now\"}]},{\"id\":\"patch_stop_label\",\"component\":\"Text\",\"text\":\"Stop\"},"
+    "{\"id\":\"patch_close\",\"component\":\"Button\",\"child\":"
     "\"patch_close_label\",\"action\":{\"event\":{\"name\":\"log\"}}},{\"id\":\"patch_close_label\",\"component\":\"T"
     "ext\",\"text\":\"Close\"},{\"id\":\"patch_end\",\"component\":\"Row\",\"justify\":\"end\",\"children\":[\"patch_"
     "discard\"]},{\"id\":\"patch_discard\",\"component\":\"Button\",\"child\":\"patch_discard_label\",\"action\":{\"e"
     "vent\":{\"name\":\"discard\",\"context\":{\"run\":{\"@path\":\"/patch/run\"}}}}},{\"id\":\"patch_discard_label\""
     ",\"component\":\"Text\",\"text\":\"Discard for good\"},{\"id\":\"run_log_area\",\"component\":\"Column\",\"child"
-    "ren\":[\"run_log_frame\"],\"weight\":3},";
-
-const char look_golden_fourth[] =
+    "ren\":[\"run_log_frame\"],\"weight\":3},"
     "{\"id\":\"run_log_frame\",\"component\":\"Column\",\"children\":[\"run_log_inner\"],\"weight\":1},{\"id\":\"run_"
     "log_inner\",\"component\":\"Column\",\"children\":[\"run_log\"],\"weight\":1},{\"id\":\"run_log\",\"component\":"
     "\"LogView\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.log.v1\",\"label\":\"Output\",\"weight\":1,\"maxLin"
@@ -162,7 +173,9 @@ const char look_golden_fourth[] =
     "essage\":\"Another try cannot start now\"},{\"condition\":{\"@call\":\"regex\",\"args\":{\"value\":{\"@path\":\""
     "/again/0-0\"},\"pattern\":\"\\\\S\"}},\"message\":\"Write a note first\"}]},{\"id\":\"patch_go_label\",\"compone"
     "nt\":\"Text\",\"text\":\"Start again with this note\"},{\"id\":\"patch_read\",\"component\":\"Button\",\"child\""
-    ":\"patch_read_label\",\"action\":{\"functionCall\":{\"@call\":\"navigate\",\"catalogId\":\"io.github.simplesoftw"
+    ":\"patch_read_label\",\"action\":{\"functionCall\":{\"@call\":\"navigate\",\"catalogId\":\"io.github.simplesoftw";
+
+const char look_golden_fifth[] =
     "areorg.jui.nav.v1\",\"args\":{\"route\":\"read\",\"replace\":true}}}},{\"id\":\"patch_read_label\",\"component\""
     ":\"Text\",\"text\":\"Back\"},{\"id\":\"run_memo\",\"component\":\"Button\",\"child\":\"run_memo_label\",\"action"
     "\":{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"id\"},\"what\":5}}}},{\"id\":\"run_memo_labe"
@@ -174,9 +187,7 @@ const char look_golden_fourth[] =
     "\":1},{\"id\":\"run_free_line\",\"component\":\"TimelineItem\",\"@catalogId\":\"io.github.simplesoftwareorg.jui."
     "display.v1\",\"title\":{\"@path\":\"/free\"},\"variant\":\"default\"},{\"id\":\"run_disks\",\"component\":\"Butt"
     "on\",\"child\":\"run_disks_label\",\"action\":{\"event\":{\"name\":\"disks\"}}},{\"id\":\"run_disks_label\",\"co"
-    "mponent\":\"Text\",\"text\":\"Disks\"},";
-
-const char look_golden_fifth[] =
+    "mponent\":\"Text\",\"text\":\"Disks\"},"
     "{\"id\":\"disk_card\",\"component\":\"Card\",\"child\":\"disk_page\",\"weight\":1},{\"id\":\"disk_page\",\"compo"
     "nent\":\"Column\",\"children\":[\"disk_head\",\"disk_state\"]},{\"id\":\"disk_head\",\"component\":\"Row\",\"ali"
     "gn\":\"center\",\"children\":[\"disk_title\",\"disk_close\"]},{\"id\":\"disk_title\",\"component\":\"Description"

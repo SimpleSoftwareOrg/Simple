@@ -4,6 +4,18 @@
 #include "systems/factory_work/run/run_parts/src/run_parts_again.h"
 #include "systems/factory_work/run/run_parts/src/run_parts_disk.h"
 
+static const run_screen_prop run_side_props[] = {
+    {"children", "[\"run_files\"]"},
+    {"weight", "2"},
+};
+static const run_screen_prop run_files_props[] = {
+    {"children", "{\"path\":\"/files\",\"componentId\":\"file_row\"}"},
+    {"weight", "1"},
+};
+static const run_screen_prop file_row_props[] = {
+    {"text", "{\"@path\":\"t\"}"},
+    {"variant", "\"caption\""},
+};
 static const run_screen_prop patch_top_props[] = {
     {"@catalogId", "\"io.github.simplesoftwareorg.jui.nav.v1\""},
     {"route", "{\"@path\":\"/nav/route\"}"},
@@ -78,6 +90,9 @@ static const run_screen_prop patch_memo_label_props[] = {
     {"text", "\"Note\""},
 };
 static const run_screen_part again_parts[] = {
+    {"run_side", "Column", run_side_props, sizeof run_side_props / sizeof run_side_props[0], RUN_SCREEN_FIXED},
+    {"run_files", "List", run_files_props, sizeof run_files_props / sizeof run_files_props[0], RUN_SCREEN_FIXED},
+    {"file_row", "Text", file_row_props, sizeof file_row_props / sizeof file_row_props[0], RUN_SCREEN_FIXED},
     {"patch_lines", "Column", NULL, 0, RUN_SCREEN_LIVE_LINES},
     {"patch_top", "NavHost", patch_top_props, sizeof patch_top_props / sizeof patch_top_props[0], RUN_SCREEN_LIVE_SWITCH},
     {"patch_low", "NavHost", patch_low_props, sizeof patch_low_props / sizeof patch_low_props[0], RUN_SCREEN_LIVE_SWITCH},

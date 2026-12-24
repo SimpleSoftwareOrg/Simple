@@ -49,6 +49,10 @@ void run_screen_say_unpublished(core_buf_t *into, const run_ledger_row *row);
 void run_screen_put_state(core_buf_t *into, const run_ledger_row *row);
 bool run_screen_full(const run_screen_sight *sight);
 void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row);
+void run_screen_say_log_title(core_buf_t *into, uint64_t run_id, const run_ledger_row *row);
+void run_screen_say_log_facts(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row);
+bool run_screen_log_noted(const run_screen_sight *sight, const run_ledger_row *row);
+void run_screen_say_log_note(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row);
 void run_screen_say_stop_label(core_buf_t *into, const run_screen_sight *sight);
 
 #endif

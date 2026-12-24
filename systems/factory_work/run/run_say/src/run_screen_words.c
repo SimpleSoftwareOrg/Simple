@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "systems/factory_work/run/listing/listing.h"
-#include "systems/factory_work/run/run_say/run_say.h"
+#include "systems/factory_work/run/run_say/src/run_say_internal.h"
 #include "systems/factory_work/run/run_tools_text/run_tools_text.h"
 #include "systems/factory_work/run/viewlog/viewlog.h"
 
@@ -118,6 +118,17 @@ void run_screen_put_state(core_buf_t *into, const run_ledger_row *row) {
     put_phase(into, NULL, row);
 }
 
+void run_screen_put_other_state(core_buf_t *into, const run_ledger_row *row) {
+    bool stopping = row->halt != RUN_HALT_NONE && (row->phase == RUN_PHASE_PREPARING || row->phase == RUN_PHASE_RUNNING);
+    if (stopping) run_words_put(into, run_screen_stopped_word);
+    else if (run_ledger_works(row)) run_words_put(into, phase_words(NULL, row));
+    else run_screen_put_state(into, row);
+}
+
+void run_screen_put_time(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
+    run_words_span(into, run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us));
+}
+
 void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
     run_words_count(into, "Run ", row->run_id, ", ");
     run_words_count(into, "issue #", row->issue, ": ");
@@ -125,11 +136,9 @@ void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const
         run_words_reason(into, row->stage, row->reason);
         return;
     }
-    bool stopping = row->halt != RUN_HALT_NONE && row->phase != RUN_PHASE_HARVESTING;
-    run_words_put(into, stopping ? run_screen_stopped_word : phase_words(NULL, row));
+    run_screen_put_other_state(into, row);
     run_words_put(into, ", ");
-    run_words_span(into, run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us));
-    run_words_put(into, ", its log is not shown");
+    run_screen_put_time(into, sight, row);
 }
 
 void run_screen_say_stop_label(core_buf_t *into, const run_screen_sight *sight) {
@@ -152,8 +161,7 @@ void run_screen_say_phase(core_buf_t *into, const run_screen_sight *sight) {
 
 void run_screen_say_time(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
-    if (row == NULL) return;
-    run_words_span(into, run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us));
+    if (row != NULL) run_screen_put_time(into, sight, row);
 }
 
 enum { RUN_SCREEN_LISTED_FULL = LISTING_TITLE_MAX - 3 };
@@ -178,10 +186,8 @@ static void put_named(core_buf_t *into, const run_screen_sight *sight, const run
     put_title(into, core_buf_str(&title), most);
 }
 
-void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
-    const run_ledger_row *row = run_screen_row(sight);
+void run_screen_put_facts(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
     uint8_t ending = run_ledger_ending(row);
-    if (row == NULL) return;
     run_words_count(into, "Issue #", row->issue, "");
     put_named(into, sight, row, RUN_SCREEN_TITLE_MAX);
     run_words_put(into, ", ");
@@ -190,13 +196,25 @@ void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
     else if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_words_agent(into, row->outcome, row->cause);
 }
 
-static void say_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
-    const char *stage = at_stage <= RUN_STAGE_DISCARD ? run_screen_stages[at_stage] : run_screen_stages[0];
-    run_words_put(into, "Publish is off, ");
-    run_words_put(into, stage);
+void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
+    const run_ledger_row *row = run_screen_row(sight);
+    if (row == NULL) return;
+    run_screen_put_facts(into, sight, row);
+    if (!run_screen_is_reading(sight)) return;
+    run_words_put(into, ". ");
+    run_screen_put_reading(into, sight->screen);
+}
+
+void run_screen_put_failure(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
+    run_words_put(into, at_stage <= RUN_STAGE_DISCARD ? run_screen_stages[at_stage] : run_screen_stages[0]);
     run_words_put(into, " failed: ");
     run_words_reason(into, at_stage, reason);
     run_words_put(into, ".");
+}
+
+static void say_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
+    run_words_put(into, "Publish is off, ");
+    run_screen_put_failure(into, at_stage, reason);
     run_words_put(into, run_screen_again);
 }
 

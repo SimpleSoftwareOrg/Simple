@@ -37,10 +37,12 @@ extern const clockwake_probe run_screen_clock_probe;
 
 clockwake_need run_screen_disk_need(const run_view *screen);
 bool run_screen_beats(const run_ledger_book *ledger);
+uint64_t run_screen_total_of(const run_output_index *outputs, uint64_t run_id);
 uint64_t run_screen_total(const run_view *screen, const run_output_index *outputs);
 uint64_t run_screen_ask_from(const run_view *screen, uint64_t total);
 clockwake_need run_screen_need(const run_view *screen, const run_output_index *outputs, const run_ledger_book *ledger);
 void run_screen_begin(run_view *screen, uint64_t run_id);
+void run_screen_turn(run_view *screen, uint64_t before);
 void run_screen_keep_rows(run_view *screen, const char *rows, uint32_t len);
 void run_screen_merge(run_view *screen, const run_output_window *window, const unsigned char *text);
 

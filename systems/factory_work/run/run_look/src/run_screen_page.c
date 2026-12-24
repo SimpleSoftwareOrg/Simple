@@ -99,12 +99,21 @@ static void note_children(run_screen_children *list, const run_screen_sight *sig
     add(list, "patch_does", true);
 }
 
+static bool is_open(const run_screen_patch *patch, uint8_t what) {
+    return patch != NULL && patch->what == what;
+}
+
 static void part_children(run_screen_children *list, const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     bool many = patch != NULL && patch->parts > 1u;
-    bool said = patch != NULL && patch->what == RUN_SHOW_SAID;
-    bool note = patch != NULL && patch->what == RUN_SHOW_NOTE;
+    bool said = is_open(patch, RUN_SHOW_SAID);
+    bool note = is_open(patch, RUN_SHOW_NOTE);
     const run_ledger_row *row = patch == NULL ? NULL : run_ledger_find(sight->ledger, patch->run_id);
+    if (is_open(patch, RUN_SHOW_LOG)) {
+        add(list, "patch_stop", run_ledger_can(row, RUN_VERB_STOP));
+        add(list, "patch_close", true);
+        return;
+    }
     add(list, "patch_back", many);
     add(list, "patch_next", many);
     add(list, "patch_show", (said || note) && run_ledger_has_patch(row));
@@ -144,9 +153,10 @@ static const char *free_variant(uint8_t tone) {
 
 static a2ui_view_rc_t put_log(const uiscreens_draw *draw, const run_screen_patch *patch) {
     bool coloured = patch != NULL && patch->what == RUN_SHOW_PATCH;
-    a2ui_view_rc_t step_rc = a2ui_view_prop_json(draw->out, draw->scratch, core_str_from_cstr("maxLines"), core_str_from_cstr(patch != NULL ? "0" : "40"));
+    bool whole = patch != NULL && patch->what != RUN_SHOW_LOG;
+    a2ui_view_rc_t step_rc = a2ui_view_prop_json(draw->out, draw->scratch, core_str_from_cstr("maxLines"), core_str_from_cstr(whole ? "0" : "40"));
     if (step_rc != A2UI_VIEW_OK) return step_rc;
-    step_rc = a2ui_view_prop_json(draw->out, draw->scratch, core_str_from_cstr("followTail"), core_str_from_cstr(patch != NULL ? "false" : "true"));
+    step_rc = a2ui_view_prop_json(draw->out, draw->scratch, core_str_from_cstr("followTail"), core_str_from_cstr(whole ? "false" : "true"));
     if (step_rc != A2UI_VIEW_OK) return step_rc;
     return a2ui_view_prop_json(draw->out, draw->scratch, core_str_from_cstr("diff"), core_str_from_cstr(coloured ? "true" : "false"));
 }

@@ -104,7 +104,7 @@ static void t_the_other_run_has_its_own_row_and_stop(ctest_t *test) {
     open_two(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING);
     CHECK(test, draw());
     CHECK_EQ_STR(test, value_of("/other"),
-                 "[{\"id\":\"1000\",\"t\":\"Run 1000, issue #576: Running, 0 s, its log is not shown\","
+                 "[{\"id\":\"1000\",\"t\":\"Run 1000, issue #576: Running, 0 s\","
                  "\"stop\":[{\"id\":\"1000\",\"on\":true}]}]");
     CHECK_EQ_STR(test, value_of("/stop"), "\"Stop run 1001\"");
     CHECK(test, holds_str(children_of("run_page"), "\"run_other\",\"run_card\""));
