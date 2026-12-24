@@ -1,0 +1,47 @@
+# lib/sim/landsim
+
+The landing order in simulation: a driver between `landline` (the line of changes), `landrule` (what to build, what may
+land), `landblame` (whose fault a red is), `landbook` (what each run said) and an invented `landworld`, judged by `landscore`.
+
+Start a world, fill a `landsim_setup` (log, capacity, slots of a machine, end, the three functions of the rules) and call
+`landsim_run` once. It goes from event to event up to `ends_s` and closes the score. It says false when it had to stop
+before: the log was full, or the world refused an order. All storage is the caller's. A `landsim` is about 80 KiB and
+a record about 330 bytes, so keep them in static storage.
+
+- **Log.** Each step is a record, written before anything is done about it: a fact of the line, `run asked` or `run
+  answered`. `landsim_fold` is the only thing that changes the state; the same log gives the same bytes again. Builds and
+  runs share one count of numbers. A fact that the line refuses leaves no record.
+- **Changes.** The line is compared with the world's open changes at every event, so what was refused is offered again.
+  The last 16 of the 64 places are kept for repairs: a line full of others could not leave a red main again.
+- **Landing.** `landing`, the move of main and `landed` happen in the same second.
+- **Machines** do one job at a time. Runs of single checks come before builds. A job goes to the free machine whose last job
+  is the oldest, a repeat first to one that was not asked for this check on this tree yet.
+- **Void.** A run without an answer after 10 minutes, a build after 60. Both are asked for again. A build that is no longer
+  current is stopped at once; the score counts its work in full.
+- **Questions.** One for each red check that is not marked on main, about the shortest current stack in which it is red. 8
+  reds are needed when the book saw the check unsteady or a change of the stack was held before, otherwise 3. A question
+  about a stack that is gone is dropped; its runs stay in the book. The reds of builds leave the last of the 8 places
+  of a row to a run, because that one goes to a second machine.
+- **Verdicts.** `CHANGE`: the change left, with the check and the one it was held behind. `TOGETHER`: held. `UNSTEADY`: red
+  cleared. `MAIN`: main red.
+- **Red main.** The marked checks run on main again every 10 minutes. One green takes the mark away.
+- **Other rules.** A replaced `blame` must name a step of its question, and not step 0 as the guilty one.
+
+## Wrong blame through unsteady checks
+
+40 worlds with 100 good changes and 4 machines, about 1 check in 20 unsteady:
+
+| An unsteady check is red in | Changes sent back wrongly |
+|---|---:|
+| 3 of 19 runs | 0 of 4,000 |
+| 7 of 11 runs | 56 of 4,000 |
+
+Steady faults blamed nobody wrongly, and nothing landed that broke a check for good.
+
+Not here: machines that fail or lie (with only two machines a question waits for the silent one), a stop of the driver,
+late and repeated answers.
+
+`tests/landsim_fold_test.c` covers the fold, `tests/landsim_faults_test.c` each planted fault,
+`tests/landsim_flaky_test.c` unsteady checks and the table above, `tests/landsim_work_test.c` machines, void jobs, the full
+line and the full log, `tests/landsim_bad_rules_test.c` three bad rules that the score sees,
+`tests/landsim_random_test.c` 100 random worlds, `tests/landsim_fuzz.c` any world, also with bad machines.

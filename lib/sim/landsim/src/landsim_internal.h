@@ -1,0 +1,17 @@
+#ifndef LIB_SIM_LANDSIM_SRC_LANDSIM_INTERNAL_H
+#define LIB_SIM_LANDSIM_SRC_LANDSIM_INTERNAL_H
+
+#include "lib/sim/landsim/landsim.h"
+
+bool landsim_put(landsim *sim);
+bool landsim_put_fact(landsim *sim, const landline_fact *fact);
+landworld_stack landsim_stack(const landline *line, uint32_t depth);
+
+void landsim_take_answers(landsim *sim);
+void landsim_ask_run(landsim *sim, const landworld_stack *stack, uint32_t check, bool other_machine);
+void landsim_start_build(landsim *sim);
+
+landblame_seen landsim_seen(const landsim *sim, const landworld_stack *stack, uint32_t check);
+void landsim_judge(landsim *sim);
+
+#endif
