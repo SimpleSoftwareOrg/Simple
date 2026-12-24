@@ -34,7 +34,8 @@ static const char *const cause_words[] = {
     "none",           "wall time limit",     "stopped by order", "killed",
     "lost",           "refused",             "sign-in failed",   "limit reached",
     "provider error", "error in the agent",  "ended by a signal", "exit code",
-    "no output",      "no result reported"};
+    "no output",      "no result reported",
+    "no answer from the service, the login is not to blame"};
 
 static const char *const verdict_words[] = {
     "good", "empty",  "malformed", "too many files", "a denied path", "a link", "a submodule",

@@ -43,7 +43,8 @@ enum {
     RUN_AGENT_CAUSE_SIGNAL = 10,
     RUN_AGENT_CAUSE_EXIT = 11,
     RUN_AGENT_CAUSE_EMPTY = 12,
-    RUN_AGENT_CAUSE_SILENT = 13
+    RUN_AGENT_CAUSE_SILENT = 13,
+    RUN_AGENT_CAUSE_NO_ANSWER = 14
 };
 
 typedef struct run_agent_tally {

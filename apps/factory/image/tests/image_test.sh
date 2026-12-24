@@ -90,6 +90,7 @@ if sys.argv[1:] != ["--library-path", way + "haproxy", way + "haproxy/haproxy", 
     sys.exit(1)
 door = socket.create_server(("127.0.0.1", 443))
 opens = time.monotonic() + (4 if os.path.exists(way + "late") else 0)
+turns = 0
 proof = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 proof.load_cert_chain(way + "ca.crt", way + "made.key")
 while True:
@@ -99,7 +100,15 @@ while True:
             with proof.wrap_socket(caller, server_side=True) as line:
                 asked = line.recv(4096).startswith(b"GET /own-check ")
                 said = 429 if os.path.exists(way + "full") else 403
-                line.sendall(b"HTTP/1.1 %d Said\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" % (said if asked else 404))
+                told = b""
+                if asked and os.path.exists(way + "signin"):
+                    with open(way + "signin", "rb") as counts:
+                        lines = counts.read().split(b"\n")
+                    if lines[turns] == b"gone":
+                        os._exit(0)
+                    told = b"x-factory-signin: " + lines[turns] + b"\r\n"
+                    turns += 1
+                line.sendall(b"HTTP/1.1 %d Said\r\n%sContent-Length: 0\r\nConnection: close\r\n\r\n" % (said if asked else 404, told))
     except OSError:
         pass
     caller.close()
@@ -166,6 +175,22 @@ check "and it says so" "factory-agent: the runs before used up this hour's reque
 before="$(login_state)"
 check "the exit code is agy's" 7 "$(status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test)"
 check "the original login is unchanged" "$before" "$(login_state)"
+signin() { # NAME BEFORE AFTER [AGY'S END]: the way out's counts of sign-ins asked, answered and refused, at the start and after agy
+  cp -R "$work/way" "$work/way_$1" 2> /dev/null || [ -S "$work/way_$1/out.sock" ] || [ -d "$work/way_$1" ]
+  printf '%s\n%s\n' "$2" "$3" > "$work/way_$1/signin"
+  status inside "${offline[@]}" --volume="$work/way_$1:/run/factory/out:ro" --env=STUB_ENDS="${4:-1}" "$tag" factory-agent agy gemini-test
+}
+check "a sign-in without an answer has an exit code of its own" 76 "$(signin unanswered '3 3 0' '4 3 0')"
+check "and it says so" "factory-agent: the sign-in server gave no answer; the login is not to blame" "$(grep -v 'error output' "$work/err")"
+check "a sign-in that was refused stays agy's" 1 "$(signin refused '3 3 0' '4 4 1')"
+check "and so does one refused after another had no answer" 1 "$(signin both '0 0 0' '2 1 1')"
+check "a sign-in that was answered stays agy's" 1 "$(signin answered '3 3 0' '4 4 0')"
+check "no sign-in at all stays agy's" 1 "$(signin unasked '3 2 0' '3 2 0')"
+check "a way out that is gone after agy gave no answer either" 76 "$(signin gone '3 3 0' gone)"
+check "a way out that does not count says nothing" 1 "$(signin nocount '' '')"
+check "agy that succeeded keeps its end" 0 "$(signin fine '3 3 0' '4 3 0' 0)"
+check "76 from agy itself is not the 76 of no answer" 1 \
+  "$(status inside "${with_login[@]}" --env=STUB_ENDS=76 "$tag" factory-agent agy gemini-test)"
 mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools"
 folder=/work/repo/gate/toolchains/prefetched
 check "JUI's tools are named where they are mounted" 7 "$(status inside "${with_login[@]}" \

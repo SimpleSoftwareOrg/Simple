@@ -47,7 +47,7 @@ static void t_every_end_of_a_run_leaves_that_room(ctest_t *test) {
     run_ledger_row *row = room_kit_fullest_patch();
     for (uint8_t phase = RUN_PHASE_PREPARING; phase <= RUN_PHASE_DISCARDED; phase++) {
         for (uint8_t outcome = 0; outcome <= RUN_AGENT_CRASHED; outcome++) {
-            for (uint8_t cause = 0; cause <= RUN_AGENT_CAUSE_SILENT; cause++) {
+            for (uint8_t cause = 0; cause <= RUN_AGENT_CAUSE_NO_ANSWER; cause++) {
                 row->phase = phase;
                 row->outcome = outcome;
                 row->cause = cause;

@@ -92,7 +92,7 @@ range field state 0 3
 range field has_cost 0 1
 31 run.agent.ended 86a5e263311cb9bbe5ae9986e8d9f8efa695ac1790457841244054ef519a2ffb
 range field outcome 1 5
-range field cause 0 13
+range field cause 0 14
 range field tally.first_error 0 4
 range field tally.has_cost 0 1
 32 run.brief.wanted 6254251ea55597d8fd89f7aee5f71e6a71c50968183c98c3ef29bd9a2047b788

@@ -75,7 +75,7 @@ static const ev_field run_agent_ended_fields[] = {
     {.name = "outcome", .scalar = EV_U8, .offset = offsetof(run_agent_ended, outcome), .count = 1, .bounded = true,
      .low = RUN_AGENT_SUCCESS, .high = RUN_AGENT_CRASHED},
     {.name = "cause", .scalar = EV_U8, .offset = offsetof(run_agent_ended, cause), .count = 1, .bounded = true,
-     .low = RUN_AGENT_CAUSE_NONE, .high = RUN_AGENT_CAUSE_SILENT},
+     .low = RUN_AGENT_CAUSE_NONE, .high = RUN_AGENT_CAUSE_NO_ANSWER},
     {.name = "signal", .scalar = EV_U8, .offset = offsetof(run_agent_ended, signal), .count = 1},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_agent_ended, reserved),
      .count = RUN_AGENT_ENDED_RESERVED},
