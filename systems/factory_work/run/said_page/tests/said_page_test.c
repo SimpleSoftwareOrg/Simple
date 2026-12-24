@@ -138,6 +138,52 @@ static void t_the_claims_say_where_they_are(ctest_t *test) {
     CHECK(test, page_has(2, SAID_PAGE_CLAIMS_ALONE, "", "# In no pull request: agent gave no report\n"));
 }
 
+static char longest[REPORT_BYTES_MAX];
+static char parts_text[REPORT_DONE_BYTES * 3];
+
+static void report_of_twenty_long_items(void) {
+    size_t used = strlen("{\"done_when\":[");
+    memcpy(longest, "{\"done_when\":[", used);
+    for (uint32_t index = 0; index < REPORT_DONE_ITEMS; index++) {
+        static const char head[] = "{\"answer\":\"met\",\"note\":\"";
+        memcpy(longest + used, head, sizeof head - 1u);
+        used += sizeof head - 1u;
+        for (size_t letter = 0; letter < 700u; letter++) longest[used++] = letter % 8u == 7u ? ' ' : 'w';
+        memcpy(longest + used, "\"},", 3u);
+        used += 3u;
+    }
+    memcpy(longest + used - 1u, "]}", 3u);
+}
+
+static uint32_t gather_parts(void) {
+    size_t used = 0;
+    page_got got = write_part(0);
+    for (uint32_t part = 0; part < got.parts; part++) {
+        (void)write_part(part);
+        if (core_buf_len(&shown) > PAGE_BYTES || used + core_buf_len(&shown) >= sizeof parts_text) return 0;
+        memcpy(parts_text + used, core_buf_cstr(&shown), core_buf_len(&shown) + 1u);
+        used += core_buf_len(&shown);
+    }
+    return got.parts;
+}
+
+static void t_twenty_long_done_items_stand_on_the_page(ctest_t *test) {
+    begin_said((said_facts){.message = SAID_MESSAGE, .whole = 1}, "All done.");
+    report_of_twenty_long_items();
+    claims = longest;
+    uint32_t parts = gather_parts();
+    claims = NULL;
+    CHECK(test, parts >= 1u);
+    CHECK(test, strstr(parts_text, "# Its answers to the Done items, in its own words:\n 1. met -- www") != NULL);
+    CHECK(test, strstr(parts_text, "\n 8. met -- ") != NULL && strstr(parts_text, " (cut)\n") != NULL);
+    CHECK(test, strstr(parts_text, "# 12 more, not named\n") != NULL);
+}
+
+static void t_done_items_without_notes_are_not_shown(ctest_t *test) {
+    CHECK(test, page_has(2, SAID_PAGE_CLAIMS_NEXT, "{\"done_when\":[{\"item\":\"One.\",\"answer\":\"met\"}]}", "not verified"));
+    CHECK(test, strstr(core_buf_cstr(&shown), "Done items") == NULL);
+}
+
 static void t_a_text_of_another_form_has_no_page(ctest_t *test) {
     begin_said((said_facts){.message = SAID_MESSAGE, .whole = 1}, "All done.");
     stored[0]++;
@@ -153,4 +199,6 @@ CTEST_SUITE("said_page", {"the_message_comes_first_and_the_last_command_next", t
             {"the_claimed_checks_are_whole_and_first", t_the_claimed_checks_are_whole_and_first},
             {"the_claims_say_where_they_are", t_the_claims_say_where_they_are},
             {"an_output_that_was_not_read_leaves_the_claims", t_an_output_that_was_not_read_leaves_the_claims},
-            {"a_text_of_another_form_has_no_page", t_a_text_of_another_form_has_no_page})
+            {"a_text_of_another_form_has_no_page", t_a_text_of_another_form_has_no_page},
+            {"twenty_long_done_items_stand_on_the_page", t_twenty_long_done_items_stand_on_the_page},
+            {"done_items_without_notes_are_not_shown", t_done_items_without_notes_are_not_shown})

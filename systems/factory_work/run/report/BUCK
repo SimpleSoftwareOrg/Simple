@@ -3,11 +3,19 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "report",
     srcs = [
+        "src/report_done.c",
         "src/report_line.c",
         "src/report_read.c",
     ],
-    headers = ["report.h"],
-    exported_deps = ["//lib/fmt/jpull:jpull"],
+    headers = [
+        "report.h",
+        "src/report_done.h",
+    ],
+    deps = ["//systems/factory_work/run/page_rows:page_rows"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+    ],
     visibility = ["PUBLIC"],
 )
 
