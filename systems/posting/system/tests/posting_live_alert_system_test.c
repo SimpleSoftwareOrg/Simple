@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "systems/posting/system/tests/posting_approval_kit.h"
@@ -236,13 +237,25 @@ static void alert_lose_the_deletion(ctest_t *test) {
     CHECK(test, alert_says(test, "alerts: 1 ", " kind=unknown_gave_up ") && approval_kit_says("answer to a deletion was lost"));
 }
 
+static void alert_edit_waits_for_the_answer(ctest_t *test) {
+    CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Third text\""));
+    CHECK(test, approval_kit_says("answer to the deletion of this post was lost"));
+    CHECK(test, approval_kit_says("delete it by hand, then call withdraw. After that, edit it."));
+}
+
 static void alert_asks_for_withdraw(ctest_t *test) {
     CHECK(test, alert_says(test, " action=withdraw ",
                            " do=look at the channel: if the old message is still there, delete it by hand, then call withdraw; after that"));
     CHECK(test, !approval_kit_says("action=edit"));
-    CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Third text\""));
-    CHECK(test, approval_kit_says("answer to the deletion of this post was lost"));
-    CHECK(test, approval_kit_says("delete it by hand, then call withdraw. After that, edit it."));
+    alert_edit_waits_for_the_answer(test);
+}
+
+static void alert_asks_to_settle_the_old_one(ctest_t *test) {
+    CHECK(test, alert_says(test, " kind=unknown_gave_up ",
+                           " do=look at the channel: if the old message is still there, delete it by hand; then call resolve with outcome not_online;"
+                           " do not call withdraw, it takes down the new text "));
+    CHECK(test, approval_kit_says(" action=resolve pub_id=") && !approval_kit_says("action=withdraw") && !approval_kit_says("action=edit"));
+    alert_edit_waits_for_the_answer(test);
 }
 
 static void alert_withdraw_deletes_nothing(ctest_t *test) {
@@ -283,12 +296,37 @@ static void t_one_withdraw_settles_a_lost_deletion_in_every_state_of_the_text(ct
         alert_leave_the_new_text(test, STATES[index]);
         alert_lose_the_answer(test);
         CHECK_EQ_U64(test, approval_kit_post()->state, STATES[index]);
-        alert_asks_for_withdraw(test);
+        if (STATES[index] == EDITORIAL_POST_STALE_STATE) alert_asks_to_settle_the_old_one(test);
+        else alert_asks_for_withdraw(test);
         alert_withdraw_deletes_nothing(test);
         CHECK(test, alert_says(test, "alerts: 0 ", ""));
         CHECK_EQ_U64(test, approval_kit_calls(), 2);
         CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Third text\""));
     }
+}
+
+static void alert_old_one_is_gone(ctest_t *test) {
+    char args[128];
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    char hex[2 * EDITORIAL_ID_BYTES + 1];
+    (void)publications_key(approval_kit_post()->post_id, 1, ALERT_BOT, pub_id);
+    for (size_t index = 0; index < EDITORIAL_ID_BYTES; index++) (void)snprintf(hex + 2u * index, 3, "%02x", pub_id[index]);
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\",\"outcome\":\"not_online\"}", hex);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_RESOLVE, args));
+}
+
+static void t_a_new_text_that_went_stale_outlives_a_lost_deletion(ctest_t *test) {
+    alert_leave_the_new_text(test, EDITORIAL_POST_STALE_STATE);
+    alert_lose_the_answer(test);
+    alert_asks_to_settle_the_old_one(test);
+    alert_old_one_is_gone(test);
+    CHECK(test, alert_says(test, "alerts: 0 ", ""));
+    CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_STALE_STATE);
+    CHECK_EQ_U64(test, approval_kit_calls(), 2);
+    alert_send_again(test, 3);
+    CHECK(test, !e2e_area_has_request_text(approval_kit_bench(), "/editMessage"));
+    approval_kit_answer(test, ALERT_SECOND);
+    CHECK(test, alert_says(test, "alerts: 0 ", ""));
 }
 
 static void t_a_deletion_lost_after_a_cancelled_event_is_settled_the_same_way(ctest_t *test) {
@@ -415,6 +453,7 @@ CTEST_SUITE("posting_live_alert",
             {"a_refused_deletion_is_told_after_a_new_text", t_a_refused_deletion_is_told_after_a_new_text},
             {"a_new_text_waits_until_a_lost_deletion_is_settled", t_a_new_text_waits_until_a_lost_deletion_is_settled},
             {"one_withdraw_settles_a_lost_deletion_in_every_state_of_the_text", t_one_withdraw_settles_a_lost_deletion_in_every_state_of_the_text},
+            {"a_new_text_that_went_stale_outlives_a_lost_deletion", t_a_new_text_that_went_stale_outlives_a_lost_deletion},
             {"a_deletion_lost_after_a_cancelled_event_is_settled_the_same_way", t_a_deletion_lost_after_a_cancelled_event_is_settled_the_same_way},
             {"a_deletion_lost_after_a_new_text_spares_the_new_one", t_a_deletion_lost_after_a_new_text_spares_the_new_one},
             {"one_withdraw_takes_the_new_message_down_too", t_one_withdraw_takes_the_new_message_down_too},
