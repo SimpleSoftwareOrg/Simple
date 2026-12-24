@@ -393,6 +393,7 @@ static bool online_open_new_text(const online_ask *ask) {
     online_has_event = ask->has_event != 0;
     if (online_has_event && !posting_content_kit_event(&online_state, online_event, ONLINE_START)) return false;
     if (!posting_content_kit_rule(&online_state, ONLINE_CHANNEL, "en")) return false;
+    online_draft(1, 0);
     online_draft(2, 0);
     if (!posting_content_kit_approve(&online_state, online_post)) return false;
     online_fold(EDITORIAL_PUB_DUE, &due, sizeof due);
@@ -461,46 +462,9 @@ static void t_no_new_text_goes_out_while_an_older_message_may_be_online(ctest_t 
     }
 }
 
-static void online_fill_with_others(void) {
-    editorial_pub_due due = {.pub_id = {0xBB}, .post_id = {0xCC}, .revision = 1, .channel = ONLINE_CHANNEL, .mode = 1};
-    for (uint32_t number = 0; number < POSTING_CONTENT_PUBS_CAP; number++) {
-        memcpy(due.pub_id + 4, &number, sizeof number);
-        memcpy(due.post_id + 4, &number, sizeof number);
-        online_fold(EDITORIAL_PUB_DUE, &due, sizeof due);
-    }
-}
-
-static void t_a_full_table_still_knows_the_message_of_a_new_text(ctest_t *test) {
-    online_open(EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0);
-    online_fill_with_others();
-    CHECK_EQ_U64(test, online_state.pubs_dropped, 1);
-    online_draft(2, 0);
-    CHECK(test, posting_content_kit_approve(&online_state, online_post) && online_look());
-    CHECK_EQ_U64(test, online_found.edits_live, 1);
-    CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_EDIT_ONLY);
-    CHECK(test, posting_book_online(online_state.pubs, online_post) != NULL);
-    online_delete(1, 1);
-    CHECK(test, online_look());
-    CHECK_EQ_U64(test, online_found.older_live, POSTING_CONTENT_LIVE_LEAVING);
-}
-
-static void t_a_closed_message_keeps_its_row_in_a_full_table(ctest_t *test) {
-    uint32_t slot;
-    online_open(EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0);
-    online_delete(1, 1);
-    online_close(1, EDITORIAL_FOLLOW_CLOSED_WITHDRAWN);
-    online_fill_with_others();
-    slot = posting_book_find_pub(online_state.pubs, (const uint8_t[EDITORIAL_ID_BYTES]){1});
-    CHECK(test, slot < POSTING_CONTENT_PUBS_CAP);
-    CHECK(test, slot < POSTING_CONTENT_PUBS_CAP && online_state.pubs[slot].is_closed == 1);
-    CHECK(test, posting_book_online(online_state.pubs, online_post) == NULL);
-}
-
 CTEST_SUITE("posting_content_live",
             {"no_new_text_goes_out_while_an_older_message_may_be_online", t_no_new_text_goes_out_while_an_older_message_may_be_online},
             {"a_send_that_simple_held_back_keeps_the_cause", t_a_send_that_simple_held_back_keeps_the_cause},
-            {"a_full_table_still_knows_the_message_of_a_new_text", t_a_full_table_still_knows_the_message_of_a_new_text},
-            {"a_closed_message_keeps_its_row_in_a_full_table", t_a_closed_message_keeps_its_row_in_a_full_table},
             {"an_approval_for_a_new_post_ends_when_an_older_message_comes", t_an_approval_for_a_new_post_ends_when_an_older_message_comes},
             {"a_withdrawal_sends_no_new_text_where_nothing_can_be_deleted", t_a_withdrawal_sends_no_new_text_where_nothing_can_be_deleted},
             {"a_new_text_is_not_sent_while_the_old_post_is_online", t_a_new_text_is_not_sent_while_the_old_post_is_online},

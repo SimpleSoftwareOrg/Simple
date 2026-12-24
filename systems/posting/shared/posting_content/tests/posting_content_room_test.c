@@ -2,7 +2,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "systems/posting/shared/posting_content/posting_content.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 enum { ROOM_POSTS = 2048, ROOM_PLANNED = 3, ROOM_TEXT_BYTES = 7 };
 
@@ -28,6 +28,7 @@ static void room_write(uint32_t number, uint32_t revision) {
     editorial_post_drafted draft = {.revision = revision, .text_bytes = ROOM_TEXT_BYTES, .channel = 1, .brand = 1,
                                     .lang = {'e', 'n'}, .origin = 1};
     room_id(draft.post_id, number);
+    posting_approval_mark_no_event(draft.event_id);
     memcpy(room_draft, &draft, sizeof draft);
     memcpy(room_draft + sizeof draft, "Evening", ROOM_TEXT_BYTES);
     room_fold(EDITORIAL_POST_DRAFTED, room_draft, sizeof room_draft);
@@ -152,7 +153,65 @@ static void t_room_a_start_from_the_log_finds_the_same_rows(ctest_t *test) {
     CHECK_EQ_U64(test, room_held(ROOM_PLANNED, 1, EDITORIAL_POST_DRAFT), 1);
 }
 
+static void room_fill_with_others(uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    editorial_pub_due due = {.pub_id = {0xBB}, .post_id = {0xCC}, .revision = 1, .channel = 1, .mode = 1};
+    room_id(post_id, 1);
+    for (uint32_t number = 0; number < POSTING_CONTENT_PUBS_CAP; number++) {
+        memcpy(due.pub_id + 4, &number, sizeof number);
+        memcpy(due.post_id + 4, &number, sizeof number);
+        room_fold(EDITORIAL_PUB_DUE, &due, sizeof due);
+    }
+}
+
+static void room_start_live(void) {
+    memset(&room_state, 0, sizeof room_state);
+    room_state.channels[0] = (posting_content_channel){.has_desc = 1, .desc = {.service = 1, .flags = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE}};
+    room_write(1, 1);
+    room_send(1);
+}
+
+static void room_delete(void) {
+    editorial_pub_follow_op follow = {.revision = 1, .operation = EDITORIAL_FOLLOW_OP_DELETE, .channel = 1};
+    room_id(follow.pub_id, 1);
+    room_id(follow.old_pub_id, 1);
+    room_id(follow.post_id, 1);
+    room_fold(EDITORIAL_PUB_FOLLOW_OP, &follow, sizeof follow);
+}
+
+static void t_room_a_full_table_still_knows_the_message_of_a_new_text(ctest_t *test) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    posting_content_approval found;
+    room_start_live();
+    room_fill_with_others(post_id);
+    CHECK_EQ_U64(test, room_state.pubs_dropped, 1);
+    room_write(1, 2);
+    CHECK(test, posting_content_kit_approve(&room_state, post_id) && posting_content_approval_of(&room_state, post_id, &found));
+    CHECK_EQ_U64(test, found.edits_live, 1);
+    CHECK_EQ_U64(test, found.send_why, POSTING_APPROVAL_EDIT_ONLY);
+    CHECK(test, posting_book_online(room_state.pubs, post_id) != NULL);
+    room_delete();
+    CHECK(test, posting_content_approval_of(&room_state, post_id, &found));
+    CHECK_EQ_U64(test, found.older_live, POSTING_CONTENT_LIVE_LEAVING);
+}
+
+static void t_room_a_closed_message_keeps_its_row_in_a_full_table(ctest_t *test) {
+    editorial_pub_follow_closed closed = {.channel = 1, .reason = EDITORIAL_FOLLOW_CLOSED_WITHDRAWN};
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    uint32_t slot;
+    room_id(closed.pub_id, 1);
+    room_id(closed.post_id, 1);
+    room_start_live();
+    room_delete();
+    room_fold(EDITORIAL_PUB_FOLLOW_CLOSED, &closed, sizeof closed);
+    room_fill_with_others(post_id);
+    slot = posting_book_find_pub(room_state.pubs, closed.pub_id);
+    CHECK(test, slot < POSTING_CONTENT_PUBS_CAP && room_state.pubs[slot].is_closed == 1);
+    CHECK(test, posting_book_online(room_state.pubs, post_id) == NULL);
+}
+
 CTEST_SUITE("posting_content_room",
+            {"a_full_table_still_knows_the_message_of_a_new_text", t_room_a_full_table_still_knows_the_message_of_a_new_text},
+            {"a_closed_message_keeps_its_row_in_a_full_table", t_room_a_closed_message_keeps_its_row_in_a_full_table},
             {"unsent_posts_all_stay_and_one_more_gets_none", t_room_unsent_posts_all_stay_and_one_more_gets_none},
             {"a_rejected_post_keeps_its_row_too", t_room_a_rejected_post_keeps_its_row_too},
             {"the_new_text_of_a_live_post_knows_it_is_online", t_room_the_new_text_of_a_live_post_knows_it_is_online},
