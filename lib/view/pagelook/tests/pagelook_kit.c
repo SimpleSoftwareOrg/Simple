@@ -22,9 +22,11 @@ static const rows_field kit_night_columns[] = {
 static const rows_table kit_night_table = {.columns = kit_night_columns, .shape = KIT_NIGHT, .column_count = 3};
 
 static const screendoc_argument kit_night_arguments[] = {{.name = "brand", .least = 1, .most = 9}};
+static const char *const kit_choose_title[] = {"title"};
 static const screendoc_read kit_reads[KIT_READS] = {
     {.name = "rota.mine", .table = &kit_shift_table, .says = "title"},
-    {.name = "diary.upcoming", .table = &kit_night_table, .says = "title", .arguments = kit_night_arguments, .argument_count = 1},
+    {.name = "diary.upcoming", .table = &kit_night_table, .says = "title", .choose = kit_choose_title, .choose_count = 1,
+     .arguments = kit_night_arguments, .argument_count = 1},
 };
 static const screendoc_rules kit_rules = {.reads = kit_reads, .read_count = KIT_READS};
 

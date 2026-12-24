@@ -125,7 +125,19 @@ static void t_a_page_that_cannot_be_made_gives_no_line(ctest_t *test) {
     CHECK(test, look_kit_run(kit, PAGELOOK_ARENA_BYTES) == PAGELOOK_BROKEN && look_kit_lines()[0] == '\0');
 }
 
-static void t_a_document_asks_only_for_what_is_done(ctest_t *test) {
+static pagelook_turn look_with(const char *setting) {
+    look_kit *kit = look_kit_begin();
+    kit->page.document = core_str_from_cstr(look_kit_document("\"rows\":10", setting));
+    return look_kit_run(kit, PAGELOOK_ARENA_BYTES);
+}
+
+static void t_a_document_that_hides_or_picks_rows_is_refused(ctest_t *test) {
+    CHECK(test, look_with("\"rows\":9") == PAGELOOK_DONE);
+    CHECK(test, look_with("\"rows\":10,\"hide\":{\"title\":[\"Lantern Night\"]}") == PAGELOOK_BROKEN);
+    CHECK(test, look_with("\"rows\":10,\"only\":{\"title\":[\"Lantern Night\"]}") == PAGELOOK_BROKEN);
+}
+
+static void t_a_source_without_words_is_refused_before_any_read(ctest_t *test) {
     look_kit *kit = look_kit_begin();
     kit->page.word_count = 1;
     CHECK(test, look_kit_run(kit, PAGELOOK_ARENA_BYTES) == PAGELOOK_BROKEN);
@@ -143,4 +155,5 @@ CTEST_SUITE("pagelook", {"a_page_is_the_next_shift_the_nights_and_the_time_of_re
             {"two_full_lists_of_the_longest_names_need_less_than_900000_bytes", t_two_full_lists_of_the_longest_names_need_less_than_900000_bytes},
             {"too_much_text_is_cut_between_two_rows", t_too_much_text_is_cut_between_two_rows},
             {"a_page_that_cannot_be_made_gives_no_line", t_a_page_that_cannot_be_made_gives_no_line},
-            {"a_document_asks_only_for_what_is_done", t_a_document_asks_only_for_what_is_done})
+            {"a_document_that_hides_or_picks_rows_is_refused", t_a_document_that_hides_or_picks_rows_is_refused},
+            {"a_source_without_words_is_refused_before_any_read", t_a_source_without_words_is_refused_before_any_read})
