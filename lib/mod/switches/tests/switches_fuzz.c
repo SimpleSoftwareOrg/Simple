@@ -25,7 +25,7 @@ typedef struct guarded {
 } guarded;
 
 static const char *const names[NAMES] = {"a", "b", "ab", "cheaper_tea", "s", "sign"};
-static const uint32_t values[] = {0, 1, 2, 9999, 10000, 10001, 500, UINT32_MAX};
+static const uint32_t values[] = {0, 1, 5000, 9999, 10000, 10001, 500, UINT32_MAX};
 static model models[NAMES];
 static guarded box;
 static _Alignas(8) unsigned char payload[sizeof(switches_declared) + SWITCHES_MOST * sizeof(switches_row)];
