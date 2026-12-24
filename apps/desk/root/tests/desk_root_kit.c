@@ -201,6 +201,18 @@ void desk_kit_bring_qmp_up(desk_root_kit *kit) {
     (void)desk_app_turn(&kit->app);
 }
 
+bool desk_kit_finish_start(desk_root_kit *kit) {
+    for (uint32_t turn = 0u; turn < DESK_KIT_START_TURNS && kit->app.mon_start_release != 0u; turn++) {
+        if (!desk_kit_run_turns(kit, 1u, 100u)) return false;
+    }
+    return kit->app.mon_start_release == 0u;
+}
+
+uint32_t desk_kit_count_target_moves(const desk_root_kit *kit) {
+    return desk_kit_count_qmp_substr(kit, "\"axis\":\"x\"") -
+           desk_kit_count_qmp_substr(kit, "\"axis\":\"x\",\"value\":32511}");
+}
+
 void desk_kit_queue_club_bytes(desk_root_kit *kit, const desk_kit_club_reply *reply, uint32_t body_len) {
     uint32_t slot;
     if (kit->club_reply_count >= DESK_KIT_CLUB_REQS_MAX) return;

@@ -12,7 +12,8 @@ typedef enum desk_app_mon_kind {
     DESK_MON_BUTTON = 2,
     DESK_MON_KEY = 3,
     DESK_MON_SHOT = 4,
-    DESK_MON_BLOB_KEY = 5
+    DESK_MON_BLOB_KEY = 5,
+    DESK_MON_RELEASE = 6
 } desk_app_mon_kind;
 
 typedef struct desk_app_mon_req {

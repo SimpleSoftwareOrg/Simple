@@ -16,7 +16,8 @@ enum {
     GUESTMON_FAILED_BYTES = 24,
     GUESTMON_UP_BYTES = 8,
     GUESTMON_DOWN_BYTES = 16,
-    GUESTMON_VM_EVENT_BYTES = 16
+    GUESTMON_VM_EVENT_BYTES = 16,
+    GUESTMON_RELEASE_BYTES = 16
 };
 
 enum {
@@ -84,6 +85,13 @@ typedef struct guestmon_key {
     uint8_t pressed;
     uint8_t reserved[5];
 } guestmon_key;
+
+typedef struct guestmon_release {
+    uint64_t request_num;
+    uint8_t keep_space;
+    uint8_t reserved[7];
+} guestmon_release;
+_Static_assert(sizeof(guestmon_release) == GUESTMON_RELEASE_BYTES, "release is 16 bytes");
 
 typedef struct guestmon_screendump {
     uint64_t request_num;
@@ -160,6 +168,7 @@ _Static_assert(offsetof(guestmon_vm_event, reserved) == 9, "vm_event.reserved at
 extern const ev_entry guestmon_pointer_move_entry;
 extern const ev_entry guestmon_button_entry;
 extern const ev_entry guestmon_key_entry;
+extern const ev_entry guestmon_release_entry;
 extern const ev_entry guestmon_screendump_entry;
 extern const ev_entry guestmon_done_entry;
 extern const ev_entry guestmon_shot_done_entry;

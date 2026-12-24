@@ -32,6 +32,9 @@ bool desk_ctl_control_checks_sync(desk_app *app, desk_ctl_state *ctl, bool *emit
 bool desk_cfg_read_checked(desk_ctl_state *ctl, const desk_cfg_read_req *req, size_t *out_len, desk_ctl_parse_err *err);
 bool desk_ctl_pages_load(desk_ctl_state *ctl, desk_ctl_parse_err *err);
 bool desk_ctl_pages_apply(desk_app *app, desk_ctl_state *ctl, bool *emitted);
+bool desk_ctl_landmarks_known(const desk_app *app, const desk_ctl_parsed *cfg, desk_ctl_parse_err *err);
+void desk_ctl_landmarks_take_back(desk_app *app, const desk_ctl_state *ctl);
+const char *desk_ctl_landmark_way(const desk_app *app);
 bool desk_ctl_books_apply(desk_app *app, desk_ctl_state *ctl, bool *emitted);
 
 bool desk_ctl_render_status(const desk_app *app, desk_ctl_state *ctl,

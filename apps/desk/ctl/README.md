@@ -28,6 +28,21 @@ and pushes again after a restart when that set is missing or names another playb
 loaded control set pushes nothing, and a playbook with no control record pushes no such event. The packed event
 fits `pack_buf` (at most `40 + 64 * 112` bytes).
 
+## Landmarks
+
+The event log keeps the landmarks of earlier starts, also those of a build that took a playbook which this one refuses.
+So only a landmark that the loaded settings of this start name, with the same site and playbook, may open the console.
+`desk_ctl_landmarks_take_back` runs before every turn: while the console is locked it takes back, one a turn, each
+landmark that they do not name. When the settings were refused at the start, or there is no settings file, that is every one.
+The event is in the log, so the next start finds no landmark either. Settings that load again set theirs anew.
+A file refused later, while good settings are loaded, takes nothing back.
+
+`desk_ctl_landmarks_known` refuses settings that name a landmark of another playbook than the one they load when the log
+still holds that playbook's pictures: `landmark of a playbook that is not loaded: site <id>`.
+
+`desk_ctl_landmark_way` writes `landmark_check` in the status from the log, not from the settings: `none` (no landmark is
+bound), `picture`, or for the least of the bound ones that only a model, or no loaded playbook, can answer.
+
 ## Page plan and site description
 
 A settings file may name a format 2 plan and the description of its site (`page_plan`, `page_site`).
@@ -69,5 +84,6 @@ or unauthorized input changes nothing and is counted or refused in status.
 `tests/desk_ctl_status_test.c` covers status facts, refusal windows, local screen check counts, the size bound
 with largest values, site truncation, and old status lines.
 `apps/desk/root/tests/desk_root_playbook_checks_test.c` covers crop blob loading and refusal, event order, restart,
-old logs, and a playbook without local checks. `apps/desk/root/tests/desk_root_control_checks_test.c` covers control
+old logs, and a playbook without local checks. `apps/desk/root/tests/desk_root_real_check_test.c` covers the landmarks
+with the real picture comparison, from the log of an older build to the open console. `apps/desk/root/tests/desk_root_control_checks_test.c` covers control
 check loading, locate records, restart, old logs, and the test site playbook.

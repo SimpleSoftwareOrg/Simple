@@ -23,7 +23,14 @@ maps, and external input gate.
 - Console lock cancels queued monitor requests before reaching `guestmon` and sends zero input while locked.
 - When a run ends or a page run wants everything released, `guest.input` is told first (`guest.input_end_wanted`). Until it has
   heard, no key, move or button goes out; then every waiting part of an ended act is dropped, pictures stay.
+- **Every start lets go of everything.** The log does not say what the guest still holds. So the first input of each start is
+  `guestmon.release`: the pointer to the neutral place, then every key and button up. It waits for the console and the gate like any
+  input, and no other input goes out before it is done. Refused 3 times, it fails the request that waits, as a stuck key does.
+- After text that a restart cut, the space bar may be down on a button. It is kept out of that release and comes up after a Tab.
+  The log keeps that over any number of restarts, until the guest has taken the next act.
 - A mouse button that went down is let go like a key: after a lock, a monitor that went down, a failed press or the end of a run.
+  The pointer first goes to the neutral place (`GUESTMON_NEUTRAL_X`, `GUESTMON_NEUTRAL_Y`): let go on the spot, a stopped click
+  would be a click. What a held button drags along on the way there is not measured yet with a real guest.
 - Pressed monitor keys (`mon_keys_down`) are released (non-modifiers before modifiers) before any queued request
   after a run stop, driver failure, monitor reconnect, or console unlock.
 - `guestmon` and `consolelock` push their result entries into the desk host inlet; the app translates them to

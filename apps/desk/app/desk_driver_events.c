@@ -84,11 +84,14 @@ static void desk_app_note_key_result(desk_app *app, uint32_t reason) {
 
 static void desk_app_finish_done(desk_app *app) {
     bool was_release = app->mon_release.active != 0u;
+    uint8_t kind = app->mon_active_kind;
     guest_input_sent sent = {.request_id = app->mon_active_req_id};
     if (app->mon_active_kind == DESK_MON_BUTTON && app->mon_active_button == 0u) app->opening.button_down = 0u;
     app->mon_active_kind = DESK_MON_NONE;
     desk_app_note_key_result(app, 0u);
     desk_keys_done(&app->mon_keys_down, &app->mon_release);
+    if (kind == DESK_MON_RELEASE) app->mon_start_release = 0u;
+    if (was_release) app->mon_release.moved_away = kind == DESK_MON_MOVE ? 1u : 0u;
     if (!desk_app_holds_any(app)) app->mon_release_pending = 0u;
     if (!was_release) (void)desk_app_enqueue_host(app, GUEST_INPUT_SENT, &sent, sizeof sent);
 }
@@ -151,6 +154,7 @@ static void desk_app_handle_mon_down(desk_app *app, const evhost_delivery *deliv
     app->mon_number.unsure = 1u;
     app->mon_focus = DESK_FOCUS_UNCHECKED;
     app->mon_release.tab_left = 0u;
+    app->mon_release.moved_away = 0u;
     if (desk_app_holds_any(app)) app->mon_release_pending = 1u;
     (void)desk_app_enqueue_host(app, GUEST_MONITOR_DOWN, &down_ev, sizeof down_ev);
 }

@@ -27,6 +27,8 @@ uint64_t console_lock_sat_add_u64(uint64_t left, uint64_t right);
 uint32_t console_lock_find_site(const console_lock_state *state, uint16_t site_id);
 uint32_t console_lock_next_pending(const console_lock_state *state, uint16_t skip_site_id, bool skip_any);
 void console_lock_reset_sites(console_lock_state *state);
+bool console_lock_takes_back(const guest_console_landmark_set *event);
+void console_lock_forget_site(console_lock_state *state, uint16_t site_id);
 bool console_lock_settings_valid(const guest_console_settings_set *event);
 bool console_lock_check_matches(const console_lock_state *state, const guest_console_landmark_checked *event);
 bool console_lock_probe_free_fresh(const console_lock_state *state);
