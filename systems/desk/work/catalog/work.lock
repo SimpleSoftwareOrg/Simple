@@ -368,4 +368,15 @@ range field state 5 50
 94 work.page_link_wanted 050330103a87040bc56fc78b5137a94016354e88d8b8ee9c44e86d08449c01de
 95 work.page_link_written bd009e50565812e15bb91803d1fd7228c776cf621d127cb0a042631b4a7edfd0
 range field answer 1 4
-head 96 1fdb47fc76e6d9b3f8239c278f15286c5ae8dfcf3cda46139bb7a6dac6f89dfb
+96 work.run_yes_set 0204e8e1ebfe9ff6a40641a119bd1bbb29b3faaa2dfbb010ef009424cd81a27d
+range field given 0 1
+range field sender 1 2
+97 work.yes_wanted 3e8081709f0d080270e3b0cb53c98ca185ed1b27af92819c54d1d056ecfd8242
+range field before 1 4
+98 work.yes_answered 0bf75d897fecd3894012c371a2e4c2295152cf59d64cba370aaa7dbbb5558889
+range field before 1 4
+range field yes 0 1
+range field why 0 21
+range field code 0 63
+range field sender 0 2
+head 99 05263e0197948df0b9d417be94dd63c5648e98683b01cbaf1927dd461f37a2ce

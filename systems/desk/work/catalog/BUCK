@@ -14,6 +14,7 @@ c_library(
         "work_page_entries.c",
         "work_seams_entries.c",
         "work_verify_entries.c",
+        "work_yes_entries.c",
         "work_site_rest_entries.c",
         "work_screen_entries.c",
     ],

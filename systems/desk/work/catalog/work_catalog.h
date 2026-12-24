@@ -7,6 +7,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/desk/work/catalog_bridge/catalog_bridge.h"
 #include "systems/desk/work/catalog_page/catalog_page.h"
+#include "systems/desk/work/catalog_page/catalog_yes.h"
 #include "systems/desk/work/catalog_records/catalog_records.h"
 #include "systems/desk/work/catalog_club/catalog_club.h"
 #include "systems/desk/work/catalog/work_content.h"
@@ -36,7 +37,7 @@ enum {
 };
 
 enum {
-    WORK_ENTRIES = 96,
+    WORK_ENTRIES = 99,
     WORK_WARN_REST_DEFAULT_S = 86400, WORK_WARN_REST_MIN_S = 3600, WORK_WARN_REST_MAX_S = 2592000,
     WORK_WARN_REST_WINDOW_S = 604800, WORK_REST_CAP_MINUTES = 43200,
     WORK_OTHER_REST_DEFAULT_S = 0, WORK_OTHER_REST_MAX_S = 2592000, WORK_RUN_GAP_DEFAULT_S = 1800, WORK_RUN_GAP_MAX_S = 86400,
@@ -109,6 +110,7 @@ extern const ev_entry work_club_report_done_entry;
 extern const ev_entry work_club_claim_done_entry;
 extern const ev_entry work_page_release_wanted_entry; extern const ev_entry work_page_released_entry;
 extern const ev_entry work_page_link_wanted_entry; extern const ev_entry work_page_link_written_entry;
+extern const ev_entry work_run_yes_set_entry; extern const ev_entry work_yes_wanted_entry; extern const ev_entry work_yes_answered_entry;
 extern const ev_entry work_typed_content_entry;
 extern const ev_entry work_preview_fields_entry;
 extern const ev_entry work_preview_asked_entry;

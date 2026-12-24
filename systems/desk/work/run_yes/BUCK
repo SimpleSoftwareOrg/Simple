@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "run_yes",
+    srcs = [
+        "src/run_yes_fold.c",
+        "src/run_yes_glue.c",
+        "src/run_yes_judge.c",
+    ],
+    headers = [
+        "run_yes.h",
+        "src/run_yes_internal.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/desk/work/site_rest:site_rest",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "run_yes_host_test",
+    srcs = ["tests/run_yes_host_test.c"],
+    deps = [
+        ":run_yes",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/work/catalog:catalog",
+        "//systems/desk/work/site_rest:site_rest",
+    ],
+)

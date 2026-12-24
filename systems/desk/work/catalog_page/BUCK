@@ -3,7 +3,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "catalog_page",
     srcs = [],
-    headers = ["catalog_page.h"],
+    headers = ["catalog_page.h", "catalog_yes.h"],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/desk/work/catalog_records:catalog_records",

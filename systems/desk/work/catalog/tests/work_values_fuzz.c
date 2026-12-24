@@ -8,7 +8,7 @@
 #include "lib/rt/evcat/tests/model_rows.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 
-enum { OWN_ENTRIES = 96, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 85, REC_RANGE_ROWS = 27, MODEL_ROWS_MAX = 128 };
+enum { OWN_ENTRIES = 99, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 85, REC_RANGE_ROWS = 27, MODEL_ROWS_MAX = 128 };
 
 _Static_assert(OWN_ENTRIES == WORK_ENTRIES, "work_values_fuzz covers every entry");
 
@@ -111,6 +111,9 @@ static const shape shapes[OWN_ENTRIES] = {
     {16, 0, 0, {12, 4}, {0, 0}, {0, 0}, {0, 0}},
     {80, 0, 0, {76, 4}, {0, 0}, {0, 0}, {0, 0}},
     {16, 0, 0, {13, 3}, {0, 0}, {0, 0}, {0, 0}},
+    {152, 0, 0, {150, 2}, {0, 0}, {0, 0}, {0, 0}},
+    {112, 0, 0, {111, 1}, {0, 0}, {0, 0}, {0, 0}},
+    {40, 0, 0, {37, 3}, {0, 0}, {0, 0}, {0, 0}},
 };
 
 static const range_row ranges[RANGE_ROWS] = {
@@ -217,6 +220,8 @@ static const range_row extra_ranges[] = {
     {88, 79, 1, 0, 15}, {88, 80, 1, 0, 7}, {88, 81, 1, 1, 63}, {88, 82, 1, 0, 3}, {89, 16, 1, 1, 14}, {90, 8, 2, 0, 63},
     {90, 10, 1, 0, 63}, {90, 11, 1, 1, 63}, {90, 13, 1, 0, 5}, {90, 14, 1, 0, 15}, {90, 15, 1, 0, 7},
     {91, 72, 4, 1, 4294967295}, {91, 76, 1, 0, 1}, {91, 77, 1, 1, 2},
+    {96, 148, 1, 0, 1}, {96, 149, 1, 1, 2}, {97, 110, 1, 1, 4},
+    {98, 32, 1, 1, 4}, {98, 33, 1, 0, 1}, {98, 34, 1, 0, 21}, {98, 35, 1, 0, 63}, {98, 36, 1, 0, 2},
 };
 
 static unsigned char buffer[PAYLOAD_CAP];

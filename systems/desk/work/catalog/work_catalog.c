@@ -102,6 +102,9 @@ static const ev_entry *const work_entries[] = {
     &work_page_released_entry,
     &work_page_link_wanted_entry,
     &work_page_link_written_entry,
+    &work_run_yes_set_entry,
+    &work_yes_wanted_entry,
+    &work_yes_answered_entry,
 };
 
 static const ev_catalog *const work_libraries[] = {
