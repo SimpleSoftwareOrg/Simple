@@ -2,13 +2,37 @@
 
 Honest numbers of a machine: what it has, split into ours, others and free. The line it writes is `lib/fmt/hwline`.
 
+    hwmeter print MACHINE SECONDS GROUPS
+
+writes the header and then one line a second to stdout. `MACHINE` is a label for the lines, `SECONDS` 0 means without end, `GROUPS` is one to
+four cgroup paths with commas between them, such as `/work/box,/work/other`; in a container it is `/`. Root is not needed; cgroup v2 is. Exit
+code 0: done; 1: a clock or the output failed; 2: refused, with one line on stderr.
+
 | Header | Job |
 |---|---|
 | `hwparts.h` | the arithmetic: growth of counters, and levels to `size`, `ours`, `others`, `free` |
 | `hwfold.h` | the lines of one minute become the three lines `mean`, `min` and `max` |
 | `hwlevel.h` | which control groups are levels |
 | `hwread.h` | one snapshot of processor, memory, swap and pressure, read through a table of functions |
-| `hwsys.h` | the real table |
+| `hwturn.h` | two snapshots become one line |
+| `hwloop.h` | waits for the next whole second of the steady clock and writes the line |
+| `hwprint.h` | the command `print` |
+| `hwsys.h` | the real files, clocks and output |
+
+## Reading the numbers
+
+- **Ours** is only what runs below the given paths. Containers that shall count must be started with one common parent group; all others are in
+  `others`.
+- **An empty field is unknown, never 0.** A counter that went back, or was unknown in one of the two snapshots, gives empty fields for that
+  line: a group that was deleted or made again. Memory and swap are the values at the end of the interval. A group made again whose counters
+  already passed the old ones within one second is not noticed. When the set of threads changes, the processor is unknown for one line.
+- `cpu_ours_held` counts the quota of the given group itself, not of groups inside it. It is empty when that group has no quota: then no
+  periods pass. With several groups all must have known counters; the highest counts.
+- **Pressure** (`cpu_wait` and the others) is also high when a quota holds threads. The processor is short only when `cpu_free` is low too.
+  With several groups `*_wait_ours` is the highest.
+- `cpu_ours_limit` and `mem_ours_limit` are the sum over the given groups, empty when one of them has no limit.
+- A late loop does not catch up: `span_ms` is the time that really passed, the rates use it, and `SECONDS` counts passed seconds, not lines.
+- `self_cpu_us` is the program's own processor time per second. Disks, network and temperature are not read yet; their fields are empty.
 
 ## The parts
 
@@ -52,4 +76,4 @@ time in microseconds, processor limits in thousandths of a thread.
 | limit file absent and `cgroup.controllers` of that group can be read, or the word `max` | `INT64_MAX`, so that the smallest limit is right |
 | any other error, a cut text, a text that fills the 64 KiB buffer, a folder that is gone, an absent use file | `HWLINE_UNKNOWN` |
 
-A limit above a container cannot be seen from inside. `hwread` has 66 KB and a snapshot 2.8 KB: keep them as static data.
+A limit above a container cannot be seen from inside. `hwread` has 66 KB and a snapshot under 3 KB: keep them as static data.
