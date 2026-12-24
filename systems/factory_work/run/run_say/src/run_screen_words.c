@@ -249,6 +249,13 @@ static void say_parent(core_buf_t *into, const run_ledger_row *row) {
     run_words_count(into, "Goes on from run ", row->parent, ".");
 }
 
+static void say_unchanged(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
+    const char *before;
+    if (row == NULL) return;
+    before = core_buf_str(into).len > 0u ? " " : "";
+    if (run_tools_say_unchanged(into, before, sight->ledger, row)) run_words_put(into, ".");
+}
+
 void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     uint8_t phase = row == NULL || row->phase > RUN_PHASE_DISCARDED ? RUN_PHASE_FREE : row->phase;
@@ -262,6 +269,7 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     if (phase == RUN_PHASE_READY) say_ready(into, sight->ledger, row);
     say_undiscarded(into, row);
     say_parent(into, row);
+    say_unchanged(into, sight, row);
 }
 
 uint32_t run_screen_issues_shown(const run_screen_sight *sight) {
