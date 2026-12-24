@@ -129,7 +129,7 @@ static void end_week(week_batch_release *release, const week_batch_group *group)
     editorial_week_batch_released event = {.week_day = group->week_day, .total = group->total,
                                            .left_out = release->left_out, .channel = group->channel};
     if (release->is_stopped != 0u || release->planned > release->room) {
-        emit_kept(release, release->room);
+        emit_kept(release, release->planned < release->room ? release->planned : release->room);
         release->is_stopped = 1u;
         release->room = 0u;
         return;
