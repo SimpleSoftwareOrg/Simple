@@ -4,6 +4,7 @@ c_library(
     name = "ctl_cfg",
     srcs = [
         "desk_ctl_control.c",
+        "desk_ctl_landmark.c",
         "desk_ctl_playbook.c",
         "desk_ctl_screen.c",
         "desk_ctl_settings_guest.c",
@@ -17,6 +18,7 @@ c_library(
     deps = [
         "//lib/fmt/sha256:sha256",
         "//lib/fmt/url:url",
+        "//systems/desk/work/verify_client_rules:verify_client_rules",
     ],
     exported_deps = [
         "//apps/desk/app:app",
