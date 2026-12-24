@@ -247,7 +247,7 @@ for _ in 1 2 3 4 5; do codes+="$(ask "$sign" /token -d a=b) "; done
 check "the limit of requests: our questions did not count" "200 200 200 429 429 " "$codes"
 check "at a full count our question is told so" 429 "$(ask "$sign" /own-check)"
 check "again: asking does not change it" 429 "$(ask "$sign" /own-check)"
-check "at a full count the sign-ins are still told" "3 3 0" "$(counts)"
+check "at a full count the sign-ins are still told" "3 0 0" "$(counts)"
 check "a request that only looks like it is not told: another name" 403 "$(ask "$model" /own-check)"
 check "another method" 403 "$(ask "$sign" /own-check -d a=b)"
 check "our greeting, another host" 403 "$(ask "$sign" /own-check -H "Host: $model")"
@@ -262,17 +262,17 @@ check "a request that only looks like it counts as any other" "200 200 403 429 4
 stop "$out"
 way_out
 check "a new way out has counted no sign-in" "0 0 0" "$(counts)"
-signed_in "a sign-in that is answered" 200 "1 1 0" answer=200
+signed_in "a sign-in that is answered" 200 "1 0 0" answer=200
 signed_in "a 502 is no answer" 502 "2 1 0" answer=502
-signed_in "nor is a 503" 503 "3 1 0" answer=503
-signed_in "nor a 504" 504 "4 1 0" answer=504
-signed_in "a 400 is a refusal" 400 "5 2 1" answer=400
-signed_in "so is a 401" 401 "6 3 2" answer=401
-signed_in "and a 403" 403 "7 4 3" answer=403
-signed_in "a 500 is an answer, not a refusal" 500 "8 5 3" answer=500
-signed_in "a server that stays silent gives no answer" 000 "9 5 3" silent
-check "another path is no sign-in" "200 9 5 3" "$(ask "$model" /v1internal:loadCodeAssist -d answer=502) $(counts)"
-check "nor is a sign-in that we refuse" "411 9 5 3" "$(ask "$sign" /token -H 'Transfer-Encoding: chunked' -d a=b) $(counts)"
+signed_in "nor is a 503" 503 "3 2 0" answer=503
+signed_in "nor a 504" 504 "4 3 0" answer=504
+signed_in "a 400 is a refusal, and ends the wait of those before" 400 "5 0 1" answer=400
+signed_in "so is a 401" 401 "6 0 2" answer=401
+signed_in "and a 403" 403 "7 0 3" answer=403
+signed_in "a 500 is an answer, not a refusal" 500 "8 0 3" answer=500
+signed_in "a server that stays silent gives no answer" 000 "9 1 3" silent
+check "another path is no sign-in" "200 9 1 3" "$(ask "$model" /v1internal:loadCodeAssist -d answer=502) $(counts)"
+check "nor is a sign-in that we refuse" "411 9 1 3" "$(ask "$sign" /token -H 'Transfer-Encoding: chunked' -d a=b) $(counts)"
 stop "$out"
 way_out
 crowd=()
@@ -280,11 +280,11 @@ for _ in $(seq 200); do crowd+=(-o /dev/null "https://$sign/token"); done
 curl -s -m 60 -Z --parallel-max 200 --parallel-immediate --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 -d answer=200 \
   -w '%{http_code}\n' "${crowd[@]}" > "$work/crowd"
 check "200 sign-ins at once come through" 200 "$(grep -c '^200$' "$work/crowd")"
-check "and not one is lost from the counts" "200 200 0" "$(counts)"
+check "and not one is lost from the counts" "200 0 0" "$(counts)"
 stop "$out"
 stop "$far"
 way_out
-signed_in "the real server is away" 503 "1 0 0" a=b
+signed_in "the real server is away" 503 "1 1 0" a=b
 stop "$out"
 way_out
 settled

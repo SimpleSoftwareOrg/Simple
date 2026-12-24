@@ -67,13 +67,13 @@ bridge() {
   counted="${said#* }"
 }
 unanswered() {
-  local said asked answered refused asked_before answered_before refused_before
+  local said asked waiting refused asked_before waiting_before refused_before
   said="$(own_check)"
   [ "${said%% *}" = 403 ] || [ "${said%% *}" = 429 ] || return 0
   [[ "$counted ${said#* }" =~ ^([0-9]+\ ){5}[0-9]+$ ]] || return 1
-  read -r asked_before answered_before refused_before <<< "$counted"
-  read -r asked answered refused <<< "${said#* }"
-  [ "$refused" = "$refused_before" ] && [ $((asked - asked_before)) -gt $((answered - answered_before)) ]
+  read -r asked_before waiting_before refused_before <<< "$counted"
+  read -r asked waiting refused <<< "${said#* }"
+  [ "$refused" = "$refused_before" ] && [ "$asked" -gt "$asked_before" ] && [ "$waiting" -gt 0 ]
 }
 starts() {
   local code=0
@@ -114,7 +114,7 @@ with_agy() {
   [ ! -s "$held/stderr" ] || echo "factory-agent: agy wrote to its error output; it is not shown, because it may hold a sign-in address" >&2
   rm -rf "$HOME/.gemini"
   [ "${codes[1]}" = 0 ] || [ "${codes[0]}" != 0 ] || fail 70 "the event stream could not be read"
-  [ "${codes[0]}" = 0 ] || ! unanswered || fail 76 "the sign-in server gave no answer; the login is not to blame"
+  [ "${codes[0]}" = 0 ] || [ "${codes[0]}" -ge 128 ] || ! unanswered || fail 76 "the sign-in server gave no answer; the login is not to blame"
   ended "${codes[0]}"
 }
 "with_$engine"
