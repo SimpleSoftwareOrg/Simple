@@ -17,7 +17,7 @@ filter/filter.sh build                                # the way out: Squid in a 
 filter/filter.sh start SITE HOSTS_FILE                # one container for each site, with that site's hosts only
 ./start.sh --key KEY_FILE --page https://HOST/PATH --filter $DESK_HOME/filter/SITE
 ./page.sh https://HOST/OTHER                          # another job page while the guest runs, on a host of the same file
-./stop.sh
+./stop.sh                                             # takes about 60 s; --now does not wait
 ```
 
 - **When:** choose a time when the machine does not update or restart itself. List the hours in which it does in `DESK_NO_START_HOURS`.
@@ -34,7 +34,12 @@ filter/filter.sh start SITE HOSTS_FILE                # one container for each s
   again. The state stands in `PROFILE.state` before each step, so whoever was ended in between only calls the same again. `start.sh` refuses a profile whose last run
   is not finished. The copy is encrypted like the profile, with the same key, stands beside it with mode 0600, and there is never a second one. Not covered: a site that
   changes its sign-in during a run may refuse the older one.
-- `stop.sh` presses the guest's power button. Chrome closes, the profile disk is closed, the guest ends. After 20 s it is ended by force.
+- `stop.sh` waits until nothing has gone in or out for 5 s, at most 30 s, cuts the guest's network, waits 45 s, then presses the guest's power button. Chrome closes, the profile disk is closed, the guest ends.
+  After 20 s more it is ended by force. The wait is for the sign-in: Chrome writes a cookie to the disk up to 30 s after a page has set it, and not always
+  when it closes. Without the network no page can renew a sign-in during the wait. An answer that takes
+  the site longer than 5 s can still be cut off, and with it a sign-in that the site has just renewed. Broken off with Ctrl-C, it gives the network back and the guest runs on.
+  **`stop.sh --now`** is for an emergency: it presses the button at once, and a sign-in of the last 45 s may be lost.
+  After every end by force, whatever was waited for, a person may have to sign in again.
   It touches only a folder that `start.sh` made and the QEMU of that folder. When another guest holds the desk, it stops nothing and ends with an error.
 
 ## Files

@@ -9,6 +9,9 @@ DESK_SOCKETS=(read.sock qmp.sock stop.sock vnc.sock)
 DESK_MARK=.desk-run
 DESK_MIN_FREE_GB=60
 DESK_IMAGE_MAX_DAYS=14
+DESK_SIGN_IN_SECONDS=45 # after the last page, before the guest ends: measured, see README.md
+DESK_QUIET_SECONDS=5    # so long nothing goes in or out before the network is cut,
+DESK_QUIET_MOST=30      # unless the page does not come to rest in this time
 
 desk_fail() { echo "desk: $*" >&2; exit 1; }
 

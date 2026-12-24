@@ -112,7 +112,7 @@ ulimit -f 4194304
   -object "secret,id=profile-key,file=$key" \
   -drive "file=$profile,format=qcow2,if=virtio,encrypt.key-secret=profile-key,discard=unmap" \
   -device virtio-vga,edid=on,xres=1280,yres=800 -device virtio-keyboard-pci -device virtio-tablet-pci \
-  -netdev "user,id=net,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:3128-cmd:$outside" -device virtio-net-pci,netdev=net \
+  -netdev "user,id=net,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:3128-cmd:$outside" -device virtio-net-pci,netdev=net,id=card \
   -virtfs "local,path=$run/config,mount_tag=config,security_model=none,readonly=on" \
   -virtfs "local,path=$run/media,mount_tag=media,security_model=none,readonly=on" \
   -device virtio-serial-pci -chardev "socket,id=read,path=$run/read.sock,server=on,wait=off" -device virtserialport,chardev=read,name=desk.read \
