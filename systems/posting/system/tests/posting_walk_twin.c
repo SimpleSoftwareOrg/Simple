@@ -5,7 +5,7 @@
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "systems/posting/system/tests/posting_walk_kit.h"
 
-enum { TWIN_POST = APPROVAL_KIT_EVENT + 2, TWIN_ROUNDS = 24, TWIN_SECONDS = 5 };
+enum { TWIN_POST = APPROVAL_KIT_EVENT + 2, TWIN_ROUNDS = 24, TWIN_SECONDS = 5, TWIN_LOSES = 1, TWIN_IS_TOO_MANY = 2 };
 
 static const char TWIN_CHAT[] = "-1002223334445";
 static const char TWIN_KEY[] = "TELEGRAM_BOT_TOKEN_TEST";
@@ -101,12 +101,20 @@ bool walk_twin_withdrawn(ctest_t *test) {
     return true;
 }
 
-bool walk_twin_loses_an_answer(ctest_t *test) {
+static bool twin_gets_next(uint8_t answer) {
     walk_twin *twin = &walk_now()->twin;
-    (void)test;
     if (twin->is_there == 0 || twin->loses_next != 0) return false;
-    twin->loses_next = 1;
+    twin->loses_next = answer;
     return true;
+}
+
+bool walk_twin_loses_an_answer(ctest_t *test) {
+    (void)test;
+    return twin_gets_next(TWIN_LOSES);
+}
+
+bool walk_twin_has_too_many_calls(void) {
+    return twin_gets_next(TWIN_IS_TOO_MANY);
 }
 
 bool walk_twin_is_switched(ctest_t *test) {
@@ -169,6 +177,7 @@ bool walk_twin_reads(const char *bytes, size_t length) {
     memcpy(&head, bytes, sizeof head);
     twin->go_seq = head.go_seq;
     twin->is_open = 1;
+    twin->text_before = twin->online_text;
     twin->online_text = twin_text(bytes, length);
     twin_judge_call(twin->online_text);
     return true;
@@ -180,6 +189,21 @@ static void twin_is_done(void) {
     twin->is_online = twin->method == WALK_DELETE ? 0 : 1;
 }
 
+static void twin_is_answered(const e2e_answer_spec *spec) {
+    walk_now()->twin.loses_next = 0;
+    (void)walk_answer_to(walk_now()->twin.go_seq, spec);
+    walk_read_log();
+    e2e_drain_editorial(approval_kit_bench(), 3);
+    walk_read_log();
+}
+
+static void twin_is_told_to_wait(void) {
+    static const char body[] = "{\"ok\":false,\"error_code\":429,\"description\":\"Too Many Requests\",\"parameters\":{\"retry_after\":600}}";
+    const e2e_answer_spec spec = {.status = 429, .exchanged = 1, .body = body};
+    walk_now()->twin.online_text = walk_now()->twin.text_before;
+    twin_is_answered(&spec);
+}
+
 void walk_answer_twin(void) {
     static const char sent[] = "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1002223334445,\"type\":\"channel\"}}}";
     static const char deleted[] = "{\"ok\":true,\"result\":true}";
@@ -187,16 +211,16 @@ void walk_answer_twin(void) {
     e2e_answer_spec spec = {.status = 200, .exchanged = 1, .body = twin->method == WALK_DELETE ? deleted : sent};
     if (twin->is_open == 0) return;
     twin->is_open = 0;
+    if (twin->loses_next == TWIN_IS_TOO_MANY) {
+        twin_is_told_to_wait();
+        return;
+    }
     if (twin->loses_next != 0) {
         spec = (e2e_answer_spec){.status = 502, .exchanged = 1, .body = "{\"bad\":true}"};
         twin->is_lost = 1;
     }
-    twin->loses_next = 0;
     twin_is_done();
-    (void)walk_answer_to(twin->go_seq, &spec);
-    walk_read_log();
-    e2e_drain_editorial(approval_kit_bench(), 3);
-    walk_read_log();
+    twin_is_answered(&spec);
 }
 
 static const char *twin_fault(void) {

@@ -182,7 +182,20 @@ bool walk_open_the_pack(ctest_t *test) {
     return walk_pack_tool(test, ASSIST_MANUAL_ACTION_PACK, args) != NULL;
 }
 
-static void walk_make_an_owner(ctest_t *test) {
+bool walk_posts_the_pack(ctest_t *test) {
+    static walk_step step;
+    if (walk_now()->is_by_hand == 0) return false;
+    walk_pass(5u);
+    if (walk_now()->pack[0] == '\0' || walk_own_number() != 0) return false;
+    memset(&step, 0, sizeof step);
+    memcpy(step.pub_id, walk_now()->pack, sizeof step.pub_id);
+    if (!walk_post_the_pack(test, &step)) return false;
+    walk_pass(5u);
+    walk_run();
+    return true;
+}
+
+void walk_make_an_owner(ctest_t *test) {
     static const char words[] = "Ownerowner@example.test";
     static _Alignas(8) unsigned char room[sizeof(people_owners_seeded) + sizeof(people_added) + sizeof words];
     const people_added person = {.person = APPROVAL_KIT_PERSON, .name_bytes = 5, .email_bytes = sizeof words - 6u};
@@ -203,7 +216,7 @@ static bool walk_line_has(const char *line, const char *words) {
 }
 
 bool walk_answer_names(const char *answer, const walk_named *post) {
-    const unsigned minute = (unsigned)((post->utc / 60 + 120) % 1440);
+    const unsigned minute = (unsigned)((post->utc / 60 + 120 - walk_now()->zone_behind) % 1440);
     uint32_t named = 0;
     bool has_own = false;
     char at_time[16];
@@ -228,16 +241,14 @@ static void walk_read_title(char *title, size_t room) {
     (void)snprintf(title, room, "%.*s", (int)strcspn(found, "\n"), found);
 }
 
-bool walk_switch_back(ctest_t *test) {
+bool walk_switch_back(ctest_t *test, uint16_t tool, const char *args) {
     walk_world *world = walk_now();
     const bool has_neighbour = walk_is_in_a_week() && world->neighbour_state == WALK_NEIGHBOUR_APPROVED && world->neighbour_sent == 0;
     walk_named post = {.utc = walk_goes_out_at(), .count = has_neighbour ? 2u : 1u};
-    char args[128];
     (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
     walk_read_title(post.title, sizeof post.title);
     walk_make_an_owner(test);
-    (void)snprintf(args, sizeof args, "{\"channel\":%u,\"mode\":1,\"enabled\":true,\"lang_count\":1,\"name\":\"chan\"}", (unsigned)world->channel);
-    CHECK(test, approval_kit_tool(test, EDITORIAL_SETUP_TOOL_FIRST + 1u, args));
+    CHECK(test, approval_kit_tool(test, tool, args));
     world->is_ahead = post.utc > walk_clock();
     world->is_named = post.title[0] != '\0' && walk_answer_names(approval_kit_reply(), &post);
     return true;

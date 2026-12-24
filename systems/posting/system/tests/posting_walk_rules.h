@@ -24,6 +24,12 @@ typedef struct walk_verdict {
 } walk_verdict;
 
 bool walk_says(const char *row, const char *words);
+bool walk_is_fair_to_withdraw(const char *row);
+bool walk_asks_to_remove_a_wanted_post(const char *row);
+bool walk_blames_the_place(const char *row);
+const char *walk_what_to_do(const char *row);
+bool walk_notice_lasts(const char *row);
+bool walk_may_leave_a_notice(void);
 bool walk_take(ctest_t *test, const walk_step *step);
 bool walk_lie(ctest_t *test, const walk_step *step);
 void walk_settle(ctest_t *test);

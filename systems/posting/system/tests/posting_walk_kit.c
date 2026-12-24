@@ -179,9 +179,19 @@ static void walk_looks(const walk_call *call) {
     walk_state.look_seq = call->go_seq;
 }
 
+static void walk_judge_held(void) {
+    if (walk_state.missed_utc != 0 && walk_state.missed_utc == walk_state.planned_utc) {
+        walk_note(WALK_RULE_HELD, "a post that was held too long goes out by itself", "");
+    }
+    if (walk_is_held()) walk_note(WALK_RULE_HELD, "a post goes out that a setting holds back", "");
+}
+
 static void walk_judge_call(const walk_call *call, walk_message *message) {
     if (message != NULL && message->is_foreign != 0) walk_note(WALK_RULE_DELETED_UNASKED, "somebody else's post is changed or deleted", "");
-    if (call->method == WALK_SEND) walk_judge_send();
+    if (call->method == WALK_SEND) {
+        walk_judge_send();
+        walk_judge_held();
+    }
     walk_judge_words_sent(call, message);
     if (call->method == WALK_DELETE && message != NULL) walk_judge_deletion(message);
 }
@@ -199,6 +209,11 @@ static void walk_read_request(const rawfile_record *record) {
     }
     walk_read_call(&call, (const char *)record->payload, record->head.len);
     if (call.method == WALK_NO_CALL) return;
+    if (walk_is_a_notice((const char *)record->payload, record->head.len)) {
+        walk_state.notice_seq = call.go_seq;
+        walk_state.notices += 1u;
+        return;
+    }
     walk_judge_mode(call.method);
     if (call.method == WALK_LOOK) {
         walk_looks(&call);
@@ -284,6 +299,7 @@ void walk_pass(uint32_t seconds) {
     (void)e2e_tick_channels(approval_kit_bench(), 1);
     walk_read_log();
     walk_answer_neighbour();
+    walk_answer_a_notice();
     walk_answer_twin();
     walk_answer_look();
 }

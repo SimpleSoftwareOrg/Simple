@@ -21,6 +21,7 @@ enum {
     WALK_LENGTH_S = 7200,
     WALK_LATER_S = 3600,
     WALK_ANEW_S = 1800,
+    WALK_TOO_LONG_S = 4000,
     WALK_HALF_HOUR_LOOKS = 40,
     WALK_LOOK_S = 60,
     WALK_FIRST_NUMBER = 42,
@@ -81,8 +82,32 @@ typedef enum walk_rule {
     WALK_RULE_NO_END = 9,
     WALK_RULE_NO_EVENT = 10,
     WALK_RULE_WORKED_BY_HAND = 11,
+    WALK_RULE_HELD = 12,
+    WALK_RULE_APPROVER = 13,
     WALK_RULE_RESTART = 14
 } walk_rule;
+
+typedef enum walk_effect {
+    WALK_HELD_ANYHOW = 1,
+    WALK_HELD_FOR_ITS_PRICE = 2,
+    WALK_HELD_TODAY = 3,
+    WALK_HELD_FOR_ITS_EVENT = 4,
+    WALK_HELD_EVERY_DAY = 5,
+    WALK_RENEWS = 1,
+    WALK_RENEWS_WHAT_WAITS = 2,
+    WALK_RENEWS_A_DRAFT = 3,
+    WALK_RENEWS_EVERY_KIND = 4,
+    WALK_RENEWS_A_WAITING_DRAFT = 5
+} walk_effect;
+
+typedef struct walk_setting {
+    char code;
+    uint8_t held;
+    uint8_t renews;
+    uint8_t goes_back;
+    bool (*change)(ctest_t *test, bool is_on);
+    bool (*has_arrived)(bool is_on);
+} walk_setting;
 
 typedef struct walk_message {
     uint32_t number;
@@ -135,6 +160,7 @@ typedef struct walk_twin {
     uint32_t texts;
     uint32_t approved;
     uint32_t online_text;
+    uint32_t text_before;
     uint32_t sent;
     uint8_t is_there;
     uint8_t is_open;
@@ -164,7 +190,13 @@ typedef struct walk_world {
     walk_call call;
     int64_t start_utc;
     int64_t planned_utc;
+    int64_t missed_utc;
     uint64_t look_seq;
+    uint64_t notice_seq;
+    uint64_t settings;
+    uint64_t renewed;
+    uint64_t chosen_settings;
+    int64_t chosen_utc;
     uint32_t message_count;
     uint32_t finding_count;
     uint32_t lost_count;
@@ -181,7 +213,10 @@ typedef struct walk_world {
     uint32_t approved_version;
     uint32_t text_before;
     uint32_t version_before;
+    uint32_t notices;
+    uint32_t price_from;
     uint16_t flags;
+    uint16_t zone_behind;
     uint8_t status;
     uint8_t has_shown;
     uint8_t is_withdrawn;
@@ -197,6 +232,7 @@ typedef struct walk_world {
     uint8_t is_looking;
     uint8_t is_by_hand;
     uint8_t is_left_alone;
+    char behind;
     uint8_t has_pack;
     uint8_t is_ahead;
     uint8_t is_named;
@@ -207,6 +243,7 @@ typedef struct walk_world {
     uint8_t approved_place;
     uint8_t place_before;
     uint8_t has_yes_before;
+    uint8_t has_moved;
     walk_twin twin;
     char kind;
     char missed;
@@ -248,7 +285,8 @@ void walk_correct_by_hand(void);
 void walk_number_is_typed(void);
 void walk_post_by_hand(void);
 bool walk_open_the_pack(ctest_t *test);
-bool walk_switch_back(ctest_t *test);
+bool walk_switch_back(ctest_t *test, uint16_t tool, const char *args);
+bool walk_posts_the_pack(ctest_t *test);
 bool walk_answer_names(const char *answer, const walk_named *post);
 bool walk_is_excused(uint32_t rule);
 
@@ -293,6 +331,7 @@ bool walk_twin_approved(ctest_t *test);
 bool walk_twin_corrected(ctest_t *test);
 bool walk_twin_withdrawn(ctest_t *test);
 bool walk_twin_loses_an_answer(ctest_t *test);
+bool walk_twin_has_too_many_calls(void);
 bool walk_twin_is_switched(ctest_t *test);
 bool walk_is_of_the_twin(const char *words);
 bool walk_twin_started(const channels_started *started);
@@ -308,6 +347,20 @@ void walk_judge_words(const char *where, const char *words);
 bool walk_is_of_another_post(const char *row);
 bool walk_answers_falsely(ctest_t *test);
 bool walk_act(ctest_t *test, char letter);
+void walk_event_changed(void);
+void walk_make_an_owner(ctest_t *test);
+bool walk_changes_a_setting(ctest_t *test, char code);
+bool walk_is_held(void);
+bool walk_setting_is_on(char code);
+bool walk_settings_are_there(void);
+bool walk_setting_tool(ctest_t *test, uint16_t tool, const char *args);
+bool walk_setting_rule(ctest_t *test, const char *kind, const char *more);
+bool walk_setting_descriptor(ctest_t *test, bool is_enabled, bool is_short);
+const posting_content_event *walk_setting_event(void);
+const walk_setting *walk_more_settings(size_t index);
+bool walk_the_approver_goes(ctest_t *test, char code);
+bool walk_is_a_notice(const char *bytes, size_t length);
+void walk_answer_a_notice(void);
 bool walk_play(ctest_t *test, const char *story);
 void walk_expect_rights(uint16_t flags);
 

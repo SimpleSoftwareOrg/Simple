@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "systems/posting/system/tests/posting_walk_kit.h"
+#include "systems/posting/system/tests/posting_walk_rules.h"
 
 void walk_take_back(void) {
     walk_world *world = walk_now();
@@ -129,4 +129,51 @@ void walk_judge_words_sent(const walk_call *call, const walk_message *message) {
     if (call->text != walk_now()->approved_text) walk_note(WALK_RULE_SHOWN, "a text goes out that is not the approved one", "");
     if (call->method != WALK_EDIT || message == NULL || message->is_taken_back == 0) return;
     walk_note(WALK_RULE_WITHDRAW, "a withdrawn post is changed, and no sheet said so", "");
+}
+
+bool walk_is_fair_to_withdraw(const char *row) {
+    const bool can_edit = (walk_now()->flags & EDITORIAL_CHAN_CAN_EDIT) != 0;
+    if (!walk_is_wanted() || walk_is_held() || (walk_says(row, "if its text is right") && !can_edit && walk_online() > 0)) return true;
+    if (walk_says(row, "by hand") && walk_by_hand_is_fair()) return true;
+    return walk_says(row, "edit") && (walk_online() == 0 || walk_old_words() != NULL);
+}
+
+bool walk_asks_to_remove_a_wanted_post(const char *row) {
+    static const char *const REMOVES[] = {"remove it by hand", "delete it there by hand", "delete it by hand", "delete the message there by hand"};
+    if (walk_online() == 0 || !walk_is_wanted() || walk_is_to_go()) return false;
+    if (walk_says(row, "correct the text there by hand") || walk_says(row, "change the message there by hand")) return false;
+    for (size_t index = 0; index < sizeof REMOVES / sizeof REMOVES[0]; index++) {
+        if (walk_says(row, REMOVES[index])) return true;
+    }
+    return false;
+}
+
+bool walk_blames_the_place(const char *row) {
+    const walk_world *world = walk_now();
+    return world->has_moved == 0 && (walk_says(row, "another destination") || walk_says(row, "the place this post goes to was changed"));
+}
+
+const char *walk_what_to_do(const char *row) {
+    const char *found = strstr(row, " do=");
+    return found == NULL ? row : found + 1;
+}
+
+bool walk_notice_lasts(const char *row) {
+    return walk_says(row, "this notice stays until the event is over");
+}
+
+static bool walk_number_was_typed(void) {
+    const walk_world *world = walk_now();
+    for (uint32_t index = 0; index < world->message_count; index++) {
+        if (walk_is_own(&world->messages[index]) && world->messages[index].is_number_typed != 0) return true;
+    }
+    return false;
+}
+
+bool walk_may_leave_a_notice(void) {
+    const walk_world *world = walk_now();
+    const bool can_edit = (world->flags & EDITORIAL_CHAN_CAN_EDIT) != 0;
+    const bool has_begun = walk_clock() >= world->start_utc;
+    if (walk_has_no_event() || !walk_is_wanted() || walk_online() == 0) return false;
+    return world->has_moved != 0 || !can_edit || (has_begun && walk_number_was_typed());
 }

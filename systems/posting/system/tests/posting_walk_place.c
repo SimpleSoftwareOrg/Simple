@@ -42,6 +42,7 @@ const char *walk_chat_of(uint8_t place) {
 bool walk_place_changes(ctest_t *test) {
     walk_world *world = walk_now();
     if (world->channel != WALK_TELEGRAM || world->place == WALK_PLACE_NONE) return false;
+    world->has_moved = 1;
     world->place = world->place == WALK_PLACE_USUAL ? WALK_PLACE_OTHER : WALK_PLACE_USUAL;
     approval_kit_set_place(test, walk_chat_of(world->place));
     return true;
@@ -50,6 +51,7 @@ bool walk_place_changes(ctest_t *test) {
 bool walk_place_goes_away(ctest_t *test) {
     walk_world *world = walk_now();
     if (world->channel != WALK_TELEGRAM || world->place == WALK_PLACE_NONE) return false;
+    world->has_moved = 1;
     world->place = WALK_PLACE_NONE;
     place_ids(test, 0, "");
     return true;
@@ -108,16 +110,18 @@ static bool place_sender_has_arrived(uint8_t mode) {
     const walk_world *world = walk_now();
     const chan_sync_book *book = posting_bench_sync(approval_kit_bench());
     const chan_sync_channel *sender = &book->channels[world->channel - 1u];
-    if (sender->switch_on == 0 || sender->flags != world->flags || sender->mode != mode) return false;
+    const bool is_half = walk_setting_is_on('D') || world->behind != 0;
+    if ((sender->switch_on == 0) != walk_setting_is_on('o') || sender->flags != world->flags || (!is_half && sender->mode != mode)) return false;
     return world->twin.is_there == 0 || (book->channels[WALK_TWIN_CHANNEL - 1].switch_on == 0) == (world->twin.is_off != 0);
 }
 
 static bool place_channel_has_arrived(void) {
     const walk_world *world = walk_now();
-    const uint8_t mode = world->is_by_hand != 0 ? EDITORIAL_MODE_MANUAL : EDITORIAL_MODE_API;
+    const uint8_t usual = walk_setting_is_on('D') ? EDITORIAL_MODE_DESK : EDITORIAL_MODE_API;
+    const uint8_t mode = world->is_by_hand != 0 ? EDITORIAL_MODE_MANUAL : usual;
     posting_content_channel channel;
     if (!posting_content_channel_of(posting_bench_content(approval_kit_bench()), world->channel, &channel)) return false;
-    return channel.desc.flags == world->flags && channel.mode == mode && place_sender_has_arrived(mode);
+    return channel.desc.flags == world->flags && (world->behind == 'H' || channel.mode == mode) && place_sender_has_arrived(mode);
 }
 
 static const posting_content_event *place_event(void) {
