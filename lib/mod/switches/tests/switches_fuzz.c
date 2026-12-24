@@ -37,7 +37,8 @@ static void require(bool holds) {
 
 static bool too_old(const model *entry, const ev_head *head) {
     const uint64_t days_400 = 34560000000000;
-    if ((entry->state != SWITCHES_NEVER_SET && entry->state != SWITCHES_ALL) || entry->left_us == 0 || !ev_time_known(head) || head->time_us < entry->left_us) return false;
+    bool may_go = entry->state == SWITCHES_NEVER_SET || entry->state == SWITCHES_ALL;
+    if (!may_go || entry->left_us == 0 || !ev_time_known(head) || head->time_us < entry->left_us) return false;
     return (uint64_t)head->time_us - (uint64_t)entry->left_us >= days_400;
 }
 
@@ -83,7 +84,7 @@ static void check_gone(const model *entry, bool old) {
 }
 
 static bool is_named(const char *name) {
-    core_str_t list[SWITCHES_DROPPED_NAMES];
+    static core_str_t list[SWITCHES_DROPPED_NAMES];
     uint32_t count = switches_last_dropped(&box.book, list, SWITCHES_DROPPED_NAMES);
     for (uint32_t index = 0; index < count; index++) {
         if (core_str_eq(list[index], core_str_from_cstr(name))) return true;

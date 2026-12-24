@@ -89,9 +89,9 @@ gives each number once, so no number comes back, also after an entry was dropped
 
 **The book of the system that owns the switches decides.** A sender reads `order` there. A copy in another system gets both events by routes, and its
 two folds are called with `switches_routed_head(head)`, so it keeps the numbers of the owner. A copy that is linked from the start is the same book.
-**A copy that is linked late** knows only what it heard: it holds a newer number for a switch than the owner does, so it refuses each `set` until the
-next *off*, which gives both the same number. It is never more open than the owner through a late order, but it may be more closed. So link a copy
-together with the owner, or turn the switch off and on again.
+**A copy that is linked late** knows only what it heard. A switch that was set before stands there as declared, so one that was turned off may answer
+yes. It also holds a newer number than the owner, so it refuses each `set` until the next *off*, which gives both the same number. So link a copy
+together with the owner; when that is too late, turn each switch off once and set it again.
 
 ## Files
 
