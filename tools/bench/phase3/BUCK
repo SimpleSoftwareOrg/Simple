@@ -12,11 +12,13 @@ c_library(
         "src/phase3_marks.c",
         "src/phase3_plan.c",
         "src/phase3_replay.c",
+        "src/phase3_state.c",
     ],
     headers = ["phase3_new.h"],
     exported_deps = [
         "//apps/club/app:app",
         "//lib/base/core:core",
+        "//lib/fmt/sha256:sha256",
         "//lib/rt/evhost:evhost",
         "//lib/rt/evplan:evplan",
         "//lib/rt/evreplay:evreplay",
@@ -34,6 +36,8 @@ c_library(
     deps = [
         ":files",
         ":new",
+        ":record",
+        ":summary",
     ],
     exported_deps = ["//lib/base/core:core"],
 )
@@ -44,12 +48,57 @@ c_binary(
     deps = [":new_program"],
 )
 
-c_embed(name = "small_raw", src = "tests/data/small.raw", symbol = "phase3_small_raw", max_bytes = 1048576)
+c_embed(name = "case_text", src = "tests/data/small.case", symbol = "phase3_case_text", max_bytes = 65536)
 
 c_embed(name = "small_prev_raw", src = "tests/data/small-prev.raw", symbol = "phase3_small_prev_raw", max_bytes = 1048576)
 
+c_embed(name = "small_prev_state", src = "tests/data/small-prev.state", symbol = "phase3_small_prev_state", max_bytes = 65536)
+
+c_embed(name = "small_prev_lacks", src = "tests/data/small-prev.lacks", symbol = "phase3_small_prev_lacks", max_bytes = 65536)
+
+c_embed(name = "small_summary", src = "tests/data/small.summary", symbol = "phase3_small_summary", max_bytes = 262144)
+
+c_library(
+    name = "record",
+    srcs = ["src/phase3_record.c"],
+    headers = ["phase3_record.h"],
+    deps = [
+        ":case_text",
+        "//tools/e2e/app:new",
+        "//tools/e2e/case:case",
+        "//lib/sim/simfs:simfs",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "summary",
+    srcs = ["src/phase3_summary.c"],
+    headers = ["phase3_summary.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/view/declare:declare",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
 c_test(name = "phase3_plan_test", srcs = ["tests/phase3_plan_test.c"], deps = [":new"])
 
-c_test(name = "phase3_replay_test", srcs = ["tests/phase3_replay_test.c"], deps = [":new", ":small_prev_raw", ":small_raw"])
+c_test(
+    name = "phase3_replay_test",
+    srcs = ["tests/phase3_replay_test.c"],
+    deps = [":new", ":record", ":small_prev_raw", ":small_prev_state"],
+)
 
-c_test(name = "phase3_new_program_test", srcs = ["tests/phase3_new_program_test.c"], deps = [":new_program", ":small_raw"])
+c_test(
+    name = "phase3_summary_test",
+    srcs = ["tests/phase3_summary_test.c"],
+    deps = [":record", ":small_prev_lacks", ":small_prev_raw", ":small_summary", ":summary", "//lib/rt/rawfile:rawfile"],
+)
+
+c_test(name = "phase3_new_program_test", srcs = ["tests/phase3_new_program_test.c"], deps = [":new_program", ":record"])

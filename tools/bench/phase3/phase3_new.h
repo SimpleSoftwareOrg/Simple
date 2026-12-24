@@ -70,5 +70,6 @@ bool phase3_plan_print(phase3_plan_room *room, core_buf_t *out);
 core_str_t phase3_file_name(void);
 bool phase3_replay_run(phase3_replay_room *room, core_str_t file, phase3_pass pass, uint32_t rounds);
 bool phase3_replay_print(const phase3_replay_room *room, core_buf_t *out);
+bool phase3_state_print(const phase3_replay_room *room, core_buf_t *out);
 
 #endif

@@ -15,6 +15,16 @@ bool phase3_file_read(const char *path, char *room, size_t capacity, size_t *len
     return fclose(stream) == 0 && whole && !failed;
 }
 
+bool phase3_file_write(const char *path, const char *bytes, size_t length) {
+    FILE *stream = fopen(path, "wb");
+    bool fine;
+    if (stream == NULL) {
+        return false;
+    }
+    fine = fwrite(bytes, 1, length, stream) == length;
+    return fclose(stream) == 0 && fine;
+}
+
 bool phase3_rounds_read(const char *text, uint32_t most, uint32_t *rounds) {
     uint64_t value = 0;
     size_t index = 0;

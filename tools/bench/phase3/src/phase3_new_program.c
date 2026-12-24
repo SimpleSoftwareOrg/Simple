@@ -2,6 +2,8 @@
 
 #include "tools/bench/phase3/phase3_new.h"
 #include "tools/bench/phase3/phase3_new_program.h"
+#include "tools/bench/phase3/phase3_record.h"
+#include "tools/bench/phase3/phase3_summary.h"
 #include "tools/bench/phase3/src/phase3_files.h"
 
 static phase3_plan_room plan_room;
@@ -10,7 +12,10 @@ static char file_room[PHASE3_DATA_BYTES / 2u];
 
 static const char usage_text[] =
     "usage: phase3_new plan\n"
-    "       phase3_new replay <event file> verify|fold|refold <rounds>\n";
+    "       phase3_new replay <event file> verify|fold|refold <rounds>\n"
+    "       phase3_new record <event file>\n"
+    "       phase3_new summary <event file>\n"
+    "       phase3_new state <event file>\n";
 
 static phase3_new_exit say(core_buf_t *out, const char *lead, const char *detail, phase3_new_exit code) {
     core_buf_put_str(out, core_str_from_cstr(lead));
@@ -53,12 +58,45 @@ static phase3_new_exit replay(char **arguments, core_buf_t *out) {
     return fine ? PHASE3_NEW_EXIT_OK : PHASE3_NEW_EXIT_FAIL;
 }
 
+static phase3_new_exit record(const char *path, core_buf_t *out) {
+    core_str_t made = phase3_record();
+    if (made.len == 0) return say(out, "the case did not record", "", PHASE3_NEW_EXIT_FAIL);
+    if (!phase3_file_write(path, made.ptr, made.len)) return say(out, "cannot write ", path, PHASE3_NEW_EXIT_USAGE);
+    return PHASE3_NEW_EXIT_OK;
+}
+
+static phase3_new_exit summary(const char *path, core_buf_t *out) {
+    size_t length = 0;
+    if (!phase3_file_read(path, file_room, sizeof file_room, &length)) return say(out, "cannot read ", path, PHASE3_NEW_EXIT_USAGE);
+    if (!phase3_summary((core_str_t){file_room, length}, out)) return say(out, "cannot sum up ", path, PHASE3_NEW_EXIT_FAIL);
+    return PHASE3_NEW_EXIT_OK;
+}
+
+static phase3_new_exit state(const char *path, core_buf_t *out) {
+    size_t length = 0;
+    if (!phase3_file_read(path, file_room, sizeof file_room, &length)) return say(out, "cannot read ", path, PHASE3_NEW_EXIT_USAGE);
+    if (!phase3_replay_run(&replay_room, (core_str_t){file_room, length}, PHASE3_FOLD_ONLY, 1) ||
+        !phase3_state_print(&replay_room, out)) {
+        return say(out, "cannot sum up the state of ", path, PHASE3_NEW_EXIT_FAIL);
+    }
+    return PHASE3_NEW_EXIT_OK;
+}
+
 phase3_new_exit phase3_new_program(int count, char **arguments, core_buf_t *out) {
     if (arguments == NULL || count < 2) {
         return say(out, usage_text, "", PHASE3_NEW_EXIT_USAGE);
     }
     if (count == 2 && strcmp(arguments[1], "plan") == 0) {
         return print_plan(out);
+    }
+    if (count == 3 && strcmp(arguments[1], "record") == 0) {
+        return record(arguments[2], out);
+    }
+    if (count == 3 && strcmp(arguments[1], "summary") == 0) {
+        return summary(arguments[2], out);
+    }
+    if (count == 3 && strcmp(arguments[1], "state") == 0) {
+        return state(arguments[2], out);
     }
     if (count == 5 && strcmp(arguments[1], "replay") == 0) {
         return replay(arguments, out);
