@@ -105,11 +105,13 @@ static bool is_desk(const drafting_emit_ctx *ctx, uint8_t channel) {
     return slot->mode == EDITORIAL_MODE_DESK || slot->desc.mode == EDITORIAL_MODE_DESK;
 }
 
+static bool event_is_hidden(const drafting_emit_ctx *ctx, const drafting_post *post) {
+    const drafting_event *event = post == NULL || post->used == 0 ? NULL : drafting_event_find(ctx->state, post->event_id);
+    return event != NULL && event->has_core != 0 && event->core.status == DRAFTING_STATUS_HIDDEN;
+}
+
 static uint8_t overtaken_reason(const drafting_emit_ctx *ctx, const drafting_pub *pub) {
-    const drafting_post *post = drafting_post_find(ctx->state, pub->post_id);
-    const drafting_event *event = post == NULL ? NULL : drafting_event_find(ctx->state, post->event_id);
-    const bool is_hidden = event != NULL && event->has_core != 0 && event->core.status == DRAFTING_STATUS_HIDDEN;
-    return is_hidden ? EDITORIAL_ATTENTION_EVENT_HIDDEN : EDITORIAL_ATTENTION_EVENT_CHANGED;
+    return event_is_hidden(ctx, drafting_post_find(ctx->state, pub->post_id)) ? EDITORIAL_ATTENTION_EVENT_HIDDEN : EDITORIAL_ATTENTION_EVENT_CHANGED;
 }
 
 static bool pub_is_overtaken(const drafting_emit_ctx *ctx, const drafting_pub *pub) {
@@ -142,14 +144,45 @@ bool drafting_may_be_online(const drafting_emit_ctx *ctx, const drafting_post *p
     return false;
 }
 
+static bool tell_if_overtaken(drafting_emit_ctx *ctx, const drafting_pub *pub) {
+    if (pub->state != EDITORIAL_PUB_LIVE_STATE || !pub_is_overtaken(ctx, pub)) return true;
+    if (ctx->attentions >= DRAFTING_CHECK_BATCH_MAX) {
+        ctx->need_wake = true;
+        return false;
+    }
+    drafting_ask_attention(ctx, pub, overtaken_reason(ctx, pub));
+    return true;
+}
+
+static bool is_untold_live(const drafting_pub *pub) {
+    if (pub->state != EDITORIAL_PUB_LIVE_STATE || pub->used == 0 || pub->attention_mask == DRAFTING_PUB_OVERTAKEN) return false;
+    return (pub->attention_mask & DRAFTING_ATTENTION_BITS[EDITORIAL_ATTENTION_EVENT_HIDDEN]) == 0;
+}
+
+static bool any_untold_live(const drafting_state *state) {
+    for (size_t index = 0; index < DRAFTING_PUBS_CAP; index++) {
+        if (is_untold_live(&state->pubs[index])) return true;
+    }
+    return false;
+}
+
+static bool tell_hidden(drafting_emit_ctx *ctx, const drafting_post *post) {
+    if (post->state == EDITORIAL_POST_WITHDRAWN_STATE || !event_is_hidden(ctx, post)) return true;
+    for (size_t index = 0; index < DRAFTING_PUBS_CAP; index++) {
+        const drafting_pub *pub = &ctx->state->pubs[index];
+        if (!is_untold_live(pub) || memcmp(pub->post_id, post->post_id, EDITORIAL_ID_BYTES) != 0) continue;
+        if (!tell_if_overtaken(ctx, pub)) return false;
+    }
+    return true;
+}
+
 void drafting_tell_overtaken(drafting_emit_ctx *ctx) {
     for (size_t index = 0; index < DRAFTING_PUBS_CAP; index++) {
         const drafting_pub *pub = &ctx->state->pubs[index];
-        if (pub->state != EDITORIAL_PUB_LIVE_STATE || !pub_is_overtaken(ctx, pub)) continue;
-        if (ctx->attentions >= DRAFTING_CHECK_BATCH_MAX) {
-            ctx->need_wake = true;
-            return;
-        }
-        drafting_ask_attention(ctx, pub, overtaken_reason(ctx, pub));
+        if (pub->attention_mask == DRAFTING_PUB_OVERTAKEN && !tell_if_overtaken(ctx, pub)) return;
+    }
+    if (!any_untold_live(ctx->state)) return;
+    for (size_t index = 0; index < DRAFTING_POSTS_CAP; index++) {
+        if (!tell_hidden(ctx, &ctx->state->posts[index])) return;
     }
 }

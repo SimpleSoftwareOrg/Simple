@@ -37,6 +37,7 @@ typedef struct posting_content_approval {
     uint8_t for_edit;
     uint8_t button_known;
     uint8_t older_live;
+    uint8_t out;
     uint8_t is_live;
     uint8_t pictures_why;
     uint8_t picture_count;

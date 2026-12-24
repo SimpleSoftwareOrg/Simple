@@ -92,7 +92,7 @@ static bool is_for_a_new_post(const posting_view_facts *facts, const posts_entry
     return !posting_content_approval_of(facts->content, entry->post_id, &found) || found.edits_live == 0;
 }
 
-static live_words_case live_case_of(const posting_view_facts *facts, const posting_alert_record *record) {
+live_words_case posting_facts_live_case(const posting_view_facts *facts, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     live_words_case item = {.reason = record->reason, .post_state = entry != NULL ? entry->state : 0u};
     item.is_kept = entry != NULL && posting_view_is_kept(facts, entry) ? 1u : 0u;
@@ -107,7 +107,7 @@ static live_words_case live_case_of(const posting_view_facts *facts, const posti
 }
 
 static void put_live_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
-    const live_words_case item = live_case_of(facts, record);
+    const live_words_case item = posting_facts_live_case(facts, record);
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, live_words_action(&item));
     posting_view_buf_id(buf, " post_id=", record->post_id);
@@ -171,6 +171,7 @@ static bool is_beside_a_new_post(const posting_view_facts *facts, const posting_
 
 bool posting_facts_left_online(const posting_view_facts *facts, const posting_alert_record *record) {
     if (record->kind != POSTING_ALERT_PUB_ATTENTION || facts->follow == NULL || facts->pubs == NULL) return false;
+    if (posting_facts_text_is_dropped(facts, record)) return false;
     if (pub_follow_left_online(facts->follow, facts->pubs, record->subject) != NULL) return true;
     return pub_follow_left_withdrawn(facts->follow, facts->pubs, record->subject) != NULL && is_beside_a_new_post(facts, record);
 }
@@ -202,15 +203,16 @@ static bool put_gone_action(posting_view_buf *buf, const posting_view_facts *fac
 }
 
 static void put_left_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
-    const live_words_case item = live_case_of(facts, record);
+    const live_words_case item = posting_facts_live_case(facts, record);
     if (put_gone_action(buf, facts, record)) return;
-    if (posting_facts_put_nowhere_change(buf, facts, publications_by_id(facts->pubs, record->subject), &item)) return;
+    if (posting_facts_put_nowhere_change(buf, facts, record)) return;
     if (posting_facts_is_double(facts, record)) {
         posting_view_buf_id(buf, " action=resolve pub_id=", record->subject);
         posting_view_buf_cstr(buf, " do=");
         live_words_typed_step(buf, &item, "delete the old post there by hand, then call resolve with outcome not_online");
         return;
     }
+    if (item.is_typed == 0 && posting_facts_put_held_action(buf, facts, record)) return;
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, live_words_left_action(&item));
     posting_view_buf_id(buf, " post_id=", record->post_id);
@@ -248,7 +250,8 @@ static posting_alert_record told_first(const posting_view_facts *facts, const po
     posting_alert_record told = *record;
     const bool is_news = told.reason == POSTING_ALERT_REASON_EVENT || told.reason == POSTING_ALERT_REASON_EVENT_HIDDEN ||
                          told.reason == POSTING_ALERT_REASON_ADDRESS;
-    if (is_news && !is_beside_a_new_post(facts, record) && posting_facts_tells_withdrawal(facts, record)) told.reason = EDITORIAL_FOLLOW_ALERT_PERSON;
+    if (posting_facts_text_is_dropped(facts, record)) told.reason = POSTING_ALERT_REASON_EVENT;
+    else if (is_news && !is_beside_a_new_post(facts, record) && posting_facts_tells_withdrawal(facts, record)) told.reason = EDITORIAL_FOLLOW_ALERT_PERSON;
     return told;
 }
 
@@ -286,7 +289,7 @@ static const char *refused_change_todo(const posting_view_facts *facts, const po
         {"correct the text there by hand, then call resolve with outcome \"online\"; or call withdraw to take it down",
          "correct the text there by hand, then call resolve with outcome \"online\"; or call withdraw to take it down, then edit,"
          " approve and schedule it: it goes out as a new post"}};
-    return TODO[live_case_of(facts, record).can_delete != 0 ? 1 : 0][posting_rows_ahead(facts, entry) ? 1 : 0];
+    return TODO[posting_facts_live_case(facts, record).can_delete != 0 ? 1 : 0][posting_rows_ahead(facts, entry) ? 1 : 0];
 }
 
 static lost_words_step refused_change_step(const posting_view_facts *facts, const posting_alert_record *record, uint8_t *pub_id) {
@@ -321,7 +324,7 @@ static void lost_put_step(posting_view_buf *buf, const posting_view_facts *facts
 }
 
 static void put_hand_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record, const lost_words_step *step) {
-    const live_words_case item = live_case_of(facts, record);
+    const live_words_case item = posting_facts_live_case(facts, record);
     lost_words_put_action(buf, step, record->post_id);
     posting_view_buf_cstr(buf, " do=");
     live_words_typed_step(buf, &item, step->todo);
@@ -350,12 +353,27 @@ static bool put_message_action(posting_view_buf *buf, const posting_view_facts *
     return is_about_a_message(record) && !is_refused_change(record) && put_gone_action(buf, facts, record);
 }
 
-static bool put_own_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+static bool put_dropped_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    const posting_alert_record told = told_first(facts, record);
+    if (!posting_facts_text_is_dropped(facts, record)) return false;
+    put_live_action(buf, facts, &told);
+    return true;
+}
+
+static bool put_no_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const char *no_step = posting_rows_no_step(facts, record);
-    if (no_step != NULL) {
-        posting_view_put_no_step(buf, " action=none do=", no_step, "");
-        return true;
-    }
+    if (no_step == NULL) return false;
+    posting_view_put_no_step(buf, " action=none do=", no_step, "");
+    return true;
+}
+
+static bool has_live_words(const posting_view_facts *facts, const posting_alert_record *record) {
+    if (!posting_alerts_has_post(record)) return false;
+    return is_left_typed(facts, record) || live_words_covers(record->kind, record->reason);
+}
+
+static bool put_own_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    if (put_no_action(buf, facts, record) || put_dropped_action(buf, facts, record)) return true;
     if (posting_facts_left_online(facts, record)) {
         put_left_action(buf, facts, record);
         return true;
@@ -364,7 +382,7 @@ static bool put_own_action(posting_view_buf *buf, const posting_view_facts *fact
     if (put_message_action(buf, facts, record)) return true;
     if (put_known_step(buf, facts, record)) return true;
     if (put_waiting_deletion(buf, facts, record)) return true;
-    if ((!is_left_typed(facts, record) && !live_words_covers(record->kind, record->reason)) || !posting_alerts_has_post(record)) return false;
+    if (!has_live_words(facts, record)) return false;
     put_live_action(buf, facts, record);
     return true;
 }
@@ -379,16 +397,24 @@ static bool put_begun_step(posting_view_buf *buf, const posting_view_facts *fact
     return true;
 }
 
+static bool is_waiting_draft(const posting_alert_record *record, const posts_entry *entry) {
+    return record->kind == POSTING_ALERT_DRAFT_WAIT && entry->state == EDITORIAL_POST_DRAFT;
+}
+
+static bool is_about_a_text(const posting_alert_record *record, const posts_entry *entry) {
+    if (record->kind == POSTING_ALERT_POST_FAILED || record->kind == POSTING_ALERT_POST_MISSED) return true;
+    return record->kind == POSTING_ALERT_APPROVAL_LOST || is_waiting_draft(record, entry);
+}
+
 static lost_words_step text_step(const posting_view_facts *facts, const posting_alert_record *record, const posts_entry *entry) {
-    const bool is_draft = record->kind == POSTING_ALERT_DRAFT_WAIT && entry->state == EDITORIAL_POST_DRAFT;
-    const bool failed = record->kind == POSTING_ALERT_POST_FAILED;
     lost_words_step step = {0};
-    if (!is_draft && !failed && record->kind != POSTING_ALERT_APPROVAL_LOST) return step;
+    if (!is_about_a_text(record, entry)) return step;
     step = posting_facts_first(facts, entry);
-    if (step.action != NULL) return step;
-    if (failed) return failed_words_next(facts->content, entry->post_id, entry->state);
+    if (step.action == NULL) step = posting_facts_held_step(facts, entry);
+    if (step.action != NULL || record->kind == POSTING_ALERT_POST_MISSED) return step;
+    if (record->kind == POSTING_ALERT_POST_FAILED) return failed_words_next(facts->content, entry->post_id, entry->state);
     step = lost_words_next(facts->content, entry->post_id, entry->state);
-    return is_draft && strcmp(step.action, "approve") == 0 ? (lost_words_step){0} : step;
+    return is_waiting_draft(record, entry) && strcmp(step.action, "approve") == 0 ? (lost_words_step){0} : step;
 }
 
 void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *shown) {
@@ -417,7 +443,7 @@ void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts 
     posting_view_put_alert_reason(buf, facts, record);
     if (!lost && posting_rows_no_step(facts, record) == NULL) {
         posting_view_buf_cstr(buf, "\ndo: ");
-        posting_view_buf_cstr(buf, failed_words_next(facts->content, entry->post_id, entry->state).todo);
+        posting_view_buf_cstr(buf, text_step(facts, record, entry).todo);
     }
     posting_view_buf_raw(buf, "\n", 1u);
 }

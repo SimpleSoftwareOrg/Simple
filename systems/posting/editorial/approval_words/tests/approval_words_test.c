@@ -97,8 +97,8 @@ static void t_every_cause_has_its_own_words(ctest_t *test) {
     static const posting_content_approval found = {.written_start_utc = 1, .event_start_utc = 2};
     memset(&words_content, 0, sizeof words_content);
     CHECK_EQ_U64(test, words_of_case(0, &found).len, 0);
-    CHECK_EQ_U64(test, words_of_case(APPROVAL_WORDS_BEGUN + 1u, &found).len, 0);
-    for (uint8_t why = 1; why <= APPROVAL_WORDS_BEGUN; why++) {
+    CHECK_EQ_U64(test, words_of_case(APPROVAL_WORDS_WHYS, &found).len, 0);
+    for (uint8_t why = 1; why < APPROVAL_WORDS_WHYS; why++) {
         core_str_t words = words_of_case(why, &found);
         CHECK(test, words.len > 40 && words.len < APPROVAL_WORDS_MAX);
         memcpy(words_before[why], words.ptr, words.len);

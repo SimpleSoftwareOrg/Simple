@@ -69,6 +69,15 @@ A change that is closed as `SUPERSEDED` went into a message that a newer one rep
 message stays on the way out: the change does not make it a live post again.
 A confirmed `editorial.pub_live` by the system opens it again: the old message is online, so nothing new may go out beside it.
 
+**What of this post is online?** `posting_content_out_of_post(state, post_id)` and `posting_content_out_of_pub(state, pub_id)` answer it from the
+rows of all its messages (`posting_book_out_of`), and `older_live` is worked out from the same rows. The sender asks the second one right
+before every call that makes a post: any answer but `NONE`, or no free row, and nothing goes out.
+
+**The hash of now** is kept in the row of every approved post, for the check on every tick. The folds that change something it covers
+compute it again: the post and its pictures; the event with name, address and pictures, also when its row goes to another event; the
+route and its ids; the channel's descriptor; the approval itself, whose end clears it. `posting_content_glance` reads the kept hash;
+`approve`, `schedule`, a planned time and the sender always compute it fresh. `posting_content_kept_test` compares both after every record.
+
 **May an older message of this post still be online?** `older_live` is the one answer, and every way out asks it: `approve`, `schedule`, the
 week, the rhythm, and once more right before the call. Unless the new text replaces that message, `send_why` is then
 `POSTING_APPROVAL_OLD_ONLINE`: a send now would be a second message, whoever asks for it. It ends when the message is known to be gone:
@@ -95,11 +104,7 @@ route's form has an empty `parts` list, was made without a text on purpose.
 `posting_content_waits_only_for(state, pub_id)` answers whether an approved text has no time yet and could be scheduled as soon as the
 publication `pub_id` is known to be gone. `resolve` uses it for its last sentence; it decides nothing about sending.
 
-`posting_content_has_no_place(state, post_id, &route_id)` answers that a post of an API channel has nowhere to go and is not online, and
-gives the route whose ids are missing: 0 is the channel's default, another number is a route that has ids, but none that names a place.
-`posting_content_goes_nowhere(state, post_id)` is true when such a post is approved or planned and nothing else holds it. It reads the same
-applied route as the approval check, so the lists, `schedule` and `approve` cannot disagree. Manual and desk channels never ask for a place.
-`posting_content_change_has_no_place` answers the same for a post that is online in an older version: a correction needs the old destination.
+Whether a post has a destination at all is answered by the helper `editorial/posting_out`.
 
 `posting_content_sent_place(state, pub_id)` gives the place a publication was sent to, or `NULL` when it is not known.
 `posting_content_place_held(state, pub_id)` answers whether the route of its post still names that place. It compares the ids, so a

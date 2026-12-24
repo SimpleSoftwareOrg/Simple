@@ -1,4 +1,5 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 
 static void put_missing(posting_view_buf *buf, uint8_t channel, uint16_t route_id) {
     if (route_id != 0) {

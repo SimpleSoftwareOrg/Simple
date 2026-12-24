@@ -1,6 +1,7 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
 
 static const publications_record *handed_over(const posting_view_facts *facts, const posts_entry *entry) {
@@ -61,10 +62,14 @@ static bool lost_its_place(const posts_entry *entry, const live_words_case *item
     return item->is_ended != 0 && item->is_moved == SENT_PLACE_MOVED && (item->is_typed | item->is_begun) == 0;
 }
 
-bool posting_facts_put_nowhere_change(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *old, const live_words_case *item) {
+bool posting_facts_put_nowhere_change(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    const publications_record *old = publications_by_id(facts->pubs, record->subject);
     const posts_entry *entry = old == NULL ? NULL : posts_find(facts->posts, old->post_id);
     uint16_t route_id = 0;
-    if (entry == NULL || !lost_its_place(entry, item)) return false;
+    live_words_case item;
+    if (entry == NULL) return false;
+    item = posting_facts_live_case(facts, record);
+    if (!lost_its_place(entry, &item)) return false;
     if (!posting_content_change_has_no_place(facts->content, entry->post_id, &route_id)) return false;
     approval_words_nowhere_change(buf, entry->channel, route_id);
     (void)posting_names_append_time(buf, facts, old->live_utc, " at ");

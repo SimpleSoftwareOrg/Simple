@@ -109,6 +109,12 @@ static void posting_content_book_thunk_closed(void *state, const ev_head *head, 
     posting_content_book_on_closed(state, head, &event);
 }
 
+static void posting_content_book_thunk_alert(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_follow_alert event;
+    memcpy(&event, payload, sizeof event);
+    posting_content_book_on_alert(state, head, &event);
+}
+
 static void posting_content_book_thunk_cset(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_channel_set event;
     memcpy(&event, payload, sizeof event);
@@ -290,6 +296,8 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &editorial_pub_follow_op_entry, .fold = posting_content_book_thunk_follow},
     {.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .least = sizeof(editorial_pub_follow_closed),
      .entry = &editorial_pub_follow_closed_entry, .fold = posting_content_book_thunk_closed},
+    {.kind = EDITORIAL_PUB_FOLLOW_ALERT, .least = sizeof(editorial_pub_follow_alert),
+     .entry = &editorial_pub_follow_alert_entry, .fold = posting_content_book_thunk_alert},
     {.kind = EDITORIAL_POSTING_EDITOR_SET, .least = sizeof(editorial_posting_editor_set),
      .entry = &editorial_posting_editor_set_entry, .fold = posting_content_book_thunk_role},
     {.kind = EDITORIAL_CHANNEL_SET, .least = sizeof(editorial_channel_set),

@@ -64,6 +64,7 @@ lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_
     need_words_post post;
     uint8_t need = need_of(facts, entry, &post);
     lost_words_step step = posting_facts_first(facts, entry);
+    if (step.action == NULL) step = posting_facts_held_step(facts, entry);
     if (step.action != NULL) return step;
     if (!need_words_lacks_part(need)) return lost_words_next(facts->content, entry->post_id, entry->state);
     step.action = need_words_action(need);

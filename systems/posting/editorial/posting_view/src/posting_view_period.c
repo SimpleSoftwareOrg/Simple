@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/held_words/held_words.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
@@ -146,11 +147,22 @@ static void render_schedule(posting_view_buf *buf, const posting_view_ctx *ctx) 
     answer_words_scheduled(buf, ctx->answer);
 }
 
+static void put_held_back(posting_view_buf *buf, const approval_words_post *post) {
+    if (post->next.typed.len == 0u && held_words_refuse(buf, post->content, post->post_id, "Nothing goes out for now: ")) posting_view_buf_raw(buf, "\n", 1u);
+}
+
+static bool old_post_stays(const approval_words_post *post) {
+    const posting_book_answer answer = posting_content_out_of_post(post->content, post->post_id);
+    return answer.out == POSTING_BOOK_OUT_ONLINE && answer.is_unwanted == 0;
+}
+
 static void render_decision(posting_view_buf *buf, const posting_view_ctx *ctx) {
     const approval_words_post post = answered_post(ctx);
     const bool is_approved = ctx->answer->action == POSTING_TOOL_APPROVE;
     if (is_approved) approval_words_put_nowhere(buf, &post);
+    if (is_approved) put_held_back(buf, &post);
     answer_words_decided(buf, ctx->answer);
+    if (ctx->answer->action == POSTING_TOOL_REJECT && old_post_stays(&post)) posting_view_buf_cstr(buf, "; the old post stays online");
     memcpy(ctx->scratch->approved_ids[0], ctx->answer->post_id, EDITORIAL_ID_BYTES);
     if (is_approved) {
         approval_words_approved_for(buf, &post);

@@ -39,13 +39,18 @@ static bool is_past(const posting_content_state *content, const posting_content_
     return content->events[slot].start_utc < now_utc;
 }
 
+static uint8_t why_of(const posting_content_approval *found) {
+    return found->for_edit != 0 ? found->edit_why : found->send_why;
+}
+
 static bool find_in_post(const posting_content_state *content, const posting_content_post *post, int64_t now_utc,
                          approval_watch_finding *out) {
     posting_content_approval found;
     uint8_t why;
     if (!watched_state(post) || is_past(content, post, now_utc)) return false;
+    if (posting_content_glance(content, post, &found) && stale_reason_of(why_of(&found)) == 0) return false;
     if (!posting_content_approval_of(content, post->post_id, &found)) return false;
-    why = found.for_edit != 0 ? found.edit_why : found.send_why;
+    why = why_of(&found);
     *out = (approval_watch_finding){.revision = post->revision, .why = why, .stale_reason = stale_reason_of(why),
                                     .live_reason = live_reason_of(why)};
     memcpy(out->post_id, post->post_id, EDITORIAL_ID_BYTES);

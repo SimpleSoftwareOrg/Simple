@@ -290,6 +290,11 @@ static void target_beside(ctest_t *test, uint32_t days, const char *number) {
     target_rights(test, TARGET_CAN_BOTH);
 }
 
+static void target_alert_asks_for_the_look(ctest_t *test) {
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("so the new text was not sent"));
+    CHECK(test, approval_kit_says("action=resolve ") && approval_kit_says("do=look first whether message "));
+}
+
 static void t_target_a_plan_ends_when_the_old_post_is_found(ctest_t *test) {
     for (uint32_t index = 0; index < TARGET_SERVICES; index++) {
         target = &target_services[index];
@@ -297,9 +302,10 @@ static void t_target_a_plan_ends_when_the_old_post_is_found(ctest_t *test) {
         target_look_finds(test, target_plans_new(test, 1u), target->wrong);
         target_wait(test);
         target_calls(test, 1u, 0u, 0u);
-        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("so the new text was not sent") &&
-                        approval_kit_says("action=withdraw "));
-        CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says("action=withdraw "));
+        target_alert_asks_for_the_look(test);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says("action=resolve "));
+        CHECK(test, approval_kit_deleted_by_hand(test));
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 1 ") && approval_kit_says(" action=edit "));
     }
 }
 
