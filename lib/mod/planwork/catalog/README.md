@@ -33,7 +33,7 @@ u32, as `nodework_key`. "Key" alone has no part 0 (`seq` ends at 2^63 - 1); "key
 | `work_withdrawn` | 0 `own` u64, 1 to 2^63 - 1; 8 `asker` u16, 1 to 65,534; 10 `reserved` u8[6] |
 | `job_shared` | 0 `own` u64, 1 to 2^63 - 1; 8 `item`, key; 24 `asker` u16, 1 to 65,534; 26 `reserved` u8[6] |
 | `limits_set` | 0 `ceiling_memory_bytes` u64; 8 `reserve_memory_bytes` u64; 16 `reserve_disk_bytes` u64; 24 `reserve_cpu_milli` u32; 28 `idle_cpu_milli` u32; 32 `person` u32; 36 `node` u16; 38 `heavy_writers` u8; 39 `reserved` u8[9] |
-| `capacity_judged` | 0 `booked_milli` u32; 4 `mean_wait_ms` u32; 8 `hours_left` u32; 12 `waiting_jobs` u32; 16 `node` u16; 18 `dimension` u8, 1 to 5; 19 `verdict` u8, 1 to 3; 20 `reserved` u8[4] |
+| `capacity_judged` | 0 `booked_milli` u32; 4 `mean_wait_ms` u32; 8 `hours_left` u32, all ones: not known, all ones minus one: no end in sight; 12 `waiting_jobs` u32; 16 `node` u16; 18 `dimension` u8, 1 to 5; 19 `verdict` u8, 1 to 3; 20 `reserved` u8[4] |
 | `work_used` | 0 `job` u64, 1 to 2^63 - 1; 8 `item`, key or none; 24 `processor_ms` u64; 32 `written_bytes` u64; 40 `memory_mib_s` u64; 48 `parts` u16, not 0; 50 `at_least` u8, 0 to 7; 51 `reserved` u8[5] |
 | `work_waits` | 0 `item`, key; 16 `account_free_at_s` i64, from -1; 24 `runs_left` u32; 28 `job_class` u32; 32 `place` u32; 36 `level` u8, 1 to 4; 37 `held_by` u8, 0 to 3; 38 `open` u8, 0 to 1; 39 `reserved` u8[1] |
 | `day_planned` | 0 `day` u32; 4 `count` u8, 0 to 10; 5 `reserved` u8[11] |
@@ -45,14 +45,14 @@ u32, as `nodework_key`. "Key" alone has no part 0 (`seq` ends at 2^63 - 1); "key
 ## Meaning of the fields
 
 - **Not known.** A figure that nobody knows is all ones (-1 in `account_free_at_s`), never 0. A name or number of something that is not there or not
-  known is 0: `after`, `kind`, `inputs`, `job`, `person`, a digest, a key. `place` 0 means that no person gave a place.
+  known is 0: `after`, `kind`, `job_class`, `inputs`, `job`, `person`, a digest, a key. `place` 0 means that no person gave a place.
 - **A request is named by its asker**: `asker` is a small number for each asking system, used once and never given again, and `own` is the
   asker's own number for the request. Two askers may use the same `own`. The same pair twice is one request.
 - `after` is the `own` of an earlier request of the same asker that was stopped for lack of memory or space.
 - **`inputs` names files that stay mostly the same between two runs**, such as the source and the tools of one project. It is
   **not the digest of one version**: that would be new each time, and nothing could be learned from it.
 - `kind` names work that is the same each time. `job_class` is the wider group; for a session it stands for its role and model. `lines` is
-  the size of the module that a session works on. `marks` has the bits that a node says about itself.
+  the size of the module that a session works on, and all ones for a step. `marks` has the bits that a node says about itself.
 - `work_class`: 1 pure, 2 exclusive, as in `nodework`. `level`: 1 now, 2 high, 3 usual, 4 later. `form`: 1 step, 2 session.
 - `asked` is the number of the stored `work_asked`; `job` and `last_try` are the last ones. `stops` counts how often the work was stopped for
   memory or space.
@@ -62,13 +62,18 @@ u32, as `nodework_key`. "Key" alone has no part 0 (`seq` ends at 2^63 - 1); "key
 - `node` is a host number, 0 to 23, or all ones for all nodes. A line for one node stands above a line for all.
 - `limits_set` always carries all its limits. A limit of all ones is not set. Processors count in thousandths of a core, so 4,000 in
   `idle_cpu_milli` are four cores for idle work. `person` 0: the start value of the installation.
-- `booked_milli` may be above 1,000. `hours_left` all ones: no end in sight. `dimension`: 1 memory, 2 disk space, 3 processor, 4 disk operations,
+- `hours_left` all ones: not known, also with fewer than 48 hours of figures. All ones minus one (`PLANWORK_HOURS_NO_END`): no end in
+  sight.
+- `booked_milli` may be above 1,000. `dimension`: 1 memory, 2 disk space, 3 processor, 4 disk operations,
   5 network. `verdict`: 1 enough, 2 short, 3 full soon.
-- `parts` says over how many items the job was split; the figures are the part of this item. `at_least` has a bit for each figure that
-  misses something, because a try did not tell it: 1 processor, 2 written, 4 memory. The known rest stands in the figure.
+- `parts` says over how many items the job was split; the figures are the part of this item.
+- `at_least` has a bit for each figure of `work_used`: 1 processor, 2 written, 4 memory. When some tries told a figure and others did
+  not, the figure is the sum of the known ones and its bit is 1. When no try told it, the figure is all ones and its bit is 0. A reader
+  never adds a figure of all ones.
 - `held_by`: 0 nothing, 1 account, 2 person, 3 other work, 4 machine. Only the plan of the day knows a machine. `open` 0: the item is closed.
   `account_free_at_s` counts seconds since 1970.
 - `day` counts days since 1 January 1970, `start_minute` and `end_minute` the minutes of that day, in the local time of the installation.
+  `start_minute` is 0 for a work that began the day before.
 - `lines` of a piece is its agreed size, `days` the time until its first use. `job` 0 in `piece_used`: a person wrote the line.
 - `verdict` of a piece: 1 soon, 2 stop and ask, 3 may not start. `reason`: 1 no first use, 2 larger than agreed, 3 no agreed size, 4 too many open.
 

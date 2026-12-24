@@ -127,7 +127,7 @@ static const ev_field planwork_work_waits_fields[] = {
     {.name = "item.epoch", .scalar = EV_U32, .offset = offsetof(planwork_work_waits, item.epoch), .count = 1,
      .bounded = true, .low = 1, .high = UINT32_MAX},
     {.name = "account_free_at_s", .scalar = EV_I64, .offset = offsetof(planwork_work_waits, account_free_at_s), .count = 1,
-     .bounded = true, .low = PLANWORK_NOT_KNOWN, .high = INT64_MAX},
+     .bounded = true, .low = PLANWORK_FREE_AT_NOT_KNOWN, .high = INT64_MAX},
     {.name = "runs_left", .scalar = EV_U32, .offset = offsetof(planwork_work_waits, runs_left), .count = 1},
     {.name = "job_class", .scalar = EV_U32, .offset = offsetof(planwork_work_waits, job_class), .count = 1},
     {.name = "place", .scalar = EV_U32, .offset = offsetof(planwork_work_waits, place), .count = 1},
