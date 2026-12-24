@@ -188,23 +188,6 @@ printf 'OPENCODE_API_KEY=%s\n' "$model" > "$work/named.key"
 printf 'say %s here\n' "$model" > "$work/note"
 check "a key behind its name" 1 "$(answer "$work/named.key" --plain "$work/note")"
 check "a key behind its name, clean" 0 "$(answer "$work/named.key" --plain "$work/without")"
-printf '%s\n%s\n' "$model" "$model" > "$work/two.key"
-echo short > "$work/short.key"
-printf '{"token":"%s' "$opaque" > "$work/cut.login"
-for name in two.key short.key cut.login empty; do
-  check "no key and no login, $name: refused" 2 "$(answer "$work/$name" --plain "$work/without")"
-done
-mv "$place/factory-scan-key" "$place/kept"
-check "a key without the program for it: refused" 2 "$(answer "$work/model.key" --plain "$work/without")"
-check "a login does not need the program for keys" 0 "$(answer "$work/login" --plain "$work/without")"
-for number in 2 3 0; do
-  printf '#!/bin/sh\nexit %s\n' "$number" > "$place/factory-scan-key"
-  chmod 755 "$place/factory-scan-key"
-  want=$((number == 0 ? 0 : 2))
-  check "the program for keys ends with $number" "$want" "$(answer "$work/model.key" --plain "$work/without")"
-done
-mv "$place/kept" "$place/factory-scan-key"
-
 cat > "$place/factory-said-words" << 'S'
 #!/bin/sh
 grep -q -e no-model-key -e '^made-up-model-key' "$1" || exit 3
@@ -217,6 +200,66 @@ said() {
   "$place/factory-said" "$work/${2:-login}" "$work" "$1" > "$work/out" 2> "$work/err" || code=$?
   echo "$code"
 }
+form() {
+  local want="$1" name="$2"
+  shift 2
+  # shellcheck disable=SC2059
+  printf "$@" > "$work/secret"
+  if [ "$want" != none ]; then
+    check "$want: $name" 0 "$(answer --kind "$work/secret")"
+    check "$want: $name, its kind" "$want" "$(cat "$work/out")"
+    check "$want: $name, found" 1 "$(answer "$work/secret" --plain "$work/note")"
+    return 0
+  fi
+  for words in "--kind $work/secret" "$work/secret --plain $work/without" "$work/secret $work/patch $work/report"; do
+    # shellcheck disable=SC2086
+    check "neither: $name" 2 "$(answer $words)"
+    grep -q 'neither a login (one JSON object or array) nor a key (one line' "$work/err" || fail "$name: the two forms are not named"
+  done
+  check "neither: $name, said" 2 "$(said words secret)"
+}
+printf 'say %s and %s here\n' "$model" "$opaque" > "$work/note"
+echo "the last words" > "$work/words"
+login="$(cat "$work/login")"
+form login "as it is" '%s\n' "$login"
+form login "behind a space" ' %s\n' "$login"
+form login "behind an empty line" '\n%s\n' "$login"
+form login "behind a byte order mark" '\357\273\277%s\n' "$login"
+form login "over several lines" '%s\n\n' "$(jq . <<< "$login")"
+form login "an array" ' [%s]' "$login"
+form key "bare" '%s\n' "$model"
+form key "without a line feed" '%s' "$model"
+form key "behind its name" 'OPENCODE_API_KEY=%s\n' "$model"
+form none "an empty file" ''
+form none "an empty line before the key" '\n%s\n' "$model"
+form none "an empty line after the key" '%s\n\n' "$model"
+form none "two lines" '%s\n%s\n' "$model" "$model"
+form none "a comment before the key" '# made up\n%s\n' "$model"
+form none "a comment behind the key" '%s # made up\n' "$model"
+form none "a quoted key" '"%s"\n' "$model"
+form none "a key quoted behind its name" "OPENCODE_API_KEY='%s'\n" "$model"
+form none "a space before the key" ' %s\n' "$model"
+form none "a byte order mark before the key" '\357\273\277%s\n' "$model"
+form none "a key with a carriage return" '%s\r\n' "$model"
+form none "a key with a zero byte" '%s\0\n' "$model"
+form none "7 characters" 'made-up\n'
+form none "a name and 3 characters" 'OPENCODE_API_KEY=abc\n'
+form none "4097 characters" '%s\n' "$(printf 'a%.0s' {1..4097})"
+form none "a cut login" '%s' "${login%?}"
+form none "two logins" '%s\n%s\n' "$login" "$login"
+form none "a text in quotes, which is JSON" '"%s"' "$opaque"
+printf 'say %s here\n' "$model" > "$work/note"
+mv "$place/factory-scan-key" "$place/kept"
+check "a key without the program for it: refused" 2 "$(answer "$work/model.key" --plain "$work/without")"
+check "a login does not need the program for keys" 0 "$(answer "$work/login" --plain "$work/without")"
+for number in 2 3 0; do
+  printf '#!/bin/sh\nexit %s\n' "$number" > "$place/factory-scan-key"
+  chmod 755 "$place/factory-scan-key"
+  want=$((number == 0 ? 0 : 2))
+  check "the program for keys ends with $number" "$want" "$(answer "$work/model.key" --plain "$work/without")"
+done
+mv "$place/kept" "$place/factory-scan-key"
+
 printf 'S\001\000\000the last words\000\002\n\n' > "$work/words"
 check "clean words come through" 0 "$(said words)"
 cmp "$work/words" "$work/out" || fail "the words are not the same byte for byte"

@@ -1,17 +1,22 @@
 # apps/factory/leaks
 
 The scan of what leaves the factory, the same folder for both engines (#302). It uses [gitleaks](https://github.com/gitleaks/gitleaks) (tried with
-8.30.1), and besides it knows the secret of the engine. What `SECRET` is, its first byte says:
+8.30.1), and besides it knows the secret of the engine. What `SECRET` is, its whole form says:
 
-- `{` or `[`: the login of agy, a document with several tokens, which the program renews while it runs. The present ones are looked for.
-- Anything else: the model key of OpenCode, bare or behind `OPENCODE_API_KEY=`. `apps/factory/scan` looks first, with the same files: it finds
+- One JSON object or array, with any space, empty lines or byte order mark around it: the login of agy, a document with several tokens, which the
+  program renews while it runs. The present ones are looked for.
+- One line of 8 to 4096 letters, digits and `_.~+/=:-`: the model key of OpenCode, bare or behind `OPENCODE_API_KEY=`. `apps/factory/scan` looks first, with the same files: it finds
   parts of the key, and a key that is split over several commands. Then the same rules look for every other token.
 
-Both must have looked and found nothing. A model key that began with a bracket would be read as a login without a token: exit 2.
+- Anything else, such as a quoted key, a second line, a comment or a cut login: exit 2, and the line names the two forms, never a byte of the file.
+
+Both must have looked and found nothing. The factory itself takes any printable byte in a key. A key with one that is not in the list above would be
+refused here, so the launcher asks for the form before the start. The rule stands in `factory-scan` alone; `factory-said` and the launcher ask it.
 
 ```sh
 factory-scan SECRET PATCH REPORT [PATCH]    # 0 clean, 1 a token is there, 2 could not be checked; every exit but 0 refuses the run
 factory-scan SECRET --plain FILE            # the same exits for one text that is neither a patch nor a report, such as a brief
+factory-scan --kind SECRET                  # prints "login" or "key"; 2 for any other file. It looks at no text
 factory-scan --self-test                    # 0 only if made-up tokens are found and a clean text is clean
 tests/leaks_test.sh GITLEAKS SCAN           # SCAN: apps/factory/scan, built; a made-up login and key, no network; ends with "leaks_test: ok"
 ```

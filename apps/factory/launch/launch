@@ -99,8 +99,20 @@ scan_tells() {
   echo "nothing here" > "$folder/without"
   timeout 60 "$scan" "$folder/key" --plain "$folder/with" > /dev/null 2>&1 || found=$?
   timeout 60 "$scan" "$folder/key" --plain "$folder/without" > /dev/null 2>&1 || clean=$?
+  timeout 60 "$scan" --kind "$folder/key" > /dev/null 2>&1 || clean=$?
   rm -rf -- "$folder"
   [ "$found" = 1 ] && [ "$clean" = 0 ]
+}
+
+check_secret() {
+  local scan="$1" want=key file="${given[FACTORY_MODEL_KEY_FILE]:-}" form="the model key file must hold one line, the bare key or OPENCODE_API_KEY=KEY, without quotes or spaces"
+  if [ "${given[FACTORY_ENGINE]:-}" = agy ]; then
+    want=login
+    file="${given[FACTORY_AGY_LOGIN_DIR]:-}/antigravity-cli/antigravity-oauth-token-unified"
+    form="agy's login file is not one JSON document: sign in with agy again"
+  fi
+  [ -f "$file" ] && [ -s "$file" ] || return 0
+  [ "$(timeout 60 "$scan" --kind "$file" 2> /dev/null)" = "$want" ] || problems+=("$form")
 }
 
 check_scan() {
@@ -108,10 +120,12 @@ check_scan() {
   [[ "$scan" == /* && -f "$scan" && -x "$scan" ]] || return 0
   if ! timeout 60 "$scan" --self-test > /dev/null 2>&1; then
     problems+=("FACTORY_SCAN_FILE is not a scan that finds tokens: both engines need the factory-scan of apps/factory/leaks in its folder; the program of apps/factory/scan goes beside it as factory-scan-key (apps/factory/leaks/README.md)")
-  elif ! scan_tells "$scan" '{"made-up":"made-up-opaque-token-0123456789"}'; then
+  elif ! scan_tells "$scan" ' {"made-up":"made-up-opaque-token-0123456789"}'; then
     problems+=("FACTORY_SCAN_FILE is a scan that cannot read a plain file: build it again")
   elif ! scan_tells "$scan" made-up-model-key-0123456789; then
     problems+=("FACTORY_SCAN_FILE is a scan that cannot look for a model key: build apps/factory/scan and put it beside it as factory-scan-key")
+  else
+    check_secret "$scan"
   fi
 }
 

@@ -4,9 +4,10 @@ export PATH=/usr/bin:/bin LC_ALL=C
 ulimit -c 0
 here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 [ "$#" = 3 ] || exit 2
-key="$1"
-case "$(head -c 1 "$1" 2> /dev/null | tr -d '\000')" in
-  "{" | "[") key="$here/no.key" ;;
+case "$("$here/factory-scan" --kind "$1" 2> /dev/null)" in
+  login) key="$here/no.key" ;;
+  key) key="$1" ;;
+  *) exit 2 ;;
 esac
 words="$("$here/factory-said-words" "$key" "$2" "$3" 2> /dev/null | base64 -w0)" || exit 2
 [ -n "$words" ] || exit 2

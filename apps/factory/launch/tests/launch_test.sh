@@ -18,7 +18,7 @@ mkdir -p "$work/bin" "$work/toolchains" "$work/gh"
 cp "$here/stand_in" "$work/bin/stand_in"
 for name in docker git factory jui factory-said; do ln -s stand_in "$work/bin/$name"; done
 for name in gh curl; do ln -s stand_in "$work/bin/$name"; done
-export PATH="$work/bin:$PATH" STAND_IN="$work"
+export PATH="$work/bin:$PATH" STAND_IN="$work" STAND_IN_FORMS="$here/../../leaks/factory-scan"
 printf '%s\n' planted-model-key-0123456789 > "$work/key"
 chmod 600 "$work/key"
 digest="sha256:$(printf 'a%.0s' {1..64})"
@@ -228,6 +228,13 @@ for number in 0 1 2; do
   plain_refused opencode
 done
 unset STAND_IN_PLAIN
+forms="$STAND_IN_FORMS"
+export STAND_IN_FORMS=/bin/false STAND_IN_PLAIN=""
+cp "$work/good" "$work/settings"
+run --no-window
+plain_refused "one that does not know --kind"
+export STAND_IN_FORMS="$forms"
+unset STAND_IN_PLAIN
 export STAND_IN_NO_KEY=1
 cp "$work/good" "$work/settings"
 run --no-window
@@ -247,6 +254,31 @@ check "the scan shows with made-up files that it reads a plain one" "$(printf '%
 kill -TERM "$runner"
 ended
 if grep -q -e planted-agy-login -e 'says too much' "$work/out" "$work/dir/factory.log" "$work/dir/credentials"; then fail "the login or the scan's words were printed"; fi
+cp "$token_file" "$work/token.kept"
+{ printf '\n '; cat "$work/token.kept"; } > "$token_file"
+agy_case "${agy_ready[@]}"
+await test -s "$work/factory.pid"
+echo "launch_test: a login file that begins with an empty line and a space is a login ok"
+kill -TERM "$runner"
+ended
+head -c 40 "$work/token.kept" > "$token_file"
+agy_refused "agy's login file is not one JSON document: sign in with agy again" "${agy_ready[@]}"
+printf '%s\n' planted-model-key-0123456789 > "$token_file"
+agy_refused "agy's login file is not one JSON document: sign in with agy again" "${agy_ready[@]}"
+cp "$token_file" "$work/key.kept"
+cp "$work/token.kept" "$token_file"
+for form in '"%s"\n' '\n%s\n' '%s\n\n' '# the key\n%s\n' ' %s\n' '{"key":"%s"}\n'; do
+  # shellcheck disable=SC2059
+  printf "$form" planted-model-key-0123456789 > "$work/key"
+  cp "$work/good" "$work/settings"
+  run --no-window
+  await stopped
+  ended
+  check "refused: a key file in the form $form" 2 "$code"
+  grep -q -F 'the model key file must hold one line, the bare key or OPENCODE_API_KEY=KEY, without quotes or spaces' "$work/out" || fail "the form is not named"
+  ! grep -q planted "$work/out" || fail "the key was printed"
+done
+cp "$work/key.kept" "$work/key"
 chmod 750 "$work/login"
 agy_refused 'chmod 700 it' "${agy_ready[@]}"
 chmod 700 "$work/login"

@@ -44,7 +44,9 @@ With both engines the launch starts the factory only if the scan finds made-up t
 is refused. The factory itself compares the scan's files with its own build at the start and before every run. With `agy` the way out must answer too.
 
 The launch also tries the scan on made-up files, once with a made-up login and once with a made-up model key: `factory-scan SECRET --plain FILE` must
-find it in one file and nothing in another. They lie in `scan-check` below `--dir` for that moment. The real key and login are not used. A scan that cannot do it is refused.
+find it in one file and nothing in another. They lie in `scan-check` below `--dir` for that moment. The real key and login are not used for that. A scan that cannot do it is refused.
+Then the launch asks the scan only for the form of the real file (`--kind`): a login for `agy`, a key for `opencode`. Any other file is refused, and
+nothing of it is printed.
 
 The launch needs 20 GB free, 30 GB with two runs at once. A Start does not look at the disk again. When the number goes
 from 2 to 1 while two runs work, both go on to their end, and nothing new starts until fewer than one works. Two runs
