@@ -161,6 +161,33 @@ static void t_a_week_past_the_sixteenth_release_fills_the_places_left(ctest_t *t
     CHECK_EQ_U64(test, late_scheduled, 16);
 }
 
+static void late_hold_back(uint32_t index) {
+    posting_content_post *row = &late_content.posts[index];
+    memcpy(row->post_id, late_posts.entries[index].post_id, EDITORIAL_ID_BYTES);
+    row->used = 1u;
+    row->held = 1u;
+}
+
+static void t_a_text_that_is_held_back_takes_no_day_of_its_week(ctest_t *test) {
+    late_open(test);
+    late_add_week(1u, 1u, 1, EDITORIAL_POST_APPROVED_STATE);
+    late_add_week(2u, 1u, 1, EDITORIAL_POST_DRAFT);
+    late_hold_back(0u);
+    CHECK_EQ_I64(test, late_approve(2u, late_at(1, 1) * 1000000), late_at(11, 9));
+    CHECK_EQ_U64(test, late_released, 1);
+    CHECK_EQ_U64(test, late_scheduled, 1);
+}
+
+static void t_a_week_with_nothing_but_a_held_back_text_is_not_released(ctest_t *test) {
+    late_open(test);
+    late_add_week(1u, 1u, 1, EDITORIAL_POST_APPROVED_STATE);
+    late_add_week(2u, 1u, 2, EDITORIAL_POST_DRAFT);
+    late_hold_back(0u);
+    CHECK_EQ_I64(test, late_approve(2u, late_at(1, 1) * 1000000), late_at(18, 9));
+    CHECK_EQ_U64(test, late_released, 1);
+    CHECK_EQ_U64(test, late_scheduled, 1);
+}
+
 CTEST_SUITE("week_batch_late",
             {"a_late_approval_alone_takes_the_nearest_day", t_a_late_approval_alone_takes_the_nearest_day},
             {"a_post_approved_before_it_in_the_same_step_keeps_its_day", t_a_post_approved_before_it_in_the_same_step_keeps_its_day},
@@ -168,4 +195,6 @@ CTEST_SUITE("week_batch_late",
             {"an_approval_of_an_earlier_step_holds_no_day", t_an_approval_of_an_earlier_step_holds_no_day},
             {"a_week_past_the_sixteenth_release_sends_only_the_posts_it_has",
              t_a_week_past_the_sixteenth_release_sends_only_the_posts_it_has},
+            {"a_text_that_is_held_back_takes_no_day_of_its_week", t_a_text_that_is_held_back_takes_no_day_of_its_week},
+            {"a_week_with_nothing_but_a_held_back_text_is_not_released", t_a_week_with_nothing_but_a_held_back_text_is_not_released},
             {"a_week_past_the_sixteenth_release_fills_the_places_left", t_a_week_past_the_sixteenth_release_fills_the_places_left})
