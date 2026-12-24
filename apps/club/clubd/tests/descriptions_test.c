@@ -48,10 +48,10 @@ static bool in_a_name(char byte) {
 
 static bool says(core_str_t text, core_str_t word) {
     size_t end = text.len < CLIENT_KEEPS ? text.len : CLIENT_KEEPS;
-    for (size_t at = 0; at + word.len <= end; at++) {
-        if (memcmp(text.ptr + at, word.ptr, word.len) != 0) continue;
-        if (at > 0 && in_a_name(text.ptr[at - 1])) continue;
-        if (at + word.len < text.len && in_a_name(text.ptr[at + word.len])) continue;
+    for (size_t start = 0; start + word.len <= end; start++) {
+        if (memcmp(text.ptr + start, word.ptr, word.len) != 0) continue;
+        if (start > 0 && in_a_name(text.ptr[start - 1])) continue;
+        if (start + word.len < text.len && in_a_name(text.ptr[start + word.len])) continue;
         return true;
     }
     return false;
