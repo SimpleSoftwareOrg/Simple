@@ -35,7 +35,7 @@ It accepts only narrow posting intents and never runs code or agents inside the 
   - `verify_client` — verifier client behind a two-function codec table (empty in the system), queues one
     `outcall.request_blobs` call per question on service `3`, parses answers with `verify_answer` and emits
     `work.verify_replied` and `work.verify_usage`; stores no reply, frame or field text bytes.
-  - helpers — `run_rules`, `verify_answer`, `verify_question`, `catalog_bridge`, and shared `club_calls_parse` and `key_plan`
+  - helpers — `run_rules`, `verify_answer`, `verify_question`, `catalog_bridge`, `catalog_club`, and shared `club_calls_parse` and `key_plan`
     hold stateless rules, parsers, builders, and bridge layouts.
 
 `guest_gate`, `screen`, `run`, `verify`, and `club_calls` start with `console_locked` / `locked` set to `1` in

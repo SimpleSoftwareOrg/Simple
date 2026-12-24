@@ -975,7 +975,7 @@ Checked against: `apps/desk/README.md`, `apps/desk/root/README.md`, `apps/desk/c
 `apps/desk/ctl/desk_ctl_spool.c`, `apps/desk/ctl/desk_ctl_settings_apply.c`, `apps/desk/ctl_cfg/desk_ctl_settings_parse.c`,
 `apps/desk/ctl_cfg/desk_ctl_settings_guest.c`, `systems/desk/system/README.md`, `systems/desk/work/site_rest/README.md`,
 `systems/desk/work/run/README.md`, `systems/desk/guest/console_lock/README.md`, `systems/posting/assist/desk_setup/README.md`,
-`systems/posting/assist/desk_ask/README.md`, `systems/desk/work/catalog/work_club.h`,
+`systems/posting/assist/desk_ask/README.md`, `systems/desk/work/catalog_club/catalog_club.h`,
 `systems/desk/guest/catalog/guest_catalog.h`.
 
 ### Making reference crops

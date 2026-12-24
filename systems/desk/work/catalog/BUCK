@@ -19,7 +19,6 @@ c_library(
     ],
     headers = [
         "work_catalog.h",
-        "work_club.h",
         "work_content.h",
         "work_control.h",
         "work_keys.h",
@@ -35,6 +34,7 @@ c_library(
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/desk/work/catalog_bridge:catalog_bridge",
+        "//systems/desk/work/catalog_club:catalog_club",
         "//systems/desk/work/catalog_page:catalog_page",
         "//systems/desk/work/catalog_records:catalog_records",
     ],

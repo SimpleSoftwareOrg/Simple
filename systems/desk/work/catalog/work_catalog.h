@@ -8,7 +8,7 @@
 #include "systems/desk/work/catalog_bridge/catalog_bridge.h"
 #include "systems/desk/work/catalog_page/catalog_page.h"
 #include "systems/desk/work/catalog_records/catalog_records.h"
-#include "systems/desk/work/catalog/work_club.h"
+#include "systems/desk/work/catalog_club/catalog_club.h"
 #include "systems/desk/work/catalog/work_content.h"
 #include "systems/desk/work/catalog/work_control.h"
 #include "systems/desk/work/catalog/work_keys.h"
