@@ -190,14 +190,33 @@ void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
     else if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_words_agent(into, row->outcome, row->cause);
 }
 
-static void say_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
+static void say_stage_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
     const char *stage = at_stage <= RUN_STAGE_DISCARD ? run_screen_stages[at_stage] : run_screen_stages[0];
     run_words_put(into, "Publish is off, ");
     run_words_put(into, stage);
     run_words_put(into, " failed: ");
     run_words_reason(into, at_stage, reason);
     run_words_put(into, ".");
+}
+
+static void say_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
+    say_stage_failed(into, at_stage, reason);
     run_words_put(into, run_screen_again);
+}
+
+static void say_failed_run(core_buf_t *into, const run_ledger_book *ledger, const run_ledger_row *row) {
+    if (row->parent == 0u) {
+        say_failed(into, row->stage, row->reason);
+        return;
+    }
+    say_stage_failed(into, row->stage, row->reason);
+    run_words_put(into, " Retry starts from scratch, without the note.");
+    if (run_ledger_goes_on(ledger, run_ledger_find(ledger, row->parent))) {
+        bool key = row->stage == RUN_STAGE_BRIEF && row->reason == RUN_BRIEF_WHY_SECRET;
+        run_words_put(into, key ? " To send it again without the key, " : " To send it again, ");
+        run_words_count(into, "open the patch of run ", row->parent, ".");
+    }
+    run_words_put(into, " Discard removes the files of this run.");
 }
 
 static void say_no_patch(core_buf_t *into, const run_ledger_row *row) {
@@ -263,7 +282,7 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     uint8_t phase = row == NULL || row->phase > RUN_PHASE_DISCARDED ? RUN_PHASE_FREE : row->phase;
     run_words_put(into, run_screen_whys[phase]);
-    if (phase == RUN_PHASE_FAILED) say_failed(into, row->stage, row->reason);
+    if (phase == RUN_PHASE_FAILED) say_failed_run(into, sight->ledger, row);
     if (row != NULL && run_ledger_held(row)) {
         run_words_put(into, run_screen_full(sight) ? " Nothing is collected and nothing new starts: " : " Nothing is collected: ");
         run_words_reason(into, row->stage, row->reason);

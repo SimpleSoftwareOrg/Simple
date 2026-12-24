@@ -157,7 +157,67 @@ static void t_a_refused_discard_does_not_say_publish(ctest_t *test) {
                                             " Look at it and press again."));
 }
 
+enum { PARENT_RUN = 990 };
+
+static run_ledger_row *failed_follow_up(void) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_FAILED);
+    run_ledger_row *parent = &look_kit_ledger.rows[0];
+    row->stage = RUN_STAGE_BRIEF;
+    row->reason = RUN_BRIEF_WHY_SECRET;
+    row->parent = PARENT_RUN;
+    look_kit_ledger.rows[1] = *row;
+    *parent = (run_ledger_row){.run_id = PARENT_RUN, .issue = LOOK_KIT_ISSUE, .phase = RUN_PHASE_READY, .patch_bytes = LOOK_KIT_BYTES};
+    memset(parent->patch, LOOK_KIT_FILL, sizeof parent->patch);
+    look_kit_ledger.used = 2;
+    return &look_kit_ledger.rows[1];
+}
+
+static bool says_without_note(bool again) {
+    return says_part(run_screen_say_why, " Retry starts from scratch, without the note. ")
+        && says_part(run_screen_say_why, "Discard removes the files of this run.")
+        && says_part(run_screen_say_why, " To send it again without the key, open the patch of run 990. ") == again
+        && !says_part(run_screen_say_why, "starts the issue again");
+}
+
+static void t_a_failed_follow_up_says_that_retry_drops_the_note(ctest_t *test) {
+    (void)failed_follow_up();
+    CHECK(test, says_without_note(true));
+}
+
+static void t_only_a_refused_key_is_named_as_to_leave_out(ctest_t *test) {
+    failed_follow_up()->reason = RUN_BRIEF_WHY_UNCHECKED;
+    CHECK(test, says_part(run_screen_say_why, " To send it again, open the patch of run 990. "));
+    CHECK(test, !says_part(run_screen_say_why, "without the key"));
+    failed_follow_up()->stage = RUN_STAGE_CLONE;
+    CHECK(test, says_part(run_screen_say_why, " To send it again, open the patch of run 990. "));
+}
+
+static void t_the_patch_is_named_only_while_it_can_be_continued(ctest_t *test) {
+    (void)failed_follow_up();
+    look_kit_ledger.rows[0].tries = RUN_TRIES_MAX;
+    CHECK(test, says_without_note(false));
+    (void)failed_follow_up();
+    look_kit_ledger.rows[0].phase = RUN_PHASE_PUBLISHED;
+    CHECK(test, says_without_note(false));
+    (void)failed_follow_up();
+    look_kit_ledger.rows[0].phase = RUN_PHASE_DISCARDED;
+    CHECK(test, says_without_note(false));
+    (void)failed_follow_up();
+    look_kit_ledger.rows[0].run_id = PARENT_RUN - 1;
+    CHECK(test, says_without_note(false));
+}
+
+static void t_a_failed_run_that_followed_nothing_says_what_it_said(ctest_t *test) {
+    failed_follow_up()->parent = 0;
+    CHECK(test, says_part(run_screen_say_why, " Retry starts the issue again, Discard removes the files of this run."));
+    CHECK(test, !says_part(run_screen_say_why, "without the note"));
+}
+
 CTEST_SUITE("run_unfinished",
+            {"only_a_refused_key_is_named_as_to_leave_out", t_only_a_refused_key_is_named_as_to_leave_out},
+            {"a_failed_follow_up_says_that_retry_drops_the_note", t_a_failed_follow_up_says_that_retry_drops_the_note},
+            {"the_patch_is_named_only_while_it_can_be_continued", t_the_patch_is_named_only_while_it_can_be_continued},
+            {"a_failed_run_that_followed_nothing_says_what_it_said", t_a_failed_run_that_followed_nothing_says_what_it_said},
             {"a_run_whose_agent_never_started_says_so_on_every_side", t_a_run_whose_agent_never_started_says_so_on_every_side},
             {"the_card_of_a_cut_off_run_has_no_discard_at_once", t_the_card_of_a_cut_off_run_has_no_discard_at_once},
             {"an_earlier_cut_off_run_is_discarded_from_its_patch", t_an_earlier_cut_off_run_is_discarded_from_its_patch},
