@@ -31,41 +31,27 @@ static bool is_from_shape(core_str_t text) {
     return text.len > 0 && text.len <= PAGEADDRESS_PATH_BYTES && text.ptr[0] == '/';
 }
 
-static bool is_pick(core_str_t text) {
-    return pageaddress_kind_accepts(PAGEADDRESS_KIND_NAME, text);
-}
-
-static bool is_count(core_str_t text) {
-    return pageaddress_kind_accepts(PAGEADDRESS_KIND_NUMBER, text);
-}
-
-static bool is_night_value(core_str_t text) {
-    return pageaddress_kind_accepts(PAGEADDRESS_KIND_NIGHT, text);
-}
-
-static bool is_month_value(core_str_t text) {
-    return pageaddress_kind_accepts(PAGEADDRESS_KIND_MONTH, text);
-}
-
 typedef struct name_row {
     const char *word;
     bool (*accepts)(core_str_t text);
+    pageaddress_kind kind;
 } name_row;
 
 static const name_row names[] = {
-    [PAGEADDRESS_AFTER] = {"after", is_after},
-    [PAGEADDRESS_FROM] = {"from", is_from_shape},
-    [PAGEADDRESS_PICK] = {"pick", is_pick},
-    [PAGEADDRESS_TRY] = {"try", is_count},
-    [PAGEADDRESS_PART] = {"part", is_count},
-    [PAGEADDRESS_ON] = {"on", is_row_id},
-    [PAGEADDRESS_NIGHT] = {"night", is_night_value},
-    [PAGEADDRESS_MONTH] = {"month", is_month_value},
-    [PAGEADDRESS_SPAN] = {"span", is_span},
+    [PAGEADDRESS_AFTER] = {"after", is_after, PAGEADDRESS_KIND_COUNT},
+    [PAGEADDRESS_FROM] = {"from", is_from_shape, PAGEADDRESS_KIND_COUNT},
+    [PAGEADDRESS_PICK] = {"pick", NULL, PAGEADDRESS_KIND_NAME},
+    [PAGEADDRESS_TRY] = {"try", NULL, PAGEADDRESS_KIND_NUMBER},
+    [PAGEADDRESS_PART] = {"part", NULL, PAGEADDRESS_KIND_NUMBER},
+    [PAGEADDRESS_ON] = {"on", is_row_id, PAGEADDRESS_KIND_COUNT},
+    [PAGEADDRESS_NIGHT] = {"night", NULL, PAGEADDRESS_KIND_NIGHT},
+    [PAGEADDRESS_MONTH] = {"month", NULL, PAGEADDRESS_KIND_MONTH},
+    [PAGEADDRESS_SPAN] = {"span", is_span, PAGEADDRESS_KIND_COUNT},
 };
 
 bool pageaddress_name_accepts(uint8_t name, core_str_t value) {
     if (name < PAGEADDRESS_AFTER || name > PAGEADDRESS_SPAN) return false;
+    if (names[name].accepts == NULL) return pageaddress_kind_accepts(names[name].kind, value);
     return names[name].accepts(value);
 }
 
