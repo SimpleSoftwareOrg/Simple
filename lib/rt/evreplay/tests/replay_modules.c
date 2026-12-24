@@ -296,9 +296,22 @@ static const ev_fold pad_folds[] = {
     {.kind = COUNT_ADDED, .least = sizeof(count_added), .entry = &count_added_entry, .fold = pad_on_added},
 };
 
-static const ev_selector pad_selectors[] = {
-    {.name = "count.pad", .offset = 0, .bytes = APP_PAD_SELECTED, .folds = pad_folds, .fold_count = 1},
+static void pad_clears_middle(void *state, const ev_head *head, const unsigned char *payload) {
+    unsigned char *middle = state;
+    (void)head;
+    (void)payload;
+    middle[0] = 0;
+}
+
+static const ev_fold pad_middle_folds[] = {
+    {.kind = COUNT_ADDED, .least = sizeof(count_added), .entry = &count_added_entry, .fold = pad_clears_middle},
 };
 
-const ev_module count_pad_module = {.name = "count.pad", .selectors = pad_selectors, .selector_count = 1,
+static const ev_selector pad_selectors[] = {
+    {.name = "count.pad", .offset = 0, .bytes = APP_PAD_SELECTED, .folds = pad_folds, .fold_count = 1},
+    {.name = "count.pad_middle", .offset = APP_PAD_BYTES / 2, .bytes = APP_PAD_SELECTED, .folds = pad_middle_folds,
+     .fold_count = 1},
+};
+
+const ev_module count_pad_module = {.name = "count.pad", .selectors = pad_selectors, .selector_count = 2,
                                     .state_bytes = APP_PAD_BYTES};

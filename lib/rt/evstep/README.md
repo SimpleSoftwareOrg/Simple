@@ -285,10 +285,10 @@ digests, before and after:
 A change there is `EV_REFUSED_STATE_CHANGED` naming the call, as before. After a fold call the home watch's sum
 moves by the change of the owned bytes (the words that hold them, summed before and after), so the sums always hold
 what the states should hold. `evstep_near_holds` sums every state again and compares (`near.broken` stays set once
-one differs); the caller runs it at the end of a group. A write anywhere else is therefore found there, not at the
+one differs); the caller runs it every few groups and at the end. A write anywhere else is therefore found there, not at the
 call. `evstep_fold_watched` folds a stored record outside a step: while the caller has not settled the watches
 (`evstep_near_settle`, the first step of a group), it marks the states it folds stale instead, and the next settle
-sums them again; `evstep_near_release` ends the group. `evstep_near_rescan` sums every state again (after a refold).
+sums them again; `evstep_near_rescan` sums every state again (after a refold).
 Tests: `tests/evstep_near_test.c` (an overrun into the neighbour and a write outside the selector are refused at the
 call; a fold of its own bytes keeps the sums whole; a far write passes the call and fails `evstep_near_holds`).
 
