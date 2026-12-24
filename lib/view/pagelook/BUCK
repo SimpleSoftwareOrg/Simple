@@ -4,6 +4,7 @@ c_library(
     name = "pagelook",
     srcs = [
         "src/pagelook.c",
+        "src/pagelook_columns.c",
         "src/pagelook_plain.c",
         "src/pagelook_plan.c",
         "src/pagelook_read.c",
@@ -15,11 +16,11 @@ c_library(
     deps = [
         "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/jw:jw",
-        "//lib/view/rows:rows",
     ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
+        "//lib/view/rows:rows",
         "//lib/view/screendoc:screendoc",
         "//lib/view/screenframe:screenframe",
     ],
@@ -38,6 +39,8 @@ c_library(
 )
 
 c_test(name = "pagelook_test", srcs = ["tests/pagelook_test.c"], deps = [":kit"])
+
+c_test(name = "pagelook_columns_test", srcs = ["tests/pagelook_columns_test.c"], deps = [":kit"])
 
 c_test(name = "pagelook_life_test", srcs = ["tests/pagelook_life_test.c"], deps = [":kit"])
 

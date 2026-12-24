@@ -35,7 +35,8 @@ old page stays. The caller has done the reads and knows the person; the document
   `/answers`. The bar with
   the other screens stands below it and is left out when there is only one. There is no button to sign out.
 - **A list never ends silently.** When not all rows fit, the longest list gets shorter, alerts last. Below it stands "12 more posts wait." with
-  "Show the next ones", which carries the id of the last shown row and never a count. A later page says "You see 24 to 40 of 40.".
+  "Show the next ones", which carries the id of the last shown row and never a count. **The button is drawn only with `next_answered`.** The caller sets
+  it in the same change that answers the press `_next`; without it the line says "Ask Claude for the whole list." A later page says "You see 24 to 40 of 40.".
   A list whose rows have no id cannot be continued: "Ask Claude for the whole list."
   At most 40 rows of one source are taken; 41 count as not read. Rows of more than 262,144 bytes together are shortened before anything else.
 - **What was not read is never shown as calm.** Read and empty, not read, not allowed, and cut are four states with four sentences.
@@ -51,7 +52,8 @@ old page stays. The caller has done the reads and knows the person; the document
 - **The title line** has the `title` on the left and "As of 23:40" (`read_at`) on the right. The time is itself the button that reads again
   (`_again`); a screen reader hears "As of 23:40. Read again". Without a title there is no line, and a time without a title makes the page false.
 - **Links** (`links`, at most 4) are buttons below the screen that open an address outside. A document cannot hold one, so they come from the
-  caller: words and an address of at most 200 bytes that begins with `https://`. Anything else makes the page false.
+  caller: words and an address of at most 200 bytes that `http_url_opens` accepts: `https://` in small letters and then the
+  host itself. A name before the host shows one place and opens another. Anything else makes the page false.
 - Everything a caller hands in is written as one JSON value: the surface to drop, screen, title and icon of a tab, words and actions.
 - `owners` may be empty: then the sentence for a closed area ends without names.
 - **Names inside our sentences lose hidden signs**, such as one that turns the reading direction. Those of an emoji stay. Everything else a caller hands in

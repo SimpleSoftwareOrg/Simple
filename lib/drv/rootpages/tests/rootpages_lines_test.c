@@ -175,15 +175,16 @@ static void t_a_link_holds_no_blank_and_no_quote(ctest_t *test) {
 
 static void t_a_link_names_nobody_before_its_host(ctest_t *test) {
     static const char *const wrong[] = {"site=https://name@d.example/x", "site=https://name:word@d.example/", "site=https://name@d.example",
-                                        "site=https://good.example@d.example/x", "site=https://@d.example/", "site=https://d.example?x=@e.example/"};
+                                        "site=https://good.example@d.example/x", "site=https://@d.example/"};
     CHECK(test, link_good("site=https://d.example/@name"));
     CHECK(test, link_good("site=https://d.example/x?mail=a@b"));
+    CHECK(test, link_good("site=https://d.example?x=@e.example/"));
     for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK(test, !link_good(wrong[index]));
 }
 
 static void t_a_link_has_200_bytes_at_most(ctest_t *test) {
     memset(pages_long, 'a', sizeof pages_long - 1u);
-    memcpy(pages_long, "site=https://", 13);
+    memcpy(pages_long, "site=https://d.example/", 23);
     pages_long[205] = '\0';
     CHECK(test, link_good(pages_long));
     pages_long[205] = 'a';

@@ -66,7 +66,7 @@ page_kit *page_kit_begin(const char *document) {
         kit_all.sources[index] = names[index];
         kit_all.sources[index].state = SCREENFRAME_NONE;
     }
-    kit_all.page = (screenframe_page){.doc = screendoc_kit_read(), .sources = kit_all.sources, .source_count = PAGE_KIT_SOURCES,
+    kit_all.page = (screenframe_page){.next_answered = true, .doc = screendoc_kit_read(), .sources = kit_all.sources, .source_count = PAGE_KIT_SOURCES,
                                       .screen = kit_str("today"), .person = kit_str("Ash"), .owners = kit_str("Linden"),
                                       .alerts = {.read = kit_str("desk.alerts"), .state = SCREENFRAME_NONE}};
     return &kit_all;

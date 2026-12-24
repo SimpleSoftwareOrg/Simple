@@ -18,10 +18,11 @@ static bool plan_source(pagelook *look, uint32_t index) {
     const pagelook_words *words = plan_words(look, source->name);
     if (words == NULL || json_obj_get(source->value, core_str_from_cstr("hide")) != NULL) return false;
     if (json_obj_get(source->value, core_str_from_cstr("only")) != NULL) return false;
+    if (core_str_from_cstr(words->many).len == 0 && pagelook_wanted(source) > 1) return false;
     look->sources[index] = (screenframe_source){
         .name = core_str_from_cstr(words->name), .area = core_str_from_cstr(words->area), .calm = core_str_from_cstr(words->calm),
         .one = core_str_from_cstr(words->one), .many = core_str_from_cstr(words->many), .state = SCREENFRAME_FAILED};
-    return true;
+    return pagelook_columns(look, index, words);
 }
 
 bool pagelook_plan(pagelook *look) {

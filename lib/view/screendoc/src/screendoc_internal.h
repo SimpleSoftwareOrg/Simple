@@ -4,12 +4,6 @@
 #include "lib/view/screendoc/screendoc.h"
 
 typedef enum {
-    SCREENDOC_TOP = 0,
-    SCREENDOC_ROW = 1,
-    SCREENDOC_LINE = 2
-} screendoc_scope;
-
-typedef enum {
     SCREENDOC_WORDS = 1,
     SCREENDOC_PICTURE = 2,
     SCREENDOC_ICON = 3,
@@ -85,9 +79,10 @@ typedef struct screendoc_column {
     uint32_t shape;
     uint32_t scope;
     uint32_t kind;
+    uint32_t source;
     bool list;
     bool known;
-    uint8_t reserved[2];
+    uint8_t reserved[6];
 } screendoc_column;
 
 typedef struct screendoc_spot {
@@ -139,6 +134,8 @@ void screendoc_literal(screendoc_judge *judge, screendoc_where where, core_str_t
 void screendoc_about(screendoc_judge *judge, const json_value_t *root);
 void screendoc_source_judge(screendoc_judge *judge, screendoc_source *source);
 const screendoc_source *screendoc_source_named(const screendoc *doc, core_str_t name);
+
+void screendoc_mark_shown(screendoc_source *source, const rows_field *column, const rows_list *list);
 
 const screendoc_kind *screendoc_kind_of(const json_value_t *part);
 uint32_t screendoc_part_named(const screendoc *doc, core_str_t name);
