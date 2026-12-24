@@ -123,8 +123,11 @@ class History:
 
     def sweep(self, now):
         """Drops what is older than the history, and while it is too full the oldest day of ended commands."""
-        self.horizon = max(self.horizon, now // DAY - HISTORY_DAYS + 1)
+        oldest = now // DAY - HISTORY_DAYS + 1
+        self.horizon = max(self.horizon, oldest)
         for day in [day for day in self.days if day < self.horizon]:
+            if day >= oldest:
+                self.dropped[day] += len(self.days[day])
             self.drop_day(day)
         while self.started > self.most and self.days:
             day = min(self.days)

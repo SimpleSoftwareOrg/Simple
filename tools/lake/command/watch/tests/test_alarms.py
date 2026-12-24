@@ -200,6 +200,17 @@ class Full(unittest.TestCase):
         history.sweep(NOW)
         self.assertEqual(list(history.commands), ["b"])
 
+    def test_what_is_read_later_of_a_dropped_day_is_told_too(self):
+        history = alarms.History(12)
+        for block in range(3):
+            for day in (3, 0):
+                for number in range(4):
+                    name = "c%d-%d-%d" % (block, day, number)
+                    history.add(start(name, NOW - day * DAY), NOW)
+                    history.add(end(name, NOW - day * DAY + SECOND), NOW)
+            history.sweep(NOW)
+        self.assertEqual((history.started, dict(history.dropped)), (12, {(NOW - 3 * DAY) // DAY: 12}))
+
     def test_fourteen_days_are_kept(self):
         rows = []
         for day in range(16):
@@ -207,6 +218,7 @@ class Full(unittest.TestCase):
         history = history_of(*rows, start("open", NOW - 15 * DAY))
         history.sweep(NOW)
         self.assertEqual(sorted(history.commands), sorted(["c%d" % day for day in range(14)] + ["open"]))
+        self.assertEqual(dict(history.dropped), {})
 
 
 def line_of(kind, content, at, **members):
@@ -299,6 +311,14 @@ class Files(unittest.TestCase):
         self.assertEqual((self.watch.history.started, len(self.watch.history.open)), (1, 0))
         self.assertEqual(lines[-1], "look\t2023-11-15T12:59:59Z\t1\t0\t0\t0")
         self.assertIn("kind\tall\t\tbackground\t1\t0\t1800.0\t1800.0\t1800.0", self.look(HOUR))
+
+    def test_a_command_that_moves_after_some_output_runs_on(self):
+        self.write(call("a", TIME % (11, 0, 0)) +
+                   answer("a", TIME % (11, 2, 0), "one\nCommand did not complete within its 120s timeout and was moved to the background "
+                                                  "(ID: b7). Output\nSession cwd remains /a"))
+        self.look()
+        command = self.watch.history.open["a"]
+        self.assertEqual((command.task, command.background()), ("b7", True))
 
     def test_the_limits_are_worked_out_once_an_hour(self):
         self.write(call("a", TIME % (11, 0, 0)) + answer("a", TIME % (11, 1, 0)))

@@ -42,6 +42,7 @@ Columns with tabs. Times are in seconds.
 - Commands with the exit `error` never ran and are in no limit.
 - *Late*: open longer than 60 seconds and longer than the limit.
 - History: 14 days by the day of the start in UTC, at most 1,000,000 commands. Above that the oldest day of ended commands is dropped.
+  Commands of that day that are read later go too. Each look says how many went; one that is read twice may count twice.
   Open commands are never dropped.
 - A file is read on from its last whole line when its inode is the same and it is not shorter, else from the start.
 
