@@ -4,7 +4,7 @@
 {"id":"channels_list","component":"Column","children":{"path":"/channels/rows","componentId":"channel"}},
 {"id":"channel","component":"Card","child":"channel_b"},
 {"id":"channel_b","component":"Column","children":["channel_name","on","off","stopped","channel_last","channel_next","channel_do","channel_steps"]},
-{"id":"channel_name","component":"Text","text":{"@path":"channel_name"}},
+{"id":"channel_name","component":"Text","juiVerbatim":true,"text":{"@path":"channel_name"}},
 {"id":"on","component":"Column","children":{"path":"on","componentId":"on_r"}},
 {"id":"on_r","component":"Row","children":["on_i","on_t"],"align":"center"},
 {"id":"on_i","component":"Icon","name":"check"},
@@ -16,13 +16,13 @@
 {"id":"stopped","component":"Column","children":{"path":"stopped","componentId":"stopped_r"}},
 {"id":"stopped_r","component":"Row","children":["stopped_i","stopped_t"],"align":"center"},
 {"id":"stopped_i","component":"Icon","name":"error"},
-{"id":"stopped_t","component":"Text","text":{"@path":"text"},"weight":1},
-{"id":"channel_last","component":"Text","text":{"@path":"last_words"},"variant":"caption"},
-{"id":"channel_next","component":"Text","text":{"@path":"next_words"},"variant":"caption"},
+{"id":"stopped_t","component":"Text","juiVerbatim":true,"text":{"@path":"text"},"weight":1},
+{"id":"channel_last","component":"Text","juiVerbatim":true,"text":{"@path":"last_words"},"variant":"caption"},
+{"id":"channel_next","component":"Text","juiVerbatim":true,"text":{"@path":"next_words"},"variant":"caption"},
 {"id":"channel_do","component":"Column","children":{"path":"steps","componentId":"channel_step"},"align":"start"},
 {"id":"channel_step","component":"Button","child":"channel_step_t","action":{"event":{"name":"screens.step","context":{"step":{"@path":"step"}}}}},
-{"id":"channel_step_t","component":"Text","text":{"@path":"words"}},
+{"id":"channel_step_t","component":"Text","juiVerbatim":true,"text":{"@path":"words"}},
 {"id":"channel_steps","component":"Column","children":{"path":"switch","componentId":"channel_switch"},"align":"start"},
 {"id":"channel_switch","component":"Button","child":"channel_switch_t","action":{"event":{"name":"desk.switch","context":{"channel":{"@path":"channel"},"enabled":{"@path":"enabled"}}}}},
-{"id":"channel_switch_t","component":"Text","text":{"@path":"words"}}
+{"id":"channel_switch_t","component":"Text","juiVerbatim":true,"text":{"@path":"words"}}
 ]}

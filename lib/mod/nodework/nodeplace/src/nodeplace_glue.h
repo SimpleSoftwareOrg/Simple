@@ -20,6 +20,7 @@ enum {
 
 typedef struct nodeplace_scratch {
     nodeplace_node nodes[NODEBOOK_NODES];
+    nodeplace_job jobs[NODEBOOK_JOBS];
     nodeplace_answer answers[NODEPLACE_MOST];
 } nodeplace_scratch;
 

@@ -23,5 +23,6 @@ typedef enum { USAGE_OWNERS_OK = 0, USAGE_OWNERS_MALFORMED, USAGE_OWNERS_UNSORTE
 
 usage_owners_rc usage_owners_read(usage_owners *owners, core_str_t text);
 const char *usage_owner_of(const usage_owners *owners, const char *session);
+const char *usage_account_of(const usage_owners *owners, const usage_answer *answer);
 
 #endif

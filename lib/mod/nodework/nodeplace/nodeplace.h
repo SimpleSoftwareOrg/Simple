@@ -10,7 +10,7 @@
 
 enum { NODEPLACE_MOST = 32 };
 
-enum { NODEPLACE_FIRST_FIT = 1 };
+enum { NODEPLACE_FIRST_FIT = 1, NODEPLACE_LEAST_LOADED = 2 };
 
 enum { NODEPLACE_CHOSEN = 0, NODEPLACE_NO_OPEN_NODE = 1, NODEPLACE_NO_ROOM = 2 };
 
@@ -38,9 +38,10 @@ typedef struct nodeplace_node {
     nodework_demand room;
     uint32_t open_tries;
     uint32_t places;
+    uint32_t speed_milli;
     uint8_t health;
     bool open;
-    uint8_t reserved[6];
+    uint8_t reserved[2];
 } nodeplace_node;
 
 typedef struct nodeplace_question {
@@ -57,18 +58,32 @@ typedef struct nodeplace_answer {
     uint8_t reserved[5];
 } nodeplace_answer;
 
+typedef struct nodeplace_job {
+    uint64_t number;
+    uint32_t waited_ms;
+    uint32_t processor_ms;
+} nodeplace_job;
+
 typedef nodeplace_answer (*nodeplace_rule)(const nodeplace_question *question);
+typedef bool (*nodeplace_order)(const nodeplace_job *left, const nodeplace_job *right);
+typedef bool (*nodeplace_fit)(const nodeplace_node *node, const nodework_demand *demand);
 
 typedef struct nodeplace_request {
     const nodebook_state *book;
     const nodeplace_arrivals *arrivals;
     nodeplace_node *nodes;
+    nodeplace_job *jobs;
     nodeplace_rule rule;
+    nodeplace_order before;
+    nodeplace_fit fits;
     int64_t now_us;
 } nodeplace_request;
 
 bool nodeplace_fits(const nodeplace_node *node, const nodework_demand *demand);
 nodeplace_answer nodeplace_first_fit(const nodeplace_question *question);
+bool nodeplace_least_fits(const nodeplace_node *node, const nodework_demand *demand);
+bool nodeplace_least_before(const nodeplace_job *left, const nodeplace_job *right);
+nodeplace_answer nodeplace_least_loaded(const nodeplace_question *question);
 uint32_t nodeplace_choose(const nodeplace_request *request, nodeplace_answer *answers);
 
 extern const ev_module nodeplace_module;

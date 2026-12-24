@@ -1,0 +1,60 @@
+lock 1 members library
+0 members.owners_set f5bc91b93a71c59e0cf600063deb01855efcab51251049d2d5618034f9afeca6
+range field count 0 8
+range field digest_key 1 65535
+range field bytes 0 256
+1 members.owner_accepted d81f40dbfc4c93804c9cbcc64327ecd0a686c6136376d5edbfdbbd208c9d46ac
+range field act 0 9223372036854775807
+range field person 1 4294967295
+range field how 1 2
+2 members.person_added 96ebb910deed571dd70aa80a98cd5193ccb9e7b8d61c1fce09ffe38490f092bd
+range field act 0 9223372036854775807
+range field person 1 4294967295
+range field address_bytes 1 294
+range field name_bytes 0 168
+range field digest_key 1 65535
+range field held 1 2
+range field key_sort 1 1
+3 members.person_removed 7c026908b2c85beefec839ff550146f240d587e57755c36ea8381bf82c366765
+range field person 1 4294967295
+range field by_person 1 4294967295
+range field why 1 3
+4 members.team_joined 1aeb1aab5089374932f5fd7b17e7e1ec955b456972ecf342c3338409e76a7971
+range field act 1 9223372036854775807
+range field person 1 4294967295
+range field project 1 4294967295
+5 members.team_left eff2db29bfef2e2651fd8570417aa959844e452896cb59b1a94a80ea59bc9ac8
+range field person 1 4294967295
+range field project 1 4294967295
+range field by_person 1 4294967295
+range field why 1 3
+6 members.invite_made 940ff3b77f4a197ee4b62949495b990e0498ae525b776d5b28e49000a1e9a2d5
+range field until_us 1 9223372036854775807
+range field invite 1 4294967295
+range field by_person 1 4294967295
+range field address_bytes 1 294
+range field name_bytes 0 168
+range field digest_key 1 65535
+range field held 1 2
+range field key_sort 2 2
+7 members.invite_ended 2095e597b5650fcbfd6f79692d40ba9ca615794273b7af7ee5c48ec115ff7520
+range field invite 1 4294967295
+range field how 1 3
+range field why 0 3
+8 members.person_sealed 4ce1302fe9114a5e66138b1b86f641349ec909a47a0421e4f4a9cf5a9f85e71d
+range field person 1 4294967295
+range field address_bytes 1 294
+range field name_bytes 0 168
+range field digest_key 1 65535
+range field held 1 2
+range field key_sort 1 1
+range field why 1 3
+9 members.invite_sealed ec51e58211aae3b04485188f5a26d893c9530668f9eb22db0bdf6d8d8ac42553
+range field invite 1 4294967295
+range field address_bytes 1 294
+range field name_bytes 0 168
+range field digest_key 1 65535
+range field held 1 2
+range field key_sort 2 2
+range field why 1 3
+head 10 1823d2b05f656edda5e5d84febd09610d8b46393b948e1447e9ecf2843e0ed72

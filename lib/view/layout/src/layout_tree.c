@@ -31,9 +31,14 @@ static void make_room(layout *tree, uint32_t node) {
     for (uint32_t index = 0; index < tree->panel_count; index++) tree->panels[index].group += tree->panels[index].group >= node ? 1 : 0;
 }
 
+void layout_new_area(layout *tree, uint32_t node) {
+    make_room(tree, node);
+    tree->nodes[node] = (layout_node){.share = LAYOUT_WHOLE, .kind = LAYOUT_GROUP, .parent = node & UINT8_MAX};
+}
+
 static uint32_t end_of(const layout *tree, uint32_t node) {
     uint32_t end = node + 1;
-    while (end < tree->node_count && tree->nodes[end].parent >= node) end++;
+    while (end < tree->node_count && !layout_is_root(tree, end) && tree->nodes[end].parent >= node) end++;
     return end;
 }
 
@@ -61,11 +66,23 @@ void layout_take_out(layout *tree, uint32_t panel) {
     memset(&tree->panels[last], 0, sizeof tree->panels[0]);
 }
 
-void layout_put_in(layout *tree, uint32_t group, uint32_t tab, core_str_t name) {
+void layout_forget(layout *tree, uint32_t panel) {
+    uint8_t place = tree->panels[panel].phone;
+    if (place == 0) return;
+    for (uint32_t index = 0; index < tree->panel_count; index++) tree->panels[index].phone -= tree->panels[index].phone > place ? 1 : 0;
+    tree->panels[panel].phone = 0;
+}
+
+void layout_put_in(layout *tree, uint32_t group, uint32_t tab, const layout_panel *moved) {
     uint32_t panel = layout_first(tree, group) + tab;
     memmove(&tree->panels[panel + 1], &tree->panels[panel], (tree->panel_count - panel) * sizeof tree->panels[0]);
     tree->panel_count++;
-    tree->panels[panel] = (layout_panel){.group = group & UINT8_MAX};
-    memcpy(tree->panels[panel].name, name.ptr, name.len);
+    tree->panels[panel] = *moved;
+    tree->panels[panel].group = group & UINT8_MAX;
+    if (tree->nodes[group].kind == LAYOUT_TILES) {
+        if (moved->columns == 0) tree->panels[panel].columns = 1;
+        return;
+    }
+    tree->panels[panel].columns = 0;
     tree->nodes[group].open = tab & UINT8_MAX;
 }

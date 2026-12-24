@@ -3,11 +3,20 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "agentrow",
     srcs = [
+        "src/agentrow_feed.c",
+        "src/agentrow_marks.c",
+        "src/agentrow_path.c",
         "src/agentrow_rows.c",
         "src/agentrow_words.c",
     ],
-    headers = ["agentrow.h"],
-    exported_deps = ["//lib/base/core:core"],
+    headers = [
+        "agentrow.h",
+        "src/agentrow_inner.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+    ],
     visibility = ["PUBLIC"],
 )
 
@@ -21,4 +30,23 @@ c_fuzz(
     name = "agentrow_words_fuzz",
     srcs = ["tests/agentrow_words_fuzz.c"],
     deps = [":agentrow"],
+)
+
+c_library(
+    name = "agentrow_samples",
+    srcs = ["tests/agentrow_samples.c"],
+    headers = ["tests/agentrow_samples.h"],
+    exported_deps = [":agentrow"],
+)
+
+c_test(
+    name = "agentrow_read_test",
+    srcs = ["tests/agentrow_read_test.c"],
+    deps = [":agentrow_samples"],
+)
+
+c_fuzz(
+    name = "agentrow_read_fuzz",
+    srcs = ["tests/agentrow_read_fuzz.c"],
+    deps = [":agentrow_samples"],
 )

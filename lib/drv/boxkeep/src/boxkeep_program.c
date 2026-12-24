@@ -80,17 +80,13 @@ static boxkeep_rc boxkeep_leave(boxkeep *keep, uint64_t now_ms) {
     return BOXKEEP_GONE;
 }
 
-static uint32_t boxkeep_until(uint32_t wait_ms, uint64_t due_ms, uint64_t now_ms) {
-    uint64_t left = due_ms > now_ms ? due_ms - now_ms : 0u;
-    return left < wait_ms ? left & UINT32_MAX : wait_ms;
-}
-
 static uint32_t boxkeep_wait(const boxkeep *keep, uint64_t now_ms) {
     uint32_t wait_ms = keep->phase == BOXKEEP_STARTING ? keep->config.start_wait_ms : keep->config.turn_wait_ms;
     if (keep->phase == BOXKEEP_RUNNING && keep->exited) {
         wait_ms = boxkeep_until(wait_ms, keep->drain_from_ms + keep->config.drain_ms, now_ms);
     }
-    return keep->failing ? boxkeep_until(wait_ms, keep->retry_at_ms, now_ms) : wait_ms;
+    wait_ms = keep->failing ? boxkeep_until(wait_ms, keep->retry_at_ms, now_ms) : wait_ms;
+    return boxkeep_limit_wait(keep, wait_ms);
 }
 
 static bool boxkeep_advance(boxkeep *keep, uint64_t now_ms) {
@@ -100,6 +96,7 @@ static bool boxkeep_advance(boxkeep *keep, uint64_t now_ms) {
     if (keep->phase == BOXKEEP_RUNNING) {
         boxkeep_follow(keep, now_ms);
     }
+    boxkeep_limit(keep);
     return keep->phase == BOXKEEP_ENDING && boxkeep_finish(keep, now_ms);
 }
 
