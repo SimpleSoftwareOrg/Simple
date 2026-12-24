@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # mcp-conformance.sh - black-box checks of the club MCP server `clubd` over HTTP on
 # loopback: the transport and protocol rules every tools-only MCP server answers (the two
-# protocol eras, headers, origins), then the club's own contract (15 family tools over 15
-# toolsets, each taking an action that names one of 99 operations, annotations, the caller
+# protocol eras, headers, origins), then the club's own contract (the family tools, as many as
+# the server's start line says, each taking an action that names one operation, annotations, the caller
 # read from Cf-Access-Jwt-Assertion, the feedback, people, money, staff, reservation, POS,
 # sync, cash ledger, notification, bank and invoice tools, start-up refusals, replay after a
 # restart and a torn or damaged event file).
@@ -372,11 +372,11 @@ def cmd_call(body, hdr, era):
 
 
 FAMILIES = ['calendar', 'people', 'sync', 'feedback', 'money', 'pos', 'reservations', 'shifts', 'cash',
-            'notifications', 'bank', 'invoices', 'books', 'monthend', 'labour']
-TOOLSETS = 15
+            'notifications', 'bank', 'invoices', 'books', 'monthend', 'labour',
+            'sales', 'knowhow', 'recipes', 'supply', 'cases', 'posting', 'inbox']
 ACTIONS = [
     ('list_upcoming_events', 'calendar', 'upcoming'), ('find_events', 'calendar', 'find'),
-    ('list_series', 'calendar', 'series'),
+    ('list_series', 'calendar', 'series'), ('get_event_content', 'calendar', 'content'),
     ('list_people', 'people', 'list'), ('add_person', 'people', 'add'), ('update_person', 'people', 'update'),
     ('remove_person', 'people', 'remove'),
     ('get_sync_status', 'sync', 'status'), ('sync_now', 'sync', 'run'),
@@ -428,9 +428,9 @@ ACTIONS = [
     ('export_schedule', 'labour', 'export'),
 ]
 READ_ONLY = {'calendar'}
-IDEMPOTENT = {'sync', 'money', 'notifications'}
+IDEMPOTENT = {'sync', 'money', 'notifications', 'sales', 'recipes', 'supply'}
 DESTRUCTIVE = {'people', 'feedback', 'pos', 'reservations', 'shifts', 'cash', 'notifications', 'bank', 'invoices',
-               'books', 'monthend'}
+               'books', 'monthend', 'recipes', 'cases', 'posting'}
 DESCRIPTION_LIMIT = 2048
 SCHEMA_KEYS = {
     'type', 'properties', 'required', 'additionalProperties', 'description', 'enum', 'minimum',
@@ -500,21 +500,36 @@ def verdict(label, ok, detail=''):
     emit('P' if ok else 'F', label, detail)
 
 
-def cmd_catalog(body, hdr, label):
+def action_enum(tool):
+    schema = tool.get('inputSchema') if isobj(tool.get('inputSchema')) else {}
+    action = schema.get('properties', {}).get('action', {}) if isobj(schema.get('properties')) else {}
+    enum = action.get('enum') if isobj(action) else None
+    return enum if islist(enum) else []
+
+
+def cmd_catalog(body, hdr, label, families, actions):
+    # families and actions are the counts of the server's start line, '-' when there is no log to read.
     try:
         tools = load(body, hdr)['result']['tools']
     except Exception as exc:
         emit('F', label + ' tools/list answers', str(exc))
         return 0
     names = [t.get('name') for t in tools if isobj(t)]
-    verdict(label + ' lists %d family tools' % len(FAMILIES), len(tools) == len(FAMILIES), 'got %d' % len(tools))
-    if names == FAMILIES:
-        verdict(label + ' lists the families in the registry order (%d toolsets)' % TOOLSETS, True)
+    listed = sum(len(action_enum(t)) for t in tools if isobj(t))
+    if families == '-':
+        verdict(label + ' lists at least the %d known family tools' % len(FAMILIES), len(tools) >= len(FAMILIES), 'got %d' % len(tools))
+    else:
+        verdict(label + ' lists as many family tools and actions as the start line says',
+                families == str(len(tools)) and actions == str(listed),
+                'start line: %s families, %s actions; listed: %d and %d' % (families or 'no', actions or 'no', len(tools), listed))
+    # The registry is append-only: the known families keep their order at the front.
+    if names[:len(FAMILIES)] == FAMILIES:
+        verdict(label + ' lists the known families in the registry order', True)
     else:
         missing = [n for n in FAMILIES if n not in names]
         extra = [n for n in names if n not in FAMILIES]
         detail = ('missing %s; unexpected %s' % (missing, extra)) if missing or extra else 'same names in another order: %s' % names
-        verdict(label + ' lists the families in the registry order (%d toolsets)' % TOOLSETS, False, detail)
+        verdict(label + ' lists the known families in the registry order', False, detail)
     by_name = {t['name']: t for t in tools if isobj(t) and isstr(t.get('name'))}
     bad = [n for n in by_name if not SNAKE.match(n)]
     verdict(label + ' tool names are lower snake case', not bad, ', '.join(bad))
@@ -571,7 +586,8 @@ def cmd_catalog(body, hdr, label):
 
 def family_checks(by_name, label):
     bad = []
-    for family in FAMILIES:
+    spelled = {f for _, f, _ in ACTIONS}
+    for family in (f for f in FAMILIES if f in spelled):
         tool = by_name.get(family, {})
         schema = tool.get('inputSchema') if isobj(tool.get('inputSchema')) else {}
         action = schema.get('properties', {}).get('action', {}) if isobj(schema.get('properties')) else {}
@@ -585,12 +601,35 @@ def family_checks(by_name, label):
         expected = ['- %s (%s): ' % (a, old) for old, f, a in ACTIONS if f == family]
         if len(lines) != len(expected) or any(not line.startswith(e) for line, e in zip(lines, expected)):
             bad.append('%s description lines' % family)
+    for family, tool in by_name.items():
+        if family in spelled:
+            continue
+        enum = action_enum(tool)
+        text = tool.get('description', '') if isstr(tool.get('description')) else ''
+        told = re.findall(r'(?m)^- ([a-z0-9_]+) \([a-z0-9_]+\): ', text)
+        if not enum or told != enum or tool.get('inputSchema', {}).get('required') != ['action']:
+            bad.append('%s actions %s, description lines %s' % (family, enum, told))
     verdict(label + ' each family lists its actions in its action enum and one description line each, old tool name in parentheses', not bad, '; '.join(bad[:6]))
 
 
 def cmd_actions():
     for old, family, action in ACTIONS:
         print(old, family, action)
+    return 0
+
+
+def cmd_more(body, hdr):
+    # The actions the catalog offers that ACTIONS does not name.
+    named = {(f, a) for _, f, a in ACTIONS}
+    for tool in load(body, hdr)['result']['tools']:
+        for action in action_enum(tool):
+            if (tool['name'], action) not in named:
+                print(tool['name'], action)
+    return 0
+
+
+def cmd_count(body, hdr):
+    print(len(load(body, hdr)['result']['tools']))
     return 0
 
 
@@ -728,7 +767,7 @@ COMMANDS = {
     'tmpdir': cmd_tmpdir, 'rmtree': cmd_rmtree, 'gen': cmd_gen, 'jstr': cmd_jstr,
     'mcpname': cmd_mcpname, 'tools': cmd_tools, 'call': cmd_call,
     'catalog': cmd_catalog, 'required': cmd_required, 'actions': cmd_actions, 'sametools': cmd_sametools,
-    'freeport': cmd_freeport, 'ticks': cmd_ticks,
+    'freeport': cmd_freeport, 'ticks': cmd_ticks, 'more': cmd_more, 'count': cmd_count,
     'note': cmd_note, 'localgap': cmd_localgap, 'futuredate': cmd_futuredate, 'stable': cmd_stable,
     'localday': cmd_localday, 'iban': cmd_iban, 'md5': cmd_md5, 'desclen': cmd_desclen,
 }
@@ -1459,14 +1498,20 @@ fi
 
 
 # --------------------------------------------------------------------------
-# 5. The tool catalogue: 15 family tools over 15 toolsets (99 actions), stable order, valid
+# 5. The tool catalogue: the family tools and their actions, stable order, valid
 #    schemas, annotations that are the union of each family's actions.
 # --------------------------------------------------------------------------
 list_any c-list
 check_status "[catalog] tools/list returns 200" 200
 cp "$BODY" "$T/catalog.b"
 cp "$HDR" "$T/catalog.h"
-emit_lines < <(py catalog "$BODY" "$HDR" "[catalog]")
+SAID_FAMILIES=-
+SAID_ACTIONS=-
+if [ "$MANAGED" = 1 ]; then
+  SAID_FAMILIES=$(sed -n 's/^tools .* families \([0-9]*\) of .*/\1/p' "$SERVER_LOG" | head -1)
+  SAID_ACTIONS=$(sed -n 's/^tools .* actions \([0-9]*\) of .*/\1/p' "$SERVER_LOG" | head -1)
+fi
+emit_lines < <(py catalog "$BODY" "$HDR" "[catalog]" "$SAID_FAMILIES" "$SAID_ACTIONS")
 
 list_any c-list2
 if cmp -s "$T/catalog.b" "$BODY"; then
@@ -1510,10 +1555,18 @@ while read -r old_tool family action; do
     BAD="$BAD $family/$action"
   fi
 done < <(py actions)
+MORE=0
+while read -r family action; do
+  MORE=$((MORE + 1))
+  tcall_raw act "$A" "$family" '{"action":"'"$action"'"}'
+  if [ "$STATUS" != 200 ] || ! py chk "$BODY" "$HDR" "isobj(r) and len(t) > 0" >/dev/null 2>&1; then
+    BAD="$BAD $family/$action"
+  fi
+done < <(py more "$T/catalog.b" "$T/catalog.h")
 if [ -z "$BAD" ]; then
-  pass "[families] each of the ${#FAMILY_OF[@]} actions answers a call with a tool result"
+  pass "[families] each of the $((${#FAMILY_OF[@]} + MORE)) actions answers a call with a tool result"
 else
-  fail "[families] each of the ${#FAMILY_OF[@]} actions answers a call with a tool result" "no tool result:$BAD"
+  fail "[families] each of the $((${#FAMILY_OF[@]} + MORE)) actions answers a call with a tool result" "no tool result:$BAD"
 fi
 tcall_raw fam-missing "$A" people '{"name":"Nobody"}'
 ck "[families] a call without action is a tool error that lists the actions" \
@@ -2141,7 +2194,7 @@ if [ "$MANAGED" = 1 ]; then
     fi
     list_any en-list2
     if [ "$STATUS" = 200 ]; then
-      expect "[enforce] tools/list without a token is served" "isobj(r) and len(r.get('tools', [])) == len(FAMILIES)"
+      expect "[enforce] tools/list without a token is served" "isobj(r) and len(r.get('tools', [])) == $(py count "$T/catalog.b" "$T/catalog.h")"
     else
       fail "[enforce] tools/list without a token is served" "HTTP $STATUS"
     fi
