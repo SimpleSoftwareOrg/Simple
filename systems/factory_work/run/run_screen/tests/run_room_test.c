@@ -248,6 +248,23 @@ static void t_every_card_beside_a_working_run_leaves_room(ctest_t *test) {
     }
 }
 
+static bool log_page_has_room(uint8_t phase, uint8_t stage) {
+    open_beside(RUN_PHASE_RUNNING, phase);
+    look_kit_ledger.rows[0].stage = stage;
+    look_kit_view.patch = (run_screen_patch){.run_id = look_kit_ledger.rows[0].run_id, .what = RUN_SHOW_LOG, .open = 1};
+    look_kit_view.verb = RUN_VERB_STOP;
+    look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
+    look_kit_view.refused_run = look_kit_ledger.rows[0].run_id;
+    return room_kit_words(ROOM_KIT_ALL) + LOG_SHARE + LABEL_REPAIR <= ROOM_KIT_FRAME_BYTES && look_kit_emits() &&
+           look_kit_has(".\",\"note\":\"") && look_kit_has(" is not followed while this page is open.\",\"back\"");
+}
+
+static void t_the_log_page_of_an_older_run_leaves_that_room(ctest_t *test) {
+    for (uint8_t phase = RUN_PHASE_PREPARING; phase <= RUN_PHASE_DISCARDED; phase++) {
+        for (uint8_t stage = 0; stage <= RUN_STAGE_DISCARD; stage++) CHECK(test, log_page_has_room(phase, stage));
+    }
+}
+
 static bool is_bound_well(core_str_t json, const char *mark, const char *text_key, const char *number_key) {
     core_str_t start = core_str_from_cstr(mark);
     for (size_t place = core_str_find(json, start); place != CORE_NPOS; place = core_str_find(json, start)) {
@@ -288,6 +305,7 @@ CTEST_SUITE("run_room",
             {"a_patch_page_leaves_room_for_its_rows", t_a_patch_page_leaves_room_for_its_rows},
             {"the_field_with_a_full_note_leaves_that_room", t_the_field_with_a_full_note_leaves_that_room},
             {"every_line_about_the_chain_leaves_that_room", t_every_line_about_the_chain_leaves_that_room},
+            {"the_log_page_of_an_older_run_leaves_that_room", t_the_log_page_of_an_older_run_leaves_that_room},
             {"every_answer_leaves_that_room", t_every_answer_leaves_that_room},
             {"every_end_of_a_run_leaves_that_room", t_every_end_of_a_run_leaves_that_room},
             {"every_refusal_leaves_that_room", t_every_refusal_leaves_that_room},
