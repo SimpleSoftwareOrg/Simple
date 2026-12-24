@@ -16,8 +16,10 @@ typedef struct pagelook_list {
 static uint32_t read_wanted(const screendoc_source *source) {
     int64_t wanted = SCREENDOC_ROWS_MAX;
     (void)json_get_i64(json_obj_get(source->value, core_str_from_cstr("rows")), &wanted);
-    if (wanted < 1 || wanted > SCREENDOC_ROWS_MAX) return SCREENDOC_ROWS_MAX;
-    return (uint32_t)wanted;
+    for (uint32_t rows = 1; rows < SCREENDOC_ROWS_MAX; rows++) {
+        if (wanted == rows) return rows;
+    }
+    return SCREENDOC_ROWS_MAX;
 }
 
 static bool read_row(pagelook *look, pagelook_list *list, rows_place place) {
