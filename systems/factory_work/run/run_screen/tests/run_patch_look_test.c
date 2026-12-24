@@ -33,8 +33,8 @@ static bool has(const char *part) {
     return strstr(core_buf_cstr(&out), part) != NULL;
 }
 
-static const char OFFERED[] = "\"children\":[\"patch_title\",\"patch_top\",\"run_log_area\",\"patch_low\"]";
-static const char ENDED[] = "\"children\":[\"patch_title\",\"patch_lines\",\"run_log_area\",\"patch_end\"]";
+static const char WITH_END[] = "\"children\":[\"patch_title\",\"patch_top\",\"run_log_area\",\"patch_low\"]";
+static const char SHUT[] = "\"children\":[\"patch_title\",\"patch_top\",\"run_log_area\"]";
 static const char PLAIN[] = "\"children\":[\"patch_title\",\"patch_lines\",\"run_log_area\"]";
 
 static bool shows(const char *part) {
@@ -54,7 +54,7 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
     (void)look_kit_patch(1, 3);
     CHECK(test, emits());
     CHECK(test, has("\"children\":[\"patch_card\"]"));
-    CHECK(test, has(OFFERED) && has("\"children\":[\"patch_name\",\"patch_facts\",\"patch_words\",\"patch_buttons\"]"));
+    CHECK(test, has(WITH_END) && has("\"children\":[\"patch_name\",\"patch_facts\",\"patch_words\",\"patch_buttons\"]"));
     CHECK(test, has("\"children\":[\"patch_back\",\"patch_next\",\"patch_open\",\"patch_close\"]"));
     CHECK(test, has("\"maxLines\":0,\"followTail\":false,\"diff\":true"));
     CHECK(test, has("\"patch\":{\"run\":\"1000\",\"title\":\"Patch of run 1000, #576: Ready\","
@@ -63,7 +63,7 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
                     "\"back\":\"0\",\"next\":\"2\",\"words\":\"The agent's output was not read: an older version made the run, "
                     "or too many were open.\",\"what\":\"2\","
                     "\"name\":\"Pull request title: Work on issue 576\","
-                    "\"chain\":\"\",\"publish\":false,\"earlier\":true,\"later\":true,\"said\":false,\"patch\":true}"));
+                    "\"chain\":\"\",\"held\":\"\",\"publish\":false,\"earlier\":true,\"later\":true,\"said\":false,\"patch\":true}"));
 }
 
 static void t_the_card_names_the_same_hash(ctest_t *test) {
@@ -88,7 +88,7 @@ static void t_the_places_to_look_at_are_named_above_the_part(ctest_t *test) {
     patch = look_kit_patch(0, 2);
     patch->marked = 1;
     patch->lines[0] = 12;
-    CHECK(test, shows("[\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\"]") && has(OFFERED));
+    CHECK(test, shows("[\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\"]") && has(WITH_END));
     CHECK(test, has("\"note\":\"1 place looks like a key or a path of this machine: line 12\""));
     for (uint32_t index = 0; index < RUN_SHOW_LINES_MAX; index++) patch->lines[index] = index + 1u;
     patch->marked = RUN_SHOW_LINES_MAX;
@@ -113,7 +113,7 @@ static void t_the_title_is_the_one_a_publish_sends(ctest_t *test) {
     look_kit_list("576\tREADME: closes #5 @all\n", 1);
     CHECK(test, shows("\"name\":\"Pull request title: README: closes 5 all\""));
     row->phase = RUN_PHASE_PUBLISHED;
-    CHECK(test, shows("\"name\":\"\"") && has("\"children\":[\"patch_facts\",") && has(PLAIN));
+    CHECK(test, shows("\"name\":\"\"") && has("\"children\":[\"patch_facts\",") && has(SHUT));
 }
 
 static void titled(run_ledger_row *row, const char *title) {
@@ -158,7 +158,7 @@ static void t_every_other_publish_opens_the_page(ctest_t *test) {
 static void t_a_lost_patch_shows_no_text_and_no_publish(ctest_t *test) {
     (void)open_ready();
     look_kit_patch(0, 0)->status = RUN_SHOW_LOST;
-    CHECK(test, shows("[\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\"]") && has(ENDED));
+    CHECK(test, shows("[\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\"]") && has(WITH_END));
     CHECK(test, has("\"children\":[\"patch_close\"]"));
     CHECK(test, has("\"note\":\"The stored patch is missing or does not match this hash, so its text is not shown and Publish is off.\""));
     CHECK(test, has("\"publish\":false,\"earlier\":false,\"later\":false,"));
@@ -202,7 +202,7 @@ static void t_a_run_refused_for_good_promises_no_publish(ctest_t *test) {
     CHECK(test, shows("Part 1 of 2.\"") && has("\"publish\":false,\"earlier\":false,\"later\":true"));
     CHECK(test, !has("Publish needs all"));
     CHECK(test, has("\"note\":\"Publish is off for good: the patch or the text of the pull request contains a key or a login token.\""));
-    CHECK(test, has("[\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\"]") && has(PLAIN));
+    CHECK(test, has("[\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\"]") && has(SHUT));
     patch->marked = 1;
     patch->lines[0] = 12;
     CHECK(test, shows("contains a key or a login token. 1 place looks like a key or a path of this machine: line 12\""));
@@ -298,7 +298,7 @@ static void t_an_answer_shows_on_the_page(ctest_t *test) {
     (void)look_kit_patch(0, 1);
     look_kit_view.verb = RUN_VERB_PUBLISH;
     look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
-    CHECK(test, shows("[\"patch_name\",\"patch_facts\",\"patch_words\",\"run_answer\",\"patch_buttons\"]") && has(OFFERED));
+    CHECK(test, shows("[\"patch_name\",\"patch_facts\",\"patch_words\",\"run_answer\",\"patch_buttons\"]") && has(WITH_END));
 }
 
 static const char FULLEST_LINES[] = "\"children\":[\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"run_answer\",\"patch_buttons\"]";
@@ -312,9 +312,9 @@ static void t_a_warning_and_a_refusal_leave_the_buttons(ctest_t *test) {
     look_kit_view.verb = RUN_VERB_PUBLISH;
     look_kit_view.answer = RUN_ANSWER_UNREAD;
     CHECK(test, emits());
-    CHECK(test, has(FULLEST_LINES) && has(OFFERED) && has(BOTH_ENDS));
+    CHECK(test, has(FULLEST_LINES) && has(WITH_END) && has(BOTH_ENDS));
     look_kit_view.verb = RUN_VERB_DISCARD;
-    CHECK(test, shows(FULLEST_LINES) && has(OFFERED) && has(BOTH_ENDS));
+    CHECK(test, shows(FULLEST_LINES) && has(WITH_END) && has(BOTH_ENDS));
     CHECK(test, has("Discard was refused"));
 }
 
@@ -335,7 +335,7 @@ static void t_the_words_of_the_agent_have_their_own_page(ctest_t *test) {
     CHECK(test, has("\"title\":\"What the agent says, run 1000, #576: Ready\","
                     "\"facts\":\"Words of the agent, not checked by the factory. Part 1 of 2.\""));
     CHECK(test, has("\"note\":\"Places that look like a key or a path of this machine: 3. "));
-    CHECK(test, has("\"what\":\"3\",\"name\":\"\",\"chain\":\"\",\"publish\":false,\"earlier\":false,\"later\":true,\"said\":true,\"patch\":true}"));
+    CHECK(test, has("\"what\":\"3\",\"name\":\"\",\"chain\":\"\",\"held\":\"\",\"publish\":false,\"earlier\":false,\"later\":true,\"said\":true,\"patch\":true}"));
     CHECK(test, has("\"maxLines\":0,\"followTail\":false,\"diff\":false"));
 }
 

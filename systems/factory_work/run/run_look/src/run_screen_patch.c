@@ -211,6 +211,9 @@ static void put_open(json_writer_t *writer, const run_screen_sight *sight, core_
     core_buf_truncate(words, 0);
     run_screen_say_chain(words, sight);
     run_screen_put_member(writer, "chain", core_buf_str(words));
+    core_buf_truncate(words, 0);
+    run_screen_say_held(words, sight);
+    run_screen_put_member(writer, "held", core_buf_str(words));
     put_flags(writer, sight, row);
 }
 

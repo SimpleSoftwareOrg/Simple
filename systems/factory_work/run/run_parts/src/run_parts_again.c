@@ -36,6 +36,9 @@ static const run_screen_prop patch_field_props[] = {
 static const run_screen_prop patch_refused_props[] = {
     {"text", "{\"@path\":\"/answer\"}"},
 };
+static const run_screen_prop patch_held_props[] = {
+    {"text", "{\"@path\":\"/patch/held\"}"},
+};
 static const run_screen_prop patch_warn_props[] = {
     {"text", "\"The agent gets this note and may repeat parts of it in its public report. Never write a key or a "
              "password: the note stays in the factory's log.\""},
@@ -71,6 +74,7 @@ static const run_screen_part again_parts[] = {
     {"patch_again", "Column", NULL, 0, RUN_SCREEN_LIVE_NOTE},
     {"patch_field", "TextField", patch_field_props, sizeof patch_field_props / sizeof patch_field_props[0], RUN_SCREEN_LIVE_FIELD},
     {"patch_refused", "Text", patch_refused_props, sizeof patch_refused_props / sizeof patch_refused_props[0], RUN_SCREEN_FIXED},
+    {"patch_held", "Text", patch_held_props, sizeof patch_held_props / sizeof patch_held_props[0], RUN_SCREEN_FIXED},
     {"patch_warn", "Text", patch_warn_props, sizeof patch_warn_props / sizeof patch_warn_props[0], RUN_SCREEN_FIXED},
     {"patch_does", "Row", patch_does_props, sizeof patch_does_props / sizeof patch_does_props[0], RUN_SCREEN_FIXED},
     {"patch_go", "Button", patch_go_props, sizeof patch_go_props / sizeof patch_go_props[0], RUN_SCREEN_LIVE_AGAIN},

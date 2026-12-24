@@ -22,6 +22,7 @@ typedef struct run_screen_spoken {
     bool why;
     bool answer;
     bool chain;
+    bool held;
 } run_screen_spoken;
 
 static void add(run_screen_children *list, const char *name, bool wanted) {
@@ -51,15 +52,17 @@ static run_screen_spoken spoken_of(const uiscreens_draw *draw, const run_screen_
     spoken.answer = is_said(&words);
     run_screen_say_chain(&words, sight);
     spoken.chain = is_said(&words);
+    run_screen_say_held(&words, sight);
+    spoken.held = is_said(&words);
     return spoken;
 }
 
 static void patch_children(run_screen_children *list, const run_screen_sight *sight) {
     if (run_screen_shown_patch(sight) == NULL) return;
     add(list, "patch_title", true);
-    add(list, run_screen_patch_offers(sight) ? "patch_top" : "patch_lines", true);
+    add(list, run_screen_patch_writes(sight) ? "patch_top" : "patch_lines", true);
     add(list, "run_log_area", true);
-    add(list, run_screen_patch_offers(sight) ? "patch_low" : "patch_end", run_screen_patch_kept(sight));
+    add(list, run_screen_patch_writes(sight) ? "patch_low" : "patch_end", run_screen_patch_kept(sight));
 }
 
 static void line_children(run_screen_children *list, const run_screen_sight *sight, const run_screen_spoken *spoken) {
@@ -76,6 +79,7 @@ static void line_children(run_screen_children *list, const run_screen_sight *sig
 static void note_children(run_screen_children *list, const run_screen_sight *sight, const run_screen_spoken *spoken) {
     add(list, "patch_field", true);
     add(list, "patch_refused", spoken->answer && run_screen_says_again(sight));
+    add(list, "patch_held", spoken->held);
     add(list, "patch_warn", true);
     add(list, "patch_does", true);
 }

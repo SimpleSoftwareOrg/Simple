@@ -28,6 +28,10 @@ bool run_screen_patch_offers(const run_screen_sight *sight) {
     return row != NULL && is_whole(patch) && run_ledger_goes_on(sight->ledger, row);
 }
 
+bool run_screen_patch_writes(const run_screen_sight *sight) {
+    return row_of(sight) != NULL && run_screen_shown_patch(sight)->what == RUN_SHOW_PATCH;
+}
+
 void run_screen_say_chain(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = row_of(sight);
     if (row == NULL || run_screen_shown_patch(sight)->what != RUN_SHOW_PATCH) return;
@@ -40,11 +44,17 @@ void run_screen_say_chain(core_buf_t *into, const run_screen_sight *sight) {
     } else if (row->parent != 0u) run_words_count(into, "Started from the patch of run ", row->parent, ".");
 }
 
+void run_screen_say_held(core_buf_t *into, const run_screen_sight *sight) {
+    if (!run_screen_patch_writes(sight) || run_screen_patch_offers(sight)) return;
+    const run_ledger_row *working = run_ledger_continued_by(sight->ledger, row_of(sight)->run_id);
+    if (working == NULL) run_words_put(into, "No other try can start from this run. Copy your note if you still need it.");
+    else run_words_count(into, "Run ", working->run_id, " is at work on this patch. A note can be sent when that run has ended.");
+}
+
 static void put_place(core_buf_t *json, const run_screen_sight *sight) {
-    const run_ledger_row *row = run_screen_patch_offers(sight) ? row_of(sight) : NULL;
-    const run_ledger_row *follower = row == NULL ? NULL : run_ledger_follower(sight->ledger, row->run_id);
-    run_words_count(json, "", row == NULL ? 0u : row->run_id, "-");
-    core_buf_put_u64(json, follower == NULL ? 0u : follower->run_id);
+    uint64_t run_id = run_screen_patch_writes(sight) ? row_of(sight)->run_id : 0u;
+    run_words_count(json, "", run_id, "-");
+    core_buf_put_u64(json, run_id == 0u ? 0u : run_ledger_pressed_after(sight->ledger, run_id));
 }
 
 static void put_path(core_buf_t *json, const run_screen_sight *sight) {
@@ -82,7 +92,9 @@ static a2ui_view_rc_t put_open(const uiscreens_draw *draw, const run_screen_sigh
 
 static a2ui_view_rc_t put_check(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *json) {
     core_buf_truncate(json, 0);
-    run_words_put(json, "[{\"condition\":{\"@call\":\"regex\",\"args\":{\"value\":");
+    if (!run_screen_patch_offers(sight)) run_words_put(json, "[{\"condition\":false,\"message\":\"Another try cannot start now\"},");
+    else core_buf_put_char(json, '[');
+    run_words_put(json, "{\"condition\":{\"@call\":\"regex\",\"args\":{\"value\":");
     put_path(json, sight);
     run_words_put(json, ",\"pattern\":\"\\\\S\"}},\"message\":\"Write a note first\"}]");
     return put_json(draw, "@checks", json);

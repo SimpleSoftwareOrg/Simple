@@ -64,7 +64,7 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Earlier runs: 5 of the runs other than the newest and other than a second one at work (a run that is being published or discarded always has one of the 5), first those with a good patch that no publish refused for good (`run_ledger_worth_a_look`), then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "drop", "discard", "retry"}`, each of the last four an array with the run or empty |
 | Patch, on the card | `/can/patch` |
 | Agent says, on the card | `/can/said` |
-| The patch page and the agent's page, see below | `/patch`: `{"run", "title", "facts", "note", "back", "next", "words", "what", "name", "chain", "publish", "earlier", "later", "said", "patch"}`, or `{}` |
+| The patch page and the agent's page, see below | `/patch`: `{"run", "title", "facts", "note", "back", "next", "words", "what", "name", "chain", "held", "publish", "earlier", "later", "said", "patch"}`, or `{}` |
 | Another try with a note, see below | `/again`: `{}`, a map of typed texts that only the window writes; `/nav`: `{"route", "stack"}`, which side of the page is open. Both are sent once |
 | The disk page, see below | `/disk`: the object of `../disk_page`, or `{}` while the page is closed |
 | Log | a `LogView` of the JUI log catalog, at most 40 lines shown |
@@ -121,9 +121,11 @@ and of the row below the patch: the field, one sentence about where the note goe
 in view below. Publish and Discard are never beside a note that is half written. The switch happens in the window (`NavHost` of JUI's `nav` catalog,
 twice, both on `/nav/route`), so no press of another window opens or closes the field.
 
-A typed text belongs to one run. The field's path is `/again/<run>-<its newest follow-up, or 0>`, and the button sends the text of that path
-with the run and the hash it was drawn with. So the field of another run is another field, and after a press that was taken the page is back
-at its lines and the next field is empty. The server never writes to `/again`: a new part, a log line, an answer and a new state leave
+A typed text belongs to one run. The field's path is `/again/<run>-<n>`, `n` the newest follow-up that a press in a window started, or 0, and the
+button sends the text of that path with the run and the hash it was drawn with. So the field of another run is another field, and after a press
+that was taken the field is empty, in every window: a note that was sent does not wait for a second press. In every other case the text stays: a
+follow-up the tool started, a discard, another run in the page. While no try can start the field stays open, the button is off and `/patch/held` says why.
+The server never writes to `/again`: a new part, a log line, an answer and a new state leave
 the text alone. The label says how much the field takes, 500 letters; the event and the tool take more. An empty note, or one of spaces, keeps the
 button off with "Write a note first".
 

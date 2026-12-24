@@ -94,12 +94,16 @@ static void t_every_answer_leaves_that_room(ctest_t *test) {
 }
 
 static void t_the_field_with_a_full_note_leaves_that_room(ctest_t *test) {
-    (void)room_kit_fullest_patch();
+    static const uint8_t tries[] = {0, RUN_TRIES_MAX};
+    run_ledger_row *row = room_kit_fullest_patch();
     look_kit_view.verb = RUN_VERB_RETRY;
+    look_kit_view.again = RUN_SCREEN_AGAIN_ANSWERED;
     for (uint8_t answer = 0; answer <= RUN_ANSWER_GONE; answer++) {
         look_kit_view.answer = answer;
-        look_kit_view.again = RUN_SCREEN_AGAIN_ANSWERED;
-        CHECK(test, page_has_room(ROOM_KIT_NOTE) && rows_have_room());
+        for (size_t index = 0; index < sizeof tries; index++) {
+            row->tries = tries[index];
+            CHECK(test, page_has_room(ROOM_KIT_NOTE) && rows_have_room());
+        }
     }
 }
 
@@ -107,9 +111,9 @@ static void t_every_line_about_the_chain_leaves_that_room(ctest_t *test) {
     static run_ledger_row one;
     run_ledger_row *row = room_kit_fullest_patch();
     row->parent = INT64_MAX - OLDEST_RUN;
-    CHECK(test, rows_have_room());
+    CHECK(test, rows_have_room() && page_has_room(ROOM_KIT_NOTE));
     row->tries = RUN_TRIES_MAX;
-    CHECK(test, rows_have_room());
+    CHECK(test, rows_have_room() && page_has_room(ROOM_KIT_NOTE));
     row->run_id = INT64_MAX - OLDER_RUN;
     look_kit_view.patch.run_id = row->run_id;
     one = *row;
@@ -119,7 +123,7 @@ static void t_every_line_about_the_chain_leaves_that_room(ctest_t *test) {
     look_kit_ledger.used = 2;
     for (uint8_t phase = RUN_PHASE_PREPARING; phase <= RUN_PHASE_DISCARDED; phase++) {
         row[1].phase = phase;
-        CHECK(test, rows_have_room());
+        CHECK(test, rows_have_room() && page_has_room(ROOM_KIT_NOTE));
     }
 }
 

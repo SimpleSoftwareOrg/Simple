@@ -43,7 +43,7 @@ static bool on_the_page(const char *child) {
 }
 
 static bool is_beside_the_field(core_str_t name) {
-    static const char *const parts[] = {"patch_title", "patch_field", "patch_refused", "patch_warn", "patch_go_label", "patch_read_label", "/answer", "run_log"};
+    static const char *const parts[] = {"patch_title", "patch_field", "patch_refused", "patch_held", "patch_warn", "patch_go_label", "patch_read_label", "/answer", "run_log"};
     for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) {
         if (is_key(name, parts[index])) return true;
     }
@@ -175,10 +175,22 @@ static size_t words_of_components(void) {
     return total;
 }
 
+static size_t member_words(core_str_t json, const char *mark) {
+    size_t place = core_str_find(json, core_str_from_cstr(mark));
+    size_t past = place + strlen(mark);
+    return place == CORE_NPOS ? 0u : to_the_end((core_str_t){json.ptr + past, json.len - past});
+}
+
+static size_t patch_beside_the_field(const a2ui_view_data_t *one) {
+    if (route != ROOM_KIT_NOTE || !is_key(one->path, "/patch")) return 0;
+    return member_words(one->json, "\"title\":\"") + member_words(one->json, "\"held\":\"");
+}
+
 static size_t words_of_data(void) {
     size_t total = 0;
     for (size_t index = 0; index < surface.data_count; index++) {
         const a2ui_view_data_t *one = &surface.mem.data[index];
+        total += patch_beside_the_field(one);
         if (is_drawn(one->path)) total += is_list(one->path) ? drawn_of_rows(one->json) : quoted(one->json);
     }
     return total;

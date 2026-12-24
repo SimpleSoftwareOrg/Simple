@@ -202,6 +202,15 @@ const run_ledger_row *run_ledger_follower(const run_ledger_book *book, uint64_t 
     return NULL;
 }
 
+uint64_t run_ledger_pressed_after(const run_ledger_book *book, uint64_t run_id) {
+    if (run_id == 0u) return 0;
+    for (uint32_t index = rows_used(book); index > 0u; index--) {
+        const run_ledger_row *row = &book->rows[index - 1u];
+        if (row->parent == run_id && row->source == RUN_SOURCE_SCREEN) return row->run_id;
+    }
+    return 0;
+}
+
 const run_ledger_row *run_ledger_continued_by(const run_ledger_book *book, uint64_t run_id) {
     if (run_id == 0u) return NULL;
     for (uint32_t index = rows_used(book); index > 0u; index--) {

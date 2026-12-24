@@ -18,7 +18,7 @@ no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (o
 `run_ledger_row` is 496 bytes: the run id, the ask, start and end times, the five token counters, cost, parent run id, the issue,
 wall limit, patch counters and hash, pull and its state, exit code, test totals, phase, outcome, cause, stage, reason,
 verdict, report flag, base and report hash, whether the pull conflicts with main, whether a person asked for the discard, the counts of
-the agent's Done-when answers, follow-up tries, the issue's title at Start
+the agent's Done-when answers, follow-up tries, who started it (`source`, a window or the tool), the issue's title at Start
 (`title_bytes`, at most 200 bytes), and in 40 bytes what is known of the agent's words (`said`: size and hash of the stored
 text, commands, failed ones, status, message).
 
@@ -84,6 +84,7 @@ All readers accept NULL and an empty book.
 | `run_ledger_may_follow(row)` | whether another run may go on from its patch: a stored, good patch that no publish refused for good, also of a run that was cut off |
 | `run_ledger_goes_on(book, row)` | whether a person is offered that: `run_ledger_may_follow`, fewer than `RUN_TRIES_MAX` tries, and no run at work on it |
 | `run_ledger_follower(book, run_id)` | the newest row with this run as `parent`, else NULL (`run_id` 0 gives NULL) |
+| `run_ledger_pressed_after(book, run_id)` | the number of the newest row with this run as `parent` that a press in a window started, else 0 |
 | `run_ledger_continued_by(book, run_id)` | the newest working row with this run as `parent`, else NULL (`run_id` 0 gives NULL) |
 | `run_ledger_has_said(row)`, `run_ledger_has_words(row)` | whether the agent's words are stored; the second also with only a report, but not for a run made before `run.said`: its report passed an older key scan |
 | `run_ledger_conflicts(row)` | whether its pull request is open and conflicts with main |

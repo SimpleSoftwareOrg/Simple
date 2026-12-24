@@ -106,7 +106,7 @@ static void t_the_patch_page_of_a_cut_off_run_discards_but_does_not_publish(ctes
     (void)look_kit_patch(0, 1);
     CHECK(test, offers("\"run_log_area\",\"patch_low\"]") && look_kit_has("\"patch_open\",\"patch_close\"]"));
     look_kit_ledger.rows[0].tries = RUN_TRIES_MAX;
-    CHECK(test, offers("\"run_log_area\",\"patch_end\"]") && !look_kit_has("\"patch_open\",\"patch_close\"]"));
+    CHECK(test, offers("\"run_log_area\",\"patch_low\"]") && !look_kit_has("\"patch_open\",\"patch_close\"]"));
     CHECK(test, look_kit_has("\"children\":[\"patch_discard\"]"));
 }
 

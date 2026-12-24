@@ -337,6 +337,22 @@ static void t_follower_and_continued_by(ctest_t *test) {
     CHECK(test, run_ledger_follower(&rules_book, 12u) == NULL);
 }
 
+static void t_only_a_press_in_a_window_counts_as_pressed_after(ctest_t *test) {
+    (void)memset(&rules_book, 0, sizeof rules_book);
+    rules_book.used = 4u;
+    rules_book.rows[0] = (run_ledger_row){.run_id = 10u, .source = RUN_SOURCE_SCREEN};
+    rules_book.rows[1] = (run_ledger_row){.run_id = 11u, .parent = 10u, .source = RUN_SOURCE_SCREEN};
+    rules_book.rows[2] = (run_ledger_row){.run_id = 12u, .parent = 10u, .source = RUN_SOURCE_SCREEN};
+    rules_book.rows[3] = (run_ledger_row){.run_id = 13u, .parent = 10u, .source = RUN_SOURCE_TOOL};
+    CHECK_EQ_U64(test, run_ledger_pressed_after(&rules_book, 10u), 12u);
+    CHECK_EQ_U64(test, run_ledger_pressed_after(&rules_book, 11u), 0u);
+    CHECK_EQ_U64(test, run_ledger_pressed_after(&rules_book, 0u), 0u);
+    CHECK_EQ_U64(test, run_ledger_pressed_after(NULL, 10u), 0u);
+    rules_book.rows[1].source = RUN_SOURCE_TOOL;
+    rules_book.rows[2].source = RUN_SOURCE_TOOL;
+    CHECK_EQ_U64(test, run_ledger_pressed_after(&rules_book, 10u), 0u);
+}
+
 static void look_is_the_old_publish_rule(ctest_t *test, const run_ledger_row *row) {
     bool want = row->phase == RUN_PHASE_READY && row->verdict == RUN_PATCH_GOOD && row->refused == 0u;
     CHECK(test, run_ledger_worth_a_look(row) == want);
@@ -367,6 +383,7 @@ CTEST_SUITE("run_ledger_rules",
             {"may_follow_requires_publishable_patch", t_may_follow_requires_publishable_patch},
             {"goes_on_until_the_third_try_and_alone", t_goes_on_until_the_third_try_and_while_nothing_works_on_it},
             {"follower_and_continued_by_null_and_zero", t_follower_and_continued_by_null_and_zero},
+            {"only_a_press_in_a_window_counts_as_pressed_after", t_only_a_press_in_a_window_counts_as_pressed_after},
             {"follower_and_continued_by", t_follower_and_continued_by},
             {"can_matches_the_table", t_can_matches_the_table},
             {"can_edges", t_can_edges},

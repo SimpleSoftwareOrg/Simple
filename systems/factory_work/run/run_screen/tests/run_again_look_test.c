@@ -22,17 +22,18 @@ static void add_follower(uint8_t phase) {
     row[1].run_id = LATER;
     row[1].parent = row[0].run_id;
     row[1].phase = phase;
+    row[1].source = RUN_SOURCE_TOOL;
     look_kit_ledger.used = 2;
 }
 
 static bool is_offered(const char *place) {
     if (!look_kit_emits() || !look_kit_has(OFFERED) || !look_kit_has(place) || look_kit_has(NOWHERE)) return false;
-    return look_kit_has("\"patch_top\",\"run_log_area\",\"patch_low\"]");
+    return look_kit_has("\"patch_top\",\"run_log_area\"");
 }
 
 static bool is_not_offered(void) {
-    if (!look_kit_emits() || look_kit_has(OFFERED) || !look_kit_has(NOWHERE)) return false;
-    return look_kit_has("\"children\":[\"patch_title\",\"patch_lines\",\"run_log_area\"");
+    if (!look_kit_emits() || look_kit_has(OFFERED)) return false;
+    return look_kit_has("\"condition\":false");
 }
 
 static bool chain_is(const char *want) {
@@ -50,7 +51,7 @@ static void t_the_button_stands_beside_a_whole_patch(ctest_t *test) {
     row->tries = 0;
     add_follower(RUN_PHASE_DISCARDED);
     look_kit_view.patch.run_id = LOOK_KIT_RUN;
-    CHECK(test, is_offered("\"routes\":[\"read\",\"1000-2000\"]"));
+    CHECK(test, is_offered("\"routes\":[\"read\",\"1000-0\"]"));
 }
 
 static void t_the_button_is_away_when_nothing_can_follow(ctest_t *test) {
@@ -62,7 +63,7 @@ static void t_the_button_is_away_when_nothing_can_follow(ctest_t *test) {
     CHECK(test, is_not_offered());
     row = open_patch();
     look_kit_view.patch.what = RUN_SHOW_SAID;
-    CHECK(test, is_not_offered());
+    CHECK(test, is_not_offered() && look_kit_has(NOWHERE) && look_kit_has("\"children\":[\"patch_title\",\"patch_lines\",\"run_log_area\""));
     (void)look_kit_patch(0, 0);
     look_kit_view.patch.status = RUN_SHOW_LOST;
     CHECK(test, is_not_offered());
@@ -117,12 +118,49 @@ static void t_the_next_run_has_a_field_of_its_own(ctest_t *test) {
     CHECK(test, look_kit_has("\"note\":{\"@path\":\"/again/990-0\"}") && look_kit_has("\"maxLength\":500,\"value\":{\"@path\":\"/again/990-0\"}}"));
 }
 
-static void t_an_ended_follow_up_empties_the_field(ctest_t *test) {
+static bool is_held(const char *want) {
+    if (!look_kit_emits() || look_kit_has(OFFERED) || !look_kit_has(want)) return false;
+    if (!look_kit_has("\"children\":[\"patch_field\",\"patch_held\",\"patch_warn\",\"patch_does\"]")) return false;
+    return look_kit_has("\"@checks\":[{\"condition\":false,\"message\":\"Another try cannot start now\"},");
+}
+
+static bool is_same_field(void) {
+    return look_kit_has("\"routes\":[\"read\",\"1000-0\"]") && look_kit_has("\"maxLength\":500,\"value\":{\"@path\":\"/again/1000-0\"}}");
+}
+
+static void t_a_note_stays_while_a_try_of_the_tool_works_and_after_it(ctest_t *test) {
     (void)open_patch();
-    CHECK(test, look_kit_emits() && look_kit_has("/again/1000-0"));
-    add_follower(RUN_PHASE_FAILED);
+    add_follower(RUN_PHASE_RUNNING);
     look_kit_view.patch.run_id = LOOK_KIT_RUN;
-    CHECK(test, look_kit_turns() && look_kit_has("\"maxLength\":500,\"value\":{\"@path\":\"/again/1000-2000\"}}") && !look_kit_has("1000-0"));
+    CHECK(test, is_held("\"held\":\"Run 2000 is at work on this patch. A note can be sent when that run has ended.\"") && is_same_field());
+    look_kit_ledger.rows[1].phase = RUN_PHASE_READY;
+    CHECK(test, is_offered("\"held\":\"\"") && is_same_field());
+    CHECK(test, !look_kit_has("\"condition\":false") && !look_kit_has("\"patch_held\",\"patch_warn\""));
+}
+
+static void t_a_press_in_a_window_empties_the_field(ctest_t *test) {
+    static const char next[] = "\"maxLength\":500,\"value\":{\"@path\":\"/again/1000-2000\"}}";
+    (void)open_patch();
+    CHECK(test, look_kit_emits() && is_same_field());
+    add_follower(RUN_PHASE_RUNNING);
+    look_kit_ledger.rows[1].source = RUN_SOURCE_SCREEN;
+    look_kit_view.patch.run_id = LOOK_KIT_RUN;
+    CHECK(test, look_kit_turns() && look_kit_has("\"routes\":[\"read\",\"1000-2000\"]") && look_kit_has(next) && !look_kit_has("1000-0"));
+    look_kit_ledger.rows[1].phase = RUN_PHASE_FAILED;
+    CHECK(test, is_offered("\"routes\":[\"read\",\"1000-2000\"]") && look_kit_has(next) && !look_kit_has("1000-0"));
+}
+
+static void t_a_note_stays_when_no_try_can_start_any_more(ctest_t *test) {
+    static const uint8_t phases[] = {RUN_PHASE_DISCARDED, RUN_PHASE_PUBLISHING, RUN_PHASE_PUBLISHED};
+    static const char gone[] = "\"held\":\"No other try can start from this run. Copy your note if you still need it.\"";
+    run_ledger_row *row = open_patch();
+    for (size_t index = 0; index < sizeof phases; index++) {
+        row->phase = phases[index];
+        CHECK(test, is_held(gone) && is_same_field());
+    }
+    row = open_patch();
+    row->tries = RUN_TRIES_MAX;
+    CHECK(test, is_held(gone) && is_same_field());
 }
 
 static void t_the_typed_text_is_never_sent_over(ctest_t *test) {
@@ -135,7 +173,7 @@ static void t_the_typed_text_is_never_sent_over(ctest_t *test) {
     CHECK(test, !look_kit_has("/again") && !look_kit_has("/nav") && !look_kit_has("routes"));
     look_kit_view.patch.parts = 2;
     look_kit_view.patch.part = 1;
-    CHECK(test, look_kit_turns() && look_kit_has("Part 2 of 2") && !look_kit_has("1000-0"));
+    CHECK(test, look_kit_turns() && look_kit_has("Part 2 of 2") && !look_kit_has("/again"));
 }
 
 static void t_only_an_answer_to_again_stands_at_the_field(ctest_t *test) {
@@ -165,7 +203,9 @@ CTEST_SUITE("run_again_look",
             {"the_page_says_where_the_run_stands", t_the_page_says_where_the_run_stands},
             {"the_press_names_the_run_its_patch_and_its_own_text", t_the_press_names_the_run_its_patch_and_its_own_text},
             {"the_next_run_has_a_field_of_its_own", t_the_next_run_has_a_field_of_its_own},
-            {"an_ended_follow_up_empties_the_field", t_an_ended_follow_up_empties_the_field},
+            {"a_note_stays_while_a_try_of_the_tool_works_and_after_it", t_a_note_stays_while_a_try_of_the_tool_works_and_after_it},
+            {"a_press_in_a_window_empties_the_field", t_a_press_in_a_window_empties_the_field},
+            {"a_note_stays_when_no_try_can_start_any_more", t_a_note_stays_when_no_try_can_start_any_more},
             {"the_typed_text_is_never_sent_over", t_the_typed_text_is_never_sent_over},
             {"only_an_answer_to_again_stands_at_the_field", t_only_an_answer_to_again_stands_at_the_field},
             {"the_label_says_how_much_the_field_takes", t_the_label_says_how_much_the_field_takes})
