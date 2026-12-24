@@ -10,7 +10,7 @@ and depends on no module of `apps/desk/ctl`.
 bytes with printable ASCII bytes (`0x20..0x7e`) and one optional trailing newline. Fields are separated by single
 spaces. A request is `<kind> <version> <site> [<minutes>] <time_us> <nonce_hex>`.
 
-- `kind` is `clear`, `rest`, `enable`, or `disable`.
+- `kind` is `clear`, `rest`, `enable`, `disable`, `look`, or `nolook`.
 - `version` is `1`; `time_us` is a positive decimal `int64_t`.
 - `site` is a valid site name of 3 to 32 bytes.
 - `minutes` is present only for `rest`, from 1 to `DESK_CTL_REST_MAX_MINUTES`.
@@ -25,7 +25,8 @@ files and event bytes are unchanged from before the split.
 `desk_ctl_process_spool` checks the spool directory owner and mode, lists at most `DESK_CTL_SPOOL_LIST_CAP` (32)
 entries, and handles one request per call. A bad file type, owner, mode, read, or request removes the file and
 records the reason in status. `desk_ctl_spool_handle` rejects an unknown site, an already applied request, or a
-clear while the console is locked or a run is active, and otherwise pushes the work event and queues the pending
+clear while the console is locked or a run is active, and a `look` for a site whose page plan is not loaded
+(`no_page_plan_of_site`) or is not for our own test pages (`not_our_test_pages`), and otherwise pushes the work event and queues the pending
 file. `desk_ctl_finish_spool` and `desk_ctl_spool_finish_pending` remove the pending file once its event is stored
 or refused. `desk_ctl_ignored_entry` and the pending clear record at most `DESK_CTL_IGNORED_CAP` (32) ignored files
 and one pending request in caller state. Every stored count and length is bounds-checked before use.

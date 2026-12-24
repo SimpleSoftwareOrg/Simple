@@ -31,7 +31,7 @@ void page_run_on_plan(const ev_view *view, const ev_head *head, const work_page_
     }
 }
 
-static uint16_t page_run_start_problem(const ev_view *view, const page_run_state *state, uint8_t flags) {
+static uint16_t page_run_start_problem(const ev_view *view, const page_run_state *state, const work_site_start_allowed *event) {
     const run_state *other = page_run_read_run(view);
     const site_rest_state *rest = page_run_read_rest(view);
     if (other == NULL || rest == NULL || state->active != 0u || other->active != 0u) {
@@ -40,10 +40,13 @@ static uint16_t page_run_start_problem(const ev_view *view, const page_run_state
     if (site_rest_open_count(rest) > 0u) {
         return WORK_REJECT_BUSY;
     }
-    if ((flags & ~WORK_RUN_FLAG_MASK) != 0u) {
+    if ((event->flags & ~WORK_RUN_FLAG_MASK) != 0u) {
         return WORK_REJECT_BAD_FLAGS;
     }
-    return page_run_plan_runnable(state) ? 0u : WORK_REJECT_BAD_STEP;
+    if (!page_run_plan_runnable(state)) {
+        return WORK_REJECT_BAD_STEP;
+    }
+    return page_run_released(state, rest, event->site_id) ? 0u : WORK_REJECT_NOT_RELEASED;
 }
 
 static uint32_t page_run_new_id(const page_run_state *state, const run_state *other) {
@@ -95,7 +98,7 @@ void page_run_on_start_allowed(const ev_view *view, const ev_head *head, const w
     if (state == NULL || state->has_plan == 0u || memcmp(event->playbook_hash, state->plan_hash, WORK_HASH_BYTES) != 0) {
         return;
     }
-    uint16_t problem = page_run_start_problem(view, state, event->flags);
+    uint16_t problem = page_run_start_problem(view, state, event);
     if (problem != 0u) {
         page_run_reject(out, problem, event->flags);
         return;

@@ -11,6 +11,12 @@ bool page_run_plan_runnable(const page_run_state *state) {
     return state->job == WORK_PAGE_JOB_CHECK_SIGNED_IN && state->step_count > 0u;
 }
 
+bool page_run_released(const page_run_state *state, const site_rest_state *rest, uint16_t site_id) {
+    uint8_t site_key[WORK_HASH_BYTES];
+    site_rest_site_key(site_id, site_key);
+    return state->own_test != 0u && site_rest_site_looking(rest, site_key, state->site_hash);
+}
+
 static bool page_run_last_part(const page_run_state *state) {
     uint8_t screen = state->steps[state->step_index].screen;
     uint32_t seen = ((uint32_t)state->part + 1u) * WORK_PAGE_PART_CONTROLS;

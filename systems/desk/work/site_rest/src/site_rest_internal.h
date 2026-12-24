@@ -95,5 +95,7 @@ void site_rest_state_on_enabled_set(site_rest_state *state, const ev_head *head,
                                     const work_site_enabled_set *event);
 void site_rest_state_on_rested(site_rest_state *state, const ev_head *head,
                                const work_site_rested *event);
+void site_rest_state_on_looking_set(site_rest_state *state, const ev_head *head,
+                                    const work_site_looking_set *event);
 
 #endif

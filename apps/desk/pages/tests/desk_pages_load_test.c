@@ -34,6 +34,58 @@ static void t_a_good_pair_becomes_an_event(ctest_t *test) {
     CHECK_EQ_U64(test, only.wait_ms, 9000u);
 }
 
+static bool pages_marked(void) {
+    work_page_plan_loaded header = {.own_test = 9u};
+    if (desk_pages_event(&pages_loaded, pages_bytes) == 0u) {
+        return false;
+    }
+    memcpy(&header, pages_bytes, sizeof header);
+    return header.own_test == 1u;
+}
+
+static bool pages_marked_with(const char *host_line) {
+    core_str_t site = desksite_fixture_swap(&pages_room, desksite_fixture_example(), "refuse \"ads", host_line);
+    return desk_pages_load(&pages_loaded, core_str_from_cstr(desk_pages_look_text), site, &pages_error) && pages_marked();
+}
+
+static void t_only_a_pair_of_test_hosts_is_marked(ctest_t *test) {
+    CHECK(test, desk_pages_look(&pages_loaded));
+    CHECK(test, pages_marked());
+    CHECK(test, pages_marked_with("host \"fonts.test.example\" font \"letters\"\nrefuse \"ads"));
+    CHECK(test, !pages_marked_with("host \"fonts.other.example\" font \"letters\"\nrefuse \"ads"));
+    CHECK_EQ_I64(test, pages_error.where, DESK_PAGES_GOOD);
+    CHECK(test, !pages_marked_with("host \"xtest.example\" font \"letters\"\nrefuse \"ads"));
+    CHECK_EQ_I64(test, pages_error.where, DESK_PAGES_GOOD);
+}
+
+static void pages_rename(char *name, size_t len) {
+    memset(name, 'x', len);
+}
+
+static void t_every_host_of_the_plan_counts_too(ctest_t *test) {
+    CHECK(test, desk_pages_look(&pages_loaded));
+    pages_rename(pages_loaded.plan.start.host, pages_loaded.plan.start.host_len);
+    CHECK(test, !desk_pages_own_test(&pages_loaded));
+    CHECK(test, desk_pages_look(&pages_loaded));
+    pages_rename(pages_loaded.plan.hosts[0].pattern, pages_loaded.plan.hosts[0].len);
+    CHECK(test, !desk_pages_own_test(&pages_loaded));
+    CHECK(test, desk_pages_look(&pages_loaded));
+    pages_rename(pages_loaded.plan.frame_hosts[0].pattern, pages_loaded.plan.frame_hosts[0].len);
+    CHECK(test, !desk_pages_own_test(&pages_loaded));
+}
+
+static void t_an_empty_list_of_hosts_is_not_marked(ctest_t *test) {
+    CHECK(test, desk_pages_look(&pages_loaded));
+    pages_loaded.plan.host_count = 0u;
+    CHECK(test, !desk_pages_own_test(&pages_loaded));
+    CHECK(test, desk_pages_look(&pages_loaded));
+    pages_loaded.site.host_count = 0u;
+    CHECK(test, !desk_pages_own_test(&pages_loaded));
+    CHECK(test, desk_pages_look(&pages_loaded));
+    pages_loaded.ready = false;
+    CHECK(test, !desk_pages_own_test(&pages_loaded));
+}
+
 static void t_a_step_carries_its_place_and_its_field(ctest_t *test) {
     work_page_step typed;
     CHECK(test, desk_pages_load(&pages_loaded, core_str_from_cstr(desksite_plan_text), desksite_fixture_example(), &pages_error));
@@ -156,6 +208,9 @@ static void t_another_byte_is_another_hash(ctest_t *test) {
 
 CTEST_SUITE("desk_pages_load",
             {"a_good_pair_becomes_an_event", t_a_good_pair_becomes_an_event},
+            {"only_a_pair_of_test_hosts_is_marked", t_only_a_pair_of_test_hosts_is_marked},
+            {"every_host_of_the_plan_counts_too", t_every_host_of_the_plan_counts_too},
+            {"an_empty_list_of_hosts_is_not_marked", t_an_empty_list_of_hosts_is_not_marked},
             {"a_step_carries_its_place_and_its_field", t_a_step_carries_its_place_and_its_field},
             {"a_refusal_is_a_place_a_number_and_a_line", t_a_refusal_is_a_place_a_number_and_a_line},
             {"a_step_on_a_screen_without_a_control_is_refused", t_a_step_on_a_screen_without_a_control_is_refused},

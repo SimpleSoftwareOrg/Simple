@@ -47,6 +47,7 @@ typedef struct page_run_who {
 } page_run_who;
 
 bool page_run_plan_runnable(const page_run_state *state);
+bool page_run_released(const page_run_state *state, const site_rest_state *rest, uint16_t site_id);
 page_run_next page_run_after_answer(const page_run_state *state, const pageread_done *done);
 page_run_next page_run_after_tick(const page_run_state *state, uint32_t delta);
 page_run_next page_run_first(void);
@@ -74,6 +75,7 @@ void page_run_on_stop_wanted(const ev_view *view, const ev_head *head, const wor
 void page_run_on_console_locked(const ev_view *view, const ev_head *head, const work_guest_console_locked *event, ev_out *out);
 void page_run_on_monitor_down(const ev_view *view, const ev_head *head, const work_guest_monitor_down *event, ev_out *out);
 void page_run_on_vm_event(const ev_view *view, const ev_head *head, const work_guest_vm_event *event, ev_out *out);
+void page_run_on_looking_set(const ev_view *view, const ev_head *head, const work_site_looking_set *event, ev_out *out);
 void page_run_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 
 void page_run_state_on_plan(page_run_state *state, const ev_head *head, const work_page_plan_loaded *event, ev_bytes tail);

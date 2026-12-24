@@ -32,7 +32,8 @@ typedef struct page_run_state {
     uint8_t part;
     uint8_t tick_fresh;
     uint8_t last_outcome;
-    uint8_t reserved[2];
+    uint8_t own_test;
+    uint8_t reserved;
     uint8_t plan_hash[WORK_HASH_BYTES];
     uint8_t site_hash[WORK_HASH_BYTES];
     uint8_t active_plan_hash[WORK_HASH_BYTES];

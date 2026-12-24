@@ -72,6 +72,12 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "page_run_release_test",
+    srcs = ["tests/page_run_release_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "page_run_fuzz",
     srcs = ["tests/page_run_fuzz.c"],

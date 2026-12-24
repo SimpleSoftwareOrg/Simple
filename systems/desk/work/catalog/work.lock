@@ -28,7 +28,7 @@ range field result 1 4
 range field stop_reason 0 11
 range field next_action 0 2
 10 work.rejected f4413fe953723f3c3fa19d1e493abada7a0b72db6275a57a5dff56bb1f35f5e5
-range field reason 1 9
+range field reason 1 10
 11 work.tick 92938efb2bd18a538e928ec25485ab46bdc92dd1d8bcfe6b64e3fef2acc4578e
 12 work.typed_content f817d422217296f5135c0d714671d5f554610d15a7ece08ea12d7228abf43779
 range field step_index 0 63
@@ -325,11 +325,12 @@ range record left 0 1279
 range record top 0 799
 range record width 1 1280
 range record height 1 800
-85 work.page_plan_loaded 6a7a445d1919ef9f8e30f15c187c24dd30c89afb634a6ab820814a6f98bf3110
+85 work.page_plan_loaded a3f1a76986c96a1900477d0938eada37592434cedf8d880b69dcd57274807f14
 range field screen_controls 0 64
 range field step_count 1 64
 range field screen_count 1 16
 range field job 1 7
+range field own_test 0 1
 range record wait_ms 0 30000
 range record kind 1 9
 range record screen 0 15
@@ -356,4 +357,8 @@ range field why 1 63
 range field question 0 5
 range field screen 0 15
 range field part 0 7
-head 91 f640b5c2741bf40ba1036f6a67171f86b5f5dcfc50adbf096d1a3aa0525ce149
+91 work.site_looking_set df868ac6ac5ef10a202cd4fb76f589710fd12cbdfe7d76a086db2071d5f869e2
+range field person_id 1 4294967295
+range field released 0 1
+range field sender 1 2
+head 92 42f9e02c32463ac77faa66a4220a46b6467e13b7e6fb05e359818f0b7239b683

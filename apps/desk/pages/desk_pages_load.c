@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/desk/pages/desk_pages.h"
+#include "lib/fmt/deskplan/address/deskaddress.h"
 #include "lib/fmt/sha256/sha256.h"
 
 _Static_assert(DESKPLAN_STEPS_MAX == WORK_PAGE_STEPS_MAX, "every step of a plan has its place");
@@ -59,6 +60,29 @@ bool desk_pages_load(desk_pages_plan *out, core_str_t plan_text, core_str_t site
     return true;
 }
 
+static bool desk_pages_all_test(const deskplan_host_t *hosts, uint32_t count) {
+    for (uint32_t idx = 0; idx < count; idx++) {
+        if (!deskaddress_is_test_host((core_str_t){hosts[idx].pattern, hosts[idx].len})) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool desk_pages_own_test(const desk_pages_plan *loaded) {
+    const deskplan_t *plan = &loaded->plan;
+    if (!loaded->ready || plan->host_count == 0u || loaded->site.host_count == 0u) {
+        return false;
+    }
+    for (uint32_t idx = 0; idx < loaded->site.host_count; idx++) {
+        if (!deskaddress_is_test_host((core_str_t){loaded->site.hosts[idx].name, loaded->site.hosts[idx].len})) {
+            return false;
+        }
+    }
+    return deskaddress_is_test_host((core_str_t){plan->start.host, plan->start.host_len}) &&
+           desk_pages_all_test(plan->hosts, plan->host_count) && desk_pages_all_test(plan->frame_hosts, plan->frame_host_count);
+}
+
 static work_page_step desk_pages_step(const deskplan_step_t *from, uint8_t screen) {
     work_page_step step = {.wait_ms = from->wait_ms, .kind = from->kind, .screen = screen};
     step.kind++;
@@ -79,6 +103,7 @@ static void desk_pages_fill_header(const desk_pages_plan *loaded, work_page_plan
     header->screen_count = loaded->plan.screen_count;
     header->job = loaded->plan.job;
     header->job++;
+    header->own_test = desk_pages_own_test(loaded) ? 1u : 0u;
     for (uint32_t idx = 0; idx < loaded->plan.screen_count; idx++) {
         header->screen_controls[idx] = loaded->plan.screens[idx].control_count;
     }

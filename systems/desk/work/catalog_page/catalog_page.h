@@ -15,7 +15,8 @@ enum {
     WORK_PAGE_MOVED = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 87,
     WORK_PAGE_ASKED = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 88,
     WORK_PAGE_ANSWERED = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 89,
-    WORK_PAGE_STOPPED = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 90
+    WORK_PAGE_STOPPED = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 90,
+    WORK_SITE_LOOKING_SET = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 91
 };
 
 enum {
@@ -31,7 +32,14 @@ enum {
     WORK_PAGE_RUN_STARTED_BYTES = 72,
     WORK_PAGE_MOVED_BYTES = 8,
     WORK_PAGE_ASKED_BYTES = 88,
-    WORK_PAGE_STOPPED_BYTES = 24
+    WORK_PAGE_STOPPED_BYTES = 24,
+    WORK_SITE_LOOKING_SET_BYTES = 80
+};
+
+enum {
+    WORK_SENT_BY_HOST = 1,
+    WORK_SENT_BY_CLUB = 2,
+    WORK_SENT_BY_MAX = 2
 };
 
 enum {
@@ -78,6 +86,7 @@ enum {
     WORK_PAGE_WHY_DESCRIPTION = 8,
     WORK_PAGE_WHY_MONITOR_DOWN = 9,
     WORK_PAGE_WHY_GUEST_GONE = 10,
+    WORK_PAGE_WHY_JOB = 13,
     WORK_PAGE_WHY_MOST = 63
 };
 
@@ -96,7 +105,8 @@ typedef struct work_page_plan_loaded {
     uint16_t step_count;
     uint8_t screen_count;
     uint8_t job;
-    uint8_t reserved[4];
+    uint8_t own_test;
+    uint8_t reserved[3];
 } work_page_plan_loaded;
 
 typedef struct work_page_run_started {
@@ -140,6 +150,16 @@ typedef struct work_page_stopped {
     uint64_t request_num;
 } work_page_stopped;
 
+typedef struct work_site_looking_set {
+    uint8_t site_key[WORK_HASH_BYTES];
+    uint8_t site_hash[WORK_HASH_BYTES];
+    int64_t changed_time_us;
+    uint32_t person_id;
+    uint8_t released;
+    uint8_t sender;
+    uint8_t reserved[2];
+} work_site_looking_set;
+
 _Static_assert(sizeof(work_page_step) == WORK_PAGE_STEP_BYTES, "page_step is 8 bytes");
 _Static_assert(offsetof(work_page_step, kind) == 4, "page_step.kind at 4");
 _Static_assert(offsetof(work_page_step, screen) == 5, "page_step.screen at 5");
@@ -151,6 +171,7 @@ _Static_assert(offsetof(work_page_plan_loaded, screen_controls) == 64, "page_pla
 _Static_assert(offsetof(work_page_plan_loaded, step_count) == 80, "page_plan_loaded.step_count at 80");
 _Static_assert(offsetof(work_page_plan_loaded, screen_count) == 82, "page_plan_loaded.screen_count at 82");
 _Static_assert(offsetof(work_page_plan_loaded, job) == 83, "page_plan_loaded.job at 83");
+_Static_assert(offsetof(work_page_plan_loaded, own_test) == 84, "page_plan_loaded.own_test at 84");
 _Static_assert(sizeof(work_page_run_started) == WORK_PAGE_RUN_STARTED_BYTES, "page_run_started is 72 bytes");
 _Static_assert(offsetof(work_page_run_started, site_hash) == 32, "page_run_started.site_hash at 32");
 _Static_assert(offsetof(work_page_run_started, run_id) == 64, "page_run_started.run_id at 64");
@@ -179,6 +200,12 @@ _Static_assert(offsetof(work_page_stopped, question) == 13, "page_stopped.questi
 _Static_assert(offsetof(work_page_stopped, screen) == 14, "page_stopped.screen at 14");
 _Static_assert(offsetof(work_page_stopped, part) == 15, "page_stopped.part at 15");
 _Static_assert(offsetof(work_page_stopped, request_num) == 16, "page_stopped.request_num at 16");
+_Static_assert(sizeof(work_site_looking_set) == WORK_SITE_LOOKING_SET_BYTES, "site_looking_set is 80 bytes");
+_Static_assert(offsetof(work_site_looking_set, site_hash) == 32, "site_looking_set.site_hash at 32");
+_Static_assert(offsetof(work_site_looking_set, changed_time_us) == 64, "site_looking_set.changed_time_us at 64");
+_Static_assert(offsetof(work_site_looking_set, person_id) == 72, "site_looking_set.person_id at 72");
+_Static_assert(offsetof(work_site_looking_set, released) == 76, "site_looking_set.released at 76");
+_Static_assert(offsetof(work_site_looking_set, sender) == 77, "site_looking_set.sender at 77");
 _Static_assert(WORK_PAGE_STEPS_TAIL_MAX == WORK_PAGE_STEPS_MAX * WORK_PAGE_STEP_BYTES, "page steps tail is 64 records");
 _Static_assert(WORK_PAGE_PARTS_MAX * WORK_PAGE_PART_CONTROLS == WORK_PAGE_CONTROLS_MAX, "a screen fits its parts");
 

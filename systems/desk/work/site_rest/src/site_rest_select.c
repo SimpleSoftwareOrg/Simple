@@ -220,3 +220,11 @@ bool site_rest_site_enabled(const site_rest_state *state, const uint8_t site_key
     if (site == NULL) return true;
     return site->enabled != 0u;
 }
+
+bool site_rest_site_looking(const site_rest_state *state, const uint8_t site_key[WORK_HASH_BYTES],
+                            const uint8_t site_hash[WORK_HASH_BYTES]) {
+    const site_rest_site *site;
+    if (state == NULL || site_key == NULL || site_hash == NULL) return false;
+    site = site_rest_find_site_const(state, site_key);
+    return site != NULL && site->looking != 0u && memcmp(site->looking_hash, site_hash, WORK_HASH_BYTES) == 0;
+}

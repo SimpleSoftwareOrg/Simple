@@ -70,10 +70,15 @@ static void deskaddress_test_host_lengths(ctest_t *test) {
 }
 
 static void deskaddress_test_test_hosts(ctest_t *test) {
-    CHECK(test, deskaddress_is_test_host(core_str_from_cstr("form.test.example")));
-    CHECK(test, !deskaddress_is_test_host(core_str_from_cstr(".test.example")));
-    CHECK(test, !deskaddress_is_test_host(core_str_from_cstr("test.example")));
-    CHECK(test, !deskaddress_is_test_host(core_str_from_cstr("form.not-test.example")));
+    static const char *const good[] = {"form.test.example", "*.test.example", "*.media.test.example"};
+    static const char *const bad[] = {".test.example", "test.example", "form.not-test.example", "xtest.example", "a.test.example.other.example",
+                                      "form.test.example.", "form.TEST.example", "*.not-test.example", ""};
+    for (size_t idx = 0; idx < sizeof good / sizeof good[0]; idx++) {
+        CHECK(test, deskaddress_is_test_host(core_str_from_cstr(good[idx])));
+    }
+    for (size_t idx = 0; idx < sizeof bad / sizeof bad[0]; idx++) {
+        CHECK(test, !deskaddress_is_test_host(core_str_from_cstr(bad[idx])));
+    }
 }
 
 static void deskaddress_test_paths(ctest_t *test) {

@@ -342,7 +342,8 @@ static bool desk_root_validate_site_mode(const desk_root_settings *settings, cor
 
 static bool desk_root_is_site_mode(uint8_t mode) {
     return mode == DESK_CTL_MODE_CLEAR || mode == DESK_CTL_MODE_REST ||
-           mode == DESK_CTL_MODE_ENABLE || mode == DESK_CTL_MODE_DISABLE;
+           mode == DESK_CTL_MODE_ENABLE || mode == DESK_CTL_MODE_DISABLE ||
+           mode == DESK_CTL_MODE_LOOK || mode == DESK_CTL_MODE_NOLOOK;
 }
 
 bool desk_root_validate_settings(const desk_root_settings *settings, core_buf_t *why) {
@@ -403,7 +404,7 @@ static bool desk_root_parse_site_options(int32_t count, char **words,
 
 static bool desk_root_parse_switch_args(int32_t count, char **words,
                                         desk_root_settings *out, core_buf_t *why) {
-    if (count < 3 || words[2] == NULL) return desk_root_fail(why, "usage: desk_worker enable|disable SITE --spool DIR");
+    if (count < 3 || words[2] == NULL) return desk_root_fail(why, "usage: desk_worker enable|disable|look|nolook SITE --spool DIR");
     out->clear_site = core_str_from_cstr(words[2]);
     return desk_root_parse_site_options(count, words, out, why);
 }
@@ -444,6 +445,8 @@ static bool desk_root_site_mode_of(const char *word, uint8_t *out_mode) {
     else if (strcmp(word, "enable") == 0) *out_mode = DESK_CTL_MODE_ENABLE;
     else if (strcmp(word, "disable") == 0) *out_mode = DESK_CTL_MODE_DISABLE;
     else if (strcmp(word, "rest") == 0) *out_mode = DESK_CTL_MODE_REST;
+    else if (strcmp(word, "look") == 0) *out_mode = DESK_CTL_MODE_LOOK;
+    else if (strcmp(word, "nolook") == 0) *out_mode = DESK_CTL_MODE_NOLOOK;
     else return false;
     return true;
 }
@@ -451,14 +454,14 @@ static bool desk_root_site_mode_of(const char *word, uint8_t *out_mode) {
 bool desk_root_parse_args(int32_t count, char **words, desk_root_settings *out, core_buf_t *why) {
     uint8_t site_mode = 0u;
     if (out == NULL || words == NULL || count < 2 || words[1] == NULL) {
-        return desk_root_fail(why, "usage: desk_worker serve|status|clear|rest|enable|disable ...");
+        return desk_root_fail(why, "usage: desk_worker serve|status|clear|rest|enable|disable|look|nolook ...");
     }
     desk_root_defaults(out);
     if (strcmp(words[1], "serve") == 0) return desk_root_parse_serve_args(count, words, out, why);
     if (strcmp(words[1], "status") == 0) return desk_root_parse_status_args(count, words, out, why);
     if (strcmp(words[1], "guest-args") == 0) return desk_root_parse_guest_args(count, words, out, why);
     if (!desk_root_site_mode_of(words[1], &site_mode)) {
-        return desk_root_fail(why, "usage: desk_worker serve|status|clear|rest|enable|disable ...");
+        return desk_root_fail(why, "usage: desk_worker serve|status|clear|rest|enable|disable|look|nolook ...");
     }
     out->mode = site_mode;
     if (site_mode == DESK_CTL_MODE_REST) return desk_root_parse_rest_args(count, words, out, why);

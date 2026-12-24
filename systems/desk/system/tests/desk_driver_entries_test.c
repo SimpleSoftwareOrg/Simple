@@ -29,7 +29,7 @@ static void desk_driver_entries_check_outlet(ctest_t *test, uint16_t kind, const
 }
 
 static void t_desk_driver_entries_are_bound_in_system(ctest_t *test) {
-    CHECK_EQ_U64(test, desk_system.input_count, 73);
+    CHECK_EQ_U64(test, desk_system.input_count, 74);
     CHECK_EQ_U64(test, desk_system.outlet_count, 67);
     CHECK_EQ_U64(test, guest_catalog.entry_count, 55);
     CHECK_EQ_U64(test, guest_catalog.library_count, 3);

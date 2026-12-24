@@ -27,12 +27,16 @@ desk_worker rest SITE MINUTES --spool DIR
 desk_worker enable SITE --spool DIR
 
 desk_worker disable SITE --spool DIR
+
+desk_worker look SITE --spool DIR
+
+desk_worker nolook SITE --spool DIR
 ```
 
 Exit codes: `0` success or clean stop, `1` worker not running, stale status, or failure, `2` bad CLI usage.
 All arguments are validated before any directory or file is opened.
-`status` opens only the status file directory and the net-counter directory. `clear`, `rest`, `enable`, and
-`disable` open only the spool directory. `guest-args` opens only the settings file, checks its owner, mode, and
+`status` opens only the status file directory and the net-counter directory. `clear`, `rest`, `enable`,
+`disable`, `look`, and `nolook` open only the spool directory. `guest-args` opens only the settings file, checks its owner, mode, and
 symlink status as for other commands, prints the program path (`--program`, default `qemu-system-x86_64`) then one
 argument per line, and exits `0`; a bad settings value prints one line `desk_worker: <key>: <reason>` and exits `1`.
 The optional `--socket PATH` supplies the monitor socket default when `guest_monitor_socket_path` is absent.
@@ -172,7 +176,9 @@ enable=virtio_input_queue_full
 7. When a site stops, inspect the console over the SSH lock wrapper, fix the issue, and close the console.
    Confirm `console_locked=false` and `input_events_since_lock=0` and `capture_events_since_lock=0`.
 8. Run `desk_worker clear SITE --spool DIR`, `rest SITE MINUTES --spool DIR`, `enable SITE --spool DIR`, or
-   `disable SITE --spool DIR` as `--owner-uid`.
+   `disable SITE --spool DIR` as `--owner-uid`. `look SITE` releases a site for page plans that only look, with the
+   description loaded now, and `nolook SITE` takes that back and stops such a run. `look` works for our own test pages only
+   (every host below `.test.example`): a command on the host does not prove who gave it. A changed description needs a new `look`.
    The worker processes spool files in name order, checks file owner and mode (`!0022`) and spool mode
    (`0700`), checks `events.raw` so each request runs at most once across crashes, refuses an unknown site,
    emits the matching site entry, stores it before removing the file, and updates `last_control_site`,
@@ -200,7 +206,7 @@ enable=virtio_input_queue_full
   Install that generator's `# deskimage: counter` script as `/usr/local/libexec/desk-net-counter` (mode `0755`)
   together with the `desk-net-counter.service` and `desk-net-counter.timer` units.
 - Request file: max `160` bytes, mode `0600`, filename `<20d>-<16hex>.req`.
-  Forms: `clear|enable|disable 1 SITE TIME_US NONCE_HEX` and `rest 1 SITE MINUTES TIME_US NONCE_HEX`.
+  Forms: `clear|enable|disable|look|nolook 1 SITE TIME_US NONCE_HEX` and `rest 1 SITE MINUTES TIME_US NONCE_HEX`.
   `MINUTES` is `1..43200` (1 minute to the 30-day warning rest cap).
 - Spool files from wrong owners, writable by others, symlinks, or invalid text are ignored and counted in
   `spool_ignored`.

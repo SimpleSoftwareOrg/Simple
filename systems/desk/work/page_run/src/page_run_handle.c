@@ -87,6 +87,24 @@ void page_run_on_vm_event(const ev_view *view, const ev_head *head, const work_g
     }
 }
 
+static bool page_run_loses_release(const page_run_state *state, const work_site_looking_set *event) {
+    uint8_t site_key[WORK_HASH_BYTES];
+    site_rest_site_key(state->site_id, site_key);
+    if (memcmp(event->site_key, site_key, sizeof site_key) != 0) {
+        return false;
+    }
+    return event->released == 0u ||
+           (event->sender == WORK_SENT_BY_HOST && memcmp(event->site_hash, state->active_site_hash, WORK_HASH_BYTES) != 0);
+}
+
+void page_run_on_looking_set(const ev_view *view, const ev_head *head, const work_site_looking_set *event, ev_out *out) {
+    const page_run_state *state = page_run_active(view);
+    (void)head;
+    if (state != NULL && page_run_loses_release(state, event)) {
+        page_run_halt(view, WORK_PAGE_WHY_JOB, out);
+    }
+}
+
 void page_run_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     (void)head;
     (void)event;

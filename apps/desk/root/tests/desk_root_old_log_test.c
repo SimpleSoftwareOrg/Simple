@@ -11,7 +11,7 @@ enum {
     DESK_OLD_LOG_GUEST_ENTRIES = 42,
     DESK_OLD_LOG_WORK_ENTRIES = 75,
     DESK_OLD_LOG_OLD_INPUTS = 57,
-    DESK_OLD_LOG_INPUTS = 59,
+    DESK_OLD_LOG_INPUTS = 60,
     DESK_OLD_LOG_OLD_OUTLETS = 48,
     DESK_OLD_LOG_OUTLETS = 51
 };
@@ -42,7 +42,8 @@ static bool desk_old_log_ignore(void *context, const rawfile_record *record) {
 
 static void desk_old_log_fill_kinds(void) {
     static const ev_kind_ref later_inputs[DESK_OLD_LOG_INPUTS - DESK_OLD_LOG_OLD_INPUTS] = {
-        {WORK_PAGE_PLAN_LOADED, &work_page_plan_loaded_entry}, {WORK_PAGE_ANSWERED, &pageread_done_entry}};
+        {WORK_PAGE_PLAN_LOADED, &work_page_plan_loaded_entry}, {WORK_PAGE_ANSWERED, &pageread_done_entry},
+        {WORK_SITE_LOOKING_SET, &work_site_looking_set_entry}};
     static const ev_kind_ref later_outlets[DESK_OLD_LOG_OUTLETS - DESK_OLD_LOG_OLD_OUTLETS] = {
         {WORK_FRAMECHECK_WANTED, &framecheck_wanted_entry}, {WORK_PAGE_ASKED, &work_page_asked_entry},
         {WORK_PAGE_STOPPED, &work_page_stopped_entry}};

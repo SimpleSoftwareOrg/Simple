@@ -16,6 +16,7 @@ void page_run_state_on_plan(page_run_state *state, const ev_head *head, const wo
     state->step_count = event->step_count;
     state->screen_count = event->screen_count;
     state->job = event->job;
+    state->own_test = event->own_test;
     state->has_plan = 1u;
 }
 
