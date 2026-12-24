@@ -280,7 +280,7 @@ static void t_a_lock_without_an_opener_is_refused(ctest_t *test) {
 }
 
 static void t_the_name_of_an_opener_never_hangs_on_a_person(ctest_t *test) {
-    keyring_opener_added added = {.act = 1, .person = 7, .opener = 1, .kind = KEYRING_PAPER, .public_bytes = 1, .name_bytes = 41,
+    keyring_opener_added added = {.act = 1, .person = 1, .opener = 1, .kind = KEYRING_PAPER, .public_bytes = 1, .name_bytes = 41,
         .name_held = KEYRING_SEALED, .seal_version = 1, .seal_key = KEYRING_KEY_OF_INSTALLATION};
     const good_case good = {&keyring_opener_added_entry, &added, 32, 42};
     CHECK_EQ_I64(test, verdict(good.entry, put(&good)), EVCAT_VALID);
