@@ -89,13 +89,21 @@ static bool row_complete(const pageaddress_row *row) {
     return texts && row->name[0] != '\0' && (row->takes & ~all_takes) == 0;
 }
 
-static bool has_parent(const pageaddress_row *rows, uint16_t count, const pageaddress_row *row) {
-    if (row->parent == NULL) return true;
+static const pageaddress_row *parent_row(const pageaddress_row *rows, uint16_t count, const char *parent) {
     for (uint16_t index = 0; index < count; index++) {
-        if (&rows[index] == row || rows[index].name == NULL) continue;
-        if (core_str_eq(core_str_from_cstr(rows[index].name), core_str_from_cstr(row->parent))) return true;
+        if (rows[index].name != NULL && core_str_eq(core_str_from_cstr(rows[index].name), core_str_from_cstr(parent))) return &rows[index];
     }
-    return false;
+    return NULL;
+}
+
+static pageaddress_fault parent_fault(const pageaddress_row *rows, uint16_t count, const pageaddress_row *row) {
+    const pageaddress_row *current = row;
+    for (uint16_t step = 0; step <= count; step++) {
+        if (current->parent == NULL) return PAGEADDRESS_SOUND;
+        current = parent_row(rows, count, current->parent);
+        if (current == NULL) return PAGEADDRESS_NO_PARENT;
+    }
+    return PAGEADDRESS_CIRCLE;
 }
 
 static pageaddress_fault row_alone(const pageaddress_row *row) {
@@ -103,7 +111,7 @@ static pageaddress_fault row_alone(const pageaddress_row *row) {
     core_str_t pattern = core_str_from_cstr(row->pattern);
     if (pattern.len == 0 || !pattern_fits(pattern)) return PAGEADDRESS_BAD_PATTERN;
     if (pattern_reserved(pattern)) return PAGEADDRESS_RESERVED;
-    return pattern_longest(pattern) > PAGEADDRESS_PATH_BYTES ? PAGEADDRESS_TOO_LONG : PAGEADDRESS_SOUND;
+    return pattern_longest(pattern) > PAGEADDRESS_TEXT_BYTES ? PAGEADDRESS_TOO_LONG : PAGEADDRESS_SOUND;
 }
 
 static pageaddress_fault row_among(const pageaddress_row *rows, uint16_t index) {
@@ -121,7 +129,7 @@ static pageaddress_fault row_fault(const pageaddress_row *rows, uint16_t count, 
     if (fault != PAGEADDRESS_SOUND) return fault;
     fault = row_among(rows, index);
     if (fault != PAGEADDRESS_SOUND) return fault;
-    return has_parent(rows, count, &rows[index]) ? PAGEADDRESS_SOUND : PAGEADDRESS_NO_PARENT;
+    return parent_fault(rows, count, &rows[index]);
 }
 
 pageaddress_fault pageaddress_sound(const pageaddress_row *rows, uint16_t count, uint16_t *bad_row) {

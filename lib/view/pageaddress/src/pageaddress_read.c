@@ -62,7 +62,7 @@ static bool row_wins(const pageaddress_row *candidate, const pageaddress_row *be
 
 bool pageaddress_match_path(const pageaddress_row *rows, uint16_t count, core_str_t path, pageaddress *address) {
     pageaddress found = {0};
-    if (path.len == 0 || path.len > PAGEADDRESS_PATH_BYTES || path.ptr[0] != '/') return false;
+    if (path.len == 0 || path.len > PAGEADDRESS_TEXT_BYTES || path.ptr[0] != '/') return false;
     for (uint16_t index = 0; index < count; index++) {
         pageaddress candidate;
         if (!row_takes_path(&rows[index], path, &candidate)) continue;
@@ -124,7 +124,7 @@ bool pageaddress_read(const pageaddress_row *rows, uint16_t count, core_str_t te
     core_str_t path = {NULL, 0};
     core_str_t query = {NULL, 0};
     pageaddress found;
-    if (text.len == 0) return false;
+    if (text.len == 0 || text.len > PAGEADDRESS_TEXT_BYTES) return false;
     bool asks = core_str_split_once(text, core_str_from_cstr("?"), &path, &query);
     if (!pageaddress_match_path(rows, count, path, &found)) return false;
     if (asks && (!take_query(query, &found) || !from_values_are_ours(rows, count, &found))) return false;

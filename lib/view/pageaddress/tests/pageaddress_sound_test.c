@@ -76,7 +76,7 @@ static void t_crossed_fixed_words_are_ambiguous(ctest_t *test) {
     CHECK_EQ_I64(test, fault_of("/a/x/{name}", "/a/{name}/y"), PAGEADDRESS_AMBIGUOUS);
     CHECK_EQ_I64(test, fault_of("/a/x/{name}", "/a/{name}/{number}"), PAGEADDRESS_SOUND);
     CHECK_EQ_I64(test, fault_of("/a/x", "/a/{number}"), PAGEADDRESS_SOUND);
-    CHECK_EQ_I64(test, fault_of("/a/stock", "/a/{till}"), PAGEADDRESS_SOUND);
+    CHECK_EQ_I64(test, fault_of("/a/store", "/a/{till}"), PAGEADDRESS_SOUND);
 }
 
 static void t_a_reserved_path_stops_the_table(ctest_t *test) {
@@ -104,7 +104,21 @@ static void t_every_parent_exists(ctest_t *test) {
     CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_NO_PARENT);
     CHECK_EQ_U64(test, bad, 1);
     rows[1].parent = "under";
-    CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_NO_PARENT);
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_CIRCLE);
+}
+
+static void t_rows_that_are_each_others_parent_are_a_circle(ctest_t *test) {
+    static pageaddress_row rows[3];
+    uint16_t bad = 0;
+    rows[0] = (pageaddress_row){"one", "/a", "two", "t", "h", 0, 0};
+    rows[1] = (pageaddress_row){"two", "/b", "one", "t", "h", 0, 0};
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_CIRCLE);
+    rows[1].parent = "three";
+    rows[2] = (pageaddress_row){"three", "/c", "one", "t", "h", 0, 0};
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 3, &bad), PAGEADDRESS_CIRCLE);
+    rows[2].parent = NULL;
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 3, &bad), PAGEADDRESS_SOUND);
+    CHECK_EQ_I64(test, PAGEADDRESS_CIRCLE, 7);
 }
 
 static void t_a_row_needs_its_texts_and_known_names(ctest_t *test) {
@@ -163,6 +177,7 @@ CTEST_SUITE("pageaddress_sound",
     { "a_reserved_path_stops_the_table", t_a_reserved_path_stops_the_table },
     { "a_pattern_of_another_form_is_refused", t_a_pattern_of_another_form_is_refused },
     { "every_parent_exists", t_every_parent_exists },
+    { "rows_that_are_each_others_parent_are_a_circle", t_rows_that_are_each_others_parent_are_a_circle },
     { "a_row_needs_its_texts_and_known_names", t_a_row_needs_its_texts_and_known_names },
     { "the_longest_path_is_at_most_128_bytes", t_the_longest_path_is_at_most_128_bytes },
     { "a_table_has_1_to_128_rows", t_a_table_has_1_to_128_rows })

@@ -28,7 +28,7 @@ static bool is_span(core_str_t text) {
 }
 
 static bool is_from_shape(core_str_t text) {
-    return text.len > 0 && text.len <= PAGEADDRESS_PATH_BYTES && text.ptr[0] == '/';
+    return text.len > 0 && text.len <= PAGEADDRESS_TEXT_BYTES && text.ptr[0] == '/';
 }
 
 typedef struct name_row {

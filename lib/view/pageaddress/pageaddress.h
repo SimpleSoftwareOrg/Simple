@@ -8,7 +8,7 @@
 #include "lib/base/core/str.h"
 
 enum {
-    PAGEADDRESS_PATH_BYTES = 128,
+    PAGEADDRESS_TEXT_BYTES = 128,
     PAGEADDRESS_ROWS_MAX = 128,
     PAGEADDRESS_VALUES_MAX = 2,
     PAGEADDRESS_NAMED_MAX = 2,
@@ -34,7 +34,8 @@ typedef enum pageaddress_fault {
     PAGEADDRESS_RESERVED,
     PAGEADDRESS_AMBIGUOUS,
     PAGEADDRESS_NO_PARENT,
-    PAGEADDRESS_TOO_LONG
+    PAGEADDRESS_TOO_LONG,
+    PAGEADDRESS_CIRCLE
 } pageaddress_fault;
 
 typedef struct pageaddress_row {

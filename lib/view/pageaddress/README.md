@@ -41,14 +41,15 @@ id `[A-Za-z0-9._-]{1,64}`), `from` (a path of the table without `?`), `pick` (as
 
 ## Limits and faults
 
-- A path, also the one in `from`, has at most 128 bytes. The values behind `?` are bounded by their rules.
+- A whole address, the part behind `?` included, has at most 128 bytes: it fits one buffer. A longer one is not read and not written.
 - A table has 1 to 128 rows (`PAGEADDRESS_BAD_ROW` otherwise, and for a row without name, pattern, title or thing, a name twice, or an
   unknown bit in `takes`).
 - `PAGEADDRESS_BAD_PATTERN`: a pattern of another form.
 - `PAGEADDRESS_RESERVED`: `/ui/...`, `/cdn-cgi/...`, `/app/...`, `/pic/...`, exactly `/look`, `/press`, `/text`, `/receipt`,
   `/pic-ok`, and any pattern whose first word is a placeholder.
 - `PAGEADDRESS_AMBIGUOUS`: two rows can match one text and neither wins (the same shape, or fixed words crossed).
-- `PAGEADDRESS_NO_PARENT`, `PAGEADDRESS_TOO_LONG` (the longest text of the pattern is over 128 bytes).
+- `PAGEADDRESS_NO_PARENT`, `PAGEADDRESS_TOO_LONG` (the longest path of the pattern is over 128 bytes),
+  `PAGEADDRESS_CIRCLE` (the parents of a row come back to it).
 
 ## Files
 
