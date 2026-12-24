@@ -48,7 +48,7 @@ bool pagelook_begin(pagelook *look, const pagelook_page *page, const pagelook_as
     return true;
 }
 
-static void look_first_line(const pagelook *look, core_buf_t *lines) {
+static bool look_first_line(const pagelook *look, core_buf_t *lines) {
     json_writer_t writer;
     (void)json_w_init(&writer, lines);
     json_w_begin_object(&writer);
@@ -62,6 +62,7 @@ static void look_first_line(const pagelook *look, core_buf_t *lines) {
     json_w_string(&writer, core_str_from_cstr(look_surface));
     json_w_end_object(&writer);
     core_buf_put_char(lines, '\n');
+    return json_w_done(&writer);
 }
 
 static bool look_write(pagelook *look, core_buf_t *lines) {
@@ -76,7 +77,7 @@ static bool look_write(pagelook *look, core_buf_t *lines) {
     core_buf_truncate(lines, 0);
     if (!core_buf_init(&drawn, look->lines, sizeof look->lines)) return false;
     if (!screenframe_page_write(&drawn, &page, &look->arena)) return false;
-    look_first_line(look, lines);
+    if (!look_first_line(look, lines)) return false;
     core_buf_put_str(lines, core_buf_str(&drawn));
     return !core_buf_overflow(lines);
 }

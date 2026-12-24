@@ -9,6 +9,12 @@ static screendoc_column column_refused(const screendoc_spot *spot, const screend
     return (screendoc_column){0};
 }
 
+static uint32_t column_source(const screendoc *doc, const screendoc_source *source) {
+    uint32_t index = 0;
+    while (index < doc->source_count && &doc->sources[index] != source) index++;
+    return index;
+}
+
 static screendoc_column column_of_list(const screendoc_spot *spot, const screendoc_source *source, core_str_t list) {
     static const char *const lists[] = {"rows", "none", "may"};
     static const uint32_t scopes[] = {SCREENDOC_ROW, SCREENDOC_LINE, SCREENDOC_TOP};
@@ -16,7 +22,8 @@ static screendoc_column column_of_list(const screendoc_spot *spot, const screend
         if (!core_str_eq(list, core_str_from_cstr(lists[index]))) continue;
         if (source->read == NULL) return (screendoc_column){0};
         const rows_table *table = source->read->table;
-        return (screendoc_column){.known = true, .list = true, .table = table, .shape = table->shape, .scope = scopes[index]};
+        return (screendoc_column){.known = true, .list = true, .table = table, .shape = table->shape, .scope = scopes[index],
+                                  .source = column_source(spot->judge->doc, source)};
     }
     screendoc_reason reason = {.before = "there is no list ", .given = list, .after = ". A source has the lists: "};
     reason.names = screendoc_names_text(lists, sizeof scopes / sizeof *scopes);
@@ -34,13 +41,22 @@ static screendoc_column column_of_source(const screendoc_spot *spot, core_str_t 
     return column_refused(spot, &reason);
 }
 
+static screendoc_column column_in_row(const screendoc_spot *spot, core_str_t path) {
+    const screendoc_part *part = spot->part;
+    const rows_field *field = rows_table_column(part->table, part->shape, path);
+    const rows_list *list = rows_table_list(part->table, part->shape, path);
+    screendoc_mark_shown(&spot->judge->doc->sources[part->source], field, list);
+    if (field != NULL) return (screendoc_column){.known = true, .kind = field->kind};
+    if (list == NULL) return (screendoc_column){0};
+    return (screendoc_column){
+        .known = true, .list = true, .table = part->table, .shape = list->shape, .scope = SCREENDOC_ROW, .source = part->source};
+}
+
 static screendoc_column column_of_row(const screendoc_spot *spot, core_str_t path) {
     const screendoc_part *part = spot->part;
     if (part->scope == SCREENDOC_ROW) {
-        const rows_field *field = rows_table_column(part->table, part->shape, path);
-        const rows_list *list = rows_table_list(part->table, part->shape, path);
-        if (field != NULL) return (screendoc_column){.known = true, .kind = field->kind};
-        if (list != NULL) return (screendoc_column){.known = true, .list = true, .table = part->table, .shape = list->shape, .scope = SCREENDOC_ROW};
+        screendoc_column column = column_in_row(spot, path);
+        if (column.known) return column;
     }
     if (part->scope == SCREENDOC_LINE && core_str_eq(path, core_str_from_cstr("text"))) {
         return (screendoc_column){.known = true, .kind = ROWS_COLUMN_WORDS};

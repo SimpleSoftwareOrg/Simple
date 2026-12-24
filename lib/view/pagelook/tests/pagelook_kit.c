@@ -4,22 +4,34 @@
 
 #include "lib/view/pagelook/first_json.h"
 
-enum { KIT_SHIFT = 1, KIT_NIGHT = 2, KIT_STEPS_MAX = 20, KIT_TEXT_BYTES = 16384 };
+enum { KIT_SHIFT = 1, KIT_NIGHT = 2, KIT_HELPER = 3, KIT_STEPS_MAX = 20, KIT_TEXT_BYTES = 16384, KIT_TEXTS = 4 };
+
+const char look_kit_mark[] = "ZQ-HIDDEN-MARK";
 
 static const rows_field kit_shift_columns[] = {
     {.name = "title", .shape = KIT_SHIFT, .key = 1, .kind = ROWS_COLUMN_WORDS},
     {.name = "day_words", .shape = KIT_SHIFT, .key = 2, .kind = ROWS_COLUMN_WORDS},
     {.name = "time_words", .shape = KIT_SHIFT, .key = 3, .kind = ROWS_COLUMN_WORDS},
     {.name = "position", .shape = KIT_SHIFT, .key = 4, .kind = ROWS_COLUMN_WORDS},
+    {.name = "note", .shape = KIT_SHIFT, .key = 5, .kind = ROWS_COLUMN_WORDS},
 };
-static const rows_table kit_shift_table = {.columns = kit_shift_columns, .shape = KIT_SHIFT, .column_count = 4};
+static const rows_table kit_shift_table = {.columns = kit_shift_columns, .shape = KIT_SHIFT, .column_count = 5};
 
 static const rows_field kit_night_columns[] = {
     {.name = "event", .shape = KIT_NIGHT, .key = 1, .kind = ROWS_COLUMN_IDENTITY},
     {.name = "title", .shape = KIT_NIGHT, .key = 2, .kind = ROWS_COLUMN_WORDS},
     {.name = "day_words", .shape = KIT_NIGHT, .key = 3, .kind = ROWS_COLUMN_WORDS},
+    {.name = "note", .shape = KIT_NIGHT, .key = 4, .kind = ROWS_COLUMN_WORDS},
+    {.name = "open", .shape = KIT_NIGHT, .key = 5, .kind = ROWS_COLUMN_SWITCH},
+    {.name = "id", .shape = KIT_NIGHT, .key = 6, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "name", .shape = KIT_HELPER, .key = 1, .kind = ROWS_COLUMN_WORDS},
+    {.name = "phone", .shape = KIT_HELPER, .key = 2, .kind = ROWS_COLUMN_WORDS},
+    {.name = "event", .shape = KIT_HELPER, .key = 3, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "id", .shape = KIT_HELPER, .key = 4, .kind = ROWS_COLUMN_IDENTITY},
 };
-static const rows_table kit_night_table = {.columns = kit_night_columns, .shape = KIT_NIGHT, .column_count = 3};
+static const rows_list kit_night_lists[] = {{.name = "helpers", .shape = KIT_HELPER, .parent = KIT_NIGHT}};
+static const rows_table kit_night_table = {
+    .columns = kit_night_columns, .lists = kit_night_lists, .shape = KIT_NIGHT, .column_count = 10, .list_count = 1};
 
 static const screendoc_argument kit_night_arguments[] = {{.name = "brand", .least = 1, .most = 9}};
 static const char *const kit_choose_title[] = {"title"};
@@ -28,7 +40,9 @@ static const screendoc_read kit_reads[KIT_READS] = {
     {.name = "diary.upcoming", .table = &kit_night_table, .says = "title", .choose = kit_choose_title, .choose_count = 1,
      .arguments = kit_night_arguments, .argument_count = 1},
 };
-static const screendoc_rules kit_rules = {.reads = kit_reads, .read_count = KIT_READS};
+static const char *const kit_open_takes[] = {"event"};
+static const screendoc_press kit_presses[] = {{.name = "diary.open", .takes = kit_open_takes, .take_count = 1}};
+static const screendoc_rules kit_rules = {.reads = kit_reads, .presses = kit_presses, .read_count = KIT_READS, .press_count = 1};
 
 const pagelook_words look_kit_words[KIT_READS] = {
     {.source = "next", .name = "Your next shift", .area = "the rota", .calm = "No shift is known for you."},
@@ -38,7 +52,8 @@ const pagelook_words look_kit_words[KIT_READS] = {
 static pagelook kit_look;
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char kit_arena[PAGELOOK_ARENA_BYTES];
 static char kit_lines[KIT_LINES_BYTES];
-static char kit_text[KIT_TEXT_BYTES];
+static char kit_texts[KIT_TEXTS][KIT_TEXT_BYTES];
+static uint32_t kit_turn;
 static look_kit kit_all;
 
 static void kit_put_shift(rows *builder, const look_kit_read *read) {
@@ -47,6 +62,17 @@ static void kit_put_shift(rows *builder, const look_kit_read *read) {
     rows_text_data(builder, 2, core_str_from_cstr("Tomorrow, Sat 27 Dec"));
     rows_text_data(builder, 3, core_str_from_cstr("22:00 to 05:00"));
     rows_text_data(builder, 4, core_str_from_cstr("Bar 2"));
+    rows_text_data(builder, 5, core_str_from_cstr(read->hidden));
+}
+
+static void kit_put_helpers(rows *builder, const look_kit_read *read) {
+    for (uint32_t index = 0; index < read->helpers; index++) {
+        rows_begin(builder, KIT_HELPER);
+        rows_text_data(builder, 1, core_str_from_cstr("Fern"));
+        rows_text_data(builder, 2, core_str_from_cstr(read->hidden));
+        rows_unsigned_data(builder, 3, index);
+        rows_unsigned_data(builder, 4, 900 + index);
+    }
 }
 
 static void kit_put_night(rows *builder, const look_kit_read *read, uint32_t index) {
@@ -54,6 +80,14 @@ static void kit_put_night(rows *builder, const look_kit_read *read, uint32_t ind
     rows_unsigned_data(builder, 1, index);
     rows_text_data(builder, 2, core_str_from_cstr(read->title));
     rows_text_data(builder, 3, core_str_from_cstr(index == 0 ? "Tonight, 22:00" : "Sat 27 Dec, 22:00"));
+    rows_text_data(builder, 4, core_str_from_cstr(read->hidden));
+    rows_unsigned_data(builder, 6, 500 + index);
+    if (read->odd && index == 1) {
+        rows_text_data(builder, 5, core_str_from_cstr(read->hidden));
+    } else {
+        rows_unsigned_data(builder, 5, 1);
+    }
+    kit_put_helpers(builder, read);
 }
 
 static void kit_fill(rows *builder, const void *subject) {
@@ -79,7 +113,7 @@ static pagelook_state kit_read(void *context, const pagelook_ask *ask, const pag
     read->brand = 0;
     (void)json_get_i64(json_obj_get(source->arguments, core_str_from_cstr("brand")), &read->brand);
     if (ask->number != kit->ask.number) return PAGELOOK_FAILED;
-    if (read->state == PAGELOOK_READ && !rows_collect(&reply, answer->place, answer->capacity, &answer->bytes)) return PAGELOOK_FAILED;
+    if (!rows_collect(&reply, answer->place, answer->capacity, &answer->bytes)) return PAGELOOK_FAILED;
     if (read->torn) answer->bytes--;
     return read->state;
 }
@@ -91,8 +125,8 @@ look_kit *look_kit_begin(void) {
     kit_all.ask = (pagelook_ask){.route = core_str_from_cstr("/"), .title = core_str_from_cstr("Friday 26 December"), .number = 7,
                                  .read_at = core_str_from_cstr("23:40"), .person = core_str_from_cstr("Ash")};
     kit_all.asks = (pagelook_asks){.context = &kit_all, .read = kit_read};
-    kit_all.reads[KIT_NEXT] = (look_kit_read){.title = "Winter Session", .count = 1, .state = PAGELOOK_READ};
-    kit_all.reads[KIT_NIGHTS] = (look_kit_read){.title = "Lantern Night", .count = 3, .state = PAGELOOK_READ};
+    kit_all.reads[KIT_NEXT] = (look_kit_read){.title = "Winter Session", .hidden = look_kit_mark, .count = 1, .state = PAGELOOK_READ};
+    kit_all.reads[KIT_NIGHTS] = (look_kit_read){.title = "Lantern Night", .hidden = look_kit_mark, .count = 3, .helpers = 1, .state = PAGELOOK_READ};
     return &kit_all;
 }
 
@@ -117,6 +151,7 @@ bool look_kit_clean(size_t capacity) {
 pagelook_turn look_kit_run(look_kit *kit, size_t capacity) {
     pagelook *look = look_kit_look(capacity);
     pagelook_turn turn = PAGELOOK_MORE;
+    memset(kit_lines, 0, sizeof kit_lines);
     (void)core_buf_init(&kit->lines, kit_lines, sizeof kit_lines);
     kit->steps = 0;
     kit->most_calls = 0;
@@ -145,13 +180,25 @@ uint32_t look_kit_count(const char *words) {
     return count;
 }
 
-const char *look_kit_document(const char *old, const char *fresh) {
-    const char *document = (const char *)first_json;
+bool look_kit_leaks(void) {
+    size_t length = strlen(look_kit_mark);
+    for (size_t place = 0; place + length <= sizeof kit_lines; place++) {
+        if (memcmp(kit_lines + place, look_kit_mark, length) == 0) return true;
+    }
+    return false;
+}
+
+const char *look_kit_edited(const char *document, const char *old, const char *fresh) {
     const char *place = strstr(document, old);
     core_buf_t text;
-    if (place == NULL || !core_buf_init(&text, kit_text, sizeof kit_text)) return "";
+    kit_turn = (kit_turn + 1) % KIT_TEXTS;
+    if (place == NULL || !core_buf_init(&text, kit_texts[kit_turn], KIT_TEXT_BYTES)) return "";
     core_buf_put_str(&text, (core_str_t){document, (size_t)(place - document)});
     core_buf_put_str(&text, core_str_from_cstr(fresh));
     core_buf_put_str(&text, core_str_from_cstr(place + strlen(old)));
     return core_buf_cstr(&text);
+}
+
+const char *look_kit_document(const char *old, const char *fresh) {
+    return look_kit_edited((const char *)first_json, old, fresh);
 }

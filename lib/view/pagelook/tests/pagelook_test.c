@@ -21,7 +21,7 @@ static void t_a_page_is_the_next_shift_the_nights_and_the_time_of_reading(ctest_
     CHECK(test, look_kit_run(kit, PAGELOOK_ARENA_BYTES) == PAGELOOK_DONE);
     CHECK(test, strncmp(look_kit_lines(), first, sizeof first - 1) == 0);
     CHECK(test, look_kit_says("Your next shift: ${day_words}, ${time_words}, ${position}."));
-    CHECK(test, look_kit_says("\"next\":{\"rows\":[{\"title\":\"Winter Session\",\"day_words\":\"Tomorrow, Sat 27 Dec\",\"time_words\":\"22:00 to 05:00\""));
+    CHECK(test, look_kit_says("\"next\":{\"rows\":[{\"day_words\":\"Tomorrow, Sat 27 Dec\",\"time_words\":\"22:00 to 05:00\""));
     CHECK(test, look_kit_says("\"day_words\":\"Tonight, 22:00\"") && look_kit_says("As of 23:40") && look_kit_says("Signed in as Ash"));
     CHECK_EQ_U64(test, look_kit_count("\"title\":\"Lantern Night\""), 3);
     CHECK(test, !look_kit_says("could not be read") && !look_kit_says("deleteSurface"));
@@ -52,7 +52,7 @@ static void t_a_failed_source_gives_its_words_and_the_rest_stays(ctest_t *test) 
     kit = look_kit_begin();
     kit->reads[KIT_NIGHTS].torn = true;
     CHECK(test, look_kit_run(kit, PAGELOOK_ARENA_BYTES) == PAGELOOK_DONE);
-    CHECK(test, look_kit_says("The coming nights could not be read just now.") && look_kit_says("Winter Session"));
+    CHECK(test, look_kit_says("The coming nights could not be read just now.") && look_kit_says("Bar 2"));
 }
 
 static void t_a_denied_source_names_who_can_give_it(ctest_t *test) {
@@ -91,7 +91,7 @@ static void t_a_sentence_from_the_first_row_does_not_say_more(ctest_t *test) {
     look_kit *kit = look_kit_begin();
     kit->reads[KIT_NEXT].count = 14;
     CHECK(test, look_kit_run(kit, PAGELOOK_ARENA_BYTES) == PAGELOOK_DONE);
-    CHECK_EQ_U64(test, look_kit_count("\"title\":\"Winter Session\""), 1);
+    CHECK_EQ_U64(test, look_kit_count("\"position\":\"Bar 2\""), 1);
     CHECK(test, !look_kit_says("more__next"));
     kit->reads[KIT_NEXT].count = 0;
     kit->reads[KIT_NEXT].rest = 1;
@@ -100,9 +100,13 @@ static void t_a_sentence_from_the_first_row_does_not_say_more(ctest_t *test) {
 
 static void t_two_full_lists_of_the_longest_names_need_less_than_900000_bytes(ctest_t *test) {
     look_kit *kit = look_kit_begin();
-    kit->page.document = core_str_from_cstr(look_kit_document("\"rows\":1}", "\"rows\":40}"));
-    kit->reads[KIT_NEXT] = (look_kit_read){.title = look_letters("\xD0\xA9", KIT_LONG_NAME), .count = 40, .state = PAGELOOK_READ};
-    kit->reads[KIT_NIGHTS] = (look_kit_read){.title = look_long, .count = 40, .state = PAGELOOK_READ};
+    pagelook_words words[KIT_READS] = {look_kit_words[KIT_NEXT], look_kit_words[KIT_NIGHTS]};
+    words[KIT_NEXT].one = "shift";
+    words[KIT_NEXT].many = "shifts";
+    kit->page.words = words;
+    kit->page.document = core_str_from_cstr(look_kit_edited(look_kit_document("\"rows\":1}", "\"rows\":40}"), "${position}", "${position} ${title}"));
+    kit->reads[KIT_NEXT] = (look_kit_read){.title = look_letters("\xD0\xA9", KIT_LONG_NAME), .hidden = "", .count = 40, .state = PAGELOOK_READ};
+    kit->reads[KIT_NIGHTS] = (look_kit_read){.title = look_long, .hidden = "", .count = 40, .state = PAGELOOK_READ};
     size_t least = LOOK_ROOM - LOOK_STEP;
     CHECK(test, look_kit_run(kit, least) == PAGELOOK_DONE && !look_kit_says("could not be read"));
     while (least > LOOK_STEP && look_kit_run(kit, least - LOOK_STEP) == PAGELOOK_DONE) least -= LOOK_STEP;
@@ -112,9 +116,9 @@ static void t_two_full_lists_of_the_longest_names_need_less_than_900000_bytes(ct
 
 static void t_too_much_text_is_cut_between_two_rows(ctest_t *test) {
     look_kit *kit = look_kit_begin();
-    kit->reads[KIT_NIGHTS] = (look_kit_read){.title = look_letters("\"", 1500), .count = 40, .state = PAGELOOK_READ};
+    kit->reads[KIT_NIGHTS] = (look_kit_read){.title = look_letters("\"", 1500), .hidden = "", .count = 40, .state = PAGELOOK_READ};
     CHECK(test, look_kit_run(kit, PAGELOOK_ARENA_BYTES) == PAGELOOK_DONE);
-    CHECK(test, look_kit_says("More nights. Ask Claude for the whole list.") && look_kit_says("Winter Session"));
+    CHECK(test, look_kit_says("More nights. Ask Claude for the whole list.") && look_kit_says("Bar 2"));
 }
 
 static void t_a_page_that_cannot_be_made_gives_no_line(ctest_t *test) {
@@ -137,6 +141,27 @@ static void t_a_document_that_hides_or_picks_rows_is_refused(ctest_t *test) {
     CHECK(test, look_with("\"rows\":10,\"only\":{\"title\":[\"Lantern Night\"]}") == PAGELOOK_BROKEN);
 }
 
+static pagelook_turn look_without_many(const char *setting) {
+    look_kit *kit = look_kit_begin();
+    kit->page.document = core_str_from_cstr(look_kit_document(",\"rows\":1}", setting));
+    return look_kit_run(kit, PAGELOOK_ARENA_BYTES);
+}
+
+static void t_a_source_without_a_word_for_many_shows_one_row_only(ctest_t *test) {
+    CHECK(test, look_without_many(",\"rows\":1}") == PAGELOOK_DONE);
+    CHECK(test, look_without_many(",\"rows\":2}") == PAGELOOK_BROKEN && look_kit_lines()[0] == '\0');
+    CHECK(test, look_without_many("}") == PAGELOOK_BROKEN);
+}
+
+static void t_a_route_or_a_title_with_half_a_letter_makes_no_page(ctest_t *test) {
+    look_kit *kit = look_kit_begin();
+    kit->ask.route = core_str_from_cstr("/\xD0");
+    CHECK(test, look_kit_run(kit, PAGELOOK_ARENA_BYTES) == PAGELOOK_BROKEN && core_buf_len(&kit->lines) == 0);
+    kit = look_kit_begin();
+    kit->ask.title = core_str_from_cstr("Friday \xD0");
+    CHECK(test, look_kit_run(kit, PAGELOOK_ARENA_BYTES) == PAGELOOK_BROKEN && core_buf_len(&kit->lines) == 0);
+}
+
 static void t_a_source_without_words_is_refused_before_any_read(ctest_t *test) {
     look_kit *kit = look_kit_begin();
     kit->page.word_count = 1;
@@ -156,4 +181,6 @@ CTEST_SUITE("pagelook", {"a_page_is_the_next_shift_the_nights_and_the_time_of_re
             {"too_much_text_is_cut_between_two_rows", t_too_much_text_is_cut_between_two_rows},
             {"a_page_that_cannot_be_made_gives_no_line", t_a_page_that_cannot_be_made_gives_no_line},
             {"a_document_that_hides_or_picks_rows_is_refused", t_a_document_that_hides_or_picks_rows_is_refused},
+            {"a_source_without_a_word_for_many_shows_one_row_only", t_a_source_without_a_word_for_many_shows_one_row_only},
+            {"a_route_or_a_title_with_half_a_letter_makes_no_page", t_a_route_or_a_title_with_half_a_letter_makes_no_page},
             {"a_source_without_words_is_refused_before_any_read", t_a_source_without_words_is_refused_before_any_read})
