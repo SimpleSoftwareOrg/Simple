@@ -102,8 +102,13 @@ static void check_only_looks(ctest_t *test, uint32_t repair_looks) {
     const uint32_t red = kit_next(LANDLINE_MAIN_RED, 0);
     const uint32_t landed = kit_next(LANDLINE_LANDED, 0);
     uint32_t looks[2] = {0};
+    uint32_t looked_s[2] = {kit_log[red].time_s, 0};
     for (uint32_t index = red; index < landed; index++) {
-        if (kit_log[index].kind == LANDSIM_RUN_ASKED) looks[kit_log[index].run_is_on_repairs]++;
+        const bool on_repairs = kit_log[index].run_is_on_repairs;
+        if (kit_log[index].kind != LANDSIM_RUN_ASKED) continue;
+        if (looked_s[on_repairs] != 0) CHECK_EQ_U64(test, kit_log[index].time_s, looked_s[on_repairs] + LANDSIM_LOOK_S);
+        looked_s[on_repairs] = kit_log[index].time_s;
+        looks[on_repairs]++;
     }
     CHECK_EQ_U64(test, looks[false], (kit_log[landed].time_s - kit_log[red].time_s) / LANDSIM_LOOK_S);
     CHECK_EQ_U64(test, looks[true], repair_looks);
