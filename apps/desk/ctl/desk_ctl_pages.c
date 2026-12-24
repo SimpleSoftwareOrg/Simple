@@ -10,7 +10,9 @@ static const char *desk_ctl_pages_reason(desk_pages_where where) {
     static const char *const names[] = {
         [DESK_PAGES_GOOD] = "bad_page_files",    [DESK_PAGES_PLAN_REFUSED] = "bad_page_plan",
         [DESK_PAGES_SITE_REFUSED] = "bad_page_site", [DESK_PAGES_NOT_OF_SITE] = "page_plan_not_of_site",
-        [DESK_PAGES_EMPTY_SCREEN] = "page_step_without_control", [DESK_PAGES_NO_HASH] = "bad_page_files",
+        [DESK_PAGES_EMPTY_SCREEN] = "page_step_without_control",
+        [DESK_PAGES_START_ELSEWHERE] = "page_start_elsewhere", [DESK_PAGES_OPEN_WITHOUT_CLICK] = "page_open_without_click",
+        [DESK_PAGES_LEFT_AFTER_TYPING] = "page_left_after_typing", [DESK_PAGES_NO_HASH] = "bad_page_files",
     };
     return names[where];
 }

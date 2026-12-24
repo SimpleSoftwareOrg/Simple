@@ -6,9 +6,11 @@ c_library(
         "desk_pages_ask.c",
         "desk_pages_driver.c",
         "desk_pages_load.c",
+        "desk_pages_order.c",
     ],
     headers = ["desk_pages.h"],
     deps = [
+        "//lib/fmt/deskplan/address:address",
         "//lib/fmt/pagetree:pagetree",
         "//lib/fmt/sha256:sha256",
     ],
@@ -62,5 +64,15 @@ c_fuzz(
         "//lib/base/core:core",
         "//lib/fmt/desksite:desksite_fixture",
         "//systems/desk/work/run_rules:run_rules",
+    ],
+)
+
+c_fuzz(
+    name = "desk_pages_order_fuzz",
+    srcs = ["tests/desk_pages_order_fuzz.c"],
+    deps = [
+        ":desk_pages_plan",
+        ":pages",
+        "//lib/base/core:core",
     ],
 )

@@ -4,10 +4,10 @@
 #include "lib/fmt/desksite/tests/desksite_fixture.h"
 
 const char desk_pages_look_text[] =
-    "deskplan local_form check_signed_in 2\n"
+    "deskplan local_form check_live 2\n"
     "host form.test.example\n"
     "frame_host \"player.test.example\"\n"
-    "start https://form.test.example/home\n"
+    "start https://form.test.example/event/show/one\n"
     "signed_in text \"Signed in as test_club\"\n"
     "control one_link link \"One\"\n"
     "control two_link link \"Two\"\n"
@@ -20,8 +20,8 @@ const char desk_pages_look_text[] =
     "control title entry \"Title\"\n"
     "screen home /home title\n"
     "screen event /event/show/ one_link two_link three_link four_link five_link six_link seven_link eight_link title\n"
-    "step open home 8000\n"
-    "step open event 9000\n";
+    "step open event 9000\n"
+    "readback home title\n";
 
 bool desk_pages_look(desk_pages_plan *out) {
     desk_pages_error error;

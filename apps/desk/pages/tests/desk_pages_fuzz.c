@@ -5,7 +5,7 @@
 #include "lib/fmt/desksite/tests/desksite_fixture.h"
 #include "systems/desk/work/run_rules/run_rules.h"
 
-enum { FUZZ_SCREENS = 6, FUZZ_STEPS_MOST = 12, FUZZ_TEXT_MOST = 2048 };
+enum { FUZZ_SCREENS = 4, FUZZ_TEXT_MOST = 2048 };
 
 static desk_pages_plan fuzz_loaded;
 static _Alignas(8) unsigned char fuzz_event[DESK_PAGES_EVENT_MOST];
@@ -18,33 +18,22 @@ static void pages_fuzz_put(core_buf_t *out, const char *text, uint32_t number) {
     core_buf_put_u64(out, number);
 }
 
-static uint32_t pages_fuzz_screens(core_buf_t *out, uint32_t with_control) {
-    uint32_t empty = 0;
+static bool pages_fuzz_plan(core_buf_t *out, const uint8_t *data, size_t size) {
+    uint32_t opened = size > 1u ? data[1] % FUZZ_SCREENS : 0u;
+    pages_fuzz_put(out, "deskplan local_form check_live 2\nhost form.test.example\nstart https://form.test.example/event/", opened);
+    core_buf_put_str(out, core_str_from_cstr("\nsigned_in text \"Signed in\"\ncontrol title entry \"Title\"\n"));
     for (uint32_t idx = 0; idx < FUZZ_SCREENS; idx++) {
-        bool has_control = ((with_control >> idx) & 1u) != 0u;
         pages_fuzz_put(out, "screen place_", idx);
         pages_fuzz_put(out, " /event/", idx);
-        core_buf_put_str(out, core_str_from_cstr(has_control ? " title\n" : "\n"));
-        empty += has_control ? 0u : 1u;
+        core_buf_put_str(out, core_str_from_cstr(((data[0] >> idx) & 1u) != 0u ? " title\n" : "\n"));
     }
-    return empty;
-}
-
-static bool pages_fuzz_plan(core_buf_t *out, const uint8_t *data, size_t size) {
-    size_t steps = size - 1u < FUZZ_STEPS_MOST ? size - 1u : FUZZ_STEPS_MOST;
-    bool good = true;
-    core_buf_put_str(out, core_str_from_cstr("deskplan local_form check_signed_in 2\nhost form.test.example\n"
-                                             "start https://form.test.example/home\nsigned_in text \"Signed in\"\n"
-                                             "control title entry \"Title\"\nscreen home /home title\n"));
-    (void)pages_fuzz_screens(out, data[0]);
-    core_buf_put_str(out, core_str_from_cstr("step open home 8000\n"));
-    for (uint32_t idx = 0; idx < FUZZ_SCREENS + steps; idx++) {
-        uint32_t place = idx < FUZZ_SCREENS ? idx : data[1u + idx - FUZZ_SCREENS] % FUZZ_SCREENS;
-        pages_fuzz_put(out, "step open place_", place);
-        core_buf_put_str(out, core_str_from_cstr(" 9000\n"));
-        good = good && ((data[0] >> place) & 1u) != 0u;
+    pages_fuzz_put(out, "step open place_", opened);
+    core_buf_put_str(out, core_str_from_cstr(" 9000\n"));
+    for (uint32_t idx = 0; idx < FUZZ_SCREENS; idx++) {
+        pages_fuzz_put(out, "readback place_", idx);
+        core_buf_put_str(out, core_str_from_cstr(" title\n"));
     }
-    return good;
+    return ((data[0] >> opened) & 1u) != 0u;
 }
 
 static void pages_fuzz_require(bool holds) {
