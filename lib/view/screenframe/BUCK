@@ -3,20 +3,38 @@ load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "screenframe",
     srcs = [
+        "src/screenframe_able.c",
+        "src/screenframe_bundle.c",
+        "src/screenframe_data.c",
         "src/screenframe_judge.c",
         "src/screenframe_lines.c",
+        "src/screenframe_lists.c",
+        "src/screenframe_notes.c",
+        "src/screenframe_page.c",
+        "src/screenframe_parts.c",
+        "src/screenframe_put.c",
+        "src/screenframe_room.c",
         "src/screenframe_signs.c",
+        "src/screenframe_state.c",
         "src/screenframe_text.c",
     ],
     headers = [
         "screenframe.h",
+        "screenframe_put.h",
         "src/screenframe_internal.h",
+        "src/screenframe_work.h",
     ],
     deps = [
-        "//lib/fmt/jdom:jdom",
         "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/sha256:sha256",
     ],
-    exported_deps = ["//lib/base/core:core"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/screendoc:screendoc",
+        "//lib/view/screenweight:screenweight",
+    ],
     visibility = ["PUBLIC"],
 )
 
@@ -30,6 +48,7 @@ c_library(
     headers = ["tests/screenframe_kit.h"],
     deps = [":signs_json"],
     exported_deps = [":screenframe"],
+    visibility = ["//lib/view/screenframe/..."],
 )
 
 c_test(name = "screenframe_signs_test", srcs = ["tests/screenframe_signs_test.c"], deps = [":kit"])
@@ -38,10 +57,36 @@ c_test(name = "screenframe_judge_test", srcs = ["tests/screenframe_judge_test.c"
 
 c_test(name = "screenframe_lines_test", srcs = ["tests/screenframe_lines_test.c"], deps = [":kit"])
 
+c_embed(name = "caps_able_json", src = "tests/caps-43def93c110e.json", symbol = "caps_able_json", nul = True)
+
+c_embed(name = "caps_older_json", src = "tests/caps-bdb39dca5386.json", symbol = "caps_older_json", nul = True)
+
+c_test(
+    name = "screenframe_able_test",
+    srcs = ["tests/screenframe_able_test.c"],
+    deps = [":screenframe", ":caps_able_json", ":caps_older_json"],
+)
+
+c_test(name = "screenframe_bundle_test", srcs = ["tests/screenframe_bundle_test.c"], deps = [":screenframe"])
+
+c_test(name = "screenframe_room_test", srcs = ["tests/screenframe_room_test.c"], deps = [":screenframe"])
+
 c_test(
     name = "screenframe_real_test",
     srcs = ["tests/screenframe_real_test.c"],
     deps = [":kit", ":signs_real_json", "//lib/fmt/jutf8:jutf8", "//lib/fmt/sha256:sha256"],
 )
+
+c_library(
+    name = "page_kit",
+    srcs = ["tests/screenframe_page_kit.c"],
+    headers = ["tests/screenframe_page_kit.h"],
+    exported_deps = [":screenframe", "//lib/view/screendoc:kit", "//lib/view/screendoc:today_json"],
+    visibility = ["//lib/view/screenframe/..."],
+)
+
+c_test(name = "screenframe_page_test", srcs = ["tests/screenframe_page_test.c"], deps = [":page_kit"])
+
+c_test(name = "screenframe_state_test", srcs = ["tests/screenframe_state_test.c"], deps = [":page_kit"])
 
 c_fuzz(name = "screenframe_fuzz", srcs = ["tests/screenframe_fuzz.c"], deps = [":kit"])
