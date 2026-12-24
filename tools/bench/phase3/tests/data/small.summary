@@ -13,7 +13,7 @@ kind front mcpserve.pending 4129 3 b89e6f05621b5ff0
 kind front mcpserve.resumed 4130 1 d8065dea36f5e380
 kind front notify.opened 8193 1 a5c917a59f69f91b
 kind front notify.raise 8192 1 5c34295d4459a6d1
-kind front outcall.answered 4141 1 1f8fa92d495842ae
+kind front outcall.answered 4141 1 38e6a9cd04cd4b8c
 kind front outcall.done 4139 1 43587b322486df3a
 kind front outcall.go 4137 1 d2c8c99a24284561
 kind front outcall.request 4140 1 804f15ae47ddfe21
@@ -25,7 +25,7 @@ kind front rt.started 0001 1 5f7fa7a4b3675eb1
 kind front signin.fetch_status 4134 2 c9dc8ccaad0d7903
 kind front signin.hold 4143 1 c4da99f00d90e090
 kind front signin.issuer 4131 1 d5c815b32e2fed72
-kind front signin.keys_fetched 4135 1 8b51424f50c47a83
+kind front signin.keys_fetched 4135 1 34a6353a41a6f8dd
 kind house clock.tick 4104 2 9649b941338e3e72
 kind house clock.tick 8204 3 8b97a00a4046a810
 kind house clock.wake 4108 2 0a47c4c6fb85d419

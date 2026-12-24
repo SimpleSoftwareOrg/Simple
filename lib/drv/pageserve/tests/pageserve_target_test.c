@@ -1,0 +1,161 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/base/core/buf.h"
+#include "lib/drv/pageserve/src/pageserve_internal.h"
+#include "lib/drv/pageserve/tests/pageserve_kit.h"
+
+enum { TARGET_ROOM = 8192, LONGEST_AT = 128 };
+
+static pageserve_target target;
+
+static bool pageserve_target_text(const char *query) {
+    core_str_t text = core_str_from_cstr(query);
+    webhead_bytes bytes = {.bytes = NULL, .len = text.len};
+    memcpy(&bytes.bytes, &text.ptr, sizeof bytes.bytes);
+    return pageserve_target_read(bytes, &target);
+}
+
+static const char *pageserve_target_repeat(const char *front, size_t count, const char *back) {
+    static char text[TARGET_ROOM];
+    core_buf_t query;
+    if (!core_buf_init(&query, text, sizeof text)) return "";
+    core_buf_put_str(&query, core_str_from_cstr(front));
+    for (size_t index = 0; index < count; index++) core_buf_put_char(&query, 'a');
+    core_buf_put_str(&query, core_str_from_cstr(back));
+    return core_buf_cstr(&query);
+}
+
+static void pageserve_a_whole_target_reaches_the_club(ctest_t *test) {
+    CHECK(test, pageserve_kit_start());
+    CHECK_EQ_U64(test, pageserve_kit_told_look("at=/night/2026-12-26&from=/nights&wide=412&line=38&ground=1"
+                                               "&holds=p3.9f2c0d1e2a3b4c5d.212.640.9120&trouble=1,6"), 200);
+    CHECK_EQ_STR(test, pageserve_kit_asked.address, "/night/2026-12-26");
+    CHECK_EQ_STR(test, pageserve_kit_asked.from, "/nights");
+    CHECK_EQ_STR(test, pageserve_kit_asked.holds, "p3.9f2c0d1e2a3b4c5d.212.640.9120");
+    CHECK_EQ_STR(test, pageserve_kit_asked.email, "caller01@example.org");
+    CHECK_EQ_U64(test, pageserve_kit_asked.ask.wide, 412);
+    CHECK_EQ_U64(test, pageserve_kit_asked.ask.line, 38);
+    CHECK(test, pageserve_kit_asked.ask.ground);
+    CHECK_EQ_U64(test, pageserve_kit_asked.ask.person.number, 1);
+    CHECK_EQ_I64(test, pageserve_kit_asked.ask.now_utc, 1800000000);
+    CHECK_EQ_U64(test, pageserve_kit_asked.ask.starts, 1);
+    CHECK_EQ_U64(test, pageserve_kit_asked.ask.counter, 1);
+}
+
+static void pageserve_only_address_width_and_line_are_needed(ctest_t *test) {
+    CHECK(test, pageserve_target_text("line=38&at=/&wide=412"));
+    CHECK(test, !target.ground);
+    CHECK_EQ_U64(test, target.from_len + target.holds_len + target.trouble_count, 0);
+    CHECK(test, pageserve_target_text("at=/&wide=412&line=38&from=&holds=&ground=0"));
+    CHECK(test, !target.ground);
+    CHECK(test, !pageserve_target_text("wide=412&line=38"));
+    CHECK(test, !pageserve_target_text("at=/&line=38"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412"));
+}
+
+static void pageserve_a_name_stands_once_and_is_known(ctest_t *test) {
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&at=/"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&ground=1&ground=1"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&other=1"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&AT=/"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&&ground=1"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&ground"));
+    CHECK(test, !pageserve_target_text(""));
+}
+
+static void pageserve_an_address_is_one_of_ours(ctest_t *test) {
+    static const char *const wrong[] = {"at=&wide=412&line=38", "at=nights&wide=412&line=38", "at=/look&wide=412&line=38",
+                                        "at=/pic/1&wide=412&line=38", "at=/a..b&wide=412&line=38", "at=/Night&wide=412&line=38",
+                                        "at=/a%20&wide=412&line=38", "at=/a?q=b+c&wide=412&line=38", "at=/a?q=b;c&wide=412&line=38",
+                                        "at=/&from=/press&wide=412&line=38", "at=/&from=/a:b&wide=412&line=38",
+                                        "at=//other.example.org/a&wide=412&line=38", "at=/a//b&wide=412&line=38",
+                                        "at=/&from=//other.example.org&wide=412&line=38"};
+    for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK(test, !pageserve_target_text(wrong[index]));
+    CHECK(test, pageserve_target_text("at=/pick/person?for=Bar,then=/a&wide=412&line=38"));
+    CHECK_EQ_U64(test, target.address_len, 28);
+}
+
+static void pageserve_an_address_has_at_most_128_bytes(ctest_t *test) {
+    CHECK(test, pageserve_target_text(pageserve_target_repeat("wide=412&line=38&at=/", LONGEST_AT - 1, "")));
+    CHECK_EQ_U64(test, target.address_len, 128);
+    CHECK(test, !pageserve_target_text(pageserve_target_repeat("wide=412&line=38&at=/", LONGEST_AT, "")));
+    CHECK(test, pageserve_target_text(pageserve_target_repeat("wide=412&line=38&at=/?", LONGEST_AT - 2, "")));
+    CHECK(test, !pageserve_target_text(pageserve_target_repeat("wide=412&line=38&at=/?", LONGEST_AT - 1, "")));
+    CHECK(test, !pageserve_target_text(pageserve_target_repeat("at=/&wide=412&line=38&from=/", LONGEST_AT, "")));
+}
+
+static void pageserve_width_is_200_to_9999(ctest_t *test) {
+    CHECK(test, !pageserve_target_text("at=/&line=38&wide=199"));
+    CHECK(test, pageserve_target_text("at=/&line=38&wide=200"));
+    CHECK(test, pageserve_target_text("at=/&line=38&wide=9999"));
+    CHECK_EQ_U64(test, target.wide, 9999);
+    CHECK(test, !pageserve_target_text("at=/&line=38&wide=10000"));
+    CHECK(test, !pageserve_target_text("at=/&line=38&wide=0412"));
+    CHECK(test, !pageserve_target_text("at=/&line=38&wide=4294967708"));
+    CHECK(test, !pageserve_target_text("at=/&line=38&wide=-412"));
+    CHECK(test, !pageserve_target_text("at=/&line=38&wide="));
+}
+
+static void pageserve_a_line_is_6_to_80(ctest_t *test) {
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=5"));
+    CHECK(test, pageserve_target_text("at=/&wide=412&line=6"));
+    CHECK(test, pageserve_target_text("at=/&wide=412&line=80"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=81"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&ground=2"));
+}
+
+static void pageserve_holds_name_at_most_two_surfaces(ctest_t *test) {
+    CHECK(test, pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.1.2.3,p4.0000000000000000.0.0.0"));
+    CHECK_EQ_U64(test, target.holds_len, 51);
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p1.9f2c0d1e2a3b4c5d.1.2.3,p2.9f2c0d1e2a3b4c5d.1.2.3,"
+                                       "p3.9f2c0d1e2a3b4c5d.1.2.3"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.1.2.3,"));
+}
+
+static void pageserve_a_hold_stays_in_the_engines_limits(ctest_t *test) {
+    CHECK(test, pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.512.2047.32768"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.513.2047.32768"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.512.2048.32768"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.512.2047.32769"));
+}
+
+static void pageserve_a_hold_has_five_parts(ctest_t *test) {
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.1.2"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.1.2.3.4"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5.1.2.3"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9F2C0D1E2A3B4C5D.1.2.3"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=.9f2c0d1e2a3b4c5d.1.2.3"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p-3.9f2c0d1e2a3b4c5d.1.2.3"));
+}
+
+static void pageserve_trouble_names_1_to_8_once_each(ctest_t *test) {
+    CHECK(test, pageserve_target_text("at=/&wide=412&line=38&trouble=8,7,6,5,4,3,2,1"));
+    CHECK_EQ_U64(test, target.trouble_count, 8);
+    CHECK_EQ_U64(test, target.troubles[0], 8);
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&trouble=9"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&trouble=0"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&trouble=1,1"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&trouble="));
+}
+
+static void pageserve_the_engines_own_name_is_passed_over(ctest_t *test) {
+    CHECK(test, pageserve_target_text("a2uiRendererCapabilities=%7B%22v0.9%22:[]}&at=/&wide=412&line=38"));
+    CHECK(test, pageserve_target_text(pageserve_target_repeat("at=/&wide=412&line=38&a2uiRendererCapabilities=", 4096, "")));
+    CHECK(test, !pageserve_target_text(pageserve_target_repeat("at=/&wide=412&line=38&a2uiRendererCapabilities=", 4097, "")));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&a2uiRendererCapabilities=\x7f"));
+}
+
+CTEST_SUITE("pageserve_target", {"a_whole_target_reaches_the_club", pageserve_a_whole_target_reaches_the_club},
+            {"only_address_width_and_line_are_needed", pageserve_only_address_width_and_line_are_needed},
+            {"a_name_stands_once_and_is_known", pageserve_a_name_stands_once_and_is_known},
+            {"an_address_is_one_of_ours", pageserve_an_address_is_one_of_ours},
+            {"an_address_has_at_most_128_bytes", pageserve_an_address_has_at_most_128_bytes},
+            {"width_is_200_to_9999", pageserve_width_is_200_to_9999}, {"a_line_is_6_to_80", pageserve_a_line_is_6_to_80},
+            {"holds_name_at_most_two_surfaces", pageserve_holds_name_at_most_two_surfaces},
+            {"a_hold_stays_in_the_engines_limits", pageserve_a_hold_stays_in_the_engines_limits},
+            {"a_hold_has_five_parts", pageserve_a_hold_has_five_parts},
+            {"trouble_names_1_to_8_once_each", pageserve_trouble_names_1_to_8_once_each},
+            {"the_engines_own_name_is_passed_over", pageserve_the_engines_own_name_is_passed_over})

@@ -30,6 +30,24 @@ c_test(
 )
 
 c_test(
+    name = "limits_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/limits_test.c",
+    ],
+    deps = [
+        ":posix_listen",
+        ":testkit",
+    ],
+)
+
+c_test(
+    name = "limits_real_test",
+    srcs = ["tests/limits_real_test.c"],
+    deps = [":posix_listen"],
+)
+
+c_test(
     name = "listen_test",
     srcs = [
         "tests/kit.c",

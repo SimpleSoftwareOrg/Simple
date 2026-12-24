@@ -11,7 +11,7 @@ static int64_t words_held(int64_t value, int64_t first, int64_t last) {
     return value > last ? last : value;
 }
 
-static int32_t words_shown_day(int64_t day) {
+static int32_t words_day_bounded(int64_t day) {
     return (int32_t)words_held(day, WORDS_FIRST_DAY, WORDS_LAST_DAY);
 }
 
@@ -29,12 +29,12 @@ static void words_clock_of(char *place, int64_t local) {
 
 size_t words_date_text(int64_t day, char *place, size_t capacity) {
     if (place == NULL || capacity < WORDS_DATE_BYTES) return 0;
-    return eutime_day_to_text(words_shown_day(day), place, capacity);
+    return eutime_day_to_text(words_day_bounded(day), place, capacity);
 }
 
 size_t words_month_text(int64_t day, char *place, size_t capacity) {
     if (place == NULL || capacity < WORDS_MONTH_BYTES) return 0;
-    return eutime_month_to_text(eutime_month_first(words_shown_day(day)), place, capacity);
+    return eutime_month_to_text(eutime_month_first(words_day_bounded(day)), place, capacity);
 }
 
 static int64_t words_base(int32_t base_offset_s) {
@@ -46,7 +46,7 @@ size_t words_time_text(int64_t utc, int32_t base_offset_s, char *place, size_t c
     int64_t held = words_held(utc, base < 0 ? -base : 0, words_days_shown * SECONDS_DAY - 1 - base);
     int64_t local = held + eutime_offset_s(held, (int32_t)base);
     if (place == NULL || capacity < WORDS_TIME_BYTES) return 0;
-    if (eutime_day_to_text(words_shown_day(local / SECONDS_DAY), place, capacity) == 0) return 0;
+    if (eutime_day_to_text(words_day_bounded(local / SECONDS_DAY), place, capacity) == 0) return 0;
     place[WORDS_DATE_BYTES] = ' ';
     words_clock_of(place + WORDS_DATE_BYTES + 1, local);
     return WORDS_TIME_BYTES;
