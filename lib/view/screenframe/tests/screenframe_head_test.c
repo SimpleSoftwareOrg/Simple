@@ -106,8 +106,24 @@ static void t_a_link_needs_words_and_an_address_of_ours(ctest_t *test) {
     }
 }
 
+static void t_a_link_with_a_name_before_its_host_makes_no_page(ctest_t *test) {
+    static const char *const wrong[] = {"https://name@staff.example/", "https://user:password@staff.example/", "https://staff.example@other.example/",
+                                        "https://name%40staff.example/", "https://name%2540staff.example/", "https://staff.example\\@other.example/",
+                                        "https://staff\t.example/", "HTTPS://name@staff.example/", "hTtPs://name@staff.example/",
+                                        "HTTPS://staff.example/"};
+    static const char *const good[] = {"https://staff.example/@name", "https://staff.example?to=a@b.example", "https://staff.example#@name"};
+    for (size_t index = 0; index < sizeof wrong / sizeof *wrong; index++) {
+        screenframe_link link = head_link_to(wrong[index]);
+        CHECK(test, head_refused(head_links(&link, 1)));
+    }
+    for (size_t index = 0; index < sizeof good / sizeof *good; index++) {
+        screenframe_link link = head_link_to(good[index]);
+        CHECK(test, page_kit_write(head_links(&link, 1)));
+    }
+}
+
 static void t_an_address_has_at_most_200_bytes(ctest_t *test) {
-    char address[HEAD_LONGEST + 2] = "https://";
+    char address[HEAD_LONGEST + 2] = "https://staff.example/";
     size_t start = strlen(address);
     memset(address + start, 'a', HEAD_LONGEST + 1 - start);
     screenframe_link link = head_link_to(address);
@@ -124,4 +140,5 @@ CTEST_SUITE("screenframe_head", {"the_time_of_reading_is_the_button_that_reads_a
             {"links_stand_below_the_screen_and_open_their_address", t_links_stand_below_the_screen_and_open_their_address},
             {"four_links_are_the_most", t_four_links_are_the_most},
             {"a_link_needs_words_and_an_address_of_ours", t_a_link_needs_words_and_an_address_of_ours},
+            {"a_link_with_a_name_before_its_host_makes_no_page", t_a_link_with_a_name_before_its_host_makes_no_page},
             {"an_address_has_at_most_200_bytes", t_an_address_has_at_most_200_bytes})
