@@ -17,7 +17,7 @@ static bool planned_in_span(const week_batch_plan *plan, const posts_entry *entr
         return false;
     }
     day = rules_local_day(&plan->room->zone, entry->due_utc);
-    return day >= rules_local_day(&plan->room->zone, plan->now_utc) && day <= plan->last_day;
+    return day >= rules_local_day(&plan->room->zone, plan->now_utc) && day > plan->booked_day && day <= plan->last_day;
 }
 
 static bool book_planned(week_batch_plan *plan) {
@@ -32,15 +32,23 @@ static bool book_planned(week_batch_plan *plan) {
     return true;
 }
 
-void week_batch_plan_open(week_batch_plan *plan, const week_batch_group *group) {
-    plan->channel = group->channel;
-    plan->last_day = group->week_day + DAYS_OF_WEEK - 1;
+void week_batch_plan_room(week_batch_plan *plan, uint8_t channel) {
+    plan->channel = channel;
+    plan->booked_day = INT32_MIN;
     plan->is_open = 0u;
     if (plan->room == NULL) {
         return;
     }
     *plan->room = *plan->scan->rules;
-    plan->is_open = book_planned(plan) ? 1u : 0u;
+    plan->is_open = 1u;
+}
+
+void week_batch_plan_week(week_batch_plan *plan, int32_t week_day) {
+    plan->last_day = week_day + DAYS_OF_WEEK - 1;
+    if (plan->is_open != 0u && !book_planned(plan)) {
+        plan->is_open = 0u;
+    }
+    plan->booked_day = plan->last_day;
 }
 
 static bool day_is_free(const week_batch_plan *plan, int32_t day) {

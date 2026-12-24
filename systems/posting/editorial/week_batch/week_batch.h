@@ -86,6 +86,7 @@ typedef struct week_batch_turn {
     uint8_t post_id[EDITORIAL_ID_BYTES];
     int64_t wanted_utc;
     int32_t shown_day;
+    int32_t week_day;
     uint8_t listed;
     uint8_t has_time;
     uint8_t is_moved;
