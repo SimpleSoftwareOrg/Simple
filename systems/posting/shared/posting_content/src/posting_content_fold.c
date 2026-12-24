@@ -42,8 +42,8 @@ uint32_t pc_find_post(const posting_content_state *state, const uint8_t post_id[
     return slot < POSTING_CONTENT_POSTS_CAP ? slot : PC_NO_SLOT;
 }
 
-uint32_t pc_alloc_post(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    uint32_t slot = posting_book_place_post(state->posts, state->pubs, post_id);
+uint32_t pc_alloc_post(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision) {
+    uint32_t slot = revision == 1u ? posting_book_place_post(state->posts, post_id) : pc_find_post(state, post_id);
     if (slot < POSTING_CONTENT_POSTS_CAP) return slot;
     if (state->posts_dropped < UINT32_MAX) state->posts_dropped++;
     return PC_NO_SLOT;
@@ -83,7 +83,7 @@ void posting_content_book_on_draft(void *raw, const ev_head *head, const editori
     uint32_t slot;
     posting_event_times_see(&state->times, head->time_us);
     if (!draft_valid(event, tail)) { pc_bump_unapplied(state); return; }
-    slot = pc_alloc_post(state, event->post_id);
+    slot = pc_alloc_post(state, event->post_id, event->revision);
     if (slot == PC_NO_SLOT) return;
     draft.order = pc_take_order(state);
     posting_book_start_post(&state->posts[slot], &draft);
@@ -95,7 +95,6 @@ static void mark_post_inactive(posting_content_state *state, const uint8_t post_
     if (slot == PC_NO_SLOT) return;
     pc_drop_approval(state, slot, new_state);
     state->posts[slot].state = new_state;
-    state->posts[slot].final_order = pc_take_order(state);
 }
 
 void posting_content_book_on_stale(void *raw, const ev_head *head, const editorial_post_stale *event) {
@@ -267,7 +266,6 @@ void posting_content_book_on_plive(void *raw, const ev_head *head, const editori
     if (event->confirmed != 0 && event->actor == EDITORIAL_PUB_ACTOR_SYSTEM) pub->is_closed = 0;
     posting_book_note_live(state->posts, pub);
     pub->is_final = 1;
-    pub->final_order = pc_take_order(state);
     if (event->remote_id_bytes > 0 && tail.bytes != NULL) posting_book_set_number(pub, tail.bytes, event->remote_id_bytes);
 }
 
@@ -304,7 +302,6 @@ void posting_content_book_on_pfail(void *raw, const ev_head *head, const editori
     state->pubs[slot].state = EDITORIAL_PUB_FAILED_STATE;
     state->pubs[slot].retryable = event->retryable;
     state->pubs[slot].is_final = event->retryable == 0 ? 1u : 0u;
-    if (event->retryable == 0) state->pubs[slot].final_order = pc_take_order(state);
 }
 
 void posting_content_book_on_punk(void *raw, const ev_head *head, const editorial_pub_unknown *event) {

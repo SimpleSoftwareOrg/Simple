@@ -180,14 +180,19 @@ The arithmetic is in `shared/posting_zone`. `pc_zone_setting` (`src/posting_cont
 
 | Table | Cap | Eviction when full |
 |---|---:|---|
-| Posts | 128 | Oldest unpinned `STALE`/`REJECTED`/`WITHDRAWN`, else oldest unpinned post; drops if all pinned |
-| Publications | 128 | Oldest final `FAILED` (`retryable = 0`), else oldest final `LIVE`; drops if none final |
+| Posts | 2,048 | None gives up its row; the new post has none and `posts_dropped` increments |
+| Publications | 4,096 | None gives up its row; the new publication has none and `pubs_dropped` increments |
 | Pictures of composed posts | 128 | see `shared/posting_pictures`; never the row of a stored post that is not live, withdrawn or rejected; else ignored, `unapplied` increments |
 | Roles | 128 | extra people ignored; `unapplied` increments |
 | Events | 64 | `calendar.event_removed` clears what is not newer than it; else see below |
 
 The rows of posts and publications, their marks, and which one a new post gets, are in `shared/posting_book`. The rows of events are in
 `shared/posting_event_book`.
+
+`editorial.posts` checks at build time that both tables have the same number of rows, so a post it accepts has one here (8,624
+bytes each, 17.7 MB of the state's 21.9 MB). `editorial.pub_follow` checks the same for `editorial.publications` (600 bytes each,
+2.5 MB). A row begins only with the first revision of a post. A later text of a post without a row gets none: nobody knows then
+whether an older one is online, so the post can be neither approved nor sent.
 
 A full event table makes room for an unknown event in this order.
 1. The ended event with the earliest `end_utc`, ties by lowest event id. An event without its core facts counts as the

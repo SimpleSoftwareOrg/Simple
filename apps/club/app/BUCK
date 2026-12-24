@@ -705,6 +705,20 @@ c_test(
 )
 
 c_test(
+    name = "club_life_room_test",
+    srcs = ["tests/club_life_room_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/system:system",
+    ],
+)
+
+c_test(
     name = "club_life_stamp_test",
     srcs = ["tests/club_life_stamp_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
