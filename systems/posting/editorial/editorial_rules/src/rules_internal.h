@@ -35,7 +35,17 @@ size_t rules_utf8_next(const uint8_t *bytes, size_t length, size_t offset, uint3
 bool rules_utf8_validate(const uint8_t *bytes, size_t length, size_t *bad_offset);
 uint32_t rules_fold_cp(uint32_t codepoint);
 bool rules_is_word_cp(uint32_t codepoint);
-bool rules_is_space_cp(uint32_t codepoint);
+
+typedef struct rules_signs {
+    size_t end;
+    bool any;
+    bool wide;
+} rules_signs;
+
+size_t rules_sign_at(rules_span text, size_t offset, bool *wide);
+rules_signs rules_signs_from(rules_span text, size_t offset);
+size_t rules_narrow_skip(rules_span text, size_t offset);
+bool rules_loose_term_at(rules_span text, size_t start, rules_span term, size_t *out_end);
 bool rules_prev_is_word(const uint8_t *bytes, size_t offset);
 bool rules_terms_equal(rules_span left, rules_span right);
 

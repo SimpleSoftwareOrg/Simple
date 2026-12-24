@@ -45,6 +45,11 @@ static bool right_boundary_ok(rules_span text, size_t end_off) {
     return !rules_is_word_cp(next_cp);
 }
 
+static bool term_found_at(rules_span text, size_t offset, rules_span term, size_t *out_end) {
+    if (match_term_at(text, offset, term, out_end) && right_boundary_ok(text, *out_end)) return true;
+    return rules_loose_term_at(text, offset, term, out_end) && right_boundary_ok(text, *out_end);
+}
+
 static bool find_best_at(const rules_state *state, rules_span text, size_t offset, rules_match_pos *pos) {
     bool found = false;
     for (uint32_t slot = 0; slot < RULES_TERMS_MAX; slot++) {
@@ -54,7 +59,7 @@ static bool find_best_at(const rules_state *state, rules_span text, size_t offse
         if (entry->used != 1u || entry->length == 0 || entry->length > RULES_TERM_BYTES_MAX) {
             continue;
         }
-        if (!match_term_at(text, offset, term, &end_off) || !right_boundary_ok(text, end_off)) {
+        if (!term_found_at(text, offset, term, &end_off)) {
             continue;
         }
         if (!found || (end_off - offset) > pos->length) {

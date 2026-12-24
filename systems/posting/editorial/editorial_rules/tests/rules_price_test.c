@@ -85,10 +85,38 @@ static void t_invalid_utf8_refused_in_price_check(ctest_t *test) {
     CHECK_EQ_U64(test, answer.reason, RULES_REFUSE_INVALID_UTF8);
 }
 
+static void t_a_number_beside_every_written_currency_is_a_price(ctest_t *test) {
+    static const char *const priced[] = {
+        "20 euro", "20 euros", "20 \xd0\xb5\xd0\xb2\xd1\x80\xd0\xbe", "20 \xd0\xbb\xd0\xb5\xd0\xb2\xd0\xb0", "1 \xd0\xbb\xd0\xb5\xd0\xb2",
+        "20 $", "$20", "$ 20", "20$", "euro 20", "20\n\xe2\x82\xac", "20\xe2\x80\x89\xe2\x82\xac", "20\xe2\x80\xaf\xe2\x82\xac",
+        "20\xe2\x80\x8b\xe2\x82\xac", "20  EUR", "20\r\nEUR", "\xe2\x82\xac\n20", "20 E\xe2\x80\x8bUR", "20\xc2\xa0lv.",
+        "10 EURO", "10 Euros"};
+    for (size_t index = 0u; index < sizeof priced / sizeof priced[0]; index++) {
+        rules_text_answer answer;
+        check_price(priced[index], &answer);
+        CHECK_EQ_U64(test, answer.reason, RULES_REFUSE_PRICE);
+    }
+}
+
+static void t_ordinary_texts_are_not_prices(ctest_t *test) {
+    static const char *const free_of_price[] = {
+        "20 May", "Doors 21:30, 24.12.2026", "12 Example Street, floor 3", "call +359 88 123 4567", "5 floors", "3 floors, 2 bars",
+        "only the $ sign", "Euro night with 2 DJs", "20 europeans", "20 levels", "euro10", "the 90s", "18+", "2 000 guests",
+        "100% fun", "\xd0\xbe\xd1\x82 22 \xd1\x87\xd0\xb0\xd1\x81\xd0\xb0", "5 \xd0\xbb\xd0\xb5\xd0\xb2\xd0\xb5\xd0\xbb\xd0\xb0",
+        "Entry 20\342\200\257000 fans"};
+    for (size_t index = 0u; index < sizeof free_of_price / sizeof free_of_price[0]; index++) {
+        rules_text_answer answer;
+        check_price(free_of_price[index], &answer);
+        CHECK_EQ_U64(test, answer.allowed, 1u);
+    }
+}
+
 CTEST_SUITE("rules_price",
             {"euro_sign_matches_both_sides", t_euro_sign_matches_both_sides},
             {"eur_and_bgn_match_both_sides_case_insensitive", t_eur_and_bgn_match_both_sides_case_insensitive},
             {"lev_latin_and_cyrillic_match", t_lev_latin_and_cyrillic_match},
             {"ordinary_words_and_numbers_are_allowed", t_ordinary_words_and_numbers_are_allowed},
             {"channel_price_flag_controls_check", t_channel_price_flag_controls_check},
-            {"invalid_utf8_refused_in_price_check", t_invalid_utf8_refused_in_price_check})
+            {"invalid_utf8_refused_in_price_check", t_invalid_utf8_refused_in_price_check},
+            {"a_number_beside_every_written_currency_is_a_price", t_a_number_beside_every_written_currency_is_a_price},
+            {"ordinary_texts_are_not_prices", t_ordinary_texts_are_not_prices})

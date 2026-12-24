@@ -1,3 +1,4 @@
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/editorial/editorial_rules/src/rules_internal.h"
 
 enum {
@@ -9,7 +10,6 @@ enum {
     CYRILLIC_UPPER_LAST = 0x042F,
     CYRILLIC_BLOCK_FIRST = 0x0400,
     CYRILLIC_BLOCK_LAST = 0x04FF,
-    NBSP_CODEPOINT = 0x00A0
 };
 
 static size_t lead_width(uint8_t first) {
@@ -119,8 +119,34 @@ bool rules_is_word_cp(uint32_t codepoint) {
     return codepoint >= CYRILLIC_BLOCK_FIRST && codepoint <= CYRILLIC_BLOCK_LAST;
 }
 
-bool rules_is_space_cp(uint32_t codepoint) {
-    return codepoint == ' ' || codepoint == '\t' || codepoint == NBSP_CODEPOINT;
+size_t rules_sign_at(rules_span text, size_t offset, bool *wide) {
+    uint32_t codepoint = 0;
+    size_t width = rules_utf8_next(text.bytes, text.length, offset, &codepoint);
+    if (width == 0) return 0;
+    json_utf8_blank_kind kind = json_utf8_blank(text.bytes + offset, width);
+    *wide = kind == JSON_UTF8_BLANK_WIDE;
+    if (kind != JSON_UTF8_NOT_BLANK) return width;
+    return json_utf8_hidden(text.bytes + offset, width) ? width : 0;
+}
+
+rules_signs rules_signs_from(rules_span text, size_t offset) {
+    rules_signs run = {.end = offset};
+    bool wide = false;
+    for (size_t width = rules_sign_at(text, run.end, &wide); width != 0; width = rules_sign_at(text, run.end, &wide)) {
+        run.end += width;
+        run.any = true;
+        run.wide = run.wide || wide;
+    }
+    return run;
+}
+
+size_t rules_narrow_skip(rules_span text, size_t offset) {
+    size_t cursor = offset;
+    bool wide = false;
+    for (size_t width = rules_sign_at(text, cursor, &wide); width != 0 && !wide; width = rules_sign_at(text, cursor, &wide)) {
+        cursor += width;
+    }
+    return cursor;
 }
 
 bool rules_prev_is_word(const uint8_t *bytes, size_t offset) {
