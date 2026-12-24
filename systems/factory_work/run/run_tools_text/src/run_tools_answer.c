@@ -17,11 +17,19 @@ static void say_cut_off(core_buf_t *text, const run_ledger_book *book, const run
     run_tools_put(text, run_ledger_goes_on(book, row) ? "try again with a note (factory_again), retry or discard it" : "retry or discard it");
 }
 
+static bool say_published_after(core_buf_t *text, const run_ledger_book *book, uint64_t run_id) {
+    const run_ledger_row *later = run_ledger_published_after(book, run_id);
+    if (later == NULL) return false;
+    run_tools_put_number(text, ": publish is not possible, run ", later->run_id, ", which went on from it, is published");
+    return true;
+}
+
 static void say_state_now(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
     const run_ledger_row *row = run_ledger_find(book, answer->run_id);
     bool ended = run_ledger_ending(row) != RUN_ENDING_NONE;
     run_tools_put_number(text, "run ", answer->run_id, ended ? ": " : " is ");
     run_tools_put(text, row == NULL ? "gone" : run_tools_state_word(row));
+    if (answer->verb == RUN_VERB_PUBLISH && say_published_after(text, book, answer->run_id)) return;
     if (answer->verb == RUN_VERB_PUBLISH && run_ledger_half_done(row)) {
         say_cut_off(text, book, row);
         return;
@@ -39,11 +47,6 @@ static void say_no_repair(core_buf_t *text, const run_answered *answer) {
     run_tools_put(text, "or its patch has changed since you read it; look at the run again");
 }
 
-static void say_continued(core_buf_t *text, const run_ledger_row *follower) {
-    run_tools_put_number(text, "run ", follower->parent, " is being continued by run ");
-    run_tools_put_number(text, "", follower->run_id, "; publish is possible when that has ended, or stop it");
-}
-
 bool run_tools_say_only_one(core_buf_t *text, const char *before, const run_ledger_book *book, uint64_t run_id) {
     const run_ledger_row *other = run_ledger_find(book, run_id);
     if (other == NULL || !run_ledger_works(other) || run_ledger_limit(book) != RUN_RUNS_DEFAULT) return false;
@@ -52,12 +55,20 @@ bool run_tools_say_only_one(core_buf_t *text, const char *before, const run_ledg
     return true;
 }
 
+static bool say_publish_busy(core_buf_t *text, const run_ledger_row *other) {
+    if (other == NULL) return false;
+    if (other->phase == RUN_PHASE_PUBLISHING) {
+        run_tools_put_number(text, "busy: run ", other->run_id, ", which went on from this one, is publishing");
+        return true;
+    }
+    if (other->parent == 0u) return false;
+    run_tools_put_number(text, "busy: run ", other->run_id, ", which went on from this one, is at work; publish is possible when it has ended, or stop it");
+    return true;
+}
+
 static void say_busy(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
     const run_ledger_row *other = run_ledger_find(book, answer->run_id);
-    if (answer->verb == RUN_VERB_PUBLISH && other != NULL && other->parent != 0u) {
-        say_continued(text, other);
-        return;
-    }
+    if (answer->verb == RUN_VERB_PUBLISH && say_publish_busy(text, other)) return;
     if (other != NULL && other->issue != answer->issue && run_tools_say_only_one(text, "busy: ", book, answer->run_id)) return;
     run_tools_put_number(text, "busy: run ", answer->run_id, " is working");
     if (other == NULL || run_ledger_limit(book) == RUN_RUNS_DEFAULT) return;

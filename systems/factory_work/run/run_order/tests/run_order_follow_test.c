@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/run_order/tests/order_bench.h"
 
-enum { PARENT_ID = 100u, OTHER_ID = 200u, ISSUE = 42u, CALL_SEQ = 55u, PATCH_LEN = 9u, WALL_MS = 120000u, STEP_LIM = 77u };
+enum { PARENT_ID = 100u, OTHER_ID = 200u, THIRD_ID = 300u, ISSUE = 42u, CALL_SEQ = 55u, PATCH_LEN = 9u, WALL_MS = 120000u, STEP_LIM = 77u };
 
 static const char patch_data[PATCH_LEN] = "diff --1\n";
 static unsigned char note_long[RUN_NOTE_MAX];
@@ -277,7 +277,40 @@ static void t_publish_on_parent_blocked_until_follow_up_ends(ctest_t *test) {
     check_publish_blocked(test, RUN_SOURCE_TOOL);
 }
 
+static bool setup_three(void) {
+    fill_ready(&work_row, PARENT_ID, 0u);
+    if (!setup_one(&work_row, true, PATCH_LEN) || !order_bench_opened(0u, 1u, 1u)) return false;
+    fill_ready(&extra_row, OTHER_ID, 1u);
+    extra_row.parent = PARENT_ID;
+    if (!order_bench_set_row(1u, &extra_row)) return false;
+    fill_ready(&extra_row, THIRD_ID, 2u);
+    extra_row.parent = OTHER_ID;
+    return true;
+}
+
+static bool third_in(uint8_t phase) {
+    extra_row.phase = phase;
+    return order_bench_set_row(2u, &extra_row);
+}
+
+static void check_first_of_three(ctest_t *test, uint8_t source) {
+    static const uint8_t busy[] = {RUN_PHASE_PREPARING, RUN_PHASE_RUNNING, RUN_PHASE_HARVESTING, RUN_PHASE_PUBLISHING};
+    CHECK(test, setup_three());
+    for (uint32_t index = 0; index < sizeof busy; index++) {
+        CHECK(test, third_in(busy[index]) && publish_is(source, RUN_ANSWER_BUSY, THIRD_ID));
+        CHECK_EQ_U64(test, order_bench_outputs(), 1u);
+    }
+    CHECK(test, third_in(RUN_PHASE_PUBLISHED) && publish_is(source, RUN_ANSWER_WRONG_STATE, PARENT_ID));
+    CHECK(test, third_in(RUN_PHASE_FAILED) && publish_is(source, RUN_ANSWER_TAKEN, PARENT_ID));
+}
+
+static void t_the_first_of_three_waits_for_the_last(ctest_t *test) {
+    check_first_of_three(test, RUN_SOURCE_SCREEN);
+    check_first_of_three(test, RUN_SOURCE_TOOL);
+}
+
 CTEST_SUITE("run_order_follow",
+            {"the_first_of_three_waits_for_the_last", t_the_first_of_three_waits_for_the_last},
             {"unknown_run_and_zero_id_refused", t_unknown_run_and_zero_id_refused},
             {"wrong_state_and_empty_patch_refused", t_wrong_state_and_empty_patch_refused},
             {"tries_and_busy_refused_in_order", t_tries_and_busy_refused_in_order},

@@ -82,6 +82,7 @@ static boxkeep_rc boxkeep_check_order(boxkeep *keep) {
         || memcmp(&spec.key, &keep->key, sizeof spec.key) != 0) {
         return BOXKEEP_NO_SPEC;
     }
+    keep->wall_limit_ms = spec.wall_limit_ms;
     if (boxkeep_load(keep, keep->names[BOXORDER_ORDER], &text) != PORTS_KFS_OK || !sha256_of(text.ptr, text.len, digest)
         || memcmp(digest, spec.spec_digest, sizeof digest) != 0) {
         return BOXKEEP_OTHER_ORDER;
@@ -111,6 +112,7 @@ static boxkeep_rc boxkeep_mark(boxkeep *keep) {
     if (!attemptfile_started_write(bytes, &started) || !boxkeep_store(keep, keep->records[ATTEMPTFILE_STARTED], bytes, sizeof bytes)) {
         return BOXKEEP_NOT_WRITTEN;
     }
+    boxkeep_limit_begin(keep);
     return BOXKEEP_RUNS;
 }
 

@@ -1,0 +1,52 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "passkeydata",
+    srcs = [
+        "src/passkeydata_client.c",
+        "src/passkeydata_device.c",
+    ],
+    headers = ["passkeydata.h"],
+    deps = [
+        "//lib/fmt/claims:claims",
+        "//lib/fmt/jpull:jpull",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = ["tests/examples.h"],
+)
+
+c_test(
+    name = "passkeydata_examples_test",
+    srcs = ["tests/examples.c", "tests/passkeydata_examples_test.c"],
+    deps = [":passkeydata", ":testkit"],
+)
+
+c_test(
+    name = "passkeydata_device_test",
+    srcs = ["tests/examples.c", "tests/passkeydata_device_test.c"],
+    deps = [":passkeydata", ":testkit"],
+)
+
+c_test(
+    name = "passkeydata_client_test",
+    srcs = ["tests/passkeydata_client_test.c"],
+    deps = [":passkeydata"],
+)
+
+c_fuzz(
+    name = "passkeydata_device_fuzz",
+    srcs = ["tests/passkeydata_device_fuzz.c"],
+    deps = [":passkeydata"],
+)
+
+c_fuzz(
+    name = "passkeydata_client_fuzz",
+    srcs = ["tests/passkeydata_client_fuzz.c"],
+    deps = [":passkeydata"],
+)

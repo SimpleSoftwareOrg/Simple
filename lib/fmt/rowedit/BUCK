@@ -1,0 +1,42 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "rowedit",
+    srcs = [
+        "src/rowedit.c",
+        "src/rowedit_list.c",
+    ],
+    headers = [
+        "rowedit.h",
+        "src/rowedit_plan.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "shared_table",
+    src = "tests/shared_table.toml",
+    symbol = "shared_table",
+)
+
+c_test(
+    name = "rowedit_test",
+    srcs = ["tests/rowedit_test.c"],
+    deps = [
+        ":rowedit",
+        ":shared_table",
+    ],
+)
+
+c_test(
+    name = "rowedit_edge_test",
+    srcs = ["tests/rowedit_edge_test.c"],
+    deps = [":rowedit"],
+)
+
+c_fuzz(
+    name = "rowedit_fuzz",
+    srcs = ["tests/rowedit_fuzz.c"],
+    deps = [":rowedit"],
+)

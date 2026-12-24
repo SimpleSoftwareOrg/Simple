@@ -56,5 +56,7 @@ typedef struct usage_forecast {
 void usage_window_start(usage_window *window);
 bool usage_window_add(usage_window *window, const usage_limit *limit);
 usage_forecast usage_window_forecast(const usage_window *window, int64_t now_ms);
+bool usage_window_is_weekly(const char *name);
+bool usage_window_drops(uint32_t before_ppm, uint32_t after_ppm);
 
 #endif

@@ -17,7 +17,8 @@ enum {
     SIGNS_PAIR = 2
 };
 
-_Static_assert((SIGNS_WIDEST_LISTED + SCREENFRAME_LETTER_UNITS) * 10 <= SCREENFRAME_LINE_LEAST * SCREENFRAME_LETTER_UNITS * 9,
+_Static_assert((SIGNS_WIDEST_LISTED + SCREENFRAME_LETTER_UNITS) * SCREENFRAME_LINE_WHOLE <=
+                   SCREENFRAME_LINE_LEAST * SCREENFRAME_LETTER_UNITS * SCREENFRAME_LINE_USED,
                "the widest sign and its kerning fit into the shortest line");
 
 static const json_value_t *signs_get(const json_value_t *object, const char *name) {

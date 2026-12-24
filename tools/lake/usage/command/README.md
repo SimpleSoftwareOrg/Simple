@@ -1,17 +1,18 @@
 # tools/lake/usage/command
 
 One command that shows how much of each limit window is used, when it resets and when it will be empty at the present pace,
-and where the tokens went and what they would cost at list prices. It reads the usage history and the session files that the
-Claude desktop app keeps, the transcripts of Claude Code, and the event streams of Antigravity and OpenCode with the database of
-OpenCode. It needs no network itself; only the program of an `agy-limits` line asks its service.
+where the tokens went and what they would cost at list prices, and how much of a weekly limit no counted answer explains. It
+reads the usage history and the session files that the Claude desktop app keeps, the transcripts of Claude Code, and the event
+streams of Antigravity and OpenCode with the database of OpenCode. It needs no network itself; only the program of an `agy-limits` line asks its service.
 
 ```
 gate/tools/buck2 build //tools/lake/usage/windows:usage-windows //tools/lake/usage/collect:usage-collect \
-    //tools/lake/usage/report:usage-report --target-platforms toolchains//:linux_release --show-full-output
+    //tools/lake/usage/report:usage-report //tools/lake/usage/gap:usage-gaps \
+    --target-platforms toolchains//:linux_release --show-full-output
 python3 -I -B tools/lake/usage/command/usage.py [--parquet] CONFIG STATE_DIRECTORY PROGRAM_DIRECTORY
 ```
 
-`PROGRAM_DIRECTORY` is a folder that holds the three built programs. Only Python's standard library is used, and DuckDB for
+`PROGRAM_DIRECTORY` is a folder that holds the four built programs. Only Python's standard library is used, and DuckDB for
 `--parquet`. Without a line in the configuration that names transcripts, streams or a database only the limits are shown, and
 `usage-windows` is enough.
 
@@ -104,6 +105,7 @@ Made with mode 0700; a folder with another mode is refused. A lock lets one run 
 | `exports.tsv` | until when each OpenCode database was read, and how long `answers.tsv` was then; may be deleted at any time |
 | `opencode-N.rows` | the messages of one database during a run; removed at its end |
 | `tokens.tsv` | sums by day, model, account, session and agent (`tools/lake/usage/report`) |
+| `gaps.tsv` | used and not explained points of each weekly window (`tools/lake/usage/gap`) |
 | `parquet/DAY.parquet` | with `--parquet`: the answers of one day (UTC) in the columns of `usage_answer`, sorted by time |
 
 All but `answers.tsv` are replaced atomically, `limits.tsv` and `owners.tsv` only when they change. When a program fails, its table stays as it was.
@@ -115,6 +117,13 @@ weeks, a session file when the app forgets the session. The other tables are mad
 The windows; then tokens and list price of the last 7 days (UTC), all models, all accounts, the 20 largest sessions and the
 types of agents, the largest list price first. The numbers are list prices, not what was paid. **Runs of the factory are not in
 them** unless their streams lie in a configured folder.
+
+Last, one line per account and weekly window: how many points were used, how many of them while no counted answer of the account
+ran, and how many of those at the time of an answer without an account. Two weekly windows of one account are two lines, because
+their points are shares of different limits. **The second number is a lower bound:** one small answer explains a large rise, and
+use just before a drop is invisible. Possible causes are use on another machine, sessions without an owner (`owners` or `pin`
+names it), transcripts that were gone before the first run, a source that could not be read, and runs of the factory whose streams
+are not configured. An account with streams of Antigravity is `not-assessed`, because these know only the change time of their file.
 
 ## Parquet
 
