@@ -43,8 +43,10 @@ connection, picture lost. It keeps nothing in the browser and types no colour: t
 browser's own colour names. The version of the renderer stands only in `club.html`.
 
 The server's half is `clubd_page.c` (who asks, which page, its words) and `clubd_page_reads.c` (the reads). `/` shows the first page,
-`page/first.json`: the next shift in one sentence, ten coming nights, fourteen own shifts and the links of `PAGE_LINKS`; its title is the
-day, which changes at 07:00. The reads are `calendar.upcoming` and `shifts.mine`, taken from the state at the moment of the look: a look is
+`page/first.json`: the next shift in one sentence, the nights of this day under "Tonight", ten coming nights, fourteen own shifts and the links of `PAGE_LINKS`; its title is the
+day, which changes at 07:00. A page below 360 px gets
+`page/first_narrow.json`, where each name stands below its day; `page_first_test` holds that nothing else differs. The page is one column of at
+most 720 px at the left; the wheel moves it from the ground beside it too. The reads are `calendar.tonight`, `calendar.later` and `shifts.mine`, taken from the state at the moment of the look: a look is
 no event, writes nothing and calls no other server.
 
 - Only the columns that `first.json` shows leave the server. The identity of the night in all three lists and the `title` of the next shift stay here,

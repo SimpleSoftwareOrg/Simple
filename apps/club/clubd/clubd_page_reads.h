@@ -9,7 +9,7 @@
 #include "systems/venue/people/people/people.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 
-enum { CLUBD_PAGE_READS = 2 };
+enum { CLUBD_PAGE_READS = 3 };
 
 extern const screendoc_rules clubd_page_rules;
 

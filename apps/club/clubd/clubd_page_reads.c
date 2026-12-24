@@ -6,10 +6,11 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { READ_NIGHTS = 0, READ_SHIFTS = 1 };
+enum { READ_TONIGHT = 0, READ_LATER = 1, READ_SHIFTS = 2 };
 
 static const screendoc_read clubd_page_read_rows[CLUBD_PAGE_READS] = {
-    [READ_NIGHTS] = {.name = "calendar.upcoming", .table = &calendar_view_upcoming_table, .says = "title"},
+    [READ_TONIGHT] = {.name = "calendar.tonight", .table = &calendar_view_upcoming_table, .says = "title"},
+    [READ_LATER] = {.name = "calendar.later", .table = &calendar_view_upcoming_table, .says = "title"},
     [READ_SHIFTS] = {.name = "shifts.mine", .table = &view_shifts_mine_table, .says = "title"},
 };
 
@@ -52,12 +53,14 @@ bool clubd_page_is_owner(const root_memory *memory, uint32_t person) {
     return false;
 }
 
-static bool clubd_page_nights(const root_memory *memory, const pagelook_ask *ask, uint32_t rows, pagelook_answer *answer) {
-    uint32_t shown = rows < CALENDAR_VIEW_LIMIT_MAX ? rows : CALENDAR_VIEW_LIMIT_MAX;
+static bool clubd_page_nights(const root_memory *memory, const pagelook_ask *ask, const pagelook_source *source, pagelook_answer *answer) {
+    uint32_t shown = source->rows < CALENDAR_VIEW_LIMIT_MAX ? source->rows : CALENDAR_VIEW_LIMIT_MAX;
+    bool tonight = source->read == &clubd_page_read_rows[READ_TONIGHT];
     calendar_view_upcoming_read read = {.calendar = clubd_page_state(memory, "venue.calendar", sizeof(venue_calendar_calendar)),
                                         .scratch = &clubd_page_nights_scratch,
                                         .now_utc = ask->now_utc,
-                                        .rows = shown & UINT8_MAX};
+                                        .rows = shown & UINT8_MAX,
+                                        .days = tonight ? CALENDAR_VIEW_THIS_DAY : CALENDAR_VIEW_LATER_DAYS};
     return calendar_view_upcoming_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
@@ -74,7 +77,10 @@ static bool clubd_page_shifts(const root_memory *memory, const pagelook_ask *ask
 
 pagelook_state clubd_page_read(const root_memory *memory, const pagelook_ask *ask, const pagelook_source *source, pagelook_answer *answer) {
     bool whole = false;
-    if (source->read == &clubd_page_read_rows[READ_NIGHTS]) whole = clubd_page_nights(memory, ask, source->rows, answer);
-    if (source->read == &clubd_page_read_rows[READ_SHIFTS]) whole = clubd_page_shifts(memory, ask, source->rows, answer);
+    if (source->read == &clubd_page_read_rows[READ_SHIFTS]) {
+        whole = clubd_page_shifts(memory, ask, source->rows, answer);
+    } else {
+        whole = clubd_page_nights(memory, ask, source, answer);
+    }
     return whole ? PAGELOOK_READ : PAGELOOK_FAILED;
 }

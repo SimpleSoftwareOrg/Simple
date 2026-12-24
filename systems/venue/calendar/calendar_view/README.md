@@ -126,5 +126,5 @@ when the end is above the start.
 
 `calendar_view_upcoming_collect` writes the rows of `calendar.upcoming` for a screen (`lib/view/rows`, "Rows as data"); the
 columns are `calendar_view_upcoming_table`: `event`, `title` and `day_words` ("Tonight, 22:00", "Tomorrow, 22:00", "Sun 6 Dec, 23:00", venue
-time, the day of the night). It writes at most `rows` (1 to 50) of them, in the order of `list_upcoming_events`, and counts
+time, the day of the night). `days` asks for every day, for this day only (a day ends at 07:00) or for the later ones. It writes at most `rows` (1 to 50) of them, in the order of `list_upcoming_events`, and counts
 the rest. It is a fill of its own: the text of the tool is not touched.
