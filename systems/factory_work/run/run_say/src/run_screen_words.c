@@ -209,7 +209,9 @@ static void say_failed_run(core_buf_t *into, const run_ledger_book *ledger, cons
     say_stage_failed(into, row->stage, row->reason);
     run_words_put(into, " Retry starts from scratch, without the note.");
     if (run_ledger_goes_on(ledger, run_ledger_find(ledger, row->parent))) {
-        run_words_count(into, " To send it again, open the patch of run ", row->parent, ".");
+        bool key = row->stage == RUN_STAGE_BRIEF && row->reason == RUN_BRIEF_WHY_SECRET;
+        run_words_put(into, key ? " To send it again without the key, " : " To send it again, ");
+        run_words_count(into, "open the patch of run ", row->parent, ".");
     }
     run_words_put(into, " Discard removes the files of this run.");
 }

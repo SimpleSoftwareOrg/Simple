@@ -175,13 +175,21 @@ static run_ledger_row *failed_follow_up(void) {
 static bool says_without_note(bool again) {
     return says_part(run_screen_say_why, " Retry starts from scratch, without the note. ")
         && says_part(run_screen_say_why, "Discard removes the files of this run.")
-        && says_part(run_screen_say_why, "To send it again, open the patch of run 990. ") == again
+        && says_part(run_screen_say_why, " To send it again without the key, open the patch of run 990. ") == again
         && !says_part(run_screen_say_why, "starts the issue again");
 }
 
 static void t_a_failed_follow_up_says_that_retry_drops_the_note(ctest_t *test) {
     (void)failed_follow_up();
     CHECK(test, says_without_note(true));
+}
+
+static void t_only_a_refused_key_is_named_as_to_leave_out(ctest_t *test) {
+    failed_follow_up()->reason = RUN_BRIEF_WHY_UNCHECKED;
+    CHECK(test, says_part(run_screen_say_why, " To send it again, open the patch of run 990. "));
+    CHECK(test, !says_part(run_screen_say_why, "without the key"));
+    failed_follow_up()->stage = RUN_STAGE_CLONE;
+    CHECK(test, says_part(run_screen_say_why, " To send it again, open the patch of run 990. "));
 }
 
 static void t_the_patch_is_named_only_while_it_can_be_continued(ctest_t *test) {
@@ -206,6 +214,7 @@ static void t_a_failed_run_that_followed_nothing_says_what_it_said(ctest_t *test
 }
 
 CTEST_SUITE("run_unfinished",
+            {"only_a_refused_key_is_named_as_to_leave_out", t_only_a_refused_key_is_named_as_to_leave_out},
             {"a_failed_follow_up_says_that_retry_drops_the_note", t_a_failed_follow_up_says_that_retry_drops_the_note},
             {"the_patch_is_named_only_while_it_can_be_continued", t_the_patch_is_named_only_while_it_can_be_continued},
             {"a_failed_run_that_followed_nothing_says_what_it_said", t_a_failed_run_that_followed_nothing_says_what_it_said},
