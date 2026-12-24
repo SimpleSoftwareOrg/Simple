@@ -61,6 +61,7 @@ void frame_data(frame_work *work) {
     frame_put_string(work->out, page->screen);
     frame_put(work->out, ",'who':", (core_str_t){0});
     frame_put_string(work->out, frame_words(work, "Signed in as ~", page->person));
+    frame_head_words(work);
     if (work->data != NULL) {
         frame_notes_words(work);
         frame_list_words(work);

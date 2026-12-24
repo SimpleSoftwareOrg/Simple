@@ -94,7 +94,7 @@ static void t_a_person_without_any_right_sees_no_screen(ctest_t *test) {
     for (uint32_t index = 0; index < PAGE_KIT_SOURCES; index++) kit->sources[index].state = SCREENFRAME_DENIED;
     CHECK(test, page_kit_write(kit));
     CHECK(test, page_kit_part(kit, "_page") == NULL && page_kit_part(kit, "waiting_list") == NULL && page_kit_part(kit, "_nothing") == NULL);
-    CHECK(test, page_kit_part(kit, "_state__shifts") != NULL && page_kit_part(kit, "_out") != NULL);
+    CHECK(test, page_kit_part(kit, "_state__shifts") != NULL && page_kit_part(kit, "_who_t") != NULL);
 }
 
 static const char *state_all_ask(void) {
