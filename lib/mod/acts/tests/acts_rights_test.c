@@ -43,7 +43,7 @@ static uint32_t who_may(uint16_t kind, uint32_t whose) {
 
 static void t_only_an_owner_with_two_passkeys_agrees(ctest_t *test) {
     CHECK(test, acts_bench_open_with_people());
-    for (uint16_t kind = ACTS_NEW_VERSION; kind <= ACTS_INTO_TEAM; kind++) {
+    for (uint16_t kind = ACTS_NEW_VERSION; kind <= ACTS_FAULT_WITHOUT_GUARD; kind++) {
         if (kind == ACTS_NEW_PASSKEY) continue;
         CHECK_EQ_U64(test, who_may(kind, 0), ANNA);
     }
@@ -78,6 +78,12 @@ static void t_a_person_of_the_team_agrees_to_a_release_of_this_project_only(ctes
     CHECK_EQ_U64(test, who_may(ACTS_DELETE, ACTS_BENCH_TEAM), ANNA);
     CHECK(test, acts_bench_leave(DORA, ACTS_BENCH_TEAM));
     CHECK_EQ_U64(test, who_may(ACTS_NEW_VERSION, ACTS_BENCH_TEAM), ANNA);
+}
+
+static void t_only_an_owner_agrees_to_a_fault_without_its_guard(ctest_t *test) {
+    CHECK(test, acts_bench_open_with_people());
+    CHECK_EQ_U64(test, who_may(ACTS_FAULT_WITHOUT_GUARD, BEN), ANNA);
+    CHECK_EQ_U64(test, who_may(ACTS_FAULT_WITHOUT_GUARD, ACTS_BENCH_TEAM), ANNA);
 }
 
 static void t_a_person_agrees_to_a_limit_on_the_own_key_and_not_on_another(ctest_t *test) {
@@ -135,6 +141,7 @@ CTEST_SUITE("acts_rights", {"only_an_owner_with_two_passkeys_agrees", t_only_an_
             {"an_agent_cannot_agree", t_an_agent_cannot_agree},
             {"a_person_of_the_team_agrees_to_a_release_of_this_project_only",
              t_a_person_of_the_team_agrees_to_a_release_of_this_project_only},
+            {"only_an_owner_agrees_to_a_fault_without_its_guard", t_only_an_owner_agrees_to_a_fault_without_its_guard},
             {"a_person_agrees_to_a_limit_on_the_own_key_and_not_on_another",
              t_a_person_agrees_to_a_limit_on_the_own_key_and_not_on_another},
             {"a_new_passkey_is_agreed_by_its_person_and_nobody_else", t_a_new_passkey_is_agreed_by_its_person_and_nobody_else},

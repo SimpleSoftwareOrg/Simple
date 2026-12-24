@@ -46,9 +46,14 @@ static bool details_fit(const askbook_question *question) {
     return askbook_waits(question) || question->minutes != 0;
 }
 
+static bool needs_choices(const askbook_question *question) {
+    bool guard = question->asker == ASKBOOK_FAULTS && question->undo != ASKBOOK_CAN_BE_UNDONE;
+    return question->kind == ASKBOOK_CHOOSE && !guard;
+}
+
 static bool choices_fit(const askbook_question *question) {
     if (question->choices > ASKBOOK_CHOICES || question->recommended > question->choices) return false;
-    if (question->kind == ASKBOOK_CHOOSE && question->choices == 0) return false;
+    if (needs_choices(question) && question->choices == 0) return false;
     return askbook_waits(question) || question->choices == 0 || question->recommended != 0;
 }
 

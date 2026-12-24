@@ -134,6 +134,47 @@ static void t_at_most_four_choices(ctest_t *test) {
     refused(test, &question, ASKBOOK_NO_SUCH_CHOICE);
 }
 
+static askbook_question question_of_the_faults(void) {
+    askbook_question question = kit_question(FIRST, ASKBOOK_CHOOSE);
+    question.asker = 9;
+    question.undo = ASKBOOK_LASTS;
+    question.choices = 0;
+    question.recommended = 0;
+    return question;
+}
+
+static void t_a_choice_without_choices_only_for_a_fault_that_lasts(ctest_t *test) {
+    askbook_question question = question_of_the_faults();
+    accepted(test, &question);
+    question.asker = 8;
+    refused(test, &question, ASKBOOK_NO_SUCH_CHOICE);
+    question.asker = 10;
+    refused(test, &question, ASKBOOK_NO_SUCH_CHOICE);
+    question = question_of_the_faults();
+    question.undo = ASKBOOK_CAN_BE_UNDONE;
+    refused(test, &question, ASKBOOK_NO_SUCH_CHOICE);
+    question = question_of_the_faults();
+    question.recommended = 1;
+    refused(test, &question, ASKBOOK_NO_SUCH_CHOICE);
+    question.choices = KIT_CHOICES;
+    accepted(test, &question);
+}
+
+static void t_a_fault_that_lasts_is_answered_with_yes_or_send_back(ctest_t *test) {
+    static const askbook_answer words[] = {ASKBOOK_YES, ASKBOOK_SEND_BACK};
+    askbook_question question = question_of_the_faults();
+    askbook_fact choice = kit_word(FIRST, ASKBOOK_CHOICE);
+    choice.choice = 1;
+    for (size_t index = 0; index < sizeof words / sizeof words[0]; index++) {
+        begin();
+        CHECK_EQ_U64(test, kit_ask(&g_book, &question), ASKBOOK_APPLIED);
+        CHECK_EQ_U64(test, askbook_apply(&g_book, &choice), ASKBOOK_NO_SUCH_CHOICE);
+        CHECK_EQ_U64(test, kit_silent(&g_book, FIRST, UINT64_C(0) + KIT_START_S + KIT_YEAR_S), ASKBOOK_WAITS_FOR_A_PERSON);
+        CHECK_EQ_U64(test, kit_say(&g_book, FIRST, words[index]), ASKBOOK_APPLIED);
+        CHECK_EQ_U64(test, kit_settled(&g_book, FIRST)->answer, words[index]);
+    }
+}
+
 static void fill(ctest_t *test, uint64_t end) {
     begin();
     for (uint64_t seq = FIRST; seq <= end; seq++) CHECK_EQ_U64(test, kit_ask_kind(&g_book, seq, ASKBOOK_START_THIS), ASKBOOK_APPLIED);
@@ -210,6 +251,8 @@ CTEST_SUITE("askbook_enter",
             {"a_version_for_all_says_project_and_reason", t_a_version_for_all_says_project_and_reason},
             {"what_silence_may_settle_says_when_and_with_what", t_what_silence_may_settle_says_when_and_with_what},
             {"at_most_four_choices", t_at_most_four_choices},
+            {"a_choice_without_choices_only_for_a_fault_that_lasts", t_a_choice_without_choices_only_for_a_fault_that_lasts},
+            {"a_fault_that_lasts_is_answered_with_yes_or_send_back", t_a_fault_that_lasts_is_answered_with_yes_or_send_back},
             {"a_known_ask_is_not_asked_again", t_a_known_ask_is_not_asked_again},
             {"five_hundred_and_twelve_asks_are_open_and_no_more", t_five_hundred_and_twelve_asks_are_open_and_no_more},
             {"a_full_book_takes_nothing_back", t_a_full_book_takes_nothing_back},
