@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "panels",
+    srcs = [
+        "src/panels_bytes.c",
+        "src/panels_draw.c",
+        "src/panels_open.c",
+        "src/panels_page.c",
+        "src/panels_pen.c",
+        "src/panels_render.c",
+    ],
+    headers = [
+        "panels.h",
+        "src/panels_internal.h",
+    ],
+    deps = ["//lib/fmt/jw:jw"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/a2ui:a2ui",
+        "//lib/view/layout:layout",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "panels_kit",
+    srcs = ["tests/panels_kit.c"],
+    headers = ["tests/panels_kit.h"],
+    exported_deps = [":panels"],
+)
+
+c_test(name = "panels_diff_test", srcs = ["tests/panels_diff_test.c"], deps = [":panels_kit"])
+
+c_test(name = "panels_limits_test", srcs = ["tests/panels_limits_test.c"], deps = [":panels_kit"])
+
+c_test(name = "panels_page_test", srcs = ["tests/panels_page_test.c"], deps = [":panels_kit"])
+
+c_fuzz(name = "panels_fuzz", srcs = ["tests/panels_fuzz.c"], deps = [":panels_kit"])

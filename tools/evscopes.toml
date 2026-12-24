@@ -25,7 +25,7 @@ systems = [{ name = "factory", root = "systems/factory_work" }, "systems/factory
 module_may_use = ["lib/rt/evcontract", "lib/rt/evdecl", "lib/base/core", "lib/fmt", "lib/ds", "lib/view",
                   "lib/mod/*/catalog"]
 test_may_use = ["lib/rt/evtest", "lib/rt/evcat", "lib/rt/evplan", "lib/rt/evwire", "lib/sim", "lib/mod"]
-driver_may_use = ["lib/rt/evhost", "lib/rt/evcontract", "lib/mod/*/catalog", "lib/edge", "lib/fmt", "lib/io",
+driver_may_use = ["lib/rt/evhost", "lib/rt/evcat", "lib/rt/evcontract", "lib/mod/*/catalog", "lib/edge", "lib/fmt", "lib/io",
                   "lib/base"]
 edge_may_use = ["lib/fmt", "lib/io/rs256", "lib/view/caller", "lib/mod/*/catalog", "lib/base"]
 view_may_use = ["lib/fmt", "lib/base", "lib/mod/*/catalog", "lib/rt/evcontract"]
@@ -49,7 +49,7 @@ checked = ["apps", "systems", "lib/rt", "lib/mod", "lib/drv", "lib/edge", "lib/v
            "lib/io/posix_proc",
            "lib/sim/simproc",
            "tools/postshadow", "tools/deskimage", "tools/deskimage/base",
-           "tools/deskcrop", "tools/screenparts", "tools/hwmeter"]
+           "tools/deskcrop", "tools/screenparts", "tools/hwmeter", "tools/nodelab", "tools/layoutpage"]
 exempt = ["gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "tools/tests/fixtures",
           "lib/io/posix_proc/os"]
 # The append-only extension points of F502: headers of initializer rows included inside an array, never parsed alone.

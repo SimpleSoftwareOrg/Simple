@@ -47,6 +47,7 @@ static const example others[] = {
     {"tabs(a,b,c*)", "close a", "tabs(b,c*)"},
     {"tabs(a,b*,c)", "close c", "tabs(a,b*)"},
     {"row(200:tabs(a),300:tabs(b),500:tabs(c))", "close a", "row(375:tabs(b),625:tabs(c))"},
+    {"row(100:tabs(a),300:tabs(b),300:tabs(c),300:tabs(d))", "close d", "row(142:tabs(a),430:tabs(b),428:tabs(c))"},
     {"row(600:tabs(a),400:column(500:tabs(b),500:tabs(c)))", "share 2 437", "row(600:tabs(a),400:column(437:tabs(b),563:tabs(c)))"},
     {"row(500:column(500:tabs(a),500:tabs(b)),300:tabs(c),200:tabs(d))", "share 2 250",
      "row(200:column(500:tabs(a),500:tabs(b)),600:tabs(c),200:tabs(d))"},
@@ -216,6 +217,17 @@ static void t_a_refused_line_changes_nothing(ctest_t *test) {
     CHECK(test, kit_is_empty(&tree));
 }
 
+static void t_a_line_may_have_96_bytes(ctest_t *test) {
+    static layout tree;
+    static layout spare;
+    static char line[LAYOUT_CHANGE_MAX + 1];
+    memset(line, 'n', sizeof line);
+    memcpy(line, "close ", strlen("close "));
+    CHECK_EQ_I64(test, kit_read(&tree, "tabs(a,b)"), LAYOUT_OK);
+    CHECK_EQ_I64(test, layout_change(&tree, (core_str_t){line, LAYOUT_CHANGE_MAX}, &spare), LAYOUT_NAME);
+    CHECK_EQ_I64(test, layout_change(&tree, (core_str_t){line, sizeof line}, &spare), LAYOUT_LONG);
+}
+
 static void t_eight_groups_still_move(ctest_t *test) {
     static layout tree;
     static layout spare;
@@ -233,4 +245,5 @@ CTEST_SUITE("layout_change",
             {"the_lines_work_in_every_area", t_the_lines_work_in_every_area},
             {"a_change_may_lead_to_640_bytes", t_a_change_may_lead_to_640_bytes},
             {"a_refused_line_changes_nothing", t_a_refused_line_changes_nothing},
+            {"a_line_may_have_96_bytes", t_a_line_may_have_96_bytes},
             {"eight_groups_still_move", t_eight_groups_still_move})
