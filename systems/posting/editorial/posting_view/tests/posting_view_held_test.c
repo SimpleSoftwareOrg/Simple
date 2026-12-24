@@ -192,7 +192,22 @@ static void t_approve_period_names_every_changed_setting(ctest_t *test) {
     CHECK_EQ_U64(test, list_bytes, POSTING_VIEW_INLINE_MAX * (32u + sizeof WORDS - 1u));
 }
 
+static void t_approve_period_names_an_older_message_that_came(ctest_t *test) {
+    static const char WORDS[] = " refused: this text was approved as a new post, and then an older message of this post turned out to be online."
+                                " approve_period does not take such a post: call show, then approve it on its own.\n";
+    char tail[PERIOD_ROW_BYTES + 1];
+    editorial_posting_answered answer;
+    held_open(test, &answer, POSTING_TOOL_APPROVE_PERIOD);
+    answer.refused_count = 1u;
+    period_seed_changed(tail, 1);
+    posting_view_bench_content()->posts[0].lost_why = POSTING_APPROVAL_OLD_CAME;
+    answer.tail_bytes = PERIOD_ROW_BYTES;
+    CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, tail, answer.tail_bytes), EVTEST_OK);
+    CHECK(test, strstr(held_bench.rendered, WORDS) != NULL);
+}
+
 CTEST_SUITE("posting_view_held",
+            {"approve_period_names_an_older_message_that_came", t_approve_period_names_an_older_message_that_came},
             {"waiting_leads_to_the_own_row_of_a_missing_post_without_a_text",
              t_waiting_leads_to_the_own_row_of_a_missing_post_without_a_text},
             {"approve_period_names_every_changed_setting", t_approve_period_names_every_changed_setting},
