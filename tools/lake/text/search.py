@@ -13,8 +13,9 @@ import re
 import sqlite3
 import sys
 import time
+import traceback
 
-FOUND, NOTHING, NO_INDEX, USAGE = 0, 1, 2, 3
+FOUND, NOTHING, NO_INDEX, USAGE, FAULT = 0, 1, 2, 3, 4
 OUTPUT_MOST = 6000
 HITS_MOST = 8
 WORDS_MOST = 32
@@ -49,10 +50,16 @@ def day(text):
     return int(moment.timestamp()) * 1000
 
 
+def name(text):
+    """The text itself; bytes that are no UTF-8 are an error, which argparse reports."""
+    text.encode("utf-8")
+    return text
+
+
 def read_arguments(arguments):
     parser = Parser(prog="search.py", allow_abbrev=False)
     parser.add_argument("words", nargs="+", metavar="WORDS")
-    parser.add_argument("--project")
+    parser.add_argument("--project", type=name)
     parser.add_argument("--since", type=day, metavar="DAY", help="2026-01-02, UTC; this day counts")
     parser.add_argument("--until", type=day, metavar="DAY", help="this day counts too")
     parser.add_argument("--from", dest="origin", choices=("user", "assistant", "document"))
@@ -157,14 +164,25 @@ def answer(database, options, now_ms):
     return FOUND if hits else NOTHING, "\n".join(lines) + "\n"
 
 
+def index_path():
+    try:
+        path = pathlib.Path(os.environ["TEXT_INDEX"]).expanduser().absolute() / "text.db"
+        if path.is_file():
+            return path
+    except OSError as error:
+        raise Stop(NO_INDEX, "the folder of the index cannot be read: %s" % error.strerror) from None
+    except (KeyError, RuntimeError):
+        pass
+    raise Stop(NO_INDEX, "no index; TEXT_INDEX names its folder, and index.py builds it")
+
+
 def run(arguments):
-    options = read_arguments(arguments)
-    path = pathlib.Path(os.environ.get("TEXT_INDEX", "")).expanduser().absolute() / "text.db"
-    if "TEXT_INDEX" not in os.environ or not path.is_file():
-        raise Stop(NO_INDEX, "no index; TEXT_INDEX names its folder, and index.py builds it")
+    """The exit code and the text; one read transaction holds all queries, so the answer is that of one state of the index."""
+    options, path = read_arguments(arguments), index_path()
     try:
         with contextlib.closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=WAIT_SECONDS)) as database:
             database.execute("PRAGMA temp_store = MEMORY")
+            database.execute("BEGIN")
             return answer(database, options, time.time_ns() // 1000000)
     except sqlite3.Error:
         raise Stop(NO_INDEX, "the index cannot be read now; the next run of index.py repairs one that was stopped") from None
@@ -173,11 +191,14 @@ def run(arguments):
 def main(arguments):
     try:
         code, text = run(arguments)
+        sys.stdout.buffer.write(text.encode("utf-8"))
+        return code
     except Stop as stop:
         print("text-search: " + str(stop), file=sys.stderr)
         return stop.code
-    sys.stdout.buffer.write(text.encode("utf-8"))
-    return code
+    except Exception:
+        traceback.print_exc()
+        return FAULT
 
 
 if __name__ == "__main__":

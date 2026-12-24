@@ -1,6 +1,8 @@
 import contextlib
 import datetime
+import functools
 import io
+import itertools
 import os
 import pathlib
 import resource
@@ -252,10 +254,32 @@ class Index(Home):
         self.assertEqual(self.ask("lantern"), search.NO_INDEX)
         self.assertEqual(self.bytes, b"")
 
+    def test_an_index_that_may_not_be_read_has_code_2(self):
+        self.add("lantern")
+        self.addCleanup(self.place.chmod, 0o700)
+        for path, mode in ((self.file, 0o000), (self.place, 0o000), (self.place, 0o600)):
+            path.chmod(mode)
+            self.assertEqual((self.ask("lantern"), self.bytes), (search.NO_INDEX, b""))
+            self.assertIn("cannot be", self.err)
+            path.chmod(0o700)
+        self.found("lantern")
+        for folder in ("~nobody-has-this-name/index", "long" * 100):
+            os.environ["TEXT_INDEX"] = folder
+            self.assertEqual((self.ask("lantern"), self.bytes), (search.NO_INDEX, b""))
+
+    def test_an_unexpected_error_never_has_the_code_of_nothing_found(self):
+        self.add("lantern")
+        with mock.patch.object(search, "answer", side_effect=TypeError("invented")):
+            self.assertEqual((self.ask("lantern"), self.bytes), (search.FAULT, b""))
+        self.assertIn("TypeError: invented", self.err)
+        with mock.patch.object(sys, "stdout", None), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(search.main(["lantern"]), search.FAULT)
+        self.assertNotIn(search.FAULT, (search.FOUND, search.NOTHING, search.NO_INDEX, search.USAGE))
+
     def test_a_wrong_option_has_code_3(self):
         self.add("lantern --force")
         for wrong in ([], ["lantern", "--projekt", "amber"], ["lantern", "--proj", "amber"], ["lantern", "--since", "yesterday"],
-                      ["lantern", "--from", "me"], ["lantern", "--force"]):
+                      ["lantern", "--from", "me"], ["lantern", "--force"], ["lantern", "--project", "\udcff"]):
             self.assertEqual(self.ask(*wrong), search.USAGE, wrong)
             self.assertIn("behind --", self.err)
         self.found("--project", "amber", "--", "lantern", "--force")
@@ -311,6 +335,37 @@ class Index(Home):
         self.assertLess(time.monotonic() - began, 5)
         self.database.execute("ROLLBACK")
         self.found("lantern")
+
+    def write(self, text):
+        with index.transaction(self.database):
+            self.database.execute("UPDATE passages SET text = ?", (text,))
+
+    def test_a_document_replaced_between_two_queries_changes_no_answer(self):
+        """Before each query of the search the index is written; the answer is still that of one state."""
+        test, texts, tries = self, itertools.cycle(("lantern", "harbour")), []
+
+        class Beside(sqlite3.Connection):
+            def execute(self, *query):
+                tries.append(query)
+                with contextlib.suppress(sqlite3.OperationalError):
+                    test.write(next(texts))
+                return super().execute(*query)
+
+        self.add("lantern")
+        self.database.execute("PRAGMA busy_timeout = 0")
+        for words in (["lantern"], ["lantern", "harbour"]):
+            states = []
+            for text in ("lantern", "harbour"):
+                self.write(text)
+                states.append((self.ask(*words), self.lines))
+            self.assertNotEqual(*states)
+            for start in range(2):
+                with self.subTest(words=words, start=start):
+                    tries.clear()
+                    with mock.patch.object(sqlite3, "connect", functools.partial(sqlite3.connect, factory=Beside)):
+                        self.assertIn((self.ask(*words), self.lines), states)
+                    self.assertGreater(len(tries), 4)
+                    texts = itertools.cycle(("harbour", "lantern"))
 
 
 if __name__ == "__main__":

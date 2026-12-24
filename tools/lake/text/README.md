@@ -94,7 +94,8 @@ Its rules for files of certain names are left out; they see nothing in standard 
 
 `search.py WORDS [--project P] [--since DAY] [--until DAY] [--from user|assistant|document]`
 
-`TEXT_INDEX` names the folder of the index. It is opened read only; the query is written to no file.
+`TEXT_INDEX` names the folder of the index. It is opened read only; the query is written to no file. An answer comes from one state of
+the index, also while `index.py` is at work.
 
 - Input is plain words; no character has a meaning. A word with signs inside, such as `lib/clock/drift.c`, matches its parts next to
   each other. Other forms of a word are not found: `port` does not find `ports`. A word that begins with `-` stands behind `--`.
@@ -110,8 +111,9 @@ Its rules for files of certain names are left out; they see nothing in standard 
 |---|---|
 | 0 | something was found |
 | 1 | nothing found |
-| 2 | no index, or it cannot be read now |
+| 2 | no index, or it cannot be read now, or not by this user |
 | 3 | wrong arguments |
+| 4 | a fault in the program; it says nothing about the index |
 
 **In the brief of an agent**, with `TEXT_INDEX` set where the agent starts:
 
