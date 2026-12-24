@@ -10,7 +10,7 @@ bool walk_says(const char *row, const char *words) {
 
 static uint32_t walk_number_in(const char *row) {
     const char *found = strstr(row, "message=");
-    return found == NULL ? 0 : (uint32_t)strtoul(found + strlen("message="), NULL, 10);
+    return found == NULL ? 0 : walk_number_of(found + strlen("message="));
 }
 
 static bool walk_answers_gone(const char *row) {
