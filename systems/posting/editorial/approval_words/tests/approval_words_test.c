@@ -8,7 +8,7 @@
 static char words_room[2 * APPROVAL_WORDS_MAX];
 static posting_content_state words_content;
 static posting_content_approval words_found;
-static char words_before[APPROVAL_WORDS_BEING_SENT + 1][APPROVAL_WORDS_MAX];
+static char words_before[APPROVAL_WORDS_WHYS][APPROVAL_WORDS_MAX];
 
 static posting_content_button words_button(const char *address) {
     posting_content_button button = {.status = POSTING_CONTENT_BUTTON_ADDRESS};
