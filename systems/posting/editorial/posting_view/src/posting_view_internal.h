@@ -100,5 +100,6 @@ posting_when_plan posting_view_proposal_of(const posting_view_ctx *ctx, const po
 bool posting_view_is_near(const posting_view_ctx *ctx, const posts_entry *entry);
 void posting_view_note_waiting(const posting_view_facts *facts);
 bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *ctx);
+bool posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id, const char *lead);
 
 #endif

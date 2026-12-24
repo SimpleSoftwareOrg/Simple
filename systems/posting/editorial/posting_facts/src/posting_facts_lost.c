@@ -9,6 +9,7 @@
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
 #include "systems/posting/editorial/sent_words/sent_words.h"
+#include "systems/posting/editorial/week_words/week_words.h"
 #include "systems/posting/shared/posting_halt/posting_halt.h"
 
 _Static_assert((uint32_t)POSTING_PLANS_CAP >= (uint32_t)POSTS_CAP, "every post has room for its plan");
@@ -256,8 +257,10 @@ static posting_alert_record told_first(const posting_view_facts *facts, const po
 }
 
 static void put_week_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
-    if (record->reason == POSTING_ALERT_REASON_WEEK_LEFT_OUT) posting_facts_put_week_left_out(buf, facts);
-    else (void)posting_facts_put_week(buf, facts, record->post_id, "");
+    const week_watch_state *week = facts->alerts == NULL ? NULL : &facts->alerts->week;
+    const week_words_ask ask = {.post_id = record->post_id, .now_utc = facts->now_utc, .lead = ""};
+    if (record->reason == POSTING_ALERT_REASON_WEEK_LEFT_OUT) week_words_put_left_out(buf, week);
+    else (void)week_words_put(buf, week, &ask);
 }
 
 void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *shown) {
