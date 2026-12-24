@@ -37,6 +37,8 @@ typedef struct factory_agent {
     char login[CLONE_ROWS_PATH_MAX + 1];
     char out[CLONE_ROWS_PATH_MAX + 1];
     char hosts[CLONE_ROWS_PATH_MAX + 1];
+    char second_out[CLONE_ROWS_PATH_MAX + 1];
+    char second_hosts[CLONE_ROWS_PATH_MAX + 1];
     char toolchains[CONTAINER_PATH_MAX + 1];
     char scan[CLONE_ROWS_PATH_MAX + 1];
     char said[CLONE_ROWS_PATH_MAX + 1];
@@ -44,6 +46,7 @@ typedef struct factory_agent {
     char model[FACTORY_AGENT_MODEL_BYTES];
     const char *command[FACTORY_AGENT_WORDS];
     container_mount mounts[CONTAINER_MOUNTS_MAX];
+    container_mount second_mounts[CONTAINER_MOUNTS_MAX];
     uint32_t mount_count;
     bool real;
     bool agy;
@@ -61,6 +64,7 @@ extern const char factory_agent_model_setting[];
 const char *factory_agent_refusal(factory_agent *agent, const factory_agent_settings *given,
                                   const factory_agent_places *places);
 container_spec factory_agent_spec(const factory_agent *agent);
+container_spec factory_agent_second(const factory_agent *agent);
 scan_rows_spec factory_agent_scan(const factory_agent *agent, const char *blobs);
 said_rows_spec factory_agent_said(const factory_agent *agent, const char *blobs);
 disk_rows_spec factory_agent_disk(const factory_agent *agent, const char *work, const char *roots);

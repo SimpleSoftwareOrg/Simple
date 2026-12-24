@@ -103,17 +103,10 @@ static void t_another_value_is_refused_by_name(ctest_t *test) {
     }
 }
 
-static void t_agy_works_on_one_run_at_a_time(ctest_t *test) {
-    CHECK_EQ_U64(test, verdict_of("FACTORY_ENGINE=agy\nFACTORY_RUNS_AT_ONCE=2\n", 0u), ROOT_SETTING_REFUSED);
-    CHECK_EQ_STR(test, problem, "FACTORY_ENGINE=agy works on one run at a time: the way out has no limits and no socket per run yet; "
-                                "take out FACTORY_RUNS_AT_ONCE");
-    CHECK_EQ_U64(test, verdict_of("FACTORY_ENGINE=agy\nFACTORY_RUNS_AT_ONCE=2\n", 2u), ROOT_SETTING_REFUSED);
-    CHECK_EQ_U64(test, verdict_of("FACTORY_ENGINE=agy\nFACTORY_RUNS_AT_ONCE=1\n", 0u), ROOT_SETTING_SAME);
-    CHECK_EQ_U64(test, verdict_of("FACTORY_ENGINE=agy\n", 0u), ROOT_SETTING_SAME);
-    CHECK_EQ_U64(test, verdict_of("FACTORY_ENGINE=agy\n", 2u), ROOT_SETTING_POST);
-    CHECK_EQ_U64(test, payload[0], RUN_RUNS_DEFAULT);
-    CHECK_EQ_U64(test, verdict_of("FACTORY_ENGINE=opencode\nFACTORY_RUNS_AT_ONCE=2\n", 0u), ROOT_SETTING_POST);
+static void t_agy_works_on_two_runs_as_opencode_does(ctest_t *test) {
+    CHECK_EQ_U64(test, verdict_of("FACTORY_ENGINE=agy\nFACTORY_RUNS_AT_ONCE=2\n", 0u), ROOT_SETTING_POST);
     CHECK_EQ_U64(test, payload[0], RUN_RUNS_MAX);
+    CHECK_EQ_U64(test, verdict_of("FACTORY_ENGINE=agy\nFACTORY_RUNS_AT_ONCE=2\n", 2u), ROOT_SETTING_SAME);
 }
 
 static void t_the_row_posts_run_limit_to_the_factory(ctest_t *test) {
@@ -215,7 +208,7 @@ CTEST_SUITE("factory_settings",
             {"the_number_of_runs_is_posted_when_it_differs", t_the_number_of_runs_is_posted_when_it_differs},
             {"one_run_is_the_default_and_posts_nothing", t_one_run_is_the_default_and_posts_nothing},
             {"another_value_is_refused_by_name", t_another_value_is_refused_by_name},
-            {"agy_works_on_one_run_at_a_time", t_agy_works_on_one_run_at_a_time},
+            {"agy_works_on_two_runs_as_opencode_does", t_agy_works_on_two_runs_as_opencode_does},
             {"the_row_posts_run_limit_to_the_factory", t_the_row_posts_run_limit_to_the_factory},
             {"the_row_posts_run_disk_watch_to_the_factory", t_the_row_posts_run_disk_watch_to_the_factory},
             {"the_disk_watch_matches_only_when_equal", t_the_disk_watch_matches_only_when_equal},

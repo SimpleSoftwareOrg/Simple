@@ -20,8 +20,11 @@ static factory_programs_spec small_spec(void) {
                                 .image = "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c",
                                 .command = true_word, .mounts = run_mounts, .mount_count = 3, .memory_bytes = 67108864u, .command_count = 1, .cpu_millis = 1000,
                                 .pids = 64};
+    container_spec second = container;
+    second.place = CONTAINER_SECOND_PLACE;
     return (factory_programs_spec){
         .container = container,
+        .second = second,
         .clone = {.git = "/usr/bin/git", .usage = "/usr/bin/du", .mirror = "/srv/factory/work/mirror",
                   .hooks = "/srv/factory/work/hooks", .gate = "/srv/factory/work/gate-mirror",
                   .blobs = "/srv/factory/blobs"},
@@ -177,8 +180,26 @@ static const container_mount login_mounts[] = {
     {.source = "/srv/factory/work/cache", .target = "/cache", .per_run = true},
     {.source = "/srv/factory/work/briefs", .target = "/work/brief", .per_run = true, .read_only = true},
     {.source = "/srv/factory/login", .target = "/run/factory/agy-login", .read_only = true},
-    {.source = "/srv/factory/out/box", .target = "/run/factory/out", .read_only = true},
-    {.source = "/srv/factory/out/box/hosts", .target = "/etc/hosts", .read_only = true}};
+    {.source = "/srv/factory/out/1/box", .target = "/run/factory/out", .read_only = true},
+    {.source = "/srv/factory/out/1/box/hosts", .target = "/etc/hosts", .read_only = true}};
+
+static const container_mount second_login_mounts[] = {
+    {.source = "/srv/factory/work/runs", .target = "/work/repo", .per_run = true},
+    {.source = "/srv/factory/work/cache", .target = "/cache", .per_run = true},
+    {.source = "/srv/factory/work/briefs", .target = "/work/brief", .per_run = true, .read_only = true},
+    {.source = "/srv/factory/login", .target = "/run/factory/agy-login", .read_only = true},
+    {.source = "/srv/factory/out/2/box", .target = "/run/factory/out", .read_only = true},
+    {.source = "/srv/factory/out/2/box/hosts", .target = "/etc/hosts", .read_only = true}};
+
+static bool row_holds(const procd_program *row, const char *text) {
+    for (uint32_t index = 0; index < row->template_count; index++) {
+        if (row->templates[index].prefix != NULL && strstr(row->templates[index].prefix, text) != NULL) return true;
+    }
+    for (uint32_t index = 0; index < row->env_count; index++) {
+        if (strstr(row->environment[index], text) != NULL) return true;
+    }
+    return false;
+}
 
 static void t_the_second_row_is_the_first_under_another_name(ctest_t *test) {
     factory_programs_spec spec = small_spec();
@@ -194,26 +215,29 @@ static void t_the_second_row_is_the_first_under_another_name(ctest_t *test) {
     }
 }
 
-static void t_an_agent_with_a_login_has_no_second_row(ctest_t *test) {
+static void t_an_agent_with_a_login_has_its_own_second_row(ctest_t *test) {
     factory_programs_spec spec = small_spec();
     spec.container.mounts = login_mounts;
     spec.container.mount_count = 6;
     spec.container.offline = true;
+    spec.second = spec.container;
+    spec.second.mounts = second_login_mounts;
+    spec.second.place = CONTAINER_SECOND_PLACE;
     CHECK(test, factory_programs_build(&programs, &spec));
-    CHECK_EQ_U64(test, programs.count, FACTORY_PROGRAMS - 1u);
-    if (programs.count != FACTORY_PROGRAMS - 1u) return;
-    for (uint32_t index = 0; index < programs.count; index++) CHECK(test, strcmp(programs.rows[index].name, "docker-2") != 0);
+    CHECK(test, row_holds(&programs.rows[FACTORY_PROGRAM_SECOND], "--volume=/srv/factory/out/2/box:/run/factory/out:ro"));
+    CHECK(test, row_holds(&programs.rows[FACTORY_PROGRAM_RUN], "--volume=/srv/factory/out/1/box:/run/factory/out:ro"));
 }
 
-static bool row_holds(const procd_program *row, const char *text) {
-    for (uint32_t index = 0; index < row->template_count; index++) {
-        if (row->templates[index].prefix != NULL && strstr(row->templates[index].prefix, text) != NULL) return true;
-    }
-    for (uint32_t index = 0; index < row->env_count; index++) {
-        if (strstr(row->environment[index], text) != NULL) return true;
-    }
-    return false;
+static void t_a_second_place_without_its_own_way_out_gives_no_rows(ctest_t *test) {
+    factory_programs_spec spec = small_spec();
+    spec.container.mounts = login_mounts;
+    spec.container.mount_count = 6;
+    spec.container.offline = true;
+    spec.second = spec.container;
+    spec.second.place = CONTAINER_SECOND_PLACE;
+    CHECK(test, !factory_programs_build(&programs, &spec));
 }
+
 
 static void t_no_container_row_holds_the_gh_settings(ctest_t *test) {
     factory_programs_spec spec = small_spec();
@@ -242,7 +266,9 @@ static void t_the_rows_carry_the_names_the_runs_ask_for(ctest_t *test) {
 
 CTEST_SUITE("factory_programs",
             {"the_second_row_is_the_first_under_another_name", t_the_second_row_is_the_first_under_another_name},
-            {"an_agent_with_a_login_has_no_second_row", t_an_agent_with_a_login_has_no_second_row},
+            {"an_agent_with_a_login_has_its_own_second_row", t_an_agent_with_a_login_has_its_own_second_row},
+            {"a_second_place_without_its_own_way_out_gives_no_rows",
+             t_a_second_place_without_its_own_way_out_gives_no_rows},
             {"the_rows_carry_the_names_the_runs_ask_for", t_the_rows_carry_the_names_the_runs_ask_for},
             {"the_docker_row_comes_from_the_spec", t_the_docker_row_comes_from_the_spec},
             {"the_kill_row_takes_the_run_id_from_the_request", t_the_kill_row_takes_the_run_id_from_the_request},

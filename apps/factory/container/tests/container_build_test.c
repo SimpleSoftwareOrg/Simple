@@ -42,15 +42,15 @@ static const char expected_largest_id[] =
 
 static const container_mount login_mounts[] = {
     {.source = "/srv/factory/secrets/login", .target = "/run/factory/agy-login", .read_only = true},
-    {.source = "/srv/factory/out/box", .target = "/run/factory/out", .read_only = true},
-    {.source = "/srv/factory/out/box/hosts", .target = "/etc/hosts", .read_only = true},
+    {.source = "/srv/factory/out/1/box", .target = "/run/factory/out", .read_only = true},
+    {.source = "/srv/factory/out/1/box/hosts", .target = "/etc/hosts", .read_only = true},
 };
 
 static const char expected_login[] =
     "/usr/bin/docker\0" "run\0" "--init\0" "--name=factory-7\0" "--user=1000:1000\0" "--cap-drop=ALL\0"
     "--security-opt=no-new-privileges\0" "--read-only\0" "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824\0"
     "--network=none\0" "--env=HOME=/tmp/home\0" "--volume=/srv/factory/secrets/login:/run/factory/agy-login:ro\0"
-    "--volume=/srv/factory/out/box:/run/factory/out:ro\0" "--volume=/srv/factory/out/box/hosts:/etc/hosts:ro\0"
+    "--volume=/srv/factory/out/1/box:/run/factory/out:ro\0" "--volume=/srv/factory/out/1/box/hosts:/etc/hosts:ro\0"
     "--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777\0" "--memory=6291456\0" "--memory-swap=6291456\0"
     "--ulimit=core=0\0" "--cpus=0.001\0"
     "--pids-limit=1\0" "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c\0" "true\0";

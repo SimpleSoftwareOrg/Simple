@@ -30,14 +30,14 @@ static container_verdict asked_as(uint8_t place) {
 }
 
 static void t_each_place_takes_its_own_folder(ctest_t *test) {
-    CHECK(test, built("/srv/out/box", "/srv/out/box/hosts", CONTAINER_FIRST_PLACE));
+    CHECK(test, built("/srv/out/1/box", "/srv/out/1/box/hosts", CONTAINER_FIRST_PLACE));
     CHECK_EQ_U64(test, asked_as(CONTAINER_FIRST_PLACE), CONTAINER_POLICY_OK);
     CHECK(test, built("/srv/out/2/box", "/srv/out/2/box/hosts", CONTAINER_SECOND_PLACE));
     CHECK_EQ_U64(test, asked_as(CONTAINER_SECOND_PLACE), CONTAINER_POLICY_OK);
 }
 
 static void t_the_second_place_is_refused_over_the_first_row(ctest_t *test) {
-    CHECK(test, built("/srv/out/box", "/srv/out/box/hosts", CONTAINER_FIRST_PLACE));
+    CHECK(test, built("/srv/out/1/box", "/srv/out/1/box/hosts", CONTAINER_FIRST_PLACE));
     CHECK_EQ_U64(test, asked_as(CONTAINER_SECOND_PLACE), CONTAINER_POLICY_PLACE);
 }
 
@@ -45,7 +45,8 @@ static void t_the_first_place_is_refused_over_the_second_row(ctest_t *test) {
     CHECK(test, built("/srv/out/2/box", "/srv/out/2/box/hosts", CONTAINER_SECOND_PLACE));
     CHECK_EQ_U64(test, asked_as(CONTAINER_FIRST_PLACE), CONTAINER_POLICY_PLACE);
     CHECK(test, !built("/srv/out/2/box", "/srv/out/2/box/hosts", CONTAINER_FIRST_PLACE));
-    CHECK(test, !built("/srv/out/box", "/srv/out/2/box/hosts", CONTAINER_FIRST_PLACE));
+    CHECK(test, !built("/srv/out/1/box", "/srv/out/2/box/hosts", CONTAINER_FIRST_PLACE));
+    CHECK(test, !built("/srv/out/box", "/srv/out/box/hosts", CONTAINER_FIRST_PLACE));
 }
 
 static void t_the_hosts_file_is_beside_the_way_out(ctest_t *test) {
@@ -55,10 +56,10 @@ static void t_the_hosts_file_is_beside_the_way_out(ctest_t *test) {
 }
 
 static void t_there_are_only_two_places(ctest_t *test) {
-    CHECK(test, built("/srv/out/box", "/srv/out/box/hosts", CONTAINER_FIRST_PLACE));
+    CHECK(test, built("/srv/out/1/box", "/srv/out/1/box/hosts", CONTAINER_FIRST_PLACE));
     CHECK_EQ_U64(test, asked_as(0u), CONTAINER_POLICY_PLACE);
     CHECK_EQ_U64(test, asked_as(3u), CONTAINER_POLICY_PLACE);
-    CHECK(test, !built("/srv/out/box", "/srv/out/box/hosts", 3u));
+    CHECK(test, !built("/srv/out/1/box", "/srv/out/1/box/hosts", 3u));
 }
 
 CTEST_SUITE("container_place",

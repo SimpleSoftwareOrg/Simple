@@ -18,8 +18,8 @@ static const container_mount places[PLACES] = {
     {.source = "/srv/factory/secrets/model.key", .target = "/run/factory/model.key", .read_only = true},
     {.source = "/srv/factory/briefs", .target = "/work/brief", .per_run = true, .read_only = true},
     {.source = "/srv/factory/secrets/login", .target = "/run/factory/agy-login", .read_only = true},
-    {.source = "/srv/factory/out/box", .target = "/run/factory/out", .read_only = true},
-    {.source = "/srv/factory/out/box/hosts", .target = "/etc/hosts", .read_only = true},
+    {.source = "/srv/factory/out/1/box", .target = "/run/factory/out", .read_only = true},
+    {.source = "/srv/factory/out/1/box/hosts", .target = "/etc/hosts", .read_only = true},
 };
 static const uint64_t run_ids[RUNS] = {0u, 1u, 42u, UINT64_MAX};
 static container_list list;

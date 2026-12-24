@@ -20,8 +20,8 @@ static const char *const good[WORDS] = {
     "agent-harness"};
 
 static const char login_mount[] = "--volume=/srv/factory/secrets/login:/run/factory/agy-login:ro";
-static const char out_mount[] = "--volume=/srv/factory/out/box:/run/factory/out:ro";
-static const char hosts_mount[] = "--volume=/srv/factory/out/box/hosts:/etc/hosts:ro";
+static const char out_mount[] = "--volume=/srv/factory/out/1/box:/run/factory/out:ro";
+static const char hosts_mount[] = "--volume=/srv/factory/out/1/box/hosts:/etc/hosts:ro";
 static const char key_mount[] = "--volume=/srv/factory/secrets/model.key:/run/factory/model.key:ro";
 static const char disk_flag[] = "--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777";
 static const char *words[WORDS + MORE];
