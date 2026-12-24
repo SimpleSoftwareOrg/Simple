@@ -57,6 +57,7 @@ static void walk(const posting_ask_run *run, const posts_entry *entry, settle_ta
         const publications_record *record = publications_at(run->facts.pubs, index);
         const uint32_t step = pub_follow_step_of(&facts, entry, record);
         if (step == PUB_FOLLOW_STEP_LEAVE || !take_step(run, record, step)) continue;
+        if (step == PUB_FOLLOW_STEP_WAITS && !posting_ask_note_held(run, record, &tally->told)) tally->told.is_running = 1u;
         if (step >= PUB_FOLLOW_STEP_MOVED) pub_follow_left_name(run->facts.pubs, record, &tally->told);
         if (step >= PUB_FOLLOW_STEP_MOVED) tally->told.gone_pub_id = record->pub_id;
         tally->done[step] = 1u;
@@ -68,7 +69,6 @@ static void walk(const posting_ask_run *run, const posts_entry *entry, settle_ta
 uint32_t posting_ask_settle(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words) {
     settle_tally tally = {0};
     walk(run, entry, &tally);
-    tally.told.is_running = tally.done[PUB_FOLLOW_STEP_WAITS];
     tally.told.is_asked = tally.done[PUB_FOLLOW_STEP_ASK];
     tally.told.is_moved = tally.done[PUB_FOLLOW_STEP_MOVED];
     tally.told.is_left = tally.done[PUB_FOLLOW_STEP_LEFT];

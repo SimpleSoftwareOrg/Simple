@@ -109,20 +109,31 @@ static void format_wait_pub_reason(posting_view_buf *buf, const publications_boo
     }
 }
 
+static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
+    if (posting_facts_held_edit(facts, rec) == CHANGE_HELD_PAUSED) {
+        posting_view_buf_cstr(buf, " action=none do=nothing: Simple sends the new text by itself after the pause");
+        return;
+    }
+    posting_view_buf_cstr(buf, " action=switch_set channel=");
+    posting_view_buf_u64(buf, rec->channel);
+}
+
 static void format_wait_stopped(const posting_view_facts *facts, const publications_record *rec,
                                 posting_view_buf *buf) {
     format_wait_ids(buf, rec->pub_id, rec->post_id);
     format_wait_head(buf, rec->revision, rec->channel, "");
-    (void)posting_view_append_stopped(buf, facts, rec->pub_id);
-    posting_view_buf_cstr(buf, " action=switch_set channel=");
-    posting_view_buf_u64(buf, rec->channel);
+    if (posting_facts_held_deletion(facts, rec) != CHANGE_HELD_NOT) {
+        posting_facts_put_leaving_wait(buf, facts, rec);
+    } else if (posting_view_append_stopped(buf, facts, rec->pub_id)) {
+        put_run_again(buf, facts, rec);
+    }
     posting_names_append_tail(buf, facts, posts_find(facts->posts, rec->post_id), " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
 static void format_wait_pub(const posting_view_facts *facts, const publications_record *rec,
                             posting_view_buf *buf) {
-    if (posting_view_pub_stopped(facts, rec->pub_id)) {
+    if (posting_view_held_group(facts, rec) != POSTING_VIEW_GROUP_NONE) {
         format_wait_stopped(facts, rec, buf);
         return;
     }

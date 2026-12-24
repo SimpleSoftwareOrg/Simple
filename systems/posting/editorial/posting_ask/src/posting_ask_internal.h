@@ -9,6 +9,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/args/args.h"
+#include "systems/posting/editorial/alert_book/alert_book.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
@@ -20,6 +21,7 @@
 #include "systems/posting/editorial/pub_follow/pub_follow.h"
 #include "systems/posting/editorial/pub_marks/pub_marks.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/resolve_words/resolve_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/correct_words/correct_words.h"
 #include "systems/posting/editorial/schedule/schedule.h"
@@ -37,6 +39,7 @@ typedef struct posting_ask_facts {
     const week_batch_state *week_batch;
     const pub_follow_state *follow;
     const pub_marks_state *marks;
+    const posting_alerts_state *alerts;
 } posting_ask_facts;
 
 typedef struct posting_ask_run {
@@ -129,6 +132,11 @@ correct_words_case posting_ask_correction(const posting_ask_run *run, const post
 bool posting_ask_edit_is_open(const posting_ask_run *run, const posts_entry *entry);
 bool posting_ask_emit_post_stale(ev_out *out, const editorial_post_stale *event);
 const pub_marks_state *posting_ask_read_marks(const ev_view *view);
+const posting_alerts_state *posting_ask_read_alerts(const ev_view *view);
+bool posting_ask_is_held(const posting_ask_run *run, const publications_record *record);
+bool posting_ask_note_held(const posting_ask_run *run, const publications_record *record, resolve_words_deletion *told);
+void posting_ask_put_held(const posting_ask_run *run, const publications_record *record, posting_view_buf *buf);
+bool posting_ask_tell_held(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words);
 void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                              const char *text);
 

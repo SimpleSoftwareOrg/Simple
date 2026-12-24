@@ -64,8 +64,9 @@ an older build while any channel is on.
   The message stays online. The older build also asks again about a lost correction whose message is already gone.
 - **Before going back:** do this before step 4 above, while the channel is still on, because a channel that is off deletes nothing.
   1. Stop approving, editing and withdrawing.
-  2. Call `posting_show` for every post that was withdrawn. Do not rely on `posting_alerts` and `posting_waiting`: they may not
-     list a deletion that is still on its way.
+  2. Call `posting_show` for every post that was withdrawn. `posting_alerts` and `posting_waiting` do
+     not list a deletion that is just on its way, and a build without the directory `systems/posting/editorial/change_held` does not list
+     one that waits because the channel is off, stopped or wants a pause.
   3. Wait until no line under `publications:` says `follow=delete_pending`, `follow=delete_in_flight` or `follow=edit_in_flight`,
      and settle every alert about a withdrawn post.
   4. Switch the channel off. `posting_status` must show no `held=` for it.

@@ -18,7 +18,7 @@ module; the caller fills `resolve_words_case`. `posting_ask` uses it for `resolv
 | `resolve_words_gone` | That the post counts as not online on the person's word, that Simple has not looked, and the step (`next`) that puts the waiting text online |
 | `resolve_words_blocked`, `resolve_words_settle` | Why another action has to wait, with the `pub_id` for `resolve` |
 | `resolve_words_change_lost`, `resolve_words_deletion_lost` | Why a new text has to wait for a lost change or a lost deletion |
-| `resolve_words_put_deletion` | The answer of a `withdraw`: a deletion still runs, is asked once more, is not asked because the destination changed, the channel cannot delete, the number is not known or a person typed it, or a message was only closed on the word of the person |
+| `resolve_words_put_deletion` | The answer of a `withdraw`: a deletion still runs, waits because the channel is off, stopped or wants a pause (`held_by`), is asked once more, is not asked because the destination changed, the channel cannot delete, the number is not known or a person typed it, or a message was only closed on the word of the person |
 | `resolve_words_typed_number_edit` | The answer of an `edit` of such a live post: the way to a corrected one |
 | `resolve_words_typed_number_begun` | The same after the start of the event: by hand only, no new post |
 | `resolve_words_close_first`, `resolve_words_give_up` | What is left when the post cannot be sent again |
