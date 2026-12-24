@@ -34,7 +34,7 @@ Two lines are optional. A fault in them is said without `no page server: `, beca
 
 | Line | Must be | Journal line `<program>: ...` |
 |---|---|---|
-| `PAGE_LINKS` | `<name>=https://...` parted by `;`; the names `keys`, `staff`, `shift_sheet`, `site`, each once; an address of at most 200 bytes without a blank, a quote or a backslash | `PAGE_LINKS: the link <name> is left out`; with an unknown name the number of the part, from 1 |
+| `PAGE_LINKS` | `<name>=https://...` parted by `;`; the names `keys`, `staff`, `shift_sheet`, `site`, each once; an address of at most 200 bytes without a blank, a quote or a backslash, and without an `@` before the first `/` of its path, since such an address shows one place and opens another | `PAGE_LINKS: the link <name> is left out`; with an unknown name the number of the part, from 1 |
 | `PAGE_NOTE` | 1 to 80 printable signs, a first line for practice pages | `PAGE_NOTE is left out` |
 
 On success the server says exactly `serving pages on http://127.0.0.1:<port>/`. It listens on 127.0.0.1 only, for the proxy.

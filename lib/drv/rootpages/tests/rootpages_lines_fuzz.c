@@ -34,6 +34,10 @@ static void root_pages_fuzz_plain(core_str_t text) {
     }
 }
 
+static void root_pages_fuzz_host(core_str_t address) {
+    for (size_t index = 8; index < address.len && address.ptr[index] != '/'; index++) root_pages_fuzz_require(address.ptr[index] != '@');
+}
+
 static void root_pages_fuzz_links(core_str_t text) {
     uint32_t seen = 0;
     uint32_t good = 0;
@@ -46,6 +50,7 @@ static void root_pages_fuzz_links(core_str_t text) {
         root_pages_fuzz_require(part.name < ROOT_PAGE_LINKS && part.address.len <= ROOT_PAGE_LINK_BYTES);
         root_pages_fuzz_require(core_str_starts_with(part.address, core_str_from_cstr("https://")));
         root_pages_fuzz_plain(part.address);
+        root_pages_fuzz_host(part.address);
     }
     root_pages_fuzz_require(good <= ROOT_PAGE_LINKS);
 }
@@ -57,6 +62,7 @@ static void root_pages_fuzz_passed(const root_pages_lines *lines, const root_pag
     root_pages_fuzz_require(lines->origin.ptr[lines->origin.len - 1u] != '/');
     root_pages_fuzz_require(lines->audience.len == 64);
     root_pages_fuzz_plain(lines->origin);
+    root_pages_fuzz_host(lines->origin);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

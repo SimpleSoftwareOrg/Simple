@@ -91,10 +91,17 @@ static bool root_pages_unquoted(core_str_t text) {
     return true;
 }
 
+static bool root_pages_names_nobody(core_str_t place) {
+    for (size_t index = 0; index < place.len && place.ptr[index] != '/'; index++) {
+        if (place.ptr[index] == '@') return false;
+    }
+    return true;
+}
+
 static bool root_pages_address_good(core_str_t address) {
     core_str_t scheme = {.ptr = SCHEME, .len = sizeof SCHEME - 1u};
     if (address.len <= scheme.len || address.len > ROOT_PAGE_LINK_BYTES || !core_str_starts_with(address, scheme)) return false;
-    if (address.ptr[scheme.len] == '/') return false;
+    if (address.ptr[scheme.len] == '/' || !root_pages_names_nobody((core_str_t){address.ptr + scheme.len, address.len - scheme.len})) return false;
     return root_pages_printable(address, ROOT_PAGES_FIRST_SIGN + 1) && root_pages_unquoted(address);
 }
 

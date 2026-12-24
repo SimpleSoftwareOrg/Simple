@@ -89,7 +89,8 @@ static void t_the_port_is_1024_to_65535_and_free(ctest_t *test) {
 static void t_the_origin_is_https_and_its_own(ctest_t *test) {
     static const char *const wrong[] = {"", "https://", "http://club.example.org", "https://club.example.org/", "https://club.example.org/x",
                                         "https://club.example.org:8443", "https://club example.org", "https://keys.example.org",
-                                        "https://media.example.org", "https://mcp.example.org"};
+                                        "https://media.example.org", "https://mcp.example.org", "https://name@club.example.org",
+                                        "https://name:word@club.example.org", "https://club.example.org@other.example"};
     CHECK(test, origin_good("https://a.example"));
     for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK(test, !origin_good(wrong[index]));
 }
@@ -172,6 +173,14 @@ static void t_a_link_holds_no_blank_and_no_quote(ctest_t *test) {
     for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK(test, !link_good(wrong[index]));
 }
 
+static void t_a_link_names_nobody_before_its_host(ctest_t *test) {
+    static const char *const wrong[] = {"site=https://name@d.example/x", "site=https://name:word@d.example/", "site=https://name@d.example",
+                                        "site=https://good.example@d.example/x", "site=https://@d.example/", "site=https://d.example?x=@e.example/"};
+    CHECK(test, link_good("site=https://d.example/@name"));
+    CHECK(test, link_good("site=https://d.example/x?mail=a@b"));
+    for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK(test, !link_good(wrong[index]));
+}
+
 static void t_a_link_has_200_bytes_at_most(ctest_t *test) {
     memset(pages_long, 'a', sizeof pages_long - 1u);
     memcpy(pages_long, "site=https://", 13);
@@ -205,5 +214,6 @@ CTEST_SUITE("rootpages_lines",
             {"the_four_link_names_are_known", t_the_four_link_names_are_known},
             {"a_bad_link_leaves_the_others", t_a_bad_link_leaves_the_others},
             {"a_link_holds_no_blank_and_no_quote", t_a_link_holds_no_blank_and_no_quote},
+            {"a_link_names_nobody_before_its_host", t_a_link_names_nobody_before_its_host},
             {"a_link_has_200_bytes_at_most", t_a_link_has_200_bytes_at_most},
             {"the_note_has_1_to_80_printable_signs", t_the_note_has_1_to_80_printable_signs})

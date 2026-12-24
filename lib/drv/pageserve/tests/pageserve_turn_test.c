@@ -75,6 +75,21 @@ static void pageserve_a_page_has_at_most_65536_bytes(ctest_t *test) {
     CHECK_EQ_U64(test, pageserve_kit_asked.drops, 1);
 }
 
+static void pageserve_a_page_too_long_is_followed_by_a_good_one(ctest_t *test) {
+    pageserve_kit_client *client;
+    CHECK(test, pageserve_kit_start());
+    pageserve_kit_asked.steps_needed = 3;
+    pageserve_kit_asked.step_bytes = 32769;
+    CHECK_EQ_U64(test, pageserve_kit_told_target("/look?at=/&wide=412&line=38"), 503);
+    CHECK(test, pageserve_kit_slots_clean());
+    pageserve_kit_asked.steps_needed = 1;
+    pageserve_kit_asked.step_bytes = 0;
+    client = pageserve_kit_look("/");
+    pageserve_kit_turns(1);
+    CHECK_EQ_U64(test, pageserve_kit_status(client), 200);
+    CHECK(test, pageserve_kit_body_is(client, "{\"at\":\"/\"}\n"));
+}
+
 static void pageserve_a_failed_step_is_told(ctest_t *test) {
     pageserve_kit_client *client;
     CHECK(test, pageserve_kit_start());
@@ -129,6 +144,7 @@ CTEST_SUITE("pageserve_turn", {"a_turn_makes_one_step", pageserve_a_turn_makes_o
             {"the_order_is_of_the_whole_head_not_of_the_place", pageserve_the_order_is_of_the_whole_head_not_of_the_place},
             {"the_lines_come_whole_and_in_order", pageserve_the_lines_come_whole_and_in_order},
             {"a_page_has_at_most_65536_bytes", pageserve_a_page_has_at_most_65536_bytes},
+            {"a_page_too_long_is_followed_by_a_good_one", pageserve_a_page_too_long_is_followed_by_a_good_one},
             {"a_failed_step_is_told", pageserve_a_failed_step_is_told},
             {"a_failed_step_sends_nothing_it_wrote", pageserve_a_failed_step_sends_nothing_it_wrote},
             {"a_long_step_is_told_once_a_minute", pageserve_a_long_step_is_told_once_a_minute},
