@@ -792,7 +792,9 @@ flowchart TD
   selector over those events, like any other state.
 - **The table is read at start and whenever it changes.** The list of tools a client sees is that table.
 - **A declaration is data.** In the module it is a constant row. A generic handler emits it at start when
-  the table does not already hold the same row, so the event file does not grow on every start. The gate
+  the table does not already hold the same row, so the event file does not grow on every start. A changed
+  row is sent again once per switch between builds, the way back included. A verifying replay of a log
+  written by two builds ends `DIFFERENT` or `ORPHAN` by design; a start only folds. The gate
   reads the same rows to check that each one names an existing request event.
 - **The raw request is an event.** The event cap (§4.7) is large enough for it, so parsing HTTP and MCP is
   done by pure modules and is replayed like everything else.

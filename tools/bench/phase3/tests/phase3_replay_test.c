@@ -48,9 +48,20 @@ static uint64_t folded_records(ctest_t *test) {
     return room.records;
 }
 
+static const char *verdict(void) {
+    static char text[64];
+    core_buf_t out;
+    if (!core_buf_init(&out, text, sizeof text)) return "no room";
+    if (room.result == (int)EVREPLAY_SAME) return "same";
+    core_buf_put_str(&out, core_str_from_cstr(room.result == (int)EVREPLAY_DIFFERENT ? "different at record " : "refused at record "));
+    core_buf_put_u64(&out, room.records);
+    core_buf_put_char(&out, '\0');
+    return text;
+}
+
 static void t_a_verifying_replay_of_a_club_file_is_same(ctest_t *test) {
-    CHECK(test, phase3_replay_run(&room, small_file(), PHASE3_VERIFY, 1));
-    CHECK_EQ_U64(test, room.result, EVREPLAY_SAME);
+    (void)phase3_replay_run(&room, small_file(), PHASE3_VERIFY, 1);
+    CHECK_EQ_STR(test, verdict(), "same");
     CHECK_EQ_U64(test, room.bytes, small_file().len);
     CHECK(test, core_str_starts_with(printed(), core_str_from_cstr("replay verify rounds 1 bytes ")));
 }
@@ -58,8 +69,8 @@ static void t_a_verifying_replay_of_a_club_file_is_same(ctest_t *test) {
 static void t_a_verifying_replay_of_a_cut_file_is_same(ctest_t *test) {
     uint64_t cut;
     CHECK(test, PREFIX_BYTES < small_file().len);
-    CHECK(test, phase3_replay_run(&room, small_prefix(), PHASE3_VERIFY, 1));
-    CHECK_EQ_U64(test, room.result, EVREPLAY_SAME);
+    (void)phase3_replay_run(&room, small_prefix(), PHASE3_VERIFY, 1);
+    CHECK_EQ_STR(test, verdict(), "same");
     cut = room.records;
     CHECK(test, cut > 0u && cut < folded_records(test));
 }

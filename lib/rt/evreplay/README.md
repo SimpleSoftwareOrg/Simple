@@ -124,7 +124,9 @@ on each re-run step. False (the default) is group mode; true is step mode, the g
   them again (`evstep_near_settle`); from then on they move the sums by their owned bytes like any fold.
 - When the full pass fails, or when a group-mode run ends `DIFFERENT` for any reason, `evreplay_run` runs the file
   again in step mode and returns that run's result and report: a failure is always reported exactly as step mode
-  reports it (`evreplay.reran` says that it happened). A group-mode run that ends `SAME` is not re-run.
+  reports it (`evreplay.reran` says that it happened). A group-mode run that ends `SAME` is not re-run. With
+  `evreplay_config.first_difference` a `DIFFERENT` run is not run again either: its report names the record where the
+  files part, without the second, much slower run that names the call (a failed full pass is still run again).
 - `fold_only` re-runs no step, so it watches nothing in either mode.
 
 What group mode gives up against step mode: a write into a state far from the writer that is taken back exactly

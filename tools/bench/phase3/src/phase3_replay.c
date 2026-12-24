@@ -69,6 +69,7 @@ static void replay_config(phase3_replay_room *room) {
     config->group_bytes = club_host.group_bytes;
     config->window_bytes = club_host.window_bytes;
     config->fold_only = room->pass == PHASE3_FOLD_ONLY;
+    config->first_difference = true;
 }
 
 static void host_config(phase3_replay_room *room) {
@@ -143,6 +144,10 @@ bool phase3_replay_print(const phase3_replay_room *room, core_buf_t *out) {
     core_buf_put_u64(out, room->records);
     core_buf_put_str(out, core_str_from_cstr(" result "));
     core_buf_put_u64(out, (uint64_t)(uint32_t)room->result);
+    if (room->result == (int)EVREPLAY_DIFFERENT) {
+        core_buf_put_str(out, core_str_from_cstr(": different at record "));
+        core_buf_put_u64(out, room->records);
+    }
     core_buf_put_char(out, '\n');
     return !core_buf_overflow(out);
 }
