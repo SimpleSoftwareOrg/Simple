@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pageaddress",
+    srcs = [
+        "src/pageaddress_kinds.c",
+        "src/pageaddress_names.c",
+        "src/pageaddress_read.c",
+        "src/pageaddress_sound.c",
+        "src/pageaddress_write.c",
+    ],
+    headers = [
+        "pageaddress.h",
+        "src/pageaddress_internal.h",
+    ],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    deps = [],
+    exported_deps = [":pageaddress"],
+)
+
+c_test(name = "pageaddress_forms_test", srcs = ["tests/pageaddress_forms_test.c"], deps = [":pageaddress", ":kit"])
+
+c_test(name = "pageaddress_values_test", srcs = ["tests/pageaddress_values_test.c"], deps = [":pageaddress", ":kit"])
+
+c_test(name = "pageaddress_query_test", srcs = ["tests/pageaddress_query_test.c"], deps = [":pageaddress", ":kit"])
+
+c_test(name = "pageaddress_sound_test", srcs = ["tests/pageaddress_sound_test.c"], deps = [":pageaddress", ":kit"])
+
+c_fuzz(name = "pageaddress_fuzz", srcs = ["tests/pageaddress_fuzz.c"], deps = [":pageaddress", ":kit"])
