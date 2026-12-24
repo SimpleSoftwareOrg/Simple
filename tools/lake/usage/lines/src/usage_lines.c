@@ -6,13 +6,13 @@
 #include "tools/lake/usage/lines/usage_lines.h"
 
 bool usage_lines_start(usage_lines *lines, char *bytes, size_t capacity) {
-    if (lines->files.read_at == NULL || bytes == NULL || capacity == 0) return false;
+    if (lines->files.read_at == NULL || bytes == NULL || capacity == 0 || lines->from > lines->size) return false;
     lines->bytes = bytes;
     lines->capacity = capacity;
     lines->start = 0;
     lines->stop = 0;
-    lines->offset = 0;
-    lines->whole = 0;
+    lines->offset = lines->from;
+    lines->whole = lines->from;
     lines->too_long = 0;
     lines->skipping = false;
     lines->failed = false;

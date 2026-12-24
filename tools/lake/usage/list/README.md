@@ -27,6 +27,9 @@ order. The first bad line stops the reading; `line` holds its number and no file
 The caller owns `sources` (`capacity` elements) and `index` (512 KiB, `lib/ds/slotindex`, finds a repeated path).
 Account, model and path point into the text, which must stay as it is while the list is used.
 
+`usage_list_start` and `usage_list_add` build the same list line by line, `usage_list_find` gives the file of a path, and
+`usage_source_write` writes a line without its end. `tools/lake/usage/marks` uses them.
+
 ## Tests
 
 `usage_list_test` and `usage_list_fuzz`: an accepted list is in order, has no path twice and writes back byte for byte.
