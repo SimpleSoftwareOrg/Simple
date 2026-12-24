@@ -35,7 +35,7 @@ bool layout_number(core_str_t word, uint32_t *number) {
 
 uint32_t layout_groups(const layout *tree) {
     uint32_t count = 0;
-    for (uint32_t node = 0; node < tree->node_count; node++) count += tree->nodes[node].kind == LAYOUT_GROUP ? 1u : 0u;
+    for (uint32_t node = 0; node < tree->node_count; node++) count += layout_is_split(tree, node) ? 0u : 1u;
     return count;
 }
 
@@ -59,21 +59,33 @@ uint32_t layout_sum(const layout *tree, uint32_t split) {
 
 static uint32_t depth_of(const layout *tree, uint32_t split) {
     uint32_t depth = 1;
-    for (uint32_t node = split; node > 0; node = tree->nodes[node].parent) depth++;
+    for (uint32_t node = split; !layout_is_root(tree, node); node = tree->nodes[node].parent) depth++;
     return depth;
 }
 
-bool layout_is_deep(const layout *tree) {
+static bool is_deep(const layout *tree) {
     for (uint32_t node = 0; node < tree->node_count; node++) {
-        if (tree->nodes[node].kind != LAYOUT_GROUP && depth_of(tree, node) > LAYOUT_DEPTH_MAX) return true;
+        if (layout_is_split(tree, node) && depth_of(tree, node) > LAYOUT_DEPTH_MAX) return true;
     }
     return false;
 }
 
 static layout_rc check_split(const layout *tree, uint32_t split) {
     if (layout_parts(tree, split) == 1) return LAYOUT_SINGLE;
-    if (split > 0 && tree->nodes[tree->nodes[split].parent].kind == tree->nodes[split].kind) return LAYOUT_SAME;
+    if (!layout_is_root(tree, split) && tree->nodes[tree->nodes[split].parent].kind == tree->nodes[split].kind) return LAYOUT_SAME;
     return layout_sum(tree, split) == LAYOUT_WHOLE ? LAYOUT_OK : LAYOUT_SUM;
+}
+
+static bool fits_its_side(const layout *tree, uint32_t node) {
+    uint32_t area = layout_area_of(tree, node);
+    uint32_t split = area == LAYOUT_SIDE_BOTTOM ? (uint32_t)LAYOUT_ROW : (uint32_t)LAYOUT_COLUMN;
+    if (area == LAYOUT_CENTRE || tree->nodes[node].kind == LAYOUT_GROUP) return true;
+    return layout_is_root(tree, node) && tree->nodes[node].kind == split;
+}
+
+static layout_rc check_node(const layout *tree, uint32_t node) {
+    if (!fits_its_side(tree, node)) return LAYOUT_INSIDE;
+    return layout_is_split(tree, node) ? check_split(tree, node) : LAYOUT_OK;
 }
 
 static bool stands_before(const layout *tree, uint32_t panel) {
@@ -88,8 +100,8 @@ layout_rc layout_check(const layout *tree) {
         if (stands_before(tree, panel)) return LAYOUT_TWICE;
     }
     for (uint32_t node = 0; node < tree->node_count; node++) {
-        layout_rc fault = tree->nodes[node].kind == LAYOUT_GROUP ? LAYOUT_OK : check_split(tree, node);
+        layout_rc fault = check_node(tree, node);
         if (fault != LAYOUT_OK) return fault;
     }
-    return layout_is_deep(tree) ? LAYOUT_DEPTH : LAYOUT_OK;
+    return is_deep(tree) ? LAYOUT_DEPTH : LAYOUT_OK;
 }

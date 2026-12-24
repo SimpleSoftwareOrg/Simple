@@ -35,6 +35,32 @@ Before `clubd_dispatch` starts the server, and so before a secret is read, it se
 processes of the same user cannot read the server's memory or open files under `/proc`. If the system refuses, one line says so and the
 server runs on. `status` and `states` read no secret and stay as they were.
 
+## The club page
+
+`page/club.html`, `page/club.js` and `page/club.css` are the club page in the browser (`club_page`, `club_script`, `club_style`), for the page server of
+`lib/drv/pageserve`. The page starts the renderer, asks `/look` for its lines and says in one band what is wrong: sign-in over, connecting again, no
+connection, picture lost. It keeps nothing in the browser and types no colour: the ground is read from the renderer's own picture, the rest are the
+browser's own colour names. The version of the renderer stands only in `club.html`.
+
+The server's half is `clubd_page.c` (who asks, which page, its words) and `clubd_page_reads.c` (the reads). `/` shows the first page,
+`page/first.json`: the next shift in one sentence, ten coming nights, fourteen own shifts and the links of `PAGE_LINKS`; its title is the
+day, which changes at 07:00. The reads are `calendar.upcoming` and `shifts.mine`, taken from the state at the moment of the look: a look is
+no event, writes nothing and calls no other server.
+
+- A person is known by the e-mail of the sign-in, and only by it: nobody is added and nothing is changed. An unknown e-mail and a person who was
+  removed get the same page: "This sign-in is not known here. Ask an owner of the club.", without a name,
+  a link or `PAGE_NOTE`. For somebody known every other address has the sentence "There is no such page for you."
+- **Every known person of the club gets the page, not only an owner.** Until pages can be opened one by one, the sign-in list in front of
+  the server decides who comes in. `CLUB_OWNERS` decides here only that the port opens at all and that the link `keys` is shown to owners.
+- The hour's line names a look `tonight`, or `other` for everything else.
+- The lengths in `clubd_page.h` are those of the three files: change them together (`page_test`).
+
+## The words for other programs
+
+`page/outside.txt` holds the words that programs outside this repository look for or write: the journal lines of the page server, the link
+names of `PAGE_LINKS`, their separator and length, and the policy sent with every page. The line `off` ends with a blank. `outside_test`
+starts the server with good and with bad lines and compares.
+
 ## The `/media` page
 
 `page/media.html` and `page/media.js` are built into the binary (`media_page`, `media_script`) and served by
@@ -141,6 +167,10 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `kept_test` | with a blob place as large as the data disk, `tools/list` asked three times leaves a `STORED` row; after a stop, `blobs/` emptied or each blob overwritten, the restart answers `tools/list` three times with status 200 and the first answer's bytes and says the rebuild once; with `blobs/` whole it rebuilds nothing |
 | `people_test` | `serves_people_over_mcp_in_simulation`: a fixture token of `hostsim` (`tools/e2e/keys`, S2) signs `caller01` in; `people list`, `people add` and `people list` are answered over MCP and the file replays `SAME` |
 | `main_test` | the production `root_main` with this configuration: `import` is usage (exit 2); an unreadable credentials directory exits 1 and makes no directory |
+| `club_page_test` | the three files of the club page: sizes, no foreign address, no inline script, one version of the renderer, its words and what it asks |
+| `page_rest_test` | the page beside the rest of the server: a thousand looks and a page that always fails leave the event file, every state and every next number as without them; with a page that never ends and stuck browsers every call is answered and a post goes out |
+| `page_first_test` | the first page over the whole simulated server (`page_kit`: an invented club of five people, seven nights and three shifts): what a person sees, only the own shifts, nothing for another audience, an unknown or a removed person; 100 looks beside 50 tool calls leave the event file, every state and every next number equal; 200 openings leave no place taken; a restart in the middle; lines of later pages stop nothing; without the `PAGE_*` lines file, states and lines are as in a program without pages |
+| `outside_test` | `page/outside.txt` has its six lines; the server says its words for good and bad `PAGE_*` lines, takes each link name with 200 bytes and not with 201, and sends its policy |
 | `page_test` | the page and its script are the two files, whole; no inline style or script, no other address |
 | `status_newer_test` | `a_newer_log_is_read_and_the_skipped_records_are_said`: a served file with an added OPEN whose first catalog lists one more kind, and two records of that kind: exit 0, the line on standard error, the five lines on standard output; `the_states_of_a_newer_log_are_refused`: exit 1 and only the line |
 | `states_test` | `prints_every_declared_state_as_the_server_held_it` (each hash equals the one of the running server's own state, each line once, and the count), `only_the_declared_tables_are_fixed` (17, all `declare.table`), `the_working_memory_never_changes_a_hash`, `no_hashed_state_holds_a_memory_address`, `no_module_keeps_anything_outside_its_declared_states`; each failure exits 1 and says why: `an_unreadable_state_is_named`, `a_torn_end_is_a_failure_and_kept`, `a_failed_replay_is_a_failure`, `a_missing_event_file_is_a_failure_and_not_made`, `output_that_stops_is_a_failure` |

@@ -40,7 +40,7 @@ usage = load()
 def setUpModule():
     os.environ["TZ"] = "UTC"
     time.tzset()
-    for name in ("usage-windows", "usage-collect", "usage-report"):
+    for name in ("usage-windows", "usage-collect", "usage-report", "usage-gaps"):
         if not os.path.isfile(os.path.join(os.environ.get("USAGE_PROGRAMS", ""), name)):
             raise RuntimeError("set USAGE_PROGRAMS to the folder of the built programs; %s is not there" % name)
 
@@ -333,7 +333,8 @@ class Tokens(Transcripts):
         self.two_sessions()
         self.assertEqual(self.run_at(DAY), usage.DONE, self.err)
         first = self.tables()
-        self.assertEqual(sorted(first), ["answers.tsv", "limits.tsv", "owners.tsv", "refusals.tsv", "tokens.tsv", "windows.tsv"])
+        self.assertEqual(sorted(first), ["answers.tsv", "gaps.tsv", "limits.tsv", "owners.tsv", "refusals.tsv", "tokens.tsv",
+                                         "windows.tsv"])
         self.assertEqual(len(self.lines("answers.tsv")), 3)
         self.assertEqual(self.token_row("account", "amber"), ["2", "20", "4000", "400", "200", "220", "80", "10480", "0", "0"])
         self.assertEqual(self.token_row("account", "birch")[0], "1")
@@ -500,6 +501,56 @@ class Tokens(Transcripts):
         self.configure("pin amber s-1", "pin birch s-1")
         self.assertEqual(self.run_at(0), usage.CONFIG)
         self.assertIn("configuration line 2: this session is pinned to two accounts", self.err)
+
+
+class Gaps(Transcripts):
+    def setUp(self):
+        super().setUp()
+        self.history("one.json", [sample(10 * HOUR, sd=65, fh=5), sample(11 * HOUR, sd=7, fh=9), sample(20 * HOUR, sd=10)])
+        self.lines_of.append("history amber HOME/one.json")
+        self.configure(*self.lines_of)
+
+    def test_a_pin_explains_the_use_of_its_session(self):
+        self.transcript("s-9.jsonl", answer(1, 10 * HOUR + 5 * MINUTE, "s-9"))
+        self.assertEqual(self.run_at(DAY), usage.DONE, self.err)
+        self.assertEqual(self.lines("gaps.tsv"), ["amber\tseven_day\t100000\t100000\t70000\tassessed"])
+        self.assertRegex(self.out, r"\namber +seven_day +10 +10 +7 +assessed\n")
+        for part in ("lower bound", "another\nmachine", "sessions without an owner", "runs of the factory"):
+            self.assertIn(part, self.out)
+        self.configure(*self.lines_of, "pin amber s-9")
+        self.assertEqual(self.run_at(DAY), usage.DONE, self.err)
+        self.assertEqual(self.lines("gaps.tsv"), ["amber\tseven_day\t100000\t30000\t0\tassessed"])
+        self.assertRegex(self.out, r"\namber +seven_day +10 +3 +0 +assessed\n")
+        self.assertEqual(self.err, "")
+
+    def test_an_account_with_streams_of_antigravity_shows_no_unexplained_points(self):
+        folder = self.home / "runs"
+        folder.mkdir()
+        (folder / "events.jsonl").write_text("".join(json.dumps(line) + "\n" for line in (
+            agy_init("talk-1"), agy_step("talk-1", 1))), encoding="ascii")
+        os.utime(folder / "events.jsonl", (START // 1000, START // 1000))
+        self.configure("history amber HOME/one.json", "agy-stream amber HOME/runs")
+        self.assertEqual(self.run_at(DAY), usage.DONE, self.err)
+        self.assertEqual(self.lines("gaps.tsv"), ["amber\tseven_day\t100000\t\t\tnot-assessed"])
+        self.assertRegex(self.out, r"\namber +seven_day +10 +- +- +not-assessed\n")
+
+    def test_answers_older_than_400_days_are_told(self):
+        self.transcript("s-9.jsonl", answer(1, 0, "s-9"), answer(2, 402 * DAY, "s-9"))
+        self.assertEqual(self.run_at(402 * DAY), usage.DONE)
+        self.assertEqual(self.err, "usage: 1 answers lie outside of the last 400 days; they explain no use\n")
+
+    def test_a_failing_program_keeps_the_last_gaps(self):
+        self.transcript("s-9.jsonl", answer(1, 0, "s-9"))
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        before = self.lines("gaps.tsv")
+        folder = self.home / "programs"
+        folder.mkdir()
+        for name in ("usage-windows", "usage-collect", "usage-report"):
+            (folder / name).symlink_to(os.path.join(os.path.abspath(self.programs), name))
+        self.programs = str(folder)
+        self.assertEqual(self.run_at(2 * DAY), usage.OUTPUT)
+        self.assertIn("usage-gaps did not run to its end", self.err)
+        self.assertEqual(self.lines("gaps.tsv"), before)
 
 
 def agy_init(conversation, model="model-g"):

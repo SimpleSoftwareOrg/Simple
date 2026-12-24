@@ -86,10 +86,14 @@ static core_str_t upcoming_shown(void *context, uint8_t kind, core_str_t text) {
     return text;
 }
 
-static bool upcoming_collect(uint8_t limit) {
-    calendar_view_upcoming_read read = {.calendar = vb_staged(), .scratch = &upcoming_scratch, .now_utc = VB_NOON_DEC_4,
+static bool upcoming_collect_at(uint8_t limit, int64_t now_utc) {
+    calendar_view_upcoming_read read = {.calendar = vb_staged(), .scratch = &upcoming_scratch, .now_utc = now_utc,
                                         .rows = limit};
     return calendar_view_upcoming_collect(&read, upcoming_place, sizeof upcoming_place, &upcoming_bytes);
+}
+
+static bool upcoming_collect(uint8_t limit) {
+    return upcoming_collect_at(limit, VB_NOON_DEC_4);
 }
 
 static bool upcoming_rows_json(const rows_data *data, json_writer_t *writer) {
@@ -127,6 +131,19 @@ static void t_upcoming_gives_named_columns(ctest_t *test) {
     CHECK_EQ_STR(test, upcoming_written(), golden_columns);
 }
 
+static bool upcoming_says(int64_t now_utc, const char *words) {
+    return upcoming_collect_at(ASKED, now_utc) && strstr(upcoming_written(), words) != NULL;
+}
+
+static void t_an_evening_of_the_day_is_tonight(ctest_t *test) {
+    CHECK(test, nights());
+    CHECK(test, upcoming_says(FIRST_START, "\"day_words\":\"Tonight, 22:00\""));
+    CHECK(test, upcoming_says(FIRST_START - 15 * APART, "\"day_words\":\"Tonight, 22:00\""));
+    CHECK(test, upcoming_says(FIRST_START - 15 * APART - 1, "\"day_words\":\"Tomorrow, 22:00\""));
+    CHECK(test, vb_event(1, FIRST_START - 5 * APART, FIRST_START, "Afternoon") != NULL && calendar_view_vb_publish() == EVTEST_OK);
+    CHECK(test, upcoming_says(FIRST_START - 15 * APART, "\"day_words\":\"Today, 17:00\""));
+}
+
 static int64_t upcoming_nanos(void) {
     struct timespec now;
     (void)timespec_get(&now, TIME_UTC);
@@ -148,4 +165,5 @@ static void t_a_full_book_is_collected_and_measured(ctest_t *test) {
 CTEST_SUITE("calendar_view_upcoming_rows", {"the_text_of_upcoming_is_unchanged", t_the_text_of_upcoming_is_unchanged},
             {"the_text_of_a_full_book_is_unchanged", t_the_text_of_a_full_book_is_unchanged},
             {"upcoming_gives_named_columns", t_upcoming_gives_named_columns},
+            {"an_evening_of_the_day_is_tonight", t_an_evening_of_the_day_is_tonight},
             {"a_full_book_is_collected_and_measured", t_a_full_book_is_collected_and_measured})

@@ -89,7 +89,7 @@ static void check_open_with(ctest_t *test, uint32_t rule, uint32_t cluster) {
 
 static void t_an_unknown_rule_or_cluster_0_places_nothing(ctest_t *test) {
     check_open_with(test, 0, FARM_CLUSTER);
-    check_open_with(test, NODEPLACE_FIRST_FIT + 1, FARM_CLUSTER);
+    check_open_with(test, NODEPLACE_LEAST_LOADED + 1, FARM_CLUSTER);
     check_open_with(test, UINT32_MAX, FARM_CLUSTER);
     check_open_with(test, NODEPLACE_FIRST_FIT, 0);
 }
@@ -128,6 +128,27 @@ static void t_an_answer_that_names_a_node_without_room_is_not_used(ctest_t *test
     check_unused(test, book, (nodeplace_answer){.node = NODE});
 }
 
+static uint32_t choose_soft(const nodebook_state *book, nodeplace_answer *answers) {
+    static nodeplace_node nodes[NODEBOOK_NODES];
+    nodeplace_request request = {.book = book, .arrivals = farm_arrivals(), .nodes = nodes, .rule = fixed,
+                                 .fits = nodeplace_least_fits};
+    return nodeplace_choose(&request, answers);
+}
+
+static void t_the_check_of_the_row_lets_threads_pass_but_not_memory(ctest_t *test) {
+    nodeplace_answer answers[2];
+    nodebook_state *book = own_book(1);
+    CHECK(test, farm_open());
+    fixed_answer = (nodeplace_answer){.node = NODE};
+    book->jobs[0].demand.cpu_milli = 11;
+    CHECK_EQ_U64(test, choose(fixed, book, answers), 0);
+    CHECK_EQ_U64(test, choose_soft(book, answers), 1);
+    book->jobs[0].demand.memory_bytes = 11 * FARM_KIB;
+    CHECK_EQ_U64(test, choose_soft(book, answers), 0);
+    book->jobs[0].demand = (nodework_demand){.disk_bytes = 11 * FARM_KIB};
+    CHECK_EQ_U64(test, choose_soft(book, answers), 0);
+}
+
 static void t_the_last_free_row_of_the_book_is_given_once(ctest_t *test) {
     nodeplace_answer answers[2];
     nodebook_state *book = own_book(2);
@@ -160,6 +181,19 @@ static void t_the_question_shows_demand_wait_and_every_node(ctest_t *test) {
     CHECK_EQ_U64(test, asked_node.open_tries, 1);
     CHECK_EQ_U64(test, asked_node.health, NODEWORK_HEALTHY);
     CHECK(test, asked_node.open);
+}
+
+static void t_the_second_question_shows_the_try_just_given(ctest_t *test) {
+    nodeplace_answer answers[2];
+    nodebook_state *book = own_book(2);
+    nodework_demand room = farm_demand(9);
+    CHECK(test, farm_open());
+    fixed_answer = (nodeplace_answer){.node = NODE};
+    CHECK_EQ_U64(test, choose(fixed, book, answers), 2);
+    CHECK_EQ_U64(test, asked_count, 2);
+    CHECK_EQ_U64(test, asked_node.open_tries, 1);
+    CHECK_EQ_U64(test, asked_node.places, 1);
+    CHECK_EQ_MEM(test, &asked_node.room, sizeof room, &room, sizeof room);
 }
 
 static uint64_t wait_at(int64_t now_us) {
@@ -242,8 +276,11 @@ CTEST_SUITE("nodeplace_rule",
             {"an_unknown_rule_or_cluster_0_places_nothing", t_an_unknown_rule_or_cluster_0_places_nothing},
             {"an_answer_that_names_a_node_without_room_is_not_used",
              t_an_answer_that_names_a_node_without_room_is_not_used},
+            {"the_check_of_the_row_lets_threads_pass_but_not_memory",
+             t_the_check_of_the_row_lets_threads_pass_but_not_memory},
             {"the_last_free_row_of_the_book_is_given_once", t_the_last_free_row_of_the_book_is_given_once},
             {"the_question_shows_demand_wait_and_every_node", t_the_question_shows_demand_wait_and_every_node},
+            {"the_second_question_shows_the_try_just_given", t_the_second_question_shows_the_try_just_given},
             {"the_wait_is_counted_from_the_arrival", t_the_wait_is_counted_from_the_arrival},
             {"arrivals_of_finished_and_dropped_jobs_make_room", t_arrivals_of_finished_and_dropped_jobs_make_room},
             {"a_job_given_up_leaves_the_arrivals", t_a_job_given_up_leaves_the_arrivals},

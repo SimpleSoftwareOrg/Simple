@@ -22,7 +22,10 @@ enum {
     KEEPKIT_LOCK_WAIT_MS = 2000,
     KEEPKIT_TURN_MS = 500,
     KEEPKIT_DRAIN_MS = 1000,
-    KEEPKIT_RETRY_MS = 5000
+    KEEPKIT_RETRY_MS = 5000,
+    KEEPKIT_LOOK_MS = 500,
+    KEEPKIT_TERM_MS = 5000,
+    KEEPKIT_WALL_MS = 60000
 };
 
 typedef struct keepkit_lock {
@@ -51,6 +54,8 @@ core_str_t keepkit_flood(void);
 void keepkit_put(const char *name, const void *bytes, size_t count);
 void keepkit_remove(const char *name);
 void keepkit_order(const char *cwd, const char *program);
+void keepkit_wall(uint64_t wall_limit_ms);
+void keepkit_stop(void);
 boxkeep_config keepkit_config(int32_t who);
 boxkeep_rc keepkit_start(int32_t who);
 boxkeep_rc keepkit_turn(int32_t who);
@@ -62,6 +67,7 @@ bool keepkit_there(const char *name);
 bool keepkit_holds(const char *name, core_str_t bytes);
 bool keepkit_end(attemptfile_end *end);
 uint32_t keepkit_closed_folders(void);
+uint32_t keepkit_signals(uint64_t *first_ms);
 uint32_t keepkit_starts(void);
 bool keepkit_digest_fits(const attemptfile_end *end);
 

@@ -15,8 +15,11 @@ nodeplace_answer nodeplace_first_fit(const nodeplace_question *question) {
     return answer;
 }
 
-static const nodeplace_rule rules[] = {[NODEPLACE_FIRST_FIT] = nodeplace_first_fit};
+static const nodeplace_way ways[] = {
+    [NODEPLACE_FIRST_FIT] = {.rule = nodeplace_first_fit},
+    [NODEPLACE_LEAST_LOADED] = {.rule = nodeplace_least_loaded, .before = nodeplace_least_before, .fits = nodeplace_least_fits},
+};
 
-nodeplace_rule nodeplace_rule_of(uint32_t number) {
-    return number < sizeof rules / sizeof rules[0] ? rules[number] : NULL;
+const nodeplace_way *nodeplace_way_of(uint32_t number) {
+    return number < sizeof ways / sizeof ways[0] && ways[number].rule != NULL ? &ways[number] : NULL;
 }

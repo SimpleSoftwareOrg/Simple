@@ -11,6 +11,11 @@ static const char *const words_weekdays[] = {"Mon", "Tue", "Wed", "Thu", "Fri", 
 static const char *const words_month_names[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
                                                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
+static const char *const words_long_weekdays[] = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
+
+static const char *const words_long_month_names[] = {"January", "February", "March", "April", "May", "June",
+                                                     "July", "August", "September", "October", "November", "December"};
+
 static unsigned words_pair(const char *digits) {
     unsigned tens = (unsigned)(unsigned char)digits[0];
     unsigned ones = (unsigned)(unsigned char)digits[1];
@@ -36,7 +41,32 @@ size_t words_day_text(int64_t day, char *place, size_t capacity) {
     return core_buf_str(&out).len;
 }
 
+size_t words_long_day_text(int64_t day, char *place, size_t capacity) {
+    char date[WORDS_DATE_BYTES];
+    core_buf_t out;
+    if (place == NULL || capacity < WORDS_LONG_DAY_BYTES || words_date_text(day, date, sizeof date) != WORDS_DATE_BYTES) return 0;
+    if (!core_buf_init(&out, place, capacity)) return 0;
+    core_buf_put_str(&out, core_str_from_cstr(words_long_weekdays[words_weekday_of(date)]));
+    core_buf_put_char(&out, ' ');
+    core_buf_put_u64(&out, words_pair(date + DAY_AT));
+    core_buf_put_char(&out, ' ');
+    core_buf_put_str(&out, core_str_from_cstr(words_long_month_names[words_pair(date + MONTH_AT) - 1u]));
+    return core_buf_str(&out).len;
+}
+
 const char *words_near_day(int64_t day, int64_t today) {
     if (day == today) return "Today";
     return today < day && day == today + 1 ? "Tomorrow" : NULL;
+}
+
+int32_t words_shown_day(int64_t now_utc, int32_t base_offset_s) {
+    int32_t day = eutime_local_day(now_utc, base_offset_s);
+    return now_utc < eutime_local_to_utc(day, WORDS_NIGHT_OVER_S, base_offset_s) ? day - 1 : day;
+}
+
+const char *words_near_start(int64_t start_utc, int64_t now_utc, int32_t base_offset_s) {
+    int32_t night = eutime_night(start_utc, base_offset_s);
+    int32_t shown = words_shown_day(now_utc, base_offset_s);
+    if (night != shown) return words_near_day(night, shown);
+    return start_utc < eutime_local_to_utc(night, WORDS_EVENING_FROM_S, base_offset_s) ? "Today" : "Tonight";
 }

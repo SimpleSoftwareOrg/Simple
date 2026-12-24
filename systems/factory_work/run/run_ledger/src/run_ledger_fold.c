@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -23,13 +24,20 @@ static run_ledger_row *row_with_pull(run_ledger_book *book, uint64_t run_id, uin
     return row;
 }
 
+static bool is_over(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_READY || row->phase == RUN_PHASE_PUBLISHED || row->phase == RUN_PHASE_FAILED ||
+           row->phase == RUN_PHASE_DISCARDED;
+}
+
 static uint32_t evict_index(const run_ledger_book *book) {
+    uint32_t held = RUN_LEDGER_ROWS;
     for (uint32_t index = 0; index < book->used && index < RUN_LEDGER_ROWS; index++) {
-        uint8_t phase = book->rows[index].phase;
-        if (phase == RUN_PHASE_READY || phase == RUN_PHASE_PUBLISHED || phase == RUN_PHASE_FAILED ||
-            phase == RUN_PHASE_DISCARDED) return index;
+        const run_ledger_row *row = &book->rows[index];
+        if (!is_over(row)) continue;
+        if (run_ledger_find(book, row->parent) == NULL) return index;
+        if (held == RUN_LEDGER_ROWS) held = index;
     }
-    return 0;
+    return held < RUN_LEDGER_ROWS ? held : 0u;
 }
 
 static void evict_one(run_ledger_book *book) {

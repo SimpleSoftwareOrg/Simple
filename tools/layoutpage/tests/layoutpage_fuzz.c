@@ -5,13 +5,14 @@
 #include "lib/base/core/buf.h"
 #include "tools/layoutpage/layoutpage.h"
 
-enum { WORDS = 4, WISHES_MAX = 16 };
+enum { WORDS = 4, CHOICES = 16, WISHES_MAX = 16 };
 
-static const char *const pieces[WORDS][8] = {
-    {"move ", "move ", "add ", "add ", "close ", "share ", "undo", "standard"},
-    {"runs", "alarms", "machines", "cost", "plan", "ghost", "1", ""},
-    {" into ", " left ", " right ", " top ", " bottom ", " 300", "", " beside "},
-    {"runs", "alarms", "machines", "cost", ".", "plan 0", "notes 1", ""},
+static const char *const pieces[WORDS][CHOICES] = {
+    {"move ", "move ", "add ", "add ", "close ", "share ", "undo", "standard",
+     "open ", "tile ", "tiles ", "tabs ", "phone ", "side ", "side ", "move "},
+    {"runs", "alarms", "machines", "cost", "plan", "ghost", "1", "", "runs", "alarms", "machines", "notes", "left", "right", "bottom", "left"},
+    {" into ", " left ", " right ", " top ", " bottom ", " 300", "", " beside ", " side ", " side ", " fold", " unfold", " 2", " 0", " -", ""},
+    {"runs", "alarms", "machines", "cost", ".", "plan 0", "notes 1", "", "left", "right", "bottom", "", "", "", "", ""},
 };
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -40,7 +41,7 @@ static void send_wish(const uint8_t *data) {
     core_buf_put_str(&line, core_str_from_cstr("{\"version\":\"1.0\",\"action\":{\"name\":\"layout.change\",\"surfaceId\":\"layoutpage\","
                                                "\"sourceComponentId\":\"Dock\",\"timestamp\":\"2030-01-01T00:00:00Z\",\"context\":{\"change\":\""));
     for (uint32_t word = 0; word < WORDS; word++) {
-        core_buf_put_str(&line, core_str_from_cstr(pieces[word][data[word] % 8]));
+        core_buf_put_str(&line, core_str_from_cstr(pieces[word][data[word] % CHOICES]));
     }
     core_buf_put_str(&line, core_str_from_cstr("\",\"base\":"));
     core_buf_put_char(&line, (char)('0' + (int)(page.history.revision % 10)));

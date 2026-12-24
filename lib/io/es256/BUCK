@@ -1,0 +1,59 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "es256",
+    srcs = [
+        "src/es256.c",
+        "src/es256_form.c",
+        "src/es256_heap.c",
+    ],
+    headers = [
+        "es256.h",
+        "src/es256_form.h",
+        "src/es256_heap.h",
+    ],
+    deps = [
+        "//lib/base/core:core",
+        "gate//third_party/mbedtls:mbedtls",
+    ],
+    exported_deps = [],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = ["tests/examples.h"],
+    deps = [],
+    exported_deps = [":es256"],
+)
+
+c_test(
+    name = "es256_verify_test",
+    srcs = ["tests/es256_verify_test.c", "tests/examples.c"],
+    deps = [":es256", ":testkit"],
+)
+
+c_test(
+    name = "es256_key_test",
+    srcs = ["tests/es256_key_test.c", "tests/examples.c"],
+    deps = [":es256", ":testkit"],
+)
+
+c_test(
+    name = "es256_form_test",
+    srcs = ["tests/es256_form_test.c", "tests/examples.c"],
+    deps = [":es256", ":testkit"],
+)
+
+c_test(
+    name = "es256_work_test",
+    srcs = ["tests/es256_work_test.c", "tests/examples.c"],
+    deps = [":es256", ":testkit", "gate//third_party/mbedtls:mbedtls"],
+)
+
+c_fuzz(
+    name = "es256_signature_fuzz",
+    srcs = ["tests/es256_signature_fuzz.c", "tests/examples.c"],
+    deps = [":es256", ":testkit"],
+)

@@ -1,0 +1,110 @@
+#ifndef LIB_DS_PURSEBOOK_PURSEBOOK_H
+#define LIB_DS_PURSEBOOK_PURSEBOOK_H
+
+#include <stdint.h>
+
+enum { PURSEBOOK_PURSES = 32, PURSEBOOK_LIVE_MOST = 64, PURSEBOOK_RUN_ROWS = 128, PURSEBOOK_ANSWERS_AHEAD = 64 };
+
+typedef enum { PURSEBOOK_NO_PERIOD = 0, PURSEBOOK_MONTH, PURSEBOOK_ONCE } pursebook_period;
+
+typedef struct pursebook_purse {
+    uint64_t purse;
+    uint64_t parent;
+    uint64_t limit;
+    uint64_t used;
+    uint64_t reserved;
+    pursebook_period period;
+    uint32_t overrun;
+} pursebook_purse;
+
+typedef struct pursebook_run {
+    uint64_t run;
+    uint64_t purse;
+    uint64_t left;
+    uint64_t counted_to;
+    uint64_t counted_ahead;
+    uint64_t ended;
+} pursebook_run;
+
+typedef struct pursebook {
+    uint64_t ends;
+    int32_t month;
+    uint32_t purse_count;
+    pursebook_purse purses[PURSEBOOK_PURSES];
+    pursebook_run runs[PURSEBOOK_RUN_ROWS];
+} pursebook;
+
+_Static_assert(sizeof(pursebook_purse) == 48, "a purse is 48 bytes without a gap");
+_Static_assert(sizeof(pursebook_run) == 48, "a run is 48 bytes without a gap");
+_Static_assert(sizeof(pursebook) == 7696, "a book is 7,696 bytes without a gap");
+
+typedef struct pursebook_word {
+    uint64_t purse;
+    uint64_t limit;
+    uint64_t time_s;
+    uint32_t person;
+    pursebook_period period;
+} pursebook_word;
+
+typedef struct pursebook_wish {
+    uint64_t run;
+    uint64_t purse;
+    uint64_t most;
+    uint64_t time_s;
+} pursebook_wish;
+
+typedef struct pursebook_answer {
+    uint64_t run;
+    uint64_t number;
+    uint64_t amount;
+    uint64_t time_s;
+} pursebook_answer;
+
+typedef enum {
+    PURSEBOOK_UNKNOWN = 0,
+    PURSEBOOK_OPEN,
+    PURSEBOOK_ABOVE_RESERVATION,
+    PURSEBOOK_ABOVE_LIMIT
+} pursebook_state;
+
+typedef struct pursebook_view {
+    uint64_t limit;
+    uint64_t used;
+    uint64_t reserved;
+    uint64_t own_room;
+    uint64_t room;
+    pursebook_state state;
+} pursebook_view;
+
+typedef enum {
+    PURSEBOOK_APPLIED = 0,
+    PURSEBOOK_APPLIED_AND_CLOSED,
+    PURSEBOOK_REPEATED,
+    PURSEBOOK_INCOMPLETE,
+    PURSEBOOK_PURSE_KNOWN,
+    PURSEBOOK_PURSES_FULL,
+    PURSEBOOK_NO_SUCH_PARENT,
+    PURSEBOOK_PARENT_HAS_PARENT,
+    PURSEBOOK_NO_SUCH_PURSE,
+    PURSEBOOK_NO_PERSON,
+    PURSEBOOK_NO_SUCH_PERIOD,
+    PURSEBOOK_NO_SUCH_LIMIT,
+    PURSEBOOK_NO_SUCH_TIME,
+    PURSEBOOK_RUN_KNOWN,
+    PURSEBOOK_RUNS_FULL,
+    PURSEBOOK_CLOSED,
+    PURSEBOOK_NO_ROOM,
+    PURSEBOOK_PARENT_STOPS,
+    PURSEBOOK_NO_SUCH_RUN,
+    PURSEBOOK_RUN_ENDED,
+    PURSEBOOK_ANSWERS_MISSING
+} pursebook_rc;
+
+pursebook_rc pursebook_name(pursebook *book, uint64_t purse, uint64_t parent);
+pursebook_rc pursebook_limit(pursebook *book, const pursebook_word *word);
+pursebook_rc pursebook_reserve(pursebook *book, const pursebook_wish *wish);
+pursebook_rc pursebook_use(pursebook *book, const pursebook_answer *answer);
+pursebook_rc pursebook_release(pursebook *book, uint64_t run);
+pursebook_view pursebook_look(const pursebook *book, uint64_t purse, uint64_t time_s);
+
+#endif

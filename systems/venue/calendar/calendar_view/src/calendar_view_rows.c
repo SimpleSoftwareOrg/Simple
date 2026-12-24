@@ -24,7 +24,7 @@ static void calendar_view_data_day(rows *builder, int64_t now_utc, int64_t start
     char clock[WORDS_CLOCK_BYTES];
     core_buf_t words;
     int32_t night = eutime_night(start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    const char *near = words_near_day(night, eutime_night(now_utc, VENUE_CALENDAR_UTC_OFFSET_S));
+    const char *near = words_near_start(start_utc, now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     (void)core_buf_init(&words, place, sizeof place);
     if (near == NULL) {
         core_buf_put_str(&words, (core_str_t){day, words_day_text(night, day, sizeof day)});

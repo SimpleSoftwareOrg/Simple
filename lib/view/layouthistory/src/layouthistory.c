@@ -33,6 +33,22 @@ static void keep(layouthistory *history, const char *text) {
     history->revision++;
 }
 
+static layout_rc change_text(const layouthistory *history, uint32_t step, core_str_t change, layouthistory_room *room) {
+    layout_rc fault = layout_read(&room->tree, core_str_from_cstr(history->texts[step]));
+    if (fault == LAYOUT_OK) fault = layout_change(&room->tree, change, &room->spare);
+    return fault == LAYOUT_OK ? write_tree(room) : fault;
+}
+
+static layout_rc open_tab(layouthistory *history, core_str_t change, layouthistory_room *room) {
+    layout_rc fault = change_text(history, history->steps, change, room);
+    if (fault != LAYOUT_OK) return fault;
+    for (uint32_t step = 0; step <= history->steps; step++) {
+        if (change_text(history, step, change, room) == LAYOUT_OK) memcpy(history->texts[step], room->text, sizeof room->text);
+    }
+    history->revision++;
+    return LAYOUT_OK;
+}
+
 layout_rc layouthistory_begin(layouthistory *history, core_str_t standard, layouthistory_room *room) {
     layout_rc fault = layout_read(&room->tree, standard);
     if (fault == LAYOUT_OK) fault = write_tree(room);
@@ -56,9 +72,8 @@ layout_rc layouthistory_change(layouthistory *history, const layouthistory_wish 
         keep(history, history->standard);
         return LAYOUT_OK;
     }
-    fault = layout_read(&room->tree, layouthistory_text(history));
-    if (fault == LAYOUT_OK) fault = layout_change(&room->tree, wish->change, &room->spare);
-    if (fault == LAYOUT_OK) fault = write_tree(room);
+    if (core_str_starts_with(wish->change, core_str_from_cstr("open "))) return open_tab(history, wish->change, room);
+    fault = change_text(history, history->steps, wish->change, room);
     if (fault == LAYOUT_OK) keep(history, room->text);
     return fault;
 }
