@@ -187,6 +187,31 @@ static void t_older_the_week_says_why_the_text_was_not_sent(ctest_t *test) {
     }
 }
 
+static uint32_t older_plans_without_the_tool(ctest_t *test) {
+    const uint32_t planned = approval_kit_count(EDITORIAL_POST_SCHEDULED);
+    editorial_schedule_wanted plan = {.due_utc = walk_clock() + 600, .revision = 2, .channel = walk_now()->channel, .actor = EDITORIAL_ORIGIN_PERSON};
+    memcpy(plan.post_id, approval_kit_post()->post_id, sizeof plan.post_id);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_SCHEDULE_WANTED, &plan, sizeof plan), EVSTEP_DONE);
+    return approval_kit_count(EDITORIAL_POST_SCHEDULED) - planned;
+}
+
+static void t_older_a_plan_that_goes_past_the_tool_is_refused_too(ctest_t *test) {
+    CHECK(test, walk_play(test, "nlwea"));
+    CHECK_EQ_U64(test, older_plans_without_the_tool(test), 0);
+    CHECK(test, walk_act(test, 'l'));
+    CHECK_EQ_U64(test, older_plans_without_the_tool(test), 1);
+}
+
+static void t_older_a_text_beside_it_is_not_held_for_the_week(ctest_t *test) {
+    static const char *const STORIES[] = {"Qple", "Wple", "Qplea", "Wplea"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        (void)walk_act(test, 'N');
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+        CHECK(test, !approval_kit_says(" state=held "));
+    }
+}
+
 static void t_older_a_post_that_waits_for_the_week_names_its_deletion(ctest_t *test) {
     static const char *const STORIES[] = {"QplwfeN", "QplwexN", "QplVweN", "QpldweN", "WplVweN"};
     static const char HELD[] = " state=held";
@@ -275,6 +300,8 @@ CTEST_SUITE("posting_no_new_text_beside_an_older_message",
             {"a_plan_beside_the_old_message_is_refused", t_older_a_plan_beside_the_old_message_is_refused},
             {"when_a_planned_week_comes_due", t_older_when_a_planned_week_comes_due},
             {"the_week_says_why_the_text_was_not_sent", t_older_the_week_says_why_the_text_was_not_sent},
+            {"a_plan_that_goes_past_the_tool_is_refused_too", t_older_a_plan_that_goes_past_the_tool_is_refused_too},
+            {"a_text_beside_it_is_not_held_for_the_week", t_older_a_text_beside_it_is_not_held_for_the_week},
             {"a_post_that_waits_for_the_week_names_its_deletion", t_older_a_post_that_waits_for_the_week_names_its_deletion},
             {"a_second_withdrawal_leaves_the_row", t_older_a_second_withdrawal_leaves_the_row},
             {"beside_a_stale_text_is_not_withdrawn_again", t_older_beside_a_stale_text_is_not_withdrawn_again},

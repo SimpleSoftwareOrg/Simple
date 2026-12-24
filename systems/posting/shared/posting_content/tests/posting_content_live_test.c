@@ -252,6 +252,15 @@ static void t_a_deletion_asked_again_leaves_the_newer_post_online(ctest_t *test)
     CHECK_EQ_U64(test, online_found.older_live, POSTING_CONTENT_LIVE_LEAVING);
 }
 
+static void t_an_older_send_that_is_replaced_leaves_the_newer_post_online(ctest_t *test) {
+    online_open(EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0);
+    online_delete(1, 1);
+    online_draft(2, 0);
+    online_send(2, 2);
+    online_close(1, EDITORIAL_FOLLOW_CLOSED_SUPERSEDED);
+    CHECK(test, online_look() && online_found.is_live == 1);
+}
+
 static void t_an_approval_for_a_new_post_ends_when_an_older_message_comes(ctest_t *test) {
     editorial_post_stale stale = {.post_id = {9}, .revision = 2, .reason = EDITORIAL_STALE_EVENT_CHANGED};
     online_open(EDITORIAL_CHAN_CAN_EDIT, 0);
@@ -480,4 +489,5 @@ CTEST_SUITE("posting_content_live",
             {"a_post_whose_deletion_was_asked_waits_until_it_is_done", t_a_post_whose_deletion_was_asked_waits_until_it_is_done},
             {"a_withdrawn_send_without_an_open_call_holds_nothing_back", t_a_withdrawn_send_without_an_open_call_holds_nothing_back},
             {"a_new_text_waits_for_a_withdrawn_send_on_its_way", t_a_new_text_waits_for_a_withdrawn_send_on_its_way},
-            {"a_deletion_asked_again_leaves_the_newer_post_online", t_a_deletion_asked_again_leaves_the_newer_post_online})
+            {"a_deletion_asked_again_leaves_the_newer_post_online", t_a_deletion_asked_again_leaves_the_newer_post_online},
+            {"an_older_send_that_is_replaced_leaves_the_newer_post_online", t_an_older_send_that_is_replaced_leaves_the_newer_post_online})
