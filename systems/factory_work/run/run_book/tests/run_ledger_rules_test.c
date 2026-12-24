@@ -87,7 +87,7 @@ static void t_a_publish_refused_for_good_is_not_offered_again(ctest_t *test) {
 
 static run_ledger_row ended_row(uint8_t cause, int32_t exit_code, uint8_t verdict) {
     return (run_ledger_row){.run_id = 9, .phase = RUN_PHASE_READY, .verdict = verdict, .outcome = RUN_AGENT_CRASHED,
-                            .cause = cause, .exit_code = exit_code, .patch = {1}};
+                            .cause = cause, .exit_code = exit_code, .patch = {1}, .patch_bytes = 1};
 }
 
 static bool only_thrown_away_or_tried_again(const run_ledger_row *row) {
