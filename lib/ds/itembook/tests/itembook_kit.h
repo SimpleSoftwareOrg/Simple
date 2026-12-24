@@ -18,12 +18,15 @@ itembook_rc itembook_kit_wait(uint64_t seq, uint64_t other);
 itembook_rc itembook_kit_free(uint64_t seq, uint64_t other);
 itembook_rc itembook_kit_close(uint64_t seq);
 itembook_rc itembook_kit_close_at(uint64_t seq, uint64_t time_ms);
+itembook_rc itembook_kit_double(uint64_t seq, uint64_t other);
 const itembook_row *itembook_kit_row(uint64_t seq);
 bool itembook_kit_waits(uint64_t seq);
+itembook_why itembook_kit_why(uint64_t seq, uint64_t other);
 uint32_t itembook_kit_state_pairs(void);
 uint32_t itembook_kit_state_open(void);
+uint32_t itembook_kit_state_ended(void);
 void itembook_kit_remember(void);
 bool itembook_kit_unchanged(void);
-bool itembook_kit_all_zero(void);
+bool itembook_kit_tree_is_zero(void);
 
 #endif

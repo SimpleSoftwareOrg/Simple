@@ -65,8 +65,10 @@ static void enter(const itembook *book, const itembook_item *fact, const place *
     memset(row, 0, sizeof *row);
     row->item = *fact;
     memset(row->item.title + fact->title_length, 0, ITEMBOOK_TITLE_BYTES - fact->title_length);
+    memset(row->item.reserved, 0, sizeof row->item.reserved);
     if (where->parent != ITEMBOOK_NONE) join_tree(book, slot, where);
-    itembook_list(book, slot);
+    itembook_list_key(book, slot);
+    itembook_list_cause(book, slot);
     book->state->first_free = slot + 1u;
     book->state->open++;
 }
@@ -87,7 +89,8 @@ static itembook_rc check_room(const itembook *book, const place *where, uint32_t
 
 itembook_answer itembook_opened(const itembook *book, const itembook_item *fact) {
     place where = place_below(book, &fact->parent);
-    uint32_t same = itembook_slot_of_cause(book, fact->cause);
+    itembook_cause cause = itembook_cause_of(fact);
+    uint32_t same = itembook_slot_of_cause(book, &cause);
     uint32_t slot = free_slot(book);
     itembook_answer answer = {.rc = check_fact(book, fact, &where)};
     if (answer.rc != ITEMBOOK_APPLIED) return answer;
