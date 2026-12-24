@@ -8,7 +8,7 @@
 
 typedef struct post_step_rule {
     const char *name;
-    uint16_t kinds;
+    uint32_t kinds;
     uint8_t when[POST_STEP_FACTS];
 } post_step_rule;
 
