@@ -114,6 +114,36 @@ static void t_never_means_the_oldest_account_and_not_the_first_place(ctest_t *te
     CHECK_EQ_U64(test, accounts_bench_bind(BENCH_OWNER, oldest, GOAL), CREW_DONE);
 }
 
+static void t_never_holds_for_my_next_goal_asked_before_the_rule(ctest_t *test) {
+    bench_rule rule = {.vendor = CREW_GOOGLE, .login_on_server = CREW_YES, .account_change = CREW_CHANGE_NEVER};
+    uint64_t first;
+    uint64_t second;
+    CHECK(test, accounts_bench_open());
+    first = accounts_bench_add(BENCH_OWNER, CREW_GOOGLE);
+    second = accounts_bench_add(BENCH_OWNER, CREW_GOOGLE);
+    CHECK_EQ_U64(test, accounts_bench_bind(BENCH_OWNER, second, 0), CREW_DONE);
+    CHECK_EQ_U64(test, accounts_bench_rule(&rule), CREW_DONE);
+    CHECK_EQ_U64(test, accounts_bench_bind(BENCH_OWNER, second, 0), CREW_VENDOR_FORBIDS);
+    CHECK_EQ_U64(test, accounts_bench_bind(BENCH_OWNER, first, 0), CREW_DONE);
+    CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, 0, CREW_GOOGLE), first);
+}
+
+static void t_never_ends_when_the_bound_account_has_left_the_book(ctest_t *test) {
+    uint64_t left;
+    uint64_t second;
+    CHECK(test, open_with_never());
+    left = accounts_bench_add(BENCH_OWNER, CREW_GOOGLE);
+    second = accounts_bench_add(BENCH_OWNER, CREW_GOOGLE);
+    CHECK_EQ_U64(test, accounts_bench_bind(BENCH_OWNER, left, GOAL), CREW_DONE);
+    CHECK_EQ_U64(test, accounts_bench_say(CREW_ASK_CLOSE, BENCH_OWNER, left, 0), CREW_DONE);
+    for (uint32_t index = 1; index < ACCOUNTS_MOST; index++) {
+        CHECK(test, accounts_bench_add(BENCH_OWNER, CREW_ANTHROPIC) != 0);
+    }
+    CHECK(test, accounts_find(accounts_bench_book(), left) == NULL);
+    CHECK_EQ_U64(test, accounts_bench_bind(BENCH_OWNER, second, GOAL), CREW_DONE);
+    CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, GOAL, CREW_GOOGLE), second);
+}
+
 CTEST_SUITE("accounts_keep",
             {"a_goal_that_waits_behind_many_keeps_its_account", t_a_goal_that_waits_behind_many_keeps_its_account},
             {"a_late_old_goal_pushes_out_no_younger_one", t_a_late_old_goal_pushes_out_no_younger_one},
@@ -122,4 +152,8 @@ CTEST_SUITE("accounts_keep",
             {"never_does_not_look_at_another_vendor", t_never_does_not_look_at_another_vendor},
             {"never_holds_after_the_first_account_is_closed", t_never_holds_after_the_first_account_is_closed},
             {"never_means_the_oldest_account_and_not_the_first_place",
-             t_never_means_the_oldest_account_and_not_the_first_place})
+             t_never_means_the_oldest_account_and_not_the_first_place},
+            {"never_holds_for_my_next_goal_asked_before_the_rule",
+             t_never_holds_for_my_next_goal_asked_before_the_rule},
+            {"never_ends_when_the_bound_account_has_left_the_book",
+             t_never_ends_when_the_bound_account_has_left_the_book})

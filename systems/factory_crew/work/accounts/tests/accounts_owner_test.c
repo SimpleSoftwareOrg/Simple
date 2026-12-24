@@ -120,6 +120,19 @@ static void t_a_closed_account_is_refused_at_once_and_stays(ctest_t *test) {
     }
 }
 
+static void t_closing_one_account_leaves_the_others_alone(ctest_t *test) {
+    uint64_t closed;
+    uint64_t open;
+    CHECK(test, accounts_bench_open());
+    closed = accounts_bench_add(BENCH_OWNER, CREW_GOOGLE);
+    open = accounts_bench_add(BENCH_OWNER, CREW_ANTHROPIC);
+    CHECK_EQ_U64(test, accounts_bench_lend(open, BENCH_GUEST, 0, 0), CREW_DONE);
+    CHECK_EQ_U64(test, accounts_bench_bind(BENCH_OWNER, open, 0), CREW_DONE);
+    CHECK_EQ_U64(test, accounts_bench_say(CREW_ASK_CLOSE, BENCH_OWNER, closed, 0), CREW_DONE);
+    CHECK(test, accounts_bench_may_use(open, BENCH_GUEST, GOAL));
+    CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, 0, CREW_ANTHROPIC), open);
+}
+
 static void t_others_wait_for_the_vendor_rule(ctest_t *test) {
     static const uint8_t answers[][2] = {{CREW_NOT_KNOWN, CREW_VENDOR_NOT_KNOWN}, {CREW_NO, CREW_VENDOR_FORBIDS},
                                          {CREW_YES, CREW_DONE}, {CREW_NOT_KNOWN, CREW_VENDOR_NOT_KNOWN}};
@@ -163,5 +176,6 @@ CTEST_SUITE("accounts_owner",
             {"a_program_changes_nothing", t_a_program_changes_nothing},
             {"a_new_account_works_for_nobody_else", t_a_new_account_works_for_nobody_else},
             {"a_closed_account_is_refused_at_once_and_stays", t_a_closed_account_is_refused_at_once_and_stays},
+            {"closing_one_account_leaves_the_others_alone", t_closing_one_account_leaves_the_others_alone},
             {"others_wait_for_the_vendor_rule", t_others_wait_for_the_vendor_rule},
             {"a_login_belongs_to_one_person", t_a_login_belongs_to_one_person})
