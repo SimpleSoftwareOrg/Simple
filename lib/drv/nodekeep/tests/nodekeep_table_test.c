@@ -156,6 +156,76 @@ static void t_a_box_that_vanishes_before_started_after_a_stop_is_a_no(ctest_t *t
     CHECK(test, world_is_closed(&bench.place, SEQ) && !world_holds(&bench.place, SEQ, ATTEMPTFILE_SPEC));
 }
 
+static void t_a_run_after_a_stop_before_started_ends_as_lost_when_its_box_is_lost(ctest_t *test) {
+    CHECK(test, kit_open(&bench));
+    bench.place.start_ms = 5000;
+    bench.place.holds_stops = true;
+    CHECK(test, order(NODEWORK_RUN) && comes_to(SHORT_MS, NODEWORK_ACCEPTED, 0) && order(NODEWORK_STOP));
+    boxsim_crash(&bench.place.boxes);
+    CHECK(test, order(NODEWORK_RUN) && comes_to(5000, NODEWORK_RUNNING, 0) && bench.refusals == 0u);
+    boxsim_crash(&bench.place.boxes);
+    CHECK(test, comes_to(SHORT_MS, NODEWORK_ENDED, NODEWORK_CAUSE_LOST));
+    CHECK_EQ_U64(test, kit_begun(&bench, SEQ), 1);
+}
+
+static void t_a_start_over_a_box_that_is_gone_works(ctest_t *test) {
+    CHECK(test, kit_open(&bench));
+    bench.place.start_ms = 1000;
+    CHECK(test, order(NODEWORK_RUN) && comes_to(SHORT_MS, NODEWORK_ACCEPTED, 0));
+    boxsim_crash(&bench.place.boxes);
+    CHECK(test, comes_to(SHORT_MS, NODEWORK_ACCEPTED, 0) && bench.place.lives[SEQ].leftover);
+    CHECK(test, order(NODEWORK_RUN) && comes_to(1000, NODEWORK_RUNNING, 0));
+    CHECK_EQ_U64(test, bench.place.starts, 2);
+    CHECK_EQ_U64(test, kit_begun(&bench, SEQ), 1);
+}
+
+static bool takes_all_room(uint64_t seq) {
+    bench.want.demand.memory_bytes = KIT_MEMORY;
+    return kit_order(&bench, NODEWORK_RUN, seq);
+}
+
+static void t_a_closed_key_gives_its_room_back_without_an_order(ctest_t *test) {
+    lay(test, &(table_row){.files = SPEC | CLOSED, .box = NODEKEEP_BOX_STARTING});
+    CHECK(test, takes_all_room(SEQ + 1) && kit_refused(&bench, 1, SEQ + 1, NODEWORK_NO_ROOM));
+    bench.place.refuses_forget = true;
+    boxsim_crash(&bench.place.boxes);
+    CHECK(test, comes_to(SHORT_MS, NODEWORK_ACCEPTED, 0) && world_holds(&bench.place, SEQ, ATTEMPTFILE_SPEC));
+    bench.place.refuses_forget = false;
+    CHECK(test, comes_to(SHORT_MS, 0, 0) && !world_holds(&bench.place, SEQ, ATTEMPTFILE_SPEC));
+    CHECK_EQ_U64(test, bench.head.count, 0);
+    CHECK(test, takes_all_room(SEQ + 2) && bench.refusals == 1u);
+    CHECK_EQ_U64(test, bench.place.starts, 1);
+    CHECK_EQ_U64(test, kit_begun(&bench, SEQ), 0);
+}
+
+static bool runs_to_its_end(void) {
+    return order(NODEWORK_RUN) && comes_to(2000, NODEWORK_ENDED, NODEWORK_CAUSE_EXIT);
+}
+
+static void t_files_of_another_cluster_or_epoch_are_left_alone(ctest_t *test) {
+    static const char *const names[] = {"c4-e1-a21.spec", "c4-e1-a21.started", "c4-e1-a21.end",
+                                        "c3-e2-a21.spec", "c3-e2-a21.started", "c3-e2-a21.end"};
+    for (uint32_t index = 0; index < sizeof names / sizeof names[0]; index++) {
+        CHECK(test, kit_open(&bench) && world_write_text(&bench.place, names[index], "of others"));
+        CHECK(test, comes_back(false, 0, 0) && bench.head.count == 0u);
+        CHECK(test, runs_to_its_end() && order(NODEWORK_FORGET));
+        CHECK(test, comes_back(false, 0, 0) && world_holds_text(&bench.place, names[index], "of others"));
+    }
+}
+
+static void t_boxes_of_another_cluster_or_epoch_are_left_alone(ctest_t *test) {
+    static const attemptfile_key strangers[] = {{SEQ, WORLD_CLUSTER + 1, WORLD_EPOCH}, {SEQ, WORLD_CLUSTER, WORLD_EPOCH + 1}};
+    for (uint32_t index = 0; index < sizeof strangers / sizeof strangers[0]; index++) {
+        CHECK(test, kit_open(&bench) && kit_pass(&bench, 0));
+        bench.place.stranger = strangers[index];
+        CHECK(test, kit_pass(&bench, NODEKEEP_REPORT_MS) && bench.head.count == 0u);
+        CHECK(test, comes_back(false, 0, 0) && bench.head.count == 0u);
+        CHECK(test, runs_to_its_end());
+        CHECK_EQ_U64(test, bench.head.count, 1);
+        CHECK_EQ_U64(test, bench.place.stops, 0);
+    }
+}
+
 static nodekeep_box ends_while_asked(void *context, const attemptfile_key *key) {
     world_advance(context, 2000);
     return world_port(context).state(context, key);
@@ -249,6 +319,12 @@ CTEST_SUITE("nodekeep_table",
             {"a_box_without_files_that_vanishes_ends_as_lost", t_a_box_without_files_that_vanishes_ends_as_lost},
             {"a_box_that_vanishes_before_started_is_accepted", t_a_box_that_vanishes_before_started_is_accepted},
             {"a_box_that_vanishes_before_started_after_a_stop_is_a_no", t_a_box_that_vanishes_before_started_after_a_stop_is_a_no},
+            {"a_run_after_a_stop_before_started_ends_as_lost_with_its_box",
+             t_a_run_after_a_stop_before_started_ends_as_lost_when_its_box_is_lost},
+            {"a_start_over_a_box_that_is_gone_works", t_a_start_over_a_box_that_is_gone_works},
+            {"a_closed_key_gives_its_room_back_without_an_order", t_a_closed_key_gives_its_room_back_without_an_order},
+            {"files_of_another_cluster_or_epoch_are_left_alone", t_files_of_another_cluster_or_epoch_are_left_alone},
+            {"boxes_of_another_cluster_or_epoch_are_left_alone", t_boxes_of_another_cluster_or_epoch_are_left_alone},
             {"a_box_that_ends_while_it_is_asked_keeps_its_end", t_a_box_that_ends_while_it_is_asked_keeps_its_end},
             {"each_cause_is_reported_as_the_file_says", t_each_cause_is_reported_as_the_file_says},
             {"an_end_is_reported_until_it_is_forgotten", t_an_end_is_reported_until_it_is_forgotten},
