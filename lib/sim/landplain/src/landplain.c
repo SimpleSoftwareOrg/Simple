@@ -37,7 +37,7 @@ static bool pass_time(landplain *now, uint32_t time_s) {
 static void move_on(landplain *now, uint32_t *machine) {
     uint32_t machines = now->world->plan->config.machines;
     *machine = (*machine + 1u) % machines;
-    if (now->other == now->machine) now->other = (now->other + 1u) % machines;
+    if (machine == &now->machine && now->other == now->machine) now->other = (now->other + 1u) % machines;
 }
 
 static bool wait_for_answer(landplain *now, uint32_t *machine, landworld_end end, uint32_t time_s) {

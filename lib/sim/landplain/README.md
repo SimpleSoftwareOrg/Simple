@@ -12,11 +12,12 @@ the end, and closes the score. It says false, and does nothing, for a rule out o
 - **A red check** counts after 3 reds: that of the build and two repeats. One green clears it. The red checks of one build
   are repeated side by side.
 - **More than 16 reds:** when the 16 named ones are cleared, the piece is built again on the next machine.
-- **`repeats_elsewhere`:** the repeats go to another machine than the build, if there is one.
+- **`repeats_elsewhere`:** the repeats go to another machine than the build, as long as one of the others gives an answer.
 - **Slots:** only one build runs at a time, and it gets `machine_slots` of every machine, and so do the repeats. The reds are
   those of the one machine it is counted on.
 - **Machines:** builds stay on machine 0, repeats elsewhere on machine 1, until one gives no answer: `machine failed`, or no
-  end after 60 minutes. Then the next one is taken. So a sick machine is seen only at place 0 or 1.
+  end after 60 minutes. Then the next one is taken, for repeats in the end the build's own, and there they stay. So one
+  machine that answers is enough. A sick machine at place 2 or later is seen only when one before it gave no answer.
 - **For nothing** is a build when main moved from outside meanwhile, or when one of its changes was taken back. The rest is
   picked again.
 - Every start costs at least one second, so a run always comes to its end. What has no answer by then is left over.
