@@ -105,7 +105,8 @@ class Case(unittest.TestCase):
         os.utime(path, (changed // 1000, changed // 1000))
 
     def look(self, second=0):
-        return self.watch.look(NOW + second * 1000)
+        self.place.at = round(second * 1000)
+        return self.watch.look(NOW + self.place.at)
 
     def history(self):
         return {name: tuple(getattr(command, field) for field in command.__slots__)
@@ -217,6 +218,50 @@ class Restart(Case):
         self.write("old.jsonl", call("old", stamp(NOW)), NOW + 30000)
         self.look(60)
         self.assertEqual(sorted(self.watch.history.commands), ["a", "new", "old"])
+
+
+class SlowLook(Case):
+    """The transcripts of the first look need 100 seconds, so the second look follows at once."""
+
+    def setUp(self):
+        super().setUp()
+        self.write("a.jsonl", self.late_transcript())
+        self.start()
+        self.read, self.needs = self.watch.transcripts.look, 100000
+        self.watch.transcripts.look = self.slowly
+
+    def slowly(self, now, take):
+        self.read(now, take)
+        self.place.at += self.needs
+        self.needs = 300
+        self.meanwhile()
+
+    def answers(self, *seconds):
+        return [line.split("\t")[-1] for second in seconds for line in self.look(second) if line.startswith("late")]
+
+    def test_a_busy_command_is_not_stuck(self):
+        self.place.shell(10, "make all")
+        self.meanwhile = lambda: self.place.group("one", self.place.at * 1000)
+        early = "cannot tell: watched for less than a minute"
+        self.assertEqual(self.answers(0, 100.3, 130.3, 160.3), [early, early, early, "working slowly"])
+        self.assertEqual(self.alarms(), [("open", "long", "c")])
+
+    def test_a_step_of_the_clock_is_no_minute(self):
+        self.place.shell(10, "make all")
+        self.place.group("one")
+        self.meanwhile = lambda: None
+        self.look()
+        late = [line for line in self.watch.look(NOW + HOUR) if line.startswith("late")]
+        self.assertEqual([line.split("\t")[-1] for line in late], ["cannot tell: watched for less than a minute"])
+        self.assertEqual(self.alarms(), [])
+
+    def test_a_command_that_ended_meanwhile_is_not_gone(self):
+        self.meanwhile = lambda: None
+        unseen = "cannot tell: not seen at this look"
+        self.assertEqual(self.answers(0, 100.3), [unseen, unseen])
+        self.assertEqual([row for row in self.rows() if row.startswith("gone")], [])
+        self.assertEqual(self.answers(130.3), [])
+        self.assertEqual(len([row for row in self.rows() if row.startswith("gone")]), 1)
 
 
 class Rows(Case):

@@ -59,7 +59,7 @@ running processes, never from the kind.
 
 | Answer | When |
 |---|---|
-| *gone* | no process fits at two looks in a row, and no unknown group of the session is younger. Such a command is not late any more |
+| *gone* | no process fits at two looks in a row that are 20 seconds or more apart, and no unknown group of the session is younger. Such a command is not late any more |
 | `cannot tell: not seen at this look`, `no process found` | no process fits |
 | `cannot tell:` and a reason | processes cannot be read or are not recognised; two processes or two commands fit; the group is no own one; a group vanished; the text of the command is not known |
 | `cannot tell: watched for less than a minute` | the command is late only since then, or the look before had no answer |
@@ -69,9 +69,13 @@ running processes, never from the kind.
 | `stuck` | under 0.02 thread, and at no look a process that just ran |
 | `cannot tell: little work` | else |
 
+- The 60 seconds lie between two readings of the processes, not between the begins of two looks: a look that has many transcripts to
+  read comes late to the processes, and the next one follows at once. They are taken from a clock that nobody sets and that stands
+  still while the machine sleeps.
 - **Finding the process:** a shell with the session's id in its environment (only this one name is looked at), whose arguments hold the
   letters and digits of the command, compared by length and digest. Times can differ by minutes, so time decides only between two that
   fit, and only when one is more than 60 seconds nearer.
+- A process that cannot be read or understood is left out.
 - Counted are the control group of this shell and all groups with descendants of its processes.
 - An unknown group keeps a command from being *gone* only when it may be the command: an agent holds it, and its first program is not a
   shell whose arguments can be read. Not so are what a finished command left behind (the system took it over), a group that another

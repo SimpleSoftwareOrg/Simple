@@ -38,7 +38,8 @@ def answer(name, at, text="done", failed=False):
 
 
 class World:
-    """Folders in the shape of the kernel's; the caller says when a process or group is there and what it used."""
+    """Folders in the shape of the kernel's; the caller says when a process or group is there and what it used. `at` is the time in ms
+    at which the processes are read, on a clock of its own."""
 
     def __init__(self, case):
         folder = tempfile.TemporaryDirectory()
@@ -53,6 +54,8 @@ class World:
         self.process(1, ["/sbin/init"], group="/init", session=None)
         self.process(2, ["/bin/claude"], group="/session", session=None)
         self.source = processes.Processes(str(self.root / "agents"), str(self.proc), str(self.root))
+        self.at = 0
+        self.source.clock = lambda: self.at
 
     def sockets(self, *states):
         lines = [SOCKET % (number, state, 700 + number) for number, state in enumerate(states)]
@@ -73,7 +76,7 @@ class World:
         folder = self.proc / str(pid)
         (folder / "fd").mkdir(parents=True, exist_ok=True)
         ticks = (start - BOOT * 1000) * TICKS // 1000
-        name = name or os.path.basename(args[0])
+        name = os.path.basename(args[0]) if name is None else name
         (folder / "stat").write_text("%d (%s) %s %d %s %d 0\n" % (pid, name, state, parent, " ".join("0" * 17), ticks))
         (folder / "cgroup").write_text("0::%s\n" % (group if group.startswith("/") else "/agents/" + group))
         (folder / "cmdline").write_bytes(b"".join(arg.encode() + b"\0" for arg in args))

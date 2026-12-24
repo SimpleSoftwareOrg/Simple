@@ -449,7 +449,7 @@ class Watch:
             sights, strange = self.processes.look(commands, [one.name for one in late])
             if strange:
                 lines.append("note\tprocesses not recognised: shells of agents run, but none holds the text of an open command")
-        answers = self.answers.look(sights, now)
+        answers = self.answers.look(sights)
         for one in late:
             if answers[one.name] == command_answer.GONE:
                 self.history.add(gone_row(one, now), now)

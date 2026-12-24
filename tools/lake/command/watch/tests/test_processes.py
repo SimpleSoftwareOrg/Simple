@@ -25,8 +25,9 @@ class Invented(unittest.TestCase):
         self.strange = False
 
     def look(self, second, source=None):
+        self.world.at = second * 1000
         sights, self.strange = (source or self.world.source).look(self.commands, list(self.commands))
-        return self.answers.look(sights, NOW + second * 1000)
+        return self.answers.look(sights)
 
     def minute(self, used=0, group="one"):
         """The answer for the command after a minute in which the group used so many seconds."""
@@ -145,6 +146,23 @@ class Finding(Invented):
         self.idle(group="/session")
         self.assertEqual(self.minute(), "cannot tell: it has no control group of its own")
 
+    def test_a_process_with_an_odd_name_hides_no_other_one(self):
+        """The kernel writes the name as it is, also a line end."""
+        self.idle()
+        for name in ("a\nb", "a) S 1 (b\n", "a\x0bb\x0c\x1c\x1d\x1e\x85\u2028", "", ")"):
+            with self.subTest(name=name):
+                self.world.process(11, ["/bin/cc"], name=name, parent=10, group="two\x0bx")
+                self.world.group("two\x0bx")
+                self.assertEqual(self.minute(60, "two\x0bx"), "working slowly")
+
+    def test_a_process_that_cannot_be_understood_is_left_out(self):
+        self.idle()
+        self.world.process(11, ["/bin/cc"], group="two")
+        for text in ("", "11 (cc", "11 (cc) S 2", "11 (cc) S 2 %s soon 0\n" % " ".join("0" * 17)):
+            with self.subTest(text=text):
+                (self.world.proc / "11" / "stat").write_text(text)
+                self.assertEqual(self.minute(), "stuck")
+
     def test_a_folder_below_the_group_belongs_to_it(self):
         self.idle(group="one/inner")
         self.assertEqual(self.minute(), "stuck")
@@ -239,10 +257,23 @@ class Real(unittest.TestCase):
             self.skipTest("no control group for a test")
         source, answers = processes.Processes(os.path.dirname("/sys/fs/cgroup" + path)), Answers()
         commands = {"c": opened(text, int(time.time() * 1000), "invented")}
-        for second in (0, 60):
-            answer = answers.look(source.look(commands, ["c"])[0], NOW + second * 1000)
+        for at in (0, MINUTE):
+            source.clock = lambda at=at: at
+            answer = answers.look(source.look(commands, ["c"])[0])
         print("a real shell that reads from a pipe nobody writes to: " + answer["c"])
         self.assertEqual(answer["c"], "stuck")
+
+    def test_the_clock_is_one_that_nobody_sets(self):
+        self.assertLess(abs(processes.Processes(None).clock() - time.monotonic() * 1000), MINUTE)
+
+    def test_a_real_process_with_a_line_end_in_its_name_is_read(self):
+        program = "open('/proc/self/comm', 'w').write('a\\nb'); print(flush=True); input()"
+        with subprocess.Popen([sys.executable, "-I", "-c", program], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as child:
+            child.stdout.readline()
+            table = processes.Processes("/sys/fs/cgroup/none").processes()
+            child.stdin.write(b"\n")
+        self.assertEqual((table[str(child.pid)].name, table[str(child.pid)].parent), ("a\nb", str(os.getpid())))
+        self.assertLess(abs(table[str(child.pid)].began - time.time() * 1000), MINUTE)
 
 
 if __name__ == "__main__":

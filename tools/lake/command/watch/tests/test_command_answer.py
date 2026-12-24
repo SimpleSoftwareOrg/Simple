@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import world
+import world  # finds the scripts
 
 from command_answer import Answers, Facts, answer_of
 from processes import Sight
@@ -62,7 +62,7 @@ class Looks(unittest.TestCase):
         self.answers = Answers()
 
     def look(self, second, **sight):
-        return self.answers.look({"c": Sight(**sight)}, world.NOW + second * 1000)["c"]
+        return self.answers.look({"c": Sight(at=second * 1000, **sight)})["c"]
 
     def test_sixty_seconds_are_needed(self):
         self.assertEqual(self.look(0, usage={"g": 5}), "cannot tell: watched for less than a minute")
@@ -113,6 +113,12 @@ class Looks(unittest.TestCase):
         self.assertEqual(self.look(60, found=False), "cannot tell: not seen at this look")
         self.assertEqual(self.look(90, found=False), "gone")
 
+    def test_two_looks_in_a_moment_are_one_to_be_gone(self):
+        for second in (0, 0.3, 19.999):
+            self.assertEqual(self.look(second, found=False), "cannot tell: not seen at this look")
+        self.assertEqual(self.look(20, found=False), "gone")
+        self.assertEqual(self.look(20.3, found=False), "gone")
+
     def test_a_look_without_an_answer_starts_the_minute_again(self):
         self.look(0, usage={"g": 5})
         self.look(30, trouble="two processes fit")
@@ -120,7 +126,7 @@ class Looks(unittest.TestCase):
 
     def test_a_command_that_is_not_late_is_forgotten(self):
         self.look(0, usage={"g": 5})
-        self.answers.look({}, world.NOW + 30000)
+        self.answers.look({})
         self.assertEqual((self.answers.readings, self.answers.missed), ({}, {}))
 
 

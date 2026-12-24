@@ -370,12 +370,14 @@ class Files(unittest.TestCase):
         (place.proc / "10" / "environ").write_text("MARKERSECRET=1\0CLAUDE_CODE_SESSION_ID=s\0MARKERLAST=1\0")
         seen = []
         for second in (0, 60):
+            place.at = second * SECOND
             seen.append(self.look(second * SECOND))
         self.assertEqual([line.split("\t")[-3:] for line in seen[-1] if line.startswith("late")], [["b", "", "stuck"], ["a", "", "stuck"]])
         place.end(10)
         place.end(11)
         place.drop_group("one")
         for second in (90, 120):
+            place.at = second * SECOND
             seen.append(self.look(second * SECOND))
         self.assertEqual([line.split("\t")[-3:] for line in seen[-2] if line.startswith("late")][1],
                          ["a", "", "cannot tell: not seen at this look"])

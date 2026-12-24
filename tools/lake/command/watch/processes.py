@@ -5,6 +5,7 @@ import functools
 import hashlib
 import os
 import stat
+import time
 
 SESSION = b"CLAUDE_CODE_SESSION_ID="
 SHELLS = frozenset(("bash", "dash", "sh", "zsh"))
@@ -20,21 +21,31 @@ OTHER_BYTES = bytes(byte for byte in range(256) if not (byte < 128 and chr(byte)
 Open = collections.namedtuple("Open", "session start size digest")
 Process = collections.namedtuple("Process", "pid name parent state group began")
 Shell = collections.namedtuple("Shell", "pid session text group began")
-Sight = collections.namedtuple("Sight", "found younger trouble usage files runs lock disk sleep elsewhere",
-                               defaults=(True, False, "", {}, {}, False, False, False, False, False))
+Sight = collections.namedtuple("Sight", "found younger trouble usage files runs lock disk sleep elsewhere at",
+                               defaults=(True, False, "", {}, {}, False, False, False, False, False, 0))
 UNREADABLE = Sight(trouble="processes cannot be read")
 
 
+def monotonic():
+    """The time in ms on a clock that nobody sets and that stands still while the machine sleeps, as the processes do."""
+    return time.monotonic_ns() // 1000000
+
+
 class Processes:
-    """`groups` is the folder with one control group per command; `proc` and `root` are where the kernel shows processes and groups."""
+    """`groups` is the folder with one control group per command; `proc` and `root` are where the kernel shows processes and groups.
+
+    `clock` gives the time `at` of what is seen: that of the look at the processes, not of the reading of transcripts before it.
+    """
 
     def __init__(self, groups, proc="/proc", root="/sys/fs/cgroup"):
         self.proc, self.root = proc, root
         self.folder = "/" + os.path.relpath(groups, root) + "/" if groups else None
         self.ticks = os.sysconf("SC_CLK_TCK")
+        self.clock = monotonic
 
     def look(self, commands, late):
         """What is seen of each command of `late`, and whether shells of agents run but none of them fits a command."""
+        at = self.clock()
         try:
             table = self.processes() if self.folder else {}
         except (OSError, ValueError):
@@ -47,7 +58,7 @@ class Processes:
             return dict.fromkeys(late, Sight(trouble="processes not recognised")), True
         owners = owners_of(commands, fits, began)
         strangers = held_by_agents(table, shells)
-        kernel = Kernel(self, table)
+        kernel = Kernel(self, table, at)
         return {name: self.sight(name, commands[name], owners, strangers, began, kernel) for name in late}, False
 
     def sight(self, name, command, owners, strangers, began, kernel):
@@ -56,7 +67,7 @@ class Processes:
             return Sight(trouble="its text is not known")
         if not own:
             younger = any(shell.session in (command.session, None) and began[shell.group] > command.start for shell in strangers)
-            return Sight(found=False, younger=younger)
+            return Sight(found=False, younger=younger, at=kernel.at)
         nearest = nearer({group: abs(began[group] - command.start) for group in own})
         if len(nearest) > 1:
             return Sight(trouble="two processes fit")
@@ -78,15 +89,20 @@ class Processes:
         table = {}
         for pid in filter(str.isdigit, os.listdir(self.proc)):
             try:
-                head, _, tail = self.lines(pid, "stat")[0].rpartition(")")
-                fields = tail.split()
-                path = next(line[3:] for line in self.lines(pid, "cgroup") if line.startswith("0::"))
-            except (OSError, StopIteration, IndexError):
+                process = self.process(pid, boot)
+            except (OSError, StopIteration, IndexError, ValueError):
                 continue
-            if fields[0] not in "ZX":
-                table[pid] = Process(pid, head.partition("(")[2], fields[1], fields[0], self.group_of(path),
-                                     boot + int(fields[19]) * 1000 // self.ticks)
+            if process.state not in "ZX":
+                table[pid] = process
         return table
+
+    def process(self, pid, boot):
+        """The name stands in the file as it is, with any brackets and line ends, so only the last bracket ends it."""
+        head, _, tail = self.text(pid, "stat").rpartition(")")
+        fields = tail.split()
+        path = next(line[3:] for line in self.lines(pid, "cgroup") if line.startswith("0::"))
+        return Process(pid, head.partition("(")[2], fields[1], fields[0], self.group_of(path),
+                       boot + int(fields[19]) * 1000 // self.ticks)
 
     def shells(self, table):
         """Processes that carry a session, with the letters of their arguments, and the first start in each of their groups."""
@@ -109,15 +125,18 @@ class Processes:
         with open(os.path.join(self.proc, *names), "rb") as stream:
             return stream.read()
 
+    def text(self, *names):
+        return self.bytes(*names).decode("utf-8", "replace")
+
     def lines(self, *names):
-        return self.bytes(*names).decode("utf-8", "replace").splitlines()
+        return self.text(*names).removesuffix("\n").split("\n")
 
 
 class Kernel:
     """What one look needs once for all commands: who is whose child, who is blocked by a lock, which sockets are connected."""
 
-    def __init__(self, source, table):
-        self.source, self.table = source, table
+    def __init__(self, source, table, at):
+        self.source, self.table, self.at = source, table, at
         self.children, self.members = {}, {}
         for process in table.values():
             self.children.setdefault(process.parent, []).append(process)
@@ -128,7 +147,7 @@ class Kernel:
 
     def words(self, *names):
         try:
-            return [line.split() for line in self.source.lines(*names)]
+            return [line.split() for line in self.source.lines(*names) if line]
         except OSError:
             return []
 
@@ -143,7 +162,7 @@ class Kernel:
         return family.values()
 
     def sight(self, group):
-        family = self.family(group)
+        family, at = self.family(group), self.source.clock()
         try:
             usage = {name: self.usage(name) for name in {process.group for process in family}}
         except (OSError, StopIteration):
@@ -154,7 +173,7 @@ class Kernel:
         states = {process.state for process in family}
         return Sight(usage=usage, files=files, runs="R" in states, lock=any(process.pid in self.blocked for process in family),
                      disk="D" in states, sleep=any(process.name == "sleep" for process in family),
-                     elsewhere=connected or any(self.is_elsewhere(process) for process in family))
+                     elsewhere=connected or any(self.is_elsewhere(process) for process in family), at=at)
 
     def usage(self, group):
         with open(self.source.root + group + "/cpu.stat", encoding="ascii") as stream:
