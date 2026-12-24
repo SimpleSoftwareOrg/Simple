@@ -105,14 +105,23 @@ static void t_a_run_that_ends_while_the_button_is_down_lets_it_go(ctest_t *test)
     ends_run_ends_at(test, ENDS_BUTTON_DOWN, 1u);
 }
 
+static uint32_t ends_parts_left(void) {
+    const desk_app *app = &ends_kit.app;
+    uint32_t parts = app->mon_active_kind == DESK_MON_NONE || app->mon_active_kind == DESK_MON_SHOT ? 0u : 1u;
+    for (uint32_t idx = 0u; idx < app->mon_count; idx++) {
+        parts += app->mon_q[(app->mon_head + idx) % DESK_APP_QUEUE_CAP].kind != DESK_MON_SHOT;
+    }
+    return parts;
+}
+
 static bool ends_click_behind_a_picture(void) {
     static const desk_app_mon_req picture = {.kind = DESK_MON_SHOT};
     desk_app *app = &ends_kit.app;
     if (!ends_open() || !desk_app_enqueue_mon(app, &picture) || !desk_app_enqueue_mon(app, &picture) || !ends_click()) return false;
-    for (uint32_t turn = 0u; turn < 4u && app->mon_count < 2u; turn++) {
+    for (uint32_t turn = 0u; turn < 4u && ends_parts_left() == 0u; turn++) {
         if (!desk_kit_run_turns(&ends_kit, 1u, 1u)) return false;
     }
-    return app->mon_count == 2u && app->mon_q[app->mon_head].kind == DESK_MON_SHOT;
+    return ends_parts_left() == 1u && app->mon_q[app->mon_head].kind == DESK_MON_SHOT;
 }
 
 static void t_a_click_behind_a_picture_does_not_go_out_after_released(ctest_t *test) {
@@ -123,6 +132,23 @@ static void t_a_click_behind_a_picture_does_not_go_out_after_released(ctest_t *t
     CHECK_EQ_U64(test, ends_kit.app.opening.release_wanted, 0u);
     CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&ends_kit, ends_move), 0u);
     CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&ends_kit, ends_down), 0u);
+}
+
+static bool ends_released_only_at_rest(void) {
+    for (uint32_t turn = 0u; turn < ENDS_TURNS_MOST; turn++) {
+        if (ends_kit.app.opening.release_wanted == 0u) return ends_parts_left() == 0u && ends_input()->active_kind == INPUT_ACTIVE_IDLE;
+        if (!desk_kit_run_turns(&ends_kit, 1u, 1u)) return false;
+    }
+    return false;
+}
+
+static void t_released_is_said_only_when_no_part_is_left(ctest_t *test) {
+    static const work_page_release_wanted wanted = {.request_num = 1u, .run_id = 1u, .state = WORK_PAGE_STATE_RELEASE_FIRST};
+    CHECK(test, ends_click_behind_a_picture());
+    CHECK(test, ends_deliver(WORK_PAGE_RELEASE_WANTED, &wanted, sizeof wanted));
+    CHECK_EQ_U64(test, ends_kit.app.opening.release_wanted, 1u);
+    CHECK_EQ_U64(test, ends_parts_left(), 1u);
+    CHECK(test, ends_released_only_at_rest());
 }
 
 static void t_a_new_app_ends_the_click(ctest_t *test) {
@@ -142,4 +168,5 @@ CTEST_SUITE("desk_root_input_ends",
             {"a_run_that_ends_after_the_move_presses_nothing", t_a_run_that_ends_after_the_move_presses_nothing},
             {"a_run_that_ends_while_the_button_is_down_lets_it_go", t_a_run_that_ends_while_the_button_is_down_lets_it_go},
             {"a_click_behind_a_picture_does_not_go_out_after_released", t_a_click_behind_a_picture_does_not_go_out_after_released},
+            {"released_is_said_only_when_no_part_is_left", t_released_is_said_only_when_no_part_is_left},
             {"a_new_app_ends_the_click", t_a_new_app_ends_the_click})

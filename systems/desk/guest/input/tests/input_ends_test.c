@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "systems/desk/guest/input/tests/input_bench.h"
 
-enum { ENDS_ACTS = 5, ENDS_CAUSES = 4, ENDS_PAYLOAD = 16 };
+enum { ENDS_ACTS = 5, ENDS_CAUSES = 5, ENDS_PAYLOAD = 16, ENDS_START = 2 };
 
 typedef struct ends_cause {
     uint16_t kind;
@@ -15,11 +15,13 @@ static const ends_cause ends_causes[ENDS_CAUSES] = {
     {GUEST_CONSOLE_LOCKED, sizeof(guest_console_locked)},
     {GUEST_CONSOLE_UNLOCKED, sizeof(guest_console_unlocked)},
     {GUEST_MONITOR_DOWN, sizeof(guest_monitor_down)},
+    {EV_KIND_STARTED, sizeof(ev_started)},
 };
 
 static const unsigned char ends_payload[ENDS_PAYLOAD];
 
 static evtest_rc ends_step(const ends_cause *cause) {
+    if (cause->kind == EV_KIND_STARTED) return evtest_kit_start(bench_kit(), ENDS_START, bench_base_time_us);
     return bench_step_raw(cause->kind, ends_payload, cause->len);
 }
 
