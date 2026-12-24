@@ -63,7 +63,10 @@ static void rule_withdraw(ctest_t *test, bool is_deleted) {
 static void rule_closes_by_hand(ctest_t *test) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 1 "));
     approval_kit_restart(test);
-    rule_withdraw(test, false);
+    CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_says(RULE_NOTHING));
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+    CHECK(test, approval_kit_deleted_by_hand(test));
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 0 "));
 }
 

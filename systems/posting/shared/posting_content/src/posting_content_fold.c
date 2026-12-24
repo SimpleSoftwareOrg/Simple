@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "systems/posting/shared/posting_content/src/posting_content_glue.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 
@@ -92,7 +93,7 @@ static void mark_post_inactive(posting_content_state *state, const uint8_t post_
                                uint32_t revision, uint8_t new_state) {
     uint32_t slot = posting_book_find_revision(state->posts, post_id, revision);
     if (slot == PC_NO_SLOT) return;
-    pc_drop_approval(state, slot);
+    pc_drop_approval(state, slot, new_state);
     state->posts[slot].state = new_state;
     state->posts[slot].final_order = pc_take_order(state);
 }
@@ -137,7 +138,7 @@ void posting_content_book_on_rej(void *raw, const ev_head *head, const editorial
 }
 
 static bool stays_online(const posting_content_state *state, uint8_t channel) {
-    return pc_channel_has(state, channel, EDITORIAL_CHAN_CAN_EDIT) && !pc_channel_has(state, channel, EDITORIAL_CHAN_CAN_DELETE);
+    return !pc_channel_has(state, channel, EDITORIAL_CHAN_CAN_DELETE);
 }
 
 void posting_content_book_on_wdr(void *raw, const ev_head *head, const editorial_post_withdrawn *event,
@@ -150,6 +151,7 @@ void posting_content_book_on_wdr(void *raw, const ev_head *head, const editorial
         return;
     }
     mark_post_inactive(state, event->post_id, event->revision, EDITORIAL_POST_WITHDRAWN_STATE);
+    posting_book_note_withdrawn(state->pubs, &(posting_book_send){.post_id = event->post_id, .revision = event->revision}, event->reason);
     slot = posting_book_find_revision(state->posts, event->post_id, event->revision);
     if (event->reason != EDITORIAL_WITHDRAW_PERSON || slot == PC_NO_SLOT) return;
     posting_book_end_live(&state->posts[slot], stays_online(state, state->posts[slot].channel));
@@ -213,12 +215,20 @@ void posting_content_book_on_pflt(void *raw, const ev_head *head, const editoria
     state->pubs[slot].is_final = 0;
 }
 
+void posting_content_book_on_started(void *raw, const ev_head *head, const channels_started *event) {
+    posting_content_state *state = raw;
+    uint32_t slot = pc_find_pub(state, event->pub_id);
+    (void)head;
+    if (slot != PC_NO_SLOT && event->operation == CHANNELS_OP_SEND) state->pubs[slot].sent.is_under_way = 1u;
+}
+
 void posting_content_book_on_ended(void *raw, const ev_head *head, const channels_ended *event) {
     posting_content_state *state = raw;
     uint32_t slot = pc_find_pub(state, event->pub_id);
     (void)head;
     if (slot == PC_NO_SLOT) return;
     state->pubs[slot].is_answered = event->result == CHANNELS_RESULT_LIVE || event->result == CHANNELS_RESULT_UNKNOWN ? 1u : 0u;
+    state->pubs[slot].sent.is_under_way &= state->pubs[slot].is_answered;
 }
 
 static bool pub_live_valid(const editorial_pub_live *event, ev_bytes tail) {
@@ -245,6 +255,23 @@ void posting_content_book_on_plive(void *raw, const ev_head *head, const editori
     if (event->remote_id_bytes > 0 && tail.bytes != NULL) posting_book_set_number(pub, tail.bytes, event->remote_id_bytes);
 }
 
+static uint8_t why_held(const posting_content_state *state, const posting_content_pub *pub, const editorial_pub_failed *event) {
+    const uint32_t slot = posting_book_find_revision(state->posts, pub->post_id, pub->revision);
+    posting_content_approval found;
+    if (event->actor != EDITORIAL_PUB_ACTOR_SYSTEM || event->http_status != 0) return POSTING_CONTENT_NOT_HELD;
+    if (event->outcome != OUTCALL_OUTCOME_REFUSED || event->error_bytes != 0) return POSTING_CONTENT_NOT_HELD;
+    if (slot == PC_NO_SLOT) return POSTING_CONTENT_HELD_UNKNOWN;
+    pc_check_approval(state, &state->posts[slot], &found);
+    if (found.send_why == POSTING_APPROVAL_OK) return POSTING_CONTENT_HELD_UNKNOWN;
+    return found.send_why;
+}
+
+uint8_t posting_content_held_why(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    const uint32_t slot = pc_find_pub(state, pub_id);
+    if (slot == PC_NO_SLOT) return POSTING_CONTENT_NOT_HELD;
+    return state->pubs[slot].sent.held_why;
+}
+
 void posting_content_book_on_pfail(void *raw, const ev_head *head, const editorial_pub_failed *event,
                                    ev_bytes tail) {
     posting_content_state *state = raw;
@@ -257,6 +284,7 @@ void posting_content_book_on_pfail(void *raw, const ev_head *head, const editori
     }
     slot = pc_find_pub(state, event->pub_id);
     if (slot == PC_NO_SLOT) return;
+    state->pubs[slot].sent.held_why = why_held(state, &state->pubs[slot], event);
     state->pubs[slot].state = EDITORIAL_PUB_FAILED_STATE;
     state->pubs[slot].retryable = event->retryable;
     state->pubs[slot].is_final = event->retryable == 0 ? 1u : 0u;

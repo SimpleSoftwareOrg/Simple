@@ -4,6 +4,8 @@
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/tests/schedule_bench.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 enum { MISSED_LIMIT_S = 21600, MISSED_POST = 5, MISSED_CHANNEL = 3 };
 
@@ -102,7 +104,64 @@ static void test_a_post_on_its_way_cannot_be_planned_again(ctest_t *test) {
     CHECK_EQ_U64(test, missed_result.due_count, 0u);
 }
 
+static void test_only_an_event_has_begun(ctest_t *test) {
+    posts_entry *post;
+    CHECK(test, missed_open());
+    post = sched_bench_post(MISSED_POST);
+    CHECK(test, missed_hand_over(SCHED_BENCH_START_UTC + 100));
+    post->event_start_utc = SCHED_BENCH_START_UTC + 150;
+    sched_bench_advance_s(200u);
+    CHECK_EQ_U64(test, missed_told(test, &(editorial_pub_failed){.actor = EDITORIAL_PUB_ACTOR_SYSTEM}), 1u);
+    posting_approval_mark_no_event(post->event_id);
+    CHECK_EQ_U64(test, missed_told(test, &(editorial_pub_failed){.actor = EDITORIAL_PUB_ACTOR_SYSTEM}), 0u);
+}
+
+static void missed_without_place(ctest_t *test) {
+    posting_content_state *content = sched_bench_content();
+    editorial_post_drafted fact = {.event_start_utc = SCHED_BENCH_START_UTC + 90000, .revision = 1, .text_bytes = 4,
+                                   .channel = MISSED_CHANNEL, .brand = 1, .lang = {'e', 'n'}};
+    CHECK(test, missed_open());
+    sched_bench_post_id(fact.post_id, MISSED_POST);
+    posting_approval_mark_no_event(fact.event_id);
+    content->channels[MISSED_CHANNEL - 1].has_desc = 1;
+    content->channels[MISSED_CHANNEL - 1].desc = (editorial_channel_desc){.channel = MISSED_CHANNEL, .mode = 1, .service = 1, .enabled = 1};
+    CHECK(test, posting_content_kit_post(content, &fact, "Text"));
+    CHECK(test, posting_content_kit_approve(content, fact.post_id));
+}
+
+static bool missed_tick_with_place(uint32_t advance_s, uint32_t at_s) {
+    const schedule_sources sources = {.state = sched_bench_state(), .content = sched_bench_content()};
+    clock_tick tick;
+    ev_head head;
+    sched_bench_advance_s(advance_s);
+    head = sched_bench_tick_head(at_s, &tick);
+    return schedule_tick_with(&sources, &head, &tick, &missed_result);
+}
+
+static void test_a_post_without_a_place_holds_back_no_other(ctest_t *test) {
+    missed_without_place(test);
+    CHECK(test, sched_bench_approve(MISSED_POST + 1, 1u, 8u));
+    CHECK(test, sched_bench_schedule(MISSED_POST + 1, 1u, MISSED_CHANNEL, SCHED_BENCH_START_UTC + 200));
+    CHECK(test, missed_tick_with_place(200u, 200u));
+    CHECK_EQ_U64(test, missed_result.due_count, 1u);
+    CHECK_EQ_I64(test, missed_result.due[0].due_utc, SCHED_BENCH_START_UTC + 200);
+    CHECK_EQ_U64(test, missed_result.missed_count, 0u);
+    CHECK_EQ_U64(test, missed_result.wake.after_s, 60u);
+}
+
+static void test_a_post_without_a_place_is_missed_when_it_is_late(ctest_t *test) {
+    missed_without_place(test);
+    CHECK(test, missed_tick_with_place(MISSED_LIMIT_S + 100u, MISSED_LIMIT_S + 100u));
+    CHECK_EQ_U64(test, missed_result.due_count + missed_result.missed_count, 0u);
+    CHECK(test, missed_tick_with_place(1u, MISSED_LIMIT_S + 101u));
+    CHECK_EQ_U64(test, missed_result.due_count, 0u);
+    CHECK_EQ_U64(test, missed_result.missed_count, 1u);
+}
+
 CTEST_SUITE("schedule_missed",
+            {"a_post_without_a_place_holds_back_no_other", test_a_post_without_a_place_holds_back_no_other},
+            {"a_post_without_a_place_is_missed_when_it_is_late", test_a_post_without_a_place_is_missed_when_it_is_late},
+            {"only_an_event_has_begun", test_only_an_event_has_begun},
             {"a_missed_post_is_planned_again_and_leaves_once", test_a_missed_post_is_planned_again_and_leaves_once},
             {"a_post_refused_at_sending_is_told_and_leaves_once_more",
              test_a_post_refused_at_sending_is_told_and_leaves_once_more},

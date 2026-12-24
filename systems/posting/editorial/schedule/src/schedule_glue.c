@@ -136,6 +136,7 @@ static const ev_read schedule_reads[] = {
     {.selector = "editorial.schedule", .bytes = sizeof(schedule_state)},
     {.selector = "editorial.publications", .bytes = sizeof(publications_book)},
     {.selector = "editorial.posts", .bytes = sizeof(posts_state)},
+    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
 };
 
 static const ev_fold schedule_state_folds[] = {
@@ -188,6 +189,10 @@ const schedule_state *schedule_read_schedule(const ev_view *view) {
 
 const publications_book *schedule_read_publications(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(publications_book));
+}
+
+const posting_content_state *schedule_read_content(const ev_view *view) {
+    return ev_view_state(view, 3, sizeof(posting_content_state));
 }
 
 const posts_state *schedule_read_posts(const ev_view *view) {

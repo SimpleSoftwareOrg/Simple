@@ -1,0 +1,26 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_CHANGE_HELD_CHANGE_HELD_H
+#define SYSTEMS_POSTING_EDITORIAL_CHANGE_HELD_CHANGE_HELD_H
+
+#include <stdint.h>
+
+#include "systems/posting/editorial/alert_book/alert_book.h"
+#include "systems/posting/editorial/pub_follow_book/pub_follow_book.h"
+
+typedef enum change_held_why {
+    CHANGE_HELD_NOT = 0,
+    CHANGE_HELD_OFF = 1,
+    CHANGE_HELD_STOPPED = 2,
+    CHANGE_HELD_PAUSED = 3
+} change_held_why;
+
+typedef struct change_held_facts {
+    const posting_alerts_state *alerts;
+    const pub_follow_state *follow;
+    int64_t now_utc;
+} change_held_facts;
+
+change_held_why change_held_by_channel(const change_held_facts *facts, uint8_t channel);
+change_held_why change_held_of(const change_held_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel, uint8_t operation);
+const char *change_held_words(change_held_why why);
+
+#endif

@@ -31,6 +31,8 @@ static const char COMPOSED_PICTURE[] = " Give another picture with compose, usin
 
 static const char APPROVE_AGAIN[] = " To post it after all, approve it again, then call schedule.";
 
+static const char CHANGE_IT[] = " Look at it with show, then approve it again for that message.";
+
 static const char NOT_NOW[] = " Nothing goes out for it for now.";
 
 static const char AS_NEW[] = " To send it as a new post, call withdraw first, then edit, then approve, then schedule.";
@@ -40,6 +42,11 @@ static const char KEPT[] = " This channel cannot take a post down, so the approv
 
 static const char OLD_DOWN_FIRST[] = " Take the old post down first: call withdraw; if an alert then says that it is still online, do what the"
                                      " alert says. Then call edit, approve and schedule.";
+
+static const char OLD_LEAVING[] = "the old post was withdrawn, and it is not certain yet that it is gone, so the new text is not sent.";
+
+static const char WAIT_FOR_OLD[] = " If `alerts` says that the old post may still be online, do what it says; otherwise wait until it is deleted. Then"
+                                   " approve the new text, if nobody has yet, and call schedule.";
 
 static const char WRITE_TEXT[] = " Call edit with text set to the whole text of the post, then approve, then schedule.";
 
@@ -76,6 +83,7 @@ static const char *const PLAIN_WORDS[APPROVAL_WORDS_BEGUN + 1] = {
     [POSTING_APPROVAL_NO_NUMBER] = "Simple cannot change the post that is online, because its number is not known.",
     [POSTING_APPROVAL_NO_TEXT] = "the text of this post is empty.",
     [POSTING_APPROVAL_OLD_ONLINE] = "this channel cannot change the post that is online, so the new text is not sent.",
+    [POSTING_APPROVAL_OLD_CAME] = "this text was approved as a new post, and then an older message of this post turned out to be online.",
     [APPROVAL_WORDS_NOT_HELD] = "the server keeps the newest 128 posts ready to send, and this one is not among them.",
     [APPROVAL_WORDS_BEGUN] = "the event has begun, and a new post goes out only before the start, so nothing can go out for it any more."
 };
@@ -144,10 +152,14 @@ static uint8_t to_approve_why(const posting_content_approval *found) {
     return found->event_why != POSTING_APPROVAL_OK ? found->event_why : with_pictures(found, found->route_why);
 }
 
+static uint8_t again_why(const posting_content_approval *found) {
+    return found->lost_why == POSTING_APPROVAL_OLD_CAME ? POSTING_APPROVAL_OLD_CAME : POSTING_APPROVAL_SETUP_CHANGED;
+}
+
 uint8_t approval_words_why(const posting_content_approval *found, uint8_t state) {
     uint8_t why = to_approve_why(found);
     if (state == EDITORIAL_POST_DRAFT) return why;
-    if (found->approve_again != 0) return why != POSTING_APPROVAL_OK ? why : POSTING_APPROVAL_SETUP_CHANGED;
+    if (found->approve_again != 0) return why != POSTING_APPROVAL_OK ? why : again_why(found);
     if (state != EDITORIAL_POST_APPROVED_STATE && state != EDITORIAL_POST_SCHEDULED_STATE) return found->lost_why;
     if (found->for_edit != 0 && found->edit_why == POSTING_APPROVAL_OK) return POSTING_APPROVAL_OK;
     return approval_words_send_why(found);
@@ -182,7 +194,8 @@ static const char *what_to_do(uint8_t why) {
         [POSTING_APPROVAL_EVENT_OVER] = NOTHING, [POSTING_APPROVAL_EVENT_BEGUN] = NOTHING, [POSTING_APPROVAL_EVENT_NO_ROOM] = NOT_NOW,
         [POSTING_APPROVAL_EVENT_UNKNOWN] = NOT_NOW, [POSTING_APPROVAL_NO_ROUTE] = "",
         [POSTING_APPROVAL_OTHER_BRANDS] = "", [POSTING_APPROVAL_SETUP_CHANGED] = APPROVE_AGAIN,
-        [POSTING_APPROVAL_EDIT_ONLY] = AS_NEW, [POSTING_APPROVAL_NO_TEXT] = WRITE_TEXT, [POSTING_APPROVAL_OLD_ONLINE] = OLD_DOWN_FIRST
+        [POSTING_APPROVAL_EDIT_ONLY] = AS_NEW, [POSTING_APPROVAL_NO_TEXT] = WRITE_TEXT, [POSTING_APPROVAL_OLD_ONLINE] = OLD_DOWN_FIRST,
+        [POSTING_APPROVAL_OLD_CAME] = CHANGE_IT
     };
     return why > APPROVAL_WORDS_BEGUN || ways[why] == NULL ? AGAIN : ways[why];
 }
@@ -198,7 +211,12 @@ static const char *begun_advice(const approval_words_case *item) {
     return item->state == EDITORIAL_POST_DRAFT ? REJECT_IT : LEAVE_IT;
 }
 
+static bool is_leaving(const approval_words_case *item) {
+    return item->why == POSTING_APPROVAL_OLD_ONLINE && item->found != NULL && item->found->older_live == POSTING_CONTENT_LIVE_LEAVING;
+}
+
 static const char *old_post_advice(const approval_words_case *item) {
+    if (is_leaving(item) && item->found->phase == POSTING_PHASE_AHEAD) return WAIT_FOR_OLD;
     if (item->why == POSTING_APPROVAL_EDIT_ONLY && item->found->older_live == POSTING_CONTENT_LIVE_KEPT) return KEPT;
     if (item->why == POSTING_APPROVAL_OLD_ONLINE && item->found->phase != POSTING_PHASE_AHEAD) return LEAVE_IT;
     return what_to_do(item->why);
@@ -212,6 +230,7 @@ static const char *advice_of(const approval_words_case *item) {
 }
 
 static const char *plain_words_of(const approval_words_case *item) {
+    if (is_leaving(item)) return OLD_LEAVING;
     return item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->too_long != 0 ? TOO_LONG : PLAIN_WORDS[item->why];
 }
 
@@ -250,6 +269,6 @@ void approval_words_say(posting_view_buf *buf, const approval_words_case *item) 
     posting_view_buf_cstr(buf, item->lead);
     approval_words_put_why(buf, item);
     if (is_settled_first(item)) resolve_words_settle(buf, item->settle_pub);
-    else if (item->online != 0) approval_words_online(buf, item);
+    else if (item->online != 0 && !is_leaving(item)) approval_words_online(buf, item);
     else posting_view_buf_cstr(buf, advice_of(item));
 }

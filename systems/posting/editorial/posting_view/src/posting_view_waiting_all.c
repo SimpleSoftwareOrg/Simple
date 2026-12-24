@@ -16,6 +16,7 @@ static void scan_posts(const posting_view_facts *facts, uint8_t wanted, posting_
         const posts_entry *entry = &facts->posts->entries[slot];
         if (facts->order->post_waits[slot] != wanted) continue;
         posting_groups_note(group, posting_view_wait_stamp(entry), entry->post_id);
+        group->channel = entry->channel;
     }
 }
 
@@ -51,6 +52,8 @@ static const posting_view_group WAIT_GROUPS[] = {
     {{"unknown", "resolve", POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_UNKNOWN, {0}},
     {{"manual_packs", "manual_posted", POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_PACKS, {0}},
     {{"posts_stopped", "switch_set", POSTING_ALERT_ARG_CHANNEL, {0}}, POSTING_VIEW_GROUP_STOPPED, {0}},
+    {{"no_destination", "route_ids_set", POSTING_ALERT_ARG_CHANNEL, {0}}, POSTING_VIEW_GROUP_NOWHERE, {0}},
+    {{"changes_paused", "none", POSTING_ALERT_ARG_NONE, {0}}, POSTING_VIEW_GROUP_PAUSED, {0}},
     {{"no_time", "schedule", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_NO_TIME, {0}},
     {{"posts_missed", "schedule", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_MISSED, {0}},
     {{"plans_lost", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_LOST, {0}},
@@ -99,6 +102,15 @@ static void name_drafts_step(const posting_view_facts *facts, posting_group *gro
     group->others_label = " others_to_edit=";
 }
 
+static void name_missing(const posting_view_facts *facts, posting_group *group, posting_group_line *line) {
+    const posts_entry *held = group->count == 0 ? NULL : posts_find(facts->posts, group->subject);
+    posting_facts_missing missing;
+    if (held == NULL) return;
+    missing = posting_facts_missing_beside(facts, held);
+    line->action = missing.step.action;
+    memcpy(group->subject, missing.post_id, EDITORIAL_ID_BYTES);
+}
+
 static void append_wait_group(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_view_group *wanted) {
     posting_group group = {0};
     posting_group_line line = wanted->line;
@@ -106,6 +118,7 @@ static void append_wait_group(posting_view_buf *buf, const posting_view_ctx *ctx
     scan_pubs(&ctx->facts, wanted->kind, &group);
     if (line.action == NULL) line.action = posting_alerts_action(POSTING_ALERT_PUB_WAIT, group.reason, false).name;
     if (wanted->kind == POSTING_VIEW_GROUP_DRAFTS) name_drafts_step(&ctx->facts, &group, &line);
+    if (wanted->kind == POSTING_VIEW_GROUP_HELD) name_missing(&ctx->facts, &group, &line);
     put_group(buf, ctx, &group, line);
 }
 

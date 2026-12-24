@@ -24,11 +24,12 @@ static core_buf_t stage_buf_outcome_first;
 static core_buf_t stage_buf_outcome_second;
 
 static const char desk_stage_title_keys[] =
-    "shift:1;s:1;s:0;shift:0;h:1;h:0;o:1;o:0;w:1;w:0;spc:1;spc:0;1:1;1:0;";
+    "alt_r:1;shift:1;bracket_left:1;bracket_left:0;shift:0;alt_r:0;"
+    "alt_r:1;o:1;o:0;alt_r:0;alt_r:1;u:1;u:0;alt_r:0;spc:1;spc:0;1:1;1:0;";
 
 static const char desk_stage_live_url[] = "https://form.test.example/p/41";
 static const char desk_stage_field_hash[] =
-    "b743d653d31a6acc72225671de9b53c49789da99c96de657ebf76a46cb1e6e01";
+    "b4ef09bfda1e1463c20ff2e65c17e49eb24cf114af455052aa6a33de15106ca4";
 
 static void desk_stage_init_buffers(ctest_t *test) {
     CHECK(test, core_buf_init(&stage_buf_first, stage_listing_first, sizeof stage_listing_first));
@@ -105,8 +106,8 @@ static void desk_stage_check_success_report(ctest_t *test) {
     CHECK_EQ_STR(test, desk_scene_report_url(&stage_scene), desk_stage_live_url);
     CHECK_EQ_STR(test, desk_scene_report_reason(&stage_scene), "");
     CHECK_EQ_U64(test, desk_scene_report_submitted(&stage_scene), 1u);
-    CHECK(test, !desk_scene_events_has(&stage_scene, "Show 1"));
-    CHECK(test, !desk_scene_events_has(&stage_scene, "Doors 20:00"));
+    CHECK(test, !desk_scene_events_has(&stage_scene, "\xD0\xA8\xD0\xBE\xD1\x83 1"));
+    CHECK(test, !desk_scene_events_has(&stage_scene, "\xD0\x92\xD1\x80\xD0\xB0\xD1\x82\xD0\xB8 20:00"));
     CHECK(test, !desk_scene_events_has(&stage_scene, "2027-03-14"));
 }
 
@@ -298,8 +299,8 @@ static void desk_stage_check_refused_site(ctest_t *test) {
 }
 
 static void desk_stage_check_refused_events(ctest_t *test) {
-    CHECK(test, !desk_scene_events_has(&stage_scene, "Show 1"));
-    CHECK(test, !desk_scene_events_has(&stage_scene, "Doors 20:00"));
+    CHECK(test, !desk_scene_events_has(&stage_scene, "\xD0\xA8\xD0\xBE\xD1\x83 1"));
+    CHECK(test, !desk_scene_events_has(&stage_scene, "\xD0\x92\xD1\x80\xD0\xB0\xD1\x82\xD0\xB8 20:00"));
     CHECK(test, !desk_scene_events_has(&stage_scene, "2027-03-14"));
 }
 

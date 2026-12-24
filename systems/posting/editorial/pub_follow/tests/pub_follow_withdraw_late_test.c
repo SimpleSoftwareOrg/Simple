@@ -143,7 +143,49 @@ static void t_withdrawn_late_a_delete_takes_the_edited_message_with_it(ctest_t *
     CHECK_EQ_U64(test, closed.reason, EDITORIAL_FOLLOW_CLOSED_WITHDRAWN);
 }
 
+static void t_withdrawn_late_a_new_text_does_not_keep_the_first_send(ctest_t *test) {
+    static const uint8_t reasons[] = {EDITORIAL_WITHDRAW_PERSON, EDITORIAL_WITHDRAW_EVENT_CANCELLED};
+    static const uint8_t told[] = {EDITORIAL_FOLLOW_ALERT_PERSON, EDITORIAL_FOLLOW_ALERT_CANCELLED};
+    for (size_t index = 0; index < sizeof reasons; index++) {
+        for (uint32_t can_delete = 0; can_delete < 2u; can_delete++) {
+            editorial_pub_follow_alert alert = {0};
+            CHECK(test, withdrawn_late_open(can_delete != 0u ? EDITORIAL_CHAN_CAN_DELETE : EDITORIAL_CHAN_CAN_EDIT, EDITORIAL_POST_DRAFT));
+            memcpy(pub_follow_bench_content()->pubs[0].pub_id, late_pub_id, EDITORIAL_ID_BYTES);
+            pub_follow_bench_content()->pubs[0].used = 1u;
+            pub_follow_bench_content()->pubs[0].sent.withdrawn_for = reasons[index];
+            CHECK(test, withdrawn_goes_live());
+            CHECK_EQ_U64(test, pub_follow_bench_outputs(), 1u);
+            CHECK_EQ_U64(test, withdrawn_outputs_of(EDITORIAL_PUB_FOLLOW_ALERT, (unsigned char *)&alert, sizeof alert), 1u - can_delete);
+            CHECK_EQ_U64(test, alert.reason, can_delete != 0u ? 0u : told[index]);
+        }
+    }
+}
+
+static uint32_t withdrawn_stops_the_new_text(ctest_t *test, uint16_t flags, uint8_t post_state) {
+    editorial_post_stale stale = {0};
+    CHECK(test, withdrawn_late_open(flags, post_state));
+    pub_follow_bench_posts()->entries[0].revision = 2u;
+    memcpy(pub_follow_bench_content()->pubs[0].pub_id, late_pub_id, EDITORIAL_ID_BYTES);
+    pub_follow_bench_content()->pubs[0].used = 1u;
+    pub_follow_bench_content()->pubs[0].sent.withdrawn_for = EDITORIAL_WITHDRAW_PERSON;
+    CHECK(test, withdrawn_goes_live());
+    if (withdrawn_outputs_of(EDITORIAL_POST_STALE, (unsigned char *)&stale, sizeof stale) == 0u) return 0u;
+    CHECK_EQ_MEM(test, stale.post_id, EDITORIAL_ID_BYTES, late_post_id, EDITORIAL_ID_BYTES);
+    return stale.revision;
+}
+
+static void t_withdrawn_late_an_approved_new_text_waits_for_a_new_look(ctest_t *test) {
+    const uint16_t both = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE;
+    CHECK_EQ_U64(test, withdrawn_stops_the_new_text(test, EDITORIAL_CHAN_CAN_EDIT, EDITORIAL_POST_APPROVED_STATE), 2u);
+    CHECK_EQ_U64(test, withdrawn_stops_the_new_text(test, EDITORIAL_CHAN_CAN_EDIT, EDITORIAL_POST_SCHEDULED_STATE), 2u);
+    CHECK_EQ_U64(test, withdrawn_stops_the_new_text(test, EDITORIAL_CHAN_CAN_EDIT, EDITORIAL_POST_DRAFT), 0u);
+    CHECK_EQ_U64(test, withdrawn_stops_the_new_text(test, both, EDITORIAL_POST_APPROVED_STATE), 0u);
+    CHECK_EQ_U64(test, withdrawn_stops_the_new_text(test, 0u, EDITORIAL_POST_APPROVED_STATE), 0u);
+}
+
 CTEST_SUITE("pub_follow_withdraw_late",
+            {"an_approved_new_text_waits_for_a_new_look", t_withdrawn_late_an_approved_new_text_waits_for_a_new_look},
+            {"a_new_text_does_not_keep_the_first_send", t_withdrawn_late_a_new_text_does_not_keep_the_first_send},
             {"a_withdrawn_post_that_goes_live_is_deleted", t_withdrawn_late_a_withdrawn_post_that_goes_live_is_deleted},
             {"a_number_a_person_types_is_not_deleted", t_withdrawn_late_a_number_a_person_types_is_not_deleted},
             {"without_delete_a_person_gets_the_alert", t_withdrawn_late_without_delete_a_person_gets_the_alert},

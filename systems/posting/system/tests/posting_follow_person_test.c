@@ -3,7 +3,8 @@
 #include "systems/posting/system/tests/posting_composed_kit.h"
 #include "systems/posting/system/tests/posting_place_kit.h"
 
-enum { PERSON_BOT = 1, PERSON_CAN_EDIT = 1, PERSON_CAN_DELETE = 2, PERSON_MOVE_S = 3600 };
+enum { PERSON_BOT = 1, PERSON_CAN_EDIT = 1, PERSON_CAN_DELETE = 2, PERSON_MOVE_S = 3600,
+       PERSON_PUBLISHED = 1, PERSON_HIDDEN = 4 };
 
 static const char PERSON_LIVE[] =
     "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
@@ -305,7 +306,7 @@ static void t_an_edit_of_a_live_post_needs_no_right_to_delete(ctest_t *test) {
 
 static void t_an_edit_of_a_live_post_names_the_hand_last(ctest_t *test) {
     person_go_live_on(test, 0);
-    person_edit_is_refused(test, "Simple cannot change or delete it on this channel. Remove it there by hand, call withdraw,");
+    person_edit_is_refused(test, "Simple cannot change or delete it on this channel. Remove it there by hand, call withdraw and do what its answer says,");
     person_go_live_on(test, PERSON_CAN_DELETE);
     person_edit_is_refused(test, "call withdraw, which takes it down,");
 }
@@ -334,7 +335,57 @@ static void t_an_approved_correction_is_not_held_for_the_week(ctest_t *test) {
     CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "/editMessage"));
 }
 
+static const char PERSON_BY_HAND[] = "old post remains live; remove it by hand";
+
+static bool person_alert_says(ctest_t *test, const char *words) {
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    return approval_kit_says(words);
+}
+
+static void person_withdrawal_is(ctest_t *test, bool stands, bool is_taken_back) {
+    approval_kit_run_to_call(test);
+    CHECK_EQ_I64(test, person_alert_says(test, PERSON_BY_HAND), stands);
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK_EQ_I64(test, approval_kit_says("online: this post was withdrawn and is wanted again since the text approved on Friday, 15 January 2027 at "),
+                 is_taken_back);
+}
+
+static void t_a_withdrawal_stands_until_a_text_is_approved(ctest_t *test) {
+    person_go_live(test);
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    person_withdrawal_is(test, true, false);
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_EDIT, PERSON_OWN_RETIMED));
+    person_withdrawal_is(test, true, false);
+    CHECK(test, approval_kit_says("online: this post was withdrawn and its message is still online. To end it, delete it there by hand, then"
+                                  " call resolve as `alerts` says. Or approve this new text: then the post is wanted again and"
+                                  " the text changes the live message.\n"));
+    CHECK(test, !approval_kit_says("stays online as it is"));
+    CHECK(test, place_kit_drafted_approve(test));
+    person_withdrawal_is(test, false, true);
+    approval_kit_answer(test, PERSON_LIVE);
+    person_withdrawal_is(test, false, true);
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    person_withdrawal_is(test, true, false);
+}
+
+static void t_news_of_the_event_do_not_hide_a_withdrawal(ctest_t *test) {
+    static const uint8_t statuses[] = {PERSON_HIDDEN, PERSON_PUBLISHED};
+    person_go_live(test);
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_EDIT, PERSON_OWN_RETIMED));
+    for (size_t index = 0; index < sizeof statuses; index++) {
+        approval_kit_event(test, APPROVAL_KIT_START, statuses[index]);
+        approval_kit_run_to_call(test);
+        CHECK(test, person_alert_says(test, PERSON_BY_HAND) && !approval_kit_says("hidden"));
+    }
+    person_move(test);
+    CHECK(test, person_alert_says(test, PERSON_BY_HAND) && !approval_kit_says("the event of a live post changed"));
+    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+}
+
 CTEST_SUITE("posting_follow_person",
+            {"news_of_the_event_do_not_hide_a_withdrawal", t_news_of_the_event_do_not_hide_a_withdrawal},
+            {"a_withdrawal_stands_until_a_text_is_approved", t_a_withdrawal_stands_until_a_text_is_approved},
             {"an_approved_correction_is_not_held_for_the_week", t_an_approved_correction_is_not_held_for_the_week},
             {"a_moved_start_keeps_the_words_of_a_person", t_a_moved_start_keeps_the_words_of_a_person},
             {"nothing_goes_out_before_the_choice", t_nothing_goes_out_before_the_choice},

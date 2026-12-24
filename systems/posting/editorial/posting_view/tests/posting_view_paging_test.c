@@ -2,9 +2,12 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_bench.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
-enum { PAGING_MOST = 200, PAGING_START_UTC = 1800043200, PAGING_NOW_UTC = 1800000000 };
+enum { PAGING_MOST = 200, PAGING_NOWHERE = 40, PAGING_START_UTC = 1800043200, PAGING_NOW_UTC = 1800000000 };
 
 static posting_view_bench paging_bench;
 static uint8_t paging_seen[PAGING_MOST + 1];
@@ -211,7 +214,55 @@ static void t_an_offset_past_the_end_says_so(ctest_t *test) {
     CHECK(test, strstr(paging_bench.rendered, "no rows at offset=40; the list has 17\n") != NULL);
 }
 
+static void paging_seed_nowhere(ctest_t *test, uint32_t num) {
+    posting_content_state *content = posting_view_bench_content();
+    const posting_view_bench_post_spec spec = {.num = num, .channel = 1u, .state = EDITORIAL_POST_APPROVED_STATE, .text = "Post",
+                                               .stamp_us = POSTING_VIEW_BENCH_BASE_US + num,
+                                               .event_start_utc = PAGING_START_UTC + (int64_t)num * 86400};
+    editorial_post_drafted fact = {.event_start_utc = spec.event_start_utc, .revision = 1, .text_bytes = 4, .channel = 1, .brand = 1,
+                                   .lang = {'e', 'n'}};
+    posting_view_bench_id(fact.post_id, 0x10u, num);
+    posting_approval_mark_no_event(fact.event_id);
+    posting_view_bench_seed_post(&spec);
+    CHECK(test, posting_content_kit_post(content, &fact, "Post"));
+    CHECK(test, posting_content_kit_approve(content, fact.post_id));
+}
+
+static void t_posts_without_a_destination_stand_beside_other_alerts(ctest_t *test) {
+    CHECK(test, posting_view_bench_open(&paging_bench));
+    posting_view_bench_content()->channels[0].has_desc = 1;
+    posting_view_bench_content()->channels[0].desc = (editorial_channel_desc){.channel = 1, .mode = EDITORIAL_MODE_API, .service = 1, .enabled = 1};
+    for (uint32_t num = 1u; num <= PAGING_NOWHERE; num++) paging_seed_nowhere(test, num);
+    paging_walk(test, POSTING_TOOL_WAITING, "\npost ", PAGING_NOWHERE);
+    paging_walk(test, POSTING_TOOL_ALERTS, " subject=", PAGING_NOWHERE);
+    for (uint32_t num = PAGING_NOWHERE + 1u; num <= PAGING_NOWHERE + 20u; num++) paging_seed_alert(num);
+    paging_walk(test, POSTING_TOOL_ALERTS, " subject=", PAGING_NOWHERE + 20u);
+}
+
+static bool paging_nowhere_says(ctest_t *test, uint8_t pub_state, const char *words) {
+    const posting_view_bench_pub_spec pub = {.num = 1u, .channel = 1u, .state = pub_state, .stamp_us = POSTING_VIEW_BENCH_BASE_US};
+    publications_record *record = &posting_view_bench_pubs()->records[0];
+    CHECK(test, posting_view_bench_open(&paging_bench));
+    posting_view_bench_content()->channels[0].has_desc = 1;
+    posting_view_bench_content()->channels[0].desc = (editorial_channel_desc){.channel = 1, .mode = EDITORIAL_MODE_API, .service = 1, .enabled = 1};
+    paging_seed_nowhere(test, 1u);
+    posting_view_bench_seed_pub(&pub);
+    CHECK(test, posting_view_facts_pub_id(&posting_view_bench_posts()->entries[0], record->pub_id));
+    paging_page(test, POSTING_TOOL_ALERTS, 0u);
+    return strstr(paging_bench.rendered, words) != NULL;
+}
+
+static void t_a_post_that_was_handed_over_is_not_told_to_wait(ctest_t *test) {
+    static const char lost[] = "this post is on its way already and fails all the same: then withdraw it, call edit, approve it and schedule it again";
+    CHECK(test, paging_nowhere_says(test, EDITORIAL_PUB_IN_FLIGHT_STATE, lost));
+    CHECK(test, paging_nowhere_says(test, EDITORIAL_PUB_DUE_STATE, lost));
+    CHECK(test, strstr(paging_bench.rendered, "goes out at its time") == NULL);
+    CHECK(test, !paging_nowhere_says(test, EDITORIAL_PUB_FAILED_STATE, "no_destination"));
+}
+
 CTEST_SUITE("posting_view_paging",
+            {"a_post_that_was_handed_over_is_not_told_to_wait", t_a_post_that_was_handed_over_is_not_told_to_wait},
+            {"posts_without_a_destination_stand_beside_other_alerts", t_posts_without_a_destination_stand_beside_other_alerts},
             {"no_rows", t_no_rows},
             {"one_row", t_one_row},
             {"sixteen_rows", t_sixteen_rows},

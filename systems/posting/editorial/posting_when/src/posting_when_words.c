@@ -98,6 +98,8 @@ static void say_planned(posting_view_buf *buf, const posting_when_place *place, 
     put_post(buf, place);
     if (place->mode == EDITORIAL_MODE_MANUAL) {
         posting_view_buf_cstr(buf, " is ready for a person to post by hand on ");
+    } else if (place->goes_nowhere != 0) {
+        posting_view_buf_cstr(buf, " is planned for ");
     } else {
         posting_view_buf_cstr(buf, answer->form == POSTING_WHEN_FORM_NOW ? " goes out now on " : " goes out on ");
     }

@@ -47,7 +47,7 @@ channel codecs right before a call (`posting_content_lookup`) all use it. It com
 | `route_why` | 0, or: no rule sends this event here, or the channel has places only for other brands (asked at `approve` alone) |
 | `marks` | the settings that changed after the approval (`posting_route_marks`); `place_changed_us` is when the place first changed |
 | `route`, `subject` | what holds now: place, story or feed post; and for which brand, kind and language |
-| `approve_again` | 1: the post went stale by a changed setting; a new approval is enough |
+| `approve_again` | 1: the post went stale by a changed setting or an older message that came online; a new approval is enough |
 | `edits_live`, `can_edit`, `live_picture` | the next approval changes a live post; the channel can edit; the live post has a picture |
 | `pictures_why` | 0: every picture has an address under the picture base and the channel sends that many (`picture_count`, `picture_max`). It is separate from `send_why`: `approve`, `schedule` and the manual pack refuse by it, and each codec refuses with its own code |
 | `lost_why` | why the approval was lost when the post went stale |
@@ -65,18 +65,41 @@ A desk run counts from the moment a worker holds it, because nobody can tell whe
 (`posting_content_without_number`). An approval would then replace nothing, or make a second message, so the cause is
 `POSTING_APPROVAL_NO_NUMBER` until `resolve` gets the number or hears that the message is gone. In the second case
 `editorial.pub_follow_closed` marks the publication as closed, the post counts as not online, and the next approval is for a new post.
-A change that is closed as `SUPERSEDED` while nothing newer is online went into a message that is being deleted: the post counts as
-not online as well.
+A change that is closed as `SUPERSEDED` went into a message that a newer one replaces, or that is being deleted. In the second case the
+message stays on the way out: the change does not make it a live post again.
 A confirmed `editorial.pub_live` by the system opens it again: the old message is online, so nothing new may go out beside it.
 
-While an older text of the post is online (`older_live`) and the channel cannot edit it, `send_why` is `POSTING_APPROVAL_OLD_ONLINE`: a
-send now would be a second message, whoever asks for it. It ends when the post is withdrawn or its message is deleted.
+**May an older message of this post still be online?** `older_live` is the one answer, and every way out asks it: `approve`, `schedule`, the
+week, the rhythm, and once more right before the call. Unless the new text replaces that message, `send_why` is then
+`POSTING_APPROVAL_OLD_ONLINE`: a send now would be a second message, whoever asks for it. It ends when the message is known to be gone:
+`editorial.pub_follow_closed` `WITHDRAWN`, after a confirmed deletion, a certain look, or the word of a person (`resolve` `not_online`).
+Asking for the deletion is no proof, and neither is `withdraw`. A post that was withdrawn while its send was on its way counts the same
+(`posting_book_withdrawn_send`): its message may come online any moment, and it is deleted then. A send is on its way from
+`channels.started` until `channels.ended` says that nothing went out; one that was withdrawn before never starts, and holds nothing back. Other posts on the channel are not held back.
+`posting_content_stays_online` is the narrower question for words, lengths and pictures: is a message online that is to stay? A message on the
+way out holds back the new text, but that text is a new post, with its own picture and its own steps.
+Where the channel can edit it and the approval was given for a new post, `send_why` is `POSTING_APPROVAL_OLD_CAME`: the older message came
+online, or was found, after the approval. `EDIT_ONLY` stays for an approval that was given for a change.
+
+`posting_content_held_why(state, pub_id)` is about a planned post that Simple itself did not send: the `send_why` that today's rules give at the
+moment the refusal is folded. It is not a recorded cause. The channel's code refused one or more steps before, perhaps for another cause.
+`POSTING_CONTENT_NOT_HELD`: no refusal by Simple, or one that is not recognised as such. `POSTING_CONTENT_HELD_UNKNOWN`: Simple refused, and
+today's rules see nothing in the way. A replay of an older log gives what today's rules say about it, not what the rules said then.
 
 A post whose text is empty, or holds nothing anybody can see (`posting_utf8_says_something`), does not go out: the cause is
 `POSTING_APPROVAL_NO_TEXT` in `route_why`, when no picture problem holds the post already, and in `send_why` and `edit_why`
 where the post would otherwise go, also for an approval given before this rule.
 The one exception is `posting_content_goes_bare`: a post of an event on a channel that sends the event as its own fields, whose
 route's form has an empty `parts` list, was made without a text on purpose.
+
+`posting_content_waits_only_for(state, pub_id)` answers whether an approved text has no time yet and could be scheduled as soon as the
+publication `pub_id` is known to be gone. `resolve` uses it for its last sentence; it decides nothing about sending.
+
+`posting_content_has_no_place(state, post_id, &route_id)` answers that a post of an API channel has nowhere to go and is not online, and
+gives the route whose ids are missing: 0 is the channel's default, another number is a route that has ids, but none that names a place.
+`posting_content_goes_nowhere(state, post_id)` is true when such a post is approved or planned and nothing else holds it. It reads the same
+applied route as the approval check, so the lists, `schedule` and `approve` cannot disagree. Manual and desk channels never ask for a place.
+`posting_content_change_has_no_place` answers the same for a post that is online in an older version: a correction needs the old destination.
 
 `posting_content_sent_place(state, pub_id)` gives the place a publication was sent to, or `NULL` when it is not known.
 `posting_content_place_held(state, pub_id)` answers whether the route of its post still names that place. It compares the ids, so a
@@ -93,9 +116,9 @@ A post without an event has no start that ends it: `phase` is always `POSTING_PH
 looks at the time it was written for. How late its call may leave is bounded by the missed limit alone.
 
 An approval in an older form holds for nothing: it asks for a new one. An approval given while an older revision is live, on a
-channel that can edit, is for the edit. `is_live` and `older_live` are cleared when a person withdraws the post, and when the deletion of the
-publication is asked while no newer one is live. On a channel that
-can edit but not delete, `older_live` is then `POSTING_CONTENT_LIVE_KEPT`: the post is still online, so approvals stay edits.
+channel that can edit, is for the edit. When a person withdraws the post, or the deletion of the publication is asked while no newer one is
+live, `older_live` becomes `POSTING_CONTENT_LIVE_LEAVING`: an approval is then no edit, because that message is to go. On a channel that
+cannot delete it becomes `POSTING_CONTENT_LIVE_KEPT`: the post is still online, so approvals stay edits where the channel can edit.
 
 `pc_take_approval` keeps the setup of the channel with the approval. Every fact that can change it (routes, ids, story, the event's brand and
 kind) is compared for all approved posts that are not live (`pc_note_changes`), in the order of the log. The picture base, the

@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-enum { POSTING_STOPS_CHANNELS = 16, POSTING_STOPS_KEPT = 4, POSTING_STOPS_BYTES = 1792 };
+enum { POSTING_STOPS_CHANNELS = 16, POSTING_STOPS_KEPT = 4, POSTING_STOPS_BYTES = 1920 };
 
 typedef enum posting_stops_cause {
     POSTING_STOPS_OFF = 0,
@@ -21,6 +21,7 @@ typedef struct posting_stop {
 typedef struct posting_stops_channel {
     posting_stop past[POSTING_STOPS_KEPT];
     int64_t since_us;
+    int64_t paused_until_us;
     uint32_t next;
     uint8_t cause;
     uint8_t reserved[3];
@@ -36,6 +37,8 @@ _Static_assert(sizeof(posting_stops) == POSTING_STOPS_BYTES, "the stops have no 
 void posting_stops_switch(posting_stops *stops, uint8_t channel, uint8_t enabled, int64_t time_us);
 void posting_stops_halt(posting_stops *stops, uint8_t channel, int64_t time_us);
 void posting_stops_resume(posting_stops *stops, uint8_t channel, int64_t time_us);
+void posting_stops_pause(posting_stops *stops, uint8_t channel, int64_t time_us, uint32_t wait_s);
+uint64_t posting_stops_pause_left_s(const posting_stops *stops, uint8_t channel, int64_t utc);
 uint8_t posting_stops_at(const posting_stops *stops, uint8_t channel, int64_t utc);
 
 #endif

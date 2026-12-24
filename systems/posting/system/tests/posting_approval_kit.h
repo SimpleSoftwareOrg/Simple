@@ -39,6 +39,7 @@ uint32_t approval_kit_count(uint16_t kind);
 bool approval_kit_tool(ctest_t *test, uint16_t tool, const char *args);
 bool approval_kit_post_tool(ctest_t *test, uint16_t tool, const char *more);
 bool approval_kit_approve(ctest_t *test);
+bool approval_kit_deleted_by_hand(ctest_t *test);
 bool approval_kit_says(const char *needle);
 const char *approval_kit_reply(void);
 const posts_entry *approval_kit_post(void);

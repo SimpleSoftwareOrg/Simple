@@ -111,10 +111,26 @@ static bool spoken_resolve(spoken_turn *turn) {
     return club_life_call("posting", arguments);
 }
 
+static bool spoken_do_the_answer(spoken_turn *turn) {
+    (void)turn;
+    return strstr(club_life_reply(), "call resolve with pub_id=") == NULL || club_life_advice_answer("not_online");
+}
+
+static bool spoken_place(spoken_turn *turn) {
+    static char arguments[SPOKEN_ARGUMENTS];
+    unsigned route_id = 0;
+    unsigned channel = 0;
+    if (sscanf(turn->rest, ", route_id %u and channel %u", &route_id, &channel) != 2) return false;
+    (void)snprintf(arguments, sizeof arguments, "\"action\":\"route_ids_set\",\"route_id\":%u,\"channel\":%u,\"destinations\":[%s]", route_id,
+                   channel, "{\"kind\":1,\"value\":\"-1009998887776\"}");
+    return club_life_call("posting", arguments);
+}
+
 static const spoken_verb spoken_verbs[] = {
     {"show", spoken_show},         {"edit", spoken_edit},     {"approve", spoken_approve}, {"schedule", spoken_schedule},
     {"withdraw", spoken_withdraw}, {"delete", spoken_delete}, {"remove", spoken_delete}, {"resolve", spoken_resolve},
-    {"correct", spoken_correct},
+    {"correct", spoken_correct},   {"do what its answer says", spoken_do_the_answer},
+    {"route_ids_set", spoken_place},
 };
 
 static bool spoken_is_word(const char *sentence, const char *place, size_t length) {

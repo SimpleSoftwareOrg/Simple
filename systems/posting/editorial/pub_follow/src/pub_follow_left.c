@@ -7,11 +7,36 @@ static bool newer_is_out(const pub_follow_left *item) {
 }
 
 bool pub_follow_left_beside_new(const pub_follow_left *item) {
-    return pub_follow_left_online(item->facts.follow, item->facts.pubs, item->record->pub_id) != NULL && newer_is_out(item);
+    const uint8_t *pub_id = item->record->pub_id;
+    if (!newer_is_out(item)) return false;
+    return pub_follow_left_online(item->facts.follow, item->facts.pubs, pub_id) != NULL ||
+           pub_follow_left_withdrawn(item->facts.follow, item->facts.pubs, pub_id) != NULL;
+}
+
+bool pub_follow_left_needs_word(const pub_follow_facts *facts, const publications_record *record) {
+    if (record->state != EDITORIAL_PUB_LIVE_STATE) return false;
+    if (pub_follow_mark_for(facts->follow, record->pub_id, record->channel) != NULL) return false;
+    return !pub_follow_deletion_waits(facts->follow, record->pub_id, record->channel);
+}
+
+static bool is_not_wanted(const pub_follow_left *item) {
+    posting_content_approval found;
+    if (pub_follow_withdrawal_stands(item->facts.follow, item->record->pub_id, item->record->channel)) return true;
+    if (!posting_content_approval_of(item->facts.content, item->record->post_id, &found)) return false;
+    return found.older_live >= POSTING_CONTENT_LIVE_KEPT && found.edits_live == 0;
+}
+
+bool pub_follow_left_by_word(const pub_follow_left *item) {
+    const publications_record *record = item->record;
+    if (!pub_follow_left_needs_word(&item->facts, record)) return false;
+    if (item->entry != NULL && item->entry->state == EDITORIAL_POST_WITHDRAWN_STATE) return true;
+    if (pub_follow_waits_for_a_person(item->facts.follow, record->pub_id, record->channel)) return true;
+    return is_not_wanted(item);
 }
 
 bool pub_follow_left_to_the_hand(const pub_follow_left *item) {
     const publications_record *record = item->record;
+    if (pub_follow_left_by_word(item)) return true;
     if (record->state != EDITORIAL_PUB_LIVE_STATE) return false;
     if (!pub_follow_waits_for_a_person(item->facts.follow, record->pub_id, record->channel)) return false;
     return record->remote_id_bytes != 0 || newer_is_out(item);
@@ -34,7 +59,10 @@ bool pub_follow_left_unnumbered(const pub_follow_left *item) {
     return pub_follow_mark_for(item->facts.follow, record->pub_id, record->channel) == NULL;
 }
 
-bool pub_follow_left_spares_new(const pub_follow_left *item) { return is_approved(item->entry) || newer_is_out(item); }
+bool pub_follow_left_spares_new(const pub_follow_left *item) {
+    const posts_wish wish = posts_wish_beside(item->entry, item->record->revision);
+    return is_approved(item->entry) || wish == POSTS_WISH_NEWER || newer_is_out(item);
+}
 
 bool pub_follow_left_of_post(const publications_record *record, const posts_entry *entry) {
     return record != NULL && record->state == EDITORIAL_PUB_LIVE_STATE &&

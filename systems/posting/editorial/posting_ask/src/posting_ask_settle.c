@@ -8,7 +8,6 @@ typedef struct settle_tally {
     resolve_words_deletion told;
     uint32_t steps;
     uint8_t done[PUB_FOLLOW_STEPS];
-    bool skips_closed;
 } settle_tally;
 
 static bool ask_to_delete_again(const posting_ask_run *run, const publications_record *record) {
@@ -47,18 +46,20 @@ static bool take_step(const posting_ask_run *run, const publications_record *rec
     if (step == PUB_FOLLOW_STEP_MOVED) return leave_to_a_person(run, record, EDITORIAL_FOLLOW_ALERT_PLACE_MOVED);
     if (step == PUB_FOLLOW_STEP_TYPED) return leave_to_a_person(run, record, EDITORIAL_FOLLOW_ALERT_PERSON);
     if (step == PUB_FOLLOW_STEP_LEFT) return leave_to_a_person(run, record, EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE);
-    return step == PUB_FOLLOW_STEP_WAITS || posting_ask_close_on_word(run, record);
+    return step == PUB_FOLLOW_STEP_WAITS;
 }
 
-static void walk(const posting_ask_run *run, const posts_entry *entry, uint32_t first, settle_tally *tally) {
+static void walk(const posting_ask_run *run, const posts_entry *entry, settle_tally *tally) {
     const pub_follow_facts facts = {.follow = run->facts.follow, .pubs = run->facts.pubs, .content = run->facts.content};
     uint32_t count = publications_count(run->facts.pubs);
     uint32_t taken = 0;
     for (uint32_t index = 0; index < count && taken < POSTING_ASK_SETTLED_MAX; index++) {
         const publications_record *record = publications_at(run->facts.pubs, index);
-        uint32_t step = tally->skips_closed ? pub_follow_step_anew(&facts, entry, record) : pub_follow_step_of(&facts, entry, record);
-        if (step < first || !take_step(run, record, step)) continue;
+        const uint32_t step = pub_follow_step_of(&facts, entry, record);
+        if (step == PUB_FOLLOW_STEP_LEAVE || !take_step(run, record, step)) continue;
+        if (step == PUB_FOLLOW_STEP_WAITS && !posting_ask_note_held(run, record, &tally->told)) tally->told.is_running = 1u;
         if (step >= PUB_FOLLOW_STEP_MOVED) pub_follow_left_name(run->facts.pubs, record, &tally->told);
+        if (step >= PUB_FOLLOW_STEP_MOVED) tally->told.gone_pub_id = record->pub_id;
         tally->done[step] = 1u;
         taken += 1u;
     }
@@ -66,17 +67,12 @@ static void walk(const posting_ask_run *run, const posts_entry *entry, uint32_t 
 }
 
 uint32_t posting_ask_settle(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words) {
-    settle_tally tally = {.skips_closed = true};
-    walk(run, entry, PUB_FOLLOW_STEP_WAITS, &tally);
-    if (tally.steps == 0) walk(run, entry, PUB_FOLLOW_STEP_CLOSE, &tally);
-    tally.skips_closed = false;
-    if (tally.steps == 0) walk(run, entry, PUB_FOLLOW_STEP_CLOSE, &tally);
-    tally.told.is_running = tally.done[PUB_FOLLOW_STEP_WAITS];
+    settle_tally tally = {0};
+    walk(run, entry, &tally);
     tally.told.is_asked = tally.done[PUB_FOLLOW_STEP_ASK];
     tally.told.is_moved = tally.done[PUB_FOLLOW_STEP_MOVED];
     tally.told.is_left = tally.done[PUB_FOLLOW_STEP_LEFT];
     tally.told.is_typed = tally.done[PUB_FOLLOW_STEP_TYPED];
-    tally.told.is_closed = tally.done[PUB_FOLLOW_STEP_CLOSE];
     resolve_words_put_deletion(words, &tally.told);
     return tally.steps;
 }

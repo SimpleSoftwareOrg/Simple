@@ -35,9 +35,9 @@ static uint8_t begun_or(const posting_view_facts *facts, const posts_entry *entr
 }
 
 static uint8_t group_of_unsent(const posting_view_facts *facts, const publications_record *rec) {
+    if (rec->state == EDITORIAL_PUB_LIVE_STATE) return posting_view_held_group(facts, rec);
     if (rec->state != EDITORIAL_PUB_DUE_STATE && rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE) return POSTING_VIEW_GROUP_NONE;
-    if (!posting_view_pub_stopped(facts, rec->pub_id) || is_closed_pub(facts, rec)) return POSTING_VIEW_GROUP_NONE;
-    return POSTING_VIEW_GROUP_STOPPED;
+    return is_closed_pub(facts, rec) ? POSTING_VIEW_GROUP_NONE : posting_view_held_group(facts, rec);
 }
 
 static uint8_t group_of_pub(const posting_view_facts *facts, const publications_record *rec) {
@@ -60,6 +60,7 @@ static bool post_is_held(const posting_view_facts *facts, const posts_entry *ent
 }
 
 static uint8_t group_of_text(const posting_view_facts *facts, const posts_entry *entry) {
+    if (posting_facts_only_the_place_changed(facts, entry)) return POSTING_VIEW_GROUP_NONE;
     if (posting_view_lacks_picture(facts, entry)) return POSTING_VIEW_GROUP_PICTURES;
     if (posting_view_is_lost_plan(facts, entry)) return POSTING_VIEW_GROUP_LOST;
     if (posting_view_is_kept(facts, entry)) return POSTING_VIEW_GROUP_KEPT;
@@ -71,13 +72,23 @@ static bool was_handed_over(const posting_view_facts *facts, const posts_entry *
     return posting_view_facts_pub_id(entry, pub_id) && publications_by_id(facts->pubs, pub_id) != NULL;
 }
 
+static uint8_t group_of_late(const posting_view_facts *facts, const posts_entry *entry) {
+    return was_handed_over(facts, entry) ? POSTING_VIEW_GROUP_NONE : POSTING_VIEW_GROUP_BEGUN;
+}
+
+static uint8_t group_of_approved(const posting_view_facts *facts, const posts_entry *entry) {
+    if (post_is_held(facts, entry)) return POSTING_VIEW_GROUP_HELD;
+    if (posting_facts_goes_nowhere(facts, entry)) return POSTING_VIEW_GROUP_NOWHERE;
+    if (entry->state != EDITORIAL_POST_APPROVED_STATE || was_handed_over(facts, entry)) return POSTING_VIEW_GROUP_NONE;
+    return posting_view_is_lost_plan(facts, entry) ? POSTING_VIEW_GROUP_LOST : POSTING_VIEW_GROUP_NO_TIME;
+}
+
 static uint8_t group_of_post(const posting_view_facts *facts, const posts_entry *entry) {
+    if (posting_rows_too_late(facts, entry)) return group_of_late(facts, entry);
     if (posting_rows_closed(facts, entry, NULL)) return POSTING_VIEW_GROUP_NONE;
     if (posting_view_is_missed_post(facts, entry)) return begun_or(facts, entry, POSTING_VIEW_GROUP_MISSED);
     if (entry->state == EDITORIAL_POST_DRAFT || entry->state == EDITORIAL_POST_STALE_STATE) return group_of_text(facts, entry);
-    if (post_is_held(facts, entry)) return POSTING_VIEW_GROUP_HELD;
-    if (entry->state != EDITORIAL_POST_APPROVED_STATE || was_handed_over(facts, entry)) return POSTING_VIEW_GROUP_NONE;
-    return posting_view_is_lost_plan(facts, entry) ? POSTING_VIEW_GROUP_LOST : POSTING_VIEW_GROUP_NO_TIME;
+    return group_of_approved(facts, entry);
 }
 
 void posting_view_note_waiting(const posting_view_facts *facts) {

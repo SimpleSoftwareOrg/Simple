@@ -112,17 +112,18 @@ static void t_resolve_words_online_says_what_works_then(ctest_t *test) {
 static const char *resolve_words_of_typed(void) {
     posting_view_buf buf = {.data = resolve_words_room, .cap = sizeof resolve_words_room - 1u};
     memset(resolve_words_room, 0, sizeof resolve_words_room);
-    resolve_words_put_deletion(&buf, &(resolve_words_deletion){.is_typed = 1});
+    resolve_words_put_deletion(&buf, &(resolve_words_deletion){.is_typed = 1, .gone_pub_id = RESOLVE_WORDS_PUB});
     return resolve_words_room;
 }
 
 static void t_resolve_words_online_of_a_withdrawn_post(ctest_t *test) {
     resolve_words_case item = resolve_words_plain();
     item.is_withdrawn = 1;
-    CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), "delete the message by hand, then call withdraw once more.") != NULL);
+    CHECK(test, strstr(resolve_words_of(resolve_words_online, &item),
+                       "delete the message by hand, then call resolve with pub_id=30000000000000000000000000000001") != NULL);
     item.number = core_str_from_cstr("42");
     CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), "Simple does not delete a message whose number was typed by hand") != NULL);
-    CHECK(test, strstr(resolve_words_room, "Then delete it there by hand and call withdraw once more.") != NULL);
+    CHECK(test, strstr(resolve_words_room, "delete it there by hand and call resolve with pub_id=30000000000000000000000000000001") != NULL);
     CHECK(test, strstr(resolve_words_of_typed(), "Simple has deleted nothing: the number of this message was typed by hand") != NULL);
     item.can_delete = 0;
     CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), "Simple cannot delete on this channel. Look first whether message 42 ") != NULL);
@@ -181,30 +182,36 @@ static const char *resolve_words_stay_says(resolve_words_old old) {
 }
 
 static void t_resolve_words_an_old_message_names_its_reason_and_one_call(ctest_t *test) {
-    CHECK_EQ_STR(test, resolve_words_stay_says((resolve_words_old){.why = RESOLVE_WORDS_STAY_LOST}),
+    CHECK_EQ_STR(test, resolve_words_stay_says((resolve_words_old){.pub_id = RESOLVE_WORDS_PUB, .why = RESOLVE_WORDS_STAY_LOST}),
                  "The channel's answer to the deletion of this message was lost. Look at the channel: if the message is still there,"
-                 " delete it by hand on the channel, then call withdraw.");
-    CHECK_EQ_STR(test, resolve_words_stay_says((resolve_words_old){.beside_pub_id = RESOLVE_WORDS_PUB,
+                 " delete it there by hand, then call resolve with pub_id=30000000000000000000000000000001 and outcome"
+                 " \"not_online\". Until then the message counts as online.");
+    CHECK_EQ_STR(test, resolve_words_stay_says((resolve_words_old){.pub_id = RESOLVE_WORDS_PUB, .is_beside = 1,
                                                                      .why = RESOLVE_WORDS_STAY_REFUSED}),
-                 "The channel refused to delete this message. Look at the channel: if the message is still there, delete it by hand on the"
-                 " channel, then call resolve with pub_id=30000000000000000000000000000001 and outcome \"not_online\". Do not call"
-                 " withdraw, it takes down the new text.");
-    CHECK(test, strstr(resolve_words_stay_says((resolve_words_old){.typed_number = core_str_from_cstr("42")}),
+                 "The channel refused to delete this message. Look at the channel: if the message is still there, delete it there by"
+                 " hand, then call resolve with pub_id=30000000000000000000000000000001 and outcome \"not_online\". Until then the"
+                 " message counts as online. Do not call withdraw, it takes down the new text.");
+    CHECK(test, strstr(resolve_words_stay_says((resolve_words_old){.pub_id = RESOLVE_WORDS_PUB, .typed_number = core_str_from_cstr("42")}),
                        "Simple has not deleted this message. Look first whether message 42 is this post") != NULL);
-    CHECK(test, strstr(resolve_words_room, "Then delete it by hand on the channel, then call withdraw.") != NULL);
+    CHECK(test, strstr(resolve_words_room, "delete it there by hand, then call resolve with pub_id=30000000000000000000000000000001") != NULL);
 }
 
 static void t_resolve_words_a_deletion_without_a_number_says_so(ctest_t *test) {
     posting_view_buf buf = {.data = resolve_words_room, .cap = sizeof resolve_words_room - 1u};
-    const resolve_words_deletion told = {.is_unknown = 1};
+    const resolve_words_deletion told = {.is_unknown = 1, .gone_pub_id = RESOLVE_WORDS_PUB};
     memset(resolve_words_room, 0, sizeof resolve_words_room);
     resolve_words_put_deletion(&buf, &told);
     CHECK_EQ_STR(test, resolve_words_room, "Simple has deleted nothing: the number of this message is not known. Delete the message there by"
-                                           " hand, then call withdraw once more.");
+                                           " hand, then call resolve with pub_id=30000000000000000000000000000001 and outcome \"not_online\"."
+                                           " Until then the message counts as online.");
     memset(resolve_words_room, 0, sizeof resolve_words_room);
     buf.used = 0;
-    resolve_words_deleted(&buf);
+    resolve_words_deleted(&buf, false);
     CHECK_EQ_STR(test, resolve_words_room, "Noted, on your word: the old message is no longer online. Simple has not looked. Nothing is sent.");
+    memset(resolve_words_room, 0, sizeof resolve_words_room);
+    buf.used = 0;
+    resolve_words_deleted(&buf, true);
+    CHECK(test, strstr(resolve_words_room, " Nothing is sent. The approved new text has no time yet: call schedule to send it.") != NULL);
 }
 
 static void t_resolve_words_every_refusal_has_its_own_words(ctest_t *test) {
@@ -262,36 +269,40 @@ static void t_resolve_words_a_repeated_deletion_says_what_to_do_when_it_fails(ct
     resolve_words_put_deletion(&buf, &(resolve_words_deletion){.is_asked = 1});
     resolve_words_room[buf.used] = '\0';
     CHECK_EQ_STR(test, resolve_words_room,
-                 "The channel is asked once more to delete the message. If it refuses again, `alerts` says so: then delete the message"
-                 " there by hand and call withdraw again.");
+                 "The channel is asked once more to delete the message. If it refuses again, `alerts` says what to do.");
 }
 
 static void t_resolve_words_every_end_of_a_deletion_is_told(ctest_t *test) {
     posting_view_buf buf = {.data = resolve_words_room, .cap = sizeof resolve_words_room - 1u};
     resolve_words_put_deletion(&buf, &(resolve_words_deletion){0});
     CHECK_EQ_U64(test, buf.used, 0);
-    resolve_words_put_deletion(&buf, &(resolve_words_deletion){.is_running = 1, .is_moved = 1, .is_closed = 1});
+    resolve_words_put_deletion(&buf, &(resolve_words_deletion){.is_running = 1, .is_moved = 1, .is_stuck = 1, .gone_pub_id = RESOLVE_WORDS_PUB});
     resolve_words_room[buf.used] = '\0';
     CHECK_EQ_STR(test, resolve_words_room,
                  "Wait: the message is being deleted. `alerts` says so if that fails. Simple has deleted nothing. This channel has another"
                  " destination since the message went out, so Simple does not ask it to delete the message. Delete it there by hand,"
-                 " then call withdraw again. Simple has"
-                 " deleted nothing with this call. If the old message is still on the channel, delete it by hand.");
+                 " then call resolve with pub_id=30000000000000000000000000000001 and outcome \"not_online\". Until then the message counts as"
+                 " online. Simple has deleted nothing with this call: the old message may still be online. Look at the channel: if it is still"
+                 " there, delete it by hand; then call resolve with pub_id=30000000000000000000000000000001 and outcome \"not_online\". Until"
+                 " then the message counts as online.");
 }
 
 static void t_resolve_words_a_message_left_to_a_person_is_named(ctest_t *test) {
     posting_view_buf buf = {.data = resolve_words_room, .cap = sizeof resolve_words_room - 1u};
     resolve_words_deletion told = {.is_left = 1, .number = core_str_from_cstr("42")};
+    told.gone_pub_id = (const uint8_t[EDITORIAL_ID_BYTES]){0x30, 1};
     resolve_words_put_deletion(&buf, &told);
     resolve_words_room[buf.used] = '\0';
     CHECK_EQ_STR(test, resolve_words_room,
-                 "Simple has deleted nothing, delete it there by hand: this channel can no longer delete. Then call withdraw again."
+                 "Simple has deleted nothing: it cannot delete posts on this channel any more. Delete the message there by hand, then call resolve"
+                 " with pub_id=30010000000000000000000000000000 and outcome \"not_online\". Until then the message counts as online."
                  " The number of the message: 42");
-    told = (resolve_words_deletion){.is_moved = 1, .number = told.number, .url = core_str_from_cstr("https://example.test/42")};
+    told = (resolve_words_deletion){.is_moved = 1, .gone_pub_id = RESOLVE_WORDS_PUB,
+                                    .number = told.number, .url = core_str_from_cstr("https://example.test/42")};
     buf.used = 0;
     resolve_words_put_deletion(&buf, &told);
     resolve_words_room[buf.used] = '\0';
-    CHECK(test, strstr(resolve_words_room, "then call withdraw again. The message: https://example.test/42") != NULL);
+    CHECK(test, strstr(resolve_words_room, "Until then the message counts as online. The message: https://example.test/42") != NULL);
     CHECK(test, strstr(resolve_words_room, "number") == NULL);
 }
 
@@ -308,7 +319,8 @@ static void t_resolve_words_a_moved_place_promises_nothing(ctest_t *test) {
     item.is_withdrawn = 1;
     CHECK_EQ_STR(test, resolve_words_of(resolve_words_online, &item),
                  "Noted: the changed text is online on channel 2. This channel has another destination since then, so Simple cannot change"
-                 " or delete the message. This post was withdrawn: delete the message by hand, then call withdraw once more.");
+                 " or delete the message. This post was withdrawn: delete the message by hand, then call resolve with"
+                 " pub_id=30000000000000000000000000000001 and outcome \"not_online\". Until then the message counts as online.");
 }
 
 static void t_resolve_words_a_missing_number_names_both_ways(ctest_t *test) {
@@ -393,7 +405,29 @@ static void t_resolve_words_find_by_what_was_sent_and_correct_to_what_is_now(cte
     CHECK(test, strstr(resolve_words_of(resolve_words_ask, &item), "begins \"Blue Party tonight\". Then") != NULL);
 }
 
+static const char *resolve_words_told(const resolve_words_deletion *told) {
+    posting_view_buf buf = {.data = resolve_words_room, .cap = sizeof resolve_words_room - 1u};
+    resolve_words_put_deletion(&buf, told);
+    resolve_words_room[buf.used] = '\0';
+    return resolve_words_room;
+}
+
+static void t_resolve_words_a_held_deletion_says_why_and_what_to_do(ctest_t *test) {
+    resolve_words_deletion told = {.held_by = "the channel is switched off", .gone_pub_id = RESOLVE_WORDS_PUB};
+    CHECK_EQ_STR(test, resolve_words_told(&told),
+                 "The message is still on the channel, and Simple does not delete it now: the channel is switched off. Delete it there by"
+                 " hand, then call resolve with pub_id=30000000000000000000000000000001 and outcome \"not_online\". Until then the message"
+                 " counts as online. Or let the channel run again with `switch_set`: then Simple deletes it by itself, and all"
+                 " that waits goes out too, so look at `waiting` first.");
+    told.held_by = "the channel asked for a pause";
+    told.is_paused = 1;
+    CHECK_EQ_STR(test, resolve_words_told(&told),
+                 "The message is still on the channel, and Simple does not delete it now: the channel asked for a pause. It deletes it by"
+                 " itself after the pause. If that is too late, delete the message there by hand.");
+}
+
 CTEST_SUITE("resolve_words",
+            {"a_held_deletion_says_why_and_what_to_do", t_resolve_words_a_held_deletion_says_why_and_what_to_do},
             {"find_by_what_was_sent_and_correct_to_what_is_now", t_resolve_words_find_by_what_was_sent_and_correct_to_what_is_now},
             {"a_taken_number_names_its_post", t_resolve_words_a_taken_number_names_its_post},
             {"two_online_name_the_step", t_resolve_words_two_online_name_the_step},

@@ -29,6 +29,7 @@ enum {
     POSTING_CONTENT_IMAGES_MAX = EDITORIAL_IMAGES_MAX,
     POSTING_CONTENT_ROUTE_IDS_MAX = EDITORIAL_ROUTE_IDS_MAX,
     POSTING_CONTENT_LIVE_KEPT = POSTING_BOOK_LIVE_KEPT,
+    POSTING_CONTENT_LIVE_LEAVING = POSTING_BOOK_LIVE_LEAVING,
     POSTING_CONTENT_ROUTE_ID_BYTES = EDITORIAL_ROUTE_ID_BYTES_MAX,
     POSTING_CONTENT_IMAGE_BASE_MAX = EDITORIAL_IMAGE_BASE_MAX,
     POSTING_CONTENT_SLUG_BYTES = POSTING_BUTTON_SLUG_MAX,
@@ -41,6 +42,8 @@ enum {
     POSTING_CONTENT_STATUS_CANCELLED = 3,
     POSTING_CONTENT_SERVICE_WITH_EVENT = 3
 };
+
+enum { POSTING_CONTENT_NOT_HELD = 0, POSTING_CONTENT_HELD_UNKNOWN = 255 };
 
 typedef posting_route_ids posting_content_route_ids;
 
@@ -173,10 +176,16 @@ bool posting_content_approval_of(const posting_content_state *state, const uint8
                                  posting_content_approval *out);
 const posting_route_ids *posting_content_sent_place(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_content_is_beside_live(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_content_stays_online(const posting_content_approval *found);
+uint8_t posting_content_held_why(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+bool posting_content_waits_only_for(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_content_place_held(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 const uint8_t *posting_content_unclear_pub(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                            uint32_t revision);
 const uint8_t *posting_content_without_number(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_content_has_no_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t *route_id);
+bool posting_content_change_has_no_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t *route_id);
+bool posting_content_goes_nowhere(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 core_str_t posting_content_find_route_id(const posting_content_view *view, uint8_t kind);
 bool posting_content_channel_of(const posting_content_state *state, uint8_t channel,
                                 posting_content_channel *out);

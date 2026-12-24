@@ -169,6 +169,28 @@ static void t_book_names_the_place_of_a_send_only_when_it_is_known(ctest_t *test
     CHECK(test, posting_route_same_place(posting_book_sent_place(pub), &place));
 }
 
+static void t_book_a_withdrawn_send_counts_only_while_it_is_under_way(ctest_t *test) {
+    posting_book_pub *pub = &book_test_pubs[6];
+    book_test_fill();
+    *pub = (posting_book_pub){.due_utc = 5, .revision = 1, .used = 1, .state = POSTING_BOOK_PUB_DUE, .sent.withdrawn_for = 3};
+    memcpy(pub->post_id, book_test_id_of(6), POSTING_BOOK_ID_BYTES);
+    CHECK(test, !posting_book_withdrawn_send(book_test_pubs, pub->post_id, 2));
+    pub->state = POSTING_BOOK_PUB_IN_FLIGHT;
+    CHECK(test, !posting_book_withdrawn_send(book_test_pubs, pub->post_id, 2));
+    pub->mode = POSTING_BOOK_MODE_DESK;
+    CHECK(test, posting_book_withdrawn_send(book_test_pubs, pub->post_id, 2));
+    pub->mode = 1;
+    pub->sent.is_under_way = 1;
+    CHECK(test, posting_book_withdrawn_send(book_test_pubs, pub->post_id, 2));
+    CHECK(test, !posting_book_withdrawn_send(book_test_pubs, pub->post_id, 1));
+    CHECK(test, !posting_book_withdrawn_send(book_test_pubs, book_test_id_of(7), 2));
+    pub->state = POSTING_BOOK_PUB_FAILED;
+    CHECK(test, !posting_book_withdrawn_send(book_test_pubs, pub->post_id, 2));
+    pub->state = POSTING_BOOK_PUB_DUE;
+    pub->sent.withdrawn_for = 0;
+    CHECK(test, !posting_book_withdrawn_send(book_test_pubs, pub->post_id, 2));
+}
+
 static void t_book_a_send_by_a_worker_counts_while_it_is_held(ctest_t *test) {
     posting_book_pub *pub = &book_test_pubs[6];
     posting_book_send send = {.post_id = pub->post_id, .revision = 2, .with_answer = 1};
@@ -244,4 +266,5 @@ CTEST_SUITE("posting_book",
             {"notes_which_revision_is_online", t_book_notes_which_revision_is_online},
             {"a_number_replaces_the_whole_old_one", t_book_a_number_replaces_the_whole_old_one},
             {"names_the_place_of_a_send_only_when_it_is_known", t_book_names_the_place_of_a_send_only_when_it_is_known},
+            {"a_withdrawn_send_counts_only_while_it_is_under_way", t_book_a_withdrawn_send_counts_only_while_it_is_under_way},
             {"a_send_by_a_worker_counts_while_it_is_held", t_book_a_send_by_a_worker_counts_while_it_is_held})

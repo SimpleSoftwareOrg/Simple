@@ -35,7 +35,8 @@ typedef enum resolve_words_no {
     RESOLVE_WORDS_NO_WITHDRAWN_LIVE = 19,
     RESOLVE_WORDS_NO_TYPED = 20,
     RESOLVE_WORDS_NO_OPEN = 21,
-    RESOLVE_WORDS_NO_MAX = 21
+    RESOLVE_WORDS_NO_WAITS = 22,
+    RESOLVE_WORDS_NO_MAX = 22
 } resolve_words_no;
 
 typedef enum resolve_words_next {
@@ -71,13 +72,16 @@ typedef struct resolve_words_case {
 typedef struct resolve_words_deletion {
     core_str_t number;
     core_str_t url;
+    const uint8_t *gone_pub_id;
+    const char *held_by;
+    uint8_t is_paused;
     uint8_t is_running;
     uint8_t is_asked;
     uint8_t is_moved;
     uint8_t is_left;
     uint8_t is_typed;
     uint8_t is_never;
-    uint8_t is_closed;
+    uint8_t is_stuck;
     uint8_t is_unknown;
 } resolve_words_deletion;
 
@@ -88,15 +92,17 @@ typedef enum resolve_words_stay {
 } resolve_words_stay;
 
 typedef struct resolve_words_old {
-    const uint8_t *beside_pub_id;
+    const uint8_t *pub_id;
     core_str_t typed_number;
     resolve_words_stay why;
+    uint8_t is_beside;
+    uint8_t reserved[3];
 } resolve_words_old;
 
 void resolve_words_settle(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void resolve_words_blocked(posting_view_buf *buf, const char *lead, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void resolve_words_change_lost(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-void resolve_words_deletion_lost(posting_view_buf *buf);
+void resolve_words_deletion_lost(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void resolve_words_put_deletion(posting_view_buf *buf, const resolve_words_deletion *told);
 void resolve_words_typed_number_edit(posting_view_buf *buf, core_str_t number);
 void resolve_words_typed_number_begun(posting_view_buf *buf, core_str_t number);
@@ -111,7 +117,7 @@ void resolve_words_gone(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_two_online(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES], core_str_t typed_number);
 void resolve_words_old_gone(posting_view_buf *buf);
 void resolve_words_stays(posting_view_buf *buf, const resolve_words_old *old);
-void resolve_words_deleted(posting_view_buf *buf);
+void resolve_words_deleted(posting_view_buf *buf, bool new_text_waits);
 void resolve_words_close_first(posting_view_buf *buf);
 void resolve_words_give_up(posting_view_buf *buf);
 void resolve_words_refuse(posting_view_buf *buf, resolve_words_no why);

@@ -25,7 +25,7 @@ It accepts only narrow posting intents and never runs code or agents inside the 
   - `club_calls` — MCP client for club `desk_claim`, `desk_report`, and `desk_renew` over `outcall.queue`;
     stages `work.club_job_content`, reports `work.club_fail_detail` reasons, wakes on unlock and monitor up.
   - `content_bind` — fetches text/media blobs as `outcall` service `2` (`desk_blob`) and verifies JSON-RPC 2.0
-    envelopes, refusals, hash and decoded length, validates 97-character US-layout typeability, emits
+    envelopes, refusals, hash and decoded length, validates that the key plan can type the text, emits
     `work.content_bound` and `work.media_stage_wanted`.
   - `outcall.queue` — shared `lib/mod/outcall` queue driving HTTPS requests and blob-backed claim answers.
   - `verify_client` — verifier client behind a two-function codec table (empty in the system), queues one

@@ -5,6 +5,10 @@ What a person reads about a planned post that was refused for good: why, and the
 `failed_words_why` repeats the words that were stored with the refusal. Without them it says who refused: the platform with its
 HTTP status, a desk run that ended without posting, a person's report, or that no reason was given.
 
+When Simple itself held the post back, `held_why` says what today's rules see in the way (`posting_content_held_why`), not a recorded cause. So the
+sentence for an older message that may still be online claims no cause. Every other value, also one that this build does not know, reads as
+"the reason is not known".
+
 | State of the post | Action | Step |
 |---|---|---|
 | scheduled (the usual one) | `withdraw` | show, withdraw, edit, approve, schedule; or only withdraw |

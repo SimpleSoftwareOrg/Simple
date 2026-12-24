@@ -12,8 +12,9 @@ an older build while any channel is on.
    (exit 0: it does). Where no commit is named, look for the value or name in the source of the older commit.
 3. If a rule below applies and the older build does not contain the change, do not go back. Repair forward: a new build
    with the fault fixed.
-4. If going back cannot be avoided, first switch every API channel off (`posting_switch_set` with `"enabled":false`), and
-   read the rule's own text: switching off does not make every rule safe.
+4. If going back cannot be avoided, first read the "Before going back" line of every rule that applies: some need the channel
+   on. Then switch every API channel off (`posting_switch_set` with `"enabled":false`), and read the rule's own text: switching
+   off does not make every rule safe.
 
 ## Never go back below these
 
@@ -32,6 +33,14 @@ an older build while any channel is on.
 - **Instead:** repair forward. If the older build runs, do not rely on `resolve` or `withdraw`: delete by hand.
 - **Check afterwards:** for every post that was withdrawn, look on the channel and delete by hand what is still there.
 
+### A message counts as online until it is proven gone (from the change with `POSTING_BOOK_LIVE_LEAVING`)
+
+- **Applies** while any real channel is on and `alerts` names a message that is to be deleted by hand.
+- **What happens:** for the older build such a message is gone as soon as the post is withdrawn. It sends an approved new text beside it,
+  and a second `withdraw` closes the alert.
+- **Instead:** repair forward. Before going back, end every such alert: look on the channel, delete by hand, then `resolve`.
+- **Check afterwards:** look on the channel for two posts of the same event, and delete the older one by hand.
+
 ## Safe for the log, but with a trap
 
 ### Correcting a live post (from the change "a live post is corrected in place until the event is over")
@@ -46,6 +55,44 @@ an older build while any channel is on.
 - **Check afterwards:** read every live post of a running or coming event on its channel. Once the newer build is back,
   `posting_show` must give the text that is online; correct a difference there.
 
+### A withdrawal while a correction is on its way (from the change "a withdrawal stays wanted while a correction is on its way")
+
+- **Applies** while any real channel is on. To see whether a build contains the change: the word `pub_follow_lost_is_moot` in
+  `systems/posting/editorial/pub_follow`.
+- **What happens:** when the build changes in either direction while the answer to a deletion is outstanding, after a
+  correction and a new text for the same post, a later `withdraw` can close the alert without deleting anything and without saying so.
+  The message stays online. The older build also asks again about a lost correction whose message is already gone.
+- **Before going back:** do this before step 4 above, while the channel is still on, because a channel that is off deletes nothing.
+  1. Stop approving, editing and withdrawing.
+  2. Call `posting_show` for every post that was withdrawn. `posting_alerts` and `posting_waiting` do
+     not list a deletion that is just on its way, and a build without the directory `systems/posting/editorial/change_held` does not list
+     one that waits because the channel is off, stopped or wants a pause.
+  3. Wait until no line under `publications:` says `follow=delete_pending`, `follow=delete_in_flight` or `follow=edit_in_flight`,
+     and settle every alert about a withdrawn post.
+  4. Switch the channel off. `posting_status` must show no `held=` for it.
+- **Check afterwards:** for every post that was withdrawn, look on the channel and delete by hand what is still there.
+
+### Approvals of posts without an event on a channel with a button address (from the change "an approved post without a destination is named")
+
+- **Applies in both directions, also when you go forward to this change,** while a channel has an id of kind 8 (the button's address) and
+  a post that names no event is approved for it. To see whether a build contains the change: the file
+  `systems/posting/shared/posting_content/src/posting_content_nowhere.c`. A channel with only a chat id is not affected.
+- **What happens:** the approval no longer counts and the post is not sent. For a planned post nothing says so until it is due: it is in neither
+  `posting_alerts` nor `posting_waiting`, `posting_approve` answers `this post is approved already`, and only `posting_show` has a line
+  `not sent:`.
+- **Before the change of build, to list them:**
+  1. Have the channel's ids written down, all of them. Simple never shows an id: `posting_setup_show` says only `ids=1`. Without them do
+     not take step 2. Take it only when `posting_waiting` has no row that asks whether a message is online: answer those rows first. Then
+     switch the channel off.
+  2. Call `posting_route_ids_set` with `route_id` 0, the channel and `"destinations":[]`. This is the one exception to the rule in
+     operate.md (step 4 of the setup): the channel is off, and the same ids come back before any other call.
+  3. After a minute `posting_alerts` has a row `approval_lost` for every planned post, and `posting_waiting` has a row for every
+     approved one. Read all pages and write the `post_id`s down.
+- **After it:** set exactly the same ids again, before any other call: messages that are online belong to them. Then
+  approve these posts again: for each one call `posting_edit` with the text of `posting_show`, `posting_approve` and `posting_schedule`
+  with its time. Switch the channel on last.
+- **When nobody made the list:** for a post you know of, call `posting_withdraw`, `posting_edit`, `posting_approve` and `posting_schedule`.
+
 ### The mark of the test bot (from the change that adds the setting `test_account`)
 
 - **Applies** while any channel has `account=TEST` (`posting_setup_show` with `{"section":"all"}`). To see whether a
@@ -53,6 +100,8 @@ an older build while any channel is on.
 - **What happens:** the older build does not know the mark and posts with the live bot (`TELEGRAM_BOT_TOKEN`) into the
   chat of that channel. A post approved for the test bot then goes out through the live one.
 - **Instead:** before the older build starts, switch every channel with `account=TEST` off (`posting_switch_set` with
-  `"enabled":false`) and keep it off while the older build runs.
+  `"enabled":false`), wait until `posting_show` says `in_flight` for none of its posts, withdraw what still waits, and keep it
+  off while the older build runs. A withdrawn post that never went out then says `never sent, the post was withdrawn or
+  changed`; `held=` in `posting_status` still counts it until the channel is on again.
 - **Check afterwards:** read `account=TEST` again on the newer build before such a channel is switched on, and look in
   its chat for messages of the live bot.

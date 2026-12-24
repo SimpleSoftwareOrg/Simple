@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/rt/rawfile/rawfile.h"
-#include "systems/desk/work/content_bind/content_bind.h"
+#include "systems/desk/shared/key_plan/key_plan.h"
 
 enum {
     TXTLOG_KIND_MAX = 8300,
@@ -137,18 +137,12 @@ static bool txtlog_key_append(uint16_t *codes, uint32_t *count, uint32_t cap, ui
     return true;
 }
 
-static bool txtlog_want_char(uint16_t key_code, bool shift) {
-    if (shift && !txtlog_key_append(txtlog_want_press, &txtlog_want_press_count, TXTLOG_KEY_MAX, GUEST_KEY_SHIFT)) {
+static bool txtlog_want_step(const key_plan_step *step) {
+    if (step->pressed != 0u && !txtlog_key_append(txtlog_want_press, &txtlog_want_press_count, TXTLOG_KEY_MAX,
+                                                  step->key_code)) {
         return false;
     }
-    if (shift && !txtlog_key_append(txtlog_want_all, &txtlog_want_all_count, TXTLOG_KEY_MAX, GUEST_KEY_SHIFT)) {
-        return false;
-    }
-    if (!txtlog_key_append(txtlog_want_press, &txtlog_want_press_count, TXTLOG_KEY_MAX, key_code)) return false;
-    if (!txtlog_key_append(txtlog_want_all, &txtlog_want_all_count, TXTLOG_KEY_MAX, key_code)) return false;
-    if (!txtlog_key_append(txtlog_want_all, &txtlog_want_all_count, TXTLOG_KEY_MAX, key_code)) return false;
-    if (shift) return txtlog_key_append(txtlog_want_all, &txtlog_want_all_count, TXTLOG_KEY_MAX, GUEST_KEY_SHIFT);
-    return true;
+    return txtlog_key_append(txtlog_want_all, &txtlog_want_all_count, TXTLOG_KEY_MAX, step->key_code);
 }
 
 static bool txtlog_want_build(void) {
@@ -156,11 +150,12 @@ static bool txtlog_want_build(void) {
     txtlog_want_all_count = 0u;
     txtlog_want_press_count = 0u;
     for (size_t index = 0u; index < length; index++) {
-        uint16_t key_code = 0u;
-        bool shift = false;
-        uint32_t code_point = (uint32_t)(unsigned char)txtlog_text_value[index];
-        if (!cbind_ascii_key(code_point, &key_code, &shift)) return false;
-        if (!txtlog_want_char(key_code, shift)) return false;
+        key_plan_step steps[KEY_PLAN_STEPS_MAX];
+        uint32_t count = key_plan_code_point((uint32_t)(unsigned char)txtlog_text_value[index], steps);
+        if (count == 0u) return false;
+        for (uint32_t step = 0u; step < count; step++) {
+            if (!txtlog_want_step(&steps[step])) return false;
+        }
     }
     return true;
 }

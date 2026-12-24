@@ -11,8 +11,18 @@ A helper: no events, no clock, no writable data. `../pub_follow` keeps one `pub_
 | `src/pub_follow_book_find.c` | the action and the mark of a publication, the counts |
 | `src/pub_follow_book_open.c` | what is still open: a deletion refused, lost or waiting, a change refused, what was left to a person |
 | `src/pub_follow_book_words.c` | the word for `show` |
-| `src/pub_follow_book_write.c` | a new action, a mark, the count of dropped ones |
+| `src/pub_follow_book_write.c` | a new action, a mark, a message left to a person, a deletion given up, a withdrawal noted and taken back, the count of dropped ones |
+
+A withdrawal that a person has to finish by hand is kept with its message: `withdrawn_for` is the reason of the alert, also on a message that
+was corrected before. It stands (`pub_follow_withdrawal_stands`) until a text is approved that changes this message; writing a text does not end it.
+`pub_follow_withdrawn_for` gives that reason, so that `show` says "withdrawn" only when a person called `withdraw`.
+Then `wanted_again` is set, and `pub_follow_wanted_since_us` gives the time, also for the corrections that follow. The next withdrawal starts anew.
+`changed_since` remembers that a text was approved, or the event changed, while the withdrawal stood. `withdraw` or a cancelled event then
+asks the channel once to delete the message, if the message can be deleted by now; without it the message stays with the person.
 
 A question that also reads the publications (the number of a message, whether it may be changed or deleted, what `withdraw` does) is in
 `../pub_follow`, because a helper reads no module. `tests/pub_follow_book_test.c` covers the lookups, the words and a full table; the rest is
 tested by `../pub_follow`.
+
+While an action is `IN_FLIGHT`, its `reason` says whether the call came back and goes again: 0 it is on its way, `PUB_FOLLOW_BACK` it was not
+taken, `PUB_FOLLOW_BACK_FOR_A_PAUSE` the channel asked for a pause. `pub_follow_waits_to_leave` is true then and while the action is `PENDING`.

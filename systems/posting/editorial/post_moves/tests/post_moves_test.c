@@ -81,6 +81,13 @@ static void t_a_new_text_waits_until_the_old_post_is_taken_down(ctest_t *test) {
     }
 }
 
+static void t_a_text_beside_a_leaving_post_takes_its_own_steps(ctest_t *test) {
+    const posting_content_approval found = {.older_live = POSTING_CONTENT_LIVE_LEAVING, .phase = POSTING_PHASE_AHEAD};
+    CHECK(test, !post_moves_is_online(&found));
+    CHECK_EQ_U64(test, post_moves_named(&found, EDITORIAL_POST_DRAFT), POST_MOVES_APPROVE);
+    CHECK_EQ_U64(test, post_moves_named(&found, EDITORIAL_POST_APPROVED_STATE), POST_MOVES_SCHEDULE);
+}
+
 static void t_a_live_text_is_corrected_where_the_channel_can(ctest_t *test) {
     posting_content_approval found = {.is_live = 1u, .can_edit = 1u, .event_why = POSTING_APPROVAL_EVENT_MOVED, .phase = POSTING_PHASE_BEGUN};
     CHECK_EQ_U64(test, post_moves_named(&found, EDITORIAL_POST_STALE_STATE), POST_MOVES_EDIT);
@@ -100,5 +107,6 @@ CTEST_SUITE("post_moves", {"a_new_post_goes_out_only_before_the_start_of_a_publi
             {"a_correction_goes_out_until_the_event_is_over", t_a_correction_goes_out_until_the_event_is_over},
             {"a_draft_beside_a_live_post_is_rejected_and_the_post_stays", t_a_draft_beside_a_live_post_is_rejected_and_the_post_stays},
             {"a_new_text_waits_until_the_old_post_is_taken_down", t_a_new_text_waits_until_the_old_post_is_taken_down},
+            {"a_text_beside_a_leaving_post_takes_its_own_steps", t_a_text_beside_a_leaving_post_takes_its_own_steps},
             {"a_live_text_is_corrected_where_the_channel_can", t_a_live_text_is_corrected_where_the_channel_can},
             {"a_post_no_rule_sends_is_written_with_compose", t_a_post_no_rule_sends_is_written_with_compose})

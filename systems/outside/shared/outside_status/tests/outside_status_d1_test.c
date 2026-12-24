@@ -1,10 +1,20 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/outside/shared/outside_status/tests/outside_status_bench.h"
 
 enum { CALL = 4, END_S = BENCH_NOW_S + 20, EARLIER_S = BENCH_NOW_S - 60 };
+
+typedef enum d1_kind { D1_KIND_READ = 1, D1_KIND_CHANGE = 2 } d1_kind;
+
+static const d1_kind decided[] = {
+    [D1_OP_RESV_CHANGED - 1] = D1_KIND_READ,  [D1_OP_RESV_ALL - 1] = D1_KIND_READ,
+    [D1_OP_RESV_MISSING - 1] = D1_KIND_READ,  [D1_OP_EVENTS - 1] = D1_KIND_READ,
+    [D1_OP_SERIES - 1] = D1_KIND_READ,        [D1_OP_CHECK - 1] = D1_KIND_CHANGE,
+    [D1_OP_PUSH - 1] = D1_KIND_CHANGE,        [D1_OP_EVENT_CONTENT - 1] = D1_KIND_READ,
+};
 
 static const outside_status_adapter *run(const outside_status_bench_result *end) {
     if (!outside_status_bench_reset()) return NULL;
@@ -29,10 +39,36 @@ static void check_state(ctest_t *test, const outside_status_bench_result *end, b
     CHECK_EQ_U64(test, found->call, 0);
 }
 
-static void t_d1_a_read_with_rows_is_an_ok(ctest_t *test) {
-    for (uint16_t operation = D1_OP_RESV_CHANGED; operation <= D1_OP_SERIES; operation++) {
-        outside_status_bench_result end = ended(operation, OUTCALL_OUTCOME_OK, D1_DONE_ROWS);
-        check_state(test, &end, true, false);
+static int64_t last_operation(void) {
+    for (uint16_t index = 0; index < d1_ended_entry.field_count; index++) {
+        const ev_field *field = &d1_ended_entry.fields[index];
+        if (strcmp(field->name, "operation") == 0 && field->bounded) return field->high;
+    }
+    return 0;
+}
+
+static void check_read(ctest_t *test, uint16_t operation) {
+    outside_status_bench_result rows = ended(operation, OUTCALL_OUTCOME_OK, D1_DONE_ROWS);
+    outside_status_bench_result unreadable = ended(operation, OUTCALL_OUTCOME_BAD_ANSWER, 0);
+    check_state(test, &rows, true, false);
+    check_state(test, &unreadable, false, true);
+    CHECK_EQ_U64(test, outside_status_bench_adapter(OUTSIDE_STATUS_D1)->last_outcome, OUTCALL_OUTCOME_BAD_ANSWER);
+}
+
+static void check_change(ctest_t *test, uint16_t operation) {
+    outside_status_bench_result applied = ended(operation, OUTCALL_OUTCOME_OK, D1_DONE_APPLIED);
+    outside_status_bench_result rows = ended(operation, OUTCALL_OUTCOME_OK, D1_DONE_ROWS);
+    check_state(test, &applied, false, false);
+    check_state(test, &rows, false, true);
+}
+
+static void t_d1_every_operation_of_the_catalog_is_judged_as_decided(ctest_t *test) {
+    const int64_t count = last_operation();
+    CHECK_EQ_I64(test, count, (int64_t)(sizeof decided / sizeof decided[0]));
+    for (uint16_t operation = 1; operation <= sizeof decided / sizeof decided[0]; operation++) {
+        if (decided[operation - 1] == D1_KIND_READ) check_read(test, operation);
+        if (decided[operation - 1] == D1_KIND_CHANGE) check_change(test, operation);
+        CHECK(test, decided[operation - 1] != 0);
     }
 }
 
@@ -124,7 +160,7 @@ static void t_d1_skipped_records_come_from_the_pages_that_hold_rows(ctest_t *tes
 }
 
 CTEST_SUITE("outside_status_d1",
-    {"d1_a_read_with_rows_is_an_ok", t_d1_a_read_with_rows_is_an_ok},
+    {"d1_every_operation_of_the_catalog_is_judged_as_decided", t_d1_every_operation_of_the_catalog_is_judged_as_decided},
     {"d1_a_read_refused_empty_is_an_ok_and_a_bad_answer", t_d1_a_read_refused_empty_is_an_ok_and_a_bad_answer},
     {"d1_a_read_with_another_verdict_is_an_ok_and_a_bad_answer", t_d1_a_read_with_another_verdict_is_an_ok_and_a_bad_answer},
     {"d1_a_push_or_check_with_a_known_verdict_changes_neither_time",

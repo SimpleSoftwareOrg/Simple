@@ -41,9 +41,13 @@ static bool address_own(const ev_view *view, const call_request *event) {
     return event->address.slot == expected_slot;
 }
 
+static bool follow_is_whole(const posting_ask_facts *facts) {
+    return facts->follow != NULL && facts->marks != NULL && facts->alerts != NULL;
+}
+
 static bool facts_are_whole(const posting_ask_facts *facts) {
-    if (facts->access == NULL || facts->posts == NULL || facts->pubs == NULL || facts->follow == NULL) return false;
-    if (facts->content == NULL || facts->schedule == NULL || facts->marks == NULL) return false;
+    if (facts->access == NULL || facts->posts == NULL || facts->pubs == NULL || !follow_is_whole(facts)) return false;
+    if (facts->content == NULL || facts->schedule == NULL) return false;
     return facts->drafting != NULL && facts->rules != NULL && facts->week_batch != NULL;
 }
 
@@ -61,6 +65,7 @@ static bool load_facts(const ev_view *view, ev_out *out, posting_ask_run *run) {
         .week_batch = posting_ask_read_week_batch(view),
         .follow = posting_ask_read_follow(view),
         .marks = posting_ask_read_marks(view),
+        .alerts = posting_ask_read_alerts(view),
     };
     return run->scratch != NULL && bytes >= sizeof *run->scratch && facts_are_whole(&run->facts);
 }

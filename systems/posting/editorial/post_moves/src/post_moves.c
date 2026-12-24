@@ -39,7 +39,7 @@ static uint8_t text_of(const posting_content_approval *found, uint8_t post_state
 }
 
 bool post_moves_is_online(const posting_content_approval *found) {
-    return found->is_live != 0 || found->older_live != 0;
+    return posting_content_stays_online(found);
 }
 
 static uint8_t sends_of(const posting_content_approval *found) {

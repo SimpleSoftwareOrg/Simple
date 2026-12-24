@@ -85,7 +85,8 @@ typedef struct posting_when_place {
     core_str_t channel_name;
     uint8_t channel;
     uint8_t mode;
-    uint8_t reserved[6];
+    uint8_t goes_nowhere;
+    uint8_t reserved[5];
 } posting_when_place;
 
 bool posting_when_read(core_str_t text, posting_when_moment *out);

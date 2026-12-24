@@ -4,6 +4,8 @@
 #include "systems/posting/editorial/week_batch/tests/week_batch_bench.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
 
+static const int64_t week_batch_query_start = (int64_t)20619 * 86400;
+
 static posts_state week_batch_query_posts_state;
 static rules_state week_batch_query_rules_state;
 static week_batch_state week_batch_query_batch_state;
@@ -288,6 +290,28 @@ static void t_week_batch_query_group_counts_totals_states(ctest_t *test) {
     week_batch_query_check_counts(test, &counts, &week_batch_query_counts_group);
 }
 
+static void t_week_batch_query_names_the_missing_post(ctest_t *test) {
+    const posts_entry *held = NULL;
+    const posts_entry *late = NULL;
+    const posts_entry *early = NULL;
+    week_batch_query query;
+    week_batch_query_reset();
+    held = week_batch_query_add_post(1u, 1u, EDITORIAL_POST_APPROVED_STATE, week_batch_query_start);
+    query = week_batch_query_make(held->post_id);
+    CHECK(test, week_batch_missing_beside(NULL) == NULL);
+    week_batch_query_enable_rule(test, 1u);
+    CHECK(test, week_batch_missing_beside(&query) == NULL);
+    late = week_batch_query_add_post(2u, 1u, EDITORIAL_POST_DRAFT, week_batch_query_start + 7200);
+    CHECK(test, week_batch_missing_beside(&query) == late);
+    early = week_batch_query_add_post(3u, 1u, EDITORIAL_POST_STALE_STATE, week_batch_query_start + 3600);
+    (void)week_batch_query_add_post(4u, 1u, EDITORIAL_POST_STALE_STATE, week_batch_query_start + 3600);
+    (void)week_batch_query_add_post(5u, 2u, EDITORIAL_POST_DRAFT, week_batch_query_start);
+    (void)week_batch_query_add_post(6u, 1u, EDITORIAL_POST_DRAFT, week_batch_query_start - 14 * 86400);
+    CHECK(test, week_batch_missing_beside(&query) == early);
+    query.post_id = late->post_id;
+    CHECK(test, week_batch_missing_beside(&query) == NULL);
+}
+
 CTEST_SUITE("week_batch_query_refusal",
             {"post_held_null_query", t_week_batch_query_post_held_refuses_null_query},
             {"post_held_null_counts", t_week_batch_query_post_held_refuses_null_counts},
@@ -302,6 +326,7 @@ CTEST_SUITE("week_batch_query_refusal",
             {"post_held_no_blocking_posts", t_week_batch_query_post_held_refuses_no_blocking_posts},
             {"post_held_released_week", t_week_batch_query_post_held_refuses_released_week},
             {"post_held_counts_held_posts", t_week_batch_query_post_held_counts_held_posts},
+            {"names_the_missing_post", t_week_batch_query_names_the_missing_post},
             {"group_counts_null_query", t_week_batch_query_group_counts_refuses_null_query},
             {"group_counts_null_counts", t_week_batch_query_group_counts_refuses_null_counts},
             {"group_counts_null_posts", t_week_batch_query_group_counts_refuses_null_posts},

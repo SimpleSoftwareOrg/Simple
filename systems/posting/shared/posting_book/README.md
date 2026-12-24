@@ -12,6 +12,8 @@ events: `posting_content` keeps the two tables and calls these functions.
 - `posting_book_set_number` replaces the number of the message; one that is too long changes nothing.
 - `posting_book_place_post`: the row of a known post, else a free row, else the oldest stale, rejected or withdrawn post,
   else the oldest post. A post with a publication that is not final keeps its row; past the table when every post has one.
+  With its row a withdrawn post also loses the note that its message may still be online: 128 newer posts later, a new text of it would
+  no longer be held back by that message.
 - `posting_book_place_pub`: the row of a known publication, else a free row, else the oldest failed one, else the oldest
   final one; past the table when none is final.
 - `posting_book_is_unclear`: the answer to this send was lost, or (`with_answer`) it is known to the channel and not yet told, or a
@@ -27,8 +29,14 @@ events: `posting_content` keeps the two tables and calls these functions.
 - `posting_book_event_is_pinned`: a post in the table still names this event.
 - `posting_book_start_post`, `posting_book_start_pub`: a new revision of a post, a planned publication. `start_pub` returns true when the row
   already holds what was sent before (the same publication again), so it is not filled a second time.
-- `posting_book_end_live`: the post was withdrawn. `stays_online` is a channel that can edit but not delete: then it is kept as online
-  (`POSTING_BOOK_LIVE_KEPT`). `posting_book_take_offline`: it was deleted, unless a newer revision is online.
+- `posting_book_end_live`: the post was withdrawn. `stays_online` is a channel that cannot delete: then it is kept as online
+  (`POSTING_BOOK_LIVE_KEPT`). Everywhere else its message is on the way out (`POSTING_BOOK_LIVE_LEAVING`): it counts as online until the
+  deletion is confirmed or a person says that it is gone. `posting_book_note_leaving` is the same for a deletion that is asked, unless a
+  newer revision is online; `posting_book_still_leaving` for a late correction of such a message.
+  `posting_book_take_offline`: it is gone, unless a newer revision is online.
+- A message on the way out that a look finds once more stays on the way out. A newer text that went out beside it can be corrected.
+- `posting_book_note_withdrawn`: the post was withdrawn while a send of it was on its way. The row of the send keeps the reason (`withdrawn_for`),
+  because a new text replaces the state of the post before the answer comes. `posting_book_withdrawn_send`: the call of such a send is under way.
 - `posting_book_note_again`, `posting_book_note_told_gone`: the post may be online twice (`sent_again`).
 - `posting_book_sends_picture`, `posting_book_picture_online`: the message goes out with a picture; the one that is online has one.
 - `posting_book_start_revision` clears a row for the next text of a post and keeps what is still true: what is online, the
