@@ -124,6 +124,7 @@ static uint32_t next_time(const landsim *sim) {
         take_earlier(sim, &next_s, sim->ends_s[machine]);
         take_earlier(sim, &next_s, sim->state.began_s[machine] + LANDSIM_VOID_S);
         take_earlier(sim, &next_s, sim->state.began_s[machine] + LANDRULE_VOID_S);
+        take_earlier(sim, &next_s, sim->state.machines[machine].rests_until_s);
     }
     for (uint32_t check = 0; check < plan->config.checks && line->mark_count > 0; check++) {
         take_earlier(sim, &next_s, sim->state.looked_s[check] + LANDSIM_LOOK_S);

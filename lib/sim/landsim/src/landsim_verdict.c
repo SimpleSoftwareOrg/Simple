@@ -13,7 +13,10 @@ typedef struct red_check {
 landblame_seen landsim_seen(const landsim *sim, const landworld_stack *stack, uint32_t check) {
     const landbook_key key = {landworld_key(sim->world, stack, check), check};
     const landbook_seen seen = landbook_look(sim->state.book, LANDSIM_ROWS, &key);
-    return (landblame_seen){.reds = seen.reds & UINT8_MAX, .red_machines = seen.red_machines & UINT8_MAX, .green = seen.green};
+    landblame_seen known = {.reds = seen.reds & UINT8_MAX, .red_machines = seen.red_machines & UINT8_MAX, .green = seen.green};
+    if (seen.reds == LANDBOOK_REDS) known.red_machines = LANDBOOK_REDS;
+    else if (seen.red_machines == 1 && !seen.green && seen.reds + 1u >= LANDBLAME_FEWEST_REDS) known.red_machines = landsim_witnesses(sim, &key) & UINT8_MAX;
+    return known;
 }
 
 static uint32_t needed_reds(const landsim_state *state, uint32_t depth, uint32_t check) {

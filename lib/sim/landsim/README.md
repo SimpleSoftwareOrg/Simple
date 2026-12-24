@@ -6,7 +6,7 @@ land), `landblame` (whose fault a red is), `landbook` (what each run said) and a
 Start a world, fill a `landsim_setup` (log, capacity, slots of a machine, end, the three functions of the rules) and call
 `landsim_run` once. It goes from event to event up to `ends_s` and closes the score. It says false when it had to stop
 before: the log was full, the world refused an order, or `blame` gave an answer that does not fit its question. All storage
-is the caller's. A `landsim` is about 85 KiB and a record about 330 bytes, so keep them in static storage.
+is the caller's. A `landsim` is about 86 KiB and a record about 330 bytes, so keep them in static storage.
 
 - **Log.** Each step is a record, written before anything is done about it: a fact of the line, `run asked` or `run
   answered`. `landsim_fold` is the only thing that changes the state; the same log gives the same bytes again. Builds and
@@ -15,7 +15,8 @@ is the caller's. A `landsim` is about 85 KiB and a record about 330 bytes, so ke
   The last 16 of the 64 places are kept for repairs: a line full of others could not leave a red main again.
 - **Landing.** `landing`, the move of main and `landed` happen in the same second.
 - **Machines** do one job at a time. Runs of single checks come before builds. A job goes to the free machine whose last job
-  is the oldest, a repeat first to one that was not asked for this check on this tree yet.
+  is the oldest, a repeat first to one that was not asked for this check on this tree yet, or that has not tried this build.
+  Which machine may get work: see below.
 - **Void.** A run without an answer after 10 minutes, a build after 60. Both are asked for again. A build that is no longer
   current is stopped at once; the score counts its work in full.
 - **Questions.** One for each red check that is not marked on main, about the shortest current stack in which it is red. 8
@@ -36,6 +37,34 @@ is the caller's. A `landsim` is about 85 KiB and a record about 330 bytes, so ke
 - **Other rules.** A replaced `blame` must name a step of its question: at least 1 for `CHANGE` and `RUN_ALONE`, at least 2
   for `TOGETHER`. Any other answer, `NO_QUESTION` too, ends the run without a fact.
 
+## Bad machines
+
+This belongs to the simulation only. In real use it is the work of whoever places jobs on machines, not of the landing
+order. All of it is folded from the log, so the same log gives the same again.
+
+- **Doubts.** `landbook` counts the checks for which only this machine was contradicted. With 3 or more doubts a machine gets
+  no work (`landsim_is_out`). Never more than half of the machines are out, those with the most doubts first, with equal
+  doubts the lower number. One machine alone is never out.
+- **Pauses.** After 2 answers `machine failed` in a row, or one void build or run, a machine gets its next job only after 1
+  minute, then after 2, 4 and so on, at most 60. A red or green answer ends this. A build that is stopped because it is no
+  longer current says nothing about its machine.
+- **Witnesses.** A red needs 2 machines only while another one can tell. A machine that is out or in a pause is not waited
+  for; the word of one that is out is checked by another one. When one machine has filled the 8 places of a row, its word
+  is enough, because a second red could not be kept.
+
+What the doubts cost when all machines are sound: three checks red in 3 of 19 runs, 40 worlds with 220 changes for each
+line.
+
+| Machines | Worlds in which one was out | Share of all machine time |
+|---:|---:|---:|
+| 2 | 3 | 1.7% |
+| 3 | 1 | under 0.01% |
+| 4 or 5 | 0 | 0 |
+
+**Limits.** With two machines the wrong one can be out for good: the other one is then never contradicted, and if that one
+is sick, main can stay red. When only one machine can tell, its word alone counts, so a sick one blames wrongly. Machines
+that are red for the same checks do not contradict each other: they are not found and can blame wrongly too.
+
 ## Wrong blame through unsteady checks
 
 40 worlds with 100 good changes and 4 machines, about 1 check in 20 unsteady:
@@ -47,12 +76,12 @@ is the caller's. A `landsim` is about 85 KiB and a record about 330 bytes, so ke
 
 Steady faults blamed nobody wrongly, and nothing landed that broke a check for good.
 
-Not here: machines that fail or lie (with only two machines a question waits for the silent one), a stop of the driver,
-late and repeated answers.
+Not here: repairing a machine, loads and sizes, a stop of the driver, late and repeated answers.
 
 `tests/landsim_fold_test.c` covers the fold, `tests/landsim_faults_test.c` each planted fault,
 `tests/landsim_flaky_test.c` unsteady checks and the table above, `tests/landsim_work_test.c` machines, void jobs, the full
 line and the full log, `tests/landsim_bad_rules_test.c` three bad rules that the score sees
 and answers that do not fit,
+`tests/landsim_machines_test.c` bad machines and doubts, `tests/landsim_pause_test.c` the pauses,
 `tests/landsim_random_test.c` 100 random worlds, `tests/landsim_fuzz.c` any world, also with bad machines. Its worlds are
 short (at most 49 changes and 9 hours), so that 20,000 inputs end in minutes.

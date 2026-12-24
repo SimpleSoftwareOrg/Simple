@@ -6,17 +6,6 @@ enum { NO_MACHINE = LANDWORLD_MACHINES };
 
 static const uint64_t RAN_BEFORE = UINT64_C(1) << 32;
 
-static uint32_t machines_of(const landsim_state *state, const landbook_key *key) {
-    uint32_t machines = 0;
-    for (uint32_t index = 0; index < LANDSIM_ROWS; index++) {
-        const landbook_row *row = &state->book[index];
-        if (row->tree != key->tree || row->check != key->check) continue;
-        machines |= row->green_machines;
-        for (uint32_t red = 0; red < row->reds; red++) machines |= UINT32_C(1) << row->red_machines[red];
-    }
-    return machines;
-}
-
 static bool is_run_open(const landsim_state *state, uint32_t machine) {
     return state->is_busy[machine] && state->runs[machine].number == state->last_jobs[machine];
 }
@@ -25,9 +14,14 @@ static bool was_asked(const landbook_run *run, const landbook_key *key) {
     return key != NULL && run->number != 0 && run->key.tree == key->tree && run->key.check == key->check;
 }
 
-static uint32_t free_machine(const landsim *sim, const landbook_key *key, bool only_new) {
+static bool has_free_machine(const landsim *sim) {
+    uint32_t machine = 0;
+    while (machine < sim->world->plan->config.machines && (sim->state.is_busy[machine] || !landsim_may_work(sim, machine))) machine++;
+    return machine < sim->world->plan->config.machines;
+}
+
+static uint32_t free_machine(const landsim *sim, uint32_t ran, const landbook_key *key, bool only_new) {
     const landsim_state *state = &sim->state;
-    const uint32_t ran = key == NULL ? 0 : machines_of(state, key);
     uint64_t best_rank = UINT64_MAX;
     uint32_t best = NO_MACHINE;
     for (uint32_t machine = 0; machine < sim->world->plan->config.machines; machine++) {
@@ -35,7 +29,7 @@ static uint32_t free_machine(const landsim *sim, const landbook_key *key, bool o
         const bool is_repeat = was_asked(&state->runs[machine], key);
         const uint64_t rank = state->last_jobs[machine] + (has_run || is_repeat) * RAN_BEFORE;
         if (is_repeat && is_run_open(state, machine)) return NO_MACHINE;
-        if (state->is_busy[machine] || (only_new && has_run) || rank >= best_rank) continue;
+        if (state->is_busy[machine] || !landsim_may_work(sim, machine) || (only_new && has_run) || rank >= best_rank) continue;
         best = machine;
         best_rank = rank;
     }
@@ -51,7 +45,8 @@ static void open_job(landsim *sim, uint32_t machine, landworld_rc rc) {
 
 void landsim_ask_run(landsim *sim, const landworld_stack *stack, uint32_t check, landsim_wish wish) {
     const landbook_key key = {landworld_key(sim->world, stack, check), check};
-    const uint32_t machine = free_machine(sim, &key, wish == LANDSIM_OTHER_MACHINE);
+    const uint32_t ran = has_free_machine(sim) ? landsim_red_machines(&sim->state, &key) : 0;
+    const uint32_t machine = free_machine(sim, ran, &key, wish == LANDSIM_OTHER_MACHINE);
     const landworld_order order = {.stack = *stack, .machine = machine, .slots = sim->setup->machine_slots};
     sim->next = (landsim_record){.kind = LANDSIM_RUN_ASKED, .run = {.key = key, .number = sim->state.newest + 1u, .machine = machine}};
     sim->next.run_is_on_repairs = wish == LANDSIM_LOOK_AT_REPAIRS;
@@ -62,7 +57,7 @@ void landsim_ask_run(landsim *sim, const landworld_stack *stack, uint32_t check,
 
 void landsim_start_build(landsim *sim) {
     const landrule_build next = sim->setup->next_build(&sim->state.line, sim->world->now_s);
-    const uint32_t machine = free_machine(sim, NULL, false);
+    const uint32_t machine = free_machine(sim, landsim_tried(&sim->state, next.digest), NULL, false);
     const landworld_order order = {.stack = landsim_stack(&sim->state.line, next.depth), .machine = machine, .slots = sim->setup->machine_slots};
     const landline_fact fact = {.kind = LANDLINE_BUILD_STARTED, .digest = next.digest, .build = sim->state.newest + 1u,
                                 .depth = next.depth, .machine = machine, .time_s = sim->world->now_s};
