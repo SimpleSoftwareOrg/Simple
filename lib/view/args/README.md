@@ -71,6 +71,9 @@ with `args_value` and the reader's `root` before `args_known`.
   `args_fail_named` (`name` then `rest`) also do nothing, so the first failure is the answer. A reader writes
   nothing when it passes. A NULL field, field name or value pointer fails the reader with no text.
 - `args_value` returns the member of that exact name or NULL, failing or not.
+- `args_old_spelling` returns the field to read for an argument that was renamed: the field itself, or a copy under the old
+  name when only that one is given. Both together fail with `give <new> or <old>, not both`. Its messages keep the new name,
+  and the old name stays in the key table of `args_known` but not in the schema.
 
 ## Bounds
 

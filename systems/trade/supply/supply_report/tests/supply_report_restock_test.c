@@ -4,7 +4,7 @@
 #include "systems/trade/supply/supply_report/tests/supply_report_bench.h"
 
 static const char one_night[] = "{\"date\":\"2027-01-02\"}";
-static const char three_nights[] = "{\"from\":\"2027-01-01\",\"to\":\"2027-01-05\"}";
+static const char three_nights[] = "{\"from_date\":\"2027-01-01\",\"to_date\":\"2027-01-05\"}";
 
 static void drink_night(int32_t night) {
     report_bench_drain(night, REPORT_BENCH_GIN, SUPPLY_UNIT_ML, 1000000);
@@ -87,17 +87,31 @@ static void t_older_and_incomplete_nights_are_noted(ctest_t *test) {
 
 static void t_the_span_is_checked(ctest_t *test) {
     report_bench_reset();
-    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{}", "date, or from and to, is required\n"));
-    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"date\":\"2027-01-02\",\"from\":\"2027-01-01\"}",
-                                        "give date, or from and to, not both\n"));
-    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"from\":\"2027-01-03\",\"to\":\"2027-01-01\"}",
-                                        "to must not be before from\n"));
-    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"to\":\"2027-01-01\"}", "from is required with to\n"));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{}", "date, or from_date and to_date, is required\n"));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"date\":\"2027-01-02\",\"from_date\":\"2027-01-01\"}",
+                                        "give date, or from_date and to_date, not both\n"));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"from_date\":\"2027-01-03\",\"to_date\":\"2027-01-01\"}",
+                                        "to_date must not be before from_date\n"));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"to_date\":\"2027-01-01\"}", "from_date is required with to_date\n"));
     CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"date\":\"tomorrow\"}", "date must be a day such as 2026-12-05\n"));
-    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"from\":\"2027-01-01\",\"to\":\"2027-03-30\"}",
-                                        "from to to spans at most 62 nights\n"));
-    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_RESTOCK, "{\"from\":\"2027-01-01\",\"to\":\"2027-03-03\"}",
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"from_date\":\"2027-01-01\",\"to_date\":\"2027-03-30\"}",
+                                        "from_date to to_date spans at most 62 nights\n"));
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_RESTOCK, "{\"from_date\":\"2027-01-01\",\"to_date\":\"2027-03-03\"}",
                                        "Restock cost on the nights 2027-01-01 to 2027-03-03, 0 nights with sales.\n"));
+}
+
+static void t_the_old_date_names_are_still_read(ctest_t *test) {
+    static const char span_of_none[] = "Restock cost on the nights 2027-01-01 to 2027-03-03, 0 nights with sales.\n";
+    report_bench_reset();
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_RESTOCK, "{\"from\":\"2027-01-01\",\"to\":\"2027-03-03\"}", span_of_none));
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_RESTOCK, "{\"from\":\"2027-01-01\",\"to_date\":\"2027-03-03\"}", span_of_none));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"from_date\":\"2027-01-01\",\"from\":\"2027-01-01\"}",
+                                        "give from_date or from, not both\n"));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK,
+                                        "{\"from_date\":\"2027-01-01\",\"to_date\":\"2027-01-05\",\"to\":\"2027-01-05\"}",
+                                        "give to_date or to, not both\n"));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"from\":\"soon\",\"to\":\"2027-01-05\"}",
+                                        "from_date must be a day such as 2026-12-01\n"));
 }
 
 static void t_other_tools_and_broken_calls(ctest_t *test) {
@@ -117,4 +131,5 @@ CTEST_SUITE("supply_report_restock",
             {"an_article_of_another_unit_does_not_restock", t_an_article_of_another_unit_does_not_restock},
             {"older_and_incomplete_nights_are_noted", t_older_and_incomplete_nights_are_noted},
             {"the_span_is_checked", t_the_span_is_checked},
+            {"the_old_date_names_are_still_read", t_the_old_date_names_are_still_read},
             {"other_tools_and_broken_calls", t_other_tools_and_broken_calls})

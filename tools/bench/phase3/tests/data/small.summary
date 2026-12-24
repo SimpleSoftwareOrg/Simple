@@ -380,27 +380,27 @@ row 04.1 action 0135 knowhow check 1 5d94df5576c5d585
 row 04.1 action 0136 knowhow archive 1 5e747d154b535424
 row 04.1 action 0137 knowhow require 1 729d5214aa4553e4
 row 04.1 action 0138 knowhow read 1 be145b00391dbc34
-row 04.1 action 0139 cases open 1 667b6c48b7223df0
-row 04.1 action 0140 cases get 1 e5012f4ae3f1817f
-row 04.1 action 0141 cases list 1 00177d6bd56faa60
-row 04.1 action 0142 cases grant 1 ab03bb2d2038ae1b
-row 04.1 action 0143 cases revoke 1 7d9ad0b1f18f1a7f
-row 04.1 action 0144 cases status 1 947a9d0e36467d0f
+row 04.1 action 0139 cases open 1 11a26b49d9e1bb37
+row 04.1 action 0140 cases get 1 007e277b9689f283
+row 04.1 action 0141 cases list 1 cb06f646b3a2f14a
+row 04.1 action 0142 cases grant 1 22bb7bc53531ece2
+row 04.1 action 0143 cases revoke 1 7a2976764a238d5d
+row 04.1 action 0144 cases status 1 bef50a6b920dbb3f
 row 04.1 action 0145 sales set_scheme 1 0186396d6df87f0f
 row 04.1 action 0146 sales schemes 1 fefe57b5768c8f7c
-row 04.1 action 0147 cases set_person 1 2c9f60c3160939b4
-row 04.1 action 0148 cases person 1 38557cf3e8e6ec29
-row 04.1 action 0149 cases people 1 3f7937e9ece22b5b
-row 04.1 action 0150 cases role 1 f15d3eabdfc07f75
-row 04.1 action 0151 cases relate 1 757fa03d52076ccf
-row 04.1 action 0152 cases entry 1 439ec5ab86eb6414
-row 04.1 action 0153 cases entries 1 4027685ea7d0adfc
-row 04.1 action 0154 cases action 1 a3b90c7e883c641f
-row 04.1 action 0155 cases done 1 828c00204dd2e882
-row 04.1 action 0156 cases outcome 1 cd5979b387f7accd
-row 04.1 action 0157 cases bans 1 ebc985e532e9610c
-row 04.1 action 0158 cases audit 1 bdd1d2029c8b7cfe
-row 04.1 action 0159 cases erase 1 e7824a2d91e985fb
+row 04.1 action 0147 cases set_person 1 61dc9b569a905602
+row 04.1 action 0148 cases person 1 988b9d36bbabf4a8
+row 04.1 action 0149 cases people 1 513e83be9f0adbca
+row 04.1 action 0150 cases role 1 424a42fb6b5cbbec
+row 04.1 action 0151 cases relate 1 74286cbde56b251d
+row 04.1 action 0152 cases entry 1 bf4a44dad036d3ab
+row 04.1 action 0153 cases entries 1 1419cd33dc788c89
+row 04.1 action 0154 cases action 1 93b6d6397932880a
+row 04.1 action 0155 cases done 1 2eab024b1461ffa0
+row 04.1 action 0156 cases outcome 1 5c43b7ea31d6a611
+row 04.1 action 0157 cases bans 1 6637437628dc9e22
+row 04.1 action 0158 cases audit 1 0e59c6bff0c370b9
+row 04.1 action 0159 cases erase 1 e8d1006557f05cfc
 row 04.1 action 0160 calendar content 1 7b988365a23190ef
 row 04.1 action 0161 posting waiting 1 e1bb160e1550a428
 row 04.1 action 0162 posting show 1 8efb6014e226d585
@@ -485,13 +485,13 @@ row 04.1 family 0011 invoices 1 ea6d0755c1f90ec6
 row 04.1 family 0012 books 1 5e6b4146fb1dc41b
 row 04.1 family 0013 monthend 1 98b264b30eeade47
 row 04.1 family 0014 labour 1 f9d5e5d86e9de027
-row 04.1 family 0015 sales 1 ac4735ce50fb8fef
-row 04.1 family 0016 knowhow 1 24422e2d73bbd54e
+row 04.1 family 0015 sales 1 28f0e3f9038afe37
+row 04.1 family 0016 knowhow 1 3a65fe513ed75237
 row 04.1 family 0017 recipes 1 728037646001e485
 row 04.1 family 0018 supply 1 b8747bd958382438
-row 04.1 family 0019 cases 1 d5b01ced89ccfda6
+row 04.1 family 0019 cases 1 d47ada8739f313b5
 row 04.1 family 0020 posting 1 9e144741960a2eec
-row 04.1 family 0021 inbox 1 25266ce6269c5275
+row 04.1 family 0021 inbox 1 04d1950c7808a4e8
 row 04.1 server 0000 simple-club 1 700edc2cdba8b6e9
 row 04.1 tool 0000 list_notifications 1 e1218c8215e978bd
 row 04.1 tool 0001 mark_notification_done 1 79b4ea3150fd2b16
@@ -519,9 +519,9 @@ row 05.3 tool 0002 list_articles 2 e937bbae8d5094d9
 row 05.3 tool 0003 set_article 2 4164f88a354ef74c
 row 05.3 tool 0004 submit_prices 2 9c49e28e8315f14f
 row 05.3 tool 0005 get_prices 2 6d393bb8bb7cc113
-row 05.3 tool 0006 get_restock_cost 2 6143c208fd02fbbb
-row 05.3 tool 0007 get_contribution 2 4239140fe5cee0d3
-row 05.3 tool 0008 get_restock_order 2 3b6b7b5e095d7e58
+row 05.3 tool 0006 get_restock_cost 2 b920228d4e3b9a75
+row 05.3 tool 0007 get_contribution 2 861a5887e69cd868
+row 05.3 tool 0008 get_restock_order 2 15936ac190792865
 row 06.1 tool 0000 get_knowhow_status 2 bdb769cc8e88d5cb
 row 06.1 tool 0001 create_knowhow_article 2 e59e9ad0883efd6a
 row 06.1 tool 0002 update_knowhow_article 2 4e0ab49a0d7c0e21
