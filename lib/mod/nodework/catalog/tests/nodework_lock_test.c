@@ -56,7 +56,7 @@ static void t_nodework_lock_names_the_library_and_each_entry_once(ctest_t *test)
         CHECK(test, snprintf(line, sizeof line, "%zu %s ", index, names[index]) > 0);
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
-    CHECK_EQ_U64(test, count_lines("range "), 55);
+    CHECK_EQ_U64(test, count_lines("range "), 56);
     CHECK_EQ_U64(test, count_lines("head 11 "), 1);
 }
 
