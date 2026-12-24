@@ -208,6 +208,7 @@ static bool put_gone_action(posting_view_buf *buf, const posting_view_facts *fac
 static void put_left_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const live_words_case item = live_case_of(facts, record);
     if (put_gone_action(buf, facts, record)) return;
+    if (posting_facts_put_nowhere_change(buf, facts, publications_by_id(facts->pubs, record->subject), &item)) return;
     if (posting_facts_is_double(facts, record)) {
         posting_view_buf_id(buf, " action=resolve pub_id=", record->subject);
         posting_view_buf_cstr(buf, " do=");
@@ -264,7 +265,7 @@ void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_fac
     else if (put_typed_reason(buf, facts, record)) return;
     else if (posting_facts_put_answer_reason(buf, facts, record)) return;
     else if (live_words_covers(record->kind, record->reason) && record->reason == POSTING_ALERT_REASON_EVENT) put_event_changed(buf, facts, record);
-    else posting_alerts_put_reason(buf, record);
+    else posting_facts_put_why_missed(buf, facts, record);
     if (halted_deletion(facts, record)) posting_view_buf_cstr(buf, "; the message of this post is still online, its deletion waits");
     put_looks(buf, facts, record);
 }

@@ -26,6 +26,7 @@ typedef struct sched_log_entry {
 
 bool sched_bench_open(void);
 evtest_kit *sched_bench_kit(void);
+posting_content_state *sched_bench_content(void);
 schedule_state *sched_bench_state(void);
 posts_entry *sched_bench_post(uint32_t number);
 simclock_t *sched_bench_clock(void);

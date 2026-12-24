@@ -38,19 +38,21 @@ static const args_field FIELD_UNTIL = {
     .name = "until_utc", .wrong = "Refused: until_utc must be a positive Unix timestamp.\n",
     .bad = "Refused: until_utc must be a positive Unix timestamp.\n", .low = 1, .high = INT64_MAX};
 
+static bool chan_setup_names_place(const posting_content_state *content, uint8_t channel, uint32_t idx) {
+    const posting_route_row *route = &content->places.routes[idx];
+    return route->used != 0u && route->enabled != 0u && route->channel == channel && route->kind_mask != 0u &&
+           posting_route_names_place(&content->places.route_slot_ids[idx]);
+}
+
 static bool chan_setup_has_route_and_ids(const posting_content_state *content, uint8_t channel,
                                          bool *has_route, bool *has_ids) {
-    bool ch_ids = content->places.channel_route_ids[channel - 1u].present != 0u &&
-                  content->places.channel_route_ids[channel - 1u].count > 0u;
     *has_route = false;
-    *has_ids = ch_ids;
+    *has_ids = posting_route_names_place(posting_route_channel_ids(&content->places, channel));
     for (uint32_t idx = 0u; idx < POSTING_CONTENT_ROUTES_CAP; idx++) {
         const posting_route_row *route = &content->places.routes[idx];
         if (route->used == 0u || route->enabled == 0u || route->channel != channel) continue;
         *has_route = true;
-        if (content->places.route_slot_ids[idx].present != 0u && content->places.route_slot_ids[idx].count > 0u) {
-            *has_ids = true;
-        }
+        if (chan_setup_names_place(content, channel, idx)) *has_ids = true;
     }
     return *has_route && *has_ids;
 }
@@ -99,7 +101,8 @@ static bool chan_setup_switch_ready(chan_setup_run *run, uint8_t channel, bool o
     }
     if (!has_ids) {
         return chan_setup_fail_switch(run, CHAN_SETUP_REASON_NO_IDS,
-                                      "Refused: channel needs far-side ids before turning the publish switch on.\n");
+                                      "Refused: channel needs far-side ids before turning the publish switch on. Set them with"
+                                      " route_ids_set, route_id 0.\n");
     }
     if (!old_stopped) {
         return chan_setup_fail_switch(run, CHAN_SETUP_REASON_OLD_ACTIVE,
@@ -249,6 +252,7 @@ static void chan_setup_show_one(chan_setup_buf *buf, const chan_setup_facts *fac
     chan_setup_buf_kv(buf, " ids=", has_ids ? 1u : 0u);
     chan_setup_buf_kv(buf, " switch=", sync != NULL ? sync->switch_on : 0u);
     chan_setup_buf_kv(buf, " halted=", sync != NULL ? sync->halted : 0u);
+    chan_setup_put_no_place(buf, facts->content, channel);
     chan_setup_buf_raw(buf, "\n", 1u);
 }
 

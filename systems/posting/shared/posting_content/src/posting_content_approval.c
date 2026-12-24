@@ -222,7 +222,8 @@ void pc_check_approval(const posting_content_state *state, const posting_content
     core_str_t slug = event == NULL ? (core_str_t){NULL, 0} : (core_str_t){event->slug, event->slug_len};
     pc_note_post(state, post, dest);
     if (event != NULL && event->has_core != 0) dest->event_start_utc = event->start_utc;
-    posting_content_button_of(posting_route_id_of(ids, EDITORIAL_ROUTE_ID_OTHER), slug, &dest->current);
+    core_str_t base = posting_approval_has_no_event(post->event_id) ? (core_str_t){NULL, 0} : posting_route_id_of(ids, EDITORIAL_ROUTE_ID_OTHER);
+    posting_content_button_of(base, slug, &dest->current);
     dest->has_hash = pc_current_hash(state, post, event, dest) ? 1u : 0u;
     dest->event_why = pc_event_why(state, post, event);
     pc_judge_route(state, post, dest);
