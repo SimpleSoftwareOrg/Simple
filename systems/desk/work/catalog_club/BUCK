@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "catalog_club",
+    srcs = [],
+    headers = ["catalog_club.h"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "catalog_club_test",
+    srcs = ["tests/catalog_club_test.c"],
+    deps = [":catalog_club"],
+)

@@ -111,6 +111,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/desk/shared/club_calls_parse` | stateless parser for club MCP JSON-RPC answers and pure integer helpers |
 | `systems/desk/work/catalog` | 91-entry `desk.work` catalog (kinds 8192..8282), lock file, and tests |
 | `systems/desk/work/catalog_bridge` | header-only bridge and seam event kinds, layouts, and limit constants |
+| `systems/desk/work/catalog_club` | header-only kinds, layouts and limits of the events about the club's jobs and reports |
 | `systems/desk/work/catalog_page` | header-only kinds, sizes and layouts of a page run's events: numbers and hashes only |
 | `systems/desk/work/run` | playbook run state machine, step walk, caps, gate check, bound content input, and restart handling |
 | `systems/desk/work/page_run` | walks a format 2 plan on a page the reader sees: one question at a time, any other answer is a stop |
