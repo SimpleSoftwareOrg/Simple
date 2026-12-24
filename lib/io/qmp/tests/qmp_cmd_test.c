@@ -68,8 +68,9 @@ static void t_qmp_cmd_ups_exact_bytes(ctest_t *test) {
     core_buf_t buf;
     core_str_t key = core_str_from_cstr("ret");
     qmp_button button = QMP_BTN_LEFT;
+    qmp_ups ups = {.keys = &key, .buttons = &button, .key_count = 1u, .button_count = 1u};
     CHECK(test, core_buf_init(&buf, cmd_room, sizeof cmd_room));
-    CHECK_EQ_I64(test, qmp_cmd_ups(&buf, 14u, &key, 1u, &button, 1u), QMP_CODEC_OK);
+    CHECK_EQ_I64(test, qmp_cmd_ups(&buf, 14u, &ups), QMP_CODEC_OK);
     qmp_cmd_expect(test, &buf,
                    "{\"execute\":\"input-send-event\",\"arguments\":{\"events\":["
                    "{\"type\":\"key\",\"data\":{\"key\":{\"type\":\"qcode\",\"data\":\"ret\"},\"down\":false}},"

@@ -7,15 +7,23 @@ typedef struct guestmon_chunk {
     size_t button_count;
 } guestmon_chunk;
 
+static void guestmon_chunk_add_button(guestmon_chunk *chunk, uint16_t index) {
+    static const uint8_t buttons[GUESTMON_BUTTONS] = {GUESTMON_BTN_LEFT, GUESTMON_BTN_MIDDLE, GUESTMON_BTN_RIGHT};
+    bool known = guestmon_button_to_qmp(buttons[index], &chunk->buttons[chunk->button_count]);
+    if (known) chunk->button_count++;
+}
+
 static void guestmon_chunk_add(guestmon_chunk *chunk, uint16_t place, bool keep_space) {
-    if (place < GUESTMON_KEY_CODE_MAX) {
-        uint16_t code = (uint16_t)(place + 1u);
-        if (keep_space && code == GUESTMON_KEY_SPACE) return;
-        chunk->keys[chunk->key_count++] = core_str_from_cstr(guestmon_key_qcode(code));
+    uint16_t code = place;
+    if (place >= GUESTMON_KEY_CODE_MAX) {
+        code -= GUESTMON_KEY_CODE_MAX;
+        guestmon_chunk_add_button(chunk, code);
         return;
     }
-    uint8_t button = (uint8_t)(place - GUESTMON_KEY_CODE_MAX + GUESTMON_BTN_LEFT);
-    if (guestmon_button_to_qmp(button, &chunk->buttons[chunk->button_count])) chunk->button_count++;
+    code++;
+    if (keep_space && code == GUESTMON_KEY_SPACE) return;
+    chunk->keys[chunk->key_count] = core_str_from_cstr(guestmon_key_qcode(code));
+    chunk->key_count++;
 }
 
 static size_t guestmon_release_step_away(guestmon *driver) {
@@ -32,12 +40,13 @@ static size_t guestmon_release_encode(guestmon *driver) {
     core_buf_t out;
     uint16_t place = driver->flight.released;
     while (place < GUESTMON_RELEASE_TOTAL && chunk.key_count + chunk.button_count < GUESTMON_RELEASE_CHUNK) {
-        guestmon_chunk_add(&chunk, place++, driver->flight.keep_space);
+        guestmon_chunk_add(&chunk, place, driver->flight.keep_space);
+        place++;
     }
     driver->flight.released = place;
     (void)core_buf_init(&out, driver->tx_buf, sizeof driver->tx_buf);
-    qmp_codec_rc status = qmp_cmd_ups(&out, guestmon_next_id(driver), chunk.keys, chunk.key_count,
-                                      chunk.buttons, chunk.button_count);
+    qmp_ups ups = {.keys = chunk.keys, .buttons = chunk.buttons, .key_count = chunk.key_count, .button_count = chunk.button_count};
+    qmp_codec_rc status = qmp_cmd_ups(&out, guestmon_next_id(driver), &ups);
     return status == QMP_CODEC_OK ? core_buf_len(&out) : 0u;
 }
 

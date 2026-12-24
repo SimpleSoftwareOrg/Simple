@@ -84,16 +84,20 @@ static void test_many_ups_in_one_line(ctest_t *test) {
     core_str_t bad[] = {core_str_from_cstr("shift"), core_str_from_cstr("a-b")};
     qmp_button button = QMP_BTN_LEFT;
     qmp_button wrong = (qmp_button)99;
+    qmp_ups ups = {.keys = keys, .buttons = &button, .key_count = 2u, .button_count = 1u};
+    qmp_ups bad_key = {.keys = bad, .buttons = &button, .key_count = 2u, .button_count = 1u};
+    qmp_ups bad_button = {.keys = keys, .buttons = &wrong, .key_count = 2u, .button_count = 1u};
     CHECK(test, core_buf_init(&out, room, sizeof room));
-    CHECK_EQ_I64(test, qmp_encode_ups(&out, keys, 2u, &button, 1u), QMP_CODEC_OK);
+    CHECK_EQ_I64(test, qmp_encode_ups(&out, &ups), QMP_CODEC_OK);
     CHECK_EQ_STR(test, core_buf_cstr(&out),
                  "{\"execute\":\"input-send-event\",\"arguments\":{\"events\":["
                  "{\"type\":\"key\",\"data\":{\"key\":{\"type\":\"qcode\",\"data\":\"shift\"},\"down\":false}},"
                  "{\"type\":\"key\",\"data\":{\"key\":{\"type\":\"qcode\",\"data\":\"spc\"},\"down\":false}},"
                  "{\"type\":\"btn\",\"data\":{\"button\":\"left\",\"down\":false}}]}}\n");
-    CHECK_EQ_I64(test, qmp_encode_ups(&out, bad, 2u, &button, 1u), QMP_CODEC_ARG);
-    CHECK_EQ_I64(test, qmp_encode_ups(&out, keys, 2u, &wrong, 1u), QMP_CODEC_ARG);
-    CHECK_EQ_I64(test, qmp_encode_ups(NULL, keys, 2u, &button, 1u), QMP_CODEC_ARG);
+    CHECK_EQ_I64(test, qmp_encode_ups(&out, &bad_key), QMP_CODEC_ARG);
+    CHECK_EQ_I64(test, qmp_encode_ups(&out, &bad_button), QMP_CODEC_ARG);
+    CHECK_EQ_I64(test, qmp_encode_ups(NULL, &ups), QMP_CODEC_ARG);
+    CHECK_EQ_I64(test, qmp_encode_ups(&out, NULL), QMP_CODEC_ARG);
 }
 
 static void test_key_rejects_bad_qcode(ctest_t *test) {
