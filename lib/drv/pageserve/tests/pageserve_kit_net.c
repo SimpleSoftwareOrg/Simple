@@ -5,7 +5,7 @@
 
 #include "lib/drv/pageserve/tests/pageserve_kit.h"
 
-enum { NET_AGAIN = 11, NET_BAD = 9, NET_PIPE = 32, BOUND_PORT = 18439, LISTENER_FD = 3, FIRST_FD = 10 };
+enum { NET_AGAIN = 11, NET_BAD = 9, NET_PIPE = 32, BOUND_PORT = 18101, LISTENER_FD = 3, FIRST_FD = 10 };
 
 pageserve_kit_client pageserve_kit_clients[PAGESERVE_KIT_CLIENTS];
 int32_t pageserve_kit_backlog;
