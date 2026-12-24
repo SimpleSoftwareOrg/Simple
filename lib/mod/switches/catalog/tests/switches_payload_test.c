@@ -38,7 +38,7 @@ static uint32_t put_declared(uint16_t count) {
 }
 
 static uint32_t put_set(uint16_t name_bytes) {
-    switches_set event = {.question = UINT64_MAX, .customer = UINT64_MAX, .set_by = UINT32_MAX, .value = UINT32_MAX, .after_order = UINT32_MAX,
+    switches_set event = {.question = UINT64_MAX, .customer = UINT64_MAX, .set_by = UINT32_MAX, .value = UINT32_MAX, .after_order = UINT64_MAX,
                           .state = SWITCHES_ALL, .name_bytes = name_bytes};
     memset(payload, 0, sizeof payload);
     memcpy(payload, &event, sizeof event);
@@ -94,7 +94,7 @@ static void t_set_is_40_bytes_and_the_name(ctest_t *test) {
     (void)put_set(1);
     CHECK(test, !valid(&switches_set_entry, length - 1) && !valid(&switches_set_entry, length + 1));
     for (size_t index = 0; index < 2; index++) expect_edge(test, &switches_set_entry, length, &set_edges[index]);
-    for (size_t spare = 32; spare < 40; spare++) expect_zero(test, &switches_set_entry, length, spare);
+    for (size_t spare = 36; spare < 40; spare++) expect_zero(test, &switches_set_entry, length, spare);
 }
 
 CTEST_SUITE("switches_payload",

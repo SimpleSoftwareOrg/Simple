@@ -39,15 +39,14 @@ typedef struct switches_declared {
 typedef struct switches_set {
     uint64_t question;
     uint64_t customer;
+    uint64_t after_order;
     uint32_t set_by;
     uint32_t value;
     uint8_t state;
     uint8_t property;
     uint16_t name_bytes;
-    uint32_t after_order;
     uint16_t reason;
     uint16_t spare_code;
-    uint32_t spare_number;
 } switches_set;
 
 _Static_assert(sizeof(switches_row) == SWITCHES_ROW_BYTES, "switches_row is 216 bytes");
@@ -62,15 +61,14 @@ _Static_assert(offsetof(switches_declared, spare_code) == 2, "switches_declared.
 _Static_assert(offsetof(switches_declared, spare_number) == 4, "switches_declared.spare_number is at 4");
 _Static_assert(sizeof(switches_set) == SWITCHES_SET_BYTES, "switches_set is 40 bytes");
 _Static_assert(offsetof(switches_set, customer) == 8, "switches_set.customer is at 8");
-_Static_assert(offsetof(switches_set, set_by) == 16, "switches_set.set_by is at 16");
-_Static_assert(offsetof(switches_set, value) == 20, "switches_set.value is at 20");
-_Static_assert(offsetof(switches_set, state) == 24, "switches_set.state is at 24");
-_Static_assert(offsetof(switches_set, property) == 25, "switches_set.property is at 25");
-_Static_assert(offsetof(switches_set, name_bytes) == 26, "switches_set.name_bytes is at 26");
-_Static_assert(offsetof(switches_set, after_order) == 28, "switches_set.after_order is at 28");
-_Static_assert(offsetof(switches_set, reason) == 32, "switches_set.reason is at 32");
-_Static_assert(offsetof(switches_set, spare_code) == 34, "switches_set.spare_code is at 34");
-_Static_assert(offsetof(switches_set, spare_number) == 36, "switches_set.spare_number is at 36");
+_Static_assert(offsetof(switches_set, after_order) == 16, "switches_set.after_order is at 16");
+_Static_assert(offsetof(switches_set, set_by) == 24, "switches_set.set_by is at 24");
+_Static_assert(offsetof(switches_set, value) == 28, "switches_set.value is at 28");
+_Static_assert(offsetof(switches_set, state) == 32, "switches_set.state is at 32");
+_Static_assert(offsetof(switches_set, property) == 33, "switches_set.property is at 33");
+_Static_assert(offsetof(switches_set, name_bytes) == 34, "switches_set.name_bytes is at 34");
+_Static_assert(offsetof(switches_set, reason) == 36, "switches_set.reason is at 36");
+_Static_assert(offsetof(switches_set, spare_code) == 38, "switches_set.spare_code is at 38");
 
 extern const ev_entry switches_declared_entry;
 extern const ev_entry switches_set_entry;

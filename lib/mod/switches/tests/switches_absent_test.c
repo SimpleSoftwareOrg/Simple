@@ -21,6 +21,7 @@ static const switches_table older = {.codes = older_codes, .count = 1};
 static const switches_table none = {.codes = NULL, .count = 0};
 static const switches_entry *offered[SWITCHES_MOST];
 static switches_new list[SWITCHES_MOST];
+static core_str_t dropped[SWITCHES_DROPPED_NAMES + 1];
 static switches_book before;
 
 static const day_step steps[STEPS] = {
@@ -198,7 +199,7 @@ static void t_a_switch_that_comes_back_is_not_pushed_out_by_a_new_one(ctest_t *t
     CHECK(test, restart(&mixed, 0));
     CHECK(test, switches_bench_on("s0_0", 1) && find("new") != NULL);
     CHECK(test, find("s0_1") == NULL && find("s0_2") != NULL);
-    CHECK_EQ_U64(test, switches_bench_book()->dropped, 1);
+    CHECK_EQ_U64(test, switches_bench_book()->finished, 1);
 }
 
 static void t_an_absent_row_goes_after_400_days(ctest_t *test) {
@@ -233,11 +234,11 @@ static void t_a_start_with_a_clock_of_1970_loses_no_setting(ctest_t *test) {
     CHECK(test, nobody_has("door_sign"));
 }
 
-static bool same_setting(uint32_t index) {
+static bool same_setting(const char *name) {
     static switches_entry was;
     static switches_entry now;
-    was = before.entries[index];
-    now = switches_bench_book()->entries[index];
+    was = *switches_find(&before, core_str_from_cstr(name));
+    now = *find(name);
     was.fully_on_us = 0;
     now.fully_on_us = 0;
     return memcmp(&was, &now, sizeof was) == 0;
@@ -258,7 +259,8 @@ static void t_clocks_that_jump_at_every_start_lose_no_setting(ctest_t *test) {
         CHECK(test, switches_bench_restart(index % 3 == 1 ? &older : &none, clocks[index]));
     }
     CHECK(test, switches_bench_restart(&switches_bench_table, 1));
-    CHECK(test, same_setting(0) && same_setting(1) && same_setting(2));
+    CHECK(test, same_setting("cheaper_tea") && same_setting("door_sign"));
+    CHECK(test, stands("new_till", SWITCHES_NEVER_SET));
 }
 
 static void t_what_was_dropped_leaves_no_bytes_behind(ctest_t *test) {
@@ -276,14 +278,15 @@ static void t_off_set_while_absent_goes_after_what_was_left_alone(ctest_t *test)
     const switches_table first = switches_bench_many(0, SWITCHES_MOST);
     const switches_table others = switches_bench_many(1, SWITCHES_MOST - 1);
     CHECK(test, switches_bench_open(&first));
-    CHECK(test, switches_bench_set("s0_0", SWITCHES_ALL, 0, 0));
+    CHECK(test, switches_bench_set("s0_0", SWITCHES_OFF, 0, 0));
     CHECK(test, switches_bench_set("s0_1", SWITCHES_OFF, 0, 0));
     CHECK(test, restart(&none, 0));
     CHECK(test, switches_bench_set("s0_0", SWITCHES_OFF, 0, 0));
     CHECK(test, restart(&others, 0));
     CHECK(test, stands("s0_0", SWITCHES_OFF) && find("s0_1") == NULL);
     CHECK_EQ_U64(test, switches_bench_book()->dropped, 1);
-    CHECK(test, core_str_eq(switches_last_dropped(switches_bench_book()), core_str_from_cstr("s0_1")));
+    CHECK_EQ_U64(test, switches_last_dropped(switches_bench_book(), dropped, SWITCHES_DROPPED_NAMES), 1);
+    CHECK(test, core_str_eq(dropped[0], core_str_from_cstr("s0_1")));
 }
 
 static void t_an_absent_row_stays_while_no_time_is_known(ctest_t *test) {

@@ -40,9 +40,13 @@ const switches_entry *switches_find(const switches_book *book, core_str_t name) 
     return place < SWITCHES_MOST ? &book->entries[place] : NULL;
 }
 
-core_str_t switches_last_dropped(const switches_book *book) {
-    uint16_t bytes = book->dropped_name_bytes;
-    return (core_str_t){book->dropped_name, bytes < SWITCHES_NAME_MOST ? bytes : SWITCHES_NAME_MOST};
+uint32_t switches_last_dropped(const switches_book *book, core_str_t *list, uint32_t room) {
+    uint32_t found = 0;
+    for (; found < room && found < SWITCHES_DROPPED_NAMES && book->last_dropped[found].name_bytes != 0; found++) {
+        const switches_dropped *dropped = &book->last_dropped[found];
+        list[found] = (core_str_t){dropped->name, dropped->name_bytes};
+    }
+    return found;
 }
 
 static bool value_good(const switches_set *event) {
@@ -62,7 +66,7 @@ static switches_answer order_good(const switches_set *event) {
 }
 
 static bool saw_the_last(const switches_entry *entry, const switches_set *event) {
-    return event->after_order == entry->order && entry->order != UINT32_MAX;
+    return event->after_order != 0 && event->after_order == entry->order;
 }
 
 switches_answer switches_may_set(const switches_book *book, const switches_set *event, core_str_t name) {

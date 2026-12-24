@@ -15,7 +15,7 @@ typedef struct model {
     uint64_t person;
     uint32_t country;
     uint32_t parts;
-    uint32_t order;
+    uint64_t order;
     int64_t left_us;
 } model;
 
@@ -37,7 +37,7 @@ static void require(bool holds) {
 
 static bool too_old(const model *entry, const ev_head *head) {
     const uint64_t days_400 = 34560000000000;
-    if (entry->state != SWITCHES_NEVER_SET || entry->left_us == 0 || !ev_time_known(head) || head->time_us < entry->left_us) return false;
+    if ((entry->state != SWITCHES_NEVER_SET && entry->state != SWITCHES_ALL) || entry->left_us == 0 || !ev_time_known(head) || head->time_us < entry->left_us) return false;
     return (uint64_t)head->time_us - (uint64_t)entry->left_us >= days_400;
 }
 
@@ -66,9 +66,11 @@ static uint32_t put_crowd(uint32_t place, uint8_t which) {
     return place;
 }
 
-static bool unset_absent_left(void) {
+static bool lighter_left(uint8_t state) {
+    static const uint8_t weights[] = {0, 5, 4, 3, 2, 1};
     for (uint32_t index = 0; index < box.book.count; index++) {
-        if (box.book.entries[index].absent && box.book.entries[index].state == SWITCHES_NEVER_SET) return true;
+        const switches_entry *entry = &box.book.entries[index];
+        if (entry->absent && weights[entry->state] < weights[state]) return true;
     }
     return false;
 }
@@ -77,27 +79,35 @@ static void check_gone(const model *entry, bool old) {
     require(entry->absent);
     if (old) return;
     require(box.book.count == SWITCHES_MOST);
-    require(entry->state == SWITCHES_NEVER_SET || !unset_absent_left());
+    require(!lighter_left(entry->state));
 }
 
-static bool is_last_dropped(const char *name) {
-    return core_str_eq(switches_last_dropped(&box.book), core_str_from_cstr(name));
+static bool is_named(const char *name) {
+    core_str_t list[SWITCHES_DROPPED_NAMES];
+    uint32_t count = switches_last_dropped(&box.book, list, SWITCHES_DROPPED_NAMES);
+    for (uint32_t index = 0; index < count; index++) {
+        if (core_str_eq(list[index], core_str_from_cstr(name))) return true;
+    }
+    return false;
+}
+
+static uint32_t count_lost(const model *entry, const char *name) {
+    if (entry->state == SWITCHES_NEVER_SET || entry->state == SWITCHES_ALL) return 0;
+    require(is_named(name));
+    return 1;
 }
 
 static void check_dropped(const ev_head *head, uint32_t dropped) {
-    bool named = box.book.dropped == dropped;
     for (uint32_t index = 0; index < NAMES; index++) {
         model *entry = &models[index];
-        bool held = switches_find(&box.book, core_str_from_cstr(names[index])) != NULL;
+        const switches_entry *held = switches_find(&box.book, core_str_from_cstr(names[index]));
         bool old = entry->absent && too_old(entry, head);
-        require(!held || (entry->known && !old));
-        if (held || !entry->known) continue;
+        require(held == NULL || (held->order == entry->order && !old));
+        if (held != NULL || !entry->known) continue;
         check_gone(entry, old);
-        dropped += entry->state == SWITCHES_NEVER_SET ? 0u : 1u;
-        named |= entry->state != SWITCHES_NEVER_SET && is_last_dropped(names[index]);
+        dropped += count_lost(entry, names[index]);
         *entry = (model){0};
     }
-    require(named);
     require(box.book.dropped == dropped);
 }
 
@@ -111,6 +121,7 @@ static void fold_declared(const uint8_t *code, const ev_head *head) {
             leave_model(&models[index], head);
             continue;
         }
+        if (!models[index].known) models[index].order = head->seq;
         models[index].known = true;
         models[index].absent = false;
         models[index].left_us = 0;
@@ -147,19 +158,16 @@ static void fold_set(const uint8_t *code, const ev_head *head) {
     switches_set event = {.customer = code[2] % ASKED, .value = values[code[3] % 8u], .state = code[2] % 7u};
     ev_bytes tail = {.bytes = (const unsigned char *)names[index], .len = length};
     uint32_t refused = box.book.refused;
-    bool saw_the_last = code[1] < STALE;
+    bool saw_the_last = code[1] < STALE || code[1] == 220;
     bool may_be = event.state == SWITCHES_OFF || (saw_the_last && !models[index].absent);
     bool taken = models[index].known && sensible(&event) && may_be;
-    uint32_t orders = box.book.orders;
-    event.after_order = models[index].order + (saw_the_last ? 0u : code[1]);
+    event.after_order = saw_the_last ? models[index].order : models[index].order + code[1] - 220u;
     event.name_bytes = (uint16_t)(code[3] >= 128 ? UINT16_MAX : length);
     switches_book_on_set(&box.book, head, &event, tail);
     require(box.book.refused == refused + (taken ? 0u : 1u));
-    require(box.book.orders == orders + (taken ? 1u : 0u));
     if (!taken) return;
     set_model(&models[index], &event);
-    models[index].order = orders + 1;
-    require(switches_find(&box.book, core_str_from_cstr(names[index]))->order == orders + 1);
+    models[index].order = head->seq;
 }
 
 static bool in_country(const model *entry, const relroute_known *known) {
@@ -239,6 +247,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memset(models, 0, sizeof models);
     for (size_t place = 0; place + OP_BYTES <= size && place < (size_t)OPS_MOST * OP_BYTES; place += OP_BYTES) {
         head.time_us = data[place] == UINT8_MAX ? INT64_MIN : head.time_us + (int64_t)data[place] * 1000000000000;
+        head.seq += 1 + data[place] % 3u;
         if (data[place] % 4u == 0) fold_declared(data + place, &head);
         else fold_set(data + place, &head);
         check_answers();

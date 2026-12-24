@@ -25,7 +25,7 @@ event. The events, the state and all readings are in [catalog](catalog/README.md
    but off is refused. A program that grows a share does the same, and stops at a refusal. He also asks first whether the person may do it. This module knows no rights.
 
 A module for a whole system (`shared`) may have no handlers and no slots (`lib/rt/evwire`, finding 9). Such an app writes a small module of its
-own with the two folds of the catalog. A second system gets the same book from the two events by routes; no fold reads `rt.started`,
+own with the two folds of the catalog. A second system gets the same book from the two events by routes, with `switches_routed_head`; no fold reads `rt.started`,
 so its book is never empty between a start and the first routed event.
 
 ## Closed means closed (target `:closed`, for tests only)
@@ -42,7 +42,8 @@ the examples reach: an example should pass the place that asks the switch.
 | `tests/switches_reach_test.c` | who has a feature at each reach, and nobody else |
 | `tests/switches_start_test.c` | what is declared, restarts, what is refused |
 | `tests/switches_absent_test.c` | a step back and forward, an empty table, a full book, the 400 days, a restart at every event |
-| `tests/switches_order_test.c` | an order that comes too late, two people at once, off always |
+| `tests/switches_order_test.c` | an order that comes too late, two people at once, off always, a copy in another system |
+| `tests/switches_room_test.c` | who goes when the book is full, finished features, the names of what was lost |
 | `tests/switches_list_test.c` | "new for you", and the 90 days |
 | `tests/switches_replay_test.c` | a request keeps its answer, a replay gives the same |
 | `tests/switches_closed_test.c` | the check above, with a planted leak |

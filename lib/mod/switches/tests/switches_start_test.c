@@ -67,7 +67,7 @@ static void t_a_full_table_can_be_exchanged_for_another_full_one(ctest_t *test) 
     CHECK_EQ_U64(test, switches_bench_book()->count, SWITCHES_MOST);
     CHECK(test, switches_find(switches_bench_book(), core_str_from_cstr("s1_127")) != NULL);
     CHECK(test, switches_find(switches_bench_book(), core_str_from_cstr("s0_0")) == NULL);
-    CHECK_EQ_U64(test, switches_bench_book()->dropped, 1);
+    CHECK_EQ_U64(test, switches_bench_book()->finished, 1);
     CHECK_EQ_U64(test, switches_bench_book()->refused, 0);
 }
 
@@ -89,8 +89,9 @@ static void expect_refused(ctest_t *test, const switches_set *event, const char 
 }
 
 static void t_an_unknown_name_is_refused(ctest_t *test) {
-    const switches_set all = switches_bench_order(SWITCHES_ALL, 0, 0);
+    switches_set all = switches_bench_order(SWITCHES_ALL, 0, 0);
     CHECK(test, switches_bench_open(&switches_bench_table));
+    all.after_order = switches_bench_book()->entries[0].order;
     expect_refused(test, &all, "cheaper_te", SWITCHES_UNKNOWN_NAME);
     expect_refused(test, &all, "cheaper_teas", SWITCHES_UNKNOWN_NAME);
     expect_refused(test, &all, "Cheaper_tea", SWITCHES_UNKNOWN_NAME);

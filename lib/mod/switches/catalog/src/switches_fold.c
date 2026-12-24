@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/mod/switches/catalog/src/switches_inner.h"
+#include "lib/rt/evcontract/evsource.h"
 
 static switches_row row_at(ev_bytes tail, uint32_t index) {
     switches_row row;
@@ -66,14 +67,17 @@ static void compare_with_table(switches_book *book, const ev_head *head, ev_byte
 }
 
 static void note_dropped(switches_book *book, const switches_entry *entry) {
+    switches_dropped *names = book->last_dropped;
     if (entry->state == SWITCHES_NEVER_SET) return;
-    count_one(&book->dropped);
-    memcpy(book->dropped_name, entry->row.name, sizeof book->dropped_name);
-    book->dropped_name_bytes = entry->row.name_bytes;
+    count_one(entry->state == SWITCHES_ALL ? &book->finished : &book->dropped);
+    if (entry->state == SWITCHES_ALL) return;
+    memmove(&names[1], &names[0], (SWITCHES_DROPPED_NAMES - 1) * sizeof names[0]);
+    memcpy(names[0].name, entry->row.name, sizeof names[0].name);
+    names[0].name_bytes = entry->row.name_bytes;
 }
 
 static bool too_old(const switches_entry *entry, const ev_head *head) {
-    if (!entry->absent || entry->state != SWITCHES_NEVER_SET) return false;
+    if (!entry->absent || (entry->state != SWITCHES_NEVER_SET && entry->state != SWITCHES_ALL)) return false;
     return switches_days_passed(entry->absent_us, head->time_us, SWITCHES_ABSENT_DAYS);
 }
 
@@ -81,7 +85,10 @@ static void drop_old(switches_book *book, const ev_head *head) {
     uint32_t held = switches_held(book);
     uint32_t kept = 0;
     for (uint32_t index = 0; index < held; index++) {
-        if (too_old(&book->entries[index], head)) continue;
+        if (too_old(&book->entries[index], head)) {
+            note_dropped(book, &book->entries[index]);
+            continue;
+        }
         if (kept != index) book->entries[kept] = book->entries[index];
         kept++;
     }
@@ -89,10 +96,16 @@ static void drop_old(switches_book *book, const ev_head *head) {
     book->count = kept;
 }
 
+static uint8_t weight_of(const switches_entry *entry) {
+    static const uint8_t weights[] = {[SWITCHES_NEVER_SET] = 0, [SWITCHES_ALL] = 1, [SWITCHES_SHARE] = 2,
+                                      [SWITCHES_ONE_PROPERTY] = 3, [SWITCHES_ONE_PERSON] = 4, [SWITCHES_OFF] = 5};
+    return weights[entry->state];
+}
+
 static bool goes_before(const switches_entry *entry, const switches_entry *other) {
-    bool own = entry->state != SWITCHES_NEVER_SET;
-    bool other_own = other->state != SWITCHES_NEVER_SET;
-    return own == other_own ? entry->absent_seq < other->absent_seq : other_own;
+    uint8_t weight = weight_of(entry);
+    uint8_t other_weight = weight_of(other);
+    return weight == other_weight ? entry->absent_seq < other->absent_seq : weight < other_weight;
 }
 
 static uint32_t first_to_go(const switches_book *book) {
@@ -105,7 +118,7 @@ static uint32_t first_to_go(const switches_book *book) {
 }
 
 static uint32_t make_room(switches_book *book) {
-    uint32_t place = book->count;
+    uint32_t place = switches_held(book);
     if (place < SWITCHES_MOST) {
         book->count++;
         return place;
@@ -124,11 +137,20 @@ static void note_fully_on(switches_entry *entry, const ev_head *head) {
 
 static bool declare(switches_book *book, const ev_head *head, const switches_row *row) {
     uint32_t place = switches_place(book, switches_name_of(row));
-    if (place == SWITCHES_MOST) place = make_room(book);
-    if (place == SWITCHES_MOST) return false;
+    if (place == SWITCHES_MOST) {
+        place = make_room(book);
+        if (place == SWITCHES_MOST) return false;
+        book->entries[place].order = head->seq;
+    }
     book->entries[place].row = *row;
     note_fully_on(&book->entries[place], head);
     return true;
+}
+
+ev_head switches_routed_head(const ev_head *head) {
+    ev_head source = *head;
+    source.seq = ev_source_seq(head);
+    return source;
 }
 
 void switches_book_on_declared(switches_book *book, const ev_head *head, const switches_declared *event, ev_bytes tail) {
@@ -170,7 +192,6 @@ void switches_book_on_set(switches_book *book, const ev_head *head, const switch
     entry->set_by = event->set_by;
     entry->set_us = ev_time_known(head) ? head->time_us : 0;
     if (entry->absent) entry->absent_seq = head->seq;
-    count_one(&book->orders);
-    entry->order = book->orders;
+    entry->order = head->seq;
     note_fully_on(entry, head);
 }
