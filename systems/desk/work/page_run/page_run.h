@@ -9,8 +9,19 @@
 
 enum {
     PAGE_RUN_ANSWER_LIMIT_S = 15,
-    PAGE_RUN_LOOK_PAUSE_TICKS = 2
+    PAGE_RUN_LOOK_PAUSE_TICKS = 2,
+    PAGE_RUN_ACT_LIMIT_S = 5,
+    PAGE_RUN_RELEASE_TRIES = 3
 };
+
+typedef struct page_run_spot {
+    int32_t left;
+    int32_t top;
+    int32_t width;
+    int32_t height;
+    uint16_t point_x;
+    uint16_t point_y;
+} page_run_spot;
 
 typedef struct page_run_state {
     uint64_t first_num;
@@ -21,6 +32,7 @@ typedef struct page_run_state {
     uint32_t asked_s;
     uint32_t paused_ticks;
     uint32_t wake_s;
+    page_run_spot spot;
     uint16_t site_id;
     uint16_t step_index;
     uint16_t step_count;
@@ -33,7 +45,9 @@ typedef struct page_run_state {
     uint8_t tick_fresh;
     uint8_t last_outcome;
     uint8_t own_test;
-    uint8_t reserved;
+    uint8_t ending;
+    uint8_t release_tries;
+    uint8_t reserved[3];
     uint8_t plan_hash[WORK_HASH_BYTES];
     uint8_t site_hash[WORK_HASH_BYTES];
     uint8_t active_plan_hash[WORK_HASH_BYTES];

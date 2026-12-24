@@ -10,7 +10,8 @@ enum {
     PAGE_SYS_PICTURES = 17,
     PAGE_SYS_PLAN = 60,
     PAGE_SYS_SITE_HASH = 90,
-    PAGE_SYS_PERSON = 7
+    PAGE_SYS_PERSON = 7,
+    PAGE_SYS_OPENING = 12
 };
 
 static desk_sys_kit page_sys_kit;
@@ -75,6 +76,50 @@ static bool page_sys_answer(uint8_t outcome) {
     return desk_sys_kit_step(&page_sys_kit, WORK_PAGE_ANSWERED, &done, sizeof done);
 }
 
+static bool page_sys_released(void) {
+    const page_run_state *state = desk_sys_kit_page_run(&page_sys_kit);
+    work_page_released released = {.request_num = state->open_num, .run_id = state->run_id};
+    return desk_sys_kit_step(&page_sys_kit, WORK_PAGE_RELEASED, &released, sizeof released);
+}
+
+static bool page_sys_written(void) {
+    const page_run_state *state = desk_sys_kit_page_run(&page_sys_kit);
+    work_page_link_written written = {.request_num = state->open_num, .run_id = state->run_id, .answer = WORK_PAGE_LINK_GOOD};
+    return desk_sys_kit_step(&page_sys_kit, WORK_PAGE_LINK_WRITTEN, &written, sizeof written);
+}
+
+static bool page_sys_link_seen(void) {
+    pageread_done done = {.request_num = desk_sys_kit_page_run(&page_sys_kit)->open_num, .outcome = PAGEREAD_YES,
+                          .box_left = 100, .box_top = 200, .box_width = 240, .box_height = 40, .point_x = 220u, .point_y = 220u};
+    return desk_sys_kit_step(&page_sys_kit, WORK_PAGE_ANSWERED, &done, sizeof done);
+}
+
+static bool page_sys_next(void) {
+    switch (desk_sys_kit_page_run(&page_sys_kit)->page_state) {
+    case WORK_PAGE_STATE_RELEASE_FIRST:
+        return page_sys_released();
+    case WORK_PAGE_STATE_LINK:
+        return page_sys_written();
+    case WORK_PAGE_STATE_START_PAGE:
+    case WORK_PAGE_STATE_START_CLICK:
+        return desk_sys_kit_drain_input(&page_sys_kit);
+    case WORK_PAGE_STATE_START_FIND:
+    case WORK_PAGE_STATE_START_LOOK:
+    case WORK_PAGE_STATE_START_LOOK_AGAIN:
+        return page_sys_link_seen();
+    default:
+        return desk_sys_kit_clock_tick(&page_sys_kit, 0u);
+    }
+}
+
+static bool page_sys_through(void) {
+    const page_run_state *state = desk_sys_kit_page_run(&page_sys_kit);
+    for (uint32_t step = 0; step < PAGE_SYS_OPENING && state->active != 0u && state->page_state != WORK_PAGE_STATE_LOADING; step++) {
+        if (!page_sys_next()) return false;
+    }
+    return state->active != 0u && state->page_state == WORK_PAGE_STATE_LOADING;
+}
+
 static uint32_t page_sys_active(void) {
     return desk_sys_kit_page_run(&page_sys_kit)->active;
 }
@@ -96,6 +141,7 @@ static void t_a_good_page_ends_the_run_once(ctest_t *test) {
     CHECK(test, page_sys_want(PAGE_SYS_SITE_ONE, PAGE_SYS_PLAN));
     CHECK_EQ_U64(test, page_sys_active(), 1);
     CHECK_EQ_U64(test, pictures_active(), 0);
+    CHECK(test, page_sys_through());
     CHECK(test, page_sys_answer(PAGEREAD_YES));
     CHECK(test, desk_sys_kit_clock_tick(&page_sys_kit, 0u) && desk_sys_kit_clock_tick(&page_sys_kit, 0u));
     CHECK(test, page_sys_answer(PAGEREAD_YES));
@@ -104,22 +150,45 @@ static void t_a_good_page_ends_the_run_once(ctest_t *test) {
     CHECK_EQ_U64(test, page_sys_kit.run_ends[0].result, WORK_RESULT_DONE);
     CHECK_EQ_U64(test, page_sys_kit.counts.person_needed_count, 0);
     CHECK_EQ_U64(test, page_sys_kit.counts.rejected_count, 0);
-    CHECK_EQ_U64(test, page_sys_kit.counts.driver_moves + page_sys_kit.counts.driver_buttons + page_sys_kit.counts.driver_keys, 0);
     CHECK(test, page_sys_want(PAGE_SYS_SITE_ONE, PAGE_SYS_PICTURES));
     CHECK_EQ_U64(test, pictures_active(), 1);
+}
+
+static void t_the_opening_is_one_chord_and_one_click(ctest_t *test) {
+    static const uint16_t keys[4] = {GUEST_KEY_ALT, GUEST_KEY_HOME, GUEST_KEY_HOME, GUEST_KEY_ALT};
+    static const uint8_t pressed[4] = {1u, 1u, 0u, 0u};
+    CHECK(test, page_sys_open());
+    CHECK(test, page_sys_want(PAGE_SYS_SITE_ONE, PAGE_SYS_PLAN));
+    CHECK_EQ_U64(test, page_sys_kit.drv_trace_count, 0);
+    CHECK(test, page_sys_through());
+    CHECK_EQ_U64(test, page_sys_kit.counts.driver_keys, 4);
+    CHECK_EQ_U64(test, page_sys_kit.counts.driver_buttons, 2);
+    for (uint32_t idx = 0; idx < 4u; idx++) {
+        CHECK_EQ_U64(test, page_sys_kit.drv_trace[idx].key_code, keys[idx]);
+        CHECK_EQ_U64(test, page_sys_kit.drv_trace[idx].pressed, pressed[idx]);
+    }
+    CHECK(test, page_sys_answer(PAGEREAD_YES));
+    CHECK(test, desk_sys_kit_clock_tick(&page_sys_kit, 0u) && desk_sys_kit_clock_tick(&page_sys_kit, 0u));
+    CHECK(test, page_sys_answer(PAGEREAD_YES));
+    CHECK_EQ_U64(test, page_sys_kit.counts.driver_keys, 4);
+    CHECK_EQ_U64(test, page_sys_kit.counts.driver_buttons, 2);
+}
+
+static bool page_sys_goes_on_after_a_clear_only(void) {
+    return page_sys_refused(PAGE_SYS_SITE_TWO, PAGE_SYS_PICTURES) && page_sys_released() &&
+           page_sys_refused(PAGE_SYS_SITE_TWO, PAGE_SYS_PICTURES) && page_sys_refused(PAGE_SYS_SITE_TWO, PAGE_SYS_PLAN) &&
+           page_sys_clear(PAGE_SYS_SITE_ONE) && page_sys_want(PAGE_SYS_SITE_TWO, PAGE_SYS_PICTURES);
 }
 
 static void t_pictures_are_refused_while_a_page_run_goes_on(ctest_t *test) {
     CHECK(test, page_sys_open());
     CHECK(test, page_sys_want(PAGE_SYS_SITE_ONE, PAGE_SYS_PLAN));
     CHECK(test, page_sys_refused(PAGE_SYS_SITE_TWO, PAGE_SYS_PICTURES));
+    CHECK(test, page_sys_through());
     CHECK(test, page_sys_answer(PAGEREAD_CHALLENGE));
     CHECK_EQ_U64(test, page_sys_active(), 0);
     CHECK_EQ_U64(test, page_sys_kit.counts.person_needed_count, 1);
-    CHECK(test, page_sys_refused(PAGE_SYS_SITE_TWO, PAGE_SYS_PICTURES));
-    CHECK(test, page_sys_refused(PAGE_SYS_SITE_TWO, PAGE_SYS_PLAN));
-    CHECK(test, page_sys_clear(PAGE_SYS_SITE_ONE));
-    CHECK(test, page_sys_want(PAGE_SYS_SITE_TWO, PAGE_SYS_PICTURES));
+    CHECK(test, page_sys_goes_on_after_a_clear_only());
     CHECK_EQ_U64(test, pictures_active(), 1);
 }
 
@@ -148,10 +217,8 @@ static void t_a_restart_in_a_page_run_keeps_pictures_out(ctest_t *test) {
     CHECK(test, page_sys_refused(PAGE_SYS_SITE_TWO, PAGE_SYS_PLAN));
     CHECK(test, desk_sys_kit_restart(&page_sys_kit, 3u));
     CHECK_EQ_U64(test, page_sys_kit.counts.run_ended_count, 1);
-    CHECK(test, page_sys_refused(PAGE_SYS_SITE_TWO, PAGE_SYS_PICTURES));
-    CHECK(test, page_sys_clear(PAGE_SYS_SITE_ONE));
-    CHECK(test, page_sys_want(PAGE_SYS_SITE_TWO, PAGE_SYS_PICTURES));
-    CHECK_EQ_U64(test, page_sys_kit.counts.rejected_count, 3);
+    CHECK(test, page_sys_goes_on_after_a_clear_only());
+    CHECK_EQ_U64(test, page_sys_kit.counts.rejected_count, 5);
 }
 
 static void t_a_restart_in_a_picture_run_keeps_pages_out(ctest_t *test) {
@@ -187,6 +254,7 @@ static void t_a_changed_description_ends_a_page_run(ctest_t *test) {
 
 CTEST_SUITE("desk_page_run",
             {"a_good_page_ends_the_run_once", t_a_good_page_ends_the_run_once},
+            {"the_opening_is_one_chord_and_one_click", t_the_opening_is_one_chord_and_one_click},
             {"pictures_are_refused_while_a_page_run_goes_on", t_pictures_are_refused_while_a_page_run_goes_on},
             {"a_page_is_refused_while_a_picture_run_goes_on", t_a_page_is_refused_while_a_picture_run_goes_on},
             {"a_restart_in_a_page_run_keeps_pictures_out", t_a_restart_in_a_page_run_keeps_pictures_out},

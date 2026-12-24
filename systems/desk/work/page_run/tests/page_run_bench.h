@@ -17,7 +17,8 @@ enum {
     PAGE_BENCH_PLAN = 60,
     PAGE_BENCH_SITE = 90,
     PAGE_BENCH_SITE_ID = 7,
-    PAGE_BENCH_WAIT_MS = 5000
+    PAGE_BENCH_WAIT_MS = 15000,
+    PAGE_BENCH_OPENING_STATES = 10
 };
 
 typedef struct page_bench_plan {
@@ -41,10 +42,22 @@ evtest_rc page_bench_load(const page_bench_plan *plan);
 evtest_rc page_bench_want(uint8_t plan_seed);
 evtest_rc page_bench_answer(uint8_t outcome);
 evtest_rc page_bench_answer_num(uint64_t request_num, uint8_t outcome);
+evtest_rc page_bench_released(void);
+evtest_rc page_bench_released_num(uint64_t request_num);
+evtest_rc page_bench_written(uint8_t answer);
+evtest_rc page_bench_written_num(uint64_t request_num, uint8_t answer);
+evtest_rc page_bench_taken(void);
+evtest_rc page_bench_not_taken(uint16_t reason);
+page_run_spot page_bench_link(void);
+evtest_rc page_bench_found(uint8_t outcome, const page_run_spot *spot);
 evtest_rc page_bench_ticks(uint32_t count);
 evtest_rc page_bench_restart(void);
 evtest_rc page_bench_clear(uint16_t site_id);
+bool page_bench_start(void);
+bool page_bench_through(void);
 bool page_bench_begin(void);
+bool page_bench_releases(uint8_t tries);
+bool page_bench_settled(void);
 bool page_bench_reach(uint8_t page_state);
 bool page_bench_said(uint16_t kind, void *event, uint32_t bytes);
 uint32_t page_bench_count(void);

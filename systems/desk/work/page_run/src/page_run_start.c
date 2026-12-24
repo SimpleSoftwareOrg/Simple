@@ -25,16 +25,14 @@ void page_run_on_plan(const ev_view *view, const ev_head *head, const work_page_
         return;
     }
     if (state->active != 0u && !page_run_same_plan(state, event)) {
-        page_run_who who = page_run_who_runs(state);
-        page_run_next stop = page_run_stop_for(WORK_PAGE_WHY_DESCRIPTION);
-        page_run_carry_out(&who, &stop, out);
+        page_run_halt(view, WORK_PAGE_WHY_DESCRIPTION, out);
     }
 }
 
 static uint16_t page_run_start_problem(const ev_view *view, const page_run_state *state, const work_site_start_allowed *event) {
     const run_state *other = page_run_read_run(view);
     const site_rest_state *rest = page_run_read_rest(view);
-    if (other == NULL || rest == NULL || state->active != 0u || other->active != 0u) {
+    if (other == NULL || rest == NULL || state->active != 0u || state->ending != 0u || other->active != 0u) {
         return WORK_REJECT_BUSY;
     }
     if (site_rest_open_count(rest) > 0u) {
@@ -87,7 +85,7 @@ static void page_run_begin(const ev_view *view, const page_run_state *state, con
     page_run_next next = page_run_opening(other);
     page_run_say_started(&who, event, out);
     page_run_carry_out(&who, &next, out);
-    if (next.verb == PAGE_RUN_ASK) {
+    if (page_run_wants_wake(&next)) {
         (void)clockwake_after_step(out, PAGE_RUN_SLOT_CLOCK_WAKE, need, state->wake_s);
     }
 }

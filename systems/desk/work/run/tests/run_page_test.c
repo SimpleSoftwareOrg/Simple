@@ -60,6 +60,31 @@ static void t_pictures_wait_for_the_person(ctest_t *test) {
     run_page_want(test, true);
 }
 
+static evtest_rc run_page_releases(uint32_t run_id, uint8_t page_state) {
+    work_page_release_wanted wanted = {.request_num = 5u, .run_id = run_id, .state = page_state};
+    return run_bench_step_raw(WORK_PAGE_RELEASE_WANTED, &wanted, sizeof wanted);
+}
+
+static evtest_rc run_page_moves(uint32_t run_id, uint8_t page_state) {
+    work_page_moved moved = {.run_id = run_id, .state = page_state};
+    return run_bench_step_raw(WORK_PAGE_MOVED, &moved, sizeof moved);
+}
+
+static void t_pictures_wait_for_the_releases(ctest_t *test) {
+    CHECK(test, run_page_open());
+    CHECK_EQ_I64(test, run_page_starts(RUN_PAGE_ID), EVTEST_OK);
+    CHECK_EQ_I64(test, run_page_ends(RUN_PAGE_ID, WORK_RESULT_STOPPED, WORK_STOP_NONE, WORK_NEXT_NONE), EVTEST_OK);
+    CHECK_EQ_I64(test, run_page_releases(RUN_PAGE_ID, WORK_PAGE_STATE_RELEASES), EVTEST_OK);
+    CHECK_EQ_I64(test, run_page_clear(RUN_PAGE_SITE, WORK_STOP_NONE), EVTEST_OK);
+    run_page_want(test, false);
+    CHECK_EQ_I64(test, run_bench_restart(), EVTEST_OK);
+    CHECK_EQ_I64(test, run_page_moves(RUN_PAGE_ID + 1, WORK_PAGE_STATE_IDLE), EVTEST_OK);
+    CHECK_EQ_I64(test, run_page_moves(RUN_PAGE_ID, WORK_PAGE_STATE_LOOK_PAUSE), EVTEST_OK);
+    run_page_want(test, false);
+    CHECK_EQ_I64(test, run_page_moves(RUN_PAGE_ID, WORK_PAGE_STATE_IDLE), EVTEST_OK);
+    run_page_want(test, true);
+}
+
 static void t_a_stop_by_a_person_waits_too(ctest_t *test) {
     CHECK(test, run_page_open());
     CHECK_EQ_I64(test, run_page_starts(RUN_PAGE_ID), EVTEST_OK);
@@ -90,5 +115,6 @@ static void t_a_page_plan_is_left_to_the_page_run(ctest_t *test) {
 CTEST_SUITE("run_page",
             {"pictures_wait_for_the_page_run", t_pictures_wait_for_the_page_run},
             {"pictures_wait_for_the_person", t_pictures_wait_for_the_person},
+            {"pictures_wait_for_the_releases", t_pictures_wait_for_the_releases},
             {"a_stop_by_a_person_waits_too", t_a_stop_by_a_person_waits_too},
             {"a_page_plan_is_left_to_the_page_run", t_a_page_plan_is_left_to_the_page_run})

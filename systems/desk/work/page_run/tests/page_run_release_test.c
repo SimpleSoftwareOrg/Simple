@@ -14,8 +14,9 @@ static bool page_release_refused(void) {
 }
 
 static bool page_release_starts(void) {
-    work_page_asked asked;
-    return page_bench_want(PAGE_BENCH_PLAN) == EVTEST_OK && page_bench_said(WORK_PAGE_ASKED, &asked, sizeof asked) && page_bench_state()->active == 1u;
+    work_page_release_wanted wanted;
+    return page_bench_want(PAGE_BENCH_PLAN) == EVTEST_OK && page_bench_said(WORK_PAGE_RELEASE_WANTED, &wanted, sizeof wanted) &&
+           page_bench_state()->active == 1u && page_bench_through();
 }
 
 static void t_a_site_nobody_released_is_not_looked_at(ctest_t *test) {

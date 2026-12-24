@@ -13,7 +13,7 @@ desk_worker serve --data DIR --blobs DIR --shots DIR --credentials PATH \
   [--club-path PATH] [--club-secret NAME] [--verifier-secret NAME] \
   [--media-dir PATH] [--guest-media-dir PATH] \
   [--width N] [--height N] [--verifier-timeout SEC] [--qmp-timeout MS] \
-  [--reader-socket PATH] \
+  [--reader-socket PATH] [--guest-folder DIR] \
   [--settings PATH] [--status PATH] [--spool DIR] [--owner-uid UID]
 
 desk_worker guest-args --settings PATH [--program PATH]
@@ -201,6 +201,9 @@ enable=virtio_input_queue_full
   (heartbeat every `2000` ms); site blocks that do not fit are omitted and marked `sites_truncated=true`.
 - Page plan and site description: max `32768` bytes each. A question to the reader goes over `--reader-socket`,
   the guest's `guest_reader_socket_path`. Without that option no question is ever asked.
+- Guest folder: `--guest-folder` is the run folder of the guest. The worker reads `hosts` in it and writes
+  `config/start.html`, nothing else, and never makes a folder. Both are opened anew for each link, because the folder is
+  new after each start of the guest. Without that option no link is written, and a page run stops before its first key.
 - Net-counter file: read with a bounded read of at most `64` bytes; digits only, no overflow; format
   `refused_count <packets> <bytes>` written by the root counter service and timer from `tools/deskimage`.
   Install that generator's `# deskimage: counter` script as `/usr/local/libexec/desk-net-counter` (mode `0755`)

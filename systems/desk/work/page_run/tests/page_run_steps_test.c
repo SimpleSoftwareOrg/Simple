@@ -26,9 +26,10 @@ static void t_the_start_says_both_hashes(ctest_t *test) {
     uint8_t site_hash[WORK_HASH_BYTES];
     memset(plan_hash, PAGE_BENCH_PLAN, sizeof plan_hash);
     memset(site_hash, PAGE_BENCH_SITE, sizeof site_hash);
-    CHECK(test, page_bench_begin());
+    CHECK(test, page_bench_start());
     CHECK(test, page_bench_said(WORK_PAGE_RUN_STARTED, &page, sizeof page));
     CHECK(test, page_bench_said(WORK_RUN_STARTED, &started, sizeof started));
+    CHECK(test, page_bench_through());
     CHECK(test, page_bench_said(WORK_PAGE_ASKED, &asked, sizeof asked));
     CHECK_EQ_MEM(test, page.plan_hash, WORK_HASH_BYTES, plan_hash, WORK_HASH_BYTES);
     CHECK_EQ_MEM(test, page.site_hash, WORK_HASH_BYTES, site_hash, WORK_HASH_BYTES);
@@ -41,7 +42,7 @@ static void t_the_start_says_both_hashes(ctest_t *test) {
 
 static void page_waits_for(ctest_t *test, uint8_t outcome) {
     CHECK(test, page_bench_reach(WORK_PAGE_STATE_LOAD_PAUSE));
-    for (uint32_t second = 1; second < PAGE_BENCH_WAIT_MS / 1000; second++) {
+    for (uint32_t second = page_bench_state()->waited_s + 1u; second < PAGE_BENCH_WAIT_MS / 1000; second++) {
         CHECK_EQ_I64(test, page_bench_ticks(1u), EVTEST_OK);
         CHECK_EQ_U64(test, page_bench_state()->page_state, WORK_PAGE_STATE_LOADING);
         CHECK_EQ_I64(test, page_bench_answer(outcome), EVTEST_OK);
@@ -65,6 +66,7 @@ static void t_a_long_screen_is_asked_in_parts(ctest_t *test) {
     CHECK(test, page_bench_open());
     CHECK_EQ_I64(test, page_bench_load(&plan), EVTEST_OK);
     CHECK_EQ_I64(test, page_bench_want(PAGE_BENCH_PLAN), EVTEST_OK);
+    CHECK(test, page_bench_through());
     for (uint8_t part = 0; part < 3u; part++) {
         CHECK_EQ_U64(test, page_bench_state()->part, part);
         CHECK_EQ_U64(test, page_bench_state()->page_state, WORK_PAGE_STATE_LOADING);
@@ -79,6 +81,7 @@ static void t_a_part_that_is_missing_starts_the_look_anew(ctest_t *test) {
     CHECK(test, page_bench_open());
     CHECK_EQ_I64(test, page_bench_load(&plan), EVTEST_OK);
     CHECK_EQ_I64(test, page_bench_want(PAGE_BENCH_PLAN), EVTEST_OK);
+    CHECK(test, page_bench_through());
     CHECK_EQ_I64(test, page_bench_answer(PAGEREAD_YES), EVTEST_OK);
     CHECK_EQ_I64(test, page_bench_answer(PAGEREAD_NONE), EVTEST_OK);
     CHECK_EQ_I64(test, page_bench_ticks(1u), EVTEST_OK);
@@ -92,6 +95,7 @@ static void t_two_steps_go_one_after_the_other(ctest_t *test) {
     CHECK(test, page_bench_open());
     CHECK_EQ_I64(test, page_bench_load(&plan), EVTEST_OK);
     CHECK_EQ_I64(test, page_bench_want(PAGE_BENCH_PLAN), EVTEST_OK);
+    CHECK(test, page_bench_through());
     for (uint16_t step = 0; step < 2u; step++) {
         CHECK_EQ_U64(test, page_bench_state()->step_index, step);
         CHECK_EQ_I64(test, page_bench_answer(PAGEREAD_YES), EVTEST_OK);

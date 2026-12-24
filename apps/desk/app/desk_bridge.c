@@ -341,6 +341,10 @@ static bool desk_app_is_verifier_clear(uint16_t kind) {
 
 static void desk_app_observe_outlet(desk_app *app, uint16_t kind, const unsigned char *payload, uint32_t len) {
     if (desk_app_observe_mon(app, kind, payload, len)) return;
+    if (desk_opening_note(&app->opening, &app->mon_keys_down, kind, (ev_bytes){.bytes = payload, .len = len})) {
+        app->mon_release_pending = 1u;
+        app->mon_release_refused = 0u;
+    }
     if (kind == WORK_MEDIA_STAGE_WANTED) {
         desk_media_note_stage_wanted(app, payload, len);
         return;

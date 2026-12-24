@@ -27,7 +27,7 @@ static bool desk_kit_open_place(void *context, uint8_t place, core_str_t path, p
     simfs_t *sim;
     (void)path;
     if (kit->only_place != 0u && kit->only_place != place) return false;
-    sim = desk_kit_place_fs(kit, place);
+    sim = place == DESK_ROOT_PLACE_GUEST || place == DESK_ROOT_PLACE_GUEST_CONFIG ? &kit->guest_fs : desk_kit_place_fs(kit, place);
     if (sim == NULL) return false;
     kit->open_place_calls++;
     kit->open_place_mask |= (1u << place);
@@ -150,6 +150,7 @@ static void desk_kit_reset_fs(desk_root_kit *kit) {
     (void)simfs_init(&kit->status_fs, kit->status_mem, sizeof kit->status_mem, 4u, DESK_KIT_STATUS_BYTES);
     (void)simfs_init(&kit->spool_fs, kit->spool_mem, sizeof kit->spool_mem, 16u, DESK_KIT_SPOOL_BYTES);
     (void)simfs_init(&kit->media_fs, kit->media_mem, sizeof kit->media_mem, 16u, DESK_KIT_MEDIA_BYTES);
+    (void)simfs_init(&kit->guest_fs, kit->guest_mem, sizeof kit->guest_mem, 4u, DESK_KIT_GUEST_BYTES);
 }
 
 void desk_kit_reset(desk_root_kit *kit, int64_t wall_utc_sec) {

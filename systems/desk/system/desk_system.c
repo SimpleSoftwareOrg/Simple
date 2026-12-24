@@ -136,6 +136,10 @@ static const ev_bind desk_page_run_binds[] = {
     {2, WORK_GUEST_VM_EVENT},
     {3, WORK_CLOCK_TICK},
     {4, WORK_CLOCK_WAKE},
+    {5, WORK_GUEST_INPUT_DONE},
+    {6, WORK_GUEST_INPUT_REFUSED},
+    {7, WORK_GUEST_KEY_WANTED},
+    {8, WORK_GUEST_CLICK_WANTED},
 };
 
 static const ev_bind desk_verify_client_binds[] = {
@@ -263,6 +267,8 @@ static const ev_kind_ref desk_inputs[DESK_INPUT_COUNT] = {
     {WORK_PAGE_PLAN_LOADED, &work_page_plan_loaded_entry},
     {WORK_PAGE_ANSWERED, &pageread_done_entry},
     {WORK_SITE_LOOKING_SET, &work_site_looking_set_entry},
+    {WORK_PAGE_RELEASED, &work_page_released_entry},
+    {WORK_PAGE_LINK_WRITTEN, &work_page_link_written_entry},
 };
 
 static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {
@@ -333,6 +339,8 @@ static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {
     {WORK_FRAMECHECK_WANTED, &framecheck_wanted_entry},
     {WORK_PAGE_ASKED, &work_page_asked_entry},
     {WORK_PAGE_STOPPED, &work_page_stopped_entry},
+    {WORK_PAGE_RELEASE_WANTED, &work_page_release_wanted_entry},
+    {WORK_PAGE_LINK_WANTED, &work_page_link_wanted_entry},
 };
 
 const ev_system desk_system = {

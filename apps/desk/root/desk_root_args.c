@@ -28,6 +28,7 @@ enum {
     DESK_FLAG_GUEST_MEDIA = 1u << 21,
     DESK_FLAG_NET_COUNTER = 1u << 22,
     DESK_FLAG_READER_SOCKET = 1u << 24,
+    DESK_FLAG_GUEST_FOLDER = 1u << 25,
     DESK_FLAGS_REQUIRED = 0xFFu
 };
 
@@ -169,6 +170,10 @@ static bool desk_root_apply_names(desk_root_settings *settings, const char *flag
         return desk_root_set_str(settings, DESK_FLAG_READER_SOCKET, &settings->reader_socket, val) ||
                desk_root_fail(why, "duplicate option");
     }
+    if (desk_root_flag_eq(flag, "--guest-folder")) {
+        return desk_root_set_str(settings, DESK_FLAG_GUEST_FOLDER, &settings->guest_folder, val) ||
+               desk_root_fail(why, "duplicate option");
+    }
     if (desk_root_flag_eq(flag, "--club-secret")) {
         return desk_root_set_str(settings, DESK_FLAG_CLUB_SECRET, &settings->club_secret_name, val) ||
                desk_root_fail(why, "duplicate option");
@@ -218,12 +223,12 @@ static bool desk_root_apply_flag(desk_root_settings *settings, const char *flag,
                                               "--guest-media-dir", "--credentials"};
     static const char *const ctl_flags[3] = {"--settings", "--status", "--spool"};
     static const char *const end_flags[4] = {"--socket", "--lock", "--club-host", "--club-path"};
-    static const char *const name_flags[3] = {"--reader-socket", "--club-secret", "--verifier-secret"};
+    static const char *const name_flags[4] = {"--reader-socket", "--guest-folder", "--club-secret", "--verifier-secret"};
     core_str_t val = core_str_from_cstr(value);
     if (desk_root_flag_in(flag, path_flags, 6u)) return desk_root_apply_path(settings, flag, val, why);
     if (desk_root_flag_in(flag, ctl_flags, 3u)) return desk_root_apply_ctl_path(settings, flag, val, why);
     if (desk_root_flag_in(flag, end_flags, 4u)) return desk_root_apply_endpoint(settings, flag, val, why);
-    if (desk_root_flag_in(flag, name_flags, 3u)) return desk_root_apply_names(settings, flag, val, why);
+    if (desk_root_flag_in(flag, name_flags, 4u)) return desk_root_apply_names(settings, flag, val, why);
     return desk_root_apply_num(settings, flag, val, why);
 }
 
@@ -261,6 +266,7 @@ static bool desk_root_validate_ctl_paths(const desk_root_settings *settings, cor
     }
     if (!desk_root_validate_dir_opt(settings->spool_dir, why, "bad spool dir")) return false;
     if (!desk_root_validate_dir_opt(settings->media_dir, why, "bad media dir")) return false;
+    if (!desk_root_validate_dir_opt(settings->guest_folder, why, "bad guest folder")) return false;
     return settings->guest_media_dir.len == 0u || cbind_media_dir_ok(settings->guest_media_dir) ||
            desk_root_fail(why, "bad guest media dir");
 }

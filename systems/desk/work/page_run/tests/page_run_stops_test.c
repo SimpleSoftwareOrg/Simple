@@ -5,13 +5,23 @@
 
 static const uint8_t page_stops_states[] = {
     WORK_PAGE_STATE_LOADING, WORK_PAGE_STATE_LOAD_PAUSE, WORK_PAGE_STATE_LOOK_PAUSE, WORK_PAGE_STATE_LOOK,
+    WORK_PAGE_STATE_RELEASE_FIRST, WORK_PAGE_STATE_LINK, WORK_PAGE_STATE_START_PAGE, WORK_PAGE_STATE_START_PAUSE,
+    WORK_PAGE_STATE_START_FIND, WORK_PAGE_STATE_START_LOOK, WORK_PAGE_STATE_START_LOOK_PAUSE, WORK_PAGE_STATE_START_LOOK_AGAIN,
+    WORK_PAGE_STATE_START_CLICK,
 };
 
 enum { PAGE_STOPS_STATES = sizeof page_stops_states / sizeof page_stops_states[0] };
 
 static void page_stops_late_answer_is_silent(ctest_t *test, uint64_t asked) {
+    CHECK(test, page_bench_releases(1u));
     CHECK_EQ_I64(test, page_bench_answer_num(asked, PAGEREAD_YES), EVTEST_OK);
     CHECK_EQ_U64(test, page_bench_count(), 0);
+    CHECK_EQ_I64(test, page_bench_written_num(asked, WORK_PAGE_LINK_GOOD), EVTEST_OK);
+    CHECK_EQ_U64(test, page_bench_count(), 0);
+    CHECK_EQ_I64(test, page_bench_taken(), EVTEST_OK);
+    CHECK_EQ_U64(test, page_bench_count(), 0);
+    CHECK_EQ_I64(test, page_bench_released(), EVTEST_OK);
+    CHECK(test, page_bench_settled());
     CHECK_EQ_I64(test, page_bench_ticks(3u), EVTEST_OK);
     CHECK_EQ_U64(test, page_bench_count(), 0);
     CHECK_EQ_U64(test, page_bench_state()->active, 0);
@@ -79,6 +89,7 @@ static void t_a_lost_guest_stops_every_state(ctest_t *test) {
         CHECK_EQ_I64(test, page_bench_event(WORK_GUEST_VM_EVENT, &gone, sizeof gone), EVTEST_OK);
         CHECK(test, page_bench_stopped(WORK_PAGE_WHY_GUEST_GONE, 0u));
         CHECK(test, page_bench_ended(WORK_RESULT_STOPPED, WORK_STOP_VM_GONE, WORK_NEXT_PERSON));
+        CHECK(test, page_bench_settled());
     }
 }
 

@@ -80,6 +80,8 @@ static const ev_kind_ref run_bench_inputs[] = {
     {WORK_RUN_STOP_WANTED, &work_run_stop_wanted_entry},
     {WORK_PAGE_PLAN_LOADED, &work_page_plan_loaded_entry},
     {WORK_PAGE_RUN_STARTED, &work_page_run_started_entry},
+    {WORK_PAGE_RELEASE_WANTED, &work_page_release_wanted_entry},
+    {WORK_PAGE_MOVED, &work_page_moved_entry},
     {WORK_RUN_STARTED, &work_run_started_entry},
     {WORK_RUN_ENDED, &work_run_ended_entry},
     {WORK_SITE_CLEARED, &work_site_cleared_entry},

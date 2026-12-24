@@ -66,12 +66,21 @@ static void t_an_answer_from_an_earlier_run_is_not_heard(ctest_t *test) {
     CHECK_EQ_I64(test, page_bench_event(WORK_RUN_STOP_WANTED, &wanted, sizeof wanted), EVTEST_OK);
     CHECK_EQ_I64(test, page_bench_want(PAGE_BENCH_PLAN), EVTEST_OK);
     CHECK(test, page_bench_rejected(WORK_REJECT_BUSY));
+    CHECK_EQ_I64(test, page_bench_released(), EVTEST_OK);
+    CHECK_EQ_I64(test, page_bench_want(PAGE_BENCH_PLAN), EVTEST_OK);
+    CHECK(test, page_bench_rejected(WORK_REJECT_BUSY));
     CHECK_EQ_I64(test, page_bench_clear(PAGE_BENCH_SITE_ID), EVTEST_OK);
     CHECK_EQ_I64(test, page_bench_want(PAGE_BENCH_PLAN), EVTEST_OK);
     CHECK_EQ_U64(test, page_bench_state()->active, 1);
+    uint64_t open = page_bench_state()->open_num;
+    CHECK(test, open > old);
     CHECK_EQ_I64(test, page_bench_answer_num(old, PAGEREAD_YES), EVTEST_OK);
     CHECK_EQ_U64(test, page_bench_count(), 0);
-    CHECK_EQ_U64(test, page_bench_state()->open_num, old + 1u);
+    CHECK_EQ_I64(test, page_bench_released_num(old), EVTEST_OK);
+    CHECK_EQ_U64(test, page_bench_count(), 0);
+    CHECK_EQ_I64(test, page_bench_written_num(old, WORK_PAGE_LINK_GOOD), EVTEST_OK);
+    CHECK_EQ_U64(test, page_bench_count(), 0);
+    CHECK_EQ_U64(test, page_bench_state()->open_num, open);
 }
 
 CTEST_SUITE("page_run_answers",

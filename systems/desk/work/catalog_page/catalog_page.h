@@ -16,7 +16,11 @@ enum {
     WORK_PAGE_ASKED = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 88,
     WORK_PAGE_ANSWERED = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 89,
     WORK_PAGE_STOPPED = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 90,
-    WORK_SITE_LOOKING_SET = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 91
+    WORK_SITE_LOOKING_SET = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 91,
+    WORK_PAGE_RELEASE_WANTED = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 92,
+    WORK_PAGE_RELEASED = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 93,
+    WORK_PAGE_LINK_WANTED = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 94,
+    WORK_PAGE_LINK_WRITTEN = WORK_PAGE_SCOPE * EV_SCOPE_KINDS + 95
 };
 
 enum {
@@ -33,7 +37,19 @@ enum {
     WORK_PAGE_MOVED_BYTES = 8,
     WORK_PAGE_ASKED_BYTES = 88,
     WORK_PAGE_STOPPED_BYTES = 24,
-    WORK_SITE_LOOKING_SET_BYTES = 80
+    WORK_SITE_LOOKING_SET_BYTES = 80,
+    WORK_PAGE_RELEASE_WANTED_BYTES = 16,
+    WORK_PAGE_RELEASED_BYTES = 16,
+    WORK_PAGE_LINK_WANTED_BYTES = 80,
+    WORK_PAGE_LINK_WRITTEN_BYTES = 16
+};
+
+enum {
+    WORK_PAGE_LINK_GOOD = 1,
+    WORK_PAGE_LINK_OTHER_PLAN = 2,
+    WORK_PAGE_LINK_HOST_NOT_LISTED = 3,
+    WORK_PAGE_LINK_CANNOT_WRITE = 4,
+    WORK_PAGE_LINK_MAX = 4
 };
 
 enum {
@@ -78,6 +94,16 @@ enum {
     WORK_PAGE_STATE_LOAD_PAUSE = 2,
     WORK_PAGE_STATE_LOOK_PAUSE = 3,
     WORK_PAGE_STATE_LOOK = 4,
+    WORK_PAGE_STATE_RELEASE_FIRST = 5,
+    WORK_PAGE_STATE_LINK = 45,
+    WORK_PAGE_STATE_START_PAGE = 46,
+    WORK_PAGE_STATE_START_PAUSE = 47,
+    WORK_PAGE_STATE_START_FIND = 48,
+    WORK_PAGE_STATE_START_LOOK = 49,
+    WORK_PAGE_STATE_RELEASES = 50,
+    WORK_PAGE_STATE_START_LOOK_PAUSE = 58,
+    WORK_PAGE_STATE_START_LOOK_AGAIN = 59,
+    WORK_PAGE_STATE_START_CLICK = 60,
     WORK_PAGE_STATE_MOST = 63
 };
 
@@ -92,7 +118,10 @@ enum {
     WORK_PAGE_WHY_DESCRIPTION = 8,
     WORK_PAGE_WHY_MONITOR_DOWN = 9,
     WORK_PAGE_WHY_GUEST_GONE = 10,
+    WORK_PAGE_WHY_NOT_TAKEN = 11,
     WORK_PAGE_WHY_JOB = 13,
+    WORK_PAGE_WHY_LINK = 14,
+    WORK_PAGE_WHY_MOVED = 15,
     WORK_PAGE_WHY_MOST = 63
 };
 
@@ -169,6 +198,34 @@ typedef struct work_site_looking_set {
     uint8_t reserved[2];
 } work_site_looking_set;
 
+typedef struct work_page_release_wanted {
+    uint64_t request_num;
+    uint32_t run_id;
+    uint8_t state;
+    uint8_t reserved[3];
+} work_page_release_wanted;
+
+typedef struct work_page_released {
+    uint64_t request_num;
+    uint32_t run_id;
+    uint8_t reserved[4];
+} work_page_released;
+
+typedef struct work_page_link_wanted {
+    uint8_t plan_hash[WORK_HASH_BYTES];
+    uint8_t site_hash[WORK_HASH_BYTES];
+    uint64_t request_num;
+    uint32_t run_id;
+    uint8_t reserved[4];
+} work_page_link_wanted;
+
+typedef struct work_page_link_written {
+    uint64_t request_num;
+    uint32_t run_id;
+    uint8_t answer;
+    uint8_t reserved[3];
+} work_page_link_written;
+
 _Static_assert(sizeof(work_page_step) == WORK_PAGE_STEP_BYTES, "page_step is 8 bytes");
 _Static_assert(offsetof(work_page_step, kind) == 4, "page_step.kind at 4");
 _Static_assert(offsetof(work_page_step, screen) == 5, "page_step.screen at 5");
@@ -218,6 +275,18 @@ _Static_assert(offsetof(work_site_looking_set, changed_time_us) == 64, "site_loo
 _Static_assert(offsetof(work_site_looking_set, person_id) == 72, "site_looking_set.person_id at 72");
 _Static_assert(offsetof(work_site_looking_set, released) == 76, "site_looking_set.released at 76");
 _Static_assert(offsetof(work_site_looking_set, sender) == 77, "site_looking_set.sender at 77");
+_Static_assert(sizeof(work_page_release_wanted) == WORK_PAGE_RELEASE_WANTED_BYTES, "page_release_wanted is 16 bytes");
+_Static_assert(offsetof(work_page_release_wanted, run_id) == 8, "page_release_wanted.run_id at 8");
+_Static_assert(offsetof(work_page_release_wanted, state) == 12, "page_release_wanted.state at 12");
+_Static_assert(sizeof(work_page_released) == WORK_PAGE_RELEASED_BYTES, "page_released is 16 bytes");
+_Static_assert(offsetof(work_page_released, run_id) == 8, "page_released.run_id at 8");
+_Static_assert(sizeof(work_page_link_wanted) == WORK_PAGE_LINK_WANTED_BYTES, "page_link_wanted is 80 bytes");
+_Static_assert(offsetof(work_page_link_wanted, site_hash) == 32, "page_link_wanted.site_hash at 32");
+_Static_assert(offsetof(work_page_link_wanted, request_num) == 64, "page_link_wanted.request_num at 64");
+_Static_assert(offsetof(work_page_link_wanted, run_id) == 72, "page_link_wanted.run_id at 72");
+_Static_assert(sizeof(work_page_link_written) == WORK_PAGE_LINK_WRITTEN_BYTES, "page_link_written is 16 bytes");
+_Static_assert(offsetof(work_page_link_written, run_id) == 8, "page_link_written.run_id at 8");
+_Static_assert(offsetof(work_page_link_written, answer) == 12, "page_link_written.answer at 12");
 _Static_assert(WORK_PAGE_STEPS_TAIL_MAX == WORK_PAGE_STEPS_MAX * WORK_PAGE_STEP_BYTES, "page steps tail is 64 records");
 _Static_assert(WORK_PAGE_PARTS_MAX * WORK_PAGE_PART_CONTROLS == WORK_PAGE_CONTROLS_MAX, "a screen fits its parts");
 

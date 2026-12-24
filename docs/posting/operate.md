@@ -864,7 +864,7 @@ max `32,768` B (`160` B per line). Read-back scripts are max `4,096` B (`readbac
 | `site` | `site ID NAME` | `ID` `1..65535`, `NAME` `[a-z][a-z0-9_]{2,31}`, max `32` |
 | `playbook` | `playbook FILE SHA256HEX` | Reviewed canonical playbook; lowercase hash must match |
 | `readback` | `readback FILE SHA256HEX` | Optional read-back script; lowercase hash must match |
-| `page_plan` | `page_plan FILE SHA256HEX` | Optional format 2 plan; only with `page_site` and `--reader-socket` |
+| `page_plan` | `page_plan FILE SHA256HEX` | Optional format 2 plan; only with `page_site` and `--reader-socket`. A run also needs `--guest-folder` |
 | `page_site` | `page_site FILE SHA256HEX` | Reviewed description of the plan's site; a change stops a run that is going on |
 | `site_hours` | `site_hours EN START END` | Global UTC minutes: `EN` `0|1`, `START`/`END` `0..1439` (`start == end`: 24 h) |
 | `site_rest` | `site_rest WARN OTHER GAP` | Global seconds: `WARN` `3600..2592000`, `OTHER` `0..2592000`, `GAP` `0..86400` |

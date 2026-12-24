@@ -14,6 +14,18 @@ static void t_catalog_page_pins_kinds(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_SITE_LOOKING_SET, 8283);
 }
 
+static void t_catalog_page_pins_the_opening(ctest_t *test) {
+    CHECK_EQ_U64(test, WORK_PAGE_RELEASE_WANTED, 8284);
+    CHECK_EQ_U64(test, WORK_PAGE_RELEASED, 8285);
+    CHECK_EQ_U64(test, WORK_PAGE_LINK_WANTED, 8286);
+    CHECK_EQ_U64(test, WORK_PAGE_LINK_WRITTEN, 8287);
+    CHECK_EQ_U64(test, offsetof(work_page_release_wanted, state), 12);
+    CHECK_EQ_U64(test, offsetof(work_page_link_wanted, request_num), 64);
+    CHECK_EQ_U64(test, offsetof(work_page_link_written, answer), 12);
+    CHECK_EQ_U64(test, WORK_PAGE_LINK_GOOD, 1);
+    CHECK_EQ_U64(test, WORK_PAGE_LINK_MAX, 4);
+}
+
 static void t_catalog_page_pins_layouts(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(work_page_step), 8);
     CHECK_EQ_U64(test, sizeof(work_page_plan_loaded), 88);
@@ -41,5 +53,6 @@ static void t_catalog_page_pins_limits(ctest_t *test) {
 
 CTEST_SUITE("catalog_page",
             {"pins_kinds", t_catalog_page_pins_kinds},
+            {"pins_the_opening", t_catalog_page_pins_the_opening},
             {"pins_layouts", t_catalog_page_pins_layouts},
             {"pins_limits", t_catalog_page_pins_limits})

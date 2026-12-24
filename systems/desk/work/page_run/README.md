@@ -4,9 +4,9 @@ Walks one plan of format 2 (`lib/fmt/deskplan`) on a page that the page reader (
 closed question at a time and goes on only after the wanted answer. No I/O, no clock of its own, no name, address or
 text: a control is its place in the plan, and the app turns `work.page_asked` into the question for the reader.
 
-Built: states 0 to 4, for a plan whose job is `check_signed_in` and whose steps are all `open`. They look for the page of the
-step; no state brings it up yet. Every other plan is
-refused at its start (`WORK_REJECT_BAD_STEP`). All other states are the agreed way for typing (b) and for the last button (c).
+Built: states 0 to 5, 45 to 50 and 58 to 60, for a plan whose job is `check_signed_in` and whose steps are all `open`. They bring up
+the address of the first step and look for the page of each step. Every other plan is refused at its start (`WORK_REJECT_BAD_STEP`).
+All other states are the agreed way for typing (b) and for the last button (c).
 
 ## The rule
 
@@ -41,18 +41,32 @@ description names no sign that an upload has **finished**. A preview that the pa
 
 ## States
 
-`T` is the step's `wait_ms`, at most 30 s. Questions are those of the reader.
+`T` is the step's `wait_ms`, at most 30 s; for the first step it counts from 45 to the end of 4. Questions are those of the reader.
+
+Bringing up the start address is no act on the site; every click on a page of the site is one. The start page is a file of the host
+with one link, and the host app writes it: its only source is the address of the loaded plan whose two hashes the run carries.
+A run always goes through the start page, also when the wanted page is already up, and never comes back to it.
 
 | No. | State | What goes out on entry | Goes on when | To |
 |---|---|---|---|---|
-| 0 | idle | nothing | a start is allowed for this plan | 1, or 5 |
+| 0 | idle | nothing | a start is allowed for this plan | 5 |
 | 1 | loading | `SCREEN`, 8 controls in each question | every part `yes` | 3 |
 | | | | `none`, `wrong address` or `unmarked`, and T is not over | 2 |
 | 2 | load pause | nothing | the next tick | 1, from the first part |
 | 3 | look pause | nothing | 2 ticks, so at least 1 s | 4 |
 | 4 | second look | `SCREEN`, every part again | every part `yes` | next step, or done (57) |
+| **b** | **open the page** | only at the beginning of a run | | |
+| 5 | release first | up for every key and button, before the first act of a run | the guest has taken all of it, in 5 s | 45 |
+| 45 | link | `work.page_link_wanted`: run, number, both hashes | `work.page_link_written` with the same number, in 5 s | 46 |
+| 46 | start page | `Alt+Home`, once | the guest has taken it, in 5 s | 47 |
+| 47 | start pause | nothing | 2 ticks | 48 |
+| 48 | find the link | `LOCATE` for the one link of the start page, no point | `yes`, or `no` with a point; both are kept | 49 |
+| | | | `none` or `wrong address`, and T is not over | 47 |
+| 49 | link 1 | the same with the point | `yes`, same point; the box is kept | 58 |
+| 58 | link pause | nothing | 2 ticks | 59 |
+| 59 | link 2 | the same with the point | `yes`, same point and box | 60 |
+| 60 | click the link | move and one click, in one command | the guest has taken it, in 5 s | 1 |
 | **b** | **find and click** | | | |
-| 5 | release first | up for every key and button, before the first act of a run | the guest has taken all of it | 1 |
 | 6 | find | `LOCATE` without a point | `yes`, or `no` with a point | 9 |
 | | | | `above` or `below`, and a `scroll` of the plan has turns left | 7 |
 | 7 | scroll | wheel, one turn | the guest has taken it | 8 |
@@ -108,7 +122,7 @@ over it: stop.
 
 ## Stops
 
-They work in **every** state from 1 to 44, also in the pauses. The first one counts; nothing after it is looked at.
+They work in **every** state of a run, also in the pauses. The first one counts; nothing after it is looked at.
 
 | Reason (`work.page_stopped.why`) | What happened | Stop reason of `work.run_ended` | Who is next |
 |---|---|---|---|
@@ -124,10 +138,12 @@ They work in **every** state from 1 to 44, also in the pauses. The first one cou
 | 8 `DESCRIPTION` | another plan or another description of the site was loaded | `NONE` | a person |
 | 9 `MONITOR_DOWN` | the line to the guest is gone | `MONITOR_DOWN` | a person |
 | 10 `GUEST_GONE` | the guest ended or stands still | `VM_GONE` | a person |
-| b: 11 `NOT_TAKEN` | the guest refused an act or did not take it in 5 s, or an event was lost | `UNEXPECTED_SCREEN`, or `CAP_REACHED` for a limit, as in `work.run` | a person |
+| 11 `NOT_TAKEN` | the guest refused an act (`outcome` says why) or did not take it in 5 s, or it took one that nobody waited for | `UNEXPECTED_SCREEN`, or `CAP_REACHED` for a limit, as in `work.run` | a person |
 | b: 12 `FILTER` | the filter did not close or open, cannot tell its state, or was closed too long | `VERIFIER_UNAVAILABLE` | a person |
 | 13 `JOB` | the release for looking was taken back or is for another description | `NONE` | a person |
 | | b: the job no longer holds, or the person's yes was taken back or is for other content | `NONE` | a person |
+| 14 `LINK` | the link was not written: another plan is loaded, the host is not on the guest's list, the file cannot be written, or no answer in 5 s | `VERIFIER_UNAVAILABLE` | a person |
+| 15 `MOVED` | the link has another point or another box than before | `UNEXPECTED_SCREEN` | a person |
 
 An answer that comes after the stop is not heard. The app ends the open question at the reader (`pageread.cancel`) when it
 sees `work.page_stopped`. An answer to an earlier run, by its number, is not heard either.
@@ -179,6 +195,9 @@ What the person is told, in the message and beside the screen:
 | 52, mark **closed** only | the desk was ended because the run stopped while its way out was closed; the form was not sent |
 | any stop after an upload, with or without a mark | in addition: a picture may already be on the site |
 
+State 50 is said with `work.page_release_wanted`, its confirmation is `work.page_released` with the same number, and the end of it is
+`work.page_moved` with state 0. A guest that is gone gets no releases.
+
 ## One run at a time
 
 `work.run` (pictures) and `work.page_run` read each other's state. A start of either is refused with `WORK_REJECT_BUSY`
@@ -207,4 +226,6 @@ why, the reader's outcome and, for `EQUAL`, the position of the first difference
 - A page run does not look whether the read-back of an earlier picture run is still open.
 - In 51 a held space may still be down in the guest. It can only fill the field: the filter is closed and is not opened for this
   guest any more.
+- Of the ending only 50 is built. Its order goes out three times in all, 5 s apart and once more after each restart; then the state stays,
+  every start is refused, and a confirmation that comes late still counts. When the guest ends in 50, the state is 0.
 - `silent` can also hide an upload that went well; the outcome is kept in the stop so that the person can tell.

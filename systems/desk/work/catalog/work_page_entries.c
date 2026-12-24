@@ -44,7 +44,7 @@ static const ev_field work_page_moved_fields[] = {
     {.name = "step_index", .scalar = EV_U16, .offset = offsetof(work_page_moved, step_index), .count = 1,
      .bounded = true, .low = 0, .high = WORK_STEP_INDEX_MAX},
     {.name = "state", .scalar = EV_U8, .offset = offsetof(work_page_moved, state), .count = 1,
-     .bounded = true, .low = WORK_PAGE_STATE_LOADING, .high = WORK_PAGE_STATE_MOST},
+     .bounded = true, .low = WORK_PAGE_STATE_IDLE, .high = WORK_PAGE_STATE_MOST},
     {.name = "part", .scalar = EV_U8, .offset = offsetof(work_page_moved, part), .count = 1,
      .bounded = true, .low = 0, .high = WORK_PAGE_PARTS_MAX - 1},
 };
@@ -102,6 +102,36 @@ static const ev_field work_site_looking_set_fields[] = {
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_site_looking_set, reserved), .count = 2},
 };
 
+static const ev_field work_page_release_wanted_fields[] = {
+    {.name = "request_num", .scalar = EV_U64, .offset = offsetof(work_page_release_wanted, request_num), .count = 1},
+    {.name = "run_id", .scalar = EV_U32, .offset = offsetof(work_page_release_wanted, run_id), .count = 1},
+    {.name = "state", .scalar = EV_U8, .offset = offsetof(work_page_release_wanted, state), .count = 1,
+     .bounded = true, .low = WORK_PAGE_STATE_RELEASE_FIRST, .high = WORK_PAGE_STATE_RELEASES},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_page_release_wanted, reserved), .count = 3},
+};
+
+static const ev_field work_page_released_fields[] = {
+    {.name = "request_num", .scalar = EV_U64, .offset = offsetof(work_page_released, request_num), .count = 1},
+    {.name = "run_id", .scalar = EV_U32, .offset = offsetof(work_page_released, run_id), .count = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_page_released, reserved), .count = 4},
+};
+
+static const ev_field work_page_link_wanted_fields[] = {
+    {.name = "plan_hash", .scalar = EV_U8, .offset = offsetof(work_page_link_wanted, plan_hash), .count = WORK_HASH_BYTES},
+    {.name = "site_hash", .scalar = EV_U8, .offset = offsetof(work_page_link_wanted, site_hash), .count = WORK_HASH_BYTES},
+    {.name = "request_num", .scalar = EV_U64, .offset = offsetof(work_page_link_wanted, request_num), .count = 1},
+    {.name = "run_id", .scalar = EV_U32, .offset = offsetof(work_page_link_wanted, run_id), .count = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_page_link_wanted, reserved), .count = 4},
+};
+
+static const ev_field work_page_link_written_fields[] = {
+    {.name = "request_num", .scalar = EV_U64, .offset = offsetof(work_page_link_written, request_num), .count = 1},
+    {.name = "run_id", .scalar = EV_U32, .offset = offsetof(work_page_link_written, run_id), .count = 1},
+    {.name = "answer", .scalar = EV_U8, .offset = offsetof(work_page_link_written, answer), .count = 1,
+     .bounded = true, .low = WORK_PAGE_LINK_GOOD, .high = WORK_PAGE_LINK_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_page_link_written, reserved), .count = 3},
+};
+
 const ev_entry work_page_plan_loaded_entry = {
     .name = "work.page_plan_loaded", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(work_page_plan_loaded), .fields = work_page_plan_loaded_fields,
@@ -134,3 +164,23 @@ const ev_entry work_site_looking_set_entry = {
     .name = "work.site_looking_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(work_site_looking_set), .fields = work_site_looking_set_fields,
     .field_count = sizeof work_site_looking_set_fields / sizeof work_site_looking_set_fields[0]};
+
+const ev_entry work_page_release_wanted_entry = {
+    .name = "work.page_release_wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_page_release_wanted), .fields = work_page_release_wanted_fields,
+    .field_count = sizeof work_page_release_wanted_fields / sizeof work_page_release_wanted_fields[0]};
+
+const ev_entry work_page_released_entry = {
+    .name = "work.page_released", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_page_released), .fields = work_page_released_fields,
+    .field_count = sizeof work_page_released_fields / sizeof work_page_released_fields[0]};
+
+const ev_entry work_page_link_wanted_entry = {
+    .name = "work.page_link_wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_page_link_wanted), .fields = work_page_link_wanted_fields,
+    .field_count = sizeof work_page_link_wanted_fields / sizeof work_page_link_wanted_fields[0]};
+
+const ev_entry work_page_link_written_entry = {
+    .name = "work.page_link_written", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_page_link_written), .fields = work_page_link_written_fields,
+    .field_count = sizeof work_page_link_written_fields / sizeof work_page_link_written_fields[0]};

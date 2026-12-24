@@ -340,7 +340,7 @@ range record field 0 10
 range field step_count 1 64
 87 work.page_moved 1e29e62bbaf9264a4ab1f3d044130458babae5e478ca94582d37d62e0e03622a
 range field step_index 0 63
-range field state 1 63
+range field state 0 63
 range field part 0 7
 88 work.page_asked d14499a2f063b130e50f3f93115187433fdf5a58123aeacb5f596e69aa6d2337
 range field step_index 0 63
@@ -362,4 +362,10 @@ range field part 0 7
 range field person_id 1 4294967295
 range field released 0 1
 range field sender 1 2
-head 92 289cf496909804f8c9e73bd86bf1203027593f131806be1f682e58a3906b6e7f
+92 work.page_release_wanted 68c937d6bb980def0aac052bef95a585e6a828a9d6b3c458b971398279f14bad
+range field state 5 50
+93 work.page_released 00836ebcd3247cad6ac43c91b3f4e4ded4907f42dafd632f22d2a33b192fe08f
+94 work.page_link_wanted 050330103a87040bc56fc78b5137a94016354e88d8b8ee9c44e86d08449c01de
+95 work.page_link_written bd009e50565812e15bb91803d1fd7228c776cf621d127cb0a042631b4a7edfd0
+range field answer 1 4
+head 96 1fdb47fc76e6d9b3f8239c278f15286c5ae8dfcf3cda46139bb7a6dac6f89dfb

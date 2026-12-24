@@ -7,6 +7,7 @@
 
 #include "apps/desk/keys/desk_keys.h"
 #include "apps/desk/maps/desk_maps.h"
+#include "apps/desk/opening/desk_opening.h"
 #include "apps/desk/pages/desk_pages.h"
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
@@ -109,6 +110,8 @@ typedef struct desk_app_bridge_row {
     uint8_t reserved[3];
 } desk_app_bridge_row;
 
+enum { DESK_APP_BUTTON_LEFT = 1 };
+
 typedef enum desk_app_mon_kind {
     DESK_MON_NONE = 0,
     DESK_MON_MOVE = 1,
@@ -197,6 +200,7 @@ typedef struct desk_app_config {
     core_str_t reader_socket;
     const qmp_sys *reader_sys;
     void *reader_context;
+    desk_opening_port link;
     core_str_t shots_dir;
     core_str_t lock_path;
     uint32_t lock_uid;
@@ -287,6 +291,7 @@ typedef struct desk_app {
     uint8_t mon_release_active;
     uint8_t mon_release_refused;
     uint8_t mon_key_pad[2];
+    desk_opening opening;
     uint64_t next_mon_req_num;
     uint64_t next_probe_num;
     uint64_t tick_origin_ms;
