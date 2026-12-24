@@ -210,8 +210,8 @@ static void check_answers(void) {
 }
 
 static void check_lists(int64_t now_us) {
-    switches_new list[NAMES];
-    const switches_entry *old[NAMES];
+    static switches_new list[NAMES];
+    static const switches_entry *old[NAMES];
     uint32_t count = switches_to_take_out(&box.book, now_us, old, NAMES);
     for (uint32_t index = 0; index < count; index++) require(!old[index]->absent && old[index]->fully_on_us <= now_us);
     for (uint64_t customer = 0; customer < ASKED; customer++) {
