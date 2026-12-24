@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "apps/desk/keys/desk_keys.h"
+#include "apps/desk/maps/desk_maps.h"
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/blobs/blobs.h"
@@ -63,7 +64,6 @@ enum {
                                    2 * DESK_APP_WINDOW_BYTES,
     DESK_APP_SCRATCH_BYTES = CBIND_SCRATCH_BYTES + 4096,
     DESK_APP_SECRET_NAMES = 2,
-    DESK_APP_SECRET_NAME_MAX = 64,
     DESK_APP_BRIDGE_COUNT = 16,
     DESK_APP_QUEUE_CAP = 64,
     DESK_APP_QUEUE_PAYLOAD_MAX = 2056,
@@ -314,11 +314,7 @@ typedef struct desk_app {
 
 extern const ev_application desk_application;
 extern const desk_app_bridge_row desk_app_bridge_table[DESK_APP_BRIDGE_COUNT];
-extern const uint16_t desk_app_key_map[GUEST_KEY_MAX + 1u];
 
-bool desk_app_secret_name_ok(core_str_t name);
-bool desk_app_scale_coord(uint32_t pos, uint32_t dim, uint16_t *out_scaled);
-bool desk_app_map_key(uint16_t desk_key, uint16_t *out_driver_key);
 int64_t desk_app_wall_us(const desk_app *app);
 uint32_t desk_app_blob_desk_key(desk_app *app, const desk_app_mon_req *req, uint16_t *out_key, uint8_t *out_pressed);
 void desk_app_fail_head(desk_app *app, uint32_t error_code);
