@@ -12,6 +12,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import world
+from world import answer, call
 
 SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "alarms.py"
 SECOND = 1000
@@ -246,18 +247,6 @@ class Full(unittest.TestCase):
         self.assertEqual(dict(history.dropped), {})
 
 
-def line_of(kind, content, at, **members):
-    return json.dumps({"type": kind, "message": {"content": content}, "timestamp": at, "sessionId": "s", **members}) + "\n"
-
-
-def call(name, at, command="make", **more):
-    return line_of("assistant", [{"type": "tool_use", "id": name, "name": "Bash", "input": {"command": command, **more}}], at)
-
-
-def answer(name, at, text="done", failed=False):
-    return line_of("user", [{"type": "tool_result", "tool_use_id": name, "content": text, "is_error": failed}], at)
-
-
 class Files(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -427,7 +416,8 @@ class Settings(unittest.TestCase):
     def test_a_wrong_configuration_is_refused(self):
         for text, line in (("claude HOME/none\n", "line 1"), ("claude HOME\npass a/b\n", "line 2"), ("other HOME\n", "line 1"),
                            ("", "names no folder"), ("claude HOME\n" + "pass a\n" * 17, "line 18"),
-                           ("claude HOME\ngroups HOME\n", "line 2"),
+                           ("claude HOME\ngroups HOME\n", "line 2"), ("claude HOME\nstate here\n", "line 2"),
+                           ("claude HOME\n" + "state HOME/state\n" * 2, "line 3"),
                            ("claude HOME\n" + "groups /sys/fs/cgroup/a\n" * 2, "line 3")):
             code, out, err = self.run_with(text, "--once")
             self.assertEqual((code, out), (alarms.CONFIG, ""))

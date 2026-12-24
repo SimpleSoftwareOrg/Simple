@@ -1,15 +1,18 @@
 # tools/lake/command/watch
 
 Shows, while agents work, every open shell command that runs longer than 99 of 100 of its kind, and whether it works slowly, is stuck
-or waits. `alarms.py` joins and judges, `processes.py` looks at processes, `command_answer.py` holds the table of answers.
+or waits. Some of them become an alarm. `alarms.py` joins and judges, `processes.py` looks at processes, `command_answer.py` holds the
+table of answers, `alarm_book.py` the rules of alarms, `command_state.py` the files.
 
 ```
 gate/tools/buck2 build //tools/lake/command/read:command-rows --target-platforms toolchains//:linux_release --show-full-output
 python3 -I -B tools/lake/command/watch/alarms.py CONFIG PROGRAM_DIRECTORY [--once]
+python3 -I -B tools/lake/command/watch/alarms.py show CONFIG [SESSION]
 ```
 
 `PROGRAM_DIRECTORY` is the folder of the built `command-rows`. Only Python's standard library is used. A look comes every 30 seconds;
-`--once` ends after the first. Everything is in memory, so a start reads the transcripts of 14 days again.
+`--once` ends after the first. `show` prints the open alarms, of one session or of all, in plain words and nothing when there is none;
+it needs no lock, so a hook of an agent program can call it.
 
 ## Configuration
 
@@ -20,6 +23,7 @@ A private text file outside the repository. Blank lines and lines that begin wit
 | `claude DIR` | a folder with transcripts (`*.jsonl`, also in the folders below); may begin with `~`; at least one |
 | `pass NAME` | a program that only starts another one and is passed over; at most 16 |
 | `groups DIR` | the folder below `/sys/fs/cgroup` with one control group per command; without it no late command gets an answer |
+| `state DIR` | a folder for rows and alarms, made with mode 0700; without it nothing is kept, a start reads 14 days again, and there are no alarms |
 
 ## Output
 
@@ -75,6 +79,34 @@ running processes, never from the kind.
 - If shells of agents run and none fits any open command, a note says "processes not recognised" and nothing is *gone*.
 - A gone command is in no limit. A real end that is read later wins.
 
+## Alarm
+
+| Alarm | Opens when | Closes when |
+|---|---|---|
+| `stuck` | the answer is `stuck` | the command ended or is *gone* |
+| `long` | open longer than 3 times the limit and than 10 minutes | the same |
+| `again` | one agent asked the same command 10 times within 10 minutes and got the same answer | the question was not asked for 10 minutes |
+
+- `long` is not for watchers that somebody wants: never when the answer is `waiting: sleep` or the kind begins with `sleep:`. It waits
+  while the answer is `not seen at this look` or `watched for less than a minute`.
+- A command has one alarm at most, also when it is first `long` and then `stuck`.
+- Another answer begins a new count. An answer without a digest is never the same as another one.
+
+## Files in `state`
+
+| File | What |
+|---|---|
+| `rows/commands-<yyyymmdd>.tsv` | the rows of `../read` and rows `gone`, by the UTC day of the row, only added to |
+| `alarms.tsv` | `open` or `close`, time_ms, alarm, session, agent, id (of the command, or the digest of the question), kind, answer, since_ms, limit_ms |
+| `last` | the time of the last whole look |
+| `lock` | held by the one run that works here |
+
+- Rows and alarms are synced after each look, and only then `last` is written. A torn last line is cut at the next start.
+- A start loads the rows of 14 days and the open alarms. Then it reads every transcript that changed since two hours before `last`, from
+  its beginning. Known rows are not written again.
+- Rows of other tools are not kept: an `end` is written when its `start` or `stop` is known, so it may stand before it.
+- A command that began more than 14 days ago is not known after a start, and its alarm closes. Nothing here deletes old files.
+
 ## Not known here
 
 - Commands in containers or on other machines: transcripts of another machine must not be named, their commands would be *gone*.
@@ -82,7 +114,8 @@ running processes, never from the kind.
 - Processor time of a group that began and ended between two looks.
 - A file that became shorter and then longer than before between two looks is read on in the middle.
 
-Exit codes: 0 done, 1 usage, 2 the configuration cannot be used, 6 `command-rows` failed or the output is closed.
+Exit codes: 0 done, 1 usage, 2 the configuration cannot be used, 3 another run works on `state`, 5 `state` cannot be used,
+6 `command-rows` failed or the output is closed.
 
 ## Tests
 
@@ -90,6 +123,8 @@ CI does not run them. From the repository root, with the built program:
 
 ```
 COMMAND_PROGRAMS=PROGRAM_DIRECTORY python3 -I -B tools/lake/command/watch/tests/test_alarms.py -v
+COMMAND_PROGRAMS=PROGRAM_DIRECTORY python3 -I -B tools/lake/command/watch/tests/test_command_state.py -v
+python3 -I -B tools/lake/command/watch/tests/test_alarm_book.py -v
 python3 -I -B tools/lake/command/watch/tests/test_command_answer.py -v
 python3 -I -B tools/lake/command/watch/tests/test_processes.py -v
 ```

@@ -1,6 +1,7 @@
 """An invented /proc and control group folder, and rows of invented commands."""
 
 import hashlib
+import json
 import os
 import pathlib
 import re
@@ -22,6 +23,18 @@ SOCKET = "%4d: 0100007F:1F90 0100007F:A1B2 %s 00000000:00000000 00:00000000 0000
 def opened(text, start=NOW - 30 * MINUTE, session="s"):
     letters = re.sub("[^A-Za-z0-9]", "", text).encode()
     return processes.Open(session, start, len(letters), hashlib.sha256(letters).hexdigest()[:16])
+
+
+def line_of(kind, content, at, **members):
+    return json.dumps({"type": kind, "message": {"content": content}, "timestamp": at, "sessionId": "s", **members}) + "\n"
+
+
+def call(name, at, command="make", **more):
+    return line_of("assistant", [{"type": "tool_use", "id": name, "name": "Bash", "input": {"command": command, **more}}], at)
+
+
+def answer(name, at, text="done", failed=False):
+    return line_of("user", [{"type": "tool_result", "tool_use_id": name, "content": text, "is_error": failed}], at)
 
 
 class World:

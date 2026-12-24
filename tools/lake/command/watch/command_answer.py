@@ -7,6 +7,9 @@ WORKS = 0.1
 IDLE = 0.02
 GONE = "gone"
 STUCK = "stuck"
+SLEEPS = "waiting: sleep"
+EARLY = "cannot tell: watched for less than a minute"
+UNSEEN = "cannot tell: not seen at this look"
 
 REASONS = ("lock", "disk", "sleep", "elsewhere", "runs")
 
@@ -16,14 +19,14 @@ Reading = collections.namedtuple("Reading", "at usage files reasons")
 
 RULES = (
     (GONE, lambda facts: facts.missed >= 2 and not facts.younger),
-    ("cannot tell: not seen at this look", lambda facts: facts.missed == 1),
+    (UNSEEN, lambda facts: facts.missed == 1),
     ("cannot tell: no process found", lambda facts: facts.missed > 1),
     ("cannot tell: %s", lambda facts: facts.trouble),
-    ("cannot tell: watched for less than a minute", lambda facts: facts.share is None),
+    (EARLY, lambda facts: facts.share is None),
     ("working slowly", lambda facts: facts.share >= WORKS or facts.grew),
     ("waiting: lock", lambda facts: facts.lock),
     ("waiting: disk", lambda facts: facts.disk),
-    ("waiting: sleep", lambda facts: facts.sleep),
+    (SLEEPS, lambda facts: facts.sleep),
     ("cannot tell: elsewhere", lambda facts: facts.elsewhere),
     (STUCK, lambda facts: facts.share < IDLE and not facts.runs),
     ("cannot tell: little work", lambda facts: True),
