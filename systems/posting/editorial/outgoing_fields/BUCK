@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "outgoing_fields",
+    srcs = ["src/outgoing_fields.c"],
+    headers = ["outgoing_fields.h"],
+    deps = [
+        "//systems/posting/assist/posting_content_desk:posting_content_desk",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+    visibility = ["PUBLIC"],
+)

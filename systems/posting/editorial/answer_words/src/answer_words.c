@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/answer_words/answer_words.h"
+#include "systems/posting/editorial/outgoing_fields/outgoing_fields.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
 
@@ -74,6 +75,16 @@ uint32_t answer_words_approved(ev_bytes tail, uint8_t *post_ids) {
     return approved;
 }
 
+static bool put_field_refusal(posting_view_buf *buf, uint8_t reason, const unsigned char *rest, size_t len) {
+    const bool is_price = reason == POSTING_REASON_FORBIDDEN_PRICE;
+    if (len == 0u || (!is_price && reason != POSTING_REASON_RESTRICTED_TERM)) return false;
+    const outgoing_refusal refusal = {.field = parse_decimal_u8(rest, len),
+                                      .reason = is_price ? RULES_REFUSE_PRICE : RULES_REFUSE_RESTRICTED_TERM};
+    posting_view_buf_cstr(buf, outgoing_fields_words(&refusal));
+    posting_view_buf_raw(buf, ".\n", 2u);
+    return true;
+}
+
 static void put_period_refusal(posting_view_buf *buf, uint8_t reason, const unsigned char *rest, size_t len) {
     if (reason == POSTING_REASON_DESK_UNTYPEABLE && len > 0u) {
         format_period_desk_refusal(buf, rest, len);
@@ -83,6 +94,7 @@ static void put_period_refusal(posting_view_buf *buf, uint8_t reason, const unsi
         format_period_pictures(buf, rest, len);
         return;
     }
+    if (put_field_refusal(buf, reason, rest, len)) return;
     posting_view_buf_cstr(buf, reason == POSTING_REASON_BAD_TRANSITION
                                    ? "it is not a draft any more: it was approved, withdrawn or rejected, or it is stale; call show to see which"
                                    : posting_view_reason_text(reason));

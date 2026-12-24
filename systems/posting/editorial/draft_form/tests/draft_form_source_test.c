@@ -166,6 +166,30 @@ static void test_a_blank_field_counts_as_used_without_a_form(ctest_t *test) {
     CHECK_EQ_U64(test, draft_form_used_fields(&draft_form_kit_now.request, 0) & 32u, 32u);
 }
 
+static void source_moves(ctest_t *test) {
+    CHECK(test, !source_same(test));
+    source_remember(test);
+}
+
+static void test_the_hash_follows_what_a_desk_plan_carries_without_the_form(ctest_t *test) {
+    draft_form_kit_open(0u);
+    source_remember(test);
+    draft_text_input *event = &draft_form_kit_now.event;
+    event->name = draft_form_kit_slice("Other Night", CALENDAR_TEXT_MAX);
+    source_moves(test);
+    event->short_description_en = draft_form_kit_slice("Other words.", CALENDAR_SHORT_DESCRIPTION_EN_MAX);
+    source_moves(test);
+    event->djs = draft_form_kit_slice("DJ Other", CALENDAR_DJS_MAX);
+    source_moves(test);
+    event->dress_code = draft_form_kit_slice("Other dress", CALENDAR_DRESS_CODE_MAX);
+    source_moves(test);
+    const draft_form_kit_ticket ticket = {.name_en = "Entry", .name_bg = "Вход", .price = 2000};
+    draft_form_kit_ticket_add(&ticket);
+    source_moves(test);
+    event->start_utc += 3600;
+    CHECK(test, !source_same(test));
+}
+
 CTEST_SUITE("draft_form_source",
             {"no_form_and_a_removed_form_give_the_draft_of_today", test_no_form_and_a_removed_form_give_the_draft_of_today},
             {"the_hash_follows_the_form", test_the_hash_follows_the_form},
@@ -173,4 +197,6 @@ CTEST_SUITE("draft_form_source",
             {"only_used_parts_can_block_an_approval", test_only_used_parts_can_block_an_approval},
             {"pictures_follow_the_form", test_pictures_follow_the_form},
             {"a_bad_request_gives_nothing", test_a_bad_request_gives_nothing},
-            {"a_blank_field_counts_as_used_without_a_form", test_a_blank_field_counts_as_used_without_a_form})
+            {"a_blank_field_counts_as_used_without_a_form", test_a_blank_field_counts_as_used_without_a_form},
+            {"the_hash_follows_what_a_desk_plan_carries_without_the_form",
+             test_the_hash_follows_what_a_desk_plan_carries_without_the_form})

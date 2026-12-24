@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/outgoing_fields/outgoing_fields.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
@@ -108,6 +109,18 @@ static void append_wanted_again(posting_view_buf *buf, const posting_view_facts 
     posting_view_buf_cstr(buf, ". To take it down after all, call withdraw.\n");
 }
 
+static void append_show_fields(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
+    if (entry->state != EDITORIAL_POST_DRAFT) return;
+    const outgoing_facts facts = {.content = ctx->facts.content, .rules = ctx->facts.rules};
+    const outgoing_post post = {.event_id = entry->event_id, .text = posts_text_of(ctx->facts.posts, entry->post_id),
+                                .channel = entry->channel, .lang = {entry->lang[0], entry->lang[1]}};
+    outgoing_refusal refusal;
+    if (!outgoing_fields_refused(&facts, &post, &refusal)) return;
+    posting_view_buf_cstr(reply, "cannot be approved: ");
+    posting_view_buf_cstr(reply, outgoing_fields_words(&refusal));
+    posting_view_buf_cstr(reply, ".\n");
+}
+
 static void append_show_approval(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     static const posting_view_labels labels = {"needs: ", "\ndo: ", "\n", true};
     approval_words_post post = {.content = ctx->facts.content, .post_id = entry->post_id, .event_id = entry->event_id,
@@ -140,6 +153,7 @@ static void render_show_found(const posting_view_ctx *ctx, const posts_entry *en
     (void)posting_view_emit_blob(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""),
                                  text_len, ctx->scratch->blob_hash);
     append_show_head(reply, &ctx->facts, entry);
+    append_show_fields(ctx, entry, reply);
     append_show_approval(ctx, entry, reply);
     posting_names_append_show(reply, &ctx->facts, entry);
     posting_view_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);

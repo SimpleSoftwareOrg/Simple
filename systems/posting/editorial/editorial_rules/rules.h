@@ -226,6 +226,7 @@ uint8_t rules_post_reject_reason(uint8_t reason);
 void rules_schedule_post(const rules_state *state, const rules_post_req *request, rules_schedule_answer *out);
 void rules_check_text(const rules_state *state, const uint8_t *bytes, size_t length, rules_text_answer *out);
 void rules_check_prices(const uint8_t *bytes, size_t length, rules_text_answer *out);
+bool rules_forbids_prices(const rules_state *state, uint8_t channel);
 void rules_check_post_text(const rules_state *state, const rules_post_text_req *request, rules_text_answer *out);
 
 #endif

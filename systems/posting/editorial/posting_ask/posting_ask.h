@@ -9,6 +9,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/outgoing_fields/outgoing_fields.h"
 #include "systems/posting/editorial/posting_request/posting_request.h"
 #include "systems/posting/editorial/posting_rights/posting_rights.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
@@ -31,7 +32,7 @@ typedef struct posting_ask_scratch {
     posts_draft_req draft_req;
     editorial_post_drafted draft_fact;
     editorial_rejected rejected;
-    rules_text_answer text_answer;
+    outgoing_refusal outgoing;
     posting_request_pair pairs[POSTING_APPROVE_PERIOD_MAX];
     unsigned char edit_buf[EDITORIAL_DRAFT_WANTED_BYTES + EDITORIAL_TEXT_MAX];
     char answer_tail[EDITORIAL_POSTING_TAIL_MAX];

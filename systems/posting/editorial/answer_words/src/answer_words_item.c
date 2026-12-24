@@ -44,6 +44,15 @@ static void append_batch_pictures(char *dst, uint16_t *used, const answer_words_
     put_batch_u32(dst, used, item->least);
 }
 
+static bool names_a_field(const answer_words_item *item) {
+    return item->count != 0u && (item->reason == POSTING_REASON_RESTRICTED_TERM || item->reason == POSTING_REASON_FORBIDDEN_PRICE);
+}
+
+static void append_batch_field(char *dst, uint16_t *used, const answer_words_item *item) {
+    put_batch_byte(dst, used, ' ');
+    put_batch_u32(dst, used, item->count);
+}
+
 void answer_words_put_item(char dst[EDITORIAL_POSTING_TAIL_MAX], uint16_t *tail_used, const answer_words_item *item) {
     uint16_t used = *tail_used;
     size_t next_used = (size_t)used + 32u;
@@ -57,6 +66,7 @@ void answer_words_put_item(char dst[EDITORIAL_POSTING_TAIL_MAX], uint16_t *tail_
     put_batch_digit(dst, &used, item->reason % 10u);
     if (item->reason == POSTING_REASON_DESK_UNTYPEABLE && item->field != NULL) append_batch_desk_info(dst, &used, item);
     if (item->reason == POSTING_REASON_TOO_FEW_PICTURES) append_batch_pictures(dst, &used, item);
+    if (names_a_field(item)) append_batch_field(dst, &used, item);
     put_batch_byte(dst, &used, '\n');
     *tail_used = used;
 }

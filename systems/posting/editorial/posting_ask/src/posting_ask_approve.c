@@ -5,15 +5,24 @@
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
 static uint8_t check_rules_for_post(const posting_ask_run *run, const posts_entry *entry) {
-    core_str_t text = posts_text_of(run->facts.posts, entry->post_id);
-    rules_post_text_req req;
-    memset(&req, 0, sizeof req);
-    req.bytes = (const uint8_t *)text.ptr;
-    req.length = text.len;
-    req.channel = entry->channel;
-    rules_check_post_text(run->facts.rules, &req, &run->scratch->text_answer);
-    if (run->scratch->text_answer.allowed == 1u) return POSTING_REASON_OK;
-    return posting_ask_reason_from_rules(run->scratch->text_answer.reason);
+    const outgoing_facts facts = {.content = run->facts.content, .rules = run->facts.rules};
+    const outgoing_post post = {.event_id = entry->event_id, .text = posts_text_of(run->facts.posts, entry->post_id),
+                                .channel = entry->channel, .lang = {entry->lang[0], entry->lang[1]}};
+    if (!outgoing_fields_refused(&facts, &post, &run->scratch->outgoing)) return POSTING_REASON_OK;
+    return posting_ask_reason_from_rules(run->scratch->outgoing.reason);
+}
+
+static bool names_a_calendar_field(const posting_ask_run *run, uint8_t reason) {
+    if (reason != POSTING_REASON_RESTRICTED_TERM && reason != POSTING_REASON_FORBIDDEN_PRICE) return false;
+    return run->scratch->outgoing.field > OUTGOING_TEXT;
+}
+
+static void refuse_calendar_field(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason) {
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    posting_view_buf_cstr(&words, "Refused: ");
+    posting_view_buf_cstr(&words, outgoing_fields_words(&run->scratch->outgoing));
+    posting_view_buf_cstr(&words, ".");
+    posting_ask_refuse_saying(run, post_id, reason, &words);
 }
 
 static void copy_approve_wanted(editorial_approve_wanted *wanted, const editorial_post_approved *fact) {
@@ -150,6 +159,7 @@ static void finish_single_approve(const posting_ask_run *run, const posting_requ
         posting_ask_refuse_pictures(run, pair->post_id);
         return;
     }
+    if (names_a_calendar_field(run, reason)) { refuse_calendar_field(run, pair->post_id, reason); return; }
     if (reason == POSTING_REASON_APPROVAL_REFUSED &&
         posting_ask_say_approval(run, posts_find(run->facts.posts, pair->post_id), "Not approved: ")) return;
     if (reason != POSTING_REASON_OK) { posting_ask_refuse(run, pair->post_id, outcome, reason); return; }
@@ -182,6 +192,7 @@ static void append_batch_line(const posting_ask_run *run, posting_ask_batch_coun
         item.count = entry->image_count;
         item.least = least;
     }
+    if (names_a_calendar_field(run, reason)) item.count = run->scratch->outgoing.field;
     answer_words_put_item(run->scratch->answer_tail, &counts->tail_used, &item);
 }
 
@@ -203,6 +214,7 @@ static void bump_count(uint16_t *slot) {
 
 static uint8_t check_in_period(const posting_ask_run *run, const posting_request_pair *pair, editorial_approve_wanted *wanted) {
     uint32_t revision = 0;
+    run->scratch->outgoing = (outgoing_refusal){0};
     uint8_t reason = posting_ask_check_approve_one(run, pair, wanted, &revision);
     if (reason != POSTING_REASON_OK || run->scratch->approval.approve_again == 0) return reason;
     return POSTING_REASON_APPROVAL_REFUSED;

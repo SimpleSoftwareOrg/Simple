@@ -76,3 +76,14 @@ bool posting_content_desk_facts(const posting_content_state *state, const uint8_
     if (event_slot != PC_NO_SLOT) pc_fill_desk_event(state, &state->events[event_slot], dest);
     return true;
 }
+
+bool posting_content_desk_event_facts(const posting_content_state *state, const uint8_t event_id[CALENDAR_ID_BYTES], uint8_t use_bg,
+                                      posting_content_desk_data *dest) {
+    if (state == NULL || event_id == NULL || dest == NULL) return false;
+    memset(dest, 0, sizeof *dest);
+    dest->use_bg = use_bg;
+    const uint32_t slot = pc_find_event(state, event_id);
+    if (slot == PC_NO_SLOT) return false;
+    pc_fill_desk_event(state, &state->events[slot], dest);
+    return true;
+}
