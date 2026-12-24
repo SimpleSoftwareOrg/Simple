@@ -159,7 +159,7 @@ the text alone. The label says how much the field takes, 500 letters; the event 
 button off with "Write a note first"; one of invisible characters alone is refused by `run.order`: "a value was not allowed".
 
 One line under the facts says where the run stands, the first of these that holds: a run is at work on this patch (then Publish is off, and `run.order`
-refuses it too), a run went on from it, three tries were made, it went on from another run itself.
+refuses it too), a run that went on from it at any remove is published, publishing or still at work (Publish is off then too), a run went on from it, three tries were made, it went on from another run itself.
 
 The answer to such a press has the verb retry. `again` in the selector tells the two apart: the ask of the window sets it, the next answer to
 a retry settles it, an answer to another press leaves it, and a start of the program forgets an ask without an answer. Only this answer stands beside the
