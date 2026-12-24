@@ -1,6 +1,7 @@
 #ifndef LIB_DS_LANDRULE_TESTS_LANDRULE_KIT_H
 #define LIB_DS_LANDRULE_TESTS_LANDRULE_KIT_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/ds/landline/landline.h"
@@ -12,6 +13,7 @@ void rulekit_begin_full(landline *line, uint32_t time_s);
 void rulekit_begin_repairs(landline *line, uint32_t time_s);
 landline_rc rulekit_join(landline *line, uint32_t seat);
 landline_rc rulekit_join_repair(landline *line, uint32_t seat);
+landline_rc rulekit_join_as(landline *line, uint32_t seat, uint16_t repair, bool alone);
 landline_rc rulekit_leave(landline *line, uint32_t seat);
 landline_rc rulekit_hold(landline *line, uint32_t seat, uint32_t blocker);
 landline_rc rulekit_open(landline *line, uint32_t depth);
