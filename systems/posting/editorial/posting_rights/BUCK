@@ -2,13 +2,13 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "posting_rights",
-    srcs = ["src/posting_rights.c"],
+    srcs = ["src/posting_rights.c", "src/posting_rights_tools.c"],
     headers = ["posting_rights.h"],
     deps = [
-        "//lib/mod/call/catalog:catalog",
         "//systems/posting/editorial/posting_values:posting_values",
     ],
     exported_deps = [
+        "//lib/mod/call/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/catalog:catalog",
     ],
@@ -18,5 +18,11 @@ c_library(
 c_test(
     name = "posting_rights_test",
     srcs = ["tests/posting_rights_test.c"],
+    deps = [":posting_rights"],
+)
+
+c_test(
+    name = "posting_rights_tools_test",
+    srcs = ["tests/posting_rights_tools_test.c"],
     deps = [":posting_rights"],
 )

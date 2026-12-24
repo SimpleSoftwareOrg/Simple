@@ -64,6 +64,8 @@ pub_follow_hold pub_follow_deletion_hold(const publications_book *book, const po
 pub_follow_hold pub_follow_change_hold(const publications_book *book, const posting_content_state *content,
                                        const publications_record *record);
 bool pub_follow_is_unclear(const pub_follow_state *state, const publications_record *record);
+const uint8_t *pub_follow_unclear_of(const pub_follow_state *follow, const publications_book *pubs, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                     bool is_change);
 bool pub_follow_lost_is_moot(const pub_follow_state *state, const publications_record *record);
 uint32_t pub_follow_step_of(const pub_follow_facts *facts, const posts_entry *entry, const publications_record *record);
 bool pub_follow_number_is_typed(const publications_book *book, const publications_record *record);
@@ -86,6 +88,8 @@ bool pub_follow_left_by_word(const pub_follow_left *item);
 bool pub_follow_left_spares_new(const pub_follow_left *item);
 bool pub_follow_left_of_post(const publications_record *record, const posts_entry *entry);
 bool pub_follow_left_not_asked(const pub_follow_facts *facts, const publications_record *record);
+bool pub_follow_left_is_asked(const pub_follow_facts *facts, const publications_record *record, const posts_entry *entry);
+const publications_record *pub_follow_online_of(const publications_book *pubs, const posting_content_state *content, const posts_entry *entry);
 core_str_t pub_follow_number_before(const publications_book *book, const publications_record *record);
 
 #endif

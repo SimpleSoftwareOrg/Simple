@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/message_number/message_number.h"
-#include "systems/posting/editorial/pub_follow/src/pub_follow_internal.h"
+#include "systems/posting/editorial/pub_follow_book/pub_follow_book_write.h"
 
 static core_str_t message_of(const pub_follow_action *action) {
     return (core_str_t){action->remote_id, action->remote_id_bytes};
@@ -21,15 +21,15 @@ void pub_follow_point_newer_at(pub_follow_state *state, const pub_follow_action 
     if (landed_elsewhere(landed, number)) return;
     for (uint32_t index = 0; index < count; index++) {
         pub_follow_action *item = &state->actions[index];
-        if (item->operation != CHANNELS_OP_EDIT || !is_newer_of_post(item, landed)) continue;
+        if (item->operation != EDITORIAL_FOLLOW_OP_EDIT || !is_newer_of_post(item, landed)) continue;
         if (memcmp(item->old_pub_id, landed->old_pub_id, EDITORIAL_ID_BYTES) != 0) continue;
         memcpy(item->old_pub_id, landed->pub_id, EDITORIAL_ID_BYTES);
     }
 }
 
 static bool holds_the_message(const pub_follow_action *item) {
-    if (item->operation == CHANNELS_OP_EDIT) return item->status == PUB_FOLLOW_STATUS_APPLIED;
-    return item->operation == CHANNELS_OP_DELETE && item->status != PUB_FOLLOW_STATUS_WITHDRAWN;
+    if (item->operation == EDITORIAL_FOLLOW_OP_EDIT) return item->status == PUB_FOLLOW_STATUS_APPLIED;
+    return item->operation == EDITORIAL_FOLLOW_OP_DELETE && item->status != PUB_FOLLOW_STATUS_WITHDRAWN;
 }
 
 bool pub_follow_is_overtaken(const pub_follow_state *state, const pub_follow_action *landed, core_str_t number) {

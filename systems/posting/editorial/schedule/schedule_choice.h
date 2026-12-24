@@ -50,5 +50,9 @@ void schedule_choice_make(const schedule_choice_facts *facts, const schedule_cho
                              posting_when_answer *answer);
 bool schedule_choice_refuses_utc(const schedule_choice_facts *facts, const schedule_choice_wish *ask,
                                  posting_when_answer *answer);
+bool schedule_choice_is_open(const schedule_state *schedule, const posts_entry *entry, int64_t due_utc);
+bool schedule_choice_is_closed(const schedule_state *schedule, const posts_entry *entry, int64_t due_utc, uint8_t form);
+uint8_t schedule_choice_closed_way(const schedule_entry *plan);
+bool schedule_choice_may_plan(const posts_state *posts, const posts_entry *entry, int64_t due_utc, editorial_rejected *rejected);
 
 #endif

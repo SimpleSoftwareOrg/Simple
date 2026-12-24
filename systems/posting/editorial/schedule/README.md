@@ -95,6 +95,8 @@ event's day. A refusal also gives the nearest time that works, at the rhythm's h
 A post without an event has no start to keep: it may go at any later time, and its days are counted up to a year ahead or up to
 the asked day. Only the form without a time still counts back from the post's own time and is refused after it.
 `schedule_choice_refuses_utc` is the one rule for a time given in UTC: after the event's start it gives the same refusal.
+`schedule_choice_may_plan` says whether the post may be planned at all, and `schedule_choice_is_open` whether its plan may still change.
+`schedule_choice_is_closed` says that `schedule` has to refuse it, and `schedule_choice_closed_way` whether it was sent or nobody knows.
 
 `rules_state` knows only slots set by hand. `src/schedule_days.c` copies it into the caller's room and adds, for the days from
 today to the event's day, the channel's scheduled posts and its publications, and the same event's posts on other channels for

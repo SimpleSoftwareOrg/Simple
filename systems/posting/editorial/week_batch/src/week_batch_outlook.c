@@ -90,3 +90,11 @@ void week_batch_outlook_of(const week_batch_query *query, const week_batch_appro
     plan.room = approvals->room;
     look_at_post(&plan, query, answer);
 }
+
+bool week_batch_waits(const week_batch_query *query, int64_t now_us, int64_t *out_latest_utc) {
+    week_batch_approvals approvals = {.now_us = now_us};
+    week_batch_outlook outlook;
+    week_batch_outlook_of(query, &approvals, &outlook);
+    *out_latest_utc = outlook.latest_utc;
+    return outlook.kind == WEEK_BATCH_OUTLOOK_HELD;
+}

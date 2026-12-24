@@ -142,6 +142,9 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 | `pub_follow_deletion_waits` | the deletion is asked or runs |
 | `pub_follow_deletion_lost` | the answer to the deletion was lost |
 | `pub_follow_change_refused` | the channel refused this edit, and the message it should have changed was neither replaced nor asked to be deleted |
+| `pub_follow_online_of` | the publication of a post that is online now, NULL for a withdrawn post |
+| `pub_follow_left_is_asked` | whether the deletion of a withdrawn post will be asked for by itself |
+| `pub_follow_unclear_of` | the publication of a post whose answer was lost, for the send or for a change |
 
 `pub_follow_open_refusal` and `pub_follow_open_loss` name the message when nothing else of the post is online. `withdraw` of
 `posting_ask` emits `pub_follow_op` `DELETE` once more for a refused deletion; the fold then counts `asked_again`.

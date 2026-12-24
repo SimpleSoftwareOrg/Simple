@@ -36,8 +36,6 @@ const drafting_state *pub_follow_read_drafting(const ev_view *view);
 const posting_content_state *pub_follow_read_content(const ev_view *view);
 const pub_follow_state *pub_follow_read_follow(const ev_view *view);
 
-void pub_follow_point_newer_at(pub_follow_state *state, const pub_follow_action *landed, core_str_t number);
-bool pub_follow_is_overtaken(const pub_follow_state *state, const pub_follow_action *landed, core_str_t number);
 bool pub_follow_is_found(const pub_follow_state *state, const editorial_pub_live *event);
 bool pub_follow_emit_post_stale(ev_out *out, const editorial_post_stale *event);
 unsigned char *pub_follow_emit_edit(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);

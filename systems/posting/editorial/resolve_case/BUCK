@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "resolve_case",
+    srcs = ["src/resolve_case.c"],
+    headers = ["resolve_case.h"],
+    exported_deps = [
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posts_book:posts_book",
+        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
+        "//systems/posting/editorial/resolve_words:resolve_words",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "resolve_case_test",
+    srcs = ["tests/resolve_case_test.c"],
+    deps = [":resolve_case"],
+)

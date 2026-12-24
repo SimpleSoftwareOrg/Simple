@@ -98,7 +98,7 @@ cadence `lead_s` or 0 when no cadence is configured.
 - `src/rules_state.c` — state initialization, setting folds, and selectors.
 - `src/rules_cadence.c` — cadence and channel-order scheduling.
 - `src/rules_utf8.c` — strict UTF-8 decoding, case folding, and word boundaries.
-- `src/rules_terms.c` — restricted-term matching and post text checks.
+- `src/rules_terms.c` — restricted-term matching and post text checks, and the posting reason for a refusal of the rules.
 - `src/rules_price.c` — currency price pattern detection.
 - `tests/` — `rules_time_test.c`, `rules_cadence_test.c`, `rules_terms_test.c`, `rules_price_test.c`,
   `rules_capacity_test.c`, `rules_week_test.c`, `rules_refusal_state_test.c`, `rules_refusal_term_test.c`,

@@ -13,31 +13,14 @@ static uint8_t check_rules_for_post(const posting_ask_run *run, const posts_entr
     req.channel = entry->channel;
     rules_check_post_text(run->facts.rules, &req, &run->scratch->text_answer);
     if (run->scratch->text_answer.allowed == 1u) return POSTING_REASON_OK;
-    return posting_ask_reason_from_rules(run->scratch->text_answer.reason);
-}
-
-static void copy_approve_wanted(editorial_approve_wanted *wanted, const editorial_post_approved *fact) {
-    memset(wanted, 0, sizeof *wanted);
-    memcpy(wanted->post_id, fact->post_id, EDITORIAL_ID_BYTES);
-    wanted->revision = fact->revision;
-    wanted->person = fact->person;
-    memcpy(wanted->content_hash, fact->content_hash, EDITORIAL_HASH_BYTES);
-    wanted->actor = POSTS_ACTOR_PERSON;
-}
-
-static uint16_t used_fields_of(const posting_ask_facts *facts, const posts_entry *entry, uint8_t *has_used) {
-    draft_form_aim aim = {.content = facts->content, .channel = entry->channel, .lang = {entry->lang[0], entry->lang[1]}};
-    if (entry->has_used_fields != 0) {
-        *has_used = 1u;
-        return entry->used_fields;
-    }
-    return drafting_known_used_fields(drafting_event_find(facts->drafting, entry->event_id), aim, entry->image_count, has_used);
+    return rules_posting_reason(run->scratch->text_answer.reason);
 }
 
 static uint8_t check_approve_via_posts(const posting_ask_run *run, const posting_request_pair *pair,
                                        const posts_entry *entry, editorial_approve_wanted *wanted) {
     uint8_t has_used = 0u;
-    uint16_t used = used_fields_of(&run->facts, entry, &has_used);
+    const edit_fact_sources sources = {.drafting = run->facts.drafting, .content = run->facts.content};
+    uint16_t used = edit_fact_used_fields(&sources, entry, &has_used);
     posts_approve_req req = {.cut_mask = drafting_known_cut_mask(drafting_event_find(run->facts.drafting, entry->event_id), entry->lang),
                              .used_fields = used, .has_used_fields = has_used,
                              .actor = POSTS_ACTOR_PERSON, .again = run->scratch->approval.approve_again};
@@ -47,7 +30,7 @@ static uint8_t check_approve_via_posts(const posting_ask_run *run, const posting
     req.fact.person = run->call->ticket.person;
     memcpy(req.fact.content_hash, run->scratch->approval.hash, EDITORIAL_HASH_BYTES);
     if (posts_approve(run->facts.posts, &req, &fact, &run->scratch->rejected)) {
-        copy_approve_wanted(wanted, &fact);
+        edit_fact_approval(wanted, &fact);
         return POSTING_REASON_OK;
     }
     if (run->scratch->rejected.reason == EDITORIAL_REJECTED_BAD_RULE) return POSTING_REASON_STALE_HASH;
@@ -96,7 +79,7 @@ uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_
     if (reason != POSTING_REASON_OK) return reason;
     reason = check_rules_for_post(run, entry);
     if (reason != POSTING_REASON_OK) return reason;
-    if (run->scratch->approval.edits_live == 0 && posting_ask_pictures_missing(&run->facts, entry, &least)) return POSTING_REASON_TOO_FEW_PICTURES;
+    if (run->scratch->approval.edits_live == 0 && need_words_pictures_missing(run->facts.content, entry, &least)) return POSTING_REASON_TOO_FEW_PICTURES;
     return check_desk_for_post(run, entry);
 }
 
@@ -178,22 +161,11 @@ static void append_batch_line(const posting_ask_run *run, posting_ask_batch_coun
         item.count = desk->untypeable_count;
         item.field = desk->first_field != NULL ? desk->first_field : "unknown";
     }
-    if (reason == POSTING_REASON_TOO_FEW_PICTURES && entry != NULL && posting_ask_pictures_missing(&run->facts, entry, &least)) {
+    if (reason == POSTING_REASON_TOO_FEW_PICTURES && entry != NULL && need_words_pictures_missing(run->facts.content, entry, &least)) {
         item.count = entry->image_count;
         item.least = least;
     }
     answer_words_put_item(run->scratch->answer_tail, &counts->tail_used, &item);
-}
-
-static uint32_t count_unlisted_in_period(const posting_ask_run *run, int64_t from_utc, int64_t to_utc, size_t count) {
-    uint32_t unlisted = 0;
-    for (size_t idx = 0; idx < POSTS_CAP; idx++) {
-        const posts_entry *entry = &run->facts.posts->entries[idx];
-        if (entry->state != EDITORIAL_POST_DRAFT) continue;
-        if (entry->event_start_utc < from_utc || entry->event_start_utc > to_utc) continue;
-        if (!posting_request_has_post(run->scratch->pairs, count, entry->post_id)) unlisted += 1u;
-    }
-    return unlisted;
 }
 
 static void bump_count(uint16_t *slot) {
@@ -215,7 +187,7 @@ static void process_batch_item(const posting_ask_run *run, const posting_request
     uint8_t reason;
     if (entry == NULL) {
         reason = POSTING_REASON_POST_NOT_FOUND;
-    } else if (entry->event_start_utc < period->from_utc || entry->event_start_utc > period->to_utc) {
+    } else if (!posting_request_in_period(period, entry->event_start_utc)) {
         reason = POSTING_REASON_OUT_OF_PERIOD;
     } else {
         reason = check_in_period(run, pair, &wanted);
@@ -243,7 +215,7 @@ static void emit_period_reply(const posting_ask_run *run, const posting_request_
         .tail = run->scratch->answer_tail,
         .tail_bytes = counts->tail_used,
     };
-    spec.revision = count_unlisted_in_period(run, period->from_utc, period->to_utc,
+    spec.revision = posting_request_unlisted(run->facts.posts, run->scratch->pairs, period,
                                              (size_t)counts->approved + (size_t)counts->refused);
     posting_ask_emit_reply(run, &spec);
 }

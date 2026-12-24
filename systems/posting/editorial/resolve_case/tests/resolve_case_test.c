@@ -1,0 +1,82 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/editorial/resolve_case/resolve_case.h"
+
+static publications_record case_record(void) {
+    publications_record record = {.due_utc = 1800000000, .revision = 3u, .channel = 4u, .mode = EDITORIAL_MODE_API, .state = EDITORIAL_PUB_DUE_STATE};
+    memset(record.pub_id, 0x11, sizeof record.pub_id);
+    memset(record.post_id, 0x22, sizeof record.post_id);
+    return record;
+}
+
+static void t_the_state_names_the_next_step(ctest_t *test) {
+    posts_entry entry = {.state = EDITORIAL_POST_DRAFT};
+    CHECK_EQ_U64(test, resolve_case_next_step(&entry), RESOLVE_WORDS_NEXT_APPROVE);
+    entry.state = EDITORIAL_POST_STALE_STATE;
+    CHECK_EQ_U64(test, resolve_case_next_step(&entry), RESOLVE_WORDS_NEXT_EDIT);
+    entry.state = EDITORIAL_POST_APPROVED_STATE;
+    CHECK_EQ_U64(test, resolve_case_next_step(&entry), RESOLVE_WORDS_NEXT_NONE);
+}
+
+static void t_a_second_send_is_refused_with_its_reason(ctest_t *test) {
+    resolve_words_case words = {.is_edit = 1u, .is_withdrawn = 1u, .is_newer = 1u};
+    CHECK_EQ_U64(test, resolve_case_no_second_send(&words, EDITORIAL_MODE_API), RESOLVE_WORDS_NO_EDIT_AGAIN);
+    words.is_edit = 0;
+    CHECK_EQ_U64(test, resolve_case_no_second_send(&words, EDITORIAL_MODE_DESK), RESOLVE_WORDS_NO_DESK_AGAIN);
+    CHECK_EQ_U64(test, resolve_case_no_second_send(&words, EDITORIAL_MODE_API), RESOLVE_WORDS_NO_WITHDRAWN);
+    words.is_withdrawn = 0;
+    CHECK_EQ_U64(test, resolve_case_no_second_send(&words, EDITORIAL_MODE_API), RESOLVE_WORDS_NO_NEWER);
+    words.is_newer = 0;
+    CHECK_EQ_U64(test, resolve_case_no_second_send(&words, EDITORIAL_MODE_API), RESOLVE_WORDS_NO_CLEAR);
+}
+
+static void t_the_events_name_the_same_send(ctest_t *test) {
+    const publications_record record = case_record();
+    const editorial_pub_due_wanted again = resolve_case_due_again(&record);
+    const editorial_pub_failed_report left = resolve_case_left(&record, 7u);
+    CHECK(test, memcmp(again.pub_id, record.pub_id, sizeof again.pub_id) == 0 && memcmp(again.post_id, record.post_id, sizeof again.post_id) == 0);
+    CHECK_EQ_I64(test, again.due_utc, record.due_utc);
+    CHECK_EQ_U64(test, again.revision, 3u);
+    CHECK_EQ_U64(test, again.channel, 4u);
+    CHECK_EQ_U64(test, again.mode, EDITORIAL_MODE_API);
+    CHECK_EQ_U64(test, again.actor, EDITORIAL_PUB_ACTOR_PERSON);
+    CHECK(test, memcmp(left.pub_id, record.pub_id, sizeof left.pub_id) == 0);
+    CHECK_EQ_U64(test, left.person, 7u);
+    CHECK_EQ_U64(test, left.channel, 4u);
+    CHECK(test, left.actor == EDITORIAL_PUB_ACTOR_PERSON && left.sender == EDITORIAL_PUB_ACTOR_PERSON);
+}
+
+static void t_a_found_message_names_the_publication(ctest_t *test) {
+    const publications_record record = case_record();
+    const editorial_pub_live_report online = resolve_case_online(&record, 7u, 1800000500);
+    CHECK(test, memcmp(online.pub_id, record.pub_id, sizeof online.pub_id) == 0);
+    CHECK_EQ_I64(test, online.live_utc, 1800000500);
+    CHECK_EQ_U64(test, online.person, 7u);
+    CHECK_EQ_U64(test, online.channel, 4u);
+    CHECK_EQ_U64(test, online.actor, EDITORIAL_PUB_ACTOR_PERSON);
+    CHECK_EQ_U64(test, online.sender, EDITORIAL_PUB_ACTOR_PERSON);
+}
+
+static void t_a_new_deletion_names_the_same_change(ctest_t *test) {
+    pub_follow_action action = {.revision = 5u, .channel = 4u, .remote_id_bytes = 3u};
+    editorial_pub_follow_op event;
+    memset(action.pub_id, 0x11, sizeof action.pub_id);
+    memset(action.old_pub_id, 0x33, sizeof action.old_pub_id);
+    memset(action.post_id, 0x22, sizeof action.post_id);
+    event = resolve_case_delete_again(&action);
+    CHECK(test, memcmp(event.pub_id, action.pub_id, sizeof event.pub_id) == 0);
+    CHECK(test, memcmp(event.old_pub_id, action.old_pub_id, sizeof event.old_pub_id) == 0);
+    CHECK(test, memcmp(event.post_id, action.post_id, sizeof event.post_id) == 0);
+    CHECK_EQ_U64(test, event.operation, EDITORIAL_FOLLOW_OP_DELETE);
+    CHECK_EQ_U64(test, event.revision, 5u);
+    CHECK_EQ_U64(test, event.channel, 4u);
+    CHECK_EQ_U64(test, event.remote_id_bytes, 3u);
+}
+
+CTEST_SUITE("resolve_case",
+            {"the_state_names_the_next_step", t_the_state_names_the_next_step},
+            {"a_second_send_is_refused_with_its_reason", t_a_second_send_is_refused_with_its_reason},
+            {"the_events_name_the_same_send", t_the_events_name_the_same_send},
+            {"a_found_message_names_the_publication", t_a_found_message_names_the_publication},
+            {"a_new_deletion_names_the_same_change", t_a_new_deletion_names_the_same_change})

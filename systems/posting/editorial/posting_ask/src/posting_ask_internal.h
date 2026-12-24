@@ -12,6 +12,7 @@
 #include "systems/posting/editorial/alert_book/alert_book.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_request/posting_request.h"
@@ -117,7 +118,6 @@ void posting_ask_refuse(const posting_ask_run *run, const uint8_t *post_id, uint
 void posting_ask_refuse_saying(const posting_ask_run *run, const uint8_t *post_id, uint8_t reason,
                                const posting_view_buf *words);
 posting_when_place posting_ask_place_of(const posting_ask_facts *facts, const posts_entry *entry);
-bool posting_ask_pictures_missing(const posting_ask_facts *facts, const posts_entry *entry, uint8_t *out_least);
 void posting_ask_refuse_pictures(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 approval_words_post posting_ask_words_post(const posting_ask_run *run, const posts_entry *entry);
 bool posting_ask_put_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead, posting_view_buf *words);
@@ -125,9 +125,7 @@ bool posting_ask_correction_is_lost(const posting_ask_run *run, const posts_entr
 bool posting_ask_say_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead);
 uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_request_pair *pair,
                                       editorial_approve_wanted *wanted, uint32_t *out_rev);
-uint8_t posting_ask_reason_from_rules(uint8_t rules_reason);
 
-const publications_record *posting_ask_online(const posting_ask_run *run, const posts_entry *entry);
 correct_words_case posting_ask_correction(const posting_ask_run *run, const posts_entry *entry);
 bool posting_ask_edit_is_open(const posting_ask_run *run, const posts_entry *entry);
 bool posting_ask_emit_post_stale(ev_out *out, const editorial_post_stale *event);

@@ -8,14 +8,8 @@ approval_words_post posting_ask_words_post(const posting_ask_run *run, const pos
                                  .next = pub_follow_next_change(&facts, entry->post_id, entry->channel)};
 }
 
-const publications_record *posting_ask_online(const posting_ask_run *run, const posts_entry *entry) {
-    const posting_book_pub *online = posting_book_online(run->facts.content->pubs, entry->post_id);
-    if (online == NULL || entry->state == EDITORIAL_POST_WITHDRAWN_STATE) return NULL;
-    return publications_by_id(run->facts.pubs, online->pub_id);
-}
-
 correct_words_case posting_ask_correction(const posting_ask_run *run, const posts_entry *entry) {
-    const publications_record *online = posting_ask_online(run, entry);
+    const publications_record *online = pub_follow_online_of(run->facts.pubs, run->facts.content, entry);
     correct_words_case item = {.post = posting_ask_words_post(run, entry)};
     item.typed = entry->state == EDITORIAL_POST_WITHDRAWN_STATE
                      ? pub_follow_typed_number(run->facts.follow, run->facts.pubs, entry->post_id) : item.post.next.typed;

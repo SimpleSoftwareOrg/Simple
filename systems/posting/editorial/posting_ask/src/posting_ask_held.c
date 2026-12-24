@@ -34,20 +34,15 @@ void posting_ask_put_held(const posting_ask_run *run, const publications_record 
     if (posting_ask_note_held(run, record, &told)) resolve_words_put_deletion(buf, &told);
 }
 
-static bool will_be_asked(const posting_ask_run *run, const publications_record *record, const posts_entry *entry) {
-    const pub_follow_facts facts = {.follow = run->facts.follow, .pubs = run->facts.pubs, .content = run->facts.content};
-    if (record->state != EDITORIAL_PUB_LIVE_STATE || record->remote_id_bytes == 0 || !pub_follow_left_of_post(record, entry)) return false;
-    return pub_follow_left_not_asked(&facts, record) && pub_follow_deletion_hold(facts.pubs, facts.content, record) == PUB_FOLLOW_HOLD_NONE;
-}
-
 bool posting_ask_tell_held(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words) {
     const change_held_facts held = held_facts(run);
+    const pub_follow_facts facts = {.follow = run->facts.follow, .pubs = run->facts.pubs, .content = run->facts.content};
     const uint32_t count = publications_count(run->facts.pubs);
     resolve_words_deletion told = {0};
     for (uint32_t index = 0; index < count; index++) {
         const publications_record *record = publications_at(run->facts.pubs, index);
         const change_held_why why = change_held_by_channel(&held, record->channel);
-        if (why == CHANGE_HELD_NOT || !will_be_asked(run, record, entry)) continue;
+        if (why == CHANGE_HELD_NOT || !pub_follow_left_is_asked(&facts, record, entry)) continue;
         note(&told, why, record);
     }
     if (told.gone_pub_id == NULL) return false;
