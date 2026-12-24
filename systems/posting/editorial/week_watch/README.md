@@ -6,6 +6,8 @@ post, the public events its week held when its text was written, and says what d
 - The week is seven local days from the post's start.
 - The mark is taken from a new text only; approval and an unchanged edit keep it.
 - A row is measured from what people read when the post is online, else from the text as written.
+- A new text that is rejected gives up only itself. The text online stays, so its watch and its row stay; a post that is not
+  online is watched no longer.
 - An event that is hidden now is never named. An event pushed out of the 64 places is "not watched", never "removed".
 - An event that has begun by both its old and its new time gives nothing.
 - It never holds a post back and never changes one. An approved post keeps its yes.

@@ -121,7 +121,8 @@ void posting_alerts_list_on_post_approved(posting_alerts_state *state, const ev_
 void posting_alerts_list_on_post_rejected(posting_alerts_state *state, const ev_head *head,
                                           const editorial_post_rejected *event) {
     posting_alerts_rejected_rows(state, head, event);
-    posting_alerts_week_dropped(state, event->post_id);
+    if (week_watch_rejected(&state->week, event->post_id)) posting_alerts_week_row_of(state, head, event->post_id);
+    else posting_alerts_close_subject(state, POSTING_ALERT_WEEK_CHANGED, event->post_id);
 }
 
 void posting_alerts_list_on_post_withdrawn(posting_alerts_state *state, const ev_head *head,
