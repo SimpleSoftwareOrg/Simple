@@ -5,6 +5,8 @@ A helper: it emits no events, has no clock and no writable data. `../pub_follow`
 the log into it.
 
 - `pub_follow_book.h`: the state and the questions that need nothing else. `pub_follow.h` includes it, so a reader needs no second include.
+- `pub_follow_book_list.h`: the questions that also need the publications, as a plain list of records: the one that brought the number of a message,
+  whether a person typed it, whether a newer text of the post is out. `../pub_follow` asks them with the book of `publications`.
 - `pub_follow_book_write.h`: a new action, a mark, the count of dropped ones, the folds of the three `pub_follow_*` events.
   Only the folds of `pub_follow` use it.
 
@@ -14,6 +16,7 @@ the log into it.
 | `src/pub_follow_book_open.c` | what is still open: a deletion refused, lost or waiting, a change refused, what was left to a person |
 | `src/pub_follow_book_fold.c` | what a new operation, an alert and a closed publication change in the kept state; `../pub_follow` calls it from its fold |
 | `src/pub_follow_book_gone.c` | whether the message of a publication, or the one that a change was made for, is gone |
+| `src/pub_follow_book_list.c` | the questions about a list of publications |
 | `src/pub_follow_book_quick.c` | a change that landed while a newer one was on its way: which message the newer one points at |
 | `src/pub_follow_book_words.c` | the word for `show` |
 | `src/pub_follow_book_write.c` | a new action, a mark, a message left to a person, a deletion given up, a withdrawal noted and taken back, the count of dropped ones |
@@ -25,7 +28,7 @@ Then `wanted_again` is set, and `pub_follow_wanted_since_us` gives the time, als
 `changed_since` remembers that a text was approved, or the event changed, while the withdrawal stood. `withdraw` or a cancelled event then
 asks the channel once to delete the message, if the message can be deleted by now; without it the message stays with the person.
 
-A question that also reads the publications (the number of a message, whether it may be changed or deleted, what `withdraw` does) is in
+A question that needs more of the publications (the text of a number, whether a message may be changed or deleted, what `withdraw` does) is in
 `../pub_follow`, because a helper reads no module. `tests/pub_follow_book_test.c` covers the lookups, the words and a full table; the rest is
 tested by `../pub_follow`.
 

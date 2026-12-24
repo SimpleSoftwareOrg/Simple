@@ -10,6 +10,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/pub_follow_book/pub_follow_book.h"
+#include "systems/posting/editorial/pub_follow_book/pub_follow_book_list.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
@@ -62,6 +63,7 @@ const uint8_t *pub_follow_unclear_of(const pub_follow_state *follow, const publi
 bool pub_follow_lost_is_moot(const pub_follow_state *state, const publications_record *record);
 pub_follow_hold pub_follow_send_hold(const publications_book *book, const posting_content_state *content, const publications_record *record);
 uint32_t pub_follow_step_of(const pub_follow_facts *facts, const posts_entry *entry, const publications_record *record);
+pub_follow_list pub_follow_list_of(const publications_book *book);
 bool pub_follow_number_is_typed(const publications_book *book, const publications_record *record);
 bool pub_follow_newer_is_out(const pub_follow_state *state, const publications_book *book, const publications_record *old);
 const publications_record *pub_follow_left_online(const pub_follow_state *state, const publications_book *book,

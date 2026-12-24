@@ -3,6 +3,7 @@
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/stopped_words/stopped_words.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 
@@ -127,61 +128,16 @@ static bool has_begun(const posting_view_facts *facts, const publications_record
     return posting_missed_past_start(rec->due_utc, posting_phase_start_of(post->event_id, post->event_start_utc), facts->now_utc);
 }
 
-static void put_withdraw(posting_view_buf *buf, const publications_record *rec) {
-    posting_view_buf_id(buf, " action=withdraw post_id=", rec->post_id);
-    posting_view_buf_cstr(buf, " do=");
-}
-
-static const char *late_words(change_held_why why) {
-    if (why == CHANGE_HELD_QUEUED) return " late, but it still goes out when the bot takes calls again: to stop it, withdraw it";
-    if (why == CHANGE_HELD_PAUSED) return " late, so it does not go out any more: withdraw it, or schedule it for a new time after the pause";
-    return " late, so it does not go out any more: withdraw it, or let the channel run again and then schedule it for a new time";
-}
-
-static bool put_too_late(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec, change_held_why why) {
-    if (has_begun(facts, rec)) {
-        put_withdraw(buf, rec);
-        posting_view_buf_cstr(buf, "the event has begun, so it does not go out any more: withdraw it");
-        return true;
-    }
-    if (rec->due_utc == 0 || !posting_missed_is_late(rec->due_utc, facts->now_utc, limit_of(facts))) return false;
-    put_withdraw(buf, rec);
-    posting_view_buf_cstr(buf, "it is more than ");
-    posting_view_buf_length(buf, limit_of(facts));
-    posting_view_buf_cstr(buf, late_words(why));
-    return true;
-}
-
-static void put_unless_late(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
-    if (rec->due_utc == 0) return;
-    posting_view_buf_cstr(buf, ", if it is not more than ");
-    posting_view_buf_length(buf, limit_of(facts));
-    posting_view_buf_cstr(buf, " late by then");
-}
-
-static void put_after_pause(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
-    posting_view_buf_cstr(buf, " action=none do=nothing: Simple sends the ");
-    posting_view_buf_cstr(buf, rec->due_utc == 0 ? "new text" : "post");
-    posting_view_buf_cstr(buf, " by itself after the pause");
-    put_unless_late(buf, facts, rec);
-}
-
-static void put_channel_step(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec, bool is_disabled) {
-    posting_view_buf_cstr(buf, is_disabled ? " action=channel_set channel=" : " action=switch_set channel=");
-    posting_view_buf_u64(buf, rec->channel);
-    if (!is_disabled) return;
-    posting_view_buf_cstr(buf, " do=enable the channel again: then it goes out by itself");
-    put_unless_late(buf, facts, rec);
-}
-
 static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
-    static const char QUEUED[] = " action=none do=nothing: Simple sends the post by itself after the pause, even if the channel is disabled or "
-                                 "switched off by then; to stop it, withdraw it";
-    const change_held_why why = posting_facts_held_send(facts, rec);
-    if (put_too_late(buf, facts, rec, why)) return;
-    if (why == CHANGE_HELD_QUEUED) posting_view_buf_cstr(buf, QUEUED);
-    else if (why == CHANGE_HELD_PAUSED) put_after_pause(buf, facts, rec);
-    else put_channel_step(buf, facts, rec, why == CHANGE_HELD_DISABLED);
+    const uint32_t limit_s = limit_of(facts);
+    const stopped_words_case item = {.post_id = rec->post_id,
+                                     .limit_s = limit_s,
+                                     .why = posting_facts_held_send(facts, rec),
+                                     .channel = rec->channel,
+                                     .is_change = rec->due_utc == 0,
+                                     .has_begun = has_begun(facts, rec),
+                                     .is_late = rec->due_utc != 0 && posting_missed_is_late(rec->due_utc, facts->now_utc, limit_s)};
+    stopped_words_put_step(buf, &item);
 }
 
 static void format_wait_stopped(const posting_view_facts *facts, const publications_record *rec,

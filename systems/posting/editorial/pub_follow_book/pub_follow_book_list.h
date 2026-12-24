@@ -1,0 +1,21 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_PUB_FOLLOW_BOOK_PUB_FOLLOW_BOOK_LIST_H
+#define SYSTEMS_POSTING_EDITORIAL_PUB_FOLLOW_BOOK_PUB_FOLLOW_BOOK_LIST_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "systems/posting/editorial/pub_follow_book/pub_follow_book.h"
+#include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
+
+typedef struct pub_follow_list {
+    const publications_record *records;
+    uint32_t count;
+} pub_follow_list;
+
+const publications_record *pub_follow_list_at(const pub_follow_list *list, uint32_t index);
+const publications_record *pub_follow_list_before(const pub_follow_list *list, const publications_record *record);
+const publications_record *pub_follow_list_source(const pub_follow_list *list, const publications_record *record);
+bool pub_follow_list_is_typed(const pub_follow_list *list, const publications_record *record);
+bool pub_follow_list_newer_is_out(const pub_follow_list *list, const pub_follow_state *state, const publications_record *old);
+
+#endif

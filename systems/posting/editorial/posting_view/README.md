@@ -83,7 +83,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `do=...`. `unknown`, `in_flight` and `waits_person` publications stay, because something may have left or a person began.
   In `show` and `where` a failed API publication with a stored refusal prints `state=failed, <the words>`; an `alerts` row of
   a stopped channel names the post that stopped it with `post_id=<hex>`.
-  The post's state in `show` and `where` (`../posting_facts/src/posting_facts_state.c`): an approved or scheduled post whose revision has a
+  The post's state in `show` and `where` (`src/posting_view_state.c`): an approved or scheduled post whose revision has a
   publication shows that publication's state, or `gone, the message is no longer on the channel`; a withdrawn post shows
   `, the message is still on the channel` while a live publication of it has neither a follow mark nor a gone mark (when a person typed its
   number: `, as far as Simple knows the message is still on the channel`, the look whether that number is this post, and the steps; a

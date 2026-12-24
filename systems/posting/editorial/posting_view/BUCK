@@ -28,6 +28,7 @@ c_library(
         "//systems/posting/editorial/pub_marks:pub_marks",
         "//systems/posting/editorial/pub_follow:pub_follow",
         "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/sent_words:sent_words",
         "//systems/posting/editorial/week_batch:week_batch",
         "//systems/posting/editorial/week_words:week_words",
         "//systems/posting/shared/posting_book:posting_book",

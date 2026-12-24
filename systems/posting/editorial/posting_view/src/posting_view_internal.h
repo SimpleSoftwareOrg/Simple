@@ -48,6 +48,10 @@ void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
 void posting_view_on_io_blob_stored(const ev_view *view, const ev_head *head,
                                     const io_blob_stored *event, ev_out *out);
 
+const char *posting_view_pub_word(const posting_view_facts *facts, const publications_channel_view *item);
+bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const char *lead);
+void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
+
 const posts_state *posting_view_read_posts(const ev_view *view);
 const publications_book *posting_view_read_pubs(const ev_view *view);
 const drafting_state *posting_view_read_drafting(const ev_view *view);

@@ -64,19 +64,9 @@ pub_follow_hold pub_follow_send_hold(const publications_book *book, const postin
     return pub_follow_change_hold(book, content, record);
 }
 
-static bool may_be_online(const publications_record *record) {
-    return record->state == EDITORIAL_PUB_LIVE_STATE || record->state == EDITORIAL_PUB_IN_FLIGHT_STATE || publications_unclear(record);
-}
-
 bool pub_follow_newer_is_out(const pub_follow_state *state, const publications_book *book, const publications_record *old) {
-    uint32_t count = publications_count(book);
-    for (uint32_t index = 0; index < count; index++) {
-        const publications_record *record = publications_at(book, index);
-        if (record == NULL || record->due_utc == 0 || record->revision <= old->revision || record->channel != old->channel) continue;
-        if (!may_be_online(record) || memcmp(record->post_id, old->post_id, EDITORIAL_ID_BYTES) != 0) continue;
-        if (pub_follow_mark_for(state, record->pub_id, record->channel) == NULL) return true;
-    }
-    return false;
+    const pub_follow_list list = pub_follow_list_of(book);
+    return pub_follow_list_newer_is_out(&list, state, old);
 }
 
 static bool is_told_as_changed(const pub_follow_action *action) {

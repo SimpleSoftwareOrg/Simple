@@ -23,6 +23,11 @@ uint8_t posting_pub_flight_actor_map(uint8_t flight_actor) {
     return 0;
 }
 
+bool publications_unclear(const publications_record *record) {
+    if (record->state == POSTING_PUB_DERIVE_UNKNOWN_STATE) return true;
+    return record->state == POSTING_PUB_DERIVE_WAITS_PERSON_STATE && record->reason == POSTING_PUB_DERIVE_WAIT_UNKNOWN;
+}
+
 bool posting_pub_wait_allowed_in_fold(const publications_record *record, uint8_t reason) {
     if (record->state == POSTING_PUB_DERIVE_DUE_STATE) {
         if (record->mode == POSTING_PUB_DERIVE_MODE_MANUAL) return true;

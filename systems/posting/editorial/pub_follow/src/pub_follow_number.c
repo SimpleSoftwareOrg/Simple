@@ -8,28 +8,18 @@ static bool is_live_of(const publications_record *record, const uint8_t post_id[
     return record != NULL && record->state == EDITORIAL_PUB_LIVE_STATE && memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) == 0;
 }
 
-static bool is_change_without_number(const publications_record *record) {
-    return record->due_utc == 0 && record->remote_id_bytes == 0;
-}
-
-static const publications_record *record_before(const publications_book *book, const publications_record *record) {
-    const publications_record *best = NULL;
-    uint32_t count = publications_count(book);
-    for (uint32_t index = 0; index < count; index++) {
-        const publications_record *other = publications_at(book, index);
-        if (!is_live_of(other, record->post_id) || other->channel != record->channel || other->revision >= record->revision) continue;
-        if (!is_change_without_number(other) && (best == NULL || other->revision > best->revision)) best = other;
-    }
-    return best;
+pub_follow_list pub_follow_list_of(const publications_book *book) {
+    return (pub_follow_list){.records = book == NULL ? NULL : book->records, .count = publications_count(book)};
 }
 
 static const publications_record *source_of(const publications_book *book, const publications_record *record) {
-    return is_change_without_number(record) ? record_before(book, record) : record;
+    const pub_follow_list list = pub_follow_list_of(book);
+    return pub_follow_list_source(&list, record);
 }
 
 bool pub_follow_number_is_typed(const publications_book *book, const publications_record *record) {
-    const publications_record *source = source_of(book, record);
-    return source != NULL && source->remote_id_bytes != 0 && source->is_number_typed != 0;
+    const pub_follow_list list = pub_follow_list_of(book);
+    return pub_follow_list_is_typed(&list, record);
 }
 
 core_str_t pub_follow_typed_number_of(const publications_book *book, const publications_record *record) {
@@ -109,6 +99,7 @@ const publications_record *pub_follow_number_owner(const pub_follow_state *state
 }
 
 core_str_t pub_follow_number_before(const publications_book *book, const publications_record *record) {
-    const publications_record *best = record_before(book, record);
+    const pub_follow_list list = pub_follow_list_of(book);
+    const publications_record *best = pub_follow_list_before(&list, record);
     return best == NULL ? (core_str_t){NULL, 0} : publications_remote_id(book, best);
 }
