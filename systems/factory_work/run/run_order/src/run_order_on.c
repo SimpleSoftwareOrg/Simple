@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/factory_work/run/brief/brief.h"
 #include "systems/factory_work/run/run_order/src/run_order_glue.h"
 
 _Static_assert(RUN_CLONE_HEX == RUN_RESULT_HEX, "a base is one sha1 in hex");
@@ -109,8 +110,15 @@ static bool patch_present(const ev_view *view, const run_ledger_row *row) {
     return found != NULL && bytes == row->patch_bytes;
 }
 
+static bool note_shows(const ev_view *view) {
+    uint32_t bytes = 0;
+    const unsigned char *note = ev_view_tail(view, &bytes);
+    return brief_note_ok((const char *)note, bytes);
+}
+
 static uint8_t again_held(const ev_view *view, const ev_head *head, const run_order_ask *ask, const run_order_choice *choice) {
     if (is_moved(view, head, ask, choice)) return RUN_ANSWER_UNREAD;
+    if (!note_shows(view)) return RUN_ANSWER_REFUSED;
     return patch_present(view, choice->row) ? RUN_ANSWER_TAKEN : RUN_ANSWER_GONE;
 }
 

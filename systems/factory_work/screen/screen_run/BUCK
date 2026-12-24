@@ -15,7 +15,6 @@ c_library(
         "//lib/fmt/jpull:jpull",
         "//lib/mod/ui/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
-        "//systems/factory_work/run/brief:brief",
         "//systems/factory_work/screen/catalog:catalog",
     ],
     exported_deps = [

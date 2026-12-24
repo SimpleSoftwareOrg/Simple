@@ -127,7 +127,7 @@ that was taken the field is empty, in every window: a note that was sent does no
 follow-up the tool started, a discard, another run in the page. While no try can start the field stays open, the button is off and `/patch/held` says why.
 The server never writes to `/again`: a new part, a log line, an answer and a new state leave
 the text alone. The label says how much the field takes, 500 letters; the event and the tool take more. An empty note, or one of spaces, keeps the
-button off with "Write a note first".
+button off with "Write a note first"; one of invisible characters alone is refused by `run.order`: "a value was not allowed".
 
 One line under the facts says where the run stands, the first of these that holds: a run is at work on this patch (then Publish is off, and `run.order`
 refuses it too), a run went on from it, three tries were made, it went on from another run itself.

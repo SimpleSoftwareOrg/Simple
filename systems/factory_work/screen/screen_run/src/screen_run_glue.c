@@ -54,11 +54,9 @@ bool screen_run_emit_show(ev_out *out, const run_show_asked *event) {
     return true;
 }
 
-bool screen_run_emit_again(ev_out *out, const run_again_asked *event, const char *note) {
-    unsigned char *payload = ev_reserve(out, RUN_AGAIN_ASKED, RUN_AGAIN_ASKED_BYTES + (uint32_t)event->note_bytes);
-    if (payload == NULL) return false;
+unsigned char *screen_run_emit_again(ev_out *out, const run_again_asked *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, RUN_AGAIN_ASKED, RUN_AGAIN_ASKED_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
-    memcpy(payload + sizeof *event, note, event->note_bytes);
-    ev_commit(out);
-    return true;
+    return payload + sizeof *event;
 }

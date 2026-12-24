@@ -15,7 +15,7 @@ and `run.order` takes the default. Anything else that is not such a number goes 
 digits, becomes `run_id`. A press without one goes out as run 0, and `run.order` refuses it; it never falls back to the newest run.
 
 `again` with `{"run", "patch", "note"}` becomes `run.again.asked` with source 1 and `call_seq` 0: the run, the 32 bytes of the hash, and the note as
-the record's tail. Without a run, 64 hex digits and a note that shows something (`brief_note_ok`) nothing goes out. The note is in this record
+the record's tail. Without a run, 64 hex digits and a note of 1 to `RUN_NOTE_MAX` bytes that is not all spaces nothing goes out; `run.order` looks at the rest. The note is in this record
 only, and in the line of `ui.action` it came with.
 
 `patch` with `{"run", "part"}`, `disks` and `log` change only what the screen shows: they become `run.show.asked`, with the part counted from 0.

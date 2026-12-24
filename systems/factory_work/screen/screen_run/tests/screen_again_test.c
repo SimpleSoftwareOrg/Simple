@@ -110,8 +110,13 @@ static void t_the_longest_note_goes_out_whole(ctest_t *test) {
 }
 
 static void t_without_a_note_nothing_goes_out(ctest_t *test) {
-    static const char *const bad[] = {"\"\"", "\"  \\n\\t \"", "null", "5", "{}", "[\"x\"]", "\"\\u200b\""};
+    static const char *const bad[] = {"\"\"", "\"  \\n\\t \"", "null", "5", "{}", "[\"x\"]"};
     for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) CHECK_EQ_U64(test, press_sends(good(bad[index])), 0u);
+}
+
+static void t_a_note_of_invisible_letters_is_left_to_run_order(ctest_t *test) {
+    CHECK_EQ_U64(test, press_sends(good("\"\\u200b\"")), 1u);
+    CHECK(test, carries("\xE2\x80\x8B", 3u));
 }
 
 static void t_without_a_whole_hash_nothing_goes_out(ctest_t *test) {
@@ -137,5 +142,6 @@ CTEST_SUITE("screen_again",
             {"a_press_asks_for_another_try_with_the_note", t_a_press_asks_for_another_try_with_the_note},
             {"the_longest_note_goes_out_whole", t_the_longest_note_goes_out_whole},
             {"without_a_note_nothing_goes_out", t_without_a_note_nothing_goes_out},
+            {"a_note_of_invisible_letters_is_left_to_run_order", t_a_note_of_invisible_letters_is_left_to_run_order},
             {"without_a_whole_hash_nothing_goes_out", t_without_a_whole_hash_nothing_goes_out},
             {"without_a_run_nothing_goes_out", t_without_a_run_nothing_goes_out})

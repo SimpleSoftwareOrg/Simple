@@ -84,9 +84,13 @@ static void t_a_working_follow_up_takes_the_buttons_away(ctest_t *test) {
     }
 }
 
+static bool chain_is_empty(void) {
+    return look_kit_emits() && look_kit_has("\"chain\":\"\"") && !look_kit_has("\"patch_facts\",\"patch_chain\"");
+}
+
 static void t_the_page_says_where_the_run_stands(ctest_t *test) {
     run_ledger_row *row = open_patch();
-    CHECK(test, look_kit_emits() && look_kit_has("\"chain\":\"\"") && !look_kit_has("\"patch_facts\",\"patch_chain\""));
+    CHECK(test, chain_is_empty());
     row->parent = OLDER;
     CHECK(test, chain_is("\"chain\":\"Started from the patch of run 990.\""));
     row->tries = RUN_TRIES_MAX;
@@ -94,7 +98,7 @@ static void t_the_page_says_where_the_run_stands(ctest_t *test) {
     add_follower(RUN_PHASE_FAILED);
     CHECK(test, chain_is("\"chain\":\"Run 2000 continues this one.\"") && look_kit_has("\"publish\":true"));
     look_kit_view.patch.what = RUN_SHOW_SAID;
-    CHECK(test, look_kit_emits() && look_kit_has("\"chain\":\"\"") && !look_kit_has("\"patch_facts\",\"patch_chain\""));
+    CHECK(test, chain_is_empty());
 }
 
 static void t_the_press_names_the_run_its_patch_and_its_own_text(ctest_t *test) {
@@ -163,17 +167,21 @@ static void t_a_note_stays_when_no_try_can_start_any_more(ctest_t *test) {
     CHECK(test, is_held(gone) && is_same_field());
 }
 
+static bool turns_without_the_note(const char *want) {
+    if (!look_kit_turns() || !look_kit_has(want)) return false;
+    return !look_kit_has("/again") && !look_kit_has("/nav") && !look_kit_has("routes");
+}
+
 static void t_the_typed_text_is_never_sent_over(ctest_t *test) {
     (void)open_patch();
     CHECK(test, look_kit_emits() && look_kit_has("\"again\":{},\"nav\":{\"route\":\"read\",\"stack\":[]}"));
     look_kit_view.now_us += LOOK_KIT_SECOND;
     look_kit_view.verb = RUN_VERB_PUBLISH;
     look_kit_view.answer = RUN_ANSWER_UNREAD;
-    CHECK(test, look_kit_turns() && look_kit_has("Publish was refused"));
-    CHECK(test, !look_kit_has("/again") && !look_kit_has("/nav") && !look_kit_has("routes"));
+    CHECK(test, turns_without_the_note("Publish was refused"));
     look_kit_view.patch.parts = 2;
     look_kit_view.patch.part = 1;
-    CHECK(test, look_kit_turns() && look_kit_has("Part 2 of 2") && !look_kit_has("/again"));
+    CHECK(test, turns_without_the_note("Part 2 of 2"));
 }
 
 static void t_only_an_answer_to_again_stands_at_the_field(ctest_t *test) {
@@ -189,6 +197,18 @@ static void t_only_an_answer_to_again_stands_at_the_field(ctest_t *test) {
     look_kit_view.again = RUN_SCREEN_AGAIN_ASKED;
     CHECK(test, look_kit_emits() && look_kit_has("\"children\":[\"patch_field\",\"patch_warn\",\"patch_does\"]"));
     CHECK(test, look_kit_has("\"patch_words\",\"run_answer\",\"patch_buttons\""));
+}
+
+static void t_a_refused_note_stays_in_the_field_beside_the_reason(ctest_t *test) {
+    (void)open_patch();
+    CHECK(test, look_kit_emits() && is_same_field());
+    look_kit_view.verb = RUN_VERB_RETRY;
+    look_kit_view.answer = RUN_ANSWER_REFUSED;
+    look_kit_view.refused_run = LOOK_KIT_RUN;
+    look_kit_view.again = RUN_SCREEN_AGAIN_ANSWERED;
+    CHECK(test, look_kit_turns() && look_kit_has("Trying again was refused: a value was not allowed."));
+    CHECK(test, !look_kit_has("\"path\":\"/again") && !look_kit_has("\"path\":\"/nav"));
+    CHECK(test, is_offered("\"children\":[\"patch_field\",\"patch_refused\",\"patch_warn\",\"patch_does\"]") && is_same_field());
 }
 
 static void t_the_label_says_how_much_the_field_takes(ctest_t *test) {
@@ -208,4 +228,5 @@ CTEST_SUITE("run_again_look",
             {"a_note_stays_when_no_try_can_start_any_more", t_a_note_stays_when_no_try_can_start_any_more},
             {"the_typed_text_is_never_sent_over", t_the_typed_text_is_never_sent_over},
             {"only_an_answer_to_again_stands_at_the_field", t_only_an_answer_to_again_stands_at_the_field},
+            {"a_refused_note_stays_in_the_field_beside_the_reason", t_a_refused_note_stays_in_the_field_beside_the_reason},
             {"the_label_says_how_much_the_field_takes", t_the_label_says_how_much_the_field_takes})

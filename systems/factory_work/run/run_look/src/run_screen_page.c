@@ -232,14 +232,18 @@ static a2ui_view_rc_t put_list(const uiscreens_draw *draw, const run_screen_chil
     return a2ui_view_prop_children(draw->out, draw->scratch, list->names, list->count);
 }
 
+static void side_children(run_screen_children *list, const run_screen_sight *sight, const run_screen_spoken *spoken, run_screen_live live) {
+    if (live == RUN_SCREEN_LIVE_PATCH) patch_children(list, sight);
+    if (live == RUN_SCREEN_LIVE_LINES) line_children(list, sight, spoken);
+    if (live == RUN_SCREEN_LIVE_NOTE) note_children(list, sight, spoken);
+    if (live == RUN_SCREEN_LIVE_PARTS) part_children(list, sight);
+    if (live == RUN_SCREEN_LIVE_END) end_children(list, sight);
+}
+
 static a2ui_view_rc_t put_children(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
     run_screen_spoken spoken = spoken_of(draw, sight);
     run_screen_children list = {.count = 0};
-    if (live == RUN_SCREEN_LIVE_PATCH) patch_children(&list, sight);
-    if (live == RUN_SCREEN_LIVE_LINES) line_children(&list, sight, &spoken);
-    if (live == RUN_SCREEN_LIVE_NOTE) note_children(&list, sight, &spoken);
-    if (live == RUN_SCREEN_LIVE_PARTS) part_children(&list, sight);
-    if (live == RUN_SCREEN_LIVE_END) end_children(&list, sight);
+    side_children(&list, sight, &spoken, live);
     if (live == RUN_SCREEN_LIVE_PAGE) page_children(&list, sight, spoken.answer);
     if (live == RUN_SCREEN_LIVE_LISTS) lists_children(&list, sight);
     if (live == RUN_SCREEN_LIVE_RUN) run_children(&list, &spoken, has_buttons(sight));

@@ -43,24 +43,25 @@ static bool on_the_page(const char *child) {
 }
 
 static bool is_beside_the_field(core_str_t name) {
-    static const char *const parts[] = {"patch_title", "patch_field", "patch_refused", "patch_held", "patch_warn", "patch_go_label", "patch_read_label", "/answer", "run_log"};
+    static const char *const parts[] = {"patch_title", "patch_field", "patch_refused", "patch_held", "patch_warn",
+                                        "patch_go_label", "patch_read_label", "/answer", "run_log"};
     for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) {
         if (is_key(name, parts[index])) return true;
     }
     return false;
 }
 
+static bool is_on_both(core_str_t name) {
+    return is_key(name, "run_answer") || is_key(name, "run_log") || is_key(name, "/answer");
+}
+
 static bool is_drawn(core_str_t name) {
-    static const char *const both[] = {"run_answer", "run_log", "/answer"};
     bool paged = look_kit_view.patch.open != 0u;
     if (is_key(name, "run_title")) return on_the_page("\"run_head\"");
     if (core_str_starts_with(name, core_str_from_cstr("disk_")) || is_key(name, "/disk")) return false;
     if (paged && route == ROOM_KIT_NOTE && !is_beside_the_field(name)) return false;
     if (core_str_starts_with(name, core_str_from_cstr("patch_")) || is_key(name, "/patch")) return paged;
-    for (size_t index = 0; paged && index < sizeof both / sizeof both[0]; index++) {
-        if (is_key(name, both[index])) return true;
-    }
-    return !paged;
+    return !paged || is_on_both(name);
 }
 
 static size_t quoted(core_str_t json) {
@@ -221,18 +222,7 @@ static void fill_files(void) {
     look_kit_rows(list);
 }
 
-run_ledger_row *room_kit_fullest(uint8_t phase, uint8_t stage, uint8_t reason) {
-    run_ledger_row *row = look_kit_open(phase);
-    fill_issues();
-    fill_files();
-    look_kit_place(0, UINT64_MAX, RUN_DISK_WARNING);
-    look_kit_issues.reason = RUN_WHY_CONTENT;
-    look_kit_issues.at_us = LOOK_KIT_SECOND;
-    look_kit_view.now_us = LOOK_KIT_SECOND + (int64_t)QUARTER_S * LOOK_KIT_SECOND;
-    look_kit_view.verb = RUN_VERB_PUBLISH;
-    look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
-    row->stage = stage;
-    row->reason = reason;
+static void fill_row(run_ledger_row *row) {
     row->issue = PULL_MOST;
     row->tokens[0] = UINT64_MAX;
     row->title_bytes = sizeof row->title;
@@ -245,6 +235,21 @@ run_ledger_row *room_kit_fullest(uint8_t phase, uint8_t stage, uint8_t reason) {
     row->met = UINT8_MAX;
     row->not_met = UINT8_MAX;
     row->not_checked = UINT8_MAX;
+}
+
+run_ledger_row *room_kit_fullest(uint8_t phase, uint8_t stage, uint8_t reason) {
+    run_ledger_row *row = look_kit_open(phase);
+    fill_issues();
+    fill_files();
+    look_kit_place(0, UINT64_MAX, RUN_DISK_WARNING);
+    look_kit_issues.reason = RUN_WHY_CONTENT;
+    look_kit_issues.at_us = LOOK_KIT_SECOND;
+    look_kit_view.now_us = LOOK_KIT_SECOND + (int64_t)QUARTER_S * LOOK_KIT_SECOND;
+    look_kit_view.verb = RUN_VERB_PUBLISH;
+    look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
+    row->stage = stage;
+    row->reason = reason;
+    fill_row(row);
     return row;
 }
 
