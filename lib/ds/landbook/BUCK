@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landbook",
+    srcs = [
+        "src/landbook_add.c",
+        "src/landbook_look.c",
+    ],
+    headers = [
+        "landbook.h",
+        "src/landbook_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "landbook_test", srcs = ["tests/landbook_test.c"], deps = [":landbook"])
+
+c_test(name = "landbook_doubts_test", srcs = ["tests/landbook_doubts_test.c"], deps = [":landbook"])
+
+c_fuzz(name = "landbook_fuzz", srcs = ["tests/landbook_fuzz.c"], deps = [":landbook"])
