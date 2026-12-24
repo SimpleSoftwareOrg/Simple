@@ -72,7 +72,7 @@ void posting_send_keep_hash(const posting_send_facts *facts, posting_book_post *
 void posting_send_note_sent(const posting_send_facts *facts, posting_book_pub *pub, bool again);
 void posting_send_note_changes(const posting_send_facts *facts, posting_book_post *posts, int64_t time_us);
 
-void posting_send_judge_route(const posting_send_facts *facts, const posting_book_post *post, posting_content_approval *dest);
+bool posting_send_has_moved(const posting_send_facts *facts, const posting_book_post *post);
 bool posting_send_stands_here(const posting_send_facts *facts, const posting_book_post *post, const posting_book_pub *pub);
 bool posting_send_form_of(const posting_send_facts *facts, const posting_book_post *post, posting_route_form *dest);
 

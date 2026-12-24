@@ -26,10 +26,7 @@ static void pc_note_moves(const posting_content_state *state, const posting_cont
                           posting_content_view *dest) {
     const posting_content_pub *message = posting_book_message_of(state->pubs, pub);
     const posting_send_facts facts = pc_facts_of(state, post->channel);
-    posting_content_approval found;
-    memset(&found, 0, sizeof found);
-    posting_send_judge_route(&facts, post, &found);
-    dest->place_moved = found.place_moved;
+    dest->place_moved = posting_send_has_moved(&facts, post) ? 1u : 0u;
     dest->message_moved = message == NULL || !posting_send_stands_here(&facts, post, message) ? 1u : 0u;
 }
 

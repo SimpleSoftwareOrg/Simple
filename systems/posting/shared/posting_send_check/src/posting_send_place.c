@@ -33,6 +33,13 @@ void posting_send_judge_route(const posting_send_facts *facts, const posting_boo
     if ((dest->marks & POSTING_ROUTE_PLACE_CHANGED) != 0) dest->place_moved = 1;
 }
 
+bool posting_send_has_moved(const posting_send_facts *facts, const posting_book_post *post) {
+    posting_content_approval found;
+    memset(&found, 0, sizeof found);
+    posting_send_judge_route(facts, post, &found);
+    return found.place_moved != 0;
+}
+
 void posting_send_note_changes(const posting_send_facts *facts, posting_book_post *posts, int64_t time_us) {
     for (uint32_t index = 0; index < POSTING_BOOK_POSTS; index++) {
         posting_book_post *post = &posts[index];

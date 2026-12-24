@@ -38,16 +38,15 @@ static void fill_sent_start(const posting_content_state *state, const posting_co
 
 static void fill_post_info(const posting_content_state *state, const posting_content_post *post, int64_t due_utc,
                            posting_content_view *dest) {
-    const posting_send_facts facts = pc_facts_of(state, post->channel);
     posting_content_approval found;
-    posting_send_judge(&facts, post, &found);
+    pc_check_approval(state, post, &found);
     memcpy(dest->post_id, post->post_id, EDITORIAL_ID_BYTES);
     dest->revision = post->revision;
     memcpy(dest->lang, post->lang, EDITORIAL_LANG_BYTES);
     if (post->text_bytes <= EDITORIAL_TEXT_MAX) {
         dest->text = (core_str_t){post->text, post->text_bytes};
     }
-    dest->starts_past = posting_send_past_start(&facts, post, &found, due_utc) ? 1u : 0u;
+    dest->starts_past = pc_past_start(state, post, &found, due_utc) ? 1u : 0u;
     bool held = dest->starts_past != 0 || found.out != POSTING_BOOK_OUT_NONE;
     dest->approved = found.send_why == POSTING_APPROVAL_OK && !held ? 1u : 0u;
     dest->approved_edit = found.edit_why == POSTING_APPROVAL_OK ? 1u : 0u;

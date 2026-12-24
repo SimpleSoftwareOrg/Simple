@@ -41,6 +41,11 @@ void pc_check_approval(const posting_content_state *state, const posting_content
     posting_send_judge(&facts, post, dest);
 }
 
+bool pc_past_start(const posting_content_state *state, const posting_content_post *post, const posting_content_approval *found, int64_t due_utc) {
+    const posting_send_facts facts = pc_facts_of(state, post->channel);
+    return posting_send_past_start(&facts, post, found, due_utc);
+}
+
 bool posting_content_glance(const posting_content_state *state, const posting_content_post *post, posting_content_approval *dest) {
     const posting_send_facts facts = pc_facts_of(state, post->channel);
     return posting_send_glance(&facts, post, dest);

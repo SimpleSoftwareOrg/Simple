@@ -15,6 +15,7 @@ uint64_t pc_take_order(posting_content_state *state);
 bool pc_all_zero(const void *bytes, size_t count);
 bool pc_valid_lang(const char lang[EDITORIAL_LANG_BYTES]);
 posting_send_facts pc_facts_of(const posting_content_state *state, uint8_t channel);
+bool pc_past_start(const posting_content_state *state, const posting_content_post *post, const posting_content_approval *found, int64_t due_utc);
 void pc_check_approval(const posting_content_state *state, const posting_content_post *post,
                        posting_content_approval *dest);
 bool pc_take_approval(posting_content_state *state, uint32_t slot, const uint8_t hash[EDITORIAL_HASH_BYTES]);
