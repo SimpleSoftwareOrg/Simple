@@ -118,12 +118,4 @@ typedef struct work_club_claim_done {
     uint64_t lease_seq; uint32_t http_status; uint8_t outcome; uint8_t detail; uint8_t reserved[2];
 } work_club_claim_done;
 
-extern const ev_entry work_readback_wait_set_entry;
-extern const ev_entry work_run_stop_wanted_entry;
-extern const ev_entry work_club_config_set_entry;
-extern const ev_entry work_club_job_claimed_entry;
-extern const ev_entry work_club_report_queued_entry;
-extern const ev_entry work_club_report_done_entry;
-extern const ev_entry work_club_claim_done_entry;
-
 #endif
