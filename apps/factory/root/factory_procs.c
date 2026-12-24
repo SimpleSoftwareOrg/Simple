@@ -255,7 +255,7 @@ static void factory_procs_hub_rows(factory_programs_spec *spec) {
 }
 
 static bool factory_procs_rows(void) {
-    factory_programs_spec spec;
+    static factory_programs_spec spec;
     memset(&spec, 0, sizeof spec);
     factory_procs_code_rows(&spec);
     factory_procs_hub_rows(&spec);

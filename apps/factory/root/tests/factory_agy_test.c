@@ -138,6 +138,8 @@ static void setting(core_buf_t *text, const char *name, const char *value) {
     core_buf_put_str(text, core_str_from_cstr("\n"));
 }
 
+static const char *runs_line;
+
 static bool settings_made(const char *engine) {
     core_buf_t text;
     if (!core_buf_init(&text, settings, sizeof settings)) return false;

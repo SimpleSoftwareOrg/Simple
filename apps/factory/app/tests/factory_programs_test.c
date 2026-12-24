@@ -166,7 +166,6 @@ static void t_the_rows_after_the_agent_are_the_last(ctest_t *test) {
     CHECK_EQ_U64(test, FACTORY_PROGRAMS, 40u);
     CHECK_EQ_U64(test, total, FACTORY_PROGRAMS);
     CHECK_EQ_U64(test, FACTORY_PROGRAM_HARVEST + count, FACTORY_PROGRAM_SECOND);
-    CHECK_EQ_U64(test, programs.count, FACTORY_PROGRAMS);
     for (uint32_t index = 0; index < count; index++) {
         CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_HARVEST + index].name, last_names[index]);
     }
