@@ -12,6 +12,7 @@ static rules_state setup_bench_rules_state;
 static drafting_state setup_bench_drafting_state;
 static schedule_state setup_bench_schedule_state;
 static posting_content_state setup_bench_content_state;
+static posts_state setup_bench_posts_state;
 
 static _Alignas(16) unsigned char setup_bench_area[POSTING_SETUP_BENCH_AREA];
 static _Alignas(16) unsigned char setup_bench_journal[POSTING_SETUP_BENCH_JOURNAL];
@@ -30,6 +31,9 @@ static const ev_selector setup_stub_sched_sel[] = {
 static const ev_selector setup_stub_content_sel[] = {
     {.name = "posting.content", .bytes = sizeof(posting_content_state)}};
 
+static const ev_selector setup_stub_posts_sel[] = {
+    {.name = "editorial.posts", .bytes = sizeof(posts_state)}};
+
 static const ev_module setup_stub_access = {
     .name = "editorial.posting_access", .selectors = setup_stub_access_sel, .selector_count = 1,
     .state_bytes = sizeof(posting_ask_access)};
@@ -45,6 +49,10 @@ static const ev_module setup_stub_sched = {
 static const ev_module setup_stub_content = {
     .name = "posting.content", .selectors = setup_stub_content_sel, .selector_count = 1,
     .state_bytes = sizeof(posting_content_state)};
+
+static const ev_module setup_stub_posts = {
+    .name = "editorial.posts", .selectors = setup_stub_posts_sel, .selector_count = 1,
+    .state_bytes = sizeof(posts_state)};
 
 static const ev_instance setup_bench_shared[] = {
     {.module = &setup_stub_content, .state = &setup_bench_content_state,
@@ -62,6 +70,8 @@ static const ev_instance setup_bench_instances[] = {
      .state_bytes = sizeof setup_bench_drafting_state},
     {.module = &setup_stub_sched, .state = &setup_bench_schedule_state,
      .state_bytes = sizeof setup_bench_schedule_state},
+    {.module = &setup_stub_posts, .state = &setup_bench_posts_state,
+     .state_bytes = sizeof setup_bench_posts_state},
 };
 
 static const ev_subsystem setup_bench_subsystem = {
@@ -104,6 +114,7 @@ void posting_setup_bench_reset(posting_setup_bench *bench) {
     drafting_init(&setup_bench_drafting_state);
     schedule_init(&setup_bench_schedule_state);
     memset(&setup_bench_content_state, 0, sizeof setup_bench_content_state);
+    memset(&setup_bench_posts_state, 0, sizeof setup_bench_posts_state);
     bench->kit.journal_used = 0;
     bench->kit.bench.next_seq = 1u;
     bench->kit.bench.outputs = 0;
@@ -139,6 +150,7 @@ posting_ask_access *posting_setup_bench_access(void) { return &setup_bench_acces
 rules_state *posting_setup_bench_rules(void) { return &setup_bench_rules_state; }
 drafting_state *posting_setup_bench_drafting(void) { return &setup_bench_drafting_state; }
 schedule_state *posting_setup_bench_schedule(void) { return &setup_bench_schedule_state; }
+posts_state *posting_setup_bench_posts(void) { return &setup_bench_posts_state; }
 posting_content_state *posting_setup_bench_content(void) { return &setup_bench_content_state; }
 
 evtest_rc posting_setup_bench_step(posting_setup_bench *bench, const posting_setup_bench_ev *item) {

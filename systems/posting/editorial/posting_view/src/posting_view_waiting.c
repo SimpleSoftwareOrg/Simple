@@ -81,6 +81,7 @@ static uint8_t group_of_approved(const posting_view_facts *facts, const posts_en
     if (posting_facts_is_held_back(facts, entry) && !posting_facts_goes_nowhere(facts, entry)) return POSTING_VIEW_GROUP_HELD_BACK;
     if (post_is_held(facts, entry)) return POSTING_VIEW_GROUP_HELD;
     if (posting_facts_goes_nowhere(facts, entry)) return POSTING_VIEW_GROUP_NOWHERE;
+    if (posting_facts_waits_for_its_day(facts, entry)) return POSTING_VIEW_GROUP_QUIET;
     if (entry->state != EDITORIAL_POST_APPROVED_STATE || was_handed_over(facts, entry)) return POSTING_VIEW_GROUP_NONE;
     return posting_view_is_lost_plan(facts, entry) ? POSTING_VIEW_GROUP_LOST : POSTING_VIEW_GROUP_NO_TIME;
 }
