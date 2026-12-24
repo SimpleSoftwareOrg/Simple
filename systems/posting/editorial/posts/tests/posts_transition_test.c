@@ -228,6 +228,39 @@ static void t_missing_post_refuses_every_transition(ctest_t *test) {
     CHECK_EQ_U64(test, tr_out_rej.reason, 6);
 }
 
+static void t_an_approved_text_stays_wanted_until_a_withdrawal(ctest_t *test) {
+    for (uint8_t state = EDITORIAL_POST_DRAFT; state <= EDITORIAL_POST_WITHDRAWN_STATE; state++) {
+        const bool is_wanted = state == EDITORIAL_POST_APPROVED_STATE || state == EDITORIAL_POST_SCHEDULED_STATE;
+        test_reset();
+        CHECK(test, test_seed_state(1, state, 1000, 1));
+        CHECK_EQ_U64(test, posts_wish_beside(&test_state.entries[0], 0), is_wanted ? POSTS_WISH_NEWER : POSTS_WISH_NONE);
+        CHECK_EQ_U64(test, posts_wish_beside(&test_state.entries[0], 1), is_wanted ? POSTS_WISH_SAME : POSTS_WISH_NONE);
+    }
+    CHECK_EQ_U64(test, posts_wish_beside(NULL, 0), POSTS_WISH_NONE);
+}
+
+static void check_wish(ctest_t *test, posts_wish beside_nothing, posts_wish beside_first) {
+    CHECK_EQ_U64(test, posts_wish_beside(&test_state.entries[0], 0), beside_nothing);
+    CHECK_EQ_U64(test, posts_wish_beside(&test_state.entries[0], 1), beside_first);
+}
+
+static void t_a_later_text_leaves_the_approved_one_wanted(ctest_t *test) {
+    posts_stale_req stale = test_stale_req(1, 1, POSTS_ACTOR_SYSTEM, EDITORIAL_STALE_EVENT_CHANGED);
+    test_reset();
+    tr_draft_one = test_draft_req(1, 2, POSTS_ACTOR_PERSON, "Later");
+    miss_rej = test_reject_req(1, 2, POSTS_ACTOR_PERSON, "");
+    miss_wdr = test_withdraw_req(1, 2, POSTS_ACTOR_PERSON, "");
+    CHECK(test, test_seed_state(1, EDITORIAL_POST_APPROVED_STATE, 1000, 1));
+    CHECK(test, test_fold_fixed(EDITORIAL_POST_STALE, &stale.fact, sizeof stale.fact, 9));
+    check_wish(test, POSTS_WISH_NEWER, POSTS_WISH_SAME);
+    CHECK(test, test_fold_draft(&tr_draft_one, 2000, 10));
+    check_wish(test, POSTS_WISH_NEWER, POSTS_WISH_SAME);
+    CHECK(test, test_fold_note(EDITORIAL_POST_REJECTED, &miss_rej.fact, sizeof miss_rej.fact, ""));
+    check_wish(test, POSTS_WISH_NEWER, POSTS_WISH_SAME);
+    CHECK(test, test_fold_note(EDITORIAL_POST_WITHDRAWN, &miss_wdr.fact, sizeof miss_wdr.fact, ""));
+    check_wish(test, POSTS_WISH_NONE, POSTS_WISH_NONE);
+}
+
 static bool stale_folds(uint8_t state, uint8_t reason) {
     posts_stale_req req = test_stale_req(1, 1, POSTS_ACTOR_SYSTEM, reason);
     test_reset();
@@ -285,4 +318,6 @@ CTEST_SUITE("posts_transition",
             {"missing_post_refuses_every_transition", t_missing_post_refuses_every_transition},
             {"a_log_with_a_persons_edit_of_a_live_post_is_read", t_a_log_with_a_persons_edit_of_a_live_post_is_read},
             {"a_stale_reason_without_a_meaning_is_not_read", t_a_stale_reason_without_a_meaning_is_not_read},
-            {"nobody_writes_the_reason_of_a_persons_edit_yet", t_nobody_writes_the_reason_of_a_persons_edit_yet})
+            {"nobody_writes_the_reason_of_a_persons_edit_yet", t_nobody_writes_the_reason_of_a_persons_edit_yet},
+            {"an_approved_text_stays_wanted_until_a_withdrawal", t_an_approved_text_stays_wanted_until_a_withdrawal},
+            {"a_later_text_leaves_the_approved_one_wanted", t_a_later_text_leaves_the_approved_one_wanted})

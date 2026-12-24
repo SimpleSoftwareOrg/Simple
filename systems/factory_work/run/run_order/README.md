@@ -12,13 +12,13 @@ Each of them gets exactly one `run.answered` with the same `call_seq`, `verb` an
 |---|---|---|
 | start | bad issue (0 or over 99,999,999); limit out of range (1 ms to one hour, 1 to 500 steps); busy, with the id of the run in the way | `run.limits.set` and `run.brief.wanted`; the run's id is the seq of the question |
 | retry | unknown run; wrong state; busy | as start, with the old row's issue and its two limits (the defaults for a row that has none); the answer has the new id |
-| again (`run.again.asked`) | unknown run (also `run_id` 0 for a tool); wrong state (not `run_ledger_may_follow`, empty patch, or patch hash differs); tries at `RUN_TRIES_MAX`; busy; patch blob gone or wrong size | `run.answered` (verb retry), `run.follows`, `run.limits.set`, `run.brief.wanted`; the answer has the new id |
+| again (`run.again.asked`) | unknown run (also `run_id` 0 for a tool); wrong state (not `run_ledger_may_follow`, empty patch, or patch hash differs); tries at `RUN_TRIES_MAX`; busy; a note that shows nothing (*a value was not allowed*); patch blob gone or wrong size | `run.answered` (verb retry), `run.follows`, `run.limits.set`, `run.brief.wanted`; the answer has the new id |
 | stop | unknown run; wrong state | `run.container.stop` |
 | publish | unknown run; wrong state, also when the agent was cut off (`run_ledger_cut_off`); busy while a follow-up from `run_ledger_continued_by` is working; from the screen also *unread*: the patch page of that run is not open with every part counted (`run_screen_opened`), or showed a part less than one second before | `run.publish.wanted` from the row, with the title the brief read at Start, else the listed one, or none |
 | discard | unknown run; wrong state; from the screen also *unread*: the run can still be published and its patch page is not open (`run_screen_shows`; no part has to be counted) or showed a part less than one second before | `run.discard.wanted` |
 | issues | never | `run.issues.wanted` |
 
-Retry, Discard of a run with nothing to publish and Start in the issue list are also *unread* from the screen within one second after the page moved (`run.order`, see "A page that just moved" in `../run_screen/README.md`); Stop and the tools never are.
+Retry, another try with a note, Discard of a run with nothing to publish and Start in the issue list are also *unread* from the screen within one second after the page moved (`run.order`, see "A page that just moved" in `../run_screen/README.md`); Stop and the tools never are.
 
 The second guards against a double click: the button that opens the page can lie where Publish or "Discard for good" comes. Both times are
 those of the events, the press and the part shown, so a replay answers the same. One rule (`is_still`) holds both: a time that lies in the

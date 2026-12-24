@@ -28,6 +28,8 @@ Owner-only setup actions for the `channels` subsystem of the `posting` system.
   `do=<step>, then switch the channel on again`. A channel that is switched off by hand and has posts waiting shows
   `held=N (waits, the channel is switched off) do=switch the channel on, or withdraw the posts`. `missed=N` counts the
   channel's posts that missed their time and whose event is not over. `<why>` and `<step>` come from `shared/posting_halt`.
+  An API channel without a destination of its own says ` no default destination: set it with route_ids_set, route_id 0` at the end, as
+  `chan_setup_show` does.
   Reply buffer is 8,192 bytes, enough for 16 channels with a 128-byte far-side id each. It is a separate action
   because `show` is owner-only while `status` also admits a posting reader, the role that may call `waiting`.
 - 4 `keys` (`posting_keys`): the row stands in this table; `chan_keys` answers it and this module stays silent.
@@ -39,7 +41,7 @@ Turning a channel switch ON is refused unless:
 - `mode == 1` (API) with `service` in 1..8,
 - channel is enabled,
 - at least one enabled route targets the channel,
-- far-side destination ids are set on the channel or one of its enabled routes,
+- a destination (an id of kinds 1 to 7) is set on the channel, or on an enabled route that some post uses (`kind_mask` is not 0),
 - `old_publisher_stopped` is `true`.
 
 Turning the switch ON writes `channels.switch_set` also when it already reads on, and starts a stopped channel again. The

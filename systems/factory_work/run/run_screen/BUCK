@@ -14,7 +14,9 @@ c_library(
         "src/run_screen_glue.h",
     ],
     deps = [
+        "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/run/page_rows:page_rows",
         "//systems/factory_work/run/patch_page:patch_page",
     ],
     exported_deps = [
@@ -104,6 +106,38 @@ c_library(
     deps = ["//lib/base/core:core"],
 )
 
+c_library(
+    name = "room_kit",
+    srcs = ["tests/room_kit.c"],
+    headers = ["tests/room_kit.h"],
+    exported_deps = [":look_kit"],
+    deps = [
+        "//lib/base/core:core",
+        "//systems/factory_work/run/run_say:run_say",
+    ],
+)
+
+c_test(
+    name = "run_again_test",
+    srcs = ["tests/run_again_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "run_again_look_test",
+    srcs = ["tests/run_again_look_test.c"],
+    deps = [":look_kit"],
+)
+
+c_test(
+    name = "run_refusals_test",
+    srcs = ["tests/run_refusals_test.c"],
+    deps = [
+        ":look_kit",
+        "//lib/base/core:core",
+    ],
+)
+
 c_test(
     name = "run_append_test",
     srcs = ["tests/run_append_test.c"],
@@ -161,7 +195,7 @@ c_test(
     name = "run_room_test",
     srcs = ["tests/run_room_test.c"],
     deps = [
-        ":look_kit",
+        ":room_kit",
         "//lib/base/core:core",
     ],
 )

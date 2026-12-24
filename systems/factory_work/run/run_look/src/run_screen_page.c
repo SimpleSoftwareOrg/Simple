@@ -21,6 +21,8 @@ typedef struct run_screen_spoken {
     bool pull;
     bool why;
     bool answer;
+    bool chain;
+    bool held;
 } run_screen_spoken;
 
 static void add(run_screen_children *list, const char *name, bool wanted) {
@@ -48,31 +50,67 @@ static run_screen_spoken spoken_of(const uiscreens_draw *draw, const run_screen_
     spoken.why = is_said(&words);
     run_screen_say_answer(&words, sight);
     spoken.answer = is_said(&words);
+    run_screen_say_chain(&words, sight);
+    spoken.chain = is_said(&words);
+    run_screen_say_held(&words, sight);
+    spoken.held = is_said(&words);
     return spoken;
 }
 
-static void patch_children(run_screen_children *list, const run_screen_sight *sight, bool answered) {
+static void patch_children(run_screen_children *list, const run_screen_sight *sight) {
     if (run_screen_shown_patch(sight) == NULL) return;
     add(list, "patch_title", true);
+    add(list, run_screen_patch_writes(sight) ? "patch_top" : "patch_lines", true);
+    add(list, "run_log_area", true);
+    add(list, run_screen_patch_writes(sight) ? "patch_low" : "patch_end", run_screen_patch_kept(sight));
+}
+
+static uint64_t refused_from(const run_screen_sight *sight) {
+    const run_view *screen = sight->screen;
+    if (run_screen_says_again(sight)) return screen->again_run;
+    if (screen->verb != RUN_VERB_PUBLISH || screen->answer != RUN_ANSWER_BUSY) return screen->refused_run;
+    const run_ledger_row *follower = run_ledger_find(sight->ledger, screen->refused_run);
+    return follower == NULL ? 0u : follower->parent;
+}
+
+static bool refused_here(const run_screen_sight *sight) {
+    const run_screen_patch *patch = run_screen_shown_patch(sight);
+    if (patch == NULL) return false;
+    if (sight->screen->verb == RUN_VERB_START || sight->screen->verb == RUN_VERB_ISSUES) return true;
+    return refused_from(sight) == patch->run_id;
+}
+
+static void line_children(run_screen_children *list, const run_screen_sight *sight, const run_screen_spoken *spoken) {
+    if (run_screen_shown_patch(sight) == NULL) return;
     add(list, "patch_name", run_screen_patch_named(sight));
     add(list, "patch_facts", true);
+    add(list, "patch_chain", spoken->chain);
     add(list, "patch_note", run_screen_patch_noted(sight));
     add(list, "patch_words", run_screen_shown_patch(sight)->what == RUN_SHOW_PATCH);
-    add(list, "run_answer", answered);
+    add(list, "run_answer", spoken->answer && refused_here(sight));
     add(list, "patch_buttons", true);
-    add(list, "run_log_area", true);
-    add(list, "patch_end", run_screen_patch_kept(sight));
+}
+
+static void note_children(run_screen_children *list, const run_screen_sight *sight, const run_screen_spoken *spoken) {
+    add(list, "patch_field", true);
+    add(list, "patch_refused", spoken->answer && run_screen_says_again(sight) && refused_here(sight));
+    add(list, "patch_held", spoken->held);
+    add(list, "patch_warn", true);
+    add(list, "patch_does", true);
 }
 
 static void part_children(run_screen_children *list, const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     bool many = patch != NULL && patch->parts > 1u;
     bool said = patch != NULL && patch->what == RUN_SHOW_SAID;
+    bool note = patch != NULL && patch->what == RUN_SHOW_NOTE;
     const run_ledger_row *row = patch == NULL ? NULL : run_ledger_find(sight->ledger, patch->run_id);
     add(list, "patch_back", many);
     add(list, "patch_next", many);
-    add(list, "patch_show", said && run_ledger_has_patch(row));
+    add(list, "patch_show", (said || note) && run_ledger_has_patch(row));
     add(list, "patch_said", !said && run_ledger_has_words(row));
+    add(list, "patch_memo", !note && row != NULL && row->parent != 0u);
+    add(list, "patch_open", run_screen_patch_offers(sight));
     add(list, "patch_close", true);
 }
 
@@ -150,6 +188,7 @@ static void button_children(run_screen_children *list, const run_screen_sight *s
     add(list, "run_publish", run_screen_can(sight, RUN_VERB_PUBLISH));
     add(list, "run_show", run_ledger_has_patch(row));
     add(list, "run_said", run_ledger_has_words(row));
+    add(list, "run_memo", row != NULL && row->parent != 0u);
     add(list, "run_retry", run_screen_can(sight, RUN_VERB_RETRY));
     add(list, "run_drop", run_ledger_worth_a_look(row));
     add(list, "run_discard", run_screen_can(sight, RUN_VERB_DISCARD) && !run_ledger_worth_a_look(row));
@@ -211,12 +250,18 @@ static a2ui_view_rc_t put_list(const uiscreens_draw *draw, const run_screen_chil
     return a2ui_view_prop_children(draw->out, draw->scratch, list->names, list->count);
 }
 
+static void side_children(run_screen_children *list, const run_screen_sight *sight, const run_screen_spoken *spoken, run_screen_live live) {
+    if (live == RUN_SCREEN_LIVE_PATCH) patch_children(list, sight);
+    if (live == RUN_SCREEN_LIVE_LINES) line_children(list, sight, spoken);
+    if (live == RUN_SCREEN_LIVE_NOTE) note_children(list, sight, spoken);
+    if (live == RUN_SCREEN_LIVE_PARTS) part_children(list, sight);
+    if (live == RUN_SCREEN_LIVE_END) end_children(list, sight);
+}
+
 static a2ui_view_rc_t put_children(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
     run_screen_spoken spoken = spoken_of(draw, sight);
     run_screen_children list = {.count = 0};
-    if (live == RUN_SCREEN_LIVE_PATCH) patch_children(&list, sight, spoken.answer);
-    if (live == RUN_SCREEN_LIVE_PARTS) part_children(&list, sight);
-    if (live == RUN_SCREEN_LIVE_END) end_children(&list, sight);
+    side_children(&list, sight, &spoken, live);
     if (live == RUN_SCREEN_LIVE_PAGE) page_children(&list, sight, spoken.answer);
     if (live == RUN_SCREEN_LIVE_LISTS) lists_children(&list, sight);
     if (live == RUN_SCREEN_LIVE_RUN) run_children(&list, &spoken, has_buttons(sight));
@@ -253,12 +298,17 @@ static a2ui_view_rc_t put_tone(const uiscreens_draw *draw, const run_screen_sigh
     return put_variant(draw, run_ledger_can(row, RUN_VERB_PUBLISH) ? "default" : "primary");
 }
 
+static bool is_again(run_screen_live live) {
+    return live == RUN_SCREEN_LIVE_SWITCH || live == RUN_SCREEN_LIVE_FIELD || live == RUN_SCREEN_LIVE_AGAIN || live == RUN_SCREEN_LIVE_OPEN;
+}
+
 static bool is_tone(run_screen_live live) {
     return live == RUN_SCREEN_LIVE_FREE || live == RUN_SCREEN_LIVE_TONE || live == RUN_SCREEN_LIVE_PUBLISH || live == RUN_SCREEN_LIVE_START;
 }
 
 a2ui_view_rc_t run_screen_put_live(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
     if (is_tone(live)) return put_tone(draw, sight, live);
+    if (is_again(live)) return run_screen_put_again(draw, sight, live);
     if (live == RUN_SCREEN_LIVE_CARD) return put_weight(draw, run_screen_full(sight));
     if (live == RUN_SCREEN_LIVE_HEAD) return put_head(draw, sight);
     if (live == RUN_SCREEN_LIVE_DISK) return put_disk(draw, sight);

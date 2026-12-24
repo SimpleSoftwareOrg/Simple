@@ -4,10 +4,12 @@ c_library(
     name = "run_parts",
     srcs = [
         "src/run_parts.c",
+        "src/run_parts_again.c",
         "src/run_parts_disk.c",
     ],
     headers = [
         "run_parts.h",
+        "src/run_parts_again.h",
         "src/run_parts_disk.h",
     ],
     visibility = ["PUBLIC"],

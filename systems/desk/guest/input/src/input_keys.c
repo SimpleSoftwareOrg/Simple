@@ -44,15 +44,11 @@ bool input_text_valid(const uint8_t *bytes, uint32_t length) {
     return key_plan_text_count(bytes, length, &steps);
 }
 
-static bool input_character_fits(uint32_t code_point) {
-    return code_point != '\t' && code_point != '\n' && !key_plan_needs_number(code_point);
-}
-
 bool input_text_fits_field(const uint8_t *bytes, uint32_t length) {
     for (uint32_t offset = 0; offset < length;) {
         uint32_t code_point = 0;
         uint32_t used = key_plan_decode(bytes + offset, length - offset, &code_point);
-        if (used == 0 || !input_character_fits(code_point)) return false;
+        if (used == 0 || !key_plan_goes_in(code_point)) return false;
         offset += used;
     }
     return true;

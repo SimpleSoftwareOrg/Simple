@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "closed",
+    srcs = ["closed.c"],
+    headers = ["closed.h"],
+    deps = [
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    exported_deps = ["//lib/view/rows:rows"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "closed_test",
+    srcs = ["tests/closed_test.c"],
+    deps = [":closed"],
+)

@@ -57,6 +57,7 @@ void guest_gate_number_refused(guest_gate_number *number, uint8_t key_kind);
 bool guest_gate_closing_escape_allowed(const guest_gate_number *number);
 bool guest_gate_number_half_typed(const guest_gate_number *number);
 uint16_t guest_gate_number_close_key(void);
+bool guest_gate_file_key_allowed(uint16_t key_code);
 
 extern const ev_module guest_gate_module;
 

@@ -57,6 +57,11 @@ core_str_t posts_note_of(const posts_state *state, const uint8_t post_id[EDITORI
     return (core_str_t){state->notes[slot.index], state->entries[slot.index].note_bytes};
 }
 
+posts_wish posts_wish_beside(const posts_entry *entry, uint32_t online_revision) {
+    if (entry == NULL || entry->wanted_revision == 0) return POSTS_WISH_NONE;
+    return entry->wanted_revision > online_revision ? POSTS_WISH_NEWER : POSTS_WISH_SAME;
+}
+
 size_t posts_for_event(const posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES], const posts_entry **out,
                        size_t cap) {
     size_t matched = 0;

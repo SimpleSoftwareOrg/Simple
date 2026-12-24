@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/factory_work/run/page_rows/page_rows.h"
 #include "systems/factory_work/run/patch_page/patch_page.h"
 #include "systems/factory_work/run/run_screen/src/run_screen_glue.h"
 #include "systems/factory_work/run/said_page/said_page.h"
@@ -26,14 +27,6 @@ static void ask_said(const run_ledger_row *row, uint32_t part, ev_out *out) {
 static void keep_fresh(const run_view *screen, ev_out *out) {
     clockwake_need need = {.seconds = RUN_SCREEN_DISK_S, .data_time = false};
     if (screen != NULL) (void)clockwake_after_step(out, RUN_CLOCK_WAKE, need, screen->wake_s);
-}
-
-void run_screen_on_show_asked(const ev_view *view, const ev_head *head, const run_show_asked *event, ev_out *out) {
-    const run_ledger_row *row = run_ledger_find(run_screen_read_ledger(view), event->run_id);
-    (void)head;
-    if (event->what == RUN_SHOW_PATCH && run_ledger_has_patch(row)) ask_patch(row, event->part, out);
-    if (event->what == RUN_SHOW_SAID && run_ledger_has_words(row)) ask_said(row, event->part, out);
-    if (event->what == RUN_SHOW_DISK) keep_fresh(run_screen_read_view(view), out);
 }
 
 static page_ask ask_of(const run_show_part *shown) {
@@ -76,6 +69,39 @@ void run_screen_on_show_read(const ev_view *view, const ev_head *head, const run
     bytes = ev_view_blob(view, event->hash, &len);
     if (bytes != NULL && len == event->bytes) page = patch_page_write(&text, (core_str_t){(const char *)bytes, len}, &ask);
     send_part(&shown, &page, &text, out);
+}
+
+static page_got note_page(core_buf_t *into, core_str_t note, const page_ask *ask) {
+    page_rows pen = {.into = into, .ask = ask};
+    size_t from = 0;
+    while (from < note.len) {
+        const char *end = memchr(note.ptr + from, '\n', note.len - from);
+        size_t len = end == NULL ? note.len - from : (size_t)(end - note.ptr) - from;
+        page_rows_quote(&pen, PAGE_ROWS_THEIRS, (core_str_t){note.ptr + from, len});
+        from += len + 1u;
+    }
+    return page_rows_end(&pen);
+}
+
+static void send_note(const ev_view *view, const run_ledger_row *row, uint32_t part, ev_out *out) {
+    run_show_part shown = {.run_id = row->run_id, .part = part, .what = RUN_SHOW_NOTE};
+    const run_screen_note *note = run_screen_note_of(run_screen_read_view(view), row->run_id);
+    page_ask ask = ask_of(&shown);
+    ask.rows = RUN_SCREEN_NOTE_MAX + 1u;
+    page_got page = {0};
+    core_buf_t text;
+    if (room_of(out, &text) == NULL) return;
+    if (note != NULL && !run_screen_note_withheld(row)) page = note_page(&text, (core_str_t){note->text, note->bytes}, &ask);
+    send_part(&shown, &page, &text, out);
+}
+
+void run_screen_on_show_asked(const ev_view *view, const ev_head *head, const run_show_asked *event, ev_out *out) {
+    const run_ledger_row *row = run_ledger_find(run_screen_read_ledger(view), event->run_id);
+    (void)head;
+    if (event->what == RUN_SHOW_PATCH && run_ledger_has_patch(row)) ask_patch(row, event->part, out);
+    if (event->what == RUN_SHOW_SAID && run_ledger_has_words(row)) ask_said(row, event->part, out);
+    if (event->what == RUN_SHOW_DISK) keep_fresh(run_screen_read_view(view), out);
+    if (event->what == RUN_SHOW_NOTE && row != NULL && row->parent != 0u) send_note(view, row, event->part, out);
 }
 
 static core_str_t stored_of(const ev_view *view, const uint8_t *hash) {
@@ -141,10 +167,15 @@ static void keep_facts(run_screen_patch *patch, const run_show_part *event) {
     memcpy(patch->hash, event->hash, sizeof patch->hash);
 }
 
+static bool is_dropped(const run_view *screen, const run_show_part *part) {
+    const run_screen_note *note = part->what == RUN_SHOW_NOTE ? run_screen_note_of(screen, part->run_id) : NULL;
+    return note != NULL && note->bytes == 0u;
+}
+
 void run_screen_view_on_show_part(run_view *screen, const ev_head *head, const run_show_part *event, ev_bytes tail) {
     run_screen_patch *patch = &screen->patch;
     run_screen_read read;
-    if (event->what != RUN_SHOW_PATCH && event->what != RUN_SHOW_SAID) return;
+    if (event->what != RUN_SHOW_PATCH && event->what != RUN_SHOW_SAID && event->what != RUN_SHOW_NOTE) return;
     if (tail.len != event->text_bytes || tail.len > sizeof patch->text) return;
     if (event->status == RUN_SHOW_WHOLE && event->part >= event->parts) return;
     read = read_after(patch, event);
@@ -156,4 +187,5 @@ void run_screen_view_on_show_part(run_view *screen, const ev_head *head, const r
     patch->open = 1;
     patch->text_bytes = tail.len;
     if (tail.len > 0u) memcpy(patch->text, tail.bytes, tail.len);
+    if (is_dropped(screen, event)) run_screen_blank_note_page(patch, head->seq);
 }

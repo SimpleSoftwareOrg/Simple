@@ -1,16 +1,9 @@
+#include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/screendoc/src/screendoc_internal.h"
 
 enum {
     LITERAL_LINES_MAX = 12,
     LITERAL_GAP_MAX = 2,
-    JOINER = 0x200D,
-    LOOK_MARK = 0xFE0F,
-    SKIN_FIRST = 0x1F3FB,
-    SKIN_LAST = 0x1F3FF,
-    SIGN_FIRST = 0x2190,
-    SIGN_LAST = 0x2BFF,
-    EMOJI_FIRST = 0x1F000,
-    EMOJI_LAST = 0x1FAFF,
     ENCLOSING_FIRST = 0x20DD,
     ENCLOSING_LAST = 0x20E4,
     BLANK_DOTS = 0x2800,
@@ -28,14 +21,6 @@ enum {
     MATH_SPACE = 0x205F,
     WIDE_SPACE = 0x3000
 };
-
-static bool literal_is_look(uint32_t code) {
-    return code == LOOK_MARK || (code >= SKIN_FIRST && code <= SKIN_LAST);
-}
-
-static bool literal_is_emoji(uint32_t code) {
-    return (code >= SIGN_FIRST && code <= SIGN_LAST) || (code >= EMOJI_FIRST && code <= EMOJI_LAST);
-}
 
 static bool literal_is_space(uint32_t code) {
     if (code >= QUAD_FIRST && code <= QUAD_LAST) return true;
@@ -65,25 +50,12 @@ bool screendoc_blank(core_str_t text) {
     return true;
 }
 
-static bool literal_joins(core_str_t text, size_t next, uint32_t before) {
-    return literal_is_emoji(before) && next < text.len && literal_is_emoji(screendoc_letter_at(text, next).code);
-}
-
 bool screendoc_has_hidden(core_str_t text) {
-    uint32_t before = 0;
-    uint32_t last = 0;
     for (size_t place = 0; place < text.len;) {
         screendoc_letter letter = screendoc_letter_at(text, place);
+        bool stands = letter.hidden && json_utf8_in_emoji((const unsigned char *)text.ptr, text.len, place);
+        if ((letter.hidden && !stands) || literal_is_empty(letter.code)) return true;
         place += letter.bytes;
-        if (letter.code == JOINER) {
-            if (!literal_joins(text, place, before)) return true;
-        } else if (letter.code == LOOK_MARK) {
-            if (!literal_is_emoji(last)) return true;
-        } else if (letter.hidden || literal_is_empty(letter.code)) {
-            return true;
-        }
-        last = letter.code;
-        if (!literal_is_look(letter.code)) before = letter.code;
     }
     return false;
 }

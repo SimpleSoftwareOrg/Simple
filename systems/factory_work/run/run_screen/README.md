@@ -2,9 +2,10 @@
 
 The run screen's module of the `run` subsystem of the `factory` system (#294, #302, #309). It is pure: no I/O, no allocation. It
 decides nothing: a press becomes `run.asked` in `screen.run`, and `run.order` answers it. What a run is doing is in
-`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (59,616 bytes) with the screen's run, the last
+`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (63,792 bytes) with the screen's run, the last
 48 lines of its stderr, the rows of its patch (whole lines, at most 2,048 bytes), the last refused press, the time of the last
-tick, and the open part of a patch or of the agent's words.
+tick, the open part of a patch or of the agent's words, and the
+notes of the four newest follow-ups.
 
 | Handles | Emits | When |
 |---|---|---|
@@ -20,6 +21,9 @@ tick, and the open part of a patch or of the agent's words.
 | `run.show.asked` (`what` 2) | `run.show.read` with the hash and size of the run's ledger row, `source` 1 | the run has a stored patch |
 | `run.show.asked` (`what` 3) | `run.said.read` with the hashes of the stored words and the report, `source` 1 | the run has one of them |
 | `run.said.read` (`source` 1) | `run.show.part` (`what` 3) | always; without text when nothing can be read |
+| `run.show.asked` (`what` 5) | `run.show.part` (`what` 5) with the kept note | the run follows another; without text when the note is not shown |
+| `run.follows` | nothing | the fold keeps the note |
+| `run.brief.failed` | nothing | the scan refused a note or could not check it: the fold drops it and empties its open page |
 | `run.show.read` (`source` 1) | `run.show.part` | always; without text when the store has no blob of that hash and size |
 
 Folds: `run.answered` (a taken start or retry begins the run and clears the log; a taken stop marks it as stopping; an answer to
@@ -64,12 +68,13 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Earlier runs: 5 of the runs other than the newest and other than a second one at work (a run that is being published or discarded always has one of the 5), first those with a good patch that no publish refused for good (`run_ledger_worth_a_look`), then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "drop", "discard", "retry"}`, each of the last four an array with the run or empty |
 | Patch, on the card | `/can/patch` |
 | Agent says, on the card | `/can/said` |
-| The patch page and the agent's page, see below | `/patch`: `{"run", "title", "facts", "note", "back", "next", "words", "what", "name", "publish", "earlier", "later", "said", "patch"}`, or `{}` |
+| The patch page and the agent's page, see below | `/patch`: `{"run", "title", "facts", "note", "back", "next", "words", "what", "name", "chain", "held", "publish", "earlier", "later", "said", "patch"}`, or `{}` |
+| Another try with a note, see below | `/again`: `{}`, a map of typed texts that only the window writes; `/nav`: `{"route", "stack"}`, which side of the page is open. Both are sent once |
 | The disk page, see below | `/disk`: the object of `../disk_page`, or `{}` while the page is closed |
 | Log | a `LogView` of the JUI log catalog, at most 40 lines shown |
 | Result | `/result` (with whether there is a report and, with a report and a stored patch, how many Done-when items the agent calls met), `/pull` (with its address: JUI opens no links; ", conflicts with main" while it is open), `/files` (8 rows, then how many more) |
 
-Actions: `start {"issue", "minutes", "steps"}` (a Start in the list takes the two limits of the form too), `stop`, `publish`, `discard` and `retry` with `{"run"}`, `issues`; `patch {"run", "part", "what"}` (`what` 2 or none the patch, 3 the agent's words), `disks` and `log`, which change only what is shown. `/run` is the id of the run the card
+Actions: `start {"issue", "minutes", "steps"}` (a Start in the list takes the two limits of the form too), `stop`, `publish`, `discard` and `retry` with `{"run"}`, `issues`; `again {"run", "patch", "note"}` (another try from this patch, `patch` the 64 hex digits of its hash); `patch {"run", "part", "what"}` (`what` 2 or none the patch, 3 the agent's words), `disks` and `log`, which change only what is shown. `/run` is the id of the run the card
 shows, as text; a button sends it back, so a press never hits a run that started after the drawing. All texts are in `../run_say` and
 `../run_words`, with a sentence for every reason and verdict.
 A run that ended without a usable patch is never "Ready": its heading says how it ended (`run_ledger_ending`), and `/why` what
@@ -98,7 +103,7 @@ left alone, so another run goes on. Exit code 75 with an empty patch says that t
 `factory-agent` passes on a 75 or 69 of the agent itself as 1.
 
 A run whose publish was refused for good keeps its patch page. The line below the facts then starts with "Publish is off for good:"
-and the reason, and the facts no longer ask for all parts to be opened. After a publish that failed and can be tried again, the same line
+and the reason, and the facts no longer ask for all parts to be opened. The same line says it when the agent was cut off ("Publish is off: ..."). After a publish that failed and can be tried again, the same line
 says what the card says, "Publishing failed:" and the reason, and "Publish is still possible.", for an earlier run too. It goes with the next try.
 
 Publish on this page names the page's run. It is on only when every part has been opened, first to last (`read` counts them; until then
@@ -109,16 +114,49 @@ and 8,192 bytes of one log. Its log view draws rows for at most 6,144 bytes of t
 `packages/log/src/parts.h`; a row it has to cut counts twice), and fewer rows if there is no more room; every row stays reachable. So
 2,048 bytes are left for all other words of the page and the log's own "Jump to end" (a part has fewer lines and bytes than a log keeps, so no
 line is dropped or counted as dropped), with every field at its limit and a title of 200 bytes: `run_room_test`, which counts
-1,130. It counts every word once, as the window does (measured in `jui-linux` before "Discard for good" was there: 794 bytes), and a button's label three times. In a window
+1,603 in all, more than is ever drawn: the lines and the field are two sides of one page. The side with the field alone counts 1,515, with
+the 1,024 bytes that JUI's field holds at most. It counts every word once, as the window does (measured in `jui-linux` before "Discard for good" was there: 794 bytes), and a button's label three times. In a window
 from 684 pixels wide on, every row of this page and of the agent's page is drawn to its end (measured in `jui-linux` at scale 1, both themes: 68 columns
 at 700 pixels; a row of 66 bytes has at most 66 columns). A narrower window ends a long row with "…", and what is missing is not on the page. The count of opened parts belongs to the page, not to a window: a window opened later starts
 with what was already opened. It ends with the program: where a part ends depends on the build, so after a start (`rt.started`) no part counts as
 opened, Publish is off, and the page says "0 shown: open the patch again."
 
+**Another try with a note.** "Try again with a note" stands before Close while the patch can be gone on from: the text of the patch is there,
+`run_ledger_may_follow`, fewer than three tries in a row, and no run at work on it. It puts a second side of the same page in place of the lines
+and of the row below the patch: the field, one sentence about where the note goes, "Start again with this note" and "Back"; the rows of the patch stay
+in view below. Publish and Discard are never beside a note that is half written. The switch happens in the window (`NavHost` of JUI's `nav` catalog,
+twice, both on `/nav/route`), so no press of another window opens or closes the field.
+
+A typed text belongs to one run. The field's path is `/again/<run>-<n>`, `n` the newest follow-up that a press in a window started, or 0, and the
+button sends the text of that path with the run and the hash it was drawn with. So the field of another run is another field, and after a press
+that was taken the field is empty, in every window: a note that was sent does not wait for a second press. In every other case the text stays: a
+follow-up the tool started, a discard, another run in the page. While no try can start the field stays open, the button is off and `/patch/held` says why.
+The server never writes to `/again`: a new part, a log line, an answer and a new state leave
+the text alone. The label says how much the field takes, 500 letters; the event and the tool take more. An empty note, or one of spaces, keeps the
+button off with "Write a note first"; one of invisible characters alone is refused by `run.order`: "a value was not allowed".
+
+One line under the facts says where the run stands, the first of these that holds: a run is at work on this patch (then Publish is off, and `run.order`
+refuses it too), a run went on from it, three tries were made, it went on from another run itself.
+
+The answer to such a press has the verb retry. `again` in the selector tells the two apart: the ask of the window sets it, the next answer to
+a retry settles it, an answer to another press leaves it, and a start of the program forgets an ask without an answer. Only this answer stands beside the
+field too, as "Trying again from run N was refused: ..." (`again_run`, because a busy answer names the run in the way); an answer to another press
+stands with the lines. On a patch page a refusal stands only when it is about that run: a refused note, Publish or Discard of run A is not shown on the
+page of run B. A refused Start, which is about no run, stands on any page. The field needs a window with `NavHost` and with
+typed texts counted once: JUI 46d8aa0b or newer.
+
 **The agent's page.** "Agent says", on the card and on the patch page, opens the rows of `../said_page` in the same place: the checks the
 agent claims and whether a pull request says so or will, its last message, and the commands it ran. The page calls all of it the agent's words,
 not checked by the factory, and has no Publish; "Patch" goes back. The parts of the patch already opened stay counted. The patch page
 says in one line what the agent left (`run_tools_say_said`) and, while a publish is possible or runs, that its claimed checks go public.
+
+**The note.** A run that follows another (from the screen or from `factory_run_again`) has a `Note` button on its card and on its patch
+page, and `Note` opens "Note sent for run N": the words the follow-up was started with, keys hidden. The fold keeps them from
+`run.follows`, so a replay of an older log has them too: the four newest runs, at most 1,024 bytes each, a longer one ends in "...".
+An older one says "The note is no longer kept.". A note that the scan for keys refused, or could not check, is not shown and the page says
+which of the two, also when the page stood open as the scan refused it (the fold then drops the text); a run that failed
+for another reason before its agent started shows it. "Retry" starts a run from scratch: no parent, no note, no button. No tool answer, commit message or pull
+request holds the note.
 
 **The disk page.** "Disks" puts a page in place of the heading, the form, the lists and the run's card: what the watch does, a line for every
 watched place, the largest folders, and those that a fixed rule calls garbage, with the rule. It only shows: nothing can be deleted there. The
@@ -148,7 +186,7 @@ its patch page, and "Discard for good" stands there below the patch, at the righ
 A discard keeps the stored patch: "Patch" still shows it.
 
 **A page that just moved.** The page moves while somebody points at it: a run starts or ends, a patch page closes, a list turns. So
-`run.order` refuses a press in the window on Retry, on Discard and on a Start button of the issue list within one second
+`run.order` refuses a press in the window on Retry, on "Start again with this note", on Discard and on a Start button of the issue list within one second
 (`RUN_SCREEN_LOOK_US`) after one of these, with "... was refused: the page had just changed. Press again.":
 
 - a patch page, the agent's page or the disk page was opened or closed;
@@ -194,7 +232,7 @@ free space and its button (29 in the count):
 | a second run at work | 4,903 | 2,055 | 2,934 | 3,975 |
 | a second run whose container is stuck, and a refused Start | 4,894 | 2,095 | 2,980 | 4,021 |
 | the disk page, at most | 5,923 | | | |
-| the patch page, of 2,048 | 1,187 | 912 | 912 | 931 |
+| the patch page, of 2,048, before the field came | 1,187 | 912 | 912 | 931 |
 
 The count is never below the window: the smallest distance is 750 bytes on the overview and 256 on the patch page.
 An accessible name counts in the window, also of a row that is out of view. A text that is drawn and announced counts once, the same
@@ -206,8 +244,7 @@ Text that finds no room is left out, level by level from the top of the tree, so
   letter, without saying so, therefore a title of 117 bytes or more ends in "..."); any other issue is started by its number, and `/listing` says so;
 - the issue list is empty while no further run may start (`run_screen_full`), and `/listing` says so;
 - 8 files are listed, with the last 48 bytes of a path;
-- a list of children on this screen holds nine (`RUN_SCREEN_CHILDREN_MAX`): the patch page is the longest, with its title, the pull
-  request's title, facts, note, the agent's words, the refused press, the row of buttons, the log and the row of Publish and Discard.
+- a list of children on this screen holds nine (`RUN_SCREEN_CHILDREN_MAX`): the card's row of buttons and the disk page are the longest, with eight.
   Every child counts, also one that is not wanted now. One too many makes the whole page fail to render, in every state, so each test
   of that page sees it and no line goes missing without a word;
 - the log sits three columns deep, so it is the last to get room: in a very large window full of text, log lines go missing, never

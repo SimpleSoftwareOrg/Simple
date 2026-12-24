@@ -14,6 +14,8 @@ static const keys_look_account KEYS_LOOK_ACCOUNTS[] = {
     [KEYBOOK_ACCOUNT_LIVE] = {"This key makes real posts. The next live post uses it.", 1u},
     [KEYBOOK_ACCOUNT_STAFF] = {"This key writes to your staff group only.", 3u}};
 
+enum { KEYS_LOOK_ID_STEP = 256 };
+
 static const char *const KEYS_LOOK_FORMS[] = {[KEYBOOK_FORM_BOT_TOKEN] = "bot_token",
                                               [KEYBOOK_FORM_NUMBER] = "number",
                                               [KEYBOOK_FORM_LONG_KEY] = "long_key",
@@ -33,6 +35,10 @@ static void keys_look_put_number(json_writer_t *json, const char *name, uint64_t
     json_w_u64(json, value);
 }
 
+static void keys_look_put_id(json_writer_t *json, const keys_look_key *key) {
+    keys_look_put_number(json, "id", key->change * KEYS_LOOK_ID_STEP + key->number);
+}
+
 static void keys_look_put_address(json_writer_t *json, const keys_look_key *key) {
     keys_look_put_number(json, "number", key->number);
     keys_look_put_number(json, "change", key->change);
@@ -47,6 +53,7 @@ static void keys_look_put_back(keys_look_room *room, const keys_look_key *key) {
     json_w_key(&room->writer, core_str_from_cstr("back"));
     json_w_begin_array(&room->writer);
     json_w_begin_object(&room->writer);
+    keys_look_put_id(&room->writer, key);
     keys_look_put_name(room, key);
     keys_look_put_address(&room->writer, key);
     json_w_end_object(&room->writer);
@@ -58,6 +65,7 @@ static void keys_look_put_item(keys_look_room *room, const char *name, const key
     json_w_key(&room->writer, core_str_from_cstr(name));
     json_w_begin_array(&room->writer);
     json_w_begin_object(&room->writer);
+    keys_look_put_id(&room->writer, key);
     keys_look_put_address(&room->writer, key);
     keys_look_put_name(room, key);
     keys_look_put_text(&room->writer, "form", KEYS_LOOK_FORMS[key->form]);
@@ -72,6 +80,7 @@ static void keys_look_put_line(keys_look_room *room, const char *name, core_str_
     json_w_key(&room->writer, core_str_from_cstr(name));
     json_w_begin_array(&room->writer);
     json_w_begin_object(&room->writer);
+    keys_look_put_text(&room->writer, "id", name);
     keys_look_put(&room->writer, "text", line);
     json_w_end_object(&room->writer);
     json_w_end_array(&room->writer);
@@ -91,6 +100,7 @@ static void keys_look_put_use(keys_look_room *room, const keys_look_key *key) {
 
 static void keys_look_put_key(const keys_look_ask *ask, keys_look_room *room, const keys_look_key *key) {
     json_w_begin_object(&room->writer);
+    keys_look_put_id(&room->writer, key);
     keys_look_put_name(room, key);
     keys_look_put_state(room, key);
     keys_look_put(&room->writer, "when", keys_look_when(&room->words, ask, key));

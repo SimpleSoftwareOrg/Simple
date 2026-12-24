@@ -25,7 +25,7 @@ enum {
     SHORT_END = 300,
     PRESSES = 3,
     TEN = 10,
-    WANT_BYTES = 16384
+    WANT_BYTES = 24576
 };
 
 static const char CREATE[] =
@@ -45,8 +45,9 @@ static const char DIFF_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"skeleton\",\"path\":\"/count\",\"value\":";
 static const char DIFF_END[] = "}}\n";
 static const char RUN_IDLE[] =
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,"
-    "\"stopping\":false,\"asking\":false,\"run\":\"\",\"phase\":\"\",\"time\":\"\",\"facts\":\"\",\"why\":\"\",\"answer\":\"\""
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\","
+    "\"again\":{},\"nav\":{\"route\":\"read\",\"stack\":[]},\"active\":false,\"stopping\":false,\"asking\":false,"
+    "\"run\":\"\",\"phase\":\"\",\"time\":\"\",\"facts\":\"\",\"why\":\"\",\"answer\":\"\""
     ",\"listing\":\"No run yet: choose an issue and press Start. The open issues could not be read: a program could not start. Open issues: 0"
     " listed.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":[]"
     ",\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"card\":[],\"patch\":{},\"free\":\"\",\"disk\":{}}}}\n"
@@ -100,6 +101,7 @@ static void want_full(uint32_t count) {
     core_buf_put_str(&want, core_str_from_cstr(look_golden_second));
     core_buf_put_str(&want, core_str_from_cstr(look_golden_third));
     core_buf_put_str(&want, core_str_from_cstr(look_golden_fourth));
+    core_buf_put_str(&want, core_str_from_cstr(look_golden_fifth));
 }
 
 static void want_diff(uint32_t count) {

@@ -22,8 +22,9 @@ static char leaks_path_room[CLONE_ROWS_PATH_MAX + 1];
 static char leaks_step[LEAKS_STEP];
 
 static const char leaks_refused[] =
-    "factory: FACTORY_ENGINE=agy needs the FACTORY_SCAN_FILE of apps/factory/leaks of this build, with leaks.toml and its "
-    "factory-said beside it\n";
+    "factory: FACTORY_SCAN_FILE must be the factory-scan of apps/factory/leaks of this build, with its factory-said and leaks.toml "
+    "beside it, for both engines; the program of apps/factory/scan alone is no longer enough: put it beside them as "
+    "factory-scan-key (apps/factory/leaks/README.md)\n";
 
 static bool leaks_path(const char *scan, const char *name, char *path) {
     const char *slash = scan == NULL ? NULL : strrchr(scan, '/');

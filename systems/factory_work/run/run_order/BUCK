@@ -11,7 +11,10 @@ c_library(
         "run_order.h",
         "src/run_order_glue.h",
     ],
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/run/brief:brief",
+    ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_work/run/catalog:catalog",

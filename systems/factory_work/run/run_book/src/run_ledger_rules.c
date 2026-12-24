@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "systems/factory_work/run/listing/listing.h"
 #include "systems/factory_work/run/run_book/run_book.h"
@@ -213,12 +214,29 @@ bool run_ledger_may_follow(const run_ledger_row *row) {
     return run_ledger_worth_a_look(row) && run_ledger_has_patch(row);
 }
 
+bool run_ledger_unchanged(const run_ledger_book *book, const run_ledger_row *row) {
+    const run_ledger_row *parent;
+    if (book == NULL || row == NULL || row->phase != RUN_PHASE_READY || row->parent == 0u) return false;
+    if (run_ledger_never_started(row) || !run_ledger_may_follow(row)) return false;
+    parent = run_ledger_find(book, row->parent);
+    return run_ledger_has_patch(parent) && memcmp(parent->patch, row->patch, sizeof row->patch) == 0;
+}
+
 const run_ledger_row *run_ledger_follower(const run_ledger_book *book, uint64_t run_id) {
     if (run_id == 0u) return NULL;
     for (uint32_t index = rows_used(book); index > 0u; index--) {
         if (book->rows[index - 1u].parent == run_id) return &book->rows[index - 1u];
     }
     return NULL;
+}
+
+uint64_t run_ledger_pressed_after(const run_ledger_book *book, uint64_t run_id) {
+    if (run_id == 0u) return 0;
+    for (uint32_t index = rows_used(book); index > 0u; index--) {
+        const run_ledger_row *row = &book->rows[index - 1u];
+        if (row->parent == run_id && row->source == RUN_SOURCE_SCREEN) return row->run_id;
+    }
+    return 0;
 }
 
 const run_ledger_row *run_ledger_continued_by(const run_ledger_book *book, uint64_t run_id) {
@@ -228,6 +246,11 @@ const run_ledger_row *run_ledger_continued_by(const run_ledger_book *book, uint6
         if (row->parent == run_id && run_ledger_works(row)) return row;
     }
     return NULL;
+}
+
+bool run_ledger_goes_on(const run_ledger_book *book, const run_ledger_row *row) {
+    if (!run_ledger_may_follow(row) || row->tries >= RUN_TRIES_MAX) return false;
+    return run_ledger_continued_by(book, row->run_id) == NULL;
 }
 
 static uint8_t ending_of_success(uint8_t verdict) {

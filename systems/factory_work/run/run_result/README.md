@@ -66,7 +66,7 @@ into that run's clone and the cache, never into the stored patch. A second harve
 open at a restart gets it from the start handler. A harvest lost to its own deadline sends nothing, as above.
 
 A clean scan leads to `run.patch.check` and then `run.patch.ready`, so a ready patch with verdict 0 is a patch that was
-scanned clean. A found key ends the run with `run.patch.failed` reason 10 ("the patch contains the model key"), and a scan that
+scanned clean. A found key ends the run with `run.patch.failed` reason 10 ("a key or a login token is in the patch or in the report"), and a scan that
 could not check, or did not end with 0, with reason 11. An empty harvest without a report needs no scan.
 A harvest whose output was cut is not scanned either: it is ready with verdict 9, names neither the patch nor the report, and can never
 be published. A patch over 262,144
