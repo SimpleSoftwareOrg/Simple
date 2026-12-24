@@ -166,16 +166,19 @@ and `Mcp-Name` headers. Seams 2, 3, 4, 5, 6, 7, 9, 10, and 11 are also closed in
   The root `desk-net-counter.service` and timer from `tools/deskimage` run the installed
   `/usr/local/libexec/desk-net-counter` script (mode `0755`) every `60` s; install the script with both units.
 - `desk_worker clear SITE --spool DIR`, `rest SITE MINUTES --spool DIR`, `enable SITE --spool DIR`, and
-  `disable SITE --spool DIR`, `look SITE --spool DIR` and `nolook SITE --spool DIR` each write one request file atomically (mode `0600`) to a `0700` spool
+  `disable SITE --spool DIR`, `look SITE --spool DIR`, `nolook SITE --spool DIR`,
+  `yes SITE PLAN_SHA256 CONTENT_SHA256 --spool DIR` and `noyes SITE --spool DIR` each write one request file atomically (mode `0600`) to a `0700` spool
   directory and exit. Each opens only that directory.
 - A settings file (`--settings PATH`) loads playbooks (checked by SHA-256), read-back scripts, hours, rest,
   step classes, retention, verifier timeout, read-back wait, club config, console settings, landmarks,
   input caps, frame, seed, and screen size. Only differing values emit events.
 - `site_hours` and `site_rest` remain global defaults; per-site `rest`, `enable`, and `disable` requests
   append `work.site_rested` or `work.site_enabled_set` for one site; `look` and `nolook` append
-  `work.site_looking_set`, for our own test pages only.
+  `work.site_looking_set`, and `yes` and `noyes` append `work.run_yes_set`, for our own test pages only.
 - The status file shows per site `enabled`, `resting_until_utc`, `rest_length_s`, and `warnings_7d`, plus
   `last_control_site`, `last_control_command`, `last_control_outcome`, and `last_control_reason`.
+- The status file says which yes a run used (`run_yes`, its way, person and times) and why no run starts while the
+  keys of the last one are not known to be released (`page_run_ending`).
 - The status file also shows `last_run_tokens_in` and `last_run_tokens_out` of the last finished run from
   `evidence` (`none` when no run finished), `verifier_refusals_7d` counting refusal stops observed since the
   worker started, in the last seven days (at most `256` saved timestamps), and `sites_truncated=true` when site lines exceed the `8192`-byte

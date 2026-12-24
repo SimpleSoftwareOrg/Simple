@@ -50,6 +50,13 @@ and `local_checks_no`. All four lines are absent before any run. The `8192`-byte
 their largest `uint32_t` values and the other fact lines; site blocks are omitted first and marked
 `sites_truncated=true`. A crop blob refusal keeps its existing `settings_error_reason` line.
 
+## Page run status
+
+- `page_run_ending` stands only while a run that has ended waits for its keys and its button. It says whether the desk still asks for the
+  release, or has asked three times without an answer: then every start is refused until a person has looked at the guest and restarted the worker.
+- `run_yes` says what became of the last yes to a run: `not_used_yet`, `in_use`, `used` or `taken_back`. With it stand the way it came
+  (`run_yes_way`), the number of the person, when it was given, when it ends, and the run that used it. No line stands before the first yes.
+
 ## Other responsibilities
 
 `desk_ctl_apply_next_setting` pushes one differing setting event per call. `desk_ctl_render_status` and

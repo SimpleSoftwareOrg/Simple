@@ -22,6 +22,7 @@ c_library(
         "//systems/desk/work/evidence:evidence",
         "//systems/desk/work/landmark_check:landmark_check",
         "//systems/desk/work/page_run:page_run",
+        "//systems/desk/work/run_yes:run_yes",
         "//systems/desk/work/run:run",
         "//systems/desk/work/site_rest:site_rest",
         "//systems/desk/work/verify:verify",

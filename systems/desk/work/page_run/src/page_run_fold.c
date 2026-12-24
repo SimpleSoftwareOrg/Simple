@@ -34,6 +34,9 @@ void page_run_state_on_page_started(page_run_state *state, const ev_head *head, 
     state->part = 0u;
     state->last_outcome = 0u;
     state->release_tries = 0u;
+    state->yes_held = 0u;
+    state->acted = 0u;
+    state->yes_age_s = 0u;
     memset(&state->spot, 0, sizeof state->spot);
 }
 
@@ -44,6 +47,7 @@ void page_run_state_on_run_started(page_run_state *state, const ev_head *head, c
     }
     memcpy(state->job_id, event->job_id, sizeof state->job_id);
     memcpy(state->pub_id, event->pub_id, sizeof state->pub_id);
+    memcpy(state->content_hash, event->content_hash, sizeof state->content_hash);
 }
 
 static void page_run_enter(page_run_state *own, uint16_t step_index, uint8_t page_state) {
@@ -76,6 +80,10 @@ void page_run_state_on_moved(page_run_state *state, const ev_head *head, const w
     }
     page_run_enter(state, event->step_index, event->state);
     state->part = event->part;
+    if (event->state == WORK_PAGE_STATE_CLICK) {
+        state->acted = 1u;
+        state->waited_s = 0u;
+    }
 }
 
 void page_run_state_on_asked(page_run_state *state, const ev_head *head, const work_page_asked *event) {
@@ -89,12 +97,17 @@ void page_run_state_on_asked(page_run_state *state, const ev_head *head, const w
     state->last_num = event->request_num;
 }
 
+static bool page_run_keeps_spot(uint8_t page_state) {
+    return page_state == WORK_PAGE_STATE_START_FIND || page_state == WORK_PAGE_STATE_START_LOOK || page_state == WORK_PAGE_STATE_FIND ||
+           page_state == WORK_PAGE_STATE_SPOT;
+}
+
 void page_run_state_on_answer(page_run_state *state, const ev_head *head, const pageread_done *event) {
     (void)head;
     if (state->active == 0u || event->request_num != state->open_num) {
         return;
     }
-    if (state->page_state == WORK_PAGE_STATE_START_FIND || state->page_state == WORK_PAGE_STATE_START_LOOK) {
+    if (page_run_keeps_spot(state->page_state)) {
         state->spot = (page_run_spot){.left = event->box_left, .top = event->box_top, .width = event->box_width, .height = event->box_height,
                                       .point_x = event->point_x, .point_y = event->point_y};
     }
@@ -148,6 +161,28 @@ void page_run_state_on_link_written(page_run_state *state, const ev_head *head, 
     page_run_answered(state, event->run_id, event->request_num);
 }
 
+void page_run_state_on_yes_wanted(page_run_state *state, const ev_head *head, const work_yes_wanted *event) {
+    (void)head;
+    if (state->active == 0u || event->run_id != state->run_id) {
+        return;
+    }
+    page_run_order(state, event->before == WORK_YES_BEFORE_OPEN ? WORK_PAGE_STATE_MAY_OPEN : WORK_PAGE_STATE_MAY_CHANGE, event->request_num);
+}
+
+void page_run_state_on_yes_answered(page_run_state *state, const ev_head *head, const work_yes_answered *event) {
+    (void)head;
+    if (state->active == 0u || event->run_id != state->run_id || event->request_num != state->open_num) {
+        return;
+    }
+    state->open_num = 0u;
+    if (event->yes == 1u) {
+        state->yes_held |= (uint8_t)(1u << event->before);
+        state->yes_age_s = state->asked_s;
+        state->yes_asked_us = event->asked_time_us;
+        state->yes_end_us = event->end_time_us;
+    }
+}
+
 void page_run_state_on_run_ended(page_run_state *state, const ev_head *head, const work_run_ended *event) {
     (void)head;
     if (event->run_id != state->run_id) {
@@ -167,6 +202,7 @@ void page_run_state_on_tick(page_run_state *state, const ev_head *head, const cl
     uint32_t delta = run_clock_delta(state->tick_fresh, event->missed);
     state->tick_fresh = 0u;
     state->waited_s = run_add_ticks_sat(state->waited_s, delta);
+    state->yes_age_s = run_add_ticks_sat(state->yes_age_s, run_clock_delta(0u, event->missed));
     if (state->open_num != 0u || page_run_is_act(state->page_state)) {
         state->asked_s = run_add_ticks_sat(state->asked_s, delta);
     } else {

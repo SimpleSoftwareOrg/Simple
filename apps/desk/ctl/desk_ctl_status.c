@@ -281,6 +281,7 @@ static void desk_st_put_body(const desk_app *app, desk_ctl_state *ctl,
                          : 0;
     desk_st_put_header(app, ctl, out);
     desk_st_put_outcomes(ctl, out);
+    desk_ctl_status_put_pages(app, out);
     desk_st_put_sites(app, ctl, now_us, out);
     desk_st_put_local_checks(desk_st_verify_client(app), out);
     desk_ctl_status_put_facts(desk_st_evidence(app), ctl, now_utc_s, out);

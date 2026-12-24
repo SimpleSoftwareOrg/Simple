@@ -35,7 +35,7 @@ static uint8_t run_yes_problem(const run_yes_state *state, const run_yes_start *
 uint8_t run_yes_start_problem(const run_yes_state *state, const run_yes_start *start) {
     uint8_t why = run_yes_problem(state, start);
     if (why != WORK_YES_WHY_NONE) return why;
-    return state->used == 0u && state->run_open == 0u ? WORK_YES_WHY_NONE : WORK_YES_WHY_USED;
+    return state->used == 0u ? WORK_YES_WHY_NONE : WORK_YES_WHY_USED;
 }
 
 static uint8_t run_yes_question_problem(const run_yes_state *state, const ev_head *head, const work_yes_wanted *event) {

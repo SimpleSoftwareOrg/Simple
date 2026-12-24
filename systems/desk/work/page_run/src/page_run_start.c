@@ -29,7 +29,7 @@ void page_run_on_plan(const ev_view *view, const ev_head *head, const work_page_
     }
 }
 
-static uint16_t page_run_start_problem(const ev_view *view, const page_run_state *state, const work_site_start_allowed *event) {
+static uint16_t page_run_ready_problem(const ev_view *view, const page_run_state *state, const work_site_start_allowed *event) {
     const run_state *other = page_run_read_run(view);
     const site_rest_state *rest = page_run_read_rest(view);
     if (other == NULL || rest == NULL || state->active != 0u || state->ending != 0u || other->active != 0u) {
@@ -41,10 +41,23 @@ static uint16_t page_run_start_problem(const ev_view *view, const page_run_state
     if ((event->flags & ~WORK_RUN_FLAG_MASK) != 0u) {
         return WORK_REJECT_BAD_FLAGS;
     }
-    if (!page_run_plan_runnable(state)) {
-        return WORK_REJECT_BAD_STEP;
+    return page_run_plan_runnable(state) ? 0u : WORK_REJECT_BAD_STEP;
+}
+
+static bool page_run_start_refused(const ev_view *view, const ev_head *head, const work_site_start_allowed *event, ev_out *out) {
+    const page_run_state *state = page_run_read_state(view);
+    uint16_t problem = page_run_ready_problem(view, state, event);
+    uint16_t detail = event->flags;
+    if (problem == 0u && page_run_acts(state)) {
+        detail = page_run_yes_problem(view, state, head, event);
+        problem = detail == WORK_YES_WHY_NONE ? 0u : WORK_REJECT_NO_YES;
+    } else if (problem == 0u && !page_run_released(state, page_run_read_rest(view), event->site_id)) {
+        problem = WORK_REJECT_NOT_RELEASED;
     }
-    return page_run_released(state, rest, event->site_id) ? 0u : WORK_REJECT_NOT_RELEASED;
+    if (problem != 0u) {
+        page_run_reject(out, problem, detail);
+    }
+    return problem != 0u;
 }
 
 static uint32_t page_run_new_id(const page_run_state *state, const run_state *other) {
@@ -92,14 +105,10 @@ static void page_run_begin(const ev_view *view, const page_run_state *state, con
 
 void page_run_on_start_allowed(const ev_view *view, const ev_head *head, const work_site_start_allowed *event, ev_out *out) {
     const page_run_state *state = page_run_read_state(view);
-    (void)head;
     if (state == NULL || state->has_plan == 0u || memcmp(event->playbook_hash, state->plan_hash, WORK_HASH_BYTES) != 0) {
         return;
     }
-    uint16_t problem = page_run_start_problem(view, state, event);
-    if (problem != 0u) {
-        page_run_reject(out, problem, event->flags);
-        return;
+    if (!page_run_start_refused(view, head, event, out)) {
+        page_run_begin(view, state, event, out);
     }
-    page_run_begin(view, state, event, out);
 }

@@ -28,7 +28,7 @@ range field result 1 4
 range field stop_reason 0 14
 range field next_action 0 2
 10 work.rejected f4413fe953723f3c3fa19d1e493abada7a0b72db6275a57a5dff56bb1f35f5e5
-range field reason 1 10
+range field reason 1 11
 11 work.tick 92938efb2bd18a538e928ec25485ab46bdc92dd1d8bcfe6b64e3fef2acc4578e
 12 work.typed_content f817d422217296f5135c0d714671d5f554610d15a7ece08ea12d7228abf43779
 range field step_index 0 63

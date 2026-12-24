@@ -271,9 +271,31 @@ static void t_site_ctl_look_args(ctest_t *test) {
     CHECK(test, site_ctl_parse_check(bare_cmd, 4, false));
 }
 
+static void t_site_ctl_yes_args(ctest_t *test) {
+    char plan[] = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    char content[] = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
+    char *yes_cmd[] = {"desk_worker", "yes", "site_alpha", plan, content, "--spool", "/var/spool/desk"};
+    char *noyes_cmd[] = {"desk_worker", "noyes", "site_alpha", "--spool", "/var/spool/desk"};
+    char *bare_cmd[] = {"desk_worker", "yes", "site_alpha", "--spool", "/var/spool/desk"};
+    CHECK(test, site_ctl_parse_check(yes_cmd, 7, true));
+    CHECK_EQ_U64(test, site_ctl_parsed.mode, DESK_CTL_MODE_YES);
+    CHECK(test, site_ctl_parse_check(noyes_cmd, 5, true));
+    CHECK_EQ_U64(test, site_ctl_parsed.mode, DESK_CTL_MODE_NOYES);
+    CHECK(test, site_ctl_parse_check(bare_cmd, 5, false));
+    CHECK(test, site_ctl_parse_check(yes_cmd, 4, false));
+    content[63] = 'g';
+    CHECK(test, site_ctl_parse_check(yes_cmd, 7, false));
+    content[63] = 0;
+    CHECK(test, site_ctl_parse_check(yes_cmd, 7, false));
+    content[63] = '0';
+    plan[0] = 'A';
+    CHECK(test, site_ctl_parse_check(yes_cmd, 7, false));
+}
+
 CTEST_SUITE("desk_root_site_ctl",
             {"site_ctl_rest_command_and_independence", t_site_ctl_rest_command_and_independence},
             {"site_ctl_disable_enable_and_unknown", t_site_ctl_disable_enable_and_unknown},
             {"site_ctl_crash_between_store_and_remove_once", t_site_ctl_crash_between_store_and_remove_once},
             {"site_ctl_rest_minutes_bounds_and_args", t_site_ctl_rest_minutes_bounds_and_args},
-            {"site_ctl_look_args", t_site_ctl_look_args})
+            {"site_ctl_look_args", t_site_ctl_look_args},
+            {"site_ctl_yes_args", t_site_ctl_yes_args})

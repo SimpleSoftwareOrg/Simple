@@ -133,17 +133,21 @@ bool pages_begin(const pages_files *files) {
     return pages_begin_with(files, "reader.sock");
 }
 
-bool pages_command(uint8_t kind) {
+bool pages_order(const desk_ctl_request_spec *spec) {
     ports_kfs_t spool = simfs_port(&pages_kit.spool_fs);
-    desk_ctl_request_spec spec = {.site_name = core_str_from_cstr("local_form"), .kind = kind};
     uint32_t count = 0u;
     bool more = false;
     char full[256];
-    if (!desk_ctl_write_request(spool, pages_kit.world.wall, pages_kit.world.random, &spec) ||
+    if (!desk_ctl_write_request(spool, pages_kit.world.wall, pages_kit.world.random, spec) ||
         spool.ops->list(spool.ctx, core_str_from_cstr(""), pages_spool, 4u, &count, &more) != PORTS_KFS_OK || count != 1u ||
         !desk_ctl_join_path(pages_kit.settings.spool_dir, (core_str_t){pages_spool[0].name, pages_spool[0].name_len}, full)) return false;
     pages_allow(4u, full);
     return pages_turns(4u, 1000u);
+}
+
+bool pages_command(uint8_t kind) {
+    desk_ctl_request_spec spec = {.site_name = core_str_from_cstr("local_form"), .kind = kind};
+    return pages_order(&spec);
 }
 
 bool pages_begin_released(const pages_files *files) {
@@ -159,23 +163,33 @@ const run_state *pages_last_run(void) {
     return desk_app_selector_state(&pages_kit.app, pages_kit.app.sel_run, NULL);
 }
 
-bool pages_want(void) {
+bool pages_want_content(uint8_t content) {
     work_run_wanted wanted = {.site_id = 1u};
+    memset(wanted.content_hash, content, WORK_HASH_BYTES);
     desk_kit_fill_bytes(wanted.job_id, WORK_JOB_ID_BYTES, 1u);
     desk_kit_fill_bytes(wanted.pub_id, WORK_PUB_ID_BYTES, 2u);
     memcpy(wanted.playbook_hash, pages_plan_hash, WORK_HASH_BYTES);
     return desk_app_push_input(&pages_kit.app, WORK_RUN_WANTED, &wanted, sizeof wanted) == DESK_APP_OK && pages_turns(2u, 20u);
 }
 
-bool pages_show(void) {
-    char head[48];
+bool pages_want(void) {
+    return pages_want_content(0u);
+}
+
+bool pages_answer(const char *point, const char *page) {
+    char head[64];
     core_buf_t out;
     uint32_t number = 0u;
     if (readsim_asked(&pages_reader, &number) == 0u || !core_buf_init(&out, head, sizeof head)) return false;
     core_buf_put_str(&out, core_str_from_cstr("{\"page\":2,\"ask\":"));
     core_buf_put_u64(&out, number);
-    return readsim_say(&pages_reader, head, core_buf_len(&out)) && readsim_say_text(&pages_reader, pages_good_page) &&
+    core_buf_put_str(&out, core_str_from_cstr(point));
+    return readsim_say(&pages_reader, head, core_buf_len(&out)) && readsim_say_text(&pages_reader, page) &&
            pages_turns(4u, 20u);
+}
+
+bool pages_show(void) {
+    return pages_answer("", pages_good_page);
 }
 
 static bool pages_visit(void *context, const rawfile_record *record) {

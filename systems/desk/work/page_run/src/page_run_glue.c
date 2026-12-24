@@ -80,6 +80,18 @@ static void page_run_thunk_input_refused(const ev_view *view, const ev_head *hea
     page_run_on_input_refused(view, head, &event, out);
 }
 
+static void page_run_thunk_yes_set(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    work_run_yes_set event;
+    memcpy(&event, payload, sizeof event);
+    page_run_on_yes_set(view, head, &event, out);
+}
+
+static void page_run_thunk_yes_answered(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    work_yes_answered event;
+    memcpy(&event, payload, sizeof event);
+    page_run_on_yes_answered(view, head, &event, out);
+}
+
 static void page_run_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     ev_started event;
     memcpy(&event, payload, sizeof event);
@@ -166,6 +178,18 @@ static void page_run_state_thunk_link_written(void *state, const ev_head *head, 
     page_run_state_on_link_written(state, head, &event);
 }
 
+static void page_run_state_thunk_yes_wanted(void *state, const ev_head *head, const unsigned char *payload) {
+    work_yes_wanted event;
+    memcpy(&event, payload, sizeof event);
+    page_run_state_on_yes_wanted(state, head, &event);
+}
+
+static void page_run_state_thunk_yes_answered(void *state, const ev_head *head, const unsigned char *payload) {
+    work_yes_answered event;
+    memcpy(&event, payload, sizeof event);
+    page_run_state_on_yes_answered(state, head, &event);
+}
+
 static void page_run_state_thunk_restart(void *state, const ev_head *head, const unsigned char *payload) {
     ev_started event;
     memcpy(&event, payload, sizeof event);
@@ -205,6 +229,7 @@ static const ev_emit page_run_start_allowed_emits[] = {
 static const ev_emit page_run_answer_emits[] = {
     {.kind = WORK_PAGE_ASKED, .most = 1, .entry = &work_page_asked_entry},
     {.kind = WORK_PAGE_MOVED, .most = 1, .entry = &work_page_moved_entry},
+    {.kind = WORK_YES_WANTED, .most = 1, .entry = &work_yes_wanted_entry},
     {.kind = PAGE_RUN_SLOT_CLICK_WANTED, .most = 1, .entry = &work_guest_click_wanted_entry},
     {.kind = WORK_PAGE_STOPPED, .most = 1, .entry = &work_page_stopped_entry},
     {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
@@ -269,7 +294,7 @@ static const ev_handler page_run_handlers[] = {
     {.kind = WORK_SITE_START_ALLOWED, .least = sizeof(work_site_start_allowed), .entry = &work_site_start_allowed_entry,
      .handle = page_run_thunk_start_allowed, .emits = page_run_start_allowed_emits, .emit_count = 7},
     {.kind = WORK_PAGE_ANSWERED, .least = sizeof(pageread_done), .entry = &pageread_done_entry,
-     .handle = page_run_thunk_answer, .emits = page_run_answer_emits, .emit_count = 7},
+     .handle = page_run_thunk_answer, .emits = page_run_answer_emits, .emit_count = 8},
     {.kind = PAGE_RUN_SLOT_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .handle = page_run_thunk_tick, .emits = page_run_tick_emits, .emit_count = 6},
     {.kind = WORK_RUN_STOP_WANTED, .least = sizeof(work_run_stop_wanted), .entry = &work_run_stop_wanted_entry,
@@ -290,6 +315,10 @@ static const ev_handler page_run_handlers[] = {
      .handle = page_run_thunk_input_done, .emits = page_run_input_done_emits, .emit_count = 6},
     {.kind = PAGE_RUN_SLOT_INPUT_REFUSED, .least = sizeof(work_guest_input_refused), .entry = &work_guest_input_refused_entry,
      .handle = page_run_thunk_input_refused, .emits = page_run_halt_emits, .emit_count = 4},
+    {.kind = WORK_RUN_YES_SET, .least = sizeof(work_run_yes_set), .entry = &work_run_yes_set_entry,
+     .handle = page_run_thunk_yes_set, .emits = page_run_halt_emits, .emit_count = 4},
+    {.kind = WORK_YES_ANSWERED, .least = sizeof(work_yes_answered), .entry = &work_yes_answered_entry,
+     .handle = page_run_thunk_yes_answered, .emits = page_run_tick_emits, .emit_count = 6},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .handle = page_run_thunk_started, .emits = page_run_halt_emits, .emit_count = 4},
 };
@@ -321,6 +350,10 @@ static const ev_fold page_run_state_folds[] = {
      .fold = page_run_state_thunk_link_wanted},
     {.kind = WORK_PAGE_LINK_WRITTEN, .least = sizeof(work_page_link_written), .entry = &work_page_link_written_entry,
      .fold = page_run_state_thunk_link_written},
+    {.kind = WORK_YES_WANTED, .least = sizeof(work_yes_wanted), .entry = &work_yes_wanted_entry,
+     .fold = page_run_state_thunk_yes_wanted},
+    {.kind = WORK_YES_ANSWERED, .least = sizeof(work_yes_answered), .entry = &work_yes_answered_entry,
+     .fold = page_run_state_thunk_yes_answered},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .fold = page_run_state_thunk_restart},
 };
@@ -334,6 +367,7 @@ static const ev_read page_run_reads[] = {
     {.selector = "work.page_run", .bytes = sizeof(page_run_state)},
     {.selector = "work.run", .bytes = sizeof(run_state)},
     {.selector = "work.site_rest", .bytes = sizeof(site_rest_state)},
+    {.selector = "work.run_yes", .bytes = sizeof(run_yes_state)},
 };
 
 const ev_module page_run_module = {
@@ -361,90 +395,6 @@ const site_rest_state *page_run_read_rest(const ev_view *view) {
     return ev_view_state(view, 2, sizeof(site_rest_state));
 }
 
-bool page_run_emit_work_rejected(ev_out *out, const work_rejected *event) {
-    unsigned char *payload = ev_reserve(out, WORK_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
-}
-
-bool page_run_emit_work_page_run_started(ev_out *out, const work_page_run_started *event) {
-    unsigned char *payload = ev_reserve(out, WORK_PAGE_RUN_STARTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
-}
-
-bool page_run_emit_work_run_started(ev_out *out, const work_run_started *event) {
-    unsigned char *payload = ev_reserve(out, WORK_RUN_STARTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
-}
-
-bool page_run_emit_work_page_asked(ev_out *out, const work_page_asked *event) {
-    unsigned char *payload = ev_reserve(out, WORK_PAGE_ASKED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
-}
-
-bool page_run_emit_work_page_moved(ev_out *out, const work_page_moved *event) {
-    unsigned char *payload = ev_reserve(out, WORK_PAGE_MOVED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
-}
-
-bool page_run_emit_work_page_stopped(ev_out *out, const work_page_stopped *event) {
-    unsigned char *payload = ev_reserve(out, WORK_PAGE_STOPPED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
-}
-
-bool page_run_emit_work_run_ended(ev_out *out, const work_run_ended *event) {
-    unsigned char *payload = ev_reserve(out, WORK_RUN_ENDED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
-}
-
-bool page_run_emit_work_page_release_wanted(ev_out *out, const work_page_release_wanted *event) {
-    unsigned char *payload = ev_reserve(out, WORK_PAGE_RELEASE_WANTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
-}
-
-bool page_run_emit_work_page_link_wanted(ev_out *out, const work_page_link_wanted *event) {
-    unsigned char *payload = ev_reserve(out, WORK_PAGE_LINK_WANTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
-}
-
-bool page_run_emit_guest_key_wanted(ev_out *out, const work_guest_key_wanted *event) {
-    unsigned char *payload = ev_reserve(out, PAGE_RUN_SLOT_KEY_WANTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
-}
-
-bool page_run_emit_guest_click_wanted(ev_out *out, const work_guest_click_wanted *event) {
-    unsigned char *payload = ev_reserve(out, PAGE_RUN_SLOT_CLICK_WANTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
+const run_yes_state *page_run_read_yes(const ev_view *view) {
+    return ev_view_state(view, 3, sizeof(run_yes_state));
 }

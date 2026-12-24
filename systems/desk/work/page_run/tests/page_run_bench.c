@@ -9,8 +9,10 @@ static _Alignas(8) unsigned char page_bench_journal[PAGE_BENCH_JOURNAL];
 static page_run_state page_bench_page;
 static run_state page_bench_run;
 static site_rest_state page_bench_rest;
+static run_yes_state page_bench_yes;
 static evtest_kit page_bench_evkit;
-static const int64_t page_bench_time_us = INT64_C(1700000000000000);
+static const int64_t page_bench_begin_us = INT64_C(1700000000000000);
+static int64_t page_bench_time_us;
 
 static const ev_entry *const page_bench_foreign_entries[] = {
     &guest_console_unlocked_entry, &guest_monitor_up_entry, &clock_tick_entry, &clock_wake_entry,
@@ -36,9 +38,10 @@ static const ev_instance page_bench_instances[] = {
     {.module = &page_run_module, .state = &page_bench_page, .state_bytes = sizeof page_bench_page, .binds = page_bench_page_binds, .bind_count = 9},
     {.module = &run_module, .state = &page_bench_run, .state_bytes = sizeof page_bench_run, .binds = page_bench_run_binds, .bind_count = 17},
     {.module = &site_rest_module, .state = &page_bench_rest, .state_bytes = sizeof page_bench_rest, .binds = page_bench_rest_binds, .bind_count = 1},
+    {.module = &run_yes_module, .state = &page_bench_yes, .state_bytes = sizeof page_bench_yes},
 };
 
-static const ev_subsystem page_bench_subsystem = {.name = "work", .catalog = &work_catalog, .instances = page_bench_instances, .instance_count = 3};
+static const ev_subsystem page_bench_subsystem = {.name = "work", .catalog = &work_catalog, .instances = page_bench_instances, .instance_count = 4};
 
 static const ev_kind_ref page_bench_inputs[] = {
     {WORK_PAGE_PLAN_LOADED, &work_page_plan_loaded_entry},
@@ -50,6 +53,8 @@ static const ev_kind_ref page_bench_inputs[] = {
     {WORK_SITE_CLEARED, &work_site_cleared_entry},
     {WORK_SITE_LOOKING_SET, &work_site_looking_set_entry},
     {WORK_RUN_STOP_WANTED, &work_run_stop_wanted_entry},
+    {WORK_RUN_YES_SET, &work_run_yes_set_entry},
+    {WORK_YES_ANSWERED, &work_yes_answered_entry},
     {WORK_GUEST_CONSOLE_LOCKED, &work_guest_console_locked_entry},
     {WORK_GUEST_MONITOR_DOWN, &work_guest_monitor_down_entry},
     {WORK_GUEST_VM_EVENT, &work_guest_vm_event_entry},
@@ -68,11 +73,21 @@ bool page_bench_open_unreleased(void) {
     memset(&page_bench_page, 0, sizeof page_bench_page);
     memset(&page_bench_run, 0, sizeof page_bench_run);
     memset(&page_bench_rest, 0, sizeof page_bench_rest);
+    memset(&page_bench_yes, 0, sizeof page_bench_yes);
+    page_bench_time_us = page_bench_begin_us;
     return evtest_kit_open(&page_bench_evkit, &config, &extra, NULL) == EVTEST_OK;
 }
 
 bool page_bench_open(void) {
     return page_bench_open_unreleased() && page_bench_looking(PAGE_BENCH_SITE, 1u, WORK_SENT_BY_HOST) == EVTEST_OK;
+}
+
+int64_t page_bench_now(void) {
+    return page_bench_time_us;
+}
+
+void page_bench_clock(int64_t seconds) {
+    page_bench_time_us += seconds * 1000000;
 }
 
 evtest_kit *page_bench_kit(void) {
@@ -200,7 +215,7 @@ bool page_bench_start(void) {
     return page_bench_open() && page_bench_load(&plan) == EVTEST_OK && page_bench_want(PAGE_BENCH_PLAN) == EVTEST_OK;
 }
 
-static evtest_rc page_bench_next(void) {
+evtest_rc page_bench_next(void) {
     page_run_spot link = page_bench_link();
     switch (page_bench_page.page_state) {
     case WORK_PAGE_STATE_RELEASE_FIRST:

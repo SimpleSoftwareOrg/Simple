@@ -82,6 +82,11 @@ static void t_without_the_releases_nothing_begins(ctest_t *test) {
     CHECK_EQ_U64(test, pages_count(WORK_SITE_CLEARED), 0);
     CHECK_EQ_U64(test, pages_markers_in_status(), 0);
     CHECK(test, pages_status_has("last_clear_reason=run_active"));
+    CHECK(test, pages_status_has("page_run_ending=waits until the keys and the button are released"));
+    CHECK(test, pages_turns(200u, 100u));
+    CHECK_EQ_U64(test, pages_state()->release_tries, PAGE_RUN_RELEASE_TRIES);
+    CHECK_EQ_U64(test, pages_markers_in_status(), 0);
+    CHECK(test, pages_status_has("page_run_ending=keys and button not known to be released"));
 }
 
 static void t_the_next_order_tries_again(ctest_t *test) {

@@ -1,8 +1,8 @@
 # desk system composition root
 
 Declares `desk_system` (system number 8) with its two subsystems (`guest` in slot 1 with 4 instances, `work` in slot 2
-with 9 instances including `club_calls`, `outcall.queue` and `verify_client`), fail-closed initial states, 71 declared
-inputs, and 65 external outlets. The `guestmon` and `consolelock` library entries are appended to the catalog and bound
+with 11 instances including `club_calls`, `outcall.queue` and `verify_client`), fail-closed initial states, 78 declared
+inputs, and 69 external outlets. The `guestmon` and `consolelock` library entries are appended to the catalog and bound
 here as inputs and outlets, so both drivers push into the desk log through the ordinary inlet. The
 `outcall.request_headers`, `outcall.answered_headers` and `framecheck.wanted` / `framecheck.done` library entries are
 appended to the catalog and bound here as outlets and inputs; `work.screen_checks_loaded` and

@@ -2,6 +2,8 @@
 
 #include "apps/desk/ctl_spool/desk_ctl_spool.h"
 
+enum { DESK_SP_TOKENS_MOST = 7, DESK_SP_TOKENS_LEAST = 5 };
+
 typedef struct desk_sp_cmd_row {
     const char *name;
     uint8_t len;
@@ -15,6 +17,8 @@ static const desk_sp_cmd_row desk_sp_cmd_rows[] = {
     {"disable", 7u, DESK_CTL_REQ_DISABLE},
     {"look", 4u, DESK_CTL_REQ_LOOK},
     {"nolook", 6u, DESK_CTL_REQ_NOLOOK},
+    {"yes", 3u, DESK_CTL_REQ_YES},
+    {"noyes", 5u, DESK_CTL_REQ_NOYES},
 };
 
 const char *desk_ctl_request_name(uint8_t kind) {
@@ -49,11 +53,11 @@ static bool desk_sp_strip_line(core_str_t text, desk_ctl_span *out_line) {
     return true;
 }
 
-static bool desk_sp_collect_tokens(desk_ctl_span line, desk_ctl_span toks[6],
+static bool desk_sp_collect_tokens(desk_ctl_span line, desk_ctl_span toks[DESK_SP_TOKENS_MOST],
                                    uint32_t *out_count, desk_ctl_parse_err *err) {
     uint32_t count = 0u;
     while (line.len != 0u) {
-        if (count >= 6u) {
+        if (count >= (uint32_t)DESK_SP_TOKENS_MOST) {
             desk_ctl_set_err(err, 1u, "bad_req_fields");
             return false;
         }
@@ -63,7 +67,7 @@ static bool desk_sp_collect_tokens(desk_ctl_span line, desk_ctl_span toks[6],
         }
         count++;
     }
-    if (count < 5u) {
+    if (count < (uint32_t)DESK_SP_TOKENS_LEAST) {
         desk_ctl_set_err(err, 1u, "bad_req_fields");
         return false;
     }
@@ -71,7 +75,7 @@ static bool desk_sp_collect_tokens(desk_ctl_span line, desk_ctl_span toks[6],
     return true;
 }
 
-static bool desk_sp_split_request(core_str_t text, desk_ctl_span toks[6], uint32_t *out_count,
+static bool desk_sp_split_request(core_str_t text, desk_ctl_span toks[DESK_SP_TOKENS_MOST], uint32_t *out_count,
                                   desk_ctl_parse_err *err) {
     desk_ctl_span line;
     if (!desk_sp_strip_line(text, &line)) {
@@ -81,11 +85,16 @@ static bool desk_sp_split_request(core_str_t text, desk_ctl_span toks[6], uint32
     return desk_sp_collect_tokens(line, toks, out_count, err);
 }
 
-static bool desk_sp_parse_head(const desk_ctl_span toks[6], uint32_t count,
+static uint32_t desk_sp_more_tokens(uint8_t kind) {
+    if (kind == DESK_CTL_REQ_YES) return 2u;
+    return kind == DESK_CTL_REQ_REST ? 1u : 0u;
+}
+
+static bool desk_sp_parse_head(const desk_ctl_span toks[DESK_SP_TOKENS_MOST], uint32_t count,
                                desk_ctl_clear_req *out) {
     uint32_t version = 0u;
     if (!desk_sp_kind_of(toks[0], &out->kind)) return false;
-    if (count != (out->kind == DESK_CTL_REQ_REST ? 6u : 5u)) return false;
+    if (count != DESK_SP_TOKENS_LEAST + desk_sp_more_tokens(out->kind)) return false;
     if (!desk_ctl_parse_u32_span(toks[1], &version) || version != 1u) return false;
     if (!desk_ctl_site_name_ok((core_str_t){toks[2].ptr, toks[2].len})) return false;
     out->version = version;
@@ -94,14 +103,20 @@ static bool desk_sp_parse_head(const desk_ctl_span toks[6], uint32_t count,
     return true;
 }
 
-static bool desk_sp_parse_tail(const desk_ctl_span toks[6], desk_ctl_clear_req *out) {
+static bool desk_sp_parse_hashes(const desk_ctl_span toks[DESK_SP_TOKENS_MOST], desk_ctl_clear_req *out) {
+    return out->kind != DESK_CTL_REQ_YES || (desk_ctl_parse_hex_bytes(toks[3], out->plan_hash, sizeof out->plan_hash) &&
+                                             desk_ctl_parse_hex_bytes(toks[4], out->text_hash, sizeof out->text_hash));
+}
+
+static bool desk_sp_parse_tail(const desk_ctl_span toks[DESK_SP_TOKENS_MOST], desk_ctl_clear_req *out) {
     uint32_t minutes = 0u;
-    uint32_t time_index = out->kind == DESK_CTL_REQ_REST ? 4u : 3u;
+    uint32_t time_index = 3u + desk_sp_more_tokens(out->kind);
     uint32_t nonce_index = time_index + 1u;
     if (out->kind == DESK_CTL_REQ_REST) {
         if (!desk_ctl_parse_u32_span(toks[3], &minutes)) return false;
         if (minutes < DESK_CTL_REST_MIN_MINUTES || minutes > DESK_CTL_REST_MAX_MINUTES) return false;
     }
+    if (!desk_sp_parse_hashes(toks, out)) return false;
     if (!desk_ctl_parse_i64_span(toks[time_index], &out->req_time_us) || out->req_time_us <= 0) return false;
     if (!desk_ctl_parse_hex_bytes(toks[nonce_index], out->nonce, DESK_CTL_NONCE_BYTES)) return false;
     out->minutes = minutes;
@@ -109,7 +124,7 @@ static bool desk_sp_parse_tail(const desk_ctl_span toks[6], desk_ctl_clear_req *
 }
 
 bool desk_ctl_parse_request(core_str_t text, desk_ctl_clear_req *out, desk_ctl_parse_err *err) {
-    desk_ctl_span toks[6];
+    desk_ctl_span toks[DESK_SP_TOKENS_MOST];
     uint32_t count = 0u;
     if (out == NULL) return false;
     memset(out, 0, sizeof *out);
@@ -130,6 +145,13 @@ bool desk_ctl_parse_clear_req(core_str_t text, desk_ctl_clear_req *out, desk_ctl
     return true;
 }
 
+static void desk_sp_put_hash(core_buf_t *out, const uint8_t hash[WORK_HASH_BYTES]) {
+    char hex[2u * WORK_HASH_BYTES];
+    desk_ctl_hex_lower(hash, WORK_HASH_BYTES, hex);
+    core_buf_put_char(out, ' ');
+    core_buf_put_str(out, (core_str_t){hex, sizeof hex});
+}
+
 static bool desk_sp_format_body(const desk_ctl_clear_req *req, const char *name, core_buf_t *out) {
     char nonce_hex[DESK_CTL_NONCE_BYTES * 2u];
     desk_ctl_hex_lower(req->nonce, DESK_CTL_NONCE_BYTES, nonce_hex);
@@ -139,6 +161,10 @@ static bool desk_sp_format_body(const desk_ctl_clear_req *req, const char *name,
     if (req->kind == DESK_CTL_REQ_REST) {
         core_buf_put_char(out, ' ');
         core_buf_put_u64(out, (uint64_t)req->minutes);
+    }
+    if (req->kind == DESK_CTL_REQ_YES) {
+        desk_sp_put_hash(out, req->plan_hash);
+        desk_sp_put_hash(out, req->text_hash);
     }
     core_buf_put_char(out, ' ');
     core_buf_put_u64(out, (uint64_t)req->req_time_us);
@@ -184,6 +210,8 @@ static bool desk_sp_fill_req(ports_wall_t wall, ports_random_t random,
     req->version = 1u;
     req->kind = spec->kind;
     req->minutes = spec->kind == DESK_CTL_REQ_REST ? spec->minutes : 0u;
+    memcpy(req->plan_hash, spec->plan_hash, sizeof req->plan_hash);
+    memcpy(req->text_hash, spec->text_hash, sizeof req->text_hash);
     req->site_len = desk_ctl_u8_from_u32(desk_ctl_u32_from_size(spec->site_name.len));
     memcpy(req->site_name, spec->site_name.ptr, spec->site_name.len);
     req->req_time_us = now.sec * INT64_C(1000000) + (int64_t)now.ms * INT64_C(1000);

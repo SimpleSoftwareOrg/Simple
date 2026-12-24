@@ -4,9 +4,9 @@
 #include "systems/desk/work/run_plan/run_plan.h"
 #include "systems/desk/work/run_rules/run_rules.h"
 
-page_run_who page_run_who_runs(const page_run_state *state) {
+page_run_who page_run_who_runs(const page_run_state *state, int64_t time_us) {
     page_run_who who = {.state = state, .plan_hash = state->active_plan_hash, .site_hash = state->active_site_hash,
-                        .run_id = state->run_id, .site_id = state->site_id};
+                        .time_us = time_us, .run_id = state->run_id, .site_id = state->site_id};
     memcpy(who.job_id, state->job_id, sizeof who.job_id);
     memcpy(who.pub_id, state->pub_id, sizeof who.pub_id);
     return who;
@@ -18,7 +18,7 @@ static void page_run_ask(const page_run_who *who, const page_run_next *next, ev_
     memcpy(asked.plan_hash, who->plan_hash, sizeof asked.plan_hash);
     memcpy(asked.site_hash, who->site_hash, sizeof asked.site_hash);
     asked.step_index = run_u16_of(next->step_index);
-    if (asked.question == PAGEREAD_KIND_LOCATE) {
+    if (asked.question == PAGEREAD_KIND_LOCATE && next->page_state >= WORK_PAGE_STATE_LINK) {
         asked.flags = WORK_PAGE_ASKED_START_PAGE;
     }
     if (next->spot.point_x != 0u || next->spot.point_y != 0u) {
@@ -48,6 +48,15 @@ static void page_run_write_link(const page_run_who *who, ev_out *out) {
     memcpy(wanted.plan_hash, who->plan_hash, sizeof wanted.plan_hash);
     memcpy(wanted.site_hash, who->site_hash, sizeof wanted.site_hash);
     (void)page_run_emit_work_page_link_wanted(out, &wanted);
+}
+
+static void page_run_ask_yes_now(const page_run_who *who, const page_run_next *next, ev_out *out) {
+    work_yes_wanted wanted = {.request_num = who->state->last_num + 1u, .run_id = who->run_id, .site_id = who->site_id,
+                              .before = page_run_before(next->page_state)};
+    memcpy(wanted.plan_hash, who->plan_hash, sizeof wanted.plan_hash);
+    memcpy(wanted.site_hash, who->site_hash, sizeof wanted.site_hash);
+    memcpy(wanted.text_hash, who->state->content_hash, sizeof wanted.text_hash);
+    (void)page_run_emit_work_yes_wanted(out, &wanted);
 }
 
 static void page_run_press_start(const page_run_who *who, const page_run_next *next, ev_out *out) {
@@ -98,6 +107,15 @@ static void page_run_stop(const page_run_who *who, const page_run_next *next, ev
     }
 }
 
+static void page_run_click_or_stop(const page_run_who *who, const page_run_next *next, ev_out *out) {
+    page_run_next stop = page_run_stop_with(WORK_PAGE_WHY_JOB, WORK_YES_WHY_OVER);
+    if (page_run_may_click(who, next->page_state)) {
+        page_run_click(who, next, out);
+    } else {
+        page_run_stop(who, &stop, out);
+    }
+}
+
 static void page_run_act(const page_run_who *who, const page_run_next *next, ev_out *out) {
     if (next->verb == PAGE_RUN_LET_GO) {
         page_run_let_go(who, next->page_state, out);
@@ -106,7 +124,9 @@ static void page_run_act(const page_run_who *who, const page_run_next *next, ev_
     } else if (next->verb == PAGE_RUN_PRESS_START) {
         page_run_press_start(who, next, out);
     } else if (next->verb == PAGE_RUN_CLICK) {
-        page_run_click(who, next, out);
+        page_run_click_or_stop(who, next, out);
+    } else if (next->verb == PAGE_RUN_ASK_YES) {
+        page_run_ask_yes_now(who, next, out);
     }
 }
 

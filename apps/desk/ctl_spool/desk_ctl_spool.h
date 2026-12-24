@@ -20,6 +20,8 @@ typedef struct desk_ctl_clear_req {
     char site_name[DESK_CTL_SITE_NAME_MAX + 1u];
     int64_t req_time_us;
     uint8_t nonce[DESK_CTL_NONCE_BYTES];
+    uint8_t plan_hash[WORK_HASH_BYTES];
+    uint8_t text_hash[WORK_HASH_BYTES];
 } desk_ctl_clear_req;
 
 typedef struct desk_ctl_request_spec {
@@ -27,6 +29,8 @@ typedef struct desk_ctl_request_spec {
     uint32_t minutes;
     uint8_t kind;
     uint8_t reserved[3];
+    uint8_t plan_hash[WORK_HASH_BYTES];
+    uint8_t text_hash[WORK_HASH_BYTES];
 } desk_ctl_request_spec;
 
 typedef struct desk_ctl_ignored_entry {

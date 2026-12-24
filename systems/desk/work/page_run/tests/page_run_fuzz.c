@@ -1,9 +1,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "systems/desk/work/page_run/tests/page_run_bench.h"
+#include "systems/desk/work/page_run/tests/page_run_acting.h"
 
-enum { PAGE_FUZZ_EVENTS = 60, PAGE_FUZZ_KINDS = 16 };
+enum { PAGE_FUZZ_EVENTS = 60, PAGE_FUZZ_KINDS = 19 };
 
 typedef struct page_fuzz_before {
     uint32_t active;
@@ -20,6 +20,7 @@ typedef struct page_fuzz_seen {
 } page_fuzz_seen;
 
 static page_run_spot page_fuzz_seen_link;
+static bool page_fuzz_taken_back;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -55,6 +56,20 @@ static evtest_rc page_fuzz_looking(uint8_t choice) {
     return page_bench_looking(PAGE_BENCH_SITE + (choice & 1u), (choice >> 1u) & 1u, WORK_SENT_BY_HOST + ((choice >> 2u) & 1u));
 }
 
+static evtest_rc page_fuzz_yes(uint8_t choice) {
+    uint8_t given = choice % 4u != 0u ? 1u : 0u;
+    if (!acting_give(given, 0)) return EVTEST_INVALID;
+    page_fuzz_taken_back = given == 0u;
+    return EVTEST_OK;
+}
+
+static evtest_rc page_fuzz_acting(uint8_t kind, uint8_t choice) {
+    if (kind == 16u) return page_fuzz_yes(choice);
+    if (kind == 17u) return acting_load(1u) ? EVTEST_OK : EVTEST_INVALID;
+    page_bench_clock((int64_t)choice * 4 - 40);
+    return page_bench_ticks(1u);
+}
+
 static evtest_rc page_fuzz_outside(uint8_t kind, uint8_t choice) {
     switch (kind) {
     case 7: return page_bench_restart();
@@ -84,10 +99,11 @@ static evtest_rc page_fuzz_opening(uint8_t kind, uint8_t choice) {
 }
 
 static evtest_rc page_fuzz_send(uint8_t kind, uint8_t choice) {
+    if (kind % PAGE_FUZZ_KINDS > 15u) return page_fuzz_acting(kind % PAGE_FUZZ_KINDS, choice);
     if (kind % PAGE_FUZZ_KINDS > 10u) return page_fuzz_opening(kind % PAGE_FUZZ_KINDS, choice);
     switch (kind % PAGE_FUZZ_KINDS) {
     case 0: return page_fuzz_load(choice);
-    case 1: return page_bench_want(PAGE_BENCH_PLAN);
+    case 1: return page_bench_want((choice & 1u) != 0u ? ACTING_PLAN : PAGE_BENCH_PLAN);
     case 2: return page_bench_answer(1u + choice % PAGEREAD_BAD_REQUEST);
     case 3: return page_bench_answer_num(choice, PAGEREAD_YES);
     case 4: return page_bench_ticks(1u);
@@ -108,6 +124,22 @@ static void page_fuzz_count(page_fuzz_seen *seen) {
     seen->stopped = page_bench_said(WORK_PAGE_STOPPED, &stopped, sizeof stopped);
 }
 
+static bool page_fuzz_acts(const page_run_state *state) {
+    for (uint32_t idx = 0u; idx < state->step_count; idx++) {
+        if (state->steps[idx].kind != WORK_PAGE_STEP_OPEN) return true;
+    }
+    return false;
+}
+
+static void page_fuzz_check_click(const page_fuzz_before *before) {
+    const page_run_state *state = page_bench_state();
+    bool opens = before->page_state == WORK_PAGE_STATE_START_LOOK_AGAIN && state->page_state == WORK_PAGE_STATE_START_CLICK;
+    bool acts = before->page_state == WORK_PAGE_STATE_SPOT_AGAIN && state->page_state == WORK_PAGE_STATE_CLICK;
+    page_fuzz_require(opens || (acts && page_fuzz_acts(state)));
+    page_fuzz_require(!page_fuzz_acts(state) || (!page_fuzz_taken_back && page_bench_now() < state->yes_end_us));
+    page_fuzz_require(!page_fuzz_acts(state) || (state->yes_held & (1u << (opens ? WORK_YES_BEFORE_OPEN : WORK_YES_BEFORE_CHANGE))) != 0u);
+}
+
 static void page_fuzz_check_acts(const page_fuzz_before *before) {
     const page_run_state *state = page_bench_state();
     work_guest_key_wanted key;
@@ -117,7 +149,7 @@ static void page_fuzz_check_acts(const page_fuzz_before *before) {
         page_fuzz_require(key.key_code == GUEST_KEY_HOME && key.modifiers == GUEST_MOD_ALT && state->active != 0u);
     }
     if (page_bench_said(WORK_GUEST_CLICK_WANTED, &click, sizeof click)) {
-        page_fuzz_require(before->page_state == WORK_PAGE_STATE_START_LOOK_AGAIN && state->page_state == WORK_PAGE_STATE_START_CLICK);
+        page_fuzz_check_click(before);
         page_fuzz_require(click.pos_x == before->spot.point_x && click.pos_y == before->spot.point_y);
         page_fuzz_require(memcmp(&before->spot, &page_fuzz_seen_link, sizeof page_fuzz_seen_link) == 0 && click.flags == 0u);
     }
@@ -144,7 +176,7 @@ static void page_fuzz_check(const page_fuzz_before *before) {
     page_fuzz_require(seen.started == 0u || (before->ending == 0u && state->own_test != 0u));
     page_fuzz_require(seen.stopped <= seen.ended);
     page_fuzz_require(seen.asked == 0u || state->active != 0u);
-    page_fuzz_require(state->active == 0u || page_bench_may_look());
+    page_fuzz_require(state->active == 0u || page_fuzz_acts(state) || page_bench_may_look());
     page_fuzz_require(state->active != 0u || state->ending != 0u || state->open_num == 0u);
     page_fuzz_require(state->open_num == 0u || state->open_num == state->last_num);
     page_fuzz_require((state->active != 0u || state->ending != 0u) == (state->page_state != WORK_PAGE_STATE_IDLE));
@@ -169,7 +201,14 @@ static bool page_fuzz_begin(uint8_t choice) {
         WORK_PAGE_STATE_START_PAGE, WORK_PAGE_STATE_START_FIND, WORK_PAGE_STATE_START_LOOK, WORK_PAGE_STATE_START_LOOK_AGAIN,
         WORK_PAGE_STATE_START_CLICK,
     };
-    uint8_t page_state = states[choice % sizeof states];
+    static const uint8_t acting[] = {
+        WORK_PAGE_STATE_START_LOOK_AGAIN, WORK_PAGE_STATE_FIND, WORK_PAGE_STATE_SPOT, WORK_PAGE_STATE_SPOT_PAUSE, WORK_PAGE_STATE_SPOT_AGAIN,
+        WORK_PAGE_STATE_CLICK,
+    };
+    uint8_t place = choice % (sizeof states + sizeof acting);
+    page_fuzz_taken_back = false;
+    if (place >= sizeof states) return acting_reach(acting[place - sizeof states]);
+    uint8_t page_state = states[place];
     page_bench_plan plan = page_bench_usual();
     if (page_state != WORK_PAGE_STATE_IDLE) return page_bench_reach(page_state);
     return page_bench_open() && page_bench_load(&plan) == EVTEST_OK;

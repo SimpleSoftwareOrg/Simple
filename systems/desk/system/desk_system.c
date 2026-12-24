@@ -19,6 +19,7 @@
 #include "systems/desk/work/landmark_check/landmark_check.h"
 #include "systems/desk/work/page_run/page_run.h"
 #include "systems/desk/work/run/run.h"
+#include "systems/desk/work/run_yes/run_yes.h"
 #include "systems/desk/work/site_rest/site_rest.h"
 #include "systems/desk/work/verify/verify.h"
 #include "systems/desk/work/verify_client/verify_client.h"
@@ -39,6 +40,7 @@ static console_lock_state desk_console_lock_state;
 static guest_gate_state desk_guest_gate_state;
 static run_state desk_run_state;
 static page_run_state desk_page_run_state;
+static run_yes_state desk_run_yes_state;
 static verify_state desk_verify_state;
 static evidence_state desk_evidence_state;
 static site_rest_state desk_site_rest_state;
@@ -183,6 +185,7 @@ static const ev_instance desk_work_instances[DESK_WORK_INSTANCES] = {
      .binds = desk_verify_client_binds, .bind_count = sizeof desk_verify_client_binds / sizeof desk_verify_client_binds[0]},
     {.module = &page_run_module, .state = &desk_page_run_state, .state_bytes = sizeof desk_page_run_state,
      .binds = desk_page_run_binds, .bind_count = sizeof desk_page_run_binds / sizeof desk_page_run_binds[0]},
+    {.module = &run_yes_module, .state = &desk_run_yes_state, .state_bytes = sizeof desk_run_yes_state},
 };
 
 static const ev_subsystem desk_subsystems[] = {
@@ -267,6 +270,7 @@ static const ev_kind_ref desk_inputs[DESK_INPUT_COUNT] = {
     {WORK_PAGE_PLAN_LOADED, &work_page_plan_loaded_entry},
     {WORK_PAGE_ANSWERED, &pageread_done_entry},
     {WORK_SITE_LOOKING_SET, &work_site_looking_set_entry},
+    {WORK_RUN_YES_SET, &work_run_yes_set_entry},
     {WORK_PAGE_RELEASED, &work_page_released_entry},
     {WORK_PAGE_LINK_WRITTEN, &work_page_link_written_entry},
     {GUEST_INPUT_END_WANTED, &guest_input_end_wanted_entry},

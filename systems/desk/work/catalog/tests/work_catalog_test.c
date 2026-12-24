@@ -55,7 +55,8 @@ static void t_work_catalog_pins_stop_reasons_and_enums(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_RUN_FLAG_PREPARE_ONLY, 2);
     CHECK_EQ_U64(test, WORK_REJECT_BUSY, 1);
     CHECK_EQ_U64(test, WORK_REJECT_NOT_RELEASED, 10);
-    CHECK_EQ_U64(test, WORK_REJECT_MAX, 10);
+    CHECK_EQ_U64(test, WORK_REJECT_NO_YES, 11);
+    CHECK_EQ_U64(test, WORK_REJECT_MAX, 11);
 }
 
 static void t_work_catalog_pins_step_and_verify_enums(ctest_t *test) {
@@ -119,7 +120,7 @@ static void t_work_output_ranges_checked(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&work_rejected_entry, raw_rejected, 16), EVCAT_VALID);
     ended.stop_reason = 15;
     started.step_kind = 7;
-    rejected.reason = 11;
+    rejected.reason = 12;
     memcpy(raw_ended, &ended, sizeof ended);
     memcpy(raw_started, &started, sizeof started);
     memcpy(raw_rejected, &rejected, sizeof rejected);

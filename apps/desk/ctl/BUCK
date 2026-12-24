@@ -10,6 +10,7 @@ c_library(
         "desk_ctl_settings_apply.c",
         "desk_ctl_status.c",
         "desk_ctl_status_facts.c",
+        "desk_ctl_status_pages.c",
     ],
     headers = [
         "desk_ctl.h",
@@ -24,6 +25,7 @@ c_library(
         "//systems/desk/work/club_calls:club_calls",
         "//systems/desk/work/page_run:page_run",
         "//systems/desk/work/run:run",
+        "//systems/desk/work/run_yes:run_yes",
         "//systems/desk/work/verify:verify",
         "//systems/desk/work/verify_client:verify_client",
     ],
@@ -57,6 +59,8 @@ c_test(
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
         "//systems/desk/system:system",
+        "//systems/desk/work/page_run:page_run",
+        "//systems/desk/work/run_yes:run_yes",
         "//systems/desk/work/verify_client:verify_client",
     ],
 )

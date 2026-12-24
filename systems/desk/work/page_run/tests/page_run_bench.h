@@ -7,6 +7,7 @@
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/work/page_run/page_run.h"
 #include "systems/desk/work/run/run.h"
+#include "systems/desk/work/run_yes/run_yes.h"
 #include "systems/desk/work/site_rest/site_rest.h"
 
 enum {
@@ -64,6 +65,9 @@ uint32_t page_bench_count(void);
 bool page_bench_rejected(uint16_t reason);
 bool page_bench_ended(uint8_t result, uint8_t stop_reason, uint8_t next_action);
 bool page_bench_stopped(uint8_t why, uint8_t outcome);
+evtest_rc page_bench_next(void);
+int64_t page_bench_now(void);
+void page_bench_clock(int64_t seconds);
 evtest_kit *page_bench_kit(void);
 
 #endif

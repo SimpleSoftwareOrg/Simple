@@ -136,6 +136,12 @@ c_test(
 )
 
 c_test(
+    name = "desk_root_yes_test",
+    srcs = ["tests/desk_root_yes_test.c"],
+    deps = _TEST_DEPS + [":desk_root_pages_kit"],
+)
+
+c_test(
     name = "desk_root_stops_test",
     srcs = ["tests/desk_root_stops_test.c"],
     deps = _TEST_DEPS + [":desk_root_pages_kit"],

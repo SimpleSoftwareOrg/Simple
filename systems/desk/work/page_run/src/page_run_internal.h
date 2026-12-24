@@ -7,6 +7,7 @@
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/work/page_run/page_run.h"
 #include "systems/desk/work/run/run.h"
+#include "systems/desk/work/run_yes/run_yes.h"
 #include "systems/desk/work/site_rest/site_rest.h"
 
 enum {
@@ -32,6 +33,7 @@ typedef enum page_run_verb {
     PAGE_RUN_WRITE_LINK,
     PAGE_RUN_PRESS_START,
     PAGE_RUN_CLICK,
+    PAGE_RUN_ASK_YES,
     PAGE_RUN_SETTLED,
     PAGE_RUN_STOP,
     PAGE_RUN_FINISH
@@ -52,6 +54,7 @@ typedef struct page_run_who {
     const page_run_state *state;
     const uint8_t *plan_hash;
     const uint8_t *site_hash;
+    int64_t time_us;
     uint32_t run_id;
     uint16_t site_id;
     uint8_t job_id[WORK_JOB_ID_BYTES];
@@ -62,7 +65,14 @@ bool page_run_plan_runnable(const page_run_state *state);
 bool page_run_released(const page_run_state *state, const site_rest_state *rest, uint16_t site_id);
 page_run_next page_run_after_answer(const page_run_state *state, const pageread_done *done);
 page_run_next page_run_after_tick(const page_run_state *state, uint32_t delta);
-page_run_next page_run_after_start_answer(const page_run_state *state, const pageread_done *done);
+page_run_next page_run_after_spot_answer(const page_run_state *state, const pageread_done *done);
+page_run_next page_run_after_spot_pause(const page_run_state *state);
+page_run_next page_run_after_yes_answer(const page_run_state *state, const work_yes_answered *event);
+page_run_next page_run_next_step(const page_run_state *state);
+bool page_run_acts(const page_run_state *state);
+bool page_run_may_click(const page_run_who *who, uint8_t page_state);
+uint8_t page_run_before(uint8_t page_state);
+uint8_t page_run_yes_problem(const ev_view *view, const page_run_state *state, const ev_head *head, const work_site_start_allowed *event);
 page_run_next page_run_after_release(const page_run_state *state, const work_page_released *event);
 page_run_next page_run_after_link(const page_run_state *state, const work_page_link_written *event);
 page_run_next page_run_after_act(const page_run_state *state);
@@ -79,6 +89,7 @@ uint8_t page_run_stop_reason(const page_run_next *next);
 const page_run_state *page_run_read_state(const ev_view *view);
 const run_state *page_run_read_run(const ev_view *view);
 const site_rest_state *page_run_read_rest(const ev_view *view);
+const run_yes_state *page_run_read_yes(const ev_view *view);
 bool page_run_emit_work_rejected(ev_out *out, const work_rejected *event);
 bool page_run_emit_work_page_run_started(ev_out *out, const work_page_run_started *event);
 bool page_run_emit_work_run_started(ev_out *out, const work_run_started *event);
@@ -88,9 +99,10 @@ bool page_run_emit_work_page_stopped(ev_out *out, const work_page_stopped *event
 bool page_run_emit_work_run_ended(ev_out *out, const work_run_ended *event);
 bool page_run_emit_work_page_release_wanted(ev_out *out, const work_page_release_wanted *event);
 bool page_run_emit_work_page_link_wanted(ev_out *out, const work_page_link_wanted *event);
+bool page_run_emit_work_yes_wanted(ev_out *out, const work_yes_wanted *event);
 bool page_run_emit_guest_key_wanted(ev_out *out, const work_guest_key_wanted *event);
 bool page_run_emit_guest_click_wanted(ev_out *out, const work_guest_click_wanted *event);
-page_run_who page_run_who_runs(const page_run_state *state);
+page_run_who page_run_who_runs(const page_run_state *state, int64_t time_us);
 void page_run_carry_out(const page_run_who *who, const page_run_next *next, ev_out *out);
 void page_run_halt(const ev_view *view, uint8_t why, ev_out *out);
 
@@ -107,6 +119,8 @@ void page_run_on_released(const ev_view *view, const ev_head *head, const work_p
 void page_run_on_link_written(const ev_view *view, const ev_head *head, const work_page_link_written *event, ev_out *out);
 void page_run_on_input_done(const ev_view *view, const ev_head *head, const work_guest_input_done *event, ev_out *out);
 void page_run_on_input_refused(const ev_view *view, const ev_head *head, const work_guest_input_refused *event, ev_out *out);
+void page_run_on_yes_set(const ev_view *view, const ev_head *head, const work_run_yes_set *event, ev_out *out);
+void page_run_on_yes_answered(const ev_view *view, const ev_head *head, const work_yes_answered *event, ev_out *out);
 void page_run_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 
 void page_run_state_on_plan(page_run_state *state, const ev_head *head, const work_page_plan_loaded *event, ev_bytes tail);
@@ -120,6 +134,8 @@ void page_run_state_on_release_wanted(page_run_state *state, const ev_head *head
 void page_run_state_on_link_wanted(page_run_state *state, const ev_head *head, const work_page_link_wanted *event);
 void page_run_state_on_released(page_run_state *state, const ev_head *head, const work_page_released *event);
 void page_run_state_on_link_written(page_run_state *state, const ev_head *head, const work_page_link_written *event);
+void page_run_state_on_yes_wanted(page_run_state *state, const ev_head *head, const work_yes_wanted *event);
+void page_run_state_on_yes_answered(page_run_state *state, const ev_head *head, const work_yes_answered *event);
 void page_run_state_on_tick(page_run_state *state, const ev_head *head, const clock_tick *event);
 void page_run_state_on_wake(page_run_state *state, const ev_head *head, const clock_wake *event);
 void page_run_state_on_restart(page_run_state *state, const ev_head *head, const ev_started *event);

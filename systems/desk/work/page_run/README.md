@@ -4,9 +4,9 @@ Walks one plan of format 2 (`lib/fmt/deskplan`) on a page that the page reader (
 closed question at a time and goes on only after the wanted answer. No I/O, no clock of its own, no name, address or
 text: a control is its place in the plan, and the app turns `work.page_asked` into the question for the reader.
 
-Built: states 0 to 5, 45 to 50 and 58 to 60, for a plan whose job is `check_signed_in` and whose steps are all `open`. They bring up
-the address of the first step and look for the page of each step. Every other plan is refused at its start (`WORK_REJECT_BAD_STEP`).
-All other states are the agreed way for typing (b) and for the last button (c).
+Built: states 0 to 6, 9 to 12, 45 to 50 and 58 to 62. Two kinds of plan start: one whose job is `check_signed_in` and whose steps are all
+`open`, which only looks, and one whose job is `prepare` and whose steps are `open` and `click`, which needs a person's yes. Every other plan
+is refused at its start (`WORK_REJECT_BAD_STEP`). All other states are the agreed way for typing (b) and for the last button (c).
 
 ## The rule
 
@@ -29,10 +29,11 @@ A start is refused when one of these is missing, and nothing has gone out then:
   description. Off when nothing was said. The release of the host counts only for a plan that the loader marked as our own test
   pages (`own_test`); a release of the club opens nothing yet, so no real site can be looked at. Refused: `WORK_REJECT_NOT_RELEASED`.
   Taken back by anybody, or given for another description, it stops the run (reason 13).
-- **A person's yes** for this job stands in the log, for every plan that has a step other than `open`. It names the hash of the
-  text, the hashes of the pictures and the site. This is before the first act, because an upload already reaches the site.
-  The yes is looked at again before each upload and in 40. When it is taken back or the content changes, the run stops in any state.
-- The copy of the profile from before the run is kept (`profile.sh keep`), for every plan that has a step other than `open`.
+- **A person's yes** for this job, for every plan that has a step other than `open`. [`run_yes`](../run_yes/README.md) is the only one that
+  says it: at the start from the state (refused: `WORK_REJECT_NO_YES`, `detail` says why), and again in 61 and 62 with an answer of its own.
+  It names the plan, the site's description, the content and the site. When it is taken back, the run stops in any state (reason 13).
+- To be built with the first mark **closed**: the copy of the profile from before the run is kept (`profile.sh keep`), for every plan that
+  has a step other than `open`.
 - No text of the plan has a line break or a character that needs a number.
 
 The loader refuses a plan (not a run, halfway) in which after the first `type` comes an `open`, an `upload` or a `click`
@@ -63,13 +64,15 @@ A run always goes through the start page, also when the wanted page is already u
 | 47 | start pause | nothing | 2 ticks | 48 |
 | 48 | find the link | `LOCATE` for the one link of the start page, no point | `yes`, or `no` with a point; both are kept | 49 |
 | | | | `none` or `wrong address`, and T is not over | 47 |
-| 49 | link 1 | the same with the point | `yes`, same point; the box is kept | 58 |
+| 49 | link 1 | the same with the point | `yes`, same point; the box is kept | 58, or 61 when a step of the plan is not `open` |
+| 61 | may it open | `work.yes_wanted` before `open`, with the hash of the content | `work.yes_answered`: yes, with the same number | 58 |
 | 58 | link pause | nothing | 2 ticks | 59 |
 | 59 | link 2 | the same with the point | `yes`, same point and box | 60 |
 | 60 | click the link | move and one click, in one command | the guest has taken it, in 5 s | 1 |
 | **b** | **find and click** | | | |
-| 6 | find | `LOCATE` without a point | `yes`, or `no` with a point | 9 |
+| 6 | find | `LOCATE` without a point | `yes`, or `no` with a point | 62 before the first act of the run, else 9 |
 | | | | `above` or `below`, and a `scroll` of the plan has turns left | 7 |
+| 62 | may it change | `work.yes_wanted` before `change` | `work.yes_answered`: yes, with the same number | 9 |
 | 7 | scroll | wheel, one turn | the guest has taken it | 8 |
 | 8 | scroll pause | nothing | 2 ticks | 6 |
 | 9 | locate 1 | `LOCATE` with the point | `yes`; point and box are kept | 10 |
@@ -118,6 +121,9 @@ A run always goes through the start page, also when the wanted page is already u
 | 44 | result | the plan's read-back, looking only | the page shows the post | done (57) |
 | | | | it does not yet, and T is not over | 44, at the next tick |
 
+A yes of 61 or 62 is good for the click for 20 s from its question, by the ticks and by the clock, and never after its own end; a clock that
+goes back makes it useless. After the first act on the site it holds to its end. Too old at the click: stop (reason 13), no second question.
+
 Between 13 and 41 the filter is closed, over every field and every step between them. It may be closed for 10 minutes in a run;
 over it: stop.
 
@@ -142,7 +148,7 @@ They work in **every** state of a run, also in the pauses. The first one counts;
 | 11 `NOT_TAKEN` | the guest refused an act (`outcome` says why) or did not take it in 5 s, or it took one that nobody waited for | `UNEXPECTED_SCREEN`, or `CAP_REACHED` for a limit, as in `work.run` | a person |
 | b: 12 `FILTER` | the filter did not close or open, cannot tell its state, or was closed too long | `VERIFIER_UNAVAILABLE` | a person |
 | 13 `JOB` | the release for looking was taken back or is for another description | `NONE` | a person |
-| | b: the job no longer holds, or the person's yes was taken back or is for other content | `NONE` | a person |
+| | the person's yes was taken back, is over, too old, or for something else; `outcome` is the why of `work.yes_answered` | `NONE` | a person |
 | 14 `LINK` | the link was not written: another plan is loaded, the host is not on the guest's list, the file cannot be written, or no answer in 5 s | `VERIFIER_UNAVAILABLE` | a person |
 | 15 `MOVED` | the link has another point or another box than before | `UNEXPECTED_SCREEN` | a person |
 
@@ -227,6 +233,7 @@ why, the reader's outcome and, for `EQUAL`, the position of the first difference
 - A page run does not look whether the read-back of an earlier picture run is still open.
 - In 51 a held space may still be down in the guest. It can only fill the field: the filter is closed and is not opened for this
   guest any more.
+- States 7 and 8 are not built: a control above or below the screen is a stop.
 - Of the ending only 50 is built. Its order goes out three times in all, 5 s apart and once more after each restart; then the state stays,
   every start is refused, and a confirmation that comes late still counts. When the guest ends in 50, the state is 0.
 - `silent` can also hide an upload that went well; the outcome is kept in the stop so that the person can tell.

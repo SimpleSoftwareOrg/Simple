@@ -4,12 +4,15 @@ c_library(
     name = "page_run",
     srcs = [
         "src/page_run_act.c",
+        "src/page_run_emit.c",
         "src/page_run_fold.c",
         "src/page_run_glue.c",
         "src/page_run_handle.c",
         "src/page_run_opening.c",
         "src/page_run_rules.c",
+        "src/page_run_spot.c",
         "src/page_run_start.c",
+        "src/page_run_yes.c",
     ],
     headers = [
         "page_run.h",
@@ -24,6 +27,7 @@ c_library(
         "//systems/desk/work/run:run",
         "//systems/desk/work/run_plan:run_plan",
         "//systems/desk/work/run_rules:run_rules",
+        "//systems/desk/work/run_yes:run_yes",
         "//systems/desk/work/site_rest:site_rest",
     ],
     exported_deps = [
@@ -45,6 +49,7 @@ c_library(
         "//systems/desk/guest/catalog:catalog",
         "//systems/desk/work/catalog:catalog",
         "//systems/desk/work/run:run",
+        "//systems/desk/work/run_yes:run_yes",
         "//systems/desk/work/site_rest:site_rest",
     ],
 )
@@ -91,8 +96,27 @@ c_test(
     deps = [":bench"],
 )
 
+c_library(
+    name = "acting",
+    srcs = ["tests/page_run_acting.c"],
+    headers = ["tests/page_run_acting.h"],
+    exported_deps = [":bench"],
+)
+
+c_test(
+    name = "page_run_yes_test",
+    srcs = ["tests/page_run_yes_test.c"],
+    deps = [":acting"],
+)
+
+c_test(
+    name = "page_run_spot_test",
+    srcs = ["tests/page_run_spot_test.c"],
+    deps = [":acting"],
+)
+
 c_fuzz(
     name = "page_run_fuzz",
     srcs = ["tests/page_run_fuzz.c"],
-    deps = [":bench"],
+    deps = [":acting"],
 )

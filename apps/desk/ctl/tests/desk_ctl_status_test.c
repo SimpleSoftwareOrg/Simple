@@ -7,6 +7,8 @@
 #include "lib/sim/simclock/simclock.h"
 #include "lib/sim/simfs/simfs.h"
 #include "systems/desk/system/desk_system.h"
+#include "systems/desk/work/page_run/page_run.h"
+#include "systems/desk/work/run_yes/run_yes.h"
 #include "systems/desk/work/verify_client/verify_client.h"
 
 enum {
@@ -218,6 +220,16 @@ static void desk_ctl_status_test_fill_max_ctl(desk_ctl_state *ctl) {
     ctl->spool_ignored = UINT64_MAX;
 }
 
+static bool desk_ctl_status_test_fill_max_pages(desk_app *app) {
+    page_run_state *pages = desk_ctl_status_test_module_state(app, &page_run_module);
+    run_yes_state *yes = desk_ctl_status_test_module_state(app, &run_yes_module);
+    if (pages == NULL || yes == NULL) return false;
+    pages->ending = 1u;
+    pages->release_tries = PAGE_RUN_RELEASE_TRIES;
+    *yes = (run_yes_state){.given_time_us = INT64_MAX, .end_time_us = INT64_MAX, .person_id = UINT32_MAX, .used_run_id = UINT32_MAX, .used = 1u};
+    return true;
+}
+
 static bool desk_ctl_status_test_prepare_bound(verify_client_state **out_client) {
     evidence_state *evi;
     desk_ctl_status_test_fill_max_ctl(&desk_ctl_status_test_ctl);
@@ -230,7 +242,7 @@ static bool desk_ctl_status_test_prepare_bound(verify_client_state **out_client)
     if (evi == NULL) return false;
     desk_ctl_status_test_set_local(*out_client, desk_ctl_status_test_counts_max);
     desk_ctl_status_test_fill_max_evidence(evi);
-    return true;
+    return desk_ctl_status_test_fill_max_pages(&desk_ctl_status_test_app);
 }
 
 static void desk_ctl_status_test_note_run(desk_ctl_state *ctl, int64_t time_us, uint8_t stop_reason) {
@@ -474,6 +486,7 @@ static void t_desk_ctl_status_bound_with_max_values(ctest_t *test) {
                                          "last_run_tokens_in=18446744073709551615\n"));
     CHECK(test, desk_ctl_status_test_has(desk_ctl_status_test_status, length,
                                          "verifier_refusals_7d=256\n"));
+    CHECK(test, desk_ctl_status_test_has(desk_ctl_status_test_status, length, "run_yes_run=4294967295\n"));
     desk_ctl_status_test_write_at_bound(test, &desk_ctl_status_test_ctl,
                                         &desk_ctl_status_test_app);
 }

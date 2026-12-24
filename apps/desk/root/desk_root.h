@@ -58,6 +58,8 @@ typedef struct desk_root_settings {
     uint32_t lock_uid;
     uint32_t owner_uid;
     uint32_t rest_minutes;
+    core_str_t yes_plan;
+    core_str_t yes_content;
     uint32_t display_width;
     uint32_t display_height;
     uint32_t qmp_timeout_ms;
@@ -109,6 +111,7 @@ void desk_root_defaults(desk_root_settings *settings);
 bool desk_root_parse_args(int32_t count, char **words, desk_root_settings *out, core_buf_t *why);
 bool desk_root_parse_guest_args(int32_t count, char **words, desk_root_settings *out, core_buf_t *why);
 bool desk_root_validate_guest_args(const desk_root_settings *settings, core_buf_t *why);
+bool desk_root_yes_hashes(const desk_root_settings *settings, uint8_t plan[WORK_HASH_BYTES], uint8_t content[WORK_HASH_BYTES]);
 bool desk_root_validate_settings(const desk_root_settings *settings, core_buf_t *why);
 int32_t desk_root_check_modes(desk_root_world *world, const desk_root_settings *settings);
 desk_ctl_stat_port desk_root_stat_port(void);

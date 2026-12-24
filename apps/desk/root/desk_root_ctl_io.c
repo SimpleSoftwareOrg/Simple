@@ -168,6 +168,7 @@ static int32_t desk_root_write_request(desk_root_world *world, const desk_root_s
     ports_kfs_t spool_files = {0};
     desk_ctl_request_spec spec = {.site_name = settings->clear_site, .minutes = minutes, .kind = kind};
     bool wrote;
+    if (kind == DESK_CTL_REQ_YES && !desk_root_yes_hashes(settings, spec.plan_hash, spec.text_hash)) return DESK_ROOT_EXIT_USAGE;
     if (!world->open_place(world->context, DESK_ROOT_PLACE_SPOOL, settings->spool_dir, &spool_files)) {
         desk_root_say_line(world, true, "desk_worker: failed to open spool");
         return DESK_ROOT_EXIT_FAILED;
@@ -188,6 +189,8 @@ static uint8_t desk_root_request_kind(uint8_t mode) {
     if (mode == DESK_CTL_MODE_DISABLE) return DESK_CTL_REQ_DISABLE;
     if (mode == DESK_CTL_MODE_LOOK) return DESK_CTL_REQ_LOOK;
     if (mode == DESK_CTL_MODE_NOLOOK) return DESK_CTL_REQ_NOLOOK;
+    if (mode == DESK_CTL_MODE_YES) return DESK_CTL_REQ_YES;
+    if (mode == DESK_CTL_MODE_NOYES) return DESK_CTL_REQ_NOYES;
     return 0u;
 }
 

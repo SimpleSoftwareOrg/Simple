@@ -71,6 +71,47 @@ static void t_the_flags_go_with_their_own_question(ctest_t *test) {
     CHECK(test, !desk_pages_compose(&pages_loaded, &asked, &pages_question));
 }
 
+static bool pages_asks_click(uint32_t control, uint8_t kind, const char *tail) {
+    pageread_wanted wanted;
+    if (!desk_pages_look(&pages_loaded)) return false;
+    pages_loaded.plan.steps[1] = (deskplan_step_t){.kind = DESKPLAN_STEP_CLICK, .target = (uint8_t)control};
+    pages_loaded.plan.steps[2] = (deskplan_step_t){.kind = DESKPLAN_STEP_OPEN, .target = 0u};
+    pages_loaded.plan.step_count = 3u;
+    pages_loaded.plan.controls[control].kind = kind;
+    work_page_asked asked = desk_pages_question(&pages_loaded, 1u, 0u);
+    asked.question = PAGEREAD_KIND_LOCATE;
+    asked.step_index = 1u;
+    asked.flags = WORK_PAGE_ASKED_AT;
+    asked.at_x = 70u;
+    asked.at_y = 71u;
+    if (!desk_pages_compose(&pages_loaded, &asked, &pages_question)) return false;
+    memcpy(&wanted, pages_question.bytes, sizeof wanted);
+    return wanted.flags == PAGEREAD_FLAG_AT && wanted.at_x == 70u && wanted.at_y == 71u && wanted.kind == PAGEREAD_KIND_LOCATE &&
+           pages_question.len == PAGEREAD_WANTED_BYTES + strlen(tail) && memcmp(pages_question.bytes + PAGEREAD_WANTED_BYTES, tail, strlen(tail)) == 0;
+}
+
+static void t_a_click_asks_for_its_own_control(ctest_t *test) {
+    CHECK(test, pages_asks_click(1u, DESKPLAN_CTRL_BUTTON, "Twoform.test.example/event/show/\23player.test.example"));
+    CHECK(test, pages_asks_click(1u, DESKPLAN_CTRL_LINK, "Twoform.test.example/event/show/form.test.example/home\23player.test.example"));
+}
+
+static void t_only_a_click_asks_for_a_control(ctest_t *test) {
+    CHECK(test, pages_asks_click(1u, DESKPLAN_CTRL_BUTTON, "Twoform.test.example/event/show/\23player.test.example"));
+    work_page_asked asked = desk_pages_question(&pages_loaded, 1u, 0u);
+    asked.question = PAGEREAD_KIND_LOCATE;
+    asked.step_index = 2u;
+    CHECK(test, !desk_pages_compose(&pages_loaded, &asked, &pages_question));
+    asked.step_index = 3u;
+    CHECK(test, !desk_pages_compose(&pages_loaded, &asked, &pages_question));
+    asked.step_index = 1u;
+    CHECK(test, desk_pages_compose(&pages_loaded, &asked, &pages_question));
+    asked.part = 1u;
+    CHECK(test, !desk_pages_compose(&pages_loaded, &asked, &pages_question));
+    asked.part = 0u;
+    asked.screen = 2u;
+    CHECK(test, !desk_pages_compose(&pages_loaded, &asked, &pages_question));
+}
+
 static void t_another_plan_asks_nothing(ctest_t *test) {
     CHECK(test, desk_pages_look(&pages_loaded));
     work_page_asked asked = desk_pages_question(&pages_loaded, 0u, 0u);
@@ -107,5 +148,7 @@ CTEST_SUITE("desk_pages_ask",
             {"a_long_screen_goes_in_parts", t_a_long_screen_goes_in_parts},
             {"the_start_page_is_asked_for_its_one_link", t_the_start_page_is_asked_for_its_one_link},
             {"the_flags_go_with_their_own_question", t_the_flags_go_with_their_own_question},
+            {"a_click_asks_for_its_own_control", t_a_click_asks_for_its_own_control},
+            {"only_a_click_asks_for_a_control", t_only_a_click_asks_for_a_control},
             {"another_plan_asks_nothing", t_another_plan_asks_nothing},
             {"an_event_becomes_a_question_or_only_its_number", t_an_event_becomes_a_question_or_only_its_number})

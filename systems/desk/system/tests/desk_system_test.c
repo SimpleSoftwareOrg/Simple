@@ -183,7 +183,7 @@ static void t_desk_system_wires_strict_and_fails_closed(ctest_t *test) {
     CHECK_EQ_STR(test, desk_system.name, "desk");
     CHECK_EQ_U64(test, desk_system.subsystem_count, 2);
     CHECK_EQ_U64(test, desk_system.subsystems[0].instance_count, 4);
-    CHECK_EQ_U64(test, desk_system.subsystems[1].instance_count, 10);
+    CHECK_EQ_U64(test, desk_system.subsystems[1].instance_count, 11);
     CHECK_EQ_I64(test, desk_sys_kit_build(&sys_kit, EVWIRE_BENCH), EVPLAN_OK);
     desk_sys_kit_describe(&sys_kit);
     CHECK_EQ_I64(test, desk_sys_kit_build(&sys_kit, EVWIRE_STRICT), EVPLAN_OK);

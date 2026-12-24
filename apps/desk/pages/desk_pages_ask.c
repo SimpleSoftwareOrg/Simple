@@ -62,20 +62,58 @@ static bool desk_pages_asks_a_screen(const deskplan_t *plan, const work_page_ask
     return asked->part == 0u || first < plan->screens[asked->screen].control_count;
 }
 
+static void desk_pages_put_point(const work_page_asked *asked, pageread_wanted *wanted) {
+    if ((asked->flags & WORK_PAGE_ASKED_AT) != 0u) {
+        wanted->flags |= PAGEREAD_FLAG_AT;
+        wanted->at_x = asked->at_x;
+        wanted->at_y = asked->at_y;
+    }
+}
+
 static bool desk_pages_ask_start(const deskplan_t *plan, const work_page_asked *asked, pageread_question *question) {
     pageread_wanted wanted = {.request_num = asked->request_num, .kind = asked->question, .role = PAGETREE_ROLE_LINK,
                               .flags = PAGEREAD_FLAG_START_PAGE};
     if (asked->question != PAGEREAD_KIND_LOCATE || asked->part != 0u || (asked->flags & ~(uint32_t)WORK_PAGE_ASKED_FLAGS) != 0u) {
         return false;
     }
-    if ((asked->flags & WORK_PAGE_ASKED_AT) != 0u) {
-        wanted.flags |= PAGEREAD_FLAG_AT;
-        wanted.at_x = asked->at_x;
-        wanted.at_y = asked->at_y;
-    }
+    desk_pages_put_point(asked, &wanted);
     wanted.name_len = desk_pages_u16(desk_pages_put(question, desk_pages_start_link, sizeof desk_pages_start_link - 1u));
     wanted.link_host_len = desk_pages_u16(desk_pages_put(question, plan->start.host, plan->start.host_len));
     wanted.link_path_len = desk_pages_u16(desk_pages_put(question, plan->start.path, plan->start.path_len));
+    memcpy(question->bytes, &wanted, sizeof wanted);
+    return true;
+}
+
+static uint8_t desk_pages_leads_to(const deskplan_t *plan, const work_page_asked *asked) {
+    uint32_t after = (uint32_t)asked->step_index + 1u;
+    bool opens = after < plan->step_count && plan->steps[after].kind == DESKPLAN_STEP_OPEN;
+    return opens ? plan->steps[after].target : asked->screen;
+}
+
+static bool desk_pages_asks_a_control(const deskplan_t *plan, const work_page_asked *asked) {
+    return asked->question == PAGEREAD_KIND_LOCATE && asked->part == 0u && (asked->flags & ~(uint32_t)WORK_PAGE_ASKED_AT) == 0u &&
+           asked->screen < plan->screen_count && asked->step_index < plan->step_count &&
+           plan->steps[asked->step_index].kind == DESKPLAN_STEP_CLICK;
+}
+
+static bool desk_pages_ask_control(const deskplan_t *plan, const work_page_asked *asked, pageread_question *question) {
+    pageread_wanted wanted = {.request_num = asked->request_num, .kind = asked->question};
+    if (!desk_pages_asks_a_control(plan, asked)) {
+        return false;
+    }
+    const deskplan_control_t *control = &plan->controls[plan->steps[asked->step_index].target];
+    const deskplan_screen_t *screen = &plan->screens[asked->screen];
+    const deskplan_screen_t *leads_to = &plan->screens[desk_pages_leads_to(plan, asked)];
+    wanted.role = desk_pages_roles[control->kind];
+    desk_pages_put_point(asked, &wanted);
+    wanted.name_len = desk_pages_u16(desk_pages_put(question, control->text, control->text_len));
+    wanted.host_len = desk_pages_u16(desk_pages_put(question, plan->start.host, plan->start.host_len));
+    wanted.path_len = desk_pages_u16(desk_pages_put(question, screen->path, screen->path_len));
+    if (control->kind == DESKPLAN_CTRL_LINK) {
+        wanted.link_host_len = desk_pages_u16(desk_pages_put(question, plan->start.host, plan->start.host_len));
+        wanted.link_path_len = desk_pages_u16(desk_pages_put(question, leads_to->path, leads_to->path_len));
+    }
+    wanted.frames_len = desk_pages_u16(desk_pages_put_frames(plan, question));
     memcpy(question->bytes, &wanted, sizeof wanted);
     return true;
 }
@@ -103,6 +141,9 @@ bool desk_pages_compose(const desk_pages_plan *loaded, const work_page_asked *as
     }
     if ((asked->flags & WORK_PAGE_ASKED_START_PAGE) != 0u) {
         return desk_pages_ask_start(&loaded->plan, asked, question);
+    }
+    if (asked->question == PAGEREAD_KIND_LOCATE) {
+        return desk_pages_ask_control(&loaded->plan, asked, question);
     }
     return desk_pages_ask_screen(&loaded->plan, asked, question);
 }

@@ -54,6 +54,7 @@ static const uint16_t desk_app_external_kinds[] = {
     WORK_SITE_ENABLED_SET,
     WORK_SITE_RESTED,
     WORK_SITE_LOOKING_SET,
+    WORK_RUN_YES_SET,
     WORK_CLUB_CONFIG_SET,
     WORK_READBACK_WAIT_SET,
     WORK_VERIFY_TIMEOUT_SET,

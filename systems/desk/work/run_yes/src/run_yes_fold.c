@@ -27,11 +27,12 @@ static void run_yes_take_back(run_yes_state *state) {
 }
 
 void run_yes_state_on_set(run_yes_state *state, const ev_head *head, const work_run_yes_set *event) {
+    bool in_use = state->used != 0u && state->run_open != 0u;
+    if (event->given != 0u && in_use) return;
     if (event->given == 0u || !run_yes_whole(event) || event->given_time_us > head->time_us) {
         run_yes_take_back(state);
         return;
     }
-    if (state->run_open != 0u) return;
     state->given = 1u;
     state->taken_back = 0u;
     state->used = 0u;

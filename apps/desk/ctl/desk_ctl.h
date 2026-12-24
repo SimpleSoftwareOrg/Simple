@@ -41,6 +41,7 @@ bool desk_ctl_status_refusals_7d(const desk_ctl_status_obs *obs, int64_t now_utc
                                  uint64_t *out_count);
 void desk_ctl_status_put_facts(const evidence_state *evi, const desk_ctl_state *ctl,
                                int64_t now_utc_s, core_buf_t *out);
+void desk_ctl_status_put_pages(const desk_app *app, core_buf_t *out);
 bool desk_ctl_maybe_write_status(const desk_app *app, desk_ctl_state *ctl, bool force);
 
 void desk_ctl_observe(void *context, const evhost_delivery *delivery);
