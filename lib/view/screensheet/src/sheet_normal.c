@@ -14,8 +14,8 @@ screensheet_line screensheet_line_kind(core_str_t line, core_str_t *rest) {
     core_str_t tail = {NULL, 0};
     *rest = tail;
     if (core_str_split_once(line, core_str_from_cstr(" "), &word, &tail)) *rest = tail;
-    for (uint8_t index = 0; index < SCREENSHEET_UNKNOWN_LINE; index++) {
-        if (core_str_eq(word, core_str_from_cstr(screensheet_words[index]))) return (screensheet_line)index;
+    for (screensheet_line line_kind = SCREENSHEET_TITLE_LINE; line_kind < SCREENSHEET_UNKNOWN_LINE; line_kind++) {
+        if (core_str_eq(word, core_str_from_cstr(screensheet_words[line_kind]))) return line_kind;
     }
     return SCREENSHEET_UNKNOWN_LINE;
 }
