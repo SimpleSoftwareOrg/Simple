@@ -7,7 +7,7 @@
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 #include "systems/factory_work/run/run_screen/tests/room_kit.h"
 
-enum { LOG_SHARE = 2048, LABEL_REPAIR = 6, OLDER_RUN = 5, OLDEST_RUN = 9 };
+enum { LOG_SHARE = 2048, LABEL_REPAIR = 6, OLDER_RUN = 5, OLDEST_RUN = 9, NO_WAY_OUT = 69 };
 
 enum { SAID_MESSAGES = 4, SAID_STATES_MOST = RUN_SAID_WHOLE * SAID_MESSAGES + SAID_MESSAGES - 1, FULLEST_SAID = 22 };
 
@@ -55,6 +55,25 @@ static void t_every_end_of_a_run_leaves_that_room(ctest_t *test) {
             }
         }
     }
+}
+
+static void never_started(run_ledger_row *row) {
+    row->cause = RUN_AGENT_CAUSE_EXIT;
+    row->outcome = RUN_AGENT_FAILED;
+    row->refused = 0;
+    row->parent = UINT64_MAX;
+    row->tries = 1;
+    row->patch_bytes = 1;
+    row->patch[0] = 1;
+    row->exit_code = NO_WAY_OUT;
+}
+
+static void t_a_follow_up_that_never_started_leaves_that_room(ctest_t *test) {
+    never_started(room_kit_fullest(RUN_PHASE_READY, RUN_STAGE_RUN, RUN_WHY_CONTENT));
+    leaves_room_for_the_log(test);
+    CHECK(test, look_kit_emits() && look_kit_has("its way out does not answer") && look_kit_has("with a note; Retry starts"));
+    never_started(room_kit_fullest_patch());
+    CHECK(test, rows_have_room() && look_kit_emits() && look_kit_has("with a note; Retry starts"));
 }
 
 static void t_every_refusal_leaves_that_room(ctest_t *test) {
@@ -263,6 +282,7 @@ static void t_a_row_says_only_what_is_counted(ctest_t *test) {
 }
 
 CTEST_SUITE("run_room",
+            {"a_follow_up_that_never_started_leaves_that_room", t_a_follow_up_that_never_started_leaves_that_room},
             {"a_row_says_only_what_is_counted", t_a_row_says_only_what_is_counted},
             {"a_patch_page_leaves_room_for_its_rows", t_a_patch_page_leaves_room_for_its_rows},
             {"the_field_with_a_full_note_leaves_that_room", t_the_field_with_a_full_note_leaves_that_room},

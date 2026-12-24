@@ -25,11 +25,6 @@ static bool say_again(core_buf_t *into, const run_screen_sight *sight) {
     return true;
 }
 
-static const char *cut_off_of(const run_ledger_book *ledger, const run_ledger_row *row) {
-    if (run_ledger_goes_on(ledger, row)) return "the agent was cut off, so its work may be half done. Try again with a note, retry or discard it";
-    return "the agent was cut off, so its work may be half done. Retry or discard it";
-}
-
 static const char *unread_discard(const run_ledger_row *row) {
     if (run_ledger_half_done(row)) return "its patch was only just opened, or is not open. Look at it and press again";
     return "its patch can still be published and was only just opened, or is not open. Look at it and press again";
@@ -38,8 +33,8 @@ static const char *unread_discard(const run_ledger_row *row) {
 static const char *reason_of(const run_view *screen, const run_ledger_book *ledger) {
     const run_ledger_row *row = run_ledger_find(ledger, screen->refused_run);
     bool pressed = screen->answer == RUN_ANSWER_WRONG_STATE && screen->verb == RUN_VERB_PUBLISH;
-    if (pressed && run_ledger_never_started(row)) return run_screen_cut_off_press(row);
-    if (pressed && run_ledger_half_done(row)) return cut_off_of(ledger, row);
+    const char *cut_off = pressed ? run_screen_cut_off_press(ledger, row) : NULL;
+    if (cut_off != NULL) return cut_off;
     if (screen->answer != RUN_ANSWER_UNREAD || screen->verb == RUN_VERB_PUBLISH) return run_screen_answers[screen->answer];
     if (screen->verb == RUN_VERB_DISCARD && run_ledger_worth_a_look(row)) return unread_discard(row);
     return "the page had just changed. Press again";

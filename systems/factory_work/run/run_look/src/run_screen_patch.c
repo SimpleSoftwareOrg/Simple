@@ -128,7 +128,8 @@ static bool say_publish(core_buf_t *into, const run_screen_patch *patch, const r
         return true;
     }
     if (is_cut_off(patch, row)) {
-        run_words_put(into, "Publish is off: the agent was cut off, so its work may be half done.");
+        run_words_put(into, "Publish is off: the agent ");
+        run_words_put(into, run_ledger_never_started(row) ? "did not start." : "was cut off, so its work may be half done.");
         return true;
     }
     if (!is_failed(patch, row)) return false;

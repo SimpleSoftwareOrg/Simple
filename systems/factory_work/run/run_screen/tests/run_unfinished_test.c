@@ -135,6 +135,19 @@ static void t_the_patch_page_of_a_cut_off_run_says_why_publish_is_off(ctest_t *t
     CHECK(test, look_kit_emits() && !look_kit_has("Publish is off: the agent was cut off, so its work may be half done.\",\"back\""));
 }
 
+static void t_a_run_whose_agent_never_started_says_so_on_every_side(ctest_t *test) {
+    run_ledger_row *row = open_cut_off(1);
+    row->cause = RUN_AGENT_CAUSE_REFUSED;
+    look_kit_view.verb = RUN_VERB_PUBLISH;
+    look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
+    look_kit_view.refused_run = row->run_id;
+    CHECK(test, said(run_screen_say_answer, "Publish was refused: the agent did not start. Try again with a note, retry or discard it."));
+    row->tries = RUN_TRIES_MAX;
+    CHECK(test, said(run_screen_say_answer, "Publish was refused: the agent did not start. Retry or discard it."));
+    (void)look_kit_patch(0, 1);
+    CHECK(test, offers("\"note\":\"Publish is off: the agent did not start.\""));
+}
+
 static void t_a_refused_discard_does_not_say_publish(ctest_t *test) {
     const run_ledger_row *row = open_cut_off(1);
     look_kit_view.verb = RUN_VERB_DISCARD;
@@ -145,6 +158,7 @@ static void t_a_refused_discard_does_not_say_publish(ctest_t *test) {
 }
 
 CTEST_SUITE("run_unfinished",
+            {"a_run_whose_agent_never_started_says_so_on_every_side", t_a_run_whose_agent_never_started_says_so_on_every_side},
             {"the_card_of_a_cut_off_run_has_no_discard_at_once", t_the_card_of_a_cut_off_run_has_no_discard_at_once},
             {"an_earlier_cut_off_run_is_discarded_from_its_patch", t_an_earlier_cut_off_run_is_discarded_from_its_patch},
             {"an_earlier_cut_off_run_is_listed_before_a_failed_one", t_an_earlier_cut_off_run_is_listed_before_a_failed_one},

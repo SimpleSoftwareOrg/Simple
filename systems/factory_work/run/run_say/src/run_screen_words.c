@@ -198,11 +198,6 @@ static void say_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
 }
 
 static void say_no_patch(core_buf_t *into, const run_ledger_row *row) {
-    const char *words = run_screen_not_started(row);
-    if (words != NULL) {
-        run_words_put(into, words);
-        return;
-    }
     run_words_put(into, "Publish is off: ");
     run_words_verdict(into, row->verdict);
     run_words_put(into, ".");
@@ -219,17 +214,14 @@ void run_screen_say_unpublished(core_buf_t *into, const run_ledger_row *row) {
     run_words_put(into, ".");
 }
 
-static void say_ready(core_buf_t *into, const run_ledger_row *row) {
+static void say_ready(core_buf_t *into, const run_ledger_book *ledger, const run_ledger_row *row) {
+    if (row->refused == 0u && run_screen_say_not_started(into, ledger, row)) return;
     if (row->verdict != RUN_PATCH_GOOD) {
         say_no_patch(into, row);
         return;
     }
     if (row->refused != 0u) {
         say_failed(into, RUN_STAGE_PUBLISH, row->refused);
-        return;
-    }
-    if (run_ledger_never_started(row)) {
-        run_words_put(into, run_screen_not_started(row));
         return;
     }
     if (run_ledger_half_done(row)) {
@@ -267,7 +259,7 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
         run_words_reason(into, row->stage, row->reason);
         run_words_put(into, ". The factory tries again every 30 seconds.");
     }
-    if (phase == RUN_PHASE_READY) say_ready(into, row);
+    if (phase == RUN_PHASE_READY) say_ready(into, sight->ledger, row);
     say_undiscarded(into, row);
     say_parent(into, row);
 }

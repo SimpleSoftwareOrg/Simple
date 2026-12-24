@@ -13,7 +13,7 @@ static void say_taken(core_buf_t *text, const run_answered *answer) {
 }
 
 static void say_cut_off(core_buf_t *text, const run_ledger_book *book, const run_ledger_row *row) {
-    run_tools_put(text, ", but its agent was cut off, so its work may be half done: ");
+    run_tools_put(text, run_ledger_never_started(row) ? ", but its agent did not start: " : ", but its agent was cut off, so its work may be half done: ");
     run_tools_put(text, run_ledger_goes_on(book, row) ? "try again with a note (factory_again), retry or discard it" : "retry or discard it");
 }
 
@@ -22,10 +22,6 @@ static void say_state_now(core_buf_t *text, const run_answered *answer, const ru
     bool ended = run_ledger_ending(row) != RUN_ENDING_NONE;
     run_tools_put_number(text, "run ", answer->run_id, ended ? ": " : " is ");
     run_tools_put(text, row == NULL ? "gone" : run_tools_state_word(row));
-    if (answer->verb == RUN_VERB_PUBLISH && run_ledger_never_started(row) && row->verdict == RUN_PATCH_GOOD) {
-        run_tools_put(text, ", but its agent did not start: retry or discard it");
-        return;
-    }
     if (answer->verb == RUN_VERB_PUBLISH && run_ledger_half_done(row)) {
         say_cut_off(text, book, row);
         return;

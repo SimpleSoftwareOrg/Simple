@@ -17,6 +17,13 @@ static const char ready_no_way[] = "The agent did not start: its way out does no
 static const char ready_hour[] = "The agent did not start: the hour's requests are used up, try again in an hour. "
                                  "Then press Retry. Discard removes the files of this run.";
 static const char ready_never[] = "The agent did not start. Retry starts the issue again, Discard removes the files of this run.";
+static const char follow_no_way[] = "The agent did not start: its way out does not answer. Run \"mvp.sh start\": it starts only what has stopped, "
+                                    "other runs go on. Then try again with a note; Retry starts the issue from the beginning. "
+                                    "Discard removes the files of this run.";
+static const char follow_hour[] = "The agent did not start: the hour's requests are used up, try again in an hour. "
+                                  "Then try again with a note; Retry starts the issue from the beginning. Discard removes the files of this run.";
+static const char follow_never[] = "The agent did not start. Try again with a note; Retry starts the issue from the beginning. "
+                                   "Discard removes the files of this run.";
 static char room[WORDS_BYTES];
 
 static bool why_is(int32_t exit_code, uint8_t cause, uint8_t verdict, const char *want) {
@@ -72,6 +79,29 @@ static void t_any_other_end_keeps_its_words(ctest_t *test) {
     CHECK(test, why_is(NO_WAY_OUT - 2, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_GOOD, ""));
 }
 
+static bool follow_up_is(uint32_t tries, uint8_t cause, int32_t exit_code, const char *want) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    core_buf_t text;
+    row->outcome = RUN_AGENT_FAILED;
+    row->cause = cause;
+    row->exit_code = exit_code;
+    row->verdict = RUN_PATCH_GOOD;
+    row->patch_bytes = 1;
+    row->patch[0] = 1;
+    row->parent = PARENT;
+    row->tries = tries & UINT8_MAX;
+    (void)core_buf_init(&text, room, sizeof room);
+    run_screen_say_why(&text, &look_kit_sight);
+    return !core_buf_overflow(&text) && strcmp(core_buf_cstr(&text), want) == 0;
+}
+
+static void t_a_follow_up_that_never_started_keeps_its_note_in_mind(ctest_t *test) {
+    CHECK(test, follow_up_is(1, RUN_AGENT_CAUSE_EXIT, NO_WAY_OUT, follow_no_way));
+    CHECK(test, follow_up_is(1, RUN_AGENT_CAUSE_EXIT, HOUR_FULL, follow_hour));
+    CHECK(test, follow_up_is(1, RUN_AGENT_CAUSE_REFUSED, 0, follow_never));
+    CHECK(test, follow_up_is(RUN_TRIES_MAX, RUN_AGENT_CAUSE_EXIT, HOUR_FULL, ready_hour));
+}
+
 static bool parent_is_said(uint8_t phase, uint64_t parent, bool wanted) {
     core_buf_t text;
     look_kit_open(phase)->parent = parent;
@@ -89,6 +119,7 @@ static void t_a_follow_up_at_work_names_its_parent(ctest_t *test) {
 }
 
 CTEST_SUITE("run_why",
+            {"a_follow_up_that_never_started_keeps_its_note_in_mind", t_a_follow_up_that_never_started_keeps_its_note_in_mind},
             {"a_follow_up_at_work_names_its_parent", t_a_follow_up_at_work_names_its_parent},
             {"an_agent_without_its_way_out_says_what_to_do", t_an_agent_without_its_way_out_says_what_to_do},
             {"an_agent_after_a_full_hour_says_when_to_try_again", t_an_agent_after_a_full_hour_says_when_to_try_again},
