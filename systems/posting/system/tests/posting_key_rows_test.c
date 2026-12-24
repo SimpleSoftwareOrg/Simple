@@ -58,6 +58,79 @@ static void t_posting_key_rows_the_screen_holds_the_check_code_and_nothing_more_
     CHECK(test, !posting_key_rows_marked());
 }
 
+enum { KEY_ROOM_EMAIL = 254, KEY_ROOM_KEY_BYTES = 8, KEY_ROOM_ROUND = 4 };
+enum { KEY_ROOM_COMPONENTS = 480, KEY_ROOM_VALUES = 1000 - 16, KEY_ROOM_BYTES = 24576 - 1024 };
+
+static const uint64_t KEY_ROOM_LATE = 4102444799u;
+
+typedef struct key_room_count {
+    size_t components;
+    size_t values;
+    size_t bytes;
+} key_room_count;
+
+static size_t posting_key_room_string(const char *text, key_room_count *count) {
+    size_t length = 1u;
+    while (text[length] != '\0' && text[length] != '"') length += text[length] == '\\' ? 2u : 1u;
+    size_t inside = length - 1u;
+    count->bytes += KEY_ROOM_KEY_BYTES + (inside + KEY_ROOM_ROUND - 1u) / KEY_ROOM_ROUND * KEY_ROOM_ROUND;
+    if (text[length + 1u] != ':') count->values++;
+    return length + 1u;
+}
+
+static key_room_count posting_key_room_counted(const char *text) {
+    key_room_count count = {0};
+    for (size_t place = 0u; text[place] != '\0';) {
+        char here = text[place];
+        if (strncmp(text + place, "\"component\":", 12u) == 0) count.components++;
+        if (here == '"') {
+            place += posting_key_room_string(text + place, &count);
+        } else if (strchr("{}[]:,\n ", here) != NULL) {
+            if (here == '{' || here == '[') count.values++;
+            place++;
+        } else {
+            count.values++;
+            place += strcspn(text + place, ",}]\n");
+        }
+    }
+    return count;
+}
+
+static void posting_key_room_row(size_t index, bool set, posting_key_row *row) {
+    const keybook_rule *rule = &posting_keys_rules[index];
+    *row = (posting_key_row){.service = core_str_from_cstr(rule->service), .title = core_str_from_cstr(rule->title),
+                             .hint = core_str_from_cstr(rule->hint), .number = rule->number, .account = rule->account,
+                             .form = rule->form, .change = UINT32_MAX, .person = 2u, .seconds = KEY_ROOM_LATE,
+                             .source = KEYBOOK_SOURCE_PERSON, .set = set, .removed = !set, .has_previous = true};
+    memset(row->check_code, 0xff, sizeof row->check_code);
+}
+
+static void posting_key_room_full(ctest_t *test, bool set) {
+    static posting_key_row rows[POSTING_KEYS_ROWS];
+    static char email[KEY_ROOM_EMAIL + 1];
+    static char page[65536];
+    posting_key_ask ask = {.rows = rows, .row_count = POSTING_KEYS_ROWS, .person = 1u};
+    core_buf_t text;
+    memset(email, 'a', KEY_ROOM_EMAIL);
+    ask.email = core_str_from_cstr(email);
+    ask.run = core_str_from_cstr("00112233445566778899aabbccddeeff");
+    for (size_t index = 0u; index < POSTING_KEYS_ROWS; index++) posting_key_room_row(index, set, &rows[index]);
+    memset(page, 0, sizeof page);
+    CHECK(test, core_buf_init(&text, page, sizeof page - 1u));
+    CHECK(test, posting_key_screen(NULL, &ask, &text));
+    key_room_count count = posting_key_room_counted(page);
+    CHECK(test, count.components > 0u && count.components <= KEY_ROOM_COMPONENTS);
+    CHECK(test, count.values > 0u && count.values <= KEY_ROOM_VALUES);
+    CHECK(test, count.bytes > 0u && count.bytes <= KEY_ROOM_BYTES);
+}
+
+static void t_posting_key_rows_the_fullest_page_stays_inside_what_the_screen_takes(ctest_t *test) {
+    posting_key_room_full(test, true);
+    posting_key_room_full(test, false);
+}
+
 CTEST_SUITE("posting_key_rows",
             {"the_screen_holds_the_check_code_and_nothing_more_of_a_value",
-             t_posting_key_rows_the_screen_holds_the_check_code_and_nothing_more_of_a_value})
+             t_posting_key_rows_the_screen_holds_the_check_code_and_nothing_more_of_a_value},
+            {"the_fullest_page_stays_inside_what_the_screen_takes",
+             t_posting_key_rows_the_fullest_page_stays_inside_what_the_screen_takes})
