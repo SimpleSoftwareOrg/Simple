@@ -86,11 +86,18 @@ static void will_send(const posting_ask_run *run, const posts_entry *entry, post
     hold_rules(run, entry, &found->post.will);
 }
 
+static void see_week(const posting_ask_run *run, const posts_entry *entry, posting_ask_outlook *found) {
+    if (run->facts.alerts == NULL) return;
+    if (!week_watch_sheet_sum(&run->facts.alerts->week, entry->post_id, run->now_us / 1000000, found->week_sum)) return;
+    found->post.week_sum = found->week_sum;
+}
+
 static void judge(const posting_ask_run *run, const posts_entry *entry, posting_ask_outlook *found) {
     posting_content_approval *approval = &run->scratch->approval;
     uint8_t why = POSTING_REASON_APPROVAL_REFUSED;
     bool may;
     *found = (posting_ask_outlook){.post = posting_ask_words_post(run, entry), .leaves = leaves_of(run, entry)};
+    see_week(run, entry, found);
     may = approval_words_may_approve(&found->post, approval);
     if (entry->state != EDITORIAL_POST_DRAFT && approval->approve_again == 0) return;
     if (may) why = posting_ask_gates(run, entry);

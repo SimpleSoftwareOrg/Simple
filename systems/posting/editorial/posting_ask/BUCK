@@ -40,6 +40,7 @@ c_library(
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/schedule:schedule",
         "//systems/posting/editorial/week_batch:week_batch",
+        "//systems/posting/editorial/week_watch:week_watch",
         "//lib/mod/call/catalog:catalog",
         "//systems/posting/shared/posting_content:posting_content",
         "//lib/rt/evdecl:evdecl",

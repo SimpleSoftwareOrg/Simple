@@ -6,7 +6,6 @@
 
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
-/* Which events a hand-written post's week held when a text was written, and what differs now. */
 
 enum {
     WEEK_WATCH_EVENTS = 64,
@@ -41,8 +40,8 @@ typedef struct week_watch_event {
     uint8_t status;
     uint8_t brand;
     uint8_t has_core;
-    uint8_t name_len;
-    uint8_t reserved[4];
+    uint8_t reserved;
+    uint32_t name_len;
     char name[WEEK_WATCH_NAME_MAX];
 } week_watch_event;
 
@@ -92,6 +91,12 @@ typedef struct week_watch_change {
     week_watch_kind kind;
 } week_watch_change;
 
+typedef struct week_watch_since {
+    const week_watch_post *post;
+    const week_watch_mark *mark;
+    int64_t now_utc;
+} week_watch_since;
+
 typedef struct week_watch_written {
     const uint8_t *post_id;
     const uint8_t *text_hash;
@@ -110,23 +115,21 @@ void week_watch_event_removed(week_watch_state *state, const uint8_t event_id[WE
 void week_watch_text(week_watch_state *state, const week_watch_written *written);
 void week_watch_approved(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 void week_watch_online(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
-/* A correction of an online post is on its way, and later: the channel took it. */
 void week_watch_editing(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES],
                         const uint8_t pub_id[WEEK_WATCH_ID_BYTES]);
 const uint8_t *week_watch_edited(week_watch_state *state, const uint8_t pub_id[WEEK_WATCH_ID_BYTES]);
-/* A post leaves the watch when the last of its seven days has passed. One such post a call: false when none is left. */
 bool week_watch_expire(week_watch_state *state, int64_t now_utc, uint8_t post_id[WEEK_WATCH_ID_BYTES]);
-/* No place for one more post: its text is noted as not watched. */
 bool week_watch_full(const week_watch_state *state, int64_t now_utc);
 bool week_watch_is_left_out(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 uint32_t week_watch_left_out_count(const week_watch_state *state, uint8_t first_post_id[WEEK_WATCH_ID_BYTES]);
 void week_watch_drop(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 const week_watch_post *week_watch_find(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 
-/* The mark a row is measured from: what people read if the post is online, else the text as written. */
 const week_watch_mark *week_watch_row_mark(const week_watch_post *post);
-/* Writes at most cap changes since the mark and returns how many there are. */
-uint32_t week_watch_changes(const week_watch_state *state, const week_watch_post *post, const week_watch_mark *mark,
-                            int64_t now_utc, week_watch_change *out, uint32_t cap);
+const week_watch_mark *week_watch_sheet_mark(const week_watch_post *post);
+bool week_watch_sheet_sum(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES], int64_t now_utc,
+                          uint8_t out[WEEK_WATCH_HASH_BYTES]);
+uint32_t week_watch_changes(const week_watch_state *state, const week_watch_since *since, week_watch_change *out,
+                            uint32_t cap);
 
 #endif

@@ -169,7 +169,7 @@ static bool chan_ended_valid(const ev_head *head, const channels_ended *event) {
     return posting_alerts_zero(event->reserved, sizeof event->reserved);
 }
 
-void posting_alerts_list_on_chan_ended(posting_alerts_state *state, const ev_head *head,
+void posting_alerts_chan_ended_rows(posting_alerts_state *state, const ev_head *head,
                                                  const channels_ended *event) {
     if (!chan_ended_valid(head, event)) {
         posting_alerts_note_unapplied(state);

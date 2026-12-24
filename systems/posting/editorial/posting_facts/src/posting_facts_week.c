@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 
@@ -20,10 +22,15 @@ static void week_put_name(posting_view_buf *buf, const week_watch_event *event) 
 }
 
 static void week_put_moved(posting_view_buf *buf, const week_watch_state *week, const week_watch_change *change) {
-    posting_view_buf_cstr(buf, ": was ");
-    week_put_time(buf, week, change->before->start_utc);
-    posting_view_buf_cstr(buf, ", now ");
-    week_put_time(buf, week, change->after->start_utc);
+    const bool only_end = change->before->start_utc == change->after->start_utc;
+    posting_view_buf_cstr(buf, only_end ? ": ended " : ": was ");
+    week_put_time(buf, week, only_end ? change->before->end_utc : change->before->start_utc);
+    posting_view_buf_cstr(buf, only_end ? ", now ends " : ", now ");
+    week_put_time(buf, week, only_end ? change->after->end_utc : change->after->start_utc);
+    if (change->before->name_len == change->after->name_len &&
+        memcmp(change->before->name, change->after->name, change->after->name_len) == 0) return;
+    posting_view_buf_cstr(buf, ", and now called ");
+    week_put_name(buf, change->after);
 }
 
 static void week_put_dated(posting_view_buf *buf, const week_watch_state *week, const week_watch_change *change) {
@@ -40,7 +47,6 @@ static void week_put_dated(posting_view_buf *buf, const week_watch_state *week, 
     posting_view_buf_cstr(buf, after[change->kind]);
 }
 
-/* An event that is hidden now is not named: its name is not public any more. */
 static void week_put_change(posting_view_buf *buf, const week_watch_state *week, const week_watch_change *change) {
     if (change->kind == WEEK_WATCH_NOT_PUBLIC) {
         posting_view_buf_cstr(buf, "an event on ");
@@ -75,21 +81,12 @@ void posting_facts_put_week_left_out(posting_view_buf *buf, const posting_view_f
     posting_view_buf_cstr(buf, " hand-written post(s), this one among them: 32 others are watched already");
 }
 
-bool posting_facts_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id,
-                            const char *lead) {
+static bool week_put_changes(posting_view_buf *buf, const posting_view_facts *facts, const week_watch_post *post,
+                             const char *lead) {
     static week_watch_change changes[WEEK_LINES_CHANGES];
-    const week_watch_state *week = facts->alerts == NULL ? NULL : &facts->alerts->week;
-    const week_watch_post *post = week == NULL ? NULL : week_watch_find(week, post_id);
-    uint32_t count;
-    if (week == NULL) return false;
-    if (week_watch_is_left_out(week, post_id)) {
-        posting_view_buf_cstr(buf, lead);
-        posting_view_buf_cstr(buf, "events of these days are not watched for this post: 32 hand-written posts are watched");
-        return true;
-    }
-    if (post == NULL) return false;
-    count = week_watch_changes(week, post, post->online.set != 0 ? &post->online : &post->written, facts->now_utc,
-                               changes, WEEK_LINES_CHANGES);
+    const week_watch_state *week = &facts->alerts->week;
+    const week_watch_since since = {.post = post, .mark = week_watch_sheet_mark(post), .now_utc = facts->now_utc};
+    uint32_t count = week_watch_changes(week, &since, changes, WEEK_LINES_CHANGES);
     for (uint32_t index = 0; index < count && index < WEEK_LINES_CHANGES; index++) {
         posting_view_buf_cstr(buf, index == 0 ? lead : "; ");
         week_put_change(buf, week, &changes[index]);
@@ -97,6 +94,19 @@ bool posting_facts_put_week(posting_view_buf *buf, const posting_view_facts *fac
     }
     if (count > WEEK_LINES_CHANGES) posting_view_buf_cstr(buf, "; and more");
     return count > 0;
+}
+
+bool posting_facts_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id,
+                            const char *lead) {
+    const week_watch_post *post;
+    if (facts->alerts == NULL) return false;
+    if (week_watch_is_left_out(&facts->alerts->week, post_id)) {
+        posting_view_buf_cstr(buf, lead);
+        posting_view_buf_cstr(buf, "events of these days are not watched for this post: 32 hand-written posts are watched");
+        return true;
+    }
+    post = week_watch_find(&facts->alerts->week, post_id);
+    return post != NULL && week_put_changes(buf, facts, post, lead);
 }
 
 void posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {

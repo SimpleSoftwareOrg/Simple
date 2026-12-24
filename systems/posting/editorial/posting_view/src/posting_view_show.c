@@ -61,6 +61,12 @@ static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf,
     }
 }
 
+static void append_show_notes(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    posting_view_put_lost_plan(buf, facts, entry);
+    posting_view_put_refused(buf, facts, entry);
+    posting_view_put_week(buf, facts, entry);
+}
+
 static void append_show_head(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const posting_alert_record *missed = posting_view_missed(facts, entry);
     posting_view_buf_cstr(buf, "post: ");
@@ -77,9 +83,7 @@ static void append_show_head(posting_view_buf *buf, const posting_view_facts *fa
     if (missed == NULL) posting_view_put_post_state(buf, facts, entry);
     else posting_view_append_missed(buf, facts, missed);
     posting_view_buf_raw(buf, "\n", 1u);
-    posting_view_put_lost_plan(buf, facts, entry);
-    posting_view_put_refused(buf, facts, entry);
-    posting_view_put_week(buf, facts, entry);
+    append_show_notes(buf, facts, entry);
     posting_view_put_no_step(buf, "do: ", posting_view_no_step(facts, entry), "\n");
 }
 

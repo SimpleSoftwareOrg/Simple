@@ -100,13 +100,8 @@ static void put_day(rows *builder, int32_t local_day) {
     put_two_digits(builder, day);
 }
 
-/* The seven local days whose events a hand-written post is compared with. */
 static void put_watched(rows *builder, const posting_compose_answer *answer) {
-    rules_local_time local;
-    int32_t first = (int32_t)posting_zone_floor_div(answer->watch_start_utc, POSTING_ZONE_SECONDS_PER_DAY);
-    if (rules_utc_to_local(answer->zone, answer->watch_start_utc, &local)) {
-        first = posting_zone_day_from_civil(local.year, local.month, local.day);
-    }
+    const int32_t first = rules_local_day(answer->zone, answer->watch_start_utc);
     rows_literal(builder, answer->watch_full ? "events of these days are not watched for this post: "
                                               : "watched: a change to an event of ");
     put_day(builder, first);
