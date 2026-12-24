@@ -161,6 +161,7 @@ bool simproc_init(simproc *world, ports_clock_t clock, uint64_t seed);
 bool simproc_program_add(simproc *world, const simproc_program *program);
 void simproc_fault_arm(simproc *world, const simproc_fault *fault);
 const pproc_sys_t *simproc_table(void);
+int64_t simproc_sys_execve(void *ctx, const char *path, char *const argv[], char *const envp[]);
 void simproc_settle(simproc *world);
 uint32_t simproc_starts(const simproc *world, const char *path);
 uint32_t simproc_starts_with(const simproc *world, const char *path, const char *word);

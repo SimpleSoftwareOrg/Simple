@@ -7,11 +7,13 @@
 #include "systems/factory_work/run/run_say/run_say.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { NO_WAY_OUT = 69, WORDS_BYTES = 1024 };
+enum { NO_WAY_OUT = 69, HOUR_FULL = 75, WORDS_BYTES = 1024 };
 
 static const char ready_empty[] = "Publish is off: the patch is empty. Retry starts the issue again, Discard removes the files of this run.";
 static const char ready_no_way[] = "The agent did not start: its way out does not answer. Run \"mvp.sh start\": it starts only what has stopped, "
                                    "other runs go on. Then press Retry. Discard removes the files of this run.";
+static const char ready_hour[] = "The agent did not start: the hour's requests are used up, try again in an hour. "
+                                 "Then press Retry. Discard removes the files of this run.";
 static char room[WORDS_BYTES];
 
 static bool why_is(int32_t exit_code, uint8_t cause, uint8_t verdict, const char *want) {
@@ -30,6 +32,14 @@ static void t_an_agent_without_its_way_out_says_what_to_do(ctest_t *test) {
     CHECK(test, why_is(NO_WAY_OUT, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_EMPTY, ready_no_way));
 }
 
+static void t_an_agent_after_a_full_hour_says_when_to_try_again(ctest_t *test) {
+    CHECK(test, why_is(HOUR_FULL, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_EMPTY, ready_hour));
+    CHECK(test, why_is(HOUR_FULL - 1, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_EMPTY, ready_empty));
+    CHECK(test, why_is(HOUR_FULL + 1, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_EMPTY, ready_empty));
+    CHECK(test, why_is(HOUR_FULL, RUN_AGENT_CAUSE_STOPPED, RUN_PATCH_EMPTY, ready_empty));
+    CHECK(test, why_is(HOUR_FULL, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_GOOD, ""));
+}
+
 static void t_any_other_end_keeps_its_words(ctest_t *test) {
     CHECK(test, why_is(NO_WAY_OUT - 1, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_EMPTY, ready_empty));
     CHECK(test, why_is(NO_WAY_OUT + 1, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_EMPTY, ready_empty));
@@ -39,4 +49,5 @@ static void t_any_other_end_keeps_its_words(ctest_t *test) {
 
 CTEST_SUITE("run_why",
             {"an_agent_without_its_way_out_says_what_to_do", t_an_agent_without_its_way_out_says_what_to_do},
+            {"an_agent_after_a_full_hour_says_when_to_try_again", t_an_agent_after_a_full_hour_says_when_to_try_again},
             {"any_other_end_keeps_its_words", t_any_other_end_keeps_its_words})

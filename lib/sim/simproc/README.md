@@ -26,6 +26,7 @@ leaves_orphan, orphan_stuck}`:
   shell's background job does), see "Parent death";
 - `orphan_stuck`: no signal ends that orphan (a process stuck in the kernel).
 
+`simproc_sys_execve` is the table's `execve`, for a test that puts its own in front and passes the call on.
 `simproc_starts(world, path)` counts the `execve` calls that named a declared program;
 `simproc_starts_with(world, path, word)` counts those of one program.
 

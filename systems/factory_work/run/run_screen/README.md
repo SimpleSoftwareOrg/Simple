@@ -55,7 +55,7 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Part | Data |
 |---|---|
 | Issue number, Minutes, Steps, Start, Reload issues | `/issue`, `/minutes`, `/steps` (the client's; an empty limit is the default), `/active`, `/asking` |
-| Beside the heading: the free space of the watched place nearest to its limit, with a sign (a dot, a warning, below the limit), and Disks. Without a figure (no watch, nothing read yet) only the button is there | `/free` |
+| Beside the heading: the free space of the watched place nearest to its limit, with a sign (a dot, a warning, below the limit) and, in trouble, the words `Getting low:` or `Low space:`, and Disks. Without a figure (no watch, nothing read yet) only the button is there | `/free` |
 | Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"id", "t"}`) |
 | The run: its state as a coloured heading, its time, issue with its title (at most 80 bytes; 40 in "Earlier runs") and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
@@ -92,7 +92,8 @@ does not know it shows one colour). The bytes are those of the stored blob that 
 
 A run whose agent ended with exit code 69 and an empty patch says what to do: the agent's way out does not answer. `factory-agent` ends with 69 only
 for that. The sentence names `mvp.sh start`, the script of our installation that starts the server, the window and the way out; what already runs is
-left alone, so another run goes on.
+left alone, so another run goes on. Exit code 75 with an empty patch says that the hour's requests are used up and when to try again;
+`factory-agent` passes on a 75 or 69 of the agent itself as 1.
 
 A run whose publish was refused for good keeps its patch page. The line below the facts then starts with "Publish is off for good:"
 and the reason, and the facts no longer ask for all parts to be opened. After a publish that failed and can be tried again, the same line

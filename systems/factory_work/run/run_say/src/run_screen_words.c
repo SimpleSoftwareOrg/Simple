@@ -7,7 +7,7 @@
 #include "systems/factory_work/run/run_tools_text/run_tools_text.h"
 #include "systems/factory_work/run/viewlog/viewlog.h"
 
-enum { RUN_SCREEN_EXIT_NO_WAY = 69 };
+enum { RUN_SCREEN_EXIT_NO_WAY = 69, RUN_SCREEN_EXIT_HOUR_FULL = 75 };
 
 enum { RUN_SCREEN_WORD_FIRST = 0x20, RUN_SCREEN_WORD_LAST = 0x7E };
 
@@ -27,11 +27,13 @@ static const char *const run_screen_unfinished[RUN_ENDING_KINDS] = {
 };
 
 static const char run_screen_stopped_word[] = "Stopping";
-
 static const char run_screen_again[] = " Retry starts the issue again, Discard removes the files of this run.";
 
 static const char run_screen_no_way[] = "The agent did not start: its way out does not answer. Run \"mvp.sh start\": it starts only what has stopped, "
                                         "other runs go on. Then press Retry. Discard removes the files of this run.";
+
+static const char run_screen_hour_full[] = "The agent did not start: the hour's requests are used up, try again in an hour. "
+                                           "Then press Retry. Discard removes the files of this run.";
 
 static const char *const run_screen_stages[] = {"the run", "writing the brief", "cloning", "the run", "collecting the result",
                                                 "publishing", "discarding"};
@@ -210,13 +212,16 @@ static void say_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
     run_words_put(into, run_screen_again);
 }
 
-static bool had_no_way_out(const run_ledger_row *row) {
-    return row->cause == RUN_AGENT_CAUSE_EXIT && row->exit_code == RUN_SCREEN_EXIT_NO_WAY && row->verdict == RUN_PATCH_EMPTY;
+static const char *not_started(const run_ledger_row *row) {
+    if (row->cause != RUN_AGENT_CAUSE_EXIT || row->verdict != RUN_PATCH_EMPTY) return NULL;
+    if (row->exit_code == RUN_SCREEN_EXIT_NO_WAY) return run_screen_no_way;
+    return row->exit_code == RUN_SCREEN_EXIT_HOUR_FULL ? run_screen_hour_full : NULL;
 }
 
 static void say_no_patch(core_buf_t *into, const run_ledger_row *row) {
-    if (had_no_way_out(row)) {
-        run_words_put(into, run_screen_no_way);
+    const char *words = not_started(row);
+    if (words != NULL) {
+        run_words_put(into, words);
         return;
     }
     run_words_put(into, "Publish is off: ");

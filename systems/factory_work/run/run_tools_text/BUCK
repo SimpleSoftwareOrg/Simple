@@ -33,6 +33,17 @@ c_test(
 )
 
 c_test(
+    name = "run_tools_reasons_test",
+    srcs = ["tests/run_tools_reasons_test.c"],
+    deps = [
+        ":run_tools_text",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_names:run_names",
+        "//systems/factory_work/run/run_words:run_words",
+    ],
+)
+
+c_test(
     name = "run_tools_text_test",
     srcs = ["tests/run_tools_text_test.c"],
     deps = [":run_tools_text"],

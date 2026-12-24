@@ -53,12 +53,16 @@ static const char *const brief_words[] = {
     "the brief cannot be stored", "stopped by order",
     "the issue was written by someone outside the repository",
     "the number belongs to a pull request, not to an issue",
-    "a key or a login token is in the note or in the issue",
+    "a key or a login token is in the note or in the issue; it is recorded here now, so replace it",
     "the brief could not be checked for keys and login tokens, try again"};
 
 static const char *const clone_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",
-    "unexpected output", "the base commit does not match", "stopped by order"};
+    "unexpected output", "the base commit does not match", "stopped by order",
+    "the patch of the earlier run is no longer stored as it was, start the issue again",
+    "the patch of the earlier run breaks a rule of today, start the issue again",
+    "the earlier patch did not come out the same, start the issue again",
+    "the comparison with the earlier patch was cut short, try again"};
 
 static const char *const publish_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",

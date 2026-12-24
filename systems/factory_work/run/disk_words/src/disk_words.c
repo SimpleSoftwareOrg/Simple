@@ -23,8 +23,9 @@ static void dwords_say_watch(dwords_out *out, const disk_words_view *view) {
 
 static void dwords_say_places(dwords_out *out, const disk_words_view *view) {
     bool any = false;
-    for (uint8_t root = 0u; root < DISK_BOOK_ROOTS; root++) {
-        if (!disk_words_root_active(view->book, root)) continue;
+    uint32_t place = 0u;
+    uint8_t root = 0u;
+    while (disk_words_next_place(view->book, &place, &root)) {
         dwords_line_begin(out);
         disk_words_put_place_line(&out->buf, view, root);
         dwords_line_flush(out);
