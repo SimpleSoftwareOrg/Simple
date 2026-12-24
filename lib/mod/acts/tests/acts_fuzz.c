@@ -86,21 +86,24 @@ static bool may_be_theirs(const acts_open *row, uint32_t person) {
     return false;
 }
 
-static void check_yes(const acts_agreed *event, int64_t time_us) {
+static void check_accepted(const acts_agreed *event, const acts_accepted *accepted, int64_t time_us) {
     const acts_open *row = acts_bench_row(event->act);
     const acts_open *earlier = acts_of(&copy, event->act);
-    acts_accepted accepted;
-    bool counted = acts_bench_yes_heard(event->act, &accepted);
-    require(acts_bench_count(ACTS_BENCH_ACCEPTED) + acts_bench_count(ACTS_BENCH_NOT_COUNTED) == 1u);
-    require(acts_bench_count(ACTS_BENCH_ENDED) == 0u);
-    if (!counted) {
-        require(acts_bench_why(event->act) != 0u && memcmp(&copy, acts_bench_waiting(), sizeof copy) == 0);
-        return;
-    }
     require(earlier != NULL && earlier->person == 0u && time_us >= 0 && time_us < earlier->until_us);
     require(row != NULL && may_be_theirs(row, event->person) && row->person == event->person);
-    require(row->agreed_us == time_us && row->until_us == accepted.until_us && accepted.until_us > time_us);
+    require(row->agreed_us == time_us && row->until_us == accepted->until_us && accepted->until_us > time_us);
     require(row->reference == event->reference && row->asking_part == event->asking_part);
+}
+
+static void check_yes(const acts_agreed *event, int64_t time_us) {
+    acts_accepted accepted;
+    require(acts_bench_count(ACTS_BENCH_ACCEPTED) + acts_bench_count(ACTS_BENCH_NOT_COUNTED) == 1u);
+    require(acts_bench_count(ACTS_BENCH_ENDED) == 0u);
+    if (acts_bench_yes_heard(event->act, &accepted)) {
+        check_accepted(event, &accepted, time_us);
+        return;
+    }
+    require(acts_bench_why(event->act) != 0u && memcmp(&copy, acts_bench_waiting(), sizeof copy) == 0);
 }
 
 static uint32_t first_key_of(uint32_t person) {

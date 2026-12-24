@@ -33,11 +33,7 @@ static void drop_over(acts_waiting *waiting, int64_t now_us) {
     }
 }
 
-void acts_waiting_on_asked(acts_waiting *state, const ev_head *head, const acts_asked *event, ev_bytes tail) {
-    acts_open *row;
-    if (acts_may_ask(state, event, head->time_us) != ACTS_IS_NEW || !texts_fit(event, tail)) return;
-    drop_over(state, head->time_us);
-    row = &state->rows[state->count];
+static void write_row(acts_open *row, const ev_head *head, const acts_asked *event, ev_bytes tail) {
     memset(row, 0, sizeof *row);
     row->act = head->seq;
     row->until_us = acts_end_asked(event->until_us, head->time_us);
@@ -52,6 +48,12 @@ void acts_waiting_on_asked(acts_waiting *state, const ev_head *head, const acts_
     row->asking_part = event->asking_part;
     memcpy(row->text, tail.bytes, event->text_bytes);
     memcpy(row->scope, tail.bytes + event->text_bytes, event->scope_bytes);
+}
+
+void acts_waiting_on_asked(acts_waiting *state, const ev_head *head, const acts_asked *event, ev_bytes tail) {
+    if (acts_may_ask(state, event, head->time_us) != ACTS_IS_NEW || !texts_fit(event, tail)) return;
+    drop_over(state, head->time_us);
+    write_row(&state->rows[state->count], head, event, tail);
     state->count++;
 }
 
