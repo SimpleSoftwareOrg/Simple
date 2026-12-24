@@ -905,7 +905,7 @@ case listed
  "account_hash":{"type":"string","minLength":64,"maxLength":64,"pattern":"^[0-9a-f]{64}$","description":"caller_add, caller_remove."},
  "chat_hash":{"type":"string","minLength":64,"maxLength":64,"pattern":"^[0-9a-f]{64}$","description":"caller_add, caller_remove."}},
  "required":["action"],"additionalProperties":false},
- "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":false}}]}}
+ "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false}}]}}
 2 0 {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},
  "serverInfo":
  {"name":"simple-club","version":"0.2.0"},

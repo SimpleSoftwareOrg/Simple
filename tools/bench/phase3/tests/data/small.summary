@@ -612,7 +612,7 @@ row 08.1 tool 0012 inbox_access_grant 2 f5878c3f5ebfeda2
 row 08.1 tool 0013 inbox_access_revoke 2 3da339625a0bbdca
 row 08.1 tool 0014 inbox_window_set 2 ecd8a62ae21de8e6
 row 08.1 tool 0015 inbox_retention_set 2 35664ec5391cf5e6
-row 08.1 tool 0016 inbox_erase_thread 2 8ae7b85ea8a1805a
+row 08.1 tool 0016 inbox_erase_thread 2 339cc2011cca5d91
 row 08.1 tool 0017 inbox_link_thread_person 2 a3f697c64552df18
 row 08.1 tool 0018 inbox_unlink_thread_person 2 9b1b3509da7d078c
 row 08.2 tool 0000 inbox_submit 2 cd2ebe9d36f81cb4

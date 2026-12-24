@@ -9,6 +9,8 @@
 
 enum { REPORT_CHECKS = 8, REPORT_COMMAND = 62, REPORT_BYTES_MAX = 16384, REPORT_DEPTH = 4, REPORT_LINE = 96 };
 
+enum { REPORT_DONE_ITEMS = 20, REPORT_ITEM = 100, REPORT_NOTE = 800, REPORT_DONE_BYTES = 5600, REPORT_DONE_LINE = 960 };
+
 enum { REPORT_PASSED = 1, REPORT_FAILED = 2, REPORT_OTHER = 3 };
 
 enum { REPORT_NOT_CHECKED = 0, REPORT_MET = 1, REPORT_NOT_MET = 2 };
@@ -31,9 +33,14 @@ typedef struct report {
     uint32_t not_checked;
     uint32_t reserved;
     report_check rows[REPORT_CHECKS];
+    uint32_t done_all;
+    uint32_t done_shown;
+    uint32_t done_bytes;
+    uint32_t done_notes;
+    char done[REPORT_DONE_BYTES];
 } report;
 
-_Static_assert(sizeof(report) == 544, "report layout");
+_Static_assert(sizeof(report) == 6160, "report layout");
 
 typedef struct report_reader {
     jpull_t parser;
@@ -42,6 +49,11 @@ typedef struct report_reader {
     uint32_t item;
     uint32_t answer;
     report_check current;
+    uint32_t item_bytes;
+    uint32_t note_bytes;
+    char done_item[REPORT_ITEM];
+    char done_note[REPORT_NOTE];
+    char done_line[REPORT_DONE_LINE];
     char scratch[REPORT_BYTES_MAX];
 } report_reader;
 

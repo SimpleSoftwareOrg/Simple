@@ -88,7 +88,7 @@ typedef struct run_view {
 } run_view;
 
 _Static_assert(sizeof(run_screen_patch) == RUN_SCREEN_PATCH_BYTES, "the shown patch is 8,160 bytes");
-_Static_assert(sizeof(run_view) == RUN_SCREEN_VIEW_BYTES, "run.screen is 59,632 bytes");
+_Static_assert(sizeof(run_view) == RUN_SCREEN_VIEW_BYTES, "run.screen is 63,792 bytes");
 
 _Static_assert(sizeof(run_screen_note) == RUN_SCREEN_NOTE_BYTES, "a kept note is 1,040 bytes");
 const run_screen_note *run_screen_note_of(const run_view *screen, uint64_t run_id);
