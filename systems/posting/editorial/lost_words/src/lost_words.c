@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/post_moves/post_moves.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
 static const char *const STALE_WORDS[EDITORIAL_STALE_PERSON_EDITS + 1] = {
@@ -72,6 +73,10 @@ static const lost_words_step STEPS[POST_MOVES_STEPS] = {
     [POST_MOVES_LEAVE] = {.action = "show", .todo = "nothing can go out for this event any more"}
 };
 
+static const lost_words_step SET_THE_PLACE = {
+    .action = "route_ids_set",
+    .todo = "set the channel's destination again with route_ids_set, then look at it with show, approve it and schedule it again; or withdraw it"};
+
 static const char REPLACE[] = "this channel cannot change the post that is online; if its text is wrong, call withdraw (if an alert then says that the old"
                               " post is still online, do what it says first), then edit, approve and schedule it: it goes out as a new post";
 
@@ -98,6 +103,12 @@ static bool changes_what_came(const posting_content_approval *found, post_moves_
     return named == POST_MOVES_APPROVE && found->approve_again != 0 && found->lost_why == POSTING_APPROVAL_OLD_CAME;
 }
 
+static bool waits_for_its_place(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                const posting_content_approval *found) {
+    uint16_t route_id = 0;
+    return found->approve_again != 0 && found->place_moved != 0 && posting_content_has_no_place(content, post_id, &route_id);
+}
+
 lost_words_step lost_words_next(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state) {
     const lost_words_step settle = lost_words_settle(content, post_id);
     posting_content_approval found = {0};
@@ -107,6 +118,7 @@ lost_words_step lost_words_next(const posting_content_state *content, const uint
     (void)posting_content_approval_of(content, post_id, &found);
     named = post_moves_named(&found, post_state);
     step = STEPS[named];
+    if (named == POST_MOVES_APPROVE && waits_for_its_place(content, post_id, &found)) return SET_THE_PLACE;
     if (!post_moves_is_online(&found)) return step;
     step.todo = named == POST_MOVES_REPLACE && post_state == EDITORIAL_POST_DRAFT ? REPLACE_DRAFT : TODO_ONLINE[named];
     if (changes_what_came(&found, named)) step.todo = CHANGE_WHAT_CAME;

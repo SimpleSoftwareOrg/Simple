@@ -19,6 +19,7 @@ The same step comes first when the number of the post that is online is not know
 |---|---|---|
 | edit | `edit` | show, edit, approve, schedule; or withdraw |
 | approve | `approve` | show, approve, schedule; or withdraw |
+| approve, and the place of the post went away | `route_ids_set` | set the destination again, then show, approve, schedule; or withdraw |
 | schedule | `schedule` | schedule; or withdraw |
 | write again | `withdraw` | show, withdraw, edit, approve, schedule |
 | compose | `withdraw` | withdraw; to post it all the same, compose |
@@ -27,6 +28,8 @@ The same step comes first when the number of the post that is online is not know
 | reject | `reject` | the new text can not go out any more; the post that is online stays |
 | replace | `withdraw` | the channel cannot change the post that is online: if its text is wrong, withdraw (and do what an alert then says about the old message), then edit, approve, schedule; a draft may also be rejected |
 | leave | `show` | the new text can not go out any more; the post that is online stays |
+
+The destination comes before the approval, because the address of the button is set with it: an approval given before it does not cover the button.
 
 After an older message came online (`POSTING_APPROVAL_OLD_CAME`), `approve` says that the approval is for that message, without `schedule`; `show` says what happens to it.
 

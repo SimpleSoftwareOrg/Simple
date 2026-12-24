@@ -105,7 +105,8 @@ Do steps 1 through 10 in order.
    **See that it worked:** the line `place:` in `posting_show` of the first post must say `goes to the channel's main place`. If it
    says `goes to nowhere yet`, set the ids with `route_id` 0. An approval given before that says it as its first sentence, and the
    post stands in `alerts` and `waiting` with `action=route_ids_set route_id=0 channel=<n>` until the ids are there. The approval then
-   still holds, and the post goes out once at its time. Ids on a route whose `kind_mask` is 0 count for no post. See "A post without a
+   still holds, and the post goes out once at its time, unless the same call sets the address of the button (kind 8) and the post has an
+   event: that approval did not cover the button, so call `edit` and `approve` again. Ids on a route whose `kind_mask` is 0 count for no post. See "A post without a
    destination" for what happens when the time passes first.
    Give a Telegram channel as its number, never as `@name`: with a name, a live message cannot be edited or withdrawn.
    The number of a private channel starts with `-100`. Copy the link of one of its messages,
@@ -496,7 +497,9 @@ At its time nothing is sent. Set the destination within the late limit (`missed_
 once. After the limit, or when its event has begun, it is a missed post like any other (`it has no destination; ...`, as long as it has none),
 and setting the destination sends nothing by itself. A post of the weekly batch is named the same way.
 The first destination keeps the approval. Any change after that, also taking the destination away, ends it: a planned post gets an
-`approval_lost` alert with `the place this post goes to was changed`, and one without a time stands in `waiting` with `action=approve`.
+`approval_lost` alert with `the place this post goes to was changed`, and it stands in `waiting` with `action=approve`. While the channel has
+no destination at all, both name `route_ids_set` first: set it, then `show`, `approve` and `schedule`; no `edit` is needed. A post that had
+no time yet gets the `no_destination` row in `alerts`.
 No staff notice goes out about a missing destination; one goes out only when the post was missed.
 
 **Approved posts of a switched off channel:** they are not sent, and that is what the switch is for. They get no `post_missed`

@@ -63,6 +63,7 @@ static bool post_is_held(const posting_view_facts *facts, const posts_entry *ent
 static uint8_t group_of_text(const posting_view_facts *facts, const posts_entry *entry) {
     if (posting_facts_only_the_place_changed(facts, entry)) return POSTING_VIEW_GROUP_NONE;
     if (posting_view_lacks_picture(facts, entry)) return POSTING_VIEW_GROUP_PICTURES;
+    if (posting_facts_lost_its_place(facts, entry)) return POSTING_VIEW_GROUP_NOWHERE;
     if (posting_view_is_lost_plan(facts, entry)) return POSTING_VIEW_GROUP_LOST;
     if (posting_view_is_kept(facts, entry)) return POSTING_VIEW_GROUP_KEPT;
     return entry->state == EDITORIAL_POST_DRAFT ? POSTING_VIEW_GROUP_DRAFTS : POSTING_VIEW_GROUP_STALE;

@@ -23,7 +23,7 @@ The selector keeps the name it had while it belonged to `posting_view`.
 | `posting_facts_lost.c` | reason and next step of an alert, also after a refused or lost edit or deletion, and the plan a post lost |
 | `posting_facts_settle.c` | what comes before any other step while a send or a change is unclear: Simple still looks, until about when; or, for `approval_lost`, the `pub_id` of the alert to settle first; and the words of `unknown_gave_up` when the lost answer belongs to a send or a change |
 | `posting_facts_leaving.c` | messages of withdrawn posts that are still online because the channel is off, stopped or wants a pause: the row of `waiting` and the row of `alerts` |
-| `posting_facts_nowhere.c` | posts that are approved and have no destination: the row of `waiting` and the row of `alerts`; posts that are out while only the destination changed: no row |
+| `posting_facts_nowhere.c` | posts that are approved and have no destination, and posts whose approval ended because it went away: the row of `waiting` and the row of `alerts`; posts that are out while only the destination changed: no row |
 | `posting_facts_quiet.c` | planned posts whose day became quiet after they got their time: the row of `waiting` |
 | `posting_facts_held.c` | posts held by the weekly batch |
 | `posting_facts_need.c` | what a post needs from a person: the missing picture, the message that is gone, the step |
