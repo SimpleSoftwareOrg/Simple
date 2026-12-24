@@ -45,7 +45,8 @@ uint32_t report_words(char *into, uint32_t cap, core_str_t text) {
     for (size_t place = 0; place < text.len; place++) {
         if (links_at(text, place)) continue;
         if (used == cap) return cut_short(into, cap);
-        into[used++] = (char)literal((unsigned char)text.ptr[place]);
+        into[used] = (char)literal((unsigned char)text.ptr[place]);
+        used++;
     }
     return used;
 }
@@ -76,12 +77,14 @@ static void add_line(const report_reader *reader, uint32_t len, report *into) {
     memcpy(into->done + into->done_bytes, reader->done_line, len < room ? len : room);
     if (len > room) len = cut_short(into->done + into->done_bytes, room);
     into->done_bytes += len;
-    into->done[into->done_bytes++] = '\n';
+    into->done[into->done_bytes] = '\n';
+    into->done_bytes++;
     into->done_shown++;
 }
 
 void report_done_keep(report_reader *reader, uint32_t answer, report *into) {
-    uint32_t number = ++into->done_all;
+    uint32_t number = into->done_all + 1u;
+    into->done_all = number;
     into->done_notes += reader->note_bytes != 0u ? 1u : 0u;
     if (number > REPORT_DONE_ITEMS || number != into->done_shown + 1u) return;
     if (REPORT_DONE_BYTES - into->done_bytes <= DONE_LINE_LEAST) return;
