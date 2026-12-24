@@ -341,16 +341,21 @@ static void t_a_refused_playbook_takes_back_the_landmark_the_log_holds(ctest_t *
     CHECK_EQ_U64(test, real_kit.verifier_calls, 0);
 }
 
+static void real_correct_the_playbook(ctest_t *test) {
+    char hex[REAL_HEX + 1];
+    CHECK(test, real_put_book(&real_shown, hex) && real_put_settings_of(hex, hex));
+    CHECK(test, real_seconds(REAL_TURNS));
+    CHECK(test, !desk_app_host_locked(&real_kit.app));
+    CHECK(test, real_status_says("\nlandmark_check=picture\n"));
+}
+
 static void t_the_corrected_playbook_opens_the_console_again(ctest_t *test) {
     char hex[REAL_HEX + 1];
     CHECK(test, real_log_of_an_older_build(hex));
     CHECK(test, real_put_settings_of(hex, hex) && real_open_again());
     CHECK(test, real_seconds(5u));
     real_expect_no_landmark(test);
-    CHECK(test, real_put_book(&real_shown, hex) && real_put_settings_of(hex, hex));
-    CHECK(test, real_seconds(REAL_TURNS));
-    CHECK(test, !desk_app_host_locked(&real_kit.app));
-    CHECK(test, real_status_says("\nlandmark_check=picture\n"));
+    real_correct_the_playbook(test);
     CHECK(test, real_open_again());
     CHECK(test, real_person_comes_and_goes());
     CHECK(test, !desk_app_host_locked(&real_kit.app));
