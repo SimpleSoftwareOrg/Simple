@@ -55,7 +55,7 @@ static uint8_t screensheet_width_of(core_str_t word) {
 
 static bool screensheet_read_size(screensheet *sheet, core_str_t rest) {
     core_str_t word = {NULL, 0};
-    if (sheet->size_count >= SCREENSHEET_BLOCKS) return false;
+    if (sheet->size_count >= SCREENSHEET_SIZES) return false;
     screensheet_size *size = &sheet->sizes[sheet->size_count];
     sheet->size_count++;
     if (!screensheet_take_name(&rest, &size->block) || !screensheet_take(&rest, &word) || rest.len != 0) return false;

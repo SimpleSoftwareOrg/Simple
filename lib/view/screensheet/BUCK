@@ -21,6 +21,8 @@ c_library(
 
 c_test(name = "screensheet_text_test", srcs = ["tests/sheet_text_test.c"], deps = [":screensheet"])
 
+c_test(name = "screensheet_full_test", srcs = ["tests/sheet_full_test.c"], deps = [":screensheet"])
+
 c_test(name = "screensheet_kept_test", srcs = ["tests/sheet_kept_test.c"], deps = [":screensheet"])
 
 c_fuzz(name = "screensheet_fuzz", srcs = ["fuzz/screensheet_fuzz.c"], deps = [":screensheet"])

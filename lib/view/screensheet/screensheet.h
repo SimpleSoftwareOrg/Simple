@@ -10,7 +10,7 @@
 #include "lib/view/screenblock/screenblock.h"
 #include "lib/view/screenline/screenline.h"
 
-enum { SCREENSHEET_BLOCKS = 12, SCREENSHEET_NAMES = 40, SCREENSHEET_SETS = 32 };
+enum { SCREENSHEET_BLOCKS = 12, SCREENSHEET_NAMES = 40, SCREENSHEET_SETS = 32, SCREENSHEET_SIZES = 40 };
 enum { SCREENSHEET_FULL = 1, SCREENSHEET_HALF = 2, SCREENSHEET_THIRD = 3 };
 
 typedef struct screensheet_name {
@@ -46,7 +46,7 @@ typedef struct screensheet {
     screensheet_name closed[SCREENSHEET_NAMES];
     screensheet_name added[SCREENSHEET_BLOCKS];
     screensheet_set sets[SCREENSHEET_SETS];
-    screensheet_size sizes[SCREENSHEET_BLOCKS];
+    screensheet_size sizes[SCREENSHEET_SIZES];
 } screensheet;
 
 typedef struct screensheet_shown {
@@ -66,7 +66,7 @@ typedef struct screensheet_stand {
     uint8_t reserved[6];
 } screensheet_stand;
 
-_Static_assert(sizeof(screensheet) == sizeof(core_buf_t) + 5768, "screensheet size");
+_Static_assert(sizeof(screensheet) == sizeof(core_buf_t) + 6664, "screensheet size");
 _Static_assert(sizeof(screensheet_shown) == 1008, "screensheet_shown size");
 
 bool screensheet_read(screensheet *sheet, core_str_t text, size_t sheet_max);

@@ -96,7 +96,7 @@ static bool screensheet_sets_fit(const screensheet *sheet) {
 }
 
 static bool screensheet_sizes_fit(const screensheet *sheet) {
-    if (sheet->size_count > SCREENSHEET_BLOCKS) return false;
+    if (sheet->size_count > SCREENSHEET_SIZES) return false;
     for (uint8_t index = 0; index < sheet->size_count; index++) {
         const screensheet_size *size = &sheet->sizes[index];
         if (!screensheet_is_name(&size->block) || screensheet_width_word(size->width).len == 0) return false;

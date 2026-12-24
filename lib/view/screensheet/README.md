@@ -24,7 +24,7 @@ size restock half
 | `closed NAME ...` | 1 to 40 names, sorted by bytes, no name twice |
 | `added NAME ...` | 1 to 12 names, sorted, no name twice |
 | `set BLOCK KEY VALUE` | at most 32, sorted by block, then key; `VALUE` as in an instruction and never `standard` |
-| `size BLOCK full\|half\|third` | at most 12, sorted by block |
+| `size BLOCK full\|half\|third` | at most 40, sorted by block |
 
 A known line is read strictly: one space between words, none at the ends.
 
@@ -53,4 +53,14 @@ A copied `screensheet` shares the room of `kept`: reading into the copy replaces
 
 ## Sizes
 
-`sizeof(screensheet)` is 5,768 bytes and one `core_buf_t`; `screensheet_shown` is 1,008 bytes. Both are asserted.
+`sizeof(screensheet)` is 6,664 bytes and one `core_buf_t` (5,768 while `size` held 12); `screensheet_shown` is 1,008 bytes.
+Both are asserted.
+
+A page with every list full (40 `order`, 40 `closed`, 12 `added`, 32 `set`, 40 `size`), without unknown lines:
+
+| Names, keys, values, title | Bytes of text | Fits 1,024 (the club's `sheet_max`) | Fits 4,096 (the largest a stored event carries) |
+|---|---:|---|---|
+| the longest (24, 24, 48, 88 bytes) | 7,149 | no | no |
+| 8 letters each | 2,653 | no | yes |
+
+A sheet that does not fit is neither written nor read. Saying so to a person is the job of the change, a later part.
