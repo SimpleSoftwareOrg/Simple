@@ -25,6 +25,19 @@ void rulekit_begin_full(landline *line, uint32_t time_s) {
     }
 }
 
+void rulekit_begin_repairs(landline *line, uint32_t time_s) {
+    rulekit_begin(line, 1);
+    rulekit_green(line, 1, 1, time_s);
+    rulekit_land(line, 1);
+    rulekit_main_red(line, KIT_CHECK, time_s - 1);
+    for (uint32_t repair = 1; repair < LANDRULE_REPAIRS; repair++) {
+        rulekit_join_repair(line, repair + 1);
+        rulekit_start(line, repair + 1, repair, time_s);
+        rulekit_end(line, repair + 1, LANDLINE_DONE, 1);
+    }
+    rulekit_join_repair(line, LANDRULE_REPAIRS + 1);
+}
+
 landline_rc rulekit_join(landline *line, uint32_t seat) {
     return join(line, seat, false);
 }

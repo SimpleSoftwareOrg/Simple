@@ -36,15 +36,14 @@ the one of the shortest stack that has a build.
 - **Whole seconds.** A build that began in the same second as a red mark of main does not count as after it. A caller
   that starts a repair in that second pays for a second build.
 - **A repair that mends nothing** stays in the common stack. Its build keeps an open red and does not land. The next repair
-  makes a new tree with both, and when that is green both land. So it blocks no later repair up to the limit below, and
-  needs no blame.
-- **Limit.** When all 16 builds the line remembers are current, `landline` refuses a further start (`LANDLINE_BUILDS_FULL`).
-  `LANDRULE_START` for the same stack then comes again each time, and that stack waits until a built change leaves or main
-  changes. The build of the tree that is main now is one of the 16. So when repairs join one by one after a landing and
-  none mends main, 15 of them are built and the 16th waits.
+  makes a new tree with both, and when that is green both land. So it blocks no later one of the 16 repairs in the stack,
+  and needs no blame.
+- **A place for every build.** The line remembers 17 builds in its 3,216 bytes: main and the stacks of 1 to 16 changes. No
+  stack asked for here is longer, so `landline` never refuses such a start for want of a place. A caller that starts longer
+  stacks of its own can fill all places; then `LANDRULE_START` comes again until one is free.
 
 Changing the batch size, predicting, urgent changes, choosing a machine and stopping a build: not here.
 
 `tests/landrule_build_test.c` covers what is built, `tests/landrule_land_test.c` each reason, and `tests/landrule_fuzz.c`
-random facts against a plain computation. It then follows the two answers with green builds until the line is empty;
-a refused start is right only when all 16 builds are current, and then main moves. The empty input is such a full line.
+random facts against a plain computation: every start that is asked for finds a place. It then follows the two answers with
+green builds until the line is empty. The empty input is the sixteenth repair after a landing.
