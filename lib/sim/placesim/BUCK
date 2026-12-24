@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "placesim",
+    srcs = [
+        "src/placesim_machine.c",
+        "src/placesim_queue.c",
+        "src/placesim_result.c",
+        "src/placesim_run.c",
+    ],
+    headers = [
+        "placesim.h",
+        "src/placesim_internal.h",
+    ],
+    exported_deps = [
+        "//lib/ds/demand:demand",
+        "//lib/ds/placerule:placerule",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "placesim_kit",
+    srcs = ["tests/placesim_kit.c"],
+    headers = ["tests/placesim_kit.h"],
+    exported_deps = [":placesim"],
+)
+
+c_test(name = "placesim_time_test", srcs = ["tests/placesim_time_test.c"], deps = [":placesim_kit"])
+
+c_test(name = "placesim_claim_test", srcs = ["tests/placesim_claim_test.c"], deps = [":placesim_kit"])
+
+c_test(
+    name = "placesim_rule_test",
+    srcs = ["tests/placesim_rule_test.c"],
+    deps = [
+        ":placesim_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)

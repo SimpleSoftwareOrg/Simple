@@ -13,6 +13,7 @@
 #include "systems/factory_work/run/run_keep/run_keep.h"
 
 bool discard_bench_open(void);
+const evtest *discard_bench_view(void);
 evtest_rc discard_bench_want(uint64_t run_id);
 evtest_rc discard_bench_exit(uint64_t step_id, int32_t code);
 evtest_rc discard_bench_end(uint16_t kind, uint64_t run_id);

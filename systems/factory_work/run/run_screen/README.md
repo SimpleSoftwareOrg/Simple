@@ -240,8 +240,8 @@ text at two places twice, and a text that is cut only as far as it is shown.
 
 Text that finds no room is left out, level by level from the top of the tree, so labels inside list rows and buttons go first. Therefore:
 
-- at most 20 issues are listed, beside earlier runs 12, each with at most 80 bytes of its title (a cut title ends in "...", never inside
-  a letter); any other issue is started by its number, and `/listing` says so;
+- at most 20 issues are listed, beside earlier runs 12, each with its whole title as the list keeps it, at most 120 bytes (the list cuts a longer one, never inside a
+  letter, without saying so, therefore a title of 117 bytes or more ends in "..."); any other issue is started by its number, and `/listing` says so;
 - the issue list is empty while no further run may start (`run_screen_full`), and `/listing` says so;
 - 8 files are listed, with the last 48 bytes of a path;
 - a list of children on this screen holds nine (`RUN_SCREEN_CHILDREN_MAX`): the card's row of buttons and the disk page are the longest, with eight.

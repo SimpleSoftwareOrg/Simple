@@ -141,6 +141,25 @@ static void put_claims(page_rows *pen, const report *agent, uint8_t claims) {
     say(pen, &row);
 }
 
+static void put_unnamed(page_rows *pen, uint32_t unnamed) {
+    char line[REPORT_LINE];
+    core_buf_t more;
+    if (unnamed == 0u || !core_buf_init(&more, line, sizeof line)) return;
+    core_buf_put_u64(&more, unnamed);
+    core_buf_put_str(&more, core_str_from_cstr(" more, not named"));
+    page_rows_put(pen, PAGE_ROWS_OURS, (core_str_t){line, core_buf_len(&more)});
+}
+
+static void put_done(page_rows *pen, const report *agent) {
+    core_str_t left;
+    core_str_t line;
+    if (agent == NULL || agent->done_notes == 0u) return;
+    page_rows_put(pen, PAGE_ROWS_OURS, core_str_from_cstr("Its answers to the Done items, in its own words:"));
+    left = (core_str_t){agent->done, agent->done_bytes};
+    while (core_str_split_once(left, core_str_from_cstr("\n"), &line, &left)) page_rows_put(pen, PAGE_ROWS_THEIRS, line);
+    put_unnamed(pen, agent->done_all - agent->done_shown);
+}
+
 static const report *report_of(const said_page_from *from) {
     const unsigned char *bytes = (const unsigned char *)from->report.ptr;
     if (bytes == NULL || !report_read(&from->room->reader, bytes, from->report.len, &from->room->agent)) return NULL;
@@ -161,8 +180,11 @@ page_got said_page_write(core_buf_t *into, const said_page_from *from, const pag
     page_rows pen = {.into = into, .ask = ask};
     said_text said;
     bool some = from->said.ptr != NULL;
+    const report *agent;
     if (!page_rows_ask_ok(ask) || (some && !said_open(from->said, &said))) return pen.got;
-    put_claims(&pen, report_of(from), from->claims);
+    agent = report_of(from);
+    put_claims(&pen, agent, from->claims);
+    put_done(&pen, agent);
     if (some) put_said(&pen, &said);
     else page_rows_put(&pen, PAGE_ROWS_OURS, core_str_from_cstr(missing_word(from->status)));
     return page_rows_end(&pen);

@@ -29,6 +29,7 @@ extern const char publish_bench_title[PUBLISH_BENCH_TITLE];
 extern const char publish_bench_base[RUN_RESULT_HEX + 1];
 
 bool publish_bench_open(void);
+const evtest *publish_bench_view(void);
 run_publish_wanted publish_bench_order(uint64_t run_id, const char *patch);
 void publish_bench_report(run_publish_wanted *want, const char *text);
 evtest_rc publish_bench_want(const run_publish_wanted *want);
