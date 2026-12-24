@@ -9,6 +9,7 @@ c_library(
     ],
     deps = [
         "//systems/posting/editorial/message_number:message_number",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
     ],
     exported_deps = ["//systems/posting/editorial/catalog:catalog"],
     visibility = ["PUBLIC"],
