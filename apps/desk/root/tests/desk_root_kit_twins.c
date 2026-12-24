@@ -120,6 +120,10 @@ static void desk_kit_answer_command(desk_root_kit *kit, const char *text, size_t
         desk_kit_format_error_reply(kit, cmd_id);
         return;
     }
+    if (kit->qmp_refuse_tab != 0u && desk_kit_has_bytes(text, len, "\"data\":\"tab\"},\"down\":true")) {
+        desk_kit_format_error_reply(kit, cmd_id);
+        return;
+    }
     desk_kit_format_ok_reply(kit, cmd_id);
 }
 

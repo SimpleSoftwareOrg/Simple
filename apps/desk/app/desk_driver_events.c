@@ -149,6 +149,8 @@ static void desk_app_handle_mon_down(desk_app *app, const evhost_delivery *deliv
     if (app->counts.monitor_down_events < UINT64_MAX) app->counts.monitor_down_events++;
     desk_app_queue_cancel_monitor(app);
     app->mon_number.unsure = 1u;
+    app->mon_focus = DESK_FOCUS_UNCHECKED;
+    app->mon_release.tab_left = 0u;
     if (desk_app_holds_any(app)) app->mon_release_pending = 1u;
     (void)desk_app_enqueue_host(app, GUEST_MONITOR_DOWN, &down_ev, sizeof down_ev);
 }
