@@ -62,8 +62,8 @@ static void given_alert_says_so(ctest_t *test) {
 
 static void given_an_old_notice_asks_for_nothing(ctest_t *test) {
     CHECK(test, !club_life_advice_settle(CLUB_LIFE_THIS_WEEK, "online", ""));
-    CHECK(test, strstr(club_life_reply(), "somebody settled it already. Nothing is left to do for it.") != NULL);
-    CHECK(test, strstr(club_life_reply(), "How to check") == NULL);
+    CHECK(test, strstr(club_life_reply(), "Nothing changed: it is known that this post is online, or somebody settled it already.") != NULL);
+    CHECK(test, strstr(club_life_reply(), "If its message is gone from the channel, call withdraw") != NULL);
 }
 
 static void given_right(ctest_t *test, const given_case *story) {
