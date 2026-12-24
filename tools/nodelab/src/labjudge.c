@@ -50,24 +50,29 @@ static void close_try(labjudge *judge, const labtry *closed, bool result) {
     closed->job->failures += again || result ? 0 : 1;
 }
 
-static void count_end(labjudge *judge, const labtry *ended, bool counts) {
-    labjob *job = ended->job;
-    bool result = ended->cause <= LAB_DISK;
-    if (counts && !result) fault(judge, ended->key, job->number, "rule 3: an end without a result counts");
-    if (counts && result && job->results > 0) fault(judge, ended->key, job->number, "rule 3: a second result");
-    if (!counts && result && job->exclusive) fault(judge, ended->key, job->number, "rule 3: an extra end of an exclusive job");
-    job->results += counts && result ? 1 : 0;
+static const char *fault_of_end(const labjob *job, bool result, bool counts) {
+    if (!result) return counts ? "rule 3: an end without a result counts" : NULL;
+    if (counts) return job->results > 0 ? "rule 3: a second result" : NULL;
+    return job->exclusive ? "rule 3: an extra end of an exclusive job" : NULL;
+}
+
+static void count_end(labjudge *judge, const labtry *ended, bool result, bool counts) {
+    const char *words = fault_of_end(ended->job, result, counts);
+    if (words != NULL) fault(judge, ended->key, ended->job->number, words);
+    ended->job->results += result && counts ? 1 : 0;
 }
 
 static bool take_ended(labjudge *judge, const labline *line) {
+    bool result = line->part[LAB_CAUSE] <= LAB_DISK;
+    bool counts = line->part[LAB_MARK] == LAB_COUNTS;
     labtry *ended = find_try(judge, line);
     if (ended == NULL) return false;
-    close_try(judge, ended, line->part[LAB_MARK] == LAB_COUNTS && line->part[LAB_CAUSE] <= LAB_DISK);
+    close_try(judge, ended, result && counts);
     ended->ended = true;
     ended->cause = line->part[LAB_CAUSE];
     ended->code = line->part[LAB_CODE];
     ended->digest = line->digest;
-    count_end(judge, ended, line->part[LAB_MARK] == LAB_COUNTS);
+    count_end(judge, ended, result, counts);
     return true;
 }
 
