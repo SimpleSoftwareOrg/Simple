@@ -105,7 +105,9 @@ bool posting_rows_alert_shown(const posting_view_facts *facts, const posting_ale
     if (posting_alerts_not_sent(record)) return posting_alerts_leads_line(facts->alerts, record, facts->now_utc);
     if (posting_facts_tells_withdrawal(facts, record)) return true;
     if (event_has_no_news(facts, record)) return false;
-    if (record->kind == POSTING_ALERT_APPROVAL_LOST && told_as_left_online(facts, record)) return false;
+    if (record->kind == POSTING_ALERT_APPROVAL_LOST) {
+        if (posting_facts_is_being_sent(facts, posts_find(facts->posts, record->post_id)) || told_as_left_online(facts, record)) return false;
+    }
     return !posting_facts_text_is_moot(facts, record) && !ends_now(facts, record);
 }
 

@@ -95,6 +95,7 @@ uint8_t posting_ask_check_pair(const posting_ask_run *run, const posting_request
 uint8_t posting_ask_gates(const posting_ask_run *run, const posts_entry *entry);
 
 correct_words_case posting_ask_correction(const posting_ask_run *run, const posts_entry *entry);
+bool posting_ask_is_being_sent(const posting_ask_run *run, const posts_entry *entry);
 bool posting_ask_edit_is_open(const posting_ask_run *run, const posts_entry *entry);
 bool posting_ask_emit_post_stale(ev_out *out, const editorial_post_stale *event);
 const pub_marks_state *posting_ask_read_marks(const ev_view *view);

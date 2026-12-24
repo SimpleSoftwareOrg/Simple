@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
@@ -58,9 +59,16 @@ static bool may_change_what_came(const posting_view_facts *facts, const posts_en
     return found.approve_again != 0 && found.lost_why == POSTING_APPROVAL_OLD_CAME;
 }
 
+bool posting_facts_is_being_sent(const posting_view_facts *facts, const posts_entry *entry) {
+    if (entry == NULL || text_is_kept(entry->state)) return false;
+    return approval_words_is_being_sent(facts->content, entry->post_id, entry->state, entry->revision);
+}
+
 lost_words_step posting_facts_kept_step(const posting_view_facts *facts, const posts_entry *entry) {
+    static const lost_words_step IS_SENT = {.action = "show", .todo = "nothing, it is being sent right now; wait a minute and look here again"};
     static const lost_words_step WAITS = {.action = "show", .todo = "nothing, the old message is deleted first; after that the new text can be planned"};
     lost_words_step step = step_on_its_way(facts, entry);
+    if (posting_facts_is_being_sent(facts, entry)) return IS_SENT;
     uint32_t count = facts->follow == NULL ? 0u : publications_count(facts->pubs);
     for (uint32_t index = 0; index < count; index++) {
         const publications_record *record = publications_at(facts->pubs, index);

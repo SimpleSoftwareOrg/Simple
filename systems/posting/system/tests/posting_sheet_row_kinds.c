@@ -79,6 +79,7 @@ const sheet_rows_kind SHEET_ROWS_KINDS[] = {
     {.name = "editorial.setup_audited", .why_not = "who changed a setting; the setting has its own row"},
     {.name = "editorial.week_batch_released", .row = "the week's batch has left"},
     {.name = "mail.waiting_for_posting", .why_not = "the count of waiting mails, printed by `waiting` only"},
+    {.name = "outcall.go", .row = "another post online"},
     {.name = "people.added", .why_not = ROWS_WHO},
     {.name = "people.email_set", .why_not = ROWS_WHO},
     {.name = "people.owners_seeded", .why_not = ROWS_WHO},
