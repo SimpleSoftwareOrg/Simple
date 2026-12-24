@@ -57,6 +57,7 @@ typedef struct desk_pages {
 
 bool desk_pages_load(desk_pages_plan *out, core_str_t plan_text, core_str_t site_text, desk_pages_error *error);
 desk_pages_error desk_pages_order(const deskplan_t *plan);
+bool desk_pages_own_test(const desk_pages_plan *loaded);
 uint32_t desk_pages_event(const desk_pages_plan *loaded, unsigned char bytes[DESK_PAGES_EVENT_MOST]);
 bool desk_pages_compose(const desk_pages_plan *loaded, const work_page_asked *asked, pageread_question *question);
 

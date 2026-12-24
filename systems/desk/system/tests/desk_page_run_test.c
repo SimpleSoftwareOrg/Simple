@@ -26,7 +26,7 @@ static bool page_sys_load_pictures(void) {
 }
 
 static bool page_sys_load_page(uint8_t site_seed) {
-    work_page_plan_loaded header = {.step_count = 1u, .screen_count = 1u, .job = WORK_PAGE_JOB_CHECK_SIGNED_IN};
+    work_page_plan_loaded header = {.step_count = 1u, .screen_count = 1u, .job = WORK_PAGE_JOB_CHECK_SIGNED_IN, .own_test = 1u};
     work_page_step step = {.wait_ms = 5000u, .kind = WORK_PAGE_STEP_OPEN};
     desk_sys_kit_fill(header.plan_hash, WORK_HASH_BYTES, PAGE_SYS_PLAN);
     desk_sys_kit_fill(header.site_hash, WORK_HASH_BYTES, site_seed);
@@ -36,12 +36,19 @@ static bool page_sys_load_page(uint8_t site_seed) {
     return desk_sys_kit_step(&page_sys_kit, WORK_PAGE_PLAN_LOADED, page_sys_buf, sizeof header + sizeof step);
 }
 
+static bool page_sys_release(uint16_t site_id) {
+    work_site_looking_set event = {.changed_time_us = page_sys_kit.time_us, .person_id = PAGE_SYS_PERSON, .released = 1u, .sender = WORK_SENT_BY_HOST};
+    site_rest_site_key(site_id, event.site_key);
+    desk_sys_kit_fill(event.site_hash, WORK_HASH_BYTES, PAGE_SYS_SITE_HASH);
+    return desk_sys_kit_step(&page_sys_kit, WORK_SITE_LOOKING_SET, &event, sizeof event);
+}
+
 static bool page_sys_open(void) {
     work_site_rest_set rest = {.warning_rest_s = 3600u, .other_rest_s = 0u, .run_gap_s = 0u};
     return desk_sys_kit_open(&page_sys_kit) && desk_sys_kit_unlock_site(&page_sys_kit, PAGE_SYS_SITE_ONE, PAGE_SYS_PICTURES) &&
            desk_sys_kit_configure_guest(&page_sys_kit, 32u, 5u, 2u) &&
            desk_sys_kit_step(&page_sys_kit, WORK_SITE_REST_SET, &rest, sizeof rest) && page_sys_load_pictures() &&
-           page_sys_load_page(PAGE_SYS_SITE_HASH);
+           page_sys_load_page(PAGE_SYS_SITE_HASH) && page_sys_release(PAGE_SYS_SITE_ONE) && page_sys_release(PAGE_SYS_SITE_TWO);
 }
 
 static bool page_sys_want(uint16_t site_id, uint8_t hash_seed) {

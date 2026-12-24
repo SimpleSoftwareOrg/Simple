@@ -61,6 +61,12 @@ c_test(
 )
 
 c_test(
+    name = "site_rest_looking_test",
+    srcs = ["tests/site_rest_looking_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "site_rest_policy_test",
     srcs = ["tests/site_rest_policy_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],

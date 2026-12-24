@@ -54,7 +54,7 @@ static evcat_validity work_control_catalog_verdict(uint32_t length) {
 
 static void t_work_control_entries_pin_kinds_sizes_and_offsets(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_CONTROL_CHECKS_LOADED, 8276);
-    CHECK_EQ_U64(test, WORK_ENTRIES, 91);
+    CHECK_EQ_U64(test, WORK_ENTRIES, 92);
     CHECK_EQ_U64(test, WORK_CONTROL_CHECK_BYTES, 112);
     CHECK_EQ_U64(test, WORK_CONTROL_CHECKS_LOADED_BYTES, 40);
     CHECK_EQ_U64(test, WORK_CONTROL_CHECKS_MAX, 64);
@@ -85,7 +85,7 @@ static void t_work_control_entries_pin_kinds_sizes_and_offsets(ctest_t *test) {
 
 static void t_work_control_entries_pin_catalog_links(ctest_t *test) {
     evcat_report report;
-    CHECK_EQ_U64(test, work_catalog.entry_count, 91);
+    CHECK_EQ_U64(test, work_catalog.entry_count, 92);
     CHECK_EQ_STR(test, work_catalog.entries[84]->name, "work.control_checks_loaded");
     CHECK(test, work_catalog.entries[84] == &work_control_checks_loaded_entry);
     CHECK_EQ_U64(test, work_catalog.entries[84]->fixed_bytes, 40);

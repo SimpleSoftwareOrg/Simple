@@ -39,7 +39,7 @@ static const char pages_good_page[] =
     "{\"end\":2}\n";
 
 static const char *const pages_markers[] = {
-    "arker-host", "arker-path", "arkerSignedIn", "arker_control", "arkerText", "arker_screen", "arkerReason", "local_form",
+    "arker-host", "arker-path", "arkerSignedIn", "arker_control", "arkerText", "arker_screen", "arkerReason",
 };
 
 static desk_root_kit pages_kit;
@@ -76,11 +76,13 @@ static void pages_name_file(core_buf_t *out, const char *key, const char *text) 
 static bool pages_write(const pages_files *files) {
     core_buf_t out;
     if (!core_buf_init(&out, pages_config, sizeof pages_config)) return false;
-    core_buf_put_str(&out, core_str_from_cstr("site 1 site_alpha\nsite_rest 3600 0 0\nconsole_settings 10 0\n"
+    core_buf_put_str(&out, core_str_from_cstr("site 1 local_form\nsite_rest 3600 0 0\nconsole_settings 10 0\n"
                                               "input_caps 64 5 2\ninput_frame 1280 800\ninput_seed 42\nscreen_size 1280 800\n"));
     pages_name_file(&out, "console_landmark 1 ", files->site);
-    pages_name_file(&out, "page_plan page.plan ", files->plan_as_named);
-    pages_name_file(&out, "page_site page.site ", files->site);
+    if (files->plan_as_named != NULL) {
+        pages_name_file(&out, "page_plan page.plan ", files->plan_as_named);
+        pages_name_file(&out, "page_site page.site ", files->site);
+    }
     (void)sha256_of(files->plan, strlen(files->plan), pages_plan_hash);
     return !core_buf_overflow(&out) && pages_put(&pages_kit.settings_fs, "desk.cfg", core_buf_str(&out).ptr) &&
            pages_put(&pages_kit.settings_fs, "page.plan", files->plan) && pages_put(&pages_kit.settings_fs, "page.site", files->site);
@@ -130,6 +132,23 @@ static bool pages_begin(const pages_files *files) {
     return pages_begin_with(files, "reader.sock");
 }
 
+static bool pages_command(uint8_t kind) {
+    ports_kfs_t spool = simfs_port(&pages_kit.spool_fs);
+    desk_ctl_request_spec spec = {.site_name = core_str_from_cstr("local_form"), .kind = kind};
+    uint32_t count = 0u;
+    bool more = false;
+    char full[256];
+    if (!desk_ctl_write_request(spool, pages_kit.world.wall, pages_kit.world.random, &spec) ||
+        spool.ops->list(spool.ctx, core_str_from_cstr(""), pages_spool, 4u, &count, &more) != PORTS_KFS_OK || count != 1u ||
+        !desk_ctl_join_path(pages_kit.settings.spool_dir, (core_str_t){pages_spool[0].name, pages_spool[0].name_len}, full)) return false;
+    pages_allow(4u, full);
+    return pages_turns(4u, 1000u);
+}
+
+static bool pages_begin_released(const pages_files *files) {
+    return pages_begin(files) && pages_command(DESK_CTL_REQ_LOOK);
+}
+
 static const page_run_state *pages_state(void) {
     uint16_t selector = evhost_selector(&pages_kit.app.host, DESK_APP_SYSTEM, "work.page_run");
     return desk_app_selector_state(&pages_kit.app, selector, NULL);
@@ -174,7 +193,11 @@ static uint32_t pages_markers_in_log(void) {
     for (uint32_t idx = 0u; idx < sizeof pages_markers / sizeof pages_markers[0]; idx++) {
         found += desk_kit_scan_events_for(&pages_kit, pages_markers[idx]) ? 1u : 0u;
     }
-    return found;
+    return found + (desk_kit_scan_events_for(&pages_kit, "local_form") ? 1u : 0u);
+}
+
+static bool pages_status_has(const char *line) {
+    return strstr(pages_status, line) != NULL;
 }
 
 static uint32_t pages_markers_in_status(void) {
@@ -196,7 +219,7 @@ static bool pages_refused_with(const pages_files *files, const char *reason) {
 static const pages_files pages_good = {pages_plan, pages_site, pages_plan};
 
 static void t_a_page_run_goes_through_the_whole_program(ctest_t *test) {
-    CHECK(test, pages_begin(&pages_good));
+    CHECK(test, pages_begin_released(&pages_good));
     CHECK_EQ_U64(test, pages_state()->has_plan, 1);
     CHECK(test, pages_want());
     CHECK_EQ_U64(test, pages_state()->page_state, WORK_PAGE_STATE_LOADING);
@@ -212,7 +235,7 @@ static void t_a_page_run_goes_through_the_whole_program(ctest_t *test) {
 
 static void t_the_log_holds_no_name_and_no_text(ctest_t *test) {
     static const unsigned char wiped[PAGEREAD_WANTED_MOST];
-    CHECK(test, pages_begin(&pages_good));
+    CHECK(test, pages_begin_released(&pages_good));
     CHECK(test, pages_want());
     CHECK(test, desk_kit_has_bytes(readsim_last_question(&pages_reader), strlen(readsim_last_question(&pages_reader)), "read "));
     CHECK(test, pages_show());
@@ -259,23 +282,11 @@ static void t_a_step_without_a_control_loads_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, pages_count(WORK_PAGE_PLAN_LOADED), 0);
 }
 
-static bool pages_clear(void) {
-    ports_kfs_t spool = simfs_port(&pages_kit.spool_fs);
-    uint32_t count = 0u;
-    bool more = false;
-    char full[256];
-    if (!desk_ctl_write_clear_req(spool, pages_kit.world.wall, pages_kit.world.random, core_str_from_cstr("site_alpha")) ||
-        spool.ops->list(spool.ctx, core_str_from_cstr(""), pages_spool, 4u, &count, &more) != PORTS_KFS_OK || count != 1u ||
-        !desk_ctl_join_path(pages_kit.settings.spool_dir, (core_str_t){pages_spool[0].name, pages_spool[0].name_len}, full)) return false;
-    pages_allow(4u, full);
-    return pages_turns(4u, 1000u);
-}
-
 static void t_a_clear_is_refused_while_a_page_run_goes_on(ctest_t *test) {
-    CHECK(test, pages_begin(&pages_good));
+    CHECK(test, pages_begin_released(&pages_good));
     CHECK(test, pages_want());
     CHECK_EQ_U64(test, pages_state()->active, 1);
-    CHECK(test, pages_clear());
+    CHECK(test, pages_command(DESK_CTL_REQ_CLEAR));
     CHECK_EQ_U64(test, pages_state()->active, 1);
     CHECK_EQ_U64(test, pages_count(WORK_SITE_CLEARED), 0);
     CHECK_EQ_U64(test, pages_markers_in_status(), 0);
@@ -288,7 +299,7 @@ static void t_another_description_stops_the_run(ctest_t *test) {
         "desksite local_form 1\nhost \"marker-host.test.example\" site \"MarkerReason two\"\npath /marker-path\n"
         "form /marker-path stays\n";
     pages_files files = {pages_plan, next_site, pages_plan};
-    CHECK(test, pages_begin(&pages_good));
+    CHECK(test, pages_begin_released(&pages_good));
     CHECK(test, pages_want());
     CHECK_EQ_U64(test, pages_state()->active, 1);
     CHECK(test, pages_write(&files));
@@ -298,9 +309,69 @@ static void t_another_description_stops_the_run(ctest_t *test) {
     CHECK_EQ_U64(test, pages_last_run()->page_waits, 1);
 }
 
+static bool pages_asked_nothing(void) {
+    uint32_t number = 0u;
+    return pages_state()->active == 0u && readsim_asked(&pages_reader, &number) == 0u && pages_count(WORK_PAGE_ASKED) == 0u;
+}
+
+static void t_a_site_is_looked_at_only_after_a_person_released_it(ctest_t *test) {
+    CHECK(test, pages_begin(&pages_good));
+    CHECK(test, pages_want());
+    CHECK(test, pages_asked_nothing());
+    CHECK_EQ_U64(test, pages_count(WORK_REJECTED), 1);
+    CHECK(test, pages_command(DESK_CTL_REQ_LOOK));
+    CHECK_EQ_U64(test, pages_markers_in_status(), 0);
+    CHECK(test, pages_status_has("last_control_command=look\n"));
+    CHECK(test, pages_status_has("last_control_outcome=released\n"));
+    CHECK(test, pages_want());
+    CHECK_EQ_U64(test, pages_state()->active, 1);
+    CHECK(test, pages_command(DESK_CTL_REQ_NOLOOK));
+    CHECK_EQ_U64(test, pages_state()->active, 0);
+    CHECK_EQ_U64(test, pages_markers_in_status(), 0);
+    CHECK(test, pages_status_has("last_control_outcome=taken_back\n"));
+    CHECK_EQ_U64(test, pages_count(WORK_SITE_LOOKING_SET), 2);
+}
+
+static void t_the_host_cannot_release_another_site(ctest_t *test) {
+    static const char more_site[] =
+        "desksite local_form 1\nhost \"marker-host.test.example\" site \"MarkerReason\"\nhost \"xtest.example\" font \"MarkerReason\"\n"
+        "path /marker-path\nform /marker-path stays\n";
+    pages_files files = {pages_plan, more_site, pages_plan};
+    CHECK(test, pages_begin(&files));
+    CHECK_EQ_U64(test, pages_state()->has_plan, 1);
+    CHECK(test, pages_command(DESK_CTL_REQ_LOOK));
+    CHECK_EQ_U64(test, pages_markers_in_status(), 0);
+    CHECK(test, pages_status_has("last_control_outcome=refused\n"));
+    CHECK(test, pages_status_has("last_control_reason=not_our_test_pages\n"));
+    CHECK_EQ_U64(test, pages_count(WORK_SITE_LOOKING_SET), 0);
+    CHECK(test, pages_want());
+    CHECK(test, pages_asked_nothing());
+}
+
+static bool pages_not_of_site(const pages_files *files) {
+    return pages_begin(files) && pages_command(DESK_CTL_REQ_LOOK) && pages_markers_in_status() == 0u &&
+           pages_status_has("last_control_reason=no_page_plan_of_site\n") && pages_count(WORK_SITE_LOOKING_SET) == 0u;
+}
+
+static void t_nothing_is_released_without_a_plan_of_the_site(ctest_t *test) {
+    static const char other_plan[] =
+        "deskplan other_form check_signed_in 2\nhost marker-host.test.example\nstart https://marker-host.test.example/marker-path\n"
+        "signed_in text \"MarkerSignedIn\"\ncontrol marker_control entry \"MarkerText\"\n"
+        "screen marker_screen /marker-path marker_control\nstep open marker_screen 8000\n";
+    static const char other_site[] =
+        "desksite other_form 1\nhost \"marker-host.test.example\" site \"MarkerReason\"\npath /marker-path\nform /marker-path stays\n";
+    pages_files files = {pages_plan, pages_site, NULL};
+    CHECK(test, pages_not_of_site(&files));
+    files = (pages_files){other_plan, other_site, other_plan};
+    CHECK(test, pages_not_of_site(&files));
+    CHECK_EQ_U64(test, pages_state()->has_plan, 1);
+    CHECK(test, pages_command(DESK_CTL_REQ_NOLOOK));
+    CHECK_EQ_U64(test, pages_count(WORK_SITE_LOOKING_SET), 1);
+}
+
 static void t_a_restart_ends_the_run_and_asks_nothing(ctest_t *test) {
     uint32_t number = 0u;
-    CHECK(test, pages_begin(&pages_good));
+    CHECK(test, pages_begin_released(&pages_good));
     CHECK(test, pages_want());
     desk_kit_stop(&pages_kit);
     memset(&pages_kit.app, 0, sizeof pages_kit.app);
@@ -327,5 +398,8 @@ CTEST_SUITE("desk_root_pages",
             {"a_step_without_a_control_loads_nothing", t_a_step_without_a_control_loads_nothing},
             {"a_clear_is_refused_while_a_page_run_goes_on", t_a_clear_is_refused_while_a_page_run_goes_on},
             {"another_description_stops_the_run", t_another_description_stops_the_run},
+            {"a_site_is_looked_at_only_after_a_person_released_it", t_a_site_is_looked_at_only_after_a_person_released_it},
+            {"the_host_cannot_release_another_site", t_the_host_cannot_release_another_site},
+            {"nothing_is_released_without_a_plan_of_the_site", t_nothing_is_released_without_a_plan_of_the_site},
             {"a_restart_ends_the_run_and_asks_nothing", t_a_restart_ends_the_run_and_asks_nothing},
             {"without_a_reader_no_plan_is_loaded", t_without_a_reader_no_plan_is_loaded})

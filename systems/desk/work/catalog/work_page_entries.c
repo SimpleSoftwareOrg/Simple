@@ -26,7 +26,8 @@ static const ev_field work_page_plan_loaded_fields[] = {
      .bounded = true, .low = 1, .high = WORK_PAGE_SCREENS_MAX},
     {.name = "job", .scalar = EV_U8, .offset = offsetof(work_page_plan_loaded, job), .count = 1,
      .bounded = true, .low = WORK_PAGE_JOB_CREATE, .high = WORK_PAGE_JOB_MAX},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_page_plan_loaded, reserved), .count = 4},
+    {.name = "own_test", .scalar = EV_U8, .offset = offsetof(work_page_plan_loaded, own_test), .count = 1, .bounded = true, .low = 0, .high = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_page_plan_loaded, reserved), .count = 3},
 };
 
 static const ev_field work_page_run_started_fields[] = {
@@ -85,6 +86,19 @@ static const ev_field work_page_stopped_fields[] = {
     {.name = "request_num", .scalar = EV_U64, .offset = offsetof(work_page_stopped, request_num), .count = 1},
 };
 
+static const ev_field work_site_looking_set_fields[] = {
+    {.name = "site_key", .scalar = EV_U8, .offset = offsetof(work_site_looking_set, site_key), .count = WORK_HASH_BYTES},
+    {.name = "site_hash", .scalar = EV_U8, .offset = offsetof(work_site_looking_set, site_hash), .count = WORK_HASH_BYTES},
+    {.name = "changed_time_us", .scalar = EV_I64, .offset = offsetof(work_site_looking_set, changed_time_us), .count = 1},
+    {.name = "person_id", .scalar = EV_U32, .offset = offsetof(work_site_looking_set, person_id), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "released", .scalar = EV_U8, .offset = offsetof(work_site_looking_set, released), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "sender", .scalar = EV_U8, .offset = offsetof(work_site_looking_set, sender), .count = 1,
+     .bounded = true, .low = WORK_SENT_BY_HOST, .high = WORK_SENT_BY_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_site_looking_set, reserved), .count = 2},
+};
+
 const ev_entry work_page_plan_loaded_entry = {
     .name = "work.page_plan_loaded", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(work_page_plan_loaded), .fields = work_page_plan_loaded_fields,
@@ -112,3 +126,8 @@ const ev_entry work_page_stopped_entry = {
     .name = "work.page_stopped", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(work_page_stopped), .fields = work_page_stopped_fields,
     .field_count = sizeof work_page_stopped_fields / sizeof work_page_stopped_fields[0]};
+
+const ev_entry work_site_looking_set_entry = {
+    .name = "work.site_looking_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_site_looking_set), .fields = work_site_looking_set_fields,
+    .field_count = sizeof work_site_looking_set_fields / sizeof work_site_looking_set_fields[0]};

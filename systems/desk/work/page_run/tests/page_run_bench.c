@@ -47,6 +47,7 @@ static const ev_kind_ref page_bench_inputs[] = {
     {WORK_RUN_ENDED, &work_run_ended_entry},
     {WORK_PERSON_NEEDED, &work_person_needed_entry},
     {WORK_SITE_CLEARED, &work_site_cleared_entry},
+    {WORK_SITE_LOOKING_SET, &work_site_looking_set_entry},
     {WORK_RUN_STOP_WANTED, &work_run_stop_wanted_entry},
     {WORK_GUEST_CONSOLE_LOCKED, &work_guest_console_locked_entry},
     {WORK_GUEST_MONITOR_DOWN, &work_guest_monitor_down_entry},
@@ -54,7 +55,7 @@ static const ev_kind_ref page_bench_inputs[] = {
     {PAGE_BENCH_TICK, &clock_tick_entry},
 };
 
-bool page_bench_open(void) {
+bool page_bench_open_unreleased(void) {
     evtest_config config = {.system_name = "desk", .subsystem = &page_bench_subsystem, .foreign = &page_bench_foreign, .module = "work.page_run",
                             .area = page_bench_area, .area_bytes = sizeof page_bench_area, .system_number = 1};
     evtest_kit_config extra = {.journal = page_bench_journal, .journal_bytes = sizeof page_bench_journal, .step_bytes = PAGE_BENCH_STEP,
@@ -63,6 +64,10 @@ bool page_bench_open(void) {
     memset(&page_bench_run, 0, sizeof page_bench_run);
     memset(&page_bench_rest, 0, sizeof page_bench_rest);
     return evtest_kit_open(&page_bench_evkit, &config, &extra, NULL) == EVTEST_OK;
+}
+
+bool page_bench_open(void) {
+    return page_bench_open_unreleased() && page_bench_looking(PAGE_BENCH_SITE, 1u, WORK_SENT_BY_HOST) == EVTEST_OK;
 }
 
 evtest_kit *page_bench_kit(void) {
@@ -80,12 +85,12 @@ evtest_rc page_bench_event(uint16_t kind, const void *payload, uint32_t len) {
 
 page_bench_plan page_bench_usual(void) {
     return (page_bench_plan){.plan_seed = PAGE_BENCH_PLAN, .site_seed = PAGE_BENCH_SITE, .job = WORK_PAGE_JOB_CHECK_SIGNED_IN,
-                             .kind = WORK_PAGE_STEP_OPEN, .controls = 3u, .steps = 1u};
+                             .kind = WORK_PAGE_STEP_OPEN, .controls = 3u, .steps = 1u, .own_test = 1u};
 }
 
 evtest_rc page_bench_load(const page_bench_plan *plan) {
     _Alignas(8) unsigned char bytes[WORK_PAGE_PLAN_LOADED_BYTES + 2 * WORK_PAGE_STEP_BYTES];
-    work_page_plan_loaded header = {.step_count = plan->steps, .screen_count = 2u, .job = plan->job};
+    work_page_plan_loaded header = {.step_count = plan->steps, .screen_count = 2u, .job = plan->job, .own_test = plan->own_test};
     work_page_step steps[2] = {{.wait_ms = PAGE_BENCH_WAIT_MS, .kind = plan->kind, .screen = 0u},
                                {.wait_ms = PAGE_BENCH_WAIT_MS, .kind = plan->kind, .screen = 1u}};
     memset(header.plan_hash, plan->plan_seed, sizeof header.plan_hash);
@@ -95,6 +100,19 @@ evtest_rc page_bench_load(const page_bench_plan *plan) {
     memcpy(bytes, &header, sizeof header);
     memcpy(bytes + sizeof header, steps, sizeof steps);
     return page_bench_event(WORK_PAGE_PLAN_LOADED, bytes, WORK_PAGE_PLAN_LOADED_BYTES + (uint32_t)plan->steps * WORK_PAGE_STEP_BYTES);
+}
+
+evtest_rc page_bench_looking(uint8_t site_seed, uint8_t released, uint8_t sender) {
+    work_site_looking_set event = {.changed_time_us = page_bench_time_us, .person_id = 4u, .released = released, .sender = sender};
+    site_rest_site_key(PAGE_BENCH_SITE_ID, event.site_key);
+    memset(event.site_hash, site_seed, sizeof event.site_hash);
+    return page_bench_event(WORK_SITE_LOOKING_SET, &event, sizeof event);
+}
+
+bool page_bench_may_look(void) {
+    uint8_t site_key[WORK_HASH_BYTES];
+    site_rest_site_key(PAGE_BENCH_SITE_ID, site_key);
+    return site_rest_site_looking(&page_bench_rest, site_key, page_bench_page.active_site_hash);
 }
 
 evtest_rc page_bench_want(uint8_t plan_seed) {

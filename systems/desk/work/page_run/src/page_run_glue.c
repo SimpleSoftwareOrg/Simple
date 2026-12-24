@@ -50,6 +50,12 @@ static void page_run_thunk_vm_event(const ev_view *view, const ev_head *head, co
     page_run_on_vm_event(view, head, &event, out);
 }
 
+static void page_run_thunk_looking_set(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    work_site_looking_set event;
+    memcpy(&event, payload, sizeof event);
+    page_run_on_looking_set(view, head, &event, out);
+}
+
 static void page_run_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     ev_started event;
     memcpy(&event, payload, sizeof event);
@@ -180,6 +186,8 @@ static const ev_handler page_run_handlers[] = {
      .handle = page_run_thunk_monitor_down, .emits = page_run_halt_emits, .emit_count = 2},
     {.kind = PAGE_RUN_SLOT_VM_EVENT, .least = sizeof(work_guest_vm_event), .entry = &work_guest_vm_event_entry,
      .handle = page_run_thunk_vm_event, .emits = page_run_halt_emits, .emit_count = 2},
+    {.kind = WORK_SITE_LOOKING_SET, .least = sizeof(work_site_looking_set), .entry = &work_site_looking_set_entry,
+     .handle = page_run_thunk_looking_set, .emits = page_run_halt_emits, .emit_count = 2},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .handle = page_run_thunk_started, .emits = page_run_halt_emits, .emit_count = 2},
 };

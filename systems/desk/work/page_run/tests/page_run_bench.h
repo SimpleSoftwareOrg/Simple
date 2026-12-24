@@ -27,9 +27,13 @@ typedef struct page_bench_plan {
     uint8_t kind;
     uint8_t controls;
     uint8_t steps;
+    uint8_t own_test;
 } page_bench_plan;
 
 bool page_bench_open(void);
+bool page_bench_open_unreleased(void);
+evtest_rc page_bench_looking(uint8_t site_seed, uint8_t released, uint8_t sender);
+bool page_bench_may_look(void);
 const page_run_state *page_bench_state(void);
 page_bench_plan page_bench_usual(void);
 evtest_rc page_bench_event(uint16_t kind, const void *payload, uint32_t len);

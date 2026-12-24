@@ -1,6 +1,6 @@
 # desk.work catalog
 
-Subsystem catalog for `systems/desk/work` (scope 2, kinds from 8192). It has 91 entries.
+Subsystem catalog for `systems/desk/work` (scope 2, kinds from 8192). It has 92 entries.
 The layouts of kinds 85 to 90 live in `systems/desk/work/catalog_page`.
 Entry names carry the `work.` prefix required by `tools/evlock.py lint`.
 Run and verify record layouts live in the header-only helper `systems/desk/work/catalog_records` (`catalog_records.h`).
@@ -86,6 +86,7 @@ Run and verify record layouts live in the header-only helper `systems/desk/work/
 | 88 | 8280 | `work.page_asked` | 88 B | none | external |
 | 89 | 8281 | `pageread.done` (library) | 40 B | none | external |
 | 90 | 8282 | `work.page_stopped` | 24 B | none | external |
+| 91 | 8283 | `work.site_looking_set` | 80 B | none | external |
 
 ## Screen checks
 
@@ -169,7 +170,7 @@ Step phases:
 
 Reject reasons:
 `BUSY` (1), `NO_PLAYBOOK` (2), `HASH_MISMATCH` (3), `BAD_PLAYBOOK` (4),
-`BAD_FLAGS` (5), `BAD_STEP` (6), `BAD_ANSWER` (7), `NO_RUN` (8), `CONSOLE_LOCKED` (9).
+`BAD_FLAGS` (5), `BAD_STEP` (6), `BAD_ANSWER` (7), `NO_RUN` (8), `CONSOLE_LOCKED` (9), `NOT_RELEASED` (10).
 
 Preview field codes (`work.preview_fields`, `work.preview_asked`, `work.preview_ended`):
 `NONE` (0), `TITLE` (1), `SHORT_TEXT` (2), `BODY_TEXT` (3), `EVENT_DATE` (4), `EVENT_TIME` (5),

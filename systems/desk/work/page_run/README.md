@@ -25,6 +25,10 @@ refused at its start (`WORK_REJECT_BAD_STEP`). All other states are the agreed w
 A start is refused when one of these is missing, and nothing has gone out then:
 
 - The plan and the site's description belong together, and no run of either kind is active, ending or waiting for a person.
+- **For a plan whose steps are all `open`:** a person has released the site for looking (`work.site_looking_set`), with exactly this
+  description. Off when nothing was said. The release of the host counts only for a plan that the loader marked as our own test
+  pages (`own_test`); a release of the club opens nothing yet, so no real site can be looked at. Refused: `WORK_REJECT_NOT_RELEASED`.
+  Taken back by anybody, or given for another description, it stops the run (reason 13).
 - **A person's yes** for this job stands in the log, for every plan that has a step other than `open`. It names the hash of the
   text, the hashes of the pictures and the site. This is before the first act, because an upload already reaches the site.
   The yes is looked at again before each upload and in 40. When it is taken back or the content changes, the run stops in any state.
@@ -122,7 +126,8 @@ They work in **every** state from 1 to 44, also in the pauses. The first one cou
 | 10 `GUEST_GONE` | the guest ended or stands still | `VM_GONE` | a person |
 | b: 11 `NOT_TAKEN` | the guest refused an act or did not take it in 5 s, or an event was lost | `UNEXPECTED_SCREEN`, or `CAP_REACHED` for a limit, as in `work.run` | a person |
 | b: 12 `FILTER` | the filter did not close or open, cannot tell its state, or was closed too long | `VERIFIER_UNAVAILABLE` | a person |
-| b: 13 `JOB` | the job no longer holds, or the person's yes was taken back or is for other content | `NONE` | a person |
+| 13 `JOB` | the release for looking was taken back or is for another description | `NONE` | a person |
+| | b: the job no longer holds, or the person's yes was taken back or is for other content | `NONE` | a person |
 
 An answer that comes after the stop is not heard. The app ends the open question at the reader (`pageread.cancel`) when it
 sees `work.page_stopped`. An answer to an earlier run, by its number, is not heard either.

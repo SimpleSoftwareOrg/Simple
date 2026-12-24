@@ -36,7 +36,7 @@ enum {
 };
 
 enum {
-    WORK_ENTRIES = 91,
+    WORK_ENTRIES = 92,
     WORK_WARN_REST_DEFAULT_S = 86400, WORK_WARN_REST_MIN_S = 3600, WORK_WARN_REST_MAX_S = 2592000,
     WORK_WARN_REST_WINDOW_S = 604800, WORK_REST_CAP_MINUTES = 43200,
     WORK_OTHER_REST_DEFAULT_S = 0, WORK_OTHER_REST_MAX_S = 2592000, WORK_RUN_GAP_DEFAULT_S = 1800, WORK_RUN_GAP_MAX_S = 86400,
@@ -99,6 +99,7 @@ extern const ev_entry work_run_ended_entry;
 extern const ev_entry work_tick_entry; extern const ev_entry work_rejected_entry;
 extern const ev_entry work_page_plan_loaded_entry; extern const ev_entry work_page_run_started_entry;
 extern const ev_entry work_page_moved_entry; extern const ev_entry work_page_asked_entry; extern const ev_entry work_page_stopped_entry;
+extern const ev_entry work_site_looking_set_entry;
 extern const ev_entry work_typed_content_entry;
 extern const ev_entry work_preview_fields_entry;
 extern const ev_entry work_preview_asked_entry;

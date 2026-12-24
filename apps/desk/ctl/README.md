@@ -55,7 +55,7 @@ their largest `uint32_t` values and the other fact lines; site blocks are omitte
 `desk_ctl_apply_next_setting` pushes one differing setting event per call. `desk_ctl_render_status` and
 `desk_ctl_maybe_write_status` write the status file at most once per `1000` ms. `desk_ctl_observe` notes refusal and
 control outcomes for status. The spool processor in `apps/desk/ctl_spool` applies `work.site_cleared`,
-`work.site_rested`, or `work.site_enabled_set`.
+`work.site_rested`, `work.site_enabled_set`, or `work.site_looking_set`.
 
 ## Limits and failure cases
 

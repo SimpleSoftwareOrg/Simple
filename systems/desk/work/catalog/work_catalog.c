@@ -97,6 +97,7 @@ static const ev_entry *const work_entries[] = {
     &work_page_asked_entry,
     &pageread_done_entry,
     &work_page_stopped_entry,
+    &work_site_looking_set_entry,
 };
 
 static const ev_catalog *const work_libraries[] = {

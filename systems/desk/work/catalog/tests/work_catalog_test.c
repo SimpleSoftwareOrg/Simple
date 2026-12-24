@@ -9,7 +9,7 @@
 static void t_work_catalog_pins_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_STR(test, work_catalog.name, "desk.work");
     CHECK_EQ_U64(test, work_catalog.scope, 2);
-    CHECK_EQ_U64(test, work_catalog.entry_count, 91);
+    CHECK_EQ_U64(test, work_catalog.entry_count, 92);
     CHECK_EQ_U64(test, WORK_PLAYBOOK_LOADED, 8192);
     CHECK_EQ_U64(test, WORK_RUN_WANTED, 8193);
     CHECK_EQ_U64(test, WORK_RUN_STARTED, 8194);
@@ -54,7 +54,8 @@ static void t_work_catalog_pins_stop_reasons_and_enums(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_RUN_FLAG_DRY_RUN, 1);
     CHECK_EQ_U64(test, WORK_RUN_FLAG_PREPARE_ONLY, 2);
     CHECK_EQ_U64(test, WORK_REJECT_BUSY, 1);
-    CHECK_EQ_U64(test, WORK_REJECT_MAX, 9);
+    CHECK_EQ_U64(test, WORK_REJECT_NOT_RELEASED, 10);
+    CHECK_EQ_U64(test, WORK_REJECT_MAX, 10);
 }
 
 static void t_work_catalog_pins_step_and_verify_enums(ctest_t *test) {
@@ -118,7 +119,7 @@ static void t_work_output_ranges_checked(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&work_rejected_entry, raw_rejected, 16), EVCAT_VALID);
     ended.stop_reason = 12;
     started.step_kind = 7;
-    rejected.reason = 10;
+    rejected.reason = 11;
     memcpy(raw_ended, &ended, sizeof ended);
     memcpy(raw_started, &started, sizeof started);
     memcpy(raw_rejected, &rejected, sizeof rejected);
@@ -160,7 +161,7 @@ static void t_work_evidence_entries_pin_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_RETENTION_SET, 8214);
     CHECK_EQ_U64(test, WORK_FRAME_REMOVED, 8215);
     CHECK_EQ_U64(test, WORK_VERIFY_USAGE, 8216);
-    CHECK_EQ_U64(test, WORK_ENTRIES, 91);
+    CHECK_EQ_U64(test, WORK_ENTRIES, 92);
     CHECK_EQ_U64(test, WORK_RETENTION_KEEP, 1);
     CHECK_EQ_U64(test, WORK_RETENTION_SHORT, 2);
     CHECK_EQ_U64(test, WORK_SHORT_SPAN_DEFAULT_S, 86400);

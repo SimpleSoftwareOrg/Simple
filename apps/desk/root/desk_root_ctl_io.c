@@ -186,6 +186,8 @@ static uint8_t desk_root_request_kind(uint8_t mode) {
     if (mode == DESK_CTL_MODE_REST) return DESK_CTL_REQ_REST;
     if (mode == DESK_CTL_MODE_ENABLE) return DESK_CTL_REQ_ENABLE;
     if (mode == DESK_CTL_MODE_DISABLE) return DESK_CTL_REQ_DISABLE;
+    if (mode == DESK_CTL_MODE_LOOK) return DESK_CTL_REQ_LOOK;
+    if (mode == DESK_CTL_MODE_NOLOOK) return DESK_CTL_REQ_NOLOOK;
     return 0u;
 }
 

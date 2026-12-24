@@ -3,7 +3,7 @@
 
 #include "systems/desk/work/page_run/tests/page_run_bench.h"
 
-enum { PAGE_FUZZ_EVENTS = 40, PAGE_FUZZ_KINDS = 10 };
+enum { PAGE_FUZZ_EVENTS = 40, PAGE_FUZZ_KINDS = 11 };
 
 typedef struct page_fuzz_seen {
     uint32_t started;
@@ -23,6 +23,7 @@ static evtest_rc page_fuzz_load(uint8_t choice) {
     plan.controls = choice % 70u;
     plan.steps = 1u + (choice & 1u);
     plan.site_seed = PAGE_BENCH_SITE + (choice >> 7u);
+    plan.own_test = (choice >> 6u) & 1u;
     return page_bench_load(&plan);
 }
 
@@ -41,6 +42,19 @@ static evtest_rc page_fuzz_guest(uint8_t choice) {
     return page_bench_event(WORK_GUEST_VM_EVENT, &event, sizeof event);
 }
 
+static evtest_rc page_fuzz_looking(uint8_t choice) {
+    return page_bench_looking(PAGE_BENCH_SITE + (choice & 1u), (choice >> 1u) & 1u, WORK_SENT_BY_HOST + ((choice >> 2u) & 1u));
+}
+
+static evtest_rc page_fuzz_outside(uint8_t kind, uint8_t choice) {
+    switch (kind) {
+    case 7: return page_bench_restart();
+    case 8: return page_bench_clear(PAGE_BENCH_SITE_ID);
+    case 9: return page_fuzz_looking(choice);
+    default: return page_bench_answer(PAGEREAD_YES);
+    }
+}
+
 static evtest_rc page_fuzz_send(uint8_t kind, uint8_t choice) {
     switch (kind % PAGE_FUZZ_KINDS) {
     case 0: return page_fuzz_load(choice);
@@ -50,9 +64,7 @@ static evtest_rc page_fuzz_send(uint8_t kind, uint8_t choice) {
     case 4: return page_bench_ticks(1u);
     case 5: return page_fuzz_person(choice);
     case 6: return page_fuzz_guest(choice);
-    case 7: return page_bench_restart();
-    case 8: return page_bench_clear(PAGE_BENCH_SITE_ID);
-    default: return page_bench_answer(PAGEREAD_YES);
+    default: return page_fuzz_outside(kind % PAGE_FUZZ_KINDS, choice);
     }
 }
 
@@ -74,6 +86,8 @@ static void page_fuzz_check(uint32_t before) {
     page_fuzz_require(before + seen.started == seen.ended + state->active);
     page_fuzz_require(seen.stopped <= seen.ended);
     page_fuzz_require(seen.asked == 0u || state->active != 0u);
+    page_fuzz_require(state->active == 0u || page_bench_may_look());
+    page_fuzz_require(seen.started == 0u || state->own_test != 0u);
     page_fuzz_require(state->active != 0u || state->open_num == 0u);
     page_fuzz_require(state->open_num == 0u || state->open_num == state->last_num);
     page_fuzz_require(state->page_state <= WORK_PAGE_STATE_LOOK);

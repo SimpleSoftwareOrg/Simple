@@ -14,6 +14,9 @@ of `systems/desk/work/page_run` into questions for the page reader (`lib/drv/pag
   only a click leads there; after the first `type` there is no `open` and no `upload`, since the filter is closed by then.
   A plan that only looks therefore looks at one page.
 - `desk_pages_event` packs `work.page_plan_loaded`: step kinds, waits and places in the plan, and the two hashes.
+- `desk_pages_own_test` says whether a pair is for our own test pages: there is a host in both files, and every host of the plan, of its
+  frames, of its start and of the description is below `.test.example`, by whole labels. The event carries it (`own_test`), and only this
+  loader may set it: the module sees no names and has to believe it.
 - `desk_pages_compose` fills in one question. The event says "screen 1, step 2, part 0"; names, address and the
   mark of the signed-in page come from the plan in memory. It refuses when the hash in the event is not the one loaded.
 - `desk_pages_fill` is the reader's `fill`: it answers `work.page_asked` with the composed question.
