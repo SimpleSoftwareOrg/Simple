@@ -114,7 +114,7 @@ static void check_only_looks(ctest_t *test, uint32_t repair_looks) {
     CHECK_EQ_U64(test, looks[true], repair_looks);
 }
 
-static void t_a_flaky_check_that_is_broken_on_main_lands_with_its_repair(ctest_t *test) {
+static void t_a_flaky_check_broken_on_main_lands_with_its_repair(ctest_t *test) {
     const uint32_t rates[][2] = {{3, 19}, {7, 11}, {19, 20}};
     for (uint32_t world = 0; world < 3 * SEEDS; world++) {
         break_main(1, false);
@@ -198,7 +198,7 @@ CTEST_SUITE("landsim_faults",
             {"the_later_of_a_pair_lands_when_the_first_is_taken_back", t_the_later_of_a_pair_lands_when_the_first_is_taken_back},
             {"a_change_that_is_taken_back_leaves_the_line", t_a_change_that_is_taken_back_leaves_the_line},
             {"a_broken_main_sends_nobody_back_and_lands_only_its_repairs", t_a_broken_main_sends_nobody_back_and_lands_only_its_repairs},
-            {"a_flaky_check_that_is_broken_on_main_lands_with_its_repair", t_a_flaky_check_that_is_broken_on_main_lands_with_its_repair},
+            {"a_flaky_check_broken_on_main_lands_with_its_repair", t_a_flaky_check_broken_on_main_lands_with_its_repair},
             {"two_faults_of_main_wait_for_both_repairs", t_two_faults_of_main_wait_for_both_repairs},
             {"a_repair_that_mends_nothing_lands_with_the_real_one", t_a_repair_that_mends_nothing_lands_with_the_real_one},
             {"one_machine_looks_at_the_repairs_every_ten_minutes", t_one_machine_looks_at_the_repairs_every_ten_minutes},
