@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "handover",
+    srcs = ["desk_handover.c"],
+    headers = ["desk_handover.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "desk_handover_test", srcs = ["tests/desk_handover_test.c"], deps = [":handover"])

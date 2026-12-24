@@ -14,6 +14,21 @@ typedef struct desk_app_keys {
 
 _Static_assert(GUESTMON_KEY_CODE_MAX <= DESK_APP_KEY_WORDS * DESK_APP_KEY_WORD_BITS, "every key has its bit");
 
+typedef struct desk_release {
+    uint16_t code;
+    uint8_t pressed;
+    uint8_t active;
+    uint8_t refused;
+    uint8_t tab_left;
+} desk_release;
+
+void desk_keys_sent(desk_app_keys *down, desk_release *release, uint16_t code, uint8_t pressed);
+void desk_keys_done(desk_app_keys *down, desk_release *release, uint8_t *pending);
+void desk_keys_failed(desk_release *release);
+void desk_keys_stop(const desk_app_keys *down, uint8_t *pending);
+void desk_keys_assume_held(desk_app_keys *down);
+uint16_t desk_keys_to_release(const desk_app_keys *down, uint8_t *pending);
+uint16_t desk_keys_release_with(desk_release *release, uint16_t code, bool on_field, uint8_t *pressed);
 void desk_app_keys_set(desk_app_keys *keys, uint16_t driver_key, bool down);
 bool desk_app_keys_any(const desk_app_keys *keys);
 uint16_t desk_app_keys_first(const desk_app_keys *keys);

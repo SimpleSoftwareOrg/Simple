@@ -187,12 +187,8 @@ typedef struct desk_app_mon_msg {
 static void desk_app_note_sent_key(desk_app *app, const desk_app_mon_msg *msg) {
     guestmon_key sent_key;
     memcpy(&sent_key, msg->payload, sizeof sent_key);
-    app->mon_active_key_code = sent_key.key_code;
-    app->mon_active_key_pressed = sent_key.pressed;
-    if (sent_key.pressed == 0u) return;
-    if (sent_key.key_code == GUESTMON_KEY_SPACE) app->mon_tab_left = 0u;
-    guest_gate_number_pressed(&app->mon_number, desk_app_number_key(app, sent_key.key_code));
-    desk_app_keys_set(&app->mon_keys_down, sent_key.key_code, true);
+    if (sent_key.pressed != 0u) guest_gate_number_pressed(&app->mon_number, desk_app_number_key(app, sent_key.key_code));
+    desk_keys_sent(&app->mon_keys_down, &app->mon_release, sent_key.key_code, sent_key.pressed);
 }
 
 static void desk_app_dispatch_mon_payload(desk_app *app, const desk_app_mon_req *req,
@@ -296,30 +292,20 @@ void desk_app_fail_head(desk_app *app, uint32_t error_code) {
     desk_app_send_fail_input(app, head.request_id, error_code);
 }
 
-static uint16_t desk_app_release_next(const desk_app *app) {
-    desk_app_keys rest = app->mon_keys_down;
-    desk_app_keys_set(&rest, GUESTMON_KEY_SPACE, false);
-    uint16_t code = desk_app_keys_first(&rest);
-    return code != 0u ? code : desk_app_keys_first(&app->mon_keys_down);
-}
-
 static void desk_app_send_release(desk_app *app, uint16_t code) {
-    bool leave = code == GUESTMON_KEY_SPACE && app->mon_focus != DESK_FOCUS_ON_FIELD && app->mon_tab_left == 0u;
-    guestmon_key key_ev = {.request_num = app->next_mon_req_num, .key_code = leave ? GUESTMON_KEY_TAB : code,
-                           .pressed = leave ? 1u : 0u};
+    uint8_t pressed = 0u;
+    bool on_field = app->mon_focus == DESK_FOCUS_ON_FIELD;
+    uint16_t sent = desk_keys_release_with(&app->mon_release, code, on_field, &pressed);
+    guestmon_key key_ev = {.request_num = app->next_mon_req_num, .key_code = sent, .pressed = pressed};
     desk_app_mon_req req = {.kind = DESK_MON_KEY};
     desk_app_mon_msg msg = {.driver_kind = GUEST_GUESTMON_KEY, .len = sizeof key_ev, .payload = &key_ev};
-    app->mon_release_active = 1u;
     desk_app_dispatch_mon_payload(app, &req, &msg);
 }
 
 static bool desk_app_dispatch_release(desk_app *app) {
-    uint16_t code = desk_app_release_next(app);
-    if (app->mon_release_pending == 0u || code == 0u) {
-        if (code == 0u) app->mon_release_pending = 0u;
-        return false;
-    }
-    if (app->mon_release_refused < DESK_APP_RELEASE_TRIES &&
+    uint16_t code = desk_keys_to_release(&app->mon_keys_down, &app->mon_release_pending);
+    if (code == 0u) return false;
+    if (app->mon_release.refused < DESK_APP_RELEASE_TRIES &&
         guestmon_session_state(&app->guestmon_drv) == GUESTMON_ST_READY) {
         desk_app_send_release(app, code);
         return true;
@@ -346,7 +332,7 @@ static bool desk_app_close_number(desk_app *app) {
     guestmon_key key_ev = {.request_num = app->next_mon_req_num, .key_code = GUESTMON_KEY_ESCAPE, .pressed = 1u};
     desk_app_mon_req req = {.kind = DESK_MON_KEY};
     desk_app_mon_msg msg = {.driver_kind = GUEST_GUESTMON_KEY, .len = sizeof key_ev, .payload = &key_ev};
-    app->mon_release_active = 1u;
+    app->mon_release.active = 1u;
     app->mon_release_pending = 1u;
     desk_app_dispatch_mon_payload(app, &req, &msg);
     return true;
