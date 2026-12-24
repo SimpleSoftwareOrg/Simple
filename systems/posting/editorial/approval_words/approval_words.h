@@ -13,6 +13,7 @@ enum {
     APPROVAL_WORDS_NOT_HELD = 25,
     APPROVAL_WORDS_PICTURE_FORM = 26,
     APPROVAL_WORDS_BEGUN = 27,
+    APPROVAL_WORDS_BEING_SENT = 28,
     APPROVAL_WORDS_MAX = 640
 };
 
@@ -93,6 +94,8 @@ bool approval_words_may_approve(const approval_words_post *post, posting_content
 void approval_words_put_after(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan);
 posting_lines_moved approval_words_sheet_moved(const approval_words_post *post, const posting_content_approval *found,
                                                const uint8_t asked[EDITORIAL_HASH_BYTES]);
+bool approval_words_is_being_sent(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state,
+                                  uint32_t revision);
 bool approval_words_may_plan(const approval_words_post *post, posting_content_approval *found);
 bool approval_words_refuse(posting_view_buf *buf, const approval_words_post *post, const char *lead,
                            posting_content_approval *found);

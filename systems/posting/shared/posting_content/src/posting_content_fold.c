@@ -215,11 +215,26 @@ void posting_content_book_on_pflt(void *raw, const ev_head *head, const editoria
     state->pubs[slot].is_final = 0;
 }
 
+static bool is_sending(uint16_t operation) {
+    return operation == CHANNELS_OP_SEND || operation == CHANNELS_OP_PUBLISH_STEP;
+}
+
 void posting_content_book_on_started(void *raw, const ev_head *head, const channels_started *event) {
     posting_content_state *state = raw;
     uint32_t slot = pc_find_pub(state, event->pub_id);
     (void)head;
-    if (slot != PC_NO_SLOT && event->operation == CHANNELS_OP_SEND) state->pubs[slot].sent.is_under_way = 1u;
+    if (slot != PC_NO_SLOT && is_sending(event->operation)) state->pubs[slot].sent.is_under_way = 1u;
+}
+
+void posting_content_book_on_go(void *raw, const ev_head *head, const outcall_go *event) {
+    posting_content_state *state = raw;
+    channels_call_arg arg;
+    uint32_t slot;
+    (void)head;
+    if (!is_sending(event->operation)) return;
+    memcpy(&arg, event->arg, sizeof arg);
+    slot = pc_find_pub(state, arg.pub_id);
+    if (slot != PC_NO_SLOT) state->pubs[slot].sent.has_left = 1u;
 }
 
 void posting_content_book_on_ended(void *raw, const ev_head *head, const channels_ended *event) {
@@ -229,6 +244,7 @@ void posting_content_book_on_ended(void *raw, const ev_head *head, const channel
     if (slot == PC_NO_SLOT) return;
     state->pubs[slot].is_answered = event->result == CHANNELS_RESULT_LIVE || event->result == CHANNELS_RESULT_UNKNOWN ? 1u : 0u;
     state->pubs[slot].sent.is_under_way &= state->pubs[slot].is_answered;
+    state->pubs[slot].sent.has_left &= state->pubs[slot].is_answered;
 }
 
 static bool pub_live_valid(const editorial_pub_live *event, ev_bytes tail) {

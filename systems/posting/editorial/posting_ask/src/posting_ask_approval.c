@@ -23,6 +23,10 @@ correct_words_case posting_ask_correction(const posting_ask_run *run, const post
     return item;
 }
 
+bool posting_ask_is_being_sent(const posting_ask_run *run, const posts_entry *entry) {
+    return approval_words_is_being_sent(run->facts.content, entry->post_id, entry->state, entry->revision);
+}
+
 bool posting_ask_edit_is_open(const posting_ask_run *run, const posts_entry *entry) {
     const correct_words_case item = posting_ask_correction(run, entry);
     return correct_words_edit_is_open(&item);

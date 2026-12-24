@@ -23,13 +23,25 @@ static const uint8_t *blocked_by(const approval_words_post *post) {
     return posting_content_unclear_pub(post->content, post->post_id, may_go_out(post) ? post->revision : 0u);
 }
 
+bool approval_words_is_being_sent(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state,
+                                  uint32_t revision) {
+    const bool goes_out = post_state == EDITORIAL_POST_APPROVED_STATE || post_state == EDITORIAL_POST_SCHEDULED_STATE;
+    if (content == NULL || post_state == EDITORIAL_POST_WITHDRAWN_STATE || post_state == EDITORIAL_POST_REJECTED_STATE) return false;
+    return posting_book_is_being_sent(content->pubs, post_id, goes_out ? revision : 0u);
+}
+
+static bool is_being_sent(const approval_words_post *post) {
+    return approval_words_is_being_sent(post->content, post->post_id, post->state, post->revision);
+}
+
 static bool is_held_up(const posting_content_approval *found) {
     if (found->event_why != POSTING_APPROVAL_OK) return found->edits_live == 0;
     return found->pictures_why != POSTING_APPROVAL_OK;
 }
 
 bool approval_words_may_approve(const approval_words_post *post, posting_content_approval *found) {
-    if (!look_up(post, found) || blocked_by(post) != NULL || found->without_number != 0) return false;
+    if (!look_up(post, found) || is_being_sent(post)) return false;
+    if (blocked_by(post) != NULL || found->without_number != 0) return false;
     if (approval_words_too_late(found) != POSTING_APPROVAL_OK) return false;
     return !is_held_up(found) && found->route_why == POSTING_APPROVAL_OK;
 }
@@ -65,6 +77,7 @@ static uint8_t composed_with_one_picture(const approval_words_post *post) {
 static uint8_t post_why(const approval_words_post *post, const posting_content_approval *found) {
     uint8_t why;
     if (!may_go_out(post) && blocked_by(post) != NULL) return POSTING_APPROVAL_UNCLEAR;
+    if (is_being_sent(post)) return APPROVAL_WORDS_BEING_SENT;
     if (found->without_number != 0) return POSTING_APPROVAL_NO_NUMBER;
     why = post->for_send != 0 ? approval_words_send_why(found) : approval_words_why(found, post->state);
     if (post->state != EDITORIAL_POST_WITHDRAWN_STATE) return why;
@@ -103,6 +116,7 @@ int64_t approval_words_start(const approval_words_post *post) {
 
 static const char *lead_of(const approval_words_case *item) {
     if (item->why == POSTING_APPROVAL_UNCLEAR && item->state != EDITORIAL_POST_DRAFT) return "not settled: ";
+    if (item->why == APPROVAL_WORDS_BEING_SENT) return "wait: ";
     if (item->why == POSTING_APPROVAL_OLD_ONLINE) return "online: ";
     if (item->why == POSTING_APPROVAL_NO_NUMBER) return "online: this post is live and stays online as it is. ";
     if (item->online != 0) return "online: this post is live and stays online as it is. Changed since then: ";

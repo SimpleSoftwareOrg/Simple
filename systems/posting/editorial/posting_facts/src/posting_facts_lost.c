@@ -410,7 +410,7 @@ void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts 
     const posting_alert_record *record = facts->alerts == NULL ? NULL : posting_alerts_lost_of(facts->alerts, entry->post_id);
     bool lost = record != NULL;
     if (!lost && facts->alerts != NULL) record = posting_alerts_failed_of(facts->alerts, entry->post_id);
-    if (record == NULL) return;
+    if (record == NULL || (lost && posting_facts_is_being_sent(facts, entry))) return;
     posting_view_buf_cstr(buf, lost ? "plan lost" : "not sent");
     (void)posting_names_append_time(buf, facts, record->due_utc, ", it was planned for ");
     posting_view_buf_cstr(buf, ": ");

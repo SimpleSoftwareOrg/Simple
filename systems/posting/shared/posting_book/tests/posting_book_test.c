@@ -254,7 +254,43 @@ static void t_book_the_message_of_an_edit_is_the_newest_with_a_number(ctest_t *t
     CHECK(test, posting_book_message_of(book_test_pubs, edit) == edit);
 }
 
+static posting_book_pub *book_a_call_is_out(void) {
+    posting_book_pub *pub = &book_test_pubs[6];
+    book_test_fill();
+    *pub = (posting_book_pub){.due_utc = 5, .revision = 1, .used = 1, .state = POSTING_BOOK_PUB_DUE, .mode = POSTING_BOOK_MODE_API};
+    memcpy(pub->post_id, book_test_id_of(6), POSTING_BOOK_ID_BYTES);
+    pub->sent.is_under_way = 1;
+    pub->sent.has_left = 1;
+    return pub;
+}
+
+static void t_book_a_send_waits_for_its_answer_once_its_call_has_left(ctest_t *test) {
+    posting_book_pub *pub = book_a_call_is_out();
+    CHECK(test, posting_book_is_being_sent(book_test_pubs, pub->post_id, 0));
+    CHECK(test, !posting_book_is_being_sent(book_test_pubs, pub->post_id, 1));
+    CHECK(test, !posting_book_is_being_sent(book_test_pubs, book_test_id_of(7), 0));
+    pub->state = POSTING_BOOK_PUB_IN_FLIGHT;
+    CHECK(test, posting_book_is_being_sent(book_test_pubs, pub->post_id, 0));
+    pub->sent.has_left = 0;
+    CHECK(test, !posting_book_is_being_sent(book_test_pubs, pub->post_id, 0));
+}
+
+static void t_book_these_sends_wait_for_no_answer(ctest_t *test) {
+    posting_book_pub *pub = book_a_call_is_out();
+    pub->sent.withdrawn_for = 3;
+    CHECK(test, !posting_book_is_being_sent(book_test_pubs, pub->post_id, 0));
+    pub = book_a_call_is_out();
+    pub->state = POSTING_BOOK_PUB_UNKNOWN;
+    CHECK(test, !posting_book_is_being_sent(book_test_pubs, pub->post_id, 0));
+    pub = book_a_call_is_out();
+    pub->state = POSTING_BOOK_PUB_IN_FLIGHT;
+    pub->mode = POSTING_BOOK_MODE_DESK;
+    CHECK(test, !posting_book_is_being_sent(book_test_pubs, pub->post_id, 0));
+}
+
 CTEST_SUITE("posting_book",
+            {"a_send_waits_for_its_answer_once_its_call_has_left", t_book_a_send_waits_for_its_answer_once_its_call_has_left},
+            {"these_sends_wait_for_no_answer", t_book_these_sends_wait_for_no_answer},
             {"the_newest_open_send_without_a_number", t_book_the_newest_open_send_without_a_number},
             {"the_message_of_an_edit_is_the_newest_with_a_number", t_book_the_message_of_an_edit_is_the_newest_with_a_number},
             {"keeps_a_known_row_and_takes_a_free_one", t_book_keeps_a_known_row_and_takes_a_free_one},

@@ -97,7 +97,8 @@ typedef struct posting_book_sent {
     uint8_t withdrawn_for;
     uint8_t is_under_way;
     uint8_t held_why;
-    uint8_t reserved[2];
+    uint8_t has_left;
+    uint8_t reserved;
     posting_route_ids place;
 } posting_book_sent;
 
@@ -177,6 +178,7 @@ uint32_t posting_book_find_revision(const posting_book_post *posts, const uint8_
 posting_book_counts posting_book_count(const posting_book_post *posts, const posting_book_pub *pubs);
 bool posting_book_is_unclear(const posting_book_pub *pub, bool with_answer);
 const uint8_t *posting_book_other_send(const posting_book_pub *pubs, const posting_book_send *send);
+bool posting_book_is_being_sent(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t own_revision);
 bool posting_book_withdrawn_send(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t revision);
 const posting_book_pub *posting_book_online(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 const posting_book_sent *posting_book_sent_online(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
