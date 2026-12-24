@@ -344,12 +344,14 @@ static void t_who_is_gone_does_not_come_back(ctest_t *test) {
 
 static void t_an_open_invitation_keeps_its_code_and_its_end(ctest_t *test) {
     write_old_lines(test);
-    const people_invite before = *invite_row(OPEN_INVITE);
+    whole = live;
+    const people_invite *before = &whole.invites.rows[0];
     start_with_new_number(test);
     const people_invite *after = invite_row(OPEN_INVITE);
-    CHECK_EQ_I64(test, memcmp(after->code_digest, before.code_digest, sizeof before.code_digest), 0);
-    CHECK_EQ_I64(test, after->until_us, before.until_us);
-    CHECK_EQ_U64(test, after->by_person, before.by_person);
+    CHECK_EQ_U64(test, before->invite, OPEN_INVITE);
+    CHECK_EQ_I64(test, memcmp(after->code_digest, before->code_digest, sizeof before->code_digest), 0);
+    CHECK_EQ_I64(test, after->until_us, before->until_us);
+    CHECK_EQ_U64(test, after->by_person, before->by_person);
     CHECK_EQ_U64(test, after->seal_version, NEW_NUMBER);
 }
 
