@@ -137,6 +137,30 @@ static void t_damaged_lengths_give_no_texts(ctest_t *test) {
     CHECK(test, !notice_book_texts(&book, LAST, &texts));
 }
 
+static void t_a_length_beyond_the_end_of_the_book_is_not_followed(ctest_t *test) {
+    notice_texts texts;
+    notice_raise *raise;
+    open_book();
+    raise = &fill(LAST, 61, 0)->kept.raise;
+    memset(book.texts[LAST] + raise->title_bytes, 0, NOTICE_TAIL_MOST - raise->title_bytes);
+    raise->words_bytes = 0;
+    raise->choices = 1;
+    raise->choices_bytes = UINT16_MAX;
+    CHECK(test, !notice_book_texts(&book, LAST, &texts));
+    CHECK(test, texts.title.bytes == NULL);
+}
+
+static void t_a_freed_place_gives_no_old_texts(ctest_t *test) {
+    notice_texts texts;
+    notice_row *row;
+    open_book();
+    row = fill(9, 51, NOTICE_HOW_OVER);
+    CHECK(test, notice_book_texts(&book, 9, &texts));
+    row->kept.number = 0;
+    CHECK(test, !notice_book_texts(&book, 9, &texts));
+    CHECK(test, texts.title.bytes == NULL);
+}
+
 static uint32_t next_random(uint32_t *state) {
     *state = *state * 1664525u + 1013904223u;
     return *state >> 8;
@@ -173,4 +197,6 @@ CTEST_SUITE("notice_book",
              t_the_open_entry_of_a_cause_comes_first_then_the_newest_closed},
             {"an_entry_has_its_texts", t_an_entry_has_its_texts},
             {"damaged_lengths_give_no_texts", t_damaged_lengths_give_no_texts},
+            {"a_length_beyond_the_end_of_the_book_is_not_followed", t_a_length_beyond_the_end_of_the_book_is_not_followed},
+            {"a_freed_place_gives_no_old_texts", t_a_freed_place_gives_no_old_texts},
             {"walking_a_damaged_book_ends", t_walking_a_damaged_book_ends})
