@@ -37,9 +37,10 @@ Each field with its place, type and range. A field without a range takes every v
 - The time and the number of an event stand in its head and are not repeated. `until_us` counts like the time in the head:
   microseconds since 1970.
 - Passkeys (`key`) and sessions are numbered from 1; a number is never given twice. `point_x` and `point_y` are the public key on the curve P-256.
-- **The name** of a passkey is typed in by a person and often holds their own name, so it is held like one: `name_held` 1 plain (tests and
-  invented people only), 2 sealed with the key of `person` in the version `seal_version`, as `lib/mod/members/catalog` describes it. It has at most 40 bytes; the length leaves room for
-  40 more. The id and the public key are made by the device and hold no name; they stay as they are, because a sign-in looks for them.
+- **The name** of a passkey is typed in by a person and often holds their own name, so it is held like one: `name_held` 1 plain (tests
+  and invented people only), 2 sealed with the key of `person` in the version `seal_version`, as `lib/mod/members/catalog` describes
+  it. It has at most 40 bytes; the length leaves room for 40 more. The id and the public key are made by the device and hold no name;
+  they stay as they are, because a sign-in looks for them.
 - `act` is the number of the `acts.asked`, 0 when there was none (a sign-in, a code, an invitation).
 - `counter` and `flags` are what the device sent, unchanged. The bits of `flags` are judged before the event, by the check of a touch.
 - `how` in `added`: 1 code of the first owner, 2 invitation, 3 touch of another passkey, 4 rescue. `purpose`: 1 sign-in, 2 act.

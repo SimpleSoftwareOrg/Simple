@@ -46,11 +46,10 @@ Each field with its place, type and range. A field without a range takes every v
   microseconds since 1970.
 - `act` is the number of the `acts.asked` that was agreed. In `key_changed` it is 0 when there was no touch: a key that the server
   renewed, or one found or missing at the start. `person` is 0 then, too.
-- **Names** have at most 64 bytes; the length leaves room for 40 more. `name_held`: 1 plain, 2 sealed,
-  as `lib/mod/members/catalog` describes it. Plain is right for a name that a program gives (a key from the list of known tools).
-  A name that a person types in is sealed: the login of an account, a key that belongs to a person, a machine, a paper.
-  `seal_key` is the number of the person whose key it is: the person it belongs to (`whose`), else the one who typed it in. `seal_version`
-  is the version of this key.
+- **Names** have at most 64 bytes; the length leaves room for 40 more. `name_held`: 1 plain, 2 sealed, as `lib/mod/members/catalog`
+  describes it. Plain is right for a name that a program gives (a key from the list of known tools). A name that a person types in is
+  sealed: the login of an account, a key that belongs to a person, a machine, a paper. `seal_key` is the number of the person whose
+  key it is: the person it belongs to (`whose`), else the one who typed it in. `seal_version` is the version of this key.
 - `fingerprint` is the one of `lib/fmt/keybook`: made with a secret salt, so nobody can guess the key from it. Zeros when there is no value.
 - `key` is numbered from 1. The keys of the book and the logins share one numbering, because `key_used` and `key_stale` carry only `key`:
   a login never has the number of a key. `version` 0 means: not known. `whose` is the person the key belongs to, 0 for all.

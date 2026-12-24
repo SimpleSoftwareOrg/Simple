@@ -51,7 +51,8 @@ destroying their key (`docs/architecture.md`, 9.5).
   `caller_email_equal`), without blanks around it and without an end byte. Its key is one for all addresses, used for nothing else, and lies
   outside of the events; `digest_key` is its number, from 1. Two digests can be compared only when this number is the same. So the module
   can answer *is this address an owner, or invited already* without opening anything.
-- A digest in an old event stays when a person is erased. Without its key it says nothing; who has the key can still test an address they already know.
+- A digest in an old event stays when a person is erased. Without its key it says nothing; who has the key can still test an address
+  they already know.
 
 ## Meaning of the fields
 
@@ -60,14 +61,14 @@ destroying their key (`docs/architecture.md`, 9.5).
 - People and invitations are numbered from 1; a number is never given twice. `by_person` is who did it. In `person_added`,
   `by_person` and `invite` 0 mean: nobody invited this person, it is the first owner with a code.
 - `act` is the number of the `acts.asked` that was agreed, 0 when there was none.
-- `how` in `owner_accepted`: 1 code, 2 touch of an owner. `why` in `person_removed`: 1 taken out by an owner, 2 left, 3 erased:
-  the key of the person is destroyed, and only the number stays. 3 can also come for a person who was removed before. `how` in
+- `how` in `owner_accepted`: 1 code, 2 touch of an owner. `why` in `person_removed`: 1 taken out by an owner, 2 left, 3 erased: the
+  key of the person is destroyed, and only the number stays. 3 can also come for a person who was removed before. `how` in
   `invite_ended`: 1 used, 2 withdrawn, 3 late. Only for 2 there are `by_person`, who withdrew it, and `why`: 1 by hand, 2 a newer
   invitation for the same address, 3 the person who invited was removed. Both are 0 when it was used or ran out.
-- **Teams.** From `team_joined` on, `person` belongs to the team of `project`, until `team_left`. **An owner belongs to every team without a
-  row**, so no event says it. `project` is the application's own number of a project, from 1, because 0 in `whose` of `acts.asked` means
-  nobody. `act` is never 0: only a touch brings somebody in.
-  `why` in `team_left`: 1 taken out by an owner, 2 went, 3 removed as a person. `by_person` is who did it, the person for 2.
+- **Teams.** From `team_joined` on, `person` belongs to the team of `project`, until `team_left`. **An owner belongs to every team
+  without a row**, so no event says it. `project` is the application's own number of a project, from 1, because 0 in `whose` of
+  `acts.asked` means nobody. `act` is never 0: only a touch brings somebody in. `why` in `team_left`: 1 taken out by an owner, 2 went,
+  3 removed as a person. `by_person` is who did it, the person for 2.
 - `owners_set`: the digests stand one after the other. A reader goes by `count`, which is checked against the length; `bytes` is `count`
   times 32 and is not checked against it. When the key of the digests changes, the next start writes the list with the new number.
 - `invite_made` carries the name that the owner gave with the invitation, because `person_added` needs it days later. 0 bytes: no

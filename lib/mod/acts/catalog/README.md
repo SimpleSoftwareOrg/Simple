@@ -34,9 +34,9 @@ Each field with its place, type and range. A field without a range takes every v
 - `kind`: 1 new version for all users, 2 key, 3 machine in, 4 machine out, 5 new owner, 6 new passkey, 7 delete for good, 8 standing yes,
   9 money limit (set or raised), 10 another paper opener, 11 a person into the team of a project. New kinds come behind them.
 - `asker` is the person asking or in whose name a program asks, 0 for nobody. `asker_class`: 1 person, 2 agent (also a program with a
-  person's token), 3 machine. `whose` is the person it belongs to, 0 for nobody.
-  **For a new version (kind 1) it is not a person but the project the change is for**: any person of its team may agree. For kind 11 it
-  is the person who comes into the team. The asking system fills it from its own facts, never from a request.
+  person's token), 3 machine. `whose` is the person it belongs to, 0 for nobody. **For a new version (kind 1) it is not a person but
+  the project the change is for**: any person of its team may agree. For kind 11 it is the person who comes into the team. The asking
+  system fills it from its own facts, never from a request.
 - **Kind 11.** `reference` is the bytes 8 to 15 of the `members.team_joined` that follows: `person` (u32), then `project` (u32), each with the
   lowest byte first. As a number it is `person + project * 2^32`. `agreed` and `ended` repeat it. `subject_digest` is the SHA-256 of
   these 8 bytes.
@@ -46,8 +46,8 @@ Each field with its place, type and range. A field without a range takes every v
   named by their number, and the page writes the name beside it. So nothing here has to be sealed.
 - **The proof** in `agreed` is four parts, each with its length: 32 random bytes, the device data (37 to 256), the client data (1 to
   1,024, the most that is read of it), the signature (8 to 72). A record without one of them is refused. A proof is no secret: it is
-  good for one challenge only.
-  `random_bytes` is always 32. It stands where the plan has a spare byte, because all lengths together must give the text behind the event.
+  good for one challenge only. `random_bytes` is always 32. It stands where the plan has a spare byte, because all lengths together
+  must give the text behind the event.
 - `how` in `ended`: 1 refused, 2 late, 3 withdrawn, 4 done, 5 failed. `by_person` is who ended it, 0 for nobody.
 
 `lib/rt/evcat` checks the ranges. It cannot check one event against another: a reference that differs from the question's is for the
