@@ -13,6 +13,7 @@ enum { PAGEKEYS_NOW_S = 1800045000, PAGEKEYS_YOUNG_S = 1800044700, PAGEKEYS_STAL
 
 static keyfx_row_t g_rows[KEYFX_ROWS_MAX];
 static signin_store g_keys;
+static edgetoken_result_t g_result;
 static alignas(16) unsigned char g_scratch[EDGETOKEN_SCRATCH_BYTES];
 
 static core_str_t pagekeys_setting(const char *name) {
@@ -36,22 +37,20 @@ static bool pagekeys_load(void) {
     return keyfx_store(&g_keys.store, keyfx_file(e2e_jwks, e2e_jwks_len));
 }
 
-static edgetoken_verdict_t pagekeys_check(const char *name, const char *audience, edgetoken_result_t *out) {
+static edgetoken_verdict_t pagekeys_check(const char *name, const char *audience) {
     const keyfx_row_t *row = pagekeys_row(name);
     edgetoken_config_t config = {pagekeys_setting("issuer"), pagekeys_setting(audience)};
     edgetoken_input_t input = {row == NULL ? (core_str_t){NULL, 0} : row->token, &g_keys, &config, PAGEKEYS_NOW_S};
-    return edgetoken_run(&input, g_scratch, sizeof g_scratch, out);
+    return edgetoken_run(&input, g_scratch, sizeof g_scratch, &g_result);
 }
 
 static bool pagekeys_passes(const char *name, const char *audience, const char *email) {
-    edgetoken_result_t out;
-    return pagekeys_check(name, audience, &out) == EDGETOKEN_OK && out.identity == EDGETOKEN_IDENTITY_EMAIL &&
-           core_str_eq((core_str_t){out.email, out.email_len}, core_str_from_cstr(email));
+    return pagekeys_check(name, audience) == EDGETOKEN_OK && g_result.identity == EDGETOKEN_IDENTITY_EMAIL &&
+           core_str_eq((core_str_t){g_result.email, g_result.email_len}, core_str_from_cstr(email));
 }
 
 static bool pagekeys_refused(const char *name, const char *audience, edgetoken_verdict_t verdict) {
-    edgetoken_result_t out;
-    return pagekeys_row(name) != NULL && pagekeys_check(name, audience, &out) == verdict;
+    return pagekeys_row(name) != NULL && pagekeys_check(name, audience) == verdict;
 }
 
 static bool pagekeys_is_hex(core_str_t text) {
