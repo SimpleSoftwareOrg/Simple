@@ -21,3 +21,26 @@ uint16_t desk_app_keys_first(const desk_app_keys *keys) {
 bool desk_app_keys_any(const desk_app_keys *keys) {
     return desk_app_keys_first(keys) != 0u;
 }
+
+void desk_keys_sent(desk_app_keys *down, desk_release *release, uint16_t code, uint8_t pressed) {
+    release->code = code;
+    release->pressed = pressed;
+    if (pressed != 0u) desk_app_keys_set(down, code, true);
+}
+
+static void desk_keys_answered(desk_release *release) {
+    release->active = 0u;
+    release->code = 0u;
+    release->pressed = 0u;
+}
+
+void desk_keys_done(desk_app_keys *down, desk_release *release) {
+    if (release->pressed == 0u) desk_app_keys_set(down, release->code, false);
+    if (release->active != 0u) release->refused = 0u;
+    desk_keys_answered(release);
+}
+
+void desk_keys_failed(desk_release *release) {
+    if (release->active != 0u && release->refused < DESK_APP_RELEASE_TRIES) release->refused++;
+    desk_keys_answered(release);
+}
