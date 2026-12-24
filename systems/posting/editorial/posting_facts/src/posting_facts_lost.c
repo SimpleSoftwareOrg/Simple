@@ -255,12 +255,15 @@ static posting_alert_record told_first(const posting_view_facts *facts, const po
     return told;
 }
 
+static void put_week_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    if (record->reason == POSTING_ALERT_REASON_WEEK_LEFT_OUT) posting_facts_put_week_left_out(buf, facts);
+    else (void)posting_facts_put_week(buf, facts, record->post_id, "");
+}
+
 void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *shown) {
     const posting_alert_record told = told_first(facts, shown);
     const posting_alert_record *record = &told;
-    if (record->kind == POSTING_ALERT_WEEK_CHANGED && record->reason == POSTING_ALERT_REASON_WEEK_LEFT_OUT) {
-        posting_facts_put_week_left_out(buf, facts);
-    } else if (record->kind == POSTING_ALERT_WEEK_CHANGED) (void)posting_facts_put_week(buf, facts, record->post_id, "");
+    if (record->kind == POSTING_ALERT_WEEK_CHANGED) put_week_reason(buf, facts, record);
     else if (record->kind == POSTING_ALERT_APPROVAL_LOST) put_why(buf, facts, record);
     else if (record->kind == POSTING_ALERT_POST_FAILED) put_failed(buf, facts, record);
     else if (posting_facts_left_online(facts, record)) put_left_reason(buf, facts, record);

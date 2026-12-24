@@ -96,7 +96,6 @@ static notices_class class_of_wait(const notices_facts *facts, const posting_ale
     return by_time(facts, record);
 }
 
-/* Other brands' events stay in the lists. A change older than an hour is no news: a deploy replays old ones. */
 static notices_class class_of_week(const notices_facts *facts, const posting_alert_record *record) {
     if (record->reason == NOTICES_WEEK_OTHER_BRANDS) return NOTICES_CLASS_NEVER;
     if (record->reason == POSTING_ALERT_REASON_WEEK_LEFT_OUT) return NOTICES_CLASS_DAILY;

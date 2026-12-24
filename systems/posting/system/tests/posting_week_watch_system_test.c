@@ -44,7 +44,7 @@ static void weekly_compose(ctest_t *test, uint16_t flags, uint8_t draft_first) {
     post = weekly_post();
     CHECK(test, post != NULL);
     if (post == NULL) return;
-    for (uint32_t at = 0; at < EDITORIAL_ID_BYTES; at++) (void)snprintf(weekly_hex + 2u * at, 3u, "%02x", post->post_id[at]);
+    for (uint32_t which = 0; which < EDITORIAL_ID_BYTES; which++) (void)snprintf(weekly_hex + 2u * which, 3u, "%02x", post->post_id[which]);
 }
 
 static void weekly_approve(ctest_t *test) {
@@ -74,7 +74,6 @@ static void t_a_move_between_writing_and_approval_is_named(ctest_t *test) {
     CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") != NULL);
 }
 
-/* Whether any page of alerts holds the words. */
 static bool weekly_alert_says(ctest_t *test, const char *needle) {
     static char args[32];
     for (uint32_t offset = 0u; offset < 60u; offset += 10u) {
@@ -161,6 +160,125 @@ static void t_an_online_post_keeps_the_row_until_the_new_text_is_online(ctest_t 
     CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") == NULL);
 }
 
+static char weekly_sheet[2][4096];
+static char weekly_hash[2][96];
+
+static void weekly_read(ctest_t *test, uint32_t which) {
+    char *found;
+    CHECK(test, weekly_tool(test, POSTING_TOOL_SHOW, ""));
+    (void)snprintf(weekly_sheet[which], sizeof weekly_sheet[which], "%s", approval_kit_reply());
+    found = strstr(weekly_sheet[which], "content_hash: ");
+    CHECK(test, found != NULL);
+    if (found == NULL) return;
+    (void)snprintf(weekly_hash[which], sizeof weekly_hash[which], ",\"content_hash\":\"%.64s\"", found + 14);
+    memset(found + 14, '-', 64);
+    found = strstr(weekly_sheet[which], "\nweek: ");
+    if (found != NULL) memmove(found, strchr(found + 1, '\n'), strlen(strchr(found + 1, '\n')) + 1u);
+}
+
+static bool weekly_give(ctest_t *test, uint32_t which) {
+    return weekly_tool(test, POSTING_TOOL_APPROVE, weekly_hash[which]);
+}
+
+static void t_a_week_that_changed_after_the_look_is_shown_again(ctest_t *test) {
+    weekly_compose(test, 0u, 0u);
+    weekly_read(test, 0u);
+    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+    CHECK(test, !weekly_give(test, 0u));
+    CHECK(test, approval_kit_says("Call show"));
+    weekly_read(test, 1u);
+    CHECK_EQ_STR(test, weekly_sheet[1], weekly_sheet[0]);
+    CHECK(test, strcmp(weekly_hash[1], weekly_hash[0]) != 0);
+    CHECK(test, weekly_give(test, 1u));
+}
+
+static const char *weekly_line(uint32_t which) {
+    static char line[2][512];
+    const char *found;
+    line[which][0] = '\0';
+    found = strstr(approval_kit_reply(), "\nweek: ");
+    if (found != NULL) (void)snprintf(line[which], sizeof line[which], "%.*s", (int)strcspn(found + 1, "\n"), found + 1);
+    return line[which];
+}
+
+static void t_a_second_move_ends_the_sheet_that_already_had_a_line(ctest_t *test) {
+    weekly_compose(test, 0u, 0u);
+    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+    weekly_read(test, 0u);
+    static char first[512];
+    (void)snprintf(first, sizeof first, "%s", weekly_line(0u));
+    approval_kit_event(test, WEEKLY_LATER + 3600, WEEKLY_PUBLISHED);
+    CHECK(test, !weekly_give(test, 0u));
+    weekly_read(test, 1u);
+    CHECK(test, strcmp(weekly_line(1u), first) != 0);
+    CHECK(test, strcmp(weekly_hash[1], weekly_hash[0]) != 0);
+}
+
+static void t_time_alone_changes_neither_line_nor_hash(ctest_t *test) {
+    weekly_compose(test, 0u, 0u);
+    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+    weekly_read(test, 0u);
+    CHECK_EQ_I64(test, posting_bench_tick(approval_kit_bench(), 3600), EVSTEP_DONE);
+    weekly_read(test, 1u);
+    CHECK_EQ_STR(test, weekly_sheet[1], weekly_sheet[0]);
+    CHECK_EQ_STR(test, weekly_hash[1], weekly_hash[0]);
+    CHECK(test, weekly_give(test, 0u));
+}
+
+static void t_without_the_line_the_sheet_is_the_one_from_before(ctest_t *test) {
+    weekly_compose(test, 0u, 0u);
+    weekly_read(test, 0u);
+    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+    approval_kit_event(test, APPROVAL_KIT_START, WEEKLY_PUBLISHED);
+    weekly_read(test, 1u);
+    CHECK_EQ_STR(test, weekly_sheet[1], weekly_sheet[0]);
+    CHECK_EQ_STR(test, weekly_hash[1], weekly_hash[0]);
+    CHECK(test, weekly_give(test, 0u));
+}
+
+static bool weekly_give_in_period(ctest_t *test, uint32_t which) {
+    static char args[512];
+    int written = snprintf(args, sizeof args, "{\"from_utc\":%lld,\"to_utc\":%lld,\"items\":[{\"post_id\":\"%s\"%s}]}",
+                           (long long)WEEKLY_MONDAY - 86400, (long long)WEEKLY_NEXT_MONTH, weekly_hex, weekly_hash[which]);
+    CHECK(test, written > 0 && (size_t)written < sizeof args);
+    return approval_kit_tool(test, POSTING_TOOL_APPROVE_PERIOD, args);
+}
+
+static void t_approve_period_takes_the_same_sheet_only(ctest_t *test) {
+    weekly_compose(test, 0u, 0u);
+    weekly_read(test, 0u);
+    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+    (void)weekly_give_in_period(test, 0u);
+    CHECK(test, approval_kit_says("approved=0 refused=1"));
+    weekly_read(test, 1u);
+    CHECK(test, weekly_give_in_period(test, 1u));
+    CHECK(test, approval_kit_says("approved=1 refused=0"));
+}
+
+static void t_the_line_names_a_new_end_and_a_new_name(ctest_t *test) {
+    weekly_compose(test, 0u, 0u);
+    approval_kit_event_until(test, APPROVAL_KIT_START, APPROVAL_KIT_START + 10800, WEEKLY_PUBLISHED);
+    CHECK(test, weekly_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, approval_kit_says(": ended Friday, 15 January 2027 at 14:00, now ends Friday, 15 January 2027 at 15:00"));
+    approval_kit_name(test, "Lantern Supper");
+    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+    CHECK(test, weekly_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, approval_kit_says(", and now called Lantern Supper"));
+}
+
+static void t_a_move_after_the_approval_holds_nothing(ctest_t *test) {
+    weekly_compose(test, 0u, 0u);
+    weekly_read(test, 0u);
+    CHECK(test, weekly_give(test, 0u));
+    CHECK(test, weekly_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+    CHECK(test, !weekly_give(test, 0u));
+    CHECK(test, approval_kit_says("approved already"));
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+    CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") != NULL);
+}
+
 static void t_a_change_of_another_brand_is_listed_with_its_brand(ctest_t *test) {
     weekly_compose(test, 0u, 0u);
     weekly_approve(test);
@@ -169,6 +287,13 @@ static void t_a_change_of_another_brand_is_listed_with_its_brand(ctest_t *test) 
 }
 
 CTEST_SUITE("posting_week_watch_system",
+            {"a_week_that_changed_after_the_look_is_shown_again", t_a_week_that_changed_after_the_look_is_shown_again},
+            {"without_the_line_the_sheet_is_the_one_from_before", t_without_the_line_the_sheet_is_the_one_from_before},
+            {"a_second_move_ends_the_sheet_that_already_had_a_line", t_a_second_move_ends_the_sheet_that_already_had_a_line},
+            {"time_alone_changes_neither_line_nor_hash", t_time_alone_changes_neither_line_nor_hash},
+            {"a_move_after_the_approval_holds_nothing", t_a_move_after_the_approval_holds_nothing},
+            {"approve_period_takes_the_same_sheet_only", t_approve_period_takes_the_same_sheet_only},
+            {"the_line_names_a_new_end_and_a_new_name", t_the_line_names_a_new_end_and_a_new_name},
             {"a_thirty_third_post_is_never_silent_and_a_passed_week_makes_room",
              t_a_thirty_third_post_is_never_silent_and_a_passed_week_makes_room},
             {"a_move_and_back_closes_the_row", t_a_move_and_back_closes_the_row},

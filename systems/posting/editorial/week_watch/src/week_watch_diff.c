@@ -25,7 +25,6 @@ static week_watch_kind week_watch_compare(const week_watch_event *before, const 
     return week_watch_same_name(before, after) ? WEEK_WATCH_SAME : WEEK_WATCH_RENAMED;
 }
 
-/* An event that has begun by both its old and its new time changes nothing a reader can act on. */
 static bool week_watch_over(const week_watch_event *before, const week_watch_event *after, int64_t now_utc) {
     return before->start_utc <= now_utc && (after == NULL || after->start_utc <= now_utc);
 }
@@ -57,9 +56,12 @@ static bool week_watch_is_new(const week_watch_state *state, const week_watch_po
     return week_watch_in_week(state, post->start_utc, event->start_utc);
 }
 
-uint32_t week_watch_changes(const week_watch_state *state, const week_watch_post *post, const week_watch_mark *mark,
-                            int64_t now_utc, week_watch_change *out, uint32_t cap) {
+uint32_t week_watch_changes(const week_watch_state *state, const week_watch_since *since, week_watch_change *out,
+                            uint32_t cap) {
     week_watch_list list = {.out = out, .cap = cap};
+    const week_watch_post *post = since->post;
+    const week_watch_mark *mark = since->mark;
+    const int64_t now_utc = since->now_utc;
     if (mark == NULL || mark->set == 0) return 0;
     week_watch_old_events(state, mark, now_utc, &list);
     for (uint32_t index = 0; index < WEEK_WATCH_EVENTS && mark->cut == 0; index++) {

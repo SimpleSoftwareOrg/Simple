@@ -32,7 +32,6 @@ static void week_watch_leave_out(week_watch_state *state, const week_watch_writt
     state->left_out[slot].used = 1u;
 }
 
-/* The place the post has, else a free one; NULL when the watch is full. */
 static week_watch_post *week_watch_post_seat(week_watch_state *state, const uint8_t *post_id) {
     uint32_t slot = week_watch_post_slot(state, post_id);
     if (slot < WEEK_WATCH_POSTS) return &state->posts[slot];
@@ -94,8 +93,12 @@ static void week_watch_take_mark(const week_watch_state *state, int64_t week_sta
         const week_watch_event *event = &state->events[index];
         if (event->has_core == 0 || !week_watch_public(event)) continue;
         if (!week_watch_in_week(state, week_start_utc, event->start_utc)) continue;
-        if (mark->count < WEEK_WATCH_SEEN) mark->seen[mark->count++] = *event;
-        else mark->cut = 1u;
+        if (mark->count >= WEEK_WATCH_SEEN) {
+            mark->cut = 1u;
+            continue;
+        }
+        mark->seen[mark->count] = *event;
+        mark->count += 1u;
     }
 }
 

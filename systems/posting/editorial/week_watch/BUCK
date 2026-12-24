@@ -4,6 +4,7 @@ c_library(
     name = "week_watch",
     srcs = glob(["src/*.c"]),
     headers = ["week_watch.h"] + glob(["src/*.h"]),
+    deps = ["//lib/fmt/sha256:sha256"],
     exported_deps = ["//systems/posting/shared/posting_zone:posting_zone"],
     visibility = ["PUBLIC"],
 )
