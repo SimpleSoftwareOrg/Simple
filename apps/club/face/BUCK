@@ -1,0 +1,31 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "hours",
+    srcs = [],
+    headers = ["face_hours.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "screens_lock", src = "screens.lock", symbol = "face_screens_lock", max_bytes = 32768)
+
+c_embed(name = "screens_held", src = "tests/screens.lock.held", symbol = "face_screens_held", max_bytes = 32768)
+
+c_library(
+    name = "lockrules",
+    srcs = ["tests/lockrules.c"],
+    headers = ["tests/lockrules.h"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_test(
+    name = "screens_lock_test",
+    srcs = ["tests/screens_lock_test.c"],
+    deps = [":lockrules", ":screens_lock", ":screens_held"],
+)
+
+c_test(
+    name = "face_hours_test",
+    srcs = ["tests/face_hours_test.c"],
+    deps = [":hours"],
+)
