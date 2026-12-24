@@ -86,6 +86,17 @@ static void pageserve_a_failed_step_is_told(ctest_t *test) {
     CHECK_EQ_U64(test, pageserve_kit_asked.drops, 0);
 }
 
+static void pageserve_a_failed_step_sends_nothing_it_wrote(ctest_t *test) {
+    pageserve_kit_client *client;
+    CHECK(test, pageserve_kit_start());
+    pageserve_kit_asked.ends = PAGESERVE_FAILED;
+    pageserve_kit_asked.step_bytes = 5;
+    client = pageserve_kit_look("/");
+    pageserve_kit_turns(1);
+    CHECK_EQ_U64(test, pageserve_kit_status(client), 503);
+    CHECK(test, pageserve_kit_body_is(client, "{}"));
+}
+
 static void pageserve_a_long_step_is_told_once_a_minute(ctest_t *test) {
     CHECK(test, pageserve_kit_start());
     pageserve_kit_asked.step_ms = 20;
@@ -119,5 +130,6 @@ CTEST_SUITE("pageserve_turn", {"a_turn_makes_one_step", pageserve_a_turn_makes_o
             {"the_lines_come_whole_and_in_order", pageserve_the_lines_come_whole_and_in_order},
             {"a_page_has_at_most_65536_bytes", pageserve_a_page_has_at_most_65536_bytes},
             {"a_failed_step_is_told", pageserve_a_failed_step_is_told},
+            {"a_failed_step_sends_nothing_it_wrote", pageserve_a_failed_step_sends_nothing_it_wrote},
             {"a_long_step_is_told_once_a_minute", pageserve_a_long_step_is_told_once_a_minute},
             {"the_loop_does_not_wait_while_a_page_is_made", pageserve_the_loop_does_not_wait_while_a_page_is_made})

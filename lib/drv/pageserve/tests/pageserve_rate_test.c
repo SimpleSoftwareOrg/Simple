@@ -61,6 +61,18 @@ static void pageserve_thirty_looks_leave_the_other_counters_free(ctest_t *test) 
     CHECK_EQ_U64(test, pageserve_rate_filled(1, PAGESERVE_KIND_LOOK), 30);
 }
 
+static void pageserve_a_later_change_keeps_no_look_back(ctest_t *test) {
+    CHECK(test, pageserve_kit_start());
+    CHECK_EQ_U64(test, pageserve_rate_looks(40), 30);
+    pageserve_kit_wait(30000);
+    CHECK_EQ_U64(test, pageserve_rate_filled(1, PAGESERVE_KIND_CHANGE), 90);
+    CHECK_EQ_U64(test, pageserve_rate_filled(1, PAGESERVE_KIND_RECEIPT), 60);
+    CHECK_EQ_U64(test, pageserve_rate_filled(1, PAGESERVE_KIND_PICTURE), 200);
+    pageserve_kit_wait(30000);
+    CHECK_EQ_U64(test, pageserve_rate_filled(1, PAGESERVE_KIND_LOOK), 30);
+    CHECK_EQ_U64(test, pageserve_rate_filled(1, PAGESERVE_KIND_CHANGE), 0);
+}
+
 static void pageserve_thirty_two_persons_are_counted_at_once(ctest_t *test) {
     CHECK(test, pageserve_kit_start());
     for (uint32_t number = 1; number <= 32; number++) {
@@ -80,4 +92,5 @@ CTEST_SUITE("pageserve_rate", {"thirty_looks_a_minute_for_one_person", pageserve
             {"a_look_counts_for_sixty_seconds", pageserve_a_look_counts_for_sixty_seconds},
             {"nobody_eats_from_another", pageserve_nobody_eats_from_another},
             {"thirty_looks_leave_the_other_counters_free", pageserve_thirty_looks_leave_the_other_counters_free},
+            {"a_later_change_keeps_no_look_back", pageserve_a_later_change_keeps_no_look_back},
             {"thirty_two_persons_are_counted_at_once", pageserve_thirty_two_persons_are_counted_at_once})

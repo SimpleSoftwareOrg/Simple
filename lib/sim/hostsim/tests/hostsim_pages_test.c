@@ -180,6 +180,17 @@ static void t_a_line_of_the_key_page_is_not_free_for_the_pages(ctest_t *test) {
     CHECK_EQ_U64(test, hostsim_said(&fix_sim, "no page server: PAGE_PORT is used by another part of this server or is no port"), 1);
 }
 
+static void t_of_two_equal_ports_neither_page_opens(ctest_t *test) {
+    CHECK(test, pagestand_ready("KEYS_DIR=/srv/hostsim-keys\nKEYS_PORT=18101\nKEYS_ORIGIN=https://keys.example.org\n"
+                                "KEYS_AUDIENCE=0b8c7d6e5f4a39281706f5e4d3c2b1a0\nPAGE_PORT=18101\nPAGE_ORIGIN=https://club.example.org\n"
+                                "PAGE_AUDIENCE=4af4f55d12dbe7fc2bf819ebf6f420147b1998dcd6d2da85103528d8da44a29c\n"));
+    CHECK(test, vault_started());
+    CHECK_EQ_U64(test, hostsim_said(&fix_sim, "no page server: PAGE_PORT is used by another part of this server or is no port"), 1);
+    CHECK_EQ_U64(test, hostsim_said(&fix_sim, "no key page: KEYS_PORT must be"), 1);
+    CHECK_EQ_U64(test, fix_sim.keys_port, 0);
+    CHECK_EQ_U64(test, fix_sim.pages_port, 0);
+}
+
 static void t_good_links_and_the_note_reach_the_program(ctest_t *test) {
     CHECK(test, pagestand_started(pages_with("PAGE_LINKS=site=https://www.example.org/;keys=https://keys.example.org\nPAGE_NOTE=Practice only.\n")));
     CHECK_EQ_U64(test, pagestand_errors(), 0);
@@ -269,6 +280,7 @@ CTEST_SUITE("hostsim_pages",
             {"a_program_without_pages_ignores_the_lines", t_a_program_without_pages_ignores_the_lines},
             {"a_wrong_line_is_named_and_the_server_runs_on", t_a_wrong_line_is_named_and_the_server_runs_on},
             {"a_line_of_the_key_page_is_not_free_for_the_pages", t_a_line_of_the_key_page_is_not_free_for_the_pages},
+            {"of_two_equal_ports_neither_page_opens", t_of_two_equal_ports_neither_page_opens},
             {"good_links_and_the_note_reach_the_program", t_good_links_and_the_note_reach_the_program},
             {"a_bad_link_or_note_is_left_out_and_the_pages_run", t_a_bad_link_or_note_is_left_out_and_the_pages_run},
             {"without_an_owner_the_port_stays_shut", t_without_an_owner_the_port_stays_shut},
