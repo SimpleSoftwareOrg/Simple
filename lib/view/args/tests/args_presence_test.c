@@ -141,6 +141,21 @@ static void t_a_key_table_with_null_names_knows_nothing(ctest_t *test) {
     CHECK_EQ_STR(test, kit_unknown("{\"person\":1}", &nameless), "person!");
 }
 
+static const args_field since_field = {.name = "from_date", .wrong = "from_date must be a day"};
+
+static const char *spelled_name(const char *json) {
+    args_reader *reader = args_kit_open(json);
+    args_field spelled = args_old_spelling(reader, &since_field, "from");
+    return args_failing(reader) ? args_kit_text() : spelled.name;
+}
+
+static void t_an_old_spelling_is_read_only_when_it_is_alone(ctest_t *test) {
+    CHECK_EQ_STR(test, spelled_name("{}"), "from_date");
+    CHECK_EQ_STR(test, spelled_name("{\"from_date\":1}"), "from_date");
+    CHECK_EQ_STR(test, spelled_name("{\"from\":1}"), "from");
+    CHECK_EQ_STR(test, spelled_name("{\"from\":1,\"from_date\":1}"), "give from_date or from, not both");
+}
+
 CTEST_SUITE("args_presence",
             {"an_ask_is_a_straight_sequence_and_the_first_failure_answers",
              t_an_ask_is_a_straight_sequence_and_the_first_failure_answers},
@@ -155,4 +170,5 @@ CTEST_SUITE("args_presence",
             {"fail_named_writes_the_name_then_the_rest", t_fail_named_writes_the_name_then_the_rest},
             {"known_after_a_failure_does_nothing", t_known_after_a_failure_does_nothing},
             {"the_first_unknown_key_in_source_order_answers", t_the_first_unknown_key_in_source_order_answers},
-            {"a_key_table_with_null_names_knows_nothing", t_a_key_table_with_null_names_knows_nothing})
+            {"a_key_table_with_null_names_knows_nothing", t_a_key_table_with_null_names_knows_nothing},
+            {"an_old_spelling_is_read_only_when_it_is_alone", t_an_old_spelling_is_read_only_when_it_is_alone})

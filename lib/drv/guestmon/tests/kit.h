@@ -11,6 +11,7 @@
 #include "lib/rt/evhost/evhost.h"
 #include "lib/sim/qmpsim/qmpsim.h"
 #include "lib/sim/simclock/simclock.h"
+#include "lib/sim/simforeign/simforeign.h"
 #include "lib/sim/simfs/simfs.h"
 
 enum {
@@ -38,7 +39,8 @@ typedef enum kit_shot_mode {
     KIT_SHOT_NONE = 0,
     KIT_SHOT_WRITE_OK,
     KIT_SHOT_WRITE_TOO_LARGE,
-    KIT_SHOT_WRITE_EMPTY
+    KIT_SHOT_WRITE_EMPTY,
+    KIT_SHOT_WRITE_TEXT
 } kit_shot_mode;
 
 typedef struct kit_seen_event {
@@ -63,10 +65,12 @@ typedef struct kit_env {
     simfs_t event_fs;
     simfs_t blob_fs;
     simfs_t shot_fs;
+    simforeign shot_folder;
     simclock_t clock;
     qmpsim peer;
     kit_shot_mode shot_mode;
     uint32_t shot_size;
+    uint32_t shot_width;
     unsigned char shot_fill;
     char sim_rec[KIT_SIM_REC_CAP];
     char last_shot_name[GUESTMON_SHOT_NAME_BYTES + 1u];

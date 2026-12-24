@@ -37,7 +37,7 @@ static void t_the_status(ctest_t *test) {
     look_kit_view.now_us = (int64_t)SECONDS * LOOK_KIT_SECOND;
     row->tokens[0] = TOKENS;
     CHECK(test, said(run_screen_say_phase, "Running") && said(run_screen_say_time, "1 min 34 s"));
-    CHECK(test, said(run_screen_say_facts, "Issue #576, 46 k tokens"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576") && said(run_screen_say_spent, "46 k tokens"));
     look_kit_view.stopping = 1;
     CHECK(test, said(run_screen_say_phase, "Stopping"));
     row->phase = RUN_PHASE_HARVESTING;
@@ -60,10 +60,10 @@ static void t_how_the_agent_ended(ctest_t *test) {
     row->tokens[0] = TOKENS;
     row->outcome = RUN_AGENT_FAILED;
     row->cause = RUN_AGENT_CAUSE_STOPPED;
-    CHECK(test, said(run_screen_say_facts, "Issue #576, 46 k tokens, the agent failed (stopped on request)"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576") && said(run_screen_say_spent, "46 k tokens, the agent failed (stopped on request)"));
     row->outcome = UINT8_MAX;
     row->cause = UINT8_MAX;
-    CHECK(test, said(run_screen_say_facts, "Issue #576, 46 k tokens, the agent an unknown reason (an unknown reason)"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576") && said(run_screen_say_spent, "46 k tokens, the agent an unknown reason (an unknown reason)"));
 }
 
 static void t_a_reached_step_limit_is_said(ctest_t *test) {
@@ -73,11 +73,11 @@ static void t_a_reached_step_limit_is_said(ctest_t *test) {
     row->cause = RUN_AGENT_CAUSE_STOPPED;
     row->step_limit = 150;
     row->halt = RUN_HALT_STEPS;
-    CHECK(test, said(run_screen_say_facts, "Issue #576, 46 k tokens, the limit of 150 steps was reached"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576") && said(run_screen_say_spent, "46 k tokens, the limit of 150 steps was reached"));
     row->phase = RUN_PHASE_READY;
-    CHECK(test, said(run_screen_say_facts, "Issue #576, 46 k tokens, the limit of 150 steps was reached"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576") && said(run_screen_say_spent, "46 k tokens, the limit of 150 steps was reached"));
     row->halt = RUN_HALT_PERSON;
-    CHECK(test, !says_part(run_screen_say_facts, "was reached"));
+    CHECK(test, !says_part(run_screen_say_spent, "was reached"));
 }
 
 static void t_a_kept_container_is_said(ctest_t *test) {
@@ -306,9 +306,13 @@ static bool ends_as(uint8_t outcome, uint8_t cause, const char *want) {
     return said(run_screen_say_phase, want);
 }
 
+static bool tells(const char *facts, const char *spent) {
+    return said(run_screen_say_facts, facts) && said(run_screen_say_spent, spent);
+}
+
 static void t_a_run_without_a_usable_patch_is_not_ready(ctest_t *test) {
     CHECK(test, ends_as(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST, "Crashed: the factory was restarted"));
-    CHECK(test, said(run_screen_say_facts, "Issue #576, 0 tokens"));
+    CHECK(test, tells("Issue #576", "0 tokens"));
     CHECK(test, said(run_screen_say_result, "No files changed, without a report"));
     CHECK(test, said(run_screen_say_why, "Publish is off: the patch is empty. Retry starts the issue again, Discard removes "
                                          "the files of this run."));
@@ -424,7 +428,7 @@ static void t_an_earlier_run_says_a_failed_discard(ctest_t *test) {
 static void t_a_run_has_the_title_of_its_issue(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_RUNNING);
     look_kit_list("566\tA title of more than forty letters is cut here\n576\tREADME\n", 2u);
-    CHECK(test, said(run_screen_say_facts, "Issue #576 README, 0 tokens"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576 README") && said(run_screen_say_spent, "0 tokens"));
     set_earlier(566, RUN_PHASE_READY, 0);
     CHECK(test, earlier_says("#566 A title of more than forty letters is..., Ready"));
     set_earlier(567, RUN_PHASE_READY, 0);
@@ -436,7 +440,7 @@ static void t_a_title_is_cleaned_like_the_published_one(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_RUNNING);
     row->title_bytes = sizeof title - 1u;
     memcpy(row->title, title, sizeof title - 1u);
-    CHECK(test, said(run_screen_say_facts, "Issue #576 One Two Three., 0 tokens"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576 One Two Three.") && said(run_screen_say_spent, "0 tokens"));
 }
 
 static bool earlier_is(uint8_t phase, uint32_t pull, const char *want) {

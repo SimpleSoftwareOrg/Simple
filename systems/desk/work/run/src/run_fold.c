@@ -55,6 +55,7 @@ static void run_reset_active_counters(run_state *state) {
 
 void run_state_on_run_started(run_state *state, const ev_head *head, const work_run_started *event) {
     (void)head;
+    if (run_is_page_run(state, event->run_id)) return;
     if (event->step_count == 0u || event->step_count > RUN_MAX_STEPS) return;
     if ((event->flags & ~WORK_RUN_FLAG_MASK) != 0u) return;
     memcpy(state->active_job_id, event->job_id, sizeof state->active_job_id);
@@ -176,11 +177,7 @@ static uint8_t run_end_phase(uint8_t result) {
     return RUN_STATE_STOPPED;
 }
 
-void run_state_on_run_ended(run_state *state, const ev_head *head, const work_run_ended *event) {
-    (void)head;
-    if (event->result < WORK_RESULT_DONE || event->result > WORK_RESULT_MAX) return;
-    state->active = 0;
-    state->step_phase = WORK_PHASE_NONE;
+static void run_forget_waits(run_state *state) {
     state->waiting_verify = 0;
     state->verify_asked_pending = 0u;
     state->verify_wait_ticks = 0u;
@@ -189,6 +186,18 @@ void run_state_on_run_ended(run_state *state, const ev_head *head, const work_ru
     state->input_done = 0u;
     state->waiting_readback = 0;
     state->bound_valid = 0u;
+}
+
+void run_state_on_run_ended(run_state *state, const ev_head *head, const work_run_ended *event) {
+    (void)head;
+    if (event->result < WORK_RESULT_DONE || event->result > WORK_RESULT_MAX) return;
+    if (run_is_page_run(state, event->run_id)) {
+        run_page_ended(state, event);
+        return;
+    }
+    state->active = 0;
+    state->step_phase = WORK_PHASE_NONE;
+    run_forget_waits(state);
     state->last_run_id = event->run_id;
     state->last_step_index = event->last_step;
     state->last_result = event->result;

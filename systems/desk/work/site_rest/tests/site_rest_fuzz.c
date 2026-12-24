@@ -100,6 +100,21 @@ static void site_rest_fuzz_step_control(uint8_t kind, const uint8_t *rec, int64_
     }
 }
 
+static void site_rest_fuzz_step_looking(const uint8_t *rec, int64_t time_us) {
+    work_site_looking_set event = {.changed_time_us = time_us, .person_id = site_rest_fuzz_u32(rec, 16),
+                                   .released = rec[5], .sender = rec[7]};
+    site_rest_bench_key(event.site_key, rec[6]);
+    memset(event.site_hash, rec[1], sizeof event.site_hash);
+    bool given = event.released == 1u && event.sender == WORK_SENT_BY_HOST && event.person_id != 0u && time_us > 0;
+    bool before = site_rest_site_looking(site_rest_bench_state(), event.site_key, event.site_hash);
+    if (site_rest_bench_step_raw(WORK_SITE_LOOKING_SET, &event, sizeof event, time_us) == EVTEST_OK) {
+        bool after = site_rest_site_looking(site_rest_bench_state(), event.site_key, event.site_hash);
+        bool full = site_rest_site_count(site_rest_bench_state()) == (uint32_t)SITE_REST_MAX_SITES;
+        site_rest_fuzz_require(!after || given || (before && event.released != 0u));
+        site_rest_fuzz_require(after || !given || full);
+    }
+}
+
 static void site_rest_fuzz_step_more(uint8_t kind, const uint8_t *rec, int64_t time_us) {
     if (kind == 4u) {
         work_site_rest_set event = {.warning_rest_s = site_rest_fuzz_u32(rec, 1),
@@ -120,13 +135,15 @@ static void site_rest_fuzz_step_more(uint8_t kind, const uint8_t *rec, int64_t t
         (void)site_rest_bench_clear(rec[1], site_rest_fuzz_u32(rec, 16), rec[5], time_us);
     } else if (kind == 8u || kind == 9u) {
         site_rest_fuzz_step_control(kind, rec, time_us);
+    } else if (kind == 10u) {
+        site_rest_fuzz_step_looking(rec, time_us);
     } else {
         (void)site_rest_bench_tick(time_us);
     }
 }
 
 static void site_rest_fuzz_step_record(const uint8_t *rec) {
-    uint8_t kind = rec[0] % 11u;
+    uint8_t kind = rec[0] % 12u;
     int64_t time_us = site_rest_fuzz_i64(rec, 8);
     if (kind == 0u) {
         (void)site_rest_bench_run_wanted(rec[1], time_us);

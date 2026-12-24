@@ -47,14 +47,12 @@ c_library(
         "hwlevel.h",
         "hwread.h",
     ],
-    deps = [
-        ":hwparts",
-        "//lib/fmt/kerntables:kerntables",
-    ],
+    deps = [":hwparts"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/fmt/hwline:hwline",
         "//lib/fmt/kernkeys:kernkeys",
+        "//lib/fmt/kerntables:kerntables",
     ],
     visibility = ["PUBLIC"],
 )
@@ -62,14 +60,19 @@ c_library(
 c_library(
     name = "hwsys",
     srcs = [
+        "src/hwsys_disk.c",
         "src/hwsys_read.c",
         "src/hwsys_run.c",
     ],
     headers = ["hwsys.h"],
-    deps = ["//lib/io/posix_clock:posix_clock"],
+    deps = [
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
+    ],
     exported_deps = [
         ":hwprint",
         ":hwread",
+        "//lib/base/ports:ports",
     ],
     visibility = ["PUBLIC"],
 )
@@ -99,6 +102,7 @@ c_test(
     deps = [
         ":hwsys",
         "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
     ],
 )
 
@@ -132,6 +136,9 @@ c_library(
     ],
     deps = [":hwturn"],
     exported_deps = [
+        ":hwdisk",
+        ":hwheat",
+        ":hwnet",
         ":hwread",
         "//lib/fmt/hwline:hwline",
     ],
@@ -143,8 +150,10 @@ c_binary(
     srcs = ["src/hwmeter_main.c"],
     deps = [
         ":hwprint",
+        ":hwstore",
         ":hwsys",
         "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
     ],
 )
 
@@ -224,4 +233,161 @@ c_fuzz(
     name = "judge_fuzz",
     srcs = ["tests/judge_fuzz.c"],
     deps = [":hwjudge"],
+)
+
+c_library(
+    name = "hwkeep",
+    srcs = [
+        "src/hwkeep.c",
+        "src/hwname.c",
+    ],
+    headers = [
+        "hwkeep.h",
+        "hwname.h",
+    ],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":hwfold",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/hwline:hwline",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hwstore",
+    srcs = ["src/hwstore.c"],
+    headers = ["hwstore.h"],
+    exported_deps = [
+        ":hwkeep",
+        ":hwprint",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hwfolder",
+    srcs = ["tests/hwfolder.c"],
+    headers = ["tests/hwfolder.h"],
+    exported_deps = [
+        ":hwkeep",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_test(
+    name = "hwname_test",
+    srcs = ["tests/hwname_test.c"],
+    deps = [":hwkeep"],
+)
+
+c_test(
+    name = "hwkeep_test",
+    srcs = ["tests/hwkeep_test.c"],
+    deps = [":hwfolder"],
+)
+
+c_test(
+    name = "hwage_test",
+    srcs = ["tests/hwage_test.c"],
+    deps = [":hwfolder"],
+)
+
+c_test(
+    name = "hwstore_test",
+    srcs = ["tests/hwstore_test.c"],
+    deps = [
+        ":hwfolder",
+        ":hwstore",
+        ":hwtree",
+    ],
+)
+
+c_fuzz(
+    name = "hwkeep_fuzz",
+    srcs = ["tests/hwkeep_fuzz.c"],
+    deps = [":hwfolder"],
+)
+
+c_library(
+    name = "hwdisk",
+    srcs = ["src/hwdisk.c"],
+    headers = ["hwdisk.h"],
+    deps = [":hwparts"],
+    exported_deps = [
+        ":hwread",
+        "//lib/fmt/hwline:hwline",
+        "//lib/fmt/kerntables:kerntables",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "hwdisk_test",
+    srcs = ["tests/hwdisk_test.c"],
+    deps = [
+        ":hwdisk",
+        ":hwtree",
+    ],
+)
+
+c_fuzz(
+    name = "hwdisk_fuzz",
+    srcs = ["tests/hwdisk_fuzz.c"],
+    deps = [":hwdisk"],
+)
+
+c_library(
+    name = "hwnet",
+    srcs = ["src/hwnet.c"],
+    headers = ["hwnet.h"],
+    deps = [
+        ":hwparts",
+        "//lib/fmt/kerntables:kerntables",
+    ],
+    exported_deps = [
+        ":hwread",
+        "//lib/fmt/hwline:hwline",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hwheat",
+    srcs = ["src/hwheat.c"],
+    headers = ["hwheat.h"],
+    exported_deps = [
+        ":hwdisk",
+        ":hwread",
+        "//lib/fmt/hwline:hwline",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "hwnet_test",
+    srcs = ["tests/hwnet_test.c"],
+    deps = [
+        ":hwnet",
+        ":hwtree",
+    ],
+)
+
+c_test(
+    name = "hwheat_test",
+    srcs = ["tests/hwheat_test.c"],
+    deps = [
+        ":hwheat",
+        ":hwtree",
+    ],
+)
+
+c_fuzz(
+    name = "hwnet_fuzz",
+    srcs = ["tests/hwnet_fuzz.c"],
+    deps = [
+        ":hwheat",
+        ":hwnet",
+    ],
 )

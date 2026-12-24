@@ -5,6 +5,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "apps/desk/keys/desk_keys.h"
+#include "apps/desk/keys/desk_press.h"
+#include "apps/desk/maps/desk_maps.h"
+#include "apps/desk/opening/desk_opening.h"
+#include "apps/desk/pages/desk_pages.h"
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/blobs/blobs.h"
@@ -36,7 +41,7 @@ enum {
 enum { DESK_APP_WORD_WAIT_US = 5000000 };
 
 typedef struct desk_app_word {
-    int64_t deadline_us;
+    uint64_t deadline_ms;
     uint32_t number;
     uint8_t state;
 } desk_app_word;
@@ -62,24 +67,23 @@ enum {
                                    2 * DESK_APP_WINDOW_BYTES,
     DESK_APP_SCRATCH_BYTES = CBIND_SCRATCH_BYTES + 4096,
     DESK_APP_SECRET_NAMES = 2,
-    DESK_APP_SECRET_NAME_MAX = 64,
-    DESK_APP_BRIDGE_COUNT = 16,
+    DESK_APP_BRIDGE_COUNT = 18,
     DESK_APP_QUEUE_CAP = 64,
     DESK_APP_QUEUE_PAYLOAD_MAX = 2056,
     DESK_APP_ERR_NONE = 0,
     DESK_APP_ERR_UNMAPPED_KEY = 2,
     DESK_APP_ERR_BAD_COORD = 3,
     DESK_APP_ERR_BLOB_KEY = 4,
-    DESK_APP_ERR_STUCK_KEY = 5,
-    DESK_APP_ERR_FOCUS_ELSEWHERE = 6,
-    DESK_APP_ERR_WORD_NOT_SHOWN = 7,
+    DESK_APP_ERR_STUCK_KEY = GUEST_FAILED_STUCK_KEY,
+    DESK_APP_ERR_FOCUS_ELSEWHERE = GUEST_FAILED_FOCUS_ELSEWHERE,
+    DESK_APP_ERR_WORD_NOT_SHOWN = GUEST_FAILED_WORD_NOT_SHOWN,
     DESK_APP_DEFAULT_WIDTH = 1280,
     DESK_APP_DEFAULT_HEIGHT = 800,
     DESK_APP_DEFAULT_VERIFIER_TIMEOUT_S = 5,
     DESK_APP_VERIFIER_TIMEOUT_MAX_S = 60,
-    DESK_APP_LOOP_DRIVERS = 4,
+    DESK_APP_LOOP_DRIVERS = 5,
     DESK_APP_LOOP_BINDINGS = 7,
-    DESK_APP_LOOP_BINDINGS_MOST = 9
+    DESK_APP_LOOP_BINDINGS_MOST = 11
 };
 
 typedef enum desk_app_rc {
@@ -97,7 +101,8 @@ typedef enum desk_app_rc {
 
 typedef enum desk_app_bridge_form {
     DESK_BRIDGE_COPY = 1,
-    DESK_BRIDGE_RUN_STARTED = 2
+    DESK_BRIDGE_RUN_STARTED = 2,
+    DESK_BRIDGE_INPUT_END = 3
 } desk_app_bridge_form;
 
 typedef struct desk_app_bridge_row {
@@ -106,34 +111,6 @@ typedef struct desk_app_bridge_row {
     uint8_t form;
     uint8_t reserved[3];
 } desk_app_bridge_row;
-
-typedef enum desk_app_mon_kind {
-    DESK_MON_NONE = 0,
-    DESK_MON_MOVE = 1,
-    DESK_MON_BUTTON = 2,
-    DESK_MON_KEY = 3,
-    DESK_MON_SHOT = 4,
-    DESK_MON_BLOB_KEY = 5
-} desk_app_mon_kind;
-
-enum { DESK_APP_RELEASE_TRIES = 3, DESK_APP_KEY_WORD_BITS = 64, DESK_APP_KEY_WORDS = 2 };
-
-typedef struct desk_app_keys {
-    uint64_t words[DESK_APP_KEY_WORDS];
-} desk_app_keys;
-
-_Static_assert(GUESTMON_KEY_CODE_MAX <= DESK_APP_KEY_WORDS * DESK_APP_KEY_WORD_BITS, "every key has its bit");
-
-typedef struct desk_app_mon_req {
-    uint8_t kind;
-    uint8_t button_or_pressed;
-    uint16_t key_or_pad;
-    uint32_t pos_x;
-    uint32_t pos_y;
-    uint32_t key_index;
-    uint64_t request_id;
-    uint8_t blob_hash[EV_BLOB_HASH_BYTES];
-} desk_app_mon_req;
 
 typedef struct desk_app_queued {
     uint16_t kind;
@@ -186,6 +163,7 @@ typedef struct desk_app_config {
     core_str_t event_file_name;
     ports_kfs_t blob_files;
     ports_kfs_t shots_files;
+    ports_foreign shots_reader;
     ports_kfs_t media_files;
     ports_kfs_t creds_dir;
     core_str_t creds_file;
@@ -199,6 +177,10 @@ typedef struct desk_app_config {
     https_transport transport;
     https_sink sink;
     core_str_t socket_path;
+    core_str_t reader_socket;
+    const qmp_sys *reader_sys;
+    void *reader_context;
+    desk_opening_port link;
     core_str_t shots_dir;
     core_str_t lock_path;
     uint32_t lock_uid;
@@ -234,6 +216,7 @@ typedef struct desk_app_memory {
     _Alignas(8) evplan_ref refs[DESK_APP_PLAN_REFS];
     _Alignas(8) evplan_instance instances[DESK_APP_PLAN_INSTANCES];
     blobs_windows windows;
+    desk_pages pages;
     desk_app_config open_config;
     desk_system_binding sys_binding;
     const ev_system *bound_systems[1];
@@ -275,19 +258,19 @@ typedef struct desk_app {
     uint8_t probe_seen;
     uint8_t clock_started;
     uint8_t open;
-    uint8_t reserved_state[3];
+    uint8_t input_end_pending;
+    uint8_t reserved_state[2];
     uint64_t mon_active_req_id;
     uint64_t mon_active_req_num;
     desk_app_keys mon_keys_down;
     guest_gate_number mon_number;
     uint8_t mon_focus;
     desk_app_word mon_word;
-    uint16_t mon_active_key_code;
-    uint8_t mon_active_key_pressed;
+    desk_release mon_release;
     uint8_t mon_release_pending;
-    uint8_t mon_release_active;
-    uint8_t mon_release_refused;
-    uint8_t mon_key_pad[2];
+    uint8_t mon_active_button;
+    uint8_t mon_key_pad;
+    desk_opening opening;
     uint64_t next_mon_req_num;
     uint64_t next_probe_num;
     uint64_t tick_origin_ms;
@@ -320,11 +303,7 @@ typedef struct desk_app {
 
 extern const ev_application desk_application;
 extern const desk_app_bridge_row desk_app_bridge_table[DESK_APP_BRIDGE_COUNT];
-extern const uint16_t desk_app_key_map[GUEST_KEY_MAX + 1u];
 
-bool desk_app_secret_name_ok(core_str_t name);
-bool desk_app_scale_coord(uint32_t pos, uint32_t dim, uint16_t *out_scaled);
-bool desk_app_map_key(uint16_t desk_key, uint16_t *out_driver_key);
 int64_t desk_app_wall_us(const desk_app *app);
 uint32_t desk_app_blob_desk_key(desk_app *app, const desk_app_mon_req *req, uint16_t *out_key, uint8_t *out_pressed);
 void desk_app_fail_head(desk_app *app, uint32_t error_code);
@@ -365,13 +344,12 @@ evreplay_rc desk_app_replay(ports_kfs_t data_files, core_str_t file_name, desk_a
 bool desk_app_deliver(void *context, const evhost_delivery *delivery);
 void desk_app_queue_cancel_monitor(desk_app *app);
 bool desk_app_host_locked(const desk_app *app);
+bool desk_app_holds_any(const desk_app *app);
+const struct input_state *desk_app_input_state(const desk_app *app);
 uint8_t desk_app_number_key(const desk_app *app, uint16_t mon_key);
 bool desk_app_half_typed(const desk_app *app);
 bool desk_app_enqueue_host(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
 void desk_app_push_probe(desk_app *app);
-void desk_app_keys_set(desk_app_keys *keys, uint16_t driver_key, bool down);
-bool desk_app_keys_any(const desk_app_keys *keys);
-uint16_t desk_app_keys_first(const desk_app_keys *keys);
 bool desk_app_enqueue_mon(desk_app *app, const desk_app_mon_req *req);
 void desk_app_flush_queues(desk_app *app);
 void desk_app_flush_host_queue(desk_app *app);

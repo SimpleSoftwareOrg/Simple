@@ -6,14 +6,18 @@ It accepts only narrow posting intents and never runs code or agents inside the 
 
 ## Subsystems
 
-- `guest` (scope 1, slot 1, `systems/desk/guest/catalog`, 55 entries):
+- `guest` (scope 1, slot 1, `systems/desk/guest/catalog`, 56 entries):
   - `input` — one-step pointer moves, UTF-8 typing at one pace, blob keys without text in events, refused chords, caps, `guest.input_done`.
   - `screen` — display size, frame capture lifecycle, 64-frame history ring, accepted `guest.driver_screen_wanted`.
   - `console_lock` — fail-closed lockout, probe silence timeout, rest countdown, landmark check gate, `clock.tick`/`wake`.
   - `guest_gate` — fail-closed gate between `guest.input` and external `guest.driver_*` entries (including `guest.driver_blob_key`).
   - `guest_launch` — helper building the validated QEMU guest argument list (`guest_launch_build`).
-- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 81 entries):
+- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 96 entries):
   - `run` — playbook run state machine, binds content field hashes/slices and media slot paths, waits for `input_done` before capture.
+  - `page_run` — walks a format 2 plan (`lib/fmt/deskplan`) on a page the page reader sees. One question at a time, every
+    answer the plan does not name is a stop, nothing is repeated. Only one of `run` and `page_run` is active, and a
+    stop of either waits for a person before either starts again. So far it only looks whether the page of an
+    `open` step shows; it does not bring the page up.
   - `landmark_check` — bridged console landmark check: captures the sentinel landmark frame while locked, asks
     `work.verify_asked` (`WORK_QKIND_LANDMARK`, `WORK_QID_SESSION_ALIVE`) with timeout, answers via
     `work.guest_landmark_checked`.
@@ -31,7 +35,7 @@ It accepts only narrow posting intents and never runs code or agents inside the 
   - `verify_client` — verifier client behind a two-function codec table (empty in the system), queues one
     `outcall.request_blobs` call per question on service `3`, parses answers with `verify_answer` and emits
     `work.verify_replied` and `work.verify_usage`; stores no reply, frame or field text bytes.
-  - helpers — `run_rules`, `verify_answer`, `verify_question`, `catalog_bridge`, and shared `club_calls_parse` and `key_plan`
+  - helpers — `run_rules`, `verify_answer`, `verify_question`, `catalog_bridge`, `catalog_club`, and shared `club_calls_parse` and `key_plan`
     hold stateless rules, parsers, builders, and bridge layouts.
 
 `guest_gate`, `screen`, `run`, `verify`, and `club_calls` start with `console_locked` / `locked` set to `1` in
@@ -58,6 +62,8 @@ outlets and inputs, bridged by the host (or `desk_sys_kit` in tests).
 | `work.run`, `work.verify` | `work.guest_key_wanted` | `guest.input` (`guest.input_key_wanted`) | outlet -> bridge -> input |
 | `work.run`, `work.verify`, `work.landmark_check` | `work.guest_screen_wanted` | `guest.screen` (`guest.screen_wanted`) | outlet -> bridge -> input |
 | `work.run` | `work.run_started` | `guest.input`, `guest.screen` (`guest.input_run_started`) | outlet -> bridge -> input |
+| `work.run`, `work.page_run` | `work.run_ended`, `work.page_release_wanted` | `guest.input` (`guest.input_end_wanted`) | outlet -> bridge -> input |
+| `guest.console_lock` | `guest.console_locked`, `guest.console_unlocked` | `guest.input` (ends what is under way) | internal to `guest` |
 | `guest.input` | `guest.input_pointer_move`, `button`, `key` | `guest.guest_gate` | internal to `guest` |
 | `guest.input` | `guest.input_done` | `work.run` (`work.guest_input_done`) | outlet -> bridge -> input |
 | `guest.guest_gate` | `guest.input_failed` | `guest.input` | internal to `guest` |

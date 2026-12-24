@@ -195,8 +195,9 @@ bool page_rows_telling(core_str_t text) {
     while (place < text.len) {
         bool found = false;
         size_t step = hide_step(text, place, &found);
-        if (found && !is_word_of_one(text, (core_str_t){text.ptr + place, step})) return true;
-        place += step;
+        bool excused = found && is_word_of_one(text, (core_str_t){text.ptr + place, step});
+        if (found && !excused) return true;
+        place += excused ? 1u : step;
     }
     return false;
 }

@@ -5,7 +5,7 @@
 #include "systems/desk/work/catalog/work_catalog.h"
 
 static void t_work_blob_entries_are_appended_after_the_existing_entries(ctest_t *test) {
-    CHECK_EQ_U64(test, work_catalog.entry_count, 85);
+    CHECK_EQ_U64(test, work_catalog.entry_count, 96);
     CHECK_EQ_U64(test, WORK_OUTCALL_REQUEST_BLOBS, 8271);
     CHECK_EQ_U64(test, WORK_OUTCALL_ANSWERED_BLOBS, 8272);
     CHECK_EQ_U64(test, WORK_OUTCALL_REQUEST_HEADERS, 8267);

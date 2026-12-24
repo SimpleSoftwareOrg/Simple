@@ -65,6 +65,17 @@ for keyfile in key raw-key; do
   check "stdout is the event stream, untouched ($keyfile)" "$(cat "$here/events.jsonl")" "$(cat "$work/out")"
   check "stderr has one readable line per event ($keyfile)" "$(cat "$here/events.log")" "$(cat "$work/err")"
 done
+mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin" "$work/toolchains/jui-tools/esbuild-1.2.2"
+printf '#!/bin/sh\necho 1.2.3\n' > "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild"
+chmod 755 "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild"
+with_tools=(--volume="$work/toolchains:/work/repo/gate/toolchains/prefetched:ro" --env=STUB_TOOLS=1.2.3)
+tools_left() { (cd "$work/cache/jui-tools" && find . -mindepth 1 -maxdepth 1 -printf '%P %y %l\n' | sort); }
+left="esbuild-1.2.3 l /work/repo/gate/toolchains/prefetched/jui-tools/esbuild-1.2.3
+esbuild-9.9.9 d "
+check "OpenCode finds the tool that is there, makes another beside it and changes none" 7 "$(status inside "${with_tools[@]}" \
+  --volume="$work/key:/run/factory/model.key:ro" --volume="$work/opencode:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
+check "only a folder with its program is linked" "$left" "$(tools_left)"
+rm -r "$work/cache/jui-tools"
 printf '#!/bin/sh\nexit 69\n' > "$work/ends"
 chmod 755 "$work/ends"
 check "69 from OpenCode is passed on as 1" 1 "$(status inside --volume="$work/key:/run/factory/model.key:ro" \
@@ -166,10 +177,12 @@ check "and it says so" "factory-agent: the runs before used up this hour's reque
 before="$(login_state)"
 check "the exit code is agy's" 7 "$(status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test)"
 check "the original login is unchanged" "$before" "$(login_state)"
-mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools"
-folder=/work/repo/gate/toolchains/prefetched
-check "JUI's tools are named where they are mounted" 7 "$(status inside "${with_login[@]}" \
-  --volume="$work/toolchains:$folder:ro" --env=STUB_TOOLS="$folder/jui-tools" "$tag" factory-agent agy gemini-test)"
+rm -r "$work/cache/jui-tools"
+check "agy finds the tool that is there, makes another beside it and changes none" 7 \
+  "$(status inside "${with_login[@]}" "${with_tools[@]}" "$tag" factory-agent agy gemini-test)"
+check "and what is there for agy is the same" "$left" "$(tools_left)"
+check "a second start in the same place changes nothing" "7 $left" \
+  "$(status inside "${with_login[@]}" "${with_tools[@]}" "$tag" factory-agent agy gemini-test) $(tools_left)"
 check "69 from agy itself is not the 69 of a missing way out" 1 \
   "$(status inside "${with_login[@]}" --env=STUB_ENDS=69 "$tag" factory-agent agy gemini-test)"
 check "and the log keeps the true one" 1 "$(grep -c '^factory-agent: agy ended with 69;' "$work/err")"

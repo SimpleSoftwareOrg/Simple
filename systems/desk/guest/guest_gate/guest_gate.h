@@ -54,6 +54,7 @@ uint8_t guest_gate_held_mods(const guest_gate_state *state);
 void guest_gate_number_pressed(guest_gate_number *number, uint8_t key_kind);
 void guest_gate_number_done(guest_gate_number *number, uint8_t key_kind);
 void guest_gate_number_refused(guest_gate_number *number, uint8_t key_kind);
+void guest_gate_number_unknown(guest_gate_number *number);
 bool guest_gate_closing_escape_allowed(const guest_gate_number *number);
 bool guest_gate_number_half_typed(const guest_gate_number *number);
 uint16_t guest_gate_number_close_key(void);

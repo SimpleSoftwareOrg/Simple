@@ -20,10 +20,13 @@ Exit 2: a scope file or C file the tool cannot read or parse, a bad base revisio
 
 import argparse
 import collections
+import multiprocessing
 import os
 import re
 import sys
+import threading
 import tomllib
+from concurrent.futures.process import BrokenProcessPool, ProcessPoolExecutor
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -32,6 +35,8 @@ from evlock import Finding, InputError  # noqa: E402
 
 SCOPE_FILE = "tools/evscopes.toml"
 CTEST_HEADER = "gate/ctest/ctest.h"
+WORKERS = 4
+FILES_AT_ONCE = 32
 PATH_ENTRY = re.compile(r"[a-z0-9_]+(?:/[a-z0-9_]+)*")
 
 Limits = collections.namedtuple("Limits", "body_lines statements params nesting cyclomatic file_lines line_length")
@@ -44,9 +49,11 @@ MEASURES = (("function-length", "body_lines", "body lines"), ("statement-count",
 
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 PP_NUMBER = re.compile(r"\.?[0-9](?:[eEpP][+-]|[A-Za-z0-9_.])*")
-LITERAL_START = re.compile(r"(?:u8|[LuU])?[\"']")
 PUNCTUATORS = sorted("%:%: ... <<= >>= -> ++ -- << >> <= >= == != && || *= /= %= += -= &= ^= |= ## <: :> <% %> %: "
                      "[ ] ( ) { } . & * + - ~ ! / % < > ^ | ? : ; = , #".split(), key=len, reverse=True)
+TOKEN = re.compile(r"(?P<literal>(?:u8|[LuU])?[\"'])|(?P<name>" + IDENTIFIER.pattern + ")|(?P<number>" +
+                   PP_NUMBER.pattern + ")|(?P<punct>" + "|".join(map(re.escape, PUNCTUATORS)) + ")")
+SPACES = re.compile(r"[ \t\r\f\v]+")
 DIGRAPHS = {"<:": "[", ":>": "]", "<%": "{", "%>": "}", "%:": "#", "%:%:": "##"}
 
 END = "end"
@@ -77,6 +84,7 @@ ALLOW_KEYS = Allow._fields
 ALLOW_FILE = re.compile(r"[a-z0-9_]+(?:/[a-z0-9_]+)*\.[ch]")
 FRAGMENT = re.compile(r"[a-z0-9_]+(?:/[a-z0-9_]+)*\.h")
 Macro = collections.namedtuple("Macro", "decisions functions")
+Report = collections.namedtuple("Report", "findings functions test used")
 
 
 class Lexer:
@@ -99,14 +107,15 @@ class Lexer:
 
     def step(self):
         text, at = self.text, self.position
-        if text.startswith("\\\n", at):
-            self.splice()
+        spaces = SPACES.match(text, at)
+        if spaces:
+            self.advance(spaces.end() - at)
         elif text[at] == "\n":
             self.close_directive()
             self.advance(1, 1)
             self.line_start = True
-        elif text[at] in " \t\r\f\v":
-            self.advance(1)
+        elif text.startswith("\\\n", at):
+            self.splice()
         elif text.startswith("//", at):
             self.line_comment()
         elif text.startswith("/*", at):
@@ -139,18 +148,13 @@ class Lexer:
         self.advance(end + 2 - self.position, self.text.count("\n", self.position, end))
 
     def token(self):
-        text, at = self.text, self.position
-        start = LITERAL_START.match(text, at)
-        if start:
-            return self.literal(start.end() - 1)
-        for kind, pattern in (("name", IDENTIFIER), ("number", PP_NUMBER)):
-            found = pattern.match(text, at)
-            if found:
-                return self.emit(kind, found.group(0), found.end())
-        mark = next((item for item in PUNCTUATORS if text.startswith(item, at)), None)
-        if mark is None:
-            self.fail(f"the character {text[at]!r} is not C")
-        return self.emit("punct", DIGRAPHS.get(mark, mark), at + len(mark))
+        found = TOKEN.match(self.text, self.position)
+        if found is None:
+            self.fail(f"the character {self.text[self.position]!r} is not C")
+        kind, text = found.lastgroup, found.group(0)
+        if kind == "literal":
+            return self.literal(found.end() - 1)
+        return self.emit(kind, DIGRAPHS.get(text, text) if kind == "punct" else text, found.end())
 
     def literal(self, quote_at):
         quote, end = self.text[quote_at], quote_at + 1
@@ -768,8 +772,7 @@ class Context:
     """The tree being checked: the ctest macro names and the parameter names fixed by other modules' headers."""
 
     def __init__(self, root, macros, allows):
-        self.root, self.macros, self.fixed, self.functions, self.tests = root, macros, {}, 0, 0
-        self.allows = allows
+        self.root, self.macros, self.fixed, self.allows = root, macros, {}, allows
 
     def parse(self, path):
         text = utf8_text(evlock.read_bytes(os.path.join(self.root, path)), path)
@@ -786,15 +789,16 @@ class Context:
         return self.fixed[header]
 
     def check(self, path):
+        """The report on one file. Its findings depend on that file, the ctest macros, the allow entries and the headers
+        the file includes, never on a file checked before it; `used` may name entries of files checked before."""
         text, lexed, parsed = self.parse(path)
         test = "tests" in path.split("/")[:-1]
-        self.functions += len(parsed.functions)
-        self.tests += test
         found = text_findings(path, text, limits_of(path)) + comment_findings(path, lexed)
         found += macro_findings(path, lexed, self.macros, test) + function_findings(path, parsed.functions,
                                                                                     self.allows)
         found += short_name_findings(self, path, lexed, parsed)
-        return sorted(found, key=lambda finding: (int(finding.where.partition(":")[2] or 0), finding.name))
+        found.sort(key=lambda finding: (int(finding.where.partition(":")[2] or 0), finding.name))
+        return Report(found, len(parsed.functions), test, frozenset(self.allows.used))
 
 
 def utf8_text(data, path):
@@ -925,11 +929,41 @@ def base_files(root, base):
     return git_names(root, ["ls-tree", "-r", "-z", "--name-only", commit])
 
 
+def end_with_parent():
+    multiprocessing.parent_process().join()
+    os._exit(evlock.EXIT_ERROR)
+
+
+def share(context):
+    """Hands a worker process the tree to check. The worker ends when the process that started it is gone, however
+    that one ended, so no worker keeps an output pipe open."""
+    share.context = context
+    threading.Thread(target=end_with_parent, daemon=True).start()
+
+
+def check_shared(path):
+    return share.context.check(path)
+
+
+def reports(context, paths):
+    """The report on each path, from up to WORKERS processes. The error of the first path that has one is raised, as
+    a check of one path after the other would do; a worker that dies is an error too."""
+    with ProcessPoolExecutor(WORKERS, multiprocessing.get_context("fork"), share, (context,)) as pool:
+        try:
+            return dict(zip(paths, pool.map(check_shared, paths, chunksize=FILES_AT_ONCE)))
+        except BrokenProcessPool as error:
+            raise InputError("a worker process ended before its files were checked") from error
+        finally:
+            pool.shutdown(cancel_futures=True)
+
+
 def run(root, base):
     scope = load_scope(root)
     context, old = Context(root, ctest_macros(root), Allows(scope.allows)), base_files(root, base)
-    findings, counts = [], collections.Counter()
+    findings, counts, used = [], collections.Counter(), set()
     files = tree_files(root)
+    checked = reports(context, [path for path in files if path not in scope.fragments and
+                                place_of(path, scope) == "checked"])
     findings += [Finding("fragment-without-file", SCOPE_FILE, f"[limits] fragments lists {path}, which is not a "
                          f"C header of the tree") for path in scope.fragments if path not in files]
     for path in files:
@@ -939,15 +973,20 @@ def run(root, base):
         place = place_of(path, scope)
         counts[place or ("unscoped" if path in old else "added")] += 1
         if place == "checked":
-            findings += context.check(path)
+            report = checked[path]
+            findings += report.findings
+            used |= report.used
+            counts["functions"] += report.functions
+            counts["tests"] += report.test
         elif place is None and path not in old:
             findings.append(Finding("file-without-limits-scope", path, f"added since {base} and under no checked "
                                     f"or exempt path of [limits] in {SCOPE_FILE}"))
+    context.allows.used = used
     findings += context.allows.stale()
-    summary = (f"evlimits: {counts['checked']} files under checked paths ({context.tests} in tests/) with "
-               f"{context.functions} function definitions checked; {counts['exempt']} files under exempt paths and "
+    summary = (f"evlimits: {counts['checked']} files under checked paths ({counts['tests']} in tests/) with "
+               f"{counts['functions']} function definitions checked; {counts['exempt']} files under exempt paths and "
                f"{counts['unscoped']} unscoped files of base {base} not checked; {counts['fragment']} of "
-               f"{len(scope.fragments)} listed fragments not parsed; {len(context.allows.used)} of "
+               f"{len(scope.fragments)} listed fragments not parsed; {len(used)} of "
                f"{len(scope.allows)} allow entries in use; {len(findings)} findings")
     return findings, summary
 

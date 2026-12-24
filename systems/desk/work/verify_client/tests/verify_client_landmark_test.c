@@ -182,14 +182,14 @@ static void verify_client_landmark_test_model_answer(ctest_t *test, uint16_t ask
     verify_client_landmark_test_check_usage(test);
 }
 
-static void t_verify_client_landmark_miss_with_model_question_uses_model(ctest_t *test) {
+static void t_verify_client_landmark_undecided_picture_asks_the_model(ctest_t *test) {
     const verify_client_state *state;
     CHECK(test, verify_client_landmark_test_ready(verify_client_bench_scripted_codec(), landmark_test_hash_a, 1u));
     CHECK(test, verify_client_bench_screen_frame(&landmark_test_bench, landmark_test_frame_hash,
                                                  (uint32_t)sizeof landmark_test_frame_data));
     CHECK(test, verify_client_landmark_test_ask(5u, WORK_QID_SESSION_ALIVE));
     CHECK_EQ_U64(test, verify_client_bench_count_kind(&landmark_test_bench, WORK_FRAMECHECK_WANTED), 1u);
-    CHECK(test, verify_client_bench_framecheck_done(&landmark_test_bench, 1u, FRAMECHECK_NO_MATCH));
+    CHECK(test, verify_client_bench_framecheck_done(&landmark_test_bench, 1u, FRAMECHECK_REF_MISSING));
     CHECK_EQ_U64(test, verify_client_bench_count_kind(&landmark_test_bench, WORK_FRAMECHECK_WANTED), 0u);
     CHECK_EQ_U64(test, verify_client_bench_count_kind(&landmark_test_bench, WORK_OUTCALL_WANT), 1u);
     state = verify_client_bench_state(&landmark_test_bench);
@@ -201,6 +201,15 @@ static void t_verify_client_landmark_miss_with_model_question_uses_model(ctest_t
     verify_client_landmark_test_check_zero_counters(test);
 }
 
+static void t_verify_client_landmark_refused_picture_never_asks_the_model(ctest_t *test) {
+    CHECK(test, verify_client_landmark_test_ready(verify_client_bench_scripted_codec(), landmark_test_hash_a, 1u));
+    CHECK(test, verify_client_landmark_test_ask(5u, WORK_QID_SESSION_ALIVE));
+    CHECK(test, verify_client_bench_framecheck_done(&landmark_test_bench, 1u, FRAMECHECK_NO_MATCH));
+    verify_client_landmark_test_check_reply(test, 5u, WORK_QID_SESSION_ALIVE, WORK_VERIFY_NO);
+    CHECK_EQ_U64(test, verify_client_bench_count_kind(&landmark_test_bench, WORK_OUTCALL_WANT), 0u);
+    CHECK_EQ_U64(test, verify_client_bench_state(&landmark_test_bench)->items[0].used, 0);
+}
+
 static void t_verify_client_landmark_miss_without_model_question_answers_no(ctest_t *test) {
     CHECK(test, verify_client_landmark_test_ready(verify_client_bench_scripted_codec(), landmark_test_hash_a, 1u));
     CHECK(test, verify_client_landmark_test_ask(6u, WORK_QID_NONE));
@@ -209,6 +218,19 @@ static void t_verify_client_landmark_miss_without_model_question_answers_no(ctes
     CHECK_EQ_U64(test, verify_client_bench_count_kind(&landmark_test_bench, WORK_OUTCALL_WANT), 0u);
     CHECK_EQ_U64(test, verify_client_bench_count_kind(&landmark_test_bench, WORK_VERIFY_USAGE), 0u);
     verify_client_landmark_test_check_zero_counters(test);
+}
+
+static void t_verify_client_landmark_refusal_outlives_a_second_check(ctest_t *test) {
+    work_screen_check records[2] = {verify_client_landmark_test_record(3u, WORK_SCREEN_KIND_HASH, 41u),
+                                    verify_client_landmark_test_record(3u, WORK_SCREEN_KIND_CROP, 43u)};
+    CHECK(test, verify_client_landmark_test_ready(verify_client_bench_scripted_codec(), landmark_test_hash_a, 1u));
+    CHECK(test, verify_client_bench_screen_checks(&landmark_test_bench, landmark_test_hash_a, records, 2u));
+    CHECK(test, verify_client_landmark_test_ask(5u, WORK_QID_SESSION_ALIVE));
+    CHECK(test, verify_client_bench_framecheck_done(&landmark_test_bench, 1u, FRAMECHECK_NO_MATCH));
+    CHECK_EQ_U64(test, verify_client_bench_count_kind(&landmark_test_bench, WORK_FRAMECHECK_WANTED), 1u);
+    CHECK(test, verify_client_bench_framecheck_done(&landmark_test_bench, 2u, FRAMECHECK_REF_MISSING));
+    verify_client_landmark_test_check_reply(test, 5u, WORK_QID_SESSION_ALIVE, WORK_VERIFY_NO);
+    CHECK_EQ_U64(test, verify_client_bench_count_kind(&landmark_test_bench, WORK_OUTCALL_WANT), 0u);
 }
 
 static void verify_client_landmark_test_capture_want(ctest_t *test, ev_head *out_head,
@@ -331,8 +353,12 @@ CTEST_SUITE("verify_client_landmark",
              t_verify_client_landmark_hash_match_passes_without_outside_call},
             {"verify_client_landmark_flag_and_question_find_step",
              t_verify_client_landmark_flag_and_question_find_step},
-            {"verify_client_landmark_miss_with_model_question_uses_model",
-             t_verify_client_landmark_miss_with_model_question_uses_model},
+            {"verify_client_landmark_undecided_picture_asks_the_model",
+             t_verify_client_landmark_undecided_picture_asks_the_model},
+            {"verify_client_landmark_refused_picture_never_asks_the_model",
+             t_verify_client_landmark_refused_picture_never_asks_the_model},
+            {"verify_client_landmark_refusal_outlives_a_second_check",
+             t_verify_client_landmark_refusal_outlives_a_second_check},
             {"verify_client_landmark_miss_without_model_question_answers_no",
              t_verify_client_landmark_miss_without_model_question_answers_no},
             {"verify_client_landmark_other_playbook_hash_uses_old_path",

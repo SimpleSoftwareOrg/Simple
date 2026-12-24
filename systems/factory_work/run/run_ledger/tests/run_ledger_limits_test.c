@@ -48,6 +48,51 @@ static void t_eviction_skips_live_and_keeps_order(ctest_t *test) {
     CHECK(test, run_ledger_newest(book) == &book->rows[63]);
 }
 
+static void starts(ctest_t *test, uint64_t run_id) {
+    CHECK_EQ_I64(test, ledger_bench_answered(run_id, LEDGER_BENCH_ISSUE, RUN_VERB_START, LEDGER_ASKED_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_proc_started(run_id, LEDGER_START_US), EVTEST_OK);
+}
+
+static void ends(ctest_t *test, uint64_t run_id) {
+    CHECK_EQ_I64(test, ledger_bench_ended(run_id, LEDGER_EXIT, RUN_AGENT_FAILED, LEDGER_END_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_patch_ready(run_id, LEDGER_PATCH_US), EVTEST_OK);
+}
+
+static uint64_t beside(void) {
+    const run_ledger_row *row = run_ledger_beside(ledger_bench_book());
+    return row == NULL ? 0u : row->run_id;
+}
+
+static void t_the_run_beside_stays_until_the_next_start(ctest_t *test) {
+    CHECK(test, ledger_bench_open());
+    starts(test, 1u);
+    CHECK_EQ_U64(test, beside(), 0u);
+    starts(test, 2u);
+    CHECK_EQ_U64(test, beside(), 1u);
+    ends(test, 1u);
+    CHECK_EQ_U64(test, beside(), 1u);
+    CHECK_EQ_I64(test, ledger_bench_refold(), EVTEST_OK);
+    starts(test, 3u);
+    CHECK_EQ_U64(test, beside(), 2u);
+    ends(test, 3u);
+    CHECK_EQ_U64(test, beside(), 2u);
+    ends(test, 2u);
+    starts(test, 4u);
+    CHECK_EQ_U64(test, beside(), 0u);
+}
+
+static void t_runs_one_after_the_other_have_none_beside(ctest_t *test) {
+    CHECK(test, ledger_bench_open());
+    for (uint64_t run_id = 1u; run_id <= LEDGER_RUN; run_id++) {
+        starts(test, run_id);
+        CHECK_EQ_U64(test, beside(), 0u);
+        ends(test, run_id);
+        CHECK_EQ_U64(test, beside(), 0u);
+    }
+    CHECK_EQ_I64(test, ledger_bench_refold(), EVTEST_OK);
+    for (uint32_t index = 0; index < LEDGER_RUN; index++) CHECK_EQ_U64(test, ledger_bench_book()->rows[index].beside, 0u);
+}
+
 static void t_eviction_falls_back_to_oldest(ctest_t *test) {
     const run_ledger_book *book;
     CHECK(test, ledger_bench_open());
@@ -163,6 +208,8 @@ CTEST_SUITE("run_ledger_limits",
             {"the_first_one_to_stop_a_run_is_named", t_the_first_one_to_stop_a_run_is_named},
             {"a_limit_after_the_end_changes_nothing", t_a_limit_after_the_end_changes_nothing},
             {"eviction_skips_live_and_keeps_order", t_eviction_skips_live_and_keeps_order},
+            {"the_run_beside_stays_until_the_next_start", t_the_run_beside_stays_until_the_next_start},
+            {"runs_one_after_the_other_have_none_beside", t_runs_one_after_the_other_have_none_beside},
             {"eviction_falls_back_to_oldest", t_eviction_falls_back_to_oldest},
             {"usage_saturates_tokens_and_cost", t_usage_saturates_tokens_and_cost},
             {"usage_cost_only_with_has_cost", t_usage_cost_only_with_has_cost})

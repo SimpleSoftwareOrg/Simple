@@ -64,7 +64,7 @@ static const char guest_launch_test_expected[] =
     "-device\0"
     "virtio-tablet-pci\0"
     "-netdev\0"
-    "user,id=net,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:3128-cmd:socat -t 300 - UNIX-CONNECT:/fixture/filter/socket/filter.sock\0"
+    "user,id=net,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:3128-cmd:socat -t 300 FD:0,,shut-down UNIX-CONNECT:/fixture/filter/socket/filter.sock\0"
     "-device\0"
     "virtio-net-pci,netdev=net\0"
     "-virtfs\0"
@@ -130,8 +130,8 @@ static void t_guest_launch_full_list_matches_bytes(ctest_t *test) {
     uint32_t status = guest_launch_build(&settings, buffer, 4096u, &count);
     CHECK_EQ_U64(test, status, 0u);
     CHECK_EQ_U64(test, count, 59u);
-    CHECK_EQ_U64(test, guest_launch_test_total_bytes(buffer, count), 1372u);
-    CHECK_EQ_MEM(test, buffer, 1372u, guest_launch_test_expected, 1372u);
+    CHECK_EQ_U64(test, guest_launch_test_total_bytes(buffer, count), 1386u);
+    CHECK_EQ_MEM(test, buffer, 1386u, guest_launch_test_expected, 1386u);
 }
 
 static void t_guest_launch_paths_follow_settings(ctest_t *test) {
@@ -190,7 +190,7 @@ static void t_guest_launch_buffer_too_small_writes_nothing(ctest_t *test) {
     guest_launch_settings settings = guest_launch_test_valid();
     uint32_t count = 9u;
     memset(buffer, 0x5a, 4096u);
-    CHECK_EQ_U64(test, guest_launch_build(&settings, buffer, 1371u, &count), 13u);
+    CHECK_EQ_U64(test, guest_launch_build(&settings, buffer, 1385u, &count), 13u);
     CHECK_EQ_U64(test, count, 0u);
     CHECK_EQ_U64(test, (unsigned char)buffer[0], 0x5au);
     CHECK_EQ_U64(test, (unsigned char)buffer[4095], 0x5au);
@@ -200,12 +200,12 @@ static void t_guest_launch_exact_capacity_boundary(ctest_t *test) {
     static char buffer[4096];
     guest_launch_settings settings = guest_launch_test_valid();
     uint32_t count = 9u;
-    CHECK_EQ_U64(test, guest_launch_build(&settings, buffer, 1371u, &count), 13u);
+    CHECK_EQ_U64(test, guest_launch_build(&settings, buffer, 1385u, &count), 13u);
     CHECK_EQ_U64(test, count, 0u);
     count = 9u;
-    CHECK_EQ_U64(test, guest_launch_build(&settings, buffer, 1372u, &count), 0u);
+    CHECK_EQ_U64(test, guest_launch_build(&settings, buffer, 1386u, &count), 0u);
     CHECK_EQ_U64(test, count, 59u);
-    CHECK_EQ_U64(test, guest_launch_test_total_bytes(buffer, count), 1372u);
+    CHECK_EQ_U64(test, guest_launch_test_total_bytes(buffer, count), 1386u);
 }
 
 static void t_guest_launch_null_arguments_refused(ctest_t *test) {
