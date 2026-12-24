@@ -12,6 +12,7 @@ c_library(
         "//lib/view/rows:rows",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/shared/posting_zone:posting_zone",
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_length:posting_length",
