@@ -583,6 +583,8 @@ Proposed details:
 - **Every event is stored, with no exception:** requests, reads, replies, effect requests and their
   results. Nothing is deleted. Safety, and the ability to repeat everything the system did and to test with
   it, come before disk use.
+- **Measurements are events of the same form, but never in this file:** they lie in files of their own with an end
+  date ([measurements.md](measurements.md)).
 - **The raw event file is what the system trusts.** The events of a step are synced to it before any reply
   leaves and before any driver acts. Restart and replay tests read this file and nothing else.
 - **It is one plain file.** A record holds the system it belongs to, the event, and a checksum. Systems that
