@@ -1,0 +1,30 @@
+#ifndef LIB_SIM_PLACESIM_TESTS_PLACESIM_KIT_H
+#define LIB_SIM_PLACESIM_TESTS_PLACESIM_KIT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/sim/placesim/placesim.h"
+
+enum { KIT_JOBS = 128, KIT_MEMORY = 1000, KIT_SPACE = 500 };
+
+typedef struct kit_news {
+    uint64_t ended_ms[KIT_JOBS];
+    uint32_t ends[KIT_JOBS];
+    uint32_t stops[KIT_JOBS];
+    uint32_t questions[KIT_JOBS];
+    uint32_t heard;
+    uint32_t heard_when_asked[KIT_JOBS];
+    placesim_question last_question;
+    bool early;
+} kit_news;
+
+placesim_plan *kit_begin(void);
+placesim_plan *kit_plan(void);
+placesim_machine *kit_machine(uint32_t processor_milli, uint32_t speed_milli);
+placesim_job *kit_job(uint64_t asked_ms, uint32_t run_ms, uint32_t processor_ms);
+placesim_rc kit_run(placesim_result *result);
+const kit_news *kit_heard(void);
+demand kit_expect_100(void *context, const placesim_question *question);
+
+#endif

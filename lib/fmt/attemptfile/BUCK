@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "attemptfile",
+    srcs = [
+        "src/attemptfile_closed.c",
+        "src/attemptfile_name.c",
+        "src/attemptfile_records.c",
+    ],
+    headers = [
+        "attemptfile.h",
+        "src/attemptfile_rules.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "attemptkit",
+    srcs = ["tests/attemptkit.c"],
+    headers = ["tests/attemptkit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [":attemptfile"],
+)
+
+_DEPS = [
+    ":attemptfile",
+    ":attemptkit",
+]
+
+c_test(name = "attemptfile_records_test", srcs = ["tests/attemptfile_records_test.c"], deps = _DEPS)
+
+c_test(name = "attemptfile_closed_test", srcs = ["tests/attemptfile_closed_test.c"], deps = _DEPS)
+
+c_fuzz(name = "attemptfile_fuzz", srcs = ["tests/attemptfile_fuzz.c"], deps = _DEPS)

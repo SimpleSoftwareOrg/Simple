@@ -6,6 +6,7 @@
 
 #include "lib/fmt/hwline/hwline.h"
 #include "lib/fmt/kernkeys/kernkeys.h"
+#include "lib/fmt/kerntables/kerntables.h"
 #include "tools/hwmeter/hwlevel.h"
 
 enum { HWREAD_TEXT_MAX = 65536, HWREAD_PATH_MAX = HWLEVEL_PATH_MAX + 64 };
@@ -27,8 +28,15 @@ typedef enum hwread_value {
     HWREAD_VALUES
 } hwread_value;
 
+typedef struct hwspace {
+    int64_t size_kib;
+    int64_t free_kib;
+    kerndevice device;
+} hwspace;
+
 typedef struct hwread_ops {
     int64_t (*read_text)(void *ctx, const char *path, char *into, size_t capacity);
+    bool (*space)(void *ctx, const char *path, hwspace *space);
 } hwread_ops;
 
 typedef struct hwread {
@@ -52,6 +60,7 @@ typedef struct hwshot {
     hwread_group given[HWLEVEL_GIVEN_MAX];
 } hwshot;
 
+bool hwread_file(hwread *reader, core_str_t group, const char *file, core_str_t *text);
 hwlevel_rc hwread_levels(hwread *reader, core_str_t given, hwlevel_set *set);
 void hwread_shot(hwread *reader, const hwlevel_set *set, hwshot *shot);
 

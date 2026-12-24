@@ -108,6 +108,16 @@ static void judge_test_cache(ctest_t *test) {
     CHECK_EQ_I64(test, judge_test_verdict(test, &report, &truth), HWJUDGE_GOOD);
 }
 
+static void judge_test_disk(ctest_t *test) {
+    test_report report = {HWLINE_WRITE_KIB_OURS, 1100, TEST_NONE, TEST_NONE};
+    hwtruth truth = test_cpu;
+    truth.kind = HWTRUTH_DISK;
+    CHECK_EQ_I64(test, judge_test_verdict(test, &report, &truth), HWJUDGE_GOOD);
+    report.busy = 1100 + 60;
+    CHECK_EQ_I64(test, judge_test_verdict(test, &report, &truth), HWJUDGE_OFF);
+    CHECK_EQ_I64(test, judge_test_verdict(test, &test_exact, &truth), HWJUDGE_OFF);
+}
+
 static bool judge_test_all(ctest_t *test, const char *truths) {
     core_buf_t rows;
     core_str_t lines = judge_test_lines(test, &test_exact);
@@ -128,7 +138,7 @@ static void judge_test_rows(ctest_t *test) {
 
 static void judge_test_truth_refused(ctest_t *test) {
     static const char *const refused[] = {
-        "", "\n", "cpu 1010300 1010900 1030900 1000", "disk 1010300 1010900 1030900 1000\n", "cpu 1010300 1010900 1030900\n",
+        "", "\n", "cpu 1010300 1010900 1030900 1000", "disc 1010300 1010900 1030900 1000\n", "cpu 1010300 1010900 1030900\n",
         "cpu 1010300 1010900 1030900 1000 1\n", "cpu 1010300 1010900 1030900 0\n", "cpu 1010900 1010300 1030900 1000\n",
         "cpu 1010300 1010900 1010900 1000\n", "cpu 1010300 1010900 1030900 -5\n", "cpu\n",
     };
@@ -144,5 +154,6 @@ CTEST_SUITE(
     {"missing", judge_test_missing},
     {"ends_early", judge_test_ends_early},
     {"cache", judge_test_cache},
+    {"disk", judge_test_disk},
     {"rows", judge_test_rows},
     {"truth_refused", judge_test_truth_refused})

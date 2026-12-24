@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landblame",
+    srcs = ["src/landblame.c"],
+    headers = ["landblame.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "landblame_kit",
+    srcs = ["tests/landblame_kit.c"],
+    headers = ["tests/landblame_kit.h"],
+    exported_deps = [
+        ":landblame",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(name = "landblame_test", srcs = ["tests/landblame_test.c"], deps = [":landblame_kit"])
+
+c_test(name = "landblame_random_test", srcs = ["tests/landblame_random_test.c"], deps = [":landblame_kit"])
+
+c_fuzz(name = "landblame_fuzz", srcs = ["tests/landblame_fuzz.c"], deps = [":landblame"])
