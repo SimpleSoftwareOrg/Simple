@@ -15,18 +15,22 @@ static bool desk_word_space_press(desk_app *app, const desk_app_mon_req *req) {
            input != NULL && bytes == sizeof *input && input->active_kind != INPUT_ACTIVE_KEY;
 }
 
+static uint64_t desk_word_now_ms(const desk_app *app) {
+    return app->config.mono.ops->now_ms(app->config.mono.ctx);
+}
+
 static bool desk_word_ask(desk_app *app) {
     app->mon_word.number++;
     if (app->mon_word.number == 0u) app->mon_word.number = 1u;
     app->mon_word.state = DESK_WORD_WAITING;
-    app->mon_word.deadline_us = desk_app_wall_us(app) + DESK_APP_WORD_WAIT_US;
+    app->mon_word.deadline_ms = desk_word_now_ms(app) + DESK_APP_WORD_WAIT_US / 1000u;
     return true;
 }
 
 bool desk_app_word_holds(desk_app *app) {
     if (app->mon_count == 0u || !desk_word_space_press(app, &app->mon_q[app->mon_head])) return false;
     if (app->mon_word.state == DESK_WORD_NONE) return desk_word_ask(app);
-    if (app->mon_word.state == DESK_WORD_WAITING && desk_app_wall_us(app) < app->mon_word.deadline_us) return true;
+    if (app->mon_word.state == DESK_WORD_WAITING && desk_word_now_ms(app) < app->mon_word.deadline_ms) return true;
     bool shown = app->mon_word.state == DESK_WORD_SHOWN;
     app->mon_word.state = DESK_WORD_NONE;
     if (!shown) desk_app_fail_head(app, DESK_APP_ERR_WORD_NOT_SHOWN);
@@ -38,7 +42,7 @@ uint32_t desk_app_word_waiting(const desk_app *app) {
 }
 
 bool desk_app_word_answer(desk_app *app, uint32_t number, bool shown) {
-    if (number == 0u || number != desk_app_word_waiting(app) || desk_app_wall_us(app) >= app->mon_word.deadline_us) {
+    if (number == 0u || number != desk_app_word_waiting(app) || desk_word_now_ms(app) >= app->mon_word.deadline_ms) {
         return false;
     }
     app->mon_word.state = shown ? DESK_WORD_SHOWN : DESK_WORD_REFUSED;

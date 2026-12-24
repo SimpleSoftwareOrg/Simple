@@ -918,7 +918,7 @@ Exit codes: `0` ok, `1` not running / stale / failure, `2` bad CLI usage.
   `unknown`, `probe_timeout`, `rest`, `no_landmark`, `landmark_pending`, `signin`).
 - `monitor`: `up` or `down`.
 - `input_events_since_lock`, `capture_events_since_lock`: must both be `0` while locked.
-- `half_typed`: shown only when the desk left a half-typed character open; click into the guest and press Escape once.
+- `half_typed`: shown only when the desk left a half-typed character open; do not click into the guest; press Escape once.
 - `job`, `job_step`, `job_phase`: active job hex id or `none`, step index, and phase (`idle`, `act`, `capture`,
   `check`, `waiting_readback`, `at_gate`, `waiting_person`, `done`, `stopped`, `unknown`).
 - `last_claim_utc` / `last_claim_outcome` (`none`, `job`, `empty`, `bad_job`, `refused`, `failed`),
