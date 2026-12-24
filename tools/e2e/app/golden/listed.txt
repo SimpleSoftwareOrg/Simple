@@ -466,7 +466,7 @@ case listed
  "part":{"type":"string","enum":["schedule","hours"],"description":"export: schedule as approved, hours as worked."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":false}},
- {"name":"sales","title":"Sales detail","description":"Sales per receipt and per product, from the point of sale. Read-only.
+ {"name":"sales","title":"Sales detail","description":"Sales per receipt and per product, from the point of sale. Reads, except set_entries and set_scheme (immediate; they change only how visitors are counted) and backfill (runs in the background without waiting; it only adds detail).
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
  \\u000a- status (get_sales_status): How much sales detail is kept. No arguments.
  \\u000a- receipts (list_sales_receipts): One night's receipts with their lines. Arguments: date (required), register, hour, offset.
@@ -498,7 +498,7 @@ case listed
  "description":"set_scheme."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true}},
- {"name":"knowhow","title":"Know-how","description":"The venue's how-to articles: staff read and add them, owners change and restore them.
+ {"name":"knowhow","title":"Know-how","description":"The venue's how-to articles: staff read and add them, owners change and restore them. Changes are immediate.
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
  \\u000a- status (get_knowhow_status): Whether the know-how base is open and what it has received. No arguments.
  \\u000a- create (create_knowhow_article): Write a new article (staff; owners-only access needs an owner). Arguments: title (required), body, steps, tags, category, access.
@@ -607,27 +607,27 @@ case listed
  "to_date":{"type":"string","description":"restock, contribution, order: The last night, YYYY-MM-DD; at most 62 nights from from_date."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true}},
- {"name":"cases","title":"Case files","description":"Incident case files, kept indefinitely: owners and the people they grant.
+ {"name":"cases","title":"Case files","description":"Incident cases, kept indefinitely, for owners and those they grant. Changes are immediate.
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
- \\u000a- open (open_case): Open a new case file (owners). Arguments: title (required), description, place (required), night, status, assignee, reason.
- \\u000a- get (get_case): Read a case you may see. Arguments: case (required).
- \\u000a- list (list_cases): The cases you may see, newest first. Arguments: offset.
- \\u000a- grant (grant_case_access): Let a person view or add to a case (owners). Arguments: case (required), person (required), level, until.
- \\u000a- revoke (revoke_case_access): End a person's access to a case (owners). Arguments: case (required), person (required).
- \\u000a- status (get_cases_status): How full the case files are; a warning from 80%. No arguments.
- \\u000a- set_person (set_case_person): Make or change an alias profile (owners). Arguments: profile, alias, description, contacts.
- \\u000a- person (get_case_person): Read a profile you may see. Arguments: profile (required).
- \\u000a- people (list_case_people): The profiles you may see. Arguments: offset.
- \\u000a- role (set_case_role): Set a profile's role in a case (owners). Arguments: case (required), profile (required), role (required).
- \\u000a- relate (relate_cases): Link two cases or unlink them (owners). Arguments: case (required), other (required), related.
- \\u000a- entry (add_case_entry): Add a text entry to a case you may add to. Arguments: case (required), text (required), source.
- \\u000a- entries (list_case_entries): Read a case's entries, oldest first. Arguments: case (required), offset.
- \\u000a- action (set_case_action): Add or change an action of a case. Arguments: case (required), number, what, due, assignee.
- \\u000a- done (complete_case_action): Mark a case action done or open again. Arguments: case (required), number (required), result, done.
- \\u000a- outcome (set_case_outcome): Record an outcome or a door ban (owners). Arguments: case (required), profile (required), outcome (required), day, from, until, scope, series, authority, reference.
- \\u000a- bans (list_case_bans): The door bans active this club night. Arguments: offset.
- \\u000a- audit (get_case_audit): Who saw or changed the case files (owners). Arguments: show, case, profile, person, from, until, offset.
- \\u000a- erase (erase_case_data): Erase a case or a profile for good (owners). Arguments: case, profile, reason (required), confirm.
+ \\u000a- open (open_case): Open (owners). Arguments: title (required), description, place (required), night, status, assignee, reason.
+ \\u000a- get (get_case): Read a case. Arguments: case (required).
+ \\u000a- list (list_cases): Cases, newest first. Arguments: offset.
+ \\u000a- grant (grant_case_access): Grant (owners). Arguments: case (required), person (required), level, until.
+ \\u000a- revoke (revoke_case_access): Revoke (owners). Arguments: case (required), person (required).
+ \\u000a- status (get_cases_status): How full the files are. No arguments.
+ \\u000a- set_person (set_case_person): Set profile (owners). Arguments: profile, alias, description, contacts.
+ \\u000a- person (get_case_person): Read a profile. Arguments: profile (required).
+ \\u000a- people (list_case_people): Profiles. Arguments: offset.
+ \\u000a- role (set_case_role): Set role (owners). Arguments: case (required), profile (required), role (required).
+ \\u000a- relate (relate_cases): Link cases (owners). Arguments: case (required), other (required), related.
+ \\u000a- entry (add_case_entry): Add entry. Arguments: case (required), text (required), source.
+ \\u000a- entries (list_case_entries): Entries, oldest first. Arguments: case (required), offset.
+ \\u000a- action (set_case_action): Add or change action. Arguments: case (required), number, what, due, assignee.
+ \\u000a- done (complete_case_action): Mark done. Arguments: case (required), number (required), result, done.
+ \\u000a- outcome (set_case_outcome): Outcome, ban (owners). Arguments: case (required), profile (required), outcome (required), day, from, until, scope, series, authority, reference.
+ \\u000a- bans (list_case_bans): Active bans. Arguments: offset.
+ \\u000a- audit (get_case_audit): Audit (owners). Arguments: show, case, profile, person, from, until, offset.
+ \\u000a- erase (erase_case_data): Erase for good, cannot be undone (owners). Arguments: case, profile, reason (required), confirm.
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["open","get","list","grant","revoke","status","set_person","person","people","role","relate","entry","entries","action","done","outcome","bans","audit","erase"],"description":"What to do: one of the actions in the tool description."},
  "title":{"type":"string","description":"open: 1 to 160 bytes, no control characters. Use an alias, never a real name."},
  "description":{"type":"string","description":"open: What happened, at most 16000 bytes; new line and tab are its only control characters. Name people by alias, never by real name. set_person: How to recognise the person, at most 3000 bytes. Use an alias, never a real name."},
@@ -830,7 +830,7 @@ case listed
  "message":{"type":"string","minLength":1,"maxLength":128,"description":"resolve."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false}},
- {"name":"inbox","title":"Inbox","description":"Inbound messages and threads from Telegram, reviews and webhooks, with reply approval and source setup.
+ {"name":"inbox","title":"Inbox","description":"Inbound messages and threads, with reply approval. reply_approve sends the reply; erase_thread deletes and cannot be undone; retention_set sets when text is deleted. Actions: waiting, get, seen, dismiss, reply_draft, reply_draft_model, reply_rewrite, reply_approve, reply_withdraw, reply_resolve, audit, settings, access_grant, access_revoke, window_set, retention_set, erase_thread, link_thread_person, unlink_thread_person, submit, known, source_settings, source_set, caller_add, caller_remove.
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
  \\u000a- waiting (inbox_waiting): List waiting inbox threads, oldest first, with channel and answer windows. Arguments: offset.
  \\u000a- get (inbox_get): Show one inbox thread's metadata and text blob references, never inline text. Arguments: thread_id (required), offset.
