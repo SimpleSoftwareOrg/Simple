@@ -55,7 +55,7 @@ bool nodekeep_take(nodekeep *node, const unsigned char *frame, uint32_t len) {
 static void watch(nodekeep *node, nodekeep_try *row) {
     const attemptfile_key key = nodekeep_key(&row->seen.key);
     const nodekeep_box box = node->setup.boxes.state(node->setup.boxes.context, &key);
-    if (box != row->box || (box == NODEKEEP_BOX_ALIVE && row->seen.phase == NODEWORK_ACCEPTED)) nodekeep_settle(node, row);
+    if (box != row->box || (box != NODEKEEP_BOX_STARTING && row->seen.phase == NODEWORK_ACCEPTED)) nodekeep_settle(node, row);
     if (node->failed || !nodekeep_never_ran(row)) return;
     if (row->stopping) {
         (void)nodekeep_deny(node, &key, NODEWORK_STOPPED);

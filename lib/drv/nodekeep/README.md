@@ -34,7 +34,7 @@ First the box port is asked, then the files are read.
 | Files | Box | Reported as |
 |---|---|---|
 | `end` | any | ended |
-| `spec` | none, also after an alive one | accepted; the next `run` starts it. With the key in `closed` the spec is deleted instead, at the next turn |
+| `spec` | none, also after an alive one | accepted; the next `run` starts it. With the key in `closed` the spec is deleted instead, at the next turn, which first reads the files again |
 | `spec` | starting, or alive | accepted |
 | `spec`, `started` | alive | running |
 | `started` | none | ended by `reboot` (other boot number), `stopped` (told to stop) or `lost`; the node writes this `end` itself |

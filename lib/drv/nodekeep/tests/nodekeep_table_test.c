@@ -198,6 +198,24 @@ static void t_a_closed_key_gives_its_room_back_without_an_order(ctest_t *test) {
     CHECK_EQ_U64(test, kit_begun(&bench, SEQ), 0);
 }
 
+static bool a_late_box_ends_between_two_turns(void) {
+    bench.place.refuses_forget = true;
+    bench.place.run_ms = 100;
+    if (!comes_back(false, NODEWORK_ACCEPTED, 0) || !world_appear(&bench.place, SEQ)) return false;
+    world_advance(&bench.place, 900);
+    bench.place.refuses_forget = false;
+    return bench.place.lives[SEQ].over == 1u;
+}
+
+static void t_the_end_of_a_late_box_is_kept_when_its_key_is_closed(ctest_t *test) {
+    CHECK(test, kit_open(&bench) && lay_files(SPEC | CLOSED));
+    CHECK(test, a_late_box_ends_between_two_turns());
+    CHECK(test, comes_to(0, NODEWORK_ENDED, NODEWORK_CAUSE_EXIT) && world_holds(&bench.place, SEQ, ATTEMPTFILE_END));
+    CHECK(test, order(NODEWORK_RUN) && comes_to(0, NODEWORK_ENDED, NODEWORK_CAUSE_EXIT));
+    CHECK_EQ_U64(test, bench.refusals, 0);
+    CHECK(test, order(NODEWORK_FORGET) && comes_to(0, 0, 0));
+}
+
 static bool runs_to_its_end(void) {
     return order(NODEWORK_RUN) && comes_to(2000, NODEWORK_ENDED, NODEWORK_CAUSE_EXIT);
 }
@@ -323,6 +341,7 @@ CTEST_SUITE("nodekeep_table",
              t_a_run_after_a_stop_before_started_ends_as_lost_when_its_box_is_lost},
             {"a_start_over_a_box_that_is_gone_works", t_a_start_over_a_box_that_is_gone_works},
             {"a_closed_key_gives_its_room_back_without_an_order", t_a_closed_key_gives_its_room_back_without_an_order},
+            {"the_end_of_a_late_box_is_kept_when_its_key_is_closed", t_the_end_of_a_late_box_is_kept_when_its_key_is_closed},
             {"files_of_another_cluster_or_epoch_are_left_alone", t_files_of_another_cluster_or_epoch_are_left_alone},
             {"boxes_of_another_cluster_or_epoch_are_left_alone", t_boxes_of_another_cluster_or_epoch_are_left_alone},
             {"a_box_that_ends_while_it_is_asked_keeps_its_end", t_a_box_that_ends_while_it_is_asked_keeps_its_end},
