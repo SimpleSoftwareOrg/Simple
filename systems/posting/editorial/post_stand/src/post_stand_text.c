@@ -15,7 +15,8 @@ bool post_stand_is_cancelled(const posting_content_approval *found) {
 
 uint8_t post_stand_event(const post_stand_source *source, const posting_content_approval *found) {
     if (post_stand_is_cancelled(found)) return POST_STEP_EVENT_CANCELLED;
-    if (source->phase == POSTING_PHASE_OVER || found->event_why == POSTING_APPROVAL_EVENT_OVER) return POST_STEP_EVENT_OVER;
+    if (source->phase == POSTING_PHASE_OVER) return POST_STEP_EVENT_OVER;
+    if (found->event_why == POSTING_APPROVAL_EVENT_OVER) return POST_STEP_EVENT_COMPLETED;
     if (found->event_why == POSTING_APPROVAL_EVENT_NOT_PUBLIC) return POST_STEP_EVENT_HIDDEN;
     return source->phase == POSTING_PHASE_BEGUN ? POST_STEP_EVENT_BEGUN : POST_STEP_EVENT_AHEAD;
 }

@@ -10,7 +10,8 @@ static const char MOVED_NO_RIGHT[] = "{\"error\":{\"code\":403,\"message\":\"not
 static const char MOVED_ALERT[] = " reason=still online, to be deleted there by hand: this channel has another destination since it went out ";
 static const char MOVED_GONE[] = " do=delete it there by hand, then call resolve with outcome not_online; until then it counts as online ";
 
-static const char MOVED_CHANGE[] = " do=this channel has another destination since then, so Simple cannot change the old post; if its text is wrong, ";
+static const char MOVED_CHANGE[] = " do=this channel has another destination since then, so Simple cannot change the old post; if the old text is right, or you"
+                                   " correct it there by hand, call reject; if the destination was changed by mistake, set it again with route_ids_set";
 
 static void moved_go_live(ctest_t *test) {
     approval_kit_open(test, MOVED_GOOGLE, MOVED_CAN_BOTH);

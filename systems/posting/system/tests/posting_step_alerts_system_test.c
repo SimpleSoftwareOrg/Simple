@@ -20,11 +20,15 @@ static const step_alert STEP_ALERTS[] = {
     {"resolve", "the channel refused to delete it", "the event of a live post changed", "lwfeaHP lwfeHP lwferHP lwfeaR lwfeaHPd"},
     {"resolve", "do not call withdraw", TAKES_IT_DOWN, "leacwDwea leacwVwea leacwdwea nlVwead"},
     {"resolve", "correct the text there by hand", TAKES_IT_DOWN, "leafd nleafd leacfd leafdR leafdm leafV"},
-    {"show", "correct it there by hand", TAKES_IT_DOWN, "leVaR leaVR lVRr lVmr"},
+    {"show", "correct it there by hand", TAKES_IT_DOWN, "leVaR leaVR lVRr lVmr lVmar lVRar"},
+    {"show", "this notice stays until the event is over", TAKES_IT_DOWN, "lCDmr lCVmr lCmr lVmrE lCmrE"},
+    {"resolve", "then call resolve with outcome \"online\"", TAKES_IT_DOWN, "leafE"},
     {"reject", "call reject", TAKES_IT_DOWN, "nleV leV nled led lVR lVm lCm nleafeV nleafed"},
     {"show", "publish it there first", "action=approve", "lmH"},
     {"edit", "call edit", "by itself", "leaVTV"},
-    {"approve", "an older message of this post is online", "by hand", "cweDal"},
+    {"approve", "it replaces the old text there", "can not go out any more", "lmrEe"},
+    {"reject", "if its text is wrong, correct it there by hand; then call reject", "schedule", "lCmE lCmT"},
+    {"approve", "an older message of this post is online", "not_online", "cweDal"},
     {"show", "correct it there by hand", TAKES_IT_DOWN, "leCaH"}};
 
 static void step_check_alerts(ctest_t *test, const step_alert *wanted) {
@@ -72,7 +76,7 @@ static void step_corrects_by_hand(ctest_t *test, const char *story) {
     CHECK(test, step_word_is_taken(test, pub_id, "online"));
     walk_run();
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
-    CHECK(test, strstr(approval_kit_reply(), pub_id) == NULL);
+    CHECK(test, strstr(approval_kit_reply(), " action=resolve") == NULL);
     CHECK(test, strstr(approval_kit_reply(), "refused to change") == NULL);
 }
 
@@ -109,8 +113,84 @@ static void t_step_only_the_newest_text_can_be_corrected(ctest_t *test) {
     CHECK(test, !step_word_is_taken(test, pub_id, "online"));
 }
 
+static void step_types_the_number(ctest_t *test, const char *story) {
+    CHECK(test, walk_play(test, story));
+    walk_run();
+    CHECK(test, walk_take_named(test, "resolve"));
+    walk_run();
+}
+
+static void step_lists_are_silent(ctest_t *test) {
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 0 "));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says("waiting: 0"));
+}
+
+static void step_approves_and_corrects(ctest_t *test, const char *story, char later) {
+    char pub_id[WALK_HEX] = "";
+    const uint32_t calls = approval_kit_calls();
+    step_types_the_number(test, story);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("Simple does not change the old post, so correct it there by hand"));
+    CHECK(test, approval_kit_says(" action=approve ") && !approval_kit_says("it replaces the old text there") && walk_act(test, 'a'));
+    if (later != '\0') CHECK(test, walk_act(test, later));
+    walk_run();
+    CHECK(test, step_reads_the_id(test, pub_id) && step_word_is_taken(test, pub_id, "online"));
+    walk_run();
+    if (later != 'H') step_lists_are_silent(test);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && !approval_kit_says(" action=resolve "));
+    CHECK(test, later != 'H' || approval_kit_says("the event is hidden in the calendar"));
+    CHECK(test, approval_kit_calls() <= calls + 1u && walk_online() == 1u);
+}
+
+static void t_step_a_typed_number_is_corrected_by_hand(ctest_t *test) {
+    step_approves_and_corrects(test, "yR", '\0');
+    step_approves_and_corrects(test, "ym", '\0');
+    step_approves_and_corrects(test, "yR", 'H');
+    step_approves_and_corrects(test, "yR", 'E');
+}
+
+static void t_step_a_typed_number_after_the_end_asks_nobody(ctest_t *test) {
+    step_types_the_number(test, "yR");
+    CHECK(test, walk_act(test, 'a') && walk_act(test, 'O'));
+    walk_run();
+    step_lists_are_silent(test);
+}
+
+static void t_step_a_typed_number_of_a_hidden_event(ctest_t *test) {
+    static const char *const STORIES[] = {"yRH", "ymH"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        step_types_the_number(test, STORIES[index]);
+        CHECK(test, walk_act(test, 'e'));
+        walk_run();
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says(" action=reject "));
+        CHECK(test, walk_take_named(test, "reject"));
+    }
+}
+
+static void t_step_a_finished_event_asks_nobody(ctest_t *test) {
+    static const char *const STORIES[] = {"leafO", "leafEO", "leVaRO", "leaVRO", "lVRrO", "lVmrO", "lCVmrO", "lCDmrO"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        walk_run();
+        step_lists_are_silent(test);
+    }
+}
+
+static void t_step_a_change_of_a_completed_event_ends_the_notice(ctest_t *test) {
+    CHECK(test, walk_play(test, "lmrE"));
+    walk_run();
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 1 "));
+    CHECK(test, !approval_kit_says("this notice stays") && walk_act(test, 'e') && walk_act(test, 'a') && walk_act(test, 'l'));
+    walk_run();
+    step_lists_are_silent(test);
+}
+
 CTEST_SUITE("posting_step_alerts", {"alerts_name_the_step_of_the_row", t_step_alerts_name_the_step_of_the_row},
             {"a_corrected_text_ends_the_refusal", t_step_a_corrected_text_ends_the_refusal},
             {"nothing_goes_out_when_the_place_is_back", t_step_nothing_goes_out_when_the_place_is_back},
             {"the_news_of_the_event_stay", t_step_the_news_of_the_event_stay},
-            {"only_the_newest_text_can_be_corrected", t_step_only_the_newest_text_can_be_corrected})
+            {"only_the_newest_text_can_be_corrected", t_step_only_the_newest_text_can_be_corrected},
+            {"a_typed_number_is_corrected_by_hand", t_step_a_typed_number_is_corrected_by_hand},
+            {"a_typed_number_after_the_end_asks_nobody", t_step_a_typed_number_after_the_end_asks_nobody},
+            {"a_typed_number_of_a_hidden_event", t_step_a_typed_number_of_a_hidden_event},
+            {"a_change_of_a_completed_event_ends_the_notice", t_step_a_change_of_a_completed_event_ends_the_notice},
+            {"a_finished_event_asks_nobody", t_step_a_finished_event_asks_nobody})

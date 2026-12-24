@@ -8,9 +8,7 @@
 static bool event_is_news(const posting_view_facts *facts, const posts_entry *entry) {
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->alerts->records[slot];
-        if (record->active == 0 || record->kind != POSTING_ALERT_PUB_ATTENTION) continue;
-        if (record->reason != POSTING_ALERT_REASON_EVENT && record->reason != POSTING_ALERT_REASON_ADDRESS) continue;
-        if (memcmp(record->post_id, entry->post_id, EDITORIAL_ID_BYTES) == 0) return !posting_rows_is_no_news(facts, record);
+        if (memcmp(record->post_id, entry->post_id, EDITORIAL_ID_BYTES) == 0 && posting_rows_is_event_news(facts, record)) return true;
     }
     return false;
 }
@@ -32,6 +30,11 @@ static bool is_about(const post_stand *stand, const posting_alert_record *record
     if (record->kind == POSTING_ALERT_DRAFT_WAIT) return true;
     if (record->kind != POSTING_ALERT_PUB_ATTENTION || stand->message == NULL) return false;
     return memcmp(stand->message->pub_id, record->subject, EDITORIAL_ID_BYTES) == 0;
+}
+
+static bool is_draft_of_a_change(const posting_alert_record *record, const post_stand *stand) {
+    if (record->kind != POSTING_ALERT_DRAFT_WAIT || stand->message == NULL) return false;
+    return stand->facts.value[POST_STEP_NUMBER] == POST_STEP_NUMBER_TYPED || stand->facts.value[POST_STEP_EVENT] == POST_STEP_EVENT_COMPLETED;
 }
 
 static bool says_enough(const posting_view_facts *facts, const posting_alert_record *record, uint8_t row) {
@@ -78,7 +81,7 @@ bool posting_facts_put_stand_action(posting_view_buf *buf, const posting_view_fa
     if (entry == NULL || facts->follow == NULL || (record->kind != POSTING_ALERT_DRAFT_WAIT && record->kind != POSTING_ALERT_PUB_ATTENTION)) return false;
     stand = posting_facts_stand(facts, entry);
     words = is_about(&stand, record) ? stand_words_of(&stand.facts) : NULL;
-    if (words == NULL || says_enough(facts, record, words->row)) return false;
+    if (words == NULL || (!is_draft_of_a_change(record, &stand) && says_enough(facts, record, words->row))) return false;
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, words->action);
     if (strcmp(words->action, "resolve") == 0 && stand.record != NULL) posting_view_buf_id(buf, " pub_id=", stand.record->pub_id);

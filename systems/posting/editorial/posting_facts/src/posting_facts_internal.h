@@ -11,6 +11,7 @@
 void posting_facts_messages_on_summary(void *state, const ev_head *head, const mail_waiting_for_posting *event);
 bool posting_facts_left_online(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_facts_is_double(const posting_view_facts *facts, const posting_alert_record *record);
+bool posting_rows_is_event_news(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_rows_is_no_news(const posting_view_facts *facts, const posting_alert_record *record);
 int64_t posting_rows_start_online(const posting_view_facts *facts, const posting_alert_record *record);
 const uint8_t *posting_facts_lost_change(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);

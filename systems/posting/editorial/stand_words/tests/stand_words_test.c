@@ -54,16 +54,19 @@ static void t_stand_words_a_refused_change(ctest_t *test) {
 static void t_stand_words_a_refused_change_after_the_event(ctest_t *test) {
     post_step_facts facts = stand_words_facts(POST_STEP_TEXT_APPROVED, POST_STEP_PLACE_SAME);
     facts.value[POST_STEP_RECORD] = POST_STEP_RECORD_REFUSED;
-    facts.value[POST_STEP_EVENT] = POST_STEP_EVENT_OVER;
+    facts.value[POST_STEP_EVENT] = POST_STEP_EVENT_COMPLETED;
     CHECK_EQ_STR(test, stand_words_of(&facts)->action, "resolve");
     CHECK(test, strstr(stand_words_of(&facts)->todo, "schedule") == NULL);
+    facts.value[POST_STEP_EVENT] = POST_STEP_EVENT_OVER;
+    CHECK(test, stand_words_of(&facts) == NULL);
 }
 
 static void t_stand_words_a_number_typed_by_hand(ctest_t *test) {
     post_step_facts facts = stand_words_facts(POST_STEP_TEXT_DRAFT, POST_STEP_PLACE_SAME);
     facts.value[POST_STEP_NUMBER] = POST_STEP_NUMBER_TYPED;
     CHECK_EQ_U64(test, post_step_of(&facts)->id, POST_STEP_ROW_APPROVE_CHANGE);
-    CHECK(test, stand_words_of(&facts) == NULL);
+    CHECK_EQ_STR(test, stand_words_of(&facts)->action, "approve");
+    CHECK(test, strstr(stand_words_of(&facts)->todo, "Simple does not change the old post") != NULL && stand_words_by_hand(stand_words_of(&facts)));
     facts.value[POST_STEP_TEXT] = POST_STEP_TEXT_OUTDATED;
     CHECK_EQ_U64(test, post_step_of(&facts)->id, POST_STEP_ROW_NEW_VERSION);
     facts.value[POST_STEP_EVENT] = POST_STEP_EVENT_BEGUN;
@@ -86,6 +89,10 @@ static void t_stand_words_why_simple_cannot_change_it(ctest_t *test) {
     CHECK(test, strstr(stand_words_of(&facts)->todo, "call withdraw, delete it there by hand") != NULL);
     facts.value[POST_STEP_CAN_EDIT] = POST_STEP_NO;
     CHECK(test, strstr(stand_words_why(&facts), "cannot change a post that is online") != NULL);
+    CHECK(test, strstr(stand_words_of(&facts)->todo, "schedule") != NULL);
+    facts.value[POST_STEP_EVENT] = POST_STEP_EVENT_COMPLETED;
+    CHECK_EQ_STR(test, stand_words_of(&facts)->action, "reject");
+    CHECK(test, strstr(stand_words_of(&facts)->todo, "schedule") == NULL);
 }
 
 static void t_stand_words_the_rest_has_words_elsewhere(ctest_t *test) {

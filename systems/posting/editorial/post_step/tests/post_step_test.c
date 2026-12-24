@@ -4,8 +4,8 @@
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/post_step/tests/post_step_rules.h"
 
-static const uint8_t STEP_VALUES[POST_STEP_ASKED] = {4, 3, 6, 8, 4, 3, 3, 2, 2, 5, 3, 3};
-static const uint32_t STEP_CAN_OCCUR = 79146u;
+static const uint8_t STEP_VALUES[POST_STEP_ASKED] = {4, 3, 6, 8, 4, 3, 3, 2, 2, 6, 3, 3};
+static const uint32_t STEP_CAN_OCCUR = 96456u;
 
 static const char *step_broken_by(const post_step_row *row, const uint8_t value[POST_STEP_FACTS]) {
     size_t count = 0;

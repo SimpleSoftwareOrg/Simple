@@ -110,6 +110,12 @@ bool posting_rows_is_no_news(const posting_view_facts *facts, const posting_aler
     return record->reason == POSTING_ALERT_REASON_EVENT && event_is_back(facts, record);
 }
 
+bool posting_rows_is_event_news(const posting_view_facts *facts, const posting_alert_record *record) {
+    if (record->active == 0 || record->kind != POSTING_ALERT_PUB_ATTENTION) return false;
+    if (record->reason == POSTING_ALERT_REASON_EVENT || record->reason == POSTING_ALERT_REASON_ADDRESS) return !posting_rows_is_no_news(facts, record);
+    return posting_facts_text_is_dropped(facts, record) && event_has_changed(facts, record);
+}
+
 static bool told_as_left_online(const posting_view_facts *facts, const posting_alert_record *lost) {
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *other = &facts->alerts->records[slot];

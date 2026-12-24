@@ -86,7 +86,7 @@ static void trace_now(ctest_t *test, const char *story) {
 static void trace_steps(ctest_t *test, char *steps) {
     for (char *name = strtok(steps, ">"); name != NULL; name = strtok(NULL, ">")) {
         if (getenv("AT_ONCE") == NULL) walk_settle(test);
-        const bool is_taken = walk_take_named(test, name);
+        const bool is_taken = name[1] == 0 ? walk_act(test, name[0]) : walk_take_named(test, name);
         fprintf(stderr, "TOOK %s %d %.400s\n", name, is_taken, approval_kit_reply());
         walk_settle(test);
         trace_now(test, name);
