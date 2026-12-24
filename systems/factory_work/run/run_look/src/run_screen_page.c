@@ -203,6 +203,7 @@ static bool has_buttons(const run_screen_sight *sight) {
 static void run_children(run_screen_children *list, const run_screen_spoken *spoken, bool buttons) {
     add(list, "run_status", true);
     add(list, "run_buttons", buttons);
+    add(list, "run_spent", true);
     add(list, "run_answer", spoken->answer);
     add(list, "run_result", spoken->result);
     add(list, "run_pull", spoken->pull);

@@ -172,6 +172,7 @@ c_test(
         ":look_kit",
         "//lib/base/core:core",
         "//systems/factory_work/run/disk_rules:disk_rules",
+        "//systems/factory_work/run/run_parts:run_parts",
     ],
 )
 
