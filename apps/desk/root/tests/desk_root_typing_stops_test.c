@@ -167,16 +167,16 @@ static bool desk_keys_lose_the_answer(uint16_t key_code) {
     desk_app_mon_req req = {.kind = DESK_MON_KEY, .button_or_pressed = 1u, .key_or_pad = key_code, .request_id = 95u};
     guestmon_failed failed = {.reason = GUESTMON_FAIL_TIMEOUT};
     unsigned char raw[sizeof failed];
-    evhost_delivery in = {.system = 0u, .again = false, .head = {.kind = GUEST_GUESTMON_FAILED, .len = sizeof failed}};
+    evhost_delivery answer = {.system = 0u, .again = false, .head = {.kind = GUEST_GUESTMON_FAILED, .len = sizeof failed}};
     memcpy(raw, &failed, sizeof failed);
-    in.payload = raw;
+    answer.payload = raw;
     if (!desk_app_enqueue_mon(&keys_kit.app, &req)) return false;
     desk_app_step_drivers(&keys_kit.app, 0u, false);
     if (desk_app_word_answer(&keys_kit.app, desk_app_word_waiting(&keys_kit.app), true)) {
         desk_app_step_drivers(&keys_kit.app, 0u, false);
     }
     if (keys_kit.app.mon_active_kind != DESK_MON_KEY) return false;
-    return desk_app_handle_driver(&keys_kit.app, &in) && desk_kit_run_turns(&keys_kit, 12u, 50u);
+    return desk_app_handle_driver(&keys_kit.app, &answer) && desk_kit_run_turns(&keys_kit, 12u, 50u);
 }
 
 static void t_desk_keys_a_lost_closing_key_leaves_the_number_half_typed(ctest_t *test) {
@@ -265,28 +265,20 @@ CTEST_SUITE("desk_root_typing_stops",
             {"desk_keys_after_a_restart_mid_chord_all_is_let_go", t_desk_keys_after_a_restart_mid_chord_all_is_let_go},
             {"desk_keys_the_focus_leaves_before_a_space_comes_up", t_desk_keys_the_focus_leaves_before_a_space_comes_up},
             {"desk_keys_a_space_on_the_field_just_comes_up", t_desk_keys_a_space_on_the_field_just_comes_up},
-            {"desk_keys_no_space_up_while_the_focus_cannot_be_moved",
-             t_desk_keys_no_space_up_while_the_focus_cannot_be_moved},
-            {"desk_keys_a_space_waits_while_the_input_state_cannot_be_read",
-             t_desk_keys_a_space_waits_while_the_input_state_cannot_be_read},
-            {"desk_keys_a_lost_closing_key_leaves_the_number_half_typed",
-             t_desk_keys_a_lost_closing_key_leaves_the_number_half_typed},
-            {"desk_keys_a_lost_opening_key_leaves_the_number_half_typed",
-             t_desk_keys_a_lost_opening_key_leaves_the_number_half_typed},
+            {"desk_keys_no_space_up_while_the_focus_cannot_be_moved", t_desk_keys_no_space_up_while_the_focus_cannot_be_moved},
+            {"desk_keys_a_space_waits_while_the_input_state_cannot_be_read", t_desk_keys_a_space_waits_while_the_input_state_cannot_be_read},
+            {"desk_keys_a_lost_closing_key_leaves_the_number_half_typed", t_desk_keys_a_lost_closing_key_leaves_the_number_half_typed},
+            {"desk_keys_a_lost_opening_key_leaves_the_number_half_typed", t_desk_keys_a_lost_opening_key_leaves_the_number_half_typed},
             {"desk_keys_a_failed_head_forgets_its_word", t_desk_keys_a_failed_head_forgets_its_word},
             {"desk_keys_the_wait_for_a_word_ignores_the_wall_clock",
              t_desk_keys_the_wait_for_a_word_ignores_the_wall_clock},
             {"desk_keys_a_stop_inside_a_number_sends_one_escape",
              t_desk_keys_a_stop_inside_a_number_sends_one_escape},
             {"desk_keys_no_escape_after_a_whole_number", t_desk_keys_no_escape_after_a_whole_number},
-            {"desk_keys_nothing_is_pressed_when_the_focus_is_elsewhere",
-             t_desk_keys_nothing_is_pressed_when_the_focus_is_elsewhere},
-            {"desk_keys_a_number_is_not_begun_when_the_focus_moved",
-             t_desk_keys_a_number_is_not_begun_when_the_focus_moved},
-            {"desk_keys_a_space_waits_until_the_word_is_shown",
-             t_desk_keys_a_space_waits_until_the_word_is_shown},
-            {"desk_keys_a_space_is_never_pressed_without_an_answer",
-             t_desk_keys_a_space_is_never_pressed_without_an_answer},
+            {"desk_keys_nothing_is_pressed_when_the_focus_is_elsewhere", t_desk_keys_nothing_is_pressed_when_the_focus_is_elsewhere},
+            {"desk_keys_a_number_is_not_begun_when_the_focus_moved", t_desk_keys_a_number_is_not_begun_when_the_focus_moved},
+            {"desk_keys_a_space_waits_until_the_word_is_shown", t_desk_keys_a_space_waits_until_the_word_is_shown},
+            {"desk_keys_a_space_is_never_pressed_without_an_answer", t_desk_keys_a_space_is_never_pressed_without_an_answer},
             {"desk_keys_a_late_answer_is_not_taken", t_desk_keys_a_late_answer_is_not_taken},
             {"desk_keys_half_a_word_or_a_wrong_field_stops", t_desk_keys_half_a_word_or_a_wrong_field_stops},
             {"desk_keys_no_escape_after_a_person_arrived", t_desk_keys_no_escape_after_a_person_arrived},

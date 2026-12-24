@@ -315,15 +315,22 @@ void run_on_console_locked(const ev_view *view, const ev_head *head,
     run_emit_stop(state, out, state->step_index, spec);
 }
 
+static uint8_t run_refused_stop(const work_guest_input_refused *event) {
+    if (event->reason >= GUEST_REFUSE_CAP_ACTIONS && event->reason <= GUEST_REFUSE_CAP_SITES) return WORK_STOP_CAP_REACHED;
+    if (event->reason != GUEST_REFUSE_DRIVER) return WORK_STOP_UNEXPECTED_SCREEN;
+    if (event->detail == GUEST_FAILED_STUCK_KEY) return WORK_STOP_KEY_STUCK;
+    if (event->detail == GUEST_FAILED_FOCUS_ELSEWHERE) return WORK_STOP_FOCUS_MOVED;
+    if (event->detail == GUEST_FAILED_WORD_NOT_SHOWN) return WORK_STOP_WORD_NOT_SHOWN;
+    return WORK_STOP_UNEXPECTED_SCREEN;
+}
+
 void run_on_input_refused(const ev_view *view, const ev_head *head,
                           const work_guest_input_refused *event, ev_out *out) {
     const run_state *state = run_read_state(view);
     run_stop_spec spec = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_UNEXPECTED_SCREEN, WORK_NEXT_PERSON};
     (void)head;
     if (state == NULL || state->active == 0u) return;
-    if (event->reason >= GUEST_REFUSE_CAP_ACTIONS && event->reason <= GUEST_REFUSE_CAP_SITES) {
-        spec.stop_reason = WORK_STOP_CAP_REACHED;
-    }
+    spec.stop_reason = run_refused_stop(event);
     run_emit_stop(state, out, state->step_index, spec);
 }
 
