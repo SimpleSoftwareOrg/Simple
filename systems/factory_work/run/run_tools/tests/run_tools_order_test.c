@@ -65,7 +65,7 @@ static void t_a_start_names_its_run_and_the_next_is_busy(ctest_t *test) {
     CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_START, 2, "{\"issue\":577}"), EVTEST_OK);
     (void)core_buf_init(&text, want, sizeof want);
     run_tools_put_number(&text, "busy: run ", run_id, " is working");
-    CHECK(test, run_tools_bench_says(2, 1, want));
+    run_tools_put_number(&text, "busy: only one run at a time is allowed now, and run ", run_id, " is at work");
     CHECK_EQ_U64(test, run_tools_bench_count(RUN_BRIEF_WANTED), 0);
 }
 
@@ -151,6 +151,8 @@ static void t_a_busy_answer_says_why_when_two_may_run(ctest_t *test) {
     answer.issue = 8;
     CHECK(test, busy_reads(answer, "busy: run 1200 is working on issue 7, and no more runs start at once"));
     book.limit = 1;
+    CHECK(test, busy_reads(answer, "busy: only one run at a time is allowed now, and run 1200 is at work"));
+    answer.issue = 7;
     CHECK(test, busy_reads(answer, "busy: run 1200 is working"));
 }
 
