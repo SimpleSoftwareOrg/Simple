@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "read",
+    srcs = ["src/dispatch_read.c"],
+    headers = ["dispatch_read.h"],
+    deps = [
+        "//lib/ds/crewrole:crewrole",
+        "//lib/fmt/eutime:eutime",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/dispatchrule:dispatchrule",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "count",
+    srcs = [
+        "src/dispatch_count.c",
+        "src/dispatch_report.c",
+    ],
+    headers = ["dispatch_count.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":read",
+        "//lib/base/core:core",
+        "//lib/ds/dispatchrule:dispatchrule",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "dispatch",
+    srcs = ["src/dispatch_main.c"],
+    deps = [":count"],
+)
+
+c_library(
+    name = "dispatch_kit",
+    srcs = ["tests/dispatch_kit.c"],
+    headers = ["tests/dispatch_kit.h"],
+    exported_deps = [":count"],
+)
+
+c_test(name = "dispatch_read_test", srcs = ["tests/dispatch_read_test.c"], deps = [":dispatch_kit"])
+
+c_test(name = "dispatch_count_test", srcs = ["tests/dispatch_count_test.c"], deps = [":dispatch_kit"])
+
+c_test(name = "dispatch_day_test", srcs = ["tests/dispatch_day_test.c"], deps = [":dispatch_kit"])
+
+c_fuzz(name = "dispatch_fuzz", srcs = ["tests/dispatch_fuzz.c"], deps = [":dispatch_kit"])
