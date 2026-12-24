@@ -92,8 +92,8 @@ because modules and the edge may use a library catalog and not the module. **Who
 ## Who hears what
 
 Every asker, in this or another system, hears `accepted` and `ended`; the page that asked for the touch hears `not_counted`. `agreed` is for the module
-`acts` alone. The runtime cannot say so: `lib/rt/evcat` refuses an internal event in a library catalog, and an internal event may only
-not cross a subsystem, while other modules of it still hear it. So `acts_wiring_good` answers it for a whole application: no route, no outlet and no
+`acts` alone. The runtime cannot say so: `lib/rt/evcat` refuses an internal event in a library catalog, and where one is allowed,
+the other modules of its subsystem still hear it. So `acts_wiring_good` answers it for a whole application: no route, no outlet and no
 other module takes `agreed`, no other module writes one of these three, and no driver pushes `accepted` or `not_counted`. **The wiring test of each
 application that links the module `acts` has to call it.** Nothing forces that yet.
 
