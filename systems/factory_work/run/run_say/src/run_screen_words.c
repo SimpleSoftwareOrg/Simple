@@ -144,7 +144,7 @@ void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const
 void run_screen_say_stop_label(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     run_words_put(into, "Stop");
-    if (row == NULL || !run_ledger_works(row) || run_ledger_second(sight->ledger) == NULL) return;
+    if (row == NULL || !run_ledger_works(row) || run_ledger_beside(sight->ledger) == NULL) return;
     run_words_count(into, " run ", row->run_id, "");
 }
 

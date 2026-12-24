@@ -182,7 +182,7 @@ static void page_children(run_screen_children *list, const run_screen_sight *sig
         add(list, "patch_card", true);
         return;
     }
-    add(list, "run_other", !idle && run_ledger_second(sight->ledger) != NULL);
+    add(list, "run_other", !idle && run_ledger_beside(sight->ledger) != NULL);
     add(list, "run_card", !idle);
     add(list, "run_head", true);
     add(list, "run_form", !run_screen_full(sight));
