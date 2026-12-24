@@ -20,18 +20,22 @@ static const char *count_listed(const char *row) {
 }
 
 static void t_an_alert_counts_only_as_plain_text_of_its_column(ctest_t *test) {
-    CHECK_EQ_U64(test, screendoc_count_found(test, count_listed("{\"id\":\"row\",\"component\":\"Text\",\"text\":{\"@path\":\"what\"}}")), 3);
-    CHECK_EQ_U64(test, screendoc_count_found(test, count_listed("{\"id\":\"row\",\"component\":\"Text\",\"text\":{\"@path\":\"kind\"}}")), 0);
-    CHECK_EQ_U64(test, screendoc_count_found(test, count_listed("{\"id\":\"row\",\"component\":\"Text\",\"text\":{\"@call\":\"formatString\","
+    CHECK_EQ_U64(test,
+                 screendoc_count_found(test, count_listed("{\"id\":\"row\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"}}")), 3);
+    CHECK_EQ_U64(test,
+                 screendoc_count_found(test, count_listed("{\"id\":\"row\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"kind\"}}")), 0);
+    CHECK_EQ_U64(test,
+                 screendoc_count_found(test, count_listed("{\"id\":\"row\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\","
         "\"args\":{\"value\":\"Solved: ${what}\"}}}")), 0);
-    CHECK_EQ_U64(test, screendoc_count_found(test, count_listed("{\"id\":\"row\",\"component\":\"Text\",\"text\":{\"@path\":\"what\"},"
+    CHECK_EQ_U64(test, screendoc_count_found(test, count_listed("{\"id\":\"row\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"},"
         "\"@accessibility\":{\"label\":\"All is well\"}}")), 0);
     CHECK_EQ_U64(test, screendoc_count_found(test, "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"All is well.\"}"), 0);
 }
 
 static void t_another_read_or_fewer_rows_show_fewer_alerts(ctest_t *test) {
     uint64_t found[SCREENDOC_SOURCES_MAX];
-    CHECK_EQ_U64(test, screendoc_count_found(test, count_listed("{\"id\":\"row\",\"component\":\"Text\",\"text\":{\"@path\":\"what\"}}")), 3);
+    CHECK_EQ_U64(test,
+                 screendoc_count_found(test, count_listed("{\"id\":\"row\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"}}")), 3);
     screendoc_feed feed = screendoc_kit_feed(count_two);
     screendoc_found(screendoc_kit_read(), &feed, core_str_from_cstr("diary.upcoming"), found);
     CHECK_EQ_U64(test, found[0], 0);
@@ -44,8 +48,9 @@ static const char *screendoc_count_after(const char *before, uint32_t count) {
     const char *names = screendoc_kit_joined("{\"id\":\"root\",\"component\":\"Column\",\"children\":[", screendoc_kit_repeated("\"e#\",", count),
         "\"list\"]},");
     const char *list = screendoc_kit_joined("{\"id\":\"list\",\"component\":\"Column\",", count_list,
-        ",{\"id\":\"row\",\"component\":\"Text\",\"text\":{\"@path\":\"what\"}}");
-    const char *lines = screendoc_kit_repeated(screendoc_kit_joined("{\"id\":\"e#\",\"component\":\"Text\",\"text\":", before, "},"), count);
+        ",{\"id\":\"row\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"}}");
+    const char *lines = screendoc_kit_repeated(screendoc_kit_joined("{\"id\":\"e#\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":", before, "},"),
+                                               count);
     return screendoc_kit_joined(names, lines, list);
 }
 
@@ -70,7 +75,7 @@ static void t_letters_of_two_bytes_and_pictures_have_their_true_height(ctest_t *
                         "\"children\":{\"path\":\"pictures\",\"componentId\":\"picture\"}},{\"id\":\"picture\",\"component\":\"Image\","
                         "\"url\":{\"@path\":\"picture\"},\"description\":{\"@path\":\"picture_words\"},\"fit\":\"contain\"},"
                         "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/alerts/rows\",\"componentId\":\"row\"}},"
-                        "{\"id\":\"row\",\"component\":\"Text\",\"text\":{\"@path\":\"what\"}}";
+                        "{\"id\":\"row\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"}}";
     uint64_t found[SCREENDOC_SOURCES_MAX];
     CHECK_EQ_STR(test, screendoc_kit_reasons(screendoc_kit_small(source, shown), "today"), "");
     for (uint32_t pictures = 2; pictures <= 3; pictures++) {
@@ -88,7 +93,7 @@ static void t_what_only_looks_like_an_alert_never_counts(ctest_t *test) {
     static const char *const rows[] = {
         "{\"id\":\"row\",\"component\":\"Icon\",\"text\":{\"@path\":\"what\"}}",
         "{\"id\":\"row\",\"component\":\"Column\",\"children\":{\"path\":\"steps\",\"componentId\":\"step\"}},"
-        "{\"id\":\"step\",\"component\":\"Text\",\"text\":{\"@path\":\"what\"}}"};
+        "{\"id\":\"step\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"}}"};
     uint64_t found[SCREENDOC_SOURCES_MAX];
     for (size_t index = 0; index < sizeof rows / sizeof *rows; index++) {
         const char *said = screendoc_kit_reasons(screendoc_kit_small(count_source, count_listed(rows[index])), "today");
@@ -101,7 +106,7 @@ static void t_what_only_looks_like_an_alert_never_counts(ctest_t *test) {
 
 static void t_yes_or_no_and_a_part_by_right_are_stored_too(ctest_t *test) {
     CHECK_EQ_STR(test, screendoc_kit_reasons(screendoc_kit_small(count_source, count_listed("{\"id\":\"row\",\"component\":\"Text\","
-        "\"text\":{\"@path\":\"what\"}}")), "today"), "");
+        "\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"}}")), "today"), "");
     screendoc_feed feed = screendoc_kit_feed("{\"alerts\":{\"rows\":[{\"what\":true},{\"what\":false}]}}");
     CHECK_EQ_U64(test, screendoc_stored(screendoc_kit_read(), &feed), 2 * 4 + 2 * 5);
     const char *right = "{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/alerts/may\",\"componentId\":\"say\"}},"
@@ -115,7 +120,7 @@ static void t_lines_inside_the_row_push_its_alert_down(ctest_t *test) {
     const char *names = screendoc_kit_repeated("\"e#\",", 20);
     const char *row = screendoc_kit_joined("{\"id\":\"row\",\"component\":\"Column\",\"children\":[", names, "\"say\"]},");
     const char *lines = screendoc_kit_repeated("{\"id\":\"e#\",\"component\":\"Text\",\"text\":\"1\\n2\\n3\\n4\"},", 20);
-    const char *rest = screendoc_kit_joined(row, lines, "{\"id\":\"say\",\"component\":\"Text\",\"text\":{\"@path\":\"what\"}}");
+    const char *rest = screendoc_kit_joined(row, lines, "{\"id\":\"say\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"}}");
     CHECK_EQ_U64(test, screendoc_count_found(test, count_listed(rest)), 0);
 }
 
@@ -124,13 +129,13 @@ static void t_a_later_alert_counts_again_after_one_that_was_found(ctest_t *test)
         "\"end\"]},");
     const char *lines = screendoc_kit_repeated("{\"id\":\"e#\",\"component\":\"Divider\"},", 21);
     const char *more = screendoc_kit_joined(names, lines, "{\"id\":\"end\",\"component\":\"Divider\"},{\"id\":\"say\",\"component\":\"Text\","
-        "\"text\":{\"@path\":\"what\"}}");
+        "\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"}}");
     CHECK_EQ_U64(test, screendoc_count_found(test, count_listed(more)), 3);
 }
 
 static void t_parts_are_counted_as_drawn(ctest_t *test) {
     const char *names = screendoc_kit_joined("{\"id\":\"row\",\"component\":\"Column\",\"children\":[", screendoc_kit_repeated("\"e#\",", 23), "\"end\"]},");
-    const char *lines = screendoc_kit_repeated("{\"id\":\"e#\",\"component\":\"Text\",\"text\":{\"@path\":\"what\"}},", 23);
+    const char *lines = screendoc_kit_repeated("{\"id\":\"e#\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"}},", 23);
     const char *more = screendoc_kit_joined(names, lines, "{\"id\":\"end\",\"component\":\"Divider\"}");
     const char *rows = screendoc_kit_joined("{\"alerts\":{\"rows\":[", screendoc_kit_repeated("{\"what\":\"x\"},", 49), "{\"what\":\"y\"}]}}");
     CHECK_EQ_STR(test, screendoc_kit_reasons(screendoc_kit_small(count_source, count_listed(more)), "today"), "");
@@ -172,7 +177,7 @@ static void t_counting_the_widest_rows_looks_at_each_part_three_times(ctest_t *t
 
 static void t_counting_narrow_rows_looks_at_each_part_four_times_at_most(ctest_t *test) {
     const char *row = "{\"id\":\"row\",\"component\":\"Row\",\"children\":[\"say\",\"mark\"]},{\"id\":\"say\",\"component\":\"Text\","
-                      "\"text\":{\"@path\":\"what\"}},{\"id\":\"mark\",\"component\":\"Icon\",\"name\":\"home\"}";
+                      "\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"}},{\"id\":\"mark\",\"component\":\"Icon\",\"name\":\"home\"}";
     CHECK_EQ_U64(test, count_looked(test, count_listed(row), 3), 1 + 40 * (1 + 4 * 2));
 }
 
@@ -200,7 +205,7 @@ static void t_the_design_s_first_screen_is_counted_with_its_rows(ctest_t *test) 
     uint64_t found[SCREENDOC_SOURCES_MAX];
     CHECK_EQ_STR(test, screendoc_kit_reasons((const char *)today_json, "today"), "");
     screendoc_feed feed = screendoc_kit_feed(data);
-    CHECK_EQ_U64(test, screendoc_drawn(screendoc_kit_read(), &feed), 48);
+    CHECK_EQ_U64(test, screendoc_drawn(screendoc_kit_read(), &feed), 50);
     CHECK_EQ_U64(test, screendoc_stored(screendoc_kit_read(), &feed), 171);
     screendoc_found(screendoc_kit_read(), &feed, core_str_from_cstr("desk.alerts"), found);
     CHECK_EQ_U64(test, found[0], 1);

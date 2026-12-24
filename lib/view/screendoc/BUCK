@@ -22,13 +22,17 @@ c_library(
         "src/screendoc_setting.c",
         "src/screendoc_source.c",
         "src/screendoc_value.c",
+        "src/screendoc_verbatim.c",
         "src/screendoc_walk.c",
     ],
     headers = [
         "screendoc.h",
         "src/screendoc_internal.h",
     ],
-    deps = ["//lib/fmt/jutf8:jutf8"],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/view/screenweight:screenweight",
+    ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
@@ -37,7 +41,13 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-c_embed(name = "today_json", src = "tests/documents/today.json", symbol = "today_json", nul = True)
+c_embed(
+    name = "today_json",
+    src = "tests/documents/today.json",
+    symbol = "today_json",
+    nul = True,
+    visibility = ["//lib/view/screendoc/...", "//lib/view/screenframe/..."],
+)
 
 c_embed(name = "week_json", src = "tests/documents/week.json", symbol = "week_json", nul = True)
 
@@ -53,6 +63,7 @@ c_library(
     headers = ["tests/screendoc_kit.h"],
     deps = [],
     exported_deps = [":screendoc"],
+    visibility = ["//lib/view/screendoc/...", "//lib/view/screenframe/..."],
 )
 
 c_test(
@@ -66,6 +77,12 @@ c_test(name = "screendoc_refusals_test", srcs = ["tests/screendoc_refusals_test.
 c_test(name = "screendoc_count_test", srcs = ["tests/screendoc_count_test.c"], deps = [":kit", ":today_json"])
 
 c_test(name = "screendoc_hidden_test", srcs = ["tests/screendoc_hidden_test.c"], deps = [":kit"])
+
+c_test(
+    name = "screendoc_verbatim_test",
+    srcs = ["tests/screendoc_verbatim_test.c"],
+    deps = [":kit", ":today_json", ":week_json", ":channels_json", ":mynights_json"],
+)
 
 c_test(name = "screendoc_limits_test", srcs = ["tests/screendoc_limits_test.c"], deps = [":kit"])
 

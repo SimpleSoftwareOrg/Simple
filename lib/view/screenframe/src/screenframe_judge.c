@@ -126,3 +126,14 @@ screenframe_showing screenframe_judge(const screenframe_letters *letters, core_s
     }
     return all;
 }
+
+bool screenframe_empty(const screenframe_letters *letters, core_str_t text) {
+    for (size_t place = 0; place < text.len;) {
+        screenframe_sign sign = screenframe_sign_at(text, place);
+        bool space = sign.point <= SCREENFRAME_SPACE || screenframe_space(sign.point);
+        if (sign.bytes == 0) return false;
+        if (!space && (letters->signs == NULL || !screenframe_like_space(letters->signs, sign.point))) return false;
+        place += sign.bytes;
+    }
+    return true;
+}
