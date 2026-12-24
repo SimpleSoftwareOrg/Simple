@@ -7,6 +7,8 @@
 #include "apps/club/app/tests/club_life_twins.h"
 #include "ctest/ctest.h"
 
+enum { REMOVED_TURNS = 4 };
+
 static char removed_post[CLUB_LIFE_POST_CHARS];
 
 static bool removed_live(uint8_t channel) {
@@ -47,7 +49,7 @@ static void removed_ends(ctest_t *test) {
 }
 
 static void removed_as_told(ctest_t *test) {
-    CHECK(test, club_life_spoken_alert(CLUB_LIFE_THIS_WEEK));
+    CHECK(test, club_life_spoken_alert_if_wrong(CLUB_LIFE_THIS_WEEK));
     removed_ends(test);
 }
 
@@ -58,7 +60,8 @@ static bool removed_said(void) {
 
 static void club_life_removed_as_told_after_a_new_place(ctest_t *test) {
     CHECK(test, removed_live(CLUB_LIFE_TWINS_TELEGRAM) && removed_new_place() && removed_approved());
-    removed_as_told(test);
+    CHECK(test, club_life_spoken_all(CLUB_LIFE_THIS_WEEK, REMOVED_TURNS, false));
+    removed_ends(test);
 }
 
 static void club_life_removed_as_told_viber(ctest_t *test) {
@@ -99,7 +102,8 @@ static void club_life_removed_said_after_a_new_place(ctest_t *test) {
 static void club_life_removed_said_after_an_approval_for_the_old_message(ctest_t *test) {
     CHECK(test, removed_live(CLUB_LIFE_TWINS_TELEGRAM) && removed_new_place() && removed_approved());
     CHECK(test, !removed_said() && strstr(club_life_reply(), "call withdraw, then do what its answer says") != NULL);
-    removed_as_told(test);
+    CHECK(test, club_life_spoken_do(CLUB_LIFE_THIS_WEEK, "call withdraw, then do what its answer says, then edit, approve and schedule"));
+    removed_ends(test);
 }
 
 static void club_life_removed_said_after_the_start(ctest_t *test) {
