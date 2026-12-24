@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "wirepass",
@@ -82,4 +82,67 @@ c_test(
         "tests/wirekit.c",
     ],
     deps = [":wirekit"],
+)
+
+c_library(
+    name = "labjudge_run",
+    srcs = [
+        "src/labdigest.c",
+        "src/labfiles.c",
+        "src/labjudge.c",
+        "src/labline.c",
+    ],
+    headers = [
+        "labdigest.h",
+        "labjudge.h",
+        "labline.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "labwork_run",
+    srcs = ["src/labwork.c"],
+    headers = ["labwork.h"],
+    deps = [
+        ":labjudge_run",
+        "//lib/io/posix_clock:posix_clock",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "labwork",
+    srcs = ["src/labwork_main.c"],
+    deps = [":labwork_run"],
+)
+
+c_binary(
+    name = "labjudge",
+    srcs = ["src/labjudge_main.c"],
+    deps = [":labjudge_run"],
+)
+
+c_test(
+    name = "labjudge_test",
+    srcs = ["tests/labjudge_test.c"],
+    deps = [":labjudge_run"],
+)
+
+c_test(
+    name = "labwork_test",
+    srcs = ["tests/labwork_test.c"],
+    deps = [
+        ":labjudge_run",
+        ":labwork_run",
+    ],
+)
+
+c_fuzz(
+    name = "labjudge_fuzz",
+    srcs = ["tests/labjudge_fuzz.c"],
+    deps = [":labjudge_run"],
 )
