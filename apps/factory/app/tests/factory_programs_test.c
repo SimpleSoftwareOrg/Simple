@@ -159,9 +159,10 @@ static const char *const all_names[] = {
     "factory-said", "factory-disk-watch", "docker-2"};
 
 static void t_the_rows_after_the_agent_are_the_last(ctest_t *test) {
-    factory_programs_spec spec = small_spec();
+    static factory_programs_spec spec;
     uint32_t count = sizeof last_names / sizeof last_names[0];
     uint32_t total = sizeof all_names / sizeof all_names[0];
+    spec = small_spec();
     CHECK(test, factory_programs_build(&programs, &spec));
     CHECK_EQ_U64(test, FACTORY_PROGRAMS, 40u);
     CHECK_EQ_U64(test, total, FACTORY_PROGRAMS);
@@ -201,9 +202,10 @@ static bool row_holds(const procd_program *row, const char *text) {
 }
 
 static void t_the_second_row_is_the_first_under_another_name(ctest_t *test) {
-    factory_programs_spec spec = small_spec();
+    static factory_programs_spec spec;
     const procd_program *first = &programs.rows[FACTORY_PROGRAM_RUN];
     const procd_program *second = &programs.rows[FACTORY_PROGRAM_SECOND];
+    spec = small_spec();
     CHECK(test, factory_programs_build(&programs, &spec));
     CHECK_EQ_STR(test, second->name, "docker-2");
     CHECK_EQ_STR(test, second->path, first->path);

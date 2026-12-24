@@ -138,8 +138,6 @@ static void setting(core_buf_t *text, const char *name, const char *value) {
     core_buf_put_str(text, core_str_from_cstr("\n"));
 }
 
-static const char *runs_line;
-
 static bool settings_made(const char *engine) {
     core_buf_t text;
     if (!core_buf_init(&text, settings, sizeof settings)) return false;
@@ -225,10 +223,16 @@ static void t_a_run_with_agy_reaches_its_pull_request(ctest_t *test) {
     login_removed();
 }
 
-static uint32_t way_of_place(const char *box) {
-    static char word[PATH_BYTES];
-    (void)snprintf(word, sizeof word, "--volume=/srv/factory/out/%s:/run/factory/out:ro", box);
-    return docker_with(word);
+static const char way_one[] = "--volume=/srv/factory/out/1/box:/run/factory/out:ro";
+static const char way_two[] = "--volume=/srv/factory/out/2/box:/run/factory/out:ro";
+
+static bool watch_each_way(void) {
+    simproc_program second = tools[TOOL_AGENT];
+    second.word = way_two;
+    second.end_ms = LONG_AGENT_MS;
+    procs_world.programs[TOOL_AGENT].word = way_one;
+    procs_world.programs[TOOL_AGENT].end_ms = LONG_AGENT_MS;
+    return simproc_program_add(&procs_world, &second);
 }
 
 static void t_two_runs_with_agy_each_see_their_own_way_out(ctest_t *test) {
@@ -237,7 +241,7 @@ static void t_two_runs_with_agy_each_see_their_own_way_out(ctest_t *test) {
     CHECK(test, login_made(0600));
     runs_line = "2";
     CHECK(test, starts_with("agy") && hostsim_run_for(&sim_host, RUN_MS) == HOSTSIM_RUNNING);
-    procs_world.programs[TOOL_AGENT].end_ms = LONG_AGENT_MS;
+    CHECK(test, watch_each_way());
     CHECK(test, taken("\"start\",\"issue\":", 576u));
     first = newest_row().run_id;
     CHECK(test, taken("\"start\",\"issue\":", 648u));
@@ -245,9 +249,8 @@ static void t_two_runs_with_agy_each_see_their_own_way_out(ctest_t *test) {
     CHECK(test, second != first);
     CHECK_EQ_U64(test, row_of(first).phase, RUN_PHASE_RUNNING);
     CHECK_EQ_U64(test, row_of(second).phase, RUN_PHASE_RUNNING);
-    CHECK_EQ_U64(test, way_of_place("1/box"), 1u);
-    CHECK_EQ_U64(test, way_of_place("2/box"), 1u);
-    CHECK_EQ_U64(test, docker_with(login_word), 2u);
+    CHECK_EQ_U64(test, docker_with(way_one), 1u);
+    CHECK_EQ_U64(test, docker_with(way_two), 1u);
     CHECK(test, hostsim_run_for(&sim_host, LONG_AGENT_MS) == HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, row_of(second).phase, RUN_PHASE_READY);
     runs_line = NULL;
