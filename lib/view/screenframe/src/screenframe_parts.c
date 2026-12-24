@@ -10,13 +10,8 @@ static const char parts_answers[] =
     ",{'id':'_signin_t','component':'Text','text':'Sign in again'}";
 
 static const char parts_foot[] =
-    ",{'id':'_who','component':'Column','align':'start','children':['_who_t','_out']}"
-    ",{'id':'_who_t','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'/_/who'}}"
-    ",{'id':'_out','component':'Button','child':'_out_t','action':{'event':{'name':'_out','context':{}}}}"
-    ",{'id':'_out_t','component':'Text','text':'Sign out here and in Claude'}";
-
-static const char parts_nothing[] =
-    ",{'id':'_nothing','component':'Text','text':'There is nothing more here for you now. You can ask Claude about the club.'}";
+    ",{'id':'_who','component':'Column','align':'start','children':['_who_t']}"
+    ",{'id':'_who_t','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'/_/who'}}";
 
 void frame_answers(core_buf_t *out) {
     frame_put(out, parts_answers, core_str_from_cstr(screendoc_answers));
@@ -81,6 +76,16 @@ static void parts_bar(frame_work *work) {
     for (uint32_t index = 0; index < page->tab_count; index++) parts_tab(work->out, &page->tabs[index], index);
 }
 
+static void parts_nothing(frame_work *work) {
+    core_str_t none = {0};
+    frame_words(work, "There is nothing more here for you now.", none);
+    if (work->page->advice.len > 0) core_buf_put_char(&work->words, ' ');
+    core_buf_put_str(&work->words, work->page->advice);
+    frame_put(work->out, ",{'id':'_nothing','component':'Text','juiVerbatim':true,'text':", none);
+    frame_put_string(work->out, core_buf_str(&work->words));
+    core_buf_put_char(work->out, '}');
+}
+
 static void parts_top(frame_work *work, bool bar, bool drawn) {
     core_str_t none = {0};
     frame_put(work->out, bar ? "{'id':'root','component':'Column','children':['_scroll','_bar']}"
@@ -103,7 +108,7 @@ void frame_parts(frame_work *work) {
     frame_head_parts(work);
     frame_notes_parts(work);
     for (uint32_t index = 0; drawn && index < page->doc->part_count; index++) parts_one(work, &page->doc->parts[index]);
-    if (frame_nothing(page)) frame_put(work->out, parts_nothing, none);
+    if (frame_nothing(page)) parts_nothing(work);
     frame_links_parts(work);
     frame_put(work->out, parts_foot, none);
     frame_answers(work->out);

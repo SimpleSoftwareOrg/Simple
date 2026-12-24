@@ -5,7 +5,7 @@
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 #include "lib/view/screendoc/today_json.h"
 
-enum { KIT_ROWS_ARENA = 8388608, KIT_WORK_ARENA = 4194304, KIT_READ_ARENA = 4194304, KIT_TEXT = 262144, KIT_WORD = 1024 };
+enum { KIT_ROWS_ARENA = 8388608, KIT_WORK_ARENA = 4194304, KIT_READ_ARENA = 4194304, KIT_TEXT = 524288, KIT_WORD = 1024 };
 
 const screenframe_note page_kit_unseen = {
     .name = {"unseen", 6}, .words = {"You may approve posts, but you cannot see the list. An owner can change that: Linden.", 85}};
