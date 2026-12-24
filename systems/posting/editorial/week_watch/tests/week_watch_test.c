@@ -95,7 +95,19 @@ static void t_an_unchanged_text_keeps_the_mark_and_a_removal_is_told(ctest_t *te
     CHECK(test, week_watch_find(&kit_state, kit_post) == NULL);
 }
 
-CTEST_SUITE("week_watch", {"a_move_and_a_move_back", t_a_move_and_a_move_back},
+static void t_an_event_pushed_out_is_never_removed(ctest_t *test) {
+    static const uint8_t first[WEEK_WATCH_ID_BYTES] = {1};
+    kit_open();
+    for (uint8_t num = 2u; num < 2u + WEEK_WATCH_EVENTS; num++) kit_event(num, KIT_FRIDAY + 30 * 86400, WEEK_WATCH_PUBLISHED);
+    CHECK_EQ_U64(test, kit_row(), 1u);
+    CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_UNWATCHED);
+    week_watch_event_removed(&kit_state, first);
+    CHECK_EQ_U64(test, kit_row(), 1u);
+    CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_REMOVED);
+}
+
+CTEST_SUITE("week_watch", {"an_event_pushed_out_is_never_removed", t_an_event_pushed_out_is_never_removed},
+             {"a_move_and_a_move_back", t_a_move_and_a_move_back},
             {"out_of_the_week_and_into_it", t_out_of_the_week_and_into_it},
             {"only_public_events_count", t_only_public_events_count},
             {"the_online_text_keeps_its_row_until_the_new_one_is_online",
