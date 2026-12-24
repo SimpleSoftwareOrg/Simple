@@ -134,6 +134,29 @@ static void t_a_node_that_shrinks_below_its_work_gets_no_more_of_it(ctest_t *tes
     for (uint32_t figure = 0; figure < FARM_FIGURES; figure++) check_shrunk(test, figure);
 }
 
+static void t_the_last_node_of_the_table_gets_work(ctest_t *test) {
+    nodework_demand demand = farm_demand(1);
+    nodework_demand size = farm_demand(SIZE);
+    farm_placed placed = {0};
+    CHECK(test, farm_open());
+    CHECK(test, farm_join(NODEBOOK_NODES - 1, &size));
+    want_jobs(test, 1, &demand);
+    CHECK_EQ_U64(test, farm_placed_count(), 1);
+    CHECK(test, farm_placed_at(0, &placed));
+    CHECK_EQ_U64(test, placed.event.node, NODEBOOK_NODES - 1);
+}
+
+static void t_all_of_this_holds_for_the_least_loaded_rule(ctest_t *test) {
+    static const ctest_fn cases[] = {
+        t_no_node_gets_more_than_its_size, t_a_suspect_node_gets_no_work, t_a_refusal_for_room_waits_for_the_next_report,
+        t_a_node_that_wants_no_new_work_gets_none, t_an_ended_try_keeps_its_place_until_the_node_forgets_it,
+        t_a_node_holds_at_most_32_tries, t_a_node_that_shrinks_below_its_work_gets_no_more_of_it,
+        t_the_last_node_of_the_table_gets_work,
+    };
+    farm_use_rule(NODEPLACE_LEAST_LOADED);
+    for (uint32_t index = 0; index < sizeof cases / sizeof cases[0]; index++) cases[index](test);
+}
+
 CTEST_SUITE("nodeplace_node", {"no_node_gets_more_than_its_size", t_no_node_gets_more_than_its_size},
             {"a_suspect_node_gets_no_work", t_a_suspect_node_gets_no_work},
             {"a_refusal_for_room_waits_for_the_next_report", t_a_refusal_for_room_waits_for_the_next_report},
@@ -141,4 +164,6 @@ CTEST_SUITE("nodeplace_node", {"no_node_gets_more_than_its_size", t_no_node_gets
             {"an_ended_try_keeps_its_place_until_the_node_forgets_it",
              t_an_ended_try_keeps_its_place_until_the_node_forgets_it},
             {"a_node_holds_at_most_32_tries", t_a_node_holds_at_most_32_tries},
-            {"a_node_that_shrinks_below_its_work_gets_no_more_of_it", t_a_node_that_shrinks_below_its_work_gets_no_more_of_it})
+            {"a_node_that_shrinks_below_its_work_gets_no_more_of_it", t_a_node_that_shrinks_below_its_work_gets_no_more_of_it},
+            {"the_last_node_of_the_table_gets_work", t_the_last_node_of_the_table_gets_work},
+            {"all_of_this_holds_for_the_least_loaded_rule", t_all_of_this_holds_for_the_least_loaded_rule})
