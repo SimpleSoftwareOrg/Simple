@@ -18,8 +18,8 @@ than in the plan. In C everything here begins with `people_`, because C keeps na
 | 5 | `members.team_left` | `team.left` | 16 |  | the module `members`; when a person is removed, once for each team, in the same step |
 | 6 | `members.invite_made` | `invite.made` | 96 | address (294), name (168) | the driver of the sign-in pages |
 | 7 | `members.invite_ended` | `invite.ended` | 16 |  | the module `members` |
-| 8 | `members.person_sealed` | - | 48 | address (294), name (168) | the driver that has the store of keys |
-| 9 | `members.invite_sealed` | - | 48 | address (294), name (168) | the driver that has the store of keys |
+| 8 | `members.person_sealed` | - | 56 | address (294), name (168) | the driver that has the store of keys |
+| 9 | `members.invite_sealed` | - | 56 | address (294), name (168) | the driver that has the store of keys |
 
 ## Fields
 
@@ -35,8 +35,8 @@ Each field with its place, type and range. A field without a range takes every v
 | `team_left` | 0 `person` u32, not 0; 4 `project` u32, not 0; 8 `by_person` u32, not 0; 12 `why` u8, 1 to 3; 13 `reserved` u8[3] |
 | `invite_made` | 0 `until_us` i64, 1 to 2^63 - 1; 8 `invite` u32, not 0; 12 `by_person` u32, not 0; 16 `code_digest` u8[32]; 48 `address_digest` u8[32]; 80 `address_bytes` u16, 1 to 294; 82 `name_bytes` u16, 0 to 168; 84 `digest_key` u16, not 0; 86 `held` u8, 1 to 2; 87 `seal_version` u8; 88 `key_sort` u8, 2; 89 `reserved` u8[7] |
 | `invite_ended` | 0 `invite` u32, not 0; 4 `by_person` u32; 8 `how` u8, 1 to 3; 9 `why` u8, 0 to 3; 10 `reserved` u8[6] |
-| `person_sealed` | 0 `address_digest` u8[32]; 32 `person` u32, not 0; 36 `address_bytes` u16, 1 to 294; 38 `name_bytes` u16, 0 to 168; 40 `digest_key` u16, not 0; 42 `held` u8, 1 to 2; 43 `seal_version` u8; 44 `key_sort` u8, 1; 45 `reserved` u8[3] |
-| `invite_sealed` | 0 `address_digest` u8[32]; 32 `invite` u32, not 0; 36 `address_bytes` u16, 1 to 294; 38 `name_bytes` u16, 0 to 168; 40 `digest_key` u16, not 0; 42 `held` u8, 1 to 2; 43 `seal_version` u8; 44 `key_sort` u8, 2; 45 `reserved` u8[3] |
+| `person_sealed` | 0 `address_digest` u8[32]; 32 `person` u32, not 0; 36 `by_person` u32; 40 `address_bytes` u16, 1 to 294; 42 `name_bytes` u16, 0 to 168; 44 `digest_key` u16, not 0; 46 `held` u8, 1 to 2; 47 `seal_version` u8; 48 `key_sort` u8, 1; 49 `why` u8, 1 to 3; 50 `reserved` u8[6] |
+| `invite_sealed` | 0 `address_digest` u8[32]; 32 `invite` u32, not 0; 36 `by_person` u32; 40 `address_bytes` u16, 1 to 294; 42 `name_bytes` u16, 0 to 168; 44 `digest_key` u16, not 0; 46 `held` u8, 1 to 2; 47 `seal_version` u8; 48 `key_sort` u8, 2; 49 `why` u8, 1 to 3; 50 `reserved` u8[6] |
 
 ## Names and mail addresses
 
@@ -68,6 +68,9 @@ there whole. It is written when the key of the digests changes, when a person ge
 address changes. `invite_sealed` is the same for an open invitation: a new `invite_made` would need a new number and a new code, and the
 link that was sent would end. For a person or an invitation that is not in the list any more, both change nothing. Neither changes who is an
 owner.
+
+`why` in both: 1 a new key of the digests, 2 a new version of the key, 3 the name or the address changed. `by_person` is who did it, 0 the
+machine. **With `why` 3 it is never 0**: a reader refuses such an event, because `lib/rt/evcat` cannot check one field against another.
 
 **A new key for the digests** goes in this order, at the start of the application, before it lets anybody in:
 

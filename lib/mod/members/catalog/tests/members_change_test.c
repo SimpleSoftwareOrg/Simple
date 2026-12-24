@@ -193,7 +193,8 @@ static void write_invite(ctest_t *test, uint32_t invite, char address) {
 
 static void write_person_sealed(ctest_t *test, uint32_t person, char address, uint16_t number) {
     people_person_sealed sealed = {.person = person, .address_bytes = TEXT_BYTES, .digest_key = number, .held = PEOPLE_SEALED,
-        .seal_version = NEW_NUMBER, .key_sort = PEOPLE_KEY_OF_PERSON};
+        .seal_version = NEW_NUMBER, .key_sort = PEOPLE_KEY_OF_PERSON,
+        .by_person = number == NEW_NUMBER ? 0 : OWNER, .why = number == NEW_NUMBER ? PEOPLE_NEW_DIGEST_KEY : PEOPLE_NEW_TEXT};
     const char text[TEXT_BYTES] = {NEW_NUMBER, address};
     digest_of(address, number, sealed.address_digest);
     write_line(test, &people_person_sealed_entry, &sealed, text);
@@ -201,7 +202,8 @@ static void write_person_sealed(ctest_t *test, uint32_t person, char address, ui
 
 static void write_invite_sealed(ctest_t *test, uint32_t invite, char address, uint16_t number) {
     people_invite_sealed sealed = {.invite = invite, .address_bytes = TEXT_BYTES, .digest_key = number, .held = PEOPLE_SEALED,
-        .seal_version = NEW_NUMBER, .key_sort = PEOPLE_KEY_OF_INVITATION};
+        .seal_version = NEW_NUMBER, .key_sort = PEOPLE_KEY_OF_INVITATION,
+        .by_person = number == NEW_NUMBER ? 0 : OWNER, .why = number == NEW_NUMBER ? PEOPLE_NEW_DIGEST_KEY : PEOPLE_NEW_TEXT};
     const char text[TEXT_BYTES] = {NEW_NUMBER, address};
     digest_of(address, number, sealed.address_digest);
     write_line(test, &people_invite_sealed_entry, &sealed, text);
