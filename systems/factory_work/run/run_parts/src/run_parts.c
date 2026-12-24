@@ -191,6 +191,9 @@ static const run_screen_prop run_phase_props[] = {
 static const run_screen_prop run_facts_props[] = {
     {"text", "{\"@path\":\"/facts\"}"},
 };
+static const run_screen_prop run_spent_props[] = {
+    {"text", "{\"@path\":\"/spent\"}"},
+};
 static const run_screen_prop run_result_props[] = {
     {"text", "{\"@path\":\"/result\"}"},
 };
@@ -429,6 +432,7 @@ static const run_screen_part run_screen_parts[] = {
     {"run_status", "Timeline", run_status_props, sizeof run_status_props / sizeof run_status_props[0], RUN_SCREEN_FIXED},
     {"run_phase", "TimelineItem", run_phase_props, sizeof run_phase_props / sizeof run_phase_props[0], RUN_SCREEN_LIVE_TONE},
     {"run_facts", "Text", run_facts_props, sizeof run_facts_props / sizeof run_facts_props[0], RUN_SCREEN_FIXED},
+    {"run_spent", "Text", run_spent_props, sizeof run_spent_props / sizeof run_spent_props[0], RUN_SCREEN_FIXED},
     {"run_result", "Text", run_result_props, sizeof run_result_props / sizeof run_result_props[0], RUN_SCREEN_FIXED},
     {"run_pull", "Text", run_pull_props, sizeof run_pull_props / sizeof run_pull_props[0], RUN_SCREEN_FIXED},
     {"run_why", "Text", run_why_props, sizeof run_why_props / sizeof run_why_props[0], RUN_SCREEN_FIXED},

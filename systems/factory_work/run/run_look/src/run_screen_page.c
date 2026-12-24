@@ -80,8 +80,23 @@ static bool refused_here(const run_screen_sight *sight) {
     return refused_from(sight) == patch->run_id;
 }
 
+static bool is_open(const run_screen_patch *patch, uint8_t what) {
+    return patch != NULL && patch->what == what;
+}
+
+static void log_children(run_screen_children *list, const run_screen_sight *sight, const run_screen_spoken *spoken) {
+    add(list, "patch_buttons", true);
+    add(list, "patch_facts", true);
+    add(list, "patch_note", run_screen_patch_noted(sight));
+    add(list, "run_answer", spoken->answer && refused_here(sight));
+}
+
 static void line_children(run_screen_children *list, const run_screen_sight *sight, const run_screen_spoken *spoken) {
     if (run_screen_shown_patch(sight) == NULL) return;
+    if (is_open(run_screen_shown_patch(sight), RUN_SHOW_LOG)) {
+        log_children(list, sight, spoken);
+        return;
+    }
     add(list, "patch_name", run_screen_patch_named(sight));
     add(list, "patch_facts", true);
     add(list, "patch_chain", spoken->chain);
@@ -99,10 +114,6 @@ static void note_children(run_screen_children *list, const run_screen_sight *sig
     add(list, "patch_does", true);
 }
 
-static bool is_open(const run_screen_patch *patch, uint8_t what) {
-    return patch != NULL && patch->what == what;
-}
-
 static void part_children(run_screen_children *list, const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     bool many = patch != NULL && patch->parts > 1u;
@@ -110,8 +121,8 @@ static void part_children(run_screen_children *list, const run_screen_sight *sig
     bool note = is_open(patch, RUN_SHOW_NOTE);
     const run_ledger_row *row = patch == NULL ? NULL : run_ledger_find(sight->ledger, patch->run_id);
     if (is_open(patch, RUN_SHOW_LOG)) {
-        add(list, "patch_stop", run_ledger_can(row, RUN_VERB_STOP));
         add(list, "patch_close", true);
+        add(list, "patch_stop", run_ledger_can(row, RUN_VERB_STOP));
         return;
     }
     add(list, "patch_back", many);
@@ -213,6 +224,7 @@ static bool has_buttons(const run_screen_sight *sight) {
 static void run_children(run_screen_children *list, const run_screen_spoken *spoken, bool buttons) {
     add(list, "run_status", true);
     add(list, "run_buttons", buttons);
+    add(list, "run_spent", true);
     add(list, "run_answer", spoken->answer);
     add(list, "run_result", spoken->result);
     add(list, "run_pull", spoken->pull);

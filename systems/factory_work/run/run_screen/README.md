@@ -40,12 +40,23 @@ whatever `hide_step` calls hidden, judged on the whole line before it is cut int
 **The followed run** (`run_screen_followed`) is the newest one, or the run whose log page is open. Only its lines are held: when it
 changes, the held lines go and the last 48 of the other run are asked for. An answer reads at most two stored pieces, and an agent
 that prints now and then leaves one line or a few in each: the 48 lines come oldest first, two pieces a second: 9 to 14
-seconds, counted from the stored pieces of our own long runs. As long as lines are missing at the end the page and the card say
-"Reading the log: 12 of 48 lines".
+seconds, counted from the stored pieces of our own long runs. As long as lines are missing at the end and fewer than 48 are held, the page
+and the card say "Reading the log: 12 of 48 lines"; a run that only prints faster than it is read is not called that.
 
 Apart from that change, asking only on ticks makes the screen ask at most once a second. A window that starts after the held lines (more than 48 new
 lines, or lines the output index evicted) restarts the held lines there. An empty window that is not `whole` is skipped. A line
 that a later chunk continues is shown up to the end of its first chunk only.
+
+No action's context may hold a value that changes by itself while a run works or a page is reloaded (a time, a count, the
+facts), or the window refuses the press ("Not sent: the page has just changed", jui#1447). A context names the thing, never
+its state: the row's `id`, the typed `/issue`, `/minutes`, `/steps`, and on the patch page `/patch/run`, `/patch/back`,
+`/patch/next`, `/patch/what`. `run_names_test` holds every action of the parts to this list. Publish names the run only: that
+the shown patch is still the checked one is the server's check, not the window's.
+
+The card's buttons stand right under the run's phase, time and issue, none of which changes its number of lines while the run
+works; what does (tokens, how much of the log is read, the reason it ended, the words about it) comes below them. On the log
+page the buttons come first too, then the facts and the note, which appears, changes and goes, then the log; Close stands
+before Stop, so that it does not take the place of Stop when the run ends.
 
 ## The look (`run_screen_look.h`)
 
@@ -167,7 +178,9 @@ page, and `Note` opens "Note sent for run N": the words the follow-up was starte
 `run.follows`, so a replay of an older log has them too: the four newest runs, at most 1,024 bytes each, a longer one ends in "...".
 An older one says "The note is no longer kept.". A note that the scan for keys refused, or could not check, is not shown and the page says
 which of the two, also when the page stood open as the scan refused it (the fold then drops the text); a run that failed
-for another reason before its agent started shows it. "Retry" starts a run from scratch: no parent, no note, no button. No tool answer, commit message or pull
+for another reason before its agent started shows it. "Retry" starts a run from scratch: no parent, no note, no button. The card of a failed follow-up says so ("Retry starts from
+scratch, without the note."), and while the run it came from can still be continued also where to send the note again. Not after
+the three clone failures that say "start the issue again": a note from the same patch would fail the same way. No tool answer, commit message or pull
 request holds the note.
 
 **The disk page.** "Disks" puts a page in place of the heading, the form, the lists and the run's card: what the watch does, a line for every

@@ -42,17 +42,21 @@ void run_screen_say_log_facts(core_buf_t *into, const run_screen_sight *sight, c
     }
     run_screen_put_time(into, sight, row);
     run_words_put(into, ". ");
-    run_screen_put_facts(into, sight, row);
+    run_screen_put_issue(into, sight, row);
+    run_words_put(into, ", ");
+    run_screen_put_spent(into, row);
     run_words_put(into, ".");
 }
 
 bool run_screen_is_reading(const run_screen_sight *sight) {
-    return sight->screen != NULL && sight->screen->next < sight->screen->total;
+    const run_view *screen = sight->screen;
+    return screen != NULL && screen->next < screen->total && screen->log_count < RUN_OUTPUT_LINES_MAX;
 }
 
 void run_screen_put_reading(core_buf_t *into, const run_view *screen) {
+    uint64_t lines = screen->log_count + (screen->total - screen->next);
     run_words_count(into, "Reading the log: ", screen->log_count, "");
-    run_words_count(into, " of ", screen->log_count + (screen->total - screen->next), " lines");
+    run_words_count(into, " of ", lines < RUN_OUTPUT_LINES_MAX ? lines : RUN_OUTPUT_LINES_MAX, " lines");
 }
 
 bool run_screen_log_noted(const run_screen_sight *sight, const run_ledger_row *row) {

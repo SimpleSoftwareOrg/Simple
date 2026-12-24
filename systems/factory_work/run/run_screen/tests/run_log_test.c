@@ -85,6 +85,24 @@ static void t_another_page_gives_the_card_its_log_back(ctest_t *test) {
     CHECK(test, comes("b1\nb2\n"));
 }
 
+static void take_row_of_the_page(run_ledger_row *row) {
+    const run_screen_patch *patch = &screen_bench_view()->patch;
+    row->run_id = patch->run_id;
+    row->patch_bytes = patch->bytes;
+    memcpy(row->patch, patch->hash, sizeof row->patch);
+}
+
+static void t_the_log_page_is_no_look_at_the_patch(ctest_t *test) {
+    static run_ledger_row row;
+    two_print_in_turns(test);
+    CHECK(test, screen_bench_ended(OLDER) == EVTEST_OK && screen_bench_patch(OLDER, "diff --git a/a b/a\n") == EVTEST_OK);
+    CHECK(test, shows(OLDER, RUN_SHOW_PATCH));
+    take_row_of_the_page(&row);
+    CHECK(test, row.run_id == OLDER && run_screen_opened(screen_bench_view(), &row));
+    CHECK(test, shows(OLDER, RUN_SHOW_LOG) && !run_screen_shows(screen_bench_view(), &row));
+    CHECK(test, !run_screen_opened(screen_bench_view(), &row));
+}
+
 static void t_the_disk_page_gives_it_back_too(ctest_t *test) {
     two_print_in_turns(test);
     CHECK(test, opens(OLDER, "a1\na2\n") && shows(0, RUN_SHOW_DISK) && holds("b1\nb2\n"));
@@ -128,6 +146,7 @@ static void t_an_unknown_run_has_no_lines(ctest_t *test) {
 }
 
 CTEST_SUITE("run_log",
+            {"the_log_page_is_no_look_at_the_patch", t_the_log_page_is_no_look_at_the_patch},
             {"a_switch_asks_for_the_lines_of_the_other_run", t_a_switch_asks_for_the_lines_of_the_other_run},
             {"a_long_log_comes_two_pieces_a_second", t_a_long_log_comes_two_pieces_a_second},
             {"the_disk_page_gives_it_back_too", t_the_disk_page_gives_it_back_too},

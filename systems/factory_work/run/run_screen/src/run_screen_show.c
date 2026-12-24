@@ -148,6 +148,7 @@ static void open_live(run_screen_patch *patch, const ev_head *head, const run_sh
     patch->shown_us = head->time_us;
     patch->rows = 0;
     patch->text_bytes = 0;
+    memset(patch->text, 0, sizeof patch->text);
     patch->marked = 0;
     patch->what = event->what;
     patch->open = 1;

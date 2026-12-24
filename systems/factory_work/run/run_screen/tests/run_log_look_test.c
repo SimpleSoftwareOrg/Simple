@@ -105,7 +105,7 @@ static void t_the_page_has_the_run_its_log_stop_and_close(ctest_t *test) {
 
 static void t_the_page_says_the_time_and_who_waits(ctest_t *test) {
     CHECK(test, open_page() != NULL && look_kit_emits());
-    CHECK(test, look_kit_has("[\"patch_facts\",\"patch_note\",\"patch_buttons\"]") && look_kit_has("[\"patch_stop\",\"patch_close\"]"));
+    CHECK(test, look_kit_has("[\"patch_buttons\",\"patch_facts\",\"patch_note\"]") && look_kit_has("[\"patch_close\",\"patch_stop\"]"));
     CHECK(test, look_kit_has("\"stop\":true"));
     CHECK(test, look_kit_has("\"facts\":\"1 min 0 s. Issue #576, 0 tokens.\",\"note\":\"The log of run 1001 is not followed while this page is open.\""));
     CHECK(test, look_kit_has("\"words\":\"\"") && look_kit_has("\"name\":\"\""));
@@ -114,7 +114,7 @@ static void t_the_page_says_the_time_and_who_waits(ctest_t *test) {
 static void t_a_stopped_run_can_not_be_stopped_twice(ctest_t *test) {
     run_ledger_row *row = open_page();
     row->halt = RUN_HALT_PERSON;
-    CHECK(test, shows("Log of run 1000, #576: Stopping") && look_kit_has("\"stop\":false") && look_kit_has("[\"patch_stop\",\"patch_close\"]"));
+    CHECK(test, shows("Log of run 1000, #576: Stopping") && look_kit_has("\"stop\":false") && look_kit_has("[\"patch_close\",\"patch_stop\"]"));
 }
 
 static void ends(run_ledger_row *row, uint8_t phase) {
@@ -152,7 +152,7 @@ static void t_the_page_says_how_much_of_the_log_is_read(ctest_t *test) {
     CHECK(test, shows("\"note\":\"Reading the log: 12 of 48 lines. Reason: "));
     ends(&row[1], RUN_PHASE_READY);
     row->phase = RUN_PHASE_RUNNING;
-    CHECK(test, shows("\"note\":\"Reading the log: 12 of 48 lines.\"") && look_kit_has("[\"patch_facts\",\"patch_note\",\"patch_buttons\"]"));
+    CHECK(test, shows("\"note\":\"Reading the log: 12 of 48 lines.\"") && look_kit_has("[\"patch_buttons\",\"patch_facts\",\"patch_note\"]"));
     reads(100, 100);
     CHECK(test, look_kit_emits() && !look_kit_has("Reading the log"));
 }
@@ -160,15 +160,47 @@ static void t_the_page_says_how_much_of_the_log_is_read(ctest_t *test) {
 static void t_the_card_says_it_after_a_close(ctest_t *test) {
     (void)open_two();
     reads(64, 100);
-    CHECK(test, shows("0 tokens. Reading the log: 12 of 48 lines\""));
+    CHECK(test, shows("\"facts\":\"Issue #577\",\"spent\":\"0 tokens. Reading the log: 12 of 48 lines\""));
     reads(100, 100);
     CHECK(test, shows("0 tokens\"") && !look_kit_has("Reading the log"));
+}
+
+static void two_come_of_three(uint64_t total) {
+    run_output_window window = {.run_id = NEWEST, .total = total, .count = 2, .stream = RUN_SCREEN_STREAM, .status = RUN_OUTPUT_CUT,
+                                .text_bytes = 4};
+    window.first = run_screen_ask_from(&look_kit_view, total);
+    run_screen_merge(&look_kit_view, &window, (const unsigned char *)"a\nb\n");
+}
+
+static uint32_t come(uint32_t from, uint32_t until) {
+    uint32_t said = 0;
+    for (uint32_t second = from; second <= until; second++) {
+        two_come_of_three(3u * second);
+        if (shows("Reading the log")) said++;
+    }
+    return said;
+}
+
+static void t_a_run_that_is_always_ahead_is_not_called_reading(ctest_t *test) {
+    (void)open_two();
+    CHECK_EQ_U64(test, come(1u, 23u), 23u);
+    CHECK(test, look_kit_has("Reading the log: 46 of 48 lines\""));
+    CHECK_EQ_U64(test, come(24u, 46u), 0u);
+    CHECK_EQ_U64(test, look_kit_view.log_count, RUN_OUTPUT_LINES_MAX);
+    CHECK_EQ_U64(test, look_kit_view.total - look_kit_view.next, 46u);
+}
+
+static void t_a_log_that_starts_again_is_read_again(ctest_t *test) {
+    (void)open_two();
+    (void)come(1u, 46u);
+    CHECK_EQ_U64(test, come(47u, 47u), 1u);
+    CHECK(test, look_kit_has("Reading the log: 2 of 48 lines\"") && look_kit_view.log_first == 93u);
 }
 
 static void t_only_a_working_card_is_said_to_wait(ctest_t *test) {
     run_ledger_row *row = open_page();
     ends(&row[1], RUN_PHASE_READY);
-    CHECK(test, shows("[\"patch_facts\",\"patch_buttons\"]") && !look_kit_has("is not followed") && look_kit_has("\"note\":\"\""));
+    CHECK(test, shows("[\"patch_buttons\",\"patch_facts\"]") && !look_kit_has("is not followed") && look_kit_has("\"note\":\"\""));
     look_kit_view.patch.run_id = PRESSED;
     CHECK(test, shows("\"title\":\"Log of run 77\"") && look_kit_has("\"facts\":\"This run is no longer listed.\""));
 }
@@ -178,9 +210,9 @@ static void t_a_refused_stop_stands_on_the_page(ctest_t *test) {
     look_kit_view.verb = RUN_VERB_STOP;
     look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
     look_kit_view.refused_run = LOOK_KIT_RUN;
-    CHECK(test, shows("[\"patch_facts\",\"patch_note\",\"run_answer\",\"patch_buttons\"]"));
+    CHECK(test, shows("[\"patch_buttons\",\"patch_facts\",\"patch_note\",\"run_answer\"]"));
     look_kit_view.refused_run = NEWEST;
-    CHECK(test, shows("[\"patch_facts\",\"patch_note\",\"patch_buttons\"]"));
+    CHECK(test, shows("[\"patch_buttons\",\"patch_facts\",\"patch_note\"]"));
 }
 
 CTEST_SUITE("run_log_look",
@@ -194,5 +226,7 @@ CTEST_SUITE("run_log_look",
             {"the_page_stays_and_says_how_the_run_ended", t_the_page_stays_and_says_how_the_run_ended},
             {"the_page_says_how_much_of_the_log_is_read", t_the_page_says_how_much_of_the_log_is_read},
             {"the_card_says_it_after_a_close", t_the_card_says_it_after_a_close},
+            {"a_run_that_is_always_ahead_is_not_called_reading", t_a_run_that_is_always_ahead_is_not_called_reading},
+            {"a_log_that_starts_again_is_read_again", t_a_log_that_starts_again_is_read_again},
             {"only_a_working_card_is_said_to_wait", t_only_a_working_card_is_said_to_wait},
             {"a_refused_stop_stands_on_the_page", t_a_refused_stop_stands_on_the_page})
