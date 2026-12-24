@@ -93,7 +93,7 @@ state posting editorial.schedule 3b3870ceb50d5a09
 state posting editorial.rules 874ccd669dab1cf0
 state posting editorial.drafting 9b195d9934a5b71e
 state posting editorial.posting_access 57ad9ed0b75c4a91
-state posting editorial.posting_alerts d24c9253112923a3
+state posting editorial.posting_alerts 30c023eaeb6d7b89
 state posting editorial.setup_owners 31ba956a56c04294
 state posting editorial.pub_marks ce00217b82635f9b
 state posting editorial.pub_follow b0700ff143bba0d9

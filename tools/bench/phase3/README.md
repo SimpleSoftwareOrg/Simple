@@ -37,12 +37,14 @@ Comparing a build with itself says nothing about a change, so what the run holds
 
 | Line | Meaning |
 |---|---|
-| `kind <system> <event> <number> <records> <sum>` | every record of that kind; the sum chains each payload, its time and the kind of the record before it, so a changed byte, one record more and a new order all show |
+| `kind <system> <event> <number> <records> <sum>` | every record of that kind; the sum chains each payload, its time and the kind of the record before it, so a changed byte, one record more and two records of different kinds that change places all show; two neighbouring rows that change places do not move the row lines |
 | `row <system>.<slot> <row kind> <index> <name> <records> <sum>` | one declared row (a tool, family, action, server or endpoint); a changed word changes its row's line alone |
 | `open <records> <sum>` | the OPEN record: systems, catalog heads and routes |
 
 The row hash inside `endpoints.verdict` is zeroed before summing, so that two changed words do not meet on one line.
-COMMIT records are left out. A change that moves these lines states why in its PR; the lines are written by
+COMMIT records are left out. Nor does the text show `seq` and `cause` in any head, the origin (system, `seq`, offset)
+of a RECEIVED record, or the 64-byte file header: a damaged file is caught by the verifying replay, a changed engine by
+the `evstep` and `evtest` tests. A change that moves these lines states why in its PR; the lines are written by
 
     phase3_new record /tmp/small.raw
     phase3_new summary /tmp/small.raw > tools/bench/phase3/tests/data/small.summary
