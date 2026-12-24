@@ -158,6 +158,46 @@ static void t_a_line_refused_after_the_last_taken_is_told_with_room(ctest_t *tes
     CHECK(test, answer_ends(client, "say 257 0\n"));
 }
 
+static bool answer_begins(uint32_t client, const char *text) {
+    const hostsim_unix_client *seen = hostsim_unix_client_of(&linelink_kit.net, client);
+    size_t len = strlen(text);
+    return seen != NULL && seen->answer_len >= len && memcmp(seen->answer, text, len) == 0;
+}
+
+static bool taken_300(void) {
+    if (!begin() || !fill(1, LINE_WAITING_MOST, 0) || !rounds(&deaf, 30)) return false;
+    if (!fill(LINE_WAITING_MOST + 1, 300, 0) || !rounds(&deaf, 30)) return false;
+    linelink_helper_cut(&deaf);
+    return linelink_kit_turns(3, STEP_MS) && linelink_kit_log()->taken[1] == 300;
+}
+
+static uint32_t greet_with_0_and_add_a_line(void) {
+    static const char head[] = "line 1 1 0\n";
+    uint32_t client;
+    if (!taken_300()) return 0;
+    client = linelink_raw(head, sizeof head - 1u);
+    if (!linelink_kit_turns(3, STEP_MS) || !fill(301, 301, 0) || !linelink_kit_turns(30, STEP_MS)) return 0;
+    return client;
+}
+
+static void t_who_greets_with_0_gets_the_last_256_and_none_is_written_over(ctest_t *test) {
+    const kit_log *log = linelink_kit_log();
+    const hostsim_unix_span one = {.ptr = "taken 45\n", .len = 9};
+    uint32_t client = greet_with_0_and_add_a_line();
+    CHECK(test, client != 0);
+    CHECK(test, answer_begins(client, "line 1 1 0\nsay 45 0\nsay 46 0\n"));
+    CHECK(test, answer_ends(client, "say 300 0\n"));
+    CHECK_EQ_U64(test, log->refusals, 0);
+    CHECK(test, hostsim_unix_client_more(&linelink_kit.net, client, linelink_kit.clock.mono_ms, one));
+    CHECK(test, linelink_kit_turns(4, STEP_MS));
+    CHECK_EQ_U64(test, log->taken[1], 45);
+    CHECK_EQ_U64(test, log->refusals, 1);
+    CHECK_EQ_U64(test, log->refused_number, 301);
+    CHECK(test, fill(301, 301, 0));
+    CHECK(test, linelink_kit_turns(4, STEP_MS));
+    CHECK(test, answer_ends(client, "say 300 0\nsay 301 0\n"));
+}
+
 static void t_a_refusal_is_told_after_a_crash_too(ctest_t *test) {
     const kit_log *log = linelink_kit_log();
     CHECK(test, begin());
@@ -231,6 +271,8 @@ CTEST_SUITE("linelink_wait",
             {"256_lines_wait_and_no_more", t_256_lines_wait_and_no_more},
             {"a_full_window_is_told_when_there_is_room", t_a_full_window_is_told_when_there_is_room},
             {"a_line_refused_after_the_last_taken_is_told_with_room", t_a_line_refused_after_the_last_taken_is_told_with_room},
+            {"who_greets_with_0_gets_the_last_256_and_none_is_written_over",
+             t_who_greets_with_0_gets_the_last_256_and_none_is_written_over},
             {"a_refusal_is_told_after_a_crash_too", t_a_refusal_is_told_after_a_crash_too},
             {"a_number_that_is_not_next_is_refused", t_a_number_that_is_not_next_is_refused},
             {"a_wrong_number_is_told_at_once_with_a_full_window", t_a_wrong_number_is_told_at_once_with_a_full_window},

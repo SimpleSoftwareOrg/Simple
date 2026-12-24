@@ -144,6 +144,9 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   channel out of the queue (`due_utc` = 0, still `DUE`). A call in flight stays. A new `editorial.pub_follow_op` puts it in again.
 - **Lost right:** an edit or a delete is refused like a late post when the channel's descriptor no longer has `CAN_EDIT` or `CAN_DELETE` at the
   moment the call would leave.
+- **Nothing beside an older message:** right before every call that makes a post (send, container, publish) the sender asks
+  `posting_content_out_of_pub`. Any answer but "nothing", or no row of its own and none free, and the call is refused before it is
+  made. Changes and deletions do not ask.
 - **Gap between posts:** a new post waits until `min_gap_s` of the channel descriptor has passed since the last new post that
   went out or may have gone out (`last_post_utc`, folded from stored `channels.ended` times, so a stop and a restart keep it).
   Edits, deletes and a post past the missed limit do not wait. A held post counts as `ready` in `chan_sync_waiting`. After a

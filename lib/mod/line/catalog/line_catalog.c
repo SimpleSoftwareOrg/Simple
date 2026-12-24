@@ -1,9 +1,12 @@
 #include "lib/mod/line/catalog/line_catalog.h"
 
 static const ev_field line_opened_fields[] = {
+    {.name = "heard", .scalar = EV_U64, .offset = offsetof(line_opened, heard), .count = 1,
+     .bounded = true, .low = 0, .high = INT64_MAX},
     {.name = "connection", .scalar = EV_U32, .offset = offsetof(line_opened, connection), .count = 1,
      .bounded = true, .low = 1, .high = LINE_CONNECTIONS},
-    {.name = "reserved", .scalar = EV_U32, .role = EV_RESERVED, .offset = offsetof(line_opened, reserved), .count = 1},
+    {.name = "spare", .scalar = EV_U32, .offset = offsetof(line_opened, spare), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field line_text_fields[] = {
@@ -13,6 +16,14 @@ static const ev_field line_text_fields[] = {
      .bounded = true, .low = 1, .high = LINE_CONNECTIONS},
     {.name = "length", .scalar = EV_U32, .role = EV_TAIL_PART, .offset = offsetof(line_text, length), .count = 1,
      .bounded = true, .low = 0, .high = LINE_TEXT_MOST},
+    {.name = "form", .scalar = EV_U8, .offset = offsetof(line_text, form), .count = 1,
+     .bounded = true, .low = LINE_FORM_PLAIN, .high = LINE_FORM_PLAIN},
+    {.name = "spare_byte", .scalar = EV_U8, .offset = offsetof(line_text, spare_byte), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "spare_code", .scalar = EV_U16, .offset = offsetof(line_text, spare_code), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "spare", .scalar = EV_U32, .offset = offsetof(line_text, spare), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field line_closed_fields[] = {
@@ -20,8 +31,10 @@ static const ev_field line_closed_fields[] = {
      .bounded = true, .low = 1, .high = LINE_CONNECTIONS},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(line_closed, reason), .count = 1,
      .bounded = true, .low = LINE_CLOSED_GONE, .high = LINE_CLOSED_REPLACED},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(line_closed, reserved),
-     .count = LINE_CLOSED_RESERVED_BYTES},
+    {.name = "spare_byte", .scalar = EV_U8, .offset = offsetof(line_closed, spare_byte), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "spare_code", .scalar = EV_U16, .offset = offsetof(line_closed, spare_code), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field line_taken_fields[] = {
@@ -29,7 +42,8 @@ static const ev_field line_taken_fields[] = {
      .bounded = true, .low = 1, .high = INT64_MAX},
     {.name = "connection", .scalar = EV_U32, .offset = offsetof(line_taken, connection), .count = 1,
      .bounded = true, .low = 1, .high = LINE_CONNECTIONS},
-    {.name = "reserved", .scalar = EV_U32, .role = EV_RESERVED, .offset = offsetof(line_taken, reserved), .count = 1},
+    {.name = "spare", .scalar = EV_U32, .offset = offsetof(line_taken, spare), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field line_refused_fields[] = {
@@ -39,8 +53,10 @@ static const ev_field line_refused_fields[] = {
      .bounded = true, .low = 1, .high = LINE_CONNECTIONS},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(line_refused, reason), .count = 1,
      .bounded = true, .low = LINE_REFUSED_FULL, .high = LINE_REFUSED_NUMBER},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(line_refused, reserved),
-     .count = LINE_REFUSED_RESERVED_BYTES},
+    {.name = "spare_byte", .scalar = EV_U8, .offset = offsetof(line_refused, spare_byte), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "spare_code", .scalar = EV_U16, .offset = offsetof(line_refused, spare_code), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 const ev_entry line_opened_entry = {

@@ -88,7 +88,8 @@ static void t_a_correction_that_cannot_go_out_keeps_its_row(ctest_t *test) {
     out_alert_names_the_destination(test);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
     CHECK(test, approval_kit_says("waiting: 1\n"));
-    CHECK(test, approval_kit_says(" rev=2 ch=1 state=failed "));
+    CHECK(test, approval_kit_says(" rev=2 ch=1 state=approved reason=this channel has another destination since then"));
+    CHECK(test, approval_kit_says(" action=route_ids_set route_id=0 channel=1 do=set it"));
     CHECK(test, walk_play(test, "nlead"));
     CHECK(test, !walk_act(test, 'c'));
 }
@@ -124,9 +125,9 @@ static void t_a_post_that_never_left_keeps_its_row(ctest_t *test) {
 }
 
 static void t_a_post_that_waits_for_its_week_says_both(ctest_t *test) {
-    static const char *const SAID[] = {" state=held action=resolve pub_id=", " reason=held for the week's batch: 1 of 2 approved; it goes nowhere yet:"
+    static const char *const SAID[] = {" state=held action=approve", " reason=held for the week's batch: 1 of 2 approved; it goes nowhere yet:"
                                        " channel 1 has no default destination. An owner sets it with route_ids_set, route_id 0 and channel 1"};
-    CHECK(test, walk_play(test, "QpldweN"));
+    CHECK(test, walk_play(test, "QplwledN"));
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
     for (size_t index = 0; index < sizeof SAID / sizeof SAID[0]; index++) CHECK(test, approval_kit_says(SAID[index]));
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alert kind=no_destination "));
@@ -192,7 +193,33 @@ static void t_a_withdrawn_post_was_sent_whatever_changed_before(ctest_t *test) {
     }
 }
 
+static void t_walk_a_lost_edit_right_ends_the_old_sheet(ctest_t *test) {
+    static const char *const STORIES[] = {"cweDalvC", "cwevDlC", "cwevDCl", "WNBcweDalvC", "lDwevC", "leacDwevC"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        CHECK(test, !walk_act(test, 'b') && approval_kit_says("content hash does not match the current text"));
+        CHECK(test, walk_act(test, 'v') && walk_act(test, 'b'));
+    }
+}
+
+static void t_walk_a_changed_destination_ends_the_old_sheet(ctest_t *test) {
+    static const char *const STORIES[][2] = {{"nwevV", "the destination changed since this post was shown"},
+                                             {"nlevV", "the destination changed since this post was shown"},
+                                             {"nlevd", "content hash does not match the current text"}};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        uint32_t calls;
+        CHECK(test, walk_play(test, STORIES[index][0]));
+        calls = approval_kit_calls();
+        CHECK(test, !walk_act(test, 'b') && approval_kit_says(STORIES[index][1]));
+        (void)walk_act(test, 'p');
+        approval_kit_run_to_call(test);
+        CHECK_EQ_U64(test, approval_kit_calls(), calls);
+    }
+}
+
 CTEST_SUITE("posting_walk_out",
+            {"a_changed_destination_ends_the_old_sheet", t_walk_a_changed_destination_ends_the_old_sheet},
+            {"a_lost_edit_right_ends_the_old_sheet", t_walk_a_lost_edit_right_ends_the_old_sheet},
             {"a_post_that_is_out_asks_for_nothing", t_a_post_that_is_out_asks_for_nothing},
             {"a_post_that_did_not_arrive_keeps_its_row", t_a_post_that_did_not_arrive_keeps_its_row},
             {"a_post_the_channel_put_off_keeps_its_row", t_a_post_the_channel_put_off_keeps_its_row},

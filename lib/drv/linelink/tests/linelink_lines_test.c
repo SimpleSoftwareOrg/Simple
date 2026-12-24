@@ -159,10 +159,86 @@ static void t_a_greeting_waits_for_a_line_on_its_way(ctest_t *test) {
     CHECK_EQ_U64(test, log->broken, 0);
 }
 
+static uint32_t greet_again_after_taken(ctest_t *test) {
+    uint32_t first;
+    CHECK(test, begin(0) && linelink_kit_ask(1, 1, 0) && linelink_kit_ask(1, 2, 0));
+    first = linelink_raw("line 1 1 0\n", 11);
+    CHECK(test, linelink_kit_turns(4, STEP_MS) && more(first, "taken 2\n") && linelink_kit_turns(3, STEP_MS));
+    CHECK_EQ_U64(test, linelink_kit_log()->taken[1], 2);
+    CHECK(test, hostsim_unix_client_end(&linelink_kit.net, first, linelink_kit.clock.mono_ms));
+    CHECK(test, linelink_kit_turns(3, STEP_MS));
+    return linelink_raw("line 1 1 1\n", 11);
+}
+
+static void t_what_is_above_heard_is_sent_again_once_the_greeting_is_stored(ctest_t *test) {
+    const kit_log *log = linelink_kit_log();
+    uint32_t second = greet_again_after_taken(test);
+    for (uint32_t index = 0; index < 4; index++) linelink_kit_link_only();
+    CHECK(test, answer_has(second, "line 1 1 0\n"));
+    CHECK(test, !answer_has(second, "say"));
+    CHECK(test, linelink_kit_host_only());
+    CHECK_EQ_U64(test, log->heard[1], 1);
+    CHECK_EQ_U64(test, log->taken[1], 1);
+    linelink_kit_link_only();
+    CHECK(test, answer_has(second, "line 1 1 0\nsay 2 0\n"));
+    CHECK(test, more(second, "taken 2\n") && linelink_kit_turns(4, STEP_MS));
+    CHECK_EQ_U64(test, log->taken[1], 2);
+    CHECK_EQ_U64(test, log->broken, 0);
+}
+
+static void t_a_greeting_waits_for_an_earlier_one_on_its_way(ctest_t *test) {
+    uint32_t first;
+    uint32_t second;
+    CHECK(test, begin(0));
+    first = linelink_raw("line 1 1 0\n", 11);
+    for (uint32_t index = 0; index < 3; index++) linelink_kit_link_only();
+    CHECK(test, answer_has(first, "line 1 1 0\n"));
+    CHECK(test, hostsim_unix_client_end(&linelink_kit.net, first, linelink_kit.clock.mono_ms));
+    second = linelink_raw("line 1 1 0\n", 11);
+    for (uint32_t index = 0; index < 5; index++) linelink_kit_link_only();
+    CHECK(test, !answer_has(second, "line"));
+    CHECK(test, linelink_kit_turns(3, STEP_MS));
+    CHECK(test, answer_has(second, "line 1 1 0\n"));
+    CHECK_EQ_U64(test, linelink_kit_log()->opened, 2);
+}
+
+static uint32_t say_with_refused(uint16_t kind) {
+    uint32_t client;
+    linelink_kit_refuse_kind = kind;
+    client = linelink_raw("line 1 1 0\nsay 1 0\n", 19);
+    (void)linelink_kit_turns(6, STEP_MS);
+    linelink_kit_refuse_kind = 0;
+    return client;
+}
+
+static void t_a_refused_opened_stops_no_line(ctest_t *test) {
+    uint32_t client;
+    CHECK(test, begin(0) && linelink_kit_ask(1, 1, 0));
+    client = say_with_refused(KIT_OPENED);
+    CHECK_EQ_U64(test, linelink_kit.host.refusals, 1);
+    CHECK_EQ_U64(test, linelink_kit_log()->opened, 1);
+    CHECK(test, answer_has(client, "say 1 0\n"));
+    CHECK(test, answer_has(client, "taken 1\n"));
+}
+
+static void t_a_refused_line_is_stored_and_taken_all_the_same(ctest_t *test) {
+    uint32_t client;
+    CHECK(test, begin(0));
+    client = say_with_refused(KIT_IN);
+    CHECK_EQ_U64(test, linelink_kit.host.refusals, 1);
+    CHECK_EQ_U64(test, linelink_kit_log()->came[1], 1);
+    CHECK(test, answer_has(client, "taken 1\n"));
+}
+
 CTEST_SUITE("linelink_lines",
             {"a_line_of_16_kib_and_one_byte_more", t_a_line_of_16_kib_and_one_byte_more},
             {"taken_comes_after_the_line_is_stored", t_taken_comes_after_the_line_is_stored},
             {"a_line_said_twice_is_stored_once_and_taken_twice", t_a_line_said_twice_is_stored_once_and_taken_twice},
             {"four_helpers_do_not_mix", t_four_helpers_do_not_mix},
             {"a_full_inbox_holds_a_line_and_loses_none", t_a_full_inbox_holds_a_line_and_loses_none},
-            {"a_greeting_waits_for_a_line_on_its_way", t_a_greeting_waits_for_a_line_on_its_way})
+            {"a_greeting_waits_for_a_line_on_its_way", t_a_greeting_waits_for_a_line_on_its_way},
+            {"what_is_above_heard_is_sent_again_once_the_greeting_is_stored",
+             t_what_is_above_heard_is_sent_again_once_the_greeting_is_stored},
+            {"a_greeting_waits_for_an_earlier_one_on_its_way", t_a_greeting_waits_for_an_earlier_one_on_its_way},
+            {"a_refused_opened_stops_no_line", t_a_refused_opened_stops_no_line},
+            {"a_refused_line_is_stored_and_taken_all_the_same", t_a_refused_line_is_stored_and_taken_all_the_same})

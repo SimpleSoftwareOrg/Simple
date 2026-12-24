@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "systems/posting/system/tests/posting_walk_kit.h"
+#include "systems/posting/system/tests/posting_walk_rules.h"
 
 void walk_take_back(void) {
     walk_world *world = walk_now();
@@ -22,8 +22,37 @@ static void walk_keep_what_is_live(void) {
     }
 }
 
+static void walk_remember_the_yes_before(uint32_t text) {
+    walk_world *world = walk_now();
+    if (text == world->approved_text) return;
+    world->has_yes_before = 1;
+    world->text_before = world->approved_text;
+    world->version_before = world->approved_version;
+    world->place_before = world->approved_place;
+}
+
+static bool walk_may_be_the_text_online(uint32_t text) {
+    const walk_world *world = walk_now();
+    if (world->call.is_open != 0 && world->call.text == text) return true;
+    for (uint32_t index = 0; index < world->message_count; index++) {
+        if (walk_is_own(&world->messages[index]) && world->messages[index].text == text) return true;
+    }
+    return false;
+}
+
+void walk_give_up_what_waits(void) {
+    walk_world *world = walk_now();
+    if (world->draft_text != world->approved_text || world->has_yes_before == 0) return;
+    if (walk_online() == 0 || walk_may_be_the_text_online(world->approved_text)) return;
+    world->approved_text = world->text_before;
+    world->approved_version = world->version_before;
+    world->approved_place = world->place_before;
+    world->has_yes_before = 0;
+}
+
 void walk_approved_as_shown(void) {
     walk_world *world = walk_now();
+    walk_remember_the_yes_before(walk_shown_text(world->shown));
     world->approved_version = world->shown_version;
     world->approved_place = world->shown_place;
     world->approved_text = walk_shown_text(world->shown);
@@ -100,4 +129,51 @@ void walk_judge_words_sent(const walk_call *call, const walk_message *message) {
     if (call->text != walk_now()->approved_text) walk_note(WALK_RULE_SHOWN, "a text goes out that is not the approved one", "");
     if (call->method != WALK_EDIT || message == NULL || message->is_taken_back == 0) return;
     walk_note(WALK_RULE_WITHDRAW, "a withdrawn post is changed, and no sheet said so", "");
+}
+
+bool walk_is_fair_to_withdraw(const char *row) {
+    const bool can_edit = (walk_now()->flags & EDITORIAL_CHAN_CAN_EDIT) != 0;
+    if (!walk_is_wanted() || (walk_says(row, "if its text is right") && !can_edit && walk_online() > 0)) return true;
+    if (walk_says(row, "by hand") && walk_by_hand_is_fair()) return true;
+    return walk_says(row, "edit") && (walk_online() == 0 || walk_old_words() != NULL);
+}
+
+bool walk_asks_to_remove_a_wanted_post(const char *row) {
+    static const char *const REMOVES[] = {"remove it by hand", "delete it there by hand", "delete it by hand", "delete the message there by hand"};
+    if (walk_online() == 0 || !walk_is_wanted() || walk_is_to_go()) return false;
+    if (walk_says(row, "correct the text there by hand") || walk_says(row, "change the message there by hand")) return false;
+    for (size_t index = 0; index < sizeof REMOVES / sizeof REMOVES[0]; index++) {
+        if (walk_says(row, REMOVES[index])) return true;
+    }
+    return false;
+}
+
+const char *walk_what_to_do(const char *row) {
+    const char *found = strstr(row, " do=");
+    return found == NULL ? row : found + 1;
+}
+
+bool walk_notice_lasts(const char *row) {
+    return walk_says(row, "this notice stays until the event is over");
+}
+
+static bool walk_notice_is_out_of_reach(const walk_message *message) {
+    const walk_world *world = walk_now();
+    if (!walk_is_own(message) || message->is_online == 0) return false;
+    if (message->place != world->place || (world->flags & EDITORIAL_CHAN_CAN_EDIT) == 0) return true;
+    return walk_clock() >= world->start_utc && message->is_number_typed != 0;
+}
+
+static bool walk_ends_with_its_event(const walk_world *world) {
+    if (walk_has_no_event() || walk_event_is_over() || world->is_withdrawn != 0) return false;
+    return world->status == WALK_PUBLISHED || world->status == WALK_COMPLETED;
+}
+
+bool walk_may_leave_a_notice(void) {
+    const walk_world *world = walk_now();
+    if (!walk_ends_with_its_event(world)) return false;
+    for (uint32_t index = 0; index < world->message_count; index++) {
+        if (walk_notice_is_out_of_reach(&world->messages[index])) return true;
+    }
+    return false;
 }

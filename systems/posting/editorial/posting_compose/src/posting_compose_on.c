@@ -26,9 +26,10 @@ static bool load_run(const ev_view *view, posting_compose_run *run) {
     run->content = posting_compose_read_content(view);
     run->publications = posting_compose_read_publications(view);
     run->drafting = posting_compose_read_drafting(view);
+    run->alerts = posting_compose_read_alerts(view);
     if (run->scratch == NULL || room < sizeof *run->scratch) return false;
     return run->access != NULL && run->posts != NULL && run->rules != NULL && run->content != NULL &&
-           run->publications != NULL && run->drafting != NULL;
+           run->publications != NULL && run->drafting != NULL && run->alerts != NULL;
 }
 
 bool posting_compose_caller_may(const posting_compose_run *run) {
@@ -140,15 +141,23 @@ static bool posts_accept(const posting_compose_run *run) {
 _Static_assert(offsetof(editorial_draft_wanted, actor) == sizeof(editorial_post_drafted),
                "editorial_draft_wanted starts with editorial_post_drafted");
 
-static void answer_created(const posting_compose_run *run, const posting_compose_input *input) {
+static void answer_created(const posting_compose_run *run, const posting_compose_input *input, int64_t now_utc) {
     posting_compose_answer answer = {.post_id = run->scratch->draft_fact.post_id, .created = true,
+                                     .watch_start_utc = input->start_utc, .zone = &run->rules->zone,
+                                     .watch_full = week_watch_full(&run->alerts->week, now_utc),
                                      .audit_outcome = POSTING_AUDIT_ALLOWED, .reason = POSTING_REASON_OK,
                                      .next = core_str_from_cstr(
                                          "next: show the post, then approve it with the content hash shown\n")};
+    posting_view_buf changed = {.data = run->scratch->words, .cap = sizeof run->scratch->words};
     if (input->pictured) {
         answer.picture = input->image;
         answer.next = core_str_from_cstr("next: open this address once and look at the picture before you approve; "
                                          "then show the post and approve it with the content hash shown\n");
+    }
+    if (run->scratch->signs.tabs + run->scratch->signs.breaks > 0u) {
+        text_signs_say_changed(&changed, &run->scratch->signs);
+        answer.words = (core_str_t){changed.data, changed.used};
+        answer.stored = input->text;
     }
     posting_compose_answer_call(run, &answer);
 }
@@ -164,7 +173,7 @@ static void store_draft(const posting_compose_run *run, const posting_compose_in
     if (tail == NULL) return;
     memcpy(tail, input->text.ptr, input->text.len);
     ev_commit(run->out);
-    answer_created(run, input);
+    answer_created(run, input, run->now_utc);
 }
 
 static bool draft_allowed(const posting_compose_run *run, const posting_compose_input *input) {
@@ -201,12 +210,12 @@ void posting_compose_on_call_asked(const ev_view *view, const ev_head *head, con
     posting_compose_run run;
     uint32_t tail_bytes = 0;
     const unsigned char *tail;
-    (void)head;
-    if (view == NULL || event == NULL || out == NULL) return;
+    if (head == NULL || view == NULL || event == NULL || out == NULL) return;
     if (!ticket_ours(event) || !address_ours(view, event)) return;
     memset(&run, 0, sizeof run);
     run.call = event;
     run.out = out;
+    run.now_utc = head->time_us / 1000000;
     tail = ev_view_tail(view, &tail_bytes);
     if (!load_run(view, &run)) {
         posting_compose_refuse(&run, POSTING_AUDIT_REFUSED, POSTING_REASON_UNAVAILABLE,

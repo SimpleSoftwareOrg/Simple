@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/pub_follow/pub_follow_left_words.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
 
@@ -35,9 +36,9 @@ static void emit_note_and_reply(const posting_ask_run *run, const editorial_note
 }
 
 static bool posting_ask_note_state_ok(const posting_ask_run *run, const posts_entry *entry, bool is_withdraw) {
-    if (!is_withdraw) return entry->state == EDITORIAL_POST_DRAFT;
+    if (!is_withdraw) return entry->state == EDITORIAL_POST_DRAFT || posting_out_may_drop_text(run->facts.content, entry->post_id);
     if (entry->state != EDITORIAL_POST_REJECTED_STATE) return entry->state != EDITORIAL_POST_WITHDRAWN_STATE;
-    return posting_ask_online(run, entry) != NULL || posting_ask_unclear_pub(run, entry->post_id) != NULL;
+    return pub_follow_online_of(run->facts.pubs, run->facts.content, entry) != NULL || posting_ask_unclear_pub(run, entry->post_id) != NULL;
 }
 
 static bool refuse_left(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words) {
@@ -69,6 +70,7 @@ static void submit_note_target(const posting_ask_run *run, editorial_note_wanted
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
         return;
     }
+    if (is_withdraw && posting_ask_refuse_out_of_reach(run, entry, "Not withdrawn: ")) return;
     if (is_withdraw && posting_ask_clear_withdrawn(run, event, entry)) return;
     if (!posting_ask_note_state_ok(run, entry, is_withdraw)) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_TRANSITION);

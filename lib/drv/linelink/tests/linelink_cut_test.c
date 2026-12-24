@@ -88,6 +88,18 @@ static void t_a_new_start_of_main_knows_the_lines_that_wait(ctest_t *test) {
     CHECK_EQ_U64(test, helper.faults, 0);
 }
 
+static void t_a_line_taken_and_not_printed_is_sent_again(ctest_t *test) {
+    CHECK(test, begin());
+    for (uint32_t step = 0; step < PLACES_TO_CUT; step++) CHECK(test, small_step(step));
+    CHECK(test, finished());
+    linelink_helper_cut(&helper);
+    helper.got = LINES - 1;
+    for (uint32_t step = 0; step < PLACES_TO_CUT; step++) CHECK(test, small_step(step));
+    CHECK_EQ_U64(test, linelink_kit_log()->heard[CONNECTION], LINES - 1);
+    CHECK(test, finished());
+    CHECK_EQ_U64(test, linelink_kit_log()->broken + linelink_kit_log()->garbled + helper.faults, 0);
+}
+
 static void t_a_helper_without_memory_goes_on_with_the_numbers(ctest_t *test) {
     CHECK(test, begin());
     for (uint32_t step = 0; step < PLACES_TO_CUT; step++) CHECK(test, small_step(step));
@@ -104,11 +116,13 @@ static void t_a_helper_without_memory_goes_on_with_the_numbers(ctest_t *test) {
     CHECK_EQ_U64(test, linelink_kit_log()->came[CONNECTION], LINES + 1);
     CHECK_EQ_U64(test, linelink_kit_log()->broken + linelink_kit_log()->garbled, 0);
     CHECK_EQ_U64(test, helper.got, LINES + 1);
-    CHECK_EQ_U64(test, helper.faults, 1);
+    CHECK_EQ_U64(test, linelink_kit_log()->heard[CONNECTION], 0);
+    CHECK_EQ_U64(test, helper.faults, 0);
 }
 
 CTEST_SUITE("linelink_cut",
             {"a_cut_at_every_line_loses_none_and_doubles_none", t_a_cut_at_every_line_loses_none_and_doubles_none},
             {"the_lines_fit_into_the_places_that_are_cut", t_the_lines_fit_into_the_places_that_are_cut},
             {"a_new_start_of_main_knows_the_lines_that_wait", t_a_new_start_of_main_knows_the_lines_that_wait},
+            {"a_line_taken_and_not_printed_is_sent_again", t_a_line_taken_and_not_printed_is_sent_again},
             {"a_helper_without_memory_goes_on_with_the_numbers", t_a_helper_without_memory_goes_on_with_the_numbers})

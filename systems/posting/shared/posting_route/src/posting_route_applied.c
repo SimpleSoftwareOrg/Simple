@@ -21,7 +21,7 @@ bool posting_route_same_place(const posting_route_ids *left, const posting_route
     return true;
 }
 
-static bool place_digest(const posting_route_ids *ids, uint8_t account, uint8_t dest[POSTING_ROUTE_PLACE_BYTES]) {
+bool posting_route_place_of(const posting_route_ids *ids, uint8_t account, uint8_t dest[POSTING_ROUTE_PLACE_BYTES]) {
     uint8_t joined[ROUTE_PLACE_ROOM] = {0};
     uint8_t digest[SHA256_BYTES];
     size_t used = 0;
@@ -78,7 +78,7 @@ bool posting_route_apply(const posting_route_table *table, const posting_route_s
     dest->is_story = posting_route_story_for(table, subject);
     if (posting_route_names_place(ids)) dest->has_place = 1;
     if (ids != posting_route_channel_ids(table, subject->channel)) dest->has_own = 1;
-    return place_digest(ids, posting_route_account_of(table, subject->channel), dest->place);
+    return posting_route_place_of(ids, posting_route_account_of(table, subject->channel), dest->place);
 }
 
 static bool is_first_place(const posting_route_setup *setup, const posting_route_applied *now) {

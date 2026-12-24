@@ -46,10 +46,12 @@ size_t json_utf8_seq_len(const unsigned char *p, size_t n);
  * a caller that shows emoji asks json_utf8_in_emoji first. False when len is 0. */
 bool json_utf8_hidden(const unsigned char *p, size_t len);
 
-/* Whether the character at byte `place` of a text of len bytes is a U+FE0F or U+200D where an emoji has it: U+FE0F right
- * after an emoji (U+2190-2BFF, U+1F000-1FAFF); U+200D after an emoji, or after its one U+FE0F, and before an emoji.
- * Everywhere else, a second U+FE0F among it, the two show as nothing and the answer is false. Looks at most two characters
- * back and one ahead. False for bad UTF-8 and when place >= len. */
+/* Whether the character at byte `place` of a text of len bytes is a U+FE0F or U+200D where an emoji has it, by the emoji
+ * tables of Unicode 18.0.0. U+FE0F right after a character that has an emoji style (emoji-variation-sequences.txt: hearts,
+ * U+00A9, U+00AE, U+2122, some arrows), and after a digit, # or * only when U+20E3 follows directly. U+200D after an
+ * emoji (the property Emoji of emoji-data.txt), or after its one U+FE0F, and before an emoji; digits, #, *, flag letters
+ * and a skin tone that begins a part join nothing. Everywhere else, a second U+FE0F among it, the two show as nothing and
+ * the answer is false. Looks at most two characters back and one ahead. False for bad UTF-8 and when place >= len. */
 bool json_utf8_in_emoji(const unsigned char *text, size_t len, size_t place);
 
 #endif

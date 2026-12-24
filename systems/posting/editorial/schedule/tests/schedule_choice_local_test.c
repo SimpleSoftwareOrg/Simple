@@ -129,7 +129,19 @@ static void t_no_zone_and_no_clock_are_refused(ctest_t *test) {
     }
 }
 
+static void t_a_day_number_is_a_date(ctest_t *test) {
+    const posting_when_moment day = schedule_choice_day(20832);
+    const posting_when_moment none = schedule_choice_day(0);
+    CHECK_EQ_U64(test, day.year, 2027);
+    CHECK_EQ_U64(test, day.month, 1);
+    CHECK_EQ_U64(test, day.day, 14);
+    CHECK_EQ_U64(test, day.weekday, 3);
+    CHECK_EQ_U64(test, none.year, 0);
+    CHECK_EQ_U64(test, none.day, 0);
+}
+
 CTEST_SUITE("schedule_choice_local",
+            {"a_day_number_is_a_date", t_a_day_number_is_a_date},
             {"only_a_real_date_is_taken", t_only_a_real_date_is_taken},
             {"local_time_is_the_venue_time", t_local_time_is_the_venue_time},
             {"skipped_hour_names_both_choices", t_skipped_hour_names_both_choices},

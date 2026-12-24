@@ -40,12 +40,15 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   typed its number, the channel can delete, and the route still names the place it went to. The answer names the first of the three that
   does not hold. `pub_follow_change_hold` is the same rule for every change, asked in the order channel, number, place, because a channel
   that cannot change anything gets a new post.
+  `pub_follow_send_hold` is that rule for a change that is not asked for yet; a message without a number of its own cannot be changed. The sheet
+  asks it only when the approval says `edits_live`: for any other post the answer means nothing.
 - `pub_follow_step_of` (`src/pub_follow_step.c`) says what one `withdraw` does with one publication: ask, wait, tell a person, or nothing. It
   never closes one: `withdraw` is a wish, not proof that the message is gone. `posting_ask` carries it out.
 - `pub_follow_left_*` (`src/pub_follow_left.c`) answer the questions of `posting_ask` about one message that is still on its channel: does it
   stand beside its newer text, does it wait for a person's hand, was the change to it refused, is its number unknown, and would a
   `withdraw` take down an approved or newer text instead. `pub_follow_left_by_word`: Simple cannot prove that this message is gone, so only
-  a person's `resolve` `not_online` closes it.
+  a person's `resolve` `not_online` closes it. `pub_follow_left_only_a_hand`: a new text waits that was never handed over, and Simple can neither
+  change nor delete the message (channel or place, not a typed number), so `resolve` `not_online` closes it too, without a `withdraw` before it. `pub_follow_left_why_clear` says why nothing is to be settled.
   `src/pub_follow_left_words.c` puts the answers together from the sentences of `../resolve_words`.
 - Right before every edit and deletion `sent_place_holds` is asked. When the route names another place since the message went out, no
   call goes there: an approved edit gives `CHANGED`, a withdrawal `PLACE_MOVED`. A waiting operation is asked for by the same two rules when it
@@ -94,7 +97,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   as `own` (Simple changes it), a typed one that is online `beside` an own one, and whether the channel has another destination since then.
   Words about one message ask `pub_follow_typed_number_of` with its publication, never the post.
 - Only an approval takes a withdrawal back. A message left to a person keeps its alert while a new text is written: when a correction from before
-  the withdrawal lands, the alert goes to the new publication with the same reason (`pub_follow_stays_withdrawn`). A first send that was
+  the withdrawal lands, the alert goes to the new publication with the same reason (`pub_follow_stays_withdrawn`). The same holds
+  when the deletion was asked for and then given up, because the channel lost `CAN_DELETE` or a person has to do it. A first send that was
   withdrawn on its way (`withdrawn_for` in `posting_book`) is taken down when it lands, whatever text was written or approved since.
   When Simple cannot take it down but can change it, a text that was approved as a new post meanwhile becomes stale
   (`editorial.post_stale`): its approval did not cover a change of that message, and a new `approve` does.
@@ -142,6 +146,9 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 | `pub_follow_deletion_waits` | the deletion is asked or runs |
 | `pub_follow_deletion_lost` | the answer to the deletion was lost |
 | `pub_follow_change_refused` | the channel refused this edit, and the message it should have changed was neither replaced nor asked to be deleted |
+| `pub_follow_online_of` | the publication of a post that is online now, NULL for a withdrawn post |
+| `pub_follow_left_is_asked` | whether the deletion of a withdrawn post will be asked for by itself |
+| `pub_follow_unclear_of` | the publication of a post whose answer was lost, for the send or for a change |
 
 `pub_follow_open_refusal` and `pub_follow_open_loss` name the message when nothing else of the post is online. `withdraw` of
 `posting_ask` emits `pub_follow_op` `DELETE` once more for a refused deletion; the fold then counts `asked_again`.

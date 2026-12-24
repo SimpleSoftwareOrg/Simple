@@ -3,6 +3,8 @@
 #include "lib/drv/linelink/tests/kit.h"
 #include "lib/mod/line/linebook/linebook.h"
 
+uint16_t linelink_kit_refuse_kind;
+
 static kit_log log_state;
 
 unsigned char linelink_kit_byte(uint32_t from, uint64_t number, uint32_t index) {
@@ -19,9 +21,8 @@ static void on_ask(const ev_view *view, const ev_head *head, const unsigned char
 
 static void on_news(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     (void)view;
-    (void)head;
     (void)payload;
-    (void)out;
+    if (linelink_kit_refuse_kind != 0 && head->kind == linelink_kit_refuse_kind) (void)ev_reserve(out, KIT_IN, sizeof(line_text));
 }
 
 static void fold_in(void *state, const ev_head *head, const unsigned char *payload) {
@@ -39,9 +40,12 @@ static void fold_in(void *state, const ev_head *head, const unsigned char *paylo
 
 static void fold_opened(void *state, const ev_head *head, const unsigned char *payload) {
     kit_log *log = state;
+    line_opened opened;
     (void)head;
-    (void)payload;
+    memcpy(&opened, payload, sizeof opened);
     log->opened++;
+    log->heard[opened.connection] = opened.heard;
+    if (opened.heard < log->taken[opened.connection]) log->taken[opened.connection] = opened.heard;
 }
 
 static void fold_closed(void *state, const ev_head *head, const unsigned char *payload) {
@@ -78,6 +82,10 @@ static const ev_field ask_fields[] = {
     {.name = "connection", .scalar = EV_U32, .offset = offsetof(line_text, connection), .count = 1},
     {.name = "length", .scalar = EV_U32, .role = EV_TAIL_PART, .offset = offsetof(line_text, length), .count = 1,
      .bounded = true, .low = 0, .high = LINE_TEXT_MOST},
+    {.name = "form", .scalar = EV_U8, .offset = offsetof(line_text, form), .count = 1},
+    {.name = "spare_byte", .scalar = EV_U8, .offset = offsetof(line_text, spare_byte), .count = 1},
+    {.name = "spare_code", .scalar = EV_U16, .offset = offsetof(line_text, spare_code), .count = 1},
+    {.name = "spare", .scalar = EV_U32, .offset = offsetof(line_text, spare), .count = 1},
 };
 
 static const ev_entry ask_entry = {

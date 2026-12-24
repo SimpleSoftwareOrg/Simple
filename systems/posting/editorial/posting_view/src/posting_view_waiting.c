@@ -21,7 +21,7 @@ static bool settled_by_post(const posting_view_facts *facts, const publications_
     const posts_entry *entry = posts_find(facts->posts, rec->post_id);
     if (entry == NULL || rec->state != EDITORIAL_PUB_FAILED_STATE) return false;
     if (rec->mode != EDITORIAL_MODE_MANUAL && rec->actor == EDITORIAL_PUB_ACTOR_PERSON) return true;
-    if (entry->revision != rec->revision || entry->state == EDITORIAL_POST_WITHDRAWN_STATE) return true;
+    if (entry->revision != rec->revision || entry->state == EDITORIAL_POST_WITHDRAWN_STATE || entry->state == EDITORIAL_POST_REJECTED_STATE) return true;
     if (entry->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
     return entry->due_utc != rec->due_utc || posting_view_is_missed_post(facts, entry);
 }
@@ -48,6 +48,7 @@ static uint8_t group_of_pub(const posting_view_facts *facts, const publications_
     }
     if (rec->state != EDITORIAL_PUB_FAILED_STATE) return group_of_unsent(facts, rec);
     if (settled_by_post(facts, rec) || is_closed_pub(facts, rec)) return POSTING_VIEW_GROUP_NONE;
+    if (posting_facts_is_held_back(facts, posts_find(facts->posts, rec->post_id))) return POSTING_VIEW_GROUP_NONE;
     return begun_or(facts, posts_find(facts->posts, rec->post_id), POSTING_VIEW_GROUP_FAILED);
 }
 
@@ -77,6 +78,7 @@ static uint8_t group_of_late(const posting_view_facts *facts, const posts_entry 
 }
 
 static uint8_t group_of_approved(const posting_view_facts *facts, const posts_entry *entry) {
+    if (posting_facts_is_held_back(facts, entry) && !posting_facts_goes_nowhere(facts, entry)) return POSTING_VIEW_GROUP_HELD_BACK;
     if (post_is_held(facts, entry)) return POSTING_VIEW_GROUP_HELD;
     if (posting_facts_goes_nowhere(facts, entry)) return POSTING_VIEW_GROUP_NOWHERE;
     if (entry->state != EDITORIAL_POST_APPROVED_STATE || was_handed_over(facts, entry)) return POSTING_VIEW_GROUP_NONE;

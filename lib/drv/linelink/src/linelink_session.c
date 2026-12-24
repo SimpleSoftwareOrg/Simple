@@ -6,6 +6,10 @@ bool linelink_can_push(const linelink *link) {
     return evhost_is_open(link->config.host) && !drv_inlet_holding(&link->inlet);
 }
 
+bool linelink_opening(const linelink *link, uint32_t connection) {
+    return link->places[connection - 1u].opened > link->book->places[connection - 1u].opened;
+}
+
 void linelink_push(linelink *link, uint16_t kind, const void *fixed, uint32_t len) {
     const evhost_input input = {.system = link->config.kinds.system, .kind = kind, .len = len, .payload = link->event};
     memcpy(link->event, fixed, len < LINE_TEXT_BYTES ? len : (uint32_t)LINE_TEXT_BYTES);

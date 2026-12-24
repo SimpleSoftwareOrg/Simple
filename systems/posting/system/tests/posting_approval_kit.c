@@ -9,7 +9,7 @@
 #include "lib/view/rows/rows.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
-enum { APPROVAL_KIT_ROOM = 2048, APPROVAL_KIT_CHANNELS = 5, APPROVAL_KIT_REPLY = 8192 };
+enum { APPROVAL_KIT_ROOM = 16384, APPROVAL_KIT_CHANNELS = 5, APPROVAL_KIT_REPLY = 8192 };
 
 typedef struct approval_kit_place {
     const char *value;
@@ -123,8 +123,19 @@ void approval_kit_approve_in_the_old_form(void) {
 }
 
 void approval_kit_event(ctest_t *test, int64_t start_utc, uint8_t status) {
-    calendar_event_set event = {.start_utc = start_utc, .end_utc = start_utc + 7200, .brand = 1, .status = status};
+    approval_kit_event_until(test, start_utc, start_utc + 7200, status);
+}
+
+void approval_kit_event_until(ctest_t *test, int64_t start_utc, int64_t end_utc, uint8_t status) {
+    calendar_event_set event = {.start_utc = start_utc, .end_utc = end_utc, .brand = 1, .status = status};
     posting_bench_id(event.event_id, 0x20u, APPROVAL_KIT_EVENT);
+    CHECK_EQ_I64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event),
+                 EVSTEP_DONE);
+}
+
+void approval_kit_other_brand_event(ctest_t *test, int64_t start_utc, uint8_t status) {
+    calendar_event_set event = {.start_utc = start_utc, .end_utc = start_utc + 3600, .brand = 2, .status = status};
+    posting_bench_id(event.event_id, 0x20u, APPROVAL_KIT_EVENT + 1);
     CHECK_EQ_I64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event),
                  EVSTEP_DONE);
 }
@@ -277,6 +288,10 @@ bool approval_kit_tool(ctest_t *test, uint16_t tool, const char *args) {
     call_request request = {.ticket = {.conn = 9000, .person = APPROVAL_KIT_PERSON, .tool = tool, .caller = 1},
                             .starts = approval_kit_starts, .address = {.system = 1, .slot = EDITORIAL_SCOPE}};
     request.args_bytes = (uint32_t)args_len;
+    if (args_len > sizeof approval_kit_room - sizeof request) {
+        CHECK(test, args_len <= sizeof approval_kit_room - sizeof request);
+        return false;
+    }
     memcpy(approval_kit_room, &request, sizeof request);
     memcpy(approval_kit_room + sizeof request, args, args_len);
     CHECK_EQ_I64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALL_REQUEST_7, approval_kit_room,

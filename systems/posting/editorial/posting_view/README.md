@@ -32,7 +32,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
 
 ## Small answers and blob references
 
-- `show`: prints `post`, `event`, `channel`, `lang`, `revision`, `state`, `content_hash`, `button` (the address
+- `show`: prints `post`, `event`, `channel`, `lang`, `revision`, `state`, `content_hash`, `unseen` (only when the text holds signs nobody can see), `button` (the address
   behind the button, or `none` with the cause), why the post cannot go out if so, `text_blob: <64-hex sha256>
   bytes=<len>`, `place`, `starts` and `ends`, image variant names, one `image:` line per picture, cut fields with reasons and publications (up to 16 inline), then the post's text
   as the last part of the answer. The text starts on the line after `text:` and nothing follows it, so a line in it
@@ -59,8 +59,14 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   A `due` or `in_flight` API publication of a stopped channel prints `state=waiting, the channel is stopped: <reason>
   action=switch_set channel=<n>`; `show` and `where` use the same words, and `never sent, the post was withdrawn or
   changed` when its post no longer wants it. The stop is read from the open `channel_halted` or `refresh_failed` alert.
-  A `due` publication of a channel that is switched off prints `state=waits, the channel is switched off` the same way.
-  The message of a withdrawn post that Simple cannot delete now, because the channel is off, stopped or wants a pause, has its row too:
+  A `due` publication of a channel that is switched off prints `state=waits, the channel is switched off` the same way. When the channel is
+  disabled the row reads `state=waits, the channel is disabled action=channel_set channel=<n>`. A planned post in a pause reads
+  `state=waits, the channel asked for a pause`, or `the bot takes no call for this channel now` when its call has started and not left;
+  both with `action=none`. A call that has started leaves when the bot takes calls again, also past the missed limit and also when the channel is
+  disabled or switched off by then; only `withdraw` stops it, and its row says so. Every other row names the delay up to which the post still goes
+  out (the missed limit). Past that limit, or when the event has begun, it promises nothing more: `action=withdraw post_id=<hex>`. A correction or
+  a deletion whose call has started and not left has no row.
+  The message of a withdrawn post that Simple cannot delete now, because the channel is disabled, off, stopped or wants a pause, has its row too:
   `state=the message is still online, its deletion waits: <why> action=resolve pub_id=<hex> do=...`, or `action=none` during a pause. A
   correction during a pause reads `state=waits, the channel asked for a pause`. `alerts` has the same deletion as `kind=pub_attention`, unless
   another alert already names the message. Both rows are computed (`posting_view_alerts_more.c`): they end by themselves, and no staff notice goes out for them.
@@ -77,7 +83,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `do=...`. `unknown`, `in_flight` and `waits_person` publications stay, because something may have left or a person began.
   In `show` and `where` a failed API publication with a stored refusal prints `state=failed, <the words>`; an `alerts` row of
   a stopped channel names the post that stopped it with `post_id=<hex>`.
-  The post's state in `show` and `where` (`../posting_facts/src/posting_facts_state.c`): an approved or scheduled post whose revision has a
+  The post's state in `show` and `where` (`src/posting_view_state.c`): an approved or scheduled post whose revision has a
   publication shows that publication's state, or `gone, the message is no longer on the channel`; a withdrawn post shows
   `, the message is still on the channel` while a live publication of it has neither a follow mark nor a gone mark (when a person typed its
   number: `, as far as Simple knows the message is still on the channel`, the look whether that number is this post, and the steps; a
@@ -128,10 +134,10 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   (`drafting_look_ahead`). Those drafts keep their state until then, so no row shows `stale` and vanishes a moment later.
 - `waiting` and `waiting_all` then say `not_seen_online count=<n> in_review_by_google=<n> action=none` while live posts of a channel that
   Simple can look at have not been seen online yet. It asks nothing of a person; `alerts` has a `not_seen` row when it takes too long.
-- `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 15 groups, and both
+- `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 17 groups, and both
   answers read that note, so the counts add up to the total of `waiting`: `pictures_missing`, `drafts`, `edited_texts_kept`, `stale`, `held_batches`, `publications_wait`,
   `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `event_begun`, `no_destination`,
-  `changes_paused`. `desk_runs` and
+  `changes_paused`, and `channels_disabled`, whose line is there only when something waits for such a channel. `desk_runs` and
   `channels_halted` count alerts, not posts.
   Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
   `clear site_id=<n> reason=<n>`). For an active seeded owner (the posting setup owner rule), a `messages` group

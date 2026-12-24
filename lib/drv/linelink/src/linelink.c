@@ -61,6 +61,7 @@ static uint64_t larger(uint64_t one, uint64_t other) {
 static void catch_up(linelink *link) {
     for (uint32_t index = 0; index < LINE_CONNECTIONS; index++) {
         linelink_place *place = &link->places[index];
+        if (linelink_opening(link, index + 1u)) continue;
         place->heard = larger(place->heard, link->book->places[index].taken);
         place->told = larger(place->told, link->book->places[index].taken);
     }

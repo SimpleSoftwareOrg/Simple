@@ -3,6 +3,9 @@
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/stopped_words/stopped_words.h"
+#include "systems/posting/shared/posting_missed/posting_missed.h"
+#include "systems/posting/shared/posting_phase/posting_phase.h"
 
 bool posting_view_is_missed_post(const posting_view_facts *facts, const posts_entry *entry) {
     return facts->order->post_told[entry - facts->posts->entries] == POSTING_ALERT_POST_MISSED;
@@ -73,6 +76,12 @@ static void format_wait_nowhere(const posting_view_facts *facts, const posts_ent
     posting_facts_put_nowhere_row(buf, facts, entry);
 }
 
+static void format_wait_held_back(const posting_view_facts *facts, const posts_entry *entry, posting_view_buf *buf) {
+    posting_view_buf_id(buf, "post ", entry->post_id);
+    format_wait_head(buf, entry->revision, entry->channel, posting_view_post_state_name(entry->state));
+    posting_facts_put_held_back(buf, facts, entry);
+}
+
 static void put_wait_step(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const posting_when_plan *proposed) {
     static const posting_view_labels labels = {" reason=", " do=", "", false};
     const lost_words_step step = posting_facts_wait_step(facts, entry);
@@ -109,13 +118,26 @@ static void format_wait_pub_reason(posting_view_buf *buf, const publications_boo
     }
 }
 
+static uint32_t limit_of(const posting_view_facts *facts) {
+    return posting_missed_limit(facts->alerts == NULL ? 0u : facts->alerts->missed_limit_s);
+}
+
+static bool has_begun(const posting_view_facts *facts, const publications_record *rec) {
+    const posts_entry *post = rec->due_utc == 0 ? NULL : posts_find(facts->posts, rec->post_id);
+    if (post == NULL) return false;
+    return posting_missed_past_start(rec->due_utc, posting_phase_start_of(post->event_id, post->event_start_utc), facts->now_utc);
+}
+
 static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
-    if (posting_facts_held_edit(facts, rec) == CHANGE_HELD_PAUSED) {
-        posting_view_buf_cstr(buf, " action=none do=nothing: Simple sends the new text by itself after the pause");
-        return;
-    }
-    posting_view_buf_cstr(buf, " action=switch_set channel=");
-    posting_view_buf_u64(buf, rec->channel);
+    const uint32_t limit_s = limit_of(facts);
+    const stopped_words_case item = {.post_id = rec->post_id,
+                                     .limit_s = limit_s,
+                                     .why = posting_facts_held_send(facts, rec),
+                                     .channel = rec->channel,
+                                     .is_change = rec->due_utc == 0,
+                                     .has_begun = has_begun(facts, rec),
+                                     .is_late = rec->due_utc != 0 && posting_missed_is_late(rec->due_utc, facts->now_utc, limit_s)};
+    stopped_words_put_step(buf, &item);
 }
 
 static void format_wait_stopped(const posting_view_facts *facts, const publications_record *rec,
@@ -192,6 +214,8 @@ void posting_view_fill_wait_row(const posting_view_facts *facts, const posting_o
         format_wait_missed(facts, &facts->posts->entries[item->slot], buf);
     } else if (facts->order->post_waits[item->slot] == POSTING_VIEW_GROUP_NOWHERE) {
         format_wait_nowhere(facts, &facts->posts->entries[item->slot], buf);
+    } else if (facts->order->post_waits[item->slot] == POSTING_VIEW_GROUP_HELD_BACK) {
+        format_wait_held_back(facts, &facts->posts->entries[item->slot], buf);
     } else {
         format_wait_post(facts, &facts->posts->entries[item->slot], proposed, buf);
     }

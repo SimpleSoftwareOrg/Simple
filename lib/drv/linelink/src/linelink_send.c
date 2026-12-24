@@ -9,6 +9,13 @@ static linewire_message next_line(const linelink *link, linelink_slot *slot) {
     return message;
 }
 
+static bool has_line(const linelink *link, linelink_slot *slot) {
+    const linebook_place *place = &link->book->places[slot->connection - 1u];
+    if (linelink_opening(link, slot->connection)) return false;
+    if (slot->next <= place->taken) slot->next = place->taken + 1u;
+    return slot->next <= place->went;
+}
+
 static bool compose(const linelink *link, linelink_slot *slot) {
     const linebook_place *place = &link->book->places[slot->connection - 1u];
     linewire_message message;
@@ -18,7 +25,7 @@ static bool compose(const linelink *link, linelink_slot *slot) {
         slot->greets = false;
         slot->repeats = false;
         slot->said = place->came;
-    } else if (slot->next <= place->went) {
+    } else if (has_line(link, slot)) {
         message = next_line(link, slot);
     } else {
         return false;

@@ -76,7 +76,12 @@ static const alert_kind KINDS[POSTING_ALERT_MAX + 1] = {
     [POSTING_ALERT_STAFF_BOT] = {.name = "staff_bot",
         .reason = "the staff bot is switched off: its last message did not surely reach your private staff group",
         .advice = "an owner calls rule_set with kind=notices to see why, repairs it and sets enabled=true again",
-        .action = "rule_set", .arg = POSTING_ALERT_ARG_NONE, .severity = POSTING_ALERT_SEVERITY_PERSON}
+        .action = "rule_set", .arg = POSTING_ALERT_ARG_NONE, .severity = POSTING_ALERT_SEVERITY_PERSON},
+    [POSTING_ALERT_WEEK_CHANGED] = {.name = "week_changed",
+        .reason = "an event of the week this post is about changed since its text was written",
+        .advice = "read the post: if its text is now wrong, call edit, then approve",
+        .action = "show", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
+        .closes = POSTING_ALERT_CLOSES_WITH_POST}
 };
 
 static const char *const STOP_ACTIONS[12] = {

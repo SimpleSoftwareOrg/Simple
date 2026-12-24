@@ -61,15 +61,35 @@ static void t_the_small_entries_have_their_ranges(ctest_t *test) {
     CHECK_EQ_I64(test, verdict(&line_refused_entry, &refused, 0), EVCAT_OUT_OF_RANGE);
 }
 
-static void t_reserved_bytes_are_zero(ctest_t *test) {
-    const line_opened opened = {.connection = 1, .reserved = 1};
-    const line_closed closed = {.connection = 1, .reason = 1, .reserved = {0, 0, 1}};
-    const line_taken taken = {.number = 1, .connection = 1, .reserved = 1};
-    const line_refused refused = {.number = 1, .connection = 1, .reason = 1, .reserved = {0, 0, 1}};
-    CHECK_EQ_I64(test, verdict(&line_opened_entry, &opened, 0), EVCAT_NOT_ZERO);
-    CHECK_EQ_I64(test, verdict(&line_closed_entry, &closed, 0), EVCAT_NOT_ZERO);
-    CHECK_EQ_I64(test, verdict(&line_taken_entry, &taken, 0), EVCAT_NOT_ZERO);
-    CHECK_EQ_I64(test, verdict(&line_refused_entry, &refused, 0), EVCAT_NOT_ZERO);
+static void t_heard_begins_at_0(ctest_t *test) {
+    line_opened opened = {.heard = INT64_MAX, .connection = 1};
+    CHECK_EQ_I64(test, verdict(&line_opened_entry, &opened, 0), EVCAT_VALID);
+    opened.heard++;
+    CHECK_EQ_I64(test, verdict(&line_opened_entry, &opened, 0), EVCAT_OUT_OF_RANGE);
+}
+
+static void check_byte(ctest_t *test, const ev_entry *entry, const void *fixed, uint32_t position) {
+    unsigned char changed[LINE_TEXT_BYTES];
+    memcpy(changed, fixed, entry->fixed_bytes);
+    CHECK_EQ_I64(test, verdict(entry, changed, 0), EVCAT_VALID);
+    changed[position] = 1;
+    CHECK_EQ_I64(test, verdict(entry, changed, 0), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_form_and_spare_bytes_are_0_for_now(ctest_t *test) {
+    const line_opened opened = {.connection = 1};
+    const line_text text = {.number = 1, .connection = 1};
+    const line_closed closed = {.connection = 1, .reason = 1};
+    const line_taken taken = {.number = 1, .connection = 1};
+    const line_refused refused = {.number = 1, .connection = 1, .reason = 1};
+    for (uint32_t position = 12; position < LINE_OPENED_BYTES; position++) check_byte(test, &line_opened_entry, &opened, position);
+    for (uint32_t position = 16; position < LINE_TEXT_BYTES; position++) check_byte(test, &line_in_entry, &text, position);
+    for (uint32_t position = 16; position < LINE_TEXT_BYTES; position++) check_byte(test, &line_out_entry, &text, position);
+    for (uint32_t position = 5; position < LINE_CLOSED_BYTES; position++) check_byte(test, &line_closed_entry, &closed, position);
+    for (uint32_t position = 12; position < LINE_TAKEN_BYTES; position++) check_byte(test, &line_taken_entry, &taken, position);
+    for (uint32_t position = 13; position < LINE_REFUSED_BYTES; position++) {
+        check_byte(test, &line_refused_entry, &refused, position);
+    }
 }
 
 CTEST_SUITE("line_payload",
@@ -77,4 +97,5 @@ CTEST_SUITE("line_payload",
             {"numbers_begin_at_1_and_places_end_at_4", t_numbers_begin_at_1_and_places_end_at_4},
             {"a_length_that_is_not_the_text_is_refused", t_a_length_that_is_not_the_text_is_refused},
             {"the_small_entries_have_their_ranges", t_the_small_entries_have_their_ranges},
-            {"reserved_bytes_are_zero", t_reserved_bytes_are_zero})
+            {"heard_begins_at_0", t_heard_begins_at_0},
+            {"form_and_spare_bytes_are_0_for_now", t_form_and_spare_bytes_are_0_for_now})

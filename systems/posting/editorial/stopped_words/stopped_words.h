@@ -1,0 +1,22 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_STOPPED_WORDS_STOPPED_WORDS_H
+#define SYSTEMS_POSTING_EDITORIAL_STOPPED_WORDS_STOPPED_WORDS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "systems/posting/editorial/change_held/change_held.h"
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
+
+typedef struct stopped_words_case {
+    const uint8_t *post_id;
+    uint32_t limit_s;
+    change_held_why why;
+    uint8_t channel;
+    bool is_change;
+    bool has_begun;
+    bool is_late;
+} stopped_words_case;
+
+void stopped_words_put_step(posting_view_buf *buf, const stopped_words_case *item);
+
+#endif

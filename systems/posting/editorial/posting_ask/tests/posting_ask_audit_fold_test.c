@@ -48,7 +48,7 @@ static void t_posting_ask_audit_audited_fold_refused(ctest_t *test) {
         {.action = 0u, .caller = 4u, .outcome = 1u, .reason = 0u},
         {.action = 0u, .caller = 1u, .outcome = 0u, .reason = 0u},
         {.action = 0u, .caller = 1u, .outcome = 5u, .reason = 0u},
-        {.action = 0u, .caller = 1u, .outcome = 1u, .reason = 64u},
+        {.action = 0u, .caller = 1u, .outcome = 1u, .reason = 128u},
         {.action = 23u, .caller = 3u, .outcome = 4u, .reason = 63u}
     };
     ev_head head = {.kind = EDITORIAL_POSTING_AUDITED, .len = sizeof(editorial_posting_audited), .seq = 1u};
@@ -65,6 +65,33 @@ static void t_posting_ask_audit_audited_fold_refused(ctest_t *test) {
     CHECK_EQ_U64(test, posting_ask_audit_total(access), 1u);
     CHECK_EQ_U64(test, posting_ask_unapplied_count(access), 5u);
     CHECK(test, posting_ask_audit_last(access) != NULL);
+}
+
+static void t_posting_ask_audit_stored_rows_above_the_written_range(ctest_t *test) {
+    editorial_posting_audited row = {.person = 5u, .action = 3u, .caller = 1u, .outcome = 2u};
+    evtest_event event = {.kind = EDITORIAL_POSTING_AUDITED, .len = sizeof row, .payload = &row, .time_us = 1};
+    evtest_kit *kit = &posting_ask_audit_bench_ref()->kit;
+    const posting_ask_access *access = posting_ask_bench_access();
+    posting_ask_audit_open(test);
+    for (uint32_t reason = 0u; reason <= POSTING_REASON_READ_MAX; reason++) {
+        row.reason = (uint8_t)reason;
+        event.stored = true;
+        CHECK_EQ_I64(test, evtest_kit_fold(kit, &event), EVTEST_OK);
+        CHECK_EQ_U64(test, posting_ask_audit_last(access)->reason, reason);
+    }
+    CHECK_EQ_U64(test, posting_ask_unapplied_count(access), 0u);
+    CHECK_EQ_U64(test, posting_ask_audit_total(access), POSTING_REASON_READ_MAX + 1u);
+}
+
+static void t_posting_ask_audit_no_new_row_above_the_written_range(ctest_t *test) {
+    editorial_posting_audited row = {.person = 5u, .action = 3u, .caller = 1u, .outcome = 2u, .reason = 63u};
+    evtest_event event = {.kind = EDITORIAL_POSTING_AUDITED, .len = sizeof row, .payload = &row, .time_us = 1};
+    evtest_kit *kit = &posting_ask_audit_bench_ref()->kit;
+    posting_ask_audit_open(test);
+    CHECK_EQ_I64(test, evtest_kit_fold(kit, &event), EVTEST_OK);
+    row.reason = 64u;
+    CHECK_EQ_I64(test, evtest_kit_fold(kit, &event), EVTEST_INVALID);
+    CHECK_EQ_U64(test, posting_ask_audit_total(posting_ask_bench_access()), 1u);
 }
 
 static void t_posting_ask_audit_fold_bad_head_refused(ctest_t *test) {
@@ -111,5 +138,7 @@ CTEST_SUITE("posting_ask_audit_fold",
             {"approver_fold_refused", t_posting_ask_audit_approver_fold_refused},
             {"editor_fold_refused", t_posting_ask_audit_editor_fold_refused},
             {"audited_fold_refused", t_posting_ask_audit_audited_fold_refused},
+            {"stored_rows_above_the_written_range", t_posting_ask_audit_stored_rows_above_the_written_range},
+            {"no_new_row_above_the_written_range", t_posting_ask_audit_no_new_row_above_the_written_range},
             {"fold_bad_head_refused", t_posting_ask_audit_fold_bad_head_refused},
             {"audited_ring_capacity", t_posting_ask_audit_audited_ring_capacity})

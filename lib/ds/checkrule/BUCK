@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "checkrule",
+    srcs = ["src/checkrule.c"],
+    headers = ["checkrule.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "checkrule_kit",
+    srcs = ["tests/checkrule_kit.c"],
+    headers = ["tests/checkrule_kit.h"],
+    exported_deps = [":checkrule"],
+)
+
+c_test(name = "checkrule_back_test", srcs = ["tests/checkrule_back_test.c"], deps = [":checkrule_kit"])
+
+c_test(name = "checkrule_rare_test", srcs = ["tests/checkrule_rare_test.c"], deps = [":checkrule_kit"])
+
+c_test(name = "checkrule_trial_test", srcs = ["tests/checkrule_trial_test.c"], deps = [":checkrule_kit"])
+
+c_fuzz(name = "checkrule_fuzz", srcs = ["tests/checkrule_fuzz.c"], deps = [":checkrule"])

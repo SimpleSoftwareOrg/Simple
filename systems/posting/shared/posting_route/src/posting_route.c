@@ -54,3 +54,12 @@ const posting_route_ids *posting_route_ids_for(const posting_route_table *table,
     }
     return posting_route_channel_ids(table, subject->channel);
 }
+
+const posting_route_ids *posting_route_ids_before(const posting_route_table *table, const posting_route_subject *subject) {
+    const posting_route_ids *now = posting_route_ids_for(table, subject);
+    if (now == NULL) return NULL;
+    for (uint32_t index = 0; index < POSTING_ROUTE_ROUTES; index++) {
+        if (now == &table->route_slot_ids[index]) return &table->route_ids_before[index];
+    }
+    return &table->channel_ids_before[subject->channel - 1u];
+}

@@ -2,6 +2,7 @@
 #define SYSTEMS_POSTING_SHARED_POSTING_CONTENT_SRC_POSTING_CONTENT_GLUE_H
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
@@ -25,6 +26,7 @@ void posting_content_book_on_punk(void *state, const ev_head *head, const editor
 void posting_content_book_on_pwait(void *state, const ev_head *head, const editorial_pub_waits_person *event,
                                    ev_bytes tail);
 void posting_content_book_on_closed(void *state, const ev_head *head, const editorial_pub_follow_closed *event);
+void posting_content_book_on_alert(void *state, const ev_head *head, const editorial_pub_follow_alert *event);
 void posting_content_book_on_follow(void *state, const ev_head *head, const editorial_pub_follow_op *event, ev_bytes tail);
 void posting_content_book_on_role(void *raw, const ev_head *head, const editorial_posting_editor_set *event);
 void posting_content_book_on_cset(void *state, const ev_head *head, const editorial_channel_set *event,
@@ -43,6 +45,7 @@ void posting_content_book_on_ibase(void *state, const ev_head *head, const edito
 void posting_content_book_on_pics(void *raw, const ev_head *head, const editorial_post_images_set *event, ev_bytes tail);
 void posting_content_book_on_zone(void *state, const ev_head *head, const editorial_rule_zone_set *event);
 void posting_content_book_on_started(void *state, const ev_head *head, const channels_started *event);
+void posting_content_book_on_go(void *state, const ev_head *head, const outcall_go *event);
 void posting_content_book_on_ended(void *state, const ev_head *head, const channels_ended *event);
 void posting_content_book_on_tick(void *state, const ev_head *head, const clock_tick *event);
 void posting_content_book_on_eset(void *state, const ev_head *head, const calendar_event_set *event);

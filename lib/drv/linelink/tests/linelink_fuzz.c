@@ -62,10 +62,12 @@ static void send_message(fuzz_bytes *bytes) {
 }
 
 static void connect_new(fuzz_bytes *bytes) {
-    static const char greeting[] = "line 1 1 0\n";
-    bool greets = next_byte(bytes) % 4u != 0;
+    char greeting[] = "line 1 1 0\n";
+    uint8_t form = next_byte(bytes);
+    bool greets = form % 4u != 0;
     if (clients >= CLIENTS_MOST) return;
     clients++;
+    if (form >= 128u) greeting[9] = "01234567"[form / 4u % 8u];
     client = linelink_raw(greeting, greets ? sizeof greeting - 1u : 0);
 }
 
@@ -125,6 +127,7 @@ static void check_a_good_helper_goes_on(void) {
     }
     require(log->came[1] == last.made && last.got == asked);
     require(last.faults == 0 && log->broken == 0);
+    require(log->heard[1] <= log->taken[1]);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

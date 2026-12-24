@@ -27,6 +27,10 @@ enum {
 };
 
 enum {
+    PUB_FOLLOW_REFUSED_BY_CHANNEL = 5
+};
+
+enum {
     PUB_FOLLOW_BACK = 1,
     PUB_FOLLOW_BACK_FOR_A_PAUSE = 2
 };
@@ -75,19 +79,36 @@ typedef struct pub_follow_state {
     uint32_t reserved;
 } pub_follow_state;
 
+typedef enum pub_follow_hold {
+    PUB_FOLLOW_HOLD_NONE = 0,
+    PUB_FOLLOW_HOLD_TYPED = 1,
+    PUB_FOLLOW_HOLD_CHANNEL = 2,
+    PUB_FOLLOW_HOLD_PLACE = 3
+} pub_follow_hold;
+
+typedef enum pub_follow_taken {
+    PUB_FOLLOW_TAKEN_NOT = 0,
+    PUB_FOLLOW_TAKEN_NEVER = 1,
+    PUB_FOLLOW_TAKEN_SOON = 2,
+    PUB_FOLLOW_TAKEN_REFUSED = 4,
+    PUB_FOLLOW_TAKEN_UNKNOWN = 8
+} pub_follow_taken;
+
 typedef struct pub_follow_next {
     core_str_t typed;
     core_str_t own;
     core_str_t beside;
+    pub_follow_hold hold;
     uint8_t is_moved;
     uint8_t is_withdrawn;
     uint8_t withdrawn_for;
-    uint8_t reserved[5];
+    uint8_t reserved;
 } pub_follow_next;
 
 _Static_assert(sizeof(pub_follow_action) == PUB_FOLLOW_ACTION_BYTES, "an action is 216 bytes");
 _Static_assert(sizeof(pub_follow_mark) == PUB_FOLLOW_MARK_BYTES, "a mark is 32 bytes");
 _Static_assert(sizeof(pub_follow_state) == PUB_FOLLOW_STATE_BYTES, "pub_follow state is 1,015,824 bytes");
+void pub_follow_init(pub_follow_state *state);
 uint32_t pub_follow_count(const pub_follow_state *state);
 uint32_t pub_follow_mark_count(const pub_follow_state *state);
 uint32_t pub_follow_dropped(const pub_follow_state *state);
@@ -119,5 +140,8 @@ bool pub_follow_withdrawal_stands(const pub_follow_state *state, const uint8_t p
 uint8_t pub_follow_withdrawn_for(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 int64_t pub_follow_wanted_since_us(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 const pub_follow_action *pub_follow_open_deletion(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+bool pub_follow_is_overtaken(const pub_follow_state *state, const pub_follow_action *landed, core_str_t number);
+bool pub_follow_is_gone(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+bool pub_follow_message_is_gone(const pub_follow_state *state, const pub_follow_action *change);
 
 #endif

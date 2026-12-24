@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/posts/src/posts_internal.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
@@ -119,6 +120,7 @@ static bool covers_what_goes_out(const ev_view *view, posts_scratch *room, const
     if (!posting_content_approval_of(posts_read_content(view), fact->post_id, &room->approval)) return false;
     if (room->approval.revision + room->approval.approve_again != fact->revision || room->approval.has_hash == 0) return false;
     if (room->approval.route_why != POSTING_APPROVAL_OK) return false;
+    if (posting_book_is_being_sent(posts_read_content(view)->pubs, fact->post_id, 0u)) return false;
     return memcmp(room->approval.hash, fact->content_hash, EDITORIAL_HASH_BYTES) == 0;
 }
 
@@ -209,6 +211,7 @@ void posts_on_reject_wanted(const ev_view *view, const ev_head *head, const edit
         return;
     }
     fill_reject_req(&req, event, tail);
+    req.is_held_back = posting_out_may_drop_text(posts_read_content(view), event->post_id) ? 1u : 0u;
     if (!posts_reject(state, &req, &fact, &room->rejected)) {
         (void)posts_emit_rejected(out, &room->rejected);
         return;

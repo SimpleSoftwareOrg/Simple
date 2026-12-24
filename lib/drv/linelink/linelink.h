@@ -42,6 +42,7 @@ typedef struct linelink_config {
 
 typedef struct linelink_place {
     uint64_t asked;
+    uint64_t opened;
     uint64_t heard;
     uint64_t told;
     uint64_t told_fault;

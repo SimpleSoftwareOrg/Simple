@@ -12,6 +12,15 @@ static uint8_t judge(const linebook_place *place, uint64_t number) {
     return number - place->taken > LINE_WAITING_MOST ? LINE_REFUSED_FULL : 0;
 }
 
+void linebook_lines_on_opened(linebook_state *state, const ev_head *head, const line_opened *event) {
+    linebook_place *place = &state->places[event->connection - 1u];
+    uint64_t gone = place->went > LINE_WAITING_MOST ? place->went - LINE_WAITING_MOST : 0;
+    uint64_t arrived = event->heard > gone ? event->heard : gone;
+    (void)head;
+    place->opened++;
+    if (arrived < place->taken) place->taken = arrived;
+}
+
 void linebook_lines_on_in(linebook_state *state, const ev_head *head, const line_text *event, ev_bytes tail) {
     (void)head;
     (void)tail;

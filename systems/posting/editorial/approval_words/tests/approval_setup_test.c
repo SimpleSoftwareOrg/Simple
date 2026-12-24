@@ -95,7 +95,7 @@ static void t_an_event_posting_does_not_hold_gets_no_wrong_advice(ctest_t *test)
 
 static bool setup_goes(const char *expected) {
     posting_view_buf buf = {.data = setup_room, .cap = sizeof setup_room};
-    approval_words_goes_to(&buf, &setup_found);
+    approval_words_goes_to(&buf, &setup_content, &setup_found);
     return setup_are(&buf, expected);
 }
 
@@ -232,28 +232,94 @@ static void t_a_new_picture_for_a_live_post_is_refused(ctest_t *test) {
     CHECK(test, !approval_words_no_new_picture(&buf, &setup_content, setup_content.posts[0].post_id));
 }
 
-static void t_the_hash_on_the_sheet_is_another_one_for_the_test_bot(ctest_t *test) {
-    uint8_t live[EDITORIAL_HASH_BYTES];
-    uint8_t of_test[EDITORIAL_HASH_BYTES];
-    uint8_t again[EDITORIAL_HASH_BYTES];
+typedef struct setup_fact {
+    uint8_t *byte;
+    uint8_t is_place;
+    uint8_t reserved[7];
+} setup_fact;
+
+static const setup_fact SETUP_FACTS[] = {
+    {.byte = &setup_found.edits_live},
+    {.byte = &setup_found.hash[0]},
+    {.byte = &setup_found.hash[EDITORIAL_HASH_BYTES - 1]},
+    {.byte = &setup_found.around[0]},
+    {.byte = &setup_found.around[sizeof setup_found.around - 1]},
+    {.byte = &setup_found.without_number},
+    {.byte = &setup_found.event_why},
+    {.byte = &setup_found.route_why},
+    {.byte = &setup_found.pictures_why},
+    {.byte = &setup_content.has_zone},
+    {.byte = &setup_content.zone.dst_end_month},
+    {.byte = &setup_content.channels[SETUP_CHANNEL - 1].desc.service, .is_place = 1},
+    {.byte = &setup_found.route.is_test, .is_place = 1},
+    {.byte = &setup_found.route.is_story, .is_place = 1},
+    {.byte = &setup_found.route.has_place, .is_place = 1},
+    {.byte = &setup_found.route.has_own, .is_place = 1},
+    {.byte = &setup_found.route.brand_has_place, .is_place = 1},
+    {.byte = &setup_found.route.lang_has_place, .is_place = 1},
+    {.byte = &setup_found.subject.brand, .is_place = 1},
+    {.byte = &setup_found.route.place[0], .is_place = 1},
+    {.byte = &setup_found.route.place[POSTING_ROUTE_PLACE_BYTES - 1], .is_place = 1},
+};
+
+static void t_the_hash_on_the_sheet_covers_the_words_and_the_place(ctest_t *test) {
+    const approval_words_post post = {.content = &setup_content, .post_id = setup_content.posts[0].post_id,
+                                      .channel = SETUP_CHANNEL};
+    uint8_t shown[EDITORIAL_HASH_BYTES];
+    uint8_t other[EDITORIAL_HASH_BYTES];
     setup_open(true);
-    CHECK(test, !approval_words_sheet_hash(&setup_found, live));
+    setup_content.channels[SETUP_CHANNEL - 1].has_desc = 1;
+    CHECK(test, !approval_words_sheet_hash(&post, &setup_found, shown));
+    CHECK_EQ_U64(test, approval_words_sheet_why(&post, &setup_found, shown), POSTING_REASON_STALE_HASH);
     setup_found.has_hash = 1;
-    memset(setup_found.hash, 7, sizeof setup_found.hash);
-    CHECK(test, approval_words_sheet_hash(&setup_found, live));
-    CHECK(test, memcmp(live, setup_found.hash, sizeof live / 2u) == 0);
-    setup_found.route.is_test = 1;
-    CHECK(test, approval_words_sheet_hash(&setup_found, of_test));
-    CHECK(test, memcmp(live, of_test, sizeof live) != 0);
-    CHECK(test, approval_words_sheet_hash(&setup_found, again));
-    CHECK(test, memcmp(again, of_test, sizeof again) == 0);
-    setup_found.hash[0] = 8;
-    CHECK(test, approval_words_sheet_hash(&setup_found, again));
-    CHECK(test, memcmp(again, of_test, sizeof again) != 0);
+    CHECK(test, approval_words_sheet_hash(&post, &setup_found, shown));
+    CHECK(test, memcmp(shown, setup_found.hash, sizeof shown) != 0);
+    for (size_t index = 0; index < sizeof SETUP_FACTS / sizeof SETUP_FACTS[0]; index++) {
+        const setup_fact *fact = &SETUP_FACTS[index];
+        CHECK_EQ_U64(test, approval_words_sheet_why(&post, &setup_found, shown), POSTING_REASON_OK);
+        *fact->byte ^= 1u;
+        CHECK_EQ_U64(test, approval_words_sheet_why(&post, &setup_found, shown),
+                     fact->is_place != 0 ? POSTING_REASON_PLACE_CHANGED : POSTING_REASON_STALE_HASH);
+        CHECK(test, approval_words_sheet_hash(&post, &setup_found, other));
+        CHECK(test, memcmp(shown, other, sizeof shown) != 0);
+        *fact->byte ^= 1u;
+    }
+}
+
+static void t_what_approving_does_is_on_the_sheet(ctest_t *test) {
+    approval_words_post post = {.content = &setup_content, .post_id = setup_content.posts[0].post_id, .channel = SETUP_CHANNEL};
+    unsigned char *const parts[] = {&post.will.kind, &post.will.why, &post.will.waits, &post.will.is_lost, &post.will.time, (unsigned char *)&post.will.hold};
+    uint8_t shown[EDITORIAL_HASH_BYTES];
+    setup_open(true);
+    setup_found.has_hash = 1;
+    for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) {
+        CHECK(test, approval_words_sheet_hash(&post, &setup_found, shown));
+        *parts[index] ^= 1u;
+        CHECK_EQ_U64(test, approval_words_sheet_why(&post, &setup_found, shown), POSTING_REASON_STALE_HASH);
+        *parts[index] ^= 1u;
+        CHECK_EQ_U64(test, approval_words_sheet_why(&post, &setup_found, shown), POSTING_REASON_OK);
+    }
+}
+
+static void t_a_number_typed_by_hand_is_another_sheet_for_a_live_post_only(ctest_t *test) {
+    approval_words_post post = {.content = &setup_content, .post_id = setup_content.posts[0].post_id, .channel = SETUP_CHANNEL};
+    uint8_t shown[EDITORIAL_HASH_BYTES];
+    for (uint8_t edits_live = 0; edits_live < 2; edits_live++) {
+        setup_open(true);
+        setup_found.has_hash = 1;
+        setup_found.edits_live = edits_live;
+        post.next.typed = (core_str_t){NULL, 0};
+        CHECK(test, approval_words_sheet_hash(&post, &setup_found, shown));
+        post.next.typed = core_str_from_cstr("42");
+        CHECK_EQ_U64(test, approval_words_sheet_why(&post, &setup_found, shown),
+                     edits_live != 0 ? POSTING_REASON_STALE_HASH : POSTING_REASON_OK);
+    }
 }
 
 CTEST_SUITE("approval_setup",
-            {"the_hash_on_the_sheet_is_another_one_for_the_test_bot", t_the_hash_on_the_sheet_is_another_one_for_the_test_bot},
+            {"what_approving_does_is_on_the_sheet", t_what_approving_does_is_on_the_sheet},
+            {"a_number_typed_by_hand_is_another_sheet_for_a_live_post_only", t_a_number_typed_by_hand_is_another_sheet_for_a_live_post_only},
+            {"the_hash_on_the_sheet_covers_the_words_and_the_place", t_the_hash_on_the_sheet_covers_the_words_and_the_place},
             {"every_changed_setting_has_its_own_words", t_every_changed_setting_has_its_own_words},
             {"two_changed_settings_are_both_named", t_two_changed_settings_are_both_named},
             {"a_brand_without_a_place_is_named", t_a_brand_without_a_place_is_named},

@@ -3,6 +3,7 @@
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/week_words/week_words.h"
 
 static size_t image_name_bytes(const posts_entry *entry) {
     size_t count = entry->image_count <= EDITORIAL_IMAGES_MAX ? entry->image_count : EDITORIAL_IMAGES_MAX;
@@ -61,6 +62,17 @@ static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf,
     }
 }
 
+bool posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id, const char *lead) {
+    const week_words_ask ask = {.post_id = post_id, .now_utc = facts->now_utc, .lead = lead};
+    return facts->alerts != NULL && week_words_put(buf, &facts->alerts->week, &ask);
+}
+
+static void append_show_notes(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    posting_view_put_lost_plan(buf, facts, entry);
+    posting_view_put_refused(buf, facts, entry);
+    if (posting_view_put_week(buf, facts, entry->post_id, "week: ")) posting_view_buf_raw(buf, "\n", 1u);
+}
+
 static void append_show_head(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const posting_alert_record *missed = posting_view_missed(facts, entry);
     posting_view_buf_cstr(buf, "post: ");
@@ -77,24 +89,12 @@ static void append_show_head(posting_view_buf *buf, const posting_view_facts *fa
     if (missed == NULL) posting_view_put_post_state(buf, facts, entry);
     else posting_view_append_missed(buf, facts, missed);
     posting_view_buf_raw(buf, "\n", 1u);
-    posting_view_put_lost_plan(buf, facts, entry);
-    posting_view_put_refused(buf, facts, entry);
+    append_show_notes(buf, facts, entry);
     posting_view_put_no_step(buf, "do: ", posting_view_no_step(facts, entry), "\n");
 }
 
-static bool is_taken_down(const posting_view_facts *facts, const posts_entry *entry) {
-    const uint32_t count = publications_count(facts->pubs);
-    if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE || facts->follow == NULL) return false;
-    for (uint32_t index = 0; index < count; index++) {
-        const publications_record *record = publications_at(facts->pubs, index);
-        if (!pub_follow_left_of_post(record, entry)) continue;
-        if (pub_follow_deletion_waits(facts->follow, record->pub_id, record->channel)) return true;
-    }
-    return false;
-}
-
-static void append_taken_down(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    if (!is_taken_down(facts, entry)) return;
+static void append_taken_down(posting_view_buf *buf, const approval_words_post *post) {
+    if (post->will.kind == APPROVAL_WORDS_NOT_ASKED || (post->will.takes_back & PUB_FOLLOW_TAKEN_SOON) == 0) return;
     posting_view_buf_cstr(buf, "online: the post was withdrawn and its message is being taken down. What you approve now goes out as a new post.\n");
 }
 
@@ -110,15 +110,13 @@ static void append_wanted_again(posting_view_buf *buf, const posting_view_facts 
 
 static void append_show_approval(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     static const posting_view_labels labels = {"needs: ", "\ndo: ", "\n", true};
-    approval_words_post post = {.content = ctx->facts.content, .post_id = entry->post_id, .event_id = entry->event_id,
-                                .event_start_utc = entry->event_start_utc, .revision = entry->revision,
-                                .channel = entry->channel, .state = entry->state, .reason = entry->reason,
-                                .next = posting_facts_next_change(&ctx->facts, entry)};
+    const posting_ask_outlook *after;
     if (posting_view_no_step(&ctx->facts, entry) != NULL) return;
+    after = posting_view_after_approve(ctx, entry);
     posting_view_put_need(reply, &ctx->facts, entry, &labels);
-    posting_view_say_proposed(reply, ctx, entry);
-    approval_words_show(reply, &post);
-    append_taken_down(reply, &ctx->facts, entry);
+    posting_view_say_proposed(reply, ctx, entry, after);
+    approval_words_show(reply, &after->post, posts_text_of(ctx->facts.posts, entry->post_id));
+    append_taken_down(reply, &after->post);
     append_wanted_again(reply, &ctx->facts, entry);
 }
 

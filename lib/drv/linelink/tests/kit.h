@@ -38,6 +38,7 @@ typedef struct kit_log {
     uint64_t refused_number;
     uint64_t came[LINE_CONNECTIONS + 1];
     uint64_t taken[LINE_CONNECTIONS + 1];
+    uint64_t heard[LINE_CONNECTIONS + 1];
 } kit_log;
 
 typedef struct kit_helper {
@@ -69,6 +70,7 @@ typedef struct kit_world {
 
 extern const ev_application linelink_kit_app;
 extern kit_world linelink_kit;
+extern uint16_t linelink_kit_refuse_kind;
 
 void linelink_kit_app_reset(void);
 const kit_log *linelink_kit_log(void);

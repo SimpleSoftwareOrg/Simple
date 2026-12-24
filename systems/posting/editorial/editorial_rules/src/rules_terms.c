@@ -152,3 +152,10 @@ void rules_check_post_text(const rules_state *state, const rules_post_text_req *
     text.length = request->length;
     scan_post_text(state, request->channel, text, answer);
 }
+
+uint8_t rules_posting_reason(uint8_t rules_reason) {
+    if (rules_reason == RULES_REFUSE_RESTRICTED_TERM) return POSTING_REASON_RESTRICTED_TERM;
+    if (rules_reason == RULES_REFUSE_PRICE) return POSTING_REASON_FORBIDDEN_PRICE;
+    if (rules_reason == RULES_REFUSE_INVALID_UTF8) return POSTING_REASON_INVALID_UTF8;
+    return POSTING_REASON_BAD_RULE;
+}

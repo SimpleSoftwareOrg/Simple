@@ -12,3 +12,7 @@ counted in `unapplied`.
 
 `tests/posting_rights_test.c` covers granting, revoking, the limits and the audit ring; the tests of `posting_ask` cover the
 rest through its handlers.
+
+`src/posting_rights_tools.c` answers whether a ticket has its form, whether this module knows a tool or another one answers it, and
+whether a person may use it (`posting_ask_authorize`): reading needs a reader, approving, clearing and resolving an approver, the
+rest an editor. `tests/posting_rights_tools_test.c` covers it.

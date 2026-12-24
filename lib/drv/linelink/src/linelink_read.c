@@ -14,23 +14,30 @@ static bool seat_free(linelink *link, linelink_slot *slot, uint32_t connection) 
     return true;
 }
 
+static void believe(linelink_slot *slot, linelink_place *place, const linebook_place *book, uint64_t heard) {
+    slot->next = heard + 1u;
+    if (heard > book->went) {
+        linelink_doom(slot, LINE_CLOSED_COUNT);
+        return;
+    }
+    place->heard = heard;
+    if (place->told > heard) place->told = heard;
+}
+
 static step_rc hear_greeting(linelink *link, linelink_slot *slot, const linewire_message *message) {
+    const linebook_place *book = &link->book->places[message->connection - 1u];
     linelink_place *place = &link->places[message->connection - 1u];
-    const line_opened opened = {.connection = message->connection};
+    const line_opened opened = {.heard = message->number, .connection = message->connection};
     if (slot->connection != 0) {
         linelink_doom(slot, LINE_CLOSED_NOT_UNDERSTOOD);
         return STEP_STOP;
     }
     if (!seat_free(link, slot, message->connection)) return STEP_STOP;
-    if (place->asked > link->book->places[message->connection - 1u].came) return STEP_STOP;
+    if (place->asked > book->came || linelink_opening(link, message->connection)) return STEP_STOP;
     slot->connection = message->connection;
     slot->greets = true;
-    if (message->number > link->book->places[message->connection - 1u].went) {
-        linelink_doom(slot, LINE_CLOSED_COUNT);
-    } else if (message->number > place->heard) {
-        place->heard = message->number;
-    }
-    slot->next = place->heard + 1u;
+    believe(slot, place, book, message->number);
+    place->opened = book->opened + 1u;
     linelink_push(link, link->config.kinds.opened, &opened, sizeof opened);
     return STEP_ON;
 }

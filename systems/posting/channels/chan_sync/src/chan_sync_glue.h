@@ -22,6 +22,7 @@ enum {
 
 typedef struct chan_sync_after {
     chan_sync_book book;
+    const posting_content_state *content;
     ev_head head;
     bool begun;
     bool refused_late;

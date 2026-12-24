@@ -9,8 +9,6 @@ bool posting_content_kit_hash(const posting_content_state *state, const uint8_t 
                               uint8_t out_hash[EDITORIAL_HASH_BYTES]);
 editorial_approve_wanted posting_content_kit_approve_wanted(const posting_content_state *state,
                                                             const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_content_kit_hex(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                             char out_hex[65]);
 bool posting_content_kit_event(posting_content_state *state, const uint8_t event_id[CALENDAR_ID_BYTES],
                                int64_t start_utc);
 bool posting_content_kit_rule(posting_content_state *state, uint8_t channel, const char lang[EDITORIAL_LANG_BYTES]);

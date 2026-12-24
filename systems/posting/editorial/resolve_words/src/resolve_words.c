@@ -46,6 +46,8 @@ static const char *const NO_WORDS[RESOLVE_WORDS_NO_MAX + 1] = {
                                      " it says what can be done.",
     [RESOLVE_WORDS_NO_NEW_TEXT] = "Nothing changed: this post is noted as online, and no new text of it waits. To take it down, call"
                                   " withdraw.",
+    [RESOLVE_WORDS_NO_STILL_LIVE] = "Nothing changed: it is known that this post is online, or somebody settled it already. If its message"
+                                    " is gone from the channel, call withdraw, then do what its answer says.",
     [RESOLVE_WORDS_NO_WITHDRAWN_LIVE] = "Nothing changed: this post was withdrawn, and its number is not known. Delete it by hand on the"
                                         " channel if it is still there, then do what `alerts` says.",
 };

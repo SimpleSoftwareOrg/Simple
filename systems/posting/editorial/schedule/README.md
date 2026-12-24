@@ -49,6 +49,8 @@ Handler scratch holds `schedule_tick_result` via `ev_scratch`.
 
 ## Behaviour and wake rules
 
+- `schedule` refuses while something of the post is or may be online, or no message row is free, and says which (`held_words`). A post
+  that was held back gets no time by itself afterwards: a person calls `schedule`, or approves a new text.
 - `editorial.post_approved` registers `(post_id, revision)` as eligible to be scheduled; later revisions replace older
   revisions while older fired `pub_id` keys remain recorded.
 - `editorial.post_scheduled` stores the UTC due second only when the matching revision is `approved`, or already
@@ -95,6 +97,8 @@ event's day. A refusal also gives the nearest time that works, at the rhythm's h
 A post without an event has no start to keep: it may go at any later time, and its days are counted up to a year ahead or up to
 the asked day. Only the form without a time still counts back from the post's own time and is refused after it.
 `schedule_choice_refuses_utc` is the one rule for a time given in UTC: after the event's start it gives the same refusal.
+`schedule_choice_may_plan` says whether the post may be planned at all, and `schedule_choice_is_open` whether its plan may still change.
+`schedule_choice_is_closed` says that `schedule` has to refuse it, and `schedule_choice_closed_way` whether it was sent or nobody knows.
 
 `rules_state` knows only slots set by hand. `src/schedule_days.c` copies it into the caller's room and adds, for the days from
 today to the event's day, the channel's scheduled posts and its publications, and the same event's posts on other channels for

@@ -24,6 +24,7 @@ c_library(
     ],
     headers = ["form_setup.h", "src/form_setup_internal.h"],
     deps = [
+        "//systems/posting/editorial/posting_out:posting_out",
         ":words",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",

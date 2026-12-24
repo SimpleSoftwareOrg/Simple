@@ -508,7 +508,7 @@ c_test(
     name = "club_posting_test",
     srcs = ["tests/club_posting_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
-        "//systems/posting/shared/posting_content:kit",
+        "//systems/posting/editorial/posting_ask:sheet_kit",
         ":sim_kit",
         ":six_kit",
         "//lib/mod/call/catalog:catalog",
@@ -701,6 +701,20 @@ c_test(
     deps = [
         ":life_kit",
         ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_room_test",
+    srcs = ["tests/club_life_room_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/system:system",
     ],
 )
 
@@ -999,7 +1013,7 @@ c_test(
     name = "club_posting_follow_test",
     srcs = ["tests/club_posting_follow_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
-        "//systems/posting/shared/posting_content:kit",
+        "//systems/posting/editorial/posting_ask:sheet_kit",
         ":sim_kit",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
@@ -1029,7 +1043,7 @@ c_test(
     name = "club_posting_viber_test",
     srcs = ["tests/club_posting_viber_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
-        "//systems/posting/shared/posting_content:kit",
+        "//systems/posting/editorial/posting_ask:sheet_kit",
         ":sim_kit",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
@@ -2064,6 +2078,15 @@ c_test(
         ":certain_kit",
         ":life_kit",
         ":order_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_removed_test",
+    srcs = ["tests/club_life_removed_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
         ":sim_kit",
     ],
 )

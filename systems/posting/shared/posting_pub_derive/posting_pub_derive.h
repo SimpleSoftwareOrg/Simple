@@ -32,6 +32,7 @@ enum {
     POSTING_PUB_DERIVE_FLIGHT_ACTOR_WORKER = 2,
     POSTING_PUB_DERIVE_PUB_ACTOR_SYSTEM = 1,
     POSTING_PUB_DERIVE_PUB_ACTOR_WORKER = 3,
+    POSTING_PUB_DERIVE_WAIT_UNKNOWN = 2,
     POSTING_PUB_DERIVE_WAIT_DESK_CONTENT = 5,
     POSTING_PUB_DERIVE_NO_SLOT = 0xFFFF,
     POSTING_PUB_DERIVE_NO_CLASS = 0xFF
@@ -132,6 +133,7 @@ typedef struct publications_emitted {
     unsigned char payload[POSTING_PUB_DERIVE_EMITTED_PAYLOAD_BYTES];
 } publications_emitted;
 
+bool publications_unclear(const publications_record *record);
 bool publications_all_zero(const void *bytes, size_t count);
 bool publications_key(const uint8_t post_id[POSTING_PUB_DERIVE_ID_BYTES], uint32_t revision, uint8_t channel,
                       uint8_t out_key[POSTING_PUB_DERIVE_ID_BYTES]);

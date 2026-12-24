@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
@@ -52,13 +53,23 @@ static uint64_t largest_bound(uint16_t system) {
     return bound;
 }
 
-static void t_plan_need_equals_the_three_declared_sizes(ctest_t *test) {
+static void t_plan_need_equals_the_declared_kinds_and_instances(ctest_t *test) {
     evplan_counts counts = {0};
     club_bench_describe(&bench);
     CHECK(test, evplan_need(&bench.application, &counts));
     CHECK_EQ_U64(test, counts.kinds, CLUB_PLAN_KINDS);
-    CHECK_EQ_U64(test, counts.refs, CLUB_PLAN_REFS);
     CHECK_EQ_U64(test, counts.instances, CLUB_PLAN_INSTANCES);
+}
+
+static void t_plan_has_references_left(ctest_t *test) {
+    evplan_counts counts = {0};
+    uint32_t left;
+    club_bench_describe(&bench);
+    CHECK(test, evplan_need(&bench.application, &counts));
+    CHECK(test, counts.refs <= CLUB_PLAN_REFS);
+    left = CLUB_PLAN_REFS - counts.refs;
+    (void)printf("club plan: %u of %d references used, %u left, %d must be left\n", counts.refs, CLUB_PLAN_REFS, left, CLUB_PLAN_REFS_LEAST_LEFT);
+    CHECK_EQ_U64(test, left < CLUB_PLAN_REFS_LEAST_LEFT ? left : CLUB_PLAN_REFS_LEAST_LEFT, CLUB_PLAN_REFS_LEAST_LEFT);
 }
 
 static void t_plan_sizes_are_pinned(ctest_t *test) {
@@ -284,7 +295,8 @@ static void t_wires_header_pair_only_for_posting_and_keeps_call_bytes(ctest_t *t
 CTEST_SUITE("club_wiring",
             {"wires_header_pair_only_for_posting_and_keeps_call_bytes",
              t_wires_header_pair_only_for_posting_and_keeps_call_bytes},
-            {"plan_need_equals_the_three_declared_sizes", t_plan_need_equals_the_three_declared_sizes},
+            {"plan_need_equals_the_declared_kinds_and_instances", t_plan_need_equals_the_declared_kinds_and_instances},
+            {"plan_has_references_left", t_plan_has_references_left},
             {"plan_sizes_are_pinned", t_plan_sizes_are_pinned},
             {"front_serves_the_tools_of_systems_1_to_8", t_front_serves_the_tools_of_systems_1_to_8},
             {"the_systems_are_venue_money_outside_and_front", t_the_systems_are_venue_money_outside_and_front},

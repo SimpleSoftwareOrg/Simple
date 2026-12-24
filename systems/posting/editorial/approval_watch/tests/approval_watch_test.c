@@ -124,6 +124,16 @@ static void t_past_and_finished_events_are_left_alone(ctest_t *test) {
     CHECK(test, !approval_watch_next(&watch_state, &late, &found));
 }
 
+static void t_an_event_moved_out_of_the_past_is_looked_at(ctest_t *test) {
+    approval_watch_finding found = {0};
+    approval_watch_walk late = {.now_utc = WATCH_START + 61};
+    memset(&watch_state, 0, sizeof watch_state);
+    CHECK(test, watch_post(3) != NULL);
+    watch_state.events[3].start_utc += 62;
+    CHECK(test, approval_watch_next(&watch_state, &late, &found));
+    CHECK_EQ_U64(test, found.why, POSTING_APPROVAL_EVENT_MOVED);
+}
+
 static void t_a_walk_visits_every_post_once(ctest_t *test) {
     approval_watch_walk walk = {.now_utc = WATCH_NOW};
     approval_watch_finding found;
@@ -155,5 +165,6 @@ CTEST_SUITE("approval_watch",
             {"each_cause_has_its_reasons", t_each_cause_has_its_reasons},
             {"a_changed_address_asks_for_a_look_at_a_live_post", t_a_changed_address_asks_for_a_look_at_a_live_post},
             {"past_and_finished_events_are_left_alone", t_past_and_finished_events_are_left_alone},
+            {"an_event_moved_out_of_the_past_is_looked_at", t_an_event_moved_out_of_the_past_is_looked_at},
             {"a_walk_visits_every_post_once", t_a_walk_visits_every_post_once},
             {"an_approval_for_an_edit_is_judged_as_an_edit", t_an_approval_for_an_edit_is_judged_as_an_edit})
