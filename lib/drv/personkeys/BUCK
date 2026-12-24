@@ -1,0 +1,80 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "personkeys",
+    srcs = [
+        "src/personkeys_change.c",
+        "src/personkeys_digest.c",
+        "src/personkeys_file.c",
+        "src/personkeys_rows.c",
+        "src/personkeys_sound.c",
+        "src/personkeys_start.c",
+        "src/personkeys_text.c",
+    ],
+    headers = [
+        "personkeys.h",
+        "src/personkeys_parts.h",
+    ],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "gate//third_party/mbedtls:mbedtls",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/personseal:personseal",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "personkeys_kit",
+    srcs = ["tests/personkeys_kit.c"],
+    headers = ["tests/personkeys_kit.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":personkeys",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_DEPS = [
+    ":personkeys",
+    ":personkeys_kit",
+]
+
+c_test(name = "personkeys_erase_test", srcs = ["tests/personkeys_erase_test.c"], deps = _DEPS)
+
+c_test(name = "personkeys_text_test", srcs = ["tests/personkeys_text_test.c"], deps = _DEPS)
+
+c_test(name = "personkeys_crash_test", srcs = ["tests/personkeys_crash_test.c"], deps = _DEPS)
+
+c_test(name = "personkeys_copy_test", srcs = ["tests/personkeys_copy_test.c"], deps = _DEPS)
+
+c_test(name = "personkeys_late_test", srcs = ["tests/personkeys_late_test.c"], deps = _DEPS + ["//lib/io/posix_fs:posix_fs"])
+
+c_test(name = "personkeys_limit_test", srcs = ["tests/personkeys_limit_test.c"], deps = _DEPS)
+
+c_test(name = "personkeys_digest_test", srcs = ["tests/personkeys_digest_test.c"], deps = _DEPS)
+
+c_test(name = "personkeys_story_test", srcs = ["tests/personkeys_story_test.c"], deps = _DEPS)
+
+c_test(name = "personkeys_state_test", srcs = ["tests/personkeys_state_test.c"], deps = _DEPS)
+
+c_test(name = "personkeys_damage_test", srcs = ["tests/personkeys_damage_test.c"], deps = _DEPS)
+
+c_test(
+    name = "personkeys_events_test",
+    srcs = ["tests/personkeys_events_test.c"],
+    deps = _DEPS + [
+        "//lib/mod/keyring/catalog:catalog",
+        "//lib/mod/members/catalog:catalog",
+        "//lib/mod/passkeys/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_fuzz(name = "personkeys_fuzz", srcs = ["tests/personkeys_fuzz.c"], deps = _DEPS)

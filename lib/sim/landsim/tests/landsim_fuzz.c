@@ -22,7 +22,7 @@ static void require(bool holds) {
 
 static landworld_config config_of(const uint8_t *data) {
     landworld_config config = {.seed = data[0], .packages = 1u + data[1] % 20u, .uses_most = 2, .checks = 2u + data[2] % 64u,
-                               .check_most_s = data[3], .changes = data[4] % 50u, .changes_an_hour = 60, .machines = 1u + data[5] % 4u};
+                               .check_most_s = data[3], .changes = data[4] % 40u, .changes_an_hour = 60, .machines = 1u + data[5] % 4u};
     config.build_fixed_s = data[6];
     config.faults = (landworld_faults){.breaks_permille = data[7], .breaks_with_permille = data[8], .unsteadies_permille = data[9],
                                        .unsteady_checks_permille = data[10] * 3u, .unsteady_reds = 7, .unsteady_runs = 11,
@@ -53,9 +53,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     landsim_setup setup = {.blame = landblame_next, .next_build = landrule_next_build, .may_land = landrule_may_land, .log = g_log};
     if (size < HEAD) return 0;
     config = config_of(data);
-    setup.capacity = data[16] * 16u;
+    setup.capacity = data[16] * 2u;
     setup.machine_slots = 1u + data[17];
-    setup.ends_s = data[18] * 2u * MINUTE_S;
+    setup.ends_s = data[18] * 3u * MINUTE_S;
     setup.post = (landsim_post){.late_one_in = data[19] % 8u, .late_s = data[20] * 32u, .repeats = data[21] % 3u, .again_s = data[22]};
     setup.stop = (landsim_stop){.moment = (landsim_moment)(data[24] % 3u), .lasts_s = data[25] * 16u, .lost = &g_lost};
     setup.stop.record = data[23] * 2u + (data[24] & 1u);

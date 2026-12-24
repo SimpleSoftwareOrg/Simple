@@ -36,6 +36,7 @@ WORD = r"[a-z][a-z0-9_]*"
 LIST_ENTRY = re.compile(r"lib(?:/(?:[a-z0-9_]+|\*))*")
 APART_TEST = "tools/measure/apart/tests/measure_apart_test.c"
 WIRING_TEST = re.compile(r"tests/[a-z0-9_]+_wiring_test\.c")
+ACTS_MODULE = "lib/mod/acts"
 RAW_CALL = re.compile(r"\bev_reserve\s*\(|\bev_view_state\s*\(|\bout\s*->|\bview\s*->")
 SLOT_CONSTANT = re.compile(r"\b(\w+)\s*=\s*EV_SCOPE_SLOT\s*\*\s*EV_SCOPE_KINDS\s*\+\s*\d+")
 COMMENT_OR_LITERAL = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|/\*.*?\*/|//[^\n]*', re.S)
@@ -527,14 +528,47 @@ def lock_findings(root, directory, targets):
     return [Finding("catalog-without-lock", directory, ", ".join(missing))] if missing else []
 
 
+def wiring_sources(root, application, targets):
+    package = f"{application.root}/app"
+    sources = [f"{package}/{source}" for target in targets.get(package, []) if target.rule == "c_test"
+               for source in target.srcs or [] if WIRING_TEST.fullmatch(source)]
+    return [source for source in sources if os.path.isfile(os.path.join(root, source))]
+
+
+def linked_packages(application, targets):
+    """The packages the product targets of an application's app package depend on, over any number of steps."""
+    known = {(target.package, target.name): target for items in targets.values() for target in items}
+    waiting = [target for target in targets.get(f"{application.root}/app", []) if not is_test(target)]
+    seen, linked = set(), set()
+    while waiting:
+        target = waiting.pop()
+        if (target.package, target.name) in seen:
+            continue
+        seen.add((target.package, target.name))
+        for label, package in target.deps:
+            linked.add(package)
+            waiting += [known[key] for key in [label_target(label, target.package)] if key in known]
+    return linked
+
+
+def calls_acts_wiring(root, application, source):
+    text = evlock.ascii_text(evlock.read_bytes(os.path.join(root, source)), source)
+    code = COMMENT_OR_LITERAL.sub(" ", text)
+    return re.search(rf"\bacts_wiring_good\s*\(\s*&\s*{re.escape(application.name)}_application\s*\)", code) is not None
+
+
 def wiring_findings(root, application, targets):
     package = f"{application.root}/app"
-    for target in targets.get(package, []):
-        sources = [source for source in target.srcs or [] if WIRING_TEST.fullmatch(source)]
-        if target.rule == "c_test" and any(os.path.isfile(os.path.join(root, package, source)) for source in sources):
-            return []
-    return [Finding("application-without-wiring-test", application.root,
-                    f"no c_test in {package}/BUCK lists an existing tests/*_wiring_test.c")]
+    sources = wiring_sources(root, application, targets)
+    if not sources:
+        return [Finding("application-without-wiring-test", application.root,
+                        f"no c_test in {package}/BUCK lists an existing tests/*_wiring_test.c")]
+    if ACTS_MODULE not in linked_packages(application, targets) or \
+            any(calls_acts_wiring(root, application, source) for source in sources):
+        return []
+    return [Finding("application-without-acts-wiring", application.root,
+                    f"it links {ACTS_MODULE}, and no wiring test of {package} calls "
+                    f"acts_wiring_good(&{application.name}_application)")]
 
 
 def apart_findings(root, scopes, notes):

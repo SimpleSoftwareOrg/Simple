@@ -36,11 +36,21 @@ static const acts_agreed least_agreed = {.act = 1, .person = 1, .key = 1, .rando
     .device_bytes = 37, .client_bytes = 1, .signature_bytes = 8};
 static const acts_ended least_ended = {.act = 1, .how = 1, .asking_part = 1};
 
+static const acts_accepted least_accepted = {.until_us = 1, .act = 1, .person = 1, .kind = 1, .asker_class = 1, .asking_part = 1,
+    .agreed = 1, .key = 1};
+static const acts_not_counted least_not_counted = {.act = 1, .person = 1, .why = 1, .asking_part = 1};
+
 static const acts_asked most_asked = {.until_us = INT64_MAX, .reference = UINT64_MAX, .asker = UINT32_MAX,
     .whose = UINT32_MAX, .kind = 11, .text_bytes = 2048, .scope_bytes = 128, .asker_class = 3, .asking_part = 5};
 static const acts_agreed most_agreed = {.act = INT64_MAX, .reference = UINT64_MAX, .person = UINT32_MAX, .key = UINT32_MAX,
     .random_bytes = 32, .asking_part = 5, .device_bytes = 256, .client_bytes = 1024, .signature_bytes = 72};
 static const acts_ended most_ended = {.act = INT64_MAX, .reference = UINT64_MAX, .by_person = UINT32_MAX, .how = 5,
+    .asking_part = 5};
+
+static const acts_accepted most_accepted = {.until_us = INT64_MAX, .act = INT64_MAX, .reference = UINT64_MAX,
+    .asker = UINT32_MAX, .whose = UINT32_MAX, .person = UINT32_MAX, .kind = 11, .asker_class = 3, .asking_part = 5,
+    .agreed = INT64_MAX, .key = UINT32_MAX};
+static const acts_not_counted most_not_counted = {.act = INT64_MAX, .reference = UINT64_MAX, .person = UINT32_MAX, .why = 6,
     .asking_part = 5};
 
 static const good_case good_cases[] = {
@@ -50,6 +60,10 @@ static const good_case good_cases[] = {
     {&acts_agreed_entry, &most_agreed, 32, 1384},
     {&acts_ended_entry, &least_ended, 24, 0},
     {&acts_ended_entry, &most_ended, 24, 0},
+    {&acts_accepted_entry, &least_accepted, 88, 0},
+    {&acts_accepted_entry, &most_accepted, 88, 0},
+    {&acts_not_counted_entry, &least_not_counted, 32, 0},
+    {&acts_not_counted_entry, &most_not_counted, 32, 0},
 };
 
 static const bad_case bad_cases[] = {
@@ -83,6 +97,29 @@ static const bad_case bad_cases[] = {
     {&acts_ended_entry, offsetof(acts_ended, how), 1, 6},
     {&acts_ended_entry, offsetof(acts_ended, asking_part), 1, 0},
     {&acts_ended_entry, offsetof(acts_ended, asking_part), 1, 6},
+    {&acts_accepted_entry, offsetof(acts_accepted, until_us), 8, 0},
+    {&acts_accepted_entry, offsetof(acts_accepted, act), 8, 0},
+    {&acts_accepted_entry, offsetof(acts_accepted, act), 8, (uint64_t)INT64_MAX + 1u},
+    {&acts_accepted_entry, offsetof(acts_accepted, person), 4, 0},
+    {&acts_accepted_entry, offsetof(acts_accepted, kind), 2, 0},
+    {&acts_accepted_entry, offsetof(acts_accepted, kind), 2, 12},
+    {&acts_accepted_entry, offsetof(acts_accepted, asker_class), 1, 0},
+    {&acts_accepted_entry, offsetof(acts_accepted, asker_class), 1, 4},
+    {&acts_accepted_entry, offsetof(acts_accepted, asking_part), 1, 0},
+    {&acts_accepted_entry, offsetof(acts_accepted, asking_part), 1, 6},
+    {&acts_accepted_entry, offsetof(acts_accepted, agreed), 8, 0},
+    {&acts_accepted_entry, offsetof(acts_accepted, agreed), 8, (uint64_t)INT64_MAX + 1u},
+    {&acts_accepted_entry, offsetof(acts_accepted, key), 4, 0},
+    {&acts_accepted_entry, offsetof(acts_accepted, spare_code), 4, 1},
+    {&acts_not_counted_entry, offsetof(acts_not_counted, act), 8, 0},
+    {&acts_not_counted_entry, offsetof(acts_not_counted, act), 8, (uint64_t)INT64_MAX + 1u},
+    {&acts_not_counted_entry, offsetof(acts_not_counted, person), 4, 0},
+    {&acts_not_counted_entry, offsetof(acts_not_counted, why), 1, 0},
+    {&acts_not_counted_entry, offsetof(acts_not_counted, why), 1, 7},
+    {&acts_not_counted_entry, offsetof(acts_not_counted, asking_part), 1, 0},
+    {&acts_not_counted_entry, offsetof(acts_not_counted, asking_part), 1, 6},
+    {&acts_not_counted_entry, offsetof(acts_not_counted, spare_code), 2, 1},
+    {&acts_not_counted_entry, offsetof(acts_not_counted, spare_number), 8, 1},
 };
 
 static const spare_case spare_cases[] = {
@@ -162,6 +199,14 @@ static void t_agreed_refuses_wrong_lengths_and_numbers(ctest_t *test) {
 
 static void t_ended_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
     expect_event(test, &acts_ended_entry, 2, 6);
+}
+
+static void t_accepted_refuses_wrong_lengths_and_numbers(ctest_t *test) {
+    expect_event(test, &acts_accepted_entry, 0, 14);
+}
+
+static void t_not_counted_refuses_wrong_lengths_and_numbers(ctest_t *test) {
+    expect_event(test, &acts_not_counted_entry, 0, 9);
 }
 
 static uint32_t put_proof(acts_agreed agreed) {
@@ -255,12 +300,20 @@ static void t_codes_keep_their_numbers(ctest_t *test) {
     CHECK_EQ_U64(test, ACTS_WITHDRAWN, 3);
     CHECK_EQ_U64(test, ACTS_DONE, 4);
     CHECK_EQ_U64(test, ACTS_FAILED, 5);
+    CHECK_EQ_U64(test, ACTS_WHY_NO_RIGHT, 1);
+    CHECK_EQ_U64(test, ACTS_WHY_OVER, 2);
+    CHECK_EQ_U64(test, ACTS_WHY_AGREED_ALREADY, 3);
+    CHECK_EQ_U64(test, ACTS_WHY_NO_SUCH_ACT, 4);
+    CHECK_EQ_U64(test, ACTS_WHY_OTHER_QUESTION, 5);
+    CHECK_EQ_U64(test, ACTS_WHY_NO_TIME, 6);
 }
 
 CTEST_SUITE("acts_payload",
             {"asked_refuses_wrong_lengths_and_numbers", t_asked_refuses_wrong_lengths_and_numbers},
             {"agreed_refuses_wrong_lengths_and_numbers", t_agreed_refuses_wrong_lengths_and_numbers},
             {"ended_refuses_wrong_lengths_spare_bytes_and_numbers", t_ended_refuses_wrong_lengths_spare_bytes_and_numbers},
+            {"accepted_refuses_wrong_lengths_and_numbers", t_accepted_refuses_wrong_lengths_and_numbers},
+            {"not_counted_refuses_wrong_lengths_and_numbers", t_not_counted_refuses_wrong_lengths_and_numbers},
             {"an_agreed_act_without_a_whole_proof_is_refused", t_an_agreed_act_without_a_whole_proof_is_refused},
             {"an_answer_names_the_question_it_belongs_to", t_an_answer_names_the_question_it_belongs_to},
             {"a_yes_is_consumed_and_not_only_recorded", t_a_yes_is_consumed_and_not_only_recorded},

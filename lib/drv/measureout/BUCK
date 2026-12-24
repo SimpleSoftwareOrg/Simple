@@ -1,0 +1,84 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "measureframe",
+    srcs = ["src/measureframe.c"],
+    headers = ["measureframe.h"],
+    deps = ["//lib/rt/evcat:evcat"],
+    exported_deps = ["//lib/mod/measure/catalog:catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "measureout",
+    srcs = ["src/measureout.c"],
+    headers = ["measureout.h"],
+    exported_deps = [
+        ":measureframe",
+        "//lib/base/core:core",
+        "//lib/io/qmp:qmp",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "measureframe_kit",
+    srcs = ["tests/measureframe_kit.c"],
+    headers = ["tests/measureframe_kit.h"],
+    exported_deps = [":measureframe"],
+)
+
+c_library(
+    name = "measureout_kit",
+    srcs = ["tests/measureout_kit.c"],
+    headers = ["tests/measureout_kit.h"],
+    exported_deps = [":measureout"],
+)
+
+c_test(
+    name = "measureframe_test",
+    srcs = ["tests/measureframe_test.c"],
+    deps = [
+        ":measureframe",
+        ":measureframe_kit",
+        "//lib/mod/nodework/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_fuzz(
+    name = "measureframe_fuzz",
+    srcs = ["tests/measureframe_fuzz.c"],
+    deps = [
+        ":measureframe",
+        ":measureframe_kit",
+    ],
+)
+
+c_test(
+    name = "measureout_test",
+    srcs = ["tests/measureout_test.c"],
+    deps = [
+        ":measureframe_kit",
+        ":measureout",
+        ":measureout_kit",
+    ],
+)
+
+c_test(
+    name = "measureout_break_test",
+    srcs = ["tests/measureout_break_test.c"],
+    deps = [
+        ":measureout",
+        ":measureout_kit",
+    ],
+)
+
+c_test(
+    name = "measureout_real_test",
+    srcs = ["tests/measureout_real_test.c"],
+    deps = [
+        ":measureout",
+        ":measureout_kit",
+    ],
+)
