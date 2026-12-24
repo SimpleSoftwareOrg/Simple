@@ -36,7 +36,7 @@ static uint32_t pageserve_look_next(const pageserve *driver) {
 static bool pageserve_look_begin(pageserve *driver, uint32_t index) {
     pageserve_slot *slot = &driver->slots[index];
     const pageserve_target *target = &slot->target;
-    pageserve_ask ask = {.at = {.ptr = target->at, .len = target->at_len},
+    pageserve_ask ask = {.address = {.ptr = target->address, .len = target->address_len},
                          .from = {.ptr = target->from, .len = target->from_len},
                          .holds = {.ptr = target->holds, .len = target->holds_len},
                          .email = {.ptr = slot->email, .len = slot->email_len},

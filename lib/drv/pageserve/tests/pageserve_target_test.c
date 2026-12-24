@@ -31,7 +31,7 @@ static void pageserve_a_whole_target_reaches_the_club(ctest_t *test) {
     CHECK(test, pageserve_kit_start());
     CHECK_EQ_U64(test, pageserve_kit_told_look("at=/night/2026-12-26&from=/nights&wide=412&line=38&ground=1"
                                                "&holds=p3.9f2c0d1e2a3b4c5d.212.640.9120&trouble=1,6"), 200);
-    CHECK_EQ_STR(test, pageserve_kit_asked.at, "/night/2026-12-26");
+    CHECK_EQ_STR(test, pageserve_kit_asked.address, "/night/2026-12-26");
     CHECK_EQ_STR(test, pageserve_kit_asked.from, "/nights");
     CHECK_EQ_STR(test, pageserve_kit_asked.holds, "p3.9f2c0d1e2a3b4c5d.212.640.9120");
     CHECK_EQ_STR(test, pageserve_kit_asked.email, "caller01@example.org");
@@ -46,7 +46,8 @@ static void pageserve_a_whole_target_reaches_the_club(ctest_t *test) {
 
 static void pageserve_only_address_width_and_line_are_needed(ctest_t *test) {
     CHECK(test, pageserve_target_text("line=38&at=/&wide=412"));
-    CHECK(test, !target.ground && target.from_len == 0 && target.holds_len == 0 && target.trouble_count == 0);
+    CHECK(test, !target.ground);
+    CHECK_EQ_U64(test, target.from_len + target.holds_len + target.trouble_count, 0);
     CHECK(test, pageserve_target_text("at=/&wide=412&line=38&from=&holds=&ground=0"));
     CHECK(test, !target.ground);
     CHECK(test, !pageserve_target_text("wide=412&line=38"));
@@ -72,12 +73,12 @@ static void pageserve_an_address_is_one_of_ours(ctest_t *test) {
                                         "at=/&from=/press&wide=412&line=38", "at=/&from=/a:b&wide=412&line=38"};
     for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK(test, !pageserve_target_text(wrong[index]));
     CHECK(test, pageserve_target_text("at=/pick/person?for=Bar,then=/a&wide=412&line=38"));
-    CHECK_EQ_U64(test, target.at_len, 28);
+    CHECK_EQ_U64(test, target.address_len, 28);
 }
 
 static void pageserve_an_address_has_at_most_128_bytes(ctest_t *test) {
     CHECK(test, pageserve_target_text(pageserve_target_repeat("wide=412&line=38&at=/", LONGEST_AT - 1, "")));
-    CHECK_EQ_U64(test, target.at_len, 128);
+    CHECK_EQ_U64(test, target.address_len, 128);
     CHECK(test, !pageserve_target_text(pageserve_target_repeat("wide=412&line=38&at=/", LONGEST_AT, "")));
     CHECK(test, pageserve_target_text(pageserve_target_repeat("wide=412&line=38&at=/?", LONGEST_AT - 2, "")));
     CHECK(test, !pageserve_target_text(pageserve_target_repeat("wide=412&line=38&at=/?", LONGEST_AT - 1, "")));

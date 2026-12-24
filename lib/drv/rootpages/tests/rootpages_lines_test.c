@@ -79,19 +79,19 @@ static void t_the_three_lines_belong_together(ctest_t *test) {
 }
 
 static void t_the_port_is_1024_to_65535_and_free(ctest_t *test) {
-    CHECK(test, port_good("1024") && port_good("65535"));
-    CHECK(test, !port_good("1023") && !port_good("65536") && !port_good("0") && !port_good("99999999999999999999999"));
-    CHECK(test, !port_good("") && !port_good("18101x") && !port_good(" 18101") && !port_good("-18101") && !port_good("018101"));
-    CHECK(test, !port_good("8080") && !port_good("18090") && !port_good("18095") && !port_good("18100"));
+    static const char *const wrong[] = {"1023", "65536", "0", "99999999999999999999999", "", "18101x", " 18101", "-18101", "018101",
+                                        "8080", "18090", "18095", "18100"};
+    CHECK(test, port_good("1024"));
+    CHECK(test, port_good("65535"));
+    for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK(test, !port_good(wrong[index]));
 }
 
 static void t_the_origin_is_https_and_its_own(ctest_t *test) {
+    static const char *const wrong[] = {"", "https://", "http://club.example.org", "https://club.example.org/", "https://club.example.org/x",
+                                        "https://club.example.org:8443", "https://club example.org", "https://keys.example.org",
+                                        "https://media.example.org", "https://mcp.example.org"};
     CHECK(test, origin_good("https://a.example"));
-    CHECK(test, !origin_good("") && !origin_good("https://") && !origin_good("http://club.example.org"));
-    CHECK(test, !origin_good("https://club.example.org/") && !origin_good("https://club.example.org/x"));
-    CHECK(test, !origin_good("https://club.example.org:8443") && !origin_good("https://club example.org"));
-    CHECK(test, !origin_good("https://keys.example.org") && !origin_good("https://media.example.org"));
-    CHECK(test, !origin_good("https://mcp.example.org"));
+    for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK(test, !origin_good(wrong[index]));
 }
 
 static void t_an_origin_of_257_bytes_is_refused(ctest_t *test) {
@@ -152,22 +152,24 @@ static void t_the_four_link_names_are_known(ctest_t *test) {
 }
 
 static void t_a_bad_link_leaves_the_others(ctest_t *test) {
+    static const uint32_t names[] = {0, ROOT_PAGE_LINKS, 3, 3, ROOT_PAGE_LINKS, ROOT_PAGE_LINKS};
     CHECK_EQ_U64(test, split("keys=http://a.example;zz=https://b.example;site=https://d.example;site=https://e.example;;staff"), 6);
-    CHECK(test, !parts[0].good && parts[0].name == 0 && parts[0].place == 1);
-    CHECK(test, !parts[1].good && parts[1].name == ROOT_PAGE_LINKS && parts[1].place == 2);
-    CHECK(test, parts[2].good && parts[2].name == 3);
-    CHECK(test, !parts[3].good && parts[3].name == 3);
-    CHECK(test, !parts[4].good && !parts[5].good && parts[5].place == 6);
+    for (uint32_t index = 0; index < 6; index++) {
+        CHECK_EQ_U64(test, parts[index].good, index == 2);
+        CHECK_EQ_U64(test, parts[index].name, names[index]);
+        CHECK_EQ_U64(test, parts[index].place, index + 1u);
+    }
     CHECK_EQ_U64(test, split(NULL), 0);
     CHECK_EQ_U64(test, split("keys=https://a.example,staff=https://b.example"), 1);
 }
 
 static void t_a_link_holds_no_blank_and_no_quote(ctest_t *test) {
+    static const char *const wrong[] = {"site=https://d.example/a b", "site=https://d.example/\"", "site=https://d.example/'",
+                                        "site=https://d.example/`", "site=https://d.example/\\", "site=https://d.example/\x7f",
+                                        "site=https://d.example/\xc3\xa9", "site=https://", "site=https:///x", "site= https://d.example",
+                                        " site=https://d.example"};
     CHECK(test, link_good("site=https://d.example/a_b-c.d~e"));
-    CHECK(test, !link_good("site=https://d.example/a b") && !link_good("site=https://d.example/\"") && !link_good("site=https://d.example/'"));
-    CHECK(test, !link_good("site=https://d.example/`") && !link_good("site=https://d.example/\\") && !link_good("site=https://d.example/\x7f"));
-    CHECK(test, !link_good("site=https://d.example/\xc3\xa9") && !link_good("site=https://") && !link_good("site=https:///x"));
-    CHECK(test, !link_good("site= https://d.example") && !link_good(" site=https://d.example"));
+    for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK(test, !link_good(wrong[index]));
 }
 
 static void t_a_link_has_200_bytes_at_most(ctest_t *test) {

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/drv/pageserve/tests/pageserve_kit.h"
 
 pageserve_kit_club pageserve_kit_asked;
@@ -20,8 +21,9 @@ static pageserve_person pageserve_kit_person(void *context, core_str_t email) {
     const pageserve_kit_club *club = context;
     pageserve_person person = club->person;
     static const size_t digits_at = sizeof "caller" - 1u;
+    uint64_t number = 0;
     if (person.number != 0 || person.standing == PAGESERVE_NOBODY || email.len < digits_at + 2u) return person;
-    person.number = (uint32_t)(email.ptr[digits_at] - '0') * 10u + (uint32_t)(email.ptr[digits_at + 1u] - '0');
+    if (core_parse_u64((core_str_t){.ptr = email.ptr + digits_at, .len = 2}, &number)) person.number = number & UINT32_MAX;
     return person;
 }
 
@@ -30,7 +32,7 @@ static bool pageserve_kit_begin(void *context, const pageserve_ask *ask) {
     club->begins++;
     club->steps_of_look = 0;
     club->ask = *ask;
-    if (!pageserve_kit_keep(ask->at, club->at, sizeof club->at)) return false;
+    if (!pageserve_kit_keep(ask->address, club->address, sizeof club->address)) return false;
     if (!pageserve_kit_keep(ask->from, club->from, sizeof club->from)) return false;
     if (!pageserve_kit_keep(ask->holds, club->holds, sizeof club->holds)) return false;
     if (!pageserve_kit_keep(ask->email, club->email, sizeof club->email)) return false;
@@ -42,7 +44,7 @@ static pageserve_step pageserve_kit_step(void *context, core_buf_t *lines) {
     club->steps++;
     club->steps_of_look++;
     if (club->order_len + 1u < sizeof club->order) {
-        club->order[club->order_len] = club->at[1];
+        club->order[club->order_len] = club->address[1];
         club->order_len++;
     }
     pageserve_kit_wait(club->step_ms);

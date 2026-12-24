@@ -18,6 +18,14 @@ static core_str_t root_pages_line(const root_memory *memory, const char *name) {
     return secrets_local(&memory->store, core_str_from_cstr(name));
 }
 
+static root_pages_lines root_pages_read(const root_memory *memory) {
+    return (root_pages_lines){.port = root_pages_line(memory, "PAGE_PORT"),
+                              .origin = root_pages_line(memory, "PAGE_ORIGIN"),
+                              .audience = root_pages_line(memory, "PAGE_AUDIENCE"),
+                              .links = root_pages_line(memory, "PAGE_LINKS"),
+                              .note = root_pages_line(memory, "PAGE_NOTE")};
+}
+
 static bool root_pages_any(const root_pages_lines *lines) {
     if (lines->port.ptr != NULL || lines->origin.ptr != NULL || lines->audience.ptr != NULL) return true;
     return lines->links.ptr != NULL || lines->note.ptr != NULL;
@@ -94,11 +102,7 @@ static void root_pages_keep_site(root_pages *pages, const root_pages_lines *line
 
 void root_pages_take(const root_crew *crew, const root_club_page *page) {
     root_memory *memory = crew->memory;
-    root_pages_lines lines = {.port = root_pages_line(memory, "PAGE_PORT"),
-                              .origin = root_pages_line(memory, "PAGE_ORIGIN"),
-                              .audience = root_pages_line(memory, "PAGE_AUDIENCE"),
-                              .links = root_pages_line(memory, "PAGE_LINKS"),
-                              .note = root_pages_line(memory, "PAGE_NOTE")};
+    root_pages_lines lines = root_pages_read(memory);
     root_pages_around around;
     root_pages_verdict verdict;
     if (page == NULL || !root_pages_any(&lines)) return;

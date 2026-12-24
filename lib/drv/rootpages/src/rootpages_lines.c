@@ -51,7 +51,7 @@ static bool root_pages_origin_good(core_str_t origin, const root_pages_around *a
 static bool root_pages_audience_good(core_str_t audience, const root_pages_around *around) {
     if (audience.len != ROOT_PAGES_AUDIENCE_SIGNS) return false;
     for (size_t index = 0; index < audience.len; index++) {
-        char sign = audience.ptr[index];
+        const unsigned char sign = (unsigned char)audience.ptr[index];
         if ((sign < '0' || sign > '9') && (sign < 'a' || sign > 'f')) return false;
     }
     for (uint32_t index = 0; index < ROOT_PAGES_OTHER_AUDIENCES; index++) {
@@ -76,16 +76,26 @@ root_pages_verdict root_pages_judge(const root_pages_lines *lines, const root_pa
     return verdict;
 }
 
+static bool root_pages_printable(core_str_t text, unsigned char least) {
+    for (size_t index = 0; index < text.len; index++) {
+        const unsigned char sign = (unsigned char)text.ptr[index];
+        if (sign < least || sign > ROOT_PAGES_LAST_SIGN) return false;
+    }
+    return true;
+}
+
+static bool root_pages_unquoted(core_str_t text) {
+    for (size_t index = 0; index < text.len; index++) {
+        if (text.ptr[index] == '"' || text.ptr[index] == '\'' || text.ptr[index] == '`' || text.ptr[index] == '\\') return false;
+    }
+    return true;
+}
+
 static bool root_pages_address_good(core_str_t address) {
     core_str_t scheme = {.ptr = SCHEME, .len = sizeof SCHEME - 1u};
     if (address.len <= scheme.len || address.len > ROOT_PAGE_LINK_BYTES || !core_str_starts_with(address, scheme)) return false;
     if (address.ptr[scheme.len] == '/') return false;
-    for (size_t index = 0; index < address.len; index++) {
-        char sign = address.ptr[index];
-        if (sign <= ROOT_PAGES_FIRST_SIGN || sign > ROOT_PAGES_LAST_SIGN) return false;
-        if (sign == '"' || sign == '\'' || sign == '`' || sign == '\\') return false;
-    }
-    return true;
+    return root_pages_printable(address, ROOT_PAGES_FIRST_SIGN + 1) && root_pages_unquoted(address);
 }
 
 static uint32_t root_pages_name_of(core_str_t name) {
@@ -115,8 +125,5 @@ bool root_pages_link_next(core_str_t *rest, uint32_t *seen, root_pages_part *par
 
 bool root_pages_note_sound(core_str_t note) {
     if (note.ptr == NULL || note.len == 0 || note.len > ROOT_PAGE_NOTE_BYTES) return false;
-    for (size_t index = 0; index < note.len; index++) {
-        if (note.ptr[index] < ROOT_PAGES_FIRST_SIGN || note.ptr[index] > ROOT_PAGES_LAST_SIGN) return false;
-    }
-    return true;
+    return root_pages_printable(note, ROOT_PAGES_FIRST_SIGN);
 }

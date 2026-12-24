@@ -78,7 +78,7 @@ static bool pageserve_address_read(webhead_bytes value, char *room, size_t *len)
 }
 
 static bool pageserve_read_at(webhead_bytes value, pageserve_target *target) {
-    return pageserve_address_read(value, target->at, &target->at_len);
+    return pageserve_address_read(value, target->address, &target->address_len);
 }
 
 static bool pageserve_read_from(webhead_bytes value, pageserve_target *target) {

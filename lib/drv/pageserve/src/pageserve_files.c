@@ -10,15 +10,15 @@ enum { PAGESERVE_HEX_BASE = 16, PAGESERVE_FILE_NAME_BYTES = 48, PAGESERVE_TYPE_B
 
 static const char PAGESERVE_HEX[] = "0123456789abcdef";
 
-static bool pageserve_name_sign(char sign) {
-    return (sign >= 'a' && sign <= 'z') || (sign >= '0' && sign <= '9') || sign == '.' || sign == '_' || sign == '-';
+static bool pageserve_name_sign(unsigned char code) {
+    return (code >= 'a' && code <= 'z') || (code >= '0' && code <= '9') || code == '.' || code == '_' || code == '-';
 }
 
 static bool pageserve_name_sound(const char *name) {
     core_str_t text = core_str_from_cstr(name);
     if (name == NULL || text.len == 0 || text.len > PAGESERVE_FILE_NAME_BYTES) return false;
     for (size_t index = 0; index < text.len; index++) {
-        if (!pageserve_name_sign(text.ptr[index])) return false;
+        if (!pageserve_name_sign((unsigned char)text.ptr[index])) return false;
     }
     return true;
 }
@@ -27,7 +27,8 @@ static bool pageserve_type_sound(const char *type) {
     core_str_t text = core_str_from_cstr(type);
     if (type == NULL || text.len == 0 || text.len > PAGESERVE_TYPE_BYTES) return false;
     for (size_t index = 0; index < text.len; index++) {
-        if (text.ptr[index] < ' ' || text.ptr[index] > '~') return false;
+        const unsigned char code = (unsigned char)text.ptr[index];
+        if (code < ' ' || code > '~') return false;
     }
     return true;
 }
@@ -40,13 +41,15 @@ static bool pageserve_name_new(const pageserve_config *config, size_t place) {
     return true;
 }
 
+static bool pageserve_file_sound(const pageserve_file *file) {
+    if (file->bytes == NULL || file->len == 0) return false;
+    return pageserve_name_sound(file->name) && pageserve_type_sound(file->type);
+}
+
 bool pageserve_files_sound(const pageserve_config *config) {
     if (config->files == NULL || config->file_count == 0 || config->file_count > PAGESERVE_FILES) return false;
     for (size_t index = 0; index < config->file_count; index++) {
-        const pageserve_file *file = &config->files[index];
-        if (file->bytes == NULL || file->len == 0) return false;
-        if (!pageserve_name_sound(file->name) || !pageserve_type_sound(file->type)) return false;
-        if (!pageserve_name_new(config, index)) return false;
+        if (!pageserve_file_sound(&config->files[index]) || !pageserve_name_new(config, index)) return false;
     }
     return config->files_mark != NULL && core_str_from_cstr(config->files_mark).len == PAGESERVE_MARK_SIGNS;
 }

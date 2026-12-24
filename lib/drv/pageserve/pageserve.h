@@ -70,7 +70,7 @@ typedef struct pageserve_person {
 } pageserve_person;
 
 typedef struct pageserve_ask {
-    core_str_t at;
+    core_str_t address;
     core_str_t from;
     core_str_t holds;
     core_str_t email;
@@ -168,7 +168,7 @@ typedef enum pageserve_phase {
 } pageserve_phase;
 
 typedef struct pageserve_target {
-    size_t at_len;
+    size_t address_len;
     size_t from_len;
     size_t holds_len;
     uint16_t wide;
@@ -176,7 +176,7 @@ typedef struct pageserve_target {
     bool ground;
     uint8_t trouble_count;
     uint8_t troubles[PAGESERVE_TROUBLES];
-    char at[PAGESERVE_AT_BYTES];
+    char address[PAGESERVE_AT_BYTES];
     char from[PAGESERVE_AT_BYTES];
     char holds[PAGESERVE_HOLDS_BYTES];
 } pageserve_target;

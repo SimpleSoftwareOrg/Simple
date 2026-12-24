@@ -110,13 +110,13 @@ uint32_t pageserve_kit_told_look(const char *query) {
     return core_buf_overflow(&text) ? 0 : pageserve_kit_told_target(core_buf_cstr(&text));
 }
 
-pageserve_kit_client *pageserve_kit_look(const char *at) {
+pageserve_kit_client *pageserve_kit_look(const char *address) {
     static char target[TARGET_ROOM];
     core_buf_t text;
     pageserve_kit_ask ask;
     if (!core_buf_init(&text, target, sizeof target)) return NULL;
     core_buf_put_str(&text, core_str_from_cstr("/look?wide=412&line=38&at="));
-    core_buf_put_str(&text, core_str_from_cstr(at));
+    core_buf_put_str(&text, core_str_from_cstr(address));
     ask = pageserve_kit_get(core_buf_cstr(&text));
     return pageserve_kit_send(&ask);
 }
@@ -163,7 +163,7 @@ bool pageserve_kit_slots_clean(void) {
         if (memcmp(slot->email, nothing.email, sizeof slot->email) != 0) return false;
         if (memcmp(slot->head, nothing.head, sizeof slot->head) != 0) return false;
         if (memcmp(slot->text, nothing.text, sizeof slot->text) != 0) return false;
-        if (memcmp(slot->target.at, nothing.target.at, sizeof slot->target.at) != 0) return false;
+        if (memcmp(slot->target.address, nothing.target.address, sizeof slot->target.address) != 0) return false;
     }
     return true;
 }

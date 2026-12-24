@@ -27,7 +27,7 @@ static void pageserve_target_put(core_buf_t *text, const char *name, core_str_t 
 static size_t pageserve_target_write(const pageserve_target *target, char *room, size_t capacity) {
     core_buf_t text;
     if (!core_buf_init(&text, room, capacity)) return 0;
-    pageserve_target_put(&text, "at=", (core_str_t){.ptr = target->at, .len = target->at_len});
+    pageserve_target_put(&text, "at=", (core_str_t){.ptr = target->address, .len = target->address_len});
     pageserve_target_put(&text, "&from=", (core_str_t){.ptr = target->from, .len = target->from_len});
     pageserve_target_put(&text, "&holds=", (core_str_t){.ptr = target->holds, .len = target->holds_len});
     core_buf_put_str(&text, core_str_from_cstr("&wide="));
@@ -45,10 +45,10 @@ static size_t pageserve_target_write(const pageserve_target *target, char *room,
 static void pageserve_target_limits(const pageserve_target *target) {
     pageserve_target_require(target->wide >= 200 && target->wide <= 9999);
     pageserve_target_require(target->line >= 6 && target->line <= 80);
-    pageserve_target_require(target->at_len >= 1 && target->at_len <= 128 && target->at[0] == '/');
+    pageserve_target_require(target->address_len >= 1 && target->address_len <= 128 && target->address[0] == '/');
     pageserve_target_require(target->from_len <= 128 && target->holds_len <= 128 && target->trouble_count <= 8);
-    for (size_t index = 0; index < target->at_len; index++) {
-        pageserve_target_require(target->at[index] > ' ' && target->at[index] != '&' && target->at[index] != '%');
+    for (size_t index = 0; index < target->address_len; index++) {
+        pageserve_target_require(target->address[index] > ' ' && target->address[index] != '&' && target->address[index] != '%');
     }
 }
 

@@ -18,12 +18,14 @@ enum {
 
 static const char TALLY_OTHER[] = "other";
 
+static bool pagetally_sign_sound(unsigned char code, bool dotted) {
+    return (code >= 'a' && code <= 'z') || (code >= '0' && code <= '9') || code == '_' || (dotted && code == '.');
+}
+
 static bool pagetally_name_sound(core_str_t name, bool dotted) {
     if (name.ptr == NULL || name.len == 0 || name.len > PAGESERVE_NAME_BYTES) return false;
     for (size_t index = 0; index < name.len; index++) {
-        char sign = name.ptr[index];
-        if ((sign >= 'a' && sign <= 'z') || (sign >= '0' && sign <= '9') || sign == '_') continue;
-        if (!dotted || sign != '.') return false;
+        if (!pagetally_sign_sound((unsigned char)name.ptr[index], dotted)) return false;
     }
     return true;
 }

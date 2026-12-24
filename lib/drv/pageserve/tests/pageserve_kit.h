@@ -53,7 +53,7 @@ typedef struct pageserve_kit_club {
     uint32_t drops;
     uint32_t steps_of_look;
     pageserve_ask ask;
-    char at[PAGESERVE_AT_BYTES + 1];
+    char address[PAGESERVE_AT_BYTES + 1];
     char from[PAGESERVE_AT_BYTES + 1];
     char holds[PAGESERVE_HOLDS_BYTES + 1];
     char email[EDGETOKEN_EMAIL_BYTES + 1];
@@ -97,7 +97,7 @@ pageserve_kit_client *pageserve_kit_send(const pageserve_kit_ask *ask);
 uint32_t pageserve_kit_status(const pageserve_kit_client *client);
 uint32_t pageserve_kit_told(const pageserve_kit_ask *ask);
 uint32_t pageserve_kit_told_look(const char *query);
-pageserve_kit_client *pageserve_kit_look(const char *at);
+pageserve_kit_client *pageserve_kit_look(const char *address);
 uint32_t pageserve_kit_told_target(const char *target);
 core_str_t pageserve_kit_head(const pageserve_kit_client *client);
 core_str_t pageserve_kit_body(const pageserve_kit_client *client);

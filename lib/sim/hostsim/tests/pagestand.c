@@ -36,7 +36,8 @@ static bool pagestand_begin(void *context, const pageserve_ask *ask) {
 
 static pageserve_step pagestand_step(void *context, core_buf_t *lines) {
     pagestand_seen *seen = context;
-    if (++seen->steps < PAGESTAND_STEPS) return PAGESERVE_MORE;
+    seen->steps++;
+    if (seen->steps < PAGESTAND_STEPS) return PAGESERVE_MORE;
     core_buf_put_str(lines, core_str_from_cstr(PAGESTAND_ANSWER));
     return PAGESERVE_DONE;
 }
