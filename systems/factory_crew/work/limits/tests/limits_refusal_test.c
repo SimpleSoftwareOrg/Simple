@@ -271,20 +271,24 @@ static void t_the_largest_share_is_the_fullest(ctest_t *test) {
     CHECK(test, is_group_refused(CREW_WINDOW_HOURS, CREW_LIMIT_GOOGLE_GEMINI));
 }
 
+static void check_new_reset(ctest_t *test, uint32_t week_used_ppm, uint32_t overage_used_ppm, bool is_week_meant) {
+    bench_line pair[] = {{.window = "seven_day", .used_ppm = week_used_ppm},
+                         {.window = "seven_day_overage_included", .used_ppm = overage_used_ppm}};
+    int64_t first_us;
+    CHECK(test, open_with(CREW_ANTHROPIC));
+    first_us = in_seconds(WEEK_LEFT_S);
+    pair[0].reset_us = first_us;
+    CHECK(test, see_pair(pair) && limits_bench_refuse(BENCH_FIRST, first_us) && is_until("seven_day", first_us));
+    pair[0].reset_us = in_seconds(7 * BENCH_DAY_S);
+    pair[1].reset_us = pair[0].reset_us;
+    CHECK(test, see_pair(pair) && limits_bench_refuse(BENCH_FIRST, pair[0].reset_us));
+    CHECK(test, is_until("seven_day", is_week_meant ? pair[0].reset_us : first_us));
+    CHECK(test, is_until("seven_day_overage_included", is_week_meant ? 0 : pair[0].reset_us));
+}
+
 static void t_after_a_new_reset_the_shares_count_again(ctest_t *test) {
-    static const uint32_t shares[] = {WEEK_USED, HOURS_USED};
-    for (uint32_t index = 0; index < 2; index++) {
-        bench_line pair[] = {{.window = "seven_day", .used_ppm = shares[index]},
-                             {.window = "seven_day_overage_included", .used_ppm = shares[1 - index]}};
-        int64_t first_us;
-        CHECK(test, open_with(CREW_ANTHROPIC));
-        first_us = pair[0].reset_us = in_seconds(WEEK_LEFT_S);
-        CHECK(test, see_pair(pair) && limits_bench_refuse(BENCH_FIRST, first_us) && is_until("seven_day", first_us));
-        pair[0].reset_us = pair[1].reset_us = in_seconds(7 * BENCH_DAY_S);
-        CHECK(test, see_pair(pair) && limits_bench_refuse(BENCH_FIRST, pair[0].reset_us));
-        CHECK(test, is_until(pair[1 - index].window, pair[0].reset_us));
-        CHECK(test, is_until(pair[index].window, index == 0 ? first_us : 0));
-    }
+    check_new_reset(test, WEEK_USED, HOURS_USED, false);
+    check_new_reset(test, HOURS_USED, WEEK_USED, true);
 }
 
 static void t_an_older_table_does_not_lift_a_refusal(ctest_t *test) {
