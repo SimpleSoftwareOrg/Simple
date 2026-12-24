@@ -97,6 +97,13 @@ static void t_an_empty_club_has_calm_words(ctest_t *test) {
     CHECK(test, page_kit_says("Practice: nothing here is real.") && page_kit_says("does not know this e-mail yet"));
 }
 
+static void t_a_club_without_an_owner_opens_no_port(ctest_t *test) {
+    CHECK(test, page_kit_start_without_owner());
+    CHECK_EQ_U64(test, kit_said("no page server: no owner is set"), 1);
+    CHECK_EQ_U64(test, kit_said("serving pages"), 0);
+    CHECK_EQ_U64(test, clubd_kit_sim.pages_port, 0);
+}
+
 static bool first_run(uint32_t looks, page_kit_record *record) {
     static const char *const tokens[LOOKERS] = {"page01", "page02", "page03", "page04"};
     if (!first_ready()) return false;
@@ -212,6 +219,7 @@ CTEST_SUITE("clubd_page_first",
             {"a_known_person_who_is_no_owner_gets_the_page_too", t_a_known_person_who_is_no_owner_gets_the_page_too},
             {"an_address_without_a_page_has_the_calm_sentence", t_an_address_without_a_page_has_the_calm_sentence},
             {"an_empty_club_has_calm_words", t_an_empty_club_has_calm_words},
+            {"a_club_without_an_owner_opens_no_port", t_a_club_without_an_owner_opens_no_port},
             {"a_hundred_looks_beside_fifty_calls_change_nothing", t_a_hundred_looks_beside_fifty_calls_change_nothing},
             {"two_hundred_openings_leave_no_place_taken", t_two_hundred_openings_leave_no_place_taken},
             {"a_restart_in_the_middle_of_a_look_gives_the_same_page_again", t_a_restart_in_the_middle_of_a_look_gives_the_same_page_again},

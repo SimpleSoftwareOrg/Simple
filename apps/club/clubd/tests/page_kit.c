@@ -33,6 +33,20 @@ bool page_kit_start(const char *more) {
     return !core_buf_overflow(&text) && keys_kit_start_with(&clubd_root_config, page_kit_setting);
 }
 
+bool page_kit_start_without_owner(void) {
+    core_buf_t text;
+    memset(page_kit_setting, 0, sizeof page_kit_setting);
+    if (!core_buf_init(&text, page_kit_setting, sizeof page_kit_setting - 1u)) return false;
+    core_buf_put_str(&text, core_str_from_cstr("ACCESS_ISSUER="));
+    core_buf_put_str(&text, hostsim_setting("issuer"));
+    core_buf_put_str(&text, core_str_from_cstr("\nACCESS_AUDIENCE="));
+    core_buf_put_str(&text, hostsim_setting("audience"));
+    core_buf_put_str(&text, core_str_from_cstr("\nACCESS_MODE=enforce\n"));
+    core_buf_put_str(&text, core_str_from_cstr(page_kit_lines));
+    if (core_buf_overflow(&text) || !kit_ready(page_kit_setting) || hostsim_serve_keys(&clubd_kit_sim) != 1) return false;
+    return hostsim_start(&clubd_kit_sim) == HOSTSIM_RUNNING && clubd_kit_quiet();
+}
+
 static const char *const page_kit_people[] = {
     "\"action\":\"update\",\"person\":1,\"name\":\"Owner Example\"",
     "\"action\":\"update\",\"person\":2,\"name\":\"Bar Example\"",

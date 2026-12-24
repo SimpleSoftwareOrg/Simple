@@ -23,6 +23,7 @@ extern const char page_kit_first[];
 extern char page_kit_reply[PAGE_KIT_REPLY_BYTES];
 
 bool page_kit_start(const char *more);
+bool page_kit_start_without_owner(void);
 bool page_kit_club(void);
 uint32_t page_kit_ask(const char *target, const char *token_name);
 bool page_kit_wait(void);
