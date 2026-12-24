@@ -16,6 +16,8 @@
 #include "lib/drv/loop/drvloop.h"
 #include "lib/drv/media/media.h"
 #include "lib/drv/mediaserve/mediaserve.h"
+#include "lib/drv/pageserve/pageserve.h"
+#include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/drv/rootsetup/rootdriver.h"
 #include "lib/drv/rootsetup/rootkeypage.h"
 #include "lib/drv/rootsetup/rootsetting.h"
@@ -44,6 +46,7 @@ enum {
     ROOT_LOW_SPACE_EVERY_MS = 60000,
     ROOT_READY_WITHIN_MS = 120000,
     ROOT_READY_AGAIN_MS = 10000,
+    ROOT_PAGES_ORIGIN_BYTES = 256,
     ROOT_LOCK_DEADLINE = 1,
     ROOT_MODE_ENFORCE = 1,
     ROOT_MODE_LOG = 2
@@ -95,6 +98,7 @@ typedef struct root_world {
     plis_t *media_listener;
     plis_t *hooks_listener;
     plis_t *keys_listener;
+    plis_t *pages_listener;
     root_exchanger transport;
 } root_world;
 
@@ -163,6 +167,26 @@ typedef struct root_keys {
     char audience_bytes[EDGETOKEN_AUDIENCE_MAX];
 } root_keys;
 
+typedef struct root_pages {
+    const root_club_page *page;
+    pageserve server;
+    root_driver_spec table[DRVLOOP_DRIVERS];
+    core_str_t origin;
+    core_str_t audience;
+    core_str_t note;
+    root_page_link links[ROOT_PAGE_LINKS];
+    size_t link_count;
+    uint16_t port;
+    uint8_t table_count;
+    bool planned;
+    bool served;
+    bool listening;
+    char origin_bytes[ROOT_PAGES_ORIGIN_BYTES];
+    char audience_bytes[EDGETOKEN_AUDIENCE_MAX];
+    char link_bytes[ROOT_PAGE_LINKS][ROOT_PAGE_LINK_BYTES];
+    char note_bytes[ROOT_PAGE_NOTE_BYTES];
+} root_pages;
+
 struct root_memory;
 
 typedef struct root_crew {
@@ -183,6 +207,7 @@ typedef struct root_memory {
     root_media media;
     root_hooks hooks;
     root_keys keys;
+    root_pages pages;
     root_console console;
     root_crew crew;
     root_counter counter;
@@ -224,6 +249,7 @@ typedef struct root_memory {
 } root_memory;
 
 bool root_args_parse(const root_words *words, root_args *args);
+uint16_t root_port_named(const root_memory *memory, const char *name);
 
 int32_t root_credentials_load(const root_crew *crew);
 int32_t root_access_take(const root_crew *crew);

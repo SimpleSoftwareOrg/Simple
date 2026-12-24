@@ -135,7 +135,7 @@ static void notes_source(frame_work *work, uint32_t index) {
         frame_put(work->out, ",'state__~':", name);
         frame_words(work, "You do not have access to ~. An owner can give it to you", source->area);
         if (work->page->owners.len > 0) core_buf_put_str(&work->words, core_str_from_cstr(": "));
-        core_buf_put_str(&work->words, work->page->owners);
+        frame_name(&work->words, work->page->owners);
         core_buf_put_char(&work->words, '.');
         frame_put_string(work->out, core_buf_str(&work->words));
     }

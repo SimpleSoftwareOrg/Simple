@@ -1,0 +1,44 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "textpool",
+    srcs = [
+        "src/textpool.c",
+        "src/textpool_rows.c",
+    ],
+    headers = [
+        "src/textpool_internal.h",
+        "textpool.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "model",
+    srcs = ["tests/textpool_model.c"],
+    headers = ["tests/textpool_model.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [":textpool"],
+)
+
+c_test(
+    name = "textpool_test",
+    srcs = ["tests/textpool_test.c"],
+    deps = [
+        ":textpool",
+        "//lib/fmt/sha256:sha256",
+    ],
+)
+
+c_test(
+    name = "textpool_model_test",
+    srcs = ["tests/textpool_model_test.c"],
+    deps = [":model"],
+)
+
+c_fuzz(
+    name = "textpool_fuzz",
+    srcs = ["tests/textpool_fuzz.c"],
+    deps = [":model"],
+)

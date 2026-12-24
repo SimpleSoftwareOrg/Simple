@@ -21,7 +21,7 @@ typedef struct kev_t {
 #define K_SCRIPT_MAX 16
 #define K_CAP_MAX 512
 #define K_LFD 9      /* the default fd socket returns */
-#define K_WAIT_FDS 8 /* fds of the last WAIT call kept in kit_t */
+#define K_WAIT_FDS 9 /* fds of the last WAIT call kept in kit_t */
 #define K_PORT 40123 /* the default port getsockname stores */
 
 /* A script: entry i answers call i; the last entry answers every later call. */

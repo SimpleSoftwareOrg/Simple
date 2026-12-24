@@ -53,7 +53,8 @@ checked = ["apps", "systems", "lib/rt", "lib/mod", "lib/drv", "lib/edge", "lib/v
            "lib/io/posix_proc",
            "lib/sim/simproc",
            "tools/postshadow", "tools/deskimage", "tools/deskimage/base",
-           "tools/deskcrop", "tools/screenparts", "tools/hwmeter", "tools/nodelab", "tools/layoutpage"]
+           "tools/deskcrop", "tools/screenparts", "tools/hwmeter", "tools/nodelab", "tools/layoutpage",
+           "tools/measure"]
 exempt = ["gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "tools/tests/fixtures",
           "lib/io/posix_proc/os"]
 # The append-only extension points of F502: headers of initializer rows included inside an array, never parsed alone.

@@ -1,6 +1,7 @@
 #include <stdint.h>
 
 #include "ctest/ctest.h"
+#include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/tests/kit.h"
 
 static char day_place[WORDS_DAY_BYTES];
@@ -32,6 +33,66 @@ static void t_today_and_tomorrow_have_their_own_words(ctest_t *test) {
     CHECK(test, words_near_day(INT64_MIN, INT64_MAX) == NULL);
 }
 
+enum { NEAR_BASE = 7200, NEAR_DAY = 20813, NEAR_SPRING = 20905, NEAR_AUTUMN = 20751, NEAR_HOUR = 3600 };
+
+static int64_t near_at(int32_t day, int32_t hour, int32_t minute) {
+    return eutime_local_to_utc(day, hour * NEAR_HOUR + minute * 60, NEAR_BASE);
+}
+
+static const char *near_of(int64_t start, int64_t now) {
+    const char *words = words_near_start(start, now, NEAR_BASE);
+    return words == NULL ? "none" : words;
+}
+
+static void t_an_evening_of_the_shown_day_is_tonight(ctest_t *test) {
+    int64_t noon = near_at(NEAR_DAY, 12, 0);
+    CHECK_EQ_STR(test, near_of(near_at(NEAR_DAY, 22, 0), noon), "Tonight");
+    CHECK_EQ_STR(test, near_of(near_at(NEAR_DAY, 18, 0), noon), "Tonight");
+    CHECK_EQ_STR(test, near_of(near_at(NEAR_DAY, 17, 59), noon), "Today");
+    CHECK_EQ_STR(test, near_of(near_at(NEAR_DAY + 1, 2, 0), noon), "Tonight");
+    CHECK_EQ_STR(test, near_of(near_at(NEAR_DAY + 1, 22, 0), noon), "Tomorrow");
+    CHECK_EQ_STR(test, near_of(near_at(NEAR_DAY + 2, 22, 0), noon), "none");
+    CHECK_EQ_STR(test, near_of(near_at(NEAR_DAY - 1, 22, 0), noon), "none");
+}
+
+static void check_change_at_seven(ctest_t *test, int32_t day) {
+    int64_t evening = near_at(day, 22, 0);
+    CHECK_EQ_STR(test, near_of(evening, near_at(day, 6, 59)), "Tomorrow");
+    CHECK_EQ_STR(test, near_of(evening, near_at(day, 7, 0)), "Tonight");
+    CHECK_EQ_STR(test, near_of(evening, near_at(day + 1, 6, 59)), "Tonight");
+    CHECK_EQ_STR(test, near_of(evening, near_at(day + 1, 7, 0)), "none");
+    CHECK_EQ_I64(test, words_shown_day(near_at(day, 6, 59), NEAR_BASE), day - 1);
+    CHECK_EQ_I64(test, words_shown_day(near_at(day, 7, 0), NEAR_BASE), day);
+}
+
+static void t_the_shown_day_changes_at_seven(ctest_t *test) {
+    CHECK_EQ_STR(test, day_of(NEAR_DAY), "Sat 26 Dec");
+    CHECK_EQ_STR(test, day_of(NEAR_SPRING), "Sun 28 Mar");
+    CHECK_EQ_STR(test, day_of(NEAR_AUTUMN), "Sun 25 Oct");
+    check_change_at_seven(test, NEAR_DAY);
+    check_change_at_seven(test, NEAR_SPRING);
+    check_change_at_seven(test, NEAR_AUTUMN);
+}
+
+static char long_place[WORDS_LONG_DAY_BYTES + 1];
+
+static const char *long_of(int64_t day) {
+    size_t length = words_long_day_text(day, long_place, WORDS_LONG_DAY_BYTES);
+    long_place[length < sizeof long_place ? length : 0] = 0;
+    return long_place;
+}
+
+static void t_a_long_day_has_whole_words(ctest_t *test) {
+    CHECK_EQ_STR(test, long_of(NEAR_DAY), "Saturday 26 December");
+    CHECK_EQ_STR(test, long_of(20726), "Wednesday 30 September");
+    CHECK_EQ_U64(test, words_long_day_text(20726, long_place, WORDS_LONG_DAY_BYTES), 22);
+    CHECK_EQ_U64(test, words_long_day_text(20726, long_place, 22), 0);
+    CHECK_EQ_U64(test, words_long_day_text(0, NULL, WORDS_LONG_DAY_BYTES), 0);
+}
+
 CTEST_SUITE("words_day", {"a_day_is_written_with_its_weekday_and_month", t_a_day_is_written_with_its_weekday_and_month},
             {"a_small_or_missing_place_gets_nothing", t_a_small_or_missing_place_gets_nothing},
-            {"today_and_tomorrow_have_their_own_words", t_today_and_tomorrow_have_their_own_words})
+            {"today_and_tomorrow_have_their_own_words", t_today_and_tomorrow_have_their_own_words},
+            {"an_evening_of_the_shown_day_is_tonight", t_an_evening_of_the_shown_day_is_tonight},
+            {"the_shown_day_changes_at_seven", t_the_shown_day_changes_at_seven},
+            {"a_long_day_has_whole_words", t_a_long_day_has_whole_words})

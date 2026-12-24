@@ -6,6 +6,7 @@ c_library(
         "src/screenframe_able.c",
         "src/screenframe_bundle.c",
         "src/screenframe_data.c",
+        "src/screenframe_head.c",
         "src/screenframe_judge.c",
         "src/screenframe_lines.c",
         "src/screenframe_lists.c",
@@ -89,7 +90,11 @@ c_test(name = "screenframe_page_test", srcs = ["tests/screenframe_page_test.c"],
 
 c_test(name = "screenframe_state_test", srcs = ["tests/screenframe_state_test.c"], deps = [":page_kit"])
 
+c_test(name = "screenframe_edge_test", srcs = ["tests/screenframe_edge_test.c"], deps = [":page_kit"])
+
 c_test(name = "screenframe_ids_test", srcs = ["tests/screenframe_ids_test.c"], deps = [":page_kit"])
+
+c_test(name = "screenframe_head_test", srcs = ["tests/screenframe_head_test.c"], deps = [":page_kit"])
 
 c_test(name = "screenframe_notes_test", srcs = ["tests/screenframe_notes_test.c"], deps = [":page_kit"])
 

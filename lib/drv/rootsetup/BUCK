@@ -8,7 +8,7 @@ c_library(
         "src/rootsetup_console.c",
         "src/rootsetup_say.c",
     ],
-    headers = ["rootdriver.h", "rootkeypage.h", "rootsetting.h", "rootsetup.h"],
+    headers = ["rootclubpage.h", "rootdriver.h", "rootkeypage.h", "rootsetting.h", "rootsetup.h"],
     deps = [
         "//lib/fmt/keyset:keyset",
         "//lib/mod/io/catalog:catalog",
@@ -25,6 +25,7 @@ c_library(
         "//lib/drv/loop:loop",
         "//lib/drv/media:media",
         "//lib/drv/mediaserve:mediaserve",
+        "//lib/drv/pageserve:pageserve",
         "//lib/drv/rootslots:rootslots",
         "//lib/drv/secrets:secrets",
         "//lib/drv/socket:socket",
