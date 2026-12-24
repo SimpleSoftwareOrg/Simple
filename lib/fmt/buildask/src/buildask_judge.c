@@ -85,6 +85,15 @@ static bool buildask_check_said(const buildask_answer *answer, buildask_said sai
     return false;
 }
 
+static bool buildask_check_counts(const buildask_answer *answer) {
+    for (uint64_t row = 0; row < answer->check_count; row++) {
+        if (answer->checks[row].why != BUILDASK_TRIAL) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static buildask_reason buildask_count_gap(const buildask_answer *answer, const buildask_question *question, const buildask_rules *rules) {
     uint64_t wanted = buildask_list_count(question->targets.len > 0u ? question->targets : rules->required);
     if (answer->required == 0u) {
@@ -102,7 +111,7 @@ static buildask_reason buildask_count_gap(const buildask_answer *answer, const b
 static bool buildask_checks_missing(const buildask_answer *answer, const buildask_question *question) {
     bool landing = question->use == BUILDASK_LAND && question->part == 1u;
     return buildask_check_said(answer, BUILDASK_CHECK_DID_NOT_RUN)
-        || (answer->check_count == 0u && (landing || answer->not_covered.len == 0u));
+        || (!buildask_check_counts(answer) && (landing || answer->not_covered.len == 0u));
 }
 
 static buildask_reason buildask_gap(const buildask_answer *answer, const buildask_question *question, const buildask_rules *rules) {

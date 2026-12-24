@@ -41,8 +41,8 @@ Two askers may share one answer, so `asker` in it is that of the order it was ma
   Order: refused question; answer of another question, engine or class; for `land` a quick engine or kind `folder`; machine fault; red; then all
   that is missing. The class counts as the rules say it.
 - GREEN needs: the number required is that of the rules and above 0, all covered, each by a run or from the store, no red, and no check that is
-  red or did not run. A check on trial decides nothing.
-- No row of a check at all needs a word under "not covered". The first part of a landing question needs a row in any case.
+  red or did not run. A check on trial decides nothing, and its row is not a row that counts.
+- Without a row that counts, a word under "not covered" is needed. The first part of a landing question needs a row that counts in any case.
 - For `look`, no changed file that matters is NOT PROVEN, `nothing touched`. Not for `land`, and not for kind `required`: a change of a text can
   land.
 
@@ -50,7 +50,7 @@ Two askers may share one answer, so `asker` in it is that of the order it was ma
 
 | Test | Covers |
 |---|---|
-| `buildask_form_test` | the fixed text, there and back, every cut, each refused value, the longest texts, a full buffer |
+| `buildask_form_test` | the fixed text with an own value in each field, there and back, every cut, each refused value, the longest texts, a full buffer |
 | `buildask_key_test` | every field changes the key, and who asks does not |
 | `buildask_judge_test` | R7, R11, R13 and each rule above |
 | `buildask_fuzz` | any bytes and changed samples as each record; any counts never give a wrong GREEN |

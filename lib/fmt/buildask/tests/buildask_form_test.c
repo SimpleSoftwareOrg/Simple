@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/fmt/buildask/tests/buildaskkit.h"
 
-enum { LONG_BYTES = BUILDASK_GAPS_BYTES + 2, SMALL_BYTES = 512 };
+enum { LONG_BYTES = BUILDASK_GAPS_BYTES + 2, SMALL_BYTES = 512, OWN_KEY = 1, OWN_REQUIRED = 10, OWN_VERSION = 11 };
 
 static buildaskkit_text text;
 static buildaskkit_text again;
@@ -22,15 +22,16 @@ static char small[SMALL_BYTES];
 #define ZEROS "00000000000000000000000000000000000000000000000000000000000000"
 
 static const char question_text[] = "build question 1\nproject simple\ntree 01" ZEROS "\nagainst 02" ZEROS
-                                    "\nkind whole\nuse land\nmodes release+san\ntargets //lib/a:a_test //lib/b:b_test\npart 1 of 2\n"
-                                    "required 05" ZEROS "\nengine 05" ZEROS "\nimage 03" ZEROS "\npolicy 04" ZEROS
+                                    "\nkind whole\nuse land\nmodes release+san+fuzz\ntargets //lib/a:a_test //lib/b:b_test\npart 1 of 2\n"
+                                    "required 0a" ZEROS "\nengine 05" ZEROS "\nimage 03" ZEROS "\npolicy 04" ZEROS
                                     "\nwall 600000\nmemory 8000000000\nasker 06" ZEROS "\n";
 
 static const char answer_text[] = "build answer 1\nkey 01" ZEROS "\nasker 06" ZEROS
-                                  "\nverdict green\nlevel shared-machine\nclass judge\nengine 05" ZEROS
-                                  "\nrequired 3\ncovered 3\nran 2\nstored 1\nnot covered \nwaited 40\nfirst red 0\nended 61000\n"
-                                  "peak 3000000000\nlog 08" ZEROS "\nreds 0\ntouched 1\nchecks 1\nfile lib/a/src/a.c\n"
-                                  "check green always 0 412 09" ZEROS " structure\n";
+                                  "\nverdict red\nlevel clean-machine\nclass quick\nengine 05" ZEROS
+                                  "\nrequired 9\ncovered 8\nran 7\nstored 4\nnot covered new inputs\nwaited 40\nfirst red 5000\nended 61000\n"
+                                  "peak 3000000000\nlog 08" ZEROS "\nreds 1\ntouched 2\nchecks 3\nred //lib/a:a_test\nsays want 3, got 4\n"
+                                  "file lib/a/a.h\nfile lib/a/src/a.c\ncheck did-not-run drawn 77 0 0b" ZEROS " names\n"
+                                  "check nothing trial 0 15 0b" ZEROS " pictures\ncheck green always 0 412 09" ZEROS " structure\n";
 
 static core_str_t with(const char *whole, const char *old, const char *fresh) {
     core_str_t head;
@@ -84,19 +85,52 @@ static void t_all_three_records_read_back_equal(ctest_t *test) {
     CHECK(test, core_str_eq(seen_answer.reds[BUILDASK_REDS - 1].text, core_str_from_cstr("want 3, got 4")));
 }
 
-static void t_the_text_of_each_record_is_fixed(ctest_t *test) {
-    buildask_digest one = buildaskkit_digest(1);
+static void question_with_own_values(void) {
     buildaskkit_question(&question);
     question.targets = core_str_from_cstr("//lib/a:a_test //lib/b:b_test");
     question.parts = 2;
-    question.required = question.engine;
+    question.modes = BUILDASK_RELEASE | BUILDASK_SANITIZER | BUILDASK_FUZZ;
+    question.required = buildaskkit_digest(OWN_REQUIRED);
+}
+
+static void rows_with_own_values(void) {
+    answer.red = 1;
+    answer.reds[0] = (buildask_red){core_str_from_cstr("//lib/a:a_test"), core_str_from_cstr("want 3, got 4")};
+    answer.touched = 2;
+    answer.touched_names[1] = answer.touched_names[0];
+    answer.touched_names[0] = core_str_from_cstr("lib/a/a.h");
+    answer.check_count = 3;
+    answer.checks[2] = answer.checks[0];
+    answer.checks[0] = (buildask_check_row){core_str_from_cstr("names"), buildaskkit_digest(OWN_VERSION), 0, 77, BUILDASK_CHECK_DID_NOT_RUN,
+                                             BUILDASK_DRAWN};
+    answer.checks[1] = (buildask_check_row){core_str_from_cstr("pictures"), buildaskkit_digest(OWN_VERSION), 15, 0, BUILDASK_CHECK_NOTHING,
+                                             BUILDASK_TRIAL};
+}
+
+static void answer_with_own_values(void) {
+    question.key = buildaskkit_digest(OWN_KEY);
+    buildaskkit_answer(&answer, &question);
+    answer.verdict = BUILDASK_RED;
+    answer.level = BUILDASK_CLEAN_MACHINE;
+    answer.engine_class = BUILDASK_QUICK;
+    answer.required = 9;
+    answer.covered = 8;
+    answer.ran = 7;
+    answer.stored = 4;
+    answer.first_red_ms = 5000;
+    answer.not_covered = core_str_from_cstr("new inputs");
+    rows_with_own_values();
+}
+
+static void t_the_text_of_each_record_is_fixed(ctest_t *test) {
+    question_with_own_values();
     CHECK(test, buildaskkit_write_question(&text, &question).len > 0u);
     CHECK_EQ_STR(test, core_buf_cstr(&text.into), question_text);
     CHECK(test, buildask_question_read(core_str_from_cstr(question_text), &seen_question));
-    question.key = one;
-    buildaskkit_answer(&answer, &question);
+    answer_with_own_values();
     CHECK(test, buildaskkit_write_answer(&text, &answer).len > 0u);
     CHECK_EQ_STR(test, core_buf_cstr(&text.into), answer_text);
+    CHECK(test, buildask_answer_read(core_str_from_cstr(answer_text), &seen_answer));
     buildaskkit_order(&order);
     CHECK(test, buildaskkit_write_order(&text, &order).len > 0u);
     CHECK(test, core_str_starts_with(core_buf_str(&text.into),
@@ -127,8 +161,8 @@ static void t_a_cut_text_and_a_longer_one_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, taken, 0);
     CHECK(test, order_refused(with(core_buf_cstr(&text.into), "asker 06" ZEROS "\n", "asker 06" ZEROS "\n\n")));
     CHECK(test, answer_refused(with(answer_text, "structure\n", "structure\n\n")));
-    CHECK(test, answer_refused(with(answer_text, "checks 1", "checks 2")));
-    CHECK(test, answer_refused(with(answer_text, "touched 1", "touched 0")));
+    CHECK(test, answer_refused(with(answer_text, "checks 3", "checks 4")));
+    CHECK(test, answer_refused(with(answer_text, "touched 2", "touched 1")));
 }
 
 static void t_there_is_one_way_to_write_a_question(ctest_t *test) {
@@ -160,7 +194,7 @@ static void t_there_is_one_way_to_write_a_question(ctest_t *test) {
 
 static void t_a_question_that_makes_no_sense_is_refused(ctest_t *test) {
     static const char *const changes[][2] = {
-        {"tree 01", "tree 00"},     {"engine 05", "engine 00"},     {"image 03", "image 00"},       {"required 05", "required 00"},
+        {"tree 01", "tree 00"},     {"engine 05", "engine 00"},     {"image 03", "image 00"},       {"required 0a", "required 00"},
         {"part 1 of", "part 0 of"}, {"part 1 of 2", "part 3 of 2"}, {"part 1 of 2", "part 1 of 4"}, {"targets //lib/a:a_test //lib/b:b_test", "targets "},
         {"kind whole", "kind required"},
     };

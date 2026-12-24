@@ -91,10 +91,12 @@ static void fuzz_judge(core_str_t input) {
     fuzz_answer.red = fuzz_count(input, 5) == 0u ? 1u : 0u;
     fuzz_answer.ran = fuzz_count(input, 6);
     fuzz_answer.verdict = (uint32_t)fuzz_count(input, 7) % BUILDASK_MACHINE_FAULT + 1u;
+    fuzz_answer.checks[0].why = (uint32_t)fuzz_count(input, 8) % BUILDASK_DRAWN + 1u;
     judged = buildask_judge(&fuzz_answer, &question, &buildaskkit_rules);
     fuzz_require((judged.reason != BUILDASK_NO_REASON) == (judged.verdict == BUILDASK_NOT_PROVEN));
     if (judged.verdict == BUILDASK_GREEN) {
         fuzz_require(fuzz_answer.red == 0u && fuzz_answer.required == 3u && fuzz_answer.covered == 3u);
+        fuzz_require(fuzz_answer.checks[0].why != BUILDASK_TRIAL);
         fuzz_require(question.use == BUILDASK_LOOK || (question.kind != BUILDASK_FOLDER && fuzz_answer.engine_class == BUILDASK_JUDGE));
     }
 }

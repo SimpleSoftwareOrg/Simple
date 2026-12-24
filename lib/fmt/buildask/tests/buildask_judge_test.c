@@ -204,6 +204,27 @@ static void t_a_check_on_trial_decides_nothing(ctest_t *test) {
     expect(test, BUILDASK_GREEN, BUILDASK_NO_REASON);
 }
 
+static void t_checks_on_trial_alone_are_no_check(ctest_t *test) {
+    static const uint32_t uses[] = {BUILDASK_LAND, BUILDASK_LOOK};
+    for (size_t index = 0; index < sizeof uses / sizeof uses[0]; index++) {
+        for (uint32_t said = BUILDASK_CHECK_RED; said <= BUILDASK_CHECK_DID_NOT_RUN; said++) {
+            CHECK(test, ask(BUILDASK_WHOLE, uses[index], false));
+            answer.check_count = 2;
+            answer.checks[0].why = BUILDASK_TRIAL;
+            answer.checks[0].said = said;
+            answer.checks[1] = answer.checks[0];
+            expect(test, BUILDASK_NOT_PROVEN, BUILDASK_CHECK_MISSING);
+            answer.not_covered = core_str_from_cstr("the checks of the gate");
+            expect(test, uses[index] == BUILDASK_LAND ? BUILDASK_NOT_PROVEN : BUILDASK_GREEN,
+                   uses[index] == BUILDASK_LAND ? BUILDASK_CHECK_MISSING : BUILDASK_NO_REASON);
+            answer.not_covered.len = 0;
+            answer.checks[1].why = BUILDASK_DRAWN;
+            answer.checks[1].said = BUILDASK_CHECK_GREEN;
+            expect(test, BUILDASK_GREEN, BUILDASK_NO_REASON);
+        }
+    }
+}
+
 static void t_nothing_touched_is_not_green(ctest_t *test) {
     for (uint32_t kind = BUILDASK_FOLDER; kind <= BUILDASK_WHOLE; kind++) {
         CHECK(test, ask(kind, BUILDASK_LOOK, false));
@@ -243,5 +264,6 @@ CTEST_SUITE("buildask_judge", {"r7_a_quick_answer_is_never_green_for_landing", t
             {"the_counts_must_cover_what_is_required", t_the_counts_must_cover_what_is_required},
             {"a_red_is_red_whatever_is_missing", t_a_red_is_red_whatever_is_missing},
             {"a_check_on_trial_decides_nothing", t_a_check_on_trial_decides_nothing},
+            {"checks_on_trial_alone_are_no_check", t_checks_on_trial_alone_are_no_check},
             {"nothing_touched_is_not_green", t_nothing_touched_is_not_green},
             {"a_change_of_a_text_can_land", t_a_change_of_a_text_can_land})
