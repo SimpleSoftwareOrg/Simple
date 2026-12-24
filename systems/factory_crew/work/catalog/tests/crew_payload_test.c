@@ -1,0 +1,143 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/factory_crew/work/catalog/tests/crew_work_kit.h"
+
+enum { CHOICES = 64, SPARE_BYTES = 102 };
+
+static unsigned char payload[CREW_WORK_LARGEST + 1];
+
+static const ev_entry *own(uint16_t index) {
+    return crew_work_catalog.entries[index];
+}
+
+static void t_the_smallest_and_the_largest_record_are_valid(ctest_t *test) {
+    for (uint16_t index = 0; index < CREW_WORK_OWN_ENTRIES; index++) {
+        uint32_t least = crew_work_sample(own(index), false, payload);
+        CHECK_EQ_I64(test, crew_work_verdict(own(index), payload, least), EVCAT_VALID);
+        CHECK_EQ_I64(test, crew_work_verdict(own(index), payload, own(index)->fixed_bytes - 1u), EVCAT_SHORT);
+        CHECK(test, crew_work_verdict(own(index), payload, least + 1u) != EVCAT_VALID);
+        uint32_t most = crew_work_sample(own(index), true, payload);
+        CHECK_EQ_U64(test, most, evcat_payload_max(own(index)));
+        CHECK_EQ_I64(test, crew_work_verdict(own(index), payload, most), EVCAT_VALID);
+        CHECK(test, crew_work_verdict(own(index), payload, most - 1u) != EVCAT_VALID);
+        CHECK_EQ_I64(test, crew_work_verdict(own(index), payload, most + 1u), EVCAT_LONG);
+    }
+}
+
+static uint32_t expect_spare_is_zero(ctest_t *test, const ev_entry *entry, const ev_field *field) {
+    if (field->role != EV_RESERVED) return 0;
+    for (uint32_t byte = 0; byte < field->count; byte++) {
+        uint32_t length = crew_work_sample(entry, true, payload);
+        payload[field->offset + byte] = 1;
+        CHECK_EQ_I64(test, crew_work_verdict(entry, payload, length), EVCAT_NOT_ZERO);
+    }
+    return field->count;
+}
+
+static void t_spare_bytes_must_be_zero(ctest_t *test) {
+    uint32_t seen = 0;
+    for (uint16_t index = 0; index < CREW_WORK_OWN_ENTRIES; index++) {
+        for (uint16_t place = 0; place < own(index)->field_count; place++) {
+            seen += expect_spare_is_zero(test, own(index), &own(index)->fields[place]);
+        }
+    }
+    CHECK_EQ_U64(test, seen, SPARE_BYTES);
+}
+
+static void expect_refused(ctest_t *test, const ev_entry *entry, const ev_field *field, uint64_t value) {
+    crew_work_sample(entry, true, payload);
+    crew_work_put(payload, field, value);
+    CHECK_EQ_I64(test, evcat_values(entry, payload, entry->fixed_bytes), EVCAT_OUT_OF_RANGE);
+}
+
+static void expect_bounds(ctest_t *test, const ev_entry *entry, const ev_field *field) {
+    CHECK(test, field->bounded);
+    CHECK(test, field->low >= 0 && field->low <= field->high);
+    CHECK(test, field->high < UINT8_MAX || strstr(field->name, "_seal") != NULL);
+    if (field->low > 0) expect_refused(test, entry, field, 0);
+    if (field->high < UINT8_MAX) expect_refused(test, entry, field, (uint64_t)field->high + 1u);
+}
+
+static void t_every_choice_has_bounds(ctest_t *test) {
+    uint32_t seen = 0;
+    for (uint16_t index = 0; index < CREW_WORK_OWN_ENTRIES; index++) {
+        for (uint16_t place = 0; place < own(index)->field_count; place++) {
+            const ev_field *field = &own(index)->fields[place];
+            if (!crew_work_is_choice(field)) continue;
+            expect_bounds(test, own(index), field);
+            seen++;
+        }
+    }
+    CHECK_EQ_U64(test, seen, CHOICES);
+}
+
+static crew_seat_given whole_seat(void) {
+    return (crew_seat_given){.asked = 40, .item = 7, .goal = 5, .account = 3, .person = 2, .model_bytes = 5,
+                             .job = CREW_JOB_CODER, .work_class = CREW_PLAIN, .program = CREW_CLAUDE_CODE,
+                             .effort = CREW_EFFORT_HIGH, .reason = CREW_GIVEN_FIRST};
+}
+
+static evcat_validity verdict_of_seat(const crew_seat_given *seat) {
+    memcpy(payload, seat, sizeof *seat);
+    memcpy(payload + sizeof *seat, "model", 5);
+    return crew_work_verdict(&crew_seat_given_entry, payload, sizeof *seat + 5u);
+}
+
+static void t_r1_a_seat_without_an_owner_is_refused(ctest_t *test) {
+    static const size_t owners[] = {offsetof(crew_seat_given, item), offsetof(crew_seat_given, goal),
+                                    offsetof(crew_seat_given, account), offsetof(crew_seat_given, person)};
+    crew_seat_given seat = whole_seat();
+    CHECK_EQ_I64(test, verdict_of_seat(&seat), EVCAT_VALID);
+    for (size_t index = 0; index < sizeof owners / sizeof owners[0]; index++) {
+        seat = whole_seat();
+        memset((unsigned char *)&seat + owners[index], 0, sizeof seat.item);
+        CHECK_EQ_I64(test, verdict_of_seat(&seat), EVCAT_OUT_OF_RANGE);
+    }
+}
+
+static void t_the_factorys_own_work_has_a_person(ctest_t *test) {
+    crew_seat_given seat = whole_seat();
+    seat.own_work = 1;
+    CHECK_EQ_I64(test, verdict_of_seat(&seat), EVCAT_VALID);
+    seat.person = 0;
+    CHECK_EQ_I64(test, verdict_of_seat(&seat), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_a_question_for_a_seat_names_item_goal_and_person(ctest_t *test) {
+    static const size_t owners[] = {offsetof(crew_seat_asked, item), offsetof(crew_seat_asked, goal),
+                                    offsetof(crew_seat_asked, person)};
+    for (size_t index = 0; index < sizeof owners / sizeof owners[0]; index++) {
+        uint32_t length = crew_work_sample(&crew_seat_asked_entry, true, payload);
+        memset(payload + owners[index], 0, sizeof(uint64_t));
+        CHECK_EQ_I64(test, crew_work_verdict(&crew_seat_asked_entry, payload, length), EVCAT_OUT_OF_RANGE);
+    }
+}
+
+static void t_a_job_that_does_not_exist_yet_fits(ctest_t *test) {
+    crew_seat_given seat = whole_seat();
+    seat.job = 32;
+    CHECK_EQ_I64(test, verdict_of_seat(&seat), EVCAT_VALID);
+    seat.job = 33;
+    CHECK_EQ_I64(test, verdict_of_seat(&seat), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_the_longest_name_of_an_account_fits_when_it_is_sealed(ctest_t *test) {
+    enum { RANDOM_BYTES = 12, SUM_BYTES = 16 };
+    CHECK_EQ_U64(test, crew_account_added_entry.tail_max_bytes, CREW_NAME_MOST + CREW_SEAL_ROOM);
+    CHECK(test, CREW_NAME_MOST + RANDOM_BYTES + SUM_BYTES <= CREW_NAME_HELD_MOST);
+    CHECK(test, CREW_NAME_HELD_MOST <= CREW_TEXT_MOST);
+}
+
+CTEST_SUITE("crew_payload",
+            {"the_smallest_and_the_largest_record_are_valid", t_the_smallest_and_the_largest_record_are_valid},
+            {"spare_bytes_must_be_zero", t_spare_bytes_must_be_zero},
+            {"every_choice_has_bounds", t_every_choice_has_bounds},
+            {"r1_a_seat_without_an_owner_is_refused", t_r1_a_seat_without_an_owner_is_refused},
+            {"the_factorys_own_work_has_a_person", t_the_factorys_own_work_has_a_person},
+            {"a_question_for_a_seat_names_item_goal_and_person", t_a_question_for_a_seat_names_item_goal_and_person},
+            {"a_job_that_does_not_exist_yet_fits", t_a_job_that_does_not_exist_yet_fits},
+            {"the_longest_name_of_an_account_fits_when_it_is_sealed", t_the_longest_name_of_an_account_fits_when_it_is_sealed})

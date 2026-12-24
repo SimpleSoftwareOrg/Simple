@@ -1,0 +1,237 @@
+lock 1 crew.work 1
+0 work.crew_asked 6158338a0c31fbf902623dffcf63db015dcbc0840b0ec9a5d6856dcd00df2e10
+range field person 1 9223372036854775807
+range field about 0 9223372036854775807
+range field second 0 9223372036854775807
+range field value 0 9223372036854775807
+range field until_us 0 9223372036854775807
+range field text_bytes 0 512
+range field what 1 20
+range field caller 1 2
+range field text_seal 0 255
+1 work.crew_answered 5921a3312b605c8d508249003b481f8fb1a5b9a360664a3b5f7f18f90edcdf44
+range field asked 1 9223372036854775807
+range field made 0 9223372036854775807
+range field result 1 9
+2 work.account_added dbdddc7fdac6c0bb77498fb861a6d39c92a5c22d5e0ebc584d55d41e45bb475b
+range field account 1 9223372036854775807
+range field person 1 9223372036854775807
+range field login 0 9223372036854775807
+range field goal_milli 0 1000
+range field reserve_milli 0 1000
+range field runs_at_once 1 64
+range field name_bytes 1 104
+range field vendor 1 32
+range field basis 1 2
+range field own_work 0 1
+range field name_seal 0 255
+3 work.account_changed 404c11527c093a1f988d3c9d7dff87fb838ac8de71a0dfca9469b39360f24b05
+range field account 1 9223372036854775807
+range field person 1 9223372036854775807
+range field until_us 0 9223372036854775807
+range field what 1 5
+4 work.account_lent 3464d74c722f594b820eb33df6aaea34033a4f489687f5192010155a0733175f
+range field account 1 9223372036854775807
+range field owner 1 9223372036854775807
+range field person 0 9223372036854775807
+range field goal 0 9223372036854775807
+range field until_us 0 9223372036854775807
+range field state 1 3
+5 work.account_bound 0e170eb76ae73477e62687a64e817826c782523aa8203f26a4e632324432b331
+range field goal 0 9223372036854775807
+range field account 1 9223372036854775807
+range field person 1 9223372036854775807
+range field vendor 1 32
+6 work.vendor_rule 9968b808e42d5a1cb4e24aa70422b3cb4fafce1836eb8c9e90a6fba730634582
+range field read_us 0 9223372036854775807
+range field person 1 9223372036854775807
+range field vendor 1 32
+range field own_program_only 0 2
+range field login_on_server 0 2
+range field account_change 0 3
+range field public_code 0 2
+7 work.limit_seen 28d42b98b699923ce3a3fd0e43e30a8f8ce60623f5f2eb11f7aa755ea3ad2d0a
+range field account 1 9223372036854775807
+range field read_us 0 9223372036854775807
+range field resets_us 0 9223372036854775807
+range field early_end_us 0 9223372036854775807
+range field late_end_us 0 9223372036854775807
+range field window 1 32
+range field state 1 7
+range field known 0 31
+range field source 1 2
+8 work.pace_changed e7de5be4f50011880448ba3b7ad72110d90b41e5e63fac770eafa59b2e0901e2
+range field account 1 9223372036854775807
+range field owner 1 9223372036854775807
+range field since_us 0 9223372036854775807
+range field resets_us 0 9223372036854775807
+range field window 1 32
+range field state 0 3
+9 work.reset_held 3e9df802e07ef0dfb239cac96e5a3eaa0476addb4c48a9829eda45724058a5d9
+range field account 1 9223372036854775807
+range field person 1 9223372036854775807
+range field valid_until_us 0 9223372036854775807
+range field count 0 32
+10 work.purse_set 502a7daa76563554da66165c044a411d62eb3805248e755a71e9348219ab6d4d
+range field purse 1 9223372036854775807
+range field above 0 9223372036854775807
+range field person 1 9223372036854775807
+range field login 0 9223372036854775807
+range field limit 0 9223372036854775807
+range field act 0 9223372036854775807
+range field period 1 2
+range field kind 1 3
+11 work.purse_used da33ded1f9ecb7259d8c7b3fd35d3d59bd852651cb939ef4fc420f3d2cc80054
+range field purse 1 9223372036854775807
+range field run 0 9223372036854775807
+range field answer 0 9223372036854775807
+range field amount 0 9223372036854775807
+range field basis 1 3
+12 work.purse_shut 13e3d16a060eee4c37d57bd80d62a3b3c3458a2729566abbf47b3ee6137c9476
+range field purse 1 9223372036854775807
+range field used 0 9223372036854775807
+range field limit 0 9223372036854775807
+range field reason 1 3
+13 work.role_set 608767bdf85f1690243391e12914509e054a136e42d694bdfefa31af0269a86b
+range field person 1 9223372036854775807
+range field exam 0 9223372036854775807
+range field job 1 32
+range field work_class 1 2
+range field rung 0 7
+range field program 1 32
+range field effort 0 5
+range field vendor 1 32
+range field model_bytes 1 64
+14 work.seat_asked 16e265c20a2a049988ba0ebd6662b163baed5c687f1c4541f76650231349ccce
+range field step.seq 1 9223372036854775807
+range field step.cluster 1 4294967295
+range field step.epoch 1 4294967295
+range field item 1 9223372036854775807
+range field goal 1 9223372036854775807
+range field person 1 9223372036854775807
+range field run_before 0 9223372036854775807
+range field job 1 32
+range field work_class 1 2
+range field is_public 0 1
+range field faults 0 32
+range field level 1 4
+range field worst_origin 1 4
+range field own_work 0 1
+range field place 0 16
+range field marks 0 1
+15 work.seat_given fcaf7f8a9bc5763761bebe3a477e0b3102f6ba20d370abe643655eeb157c7291
+range field asked 1 9223372036854775807
+range field item 1 9223372036854775807
+range field goal 1 9223372036854775807
+range field account 1 9223372036854775807
+range field person 1 9223372036854775807
+range field goes_on 0 9223372036854775807
+range field purse 0 9223372036854775807
+range field reserved_amount 0 9223372036854775807
+range field model_bytes 1 64
+range field job 1 32
+range field work_class 1 2
+range field program 1 32
+range field rung 0 7
+range field effort 0 5
+range field reason 1 6
+range field own_work 0 1
+16 work.seat_waits 2f76b42ff9a0b11d19ae81f57719c738ab248c60c171b536fe5610340b941ed3
+range field asked 1 9223372036854775807
+range field account 0 9223372036854775807
+range field until_us 0 9223372036854775807
+range field reason 1 16
+17 work.seat_still 50284540b99f556b97646026eaef3c49512ac36318e4743b885f4507df6ad7b9
+range field step.seq 1 9223372036854775807
+range field step.cluster 1 4294967295
+range field step.epoch 1 4294967295
+range field asked 1 9223372036854775807
+range field until_us 0 9223372036854775807
+range field state 1 3
+18 work.seat_ended c8f91db18d8c64567898279b5f4b64b14bad52280a89d0b3c9ceffa6ad91d794
+range field run 1 9223372036854775807
+range field asked 1 9223372036854775807
+range field account 1 9223372036854775807
+range field resets_us 0 9223372036854775807
+range field tokens 0 9223372036854775807
+range field verdict 1 13
+range field item_end 1 7
+range field worst_origin 1 4
+range field resting 0 1
+19 work.seat_cost 741df3b5df72fbf58a27aba6e3f7fea77d69f46079ec5ea0022c0360135726c0
+range field run 1 9223372036854775807
+range field item 1 9223372036854775807
+range field goal 1 9223372036854775807
+range field account 1 9223372036854775807
+range field fresh_tokens 0 9223372036854775807
+range field cache_read_tokens 0 9223372036854775807
+range field cache_write_short_tokens 0 9223372036854775807
+range field cache_write_long_tokens 0 9223372036854775807
+range field out_tokens 0 9223372036854775807
+range field list_price 0 9223372036854775807
+range field money_paid 0 9223372036854775807
+range field known 0 15
+20 work.goal_priced 8339c581415d0af9c25820010d5032fb203bfcbc97e97dc5508239b86d388834
+range field goal 1 9223372036854775807
+range field person 1 9223372036854775807
+21 work.goal_over cad8148a568e455b77572702fa9676be1e81a9cd96a0e66b310ec30736788422
+range field goal 1 9223372036854775807
+22 work.judged 2ed1c4d44d31d89f7e8bd7b0f6e24768bce0f92fcf84c407f00ad74665cc7807
+range field run 1 9223372036854775807
+range field item 1 9223372036854775807
+range field judging_run 0 9223372036854775807
+range field judge 1 5
+range field result 1 5
+23 work.exam_done 0bf315a4ba8070367fc9402ea0bfbabee02059b3821ef4bc2fccf4c1ec65924f
+range field tokens 0 9223372036854775807
+range field list_price 0 9223372036854775807
+range field asked 1 65535
+range field job 1 32
+range field program 1 32
+range field effort 0 5
+range field vendor 1 32
+range field model_bytes 1 64
+24 work.brief_given 67394cd914d049d0b32bbad2b83fd13a3487e19861c1e2ba4ee0b7b6fb00551b
+range field run 1 9223372036854775807
+range field group 1 2
+range field count 0 6
+25 proc.start_wanted a967da71f80717b8adee298703287b04f58d960e9cbc5e85b2974f379e163ca7
+range field wall_limit_ms 1 86400000
+range field cpu_limit_ms 0 86400000
+range field arg_count 0 256
+range field program_bytes 1 64
+range field cwd_bytes 0 256
+range field cred_ref_bytes 0 128
+range field args_bytes 0 64976
+range field stream_mask 0 3
+26 proc.started 7dd2a63012b0d87a834d8972b6a4e7d13e3791211d9be0dc600f45dac046c80d
+27 proc.output_stored 120ff77be15e3a1d400efde4b285f76ee4373f698c355cf8e6383b8d6ef1662a
+range field length 1 1048576
+range field stream 1 2
+28 proc.exited 9b89ab638cb3e59a38fe7ee0959fdb53491c391d7a3d93400d5d562ff9a5d71b
+range field term_kind 1 2
+range field output_truncated 0 15
+29 proc.kill_wanted 764ac9bd604f6f0e3fbf6d5c69d8c85203685bbcffb8282dfa3c3eca55bf4990
+range field grace_ms 0 60000
+range field reason 1 4
+30 proc.killed 305ccb15e795198ff0e66d75dc77caadd157c39e3d5af11e447587dd8b8d7737
+range field reason 1 4
+range field output_truncated 0 15
+31 proc.timed_out c11646032da2b2db3a376aff27c1d366db02c7c5bc46d504ac35a7b8c505277b
+range field wall_limit_ms 1 86400000
+range field killed_cleanly 0 1
+range field output_truncated 0 15
+32 proc.unknown 7b60b490508e588ddda6abc8f6f9fce087b54170e12da0ace2af4fa25587046c
+range field reason 1 3
+33 proc.start_refused 00e1f12a76dc1fe38ac2169ad116c78a671834c86f9f88a7d005155901c25135
+range field reason 1 5
+34 io.blob_part f6cd79f863bc5f350e15415098a2bce189c143d1f2d846a49f069002650e4089
+range field bytes 1 65480
+35 io.blob_close e5c3fddeb8b855a2108fdd32d07051cfba64cd9539b8e3c9d2d2ffc2b372f456
+36 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
+range field system 1 16
+range field source 1 2
+range field outcome 0 4
+37 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
+38 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+head 39 f8ce1571d50659c798f2679d0003f9f88cbe7e346dc20bda462381c012d5b6a2
