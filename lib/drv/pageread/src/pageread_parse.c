@@ -103,16 +103,28 @@ static bool pageread_role_fits(const pageread_wanted *fixed) {
     }
 }
 
+bool pageread_on_start_page(const pageread_request *request) {
+    return (request->fixed.flags & PAGEREAD_FLAG_START_PAGE) != 0u;
+}
+
+static bool pageread_address_fits(const pageread_request *request) {
+    if (pageread_on_start_page(request)) {
+        return request->host.len == 0u && request->path.len == 0u && request->link_host.len > 0u;
+    }
+    return request->host.len > 0u && request->path.len > 0u && request->path.ptr[0] == '/';
+}
+
 static bool pageread_names_fit(const pageread_request *request) {
     bool screen = request->fixed.kind == PAGEREAD_KIND_SCREEN;
     core_str_t needed = screen ? request->mark : request->name;
-    bool address = request->host.len > 0u && request->path.len > 0u && request->path.ptr[0] == '/';
     bool link = (request->link_host.len > 0u) == (request->link_path.len > 0u);
-    return needed.len > 0u && address && link && pageread_plain(request->name);
+    return needed.len > 0u && pageread_address_fits(request) && link && pageread_plain(request->name);
 }
 
 static bool pageread_flags_fit(const pageread_wanted *fixed) {
-    return (fixed->flags & PAGEREAD_FLAG_FOCUSED) == 0u || fixed->kind == PAGEREAD_KIND_EQUAL;
+    bool link = fixed->kind == PAGEREAD_KIND_LOCATE && fixed->role == PAGETREE_ROLE_LINK;
+    return ((fixed->flags & PAGEREAD_FLAG_FOCUSED) == 0u || fixed->kind == PAGEREAD_KIND_EQUAL) &&
+           ((fixed->flags & PAGEREAD_FLAG_START_PAGE) == 0u || link);
 }
 
 static bool pageread_lengths_fit(const pageread_wanted *fixed) {

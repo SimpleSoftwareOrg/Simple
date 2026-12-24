@@ -38,6 +38,9 @@ static uint8_t pageread_absent(pagetree_find_status status) {
 }
 
 static bool pageread_link_fits(const pagetree_doc *doc, const pageread_request *request, uint32_t item) {
+    if (pageread_on_start_page(request)) {
+        return pagetree_link_is(doc, item, request->link_host, request->link_path);
+    }
     pagetree_host_list hosts = {.count = 1u, .hosts = {request->link_host}};
     return request->link_host.len == 0u ||
            pagetree_link_leads(doc, item, &hosts, request->link_path) == PAGETREE_LINK_YES;
@@ -180,6 +183,13 @@ static pageread_verdict pageread_screen(const pagetree_doc *doc, const pageread_
     return pageread_says(wrong == 0u ? PAGEREAD_YES : wrong);
 }
 
+static bool pageread_address_holds(const pagetree_doc *doc, const pageread_request *request) {
+    if (pageread_on_start_page(request)) {
+        return pagetree_is_start_page(doc);
+    }
+    return pagetree_host_is(doc, request->host) && pagetree_path_starts(doc, request->path);
+}
+
 static uint8_t pageread_barred(const pagetree_doc *doc, const pageread_request *request) {
     pagetree_blocker_status blocker = pagetree_blocker(doc, &request->frames, NULL).status;
     if (blocker == PAGETREE_BLOCKER_SIGN_IN) {
@@ -188,7 +198,7 @@ static uint8_t pageread_barred(const pagetree_doc *doc, const pageread_request *
     if (blocker == PAGETREE_BLOCKER_CHALLENGE) {
         return PAGEREAD_CHALLENGE;
     }
-    if (!pagetree_host_is(doc, request->host) || !pagetree_path_starts(doc, request->path)) {
+    if (!pageread_address_holds(doc, request)) {
         return PAGEREAD_WRONG_ADDRESS;
     }
     if (blocker == PAGETREE_BLOCKER_UNUSABLE || blocker == PAGETREE_BLOCK_DIALOG) {

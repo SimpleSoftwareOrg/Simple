@@ -74,6 +74,7 @@ typedef struct kit_ask {
     const char *frame;
     bool has_at;
     bool needs_focus;
+    bool on_start_page;
     uint16_t at_x;
     uint16_t at_y;
     const char *text;

@@ -13,6 +13,7 @@ static void t_pageread_sizes_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, PAGEREAD_UNMARKED, 13u);
     CHECK_EQ_U64(test, PAGEREAD_UNFOCUSED, 14u);
     CHECK_EQ_U64(test, PAGEREAD_FLAG_FOCUSED, 2u);
+    CHECK_EQ_U64(test, PAGEREAD_FLAG_START_PAGE, 4u);
     CHECK_EQ_U64(test, sizeof(pageread_cancel), 8u);
     CHECK_EQ_U64(test, PAGEREAD_TAIL_MOST, 9104u);
     CHECK_EQ_U64(test, PAGEREAD_WANTED_MOST, 9176u);

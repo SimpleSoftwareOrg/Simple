@@ -9,7 +9,7 @@ range field link_path_len 0 2000
 range field items_len 0 2056
 range field frames_len 0 2032
 range field kind 1 5
-range field flags 0 3
+range field flags 0 7
 1 pageread.done 187676c2b6f6387ba3acda9691f9d9d9bf0a7575f3275906ef7873ab34f749b8
 range field outcome 1 14
 2 pageread.cancel 4594fa0bd26eefd793816851d2758b1be784c8d4a64f1bbf0aea6ab8daba6f61

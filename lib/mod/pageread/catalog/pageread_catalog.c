@@ -27,7 +27,7 @@ static const ev_field pageread_wanted_fields[] = {
     {.name = "role", .scalar = EV_U8, .offset = offsetof(pageread_wanted, role), .count = 1},
     {.name = "mark_role", .scalar = EV_U8, .offset = offsetof(pageread_wanted, mark_role), .count = 1},
     {.name = "flags", .scalar = EV_U8, .offset = offsetof(pageread_wanted, flags), .count = 1,
-     .bounded = true, .low = 0, .high = PAGEREAD_FLAG_AT | PAGEREAD_FLAG_FOCUSED},
+     .bounded = true, .low = 0, .high = PAGEREAD_FLAG_AT | PAGEREAD_FLAG_FOCUSED | PAGEREAD_FLAG_START_PAGE},
     {.name = "text_hash", .scalar = EV_U8, .offset = offsetof(pageread_wanted, text_hash), .count = PAGEREAD_HASH_BYTES},
 };
 

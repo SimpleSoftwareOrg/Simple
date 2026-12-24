@@ -68,6 +68,9 @@ static void kit_fill_fixed(const kit_ask *ask, pageread_wanted *fixed) {
     if (ask->needs_focus) {
         fixed->flags = PAGEREAD_FLAG_FOCUSED;
     }
+    if (ask->on_start_page) {
+        fixed->flags |= PAGEREAD_FLAG_START_PAGE;
+    }
     fixed->at_x = ask->at_x;
     fixed->at_y = ask->at_y;
     fixed->text_offset = ask->text_offset;
