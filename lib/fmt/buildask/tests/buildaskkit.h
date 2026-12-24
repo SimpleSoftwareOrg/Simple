@@ -7,7 +7,7 @@
 
 #include "lib/fmt/buildask/buildask.h"
 
-enum { BUILDASKKIT_BYTES = 65536, BUILDASKKIT_QUICK = 40, BUILDASKKIT_FOREIGN = 41, BUILDASKKIT_MACHINE = 5 };
+enum { BUILDASKKIT_BYTES = 65536, BUILDASKKIT_QUICK = 40, BUILDASKKIT_FOREIGN = 41, BUILDASKKIT_MACHINE = 5, BUILDASKKIT_PAIRS = 6 };
 
 #define BUILDASKKIT_REQUIRED "//lib/a:a_test //lib/b:b_test //lib/c:c_test"
 
@@ -20,6 +20,7 @@ extern const buildask_rules buildaskkit_rules;
 
 buildask_digest buildaskkit_digest(uint8_t seed);
 buildask_digest buildaskkit_sum(const char *list);
+uint64_t buildaskkit_modes(uint32_t modes);
 void buildaskkit_question(buildask_question *question);
 void buildaskkit_look(buildask_question *question, uint32_t kind, const char *names);
 void buildaskkit_order(buildask_order *order);

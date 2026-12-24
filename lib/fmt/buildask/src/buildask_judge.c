@@ -42,6 +42,19 @@ static bool buildask_only_names(const buildask_question *question) {
     return question->use == BUILDASK_LOOK && question->kind != BUILDASK_WHOLE;
 }
 
+static uint64_t buildask_mode_count(uint32_t modes) {
+    uint64_t count = 0;
+    for (uint32_t mode = BUILDASK_RELEASE; mode <= BUILDASK_FUZZ; mode *= 2u) {
+        count += (modes & mode) != 0u ? 1u : 0u;
+    }
+    return count;
+}
+
+static bool buildask_names_fit(const buildask_question *question, const buildask_list *list) {
+    bool built_itself = question->use == BUILDASK_LAND && question->parts == 1u;
+    return question->targets.len == 0u || (list->names_held && !built_itself);
+}
+
 static buildask_reason buildask_names_refused(const buildask_question *question, const buildask_list *list) {
     bool only_names = buildask_only_names(question);
     if (question->kind == BUILDASK_REQUIRED) {
@@ -53,7 +66,7 @@ static buildask_reason buildask_names_refused(const buildask_question *question,
     if (only_names || !buildask_digest_set(&question->required) || !buildask_digest_same(&list->digest, &question->required)) {
         return BUILDASK_FEWER_TARGETS;
     }
-    return question->targets.len == 0u || list->names_held ? BUILDASK_NO_REASON : BUILDASK_FEWER_TARGETS;
+    return buildask_names_fit(question, list) ? BUILDASK_NO_REASON : BUILDASK_FEWER_TARGETS;
 }
 
 static buildask_reason buildask_refused(const buildask_question *question, const buildask_rules *rules, const buildask_list *list) {
@@ -67,9 +80,9 @@ static buildask_reason buildask_refused(const buildask_question *question, const
 }
 
 static buildask_list buildask_list_of(const buildask_question *question, core_str_t required) {
-    buildask_list list = {.count = buildask_list_count(required)};
+    buildask_list list = {.pairs = buildask_list_count(required) * buildask_mode_count(question->modes)};
     if (!sha256_of(required.ptr, required.len, list.digest.bytes)) {
-        return (buildask_list){.count = 0};
+        return (buildask_list){.pairs = 0};
     }
     list.names_held = question->parts > 1u ? buildask_list_holds(required, question->targets) : buildask_list_holds(question->targets, required);
     return list;
@@ -133,14 +146,14 @@ static bool buildask_check_counts(const buildask_answer *answer) {
 }
 
 static bool buildask_counted_right(uint64_t counted, const buildask_question *question, const buildask_list *list) {
-    uint64_t named = buildask_list_count(question->targets);
+    uint64_t named = buildask_list_count(question->targets) * buildask_mode_count(question->modes);
     if (question->kind == BUILDASK_REQUIRED) {
         return true;
     }
     if (buildask_names_itself(question)) {
         return counted >= named;
     }
-    return counted == (named > 0u ? named : list->count);
+    return counted == (named > 0u ? named : list->pairs);
 }
 
 static buildask_reason buildask_count_gap(const buildask_answer *answer, const buildask_question *question, const buildask_list *list) {

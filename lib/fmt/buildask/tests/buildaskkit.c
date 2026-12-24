@@ -25,6 +25,11 @@ buildask_digest buildaskkit_sum(const char *list) {
     return sum;
 }
 
+uint64_t buildaskkit_modes(uint32_t modes) {
+    static const uint64_t counts[] = {0, 1, 1, 2, 1, 2, 2, 3};
+    return counts[modes % (sizeof counts / sizeof counts[0])];
+}
+
 void buildaskkit_question(buildask_question *question) {
     *question = (buildask_question){
         .project = core_str_from_cstr("simple"),
@@ -67,8 +72,8 @@ void buildaskkit_order(buildask_order *order) {
 }
 
 static void kit_costs(buildask_answer *answer) {
-    answer->ran = 2;
-    answer->stored = 1;
+    answer->ran = 4;
+    answer->stored = 2;
     answer->waited_ms = 40;
     answer->ended_ms = 61000;
     answer->peak_bytes = 3000000000;
@@ -84,8 +89,8 @@ void buildaskkit_answer(buildask_answer *answer, const buildask_question *questi
     answer->level = BUILDASK_SHARED_MACHINE;
     answer->engine_class = question->engine.bytes[0] == KIT_QUICK ? BUILDASK_QUICK : BUILDASK_JUDGE;
     answer->machine = BUILDASKKIT_MACHINE;
-    answer->required = 3;
-    answer->covered = 3;
+    answer->required = BUILDASKKIT_PAIRS;
+    answer->covered = BUILDASKKIT_PAIRS;
     kit_costs(answer);
     answer->touched = 1;
     answer->touched_names[0] = core_str_from_cstr("lib/a/src/a.c");
@@ -115,7 +120,7 @@ void buildaskkit_full(buildask_answer *answer, const buildask_question *question
 }
 
 buildask_judged buildaskkit_judge_by_digest(const buildask_answer *answer, const buildask_question *question) {
-    buildask_list list = {buildaskkit_sum(BUILDASKKIT_REQUIRED), KIT_REQUIRED_COUNT,
+    buildask_list list = {buildaskkit_sum(BUILDASKKIT_REQUIRED), KIT_REQUIRED_COUNT * buildaskkit_modes(question->modes),
                           buildask_check(question, &buildaskkit_rules) == BUILDASK_NO_REASON};
     buildask_rules rules = buildaskkit_rules;
     rules.required.len = 0;

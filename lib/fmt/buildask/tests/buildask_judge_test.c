@@ -102,7 +102,7 @@ static void t_r13_a_list_with_a_target_left_out_is_refused(ctest_t *test) {
     static const char *const lists[] = {"//lib/a:a_test //lib/b:b_test", "//lib/b:b_test //lib/c:c_test", "//lib/a:a_test //lib/c:c_test",
                                         "//lib/a:a_test //lib/b:b_tes //lib/c:c_test"};
     for (size_t index = 0; index < sizeof lists / sizeof lists[0]; index++) {
-        CHECK(test, ask(BUILDASK_WHOLE, BUILDASK_LAND, false));
+        CHECK(test, ask(BUILDASK_WHOLE, BUILDASK_LOOK, false));
         question.targets = core_str_from_cstr(lists[index]);
         expect_foreign(test, BUILDASK_FEWER_TARGETS);
     }
@@ -111,7 +111,7 @@ static void t_r13_a_list_with_a_target_left_out_is_refused(ctest_t *test) {
     CHECK(test, buildaskkit_write_question(&text, &question).len > 0u);
     buildaskkit_answer(&answer, &question);
     expect(test, BUILDASK_NOT_PROVEN, BUILDASK_FEWER_TARGETS);
-    answer.required = answer.covered = answer.ran = 4;
+    answer.required = answer.covered = answer.ran = 8;
     expect(test, BUILDASK_GREEN, BUILDASK_NO_REASON);
 }
 
@@ -123,7 +123,7 @@ static void t_a_part_holds_only_required_targets(ctest_t *test) {
     question.targets = core_str_from_cstr("//lib/b:b_test");
     CHECK(test, buildaskkit_write_question(&text, &question).len > 0u);
     buildaskkit_answer(&answer, &question);
-    answer.required = answer.covered = 1;
+    answer.required = answer.covered = 2;
     expect(test, BUILDASK_GREEN, BUILDASK_NO_REASON);
     answer.check_count = 0;
     answer.not_covered = core_str_from_cstr("the checks of the gate");
@@ -162,16 +162,16 @@ static void t_no_check_at_all_is_not_proven(ctest_t *test) {
 
 static void t_the_counts_must_cover_what_is_required(ctest_t *test) {
     CHECK(test, ask(BUILDASK_WHOLE, BUILDASK_LAND, false));
-    answer.required = answer.covered = 2;
+    answer.required = answer.covered = 5;
     expect(test, BUILDASK_NOT_PROVEN, BUILDASK_FEWER_TARGETS);
-    answer.required = 3;
+    answer.required = 6;
     expect(test, BUILDASK_NOT_PROVEN, BUILDASK_NOT_COVERED);
-    answer.covered = answer.ran = 4;
+    answer.covered = answer.ran = 7;
     expect(test, BUILDASK_NOT_PROVEN, BUILDASK_NOT_COVERED);
-    answer.covered = 3;
-    answer.ran = 1;
+    answer.covered = 6;
+    answer.ran = 3;
     expect(test, BUILDASK_NOT_PROVEN, BUILDASK_NOT_COVERED);
-    answer.stored = 2;
+    answer.stored = 3;
     expect(test, BUILDASK_GREEN, BUILDASK_NO_REASON);
     answer.verdict = BUILDASK_NOT_PROVEN;
     expect(test, BUILDASK_NOT_PROVEN, BUILDASK_NOT_CLAIMED);
@@ -248,7 +248,7 @@ static void t_a_change_of_a_text_can_land(ctest_t *test) {
         CHECK(test, ask(kind, BUILDASK_LAND, false));
         answer.touched = 0;
         answer.ran = 0;
-        answer.stored = 3;
+        answer.stored = BUILDASKKIT_PAIRS;
         answer.checks[0].said = BUILDASK_CHECK_NOTHING;
         expect(test, BUILDASK_GREEN, BUILDASK_NO_REASON);
     }

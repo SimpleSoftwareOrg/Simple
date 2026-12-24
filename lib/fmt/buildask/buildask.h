@@ -138,7 +138,7 @@ typedef struct buildask_rules {
 
 typedef struct buildask_list {
     buildask_digest digest;
-    uint64_t count;
+    uint64_t pairs;
     bool names_held;
 } buildask_list;
 

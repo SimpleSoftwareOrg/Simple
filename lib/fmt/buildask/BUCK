@@ -40,6 +40,8 @@ c_test(name = "buildask_judge_test", srcs = ["tests/buildask_judge_test.c"], dep
 
 c_test(name = "buildask_look_test", srcs = ["tests/buildask_look_test.c"], deps = _DEPS)
 
+c_test(name = "buildask_pair_test", srcs = ["tests/buildask_pair_test.c"], deps = _DEPS)
+
 c_test(name = "buildask_machine_test", srcs = ["tests/buildask_machine_test.c"], deps = _DEPS)
 
 c_fuzz(name = "buildask_fuzz", srcs = ["tests/buildask_fuzz.c"], deps = _DEPS)
