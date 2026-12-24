@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "guardfiles",
+    srcs = [
+        "src/guardfiles.c",
+        "src/guardfiles_compare.c",
+        "src/guardfiles_keys.c",
+        "src/guardfiles_lines.c",
+        "src/guardfiles_list.c",
+        "src/guardfiles_numbers.c",
+        "src/guardfiles_text.c",
+        "src/guardfiles_toml.c",
+    ],
+    headers = [
+        "guardfiles.h",
+        "src/guardfiles_internal.h",
+    ],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "guardfiles_kit",
+    srcs = ["tests/guardfiles_kit.c"],
+    headers = ["tests/guardfiles_kit.h"],
+    exported_deps = [":guardfiles"],
+)
+
+c_embed(name = "guardfiles_baseline", src = "tests/fixtures/baseline.tsv", symbol = "guardfiles_baseline", max_bytes = 16384)
+
+c_embed(name = "guardfiles_evscopes", src = "tests/fixtures/evscopes.toml", symbol = "guardfiles_evscopes", max_bytes = 16384)
+
+c_test(name = "guardfiles_broken_test", srcs = ["tests/guardfiles_broken_test.c"], deps = [":guardfiles_kit"])
+
+c_test(name = "guardfiles_lines_test", srcs = ["tests/guardfiles_lines_test.c"], deps = [":guardfiles_kit"])
+
+c_test(name = "guardfiles_list_test", srcs = ["tests/guardfiles_list_test.c"], deps = [":guardfiles_kit"])
+
+c_test(
+    name = "guardfiles_real_test",
+    srcs = ["tests/guardfiles_real_test.c"],
+    deps = [
+        ":guardfiles_baseline",
+        ":guardfiles_evscopes",
+        ":guardfiles_kit",
+    ],
+)
+
+c_test(name = "guardfiles_toml_test", srcs = ["tests/guardfiles_toml_test.c"], deps = [":guardfiles_kit"])
+
+c_fuzz(name = "guardfiles_fuzz", srcs = ["tests/guardfiles_fuzz.c"], deps = [":guardfiles"])
