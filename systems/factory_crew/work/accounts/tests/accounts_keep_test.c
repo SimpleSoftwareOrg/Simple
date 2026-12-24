@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/factory_crew/work/accounts/tests/accounts_bench.h"
 
-enum { GOAL = 41, FIRST_MANY = 1000, NEW_GOAL = 5000 };
+enum { GOAL = 41, FIRST_MANY = 1000, BETWEEN = 3000, NEW_GOAL = 5000 };
 
 static bool open_with_never(void) {
     bench_rule rule = {.vendor = CREW_GOOGLE, .login_on_server = CREW_YES, .account_change = CREW_CHANGE_NEVER};
@@ -39,7 +39,7 @@ static void t_a_goal_that_waits_behind_many_keeps_its_account(ctest_t *test) {
     }
 }
 
-static void t_an_old_goal_that_comes_late_pushes_out_no_younger_one(ctest_t *test) {
+static void t_a_late_old_goal_pushes_out_no_younger_one(ctest_t *test) {
     uint64_t account;
     CHECK(test, accounts_bench_open());
     account = accounts_bench_add(BENCH_OWNER, CREW_ANTHROPIC);
@@ -52,6 +52,20 @@ static void t_an_old_goal_that_comes_late_pushes_out_no_younger_one(ctest_t *tes
     CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, 0, CREW_ANTHROPIC), account);
     CHECK(test, accounts_bench_goal(BENCH_OWNER, GOAL + 1));
     CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, GOAL + 1, CREW_ANTHROPIC), account);
+}
+
+static void t_only_the_lowest_goal_is_dropped(ctest_t *test) {
+    uint64_t account;
+    CHECK(test, accounts_bench_open());
+    account = accounts_bench_add(BENCH_OWNER, CREW_ANTHROPIC);
+    CHECK(test, many_goals(ACCOUNTS_GOALS - 1));
+    CHECK(test, accounts_bench_goal(BENCH_OWNER, NEW_GOAL));
+    CHECK(test, accounts_bench_goal(BENCH_OWNER, NEW_GOAL + 1));
+    CHECK_EQ_U64(test, accounts_bench_bind(BENCH_OWNER, account, 0), CREW_DONE);
+    CHECK(test, accounts_bench_goal(BENCH_OWNER, NEW_GOAL));
+    CHECK_EQ_U64(test, accounts_bench_outputs(), 0);
+    CHECK(test, accounts_bench_goal(BENCH_OWNER, BETWEEN));
+    CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, BETWEEN, CREW_ANTHROPIC), account);
 }
 
 static void t_never_does_not_look_at_another_person(ctest_t *test) {
@@ -102,7 +116,8 @@ static void t_never_means_the_oldest_account_and_not_the_first_place(ctest_t *te
 
 CTEST_SUITE("accounts_keep",
             {"a_goal_that_waits_behind_many_keeps_its_account", t_a_goal_that_waits_behind_many_keeps_its_account},
-            {"an_old_goal_that_comes_late_pushes_out_no_younger_one", t_an_old_goal_that_comes_late_pushes_out_no_younger_one},
+            {"a_late_old_goal_pushes_out_no_younger_one", t_a_late_old_goal_pushes_out_no_younger_one},
+            {"only_the_lowest_goal_is_dropped", t_only_the_lowest_goal_is_dropped},
             {"never_does_not_look_at_another_person", t_never_does_not_look_at_another_person},
             {"never_does_not_look_at_another_vendor", t_never_does_not_look_at_another_vendor},
             {"never_holds_after_the_first_account_is_closed", t_never_holds_after_the_first_account_is_closed},
