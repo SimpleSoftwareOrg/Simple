@@ -16,7 +16,7 @@ typedef struct fuzz_reader {
     size_t place;
 } fuzz_reader;
 
-static const char *const names[] = {"date", "from", "to", "supplier", "x"};
+static const char *const names[] = {"date", "from_date", "to_date", "from", "to", "supplier", "x"};
 static const char *const values[] = {"\"2027-01-01\"", "\"2027-01-02\"", "\"2027-01-04\"", "\"2027-01-08\"", "\"2027-03-05\"",
                                      "\"2026-02-30\"", "\"175000001\"", "\"175000002\"", "\"1750000010001\"", "\"17500000\"",
                                      "1", "null", "[]", "\"\""};

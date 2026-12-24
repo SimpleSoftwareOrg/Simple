@@ -43,15 +43,15 @@ static const char supply_get_prices_schema[] =
 
 static const char supply_range_schema[] =
     "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"One night, YYYY-MM-DD.\"},"
-    "\"from\":{\"type\":\"string\",\"description\":\"The first night, YYYY-MM-DD; with to, instead of date.\"},\"to\":"
-    "{\"type\":\"string\",\"description\":\"The last night, YYYY-MM-DD; at most 62 nights from from.\"}},"
+    "\"from_date\":{\"type\":\"string\",\"description\":\"The first night, YYYY-MM-DD; with to_date, instead of date.\"},\"to_date\":"
+    "{\"type\":\"string\",\"description\":\"The last night, YYYY-MM-DD; at most 62 nights from from_date.\"}},"
     "\"additionalProperties\":false}";
 
 static const char supply_order_schema[] =
     "{\"type\":\"object\",\"properties\":{\"supplier\":{\"type\":\"string\",\"description\":\"The supplier's EIK.\"},"
-    "\"from\":{\"type\":\"string\",\"description\":\"The first night whose drain to restock, YYYY-MM-DD.\"},\"to\":"
-    "{\"type\":\"string\",\"description\":\"The last night, YYYY-MM-DD; at most 62 nights from from.\"}},"
-    "\"required\":[\"supplier\",\"from\",\"to\"],\"additionalProperties\":false}";
+    "\"from_date\":{\"type\":\"string\",\"description\":\"The first night whose drain to restock, YYYY-MM-DD.\"},\"to_date\":"
+    "{\"type\":\"string\",\"description\":\"The last night, YYYY-MM-DD; at most 62 nights from from_date.\"}},"
+    "\"required\":[\"supplier\",\"from_date\",\"to_date\"],\"additionalProperties\":false}";
 
 const declare_tool supply_rows[SUPPLY_TOOLS] = {
     {.name = "list_suppliers",
@@ -111,7 +111,7 @@ const declare_tool supply_rows[SUPPLY_TOOLS] = {
      .annotations = DECLARE_READ_ONLY},
     {.name = "get_restock_order",
      .title = "Restock order",
-     .description = "What to order from one supplier to restock the nights from to to: per article mapped to a stock item, "
+     .description = "What to order from one supplier to restock the nights from_date to to_date: per article mapped to a stock item, "
                     "the drained amount in whole packs rounded up, and the cost at its latest net pack price. "
                     "Read-only.",
      .schema = supply_order_schema,
