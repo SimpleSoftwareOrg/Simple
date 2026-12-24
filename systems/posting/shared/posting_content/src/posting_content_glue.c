@@ -241,6 +241,12 @@ static void posting_content_book_thunk_started(void *state, const ev_head *head,
     posting_content_book_on_started(state, head, &event);
 }
 
+static void posting_content_book_thunk_go(void *state, const ev_head *head, const unsigned char *payload) {
+    outcall_go event;
+    memcpy(&event, payload, sizeof event);
+    posting_content_book_on_go(state, head, &event);
+}
+
 static void posting_content_book_thunk_ended(void *state, const ev_head *head, const unsigned char *payload) {
     channels_ended event;
     memcpy(&event, payload, sizeof event);
@@ -332,6 +338,7 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &calendar_event_tickets_set_entry, .fold = posting_content_book_thunk_etix},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, .least = sizeof(calendar_event_images_set),
      .entry = &calendar_event_images_set_entry, .fold = posting_content_book_thunk_eimg},
+    {.kind = CHANNELS_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry, .fold = posting_content_book_thunk_go},
 };
 
 static const ev_selector posting_content_selectors[] = {

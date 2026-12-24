@@ -37,6 +37,9 @@ events: `posting_content` keeps the two tables and calls these functions.
 - A message on the way out that a look finds once more stays on the way out. A newer text that went out beside it can be corrected.
 - `posting_book_note_withdrawn`: the post was withdrawn while a send of it was on its way. The row of the send keeps the reason (`withdrawn_for`),
   because a new text replaces the state of the post before the answer comes. `posting_book_withdrawn_send`: the call of such a send is under way.
+- `posting_book_is_being_sent`: a send of the post through the API waits for its answer (its call has left, `outcall.go`, and no `channels.ended` said
+  that nothing went out). A call that waits for the pause of its bot has not left: until then the post is not being sent. A revision can be left out: a planned text does not wait for itself. A job of a desk worker does not count here, and neither does a
+  send that was withdrawn: its message is deleted when it comes, and the new text waits for that (`posting_book_withdrawn_send`).
 - `posting_book_note_again`, `posting_book_note_told_gone`: the post may be online twice (`sent_again`).
 - `posting_book_sends_picture`, `posting_book_picture_online`: the message goes out with a picture; the one that is online has one.
 - `posting_book_start_revision` clears a row for the next text of a post and keeps what is still true: what is online, the

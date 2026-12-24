@@ -235,6 +235,15 @@ static void t_a_withdrawn_send_without_an_open_call_holds_nothing_back(ctest_t *
     CHECK(test, online_look() && online_found.send_why == POSTING_APPROVAL_OLD_ONLINE);
 }
 
+static void t_a_withdrawal_sees_the_step_that_publishes(ctest_t *test) {
+    online_plan_and_withdraw(test);
+    online_call(CHANNELS_STARTED, CHANNELS_OP_SEND, 0);
+    online_call(CHANNELS_ENDED, CHANNELS_OP_SEND, CHANNELS_RESULT_CONTAINER_READY);
+    CHECK(test, online_look() && online_found.send_why == POSTING_APPROVAL_OK);
+    online_call(CHANNELS_STARTED, CHANNELS_OP_PUBLISH_STEP, 0);
+    CHECK(test, online_look() && online_found.send_why == POSTING_APPROVAL_OLD_ONLINE);
+}
+
 static void t_a_deletion_asked_again_leaves_the_newer_post_online(ctest_t *test) {
     online_open(EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0);
     online_delete(1, 1);
@@ -461,6 +470,7 @@ static void t_no_new_text_goes_out_while_an_older_message_may_be_online(ctest_t 
 }
 
 CTEST_SUITE("posting_content_live",
+            {"a_withdrawal_sees_the_step_that_publishes", t_a_withdrawal_sees_the_step_that_publishes},
             {"no_new_text_goes_out_while_an_older_message_may_be_online", t_no_new_text_goes_out_while_an_older_message_may_be_online},
             {"a_send_that_simple_held_back_keeps_the_cause", t_a_send_that_simple_held_back_keeps_the_cause},
             {"an_approval_for_a_new_post_ends_when_an_older_message_comes", t_an_approval_for_a_new_post_ends_when_an_older_message_comes},

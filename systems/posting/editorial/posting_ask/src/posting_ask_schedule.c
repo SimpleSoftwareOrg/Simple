@@ -122,6 +122,8 @@ static void finish_schedule(const posting_ask_run *run, const posting_request_ti
     const posts_entry *entry = posts_find(run->facts.posts, wish->post_id);
     if (entry == NULL) {
         posting_ask_refuse(run, wish->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
+    } else if (posting_ask_is_being_sent(run, entry)) {
+        (void)posting_ask_say_approval(run, entry, "Not planned: ");
     } else if (schedule_choice_may_plan(run->facts.posts, entry, wish->due_utc, &run->scratch->rejected)) {
         schedule_approved(run, entry, wish);
     } else if (wish->form == POSTING_WHEN_FORM_UTC) {

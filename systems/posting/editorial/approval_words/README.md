@@ -13,6 +13,7 @@ same functions, and the facts come from `posting_content_approval_of`, the check
 | `approval_words_other_day` | The refusal for `DAY_CHANGED`, with the new time and the old day. |
 | `approval_words_put_after` | The line `after approve:` for an `approval_words_will`. The value is made in one place, `posting_ask_after_approve`; `show` prints it, `approve` acts on it and the hash holds it. Without a line: a post that is not asked, and a reason that another line of the sheet names. |
 | `approval_words_sheet_moved` | For a refusal with `PLACE_CHANGED`: the place now, and the place the sheet was shown for if the given hash proves it. It also says whether the words changed too. Tried are the ids now and those before the last change, each with both bots. |
+| `approval_words_is_being_sent` | Is the channel still to answer a send of this post? Then nobody approves or plans a text for it, whatever ended the approval. While the call waits for a pause of its bot, and after a 429, a refused key or a lost answer, it is false, and the rows of that case say what to do. A post at a desk worker is not covered yet. |
 | `approval_words_may_plan` | May this approved post be planned? An edit that is already on its way counts as planned. |
 | `approval_words_send_why` | Why this post cannot go out: the cause of the approval, and after it the cause of the pictures. |
 | `approval_words_refuse` | Writes lead, cause and what to do. Returns false and writes nothing when the approval holds. |

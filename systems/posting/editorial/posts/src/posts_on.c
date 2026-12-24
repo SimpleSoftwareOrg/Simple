@@ -119,6 +119,7 @@ static bool covers_what_goes_out(const ev_view *view, posts_scratch *room, const
     if (!posting_content_approval_of(posts_read_content(view), fact->post_id, &room->approval)) return false;
     if (room->approval.revision + room->approval.approve_again != fact->revision || room->approval.has_hash == 0) return false;
     if (room->approval.route_why != POSTING_APPROVAL_OK) return false;
+    if (posting_book_is_being_sent(posts_read_content(view)->pubs, fact->post_id, 0u)) return false;
     return memcmp(room->approval.hash, fact->content_hash, EDITORIAL_HASH_BYTES) == 0;
 }
 
