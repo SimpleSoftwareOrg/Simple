@@ -40,6 +40,7 @@ static void weekly_compose(ctest_t *test, uint16_t flags, uint8_t draft_first) {
     (void)snprintf(args, sizeof args, "{\"key\":\"week\",\"channel\":1,\"lang\":\"en\",\"brand\":1,\"start_utc\":%lld,"
                    "\"text\":\"Winter Show on Friday\"}", (long long)WEEKLY_MONDAY);
     CHECK(test, approval_kit_tool(test, WEEKLY_COMPOSE, args));
+    CHECK(test, approval_kit_says("watched: a change to an event of 2027-01-14 to 2027-01-20 is listed in alerts"));
     post = weekly_post();
     CHECK(test, post != NULL);
     if (post == NULL) return;
@@ -71,6 +72,15 @@ static void t_a_move_between_writing_and_approval_is_named(ctest_t *test) {
     weekly_approve(test);
     CHECK(test, approval_kit_says("Changed in its week since this text was written: Winter Show: was "));
     CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") != NULL);
+}
+
+static void t_a_move_and_back_closes_the_row(ctest_t *test) {
+    weekly_compose(test, 0u, 0u);
+    weekly_approve(test);
+    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+    CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") != NULL);
+    approval_kit_event(test, APPROVAL_KIT_START, WEEKLY_PUBLISHED);
+    CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") == NULL);
 }
 
 static void t_an_event_that_leaves_the_week_gives_a_row(ctest_t *test) {
@@ -127,6 +137,7 @@ static void t_a_change_of_another_brand_is_listed_with_its_brand(ctest_t *test) 
 }
 
 CTEST_SUITE("posting_week_watch_system",
+            {"a_move_and_back_closes_the_row", t_a_move_and_back_closes_the_row},
             {"a_change_of_another_brand_is_listed_with_its_brand", t_a_change_of_another_brand_is_listed_with_its_brand},
             {"a_move_between_writing_and_approval_is_named", t_a_move_between_writing_and_approval_is_named},
             {"an_event_that_leaves_the_week_gives_a_row", t_an_event_that_leaves_the_week_gives_a_row},

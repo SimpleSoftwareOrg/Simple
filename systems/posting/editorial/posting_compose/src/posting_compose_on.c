@@ -142,6 +142,7 @@ _Static_assert(offsetof(editorial_draft_wanted, actor) == sizeof(editorial_post_
 
 static void answer_created(const posting_compose_run *run, const posting_compose_input *input) {
     posting_compose_answer answer = {.post_id = run->scratch->draft_fact.post_id, .created = true,
+                                     .watch_start_utc = input->start_utc, .zone = &run->rules->zone,
                                      .audit_outcome = POSTING_AUDIT_ALLOWED, .reason = POSTING_REASON_OK,
                                      .next = core_str_from_cstr(
                                          "next: show the post, then approve it with the content hash shown\n")};
