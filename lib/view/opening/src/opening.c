@@ -33,10 +33,12 @@ static opening_slot *opening_free_slot(opening_slot *slots, int64_t now_s) {
 }
 
 static void slot_fill(opening_slot *slot, const opening_key *key, uint64_t number, int64_t now_s) {
-    if (key->thing.len > UINT8_MAX) return;
-    *slot = (opening_slot){.number = number, .until_s = now_s + OPENING_LIFE_S, .person = key->person, .read = key->read,
-                           .state = OPENING_ASKED, .thing_bytes = (uint8_t)key->thing.len};
-    memcpy(slot->thing, key->thing.ptr, key->thing.len);
+    size_t bytes = key->thing.len;
+    if (bytes > UINT8_MAX) return;
+    *slot = (opening_slot){.number = number, .until_s = now_s + OPENING_LIFE_S, .person = key->person, .read = key->read};
+    slot->state = OPENING_ASKED;
+    slot->thing_bytes = (uint8_t)bytes;
+    memcpy(slot->thing, key->thing.ptr, bytes);
 }
 
 uint64_t opening_ask(opening_slot *slots, const opening_key *key, uint64_t number, int64_t now_s) {
