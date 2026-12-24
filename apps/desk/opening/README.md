@@ -6,6 +6,8 @@ and one written link. It has no I/O of its own; the caller gives it the port tha
 - **`work.page_release_wanted`**: Alt, Home, Shift, Ctrl, the right Alt and the left mouse button count as held, whatever the app
   remembers. After a restart the app remembers nothing, while the guest may still hold Alt. The app lets go of Alt first, before any
   other key or click, and says `work.page_released` only when the guest has taken every release. A second order begins again.
+  While the order stands, the app drops every part of a click, chord or text that has not gone out yet, and tells `guest.input` that
+  the act has failed. `work.page_released` also waits until `guest.input` has nothing under way, so no press can follow it.
 - **`work.page_link_wanted`**: the port writes the link (`apps/desk/link`) once, and its answer goes back as `work.page_link_written`.
   Without a port the answer is "cannot write", and the run stops before the first key.
 
