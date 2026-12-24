@@ -226,37 +226,56 @@ static ports_kfs_err_t append_fill(const posix_fs_t *f, int fd, bool created, co
     return r < 0 ? posix_fs_map(r) : PORTS_KFS_OK;
 }
 
+typedef struct append_t {
+    const posix_fs_t *fs;
+    const char *name;
+    int32_t fd;
+    bool created;
+} append_t;
+
+static int64_t append_open(append_t *a) {
+    int64_t r = posix_fs_c_openat(a->fs, a->name, POSIX_FS_OPEN_APPEND_NEW);
+    a->created = r != -EEXIST;
+    return a->created ? r : posix_fs_c_openat(a->fs, a->name, POSIX_FS_OPEN_APPEND);
+}
+
+static ports_kfs_err_t append_or_roll_back(const append_t *a, const void *p, size_t n) {
+    size_t done = 0;
+    uint64_t prev = 0;
+    int64_t r;
+    ports_kfs_err_t st = append_fill(a->fs, a->fd, a->created, p, n, &done, &prev);
+    if (st == PORTS_KFS_OK || done == 0u) {
+        return st;
+    }
+    do { r = a->fs->sys->ftruncate(a->fs->sys_ctx, a->fd, prev); } while (r == -EINTR);
+    return r < 0 ? PORTS_KFS_E_IO : st;
+}
+
+static ports_kfs_err_t append_to(const posix_fs_t *f, const char *nm, const void *p, size_t n) {
+    append_t a = {f, nm, -1, false};
+    ports_kfs_err_t st;
+    int64_t r = append_open(&a);
+    if (r < 0) {
+        return posix_fs_map(r);
+    }
+    a.fd = (int32_t)r;
+    st = append_or_roll_back(&a, p, n);
+    posix_fs_c_close(f, a.fd);
+    if (st != PORTS_KFS_OK && a.created) {
+        (void)posix_fs_c_unlinkat(f, nm);
+    }
+    return st;
+}
+
 static ports_kfs_err_t op_append(void *c, core_str_t name, const void *p, size_t n) {
-    posix_fs_t *f = c;
+    const posix_fs_t *f = c;
     char nm[PORTS_KFS_NAME_MAX + 1u];
     ports_kfs_err_t st;
-    bool created = true;
-    size_t done = 0;
-    uint64_t prev;
-    int64_t r;
     if (f == NULL || (n > 0u && p == NULL) || n > POSIX_FS_MAX_SIZE) {
         return PORTS_KFS_E_ARG;
     }
     st = posix_fs_gate_name(f, name, nm);
-    if (st != PORTS_KFS_OK) {
-        return st;
-    }
-    r = posix_fs_c_openat(f, nm, POSIX_FS_OPEN_APPEND_NEW);
-    if (r == -EEXIST) {
-        created = false;
-        r = posix_fs_c_openat(f, nm, POSIX_FS_OPEN_APPEND);
-    }
-    if (r < 0) {
-        return posix_fs_map(r);
-    }
-    st = append_fill(f, (int)r, created, p, n, &done, &prev);
-    if (st != PORTS_KFS_OK && done > 0u) {
-        int64_t t;
-        do { t = f->sys->ftruncate(f->sys_ctx, (int)r, prev); } while (t == -EINTR);
-        st = t < 0 ? PORTS_KFS_E_IO : st;
-    }
-    posix_fs_c_close(f, (int)r);
-    return st;
+    return st == PORTS_KFS_OK ? append_to(f, nm, p, n) : st;
 }
 
 /* a > b in bytewise (unsigned) order; a proper prefix sorts first, equal is not greater. */
