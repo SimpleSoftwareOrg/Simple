@@ -11,8 +11,9 @@ typedef struct kit_text {
 } kit_text;
 
 core_str_t kit_example(designform_kind kind);
+core_str_t designform_folders_example(void);
 core_str_t kit_changed(kit_text *into, designform_kind kind, const char *old, const char *new);
-void kit_start(kit_text *into, designform_kind kind);
+void designform_start(kit_text *into, designform_kind kind);
 void kit_repeat(kit_text *into, const char *pattern, uint32_t count);
 
 #endif

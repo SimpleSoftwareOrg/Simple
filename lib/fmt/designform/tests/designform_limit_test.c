@@ -1,4 +1,5 @@
 #include "ctest/ctest.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/designform/tests/designform_kit.h"
 
 #define HASH "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
@@ -28,10 +29,10 @@ static void refuses(ctest_t *test, designform_reason reason, uint32_t line, uint
 
 static void most(ctest_t *test, designform_kind kind, const char *pattern, uint32_t limit) {
     uint32_t lines = kind == DESIGNFORM_DESIGN ? DESIGN_LINES : SHORT_LINES;
-    kit_start(&made, kind);
+    designform_start(&made, kind);
     kit_repeat(&made, pattern, limit);
     reads(test, lines - 2u + limit);
-    kit_start(&made, kind);
+    designform_start(&made, kind);
     kit_repeat(&made, pattern, limit + 1u);
     refuses(test, DESIGNFORM_TOO_MANY, lines + limit + 1u, 1);
 }
@@ -59,16 +60,16 @@ static void t_as_many_lines_as_allowed_and_one_more(ctest_t *test) {
 }
 
 static void t_one_of_each_single_line(ctest_t *test) {
-    kit_start(&made, DESIGNFORM_CARD);
+    designform_start(&made, DESIGNFORM_CARD);
     more("name b\n");
     refuses(test, DESIGNFORM_TOO_MANY, 5, 1);
-    kit_start(&made, DESIGNFORM_CARD);
+    designform_start(&made, DESIGNFORM_CARD);
     more("goal b\n");
     refuses(test, DESIGNFORM_TOO_MANY, 5, 1);
-    kit_start(&made, DESIGNFORM_DESIGN);
+    designform_start(&made, DESIGNFORM_DESIGN);
     more("one person yes\n");
     refuses(test, DESIGNFORM_TOO_MANY, 7, 1);
-    kit_start(&made, DESIGNFORM_DESIGN);
+    designform_start(&made, DESIGNFORM_DESIGN);
     more("risk low a\n");
     refuses(test, DESIGNFORM_TOO_MANY, 7, 1);
 }
@@ -101,6 +102,45 @@ static void t_16_steps_of_a_release_and_not_17(ctest_t *test) {
     refuses(test, DESIGNFORM_TOO_MANY, 11 + 17, 1);
 }
 
+static void folders_stand_in_order(ctest_t *test, uint32_t count) {
+    const designform_line *folder = NULL;
+    start_analysis(0);
+    kit_repeat(&made, "folder a/b#\n", count);
+    reads(test, 9 + count);
+    for (uint32_t wanted = 1; wanted <= count; wanted++) {
+        uint64_t number = 0;
+        folder = designform_next(&form, DESIGNFORM_FOLDER, folder);
+        CHECK(test, folder != NULL);
+        if (folder == NULL) return;
+        CHECK(test, core_str_starts_with(folder->name, core_str_from_cstr("a/b")));
+        CHECK(test, core_parse_u64((core_str_t){folder->name.ptr + 3, folder->name.len - 3u}, &number));
+        CHECK_EQ_U64(test, number, wanted);
+    }
+    CHECK(test, designform_next(&form, DESIGNFORM_FOLDER, folder) == NULL);
+}
+
+static void t_an_analysis_names_its_folders(ctest_t *test) {
+    folders_stand_in_order(test, 0);
+    folders_stand_in_order(test, 1);
+    folders_stand_in_order(test, 32);
+    start_analysis(0);
+    kit_repeat(&made, "folder a/b#\n", 33);
+    refuses(test, DESIGNFORM_TOO_MANY, 11 + 33, 1);
+}
+
+static void t_a_folder_of_an_analysis_has_128_bytes_and_not_129(ctest_t *test) {
+    start_analysis(0);
+    more("folder ");
+    kit_repeat(&made, "a", 128);
+    more("\n");
+    reads(test, 9 + 1);
+    start_analysis(0);
+    more("folder ");
+    kit_repeat(&made, "a", 129);
+    more("\n");
+    refuses(test, DESIGNFORM_BAD_PATH, 12, 8);
+}
+
 static void start_result(uint32_t rules) {
     (void)core_buf_init(&made.buf, made.room, sizeof made.room);
     more("form 1\nkind result\nname a\ngoal b\nfrom " HASH "\napp none\ncommit " ID "\ntree " ID "\n");
@@ -130,13 +170,13 @@ static void t_one_of_each_single_line_of_a_program(ctest_t *test) {
 }
 
 static void start_example(uint32_t given) {
-    kit_start(&made, DESIGNFORM_CARD);
+    designform_start(&made, DESIGNFORM_CARD);
     more("rule R1 a\nexample X1 for R1\nwhen a b=1\nthen a b=1\n");
     kit_repeat(&made, "given a# b=1\n", given);
 }
 
 static void t_32_examples_with_16_events_each_and_not_one_more(ctest_t *test) {
-    kit_start(&made, DESIGNFORM_CARD);
+    designform_start(&made, DESIGNFORM_CARD);
     more("rule R1 a\n");
     kit_repeat(&made, "example X# for R1\nwhen a b=1\nnever a\n", 32);
     reads(test, 2 + 1 + 3 * 32);
@@ -149,7 +189,7 @@ static void t_32_examples_with_16_events_each_and_not_one_more(ctest_t *test) {
 }
 
 static void t_32_fields_an_event_and_not_33(ctest_t *test) {
-    kit_start(&made, DESIGNFORM_DESIGN);
+    designform_start(&made, DESIGNFORM_DESIGN);
     more("event a draft b:u8");
     kit_repeat(&made, " b#:u8", 31);
     more("\n");
@@ -160,7 +200,7 @@ static void t_32_fields_an_event_and_not_33(ctest_t *test) {
 }
 
 static void sized(designform_kind kind, const char *head, uint32_t length, const char *tail) {
-    kit_start(&made, kind);
+    designform_start(&made, kind);
     more(head);
     kit_repeat(&made, "a", length);
     more(tail);
@@ -204,7 +244,7 @@ static void t_65536_bytes_and_not_one_more(ctest_t *test) {
 }
 
 static void t_a_design_with_every_line_it_may_have_is_read(ctest_t *test) {
-    kit_start(&made, DESIGNFORM_DESIGN);
+    designform_start(&made, DESIGNFORM_DESIGN);
     more("switch a\nskeleton\n");
     kit_repeat(&made, "in a from b#\nout a to b#\non a# gives b\nrule R# a\n", 64);
     kit_repeat(&made, "event a# draft b:u8\n", 128);
@@ -220,6 +260,8 @@ CTEST_SUITE("designform_limit", {"as_many_lines_as_allowed_and_one_more", t_as_m
             {"one_of_each_single_line", t_one_of_each_single_line},
             {"64_parts_in_a_tree_and_not_65", t_64_parts_in_a_tree_and_not_65},
             {"16_steps_of_a_release_and_not_17", t_16_steps_of_a_release_and_not_17},
+            {"an_analysis_names_its_folders", t_an_analysis_names_its_folders},
+            {"a_folder_of_an_analysis_has_128_bytes_and_not_129", t_a_folder_of_an_analysis_has_128_bytes_and_not_129},
             {"64_rules_in_a_result_and_not_65", t_64_rules_in_a_result_and_not_65},
             {"one_of_each_single_line_of_a_program", t_one_of_each_single_line_of_a_program},
             {"32_examples_with_16_events_each_and_not_one_more", t_32_examples_with_16_events_each_and_not_one_more},
