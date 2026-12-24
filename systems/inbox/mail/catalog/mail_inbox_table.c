@@ -154,7 +154,8 @@ const declare_tool mail_inbox_rows[MAIL_INBOX_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"thread_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"confirm\":{\"type\":\"string\",\"minLength\":45,\"maxLength\":65}},"
-               "\"required\":[\"thread_id\",\"confirm\"],\"additionalProperties\":false}"},
+               "\"required\":[\"thread_id\",\"confirm\"],\"additionalProperties\":false}",
+     .annotations = DECLARE_DESTRUCTIVE},
     {.name = "inbox_link_thread_person",
      .title = "Link one inbox thread to a person",
      .description = "Explicitly links one active thread to an active person record by id only. Requires a short "
