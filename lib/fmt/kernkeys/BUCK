@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "kernkeys",
+    srcs = ["src/kernkeys.c"],
+    headers = ["kernkeys.h"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "kernkeys_test",
+    srcs = ["tests/kernkeys_test.c"],
+    deps = [":kernkeys"],
+)
+
+c_test(
+    name = "kernkeys_cut_test",
+    srcs = ["tests/kernkeys_cut_test.c"],
+    deps = [":kernkeys"],
+)
+
+c_fuzz(
+    name = "kernkeys_fuzz",
+    srcs = ["tests/kernkeys_fuzz.c"],
+    deps = [":kernkeys"],
+)
