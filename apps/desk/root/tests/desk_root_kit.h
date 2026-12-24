@@ -166,6 +166,7 @@ bool desk_kit_load_playbook_and_rb(desk_root_kit *kit);
 bool desk_kit_configure_desk(desk_root_kit *kit);
 void desk_kit_answer_pending(desk_root_kit *kit);
 bool desk_kit_run_turns(desk_root_kit *kit, uint32_t turns, uint64_t step_ms);
+void desk_kit_show_one_colour(desk_root_kit *kit);
 void desk_kit_fill_bytes(uint8_t *dst, uint32_t count, uint8_t seed);
 bool desk_kit_has_bytes(const void *hay, size_t hay_len, const char *needle);
 bool desk_kit_has_raw(const void *hay, size_t hay_len, const void *needle, size_t nlen);

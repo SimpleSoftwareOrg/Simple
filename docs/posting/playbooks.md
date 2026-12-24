@@ -50,7 +50,9 @@ label        = 1*64(VCHAR / SP)                 ; no leading or trailing SP
 
 Record order is fixed by the grammar so every playbook has one canonical byte layout.
 `header` carries `name`, `format_ver` (must be `1`), `frame_w` (`1280`), and `frame_h` (`800`).
-`landmark` names a declared `screen` whose checks prove the signed-in session is alive.
+`landmark` names a declared `screen` whose checks prove the signed-in session is alive. At least one step must check it:
+a `wait` for that screen, or a step that expects a screen with a `session_alive` check and is not the one that becomes
+the preview (the last before the gate). Without such a step a locked console could never open, so the desk refuses it.
 Each `check` must name the `screen` immediately above it, with at most one check of each kind (`hash`, `crop`, `model`).
 Reference crop images are immutable blobs named by `sha256hex` (`docs/architecture.md` section 9.4), never inline bytes.
 `upload` never embeds a filesystem path; `input` resolves `media_slot` to the job's read-only shared-folder path.
@@ -393,6 +395,7 @@ The loader fails closed: any single violation rejects the entire playbook and em
 | `click` without immediately preceding `move` to same control | Rejected as `REFUSED_SEQUENCE` |
 | Duplicate names, unknown refs, or out-of-frame `rect` | Rejected as `REFUSED_REF` / `REFUSED_RECT` |
 | `wait_ms` above step (30 s) or run (180 s) cap | Rejected as `REFUSED_BOUND` |
+| No step checks the `landmark` screen | Desk refuses settings load: `settings_error_reason` is `no step checks landmark: <screen>` (`apps/desk/ctl_cfg`) |
 | Crop blob missing/bad size | Desk refuses settings load: `settings_error_reason` is `crop_blob_missing:<hash>` or `crop_blob_size:<hash>` (`apps/desk/ctl`) |
 
 ## 9. Open questions

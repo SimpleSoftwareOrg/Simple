@@ -210,6 +210,26 @@ static bool desk_pb_fill_all_steps(const playbook_t *scratch, desk_ctl_parsed *o
     return true;
 }
 
+static bool desk_pb_refuse_landmark(const playbook_screen_t *screen, desk_ctl_parse_err *err) {
+    static const char text[] = "no step checks landmark: ";
+    char reason[DESK_CTL_REASON_MAX] = {0};
+    core_buf_t line;
+    if (core_buf_init(&line, reason, sizeof reason)) {
+        core_buf_put_str(&line, core_str_from_cstr(text));
+        core_buf_put_str(&line, (core_str_t){screen->name, screen->name_len});
+    }
+    desk_ctl_set_err(err, 0u, reason);
+    return false;
+}
+
+static bool desk_pb_landmark_is_checked(const playbook_t *book, const desk_ctl_parsed *out, desk_ctl_parse_err *err) {
+    for (uint8_t idx = 0u; idx < book->step_count; idx++) {
+        const work_step *step = &out->playbook_steps[idx];
+        if ((step->flags & WORK_STEP_FLAG_LANDMARK) != 0u || step->question_code == WORK_QID_SESSION_ALIVE) return true;
+    }
+    return desk_pb_refuse_landmark(&book->screens[book->landmark_screen], err);
+}
+
 static bool desk_pb_check_hash_and_parse(const desk_pb_input *input, uint8_t digest[WORK_HASH_BYTES],
                                          desk_ctl_parse_err *err) {
     playbook_error_t pb_err = {0};
@@ -247,6 +267,7 @@ bool desk_pb_convert_file(const desk_pb_input *input, desk_ctl_parsed *out, desk
     if (!desk_pb_check_hash_and_parse(input, digest, err)) return false;
     desk_pb_fill_playbook_hdr(input->scratch, digest, out);
     if (!desk_pb_fill_all_steps(input->scratch, out, err)) return false;
+    if (!desk_pb_landmark_is_checked(input->scratch, out, err)) return false;
     if (!desk_pb_fill_screen_checks(input->scratch, digest, out, err)) return false;
     if (!desk_pb_fill_control_checks(input->scratch, digest, out, err)) return false;
     if (!desk_pb_fill_crop_blobs(input->scratch, input->text, &out->crop_blobs, err)) return false;
