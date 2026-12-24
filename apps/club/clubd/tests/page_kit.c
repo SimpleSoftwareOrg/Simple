@@ -78,18 +78,24 @@ bool page_kit_club(void) {
     return true;
 }
 
-uint32_t page_kit_ask(const char *target, const char *token_name) {
+uint32_t page_kit_ask_host(const char *target, const char *token_name, const char *host) {
     core_buf_t text;
     uint32_t client;
     if (!core_buf_init(&text, page_kit_text, sizeof page_kit_text)) return 0;
     core_buf_put_str(&text, core_str_from_cstr("GET "));
     core_buf_put_str(&text, core_str_from_cstr(target));
-    core_buf_put_str(&text, core_str_from_cstr(" HTTP/1.1\r\nHost: club.example.org\r\nSec-Fetch-Site: same-origin\r\nCf-Access-Jwt-Assertion: "));
-    core_buf_put_str(&text, hostsim_token(token_name));
+    core_buf_put_str(&text, core_str_from_cstr(" HTTP/1.1\r\nSec-Fetch-Site: same-origin\r\nHost: "));
+    core_buf_put_str(&text, core_str_from_cstr(host));
+    if (token_name != NULL) core_buf_put_str(&text, core_str_from_cstr("\r\nCf-Access-Jwt-Assertion: "));
+    if (token_name != NULL) core_buf_put_str(&text, hostsim_token(token_name));
     core_buf_put_str(&text, core_str_from_cstr("\r\n\r\n"));
     if (core_buf_overflow(&text)) return 0;
     client = hostsim_client_at(&clubd_kit_sim, hostsim_now(&clubd_kit_sim), page_kit_text, core_buf_len(&text) & UINT32_MAX);
     return hostsim_client_pages(&clubd_kit_sim, client) ? client : 0;
+}
+
+uint32_t page_kit_ask(const char *target, const char *token_name) {
+    return page_kit_ask_host(target, token_name, "club.example.org");
 }
 
 bool page_kit_wait(void) {
@@ -113,6 +119,10 @@ uint16_t page_kit_get(const char *target, const char *token_name) {
 
 bool page_kit_says(const char *text) {
     return strstr(page_kit_reply, text) != NULL;
+}
+
+bool page_kit_sent(uint32_t client, const char *text) {
+    return core_str_find(hostsim_answer_of(&clubd_kit_sim, client), core_str_from_cstr(text)) != CORE_NPOS;
 }
 
 uint32_t page_kit_open(void) {

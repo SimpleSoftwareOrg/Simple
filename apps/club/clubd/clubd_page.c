@@ -13,7 +13,6 @@
 
 enum {
     CLUB_NOTES = 2,
-    CLUB_SAID_BYTES = 128 + PEOPLE_OWNERS_MAX * (PEOPLE_NAME_MAX + 2),
     CLUB_NARROW_BELOW = 360,
     CLUB_MICROS = 1000,
     CLUB_UTC_OFFSET_S = 7200
@@ -30,7 +29,6 @@ typedef struct clubd_page_desk {
     screenframe_link shown[ROOT_PAGE_LINKS];
     char title[WORDS_LONG_DAY_BYTES];
     char clock[WORDS_CLOCK_BYTES];
-    char said[CLUB_SAID_BYTES];
     pagelook look;
     _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char arena[PAGELOOK_ARENA_BYTES];
 } clubd_page_desk;
@@ -77,11 +75,9 @@ static bool clubd_page_owned(void *context) {
 static pageserve_person clubd_page_person(void *context, core_str_t email) {
     const clubd_page_desk *desk = context;
     const venue_people_people *people = clubd_page_people(desk->memory);
-    pageserve_person person = {.standing = PAGESERVE_NOBODY};
     uint32_t number = venue_people_by_email(people, email);
     if (number != 0 && venue_people_active(people, number)) return (pageserve_person){.number = number, .standing = PAGESERVE_KNOWN};
-    if (venue_people_was_removed(people, email)) person.standing = PAGESERVE_LEFT;
-    return person;
+    return (pageserve_person){.standing = PAGESERVE_NOBODY};
 }
 
 static const char *clubd_page_link_words(core_str_t name, bool owner) {
@@ -104,43 +100,26 @@ static uint32_t clubd_page_put_links(clubd_page_desk *desk, uint32_t person) {
     return count;
 }
 
-static core_str_t clubd_page_unknown_words(clubd_page_desk *desk) {
-    const venue_people_people *people = clubd_page_people(desk->memory);
-    core_buf_t words;
-    bool named = false;
-    if (!core_buf_init(&words, desk->said, sizeof desk->said)) return (core_str_t){0};
-    core_buf_put_str(&words, core_str_from_cstr("The club does not know this e-mail yet. Ask an owner to add it"));
-    for (uint32_t place = 0; place < PEOPLE_OWNERS_MAX; place++) {
-        core_str_t name = venue_people_name(people, clubd_page_owner(desk->memory, place));
-        if (name.len == 0) continue;
-        core_buf_put_str(&words, core_str_from_cstr(named ? ", " : ": "));
-        core_buf_put_str(&words, name);
-        named = true;
-    }
-    core_buf_put_char(&words, '.');
-    return core_buf_str(&words);
-}
-
-static screenframe_note clubd_page_words_note(clubd_page_desk *desk, uint8_t standing) {
+static screenframe_note clubd_page_words_note(uint8_t standing) {
     if (standing == PAGESERVE_KNOWN) {
         return (screenframe_note){.name = core_str_from_cstr("no_page"), .words = core_str_from_cstr("There is no such page for you."),
                                   .button = core_str_from_cstr("To Tonight"), .action = core_str_from_cstr("_go./")};
     }
-    if (standing == PAGESERVE_NOBODY) return (screenframe_note){.name = core_str_from_cstr("unknown"), .words = clubd_page_unknown_words(desk)};
-    return (screenframe_note){.name = core_str_from_cstr("left"), .words = core_str_from_cstr("You no longer have access to the club.")};
+    return (screenframe_note){.name = core_str_from_cstr("unknown"),
+                              .words = core_str_from_cstr("This sign-in is not known here. Ask an owner of the club.")};
 }
 
-static uint32_t clubd_page_put_note(clubd_page_desk *desk) {
-    if (desk->note.len == 0) return 0;
+static uint32_t clubd_page_put_note(clubd_page_desk *desk, uint8_t standing) {
+    if (standing != PAGESERVE_KNOWN || desk->note.len == 0) return 0;
     desk->notes[0] = (screenframe_note){.name = core_str_from_cstr("practice"), .words = desk->note};
     return 1;
 }
 
 static pagelook_page clubd_page_of(clubd_page_desk *desk, const pageserve_ask *ask, bool first) {
     pagelook_page page = {.screen = core_str_from_cstr("first"), .notes = desk->notes, .links = desk->shown,
-                          .note_count = clubd_page_put_note(desk)};
+                          .note_count = clubd_page_put_note(desk, ask->person.standing)};
     if (!first) {
-        desk->notes[page.note_count] = clubd_page_words_note(desk, ask->person.standing);
+        desk->notes[page.note_count] = clubd_page_words_note(ask->person.standing);
         page.note_count++;
         return page;
     }

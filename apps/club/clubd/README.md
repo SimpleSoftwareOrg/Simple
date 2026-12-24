@@ -48,10 +48,10 @@ day, which changes at 07:00. The reads are `calendar.upcoming` and `shifts.mine`
 no event, writes nothing and calls no other server.
 
 - A person is known by the e-mail of the sign-in, and only by it: nobody is added and nothing is changed. An unknown e-mail and a person who was
-  removed get one sentence and no data. Every other address has the sentence "There is no such page for you."
+  removed get the same page: "This sign-in is not known here. Ask an owner of the club.", without a name,
+  a link or `PAGE_NOTE`. For somebody known every other address has the sentence "There is no such page for you."
 - **Every known person of the club gets the page, not only an owner.** Until pages can be opened one by one, the sign-in list in front of
-  the server decides who comes in. `CLUB_OWNERS` decides here only that the port opens at all, that an unknown person reads whom to ask, and
-  that the link `keys` is shown to owners.
+  the server decides who comes in. `CLUB_OWNERS` decides here only that the port opens at all and that the link `keys` is shown to owners.
 - The hour's line names a look `tonight`, or `other` for everything else.
 - The lengths in `clubd_page.h` are those of the three files: change them together (`page_test`).
 

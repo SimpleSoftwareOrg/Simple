@@ -8,8 +8,7 @@
 
 enum { CALLS = 50, LOOKERS = 4, OPENINGS = 200, AT_ONCE = 10, HOUR_MS = 3600000 };
 
-static const char NOTE_UNKNOWN[] = "The club does not know this e-mail yet. Ask an owner to add it: Owner Example.";
-static const char NOTE_LEFT[] = "You no longer have access to the club.";
+static const char NOTE_UNKNOWN[] = "\"note__unknown\":\"This sign-in is not known here. Ask an owner of the club.\"";
 static const char NOTE_NO_PAGE[] = "There is no such page for you.";
 static const char FIRST_LINE[] = "{\"at\":\"/\",\"title\":\"Friday 15 January\",\"how\":\"new\",\"surface\":\"page\"}\n";
 static const char *const EVENING_DATA[] = {"Masks and Mirrors", "Velvet Saturday", "Paper Lanterns", "Bar", "Door", "Red Thread"};
@@ -75,8 +74,92 @@ static void t_another_audience_an_unknown_and_a_former_person_get_nothing(ctest_
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page06"), 200);
     CHECK(test, page_kit_says(NOTE_UNKNOWN) && first_says_nothing_of_the_club());
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page05"), 200);
-    CHECK(test, page_kit_says(NOTE_LEFT) && !page_kit_says("Owner Example") && first_says_nothing_of_the_club());
+    CHECK(test, page_kit_says(NOTE_UNKNOWN) && first_says_nothing_of_the_club());
     CHECK_EQ_U64(test, page_kit_people_known(), 5);
+}
+
+static void first_check_no_owner(ctest_t *test, const char *token) {
+    static const struct { const char *target; uint16_t status; } asks[] = {
+        {"/", 200}, {"/night/2027-01-15", 200}, {"/look?at=/&wide=412&line=38", 200}, {"/look?at=/&wide=359&line=30", 200},
+        {"/look?at=/cases/12&wide=412&line=38", 200}, {"/look?at=/?open=1&wide=412&line=38", 200}, {"/look?at=/people&from=/&wide=412&line=38", 200},
+        {"/look", 400}, {"/look?at=/&wide=1&line=38", 400}, {"/app/in", 200}, {"/app/000000000000/club.js", 200},
+        {"/app/000000000000/club.css", 200}, {"/app/people", 404}, {"/press", 404}, {"/a//b", 400}};
+    static const char *const owners[] = {"Owner", "OWNER", "caller01", "caller02", "Bar Example", NULL};
+    for (uint32_t index = 0; index < sizeof asks / sizeof asks[0]; index++) {
+        uint32_t client;
+        clubd_kit_sim.client_count = 0;
+        client = page_kit_ask(asks[index].target, token);
+        CHECK(test, client != 0 && page_kit_wait());
+        CHECK_EQ_U64(test, page_kit_status(client), asks[index].status);
+        for (uint32_t name = 0; owners[name] != NULL; name++) CHECK(test, !page_kit_sent(client, owners[name]));
+        CHECK(test, hostsim_client_end(&clubd_kit_sim, client, hostsim_now(&clubd_kit_sim)) && page_kit_wait());
+        CHECK_EQ_U64(test, page_kit_says("known here"), strncmp(asks[index].target, "/look?", 6) == 0 && asks[index].status == 200);
+    }
+}
+
+static void t_an_unknown_and_an_inactive_person_never_read_who_owns_the_club(ctest_t *test) {
+    static char unknown[PAGE_KIT_REPLY_BYTES];
+    CHECK(test, page_kit_start("PAGE_LINKS=keys=https://keys.example.org\nPAGE_NOTE=Owner Example runs this\n") && page_kit_club());
+    first_check_no_owner(test, "page06");
+    first_check_no_owner(test, "page05");
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page06"), 200);
+    memcpy(unknown, page_kit_reply, sizeof unknown);
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page05"), 200);
+    for (char *place = strstr(page_kit_reply, "caller05"); place != NULL; place = strstr(place, "caller05")) place[7] = '6';
+    CHECK_EQ_STR(test, page_kit_reply, unknown);
+}
+
+static void t_a_known_person_without_a_right_is_told_so_and_not_called_unknown(ctest_t *test) {
+    CHECK(test, page_kit_start("PAGE_NOTE=Ask Owner Example\n") && page_kit_club());
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/cases/12&wide=412&line=38", "page04"), 200);
+    CHECK(test, page_kit_says(NOTE_NO_PAGE) && page_kit_says("Ask Owner Example") && page_kit_says("Signed in as Coat Example"));
+    CHECK(test, !page_kit_says("not known here"));
+}
+
+static void t_the_club_refuses_another_host_and_every_wrong_token(ctest_t *test) {
+    static const struct { const char *token; const char *host; uint16_t status; } asks[] = {
+        {"page02", "other.example.org", 403}, {"page02", "127.0.0.1:18101", 403}, {"page02", "keys.example.org", 403}, {"page02", "", 403},
+        {NULL, "club.example.org", 401}, {"page_other_key", "club.example.org", 401}, {"page_expired", "club.example.org", 401},
+        {"caller02", "club.example.org", 401}, {"wrong_audience", "club.example.org", 401}, {"page02", "club.example.org", 200}};
+    CHECK(test, first_ready());
+    for (uint32_t index = 0; index < sizeof asks / sizeof asks[0]; index++) {
+        uint32_t client;
+        clubd_kit_sim.client_count = 0;
+        client = page_kit_ask_host(page_kit_first, asks[index].token, asks[index].host);
+        CHECK(test, client != 0 && page_kit_wait());
+        CHECK_EQ_U64(test, page_kit_status(client), asks[index].status);
+        CHECK(test, asks[index].status == 200 || strcmp(page_kit_reply, "{}") == 0);
+        CHECK(test, hostsim_client_end(&clubd_kit_sim, client, hostsim_now(&clubd_kit_sim)) && page_kit_wait());
+    }
+}
+
+static uint8_t first_seat_of(uint8_t driver_id) {
+    const root_pages *pages = &clubd_kit_sim.memory.pages;
+    for (uint8_t index = 0; index < pages->table_count; index++) {
+        if (pages->table[index].driver_id == driver_id) return pages->table[index].slot;
+    }
+    return UINT8_MAX;
+}
+
+static void first_check_table(ctest_t *test, const char *more, uint8_t seats) {
+    uint8_t count = 0;
+    CHECK(test, page_kit_start(more) && page_kit_club());
+    CHECK(test, clubd_kit_sim.memory.hooks.planned && clubd_kit_sim.memory.args.hooks_port == 0);
+    CHECK(test, root_active_drivers(&clubd_kit_sim.memory, &count) == clubd_kit_sim.memory.pages.table);
+    CHECK_EQ_U64(test, count, seats);
+    CHECK_EQ_U64(test, first_seat_of(ROOT_DRIVER_SOCKET), seats - 1u);
+    CHECK_EQ_U64(test, first_seat_of(ROOT_DRIVER_PAGES), seats - 2u);
+    CHECK(test, first_seat_of(ROOT_DRIVER_HOOKS) < seats - 2u);
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
+    CHECK(test, page_kit_says("Masks and Mirrors"));
+}
+
+static void t_the_pages_run_in_the_table_with_hooks_which_the_club_has(ctest_t *test) {
+    first_check_table(test, "", 10);
+    CHECK_EQ_U64(test, first_seat_of(ROOT_DRIVER_KEYS), UINT8_MAX);
+    first_check_table(test, keys_kit_lines, 11);
+    CHECK_EQ_U64(test, kit_said("serving keys"), 1);
+    CHECK(test, first_seat_of(ROOT_DRIVER_KEYS) < 9);
 }
 
 static void t_a_known_person_who_is_no_owner_gets_the_page_too(ctest_t *test) {
@@ -106,7 +189,7 @@ static void t_an_empty_club_has_calm_words(ctest_t *test) {
     CHECK(test, page_kit_says("No shift is known for you.") && page_kit_says("No nights are planned yet."));
     CHECK(test, page_kit_says("Practice: nothing here is real."));
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page09"), 200);
-    CHECK(test, page_kit_says("Practice: nothing here is real.") && page_kit_says("does not know this e-mail yet"));
+    CHECK(test, !page_kit_says("Practice") && page_kit_says(NOTE_UNKNOWN));
 }
 
 static void t_a_club_without_an_owner_opens_no_port(ctest_t *test) {
@@ -229,6 +312,10 @@ CTEST_SUITE("clubd_page_first",
             {"two_people_get_only_their_own_shifts", t_two_people_get_only_their_own_shifts},
             {"another_audience_an_unknown_and_a_former_person_get_nothing", t_another_audience_an_unknown_and_a_former_person_get_nothing},
             {"a_known_person_who_is_no_owner_gets_the_page_too", t_a_known_person_who_is_no_owner_gets_the_page_too},
+            {"an_unknown_and_an_inactive_person_never_read_who_owns_the_club", t_an_unknown_and_an_inactive_person_never_read_who_owns_the_club},
+            {"a_known_person_without_a_right_is_told_so_and_not_called_unknown", t_a_known_person_without_a_right_is_told_so_and_not_called_unknown},
+            {"the_club_refuses_another_host_and_every_wrong_token", t_the_club_refuses_another_host_and_every_wrong_token},
+            {"the_pages_run_in_the_table_with_hooks_which_the_club_has", t_the_pages_run_in_the_table_with_hooks_which_the_club_has},
             {"an_address_without_a_page_has_the_calm_sentence", t_an_address_without_a_page_has_the_calm_sentence},
             {"an_empty_club_has_calm_words", t_an_empty_club_has_calm_words},
             {"a_club_without_an_owner_opens_no_port", t_a_club_without_an_owner_opens_no_port},
