@@ -1,0 +1,41 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "boxsim",
+    srcs = [
+        "src/boxsim.c",
+        "src/boxsim_share.c",
+    ],
+    headers = [
+        "boxsim.h",
+        "src/boxsim_share.h",
+    ],
+    deps = [],
+    exported_deps = ["//lib/sim/machinesim:machinesim"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "boxsim_kit",
+    srcs = ["tests/boxkit.c"],
+    headers = ["tests/boxkit.h"],
+    deps = [],
+    exported_deps = [":boxsim"],
+)
+
+_DEPS = [
+    ":boxsim",
+    ":boxsim_kit",
+]
+
+c_test(name = "boxsim_share_test", srcs = ["tests/boxsim_share_test.c"], deps = _DEPS)
+
+c_test(name = "boxsim_end_test", srcs = ["tests/boxsim_end_test.c"], deps = _DEPS)
+
+c_test(name = "boxsim_name_test", srcs = ["tests/boxsim_name_test.c"], deps = _DEPS)
+
+c_test(
+    name = "boxsim_seed_test",
+    srcs = ["tests/boxsim_seed_test.c"],
+    deps = _DEPS + ["//lib/sim/simrng:simrng"],
+)

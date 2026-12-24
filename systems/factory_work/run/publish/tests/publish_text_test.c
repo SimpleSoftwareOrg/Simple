@@ -82,6 +82,34 @@ static void t_the_report_stands_apart(ctest_t *test) {
     CHECK(test, ends_with(room.text, len, told_end));
 }
 
+static const char answered_end[] =
+    "agent reports 0 checks: 0 passed, 0 failed; 0 open questions\\u000a\\u000a"
+    "Done items as the agent answers them; its own words, not checked by the factory:\\u000a\\u000a~~~\\u000a"
+    "1. met: One. -- 19 -> 7 ms\\u000a(1 more)\\u000a~~~\\u000a\"}";
+
+static const char unanswered_end[] = "agent reports 0 checks: 0 passed, 0 failed; 0 open questions\\u000a\"}";
+
+static bool request_of(const char *text, const char *tail) {
+    publish_card card = card_of();
+    if (!report_read(&reader, (const unsigned char *)text, strlen(text), &agent)) return false;
+    card.agent = &agent;
+    return ends_with(room.text, publish_request(&card, &room), tail);
+}
+
+static void t_the_done_items_follow_the_checks(ctest_t *test) {
+    CHECK(test, request_of("{\"done_when\":[{\"item\":\"One.\",\"answer\":\"met\",\"note\":\"19 -> 7 ms\"}]}",
+                           "1. met: One. -- 19 -> 7 ms\\u000a~~~\\u000a\"}"));
+    agent.done_all = 2;
+    publish_card card = card_of();
+    card.agent = &agent;
+    CHECK(test, ends_with(room.text, publish_request(&card, &room), answered_end));
+}
+
+static void t_a_report_without_notes_gives_the_body_as_before(ctest_t *test) {
+    CHECK(test, request_of("{\"done_when\":[{\"item\":\"One.\",\"answer\":\"met\"}]}", unanswered_end));
+    CHECK(test, request_of("{}", unanswered_end));
+}
+
 static bool ends_as(uint8_t outcome, uint8_t cause, const char *word) {
     const char *said = publish_unfinished(outcome, cause);
     return said != NULL && strstr(said, word) != NULL;
@@ -165,4 +193,6 @@ CTEST_SUITE("publish_text",
             {"long_lists_say_what_is_left_out", t_long_lists_say_what_is_left_out},
             {"the_largest_body_fits", t_the_largest_body_fits},
             {"a_hostile_title_closes_nothing", t_a_hostile_title_closes_nothing},
-            {"hostile_commands_stay_in_the_block", t_hostile_commands_stay_in_the_block})
+            {"hostile_commands_stay_in_the_block", t_hostile_commands_stay_in_the_block},
+            {"the_done_items_follow_the_checks", t_the_done_items_follow_the_checks},
+            {"a_report_without_notes_gives_the_body_as_before", t_a_report_without_notes_gives_the_body_as_before})

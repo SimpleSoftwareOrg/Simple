@@ -11,6 +11,7 @@
 #include "systems/factory_work/run/run_keep/run_keep.h"
 
 bool list_bench_open(void);
+const evtest *list_bench_view(void);
 evtest_rc list_bench_start(void);
 evtest_rc list_bench_ask(void);
 evtest_rc list_bench_output(uint64_t step_id, uint8_t stream, const char *text);

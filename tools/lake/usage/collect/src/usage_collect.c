@@ -1,0 +1,81 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "tools/lake/usage/collect/src/usage_collect_parts.h"
+
+static usage_collect_rc take_answer(usage_collect *collect, const usage_source *source) {
+    usage_answer *answer = &collect->reading.answer;
+    if (source->account.len > 0) memcpy(answer->account, source->account.ptr, source->account.len);
+    switch (usage_seen_add(&collect->seen, answer)) {
+        case USAGE_SEEN_NEW:
+            collect->counts.answers++;
+            return usage_tables_put(collect, USAGE_ANSWERS);
+        case USAGE_SEEN_REPEAT:
+            collect->counts.repeats++;
+            return USAGE_COLLECT_OK;
+        case USAGE_SEEN_DIFFERENT:
+            collect->counts.different++;
+            return USAGE_COLLECT_OK;
+        default:
+            return USAGE_COLLECT_FULL;
+    }
+}
+
+static usage_collect_rc take_refusal(usage_collect *collect, const usage_source *source) {
+    if (source->account.len > 0) memcpy(collect->reading.limit.account, source->account.ptr, source->account.len);
+    collect->counts.refused++;
+    return usage_tables_put(collect, USAGE_REFUSALS);
+}
+
+static usage_collect_rc take_line(usage_collect *collect, const usage_source *source, core_str_t line) {
+    const usage_file_kind *kind = usage_file_kind_of(source->kind);
+    usage_line_kind found;
+    collect->counts.lines++;
+    if (core_str_find(line, kind->needle) == CORE_NPOS) return USAGE_COLLECT_OK;
+    found = kind->read(&collect->reading, line);
+    if (collect->reading.odd) collect->counts.odd++;
+    if (found == USAGE_LINE_MALFORMED) collect->counts.malformed++;
+    if (found == USAGE_LINE_ANSWER) return take_answer(collect, source);
+    return found == USAGE_LINE_LIMIT ? take_refusal(collect, source) : USAGE_COLLECT_OK;
+}
+
+static usage_collect_rc take_source(usage_collect *collect, const usage_source *source) {
+    usage_collect_rc result = USAGE_COLLECT_OK;
+    usage_lines lines;
+    core_str_t line;
+    memset(&lines, 0, sizeof lines);
+    lines.files = collect->sources;
+    lines.path = source->path;
+    lines.size = source->size;
+    if (!usage_lines_start(&lines, collect->window, collect->window_bytes)) return USAGE_COLLECT_USAGE;
+    while (result == USAGE_COLLECT_OK && usage_lines_next(&lines, &line)) result = take_line(collect, source, line);
+    collect->counts.too_long += lines.too_long;
+    if (lines.failed) collect->counts.unreadable++;
+    if (!lines.failed) collect->counts.files++;
+    return result;
+}
+
+static usage_collect_rc take_sources(usage_collect *collect, const usage_list *list) {
+    usage_collect_rc result = USAGE_COLLECT_OK;
+    uint32_t index;
+    for (index = 0; index < list->count && result == USAGE_COLLECT_OK; index++) {
+        result = take_source(collect, &list->sources[index]);
+    }
+    if (result != USAGE_COLLECT_OK) return result;
+    return collect->counts.unreadable > 0 ? USAGE_COLLECT_SOURCE : USAGE_COLLECT_OK;
+}
+
+usage_collect_rc usage_collect_run(usage_collect *collect, const usage_list *list) {
+    usage_collect_rc result;
+    usage_collect_rc flushed;
+    memset(&collect->counts, 0, sizeof collect->counts);
+    if (collect->state.ops == NULL || !usage_seen_start(&collect->seen)) return USAGE_COLLECT_USAGE;
+    result = usage_tables_load(collect);
+    if (result != USAGE_COLLECT_OK) return result;
+    result = take_sources(collect, list);
+    if (result == USAGE_COLLECT_OUTPUT) return result;
+    flushed = usage_tables_flush(collect);
+    return flushed == USAGE_COLLECT_OK ? result : flushed;
+}

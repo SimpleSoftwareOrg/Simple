@@ -5,6 +5,13 @@ set -euo pipefail
 [ "$OPENCODE_API_KEY" = fake-key-for-tests ] || exit 92
 [ "$OPENCODE_CONFIG" = /etc/factory/opencode.json ] && [ -r "$OPENCODE_CONFIG" ] || exit 93
 [ "$TMPDIR" = /cache/tmp ] && [ -d /work/repo/.git/factory ] && [ "$PWD" = /work/repo ] || exit 94
+[ "${JUI_TOOLS_CACHE:-}" = /cache/jui-tools ] && [ -w "$JUI_TOOLS_CACHE" ] || exit 99
+if [ -n "${STUB_TOOLS:-}" ]; then
+  [ "$("$JUI_TOOLS_CACHE/esbuild-$STUB_TOOLS/package/bin/esbuild")" = "$STUB_TOOLS" ] || exit 80
+  mkdir -p "$JUI_TOOLS_CACHE/esbuild-9.9.9" && echo made > "$JUI_TOOLS_CACHE/esbuild-9.9.9/made" || exit 81
+  if echo planted 2> /dev/null > "$JUI_TOOLS_CACHE/esbuild-$STUB_TOOLS/planted"; then exit 82; fi
+  if echo planted 2> /dev/null > "$JUI_TOOLS_CACHE/esbuild-$STUB_TOOLS/package/bin/esbuild"; then exit 83; fi
+fi
 cat <<'EVENTS'
 {"type":"step_start","part":{"type":"step-start"}}
 {"type":"tool_use","part":{"tool":"shell","state":{"status":"completed","input":{"command":"printf 'a\nb'\nls"}}}}

@@ -26,6 +26,7 @@ enum {
 };
 
 bool brief_bench_open(void);
+const evtest *brief_bench_view(void);
 bool brief_bench_steps(uint64_t run_id, uint16_t steps);
 evtest_rc brief_bench_want(uint64_t run_id, uint32_t issue);
 evtest_rc brief_bench_follows(uint64_t run_id, const char *base, const void *note, size_t len);

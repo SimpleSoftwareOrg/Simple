@@ -6,6 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/base/core/buf.h"
 #include "systems/factory_work/run/disk_rules/disk_rules.h"
+#include "systems/factory_work/run/run_parts/run_parts.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
 enum { OUT_BYTES = 65536, NAMES_MOST = 64, NAME_BYTES = 64, MARK_BYTES = 64, OLDEST_RUN = 990, OLDER_RUN = 995 };
@@ -272,7 +273,43 @@ static void t_every_row_of_the_disk_page_has_one_too(ctest_t *test) {
     CHECK_EQ_U64(test, items, GARBAGE_LISTED);
 }
 
+static bool is_at_rest(const char *path, size_t len) {
+    static const char *const rest[] = {"id", "/issue", "/minutes", "/steps", "/patch/run", "/patch/back", "/patch/next", "/patch/what"};
+    for (size_t index = 0; index < sizeof rest / sizeof rest[0]; index++) {
+        if (strlen(rest[index]) == len && memcmp(rest[index], path, len) == 0) return true;
+    }
+    return false;
+}
+
+static bool names_only_values_at_rest(const char *action) {
+    static const char opening[] = "\"@path\":\"";
+    for (const char *found = strstr(action, opening); found != NULL; found = strstr(found, opening)) {
+        found += sizeof opening - 1u;
+        if (!is_at_rest(found, strcspn(found, "\""))) return false;
+    }
+    return true;
+}
+
+static uint32_t actions_at_rest(ctest_t *test, const run_screen_part *part) {
+    uint32_t actions = 0;
+    for (uint32_t index = 0; index < part->count; index++) {
+        if (strcmp(part->props[index].key, "action") != 0) continue;
+        CHECK(test, names_only_values_at_rest(part->props[index].json));
+        actions++;
+    }
+    return actions;
+}
+
+static void t_no_action_holds_a_value_that_changes_by_itself(ctest_t *test) {
+    uint32_t actions = 0;
+    const run_screen_part *part = run_screen_part_at(0);
+    for (uint32_t index = 1; part != NULL; part = run_screen_part_at(index++)) actions += actions_at_rest(test, part);
+    CHECK(test, actions > 20u);
+    CHECK(test, !names_only_values_at_rest("{\"context\":{\"run\":{\"@path\":\"id\"},\"time\":{\"@path\":\"/time\"}}}"));
+}
+
 CTEST_SUITE("run_names",
+            {"no_action_holds_a_value_that_changes_by_itself", t_no_action_holds_a_value_that_changes_by_itself},
             {"every_row_of_the_disk_page_has_one_too", t_every_row_of_the_disk_page_has_one_too},
             {"every_button_has_a_name_of_its_own", t_every_button_has_a_name_of_its_own},
             {"a_button_in_a_row_says_its_number", t_a_button_in_a_row_says_its_number},

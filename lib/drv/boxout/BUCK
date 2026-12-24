@@ -1,0 +1,43 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "boxout",
+    srcs = [
+        "src/boxout.c",
+        "src/boxout_digest.c",
+        "src/boxout_size.c",
+    ],
+    headers = [
+        "boxout.h",
+        "src/boxout_size.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/sha256:sha256",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "boxout_kit",
+    srcs = ["tests/boxkit.c"],
+    headers = ["tests/boxkit.h"],
+    exported_deps = [
+        ":boxout",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_DEPS = [
+    ":boxout",
+    ":boxout_kit",
+]
+
+c_test(name = "boxout_add_test", srcs = ["tests/boxout_add_test.c"], deps = _DEPS)
+
+c_test(name = "boxout_disk_test", srcs = ["tests/boxout_disk_test.c"], deps = _DEPS)
+
+c_test(name = "boxout_digest_test", srcs = ["tests/boxout_digest_test.c"], deps = _DEPS)
+
+c_fuzz(name = "boxout_fuzz", srcs = ["tests/boxout_fuzz.c"], deps = _DEPS)

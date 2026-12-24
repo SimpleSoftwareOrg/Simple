@@ -1,0 +1,36 @@
+#ifndef LIB_VIEW_LAYOUTHISTORY_LAYOUTHISTORY_H
+#define LIB_VIEW_LAYOUTHISTORY_LAYOUTHISTORY_H
+
+#include <stdint.h>
+
+#include "lib/base/core/str.h"
+#include "lib/view/layout/layout.h"
+
+enum { LAYOUTHISTORY_STEPS_MAX = 15 };
+
+typedef struct layouthistory {
+    uint32_t revision;
+    uint32_t steps;
+    char texts[LAYOUTHISTORY_STEPS_MAX + 1][LAYOUT_TEXT_MAX];
+    char standard[LAYOUT_TEXT_MAX];
+} layouthistory;
+
+typedef struct layouthistory_wish {
+    core_str_t change;
+    uint32_t base;
+    uint8_t reserved[4];
+} layouthistory_wish;
+
+typedef struct layouthistory_room {
+    layout tree;
+    layout spare;
+    char text[LAYOUT_TEXT_MAX];
+} layouthistory_room;
+
+_Static_assert(sizeof(layouthistory_room) == 1320, "the room for a change is 1,320 bytes");
+
+layout_rc layouthistory_begin(layouthistory *history, core_str_t standard, layouthistory_room *room);
+core_str_t layouthistory_text(const layouthistory *history);
+layout_rc layouthistory_change(layouthistory *history, const layouthistory_wish *wish, layouthistory_room *room);
+
+#endif
