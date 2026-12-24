@@ -19,7 +19,9 @@ typedef enum {
     LANDLINE_BUILD_STARTED,
     LANDLINE_BUILD_ENDED,
     LANDLINE_RED_CLEARED,
-    LANDLINE_HELD
+    LANDLINE_HELD,
+    LANDLINE_LANDING_REFUSED,
+    LANDLINE_PUT_FIRST
 } landline_kind;
 
 typedef enum { LANDLINE_USUAL = 0, LANDLINE_REPAIR_OF_LATEST, LANDLINE_REPAIR_FOR_PRODUCTION } landline_repair;
@@ -113,7 +115,9 @@ typedef enum {
     LANDLINE_BUILD_OVER,
     LANDLINE_NO_SUCH_RED,
     LANDLINE_HELD_ALREADY,
-    LANDLINE_NOT_AHEAD
+    LANDLINE_NOT_AHEAD,
+    LANDLINE_IS_TRIED,
+    LANDLINE_FIRST_ALREADY
 } landline_rc;
 
 landline_rc landline_apply(landline *line, const landline_fact *fact);

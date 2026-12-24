@@ -52,9 +52,21 @@ static void set_main(landline *line, uint64_t digest) {
     line->mark_count = 0;
 }
 
-static landline_rc land(landline *line, const landline_fact *fact) {
+static landline_rc match_landing(const landline *line, uint64_t digest) {
     if (line->landing == 0) return LANDLINE_NO_LANDING;
-    if (landline_digest(line, line->landing) != fact->digest) return LANDLINE_OTHER_DIGEST;
+    return landline_digest(line, line->landing) == digest ? LANDLINE_APPLIED : LANDLINE_OTHER_DIGEST;
+}
+
+static landline_rc refuse_landing(landline *line, const landline_fact *fact) {
+    landline_rc answer = match_landing(line, fact->digest);
+    if (answer != LANDLINE_APPLIED) return answer;
+    line->landing = 0;
+    return LANDLINE_APPLIED;
+}
+
+static landline_rc land(landline *line, const landline_fact *fact) {
+    landline_rc answer = match_landing(line, fact->digest);
+    if (answer != LANDLINE_APPLIED) return answer;
     landline_take(line, 0, line->landing);
     landline_free_held(line);
     set_main(line, fact->digest);
@@ -102,6 +114,8 @@ static const fact_rule rules[] = {
     [LANDLINE_BUILD_ENDED] = landline_end_build,
     [LANDLINE_RED_CLEARED] = landline_clear_red,
     [LANDLINE_HELD] = landline_hold,
+    [LANDLINE_LANDING_REFUSED] = refuse_landing,
+    [LANDLINE_PUT_FIRST] = landline_put_first,
 };
 
 landline_rc landline_apply(landline *line, const landline_fact *fact) {
