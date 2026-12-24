@@ -10,10 +10,13 @@
 
 enum { BUILDASK_DIGEST_BYTES = 32, BUILDASK_REDS = 16, BUILDASK_TOUCHED = 16, BUILDASK_CHECKS = 64, BUILDASK_ENDED = 64, BUILDASK_PARTS = 3 };
 
+enum { BUILDASK_AVOIDABLE = 31, BUILDASK_MACHINES = 255 };
+
 enum { BUILDASK_PROJECT_BYTES = 64, BUILDASK_NAME_BYTES = 512, BUILDASK_TEXT_BYTES = 400, BUILDASK_GAPS_BYTES = 1024 };
 
 typedef enum buildask_kind { BUILDASK_FOLDER = 1, BUILDASK_PARENTS, BUILDASK_WHOLE, BUILDASK_REQUIRED } buildask_kind;
 typedef enum buildask_use { BUILDASK_LOOK = 1, BUILDASK_LAND } buildask_use;
+typedef enum buildask_store { BUILDASK_STORE_ANY = 1, BUILDASK_STORE_NONE } buildask_store;
 typedef enum buildask_mode { BUILDASK_RELEASE = 1, BUILDASK_SANITIZER = 2, BUILDASK_FUZZ = 4 } buildask_mode;
 typedef enum buildask_verdict { BUILDASK_GREEN = 1, BUILDASK_RED, BUILDASK_NOT_PROVEN, BUILDASK_MACHINE_FAULT } buildask_verdict;
 typedef enum buildask_level { BUILDASK_REHEARSAL = 1, BUILDASK_SHARED_MACHINE, BUILDASK_CLEAN_MACHINE } buildask_level;
@@ -35,6 +38,7 @@ typedef enum buildask_reason {
     BUILDASK_NOT_COVERED,
     BUILDASK_CHECK_MISSING,
     BUILDASK_NOT_CLAIMED,
+    BUILDASK_NOT_FRESH,
     BUILDASK_REASONS
 } buildask_reason;
 
@@ -58,6 +62,7 @@ typedef struct buildask_question {
     uint32_t kind;
     uint32_t use;
     uint32_t modes;
+    uint32_t store;
     buildask_digest asker;
     buildask_digest key;
 } buildask_question;
@@ -72,6 +77,7 @@ typedef struct buildask_order {
     uint64_t workspace;
     uint64_t edit;
     buildask_digest table;
+    uint64_t avoid;
     uint64_t ended_count;
     buildask_ended ended[BUILDASK_ENDED];
     buildask_digest digest;
@@ -80,6 +86,7 @@ typedef struct buildask_order {
 typedef struct buildask_red {
     core_str_t name;
     core_str_t text;
+    uint64_t machine;
 } buildask_red;
 
 typedef struct buildask_check_row {
@@ -99,6 +106,7 @@ typedef struct buildask_answer {
     uint32_t verdict;
     uint32_t level;
     uint32_t engine_class;
+    uint64_t machine;
     uint64_t required;
     uint64_t covered;
     uint64_t red;
@@ -128,6 +136,12 @@ typedef struct buildask_rules {
     core_str_t required;
 } buildask_rules;
 
+typedef struct buildask_list {
+    buildask_digest digest;
+    uint64_t pairs;
+    bool names_held;
+} buildask_list;
+
 typedef struct buildask_judged {
     buildask_verdict verdict;
     buildask_reason reason;
@@ -142,6 +156,8 @@ bool buildask_answer_read(core_str_t text, buildask_answer *answer);
 
 buildask_reason buildask_check(const buildask_question *question, const buildask_rules *rules);
 buildask_judged buildask_judge(const buildask_answer *answer, const buildask_question *question, const buildask_rules *rules);
+buildask_judged buildask_judge_by_digest(const buildask_answer *answer, const buildask_question *question, const buildask_rules *rules,
+                                         const buildask_list *list);
 const char *buildask_reason_text(buildask_reason reason);
 
 #endif

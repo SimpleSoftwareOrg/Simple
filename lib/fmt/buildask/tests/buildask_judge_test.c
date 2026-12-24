@@ -9,6 +9,7 @@
 static buildaskkit_text text;
 static buildask_question question;
 static buildask_answer answer;
+static bool by_digest;
 
 static bool ask(uint32_t kind, uint32_t use, bool quick) {
     buildaskkit_question(&question);
@@ -20,13 +21,16 @@ static bool ask(uint32_t kind, uint32_t use, bool quick) {
     if (kind == BUILDASK_REQUIRED) {
         question.required = buildaskkit_digest(0);
     }
+    if (use == BUILDASK_LOOK && kind < BUILDASK_WHOLE) {
+        question.targets = core_str_from_cstr(BUILDASKKIT_REQUIRED);
+    }
     bool written = buildaskkit_write_question(&text, &question).len > 0u;
     buildaskkit_answer(&answer, &question);
     return written;
 }
 
 static void expect(ctest_t *test, buildask_verdict verdict, buildask_reason reason) {
-    buildask_judged judged = buildask_judge(&answer, &question, &buildaskkit_rules);
+    buildask_judged judged = by_digest ? buildaskkit_judge_by_digest(&answer, &question) : buildask_judge(&answer, &question, &buildaskkit_rules);
     CHECK_EQ_STR(test, buildask_reason_text(judged.reason), buildask_reason_text(reason));
     CHECK_EQ_I64(test, judged.verdict, verdict);
 }
@@ -98,7 +102,7 @@ static void t_r13_a_list_with_a_target_left_out_is_refused(ctest_t *test) {
     static const char *const lists[] = {"//lib/a:a_test //lib/b:b_test", "//lib/b:b_test //lib/c:c_test", "//lib/a:a_test //lib/c:c_test",
                                         "//lib/a:a_test //lib/b:b_tes //lib/c:c_test"};
     for (size_t index = 0; index < sizeof lists / sizeof lists[0]; index++) {
-        CHECK(test, ask(BUILDASK_WHOLE, BUILDASK_LAND, false));
+        CHECK(test, ask(BUILDASK_WHOLE, BUILDASK_LOOK, false));
         question.targets = core_str_from_cstr(lists[index]);
         expect_foreign(test, BUILDASK_FEWER_TARGETS);
     }
@@ -107,7 +111,7 @@ static void t_r13_a_list_with_a_target_left_out_is_refused(ctest_t *test) {
     CHECK(test, buildaskkit_write_question(&text, &question).len > 0u);
     buildaskkit_answer(&answer, &question);
     expect(test, BUILDASK_NOT_PROVEN, BUILDASK_FEWER_TARGETS);
-    answer.required = answer.covered = answer.ran = 4;
+    answer.required = answer.covered = answer.ran = 8;
     expect(test, BUILDASK_GREEN, BUILDASK_NO_REASON);
 }
 
@@ -119,7 +123,7 @@ static void t_a_part_holds_only_required_targets(ctest_t *test) {
     question.targets = core_str_from_cstr("//lib/b:b_test");
     CHECK(test, buildaskkit_write_question(&text, &question).len > 0u);
     buildaskkit_answer(&answer, &question);
-    answer.required = answer.covered = 1;
+    answer.required = answer.covered = 2;
     expect(test, BUILDASK_GREEN, BUILDASK_NO_REASON);
     answer.check_count = 0;
     answer.not_covered = core_str_from_cstr("the checks of the gate");
@@ -158,16 +162,16 @@ static void t_no_check_at_all_is_not_proven(ctest_t *test) {
 
 static void t_the_counts_must_cover_what_is_required(ctest_t *test) {
     CHECK(test, ask(BUILDASK_WHOLE, BUILDASK_LAND, false));
-    answer.required = answer.covered = 2;
+    answer.required = answer.covered = 5;
     expect(test, BUILDASK_NOT_PROVEN, BUILDASK_FEWER_TARGETS);
-    answer.required = 3;
+    answer.required = 6;
     expect(test, BUILDASK_NOT_PROVEN, BUILDASK_NOT_COVERED);
-    answer.covered = answer.ran = 4;
+    answer.covered = answer.ran = 7;
     expect(test, BUILDASK_NOT_PROVEN, BUILDASK_NOT_COVERED);
-    answer.covered = 3;
-    answer.ran = 1;
+    answer.covered = 6;
+    answer.ran = 3;
     expect(test, BUILDASK_NOT_PROVEN, BUILDASK_NOT_COVERED);
-    answer.stored = 2;
+    answer.stored = 3;
     expect(test, BUILDASK_GREEN, BUILDASK_NO_REASON);
     answer.verdict = BUILDASK_NOT_PROVEN;
     expect(test, BUILDASK_NOT_PROVEN, BUILDASK_NOT_CLAIMED);
@@ -244,10 +248,37 @@ static void t_a_change_of_a_text_can_land(ctest_t *test) {
         CHECK(test, ask(kind, BUILDASK_LAND, false));
         answer.touched = 0;
         answer.ran = 0;
-        answer.stored = 3;
+        answer.stored = BUILDASKKIT_PAIRS;
         answer.checks[0].said = BUILDASK_CHECK_NOTHING;
         expect(test, BUILDASK_GREEN, BUILDASK_NO_REASON);
     }
+}
+
+static void t_both_doors_of_the_judge_agree(ctest_t *test) {
+    static void (*const cases[])(ctest_t *test) = {
+        t_r7_a_quick_answer_is_never_green_for_landing,
+        t_r7_a_quick_parents_answer_is_never_green_for_landing,
+        t_a_folder_never_lands,
+        t_r11_a_machine_fault_is_neither_red_nor_green,
+        t_r13_a_foreign_image_is_refused,
+        t_r13_a_foreign_engine_is_refused,
+        t_r13_fewer_targets_are_refused,
+        t_r13_a_list_with_a_target_left_out_is_refused,
+        t_a_part_holds_only_required_targets,
+        t_an_answer_to_another_question_counts_nothing,
+        t_no_check_at_all_is_not_proven,
+        t_the_counts_must_cover_what_is_required,
+        t_a_red_is_red_whatever_is_missing,
+        t_a_check_on_trial_decides_nothing,
+        t_checks_on_trial_alone_are_no_check,
+        t_nothing_touched_is_not_green,
+        t_a_change_of_a_text_can_land,
+    };
+    by_digest = true;
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        cases[index](test);
+    }
+    by_digest = false;
 }
 
 CTEST_SUITE("buildask_judge", {"r7_a_quick_answer_is_never_green_for_landing", t_r7_a_quick_answer_is_never_green_for_landing},
@@ -266,4 +297,5 @@ CTEST_SUITE("buildask_judge", {"r7_a_quick_answer_is_never_green_for_landing", t
             {"a_check_on_trial_decides_nothing", t_a_check_on_trial_decides_nothing},
             {"checks_on_trial_alone_are_no_check", t_checks_on_trial_alone_are_no_check},
             {"nothing_touched_is_not_green", t_nothing_touched_is_not_green},
-            {"a_change_of_a_text_can_land", t_a_change_of_a_text_can_land})
+            {"a_change_of_a_text_can_land", t_a_change_of_a_text_can_land},
+            {"both_doors_of_the_judge_agree", t_both_doors_of_the_judge_agree})
