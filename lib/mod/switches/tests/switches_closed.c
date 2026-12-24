@@ -24,7 +24,7 @@ switches_proof switches_closed(const switches_app *app, core_str_t name, const s
                                switches_difference *difference) {
     const switches_entry *entry = switches_find(app->book, name);
     *difference = (switches_difference){0};
-    if (entry == NULL) return SWITCHES_CLOSED_UNKNOWN_NAME;
+    if (entry == NULL || entry->absent) return SWITCHES_CLOSED_UNKNOWN_NAME;
     if (entry->row.starts != SWITCHES_STARTS_OFF) return SWITCHES_CLOSED_STARTS_ON;
     if (examples->count == 0) return SWITCHES_CLOSED_NO_EXAMPLE;
     switch_off(app->book, &entry->row);

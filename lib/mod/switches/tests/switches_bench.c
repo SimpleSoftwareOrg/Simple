@@ -1,8 +1,9 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "lib/mod/switches/tests/switches_bench.h"
 
-enum { AREA_BYTES = 131072, JOURNAL_BYTES = 1048576, STEP_BYTES = 65536 };
+enum { AREA_BYTES = 131072, JOURNAL_BYTES = 1048576, STEP_BYTES = 65536, MANY_NAME_BYTES = 8 };
 
 const int64_t switches_bench_t0 = 1798106400000000;
 
@@ -12,6 +13,18 @@ static const switches_code bench_codes[] = {
     {"door_sign", "The sign at the door says open.", true},
 };
 const switches_table switches_bench_table = {.codes = bench_codes, .count = 3};
+
+static char many_names[2][SWITCHES_MOST + 1][MANY_NAME_BYTES];
+static switches_code many[2][SWITCHES_MOST + 1];
+
+switches_table switches_bench_many(uint32_t block, uint16_t count) {
+    for (uint32_t index = 0; index <= SWITCHES_MOST; index++) {
+        char *name = many_names[block % 2u][index];
+        (void)snprintf(name, MANY_NAME_BYTES, "s%u_%u", (unsigned)(block % 2u), (unsigned)(index % 1000u));
+        many[block % 2u][index] = (switches_code){name, "One of many.", false};
+    }
+    return (switches_table){.codes = many[block % 2u], .count = count};
+}
 
 static _Alignas(8) unsigned char bench_area[AREA_BYTES];
 static _Alignas(8) unsigned char bench_journal[JOURNAL_BYTES];

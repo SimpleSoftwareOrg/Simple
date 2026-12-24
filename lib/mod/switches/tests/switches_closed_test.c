@@ -80,6 +80,9 @@ static void t_nothing_is_proven_without_a_closed_switch_and_an_example(ctest_t *
     CHECK(test, open_with_the_switch_on());
     CHECK_EQ_I64(test, prove("no_such_switch", &difference), SWITCHES_CLOSED_UNKNOWN_NAME);
     CHECK_EQ_I64(test, prove("door_sign", &difference), SWITCHES_CLOSED_STARTS_ON);
+    book.entries[0].absent = true;
+    CHECK_EQ_I64(test, prove("cheaper_tea", &difference), SWITCHES_CLOSED_UNKNOWN_NAME);
+    book.entries[0].absent = false;
     CHECK_EQ_I64(test, switches_closed(&shop, core_str_from_cstr("cheaper_tea"), &none, &difference), SWITCHES_CLOSED_NO_EXAMPLE);
 }
 

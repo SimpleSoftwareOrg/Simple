@@ -4,7 +4,7 @@
 
 static const uint64_t name_start = 0xCBF29CE484222325u;
 static const uint64_t name_factor = 0x100000001B3u;
-static const uint64_t take_out_us = (uint64_t)SWITCHES_TAKE_OUT_DAYS * 24u * 3600u * 1000000u;
+static const uint64_t day_us = (uint64_t)24u * 3600u * 1000000u;
 
 uint32_t switches_held(const switches_book *book) {
     return book->count < SWITCHES_MOST ? book->count : SWITCHES_MOST;
@@ -21,6 +21,11 @@ core_str_t switches_about_of(const switches_row *row) {
 bool switches_fully_on(const switches_entry *entry) {
     if (entry->state == SWITCHES_NEVER_SET) return entry->row.starts == SWITCHES_STARTS_ON;
     return entry->state == SWITCHES_ALL;
+}
+
+bool switches_days_passed(int64_t since_us, int64_t now_us, uint32_t days) {
+    if (since_us == 0 || now_us < since_us) return false;
+    return (uint64_t)now_us - (uint64_t)since_us >= days * day_us;
 }
 
 uint32_t switches_place(const switches_book *book, core_str_t name) {
@@ -44,7 +49,9 @@ static bool share_good(const switches_set *event) {
 }
 
 switches_answer switches_may_set(const switches_book *book, const switches_set *event, core_str_t name) {
-    if (switches_find(book, name) == NULL) return SWITCHES_UNKNOWN_NAME;
+    const switches_entry *entry = switches_find(book, name);
+    if (entry == NULL) return SWITCHES_UNKNOWN_NAME;
+    if (entry->absent) return SWITCHES_IS_ABSENT;
     if (event->state < SWITCHES_OFF || event->state > SWITCHES_ALL) return SWITCHES_UNKNOWN_STATE;
     if (event->state == SWITCHES_ONE_PERSON && event->customer == 0) return SWITCHES_WITHOUT_PERSON;
     if (event->state == SWITCHES_ONE_PROPERTY && !value_good(event)) return SWITCHES_WITHOUT_VALUE;
@@ -69,7 +76,7 @@ static relroute_share share_of(const switches_entry *entry) {
 bool switches_on(const switches_book *book, core_str_t name, const relroute_known *known) {
     const switches_entry *entry = switches_find(book, name);
     relroute_share share;
-    if (entry == NULL || entry->state == SWITCHES_OFF) return false;
+    if (entry == NULL || entry->absent || entry->state == SWITCHES_OFF) return false;
     if (entry->state == SWITCHES_ALL) return true;
     if (entry->state == SWITCHES_NEVER_SET || known->customer == 0) return entry->row.starts == SWITCHES_STARTS_ON;
     share = share_of(entry);
@@ -89,24 +96,20 @@ uint32_t switches_for(const switches_book *book, const switches_asker *asker, sw
     for (uint32_t index = 0; index < held && found < room; index++) {
         const switches_entry *entry = &book->entries[index];
         core_str_t name = switches_name_of(&entry->row);
-        if (entry->state != SWITCHES_ONE_PERSON || entry->person != asker->customer) continue;
+        if (entry->absent || entry->state != SWITCHES_ONE_PERSON || entry->person != asker->customer) continue;
         list[found] = (switches_new){.name = name, .about = switches_about_of(&entry->row), .reach = reach_of(asker, name)};
         found++;
     }
     return found;
 }
 
-static bool on_long_enough(const switches_entry *entry, int64_t now_us) {
-    if (entry->fully_on_us == 0 || now_us < entry->fully_on_us) return false;
-    return (uint64_t)now_us - (uint64_t)entry->fully_on_us >= take_out_us;
-}
-
 uint32_t switches_to_take_out(const switches_book *book, int64_t now_us, const switches_entry **list, uint32_t room) {
     uint32_t held = switches_held(book);
     uint32_t found = 0;
     for (uint32_t index = 0; index < held && found < room; index++) {
-        if (!on_long_enough(&book->entries[index], now_us)) continue;
-        list[found] = &book->entries[index];
+        const switches_entry *entry = &book->entries[index];
+        if (entry->absent || !switches_days_passed(entry->fully_on_us, now_us, SWITCHES_TAKE_OUT_DAYS)) continue;
+        list[found] = entry;
         found++;
     }
     return found;

@@ -68,7 +68,7 @@ static void expect_edge(ctest_t *test, const ev_entry *entry, uint32_t length, c
 
 static void expect_zero(ctest_t *test, const ev_entry *entry, uint32_t length, size_t place) {
     payload[place] = 1;
-    CHECK_EQ_I64(test, evcat_layout(entry, payload, length), EVCAT_NOT_ZERO);
+    CHECK(test, evcat_layout(entry, payload, length) == EVCAT_VALID && !valid(entry, length));
     payload[place] = 0;
 }
 

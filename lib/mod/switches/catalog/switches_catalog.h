@@ -13,10 +13,7 @@ enum {
     SWITCHES_PROPERTY_LAST = 3,
     SWITCHES_ROW_BYTES = 216,
     SWITCHES_DECLARED_BYTES = 8,
-    SWITCHES_SET_BYTES = 32,
-    SWITCHES_DECLARED_RESERVED = 6,
-    SWITCHES_ROW_RESERVED = 3,
-    SWITCHES_SET_RESERVED = 4
+    SWITCHES_SET_BYTES = 32
 };
 
 enum { SWITCHES_STARTS_OFF = 1, SWITCHES_STARTS_ON = 2 };
@@ -29,12 +26,14 @@ typedef struct switches_row {
     uint16_t name_bytes;
     uint16_t about_bytes;
     uint8_t starts;
-    uint8_t reserved[SWITCHES_ROW_RESERVED];
+    uint8_t spare_byte;
+    uint16_t spare_code;
 } switches_row;
 
 typedef struct switches_declared {
     uint16_t count;
-    uint8_t reserved[SWITCHES_DECLARED_RESERVED];
+    uint16_t spare_code;
+    uint32_t spare_number;
 } switches_declared;
 
 typedef struct switches_set {
@@ -45,7 +44,7 @@ typedef struct switches_set {
     uint8_t state;
     uint8_t property;
     uint16_t name_bytes;
-    uint8_t reserved[SWITCHES_SET_RESERVED];
+    uint32_t spare_number;
 } switches_set;
 
 _Static_assert(sizeof(switches_row) == SWITCHES_ROW_BYTES, "switches_row is 216 bytes");
@@ -53,9 +52,11 @@ _Static_assert(offsetof(switches_row, about) == 48, "switches_row.about is at 48
 _Static_assert(offsetof(switches_row, name_bytes) == 208, "switches_row.name_bytes is at 208");
 _Static_assert(offsetof(switches_row, about_bytes) == 210, "switches_row.about_bytes is at 210");
 _Static_assert(offsetof(switches_row, starts) == 212, "switches_row.starts is at 212");
-_Static_assert(offsetof(switches_row, reserved) == 213, "switches_row.reserved is at 213");
+_Static_assert(offsetof(switches_row, spare_byte) == 213, "switches_row.spare_byte is at 213");
+_Static_assert(offsetof(switches_row, spare_code) == 214, "switches_row.spare_code is at 214");
 _Static_assert(sizeof(switches_declared) == SWITCHES_DECLARED_BYTES, "switches_declared is 8 bytes");
-_Static_assert(offsetof(switches_declared, reserved) == 2, "switches_declared.reserved is at 2");
+_Static_assert(offsetof(switches_declared, spare_code) == 2, "switches_declared.spare_code is at 2");
+_Static_assert(offsetof(switches_declared, spare_number) == 4, "switches_declared.spare_number is at 4");
 _Static_assert(sizeof(switches_set) == SWITCHES_SET_BYTES, "switches_set is 32 bytes");
 _Static_assert(offsetof(switches_set, customer) == 8, "switches_set.customer is at 8");
 _Static_assert(offsetof(switches_set, set_by) == 16, "switches_set.set_by is at 16");
@@ -63,7 +64,7 @@ _Static_assert(offsetof(switches_set, value) == 20, "switches_set.value is at 20
 _Static_assert(offsetof(switches_set, state) == 24, "switches_set.state is at 24");
 _Static_assert(offsetof(switches_set, property) == 25, "switches_set.property is at 25");
 _Static_assert(offsetof(switches_set, name_bytes) == 26, "switches_set.name_bytes is at 26");
-_Static_assert(offsetof(switches_set, reserved) == 28, "switches_set.reserved is at 28");
+_Static_assert(offsetof(switches_set, spare_number) == 28, "switches_set.spare_number is at 28");
 
 extern const ev_entry switches_declared_entry;
 extern const ev_entry switches_set_entry;

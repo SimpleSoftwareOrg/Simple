@@ -20,8 +20,8 @@ static bool row_good(const switches_row *row) {
     return row->starts == SWITCHES_STARTS_OFF || row->starts == SWITCHES_STARTS_ON;
 }
 
-static void count_refused(switches_book *book) {
-    if (book->refused < UINT32_MAX) book->refused++;
+static void count_one(uint32_t *counter) {
+    if (*counter < UINT32_MAX) (*counter)++;
 }
 
 static bool is_declared(const switches_entry *entry, ev_bytes tail, uint32_t rows) {
@@ -33,16 +33,84 @@ static bool is_declared(const switches_entry *entry, ev_bytes tail, uint32_t row
     return false;
 }
 
-static void drop_others(switches_book *book, ev_bytes tail, uint32_t rows) {
+static void leave(switches_entry *entry, const ev_head *head) {
+    if (!entry->absent) {
+        entry->absent = true;
+        entry->absent_seq = head->seq;
+        if (!ev_time_known(head)) entry->fully_on_us = 0;
+    }
+    if (entry->absent_us == 0 && ev_time_known(head)) entry->absent_us = head->time_us;
+}
+
+static int64_t without_absence(const switches_entry *entry, const ev_head *head) {
+    if (entry->fully_on_us == 0 || !ev_time_known(head)) return 0;
+    if (head->time_us <= entry->absent_us) return entry->fully_on_us;
+    return (int64_t)((uint64_t)entry->fully_on_us + ((uint64_t)head->time_us - (uint64_t)entry->absent_us));
+}
+
+static void come_back(switches_entry *entry, const ev_head *head) {
+    if (!entry->absent) return;
+    entry->fully_on_us = without_absence(entry, head);
+    entry->absent = false;
+    entry->absent_us = 0;
+    entry->absent_seq = 0;
+}
+
+static void compare_with_table(switches_book *book, const ev_head *head, ev_bytes tail, uint32_t rows) {
+    uint32_t held = switches_held(book);
+    for (uint32_t index = 0; index < held; index++) {
+        switches_entry *entry = &book->entries[index];
+        if (is_declared(entry, tail, rows)) come_back(entry, head);
+        else leave(entry, head);
+    }
+}
+
+static void count_dropped(switches_book *book, const switches_entry *entry) {
+    if (entry->state != SWITCHES_NEVER_SET) count_one(&book->dropped);
+}
+
+static void drop_old(switches_book *book, const ev_head *head) {
     uint32_t held = switches_held(book);
     uint32_t kept = 0;
     for (uint32_t index = 0; index < held; index++) {
-        if (!is_declared(&book->entries[index], tail, rows)) continue;
-        if (kept != index) book->entries[kept] = book->entries[index];
+        const switches_entry *entry = &book->entries[index];
+        if (entry->absent && switches_days_passed(entry->absent_us, head->time_us, SWITCHES_ABSENT_DAYS)) {
+            count_dropped(book, entry);
+            continue;
+        }
+        if (kept != index) book->entries[kept] = *entry;
         kept++;
     }
     memset(&book->entries[kept], 0, (SWITCHES_MOST - kept) * sizeof book->entries[0]);
     book->count = kept;
+}
+
+static bool goes_before(const switches_entry *entry, const switches_entry *other) {
+    bool own = entry->state != SWITCHES_NEVER_SET;
+    bool other_own = other->state != SWITCHES_NEVER_SET;
+    return own == other_own ? entry->absent_seq < other->absent_seq : other_own;
+}
+
+static uint32_t first_to_go(const switches_book *book) {
+    uint32_t first = SWITCHES_MOST;
+    for (uint32_t index = 0; index < SWITCHES_MOST; index++) {
+        if (!book->entries[index].absent) continue;
+        if (first == SWITCHES_MOST || goes_before(&book->entries[index], &book->entries[first])) first = index;
+    }
+    return first;
+}
+
+static uint32_t make_room(switches_book *book) {
+    uint32_t place = book->count;
+    if (place < SWITCHES_MOST) {
+        book->count++;
+        return place;
+    }
+    place = first_to_go(book);
+    if (place == SWITCHES_MOST) return place;
+    count_dropped(book, &book->entries[place]);
+    memset(&book->entries[place], 0, sizeof book->entries[0]);
+    return place;
 }
 
 static void note_fully_on(switches_entry *entry, const ev_head *head) {
@@ -50,25 +118,22 @@ static void note_fully_on(switches_entry *entry, const ev_head *head) {
     else if (entry->fully_on_us == 0 && ev_time_known(head)) entry->fully_on_us = head->time_us;
 }
 
-static void declare(switches_book *book, const ev_head *head, const switches_row *row) {
+static bool declare(switches_book *book, const ev_head *head, const switches_row *row) {
     uint32_t place = switches_place(book, switches_name_of(row));
-    switches_entry *entry;
-    if (place == SWITCHES_MOST) {
-        place = book->count;
-        book->count++;
-    }
-    entry = &book->entries[place];
-    entry->row = *row;
-    note_fully_on(entry, head);
+    if (place == SWITCHES_MOST) place = make_room(book);
+    if (place == SWITCHES_MOST) return false;
+    book->entries[place].row = *row;
+    note_fully_on(&book->entries[place], head);
+    return true;
 }
 
 void switches_book_on_declared(switches_book *book, const ev_head *head, const switches_declared *event, ev_bytes tail) {
     uint32_t rows = rows_in(event, tail);
-    drop_others(book, tail, rows);
+    compare_with_table(book, head, tail, rows);
+    drop_old(book, head);
     for (uint32_t index = 0; index < rows; index++) {
         switches_row row = row_at(tail, index);
-        if (row_good(&row)) declare(book, head, &row);
-        else count_refused(book);
+        if (!row_good(&row) || !declare(book, head, &row)) count_one(&book->refused);
     }
 }
 
@@ -92,7 +157,7 @@ void switches_book_on_set(switches_book *book, const ev_head *head, const switch
     core_str_t name = {(const char *)tail.bytes, event->name_bytes < tail.len ? event->name_bytes : tail.len};
     switches_entry *entry;
     if (switches_may_set(book, event, name) != SWITCHES_TAKEN) {
-        count_refused(book);
+        count_one(&book->refused);
         return;
     }
     entry = &book->entries[switches_place(book, name)];

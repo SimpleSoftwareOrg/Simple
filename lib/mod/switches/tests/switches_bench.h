@@ -13,6 +13,8 @@ enum { SWITCHES_BENCH_PERSON = 4711, SWITCHES_BENCH_SETTER = 7, SWITCHES_BENCH_Q
 extern const int64_t switches_bench_t0;
 extern const switches_table switches_bench_table;
 
+switches_table switches_bench_many(uint32_t block, uint16_t count);
+
 bool switches_bench_open(const switches_table *table);
 bool switches_bench_restart(const switches_table *table, int64_t time_us);
 evtest_kit *switches_bench_kit(void);

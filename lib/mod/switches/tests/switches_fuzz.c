@@ -5,15 +5,17 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { NAMES = 6, OP_BYTES = 4, OPS_MOST = 48, ASKED = 24, PLACES = 2, GUARD = 0xA5 };
+enum { NAMES = 6, OP_BYTES = 4, OPS_MOST = 48, ASKED = 24, PLACES = 2, GUARD = 0xA5, CROWDS = 240 };
 
 typedef struct model {
     bool known;
+    bool absent;
     bool starts_on;
     uint8_t state;
     uint64_t person;
     uint32_t country;
     uint32_t parts;
+    int64_t left_us;
 } model;
 
 typedef struct guarded {
@@ -32,27 +34,83 @@ static void require(bool holds) {
     if (!holds) abort();
 }
 
+static bool too_old(const model *entry, const ev_head *head) {
+    const int64_t days_400 = 34560000000000;
+    return entry->left_us != 0 && ev_time_known(head) && head->time_us - entry->left_us >= days_400;
+}
+
+static void leave_model(model *entry, const ev_head *head) {
+    entry->absent = entry->known;
+    if (entry->absent && entry->left_us == 0 && ev_time_known(head)) entry->left_us = head->time_us;
+}
+
+static uint32_t put_row(uint32_t place, const char *name, uint8_t starts) {
+    switches_row row = {.name_bytes = (uint16_t)strlen(name), .about_bytes = 1, .about = "x", .starts = starts};
+    memcpy(row.name, name, row.name_bytes);
+    memcpy(payload + place * sizeof row, &row, sizeof row);
+    return place + 1;
+}
+
+static uint32_t put_crowd(uint32_t place, uint8_t which) {
+    char name[] = "crowd_0_000";
+    if (which < CROWDS) return place;
+    name[6] = (char)('0' + which % 3u);
+    for (uint32_t index = 0; place < SWITCHES_MOST; index++) {
+        name[8] = (char)('0' + index / 100u % 10u);
+        name[9] = (char)('0' + index / 10u % 10u);
+        name[10] = (char)('0' + index % 10u);
+        place = put_row(place, name, SWITCHES_STARTS_OFF);
+    }
+    return place;
+}
+
+static bool unset_absent_left(void) {
+    for (uint32_t index = 0; index < box.book.count; index++) {
+        if (box.book.entries[index].absent && box.book.entries[index].state == SWITCHES_NEVER_SET) return true;
+    }
+    return false;
+}
+
+static void check_dropped(const ev_head *head, uint32_t dropped) {
+    for (uint32_t index = 0; index < NAMES; index++) {
+        model *entry = &models[index];
+        bool held = switches_find(&box.book, core_str_from_cstr(names[index])) != NULL;
+        bool old = entry->absent && too_old(entry, head);
+        require(!held || (entry->known && !old));
+        if (held || !entry->known) continue;
+        require(entry->absent && (old || box.book.count == SWITCHES_MOST));
+        require(old || entry->state == SWITCHES_NEVER_SET || !unset_absent_left());
+        dropped += entry->state == SWITCHES_NEVER_SET ? 0u : 1u;
+        *entry = (model){0};
+    }
+    require(box.book.dropped == dropped);
+}
+
 static void fold_declared(const uint8_t *code, const ev_head *head) {
     switches_declared event = {.count = (uint16_t)(code[3] == UINT8_MAX ? UINT16_MAX : 0)};
     uint32_t rows = 0;
+    uint32_t dropped = box.book.dropped;
     for (uint32_t index = 0; index < NAMES; index++) {
-        switches_row row = {.name_bytes = (uint16_t)strlen(names[index]), .about_bytes = 1, .about = "x"};
-        bool listed = (code[1] >> index & 1u) != 0;
-        row.starts = (code[2] >> index & 1u) != 0 ? SWITCHES_STARTS_ON : SWITCHES_STARTS_OFF;
-        memcpy(row.name, names[index], row.name_bytes);
-        if (!listed) models[index] = (model){0};
-        if (!listed) continue;
+        uint8_t starts = (code[2] >> index & 1u) != 0 ? SWITCHES_STARTS_ON : SWITCHES_STARTS_OFF;
+        if ((code[1] >> index & 1u) == 0) {
+            leave_model(&models[index], head);
+            continue;
+        }
         models[index].known = true;
-        models[index].starts_on = row.starts == SWITCHES_STARTS_ON;
-        memcpy(payload + rows++ * sizeof row, &row, sizeof row);
+        models[index].absent = false;
+        models[index].left_us = 0;
+        models[index].starts_on = starts == SWITCHES_STARTS_ON;
+        rows = put_row(rows, names[index], starts);
     }
+    rows = put_crowd(rows, code[3]);
     if (event.count == 0) event.count = (uint16_t)rows;
     switches_book_on_declared(&box.book, head, &event, (ev_bytes){.bytes = payload, .len = rows * (uint32_t)sizeof(switches_row)});
+    check_dropped(head, dropped);
 }
 
 static void set_model(model *entry, const switches_set *event) {
     if (event->state == SWITCHES_OFF || event->state == SWITCHES_ONE_PERSON) {
-        *entry = (model){.known = true, .starts_on = entry->starts_on};
+        *entry = (model){.known = true, .starts_on = entry->starts_on, .left_us = entry->left_us};
     }
     if (event->state == SWITCHES_ONE_PERSON) entry->person = event->customer;
     if (event->state == SWITCHES_ONE_PROPERTY) entry->country = event->value;
@@ -74,7 +132,7 @@ static void fold_set(const uint8_t *code, const ev_head *head) {
     switches_set event = {.customer = code[2] % ASKED, .value = values[code[3] % 8u], .state = code[2] % 7u};
     ev_bytes tail = {.bytes = (const unsigned char *)names[index], .len = length};
     uint32_t refused = box.book.refused;
-    bool taken = models[index].known && sensible(&event);
+    bool taken = models[index].known && !models[index].absent && sensible(&event);
     event.name_bytes = (uint16_t)(code[3] >= 128 ? UINT16_MAX : length);
     switches_book_on_set(&box.book, head, &event, tail);
     require(box.book.refused == refused + (taken ? 0u : 1u));
@@ -85,12 +143,28 @@ static bool in_country(const model *entry, const relroute_known *known) {
     return entry->country != 0 && known->properties[0] == entry->country;
 }
 
-static bool expected(const model *entry, const relroute_known *known, bool answer) {
-    if (!entry->known || entry->state == SWITCHES_OFF) return false;
+static uint64_t shift_and_times(uint64_t number, uint32_t shift, uint64_t factor) {
+    return (number ^ number >> shift) * factor;
+}
+
+static uint64_t scattered(uint64_t number) {
+    number = shift_and_times(number, 30, UINT64_C(13787848793156543929));
+    number = shift_and_times(number, 27, UINT64_C(10723151780598845931));
+    return shift_and_times(number, 31, 1);
+}
+
+static bool in_share(const char *name, uint64_t customer, uint32_t parts) {
+    uint64_t number = UINT64_C(14695981039346656037);
+    for (const char *letter = name; *letter != '\0'; letter++) number = (number ^ (uint64_t)*letter) * UINT64_C(1099511628211);
+    return scattered(scattered(number) ^ customer) % 10000 < parts;
+}
+
+static bool expected(const model *entry, const char *name, const relroute_known *known) {
+    if (!entry->known || entry->absent || entry->state == SWITCHES_OFF) return false;
     if (entry->state == SWITCHES_ALL) return true;
     if (entry->state == SWITCHES_NEVER_SET || known->customer == 0) return entry->starts_on;
     if (known->customer == entry->person || in_country(entry, known)) return true;
-    return entry->parts == 10000 || (entry->parts != 0 && answer);
+    return in_share(name, known->customer, entry->parts);
 }
 
 static void check_answers(void) {
@@ -98,8 +172,7 @@ static void check_answers(void) {
         core_str_t name = core_str_from_cstr(names[index]);
         for (uint32_t asked = 0; asked < ASKED * PLACES; asked++) {
             relroute_known known = {.customer = asked % ASKED, .properties = {asked / ASKED}};
-            bool answer = switches_on(&box.book, name, &known);
-            require(answer == expected(&models[index], &known, answer));
+            require(switches_on(&box.book, name, &known) == expected(&models[index], names[index], &known));
         }
     }
 }
@@ -108,13 +181,14 @@ static void check_lists(int64_t now_us) {
     switches_new list[NAMES];
     const switches_entry *old[NAMES];
     uint32_t count = switches_to_take_out(&box.book, now_us, old, NAMES);
-    for (uint32_t index = 0; index < count; index++) require(old[index]->fully_on_us <= now_us);
+    for (uint32_t index = 0; index < count; index++) require(!old[index]->absent && old[index]->fully_on_us <= now_us);
     for (uint64_t customer = 0; customer < ASKED; customer++) {
         switches_asker asker = {.customer = customer};
         uint32_t found = switches_for(&box.book, &asker, list, NAMES);
         uint32_t wanted = 0;
         for (uint32_t index = 0; index < NAMES; index++) {
-            wanted += models[index].state == SWITCHES_ONE_PERSON && models[index].person == customer ? 1u : 0u;
+            const model *entry = &models[index];
+            wanted += !entry->absent && entry->state == SWITCHES_ONE_PERSON && entry->person == customer ? 1u : 0u;
         }
         require(found == wanted);
     }

@@ -9,7 +9,7 @@
 #include "lib/mod/switches/catalog/switches_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
 
-enum { SWITCHES_NEVER_SET = 0, SWITCHES_TAKE_OUT_DAYS = 90 };
+enum { SWITCHES_NEVER_SET = 0, SWITCHES_TAKE_OUT_DAYS = 90, SWITCHES_ABSENT_DAYS = 400 };
 
 enum { SWITCHES_REACH_UNKNOWN = 0, SWITCHES_TO_ONE = 1, SWITCHES_TO_A_SHARE = 2, SWITCHES_TO_ALL = 3 };
 
@@ -19,17 +19,22 @@ typedef struct switches_entry {
     uint64_t question;
     int64_t set_us;
     int64_t fully_on_us;
+    int64_t absent_us;
+    uint64_t absent_seq;
     uint32_t value;
     uint32_t parts;
     uint32_t set_by;
     uint8_t state;
     uint8_t property;
-    uint16_t reserved;
+    bool absent;
+    uint8_t reserved;
 } switches_entry;
 
 typedef struct switches_book {
     uint32_t count;
     uint32_t refused;
+    uint32_t dropped;
+    uint32_t reserved;
     switches_entry entries[SWITCHES_MOST];
 } switches_book;
 
@@ -39,7 +44,8 @@ typedef enum switches_answer {
     SWITCHES_UNKNOWN_STATE,
     SWITCHES_WITHOUT_PERSON,
     SWITCHES_WITHOUT_VALUE,
-    SWITCHES_BAD_SHARE
+    SWITCHES_BAD_SHARE,
+    SWITCHES_IS_ABSENT
 } switches_answer;
 
 typedef struct switches_code {
@@ -71,9 +77,9 @@ typedef struct switches_new {
     uint8_t reach;
 } switches_new;
 
-_Static_assert(sizeof(switches_entry) == 264, "an entry is 264 bytes");
-_Static_assert(offsetof(switches_entry, reserved) == 262, "an entry has no hidden bytes");
-_Static_assert(sizeof(switches_book) == 33800, "the book is 33,800 bytes");
+_Static_assert(sizeof(switches_entry) == 280, "an entry is 280 bytes");
+_Static_assert(offsetof(switches_entry, reserved) == 279, "an entry has no hidden bytes");
+_Static_assert(sizeof(switches_book) == 35856, "the book is 35,856 bytes");
 
 bool switches_table_good(const switches_table *table);
 switches_row switches_row_of(const switches_code *code);

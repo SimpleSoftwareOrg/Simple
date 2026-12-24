@@ -1,11 +1,16 @@
 lock 1 switches library
-0 switches.declared ee40d723c22a2548abf6bbfa26a6e4491ad409a42f0f9b50d3795d02ef35b195
+0 switches.declared b461b41209329dfaea1e71063ef3919dd06f5fc08b29a073b5fa63843ee11681
 range field count 0 128
+range field spare_code 0 0
+range field spare_number 0 0
 range record name_bytes 1 48
 range record about_bytes 1 160
 range record starts 1 2
-1 switches.set 3b34b01e61076fee0b7d177fa09440081d24476f7849b54306a52910858acfdd
+range record spare_byte 0 0
+range record spare_code 0 0
+1 switches.set c11c65abe9cf2b903551cf2c64ea97dcca90635c57e0e249737a935ebf3fc5ef
 range field state 1 5
 range field property 0 3
 range field name_bytes 1 48
-head 2 233124156dd7255d580626ecbfec98782bc977772edc1dddd5e91f480f2df68b
+range field spare_number 0 0
+head 2 30472026b6262aac328335dd0742e0ebc65bceba37db6ae3e0181ca272319ace

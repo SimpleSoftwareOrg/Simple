@@ -58,6 +58,43 @@ static void t_a_break_starts_the_90_days_again(ctest_t *test) {
     CHECK_EQ_U64(test, take_out(end_us + 2), 1);
 }
 
+static void t_a_break_between_two_starts_starts_the_90_days_again(ctest_t *test) {
+    static const switches_code closed[] = {{"door_sign", "The sign at the door says open.", false}};
+    const switches_table other = {.codes = closed, .count = 1};
+    const int64_t end_us = switches_bench_t0 + SWITCHES_TAKE_OUT_DAYS * day_us;
+    CHECK(test, switches_bench_open(&switches_bench_table));
+    CHECK(test, switches_bench_restart(&other, switches_bench_t0 + 1));
+    CHECK_EQ_U64(test, take_out(end_us), 0);
+    CHECK(test, switches_bench_restart(&switches_bench_table, switches_bench_t0 + 2));
+    CHECK_EQ_U64(test, take_out(end_us + 1), 0);
+    CHECK_EQ_U64(test, take_out(end_us + 2), 1);
+}
+
+static void t_the_time_a_switch_is_absent_does_not_count(ctest_t *test) {
+    const switches_table none = {.codes = NULL, .count = 0};
+    const int64_t end_us = switches_bench_t0 + SWITCHES_TAKE_OUT_DAYS * day_us;
+    CHECK(test, switches_bench_open(&switches_bench_table));
+    CHECK(test, switches_bench_restart(&none, switches_bench_t0 + 10 * day_us));
+    CHECK(test, switches_bench_restart(&none, switches_bench_t0 + 20 * day_us));
+    CHECK_EQ_U64(test, take_out(end_us), 0);
+    CHECK(test, switches_bench_restart(&switches_bench_table, switches_bench_t0 + 40 * day_us));
+    CHECK_EQ_U64(test, take_out(end_us + 30 * day_us - 1), 0);
+    CHECK_EQ_U64(test, take_out(end_us + 30 * day_us), 1);
+}
+
+static void t_an_absence_of_unknown_length_starts_the_90_days_again(ctest_t *test) {
+    const switches_table none = {.codes = NULL, .count = 0};
+    const int64_t back_us = switches_bench_t0 + 40 * day_us;
+    CHECK(test, switches_bench_open(&switches_bench_table));
+    CHECK(test, switches_bench_restart(&none, INT64_MIN));
+    CHECK(test, switches_bench_restart(&switches_bench_table, back_us));
+    CHECK_EQ_U64(test, take_out(back_us + SWITCHES_TAKE_OUT_DAYS * day_us - 1), 0);
+    CHECK_EQ_U64(test, take_out(back_us + SWITCHES_TAKE_OUT_DAYS * day_us), 1);
+    CHECK(test, switches_bench_restart(&none, back_us + day_us));
+    CHECK(test, switches_bench_restart(&switches_bench_table, INT64_MIN));
+    CHECK_EQ_U64(test, take_out(INT64_MAX), 0);
+}
+
 static void t_an_unknown_time_starts_at_the_next_known_one(ctest_t *test) {
     const switches_table none = {.codes = NULL, .count = 0};
     CHECK(test, switches_bench_open(&none));
@@ -72,4 +109,7 @@ CTEST_SUITE("switches_list",
             {"switches_for_lists_what_is_on_for_this_person_only", t_switches_for_lists_what_is_on_for_this_person_only},
             {"a_switch_fully_on_for_90_days_is_offered", t_a_switch_fully_on_for_90_days_is_offered},
             {"a_break_starts_the_90_days_again", t_a_break_starts_the_90_days_again},
+            {"a_break_between_two_starts_starts_the_90_days_again", t_a_break_between_two_starts_starts_the_90_days_again},
+            {"the_time_a_switch_is_absent_does_not_count", t_the_time_a_switch_is_absent_does_not_count},
+            {"an_absence_of_unknown_length_starts_the_90_days_again", t_an_absence_of_unknown_length_starts_the_90_days_again},
             {"an_unknown_time_starts_at_the_next_known_one", t_an_unknown_time_starts_at_the_next_known_one})

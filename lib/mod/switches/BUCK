@@ -37,6 +37,8 @@ c_test(name = "switches_reach_test", srcs = ["tests/switches_reach_test.c"], dep
 
 c_test(name = "switches_start_test", srcs = ["tests/switches_start_test.c"], deps = [":bench"])
 
+c_test(name = "switches_absent_test", srcs = ["tests/switches_absent_test.c"], deps = [":bench"])
+
 c_test(name = "switches_list_test", srcs = ["tests/switches_list_test.c"], deps = [":bench"])
 
 c_test(name = "switches_replay_test", srcs = ["tests/switches_replay_test.c"], deps = [":bench"])

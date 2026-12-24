@@ -9,15 +9,19 @@ static const ev_field switches_row_fields[] = {
      .bounded = true, .low = 1, .high = SWITCHES_ABOUT_MOST},
     {.name = "starts", .scalar = EV_U8, .offset = offsetof(switches_row, starts), .count = 1,
      .bounded = true, .low = SWITCHES_STARTS_OFF, .high = SWITCHES_STARTS_ON},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(switches_row, reserved),
-     .count = SWITCHES_ROW_RESERVED},
+    {.name = "spare_byte", .scalar = EV_U8, .offset = offsetof(switches_row, spare_byte), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "spare_code", .scalar = EV_U16, .offset = offsetof(switches_row, spare_code), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field switches_declared_fields[] = {
     {.name = "count", .scalar = EV_U16, .role = EV_TAIL_COUNT, .offset = offsetof(switches_declared, count), .count = 1,
      .bounded = true, .low = 0, .high = SWITCHES_MOST},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(switches_declared, reserved),
-     .count = SWITCHES_DECLARED_RESERVED},
+    {.name = "spare_code", .scalar = EV_U16, .offset = offsetof(switches_declared, spare_code), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "spare_number", .scalar = EV_U32, .offset = offsetof(switches_declared, spare_number), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field switches_set_fields[] = {
@@ -31,8 +35,8 @@ static const ev_field switches_set_fields[] = {
      .bounded = true, .low = 0, .high = SWITCHES_PROPERTY_LAST},
     {.name = "name_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(switches_set, name_bytes), .count = 1,
      .bounded = true, .low = 1, .high = SWITCHES_NAME_MOST},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(switches_set, reserved),
-     .count = SWITCHES_SET_RESERVED},
+    {.name = "spare_number", .scalar = EV_U32, .offset = offsetof(switches_set, spare_number), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 const ev_entry switches_declared_entry = {
