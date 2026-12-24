@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "screensheet",
+    srcs = [
+        "src/sheet_normal.c",
+        "src/sheet_read.c",
+        "src/sheet_write.c",
+    ],
+    headers = [
+        "screensheet.h",
+        "src/screensheet_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/screenblock:screenblock",
+        "//lib/view/screenline:screenline",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "screensheet_text_test", srcs = ["tests/sheet_text_test.c"], deps = [":screensheet"])
+
+c_test(name = "screensheet_kept_test", srcs = ["tests/sheet_kept_test.c"], deps = [":screensheet"])
+
+c_fuzz(name = "screensheet_fuzz", srcs = ["fuzz/screensheet_fuzz.c"], deps = [":screensheet"])
