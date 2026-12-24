@@ -149,7 +149,48 @@ static void t_desk_keys_no_escape_when_the_monitor_went_down(ctest_t *test) {
     CHECK(test, desk_app_half_typed(&keys_kit.app));
 }
 
+static void t_desk_keys_a_failed_head_forgets_its_word(ctest_t *test) {
+    CHECK(test, desk_keys_type_a_space(1u, 0u));
+    CHECK(test, desk_app_word_waiting(&keys_kit.app) != 0u);
+    desk_app_fail_head(&keys_kit.app, DESK_APP_ERR_STUCK_KEY);
+    CHECK_EQ_U64(test, desk_app_word_waiting(&keys_kit.app), 0u);
+}
+
+static void t_desk_keys_the_wait_for_a_word_ignores_the_wall_clock(ctest_t *test) {
+    CHECK(test, desk_keys_type_a_space(1u, 0u));
+    simclock_wall_set(&keys_kit.clock, 1700000000, 0u);
+    CHECK(test, desk_kit_run_turns(&keys_kit, 12u, 500u));
+    CHECK_EQ_U64(test, desk_app_word_waiting(&keys_kit.app), 0u);
+}
+
+static uint32_t desk_keys_failed_answers(uint64_t request_id) {
+    uint32_t found = 0u;
+    for (uint32_t index = 0u; index < keys_kit.app.host_count; index++) {
+        const desk_app_queued *one = &keys_kit.app.host_q[(keys_kit.app.host_head + index) % DESK_APP_QUEUE_CAP];
+        guest_input_failed fail;
+        if (one->kind != GUEST_INPUT_FAILED || one->len != sizeof fail) continue;
+        memcpy(&fail, one->payload, sizeof fail);
+        found += fail.request_id == request_id ? 1u : 0u;
+    }
+    return found;
+}
+
+static void t_desk_keys_every_dropped_request_gets_its_answer(ctest_t *test) {
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    desk_app_mon_req req = {.kind = DESK_MON_KEY, .button_or_pressed = 1u, .key_or_pad = GUEST_KEY_W, .request_id = 7u};
+    CHECK(test, desk_app_enqueue_mon(&keys_kit.app, &req) && desk_app_enqueue_mon(&keys_kit.app, &req));
+    req.request_id = 8u;
+    CHECK(test, desk_app_enqueue_mon(&keys_kit.app, &req));
+    desk_app_queue_cancel_monitor(&keys_kit.app);
+    CHECK_EQ_U64(test, desk_keys_failed_answers(7u), 1u);
+    CHECK_EQ_U64(test, desk_keys_failed_answers(8u), 1u);
+}
+
 CTEST_SUITE("desk_root_typing_stops",
+            {"desk_keys_a_failed_head_forgets_its_word", t_desk_keys_a_failed_head_forgets_its_word},
+            {"desk_keys_the_wait_for_a_word_ignores_the_wall_clock",
+             t_desk_keys_the_wait_for_a_word_ignores_the_wall_clock},
+            {"desk_keys_every_dropped_request_gets_its_answer", t_desk_keys_every_dropped_request_gets_its_answer},
             {"desk_keys_a_stop_inside_a_number_sends_one_escape",
              t_desk_keys_a_stop_inside_a_number_sends_one_escape},
             {"desk_keys_no_escape_after_a_whole_number", t_desk_keys_no_escape_after_a_whole_number},

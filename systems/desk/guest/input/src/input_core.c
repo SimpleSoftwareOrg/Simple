@@ -185,7 +185,7 @@ void input_on_failed(const ev_view *view, const ev_head *head, const guest_input
     uint16_t detail = input_detail_u16(event->error_code);
     (void)head;
     if (state == NULL || state->active_kind == INPUT_ACTIVE_IDLE) return;
-    if (event->request_id != state->last_request_id) return;
+    if (event->request_id != state->last_request_id || event->error_code == GUEST_FAILED_CANCELLED) return;
     (void)input_emit_refused(out, GUEST_REFUSE_DRIVER, detail);
 }
 

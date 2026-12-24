@@ -128,6 +128,8 @@ enum {
     GUEST_STOP_MAX = 1
 };
 
+enum { GUEST_FAILED_CANCELLED = 8 };
+
 enum {
     GUEST_REFUSE_BUSY = 1,
     GUEST_REFUSE_CHORD = 2,

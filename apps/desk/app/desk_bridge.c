@@ -168,8 +168,33 @@ bool desk_app_enqueue_mon(desk_app *app, const desk_app_mon_req *req) {
     return true;
 }
 
+static void desk_app_fail_request(desk_app *app, uint64_t request_id) {
+    guest_input_failed fail = {.request_id = request_id, .error_code = DESK_APP_ERR_CANCELLED};
+    (void)desk_app_enqueue_host(app, GUEST_INPUT_FAILED, &fail, sizeof fail);
+}
+
+static void desk_app_fail_dropped(desk_app *app) {
+    bool told = false;
+    uint64_t last = 0u;
+    for (uint32_t index = 0u; index < app->mon_count; index++) {
+        const desk_app_mon_req *req = &app->mon_q[(app->mon_head + index) % DESK_APP_QUEUE_CAP];
+        if (req->kind == DESK_MON_SHOT || (told && req->request_id == last)) continue;
+        desk_app_fail_request(app, req->request_id);
+        told = true;
+        last = req->request_id;
+    }
+}
+
+static bool desk_app_refused_locked(desk_app *app, uint64_t request_id) {
+    if (!desk_app_host_locked(app)) return false;
+    if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
+    desk_app_fail_request(app, request_id);
+    return true;
+}
+
 void desk_app_queue_cancel_monitor(desk_app *app) {
     if (app->mon_count > 0u) {
+        desk_app_fail_dropped(app);
         app->counts.monitor_cancelled += app->mon_count;
         app->mon_head = 0u;
         app->mon_count = 0u;
@@ -229,11 +254,12 @@ void desk_app_flush_queues(desk_app *app) {
 static void desk_app_capture_mon_move(desk_app *app, const unsigned char *payload, uint32_t len) {
     guest_input_pointer_move move;
     desk_app_mon_req req;
-    if (len != sizeof move || desk_app_host_locked(app)) {
+    if (len != sizeof move) {
         if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
         return;
     }
     memcpy(&move, payload, sizeof move);
+    if (desk_app_refused_locked(app, move.request_id)) return;
     memset(&req, 0, sizeof req);
     req.kind = DESK_MON_MOVE;
     req.pos_x = move.pos_x;
@@ -245,11 +271,12 @@ static void desk_app_capture_mon_move(desk_app *app, const unsigned char *payloa
 static void desk_app_capture_mon_button(desk_app *app, const unsigned char *payload, uint32_t len) {
     guest_input_button button;
     desk_app_mon_req req;
-    if (len != sizeof button || desk_app_host_locked(app)) {
+    if (len != sizeof button) {
         if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
         return;
     }
     memcpy(&button, payload, sizeof button);
+    if (desk_app_refused_locked(app, button.request_id)) return;
     memset(&req, 0, sizeof req);
     req.kind = DESK_MON_BUTTON;
     req.button_or_pressed = button.button;
@@ -261,11 +288,12 @@ static void desk_app_capture_mon_button(desk_app *app, const unsigned char *payl
 static void desk_app_capture_mon_key(desk_app *app, const unsigned char *payload, uint32_t len) {
     guest_input_key key_ev;
     desk_app_mon_req req;
-    if (len != sizeof key_ev || desk_app_host_locked(app)) {
+    if (len != sizeof key_ev) {
         if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
         return;
     }
     memcpy(&key_ev, payload, sizeof key_ev);
+    if (desk_app_refused_locked(app, key_ev.request_id)) return;
     memset(&req, 0, sizeof req);
     req.kind = DESK_MON_KEY;
     req.button_or_pressed = key_ev.pressed;
@@ -300,11 +328,12 @@ static void desk_app_capture_mon_shot(desk_app *app, const unsigned char *payloa
 static void desk_app_capture_mon_blob_key(desk_app *app, const unsigned char *payload, uint32_t len) {
     guest_input_blob_key bkey;
     desk_app_mon_req req;
-    if (len != sizeof bkey || desk_app_host_locked(app)) {
+    if (len != sizeof bkey) {
         if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
         return;
     }
     memcpy(&bkey, payload, sizeof bkey);
+    if (desk_app_refused_locked(app, bkey.request_id)) return;
     memset(&req, 0, sizeof req);
     req.kind = DESK_MON_BLOB_KEY;
     req.pos_x = bkey.offset;

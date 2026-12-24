@@ -39,7 +39,7 @@ enum {
 enum { DESK_APP_WORD_WAIT_US = 5000000 };
 
 typedef struct desk_app_word {
-    int64_t deadline_us;
+    uint64_t deadline_ms;
     uint32_t number;
     uint8_t state;
 } desk_app_word;
@@ -75,6 +75,7 @@ enum {
     DESK_APP_ERR_STUCK_KEY = 5,
     DESK_APP_ERR_FOCUS_ELSEWHERE = 6,
     DESK_APP_ERR_WORD_NOT_SHOWN = 7,
+    DESK_APP_ERR_CANCELLED = GUEST_FAILED_CANCELLED,
     DESK_APP_DEFAULT_WIDTH = 1280,
     DESK_APP_DEFAULT_HEIGHT = 800,
     DESK_APP_DEFAULT_VERIFIER_TIMEOUT_S = 5,
