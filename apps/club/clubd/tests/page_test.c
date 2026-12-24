@@ -147,6 +147,11 @@ static void t_jui_gets_no_address_it_could_send_its_recording_to(ctest_t *test) 
     CHECK(test, !has(keys_shell_text(), "keys"));
 }
 
+static void t_a_sign_without_a_font_does_not_close_the_key_page(ctest_t *test) {
+    CHECK(test, has(keys_shell_text(), "const SIGNS = \"Signs no font has\";"));
+    CHECK(test, has(keys_shell_text(), "if (error && !error.message?.startsWith(SIGNS)) partly();"));
+}
+
 static const char *const keys_needed[] = {"\"Content-Type\": \"text/plain\"", "addEventListener(\"pagehide\", leave)",
                                           "body.unknown === true", "body.logged", "answer.status === 409",
                                           "request(`/keys/${sent.run}/${sent.number}/${sent.change}${tail}`"};
@@ -293,6 +298,7 @@ static void t_the_key_script_asks_only_for_ids_of_the_page(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_page",
+            {"a_sign_without_a_font_does_not_close_the_key_page", t_a_sign_without_a_font_does_not_close_the_key_page},
             {"the_key_scripts_call_only_what_they_define", t_the_key_scripts_call_only_what_they_define},
             {"the_key_script_asks_only_for_ids_of_the_page", t_the_key_script_asks_only_for_ids_of_the_page},
             {"the_key_script_has_own_words_for_the_staff_key", t_the_key_script_has_own_words_for_the_staff_key},
