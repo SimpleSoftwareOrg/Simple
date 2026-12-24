@@ -41,7 +41,11 @@ false for a row outside this table. A row ends at `at_ms + lasts_ms`.
 | `WALL_JUMP` | the wall clock jumps once; `lasts_ms` is 0 | ms, forwards or backwards |
 
 - Rows may overlap. A link has the worst of its rows; a host comes back when no row holds it down any more, and after a stall.
-  A crash ends a stall.
+  A crash ends the stalls that began before it. A machine that comes back during a later stall, or one of the same millisecond,
+  stands still to its end.
+- Rows that begin or end in the same millisecond take hold together. Their order in the script changes only the order of the notes.
+- Frames sent after the end of a `LINK_DELAY` are on time again. Those sent while it lasts keep their delay, so the last of them may
+  arrive up to `amount` ms after the end. Each takes one of the 512 places of the network until then.
 - With a file step k the count begins at `at_ms` and goes over all turns, starts and `fleetsim_ask` of the program. A row whose
   step does not come before its end does nothing. The disk's fault is armed only while the program has its turn, and the disk
   is revived at once, because the machine did not stop. **It also drops what the program had not synced: harsher than a real
@@ -53,4 +57,4 @@ false for a row outside this table. A row ends at `at_ms + lasts_ms`.
 Not here: random scripts, a failed sync, a lost disk, a machine that never comes back, clocks that drift.
 
 `tests/fleetsim_link_test.c` and `tests/fleetsim_host_test.c` have a script for each kind, `tests/fleetsim_step_test.c` a stop at every
-file step, `tests/fleetsim_script_test.c` the rules above.
+file step, `tests/fleetsim_script_test.c` and `tests/fleetsim_meet_test.c` the rules above.

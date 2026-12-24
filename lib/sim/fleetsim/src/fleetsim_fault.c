@@ -61,6 +61,12 @@ static void worsen(netsim_link *link, const fleetsim_fault *fault, uint32_t most
     }
 }
 
+static void forget_delays(fleetsim *fleet, const fleetsim_fault *changed) {
+    netsim_way *way = &fleet->net.ways[changed->host][changed->other];
+    const uint64_t usual_ms = fleet->world_ms + fleet->setup.link.most_ms;
+    if (way->last_due_ms > usual_ms) way->last_due_ms = usual_ms;
+}
+
 static void set_link(fleetsim *fleet, const fleetsim_fault *changed) {
     netsim_link link = fleet->setup.link;
     for (uint32_t index = 0; index < fleet->script.count; index++) {
@@ -69,6 +75,7 @@ static void set_link(fleetsim *fleet, const fleetsim_fault *changed) {
         if (row->phase == FLEETSIM_ACTS && is_link(&row->fault) && same_way) worsen(&link, &row->fault, fleet->setup.link.most_ms);
     }
     (void)netsim_link_set(&fleet->net, (netsim_path){changed->host, changed->other}, &link, fleet->world_ms);
+    forget_delays(fleet, changed);
 }
 
 static uint64_t end_ms(const fleetsim_row *row) {
@@ -77,16 +84,13 @@ static uint64_t end_ms(const fleetsim_row *row) {
 
 static void begin(fleetsim *fleet, fleetsim_row *row) {
     const fleetsim_fault *fault = &row->fault;
-    machinesim *machine = &fleet->machines[fault->host];
     row->phase = fault->kind == FLEETSIM_WALL_JUMP ? FLEETSIM_OVER : FLEETSIM_ACTS;
     if (fault->kind == FLEETSIM_PROCESS_KILL || fault->kind == FLEETSIM_MACHINE_CRASH) {
         row->steps_left = (uint32_t)fault->amount;
         return;
     }
     fleetsim_tell(fleet, &(fleetsim_note){.what = FLEETSIM_FAULTED, .host = fault->host, .number = fault->kind});
-    if (is_link(fault)) set_link(fleet, fault);
-    if (fault->kind == FLEETSIM_MACHINE_STALL) machinesim_stall(machine, end_ms(row));
-    if (fault->kind == FLEETSIM_WALL_JUMP) machinesim_wall_jump(machine, fault->amount);
+    if (fault->kind == FLEETSIM_WALL_JUMP) machinesim_wall_jump(&fleet->machines[fault->host], fault->amount);
 }
 
 static bool is_held(const fleetsim_script *script, uint16_t host) {
@@ -98,10 +102,19 @@ static bool is_held(const fleetsim_script *script, uint16_t host) {
     return held;
 }
 
+static void stall(fleetsim *fleet, uint16_t host) {
+    for (uint32_t index = 0; index < fleet->script.count; index++) {
+        const fleetsim_row *row = &fleet->script.rows[index];
+        const bool acts = row->phase == FLEETSIM_ACTS && row->fault.kind == FLEETSIM_MACHINE_STALL;
+        if (acts && row->fault.host == host) machinesim_stall(&fleet->machines[host], end_ms(row));
+    }
+}
+
 static void bring_up(fleetsim *fleet, uint16_t host) {
-    if (!fleet->script.down[host] || is_held(&fleet->script, host)) return;
-    (void)machinesim_start(&fleet->machines[host]);
-    if (!machinesim_runs(&fleet->machines[host])) return;
+    const bool returns = fleet->script.down[host] && !is_held(&fleet->script, host);
+    if (returns) (void)machinesim_start(&fleet->machines[host]);
+    stall(fleet, host);
+    if (!returns || !machinesim_runs(&fleet->machines[host])) return;
     fleet->script.down[host] = false;
     (void)fleetsim_start(fleet, host);
 }
@@ -116,14 +129,20 @@ uint64_t fleetsim_faults_due(const fleetsim *fleet) {
     return next_ms;
 }
 
+static bool change_phase(fleetsim *fleet, fleetsim_row *row) {
+    const bool ends = row->phase == FLEETSIM_ACTS && end_ms(row) <= fleet->world_ms;
+    const bool begins = row->phase == FLEETSIM_WAITS && row->fault.at_ms <= fleet->world_ms;
+    if (ends) row->phase = FLEETSIM_OVER;
+    if (begins) begin(fleet, row);
+    return ends || begins;
+}
+
 void fleetsim_faults_turn(fleetsim *fleet) {
+    bool changed[FLEETSIM_FAULTS] = {false};
+    for (uint32_t index = 0; index < fleet->script.count; index++) changed[index] = change_phase(fleet, &fleet->script.rows[index]);
     for (uint32_t index = 0; index < fleet->script.count; index++) {
-        fleetsim_row *row = &fleet->script.rows[index];
-        if (row->phase == FLEETSIM_ACTS && end_ms(row) <= fleet->world_ms) {
-            row->phase = FLEETSIM_OVER;
-            if (is_link(&row->fault)) set_link(fleet, &row->fault);
-        }
-        if (row->phase == FLEETSIM_WAITS && row->fault.at_ms <= fleet->world_ms) begin(fleet, row);
+        const fleetsim_fault *fault = &fleet->script.rows[index].fault;
+        if (changed[index] && is_link(fault)) set_link(fleet, fault);
     }
     fleetsim_strike(fleet);
     for (uint16_t host = 0; host < fleet->setup.hosts; host++) bring_up(fleet, host);

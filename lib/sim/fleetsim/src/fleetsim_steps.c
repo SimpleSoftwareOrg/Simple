@@ -55,6 +55,14 @@ bool fleetsim_is_hit(fleetsim *fleet, uint16_t host) {
     return hit;
 }
 
+static void end_stalls(fleetsim *fleet, uint16_t host) {
+    for (uint32_t index = 0; index < fleet->script.count; index++) {
+        fleetsim_row *row = &fleet->script.rows[index];
+        const bool stall = row->phase == FLEETSIM_ACTS && row->fault.kind == FLEETSIM_MACHINE_STALL;
+        if (stall && row->fault.host == host && row->fault.at_ms < fleet->world_ms) row->phase = FLEETSIM_OVER;
+    }
+}
+
 static void stop_host(fleetsim *fleet, const fleetsim_fault *fault) {
     machinesim *machine = &fleet->machines[fault->host];
     if (fault->amount != 0) (void)simfs_revive(&machine->disk);
@@ -62,6 +70,7 @@ static void stop_host(fleetsim *fleet, const fleetsim_fault *fault) {
     if (fault->kind != FLEETSIM_MACHINE_CRASH) return;
     boxsim_crash(&fleet->nodes[fault->host].boxes);
     (void)machinesim_crash(machine);
+    end_stalls(fleet, fault->host);
 }
 
 void fleetsim_strike(fleetsim *fleet) {
