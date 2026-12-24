@@ -37,7 +37,8 @@ description and compares both hashes with the settings line. Then `desk_ctl_page
 
 A refusal pushes nothing. `settings_error_reason` is a word and a number and never quotes the file:
 `bad_page_plan:<reason>` and `bad_page_site:<reason>` with `settings_error_line`, `page_plan_not_of_site:<reason>`,
-`page_plan_hash_mismatch`, `page_site_hash_mismatch`, or `page_plan_without_reader` when the worker has no `--reader-socket`.
+`page_step_without_control:<step>`, `page_plan_hash_mismatch`, `page_site_hash_mismatch`, or `page_plan_without_reader`
+when the worker has no `--reader-socket`.
 The numbers are `deskplan_rc` and `desksite_rc`.
 
 ## Local screen check status

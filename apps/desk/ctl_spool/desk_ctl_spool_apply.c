@@ -224,7 +224,7 @@ static bool desk_sp_clear_blocked(desk_app *app, desk_ctl_state *ctl,
         desk_sp_reject(ctl, ctx, "refused", "console_locked");
         return true;
     }
-    if (run != NULL && run_is_active(run)) {
+    if (run != NULL && (run_is_active(run) || run->page_active != 0u)) {
         desk_sp_reject(ctl, ctx, "refused", "run_active");
         return true;
     }

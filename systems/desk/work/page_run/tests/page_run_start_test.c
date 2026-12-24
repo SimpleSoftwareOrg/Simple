@@ -82,6 +82,16 @@ static void t_a_plan_without_its_description_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, page_bench_state()->has_plan, 0);
 }
 
+static void t_a_plan_that_the_state_does_not_keep_starts_nothing(ctest_t *test) {
+    page_bench_plan plan = page_bench_usual();
+    plan.controls = 0u;
+    CHECK(test, page_bench_open());
+    CHECK_EQ_I64(test, page_bench_load(&plan), EVTEST_OK);
+    CHECK_EQ_U64(test, page_bench_state()->has_plan, 0);
+    CHECK_EQ_I64(test, page_bench_want(PAGE_BENCH_PLAN), EVTEST_OK);
+    CHECK(test, page_bench_rejected(WORK_REJECT_NO_PLAYBOOK));
+}
+
 static void t_a_locked_desk_starts_nothing(ctest_t *test) {
     work_guest_console_locked locked;
     work_page_asked asked;
@@ -101,4 +111,5 @@ CTEST_SUITE("page_run_start",
             {"a_second_start_is_refused", t_a_second_start_is_refused},
             {"a_plan_with_other_steps_or_jobs_is_refused", t_a_plan_with_other_steps_or_jobs_is_refused},
             {"a_plan_without_its_description_is_refused", t_a_plan_without_its_description_is_refused},
+            {"a_plan_that_the_state_does_not_keep_starts_nothing", t_a_plan_that_the_state_does_not_keep_starts_nothing},
             {"a_locked_desk_starts_nothing", t_a_locked_desk_starts_nothing})

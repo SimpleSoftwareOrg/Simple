@@ -7,6 +7,8 @@ of `systems/desk/work/page_run` into questions for the page reader (`lib/drv/pag
 
 - `desk_pages_load` parses both files, checks the plan against the description and takes the SHA-256 of both.
   A refusal says which file, a reason number of its parser and a line. It never quotes the file.
+  A step on a screen without a control is refused too, with the number of the step: such a screen could prove nothing but
+  its address. Every plan that is taken passes `run_page_plan_ok`, so the state keeps it; the fuzz target holds that.
 - `desk_pages_event` packs `work.page_plan_loaded`: step kinds, waits and places in the plan, and the two hashes.
 - `desk_pages_compose` fills in one question. The event says "screen 1, step 2, part 0"; names, address and the
   mark of the signed-in page come from the plan in memory. It refuses when the hash in the event is not the one loaded.
@@ -25,5 +27,5 @@ The log therefore holds numbers and hashes only. The names go to the reader and 
 
 ## Tests
 
-`desk_pages_load_test` and `desk_pages_ask_test` here; `apps/desk/root/tests/desk_root_pages_test.c` runs the whole
+`desk_pages_load_test`, `desk_pages_ask_test` and `desk_pages_fuzz` here; `apps/desk/root/tests/desk_root_pages_test.c` runs the whole
 program with planted names and searches the log and the status file for them.

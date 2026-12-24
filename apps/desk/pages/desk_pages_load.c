@@ -31,10 +31,21 @@ static bool desk_pages_parse(desk_pages_plan *out, core_str_t plan_text, core_st
     return true;
 }
 
+static bool desk_pages_screens_ok(const deskplan_t *plan, desk_pages_error *error) {
+    uint8_t screen = 0;
+    for (uint32_t idx = 0; idx < plan->step_count; idx++) {
+        screen = plan->steps[idx].kind == DESKPLAN_STEP_OPEN ? plan->steps[idx].target : screen;
+        if (plan->screens[screen].control_count == 0u) {
+            return desk_pages_refuse(error, (desk_pages_error){DESK_PAGES_EMPTY_SCREEN, idx + 1u, 0u});
+        }
+    }
+    return true;
+}
+
 bool desk_pages_load(desk_pages_plan *out, core_str_t plan_text, core_str_t site_text, desk_pages_error *error) {
     memset(out, 0, sizeof *out);
     *error = (desk_pages_error){DESK_PAGES_GOOD, 0u, 0u};
-    if (!desk_pages_parse(out, plan_text, site_text, error)) {
+    if (!desk_pages_parse(out, plan_text, site_text, error) || !desk_pages_screens_ok(&out->plan, error)) {
         return false;
     }
     if (!sha256_of(plan_text.ptr, plan_text.len, out->plan_hash) || !sha256_of(site_text.ptr, site_text.len, out->site_hash)) {

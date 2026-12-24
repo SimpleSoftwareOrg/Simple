@@ -56,6 +56,14 @@ static void t_a_refusal_is_a_place_a_number_and_a_line(ctest_t *test) {
     CHECK_EQ_U64(test, pages_error.reason, DESKSITE_PLAN_PATH);
 }
 
+static void t_a_step_on_a_screen_without_a_control_is_refused(ctest_t *test) {
+    core_str_t site = desksite_fixture_example();
+    core_str_t plan = desksite_fixture_swap(&pages_room, core_str_from_cstr(desk_pages_look_text), "step open home 8000\n",
+                                            "screen bare /event/bare\nstep open home 8000\nstep open bare 9000\n");
+    CHECK(test, pages_refused(plan, site, DESK_PAGES_EMPTY_SCREEN));
+    CHECK_EQ_U64(test, pages_error.reason, 2u);
+}
+
 static void t_another_byte_is_another_hash(ctest_t *test) {
     static desk_pages_plan other;
     CHECK(test, desk_pages_look(&pages_loaded));
@@ -69,5 +77,6 @@ CTEST_SUITE("desk_pages_load",
             {"a_good_pair_becomes_an_event", t_a_good_pair_becomes_an_event},
             {"a_step_carries_its_place_and_its_field", t_a_step_carries_its_place_and_its_field},
             {"a_refusal_is_a_place_a_number_and_a_line", t_a_refusal_is_a_place_a_number_and_a_line},
+            {"a_step_on_a_screen_without_a_control_is_refused", t_a_step_on_a_screen_without_a_control_is_refused},
             {"another_byte_is_another_hash", t_another_byte_is_another_hash}
 )

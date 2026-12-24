@@ -963,7 +963,8 @@ A **stop** halts a site without touching the screen and opens a `work.person_nee
 4. Confirm `console_locked=false`, wait for `resting_until_utc` to expire if set (clearing never shortens rest),
    and run `desk_worker clear SITE --spool DIR` as `--owner-uid`.
    The spool dir must be `0700` and request files mode `0600` (`clear 1 SITE TIME_US NONCE_HEX`, max `160` B).
-   Each clear runs at most once across crashes; it refuses with `console_locked` or `run_active`.
+   Each clear runs at most once across crashes; it refuses with `console_locked` or `run_active`,
+   the second also while a page run goes on.
 
 **After a crash:** restart `desk_worker serve`.
 It replays `events.raw` in fold-only mode before starting any driver, resets `console_lock` to `start` (locked),

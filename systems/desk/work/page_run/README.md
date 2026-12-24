@@ -184,6 +184,10 @@ state, so it is the same after a restart. The kind of a run is told by the hash 
 
 `work.page_run_started` holds the hash of the plan and the hash of the site's description it was checked against, and every
 question holds both. A load of the same pair changes nothing. Any other load ends an active run (reason 8).
+A handler sees the fixed part of an event only, and before the state does. So a bad head is refused with
+`WORK_REJECT_BAD_PLAYBOOK`, and steps that the state does not keep (`run_page_plan_ok`) are refused by the loader, `apps/desk/pages`,
+before there is an event. Whoever pushes this event from elsewhere has to ask the same function first: the state drops such a plan
+without a word, and a start with its hash is refused as unknown.
 
 ## In the log
 
@@ -192,6 +196,9 @@ why, the reader's outcome and, for `EQUAL`, the position of the first difference
 
 ## Not covered
 
+- Taking `page_plan` out of the settings sends no event. The old plan's hash can still be started; the run then stops at its
+  first question.
+- The status line `job_phase` does not show a page run.
 - A page run does not look whether the read-back of an earlier picture run is still open.
 - In 51 a held space may still be down in the guest. It can only fill the field: the filter is closed and is not opened for this
   guest any more.
