@@ -6,15 +6,15 @@
 #include "lib/view/argtext/argtext.h"
 #include "systems/trade/mix/mix_scheme/src/mix_scheme_part.h"
 
-enum { SET_KEYS = 4, ROW_KEYS = 4, PREFIX_BYTES = 16 };
+enum { SET_KEYS = 6, ROW_KEYS = 4, PREFIX_BYTES = 16 };
 
-static const char *const set_names[SET_KEYS] = {"series", "date", "from", "rows"};
+static const char *const set_names[SET_KEYS] = {"series_id", "date", "from_date", "rows", "series", "from"};
 static const char *const row_names[ROW_KEYS] = {"who", "product", "price", "visitors"};
 
-static const args_field series_field = {.name = "series", .wrong = "series: give a series id, as the calendar shows it.",
-                                        .bad = "series: give a series id, as the calendar shows it."};
+static const args_field series_field = {.name = "series_id", .wrong = "series_id: give a series id, as the calendar shows it.",
+                                        .bad = "series_id: give a series id, as the calendar shows it."};
 static const args_field date_field = {.name = "date", .wrong = "date: give a night as YYYY-MM-DD."};
-static const args_field from_field = {.name = "from", .wrong = "from: give a night as YYYY-MM-DD."};
+static const args_field from_field = {.name = "from_date", .wrong = "from_date: give a night as YYYY-MM-DD."};
 static const args_field who_field = {.name = "who", .wrong = ".who: give at most 31 bytes of text.",
                                      .bad = ".who: give at most 31 bytes of text.", .low = 1, .high = MIX_SCHEME_WHO_BYTES - 1};
 static const args_field product_field = {.name = "product", .wrong = ".product: give a product number from 1 to 4294967295.", .low = 1,
@@ -106,13 +106,15 @@ static void read_rows(mix_scheme_run *run) {
 
 static void read_key(mix_scheme_run *run) {
     mix_scheme_set *key = &run->scratch->wanted.key;
-    bool series = argtext_uuid(run->reader, &series_field, key->series) == ARGS_GIVEN;
+    args_field named = args_old_spelling(run->reader, &series_field, "series");
+    args_field since = args_old_spelling(run->reader, &from_field, "from");
+    bool series = argtext_uuid(run->reader, &named, key->series) == ARGS_GIVEN;
     bool date = argday_day_2000(run->reader, &date_field, &key->night) == ARGS_GIVEN;
-    bool from = argday_day_2000(run->reader, &from_field, &key->from_night) == ARGS_GIVEN;
+    bool from = argday_day_2000(run->reader, &since, &key->from_night) == ARGS_GIVEN;
     if (args_failing(run->reader)) return;
-    if (series == date) args_fail(run->reader, "give series or date, one of them.");
-    else if (from && !series) args_fail(run->reader, "from: only with series.");
-    else if (series && !mix_scheme_series_known(run->book, key->series)) args_fail(run->reader, "series: no event of this series is known.");
+    if (series == date) args_fail(run->reader, "give series_id or date, one of them.");
+    else if (from && !series) args_fail(run->reader, "from_date: only with series_id.");
+    else if (series && !mix_scheme_series_known(run->book, key->series)) args_fail(run->reader, "series_id: no event of this series is known.");
 }
 
 bool mix_scheme_parse(mix_scheme_run *run) {
