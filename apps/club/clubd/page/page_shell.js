@@ -6,6 +6,7 @@ const SLOW = "Still loading. Keep this page open.";
 const SEEN_MS = 500;
 const DRAWN_MS = 2000;
 const TAP_PX = 10;
+const BLOCK_MS = 10000;
 
 const feeds = [];
 const waiting = new Map();
@@ -26,6 +27,10 @@ let changed = -Infinity;
 let undrawn = false;
 let pressed = 0;
 let stale = false;
+let drops = 0;
+let blocked = 0;
+let said = 0;
+let saying = "";
 let from = null;
 
 const byId = (name) => document.getElementById(name);
@@ -97,12 +102,12 @@ function feed(lines) {
 }
 
 function unsettled(since) {
-  return moving.size > 0 || (undrawn && performance.now() - changed < DRAWN_MS) || changed > since - SEEN_MS;
+  return blocked > 0 || moving.size > 0 || (undrawn && performance.now() - changed < DRAWN_MS) || changed > since - SEEN_MS;
 }
 
 function down(event) {
   from = { x: event.clientX, y: event.clientY };
-  pressed = performance.now();
+  pressed = Math.min(event.timeStamp, performance.now());
   stale = unsettled(pressed);
 }
 
@@ -112,12 +117,14 @@ function up(event) {
 }
 
 function drawn() {
+  if (said === blocked) blocked = 0;
   if (!undrawn) return;
   undrawn = false;
   changed = performance.now();
 }
 
 function streamed(tag) {
+  if (tag === saying) said = blocked;
   if (moving.delete(tag)) {
     changed = performance.now();
     undrawn = true;
@@ -142,7 +149,12 @@ export function say(head, words, signIn) {
 }
 
 function held() {
-  if (shown) set("/answers", [...outcome, { id: "held", head: "This page has just changed.", text: "Your press was not sent. Look at it again.", signin: [] }]);
+  if (!shown) return;
+  const count = ++drops;
+  blocked = count;
+  saying = `f${tags + 1}`;
+  set("/answers", [...outcome, { id: `held${count}`, head: "This page has just changed.", text: "Your press was not sent. Look at it again.", signin: [] }]);
+  setTimeout(() => { if (blocked === count) blocked = 0; }, BLOCK_MS);
 }
 
 export async function read(path) {
@@ -159,7 +171,12 @@ export function reload() {
 
 function acted(line) {
   const { action } = JSON.parse(line);
-  if (!stale && action && Object.hasOwn(deeds, action.name)) deeds[action.name](action.context);
+  if (blocked || !action || !Object.hasOwn(deeds, action.name)) return;
+  if (!stale && changed > pressed) {
+    stale = true;
+    held();
+  }
+  if (!stale) deeds[action.name](action.context);
 }
 
 function picture() {
@@ -182,7 +199,8 @@ function heard(source, message) {
 
 function activated(event) {
   if (!event.target.closest?.("[data-jui-a11y]")) return;
-  stale = unsettled(performance.now());
+  pressed = performance.now();
+  stale = unsettled(pressed);
   if (stale) held();
 }
 
@@ -201,7 +219,10 @@ export async function openShell(name, table, keeps, lists) {
   window.addEventListener("drop", guard, true);
   byId("screen").addEventListener("pointerdown", down);
   byId("screen").addEventListener("pointerup", up);
-  window.addEventListener("keydown", () => { stale = false; }, true);
+  window.addEventListener("keydown", () => {
+    stale = false;
+    pressed = performance.now();
+  }, true);
   window.addEventListener("click", activated, true);
   timer = setTimeout(cannot, DRAW_MS);
   setTimeout(slow, SLOW_MS);
