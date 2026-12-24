@@ -8,8 +8,22 @@ enum { PERCENT = 100, NEW_MOST_PERCENT = 95 };
 
 _Static_assert(sizeof(placesim_result) == PLACEREPLAY_PUSHED_OUT * sizeof(uint64_t), "a result is twelve figures");
 
+static const placereplay *replayed;
+
 static bool came_earlier(const placerule_job *left, const placerule_job *right) {
     return left->number < right->number;
+}
+
+static placerule_job with_source(const placerule_job *job) {
+    placerule_job told = *job;
+    told.guessed = replayed->answers[job->number].guessed;
+    return told;
+}
+
+static bool goes_first(const placerule_job *left, const placerule_job *right) {
+    placerule_job one = with_source(left);
+    placerule_job other = with_source(right);
+    return placerule_before(&one, &other);
 }
 
 static placerule_answer first_that_fits(const placerule_question *question) {
@@ -24,7 +38,7 @@ static placerule_answer first_that_fits(const placerule_question *question) {
 }
 
 placereplay_rc placereplay_run(placereplay *work, placereplay_guess guess, placereplay_rule rule, placereplay_total *total) {
-    static const placesim_rule rules[PLACEREPLAY_RULES] = {{came_earlier, first_that_fits}, {placerule_before, placerule_least_loaded}};
+    static const placesim_rule rules[PLACEREPLAY_RULES] = {{came_earlier, first_that_fits}, {goes_first, placerule_least_loaded}};
     placesim_plan plan = {.machines = work->machines,
                           .jobs = work->jobs,
                           .machine_count = work->input->machines->count,
@@ -32,6 +46,7 @@ placereplay_rc placereplay_run(placereplay *work, placereplay_guess guess, place
                           .rule = rules[rule],
                           .prognosis = {work, placereplay_expect, placereplay_ended}};
     placesim_result result;
+    replayed = work;
     work->guess = guess;
     work->ends = 0;
     work->pushed_out = 0;

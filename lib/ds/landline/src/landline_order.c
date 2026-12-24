@@ -16,7 +16,7 @@ uint32_t landline_find(const landline *line, uint32_t seat) {
 }
 
 static bool goes_before(const landline_change *change, const landline_change *other) {
-    if (change->repair != other->repair) return change->repair != 0;
+    if (change->repair != other->repair) return change->repair > other->repair;
     return change->place < other->place;
 }
 

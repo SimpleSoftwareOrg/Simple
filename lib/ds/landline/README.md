@@ -10,7 +10,7 @@ A fact is one flat row of fixed size; the fields a kind does not name are not re
 
 | Fact | Fields | Effect | Refused |
 |---|---|---|---|
-| joined | seat, change, repair | the change gets a place behind all others | landing open, seat used, the same change waits already, 64 changes |
+| joined | seat, change, repair, alone | the change gets a place behind all others of its kind | a repair number above 2, landing open, seat used, the same change waits already, 64 changes |
 | left | seat, why, check, other seat | the change goes; why, check and other seat are for the reader of the facts | landing open, no such seat |
 | landing | digest | opens a landing of the stack with this digest | landing open, no such stack, main alone |
 | landed | digest | the digest becomes the one of main, its changes and all marks go | no landing open, other digest |
@@ -24,7 +24,10 @@ A fact is one flat row of fixed size; the fields a kind does not name are not re
 
 - **Seat.** Seats only rise: a new one is above `newest_seat`, so none is used twice. A new version of a change joins
   with a new seat after the old one left.
-- **Order.** Repairs of main first, then by place.
+- **Order.** `repair` is 2 for a repair for production, 1 for a repair of latest (the newest main) and 0 for all others.
+  First 2, then 1, then 0, each by place. The caller says which it is.
+- **Alone.** A mark for a change of the rules, the tools or the judge. The line only remembers it, also while the change is
+  held; `lib/ds/landrule` keeps such a change out of every stack with another one.
 - **Digest.** `landline_digest(line, depth)` stands for main (depth 0) or main plus the first `depth` changes. It is
   mixed from the digest one step before and the seat, so it changes with every change ahead, with the order and with
   main, and a landing keeps the digests of the longer stacks. It is 0 when the line is shorter, and as long as no
@@ -36,12 +39,13 @@ A fact is one flat row of fixed size; the fields a kind does not name are not re
   A repeat takes the row of the build with the same digest. Otherwise a free row is used, then the one of
   the oldest build that is not current. A free row has number 0.
 - **Held.** A held change is in no stack but counts among the 64. When its blocker has left the line, landed or not, it
-  gets a new place behind all others by itself; a repair stays ahead of the changes that are none. In `changes` the
-  first `landline_waiting(line)` are the order, the held ones follow. `blocker` stays set afterwards: it says that the
-  change was held before, and behind whom.
+  gets a new place by itself, behind all others with the same `repair`. In `changes` the first `landline_waiting(line)`
+  are the order, the held ones follow. `blocker` stays set afterwards: it says that the change was held before, and behind
+  whom.
 
 What to build, when to land and whose fault a red is: not here.
 
 `tests/landline_test.c` covers what facts do, `tests/landline_refusal_test.c` their refusals,
-`tests/landline_build_test.c` the builds, `tests/landline_held_test.c` held changes, and `tests/landline_fuzz.c` random
-facts: no seat twice, the order, the limits, no byte changed by a refused fact, and the same state from the same facts.
+`tests/landline_order_test.c` the kinds of repairs and the mark `alone`, `tests/landline_build_test.c` the builds,
+`tests/landline_held_test.c` held changes, and `tests/landline_fuzz.c` random facts: no seat twice, the order, the limits,
+no byte changed by a refused fact, and the same state from the same facts.

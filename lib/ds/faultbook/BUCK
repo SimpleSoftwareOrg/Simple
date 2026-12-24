@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "faultbook",
+    srcs = [
+        "src/faultbook_apply.c",
+        "src/faultbook_close.c",
+        "src/faultbook_guard.c",
+        "src/faultbook_kind.c",
+        "src/faultbook_open.c",
+    ],
+    headers = [
+        "faultbook.h",
+        "src/faultbook_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "faultbook_kit",
+    srcs = ["tests/faultbook_kit.c"],
+    headers = ["tests/faultbook_kit.h"],
+    exported_deps = [":faultbook"],
+)
+
+c_test(name = "faultbook_r9_test", srcs = ["tests/faultbook_r9_test.c"], deps = [":faultbook_kit"])
+
+c_test(name = "faultbook_r11_test", srcs = ["tests/faultbook_r11_test.c"], deps = [":faultbook_kit"])
+
+c_test(name = "faultbook_return_test", srcs = ["tests/faultbook_return_test.c"], deps = [":faultbook_kit"])
+
+c_test(name = "faultbook_limits_test", srcs = ["tests/faultbook_limits_test.c"], deps = [":faultbook_kit"])
+
+c_fuzz(name = "faultbook_fuzz", srcs = ["tests/faultbook_fuzz.c"], deps = [":faultbook"])
