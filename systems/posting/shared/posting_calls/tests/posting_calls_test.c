@@ -53,26 +53,26 @@ static void t_calls_a_refusal_after_a_lost_answer(ctest_t *test) {
 static void t_calls_a_send_is_under_way_until_it_ends(ctest_t *test) {
     static const uint16_t MAKES[] = {POSTING_CALLS_SEND, POSTING_CALLS_PUBLISH};
     for (size_t index = 0; index < sizeof MAKES / sizeof MAKES[0]; index++) {
-        posting_book_pub pub = {0};
-        posting_calls_note_started(&pub, MAKES[index]);
-        CHECK_EQ_U64(test, pub.sent.is_under_way, 1);
-        CHECK_EQ_U64(test, pub.sent.has_left, 0);
-        posting_calls_note_left(&pub, MAKES[index]);
-        CHECK_EQ_U64(test, pub.sent.has_left, 1);
-        posting_calls_note_ended(&pub, &(posting_calls_end){.operation = MAKES[index], .result = POSTING_CALLS_LIVE});
-        CHECK_EQ_U64(test, pub.sent.has_left, 1);
-        posting_calls_note_ended(&pub, &(posting_calls_end){.operation = MAKES[index], .result = POSTING_CALLS_RATE_LIMITED});
-        CHECK_EQ_U64(test, pub.sent.is_under_way + pub.sent.has_left, 0);
+        memset(&calls_pub, 0, sizeof calls_pub);
+        posting_calls_note_started(&calls_pub, MAKES[index]);
+        CHECK_EQ_U64(test, calls_pub.sent.is_under_way, 1);
+        CHECK_EQ_U64(test, calls_pub.sent.has_left, 0);
+        posting_calls_note_left(&calls_pub, MAKES[index]);
+        CHECK_EQ_U64(test, calls_pub.sent.has_left, 1);
+        posting_calls_note_ended(&calls_pub, &(posting_calls_end){.operation = MAKES[index], .result = POSTING_CALLS_LIVE});
+        CHECK_EQ_U64(test, calls_pub.sent.has_left, 1);
+        posting_calls_note_ended(&calls_pub, &(posting_calls_end){.operation = MAKES[index], .result = POSTING_CALLS_RATE_LIMITED});
+        CHECK_EQ_U64(test, calls_pub.sent.is_under_way + calls_pub.sent.has_left, 0);
     }
 }
 
 static void t_calls_a_change_or_a_look_is_no_send(ctest_t *test) {
     static const uint16_t OTHERS[] = {POSTING_CALLS_EDIT, POSTING_CALLS_DELETE, 4};
     for (size_t index = 0; index < sizeof OTHERS / sizeof OTHERS[0]; index++) {
-        posting_book_pub pub = {0};
-        posting_calls_note_started(&pub, OTHERS[index]);
-        posting_calls_note_left(&pub, OTHERS[index]);
-        CHECK_EQ_U64(test, pub.sent.is_under_way + pub.sent.has_left, 0);
+        memset(&calls_pub, 0, sizeof calls_pub);
+        posting_calls_note_started(&calls_pub, OTHERS[index]);
+        posting_calls_note_left(&calls_pub, OTHERS[index]);
+        CHECK_EQ_U64(test, calls_pub.sent.is_under_way + calls_pub.sent.has_left, 0);
     }
 }
 
