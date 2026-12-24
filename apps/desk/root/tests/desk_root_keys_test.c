@@ -198,7 +198,7 @@ static bool desk_keys_setup_unlocked_qmp(void) {
     if (!desk_kit_configure_desk(&keys_kit)) return false;
     desk_kit_bring_qmp_up(&keys_kit);
     keys_kit.auto_answer_landmark = 1u;
-    if (!desk_kit_run_turns(&keys_kit, 6u, 100u)) return false;
+    if (!desk_kit_run_turns(&keys_kit, 6u, 100u) || !desk_kit_finish_start(&keys_kit)) return false;
     return !desk_app_host_locked(&keys_kit.app);
 }
 

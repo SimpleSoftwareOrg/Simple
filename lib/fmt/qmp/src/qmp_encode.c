@@ -176,6 +176,29 @@ qmp_codec_rc qmp_encode_key(core_buf_t *out, core_str_t qcode, bool down) {
     return finish_line(&writer, out);
 }
 
+static bool qmp_ups_valid(const core_str_t *keys, size_t key_count, const qmp_button *buttons, size_t button_count) {
+    for (size_t index = 0u; index < key_count; index++) {
+        if (!qcode_valid(keys[index])) return false;
+    }
+    for (size_t index = 0u; index < button_count; index++) {
+        if (button_name(buttons[index]) == NULL) return false;
+    }
+    return true;
+}
+
+qmp_codec_rc qmp_encode_ups(core_buf_t *out, const core_str_t *keys, size_t key_count,
+                            const qmp_button *buttons, size_t button_count) {
+    json_writer_t writer;
+    if (out == NULL || !qmp_ups_valid(keys, key_count, buttons, button_count) || !json_w_init(&writer, out)) {
+        return QMP_CODEC_ARG;
+    }
+    begin_input_events(&writer);
+    for (size_t index = 0u; index < key_count; index++) write_key_event(&writer, keys[index], false);
+    for (size_t index = 0u; index < button_count; index++) write_button_event(&writer, button_name(buttons[index]), false);
+    end_input_events(&writer);
+    return finish_line(&writer, out);
+}
+
 qmp_codec_rc qmp_encode_screendump(core_buf_t *out, core_str_t filename) {
     json_writer_t writer;
     if (out == NULL || !filename_valid(filename) || !json_w_init(&writer, out)) {

@@ -327,6 +327,7 @@ static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {
     {GUEST_GUESTMON_POINTER_MOVE, &guestmon_pointer_move_entry},
     {GUEST_GUESTMON_BUTTON, &guestmon_button_entry},
     {GUEST_GUESTMON_KEY, &guestmon_key_entry},
+    {GUEST_GUESTMON_RELEASE, &guestmon_release_entry},
     {GUEST_GUESTMON_SCREENDUMP, &guestmon_screendump_entry},
     {GUEST_GUESTMON_DONE, &guestmon_done_entry},
     {GUEST_GUESTMON_SHOT_DONE, &guestmon_shot_done_entry},

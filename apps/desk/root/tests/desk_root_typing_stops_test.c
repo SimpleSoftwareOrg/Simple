@@ -286,6 +286,7 @@ static void t_desk_keys_after_a_restart_mid_chord_all_is_let_go(ctest_t *test) {
     (void)desk_app_turn(&keys_kit.app);
     (void)desk_app_turn(&keys_kit.app);
     CHECK(test, desk_kit_restart(&keys_kit));
+    keys_kit.keep_start_release = 1u;
     desk_kit_bring_qmp_up(&keys_kit);
     CHECK(test, desk_kit_run_turns(&keys_kit, 12u, 1000u));
     CHECK(test, desk_keys_place(keys_tab_up) != 0u);

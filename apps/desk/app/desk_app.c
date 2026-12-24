@@ -264,12 +264,11 @@ static desk_app_rc desk_app_open_and_clear(desk_app *app) {
     return DESK_APP_OK;
 }
 
-static void desk_app_assume_keys_held(desk_app *app) {
+static void desk_app_assume_space_held(desk_app *app) {
     const input_state *input = desk_app_input_state(app);
     if (input == NULL) return;
-    uint8_t cut = input->cut_at_start;
-    if (cut == INPUT_ACTIVE_IDLE || cut == INPUT_ACTIVE_CLICK || cut == INPUT_ACTIVE_MOVE) return;
-    desk_keys_assume_held(&app->mon_keys_down, cut != INPUT_ACTIVE_KEY);
+    if (input->cut_at_start != INPUT_ACTIVE_TYPE && input->cut_at_start != INPUT_ACTIVE_BLOB_TYPE) return;
+    desk_app_keys_set(&app->mon_keys_down, GUESTMON_KEY_SPACE, true);
 }
 
 desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_app_config *config) {
@@ -287,7 +286,8 @@ desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_ap
     if (opened != DESK_APP_OK) return opened;
     desk_app_lookup_selectors(app);
     app->open = 1u;
-    desk_app_assume_keys_held(app);
+    app->mon_start_release = 1u;
+    desk_app_assume_space_held(app);
     return DESK_APP_OK;
 }
 

@@ -206,6 +206,13 @@ typedef struct desk_content_query {
     uint8_t reserved[2];
 } desk_content_query;
 
+typedef struct desk_app_mon_msg {
+    uint16_t driver_kind;
+    uint16_t reserved;
+    uint32_t len;
+    const void *payload;
+} desk_app_mon_msg;
+
 typedef struct desk_app_memory {
     _Alignas(8) unsigned char host_bytes[DESK_APP_HOST_MEMORY_BYTES];
     _Alignas(16) unsigned char scratch[DESK_APP_SCRATCH_BYTES];
@@ -259,7 +266,8 @@ typedef struct desk_app {
     uint8_t clock_started;
     uint8_t open;
     uint8_t input_end_pending;
-    uint8_t reserved_state[2];
+    uint8_t mon_start_release;
+    uint8_t reserved_state[1];
     uint64_t mon_active_req_id;
     uint64_t mon_active_req_num;
     desk_app_keys mon_keys_down;
@@ -307,6 +315,8 @@ extern const desk_app_bridge_row desk_app_bridge_table[DESK_APP_BRIDGE_COUNT];
 int64_t desk_app_wall_us(const desk_app *app);
 uint32_t desk_app_blob_desk_key(desk_app *app, const desk_app_mon_req *req, uint16_t *out_key, uint8_t *out_pressed);
 void desk_app_fail_head(desk_app *app, uint32_t error_code);
+void desk_app_dispatch_mon_payload(desk_app *app, const desk_app_mon_req *req, const desk_app_mon_msg *msg);
+bool desk_app_dispatch_release(desk_app *app);
 bool desk_app_word_holds(desk_app *app);
 uint32_t desk_app_word_waiting(const desk_app *app);
 bool desk_app_word_answer(desk_app *app, uint32_t number, bool shown);
