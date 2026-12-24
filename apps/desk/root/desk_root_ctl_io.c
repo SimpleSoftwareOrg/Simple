@@ -57,6 +57,7 @@ desk_app_rc desk_root_open_ctl(desk_root_world *world, desk_app *app, desk_ctl_s
     ctl->stat_port = world->ctl_stat;
     ctl->mono = world->mono;
     ctl->wall = world->wall;
+    ctl->has_reader = app->memory->pages.ready ? 1u : 0u;
     ctl->owner_uid = settings->has_owner_uid != 0u ? settings->owner_uid : settings->lock_uid;
     ctl->verifier_secret_len = desk_ctl_u8_from_u32(desk_ctl_u32_from_size(settings->verifier_secret_name.len));
     desk_root_copy_zstr(ctl->verifier_secret_name, sizeof ctl->verifier_secret_name,
@@ -185,6 +186,8 @@ static uint8_t desk_root_request_kind(uint8_t mode) {
     if (mode == DESK_CTL_MODE_REST) return DESK_CTL_REQ_REST;
     if (mode == DESK_CTL_MODE_ENABLE) return DESK_CTL_REQ_ENABLE;
     if (mode == DESK_CTL_MODE_DISABLE) return DESK_CTL_REQ_DISABLE;
+    if (mode == DESK_CTL_MODE_LOOK) return DESK_CTL_REQ_LOOK;
+    if (mode == DESK_CTL_MODE_NOLOOK) return DESK_CTL_REQ_NOLOOK;
     return 0u;
 }
 

@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_embed")
+
+c_embed(
+    name = "desk_lib_text",
+    src = "lib.sh",
+    symbol = "desk_lib_text",
+    max_bytes = 65536,
+    nul = True,
+    visibility = ["PUBLIC"],
+)

@@ -218,6 +218,7 @@ static void open_beside(uint8_t card, uint8_t beside) {
     look_kit_ledger.limit = RUN_RUNS_MAX;
     newest->phase = card;
     older->phase = beside;
+    older->beside = 1;
     if (beside == RUN_PHASE_HARVESTING) {
         older->stage = RUN_STAGE_HARVEST;
         older->reason = RUN_PATCH_WHY_CONTAINER;
@@ -245,6 +246,22 @@ static size_t most_beside(uint8_t card) {
 static void t_every_card_beside_a_working_run_leaves_room(ctest_t *test) {
     for (uint8_t card = RUN_PHASE_PREPARING; card <= RUN_PHASE_DISCARDED; card++) {
         CHECK(test, most_beside(card) + LOG_SHARE + LABEL_REPAIR <= ROOM_KIT_FRAME_BYTES);
+    }
+}
+
+static bool ended_has_room(uint8_t card, uint8_t outcome, uint8_t cause) {
+    open_beside(card, RUN_PHASE_READY);
+    look_kit_ledger.rows[0].outcome = outcome;
+    look_kit_ledger.rows[0].cause = cause;
+    return room_kit_words(ROOM_KIT_ALL) + LOG_SHARE + LABEL_REPAIR <= ROOM_KIT_FRAME_BYTES && look_kit_emits() &&
+           look_kit_has("\"other\":[{\"id\":\"18446744073709551");
+}
+
+static void t_a_card_below_an_ended_run_leaves_room(ctest_t *test) {
+    for (uint8_t card = RUN_PHASE_PREPARING; card <= RUN_PHASE_DISCARDED; card++) {
+        for (uint8_t outcome = 0; outcome <= RUN_AGENT_CRASHED; outcome++) {
+            for (uint8_t cause = 0; cause <= RUN_AGENT_CAUSE_NO_ANSWER; cause++) CHECK(test, ended_has_room(card, outcome, cause));
+        }
     }
 }
 
@@ -314,4 +331,5 @@ CTEST_SUITE("run_room",
             {"earlier_runs_that_failed_leave_room_too", t_earlier_runs_that_failed_leave_room_too},
             {"a_second_working_run_leaves_room_too", t_a_second_working_run_leaves_room_too},
             {"the_fullest_screen_leaves_room_for_the_log", t_the_fullest_screen_leaves_room_for_the_log},
+            {"a_card_below_an_ended_run_leaves_room", t_a_card_below_an_ended_run_leaves_room},
             {"every_card_beside_a_working_run_leaves_room", t_every_card_beside_a_working_run_leaves_room})

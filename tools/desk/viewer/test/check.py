@@ -474,12 +474,17 @@ def guest(folder):
     # A sign-in: a person types the marker, hands back, and Simple goes on.
     job_page(folder, hand, reader, "/login")
     reader.wait("the sign-in page", lambda _, rows: named(rows, "password", "House word"))
+    settled(reader)  # Chrome throws clicks away until the page has shown its first picture, and this one is not looked at afterwards
+    seen = len(site_log(folder))
     screen = Screen(link(folder))
     screen.greet()
     screen.click(200, 165)
     time.sleep(0.3)
     screen.type(password, False)
-    wait_for("the page to count the letters", lambda: any(row.get("get") == f"/typed/{len(password)}" for row in site_log(folder)))
+    try:
+        wait_for("the page to count the letters", lambda: any(row.get("get") == f"/typed/{len(password)}" for row in site_log(folder)))
+    except Stop as why:
+        raise Stop(f"{why}; of {len(password)} letters it counted {[row['get'][7:] for row in site_log(folder)[seen:] if row.get('get', '').startswith('/typed/')][-1:]}") from None
     screen.finish()
     handed_back(run)
     job_page(folder, hand, reader, "/other")

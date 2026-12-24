@@ -60,6 +60,7 @@ Entry names carry the `guest.` prefix required by `tools/evlock.py lint`.
 | 52 | 4148 | `consolelock.probe` (library) | 8 B | none | external |
 | 53 | 4149 | `consolelock.locked` (library) | 16 B | none | external |
 | 54 | 4150 | `consolelock.unlocked` (library) | 8 B | none | external |
+| 55 | 4151 | `guest.input_end_wanted` | 8 B | none | external |
 
 ## Ranges and padding
 
@@ -73,7 +74,7 @@ Console probe inputs leave `status` and setting values unbounded so `console_loc
 
 ## Fuzz smoke
 
-`guest_values_fuzz` validates all 55 entries, including the driver library entries (42..54).
+`guest_values_fuzz` validates all 56 entries, including the driver library entries (42..54).
 
 ## Lock file
 

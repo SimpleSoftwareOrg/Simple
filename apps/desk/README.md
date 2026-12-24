@@ -8,6 +8,11 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 
 - `apps/desk/app`: composition root library (`desk_application`, bridge table, key/coordinate maps,
   driver loop wiring, external input gate, replay).
+- `apps/desk/keys`: the keys held down on the guest's keyboard.
+- `apps/desk/maps`: the key and coordinate maps and the rule for a secret's name.
+- `apps/desk/pages`: loads a format 2 plan with its site's description and asks the page reader for `work.page_run`.
+- `apps/desk/link`: writes the start page of the guest, with the loaded plan's start address behind its one link.
+- `apps/desk/opening`: lets go of every key before a page is brought up, and passes on the order to write the link.
 - `apps/desk/ctl_cfg`: pure parsers, validators, playbook/read-back converters, and path/owner helpers.
 - `apps/desk/guest_cfg`: the guest's settings, from the settings file to the guest launch settings.
 - `apps/desk/ctl_status`: status text and name helpers, status file reader, and net counter status renderer.
@@ -27,6 +32,7 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 | `work.guest_key_wanted` | `guest.input_key_wanted` | Bridge table |
 | `work.guest_screen_wanted` | `guest.screen_wanted` | Bridge table |
 | `work.run_started` | `guest.input_run_started` | Bridge table (`run_id`, `site_id`) |
+| `work.run_ended`, `work.page_release_wanted` | `guest.input_end_wanted` | Bridge table (no field); parts of the ended act are dropped |
 | `guest.input_refused` | `work.guest_input_refused` | Bridge table |
 | `guest.input_done` | `work.guest_input_done` | Bridge table |
 | `guest.screen_frame` | `work.guest_screen_frame` | Bridge table (also direct fold to `evidence`) |
@@ -51,6 +57,10 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 | `work.media_stage_wanted` / `staged` | `desk_media.c` | Stages `image_1..image_4` (`0640`); clears on run end, start, and claim |
 | `work.io_blob_stored` | `lib/drv/blobs` | Shared `stored_only` row for `https` and `guestmon` |
 | `framecheck.wanted` / `framecheck.done` | `lib/drv/framecheck` | Bound at driver 3; hash and crop screen checks over the blob window |
+| `work.page_asked` / `pageread.done` | `lib/drv/pageread` through `apps/desk/pages` | Bound at driver 4, only with `--reader-socket`; the names come from the plan in memory |
+| `work.page_stopped` | `lib/drv/pageread` | Ends an open question |
+| `work.page_release_wanted` / `page_released` | `apps/desk/opening` | Alt goes up first; the answer comes when the guest has taken all of it |
+| `work.page_link_wanted` / `page_link_written` | `apps/desk/link` through `apps/desk/opening` | Only with `--guest-folder`; otherwise "cannot write" |
 | Playbook screen checks | `apps/desk/ctl` settings apply | Crop blobs checked via `blobs_drv`; `work.screen_checks_loaded` follows load and mods |
 | Playbook control checks | `apps/desk/ctl` settings apply | Crop blobs checked; `work.control_checks_loaded` follows screen checks and load |
 | `events.raw` | `lib/rt/evhost` / `lib/rt/evreplay` | Replayed before any driver runs |
@@ -156,13 +166,14 @@ and `Mcp-Name` headers. Seams 2, 3, 4, 5, 6, 7, 9, 10, and 11 are also closed in
   The root `desk-net-counter.service` and timer from `tools/deskimage` run the installed
   `/usr/local/libexec/desk-net-counter` script (mode `0755`) every `60` s; install the script with both units.
 - `desk_worker clear SITE --spool DIR`, `rest SITE MINUTES --spool DIR`, `enable SITE --spool DIR`, and
-  `disable SITE --spool DIR` each write one request file atomically (mode `0600`) to a `0700` spool
+  `disable SITE --spool DIR`, `look SITE --spool DIR` and `nolook SITE --spool DIR` each write one request file atomically (mode `0600`) to a `0700` spool
   directory and exit. Each opens only that directory.
 - A settings file (`--settings PATH`) loads playbooks (checked by SHA-256), read-back scripts, hours, rest,
   step classes, retention, verifier timeout, read-back wait, club config, console settings, landmarks,
   input caps, frame, seed, and screen size. Only differing values emit events.
 - `site_hours` and `site_rest` remain global defaults; per-site `rest`, `enable`, and `disable` requests
-  append `work.site_rested` or `work.site_enabled_set` for one site.
+  append `work.site_rested` or `work.site_enabled_set` for one site; `look` and `nolook` append
+  `work.site_looking_set`, for our own test pages only.
 - The status file shows per site `enabled`, `resting_until_utc`, `rest_length_s`, and `warnings_7d`, plus
   `last_control_site`, `last_control_command`, `last_control_outcome`, and `last_control_reason`.
 - The status file also shows `last_run_tokens_in` and `last_run_tokens_out` of the last finished run from

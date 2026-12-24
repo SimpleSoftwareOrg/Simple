@@ -4,10 +4,10 @@
 #include "lib/view/argpick/argpick.h"
 #include "systems/trade/mix/mix_views/src/mix_views_part.h"
 
-enum { RECEIPT_KEYS = 4, RANGE_KEYS = 4, PLAIN_RANGE_KEYS = 3, NIGHT_KEYS = 1, REGISTERS = 3, HOUR_LAST = 23 };
+enum { RECEIPT_KEYS = 4, RANGE_KEYS = 6, PLAIN_RANGE_KEYS = 5, NIGHT_KEYS = 1, REGISTERS = 3, HOUR_LAST = 23 };
 
 static const char *const receipt_names[RECEIPT_KEYS] = {"date", "register", "hour", "offset"};
-static const char *const range_names[RANGE_KEYS] = {"date", "from", "to", "category"};
+static const char *const range_names[RANGE_KEYS] = {"date", "from_date", "to_date", "from", "to", "category"};
 static const char *const night_names[NIGHT_KEYS] = {"date"};
 static const char *const register_words[REGISTERS] = {"door", "bar", "other"};
 static const uint8_t register_codes[REGISTERS] = {MIX_REG_DOOR, MIX_REG_BAR, MIX_REG_OTHER};
@@ -17,8 +17,8 @@ static const args_keys registers = {.names = register_words, .count = REGISTERS}
 static const args_field date_required = {.name = "date", .missing = "date: required.",
                                          .wrong = "date: give a night as YYYY-MM-DD."};
 static const args_field date_field = {.name = "date", .wrong = "date: give a night as YYYY-MM-DD."};
-static const args_field from_field = {.name = "from", .wrong = "from: give a night as YYYY-MM-DD."};
-static const args_field to_field = {.name = "to", .wrong = "to: give a night as YYYY-MM-DD."};
+static const args_field from_field = {.name = "from_date", .wrong = "from_date: give a night as YYYY-MM-DD."};
+static const args_field to_field = {.name = "to_date", .wrong = "to_date: give a night as YYYY-MM-DD."};
 static const args_field register_field = {.name = "register", .wrong = "register: give door, bar or other."};
 static const args_field hour_field = {.name = "hour", .wrong = "hour: give a whole number from 0 to 23.", .low = 0,
                                       .high = HOUR_LAST};
@@ -85,10 +85,10 @@ static void read_category(mix_views_run *run) {
 
 static void check_range(mix_views_run *run, args_rc date, args_rc from_rc, args_rc to_rc) {
     if (args_failing(run->reader)) return;
-    if (date == ARGS_GIVEN && (from_rc == ARGS_GIVEN || to_rc == ARGS_GIVEN)) args_fail(run->reader, "give date, or from and to, not both.");
-    else if (date != ARGS_GIVEN && (from_rc != ARGS_GIVEN || to_rc != ARGS_GIVEN)) args_fail(run->reader, "give date, or from and to.");
-    else if (run->query.first > run->query.last) args_fail(run->reader, "from: must not be after to.");
-    else if (run->query.last - run->query.first >= MIX_VIEWS_NIGHTS_MAX) args_fail(run->reader, "from and to: at most 62 nights.");
+    if (date == ARGS_GIVEN && (from_rc == ARGS_GIVEN || to_rc == ARGS_GIVEN)) args_fail(run->reader, "give date, or from_date and to_date, not both.");
+    else if (date != ARGS_GIVEN && (from_rc != ARGS_GIVEN || to_rc != ARGS_GIVEN)) args_fail(run->reader, "give date, or from_date and to_date.");
+    else if (run->query.first > run->query.last) args_fail(run->reader, "from_date: must not be after to_date.");
+    else if (run->query.last - run->query.first >= MIX_VIEWS_NIGHTS_MAX) args_fail(run->reader, "from_date and to_date: at most 62 nights.");
 }
 
 bool mix_views_parse_range(mix_views_run *run, bool with_category) {
@@ -98,8 +98,10 @@ bool mix_views_parse_range(mix_views_run *run, bool with_category) {
     args_rc to_rc;
     if (!known(run, range_names, with_category ? RANGE_KEYS : PLAIN_RANGE_KEYS)) return false;
     date = argday_day_2000(run->reader, &date_field, &night);
-    from_rc = argday_day_2000(run->reader, &from_field, &run->query.first);
-    to_rc = argday_day_2000(run->reader, &to_field, &run->query.last);
+    args_field first = args_old_spelling(run->reader, &from_field, "from");
+    args_field last = args_old_spelling(run->reader, &to_field, "to");
+    from_rc = argday_day_2000(run->reader, &first, &run->query.first);
+    to_rc = argday_day_2000(run->reader, &last, &run->query.last);
     if (date == ARGS_GIVEN) {
         run->query.first = night;
         run->query.last = night;

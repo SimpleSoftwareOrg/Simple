@@ -7,8 +7,8 @@ and keeps no state. `mix.status` answers `get_sales_status` and `mix.backfill` a
 | Tool | Arguments | Answer |
 |---|---|---|
 | `list_sales_receipts` | `date` (required), `register` (`door`, `bar`, `other`), `hour` 0..23, `offset` 0..16,384 | the night's receipts by completion time (then by number): time, till, number, total, payment split and tip from Money, refund and status, then each line: quantity, product, category (or "tip"), unit price, line total |
-| `list_sales_products` | `date`, or `from` and `to` (at most 62 nights); `category` (a category name) | per product, by revenue: quantity, revenue, share of the total; the header gives the total and the bar income |
-| `list_sales_categories` | `date`, or `from` and `to` | per category (and "no category"): quantity, revenue, share of the total; comps at the door; tips |
+| `list_sales_products` | `date`, or `from_date` and `to_date` (at most 62 nights; the old `from`, `to` are still read); `category` (a category name) | per product, by revenue: quantity, revenue, share of the total; the header gives the total and the bar income |
+| `list_sales_categories` | `date`, or `from_date` and `to_date` | per category (and "no category"): quantity, revenue, share of the total; comps at the door; tips |
 | `list_sales_hours` | `date` (required) | per hour from noon to noon, the total and each category's quantity and revenue |
 
 ## Rules
@@ -42,7 +42,7 @@ All sales detail is read through the connector's `sales` actions; only `backfill
 
 - **Detail starts at the deploy.** Receipt lines are kept only for nights read since sales detail went live. An
   earlier night shows its payments alone: `receipts` marks them "payment only" (or "known from Money only" when voided
-  or still open), and the other views say how many receipts have no lines read. Ask `backfill` with `from` and `to` (at
+  or still open), and the other views say how many receipts have no lines read. Ask `backfill` with `from_date` and `to_date` (at
   most 92 nights, the last one over), then read `status` ("Backfill nights with lines: N of M") until every night is in.
   It reads one call every 6 s, never while an event runs, so about 400 receipts take under an hour; it changes no money
   figure. A new request replaces the one running.

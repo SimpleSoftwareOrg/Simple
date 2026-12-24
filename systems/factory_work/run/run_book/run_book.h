@@ -76,7 +76,8 @@ typedef struct run_ledger_row {
     char title[RUN_BRIEF_TITLE_KEPT];
     uint8_t place;
     uint8_t source;
-    uint8_t place_reserved[6];
+    uint8_t beside;
+    uint8_t beside_reserved[5];
 } run_ledger_row;
 
 typedef struct run_ledger_book {
@@ -95,6 +96,8 @@ uint32_t run_ledger_index(const run_ledger_book *book, uint64_t run_id);
 uint64_t run_ledger_places(const run_ledger_book *book);
 bool run_ledger_holds_place(const run_ledger_book *book, uint8_t place);
 const run_ledger_row *run_ledger_second(const run_ledger_book *book);
+const run_ledger_row *run_ledger_beside(const run_ledger_book *book);
+void run_ledger_set_beside(run_ledger_book *book);
 bool run_ledger_held(const run_ledger_row *row);
 bool run_ledger_in_flight(const run_ledger_row *row);
 uint32_t run_ledger_earlier_in_flight(const run_ledger_book *book);

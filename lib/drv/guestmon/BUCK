@@ -15,6 +15,7 @@ c_library(
         "src/guestmon_internal.h",
     ],
     deps = [
+        "//lib/fmt/pngrows:pngrows",
         "//lib/mod/io/catalog:catalog",
     ],
     exported_deps = [
@@ -47,6 +48,7 @@ c_library(
         "//lib/rt/evhost:evhost",
         "//lib/sim/qmpsim:qmpsim",
         "//lib/sim/simclock:simclock",
+        "//lib/sim/simforeign:simforeign",
         "//lib/sim/simfs:simfs",
     ],
 )

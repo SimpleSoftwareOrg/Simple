@@ -16,7 +16,7 @@ accept that policy change (`docs/posting/content.md` §3).
 length from the job, and stages it as `image_1..image_4`.
 **What Simple must build.**
 - `systems/posting/assist/desk_ask`: stop refusing images (`src/desk_ask_claim.c`); return hash, bytes and address per slot (`src/desk_ask_reply.c`).
-- `systems/desk/work/catalog` and `systems/desk/work/club_calls`: append the address field and strict parser (`systems/desk/work/catalog/work_club.h`).
+- `systems/desk/work/catalog` and `systems/desk/work/club_calls`: append the address field and strict parser (`systems/desk/work/catalog_club/catalog_club.h`).
 - `systems/desk/work/content_bind`: fetch via `lib/mod/outcall`/`lib/drv/https`, verify hash/length, emit `work.media_stage_wanted`
   (`systems/desk/work/content_bind/README.md`).
 - `apps/desk/app/desk_media.c`: `lib/drv/blobs`/`lib/drv/https` cap `1048576` bytes (`lib/drv/blobs/blobs.h`; `lib/drv/https/https.h`); larger needs streaming.
@@ -25,7 +25,7 @@ length from the job, and stages it as `image_1..image_4`.
 HTTPS GET per image to its public address, so that host and the operator address see it; bytes stay in desk storage/staging and never return
 to the club. Guest: only the read-only share (`docs/posting/desk.md` §3).
 **Sizes and limits.** 4 images per post; 256-byte address; 32-byte variant (`docs/posting/records.md` §7; `docs/posting/content.md` §3;
-`systems/venue/calendar/catalog/calendar_catalog.h`). Claim allows `1..16777216` bytes (`systems/desk/work/catalog/work_club.h`;
+`systems/venue/calendar/catalog/calendar_catalog.h`). Claim allows `1..16777216` bytes (`systems/desk/work/catalog_club/catalog_club.h`;
 `systems/desk/work/club_calls/README.md`), but desk blob and HTTPS cap at `1048576` (`lib/drv/blobs/blobs.h`; `lib/drv/https/https.h`;
 `systems/desk/work/content_bind/README.md`). Budget `10000` ms default, `15000` max (`lib/drv/https/README.md`;
 `lib/mod/outcall/catalog/outcall_catalog.h`); staging `image_1..image_4`, mode `0640` in `0750` (`apps/desk/root/README.md`;
@@ -63,7 +63,7 @@ log. Guest: read-only share only (`docs/posting/desk.md` §3).
 **Sizes and limits.** Same 4-image, 256-byte address, 32-byte variant bounds (`docs/posting/records.md` §7; `docs/posting/content.md` §3).
 `lib/drv/media` parts are `1048576` bytes, at most `64` parts and `67108864` bytes per upload, `16` open uploads, store cap set by root
 (`lib/drv/media/README.md`); `lib/drv/mediaserve` allows `4` connections and a 10-minute answer (`lib/drv/mediaserve/README.md`). Claim
-allows `16777216` bytes (`systems/desk/work/club_calls/README.md`; `systems/desk/work/catalog/work_club.h`), while desk HTTPS/blob caps
+allows `16777216` bytes (`systems/desk/work/club_calls/README.md`; `systems/desk/work/catalog_club/catalog_club.h`), while desk HTTPS/blob caps
 at `1048576` (`lib/drv/https/https.h`; `systems/desk/work/content_bind/README.md`); larger needs desk streaming. The store needs
 retention and removal; `lib/drv/blobs` removes nothing (`lib/drv/blobs/README.md`), and the event blob store stays free of image bytes
 (`docs/posting/content.md` §3).
@@ -89,7 +89,7 @@ write access to the shared media folder, and `apps/desk` clears staging on claim
 `apps/desk/app/desk_media.c`), so the handoff point is part of the build.
 **What Simple must build.**
 - `systems/posting/assist/desk_ask`: stop refusing image jobs; make hash/bytes optional in claim; `systems/desk/work/club_calls` parser
-  and `systems/desk/work/catalog/work_club.h` shape agree, appending if changed.
+  and `systems/desk/work/catalog_club/catalog_club.h` shape agree, appending if changed.
 - `systems/posting/editorial/publications`: its check sends image posts to `pub_waits_person` reason `5` (`src/publications_links.c`); release to staging.
 - `apps/desk/root`, `apps/desk/ctl`, `systems/desk/work/content_bind`, `apps/desk/app/desk_media.c`: add bounded local staging intake
   (command or spool) with owner/mode/symlink checks, `work.media_staged`, slot order checks, clear after run.
@@ -97,13 +97,13 @@ write access to the shared media folder, and `apps/desk` clears staging on claim
 **What leaves the club and the workstation.** Club: claim metadata only (text, variant, address; hash and bytes only if the owner keeps them);
 no image bytes and no fetch. Workstation: the person downloads or copies files locally and puts them in the staging handoff; no new
 automated desk egress to image hosts; guest sees only the read-only share.
-**Sizes and limits.** 4 slots `image_1..image_4` (`docs/posting/playbooks.md` §1; `systems/desk/work/catalog/work_club.h`); names are
+**Sizes and limits.** 4 slots `image_1..image_4` (`docs/posting/playbooks.md` §1; `systems/desk/work/catalog_club/catalog_club.h`); names are
 literal with no extension (`apps/desk/app/desk_media.c`; `apps/desk/README.md`). Staging dir is `0750` owned by the desk accounts, files
 `0640` (`apps/desk/root/README.md`; `apps/desk/app/desk_media.c`); guest path is at most 128 bytes plus `/image_N`
 (`systems/desk/work/catalog/work_content.h`; `systems/desk/work/content_bind/src/cbind_keys.c`). Lease default `15` min, max `120`
 (`systems/posting/assist/desk_jobs/README.md`); stage within the lease or use a waits-person pause; run wait budget is `180000` ms
 (`docs/posting/playbooks.md` §1). Without recorded hash or size, the desk needs a new file-size cap; `16777216` is the current image cap
-(`systems/desk/work/catalog/work_club.h`).
+(`systems/desk/work/catalog_club/catalog_club.h`).
 **How the approval hash still proves the right picture is posted.** The approval hash binds text, variant, address and language
 (`systems/posting/editorial/posts/README.md`); it does not bind the hand-placed bytes. A person is the check that the file matches the
 approved picture; for automatic proof, hash and size must be recorded, approved in a new content-hash version and checked at staging

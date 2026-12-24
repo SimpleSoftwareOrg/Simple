@@ -71,7 +71,11 @@ static void kit_apply_shot(kit_env *env) {
         guestmon_kit_write_shot(env->last_shot_name, kit_shot_payload, 0u);
     } else if (env->shot_mode == KIT_SHOT_WRITE_OK) {
         memset(kit_shot_payload, env->shot_fill, env->shot_size);
+        (void)simforeign_picture_head(kit_shot_payload, env->shot_size, env->shot_width, 800u);
         guestmon_kit_write_shot(env->last_shot_name, kit_shot_payload, env->shot_size);
+    } else if (env->shot_mode == KIT_SHOT_WRITE_TEXT) {
+        static const unsigned char text[] = "a text with the name of a picture, longer than its head";
+        guestmon_kit_write_shot(env->last_shot_name, text, sizeof text);
     }
     env->shot_mode = KIT_SHOT_NONE;
 }
@@ -137,6 +141,8 @@ static void kit_clear_counters(void) {
     memset(guestmon_kit.sim_rec, 0, sizeof guestmon_kit.sim_rec);
     memset(guestmon_kit.last_shot_name, 0, sizeof guestmon_kit.last_shot_name);
     guestmon_kit.shot_mode = KIT_SHOT_NONE;
+    guestmon_kit.shot_width = 1280u;
+    guestmon_kit.shot_folder = (simforeign){.files = simfs_port(&guestmon_kit.shot_fs)};
     guestmon_kit.send_count_when_down = 0u;
     guestmon_kit.max_cmds_in_flight = 0u;
     guestmon_kit.cmds_in_flight = 0u;
@@ -183,6 +189,7 @@ static guestmon_config kit_guestmon_cfg(void) {
     return (guestmon_config){
         .host = &guestmon_kit.host, .mono = simclock_port(&guestmon_kit.clock),
         .port = {&kit_wrap_ops, &guestmon_kit}, .shots = simfs_port(&guestmon_kit.shot_fs),
+        .shots_reader = simforeign_port(&guestmon_kit.shot_folder), .shot_width = 1280u, .shot_height = 800u,
         .blob_store = &guestmon_kit.blob_store,
         .kinds = {
             .system = KIT_SYSTEM, .move_kind = KIT_OUT_MOVE, .button_kind = KIT_OUT_BUTTON,

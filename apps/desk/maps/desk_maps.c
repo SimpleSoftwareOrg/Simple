@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "apps/desk/app/desk_app.h"
+#include "apps/desk/maps/desk_maps.h"
 
 const uint16_t desk_app_key_map[GUEST_KEY_MAX + 1u] = {
     0u,
@@ -20,7 +20,7 @@ const uint16_t desk_app_key_map[GUEST_KEY_MAX + 1u] = {
     GUESTMON_KEY_UP, GUESTMON_KEY_DOWN, GUESTMON_KEY_LEFT, GUESTMON_KEY_RIGHT,
     0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
     GUESTMON_KEY_SHIFT, GUESTMON_KEY_CTRL, GUESTMON_KEY_ALT, 0u,
-    GUESTMON_KEY_ALT_RIGHT,
+    GUESTMON_KEY_ALT_RIGHT, GUESTMON_KEY_HOME,
 };
 
 static bool desk_app_secret_byte_ok(unsigned char byte) {

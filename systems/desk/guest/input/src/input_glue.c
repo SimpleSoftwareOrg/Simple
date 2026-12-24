@@ -149,6 +149,36 @@ static void input_state_thunk_run_started(void *state, const ev_head *head, cons
     input_state_on_run_started(state, head, &event);
 }
 
+static void input_state_thunk_end_wanted(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_input_end_wanted event;
+    memcpy(&event, payload, sizeof event);
+    input_state_on_end_wanted(state, head, &event);
+}
+
+static void input_state_thunk_console_locked(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_console_locked event;
+    memcpy(&event, payload, sizeof event);
+    input_state_on_console_locked(state, head, &event);
+}
+
+static void input_state_thunk_console_unlocked(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_console_unlocked event;
+    memcpy(&event, payload, sizeof event);
+    input_state_on_console_unlocked(state, head, &event);
+}
+
+static void input_state_thunk_monitor_down(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_monitor_down event;
+    memcpy(&event, payload, sizeof event);
+    input_state_on_monitor_down(state, head, &event);
+}
+
+static void input_state_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    input_state_on_started(state, head, &event);
+}
+
 static const ev_emit input_move_emits[] = {
     {.kind = GUEST_INPUT_POINTER_MOVE, .most = 1, .entry = &guest_input_pointer_move_entry},
     {.kind = GUEST_INPUT_REFUSED, .most = 1, .entry = &guest_input_refused_entry},
@@ -248,6 +278,16 @@ static const ev_fold input_state_folds[] = {
      .entry = &guest_input_frame_set_entry, .fold = input_state_thunk_frame_set},
     {.kind = GUEST_INPUT_RUN_STARTED, .least = sizeof(guest_input_run_started),
      .entry = &guest_input_run_started_entry, .fold = input_state_thunk_run_started},
+    {.kind = GUEST_INPUT_END_WANTED, .least = sizeof(guest_input_end_wanted),
+     .entry = &guest_input_end_wanted_entry, .fold = input_state_thunk_end_wanted},
+    {.kind = GUEST_CONSOLE_LOCKED, .least = sizeof(guest_console_locked),
+     .entry = &guest_console_locked_entry, .fold = input_state_thunk_console_locked},
+    {.kind = GUEST_CONSOLE_UNLOCKED, .least = sizeof(guest_console_unlocked),
+     .entry = &guest_console_unlocked_entry, .fold = input_state_thunk_console_unlocked},
+    {.kind = GUEST_MONITOR_DOWN, .least = sizeof(guest_monitor_down),
+     .entry = &guest_monitor_down_entry, .fold = input_state_thunk_monitor_down},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started),
+     .entry = &ev_rt_started_entry, .fold = input_state_thunk_started},
 };
 
 static const ev_selector input_selectors[] = {

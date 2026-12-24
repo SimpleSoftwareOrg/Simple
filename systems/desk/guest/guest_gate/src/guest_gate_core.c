@@ -18,7 +18,7 @@ static uint8_t guest_gate_key_mod_bit(uint16_t key_code) {
 
 static bool guest_gate_modifier_allowed(const guest_gate_state *state, uint16_t key_code) {
     bool others = (state->held_mods & ~GUEST_MOD_SHIFT) != 0u;
-    if (key_code == GUEST_KEY_CTRL) return state->held_mods == 0u && state->alt_right == 0u;
+    if (key_code == GUEST_KEY_CTRL || key_code == GUEST_KEY_ALT) return state->held_mods == 0u && state->alt_right == 0u;
     if (key_code == GUEST_KEY_ALT_RIGHT) return !others;
     return !others || (state->held_mods == GUEST_MOD_CTRL && state->alt_right == 0u);
 }
@@ -32,10 +32,14 @@ static bool guest_gate_plain_key_allowed(const guest_gate_state *state, uint16_t
     return true;
 }
 
+static bool guest_gate_modifier_key(uint16_t key_code) {
+    return key_code == GUEST_KEY_SHIFT || key_code == GUEST_KEY_CTRL || key_code == GUEST_KEY_ALT ||
+           key_code == GUEST_KEY_ALT_RIGHT;
+}
+
 static bool guest_gate_key_allowed(const guest_gate_state *state, uint16_t key_code) {
-    if (key_code == GUEST_KEY_SHIFT || key_code == GUEST_KEY_CTRL || key_code == GUEST_KEY_ALT_RIGHT) {
-        return guest_gate_modifier_allowed(state, key_code);
-    }
+    if (guest_gate_modifier_key(key_code)) return guest_gate_modifier_allowed(state, key_code);
+    if (state->held_mods == GUEST_MOD_ALT) return state->alt_right == 0u && key_code == GUEST_KEY_HOME;
     if ((state->held_mods & GUEST_MOD_CTRL) != 0u) {
         return state->held_mods == (GUEST_MOD_CTRL | GUEST_MOD_SHIFT) && state->alt_right == 0u && key_code == GUEST_KEY_U;
     }
