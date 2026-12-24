@@ -1,0 +1,43 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "costbook",
+    srcs = [
+        "src/costbook_add.c",
+        "src/costbook_expect.c",
+        "src/costbook_row.c",
+    ],
+    headers = [
+        "costbook.h",
+        "src/costbook_internal.h",
+    ],
+    exported_deps = ["//lib/ds/demand:demand"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "costbook_kit",
+    srcs = ["tests/costbook_kit.c"],
+    headers = ["tests/costbook_kit.h"],
+    exported_deps = [
+        ":costbook",
+        "//lib/ds/demand:demand",
+    ],
+)
+
+c_test(name = "costbook_expect_test", srcs = ["tests/costbook_expect_test.c"], deps = [":costbook_kit"])
+
+c_test(name = "costbook_safe_test", srcs = ["tests/costbook_safe_test.c"], deps = [":costbook_kit"])
+
+c_test(name = "costbook_table_test", srcs = ["tests/costbook_table_test.c"], deps = [":costbook_kit"])
+
+c_test(
+    name = "costbook_sorted_test",
+    srcs = ["tests/costbook_sorted_test.c"],
+    deps = [
+        ":costbook_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "costbook_fuzz", srcs = ["tests/costbook_fuzz.c"], deps = [":costbook_kit"])
