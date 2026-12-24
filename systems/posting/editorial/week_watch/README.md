@@ -17,5 +17,5 @@ post, the public events its week held when its text was written, and says what d
 - An event that begins between `show` and `approve` leaves the line by the clock. The old hash is then refused once
   although nobody did anything; `show` again gives the new one.
 
-The rows are raised by `posting_alerts`, the words are written by `posting_facts`, and the chat is told of the changes of
+The rows are raised by `posting_alerts`, the words are written by `week_words`, and the chat is told of the changes of
 the post's own brand by `notices`.
