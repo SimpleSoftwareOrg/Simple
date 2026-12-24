@@ -434,12 +434,15 @@ static void put_short(core_buf_t *into, const run_ledger_row *row) {
 static void put_follower(core_buf_t *into, const run_ledger_book *ledger, const run_ledger_row *row) {
     const run_ledger_row *published = run_ledger_published_after(ledger, row->run_id);
     const run_ledger_row *publishing = run_ledger_publishing_after(ledger, row->run_id);
+    const run_ledger_row *working = run_ledger_working_after(ledger, row->run_id);
     const run_ledger_row *follower = published != NULL ? published : publishing;
+    if (follower == NULL) follower = working;
     if (follower == NULL) follower = run_ledger_follower(ledger, row->run_id);
     if (follower == NULL) return;
     run_words_count(into, ", run ", follower->run_id, " went on from this one");
     if (published != NULL) run_words_put(into, " and is published");
     else if (publishing != NULL) run_words_put(into, " and is publishing");
+    else if (working != NULL) run_words_put(into, " and is at work");
 }
 
 void run_screen_say_earlier(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {

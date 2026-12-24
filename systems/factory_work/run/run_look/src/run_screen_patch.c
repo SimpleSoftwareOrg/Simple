@@ -49,7 +49,7 @@ static bool is_cut_off(const run_screen_patch *patch, const run_ledger_row *row)
 }
 
 static bool can_publish(const run_screen_sight *sight, const run_ledger_row *row) {
-    return run_screen_opened(sight->screen, row) && run_ledger_may_publish(sight->ledger, row) && run_ledger_continued_by(sight->ledger, row->run_id) == NULL;
+    return run_screen_opened(sight->screen, row) && run_ledger_may_publish(sight->ledger, row);
 }
 
 bool run_screen_patch_publish(const run_screen_sight *sight) {

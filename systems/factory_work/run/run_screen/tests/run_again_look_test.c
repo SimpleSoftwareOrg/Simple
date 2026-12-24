@@ -108,6 +108,26 @@ static void t_the_page_waits_while_a_successor_is_publishing(ctest_t *test) {
     CHECK(test, look_kit_has("\"publish\":false"));
 }
 
+static void add_a_later_one(uint8_t phase) {
+    run_ledger_row *row = look_kit_ledger.rows;
+    add_follower(RUN_PHASE_READY);
+    row[2] = row[1];
+    row[2].run_id = LATER + 1u;
+    row[2].parent = LATER;
+    row[2].phase = phase;
+    look_kit_ledger.used = 3;
+}
+
+static void t_a_refused_publish_is_said_on_the_page_that_was_pressed(ctest_t *test) {
+    (void)open_patch();
+    add_a_later_one(RUN_PHASE_PUBLISHING);
+    look_kit_view.verb = RUN_VERB_PUBLISH;
+    look_kit_view.answer = RUN_ANSWER_BUSY;
+    look_kit_view.refused_run = LATER + 1u;
+    CHECK(test, look_kit_emits() && look_kit_has("Publish was refused: run 2001, which went on from it, is publishing."));
+    CHECK(test, look_kit_has("\"patch_words\",\"run_answer\""));
+}
+
 static void t_the_page_says_where_the_run_stands(ctest_t *test) {
     run_ledger_row *row = open_patch();
     CHECK(test, chain_is_empty());
@@ -286,6 +306,7 @@ static void t_the_label_says_how_much_the_field_takes(ctest_t *test) {
 }
 
 CTEST_SUITE("run_again_look",
+            {"a_refused_publish_is_said_on_the_page_that_was_pressed", t_a_refused_publish_is_said_on_the_page_that_was_pressed},
             {"the_page_waits_while_a_successor_is_publishing", t_the_page_waits_while_a_successor_is_publishing},
             {"the_button_stands_beside_a_whole_patch", t_the_button_stands_beside_a_whole_patch},
             {"the_button_is_away_when_nothing_can_follow", t_the_button_is_away_when_nothing_can_follow},

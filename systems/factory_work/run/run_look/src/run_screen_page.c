@@ -65,19 +65,19 @@ static void patch_children(run_screen_children *list, const run_screen_sight *si
     add(list, run_screen_patch_writes(sight) ? "patch_low" : "patch_end", run_screen_patch_kept(sight));
 }
 
-static uint64_t refused_from(const run_screen_sight *sight) {
+static bool refused_on(const run_screen_sight *sight, uint64_t run_id) {
     const run_view *screen = sight->screen;
-    if (run_screen_says_again(sight)) return screen->again_run;
-    if (screen->verb != RUN_VERB_PUBLISH || screen->answer != RUN_ANSWER_BUSY) return screen->refused_run;
-    const run_ledger_row *follower = run_ledger_find(sight->ledger, screen->refused_run);
-    return follower == NULL ? 0u : follower->parent;
+    if (run_screen_says_again(sight)) return screen->again_run == run_id;
+    if (screen->verb != RUN_VERB_PUBLISH || screen->answer != RUN_ANSWER_BUSY) return screen->refused_run == run_id;
+    const run_ledger_row *later = run_ledger_find(sight->ledger, screen->refused_run);
+    return later != NULL && run_ledger_went_on_from(sight->ledger, later, run_id);
 }
 
 static bool refused_here(const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     if (patch == NULL) return false;
     if (sight->screen->verb == RUN_VERB_START || sight->screen->verb == RUN_VERB_ISSUES) return true;
-    return refused_from(sight) == patch->run_id;
+    return refused_on(sight, patch->run_id);
 }
 
 static void line_children(run_screen_children *list, const run_screen_sight *sight, const run_screen_spoken *spoken) {

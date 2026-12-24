@@ -152,6 +152,15 @@ static void t_publish_waits_while_a_successor_is_publishing(ctest_t *test) {
     CHECK(test, run_ledger_may_publish(&chain, &chain.rows[0]));
 }
 
+static void t_publish_waits_while_any_later_run_is_at_work(ctest_t *test) {
+    hold_later(0);
+    chain.rows[2].phase = RUN_PHASE_RUNNING;
+    CHECK(test, !run_ledger_may_publish(&chain, &chain.rows[0]) && !run_ledger_may_publish(&chain, &chain.rows[1]));
+    CHECK(test, run_ledger_working_after(&chain, chain.rows[0].run_id) == &chain.rows[2]);
+    CHECK(test, run_ledger_went_on_from(&chain, &chain.rows[2], chain.rows[0].run_id));
+    CHECK(test, !run_ledger_went_on_from(&chain, &chain.rows[0], chain.rows[2].run_id));
+}
+
 static void t_a_follow_up_that_changed_nothing_says_so(ctest_t *test) {
     CHECK(test, follower_says(1, "No change against run "));
     CHECK(test, !follower_says(2, "No change against run "));
@@ -214,6 +223,7 @@ CTEST_SUITE("run_why",
             {"a_published_successor_ends_publishing_of_the_runs_before_it", t_a_published_successor_ends_publishing_of_the_runs_before_it},
             {"a_closed_pull_request_of_a_successor_keeps_publish_off", t_a_closed_pull_request_of_a_successor_keeps_publish_off},
             {"publish_waits_while_a_successor_is_publishing", t_publish_waits_while_a_successor_is_publishing},
+            {"publish_waits_while_any_later_run_is_at_work", t_publish_waits_while_any_later_run_is_at_work},
             {"an_agent_without_its_way_out_says_what_to_do", t_an_agent_without_its_way_out_says_what_to_do},
             {"an_agent_after_a_full_hour_says_when_to_try_again", t_an_agent_after_a_full_hour_says_when_to_try_again},
             {"an_agent_that_never_started_is_said_to_have_not", t_an_agent_that_never_started_is_said_to_have_not},
