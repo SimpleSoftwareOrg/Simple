@@ -91,10 +91,28 @@ static void t_a_different_file_in_group_mode_reruns_for_the_step_report(ctest_t 
     CHECK_EQ_U64(test, groups.offset, added.offset);
 }
 
+static void t_a_different_file_can_be_reported_without_the_second_run(ctest_t *test) {
+    static evreplay_report first;
+    rawfile_record added;
+    evreplay_config config;
+    CHECK(test, padded_file());
+    CHECK(test, kit_find_record((kit_wanted){RAWFILE_EVENT, TALLY + 1u, COUNT_ADDED, 1}, &added));
+    CHECK(test, kit_seal_change(added.offset + TOTAL_AT + 2u, FLIP));
+    config = evreplay_kit_config(&replay_app_padded);
+    config.blobs = poking_window;
+    config.blob_context = kit_blob_bytes();
+    config.first_difference = true;
+    poking = false;
+    CHECK_EQ_I64(test, replay_kit_replay(&config, &first), EVREPLAY_DIFFERENT);
+    CHECK(test, !kit_replayed()->reran);
+    CHECK_EQ_U64(test, first.offset, added.offset);
+}
+
 CTEST_SUITE("evreplay_near", {"a_clean_file_replays_same_in_group_mode_without_a_rerun",
                               t_a_clean_file_replays_same_in_group_mode_without_a_rerun},
             {"step_mode_watches_nothing", t_step_mode_watches_nothing},
             {"a_far_write_left_in_place_reruns_and_reports_the_step_refusal",
              t_a_far_write_left_in_place_reruns_and_reports_the_step_refusal},
             {"a_different_file_in_group_mode_reruns_for_the_step_report",
-             t_a_different_file_in_group_mode_reruns_for_the_step_report})
+             t_a_different_file_in_group_mode_reruns_for_the_step_report},
+            {"a_different_file_can_be_reported_without_the_second_run", t_a_different_file_can_be_reported_without_the_second_run})

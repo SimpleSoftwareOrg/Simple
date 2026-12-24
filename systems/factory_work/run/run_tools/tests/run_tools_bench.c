@@ -53,6 +53,8 @@ static const ev_kind_ref bench_inputs[] = {
     {RUN_PATCH_READY, &run_patch_ready_entry},
     {RUN_PROC_OUTPUT_STORED, &proc_output_stored_entry},
     {RUN_OUTPUT_WINDOW, &run_output_window_entry},
+    {RUN_PROC_UNKNOWN, &proc_unknown_entry},
+    {RUN_LOST, &run_lost_entry},
 };
 
 static const char *bench_blob;
@@ -131,6 +133,13 @@ uint64_t run_tools_bench_conn(uint32_t which) {
 static evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t len) {
     evtest_event event = {.kind = kind, .len = len, .payload = payload, .time_us = bench_now, .stored = false};
     return evtest_kit_step(&bench_kit, &event);
+}
+
+evtest_rc run_tools_bench_end(uint16_t kind, uint64_t run_id) {
+    proc_unknown unknown = {.run_id = run_id, .request_kind = RUN_PROC_START_WANTED, .reason = PROC_UNKNOWN_AGAIN};
+    run_lost lost = {.task_id = 1u, .run_id = run_id, .request_kind = RUN_PROC_START_WANTED, .reason = RUN_LOST_RESTARTED};
+    if (kind == RUN_PROC_UNKNOWN) return bench_step(kind, &unknown, sizeof unknown);
+    return kind == RUN_LOST ? bench_step(kind, &lost, sizeof lost) : EVTEST_ARG;
 }
 
 evtest_rc run_tools_bench_call_bytes(uint16_t tool, uint32_t which, core_str_t args) {

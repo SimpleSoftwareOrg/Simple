@@ -13,6 +13,7 @@ typedef struct hwtree_file {
     const char *text;
     int64_t error;
     size_t cut;
+    uint32_t reads;
 } hwtree_file;
 
 static hwtree_file hwtree_files[HWTREE_FILES];
@@ -100,6 +101,10 @@ void hwtree_cut(const char *path, size_t length) {
     hwtree_find(path)->cut = length;
 }
 
+uint32_t hwtree_reads(const char *path) {
+    return hwtree_find(path)->reads;
+}
+
 void hwtree_drop(const char *prefix) {
     for (size_t index = 0; index < HWTREE_FILES; index++) {
         if (hwtree_files[index].path != NULL && strncmp(hwtree_files[index].path, prefix, strlen(prefix)) == 0) {
@@ -124,9 +129,12 @@ void hwtree_container(void) {
 }
 
 static int64_t hwtree_read_text(void *ctx, const char *path, char *into, size_t capacity) {
-    const hwtree_file *file = hwtree_find(path);
+    hwtree_file *file = hwtree_find(path);
     size_t length;
     (void)ctx;
+    if (file != NULL) {
+        file->reads++;
+    }
     if (file == NULL || file->text == NULL) {
         return file == NULL ? -ENOENT : -file->error;
     }

@@ -124,7 +124,7 @@ static evcat_validity agent_values(const ev_entry *entry, const void *event, uin
 
 static void t_agent_values_hold(ctest_t *test) {
     run_agent_tool tool = {.run_id = 7u, .state = RUN_AGENT_LAST_STATE};
-    run_agent_ended ended = {.run_id = 7u, .outcome = RUN_AGENT_CRASHED, .cause = RUN_AGENT_CAUSE_SILENT};
+    run_agent_ended ended = {.run_id = 7u, .outcome = RUN_AGENT_CRASHED, .cause = RUN_AGENT_CAUSE_NO_ANSWER};
     CHECK_EQ_I64(test, agent_values(&run_agent_tool_entry, &tool, sizeof tool), EVCAT_VALID);
     tool.state = RUN_AGENT_LAST_STATE + 1u;
     CHECK_EQ_I64(test, agent_values(&run_agent_tool_entry, &tool, sizeof tool), EVCAT_OUT_OF_RANGE);
@@ -134,7 +134,7 @@ static void t_agent_values_hold(ctest_t *test) {
     ended.outcome = RUN_AGENT_CRASHED + 1u;
     CHECK_EQ_I64(test, agent_values(&run_agent_ended_entry, &ended, sizeof ended), EVCAT_OUT_OF_RANGE);
     ended.outcome = RUN_AGENT_SUCCESS;
-    ended.cause = RUN_AGENT_CAUSE_SILENT + 1u;
+    ended.cause = RUN_AGENT_CAUSE_NO_ANSWER + 1u;
     CHECK_EQ_I64(test, agent_values(&run_agent_ended_entry, &ended, sizeof ended), EVCAT_OUT_OF_RANGE);
     ended.cause = RUN_AGENT_CAUSE_NONE;
     ended.tally.first_error = RUN_AGENT_LAST_ERROR + 1u;

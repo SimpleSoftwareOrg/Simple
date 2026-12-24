@@ -155,7 +155,8 @@ page, and `Note` opens "Note sent for run N": the words the follow-up was starte
 `run.follows`, so a replay of an older log has them too: the four newest runs, at most 1,024 bytes each, a longer one ends in "...".
 An older one says "The note is no longer kept.". A note that the scan for keys refused, or could not check, is not shown and the page says
 which of the two, also when the page stood open as the scan refused it (the fold then drops the text); a run that failed
-for another reason before its agent started shows it. "Retry" starts a run from scratch: no parent, no note, no button. No tool answer, commit message or pull
+for another reason before its agent started shows it. "Retry" starts a run from scratch: no parent, no note, no button. The card of a failed follow-up says so ("Retry starts from
+scratch, without the note."), and while the run it came from can still be continued also where to send the note again. No tool answer, commit message or pull
 request holds the note.
 
 **The disk page.** "Disks" puts a page in place of the heading, the form, the lists and the run's card: what the watch does, a line for every
@@ -240,8 +241,8 @@ text at two places twice, and a text that is cut only as far as it is shown.
 
 Text that finds no room is left out, level by level from the top of the tree, so labels inside list rows and buttons go first. Therefore:
 
-- at most 20 issues are listed, beside earlier runs 12, each with at most 80 bytes of its title (a cut title ends in "...", never inside
-  a letter); any other issue is started by its number, and `/listing` says so;
+- at most 20 issues are listed, beside earlier runs 12, each with its whole title as the list keeps it, at most 120 bytes (the list cuts a longer one, never inside a
+  letter, without saying so, therefore a title of 117 bytes or more ends in "..."); any other issue is started by its number, and `/listing` says so;
 - the issue list is empty while no further run may start (`run_screen_full`), and `/listing` says so;
 - 8 files are listed, with the last 48 bytes of a path;
 - a list of children on this screen holds nine (`RUN_SCREEN_CHILDREN_MAX`): the card's row of buttons and the disk page are the longest, with eight.

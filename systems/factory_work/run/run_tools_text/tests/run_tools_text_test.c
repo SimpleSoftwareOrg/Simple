@@ -390,7 +390,8 @@ static void t_every_word_is_known(ctest_t *test) {
     CHECK_EQ_STR(test, run_tools_phase_word(RUN_PHASE_DISCARDED + 1), "unknown");
     CHECK_EQ_STR(test, run_tools_outcome_word(&crashed), "crashed");
     CHECK_EQ_STR(test, run_tools_cause_word(RUN_AGENT_CAUSE_SILENT), "no result reported");
-    CHECK_EQ_STR(test, run_tools_cause_word(RUN_AGENT_CAUSE_SILENT + 1), "unknown");
+    CHECK_EQ_STR(test, run_tools_cause_word(RUN_AGENT_CAUSE_NO_ANSWER), "no answer from the service, the login is not to blame");
+    CHECK_EQ_STR(test, run_tools_cause_word(RUN_AGENT_CAUSE_NO_ANSWER + 1), "unknown");
     CHECK_EQ_STR(test, run_tools_verdict_word(RUN_PATCH_BAD_MODE), "a bad file mode");
     CHECK_EQ_STR(test, run_tools_pull_word(RUN_PULL_CLOSED), "closed");
     CHECK_EQ_STR(test, run_tools_stage_word(RUN_STAGE_DISCARD), "discard");
