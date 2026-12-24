@@ -78,12 +78,13 @@ Made with mode 0700; a folder with another mode is refused. A lock lets one run 
 | `windows.tsv` | one line per window, in the columns of `tools/lake/usage/windows` |
 | `owners.tsv` | session, account and who said so (`app` or `pin`), sorted by session |
 | `answers.tsv` | one line per answer; `usage-collect` adds to it (`tools/lake/usage/collect`) |
-| `refusals.tsv` | refused calls without an account; this script removes the repeats |
+| `refusals.tsv` | every refused call, without its account; `limits.tsv` gets its refused calls from here at each run. This script removes the repeats |
 | `tokens.tsv` | sums by day, model, account, session and agent (`tools/lake/usage/report`) |
 | `parquet/DAY.parquet` | with `--parquet`: the answers of one day (UTC) in the columns of `usage_answer`, sorted by time |
 
 All but `answers.tsv` are replaced atomically, `limits.tsv` and `owners.tsv` only when they change. When a program fails, its table stays as it was.
-**Keep `answers.tsv` and `limits.tsv`:** the transcripts and the history that they come from are deleted after some weeks.
+**Keep `answers.tsv`, `limits.tsv`, `refusals.tsv` and `owners.tsv`:** what they come from vanishes: transcripts and history after some
+weeks, a session file when the app forgets the session. The other tables are made from these four.
 
 ## What it prints
 

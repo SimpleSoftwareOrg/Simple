@@ -4,6 +4,7 @@ import io
 import json
 import os
 import pathlib
+import re
 import stat
 import subprocess
 import sys
@@ -390,6 +391,31 @@ class Tokens(Transcripts):
             (self.state / name).write_bytes(first[name][:-9])
         self.assertEqual(self.run_at(DAY), usage.DONE, self.err)
         self.assertEqual(self.tables(), first)
+
+    def run_with_only(self, tables):
+        """The tables after a run that finds only these tables in the state folder."""
+        for path in self.state.glob("*.tsv"):
+            path.unlink()
+        for name, text in tables.items():
+            (self.state / name).write_bytes(text)
+        self.assertEqual(self.run_at(DAY), usage.DONE, self.err)
+        return self.tables()
+
+    def test_the_tables_that_the_readme_says_to_keep_are_enough_and_all_needed(self):
+        self.two_sessions()
+        self.transcript("s-9.jsonl", refusal(DAY, "s-9", 2 * DAY))
+        self.history("one.json", [sample(DAY, sd=50)])
+        self.configure(*self.lines_of, "history amber HOME/one.json")
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        first = self.tables()
+        for path in [*self.transcripts.rglob("*.jsonl"), *self.home.glob("app */local_*.json")]:
+            path.unlink()
+        self.history("one.json", [])
+        sentence = re.search(r"\*\*Keep (.*?):\*\*", (SCRIPT.parent / "README.md").read_text(encoding="utf-8"), re.DOTALL)
+        kept = {name: first[name] for name in re.findall("`(.+?)`", sentence[1])}
+        self.assertEqual(self.run_with_only(kept), first)
+        for name in kept:
+            self.assertNotEqual(self.run_with_only({other: kept[other] for other in kept if other != name}), first, name)
 
     def test_a_marker_in_titles_and_texts_appears_in_no_output(self):
         self.two_sessions()
