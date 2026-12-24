@@ -1,0 +1,49 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "personseal",
+    srcs = [
+        "src/personseal.c",
+        "src/personseal_digest.c",
+    ],
+    headers = ["personseal.h"],
+    deps = [
+        "//lib/fmt/hmac:hmac",
+        "gate//third_party/mbedtls:mbedtls",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = ["tests/personseal_kit.c"],
+    headers = ["tests/personseal_kit.h"],
+    exported_deps = [":personseal"],
+)
+
+c_test(
+    name = "personseal_standard_test",
+    srcs = ["tests/personseal_standard_test.c"],
+    deps = [":personseal", ":testkit", "gate//third_party/mbedtls:mbedtls"],
+)
+
+c_test(
+    name = "personseal_pinned_test",
+    srcs = ["tests/personseal_pinned_test.c"],
+    deps = [":personseal", ":testkit"],
+)
+
+c_test(
+    name = "personseal_text_test",
+    srcs = ["tests/personseal_text_test.c"],
+    deps = [":personseal", ":testkit"],
+)
+
+c_test(
+    name = "personseal_digest_test",
+    srcs = ["tests/personseal_digest_test.c"],
+    deps = [":personseal", ":testkit", "//lib/view/caller:caller"],
+)
+
+c_fuzz(name = "personseal_fuzz", srcs = ["tests/personseal_fuzz.c"], deps = [":personseal"])
