@@ -47,7 +47,8 @@ void page_run_state_on_run_started(page_run_state *state, const ev_head *head, c
 }
 
 static void page_run_enter(page_run_state *own, uint16_t step_index, uint8_t page_state) {
-    if (own->page_state == WORK_PAGE_STATE_IDLE || own->step_index != step_index) {
+    bool opened = own->page_state == WORK_PAGE_STATE_START_CLICK && page_state == WORK_PAGE_STATE_LOADING;
+    if (own->page_state == WORK_PAGE_STATE_IDLE || own->step_index != step_index || opened) {
         own->waited_s = 0u;
     }
     own->step_index = step_index;

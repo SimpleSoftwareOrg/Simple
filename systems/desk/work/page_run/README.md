@@ -41,7 +41,8 @@ description names no sign that an upload has **finished**. A preview that the pa
 
 ## States
 
-`T` is the step's `wait_ms`, at most 30 s; for the first step it counts from 45 to the end of 4. Questions are those of the reader.
+`T` is the step's `wait_ms`, at most 30 s; for the first step it counts twice: from 45 to the click on the link, and again from
+that click to the end of 4, so that a slow opening takes nothing from the time in which the page may load. Questions are those of the reader.
 
 Bringing up the start address is no act on the site; every click on a page of the site is one. The start page is a file of the host
 with one link, and the host app writes it: its only source is the address of the loaded plan whose two hashes the run carries.

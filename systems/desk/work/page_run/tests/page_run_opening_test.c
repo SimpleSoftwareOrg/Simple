@@ -116,6 +116,22 @@ static void t_the_opening_never_comes_back_in_a_run(ctest_t *test) {
     CHECK_EQ_U64(test, page_bench_state()->active, 0u);
 }
 
+static void t_a_slow_opening_takes_nothing_from_the_page(ctest_t *test) {
+    uint32_t most_s = PAGE_BENCH_WAIT_MS / 1000;
+    CHECK(test, page_bench_reach(WORK_PAGE_STATE_START_CLICK));
+    CHECK_EQ_I64(test, page_bench_ticks(PAGE_RUN_ACT_LIMIT_S - 1), EVTEST_OK);
+    CHECK_EQ_I64(test, page_bench_taken(), EVTEST_OK);
+    CHECK_EQ_U64(test, page_bench_state()->page_state, WORK_PAGE_STATE_LOADING);
+    CHECK_EQ_U64(test, page_bench_state()->waited_s, 0u);
+    for (uint32_t second = 0u; second < most_s; second++) {
+        CHECK_EQ_I64(test, page_bench_answer(PAGEREAD_WRONG_ADDRESS), EVTEST_OK);
+        CHECK_EQ_U64(test, page_bench_state()->page_state, WORK_PAGE_STATE_LOAD_PAUSE);
+        CHECK_EQ_I64(test, page_bench_ticks(1u), EVTEST_OK);
+    }
+    CHECK_EQ_I64(test, page_bench_answer(PAGEREAD_WRONG_ADDRESS), EVTEST_OK);
+    CHECK_EQ_U64(test, page_bench_state()->active, 0u);
+}
+
 CTEST_SUITE("page_run_opening",
             {"the_releases_come_before_everything", t_the_releases_come_before_everything},
             {"the_link_is_asked_for_with_both_hashes", t_the_link_is_asked_for_with_both_hashes},
@@ -123,4 +139,5 @@ CTEST_SUITE("page_run_opening",
             {"the_link_is_looked_at_with_its_point_and_pressed_once", t_the_link_is_looked_at_with_its_point_and_pressed_once},
             {"a_covered_link_is_looked_at_again_and_then_stops", t_a_covered_link_is_looked_at_again_and_then_stops},
             {"the_start_page_may_take_its_time_and_no_more", t_the_start_page_may_take_its_time_and_no_more},
-            {"the_opening_never_comes_back_in_a_run", t_the_opening_never_comes_back_in_a_run})
+            {"the_opening_never_comes_back_in_a_run", t_the_opening_never_comes_back_in_a_run},
+            {"a_slow_opening_takes_nothing_from_the_page", t_a_slow_opening_takes_nothing_from_the_page})
