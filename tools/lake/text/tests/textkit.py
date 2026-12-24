@@ -85,6 +85,12 @@ PLANTED = {
     "phone number with a short area code": ["call 09 981 2345 today"],
     "phone number with an area code in brackets": ["call (09) 981 23 45 today"],
     "phone number in groups of four": ["call 099 7946 0958 today"],
+    "phone number with brackets and two groups": ["call (099) 123 456 today"],
+    "phone number with brackets and one group": ["call (0999) 654321 today"],
+    "phone number with brackets and a hyphen": ["call (0999) 765-432 today"],
+    "phone number with brackets and no space": ["call (099)876543 today"],
+    "phone number with brackets and a short number": ["call (0999) 54329 today"],
+    "phone number with a space in the brackets": ["call (0 99) 11 22 33 44 55 today"],
     "phone number with a long area code": ["call 09999 960123 today"],
     "private network address": ["on 192.168.77.88:80 now"],
     "private network address of ten": ["on http://10.77.88.99/x now"],
@@ -96,4 +102,4 @@ SECRETS = [line for name, count in KEYS.items() for line in key_lines(name, coun
     SERVICE, service_key("allowed"), google_token("google"), "BG11 ABCD", "BG11ABCD", "NO11 1234", "invented.person", "123 4567",
     "0999123456", "010-1234", "192.168.77.88", "10.77.88.99", "fd77:88",
     "trueman", "falsetti", "jan.invented", "abcdefghijklm", service_key("false")[:-8], "test9876", "12 34 5", "12-34-57", "981 23",
-    "7946 0958", "960123"]
+    "7946 0958", "960123", "123 456", "654321", "765-432", "876543", "54329", "11 22 33"]

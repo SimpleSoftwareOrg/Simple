@@ -16,8 +16,9 @@ is no scanner of our own.
 
 - names of people, addresses in words, birthdays, card numbers, passwords without a known form
 - a bank number in small letters
-- a phone number without `+`, `00` or a leading `0`, other than in groups of three, three and four; one with a leading `0` in rare
-  groups, such as `0999 1 23 45 67`
+- a phone number without `+`, `00` or a leading `0`, other than in groups of three, three and four. With a leading `0`: less than
+  five digits behind the area code; `09 123 456`; brackets inside the number, `0(99) 123456` or `(0)99 123456`; and rare groups
+  without brackets, such as `0999 1 23 45 67`
 - a key that is split, broken over lines, packed or encrypted; keys in base64 only by luck
 - one or two lines from the middle of a key, or a line of it with less than 60 characters at its top
 - key text without its BEGIN line when a number stands before each line
