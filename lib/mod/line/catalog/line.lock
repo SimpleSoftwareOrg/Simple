@@ -1,0 +1,22 @@
+lock 1 line library
+0 line.opened 3aa924153ea0034e571f5c96a3db4f37f3722e9231f6b7defb624260a15d3a1f
+range field connection 1 4
+1 line.in 02c1563a135ce7c9c657703450c367dbcdf330ce835f835a588ee8520ab3077f
+range field number 1 9223372036854775807
+range field connection 1 4
+range field length 0 16384
+2 line.out 696240df2001772667311f27dbc48255c57e6d064820340c8bd3f615ca647be9
+range field number 1 9223372036854775807
+range field connection 1 4
+range field length 0 16384
+3 line.closed 93e7e42ea20110acbaf566b160ae90fdea040afd6d65d1d71d9fd25af45cbc80
+range field connection 1 4
+range field reason 1 6
+4 line.taken 2009944cc75f9b6a1b7a6a2a8e5d09bdf72911769fcf730b4214ddaa255c6df9
+range field number 1 9223372036854775807
+range field connection 1 4
+5 line.refused cc2e16a42c76f4d0546140fcc8abecee0322d4ac647a4ebbf7823fdbd2448390
+range field number 1 9223372036854775807
+range field connection 1 4
+range field reason 1 2
+head 6 80be8df7a3eea4f5bb9a74d46fd4cf3adf2f6e341b792aed3271625bff53294c

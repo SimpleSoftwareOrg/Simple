@@ -1,0 +1,71 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "wire",
+    srcs = ["src/linewire.c"],
+    headers = ["linewire.h"],
+    deps = ["//lib/base/core:core"],
+    exported_deps = ["//lib/mod/line/catalog:catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "linelink",
+    srcs = [
+        "src/linelink.c",
+        "src/linelink_read.c",
+        "src/linelink_send.c",
+        "src/linelink_session.c",
+    ],
+    headers = [
+        "linelink.h",
+        "src/linelink_internal.h",
+    ],
+    exported_deps = [
+        ":wire",
+        "//lib/base/ports:ports",
+        "//lib/drv/loop:loop",
+        "//lib/io/posix_unix:posix_unix",
+        "//lib/mod/line/catalog:book",
+        "//lib/mod/line/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "linelink_kit",
+    srcs = [
+        "tests/kit_app.c",
+        "tests/kit_helper.c",
+        "tests/kit_host.c",
+    ],
+    headers = ["tests/kit.h"],
+    deps = ["//lib/sim/simrng:simrng"],
+    exported_deps = [
+        ":linelink",
+        "//lib/mod/line/linebook:linebook",
+        "//lib/sim/hostsim:hostsim_unix",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_DEPS = [
+    ":linelink",
+    ":linelink_kit",
+]
+
+c_test(name = "linewire_test", srcs = ["tests/linewire_test.c"], deps = [":wire"])
+
+c_test(name = "linelink_init_test", srcs = ["tests/linelink_init_test.c"], deps = _DEPS)
+
+c_test(name = "linelink_cut_test", srcs = ["tests/linelink_cut_test.c"], deps = _DEPS)
+
+c_test(name = "linelink_lines_test", srcs = ["tests/linelink_lines_test.c"], deps = _DEPS)
+
+c_test(name = "linelink_wait_test", srcs = ["tests/linelink_wait_test.c"], deps = _DEPS)
+
+c_test(name = "linelink_close_test", srcs = ["tests/linelink_close_test.c"], deps = _DEPS)
+
+c_fuzz(name = "linelink_fuzz", srcs = ["tests/linelink_fuzz.c"], deps = _DEPS)
