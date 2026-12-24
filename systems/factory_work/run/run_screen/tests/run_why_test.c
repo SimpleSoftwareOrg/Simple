@@ -73,6 +73,33 @@ static void t_an_agent_that_never_started_is_said_to_have_not(ctest_t *test) {
     CHECK(test, state_is(RUN_AGENT_CAUSE_REFUSED, 0, RUN_PATCH_EMPTY, "The agent did not start"));
 }
 
+static bool follower_says(uint8_t first_byte, const char *want) {
+    static run_ledger_book two;
+    static run_screen_sight sight;
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    core_buf_t text;
+    row->verdict = RUN_PATCH_GOOD;
+    row->outcome = RUN_AGENT_SUCCESS;
+    row->patch_bytes = 10;
+    row->patch[0] = 1;
+    two.used = 2;
+    two.rows[0] = *row;
+    two.rows[1] = *row;
+    two.rows[1].run_id = row->run_id + 1u;
+    two.rows[1].parent = row->run_id;
+    two.rows[1].patch[0] = first_byte;
+    sight = look_kit_sight;
+    sight.ledger = &two;
+    (void)core_buf_init(&text, room, sizeof room);
+    run_screen_say_why(&text, &sight);
+    return !core_buf_overflow(&text) && strstr(core_buf_cstr(&text), want) != NULL;
+}
+
+static void t_a_follow_up_that_changed_nothing_says_so(ctest_t *test) {
+    CHECK(test, follower_says(1, "No change against run "));
+    CHECK(test, !follower_says(2, "No change against run "));
+}
+
 static void t_any_other_end_keeps_its_words(ctest_t *test) {
     CHECK(test, why_is(NO_WAY_OUT - 1, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_EMPTY, ready_empty));
     CHECK(test, why_is(NO_WAY_OUT + 1, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_EMPTY, ready_empty));
@@ -125,4 +152,5 @@ CTEST_SUITE("run_why",
             {"an_agent_without_its_way_out_says_what_to_do", t_an_agent_without_its_way_out_says_what_to_do},
             {"an_agent_after_a_full_hour_says_when_to_try_again", t_an_agent_after_a_full_hour_says_when_to_try_again},
             {"an_agent_that_never_started_is_said_to_have_not", t_an_agent_that_never_started_is_said_to_have_not},
+            {"a_follow_up_that_changed_nothing_says_so", t_a_follow_up_that_changed_nothing_says_so},
             {"any_other_end_keeps_its_words", t_any_other_end_keeps_its_words})
