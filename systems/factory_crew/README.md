@@ -8,7 +8,7 @@ good it was. It decides; it starts no program and judges no code. A system in th
 | `work` | 1 | accounts, limits, money, seats, costs, marks, the start and the end of a run | `work/catalog` |
 | `talk` | 2 | messages between agents, their questions to a person, who waits for what, the lines a box says | `talk/catalog` |
 | `session` | 3 | which files are the session of a run, and how long they are kept | `lib/mod/session/catalog`, later |
-| `desk` | 4 | the talk of a person with the factory | `desk/catalog`, later |
+| `desk` | 4 | the talk of a person with the factory | `desk/catalog` |
 
 ## Borders
 
