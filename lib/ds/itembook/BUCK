@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "itembook",
+    srcs = [
+        "src/itembook_close.c",
+        "src/itembook_find.c",
+        "src/itembook_open.c",
+        "src/itembook_wait.c",
+    ],
+    headers = [
+        "itembook.h",
+        "src/itembook_internal.h",
+    ],
+    exported_deps = ["//lib/ds/slotindex:slotindex"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "itembook_kit",
+    srcs = ["tests/itembook_kit.c"],
+    headers = ["tests/itembook_kit.h"],
+    exported_deps = [":itembook"],
+)
+
+c_test(name = "itembook_open_test", srcs = ["tests/itembook_open_test.c"], deps = [":itembook_kit"])
+
+c_test(name = "itembook_limits_test", srcs = ["tests/itembook_limits_test.c"], deps = [":itembook_kit"])
+
+c_test(name = "itembook_wait_test", srcs = ["tests/itembook_wait_test.c"], deps = [":itembook_kit"])
+
+c_test(name = "itembook_close_test", srcs = ["tests/itembook_close_test.c"], deps = [":itembook_kit"])
+
+c_test(name = "itembook_sweep_test", srcs = ["tests/itembook_sweep_test.c"], deps = [":itembook_kit"])
+
+c_fuzz(name = "itembook_fuzz", srcs = ["tests/itembook_fuzz.c"], deps = [":itembook"])
