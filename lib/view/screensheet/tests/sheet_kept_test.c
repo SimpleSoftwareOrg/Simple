@@ -57,7 +57,10 @@ static void t_in_a_room_of_646_the_sheet_is_shown_and_marked(ctest_t *test) {
     CHECK_EQ_U64(test, g_sheet.kept_over, 1);
     CHECK_EQ_U64(test, g_sheet.kept_bytes, 0);
     CHECK_EQ_U64(test, g_sheet.order_count, 2);
-    CHECK(test, !written_is(text));
+    core_buf_t written;
+    CHECK(test, core_buf_init(&written, g_out, sizeof g_out));
+    CHECK(test, !screensheet_write(&g_sheet, CLUB_MAX, &written));
+    CHECK_EQ_U64(test, core_buf_len(&written), 0);
 }
 
 static void t_a_line_after_a_full_room_is_not_kept(ctest_t *test) {
