@@ -108,6 +108,12 @@ void walk_name_message(char *name, size_t size, uint32_t number) {
     (void)snprintf(name, size, "%s%u", SERVICE_PREFIXES[service_place()], (unsigned)number);
 }
 
+uint32_t walk_number_of(const char *name) {
+    const char *prefix = SERVICE_PREFIXES[service_place()];
+    const size_t size = strlen(prefix);
+    return (uint32_t)strtoul(strncmp(name, prefix, size) == 0 ? name + size : name, NULL, 10);
+}
+
 static void service_google_body(char *body, size_t size, const walk_reply *reply) {
     if (reply->is_gone) (void)snprintf(body, size, "{\"error\":{\"code\":404,\"message\":\"Requested entity was not found.\",\"status\":\"NOT_FOUND\"}}");
     else if (reply->is_refused) (void)snprintf(body, size, "{\"error\":{\"code\":400,\"message\":\"refused\",\"status\":\"INVALID_ARGUMENT\"}}");
