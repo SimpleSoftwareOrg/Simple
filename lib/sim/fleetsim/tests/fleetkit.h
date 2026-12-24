@@ -17,7 +17,20 @@ typedef struct fleetkit_try {
     uint64_t ended_ms;
     uint32_t begun;
     uint32_t ended;
+    uint16_t host;
 } fleetkit_try;
+
+typedef struct fleetkit_host {
+    uint64_t taken_ms;
+    uint64_t longest_silence_ms;
+    uint64_t taken_sum;
+    uint64_t beat_ms;
+    uint32_t taken;
+    uint32_t backwards;
+    uint32_t orders;
+    uint32_t opened;
+    uint32_t stopped;
+} fleetkit_host;
 
 typedef struct fleetkit_job {
     uint64_t number;
@@ -32,6 +45,8 @@ typedef struct fleetkit {
     boxsim_script scripts[FLEETKIT_JOBS];
     fleetkit_job jobs[FLEETKIT_JOBS];
     fleetkit_try tries[FLEETKIT_TRIES];
+    fleetkit_host from[FLEETSIM_HOSTS];
+    uint32_t faulted[FLEETSIM_FAULT_KINDS];
     netsim_frame forged;
     uint64_t last_stored;
     uint64_t last_turn_ms;
@@ -49,11 +64,13 @@ typedef struct fleetkit {
     uint32_t order_count;
     fleetsim_what order[FLEETKIT_ORDER];
     bool forges;
+    bool exclusive;
 } fleetkit;
 
 extern fleetkit fleetkit_world;
 
 bool fleetkit_open(uint64_t seed, uint32_t hosts);
+bool fleetkit_open_with(uint32_t hosts, const fleetsim_fault *faults, uint32_t count);
 bool fleetkit_ask(uint32_t cpu_ms, uint32_t start_ms);
 bool fleetkit_run(uint32_t seconds);
 bool fleetkit_restart(uint16_t host);
@@ -63,8 +80,11 @@ void fleetkit_forge_stop(uint16_t node, uint64_t seq);
 const nodebook_state *fleetkit_book(void);
 uint32_t fleetkit_begun(void);
 uint64_t fleetkit_boot_of_box(uint16_t host, uint64_t seq);
+bool fleetkit_no_key_began_twice(void);
+bool fleetkit_each_job_has_its_result(void);
 bool fleetkit_each_job_ended_once(void);
 bool fleetkit_is_empty(void);
+bool fleetkit_work_is_done(void);
 bool fleetkit_folds_same(void);
 
 #endif

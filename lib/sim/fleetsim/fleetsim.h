@@ -18,12 +18,29 @@
 
 enum { FLEETSIM_HOSTS = NETSIM_HOSTS, FLEETSIM_HEAD = 0, FLEETSIM_TURN_MS = 1000, FLEETSIM_BEAT_MS = 2000 };
 
+enum { FLEETSIM_FAULTS = 32, FLEETSIM_STALL_LEAST_MS = 1000, FLEETSIM_STALL_MOST_MS = 30000, FLEETSIM_DELAY_MOST_MS = 600000,
+       FLEETSIM_STEPS_MOST = 1000000 };
+
 enum { FLEETSIM_HEAD_FILES = 8, FLEETSIM_NODE_FILES = 140, FLEETSIM_NODE_CONTENT = 32768, FLEETSIM_NODE_DISK = 65536 };
 
 typedef enum {
     FLEETSIM_SENT = 1, FLEETSIM_TAKEN, FLEETSIM_MISSED, FLEETSIM_BEGAN, FLEETSIM_ENDED,
-    FLEETSIM_STORED, FLEETSIM_HEALTH, FLEETSIM_TURNED, FLEETSIM_OPENED, FLEETSIM_STOPPED
+    FLEETSIM_STORED, FLEETSIM_HEALTH, FLEETSIM_TURNED, FLEETSIM_OPENED, FLEETSIM_STOPPED, FLEETSIM_FAULTED
 } fleetsim_what;
+
+typedef enum {
+    FLEETSIM_LINK_CUT = 1, FLEETSIM_LINK_LOSS, FLEETSIM_LINK_DOUBLING, FLEETSIM_LINK_DELAY, FLEETSIM_LINK_STALL,
+    FLEETSIM_PROCESS_KILL, FLEETSIM_MACHINE_CRASH, FLEETSIM_MACHINE_STALL, FLEETSIM_WALL_JUMP, FLEETSIM_FAULT_KINDS
+} fleetsim_fault_kind;
+
+typedef struct fleetsim_fault {
+    uint32_t at_ms;
+    uint32_t lasts_ms;
+    fleetsim_fault_kind kind;
+    int32_t amount;
+    uint16_t host;
+    uint16_t other;
+} fleetsim_fault;
 
 typedef struct fleetsim_note {
     uint64_t world_ms;
@@ -58,11 +75,33 @@ typedef struct fleetsim_setup {
     uint32_t cluster;
     const machinesim_profile *profiles;
     netsim_link link;
+    const fleetsim_fault *faults;
+    uint32_t fault_count;
     fleetsim_caller caller;
     fleetsim_kinds kinds;
     evhost_config core;
     evhost_memory disk;
 } fleetsim_setup;
+
+typedef enum { FLEETSIM_WAITS = 0, FLEETSIM_ACTS, FLEETSIM_OVER } fleetsim_phase;
+
+typedef enum { FLEETSIM_NOBODY = 0, FLEETSIM_PROGRAM, FLEETSIM_BOX } fleetsim_writer;
+
+typedef struct fleetsim_row {
+    fleetsim_fault fault;
+    uint64_t steps_left;
+    fleetsim_phase phase;
+    bool struck;
+} fleetsim_row;
+
+typedef struct fleetsim_script {
+    fleetsim_row rows[FLEETSIM_FAULTS];
+    uint64_t steps_before;
+    uint32_t count;
+    fleetsim_writer writer;
+    bool armed;
+    bool down[FLEETSIM_HOSTS];
+} fleetsim_script;
 
 typedef struct fleetsim_head {
     evhost core;
@@ -95,6 +134,7 @@ struct fleetsim {
     uint8_t record[ATTEMPTFILE_END_BYTES];
     netsim_frame taken;
     netsim_frame sent;
+    fleetsim_script script;
     fleetsim_head head;
     machinesim machines[FLEETSIM_HOSTS];
     fleetsim_node nodes[FLEETSIM_HOSTS];

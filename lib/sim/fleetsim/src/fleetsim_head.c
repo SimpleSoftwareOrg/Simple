@@ -94,10 +94,13 @@ static bool push(fleetsim *fleet, uint16_t kind, const void *payload, uint32_t l
 
 uint64_t fleetsim_ask(fleetsim *fleet, const nodework_job_wanted *wanted) {
     const fleetsim_kinds *kinds = &fleet->setup.kinds;
-    uint64_t number;
-    if (!fleet->head.up || !machinesim_runs(&fleet->machines[FLEETSIM_HEAD]) || !settle(fleet)) return 0;
-    number = evhost_next_seq(&fleet->head.core, kinds->system);
-    return push(fleet, kinds->job_wanted, wanted, sizeof *wanted) && settle(fleet) ? number : 0;
+    uint64_t number = 0;
+    if (!fleet->head.up || !machinesim_runs(&fleet->machines[FLEETSIM_HEAD])) return 0;
+    fleetsim_enter(fleet, FLEETSIM_HEAD);
+    if (settle(fleet)) number = evhost_next_seq(&fleet->head.core, kinds->system);
+    if (number != 0 && !(push(fleet, kinds->job_wanted, wanted, sizeof *wanted) && settle(fleet))) number = 0;
+    fleetsim_leave(fleet, FLEETSIM_HEAD);
+    return number;
 }
 
 void fleetsim_head_take(fleetsim *fleet) {

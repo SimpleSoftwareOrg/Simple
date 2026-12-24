@@ -1,11 +1,13 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
 
 c_library(
     name = "fleetsim",
     srcs = [
         "src/fleetsim.c",
+        "src/fleetsim_fault.c",
         "src/fleetsim_head.c",
         "src/fleetsim_node.c",
+        "src/fleetsim_steps.c",
         "src/fleetsim_trace.c",
     ],
     headers = [
@@ -62,8 +64,54 @@ _DEPS = [
 
 c_test(name = "fleetsim_run_test", srcs = ["tests/fleetsim_run_test.c"], deps = _DEPS)
 
+c_test(name = "fleetsim_host_test", srcs = ["tests/fleetsim_host_test.c"], deps = _DEPS)
+
+c_test(name = "fleetsim_link_test", srcs = ["tests/fleetsim_link_test.c"], deps = _DEPS)
+
+c_test(name = "fleetsim_meet_test", srcs = ["tests/fleetsim_meet_test.c"], deps = _DEPS)
+
 c_test(name = "fleetsim_restart_test", srcs = ["tests/fleetsim_restart_test.c"], deps = _DEPS)
 
 c_test(name = "fleetsim_rules_test", srcs = ["tests/fleetsim_rules_test.c"], deps = _DEPS)
 
+c_test(name = "fleetsim_script_test", srcs = ["tests/fleetsim_script_test.c"], deps = _DEPS)
+
+c_test(name = "fleetsim_step_test", srcs = ["tests/fleetsim_step_test.c"], deps = _DEPS)
+
 c_test(name = "fleetsim_time_test", srcs = ["tests/fleetsim_time_test.c"], deps = _DEPS)
+
+c_library(
+    name = "fleetsweep_kit",
+    srcs = [
+        "tests/fleetsweep.c",
+        "tests/fleetsweep_check.c",
+        "tests/fleetsweep_ledger.c",
+        "tests/fleetsweep_plan.c",
+        "tests/fleetsweep_plant.c",
+    ],
+    headers = [
+        "tests/fleetsweep.h",
+        "tests/fleetsweep_ledger.h",
+    ],
+    deps = [
+        ":fleetsim_kit",
+        "//lib/base/core:core",
+        "//lib/drv/nodeframe:nodeframe",
+        "//lib/mod/nodework/catalog:book",
+        "//lib/mod/nodework/nodeplace:nodeplace",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    exported_deps = [
+        ":fleetsim",
+        "//lib/mod/nodework/catalog:catalog",
+    ],
+)
+
+c_binary(name = "fleetsweep", srcs = ["tests/fleetsweep_main.c"], deps = [":fleetsweep_kit"])
+
+c_test(name = "fleetsweep_fixed_test", srcs = ["tests/fleetsweep_fixed_test.c"], deps = [":fleetsweep_kit"])
+
+c_test(name = "fleetsweep_plant_test", srcs = ["tests/fleetsweep_plant_test.c"], deps = [":fleetsweep_kit"])
+
+c_test(name = "fleetsweep_seed_test", srcs = ["tests/fleetsweep_seed_test.c"], deps = [":fleetsweep_kit"])

@@ -9,7 +9,7 @@
 #include "lib/sim/fleetsim/tests/fleetkit_app.h"
 
 enum { DISK_BYTES = 8388608, WALL_SEC = 1700000000, SECOND_MS = 1000, CORES_MILLI = 2000, CODES = 3, NODE_FILES_LEFT = 2,
-       LINK_LEAST_MS = 1, LINK_MOST_MS = 20, FILES_LISTED = 4 };
+       LINK_LEAST_MS = 1, LINK_MOST_MS = 20, FILES_LISTED = 4, SCRIPT_SEED = 905, SUM_FACTOR = 31 };
 
 #define MEMORY_BYTES 4000000000ull
 
@@ -80,6 +80,7 @@ static void on_stored(fleetkit *kit, const fleetsim_note *note) {
 
 static void on_begun(fleetkit_try *row, const fleetsim_note *note) {
     row->begun++;
+    row->host = note->host;
     row->begun_ms = note->world_ms;
 }
 
@@ -97,6 +98,36 @@ static void on_order(fleetkit *kit, const fleetsim_note *note) {
     if (want.verb != NODEWORK_RUN) return;
     row = try_of(kit, want.key.seq);
     if (row->ordered_ms == 0) row->ordered_ms = note->world_ms;
+}
+
+static void on_beat(fleetkit_host *from, const fleetsim_note *note) {
+    nodeframe_body body;
+    nodework_beat beat;
+    if (nodeframe_read(note->bytes, note->len, &body) != NODEFRAME_OK || body.entry != NODEFRAME_BEAT) return;
+    memcpy(&beat, body.bytes, sizeof beat);
+    if (beat.own_ms < from->beat_ms) from->backwards++;
+    from->beat_ms = beat.own_ms;
+}
+
+static void on_way(fleetkit *kit, const fleetsim_note *note) {
+    fleetkit_host *from = &kit->from[note->number];
+    const uint64_t silence_ms = note->world_ms - from->taken_ms;
+    if (note->host != FLEETSIM_HEAD) {
+        kit->from[note->host].orders++;
+        return;
+    }
+    if (silence_ms > from->longest_silence_ms) from->longest_silence_ms = silence_ms;
+    from->taken_ms = note->world_ms;
+    from->taken_sum = from->taken_sum * SUM_FACTOR + note->world_ms;
+    from->taken++;
+    on_beat(from, note);
+}
+
+static void on_process(fleetkit *kit, const fleetsim_note *note) {
+    if (note->what == FLEETSIM_TAKEN) on_way(kit, note);
+    if (note->what == FLEETSIM_OPENED) kit->from[note->host].opened++;
+    if (note->what == FLEETSIM_STOPPED) kit->from[note->host].stopped++;
+    if (note->what == FLEETSIM_FAULTED) kit->faulted[note->number]++;
 }
 
 static void on_turn(fleetkit *kit, const fleetsim_note *note) {
@@ -133,6 +164,7 @@ static void on_act(fleetkit *kit, const fleetsim_note *note) {
 static void watch(void *context, const fleetsim_note *note) {
     fleetkit *kit = context;
     on_act(kit, note);
+    on_process(kit, note);
     if (note->what == FLEETSIM_BEGAN) on_begun(try_of(kit, note->number), note);
     if (note->what == FLEETSIM_ENDED) on_ended(try_of(kit, note->number), note);
     if (note->what == FLEETSIM_STORED) on_stored(kit, note);
@@ -147,23 +179,31 @@ static const boxsim_script *script_of(void *context, const attemptfile_spec *spe
     return &kit->scripts[spec->spec_digest[0] % FLEETKIT_JOBS];
 }
 
-bool fleetkit_open(uint64_t seed, uint32_t hosts) {
+static bool open_world(uint64_t seed, uint32_t hosts, const fleetsim_fault *faults, uint32_t count) {
     static machinesim_profile profiles[FLEETSIM_HOSTS];
     fleetsim_setup setup = {.seed = seed, .wall_sec = WALL_SEC, .hosts = hosts, .cluster = FLEETKIT_CLUSTER, .profiles = profiles,
                             .link = {.least_ms = LINK_LEAST_MS, .most_ms = LINK_MOST_MS, .ordered = true},
                             .caller = {&fleetkit_world, script_of, watch}, .kinds = fleetkit_app_kinds(),
-                            .disk = {head_disk, sizeof head_disk}};
+                            .disk = {head_disk, sizeof head_disk}, .faults = faults, .fault_count = count};
     memset(&fleetkit_world, 0, sizeof fleetkit_world);
     for (uint32_t host = 0; host < FLEETSIM_HOSTS; host++) profiles[host] = machinesim_profiles[host % MACHINESIM_PROFILES];
     setup.core = fleetkit_app_config(FLEETKIT_CLUSTER, FLEETKIT_INBOX);
     return fleetsim_init(&fleetkit_world.fleet, &setup);
 }
 
+bool fleetkit_open(uint64_t seed, uint32_t hosts) {
+    return open_world(seed, hosts, NULL, 0);
+}
+
+bool fleetkit_open_with(uint32_t hosts, const fleetsim_fault *faults, uint32_t count) {
+    return open_world(SCRIPT_SEED, hosts, faults, count);
+}
+
 bool fleetkit_ask(uint32_t cpu_ms, uint32_t start_ms) {
     fleetkit *kit = &fleetkit_world;
     const uint32_t index = kit->job_count;
     nodework_job_wanted wanted = {.demand = {.memory_bytes = MEMORY_BYTES, .cpu_milli = CORES_MILLI}, .wall_limit_ms = FLEETKIT_WALL_MS,
-                                  .work_class = NODEWORK_PURE};
+                                  .work_class = kit->exclusive ? NODEWORK_EXCLUSIVE : NODEWORK_PURE};
     boxsim_script *script = &kit->scripts[index];
     if (index == FLEETKIT_JOBS) return false;
     memcpy(wanted.spec_digest, &index, sizeof index);
@@ -207,16 +247,29 @@ uint32_t fleetkit_begun(void) {
     return begun;
 }
 
+bool fleetkit_no_key_began_twice(void) {
+    bool good = true;
+    for (uint32_t index = 0; index < fleetkit_world.try_count; index++) good = good && fleetkit_world.tries[index].begun <= 1u;
+    return good;
+}
+
+bool fleetkit_each_job_has_its_result(void) {
+    const fleetkit *kit = &fleetkit_world;
+    bool good = kit->job_count != 0 && kit->strangers == 0;
+    for (uint32_t index = 0; index < kit->job_count; index++) {
+        const fleetkit_job *job = &kit->jobs[index];
+        good = good && job->results == 1u && job->code == (int32_t)(index % CODES) && job->digest == index + 1u;
+    }
+    return good;
+}
+
 bool fleetkit_each_job_ended_once(void) {
     const fleetkit *kit = &fleetkit_world;
-    bool good = kit->try_count == kit->job_count && kit->strangers == 0;
+    bool good = kit->try_count == kit->job_count && fleetkit_each_job_has_its_result();
     for (uint32_t index = 0; index < kit->try_count; index++) {
         good = good && kit->tries[index].begun == 1u && kit->tries[index].ended == 1u;
     }
-    for (uint32_t index = 0; index < kit->job_count; index++) {
-        const fleetkit_job *job = &kit->jobs[index];
-        good = good && job->results == 1u && job->closed == 1u && job->code == (int32_t)(index % CODES) && job->digest == index + 1u;
-    }
+    for (uint32_t index = 0; index < kit->job_count; index++) good = good && kit->jobs[index].closed == 1u;
     return good;
 }
 
@@ -248,6 +301,10 @@ bool fleetkit_is_empty(void) {
     for (uint32_t index = 0; index < NODEBOOK_TRIES; index++) good = good && book->tries[index].phase == NODEBOOK_FREE;
     for (uint16_t host = 1; host < fleetkit_world.fleet.setup.hosts; host++) good = good && files_on(host) <= NODE_FILES_LEFT;
     return good;
+}
+
+bool fleetkit_work_is_done(void) {
+    return fleetkit_each_job_has_its_result() && fleetkit_no_key_began_twice() && fleetkit_is_empty() && fleetkit_world.fleet.stops == 0;
 }
 
 bool fleetkit_folds_same(void) {

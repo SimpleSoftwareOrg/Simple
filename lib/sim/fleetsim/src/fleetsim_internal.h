@@ -8,6 +8,16 @@ bool fleetsim_send(fleetsim *fleet, netsim_path path, uint32_t len);
 void fleetsim_fail(fleetsim *fleet, uint16_t host);
 uint64_t fleetsim_own_ms(fleetsim *fleet, uint16_t host);
 
+bool fleetsim_faults_init(fleetsim *fleet);
+uint64_t fleetsim_faults_due(const fleetsim *fleet);
+void fleetsim_faults_turn(fleetsim *fleet);
+
+fleetsim_writer fleetsim_writes(fleetsim *fleet, uint16_t host, fleetsim_writer writer);
+bool fleetsim_is_hit(fleetsim *fleet, uint16_t host);
+void fleetsim_strike(fleetsim *fleet);
+void fleetsim_enter(fleetsim *fleet, uint16_t host);
+void fleetsim_leave(fleetsim *fleet, uint16_t host);
+
 bool fleetsim_head_open(fleetsim *fleet);
 void fleetsim_head_drop(fleetsim_head *head);
 uint64_t fleetsim_head_due(const fleetsim_head *head);
