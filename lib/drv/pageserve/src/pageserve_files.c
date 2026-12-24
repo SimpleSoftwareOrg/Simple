@@ -62,11 +62,11 @@ static void pageserve_mark_write(pageserve *driver, const uint8_t *digest) {
 }
 
 static bool pageserve_mark_make(pageserve *driver) {
-    uint8_t digests[PAGESERVE_FILES][SHA256_BYTES];
+    uint8_t digests[PAGESERVE_FILES * SHA256_BYTES];
     uint8_t whole[SHA256_BYTES];
     const pageserve_config *config = &driver->config;
     for (size_t index = 0; index < config->file_count; index++) {
-        if (!sha256_of(config->files[index].bytes, config->files[index].len, digests[index])) return false;
+        if (!sha256_of(config->files[index].bytes, config->files[index].len, digests + index * SHA256_BYTES)) return false;
     }
     if (!sha256_of(digests, config->file_count * SHA256_BYTES, whole)) return false;
     pageserve_mark_write(driver, whole);
