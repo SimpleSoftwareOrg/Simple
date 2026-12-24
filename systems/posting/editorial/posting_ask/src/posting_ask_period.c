@@ -80,18 +80,7 @@ static void refuse_rest(const posting_ask_run *run, size_t count, posting_ask_ba
 
 static void emit_period_reply(const posting_ask_run *run, const posting_request_period *period,
                               const posting_ask_batch_counts *counts) {
-    bool all_refused = counts->approved == 0 && counts->refused > 0;
-    posting_ask_answer_spec spec = {
-        .period_from_utc = period->from_utc,
-        .period_to_utc = period->to_utc,
-        .count = counts->approved,
-        .refused_count = counts->refused,
-        .outcome = all_refused ? POSTING_OUTCOME_REFUSED : POSTING_OUTCOME_OK,
-        .audit_outcome = all_refused ? POSTING_AUDIT_REFUSED : POSTING_AUDIT_ALLOWED,
-        .reason = counts->first_reason,
-        .tail = run->scratch->answer_tail,
-        .tail_bytes = counts->tail_used,
-    };
+    posting_ask_answer_spec spec = answer_fact_period(period->from_utc, period->to_utc, counts, run->scratch->answer_tail);
     spec.revision = posting_request_unlisted(run->facts.posts, run->scratch->pairs, period,
                                              (size_t)counts->approved + (size_t)counts->refused);
     posting_ask_emit_reply(run, &spec);

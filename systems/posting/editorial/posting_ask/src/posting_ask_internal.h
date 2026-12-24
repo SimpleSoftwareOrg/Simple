@@ -10,6 +10,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/args/args.h"
 #include "systems/posting/editorial/answer_fact/answer_fact.h"
+#include "systems/posting/editorial/change_held/change_held.h"
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
@@ -35,13 +36,7 @@ enum { POSTING_ASK_SETTLED_MAX = 16 };
 
 typedef answer_fact_spec posting_ask_answer_spec;
 
-typedef struct posting_ask_batch_counts {
-    uint16_t approved;
-    uint16_t refused;
-    uint16_t tail_used;
-    uint8_t first_reason;
-    uint8_t reserved;
-} posting_ask_batch_counts;
+typedef answer_fact_counts posting_ask_batch_counts;
 
 void posting_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 void posting_ask_on_posting_edit_blob(const ev_view *view, const ev_head *head,
@@ -101,9 +96,7 @@ bool posting_ask_edit_is_open(const posting_ask_run *run, const posts_entry *ent
 bool posting_ask_emit_post_stale(ev_out *out, const editorial_post_stale *event);
 const pub_marks_state *posting_ask_read_marks(const ev_view *view);
 const posting_alerts_state *posting_ask_read_alerts(const ev_view *view);
-bool posting_ask_is_held(const posting_ask_run *run, const publications_record *record);
-bool posting_ask_note_held(const posting_ask_run *run, const publications_record *record, resolve_words_deletion *told);
-void posting_ask_put_held(const posting_ask_run *run, const publications_record *record, posting_view_buf *buf);
+change_held_facts posting_ask_held_facts(const posting_ask_run *run);
 bool posting_ask_tell_held(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words);
 void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                              const char *text);
