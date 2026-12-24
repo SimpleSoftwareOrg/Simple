@@ -53,7 +53,8 @@ typedef struct posting_content_channel {
     uint8_t has_set;
     uint8_t mode;
     uint8_t enabled;
-    uint8_t reserved[4];
+    uint8_t mode_said;
+    uint8_t reserved[3];
 } posting_content_channel;
 
 typedef posting_book_post posting_content_post;

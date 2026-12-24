@@ -8,6 +8,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/channels/chan_sync_fold:chan_sync_fold",
         "//systems/posting/channels/chan_whose:chan_whose",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
     ],
     exported_deps = [
         "//systems/posting/channels/chan_sync_base:chan_sync_base",

@@ -107,6 +107,17 @@ static void t_after_a_refusal_the_new_text_goes_out(ctest_t *test) {
     }
 }
 
+static void t_after_a_success_waiting_names_the_new_text(ctest_t *test) {
+    for (size_t index = 0; index < SENT_COUNT; index++) {
+        if (SENT_CASES[index].change == sent_place_goes_away || SENT_CASES[index].change == sent_folder_changes) continue;
+        sent_open(test, &SENT_CASES[index]);
+        CHECK(test, walk_act(test, 'e'));
+        CHECK(test, walk_act(test, 'l'));
+        CHECK(test, sent_waiting_says(test, " action=approve "));
+        CHECK(test, walk_act(test, 'a'));
+    }
+}
+
 static void t_withdraw_stays_possible_and_says_what_follows(ctest_t *test) {
     static const char ANSWERS[] = {'l', 'f'};
     for (size_t index = 0; index < 2u * SENT_COUNT; index++) {
@@ -217,6 +228,7 @@ CTEST_SUITE("posting_being_sent",
             {"nobody_is_asked_while_a_call_is_out", t_nobody_is_asked_while_a_call_is_out},
             {"no_wanted_post_is_to_be_withdrawn_after_the_answer", t_no_wanted_post_is_to_be_withdrawn_after_the_answer},
             {"after_a_refusal_the_new_text_goes_out", t_after_a_refusal_the_new_text_goes_out},
+            {"after_a_success_waiting_names_the_new_text", t_after_a_success_waiting_names_the_new_text},
             {"withdraw_stays_possible_and_says_what_follows", t_withdraw_stays_possible_and_says_what_follows},
             {"a_lost_answer_keeps_its_own_step", t_a_lost_answer_keeps_its_own_step},
             {"a_restart_during_the_call_asks_for_no_approval", t_a_restart_during_the_call_asks_for_no_approval},

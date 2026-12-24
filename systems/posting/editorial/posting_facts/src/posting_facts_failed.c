@@ -1,3 +1,4 @@
+#include "systems/posting/editorial/channel_side/channel_side.h"
 #include "systems/posting/editorial/failed_words/failed_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
@@ -16,6 +17,12 @@ lost_words_step posting_facts_failed_step(const posting_view_facts *facts, const
     return (lost_words_step){.action = "resolve", .pub_id = record->pub_id,
                              .todo = "post it there by hand, show has the text and the pictures; then call resolve with outcome"
                                      " \"online\"; or call withdraw if nobody shall post it"};
+}
+
+void posting_facts_put_side(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    const publications_record *record = entry == NULL ? NULL : own_send(facts, entry);
+    if (record == NULL || record->state == EDITORIAL_PUB_LIVE_STATE) return;
+    channel_side_put_note(buf, facts->content->channels[entry->channel - 1u].mode_said, entry->channel);
 }
 
 static bool change_was_not_sent(const posting_view_facts *facts, const posting_alert_record *record) {

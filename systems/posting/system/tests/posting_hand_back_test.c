@@ -7,6 +7,7 @@ enum { BACK_BOT = 1, BACK_CAN_BOTH = 3, BACK_AT = POSTING_BENCH_START_UTC + 900,
 
 static const char BACK_LINE[] = "Winter Show: on ";
 static const char BACK_STOP[] = "; to stop it call withdraw with post_id=10000000000000000000000000000029\n";
+static const char BACK_STAYS[] = "These posts do not go out by themselves, because their time came before:\nWinter Show: its time was ";
 static const char BACK_WHY[] = "reason=its time came while the channel was worked by hand";
 
 static void back_owner(ctest_t *test) {
@@ -28,6 +29,15 @@ static bool back_switch(ctest_t *test, uint8_t mode) {
     char args[96];
     (void)snprintf(args, sizeof args, "{\"channel\":1,\"mode\":%u,\"enabled\":true,\"lang_count\":1,\"name\":\"chan\"}", (unsigned)mode);
     return approval_kit_tool(test, EDITORIAL_SETUP_TOOL_FIRST + 1u, args);
+}
+
+static bool back_desc(ctest_t *test, uint8_t mode) {
+    char args[420];
+    (void)snprintf(args, sizeof args, "{\"channel\":1,\"mode\":%u,\"outcome_class\":2,\"service\":%u,\"enabled\":true,\"image_rule\":3,"
+                                      "\"image_max\":4,\"flags\":3,\"media_formats\":1,\"text_max_chars\":2200,\"caption_max_chars\":1024,"
+                                      "\"image_max_bytes\":5242880,\"sched_max_s\":86400,\"langs\":[\"en\"],\"name\":\"chan\"}",
+                   (unsigned)mode, mode == EDITORIAL_MODE_API ? 1u : 0u);
+    return approval_kit_tool(test, EDITORIAL_SETUP_TOOL_FIRST + 2u, args);
 }
 
 static void back_open(ctest_t *test) {
@@ -60,11 +70,52 @@ static void t_hand_back_the_named_step_stops_the_post(ctest_t *test) {
 static void t_hand_back_what_was_due_before_waits_for_a_person(ctest_t *test) {
     back_open(test);
     simclock_advance(&approval_kit_bench()->clock, 1000u * 1000u);
-    CHECK(test, back_switch(test, EDITORIAL_MODE_API) && !approval_kit_says("by themselves"));
+    CHECK(test, back_switch(test, EDITORIAL_MODE_API) && !approval_kit_says("by themselves again"));
+    CHECK(test, approval_kit_says(BACK_STAYS) && approval_kit_says("to send it after all call schedule with at=\"now\""));
     back_settles(test, 0);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says(BACK_WHY));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
     back_settles(test, 1);
+}
+
+static void back_rows_name(ctest_t *test, const char *call) {
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, approval_kit_says("alert kind=manual_pack") && approval_kit_says(call));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    CHECK(test, approval_kit_says("action=manual_posted") && approval_kit_says(call));
+    CHECK(test, approval_kit_says("that does not send this post"));
+}
+
+static void back_one_side_is_not_enough(ctest_t *test, bool is_descriptor_left, const char *call) {
+    back_open(test);
+    CHECK(test, back_desc(test, EDITORIAL_MODE_MANUAL) && approval_kit_says("Mode that counts: by hand, a person posts.\n"));
+    CHECK(test, is_descriptor_left ? back_switch(test, EDITORIAL_MODE_API) : back_desc(test, EDITORIAL_MODE_API));
+    CHECK(test, approval_kit_says("Mode that counts: by hand") && approval_kit_says(call) && !approval_kit_says("by themselves"));
+    simclock_advance(&approval_kit_bench()->clock, 1000u * 1000u);
+    back_settles(test, 0);
+    CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), ASSIST_CLOCK_TICK, 1u), EVSTEP_DONE);
+    back_rows_name(test, call);
+    CHECK(test, is_descriptor_left ? back_desc(test, EDITORIAL_MODE_API) : back_switch(test, EDITORIAL_MODE_API));
+    CHECK(test, approval_kit_says("Mode that counts: API") && approval_kit_says(BACK_STAYS) && !approval_kit_says("go out by themselves again"));
+    back_settles(test, 0);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && !approval_kit_says(call));
+}
+
+static void t_hand_back_only_both_sides_end_it(ctest_t *test) {
+    back_one_side_is_not_enough(test, true, "call posting_channel_desc_set with channel=1, mode=1, its service");
+    back_one_side_is_not_enough(test, false, "call posting_channel_set with channel=1, mode=1 and its other values");
+}
+
+static void t_hand_back_what_was_due_now_waits_for_a_person(ctest_t *test) {
+    approval_kit_open(test, BACK_BOT, BACK_CAN_BOTH);
+    back_owner(test);
+    CHECK(test, back_switch(test, EDITORIAL_MODE_MANUAL) && approval_kit_says("No post is due there now.\n"));
+    approval_kit_open(test, BACK_BOT, BACK_CAN_BOTH);
+    back_owner(test);
+    approval_kit_schedule(test, BACK_BOT, POSTING_BENCH_START_UTC + 50);
+    CHECK(test, back_switch(test, EDITORIAL_MODE_MANUAL) && approval_kit_says("1 post that was due is now for a person"));
+    back_settles(test, 0);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("do=post it there by hand"));
 }
 
 static void back_open_the_pack(ctest_t *test) {
@@ -89,7 +140,8 @@ static void t_hand_back_an_opened_pack_needs_a_new_yes(ctest_t *test) {
     back_settles(test, 0);
     CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), ASSIST_CLOCK_TICK, 1u), EVSTEP_DONE);
     back_open_the_pack(test);
-    CHECK(test, back_switch(test, EDITORIAL_MODE_API) && !approval_kit_says("by themselves"));
+    CHECK(test, back_switch(test, EDITORIAL_MODE_API) && !approval_kit_says("by themselves again"));
+    CHECK(test, approval_kit_says(BACK_STAYS) && approval_kit_says("a person posts it there by hand, then calls manual_posted"));
     back_settles(test, 0);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alert kind=manual_pack"));
 }
@@ -98,4 +150,6 @@ CTEST_SUITE("posting_hand_back",
             {"names_what_goes_out", t_hand_back_names_what_goes_out},
             {"the_named_step_stops_the_post", t_hand_back_the_named_step_stops_the_post},
             {"what_was_due_before_waits_for_a_person", t_hand_back_what_was_due_before_waits_for_a_person},
+            {"only_both_sides_end_it", t_hand_back_only_both_sides_end_it},
+            {"what_was_due_now_waits_for_a_person", t_hand_back_what_was_due_now_waits_for_a_person},
             {"an_opened_pack_needs_a_new_yes", t_hand_back_an_opened_pack_needs_a_new_yes})

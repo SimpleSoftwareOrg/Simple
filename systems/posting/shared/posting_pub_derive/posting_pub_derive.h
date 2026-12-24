@@ -78,7 +78,8 @@ typedef struct publications_channel {
     uint8_t outcome_class;
     uint8_t enabled;
     uint8_t has_desc;
-    uint8_t reserved[3];
+    uint8_t mode_said;
+    uint8_t reserved[2];
 } publications_channel;
 
 typedef struct publications_pending {

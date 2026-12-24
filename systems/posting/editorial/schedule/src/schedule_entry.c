@@ -6,6 +6,7 @@
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/src/schedule_internal.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 typedef struct schedule_batch {
     uint32_t slots[SCHEDULE_DUE_BATCH_MAX + 1u];
@@ -432,7 +433,8 @@ bool schedule_has_fired(const schedule_state *state, const uint8_t pub_id[EDITOR
 }
 
 uint8_t schedule_channel_mode(const schedule_state *state, uint8_t channel) {
+    uint8_t mode;
     if (state == NULL || channel == 0 || channel > EDITORIAL_CHANNELS_MAX) return EDITORIAL_MODE_API;
-    if (state->channels[channel - 1u].has_mode == 0) return EDITORIAL_MODE_API;
-    return state->channels[channel - 1u].mode;
+    mode = posting_channel_mode_of(state->channels[channel - 1u].mode_said);
+    return mode == 0 ? EDITORIAL_MODE_API : mode;
 }

@@ -26,19 +26,23 @@ static bool hand_is(uint8_t mode) {
            posting_content_by_hand(&hand_state, HAND_CHANNEL) == (mode != EDITORIAL_MODE_API);
 }
 
-static void t_hand_the_last_word_about_the_mode_counts(ctest_t *test) {
+static void t_hand_one_side_is_enough_and_both_end_it(ctest_t *test) {
     memset(&hand_state, 0, sizeof hand_state);
     CHECK(test, !posting_content_by_hand(&hand_state, HAND_CHANNEL));
     hand_set(EDITORIAL_MODE_MANUAL);
     CHECK(test, hand_is(EDITORIAL_MODE_MANUAL));
     hand_describe(EDITORIAL_MODE_API);
-    CHECK(test, hand_is(EDITORIAL_MODE_API));
-    hand_set(EDITORIAL_MODE_DESK);
-    CHECK(test, hand_is(EDITORIAL_MODE_DESK));
+    CHECK(test, hand_is(EDITORIAL_MODE_MANUAL));
     hand_set(EDITORIAL_MODE_API);
     CHECK(test, hand_is(EDITORIAL_MODE_API));
     hand_describe(EDITORIAL_MODE_MANUAL);
     CHECK(test, hand_is(EDITORIAL_MODE_MANUAL));
+    hand_set(EDITORIAL_MODE_DESK);
+    CHECK(test, hand_is(EDITORIAL_MODE_DESK));
+    hand_set(EDITORIAL_MODE_API);
+    CHECK(test, hand_is(EDITORIAL_MODE_MANUAL));
+    hand_describe(EDITORIAL_MODE_API);
+    CHECK(test, hand_is(EDITORIAL_MODE_API));
 }
 
 static void t_hand_no_channel_is_not_by_hand(ctest_t *test) {
@@ -49,5 +53,5 @@ static void t_hand_no_channel_is_not_by_hand(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_content_hand",
-            {"the_last_word_about_the_mode_counts", t_hand_the_last_word_about_the_mode_counts},
+            {"one_side_is_enough_and_both_end_it", t_hand_one_side_is_enough_and_both_end_it},
             {"no_channel_is_not_by_hand", t_hand_no_channel_is_not_by_hand})

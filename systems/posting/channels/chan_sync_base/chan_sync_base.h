@@ -108,6 +108,8 @@ typedef struct chan_sync_channel {
     uint8_t last_post_set;
     uint8_t wait_is_quota;
     uint16_t token_use_s;
+    uint8_t mode_said;
+    uint8_t reserved[7];
 } chan_sync_channel;
 
 typedef struct chan_sync_item {

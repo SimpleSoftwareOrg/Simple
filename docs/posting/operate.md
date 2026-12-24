@@ -661,12 +661,15 @@ the line `refused:` of `show` name the step.
   - A newer message that Simple sent itself can be online beside it. Then `approve` and `show` name both: Simple changes its own message,
     and leaves the typed one alone. If the typed one is an old copy of the post, delete it there by hand; if not, leave it. Then call
     `resolve` as `alerts` says.
-- **A channel set to be worked by hand** (`posting_channel_set` with mode 2, by hand, or 3, desk) gets nothing from Simple any more, also not what was
-  approved, planned or waiting before. A call that is already on its way ends, and its answer is noted. The rest is told in `alerts`:
+- **A channel set to be worked by hand** (`posting_channel_set` or `posting_channel_desc_set` with mode 2, by hand, or 3, desk) gets nothing from
+  Simple any more, also not what was approved, planned or waiting before. One of the two calls is enough. To bring the channel back to the API,
+  both must say mode 1; the order does not matter. The answer of both calls says `Mode that counts: ...`. While only one side still says by hand,
+  the answer and every row in `alerts` and `waiting` about a post that was due name the one call that ends it. That call does not send those posts. A call that is already on its way ends, and its answer is noted. The rest is told in `alerts`:
   - A post that was due: post it there by hand, then call `resolve` with outcome `online`, or `withdraw` if nobody shall post it.
   - A post planned for later becomes a `manual_pack` when its time comes: `manual_posted` or `manual_skip` ends it. If the channel is back at
-    mode 1 before that time, Simple sends the post at its time. The answer of `posting_channel_set` names each such post with its title,
-    its time and the `withdraw` call that stops it.
+    mode 1 before that time, Simple sends the post at its time. The answer of the call that ends by hand names each such post with its title,
+    its time and the `withdraw` call that stops it, and then the posts that do not go out, because their time came before, each with its next step.
+    Did somebody post such a post by hand already, from the text in `show`? Simple cannot know that: call `withdraw` for it now.
   - A post whose time came just before the switch back, so that nobody got it as a pack: it is not sent. `alerts` names it as missed;
     schedule it again or withdraw it.
   - A correction: correct the text there by hand, then call `resolve` with outcome `online`.

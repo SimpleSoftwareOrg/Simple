@@ -15,7 +15,8 @@ The seven texts of an event are checked and cut out by `../posting_event_texts`,
 
 ## A channel worked by hand
 
-`posting_content_by_hand` is true while the last `editorial.channel_set` or `editorial.channel_desc` says manual or desk; `desc.mode` always says the same.
+`posting_content_by_hand` is true while `editorial.channel_set` or `editorial.channel_desc` says manual or desk (`shared/posting_channel_mode`). `mode` and
+`desc.mode` both hold the mode that counts, not what the descriptor alone said, so a reader may ask either; `mode_said` holds what both sides said.
 `posting_content_lookup_to_call` is `posting_content_lookup` for the codecs: it finds nothing for such a channel, so a call that was already
 queued is stopped right before it leaves. Everybody who only wants words uses `posting_content_lookup`.
 

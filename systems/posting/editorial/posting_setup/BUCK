@@ -12,10 +12,13 @@ c_library(
         "//lib/view/args:args",
         "//lib/view/rows:rows",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/channel_side:channel_side",
         "//systems/posting/editorial/form_setup:words",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/staff_chat:staff_chat",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
+        "//systems/posting/shared/posting_phase:posting_phase",
     ],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
@@ -70,6 +73,16 @@ c_test(
 )
 
 c_test(
+    name = "posting_setup_back_test",
+    srcs = ["tests/posting_setup_back_test.c"],
+    deps = [
+        ":posting_setup",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
+    ],
+)
+
+c_test(
     name = "posting_setup_actions_test",
     srcs = ["tests/posting_setup_actions_test.c"],
     deps = [":bench", "//lib/fmt/sha256:sha256"],
@@ -91,13 +104,4 @@ c_fuzz(
     name = "posting_setup_fuzz",
     srcs = ["tests/posting_setup_fuzz.c"],
     deps = [":bench"],
-)
-
-c_test(
-    name = "posting_setup_back_test",
-    srcs = ["tests/posting_setup_back_test.c"],
-    deps = [
-        ":posting_setup",
-        "//systems/posting/editorial/posting_lines:posting_lines",
-    ],
 )

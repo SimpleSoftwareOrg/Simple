@@ -565,6 +565,35 @@ c_test(
 )
 
 c_test(
+    name = "posting_mode_sides_test",
+    srcs = [
+        "tests/posting_approval_kit.c",
+        "tests/posting_mode_sides_test.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
+    name = "posting_hand_again_test",
+    srcs = [
+        "tests/posting_approval_kit.c",
+        "tests/posting_hand_again_test.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
     name = "posting_hand_back_test",
     srcs = [
         "tests/posting_approval_kit.c",

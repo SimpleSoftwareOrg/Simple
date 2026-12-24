@@ -29,10 +29,11 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
         "//systems/posting/shared/posting_event_texts:posting_event_texts",
-        "//systems/posting/shared/posting_utf8:posting_utf8",
         "//systems/posting/shared/posting_missed:posting_missed",
         "//systems/posting/shared/posting_phase:posting_phase",
+        "//systems/posting/shared/posting_utf8:posting_utf8",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [

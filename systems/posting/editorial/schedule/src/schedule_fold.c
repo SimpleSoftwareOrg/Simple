@@ -5,6 +5,7 @@
 
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/src/schedule_internal.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 static void refresh_wake(schedule_state *state) {
     schedule_recompute_wake(state, state->last_tick_utc, state->has_tick != 0, 0u);
@@ -230,11 +231,11 @@ static void keep_back_the_due(schedule_state *state, uint8_t channel, int64_t no
     }
 }
 
-static void schedule_set_mode(schedule_state *state, const ev_head *head, uint8_t channel, uint8_t mode) {
-    const bool is_back = mode == EDITORIAL_MODE_API && schedule_channel_mode(state, channel) != EDITORIAL_MODE_API;
-    if (is_back && ev_time_known(head)) keep_back_the_due(state, channel, schedule_time_us_to_utc(head->time_us));
-    state->channels[channel - 1u].mode = mode;
-    state->channels[channel - 1u].has_mode = 1u;
+static void schedule_set_mode(schedule_state *state, const ev_head *head, uint8_t channel, uint8_t said) {
+    const bool was_by_hand = schedule_channel_mode(state, channel) != EDITORIAL_MODE_API;
+    state->channels[channel - 1u].mode_said = said;
+    if (!was_by_hand || schedule_channel_mode(state, channel) != EDITORIAL_MODE_API || !ev_time_known(head)) return;
+    keep_back_the_due(state, channel, schedule_time_us_to_utc(head->time_us));
 }
 
 void schedule_state_on_channel_set(void *raw_state, const ev_head *head, const editorial_channel_set *event,
@@ -247,7 +248,7 @@ void schedule_state_on_channel_set(void *raw_state, const ev_head *head, const e
         schedule_bump(&state->unapplied);
         return;
     }
-    schedule_set_mode(state, head, event->channel, event->mode);
+    schedule_set_mode(state, head, event->channel, posting_channel_mode_by_setting(state->channels[event->channel - 1u].mode_said, event->mode));
 }
 
 void schedule_state_on_channel_desc(void *raw_state, const ev_head *head, const editorial_channel_desc *event,
@@ -260,7 +261,7 @@ void schedule_state_on_channel_desc(void *raw_state, const ev_head *head, const 
         schedule_bump(&state->unapplied);
         return;
     }
-    schedule_set_mode(state, head, event->channel, event->mode);
+    schedule_set_mode(state, head, event->channel, posting_channel_mode_by_descriptor(state->channels[event->channel - 1u].mode_said, event->mode));
 }
 
 void schedule_state_on_post_missed(void *raw_state, const ev_head *head, const editorial_post_missed *event) {

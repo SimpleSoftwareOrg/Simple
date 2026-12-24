@@ -144,8 +144,8 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   channel out of the queue (`due_utc` = 0, still `DUE`). A call in flight stays. A new `editorial.pub_follow_op` puts it in again.
 - **Lost right:** an edit or a delete is refused like a late post when the channel's descriptor no longer has `CAN_EDIT` or `CAN_DELETE` at the
   moment the call would leave.
-- **Worked by hand:** the last `editorial.channel_set` or `editorial.channel_desc` says the mode. From the moment it is manual or desk nothing
-  leaves for that channel, switched on or not. Each tick takes the oldest waiting item out of the queue: a post, an edit or a delete ends like a
+- **Worked by hand:** `shared/posting_channel_mode` says which mode of `editorial.channel_set` and `editorial.channel_desc` counts.
+  From the moment it is manual or desk nothing leaves for that channel, switched on or not. Each tick takes the oldest waiting item out of the queue: a post, an edit or a delete ends like a
   late post with its own words, a look that waits ends with `channels.alert(UNKNOWN_GAVE_UP)`. An edit and a delete end with the outcome
   `OUTCALL_OUTCOME_REFUSED`, a post with `OUTCALL_OUTCOME_OK`, which says that no call was made for it. A call in flight stays and its answer is noted.
   A call that the codec stopped at the last moment (`NOT_SENT`) goes back into the queue and is told by the next tick. Every item

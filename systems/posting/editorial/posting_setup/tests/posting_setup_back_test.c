@@ -1,7 +1,9 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/posting_setup/src/posting_setup_switch.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 enum { BACK_CHANNEL = 3, BACK_NOW = 1797000000, BACK_AHEAD = BACK_NOW + 3600 };
 
@@ -12,9 +14,9 @@ static posting_content_state back_content;
 static schedule_state back_schedule;
 static char back_text[8192];
 
-static const posting_setup_back BACK_FACTS = {.posts = &back_posts, .rules = &back_rules, .week_batch = &back_week,
-                                           .content = &back_content, .schedule = &back_schedule,
-                                           .now_us = (int64_t)BACK_NOW * 1000000, .channel = BACK_CHANNEL};
+static const posting_setup_facts BACK_FROM = {.posts = &back_posts, .rules = &back_rules, .week_batch = &back_week,
+                                              .content = &back_content, .schedule = &back_schedule};
+static const posting_setup_switch BACK_FACTS = {.from = &BACK_FROM, .now_us = (int64_t)BACK_NOW * 1000000, .channel = BACK_CHANNEL};
 
 static void back_clear(void) {
     memset(&back_posts, 0, sizeof back_posts);
@@ -42,14 +44,14 @@ static void back_plan(ctest_t *test, uint8_t channel, int64_t due_utc) {
     CHECK(test, schedule_fold(&back_schedule, &scheduled, &plan));
 }
 
-static const char *back_says(const posting_setup_back *facts, size_t cap) {
+static const char *back_says(const posting_setup_switch *facts, size_t cap) {
     posting_view_buf buf = {.data = back_text, .cap = cap};
     memset(back_text, 0, sizeof back_text);
-    posting_setup_put_back(&buf, facts);
+    posting_setup_switch_put_going(&buf, facts);
     return back_text;
 }
 
-static void t_setup_back_names_only_what_is_ahead_on_this_channel(ctest_t *test) {
+static void t_posting_setup_switch_names_only_what_is_ahead_on_this_channel(ctest_t *test) {
     back_clear();
     back_plan(test, BACK_CHANNEL, BACK_NOW);
     back_plan(test, BACK_CHANNEL + 1u, BACK_AHEAD);
@@ -60,21 +62,21 @@ static void t_setup_back_names_only_what_is_ahead_on_this_channel(ctest_t *test)
                  " with post_id=03000000000000000000000000000000\n");
 }
 
-static void t_setup_back_says_that_the_channel_is_off(ctest_t *test) {
-    posting_setup_back facts = BACK_FACTS;
+static void t_posting_setup_switch_says_that_the_channel_is_off(ctest_t *test) {
+    posting_setup_switch facts = BACK_FACTS;
     facts.is_off = 1u;
     back_clear();
     back_plan(test, BACK_CHANNEL, BACK_AHEAD);
     CHECK(test, strstr(back_says(&facts, sizeof back_text - 1u), "by themselves once the channel is switched on:\n") != NULL);
 }
 
-static void t_setup_back_counts_what_has_no_room(ctest_t *test) {
+static void t_posting_setup_switch_counts_what_has_no_room(ctest_t *test) {
     back_clear();
     for (uint32_t round = 0; round < 3u; round++) back_plan(test, BACK_CHANNEL, BACK_AHEAD);
-    CHECK(test, strstr(back_says(&BACK_FACTS, POSTING_SETUP_BACK_ROOM), "\nand 2 more; waiting names them\n") != NULL);
+    CHECK(test, strstr(back_says(&BACK_FACTS, 2u * POSTING_SETUP_SWITCH_ROOM), "\nand 2 more; waiting names them\n") != NULL);
 }
 
-CTEST_SUITE("posting_setup_back",
-            {"names_only_what_is_ahead_on_this_channel", t_setup_back_names_only_what_is_ahead_on_this_channel},
-            {"says_that_the_channel_is_off", t_setup_back_says_that_the_channel_is_off},
-            {"counts_what_has_no_room", t_setup_back_counts_what_has_no_room})
+CTEST_SUITE("posting_setup_switch",
+            {"names_only_what_is_ahead_on_this_channel", t_posting_setup_switch_names_only_what_is_ahead_on_this_channel},
+            {"says_that_the_channel_is_off", t_posting_setup_switch_says_that_the_channel_is_off},
+            {"counts_what_has_no_room", t_posting_setup_switch_counts_what_has_no_room})

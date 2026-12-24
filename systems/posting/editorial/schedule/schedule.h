@@ -41,9 +41,8 @@ typedef struct schedule_entry {
 } schedule_entry;
 
 typedef struct schedule_channel {
-    uint8_t mode;
-    uint8_t has_mode;
-    uint8_t reserved[6];
+    uint8_t mode_said;
+    uint8_t reserved[7];
 } schedule_channel;
 
 typedef struct schedule_wake {

@@ -102,7 +102,7 @@ static bool is_desk(const drafting_emit_ctx *ctx, uint8_t channel) {
     const posting_content_channel *slot;
     if (ctx->content == NULL || channel < 1u || channel > POSTING_CONTENT_CHANNELS_CAP) return false;
     slot = &ctx->content->channels[channel - 1u];
-    return slot->mode == EDITORIAL_MODE_DESK || slot->desc.mode == EDITORIAL_MODE_DESK;
+    return slot->mode == EDITORIAL_MODE_DESK;
 }
 
 static uint8_t overtaken_reason(const drafting_emit_ctx *ctx, const drafting_pub *pub) {

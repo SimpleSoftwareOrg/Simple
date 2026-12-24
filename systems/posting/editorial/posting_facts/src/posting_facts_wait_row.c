@@ -51,6 +51,7 @@ static void format_wait_missed(const posting_view_facts *facts, const posts_entr
     posting_view_append_missed(buf, facts, missed);
     posting_view_put_alert_action(buf, facts, missed);
     posting_names_append_tail(buf, facts, entry, " channel=");
+    posting_facts_put_side(buf, facts, entry);
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
@@ -93,6 +94,7 @@ static void format_wait_post(const posting_view_facts *facts, const posts_entry 
     if (posting_rows_too_late(facts, entry)) posting_view_buf_cstr(buf, TOO_LATE);
     else put_wait_step(buf, facts, entry, proposed);
     posting_names_append_tail(buf, facts, entry, " channel=");
+    posting_facts_put_side(buf, facts, entry);
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
@@ -128,6 +130,7 @@ static void format_wait_stopped(const posting_view_facts *facts, const publicati
         put_run_again(buf, facts, rec);
     }
     posting_names_append_tail(buf, facts, posts_find(facts->posts, rec->post_id), " channel=");
+    posting_facts_put_side(buf, facts, posts_find(facts->posts, rec->post_id));
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
@@ -147,6 +150,7 @@ static void format_wait_pub(const posting_view_facts *facts, const publications_
     }
     format_wait_pub_reason(buf, facts->pubs, rec);
     posting_names_append_tail(buf, facts, posts_find(facts->posts, rec->post_id), " channel=");
+    posting_facts_put_side(buf, facts, posts_find(facts->posts, rec->post_id));
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
@@ -179,6 +183,7 @@ static void format_wait_held(const posting_view_facts *facts, const posts_entry 
     posting_when_put_held(buf, counts.approved, counts.total);
     posting_facts_put_nowhere_note(buf, facts, entry);
     posting_names_append_tail(buf, facts, entry, " channel=");
+    posting_facts_put_side(buf, facts, entry);
     posting_view_buf_raw(buf, "\n", 1u);
 }
 

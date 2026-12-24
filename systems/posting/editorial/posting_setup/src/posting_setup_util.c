@@ -1,8 +1,10 @@
 #include <string.h>
 
 #include "lib/view/rows/rows.h"
+#include "systems/posting/editorial/posting_setup/src/posting_setup_switch.h"
 #include "systems/posting/editorial/form_setup/form_setup_words.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 static const char SETUP_HEX[16] = "0123456789abcdef";
 static const char SETUP_DIGITS[10] = "0123456789";
@@ -51,21 +53,16 @@ void posting_setup_finish(posting_setup_run *run, const posting_setup_audit_spec
     posting_setup_send_reply(run->out, run->call->ticket.conn, core_str_from_cstr(spec->text), spec->is_error);
 }
 
-static bool goes_back_to_simple(const posting_setup_run *run, const drafting_outlook *look, posting_setup_back *facts) {
-    const uint8_t mode = look->channel != NULL ? look->channel->mode : look->desc->mode;
+static void add_the_mode(const posting_setup_run *run, const drafting_outlook *look, size_t used) {
+    const uint8_t channel = look->channel != NULL ? look->channel->channel : look->desc->channel;
     const uint8_t enabled = look->channel != NULL ? look->channel->enabled : look->desc->enabled;
-    *facts = (posting_setup_back){.posts = run->facts.posts, .rules = run->facts.rules, .week_batch = run->facts.week_batch,
-                               .content = run->facts.content, .schedule = run->facts.schedule, .now_us = run->now_us,
-                               .channel = look->channel != NULL ? look->channel->channel : look->desc->channel,
-                               .is_off = enabled == 0 ? 1u : 0u};
-    return mode == EDITORIAL_MODE_API && schedule_channel_mode(facts->schedule, facts->channel) != EDITORIAL_MODE_API;
-}
-
-static void add_what_goes_out(const posting_setup_run *run, const drafting_outlook *look, size_t used) {
+    const uint8_t said = run->facts.content->channels[channel - 1u].mode_said;
+    const posting_setup_switch facts = {.from = &run->facts, .now_us = run->now_us, .channel = channel, .is_off = enabled == 0 ? 1u : 0u,
+                                        .said_before = said,
+                                        .said_after = look->channel != NULL ? posting_channel_mode_by_setting(said, look->channel->mode)
+                                                                             : posting_channel_mode_by_descriptor(said, look->desc->mode)};
     posting_view_buf names = {.data = run->scratch->show_buf, .cap = sizeof run->scratch->show_buf - 1u, .used = used};
-    posting_setup_back facts;
-    if (look->channel == NULL && look->desc == NULL) return;
-    if (goes_back_to_simple(run, look, &facts)) posting_setup_put_back(&names, &facts);
+    posting_setup_switch_put_answer(&names, &facts);
     names.data[names.used] = '\0';
 }
 
@@ -81,7 +78,7 @@ void posting_setup_finish_ahead(posting_setup_run *run, const posting_setup_audi
     core_buf_put_str(&text, core_str_from_cstr(spec->text));
     form_setup_ahead_words(&text, ahead.fresh, ahead.anew);
     told.text = core_buf_cstr(&text);
-    add_what_goes_out(run, &look, core_buf_len(&text));
+    if (look.channel != NULL || look.desc != NULL) add_the_mode(run, &look, core_buf_len(&text));
     posting_setup_finish(run, &told);
 }
 

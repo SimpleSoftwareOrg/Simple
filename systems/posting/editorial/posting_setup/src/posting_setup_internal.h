@@ -17,7 +17,7 @@ enum {
     POSTING_SETUP_REASON_OK = 0, POSTING_SETUP_REASON_CALLER = 1, POSTING_SETUP_REASON_NOT_OWNER = 2,
     POSTING_SETUP_REASON_BAD_ARGS = 3, POSTING_SETUP_REASON_UNAVAILABLE = 4, POSTING_SETUP_REASON_OUT_OF_RANGE = 5,
     POSTING_SETUP_REASON_FULL = 6, POSTING_SETUP_REASON_NOT_FOUND = 7, POSTING_SETUP_REASON_DUPLICATE = 8,
-    POSTING_SETUP_REASON_NO_ZONE = 9, POSTING_SETUP_ACTUAL_TOOLS = 10, POSTING_SETUP_BACK_ROOM = 1024
+    POSTING_SETUP_REASON_NO_ZONE = 9, POSTING_SETUP_ACTUAL_TOOLS = 10
 };
 
 typedef struct posting_setup_facts {
@@ -25,13 +25,6 @@ typedef struct posting_setup_facts {
     const drafting_state *drafting; const schedule_state *schedule; const posting_content_state *content;
     const posts_state *posts; const week_batch_state *week_batch;
 } posting_setup_facts;
-
-typedef struct posting_setup_back {
-    const posts_state *posts; const rules_state *rules; const week_batch_state *week_batch;
-    const posting_content_state *content; const schedule_state *schedule;
-    int64_t now_us;
-    uint8_t channel, is_off, reserved[6];
-} posting_setup_back;
 
 typedef struct posting_setup_run {
     const call_request *call;
@@ -95,7 +88,6 @@ void posting_setup_finish_ahead(posting_setup_run *run, const posting_setup_audi
 void posting_setup_finish_fail(posting_setup_run *run, uint8_t outcome, uint8_t reason, const char *fallback);
 void posting_setup_emit_audit(const posting_setup_run *run, uint8_t outcome, uint8_t reason);
 
-void posting_setup_put_back(posting_view_buf *buf, const posting_setup_back *facts);
 
 void posting_setup_buf_raw(posting_setup_buf *buf, const char *text, size_t len);
 void posting_setup_buf_cstr(posting_setup_buf *buf, const char *text);
