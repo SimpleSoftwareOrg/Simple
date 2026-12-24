@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "pageserve",
@@ -76,6 +76,8 @@ c_test(name = "pageserve_rate_test", srcs = ["tests/pageserve_rate_test.c"], dep
 
 c_test(name = "pageserve_refusal_test", srcs = ["tests/pageserve_refusal_test.c"], deps = _DEPS)
 
+c_test(name = "pageserve_restart_test", srcs = ["tests/pageserve_restart_test.c"], deps = _DEPS)
+
 c_test(name = "pageserve_shell_test", srcs = ["tests/pageserve_shell_test.c"], deps = _DEPS)
 
 c_test(name = "pageserve_slow_test", srcs = ["tests/pageserve_slow_test.c"], deps = _DEPS)
@@ -87,3 +89,7 @@ c_test(name = "pageserve_target_test", srcs = ["tests/pageserve_target_test.c"],
 c_test(name = "pageserve_token_test", srcs = ["tests/pageserve_token_test.c"], deps = _DEPS)
 
 c_test(name = "pageserve_turn_test", srcs = ["tests/pageserve_turn_test.c"], deps = _DEPS)
+
+c_fuzz(name = "pageserve_stream_fuzz", srcs = ["tests/pageserve_stream_fuzz.c"], deps = _DEPS)
+
+c_fuzz(name = "pageserve_target_fuzz", srcs = ["tests/pageserve_target_fuzz.c"], deps = _DEPS)

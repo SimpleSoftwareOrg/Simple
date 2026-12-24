@@ -104,5 +104,6 @@ core_str_t pageserve_kit_body(const pageserve_kit_client *client);
 bool pageserve_kit_body_is(const pageserve_kit_client *client, const char *text);
 bool pageserve_kit_says(const pageserve_kit_client *client, const char *text);
 uint32_t pageserve_kit_open_slots(void);
+bool pageserve_kit_slots_clean(void);
 
 #endif

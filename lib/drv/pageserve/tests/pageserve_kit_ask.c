@@ -154,3 +154,16 @@ uint32_t pageserve_kit_open_slots(void) {
     }
     return count;
 }
+
+bool pageserve_kit_slots_clean(void) {
+    for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
+        const pageserve_slot *slot = &pageserve_kit_driver.slots[index];
+        static const pageserve_slot nothing;
+        if (slot->phase != PAGESERVE_FREE || slot->order != 0 || slot->email_len != 0) return false;
+        if (memcmp(slot->email, nothing.email, sizeof slot->email) != 0) return false;
+        if (memcmp(slot->head, nothing.head, sizeof slot->head) != 0) return false;
+        if (memcmp(slot->text, nothing.text, sizeof slot->text) != 0) return false;
+        if (memcmp(slot->target.at, nothing.target.at, sizeof slot->target.at) != 0) return false;
+    }
+    return true;
+}
