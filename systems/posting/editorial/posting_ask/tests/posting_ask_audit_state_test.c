@@ -351,9 +351,9 @@ static void t_posting_ask_audit_finding_withdraw_withdrawn_live_pub(ctest_t *tes
     posting_ask_bench_pubs()->count = 1u;
     posting_ask_audit_snapshot();
     posting_ask_audit_run(test, &call);
-    CHECK_EQ_U64(test, posting_ask_audit_answer()->outcome, POSTING_OUTCOME_OK);
-    CHECK_EQ_U64(test, posting_ask_audit_answer()->reason, POSTING_REASON_OK);
-    CHECK_EQ_U64(test, posting_ask_bench_count(posting_ask_audit_bench_ref(), EDITORIAL_PUB_FOLLOW_CLOSED), 1u);
+    CHECK_EQ_U64(test, posting_ask_audit_answer()->outcome, POSTING_OUTCOME_REFUSED);
+    CHECK_EQ_U64(test, posting_ask_audit_answer()->reason, POSTING_REASON_BAD_TRANSITION);
+    CHECK_EQ_U64(test, posting_ask_bench_count(posting_ask_audit_bench_ref(), EDITORIAL_PUB_FOLLOW_CLOSED), 0u);
     CHECK_EQ_U64(test, posting_ask_bench_count(posting_ask_audit_bench_ref(), EDITORIAL_WITHDRAW_WANTED), 0u);
 }
 

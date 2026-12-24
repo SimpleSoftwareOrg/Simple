@@ -56,6 +56,10 @@ static void way_correct_by_hand(ctest_t *test) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
     found = strstr(approval_kit_reply(), "action=resolve pub_id=");
     if (found == NULL) return;
+    if (approval_kit_says("resolve with outcome not_online")) {
+        CHECK(test, approval_kit_deleted_by_hand(test));
+        return;
+    }
     found += strlen("action=resolve pub_id=");
     (void)snprintf(args, sizeof args, "{\"pub_id\":\"%.*s\",\"outcome\":\"online\"}", (int)WAY_SUBJECT, found);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_RESOLVE, args));

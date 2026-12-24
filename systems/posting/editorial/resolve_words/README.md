@@ -12,8 +12,8 @@ module; the caller fills `resolve_words_case`. `posting_ask` uses it for `resolv
 | `resolve_words_online` | The noted number and what Simple can do with the message, or why it can do nothing with it |
 | `resolve_words_again` | When the post goes out once more, and what to do if the first message appears after all |
 | `resolve_words_left` | That the publication is closed, and how to post it later; after the start of the event (`is_begun`) that nothing is left to do; for a change, that only the change did not arrive |
-| `resolve_words_stays` | Why a message that was to be deleted is still there (`resolve_words_stay`), and the one call after deleting it by hand: `withdraw`, or `resolve` when a new text stands beside it |
-| `resolve_words_deleted` | That the old message counts as gone on the person's word, while the new text is approved and not online yet |
+| `resolve_words_stays` | Why a message that was to be deleted is still there (`resolve_words_stay`), and the one call after deleting it by hand: `resolve` with `not_online`. When a new text stands beside it, also that `withdraw` would take down that text |
+| `resolve_words_deleted` | That the old message counts as gone on the person's word, while the new text is approved and not online yet; with `new_text_waits` also that `schedule` sends it |
 | `resolve_words_two_online`, `resolve_words_old_gone` | That an old and a new post are online and the step, and the answer after it |
 | `resolve_words_gone` | That the post counts as not online on the person's word, that Simple has not looked, and the step (`next`) that puts the waiting text online |
 | `resolve_words_blocked`, `resolve_words_settle` | Why another action has to wait, with the `pub_id` for `resolve` |

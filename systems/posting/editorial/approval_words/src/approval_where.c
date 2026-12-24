@@ -31,6 +31,7 @@ static const char *no_new_place(const posting_content_approval *found) {
     if (found->without_number != 0) return "is not decided yet, settle the post that is online first";
     if (found->is_live != 0) return "is online already";
     if (found->edits_live != 0) return "changes the post that is live";
+    if (found->older_live == POSTING_CONTENT_LIVE_LEAVING) return "is not sent until it is certain that the old post is gone";
     if (found->older_live != 0) return "is not sent while the old post is online, because this channel cannot change that one";
     if (found->route_why == POSTING_APPROVAL_NO_ROUTE) return "goes nowhere, no rule sends this event to this channel";
     return NULL;
@@ -71,14 +72,15 @@ void approval_words_beside(posting_view_buf *buf, const pub_follow_next *next) {
 
 bool approval_words_hidden_online(const approval_words_post *post, const posting_content_approval *found) {
     if (post->state == EDITORIAL_POST_WITHDRAWN_STATE) return false;
-    return found->event_why == POSTING_APPROVAL_EVENT_NOT_PUBLIC && (found->is_live != 0 || found->older_live != 0);
+    return found->event_why == POSTING_APPROVAL_EVENT_NOT_PUBLIC && posting_content_stays_online(found);
 }
 
 void approval_words_hidden(posting_view_buf *buf, const approval_words_post *post) {
     const bool is_ours = post->next.typed.len == 0 && post->next.is_moved == 0;
     posting_view_buf_cstr(buf, "the event is hidden in the calendar, but this post is still online. To take it down, ");
     if (!is_ours || !sent_place_channel_can(post->content, post->channel, EDITORIAL_CHAN_CAN_DELETE)) {
-        posting_view_buf_cstr(buf, "delete it there by hand, then ");
+        posting_view_buf_cstr(buf, "delete it there by hand, then call withdraw and do what its answer says");
+        return;
     }
     posting_view_buf_cstr(buf, "call withdraw");
 }

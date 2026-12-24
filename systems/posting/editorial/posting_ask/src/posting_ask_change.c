@@ -38,11 +38,20 @@ static bool posting_ask_note_state_ok(const posting_ask_run *run, const posts_en
     return posting_ask_online(run, entry) != NULL || posting_ask_unclear_pub(run, entry->post_id) != NULL;
 }
 
+static bool refuse_left(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words) {
+    const pub_follow_facts facts = {.follow = run->facts.follow, .pubs = run->facts.pubs, .content = run->facts.content};
+    if (entry->state != EDITORIAL_POST_WITHDRAWN_STATE) return false;
+    pub_follow_left_tell(words, &facts, entry);
+    if (words->used == 0) return false;
+    posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, words);
+    return true;
+}
+
 static bool posting_ask_clear_withdrawn(const posting_ask_run *run, editorial_note_wanted *event,
                                         const posts_entry *entry) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
     if (entry->state != EDITORIAL_POST_WITHDRAWN_STATE && entry->state != EDITORIAL_POST_REJECTED_STATE) return false;
-    if (posting_ask_settle(run, entry, &words) == 0u) return false;
+    if (posting_ask_settle(run, entry, &words) == 0u) return refuse_left(run, entry, &words);
     event->revision = entry->revision;
     event->person = run->call->ticket.person;
     event->actor = EDITORIAL_ORIGIN_PERSON;

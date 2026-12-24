@@ -70,6 +70,12 @@ static void t_posting_length_of_a_live_post_counts_the_picture_online(ctest_t *t
     post->live_picture = 1;
     CHECK(test, length_over(0, "four"));
     CHECK(test, !length_over(0, "one"));
+    post->is_live = 0;
+    post->live_picture = 0;
+    post->older_live = 1;
+    CHECK(test, !length_over(1, "four"));
+    post->older_live = POSTING_CONTENT_LIVE_LEAVING;
+    CHECK(test, length_over(1, "four"));
     channel->desc.flags = 0;
     CHECK(test, !length_over(0, "four"));
 }

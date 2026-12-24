@@ -108,7 +108,29 @@ static void t_a_correction_knows_since_when_its_message_is_wanted_again(ctest_t 
     CHECK_EQ_I64(test, pub_follow_wanted_since_us(&book, NEW_PUB, BOOK_CHANNEL), 0);
 }
 
-CTEST_SUITE("pub_follow_book", {"an_approval_takes_a_withdrawal_back", t_an_approval_takes_a_withdrawal_back},
+static void t_a_deletion_that_ended_is_not_given_up_again(ctest_t *test) {
+    static const uint8_t STATUSES[] = {PUB_FOLLOW_STATUS_IN_FLIGHT, PUB_FOLLOW_STATUS_UNKNOWN, PUB_FOLLOW_STATUS_WITHDRAWN};
+    pub_follow_action item = {.status = PUB_FOLLOW_STATUS_PENDING};
+    pub_follow_give_up_deletion(&item, EDITORIAL_FOLLOW_ALERT_PLACE_MOVED, 7);
+    CHECK(test, item.status == PUB_FOLLOW_STATUS_FAILED && item.reason == EDITORIAL_FOLLOW_ALERT_PLACE_MOVED && item.changed_us == 7);
+    for (size_t index = 0; index < sizeof STATUSES; index++) {
+        item = (pub_follow_action){.status = STATUSES[index]};
+        pub_follow_give_up_deletion(&item, EDITORIAL_FOLLOW_ALERT_PLACE_MOVED, 7);
+        CHECK(test, item.status == STATUSES[index] && item.reason == 0);
+    }
+}
+
+static void t_a_message_left_to_a_person_keeps_why(ctest_t *test) {
+    const editorial_pub_follow_alert alert = {.pub_id = {3}, .post_id = {1}, .event_id = {5}, .revision = 2, .reason = EDITORIAL_FOLLOW_ALERT_PERSON};
+    pub_follow_action item = {.status = PUB_FOLLOW_STATUS_PENDING};
+    pub_follow_leave_to_person(&item, &alert, 9);
+    CHECK(test, item.status == PUB_FOLLOW_STATUS_MANUAL && item.reason == EDITORIAL_FOLLOW_ALERT_PERSON && item.changed_us == 9);
+    CHECK(test, item.old_pub_id[0] == 3 && item.post_id[0] == 1 && item.event_id[0] == 5 && item.revision == 2);
+}
+
+CTEST_SUITE("pub_follow_book", {"a_deletion_that_ended_is_not_given_up_again", t_a_deletion_that_ended_is_not_given_up_again},
+            {"a_message_left_to_a_person_keeps_why", t_a_message_left_to_a_person_keeps_why},
+            {"an_approval_takes_a_withdrawal_back", t_an_approval_takes_a_withdrawal_back},
             {"a_withdrawal_ends_with_its_message", t_a_withdrawal_ends_with_its_message},
             {"a_correction_knows_since_when_its_message_is_wanted_again", t_a_correction_knows_since_when_its_message_is_wanted_again},
             {"the_old_publication_has_the_word_of_its_edit", t_the_old_publication_has_the_word_of_its_edit},

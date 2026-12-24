@@ -8,6 +8,11 @@ static publications_book message_pubs;
 static posting_content_state message_content;
 static posts_entry message_entry;
 
+static void message_rights(uint16_t flags) {
+    message_content.channels[0].has_desc = 1u;
+    message_content.channels[0].desc = (editorial_channel_desc){.channel = 1u, .mode = EDITORIAL_MODE_API, .flags = flags};
+}
+
 static pub_follow_left message_open(uint8_t status, uint8_t post_state) {
     memset(&message_follow, 0, sizeof message_follow);
     memset(&message_pubs, 0, sizeof message_pubs);
@@ -46,11 +51,32 @@ static void t_message_spares_a_text_that_was_approved(ctest_t *test) {
 
 static void t_message_without_a_number_is_settled_as_such(ctest_t *test) {
     const pub_follow_left item = message_open(PUB_FOLLOW_STATUS_MANUAL, EDITORIAL_POST_WITHDRAWN_STATE);
+    message_rights(EDITORIAL_CHAN_CAN_DELETE);
     CHECK(test, pub_follow_left_to_the_hand(&item) && !pub_follow_left_unnumbered(&item));
     message_pubs.records[0].remote_id_bytes = 0;
-    CHECK(test, !pub_follow_left_to_the_hand(&item) && pub_follow_left_unnumbered(&item));
+    CHECK(test, pub_follow_left_to_the_hand(&item) && pub_follow_left_unnumbered(&item));
     message_pubs.records[0].mode = EDITORIAL_MODE_MANUAL;
     CHECK(test, !pub_follow_left_unnumbered(&item));
+}
+
+static void t_message_is_left_to_a_word_until_it_is_proven_gone(ctest_t *test) {
+    const pub_follow_left item = message_open(PUB_FOLLOW_STATUS_MANUAL, EDITORIAL_POST_WITHDRAWN_STATE);
+    CHECK(test, pub_follow_left_needs_word(&item.facts, item.record) && pub_follow_left_by_word(&item));
+    message_pubs.records[0].remote_id_bytes = 0;
+    CHECK(test, pub_follow_left_by_word(&item) && pub_follow_left_to_the_hand(&item));
+}
+
+static void t_message_that_can_be_deleted_is_left_to_a_word_too(ctest_t *test) {
+    const pub_follow_left item = message_open(PUB_FOLLOW_STATUS_MANUAL, EDITORIAL_POST_WITHDRAWN_STATE);
+    message_pubs.records[0].remote_id_bytes = 0;
+    message_rights(EDITORIAL_CHAN_CAN_DELETE);
+    CHECK(test, pub_follow_left_needs_word(&item.facts, item.record) && pub_follow_left_by_word(&item));
+    message_follow.actions[0].status = PUB_FOLLOW_STATUS_IN_FLIGHT;
+    CHECK(test, !pub_follow_left_needs_word(&item.facts, item.record) && !pub_follow_left_by_word(&item));
+    message_follow.actions[0].status = PUB_FOLLOW_STATUS_UNKNOWN;
+    CHECK(test, pub_follow_left_by_word(&item));
+    message_pubs.records[0].state = EDITORIAL_PUB_FAILED_STATE;
+    CHECK(test, !pub_follow_left_needs_word(&item.facts, item.record));
 }
 
 static void t_message_knows_a_refused_change(ctest_t *test) {
@@ -76,6 +102,8 @@ static void t_message_that_nobody_asked_to_delete(ctest_t *test) {
 }
 
 CTEST_SUITE("pub_follow_message",
+            {"is_left_to_a_word_until_it_is_proven_gone", t_message_is_left_to_a_word_until_it_is_proven_gone},
+            {"message_that_can_be_deleted_is_left_to_a_word_too", t_message_that_can_be_deleted_is_left_to_a_word_too},
             {"a_deletion_that_ended_badly_waits_for_the_hand", t_message_a_deletion_that_ended_badly_waits_for_the_hand},
             {"spares_a_text_that_was_approved", t_message_spares_a_text_that_was_approved},
             {"without_a_number_is_settled_as_such", t_message_without_a_number_is_settled_as_such},

@@ -98,3 +98,9 @@ bool posting_facts_text_is_moot(const posting_view_facts *facts, const posting_a
     if (!is_change && record->kind != POSTING_ALERT_DRAFT_WAIT) return false;
     return posting_facts_is_gone(facts, record->post_id);
 }
+
+bool posting_facts_holds_a_new_post(const posting_view_facts *facts, const posts_entry *entry) {
+    posting_content_approval found;
+    if (!posting_content_approval_of(facts->content, entry->post_id, &found)) return false;
+    return found.older_live >= POSTING_CONTENT_LIVE_KEPT && found.edits_live == 0;
+}

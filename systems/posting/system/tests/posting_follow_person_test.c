@@ -306,7 +306,7 @@ static void t_an_edit_of_a_live_post_needs_no_right_to_delete(ctest_t *test) {
 
 static void t_an_edit_of_a_live_post_names_the_hand_last(ctest_t *test) {
     person_go_live_on(test, 0);
-    person_edit_is_refused(test, "Simple cannot change or delete it on this channel. Remove it there by hand, call withdraw,");
+    person_edit_is_refused(test, "Simple cannot change or delete it on this channel. Remove it there by hand, call withdraw and do what its answer says,");
     person_go_live_on(test, PERSON_CAN_DELETE);
     person_edit_is_refused(test, "call withdraw, which takes it down,");
 }
@@ -356,8 +356,9 @@ static void t_a_withdrawal_stands_until_a_text_is_approved(ctest_t *test) {
     person_withdrawal_is(test, true, false);
     CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_EDIT, PERSON_OWN_RETIMED));
     person_withdrawal_is(test, true, false);
-    CHECK(test, approval_kit_says("online: this post was withdrawn and its message is still online. To end it, delete it there by hand. Or approve"
-                                  " this new text: then the post is wanted again and the text changes the live message.\n"));
+    CHECK(test, approval_kit_says("online: this post was withdrawn and its message is still online. To end it, delete it there by hand, then"
+                                  " call resolve as `alerts` says. Or approve this new text: then the post is wanted again and"
+                                  " the text changes the live message.\n"));
     CHECK(test, !approval_kit_says("stays online as it is"));
     CHECK(test, place_kit_drafted_approve(test));
     person_withdrawal_is(test, false, true);

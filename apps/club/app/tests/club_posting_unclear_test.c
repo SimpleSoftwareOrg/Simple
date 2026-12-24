@@ -77,10 +77,17 @@ static void club_unclear_t_a_withdrawal_says_that_the_message_may_be_online(ctes
     CHECK(test, club_life_told("\"action\":\"alerts\"", " action=resolve pub_id="));
 }
 
+static bool club_unclear_names_the_pub(void) {
+    char call[CLUB_UNCLEAR_ARGS];
+    (void)snprintf(call, sizeof call, "call resolve with pub_id=%s and outcome \\\"not_online\\\"", club_unclear_pub);
+    return club_unclear_says(call);
+}
+
 static void club_unclear_deleted_by_hand(ctest_t *test) {
     CHECK(test, club_life_pass(CLUB_UNCLEAR_WAIT_S));
-    CHECK(test, club_life_told("\"action\":\"alerts\"", "remove it by hand"));
-    CHECK(test, club_life_withdraw(club_unclear_post) && club_life_pass(CLUB_UNCLEAR_WAIT_S));
+    CHECK(test, club_life_told("\"action\":\"alerts\"", "delete it there by hand, then call resolve with outcome not_online"));
+    CHECK(test, !club_life_withdraw(club_unclear_post) && club_unclear_names_the_pub());
+    CHECK(test, club_unclear_resolve(",\"outcome\":\"not_online\"") && club_life_pass(CLUB_UNCLEAR_WAIT_S));
     CHECK_EQ_U64(test, club_life_telegram.deletes, 0u);
     CHECK(test, club_life_told("\"action\":\"alerts\"", "alerts: 0"));
 }
