@@ -46,6 +46,8 @@ typedef struct boxkeep_config {
     uint32_t turn_wait_ms;
     uint32_t drain_ms;
     uint32_t retry_ms;
+    uint32_t stop_look_ms;
+    uint32_t term_wait_ms;
 } boxkeep_config;
 
 typedef enum boxkeep_phase { BOXKEEP_IDLE = 0, BOXKEEP_STARTING, BOXKEEP_RUNNING, BOXKEEP_ENDING } boxkeep_phase;
@@ -60,6 +62,12 @@ typedef struct boxkeep {
     bool closed[BOXOUT_STREAMS];
     uint64_t drain_from_ms;
     uint64_t retry_at_ms;
+    uint64_t wall_limit_ms;
+    uint64_t wall_at_ms;
+    uint64_t look_at_ms;
+    uint64_t kill_at_ms;
+    attemptfile_cause reason;
+    attemptfile_cause cause;
     pproc_t program;
     pproc_exit_t exit;
     boxorder order;

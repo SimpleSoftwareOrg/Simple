@@ -5,13 +5,14 @@
 #include "apps/demo/app/demo_app.h"
 #include "apps/desk/app/desk_app.h"
 #include "apps/factory/app/factory_app.h"
+#include "apps/fleet/app/fleet_app.h"
 #include "ctest/ctest.h"
 #include "lib/mod/measure/catalog/measure_catalog.h"
 #include "lib/mod/roll/catalog/roll_catalog.h"
 #include "tools/measure/apart/measure_apart.h"
 
 static const ev_application *const declared[] = {
-    &demo_application, &demo_served_application, &club_application, &desk_application, &factory_application,
+    &demo_application, &demo_served_application, &club_application, &desk_application, &factory_application, &fleet_application,
 };
 
 static ev_kind_ref input;

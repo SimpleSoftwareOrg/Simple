@@ -6,12 +6,14 @@ c_library(
         "src/nodeplace_arrivals.c",
         "src/nodeplace_choose.c",
         "src/nodeplace_glue.c",
+        "src/nodeplace_least.c",
         "src/nodeplace_nodes.c",
         "src/nodeplace_on.c",
+        "src/nodeplace_queue.c",
         "src/nodeplace_rules.c",
     ],
     headers = ["nodeplace.h", "src/nodeplace_glue.h", "src/nodeplace_internal.h"],
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = ["//lib/ds/placerule:placerule", "//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/nodework/catalog:book",
         "//lib/mod/nodework/catalog:catalog",
@@ -33,6 +35,12 @@ c_test(name = "nodeplace_place_test", srcs = ["tests/nodeplace_place_test.c"], d
 c_test(name = "nodeplace_node_test", srcs = ["tests/nodeplace_node_test.c"], deps = [":bench"])
 
 c_test(name = "nodeplace_rule_test", srcs = ["tests/nodeplace_rule_test.c"], deps = [":bench"])
+
+c_test(
+    name = "nodeplace_least_test",
+    srcs = ["tests/nodeplace_least_test.c"],
+    deps = [":bench", "//lib/ds/placerule:placerule", "//lib/sim/simrng:simrng"],
+)
 
 c_test(
     name = "nodeplace_wiring_test",

@@ -263,6 +263,48 @@ const run_ledger_row *run_ledger_continued_by(const run_ledger_book *book, uint6
     return NULL;
 }
 
+static bool is_published(const run_ledger_row *row) {
+    return row->pull != 0u || row->phase == RUN_PHASE_PUBLISHED;
+}
+
+bool run_ledger_went_on_from(const run_ledger_book *book, const run_ledger_row *row, uint64_t run_id) {
+    for (uint32_t step = 0; row != NULL && step < RUN_LEDGER_ROWS; step++) {
+        if (row->parent == run_id) return true;
+        row = row->parent == 0u ? NULL : run_ledger_find(book, row->parent);
+    }
+    return false;
+}
+
+static bool is_publishing(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_PUBLISHING;
+}
+
+static const run_ledger_row *later_one(const run_ledger_book *book, uint64_t run_id, bool (*is_wanted)(const run_ledger_row *)) {
+    if (run_id == 0u) return NULL;
+    for (uint32_t index = rows_used(book); index > 0u; index--) {
+        const run_ledger_row *row = &book->rows[index - 1u];
+        if (is_wanted(row) && run_ledger_went_on_from(book, row, run_id)) return row;
+    }
+    return NULL;
+}
+
+const run_ledger_row *run_ledger_published_after(const run_ledger_book *book, uint64_t run_id) {
+    return later_one(book, run_id, is_published);
+}
+
+const run_ledger_row *run_ledger_publishing_after(const run_ledger_book *book, uint64_t run_id) {
+    return later_one(book, run_id, is_publishing);
+}
+
+const run_ledger_row *run_ledger_working_after(const run_ledger_book *book, uint64_t run_id) {
+    return later_one(book, run_id, run_ledger_works);
+}
+
+bool run_ledger_may_publish(const run_ledger_book *book, const run_ledger_row *row) {
+    if (!run_ledger_can(row, RUN_VERB_PUBLISH) || run_ledger_published_after(book, row->run_id) != NULL) return false;
+    return run_ledger_publishing_after(book, row->run_id) == NULL && run_ledger_working_after(book, row->run_id) == NULL;
+}
+
 bool run_ledger_goes_on(const run_ledger_book *book, const run_ledger_row *row) {
     if (!run_ledger_may_follow(row) || row->tries >= RUN_TRIES_MAX) return false;
     return run_ledger_continued_by(book, row->run_id) == NULL;

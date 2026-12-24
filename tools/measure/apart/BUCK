@@ -18,6 +18,7 @@ c_test(
         "//apps/demo/app:app",
         "//apps/desk/app:app",
         "//apps/factory/app:app",
+        "//apps/fleet/app:app",
         "//lib/mod/measure/catalog:catalog",
         "//lib/mod/roll/catalog:catalog",
     ],

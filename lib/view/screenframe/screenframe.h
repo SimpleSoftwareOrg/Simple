@@ -8,6 +8,9 @@
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "lib/fmt/jdom/jdom.h"
+#include "lib/view/screendoc/screendoc.h"
+#include "lib/view/screenweight/screenweight.h"
 
 enum {
     SCREENFRAME_SIGNS_VERSION = 1,
@@ -25,7 +28,19 @@ enum {
     SCREENFRAME_PIECE_LINES = 21,
     SCREENFRAME_PART_PIECES = 64,
     SCREENFRAME_PART_BYTES = 2000,
-    SCREENFRAME_PARTS_MAX = 99
+    SCREENFRAME_PARTS_MAX = 99,
+    SCREENFRAME_LINES_MAX = 98304,
+    SCREENFRAME_CAPABILITIES_MAX = 16384,
+    SCREENFRAME_BUNDLE_NAME = 64,
+    SCREENFRAME_ROOM_VALUES = 1000,
+    SCREENFRAME_ROOM_BYTES = 24576,
+    SCREENFRAME_ROOM_COMPONENTS = 480,
+    SCREENFRAME_ROOM_TEXT = 8192,
+    SCREENFRAME_ROOM_KEY = 255,
+    SCREENFRAME_ROOM_KEPT = 24576,
+    SCREENFRAME_ROOM_SENT = 86016,
+    SCREENFRAME_NOTES_MAX = 4,
+    SCREENFRAME_NOTE_NAME_MAX = 32
 };
 
 typedef struct screenframe_range {
@@ -86,9 +101,88 @@ typedef struct screenframe_part {
     uint32_t parts;
 } screenframe_part;
 
+typedef struct screenframe_bundle {
+    char name[SCREENFRAME_BUNDLE_NAME];
+} screenframe_bundle;
+
+typedef struct screenframe_room {
+    uint64_t values;
+    uint64_t bytes;
+    uint64_t components;
+    screenweight weight;
+    uint64_t data_lines;
+} screenframe_room;
+
+typedef enum { SCREENFRAME_FAILED = 0, SCREENFRAME_DENIED, SCREENFRAME_NONE, SCREENFRAME_ROWS } screenframe_state;
+
+typedef struct screenframe_source {
+    const json_value_t *rows;
+    core_str_t name;
+    core_str_t area;
+    core_str_t calm;
+    core_str_t one;
+    core_str_t many;
+    uint32_t before;
+    uint8_t state;
+    bool cut;
+    bool gone;
+    uint8_t reserved[1];
+} screenframe_source;
+
+typedef struct screenframe_tab {
+    core_str_t screen;
+    core_str_t title;
+    core_str_t icon;
+} screenframe_tab;
+
+typedef struct screenframe_alerts {
+    core_str_t read;
+    uint32_t open;
+    uint8_t state;
+    bool drawn_here;
+    uint8_t reserved[2];
+} screenframe_alerts;
+
+typedef struct screenframe_note {
+    core_str_t name;
+    core_str_t words;
+    core_str_t button;
+    core_str_t action;
+    bool warns;
+    uint8_t reserved[7];
+} screenframe_note;
+
+typedef struct screenframe_page {
+    screendoc *doc;
+    const screenframe_source *sources;
+    const screenframe_tab *tabs;
+    const screenframe_note *notes;
+    core_str_t screen;
+    core_str_t person;
+    core_str_t owners;
+    core_str_t maker;
+    core_str_t made;
+    core_str_t said;
+    core_str_t shown;
+    screenframe_alerts alerts;
+    uint32_t source_count;
+    uint32_t tab_count;
+    uint32_t note_count;
+    bool trying;
+    uint8_t reserved[3];
+} screenframe_page;
+
+bool screenframe_page_write(core_buf_t *lines, const screenframe_page *page, core_arena_t *arena);
 bool screenframe_signs_read(screenframe_signs *signs, core_str_t file, core_arena_t *arena);
 bool screenframe_letters_known(const screenframe_letters *letters);
+bool screenframe_empty(const screenframe_letters *letters, core_str_t text);
+bool screenframe_long(const screenframe_letters *letters, core_str_t text, uint32_t line);
 screenframe_showing screenframe_judge(const screenframe_letters *letters, core_str_t text);
 bool screenframe_text_part(const screenframe_text *text, core_buf_t *room, screenframe_part *part);
+bool screenframe_room_of(screenframe_room *room, core_str_t lines, core_arena_t *arena);
+bool screenframe_room_enough(const screenframe_room *room);
+bool screenframe_bundle_read(screenframe_bundle *bundle, core_str_t sums);
+bool screenframe_bundle_is(const screenframe_bundle *bundle, core_str_t told);
+bool screenframe_draws_verbatim(core_str_t capabilities, core_arena_t *arena);
 
 #endif
