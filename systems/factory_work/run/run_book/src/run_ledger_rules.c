@@ -260,17 +260,30 @@ static bool went_on_from(const run_ledger_book *book, const run_ledger_row *row,
     return false;
 }
 
-const run_ledger_row *run_ledger_published_after(const run_ledger_book *book, uint64_t run_id) {
+static bool is_publishing(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_PUBLISHING;
+}
+
+static const run_ledger_row *later_one(const run_ledger_book *book, uint64_t run_id, bool (*is_wanted)(const run_ledger_row *)) {
     if (run_id == 0u) return NULL;
     for (uint32_t index = rows_used(book); index > 0u; index--) {
         const run_ledger_row *row = &book->rows[index - 1u];
-        if (is_published(row) && went_on_from(book, row, run_id)) return row;
+        if (is_wanted(row) && went_on_from(book, row, run_id)) return row;
     }
     return NULL;
 }
 
+const run_ledger_row *run_ledger_published_after(const run_ledger_book *book, uint64_t run_id) {
+    return later_one(book, run_id, is_published);
+}
+
+const run_ledger_row *run_ledger_publishing_after(const run_ledger_book *book, uint64_t run_id) {
+    return later_one(book, run_id, is_publishing);
+}
+
 bool run_ledger_may_publish(const run_ledger_book *book, const run_ledger_row *row) {
-    return run_ledger_can(row, RUN_VERB_PUBLISH) && run_ledger_published_after(book, row->run_id) == NULL;
+    if (!run_ledger_can(row, RUN_VERB_PUBLISH) || run_ledger_published_after(book, row->run_id) != NULL) return false;
+    return run_ledger_publishing_after(book, row->run_id) == NULL;
 }
 
 bool run_ledger_goes_on(const run_ledger_book *book, const run_ledger_row *row) {

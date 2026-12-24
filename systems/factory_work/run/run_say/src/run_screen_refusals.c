@@ -66,7 +66,10 @@ static void say_issue_busy(core_buf_t *into, const run_screen_sight *sight) {
 static bool say_busy(core_buf_t *into, const run_screen_sight *sight) {
     const run_view *screen = sight->screen;
     if (screen->answer != RUN_ANSWER_BUSY) return false;
-    if (screen->verb == RUN_VERB_PUBLISH) {
+    const run_ledger_row *other = run_ledger_find(sight->ledger, screen->refused_run);
+    if (screen->verb == RUN_VERB_PUBLISH && other != NULL && other->phase == RUN_PHASE_PUBLISHING) {
+        run_words_count(into, "run ", screen->refused_run, ", which went on from it, is publishing");
+    } else if (screen->verb == RUN_VERB_PUBLISH) {
         run_words_count(into, "run ", screen->refused_run, " is continuing this patch. Wait for it, or stop it first");
     } else {
         say_issue_busy(into, sight);

@@ -60,12 +60,20 @@ bool run_tools_say_only_one(core_buf_t *text, const char *before, const run_ledg
     return true;
 }
 
+static bool say_publish_busy(core_buf_t *text, const run_ledger_row *other) {
+    if (other == NULL) return false;
+    if (other->phase == RUN_PHASE_PUBLISHING) {
+        run_tools_put_number(text, "busy: run ", other->run_id, ", which went on from this one, is publishing");
+        return true;
+    }
+    if (other->parent == 0u) return false;
+    say_continued(text, other);
+    return true;
+}
+
 static void say_busy(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
     const run_ledger_row *other = run_ledger_find(book, answer->run_id);
-    if (answer->verb == RUN_VERB_PUBLISH && other != NULL && other->parent != 0u) {
-        say_continued(text, other);
-        return;
-    }
+    if (answer->verb == RUN_VERB_PUBLISH && say_publish_busy(text, other)) return;
     if (other != NULL && other->issue != answer->issue && run_tools_say_only_one(text, "busy: ", book, answer->run_id)) return;
     run_tools_put_number(text, "busy: run ", answer->run_id, " is working");
     if (other == NULL || run_ledger_limit(book) == RUN_RUNS_DEFAULT) return;

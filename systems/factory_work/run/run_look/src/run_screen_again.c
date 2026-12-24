@@ -44,9 +44,12 @@ void run_screen_say_chain(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *working = run_ledger_continued_by(sight->ledger, row->run_id);
     const run_ledger_row *follower = run_ledger_follower(sight->ledger, row->run_id);
     const run_ledger_row *published = run_ledger_published_after(sight->ledger, row->run_id);
+    const run_ledger_row *publishing = run_ledger_publishing_after(sight->ledger, row->run_id);
     if (working != NULL) run_words_count(into, "Run ", working->run_id, " is still at work on this patch. Wait for it, or stop it first.");
     else if (published != NULL) {
         run_words_count(into, "Publish is off: run ", published->run_id, ", which went on from this one, is published.");
+    } else if (publishing != NULL) {
+        run_words_count(into, "Run ", publishing->run_id, ", which went on from this one, is publishing.");
     } else if (follower != NULL) run_words_count(into, "Run ", follower->run_id, " went on from this one.");
     else if (row->tries >= RUN_TRIES_MAX) {
         run_words_put(into, "Three tries were made from this patch. Finish it by hand, or start the issue again.");

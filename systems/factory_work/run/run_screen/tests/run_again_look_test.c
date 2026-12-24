@@ -101,6 +101,13 @@ static void check_published_successor(ctest_t *test) {
     CHECK(test, look_kit_has("\"publish\":false"));
 }
 
+static void t_the_page_waits_while_a_successor_is_publishing(ctest_t *test) {
+    (void)open_patch();
+    add_follower(RUN_PHASE_PUBLISHING);
+    CHECK(test, chain_is("\"chain\":\"Run 2000, which went on from this one, is publishing.\""));
+    CHECK(test, look_kit_has("\"publish\":false"));
+}
+
 static void t_the_page_says_where_the_run_stands(ctest_t *test) {
     run_ledger_row *row = open_patch();
     CHECK(test, chain_is_empty());
@@ -279,6 +286,7 @@ static void t_the_label_says_how_much_the_field_takes(ctest_t *test) {
 }
 
 CTEST_SUITE("run_again_look",
+            {"the_page_waits_while_a_successor_is_publishing", t_the_page_waits_while_a_successor_is_publishing},
             {"the_button_stands_beside_a_whole_patch", t_the_button_stands_beside_a_whole_patch},
             {"the_button_is_away_when_nothing_can_follow", t_the_button_is_away_when_nothing_can_follow},
             {"a_working_follow_up_takes_the_buttons_away", t_a_working_follow_up_takes_the_buttons_away},

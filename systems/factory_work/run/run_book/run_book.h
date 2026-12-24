@@ -122,6 +122,7 @@ const run_ledger_row *run_ledger_follower(const run_ledger_book *book, uint64_t 
 uint64_t run_ledger_pressed_after(const run_ledger_book *book, uint64_t run_id);
 const run_ledger_row *run_ledger_continued_by(const run_ledger_book *book, uint64_t run_id);
 const run_ledger_row *run_ledger_published_after(const run_ledger_book *book, uint64_t run_id);
+const run_ledger_row *run_ledger_publishing_after(const run_ledger_book *book, uint64_t run_id);
 bool run_ledger_may_publish(const run_ledger_book *book, const run_ledger_row *row);
 bool run_ledger_goes_on(const run_ledger_book *book, const run_ledger_row *row);
 bool run_ledger_has_said(const run_ledger_row *row);

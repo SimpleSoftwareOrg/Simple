@@ -172,6 +172,19 @@ static void t_a_run_with_a_published_successor_is_not_published(ctest_t *test) {
     CHECK(test, says_part(2, "\npossible now: discard, retry"));
 }
 
+static void t_a_run_waits_while_its_successor_is_publishing(ctest_t *test) {
+    static const char later[] = "busy: run 1300, which went on from this one, is publishing";
+    CHECK(test, hold_chain(RUN_PHASE_PUBLISHING));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_PUBLISH, 1, "{\"run\":1200}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(1, 1, later));
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_PUBLISH_WANTED), 0);
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_RUN, 2, "{\"run\":1200}"), EVTEST_OK);
+    CHECK(test, says_part(2, "\npossible now: discard, retry"));
+    CHECK(test, hold_chain(RUN_PHASE_READY));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_RUN, 3, "{\"run\":1200}"), EVTEST_OK);
+    CHECK(test, says_part(3, "\npossible now: publish, discard, retry"));
+}
+
 static void t_a_continued_run_says_so_and_is_not_published(ctest_t *test) {
     static const char continued[] =
         "run 1200 is being continued by run 1300; publish is possible when that has ended, or stop it";
@@ -237,5 +250,6 @@ CTEST_SUITE("run_tools_again",
             {"run_order_refuses_in_words", t_run_order_refuses_in_words},
             {"a_patch_that_is_gone_starts_nothing", t_a_patch_that_is_gone_starts_nothing},
             {"a_run_with_a_published_successor_is_not_published", t_a_run_with_a_published_successor_is_not_published},
+            {"a_run_waits_while_its_successor_is_publishing", t_a_run_waits_while_its_successor_is_publishing},
             {"a_continued_run_says_so_and_is_not_published", t_a_continued_run_says_so_and_is_not_published},
             {"the_answer_reaches_the_caller_who_asked", t_the_answer_reaches_the_caller_who_asked})
