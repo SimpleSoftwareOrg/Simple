@@ -111,6 +111,13 @@ static void t_the_page_says_the_time_and_who_waits(ctest_t *test) {
     CHECK(test, look_kit_has("\"words\":\"\"") && look_kit_has("\"name\":\"\""));
 }
 
+static void t_a_title_with_signs_is_shown_as_it_is(ctest_t *test) {
+    (void)open_page();
+    look_kit_list("576\tUse `a_b` and *c*\n", 1u);
+    CHECK(test, shows("Issue #576 Use `a_b` and *c*, 0 tokens.\""));
+    CHECK(test, look_kit_has("{\"id\":\"patch_facts\",\"component\":\"Text\",\"text\":{\"@path\":\"/patch/facts\"},\"juiVerbatim\":true}"));
+}
+
 static void t_a_stopped_run_can_not_be_stopped_twice(ctest_t *test) {
     run_ledger_row *row = open_page();
     row->halt = RUN_HALT_PERSON;
@@ -222,6 +229,7 @@ CTEST_SUITE("run_log_look",
             {"the_row_opens_the_log", t_the_row_opens_the_log},
             {"the_page_has_the_run_its_log_stop_and_close", t_the_page_has_the_run_its_log_stop_and_close},
             {"the_page_says_the_time_and_who_waits", t_the_page_says_the_time_and_who_waits},
+            {"a_title_with_signs_is_shown_as_it_is", t_a_title_with_signs_is_shown_as_it_is},
             {"a_stopped_run_can_not_be_stopped_twice", t_a_stopped_run_can_not_be_stopped_twice},
             {"the_page_stays_and_says_how_the_run_ended", t_the_page_stays_and_says_how_the_run_ended},
             {"the_page_says_how_much_of_the_log_is_read", t_the_page_says_how_much_of_the_log_is_read},

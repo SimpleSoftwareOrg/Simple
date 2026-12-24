@@ -44,7 +44,7 @@ out of `possible now`. The new run says `continues: run 1200, try 1 of 3`. A not
 | `run.tool.waits` | 144 | `call.asked` (the last call), `run.asked`, `run.start.asked` and `run.again.asked` (the last call now waits; not for issues), `run.answered` (frees by `call_seq`), `rt.started` (clears: no connection outlives a restart) |
 | `run.tool.patch` | 8,208 | `run.patch.ready`: the run and its rows, one line per changed file |
 
-It also reads `run.ledger`, `run.issues`, `run.screen` and `run.disk` (6 reads of 16). Without `run.disk`, `factory_disk` answers `The disk is not watched by this factory` without error. Scratch: `run_tools_scratch`, 115,552 bytes.
+It also reads `run.ledger`, `run.issues`, `run.screen` and `run.disk` (6 reads of 16). Without `run.disk`, `factory_disk` answers `The disk is not watched by this factory` without error. Scratch: `run_tools_scratch`, 123,040 bytes.
 
 ## What a reply never holds
 
