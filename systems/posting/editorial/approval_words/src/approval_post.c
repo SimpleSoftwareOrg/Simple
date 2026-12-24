@@ -115,6 +115,7 @@ int64_t approval_words_start(const approval_words_post *post) {
 }
 
 static const char *lead_of(const approval_words_case *item) {
+    if (item->why == APPROVAL_WORDS_NOT_HELD) return "no room: ";
     if (item->why == POSTING_APPROVAL_UNCLEAR && item->state != EDITORIAL_POST_DRAFT) return "not settled: ";
     if (item->why == APPROVAL_WORDS_BEING_SENT) return "wait: ";
     if (item->why == POSTING_APPROVAL_OLD_ONLINE) return "online: ";

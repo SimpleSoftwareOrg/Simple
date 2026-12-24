@@ -10,12 +10,10 @@ events: `posting_content` keeps the two tables and calls these functions.
 - `posting_book_count`: how many rows are used, and how many publications are final.
 - `posting_book_note_live` marks the post of a publication that is online: its text of now, or an older one.
 - `posting_book_set_number` replaces the number of the message; one that is too long changes nothing.
-- `posting_book_place_post`: the row of a known post, else a free row, else the oldest stale, rejected or withdrawn post,
-  else the oldest post. A post with a publication that is not final keeps its row; past the table when every post has one.
-  With its row a withdrawn post also loses the note that its message may still be online: 128 newer posts later, a new text of it would
-  no longer be held back by that message.
-- `posting_book_place_pub`: the row of a known publication, else a free row, else the oldest failed one, else the oldest
-  final one; past the table when none is final.
+- `posting_book_place_post`: the row of a known post, else a free row, else a number past the table. No post ever gives up its
+  row: an approved or planned post without one would not be sent, and the correction of a live one would go out as a second post.
+- `posting_book_place_pub`: the same for a publication. A sent message never gives up its row: without it an approved correction would
+  find no message to change.
 - `posting_book_is_unclear`: the answer to this send was lost, or (`with_answer`) it is known to the channel and not yet told, or a
   worker of a desk run holds it. `posting_book_other_send`: such a publication of another revision of the post, or `NULL`.
 - `posting_book_online`: the publication is live and was not closed as deleted by hand (`is_closed`).
@@ -26,7 +24,6 @@ events: `posting_content` keeps the two tables and calls these functions.
 - `posting_book_without_number`: the newest such publication of a draft or stale post on an API channel that has no number, or `NULL`.
 - `posting_book_message_of`: the row that holds the number of the message: its own, or for an edit the newest of the same post and channel.
 - `posting_book_sent_place`: the place a publication was sent to, and whether the test bot sent it (`is_test`), or `NULL` when it is not known.
-- `posting_book_event_is_pinned`: a post in the table still names this event.
 - `posting_book_start_post`, `posting_book_start_pub`: a new revision of a post, a planned publication. `start_pub` returns true when the row
   already holds what was sent before (the same publication again), so it is not filled a second time.
 - `posting_book_end_live`: the post was withdrawn. `stays_online` is a channel that cannot delete: then it is kept as online

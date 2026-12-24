@@ -169,6 +169,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_content_room_test",
+    srcs = ["tests/posting_content_room_test.c"],
+    deps = _TEST_DEPS + [":kit"],
+)
+
+c_test(
     name = "posting_content_event_evict_test",
     srcs = ["tests/posting_content_event_evict_test.c"],
     deps = _TEST_DEPS,

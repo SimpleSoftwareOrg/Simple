@@ -58,9 +58,10 @@ void pc_judge_route(const posting_content_state *state, const posting_content_po
 void pc_note_changes(posting_content_state *state, int64_t time_us) {
     for (uint32_t index = 0; index < POSTING_CONTENT_POSTS_CAP; index++) {
         posting_content_post *post = &state->posts[index];
-        posting_route_subject subject = posting_event_book_subject(state->events, post);
+        posting_route_subject subject;
         posting_route_applied now;
         if (!posting_book_waits_to_go(post) || !posting_event_book_has_event_of(state->events, post)) continue;
+        subject = posting_event_book_subject(state->events, post);
         if (posting_route_apply(&state->places, &subject, &now)) posting_route_note(&post->setup, &now, time_us);
     }
 }
