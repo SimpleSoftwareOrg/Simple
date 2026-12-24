@@ -21,7 +21,8 @@ clock and randomness. It never links `systems/posting`.
 | `kit/desk_scene_kit.h` | kit API: conversions, hashing, parsers and club reply helpers |
 | `kit/src/scene_club.c` | scripted club replies, request recording and report parsing |
 | `kit/src/scene_util.c` | JSON key extraction, key-run extraction and reply helpers |
-| `tests/desk_e2e_test.c` | the existing thirteen named cases, club-form proof, determinism and pacing |
+| `tests/desk_e2e_test.c` | the existing thirteen named cases, club-form proof and pacing |
+| `tests/desk_same_bytes_test.c` | determinism of cases 0 to 12, one test for each case |
 | `tests/desk_control_e2e_test.c` | the four control lookup cases and their same-bytes tests |
 | `tests/desk_scene_parse_fuzz.c` | fuzz target for the JSON and key-run parsers |
 | `fixtures/` | the second and control playbooks, eleven 1280x800 PNG frames and two crop blobs |
@@ -156,8 +157,8 @@ JSON-RPC envelope whose text content is:
 For each of the nine original cases the test runs the scene twice with seed 42 and compares the sorted SHA-256 listing
 of `data/events.raw` and `blobs/` byte for byte. It then runs seed 99 and checks that the outcome text (report fields,
 run state, site state and request counts) is identical, and so are the listing and the QMP recording: the input pace is
-fixed and a seed changes nothing. The two `desk_e2e_local_same_bytes_cases_*` tests run local cases 9 to 12 twice
-with seed 42 and compare the same listing. The two `desk_e2e_local_control_same_bytes_cases_*` tests do the same for
+fixed and a seed changes nothing. The four `desk_e2e_local_same_bytes_case_*` tests run local cases 9 to 12 twice
+with seed 42 and compare the same listing. The four `desk_e2e_local_control_same_bytes_case_*` tests do the same for
 control cases 13 to 16, which must contain `data/events.raw`.
 
 ## Limits
@@ -170,9 +171,9 @@ the local fixture uses the PNG frames above. Their SHA-256 hashes identify scree
 
 ## Proof
 
-`//tools/e2e/desk:desk_e2e_test` runs the existing twenty tests. `//tools/e2e/desk:desk_control_e2e_test` runs the
-four control lookup cases and its two same-bytes tests. `//tools/e2e/desk:desk_scene_parse_fuzz` fuzzes the key-run,
-JSON-string and renew-reply helpers.
+`//tools/e2e/desk:desk_e2e_test` runs the named cases, `//tools/e2e/desk:desk_same_bytes_test` the thirteen same-bytes tests.
+`//tools/e2e/desk:desk_control_e2e_test` runs the four control lookup cases and their four same-bytes tests.
+`//tools/e2e/desk:desk_scene_parse_fuzz` fuzzes the key-run, JSON-string and renew-reply helpers.
 
 Wall time of `desk_e2e_test --seed 1` on the development machine for the original twelve tests, measured over
 three runs with the built binaries before the local-check cases were added:

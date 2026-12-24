@@ -182,14 +182,23 @@ static void t_desk_keys_shift_tab_exact_qmp_order(ctest_t *test) {
     CHECK(test, !desk_app_keys_any(&keys_kit.app.mon_keys_down));
 }
 
-static void t_desk_keys_all_seven_single_keys_exact_qmp(ctest_t *test) {
-    static const char *const names[7] = {"Enter", "Tab", "Escape", "Backspace", "ArrowDown", "ArrowUp", "Space"};
-    static const char *const qcodes[7] = {"ret", "tab", "esc", "backspace", "down", "up", "spc"};
-    for (uint32_t idx = 0u; idx < 7u; idx++) {
-        CHECK(test, desk_keys_run_one(names[idx], NULL));
-        CHECK(test, desk_keys_check_qmp_pair(qcodes[idx]));
-        CHECK(test, !desk_app_keys_any(&keys_kit.app.mon_keys_down));
-    }
+static void desk_keys_check_single(ctest_t *test, const char *name, const char *qcode) {
+    CHECK(test, desk_keys_run_one(name, NULL));
+    CHECK(test, desk_keys_check_qmp_pair(qcode));
+    CHECK(test, !desk_app_keys_any(&keys_kit.app.mon_keys_down));
+}
+
+static void t_desk_keys_that_edit_and_leave_exact_qmp(ctest_t *test) {
+    desk_keys_check_single(test, "Enter", "ret");
+    desk_keys_check_single(test, "Tab", "tab");
+    desk_keys_check_single(test, "Escape", "esc");
+    desk_keys_check_single(test, "Backspace", "backspace");
+}
+
+static void t_desk_keys_arrows_and_space_exact_qmp(ctest_t *test) {
+    desk_keys_check_single(test, "ArrowDown", "down");
+    desk_keys_check_single(test, "ArrowUp", "up");
+    desk_keys_check_single(test, "Space", "spc");
 }
 
 static bool desk_keys_setup_unlocked_qmp(void) {
@@ -392,7 +401,8 @@ static void t_desk_keys_refused_at_load_for_forbidden_and_unmapped(ctest_t *test
 
 CTEST_SUITE("desk_root_keys",
             {"desk_keys_shift_tab_exact_qmp_order", t_desk_keys_shift_tab_exact_qmp_order},
-            {"desk_keys_all_seven_single_keys_exact_qmp", t_desk_keys_all_seven_single_keys_exact_qmp},
+            {"desk_keys_that_edit_and_leave_exact_qmp", t_desk_keys_that_edit_and_leave_exact_qmp},
+            {"desk_keys_arrows_and_space_exact_qmp", t_desk_keys_arrows_and_space_exact_qmp},
             {"desk_keys_release_on_run_stop_before_next", t_desk_keys_release_on_run_stop_before_next},
             {"desk_keys_release_right_alt_on_lock", t_desk_keys_release_right_alt_on_lock},
             {"desk_keys_release_on_lock", t_desk_keys_release_on_lock},

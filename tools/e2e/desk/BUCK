@@ -188,6 +188,15 @@ c_test(
 )
 
 c_test(
+    name = "desk_same_bytes_test",
+    srcs = ["tests/desk_same_bytes_test.c"],
+    deps = [
+        ":scene",
+        "//tools/e2e/desk/kit:scene_kit",
+    ],
+)
+
+c_test(
     name = "desk_control_e2e_test",
     srcs = ["tests/desk_control_e2e_test.c"],
     deps = [
