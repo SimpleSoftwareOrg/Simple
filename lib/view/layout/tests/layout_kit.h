@@ -7,6 +7,7 @@
 
 layout_rc kit_read(layout *tree, const char *text);
 const char *kit_write(const layout *tree);
+const char *kit_after(const char *before, const char *change);
 bool kit_is_empty(const layout *tree);
 
 #endif
