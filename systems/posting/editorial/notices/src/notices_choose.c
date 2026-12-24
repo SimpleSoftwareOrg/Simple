@@ -6,7 +6,7 @@ enum { NOTICES_MINUTE_S = 60, NOTICES_DAY_S = 86400 };
 
 static const int64_t MICROS = 1000000;
 static const int64_t NOTICES_WEEK_NEWS_S = 3600;
-static const uint8_t NOTICES_WEEK_OWN_BRAND = 1;
+static const uint8_t NOTICES_WEEK_OTHER_BRANDS = 2;
 
 static const notices_class CLASSES[POSTING_ALERT_MAX + 1] = {
     [POSTING_ALERT_DRAFT_WAIT] = NOTICES_CLASS_DAILY, [POSTING_ALERT_PUB_WAIT] = NOTICES_CLASS_DAILY,
@@ -98,7 +98,7 @@ static notices_class class_of_wait(const notices_facts *facts, const posting_ale
 
 /* Other brands' events stay in the lists. A change older than an hour is no news: a deploy replays old ones. */
 static notices_class class_of_week(const notices_facts *facts, const posting_alert_record *record) {
-    if (record->reason != NOTICES_WEEK_OWN_BRAND) return NOTICES_CLASS_NEVER;
+    if (record->reason == NOTICES_WEEK_OTHER_BRANDS) return NOTICES_CLASS_NEVER;
     return facts->now_us - record->first_us < NOTICES_WEEK_NEWS_S * MICROS ? NOTICES_CLASS_AT_ONCE : NOTICES_CLASS_DAILY;
 }
 
