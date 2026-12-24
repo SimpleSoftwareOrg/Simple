@@ -179,6 +179,26 @@ static void t_note_of_one_and_max_bytes_kept_unchanged(ctest_t *test) {
     CHECK(test, follows_with_note(note_long, RUN_NOTE_MAX, &answer, &follows) && follows.note_bytes == RUN_NOTE_MAX);
 }
 
+static bool note_is_refused(const char *note, uint32_t note_bytes) {
+    run_answered answer;
+    run_again_asked asked = ask_of(PARENT_ID, RUN_SOURCE_SCREEN, 'p');
+    asked.note_bytes = note_bytes & UINT16_MAX;
+    if (!setup_one(&work_row, true, PATCH_LEN)) return false;
+    if (order_bench_again(&asked, note, note_bytes) != EVTEST_OK || order_bench_outputs() != 1u) return false;
+    if (!sent_struct(0u, RUN_ANSWERED, &answer, sizeof answer)) return false;
+    return answer.answer == RUN_ANSWER_REFUSED && answer.run_id == PARENT_ID && answer.verb == RUN_VERB_RETRY;
+}
+
+static void t_a_note_that_shows_nothing_starts_nothing(ctest_t *test) {
+    run_answered answer;
+    run_follows follows;
+    fill_ready(&work_row, PARENT_ID, 0u);
+    CHECK(test, note_is_refused(" \n\t", 3u));
+    CHECK(test, note_is_refused("\xE2\x80\x8B", 3u));
+    CHECK(test, setup_one(&work_row, true, PATCH_LEN));
+    CHECK(test, follows_with_note("\xE2\x80\x8B!", 4u, &answer, &follows));
+}
+
 static bool step_follow_ready(uint64_t parent_id, uint8_t want_tries, uint64_t *new_id) {
     run_again_asked asked = ask_of(parent_id, RUN_SOURCE_TOOL, 'p');
     run_answered answer;
@@ -264,5 +284,6 @@ CTEST_SUITE("run_order_follow",
             {"gone_when_patch_missing_or_wrong_size", t_gone_when_patch_missing_or_wrong_size},
             {"taken_emits_in_order_with_limits_and_timeout_row", t_taken_emits_in_order_with_limits_and_timeout_row},
             {"note_of_one_and_max_bytes_kept_unchanged", t_note_of_one_and_max_bytes_kept_unchanged},
+            {"a_note_that_shows_nothing_starts_nothing", t_a_note_that_shows_nothing_starts_nothing},
             {"three_follow_ups_then_refused_and_retry_resets", t_three_follow_ups_then_refused_and_retry_resets},
             {"publish_on_parent_blocked_until_follow_up_ends", t_publish_on_parent_blocked_until_follow_up_ends})

@@ -137,6 +137,7 @@ bool look_kit_checks_known_values(bool paged) {
         if (place == NULL) return false;
         place += sizeof path - 1u;
         if (!paged && strncmp(place, "/patch/", strlen("/patch/")) == 0) continue;
+        if (strncmp(place, "/again/", strlen("/again/")) == 0) continue;
         if (!is_known((core_str_t){place, strcspn(place, "\"")}, parts)) return false;
     }
     return true;

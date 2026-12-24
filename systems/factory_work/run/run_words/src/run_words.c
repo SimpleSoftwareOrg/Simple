@@ -42,8 +42,8 @@ static const words_reason words_own[] = {
      .stage = RUN_STAGE_CLONE, .reason = RUN_CLONE_WHY_DIFFERENT},
     {.words = "the comparison with the earlier patch was cut short, try again",
      .stage = RUN_STAGE_CLONE, .reason = RUN_CLONE_WHY_PIECES},
-    {.words = "the model key is in the patch or in the report", .stage = RUN_STAGE_HARVEST, .reason = RUN_PATCH_WHY_SECRET},
-    {.words = "the patch and the report could not be checked for the model key", .stage = RUN_STAGE_HARVEST,
+    {.words = "a key or a login token is in the patch or in the report", .stage = RUN_STAGE_HARVEST, .reason = RUN_PATCH_WHY_SECRET},
+    {.words = "the patch and the report could not be checked for keys and login tokens", .stage = RUN_STAGE_HARVEST,
      .reason = RUN_PATCH_WHY_UNCHECKED},
     {.words = "the agent's container could not be removed", .stage = RUN_STAGE_HARVEST, .reason = RUN_PATCH_WHY_CONTAINER},
     {.words = "this is not the patch or the report that was checked, or it is not good any more",
@@ -54,9 +54,9 @@ static const words_reason words_own[] = {
      .reason = RUN_WHY_PIECES},
     {.words = "the branch on the server was moved or does not stand on the base of the run", .stage = RUN_STAGE_PUBLISH,
      .reason = RUN_WHY_BRANCH},
-    {.words = "the patch or the text of the pull request contains the model key", .stage = RUN_STAGE_PUBLISH,
+    {.words = "the patch or the text of the pull request contains a key or a login token", .stage = RUN_STAGE_PUBLISH,
      .reason = RUN_WHY_SECRET},
-    {.words = "the patch or the text of the pull request could not be checked for the model key, publish again",
+    {.words = "the patch or the text of the pull request could not be checked for keys and login tokens, publish again",
      .stage = RUN_STAGE_PUBLISH, .reason = RUN_WHY_UNCHECKED},
 };
 

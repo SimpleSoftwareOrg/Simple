@@ -80,10 +80,6 @@ void evstep_near_settle(evstep_near *near) {
     near->tracking = true;
 }
 
-void evstep_near_release(evstep_near *near) {
-    if (near != NULL) near->tracking = false;
-}
-
 bool evstep_near_init(evstep_near *near, const evstep_near_room *room, const evplan *plan) {
     uint16_t systems;
     if (near == NULL || room == NULL || room->watches == NULL || plan == NULL) return false;

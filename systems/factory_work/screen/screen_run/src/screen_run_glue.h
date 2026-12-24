@@ -11,6 +11,7 @@
 void screen_run_on_action(const ev_view *view, const ev_head *head, const ui_action *event, ev_out *out);
 bool screen_run_emit_asked(ev_out *out, const run_asked *event);
 bool screen_run_emit_start(ev_out *out, const run_start_asked *event);
+unsigned char *screen_run_emit_again(ev_out *out, const run_again_asked *event, uint32_t tail_bytes);
 bool screen_run_emit_show(ev_out *out, const run_show_asked *event);
 
 #endif
