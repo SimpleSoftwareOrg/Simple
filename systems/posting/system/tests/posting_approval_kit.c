@@ -9,7 +9,7 @@
 #include "lib/view/rows/rows.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
-enum { APPROVAL_KIT_ROOM = 2048, APPROVAL_KIT_CHANNELS = 5, APPROVAL_KIT_REPLY = 8192 };
+enum { APPROVAL_KIT_ROOM = 16384, APPROVAL_KIT_CHANNELS = 5, APPROVAL_KIT_REPLY = 8192 };
 
 typedef struct approval_kit_place {
     const char *value;
@@ -277,6 +277,10 @@ bool approval_kit_tool(ctest_t *test, uint16_t tool, const char *args) {
     call_request request = {.ticket = {.conn = 9000, .person = APPROVAL_KIT_PERSON, .tool = tool, .caller = 1},
                             .starts = approval_kit_starts, .address = {.system = 1, .slot = EDITORIAL_SCOPE}};
     request.args_bytes = (uint32_t)args_len;
+    if (args_len > sizeof approval_kit_room - sizeof request) {
+        CHECK(test, args_len <= sizeof approval_kit_room - sizeof request);
+        return false;
+    }
     memcpy(approval_kit_room, &request, sizeof request);
     memcpy(approval_kit_room + sizeof request, args, args_len);
     CHECK_EQ_I64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALL_REQUEST_7, approval_kit_room,
