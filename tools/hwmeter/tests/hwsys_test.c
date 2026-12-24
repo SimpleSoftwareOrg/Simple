@@ -61,8 +61,11 @@ static void hwsys_test_stop(ctest_t *test) {
     hwloop_now after;
     CHECK(test, posix_clock_init_real(&test_clock));
     CHECK(test, hwsys_catch_stop() && !hwsys_running.stopping(NULL));
-    CHECK_EQ_I64(test, raise(SIGTERM), 0);
-    CHECK(test, hwsys_running.stopping(NULL));
+    for (int32_t again = 0; again < 3; again++) {
+        CHECK_EQ_I64(test, raise(SIGTERM), 0);
+        CHECK_EQ_I64(test, raise(SIGINT), 0);
+        CHECK(test, hwsys_running.stopping(NULL));
+    }
     CHECK(test, hwsys_running.now(&test_clock, &before));
     CHECK(test, hwsys_running.wait_until(&test_clock, before.steady_ms + 20000));
     CHECK(test, hwsys_running.now(&test_clock, &after));

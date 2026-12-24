@@ -17,6 +17,7 @@ static ports_kfs_ops_t hwfolder_ops;
 static const ports_kfs_ops_t *hwfolder_inner;
 static void (*hwfolder_append)(void);
 static uint64_t hwfolder_left;
+static uint64_t hwfolder_limit;
 static ports_kfs_dirent_t hwfolder_entry;
 static char hwfolder_content[HWFOLDER_BYTES + 1];
 static char hwfolder_kept[HWFOLDER_BYTES];
@@ -29,11 +30,22 @@ static void hwfolder_require(bool holds) {
     }
 }
 
+static void hwfolder_leave_empty(core_str_t name) {
+    hwfolder_require(simfs_fault(&hwfolder_files, &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, UINT64_MAX}));
+    (void)simfs_append_sync(&hwfolder_files, name, NULL, 0);
+    hwfolder_require(simfs_fault(&hwfolder_files, &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, hwfolder_limit}));
+}
+
 static ports_kfs_err_t hwfolder_append_sync(void *ctx, core_str_t name, const void *bytes, size_t count) {
+    ports_kfs_err_t appended;
     if (hwfolder_append != NULL) {
         hwfolder_append();
     }
-    return hwfolder_inner->append_sync(ctx, name, bytes, count);
+    appended = hwfolder_inner->append_sync(ctx, name, bytes, count);
+    if (appended != PORTS_KFS_OK) {
+        hwfolder_leave_empty(name);
+    }
+    return appended;
 }
 
 static ports_kfs_err_t hwfolder_free_bytes(void *ctx, uint64_t *bytes) {
@@ -52,6 +64,7 @@ ports_kfs_t hwfolder_open(void) {
     hwfolder_ops.free_bytes = hwfolder_free_bytes;
     hwfolder_append = NULL;
     hwfolder_left = UINT64_MAX;
+    hwfolder_limit = UINT64_MAX;
     port.ops = &hwfolder_ops;
     return port;
 }
@@ -65,6 +78,9 @@ void hwfolder_free(uint64_t bytes) {
 }
 
 void hwfolder_fault(simfs_fault_kind_t kind, uint64_t arg) {
+    if (kind == SIMFS_FAULT_NO_SPACE || kind == SIMFS_FAULT_NONE) {
+        hwfolder_limit = kind == SIMFS_FAULT_NONE ? UINT64_MAX : arg;
+    }
     hwfolder_require(simfs_fault(&hwfolder_files, &(simfs_fault_t){kind, arg}));
 }
 
@@ -110,6 +126,7 @@ void hwfolder_first(hwname_kind kind, char *name) {
 static void hwfolder_count_lines(hwfolder_tally *tally, size_t size) {
     core_str_t rest = {hwfolder_content, size};
     core_str_t text;
+    tally->empty += size == 0u ? 1 : 0;
     while (core_str_split_once(rest, core_str_from_cstr("\n"), &text, &rest)) {
         text.len++;
         if (hwline_read(text, &hwfolder_line)) {

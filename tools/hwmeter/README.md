@@ -85,9 +85,11 @@ code 0: done, or stopped by SIGTERM or SIGINT; 1: a clock or the output failed; 
 
 - The time in the name is `at_ms` of the first line. A line belongs to the minute, hour and day in which it ends.
 - Lines go out once a minute, seconds and minute together, when the first line of the next minute is there. A crash loses the lines of the
-  running minute; a clean stop writes them. While the disk is slow no line is taken, so the next one has a long `span_ms`.
+  running minute; a clean stop writes them, also when SIGTERM or SIGINT comes more than once: only SIGKILL ends `keep` at once. While the
+  disk is slow no line is taken, so the next one has a long `span_ms`.
 - A file of an earlier start is never opened for writing again, and neither is a file after a failed write: the next minute begins a new
-  one. When its name is taken already, that minute is lost instead.
+  one. When its name is taken already, that minute is lost instead. A file that stayed empty after a failed write is removed at once, so a
+  full disk leaves no empty files behind.
 - Each new file removes at most 2 old ones of its kind. Only names of exactly this form count, and the age is read from the name.
 - Below 2 GiB of free space no lines of seconds are written, lines of minutes go on.
 - `lost` counts the lines of both kinds that were not written since the line before it in the same file. So each kind of file tells of all

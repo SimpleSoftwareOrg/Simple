@@ -119,6 +119,7 @@ static void hwkeep_test_after_fault(ctest_t *test, simfs_fault_kind_t kind, uint
     test_run.minutes += test_earlier.minutes;
     CHECK(test, hwfolder_unchanged());
     CHECK(test, hwfolder_balanced(&test_run));
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_SECONDS).empty + hwfolder_count(HWNAME_MINUTES).empty, 0);
     hwfolder_fault(SIMFS_FAULT_NONE, 0);
     hwkeep_test_minutes(&test_run, 5, 1);
     CHECK(test, hwkeep_flush(&test_run.keep));
@@ -130,6 +131,8 @@ static void hwkeep_test_full_disk(ctest_t *test) {
     hwkeep_test_after_fault(test, SIMFS_FAULT_NO_SPACE, 0);
     CHECK_EQ_I64(test, hwfolder_count(HWNAME_SECONDS).lost, 3 * 63);
     CHECK_EQ_I64(test, hwfolder_count(HWNAME_MINUTES).lost, 3 * 63);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_SECONDS).files, 2);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_MINUTES).files, 2);
     hwkeep_test_after_fault(test, SIMFS_FAULT_NO_SPACE, 30000);
 }
 

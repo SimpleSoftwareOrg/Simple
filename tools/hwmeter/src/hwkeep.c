@@ -85,10 +85,18 @@ static void hwkeep_tidy(hwkeep *keep, hwname_kind kind) {
     }
 }
 
+static void hwkeep_drop_empty(const hwkeep *keep, const hwkeep_file *file) {
+    size_t size = 0;
+    if (hwkeep_probe(keep, file, &size) == PORTS_KFS_OK && size == 0u) {
+        (void)keep->folder.ops->remove(keep->folder.ctx, core_str_from_cstr(file->name));
+    }
+}
+
 static uint32_t hwkeep_append(hwkeep *keep, hwkeep_file *file, core_str_t text, uint32_t lines) {
     if (keep->folder.ops->append_sync(keep->folder.ctx, core_str_from_cstr(file->name), text.ptr, text.len) != PORTS_KFS_OK) {
         lines = hwkeep_arrived(keep, file, text);
         file->open = false;
+        hwkeep_drop_empty(keep, file);
     }
     file->lost -= lines > 0u ? file->told : 0;
     file->size += text.len;

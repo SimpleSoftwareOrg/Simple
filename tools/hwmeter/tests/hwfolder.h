@@ -8,6 +8,7 @@ enum { HWFOLDER_START_S = 1767268800 };
 
 typedef struct hwfolder_tally {
     int64_t files;
+    int64_t empty;
     int64_t lines;
     int64_t lost;
 } hwfolder_tally;

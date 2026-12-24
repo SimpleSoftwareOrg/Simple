@@ -8,18 +8,19 @@
 #include "tools/hwmeter/hwsys.h"
 
 extern int32_t nanosleep(const struct timespec *request, struct timespec *left);
+extern void (*sigset(int number, void (*handler)(int)))(int);
 
 enum { HWSYS_SECOND_MS = 1000, HWSYS_MS_NS = 1000000 };
 
 static volatile sig_atomic_t hwsys_stop;
 
 static void hwsys_on_signal(int number) {
+    (void)number;
     hwsys_stop = 1;
-    (void)signal(number, SIG_DFL);
 }
 
 bool hwsys_catch_stop(void) {
-    return signal(SIGTERM, hwsys_on_signal) != SIG_ERR && signal(SIGINT, hwsys_on_signal) != SIG_ERR;
+    return sigset(SIGTERM, hwsys_on_signal) != SIG_ERR && sigset(SIGINT, hwsys_on_signal) != SIG_ERR;
 }
 
 static bool hwsys_stopping(void *ctx) {
