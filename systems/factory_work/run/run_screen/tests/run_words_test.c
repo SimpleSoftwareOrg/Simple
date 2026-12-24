@@ -166,6 +166,8 @@ static void t_a_refused_press_is_explained(ctest_t *test) {
     look_kit_view.verb = RUN_VERB_START;
     look_kit_view.answer = RUN_ANSWER_BUSY;
     CHECK(test, said(run_screen_say_answer, "Start was refused: another run is going."));
+    look_kit_view.refused_run = LOOK_KIT_RUN;
+    CHECK(test, said(run_screen_say_answer, "Start was refused: only one run at a time is allowed now, and run 1000 is at work."));
     look_kit_view.answer = RUN_ANSWER_BAD_ISSUE;
     CHECK(test, said(run_screen_say_answer, "Start was refused: the issue number must have 1 to 8 digits."));
     look_kit_view.verb = RUN_VERB_PUBLISH;

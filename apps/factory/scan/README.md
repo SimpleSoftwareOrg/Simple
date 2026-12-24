@@ -5,6 +5,9 @@ public text and a run's patch becomes a public pull request, so `run.result` run
 be publishable. It is a trusted program of the factory's host: it reads files, runs no part of them and prints nothing. The factory's
 own process does not read the key for it, and only paths are in its arguments.
 
+It is not called by the factory itself: it lies as `factory-scan-key` beside the `factory-scan` of `apps/factory/leaks`, which runs it first with the
+same arguments and then looks for all other tokens.
+
 Exit 0: no file holds the key. 1: one does, whatever the others say. 2: it could not be checked: no readable key, not one key line, a file it cannot read or
 of more than 1 MiB, a report that is not one valid JSON document or is over 32,768 bytes. Every exit but 0 refuses the run.
 
