@@ -243,14 +243,23 @@ bool walk_switch_back(ctest_t *test) {
     return true;
 }
 
+static char walk_letter_of(const char *name) {
+    static const struct {
+        const char *name;
+        char letter;
+    } STEPS[] = {{"reject", 'r'}, {"edit", 'e'}, {"route_ids_set", 'U'}, {"schedule", 'p'}};
+    for (size_t index = 0; index < sizeof STEPS / sizeof STEPS[0]; index++) {
+        if (strcmp(name, STEPS[index].name) == 0) return STEPS[index].letter;
+    }
+    return '\0';
+}
+
 bool walk_take(ctest_t *test, const walk_step *step) {
+    const char letter = walk_letter_of(step->name);
     const size_t used = strlen(walk_now()->trail);
     (void)snprintf(walk_now()->trail + used, sizeof walk_now()->trail - used, "%s%s", used > 0 ? " " : "", step->name);
-    if (strcmp(step->name, "reject") == 0) return walk_act(test, 'r');
+    if (letter != '\0') return walk_act(test, letter);
     if (strcmp(step->name, "approve") == 0) return walk_approve_as_told(test, step);
-    if (strcmp(step->name, "edit") == 0) return walk_act(test, 'e');
-    if (strcmp(step->name, "route_ids_set") == 0) return walk_act(test, 'U');
-    if (strcmp(step->name, "schedule") == 0) return walk_act(test, 'p');
     if (strcmp(step->name, "resolve") == 0) return walk_resolve(test, step);
     if (strcmp(step->name, "manual_posted") == 0) return walk_post_the_pack(test, step);
     if (strcmp(step->name, "manual_skip") == 0) return walk_skip_the_pack(test, step);

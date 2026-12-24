@@ -281,6 +281,7 @@ bool walk_place_changes(ctest_t *test);
 bool walk_place_goes_away(ctest_t *test);
 bool walk_place_on_a_wrong_route(ctest_t *test);
 bool walk_place_is_set(ctest_t *test);
+bool walk_has_arrived(char letter);
 bool walk_is_main_chat(const char *bytes, size_t length);
 void walk_judge_place(const walk_call *call, const walk_message *message, const char *bytes, size_t length);
 

@@ -297,6 +297,8 @@ static bool walk_restart_after_it_was_done(ctest_t *test) {
     return true;
 }
 
+static const char WALK_SETTINGS[] = "VdGUCDIAomRHPkzE";
+
 static const walk_letter WALK_LETTERS[] = {
     {'c', walk_call_goes}, {'l', walk_ok}, {'f', walk_refused}, {'x', walk_lost}, {'y', walk_lost_but_done},
     {'v', walk_show}, {'b', walk_approve_shown}, {'a', walk_approve}, {'e', walk_edit}, {'r', walk_reject},
@@ -309,17 +311,21 @@ static const walk_letter WALK_LETTERS[] = {
     {'I', walk_worked_by_hand}, {'K', walk_open_the_pack}, {'L', walk_schedule_anew}, {'A', walk_back_at_the_api}, {'u', walk_answers_falsely},
     {'V', walk_place_changes}, {'d', walk_place_goes_away}, {'G', walk_place_on_a_wrong_route}, {'U', walk_place_is_set}};
 
+static bool walk_do(ctest_t *test, const walk_letter *step) {
+    const char letter = step->letter;
+    const bool is_done = step->act(test);
+    walk_judge_words("the tool: ", approval_kit_reply());
+    if (!is_done || (strchr(WALK_SETTINGS, letter) != NULL && !walk_has_arrived(letter))) return false;
+    walk_read_log();
+    if (strchr("ab", letter) != NULL) walk_now()->has_pack = 0;
+    if (walk_now()->is_by_hand == 0 && strchr("aberwpLmRHPkz", letter) != NULL) walk_now()->is_left_alone = 0;
+    return true;
+}
+
 bool walk_act(ctest_t *test, char letter) {
+    if (walk_has_no_event() && strchr("mRHEPkz", letter) != NULL) return false;
     for (size_t index = 0; index < sizeof WALK_LETTERS / sizeof WALK_LETTERS[0]; index++) {
-        bool is_done = false;
-        if (WALK_LETTERS[index].letter != letter) continue;
-        if (walk_has_no_event() && strchr("mRHEPkz", letter) != NULL) return false;
-        is_done = WALK_LETTERS[index].act(test);
-        walk_judge_words("the tool: ", approval_kit_reply());
-        if (is_done) walk_read_log();
-        if (is_done && strchr("ab", letter) != NULL) walk_now()->has_pack = 0;
-        if (is_done && walk_now()->is_by_hand == 0 && strchr("aberwpLmRHPkz", letter) != NULL) walk_now()->is_left_alone = 0;
-        return is_done;
+        if (WALK_LETTERS[index].letter == letter) return walk_do(test, &WALK_LETTERS[index]);
     }
     return false;
 }
@@ -392,6 +398,7 @@ static void walk_open(ctest_t *test, uint8_t channel, char kind, bool has_twin) 
     if (walk_has_no_event()) walk_draft_without_event(test, channel, APPROVAL_KIT_EVENT, "Come and dance");
     if (kind == 0 || kind == WALK_FOR_LATER || kind == WALK_IN_A_WEEK) walk_simple_drafts(test);
     if (kind != WALK_BY_HAND) walk_plan(test);
+    CHECK(test, walk_has_arrived(0));
     walk_read_log();
 }
 
