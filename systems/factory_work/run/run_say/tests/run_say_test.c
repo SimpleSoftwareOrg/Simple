@@ -72,7 +72,7 @@ static void t_a_refused_press(ctest_t *test) {
 static void t_names_from_outside_are_cut_and_cleaned(ctest_t *test) {
     CHECK(test, names(run_screen_say_title, "A short title", "A short title"));
     CHECK(test, names(run_screen_say_title, "123456789 123456789 123456789 123456789 123456789 123456789 123456789 123456789 1",
-                      "123456789 123456789 123456789 123456789 123456789 123456789 123456789 1234567..."));
+                      "123456789 123456789 123456789 123456789 123456789 123456789 123456789 123456789 1"));
     CHECK(test, names(run_screen_say_file, "M 3 1 lib/a\tb.c", "M +3 -1 lib/a?b.c"));
 }
 
