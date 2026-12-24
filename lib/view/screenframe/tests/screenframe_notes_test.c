@@ -22,6 +22,14 @@ static bool notes_pass(screenframe_note note) {
     return page_kit_write(notes_with(&note, 1));
 }
 
+static bool notes_unwritten(const screenframe_note *notes, uint32_t count) {
+    return !page_kit_write(notes_with(notes, count)) && page_kit_lines()[0] == '\0';
+}
+
+static bool notes_refused(screenframe_note note) {
+    return notes_unwritten(&note, 1);
+}
+
 static bool notes_text_is(const json_value_t *value, const char *words) {
     core_str_t text = {0};
     return json_get_str(value, &text) && core_str_eq(text, core_str_from_cstr(words));
@@ -71,34 +79,33 @@ static void t_four_notes_are_the_most(ctest_t *test) {
     CHECK_EQ_U64(test, SCREENFRAME_NOTES_MAX, 4);
     page_kit *kit = notes_with(notes, 4);
     CHECK(test, page_kit_write(kit) && page_kit_part(kit, "_note__four") != NULL);
-    CHECK(test, !page_kit_write(notes_with(notes, 5)));
-    CHECK_EQ_STR(test, page_kit_lines(), "");
-    CHECK(test, !page_kit_write(notes_with(NULL, 1)));
+    CHECK(test, notes_unwritten(notes, 5));
+    CHECK(test, notes_unwritten(NULL, 1));
 }
 
 static void t_a_note_that_is_not_whole_is_refused(ctest_t *test) {
     const screenframe_note twice[] = {notes_named("same"), notes_named("same")};
     screenframe_note note = notes_named("fine");
     CHECK(test, notes_pass(note));
-    CHECK(test, !page_kit_write(notes_with(twice, 2)));
+    CHECK(test, notes_unwritten(twice, 2));
     note.words = (core_str_t){0};
-    CHECK(test, !notes_pass(note));
+    CHECK(test, notes_refused(note));
     note = notes_named("fine");
     note.button = core_str_from_cstr("Look");
-    CHECK(test, !notes_pass(note));
+    CHECK(test, notes_refused(note));
     note.action = note.button;
     CHECK(test, notes_pass(note));
     note.button = (core_str_t){0};
-    CHECK(test, !notes_pass(note));
+    CHECK(test, notes_refused(note));
 }
 
 static void t_the_name_of_a_note_can_be_part_of_an_id(ctest_t *test) {
     CHECK(test, notes_pass(notes_named("a_name_of_32_letters_is_the_most")));
-    CHECK(test, !notes_pass(notes_named("a_name_of_33_letters_is_too_muchh")));
-    CHECK(test, !notes_pass(notes_named("")));
-    CHECK(test, !notes_pass(notes_named("Late")));
-    CHECK(test, !notes_pass(notes_named("a-b")));
-    CHECK(test, !notes_pass(notes_named("a\"b")));
+    CHECK(test, notes_refused(notes_named("a_name_of_33_letters_is_too_muchh")));
+    CHECK(test, notes_refused(notes_named("")));
+    CHECK(test, notes_refused(notes_named("Late")));
+    CHECK(test, notes_refused(notes_named("a-b")));
+    CHECK(test, notes_refused(notes_named("a\"b")));
 }
 
 static void t_what_a_note_says_and_does_stays_one_value(ctest_t *test) {

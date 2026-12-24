@@ -42,7 +42,8 @@ old page stays. The caller has done the reads and knows the person; the document
   unknown state, count as not read; then the page never says that there is nothing more.
 - **The caller's own notes** (`notes`, at most 4) stand below the alerts and above the screen. The module knows no words of an application: name, words, and
   if wanted a warning and one button with its action come from the caller. A name is like a name in a screen, at most 32 letters, and each only once.
-  A note without words, or with only one of button and action, makes the whole page false.
+  A note without words, or with only one of button and action, makes the whole page false. So do two notes with one name: a page with a key twice is
+  refused when it is counted.
 - Everything a caller hands in is written as one JSON value: the surface to drop, screen, title and icon of a tab, words and actions.
 - `owners` may be empty: then the sentence for a closed area ends without names.
 - **When not even one row of each list fits, nothing is written and the answer is false.** The person keeps the page they have, or sees the caller's own

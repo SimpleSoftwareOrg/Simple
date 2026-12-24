@@ -78,18 +78,11 @@ static const frame_note notes_all[] = {
 };
 enum { NOTES_COUNT = sizeof notes_all / sizeof *notes_all };
 
-static bool notes_named_before(const screenframe_page *page, uint32_t index) {
-    for (uint32_t before = 0; before < index; before++) {
-        if (core_str_eq(page->notes[before].name, page->notes[index].name)) return true;
-    }
-    return false;
-}
-
 bool frame_notes_sound(const screenframe_page *page) {
     if (page->note_count > SCREENFRAME_NOTES_MAX || (page->note_count > 0 && page->notes == NULL)) return false;
     for (uint32_t index = 0; index < page->note_count; index++) {
         const screenframe_note *note = &page->notes[index];
-        if (!screendoc_name_sound(note->name, SCREENFRAME_NOTE_NAME_MAX) || notes_named_before(page, index)) return false;
+        if (!screendoc_name_sound(note->name, SCREENFRAME_NOTE_NAME_MAX)) return false;
         if (note->words.len == 0 || (note->button.len > 0) != (note->action.len > 0)) return false;
     }
     return true;
