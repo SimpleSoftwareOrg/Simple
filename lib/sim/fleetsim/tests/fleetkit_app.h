@@ -21,6 +21,7 @@ enum {
     FLEETKIT_JOB_DROPPED
 };
 
+void fleetkit_app_place_with(const ev_module *placement_module);
 evhost_config fleetkit_app_config(uint32_t cluster, uint32_t inbox_inputs);
 fleetsim_kinds fleetkit_app_kinds(void);
 const nodebook_state *fleetkit_app_book(void);

@@ -54,7 +54,47 @@ false for a row outside this table. A row ends at `at_ms + lasts_ms`.
 - A stop by the script does not count in `stops`. The note `FAULTED` says host and kind when a row takes hold.
 - Each way and each machine has its own random stream: a removed row does not shift what the others draw.
 
-Not here: random scripts, a failed sync, a lost disk, a machine that never comes back, clocks that drift.
+Not here: a failed sync, a lost disk, a machine that never comes back, clocks that drift.
 
 `tests/fleetsim_link_test.c` and `tests/fleetsim_host_test.c` have a script for each kind, `tests/fleetsim_step_test.c` a stop at every
 file step, `tests/fleetsim_script_test.c` and `tests/fleetsim_meet_test.c` the rules above.
+
+## Random runs
+
+`tests/fleetsweep_plan.c` makes a whole run from one seed: 3 to 5 nodes, 12 to 40 jobs, 5 to 21 fault rows. Every fault ends and every
+machine comes back. A quarter of the jobs comes only after the last fault. `tests/fleetsweep_ledger.c` notes each start and end of a
+program from `BEGAN`, `ENDED` and `FAULTED`; it never asks head or node. It reads the head's log and the end files from the simulated disks.
+
+| Check | Holds in each run |
+|---|---|
+| 0 | the run could be made, and no process stopped that the script did not stop |
+| 1 | no key starts twice, and none has both a start and a stored `not_started` |
+| 2 | exclusive work never lives twice at the same time |
+| 3 | every end that reached the disk is in its end file or, with the same figures, as `ended` in the head's log |
+| 4 | each stored job has one result, equal to the ledger's, or `job_dropped` with 8 tries that have no result in the ledger |
+| 5 | from 120 s after the last fault, no job waits longer than 90 s while it has a place or fits on a reachable machine |
+| 6 | the demand of the open tries never exceeds a machine |
+| 7 | a second run of the seed gives the same trace, and the head's log folds to the state the head had |
+
+A job waits when no box of it is starting or running. An end whose machine died before the end file was on the disk is no end for check 3:
+nobody can know it. A delay counts as a fault until its last frame can have arrived.
+
+`fleetsweep FIRST_SEED SEEDS [PLANTED_FAULT]` runs any range and ends with 1 when a run was red. A red run prints its seed and its fault
+rows, in the form of the table in `tests/fleetsweep_fixed_test.c`: a find is kept there, because a seed means another run as
+soon as the generator changes. **Repeat 1,000 seeds in release when the head, the node or the simulation changes:**
+
+    gate/tools/buck2 run --target-platforms toolchains//:linux_release //lib/sim/fleetsim:fleetsweep -- 1 1000
+
+Seeds 1 to 100 are tests (`tests/fleetsweep_seed_test.c`). The planted faults, all in `tests/fleetsweep_plant.c`, show that the checks can be
+red; `tests/fleetsweep_plant_test.c` keeps a seed for each, and `tests/fleetsweep_fixed_test.c` written scripts:
+
+| Number | Planted | Check |
+|---|---|---|
+| 1 | a box starts 2 s before its start record is on the disk | 1 |
+| 2 | the list of closed keys is deleted when a node starts again | 1 |
+| 3 | a `forget` is forged when a program ends | 3 |
+| 4 | the head's log loses its last group whenever the head stops | 3, 4, 7; with exclusive work 2 |
+| 5 | a rule that never places jobs above 20 GB | 5 |
+| 6 | a placement that sees twice the memory | 6 |
+| 7 | one random draw more in the second run | 7 |
+| 8 | a box port that says "gone" while the box is starting | 1 |

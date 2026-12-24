@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
 
 c_library(
     name = "fleetsim",
@@ -79,3 +79,39 @@ c_test(name = "fleetsim_script_test", srcs = ["tests/fleetsim_script_test.c"], d
 c_test(name = "fleetsim_step_test", srcs = ["tests/fleetsim_step_test.c"], deps = _DEPS)
 
 c_test(name = "fleetsim_time_test", srcs = ["tests/fleetsim_time_test.c"], deps = _DEPS)
+
+c_library(
+    name = "fleetsweep_kit",
+    srcs = [
+        "tests/fleetsweep.c",
+        "tests/fleetsweep_check.c",
+        "tests/fleetsweep_ledger.c",
+        "tests/fleetsweep_plan.c",
+        "tests/fleetsweep_plant.c",
+    ],
+    headers = [
+        "tests/fleetsweep.h",
+        "tests/fleetsweep_ledger.h",
+    ],
+    deps = [
+        ":fleetsim_kit",
+        "//lib/base/core:core",
+        "//lib/drv/nodeframe:nodeframe",
+        "//lib/mod/nodework/catalog:book",
+        "//lib/mod/nodework/nodeplace:nodeplace",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    exported_deps = [
+        ":fleetsim",
+        "//lib/mod/nodework/catalog:catalog",
+    ],
+)
+
+c_binary(name = "fleetsweep", srcs = ["tests/fleetsweep_main.c"], deps = [":fleetsweep_kit"])
+
+c_test(name = "fleetsweep_fixed_test", srcs = ["tests/fleetsweep_fixed_test.c"], deps = [":fleetsweep_kit"])
+
+c_test(name = "fleetsweep_plant_test", srcs = ["tests/fleetsweep_plant_test.c"], deps = [":fleetsweep_kit"])
+
+c_test(name = "fleetsweep_seed_test", srcs = ["tests/fleetsweep_seed_test.c"], deps = [":fleetsweep_kit"])

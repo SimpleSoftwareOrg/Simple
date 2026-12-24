@@ -36,7 +36,7 @@ static const ev_entry *const entries[] = {
 static const ev_catalog *const libraries[] = {&nodework_library};
 static const ev_catalog catalog = {.name = "demo.fleet", .scope = 1, .entries = entries,
                                    .entry_count = sizeof entries / sizeof entries[0], .libraries = libraries, .library_count = 1};
-static const ev_instance instances[] = {
+static ev_instance instances[] = {
     {.module = &nodebook_module, .state = &book, .state_bytes = sizeof book},
     {.module = &nodeplace_module, .state = &placement, .initial = &initial, .state_bytes = sizeof placement},
 };
@@ -60,6 +60,10 @@ static ev_system head_system = {.name = "demo", .subsystems = &subsystem, .subsy
                                 .inbox_bytes = INBOX_BYTES};
 static const ev_system *const systems[] = {&head_system};
 static const ev_application application = {.name = "demo", .systems = systems, .system_count = 1};
+
+void fleetkit_app_place_with(const ev_module *placement_module) {
+    instances[1].module = placement_module;
+}
 
 evhost_config fleetkit_app_config(uint32_t cluster, uint32_t inbox_inputs) {
     evhost_config config = {.application = &application, .scratch = live_room.scratch, .scratch_bytes = SCRATCH_BYTES,
