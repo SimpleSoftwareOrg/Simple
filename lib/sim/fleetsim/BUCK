@@ -4,8 +4,10 @@ c_library(
     name = "fleetsim",
     srcs = [
         "src/fleetsim.c",
+        "src/fleetsim_fault.c",
         "src/fleetsim_head.c",
         "src/fleetsim_node.c",
+        "src/fleetsim_steps.c",
         "src/fleetsim_trace.c",
     ],
     headers = [
@@ -62,8 +64,16 @@ _DEPS = [
 
 c_test(name = "fleetsim_run_test", srcs = ["tests/fleetsim_run_test.c"], deps = _DEPS)
 
+c_test(name = "fleetsim_host_test", srcs = ["tests/fleetsim_host_test.c"], deps = _DEPS)
+
+c_test(name = "fleetsim_link_test", srcs = ["tests/fleetsim_link_test.c"], deps = _DEPS)
+
 c_test(name = "fleetsim_restart_test", srcs = ["tests/fleetsim_restart_test.c"], deps = _DEPS)
 
 c_test(name = "fleetsim_rules_test", srcs = ["tests/fleetsim_rules_test.c"], deps = _DEPS)
+
+c_test(name = "fleetsim_script_test", srcs = ["tests/fleetsim_script_test.c"], deps = _DEPS)
+
+c_test(name = "fleetsim_step_test", srcs = ["tests/fleetsim_step_test.c"], deps = _DEPS)
 
 c_test(name = "fleetsim_time_test", srcs = ["tests/fleetsim_time_test.c"], deps = _DEPS)
