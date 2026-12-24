@@ -1,7 +1,7 @@
 #include <stddef.h>
 
 #include "apps/desk/ctl_cfg/desk_ctl_cfg_internal.h"
-#include "systems/desk/work/verify_client_rules/verify_client_rules.h"
+#include "systems/desk/work/verify_client/verify_client.h"
 
 static bool desk_pb_refuse_landmark(const char *text, const playbook_screen_t *screen, desk_ctl_parse_err *err) {
     char reason[DESK_CTL_REASON_MAX] = {0};
@@ -17,13 +17,9 @@ static bool desk_pb_refuse_landmark(const char *text, const playbook_screen_t *s
 static bool desk_pb_landmark_step(const desk_ctl_parsed *parsed, uint16_t *out_step) {
     const void *steps = parsed->playbook_steps;
     ev_bytes tail = {.bytes = steps};
-    verify_client_rules_landmark_scan scan;
     if (parsed->playbook_hdr.step_count > WORK_STEPS_MAX) return false;
     tail.len = (uint32_t)parsed->playbook_hdr.step_count * WORK_STEP_BYTES;
-    scan = verify_client_rules_landmark_scan_playbook(&parsed->playbook_hdr, tail);
-    if (scan.valid == 0u || scan.has_step == 0u) return false;
-    *out_step = scan.step_index;
-    return true;
+    return verify_client_landmark_step(&parsed->playbook_hdr, tail, out_step);
 }
 
 bool desk_pb_landmark_is_checked(const playbook_t *book, const desk_ctl_parsed *out, desk_ctl_parse_err *err) {

@@ -54,11 +54,11 @@ immediately before the gate as `WORK_STEP_FLAG_PREVIEW` with the preview questio
 
 ## Local-check fixture
 
-`fixtures/desk_local_site.pb` is a copy of the test site playbook with local screen checks added. It has a separate
-`session_home` landmark screen, so every step screen has a local record and the landmark question stays separate. Every
-step screen has a `hash` check; `title_focused` also has a `crop` check with tolerance 5 and delta 5, and keeps its
+`fixtures/desk_local_site.pb` is a copy of the test site playbook with local screen checks added. Its landmark is
+`signed_in_home`, the screen its first step waits for: the desk refuses a playbook whose landmark check looks at another
+screen. Every step screen has a `hash` check; `title_focused` also has a `crop` check with tolerance 5 and delta 5, and keeps its
 `model` check. The playbook SHA-256 is
-`b702085e94ded0b65bfc7458d255683202b0acd21362d45deae08cc79c4c1689`.
+`fd3ed7efda3cac7f31dec60ec7339ed8ff4af8412a9a0a91aa8f55d191e80158`.
 
 The frames are synthetic solid-colour PNGs made once with Python's standard `zlib` and `struct` modules; each is
 1280x800 RGB. `title_focused_near.png` adds 8 to the first ten pixels of the check rectangle and 3 to the next twenty.
@@ -99,8 +99,8 @@ deskcrop --png tools/e2e/desk/fixtures/title_focused.png --rect 220,160,16,16 --
 
 `fixtures/desk_local_control_locate.pb` and `fixtures/desk_local_control_none.pb` are copies of the local site
 playbook with the `title_input` control given the same crop reference and fallback `locate_control` or `none`.
-Their SHA-256 digests are `dc07e076b3d9e4869f200931a11e41d03c2f2c2e391789165a8b910decb59a83` and
-`8ec720ed1e9ab46569acec993969ca2c90c4943275cdcc079390664b83d95950`. The new crop blob is 76800 bytes and was
+Their SHA-256 digests are `154d7b53f34b2603b66e864a57d7fbec5ee93bbac708274f533d11f924f9fb38` and
+`9ce816dd625828deec27cf88e7d4b1b46cab341305b4898c807e61be67b9549b`. The new crop blob is 76800 bytes and was
 made from an existing frame with:
 
 ```

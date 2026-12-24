@@ -18,7 +18,7 @@ c_library(
     deps = [
         "//lib/fmt/sha256:sha256",
         "//lib/fmt/url:url",
-        "//systems/desk/work/verify_client_rules:verify_client_rules",
+        "//systems/desk/work/verify_client:verify_client",
     ],
     exported_deps = [
         "//apps/desk/app:app",

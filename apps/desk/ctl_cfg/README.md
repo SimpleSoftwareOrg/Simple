@@ -10,7 +10,7 @@ step records are unchanged.
 
 A playbook of which no step checks the landmark is refused (`no step checks landmark: <screen>`): the check of a locked
 console takes its records and its question from the first step that waits for the landmark or asks `session_alive`
-(`verify_client_rules_landmark_scan_playbook`, the same function the running desk uses). When that step looks at another
+(`verify_client_landmark_step`, the rule of the running desk itself). When that step looks at another
 screen, the playbook is refused (`landmark check looks at: <screen>`): the console would open on that screen's picture,
 or never.
 
