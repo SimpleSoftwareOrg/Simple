@@ -458,6 +458,17 @@ class Tokens(Transcripts):
         self.assertIn("transcript folder 1 cannot be read", self.err)
         self.assertIn("session folder 3 (cedar) cannot be read", self.err)
 
+    def test_a_folder_whose_files_cannot_be_reached_is_told(self):
+        self.two_sessions()
+        self.addCleanup((self.transcripts / "a").chmod, 0o700)
+        (self.transcripts / "a").chmod(0o400)
+        self.assertEqual(self.run_at(DAY), usage.SOURCE)
+        self.assertEqual(self.err, "usage: 2 files cannot be reached; the others go on\n")
+        self.assertEqual(len(self.lines("answers.tsv")), 1)
+        (self.transcripts / "a").chmod(0o700)
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        self.assertEqual(len(self.lines("answers.tsv")), 3)
+
     def test_damaged_tables_stop_the_run_unchanged(self):
         self.two_sessions()
         self.assertEqual(self.run_at(DAY), usage.DONE)
@@ -597,6 +608,40 @@ class Others(Transcripts):
         self.assertEqual(self.run_at(DAY), usage.DONE)
         self.assertEqual(self.err, "")
         self.assertEqual({name: columns[7] for name, columns in self.answers().items()}, {"msg_1": "model-d", "msg_2": ""})
+
+    def test_a_message_that_ends_while_the_database_is_read_waits_for_the_next_run(self):
+        self.messages(("msg_1", START, message(90)))
+        self.stream("a/events.jsonl", opencode_step(1))
+        self.configure("opencode-stream birch - HOME/runs", "opencode-database birch HOME/open code.db")
+        read = usage.export_database
+
+        def read_beside_an_agent(*arguments):
+            odd = read(*arguments)
+            self.messages(("msg_2", START, message(91)), ("msg_3", START, message(92)))
+            self.stream("a/events.jsonl", opencode_step(1), opencode_step(2, 91))
+            self.stream("b/events.jsonl", opencode_step(3, 92))
+            return odd
+        with unittest.mock.patch.object(usage, "export_database", read_beside_an_agent):
+            self.assertEqual(self.run_at(DAY), usage.DONE, self.err)
+        self.assertEqual({name: columns[7] for name, columns in self.answers().items()}, {"msg_1": "model-d"})
+        self.assertEqual(self.run_at(DAY + HOUR), usage.DONE, self.err)
+        self.assertEqual({name: columns[7] for name, columns in self.answers().items()},
+                         {"msg_1": "model-d", "msg_2": "model-d", "msg_3": "model-d"})
+
+    def test_a_stream_that_cannot_be_read_is_told_and_one_that_vanished_is_not(self):
+        self.stream("a/events.jsonl", agy_init("talk-1"), agy_step("talk-1", 1))
+        self.stream("b/events.jsonl", agy_init("talk-2"), agy_step("talk-2", 1))
+        (self.streams / "c").mkdir()
+        (self.streams / "c/events.jsonl").symlink_to(self.home / "vanished")
+        self.configure(*self.both)
+        (self.streams / "b/events.jsonl").chmod(0)
+        self.assertEqual(self.run_at(DAY), usage.SOURCE)
+        self.assertEqual(self.err, "usage: 1 files events.jsonl cannot be read; the others go on\n")
+        self.assertEqual(list(self.answers()), ["talk-1/1"])
+        (self.streams / "b/events.jsonl").chmod(0o600)
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        self.assertEqual(self.err, "")
+        self.assertEqual(sorted(self.answers()), ["talk-1/1", "talk-2/1"])
 
     def test_a_later_run_reads_the_database_from_two_days_before_the_last(self):
         self.messages(("msg_1", START, message(1)))

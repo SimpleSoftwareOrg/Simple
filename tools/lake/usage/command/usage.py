@@ -352,21 +352,25 @@ def join_owners(old, config):
 
 
 def stream_kind(path):
-    """Which agent program wrote this stream: its first line tells it, None for any other file."""
+    """Which agent program wrote this stream: its first line tells it. Otherwise "unknown", "vanished" or "unreadable"."""
     try:
         with open(path, "rb") as stream:
             line = json.loads(stream.readline(FIRST_LINE_MOST))
-    except (OSError, ValueError, RecursionError):
-        return None
+    except FileNotFoundError:
+        return "vanished"
+    except OSError:
+        return "unreadable"
+    except (ValueError, RecursionError):
+        return "unknown"
     if isinstance(line, dict) and isinstance(line.get("event"), str):
         return "agy-stream"
     if isinstance(line, dict) and isinstance(line.get("type"), str) and isinstance(line.get("sessionID"), str):
         return "opencode-stream"
-    return None
+    return "unknown"
 
 
 def named_files(config):
-    """Path to (kind, account, model) of every file in the configured folders, and whether all folders could be read."""
+    """Path to (kind, account, model) of every file in the configured folders, and whether all could be read."""
     found, kinds, whole = {}, {}, True
     folders = [("stream folder %d (%s)" % (number, stream[1]),) + stream
                for number, stream in enumerate(config.streams, 1)]
@@ -384,29 +388,37 @@ def named_files(config):
             if kind != "claude" and kinds.setdefault(path, stream_kind(path)) != kind:
                 continue
             found.setdefault(path, (kind, account, model))
-    if None in kinds.values():
-        say("%d files %s begin like no known stream" % (list(kinds.values()).count(None), STREAM_FILE.decode("ascii")))
-    return found, whole
+    counts = collections.Counter(kinds.values())
+    if counts["unknown"]:
+        say("%d files %s begin like no known stream" % (counts["unknown"], STREAM_FILE.decode("ascii")))
+    if counts["unreadable"]:
+        say("%d files %s cannot be read; the others go on" % (counts["unreadable"], STREAM_FILE.decode("ascii")))
+    return found, whole and not counts["unreadable"]
 
 
-def file_list(files, exports):
-    """The lines for usage-collect in its order: the exported rows, then all files by change time and path."""
-    lines, unfit = [], 0
-    for path, (kind, account, model) in list(exports.items()) + list(files.items()):
+def file_list(files):
+    """The lines for usage-collect by change time and path, with the present sizes, and whether all files were reached."""
+    lines, unfit, lost = [], 0, 0
+    for path, (kind, account, model) in files.items():
         if UNFIT.search(path) or len(path) > PATH_MOST:
             unfit += 1
             continue
         try:
             state = os.lstat(path)
+        except FileNotFoundError:
+            continue
         except OSError:
+            lost += 1
             continue
         if stat.S_ISREG(state.st_mode):
             changed = max(state.st_mtime_ns // 1000, 0)
             head = "%s\t%s\t%s\t%d\t%d\t%d\t" % (kind, account, model, state.st_ino, state.st_size, changed)
-            lines.append((kind != "rows", changed, path, head.encode("ascii") + path + b"\n"))
+            lines.append((changed, path, head.encode("ascii") + path + b"\n"))
     if unfit:
         say("%d transcripts left out: a control character in the path, or more than %d bytes" % (unfit, PATH_MOST))
-    return b"".join(line[-1] for line in sorted(lines))
+    if lost:
+        say("%d files cannot be reached; the others go on" % lost)
+    return b"".join(line[-1] for line in sorted(lines)), not lost
 
 
 def message_line(row):
@@ -709,17 +721,22 @@ class Exports:
 
 
 def run_tokens(config, path, programs, now_ms):
-    """Collects all answers of the configured files and databases; tells whether all of them could be read."""
+    """Collects all answers of the configured files and databases; tells whether all of them could be read.
+
+    The files get their sizes before the databases are read: a message that ends in between then waits for the next run,
+    where the database comes first and gives it its model.
+    """
+    files, found = named_files(config)
+    listing, reached = file_list(files)
     exports = Exports(path)
     exported = exports.add(config.databases, now_ms)
-    files, found = named_files(config)
     try:
-        read = run_collect(programs, path, file_list(files, exports.files))
+        read = run_collect(programs, path, file_list(exports.files)[0] + listing)
     finally:
         exports.remove()
     if read and config.databases:
         exports.keep()
-    return exported and found and read
+    return exported and found and reached and read
 
 
 def write_parquet(state):

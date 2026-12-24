@@ -67,12 +67,13 @@ Of a session file only the two session ids `cliSessionId` and `lastAssistantCliS
 512 bytes is left out and counted.
 
 Of an event stream what `tools/lake/usage/read` names. Files with another name than `events.jsonl` are left out, an
-`events.jsonl` with an unknown first line is counted.
+`events.jsonl` with an unknown first line is counted. One that cannot be read is told, and the run ends with 4.
 
 The database of OpenCode is opened for reading only; SQLite may leave its empty helper files `-wal` and `-shm` beside it. From
 the messages of the assistant that have ended and have tokens come id, session, end time, model and token numbers, nothing
-else; `cost` is not used. A message that is also in a stream is one row, with the model of the database. The first run reads
-all messages, a later one those that began since the last good run or in the 2 days before it.
+else; `cost` is not used. A message that is also in a stream is one row, with the model of the database: the streams are listed
+with their sizes before the database is read, and what comes later waits for the next run. The first run reads all messages, a
+later one those that began since the last good run or in the 2 days before it.
 
 An Antigravity program is called as `PROGRAM usage --json`. Each limit that is not switched off becomes a window under the name
 the program gives it, with source `agy`. A program that is missing, gives no answer in 20 seconds or answers in another shape is
