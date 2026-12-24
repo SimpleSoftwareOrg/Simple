@@ -127,6 +127,7 @@ static void t_a_job_that_does_not_exist_yet_fits(ctest_t *test) {
 
 typedef struct crew_limit_book {
     uint32_t used[CREW_WINDOW_MONTH + 1][CREW_LIMIT_GOOGLE_OTHERS + 1];
+    uint8_t pace[CREW_WINDOW_MONTH + 1][CREW_LIMIT_GOOGLE_OTHERS + 1];
 } crew_limit_book;
 
 static void fold_limit(ctest_t *test, crew_limit_book *book, const crew_limit_seen *seen) {
@@ -137,8 +138,27 @@ static void fold_limit(ctest_t *test, crew_limit_book *book, const crew_limit_se
     book->used[kept.window][kept.limit_group] = kept.used_ppm;
 }
 
+static void fold_pace(ctest_t *test, crew_limit_book *book, const crew_pace_changed *pace) {
+    crew_pace_changed kept;
+    memcpy(payload, pace, sizeof *pace);
+    CHECK_EQ_I64(test, crew_work_verdict(&crew_pace_changed_entry, payload, sizeof *pace), EVCAT_VALID);
+    memcpy(&kept, payload, sizeof kept);
+    book->pace[kept.window][kept.limit_group] = kept.state;
+}
+
+static void expect_two_paces(ctest_t *test, crew_limit_book *book) {
+    crew_pace_changed pace = {.account = 3, .owner = 2, .window = CREW_WINDOW_WEEK, .state = CREW_PACE_FAST,
+                              .limit_group = CREW_LIMIT_GOOGLE_GEMINI};
+    fold_pace(test, book, &pace);
+    pace.state = CREW_PACE_SLOW;
+    pace.limit_group = CREW_LIMIT_GOOGLE_OTHERS;
+    fold_pace(test, book, &pace);
+    CHECK_EQ_U64(test, book->pace[CREW_WINDOW_WEEK][CREW_LIMIT_GOOGLE_GEMINI], CREW_PACE_FAST);
+    CHECK_EQ_U64(test, book->pace[CREW_WINDOW_WEEK][CREW_LIMIT_GOOGLE_OTHERS], CREW_PACE_SLOW);
+}
+
 static void t_two_weekly_limits_of_one_account_stay_two(ctest_t *test) {
-    crew_limit_book book = {{{0}}};
+    crew_limit_book book = {0};
     crew_limit_seen seen = {.account = 3, .used_ppm = 1000000, .window = CREW_WINDOW_WEEK, .state = CREW_LIMIT_EMPTY,
                             .known = CREW_LIMIT_KNOWN_USED, .source = CREW_FROM_USAGE, .limit_group = CREW_LIMIT_GOOGLE_GEMINI};
     fold_limit(test, &book, &seen);
@@ -148,6 +168,7 @@ static void t_two_weekly_limits_of_one_account_stay_two(ctest_t *test) {
     fold_limit(test, &book, &seen);
     CHECK_EQ_U64(test, book.used[CREW_WINDOW_WEEK][CREW_LIMIT_GOOGLE_GEMINI], 1000000);
     CHECK_EQ_U64(test, book.used[CREW_WINDOW_WEEK][CREW_LIMIT_GOOGLE_OTHERS], 20000);
+    expect_two_paces(test, &book);
 }
 
 static evcat_validity verdict_of_amount(const crew_purse_used *used) {
@@ -159,6 +180,13 @@ static void t_every_amount_has_the_number_of_its_answer(ctest_t *test) {
     crew_purse_used used = {.purse = 4, .run = 9, .answer = 1, .amount = 50, .basis = CREW_AMOUNT_COMPUTED};
     CHECK_EQ_I64(test, verdict_of_amount(&used), EVCAT_VALID);
     used.answer = 0;
+    CHECK_EQ_I64(test, verdict_of_amount(&used), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_an_amount_of_the_whole_run_has_the_largest_answer(ctest_t *test) {
+    crew_purse_used used = {.purse = 4, .run = 9, .answer = CREW_ANSWER_WHOLE_RUN, .amount = 50, .basis = CREW_AMOUNT_TOLD};
+    CHECK_EQ_I64(test, verdict_of_amount(&used), EVCAT_VALID);
+    used.answer = CREW_ANSWER_WHOLE_RUN + 1u;
     CHECK_EQ_I64(test, verdict_of_amount(&used), EVCAT_OUT_OF_RANGE);
 }
 
@@ -186,5 +214,6 @@ CTEST_SUITE("crew_payload",
             {"a_job_that_does_not_exist_yet_fits", t_a_job_that_does_not_exist_yet_fits},
             {"two_weekly_limits_of_one_account_stay_two", t_two_weekly_limits_of_one_account_stay_two},
             {"every_amount_has_the_number_of_its_answer", t_every_amount_has_the_number_of_its_answer},
+            {"an_amount_of_the_whole_run_has_the_largest_answer", t_an_amount_of_the_whole_run_has_the_largest_answer},
             {"a_bill_has_the_number_of_the_request_that_noted_it", t_a_bill_has_the_number_of_the_request_that_noted_it},
             {"the_longest_name_of_an_account_fits_when_it_is_sealed", t_the_longest_name_of_an_account_fits_when_it_is_sealed})
