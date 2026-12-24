@@ -8,7 +8,7 @@ one binding at a time as a `root_wish {system, kind, reply}` and prints every fi
 
 | File | What it holds |
 |---|---|
-| `rootslots.h` | the slot numbers `ROOT_SLOT_*`, `root_wish`, `root_wiring` (the loop's drivers and bindings, the clock's bindings, the HTTPS, blob and socket kind rows), `root_counter`, `root_hold`, the calls |
+| `rootslots.h` | the slot numbers `ROOT_SLOT_*`, `root_wish`, `root_wiring` (the loop's drivers and bindings, the clock's bindings, the HTTPS, blob and socket kind rows), `root_counter`, `root_spent`, `root_hold`, the calls |
 | `src/rootslots_wire.c` | `root_entry_of`; one `root_wire_*` per driver: socket, HTTPS (with its blob row), blobs, console, clock (ticks, wakes, kind 0); `root_clock_misfit` |
 | `src/rootslots_outlets.c` | `root_wire_front` (the front system's three http inputs), `root_wire_drop`, `root_wire_media`, `root_wire_exports`, `root_unbound_outlet` |
 | `src/rootslots_drivers.c` | the idle driver (a slot with no rows), the drop driver, the exchange counter, the lock hold |
@@ -45,6 +45,9 @@ one binding at a time as a `root_wish {system, kind, reply}` and prints every fi
 - `root_unbound_outlet` finds the first outlet (systems in order, outlets in order) that no loop binding names; kind 0
   is not an outlet of its own.
 - The drop driver counts each delivery, saturating at `UINT64_MAX`. The counter counts HTTPS exchanges, saturating.
+  It gives the transport a `root_spent` to fill with the milliseconds of the look-up, the connect, the handshake and the
+  answer (`root_asked.spent`; a caller without use for it leaves it NULL). The root sets them to 0 before every turn of
+  the loop. They are for the line about a slow turn only and never reach the HTTPS driver, an input or the event file.
   The counter calls the world's `root_exchanger`, a type distinct from the HTTPS driver's `https_transport`. The hold
   answers "held" from the root's `locked` flag and releases nothing.
 
