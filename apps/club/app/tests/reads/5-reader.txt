@@ -1,108 +1,103 @@
 person the reader connection
 call cases "action":"audit","case":<case-a>
 answer error
-> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
+> Refused: this service token may not use this action. Nothing changed.
 call cases "action":"audit","show":"refused"
 answer error
-> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
+> Refused: this service token may not use this action. Nothing changed.
 call cases "action":"status"
 answer error
-> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
+> Refused: this service token may not use this action. Nothing changed.
 call cases "action":"list"
 answer error
-> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
+> Refused: this service token may not use this action. Nothing changed.
 call cases "action":"get","case":<case-a>
 answer error
-> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
+> Refused: this service token may not use this action. Nothing changed.
 call cases "action":"get","case":<case-b>
 answer error
-> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
+> Refused: this service token may not use this action. Nothing changed.
 call cases "action":"entries","case":<case-a>
 answer error
-> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
+> Refused: this service token may not use this action. Nothing changed.
 call cases "action":"entries","case":<case-b>
 answer error
-> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
+> Refused: this service token may not use this action. Nothing changed.
 call cases "action":"people"
 answer error
-> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
+> Refused: this service token may not use this action. Nothing changed.
 call cases "action":"person","profile":<profile-a>
 answer error
-> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
+> Refused: this service token may not use this action. Nothing changed.
 call cases "action":"person","profile":<profile-b>
 answer error
-> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
+> Refused: this service token may not use this action. Nothing changed.
 erased cases "action":"person","profile":<profile-erased>
 answer error
-> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
+> Refused: this service token may not use this action. Nothing changed.
 call cases "action":"bans"
 answer error
-> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
+> Refused: this service token may not use this action. Nothing changed.
 call knowhow "action":"status"
-answer shown
-> The know-how base is open: create, update, get, list, search, history, restore, link, check, archive, require and read.
-> People facts received: 8
-> Calendar facts received: 0
-> Staff role facts received: 0 (roles are set with labour set_role)
-> Notification answers received: 2
-> Texts stored: 4
+answer error
+> Refused: this service token may not use this action. Nothing changed.
 call knowhow "action":"list"
 answer error
-> Refused: the know-how base is for staff and owners signed in as a person.
+> Refused: this service token may not use this action. Nothing changed.
 call knowhow "action":"list","archived":true
 answer error
-> Refused: the know-how base is for staff and owners signed in as a person.
+> Refused: this service token may not use this action. Nothing changed.
 call knowhow "action":"search","text":"bar"
 answer error
-> Refused: the know-how base is for staff and owners signed in as a person.
+> Refused: this service token may not use this action. Nothing changed.
 call knowhow "action":"get","article":<article-staff>
 answer error
-> Refused: the know-how base is for staff and owners signed in as a person.
+> Refused: this service token may not use this action. Nothing changed.
 call knowhow "action":"get","article":<article-staff>,"version":1
 answer error
-> Refused: the know-how base is for staff and owners signed in as a person.
+> Refused: this service token may not use this action. Nothing changed.
 call knowhow "action":"get","article":<article-owners>
 answer error
-> Refused: the know-how base is for staff and owners signed in as a person.
+> Refused: this service token may not use this action. Nothing changed.
 call knowhow "action":"get","article":<article-archived>
 answer error
-> Refused: the know-how base is for staff and owners signed in as a person.
+> Refused: this service token may not use this action. Nothing changed.
 call knowhow "action":"history","article":<article-staff>
 answer error
-> Refused: the know-how base is for staff and owners signed in as a person.
+> Refused: this service token may not use this action. Nothing changed.
 call knowhow "action":"history","article":<article-owners>
 answer error
-> Refused: the know-how base is for staff and owners signed in as a person.
+> Refused: this service token may not use this action. Nothing changed.
 call inbox "action":"waiting"
 answer error
-> Refused: caller not permitted.
+> Refused: this service token may not use this action. Nothing changed.
 call inbox "action":"waiting","offset":1
 answer error
-> Refused: caller not permitted.
+> Refused: this service token may not use this action. Nothing changed.
 call inbox "action":"get","thread_id":"<thread-a>"
 answer error
-> Refused: caller not permitted.
+> Refused: this service token may not use this action. Nothing changed.
 call inbox "action":"get","thread_id":"<thread-a>","offset":1
 answer error
-> Refused: caller not permitted.
+> Refused: this service token may not use this action. Nothing changed.
 call inbox "action":"get","thread_id":"<thread-b>"
 answer error
-> Refused: caller not permitted.
+> Refused: this service token may not use this action. Nothing changed.
 call inbox "action":"get","thread_id":"<thread-b>","offset":1
 answer error
-> Refused: caller not permitted.
+> Refused: this service token may not use this action. Nothing changed.
 call inbox "action":"audit"
 answer error
-> Refused: caller not permitted.
+> Refused: this service token may not use this action. Nothing changed.
 call inbox "action":"audit","show":"refused","offset":1
 answer error
-> Refused: caller not permitted.
+> Refused: this service token may not use this action. Nothing changed.
 call inbox "action":"settings"
 answer error
-> Refused: caller not permitted.
+> Refused: this service token may not use this action. Nothing changed.
 call inbox "action":"known","site":"inbox-reads-site","message_ids":["efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"]
 answer error
-> refused: caller not permitted.
+> Refused: this service token may not use this action. Nothing changed.
 call inbox "action":"source_settings"
 answer error
-> Refused: caller not permitted.
+> Refused: this service token may not use this action. Nothing changed.

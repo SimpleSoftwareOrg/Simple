@@ -62,6 +62,16 @@ static uint8_t class_of_check(const caller_check *check) {
     return derived == check->verdict_class ? derived : CALLER_CLASS_UNKNOWN;
 }
 
+bool caller_is_service(const caller_check *check) {
+    if (check == NULL || check->checked != 1u || check->present != 1u || check->mode != CALLER_MODE_ENFORCE) {
+        return false;
+    }
+    if (class_of_check(check) != CALLER_CLASS_PASS) {
+        return false;
+    }
+    return check->identity == CALLER_IDENTITY_READER || check->identity == CALLER_IDENTITY_OTHER;
+}
+
 static caller_admission admit_enforced(const caller_check *check, const caller_parts *parts, core_str_t service_email) {
     switch (class_of_check(check)) {
     case CALLER_CLASS_PASS:

@@ -13,6 +13,10 @@ static void serve_request(mcpserve_work *work, const http_received *event, const
     }
     switch (mcpwrap_route(&work->scratch->server, &request, &work->wrap)) {
     case MCPWRAP_ANSWERED:
+        if (!mcpserve_may_hear(work, event, parts)) {
+            (void)mcpserve_send_bare(work, MCPSERVE_STATUS_FORBIDDEN);
+            return;
+        }
         work->keep = 1;
         (void)mcpserve_send_routed(work);
         return;

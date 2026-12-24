@@ -10,6 +10,7 @@
 #include "lib/fmt/mcp/mcp.h"
 #include "lib/fmt/mcpwrap/mcpwrap.h"
 #include "lib/mod/mcpserve/src/mcpserve_glue.h"
+#include "lib/view/caller/caller.h"
 #include "lib/view/served/served.h"
 
 enum {
@@ -119,6 +120,8 @@ bool mcpserve_emit_call(mcpserve_work *work, const mcpserve_pending *pending, co
 
 void mcpserve_take_call(mcpserve_work *work, const http_received *event, const mcpserve_parts *parts,
                         const mcp_in_t *request);
+caller_admission mcpserve_admit(const mcpserve_work *work, const http_received *event, const mcpserve_parts *parts);
+bool mcpserve_may_hear(mcpserve_work *work, const http_received *event, const mcpserve_parts *parts);
 bool mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint8_t failed, core_str_t text);
 void mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person);
 void mcpserve_post_opened(const mcpserve_work *work);
