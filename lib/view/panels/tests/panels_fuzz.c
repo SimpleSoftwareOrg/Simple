@@ -4,7 +4,7 @@
 
 #include "lib/view/panels/tests/panels_kit.h"
 
-enum { STEP_BYTES = 6, NAMES = 8, LAYOUTS = 6 };
+enum { STEP_BYTES = 6, NAMES = 8, LAYOUTS = 8 };
 
 static const char *const names[NAMES] = {"runs", "runs_tab", "cost", "alarms", "p04", "p05", "p06", "p23"};
 static const char *const layouts[LAYOUTS] = {
@@ -14,6 +14,8 @@ static const char *const layouts[LAYOUTS] = {
     "row(400:tabs(p06,p07,p08),600:column(500:tabs(p09,p10,p11),500:tabs(p12,p13,p14)))",
     "tabs(p15,p16,p17,p18,p19,p20,p21,p22)",
     "tabs(p23",
+    "left(280:tabs(runs,gone));bottom(-220:tabs(p04));row(500:tabs(cost,alarms*),500:tiles(2:p05,1:p06));phone(p06,gone)",
+    "right(320:column(500:tabs(p07),500:tabs(p08,p09)));tiles(1:runs,4:runs_tab,2:p23)",
 };
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -33,7 +35,7 @@ static void check_page(void) {
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    static char own[LAYOUT_TEXT_MAX];
+    static char own[LAYOUT_TEXT_MAX + 1];
     size_t length = size < sizeof own ? size : sizeof own - 1;
     kit_begin();
     for (size_t start = 0; start + STEP_BYTES <= size && start < STEP_BYTES * 8; start += STEP_BYTES) {

@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landrule",
+    srcs = ["src/landrule.c"],
+    headers = ["landrule.h"],
+    visibility = ["PUBLIC"],
+    exported_deps = ["//lib/ds/landline:landline"],
+)
+
+c_library(
+    name = "landrule_kit",
+    srcs = ["tests/landrule_kit.c"],
+    headers = ["tests/landrule_kit.h"],
+    exported_deps = [
+        ":landrule",
+        "//lib/ds/landline:landline",
+    ],
+)
+
+c_test(name = "landrule_build_test", srcs = ["tests/landrule_build_test.c"], deps = [":landrule_kit"])
+
+c_test(name = "landrule_land_test", srcs = ["tests/landrule_land_test.c"], deps = [":landrule_kit"])
+
+c_fuzz(name = "landrule_fuzz", srcs = ["tests/landrule_fuzz.c"], deps = [":landrule_kit"])

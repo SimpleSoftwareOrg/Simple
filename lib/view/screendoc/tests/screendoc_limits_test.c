@@ -191,12 +191,58 @@ static void t_unsound_presses_are_noticed(ctest_t *test) {
     CHECK(test, !limits_press_sound("Approve", ""));
 }
 
+static const char *limits_heavy_document(uint32_t groups) {
+    static char room[SCREENDOC_BYTES_MAX * 2];
+    core_buf_t text;
+    core_buf_init(&text, room, sizeof room);
+    core_buf_put_str(&text, core_str_from_cstr("{\"id\":\"root\",\"component\":\"Column\",\"children\":["));
+    core_buf_put_str(&text, core_str_from_cstr(screendoc_kit_repeated(",\"g#\"", groups) + 1));
+    core_buf_put_str(&text, core_str_from_cstr("]}"));
+    for (uint32_t group = 0; group < groups; group++) {
+        const char letter[2] = {(char)('h' + group), '\0'};
+        const char *ids = screendoc_kit_repeated(screendoc_kit_joined(",\"", letter, "#\""), 24);
+        const char *part = "#\",\"component\":\"Text\",\"text\":\"x\",\"variant\":\"caption\",\"weight\":1}";
+        const char *texts = screendoc_kit_repeated(screendoc_kit_joined(",{\"id\":\"", letter, part), 24);
+        core_buf_put_str(&text, core_str_from_cstr(",{\"id\":\"g"));
+        core_buf_put_u64(&text, group);
+        core_buf_put_str(&text, core_str_from_cstr("\",\"component\":\"Row\",\"children\":["));
+        core_buf_put_str(&text, core_str_from_cstr(ids + 1));
+        core_buf_put_str(&text, core_str_from_cstr("]}"));
+        core_buf_put_str(&text, core_str_from_cstr(texts));
+    }
+    return core_buf_cstr(&text);
+}
+
+static bool limits_too_heavy(uint32_t groups) {
+    const char *said = screendoc_kit_reasons(screendoc_kit_small("", limits_heavy_document(groups)), "today");
+    return screendoc_kit_holds(said, "components: together hold more than a page can take.");
+}
+
+static void t_a_document_that_no_page_can_take_is_refused(ctest_t *test) {
+    CHECK(test, !limits_too_heavy(4));
+    CHECK(test, limits_too_heavy(6));
+}
+
+static bool limits_name(const char *name) {
+    return screendoc_name_sound(core_str_from_cstr(name), 32);
+}
+
+static void t_a_name_falls_apart_at_two_underscores_in_one_way_only(ctest_t *test) {
+    static const char *const good[] = {"a", "a_b", "a1_2_c", "a_name_of_32_letters_is_the_most"};
+    static const char *const wrong[] = {"", "_", "_a", "1a", "a_", "a__", "a__b", "a___b",
+                                        "a-b", "a.b", "A", "aB", "a\u00e9", "a_name_of_33_letters_is_too_muchh"};
+    for (size_t index = 0; index < sizeof good / sizeof *good; index++) CHECK(test, limits_name(good[index]));
+    for (size_t index = 0; index < sizeof wrong / sizeof *wrong; index++) CHECK(test, !limits_name(wrong[index]));
+}
+
 CTEST_SUITE("screendoc_limits", {"a_hundred_and_sixty_parts_are_the_most", t_a_hundred_and_sixty_parts_are_the_most},
             {"sixteen_parts_inside_each_other_are_the_most", t_sixteen_parts_inside_each_other_are_the_most},
             {"eight_sources_and_eight_reasons_are_the_most", t_eight_sources_and_eight_reasons_are_the_most},
             {"a_document_of_sixteen_thousand_bytes_is_the_longest", t_a_document_of_sixteen_thousand_bytes_is_the_longest},
             {"the_arena_holds_every_document_within_the_limits", t_the_arena_holds_every_document_within_the_limits},
             {"written_words_that_alone_fill_the_page_are_refused", t_written_words_that_alone_fill_the_page_are_refused},
+            {"a_name_falls_apart_at_two_underscores_in_one_way_only", t_a_name_falls_apart_at_two_underscores_in_one_way_only},
+            {"a_document_that_no_page_can_take_is_refused", t_a_document_that_no_page_can_take_is_refused},
             {"unsound_reads_are_noticed", t_unsound_reads_are_noticed},
             {"an_action_with_a_word_takes_the_state_that_was_shown", t_an_action_with_a_word_takes_the_state_that_was_shown},
             {"an_action_that_names_a_screen_has_no_word_and_no_state", t_an_action_that_names_a_screen_has_no_word_and_no_state},

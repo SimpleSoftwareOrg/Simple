@@ -252,7 +252,7 @@ static void say_chain(core_buf_t *text, const run_tools_row_view *asked) {
 
 static bool possible(const run_tools_row_view *asked, uint8_t verb) {
     if (!run_ledger_can(asked->row, verb)) return false;
-    return verb != RUN_VERB_PUBLISH || run_ledger_continued_by(asked->book, asked->row->run_id) == NULL;
+    return verb != RUN_VERB_PUBLISH || run_ledger_may_publish(asked->book, asked->row);
 }
 
 static void say_possible(core_buf_t *text, const run_tools_row_view *asked) {

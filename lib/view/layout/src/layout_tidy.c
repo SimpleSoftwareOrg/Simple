@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "lib/view/layout/src/layout_internal.h"
 
 uint32_t layout_portion(uint32_t share, uint32_t part, uint32_t whole) {
@@ -24,6 +26,11 @@ static void drop_group(layout *tree, uint32_t group) {
     settle(tree, split);
 }
 
+static void drop_side(layout *tree, uint32_t root) {
+    memset(&tree->sides[layout_area_of(tree, root)], 0, sizeof tree->sides[0]);
+    layout_drop_node(tree, root);
+}
+
 static void drop_split(layout *tree, uint32_t split) {
     layout_node *part = &tree->nodes[split + 1];
     part->share = tree->nodes[split].share;
@@ -46,16 +53,17 @@ static void join(layout *tree, uint32_t split) {
 
 static bool mend(layout *tree, uint32_t node) {
     const layout_node *own = &tree->nodes[node];
-    if (own->kind == LAYOUT_GROUP) {
+    if (!layout_is_split(tree, node)) {
         if (layout_tabs(tree, node) > 0) return false;
-        drop_group(tree, node);
+        if (layout_is_root(tree, node)) drop_side(tree, node);
+        else drop_group(tree, node);
         return true;
     }
     if (layout_parts(tree, node) == 1) {
         drop_split(tree, node);
         return true;
     }
-    if (node == 0 || tree->nodes[own->parent].kind != own->kind) return false;
+    if (layout_is_root(tree, node) || tree->nodes[own->parent].kind != own->kind) return false;
     join(tree, node);
     return true;
 }

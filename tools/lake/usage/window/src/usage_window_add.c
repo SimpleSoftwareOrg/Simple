@@ -19,7 +19,7 @@ static const usage_window_sample *newest_of(const usage_window *window) {
     return window->count == 0 ? NULL : usage_window_sample_at(window, window->count - 1);
 }
 
-static bool is_weekly(const char *name) {
+bool usage_window_is_weekly(const char *name) {
     static const char word[] = "seven_day";
     size_t length = sizeof word - 1;
     if (strncmp(name, word, length) != 0) return false;
@@ -42,15 +42,15 @@ static void add_refusal(usage_window *window, const usage_limit *limit) {
     window->refusal_reset.at_ms = limit->reset_ms;
 }
 
-static bool drops(const usage_window_sample *newest, uint32_t used_ppm) {
-    return newest->used_ppm > used_ppm && newest->used_ppm - used_ppm >= USAGE_POINT_PPM;
+bool usage_window_drops(uint32_t before_ppm, uint32_t after_ppm) {
+    return before_ppm > after_ppm && before_ppm - after_ppm >= USAGE_POINT_PPM;
 }
 
 static void add_sample(usage_window *window, const usage_limit *limit) {
     const usage_window_sample *newest = newest_of(window);
     usage_window_sample *place;
     if (newest != NULL && newest->time_ms == limit->time_ms) return;
-    if (newest != NULL && drops(newest, limit->used_ppm)) window->count = 0;
+    if (newest != NULL && usage_window_drops(newest->used_ppm, limit->used_ppm)) window->count = 0;
     if (window->count == USAGE_WINDOW_SAMPLES) {
         window->first = (window->first + 1) % USAGE_WINDOW_SAMPLES;
         window->count--;
@@ -65,7 +65,7 @@ static void add_sample(usage_window *window, const usage_limit *limit) {
 bool usage_window_add(usage_window *window, const usage_limit *limit) {
     if (limit->time_ms < window->last_ms) return false;
     window->last_ms = limit->time_ms;
-    window->weekly = is_weekly(limit->window);
+    window->weekly = usage_window_is_weekly(limit->window);
     add_reset(window, limit);
     if (limit->refused) add_refusal(window, limit);
     if (!limit->refused && limit->used_known) add_sample(window, limit);

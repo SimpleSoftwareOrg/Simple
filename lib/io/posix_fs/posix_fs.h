@@ -96,8 +96,10 @@ append_sync(name, p, n):
  *   Failure after fsize (at the write, the file fsync or the directory fsync): if at least one byte was accepted by
  *   write in this call, ftruncate(fd, prev) is called (best effort); if that fails the status is PORTS_KFS_E_IO
  *   whatever the first error was, otherwise the status is the mapped first error. Then close(fd). With no byte
- *   accepted (the first write failed, or fsize failed) there is no ftruncate. A file created by this call is not
- *   removed on failure (it stays, possibly empty). Failure at an open or at fsize: nothing else but what is stated.
+ *   accepted (the first write failed, or fsize failed) there is no ftruncate. After the close a failed call that
+ *   created the file removes it: unlinkat(name) (best effort). So the next append creates it again and fsyncs the
+ *   directory. Only if that unlinkat fails too, the name stays and no later append fsyncs the directory.
+ *   Failure at an open: nothing else is called.
  * list(after, out, cap, &n, &more):
  *   dir_begin(dir_fd); dir_next(it) until it returns 0; dir_end(it); then, for each stored entry in ascending
  *   order, stat_size(dir_fd, name) for its size. A failure of dir_begin or dir_next calls dir_end (if the iterator

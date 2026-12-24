@@ -5,13 +5,13 @@
 {"id":"tables","component":"Statistic","@catalogId":"io.github.simplesoftwareorg.jui.table.v1","title":"Bookings","value":{"@path":"bookings"},"weight":1},
 {"id":"people","component":"Statistic","@catalogId":"io.github.simplesoftwareorg.jui.table.v1","title":"Guests","value":{"@path":"guests"},"weight":1},
 {"id":"calm","component":"Column","children":{"path":"/guests/none","componentId":"calm_t"}},
-{"id":"calm_t","component":"Text","text":{"@path":"text"}},
+{"id":"calm_t","component":"Text","juiVerbatim":true,"text":{"@path":"text"}},
 {"id":"guests","component":"Column","children":{"path":"/guests/rows","componentId":"guest"}},
 {"id":"guest","component":"Card","child":"guest_c"},
 {"id":"guest_c","component":"Column","children":["guest_r","guest_n"]},
 {"id":"guest_r","component":"Row","children":["guest_name","guest_at"]},
-{"id":"guest_name","component":"Text","text":{"@call":"formatString","args":{"value":"${name}, ${people}"}},"weight":1},
-{"id":"guest_at","component":"Text","text":{"@call":"formatString","args":{"value":"${arrives}, table ${table}"}}},
+{"id":"guest_name","component":"Text","juiVerbatim":true,"text":{"@call":"formatString","args":{"value":"${name}, ${people}"}},"weight":1},
+{"id":"guest_at","component":"Text","juiVerbatim":true,"text":{"@call":"formatString","args":{"value":"${arrives}, table ${table}"}}},
 {"id":"guest_n","component":"Column","children":{"path":"notes","componentId":"note"}},
-{"id":"note","component":"Text","text":{"@path":"text"},"variant":"caption"}
+{"id":"note","component":"Text","juiVerbatim":true,"text":{"@path":"text"},"variant":"caption"}
 ]}

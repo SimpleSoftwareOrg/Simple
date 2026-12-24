@@ -40,26 +40,32 @@ void run_screen_on_stored(const ev_view *view, const ev_head *head, const proc_o
     (void)clockwake_after_step(out, RUN_CLOCK_WAKE, need, screen->wake_s);
 }
 
-static void run_screen_ask(ev_out *out, uint64_t run_id, uint64_t first, uint64_t left) {
+static void run_screen_ask_once(ev_out *out, uint64_t run_id, uint64_t first, uint64_t left) {
     run_output_wanted ask = {.run_id = run_id, .first = first, .count = RUN_OUTPUT_LINES_MAX,
                              .stream = RUN_SCREEN_STREAM};
     if (left < RUN_OUTPUT_LINES_MAX) ask.count = left & UINT32_MAX;
     (void)run_screen_emit_ask(out, &ask);
 }
 
+static bool run_screen_ask(const ev_view *view, uint64_t run_id, uint64_t first, ev_out *out) {
+    const run_output_stream *stream = run_screen_lines_of(run_screen_read_outputs(view), run_id);
+    uint64_t total = run_output_total(stream);
+    uint64_t from = first;
+    for (uint32_t asked = 0; asked < RUN_SCREEN_ASKS && from < total; asked++) {
+        run_screen_ask_once(out, run_id, from, total - from);
+        from = run_output_next(stream, from);
+    }
+    return first < total;
+}
+
 static bool run_screen_ask_more(const ev_view *view, const run_view *screen, ev_out *out) {
     uint64_t total = run_screen_total(screen, run_screen_read_outputs(view));
-    uint64_t first = run_screen_ask_from(screen, total);
-    if (first >= total) return false;
-    run_screen_ask(out, run_screen_followed(screen), first, total - first);
-    return true;
+    return run_screen_ask(view, run_screen_followed(screen), run_screen_ask_from(screen, total), out);
 }
 
 bool run_screen_ask_last(const ev_view *view, uint64_t run_id, ev_out *out) {
     uint64_t total = run_screen_total_of(run_screen_read_outputs(view), run_id);
-    if (total == 0u) return false;
-    run_screen_ask(out, run_id, total > RUN_OUTPUT_LINES_MAX ? total - RUN_OUTPUT_LINES_MAX : 0u, total);
-    return true;
+    return run_screen_ask(view, run_id, total > RUN_OUTPUT_LINES_MAX ? total - RUN_OUTPUT_LINES_MAX : 0u, out);
 }
 
 void run_screen_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
