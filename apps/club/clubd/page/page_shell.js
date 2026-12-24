@@ -8,6 +8,8 @@ const DRAWN_MS = 2000;
 
 const feeds = [];
 const waiting = new Map();
+const moving = new Set();
+const list = {};
 let ui = null;
 let surface = "";
 let deeds = {};
@@ -60,8 +62,24 @@ function slow() {
   if (!shown && !told) byId("notice-text").textContent = SLOW;
 }
 
+function differs(name, value) {
+  const text = JSON.stringify(value);
+  if (value === undefined || list[name] === text) return false;
+  list[name] = text;
+  return true;
+}
+
+function moves(line) {
+  const data = JSON.parse(line).updateDataModel;
+  if (!data) return false;
+  const part = data.path?.slice(1);
+  const value = data.path ? { [part]: data.value } : data.value;
+  return [differs("keys", value.keys), differs("answers", value.answers)].includes(true);
+}
+
 function feed(lines) {
   const tag = `f${++tags}`;
+  if (lines.split("\n").filter(Boolean).map(moves).includes(true)) moving.add(tag);
   const url = URL.createObjectURL(new Blob([lines]));
   return new Promise((resolve) => {
     const finish = () => {
@@ -75,7 +93,7 @@ function feed(lines) {
 }
 
 function unsettled(since) {
-  return feeds.length > 0 || (undrawn && performance.now() - changed < DRAWN_MS) || changed > since - SEEN_MS;
+  return moving.size > 0 || (undrawn && performance.now() - changed < DRAWN_MS) || changed > since - SEEN_MS;
 }
 
 function down() {
@@ -95,8 +113,10 @@ function drawn() {
 }
 
 function streamed(tag) {
-  changed = performance.now();
-  undrawn = true;
+  if (moving.delete(tag)) {
+    changed = performance.now();
+    undrawn = true;
+  }
   const finish = waiting.get(tag);
   if (!finish) return;
   waiting.delete(tag);
