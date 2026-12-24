@@ -109,6 +109,19 @@ static void t_a_run_whose_agent_never_started_cannot_be_published(ctest_t *test)
     CHECK(test, run_ledger_can(&row, RUN_VERB_PUBLISH));
 }
 
+static void t_docker_s_exit_after_work_is_not_a_run_that_never_started(ctest_t *test) {
+    static run_ledger_row row;
+    row = ended_row(RUN_AGENT_CAUSE_EXIT, 125, RUN_PATCH_GOOD);
+    CHECK(test, !run_ledger_never_started(&row) && only_thrown_away_or_tried_again(&row));
+    row.said = (run_ledger_said){.bytes = 90, .status = RUN_SAID_WHOLE};
+    CHECK(test, run_ledger_never_started(&row));
+    row.said.commands = 37;
+    CHECK(test, !run_ledger_never_started(&row) && only_thrown_away_or_tried_again(&row));
+    row.said.commands = 0;
+    row.said.message = 1;
+    CHECK(test, !run_ledger_never_started(&row));
+}
+
 static void t_readers_accept_null_and_empty(ctest_t *test) {
     (void)memset(&rules_book, 0, sizeof rules_book);
     CHECK(test, run_ledger_find(NULL, 1u) == NULL);
@@ -413,6 +426,7 @@ CTEST_SUITE("run_ledger_rules",
             {"can_edges", t_can_edges},
             {"the_claims_are_where_the_run_brought_them", t_the_claims_are_where_the_run_brought_them},
             {"a_run_whose_agent_never_started_cannot_be_published", t_a_run_whose_agent_never_started_cannot_be_published},
+            {"docker_s_exit_after_work_is_not_a_run_that_never_started", t_docker_s_exit_after_work_is_not_a_run_that_never_started},
             {"a_publish_refused_for_good_is_not_offered_again", t_a_publish_refused_for_good_is_not_offered_again},
             {"a_good_patch_of_an_agent_that_did_not_finish", t_a_good_patch_of_an_agent_that_did_not_finish},
             {"readers_accept_null_and_empty", t_readers_accept_null_and_empty},

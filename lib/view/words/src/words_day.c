@@ -1,0 +1,42 @@
+#include <stdint.h>
+
+#include "lib/base/core/buf.h"
+#include "lib/fmt/eutime/eutime.h"
+#include "lib/view/words/words.h"
+
+enum { DAYS_IN_WEEK = 7, THURSDAY_FROM_MONDAY = 3, MONTH_AT = 5, DAY_AT = 8, TEN = 10 };
+
+static const char *const words_weekdays[] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+
+static const char *const words_month_names[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                                               "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+
+static unsigned words_pair(const char *digits) {
+    unsigned tens = (unsigned)(unsigned char)digits[0];
+    unsigned ones = (unsigned)(unsigned char)digits[1];
+    return (tens - (unsigned)'0') * TEN + ones - (unsigned)'0';
+}
+
+static int32_t words_weekday_of(const char *date) {
+    int32_t day = 0;
+    if (!eutime_day_from_text((core_str_t){date, WORDS_DATE_BYTES}, &day)) return 0;
+    return (day + THURSDAY_FROM_MONDAY) % DAYS_IN_WEEK;
+}
+
+size_t words_day_text(int64_t day, char *place, size_t capacity) {
+    char date[WORDS_DATE_BYTES];
+    core_buf_t out;
+    if (place == NULL || capacity < WORDS_DAY_BYTES || words_date_text(day, date, sizeof date) != WORDS_DATE_BYTES) return 0;
+    if (!core_buf_init(&out, place, capacity)) return 0;
+    core_buf_put_str(&out, core_str_from_cstr(words_weekdays[words_weekday_of(date)]));
+    core_buf_put_char(&out, ' ');
+    core_buf_put_u64(&out, words_pair(date + DAY_AT));
+    core_buf_put_char(&out, ' ');
+    core_buf_put_str(&out, core_str_from_cstr(words_month_names[words_pair(date + MONTH_AT) - 1u]));
+    return core_buf_str(&out).len;
+}
+
+const char *words_near_day(int64_t day, int64_t today) {
+    if (day == today) return "Today";
+    return today < day && day == today + 1 ? "Tomorrow" : NULL;
+}
