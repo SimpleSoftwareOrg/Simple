@@ -1,0 +1,91 @@
+#include <string.h>
+
+#include "lib/drv/personkeys/src/personkeys_parts.h"
+#include "mbedtls/platform_util.h"
+
+enum { BYTE_BITS = 8 };
+
+uint32_t personkeys_number(const uint8_t *bytes, size_t width) {
+    uint32_t number = 0;
+    for (size_t place = 0; place < width; place++) number = (number << BYTE_BITS) | bytes[place];
+    return number;
+}
+
+void personkeys_number_put(uint8_t *bytes, size_t width, uint32_t number) {
+    uint32_t rest = number;
+    for (size_t place = width; place > 0; place--) {
+        bytes[place - 1u] = rest & UINT8_MAX;
+        rest >>= BYTE_BITS;
+    }
+}
+
+static void owner_put(uint8_t bytes[PERSONKEYS_ID_BYTES], personkeys_owner owner) {
+    bytes[0] = owner.sort;
+    personkeys_number_put(bytes + 1, sizeof owner.number, owner.number);
+}
+
+size_t personkeys_place(const personkeys *store, personkeys_owner owner) {
+    uint8_t wanted[PERSONKEYS_ID_BYTES];
+    size_t first = 0;
+    size_t end = store->count;
+    owner_put(wanted, owner);
+    while (first < end) {
+        size_t middle = first + (end - first) / 2u;
+        if (memcmp(store->book.rows[middle].owner, wanted, sizeof wanted) < 0) {
+            first = middle + 1u;
+        } else {
+            end = middle;
+        }
+    }
+    return first;
+}
+
+bool personkeys_at(const personkeys *store, size_t place, personkeys_owner owner) {
+    uint8_t wanted[PERSONKEYS_ID_BYTES];
+    owner_put(wanted, owner);
+    return place < store->count && memcmp(store->book.rows[place].owner, wanted, sizeof wanted) == 0;
+}
+
+const personkeys_row *personkeys_find(const personkeys *store, personkeys_owner owner) {
+    size_t place = personkeys_place(store, owner);
+    return personkeys_at(store, place, owner) ? &store->book.rows[place] : NULL;
+}
+
+bool personkeys_full(const personkeys *store, uint8_t sort) {
+    personkeys_owner first = {.number = 1, .sort = sort};
+    personkeys_owner next = {.number = 0, .sort = sort};
+    next.sort++;
+    return personkeys_place(store, next) - personkeys_place(store, first) >= PERSONKEYS_NUMBERS;
+}
+
+personkeys_row *personkeys_insert(personkeys *store, size_t place, personkeys_owner owner) {
+    personkeys_row *row = &store->book.rows[place];
+    memmove(row + 1, row, (store->count - place) * sizeof *row);
+    memset(row, 0, sizeof *row);
+    owner_put(row->owner, owner);
+    store->count++;
+    return row;
+}
+
+void personkeys_drop(personkeys *store, size_t place) {
+    personkeys_row *row = &store->book.rows[place];
+    store->count--;
+    memmove(row, row + 1, (store->count - place) * sizeof *row);
+    mbedtls_platform_zeroize(&store->book.rows[store->count], sizeof *row);
+}
+
+personkeys_rc personkeys_bury(personkeys *store, personkeys_owner owner) {
+    size_t place = personkeys_place(store, owner);
+    if (!personkeys_at(store, place, owner)) {
+        if (personkeys_full(store, owner.sort)) return PERSONKEYS_E_FULL;
+        (void)personkeys_insert(store, place, owner);
+        store->settled = false;
+        return PERSONKEYS_OK;
+    }
+    personkeys_row *row = &store->book.rows[place];
+    if (row->versions == 0u) return PERSONKEYS_OK;
+    mbedtls_platform_zeroize(row->keys, sizeof row->keys);
+    row->versions = 0;
+    store->settled = false;
+    return PERSONKEYS_OK;
+}
