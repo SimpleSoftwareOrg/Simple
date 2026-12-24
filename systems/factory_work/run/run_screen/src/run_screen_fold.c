@@ -76,6 +76,26 @@ static run_screen_note *place_for(run_view *screen, uint64_t run_id) {
     return oldest;
 }
 
+void run_screen_blank_note_page(run_screen_patch *patch, uint64_t key) {
+    memset(patch->text, 0, sizeof patch->text);
+    patch->text_bytes = 0;
+    patch->rows = 0;
+    patch->status = RUN_SHOW_LOST;
+    patch->key = key;
+}
+
+void run_screen_view_on_brief_failed(run_view *screen, const ev_head *head, const run_brief_failed *event) {
+    run_screen_patch *patch = &screen->patch;
+    if (event->reason != RUN_BRIEF_WHY_SECRET && event->reason != RUN_BRIEF_WHY_UNCHECKED) return;
+    for (uint32_t index = 0; index < RUN_SCREEN_NOTES; index++) {
+        if (screen->notes[index].run_id != event->run_id) continue;
+        memset(screen->notes[index].text, 0, sizeof screen->notes[index].text);
+        screen->notes[index].bytes = 0;
+    }
+    if (patch->open == 0u || patch->what != RUN_SHOW_NOTE || patch->run_id != event->run_id) return;
+    run_screen_blank_note_page(patch, head->seq);
+}
+
 void run_screen_view_on_follows(run_view *screen, const ev_head *head, const run_follows *event, ev_bytes tail) {
     static const char more[] = "...";
     uint32_t keep = tail.len;

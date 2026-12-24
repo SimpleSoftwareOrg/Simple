@@ -350,6 +350,57 @@ static void t_a_note_of_line_ends_fits_the_page(ctest_t *test) {
     CHECK(test, shown()->text_bytes > RUN_SCREEN_NOTE_MAX && strstr(shown()->text, "...") != NULL);
 }
 
+static void check_text_gone(ctest_t *test) {
+    CHECK(test, shown()->open == 1u && shown()->status == RUN_SHOW_LOST && shown()->text_bytes == 0u && shown()->rows == 0u);
+    CHECK(test, strstr(shown()->text, "secret words") == NULL);
+    CHECK_EQ_U64(test, run_screen_note_of(screen_bench_view(), NEXT)->bytes, 0u);
+    CHECK_EQ_U64(test, run_screen_note_of(screen_bench_view(), NEXT)->text[0], 0u);
+}
+
+static void t_a_refusal_takes_the_note_off_the_open_page(ctest_t *test) {
+    run_brief_failed failed = {.run_id = NEXT, .step = 1u, .reason = RUN_BRIEF_WHY_SECRET};
+    run_show_part late = {.run_id = NEXT, .parts = 1u, .text_bytes = sizeof " secret words\n" - 1u, .what = RUN_SHOW_NOTE};
+    unsigned char payload[sizeof late + sizeof " secret words\n" - 1u];
+    uint64_t drawn;
+    ready_run(test, PATCH);
+    sent(test, NEXT, "secret words");
+    open_note(test, NEXT);
+    drawn = shown()->key;
+    CHECK(test, shown()->text_bytes > 0u);
+    CHECK_EQ_I64(test, screen_bench_step(RUN_BRIEF_FAILED, &failed, sizeof failed), EVTEST_OK);
+    CHECK(test, shown()->key != drawn);
+    check_text_gone(test);
+    memcpy(payload, &late, sizeof late);
+    memcpy(payload + sizeof late, " secret words\n", late.text_bytes);
+    CHECK_EQ_I64(test, screen_bench_step(RUN_SHOW_PART, payload, sizeof payload), EVTEST_OK);
+    check_text_gone(test);
+}
+
+static void t_the_next_follow_up_closes_an_open_note(ctest_t *test) {
+    ready_run(test, PATCH);
+    sent(test, NEXT, "the first");
+    open_note(test, NEXT);
+    for (uint32_t index = 1; index <= RUN_SCREEN_NOTES; index++) sent(test, (uint64_t)NEXT + index, "a later one");
+    CHECK(test, shown()->open == 0u);
+    open_note(test, NEXT);
+    CHECK(test, shown()->status == RUN_SHOW_LOST && shown()->text_bytes == 0u);
+    open_note(test, (uint64_t)NEXT + RUN_SCREEN_NOTES);
+    CHECK_EQ_MEM(test, shown()->text, shown()->text_bytes, " a later one\n", sizeof " a later one\n" - 1u);
+}
+
+static void t_a_retry_of_a_follow_up_has_no_note(ctest_t *test) {
+    run_answered retried = {.run_id = (uint64_t)NEXT + 1u, .issue = SCREEN_BENCH_ISSUE, .verb = RUN_VERB_RETRY,
+                            .source = RUN_SOURCE_SCREEN, .answer = RUN_ANSWER_TAKEN};
+    const run_ledger_row *row;
+    ready_run(test, PATCH);
+    sent(test, NEXT, "a note");
+    CHECK_EQ_I64(test, screen_bench_reply(&retried), EVTEST_OK);
+    row = run_ledger_find(screen_bench_ledger(), retried.run_id);
+    CHECK(test, row != NULL && row->parent == 0u);
+    CHECK_EQ_I64(test, screen_bench_show(retried.run_id, 0, RUN_SHOW_NOTE), EVTEST_OK);
+    CHECK(test, shown()->open == 0u && screen_bench_kinds(RUN_SHOW_PART) == 0u);
+}
+
 static void check_withheld(ctest_t *test, uint8_t reason) {
     run_brief_failed failed = {.run_id = NEXT, .step = 1u, .reason = reason};
     ready_run(test, PATCH);
@@ -365,6 +416,9 @@ static void t_a_note_the_scan_did_not_pass_is_not_shown(ctest_t *test) {
 }
 
 CTEST_SUITE("run_show",
+            {"a_refusal_takes_the_note_off_the_open_page", t_a_refusal_takes_the_note_off_the_open_page},
+            {"the_next_follow_up_closes_an_open_note", t_the_next_follow_up_closes_an_open_note},
+            {"a_retry_of_a_follow_up_has_no_note", t_a_retry_of_a_follow_up_has_no_note},
             {"a_sent_note_is_shown_as_typed", t_a_sent_note_is_shown_as_typed},
             {"a_run_that_followed_nothing_has_no_note", t_a_run_that_followed_nothing_has_no_note},
             {"a_long_note_is_cut_between_letters", t_a_long_note_is_cut_between_letters},

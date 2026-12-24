@@ -167,6 +167,11 @@ static void keep_facts(run_screen_patch *patch, const run_show_part *event) {
     memcpy(patch->hash, event->hash, sizeof patch->hash);
 }
 
+static bool is_dropped(const run_view *screen, const run_show_part *part) {
+    const run_screen_note *note = part->what == RUN_SHOW_NOTE ? run_screen_note_of(screen, part->run_id) : NULL;
+    return note != NULL && note->bytes == 0u;
+}
+
 void run_screen_view_on_show_part(run_view *screen, const ev_head *head, const run_show_part *event, ev_bytes tail) {
     run_screen_patch *patch = &screen->patch;
     run_screen_read read;
@@ -182,4 +187,5 @@ void run_screen_view_on_show_part(run_view *screen, const ev_head *head, const r
     patch->open = 1;
     patch->text_bytes = tail.len;
     if (tail.len > 0u) memcpy(patch->text, tail.bytes, tail.len);
+    if (is_dropped(screen, event)) run_screen_blank_note_page(patch, head->seq);
 }

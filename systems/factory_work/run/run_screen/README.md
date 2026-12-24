@@ -23,6 +23,7 @@ notes of the four newest follow-ups.
 | `run.said.read` (`source` 1) | `run.show.part` (`what` 3) | always; without text when nothing can be read |
 | `run.show.asked` (`what` 5) | `run.show.part` (`what` 5) with the kept note | the run follows another; without text when the note is not shown |
 | `run.follows` | nothing | the fold keeps the note |
+| `run.brief.failed` | nothing | the scan refused a note or could not check it: the fold drops it and empties its open page |
 | `run.show.read` (`source` 1) | `run.show.part` | always; without text when the store has no blob of that hash and size |
 
 Folds: `run.answered` (a taken start or retry begins the run and clears the log; a taken stop marks it as stopping; an answer to
@@ -150,7 +151,8 @@ says in one line what the agent left (`run_tools_say_said`) and, while a publish
 page, and `Note` opens "Note sent for run N": the words the follow-up was started with, keys hidden. The fold keeps them from
 `run.follows`, so a replay of an older log has them too: the four newest runs, at most 1,024 bytes each, a longer one ends in "...".
 An older one says "The note is no longer kept.". A note that the scan for keys refused, or could not check, is not shown and the page says
-which of the two; a run that failed for another reason before its agent started shows it. No tool answer, commit message or pull
+which of the two, also when the page stood open as the scan refused it (the fold then drops the text); a run that failed
+for another reason before its agent started shows it. "Retry" starts a run from scratch: no parent, no note, no button. No tool answer, commit message or pull
 request holds the note.
 
 **The disk page.** "Disks" puts a page in place of the heading, the form, the lists and the run's card: what the watch does, a line for every

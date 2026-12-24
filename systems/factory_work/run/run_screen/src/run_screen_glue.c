@@ -95,6 +95,12 @@ static void run_screen_view_thunk_show_part(void *state, const ev_head *head, co
     run_screen_view_on_show_part(state, head, &event, tail);
 }
 
+static void run_screen_view_thunk_brief_failed(void *state, const ev_head *head, const unsigned char *payload) {
+    run_brief_failed event;
+    memcpy(&event, payload, sizeof event);
+    run_screen_view_on_brief_failed(state, head, &event);
+}
+
 static void run_screen_view_thunk_follows(void *state, const ev_head *head, const unsigned char *payload) {
     run_follows event;
     memcpy(&event, payload, sizeof event);
@@ -197,6 +203,8 @@ static const ev_fold run_screen_view_folds[] = {
      .fold = run_screen_view_thunk_show_asked},
     {.kind = RUN_SHOW_PART, .least = sizeof(run_show_part), .entry = &run_show_part_entry,
      .fold = run_screen_view_thunk_show_part},
+    {.kind = RUN_BRIEF_FAILED, .least = sizeof(run_brief_failed), .entry = &run_brief_failed_entry,
+     .fold = run_screen_view_thunk_brief_failed},
     {.kind = RUN_FOLLOWS, .least = sizeof(run_follows), .entry = &run_follows_entry,
      .fold = run_screen_view_thunk_follows},
 };
