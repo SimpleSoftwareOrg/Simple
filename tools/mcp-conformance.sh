@@ -1556,13 +1556,19 @@ while read -r old_tool family action; do
   fi
 done < <(py actions)
 MORE=0
-while read -r family action; do
-  MORE=$((MORE + 1))
-  tcall_raw act "$A" "$family" '{"action":"'"$action"'"}'
-  if [ "$STATUS" != 200 ] || ! py chk "$BODY" "$HDR" "isobj(r) and len(t) > 0" >/dev/null 2>&1; then
-    BAD="$BAD $family/$action"
-  fi
-done < <(py more "$T/catalog.b" "$T/catalog.h")
+# The actions ACTIONS does not name come from the server's catalog and can erase or send: they are called only on
+# our own throwaway server, never on an address someone gave us.
+if [ "$MANAGED" = 1 ]; then
+  while read -r family action; do
+    MORE=$((MORE + 1))
+    tcall_raw act "$A" "$family" '{"action":"'"$action"'"}'
+    if [ "$STATUS" != 200 ] || ! py chk "$BODY" "$HDR" "isobj(r) and len(t) > 0" >/dev/null 2>&1; then
+      BAD="$BAD $family/$action"
+    fi
+  done < <(py more "$T/catalog.b" "$T/catalog.h")
+else
+  skip "[families] the actions only the catalog names answer a call with a tool result" "external mode: they can erase or send, and what stands behind the address is unknown"
+fi
 if [ -z "$BAD" ]; then
   pass "[families] each of the $((${#FAMILY_OF[@]} + MORE)) actions answers a call with a tool result"
 else
