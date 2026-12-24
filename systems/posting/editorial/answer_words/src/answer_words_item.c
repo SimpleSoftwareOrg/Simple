@@ -10,11 +10,6 @@ static void put_batch_byte(char *dst, uint16_t *used, char value) {
     (void)posting_values_narrow_u16(next, used);
 }
 
-static void put_batch_digit(char *dst, uint16_t *used, uint32_t digit) {
-    static const char digits[10] = "0123456789";
-    if (digit < 10u) put_batch_byte(dst, used, digits[digit]);
-}
-
 static void put_batch_u32(char *dst, uint16_t *used, uint32_t value) {
     char temp[10];
     size_t count = 0u;
@@ -71,8 +66,7 @@ void answer_words_put_item(char dst[EDITORIAL_POSTING_TAIL_MAX], uint16_t *tail_
     put_batch_byte(dst, &used, ' ');
     put_batch_byte(dst, &used, item->reason == POSTING_REASON_OK ? '1' : '0');
     put_batch_byte(dst, &used, ' ');
-    if (item->reason >= 10u) put_batch_digit(dst, &used, item->reason / 10u);
-    put_batch_digit(dst, &used, item->reason % 10u);
+    put_batch_u32(dst, &used, item->reason);
     append_batch_facts(dst, &used, item);
     put_batch_byte(dst, &used, '\n');
     *tail_used = used;

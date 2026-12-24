@@ -19,7 +19,7 @@ static uint32_t parse_decimal_u32(const unsigned char *bytes, size_t len) {
 static uint8_t parse_decimal_u8(const unsigned char *bytes, size_t len) {
     uint32_t value = parse_decimal_u32(bytes, len);
     uint8_t out = 0;
-    return value <= POSTING_REASON_MAX && posting_view_narrow_u8(value, &out) ? out : 0u;
+    return posting_view_narrow_u8(value, &out) ? out : 0u;
 }
 
 static size_t find_space(const unsigned char *bytes, size_t len) {
@@ -74,6 +74,27 @@ uint32_t answer_words_approved(ev_bytes tail, uint8_t *post_ids) {
     return approved;
 }
 
+void answer_words_reason(posting_view_buf *buf, uint8_t reason) {
+    if (posting_view_reason_known(reason)) {
+        posting_view_buf_cstr(buf, posting_view_reason_text(reason));
+        return;
+    }
+    posting_view_buf_cstr(buf, "Refused: unknown reason ");
+    posting_view_buf_u64(buf, reason);
+    posting_view_buf_cstr(buf, ".");
+}
+
+static void put_other_refusal(posting_view_buf *buf, uint8_t reason) {
+    if (reason == POSTING_REASON_BAD_TRANSITION) {
+        posting_view_buf_cstr(buf, "it is not a draft any more: it was approved, withdrawn or rejected, or it is stale; call show to see which");
+    } else if (reason == POSTING_REASON_OK) {
+        posting_view_buf_cstr(buf, "Refused: unknown reason.");
+    } else {
+        answer_words_reason(buf, reason);
+    }
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
 static void put_period_refusal(posting_view_buf *buf, uint8_t reason, const unsigned char *rest, size_t len) {
     if (reason == POSTING_REASON_DESK_UNTYPEABLE && len > 0u) {
         format_period_desk_refusal(buf, rest, len);
@@ -83,15 +104,12 @@ static void put_period_refusal(posting_view_buf *buf, uint8_t reason, const unsi
         format_period_pictures(buf, rest, len);
         return;
     }
-    posting_view_buf_cstr(buf, reason == POSTING_REASON_BAD_TRANSITION
-                                   ? "it is not a draft any more: it was approved, withdrawn or rejected, or it is stale; call show to see which"
-                                   : posting_view_reason_text(reason));
-    posting_view_buf_raw(buf, "\n", 1u);
+    put_other_refusal(buf, reason);
 }
 
 void answer_words_period_line(posting_view_buf *buf, const unsigned char *line, size_t len) {
     size_t rest;
-    if (len < 36u || line[32] != ' ' || line[34] != ' ') return;
+    if (len < 35u || line[32] != ' ' || line[34] != ' ') return;
     posting_view_buf_plain(buf, (const char *)line, 32u);
     if (line[33] == '1') {
         posting_view_buf_cstr(buf, len > 36u ? " approved, at another time than on its sheet" : " approved");

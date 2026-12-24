@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
@@ -117,6 +118,22 @@ static void test_every_reason_has_its_sentence(ctest_t *test) {
     }
 }
 
+static void test_a_reason_is_known_when_it_has_a_sentence(ctest_t *test) {
+    for (unsigned reason = 0; reason <= UINT8_MAX; reason++) {
+        bool named = strcmp(posting_view_reason_text((uint8_t)reason), "Refused: unknown reason.") != 0;
+        CHECK_EQ_U64(test, posting_view_reason_known((uint8_t)reason), named);
+    }
+}
+
+static void test_no_reason_with_a_name_is_unknown(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof REASONS / sizeof REASONS[0] > POSTING_REASON_END, 1u);
+    for (unsigned reason = 1u; reason < POSTING_REASON_END; reason++) {
+        CHECK(test, posting_view_reason_known((uint8_t)reason));
+        CHECK(test, strstr(posting_view_reason_text((uint8_t)reason), "unknown reason") == NULL);
+    }
+    CHECK(test, !posting_view_reason_known(POSTING_REASON_END));
+}
+
 static void test_every_state_has_its_name(ctest_t *test) {
     for (unsigned state = 0; state < WORDS_STATES; state++) {
         CHECK_EQ_STR(test, posting_view_post_state_name((uint8_t)state), POST_STATES[state]);
@@ -133,5 +150,7 @@ static void test_every_waiting_publication_has_its_action(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_words", {"every_reason_has_its_sentence", test_every_reason_has_its_sentence},
+            {"a_reason_is_known_when_it_has_a_sentence", test_a_reason_is_known_when_it_has_a_sentence},
+            {"no_reason_with_a_name_is_unknown", test_no_reason_with_a_name_is_unknown},
             {"every_state_has_its_name", test_every_state_has_its_name},
             {"every_waiting_publication_has_its_action", test_every_waiting_publication_has_its_action})
