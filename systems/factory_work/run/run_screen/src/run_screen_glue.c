@@ -152,6 +152,7 @@ static const ev_emit run_screen_show_asked_emits[] = {
     {.kind = RUN_SHOW_READ, .most = 1, .entry = &run_show_read_entry},
     {.kind = RUN_SAID_READ, .most = 1, .entry = &run_said_read_entry},
     {.kind = RUN_SHOW_PART, .most = 1, .entry = &run_show_part_entry},
+    {.kind = RUN_OUTPUT_WANTED, .most = 1, .entry = &run_output_wanted_entry},
     {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 

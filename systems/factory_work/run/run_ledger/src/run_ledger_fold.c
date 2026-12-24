@@ -54,6 +54,7 @@ static void append_row(run_ledger_book *book, const run_answered *event, const e
     run_ledger_row *row;
     if (book->used > RUN_LEDGER_ROWS) return;
     if (book->used == RUN_LEDGER_ROWS) evict_one(book);
+    run_ledger_set_beside(book);
     row = &book->rows[book->used];
     (void)memset(row, 0, sizeof *row);
     row->run_id = event->run_id;

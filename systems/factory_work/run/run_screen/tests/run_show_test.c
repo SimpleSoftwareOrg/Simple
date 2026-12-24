@@ -385,12 +385,12 @@ static bool state_holds(const char *words) {
     return false;
 }
 
-static void refused_after(ctest_t *test, uint8_t what_closes) {
+static void refused_after(ctest_t *test, uint8_t what_closes, uint64_t run_id) {
     run_brief_failed failed = {.run_id = NEXT, .step = 1u, .reason = RUN_BRIEF_WHY_SECRET};
     ready_run(test, PATCH);
     sent(test, NEXT, "secret words");
     open_note(test, NEXT);
-    if (what_closes != 0u) CHECK_EQ_I64(test, screen_bench_show(what_closes == RUN_SHOW_DISK ? 0u : NEXT, 0, what_closes), EVTEST_OK);
+    if (what_closes != 0u) CHECK_EQ_I64(test, screen_bench_show(run_id, 0, what_closes), EVTEST_OK);
     else CHECK_EQ_I64(test, screen_bench_run((uint64_t)NEXT + 1u), EVTEST_OK);
     CHECK(test, state_holds("secret words"));
     CHECK_EQ_I64(test, screen_bench_step(RUN_BRIEF_FAILED, &failed, sizeof failed), EVTEST_OK);
@@ -398,9 +398,11 @@ static void refused_after(ctest_t *test, uint8_t what_closes) {
 }
 
 static void t_a_refusal_after_the_page_closed_leaves_no_word_in_the_state(ctest_t *test) {
-    refused_after(test, RUN_SHOW_LOG);
-    refused_after(test, RUN_SHOW_DISK);
-    refused_after(test, 0u);
+    refused_after(test, RUN_SHOW_LOG, 0u);
+    refused_after(test, RUN_SHOW_LOG, NEXT);
+    refused_after(test, RUN_SHOW_LOG, (uint64_t)NEXT + 1u);
+    refused_after(test, RUN_SHOW_DISK, 0u);
+    refused_after(test, 0u, 0u);
 }
 
 static void t_the_next_follow_up_closes_an_open_note(ctest_t *test) {
