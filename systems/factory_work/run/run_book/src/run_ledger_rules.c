@@ -211,6 +211,11 @@ const run_ledger_row *run_ledger_continued_by(const run_ledger_book *book, uint6
     return NULL;
 }
 
+bool run_ledger_goes_on(const run_ledger_book *book, const run_ledger_row *row) {
+    if (!run_ledger_may_follow(row) || row->tries >= RUN_TRIES_MAX) return false;
+    return run_ledger_continued_by(book, row->run_id) == NULL;
+}
+
 static uint8_t ending_of_success(uint8_t verdict) {
     return verdict == RUN_PATCH_EMPTY ? RUN_ENDING_EMPTY : RUN_ENDING_REFUSED;
 }

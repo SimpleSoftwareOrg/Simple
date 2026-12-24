@@ -81,7 +81,8 @@ All readers accept NULL and an empty book.
 | `run_ledger_title(row, list_text)` | the title a publish of the run takes: the one the brief read at Start, else the listed one |
 | `run_ledger_freed(row)` | whether the factory, and no person, discards or discarded the run after its merge: phase 8 or 9, `pull_state` 2, `by_hand` 0 |
 | `run_ledger_has_patch(row)` | whether a stored patch is named: size and hash are not 0 |
-| `run_ledger_may_follow(row)` | whether Publish is allowed and there is a patch |
+| `run_ledger_may_follow(row)` | whether another run may go on from its patch: a stored, good patch that no publish refused for good, also of a run that was cut off |
+| `run_ledger_goes_on(book, row)` | whether a person is offered that: `run_ledger_may_follow`, fewer than `RUN_TRIES_MAX` tries, and no run at work on it |
 | `run_ledger_follower(book, run_id)` | the newest row with this run as `parent`, else NULL (`run_id` 0 gives NULL) |
 | `run_ledger_continued_by(book, run_id)` | the newest working row with this run as `parent`, else NULL (`run_id` 0 gives NULL) |
 | `run_ledger_has_said(row)`, `run_ledger_has_words(row)` | whether the agent's words are stored; the second also with only a report, but not for a run made before `run.said`: its report passed an older key scan |

@@ -25,8 +25,7 @@ static bool is_whole(const run_screen_patch *patch) {
 bool run_screen_patch_offers(const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     const run_ledger_row *row = row_of(sight);
-    if (row == NULL || !is_whole(patch) || !run_ledger_may_follow(row) || row->tries >= RUN_TRIES_MAX) return false;
-    return run_ledger_continued_by(sight->ledger, row->run_id) == NULL;
+    return row != NULL && is_whole(patch) && run_ledger_goes_on(sight->ledger, row);
 }
 
 void run_screen_say_chain(core_buf_t *into, const run_screen_sight *sight) {

@@ -110,6 +110,31 @@ static void t_the_patch_page_of_a_cut_off_run_discards_but_does_not_publish(ctes
     CHECK(test, look_kit_has("\"children\":[\"patch_discard\"]"));
 }
 
+static void t_a_cut_off_run_names_another_try_while_it_can_have_one(ctest_t *test) {
+    run_ledger_row *row = open_cut_off(1);
+    look_kit_view.verb = RUN_VERB_PUBLISH;
+    look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
+    look_kit_view.refused_run = row->run_id;
+    CHECK(test, said(run_screen_say_answer, "Publish was refused: the agent was cut off, so its work may be half done."
+                                            " Try again with a note, retry or discard it."));
+    row[1] = row[0];
+    row[1].run_id = LOOK_KIT_RUN + 1u;
+    row[1].parent = LOOK_KIT_RUN;
+    row[1].phase = RUN_PHASE_RUNNING;
+    look_kit_ledger.used = 2;
+    CHECK(test, said(run_screen_say_answer, "Publish was refused: the agent was cut off, so its work may be half done."
+                                            " Retry or discard it."));
+}
+
+static void t_the_patch_page_of_a_cut_off_run_says_why_publish_is_off(ctest_t *test) {
+    (void)open_cut_off(1);
+    (void)look_kit_patch(0, 2);
+    CHECK(test, offers("\"note\":\"Publish is off: the agent was cut off, so its work may be half done.\""));
+    CHECK(test, look_kit_has("Part 1 of 2.\"") && look_kit_has("\"patch_facts\",\"patch_note\",") && !look_kit_has("Publish needs all"));
+    look_kit_view.patch.what = RUN_SHOW_SAID;
+    CHECK(test, look_kit_emits() && !look_kit_has("Publish is off: the agent was cut off, so its work may be half done.\",\"back\""));
+}
+
 static void t_a_refused_discard_does_not_say_publish(ctest_t *test) {
     const run_ledger_row *row = open_cut_off(1);
     look_kit_view.verb = RUN_VERB_DISCARD;
@@ -125,6 +150,8 @@ CTEST_SUITE("run_unfinished",
             {"an_earlier_cut_off_run_is_listed_before_a_failed_one", t_an_earlier_cut_off_run_is_listed_before_a_failed_one},
             {"the_patch_page_of_a_cut_off_run_discards_but_does_not_publish",
              t_the_patch_page_of_a_cut_off_run_discards_but_does_not_publish},
+            {"a_cut_off_run_names_another_try_while_it_can_have_one", t_a_cut_off_run_names_another_try_while_it_can_have_one},
+            {"the_patch_page_says_why_publish_is_off", t_the_patch_page_of_a_cut_off_run_says_why_publish_is_off},
             {"a_refused_discard_does_not_say_publish", t_a_refused_discard_does_not_say_publish},
             {"a_ready_run_says_that_its_agent_did_not_finish", t_a_ready_run_says_that_its_agent_did_not_finish},
             {"a_cut_off_run_says_why_it_is_not_published", t_a_cut_off_run_says_why_it_is_not_published})

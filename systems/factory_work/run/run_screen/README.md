@@ -97,7 +97,7 @@ left alone, so another run goes on. Exit code 75 with an empty patch says that t
 `factory-agent` passes on a 75 or 69 of the agent itself as 1.
 
 A run whose publish was refused for good keeps its patch page. The line below the facts then starts with "Publish is off for good:"
-and the reason, and the facts no longer ask for all parts to be opened. After a publish that failed and can be tried again, the same line
+and the reason, and the facts no longer ask for all parts to be opened. The same line says it when the agent was cut off ("Publish is off: ..."). After a publish that failed and can be tried again, the same line
 says what the card says, "Publishing failed:" and the reason, and "Publish is still possible.", for an earlier run too. It goes with the next try.
 
 Publish on this page names the page's run. It is on only when every part has been opened, first to last (`read` counts them; until then

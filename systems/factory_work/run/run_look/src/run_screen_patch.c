@@ -36,6 +36,10 @@ static bool is_failed(const run_screen_patch *patch, const run_ledger_row *row) 
     return !is_said(patch) && run_screen_unpublished(row);
 }
 
+static bool is_cut_off(const run_screen_patch *patch, const run_ledger_row *row) {
+    return !is_said(patch) && run_ledger_half_done(row);
+}
+
 static bool can_publish(const run_screen_sight *sight, const run_ledger_row *row) {
     return run_screen_opened(sight->screen, row) && run_ledger_can(row, RUN_VERB_PUBLISH) && run_ledger_continued_by(sight->ledger, row->run_id) == NULL;
 }
@@ -59,7 +63,7 @@ bool run_screen_patch_noted(const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     if (patch == NULL) return false;
     const run_ledger_row *row = run_ledger_find(sight->ledger, patch->run_id);
-    return patch->marked > 0u || !is_whole(patch) || is_refused(patch, row) || is_failed(patch, row);
+    return patch->marked > 0u || !is_whole(patch) || is_refused(patch, row) || is_failed(patch, row) || is_cut_off(patch, row);
 }
 
 static void say_run(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
@@ -105,7 +109,7 @@ static void say_facts(core_buf_t *into, const run_screen_patch *patch, const run
     say_size(into, patch, row);
     say_part(into, patch);
     if (!is_whole(patch)) return;
-    if (is_read(patch) || is_refused(patch, row)) {
+    if (is_read(patch) || is_refused(patch, row) || is_cut_off(patch, row)) {
         run_words_put(into, ".");
         return;
     }
@@ -121,6 +125,10 @@ static void say_refused(core_buf_t *into, const run_ledger_row *row) {
 static bool say_publish(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
     if (is_refused(patch, row)) {
         say_refused(into, row);
+        return true;
+    }
+    if (is_cut_off(patch, row)) {
+        run_words_put(into, "Publish is off: the agent was cut off, so its work may be half done.");
         return true;
     }
     if (!is_failed(patch, row)) return false;

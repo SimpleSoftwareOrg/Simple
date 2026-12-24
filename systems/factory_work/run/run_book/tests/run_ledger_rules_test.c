@@ -289,6 +289,22 @@ static void t_may_follow_requires_publishable_patch(ctest_t *test) {
     CHECK(test, !run_ledger_may_follow(&row));
 }
 
+static void t_goes_on_until_the_third_try_and_while_nothing_works_on_it(ctest_t *test) {
+    memset(&rules_book, 0, sizeof rules_book);
+    rules_book.used = 2u;
+    rules_book.rows[0] = (run_ledger_row){.run_id = 10u, .phase = RUN_PHASE_READY, .verdict = RUN_PATCH_GOOD, .patch_bytes = 1u, .patch = {1u}};
+    rules_book.rows[1] = (run_ledger_row){.run_id = 20u, .parent = 10u, .phase = RUN_PHASE_FAILED};
+    CHECK(test, run_ledger_goes_on(&rules_book, &rules_book.rows[0]) && !run_ledger_goes_on(&rules_book, &rules_book.rows[1]));
+    CHECK(test, !run_ledger_goes_on(&rules_book, NULL));
+    rules_book.rows[1].phase = RUN_PHASE_RUNNING;
+    CHECK(test, !run_ledger_goes_on(&rules_book, &rules_book.rows[0]));
+    rules_book.rows[1].phase = RUN_PHASE_DISCARDED;
+    rules_book.rows[0].tries = RUN_TRIES_MAX - 1u;
+    CHECK(test, run_ledger_goes_on(&rules_book, &rules_book.rows[0]));
+    rules_book.rows[0].tries = RUN_TRIES_MAX;
+    CHECK(test, !run_ledger_goes_on(&rules_book, &rules_book.rows[0]));
+}
+
 static void t_follower_and_continued_by_null_and_zero(ctest_t *test) {
     (void)memset(&rules_book, 0, sizeof rules_book);
     CHECK(test, run_ledger_follower(NULL, 10u) == NULL);
@@ -349,6 +365,7 @@ CTEST_SUITE("run_ledger_rules",
             {"the_rows_and_their_runs_are_places", t_the_rows_and_their_runs_are_places},
             {"only_a_run_stopped_by_its_limit_ran_out", t_only_a_run_stopped_by_its_limit_ran_out},
             {"may_follow_requires_publishable_patch", t_may_follow_requires_publishable_patch},
+            {"goes_on_until_the_third_try_and_alone", t_goes_on_until_the_third_try_and_while_nothing_works_on_it},
             {"follower_and_continued_by_null_and_zero", t_follower_and_continued_by_null_and_zero},
             {"follower_and_continued_by", t_follower_and_continued_by},
             {"can_matches_the_table", t_can_matches_the_table},

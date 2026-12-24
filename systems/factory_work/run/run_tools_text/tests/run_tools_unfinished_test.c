@@ -40,6 +40,11 @@ static void t_a_publish_of_a_cut_off_run_is_refused_in_words(ctest_t *test) {
     fresh();
     run_tools_say_answer(&text, &answer, &book);
     CHECK(test, holds("run 1200 is ready, but its agent was cut off, so its work may be half done: retry or discard it"));
+    book.rows[0].patch_bytes = 1;
+    book.rows[0].patch[0] = 1;
+    fresh();
+    run_tools_say_answer(&text, &answer, &book);
+    CHECK(test, holds("so its work may be half done: try again with a note (factory_again), retry or discard it"));
     CHECK_EQ_STR(test, run_tools_unfinished_word(row), "not finished: the agent crashed");
     CHECK_EQ_STR(test, run_tools_unfinished_word(ended_as(RUN_AGENT_SUCCESS, RUN_AGENT_CAUSE_NONE)), "");
 }
