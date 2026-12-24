@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "usemark",
+    srcs = [
+        "src/usemark_switch.c",
+        "src/usemark_ticket.c",
+    ],
+    headers = ["usemark.h"],
+    deps = ["//lib/fmt/hmac:hmac"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = ["tests/usemark_kit.c"],
+    headers = ["tests/usemark_kit.h"],
+    deps = ["//lib/fmt/hmac:hmac"],
+    exported_deps = [":usemark"],
+)
+
+_DEPS = [":usemark", ":testkit"]
+
+c_test(name = "usemark_mark_test", srcs = ["tests/usemark_mark_test.c"], deps = _DEPS)
+
+c_test(name = "usemark_ticket_test", srcs = ["tests/usemark_ticket_test.c"], deps = _DEPS)
+
+c_test(name = "usemark_open_test", srcs = ["tests/usemark_open_test.c"], deps = _DEPS)
+
+c_test(name = "usemark_switch_test", srcs = ["tests/usemark_switch_test.c"], deps = _DEPS)
+
+c_test(
+    name = "usemark_pinned_test",
+    srcs = ["tests/usemark_pinned_test.c"],
+    deps = _DEPS + ["//lib/fmt/hmac:hmac"],
+)
+
+c_fuzz(name = "usemark_fuzz", srcs = ["tests/usemark_fuzz.c"], deps = _DEPS)
