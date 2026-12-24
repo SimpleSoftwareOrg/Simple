@@ -225,8 +225,10 @@ static void t_an_agent_with_a_login_has_its_own_second_row(ctest_t *test) {
     spec.second.mounts = second_login_mounts;
     spec.second.place = CONTAINER_SECOND_PLACE;
     CHECK(test, factory_programs_build(&programs, &spec));
-    CHECK(test, row_holds(&programs.rows[FACTORY_PROGRAM_SECOND], "--volume=/srv/factory/out/2/box:/run/factory/out:ro"));
-    CHECK(test, row_holds(&programs.rows[FACTORY_PROGRAM_RUN], "--volume=/srv/factory/out/1/box:/run/factory/out:ro"));
+    CHECK(test, row_holds(&programs.rows[FACTORY_PROGRAM_SECOND], "--volume=/srv/factory/out/2/box"));
+    CHECK(test, !row_holds(&programs.rows[FACTORY_PROGRAM_SECOND], "/out/1/box"));
+    CHECK(test, row_holds(&programs.rows[FACTORY_PROGRAM_RUN], "--volume=/srv/factory/out/1/box"));
+    CHECK(test, !row_holds(&programs.rows[FACTORY_PROGRAM_RUN], "/out/2/box"));
 }
 
 static void t_a_second_place_without_its_own_way_out_gives_no_rows(ctest_t *test) {

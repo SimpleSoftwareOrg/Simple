@@ -138,6 +138,8 @@ static void setting(core_buf_t *text, const char *name, const char *value) {
     core_buf_put_str(text, core_str_from_cstr("\n"));
 }
 
+static const char *runs_line;
+
 static bool settings_made(const char *engine) {
     core_buf_t text;
     if (!core_buf_init(&text, settings, sizeof settings)) return false;
@@ -150,8 +152,6 @@ static bool settings_made(const char *engine) {
     setting(&text, "FACTORY_AGY_LOGIN_DIR", folder);
     return core_buf_cstr(&text) != NULL && !core_buf_overflow(&text);
 }
-
-static const char *runs_line;
 
 static bool starts_with(const char *engine) {
     hostsim_config given = {.root = &factory_root_config,
