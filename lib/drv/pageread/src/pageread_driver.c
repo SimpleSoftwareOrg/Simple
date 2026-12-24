@@ -46,7 +46,7 @@ bool pageread_init(pageread *driver, const pageread_config *config) {
     return driver->ready;
 }
 
-static void pageread_take_wanted(pageread *driver, const evhost_delivery *delivery) {
+static void pageread_keep(pageread *driver, const evhost_delivery *delivery) {
     uint32_t len = delivery->head.len;
     uint64_t request_num = 0u;
     if (delivery->payload != NULL && len >= sizeof request_num) {
@@ -64,6 +64,19 @@ static void pageread_take_wanted(pageread *driver, const evhost_delivery *delive
     driver->waiting[slot].len = len;
     memcpy(driver->waiting[slot].bytes, delivery->payload, len);
     driver->waiting_count++;
+}
+
+static void pageread_take_wanted(pageread *driver, const evhost_delivery *delivery) {
+    evhost_delivery question = *delivery;
+    if (driver->config.fill == NULL) {
+        pageread_keep(driver, delivery);
+        return;
+    }
+    driver->config.fill(driver->config.fill_context, delivery, &driver->filled);
+    question.payload = driver->filled.bytes;
+    question.head.len = driver->filled.len;
+    pageread_keep(driver, &question);
+    memset(&driver->filled, 0, sizeof driver->filled);
 }
 
 static bool pageread_take(void *self, const evhost_delivery *delivery) {

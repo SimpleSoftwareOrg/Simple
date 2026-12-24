@@ -28,6 +28,12 @@ clock, so that a restarted driver does not repeat a number it has just used. The
 - The limit is 6 s from the moment the question is taken up, connecting included (`limit_ms`). A refused connection
   is tried again every 200 ms inside that limit.
 
+## A question that is not in the event
+
+An event may hold numbers only. The caller then gives `fill` in the configuration: it turns the event into a
+`pageread.wanted` in the driver's memory, which is wiped as soon as the question is kept. A `fill` that cannot do it
+leaves only the request number (`len` 8), and the answer is `bad request`.
+
 ## Every question gets one answer
 
 | Case | Outcome |
