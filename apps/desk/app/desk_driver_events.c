@@ -83,6 +83,7 @@ static void desk_app_clear_active_key(desk_app *app) {
 }
 static void desk_app_clear_released_key(desk_app *app) {
     if (app->mon_active_key_pressed == 0u) desk_app_keys_set(&app->mon_keys_down, app->mon_active_key_code, false);
+    if (app->mon_active_key_pressed == 0u && app->mon_active_key_code == GUESTMON_KEY_SPACE) app->mon_tab_left = 0u;
     desk_app_clear_active_key(app);
     if (!desk_app_keys_any(&app->mon_keys_down)) app->mon_release_pending = 0u;
 }
@@ -90,9 +91,12 @@ static void desk_app_finish_done(desk_app *app) {
     bool was_release = app->mon_release_active != 0u;
     guest_input_sent sent = {.request_id = app->mon_active_req_id};
     app->mon_active_kind = DESK_MON_NONE; app->mon_release_active = 0u;
+    bool tab = app->mon_active_key_code == GUESTMON_KEY_TAB;
+    bool pressed = app->mon_active_key_pressed != 0u;
     desk_app_note_key_result(app, 0u);
     desk_app_clear_released_key(app);
-    if (was_release) app->mon_release_refused = 0u;
+    if (was_release && tab && pressed) app->mon_tab_left = 1u;
+    if (was_release && (!tab || pressed)) app->mon_release_refused = 0u;
     if (!was_release) (void)desk_app_enqueue_host(app, GUEST_INPUT_SENT, &sent, sizeof sent);
 }
 
@@ -156,6 +160,8 @@ static void desk_app_handle_mon_down(desk_app *app, const evhost_delivery *deliv
     if (app->counts.monitor_down_events < UINT64_MAX) app->counts.monitor_down_events++;
     desk_app_queue_cancel_monitor(app);
     app->mon_number.unsure = 1u;
+    app->mon_focus = DESK_FOCUS_UNCHECKED;
+    app->mon_tab_left = 0u;
     if (desk_app_keys_any(&app->mon_keys_down)) app->mon_release_pending = 1u;
     (void)desk_app_enqueue_host(app, GUEST_MONITOR_DOWN, &down_ev, sizeof down_ev);
 }

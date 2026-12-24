@@ -275,7 +275,8 @@ typedef struct desk_app {
     uint8_t probe_seen;
     uint8_t clock_started;
     uint8_t open;
-    uint8_t reserved_state[3];
+    uint8_t mon_tab_left;
+    uint8_t reserved_state[2];
     uint64_t mon_active_req_id;
     uint64_t mon_active_req_num;
     desk_app_keys mon_keys_down;
