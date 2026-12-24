@@ -2,11 +2,11 @@
 
 Honest numbers of a machine: what it has, split into ours, others and free. The line it writes is `lib/fmt/hwline`.
 
-    hwmeter print MACHINE SECONDS GROUPS
-    hwmeter keep MACHINE OUT GROUPS
+    hwmeter print MACHINE SECONDS GROUPS [FOLDER [FOLDER]]
+    hwmeter keep MACHINE OUT GROUPS [FOLDER [FOLDER]]
 
 `print` writes the header and then one line a second to stdout; `keep` writes files into the folder `OUT`, see below. `MACHINE` is a label for the lines, `SECONDS` 0 means without end, `GROUPS` is one to
-four cgroup paths with commas between them, such as `/work/box,/work/other`; in a container it is `/`. Root is not needed; cgroup v2 is. Exit
+four cgroup paths with commas between them, such as `/work/box,/work/other`; in a container it is `/`. A `FOLDER` is watched: the space of its file system and the disk below it. Root is not needed; cgroup v2 is. Exit
 code 0: done, or stopped by SIGTERM or SIGINT; 1: a clock or the output failed; 2: refused, with one line on stderr.
 
 | Header | Job |
@@ -16,6 +16,7 @@ code 0: done, or stopped by SIGTERM or SIGINT; 1: a clock or the output failed; 
 | `hwlevel.h` | which control groups are levels |
 | `hwread.h` | one snapshot of processor, memory, swap and pressure, read through a table of functions |
 | `hwturn.h` | two snapshots become one line |
+| `hwdisk.h` | disks and watched folders: the snapshot, and two of them into the line |
 | `hwloop.h` | waits for the next whole second of the steady clock and writes the line |
 | `hwprint.h` | the command `print` |
 | `hwname.h` | the names of the files, and the time in them |
@@ -38,10 +39,23 @@ code 0: done, or stopped by SIGTERM or SIGINT; 1: a clock or the output failed; 
   With several groups `*_wait_ours` is the highest.
 - `cpu_ours_limit` and `mem_ours_limit` are the sum over the given groups, empty when one of them has no limit.
 - A late loop does not catch up: `span_ms` is the time that really passed, the rates use it, and `SECONDS` counts passed seconds, not lines.
-- `self_cpu_us` is the program's own processor time per second. Disks, network and temperature are not read yet; their fields are empty.
+- `self_cpu_us` is the program's own processor time per second. Network and temperature are not read yet; their fields are empty.
 
 - `bent` counts the dimensions of a line whose parts had to be cut to fit. That is normal on a busy machine while `others` is near 0: the
   numbers are read a few milliseconds apart. A group that is a level and a given group too, such as `/` in a container, is read once.
+
+## Disks
+
+- **All real disks together** (`read_ops` to `write_kib`): those where `/sys/dev/block/M:m/device/uevent` can be read. Partitions, loop, dm, md and
+  zram devices are left out, so nothing counts twice. At most 64 disks; with more these fields are empty.
+- `*_ours` is the sum of `io.stat` over the given groups, for the same disks. When one group has no `io.stat` it is empty and not a part of it.
+- **There is no `free`** for operations and bytes: no honest size is known without a benchmark. The totals are those of the devices, also inside a
+  container; so are `disk0_` and `disk1_`.
+- **A watched folder**: `size_kib` and `free_kib` of its file system (`free` is what a program without root may use), then `busy`, `write_wait_us` (the
+  mean per write, empty without a write), `read_kib` and `write_kib` of the device below. A partition stands for its whole disk; a dm or md
+  device has numbers of its own. A file system without a device in `/proc/diskstats`, such as an overlay, has its space and empty disk fields.
+- A device is the same as before only with the same number and name. A new, vanished or exchanged one, or one whose counters went back, gives empty
+  fields for one line.
 
 ## The files
 
@@ -101,16 +115,16 @@ select * from read_csv('hw1s-*.csv', header = true, delim = ',', auto_detect = f
 
 - `burn` prints one line of truth: `KIND START FULL END DID`. The times are UTC in milliseconds; from `FULL` on all of the work stands. `DID`
   is what it measured itself, not what was asked for. `cpu` is thousandths of one thread (1 to 1000), by the process's own processor time.
-  `memory` is touched, `tmpfs` and `cache` are files in `FOLDER` (`.` when not given), each 1 to 512 MiB; `DID` is in KiB. The file loses its
-  name as soon as it is open, so nothing stays behind, also after a crash.
+  `memory` is touched, `tmpfs` and `cache` are files in `FOLDER` (`.` when not given), each 1 to 512 MiB; `DID` is in KiB. `disk` writes
+  1 to 512 MiB a second past the file cache, over and over into the first 64 MiB of a file in `FOLDER`; `DID` is in KiB a second. Each file loses
+  its name as soon as it is open, so nothing stays behind, also after a crash.
 - `judge` takes the lines that end in the 5 seconds before `START` off the lines between `FULL` and `END`, and prints one row per step.
-  `cpu` is compared with `cpu_ours`, `memory` and `tmpfs` with `mem_ours`; `cache` must leave `mem_ours` where it was. A missing second or an
-  empty field in this time is bad. Exit code of both
-  commands 0: good; 1: a bad step, or the work failed; 2: refused.
+  `cpu` is compared with `cpu_ours`, `memory` and `tmpfs` with `mem_ours`, `disk` with `write_kib_ours`; `cache` must leave `mem_ours` where it
+  was. A missing second or an empty field in this time is bad. Exit code of both commands 0: good; 1: a bad step, or the work failed; 2: refused.
 
-`check.sh inside IMAGE PROGRAMS FOLDER` runs the sampler and four steps of 20 seconds in a container with 2 threads and 1 GiB, and checks that
-the sizes in the report are these limits. `PROGRAMS` is a folder with both programs, `IMAGE` any local image with `sh` that can run them;
-nothing is downloaded. `FOLDER` lies on a disk; what is written there (at most 300 MiB) is deleted at the end. It is not run in CI: shared
+`check.sh inside IMAGE PROGRAMS FOLDER` runs the sampler and five steps of 20 seconds in a container with 2 threads and 1 GiB, and checks that
+the sizes in the report are these limits and that the sampler itself needs at most 10,000 us of processor time a second. `PROGRAMS` is a folder
+with both programs, `IMAGE` any local image with `sh` that can run them; nothing is downloaded. `FOLDER` lies on a disk; what is written there (at most 300 MiB) is deleted at the end. It is not run in CI: shared
 machines are too noisy.
 
 By hand, once after a change of the arithmetic, the sampler runs outside the container:

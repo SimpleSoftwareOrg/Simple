@@ -170,6 +170,40 @@ static void hwprint_test_output_fails(ctest_t *test) {
     CHECK_EQ_U64(test, world.complaints, 1);
 }
 
+static int hwprint_test_folders(int count, char *first, char *second) {
+    static char hwmeter[] = "hwmeter";
+    static char print[] = "print";
+    static char machine[] = "box";
+    static char seconds[] = "1";
+    static char groups[] = "/work/box";
+    char *arguments[] = {hwmeter, print, machine, seconds, groups, first, second, first};
+    hwprint_test_begin();
+    hwtree_put("/proc/diskstats", "8 0 sda 1 0 2 3 4 0 5 6 0 7 0\n");
+    hwtree_put("/sys/dev/block/8:0/device/uevent", "MAJOR=8\n");
+    hwtree_space("/first", (hwspace){1000, 400, {8, 0}});
+    hwtree_space("/second", (hwspace){2000, 500, {0, 9}});
+    return hwprint_main(count, arguments, &test_loop);
+}
+
+static void hwprint_test_watched(ctest_t *test) {
+    static char first[] = "/first";
+    static char second[] = "/second";
+    static char missing[] = "/missing";
+    CHECK_EQ_I64(test, hwprint_test_folders(7, first, second), HWPRINT_DONE);
+    hwprint_test_line(test, 1, 1000, 9000);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK0_FREE_KIB], 400);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK0_BUSY], 0);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK1_FREE_KIB], 500);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK1_BUSY], HWLINE_UNKNOWN);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_WRITE_OPS], 0);
+    CHECK_EQ_I64(test, hwprint_test_folders(5, first, second), HWPRINT_DONE);
+    hwprint_test_line(test, 1, 1000, 9000);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK0_FREE_KIB], HWLINE_UNKNOWN);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_WRITE_OPS], 0);
+    hwprint_test_refused(test, hwprint_test_folders(6, missing, second), "FOLDER");
+    hwprint_test_refused(test, hwprint_test_folders(8, first, second), "usage: hwmeter print");
+}
+
 static void hwprint_test_stopped(ctest_t *test) {
     hwprint_test_begin();
     world.stop_ms = 11000;
@@ -185,4 +219,5 @@ CTEST_SUITE(
     {"inside", hwprint_test_inside},
     {"bad_arguments", hwprint_test_bad_arguments},
     {"output_fails", hwprint_test_output_fails},
+    {"watched", hwprint_test_watched},
     {"stopped", hwprint_test_stopped})

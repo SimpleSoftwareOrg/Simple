@@ -20,7 +20,7 @@ static int64_t hwsys_read_text(void *ctx, const char *path, char *into, size_t c
     return length;
 }
 
-const hwread_ops hwsys_reading = {hwsys_read_text};
+const hwread_ops hwsys_reading = {hwsys_read_text, hwsys_space};
 
 bool hwsys_open_folder(void *ctx, const char *path, ports_kfs_t *folder) {
     char byte;

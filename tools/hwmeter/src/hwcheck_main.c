@@ -15,6 +15,7 @@ static char main_lines[MAIN_LINES_MAX];
 static char main_truths[MAIN_ROWS_MAX];
 static char main_rows[MAIN_ROWS_MAX];
 static hwline main_line;
+static int32_t main_file;
 
 static bool main_load(const char *path, char *into, size_t capacity, core_str_t *text) {
     int64_t length = hwsys_reading.read_text(NULL, path, into, capacity);
@@ -45,28 +46,34 @@ static bool main_number(const char *text, uint64_t least, uint64_t most, uint64_
     return core_parse_u64(core_str_from_cstr(text), number) && *number >= least && *number <= most;
 }
 
+static bool main_did(const hwburn *burn, hwtruth_kind kind, uint64_t amount, core_buf_t *row) {
+    hwtruth truth;
+    return (kind != HWTRUTH_DISK || hwsys_open_through(main_path, &main_file)) && hwburn_run(burn, kind, amount, &truth)
+        && hwtruth_write(row, &truth) && hwsys_running.write(NULL, core_buf_str(row));
+}
+
 static int main_burn(int count, char **arguments, core_buf_t *row) {
-    hwburn burn = {.ops = &hwsys_running, .ctx = &main_clock, .memory = main_memory, .memory_size = sizeof main_memory, .path = main_path};
+    hwburn burn = {.ops = &hwsys_running, .ctx = &main_clock, .memory = main_memory, .memory_size = sizeof main_memory, .path = main_path,
+                   .write = hwsys_write_through, .file = &main_file};
     hwtruth_kind kind = HWTRUTH_CPU;
     uint64_t amount = 0;
     uint64_t seconds = 0;
-    hwtruth truth;
     if (!main_in_folder(count == MAIN_BURN_WORDS ? arguments[5] : ".") || !hwtruth_kind_read(core_str_from_cstr(arguments[2]), &kind)
         || !main_number(arguments[3], 1, kind == HWTRUTH_CPU ? HWBURN_CPU_MAX : HWBURN_MIB_MAX, &amount)
         || !main_number(arguments[4], MAIN_SECONDS_MIN, MAIN_SECONDS_MAX, &seconds)) {
         return MAIN_REFUSED;
     }
     burn.hold_ms = (int64_t)seconds * MAIN_SECOND_MS;
-    if (hwburn_run(&burn, kind, amount, &truth) && hwtruth_write(row, &truth) && hwsys_running.write(NULL, core_buf_str(row))) {
+    if (main_did(&burn, kind, amount, row)) {
         return MAIN_GOOD;
     }
     (void)hwsys_running.complain(NULL, core_str_from_cstr("hwcheck: not done: a clock, or FOLDER has no room or a file hwcheck.burn\n"));
     return MAIN_BAD;
 }
 
-static const char main_usage[] = "usage: hwcheck burn cpu|memory|tmpfs|cache AMOUNT SECONDS [FOLDER]\n"
+static const char main_usage[] = "usage: hwcheck burn cpu|memory|tmpfs|cache|disk AMOUNT SECONDS [FOLDER]\n"
                                  "       hwcheck judge LINES TRUTH\n"
-                                 "AMOUNT: cpu 1 to 1000 thousandths of a thread, else 1 to 512 MiB; SECONDS: 3 to 600\n";
+                                 "AMOUNT: cpu 1 to 1000 thousandths of a thread, else 1 to 512 MiB, for disk a second; SECONDS: 3 to 600\n";
 
 int main(int count, char **arguments) {
     core_buf_t rows;

@@ -138,7 +138,7 @@ static void hwstore_test_clock_fails(ctest_t *test) {
 static void hwstore_test_refused(ctest_t *test) {
     hwstore_test_begin(20000);
     CHECK_EQ_I64(test, hwstore_main(4, NULL, &test_loop, &test_store), HWPRINT_REFUSED);
-    CHECK(test, strstr(world.complaint, "usage: hwmeter keep") != NULL);
+    CHECK(test, strstr(world.complaint, "usage: hwmeter print") != NULL);
     CHECK_EQ_I64(test, hwstore_test_run("Box", "/work/box"), HWPRINT_REFUSED);
     CHECK(test, strstr(world.complaint, "MACHINE") != NULL);
     CHECK_EQ_I64(test, hwstore_test_run("box", "work"), HWPRINT_REFUSED);

@@ -47,14 +47,12 @@ c_library(
         "hwlevel.h",
         "hwread.h",
     ],
-    deps = [
-        ":hwparts",
-        "//lib/fmt/kerntables:kerntables",
-    ],
+    deps = [":hwparts"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/fmt/hwline:hwline",
         "//lib/fmt/kernkeys:kernkeys",
+        "//lib/fmt/kerntables:kerntables",
     ],
     visibility = ["PUBLIC"],
 )
@@ -62,6 +60,7 @@ c_library(
 c_library(
     name = "hwsys",
     srcs = [
+        "src/hwsys_disk.c",
         "src/hwsys_read.c",
         "src/hwsys_run.c",
     ],
@@ -137,6 +136,7 @@ c_library(
     ],
     deps = [":hwturn"],
     exported_deps = [
+        ":hwdisk",
         ":hwread",
         "//lib/fmt/hwline:hwline",
     ],
@@ -306,4 +306,32 @@ c_fuzz(
     name = "hwkeep_fuzz",
     srcs = ["tests/hwkeep_fuzz.c"],
     deps = [":hwfolder"],
+)
+
+c_library(
+    name = "hwdisk",
+    srcs = ["src/hwdisk.c"],
+    headers = ["hwdisk.h"],
+    deps = [":hwparts"],
+    exported_deps = [
+        ":hwread",
+        "//lib/fmt/hwline:hwline",
+        "//lib/fmt/kerntables:kerntables",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "hwdisk_test",
+    srcs = ["tests/hwdisk_test.c"],
+    deps = [
+        ":hwdisk",
+        ":hwtree",
+    ],
+)
+
+c_fuzz(
+    name = "hwdisk_fuzz",
+    srcs = ["tests/hwdisk_fuzz.c"],
+    deps = [":hwdisk"],
 )

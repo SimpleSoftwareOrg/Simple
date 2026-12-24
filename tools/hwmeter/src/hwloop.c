@@ -12,6 +12,7 @@ static bool hwloop_take(hwloop *loop, hwloop_look *look) {
         return false;
     }
     hwread_shot(&loop->reader, &loop->set, &look->shot);
+    hwdisk_read(&loop->reader, &loop->set, &loop->folders, &look->disks);
     return true;
 }
 
@@ -23,6 +24,7 @@ static bool hwloop_give(hwloop *loop, const hwloop_look *before, const hwloop_lo
     loop->line.at_ms = after->now.utc_ms;
     loop->line.span_ms = (uint32_t)span_ms;
     (void)hwturn_fill(&before->shot, &after->shot, &loop->line);
+    hwdisk_fill(&before->disks, &after->disks, &loop->line);
     loop->line.value[HWLINE_SELF_CPU_US] = (after->now.self_us - before->now.self_us) * HWLOOP_SECOND_MS / span_ms;
     loop->line.value[HWLINE_LOST] = 0;
     return sink->take(sink->ctx, &loop->line);

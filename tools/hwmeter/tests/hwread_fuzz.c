@@ -90,7 +90,7 @@ static void hwread_fuzz_known(void) {
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    static const hwread_ops ops = {hwread_fuzz_text};
+    static const hwread_ops ops = {.read_text = hwread_fuzz_text};
     static const char *const given[] = {"/", "/work/box", "/work/box,/else", "/work/probe"};
     core_str_t paths = core_str_from_cstr(given[size % 4u]);
     fuzz_rest = (fuzz_input){data, size};

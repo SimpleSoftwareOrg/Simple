@@ -49,6 +49,13 @@ static void hwsys_test_folder(ctest_t *test) {
     posix_fs_close(&test_files);
 }
 
+static void hwsys_test_space(ctest_t *test) {
+    hwspace space;
+    CHECK(test, hwsys_reading.space(NULL, ".", &space));
+    CHECK(test, space.size_kib > 0 && space.free_kib >= 0 && space.free_kib <= space.size_kib);
+    CHECK(test, !hwsys_reading.space(NULL, "no-such-folder", &space));
+}
+
 static void hwsys_test_stop(ctest_t *test) {
     hwloop_now before;
     hwloop_now after;
@@ -68,4 +75,5 @@ CTEST_SUITE(
     {"errors", hwsys_test_errors},
     {"wait", hwsys_test_wait},
     {"folder", hwsys_test_folder},
+    {"space", hwsys_test_space},
     {"stop", hwsys_test_stop})

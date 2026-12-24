@@ -1,7 +1,5 @@
 #include "tools/hwmeter/hwstore.h"
 
-enum { HWSTORE_ARGUMENTS = 5 };
-
 static bool hwstore_line(void *ctx, hwline *line) {
     hwkeep_add(ctx, line);
     return true;
@@ -10,11 +8,7 @@ static bool hwstore_line(void *ctx, hwline *line) {
 int hwstore_main(int count, char **arguments, hwloop *loop, hwstore *store) {
     const hwloop_sink sink = {hwstore_line, &store->keep};
     ports_kfs_t folder;
-    int code;
-    if (count != HWSTORE_ARGUMENTS) {
-        return hwprint_end(loop, HWPRINT_REFUSED, "usage: hwmeter keep MACHINE OUT GROUPS\n");
-    }
-    code = hwprint_start(loop, arguments[2], arguments[4]);
+    int code = hwprint_start(count, arguments, loop);
     if (code != HWPRINT_DONE) {
         return code;
     }
