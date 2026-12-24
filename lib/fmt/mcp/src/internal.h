@@ -51,6 +51,14 @@ typedef struct mcpi_frame_t {
     size_t next;
 } mcpi_frame_t;
 
+typedef struct mcpi_members_t {
+    const mcp_family_t *family;
+    const json_value_t *const *schemas;
+    size_t text_cap;
+    core_str_t description;
+    bool has_help;
+} mcpi_members_t;
+
 bool mcpi_str_valid(core_str_t s);
 bool mcpi_server_valid(const mcp_server_t *srv);
 
@@ -97,8 +105,10 @@ bool mcpi_families_valid(const mcp_server_t *srv);
 void mcpi_families_list(mcpi_call_t *call);
 void mcpi_family_call(mcpi_call_t *call, core_str_t name, const json_value_t *args);
 uint8_t mcpi_family_flags(const mcp_server_t *srv, const mcp_family_t *family);
-bool mcpi_family_description(core_arena_t *arena, const mcp_family_t *family, const json_value_t *const *schemas,
-                             core_str_t *text);
-bool mcpi_family_schema(json_writer_t *writer, core_arena_t *arena, const mcp_family_t *family,
-                        const json_value_t *const *schemas, size_t text_cap);
+bool mcpi_family_members(mcpi_call_t *call, const mcp_family_t *family, mcpi_members_t *members);
+bool mcpi_family_describe(core_arena_t *arena, mcpi_members_t *members);
+void mcpi_put_action(core_buf_t *text, const mcp_action_t *action, const json_value_t *schema);
+void mcpi_put_action_names(core_buf_t *text, const mcp_family_t *family, bool has_help);
+bool mcpi_family_schema(json_writer_t *writer, core_arena_t *arena, const mcpi_members_t *members);
+void mcpi_family_help(mcpi_call_t *call, const mcpi_members_t *members, const json_value_t *args);
 #endif

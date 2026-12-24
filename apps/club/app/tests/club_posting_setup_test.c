@@ -406,9 +406,34 @@ static void club_psetup_t_reader_sees_where_and_status(ctest_t *test) {
     CHECK(test, club_sim_stopped());
 }
 
+static void club_psetup_help_answers(ctest_t *test, const char *token_name, char *body) {
+    const char *found = NULL;
+    CHECK(test, club_psetup_call_ok(token_name, "posting", "\"action\":\"help\",\"about\":\"approve\""));
+    found = strstr(club_psetup_reply, "{\"jsonrpc\"");
+    CHECK(test, found != NULL && strstr(found, "- approve (posting_approve): ") != NULL);
+    (void)snprintf(body, CLUB_PSETUP_BODY_BYTES, "%s", found == NULL ? "" : found);
+}
+
+static void club_psetup_t_help_is_the_same_with_a_channel_and_a_post(ctest_t *test) {
+    static char hex_post[33];
+    static char hex_hash[65];
+    static char empty[CLUB_PSETUP_BODY_BYTES];
+    static char filled[CLUB_PSETUP_BODY_BYTES];
+    CHECK(test, club_psetup_start());
+    club_psetup_help_answers(test, "caller01", empty);
+    CHECK(test, club_sim_stopped());
+    club_psetup_reader_setup(test, hex_post, hex_hash);
+    club_psetup_help_answers(test, "caller01", filled);
+    CHECK_EQ_STR(test, filled, empty);
+    club_psetup_help_answers(test, "caller02", filled);
+    CHECK_EQ_STR(test, filled, empty);
+    CHECK(test, club_sim_stopped());
+}
+
 CTEST_SUITE("club_posting_setup",
             {"empty_allows_setup_but_refuses_people", club_psetup_t_empty_allows_setup_but_refuses_people},
             {"non_owner_refused_every_setup_action", club_psetup_t_non_owner_refused_every_setup_action},
             {"rule_week_batch_through_endpoint", club_psetup_rule_week_batch_through_endpoint},
             {"full_path_through_endpoint", club_psetup_t_full_path_through_endpoint},
-            {"reader_sees_where_and_status", club_psetup_t_reader_sees_where_and_status})
+            {"reader_sees_where_and_status", club_psetup_t_reader_sees_where_and_status},
+            {"help_is_the_same_with_a_channel_and_a_post", club_psetup_t_help_is_the_same_with_a_channel_and_a_post})

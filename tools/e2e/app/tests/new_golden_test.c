@@ -60,10 +60,23 @@ static void check_tool_is_served(ctest_t *test, const declare_tool *tool) {
     CHECK(test, action != NULL);
     if (action == NULL) return;
     CHECK_EQ_STR(test, action->family, "posting");
-    length = snprintf(served, SERVED_BYTES, "\\\\u000a- %s (%s): %s ", action->name, tool->name, action->summary);
+    length = snprintf(served, SERVED_BYTES, "\\n- %s (%s): %s", action->name, tool->name, action->summary);
     CHECK(test, length > 0 && length < SERVED_BYTES);
     CHECK_EQ_U64(test, served_times(served), 1);
     CHECK_EQ_U64(test, served_times(action->summary), 1);
+}
+
+static void check_names_are_listed(ctest_t *test) {
+    core_buf_t names;
+    CHECK(test, core_buf_init(&names, joined_room, sizeof joined_room));
+    core_buf_put_str(&names, core_str_from_cstr("\\\\u000aActions: "));
+    for (uint16_t row = 0; row < front_table.action_count; row++) {
+        if (strcmp(front_table.actions[row].family, "posting") != 0) continue;
+        core_buf_put_str(&names, core_str_from_cstr(front_table.actions[row].name));
+        core_buf_put_str(&names, core_str_from_cstr(", "));
+    }
+    core_buf_put_str(&names, core_str_from_cstr("help.\""));
+    CHECK_EQ_U64(test, served_times(core_buf_str(&names).ptr), 1);
 }
 
 static void t_every_posting_tool_is_served_with_the_summary_of_its_front_row(ctest_t *test) {
@@ -71,6 +84,8 @@ static void t_every_posting_tool_is_served_with_the_summary_of_its_front_row(cte
         &posting_editorial_tools_table, &posting_channels_tools_table, &posting_assist_tools_table};
     uint32_t tools = 0;
     CHECK_EQ_I64(test, newkit_run("case listed\nat 1750000000\ntools/list -\n"), E2E_OK);
+    check_names_are_listed(test);
+    CHECK_EQ_I64(test, newkit_run("case help\nat 1750000000\ncall - posting.help {}\n"), E2E_OK);
     for (uint32_t index = 0; index < POSTING_TABLES; index++) {
         for (uint16_t row = 0; row < tables[index]->tool_count; row++) {
             check_tool_is_served(test, &tables[index]->tools[row]);

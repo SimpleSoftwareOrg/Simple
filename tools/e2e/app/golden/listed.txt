@@ -665,51 +665,20 @@ case listed
  "confirm":{"type":"string","description":"erase: The words erase case or erase profile and the number, given only after an owner has said yes to erasing exactly that. Without it nothing is erased."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false}},
- {"name":"posting","title":"Posting","description":"Review, edit, approve, schedule, reject, withdraw and track venue event posts.
- \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
- \\u000a- waiting (posting_waiting): List posts and publications waiting for a person, oldest first. Arguments: offset, limit.
- \\u000a- show (posting_show): Show one post's metadata, text blob reference, hash, cuts and publications. Arguments: post_id (required).
- \\u000a- edit (posting_edit): Create a new post revision from inline text or an uploaded text blob. Arguments: post_id (required), text, text_blob, images.
- \\u000a- approve (posting_approve): Approve one draft post matching the content hash the caller saw. Arguments: post_id (required), content_hash (required).
- \\u000a- approve_period (posting_approve_period): Approve listed draft posts in a UTC period whose hashes still match. Arguments: from_utc (required), to_utc (required), items (required).
- \\u000a- reject (posting_reject): Reject a draft post with an optional reason code and short note. Arguments: post_id (required), reason_code, note.
- \\u000a- withdraw (posting_withdraw): Withdraw a post before publication with an optional reason code and note. Arguments: post_id (required), reason_code, note.
- \\u000a- schedule (posting_schedule): Plan or move an approved post: by the channel's rhythm, at a venue time, or now. Arguments: post_id (required), at, due_utc.
- \\u000a- where (posting_where): Show every channel, publication state and live address for an event. Arguments: event_id (required).
- \\u000a- desk_claim (posting_desk_claim): Claim the next due desk job, or return the job currently held by this desk. No arguments.
- \\u000a- desk_report (posting_desk_report): Report the outcome and evidence hashes of the leased desk job. Arguments: job_id (required), pub_id (required), lease_seq (required), result (required), reason, stop_reason (required), submitted (required), url, evidence_hashes (required).
- \\u000a- desk_renew (posting_desk_renew): Extend the lease deadline of the desk job currently held by this desk. Arguments: job_id (required), lease_seq (required).
- \\u000a- setup_show (posting_setup_show): Show editorial posting settings without raw addresses or far-side ids. Arguments: section.
- \\u000a- channel_set (posting_channel_set): Configure a posting channel's mode, enabled flag, language count and label. Arguments: channel (required), mode (required), enabled (required), lang_count (required), name (required).
- \\u000a- channel_desc_set (posting_channel_desc_set): Declare a posting channel descriptor with limits, flags and languages. Arguments: channel (required), mode (required), outcome_class (required), service (required), enabled (required), image_rule, image_min, image_max, flags, media_formats, text_max_chars, caption_max_chars, image_max_bytes, sched_min_s, sched_max_s, rate_per_day, rate_per_hour, min_gap_s, title_max_chars, hashtag_max, image_min_width, image_min_height, aspect_min_x1000, aspect_max_x1000, aspect_pref_x1000, langs (required), name (required).
- \\u000a- route_set (posting_route_set): Configure an editorial draft routing entry for events to a channel. Arguments: route_id (required), channel (required), brand (required), kind_mask (required), enabled (required), lang (required), lead_s, flags.
- \\u000a- route_ids_set (posting_route_ids_set): Set far-side destination ids for a channel or route slot. Arguments: route_id (required), channel (required), destinations (required).
- \\u000a- image_base_set (posting_image_base_set): Set or clear the public HTTPS image base prefix. Arguments: base_url (required).
- \\u000a- limits_set (posting_limits_set): Set the missed-window limit and or planning window days. Arguments: missed_limit_s, planning_window_days.
- \\u000a- editors_set (posting_editors_set): Grant or revoke reader or editor role for a person. Arguments: person (required), role (required).
- \\u000a- approvers_set (posting_approvers_set): Grant or revoke post approval right for a person. Arguments: person (required), enabled (required).
- \\u000a- rule_set (posting_rule_set): Set timezone, cadence, quiet date, term, slot, week batch, story, draft form or picture prefix rules. Arguments: kind (required), std_offset_s, dst_offset_s, dst_start_month, dst_start_hour_utc, dst_end_month, dst_end_hour_utc, channel, lead_s, min_gap_s, max_per_day, pref_hour, pref_minute, quiet_weekdays, forbid_prices, order_rank, story, route_id, enabled, parts, date_style, lang_two, text_max_chars, image_max, variants, prefix, daily, chat, quiet_from, quiet_to, local_day, term, event_id, due_utc.
- \\u000a- chan_setup_show (posting_chan_setup_show): Show channel switch, readiness, halt state and watch policy without secrets. Arguments: channel.
- \\u000a- switch_set (posting_switch_set): Turn a channel's publish switch on (when ready and cut over) or off. Arguments: channel (required), enabled (required), old_publisher_stopped.
- \\u000a- watch_set (posting_watch_set): Set the channel watch policy or a publication watch_until override. Arguments: first_delay_s, repeat_s, watch_days, channel, pub_id, until_utc.
- \\u000a- desk_setup_show (posting_desk_setup_show): Show desk callers, site ids, lease length and playbooks without secrets. Arguments: channel.
- \\u000a- desk_caller_set (posting_desk_caller_set): Allow or revoke a desk caller person id (max 16 active). Arguments: person (required), enabled (required).
- \\u000a- desk_site_set (posting_desk_site_set): Set a desk site id and flags for a channel. Arguments: channel (required), site_id (required), flags (required).
- \\u000a- desk_lease_set (posting_desk_lease_set): Set the desk job lease length in minutes (1 to 120). Arguments: lease_minutes (required).
- \\u000a- playbook_set (posting_playbook_set): Bind a channel to a named playbook and its SHA-256 hash. Arguments: channel (required), name (required), playbook_hash (required).
- \\u000a- manual_list (posting_manual_list): List waiting manual posting packs oldest first without post text. Arguments: offset, limit.
- \\u000a- manual_pack (posting_manual_pack): Show one manual pack with its text, character limits, images, checklist and due time. Arguments: pub_id (required).
- \\u000a- manual_posted (posting_manual_posted): Record the live HTTPS address of a manually posted publication. Arguments: pub_id (required), url (required), checklist_checked.
- \\u000a- manual_skip (posting_manual_skip): Close a waiting manual pack without posting, with a reason code. Arguments: pub_id (required), close_reason (required).
- \\u000a- desk_blob (posting_desk_blob): Fetch the approved text blob of the desk job held under a live lease. Arguments: job_id (required), lease_seq (required), hash (required).
- \\u000a- alerts (posting_alerts): List open posting alerts newest first with kind, subject, reason, times and resolving action. Arguments: offset, limit.
- \\u000a- waiting_all (posting_waiting_all): Summarize counts, oldest age and resolving action for everything waiting for a person. No arguments.
- \\u000a- status (posting_status): Show each channel's mode, switch, halt reason, last success and last failure. Arguments: channel.
- \\u000a- clear (posting_clear): Clear an open desk stop for a site and reason after handling it at the console. Arguments: site_id (required), stop_reason (required).
- \\u000a- compose (posting_compose): Create a draft post from given text, tied to no calendar event; one key makes one post. Arguments: key, channel, lang, brand, start_utc, text, post_id, image_url.
- \\u000a- keys (posting_keys): Show which outside-service keys are set and the page to enter them; never write a key in the chat. No arguments.
- \\u000a- resolve (posting_resolve): Settle a post whose channel answer was lost, after a look at the channel: online, send_again or not_online. Arguments: pub_id (required), outcome, message, url.
- ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["waiting","show","edit","approve","approve_period","reject","withdraw","schedule","where","desk_claim","desk_report","desk_renew","setup_show","channel_set","channel_desc_set","route_set","route_ids_set","image_base_set","limits_set","editors_set","approvers_set","rule_set","chan_setup_show","switch_set","watch_set","desk_setup_show","desk_caller_set","desk_site_set","desk_lease_set","playbook_set","manual_list","manual_pack","manual_posted","manual_skip","desk_blob","alerts","waiting_all","status","clear","compose","keys","resolve"],"description":"What to do: one of the actions in the tool description."},
+ {"name":"posting","title":"Posting","description":"The venue's posts on its channels.
+ \\u000aThese send or delete. A deleted message cannot be brought back. The answer names the next step; after any *_set call waiting.
+ \\u000a- schedule (post_id): at=now sends; else plans an approved post, which goes out by itself
+ \\u000a- approve (post_id, content_hash), approve_period (from_utc, to_utc, items): after show, with its hash. Changes an online post if the channel can; may plan a weekly post
+ \\u000a- withdraw (post_id): stops a post, deletes its online message if the channel can
+ \\u000a- resolve (pub_id): send_again sends once more; look at the channel first
+ \\u000a- switch_set (channel, enabled): on sends all that waited, corrections and deletions too
+ \\u000a- channel_set, channel_desc_set, route_ids_set: may release what waited
+ \\u000a- rule_set, see help: notices sends alerts to a staff chat; week_batch_add may plan approved posts
+ \\u000aStart with waiting: what needs a person. compose: a post without an event, or a new picture. edit: a new text, also of an online post. Both need approval. Never write a key in the chat.
+ \\u000aGive action and that action's arguments; others are refused. Before an action you have not used yet, call help (reads only) with about=<action>: its rules and arguments, required ones marked. help alone gives one line for each action. Answers may name an action by its old tool name; help shows it.
+ \\u000aActions: waiting, show, edit, approve, approve_period, reject, withdraw, schedule, where, desk_claim, desk_report, desk_renew, setup_show, channel_set, channel_desc_set, route_set, route_ids_set, image_base_set, limits_set, editors_set, approvers_set, rule_set, chan_setup_show, switch_set, watch_set, desk_setup_show, desk_caller_set, desk_site_set, desk_lease_set, playbook_set, manual_list, manual_pack, manual_posted, manual_skip, desk_blob, alerts, waiting_all, status, clear, compose, keys, resolve, help.
+ ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["waiting","show","edit","approve","approve_period","reject","withdraw","schedule","where","desk_claim","desk_report","desk_renew","setup_show","channel_set","channel_desc_set","route_set","route_ids_set","image_base_set","limits_set","editors_set","approvers_set","rule_set","chan_setup_show","switch_set","watch_set","desk_setup_show","desk_caller_set","desk_site_set","desk_lease_set","playbook_set","manual_list","manual_pack","manual_posted","manual_skip","desk_blob","alerts","waiting_all","status","clear","compose","keys","resolve","help"],"description":"What to do: one of the actions in the tool description."},
+ "about":{"type":"string","description":"help (reads only): the action to explain. Without it help gives one line for each action."},
  "offset":{"type":"integer","minimum":0,"maximum":6144,"description":"waiting, manual_list, alerts."},
  "limit":{"type":"integer","minimum":1,"maximum":16,"description":"waiting, manual_list, alerts."},
  "post_id":{"type":"string","minLength":32,"maxLength":32,"pattern":"^[0-9a-f]{32}$","description":"show, edit, approve, reject, withdraw, schedule, compose."},

@@ -10,11 +10,14 @@ typedef struct merge_t {
     mcpi_frame_t *frames;
     size_t text_cap;
     const json_value_t **uses;
+    bool has_help;
 } merge_t;
 
 typedef enum { MERGE_COPY = 0, MERGE_DESCRIPTION, MERGE_ENUM, MERGE_LOWEST, MERGE_HIGHEST, MERGE_DEFAULT } merge_rule_t;
 
 static const char k_action_description[] = "What to do: one of the actions in the tool description.";
+static const char k_about_description[] =
+    "help (reads only): the action to explain. Without it help gives one line for each action.";
 
 static merge_rule_t rule_of(core_str_t key) {
     static const char *const names[] = {"description", "enum", "minimum", "maximum", "default"};
@@ -323,8 +326,19 @@ static void write_action_property(const merge_t *merge) {
     for (size_t index = 0; index < merge->family->n_actions; index++) {
         json_w_string(writer, merge->family->actions[index].name);
     }
+    if (merge->has_help) {
+        json_w_string(writer, mcpi_cstr("help"));
+    }
     json_w_end_array(writer);
     mcpi_key_str(writer, "description", mcpi_cstr(k_action_description));
+    json_w_end_object(writer);
+}
+
+static void write_about_property(json_writer_t *writer) {
+    mcpi_key(writer, "about");
+    json_w_begin_object(writer);
+    mcpi_key_str(writer, "type", mcpi_cstr("string"));
+    mcpi_key_str(writer, "description", mcpi_cstr(k_about_description));
     json_w_end_object(writer);
 }
 
@@ -341,10 +355,11 @@ static bool write_properties(merge_t *merge) {
     return true;
 }
 
-bool mcpi_family_schema(json_writer_t *writer, core_arena_t *arena, const mcp_family_t *family,
-                        const json_value_t *const *schemas, size_t text_cap) {
-    merge_t merge = {family, schemas, writer, arena, mcpi_frames(arena), text_cap, NULL};
-    merge.uses = core_arena_alloc(arena, sizeof(*merge.uses) * family->n_actions, _Alignof(const json_value_t *));
+bool mcpi_family_schema(json_writer_t *writer, core_arena_t *arena, const mcpi_members_t *members) {
+    merge_t merge = {members->family, members->schemas, writer, arena, mcpi_frames(arena), members->text_cap, NULL,
+                     members->has_help};
+    merge.uses =
+        core_arena_alloc(arena, sizeof(*merge.uses) * members->family->n_actions, _Alignof(const json_value_t *));
     if (merge.frames == NULL || merge.uses == NULL) {
         return false;
     }
@@ -353,6 +368,9 @@ bool mcpi_family_schema(json_writer_t *writer, core_arena_t *arena, const mcp_fa
     mcpi_key(writer, "properties");
     json_w_begin_object(writer);
     write_action_property(&merge);
+    if (members->has_help) {
+        write_about_property(writer);
+    }
     if (!write_properties(&merge)) {
         return false;
     }

@@ -20,11 +20,15 @@ typedef enum {
     FAMFX_TOOL_IN_NO_ACTION,
     FAMFX_TOOL_IN_TWO_ACTIONS,
     FAMFX_INCOMPATIBLE_TYPE,
-    FAMFX_INCOMPATIBLE_ITEMS
+    FAMFX_INCOMPATIBLE_ITEMS,
+    FAMFX_OWN_HELP,
+    FAMFX_OWN_ABOUT
 } famfx_variant_t;
 
 const mcp_server_t *famfx_server(famfx_variant_t variant);
 const mcp_server_t *famfx_admitting(void);
+const mcp_server_t *famfx_padded(famfx_variant_t variant, size_t summary_bytes);
+const mcp_server_t *famfx_padded_without_help(size_t summary_bytes);
 unsigned famfx_tool_calls(size_t toolset);
 unsigned famfx_admit_calls(void);
 size_t famfx_admitted_toolset(void);

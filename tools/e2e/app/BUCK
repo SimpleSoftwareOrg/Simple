@@ -135,6 +135,17 @@ c_test(
     ],
 )
 
+c_test(
+    name = "new_help_test",
+    srcs = ["tests/new_help_test.c"],
+    deps = _KIT + [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/front/system:table",
+        "//systems/posting/system:system",
+    ],
+)
+
 c_test(name = "new_lines_test", srcs = ["tests/new_lines_test.c"], deps = [":lines"])
 
 c_fuzz(name = "new_lines_fuzz", srcs = ["tests/new_lines_fuzz.c"], deps = [":lines"])

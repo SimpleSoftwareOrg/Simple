@@ -1,10 +1,13 @@
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/fmt/mcp/mcp.h"
 #include "lib/fmt/mcp/tests/famfx.h"
+
+enum { PADDED_BYTES = 4096 };
 
 typedef struct famfx_ctx_t {
     const char *label;
@@ -38,6 +41,8 @@ static const char k_drop_offset_as_text[] =
 static const char k_drop_kind_with_items[] =
     "{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"a\"],\"maxLength\":4}},"
     "\"additionalProperties\":false}";
+static const char k_drop_about[] =
+    "{\"type\":\"object\",\"properties\":{\"about\":{\"type\":\"string\"}},\"additionalProperties\":false}";
 static const char k_bare_schema[] = "{\"type\":\"object\"}";
 
 static core_str_t text_of(const char *chars) { return core_str_from_cstr(chars); }
@@ -68,6 +73,7 @@ static mcp_action_t g_ping_actions[1];
 static mcp_action_t g_read_actions[2];
 static mcp_family_t g_families[3];
 static mcp_server_t g_server;
+static char g_padding[PADDED_BYTES];
 
 static mcp_action_t action_row(const char *name, const char *summary, const char *tool) {
     mcp_action_t row = {text_of(name), text_of(summary), text_of(tool)};
@@ -77,6 +83,7 @@ static mcp_action_t action_row(const char *name, const char *summary, const char
 static void fill_tools(const char *drop_schema) {
     g_first_tools[0] = tool_row("list_things", k_list_schema, MCP_TOOL_READ_ONLY);
     g_first_tools[1] = tool_row("add_thing", k_add_schema, 0);
+    g_first_tools[1].description = text_of("Adds one thing. A name that is there already is refused.");
     g_second_tools[0] = tool_row("drop_thing", drop_schema, MCP_TOOL_DESTRUCTIVE | MCP_TOOL_IDEMPOTENT);
     g_second_tools[1] = tool_row("ping_thing", k_bare_schema, MCP_TOOL_IDEMPOTENT);
     g_second_tools[2] = tool_row("read_more", k_bare_schema, MCP_TOOL_READ_ONLY);
@@ -100,6 +107,9 @@ static const char *drop_schema_of(famfx_variant_t variant) {
     if (variant == FAMFX_INCOMPATIBLE_TYPE) {
         return k_drop_offset_as_text;
     }
+    if (variant == FAMFX_OWN_ABOUT) {
+        return k_drop_about;
+    }
     return variant == FAMFX_INCOMPATIBLE_ITEMS ? k_drop_kind_with_items : k_drop_schema;
 }
 
@@ -109,6 +119,7 @@ static void break_actions(famfx_variant_t variant) {
     case FAMFX_EMPTY_ACTION_TOOL: g_thing_actions[1].tool = text_of(""); break;
     case FAMFX_NULL_SUMMARY: g_thing_actions[1].summary = (core_str_t){NULL, 3}; break;
     case FAMFX_TWIN_ACTIONS: g_thing_actions[1].name = text_of("list"); break;
+    case FAMFX_OWN_HELP: g_thing_actions[1].name = text_of("help"); break;
     case FAMFX_UNKNOWN_TOOL: g_thing_actions[1].tool = text_of("no_such_tool"); break;
     case FAMFX_TOOL_IN_TWO_ACTIONS: g_read_actions[0].tool = text_of("ping_thing"); break;
     default: break;
@@ -152,6 +163,25 @@ const mcp_server_t *famfx_admitting(void) {
     g_server.admit = admit_and_record;
     g_server.admit_ctx = &g_admitted;
     return &g_server;
+}
+
+const mcp_server_t *famfx_padded(famfx_variant_t variant, size_t summary_bytes) {
+    famfx_server(variant);
+    for (size_t index = 0; index < sizeof g_padding; index++) {
+        g_padding[index] = 'x';
+    }
+    if (summary_bytes >= sizeof "see help" - 1u) memcpy(g_padding, "see help", sizeof "see help" - 1u);
+    g_families[0].summary = (core_str_t){g_padding, summary_bytes < sizeof g_padding ? summary_bytes : sizeof g_padding};
+    g_admitted = (famfx_admit_t){0, SIZE_MAX, SIZE_MAX};
+    g_server.admit = admit_and_record;
+    g_server.admit_ctx = &g_admitted;
+    return &g_server;
+}
+
+const mcp_server_t *famfx_padded_without_help(size_t summary_bytes) {
+    const mcp_server_t *server = famfx_padded(FAMFX_FINE, summary_bytes);
+    g_padding[0] = 'S';
+    return server;
 }
 
 unsigned famfx_tool_calls(size_t toolset) { return toolset < 2 ? g_contexts[toolset].calls : 0; }

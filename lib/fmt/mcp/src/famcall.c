@@ -46,16 +46,6 @@ static const mcp_action_t *action_named(const mcp_family_t *family, const json_v
     return NULL;
 }
 
-static void put_action_names(core_buf_t *text, const mcp_family_t *family) {
-    for (size_t index = 0; index < family->n_actions; index++) {
-        if (index > 0) {
-            core_buf_put_str(text, mcpi_cstr(", "));
-        }
-        core_buf_put_str(text, family->actions[index].name);
-    }
-    core_buf_put_char(text, '.');
-}
-
 static void answer_text(mcpi_call_t *call) {
     if (core_buf_overflow(call->text)) {
         call->internal_failure = true;
@@ -75,9 +65,23 @@ static void refuse_old_name(mcpi_call_t *call, core_str_t tool, const family_act
     answer_text(call);
 }
 
-static void refuse_action(mcpi_call_t *call, const mcp_family_t *family, bool missing) {
-    core_buf_put_str(call->text, mcpi_cstr(missing ? "action: required; give one of " : "action: give one of "));
-    put_action_names(call->text, family);
+static void answer_without_tool(mcpi_call_t *call, const mcp_family_t *family, const json_value_t *args) {
+    const json_value_t *value = json_obj_get(args, action_key());
+    mcpi_members_t members = {family, NULL, 0, {NULL, 0}, false};
+    core_str_t name = {NULL, 0};
+    const bool asked = json_get_str(value, &name) && core_str_eq(name, mcpi_cstr("help"));
+    const bool parsed = mcpi_family_members(call, family, &members);
+    const bool has_help = parsed && members.has_help;
+    if (asked && !parsed) {
+        call->internal_failure = true;
+        return;
+    }
+    if (asked && has_help) {
+        mcpi_family_help(call, &members, args);
+        return;
+    }
+    core_buf_put_str(call->text, mcpi_cstr(value == NULL ? "action: required; give one of " : "action: give one of "));
+    mcpi_put_action_names(call->text, family, has_help);
     answer_text(call);
 }
 
@@ -113,12 +117,11 @@ static bool strip_action(mcpi_call_t *call, const json_value_t *args, const json
 }
 
 static void run_action(mcpi_call_t *call, const mcp_family_t *family, const json_value_t *args) {
-    const json_value_t *value = json_obj_get(args, action_key());
-    const mcp_action_t *action = action_named(family, value);
+    const mcp_action_t *action = action_named(family, json_obj_get(args, action_key()));
     const json_value_t *stripped = NULL;
     mcpi_found_t found = {0, 0, NULL, NULL};
     if (action == NULL) {
-        refuse_action(call, family, value == NULL);
+        answer_without_tool(call, family, args);
         return;
     }
     if (!mcpi_tool_named(call->srv, action->tool, &found) || !strip_action(call, args, &stripped)) {

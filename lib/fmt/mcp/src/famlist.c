@@ -24,8 +24,7 @@ uint8_t mcpi_family_flags(const mcp_server_t *srv, const mcp_family_t *family) {
     return (uint8_t)((any_destructive ? MCP_TOOL_DESTRUCTIVE : 0) | (all_idempotent ? MCP_TOOL_IDEMPOTENT : 0));
 }
 
-static bool parse_members(mcpi_call_t *call, const mcp_family_t *family, const json_value_t ***schemas,
-                          size_t *text_cap) {
+bool mcpi_family_members(mcpi_call_t *call, const mcp_family_t *family, mcpi_members_t *members) {
     const json_value_t **parsed =
         core_arena_alloc(call->scratch, sizeof(*parsed) * family->n_actions, _Alignof(const json_value_t *));
     size_t longest = 0;
@@ -39,26 +38,22 @@ static bool parse_members(mcpi_call_t *call, const mcp_family_t *family, const j
         }
         longest = tool->input_schema.len > longest ? tool->input_schema.len : longest;
     }
-    *schemas = parsed;
-    *text_cap = ESCAPE_GROWTH * longest + TEXT_SLACK;
-    return true;
+    *members = (mcpi_members_t){family, parsed, ESCAPE_GROWTH * longest + TEXT_SLACK, {NULL, 0}, false};
+    return mcpi_family_describe(call->scratch, members);
 }
 
 static bool write_family(mcpi_call_t *call, const mcp_family_t *family) {
     json_writer_t *writer = call->w;
-    const json_value_t **schemas = NULL;
-    core_str_t description = {NULL, 0};
-    size_t text_cap = 0;
-    if (!parse_members(call, family, &schemas, &text_cap) ||
-        !mcpi_family_description(call->scratch, family, schemas, &description)) {
+    mcpi_members_t members;
+    if (!mcpi_family_members(call, family, &members)) {
         return false;
     }
     json_w_begin_object(writer);
     mcpi_key_str(writer, "name", family->name);
     mcpi_key_str_if_any(writer, "title", family->title);
-    mcpi_key_str(writer, "description", description);
+    mcpi_key_str(writer, "description", members.description);
     mcpi_key(writer, "inputSchema");
-    if (!mcpi_family_schema(writer, call->scratch, family, schemas, text_cap)) {
+    if (!mcpi_family_schema(writer, call->scratch, &members)) {
         return false;
     }
     mcpi_write_annotations(writer, mcpi_family_flags(call->srv, family));

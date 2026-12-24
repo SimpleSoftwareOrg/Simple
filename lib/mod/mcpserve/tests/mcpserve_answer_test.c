@@ -8,6 +8,8 @@
 static const char initialize_body[] =
     "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\"}}";
 static const char list_body[] = "{\"jsonrpc\":\"2.0\",\"id\":\"list-1\",\"method\":\"tools/list\"}";
+static const char help_body[] = "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"kiosk\","
+                                "\"arguments\":{\"action\":\"help\"}}}";
 static const char notice_body[] = "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}";
 static const char broken_body[] = "{\"jsonrpc\":\"2.0\",\"id\":";
 static const menu_oracle_mode admitted = {1, {0}, NULL};
@@ -129,7 +131,48 @@ static void t_a_bit_with_an_empty_part_is_not_damage(ctest_t *test) {
     CHECK_EQ_U64(test, bench_calls()->damaged, 0);
 }
 
-CTEST_SUITE("mcpserve_answer", {"initialize_is_answered_as_today", t_initialize_is_answered_as_today},
+enum { HELP_SUMMARY = 4096, HELP_ANSWER = 1024, FORGED_VERDICT = 8, FORGED_CLASS = 1 };
+
+static char first_help[HELP_ANSWER];
+static char next_help[HELP_ANSWER];
+
+static void step_help(ctest_t *test, const bench_http *http) {
+    CHECK_EQ_I64(test, bench_step_http(http), EVTEST_OK);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_SEND), 1);
+    CHECK_EQ_U64(test, mcpserve_bench_outputs(), 1);
+    CHECK_EQ_U64(test, bench_used(), 0);
+    CHECK(test, mcpserve_bench_answer_has(http->conn, "One line for each action"));
+}
+
+static void same_help(ctest_t *test, const bench_http *http, uint32_t first) {
+    CHECK(test, first > 0u && first < HELP_ANSWER);
+    CHECK_EQ_U64(test, mcpserve_bench_answer(http->conn, next_help, sizeof next_help), first);
+    CHECK_EQ_MEM(test, next_help, first, first_help, first);
+}
+
+static void t_help_is_one_answer_for_every_caller_and_no_call(ctest_t *test) {
+    static char summary[HELP_SUMMARY];
+    uint32_t first = 0;
+    endpoints_state *table = mcpserve_bench_table();
+    bench_http http = request_of(20, help_body);
+    menu_default(table);
+    memset(summary, 'a', sizeof summary);
+    memcpy(summary, "see help", sizeof "see help" - 1u);
+    table->menu.families[1].summary = menu_put(table, summary, sizeof summary);
+    CHECK(test, bench_open_with(table));
+    step_help(test, &http);
+    first = mcpserve_bench_answer(http.conn, first_help, sizeof first_help);
+    http.check = (caller_check){0};
+    http.email = NULL;
+    step_help(test, &http);
+    same_help(test, &http, first);
+    http.check = (caller_check){1, 1, FORGED_VERDICT, FORGED_CLASS, BENCH_MODE_ENFORCE, 0, 0, 0, 0, 0};
+    step_help(test, &http);
+    same_help(test, &http, first);
+}
+
+CTEST_SUITE("mcpserve_answer", {"help_is_one_answer_for_every_caller", t_help_is_one_answer_for_every_caller_and_no_call},
+            {"initialize_is_answered_as_today", t_initialize_is_answered_as_today},
             {"the_tool_list_is_answered_as_today", t_the_tool_list_is_answered_as_today},
             {"a_notification_is_answered_as_today", t_a_notification_is_answered_as_today},
             {"a_broken_body_is_answered_as_today", t_a_broken_body_is_answered_as_today},

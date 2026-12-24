@@ -7,6 +7,7 @@ c_library(
         "src/emit.c",
         "src/era.c",
         "src/famcall.c",
+        "src/famhelp.c",
         "src/famlist.c",
         "src/famschema.c",
         "src/famtext.c",
@@ -150,6 +151,21 @@ c_test(
     name = "famcall_test",
     srcs = [
         "tests/famcall_test.c",
+        "tests/fixture.c",
+        "tests/famfx.c",
+    ],
+    deps = [
+        ":mcp",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        ":famfx",
+    ],
+)
+
+c_test(
+    name = "famhelp_test",
+    srcs = [
+        "tests/famhelp_test.c",
         "tests/fixture.c",
         "tests/famfx.c",
     ],

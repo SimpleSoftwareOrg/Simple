@@ -6,11 +6,16 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":6144},"
                "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16}},\"additionalProperties\":false}"},
     {.name = "posting_show", .title = "Show one post", .annotations = DECLARE_READ_ONLY,
-     .description = "Shows one post's metadata, content hash, text by blob reference, images, cuts and publications.",
+     .description = "Shows one post's metadata, content hash, text, images, cuts and publications, and the place it goes to. The "
+                    "line \"after approve:\" says what approving does now, when, and what it waits for. For a hand-written post "
+                    "the line \"week:\" names events that changed since it was written.",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
                "\"pattern\":\"^[0-9a-f]{32}$\"}},\"required\":[\"post_id\"],\"additionalProperties\":false}"},
     {.name = "posting_edit", .title = "Edit a post revision, text inline or as a blob", .annotations = 0,
-     .description = "Creates the next post revision from text given inline or as an uploaded blob reference (at most 8192 bytes).",
+     .description = "Creates the next post revision from text given inline or as an uploaded blob reference (at most 8192 bytes). "
+                    "The text that is online stays until the new one is approved. An approved post that is not online yet cannot "
+                    "be edited; the answer names the way. A tab becomes a space and CR LF a line break; any other sign that nobody "
+                    "can see is refused with its place.",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
                "\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"text\":{\"type\":\"string\",\"maxLength\":8192},"
@@ -19,27 +24,35 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"images\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":32}}},"
                "\"required\":[\"post_id\"],\"additionalProperties\":false}"},
     {.name = "posting_approve", .title = "Approve a draft post", .annotations = 0,
-     .description = "Approves one draft post if the caller holds the approver right and the content hash matches.",
+     .description = "Approves one post if the caller holds the approver right and the content hash is the one show printed. When "
+                    "the text, the event, the place, a rule or what approving does has changed since, the hash is refused: call "
+                    "show again.",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
                "\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"content_hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64}},\"required\":[\"post_id\",\"content_hash\"],"
                "\"additionalProperties\":false}"},
     {.name = "posting_approve_period", .title = "Approve listed posts in a period", .annotations = 0,
      .description = "Approves up to 64 listed (post_id, content_hash) pairs whose events start inside [from_utc, to_utc]. "
-                    "The period is that of the events, not of the time the posts go out.",
+                    "The period is that of the events, not of the time the posts go out."
+                    " An online post is changed if the channel can. A post that is refused is not approved; on a channel with the "
+                    "week's batch the others of its week wait until it is approved or rejected.",
      .schema = "{\"type\":\"object\",\"properties\":{\"from_utc\":{\"type\":\"integer\"},\"to_utc\":{\"type\":\"integer\"},"
                "\"items\":{\"type\":\"array\",\"maxItems\":64,\"items\":{\"type\":\"object\",\"properties\":{"
                "\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
                "\"content_hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64}},\"required\":[\"post_id\",\"content_hash\"],"
                "\"additionalProperties\":false}}},\"required\":[\"from_utc\",\"to_utc\",\"items\"],\"additionalProperties\":false}"},
     {.name = "posting_reject", .title = "Reject a draft post", .annotations = 0,
-     .description = "Rejects a draft post with an optional reason code (1 to 4) and note (at most 512 bytes).",
+     .description = "Rejects a draft post, or an approved new text that has not gone out while an older message of the post is "
+                    "online; that message stays. With an optional reason code (1 to 4) and note (at most 512 bytes).",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
                "\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"reason_code\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4},\"note\":{\"type\":\"string\",\"maxLength\":512}},"
                "\"required\":[\"post_id\"],\"additionalProperties\":false}"},
     {.name = "posting_withdraw", .title = "Withdraw a post", .annotations = DECLARE_DESTRUCTIVE,
-     .description = "Withdraws a post before publication with an optional reason code (1 to 4) and note (at most 512 bytes).",
+     .description = "Withdraws a post. One that has not gone out does not go out, unless its call has already left; then the "
+                    "message arrives and is deleted, or alerts asks a person to delete it. A message that is online is deleted if "
+                    "the channel can, else alerts asks a person. A deleted message cannot be brought back. With an optional reason "
+                    "code (1 to 4) and note (at most 512 bytes).",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
                "\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"reason_code\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4},\"note\":{\"type\":\"string\",\"maxLength\":512}},"
@@ -61,7 +74,9 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"section\":{\"type\":\"string\","
                "\"enum\":[\"all\",\"channels\",\"routes\",\"rules\",\"limits\",\"access\"]}},\"additionalProperties\":false}"},
     {.name = "posting_channel_set", .title = "Set a posting channel", .annotations = 0,
-     .description = "Sets channel mode (1-3), enabled state, language count (1-4) and label (a-z0-9_-).",
+     .description = "Sets channel mode (1-3), enabled state, language count (1-4) and label (a-z0-9_-). While a channel is "
+                    "disabled, its posts, corrections and deletions wait; enabling it lets them go; a planned post only within the "
+                    "missed limit and before its event begins, later it counts as missed.",
      .schema = "{\"type\":\"object\",\"properties\":{\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
                "\"mode\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":3},\"enabled\":{\"type\":\"boolean\"},"
                "\"lang_count\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4},"
@@ -176,7 +191,9 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"required\":[\"site_id\",\"stop_reason\"],\"additionalProperties\":false}"},
     {.name = "posting_compose", .title = "Compose a draft post from text", .annotations = 0,
      .description = "Creates a draft post from the given text and, with image_url, one finished picture; one key makes one post. "
-                    "With only post_id and image_url it replaces that post's picture.",
+                    "With only post_id and image_url it replaces that post's picture."
+                    " A tab becomes a space and CR LF a line break; any other sign that nobody can see is refused with its place. "
+                    "The answer names the days whose events are watched for this post.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"key\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64,\"pattern\":\"^[a-z0-9-]{1,64}$\"},"
                "\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
@@ -190,7 +207,10 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
     {.name = "posting_resolve", .title = "Settle a post whose answer was lost", .annotations = 0,
      .description = "Settles a publication whose channel answer was lost. With only pub_id it changes nothing and says how to check."
                     " After the look: outcome online records it as live (message or url makes it possible to change and delete it),"
-                    " send_again sends it once more, not_online closes it.",
+                    " send_again sends it once more, not_online closes it."
+                    " not_online also settles a message that a person deleted by hand while a new text waits, where Simple can "
+                    "neither change nor delete it. That does not work for a message number typed by hand, nor once a correction of "
+                    "that message has been handed over: withdraw the post first.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"pub_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
                "\"outcome\":{\"type\":\"string\",\"enum\":[\"online\",\"send_again\",\"not_online\"]},"

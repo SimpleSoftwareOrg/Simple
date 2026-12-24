@@ -8,7 +8,9 @@ const declare_tool chan_setup_tool_rows[CHAN_SETUP_TOOL_ROWS] = {
                "\"additionalProperties\":false}"},
     {.name = "posting_switch_set", .title = "Set channel publish switch", .annotations = 0,
      .description = "Turns a channel publish switch ON (requires desc, API service 1-8, enabled, route, ids and "
-                    "old_publisher_stopped=true) or OFF.",
+                    "old_publisher_stopped=true) or OFF."
+                    " On, what waited goes out: corrections and deletions always, a planned post only within the missed limit and "
+                    "before its event begins; later it counts as missed.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
                "\"enabled\":{\"type\":\"boolean\"},"

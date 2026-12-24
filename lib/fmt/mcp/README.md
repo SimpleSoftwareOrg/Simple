@@ -164,7 +164,9 @@ merged schema and the annotations of the union flags.
 - Description: the summary, a newline, `Give action and that action's arguments; others are refused. Answers may
   name an action by its old tool name, shown in parentheses.`, then per action a newline and `- <action> (<tool>):
   <summary> Arguments: <p1>, <p2> (required).` (the tool schema's `properties` in source order, ` (required)` for
-  those in its `required`), or ` No arguments.`.
+  those in its `required`), or ` No arguments.`. Clients cut a text longer than 2,048 bytes
+  off; a family that is written for it gets `help` (below) and a shorter text: the summary, a newline, how to use `help`, and `Actions: ` with every
+  action's name and `help`. The composition root keeps the summary short enough; this module does not cut.
 - Schema: `{"type":"object","properties":{"action":{"type":"string","enum":[<actions>],"description":"What to do:
   one of the actions in the tool description."},<merged>},"required":["action"],"additionalProperties":false}`.
   Properties in order of first appearance. A property used by several actions takes the first use's members in its
@@ -185,6 +187,28 @@ these calls `admit` or a tool. Otherwise the arguments without the top-level `ac
 (a buffer of three times the request body plus two bytes, then parsed again; never NULL, `{}` when only `action` was
 given), `admit` gets the indices of the action's tool, and that tool runs with its own toolset's `ctx`. A `scratch`
 too small for the rewrite is a 500 and runs nothing.
+
+### help
+
+A family whose whole description is longer than 2,048 bytes and whose summary says `see help` has one more action, `help`, and
+one more argument, `about`. The summary is what an assistant reads that never calls `help`, so whoever writes `see help` into
+one first names there which actions send, publish or delete and what cannot be undone. A longer family that does not say it
+is listed whole, as before.
+
+It is for reading only: it runs no tool, asks no `admit` and depends on the table of tools and families alone.
+
+| Arguments | Answer |
+|---|---|
+| `action=help` | one line for each action: `- <action> (<tool>): <summary>` |
+| `action=help`, `about=<action>` | that line with the arguments of the action, required ones marked, then the tool's own description |
+| an `about` that names no action, or is not a string | a tool error that names the actions; what was given is not repeated |
+| any other argument | the tool error `help takes only about.` |
+
+- `help` stands last in the enum of `action`, in the description and in the two refusals that name the actions. A family without
+  it answers `help` like any other unknown action.
+- A family that has an action `help` or a tool argument `about` of its own does not get this one and keeps its whole description.
+- It is answered where `tools/list` is answered, so whoever may read the tool list may read it, signed in or not: the
+  description of a declared tool is a public text. Never put a name, an address or a state into one.
 
 ## Statuses and error codes
 
@@ -243,7 +267,7 @@ tool text that is not UTF-8, a bad schema) is replaced whole by the `-32603` res
   `src/emit.c`: schema validation and DOM re-emission. `src/valid.c`: the server's validity (strings, toolsets,
   flags, unique names). `src/write.c`: writer and error helpers. `src/famvalid.c`: the validity of families.
   `src/famlist.c`: one family in `tools/list` and its flags. `src/famtext.c`: its description. `src/famschema.c`:
-  its merged schema. `src/famcall.c`: `tools/call` of a family.
+  its merged schema. `src/famcall.c`: `tools/call` of a family. `src/famhelp.c`: the answer of `help`.
 - `tests/fixture.c`: fake tools (`echo` echoes its arguments, `lookup` with a tool-level error, `café` with a
   non-ASCII name and escaped text, `broken` returns false, `garbled` writes invalid UTF-8), buffers and a path
   reader that parses every body back with jdom. `tests/legacy_test.c`, `tests/modern_test.c`,

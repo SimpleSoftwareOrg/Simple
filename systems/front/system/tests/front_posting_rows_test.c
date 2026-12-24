@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "ctest/ctest.h"
 #include "lib/mod/mcpserve/mcpserve.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
@@ -12,6 +14,7 @@ enum {
     POSTING_KEYS_INDEX = 226,
     CONTENT_PREV_INDEX = 160,
     POSTING_BIND_INDEX = 6,
+    POSTING_SENDING = 10,
     POSTING_SERVE_INSTANCE = 1
 };
 
@@ -19,17 +22,17 @@ static const declare_action posting_expected[POSTING_ACTION_COUNT] = {
     {.family = "posting", .name = "waiting", .tool = "posting_waiting",
      .summary = "List posts and publications waiting for a person, oldest first."},
     {.family = "posting", .name = "show", .tool = "posting_show",
-     .summary = "Show one post's metadata, text blob reference, hash, cuts and publications."},
+     .summary = "Show one post: its text, hash, place and publications, and what approving it does."},
     {.family = "posting", .name = "edit", .tool = "posting_edit",
-     .summary = "Create a new post revision from inline text or an uploaded text blob."},
+     .summary = "Write a new text for a post, also for one that is online; the new text needs approval."},
     {.family = "posting", .name = "approve", .tool = "posting_approve",
-     .summary = "Approve one draft post matching the content hash the caller saw."},
+     .summary = "Approve one post with the content hash that show printed; an online post is changed if the channel can."},
     {.family = "posting", .name = "approve_period", .tool = "posting_approve_period",
-     .summary = "Approve listed draft posts in a UTC period whose hashes still match."},
+     .summary = "Approve listed posts whose events start in a UTC period, each with the hash that show printed."},
     {.family = "posting", .name = "reject", .tool = "posting_reject",
-     .summary = "Reject a draft post with an optional reason code and short note."},
+     .summary = "Give up a draft, or a new text that has not gone out while the old one is online; the old one stays."},
     {.family = "posting", .name = "withdraw", .tool = "posting_withdraw",
-     .summary = "Withdraw a post before publication with an optional reason code and note."},
+     .summary = "Take a post back; its message is deleted if the channel can. Optional reason code and note."},
     {.family = "posting", .name = "schedule", .tool = "posting_schedule",
      .summary = "Plan or move an approved post: by the channel's rhythm, at a venue time, or now."},
     {.family = "posting", .name = "where", .tool = "posting_where",
@@ -59,11 +62,12 @@ static const declare_action posting_expected[POSTING_ACTION_COUNT] = {
     {.family = "posting", .name = "approvers_set", .tool = "posting_approvers_set",
      .summary = "Grant or revoke post approval right for a person."},
     {.family = "posting", .name = "rule_set", .tool = "posting_rule_set",
-     .summary = "Set timezone, cadence, quiet date, term, slot, week batch, story, draft form or picture prefix rules."},
+     .summary = "Set timezone, cadence, quiet date, term, slot, week batch, story, draft form or picture prefix rules, a Telegram channel's "
+                "test or live bot, or the staff chat for alerts."},
     {.family = "posting", .name = "chan_setup_show", .tool = "posting_chan_setup_show",
      .summary = "Show channel switch, readiness, halt state and watch policy without secrets."},
     {.family = "posting", .name = "switch_set", .tool = "posting_switch_set",
-     .summary = "Turn a channel's publish switch on (when ready and cut over) or off."},
+     .summary = "Turn a channel's publish switch on (when ready and cut over; what waited goes out) or off."},
     {.family = "posting", .name = "watch_set", .tool = "posting_watch_set",
      .summary = "Set the channel watch policy or a publication watch_until override."},
     {.family = "posting", .name = "desk_setup_show", .tool = "posting_desk_setup_show",
@@ -102,8 +106,34 @@ static void front_posting_rows_family_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, family->name, "posting");
     CHECK_EQ_STR(test, family->title, "Posting");
     CHECK_EQ_STR(test, family->summary,
-                 "Review, edit, approve, schedule, reject, withdraw and track venue event posts.");
+                 "The venue's posts on its channels.\n"
+                 "These send or delete. A deleted message cannot be brought back. The answer names the next step; "
+                 "after any *_set call waiting.\n"
+                 "- schedule (post_id): at=now sends; else plans an approved post, which goes out by itself\n"
+                 "- approve (post_id, content_hash), approve_period (from_utc, to_utc, items): after show, with its "
+                 "hash. Changes an online post if the channel can; may plan a weekly post\n"
+                 "- withdraw (post_id): stops a post, deletes its online message if the channel can\n"
+                 "- resolve (pub_id): send_again sends once more; look at the channel first\n"
+                 "- switch_set (channel, enabled): on sends all that waited, corrections and deletions too\n"
+                 "- channel_set, channel_desc_set, route_ids_set: may release what waited\n"
+                 "- rule_set, see help: notices sends alerts to a staff chat; week_batch_add may plan approved posts\n"
+                 "Start with waiting: what needs a person. compose: a post without an event, or a new picture. edit: "
+                 "a new text, also of an online post. Both need approval. Never write a key in the chat.");
     CHECK_EQ_U64(test, family->order, POSTING_FAMILY_INDEX);
+}
+
+static void front_posting_rows_what_sends_or_deletes_comes_first(ctest_t *test) {
+    static const char *const names[POSTING_SENDING] = {
+        "schedule (", "approve (", "approve_period (", "withdraw (", "resolve (", "switch_set (", "channel_set,",
+        "channel_desc_set,", "route_ids_set:", "rule_set,"};
+    const char *summary = front_table.families[POSTING_FAMILY_INDEX].summary;
+    const char *first = strstr(summary, "These send or delete. A deleted message cannot be brought back.");
+    const char *rest = strstr(summary, "\nStart with waiting");
+    CHECK(test, first != NULL && rest != NULL && first < rest);
+    for (uint32_t index = 0; index < POSTING_SENDING; index++) {
+        const char *found = strstr(summary, names[index]);
+        CHECK(test, found != NULL && first < found && found < rest);
+    }
 }
 
 static void front_posting_rows_actions_pinned(ctest_t *test) {
@@ -165,6 +195,7 @@ static void front_posting_rows_totals_pinned(ctest_t *test) {
 
 CTEST_SUITE("front_posting_rows",
             {"family_pinned", front_posting_rows_family_pinned},
+            {"what_sends_or_deletes_comes_first", front_posting_rows_what_sends_or_deletes_comes_first},
             {"actions_pinned", front_posting_rows_actions_pinned},
             {"compose_follows_the_inbox", front_posting_rows_compose_follows_the_inbox},
             {"keys_follows_compose", front_posting_rows_keys_follows_compose},

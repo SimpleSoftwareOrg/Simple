@@ -325,6 +325,11 @@ All daily actions belong to family `posting` and require `CALL_CALLER_PERSON` (`
 Service callers (`2`) and log mode (`3`) are refused. Every call writes one metadata-only `editorial.posting_audited`.
 Post text and event text are always treated as data and never parsed as commands.
 
+The tool list of an assistant shows a short text for `posting`, because clients cut a longer one off: what sends or deletes,
+where to begin, and the name of every action. The rules and arguments of an action are in `help`: `action=help` with
+`about=<action>`, or `action=help` alone for one line about each action. `help` reads only. It needs no right, shows no post, name
+or setting, and writes no audit entry: whoever can read the tool list can read it.
+
 | Action (tool) | Right | Arguments | What it does |
 |---|---|---|---|
 | `waiting` (`posting_waiting`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Drafts, stale, failed, unknown, waiting pubs; upcoming events first (see "Long lists") |
