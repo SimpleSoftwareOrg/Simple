@@ -53,8 +53,38 @@ pursebook_rc pursebook_kit_use_at(uint64_t run, uint64_t number, uint64_t amount
     return pursebook_use(&g_book, &(pursebook_answer){.run = run, .number = number, .amount = amount, .time_s = time_s});
 }
 
+pursebook_rc pursebook_kit_whole_at(uint64_t run, uint64_t amount, uint64_t time_s) {
+    return pursebook_kit_use_at(run, PURSEBOOK_WHOLE_RUN, amount, time_s);
+}
+
+pursebook_rc pursebook_kit_whole(uint64_t run, uint64_t amount) {
+    return pursebook_kit_whole_at(run, amount, KIT_NOW);
+}
+
+pursebook_rc pursebook_kit_end(uint64_t run) {
+    return pursebook_release(&g_book, &(pursebook_end){.run = run, .time_s = KIT_NOW});
+}
+
+pursebook_rc pursebook_kit_end_job_at(uint64_t run, uint64_t time_s) {
+    return pursebook_release(&g_book, &(pursebook_end){.run = run, .time_s = time_s, .had_job = true});
+}
+
+pursebook_rc pursebook_kit_note(uint64_t purse, uint64_t number, uint64_t amount) {
+    pursebook_bill bill = {.purse = purse, .number = number, .amount = amount, .time_s = KIT_NOW};
+    return pursebook_note(&g_book, &bill);
+}
+
+pursebook_rc pursebook_kit_note_at(uint64_t number, uint64_t amount, uint64_t until_us, uint64_t time_s) {
+    pursebook_bill bill = {KIT_KEY, number, amount, until_us, time_s};
+    return pursebook_note(&g_book, &bill);
+}
+
 pursebook_view pursebook_kit_look(uint64_t purse) {
-    return pursebook_look(&g_book, purse, KIT_NOW);
+    return pursebook_kit_look_at(purse, KIT_NOW);
+}
+
+pursebook_view pursebook_kit_look_at(uint64_t purse, uint64_t time_s) {
+    return pursebook_look(&g_book, purse, time_s);
 }
 
 void pursebook_kit_remember(void) {

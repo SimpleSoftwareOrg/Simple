@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/ds/pursebook/pursebook.h"
@@ -28,15 +29,18 @@ static pursebook_rc word_fits(const pursebook_word *word) {
     return pursebook_month_of(word->time_s) == 0 ? PURSEBOOK_NO_SUCH_TIME : PURSEBOOK_APPLIED;
 }
 
+static bool ends_overrun(const pursebook_purse *purse, uint64_t limit) {
+    return limit >= purse->limit && limit > purse->used;
+}
+
 pursebook_rc pursebook_limit(pursebook *book, const pursebook_word *word) {
     uint32_t slot = pursebook_slot(book, word->purse);
     pursebook_rc fits = word_fits(word);
     if (slot == PURSEBOOK_NONE) return PURSEBOOK_NO_SUCH_PURSE;
     if (fits != PURSEBOOK_APPLIED) return fits;
     pursebook_turn(book, word->time_s);
+    if (ends_overrun(&book->purses[slot], word->limit)) book->purses[slot].overrun = 0;
     book->purses[slot].limit = word->limit;
     book->purses[slot].period = word->period;
-    book->purses[slot].overrun = 0;
-    if (pursebook_look(book, word->purse, word->time_s).state == PURSEBOOK_OPEN) return PURSEBOOK_APPLIED;
-    return PURSEBOOK_APPLIED_AND_CLOSED;
+    return pursebook_is_open(book, word->purse) ? PURSEBOOK_APPLIED : PURSEBOOK_APPLIED_AND_CLOSED;
 }
