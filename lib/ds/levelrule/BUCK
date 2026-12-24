@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "levelrule",
+    srcs = ["src/levelrule.c"],
+    headers = ["levelrule.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "levelrule_test",
+    srcs = ["tests/levelrule_test.c"],
+    deps = [
+        ":levelrule",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "levelrule_fuzz", srcs = ["tests/levelrule_fuzz.c"], deps = [":levelrule"])
