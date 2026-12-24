@@ -113,7 +113,11 @@ static bool facelock_entry_name(core_str_t kind, core_str_t name) {
 }
 
 static bool facelock_copy_sign(core_str_t name) {
-    return name.len >= 2 && name.ptr[name.len - 2] == '_' && name.ptr[name.len - 1] >= '0' && name.ptr[name.len - 1] <= '9';
+    if (name.len < 2 || name.ptr[name.len - 2] != '_') {
+        return false;
+    }
+    unsigned char last = (unsigned char)name.ptr[name.len - 1];
+    return last >= (unsigned char)'0' && last <= (unsigned char)'9';
 }
 
 static bool facelock_reserved_word(core_str_t kind, core_str_t name) {
