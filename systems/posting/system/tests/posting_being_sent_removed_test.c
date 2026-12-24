@@ -90,6 +90,12 @@ static void t_a_text_edited_meanwhile_waits_for_the_answer(ctest_t *test) {
     }
 }
 
+static void removed_new_message_is_settled(ctest_t *test) {
+    CHECK(test, removed_tool_says(test, POSTING_TOOL_ALERTS, " action=resolve pub_id="));
+    removed_by_hand();
+    CHECK(test, removed_word_on(test, REMOVED_NEW));
+}
+
 static void t_a_withdrawal_keeps_its_row_until_the_new_message_is_gone(ctest_t *test) {
     for (size_t index = 0; index < REMOVED_SEND_COUNT; index++) {
         const bool can_delete = strchr(REMOVED_SENDS[index], 'D') == NULL;
@@ -97,11 +103,7 @@ static void t_a_withdrawal_keeps_its_row_until_the_new_message_is_gone(ctest_t *
         CHECK(test, walk_act(test, 'w') && approval_kit_says(REMOVED_NOW));
         CHECK(test, walk_act(test, 'l'));
         removed_ends_with(test, can_delete ? 0u : 1u, 2u);
-        if (!can_delete) {
-            CHECK(test, removed_tool_says(test, POSTING_TOOL_ALERTS, " action=resolve pub_id="));
-            removed_by_hand();
-            CHECK(test, removed_word_on(test, REMOVED_NEW));
-        }
+        if (!can_delete) removed_new_message_is_settled(test);
         CHECK(test, removed_tool_says(test, POSTING_TOOL_ALERTS, "alerts: 0 "));
         CHECK(test, removed_tool_says(test, POSTING_TOOL_WAITING, "waiting: 0\n"));
     }
@@ -130,7 +132,7 @@ static void removed_during_its_change(ctest_t *test, const char *story) {
 
 static const char *removed_step_after(const char *story, char answer) {
     const bool is_out_of_reach = strstr(story, "CD") != NULL;
-    return is_out_of_reach && answer == 'f' ? " action=withdraw post_id=" : " action=resolve pub_id=";
+    return is_out_of_reach && answer == 'f' ? " action=show post_id=" : " action=resolve pub_id=";
 }
 
 static void t_a_message_removed_during_its_change_is_not_sent_anew_by_itself(ctest_t *test) {
