@@ -77,9 +77,11 @@ static const ev_field nodework_refused_fields[] = {
      .bounded = true, .low = 1, .high = UINT32_MAX},
     {.name = "key.epoch", .scalar = EV_U32, .offset = offsetof(nodework_refused, key.epoch), .count = 1,
      .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "node", .scalar = EV_U16, .offset = offsetof(nodework_refused, node), .count = 1,
+     .bounded = true, .low = 0, .high = NODEWORK_NODE_LAST},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(nodework_refused, reason), .count = 1,
      .bounded = true, .low = NODEWORK_NO_ROOM, .high = NODEWORK_OTHER_WORK},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(nodework_refused, reserved), .count = 7},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(nodework_refused, reserved), .count = 5},
 };
 
 static const ev_field nodework_beat_fields[] = {

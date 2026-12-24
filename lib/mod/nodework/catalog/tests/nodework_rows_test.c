@@ -76,8 +76,9 @@ static const row_expect refused_rows[] = {
     {"key.seq", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
     {"key.cluster", EV_U32, EV_PLAIN, 8, 1, true, 1, UINT32_MAX},
     {"key.epoch", EV_U32, EV_PLAIN, 12, 1, true, 1, UINT32_MAX},
-    {"reason", EV_U8, EV_PLAIN, 16, 1, true, 1, 4},
-    {"reserved", EV_U8, EV_RESERVED, 17, 7, false, 0, 0},
+    {"node", EV_U16, EV_PLAIN, 16, 1, true, 0, 23},
+    {"reason", EV_U8, EV_PLAIN, 18, 1, true, 1, 4},
+    {"reserved", EV_U8, EV_RESERVED, 19, 5, false, 0, 0},
 };
 
 static const row_expect beat_rows[] = {
