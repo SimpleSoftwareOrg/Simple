@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/channels/chan_setup/tests/chan_setup_audit_kit.h"
 
-enum { UNHALT_SETUP_SWITCH = 1, UNHALT_SETUP_STATUS = 3, UNHALT_SETUP_CHANNELS = 16 };
+enum { UNHALT_SETUP_SHOW = 0, UNHALT_SETUP_SWITCH = 1, UNHALT_SETUP_STATUS = 3, UNHALT_SETUP_CHANNELS = 16 };
 
 static const char unhalt_setup_on[] = "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true}";
 static const char *const unhalt_setup_whys[4] = {"none", "the key is wrong or has expired", "not configured", "repeated failure"};
@@ -106,6 +106,17 @@ static void t_unhalt_setup_status_says_what_waits_for_the_switch(ctest_t *test) 
     CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"),
                  EVTEST_OK);
     CHECK(test, strstr(unhalt_setup_bench.reply_text, " held=") == NULL);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, "destination") == NULL);
+}
+
+static void t_unhalt_setup_says_that_no_destination_is_set(ctest_t *test) {
+    static const char said[] = " no default destination: set it with route_ids_set, route_id 0\n";
+    unhalt_setup_open(test, 0u);
+    memset(&chan_setup_bench_content()->places.channel_route_ids[0], 0, sizeof(posting_content_route_ids));
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"), EVTEST_OK);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, said) != NULL);
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_SHOW, "{\"channel\":1}"), EVTEST_OK);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, said) != NULL);
 }
 
 static void t_unhalt_setup_status_counts_missed_posts(ctest_t *test) {
@@ -179,6 +190,7 @@ CTEST_SUITE("chan_setup_unhalt",
             {"status_of_a_refused_refresh_blames_the_key_alone", t_unhalt_setup_status_of_a_refused_refresh_blames_the_key_alone},
             {"on_starts_a_stopped_channel_and_says_why", t_unhalt_setup_on_starts_a_stopped_channel_and_says_why},
             {"status_says_what_waits_for_the_switch", t_unhalt_setup_status_says_what_waits_for_the_switch},
+            {"says_that_no_destination_is_set", t_unhalt_setup_says_that_no_destination_is_set},
             {"status_counts_missed_posts", t_unhalt_setup_status_counts_missed_posts},
             {"plain_switch_answers_as_before", t_unhalt_setup_plain_switch_answers_as_before},
             {"status_names_the_step_and_the_held_posts", t_unhalt_setup_status_names_the_step_and_the_held_posts},

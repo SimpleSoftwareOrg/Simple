@@ -93,6 +93,7 @@ static const char *const words_causes[] = {
     "", "the time limit", "stopped on request", "killed", "lost in a restart", "the container could not start",
     "the model key was not accepted", "the model's limit is reached", "the model provider failed", "an error of the agent",
     "ended by a signal", "a bad exit code", "no output", "it went silent",
+    "no answer from the service, the login is not to blame",
 };
 
 static const char *word_of(const char *const *words, size_t count, uint8_t index) {

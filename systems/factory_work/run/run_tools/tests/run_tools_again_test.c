@@ -176,6 +176,24 @@ static void t_a_continued_run_says_so_and_is_not_published(ctest_t *test) {
     CHECK(test, says_part(3, "\npossible now: publish, discard, retry"));
 }
 
+static bool tells_nothing_of_the_note(uint32_t which) {
+    core_str_t said = {.ptr = NULL, .len = 0};
+    return run_tools_bench_said(which, 0, &said) && said.len > 0u && strstr(said.ptr, "fix a.c") == NULL;
+}
+
+static void t_no_answer_of_a_follow_up_holds_the_note(ctest_t *test) {
+    uint64_t follower;
+    CHECK(test, hold_ready(true));
+    follower = run_tools_bench_seq() + 1u;
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_AGAIN, 1, fix_args), EVTEST_OK);
+    CHECK(test, tells_nothing_of_the_note(1));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_RUN, 2, "{}"), EVTEST_OK);
+    CHECK(test, tells_nothing_of_the_note(2));
+    CHECK_EQ_I64(test, run_tools_bench_brief_failed(follower, RUN_BRIEF_WHY_SECRET), EVTEST_OK);
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_RUN, 3, "{}"), EVTEST_OK);
+    CHECK(test, says_part(3, "continues: run 1200") && tells_nothing_of_the_note(3));
+}
+
 static void t_the_answer_reaches_the_caller_who_asked(ctest_t *test) {
     run_answered answer = {.run_id = FOLLOWER, .issue = ISSUE, .verb = RUN_VERB_RETRY, .source = RUN_SOURCE_TOOL,
                            .answer = RUN_ANSWER_TAKEN};
@@ -197,6 +215,7 @@ static void t_the_answer_reaches_the_caller_who_asked(ctest_t *test) {
 }
 
 CTEST_SUITE("run_tools_again",
+            {"no_answer_of_a_follow_up_holds_the_note", t_no_answer_of_a_follow_up_holds_the_note},
             {"the_event_names_run_patch_and_note", t_the_event_names_run_patch_and_note},
             {"a_note_is_sent_byte_for_byte", t_a_note_is_sent_byte_for_byte},
             {"a_longer_note_is_refused_and_never_cut", t_a_longer_note_is_refused_and_never_cut},

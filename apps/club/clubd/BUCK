@@ -149,6 +149,7 @@ c_test(
     name = "page_test",
     srcs = ["tests/page_test.c"],
     deps = [
+        ":keys",
         ":keys_page",
         ":keys_script",
         ":keys_shell",

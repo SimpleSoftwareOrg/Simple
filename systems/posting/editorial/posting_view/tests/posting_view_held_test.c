@@ -45,9 +45,45 @@ static void t_waiting_shows_held_publication_with_counts(ctest_t *test) {
     held_open(test, &answer, POSTING_TOOL_WAITING);
     held_move_event(1800100000);
     CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, NULL, 0), EVTEST_OK);
-    CHECK(test, strstr(held_bench.rendered, "state=held action=approve reason=held for the week's batch: 1 of 2 approved")
-                  != NULL);
+    CHECK(test, strstr(held_bench.rendered, "state=held action=approve post_id=10000000000000000000000000000002 do=this post is approved already"
+                                            " and waits for post 10000000000000000000000000000002: approve that one, or withdraw it"
+                                            " reason=held for the week's batch: 1 of 2 approved") != NULL);
     CHECK(test, strstr(held_bench.rendered, "waiting: 2") != NULL);
+}
+
+static void t_waiting_names_the_first_of_several_missing_posts(ctest_t *test) {
+    posting_view_bench_post_spec third = {.num = 3u, .channel = 1u, .state = EDITORIAL_POST_STALE_STATE, .text = "Stale post",
+                                          .stamp_us = POSTING_VIEW_BENCH_BASE_US, .event_start_utc = 1800099000};
+    posting_view_bench_post_spec elsewhere = {.num = 4u, .channel = 2u, .state = EDITORIAL_POST_DRAFT, .text = "Another channel",
+                                              .stamp_us = POSTING_VIEW_BENCH_BASE_US, .event_start_utc = 1800098000};
+    editorial_posting_answered answer;
+    held_open(test, &answer, POSTING_TOOL_WAITING);
+    held_move_event(1800100000);
+    posting_view_bench_seed_post(&third);
+    posting_view_bench_seed_post(&elsewhere);
+    CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, NULL, 0), EVTEST_OK);
+    CHECK(test, strstr(held_bench.rendered, " post_id=10000000000000000000000000000003 do=this post is approved already and waits for 2 other"
+                                            " posts of the week, first for post 10000000000000000000000000000003: do first what its own row"
+                                            " says, or withdraw it"
+                                            " reason=held for the week's batch: 1 of 3 approved") != NULL);
+    CHECK(test, strstr(held_bench.rendered, "state=held action=edit ") != NULL);
+    answer.action = POSTING_TOOL_WAITING_ALL;
+    CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, NULL, 0), EVTEST_OK);
+    CHECK(test, strstr(held_bench.rendered, "held_batches count=1") != NULL);
+    CHECK(test, strstr(strstr(held_bench.rendered, "held_batches"), "action=edit post_id=10000000000000000000000000000003") != NULL);
+}
+
+static void t_waiting_leads_to_the_own_row_of_a_missing_post_without_a_text(ctest_t *test) {
+    editorial_posting_answered answer;
+    held_open(test, &answer, POSTING_TOOL_WAITING);
+    held_move_event(1800100000);
+    posting_view_bench_posts()->entries[1].text_bytes = 0;
+    CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, NULL, 0), EVTEST_OK);
+    CHECK(test, strstr(held_bench.rendered, "state=held action=edit post_id=10000000000000000000000000000002 do=this post is approved already"
+                                            " and waits for post 10000000000000000000000000000002: do first what its own row says, or withdraw it"
+                                            " reason=held for the week's batch: 1 of 2 approved") != NULL);
+    CHECK(test, strstr(held_bench.rendered, "post 10000000000000000000000000000002 ") != NULL);
+    CHECK(test, strstr(held_bench.rendered, "approve that one") == NULL);
 }
 
 static void held_expect(ctest_t *test, const editorial_posting_answered *answer, const char *tail, const char *words) {
@@ -156,10 +192,28 @@ static void t_approve_period_names_every_changed_setting(ctest_t *test) {
     CHECK_EQ_U64(test, list_bytes, POSTING_VIEW_INLINE_MAX * (32u + sizeof WORDS - 1u));
 }
 
+static void t_approve_period_names_an_older_message_that_came(ctest_t *test) {
+    static const char WORDS[] = " refused: this text was approved as a new post, and then an older message of this post turned out to be online."
+                                " approve_period does not take such a post: call show, then approve it on its own.\n";
+    char tail[PERIOD_ROW_BYTES + 1];
+    editorial_posting_answered answer;
+    held_open(test, &answer, POSTING_TOOL_APPROVE_PERIOD);
+    answer.refused_count = 1u;
+    period_seed_changed(tail, 1);
+    posting_view_bench_content()->posts[0].lost_why = POSTING_APPROVAL_OLD_CAME;
+    answer.tail_bytes = PERIOD_ROW_BYTES;
+    CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, tail, answer.tail_bytes), EVTEST_OK);
+    CHECK(test, strstr(held_bench.rendered, WORDS) != NULL);
+}
+
 CTEST_SUITE("posting_view_held",
+            {"approve_period_names_an_older_message_that_came", t_approve_period_names_an_older_message_that_came},
+            {"waiting_leads_to_the_own_row_of_a_missing_post_without_a_text",
+             t_waiting_leads_to_the_own_row_of_a_missing_post_without_a_text},
             {"approve_period_names_every_changed_setting", t_approve_period_names_every_changed_setting},
             {"schedule_says_what_the_batch_does", t_schedule_says_what_the_batch_does},
             {"approve_says_what_the_batch_does", t_approve_says_what_the_batch_does},
             {"approve_period_says_it_for_each_post", t_approve_period_says_it_for_each_post},
             {"where_shows_held_publication_with_counts", t_where_shows_held_publication_with_counts},
+            {"waiting_names_the_first_of_several_missing_posts", t_waiting_names_the_first_of_several_missing_posts},
             {"waiting_shows_held_publication_with_counts", t_waiting_shows_held_publication_with_counts})

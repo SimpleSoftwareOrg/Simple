@@ -90,10 +90,40 @@ static void t_stops_foreign_channels_and_far_times_are_harmless(ctest_t *test) {
     CHECK_EQ_U64(test, posting_stops_at(&stops_book, 16u, INT64_MAX), POSTING_STOPS_NONE);
     CHECK_EQ_U64(test, posting_stops_at(&stops_book, 15u, INT64_MAX), POSTING_STOPS_OFF);
     CHECK_EQ_U64(test, posting_stops_at(&stops_book, 15u, INT64_MIN), POSTING_STOPS_OFF);
-    CHECK_EQ_U64(test, sizeof stops_book, 1792);
+    CHECK_EQ_U64(test, sizeof stops_book, 1920);
+}
+
+static uint64_t stops_left(int64_t after_s) {
+    return posting_stops_pause_left_s(&stops_book, STOPS_CHANNEL, STOPS_NOON + after_s);
+}
+
+static void t_stops_the_longest_pause_holds_and_is_no_stop(ctest_t *test) {
+    memset(&stops_book, 0, sizeof stops_book);
+    stops_set(1u, 0);
+    CHECK_EQ_U64(test, stops_left(0), 0u);
+    posting_stops_pause(&stops_book, STOPS_CHANNEL, stops_time_us(100), 60u);
+    posting_stops_pause(&stops_book, STOPS_CHANNEL, stops_time_us(110), 5u);
+    CHECK_EQ_U64(test, stops_left(110), 50u);
+    CHECK_EQ_U64(test, stops_left(159), 1u);
+    CHECK_EQ_U64(test, stops_left(160), 0u);
+    CHECK_EQ_U64(test, stops_cause(120), POSTING_STOPS_NONE);
+    CHECK_EQ_U64(test, posting_stops_pause_left_s(&stops_book, 4u, STOPS_NOON + 110), 0u);
+}
+
+static void t_stops_a_pause_of_a_foreign_channel_or_time_is_harmless(ctest_t *test) {
+    memset(&stops_book, 0, sizeof stops_book);
+    posting_stops_pause(&stops_book, 0u, stops_time_us(0), 60u);
+    posting_stops_pause(&stops_book, 17u, stops_time_us(0), 60u);
+    posting_stops_pause(&stops_book, STOPS_CHANNEL, INT64_MIN, 60u);
+    posting_stops_pause(&stops_book, STOPS_CHANNEL, INT64_MAX, 60u);
+    CHECK_EQ_U64(test, stops_left(0), 0u);
+    CHECK_EQ_U64(test, posting_stops_pause_left_s(&stops_book, 0u, STOPS_NOON), 0u);
+    CHECK_EQ_U64(test, posting_stops_pause_left_s(&stops_book, 17u, STOPS_NOON), 0u);
 }
 
 CTEST_SUITE("posting_stops",
+            {"the_longest_pause_holds_and_is_no_stop", t_stops_the_longest_pause_holds_and_is_no_stop},
+            {"a_pause_of_a_foreign_channel_or_time_is_harmless", t_stops_a_pause_of_a_foreign_channel_or_time_is_harmless},
             {"a_channel_is_off_until_its_first_switch", t_stops_a_channel_is_off_until_its_first_switch},
             {"a_halt_ends_with_the_switch_or_a_new_key", t_stops_a_halt_ends_with_the_switch_or_a_new_key},
             {"a_switched_off_channel_does_not_halt_or_resume", t_stops_a_switched_off_channel_does_not_halt_or_resume},

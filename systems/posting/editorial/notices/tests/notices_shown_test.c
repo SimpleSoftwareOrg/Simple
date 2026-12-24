@@ -152,10 +152,11 @@ static void t_notices_a_lost_deletion_has_the_step_of_alerts(ctest_t *test) {
     follow->actions[0] = (pub_follow_action){.channel = record->channel, .operation = CHANNELS_OP_DELETE, .status = PUB_FOLLOW_STATUS_UNKNOWN};
     memcpy(follow->actions[0].pub_id, record->subject, sizeof record->subject);
     follow->action_count = 1u;
-    advice = strstr(notice_bench_tool(&shown_bench.words), "delete it by hand; then call resolve with outcome not_online; do not call withdraw");
+    advice = strstr(notice_bench_tool(&shown_bench.words), "delete it by hand; then call resolve with outcome not_online");
     notices_bench_switch(&shown_bench, 1u, shown_now());
     CHECK(test, notices_bench_tick(&shown_bench, shown_now() + 3600));
-    CHECK(test, advice != NULL && strstr(shown_bench.sent, "delete it by hand; then call resolve with outcome not_online; do not call withdraw") != NULL);
+    CHECK(test, advice != NULL);
+    CHECK(test, strstr(shown_bench.sent, "delete it by hand; then call resolve with outcome not_online") != NULL);
     follow->action_count = 0u;
 }
 
