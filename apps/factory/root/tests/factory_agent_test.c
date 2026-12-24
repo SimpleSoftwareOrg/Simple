@@ -154,15 +154,15 @@ static void t_the_agent_gets_eight_gibibytes_and_six_processors(ctest_t *test) {
 
 static void same_as(ctest_t *test, const char *const *kept, size_t count) {
     container_spec spec = factory_agent_spec(&agent);
-    size_t at = 0;
+    size_t offset = 0;
     size_t used;
     CHECK(test, container_run_list(&spec, &list));
     used = container_render(&list, (container_fill){.run_id = 42u}, text, sizeof text);
-    for (size_t index = 0; index < count && at < used; index++) {
-        CHECK_EQ_STR(test, text + at, kept[index]);
-        at += strlen(text + at) + 1u;
+    for (size_t index = 0; index < count && offset < used; index++) {
+        CHECK_EQ_STR(test, text + offset, kept[index]);
+        offset += strlen(text + offset) + 1u;
     }
-    CHECK_EQ_U64(test, at, used);
+    CHECK_EQ_U64(test, offset, used);
     CHECK_EQ_U64(test, list.count, count);
 }
 

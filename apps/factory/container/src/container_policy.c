@@ -220,7 +220,9 @@ static bool use_allowed(const policy_seen *seen, uint32_t place) {
     return !seen->harvest && used_for(seen, use == CONTAINER_KEY ? CONTAINER_LOGIN : CONTAINER_KEY) == 0u;
 }
 
-static void note_source(policy_seen *seen, const char *target, policy_text source) {
+static void count_mount(policy_seen *seen, size_t place, policy_text source) {
+    const char *target = container_places[place].target;
+    seen->places[place]++;
     if (strcmp(target, mark_way_out) == 0) seen->way_out = source;
     if (strcmp(target, mark_hosts) == 0) seen->hosts = source;
 }
@@ -239,8 +241,7 @@ static container_verdict mount_of(policy_seen *seen, policy_text word) {
     if (seen->places[place] > 0u) return CONTAINER_POLICY_TWICE;
     if (!source_allowed(source) || !use_allowed(seen, place)) return CONTAINER_POLICY_MOUNT;
     if (container_places[place].per_run && !last_is_run(source, seen->run_id)) return CONTAINER_POLICY_MOUNT;
-    seen->places[place]++;
-    note_source(seen, container_places[place].target, source);
+    count_mount(seen, place, source);
     return CONTAINER_POLICY_OK;
 }
 
@@ -344,10 +345,14 @@ static bool in_its_place(const policy_seen *seen) {
     return ends(seen->way_out, mark_second_box) && hosts_beside(seen);
 }
 
+static container_verdict closing(const policy_seen *seen) {
+    if (!without_swap(seen)) return CONTAINER_POLICY_SWAP;
+    return in_its_place(seen) ? CONTAINER_POLICY_OK : CONTAINER_POLICY_PLACE;
+}
+
 static container_verdict judged(policy_scan scan, policy_seen seen) {
     policy_text word = {NULL, 0u};
     container_verdict verdict;
-    if (seen.place != CONTAINER_FIRST_PLACE && seen.place != CONTAINER_SECOND_PLACE) return CONTAINER_POLICY_PLACE;
     if (!well_formed(scan.bytes, scan.len)) return CONTAINER_POLICY_MALFORMED;
     if (!next_word(&scan, &word) || word.bytes[0] != '/') return CONTAINER_POLICY_NOT_RUN;
     if (!next_word(&scan, &word) || !same(word, word_run)) return CONTAINER_POLICY_NOT_RUN;
@@ -356,8 +361,7 @@ static container_verdict judged(policy_scan scan, policy_seen seen) {
     if (!image_word(word)) return CONTAINER_POLICY_NO_IMAGE;
     verdict = missing(&seen);
     if (verdict != CONTAINER_POLICY_OK) return verdict;
-    if (!without_swap(&seen)) return CONTAINER_POLICY_SWAP;
-    return in_its_place(&seen) ? CONTAINER_POLICY_OK : CONTAINER_POLICY_PLACE;
+    return closing(&seen);
 }
 
 static uint8_t use_of(const char *target) {
@@ -376,6 +380,7 @@ bool container_place_login(const char *target) {
 }
 
 container_verdict container_policy_check(const char *bytes, size_t len, uint64_t run_id, uint8_t place) {
+    if (place != CONTAINER_FIRST_PLACE && place != CONTAINER_SECOND_PLACE) return CONTAINER_POLICY_PLACE;
     return judged((policy_scan){bytes, len, 0u}, (policy_seen){.run_id = run_id, .place = place});
 }
 
