@@ -83,6 +83,10 @@ static void t_the_counts_of_the_lists_are_bounded(ctest_t *test) {
     CHECK(test, text_comes_back(text, CLUB_MAX));
     text[counted_line(text, "added", 13)] = '\0';
     CHECK(test, !text_reads(text, CLUB_MAX));
+    text[counted_line(text, "closed", 40)] = '\0';
+    CHECK(test, text_comes_back(text, CLUB_MAX));
+    text[counted_line(text, "closed", 41)] = '\0';
+    CHECK(test, !text_reads(text, CLUB_MAX));
 }
 
 static void many_sets(char *text, size_t count) {
@@ -95,6 +99,19 @@ static void t_32_settings_fit_and_33_do_not(ctest_t *test) {
     many_sets(text, 32);
     CHECK(test, text_comes_back(text, CLUB_MAX));
     many_sets(text, 33);
+    CHECK(test, !text_reads(text, CLUB_MAX));
+}
+
+static void many_sizes(char *text, size_t count) {
+    size_t used = 0;
+    for (size_t index = 0; index < count; index++) used += (size_t)snprintf(text + used, 24, "%ssize b%02zu full", index ? "\n" : "", index);
+}
+
+static void t_12_widths_fit_and_13_do_not(ctest_t *test) {
+    static char text[512];
+    many_sizes(text, 12);
+    CHECK(test, text_comes_back(text, CLUB_MAX));
+    many_sizes(text, 13);
     CHECK(test, !text_reads(text, CLUB_MAX));
 }
 
@@ -144,12 +161,34 @@ static void t_a_sheet_that_would_not_read_back_is_not_written(ctest_t *test) {
     CHECK_EQ_U64(test, core_buf_len(&written), 0);
 }
 
+static void t_a_hidden_sign_in_the_title_is_not_written(ctest_t *test) {
+    core_buf_t written;
+    CHECK(test, text_reads("title Abcd", CLUB_MAX));
+    CHECK(test, core_buf_init(&written, g_out, sizeof g_out));
+    memcpy(g_sheet.title, "a\xe2\x80\xae", 4);
+    CHECK(test, !screensheet_write(&g_sheet, CLUB_MAX, &written));
+    CHECK_EQ_U64(test, core_buf_len(&written), 0);
+}
+
+static void t_the_longest_sheet_is_at_most_65535(ctest_t *test) {
+    core_buf_t written;
+    CHECK(test, !text_reads("order a", 65536));
+    CHECK(test, text_reads("order a", 65535));
+    CHECK(test, core_buf_init(&written, g_out, sizeof g_out));
+    CHECK(test, !screensheet_write(&g_sheet, 65536, &written));
+    CHECK_EQ_U64(test, core_buf_len(&written), 0);
+    CHECK(test, screensheet_write(&g_sheet, 65535, &written));
+}
+
 CTEST_SUITE("screensheet_text",
     { "what_is_written_is_what_was_read", t_what_is_written_is_what_was_read },
     { "lines_in_another_order_are_not_a_sheet", t_lines_in_another_order_are_not_a_sheet },
     { "a_name_stands_once_and_sorted_lists_are_sorted", t_a_name_stands_once_and_sorted_lists_are_sorted },
     { "a_known_line_is_read_strictly", t_a_known_line_is_read_strictly },
     { "the_counts_of_the_lists_are_bounded", t_the_counts_of_the_lists_are_bounded },
+    { "12_widths_fit_and_13_do_not", t_12_widths_fit_and_13_do_not },
+    { "a_hidden_sign_in_the_title_is_not_written", t_a_hidden_sign_in_the_title_is_not_written },
+    { "the_longest_sheet_is_at_most_65535", t_the_longest_sheet_is_at_most_65535 },
     { "32_settings_fit_and_33_do_not", t_32_settings_fit_and_33_do_not },
     { "a_sheet_of_1024_bytes_passes_and_1025_does_not", t_a_sheet_of_1024_bytes_passes_and_1025_does_not },
     { "the_room_of_4096_is_handed_in", t_the_room_of_4096_is_handed_in },

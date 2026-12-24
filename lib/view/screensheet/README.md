@@ -33,16 +33,21 @@ A known line is read strictly: one space between words, none at the ends.
 A line whose first word is none of the six is kept, not read: it changes nothing and is written back after the known
 lines, in the order it had. An empty line or a line that begins with a space makes the sheet unreadable.
 
+The rule for later versions: a known word never gets a wider form. `size a quarter` makes the whole sheet unreadable for an
+older build, title and order included. A new thing gets a new word, and its line stands after `size`, because an older build
+moves unknown lines there; a word with its place further up would come back in the wrong order.
+
 The room for these lines is the caller's: before reading, `core_buf_init(&sheet->kept, bytes, capacity)`. The room holds
 `capacity - 1` bytes, the lines parted by `\n`. If they do not fit, `kept_over` is set, nothing is kept and
 `screensheet_write` refuses, so a newer version's lines are never lost by writing.
+A copied `screensheet` shares the room of `kept`: reading into the copy replaces the kept lines of the original.
 
 ## Functions
 
 | Function | Returns |
 |---|---|
 | `screensheet_read(sheet, text, sheet_max)` | false when the text is longer than `sheet_max`, `sheet_max` is over 65,535 or the sheet is unreadable; `sheet` is then empty |
-| `screensheet_write(sheet, sheet_max, text)` | appends the one normal text; false, leaving the content as it was, when `kept_over` is set, the struct would not read back, or the text is longer than `sheet_max` or does not fit. A buffer that was too small stays overflowed |
+| `screensheet_write(sheet, sheet_max, text)` | appends the one normal text; false, leaving the content as it was, when `sheet_max` is over 65,535, `kept_over` is set, the struct would not read back, or the text is longer than `sheet_max` or does not fit. A buffer that was too small stays overflowed |
 
 `sheet_max` is the application's (the club: 1,024).
 

@@ -65,7 +65,7 @@ static void screensheet_compose(core_buf_t *text, size_t start, const screenshee
 
 bool screensheet_write(const screensheet *sheet, size_t sheet_max, core_buf_t *text) {
     size_t start = core_buf_len(text);
-    if (core_buf_overflow(text) || sheet->kept_over != 0 || !screensheet_normal(sheet)) return false;
+    if (sheet_max > UINT16_MAX || core_buf_overflow(text) || sheet->kept_over != 0 || !screensheet_normal(sheet)) return false;
     screensheet_compose(text, start, sheet);
     if (!core_buf_overflow(text) && core_buf_len(text) - start <= sheet_max) return true;
     core_buf_truncate(text, start);
