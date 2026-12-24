@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posix_twin",
+    srcs = [
+        "src/sys.c",
+        "src/twin.c",
+    ],
+    headers = ["posix_twin.h"],
+    deps = [],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "ptwin_kit",
+    srcs = ["tests/ptwin_kit.c"],
+    headers = ["tests/ptwin_kit.h"],
+    exported_deps = [":posix_twin"],
+)
+
+_DEPS = [
+    ":posix_twin",
+    ":ptwin_kit",
+]
+
+c_test(name = "ptwin_real_test", srcs = ["tests/ptwin_real_test.c"], deps = _DEPS)
+
+c_test(name = "ptwin_same_test", srcs = ["tests/ptwin_same_test.c"], deps = _DEPS)
+
+c_test(name = "ptwin_steps_test", srcs = ["tests/ptwin_steps_test.c"], deps = _DEPS)

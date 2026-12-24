@@ -1,0 +1,75 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "nastyserve",
+    srcs = [
+        "src/nastyserve.c",
+        "src/nastyserve_choose.c",
+        "src/nastyserve_done.c",
+        "src/nastyserve_strange.c",
+    ],
+    headers = [
+        "nastyserve.h",
+        "src/nastyserve_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/jtok:jtok",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/sha256:sha256",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simrng:simrng",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "nastyserve_kit",
+    srcs = ["tests/nastyserve_kit.c"],
+    headers = ["tests/nastyserve_kit.h"],
+    deps = ["//lib/fmt/jpull:jpull"],
+    exported_deps = [":nastyserve"],
+)
+
+c_library(
+    name = "nastyserve_toy",
+    srcs = [
+        "tests/nastyserve_toy_app.c",
+        "tests/nastyserve_toy_run.c",
+    ],
+    headers = ["tests/nastyserve_toy.h"],
+    deps = [
+        "//lib/fmt/cred:cred",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+    ],
+    exported_deps = [
+        ":nastyserve_kit",
+        "//lib/mod/outcall/catalog:catalog",
+    ],
+)
+
+c_test(name = "nastyserve_outside_test", srcs = ["tests/nastyserve_outside_test.c"], deps = [":nastyserve_toy"])
+
+c_test(name = "nastyserve_strange_test", srcs = ["tests/nastyserve_strange_test.c"], deps = [":nastyserve_toy"])
+
+c_test(name = "nastyserve_seed_test", srcs = ["tests/nastyserve_seed_test.c"], deps = [":nastyserve_toy"])
+
+c_test(name = "nastyserve_edge_test", srcs = ["tests/nastyserve_edge_test.c"], deps = [":nastyserve_kit"])
+
+c_test(name = "nastyserve_place_test", srcs = ["tests/nastyserve_place_test.c"], deps = [":nastyserve_kit"])
+
+c_fuzz(
+    name = "nastyserve_fuzz",
+    srcs = ["tests/nastyserve_fuzz.c"],
+    deps = [
+        ":nastyserve_kit",
+        "//lib/fmt/jw:jw",
+    ],
+)
