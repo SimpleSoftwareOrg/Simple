@@ -31,6 +31,14 @@ typedef struct pageread_kinds {
     uint16_t done_kind;
 } pageread_kinds;
 
+typedef struct pageread_question {
+    uint32_t len;
+    uint32_t reserved;
+    _Alignas(8) unsigned char bytes[PAGEREAD_WANTED_MOST];
+} pageread_question;
+
+typedef void (*pageread_fill_fn)(void *context, const evhost_delivery *event, pageread_question *question);
+
 typedef struct pageread_config {
     evhost *host;
     ports_clock_t mono;
@@ -38,6 +46,8 @@ typedef struct pageread_config {
     void *sys_context;
     core_str_t socket_path;
     pageread_kinds kinds;
+    pageread_fill_fn fill;
+    void *fill_context;
     uint32_t limit_ms;
     uint32_t reserved;
 } pageread_config;
@@ -46,12 +56,6 @@ typedef struct pageread_counts {
     uint64_t late_answers;
     uint64_t dropped_answers;
 } pageread_counts;
-
-typedef struct pageread_question {
-    uint32_t len;
-    uint32_t reserved;
-    _Alignas(8) unsigned char bytes[PAGEREAD_WANTED_MOST];
-} pageread_question;
 
 typedef struct pageread_item {
     pagetree_role role;
@@ -89,6 +93,7 @@ typedef struct pageread {
     uint32_t waiting_first;
     uint32_t waiting_count;
     pageread_question current;
+    pageread_question filled;
     pageread_request request;
     pageread_stage stage;
     uint32_t number;

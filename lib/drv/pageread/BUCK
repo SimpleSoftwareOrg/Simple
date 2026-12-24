@@ -57,6 +57,8 @@ c_test(name = "pageread_kinds_test", srcs = ["tests/pageread_kinds_test.c"], dep
 
 c_test(name = "pageread_equal_test", srcs = ["tests/pageread_equal_test.c"], deps = _DEPS)
 
+c_test(name = "pageread_fill_test", srcs = ["tests/pageread_fill_test.c"], deps = _DEPS)
+
 c_test(name = "pageread_line_test", srcs = ["tests/pageread_line_test.c"], deps = _DEPS)
 
 c_test(name = "pageread_marker_test", srcs = ["tests/pageread_marker_test.c"], deps = _DEPS)
