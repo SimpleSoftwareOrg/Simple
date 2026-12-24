@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 

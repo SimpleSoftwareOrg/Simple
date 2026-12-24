@@ -66,16 +66,35 @@ static bool title_has_changed(const posting_view_facts *facts, const posting_ale
     return sha256_of(event->name, event->name_len, now) && memcmp(now, sent->title_hash, sizeof now) != 0;
 }
 
-static bool event_is_back(const posting_view_facts *facts, const posting_alert_record *record) {
-    const posts_entry *entry = posts_find(facts->posts, record->post_id);
+static bool source_of(const posting_view_facts *facts, const posts_entry *entry, uint8_t now[EDITORIAL_HASH_BYTES]) {
     const drafting_event *event = entry == NULL || facts->drafting == NULL ? NULL : drafting_event_find(facts->drafting, entry->event_id);
-    uint8_t now[EDITORIAL_HASH_BYTES];
     draft_form_aim aim = {.content = facts->content};
-    if (event == NULL || event->has_core == 0 || event->core.start_utc != posting_rows_start_online(facts, record)) return false;
-    if (title_has_changed(facts, record, entry)) return false;
+    if (event == NULL || event->has_core == 0) return false;
     aim.channel = entry->channel;
     memcpy(aim.lang, entry->lang, sizeof aim.lang);
-    return drafting_source_hash(event, aim, now) && posting_plans_online_from(&facts->alerts->plans, record->post_id, now);
+    return drafting_source_hash(event, aim, now);
+}
+
+static bool start_has_changed(const posting_view_facts *facts, const posting_alert_record *record) {
+    const posts_entry *entry = posts_find(facts->posts, record->post_id);
+    const posting_content_event *event = entry == NULL ? NULL : posting_lines_event(facts->content, entry->event_id);
+    const int64_t online_utc = posting_rows_start_online(facts, record);
+    return event != NULL && event->has_core != 0 && online_utc > 0 && event->start_utc != online_utc;
+}
+
+static bool event_is_back(const posting_view_facts *facts, const posting_alert_record *record) {
+    const posts_entry *entry = posts_find(facts->posts, record->post_id);
+    uint8_t now[EDITORIAL_HASH_BYTES];
+    if (!source_of(facts, entry, now) || start_has_changed(facts, record) || title_has_changed(facts, record, entry)) return false;
+    return posting_plans_online_from(&facts->alerts->plans, record->post_id, now);
+}
+
+static bool event_has_changed(const posting_view_facts *facts, const posting_alert_record *record) {
+    const posts_entry *entry = posts_find(facts->posts, record->post_id);
+    const posting_plans *plans = &facts->alerts->plans;
+    uint8_t now[EDITORIAL_HASH_BYTES];
+    if (start_has_changed(facts, record) || (entry != NULL && title_has_changed(facts, record, entry))) return true;
+    return source_of(facts, entry, now) && posting_plans_online_known(plans, record->post_id) && !posting_plans_online_from(plans, record->post_id, now);
 }
 
 static bool event_is_shown(const posting_view_facts *facts, const posting_alert_record *record) {
@@ -104,6 +123,7 @@ bool posting_rows_alert_shown(const posting_view_facts *facts, const posting_ale
     if (record->active == 0) return false;
     if (posting_alerts_not_sent(record)) return posting_alerts_leads_line(facts->alerts, record, facts->now_utc);
     if (posting_facts_tells_withdrawal(facts, record)) return true;
+    if (posting_facts_text_is_dropped(facts, record) && !event_has_changed(facts, record)) return false;
     if (event_has_no_news(facts, record)) return false;
     if (record->kind == POSTING_ALERT_APPROVAL_LOST) {
         if (posting_facts_is_being_sent(facts, posts_find(facts->posts, record->post_id)) || told_as_left_online(facts, record)) return false;

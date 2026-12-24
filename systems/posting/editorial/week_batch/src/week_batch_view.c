@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/week_batch/src/week_batch_internal.h"
 
 bool week_batch_time_utc(int64_t time_us, int64_t *out_utc) {
@@ -64,10 +65,12 @@ static bool state_counts_active(uint8_t state) {
 
 uint8_t week_batch_effective_state(const week_batch_scan_ctx *scan, const posts_entry *entry) {
     uint8_t state = state_with(scan->override, entry);
-    if (state == EDITORIAL_POST_SCHEDULED_STATE || entry->revision <= 1u || !state_counts_active(state)) {
+    uint32_t near_slot = 0;
+    if (state == EDITORIAL_POST_SCHEDULED_STATE || !state_counts_active(state)) {
         return state;
     }
-    return posting_content_is_beside_live(scan->content, entry->post_id) ? EDITORIAL_POST_SCHEDULED_STATE : state;
+    if (scan->posts != NULL) near_slot = (entry - scan->posts->entries) % POSTS_CAP & UINT32_MAX;
+    return posting_out_is_held_back(scan->content, entry->post_id, near_slot) ? EDITORIAL_POST_SCHEDULED_STATE : state;
 }
 
 int64_t week_batch_effective_approved_us(const week_batch_override *override, const posts_entry *entry,
@@ -104,11 +107,11 @@ static void group_consider(week_batch_group *group, uint8_t state, int64_t event
 static uint8_t entry_week_state(const week_batch_scan_ctx *scan, const posts_entry *entry,
                                 uint8_t channel, int32_t week_day) {
     int32_t entry_week = 0;
-    uint8_t state = week_batch_effective_state(scan, entry);
-    if (entry->channel != channel || !state_counts_active(state)) return 0u;
-    if (!rules_week_day(scan->rules, entry->event_start_utc, &entry_week)) return 0u;
+    uint8_t state;
+    if (entry->channel != channel || !rules_week_day(scan->rules, entry->event_start_utc, &entry_week)) return 0u;
     if (entry_week != week_day) return 0u;
-    return state;
+    state = week_batch_effective_state(scan, entry);
+    return state_counts_active(state) ? state : 0u;
 }
 
 bool week_batch_group_scan(const week_batch_scan_ctx *scan, uint8_t channel, int32_t week_day,

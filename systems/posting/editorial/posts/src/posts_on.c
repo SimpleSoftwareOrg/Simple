@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/posts/src/posts_internal.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
@@ -210,6 +211,7 @@ void posts_on_reject_wanted(const ev_view *view, const ev_head *head, const edit
         return;
     }
     fill_reject_req(&req, event, tail);
+    req.is_held_back = posting_out_may_drop_text(posts_read_content(view), event->post_id) ? 1u : 0u;
     if (!posts_reject(state, &req, &fact, &room->rejected)) {
         (void)posts_emit_rejected(out, &room->rejected);
         return;

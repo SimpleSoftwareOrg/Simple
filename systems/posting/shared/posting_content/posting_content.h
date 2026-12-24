@@ -134,13 +134,6 @@ typedef struct posting_content_view {
     uint8_t reserved[5];
 } posting_content_view;
 
-typedef struct posting_content_busy {
-    uint32_t scheduled;
-    uint32_t under_way;
-    uint32_t live;
-    uint8_t first_post[EDITORIAL_ID_BYTES];
-} posting_content_busy;
-
 typedef struct posting_content_pictures {
     uint8_t named;
     uint8_t ready;
@@ -172,6 +165,7 @@ bool posting_content_lookup(const posting_content_state *state, const uint8_t pu
                             posting_content_view *out);
 bool posting_content_post_hash(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                uint32_t revision, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
+bool posting_content_glance(const posting_content_state *state, const posting_content_post *post, posting_content_approval *dest);
 bool posting_content_approval_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                  posting_content_approval *out);
 const posting_route_ids *posting_content_sent_place(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
@@ -180,12 +174,12 @@ bool posting_content_stays_online(const posting_content_approval *found);
 uint8_t posting_content_held_why(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_content_waits_only_for(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_content_place_held(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+posting_book_answer posting_content_out_of_post(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+posting_book_answer posting_content_out_of_pub(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+bool posting_content_is_held(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const uint8_t *posting_content_unclear_pub(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                            uint32_t revision);
 const uint8_t *posting_content_without_number(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_content_has_no_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t *route_id);
-bool posting_content_change_has_no_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t *route_id);
-bool posting_content_goes_nowhere(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 core_str_t posting_content_find_route_id(const posting_content_view *view, uint8_t kind);
 bool posting_content_channel_of(const posting_content_state *state, uint8_t channel,
                                 posting_content_channel *out);
@@ -204,7 +198,6 @@ posting_pictures_why posting_content_pictures_check(const posting_content_state 
                                                     ev_bytes tail);
 bool posting_content_picture_out(const posting_content_state *state, const posting_content_picture *picture,
                                  posting_route_address *dest);
-posting_content_busy posting_content_busy_of(const posting_content_state *state, uint8_t channel);
 uint8_t posting_content_role_of(const posting_content_state *state, uint32_t person);
 
 #endif

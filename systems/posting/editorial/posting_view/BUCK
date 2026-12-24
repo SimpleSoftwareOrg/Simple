@@ -14,6 +14,7 @@ c_library(
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/kept_words:kept_words",
+        "//systems/posting/editorial/held_words:held_words",
         "//systems/posting/editorial/lost_words:lost_words",
         "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/need_words:need_words",

@@ -41,7 +41,8 @@ enum {
     POSTING_VIEW_GROUP_KEPT = 14,
     POSTING_VIEW_GROUP_NOWHERE = 15,
     POSTING_VIEW_GROUP_PAUSED = 16,
-    POSTING_VIEW_GROUPS = 17
+    POSTING_VIEW_GROUP_HELD_BACK = 17,
+    POSTING_VIEW_GROUPS = 18
 };
 
 enum { POSTING_VIEW_ROW_POST = 0, POSTING_VIEW_ROW_PUB = 1, POSTING_VIEW_ROW_HELD = 2 };
@@ -120,6 +121,11 @@ bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_fact
 void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_goes_nowhere(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_only_the_place_changed(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_text_is_dropped(const posting_view_facts *facts, const posting_alert_record *record);
+bool posting_facts_alerts_held_back(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_is_held_back(const posting_view_facts *facts, const posts_entry *entry);
+void posting_facts_put_held_back(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
+void posting_view_put_held_back_alert(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_nowhere_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_nowhere_alert(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_is_leaving(const posting_view_facts *facts, const publications_record *rec);

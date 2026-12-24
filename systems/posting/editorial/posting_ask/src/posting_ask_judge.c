@@ -1,4 +1,5 @@
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 
 static week_batch_outlook leaves_of(const posting_ask_run *run, const posts_entry *entry) {

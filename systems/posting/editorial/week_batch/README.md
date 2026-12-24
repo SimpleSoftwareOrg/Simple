@@ -16,6 +16,8 @@ data, no I/O, and no clock read.
   post in week `W` still in `draft` or `stale`. Withdrawn and rejected posts do not block. `scheduled` counts as
   approved for the "N of M approved" view count, but a scheduled post is never held: its time came from a person or from
   the batch.
+- A text that is held back (`posting_out_is_held_back`) or has no free way (`posting_out_way_is_free`) is not planned, and the week does not
+  wait for it.
 - A new text of a post whose older text is online (`posting_content_is_beside_live`) counts like a
   scheduled post in every state: it blocks nothing, is not held, releases no batch and gets no due second. `pub_follow` sends the edit
   on the approval. The answer to `approve` uses the same question. Without the edit right nothing is

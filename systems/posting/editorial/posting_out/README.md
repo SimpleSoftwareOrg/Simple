@@ -1,0 +1,18 @@
+# posting_out
+
+Pure helper: may the approved text of a post go out as a new post? It reads `posting.content` only. No state, no clock.
+
+- `posting_out_text_of(state, post_id)`: what else of this post is online (`posting_content_out_of_post`), how far its own message is
+  (`posting_out_own`), whether this text changes the old message, and whether the channel can change or delete that one.
+- `posting_out_way_is_free`: nothing of the post is or may be online, and there is a free row for its message. `schedule`, the week and the
+  rhythm ask it before they plan a time.
+- `posting_out_is_held_back`: the way is not free, or the approved text once found something online, when it was approved or while it
+  waited, or the sender refused it. Such a text never gets a time by itself again, also when the way is free later: a person calls
+  `schedule`, or approves a new text.
+- `posting_out_may_drop_text`: `reject` may give up this approved text. True only while a wanted post is online beside it and nothing of
+  the text was sent: it has no message of its own, or its change was closed with nothing sent. False while its message is on its way,
+  lost, online or was refused by the channel, and while no older post is online.
+- `posting_content_busy_of`: how many posts of a channel are planned, on their way or live.
+- `posting_content_goes_nowhere`, `posting_content_has_no_place`, `posting_content_change_has_no_place`: the post has no destination.
+  They read the same route as the approval check, so the lists, `schedule` and `approve` cannot disagree. Manual and desk channels
+  never ask for a place.

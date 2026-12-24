@@ -133,12 +133,17 @@ static uint8_t ask_live_approve(ctest_t *test) {
     return ask_live_ask(test, POSTING_TOOL_APPROVE, more);
 }
 
+static void ask_live_newer_text(ctest_t *test) {
+    ask_live_setup(test, true, EDITORIAL_POST_DRAFT);
+    posting_ask_bench_posts()->entries[0].revision = 2u;
+    posting_ask_bench_content()->posts[0].revision = 2u;
+    posting_ask_bench_content()->posts[0].is_live = 0u;
+}
+
 static void t_ask_live_a_correction_of_a_message_that_is_gone_is_not_approved(ctest_t *test) {
-    ask_live_setup(test, true, EDITORIAL_POST_DRAFT);
-    posting_ask_bench_content()->posts[0].older_live = 1u;
+    ask_live_newer_text(test);
     CHECK_EQ_U64(test, ask_live_approve(test), 0);
-    ask_live_setup(test, true, EDITORIAL_POST_DRAFT);
-    posting_ask_bench_content()->posts[0].older_live = 1u;
+    ask_live_newer_text(test);
     ask_live_goes();
     CHECK_EQ_U64(test, ask_live_approve(test), POSTING_REASON_APPROVAL_REFUSED);
     CHECK(test, strstr(ask_live_words, "a later look did not find this post on the channel") != NULL);

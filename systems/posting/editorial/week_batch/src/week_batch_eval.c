@@ -155,15 +155,15 @@ static void release_group(week_batch_eval *eval, const week_batch_group *group, 
 
 static bool waits_for_batch(const week_batch_eval *eval, const posts_entry *entry) {
     int32_t week_day = 0;
-    if (week_batch_effective_state(&eval->scan, entry) != EDITORIAL_POST_APPROVED_STATE ||
-        !week_batch_rule_on(eval->scan.rules, eval->scan.override, entry->channel)) {
+    if (!week_batch_rule_on(eval->scan.rules, eval->scan.override, entry->channel)) {
         return false;
     }
     if (entry->event_start_utc <= eval->now_utc - WEEK_BATCH_LOOK_BACK_S && !is_new_approval(eval, entry)) {
         return false;
     }
     return rules_week_day(eval->scan.rules, entry->event_start_utc, &week_day) &&
-           !week_batch_is_released(eval->batch, entry->channel, week_day);
+           !week_batch_is_released(eval->batch, entry->channel, week_day) &&
+           week_batch_effective_state(&eval->scan, entry) == EDITORIAL_POST_APPROVED_STATE;
 }
 
 static bool group_is_ready(week_batch_eval *eval, const week_batch_group *group, int64_t *out_deadline) {
