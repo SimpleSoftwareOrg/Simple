@@ -9,18 +9,21 @@
 enum { DAY_TEXT_BYTES = 16 };
 
 static const args_field date_field = {.name = "date", .wrong = "date must be a day such as 2026-12-05"};
-static const args_field from_field = {.name = "from", .missing = "from is required with to",
-                                      .wrong = "from must be a day such as 2026-12-01"};
-static const args_field to_field = {.name = "to", .missing = "to is required with from", .wrong = "to must be a day such as 2026-12-07"};
+static const args_field from_field = {.name = "from_date", .missing = "from_date is required with to_date",
+                                      .wrong = "from_date must be a day such as 2026-12-01"};
+static const args_field to_field = {.name = "to_date", .missing = "to_date is required with from_date",
+                                    .wrong = "to_date must be a day such as 2026-12-07"};
 
 static void read_range(const recipes_ask_run *run, recipes_ask_nights *nights) {
-    (void)argday_day_2000(run->reader, &from_field, &nights->from);
-    (void)argday_day_2000(run->reader, &to_field, &nights->until);
+    args_field first = args_old_spelling(run->reader, &from_field, "from");
+    args_field last = args_old_spelling(run->reader, &to_field, "to");
+    (void)argday_day_2000(run->reader, &first, &nights->from);
+    (void)argday_day_2000(run->reader, &last, &nights->until);
     if (args_failing(run->reader)) return;
     if (nights->until < nights->from) {
-        args_fail(run->reader, "to must not be before from");
+        args_fail(run->reader, "to_date must not be before from_date");
     } else if (nights->until - nights->from >= RECIPES_ASK_NIGHTS_MAX) {
-        args_fail(run->reader, "from to to spans at most 400 nights");
+        args_fail(run->reader, "from_date to to_date spans at most 400 nights");
     }
 }
 
@@ -43,23 +46,28 @@ static void check_kept(const recipes_ask_run *run, const recipes_ask_nights *nig
     args_fail_named(run->reader, name, rest);
 }
 
+static bool is_ranged(const args_reader *reader) {
+    return args_value(reader, "from_date") != NULL || args_value(reader, "to_date") != NULL || args_value(reader, "from") != NULL ||
+           args_value(reader, "to") != NULL;
+}
+
 bool recipes_ask_read_nights(const recipes_ask_run *run, recipes_ask_nights *nights) {
-    static const char *const keys[] = {"date", "from", "to"};
+    static const char *const keys[] = {"date", "from_date", "to_date", "from", "to"};
     bool dated = args_value(run->reader, "date") != NULL;
-    bool ranged = args_value(run->reader, "from") != NULL || args_value(run->reader, "to") != NULL;
+    bool ranged = is_ranged(run->reader);
     memset(nights, 0, sizeof *nights);
-    recipes_ask_known(run, keys, 3);
+    recipes_ask_known(run, keys, 5);
     if (args_failing(run->reader)) return false;
     if (dated && ranged) {
-        args_fail(run->reader, "give date, or from and to, not both");
+        args_fail(run->reader, "give date, or from_date and to_date, not both");
     } else if (!dated && !ranged) {
-        args_fail(run->reader, "date, or from and to, is required");
+        args_fail(run->reader, "date, or from_date and to_date, is required");
     } else if (dated) {
         read_date(run, nights);
     } else {
         read_range(run, nights);
     }
-    check_kept(run, nights, dated ? "date" : "from");
+    check_kept(run, nights, dated ? "date" : "from_date");
     return !args_failing(run->reader);
 }
 

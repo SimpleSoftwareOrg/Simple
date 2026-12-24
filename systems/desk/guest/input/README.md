@@ -16,7 +16,8 @@ Holds no writable static data, performs no I/O, and reads no clock or random sou
   layout (`EVTEST_INVALID`) before this module runs, with no output and no state change. Empty text, invalid UTF-8,
   and control characters other than `\n` and `\t` emit `guest.input_refused` (`GUEST_REFUSE_BAD_TEXT`, 5).
 - **Refused chords:** `guest.input_key_wanted` allows only the closed `key_name` set: `Enter`, `Tab`, `Shift+Tab`,
-  `Escape`, `Backspace`, `ArrowDown`, `ArrowUp`, and `Space`. It refuses `Ctrl`, `Alt`, and `Super` modifiers,
+  `Escape`, `Backspace`, `ArrowDown`, `ArrowUp`, `Space`, and `Alt+Home`, the browser's start page, which no
+  playbook can name. It refuses every other use of the `Ctrl`, `Alt`, and `Super` modifiers,
   `F1..F12`, `Super`, and `Shift` with any key other than `Tab` (`GUEST_REFUSE_CHORD`, 2), including all developer
   tools, address bar, reload, quit, new tab/window, close, downloads/history, view source, print/save, and
   window/terminal switching chords. Any other key code, including unlisted keys and bad modifier bits, is refused
@@ -38,6 +39,11 @@ Holds no writable static data, performs no I/O, and reads no clock or random sou
   A second intent while active emits `guest.input_refused` (`GUEST_REFUSE_BUSY`).
   `guest.input_failed` matching the in-flight `request_id` emits `guest.input_refused` (`GUEST_REFUSE_DRIVER`)
   and clears the intent.
+- **Ends:** `guest.input_end_wanted` (the host sends it when a run ends or a page run wants everything released),
+  `guest.console_locked`, `guest.console_unlocked`, `guest.monitor_down` and the start of the application end the
+  intent that is under way. Nothing is emitted: whoever ended it says why. An answer to a part of an ended intent is
+  ignored, and the next intent is accepted. The host lets go of keys and buttons and sends no part that was still
+  waiting.
 
 ## Failure reasons
 
@@ -54,4 +60,5 @@ Holds no writable static data, performs no I/O, and reads no clock or random sou
 - `tests/input_audit_blob_test.c`: blob type validation boundaries and refusal details.
 - `tests/input_audit_caps_test.c`: actions, runs, submits and sites caps at the value and one past.
 - `tests/input_audit_driver_test.c`: driver failure mid-sequence, cleared pending state, and stale acknowledgements.
+- `tests/input_ends_test.c`: every cause of an end in the middle of every intent, and late answers.
 - `tests/input_fuzz.c`: fuzz target covering intents, controls, type length mismatches, and blob type requests.

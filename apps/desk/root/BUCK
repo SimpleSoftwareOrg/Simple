@@ -7,6 +7,7 @@ c_library(
         "desk_root_args.c",
         "desk_root_ctl_io.c",
         "desk_root_guest_args.c",
+        "desk_root_link.c",
         "desk_root_modes.c",
         "desk_root_transport.c",
     ],
@@ -43,6 +44,18 @@ c_binary(
 )
 
 c_library(
+    name = "desk_root_pages_kit",
+    srcs = ["tests/desk_root_pages_kit.c"],
+    headers = ["tests/desk_root_pages_kit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        ":desk_root_kit",
+        "//lib/sim/readsim:readsim",
+        "//systems/desk/work/page_run:page_run",
+    ],
+)
+
+c_library(
     name = "desk_root_kit",
     srcs = [
         "tests/desk_root_kit.c",
@@ -54,6 +67,7 @@ c_library(
         "//lib/fmt/sha256:sha256",
         "//lib/sim/qmpsim:qmpsim",
         "//lib/sim/simclock:simclock",
+        "//lib/sim/simforeign:simforeign",
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
         "//systems/desk/guest/console_lock:console_lock",
@@ -86,6 +100,18 @@ c_test(
 )
 
 c_test(
+    name = "desk_root_screen_check_test",
+    srcs = ["tests/desk_root_screen_check_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "desk_root_real_check_test",
+    srcs = ["tests/desk_root_real_check_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
     name = "desk_root_fault_test",
     srcs = ["tests/desk_root_fault_test.c"],
     deps = _TEST_DEPS,
@@ -94,6 +120,30 @@ c_test(
 c_test(
     name = "desk_root_site_ctl_test",
     srcs = ["tests/desk_root_site_ctl_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "desk_root_pages_test",
+    srcs = ["tests/desk_root_pages_test.c"],
+    deps = _TEST_DEPS + [":desk_root_pages_kit"],
+)
+
+c_test(
+    name = "desk_root_opening_test",
+    srcs = ["tests/desk_root_opening_test.c"],
+    deps = _TEST_DEPS + [":desk_root_pages_kit"],
+)
+
+c_test(
+    name = "desk_root_stops_test",
+    srcs = ["tests/desk_root_stops_test.c"],
+    deps = _TEST_DEPS + [":desk_root_pages_kit"],
+)
+
+c_test(
+    name = "desk_root_input_ends_test",
+    srcs = ["tests/desk_root_input_ends_test.c"],
     deps = _TEST_DEPS,
 )
 

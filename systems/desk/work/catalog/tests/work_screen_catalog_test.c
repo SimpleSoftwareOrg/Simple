@@ -44,7 +44,7 @@ static void t_work_screen_entries_pin_kinds_sizes_and_offsets(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_FRAMECHECK_WANTED, 8273);
     CHECK_EQ_U64(test, WORK_FRAMECHECK_DONE, 8274);
     CHECK_EQ_U64(test, WORK_SCREEN_CHECKS_LOADED, 8275);
-    CHECK_EQ_U64(test, WORK_ENTRIES, 85);
+    CHECK_EQ_U64(test, WORK_ENTRIES, 96);
     CHECK_EQ_U64(test, sizeof(work_screen_check), 48);
     CHECK_EQ_U64(test, offsetof(work_screen_check, step_index), 0);
     CHECK_EQ_U64(test, offsetof(work_screen_check, kind), 2);
@@ -64,8 +64,8 @@ static void t_work_screen_entries_pin_kinds_sizes_and_offsets(ctest_t *test) {
 static void t_work_screen_entries_pin_catalog_links(ctest_t *test) {
     evcat_report report;
     CHECK_EQ_U64(test, sizeof(work_screen_checks_loaded), 40);
-    CHECK_EQ_U64(test, work_catalog.entry_count, 85);
-    CHECK_EQ_U64(test, work_catalog.library_count, 4);
+    CHECK_EQ_U64(test, work_catalog.entry_count, 96);
+    CHECK_EQ_U64(test, work_catalog.library_count, 5);
     CHECK_EQ_STR(test, work_catalog.entries[81]->name, "framecheck.wanted");
     CHECK_EQ_STR(test, work_catalog.entries[82]->name, "framecheck.done");
     CHECK_EQ_STR(test, work_catalog.entries[83]->name, "work.screen_checks_loaded");

@@ -6,9 +6,10 @@
 
 #include "lib/mod/guestmon/catalog/guestmon_catalog.h"
 #include "lib/rt/evcat/evcat.h"
+#include "lib/rt/evcat/tests/model_rows.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 
-enum { OWN_ENTRIES = 55, PAYLOAD_CAP = 2100, HEADER_BYTES = 2, RANGE_ROWS = 28 };
+enum { OWN_ENTRIES = 56, PAYLOAD_CAP = 2100, HEADER_BYTES = 2, MODEL_ROWS_MAX = 64, RANGE_ROWS = 28 };
 
 _Static_assert(OWN_ENTRIES == GUEST_ENTRIES, "guest_values_fuzz covers every entry");
 
@@ -63,6 +64,7 @@ static const shape shapes[OWN_ENTRIES] = {
     {8, 0, {0, 0}, {0, 0}},
     {16, 0, {9, 7}, {0, 0}},
     {8, 0, {0, 0}, {0, 0}},
+    {8, 0, {0, 8}, {0, 0}},
 };
 
 static const range_row ranges[RANGE_ROWS] = {
@@ -74,7 +76,7 @@ static const range_row ranges[RANGE_ROWS] = {
     {30, 14, 1, 0, 1},        {33, 4, 1, 0, 1},
     {42, 8, 2, 0, 32767},     {42, 10, 2, 0, 32767},  {43, 8, 1, 1, 3},
     {43, 9, 1, 0, 1},         {44, 8, 2, 1, GUESTMON_KEY_CODE_MAX},      {44, 10, 1, 0, 1},
-    {47, 16, 4, 1, 1048576},  {48, 16, 1, 1, 10},     {50, 8, 1, 1, 8},
+    {47, 16, 4, 1, 1048576},  {48, 16, 1, 1, 11},     {50, 8, 1, 1, 8},
     {51, 8, 1, 1, 3},         {53, 8, 1, 1, 6},
 };
 
@@ -133,12 +135,26 @@ static void shape_payload(const shape *model, uint32_t *length) {
     }
 }
 
+static model_row catalog_rows[MODEL_ROWS_MAX];
+
+static void require_model_rows(uint8_t entry) {
+    const ev_entry *catalog = guest_catalog.entries[entry];
+    size_t used = 0;
+    for (size_t index = 0; index < RANGE_ROWS; index++) {
+        if (ranges[index].entry != entry) continue;
+        require(used < MODEL_ROWS_MAX);
+        catalog_rows[used++] = (model_row){ranges[index].offset, ranges[index].bytes, 1u, ranges[index].low, ranges[index].high};
+    }
+    require(model_rows_equal(&(model_part){catalog->name, catalog->fields, catalog->field_count, catalog_rows, used}));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t entry;
     uint32_t length;
     evcat_validity layout;
     if (size < HEADER_BYTES) return 0;
     entry = data[0] % OWN_ENTRIES;
+    require_model_rows(entry);
     length = (uint32_t)(size - HEADER_BYTES > PAYLOAD_CAP ? PAYLOAD_CAP : size - HEADER_BYTES);
     memset(buffer, 0, sizeof buffer);
     memcpy(buffer, data + HEADER_BYTES, length);

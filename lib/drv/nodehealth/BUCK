@@ -1,0 +1,11 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "nodehealth",
+    srcs = ["src/nodehealth.c"],
+    headers = ["nodehealth.h"],
+    exported_deps = ["//lib/mod/nodework/catalog:catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "nodehealth_test", srcs = ["tests/nodehealth_test.c"], deps = [":nodehealth"])

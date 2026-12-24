@@ -19,19 +19,19 @@ static const char whole_output[] =
     "rule\tprognosis\tmean_ms\tninety_ms\tninety_nine_ms\tshort_ninety_ms\tlongest_wait_ms\tended\tstopped\tnever_fits\t"
     "left_waiting\tprocessor_permille\tbooked_above_size\tidle_while_fitting_ms\tpushed_out\n"
     "arrival, first fit\tfixed\t784030\t1737343\t2386048\t1714258\t1250329\t366\t252\t0\t0\t443\t0\t0\t0\n"
-    "placerule\tfixed\t847368\t1709611\t2299660\t1459341\t1431885\t366\t252\t0\t0\t453\t0\t0\t0\n"
+    "placerule\tfixed\t857282\t1732586\t2454930\t1584526\t1600060\t366\t252\t0\t0\t443\t0\t0\t0\n"
     "arrival, first fit\tstatistics\t644680\t1759693\t2139169\t1706589\t1387871\t366\t87\t0\t0\t373\t0\t0\t0\n"
-    "placerule\tstatistics\t648263\t1739420\t2597782\t1691075\t1557595\t366\t96\t0\t0\t353\t0\t0\t0\n"
+    "placerule\tstatistics\t653618\t1647342\t2541983\t1569688\t1729402\t366\t90\t0\t0\t352\t0\t0\t0\n"
     "arrival, first fit\ttrue memory and disk space\t244716\t637602\t864959\t601003\t846047\t366\t0\t0\t0\t559\t0\t0\t0\n"
-    "placerule\ttrue memory and disk space\t231078\t678128\t1088036\t642309\t1188999\t366\t0\t0\t0\t563\t0\t0\t0\n"
+    "placerule\ttrue memory and disk space\t235516\t714033\t1085220\t684227\t1205958\t366\t0\t0\t0\t556\t0\t0\t0\n"
     "arrival, first fit\tall true\t237034\t661706\t845600\t635859\t819229\t366\t0\t0\t0\t571\t0\t0\t0\n"
-    "placerule\tall true\t228181\t760407\t1149575\t663248\t1150181\t366\t0\t0\t0\t553\t0\t0\t0\n"
+    "placerule\tall true\t221221\t726288\t1215841\t657493\t1233821\t366\t0\t0\t0\t552\t0\t0\t0\n"
     "\n"
     "prognosis\tfaster_percent\tmore_stopped\tslower_seeds\tgoal\n"
-    "fixed\t-8\t0\t3\tnot reached\n"
-    "statistics\t0\t26\t2\tnot reached\n"
-    "true memory and disk space\t5\t0\t0\treached\n"
-    "all true\t3\t0\t0\tnot reached\n";
+    "fixed\t-9\t0\t3\tnot reached\n"
+    "statistics\t-1\t7\t2\tnot reached\n"
+    "true memory and disk space\t3\t0\t0\tnot reached\n"
+    "all true\t6\t0\t0\treached\n";
 
 static kit_written g_first;
 static kit_written g_second;

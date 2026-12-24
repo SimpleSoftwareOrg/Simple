@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "agentrow",
+    srcs = [
+        "src/agentrow_rows.c",
+        "src/agentrow_words.c",
+    ],
+    headers = ["agentrow.h"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "agentrow_words_test",
+    srcs = ["tests/agentrow_words_test.c"],
+    deps = [":agentrow"],
+)
+
+c_fuzz(
+    name = "agentrow_words_fuzz",
+    srcs = ["tests/agentrow_words_fuzz.c"],
+    deps = [":agentrow"],
+)

@@ -52,7 +52,8 @@ A `work.verify_asked` with `run_id` `WORK_LANDMARK_RUN_ID`, an open request hash
 playbook hash, and a local record at the remembered landmark step takes the local path. Its pending request
 uses `WORK_QKIND_LANDMARK` and selects records at the remembered landmark step. Every reply carries
 `WORK_QKIND_LANDMARK`, the ask's `run_id` and `step_index`; `ASK_MODEL` then runs the model path, while
-`ANSWER_NO` replies `WORK_VERIFY_NO`. Without matching records, without an open request, or for another
+`ANSWER_NO` replies `WORK_VERIFY_NO`. A stored picture that says no is final here: after a `NO_MATCH` of any of the records the model is
+never asked, it is asked only when no comparison came about (outcomes 3..7). Without matching records, without an open request, or for another
 playbook hash the model path bytes are unchanged. Landmark checks do not change the run's local counters.
 
 The run's counters `local_asked`, `local_matched`, `local_model` and `local_no` count local step screen and
