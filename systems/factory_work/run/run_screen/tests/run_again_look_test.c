@@ -95,6 +95,12 @@ static bool chain_is_empty(void) {
     return look_kit_emits() && look_kit_has("\"chain\":\"\"") && !look_kit_has("\"patch_facts\",\"patch_chain\"");
 }
 
+static void check_published_successor(ctest_t *test) {
+    look_kit_ledger.rows[look_kit_ledger.used - 1u].pull = 7;
+    CHECK(test, chain_is("\"chain\":\"Publish is off: run 2000, which went on from this one, is published.\""));
+    CHECK(test, look_kit_has("\"publish\":false"));
+}
+
 static void t_the_page_says_where_the_run_stands(ctest_t *test) {
     run_ledger_row *row = open_patch();
     CHECK(test, chain_is_empty());
@@ -107,7 +113,8 @@ static void t_the_page_says_where_the_run_stands(ctest_t *test) {
     row->tries = RUN_TRIES_MAX;
     CHECK(test, chain_is("\"chain\":\"Three tries were made from this patch. Finish it by hand, or start the issue again.\""));
     add_follower(RUN_PHASE_FAILED);
-    CHECK(test, chain_is("\"chain\":\"Run 2000 continues this one.\"") && look_kit_has("\"publish\":true"));
+    CHECK(test, chain_is("\"chain\":\"Run 2000 went on from this one.\"") && look_kit_has("\"publish\":true"));
+    check_published_successor(test);
     look_kit_view.patch.what = RUN_SHOW_SAID;
     CHECK(test, chain_is_empty());
 }

@@ -17,11 +17,19 @@ static void say_cut_off(core_buf_t *text, const run_ledger_book *book, const run
     run_tools_put(text, run_ledger_goes_on(book, row) ? "try again with a note (factory_again), retry or discard it" : "retry or discard it");
 }
 
+static bool say_published_after(core_buf_t *text, const run_ledger_book *book, uint64_t run_id) {
+    const run_ledger_row *later = run_ledger_published_after(book, run_id);
+    if (later == NULL) return false;
+    run_tools_put_number(text, ": publish is not possible, run ", later->run_id, ", which went on from it, is published");
+    return true;
+}
+
 static void say_state_now(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
     const run_ledger_row *row = run_ledger_find(book, answer->run_id);
     bool ended = run_ledger_ending(row) != RUN_ENDING_NONE;
     run_tools_put_number(text, "run ", answer->run_id, ended ? ": " : " is ");
     run_tools_put(text, row == NULL ? "gone" : run_tools_state_word(row));
+    if (answer->verb == RUN_VERB_PUBLISH && say_published_after(text, book, answer->run_id)) return;
     if (answer->verb == RUN_VERB_PUBLISH && run_ledger_half_done(row)) {
         say_cut_off(text, book, row);
         return;

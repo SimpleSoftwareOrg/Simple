@@ -65,6 +65,18 @@ static void t_a_publish_names_the_run_that_goes_on(ctest_t *test) {
     CHECK_EQ_STR(test, words(), "Publish was refused: run 2000 is continuing this patch. Wait for it, or stop it first.");
 }
 
+static void t_a_publish_after_a_published_successor_says_so(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    row->verdict = RUN_PATCH_GOOD;
+    look_kit_ledger.used = 2;
+    look_kit_ledger.rows[1] = *row;
+    look_kit_ledger.rows[1].run_id = OTHER;
+    look_kit_ledger.rows[1].parent = row->run_id;
+    look_kit_ledger.rows[1].pull = 7;
+    CHECK_EQ_STR(test, refused(RUN_VERB_PUBLISH, RUN_ANSWER_WRONG_STATE, RUN_SCREEN_AGAIN_NONE),
+                 "Publish was refused: run 2000, which went on from it, is published.");
+}
+
 static size_t longest_of(uint8_t verb, uint8_t mark) {
     size_t most = 0;
     for (uint8_t answer = RUN_ANSWER_TAKEN; answer <= RUN_ANSWER_GONE; answer++) {
@@ -86,4 +98,5 @@ CTEST_SUITE("run_refusals",
             {"a_refused_note_names_the_run_in_the_way", t_a_refused_note_names_the_run_in_the_way},
             {"a_retry_keeps_its_words", t_a_retry_keeps_its_words},
             {"a_publish_names_the_run_that_goes_on", t_a_publish_names_the_run_that_goes_on},
+            {"a_publish_after_a_published_successor_says_so", t_a_publish_after_a_published_successor_says_so},
             {"no_new_refusal_is_longer_than_a_discard", t_no_new_refusal_is_longer_than_a_discard})

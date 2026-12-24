@@ -138,8 +138,7 @@ static void t_a_follow_up_with_opencode_goes_the_whole_way(ctest_t *test) {
     check_follow_up(test, AGAIN_OPENCODE);
     check_publish(test, follower.run_id, true);
     CHECK(test, names('P', with_run("HEAD:refs/heads/agent/576-", follower.run_id)));
-    check_publish(test, parent.run_id, false);
-    CHECK(test, names('P', with_run("HEAD:refs/heads/agent/576-", parent.run_id)));
+    CHECK(test, again_bench_refuses("publish", parent.run_id, "which went on from it, is published"));
     CHECK(test, again_bench_close());
 }
 
@@ -147,7 +146,7 @@ static void t_a_follow_up_with_agy_goes_the_whole_way(ctest_t *test) {
     check_follow_up(test, AGAIN_AGY);
     check_publish(test, follower.run_id, true);
     CHECK(test, names('P', with_run("HEAD:refs/heads/agent/576-", follower.run_id)));
-    check_publish(test, parent.run_id, false);
+    CHECK(test, again_bench_refuses("publish", parent.run_id, "which went on from it, is published"));
     CHECK(test, again_bench_close());
 }
 

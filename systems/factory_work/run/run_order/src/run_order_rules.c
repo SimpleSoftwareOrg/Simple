@@ -83,7 +83,8 @@ static void choose_row(run_order_choice *choice, const run_ledger_book *book, co
     }
     choice->run_id = row->run_id;
     choice->issue = row->issue;
-    if (!run_ledger_can(row, asked->verb)) choice->answer = RUN_ANSWER_WRONG_STATE;
+    bool published = asked->verb == RUN_VERB_PUBLISH && run_ledger_published_after(book, row->run_id) != NULL;
+    if (!run_ledger_can(row, asked->verb) || published) choice->answer = RUN_ANSWER_WRONG_STATE;
     else if (asked->verb == RUN_VERB_PUBLISH) check_publish_busy(choice, book, row);
     if (asked->verb == RUN_VERB_RETRY) keep_limits(choice, row);
 }
