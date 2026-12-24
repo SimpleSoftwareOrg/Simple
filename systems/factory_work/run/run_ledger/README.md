@@ -88,6 +88,8 @@ All readers accept NULL and an empty book.
 | `run_ledger_follower(book, run_id)` | the newest row with this run as `parent`, else NULL (`run_id` 0 gives NULL) |
 | `run_ledger_pressed_after(book, run_id)` | the number of the newest row with this run as `parent` that a press in a window started, else 0 |
 | `run_ledger_continued_by(book, run_id)` | the newest working row with this run as `parent`, else NULL (`run_id` 0 gives NULL) |
+| `run_ledger_working_after(book, run_id)`, `run_ledger_publishing_after`, `run_ledger_published_after` | the newest row that went on from this run at any remove (`run_ledger_went_on_from`) and is at work, publishing, or published, else NULL |
+| `run_ledger_may_publish(book, row)` | whether Publish may be offered: the row allows it and none of the three names a run |
 | `run_ledger_beside(book)` | the run in the row above the card: the second one at work, or the one that was at work when the newest was asked for (`beside`, folded from the starts; an older log has the same starts, so nothing new is stored) |
 | `run_ledger_has_said(row)`, `run_ledger_has_words(row)` | whether the agent's words are stored; the second also with only a report, but not for a run made before `run.said`: its report passed an older key scan |
 | `run_ledger_conflicts(row)` | whether its pull request is open and conflicts with main |
