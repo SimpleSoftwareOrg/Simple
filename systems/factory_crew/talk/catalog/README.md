@@ -35,7 +35,8 @@ takes every value. An i64 begins at 0. A u16 or u32 without a range takes every 
 ## Meaning of the fields
 
 - The time and the number of an event stand in its head and are not repeated. `_us` counts like the time in the head: microseconds since 1970.
-- `from_run`, `run`: the number of the `work.seat_given` that started the run. `said`: the number of a `talk.said`.
+- `from_run`, `run`: the number of the `work.seat_given` that started the run. `said`: the number of a `talk.said`. In
+  `talk.given` it is the number of the event that was handed over: a `talk.said`, a `talk.answered`, or an event of a notice.
 - `item`, `goal`: the numbers of the piece of work and of its goal, as in `work.seat_given`; 0: the run works on no piece of work.
 - **A message never names a receiver** (agents-R5). `kind` and `about` decide who gets it. `about` is the number of what it is about, 0: only the
   text says it. In an answer it is the number of the question.
@@ -43,7 +44,8 @@ takes every value. An i64 begins at 0. A u16 or u32 without a range takes every 
 - `author`: the person, or the run of the lead or agent; 0 when the default holds. `choice`: the chosen one, 0: only the text says it.
 - `text_seal`: 0 is plain; any other number is the version of the key of the person in `author` that sealed the text, as in `work.crew_asked`. A sealed
   text needs 40 bytes of the 4,096 for the seal. Only words of a person are ever sealed. The edge seals, no module opens anything.
-- `key`: a number that the box chose for its wait. `run` and `key` together are one wait: the same two again are a repeat after a cut line.
+- `key`: a number that the box chose for its wait. It is new for each wait, also for the call after "still waiting". `run` and `key` together
+  are one wait, and a wait has one end. The same two again are a repeat of the same call, for example after a cut line, and change nothing.
 - In a wait `about` is the number of the question, the landing or the account; 0: any. `warm_s` is how long the program keeps its context warm and
   `context_tokens` how large that is; 0: not known. `result` is the number of the event that ended the wait; 0 unless `why` is 1.
 - `step`: the number of the step the run works on, as `step.seq` in `work.seat_asked`. `call_bytes`: length of the arguments. `tool`: the number in the
@@ -69,7 +71,16 @@ catalog has `crew_talk_said_holds` (`crew_said.h`, target `:said`). It refuses a
 of them, without an end or without a word whether it can be undone (agents-R7), an answer without its question, and any other message with such fields.
 Who writes a `talk.said` asks it first; who folds one leaves out what it refuses. Whether the text says the same is the work of `talkform`.
 
-A reader also refuses an answer whose `choice` is none of the question's, a default with an `author` or a text, and any other answer without an `author`.
+Two rules more are the duty of the writer, who keeps them with `lib/fmt/talkform`: a question ends 5 minutes to 7 days after it was asked, and the
+default of what cannot be undone is "no".
+
+A reader also refuses these answers (`talk.answered`):
+
+- a `choice` that is none of the question's;
+- a default with an `author` or a text, or with another `choice` than the `default_choice` of its question;
+- any other answer without an `author`;
+- an answer of a person, a lead or an agent with `choice` 0 and no text;
+- a `text_seal` other than 0 when the author is no person.
 
 ## Files
 
