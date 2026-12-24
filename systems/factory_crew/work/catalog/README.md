@@ -53,11 +53,11 @@ Each field with its place, type and range. "not 0" for a u64 is 1 to 2^63 - 1. E
 | `work.account_lent` | 0 `account` u64, not 0; 8 `owner` u64, not 0; 16 `person` u64; 24 `goal` u64; 32 `until_us` i64; 40 `state` u8, 1 to 3; 41 `reserved` u8[7] |
 | `work.account_bound` | 0 `goal` u64; 8 `account` u64, not 0; 16 `person` u64, not 0; 24 `vendor` u8, 1 to 32; 25 `reserved` u8[7] |
 | `work.vendor_rule` | 0 `read_us` i64; 8 `person` u64, not 0; 16 `page_digest` u8[32]; 48 `vendor` u8, 1 to 32; 49 `own_program_only` u8, 0 to 2; 50 `login_on_server` u8, 0 to 2; 51 `account_change` u8, 0 to 3; 52 `public_code` u8, 0 to 2; 53 `reserved` u8[3] |
-| `work.limit_seen` | 0 `account` u64, not 0; 8 `read_us` i64; 16 `resets_us` i64; 24 `early_end_us` i64; 32 `late_end_us` i64; 40 `used_ppm` u32; 44 `pace_ppm_per_hour` u32; 48 `window` u8, 1 to 32; 49 `state` u8, 1 to 7; 50 `known` u8, 0 to 31; 51 `source` u8, 1 to 2; 52 `reserved` u8[4] |
-| `work.pace_changed` | 0 `account` u64, not 0; 8 `owner` u64, not 0; 16 `since_us` i64; 24 `resets_us` i64; 32 `forecast_ppm` u32; 36 `goal_ppm` u32; 40 `window` u8, 1 to 32; 41 `state` u8, 0 to 3; 42 `reserved` u8[6] |
+| `work.limit_seen` | 0 `account` u64, not 0; 8 `read_us` i64; 16 `resets_us` i64; 24 `early_end_us` i64; 32 `late_end_us` i64; 40 `used_ppm` u32; 44 `pace_ppm_per_hour` u32; 48 `window` u8, 1 to 32; 49 `state` u8, 1 to 7; 50 `known` u8, 0 to 31; 51 `source` u8, 1 to 2; 52 `limit_group` u8, 0 to 32; 53 `reserved` u8[3] |
+| `work.pace_changed` | 0 `account` u64, not 0; 8 `owner` u64, not 0; 16 `since_us` i64; 24 `resets_us` i64; 32 `forecast_ppm` u32; 36 `goal_ppm` u32; 40 `window` u8, 1 to 32; 41 `state` u8, 0 to 3; 42 `limit_group` u8, 0 to 32; 43 `reserved` u8[5] |
 | `work.reset_held` | 0 `account` u64, not 0; 8 `person` u64, not 0; 16 `valid_until_us` i64; 24 `count` u8, 0 to 32; 25 `reserved` u8[7] |
 | `work.purse_set` | 0 `purse` u64, not 0; 8 `above` u64; 16 `person` u64, not 0; 24 `login` u64; 32 `limit` u64; 40 `act` u64; 48 `period` u8, 1 to 2; 49 `kind` u8, 1 to 3; 50 `reserved` u8[6] |
-| `work.purse_used` | 0 `purse` u64, not 0; 8 `run` u64; 16 `answer` u64; 24 `amount` u64; 32 `basis` u8, 1 to 3; 33 `reserved` u8[7] |
+| `work.purse_used` | 0 `purse` u64, not 0; 8 `run` u64; 16 `answer` u64, not 0; 24 `amount` u64; 32 `basis` u8, 1 to 3; 33 `reserved` u8[7] |
 | `work.purse_shut` | 0 `purse` u64, not 0; 8 `used` u64; 16 `limit` u64; 24 `reason` u8, 1 to 3; 25 `reserved` u8[7] |
 | `work.role_set` | 0 `person` u64, not 0; 8 `exam` u64; 16 `job` u8, 1 to 32; 17 `work_class` u8, 1 to 2; 18 `rung` u8, 0 to 7; 19 `program` u8, 1 to 32; 20 `effort` u8, 0 to 5; 21 `vendor` u8, 1 to 32; 22 `model_bytes` u16, 1 to 64 |
 | `work.seat_asked` | 0 `step.seq` u64, not 0; 8 `step.cluster` u32, not 0; 12 `step.epoch` u32, not 0; 16 `item` u64, not 0; 24 `goal` u64, not 0; 32 `person` u64, not 0; 40 `run_before` u64; 48 `tokens_left` u64; 56 `minutes_left` u32; 60 `job` u8, 1 to 32; 61 `work_class` u8, 1 to 2; 62 `is_public` u8, 0 to 1; 63 `faults` u8, 0 to 32; 64 `level` u8, 1 to 4; 65 `worst_origin` u8, 1 to 4; 66 `own_work` u8, 0 to 1; 67 `place` u8, 0 to 16; 68 `marks` u8, 0 to 1; 69 `reserved` u8[3] |
@@ -85,7 +85,16 @@ Each field with its place, type and range. "not 0" for a u64 is 1 to 2^63 - 1. E
   goal above it is its own goal. **An answer in a talk** (job 9) is no step of an item: `step.seq` is the number of `chat.answer_wanted`,
   `item` and `goal` are the number of the talk.
 - `person`, `owner`: a person of the factory, from 1. `person` 0 in `account_lent` is everybody.
-- **A choice that will grow** has room up to 32: `job`, `vendor`, `program`, `window`. A model is a name in the text and never a number.
+- **One limit of an account** is `account`, `window` and `limit_group` together, in `limit_seen` and in `pace_changed`. An account can have several limits
+  of the same length, for example a weekly one for each group of models. `limit_group` tells them apart; 0 is the limit of the whole account. Its numbers
+  belong to the vendor of the account. A limit whose name has no number yet is not written and counts as not known, until it gets the next free number
+  in the table below. It never goes under the number of another one.
+- **One amount of a purse** is `purse`, `run` and `answer` together: a second row with the same three is a repeat and changes nothing. `answer` is never 0.
+  With a `run` it is the place of the answer among the answers of this run, from 1, in the order in which each first appears in the output of the run.
+  An answer that is read again, also after a restart, keeps its place; it is written once, when it is whole. A run that goes on with an
+  older session begins at 1 again and counts only its own answers. **A bill** (`basis` 3) has `run` 0, and `answer` is the number of the `crew_asked` that noted it,
+  so the bills of two months are two amounts.
+- **A choice that will grow** has room up to 32: `job`, `vendor`, `program`, `window`, `limit_group`. A model is a name in the text and never a number.
 
 ### Rules that stand in the layouts
 
@@ -141,6 +150,7 @@ most 64 bytes, with room of 40 for the seal.
 | `own_program_only`, `login_on_server`, `public_code` | 0 not known, 1 yes, 2 no. Not known counts as the answer that forbids |
 | `account_change` | 0 not known, 1 never, 2 by a person, 3 by itself |
 | `window` | 1 some hours, 2 a week, 3 a month |
+| `limit_group` | 0 the whole account. Anthropic: 1 `seven_day_overage_included`. Google: 1 the Gemini models, 2 the models of other makers |
 | `state` in `limit_seen` | 1 empty, 2 stale, 3 no pace, 4 no reset, 5 lasts, 6 may empty, 7 empties: the states of `tools/lake/usage/window` in their order |
 | `known` in `limit_seen` | bits: 1 used, 2 reset, 4 pace, 8 early end, 16 late end |
 | `source` | 1 the usage command, 2 a refusal of the vendor |
@@ -169,11 +179,11 @@ most 64 bytes, with room of 40 for the seal.
 the cache for a short and for a long time, and output with thinking. A run that got more than 6 records has a second `brief_given`; `count` says how many
 places of `records` are used.
 
-`lib/rt/evcat` checks ranges. It cannot check one field against another, so a reader refuses a word above 4, a sum over the limit of a purse, and a
-`count` that does not fit `records`.
+`lib/rt/evcat` checks ranges. It cannot check one field against another, so a reader refuses a word above 4, a sum over the limit of a purse, a
+`count` that does not fit `records`, a bill with a `run`, and any other amount without one.
 
 ## Files
 
 `work.lock` is the output of `python3 -I -B tools/evlock.py write systems/factory_crew/work/catalog`; `crew_work_lock_test` holds it to the catalog.
 `crew_rows_test` compares every field with a table of the plan, `crew_codes_test` pins the numbers above, `crew_payload_test` tries the smallest and the largest record,
-each spare byte and each choice at its edges, `crew_purse_test` folds a money limit, `crew_work_fuzz` changes records at random.
+each spare byte and each choice at its edges, and the keys of limits and amounts, `crew_purse_test` folds a money limit, `crew_work_fuzz` changes records at random.

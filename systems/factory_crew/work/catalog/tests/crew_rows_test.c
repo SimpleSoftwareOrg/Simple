@@ -111,7 +111,8 @@ static const crew_row limit_seen_rows[] = {
     {"state", EV_U8, EV_PLAIN, 49, 1, true, 1, 7},
     {"known", EV_U8, EV_PLAIN, 50, 1, true, 0, 31},
     {"source", EV_U8, EV_PLAIN, 51, 1, true, 1, 2},
-    {"reserved", EV_U8, EV_RESERVED, 52, 4, false, 0, 0},
+    {"limit_group", EV_U8, EV_PLAIN, 52, 1, true, 0, 32},
+    {"reserved", EV_U8, EV_RESERVED, 53, 3, false, 0, 0},
 };
 
 static const crew_row pace_changed_rows[] = {
@@ -123,7 +124,8 @@ static const crew_row pace_changed_rows[] = {
     {"goal_ppm", EV_U32, EV_PLAIN, 36, 1, false, 0, 0},
     {"window", EV_U8, EV_PLAIN, 40, 1, true, 1, 32},
     {"state", EV_U8, EV_PLAIN, 41, 1, true, 0, 3},
-    {"reserved", EV_U8, EV_RESERVED, 42, 6, false, 0, 0},
+    {"limit_group", EV_U8, EV_PLAIN, 42, 1, true, 0, 32},
+    {"reserved", EV_U8, EV_RESERVED, 43, 5, false, 0, 0},
 };
 
 static const crew_row reset_held_rows[] = {
@@ -149,7 +151,7 @@ static const crew_row purse_set_rows[] = {
 static const crew_row purse_used_rows[] = {
     {"purse", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
     {"run", EV_U64, EV_PLAIN, 8, 1, true, 0, INT64_MAX},
-    {"answer", EV_U64, EV_PLAIN, 16, 1, true, 0, INT64_MAX},
+    {"answer", EV_U64, EV_PLAIN, 16, 1, true, 1, INT64_MAX},
     {"amount", EV_U64, EV_PLAIN, 24, 1, true, 0, INT64_MAX},
     {"basis", EV_U8, EV_PLAIN, 32, 1, true, 1, 3},
     {"reserved", EV_U8, EV_RESERVED, 33, 7, false, 0, 0},

@@ -7,9 +7,16 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_crew/work/catalog/crew_account_records.h"
 
-enum { CREW_WINDOW_MOST = 32, CREW_RESETS_MOST = 32 };
+enum { CREW_WINDOW_MOST = 32, CREW_LIMIT_GROUP_MOST = 32, CREW_RESETS_MOST = 32 };
 
 enum { CREW_WINDOW_HOURS = 1, CREW_WINDOW_WEEK = 2, CREW_WINDOW_MONTH = 3 };
+
+enum {
+    CREW_LIMIT_WHOLE_ACCOUNT = 0,
+    CREW_LIMIT_ANTHROPIC_OVERAGE = 1,
+    CREW_LIMIT_GOOGLE_GEMINI = 1,
+    CREW_LIMIT_GOOGLE_OTHERS = 2
+};
 
 enum {
     CREW_LIMIT_EMPTY = 1,
@@ -54,7 +61,8 @@ typedef struct crew_limit_seen {
     uint8_t state;
     uint8_t known;
     uint8_t source;
-    uint8_t reserved[4];
+    uint8_t limit_group;
+    uint8_t reserved[3];
 } crew_limit_seen;
 
 typedef struct crew_pace_changed {
@@ -66,7 +74,8 @@ typedef struct crew_pace_changed {
     uint32_t goal_ppm;
     uint8_t window;
     uint8_t state;
-    uint8_t reserved[6];
+    uint8_t limit_group;
+    uint8_t reserved[5];
 } crew_pace_changed;
 
 typedef struct crew_reset_held {
@@ -118,7 +127,8 @@ _Static_assert(offsetof(crew_limit_seen, window) == 48, "crew_limit_seen.window 
 _Static_assert(offsetof(crew_limit_seen, state) == 49, "crew_limit_seen.state is at 49");
 _Static_assert(offsetof(crew_limit_seen, known) == 50, "crew_limit_seen.known is at 50");
 _Static_assert(offsetof(crew_limit_seen, source) == 51, "crew_limit_seen.source is at 51");
-_Static_assert(offsetof(crew_limit_seen, reserved) == 52, "crew_limit_seen.reserved is at 52");
+_Static_assert(offsetof(crew_limit_seen, limit_group) == 52, "crew_limit_seen.limit_group is at 52");
+_Static_assert(offsetof(crew_limit_seen, reserved) == 53, "crew_limit_seen.reserved is at 53");
 
 _Static_assert(sizeof(crew_pace_changed) == 48, "crew_pace_changed is 48 bytes");
 _Static_assert(offsetof(crew_pace_changed, account) == 0, "crew_pace_changed.account is at 0");
@@ -129,7 +139,8 @@ _Static_assert(offsetof(crew_pace_changed, forecast_ppm) == 32, "crew_pace_chang
 _Static_assert(offsetof(crew_pace_changed, goal_ppm) == 36, "crew_pace_changed.goal_ppm is at 36");
 _Static_assert(offsetof(crew_pace_changed, window) == 40, "crew_pace_changed.window is at 40");
 _Static_assert(offsetof(crew_pace_changed, state) == 41, "crew_pace_changed.state is at 41");
-_Static_assert(offsetof(crew_pace_changed, reserved) == 42, "crew_pace_changed.reserved is at 42");
+_Static_assert(offsetof(crew_pace_changed, limit_group) == 42, "crew_pace_changed.limit_group is at 42");
+_Static_assert(offsetof(crew_pace_changed, reserved) == 43, "crew_pace_changed.reserved is at 43");
 
 _Static_assert(sizeof(crew_reset_held) == 32, "crew_reset_held is 32 bytes");
 _Static_assert(offsetof(crew_reset_held, account) == 0, "crew_reset_held.account is at 0");

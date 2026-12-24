@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/factory_crew/work/catalog/tests/crew_work_kit.h"
 
-enum { CHOICES = 64, SPARE_BYTES = 102 };
+enum { CHOICES = 66, SPARE_BYTES = 100 };
 
 static unsigned char payload[CREW_WORK_LARGEST + 1];
 
@@ -125,6 +125,50 @@ static void t_a_job_that_does_not_exist_yet_fits(ctest_t *test) {
     CHECK_EQ_I64(test, verdict_of_seat(&seat), EVCAT_OUT_OF_RANGE);
 }
 
+typedef struct crew_limit_book {
+    uint32_t used[CREW_WINDOW_MONTH + 1][CREW_LIMIT_GOOGLE_OTHERS + 1];
+} crew_limit_book;
+
+static void fold_limit(ctest_t *test, crew_limit_book *book, const crew_limit_seen *seen) {
+    crew_limit_seen kept;
+    memcpy(payload, seen, sizeof *seen);
+    CHECK_EQ_I64(test, crew_work_verdict(&crew_limit_seen_entry, payload, sizeof *seen), EVCAT_VALID);
+    memcpy(&kept, payload, sizeof kept);
+    book->used[kept.window][kept.limit_group] = kept.used_ppm;
+}
+
+static void t_two_weekly_limits_of_one_account_stay_two(ctest_t *test) {
+    crew_limit_book book = {{{0}}};
+    crew_limit_seen seen = {.account = 3, .used_ppm = 1000000, .window = CREW_WINDOW_WEEK, .state = CREW_LIMIT_EMPTY,
+                            .known = CREW_LIMIT_KNOWN_USED, .source = CREW_FROM_USAGE, .limit_group = CREW_LIMIT_GOOGLE_GEMINI};
+    fold_limit(test, &book, &seen);
+    seen.used_ppm = 20000;
+    seen.state = CREW_LIMIT_LASTS;
+    seen.limit_group = CREW_LIMIT_GOOGLE_OTHERS;
+    fold_limit(test, &book, &seen);
+    CHECK_EQ_U64(test, book.used[CREW_WINDOW_WEEK][CREW_LIMIT_GOOGLE_GEMINI], 1000000);
+    CHECK_EQ_U64(test, book.used[CREW_WINDOW_WEEK][CREW_LIMIT_GOOGLE_OTHERS], 20000);
+}
+
+static evcat_validity verdict_of_amount(const crew_purse_used *used) {
+    memcpy(payload, used, sizeof *used);
+    return crew_work_verdict(&crew_purse_used_entry, payload, sizeof *used);
+}
+
+static void t_every_amount_has_the_number_of_its_answer(ctest_t *test) {
+    crew_purse_used used = {.purse = 4, .run = 9, .answer = 1, .amount = 50, .basis = CREW_AMOUNT_COMPUTED};
+    CHECK_EQ_I64(test, verdict_of_amount(&used), EVCAT_VALID);
+    used.answer = 0;
+    CHECK_EQ_I64(test, verdict_of_amount(&used), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_a_bill_has_the_number_of_the_request_that_noted_it(ctest_t *test) {
+    crew_purse_used bill = {.purse = 4, .amount = 50, .basis = CREW_AMOUNT_BILL};
+    CHECK_EQ_I64(test, verdict_of_amount(&bill), EVCAT_OUT_OF_RANGE);
+    bill.answer = 70;
+    CHECK_EQ_I64(test, verdict_of_amount(&bill), EVCAT_VALID);
+}
+
 static void t_the_longest_name_of_an_account_fits_when_it_is_sealed(ctest_t *test) {
     enum { RANDOM_BYTES = 12, SUM_BYTES = 16 };
     CHECK_EQ_U64(test, crew_account_added_entry.tail_max_bytes, CREW_NAME_MOST + CREW_SEAL_ROOM);
@@ -140,4 +184,7 @@ CTEST_SUITE("crew_payload",
             {"the_factorys_own_work_has_a_person", t_the_factorys_own_work_has_a_person},
             {"a_question_for_a_seat_names_item_goal_and_person", t_a_question_for_a_seat_names_item_goal_and_person},
             {"a_job_that_does_not_exist_yet_fits", t_a_job_that_does_not_exist_yet_fits},
+            {"two_weekly_limits_of_one_account_stay_two", t_two_weekly_limits_of_one_account_stay_two},
+            {"every_amount_has_the_number_of_its_answer", t_every_amount_has_the_number_of_its_answer},
+            {"a_bill_has_the_number_of_the_request_that_noted_it", t_a_bill_has_the_number_of_the_request_that_noted_it},
             {"the_longest_name_of_an_account_fits_when_it_is_sealed", t_the_longest_name_of_an_account_fits_when_it_is_sealed})

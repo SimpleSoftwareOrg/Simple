@@ -21,7 +21,9 @@ static const ev_field crew_limit_seen_fields[] = {
      .bounded = true, .low = 0, .high = CREW_LIMIT_KNOWN_ALL},
     {.name = "source", .scalar = EV_U8, .offset = offsetof(crew_limit_seen, source), .count = 1,
      .bounded = true, .low = CREW_FROM_USAGE, .high = CREW_FROM_REFUSAL},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(crew_limit_seen, reserved), .count = 4},
+    {.name = "limit_group", .scalar = EV_U8, .offset = offsetof(crew_limit_seen, limit_group), .count = 1,
+     .bounded = true, .low = CREW_LIMIT_WHOLE_ACCOUNT, .high = CREW_LIMIT_GROUP_MOST},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(crew_limit_seen, reserved), .count = 3},
 };
 
 static const ev_field crew_pace_changed_fields[] = {
@@ -39,7 +41,9 @@ static const ev_field crew_pace_changed_fields[] = {
      .bounded = true, .low = 1, .high = CREW_WINDOW_MOST},
     {.name = "state", .scalar = EV_U8, .offset = offsetof(crew_pace_changed, state), .count = 1,
      .bounded = true, .low = CREW_PACE_NOT_KNOWN, .high = CREW_PACE_SLOW},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(crew_pace_changed, reserved), .count = 6},
+    {.name = "limit_group", .scalar = EV_U8, .offset = offsetof(crew_pace_changed, limit_group), .count = 1,
+     .bounded = true, .low = CREW_LIMIT_WHOLE_ACCOUNT, .high = CREW_LIMIT_GROUP_MOST},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(crew_pace_changed, reserved), .count = 5},
 };
 
 static const ev_field crew_reset_held_fields[] = {
@@ -80,7 +84,7 @@ static const ev_field crew_purse_used_fields[] = {
     {.name = "run", .scalar = EV_U64, .offset = offsetof(crew_purse_used, run), .count = 1,
      .bounded = true, .low = 0, .high = INT64_MAX},
     {.name = "answer", .scalar = EV_U64, .offset = offsetof(crew_purse_used, answer), .count = 1,
-     .bounded = true, .low = 0, .high = INT64_MAX},
+     .bounded = true, .low = 1, .high = INT64_MAX},
     {.name = "amount", .scalar = EV_U64, .offset = offsetof(crew_purse_used, amount), .count = 1,
      .bounded = true, .low = 0, .high = INT64_MAX},
     {.name = "basis", .scalar = EV_U8, .offset = offsetof(crew_purse_used, basis), .count = 1,

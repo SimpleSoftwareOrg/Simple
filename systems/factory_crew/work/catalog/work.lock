@@ -50,7 +50,7 @@ range field own_program_only 0 2
 range field login_on_server 0 2
 range field account_change 0 3
 range field public_code 0 2
-7 work.limit_seen 28d42b98b699923ce3a3fd0e43e30a8f8ce60623f5f2eb11f7aa755ea3ad2d0a
+7 work.limit_seen c80544095a377974ea4dc008b892af98c087d42f67d2a8a4a52b408af652f759
 range field account 1 9223372036854775807
 range field read_us 0 9223372036854775807
 range field resets_us 0 9223372036854775807
@@ -60,13 +60,15 @@ range field window 1 32
 range field state 1 7
 range field known 0 31
 range field source 1 2
-8 work.pace_changed e7de5be4f50011880448ba3b7ad72110d90b41e5e63fac770eafa59b2e0901e2
+range field limit_group 0 32
+8 work.pace_changed d5af16d282029ae1ac447dd2caffe11b2292fb02839589e31d53f7f092813700
 range field account 1 9223372036854775807
 range field owner 1 9223372036854775807
 range field since_us 0 9223372036854775807
 range field resets_us 0 9223372036854775807
 range field window 1 32
 range field state 0 3
+range field limit_group 0 32
 9 work.reset_held 3e9df802e07ef0dfb239cac96e5a3eaa0476addb4c48a9829eda45724058a5d9
 range field account 1 9223372036854775807
 range field person 1 9223372036854775807
@@ -84,7 +86,7 @@ range field kind 1 3
 11 work.purse_used da33ded1f9ecb7259d8c7b3fd35d3d59bd852651cb939ef4fc420f3d2cc80054
 range field purse 1 9223372036854775807
 range field run 0 9223372036854775807
-range field answer 0 9223372036854775807
+range field answer 1 9223372036854775807
 range field amount 0 9223372036854775807
 range field basis 1 3
 12 work.purse_shut 13e3d16a060eee4c37d57bd80d62a3b3c3458a2729566abbf47b3ee6137c9476
@@ -234,4 +236,4 @@ range field source 1 2
 range field outcome 0 4
 37 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 38 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
-head 39 f8ce1571d50659c798f2679d0003f9f88cbe7e346dc20bda462381c012d5b6a2
+head 39 6bcbd47a1a897b543084b5550f82353c7ed7f196dd2058129753e2365f0fab19
