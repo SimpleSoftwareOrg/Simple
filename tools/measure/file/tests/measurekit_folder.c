@@ -39,7 +39,9 @@ static ports_kfs_err_t kit_truncate(void *context, core_str_t name, uint64_t siz
 
 static ports_kfs_err_t kit_remove(void *context, core_str_t name) {
     ports_kfs_err_t result = kit_inner->remove(context, name);
-    kit_removed += result == PORTS_KFS_OK ? 1u : 0u;
+    size_t size = 0;
+    bool gone = result == PORTS_KFS_E_IO && kit_inner->read_all(context, name, NULL, 0, &size) == PORTS_KFS_E_NOT_FOUND;
+    kit_removed += result == PORTS_KFS_OK || gone ? 1u : 0u;
     return result;
 }
 
