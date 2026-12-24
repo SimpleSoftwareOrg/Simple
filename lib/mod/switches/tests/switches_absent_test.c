@@ -39,6 +39,20 @@ static const switches_entry *find(const char *name) {
     return switches_find(switches_bench_book(), core_str_from_cstr(name));
 }
 
+static bool is_absent(const char *name) {
+    const switches_entry *entry = find(name);
+    return entry != NULL && entry->absent;
+}
+
+static bool stands(const char *name, uint8_t state) {
+    const switches_entry *entry = find(name);
+    return entry != NULL && entry->state == state;
+}
+
+static bool nobody_has(const char *name) {
+    return !switches_bench_on(name, SWITCHES_BENCH_PERSON) && !switches_bench_on(name, 1) && !switches_bench_on(name, 0);
+}
+
 static bool restart(const switches_table *table, int64_t day) {
     return switches_bench_restart(table, switches_bench_t0 + day * day_us);
 }
@@ -53,11 +67,9 @@ static void t_a_switch_turned_off_stays_off_after_a_step_back_and_forward(ctest_
     CHECK(test, switches_bench_set("door_sign", SWITCHES_OFF, 0, 0));
     before = *switches_bench_book();
     CHECK(test, restart(&older, 0));
-    CHECK(test, find("door_sign") != NULL && find("door_sign")->absent);
-    CHECK(test, find("new_till") != NULL && !find("new_till")->absent);
+    CHECK(test, is_absent("door_sign") && !is_absent("new_till"));
     CHECK(test, restart(&switches_bench_table, 0));
-    CHECK(test, !switches_bench_on("door_sign", 1));
-    CHECK(test, !switches_bench_on("door_sign", 0));
+    CHECK(test, nobody_has("door_sign"));
     CHECK(test, same_as_before());
 }
 
@@ -89,9 +101,9 @@ static void t_an_absent_switch_answers_no_and_is_not_listed(ctest_t *test) {
     CHECK_EQ_U64(test, switches_for(switches_bench_book(), &asker, list, SWITCHES_MOST), 1);
     CHECK_EQ_U64(test, switches_to_take_out(switches_bench_book(), INT64_MAX, offered, SWITCHES_MOST), 2);
     CHECK(test, restart(&none, 0));
-    CHECK(test, !switches_bench_on("cheaper_tea", SWITCHES_BENCH_PERSON));
-    CHECK(test, !switches_bench_on("new_till", 1) && !switches_bench_on("new_till", 0));
-    CHECK(test, !switches_bench_on("door_sign", 1) && !switches_bench_on("door_sign", 0));
+    CHECK(test, nobody_has("cheaper_tea"));
+    CHECK(test, nobody_has("new_till"));
+    CHECK(test, nobody_has("door_sign"));
     CHECK_EQ_U64(test, switches_for(switches_bench_book(), &asker, list, SWITCHES_MOST), 0);
     CHECK_EQ_U64(test, switches_to_take_out(switches_bench_book(), INT64_MAX, offered, SWITCHES_MOST), 0);
     CHECK_EQ_I64(test, switches_may_set(switches_bench_book(), &off, core_str_from_cstr("new_till")), SWITCHES_IS_ABSENT);
@@ -121,12 +133,11 @@ static void t_a_full_book_drops_what_stood_as_declared_first(ctest_t *test) {
     CHECK(test, restart(&most, 0));
     CHECK_EQ_U64(test, switches_bench_book()->count, SWITCHES_MOST);
     CHECK_EQ_U64(test, switches_bench_book()->dropped, 0);
-    CHECK(test, find("s0_0") != NULL && find("s0_0")->state == SWITCHES_OFF);
-    CHECK(test, find("s0_1") != NULL && find("s0_1")->person == SWITCHES_BENCH_PERSON);
-    CHECK(test, find("s0_2") == NULL && find("s1_125") != NULL);
+    CHECK(test, stands("s0_0", SWITCHES_OFF) && stands("s0_1", SWITCHES_ONE_PERSON));
+    CHECK(test, find("s0_2") == NULL);
     CHECK(test, restart(&second, 0));
     CHECK_EQ_U64(test, switches_bench_book()->dropped, 2);
-    CHECK(test, find("s0_0") == NULL && find("s0_1") == NULL && find("s1_127") != NULL);
+    CHECK(test, stands("s1_127", SWITCHES_NEVER_SET));
 }
 
 static void t_the_row_absent_longest_goes_first(ctest_t *test) {

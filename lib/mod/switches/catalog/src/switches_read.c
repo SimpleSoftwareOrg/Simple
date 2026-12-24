@@ -48,15 +48,18 @@ static bool share_good(const switches_set *event) {
     return event->value >= 1 && event->value <= RELROUTE_WHOLE;
 }
 
-switches_answer switches_may_set(const switches_book *book, const switches_set *event, core_str_t name) {
-    const switches_entry *entry = switches_find(book, name);
-    if (entry == NULL) return SWITCHES_UNKNOWN_NAME;
-    if (entry->absent) return SWITCHES_IS_ABSENT;
+static switches_answer order_good(const switches_set *event) {
     if (event->state < SWITCHES_OFF || event->state > SWITCHES_ALL) return SWITCHES_UNKNOWN_STATE;
     if (event->state == SWITCHES_ONE_PERSON && event->customer == 0) return SWITCHES_WITHOUT_PERSON;
     if (event->state == SWITCHES_ONE_PROPERTY && !value_good(event)) return SWITCHES_WITHOUT_VALUE;
     if (event->state == SWITCHES_SHARE && !share_good(event)) return SWITCHES_BAD_SHARE;
     return SWITCHES_TAKEN;
+}
+
+switches_answer switches_may_set(const switches_book *book, const switches_set *event, core_str_t name) {
+    const switches_entry *entry = switches_find(book, name);
+    if (entry == NULL) return SWITCHES_UNKNOWN_NAME;
+    return entry->absent ? SWITCHES_IS_ABSENT : order_good(event);
 }
 
 static uint64_t number_of(core_str_t name) {

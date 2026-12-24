@@ -72,6 +72,13 @@ static bool unset_absent_left(void) {
     return false;
 }
 
+static void check_gone(const model *entry, bool old) {
+    require(entry->absent);
+    if (old) return;
+    require(box.book.count == SWITCHES_MOST);
+    require(entry->state == SWITCHES_NEVER_SET || !unset_absent_left());
+}
+
 static void check_dropped(const ev_head *head, uint32_t dropped) {
     for (uint32_t index = 0; index < NAMES; index++) {
         model *entry = &models[index];
@@ -79,8 +86,7 @@ static void check_dropped(const ev_head *head, uint32_t dropped) {
         bool old = entry->absent && too_old(entry, head);
         require(!held || (entry->known && !old));
         if (held || !entry->known) continue;
-        require(entry->absent && (old || box.book.count == SWITCHES_MOST));
-        require(old || entry->state == SWITCHES_NEVER_SET || !unset_absent_left());
+        check_gone(entry, old);
         dropped += entry->state == SWITCHES_NEVER_SET ? 0u : 1u;
         *entry = (model){0};
     }
