@@ -20,6 +20,9 @@ typedef enum desk_pages_where {
     DESK_PAGES_SITE_REFUSED,
     DESK_PAGES_NOT_OF_SITE,
     DESK_PAGES_EMPTY_SCREEN,
+    DESK_PAGES_START_ELSEWHERE,
+    DESK_PAGES_OPEN_WITHOUT_CLICK,
+    DESK_PAGES_LEFT_AFTER_TYPING,
     DESK_PAGES_NO_HASH
 } desk_pages_where;
 
@@ -53,6 +56,7 @@ typedef struct desk_pages {
 } desk_pages;
 
 bool desk_pages_load(desk_pages_plan *out, core_str_t plan_text, core_str_t site_text, desk_pages_error *error);
+desk_pages_error desk_pages_order(const deskplan_t *plan);
 uint32_t desk_pages_event(const desk_pages_plan *loaded, unsigned char bytes[DESK_PAGES_EVENT_MOST]);
 bool desk_pages_compose(const desk_pages_plan *loaded, const work_page_asked *asked, pageread_question *question);
 

@@ -249,12 +249,12 @@ static void t_a_plan_is_loaded_once(ctest_t *test) {
 
 static void t_a_step_without_a_control_loads_nothing(ctest_t *test) {
     static const char bare_plan[] =
-        "deskplan local_form check_signed_in 2\nhost marker-host.test.example\nstart https://marker-host.test.example/marker-path\n"
+        "deskplan local_form check_live 2\nhost marker-host.test.example\nstart https://marker-host.test.example/marker-path\n"
         "signed_in text \"MarkerSignedIn\"\ncontrol marker_control entry \"MarkerText\"\n"
         "screen marker_screen /marker-path marker_control\nscreen marker_bare /marker-path\n"
-        "step open marker_screen 8000\nstep open marker_bare 8000\n";
+        "step open marker_bare 8000\nreadback marker_screen marker_control\n";
     pages_files files = {bare_plan, pages_site, bare_plan};
-    CHECK(test, pages_refused_with(&files, "page_step_without_control:2"));
+    CHECK(test, pages_refused_with(&files, "page_step_without_control:1"));
     CHECK(test, pages_turns(20u, 1000u));
     CHECK_EQ_U64(test, pages_count(WORK_PAGE_PLAN_LOADED), 0);
 }

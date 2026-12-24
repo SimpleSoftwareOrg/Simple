@@ -48,6 +48,10 @@ bool desk_pages_load(desk_pages_plan *out, core_str_t plan_text, core_str_t site
     if (!desk_pages_parse(out, plan_text, site_text, error) || !desk_pages_screens_ok(&out->plan, error)) {
         return false;
     }
+    desk_pages_error order = desk_pages_order(&out->plan);
+    if (order.where != DESK_PAGES_GOOD) {
+        return desk_pages_refuse(error, order);
+    }
     if (!sha256_of(plan_text.ptr, plan_text.len, out->plan_hash) || !sha256_of(site_text.ptr, site_text.len, out->site_hash)) {
         return desk_pages_refuse(error, (desk_pages_error){DESK_PAGES_NO_HASH, 0u, 0u});
     }
