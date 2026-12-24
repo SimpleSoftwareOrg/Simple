@@ -60,6 +60,12 @@ c_test(
 )
 
 c_test(
+    name = "club_calls_request_bytes_test",
+    srcs = ["tests/club_calls_request_bytes_test.c"],
+    deps = [":bench", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(
     name = "club_calls_parse_test",
     srcs = ["tests/club_calls_parse_test.c"],
     deps = [":bench", "//lib/fmt/sha256:sha256", "//lib/rt/evtest:evtest"],

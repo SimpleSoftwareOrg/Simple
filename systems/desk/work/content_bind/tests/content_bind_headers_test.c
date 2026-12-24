@@ -184,6 +184,15 @@ static bool cbh_step_to_request(ctest_t *test, cbh_bench *bench, ev_head *req_he
     return cbh_find_kind(&bench->kit.bench, WORK_OUTCALL_REQUEST_HEADERS, req_head, req_ptr);
 }
 
+static void cbh_check_bytes(ctest_t *test, const unsigned char *request, uint32_t len) {
+    static const uint8_t kept[SHA256_BYTES] = {
+        0x40u, 0x76u, 0x7fu, 0x26u, 0x47u, 0xc4u, 0xccu, 0x08u, 0xafu, 0xd4u, 0x17u, 0xb2u, 0x56u, 0x64u, 0xa6u, 0x57u,
+        0x25u, 0x38u, 0x88u, 0xa8u, 0xa4u, 0x46u, 0x14u, 0x34u, 0xa8u, 0x30u, 0x6cu, 0x44u, 0x95u, 0x90u, 0x6au, 0xdeu};
+    uint8_t digest[SHA256_BYTES];
+    CHECK(test, sha256_of(request, len, digest));
+    CHECK_EQ_MEM(test, digest, sizeof digest, kept, sizeof kept);
+}
+
 static void cbh_check_blob_request(ctest_t *test, const unsigned char *request_ptr, const ev_head *req_head) {
     outcall_request_headers req;
     const unsigned char *body;
@@ -196,6 +205,7 @@ static void cbh_check_blob_request(ctest_t *test, const unsigned char *request_p
     CHECK(test, req.body_bytes > 0u && req.body_bytes < 512u && req.auth_bytes > 0u);
     CHECK(test, cbh_contains(body, req.body_bytes, "\"action\":\"desk_blob\""));
     CHECK(test, cbh_contains(body, req.body_bytes, "\"name\":\"posting\""));
+    cbh_check_bytes(test, request_ptr, req_head->len);
 }
 
 static void t_cbh_blob_request_carries_literal_mcp_headers(ctest_t *test) {
