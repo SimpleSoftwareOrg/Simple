@@ -1,0 +1,67 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "fleetsim",
+    srcs = [
+        "src/fleetsim.c",
+        "src/fleetsim_head.c",
+        "src/fleetsim_node.c",
+        "src/fleetsim_trace.c",
+    ],
+    headers = [
+        "fleetsim.h",
+        "src/fleetsim_internal.h",
+    ],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/drv/nodeframe:nodeframe",
+        "//lib/mod/nodework/catalog:book",
+    ],
+    exported_deps = [
+        "//lib/drv/nodehealth:nodehealth",
+        "//lib/drv/nodekeep:nodekeep",
+        "//lib/fmt/attemptfile:attemptfile",
+        "//lib/mod/nodework/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/boxsim:boxsim",
+        "//lib/sim/machinesim:machinesim",
+        "//lib/sim/netsim:netsim",
+        "//lib/sim/simrng:simrng",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "fleetsim_kit",
+    srcs = [
+        "tests/fleetkit.c",
+        "tests/fleetkit_app.c",
+    ],
+    headers = [
+        "tests/fleetkit.h",
+        "tests/fleetkit_app.h",
+    ],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/drv/nodeframe:nodeframe",
+        "//lib/mod/nodework/nodebook:nodebook",
+        "//lib/mod/nodework/nodeplace:nodeplace",
+        "//lib/rt/evreplay:evreplay",
+    ],
+    exported_deps = [
+        ":fleetsim",
+        "//lib/mod/nodework/catalog:book",
+    ],
+)
+
+_DEPS = [
+    ":fleetsim",
+    ":fleetsim_kit",
+]
+
+c_test(name = "fleetsim_run_test", srcs = ["tests/fleetsim_run_test.c"], deps = _DEPS)
+
+c_test(name = "fleetsim_restart_test", srcs = ["tests/fleetsim_restart_test.c"], deps = _DEPS)
+
+c_test(name = "fleetsim_time_test", srcs = ["tests/fleetsim_time_test.c"], deps = _DEPS)

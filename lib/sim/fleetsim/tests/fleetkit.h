@@ -1,0 +1,63 @@
+#ifndef LIB_SIM_FLEETSIM_TESTS_FLEETKIT_H
+#define LIB_SIM_FLEETSIM_TESTS_FLEETKIT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/mod/nodework/catalog/nodebook_book.h"
+#include "lib/sim/fleetsim/fleetsim.h"
+
+enum { FLEETKIT_JOBS = 64, FLEETKIT_TRIES = 256, FLEETKIT_CLUSTER = 7, FLEETKIT_WALL_MS = 600000, FLEETKIT_INBOX = 4 };
+
+typedef struct fleetkit_try {
+    uint64_t seq;
+    uint64_t ordered_ms;
+    uint64_t begun_ms;
+    uint64_t ended_ms;
+    uint32_t begun;
+    uint32_t ended;
+} fleetkit_try;
+
+typedef struct fleetkit_job {
+    uint64_t number;
+    uint32_t results;
+    uint32_t closed;
+    int32_t code;
+    uint8_t digest;
+} fleetkit_job;
+
+typedef struct fleetkit {
+    fleetsim fleet;
+    boxsim_script scripts[FLEETKIT_JOBS];
+    fleetkit_job jobs[FLEETKIT_JOBS];
+    fleetkit_try tries[FLEETKIT_TRIES];
+    netsim_frame forged;
+    uint64_t last_stored;
+    uint64_t last_turn_ms;
+    uint64_t longest_gap_ms;
+    uint64_t die_at_step;
+    uint32_t job_count;
+    uint32_t try_count;
+    uint32_t turns;
+    uint32_t late_frames;
+    uint32_t sent_to_first;
+    uint32_t strangers;
+    bool forges;
+} fleetkit;
+
+extern fleetkit fleetkit_world;
+
+bool fleetkit_open(uint64_t seed, uint32_t hosts);
+bool fleetkit_ask(uint32_t cpu_ms, uint32_t start_ms);
+bool fleetkit_run(uint32_t seconds);
+bool fleetkit_restart(uint16_t host);
+bool fleetkit_revive_head(void);
+
+const nodebook_state *fleetkit_book(void);
+uint32_t fleetkit_begun(void);
+uint64_t fleetkit_boot_of_box(uint16_t host, uint64_t seq);
+bool fleetkit_each_job_ended_once(void);
+bool fleetkit_is_empty(void);
+bool fleetkit_folds_same(void);
+
+#endif
