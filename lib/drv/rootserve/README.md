@@ -7,7 +7,7 @@ Everything here works on a `root_crew` (`lib/drv/rootsetup`). External names kee
 |---|---|
 | `src/rootserve_places.c` | `root_places_open` (the data directory, the lock `<dir>/events.raw.lock`, `<dir>/blobs`), `root_hosting_prepare` (the hosting config over `events.raw`, `reserve_bytes` = `evhost_drain_bytes`, `refusal_limit` 8), `root_push_mark` |
 | `src/rootserve_drivers.c` | `root_default_drivers`, `root_active_drivers`, `root_drivers_init`: starts each row of the active driver table, then the loop |
-| `src/rootserve_loop.c` | `root_loop_init`: fills each slot of `wiring->drivers` from the active driver table's `port` functions, then starts the loop |
+| `src/rootserve_loop.c` | `root_loop_init`: fills each slot of `wiring->drivers` from the active driver table's `port` functions, then starts the loop; the line `slow turn: <driver> <n> ms` when a driver's turn took more than 50 ms, at most once a minute for each driver (`lib/drv/loop`, "A slow turn"); a driver without a built-in id is `driver-<id>` |
 | `src/rootserve_hooks.c` | `root_wire_hooks`, `root_hooks_init`, `root_hooks_listen`: the webhook listener driver on its loopback port |
 | `src/rootserve_media.c` | `root_media_init`, `root_media_listen`: the `/media` handler, its directory `<dir>/media` (at most 10 GiB, 20 GiB of the disk stay free) and its own port. Without `--media-port` or without rows for `ROOT_DRIVER_MEDIA` nothing is opened. A directory that cannot be used or a taken port is an error line, and everything else goes on. `root_exports_init`: the export driver and `<dir>/exports` (at most 256 MiB, the same floor), only with rows for `ROOT_DRIVER_EXPORTS`; with a directory that cannot be used every request is answered with `EXPORT_DISK` |
 | `src/rootserve_open.c` | `root_events_open`: `evhost_open`, the poisoned and locked lines, the cut line |
@@ -29,4 +29,4 @@ and listen; a taken port prints one error line and the server goes on.
 ## Tests
 
 Through the root: `root_open_test`, `root_start_test`, `root_settings_test`, `root_space_test`, `root_exit_test`, `root_drop_test`,
-`root_lock_test` and the rest in `lib/drv/root/tests`.
+`root_lock_test`, `root_slow_test` and the rest in `lib/drv/root/tests`.

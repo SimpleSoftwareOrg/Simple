@@ -96,7 +96,8 @@ bytes each (five `http.send` parts fit).
 
 Rules answer by host and path (`hostsim_rule_add`): the first rule whose host and path equal the request's and that
 has uses left (`times`, 0 for every exchange) answers with its outcome, status, `Retry-After`, body and `exchanged`;
-a `delay_ms` moves the clock, and one past the exchange's deadline is `TIMEOUT` with `exchanged` 1. A body longer than
+a `delay_ms` makes a slow peer: the answer comes after that time and the clock moves on by it, inside the turn of the
+HTTPS driver, so every other caller waits as long (`hostsim_slow_test`); one past the exchange's deadline is `TIMEOUT` with `exchanged` 1. A body longer than
 the driver's room is `TOO_LARGE`, `exchanged` 1, as `httpsx` answers. A request no rule takes goes to the
 configuration's `serve` (with `serve_context`) when one is set: it fills the reply and the answer room as a driver
 would and returns the outcome; the parity runner answers the outside services this way, from the request's whole
@@ -179,7 +180,8 @@ runs `evreplay` over it; both use the template's memory and tables, which only a
 
 On a fixture application of their own (`tests/fixture_app.c`): Front with `outcall.queue`, `signin.check`,
 `signin.fetch` and a desk module that answers every request with its token verdict and email. `hostsim_serve_test`,
-`hostsim_listener_test` (the wait with nothing to watch, readiness, refused clients, no spin), `hostsim_https_test` (rules,
+`hostsim_slow_test` (a caller that arrives 100 ms into a 700 ms request is taken 600 ms later, the root's slow-turn line,
+the same event file without it), `hostsim_listener_test` (the wait with nothing to watch, readiness, refused clients, no spin), `hostsim_https_test` (rules,
 the `serve` hook for a request no rule takes, a blob place of the caller's size), `hostsim_wire_test` (the sent copy of
 up to four extra header pairs and truncation), `hostsim_keys_test`,
 `hostsim_life_test` (settles, lock, port, stop, crash and restart, a real-file port, a stall,

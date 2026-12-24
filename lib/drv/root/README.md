@@ -99,7 +99,8 @@ root's own `locked` flag (set when the real lock was taken), without calling the
 Each turn first asks the world whether a signal came (exit 0), retries a held issuer and held settings, and runs `drvloop_turn`. A
 host failure exits 3 (`appending to the event log failed; ...` for `EVHOST_IO` and `EVHOST_NO_SPACE`). Low space
 (`DRVLOOP_LOW_SPACE`) prints `low disk space: <free> bytes free, <P> needed to take new requests; waiting` from
-`evhost_space_read`, at most once a minute while it lasts, and `disk space recovered` once when it ends. Every exit
+`evhost_space_read`, at most once a minute while it lasts, and `disk space recovered` once when it ends. A driver's turn of
+more than 50 ms prints `slow turn: <driver> <n> ms`, at most once a minute for each driver. Every exit
 after the configuration check runs one path: `secrets_forget`, a wipe of the access values and the why buffer,
 `evhost_close`, `plis_close`, the lock released. The path first says `<program>: dropped <n>` when the drop binding
 counted any delivery (ruling AX7). A host stop reports its own cause: when the loop only saw a closed host, the root

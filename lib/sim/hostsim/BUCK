@@ -105,6 +105,8 @@ c_test(name = "hostsim_space_test", srcs = ["tests/hostsim_space_test.c"], deps 
 
 c_test(name = "hostsim_fetch_test", srcs = ["tests/hostsim_fetch_test.c"], deps = _DEPS)
 
+c_test(name = "hostsim_slow_test", srcs = ["tests/hostsim_slow_test.c"], deps = _DEPS)
+
 c_test(name = "hostsim_storm_test", srcs = ["tests/hostsim_storm_test.c"], deps = _DEPS)
 
 c_test(name = "hostsim_echo_test", srcs = ["tests/hostsim_echo_test.c"], deps = _DEPS)
