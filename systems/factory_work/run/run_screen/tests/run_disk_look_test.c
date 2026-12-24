@@ -10,7 +10,7 @@
 #include "systems/factory_work/run/run_parts/run_parts.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { FREE = 118, PAGE_MOST = 6144, LABEL_COPIES = 3, BUTTON_MOST = 29, MINUTE = 60 };
+enum { FREE = 118, PAGE_MOST = 6144, LABEL_COPIES = 3, BUTTON_MOST = 42, MINUTE = 60 };
 
 static const uint64_t one_gib = LOOK_KIT_GIB;
 

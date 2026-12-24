@@ -13,6 +13,8 @@ enum {
     DWORDS_LARGEST_MAX = 15,
     DWORDS_GROWING_MAX = 5,
     DWORDS_WHOLE_GIB = 1000,
+    DWORDS_TROUBLE_KINDS = 3,
+    DWORDS_RUNS_ROOT = 1,
     DWORDS_ASCII_MIN = 0x20,
     DWORDS_ASCII_MAX = 0x7E
 };
@@ -39,6 +41,7 @@ typedef struct dwords_garbage_sum {
 void dwords_capital_at(core_buf_t *buf, size_t place);
 uint64_t dwords_age_s(int64_t now_us, int64_t then_us);
 bool dwords_has_any_active(const disk_book *book);
+bool dwords_names_a_run(const disk_book_row *row);
 
 void dwords_put_cstr(core_buf_t *buf, const char *words);
 void dwords_put_age(core_buf_t *buf, uint64_t age_sec);
