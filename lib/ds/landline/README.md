@@ -1,8 +1,8 @@
 # lib/ds/landline
 
-The line of changes that wait to land on main: their seats and order, the open landing, and the checks that are red on
-main. The state is a fold over facts: the same facts give the same bytes again. Pure, no clock. The caller owns the
-state; all zero is an empty line.
+The line of changes that wait to land on main: their seats and order, the open landing, the checks that are red on main,
+the builds of the stacks, and changes held behind another one. The state is a fold over facts: the same facts give the
+same bytes again. Pure, no clock. The caller owns the state; all zero is an empty line.
 
 `landline_apply` enters one fact. A fact that does not fit the state changes no byte and gets a named refusal.
 
@@ -17,6 +17,10 @@ A fact is one flat row of fixed size; the fields a kind does not name are not re
 | main moved | main number | main gets a new digest, an open landing is closed, all marks go, every change stays | a number not above the last one |
 | main red | check, time | marks a check on main | marked already, 16 marks |
 | main green | check | takes one mark away | not marked |
+| build started | build, digest, depth, machine, time | remembers the build | a number not above the last one, no stack with this digest at this depth, 16 current builds |
+| build ended | build, how, required, seen, reds, named reds | adds how it ended, the checks and the reds, the first 16 by name | no such build, over already |
+| red cleared | build, check | sets the bit of this red in `cleared` | no such build, not among the named reds, cleared already |
+| held | seat, other seat (the blocker) | takes the change out of the order | landing open, no such seat, held already, the blocker is not ahead of it in the order |
 
 - **Seat.** Seats only rise: a new one is above `newest_seat`, so none is used twice. A new version of a change joins
   with a new seat after the old one left.
@@ -25,8 +29,17 @@ A fact is one flat row of fixed size; the fields a kind does not name are not re
   mixed from the digest one step before and the seat, so it changes with every change ahead, with the order and with
   main, and a landing keeps the digests of the longer stacks. It is 0 when the line is shorter, and as long as no
   `main moved` has said what main is.
+- **Current builds.** `landline_depth_of(line, digest, depth)` says whether a digest is one of the present ones and at
+  which depth. A build is current while its digest is. The depth it started with is checked once and not kept.
+- **16 builds.** A repeat takes the row of the build with the same digest. Otherwise a free row is used, then the one of
+  the oldest build that is not current. A free row has number 0.
+- **Held.** A held change is in no stack but counts among the 64. When its blocker has left the line, landed or not, it
+  gets a new place behind all others by itself; a repair stays ahead of the changes that are none. In `changes` the
+  first `landline_waiting(line)` are the order, the held ones follow. `blocker` stays set afterwards: it says that the
+  change was held before, and behind whom.
 
 What to build, when to land and whose fault a red is: not here.
 
-`tests/landline_test.c` covers what facts do, `tests/landline_refusal_test.c` each refusal, `tests/landline_fuzz.c` random
+`tests/landline_test.c` covers what facts do, `tests/landline_refusal_test.c` their refusals,
+`tests/landline_build_test.c` the builds, `tests/landline_held_test.c` held changes, and `tests/landline_fuzz.c` random
 facts: no seat twice, the order, the limits, no byte changed by a refused fact, and the same state from the same facts.

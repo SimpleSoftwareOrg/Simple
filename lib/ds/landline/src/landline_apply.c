@@ -23,7 +23,7 @@ static landline_rc join(landline *line, const landline_fact *fact) {
     line->newest_seat = change.seat;
     line->newest_place++;
     change.place = line->newest_place;
-    landline_put(line, &change);
+    landline_put(line, &change, 0, landline_waiting(line));
     return LANDLINE_APPLIED;
 }
 
@@ -31,19 +31,18 @@ static landline_rc leave(landline *line, const landline_fact *fact) {
     uint32_t index = landline_find(line, fact->seat);
     if (line->landing != 0) return LANDLINE_LANDING_OPEN;
     if (index == line->count) return LANDLINE_NO_SUCH_SEAT;
+    if (index >= landline_waiting(line)) line->held--;
     landline_take(line, index, 1);
+    landline_free_held(line);
     return LANDLINE_APPLIED;
 }
 
 static landline_rc open_landing(landline *line, const landline_fact *fact) {
+    uint32_t depth;
     if (line->landing != 0) return LANDLINE_LANDING_OPEN;
-    if (line->main_number == 0) return LANDLINE_NO_SUCH_STACK;
-    for (uint32_t depth = 1; depth <= line->count; depth++) {
-        if (landline_digest(line, depth) != fact->digest) continue;
-        line->landing = depth;
-        return LANDLINE_APPLIED;
-    }
-    return LANDLINE_NO_SUCH_STACK;
+    if (!landline_depth_of(line, fact->digest, &depth) || depth == 0) return LANDLINE_NO_SUCH_STACK;
+    line->landing = depth;
+    return LANDLINE_APPLIED;
 }
 
 static void set_main(landline *line, uint64_t digest) {
@@ -56,6 +55,7 @@ static landline_rc land(landline *line, const landline_fact *fact) {
     if (line->landing == 0) return LANDLINE_NO_LANDING;
     if (landline_digest(line, line->landing) != fact->digest) return LANDLINE_OTHER_DIGEST;
     landline_take(line, 0, line->landing);
+    landline_free_held(line);
     set_main(line, fact->digest);
     return LANDLINE_APPLIED;
 }
@@ -97,6 +97,10 @@ static const fact_rule rules[] = {
     [LANDLINE_MAIN_MOVED] = move_main,
     [LANDLINE_MAIN_RED] = mark,
     [LANDLINE_MAIN_GREEN] = unmark,
+    [LANDLINE_BUILD_STARTED] = landline_start_build,
+    [LANDLINE_BUILD_ENDED] = landline_end_build,
+    [LANDLINE_RED_CLEARED] = landline_clear_red,
+    [LANDLINE_HELD] = landline_hold,
 };
 
 landline_rc landline_apply(landline *line, const landline_fact *fact) {

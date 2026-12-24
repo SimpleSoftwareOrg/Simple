@@ -1,8 +1,9 @@
 #include "lib/ds/landline/tests/landline_kit.h"
 
+#include <stddef.h>
 #include <string.h>
 
-enum { KIT_TIME = 77 };
+enum { KIT_TIME = 77, KIT_MACHINE = 3, KIT_REQUIRED = 40 };
 
 void kit_begin(landline *line, uint32_t count) {
     memset(line, 0, sizeof *line);
@@ -44,4 +45,37 @@ landline_rc kit_main_red(landline *line, uint32_t check) {
 
 landline_rc kit_main_green(landline *line, uint32_t check) {
     return landline_apply(line, &(landline_fact){.kind = LANDLINE_MAIN_GREEN, .check = check});
+}
+
+landline_rc kit_start(landline *line, uint32_t build, uint32_t depth) {
+    landline_fact fact = {.kind = LANDLINE_BUILD_STARTED, .build = build, .depth = depth, .machine = KIT_MACHINE, .time_s = KIT_TIME + build};
+    fact.digest = landline_digest(line, depth);
+    return landline_apply(line, &fact);
+}
+
+landline_rc kit_end(landline *line, uint32_t build, landline_how how, uint32_t reds) {
+    landline_fact fact = {.kind = LANDLINE_BUILD_ENDED, .build = build, .how = how, .required = KIT_REQUIRED, .seen = KIT_REQUIRED, .reds = reds};
+    for (uint32_t index = 0; index < reds && index < LANDLINE_NAMED_REDS; index++) fact.named_reds[index] = KIT_CHECK + index;
+    return landline_apply(line, &fact);
+}
+
+landline_rc kit_clear(landline *line, uint32_t build, uint32_t check) {
+    return landline_apply(line, &(landline_fact){.kind = LANDLINE_RED_CLEARED, .build = build, .check = check});
+}
+
+landline_rc kit_hold(landline *line, uint32_t seat, uint32_t blocker) {
+    return landline_apply(line, &(landline_fact){.kind = LANDLINE_HELD, .seat = seat, .other_seat = blocker});
+}
+
+const landline_build *kit_build(const landline *line, uint32_t build) {
+    for (uint32_t index = 0; index < LANDLINE_BUILDS; index++) {
+        if (line->builds[index].number == build) return &line->builds[index];
+    }
+    return NULL;
+}
+
+uint32_t kit_depth(const landline *line, uint32_t build) {
+    const landline_build *row = kit_build(line, build);
+    uint32_t depth;
+    return row != NULL && landline_depth_of(line, row->digest, &depth) ? depth : KIT_NOT_CURRENT;
 }

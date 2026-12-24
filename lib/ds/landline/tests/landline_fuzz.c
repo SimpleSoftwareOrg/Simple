@@ -6,7 +6,7 @@
 
 #include "lib/ds/landline/landline.h"
 
-enum { RECORD = 2, FACTS = 1024, KINDS = 8, NEAR = 3, SPREAD = 80, CHECKS = 20, HALF = 128 };
+enum { RECORD = 2, FACTS = 1024, KINDS = 12, NEAR = 3, SPREAD = 80, CHECKS = 20, HALF = 128, PARTS = 16 };
 
 static landline g_line;
 static landline g_before;
@@ -30,7 +30,20 @@ static uint32_t new_seat(uint8_t detail) {
 }
 
 static uint32_t depth_of(landline_kind kind, uint8_t detail) {
-    return kind == LANDLINE_LANDED && detail < HALF ? g_line.landing : detail % (g_line.count + 1u);
+    return kind == LANDLINE_LANDED && detail < HALF ? g_line.landing : detail % (landline_waiting(&g_line) + 1u);
+}
+
+static uint32_t build_of(landline_kind kind, uint8_t detail) {
+    if (kind == LANDLINE_BUILD_STARTED) return g_line.newest_build + (detail >= HALF + SPREAD ? 0u : 1u);
+    return detail / PARTS == 0 ? detail : g_line.builds[detail % LANDLINE_BUILDS].number;
+}
+
+static void add_build(landline_fact *fact, uint8_t kind, uint8_t detail) {
+    fact->build = build_of(fact->kind, detail);
+    fact->depth = depth_of(fact->kind, detail);
+    fact->how = (landline_how)(kind / PARTS % (LANDLINE_VOID + 2));
+    fact->reds = detail % CHECKS;
+    for (uint32_t index = 0; index < LANDLINE_NAMED_REDS; index++) fact->named_reds[index] = (kind + index) % CHECKS;
 }
 
 static landline_fact fact_of(uint8_t kind, uint8_t detail) {
@@ -42,21 +55,36 @@ static landline_fact fact_of(uint8_t kind, uint8_t detail) {
     fact.main_number = g_line.main_number + detail % NEAR;
     fact.check = detail % CHECKS;
     fact.time_s = detail;
+    fact.other_seat = seat_of(kind / KINDS);
+    add_build(&fact, kind, detail);
     return fact;
 }
 
+static bool in_line(uint32_t seat) {
+    for (uint32_t index = 0; index < g_line.count; index++) {
+        if (g_line.changes[index].seat == seat) return true;
+    }
+    return false;
+}
+
 static void check_pair(const landline_change *ahead, const landline_change *change) {
-    require(ahead->seat != change->seat && ahead->change != change->change);
     require(ahead->repair > change->repair || (ahead->repair == change->repair && ahead->place < change->place));
 }
 
-static void check_order(void) {
-    require(g_line.count <= LANDLINE_CHANGES && g_line.landing <= g_line.count);
-    for (uint32_t index = 0; index < g_line.count; index++) {
-        const landline_change *change = &g_line.changes[index];
-        require(change->seat != 0 && change->seat <= g_line.newest_seat);
-        for (uint32_t other = 0; other < index; other++) check_pair(&g_line.changes[other], change);
+static void check_change(uint32_t index) {
+    const landline_change *change = &g_line.changes[index];
+    uint32_t waiting = landline_waiting(&g_line);
+    require(change->seat != 0 && change->seat <= g_line.newest_seat);
+    require(index < waiting || (change->blocker != change->seat && in_line(change->blocker)));
+    if (index != 0 && index != waiting) check_pair(change - 1, change);
+    for (uint32_t other = 0; other < index; other++) {
+        require(g_line.changes[other].seat != change->seat && g_line.changes[other].change != change->change);
     }
+}
+
+static void check_order(void) {
+    require(g_line.count <= LANDLINE_CHANGES && g_line.held <= g_line.count && g_line.landing <= landline_waiting(&g_line));
+    for (uint32_t index = 0; index < g_line.count; index++) check_change(index);
 }
 
 static void check_marks(void) {
@@ -66,10 +94,32 @@ static void check_marks(void) {
     }
 }
 
+static void check_builds(void) {
+    for (uint32_t index = 0; index < LANDLINE_BUILDS; index++) {
+        const landline_build *build = &g_line.builds[index];
+        uint32_t depth;
+        if (build->number == 0) continue;
+        require(build->digest != 0 && build->number <= g_line.newest_build);
+        require(build->reds >= LANDLINE_NAMED_REDS || build->cleared >> build->reds == 0);
+        if (landline_depth_of(&g_line, build->digest, &depth)) require(landline_digest(&g_line, depth) == build->digest);
+        for (uint32_t other = 0; other < index; other++) require(g_line.builds[other].digest != build->digest);
+    }
+}
+
 static void check_landed(void) {
     uint32_t depth = g_before.landing;
+    uint32_t behind = landline_waiting(&g_before) - depth;
+    uint32_t usual = 0;
     require(depth != 0 && g_line.count == g_before.count - depth && g_line.landing == 0 && g_line.mark_count == 0);
-    for (uint32_t left = 0; left <= g_line.count; left++) require(landline_digest(&g_line, left) == g_digests[left + depth]);
+    while (usual < behind && g_line.changes[usual].seat == g_before.changes[usual + depth].seat) usual++;
+    require(usual == behind || (g_line.changes[usual].repair != 0 && g_line.changes[usual].blocker != 0));
+    for (uint32_t left = 0; left <= usual; left++) require(landline_digest(&g_line, left) == g_digests[left + depth]);
+}
+
+static void check_open_landing(void) {
+    if (g_line.landing == 0) return;
+    require(g_line.main_digest == g_before.main_digest && g_line.held == g_before.held);
+    for (uint32_t depth = 0; depth <= landline_waiting(&g_line); depth++) require(landline_digest(&g_line, depth) == g_digests[depth]);
 }
 
 static void check_refold(void) {
@@ -80,7 +130,7 @@ static void check_refold(void) {
 
 static void step(const landline_fact *fact) {
     memcpy(&g_before, &g_line, sizeof g_before);
-    for (uint32_t depth = 0; depth <= g_line.count; depth++) g_digests[depth] = landline_digest(&g_line, depth);
+    for (uint32_t depth = 0; depth <= landline_waiting(&g_line); depth++) g_digests[depth] = landline_digest(&g_line, depth);
     if (landline_apply(&g_line, fact) != LANDLINE_APPLIED) {
         require(memcmp(&g_line, &g_before, sizeof g_line) == 0);
         return;
@@ -90,6 +140,8 @@ static void step(const landline_fact *fact) {
     g_accepted++;
     check_order();
     check_marks();
+    check_builds();
+    check_open_landing();
     if (fact->kind == LANDLINE_LANDED) check_landed();
 }
 

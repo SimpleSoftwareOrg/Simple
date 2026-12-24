@@ -4,6 +4,7 @@ c_library(
     name = "landline",
     srcs = [
         "src/landline_apply.c",
+        "src/landline_builds.c",
         "src/landline_digest.c",
         "src/landline_order.c",
     ],
@@ -24,5 +25,9 @@ c_library(
 c_test(name = "landline_test", srcs = ["tests/landline_test.c"], deps = [":landline_kit"])
 
 c_test(name = "landline_refusal_test", srcs = ["tests/landline_refusal_test.c"], deps = [":landline_kit"])
+
+c_test(name = "landline_build_test", srcs = ["tests/landline_build_test.c"], deps = [":landline_kit"])
+
+c_test(name = "landline_held_test", srcs = ["tests/landline_held_test.c"], deps = [":landline_kit"])
 
 c_fuzz(name = "landline_fuzz", srcs = ["tests/landline_fuzz.c"], deps = [":landline"])
