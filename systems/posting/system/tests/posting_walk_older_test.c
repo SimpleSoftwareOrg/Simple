@@ -67,8 +67,21 @@ static void t_older_while_its_deletion_is_under_way(ctest_t *test) {
 }
 
 static void t_older_after_a_refused_deletion(ctest_t *test) {
-    static const char *const STORIES[] = {"lwfea", "nlwfea", "3lwfea", "4lwfea", "lwDea", "nlwDea", "4lwDea", "4nlwDea"};
+    static const char *const STORIES[] = {"lwfea", "nlwfea", "3lwfea", "4lwfea", "lwDea", "nlwDea", "4lwDea", "4nlwDea",
+                                          "lwDwea", "nlwDwea", "leacwDwea", "leacwDwerea", "4lwDwea", "4leacwDwea"};
     older_hold_the_new_text(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
+}
+
+static void t_older_after_a_second_withdrawal_both_lists_name_one_step(ctest_t *test) {
+    static const char *const STORIES[] = {"lwDwea", "nlwDwea", "leacwDwea", "4leacwDwea"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        walk_settle(test);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && !approval_kit_says(" action=schedule "));
+        CHECK(test, approval_kit_says(" action=resolve pub_id="));
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says(" action=resolve pub_id="));
+        CHECK(test, older_word_is_taken(test));
+    }
 }
 
 static void t_older_while_nobody_knows_whether_it_is_gone(ctest_t *test) {
@@ -92,7 +105,7 @@ static void t_older_that_the_channel_can_no_longer_change(ctest_t *test) {
 }
 
 static void t_older_after_a_change_of_the_event(ctest_t *test) {
-    static const char *const STORIES[] = {"lwDeaR", "lwDeam", "lwDeaH", "lwDeaHP", "lwDeak", "lVkeaV", "lVweam", "ldwUeaS"};
+    static const char *const STORIES[] = {"lwDeaR", "lwDeam", "lwDeaH", "lwDeaHP", "lwDeak", "lVkeV", "lVweam", "ldwUeaS"};
     older_hold_the_new_text(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
 }
 
@@ -134,8 +147,8 @@ static void t_older_the_text_goes_out_once_a_lost_deletion_is_settled(ctest_t *t
     }
 }
 
-static const char *older_failed_row(ctest_t *test) {
-    static const char ROW[] = "kind=post_failed ";
+static const char *older_alert_row(ctest_t *test) {
+    static const char ROW[] = "kind=pub_attention ";
     const char *row = NULL;
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
     row = strstr(approval_kit_reply(), ROW);
@@ -144,9 +157,8 @@ static const char *older_failed_row(ctest_t *test) {
 }
 
 static void older_row_says(ctest_t *test, const char *step) {
-    static const char WHY[] = "severity=person reason=Simple did not send it; an older message of this post may still be online, and a new text is"
-                              " not sent beside it planned=";
-    const char *row = older_failed_row(test);
+    static const char WHY[] = "severity=person reason=Simple has changed nothing: the old post is still online, so the new text was not sent ";
+    const char *row = older_alert_row(test);
     const char *end = strchr(row, '\n');
     const char *why = strstr(row, WHY);
     const char *what = strstr(row, step);
@@ -181,21 +193,21 @@ static void t_older_the_week_says_why_the_text_was_not_sent(ctest_t *test) {
         approval_kit_restart(test);
         older_row_says(test, " action=resolve pub_id=");
         CHECK(test, older_word_is_taken(test));
-        older_row_says(test, " action=withdraw post_id=");
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says(" state=approved ") && approval_kit_says(" action=schedule "));
         CHECK(test, walk_act(test, 'w'));
         CHECK_EQ_U64(test, older_sends(), 1);
     }
 }
 
-static void t_older_a_post_that_waits_for_the_week_names_its_deletion(ctest_t *test) {
+static void t_older_the_week_goes_on_beside_a_deletion_by_hand(ctest_t *test) {
     static const char *const STORIES[] = {"QplwfeN", "QplwexN", "QplVweN", "QpldweN", "WplVweN"};
-    static const char HELD[] = " state=held";
+    static const char DRAFT[] = " state=draft ";
     for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
         const char *row = NULL;
         CHECK(test, walk_play(test, STORIES[index]));
         CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
-        row = strstr(approval_kit_reply(), HELD);
-        CHECK(test, row != NULL && strncmp(row + strlen(HELD), " action=resolve pub_id=", 23) == 0);
+        row = strstr(approval_kit_reply(), DRAFT);
+        CHECK(test, !approval_kit_says(" state=held "));
         CHECK(test, row != NULL && older_id_is_taken(test, row));
     }
 }
@@ -242,10 +254,10 @@ static void older_is_found_again(ctest_t *test) {
     CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_PUB_LIVE_REPORT, &report, bytes), EVSTEP_DONE);
 }
 
-static void older_ends_with_a_withdrawal(ctest_t *test) {
+static void older_ends_with_a_deletion_by_hand(ctest_t *test) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
-    CHECK(test, approval_kit_says("the old post is still online, so the new text was not sent") && approval_kit_says(" action=withdraw post_id="));
-    CHECK(test, walk_act(test, 'w') && walk_act(test, 'l'));
+    CHECK(test, approval_kit_says("the old post is still online, so the new text was not sent") && approval_kit_says(" action=resolve pub_id="));
+    older_is_deleted_by_hand(test);
     CHECK_EQ_U64(test, walk_online(), 0);
 }
 
@@ -259,7 +271,7 @@ static void t_older_when_the_old_message_is_found_again_after_the_plan(ctest_t *
         older_is_found_again(test);
         walk_pass(5400);
         CHECK_EQ_U64(test, older_sends(), 1);
-        older_ends_with_a_withdrawal(test);
+        older_ends_with_a_deletion_by_hand(test);
     }
 }
 
@@ -299,6 +311,7 @@ CTEST_SUITE("posting_no_new_text_beside_an_older_message",
             {"is_closed_while_no_change_was_handed_over", t_older_is_closed_while_no_change_was_handed_over},
             {"while_its_deletion_is_under_way", t_older_while_its_deletion_is_under_way},
             {"after_a_refused_deletion", t_older_after_a_refused_deletion},
+            {"after_a_second_withdrawal_both_lists_name_one_step", t_older_after_a_second_withdrawal_both_lists_name_one_step},
             {"while_nobody_knows_whether_it_is_gone", t_older_while_nobody_knows_whether_it_is_gone},
             {"that_lies_in_another_place", t_older_that_lies_in_another_place},
             {"after_the_destination_came_back", t_older_after_the_destination_came_back},
@@ -308,7 +321,7 @@ CTEST_SUITE("posting_no_new_text_beside_an_older_message",
             {"a_plan_beside_the_old_message_is_refused", t_older_a_plan_beside_the_old_message_is_refused},
             {"when_a_planned_week_comes_due", t_older_when_a_planned_week_comes_due},
             {"the_week_says_why_the_text_was_not_sent", t_older_the_week_says_why_the_text_was_not_sent},
-            {"a_post_that_waits_for_the_week_names_its_deletion", t_older_a_post_that_waits_for_the_week_names_its_deletion},
+            {"the_week_goes_on_beside_a_deletion_by_hand", t_older_the_week_goes_on_beside_a_deletion_by_hand},
             {"a_second_withdrawal_leaves_the_row", t_older_a_second_withdrawal_leaves_the_row},
             {"beside_a_stale_text_is_not_withdrawn_again", t_older_beside_a_stale_text_is_not_withdrawn_again},
             {"when_a_planned_post_comes_due", t_older_when_a_planned_post_comes_due},

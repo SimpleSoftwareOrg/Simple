@@ -100,7 +100,7 @@ bool posting_content_kit_post(posting_content_state *state, const editorial_post
 bool posting_content_kit_approve(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_content_approval found;
     if (!posting_content_approval_of(state, post_id, &found) || found.has_hash == 0) return false;
-    pc_take_approval(state, pc_find_post(state, post_id), found.hash);
+    (void)pc_take_approval(state, pc_find_post(state, post_id), found.hash);
     return true;
 }
 

@@ -14,6 +14,15 @@ events: `posting_content` keeps the two tables and calls these functions.
   row: an approved or planned post without one would not be sent, and the correction of a live one would go out as a second post.
 - `posting_book_place_pub`: the same for a publication. A sent message never gives up its row: without it an approved correction would
   find no message to change.
+- `posting_book_out_of`: is a message of this post online on this channel, without the caller's own one? The strongest answer wins:
+  `ONLINE`, `LEAVING` (its deletion is asked, held or lost), `MAYBE` (a call is out or lost, or a person has the job), `NONE`. `is_unwanted`
+  says that an online one was to be deleted and stays there. A change has a row of its own and never counts by itself. `has_room` tells
+  whether another message finds a row; a full table never hides a message. `posting_book_out_of_text` leaves out the message of the text
+  itself, `posting_book_out_of_message` that of a row. `posting_book_older_live` is the same answer in the words of `older_live`.
+- `posting_book_note_call`, `_call_ended`, `_settled`, `_arrived`, `_deletion`, `_replaced`, `_unwanted`: what sets and clears these facts. `posting_book_note_late_change`: a
+  correction that lands late takes over what became of the deletion of its message, so a withdrawal stands for the new message too.
+- `kept`, in the row of a post: the hash of its content of now, while it is approved. `posting_content` computes it in every fold that can
+  change it.
 - `posting_book_is_unclear`: the answer to this send was lost, or (`with_answer`) it is known to the channel and not yet told, or a
   worker of a desk run holds it. `posting_book_other_send`: such a publication of another revision of the post, or `NULL`.
 - `posting_book_online`: the publication is live and was not closed as deleted by hand (`is_closed`).

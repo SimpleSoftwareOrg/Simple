@@ -214,8 +214,10 @@ line by line for every kind of event that `show` and `approve` read, and counts 
   period). Drafts in the period not listed in `items` are counted in `revision` (`unlisted_in_period`), never approved,
   and the call still answers OK when a listed pair is approved or no pairs are listed.
 - `edit`: text, inline or as a blob, 0..8,192 bytes; optional `images` 0..4 variant names (1..32 bytes of `[a-z0-9-]`).
-- `reject`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Only a draft post may be rejected;
-  any other state is refused with reason `6`.
+- `reject`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. A draft may be rejected, and an
+  approved text that is held back beside an older post or whose change was given up with nothing sent (`posting_out_may_drop_text`). Then
+  only that text is given up: the older post stays, no call goes out, and the approval before counts again as what should be online, for
+  judging only. Any other state is refused with reason `6`.
 - `withdraw`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Draft, stale, approved, and
   scheduled posts emit `withdraw_wanted`; so does a rejected one while a message of it is or may be online (the rejected text was a
   correction). Otherwise a rejected post is refused with reason `6` when no message of it is left to a person.

@@ -88,7 +88,8 @@ static void t_a_correction_that_cannot_go_out_keeps_its_row(ctest_t *test) {
     out_alert_names_the_destination(test);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
     CHECK(test, approval_kit_says("waiting: 1\n"));
-    CHECK(test, approval_kit_says(" rev=2 ch=1 state=failed "));
+    CHECK(test, approval_kit_says(" rev=2 ch=1 state=approved reason=this channel has another destination since then"));
+    CHECK(test, approval_kit_says(" action=route_ids_set route_id=0 channel=1 do=set it"));
     CHECK(test, walk_play(test, "nlead"));
     CHECK(test, !walk_act(test, 'c'));
 }
@@ -124,9 +125,9 @@ static void t_a_post_that_never_left_keeps_its_row(ctest_t *test) {
 }
 
 static void t_a_post_that_waits_for_its_week_says_both(ctest_t *test) {
-    static const char *const SAID[] = {" state=held action=resolve pub_id=", " reason=held for the week's batch: 1 of 2 approved; it goes nowhere yet:"
+    static const char *const SAID[] = {" state=held action=approve", " reason=held for the week's batch: 1 of 2 approved; it goes nowhere yet:"
                                        " channel 1 has no default destination. An owner sets it with route_ids_set, route_id 0 and channel 1"};
-    CHECK(test, walk_play(test, "QpldweN"));
+    CHECK(test, walk_play(test, "QplwledN"));
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
     for (size_t index = 0; index < sizeof SAID / sizeof SAID[0]; index++) CHECK(test, approval_kit_says(SAID[index]));
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alert kind=no_destination "));

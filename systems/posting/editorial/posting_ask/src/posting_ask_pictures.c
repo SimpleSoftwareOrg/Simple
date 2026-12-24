@@ -1,4 +1,5 @@
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 
 posting_when_place posting_ask_place_of(const posting_ask_facts *facts, const posts_entry *entry) {
     return (posting_when_place){.title = drafting_event_title(facts->drafting, entry->event_id),

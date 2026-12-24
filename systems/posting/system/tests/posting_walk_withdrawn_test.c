@@ -135,13 +135,14 @@ static void t_walk_a_changed_event_leaves_the_text_wanted(ctest_t *test) {
 }
 
 static void t_walk_a_cancelled_event_offers_no_new_post(ctest_t *test) {
-    static const char *const STORIES[] = {"lVkea", "lVkeaV", "lVkeaVe", "lVkeaRV", "ldkeaU", "lVzea", "lVzeaV"};
+    static const char *const STORIES[] = {"lVke", "lVkeV", "lVkeVe", "lVkeRV", "ldkeU", "lVze", "lVzeV"};
     for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
         CHECK(test, walk_alerts_say(test, STORIES[index], " by hand"));
         CHECK(test, approval_kit_says(" action=resolve pub_id="));
         CHECK(test, !approval_kit_says("then approve it"));
         CHECK(test, !approval_kit_says("approve and schedule it"));
         CHECK(test, !approval_kit_says("replaces the old text by itself"));
+        CHECK(test, !walk_act(test, 'a') && approval_kit_calls() == 1u);
     }
 }
 

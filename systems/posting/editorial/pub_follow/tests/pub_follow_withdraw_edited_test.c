@@ -341,6 +341,27 @@ static void t_edited_late_change_is_told_while_the_withdrawal_stands(ctest_t *te
     }
 }
 
+static void t_edited_late_change_is_told_after_a_given_up_deletion(ctest_t *test) {
+    static const uint8_t REASONS[] = {EDITORIAL_FOLLOW_ALERT_PERSON, EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE, EDITORIAL_FOLLOW_ALERT_PLACE_MOVED};
+    for (size_t index = 0; index < sizeof REASONS; index++) {
+        editorial_pub_follow_alert alert = {0};
+        CHECK(test, edited_open(EDITED_CAN_EDIT, NULL));
+        CHECK(test, edited_fold_op(edited_pub_id, EDITORIAL_FOLLOW_OP_DELETE) && edited_fold_alert(REASONS[index]));
+        CHECK(test, edited_lands_after_withdrawal());
+        CHECK_EQ_U64(test, edited_outputs_of(EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert), 1);
+        CHECK_EQ_U64(test, alert.reason, REASONS[index]);
+        CHECK_EQ_MEM(test, alert.pub_id, EDITORIAL_ID_BYTES, edited_old_id, EDITORIAL_ID_BYTES);
+    }
+}
+
+static void t_edited_late_change_is_not_told_while_its_message_goes(ctest_t *test) {
+    editorial_pub_follow_alert alert = {0};
+    CHECK(test, edited_open(EDITED_CAN_EDIT, NULL));
+    CHECK(test, edited_fold_op(edited_pub_id, EDITORIAL_FOLLOW_OP_DELETE));
+    CHECK(test, edited_lands_after_withdrawal());
+    CHECK_EQ_U64(test, edited_outputs_of(EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert), 0);
+}
+
 CTEST_SUITE("pub_follow_withdraw_edited",
             {"what_became_of_the_deletion_is_told", t_edited_what_became_of_the_deletion_is_told},
             {"only_a_new_approval_takes_the_withdrawal_back", t_edited_only_a_new_approval_takes_the_withdrawal_back},
@@ -348,6 +369,8 @@ CTEST_SUITE("pub_follow_withdraw_edited",
             {"withdrawal_ends_when_the_message_is_said_to_be_gone", t_edited_withdrawal_ends_when_the_message_is_said_to_be_gone},
             {"text_that_changes_nothing_leaves_the_withdrawal", t_edited_text_that_changes_nothing_leaves_the_withdrawal},
             {"late_change_is_told_while_the_withdrawal_stands", t_edited_late_change_is_told_while_the_withdrawal_stands},
+            {"late_change_is_told_after_a_given_up_deletion", t_edited_late_change_is_told_after_a_given_up_deletion},
+            {"late_change_is_not_told_while_its_message_goes", t_edited_late_change_is_not_told_while_its_message_goes},
             {"message_is_deleted_whatever_became_of_the_edit", t_edited_message_is_deleted_whatever_became_of_the_edit},
             {"message_without_delete_is_told_to_a_person", t_edited_message_without_delete_is_told_to_a_person},
             {"alert_of_an_edit_does_not_stop_the_deletion", t_edited_alert_of_an_edit_does_not_stop_the_deletion},

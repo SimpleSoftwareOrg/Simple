@@ -10,7 +10,7 @@ A text goes out as a new post, or it corrects the post that is online (the chann
 |---|---|---|
 | public and ahead | draft: `approve`; approved: `schedule`; stale: `edit`, or `approve` when only a setting changed | the same |
 | moved | `edit`; approved: withdraw, then edit | the same |
-| hidden | publish the event first | as for a public event: a wrong text online is worse than a corrected one |
+| hidden | publish the event first; a draft beside a post that cannot be changed: `reject` | as for a public event: a wrong text online is worse than a corrected one |
 | begun | `withdraw`: a new post goes out only before the start | as for a public event |
 | over | `withdraw` | draft: `reject`; else leave it: `show`, nothing goes out and the post that is online stays |
 | cancelled or removed | `withdraw` | `withdraw` |

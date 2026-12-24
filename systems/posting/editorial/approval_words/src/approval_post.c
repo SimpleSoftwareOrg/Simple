@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
 static bool look_up(const approval_words_post *post, posting_content_approval *found) {
@@ -34,6 +35,10 @@ static bool is_being_sent(const approval_words_post *post) {
     return approval_words_is_being_sent(post->content, post->post_id, post->state, post->revision);
 }
 
+static bool lacks_room(const approval_words_post *post, const posting_content_approval *found) {
+    return found->edits_live != 0 && posting_out_text_of(post->content, post->post_id).has_room == 0;
+}
+
 static bool is_held_up(const posting_content_approval *found) {
     if (found->event_why != POSTING_APPROVAL_OK) return found->edits_live == 0;
     return found->pictures_why != POSTING_APPROVAL_OK;
@@ -43,17 +48,24 @@ bool approval_words_may_approve(const approval_words_post *post, posting_content
     if (!look_up(post, found) || is_being_sent(post)) return false;
     if (blocked_by(post) != NULL || found->without_number != 0) return false;
     if (approval_words_too_late(found) != POSTING_APPROVAL_OK) return false;
-    return !is_held_up(found) && found->route_why == POSTING_APPROVAL_OK;
+    return !is_held_up(found) && !lacks_room(post, found) && found->route_why == POSTING_APPROVAL_OK;
+}
+
+static bool goes_or_is_live(const posting_content_pub *pub) {
+    return pub->state == EDITORIAL_PUB_DUE_STATE || pub->state == EDITORIAL_PUB_IN_FLIGHT_STATE || pub->state == EDITORIAL_PUB_LIVE_STATE;
+}
+
+static bool waits_for_its_event(const posting_content_approval *found) {
+    if (found->for_edit != POSTING_CONTENT_EDIT_WITH_EVENT || found->older_live == POSTING_CONTENT_LIVE_KEPT) return false;
+    return found->send_why == POSTING_APPROVAL_EDIT_ONLY && found->event_why == POSTING_APPROVAL_OK;
 }
 
 static bool edit_is_under_way(const approval_words_post *post, const posting_content_approval *found) {
-    if (found->for_edit != POSTING_CONTENT_EDIT_WITH_EVENT) return false;
-    if (found->older_live == POSTING_CONTENT_LIVE_KEPT) return false;
-    if (found->send_why != POSTING_APPROVAL_EDIT_ONLY || found->event_why != POSTING_APPROVAL_OK) return false;
+    if (!waits_for_its_event(found)) return false;
     for (uint32_t index = 0; index < POSTING_CONTENT_PUBS_CAP; index++) {
         const posting_content_pub *pub = &post->content->pubs[index];
         if (pub->used == 0 || pub->revision != post->revision || pub->channel != post->channel) continue;
-        if (memcmp(pub->post_id, post->post_id, EDITORIAL_ID_BYTES) == 0) return true;
+        if (goes_or_is_live(pub) && memcmp(pub->post_id, post->post_id, EDITORIAL_ID_BYTES) == 0) return true;
     }
     return false;
 }
@@ -79,6 +91,7 @@ static uint8_t post_why(const approval_words_post *post, const posting_content_a
     if (!may_go_out(post) && blocked_by(post) != NULL) return POSTING_APPROVAL_UNCLEAR;
     if (is_being_sent(post)) return APPROVAL_WORDS_BEING_SENT;
     if (found->without_number != 0) return POSTING_APPROVAL_NO_NUMBER;
+    if (lacks_room(post, found)) return APPROVAL_WORDS_NO_ROOM;
     why = post->for_send != 0 ? approval_words_send_why(found) : approval_words_why(found, post->state);
     if (post->state != EDITORIAL_POST_WITHDRAWN_STATE) return why;
     if (post->reason != EDITORIAL_WITHDRAW_EVENT_CANCELLED && post->reason != EDITORIAL_WITHDRAW_EVENT_REMOVED) return why;

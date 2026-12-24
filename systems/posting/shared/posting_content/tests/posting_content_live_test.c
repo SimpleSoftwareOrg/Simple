@@ -451,12 +451,21 @@ static void t_a_send_that_simple_held_back_keeps_the_cause(ctest_t *test) {
     CHECK_EQ_U64(test, online_why_after(&failed), POSTING_CONTENT_HELD_UNKNOWN);
 }
 
+static void online_older(uint8_t older) {
+    static const uint8_t deletions[] = {POSTING_BOOK_DELETION_NONE, POSTING_BOOK_DELETION_NONE, POSTING_BOOK_DELETION_KEPT, POSTING_BOOK_DELETION_RUNS};
+    posting_content_pub *pub = &online_state.pubs[POSTING_CONTENT_PUBS_CAP - 1];
+    online_state.posts[posting_book_find_post(online_state.posts, online_post)].older_live = older;
+    *pub = (posting_content_pub){.used = 1, .pub_id = {1}, .due_utc = ONLINE_START, .revision = 1, .channel = ONLINE_CHANNEL, .mode = 1,
+                                 .state = EDITORIAL_PUB_LIVE_STATE, .remote_id_bytes = 2, .deletion = deletions[older]};
+    memcpy(pub->post_id, online_post, sizeof pub->post_id);
+}
+
 static void online_check_the_rule(ctest_t *test, const online_ask *ask) {
     CHECK(test, online_open_new_text(ask));
     CHECK(test, ask->change != 0 || online_new_text_may_go());
     online_change(ask->change);
     for (uint8_t older = 1; older <= POSTING_CONTENT_LIVE_LEAVING; older++) {
-        online_state.posts[posting_book_find_post(online_state.posts, online_post)].older_live = older;
+        online_older(older);
         CHECK(test, !online_new_text_may_go());
     }
 }

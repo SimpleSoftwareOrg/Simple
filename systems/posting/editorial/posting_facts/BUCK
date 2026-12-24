@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["posting_facts.h"] + glob(["src/*.h"]),
     deps = [
+        "//systems/posting/editorial/posting_out:posting_out",
         "//systems/posting/editorial/sent_place:sent_place",
         "//lib/base/core:core",
         "//lib/fmt/sha256:sha256",
@@ -12,6 +13,7 @@ c_library(
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/change_held:change_held",
         "//systems/posting/editorial/failed_words:failed_words",
+        "//systems/posting/editorial/held_words:held_words",
         "//systems/posting/editorial/live_words:live_words",
         "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/missed_words:missed_words",

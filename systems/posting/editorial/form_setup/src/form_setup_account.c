@@ -1,6 +1,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/form_setup/src/form_setup_internal.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
 
 static const char *const ACCOUNT_KEYS[3] = {"kind", "channel", "enabled"};

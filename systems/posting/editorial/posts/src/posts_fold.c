@@ -222,6 +222,10 @@ static void finish_closed_note(posts_state *state, size_t slot, uint8_t reason, 
     state->entries[slot].updated_seq = head->seq;
 }
 
+static bool is_rejectable(uint8_t state, uint8_t actor) {
+    return posts_can_reject(state, actor) || posts_can_drop(state, actor);
+}
+
 static bool apply_rejected_parts(posts_state *state, const ev_head *head, const editorial_post_rejected *rejected,
                                  ev_bytes tail) {
     posts_slot slot;
@@ -230,7 +234,7 @@ static bool apply_rejected_parts(posts_state *state, const ev_head *head, const 
     if (rejected->reason < EDITORIAL_POST_REJECT_DECLINED ||
         rejected->reason > EDITORIAL_POST_REJECT_CADENCE_LIMIT) return false;
     slot = posts_find_slot(state, rejected->post_id);
-    if (!slot.found || !posts_can_reject(state->entries[slot.index].state, rejected->actor)) return false;
+    if (!slot.found || !is_rejectable(state->entries[slot.index].state, rejected->actor)) return false;
     if (state->entries[slot.index].revision != rejected->revision) return false;
     apply_closed_meta(&state->entries[slot.index], EDITORIAL_POST_REJECTED_STATE, rejected->person, rejected->actor);
     finish_closed_note(state, slot.index, rejected->reason, head);

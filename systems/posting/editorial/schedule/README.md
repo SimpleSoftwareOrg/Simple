@@ -49,6 +49,8 @@ Handler scratch holds `schedule_tick_result` via `ev_scratch`.
 
 ## Behaviour and wake rules
 
+- `schedule` refuses while something of the post is or may be online, or no message row is free, and says which (`held_words`). A post
+  that was held back gets no time by itself afterwards: a person calls `schedule`, or approves a new text.
 - `editorial.post_approved` registers `(post_id, revision)` as eligible to be scheduled; later revisions replace older
   revisions while older fired `pub_id` keys remain recorded.
 - `editorial.post_scheduled` stores the UTC due second only when the matching revision is `approved`, or already

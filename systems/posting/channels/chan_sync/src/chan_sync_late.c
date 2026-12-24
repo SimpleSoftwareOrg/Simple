@@ -5,22 +5,41 @@
 #include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
 
 static const char unable_text[] = "not done: this channel can no longer do that to a message";
+static const char not_free_text[] = "not sent: an older message of this post is online or could be";
+static const char no_room_text[] = "not sent: Simple has no room for another message";
 static const char late_text[] = "not sent: its time passed too long ago; to send it, schedule it again";
 
-_Static_assert(sizeof unable_text <= sizeof late_text, "the shorter refusal fits as well");
-_Static_assert(sizeof late_text - 1 <= CHANNELS_REFUSAL_TEXT_MAX, "the refusal fits its text");
+typedef enum refused_why {
+    REFUSED_NOT = 0,
+    REFUSED_UNABLE = 1,
+    REFUSED_NOT_FREE = 2,
+    REFUSED_NO_ROOM = 3,
+    REFUSED_LATE = 4,
+    REFUSED_WHYS = 5
+} refused_why;
 
-static bool emit_refusal(const chan_sync_item *item, bool is_unable, ev_out *out) {
-    const uint8_t bytes = is_unable ? sizeof unable_text - 1 : sizeof late_text - 1;
+static const core_str_t refused_text[REFUSED_WHYS] = {
+    [REFUSED_UNABLE] = {unable_text, sizeof unable_text - 1},
+    [REFUSED_NOT_FREE] = {not_free_text, sizeof not_free_text - 1},
+    [REFUSED_NO_ROOM] = {no_room_text, sizeof no_room_text - 1},
+    [REFUSED_LATE] = {late_text, sizeof late_text - 1},
+};
+
+_Static_assert(sizeof late_text - 1 <= CHANNELS_REFUSAL_TEXT_MAX, "the longest refusal fits its text");
+_Static_assert(sizeof not_free_text <= sizeof late_text && sizeof no_room_text <= sizeof late_text, "the other refusals fit as well");
+_Static_assert(sizeof unable_text <= sizeof late_text, "the shortest one too");
+
+static bool emit_refusal(const chan_sync_item *item, refused_why why, ev_out *out) {
+    const core_str_t text = refused_text[why];
     channels_refusal_text refusal;
     unsigned char *tail;
     memset(&refusal, 0, sizeof refusal);
     memcpy(refusal.pub_id, item->pub_id, CHANNELS_ID_BYTES);
     refusal.channel = item->channel;
-    refusal.text_bytes = bytes;
-    tail = chan_sync_emit_refusal_text(out, &refusal, bytes);
+    refusal.text_bytes = text.len & UINT8_MAX;
+    tail = chan_sync_emit_refusal_text(out, &refusal, refusal.text_bytes);
     if (tail == NULL) return false;
-    memcpy(tail, is_unable ? unable_text : late_text, bytes);
+    memcpy(tail, text.ptr, text.len);
     ev_commit(out);
     return true;
 }
@@ -38,20 +57,37 @@ static bool has_lost_the_right(const chan_sync_after *after, const chan_sync_ite
     return item->operation == CHANNELS_OP_DELETE && (flags & EDITORIAL_CHAN_CAN_DELETE) == 0;
 }
 
+static refused_why other_message_why(const chan_sync_after *after, const chan_sync_item *item) {
+    posting_book_answer answer;
+    if (item->operation != CHANNELS_OP_SEND && item->operation != CHANNELS_OP_PUBLISH_STEP) return REFUSED_NOT;
+    answer = posting_content_out_of_pub(after->content, item->pub_id);
+    if (answer.has_own_row == 0) return REFUSED_NO_ROOM;
+    return answer.out == POSTING_BOOK_OUT_NONE ? REFUSED_NOT : REFUSED_NOT_FREE;
+}
+
+static refused_why refusal_of(const chan_sync_after *after, const chan_sync_item *item) {
+    refused_why why = REFUSED_UNABLE;
+    if (has_lost_the_right(after, item)) return why;
+    why = other_message_why(after, item);
+    if (why != REFUSED_NOT) return why;
+    return chan_sync_too_late(&after->book, item, posting_media_time_utc(after->head.time_us)) ? REFUSED_LATE : REFUSED_NOT;
+}
+
 bool chan_sync_refuse_unsent(chan_sync_after *after, uint32_t index, ev_out *out) {
     const chan_sync_item *item = &after->book.items[index];
     channels_ended ended;
-    const bool is_unable = has_lost_the_right(after, item);
-    if (!is_unable && !chan_sync_too_late(&after->book, item, posting_media_time_utc(after->head.time_us))) return false;
+    const refused_why why = refusal_of(after, item);
+    if (why == REFUSED_NOT) return false;
     if (after->refused_late) return true;
     after->refused_late = true;
-    if (!emit_refusal(item, is_unable, out)) return true;
+    if (!emit_refusal(item, why, out)) return true;
     memset(&ended, 0, sizeof ended);
     memcpy(ended.pub_id, item->pub_id, CHANNELS_ID_BYTES);
     ended.operation = item->operation;
     ended.attempt = item->attempt <= CHANNELS_ATTEMPTS_MAX ? item->attempt : CHANNELS_ATTEMPTS_MAX;
     ended.channel = item->channel;
     ended.result = CHANNELS_RESULT_CONTENT_REFUSED;
+    ended.reason = why == REFUSED_NOT_FREE ? CHANNELS_REFUSED_NOT_FREE : 0;
     ended.step = item->step;
     emit_ended_in_tick(after, &ended, out);
     return true;
