@@ -177,6 +177,7 @@ agy_refused() {
   local want="$1"
   shift
   agy_case "$@"
+  await stopped
   ended
   check "refused: $want" 2 "$code"
   grep -q -F "$want" "$work/out" || fail "it does not say: $want"
