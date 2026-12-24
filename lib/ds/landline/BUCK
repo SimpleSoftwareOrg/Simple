@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landline",
+    srcs = [
+        "src/landline_apply.c",
+        "src/landline_digest.c",
+        "src/landline_order.c",
+    ],
+    headers = [
+        "landline.h",
+        "src/landline_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "landline_kit",
+    srcs = ["tests/landline_kit.c"],
+    headers = ["tests/landline_kit.h"],
+    exported_deps = [":landline"],
+)
+
+c_test(name = "landline_test", srcs = ["tests/landline_test.c"], deps = [":landline_kit"])
+
+c_test(name = "landline_refusal_test", srcs = ["tests/landline_refusal_test.c"], deps = [":landline_kit"])
+
+c_fuzz(name = "landline_fuzz", srcs = ["tests/landline_fuzz.c"], deps = [":landline"])
