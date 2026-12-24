@@ -4,7 +4,9 @@
 
 #include "systems/factory_work/run/hide/hide.h"
 
-enum { HIDE_PREFIX_MIN = 16, HIDE_MIXED_MIN = 32, HIDE_GAP = 4, HIDE_CASE = 0x20, HIDE_CURLY_FIRST = 0x98, HIDE_CURLY_LAST = 0x9F, HIDE_SPACE = 0x20, HIDE_DELETE = 0x7F };
+enum { HIDE_PREFIX_MIN = 16, HIDE_MIXED_MIN = 32, HIDE_GAP = 4, HIDE_CASE = 0x20, HIDE_SPACE = 0x20, HIDE_DELETE = 0x7F };
+
+enum { HIDE_CURLY_FIRST = 0x98, HIDE_CURLY_LAST = 0x9F };
 
 static const char *const key_heads[] = {"sk-",   "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_",
                                         "xoxb-", "xoxp-", "AKIA", "AIza", "eyJ"};
