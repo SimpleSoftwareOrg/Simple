@@ -33,7 +33,7 @@ evtest_rc bench_deliver(uint16_t kind, const void *payload, uint32_t bytes);
 evtest_rc bench_start(void);
 uint64_t bench_want_job(void);
 uint64_t bench_place(uint64_t job, uint16_t node);
-evtest_rc bench_refuse(uint64_t seq, uint8_t reason);
+evtest_rc bench_refuse(uint64_t seq, uint16_t node, uint8_t reason);
 
 void bench_list_clear(void);
 nodework_seen *bench_list(uint64_t seq, uint8_t phase);

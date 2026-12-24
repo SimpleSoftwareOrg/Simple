@@ -31,7 +31,8 @@ static void t_look_is_the_last_record_of_the_handler(ctest_t *test) {
     short_report report = {.fixed = {.boot = 1, .starts = 1, .number = 1, .node = NODE, .count = 1},
                            .stranger = {.key = {.seq = BENCH_UNKNOWN_KEY, .cluster = 1, .epoch = NODEBOOK_EPOCH},
                                         .phase = NODEWORK_RUNNING}};
-    nodework_refused refused = {.key = {.cluster = 1, .epoch = NODEBOOK_EPOCH}, .reason = NODEWORK_NO_ROOM};
+    nodework_refused refused = {.key = {.cluster = 1, .epoch = NODEBOOK_EPOCH}, .node = NODE,
+                                .reason = NODEWORK_NO_ROOM};
     nodework_node_changed changed = {.node = NODE, .health = NODEWORK_AWAY};
     ev_started started = {.starts = 9};
     CHECK(test, bench_open());
@@ -62,10 +63,10 @@ static void t_look_sees_the_book_after_all_before_it(ctest_t *test) {
     job = bench_want_job();
     CHECK_EQ_U64(test, bench_waiting_at_look(), 1);
     for (uint32_t tries = 1; tries < NODEBOOK_FAILURES_MOST; tries++) {
-        CHECK_EQ_I64(test, bench_refuse(bench_place(job, NODE), NODEWORK_CLOSED), EVTEST_OK);
+        CHECK_EQ_I64(test, bench_refuse(bench_place(job, NODE), NODE, NODEWORK_CLOSED), EVTEST_OK);
         CHECK_EQ_U64(test, bench_waiting_at_look(), 1);
     }
-    CHECK_EQ_I64(test, bench_refuse(bench_place(job, NODE), NODEWORK_CLOSED), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_refuse(bench_place(job, NODE), NODE, NODEWORK_CLOSED), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count(BENCH_JOB_DROPPED), 1);
     CHECK_EQ_U64(test, bench_waiting_at_look(), 0);
 }
@@ -91,6 +92,7 @@ static void t_the_first_result_wins_and_the_other_try_is_stopped(ctest_t *test) 
     CHECK_EQ_I64(test, report_try(first, NODE, NODEWORK_ENDED, NODEWORK_CAUSE_EXIT), EVTEST_OK);
     CHECK(test, bench_output(BENCH_ENDED, 0, &ended, sizeof ended));
     CHECK_EQ_U64(test, ended.is_result, 0);
+    CHECK(test, bench_ordered(NODEWORK_FORGET, first, NODE));
     CHECK_EQ_U64(test, bench_orders(NODEWORK_STOP), 0);
     CHECK_EQ_U64(test, bench_count(BENCH_JOB_DROPPED), 0);
 }
@@ -110,7 +112,7 @@ static void t_a_stop_of_a_try_never_seen_started_ends_by_a_refusal(ctest_t *test
     CHECK_EQ_I64(test, bench_report(OTHER_NODE), EVTEST_OK);
     CHECK(test, bench_ordered(NODEWORK_STOP, second, OTHER_NODE));
     CHECK_EQ_U64(test, bench_orders(NODEWORK_RUN), 0);
-    CHECK_EQ_I64(test, bench_refuse(second, NODEWORK_STOPPED), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_refuse(second, OTHER_NODE, NODEWORK_STOPPED), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count(BENCH_NOT_STARTED), 1);
     CHECK_EQ_U64(test, bench_count(BENCH_JOB_DROPPED), 0);
     CHECK_EQ_I64(test, bench_report(NODE), EVTEST_OK);
@@ -127,17 +129,30 @@ static void t_a_refusal_of_a_closed_or_unknown_key_changes_nothing(ctest_t *test
     running = bench_place(bench_want_job(), OTHER_NODE);
     CHECK_EQ_I64(test, report_try(running, OTHER_NODE, NODEWORK_RUNNING, 0), EVTEST_OK);
     before = *bench_book();
-    CHECK_EQ_I64(test, bench_refuse(closed, NODEWORK_NO_ROOM), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_refuse(closed, NODE, NODEWORK_NO_ROOM), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(&bench_kit()->bench), 1);
-    CHECK_EQ_I64(test, bench_refuse(running, NODEWORK_NO_ROOM), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_refuse(running, OTHER_NODE, NODEWORK_NO_ROOM), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(&bench_kit()->bench), 1);
-    CHECK_EQ_I64(test, bench_refuse(BENCH_UNKNOWN_KEY, NODEWORK_NO_ROOM), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_refuse(BENCH_UNKNOWN_KEY, NODE, NODEWORK_NO_ROOM), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(&bench_kit()->bench), 1);
     CHECK(test, memcmp(&before, bench_book(), sizeof before) == 0);
 }
 
+static void t_a_refusal_from_another_node_changes_nothing(ctest_t *test) {
+    static nodebook_state before;
+    uint64_t placed;
+    CHECK(test, bench_open());
+    placed = bench_place(bench_want_job(), NODE);
+    before = *bench_book();
+    CHECK_EQ_I64(test, bench_refuse(placed, OTHER_NODE, NODEWORK_NO_ROOM), EVTEST_OK);
+    CHECK_EQ_U64(test, evtest_output_count(&bench_kit()->bench), 1);
+    CHECK(test, memcmp(&before, bench_book(), sizeof before) == 0);
+    CHECK_EQ_I64(test, bench_refuse(placed, NODE, NODEWORK_NO_ROOM), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_count(BENCH_NOT_STARTED), 1);
+}
+
 static evtest_rc fail_try(uint32_t which, uint64_t seq) {
-    if (which % 3u == 0) return bench_refuse(seq, NODEWORK_NO_ROOM);
+    if (which % 3u == 0) return bench_refuse(seq, NODE, NODEWORK_NO_ROOM);
     if (which % 3u == 1u) return report_try(seq, NODE, NODEWORK_ENDED, NODEWORK_CAUSE_REBOOT);
     if (report_try(seq, NODE, NODEWORK_RUNNING, 0) != EVTEST_OK) return EVTEST_ARG;
     bench_list_clear();
@@ -162,7 +177,7 @@ static void t_the_eighth_try_without_a_result_drops_the_job(ctest_t *test) {
     CHECK_EQ_U64(test, dropped.job, job);
     CHECK_EQ_U64(test, dropped.reason, NODEWORK_TOO_MANY_TRIES);
     CHECK(test, bench_ordered(NODEWORK_STOP, other, OTHER_NODE));
-    CHECK_EQ_I64(test, bench_refuse(other, NODEWORK_STOPPED), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_refuse(other, OTHER_NODE, NODEWORK_STOPPED), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count(BENCH_JOB_DROPPED), 0);
 }
 
@@ -189,7 +204,7 @@ static void t_folding_the_stored_records_again_gives_the_same_book(ctest_t *test
     job = bench_want_job();
     first = bench_place(job, NODE);
     CHECK(test, bench_place(job, OTHER_NODE) != 0);
-    CHECK_EQ_I64(test, bench_refuse(bench_place(bench_want_job(), NODE), NODEWORK_NO_ROOM), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_refuse(bench_place(bench_want_job(), NODE), NODE, NODEWORK_NO_ROOM), EVTEST_OK);
     CHECK_EQ_I64(test, report_try(first, NODE, NODEWORK_ENDED, NODEWORK_CAUSE_EXIT), EVTEST_OK);
     before = *bench_book();
     CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
@@ -207,6 +222,7 @@ CTEST_SUITE("nodebook_job",
              t_a_stop_of_a_try_never_seen_started_ends_by_a_refusal},
             {"a_refusal_of_a_closed_or_unknown_key_changes_nothing",
              t_a_refusal_of_a_closed_or_unknown_key_changes_nothing},
+            {"a_refusal_from_another_node_changes_nothing", t_a_refusal_from_another_node_changes_nothing},
             {"the_eighth_try_without_a_result_drops_the_job", t_the_eighth_try_without_a_result_drops_the_job},
             {"a_full_book_drops_the_job_with_a_record", t_a_full_book_drops_the_job_with_a_record},
             {"folding_the_stored_records_again_gives_the_same_book",

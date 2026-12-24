@@ -23,7 +23,7 @@ It chooses no node, measures no silence and does no I/O.
   `job_dropped` after 8 tries comes later in the step; the book counts the job as finished already (see the catalog).
 - `forget` is first ordered in the step that stores the end. While the node still shows the end, each report orders it again.
 - An entry counts as a row's only when the node is the row's node too: a number given twice after a lost end of the log must not
-  mix two tries. Such an entry is a stranger here, and is stopped or forgotten.
+  mix two tries. Such an entry is a stranger here, and is stopped or forgotten. A refusal from another node changes nothing.
 - Every order may be repeated. A `want` for a stranger carries only key, node and verb.
 - One report gives at most 32 `ended`, 32 `not_started` and 64 `want`: 32 rows a node and 32 entries a report.
 

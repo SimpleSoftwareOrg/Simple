@@ -61,7 +61,7 @@ static evtest_rc op_report(const uint8_t *code) {
 }
 
 static evtest_rc op_refuse(const uint8_t *code) {
-    return bench_refuse(key_of(code[1]), (uint8_t)(code[2] % REASONS + NODEWORK_NO_ROOM));
+    return bench_refuse(key_of(code[1]), node_of(code[3]), (uint8_t)(code[2] % REASONS + NODEWORK_NO_ROOM));
 }
 
 static evtest_rc op_change(const uint8_t *code) {

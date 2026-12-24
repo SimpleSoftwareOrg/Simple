@@ -112,8 +112,8 @@ uint64_t bench_place(uint64_t job, uint16_t node) {
     return bench_step(BENCH_PLACED, &placed, sizeof placed) == EVTEST_OK ? seq : 0;
 }
 
-evtest_rc bench_refuse(uint64_t seq, uint8_t reason) {
-    nodework_refused refused = {.key = {.seq = seq, .cluster = 1, .epoch = NODEBOOK_EPOCH}, .reason = reason};
+evtest_rc bench_refuse(uint64_t seq, uint16_t node, uint8_t reason) {
+    nodework_refused refused = {.key = {.seq = seq, .cluster = 1, .epoch = NODEBOOK_EPOCH}, .node = node, .reason = reason};
     return bench_step(BENCH_REFUSED, &refused, sizeof refused);
 }
 

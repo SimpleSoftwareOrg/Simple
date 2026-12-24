@@ -114,7 +114,7 @@ void nodebook_on_refused(const ev_view *view, const ev_head *head, const nodewor
     (void)head;
     if (state == NULL) return;
     row = nodebook_find_try(state, &event->key);
-    if (row != NULL && nodebook_never_started(row)) store_not_started(row, event->reason, out);
+    if (row != NULL && row->node == event->node && nodebook_never_started(row)) store_not_started(row, event->reason, out);
     look(out);
 }
 
