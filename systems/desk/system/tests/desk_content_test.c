@@ -214,7 +214,7 @@ static void t_desk_content_hash_mismatch_fails_before_step(ctest_t *test) {
 
 static void t_desk_content_untypeable_fails_before_first_key(ctest_t *test) {
     static const unsigned char bad_json[] = {
-        '{', '"', 't', 'i', 't', 'l', 'e', '"', ':', '"', 'H', 'i', 0xC3u, 0xA9u, 0xD0u, 0x90u, '"', '}'
+        '{', '"', 't', 'i', 't', 'l', 'e', '"', ':', '"', 'H', 'i', 0xE2u, 0x80u, 0xAEu, 0xC2u, 0x85u, '"', '}'
     };
     uint8_t bad_hash[32], img_hash[32] = {0};
     dcnt_claim_spec spec;

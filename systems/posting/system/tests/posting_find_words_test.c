@@ -70,8 +70,14 @@ static void t_find_a_post_is_corrected_to_the_start_of_today(ctest_t *test) {
     CHECK(test, find_alert(test) && find_names(FIND_NOW, FIND_AS_SENT));
 }
 
+static void find_take_down(ctest_t *test) {
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    find_wait(test);
+    CHECK(test, find_alert(test) && approval_kit_says("alerts: 1 ") && approval_kit_deleted_by_hand(test));
+    CHECK(test, find_alert(test) && approval_kit_says("alerts: 0 "));
+}
+
 static void find_close_all(ctest_t *test, uint32_t revisions) {
-    const uint32_t rounds = (revisions + FIND_CLOSED_AT_ONCE - 1u) / FIND_CLOSED_AT_ONCE;
     find_unclear(test);
     CHECK(test, find_resolve(test, 1u, FIND_ONLINE));
     for (uint32_t revision = 2; revision <= revisions; revision++) {
@@ -81,10 +87,7 @@ static void find_close_all(ctest_t *test, uint32_t revisions) {
         CHECK(test, find_resolve(test, revision, ",\"outcome\":\"online\""));
     }
     CHECK_EQ_U64(test, approval_kit_post()->revision, revisions);
-    for (uint32_t round = 0; round <= rounds; round++) {
-        CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
-        find_wait(test);
-    }
+    find_take_down(test);
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"A new post\""));
 }
 

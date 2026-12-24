@@ -47,6 +47,7 @@ static void put_failed(posting_view_buf *buf, const posting_view_facts *facts, c
     if (pub != NULL) {
         item.http_status = pub->http_status;
         item.actor = pub->actor;
+        item.held_why = posting_content_held_why(facts->content, pub->pub_id);
     }
     failed_words_why(buf, &item);
 }

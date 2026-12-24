@@ -34,7 +34,8 @@ static const char *const cause_words[] = {
     "none",           "wall time limit",     "stopped by order", "killed",
     "lost",           "refused",             "sign-in failed",   "limit reached",
     "provider error", "error in the agent",  "ended by a signal", "exit code",
-    "no output",      "no result reported"};
+    "no output",      "no result reported",
+    "no answer from the service, the login is not to blame"};
 
 static const char *const verdict_words[] = {
     "good", "empty",  "malformed", "too many files", "a denied path", "a link", "a submodule",
@@ -70,13 +71,13 @@ static const char *const publish_words[] = {
     "unexpected output", "bad content", "lost from the store", "the change does not equal the patch that was shown",
     "the comparison with the patch was cut short, publish again",
     "the branch on the server was moved or does not stand on the base of the run",
-    "the patch or the text of the pull request contains the model key",
-    "the patch or the text of the pull request could not be checked for the model key, publish again"};
+    "the patch or the text of the pull request contains a key or a login token",
+    "the patch or the text of the pull request could not be checked for keys and login tokens, publish again"};
 
 static const char *const harvest_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",
-    "unexpected output", "bad content", "lost from the store", "the patch or the report contains the model key",
-    "the check for the model key could not be done",
+    "unexpected output", "bad content", "lost from the store", "a key or a login token is in the patch or in the report",
+    "the patch and the report could not be checked for keys and login tokens",
     "the agent's container could not be removed"};
 
 static const char *word_of(word_list list, uint8_t which) {

@@ -7,7 +7,9 @@
 #include "systems/factory_work/run/run_say/run_say.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { NO_WAY_OUT = 69, HOUR_FULL = 75, NO_DOCKER = 125, WORDS_BYTES = 1024 };
+static const char goes_on[] = "Goes on from run 990.";
+
+enum { PARENT = 990, NO_WAY_OUT = 69, HOUR_FULL = 75, NO_DOCKER = 125, WORDS_BYTES = 1024 };
 
 static const char ready_empty[] = "Publish is off: the patch is empty. Retry starts the issue again, Discard removes the files of this run.";
 static const char ready_no_way[] = "The agent did not start: its way out does not answer. Run \"mvp.sh start\": it starts only what has stopped, "
@@ -15,6 +17,13 @@ static const char ready_no_way[] = "The agent did not start: its way out does no
 static const char ready_hour[] = "The agent did not start: the hour's requests are used up, try again in an hour. "
                                  "Then press Retry. Discard removes the files of this run.";
 static const char ready_never[] = "The agent did not start. Retry starts the issue again, Discard removes the files of this run.";
+static const char follow_no_way[] = "The agent did not start: its way out does not answer. Run \"mvp.sh start\": it starts only what has stopped, "
+                                    "other runs go on. Then try again with a note; Retry starts the issue from the beginning. "
+                                    "Discard removes the files of this run.";
+static const char follow_hour[] = "The agent did not start: the hour's requests are used up, try again in an hour. "
+                                  "Then try again with a note; Retry starts the issue from the beginning. Discard removes the files of this run.";
+static const char follow_never[] = "The agent did not start. Try again with a note; Retry starts the issue from the beginning. "
+                                   "Discard removes the files of this run.";
 static char room[WORDS_BYTES];
 
 static bool why_is(int32_t exit_code, uint8_t cause, uint8_t verdict, const char *want) {
@@ -24,6 +33,7 @@ static bool why_is(int32_t exit_code, uint8_t cause, uint8_t verdict, const char
     row->cause = cause;
     row->exit_code = exit_code;
     row->verdict = verdict;
+    row->said = (run_ledger_said){.bytes = 90, .status = RUN_SAID_WHOLE};
     (void)core_buf_init(&text, room, sizeof room);
     run_screen_say_why(&text, &look_kit_sight);
     return !core_buf_overflow(&text) && strcmp(core_buf_cstr(&text), want) == 0;
@@ -63,6 +73,33 @@ static void t_an_agent_that_never_started_is_said_to_have_not(ctest_t *test) {
     CHECK(test, state_is(RUN_AGENT_CAUSE_REFUSED, 0, RUN_PATCH_EMPTY, "The agent did not start"));
 }
 
+static bool follower_says(uint8_t first_byte, const char *want) {
+    static run_ledger_book two;
+    static run_screen_sight sight;
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    core_buf_t text;
+    row->verdict = RUN_PATCH_GOOD;
+    row->outcome = RUN_AGENT_SUCCESS;
+    row->patch_bytes = 10;
+    row->patch[0] = 1;
+    two.used = 2;
+    two.rows[0] = *row;
+    two.rows[1] = *row;
+    two.rows[1].run_id = row->run_id + 1u;
+    two.rows[1].parent = row->run_id;
+    two.rows[1].patch[0] = first_byte;
+    sight = look_kit_sight;
+    sight.ledger = &two;
+    (void)core_buf_init(&text, room, sizeof room);
+    run_screen_say_why(&text, &sight);
+    return !core_buf_overflow(&text) && strstr(core_buf_cstr(&text), want) != NULL;
+}
+
+static void t_a_follow_up_that_changed_nothing_says_so(ctest_t *test) {
+    CHECK(test, follower_says(1, "No change against run "));
+    CHECK(test, !follower_says(2, "No change against run "));
+}
+
 static void t_any_other_end_keeps_its_words(ctest_t *test) {
     CHECK(test, why_is(NO_WAY_OUT - 1, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_EMPTY, ready_empty));
     CHECK(test, why_is(NO_WAY_OUT + 1, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_EMPTY, ready_empty));
@@ -70,8 +107,50 @@ static void t_any_other_end_keeps_its_words(ctest_t *test) {
     CHECK(test, why_is(NO_WAY_OUT - 2, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_GOOD, ""));
 }
 
+static bool follow_up_is(uint32_t tries, uint8_t cause, int32_t exit_code, const char *want) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    core_buf_t text;
+    row->outcome = RUN_AGENT_FAILED;
+    row->cause = cause;
+    row->exit_code = exit_code;
+    row->verdict = RUN_PATCH_GOOD;
+    row->patch_bytes = 1;
+    row->patch[0] = 1;
+    row->parent = PARENT;
+    row->tries = tries & UINT8_MAX;
+    (void)core_buf_init(&text, room, sizeof room);
+    run_screen_say_why(&text, &look_kit_sight);
+    return !core_buf_overflow(&text) && strcmp(core_buf_cstr(&text), want) == 0;
+}
+
+static void t_a_follow_up_that_never_started_keeps_its_note_in_mind(ctest_t *test) {
+    CHECK(test, follow_up_is(1, RUN_AGENT_CAUSE_EXIT, NO_WAY_OUT, follow_no_way));
+    CHECK(test, follow_up_is(1, RUN_AGENT_CAUSE_EXIT, HOUR_FULL, follow_hour));
+    CHECK(test, follow_up_is(1, RUN_AGENT_CAUSE_REFUSED, 0, follow_never));
+    CHECK(test, follow_up_is(RUN_TRIES_MAX, RUN_AGENT_CAUSE_EXIT, HOUR_FULL, ready_hour));
+}
+
+static bool parent_is_said(uint8_t phase, uint64_t parent, bool wanted) {
+    core_buf_t text;
+    look_kit_open(phase)->parent = parent;
+    (void)core_buf_init(&text, room, sizeof room);
+    run_screen_say_why(&text, &look_kit_sight);
+    return !core_buf_overflow(&text) && (strstr(core_buf_cstr(&text), goes_on) != NULL) == wanted;
+}
+
+static void t_a_follow_up_at_work_names_its_parent(ctest_t *test) {
+    CHECK(test, parent_is_said(RUN_PHASE_PREPARING, PARENT, true));
+    CHECK(test, parent_is_said(RUN_PHASE_RUNNING, PARENT, true));
+    CHECK(test, parent_is_said(RUN_PHASE_HARVESTING, PARENT, true));
+    CHECK(test, parent_is_said(RUN_PHASE_READY, PARENT, false));
+    CHECK(test, parent_is_said(RUN_PHASE_RUNNING, 0, false));
+}
+
 CTEST_SUITE("run_why",
+            {"a_follow_up_that_never_started_keeps_its_note_in_mind", t_a_follow_up_that_never_started_keeps_its_note_in_mind},
+            {"a_follow_up_at_work_names_its_parent", t_a_follow_up_at_work_names_its_parent},
             {"an_agent_without_its_way_out_says_what_to_do", t_an_agent_without_its_way_out_says_what_to_do},
             {"an_agent_after_a_full_hour_says_when_to_try_again", t_an_agent_after_a_full_hour_says_when_to_try_again},
             {"an_agent_that_never_started_is_said_to_have_not", t_an_agent_that_never_started_is_said_to_have_not},
+            {"a_follow_up_that_changed_nothing_says_so", t_a_follow_up_that_changed_nothing_says_so},
             {"any_other_end_keeps_its_words", t_any_other_end_keeps_its_words})

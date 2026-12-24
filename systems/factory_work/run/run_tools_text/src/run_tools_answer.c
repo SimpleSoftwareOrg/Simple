@@ -12,16 +12,18 @@ static void say_taken(core_buf_t *text, const run_answered *answer) {
     if (verb == RUN_VERB_START || verb == RUN_VERB_RETRY) core_buf_put_u64(text, answer->issue);
 }
 
-static void say_state_now(core_buf_t *text, const run_answered *answer, const run_ledger_row *row) {
+static void say_cut_off(core_buf_t *text, const run_ledger_book *book, const run_ledger_row *row) {
+    run_tools_put(text, run_ledger_never_started(row) ? ", but its agent did not start: " : ", but its agent was cut off, so its work may be half done: ");
+    run_tools_put(text, run_ledger_goes_on(book, row) ? "try again with a note (factory_again), retry or discard it" : "retry or discard it");
+}
+
+static void say_state_now(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
+    const run_ledger_row *row = run_ledger_find(book, answer->run_id);
     bool ended = run_ledger_ending(row) != RUN_ENDING_NONE;
     run_tools_put_number(text, "run ", answer->run_id, ended ? ": " : " is ");
     run_tools_put(text, row == NULL ? "gone" : run_tools_state_word(row));
-    if (answer->verb == RUN_VERB_PUBLISH && run_ledger_never_started(row) && row->verdict == RUN_PATCH_GOOD) {
-        run_tools_put(text, ", but its agent did not start: retry or discard it");
-        return;
-    }
     if (answer->verb == RUN_VERB_PUBLISH && run_ledger_half_done(row)) {
-        run_tools_put(text, ", but its agent was cut off, so its work may be half done: retry or discard it");
+        say_cut_off(text, book, row);
         return;
     }
     if (ended && answer->verb == RUN_VERB_PUBLISH) {
@@ -42,12 +44,21 @@ static void say_continued(core_buf_t *text, const run_ledger_row *follower) {
     run_tools_put_number(text, "", follower->run_id, "; publish is possible when that has ended, or stop it");
 }
 
+bool run_tools_say_only_one(core_buf_t *text, const char *before, const run_ledger_book *book, uint64_t run_id) {
+    const run_ledger_row *other = run_ledger_find(book, run_id);
+    if (other == NULL || !run_ledger_works(other) || run_ledger_limit(book) != RUN_RUNS_DEFAULT) return false;
+    run_tools_put(text, before);
+    run_tools_put_number(text, "only one run at a time is allowed now, and run ", run_id, " is at work");
+    return true;
+}
+
 static void say_busy(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
     const run_ledger_row *other = run_ledger_find(book, answer->run_id);
     if (answer->verb == RUN_VERB_PUBLISH && other != NULL && other->parent != 0u) {
         say_continued(text, other);
         return;
     }
+    if (other != NULL && other->issue != answer->issue && run_tools_say_only_one(text, "busy: ", book, answer->run_id)) return;
     run_tools_put_number(text, "busy: run ", answer->run_id, " is working");
     if (other == NULL || run_ledger_limit(book) == RUN_RUNS_DEFAULT) return;
     run_tools_put(text, " on issue ");
@@ -55,9 +66,9 @@ static void say_busy(core_buf_t *text, const run_answered *answer, const run_led
     if (other->issue != answer->issue) run_tools_put(text, ", and no more runs start at once");
 }
 
-static void say_wrong_state(core_buf_t *text, const run_answered *answer, const run_ledger_row *row) {
-    if (answer->verb == RUN_VERB_RETRY && run_ledger_can(row, RUN_VERB_RETRY)) say_no_repair(text, answer);
-    else say_state_now(text, answer, row);
+static void say_wrong_state(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
+    if (answer->verb == RUN_VERB_RETRY && run_ledger_can(run_ledger_find(book, answer->run_id), RUN_VERB_RETRY)) say_no_repair(text, answer);
+    else say_state_now(text, answer, book);
 }
 
 static void say_no_try(core_buf_t *text, const run_answered *answer) {
@@ -67,11 +78,10 @@ static void say_no_try(core_buf_t *text, const run_answered *answer) {
 }
 
 void run_tools_say_answer(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
-    const run_ledger_row *row = run_ledger_find(book, answer->run_id);
     if (answer->answer == RUN_ANSWER_TAKEN) say_taken(text, answer);
     else if (answer->answer == RUN_ANSWER_BUSY) say_busy(text, answer, book);
     else if (answer->answer == RUN_ANSWER_UNKNOWN_RUN) run_tools_put(text, "no such run");
-    else if (answer->answer == RUN_ANSWER_WRONG_STATE) say_wrong_state(text, answer, row);
+    else if (answer->answer == RUN_ANSWER_WRONG_STATE) say_wrong_state(text, answer, book);
     else if (answer->answer == RUN_ANSWER_BAD_ISSUE) run_tools_put(text, "issue must be an integer from 1 to 99999999");
     else if (answer->answer == RUN_ANSWER_BAD_LIMIT) run_tools_put(text, "refused: minutes go from 1 to 60, steps from 1 to 500");
     else if (answer->answer == RUN_ANSWER_TRIES || answer->answer == RUN_ANSWER_GONE) say_no_try(text, answer);

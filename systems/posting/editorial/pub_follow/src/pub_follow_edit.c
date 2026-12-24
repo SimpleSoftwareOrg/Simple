@@ -192,10 +192,17 @@ static void pub_follow_emit_approved_alert(ev_out *out, const ev_view *view, con
     (void)pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
+static bool changes_what_is_online(const ev_view *view, const publications_record *old) {
+    posting_content_approval found;
+    if (!pub_follow_withdrawal_stands(pub_follow_read_follow(view), old->pub_id, old->channel)) return true;
+    return posting_content_approval_of(pub_follow_read_content(view), old->post_id, &found) && found.edits_live != 0;
+}
+
 static pub_follow_hold hold_of_change(const ev_view *view, const publications_record *old) {
     const publications_book *book = pub_follow_read_publications(view);
     core_str_t remote = publications_remote_id(book, old);
     if (remote.ptr == NULL || remote.len == 0 || remote.len > EDITORIAL_PUB_FOLLOW_REMOTE_MAX) return PUB_FOLLOW_HOLD_CHANNEL;
+    if (!changes_what_is_online(view, old)) return PUB_FOLLOW_HOLD_PLACE;
     return pub_follow_change_hold(book, pub_follow_read_content(view), old);
 }
 

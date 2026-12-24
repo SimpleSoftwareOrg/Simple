@@ -16,7 +16,13 @@ starts() { printf '#!/bin/sh\n' > "$1/probe" && chmod 700 "$1/probe" && "$1/prob
 starts "$TMPDIR" || exit 97
 if starts "$HOME" || starts "$HOME/.gemini" || starts "${own%/*}"; then exit 98; fi
 rm -f "$TMPDIR/probe" "$HOME/probe" "$HOME/.gemini/probe" "${own%/*}/probe"
-[ "${JUI_TOOLS_CACHE:-}" = "${STUB_TOOLS:-}" ] || exit 99
+[ "${JUI_TOOLS_CACHE:-}" = /cache/jui-tools ] && [ -w "$JUI_TOOLS_CACHE" ] || exit 99
+if [ -n "${STUB_TOOLS:-}" ]; then
+  [ "$("$JUI_TOOLS_CACHE/esbuild-$STUB_TOOLS/package/bin/esbuild")" = "$STUB_TOOLS" ] || exit 80
+  mkdir -p "$JUI_TOOLS_CACHE/esbuild-9.9.9" && echo made > "$JUI_TOOLS_CACHE/esbuild-9.9.9/made" || exit 81
+  if echo planted 2> /dev/null > "$JUI_TOOLS_CACHE/esbuild-$STUB_TOOLS/planted"; then exit 82; fi
+  if echo planted 2> /dev/null > "$JUI_TOOLS_CACHE/esbuild-$STUB_TOOLS/package/bin/esbuild"; then exit 83; fi
+fi
 if echo planted 2> /dev/null > /run/factory/agy-login/planted; then exit 96; fi
 access="$(jq -r .token.access_token <<< "$kept")"
 refresh="$(jq -r .token.refresh_token <<< "$kept")"

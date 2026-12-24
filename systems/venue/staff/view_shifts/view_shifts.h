@@ -1,15 +1,18 @@
 #ifndef SYSTEMS_VENUE_STAFF_VIEW_SHIFTS_VIEW_SHIFTS_H
 #define SYSTEMS_VENUE_STAFF_VIEW_SHIFTS_VIEW_SHIFTS_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
+#include "lib/view/rows/rows.h"
+#include "systems/venue/shared/venue_people/venue_people.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 #include "systems/venue/staff/catalog/staff_catalog.h"
 #include "systems/venue/staff/catalog/staff_tools.h"
 #include "systems/venue/staff/shifts/shifts.h"
 
-enum { VIEW_SHIFTS_SHAPE_HEAD = 1, VIEW_SHIFTS_SHAPE_LINE = 2, VIEW_SHIFTS_SHAPE_TEXT = 3 };
+enum { VIEW_SHIFTS_SHAPE_HEAD = 1, VIEW_SHIFTS_SHAPE_LINE = 2, VIEW_SHIFTS_SHAPE_TEXT = 3, VIEW_SHIFTS_SHAPE_MINE = 4 };
 
 enum {
     VIEW_SHIFTS_KEY_NAME = 1,
@@ -20,7 +23,12 @@ enum {
     VIEW_SHIFTS_KEY_ID = 6,
     VIEW_SHIFTS_KEY_MONEY = 7,
     VIEW_SHIFTS_KEY_COUNT = 8,
-    VIEW_SHIFTS_KEY_TEXT = 9
+    VIEW_SHIFTS_KEY_TEXT = 9,
+    VIEW_SHIFTS_KEY_EVENT = 10,
+    VIEW_SHIFTS_KEY_TITLE = 11,
+    VIEW_SHIFTS_KEY_DAY_WORDS = 12,
+    VIEW_SHIFTS_KEY_TIME_WORDS = 13,
+    VIEW_SHIFTS_KEY_POSITION = 14
 };
 
 enum {
@@ -48,6 +56,20 @@ typedef struct view_shifts_scratch {
     uint8_t second_started;
     uint8_t reserved[7];
 } view_shifts_scratch;
+
+typedef struct view_shifts_mine_read {
+    const shifts_roster *roster;
+    const venue_calendar_calendar *calendar;
+    const venue_people_people *people;
+    view_shifts_scratch *scratch;
+    int64_t now_utc;
+    uint32_t person;
+    uint32_t rows;
+} view_shifts_mine_read;
+
+extern const rows_table view_shifts_mine_table;
+
+bool view_shifts_mine_collect(const view_shifts_mine_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 
 extern const ev_module view_shifts_module;
 

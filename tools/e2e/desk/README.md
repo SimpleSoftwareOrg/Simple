@@ -42,10 +42,10 @@ It has three text fields (`title`, `event_date`, `body_text`), a preview step be
 step. The `title_focused` screen names the non-default `no_blocker` question. The blob field object is:
 
 ```
-{"title":"Show 1","body_text":"Doors 20:00","event_date":"2027-03-14"}
+{"title":"Шоу 1","body_text":"Врати 20:00","event_date":"2027-03-14"}
 ```
 
-Its SHA-256 is `b743d653d31a6acc72225671de9b53c49789da99c96de657ebf76a46cb1e6e01`. The live read-back address is
+Its SHA-256 is `b4ef09bfda1e1463c20ff2e65c17e49eb24cf114af455052aa6a33de15106ca4`. The live read-back address is
 `https://form.test.example/p/41`; the report lease sequence is 21 and its lease end is 1800100000; the wall clock
 starts at 1800000000. The fixture also found and fixed a real loader defect: `desk_pb_convert_file` now marks the step
 immediately before the gate as `WORK_STEP_FLAG_PREVIEW` with the preview question id. The unit test

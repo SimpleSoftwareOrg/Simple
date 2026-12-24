@@ -82,6 +82,16 @@ c_test(
     deps = [":catalog", "//lib/rt/evcat:evcat"],
 )
 
+c_test(
+    name = "work_values_replay_test",
+    srcs = [
+        "tests/work_values_replay_test.c",
+        "tests/work_values_fuzz.c",
+        "tests/work_values_control.c",
+    ],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
 c_fuzz(
     name = "work_values_fuzz",
     srcs = ["tests/work_values_fuzz.c", "tests/work_values_control.c"],

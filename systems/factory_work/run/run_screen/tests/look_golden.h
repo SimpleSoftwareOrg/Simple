@@ -6,5 +6,6 @@ extern const char look_golden_first[];
 extern const char look_golden_second[];
 extern const char look_golden_third[];
 extern const char look_golden_fourth[];
+extern const char look_golden_fifth[];
 
 #endif

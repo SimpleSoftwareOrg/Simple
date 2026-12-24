@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "words",
     srcs = [
+        "src/words_day.c",
         "src/words_money.c",
         "src/words_time.c",
         "src/words_uuid.c",
@@ -26,6 +27,8 @@ c_library(
     deps = [],
     exported_deps = [":words"],
 )
+
+c_test(name = "words_day_test", srcs = ["tests/words_day_test.c"], deps = [":words", ":kit"])
 
 c_test(name = "words_date_test", srcs = ["tests/words_date_test.c"], deps = [":words", ":kit"])
 

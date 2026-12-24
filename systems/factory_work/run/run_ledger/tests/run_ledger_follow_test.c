@@ -16,6 +16,7 @@ static void t_follows_sets_parent_and_tries_only_while_preparing(ctest_t *test) 
     CHECK_EQ_I64(test, ledger_bench_answered(CHILD_ID, LEDGER_BENCH_ISSUE, RUN_VERB_RETRY, 3000000), EVTEST_OK);
     child = run_ledger_find(ledger_bench_book(), CHILD_ID);
     CHECK(test, child != NULL);
+    CHECK_EQ_U64(test, child->source, RUN_SOURCE_TOOL);
     CHECK_EQ_U64(test, child->parent, 0u);
     CHECK_EQ_U64(test, child->tries, 0u);
     CHECK_EQ_I64(test, ledger_bench_follows(CHILD_ID, PARENT_ID, 2u, 4000000), EVTEST_OK);

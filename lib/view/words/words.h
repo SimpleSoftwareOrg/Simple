@@ -9,6 +9,7 @@
 
 enum {
     WORDS_DATE_BYTES = 10,
+    WORDS_DAY_BYTES = 11,
     WORDS_MONTH_BYTES = 7,
     WORDS_CLOCK_BYTES = 5,
     WORDS_TIME_BYTES = 16,
@@ -32,6 +33,9 @@ size_t words_clock_text(int64_t utc, int32_t base_offset_s, char *place, size_t 
 size_t words_cents_text(int64_t cents, char *place, size_t capacity);
 size_t words_uuid_text(const uint8_t identity[WORDS_IDENTITY_BYTES], char *place, size_t capacity);
 core_str_t words_currency_code(uint16_t currency);
+
+size_t words_day_text(int64_t day, char *place, size_t capacity);
+const char *words_near_day(int64_t day, int64_t today);
 
 void words_put_date(rows *builder, uint8_t key, int64_t day);
 void words_put_month(rows *builder, uint8_t key, int64_t day);

@@ -21,6 +21,7 @@ enum {
 extern evtest_kit run_bench_kit;
 
 bool run_bench_open(void);
+const evtest *run_bench_view(void);
 evtest_rc run_bench_want(uint64_t run_id, uint64_t task_id);
 evtest_rc run_bench_started(uint64_t run_id);
 evtest_rc run_bench_output(uint64_t run_id, uint8_t stream, uint32_t index);

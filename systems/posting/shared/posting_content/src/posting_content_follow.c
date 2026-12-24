@@ -17,11 +17,11 @@ void posting_content_book_on_closed(void *raw, const ev_head *head, const editor
     (void)head;
     slot = pc_find_pub(state, event->pub_id);
     if (event->reason != EDITORIAL_FOLLOW_CLOSED_WITHDRAWN) {
-        if (!is_change_of_a_message(state, slot)) return;
-    } else {
-        if (slot != PC_NO_SLOT) state->pubs[slot].is_closed = 1;
-        posting_book_note_told_gone(state->posts, event->post_id);
+        if (is_change_of_a_message(state, slot)) posting_book_still_leaving(state->posts, event->post_id);
+        return;
     }
+    if (slot != PC_NO_SLOT) state->pubs[slot].is_closed = 1;
+    posting_book_note_told_gone(state->posts, event->post_id);
     posting_book_take_offline(state->posts, state->pubs, event->post_id, slot == PC_NO_SLOT ? 0 : state->pubs[slot].revision);
 }
 
@@ -34,7 +34,7 @@ void posting_content_book_on_follow(void *raw, const ev_head *head, const editor
         return;
     }
     if (event->operation == EDITORIAL_FOLLOW_OP_DELETE) {
-        posting_book_take_offline(state->posts, state->pubs, event->post_id, event->revision);
+        posting_book_note_leaving(state->posts, state->pubs, &(posting_book_send){.post_id = event->post_id, .revision = event->revision});
     }
     slot = pc_find_pub(state, event->pub_id);
     if (slot == PC_NO_SLOT) return;

@@ -4,10 +4,12 @@ c_library(
     name = "run_say",
     srcs = [
         "src/run_screen_never.c",
+        "src/run_screen_refusals.c",
         "src/run_screen_words.c",
     ],
     headers = ["run_say.h"],
     deps = [
+        "//systems/factory_work/run/listing:listing",
         "//systems/factory_work/run/run_tools_text:run_tools_text",
         "//systems/factory_work/run/viewlog:viewlog",
     ],

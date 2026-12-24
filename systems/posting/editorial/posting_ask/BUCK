@@ -10,8 +10,10 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/alert_book:alert_book",
         "//systems/posting/editorial/answer_words:answer_words",
         "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/change_held:change_held",
         "//systems/posting/editorial/correct_words:correct_words",
         "//systems/posting/editorial/edit_fact:edit_fact",
         "//systems/posting/editorial/need_words:need_words",
@@ -62,6 +64,7 @@ c_library(
         ":posting_ask",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evtest:evtest",
+        "//systems/posting/editorial/alert_book:alert_book",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_rules:rules",
@@ -120,6 +123,12 @@ c_test(
 c_test(
     name = "posting_ask_unclear_test",
     srcs = ["tests/posting_ask_unclear_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "posting_ask_held_test",
+    srcs = ["tests/posting_ask_held_test.c"],
     deps = [":bench"],
 )
 

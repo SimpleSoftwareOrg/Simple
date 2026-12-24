@@ -80,7 +80,7 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 71 | `run.disk.same` | 8 bytes | up to 64 u64 records (512 bytes) | `run.disk` | `run.disk` keeps it |
 | 72 | `run.disk.watch` | 8 bytes | none | the program at a start, when it differs from what `run.disk` holds | `run.disk` keeps it |
 | 73 | `run.again.asked` | 56 bytes | text: the note, at most 2,048 bytes | an asker (run screen or run tools) | `run.order` handles it |
-| 74 | `run.follows` | 96 bytes | text: the note, at most 2,048 bytes | `run.order` | `run.ledger`, `run.clone` and `run.brief` keep it |
+| 74 | `run.follows` | 96 bytes | text: the note, at most 2,048 bytes | `run.order` | `run.ledger`, `run.clone`, `run.brief` and `run.screen` keep it |
 | 75 | `run.clone.check` | 48 bytes | none | `run.clone` (internal) | `run.clone` handles it |
 | 76 | `run.place.set` | 16 bytes | none | `run.order` | `run.ledger` keeps it |
 
@@ -187,7 +187,7 @@ stored patch and report. Its tail is one line per file in patch order, `<A|M|D> 
 only; `+x` or `-x` follows the letter when the patch changes who may execute the file (`../patch`).
 Verdicts: 0 good, 1 empty, 2 malformed, 3 too many files, 4 denied path, 5 link, 6 submodule, 7 binary, 8 odd
 path, 9 too large, 10 bad mode. `run.patch.failed {run_id, step, reason}` ends a harvest; its step is 0. Its reasons also have
-10 the model key is in the patch or the report, 11 that could not be checked, and 12 the agent's container could not be
+10 a key or a login token is in the patch or in the report, 11 that could not be checked, and 12 the agent's container could not be
 removed, which alone does not end the run: it is held and the removal is sent again every 30 seconds and at each start.
 `run.publish.wanted {run_id, issue, patch_bytes, patch, report, base, title_bytes, has_report}` asks for a pull
 request; `run.published {run_id, issue, pull, head}` and `run.publish.failed {run_id, step, reason}` (steps 0 to 11)
@@ -202,7 +202,7 @@ step when the commit's own diff equals the scanned patch (step 11).
 
 `run.show.asked {run_id, part, what}` is a press on the run screen: `what` 2 asks for a part of the run's patch, counted from 0; 1 goes
 back to the log, 3 asks for the agent's words, 4 opens the disk page (`run_id` and `part` are 0: that page belongs to no run, and
-nothing is read for it). `run.show.read {run_id, conn, part, bytes, hash, source, what}` is the second step, again because a handler may open
+nothing is read for it), 5 asks for the note a follow-up was started with. `run.show.read {run_id, conn, part, bytes, hash, source, what}` is the second step, again because a handler may open
 only a blob whose hash its own record names: `hash` and `bytes` are those of the run's ledger row, which are also the ones a publish
 sends. `source` says who reads and answers: 1 `run.screen`, 2 `run.tools` for the call on `conn`. `run.show.part {run_id, hash, bytes,
 part, parts, rows, marked, text_bytes, lines, status, what}` carries the rows for the screen (`../patch_page`); `marked` and `lines` say

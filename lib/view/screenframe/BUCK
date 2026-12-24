@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "screenframe",
+    srcs = [
+        "src/screenframe_judge.c",
+        "src/screenframe_lines.c",
+        "src/screenframe_signs.c",
+        "src/screenframe_text.c",
+    ],
+    headers = [
+        "screenframe.h",
+        "src/screenframe_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "signs_json", src = "tests/signs.json", symbol = "signs_json", nul = True)
+
+c_embed(name = "signs_real_json", src = "tests/signs-b935cb0617ff.json", symbol = "signs_real_json", nul = True)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/screenframe_kit.c"],
+    headers = ["tests/screenframe_kit.h"],
+    deps = [":signs_json"],
+    exported_deps = [":screenframe"],
+)
+
+c_test(name = "screenframe_signs_test", srcs = ["tests/screenframe_signs_test.c"], deps = [":kit"])
+
+c_test(name = "screenframe_judge_test", srcs = ["tests/screenframe_judge_test.c"], deps = [":kit"])
+
+c_test(name = "screenframe_lines_test", srcs = ["tests/screenframe_lines_test.c"], deps = [":kit"])
+
+c_test(
+    name = "screenframe_real_test",
+    srcs = ["tests/screenframe_real_test.c"],
+    deps = [":kit", ":signs_real_json", "//lib/fmt/jutf8:jutf8", "//lib/fmt/sha256:sha256"],
+)
+
+c_fuzz(name = "screenframe_fuzz", srcs = ["tests/screenframe_fuzz.c"], deps = [":kit"])

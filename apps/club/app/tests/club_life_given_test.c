@@ -60,6 +60,12 @@ static void given_alert_says_so(ctest_t *test) {
     CHECK(test, strstr(given_row, " on the channel. Then correct the text there by hand, then call resolve with outcome \\\"online\\\"") != NULL);
 }
 
+static void given_an_old_notice_asks_for_nothing(ctest_t *test) {
+    CHECK(test, !club_life_advice_settle(CLUB_LIFE_THIS_WEEK, "online", ""));
+    CHECK(test, strstr(club_life_reply(), "somebody settled it already. Nothing is left to do for it.") != NULL);
+    CHECK(test, strstr(club_life_reply(), "How to check") == NULL);
+}
+
 static void given_right(ctest_t *test, const given_case *story) {
     CHECK(test, given_bring(story));
     (void)snprintf(given_before, sizeof given_before, "%s", given_message(story->channel));
@@ -69,6 +75,7 @@ static void given_right(ctest_t *test, const given_case *story) {
     given_alert_says_so(test);
     given_nothing_was_touched(test, story);
     given_ends_well(test);
+    given_an_old_notice_asks_for_nothing(test);
     given_nothing_was_touched(test, story);
 }
 
@@ -87,15 +94,21 @@ static void given_put_right(ctest_t *test, const given_case *wrong, const given_
     given_nothing_was_touched(test, right);
 }
 
+static bool given_shows(const char *words) {
+    char post[CLUB_LIFE_POST_CHARS];
+    return club_life_twins_id(CLUB_LIFE_THIS_WEEK, post) && club_life_show(post) && strstr(club_life_reply(), words) != NULL;
+}
+
 static void given_leaves_by_withdrawing(ctest_t *test) {
     static const char way_out[] = "state: withdrawn, as far as Simple knows the message is still on the channel";
     char post[CLUB_LIFE_POST_CHARS];
     CHECK(test, club_life_twins_id(CLUB_LIFE_THIS_WEEK, post));
     CHECK(test, club_life_withdraw(post) && strstr(club_life_reply(), "Simple has deleted nothing") != NULL);
-    CHECK(test, club_life_pass(GIVEN_SETTLE_S) && club_life_show(post) && strstr(club_life_reply(), way_out) != NULL);
+    CHECK(test, club_life_pass(GIVEN_SETTLE_S) && given_shows(way_out));
     CHECK_EQ_U64(test, club_life_advice_open(), 1);
     club_life_twins_by_hand(CLUB_LIFE_THIS_WEEK);
-    CHECK(test, club_life_withdraw(post) && club_life_show(post) && strstr(club_life_reply(), way_out) == NULL);
+    CHECK(test, !club_life_withdraw(post) && club_life_advice_answer("not_online"));
+    CHECK(test, given_shows("state: withdrawn") && !given_shows(way_out));
 }
 
 static void given_mistyped(ctest_t *test, const given_case *story) {
@@ -115,6 +128,32 @@ static void given_of_another_post(ctest_t *test, const given_case *story) {
     CHECK(test, given_bring(story));
     CHECK(test, !club_life_advice_settle(CLUB_LIFE_THIS_WEEK, "online", story->number));
     given_ends_well(test);
+}
+
+static void given_keeps_a_wanted_post(ctest_t *test, uint8_t channel) {
+    static const char before[] = "\\u000apub ";
+    char pub[CLUB_LIFE_POST_CHARS] = "";
+    const char *place;
+    CHECK(test, club_life_twins_open(channel) && club_life_twins_last_week() && club_life_twins_plan(CLUB_LIFE_THIS_WEEK));
+    CHECK(test, club_life_pass(GIVEN_LONG_S) && club_life_twins_show(CLUB_LIFE_THIS_WEEK, before));
+    place = strstr(club_life_reply(), before);
+    if (place != NULL) memcpy(pub, place + strlen(before), sizeof pub - 1u);
+    (void)snprintf(given_row, sizeof given_row, "alert kind=pub_attention action=resolve pub_id=%s do=delete it there by hand, then call"
+                   " resolve with outcome not_online; until then it counts as online", pub);
+    club_life_advice_wants(true);
+    CHECK(test, !club_life_advice_follow(given_row));
+    CHECK_EQ_U64(test, club_life_twins_online(CLUB_LIFE_THIS_WEEK), 1);
+    club_life_advice_wants(false);
+    (void)club_life_advice_follow(given_row);
+    CHECK_EQ_U64(test, club_life_twins_online(CLUB_LIFE_THIS_WEEK), 0);
+}
+
+static void club_life_given_google_a_row_never_deletes_a_wanted_post(ctest_t *test) {
+    given_keeps_a_wanted_post(test, CLUB_LIFE_TWINS_GOOGLE);
+}
+
+static void club_life_given_telegram_a_row_never_deletes_a_wanted_post(ctest_t *test) {
+    given_keeps_a_wanted_post(test, CLUB_LIFE_TWINS_TELEGRAM);
 }
 
 static void club_life_given_google_the_right_number_is_corrected_by_hand(ctest_t *test) {
@@ -164,6 +203,8 @@ CTEST_SUITE("club_life_given",
             {"google_a_mistyped_number_has_a_way_out", club_life_given_google_a_mistyped_number_has_a_way_out},
             {"google_a_mistyped_number_is_put_right", club_life_given_google_a_mistyped_number_is_put_right},
             {"facebook_a_mistyped_number_is_put_right", club_life_given_facebook_a_mistyped_number_is_put_right},
+            {"google_a_row_never_deletes_a_wanted_post", club_life_given_google_a_row_never_deletes_a_wanted_post},
+            {"telegram_a_row_never_deletes_a_wanted_post", club_life_given_telegram_a_row_never_deletes_a_wanted_post},
             {"google_the_number_of_another_post_is_refused", club_life_given_google_the_number_of_another_post_is_refused},
             {"facebook_the_right_number_is_corrected_by_hand", club_life_given_facebook_the_right_number_is_corrected_by_hand},
             {"facebook_a_mistyped_number_has_a_way_out", club_life_given_facebook_a_mistyped_number_has_a_way_out},

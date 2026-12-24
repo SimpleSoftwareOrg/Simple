@@ -75,7 +75,8 @@ typedef struct run_ledger_row {
     run_ledger_said said;
     char title[RUN_BRIEF_TITLE_KEPT];
     uint8_t place;
-    uint8_t place_reserved[7];
+    uint8_t source;
+    uint8_t place_reserved[6];
 } run_ledger_row;
 
 typedef struct run_ledger_book {
@@ -115,8 +116,12 @@ bool run_ledger_freed(const run_ledger_row *row);
 core_str_t run_ledger_title(const run_ledger_row *row, core_str_t list_text);
 bool run_ledger_has_patch(const run_ledger_row *row);
 bool run_ledger_may_follow(const run_ledger_row *row);
+
+bool run_ledger_unchanged(const run_ledger_book *book, const run_ledger_row *row);
 const run_ledger_row *run_ledger_follower(const run_ledger_book *book, uint64_t run_id);
+uint64_t run_ledger_pressed_after(const run_ledger_book *book, uint64_t run_id);
 const run_ledger_row *run_ledger_continued_by(const run_ledger_book *book, uint64_t run_id);
+bool run_ledger_goes_on(const run_ledger_book *book, const run_ledger_row *row);
 bool run_ledger_has_said(const run_ledger_row *row);
 bool run_ledger_has_words(const run_ledger_row *row);
 bool run_ledger_conflicts(const run_ledger_row *row);

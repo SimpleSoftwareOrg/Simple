@@ -64,7 +64,8 @@ static void own_ends(ctest_t *test, uint32_t online, uint32_t calls) {
 static void own_taken_down(ctest_t *test, uint8_t channel) {
     CHECK(test, club_life_withdraw(own_post) && own_is_named(channel));
     CHECK(test, club_life_pass(OWN_SETTLE_S) && own_alert_names_it(channel));
-    CHECK(test, club_life_twins_remove(own_of[channel].right) && club_life_withdraw(own_post));
+    CHECK(test, club_life_twins_remove(own_of[channel].right));
+    CHECK(test, !club_life_withdraw(own_post) && club_life_advice_answer("not_online"));
 }
 
 static void own_is_simples(ctest_t *test, uint8_t channel) {

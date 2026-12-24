@@ -177,8 +177,9 @@ class Perf:
         self.measures["digest"] = found
 
     def step_callgrind(self):
-        small = os.path.join(os.path.dirname(HERE), "phase3", "tests", "data", "small.raw")
+        small = self.path("out", "small.raw")
         output = self.path("out", "small.callgrind")
+        self.run([self.program("phase3_new"), "record", small])
         self.run(["valgrind", "--tool=callgrind", "--callgrind-out-file=" + output, self.program("phase3_new"), "replay",
                   small, "verify", "1"])
         found = {}

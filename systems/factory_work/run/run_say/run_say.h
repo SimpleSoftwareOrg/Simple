@@ -33,11 +33,10 @@ void run_screen_say_run(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_phase(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_time(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight);
-const char *run_screen_not_started(const run_ledger_row *row);
-
-const char *run_screen_cut_off_press(const run_ledger_row *row);
-
+bool run_screen_say_not_started(core_buf_t *into, const run_ledger_book *ledger, const run_ledger_row *row);
+const char *run_screen_cut_off_press(const run_ledger_book *ledger, const run_ledger_row *row);
 void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight);
+bool run_screen_says_again(const run_screen_sight *sight);
 void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_result(core_buf_t *into, const run_screen_sight *sight);

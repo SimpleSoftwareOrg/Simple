@@ -235,6 +235,12 @@ static void posting_content_book_thunk_eimg(void *state, const ev_head *head, co
     posting_content_book_on_eimg(state, head, &event, tail);
 }
 
+static void posting_content_book_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
+    channels_started event;
+    memcpy(&event, payload, sizeof event);
+    posting_content_book_on_started(state, head, &event);
+}
+
 static void posting_content_book_thunk_ended(void *state, const ev_head *head, const unsigned char *payload) {
     channels_ended event;
     memcpy(&event, payload, sizeof event);
@@ -308,6 +314,7 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &editorial_image_form_set_entry, .fold = posting_content_book_thunk_iform},
     {.kind = EDITORIAL_RULE_ZONE_SET, .least = sizeof(editorial_rule_zone_set),
      .entry = &editorial_rule_zone_set_entry, .fold = posting_content_book_thunk_zone},
+    {.kind = CHANNELS_STARTED, .least = sizeof(channels_started), .entry = &channels_started_entry, .fold = posting_content_book_thunk_started},
     {.kind = CHANNELS_ENDED, .least = sizeof(channels_ended), .entry = &channels_ended_entry, .fold = posting_content_book_thunk_ended},
     {.kind = CHANNELS_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = posting_content_book_thunk_tick},
     {.kind = EDITORIAL_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = posting_content_book_thunk_tick},

@@ -120,10 +120,7 @@ static void chan_setup_audit_fuzz_seed_channel(const uint8_t *data) {
     if ((data[9] & 16u) != 0u) chan_setup_bench_content()->places.routes[0].enabled = 0u;
     if ((data[9] & 32u) != 0u) chan_setup_bench_content()->places.routes[0].used = 0u;
     if ((data[9] & 64u) != 0u) {
-        posting_content_route_ids *ids = &chan_setup_bench_content()->places.route_slot_ids[0];
-        ids->present = 1u;
-        ids->count = 1u;
-        ids->channel = 1u;
+        chan_setup_bench_content()->places.route_slot_ids[0] = chan_setup_bench_place(1u);
     }
     if ((data[9] & 128u) != 0u) chan_setup_audit_fuzz_fill_links(data[11]);
 }

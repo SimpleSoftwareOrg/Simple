@@ -124,6 +124,25 @@ static void t_a_second_press_a_second_later_gets_through(ctest_t *test) {
     CHECK_EQ_U64(test, press(RUN_VERB_RETRY, OLD, RUN_SOURCE_SCREEN), RUN_ANSWER_TAKEN);
 }
 
+static uint8_t again_after(movement moved, int64_t wait_us, uint8_t source) {
+    static const char stored[] = "diff";
+    static run_ledger_row row;
+    run_again_asked asked = {.run_id = OLD, .note_bytes = 1u, .source = source};
+    row = (run_ledger_row){.run_id = OLD, .issue = 5u, .phase = RUN_PHASE_READY, .verdict = RUN_PATCH_GOOD, .patch_bytes = sizeof stored};
+    memset(row.patch, 'p', sizeof row.patch);
+    memset(asked.patch, 'p', sizeof asked.patch);
+    if (!begin(RUN_PHASE_FAILED, RUN_PHASE_FAILED) || !order_bench_set_row(0u, &row)) return 0;
+    if (!order_bench_store(row.patch, stored, sizeof stored) || !moved()) return 0;
+    order_bench_every(wait_us);
+    return order_bench_again(&asked, "n", 1u) == EVTEST_OK ? answered() : 0u;
+}
+
+static void t_another_try_with_a_note_is_held_as_a_retry_is(ctest_t *test) {
+    CHECK_EQ_U64(test, again_after(page_opens, RUN_SCREEN_LOOK_US - 1, RUN_SOURCE_SCREEN), RUN_ANSWER_UNREAD);
+    CHECK_EQ_U64(test, again_after(page_opens, RUN_SCREEN_LOOK_US, RUN_SOURCE_SCREEN), RUN_ANSWER_TAKEN);
+    CHECK_EQ_U64(test, again_after(page_opens, 1, RUN_SOURCE_TOOL), RUN_ANSWER_TAKEN);
+}
+
 static void t_stop_and_the_tools_are_never_held(ctest_t *test) {
     CHECK(test, begin(RUN_PHASE_FAILED, RUN_PHASE_RUNNING) && page_opens());
     order_bench_every(1);
@@ -227,6 +246,7 @@ CTEST_SUITE("run_moved",
             {"new_buttons_hold_a_second", t_new_buttons_hold_a_second},
             {"a_discard_is_held_as_a_retry_is", t_a_discard_is_held_as_a_retry_is},
             {"a_second_press_a_second_later_gets_through", t_a_second_press_a_second_later_gets_through},
+            {"another_try_with_a_note_is_held_as_a_retry_is", t_another_try_with_a_note_is_held_as_a_retry_is},
             {"stop_and_the_tools_are_never_held", t_stop_and_the_tools_are_never_held},
             {"start_in_the_list_is_held_and_start_in_the_form_is_not", t_start_in_the_list_is_held_and_start_in_the_form_is_not},
             {"a_clock_set_back_holds_nothing", t_a_clock_set_back_holds_nothing},
