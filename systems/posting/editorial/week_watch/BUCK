@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "week_watch",
+    srcs = glob(["src/*.c"]),
+    headers = ["week_watch.h"] + glob(["src/*.h"]),
+    exported_deps = ["//systems/posting/shared/posting_zone:posting_zone"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "week_watch_test",
+    srcs = ["tests/week_watch_test.c"],
+    deps = [":week_watch"],
+)
