@@ -37,6 +37,12 @@ enum {
 };
 
 enum {
+    WORK_PAGE_ASKED_AT = 1,
+    WORK_PAGE_ASKED_START_PAGE = 2,
+    WORK_PAGE_ASKED_FLAGS = 3
+};
+
+enum {
     WORK_SENT_BY_HOST = 1,
     WORK_SENT_BY_CLUB = 2,
     WORK_SENT_BY_MAX = 2
@@ -134,7 +140,10 @@ typedef struct work_page_asked {
     uint8_t screen;
     uint8_t part;
     uint8_t state;
-    uint8_t reserved[6];
+    uint8_t flags;
+    uint8_t reserved;
+    uint16_t at_x;
+    uint16_t at_y;
 } work_page_asked;
 
 typedef struct work_page_stopped {
@@ -190,6 +199,9 @@ _Static_assert(offsetof(work_page_asked, question) == 78, "page_asked.question a
 _Static_assert(offsetof(work_page_asked, screen) == 79, "page_asked.screen at 79");
 _Static_assert(offsetof(work_page_asked, part) == 80, "page_asked.part at 80");
 _Static_assert(offsetof(work_page_asked, state) == 81, "page_asked.state at 81");
+_Static_assert(offsetof(work_page_asked, flags) == 82, "page_asked.flags at 82");
+_Static_assert(offsetof(work_page_asked, at_x) == 84, "page_asked.at_x at 84");
+_Static_assert(offsetof(work_page_asked, at_y) == 86, "page_asked.at_y at 86");
 _Static_assert(sizeof(work_page_stopped) == WORK_PAGE_STOPPED_BYTES, "page_stopped is 24 bytes");
 _Static_assert(offsetof(work_page_stopped, first_diff) == 4, "page_stopped.first_diff at 4");
 _Static_assert(offsetof(work_page_stopped, step_index) == 8, "page_stopped.step_index at 8");

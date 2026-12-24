@@ -12,7 +12,7 @@ question for the reader.
 | `work.page_plan_loaded` | 85 | 88 + 8 for each step | a plan and the site's description it was checked against, by hash |
 | `work.page_run_started` | 86 | 72 | a run began on these two hashes |
 | `work.page_moved` | 87 | 8 | the run waits in a state |
-| `work.page_asked` | 88 | 88 | a question to the reader, by its number |
+| `work.page_asked` | 88 | 88 | a question to the reader, by its number; `flags` say whether it names a point (`at_x`, `at_y`) and whether it is about the desk's start page |
 | `pageread.done` | 89 | see `lib/mod/pageread` | the reader's answer |
 | `work.page_stopped` | 90 | 24 | where and why the run stopped |
 | `work.site_looking_set` | 91 | 80 | a site is released for looking, or the release is taken back |

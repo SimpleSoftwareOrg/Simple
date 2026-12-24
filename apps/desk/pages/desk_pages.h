@@ -55,6 +55,8 @@ typedef struct desk_pages {
     bool ready;
 } desk_pages;
 
+extern const char desk_pages_start_link[];
+
 bool desk_pages_load(desk_pages_plan *out, core_str_t plan_text, core_str_t site_text, desk_pages_error *error);
 desk_pages_error desk_pages_order(const deskplan_t *plan);
 bool desk_pages_own_test(const desk_pages_plan *loaded);
