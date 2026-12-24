@@ -29,6 +29,10 @@ is the caller's. A `landsim` is about 85 KiB and a record about 330 bytes, so ke
   repair changes the stack. One green clears that red. So the repair of a check that is flaky as well lands in the end;
   reds alone blame nobody and never stop this. A repair can still be sent back wrongly through another flaky check; then
   main stays red until the next one arrives.
+- **Repairs never wait for each other.** While main is red no repair is held behind another one: main may need both. A
+  check that is red only with both runs on the stack of all repairs in the same way, at once and then every 10 minutes,
+  until it is green. A repair that was held before main went red leaves the line and joins again with a new seat. Two
+  repairs that really break a check together stand still until one is taken back.
 - **Other rules.** A replaced `blame` must name a step of its question: at least 1 for `CHANGE` and `RUN_ALONE`, at least 2
   for `TOGETHER`. Any other answer, `NO_QUESTION` too, ends the run without a fact.
 
@@ -50,4 +54,5 @@ late and repeated answers.
 `tests/landsim_flaky_test.c` unsteady checks and the table above, `tests/landsim_work_test.c` machines, void jobs, the full
 line and the full log, `tests/landsim_bad_rules_test.c` three bad rules that the score sees
 and answers that do not fit,
-`tests/landsim_random_test.c` 100 random worlds, `tests/landsim_fuzz.c` any world, also with bad machines.
+`tests/landsim_random_test.c` 100 random worlds, `tests/landsim_fuzz.c` any world, also with bad machines. Its worlds are
+short (at most 49 changes and 9 hours), so that 20,000 inputs end in minutes.

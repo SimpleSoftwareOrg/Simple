@@ -39,12 +39,17 @@ static bool is_open(const landsim *sim, uint32_t count, uint32_t change) {
     return false;
 }
 
+static bool is_held_repair(const landline *line, uint32_t index) {
+    return line->mark_count > 0 && index >= landline_waiting(line) && line->changes[index].repair != 0;
+}
+
 static void follow_changes(landsim *sim) {
     const landline *line = &sim->state.line;
     const uint32_t count = landworld_open(sim->world, sim->open, LANDWORLD_ROWS);
     for (uint32_t index = 0; index < line->count;) {
         const landline_fact fact = {.kind = LANDLINE_LEFT, .seat = line->changes[index].seat, .why = LANDLINE_WITHDRAWN};
-        if (is_open(sim, count, line->changes[index].change) || !landsim_put_fact(sim, &fact)) index++;
+        const bool stays = is_open(sim, count, line->changes[index].change) && !is_held_repair(line, index);
+        if (stays || !landsim_put_fact(sim, &fact)) index++;
         else index = 0;
     }
     for (uint32_t index = 0; index < count; index++) {
@@ -120,9 +125,9 @@ static uint32_t next_time(const landsim *sim) {
         take_earlier(sim, &next_s, sim->state.began_s[machine] + LANDSIM_VOID_S);
         take_earlier(sim, &next_s, sim->state.began_s[machine] + LANDRULE_VOID_S);
     }
-    for (uint32_t index = 0; index < line->mark_count; index++) {
-        take_earlier(sim, &next_s, sim->state.looked_s[line->marks[index].check] + LANDSIM_LOOK_S);
-        take_earlier(sim, &next_s, sim->state.repairs_looked_s[line->marks[index].check] + LANDSIM_LOOK_S);
+    for (uint32_t check = 0; check < plan->config.checks && line->mark_count > 0; check++) {
+        take_earlier(sim, &next_s, sim->state.looked_s[check] + LANDSIM_LOOK_S);
+        take_earlier(sim, &next_s, sim->state.repairs_looked_s[check] + LANDSIM_LOOK_S);
     }
     return next_s;
 }
