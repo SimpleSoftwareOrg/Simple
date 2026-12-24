@@ -62,7 +62,50 @@ static void t_a_late_answer_is_ignored(ctest_t *test) {
     opening_key key = guest_key(4, 2, "12");
     CHECK_EQ_U64(test, opening_ask(slots, &key, 7, 100), 7);
     opening_answered(slots, 7, true, 160);
-    CHECK_EQ_U64(test, slots[0].state, OPENING_ASKED);
+    CHECK_EQ_U64(test, opening_take(slots, &key, 160), OPENING_NONE);
+}
+
+static void t_a_second_answer_does_not_turn_refused_into_stored(ctest_t *test) {
+    static opening_slot slots[OPENING_SLOTS];
+    opening_key key = guest_key(4, 2, "12");
+    CHECK_EQ_U64(test, opening_ask(slots, &key, 7, 100), 7);
+    opening_answered(slots, 7, false, 101);
+    opening_answered(slots, 7, true, 102);
+    CHECK_EQ_U64(test, opening_take(slots, &key, 103), OPENING_REFUSED);
+    CHECK_EQ_U64(test, opening_ask(slots, &key, 8, 110), 8);
+    opening_answered(slots, 8, true, 111);
+    opening_answered(slots, 8, false, 112);
+    CHECK_EQ_U64(test, opening_take(slots, &key, 113), OPENING_STORED);
+}
+
+static void t_an_expired_opening_stays_closed_when_the_clock_goes_back(ctest_t *test) {
+    static opening_slot slots[OPENING_SLOTS];
+    opening_key key = guest_key(4, 2, "12");
+    opening_key other = guest_key(5, 2, "12");
+    CHECK_EQ_U64(test, opening_ask(slots, &key, 7, 100), 7);
+    opening_answered(slots, 7, true, 101);
+    CHECK_EQ_U64(test, opening_take(slots, &other, 160), OPENING_NONE);
+    CHECK_EQ_U64(test, opening_take(slots, &key, 150), OPENING_NONE);
+}
+
+static void t_a_clock_set_back_before_the_ask_closes_the_opening(ctest_t *test) {
+    static opening_slot slots[OPENING_SLOTS];
+    opening_key key = guest_key(4, 2, "12");
+    CHECK_EQ_U64(test, opening_ask(slots, &key, 7, 100), 7);
+    opening_answered(slots, 7, true, 100);
+    CHECK_EQ_U64(test, opening_take(slots, &key, 99), OPENING_NONE);
+    CHECK_EQ_U64(test, opening_take(slots, &key, 101), OPENING_NONE);
+}
+
+static void t_a_number_in_use_is_refused(ctest_t *test) {
+    static opening_slot slots[OPENING_SLOTS];
+    opening_key key = guest_key(4, 2, "12");
+    opening_key other = guest_key(5, 2, "12");
+    CHECK_EQ_U64(test, opening_ask(slots, &key, 7, 100), 7);
+    CHECK_EQ_U64(test, opening_ask(slots, &other, 7, 100), 0);
+    CHECK_EQ_U64(test, opening_ask(slots, &key, 7, 100), 0);
+    CHECK_EQ_U64(test, opening_take(slots, &other, 100), OPENING_NONE);
+    CHECK_EQ_U64(test, opening_ask(slots, &other, 7, 160), 7);
 }
 
 static void t_a_second_ask_takes_the_old_slot(ctest_t *test) {
@@ -118,6 +161,10 @@ CTEST_SUITE("opening",
     { "an_answer_for_another_number_is_ignored", t_an_answer_for_another_number_is_ignored },
     { "a_slot_lives_60_seconds", t_a_slot_lives_60_seconds },
     { "a_late_answer_is_ignored", t_a_late_answer_is_ignored },
+    { "a_second_answer_does_not_turn_refused_into_stored", t_a_second_answer_does_not_turn_refused_into_stored },
+    { "an_expired_opening_stays_closed_when_the_clock_goes_back", t_an_expired_opening_stays_closed_when_the_clock_goes_back },
+    { "a_clock_set_back_before_the_ask_closes_the_opening", t_a_clock_set_back_before_the_ask_closes_the_opening },
+    { "a_number_in_use_is_refused", t_a_number_in_use_is_refused },
     { "a_second_ask_takes_the_old_slot", t_a_second_ask_takes_the_old_slot },
     { "sixteen_slots_are_full_at_the_seventeenth_ask", t_sixteen_slots_are_full_at_the_seventeenth_ask },
     { "a_thing_has_1_to_48_bytes_and_a_number_is_not_0", t_a_thing_has_1_to_48_bytes_and_a_number_is_not_0 },
