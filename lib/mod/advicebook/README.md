@@ -8,7 +8,7 @@ answer. The events, the state and all readings are in [catalog](catalog/README.m
 | module name | `advicebook.keep`; descriptor `advicebook_module` |
 | handles | `advicebook.found`: sends one `advicebook.made` when this advice may be asked now, else nothing |
 | folds | all four events into `advicebook.book` |
-| selector | `advicebook.book`, the whole state, 172,040 bytes |
+| selector | `advicebook.book`, the whole state, 311,304 bytes |
 | scratch | none |
 
 ## What it is for, and nothing else
@@ -36,9 +36,9 @@ answered.
 
 | File | Proves |
 |---|---|
-| `tests/advicebook_ask_test.c` | asked once, 90 days, never again, what makes two proposals the same |
+| `tests/advicebook_ask_test.c` | asked once, 90 days, never again, what makes two proposals the same, two projects |
 | `tests/advicebook_answer_test.c` | no request without an answer, each reason for a refusal, what `gone` does |
-| `tests/advicebook_figures_test.c` | people of one day, days, "only rare", lengths of the texts |
+| `tests/advicebook_figures_test.c` | people of one day and whether they were counted, days, "only rare", cases, the project, lengths of the texts |
 | `tests/advicebook_room_test.c` | 64 open, 512 known, who gives his place |
 | `tests/advicebook_replay_test.c` | a restart after each event of a story, and the same story twice |
 | `tests/advicebook_fuzz.c` | the book against a second plain computation, also when it is full, and any bytes as events |

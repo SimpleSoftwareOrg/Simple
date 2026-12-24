@@ -54,7 +54,8 @@ const advicebook_book *advicebook_bench_book(void) {
 advicebook_bench_advice advicebook_bench_usual(const char *screen, const char *element) {
     return (advicebook_bench_advice){
         .figures = {.opens = 1000, .sessions = 60, .uses = 10, .most_people_on_one_day = 12, .first_day = 20800,
-                    .last_day = 20827, .days_used = 4, .kind = ADVICEBOOK_NOT_USED, .uses_known = ADVICEBOOK_USES_COUNTED},
+                    .last_day = 20827, .days_used = 4, .kind = ADVICEBOOK_NOT_USED, .uses_known = ADVICEBOOK_USES_COUNTED,
+                    .people_known = ADVICEBOOK_PEOPLE_COUNTED, .project = ADVICEBOOK_BENCH_PROJECT, .version = 41},
         .screen = screen,
         .element = element,
         .sentence = "990 of 1,000 opens did not need it. At most 12 people used it on one day, on 4 days."};
@@ -85,7 +86,7 @@ static uint32_t put_texts(unsigned char *tail, const advicebook_bench_advice *ad
 }
 
 advicebook_asking advicebook_bench_may_ask(const advicebook_bench_advice *advice, int64_t time_us) {
-    unsigned char text[ADVICEBOOK_TEXT_MOST + 1];
+    static unsigned char text[ADVICEBOOK_TEXT_MOST + 1];
     advicebook_found event;
     ev_bytes tail = {.bytes = text};
     tail.len = put_texts(text, advice, &event.figures);
@@ -98,7 +99,7 @@ static evtest_rc step(uint16_t kind, const void *payload, uint32_t length, int64
 }
 
 evtest_rc advicebook_bench_find(const advicebook_bench_advice *advice, int64_t time_us) {
-    _Alignas(8) unsigned char payload[ADVICEBOOK_FOUND_BYTES + ADVICEBOOK_TEXT_MOST + 1];
+    static _Alignas(8) unsigned char payload[ADVICEBOOK_FOUND_BYTES + ADVICEBOOK_TEXT_MOST + 1];
     advicebook_found event;
     uint32_t bytes = put_texts(payload + sizeof event, advice, &event.figures);
     memcpy(payload, &event, sizeof event);

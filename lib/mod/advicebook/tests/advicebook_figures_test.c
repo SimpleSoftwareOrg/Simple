@@ -41,7 +41,10 @@ static void t_the_field_people_is_for_one_day(ctest_t *test) {
     expect_one_day_field(test, &advicebook_made_entry);
     for (uint32_t people = 1; people < 5; people++) {
         advice.figures.most_people_on_one_day = people;
-        expect_refused(test, &advice, ADVICEBOOK_PEOPLE_TOO_FEW);
+        for (uint8_t mark = ADVICEBOOK_PEOPLE_COUNTED; mark <= ADVICEBOOK_PEOPLE_NOT_COUNTED; mark++) {
+            advice.figures.people_known = mark;
+            expect_refused(test, &advice, ADVICEBOOK_PEOPLE_TOO_FEW);
+        }
     }
     advice.figures.most_people_on_one_day = 65537;
     CHECK_EQ_I64(test, advicebook_bench_find(&advice, advicebook_bench_t0), EVTEST_INVALID);
@@ -49,9 +52,65 @@ static void t_the_field_people_is_for_one_day(ctest_t *test) {
     for (uint32_t index = 0; index < 3; index++) {
         advicebook_bench_advice next = advicebook_bench_numbered(index);
         next.figures.most_people_on_one_day = good[index];
+        next.figures.people_known = good[index] == 0 ? ADVICEBOOK_PEOPLE_FEW : ADVICEBOOK_PEOPLE_COUNTED;
         CHECK(test, advicebook_bench_ask(&next, advicebook_bench_t0) != 0);
     }
     CHECK_EQ_U64(test, advicebook_bench_count(ADVICEBOOK_OPEN), 3);
+}
+
+static void t_not_counted_is_not_the_same_as_few(ctest_t *test) {
+    static const uint8_t marks[] = {ADVICEBOOK_PEOPLE_FEW, ADVICEBOOK_PEOPLE_NOT_COUNTED};
+    CHECK(test, advicebook_bench_open());
+    for (uint32_t index = 0; index < sizeof marks; index++) {
+        advicebook_bench_advice advice = advicebook_bench_numbered(index);
+        uint64_t number;
+        advice.figures.people_known = marks[index];
+        expect_refused(test, &advice, ADVICEBOOK_BAD_FIGURES);
+        advice.figures.most_people_on_one_day = 0;
+        number = advicebook_bench_ask(&advice, advicebook_bench_t0);
+        CHECK(test, advicebook_find(advicebook_bench_book(), number) != NULL);
+        if (advicebook_find(advicebook_bench_book(), number) == NULL) return;
+        CHECK_EQ_U64(test, advicebook_find(advicebook_bench_book(), number)->made.figures.people_known, marks[index]);
+    }
+}
+
+static void t_counted_needs_a_number_and_no_mark_is_refused(ctest_t *test) {
+    advicebook_bench_advice advice = advicebook_bench_usual("orders", "print_all");
+    CHECK(test, advicebook_bench_open());
+    advice.figures.most_people_on_one_day = 0;
+    expect_refused(test, &advice, ADVICEBOOK_BAD_FIGURES);
+    advice.figures.people_known = 0;
+    CHECK_EQ_I64(test, advicebook_bench_may_ask(&advice, advicebook_bench_t0), ADVICEBOOK_BAD_FIGURES);
+    advice.figures.people_known = ADVICEBOOK_PEOPLE_NOT_COUNTED + 1;
+    CHECK_EQ_I64(test, advicebook_bench_may_ask(&advice, advicebook_bench_t0), ADVICEBOOK_BAD_FIGURES);
+}
+
+static void t_no_more_cases_than_were_looked_at(ctest_t *test) {
+    static const uint32_t good[][2] = {{0, 0}, {0, 900}, {60, 900}, {900, 900}, {UINT32_MAX, UINT32_MAX}};
+    advicebook_bench_advice advice = advicebook_bench_usual("orders", "print_all");
+    CHECK(test, advicebook_bench_open());
+    advice.figures.cases = 901;
+    advice.figures.cases_of = 900;
+    expect_refused(test, &advice, ADVICEBOOK_BAD_FIGURES);
+    advice.figures.cases = 1;
+    advice.figures.cases_of = 0;
+    expect_refused(test, &advice, ADVICEBOOK_BAD_FIGURES);
+    for (uint32_t index = 0; index < sizeof good / sizeof good[0]; index++) {
+        advice.figures.cases = good[index][0];
+        advice.figures.cases_of = good[index][1];
+        CHECK_EQ_I64(test, advicebook_bench_may_ask(&advice, advicebook_bench_t0), ADVICEBOOK_IS_NEW);
+    }
+}
+
+static void t_a_proposal_names_its_project(ctest_t *test) {
+    advicebook_bench_advice advice = advicebook_bench_usual("orders", "print_all");
+    CHECK(test, advicebook_bench_open());
+    advice.figures.project = 0;
+    CHECK_EQ_I64(test, advicebook_bench_find(&advice, advicebook_bench_t0), EVTEST_INVALID);
+    CHECK_EQ_I64(test, advicebook_bench_may_ask(&advice, advicebook_bench_t0), ADVICEBOOK_BAD_FIGURES);
+    advice.figures.project = UINT32_MAX;
+    advice.figures.version = 0;
+    CHECK(test, advicebook_bench_ask(&advice, advicebook_bench_t0) != 0);
 }
 
 static void t_days_that_cannot_be_are_refused(ctest_t *test) {
@@ -146,6 +205,10 @@ static void t_lengths_that_do_not_fit_the_text_are_refused(ctest_t *test) {
 
 CTEST_SUITE("advicebook_figures",
             {"the_field_people_is_for_one_day", t_the_field_people_is_for_one_day},
+            {"not_counted_is_not_the_same_as_few", t_not_counted_is_not_the_same_as_few},
+            {"counted_needs_a_number_and_no_mark_is_refused", t_counted_needs_a_number_and_no_mark_is_refused},
+            {"no_more_cases_than_were_looked_at", t_no_more_cases_than_were_looked_at},
+            {"a_proposal_names_its_project", t_a_proposal_names_its_project},
             {"days_that_cannot_be_are_refused", t_days_that_cannot_be_are_refused},
             {"only_rare_comes_without_a_number", t_only_rare_comes_without_a_number},
             {"a_kind_or_a_mark_that_is_not_known_is_refused", t_a_kind_or_a_mark_that_is_not_known_is_refused},

@@ -7,12 +7,12 @@
 #include "lib/rt/evdecl/evdecl.h"
 
 enum {
-    ADVICEBOOK_FOUND_BYTES = 48,
-    ADVICEBOOK_MADE_BYTES = 64,
+    ADVICEBOOK_FOUND_BYTES = 64,
+    ADVICEBOOK_MADE_BYTES = 80,
     ADVICEBOOK_ANSWERED_BYTES = 32,
     ADVICEBOOK_GONE_BYTES = 32,
     ADVICEBOOK_NAME_MOST = 64,
-    ADVICEBOOK_TEXT_MOST = 256,
+    ADVICEBOOK_TEXT_MOST = 512,
     ADVICEBOOK_PEOPLE_LEAST = 5,
     ADVICEBOOK_PEOPLE_MOST = 65536,
     ADVICEBOOK_DAY_LAST = 2932896
@@ -27,6 +27,8 @@ enum {
 };
 
 enum { ADVICEBOOK_USES_COUNTED = 1, ADVICEBOOK_USES_ONLY_RARE = 2 };
+
+enum { ADVICEBOOK_PEOPLE_COUNTED = 1, ADVICEBOOK_PEOPLE_FEW = 2, ADVICEBOOK_PEOPLE_NOT_COUNTED = 3 };
 
 enum { ADVICEBOOK_MAKE_A_REQUEST = 1, ADVICEBOOK_RARE_BUT_NEEDED = 2, ADVICEBOOK_NOT_NOW = 3 };
 
@@ -45,8 +47,13 @@ typedef struct advicebook_figures {
     uint16_t sentence_bytes;
     uint8_t kind;
     uint8_t uses_known;
-    uint16_t spare_code;
+    uint8_t people_known;
+    uint8_t spare_byte;
+    uint32_t project;
+    uint32_t version;
     uint32_t spare_number;
+    uint32_t cases;
+    uint32_t cases_of;
     uint64_t spare_whole;
 } advicebook_figures;
 
@@ -80,8 +87,8 @@ typedef struct advicebook_gone {
     uint64_t spare_second;
 } advicebook_gone;
 
-_Static_assert(sizeof(advicebook_found) == ADVICEBOOK_FOUND_BYTES, "advicebook_found is 48 bytes");
-_Static_assert(sizeof(advicebook_figures) == ADVICEBOOK_FOUND_BYTES, "advicebook_figures is 48 bytes");
+_Static_assert(sizeof(advicebook_found) == ADVICEBOOK_FOUND_BYTES, "advicebook_found is 64 bytes");
+_Static_assert(sizeof(advicebook_figures) == ADVICEBOOK_FOUND_BYTES, "advicebook_figures is 64 bytes");
 _Static_assert(offsetof(advicebook_figures, sessions) == 4, "advicebook_figures.sessions is at 4");
 _Static_assert(offsetof(advicebook_figures, uses) == 8, "advicebook_figures.uses is at 8");
 _Static_assert(offsetof(advicebook_figures, most_people_on_one_day) == 12, "advicebook_figures.most_people_on_one_day is at 12");
@@ -93,10 +100,15 @@ _Static_assert(offsetof(advicebook_figures, element_bytes) == 28, "advicebook_fi
 _Static_assert(offsetof(advicebook_figures, sentence_bytes) == 30, "advicebook_figures.sentence_bytes is at 30");
 _Static_assert(offsetof(advicebook_figures, kind) == 32, "advicebook_figures.kind is at 32");
 _Static_assert(offsetof(advicebook_figures, uses_known) == 33, "advicebook_figures.uses_known is at 33");
-_Static_assert(offsetof(advicebook_figures, spare_code) == 34, "advicebook_figures.spare_code is at 34");
-_Static_assert(offsetof(advicebook_figures, spare_number) == 36, "advicebook_figures.spare_number is at 36");
-_Static_assert(offsetof(advicebook_figures, spare_whole) == 40, "advicebook_figures.spare_whole is at 40");
-_Static_assert(sizeof(advicebook_made) == ADVICEBOOK_MADE_BYTES, "advicebook_made is 64 bytes");
+_Static_assert(offsetof(advicebook_figures, people_known) == 34, "advicebook_figures.people_known is at 34");
+_Static_assert(offsetof(advicebook_figures, spare_byte) == 35, "advicebook_figures.spare_byte is at 35");
+_Static_assert(offsetof(advicebook_figures, project) == 36, "advicebook_figures.project is at 36");
+_Static_assert(offsetof(advicebook_figures, version) == 40, "advicebook_figures.version is at 40");
+_Static_assert(offsetof(advicebook_figures, spare_number) == 44, "advicebook_figures.spare_number is at 44");
+_Static_assert(offsetof(advicebook_figures, cases) == 48, "advicebook_figures.cases is at 48");
+_Static_assert(offsetof(advicebook_figures, cases_of) == 52, "advicebook_figures.cases_of is at 52");
+_Static_assert(offsetof(advicebook_figures, spare_whole) == 56, "advicebook_figures.spare_whole is at 56");
+_Static_assert(sizeof(advicebook_made) == ADVICEBOOK_MADE_BYTES, "advicebook_made is 80 bytes");
 _Static_assert(offsetof(advicebook_made, digest) == 8, "advicebook_made.digest is at 8");
 _Static_assert(offsetof(advicebook_made, figures) == 16, "advicebook_made.figures is at 16");
 _Static_assert(sizeof(advicebook_answered) == ADVICEBOOK_ANSWERED_BYTES, "advicebook_answered is 32 bytes");

@@ -6,7 +6,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { SUBJECTS = 700, OP_BYTES = 4, OPS_MOST = 40, GUARD = 0xA5, OPS = 8, CROWD = 70, ALMOST = 90, TIME_LOST = 255, STATES = 5 };
+enum { SUBJECTS = 700, OP_BYTES = 4, OPS_MOST = 40, GUARD = 0xA5, OPS = 8, CROWD = 70, ALMOST = 90, TIME_LOST = 255, STATES = 5, ELEMENTS = 350, FEW = 0 };
 
 typedef struct model {
     uint64_t number;
@@ -76,28 +76,40 @@ static void forget_the_oldest(int64_t now_us) {
 }
 
 static uint32_t put_words(uint32_t index, advicebook_found *event, char *text) {
-    int length = snprintf(text, ADVICEBOOK_TEXT_MOST, "orders%03uWords.", (unsigned)(index % 1000u));
+    int length = snprintf(text, ADVICEBOOK_TEXT_MOST, "orders%03uWords.", (unsigned)(index % ELEMENTS));
     *event = (advicebook_found){.figures = advicebook_bench_usual("", "").figures};
+    event->figures.project = 1u + index / ELEMENTS;
     event->figures.screen_bytes = 6;
     event->figures.element_bytes = 3;
     event->figures.sentence_bytes = 6;
     return (uint32_t)length;
 }
 
-static void find(uint32_t index, const ev_head *head, uint8_t people) {
-    char text[ADVICEBOOK_TEXT_MOST];
+static advicebook_asking refused_for(const advicebook_figures *figures) {
+    uint32_t people = figures->most_people_on_one_day;
+    bool counted = figures->people_known == ADVICEBOOK_PEOPLE_COUNTED;
+    if (people > 0 && people < 5) return ADVICEBOOK_PEOPLE_TOO_FEW;
+    if (figures->people_known == 0 || counted == (people == 0) || figures->cases > figures->cases_of) return ADVICEBOOK_BAD_FIGURES;
+    return ADVICEBOOK_IS_NEW;
+}
+
+static void find(uint32_t index, const ev_head *head, uint8_t code) {
+    static char text[ADVICEBOOK_TEXT_MOST];
     advicebook_found event;
     ev_bytes tail = {.bytes = (const unsigned char *)text};
     advicebook_asking wanted = expected(&models[index], head->time_us);
     bool replaces = models[index].state == ADVICEBOOK_FREE && SUBJECTS - counts[ADVICEBOOK_FREE] == ADVICEBOOK_KNOWN_MOST;
     advicebook_made made;
     tail.len = put_words(index, &event, text);
-    event.figures.most_people_on_one_day = people;
-    if (people > 0 && people < 5) wanted = ADVICEBOOK_PEOPLE_TOO_FEW;
+    event.figures.most_people_on_one_day = code % 8u;
+    event.figures.people_known = (code / 8u + ADVICEBOOK_PEOPLE_FEW) % 4u;
+    event.figures.cases = code / 32u % 4u;
+    event.figures.cases_of = code == FEW ? 0 : 2;
+    if (refused_for(&event.figures) != ADVICEBOOK_IS_NEW) wanted = refused_for(&event.figures);
     require(advicebook_may_ask(&box.book, &event, tail, head->time_us) == wanted);
     advicebook_book_on_found(&box.book, head, &event, tail);
     dropped += wanted == ADVICEBOOK_TOO_MANY_OPEN || wanted == ADVICEBOOK_BOOK_FULL ? 1u : 0u;
-    refused += wanted == ADVICEBOOK_PEOPLE_TOO_FEW ? 1u : 0u;
+    refused += wanted == ADVICEBOOK_PEOPLE_TOO_FEW || wanted == ADVICEBOOK_BAD_FIGURES ? 1u : 0u;
     if (wanted != ADVICEBOOK_IS_NEW) return;
     made = advicebook_made_of(&event, tail, head->seq);
     advicebook_book_on_made(&box.book, head, &made, tail);
@@ -131,7 +143,7 @@ static void crowd(uint32_t first, ev_head *head, uint8_t code) {
     for (uint32_t index = 0; index < CROWD; index++) {
         uint32_t subject = (first + index) % SUBJECTS;
         head->seq++;
-        find(subject, head, 0);
+        find(subject, head, FEW);
         head->seq++;
         if (code >= 64) answer(subject, head, code % 3u + 1u);
     }
@@ -142,6 +154,7 @@ static void check_entry(const advicebook_entry *entry) {
     uint32_t index = 0;
     require(name.len == 3);
     for (size_t place = 0; place < name.len; place++) index = index * 10u + (uint32_t)(name.ptr[place] - '0');
+    index += (entry->made.figures.project - 1u) * ELEMENTS;
     require(index < SUBJECTS && models[index].number == entry->made.number && models[index].state == entry->state);
     require(entry->state == ADVICEBOOK_OPEN ? entry->person == 0 : entry->person == ADVICEBOOK_BENCH_PERSON);
     require(entry->answered_us == models[index].answered_us);
@@ -166,7 +179,7 @@ static void one_op(const uint8_t *code, ev_head *head) {
     if (code[0] >= 128) known_us += (int64_t)code[3] * advicebook_bench_day_us - (code[3] == ALMOST ? 1 : 0);
     head->time_us = known_us;
     if (code[3] == TIME_LOST) head->time_us = INT64_MIN;
-    if (what < 3) find(index, head, code[3] % 8u);
+    if (what < 3) find(index, head, code[3]);
     if (what == 3 || what == 4) answer(index, head, code[3]);
     if (what == 5) leave(index, head, code[3]);
     if (what > 5) crowd(index, head, code[3]);

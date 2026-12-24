@@ -49,9 +49,9 @@ typedef enum advicebook_answer {
     ADVICEBOOK_UNKNOWN_WORD
 } advicebook_answer;
 
-_Static_assert(sizeof(advicebook_entry) == 336, "an entry is 336 bytes");
-_Static_assert(offsetof(advicebook_entry, text) == 80, "an entry has no hidden bytes");
-_Static_assert(sizeof(advicebook_book) == 172040, "the book is 172,040 bytes");
+_Static_assert(sizeof(advicebook_entry) == 608, "an entry is 608 bytes");
+_Static_assert(offsetof(advicebook_entry, text) == 96, "an entry has no hidden bytes");
+_Static_assert(sizeof(advicebook_book) == 311304, "the book is 311,304 bytes");
 
 advicebook_asking advicebook_may_ask(const advicebook_book *book, const advicebook_found *event, ev_bytes tail, int64_t time_us);
 advicebook_answer advicebook_may_answer(const advicebook_book *book, const advicebook_answered *event, int64_t time_us);

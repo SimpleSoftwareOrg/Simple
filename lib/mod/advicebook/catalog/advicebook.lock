@@ -1,27 +1,31 @@
 lock 1 advicebook library
-0 advicebook.found 069e390248f09125d92c83440dd28bb02eaac8cabee3619375a2d4282d8b0437
+0 advicebook.found 31c411f6626d4c3989906ee3ec4040cd1f0ce791265f35628255652f6afce116
 range field figures.most_people_on_one_day 0 65536
 range field figures.first_day 0 2932896
 range field figures.last_day 0 2932896
 range field figures.screen_bytes 1 64
 range field figures.element_bytes 0 64
-range field figures.sentence_bytes 1 256
+range field figures.sentence_bytes 1 512
 range field figures.kind 1 5
 range field figures.uses_known 1 2
-range field figures.spare_code 0 0
+range field figures.people_known 1 3
+range field figures.spare_byte 0 0
+range field figures.project 1 4294967295
 range field figures.spare_number 0 0
 range field figures.spare_whole 0 0
-1 advicebook.made 0a0896dc2db1822314ec2b99e3f2b5af80c30884077edc8947d50f611d50e9f3
+1 advicebook.made 6d2be37aa98345a5dac3b39a4d37c12bab690322a6253f5d512336f94443d48f
 range field number 1 9223372036854775807
 range field figures.most_people_on_one_day 0 65536
 range field figures.first_day 0 2932896
 range field figures.last_day 0 2932896
 range field figures.screen_bytes 1 64
 range field figures.element_bytes 0 64
-range field figures.sentence_bytes 1 256
+range field figures.sentence_bytes 1 512
 range field figures.kind 1 5
 range field figures.uses_known 1 2
-range field figures.spare_code 0 0
+range field figures.people_known 1 3
+range field figures.spare_byte 0 0
+range field figures.project 1 4294967295
 range field figures.spare_number 0 0
 range field figures.spare_whole 0 0
 2 advicebook.answered 1e1d3248e1fd0409cc9f0bbd499f06c6339ec8523c31353ea377a0fa363d088d
@@ -40,4 +44,4 @@ range field spare_code 0 0
 range field spare_number 0 0
 range field spare_first 0 0
 range field spare_second 0 0
-head 4 e79c3f50ad57405f9251b4f09841e98404cbd21b63581f0d5d37d575995d794d
+head 4 2ae022aa56cea0f2ff8615ca1b9dd2bec737258c09beb5a816a6ff214a9aa5b9
