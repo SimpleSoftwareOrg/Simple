@@ -956,7 +956,8 @@ A rising `refused_connections` means a playbook or a site tries to reach a host 
 
 A **stop** halts a site without touching the screen and opens a `work.person_needed` item:
 `landmark_failed` (1), `unexpected_screen` (2, applies `warning_rest_s`), `preview_differs` (3), `cap_reached` (4),
-`person_at_console` (5), `verifier_unavailable` (6), `submit_gate_closed` (7), `monitor_down` (8), `vm_gone` (9).
+`person_at_console` (5), `verifier_unavailable` (6), `submit_gate_closed` (7), `monitor_down` (8), `vm_gone` (9),
+`key_stuck` (12), `focus_moved` (13), `word_not_shown` (14); these three rest the site like `unexpected_screen`.
 1. Take the console via the `desk-console` SSH lock wrapper.
 2. Confirm `console_locked=true`, `input_events_since_lock=0`, and `capture_events_since_lock=0` in `status`.
 3. Inspect and fix the guest screen manually, then close the console.
@@ -1174,6 +1175,7 @@ HTTP answer and nothing is stored.
 | `worker=not_running` (`reason=stale` / `missing` / `bad_file`) | Desk status old, absent, or unreadable | Check `desk_worker` process and `--status` path |
 | `landmark_failed` / `signin` | Landmark check failed or session expired | Take console, sign in, close, `clear` |
 | `unexpected_screen` | Blocker, popup, or warning seen | Take console, resolve, wait rest, `clear` |
+| `key_stuck` / `focus_moved` / `word_not_shown` | The desk stopped typing: a key would not come up, the focus left the field, or the word did not appear | Take console, look at the field, clear it, `clear` |
 | `preview_differs` | Preview check failed before submit | Inspect evidence hash, fix content/playbook |
 | `control_missing` | Crop missed, model missed, or no fallback | Console: evidence frame, `deskcrop` crop, new hash |
 | `verifier_unavailable` | Verifier unanswered past `verify_timeout` | Check verifier service (not built yet) |

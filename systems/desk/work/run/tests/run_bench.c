@@ -300,6 +300,11 @@ evtest_rc run_bench_input_refused(uint16_t reason) {
     return run_bench_step_raw(RUN_BENCH_FOREIGN_INPUT_REFUSED, &event, sizeof event);
 }
 
+evtest_rc run_bench_driver_refused(uint16_t detail) {
+    guest_input_refused event = {.reason = GUEST_REFUSE_DRIVER, .detail = detail};
+    return run_bench_step_raw(RUN_BENCH_FOREIGN_INPUT_REFUSED, &event, sizeof event);
+}
+
 evtest_rc run_bench_screen_refused(uint16_t reason) {
     guest_screen_refused event = {.reason = reason};
     return run_bench_step_raw(RUN_BENCH_FOREIGN_SCREEN_REFUSED, &event, sizeof event);
