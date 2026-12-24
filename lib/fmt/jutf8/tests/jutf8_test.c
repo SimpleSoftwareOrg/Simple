@@ -455,6 +455,30 @@ static void t_emoji_cut_anywhere_reads_only_the_text(ctest_t *t) {
     CHECK_EQ_U64(t, found, 16);
 }
 
+static json_utf8_blank_kind listed_blank(uint32_t point) {
+    static const uint32_t wide[] = {0x09, 0x0A, 0x0D, 0x20, 0xA0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2007, 0x3000};
+    static const uint32_t narrow[] = {0x2005, 0x2006, 0x2008, 0x2009, 0x200A, 0x202F, 0x205F, 0x2800};
+    for (size_t k = 0; k < sizeof wide / sizeof wide[0]; k++) {
+        if (wide[k] == point) return JSON_UTF8_BLANK_WIDE;
+    }
+    for (size_t k = 0; k < sizeof narrow / sizeof narrow[0]; k++) {
+        if (narrow[k] == point) return JSON_UTF8_BLANK_NARROW;
+    }
+    return JSON_UTF8_NOT_BLANK;
+}
+
+static void t_blank_characters(ctest_t *t) {
+    unsigned char bytes[4];
+    uint32_t wrong = 0;
+    for (uint32_t point = 0; point <= 0x10FFFFu; point++) {
+        if (point >= 0xD800u && point <= 0xDFFFu) continue;
+        size_t len = encode(point, bytes);
+        if (json_utf8_blank(bytes, len) != listed_blank(point)) wrong++;
+    }
+    CHECK_EQ_U64(t, wrong, 0);
+    CHECK_EQ_U64(t, json_utf8_blank(bytes, 0), JSON_UTF8_NOT_BLANK);
+}
+
 CTEST_SUITE("jutf8",
             {"ascii", t_ascii},
             {"lead_bytes_alone", t_lead_bytes_alone},
@@ -474,4 +498,5 @@ CTEST_SUITE("jutf8",
             {"hidden_characters", t_hidden_characters},
             {"emoji_stay_whole", t_emoji_stay_whole},
             {"emoji_signs_elsewhere_stay_hidden", t_emoji_signs_elsewhere_stay_hidden},
-            {"emoji_cut_anywhere_reads_only_the_text", t_emoji_cut_anywhere_reads_only_the_text})
+            {"emoji_cut_anywhere_reads_only_the_text", t_emoji_cut_anywhere_reads_only_the_text},
+            {"blank_characters", t_blank_characters})

@@ -69,6 +69,20 @@ static const code_range hidden[] = {
     {0x180B, 0x180F}, {0x200B, 0x200F},   {0x2028, 0x202E},     {0x2060, 0x206F},     {0x3164, 0x3164},  {0xFE00, 0xFE0F},
     {0xFEFF, 0xFEFF}, {0xFFA0, 0xFFA0},   {0xFFF0, 0xFFFB},     {0x1BCA0, 0x1BCA3},   {0x1D173, 0x1D17A}, {0xE0000, 0xE0FFF}};
 
+static const code_range wide_blanks[] = {{0x09, 0x0A},   {0x0D, 0x0D},     {0x20, 0x20},     {0xA0, 0xA0},
+                                         {0x1680, 0x1680}, {0x2000, 0x2004}, {0x2007, 0x2007}, {0x3000, 0x3000}};
+static const code_range narrow_blanks[] = {{0x2005, 0x2006}, {0x2008, 0x200A}, {0x202F, 0x202F}, {0x205F, 0x205F},
+                                           {0x2800, 0x2800}};
+
+static bool in_ranges(uint32_t point, const code_range *ranges, size_t count) {
+    for (size_t k = 0; k < count; k++) {
+        if (point >= ranges[k].first && point <= ranges[k].last) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static uint32_t code_point(const unsigned char *p, size_t len) {
     uint32_t point = p[0] & (UTF8_LEAD_PAYLOAD >> len);
     for (size_t k = 1; k < len; k++) {
@@ -81,13 +95,21 @@ bool json_utf8_hidden(const unsigned char *p, size_t len) {
     if (len < UTF8_MULTIBYTE_MIN_LENGTH) {
         return false;
     }
-    uint32_t point = code_point(p, len);
-    for (size_t k = 0; k < sizeof hidden / sizeof hidden[0]; k++) {
-        if (point >= hidden[k].first && point <= hidden[k].last) {
-            return true;
-        }
+    return in_ranges(code_point(p, len), hidden, sizeof hidden / sizeof hidden[0]);
+}
+
+json_utf8_blank_kind json_utf8_blank(const unsigned char *p, size_t len) {
+    if (len == 0) {
+        return JSON_UTF8_NOT_BLANK;
     }
-    return false;
+    uint32_t point = len < UTF8_MULTIBYTE_MIN_LENGTH ? p[0] : code_point(p, len);
+    if (in_ranges(point, wide_blanks, sizeof wide_blanks / sizeof wide_blanks[0])) {
+        return JSON_UTF8_BLANK_WIDE;
+    }
+    if (in_ranges(point, narrow_blanks, sizeof narrow_blanks / sizeof narrow_blanks[0])) {
+        return JSON_UTF8_BLANK_NARROW;
+    }
+    return JSON_UTF8_NOT_BLANK;
 }
 
 static uint32_t point_at(const unsigned char *text, size_t len, size_t place) {

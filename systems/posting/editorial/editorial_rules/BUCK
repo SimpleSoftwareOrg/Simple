@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["rules.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/shared/posting_zone:posting_zone",

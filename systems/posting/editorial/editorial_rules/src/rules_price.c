@@ -1,21 +1,6 @@
+#include <string.h>
+
 #include "systems/posting/editorial/editorial_rules/src/rules_internal.h"
-
-enum {
-    EURO_SIGN_CP = 0x20AC
-};
-
-static size_t skip_spaces(rules_span text, size_t offset) {
-    size_t cursor = offset;
-    while (cursor < text.length) {
-        uint32_t codepoint = 0;
-        size_t width = rules_utf8_next(text.bytes, text.length, cursor, &codepoint);
-        if (width == 0 || !rules_is_space_cp(codepoint)) {
-            break;
-        }
-        cursor += width;
-    }
-    return cursor;
-}
 
 static size_t match_digits_run(rules_span text, size_t offset, size_t max_digits) {
     size_t cursor = offset;
@@ -51,6 +36,7 @@ static bool match_folded_seq(rules_span text, size_t offset, rules_span seq, siz
     for (size_t index = 0; index < seq.length; index++) {
         uint32_t codepoint = 0;
         uint32_t expected = 0;
+        cursor = index == 0 ? cursor : rules_narrow_skip(text, cursor);
         size_t width = rules_utf8_next(text.bytes, text.length, cursor, &codepoint);
         size_t seq_w = rules_utf8_next(seq.bytes, seq.length, index, &expected);
         if (width == 0 || seq_w == 0 || rules_fold_cp(codepoint) != expected) {
@@ -63,48 +49,32 @@ static bool match_folded_seq(rules_span text, size_t offset, rules_span seq, siz
     return true;
 }
 
-static size_t match_lev_word(rules_span text, size_t offset, bool allow_dot) {
-    static const uint8_t lev_lat[2] = {'l', 'v'};
-    static const uint8_t lev_cyr[4] = {0xD0, 0xBB, 0xD0, 0xB2};
-    rules_span lat = {.bytes = lev_lat, .length = sizeof lev_lat};
-    rules_span cyr = {.bytes = lev_cyr, .length = sizeof lev_cyr};
+typedef struct price_currency {
+    const char *word;
+    bool symbol;
+    bool apart;
+    bool dotted;
+} price_currency;
+
+static const price_currency CURRENCIES[] = {
+    {.word = "\xe2\x82\xac", .symbol = true},
+    {.word = "$", .symbol = true},
+    {.word = "euros", .apart = true},
+    {.word = "euro", .apart = true},
+    {.word = "eur"},
+    {.word = "bgn"},
+    {.word = "\xd0\xb5\xd0\xb2\xd1\x80\xd0\xbe", .apart = true},
+    {.word = "\xd0\xbb\xd0\xb5\xd0\xb2\xd0\xb0", .apart = true},
+    {.word = "\xd0\xbb\xd0\xb5\xd0\xb2", .apart = true},
+    {.word = "lv", .dotted = true},
+    {.word = "\xd0\xbb\xd0\xb2", .dotted = true}};
+
+static size_t match_currency(rules_span text, size_t offset, const price_currency *currency) {
+    rules_span seq = {.bytes = (const uint8_t *)currency->word, .length = strlen(currency->word)};
     size_t end_off = 0;
-    if (!match_folded_seq(text, offset, lat, &end_off) && !match_folded_seq(text, offset, cyr, &end_off)) {
-        return 0;
-    }
-    if (allow_dot && end_off < text.length && text.bytes[end_off] == '.') {
-        return end_off + 1u;
-    }
+    if (!match_folded_seq(text, offset, seq, &end_off)) return 0;
+    if (currency->dotted && end_off < text.length && text.bytes[end_off] == '.') return end_off + 1u;
     return end_off;
-}
-
-static size_t match_currency_word(rules_span text, size_t offset, bool allow_dot) {
-    static const uint8_t eur_seq[3] = {'e', 'u', 'r'};
-    static const uint8_t bgn_seq[3] = {'b', 'g', 'n'};
-    rules_span eur = {.bytes = eur_seq, .length = sizeof eur_seq};
-    rules_span bgn = {.bytes = bgn_seq, .length = sizeof bgn_seq};
-    size_t end_off = 0;
-    if (match_folded_seq(text, offset, eur, &end_off)) {
-        return end_off;
-    }
-    if (match_folded_seq(text, offset, bgn, &end_off)) {
-        return end_off;
-    }
-    return match_lev_word(text, offset, allow_dot);
-}
-
-static size_t match_currency(rules_span text, size_t offset, bool allow_dot, bool *is_symbol) {
-    uint32_t codepoint = 0;
-    size_t width = rules_utf8_next(text.bytes, text.length, offset, &codepoint);
-    if (width == 0) {
-        return 0;
-    }
-    if (codepoint == EURO_SIGN_CP) {
-        *is_symbol = true;
-        return offset + width;
-    }
-    *is_symbol = false;
-    return match_currency_word(text, offset, allow_dot);
 }
 
 static bool boundary_after_ok(rules_span text, size_t end_off) {
@@ -120,36 +90,35 @@ static bool boundary_after_ok(rules_span text, size_t end_off) {
 
 static bool price_num_first(rules_span text, size_t offset, size_t *out_end) {
     size_t num_end = match_number(text, offset);
-    size_t cur_start = 0;
-    size_t cur_end = 0;
-    bool is_symbol = false;
     if (num_end == 0) {
         return false;
     }
-    cur_start = skip_spaces(text, num_end);
-    cur_end = match_currency(text, cur_start, true, &is_symbol);
-    if (cur_end == 0 || (!is_symbol && !boundary_after_ok(text, cur_end))) {
-        return false;
+    size_t cur_start = rules_signs_from(text, num_end).end;
+    for (size_t index = 0; index < sizeof CURRENCIES / sizeof CURRENCIES[0]; index++) {
+        size_t cur_end = match_currency(text, cur_start, &CURRENCIES[index]);
+        if (cur_end != 0 && (CURRENCIES[index].symbol || boundary_after_ok(text, cur_end))) {
+            *out_end = cur_end;
+            return true;
+        }
     }
-    *out_end = cur_end;
+    return false;
+}
+
+static bool number_follows(rules_span text, size_t cur_end, bool apart, size_t *out_end) {
+    size_t num_start = rules_signs_from(text, cur_end).end;
+    if (apart && num_start == cur_end) return false;
+    size_t num_end = match_number(text, num_start);
+    if (num_end == 0 || !boundary_after_ok(text, num_end)) return false;
+    *out_end = num_end;
     return true;
 }
 
 static bool price_cur_first(rules_span text, size_t offset, size_t *out_end) {
-    bool is_symbol = false;
-    size_t cur_end = match_currency(text, offset, true, &is_symbol);
-    size_t num_start = 0;
-    size_t num_end = 0;
-    if (cur_end == 0) {
-        return false;
+    for (size_t index = 0; index < sizeof CURRENCIES / sizeof CURRENCIES[0]; index++) {
+        size_t cur_end = match_currency(text, offset, &CURRENCIES[index]);
+        if (cur_end != 0 && number_follows(text, cur_end, CURRENCIES[index].apart, out_end)) return true;
     }
-    num_start = skip_spaces(text, cur_end);
-    num_end = match_number(text, num_start);
-    if (num_end == 0 || !boundary_after_ok(text, num_end)) {
-        return false;
-    }
-    *out_end = num_end;
-    return true;
+    return false;
 }
 
 void rules_scan_prices(rules_span text, rules_text_answer *out) {

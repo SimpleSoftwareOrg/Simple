@@ -110,6 +110,110 @@ static void t_invalid_term_inputs_refused(ctest_t *test) {
     CHECK_EQ_U64(test, rules_apply_term_add(&state, bad_utf8, sizeof bad_utf8), RULES_REFUSE_INVALID_UTF8);
 }
 
+static rules_state narrow_state;
+
+static bool narrow_passes(ctest_t *test, const char *text) {
+    rules_text_answer answer;
+    rules_state_init(&narrow_state);
+    CHECK_EQ_U64(test, rules_apply_term_add(&narrow_state, (const uint8_t *)"casino", 6), RULES_OK);
+    CHECK_EQ_U64(test, rules_apply_term_add(&narrow_state, (const uint8_t *)"free drinks", 11), RULES_OK);
+    rules_check_text(&narrow_state, (const uint8_t *)text, strlen(text), &answer);
+    return answer.allowed == 1u;
+}
+
+static void t_a_term_split_by_narrow_spaces_is_found(ctest_t *test) {
+    CHECK(test, !narrow_passes(test, "a ca\xe2\x80\x89sino night"));
+    CHECK(test, !narrow_passes(test, "a ca\xe2\x80\xafsino night"));
+    CHECK(test, !narrow_passes(test, "free\xe2\x80\x89""drinks"));
+    CHECK(test, !narrow_passes(test, "free\xe2\x80\xaf""drinks"));
+    CHECK(test, !narrow_passes(test, "free\xc2\xa0""drinks"));
+}
+
+static void t_a_term_split_by_runs_of_blanks_or_hidden_signs_is_found(ctest_t *test) {
+    CHECK(test, !narrow_passes(test, "free  drinks"));
+    CHECK(test, !narrow_passes(test, "free\ndrinks"));
+    CHECK(test, !narrow_passes(test, "free \t \r\n drinks"));
+    CHECK(test, !narrow_passes(test, "free\xe2\x80\x8b""drinks"));
+    CHECK(test, !narrow_passes(test, "free\xe2\xa0\x80""drinks"));
+    CHECK(test, !narrow_passes(test, "ca\xe2\x80\x8b""sino"));
+    CHECK(test, !narrow_passes(test, "ca\xc2\xad""sino"));
+    CHECK(test, !narrow_passes(test, "ca\xe2\x80\x85""s\xe2\x80\x86i\xe2\x80\x88no"));
+    CHECK(test, !narrow_passes(test, "x\xe2\x80\x89""casino"));
+    CHECK(test, !narrow_passes(test, "casino\xe2\x80\x8bx"));
+}
+
+static void t_a_term_kept_with_other_blanks_is_read_the_same_way(ctest_t *test) {
+    rules_text_answer answer;
+    rules_state_init(&narrow_state);
+    CHECK_EQ_U64(test, rules_apply_term_add(&narrow_state, (const uint8_t *)"happy\xc2\xa0""hour", 11), RULES_OK);
+    CHECK_EQ_U64(test, rules_apply_term_add(&narrow_state, (const uint8_t *)"open  bar", 9), RULES_OK);
+    rules_check_text(&narrow_state, (const uint8_t *)"happy hour", 10, &answer);
+    CHECK_EQ_U64(test, answer.reason, RULES_REFUSE_RESTRICTED_TERM);
+    rules_check_text(&narrow_state, (const uint8_t *)"open bar", 8, &answer);
+    CHECK_EQ_U64(test, answer.reason, RULES_REFUSE_RESTRICTED_TERM);
+    rules_check_text(&narrow_state, (const uint8_t *)"openbar", 7, &answer);
+    CHECK_EQ_U64(test, answer.allowed, 1u);
+}
+
+static void t_words_a_wide_blank_apart_are_two_words(ctest_t *test) {
+    CHECK(test, narrow_passes(test, "ca sino"));
+    CHECK(test, narrow_passes(test, "ca\nsino"));
+    CHECK(test, narrow_passes(test, "ca\xc2\xa0sino"));
+    CHECK(test, narrow_passes(test, "freedrinks"));
+    CHECK(test, narrow_passes(test, "free\xe2\x80\x8b""drinksx"));
+}
+
+static uint32_t narrow_random(uint32_t *seed) {
+    *seed = *seed * 1103515245u + 12345u;
+    return *seed >> 16;
+}
+
+static size_t narrow_text(uint32_t *seed, char *text) {
+    static const char *const parts[] = {"casino", "free", "drinks", "x", " ", "  ", "\n", "\xc2\xa0", "\xe2\x80\x89",
+                                        "\xe2\x80\x8b", "-", "ca", "sino"};
+    size_t used = 0;
+    const uint32_t count = 1u + narrow_random(seed) % 6u;
+    for (uint32_t part = 0u; part < count; part++) {
+        const char *piece = parts[narrow_random(seed) % (sizeof parts / sizeof parts[0])];
+        memcpy(text + used, piece, strlen(piece));
+        used += strlen(piece);
+    }
+    text[used] = '\0';
+    return used;
+}
+
+static bool narrow_word_byte(char byte) {
+    return byte >= 'a' && byte <= 'z';
+}
+
+static bool narrow_old_found(const char *text, const char *term) {
+    for (const char *found = strstr(text, term); found != NULL; found = strstr(found + 1, term)) {
+        if (found != text && narrow_word_byte(found[-1])) continue;
+        if (!narrow_word_byte(found[strlen(term)])) return true;
+    }
+    return false;
+}
+
+static void t_nothing_the_exact_reading_refused_passes(ctest_t *test) {
+    char text[128];
+    uint32_t seed = 7u;
+    uint32_t missed = 0u;
+    uint32_t judged = 0u;
+    for (uint32_t round = 0u; round < 4000u; round++) {
+        (void)narrow_text(&seed, text);
+        if (!narrow_old_found(text, "casino") && !narrow_old_found(text, "free drinks")) continue;
+        judged += 1u;
+        missed += narrow_passes(test, text) ? 1u : 0u;
+    }
+    CHECK(test, judged > 500u);
+    CHECK_EQ_U64(test, missed, 0u);
+}
+
+static void t_an_ordinary_text_with_narrow_spaces_is_accepted(ctest_t *test) {
+    CHECK(test, narrow_passes(test, "Entr\xc3\xa9""e 12\xe2\x80\xaf""000 \xc2\xab\xe2\x80\xaf""Nuit\xe2\x80\xaf\xc2\xbb\xe2\x80\x89!"));
+    CHECK(test, narrow_passes(test, "cas\xe2\x80\xaf""in the free\xe2\x80\x89""dr"));
+}
+
 CTEST_SUITE("rules_terms",
             {"restricted_term_hit_reports_which_term", t_restricted_term_hit_reports_which_term},
             {"whole_word_boundaries_skip_substrings", t_whole_word_boundaries_skip_substrings},
@@ -117,4 +221,10 @@ CTEST_SUITE("rules_terms",
             {"cyrillic_outside_range_is_not_folded", t_cyrillic_outside_range_is_not_folded},
             {"add_and_remove_terms_case_insensitive", t_add_and_remove_terms_case_insensitive},
             {"invalid_utf8_refuses_without_reporting_term", t_invalid_utf8_refuses_without_reporting_term},
-            {"invalid_term_inputs_refused", t_invalid_term_inputs_refused})
+            {"invalid_term_inputs_refused", t_invalid_term_inputs_refused},
+            {"a_term_split_by_narrow_spaces_is_found", t_a_term_split_by_narrow_spaces_is_found},
+            {"an_ordinary_text_with_narrow_spaces_is_accepted", t_an_ordinary_text_with_narrow_spaces_is_accepted},
+            {"a_term_split_by_runs_of_blanks_or_hidden_signs_is_found", t_a_term_split_by_runs_of_blanks_or_hidden_signs_is_found},
+            {"a_term_kept_with_other_blanks_is_read_the_same_way", t_a_term_kept_with_other_blanks_is_read_the_same_way},
+            {"words_a_wide_blank_apart_are_two_words", t_words_a_wide_blank_apart_are_two_words},
+            {"nothing_the_exact_reading_refused_passes", t_nothing_the_exact_reading_refused_passes})

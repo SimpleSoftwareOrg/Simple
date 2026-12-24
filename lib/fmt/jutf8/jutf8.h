@@ -54,4 +54,15 @@ bool json_utf8_hidden(const unsigned char *p, size_t len);
  * the answer is false. Looks at most two characters back and one ahead. False for bad UTF-8 and when place >= len. */
 bool json_utf8_in_emoji(const unsigned char *text, size_t len, size_t place);
 
+typedef enum json_utf8_blank_kind {
+    JSON_UTF8_NOT_BLANK = 0,
+    JSON_UTF8_BLANK_WIDE = 1,
+    JSON_UTF8_BLANK_NARROW = 2
+} json_utf8_blank_kind;
+
+/* Whether the valid sequence of len bytes at p separates words without showing a mark. Wide: tab, LF, CR, space, U+00A0, U+1680,
+ * U+2000-2004, U+2007, U+3000. Narrow (easily read as nothing): U+2005, U+2006, U+2008-200A, U+202F, U+205F, U+2800. The signs of
+ * json_utf8_hidden are not listed here. */
+json_utf8_blank_kind json_utf8_blank(const unsigned char *p, size_t len);
+
 #endif
