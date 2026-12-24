@@ -18,6 +18,14 @@ static void t_quiet_after_ten_minutes(ctest_t *test) {
     CHECK_EQ_U64(test, guardbench_told.quiet, 1);
 }
 
+static void t_both_reports_say_which_system_they_are_of(ctest_t *test) {
+    CHECK(test, guardbench_begin() && guardbench_refuse_often(0, 3) && guardbench_minutes(11));
+    CHECK_EQ_U64(test, guardbench_told.many, 1);
+    CHECK_EQ_U64(test, guardbench_told.quiet, 1);
+    CHECK_EQ_U64(test, guardbench_told.last_many.system, GUARDBENCH_SYSTEM);
+    CHECK_EQ_U64(test, guardbench_told.last_quiet.system, GUARDBENCH_SYSTEM);
+}
+
 static void t_after_the_quiet_it_is_ready_again(ctest_t *test) {
     CHECK(test, guardbench_begin() && guardbench_refuse_often(0, 3) && guardbench_minutes(11));
     CHECK_EQ_U64(test, guardbench_told.quiet, 1);
@@ -69,6 +77,7 @@ static void t_a_quiet_in_a_refused_step_waits_ten_more_minutes(ctest_t *test) {
 
 CTEST_SUITE("stepguard_quiet",
             {"quiet_after_ten_minutes", t_quiet_after_ten_minutes},
+            {"both_reports_say_which_system_they_are_of", t_both_reports_say_which_system_they_are_of},
             {"after_the_quiet_it_is_ready_again", t_after_the_quiet_it_is_ready_again},
             {"two_refused_steps_end_without_a_word", t_two_refused_steps_end_without_a_word},
             {"a_steady_drip_is_never_quiet", t_a_steady_drip_is_never_quiet},

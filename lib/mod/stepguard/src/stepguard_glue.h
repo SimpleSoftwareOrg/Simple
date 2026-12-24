@@ -26,7 +26,7 @@ bool stepguard_emit_quiet(ev_out *out, const stepguard_quiet *event);
 uint32_t stepguard_sum(uint32_t first, uint32_t second);
 void stepguard_slot_add(stepguard_slot *slot, const stepguard_slot *more);
 void stepguard_row_note(stepguard_counts *counts, const ev_step_refused *event);
-const stepguard_row *stepguard_row_worst(const stepguard_row *rows, const stepguard_slot *window);
+uint32_t stepguard_row_worst(const stepguard_slot *window);
 
 void stepguard_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void stepguard_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);

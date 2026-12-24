@@ -33,6 +33,8 @@ static void t_reported_before_the_host_stops(ctest_t *test) {
     CHECK(test, guardhost_read(&stored) && guardhost_is_open());
     CHECK_EQ_U64(test, stored.many, 1);
     CHECK_EQ_U64(test, stored.last_many.count, 3);
+    CHECK_EQ_U64(test, stored.last_many.of_kind, 3);
+    CHECK_EQ_U64(test, stored.last_many.system, 1);
     CHECK_EQ_U64(test, stored.last_many.kind, GUARDHOST_ASK);
     CHECK_EQ_U64(test, stored.last_many.module, GUARDHOST_REFUSER);
     CHECK_EQ_U64(test, stored.last_many.reason, EV_REFUSED_UNDECLARED_EMIT);

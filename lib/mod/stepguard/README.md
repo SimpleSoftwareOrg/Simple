@@ -27,17 +27,23 @@ steps of its whole system, whichever subsystem holds it. The host adds up the re
   minute in an idle system. The clock driver also ticks a system one second after a refused step.
 - **Eight kinds.** `counts.rows` holds, per handled kind, `total` and the latest reason, module and wanted kind. Every
   slot counts its refused steps per row too (`by_row`). The report names the row with the most refused steps in its own
-  ten minutes, the first row when several are equal. A ninth kind takes the row with the smallest `total` and goes on
-  from that number; `borrowed` says how much of `total` is not its own. In the ten minutes it begins at 0.
+  ten minutes, the first row when several are equal, and says in `of_kind` how many of the refused steps are its own. A
+  ninth kind takes the row with the smallest `total` and goes on from that number; `borrowed` says how much of `total`
+  is not its own. In the ten minutes it begins at 0.
+- **Both reports name their system** (`system`, from 1), so that a reader of several systems keeps them apart.
+- **`module` in a report is no key.** The number of a module may change between two builds, so no cause key is made of it.
 
 ## Limits
+
+The module takes every `many` and `quiet` of its own kinds for its own. Reports that are routed in from other systems need
+other kinds than those.
 
 A report is lost with its step when another module breaks that same step; the next good tick or start makes it. If every
 tick of a system is refused, the program stops first and the report comes with the next start. If the start is refused
 too, nothing is reported.
 
 A kind that lost its row to a ninth one and comes back has lost its count of the ten minutes. So with more than eight
-kinds the report can name a kind that was refused in the ten minutes, but not most often.
+kinds the report can name a kind that was refused in the ten minutes, but not most often, and `of_kind` can be too small.
 
 ## Tests
 

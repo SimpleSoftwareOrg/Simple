@@ -1,4 +1,9 @@
 lock 1 stepguard library
-0 stepguard.many 15206af08cf27fa2c47ab8b0d05a0e2134238843ed917e166df02c481186f2f7
-1 stepguard.quiet f62bd9a3b6f40575d67e42d2139f42302a76b979762db263ad93b81bd0714299
-head 2 55c509e18c8998f380bd892610397b9a093670603b52679f89c896247ad9f3f2
+0 stepguard.many 061562d2605abdf71393355176523df2bb3b36133086dffd2fa7927fbc286826
+range field system 0 16
+range field spare_code 0 0
+range field spare 0 0
+1 stepguard.quiet b98ac047b4a4f29a87016fbb816e7e6c393a210e1d90da0a040bd16ac7f7ed52
+range field system 0 16
+range field spare_code 0 0
+head 2 7360d7f13944a0da2b5df5ef63ba10431ed805246d0850670b8243e3d8ba64e6

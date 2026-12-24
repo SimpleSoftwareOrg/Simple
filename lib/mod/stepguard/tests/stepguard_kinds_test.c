@@ -17,6 +17,8 @@ static void t_the_most_refused_kinds_are_named(ctest_t *test) {
     CHECK(test, guardbench_refuse(7, GUARDBENCH_UNRESERVED) && guardbench_minutes(1));
     CHECK_EQ_U64(test, guardbench_told.many, 1);
     check_named(test, 2, EV_REFUSED_UNDECLARED_EMIT, GUARDBENCH_WAKE);
+    CHECK_EQ_U64(test, guardbench_told.last_many.count, 7);
+    CHECK_EQ_U64(test, guardbench_told.last_many.of_kind, 3);
     CHECK_EQ_U64(test, guardbench_row(4)->total, 2);
     CHECK_EQ_U64(test, guardbench_row(2)->total, 3);
     CHECK_EQ_U64(test, guardbench_row(0)->total, 1);
@@ -67,6 +69,15 @@ static void t_kinds_that_join_an_open_slot_are_counted_apart(ctest_t *test) {
     CHECK_EQ_U64(test, guardbench_recent(0), 1);
 }
 
+static void t_three_kinds_refused_once_each_are_not_told_as_three_of_one(ctest_t *test) {
+    CHECK(test, guardbench_begin() && refuse_then_wait(5, 12));
+    CHECK(test, refuse_then_wait(5, 1) && refuse_then_wait(1, 1) && refuse_then_wait(2, 1));
+    CHECK_EQ_U64(test, guardbench_told.many, 1);
+    CHECK_EQ_U64(test, guardbench_told.last_many.count, 3);
+    CHECK_EQ_U64(test, guardbench_told.last_many.of_kind, 1);
+    check_named(test, 5, EV_REFUSED_UNDECLARED_EMIT, GUARDBENCH_WAKE);
+}
+
 static void t_of_equal_kinds_the_first_row_is_named(ctest_t *test) {
     CHECK(test, guardbench_begin() && guardbench_refuse_often(2, 2) && guardbench_refuse_often(0, 2) && guardbench_minutes(1));
     CHECK_EQ_U64(test, guardbench_told.many, 1);
@@ -94,5 +105,7 @@ CTEST_SUITE("stepguard_kinds",
             {"the_named_kind_was_refused_in_the_ten_minutes_of_the_report",
              t_the_named_kind_was_refused_in_the_ten_minutes_of_the_report},
             {"kinds_that_join_an_open_slot_are_counted_apart", t_kinds_that_join_an_open_slot_are_counted_apart},
+            {"three_kinds_refused_once_each_are_not_told_as_three_of_one",
+             t_three_kinds_refused_once_each_are_not_told_as_three_of_one},
             {"of_equal_kinds_the_first_row_is_named", t_of_equal_kinds_the_first_row_is_named},
             {"a_ninth_kind_takes_the_place_of_the_least_refused", t_a_ninth_kind_takes_the_place_of_the_least_refused})

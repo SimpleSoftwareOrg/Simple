@@ -39,10 +39,10 @@ void stepguard_row_note(stepguard_counts *counts, const ev_step_refused *event) 
     row->emit_kind = event->emit_kind;
 }
 
-const stepguard_row *stepguard_row_worst(const stepguard_row *rows, const stepguard_slot *window) {
+uint32_t stepguard_row_worst(const stepguard_slot *window) {
     uint32_t worst = 0;
     for (uint32_t index = 1; index < STEPGUARD_KINDS; index++) {
         if (window->by_row[index] > window->by_row[worst]) worst = index;
     }
-    return &rows[worst];
+    return worst;
 }

@@ -7,13 +7,22 @@ static const ev_field stepguard_many_fields[] = {
     {.name = "module", .scalar = EV_U16, .offset = offsetof(stepguard_many, module), .count = 1},
     {.name = "kind", .scalar = EV_U16, .offset = offsetof(stepguard_many, kind), .count = 1},
     {.name = "emit_kind", .scalar = EV_U16, .offset = offsetof(stepguard_many, emit_kind), .count = 1},
-    {.name = "reserved", .scalar = EV_U32, .role = EV_RESERVED, .offset = offsetof(stepguard_many, reserved), .count = 1},
+    {.name = "of_kind", .scalar = EV_U32, .offset = offsetof(stepguard_many, of_kind), .count = 1},
+    {.name = "system", .scalar = EV_U16, .offset = offsetof(stepguard_many, system), .count = 1,
+     .bounded = true, .low = 0, .high = STEPGUARD_SYSTEM_MOST},
+    {.name = "spare_code", .scalar = EV_U16, .offset = offsetof(stepguard_many, spare_code), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "spare", .scalar = EV_U32, .offset = offsetof(stepguard_many, spare), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 static const ev_field stepguard_quiet_fields[] = {
     {.name = "last_us", .scalar = EV_I64, .offset = offsetof(stepguard_quiet, last_us), .count = 1},
     {.name = "count", .scalar = EV_U32, .offset = offsetof(stepguard_quiet, count), .count = 1},
-    {.name = "reserved", .scalar = EV_U32, .role = EV_RESERVED, .offset = offsetof(stepguard_quiet, reserved), .count = 1},
+    {.name = "system", .scalar = EV_U16, .offset = offsetof(stepguard_quiet, system), .count = 1,
+     .bounded = true, .low = 0, .high = STEPGUARD_SYSTEM_MOST},
+    {.name = "spare_code", .scalar = EV_U16, .offset = offsetof(stepguard_quiet, spare_code), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 const ev_entry stepguard_many_entry = {

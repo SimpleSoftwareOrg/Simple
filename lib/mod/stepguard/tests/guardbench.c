@@ -56,7 +56,8 @@ static void fill_inputs(ev_kind_ref *inputs) {
 bool guardbench_open(uint32_t limit) {
     static ev_kind_ref inputs[INPUTS];
     const evtest_config config = {.system_name = "demo", .subsystem = &subsystem, .module = "stepguard.watch", .area = area,
-                                  .area_bytes = sizeof area, .scratch = scratch, .scratch_bytes = sizeof scratch};
+                                  .area_bytes = sizeof area, .scratch = scratch, .scratch_bytes = sizeof scratch,
+                                  .system_number = GUARDBENCH_SYSTEM};
     const evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs,
                                      .input_count = INPUTS, .need = &need_config};
     fill_inputs(inputs);

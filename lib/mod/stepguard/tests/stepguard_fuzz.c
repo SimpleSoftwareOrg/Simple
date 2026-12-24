@@ -69,10 +69,11 @@ static uint32_t model_kinds(void) {
     return kinds;
 }
 
-static void check_kind(const model_slot *window, uint16_t kind) {
-    uint32_t named = kind == GUARDBENCH_TICK ? GUARDBENCH_ASKS : kind - (uint32_t)GUARDBENCH_ASK;
-    require(named < KINDS && window->refused[named] != 0);
+static void check_kind(const model_slot *window, const stepguard_many *many) {
+    uint32_t named = many->kind == GUARDBENCH_TICK ? GUARDBENCH_ASKS : many->kind - (uint32_t)GUARDBENCH_ASK;
+    require(named < KINDS && many->of_kind != 0 && many->of_kind <= window->refused[named]);
     if (model_kinds() > STEPGUARD_KINDS) return;
+    require(many->of_kind == window->refused[named]);
     for (uint32_t other = 0; other < KINDS; other++) require(window->refused[other] <= window->refused[named]);
 }
 
@@ -83,7 +84,8 @@ static void model_report(void) {
     wanted.told = true;
     wanted.many++;
     require(guardbench_told.many == wanted.many && many->count == window.count && many->since_us == window.first_us);
-    check_kind(&window, many->kind);
+    require(many->system == GUARDBENCH_SYSTEM);
+    check_kind(&window, many);
 }
 
 static void model_time(uint32_t missed) {

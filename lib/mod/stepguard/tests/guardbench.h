@@ -8,7 +8,7 @@
 #include "lib/mod/stepguard/tests/guardbench_refuser.h"
 #include "lib/rt/evtest/evtest.h"
 
-enum { GUARDBENCH_SECOND_US = 1000000, GUARDBENCH_REFUSER = 1 };
+enum { GUARDBENCH_SECOND_US = 1000000, GUARDBENCH_REFUSER = 1, GUARDBENCH_SYSTEM = 3 };
 
 typedef struct guardbench_seen {
     uint32_t many;

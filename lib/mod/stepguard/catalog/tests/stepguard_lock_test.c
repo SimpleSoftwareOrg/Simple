@@ -30,7 +30,7 @@ static void t_the_lock_matches_the_catalog(ctest_t *test) {
     CHECK_EQ_I64(test, result, EVCAT_LOCK_OK);
 }
 
-static void t_the_lock_names_both_entries_and_no_range(ctest_t *test) {
+static void t_the_lock_names_both_entries_and_their_ranges(ctest_t *test) {
     CHECK_EQ_STR(test, stepguard_library.name, "stepguard");
     CHECK_EQ_U64(test, stepguard_library.scope, EV_SCOPE_LIBRARY);
     CHECK_EQ_U64(test, stepguard_library.entry_count, 2);
@@ -38,10 +38,13 @@ static void t_the_lock_names_both_entries_and_no_range(ctest_t *test) {
     CHECK_EQ_U64(test, count_lines("0 stepguard.many "), 1);
     CHECK_EQ_U64(test, count_lines("1 stepguard.quiet "), 1);
     CHECK_EQ_U64(test, count_lines("head 2 "), 1);
-    CHECK_EQ_U64(test, count_lines("range "), 0);
+    CHECK_EQ_U64(test, count_lines("range field system 0 16\n"), 2);
+    CHECK_EQ_U64(test, count_lines("range field spare_code 0 0\n"), 2);
+    CHECK_EQ_U64(test, count_lines("range field spare 0 0\n"), 1);
+    CHECK_EQ_U64(test, count_lines("range "), 5);
 }
 
 CTEST_SUITE("stepguard_lock",
             {"the_catalog_keeps_the_layout_rules", t_the_catalog_keeps_the_layout_rules},
             {"the_lock_matches_the_catalog", t_the_lock_matches_the_catalog},
-            {"the_lock_names_both_entries_and_no_range", t_the_lock_names_both_entries_and_no_range})
+            {"the_lock_names_both_entries_and_their_ranges", t_the_lock_names_both_entries_and_their_ranges})
