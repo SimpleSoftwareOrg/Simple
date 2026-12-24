@@ -576,9 +576,9 @@ case listed
  \\u000a- set_article (set_article): Add or change one article of a supplier. Arguments: supplier (required), code (required), name (required), unit (required), pack (required), stock.
  \\u000a- submit_prices (submit_prices): Record net pack prices from a supplier's price list. Arguments: supplier (required), effective (required), rows (required).
  \\u000a- prices (get_prices): One article's price history, or each article's latest price. Arguments: supplier (required), code, offset.
- \\u000a- restock (get_restock_cost): What some nights' drained stock costs to restock, net and with VAT. Arguments: date, from, to.
- \\u000a- contribution (get_contribution): Net income less staff and restock per night, also per visitor. Arguments: date, from, to.
- \\u000a- order (get_restock_order): Whole packs to order from one supplier to restock some nights. Arguments: supplier (required), from (required), to (required).
+ \\u000a- restock (get_restock_cost): What some nights' drained stock costs to restock, net and with VAT. Arguments: date, from_date, to_date.
+ \\u000a- contribution (get_contribution): Net income less staff and restock per night, also per visitor. Arguments: date, from_date, to_date.
+ \\u000a- order (get_restock_order): Whole packs to order from one supplier to restock some nights. Arguments: supplier (required), from_date (required), to_date (required).
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["set_invoice_lines","invoice_lines","suppliers","set_supplier","articles","set_article","submit_prices","prices","restock","contribution","order"],"description":"What to do: one of the actions in the tool description."},
  "invoice_id":{"type":"integer","minimum":1,"maximum":8192,"description":"set_invoice_lines: The invoice the lines belong to. invoice_lines: The invoice whose lines are shown."},
  "lines":{"type":"array","maxItems":256,"description":"set_invoice_lines: The line items in the order printed.","items":{"type":"object","properties":{"code":{"type":"string","description":"The supplier's article code, at most 24 bytes; empty when none is printed."},
@@ -603,8 +603,8 @@ case listed
  "required":["code","net_price","vat_percent"],"additionalProperties":false},
  "description":"submit_prices."},
  "date":{"type":"string","description":"restock, contribution: One night, YYYY-MM-DD."},
- "from":{"type":"string","description":"restock, contribution: The first night, YYYY-MM-DD; with to, instead of date. order: The first night whose drain to restock, YYYY-MM-DD."},
- "to":{"type":"string","description":"restock, contribution, order: The last night, YYYY-MM-DD; at most 62 nights from from."}},
+ "from_date":{"type":"string","description":"restock, contribution: The first night, YYYY-MM-DD; with to_date, instead of date. order: The first night whose drain to restock, YYYY-MM-DD."},
+ "to_date":{"type":"string","description":"restock, contribution, order: The last night, YYYY-MM-DD; at most 62 nights from from_date."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true}},
  {"name":"cases","title":"Case files","description":"Incident case files, kept indefinitely: owners and the people they grant.

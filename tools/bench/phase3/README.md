@@ -237,6 +237,8 @@ its rounds.
 - With the test bot in the words of `posting_rule_set` it was written again: 944,912 bytes and the same 4,959 records (4,958 folded), and the
   prefix holds 544. 10 payloads changed, the same ones as above, for that tool. `small-prev.raw` is now the file before it (944,656 bytes,
   4,959 records). No bound changed.
+- With `from_date` and `to_date` in the words of `supply`'s reports it was written again: 945,072 bytes and the same 4,959 records
+  (4,958 folded), and the prefix holds 544. `small-prev.raw` is now the file before it (944,912 bytes, 4,959 records).
 
 ## Layout
 
