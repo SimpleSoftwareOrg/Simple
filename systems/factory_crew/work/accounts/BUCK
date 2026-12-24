@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "accounts",
+    srcs = [
+        "src/accounts_ask.c",
+        "src/accounts_book.c",
+        "src/accounts_change.c",
+        "src/accounts_fold.c",
+        "src/accounts_glue.c",
+        "src/accounts_on.c",
+        "src/accounts_place.c",
+    ],
+    headers = [
+        "accounts.h",
+        "src/accounts_glue.h",
+    ],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_crew/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/accounts_bench.c"],
+    headers = ["tests/accounts_bench.h"],
+    exported_deps = [
+        ":accounts",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_crew/work/catalog:catalog",
+    ],
+)
+
+c_test(name = "accounts_owner_test", srcs = ["tests/accounts_owner_test.c"], deps = [":bench"])
+
+c_test(name = "accounts_value_test", srcs = ["tests/accounts_value_test.c"], deps = [":bench"])
+
+c_test(name = "accounts_loan_test", srcs = ["tests/accounts_loan_test.c"], deps = [":bench"])
+
+c_test(name = "accounts_bind_test", srcs = ["tests/accounts_bind_test.c"], deps = [":bench"])
+
+c_test(name = "accounts_full_test", srcs = ["tests/accounts_full_test.c"], deps = [":bench"])
+
+c_fuzz(name = "accounts_fuzz", srcs = ["tests/accounts_fuzz.c"], deps = [":bench"])
