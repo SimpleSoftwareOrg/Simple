@@ -79,6 +79,7 @@ Made with mode 0700; a folder with another mode is refused. A lock lets one run 
 | `owners.tsv` | session, account and who said so (`app` or `pin`), sorted by session |
 | `answers.tsv` | one line per answer; `usage-collect` adds to it (`tools/lake/usage/collect`) |
 | `refusals.tsv` | every refused call, without its account; `limits.tsv` gets its refused calls from here at each run. This script removes the repeats |
+| `marks` | how far each transcript was read, so that a later run reads only what is new; may be deleted at any time (`tools/lake/usage/marks`) |
 | `tokens.tsv` | sums by day, model, account, session and agent (`tools/lake/usage/report`) |
 | `parquet/DAY.parquet` | with `--parquet`: the answers of one day (UTC) in the columns of `usage_answer`, sorted by time |
 

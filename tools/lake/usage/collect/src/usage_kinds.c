@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "tools/lake/usage/collect/src/usage_collect_parts.h"
@@ -9,7 +10,7 @@ static const usage_list_kind usage_kind_words[USAGE_FILE_KINDS] = {
 };
 
 static const usage_file_kind usage_kind_readers[USAGE_FILE_KINDS] = {
-    [USAGE_FILE_CLAUDE] = {{"\"usage\"", 7}, usage_claude_read},
+    [USAGE_FILE_CLAUDE] = {{"\"usage\"", 7}, usage_claude_read, true},
 };
 
 const usage_list_kinds *usage_collect_kinds(void) {

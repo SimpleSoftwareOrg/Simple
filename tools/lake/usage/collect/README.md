@@ -10,17 +10,24 @@
   added.
 - A refused call goes to `refusals.tsv`. It has no id: **each run writes it again, the reader of that table removes repeats.**
 - The sources are opened for reading only. Reading stops at the size in the list; an unfinished last line waits for a later run.
+- **Marks save time, never rows.** `marks` (`tools/lake/usage/marks`) says how far each file was read. A file that did not change
+  is not opened, a file that grew is read from there on. They are replaced atomically after all rows are written, so a stop
+  before that only means a second reading. A file that is no longer in the list loses its mark and keeps its rows.
+- Damaged marks, or an `answers.tsv` shorter than the marks say, are told; the marks are removed and all files are read again.
+  Delete `marks` by hand to get the same, for example after `refusals.tsv` was lost or a new version reads more of a line.
 - Only one run at a time may use a state folder. The program takes no lock, `tools/lake/usage/command` does.
 
 `usage_kinds.c` is the table of the kinds of files: word and rank in the list, bytes that a line must hold before any JSON is
-read, reader. A later kind adds a row. Today there is `claude` with `"usage"`. An account in the list goes into the rows; the
-model of the list is not used by this kind.
+read, reader, and whether a grown file goes on at its mark or is always read whole. A later kind adds a row. Today there is
+`claude` with `"usage"`. An account in the list goes into the rows; the model of the list is not used by this kind.
 
 ## Counters, on standard error
 
 | Word | What |
 |---|---|
 | files, unreadable | sources read to their size, and sources that could not be |
+| unchanged | sources that were not opened, because their mark says so |
+| marks-ignored | 1 when the marks could not be used |
 | lines | whole lines |
 | answers, repeats, different | new rows; ids that were known; ids that were known with other tokens |
 | odd | lines with usage that gave no record, or one with a doubt (`tools/lake/usage/read`) |
@@ -37,7 +44,7 @@ model of the list is not used by this kind.
 | 2 | the list is not valid or not in order; nothing is touched |
 | 3 | `answers.tsv` or `refusals.tsv` is damaged; no row was added |
 | 4 | a source could not be read; the others are done |
-| 5 | a limit is full; the rows before that are written |
+| 5 | a limit is full; the rows before that are written, the marks stay as they were |
 | 6 | the state folder cannot be written |
 
 ## Memory, all of it static
@@ -49,10 +56,25 @@ model of the list is not used by this kind.
 | text of the list | 8 MiB | 8 |
 | table of sources and index of paths | 16,384 files | 1.9 |
 | two blocks of rows | 1 MiB each | 2 |
-| kept free for the marks of a later issue | old and new text | 16 |
-| **Together** | | **about 132** |
+| text of the marks, old and new | 9 MiB each: enough for every list | 18 |
+| table of marks and index of their paths | 16,384 files | 2 |
+| **Together** | | **about 136** |
+
+## Time
+
+Measured on a busy workstation with invented data, 24 December 2026, in seconds of wall time:
+
+| Run | Time |
+|---|---:|
+| first run: 200 transcripts, 1.1 GB, 102,800 answers | 11.9 |
+| second run, nothing changed | 1.1 |
+| first run beside an `answers.tsv` of 2,000,000 rows | 8.4 |
+| second run with 2,102,800 rows, nothing changed | 1.7 |
+
+The files were in the memory of the machine already. A later run mostly loads the ids of `answers.tsv`. The largest memory was
+107 MiB.
 
 ## Tests
 
-`usage_collect_test` (once each, a stop at every step of the state folder) and `usage_collect_edge_test` (limits, damage,
-missing files), both in memory.
+`usage_collect_test` (once each, a stop at every step of the state folder), `usage_collect_marks_test` (a line cut at every byte,
+replaced files, lost marks and rows) and `usage_collect_edge_test` (limits, damage, missing files), all in memory.

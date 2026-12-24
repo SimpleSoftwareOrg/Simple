@@ -392,6 +392,16 @@ class Tokens(Transcripts):
         self.assertEqual(self.run_at(DAY), usage.DONE, self.err)
         self.assertEqual(self.tables(), first)
 
+    def test_damaged_marks_are_told_and_every_transcript_is_read_again(self):
+        self.two_sessions()
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        first = self.tables()
+        (self.state / "marks").write_bytes(b"x")
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        self.assertEqual(self.err, "usage: the marks could not be used; all transcripts were read again\n")
+        self.assertEqual(self.run_at(DAY), usage.DONE)
+        self.assertEqual((self.err, self.tables()), ("", first))
+
     def run_with_only(self, tables):
         """The tables after a run that finds only these tables in the state folder."""
         for path in self.state.glob("*.tsv"):

@@ -397,6 +397,8 @@ def run_collect(directory, state, listing):
               if counts.get(word, "0") != "0"]
     if doubts:
         say("transcripts: " + ", ".join(doubts))
+    if counts.get("marks-ignored", "0") != "0":
+        say("the marks could not be used; all transcripts were read again")
     return done.returncode == 0
 
 

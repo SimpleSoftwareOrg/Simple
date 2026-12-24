@@ -80,6 +80,23 @@ static void t_reading_stops_at_the_given_size(ctest_t *test) {
     CHECK_EQ_U64(test, lines.whole, 4);
 }
 
+static void t_reading_begins_at_the_given_place(ctest_t *test) {
+    static char some[] = "one\ntwo\nthree\nfo";
+    memset(&lines, 0, sizeof lines);
+    lines.files = (usage_files){read_by_three, some};
+    lines.size = strlen(some);
+    lines.from = 4;
+    CHECK(test, usage_lines_start(&lines, window, sizeof window));
+    CHECK_EQ_STR(test, join(), "two|three|");
+    CHECK_EQ_U64(test, lines.whole, 14);
+    lines.from = lines.size;
+    CHECK(test, usage_lines_start(&lines, window, sizeof window));
+    CHECK_EQ_STR(test, join(), "");
+    CHECK_EQ_U64(test, lines.whole, lines.size);
+    lines.from = lines.size + 1;
+    CHECK(test, !usage_lines_start(&lines, window, sizeof window));
+}
+
 static void t_a_file_shorter_than_its_size_is_told(ctest_t *test) {
     static char some[] = "one\ntwo\n";
     CHECK_EQ_STR(test, split(some, 9), "one|two|");
@@ -116,6 +133,7 @@ CTEST_SUITE("usage_lines", {"lines_come_whole_and_in_order", t_lines_come_whole_
             {"an_unfinished_line_is_not_given", t_an_unfinished_line_is_not_given},
             {"a_line_that_does_not_fit_with_its_end_is_skipped", t_a_line_that_does_not_fit_with_its_end_is_skipped},
             {"reading_stops_at_the_given_size", t_reading_stops_at_the_given_size},
+            {"reading_begins_at_the_given_place", t_reading_begins_at_the_given_place},
             {"a_file_shorter_than_its_size_is_told", t_a_file_shorter_than_its_size_is_told},
             {"a_table_of_the_state_folder_is_read", t_a_table_of_the_state_folder_is_read},
             {"a_reader_without_memory_does_not_start", t_a_reader_without_memory_does_not_start})
