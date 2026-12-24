@@ -139,7 +139,11 @@ c_test(
 c_test(
     name = "posting_view_paging_test",
     srcs = ["tests/posting_view_paging_test.c"],
-    deps = [":bench"],
+    deps = [
+        ":bench",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_content:kit",
+    ],
 )
 
 c_fuzz(

@@ -60,6 +60,7 @@ c_test(
     deps = [
         ":posting_facts",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/live_words:live_words",
         "//systems/posting/editorial/pub_follow_book:pub_follow_book",
         "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
     ],

@@ -19,6 +19,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | `schedule_fold_wake` | Tracks pending relative wake seconds via `clockwake_fold`. |
 | `schedule_mark_missed` | Marks a reported missed post so subsequent ticks skip it. |
 | `schedule_request` | Checks scheduling or rescheduling an approved post and returns the wanted wake. |
+| `schedule_tick_with` | `schedule_on_tick` with the tables it reads: the content of the posts and the posts. |
 | `schedule_on_tick` | Emits up to 16 `editorial.pub_due` facts, reports up to 16 missed posts, and returns the next wake. |
 | `schedule_find` | Looks up a post entry by `post_id`. |
 | `schedule_due_utc` | Returns the UTC due second for a waiting scheduled post. |
@@ -35,7 +36,8 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 `schedule_module` exposes selector `editorial.schedule` folding `editorial.post_approved`, `editorial.post_scheduled`,
 `editorial.post_stale`, `editorial.post_withdrawn`, `editorial.post_rejected`, `editorial.pub_due`,
 `editorial.channel_set`, `editorial.channel_desc`, `editorial.post_missed`, `editorial.missed_limit_set`,
-`clock.tick`, and `clock.wake`. It reads `editorial.schedule` and handles:
+`clock.tick`, and `clock.wake`. It reads `editorial.schedule`, `editorial.posts`, `editorial.publications`
+and `posting.content`, and handles:
 
 | Request | Emits |
 |---|---|
@@ -57,6 +59,9 @@ Handler scratch holds `schedule_tick_result` via `ev_scratch`.
 - On `schedule_on_tick`, waiting scheduled posts with `due_utc <= now_utc` are ordered by `(due_utc, post_id)`.
   - Posts whose age is at most `missed_limit_s` become `editorial.pub_due` facts with `pub_id` computed by
     `publications_key` and `mode` from channel state (defaulting to `EDITORIAL_MODE_API`).
+  - A post that goes nowhere (`posting_content_goes_nowhere`) is not handed over: it stays planned, `schedule` looks again after
+    `CLOCKWAKE_UNKNOWN_S` at the latest, and it is handed over once when its destination is set within the limit. It takes no place in the
+    batch of 16, so it holds back no other post. When its event has begun it counts as missed at once.
   - Posts whose age exceeds `missed_limit_s` are NOT sent; they are returned in `result->missed`.
   - Ticks with `head->time_us == INT64_MIN` (unsynced wall clock) are ignored.
 - At most 16 `editorial.pub_due` facts (and 16 missed items) are returned per tick. When more remain, `more_waiting`

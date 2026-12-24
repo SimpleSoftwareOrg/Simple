@@ -39,7 +39,8 @@ enum {
     POSTING_VIEW_GROUP_NO_TIME = 12,
     POSTING_VIEW_GROUP_BEGUN = 13,
     POSTING_VIEW_GROUP_KEPT = 14,
-    POSTING_VIEW_GROUPS = 15
+    POSTING_VIEW_GROUP_NOWHERE = 15,
+    POSTING_VIEW_GROUPS = 16
 };
 
 enum { POSTING_VIEW_ROW_POST = 0, POSTING_VIEW_ROW_PUB = 1, POSTING_VIEW_ROW_HELD = 2 };
@@ -116,6 +117,10 @@ void posting_view_put_unseen(posting_view_buf *buf, const posting_view_facts *fa
 void posting_view_put_seen(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item);
 bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const char *lead);
 void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_goes_nowhere(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_only_the_place_changed(const posting_view_facts *facts, const posts_entry *entry);
+void posting_facts_put_nowhere_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
+void posting_view_put_nowhere_alert(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 bool posting_view_pub_stopped(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_view_append_stopped(posting_view_buf *buf, const posting_view_facts *facts,
                                  const uint8_t pub_id[EDITORIAL_ID_BYTES]);

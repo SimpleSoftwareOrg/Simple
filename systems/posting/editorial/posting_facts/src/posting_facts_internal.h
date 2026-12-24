@@ -2,6 +2,7 @@
 #define SYSTEMS_POSTING_EDITORIAL_POSTING_FACTS_SRC_POSTING_FACTS_INTERNAL_H
 
 #include "lib/rt/evcontract/evcontract.h"
+#include "systems/posting/editorial/live_words/live_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 
@@ -26,6 +27,9 @@ lost_words_step posting_facts_gone_step(const posting_view_facts *facts, const p
 lost_words_step posting_facts_kept_step(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_deletion_step(const posting_view_facts *facts, const posting_alert_record *record);
 void posting_facts_put_todo(posting_view_buf *buf, const lost_words_step *step);
+void posting_facts_put_why_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
+void posting_facts_put_nowhere_note(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_put_nowhere_change(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *old, const live_words_case *item);
 lost_words_step posting_facts_first(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const posts_entry *entry);

@@ -283,7 +283,52 @@ static void t_the_same_place_looks_at_every_kind(ctest_t *test) {
     CHECK(test, posting_route_same_place(&none, &none));
 }
 
+static posting_route_applied applied_now(ctest_t *test) {
+    posting_route_applied now;
+    CHECK(test, posting_route_apply(&applied_table, &applied_post, &now));
+    return now;
+}
+
+static posting_route_setup applied_without_place(ctest_t *test) {
+    applied_open();
+    memset(&applied_table.route_slot_ids[2], 0, sizeof applied_table.route_slot_ids[2]);
+    memset(&applied_table.channel_route_ids[APPLIED_CHANNEL - 1], 0, sizeof applied_table.channel_route_ids[0]);
+    return (posting_route_setup){.route = applied_now(test)};
+}
+
+static void t_the_first_place_is_no_change_the_next_one_is(ctest_t *test) {
+    posting_route_setup setup = applied_without_place(test);
+    posting_route_applied now;
+    CHECK_EQ_U64(test, setup.route.has_place, 0u);
+    set_channel_place(0);
+    now = applied_now(test);
+    posting_route_note(&setup, &now, APPLIED_WHEN_US);
+    CHECK_EQ_U64(test, setup.marks, 0u);
+    CHECK_EQ_U64(test, setup.route.has_place, 1u);
+    set_channel_place(1);
+    now = applied_now(test);
+    posting_route_note(&setup, &now, APPLIED_WHEN_US);
+    CHECK_EQ_U64(test, setup.marks, POSTING_ROUTE_PLACE_CHANGED);
+}
+
+static void t_the_first_place_of_another_bot_or_form_is_a_change(ctest_t *test) {
+    posting_route_setup setup = applied_without_place(test);
+    posting_route_setup other = setup;
+    posting_route_applied now;
+    set_channel_place(0);
+    now = applied_now(test);
+    now.is_story = 1;
+    posting_route_note(&setup, &now, APPLIED_WHEN_US);
+    CHECK_EQ_U64(test, setup.marks, POSTING_ROUTE_FORM_CHANGED);
+    CHECK(test, posting_route_take_account(&applied_table, APPLIED_CHANNEL, POSTING_ROUTE_ACCOUNT_TEST));
+    now = applied_now(test);
+    posting_route_note(&other, &now, APPLIED_WHEN_US);
+    CHECK_EQ_U64(test, other.marks, POSTING_ROUTE_PLACE_CHANGED);
+}
+
 CTEST_SUITE("posting_route_applied",
+            {"the_first_place_is_no_change_the_next_one_is", t_the_first_place_is_no_change_the_next_one_is},
+            {"the_first_place_of_another_bot_or_form_is_a_change", t_the_first_place_of_another_bot_or_form_is_a_change},
             {"the_same_place_is_told_by_its_ids", t_the_same_place_is_told_by_its_ids},
             {"the_same_place_looks_at_every_kind", t_the_same_place_looks_at_every_kind},
             {"every_fact_marks_once_and_the_same_value_never", t_every_fact_marks_once_and_the_same_value_never},

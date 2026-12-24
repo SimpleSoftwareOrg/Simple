@@ -8,6 +8,8 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 
 enum {
@@ -76,6 +78,12 @@ typedef struct schedule_state {
     uint32_t wake_s;
 } schedule_state;
 
+typedef struct schedule_sources {
+    const schedule_state *state;
+    const posting_content_state *content;
+    const posts_state *posts;
+} schedule_sources;
+
 typedef struct schedule_req {
     editorial_post_scheduled fact;
     uint8_t actor;
@@ -106,7 +114,8 @@ typedef struct schedule_tick_result {
     uint32_t missed_count;
     bool more_waiting;
     bool ignored;
-    uint8_t reserved[6];
+    bool is_held;
+    uint8_t reserved[5];
 } schedule_tick_result;
 
 _Static_assert(sizeof(schedule_entry) == SCHEDULE_ENTRY_BYTES, "schedule_entry is 32 bytes");
@@ -136,6 +145,7 @@ bool schedule_mark_missed(schedule_state *state, const schedule_missed_item *ite
 bool schedule_request(const schedule_state *state, const schedule_req *request, schedule_result *result);
 bool schedule_on_tick(const schedule_state *state, const ev_head *head, const clock_tick *tick,
                       schedule_tick_result *result);
+bool schedule_tick_with(const schedule_sources *sources, const ev_head *head, const clock_tick *tick, schedule_tick_result *result);
 
 const schedule_entry *schedule_find(const schedule_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool schedule_due_utc(const schedule_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], int64_t *out_due_utc);

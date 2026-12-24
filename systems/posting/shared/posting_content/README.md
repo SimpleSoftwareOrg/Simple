@@ -95,6 +95,12 @@ route's form has an empty `parts` list, was made without a text on purpose.
 `posting_content_waits_only_for(state, pub_id)` answers whether an approved text has no time yet and could be scheduled as soon as the
 publication `pub_id` is known to be gone. `resolve` uses it for its last sentence; it decides nothing about sending.
 
+`posting_content_has_no_place(state, post_id, &route_id)` answers that a post of an API channel has nowhere to go and is not online, and
+gives the route whose ids are missing: 0 is the channel's default, another number is a route that has ids, but none that names a place.
+`posting_content_goes_nowhere(state, post_id)` is true when such a post is approved or planned and nothing else holds it. It reads the same
+applied route as the approval check, so the lists, `schedule` and `approve` cannot disagree. Manual and desk channels never ask for a place.
+`posting_content_change_has_no_place` answers the same for a post that is online in an older version: a correction needs the old destination.
+
 `posting_content_sent_place(state, pub_id)` gives the place a publication was sent to, or `NULL` when it is not known.
 `posting_content_place_held(state, pub_id)` answers whether the route of its post still names that place. It compares the ids, so a
 place that was changed and changed back holds again, whatever was approved in between. Not known counts as not held. Without this a number that a person gives for an old message would be read as a message of the new chat.
