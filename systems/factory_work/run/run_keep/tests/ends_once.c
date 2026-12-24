@@ -38,11 +38,11 @@ static uint32_t ends_later(const ends_case *one, uint16_t kind) {
 static uint32_t ends_first(const ends_case *one, uint16_t kind) {
     uint32_t used;
     if (!one->ready()) return ENDS_NOT_READY;
+    if (one->settled) return ends_later(one, kind);
     used = ends_copy(one->view(), ends_before);
     if (used == 0u) return ENDS_NOT_READY;
     if (one->end(kind) != EVTEST_OK) return ENDS_NOT_TAKEN;
     (void)ends_copy(one->view(), ends_after);
-    if (one->settled) return ENDS_ONCE;
     if (evtest_output_count(one->view()) == 0u && memcmp(ends_before, ends_after, used) == 0) return ENDS_FIRST_DID_NOTHING;
     return ENDS_ONCE;
 }
