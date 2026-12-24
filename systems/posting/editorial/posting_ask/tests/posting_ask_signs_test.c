@@ -122,7 +122,7 @@ static void t_ask_signs_a_term_split_by_a_tab_is_stored_as_the_term(ctest_t *tes
 }
 
 static void t_ask_signs_a_plain_text_is_answered_as_before(ctest_t *test) {
-    static const char TEXT[] = "go \xe2\x9d\xa4\xef\xb8\x8f 10\xc2\xa0" "EUR\n";
+    static const char TEXT[] = "go \xe2\x9d\xa4\xef\xb8\x8f 10\xc2\xa0" "EUR \xf0\x9f\xa5\xb0\xef\xb8\x8f\n";
     const posting_ask_audit_call call = ask_signs_call();
     uint8_t digest[SHA256_BYTES];
     char hex[65];

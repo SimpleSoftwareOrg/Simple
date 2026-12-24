@@ -141,7 +141,7 @@ static void t_signs_compose_answers_with_the_longest_text(ctest_t *test) {
 }
 
 static void t_signs_compose_keeps_emoji_and_wide_spaces(ctest_t *test) {
-    static const char TEXT[] = "go \xe2\x9d\xa4\xef\xb8\x8f \xf0\x9f\x91\xa9\xe2\x80\x8d\xf0\x9f\x92\xbb 10\xc2\xa0" "EUR";
+    static const char TEXT[] = "go \xe2\x9d\xa4\xef\xb8\x8f \xf0\x9f\x91\xa9\xe2\x80\x8d\xf0\x9f\x92\xbb 10\xc2\xa0" "EUR \xf0\x9f\xa5\xb0\xef\xb8\x8f";
     uint8_t is_error = 1;
     CHECK(test, posting_compose_bench_open());
     CHECK_EQ_I64(test, signs_ask("week-1", TEXT), EVTEST_OK);

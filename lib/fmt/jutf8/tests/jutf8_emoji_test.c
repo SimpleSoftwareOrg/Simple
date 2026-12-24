@@ -237,7 +237,20 @@ static void t_cap_cut_anywhere_reads_only_the_text(ctest_t *test) {
     CHECK_EQ_U64(test, found, 6u + 8u);
 }
 
+static void t_picture_is_what_the_table_lists(ctest_t *test) {
+    unsigned char bytes[4];
+    uint32_t wrong = 0;
+    for (uint32_t point = 0; point <= 0x10FFFFu; point++) {
+        if (!is_code_point(point)) continue;
+        const bool wanted = point >= 0x80u && is_listed_emoji(point) && !is_flag_letter(point);
+        if (json_utf8_picture(bytes, encode(point, bytes)) != wanted) wrong++;
+    }
+    CHECK_EQ_U64(test, wrong, 0);
+    CHECK(test, !json_utf8_picture(bytes, 0));
+}
+
 CTEST_SUITE("jutf8_emoji",
+            {"picture_is_what_the_table_lists", t_picture_is_what_the_table_lists},
             {"look_follows_only_what_has_one", t_look_follows_only_what_has_one},
             {"look_after_a_key_needs_its_cap", t_look_after_a_key_needs_its_cap},
             {"joiner_stands_only_between_pictures", t_joiner_stands_only_between_pictures},

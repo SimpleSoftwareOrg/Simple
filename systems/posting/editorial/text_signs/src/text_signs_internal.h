@@ -16,6 +16,7 @@ typedef struct text_signs_step {
 } text_signs_step;
 
 text_signs_step text_signs_at(core_str_t text, size_t place);
+bool text_signs_is_typed(core_str_t text, size_t place);
 bool text_signs_nobody_sees(const unsigned char *bytes, size_t width);
 
 #endif

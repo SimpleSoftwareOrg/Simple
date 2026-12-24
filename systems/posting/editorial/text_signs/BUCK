@@ -4,6 +4,7 @@ c_library(
     name = "text_signs",
     srcs = [
         "src/text_signs.c",
+        "src/text_signs_typed.c",
         "src/text_signs_words.c",
     ],
     headers = [

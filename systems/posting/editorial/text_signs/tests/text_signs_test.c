@@ -88,7 +88,51 @@ static void t_signs_a_room_too_short_changes_nothing(ctest_t *test) {
     CHECK(test, text.ptr == signs_room && text.len == 3u && signs_room[3] == 'x');
 }
 
+static const char SIGNS_ENGLAND[] =
+    "\xf0\x9f\x8f\xb4\xf3\xa0\x81\xa7\xf3\xa0\x81\xa2\xf3\xa0\x81\xa5\xf3\xa0\x81\xae\xf3\xa0\x81\xa7\xf3\xa0\x81\xbf";
+
+static void t_signs_what_a_phone_types_is_kept(ctest_t *test) {
+    static const char *const TYPED[] = {
+        "\xf0\x9f\xa5\xb0\xef\xb8\x8f", "at \xf0\x9f\x93\x8d\xef\xb8\x8f here", "\xf0\x9f\x91\x8d\xf0\x9f\x8f\xbd\xef\xb8\x8f",
+        "\xf0\x9f\x87\xa7\xf0\x9f\x87\xac\xef\xb8\x8f", "\xf0\x9f\x87\xa7\xf0\x9f\x87\xac\xf0\x9f\x87\xac\xf0\x9f\x87\xb7\xef\xb8\x8f",
+        "1\xef\xb8\x8f\xe2\x83\xa3\xef\xb8\x8f", "#\xe2\x83\xa3\xef\xb8\x8f", "*\xef\xb8\x8f\xe2\x83\xa3",
+        "\xf0\x9f\x8f\xb4\xf3\xa0\x81\xa7\xf3\xa0\x81\xa2\xf3\xa0\x81\xb3\xf3\xa0\x81\xa3\xf3\xa0\x81\xb4\xf3\xa0\x81\xbf",
+        "a\xf0\x9f\x8f\xb4\xf3\xa0\x81\xa7\xf3\xa0\x81\xa2\xf3\xa0\x81\xb7\xf3\xa0\x81\xac\xf3\xa0\x81\xb3\xf3\xa0\x81\xbf z"};
+    char twice[2u * sizeof SIGNS_ENGLAND + 3u];
+    for (size_t row = 0; row < sizeof TYPED / sizeof TYPED[0]; row++) {
+        CHECK_EQ_U64(test, signs_look(TYPED[row]).refused, 0u);
+        CHECK_EQ_STR(test, signs_clean(TYPED[row]), TYPED[row]);
+    }
+    (void)snprintf(twice, sizeof twice, "%s\xef\xb8\x8f%s", SIGNS_ENGLAND, SIGNS_ENGLAND);
+    CHECK_EQ_STR(test, signs_clean(twice), twice);
+}
+
+static void t_signs_a_look_or_a_tag_elsewhere_is_refused(ctest_t *test) {
+    static const struct { const char *text; uint32_t refused; } OTHER[] = {
+        {"\xf0\x9f\xa5\xb0\xef\xb8\x8f\xef\xb8\x8f", 1u}, {"\xf0\x9f\xa5\xb0 \xef\xb8\x8f", 1u},
+        {"\xf0\x9f\x87\xa7\xef\xb8\x8f\xf0\x9f\x87\xac", 1u}, {"\xf0\x9f\x87\xa7\xf0\x9f\x87\xac\xf0\x9f\x87\xac\xef\xb8\x8f", 1u},
+        {"\xf0\x9f\x87\x84\xf0\x9f\x87\x84\xef\xb8\x8f", 1u}, {"a\xe2\x83\xa3\xef\xb8\x8f", 1u}, {"\xe2\x83\xa3\xef\xb8\x8f", 1u},
+        {"\xef\xb8\x8f\xe2\x83\xa3\xef\xb8\x8f", 2u}, {"1\xef\xb8\x8f", 1u},
+        {"\xf0\x9f\x91\x8d\xf3\xa0\x81\xa7", 1u}, {"\xf0\x9f\x8f\xb4\xf3\xa0\x81\xbf", 1u},
+        {"\xf0\x9f\x8f\xb4\xf3\xa0\x81\xb5\xf3\xa0\x81\xb3\xf3\xa0\x81\xb4\xf3\xa0\x81\xb8\xf3\xa0\x81\xbf", 5u}};
+    char cut[2u * sizeof SIGNS_ENGLAND];
+    for (size_t row = 0; row < sizeof OTHER / sizeof OTHER[0]; row++) {
+        CHECK_EQ_U64(test, signs_look(OTHER[row].text).refused, OTHER[row].refused);
+        CHECK_EQ_STR(test, signs_clean(OTHER[row].text), "refused");
+    }
+    for (size_t sign = 1; sign < 7u; sign++) {
+        const size_t rest = sizeof SIGNS_ENGLAND - 5u - sign * 4u;
+        memcpy(cut, SIGNS_ENGLAND, sign * 4u);
+        memcpy(cut + sign * 4u, SIGNS_ENGLAND + (sign + 1u) * 4u, rest + 1u);
+        CHECK_EQ_U64(test, signs_look(cut).refused, 5u);
+        CHECK_EQ_U64(test, text_signs_look((core_str_t){SIGNS_ENGLAND, sign * 4u}).refused, sign - 1u);
+        CHECK_EQ_U64(test, signs_look(SIGNS_ENGLAND + sign * 4u).refused, 7u - sign);
+    }
+}
+
 CTEST_SUITE("text_signs",
+            {"what_a_phone_types_is_kept", t_signs_what_a_phone_types_is_kept},
+            {"a_look_or_a_tag_elsewhere_is_refused", t_signs_a_look_or_a_tag_elsewhere_is_refused},
             {"a_plain_text_has_none", t_signs_a_plain_text_has_none},
             {"a_tab_and_a_line_end_are_cleaned", t_signs_a_tab_and_a_line_end_are_cleaned},
             {"every_other_unseen_sign_is_refused", t_signs_every_other_unseen_sign_is_refused},

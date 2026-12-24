@@ -27,7 +27,8 @@ text_signs_step text_signs_at(core_str_t text, size_t place) {
         step.kind = TEXT_SIGNS_TAB;
     } else if (bytes[place] == '\r' && place + 1u < text.len && bytes[place + 1u] == '\n') {
         step.kind = TEXT_SIGNS_BREAK;
-    } else if (text_signs_nobody_sees(bytes + place, step.width) && !json_utf8_in_emoji(bytes, text.len, place)) {
+    } else if (text_signs_nobody_sees(bytes + place, step.width) && !json_utf8_in_emoji(bytes, text.len, place) &&
+               !text_signs_is_typed(text, place)) {
         step.kind = TEXT_SIGNS_REFUSED;
     }
     return step;

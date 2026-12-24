@@ -124,6 +124,10 @@ static bool joiner_stands(const unsigned char *text, size_t len, size_t place) {
     return jutf8_joins_the_next(point_at(text, place, before));
 }
 
+bool json_utf8_picture(const unsigned char *p, size_t len) {
+    return len >= UTF8_MULTIBYTE_MIN_LENGTH && jutf8_joins_the_next(code_point(p, len));
+}
+
 bool json_utf8_in_emoji(const unsigned char *text, size_t len, size_t place) {
     uint32_t point = point_at(text, len, place);
     if (point == EMOJI_LOOK) {

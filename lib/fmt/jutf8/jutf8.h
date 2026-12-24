@@ -54,4 +54,8 @@ bool json_utf8_hidden(const unsigned char *p, size_t len);
  * the answer is false. Looks at most two characters back and one ahead. False for bad UTF-8 and when place >= len. */
 bool json_utf8_in_emoji(const unsigned char *text, size_t len, size_t place);
 
+/* Whether the valid sequence of len bytes at p is an emoji by itself: the property Emoji of emoji-data.txt 18.0.0, a skin
+ * tone among it, without the digits, # and * and without the flag letters. False when len is 0. */
+bool json_utf8_picture(const unsigned char *p, size_t len);
+
 #endif
