@@ -5,7 +5,7 @@
 
 static char posting_desk_json_audit_bound_out[8200];
 static char posting_desk_json_audit_bound_source[4090];
-static char posting_desk_json_audit_bound_long[8205];
+static char posting_desk_json_audit_bound_long[8206];
 
 static void posting_desk_json_audit_bound_guard_intact(ctest_t *test, size_t start) {
     for (size_t idx = start; idx < sizeof posting_desk_json_audit_bound_out; idx++) {
@@ -44,7 +44,7 @@ static void posting_desk_json_audit_bound_untypeable_beats_too_long(ctest_t *tes
     posting_desk_json_result res;
     memset(posting_desk_json_audit_bound_long, 'a', 8200u);
     fields.body_text = (core_str_t){posting_desk_json_audit_bound_long, 8200u};
-    fields.lineup = core_str_from_cstr("DJ \xC3\xA9");
+    fields.lineup = core_str_from_cstr("DJ \xE2\x80\xAE");
     memset(posting_desk_json_audit_bound_out, 'Z', sizeof posting_desk_json_audit_bound_out);
     res = posting_desk_json_build(&fields, posting_desk_json_audit_bound_out, sizeof posting_desk_json_audit_bound_out);
     CHECK_EQ_U64(test, res.status, 2u);
@@ -59,8 +59,8 @@ static void posting_desk_json_audit_bound_counts_untypeable_past_8192(ctest_t *t
     posting_desk_json_fields fields = {0};
     posting_desk_json_result res;
     memset(posting_desk_json_audit_bound_long, 'a', 8200u);
-    memcpy(posting_desk_json_audit_bound_long + 8200u, "\xC3\xA9\xE2\x82\xAC", 5u);
-    fields.body_text = (core_str_t){posting_desk_json_audit_bound_long, 8205u};
+    memcpy(posting_desk_json_audit_bound_long + 8200u, "\xE2\x80\xAE\xE2\x80\xAE", 6u);
+    fields.body_text = (core_str_t){posting_desk_json_audit_bound_long, 8206u};
     memset(posting_desk_json_audit_bound_out, 'Z', sizeof posting_desk_json_audit_bound_out);
     res = posting_desk_json_build(&fields, posting_desk_json_audit_bound_out, sizeof posting_desk_json_audit_bound_out);
     CHECK_EQ_U64(test, res.status, 2u);

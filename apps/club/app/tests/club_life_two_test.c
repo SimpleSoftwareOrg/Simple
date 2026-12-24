@@ -94,7 +94,7 @@ static bool two_answer_differently(uint8_t channel) {
 static void two_settle_a_lost_post(ctest_t *test, uint8_t channel) {
     CHECK(test, two_answer_differently(channel));
     CHECK(test, club_life_two[TWO_FIRST].is_good && !club_life_two[TWO_SECOND].is_good);
-    CHECK(test, club_life_two_says(TWO_SECOND, "somebody settled it already. Call show for its state."));
+    CHECK(test, club_life_two_says(TWO_SECOND, "somebody settled it already. Nothing is left to do for it."));
     club_life_twins_well();
     CHECK(test, club_life_begun_settled(1));
     CHECK_EQ_U64(test, club_life_change.calls, TWO_CALLS);

@@ -9,8 +9,10 @@ It depends only on `lib/base/core` and `lib/fmt/post` so `shared/posting_content
 - `posting_desk_json_build` writes the compact JSON object with keys `title`, `short_text`, `body_text`,
   `event_date`, `event_time`, `lineup`, `dress_code`, and `ticket_note`. Empty sources are omitted.
   `event_url` is omitted until event links are recorded in the catalog.
-- Every text byte is decoded as strict UTF-8. Only the 97 printable characters (`0x20..0x7E`, `\n`, `\t`) pass.
-- Characters outside those 97 are counted once per code point, and invalid UTF-8 bytes are counted one by one, across all
+- Every text byte is decoded as strict UTF-8. Every character passes except control characters (`\n` and `\t` pass),
+  `0x7F` and the marks that turn text around (U+202A to U+202E, U+2066 to U+2069). This does not use the desk's key
+  table, so the desk may still refuse a text that passes here (`systems/desk/work/content_bind/README.md`).
+- Refused characters are counted once per code point, and invalid UTF-8 bytes are counted one by one, across all
   emitted fields, even past byte 8,192.
 - `first_field` points to the static ASCII literal name of the first field holding an untypeable character, never text.
 - `posting_desk_json_format_wait_note` formats a metadata-only note for `editorial.pub_waits_person` (counts, field name,

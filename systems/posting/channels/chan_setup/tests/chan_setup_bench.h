@@ -47,6 +47,7 @@ chan_setup_state *chan_setup_bench_owners(void);
 chan_sync_book *chan_setup_bench_sync(void);
 chan_watch_book *chan_setup_bench_watch(void);
 posting_content_state *chan_setup_bench_content(void);
+posting_content_route_ids chan_setup_bench_place(uint8_t channel);
 
 typedef struct chan_setup_bench_ev {
     uint16_t kind;

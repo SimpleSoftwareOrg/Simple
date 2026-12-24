@@ -58,7 +58,16 @@ static uint32_t ask_unc_sends(void) {
 
 static const char *ask_unc_why_not(uint8_t state) {
     if (state == EDITORIAL_PUB_UNKNOWN_STATE) return "still looking";
+    if (state == EDITORIAL_PUB_WAITS_PERSON_STATE) return "this publication waits for a person, and `resolve` does not settle it";
     return state == EDITORIAL_PUB_DUE_STATE || state == EDITORIAL_PUB_IN_FLIGHT_STATE ? "it is not known yet how" : "it is known how";
+}
+
+static bool ask_unc_ends_it_or_says_where_to_look(uint8_t state) {
+    const bool is_known = strcmp(ask_unc_why_not(state), "it is known how") == 0;
+    const bool ends_it = strstr(ask_unc_words, "Nothing is left to do for it.") != NULL;
+    const bool is_waiting = strstr(ask_unc_words, "`waiting` names the step.") != NULL;
+    if (ends_it != is_known || is_waiting != (state == EDITORIAL_PUB_WAITS_PERSON_STATE)) return false;
+    return (strstr(ask_unc_words, "How to check: ") == NULL) == (is_known || is_waiting);
 }
 
 static void t_ask_unc_only_an_unclear_one_can_be_settled(ctest_t *test) {
@@ -73,7 +82,20 @@ static void t_ask_unc_only_an_unclear_one_can_be_settled(ctest_t *test) {
                          POSTING_REASON_BAD_TRANSITION);
             CHECK_EQ_U64(test, evtest_output_count(&ask_unc_bench.kit.bench) > 0, 1);
             CHECK(test, strstr(ask_unc_words, ask_unc_why_not(state)) != NULL);
+            CHECK(test, ask_unc_ends_it_or_says_where_to_look(state));
         }
+    }
+}
+
+static void t_ask_unc_one_that_waits_for_a_step_is_not_called_settled(ctest_t *test) {
+    static const uint8_t STEPS[] = {EDITORIAL_WAIT_MANUAL, EDITORIAL_WAIT_CHALLENGE, EDITORIAL_WAIT_AUTH_FAILED, EDITORIAL_WAIT_DESK_CONTENT};
+    for (size_t index = 0; index < sizeof STEPS; index++) {
+        posting_ask_bench_pub_spec pub = ask_unc_pub(EDITORIAL_PUB_WAITS_PERSON_STATE);
+        pub.reason = STEPS[index];
+        ask_unc_setup(test, &pub);
+        CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_RESOLVE, ASK_UNC_PUB, ",\"outcome\":\"online\""), POSTING_REASON_BAD_TRANSITION);
+        CHECK(test, strstr(ask_unc_words, ask_unc_why_not(EDITORIAL_PUB_WAITS_PERSON_STATE)) != NULL);
+        CHECK(test, ask_unc_ends_it_or_says_where_to_look(EDITORIAL_PUB_WAITS_PERSON_STATE));
     }
 }
 
@@ -162,7 +184,8 @@ static void t_ask_unc_withdraw_asks_for_the_look(ctest_t *test) {
     ask_unc_channel(EDITORIAL_CHAN_CAN_DELETE);
     CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_WITHDRAW, ASK_UNC_POST, ""), 0);
     CHECK_EQ_STR(test, ask_unc_words, "Simple has deleted nothing: the number of this message is not known. Delete the message there by hand, then call"
-                                      " withdraw once more.");
+                                      " resolve with pub_id=30000000000000000000000000000001 and outcome \"not_online\". Until then the message counts"
+                                      " as online.");
     pub.remote_id = "42";
     ask_unc_setup(test, &pub);
     ask_unc_channel(EDITORIAL_CHAN_CAN_DELETE);
@@ -182,14 +205,24 @@ static void ask_unc_lose_the_deletion(ctest_t *test, uint8_t pub_state) {
     follow->action_count = 1u;
 }
 
-static void t_ask_unc_a_lost_deletion_stops_an_edit_until_withdraw(ctest_t *test) {
+static void ask_unc_withdraw_is_refused(ctest_t *test) {
+    CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_WITHDRAW, ASK_UNC_POST, ""), POSTING_REASON_BAD_TRANSITION);
+    CHECK_EQ_U64(test, posting_ask_bench_count(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_OP), 0);
+    CHECK_EQ_U64(test, posting_ask_bench_count(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_CLOSED), 0);
+    CHECK_EQ_U64(test, posting_ask_bench_count(&ask_unc_bench, EDITORIAL_WITHDRAW_WANTED), 0);
+    CHECK(test, strstr(ask_unc_words, "Simple has deleted nothing") != NULL && strstr(ask_unc_words, "by hand") != NULL);
+    CHECK(test, strstr(ask_unc_words, "call resolve with pub_id=3000000000000000000000000000000") != NULL);
+    CHECK(test, strstr(ask_unc_words, " and outcome \"not_online\". Until then the message counts as online.") != NULL);
+}
+
+static void t_ask_unc_a_lost_deletion_stops_an_edit_until_it_is_closed(ctest_t *test) {
     pub_follow_state *follow = posting_ask_bench_follow();
     ask_unc_lose_the_deletion(test, EDITORIAL_PUB_LIVE_STATE);
+    ask_unc_channel(EDITORIAL_CHAN_CAN_DELETE);
     CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_EDIT, ASK_UNC_POST, ",\"text\":\"Better\""), POSTING_REASON_UNCLEAR);
-    CHECK(test, strstr(ask_unc_words, "call withdraw. After that, edit it.") != NULL);
+    CHECK(test, strstr(ask_unc_words, "Until then the message counts as online. After that, edit it.") != NULL);
     CHECK_EQ_U64(test, ask_unc_sends(), 0);
-    CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_WITHDRAW, ASK_UNC_POST, ""), 0);
-    CHECK_EQ_U64(test, posting_ask_bench_count(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_CLOSED), 1);
+    ask_unc_withdraw_is_refused(test);
     memcpy(follow->marks[0].pub_id, follow->actions[0].pub_id, EDITORIAL_ID_BYTES);
     follow->marks[0].channel = 1u;
     follow->marks[0].used = 1u;
@@ -231,13 +264,15 @@ static void ask_unc_withdraw_gives(ctest_t *test, uint32_t asked, uint32_t close
 }
 
 static void t_ask_unc_withdraw_repeats_a_refused_deletion_once(ctest_t *test) {
-    static const uint8_t closed_states[] = {EDITORIAL_POST_WITHDRAWN_STATE, EDITORIAL_POST_REJECTED_STATE};
-    for (size_t index = 0; index < 2u; index++) {
-        ask_unc_refuse_the_deletion(test, closed_states[index], 0u);
-        ask_unc_withdraw_gives(test, 1u, 0u, 0u);
-        ask_unc_refuse_the_deletion(test, closed_states[index], 1u);
-        ask_unc_withdraw_gives(test, 0u, 1u, 0u);
-    }
+    ask_unc_refuse_the_deletion(test, EDITORIAL_POST_WITHDRAWN_STATE, 0u);
+    ask_unc_withdraw_gives(test, 1u, 0u, 0u);
+    ask_unc_refuse_the_deletion(test, EDITORIAL_POST_WITHDRAWN_STATE, 1u);
+    ask_unc_withdraw_is_refused(test);
+    ask_unc_refuse_the_deletion(test, EDITORIAL_POST_REJECTED_STATE, 0u);
+    ask_unc_withdraw_gives(test, 1u, 0u, 0u);
+    ask_unc_refuse_the_deletion(test, EDITORIAL_POST_REJECTED_STATE, 1u);
+    ask_unc_withdraw_gives(test, 0u, 0u, 1u);
+    CHECK(test, strstr(ask_unc_words, "call resolve with pub_id=") != NULL);
 }
 
 static void t_ask_unc_every_withdrawal_of_an_open_post_asks_again(ctest_t *test) {
@@ -267,7 +302,7 @@ static void t_ask_unc_a_deleted_message_is_never_deleted_again(ctest_t *test) {
 static void t_ask_unc_a_channel_that_cannot_delete_is_not_asked(ctest_t *test) {
     ask_unc_refuse_the_deletion(test, EDITORIAL_POST_WITHDRAWN_STATE, 0u);
     ask_unc_channel(0);
-    ask_unc_withdraw_gives(test, 0u, 1u, 0u);
+    ask_unc_withdraw_is_refused(test);
 }
 
 static void t_ask_unc_a_queued_deletion_that_cannot_run_is_left_to_a_person(ctest_t *test) {
@@ -278,7 +313,7 @@ static void t_ask_unc_a_queued_deletion_that_cannot_run_is_left_to_a_person(ctes
         posting_ask_bench_follow()->actions[0].status = PUB_FOLLOW_STATUS_PENDING;
         ask_unc_channel(0);
         ask_unc_withdraw_gives(test, 0u, 0u, 0u);
-        CHECK(test, strstr(ask_unc_words, "Simple has deleted nothing, delete it there by hand: this channel can no longer delete.") != NULL);
+        CHECK(test, strstr(ask_unc_words, "Simple has deleted nothing: it cannot delete posts on this channel any more.") != NULL);
         CHECK_EQ_U64(test, posting_ask_bench_count(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_ALERT), 1);
         CHECK(test, posting_ask_bench_payload(&ask_unc_bench, EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert));
         CHECK_EQ_U64(test, alert.reason, EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE);
@@ -331,8 +366,8 @@ static void t_ask_unc_a_lost_deletion_beside_a_refused_one_stays_open(ctest_t *t
     follow->action_count = 2u;
     ask_unc_withdraw_gives(test, 1u, 0u, 0u);
     follow->actions[0].asked_again = 1u;
-    ask_unc_withdraw_gives(test, 0u, 2u, 0u);
-    CHECK(test, strstr(ask_unc_words, "Simple has deleted nothing with this call.") != NULL);
+    ask_unc_withdraw_is_refused(test);
+    CHECK(test, strstr(ask_unc_words, "Simple has deleted nothing: the number of this message is not known.") != NULL);
 }
 
 static void t_ask_unc_a_refused_deletion_of_a_typed_number_is_not_repeated(ctest_t *test) {
@@ -349,7 +384,7 @@ static void t_ask_unc_a_refused_deletion_of_a_typed_number_is_not_repeated(ctest
         CHECK(test, strstr(ask_unc_words, "Simple has deleted nothing: the number of this message was typed by hand") != NULL);
         posting_ask_bench_follow()->actions[0].status = PUB_FOLLOW_STATUS_FAILED;
         posting_ask_bench_follow()->actions[0].asked_again = 1u;
-        ask_unc_withdraw_gives(test, 0u, 1u, 0u);
+        ask_unc_withdraw_is_refused(test);
     }
 }
 
@@ -360,9 +395,10 @@ CTEST_SUITE("posting_ask_unclear",
             {"a_running_deletion_is_never_closed", t_ask_unc_a_running_deletion_is_never_closed},
             {"another_place_is_told_and_not_asked", t_ask_unc_another_place_is_told_and_not_asked},
             {"a_lost_deletion_beside_a_refused_one_stays_open", t_ask_unc_a_lost_deletion_beside_a_refused_one_stays_open},
-            {"a_lost_deletion_stops_an_edit_until_withdraw", t_ask_unc_a_lost_deletion_stops_an_edit_until_withdraw},
+            {"a_lost_deletion_stops_an_edit_until_it_is_closed", t_ask_unc_a_lost_deletion_stops_an_edit_until_it_is_closed},
             {"only_an_open_lost_deletion_stops_an_edit", t_ask_unc_only_an_open_lost_deletion_stops_an_edit},
             {"only_an_unclear_one_can_be_settled", t_ask_unc_only_an_unclear_one_can_be_settled},
+            {"one_that_waits_for_a_step_is_not_called_settled", t_ask_unc_one_that_waits_for_a_step_is_not_called_settled},
             {"a_desk_run_is_never_repeated", t_ask_unc_a_desk_run_is_never_repeated},
             {"an_edit_is_never_sent_as_a_post", t_ask_unc_an_edit_is_never_sent_as_a_post},
             {"a_withdrawn_or_newer_post_is_not_sent_again", t_ask_unc_a_withdrawn_or_newer_post_is_not_sent_again},

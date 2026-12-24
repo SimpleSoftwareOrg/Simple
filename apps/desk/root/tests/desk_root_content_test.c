@@ -210,7 +210,7 @@ static void t_desk_root_content_hash_mismatch_and_untypeable(ctest_t *test) {
     static const char good_json[] = "{\"title\":\"Good\"}";
     static const char bad_json[] = "{\"title\":\"Bad!\"}";
     static const unsigned char utf8_bad[] = {
-        '{', '"', 't', 'i', 't', 'l', 'e', '"', ':', '"', 'X', 0xC3u, 0xA9u, '"', '}'
+        '{', '"', 't', 'i', 't', 'l', 'e', '"', ':', '"', 'X', 0xE2u, 0x80u, 0xAEu, '"', '}'
     };
     uint8_t good_hash[32], utf8_hash[32];
     CHECK(test, sha256_of(good_json, sizeof good_json - 1u, good_hash));

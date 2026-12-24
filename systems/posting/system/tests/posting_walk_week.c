@@ -11,14 +11,17 @@ static bool week_step(ctest_t *test, uint16_t kind, const void *fact, uint32_t b
     return result == EVSTEP_DONE;
 }
 
-void walk_open_the_week(ctest_t *test) {
-    const editorial_rule_cadence_set rhythm = {
-        .lead_s = WEEK_LEAD_S, .max_per_day = WEEK_POSTS_A_DAY, .channel = walk_now()->channel, .pref_hour = WEEK_HOUR};
-    const editorial_rule_week_batch rule = {.channel = walk_now()->channel, .enabled = 1};
-    uint8_t post_id[EDITORIAL_ID_BYTES];
+void walk_week_rules(ctest_t *test, uint8_t channel) {
+    const editorial_rule_cadence_set rhythm = {.lead_s = WEEK_LEAD_S, .max_per_day = WEEK_POSTS_A_DAY, .channel = channel, .pref_hour = WEEK_HOUR};
+    const editorial_rule_week_batch rule = {.channel = channel, .enabled = 1};
     CHECK(test, week_step(test, EDITORIAL_RULE_CADENCE_SET, &rhythm, sizeof rhythm));
     CHECK(test, week_step(test, EDITORIAL_RULE_WEEK_BATCH_SET, &rule, sizeof rule));
-    walk_draft_without_event(test, WEEK_NEIGHBOUR, WALK_NEIGHBOUR_TEXT);
+}
+
+void walk_open_the_week(ctest_t *test) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    walk_week_rules(test, walk_now()->channel);
+    walk_draft_without_event(test, walk_now()->channel, WEEK_NEIGHBOUR, WALK_NEIGHBOUR_TEXT);
     posting_bench_id(post_id, 0x10u, WEEK_NEIGHBOUR);
     walk_hex(post_id, walk_now()->neighbour);
 }
@@ -68,8 +71,26 @@ bool walk_week_goes_out(ctest_t *test) {
     return true;
 }
 
+bool walk_names_the_neighbour(const char *words) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    char pub[WALK_HEX];
+    if (!walk_is_in_a_week()) return false;
+    e2e_pub_id_of(WEEK_NEIGHBOUR, 1, walk_now()->channel, pub_id);
+    walk_hex(pub_id, pub);
+    return strstr(words, walk_now()->neighbour) != NULL || strstr(words, pub) != NULL;
+}
+
 bool walk_is_the_neighbour(const char *words) {
-    return walk_is_in_a_week() && strstr(words, walk_now()->neighbour) != NULL;
+    char own[WALK_HEX];
+    walk_name_post(own);
+    return walk_names_the_neighbour(words) && strstr(words, own) == NULL;
+}
+
+bool walk_asks_for_the_neighbour(const char *row) {
+    char words[WALK_HEX + 32];
+    if (!walk_is_in_a_week()) return false;
+    (void)snprintf(words, sizeof words, "action=approve post_id=%s", walk_now()->neighbour);
+    return strstr(row, words) != NULL;
 }
 
 void walk_neighbour_sent(void) {
@@ -91,8 +112,11 @@ void walk_answer_neighbour(void) {
     walk_read_log();
 }
 
+bool walk_week_is_due(void) {
+    return walk_clock() > week_latest();
+}
+
 bool walk_week_is_left_behind(void) {
     const walk_world *world = walk_now();
-    return walk_is_in_a_week() && world->neighbour_state == WALK_NEIGHBOUR_APPROVED && world->neighbour_sent == 0 &&
-           walk_clock() > week_latest();
+    return walk_is_in_a_week() && world->neighbour_state == WALK_NEIGHBOUR_APPROVED && world->neighbour_sent == 0 && walk_week_is_due();
 }

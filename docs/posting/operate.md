@@ -86,6 +86,11 @@ Do steps 1 through 10 in order.
    Refusal: `Refused: invalid route arguments; lang must be 2 lowercase ASCII letters.`.
    A route with `kind_mask` 0 matches no calendar event. Use it to switch a channel on for `compose` posts only: the
    switch needs an enabled route, and this one drafts nothing.
+   **The first real channel is switched on this way:** every route of the channel has `kind_mask` 0, and only `compose` posts
+   that name no event go out. Posts of events that move, change their name or are hidden still have open tasks, so no route of a
+   real channel gets another `kind_mask` before these are done. `posting_setup_show` with `{"section":"all"}` must say `mask=0`
+   for each route of the channel. Example: `{"route_id":1,"channel":1,"brand":0,"kind_mask":0,"enabled":true,"lang":"en"}`.
+   Set the destination in step 4 with `route_id` 0: a route with `kind_mask` 0 matches no post, so ids set on it are never used.
    The answer says what follows: `23 new drafts are written in the next seconds.` The setting itself writes none, so
    `waiting` may still say `drafts_soon count=23`; ask again after a few seconds. A form, a time zone, a channel and the
    planning window answer in the same way, for example `23 drafts are written anew in the next seconds.`
@@ -94,13 +99,23 @@ Do steps 1 through 10 in order.
    Arguments: `route_id` (`0` for channel default, or `1..64`), `channel` (`1..16`),
    `destinations` (`0..4` objects of `kind` `1..8` and printable ASCII `value` `1..64` B).
    Kinds: `1` chat, `2` page, `3` account, `4` location, `5` member, `6` channel, `7` user, `8` other.
-   Example: `{"route_id":1,"channel":1,"destinations":[{"kind":1,"value":"-1001234567890"}]}`.
+   Example: `{"route_id":0,"channel":1,"destinations":[{"kind":1,"value":"-1001234567890"}]}`. This is the channel's main place, and
+   every `compose` post goes there, unless a route with the same brand and language, whose `kind_mask` contains the value 1, has its
+   own ids. Give a route its own ids only when its events shall go to another place.
+   **See that it worked:** the line `place:` in `posting_show` of the first post must say `goes to the channel's main place`. If it
+   says `goes to nowhere yet`, set the ids with `route_id` 0. An approval given before that says it as its first sentence, and the
+   post stands in `alerts` and `waiting` with `action=route_ids_set route_id=0 channel=<n>` until the ids are there. The approval then
+   still holds, and the post goes out once at its time. Ids on a route whose `kind_mask` is 0 count for no post. See "A post without a
+   destination" for what happens when the time passes first.
    Give a Telegram channel as its number, never as `@name`: with a name, a live message cannot be edited or withdrawn.
    The number of a private channel starts with `-100`. Copy the link of one of its messages,
    `https://t.me/c/<number>/<message>`: the id is `-100` followed by `<number>`. No token is needed for this.
    A page (kind `2`) must be its number. An account, a location and a user (kinds `3`, `4`, `7`) may hold only letters, digits,
    `-` and `_`: give the bare number, without `accounts/` or `locations/` before it.
    Refusal: `Refused: destinations must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.`.
+   **Do not change or remove the destination while a post of the channel is online or its answer is open** (a `waiting` row that asks
+   whether the message is there): Simple then cannot correct or delete the message, and it does not keep a number that you give with
+   `posting_resolve`. If it has happened, set the old destination again and then call `posting_resolve`.
    **Write down the old destination before you change it.** Simple never shows its id. Messages that are online stay at the old place, and a
    person has to change or delete them there by hand. If it was not written down, look it up on the platform itself: its list of the
    channels, pages or locations that the account manages, or the link of an old message.
@@ -229,13 +244,17 @@ address outside Simple that the owner controls and that answers 200; nothing Sim
 
 10. **Stop the old publisher, confirm, then switch on (`posting_switch_set`).**
     Disable the old publisher for this channel first and verify no new post leaves from it.
+    Before the channel is switched on, check on the platform that the bot or the account may edit and delete messages there. On
+    Telegram these are two rights of the bot as an administrator of the channel. Without them the first post goes out all the same, and
+    only a correction or a withdrawal shows that they are missing.
     Example: `{"channel":1,"enabled":true,"old_publisher_stopped":true}`.
     Refusals if a prerequisite is missing:
     - No descriptor: `Refused: channel descriptor is not set.`
     - Not API or service outside `1..8`: `Refused: publish switch requires an API channel with service 1..8.`
     - Channel disabled: `Refused: channel must be enabled before turning the publish switch on.`
     - No enabled route: `Refused: channel needs an enabled route before turning the publish switch on.`
-    - No far-side ids: `Refused: channel needs far-side ids before turning the publish switch on.`
+    - No far-side ids, or only on a route that no post uses (`kind_mask` 0, or switched off):
+      `Refused: channel needs far-side ids before turning the publish switch on. Set them with route_ids_set, route_id 0.`
     - Old publisher not confirmed: `Refused: confirm old_publisher_stopped=true before turning the publish switch on.`
     Inspect state with `posting_setup_show` (`{"section":"all"}`) and `posting_chan_setup_show` (`{"channel":1}`).
 
@@ -244,8 +263,31 @@ Active owners may always switch off.
 Sends stop on the next tick; due publications stay waiting with reason `switch_off`. They stand in `posting_waiting` and are
 counted by `posting_status` (`held=N (waits, the channel is switched off)`); there is no alert, because a person did it.
 A call already in flight finishes and settles normally (`live`, `failed`, or `unknown`).
+The switch holds back everything that has not started: new posts, corrections and deletions. So a message that is withdrawn while the
+channel is off stays online until the channel is on again. The answer to `posting_withdraw` says so, `posting_waiting` and `posting_alerts`
+name it (`the message is still online, its deletion waits: the channel is switched off`), and `held=` counts it. If it must go at once,
+delete it by hand and then call `posting_resolve` with the `pub_id` of the row and the outcome `not_online`: both rows go. Once the
+channel is on again it is still asked one time. It answers that the message is gone, and nothing more follows (on Facebook an alert can come
+once, see below); if the message was still there after all, it is deleted then. The same rows stand there when a channel is stopped, and while
+a channel wants a pause after too many calls (`the channel asked for a pause`): then Simple deletes the message by itself after the pause.
+A new post that is withdrawn while the channel is off is not sent later either; `held=` counts it until the channel is on again, and then it
+ends as `failed`.
+Use this switch to stop a channel, `posting_switch_set` with `"enabled":false`. **Never change a running channel to manual:** approved posts
+then do not go out, a withdrawn message can stay online, and nothing says so. Once the channel is back at the API, what waited can still
+go out by itself, late.
 On `listing` channels (`outcome_class = 1`), read-only `CHECK` calls for `unknown` items still run while switched off.
 Resolve every `in_flight` and `unknown` publication before re-enabling the old publisher.
+
+**Switching on again** sends at once, within seconds, all that waited: new posts whose time came, corrections and deletions. Before it:
+1. Call `posting_status`, and when it says `held=N`, call `posting_waiting` and read the rows of the channel on every page.
+   A deletion that waits has a row too, with the words `its deletion waits`.
+2. Withdraw each post that should no longer go out. What was approved before the switch needs no second approval.
+3. Was a message deleted by hand in the meantime? A deletion that still waits asks the channel once, hears that the message is gone, and
+   ends; on Facebook an alert comes once although nothing is online (see "A refused deletion"). A correction for a message that is
+   gone is refused by the channel, and `posting_alerts` then says what to do. Simple never sends it as a second post by itself.
+4. Call `posting_switch_set` with `{"channel":1,"enabled":true,"old_publisher_stopped":true}`. After a minute call `posting_waiting` and
+   `posting_alerts` once more.
+A new post that is later than `missed_limit_s` is not sent then, as described below.
 
 **When a channel stopped itself:** a missing key, a refused key or five failures in a row stop a channel. `posting_alerts`
 then shows `channel_halted` with the step in `do=...`, and `posting_status` shows `halted=yes`, the reason and how many
@@ -398,6 +440,12 @@ A post written by hand without an event has no event's start: `at` and `due_utc`
 it was written for, as a late notice. Quiet days and the daily limit still hold for `at`. The form without a time counts back
 from that time and is refused after it.
 
+**The weekly post without an event:** always plan it with `at`, day and hour. With `lead_s` 0 in the channel's rhythm, `schedule` without a
+time takes the day of the call: planned on Friday, it goes out on Friday. Read the day and the hour in the answer.
+To replace a wrong picture on the same day: `withdraw`, `edit` with the new picture, `approve`, `schedule` with `at`. The message taken
+down still counts for the day it was planned for, so the rhythm needs `max_per_day` 2. With 1, `at` and `now` are refused that
+day (`already has 1 post on ...`), and only `due_utc` works. A post that never left does not count.
+
 **Approved too late:** when the rhythm's time is over, `schedule` with `post_id` alone plans nothing and says so. The post
 goes out only when a person then calls `schedule` with `at`.
 
@@ -434,6 +482,15 @@ so it can go out later, once. Until a person acts:
 What to do: call `schedule` with `post_id` and `at` (`"now"` or a new time), or call `withdraw`. The approval stays valid. To
 change the text first, call `withdraw`, `edit`, `approve` and `schedule`.
 
+**A post without a destination:** `alerts` and `waiting` name it from its approval on, with `action=route_ids_set`, the `route_id` and the
+channel; `waiting_all` counts it under `no_destination`, and `posting_status` and `posting_chan_setup_show` say `no default destination`.
+At its time nothing is sent. Set the destination within the late limit (`missed_limit_s`, 6 hours if it is not set) and it goes out then,
+once. After the limit, or when its event has begun, it is a missed post like any other (`it has no destination; ...`, as long as it has none),
+and setting the destination sends nothing by itself. A post of the weekly batch is named the same way.
+The first destination keeps the approval. Any change after that, also taking the destination away, ends it: a planned post gets an
+`approval_lost` alert with `the place this post goes to was changed`, and one without a time stands in `waiting` with `action=approve`.
+No staff notice goes out about a missing destination; one goes out only when the post was missed.
+
 **Approved posts of a switched off channel:** they are not sent, and that is what the switch is for. They get no `post_missed`
 row each. `alerts` has one line for the channel: `alert kind=posts_not_sent channel=3 severity=info count=7 reason=7 approved
 posts were not sent, because the channel was switched off at the planned time`. It stands for 7 days after the last of them.
@@ -442,7 +499,9 @@ Switching the channel on sends none of them. `do=` says how many can still be sc
 **When the event has begun or is over:** a post cannot be scheduled after the start of its event, neither with `at` nor with
 `due_utc`, and `approve` refuses a new post from then on: only `withdraw` is left. When the event is moved to a later start, `edit`
 and `approve` open the way again. From the start on, the row of a missed or refused post says `action=none do=the event has begun,
-nothing to do`, and its drafts, stale posts and posts without a time leave the lists. When the event is over, its posts that were not
+nothing to do`, and its drafts, stale posts and posts without a time leave the lists. One row stays: a text that a person approved
+last and that was never sent has `reason=not sent: the event has begun action=none do=nothing, this row ends with the event` in
+`waiting`. It is there because the text may have waited for an old message to go. When the event is over, its posts that were not
 sent leave `waiting`, `waiting_all`, `alerts` and `missed=N` by themselves. An event without a known end is over 24 hours after its
 start. `show` and `where` still say what became of the post, with `the event is over, nothing to do`.
 
@@ -482,7 +541,8 @@ a Telegram channel, have no `confirmed` in these answers: `state=live` there mea
 
 **A post withdrawn while it is being sent:** when the message still goes live, Simple deletes it where the channel can delete.
 Else `alerts` has a `pub_attention` row with the message's address, and a person deletes it. The same holds when the event is
-cancelled or removed while the post is being sent.
+cancelled or removed while the post is being sent. A new text can be written and approved meanwhile, but `schedule` refuses it until the first
+message was not sent after all, or is deleted.
 
 **A post that Simple has corrected** is deleted like any other when it is withdrawn or its event is cancelled. While a correction
 is being sent, the deletion waits for its end and then follows by itself. That stays so when somebody writes a new text in between:
@@ -498,7 +558,17 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
    post begins. If the channel has another destination by now, it says to look at the destination the channel had when the message went
    out, not at the one it has now, and when it was changed.
    When Simple has looked itself, the row in `alerts` says how often and when last: `Simple looked 5 times, last at ..., and could not settle it`.
-2. Look at the channel, then call `resolve` with one `outcome`:
+2. **Look at the channel itself before you answer. Simple believes your answer.** A wrong answer about a post whose send was lost:
+   - `online`, and it is not there: it never goes out.
+   - `not_online`, and it is there: it stays online, nothing names it, and a new text goes out beside it as a second post.
+   - `send_again`, and it is there: two posts are online, and Simple does not notice.
+
+   After a lost correction, a wrong `online` leaves the old text online, and a wrong `not_online` makes `show` name the old text although
+   the new one is there. Do not count on a later look: on Telegram there is none. Google, Facebook and Instagram are looked at again after
+   `online`, but not after `not_online`. Only a deletion that was still waiting, on a channel that was off, stopped or in a pause, is sent
+   once more.
+
+   Then call `resolve` with one `outcome`:
 
 | `outcome` | When | What happens |
 |---|---|---|
@@ -513,9 +583,12 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
   gone out, it is stopped: approve the new text (after `edit`, when the alert says so) and it replaces the old one, or call `withdraw`.
   When the new one is out or on its way, the alert says that two posts are online: delete the old one by hand, then call `resolve` with
   its `pub_id` and `not_online`.
+  The same alert can come although you have already deleted the old one by hand, as the alert before it asked. It sends nothing.
+  Look at the channel once more; if the old message is gone, answer it with `not_online` too.
 - The first answer counts. A second one, by the same or another person, is refused and changes nothing.
 - While a post waits for this, `edit`, `approve` and `schedule` refuse it, because a new text would be a second message.
-  `withdraw` works, and says that the message may still be online; when it is found, delete it by hand, then call `withdraw` once more.
+  `withdraw` works, and says that the message may still be online; when it is found, delete it by hand and
+  do what `alerts` says.
 - If the first message appears after `send_again`, delete one of the two by hand. Simple does not find this by itself.
 - **While Simple still looks,** `resolve` refuses, and no alert asks for it: the row of the post says `Simple is still looking whether the post
   is online, until about ...`. After that, a post that also lost its approval has two alerts. The one of kind `approval_lost` names no
@@ -526,34 +599,40 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
   and `where` say `the old version, the change did not arrive`, and which start the message names if it is another one than now.
   Once the message itself is gone (deleted by Simple after `withdraw`, or by a person who said so), the question is settled: the
   alert closes, and `resolve` answers that nothing changed.
-- **A deletion whose answer was lost** has an alert with `action=withdraw post_id=...`: look at the channel. If the old
-  message is still there, delete it by hand, then call `withdraw` once more. That closes the alert on your word: Simple deletes
-  nothing with this call, and its answer says so. Until then `edit` refuses a new text. A text that was written meanwhile and not
-  approved is withdrawn too: write it again with `edit`. When a new text was already approved while the deletion ran, the alert
-  has `action=resolve` with the `pub_id` of the old message instead: delete that message by hand, then call `resolve` with outcome
-  `not_online`. Do not call `withdraw`, because that takes down the new text.
+- **A deletion whose answer was lost** has an alert with `action=resolve pub_id=...`: look at the channel. If the old message is still
+  there, delete it by hand, then call `resolve` with that `pub_id` and outcome `not_online`. That closes the alert on your word; nothing is
+  sent. Until then the message counts as online: `edit` refuses a new text, and one that was written or approved meanwhile does not go out.
+  An approved text stays approved: after `resolve` call `schedule`; the answer of `resolve` says so when nothing else holds it back. Do not call `withdraw`, because that takes down the new text.
+- **`withdraw` is a wish, not proof.** Calling it again does not close such a message. It is refused, says that the message may still be
+  online, and names the `resolve` call.
 - **`resolve` on a message that was to be deleted** says why it stays and what to do. `online` changes nothing there, and the alert stays.
-  `not_online` closes it on your word when a new text is approved or online; otherwise `withdraw` closes it.
+  `not_online` closes it on your word. When the channel itself proves that the message is gone, the alert closes without you.
 
 ### When the channel refuses to change or delete a message
 
 The message stays online as it is, the channel goes on with the other posts, and Simple does not try again by itself. `alerts` and
 the line `refused:` of `show` name the step.
 
-- **A refused deletion** has an alert `still online, to be deleted there by hand`. Delete it there, then call `withdraw`. `withdraw`
-  asks the channel once more, which helps when the missing right was given meanwhile. If the channel refuses again, the alert
-  comes back; the next `withdraw` closes it on your word. Facebook answers the same whether it refuses or the message is already gone:
-  then the alert comes back once although nothing is online any more; look there and call `withdraw`.
-  When a new text is approved or online by then, the alert names `resolve` with the `pub_id` of the old message and outcome `not_online`,
-  because `withdraw` would take down the new text.
-- **A deletion that still runs** is never closed: `withdraw` then says to wait.
+- **`old post remains live; remove it by hand`** for a post you still want: do not delete it. Call `show` first. If `show` does not say that
+  the post was withdrawn, change the text there by hand instead.
+- **A refused deletion** has an alert `still online, to be deleted there by hand` with `action=resolve pub_id=...`. Delete it there, then
+  call `resolve` with outcome `not_online`. If the missing right was given meanwhile, `withdraw` asks the channel once more instead. If the
+  channel refuses again, the alert comes back. Facebook answers the same whether it refuses or the message is already gone: look there
+  before you answer.
+- **A deletion that still runs** is never closed: `withdraw` then says to wait, and `schedule` refuses a new text of this post until then.
 - **A deletion that waits on a channel that can no longer delete** (it became manual, or lost the right): `withdraw` says that Simple has
   deleted nothing and names the link or the number of the message, `alerts` says the same, and `show` goes on saying that the message is
-  still on the channel. Delete it there by hand and call `withdraw` again.
+  still on the channel. Delete it there by hand and call `resolve` as the answer says.
+- **A withdrawn post whose message Simple cannot delete** keeps its alert until the message is gone or the post is wanted again. A new text that is only
+  written changes nothing: `show` says `this post was withdrawn and its message is still online`. When nobody called `withdraw` and the event was cancelled or
+  removed, `show` names that instead. When you approve a text whose `place:` line says
+  `changes the post that is live`, the post is wanted again: the alert ends, and `show` says since when.
+  When the withdrawn message comes online only after a new text was approved as a new post, that text does not go out: `waiting` names `approve`,
+  and `show` says that the text now changes the message.
 - **A message whose number is not known** cannot be deleted by Simple on any channel. `withdraw` says so, and `edit` does not promise that
-  `withdraw` takes the message down. Delete it there by hand and call `withdraw` again.
+  `withdraw` takes the message down. Delete it there by hand and call `resolve` as the answer says.
 - **Another destination** since the message went out: Simple changes and deletes nothing there, because the number of the message belongs
-  to the old place. The alert says so. Delete the message there by hand and call `withdraw`, or set the old destination again first:
+  to the old place. The alert says so. Delete the message there by hand and call `resolve` as it says, or set the old destination again first:
   then Simple can change and delete it as before. To find the old place, see step 4 of the setup, `posting_route_ids_set`.
   Looks at the new place prove nothing about the old message: Simple does not say that it is gone, and takes no post there for its own.
 - **A refused correction** has an alert with `action=resolve pub_id=...`. Either correct the text there by hand and call `resolve`
@@ -569,7 +648,7 @@ the line `refused:` of `show` name the step.
     and the answer names that post.
   - Take it down: call `withdraw`. The answer says `Simple has deleted nothing`. A deleted message cannot be brought back, so look first
     whether that number really is this post: if it is not, leave that message alone and find this post on the channel. Delete it there by
-    hand, then call `withdraw` again: that closes the alert on your word. The answer, the alert and `show` say the same steps with the
+    hand, then call `resolve` with outcome `not_online`: that closes the alert on your word. The answer, the alert and `show` say the same steps with the
     number. Until then `edit` refuses a new text, because it would go out as a second post beside the old one.
   - A look that does not find that number says nothing about the post, because the number may be wrong. `show` then says
     `live, but a look did not find message ...` instead of `gone`, and `where` says `not_found=1` instead of `gone=1`. Look on the channel;
@@ -609,9 +688,14 @@ weekly batch it is the time that `approve` gives, or `with the week's batch, at 
 post can take the day first. Without a rhythm there is no proposal. A correction of a live post has none either: it goes out on the approval,
 or not at all while the old post is online on a channel that cannot change it.
 
+**A post held for the week's batch:** its row in `waiting` names the post it still waits for, `state=held action=approve post_id=<the other post> do=this post is
+approved already and waits for post ...`. Approve that one, or withdraw it, and the batch gets its times.
+When the other post needs something else first, such as a text, `action` names that step and `do` leads to its own row. To send the approved post on its own, call `schedule`.
+
 **Groups of `waiting_all`:** each row of `waiting` is in one group, so the counts of these groups add up to the number that `waiting` names:
-`pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `no_time` (approved, without a
-time), `posts_missed`, `plans_lost`, `posts_failed` and `event_begun` (missed or refused, and the event has begun: nothing to do).
+`pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `changes_paused` (a deletion or correction
+that goes out by itself after a pause the channel asked for), `no_time` (approved, without a
+time), `posts_missed`, `plans_lost`, `posts_failed`, `no_destination` (approved, but the channel does not know where to send it) and `event_begun` (missed, refused or never planned, and the event has begun: nothing to do).
 `desk_runs` and `channels_halted` are not posts and are counted apart.
 
 **Drafts in `alerts`:** all waiting drafts of a channel are one row, `alert kind=drafts_wait channel=3 severity=person count=23 reason=23 drafts wait for
@@ -695,7 +779,7 @@ Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_
 `waiting, the channel is stopped: ...`. `gone, the message is no longer on the channel` means that somebody removed it there.
 A withdrawn post whose message was not deleted yet says `withdrawn, the message is still on the channel`; when its number was typed
 by hand, it says `withdrawn, as far as Simple knows the message is still on the channel`, whether the last look did not find it, and the
-steps: look first whether that message is this post, then delete it there by hand and call `withdraw` again. Its publication line
+steps: look first whether that message is this post, then delete it there by hand and call `resolve` as `alerts` says. Its publication line
 says how far the deletion is (`follow=delete_pending`, `delete_failed`, `manual_remove`), and `state=withdrawn` when it is done.
 When the answer to the deletion was lost, it says `withdrawn, it is not known whether the message is still on the channel`.
 
@@ -704,7 +788,7 @@ When the answer to the deletion was lost, it says `withdrawn, it is not known wh
 | State | Meaning for a person | Resolving action in `waiting` |
 |---|---|---|
 | `due` | Waiting for switch, slot, hold, or worker claim | Not in `waiting`; check switch/watch/desk status |
-| `in_flight` | Call or desk lease is currently running | Wait for settlement or lease expiry |
+| `in_flight` | Call or desk lease is currently running | While `show` says `in_flight`, do not approve again; wait for the answer (or for the end of the lease) |
 | `waiting, the channel is stopped: <reason>` | `due` or `in_flight`, and the channel stopped itself | `switch_set` after the cause is removed |
 | `live` | Published (`confirmed` is 0 after the send, 1 after a look has seen the post or a desk live report with evidence) | None; terminal state |
 | `failed`, then the refusal in words when one is stored | Did not publish; a planned post also has a `post_failed` alert | `show`, which says the next step |
@@ -1057,7 +1141,7 @@ HTTP answer and nothing is stored.
 | `Refused: publish switch requires an API channel with service 1..8.` | Switch ON for manual/desk or bad service | Use API descriptor with `service` `1..8` |
 | `Refused: channel must be enabled before turning the publish switch on.` | Channel disabled | Enable via `posting_channel_set` / descriptor |
 | `Refused: channel needs an enabled route before turning the publish switch on.` | No enabled route for channel | Add enabled route via `posting_route_set` |
-| `Refused: channel needs far-side ids before turning the publish switch on.` | No route ids set | Call `posting_route_ids_set` |
+| `Refused: channel needs far-side ids before turning the publish switch on. Set them with route_ids_set, route_id 0.` | No ids that a post would use | Call `posting_route_ids_set` with `route_id` 0 |
 | `Refused: the page (kind 2) must be its number, digits only.` | A name or a link was given | `posting_route_ids_set` with the number |
 | `Refused: the account (kind 3) may hold only letters, digits, - and _.` | Also for `location (kind 4)` and `user (kind 7)` | `posting_route_ids_set` with the bare id |
 | `Refused: confirm old_publisher_stopped=true before turning the publish switch on.` | Cutover not confirmed | Stop old publisher, verify, pass `true` |

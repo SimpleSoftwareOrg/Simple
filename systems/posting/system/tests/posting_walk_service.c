@@ -11,7 +11,7 @@ enum { SERVICE_LIST = 6000, SERVICE_BODY = 256, SERVICE_ROW = 700, SERVICE_HOUR_
        SERVICE_MIDNIGHT_UTC = POSTING_BENCH_START_UTC - 8 * SERVICE_HOUR_S, SERVICE_FIRST_DAY = 15 };
 
 static const char *const SERVICE_NUMBERS[] = {"\"message_id\":", "live", "100000000001_"};
-static const char *const SERVICE_NAMES[] = {"", "live", "100000000001_"};
+static const char *const SERVICE_PREFIXES[] = {"", "live", "100000000001_"};
 
 static size_t service_place(void) {
     if (walk_now()->channel == WALK_GOOGLE) return 1;
@@ -55,12 +55,14 @@ static int service_hex(char digit) {
     return toupper((unsigned char)digit) - 'A' + 10;
 }
 
-static const char *service_letter(char *letter, const char *found, const char *end) {
-    *letter = *found++;
-    if (*letter == '+') *letter = ' ';
-    if (*letter != '%' || end - found < 2) return found;
-    *letter = (char)(service_hex(found[0]) * 16 + service_hex(found[1]));
-    return found + 2;
+static size_t service_letter(char said[2], char letter) {
+    if (letter != '\n' && letter != '"' && letter != '\\') {
+        said[0] = letter;
+        return 1;
+    }
+    said[0] = '\\';
+    said[1] = letter == '\n' ? 'n' : letter;
+    return 2;
 }
 
 static void service_message(char said[WALK_SAID], const char *bytes, size_t length) {
@@ -68,11 +70,14 @@ static void service_message(char said[WALK_SAID], const char *bytes, size_t leng
     const char *end = bytes + length;
     size_t size = 0;
     while (found != NULL && found < end && size + 3u < WALK_SAID) {
-        char letter = *found;
+        char letter = *found++;
         if (letter == '&' || letter < ' ') break;
-        found = service_letter(&letter, found, end);
-        if (letter == '\n' || letter == '"' || letter == '\\') said[size++] = '\\';
-        said[size++] = letter == '\n' ? 'n' : letter;
+        if (letter == '+') letter = ' ';
+        if (letter == '%' && end - found >= 2) {
+            letter = (char)(service_hex(found[0]) * 16 + service_hex(found[1]));
+            found += 2;
+        }
+        size += service_letter(&said[size], letter);
     }
     said[size] = '\0';
 }
@@ -100,7 +105,13 @@ void walk_read_call(walk_call *call, const char *bytes, size_t length) {
 }
 
 void walk_name_message(char *name, size_t size, uint32_t number) {
-    (void)snprintf(name, size, "%s%u", SERVICE_NAMES[service_place()], (unsigned)number);
+    (void)snprintf(name, size, "%s%u", SERVICE_PREFIXES[service_place()], (unsigned)number);
+}
+
+uint32_t walk_number_of(const char *name) {
+    const char *prefix = SERVICE_PREFIXES[service_place()];
+    const size_t size = strlen(prefix);
+    return (uint32_t)strtoul(strncmp(name, prefix, size) == 0 ? name + size : name, NULL, 10);
 }
 
 static void service_google_body(char *body, size_t size, const walk_reply *reply) {
@@ -111,8 +122,7 @@ static void service_google_body(char *body, size_t size, const walk_reply *reply
 }
 
 static void service_facebook_body(char *body, size_t size, const walk_reply *reply) {
-    static const char gone[] = "{\"error\":{\"message\":\"Unsupported request. Object does not exist\","
-                               "\"type\":\"GraphMethodException\",\"code\":100,\"error_subcode\":33}}";
+    static const char gone[] = "{\"error\":{\"message\":\"Object does not exist\",\"type\":\"GraphMethodException\",\"code\":100,\"error_subcode\":33}}";
     if (reply->is_gone) (void)snprintf(body, size, "%s", gone);
     else if (reply->is_refused) (void)snprintf(body, size, "{\"error\":{\"message\":\"refused\",\"type\":\"OAuthException\",\"code\":100}}");
     else if (reply->method != WALK_SEND) (void)snprintf(body, size, "{\"success\":true}");
@@ -183,15 +193,34 @@ static e2e_answer_spec service_one(void) {
     return (e2e_answer_spec){.status = 404, .exchanged = 1, .body = row};
 }
 
+static bool service_is_settled(void) {
+    if (walk_open_loss(NULL) == NULL || !walk_post_tool(walk_now()->test, POSTING_TOOL_SHOW, "")) return false;
+    return !approval_kit_says("state=unknown") && !approval_kit_says("state=waits_person");
+}
+
+bool walk_somebody_posts_the_same(ctest_t *test) {
+    walk_world *world = walk_now();
+    walk_message *message = &world->messages[world->message_count];
+    (void)test;
+    for (uint32_t index = 0; index < world->message_count; index++) {
+        if (world->messages[index].is_foreign != 0) return false;
+    }
+    if (world->channel == WALK_TELEGRAM || world->message_count >= WALK_MESSAGES || world->call.said[0] == '\0') return false;
+    *message = (walk_message){.number = WALK_FIRST_NUMBER + world->message_count, .is_online = 1, .is_foreign = 1, .made_utc = walk_clock()};
+    memcpy(message->said, world->call.said, sizeof message->said);
+    world->message_count += 1u;
+    return true;
+}
+
 void walk_answer_look(void) {
     e2e_answer_spec spec = {.status = 200, .exchanged = 1};
     if (walk_now()->is_looking == 0) return;
     if (walk_now()->looked_at > 0) spec = service_one();
     else spec.body = service_list();
     walk_now()->is_looking = 0;
-    walk_simple_has_seen();
     (void)walk_answer_to(walk_now()->look_seq, &spec);
     walk_read_log();
     e2e_drain_editorial(approval_kit_bench(), 3);
     walk_read_log();
+    if (service_is_settled()) walk_simple_has_seen();
 }

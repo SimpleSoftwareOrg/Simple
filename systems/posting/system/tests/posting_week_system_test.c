@@ -238,6 +238,7 @@ static void week_publish(ctest_t *test, uint32_t num) {
                                           .attempt = 1u, .channel = WEEK_CHANNEL, .actor = 1u, .sender = 1u};
     editorial_pub_live_report live = {.live_utc = POSTING_BENCH_START_UTC + 120, .channel = WEEK_CHANNEL, .actor = 1u,
                                       .sender = 1u};
+    CHECK_EQ_I64(test, e2e_set_route_id(&week_bench, WEEK_CHANNEL, EDITORIAL_ROUTE_ID_LOCATION, "200002"), EVSTEP_DONE);
     week_approve(test, num);
     memcpy(plan.post_id, week_post(num)->post_id, sizeof plan.post_id);
     CHECK_EQ_I64(test, posting_bench_step(&week_bench, EDITORIAL_SCHEDULE_WANTED, &plan, sizeof plan), EVSTEP_DONE);

@@ -124,7 +124,7 @@ static void t_view_lost_answer_is_settled_as_soon_as_it_can_be(ctest_t *test) {
 static void t_view_lost_answer_to_a_deletion_stays_one(ctest_t *test) {
     view_lost_answer(test, EDITORIAL_PUB_LIVE_STATE, 1800000000);
     CHECK(test, view_lost_says(test, POSTING_TOOL_ALERTS, "reason=the channel's answer to a deletion was lost "));
-    CHECK(test, view_lost_says(test, POSTING_TOOL_ALERTS, " action=withdraw post_id="));
+    CHECK(test, view_lost_says(test, POSTING_TOOL_ALERTS, " action=resolve pub_id="));
 }
 
 CTEST_SUITE("posting_view_lost",

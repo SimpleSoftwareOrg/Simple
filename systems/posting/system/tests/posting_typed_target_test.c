@@ -197,7 +197,7 @@ static void t_target_a_typed_number_is_never_changed_or_deleted(ctest_t *test) {
 
 static void target_own_again(ctest_t *test) {
     target_typed_twice(test);
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_deleted_by_hand(test));
     target_send_again(test);
     approval_kit_answer(test, target->online);
     target_wait(test);
@@ -273,7 +273,8 @@ static void t_target_a_refused_change_keeps_the_own_number(ctest_t *test) {
 static uint32_t target_plans_new(ctest_t *test, uint32_t days) {
     const uint32_t old_revision = approval_kit_post()->revision;
     target_rights(test, 0u);
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_deleted_by_hand(test));
+    (void)approval_kit_deleted_by_hand(test);
     approval_kit_event(test, APPROVAL_KIT_START + (int64_t)days * TARGET_DAY_S, 1);
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"A newer text\"") && approval_kit_approve(test));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
@@ -354,7 +355,7 @@ static void target_no_number(ctest_t *test) {
 
 static void target_seen_again(ctest_t *test) {
     target_typed_twice(test);
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_deleted_by_hand(test));
     target_send_again(test);
     target_found(test, 16u, "A new post");
 }

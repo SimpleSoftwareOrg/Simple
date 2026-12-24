@@ -57,6 +57,12 @@ static void close_look_failed(posting_alerts_state *state, uint8_t channel) {
     posting_alerts_close_subject(state, POSTING_ALERT_LOOK_FAILED, subject);
 }
 
+static void take_over_refused(posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    const posting_alert_record *refused = posting_alerts_record_of(state, POSTING_ALERT_PUB_ATTENTION, pub_id);
+    if (refused == NULL || refused->reason != POSTING_ALERT_REASON_DELETE_REFUSED) return;
+    posting_alerts_close_subject(state, POSTING_ALERT_PUB_ATTENTION, pub_id);
+}
+
 static void raise_pub_alert(posting_alerts_state *state, const ev_head *head, const channels_alert *event) {
     uint8_t post_id[EDITORIAL_ID_BYTES] = {0};
     const posting_alert_link *link = posting_alerts_link_find(state, POSTING_ALERT_LINK_PUB, event->pub_id);
@@ -65,6 +71,7 @@ static void raise_pub_alert(posting_alerts_state *state, const ev_head *head, co
     posting_alert_raise_req req;
     if (event->failure_count <= CHANNELS_CHECKS_MAX) memcpy(&looks, &event->failure_count, sizeof looks);
     if (link != NULL) memcpy(post_id, link->post_id, EDITORIAL_ID_BYTES);
+    if (event->reason == CHANNELS_ALERT_UNKNOWN_GAVE_UP) take_over_refused(state, event->pub_id);
     if (event->reason == CHANNELS_ALERT_POST_GONE) kind = POSTING_ALERT_POST_GONE;
     if (event->reason == CHANNELS_ALERT_REJECTED_AFTER) kind = POSTING_ALERT_REJECTED_AFTER;
     if (event->reason == CHANNELS_ALERT_NOT_SEEN) kind = POSTING_ALERT_NOT_SEEN;
@@ -168,6 +175,7 @@ void posting_alerts_list_on_chan_ended(posting_alerts_state *state, const ev_hea
         posting_alerts_note_unapplied(state);
         return;
     }
+    if (event->result == CHANNELS_RESULT_RATE_LIMITED) posting_stops_pause(&state->stops, event->channel, head->time_us, event->wait_s);
     if (event->operation != CHANNELS_OP_TOKEN_REFRESH) return;
     if (event->result == CHANNELS_RESULT_REFRESHED) {
         posting_alerts_close_channel(state, event->channel);
