@@ -1,0 +1,57 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "nodekeep",
+    srcs = [
+        "src/nodekeep.c",
+        "src/nodekeep_files.c",
+        "src/nodekeep_orders.c",
+        "src/nodekeep_send.c",
+        "src/nodekeep_tries.c",
+    ],
+    headers = [
+        "nodekeep.h",
+        "src/nodekeep_state.h",
+    ],
+    deps = ["//lib/base/core:core"],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/drv/nodeframe:nodeframe",
+        "//lib/fmt/attemptfile:attemptfile",
+        "//lib/mod/nodework/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "nodekeep_kit",
+    srcs = [
+        "tests/nodekeep_kit.c",
+        "tests/nodekeep_world.c",
+    ],
+    headers = [
+        "tests/nodekeep_kit.h",
+        "tests/nodekeep_world.h",
+    ],
+    deps = ["//lib/base/core:core"],
+    exported_deps = [
+        ":nodekeep",
+        "//lib/sim/boxsim:boxsim",
+        "//lib/sim/machinesim:machinesim",
+    ],
+)
+
+_DEPS = [
+    ":nodekeep",
+    ":nodekeep_kit",
+]
+
+c_test(name = "nodekeep_order_test", srcs = ["tests/nodekeep_order_test.c"], deps = _DEPS)
+
+c_test(name = "nodekeep_table_test", srcs = ["tests/nodekeep_table_test.c"], deps = _DEPS)
+
+c_test(name = "nodekeep_sign_test", srcs = ["tests/nodekeep_sign_test.c"], deps = _DEPS)
+
+c_test(name = "nodekeep_kill_test", srcs = ["tests/nodekeep_kill_test.c"], deps = _DEPS)
+
+c_fuzz(name = "nodekeep_fuzz", srcs = ["tests/nodekeep_fuzz.c"], deps = _DEPS)
