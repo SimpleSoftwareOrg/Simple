@@ -54,8 +54,8 @@ static const char mark_dots[] = "..";
 static const char mark_way_out[] = "/run/factory/out";
 static const char mark_hosts[] = "/etc/hosts";
 static const char mark_hosts_file[] = "/hosts";
+static const char mark_first_box[] = "/1/box";
 static const char mark_second_box[] = "/2/box";
-static const char mark_second_hosts[] = "/2/box/hosts";
 
 const char *const container_guards[CONTAINER_GUARDS] = {guard_user,      guard_caps,  guard_privileges, guard_read_only,
                                                         guard_tmpfs,     guard_network, guard_home};
@@ -341,8 +341,7 @@ static bool hosts_beside(const policy_seen *seen) {
 
 static bool in_its_place(const policy_seen *seen) {
     if (used_for(seen, CONTAINER_LOGIN) == 0u) return true;
-    if (seen->place == CONTAINER_FIRST_PLACE) return !ends(seen->way_out, mark_second_box) && !ends(seen->hosts, mark_second_hosts);
-    return ends(seen->way_out, mark_second_box) && hosts_beside(seen);
+    return ends(seen->way_out, seen->place == CONTAINER_FIRST_PLACE ? mark_first_box : mark_second_box) && hosts_beside(seen);
 }
 
 static container_verdict closing(const policy_seen *seen) {
