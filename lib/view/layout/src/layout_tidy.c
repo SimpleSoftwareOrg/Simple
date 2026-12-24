@@ -1,0 +1,66 @@
+#include "lib/view/layout/src/layout_internal.h"
+
+uint32_t layout_portion(uint32_t share, uint32_t part, uint32_t whole) {
+    uint32_t portion = share * part / whole;
+    return portion == 0 ? 1 : portion;
+}
+
+static void settle(layout *tree, uint32_t split) {
+    uint32_t largest = split + 1;
+    for (uint32_t node = split + 1; node < tree->node_count; node++) {
+        if (tree->nodes[node].parent == split && tree->nodes[node].share > tree->nodes[largest].share) largest = node;
+    }
+    tree->nodes[largest].share = (tree->nodes[largest].share + LAYOUT_WHOLE - layout_sum(tree, split)) & UINT16_MAX;
+}
+
+static void drop_group(layout *tree, uint32_t group) {
+    uint32_t split = tree->nodes[group].parent;
+    uint32_t sum;
+    layout_drop_node(tree, group);
+    sum = layout_sum(tree, split);
+    for (uint32_t node = split + 1; node < tree->node_count; node++) {
+        if (tree->nodes[node].parent == split) tree->nodes[node].share = layout_portion(tree->nodes[node].share, LAYOUT_WHOLE, sum) & UINT16_MAX;
+    }
+    settle(tree, split);
+}
+
+static void drop_split(layout *tree, uint32_t split) {
+    layout_node *part = &tree->nodes[split + 1];
+    part->share = tree->nodes[split].share;
+    part->parent = tree->nodes[split].parent;
+    layout_drop_node(tree, split);
+}
+
+static void join(layout *tree, uint32_t split) {
+    uint32_t share = tree->nodes[split].share;
+    uint8_t outer = tree->nodes[split].parent;
+    for (uint32_t node = split + 1; node < tree->node_count; node++) {
+        layout_node *part = &tree->nodes[node];
+        if (part->parent != split) continue;
+        part->share = layout_portion(part->share, share, LAYOUT_WHOLE) & UINT16_MAX;
+        part->parent = outer;
+    }
+    layout_drop_node(tree, split);
+    settle(tree, outer);
+}
+
+static bool mend(layout *tree, uint32_t node) {
+    const layout_node *own = &tree->nodes[node];
+    if (own->kind == LAYOUT_GROUP) {
+        if (layout_tabs(tree, node) > 0) return false;
+        drop_group(tree, node);
+        return true;
+    }
+    if (layout_parts(tree, node) == 1) {
+        drop_split(tree, node);
+        return true;
+    }
+    if (node == 0 || tree->nodes[own->parent].kind != own->kind) return false;
+    join(tree, node);
+    return true;
+}
+
+void layout_tidy(layout *tree) {
+    uint32_t node = 0;
+    while (node < tree->node_count) node = mend(tree, node) ? 0 : node + 1;
+}

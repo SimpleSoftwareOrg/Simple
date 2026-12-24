@@ -11,11 +11,12 @@
 
 enum {
     RUN_SCREEN_ROWS_MAX = 2048,
-    RUN_SCREEN_RESERVED = 1,
     RUN_SCREEN_PATCH_RESERVED = 5,
     RUN_SCREEN_PATCH_BYTES = 8160,
-    RUN_SCREEN_VIEW_BYTES = 59624
+    RUN_SCREEN_VIEW_BYTES = 63792
 };
+
+enum { RUN_SCREEN_NOTES = 4, RUN_SCREEN_NOTE_MAX = 1024, RUN_SCREEN_NOTE_RESERVED = 3, RUN_SCREEN_NOTE_BYTES = 1040 };
 
 enum {
     RUN_SCREEN_AGE_NOW = 0,
@@ -25,6 +26,8 @@ enum {
     RUN_SCREEN_AGE_HOUR = 4,
     RUN_SCREEN_AGES = 5
 };
+
+enum { RUN_SCREEN_AGAIN_NONE = 0, RUN_SCREEN_AGAIN_ASKED = 1, RUN_SCREEN_AGAIN_ANSWERED = 2 };
 
 typedef struct run_screen_read {
     uint64_t run_id;
@@ -53,12 +56,21 @@ typedef struct run_screen_patch {
     char text[RUN_SHOW_TEXT_MAX];
 } run_screen_patch;
 
+typedef struct run_screen_note {
+    uint64_t run_id;
+    uint32_t bytes;
+    uint8_t reserved[RUN_SCREEN_NOTE_RESERVED];
+    uint8_t cut;
+    char text[RUN_SCREEN_NOTE_MAX];
+} run_screen_note;
+
 typedef struct run_view {
     uint64_t run_id;
     uint64_t log_first;
     uint64_t next;
     uint64_t total;
     uint64_t refused_run;
+    uint64_t again_run;
     int64_t now_us;
     uint32_t log_count;
     uint32_t text_bytes;
@@ -67,16 +79,20 @@ typedef struct run_view {
     uint8_t stopping;
     uint8_t answer;
     uint8_t verb;
-    uint8_t reserved[RUN_SCREEN_RESERVED];
+    uint8_t again;
     uint32_t refused_issue;
     char rows[RUN_SCREEN_ROWS_MAX];
     char text[RUN_OUTPUT_TEXT_MAX];
     run_screen_patch patch;
+    run_screen_note notes[RUN_SCREEN_NOTES];
 } run_view;
 
 _Static_assert(sizeof(run_screen_patch) == RUN_SCREEN_PATCH_BYTES, "the shown patch is 8,160 bytes");
-_Static_assert(sizeof(run_view) == RUN_SCREEN_VIEW_BYTES, "run.screen is 59,624 bytes");
+_Static_assert(sizeof(run_view) == RUN_SCREEN_VIEW_BYTES, "run.screen is 63,792 bytes");
 
+_Static_assert(sizeof(run_screen_note) == RUN_SCREEN_NOTE_BYTES, "a kept note is 1,040 bytes");
+const run_screen_note *run_screen_note_of(const run_view *screen, uint64_t run_id);
+bool run_screen_note_withheld(const run_ledger_row *row);
 bool run_screen_shows(const run_view *screen, const run_ledger_row *row);
 bool run_screen_opened(const run_view *screen, const run_ledger_row *row);
 uint64_t run_screen_log_end(const run_view *screen);

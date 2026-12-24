@@ -113,20 +113,34 @@ on each re-run step. False (the default) is group mode; true is step mode, the g
   (`evreplay.watches`, at most `EVREPLAY_WATCHES`, 512), with the replay's page cache. Each call checks the cheap
   regions as before (plan, step bytes, guard window, scratch, the area past the step) and, of the states, only its
   home state near the call (4 KiB on each side of the bytes a fold owns, or the first and last 4 KiB of a handler's
-  state) and the 4 KiB edges of the two neighbouring states. At the start of the next group, and when the walk
-  ends, one full pass compares every state with a running 64-bit word sum kept up to date by the owned bytes the
-  folds changed (`evreplay_group_holds`).
-- Folds of stored records outside a re-run group (the imported range, a removed route's step) are not checked in
-  either mode; in group mode they mark the states they touch stale, and the next re-run step sums those again
-  before it starts (`evstep_near_settle`).
+  state) and the 4 KiB edges of the two neighbouring states. From time to time a full pass compares every state with a
+  running 64-bit word sum kept up to date by the owned bytes the folds changed (`evreplay_sums_hold`).
+- A full pass reads every byte of every state, so it does not run after each group. It runs at the start of a group
+  once 16 groups with a re-run step have passed since the last one (`EVREPLAY_SUM_GROUPS`) or once the walk is 65,536
+  file bytes past it (`EVREPLAY_SUM_BYTES`), whichever comes first; when the walk ends; and before a refused step's
+  states are cleared and refolded, which would otherwise start the sums afresh over a spoiled state.
+- Folds of stored records outside a re-run step (the imported range, a removed route's step) are not checked call by
+  call in either mode. Before the first re-run step, group mode marks the states they touch stale and that step sums
+  them again (`evstep_near_settle`); from then on they move the sums by their owned bytes like any fold.
 - When the full pass fails, or when a group-mode run ends `DIFFERENT` for any reason, `evreplay_run` runs the file
   again in step mode and returns that run's result and report: a failure is always reported exactly as step mode
-  reports it (`evreplay.reran` says that it happened). A group-mode run that ends `SAME` is not re-run.
+  reports it (`evreplay.reran` says that it happened). A walk that stops at any other error (a damaged or wrong record,
+  a broken link) takes a full pass first, so a far write made before it is not hidden behind the later error. A
+  group-mode run that ends `SAME` is not re-run. With `evreplay_config.first_difference` a `DIFFERENT` run is not run
+  again either: its report names the record where the files part, without the second, much slower run that names the
+  call (a failed full pass is still run again).
+- The pass before a refold sees the states while a refused step's own damage is still in them. A good log that holds a
+  refusal by the guard itself (a handler wrote a state, a fold wrote past its bytes or changed its payload) therefore
+  always runs a second time in step mode, and still ends `SAME`; it costs time only. Such a log needs `check_states`
+  on the host that wrote it.
 - `fold_only` re-runs no step, so it watches nothing in either mode.
 
-What group mode gives up against step mode: a write into a state far from the writer that a later call of the same
-group undoes before the group ends (the full pass sees the state as it was); a far write is otherwise found at the
-group end instead of at its call, and the re-run then names the call. Tests: `tests/evreplay_near_test.c`
+What group mode gives up against step mode: a write into a state far from the writer that is taken back exactly
+before the next full pass, so at most 16 groups or about 65 KiB of file later, is not seen (the pass finds the state as
+it should be). Any other far write is found at a full pass instead of at its call, and the re-run then names the call:
+one that stays, one the owner of the state later overwrites or clears (the sum moved by the difference of the owned
+bytes, not to their new value), one taken back after a pass, and one into a state that is refolded afterwards. Tests:
+`tests/evreplay_stride_test.c` and `tests/evreplay_near_test.c`
 (`a_far_write_left_in_place_reruns_and_reports_the_step_refusal`, `a_different_file_in_group_mode_reruns_for_the_step_report`,
 `a_clean_file_replays_same_in_group_mode_without_a_rerun`, `step_mode_watches_nothing`).
 

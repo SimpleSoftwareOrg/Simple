@@ -107,25 +107,14 @@ busy there.
 
 ## Text the keys cannot type
 
-The monitor key table (`lib/drv/guestmon`) with the assumed US QWERTY guest layout can type exactly 97 characters:
-printable ASCII `0x20..0x7E` (95 characters), `\n` (`ret`), and `\t` (`tab`).
-Any content field containing a character outside that set (including non-ASCII UTF-8 letters, emoji, accented
-characters, `\r`, other control bytes `< 0x20`, or `0x7F`) fails the job before the first key with reason
-`"text not typeable"` and the total count of untypeable characters.
-The desk does not type partial or altered text and uses no workaround.
+Text is typed with the key plan (`systems/desk/shared/key_plan`): a US QWERTY guest layout with the Bulgarian letters
+on the right Alt layer. A content field with a character that needs a number (emoji, `ѝ`, `é`), a line break, a tab, a
+control character or a mark that turns text around fails the job before the first key with reason `"text not typeable"`
+and the total count of such characters. A key read from a content file is pressed only if it writes a character, or is
+Shift or right Alt. The desk does not type partial or altered text and uses no workaround.
 
-How text outside those 97 characters should reach the guest is an open owner decision. Possible options:
-
-- **Unicode hex input (`Ctrl+Shift+U`):** needs confirmed GTK/Chromium support in the guest image, predictable
-  timing for multi-key hex entry, and an explicit rule permitting synthetic input chords for text entry.
-- **Guest keyboard layout switching:** needs configured guest layouts, verified layout state before typing,
-  layout-specific key maps in the desk, and recovery when the guest is left in a non-US layout.
-- **Shared clipboard:** needs a host-guest clipboard channel, clear rules for clearing it after every step,
-  and acceptance of a wider host-to-guest boundary.
-- **Guest agent or browser DevTools protocol:** needs software inside the guest and changes the current
-  no-guest-agent boundary.
-- **Restrict approved post text to ASCII:** needs club-side editorial validation and rejects non-ASCII posts
-  before they are queued.
+The key plan can spell any other character as a number (`Ctrl+Shift+U`), but the desk refuses those until a way to
+close the number is measured that cannot press a button.
 
 ## Open decisions and upstream gaps
 

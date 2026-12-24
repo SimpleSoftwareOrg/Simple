@@ -180,7 +180,8 @@ static void t_desk_ask_cj_exact_8192_bound_and_8193_refused(ctest_t *test) {
 
 static void desk_ask_cj_seed_bad_fields(void) {
     static const unsigned char body_bytes[] = {
-        'a', '\r', 0x7Fu, 0xC3u, 0xA9u, 0xE2u, 0x82u, 0xACu, 0xF0u, 0x9Fu, 0x8Eu, 0xB5u, 0xC0u, 0x80u};
+        'a', '\r', 0x7Fu, 0xE2u, 0x80u, 0xAEu,
+        0xC2u, 0x85u, 0xE2u, 0x81u, 0xA9u, 0xC0u, 0x80u};
     posting_content_post *post = &desk_ask_cj_state.posts[0];
     posting_content_event *item = &desk_ask_cj_state.events[0];
     desk_ask_cj_seed_base("x", "en", 1u);
@@ -188,8 +189,8 @@ static void desk_ask_cj_seed_bad_fields(void) {
     post->text_bytes = (uint16_t)sizeof body_bytes;
     item->has_name = 1u;
     item->name[0] = 'T';
-    item->name[1] = (char)0xD0u;
-    item->name[2] = (char)0x90u;
+    item->name[1] = (char)0xC2u;
+    item->name[2] = (char)0x9Fu;
     item->name_len = 3u;
     item->has_content = 1u;
     item->djs[0] = (char)0x01u;

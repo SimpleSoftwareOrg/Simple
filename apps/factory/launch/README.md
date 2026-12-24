@@ -6,7 +6,7 @@ checks, clones and supervises processes, and needs no build.
 ## Build both programs
 
 In Simple: `gate/tools/buck2 build simple//apps/factory/root:factory --show-output`, and the same for
-`simple//apps/factory/scan:factory-scan`, `simple//apps/factory/said:factory-said` and `simple//apps/factory/disk:factory-disk`; put these three into one directory (`factory-disk` is needed only for `FACTORY_DISK_ROOTS`). In JUI: build the Linux app as its README says.
+`simple//apps/factory/scan:factory-scan`, `simple//apps/factory/said:factory-said` and `simple//apps/factory/disk:factory-disk`; put these into the folder that `apps/factory/leaks/README.md` describes, under the names it gives them (`factory-disk` is needed only for `FACTORY_DISK_ROOTS`). In JUI: build the Linux app as its README says.
 Build the agent image with `apps/factory/image/build.sh` (it prints the Id for `FACTORY_AGENT_IMAGE`).
 
 ## Settings
@@ -18,7 +18,7 @@ stands. Empty lines and lines that start with `#` are skipped.
 |---|---|
 | `FACTORY_AGENT_IMAGE` | the agent image by digest, `factory-run@sha256:<64 hex>` |
 | `FACTORY_MODEL_KEY_FILE` | a file holding the model key, readable by you alone (mode 0600) |
-| `FACTORY_SCAN_FILE` | the built `factory-scan` program, absolute path; `factory-said` must lie beside it, and `factory-disk` when `FACTORY_DISK_ROOTS` is set |
+| `FACTORY_SCAN_FILE` | the `factory-scan` of a folder made from `apps/factory/leaks`, absolute path, for both engines; its README says what lies beside it, and `factory-disk` when `FACTORY_DISK_ROOTS` is set |
 | `FACTORY_TOOLCHAINS` | the prefetched toolchain trees |
 | `FACTORY_GH_CONFIG_DIR` | the configuration directory of a signed-in `gh` |
 | `FACTORY_JUI_URL` | where JUI is cloned from (a URL or a local mirror) |
@@ -40,12 +40,13 @@ More names may be there:
 | `FACTORY_AGY_LOGIN_DIR` | for `agy`: the folder agy signed in with, mode 0700, its login file 0600; no `FACTORY_MODEL_KEY_FILE` is needed then |
 | `FACTORY_AGY_OUT_DIR` | for `agy`: the folder `DIR` whose `1` and `2` are each the `--dir` of one running `apps/factory/out/factory-out` (the second one only for two runs) |
 
-With `agy`, `FACTORY_SCAN_FILE` must be the `factory-scan` of `apps/factory/leaks` (its README says what lies beside it). The launch starts the
-factory only if that scan finds made-up tokens and the way out answers; the factory itself compares the scan's files with its own build at the
-start and before every run.
+With both engines the launch starts the factory only if the scan finds made-up tokens (`--self-test`); the program of `apps/factory/scan` alone cannot, and
+is refused. The factory itself compares the scan's files with its own build at the start and before every run. With `agy` the way out must answer too.
 
-With both engines the launch also tries the scan on made-up files: `factory-scan KEY --plain FILE` must find a made-up line in one file and nothing in
-another. They lie in `scan-check` below `--dir` for that moment. The real key and login are not used. A scan that cannot do it is refused.
+The launch also tries the scan on made-up files, once with a made-up login and once with a made-up model key: `factory-scan SECRET --plain FILE` must
+find it in one file and nothing in another. They lie in `scan-check` below `--dir` for that moment. The real key and login are not used for that. A scan that cannot do it is refused.
+Then the launch asks the scan only for the form of the real file (`--kind`): a login for `agy`, a key for `opencode`. Any other file is refused, and
+nothing of it is printed.
 
 The launch needs 20 GB free, 30 GB with two runs at once. A Start does not look at the disk again. When the number goes
 from 2 to 1 while two runs work, both go on to their end, and nothing new starts until fewer than one works. Two runs
@@ -68,7 +69,10 @@ apps/factory/launch/tools-folder TREE TOOLCHAINS PACKAGE OUT
 as text, decide what is taken. `PACKAGE` is npm's `@esbuild/linux-x64` package of that version, which you download. `TOOLCHAINS` is
 the folder of prefetched toolchain trees; `OUT` is a new folder with copies of them and `jui-tools/`, and `FACTORY_TOOLCHAINS` names it.
 The script downloads nothing, and when the sum is wrong or `OUT` exists, it makes nothing. When JUI raises its esbuild version, make the
-folder anew from the new main.
+folder anew from the new main. The launcher says when that is due: at each start, as its last line, and once more when it changes while the factory
+runs (it looks after each refresh, one minute apart). It reads JUI's pinned version from its own local mirror, asks no network for it and refuses
+nothing; without a version there it says "could not be compared". The line goes to the launcher's stderr. An operator's script that starts the
+launcher as a service has to show the end of that output, or nobody reads it; later warnings can push the line out of a short end.
 
 ## Start and stop
 

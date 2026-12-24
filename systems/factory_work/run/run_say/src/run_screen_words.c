@@ -3,11 +3,10 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/factory_work/run/listing/listing.h"
 #include "systems/factory_work/run/run_say/run_say.h"
 #include "systems/factory_work/run/run_tools_text/run_tools_text.h"
 #include "systems/factory_work/run/viewlog/viewlog.h"
-
-enum { RUN_SCREEN_EXIT_NO_WAY = 69, RUN_SCREEN_EXIT_HOUR_FULL = 75 };
 
 enum { RUN_SCREEN_WORD_FIRST = 0x20, RUN_SCREEN_WORD_LAST = 0x7E };
 
@@ -18,33 +17,20 @@ static const char *const run_screen_phases[] = {"", "Preparing", "Running", "Col
 
 static const char *const run_screen_endings[RUN_ENDING_KINDS] = {
     "", "Crashed: the factory was restarted", "Stopped", "Crashed", "Ran out of time", "The model's limit is reached",
-    "The agent failed", "Ended without changes", "The patch was refused",
+    "The agent failed", "Ended without changes", "The patch was refused", "The agent did not start",
 };
 
 static const char *const run_screen_unfinished[RUN_ENDING_KINDS] = {
     "", "the agent was cut off", "the agent was stopped", "the agent crashed", "the agent ran out of time",
-    "the model's limit is reached", "the agent failed", "", "",
+    "the model's limit is reached", "the agent failed", "", "", "the agent did not start",
 };
 
 static const char run_screen_stopped_word[] = "Stopping";
+
 static const char run_screen_again[] = " Retry starts the issue again, Discard removes the files of this run.";
-
-static const char run_screen_no_way[] = "The agent did not start: its way out does not answer. Run \"mvp.sh start\": it starts only what has stopped, "
-                                        "other runs go on. Then press Retry. Discard removes the files of this run.";
-
-static const char run_screen_hour_full[] = "The agent did not start: the hour's requests are used up, try again in an hour. "
-                                           "Then press Retry. Discard removes the files of this run.";
 
 static const char *const run_screen_stages[] = {"the run", "writing the brief", "cloning", "the run", "collecting the result",
                                                 "publishing", "discarding"};
-
-static const char *const run_screen_verbs[] = {"", "Start", "Stop", "Publish", "Discard", "Retry", "Reload issues"};
-
-static const char *const run_screen_answers[] = {
-    "", "", "another run is going", "that run is not in the list", "that run is not in a state for it any more",
-    "the issue number must have 1 to 8 digits", "a value was not allowed",
-    "minutes go from 1 to 60 and steps from 1 to 500", "the patch was only just opened, or a part of it was not. Look at it and press again",
-};
 
 static const char run_screen_busy_one[] = "One run is at work. The form and the open issues come back here when it has ended.";
 static const char run_screen_busy_two[] = "Two runs are at work. The form and the open issues come back here when one has ended.";
@@ -170,6 +156,8 @@ void run_screen_say_time(core_buf_t *into, const run_screen_sight *sight) {
     run_words_span(into, run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us));
 }
 
+enum { RUN_SCREEN_LISTED_FULL = LISTING_TITLE_MAX - 3 };
+
 static void put_title(core_buf_t *into, core_str_t title, size_t most) {
     size_t cut = most - RUN_SCREEN_DOTS;
     if (title.len <= most) {
@@ -202,28 +190,36 @@ void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
     else if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_words_agent(into, row->outcome, row->cause);
 }
 
-static void say_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
+static void say_stage_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
     const char *stage = at_stage <= RUN_STAGE_DISCARD ? run_screen_stages[at_stage] : run_screen_stages[0];
     run_words_put(into, "Publish is off, ");
     run_words_put(into, stage);
     run_words_put(into, " failed: ");
     run_words_reason(into, at_stage, reason);
     run_words_put(into, ".");
+}
+
+static void say_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
+    say_stage_failed(into, at_stage, reason);
     run_words_put(into, run_screen_again);
 }
 
-static const char *not_started(const run_ledger_row *row) {
-    if (row->cause != RUN_AGENT_CAUSE_EXIT || row->verdict != RUN_PATCH_EMPTY) return NULL;
-    if (row->exit_code == RUN_SCREEN_EXIT_NO_WAY) return run_screen_no_way;
-    return row->exit_code == RUN_SCREEN_EXIT_HOUR_FULL ? run_screen_hour_full : NULL;
+static void say_failed_run(core_buf_t *into, const run_ledger_book *ledger, const run_ledger_row *row) {
+    if (row->parent == 0u) {
+        say_failed(into, row->stage, row->reason);
+        return;
+    }
+    say_stage_failed(into, row->stage, row->reason);
+    run_words_put(into, " Retry starts from scratch, without the note.");
+    if (run_ledger_goes_on(ledger, run_ledger_find(ledger, row->parent))) {
+        bool key = row->stage == RUN_STAGE_BRIEF && row->reason == RUN_BRIEF_WHY_SECRET;
+        run_words_put(into, key ? " To send it again without the key, " : " To send it again, ");
+        run_words_count(into, "open the patch of run ", row->parent, ".");
+    }
+    run_words_put(into, " Discard removes the files of this run.");
 }
 
 static void say_no_patch(core_buf_t *into, const run_ledger_row *row) {
-    const char *words = not_started(row);
-    if (words != NULL) {
-        run_words_put(into, words);
-        return;
-    }
     run_words_put(into, "Publish is off: ");
     run_words_verdict(into, row->verdict);
     run_words_put(into, ".");
@@ -240,7 +236,8 @@ void run_screen_say_unpublished(core_buf_t *into, const run_ledger_row *row) {
     run_words_put(into, ".");
 }
 
-static void say_ready(core_buf_t *into, const run_ledger_row *row) {
+static void say_ready(core_buf_t *into, const run_ledger_book *ledger, const run_ledger_row *row) {
+    if (row->refused == 0u && run_screen_say_not_started(into, ledger, row)) return;
     if (row->verdict != RUN_PATCH_GOOD) {
         say_no_patch(into, row);
         return;
@@ -268,83 +265,33 @@ static void say_undiscarded(core_buf_t *into, const run_ledger_row *row) {
     run_words_put(into, ".");
 }
 
+static void say_parent(core_buf_t *into, const run_ledger_row *row) {
+    if (row == NULL || row->parent == 0u || !run_ledger_works(row)) return;
+    if (core_buf_len(into) > 0u) core_buf_put_char(into, ' ');
+    run_words_count(into, "Goes on from run ", row->parent, ".");
+}
+
+static void say_unchanged(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
+    const char *before;
+    if (row == NULL) return;
+    before = core_buf_str(into).len > 0u ? " " : "";
+    if (run_tools_say_unchanged(into, before, sight->ledger, row)) run_words_put(into, ".");
+}
+
 void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     uint8_t phase = row == NULL || row->phase > RUN_PHASE_DISCARDED ? RUN_PHASE_FREE : row->phase;
     run_words_put(into, run_screen_whys[phase]);
-    if (phase == RUN_PHASE_FAILED) say_failed(into, row->stage, row->reason);
+    if (phase == RUN_PHASE_FAILED) say_failed_run(into, sight->ledger, row);
     if (row != NULL && run_ledger_held(row)) {
         run_words_put(into, run_screen_full(sight) ? " Nothing is collected and nothing new starts: " : " Nothing is collected: ");
         run_words_reason(into, row->stage, row->reason);
         run_words_put(into, ". The factory tries again every 30 seconds.");
     }
-    if (phase == RUN_PHASE_READY) say_ready(into, row);
+    if (phase == RUN_PHASE_READY) say_ready(into, sight->ledger, row);
     say_undiscarded(into, row);
-}
-
-static const char *reason_of(const run_view *screen, const run_ledger_book *ledger) {
-    bool pressed = screen->answer == RUN_ANSWER_WRONG_STATE && screen->verb == RUN_VERB_PUBLISH;
-    if (pressed && run_ledger_half_done(run_ledger_find(ledger, screen->refused_run))) {
-        return "the agent was cut off, so its work may be half done. Retry or discard it";
-    }
-    if (screen->answer != RUN_ANSWER_UNREAD || screen->verb == RUN_VERB_PUBLISH) return run_screen_answers[screen->answer];
-    const run_ledger_row *row = run_ledger_find(ledger, screen->refused_run);
-    if (screen->verb == RUN_VERB_DISCARD && run_ledger_half_done(row)) {
-        return "its patch was only just opened, or is not open. Look at it and press again";
-    }
-    if (screen->verb == RUN_VERB_DISCARD && run_ledger_worth_a_look(row)) {
-        return "its patch can still be published and was only just opened, or is not open. Look at it and press again";
-    }
-    return "the page had just changed. Press again";
-}
-
-static const run_ledger_row *held_in_the_way(const run_screen_sight *sight) {
-    const run_ledger_row *same = run_ledger_working_on(sight->ledger, sight->screen->refused_issue);
-    const run_ledger_row *newest = run_screen_row(sight);
-    if (same == NULL && !run_screen_full(sight)) return NULL;
-    for (uint32_t index = 0; index < sight->ledger->used; index++) {
-        const run_ledger_row *row = &sight->ledger->rows[index];
-        if (row != newest && run_ledger_held(row) && (same == NULL || same == row)) return row;
-    }
-    return NULL;
-}
-
-static bool say_busy(core_buf_t *into, const run_screen_sight *sight) {
-    const run_view *screen = sight->screen;
-    if (screen->answer != RUN_ANSWER_BUSY) return false;
-    const run_ledger_row *held = held_in_the_way(sight);
-    if (held != NULL) {
-        run_words_count(into, "run ", held->run_id, "'s container is stuck");
-        return true;
-    }
-    if (run_ledger_working_on(sight->ledger, screen->refused_issue) != NULL) {
-        run_words_count(into, "issue #", screen->refused_issue, " is being worked on already");
-    } else if (run_ledger_working(sight->ledger) >= RUN_RUNS_MAX) {
-        run_words_put(into, "two runs are going");
-    } else {
-        run_words_put(into, reason_of(screen, sight->ledger));
-    }
-    return true;
-}
-
-static void say_refusal(core_buf_t *into, const run_screen_sight *sight) {
-    const run_view *screen = sight->screen;
-    if (screen->verb == RUN_VERB_STOP && screen->answer == RUN_ANSWER_WRONG_STATE) {
-        run_words_put(into, "that run can no longer be stopped");
-        return;
-    }
-    if (say_busy(into, sight)) return;
-    run_words_put(into, reason_of(screen, sight->ledger));
-}
-
-void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight) {
-    const run_view *screen = sight == NULL ? NULL : sight->screen;
-    if (screen == NULL || screen->answer <= RUN_ANSWER_TAKEN || screen->answer > RUN_ANSWER_UNREAD) return;
-    if (screen->verb == 0u || screen->verb > RUN_VERB_ISSUES) return;
-    run_words_put(into, run_screen_verbs[screen->verb]);
-    run_words_put(into, " was refused: ");
-    say_refusal(into, sight);
-    run_words_put(into, ".");
+    say_parent(into, row);
+    say_unchanged(into, sight, row);
 }
 
 uint32_t run_screen_issues_shown(const run_screen_sight *sight) {
@@ -451,7 +398,8 @@ static void put_path(core_buf_t *into, core_str_t path) {
 }
 
 void run_screen_say_title(core_buf_t *into, core_str_t title) {
-    put_title(into, title, RUN_SCREEN_TITLE_MAX);
+    core_buf_put_str(into, title);
+    if (title.len >= RUN_SCREEN_LISTED_FULL) run_words_put(into, "...");
 }
 
 void run_screen_say_file(core_buf_t *into, core_str_t row) {

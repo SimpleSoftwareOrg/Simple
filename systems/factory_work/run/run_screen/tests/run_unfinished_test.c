@@ -104,8 +104,48 @@ static void t_an_earlier_cut_off_run_is_listed_before_a_failed_one(ctest_t *test
 static void t_the_patch_page_of_a_cut_off_run_discards_but_does_not_publish(ctest_t *test) {
     (void)open_cut_off(1);
     (void)look_kit_patch(0, 1);
-    CHECK(test, offers("\"run_log_area\",\"patch_end\"]"));
+    CHECK(test, offers("\"run_log_area\",\"patch_low\"]") && look_kit_has("\"patch_open\",\"patch_close\"]"));
+    look_kit_ledger.rows[0].tries = RUN_TRIES_MAX;
+    CHECK(test, offers("\"run_log_area\",\"patch_low\"]") && !look_kit_has("\"patch_open\",\"patch_close\"]"));
     CHECK(test, look_kit_has("\"children\":[\"patch_discard\"]"));
+}
+
+static void t_a_cut_off_run_names_another_try_while_it_can_have_one(ctest_t *test) {
+    run_ledger_row *row = open_cut_off(1);
+    look_kit_view.verb = RUN_VERB_PUBLISH;
+    look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
+    look_kit_view.refused_run = row->run_id;
+    CHECK(test, said(run_screen_say_answer, "Publish was refused: the agent was cut off, so its work may be half done."
+                                            " Try again with a note, retry or discard it."));
+    row[1] = row[0];
+    row[1].run_id = LOOK_KIT_RUN + 1u;
+    row[1].parent = LOOK_KIT_RUN;
+    row[1].phase = RUN_PHASE_RUNNING;
+    look_kit_ledger.used = 2;
+    CHECK(test, said(run_screen_say_answer, "Publish was refused: the agent was cut off, so its work may be half done."
+                                            " Retry or discard it."));
+}
+
+static void t_the_patch_page_of_a_cut_off_run_says_why_publish_is_off(ctest_t *test) {
+    (void)open_cut_off(1);
+    (void)look_kit_patch(0, 2);
+    CHECK(test, offers("\"note\":\"Publish is off: the agent was cut off, so its work may be half done.\""));
+    CHECK(test, look_kit_has("Part 1 of 2.\"") && look_kit_has("\"patch_facts\",\"patch_note\",") && !look_kit_has("Publish needs all"));
+    look_kit_view.patch.what = RUN_SHOW_SAID;
+    CHECK(test, look_kit_emits() && !look_kit_has("Publish is off: the agent was cut off, so its work may be half done.\",\"back\""));
+}
+
+static void t_a_run_whose_agent_never_started_says_so_on_every_side(ctest_t *test) {
+    run_ledger_row *row = open_cut_off(1);
+    row->cause = RUN_AGENT_CAUSE_REFUSED;
+    look_kit_view.verb = RUN_VERB_PUBLISH;
+    look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
+    look_kit_view.refused_run = row->run_id;
+    CHECK(test, said(run_screen_say_answer, "Publish was refused: the agent did not start. Try again with a note, retry or discard it."));
+    row->tries = RUN_TRIES_MAX;
+    CHECK(test, said(run_screen_say_answer, "Publish was refused: the agent did not start. Retry or discard it."));
+    (void)look_kit_patch(0, 1);
+    CHECK(test, offers("\"note\":\"Publish is off: the agent did not start.\""));
 }
 
 static void t_a_refused_discard_does_not_say_publish(ctest_t *test) {
@@ -117,12 +157,75 @@ static void t_a_refused_discard_does_not_say_publish(ctest_t *test) {
                                             " Look at it and press again."));
 }
 
+enum { PARENT_RUN = 990 };
+
+static run_ledger_row *failed_follow_up(void) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_FAILED);
+    run_ledger_row *parent = &look_kit_ledger.rows[0];
+    row->stage = RUN_STAGE_BRIEF;
+    row->reason = RUN_BRIEF_WHY_SECRET;
+    row->parent = PARENT_RUN;
+    look_kit_ledger.rows[1] = *row;
+    *parent = (run_ledger_row){.run_id = PARENT_RUN, .issue = LOOK_KIT_ISSUE, .phase = RUN_PHASE_READY, .patch_bytes = LOOK_KIT_BYTES};
+    memset(parent->patch, LOOK_KIT_FILL, sizeof parent->patch);
+    look_kit_ledger.used = 2;
+    return &look_kit_ledger.rows[1];
+}
+
+static bool says_without_note(bool again) {
+    return says_part(run_screen_say_why, " Retry starts from scratch, without the note. ")
+        && says_part(run_screen_say_why, "Discard removes the files of this run.")
+        && says_part(run_screen_say_why, " To send it again without the key, open the patch of run 990. ") == again
+        && !says_part(run_screen_say_why, "starts the issue again");
+}
+
+static void t_a_failed_follow_up_says_that_retry_drops_the_note(ctest_t *test) {
+    (void)failed_follow_up();
+    CHECK(test, says_without_note(true));
+}
+
+static void t_only_a_refused_key_is_named_as_to_leave_out(ctest_t *test) {
+    failed_follow_up()->reason = RUN_BRIEF_WHY_UNCHECKED;
+    CHECK(test, says_part(run_screen_say_why, " To send it again, open the patch of run 990. "));
+    CHECK(test, !says_part(run_screen_say_why, "without the key"));
+    failed_follow_up()->stage = RUN_STAGE_CLONE;
+    CHECK(test, says_part(run_screen_say_why, " To send it again, open the patch of run 990. "));
+}
+
+static void t_the_patch_is_named_only_while_it_can_be_continued(ctest_t *test) {
+    (void)failed_follow_up();
+    look_kit_ledger.rows[0].tries = RUN_TRIES_MAX;
+    CHECK(test, says_without_note(false));
+    (void)failed_follow_up();
+    look_kit_ledger.rows[0].phase = RUN_PHASE_PUBLISHED;
+    CHECK(test, says_without_note(false));
+    (void)failed_follow_up();
+    look_kit_ledger.rows[0].phase = RUN_PHASE_DISCARDED;
+    CHECK(test, says_without_note(false));
+    (void)failed_follow_up();
+    look_kit_ledger.rows[0].run_id = PARENT_RUN - 1;
+    CHECK(test, says_without_note(false));
+}
+
+static void t_a_failed_run_that_followed_nothing_says_what_it_said(ctest_t *test) {
+    failed_follow_up()->parent = 0;
+    CHECK(test, says_part(run_screen_say_why, " Retry starts the issue again, Discard removes the files of this run."));
+    CHECK(test, !says_part(run_screen_say_why, "without the note"));
+}
+
 CTEST_SUITE("run_unfinished",
+            {"only_a_refused_key_is_named_as_to_leave_out", t_only_a_refused_key_is_named_as_to_leave_out},
+            {"a_failed_follow_up_says_that_retry_drops_the_note", t_a_failed_follow_up_says_that_retry_drops_the_note},
+            {"the_patch_is_named_only_while_it_can_be_continued", t_the_patch_is_named_only_while_it_can_be_continued},
+            {"a_failed_run_that_followed_nothing_says_what_it_said", t_a_failed_run_that_followed_nothing_says_what_it_said},
+            {"a_run_whose_agent_never_started_says_so_on_every_side", t_a_run_whose_agent_never_started_says_so_on_every_side},
             {"the_card_of_a_cut_off_run_has_no_discard_at_once", t_the_card_of_a_cut_off_run_has_no_discard_at_once},
             {"an_earlier_cut_off_run_is_discarded_from_its_patch", t_an_earlier_cut_off_run_is_discarded_from_its_patch},
             {"an_earlier_cut_off_run_is_listed_before_a_failed_one", t_an_earlier_cut_off_run_is_listed_before_a_failed_one},
             {"the_patch_page_of_a_cut_off_run_discards_but_does_not_publish",
              t_the_patch_page_of_a_cut_off_run_discards_but_does_not_publish},
+            {"a_cut_off_run_names_another_try_while_it_can_have_one", t_a_cut_off_run_names_another_try_while_it_can_have_one},
+            {"the_patch_page_says_why_publish_is_off", t_the_patch_page_of_a_cut_off_run_says_why_publish_is_off},
             {"a_refused_discard_does_not_say_publish", t_a_refused_discard_does_not_say_publish},
             {"a_ready_run_says_that_its_agent_did_not_finish", t_a_ready_run_says_that_its_agent_did_not_finish},
             {"a_cut_off_run_says_why_it_is_not_published", t_a_cut_off_run_says_why_it_is_not_published})

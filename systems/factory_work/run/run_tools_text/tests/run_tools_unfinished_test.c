@@ -40,10 +40,35 @@ static void t_a_publish_of_a_cut_off_run_is_refused_in_words(ctest_t *test) {
     fresh();
     run_tools_say_answer(&text, &answer, &book);
     CHECK(test, holds("run 1200 is ready, but its agent was cut off, so its work may be half done: retry or discard it"));
+    book.rows[0].patch_bytes = 1;
+    book.rows[0].patch[0] = 1;
+    fresh();
+    run_tools_say_answer(&text, &answer, &book);
+    CHECK(test, holds("so its work may be half done: try again with a note (factory_again), retry or discard it"));
     CHECK_EQ_STR(test, run_tools_unfinished_word(row), "not finished: the agent crashed");
     CHECK_EQ_STR(test, run_tools_unfinished_word(ended_as(RUN_AGENT_SUCCESS, RUN_AGENT_CAUSE_NONE)), "");
 }
 
+static void t_an_agent_that_never_started_is_said_to_have_not(ctest_t *test) {
+    run_answered answer = {.run_id = RUN, .verb = RUN_VERB_PUBLISH, .answer = RUN_ANSWER_WRONG_STATE};
+    const run_ledger_row *row = ended_as(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_REFUSED);
+    CHECK_EQ_STR(test, run_tools_unfinished_word(row), "not finished: the agent did not start");
+    fresh();
+    run_tools_say_answer(&text, &answer, &book);
+    CHECK(test, holds("run 1200 is ready, but its agent did not start: retry or discard it"));
+    book.rows[0].patch_bytes = 1;
+    book.rows[0].patch[0] = 1;
+    fresh();
+    run_tools_say_answer(&text, &answer, &book);
+    CHECK(test, holds("but its agent did not start: try again with a note (factory_again), retry or discard it"));
+    fresh();
+    run_tools_say_said(&text, row);
+    CHECK(test, holds("The agent did not start, so it said nothing"));
+    book.rows[0].verdict = RUN_PATCH_EMPTY;
+    CHECK_EQ_STR(test, run_tools_state_word(row), "the agent did not start");
+}
+
 CTEST_SUITE("run_tools_unfinished",
+            {"an_agent_that_never_started_is_said_to_have_not", t_an_agent_that_never_started_is_said_to_have_not},
             {"an_unfinished_run_is_not_only_ready", t_an_unfinished_run_is_not_only_ready},
             {"a_publish_of_a_cut_off_run_is_refused_in_words", t_a_publish_of_a_cut_off_run_is_refused_in_words})

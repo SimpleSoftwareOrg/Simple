@@ -1,0 +1,48 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "layout",
+    srcs = [
+        "src/layout_change.c",
+        "src/layout_check.c",
+        "src/layout_read.c",
+        "src/layout_tidy.c",
+        "src/layout_tree.c",
+        "src/layout_words.c",
+        "src/layout_write.c",
+    ],
+    headers = [
+        "layout.h",
+        "src/layout_internal.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "layouts_txt", src = "tests/layouts.txt", symbol = "layouts_txt", nul = True)
+
+c_library(
+    name = "layout_kit",
+    srcs = ["tests/layout_kit.c"],
+    headers = ["tests/layout_kit.h"],
+    exported_deps = [":layout"],
+)
+
+c_test(name = "layout_text_test", srcs = ["tests/layout_text_test.c"], deps = [":layout_kit", ":layouts_txt"])
+
+c_test(name = "layout_limits_test", srcs = ["tests/layout_limits_test.c"], deps = [":layout_kit"])
+
+c_test(name = "layout_change_test", srcs = ["tests/layout_change_test.c"], deps = [":layout_kit"])
+
+c_test(
+    name = "layout_random_test",
+    srcs = ["tests/layout_random_test.c"],
+    deps = [
+        ":layout_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "layout_change_fuzz", srcs = ["tests/layout_change_fuzz.c"], deps = [":layout_kit"])
+
+c_fuzz(name = "layout_text_fuzz", srcs = ["tests/layout_text_fuzz.c"], deps = [":layout_kit"])

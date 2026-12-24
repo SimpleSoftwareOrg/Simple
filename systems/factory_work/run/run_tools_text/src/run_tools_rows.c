@@ -184,6 +184,10 @@ static void put_least(core_buf_t *text, const run_ledger_said *said, uint32_t co
 }
 
 void run_tools_say_said(core_buf_t *text, const run_ledger_row *row) {
+    if (run_ledger_never_started(row)) {
+        run_tools_put(text, "The agent did not start, so it said nothing");
+        return;
+    }
     if (!run_ledger_has_said(row)) {
         run_tools_put(text, unread_word(row->said.status));
         return;
@@ -228,6 +232,13 @@ bool run_tools_working(const run_ledger_row *row) {
            row->phase == RUN_PHASE_PUBLISHING || row->phase == RUN_PHASE_DISCARDING;
 }
 
+bool run_tools_say_unchanged(core_buf_t *text, const char *before, const run_ledger_book *book, const run_ledger_row *row) {
+    if (!run_ledger_unchanged(book, row)) return false;
+    run_tools_put(text, before);
+    run_tools_put_number(text, "No change against run ", row->parent, "");
+    return true;
+}
+
 static void say_chain(core_buf_t *text, const run_tools_row_view *asked) {
     const run_ledger_row *follower = run_ledger_follower(asked->book, asked->row->run_id);
     if (asked->row->parent != 0u) {
@@ -236,6 +247,7 @@ static void say_chain(core_buf_t *text, const run_tools_row_view *asked) {
         core_buf_put_u64(text, RUN_TRIES_MAX);
     }
     if (follower != NULL) run_tools_put_number(text, "\ncontinued by: run ", follower->run_id, "");
+    (void)run_tools_say_unchanged(text, "\n", asked->book, asked->row);
 }
 
 static bool possible(const run_tools_row_view *asked, uint8_t verb) {

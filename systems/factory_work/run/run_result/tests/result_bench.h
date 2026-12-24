@@ -20,6 +20,7 @@ typedef struct result_bench_piece {
 } result_bench_piece;
 
 bool result_bench_open(void);
+const evtest *result_bench_view(void);
 void result_bench_steps(uint8_t harvest, uint8_t scan);
 evtest_rc result_bench_ended(uint64_t run_id);
 evtest_rc result_bench_cut_short(uint64_t run_id, uint8_t cause);

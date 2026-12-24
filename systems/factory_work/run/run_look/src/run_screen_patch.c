@@ -24,42 +24,54 @@ static bool is_said(const run_screen_patch *patch) {
     return patch != NULL && patch->what == RUN_SHOW_SAID;
 }
 
+static bool is_note(const run_screen_patch *patch) {
+    return patch != NULL && patch->what == RUN_SHOW_NOTE;
+}
+
+static bool is_other(const run_screen_patch *patch) {
+    return is_said(patch) || is_note(patch);
+}
+
 static bool is_read(const run_screen_patch *patch) {
-    return !is_said(patch) && is_whole(patch) && patch->read.parts >= patch->parts;
+    return !is_other(patch) && is_whole(patch) && patch->read.parts >= patch->parts;
 }
 
 static bool is_refused(const run_screen_patch *patch, const run_ledger_row *row) {
-    return !is_said(patch) && row != NULL && row->refused != 0u;
+    return !is_other(patch) && row != NULL && row->refused != 0u;
 }
 
 static bool is_failed(const run_screen_patch *patch, const run_ledger_row *row) {
-    return !is_said(patch) && run_screen_unpublished(row);
+    return !is_other(patch) && run_screen_unpublished(row);
 }
 
-static bool can_publish(const run_view *screen, const run_ledger_row *row) {
-    return run_screen_opened(screen, row) && run_ledger_can(row, RUN_VERB_PUBLISH);
+static bool is_cut_off(const run_screen_patch *patch, const run_ledger_row *row) {
+    return !is_other(patch) && run_ledger_half_done(row);
+}
+
+static bool can_publish(const run_screen_sight *sight, const run_ledger_row *row) {
+    return run_screen_opened(sight->screen, row) && run_ledger_can(row, RUN_VERB_PUBLISH) && run_ledger_continued_by(sight->ledger, row->run_id) == NULL;
 }
 
 bool run_screen_patch_publish(const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
-    return patch != NULL && can_publish(sight->screen, run_ledger_find(sight->ledger, patch->run_id));
+    return patch != NULL && can_publish(sight, run_ledger_find(sight->ledger, patch->run_id));
 }
 
 bool run_screen_patch_named(const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
-    return patch != NULL && !is_said(patch) && run_ledger_can(run_ledger_find(sight->ledger, patch->run_id), RUN_VERB_PUBLISH);
+    return patch != NULL && !is_other(patch) && run_ledger_can(run_ledger_find(sight->ledger, patch->run_id), RUN_VERB_PUBLISH);
 }
 
 bool run_screen_patch_kept(const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
-    return patch != NULL && !is_said(patch) && run_ledger_worth_a_look(run_ledger_find(sight->ledger, patch->run_id));
+    return patch != NULL && !is_other(patch) && run_ledger_worth_a_look(run_ledger_find(sight->ledger, patch->run_id));
 }
 
 bool run_screen_patch_noted(const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     if (patch == NULL) return false;
     const run_ledger_row *row = run_ledger_find(sight->ledger, patch->run_id);
-    return patch->marked > 0u || !is_whole(patch) || is_refused(patch, row) || is_failed(patch, row);
+    return (patch->marked > 0u && !is_note(patch)) || !is_whole(patch) || is_refused(patch, row) || is_failed(patch, row) || is_cut_off(patch, row);
 }
 
 static void say_run(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
@@ -68,6 +80,10 @@ static void say_run(core_buf_t *into, const run_screen_patch *patch, const run_l
 }
 
 static void say_title(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    if (is_note(patch)) {
+        run_words_count(into, "Note sent for run ", patch->run_id, "");
+        return;
+    }
     run_words_count(into, is_said(patch) ? "What the agent says, run " : "Patch of run ", patch->run_id, "");
     if (row == NULL) return;
     run_words_count(into, ", #", row->issue, ": ");
@@ -97,7 +113,17 @@ static void say_size(core_buf_t *into, const run_screen_patch *patch, const run_
     }
 }
 
+static void say_sent(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    run_words_count(into, "Sent to start this run from the patch of run ", row == NULL ? 0u : row->parent, "");
+    if (patch->parts > 1u) say_part(into, patch);
+    run_words_put(into, ".");
+}
+
 static void say_facts(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    if (is_note(patch)) {
+        say_sent(into, patch, row);
+        return;
+    }
     if (is_said(patch)) {
         say_source(into, patch);
         return;
@@ -105,7 +131,7 @@ static void say_facts(core_buf_t *into, const run_screen_patch *patch, const run
     say_size(into, patch, row);
     say_part(into, patch);
     if (!is_whole(patch)) return;
-    if (is_read(patch) || is_refused(patch, row)) {
+    if (is_read(patch) || is_refused(patch, row) || is_cut_off(patch, row)) {
         run_words_put(into, ".");
         return;
     }
@@ -123,13 +149,32 @@ static bool say_publish(core_buf_t *into, const run_screen_patch *patch, const r
         say_refused(into, row);
         return true;
     }
+    if (is_cut_off(patch, row)) {
+        run_words_put(into, "Publish is off: the agent ");
+        run_words_put(into, run_ledger_never_started(row) ? "did not start." : "was cut off, so its work may be half done.");
+        return true;
+    }
     if (!is_failed(patch, row)) return false;
     run_screen_say_unpublished(into, row);
     run_words_put(into, " Publish is still possible.");
     return true;
 }
 
+static void say_missing(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    if (is_whole(patch)) return;
+    if (!run_screen_note_withheld(row)) {
+        run_words_put(into, "The note is no longer kept.");
+        return;
+    }
+    run_words_put(into, row->reason == RUN_BRIEF_WHY_SECRET ? "Not shown: a key or a login token is in the note or in the issue."
+                                                            : "Not shown: the note was not checked for a key.");
+}
+
 static void say_note(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    if (is_note(patch)) {
+        say_missing(into, patch, row);
+        return;
+    }
     if (is_said(patch)) {
         if (!is_whole(patch)) run_words_put(into, "The stored text cannot be read, so it is not shown.");
         else run_words_count(into, "Places that look like a key or a path of this machine: ", patch->marked,
@@ -145,7 +190,7 @@ static void say_note(core_buf_t *into, const run_screen_patch *patch, const run_
 }
 
 static void say_words(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
-    if (is_said(patch) || row == NULL) return;
+    if (is_other(patch) || row == NULL) return;
     run_tools_say_said(into, row);
     run_words_put(into, row->has_report != 0u && run_ledger_claims(row) == RUN_SAID_CLAIMS_NEXT ? ". Its claimed checks go public." : ".");
 }
@@ -179,10 +224,10 @@ static void put_flag(json_writer_t *writer, const char *key, bool lit) {
     json_w_bool(writer, lit);
 }
 
-static void put_flags(json_writer_t *writer, const run_view *screen, const run_ledger_row *row) {
-    const run_screen_patch *patch = &screen->patch;
+static void put_flags(json_writer_t *writer, const run_screen_sight *sight, const run_ledger_row *row) {
+    const run_screen_patch *patch = &sight->screen->patch;
     bool whole = is_whole(patch);
-    put_flag(writer, "publish", can_publish(screen, row));
+    put_flag(writer, "publish", can_publish(sight, row));
     put_flag(writer, "earlier", whole && patch->part > 0u);
     put_flag(writer, "later", whole && patch->part + 1u < patch->parts);
     put_flag(writer, "said", run_ledger_has_words(row));
@@ -200,7 +245,13 @@ static void put_open(json_writer_t *writer, const run_screen_sight *sight, core_
         run_screen_put_member(writer, keys[index], core_buf_str(words));
     }
     put_name(writer, sight, row, words);
-    put_flags(writer, sight->screen, row);
+    core_buf_truncate(words, 0);
+    run_screen_say_chain(words, sight);
+    run_screen_put_member(writer, "chain", core_buf_str(words));
+    core_buf_truncate(words, 0);
+    run_screen_say_held(words, sight);
+    run_screen_put_member(writer, "held", core_buf_str(words));
+    put_flags(writer, sight, row);
 }
 
 void run_screen_put_patch(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words) {

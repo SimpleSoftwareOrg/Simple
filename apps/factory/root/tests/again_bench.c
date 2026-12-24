@@ -18,7 +18,7 @@ enum {
     AGENT_END_MS = 3000,
     RUN_MS = 15000,
     MOST_TURNS = 4000,
-    TOOLS = 15,
+    TOOLS = 15, AGENT_TOOL = 1,
     TOOL_HARVEST = 0,
     TOOL_PLAIN = 13,
     TOOL_SCAN = 14,
@@ -102,6 +102,11 @@ typedef struct record_count {
 static void give(simproc_chunk *chunk, bool newer) {
     chunk->bytes = newer ? NEWER : OLDER;
     chunk->len = newer ? sizeof NEWER - 1u : sizeof OLDER - 1u;
+}
+
+void again_bench_agent(int32_t code, int32_t exec_error) {
+    procs_world.programs[AGENT_TOOL].code = code;
+    procs_world.programs[AGENT_TOOL].exec_error = exec_error;
 }
 
 static void parent_died(void *context) {

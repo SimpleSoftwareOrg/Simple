@@ -97,15 +97,10 @@ static void content_bind_audit_fuzz_reply_calls(const uint8_t *data, size_t size
 static void content_bind_audit_fuzz_lookup_media(const uint8_t *data, size_t size, uint8_t control) {
     core_str_t input = content_bind_audit_fuzz_view(data, size, WORK_CONTENT_TEXT_MAX);
     core_str_t over_path = {.ptr = input.ptr, .len = WORK_MEDIA_DIR_MAX + 1u};
-    uint16_t key_code = 0u;
-    bool shift = false;
     uint32_t events = 0u;
     uint32_t bad = 0u;
     (void)cbind_field_code_of(input);
     (void)cbind_media_slot_of(input);
-    (void)cbind_ascii_key(control, &key_code, &shift);
-    (void)cbind_ascii_key(control, NULL, &shift);
-    (void)cbind_ascii_key(0x110000u, &key_code, NULL);
     (void)cbind_fail_reason_text(control);
     (void)cbind_fail_reason_text((uint8_t)(control + WORK_FAIL_MAX));
     (void)cbind_media_dir_ok(input);

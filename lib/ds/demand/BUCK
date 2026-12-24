@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "demand",
+    srcs = ["src/demand.c"],
+    headers = ["demand.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "demand_test", srcs = ["tests/demand_test.c"], deps = [":demand"])
+
+c_fuzz(name = "demand_fuzz", srcs = ["tests/demand_fuzz.c"], deps = [":demand"])

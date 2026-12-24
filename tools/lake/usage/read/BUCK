@@ -1,0 +1,31 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "read",
+    srcs = [
+        "src/usage_claude_read.c",
+        "src/usage_fields_read.c",
+        "src/usage_time_read.c",
+    ],
+    headers = ["usage_read.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jnum:jnum",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+        "//tools/lake/usage/record:record",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "usage_fields_read_test", srcs = ["tests/usage_fields_read_test.c"], deps = [":read"])
+
+c_test(name = "usage_time_read_test", srcs = ["tests/usage_time_read_test.c"], deps = [":read"])
+
+c_test(name = "usage_claude_read_test", srcs = ["tests/usage_claude_read_test.c"], deps = [":read"])
+
+c_fuzz(name = "usage_fields_read_fuzz", srcs = ["tests/usage_fields_read_fuzz.c"], deps = [":read"])
+
+c_fuzz(name = "usage_claude_read_fuzz", srcs = ["tests/usage_claude_read_fuzz.c"], deps = [":read"])

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # mcp-conformance.sh - black-box checks of the club MCP server `clubd` over HTTP on
 # loopback: the transport and protocol rules every tools-only MCP server answers (the two
-# protocol eras, headers, origins), then the club's own contract (15 family tools over 15
-# toolsets, each taking an action that names one of 99 operations, annotations, the caller
+# protocol eras, headers, origins), then the club's own contract (the family tools, as many as
+# the server's start line says, each taking an action that names one operation, annotations, the caller
 # read from Cf-Access-Jwt-Assertion, the feedback, people, money, staff, reservation, POS,
 # sync, cash ledger, notification, bank and invoice tools, start-up refusals, replay after a
 # restart and a torn or damaged event file).
@@ -30,7 +30,8 @@
 #             invented issuer and audience, and runs every check, including the ones that need the
 #             process: start-up refusals by exit code and message, the enforce mode on a second
 #             instance, replay after a restart and after SIGKILL, a torn tail and a damaged record in the
-#             event file, and the ticks an idle server stores. The server and its data are removed at the end.
+#             event file, and the clock ticks of a second instance that is left alone. Both servers and their
+#             data are removed at the end.
 #   external  mcp-conformance.sh http://127.0.0.1:PORT/mcp
 #             Against a server that is already running. It must run with ACCESS_MODE=log (the
 #             checks send unsigned test tokens). The checks that need the binary or the data
@@ -84,7 +85,7 @@ LEGACY_VERSION=2025-11-25
 # Python helper. All JSON and header parsing happens here.
 # --------------------------------------------------------------------------
 read -r -d '' PY <<'PYEOF'
-import base64, json, re, shutil, sys, tempfile
+import base64, json, re, shutil, struct, sys, tempfile
 from urllib.parse import urlsplit
 
 DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
@@ -371,11 +372,11 @@ def cmd_call(body, hdr, era):
 
 
 FAMILIES = ['calendar', 'people', 'sync', 'feedback', 'money', 'pos', 'reservations', 'shifts', 'cash',
-            'notifications', 'bank', 'invoices', 'books', 'monthend', 'labour']
-TOOLSETS = 15
+            'notifications', 'bank', 'invoices', 'books', 'monthend', 'labour',
+            'sales', 'knowhow', 'recipes', 'supply', 'cases', 'posting', 'inbox']
 ACTIONS = [
     ('list_upcoming_events', 'calendar', 'upcoming'), ('find_events', 'calendar', 'find'),
-    ('list_series', 'calendar', 'series'),
+    ('list_series', 'calendar', 'series'), ('get_event_content', 'calendar', 'content'),
     ('list_people', 'people', 'list'), ('add_person', 'people', 'add'), ('update_person', 'people', 'update'),
     ('remove_person', 'people', 'remove'),
     ('get_sync_status', 'sync', 'status'), ('sync_now', 'sync', 'run'),
@@ -427,9 +428,9 @@ ACTIONS = [
     ('export_schedule', 'labour', 'export'),
 ]
 READ_ONLY = {'calendar'}
-IDEMPOTENT = {'sync', 'money', 'notifications'}
+IDEMPOTENT = {'sync', 'money', 'notifications', 'sales', 'recipes', 'supply'}
 DESTRUCTIVE = {'people', 'feedback', 'pos', 'reservations', 'shifts', 'cash', 'notifications', 'bank', 'invoices',
-               'books', 'monthend'}
+               'books', 'monthend', 'recipes', 'cases', 'posting', 'inbox'}
 DESCRIPTION_LIMIT = 2048
 SCHEMA_KEYS = {
     'type', 'properties', 'required', 'additionalProperties', 'description', 'enum', 'minimum',
@@ -499,21 +500,36 @@ def verdict(label, ok, detail=''):
     emit('P' if ok else 'F', label, detail)
 
 
-def cmd_catalog(body, hdr, label):
+def action_enum(tool):
+    schema = tool.get('inputSchema') if isobj(tool.get('inputSchema')) else {}
+    action = schema.get('properties', {}).get('action', {}) if isobj(schema.get('properties')) else {}
+    enum = action.get('enum') if isobj(action) else None
+    return enum if islist(enum) else []
+
+
+def cmd_catalog(body, hdr, label, families, actions):
+    # families and actions are the counts of the server's start line, '-' when there is no log to read.
     try:
         tools = load(body, hdr)['result']['tools']
     except Exception as exc:
         emit('F', label + ' tools/list answers', str(exc))
         return 0
     names = [t.get('name') for t in tools if isobj(t)]
-    verdict(label + ' lists %d family tools' % len(FAMILIES), len(tools) == len(FAMILIES), 'got %d' % len(tools))
-    if names == FAMILIES:
-        verdict(label + ' lists the families in the registry order (%d toolsets)' % TOOLSETS, True)
+    listed = sum(len(action_enum(t)) for t in tools if isobj(t))
+    if families == '-':
+        verdict(label + ' lists at least the %d known family tools' % len(FAMILIES), len(tools) >= len(FAMILIES), 'got %d' % len(tools))
+    else:
+        verdict(label + ' lists as many family tools and actions as the start line says',
+                families == str(len(tools)) and actions == str(listed),
+                'start line: %s families, %s actions; listed: %d and %d' % (families or 'no', actions or 'no', len(tools), listed))
+    # The registry is append-only: the known families keep their order at the front.
+    if names[:len(FAMILIES)] == FAMILIES:
+        verdict(label + ' lists the known families in the registry order', True)
     else:
         missing = [n for n in FAMILIES if n not in names]
         extra = [n for n in names if n not in FAMILIES]
         detail = ('missing %s; unexpected %s' % (missing, extra)) if missing or extra else 'same names in another order: %s' % names
-        verdict(label + ' lists the families in the registry order (%d toolsets)' % TOOLSETS, False, detail)
+        verdict(label + ' lists the known families in the registry order', False, detail)
     by_name = {t['name']: t for t in tools if isobj(t) and isstr(t.get('name'))}
     bad = [n for n in by_name if not SNAKE.match(n)]
     verdict(label + ' tool names are lower snake case', not bad, ', '.join(bad))
@@ -570,7 +586,8 @@ def cmd_catalog(body, hdr, label):
 
 def family_checks(by_name, label):
     bad = []
-    for family in FAMILIES:
+    spelled = {f for _, f, _ in ACTIONS}
+    for family in (f for f in FAMILIES if f in spelled):
         tool = by_name.get(family, {})
         schema = tool.get('inputSchema') if isobj(tool.get('inputSchema')) else {}
         action = schema.get('properties', {}).get('action', {}) if isobj(schema.get('properties')) else {}
@@ -584,12 +601,35 @@ def family_checks(by_name, label):
         expected = ['- %s (%s): ' % (a, old) for old, f, a in ACTIONS if f == family]
         if len(lines) != len(expected) or any(not line.startswith(e) for line, e in zip(lines, expected)):
             bad.append('%s description lines' % family)
+    for family, tool in by_name.items():
+        if family in spelled:
+            continue
+        enum = action_enum(tool)
+        text = tool.get('description', '') if isstr(tool.get('description')) else ''
+        told = re.findall(r'(?m)^- ([a-z0-9_]+) \([a-z0-9_]+\): ', text)
+        if not enum or told != enum or tool.get('inputSchema', {}).get('required') != ['action']:
+            bad.append('%s actions %s, description lines %s' % (family, enum, told))
     verdict(label + ' each family lists its actions in its action enum and one description line each, old tool name in parentheses', not bad, '; '.join(bad[:6]))
 
 
 def cmd_actions():
     for old, family, action in ACTIONS:
         print(old, family, action)
+    return 0
+
+
+def cmd_more(body, hdr):
+    # The actions the catalog offers that ACTIONS does not name.
+    named = {(f, a) for _, f, a in ACTIONS}
+    for tool in load(body, hdr)['result']['tools']:
+        for action in action_enum(tool):
+            if (tool['name'], action) not in named:
+                print(tool['name'], action)
+    return 0
+
+
+def cmd_count(body, hdr):
+    print(len(load(body, hdr)['result']['tools']))
     return 0
 
 
@@ -688,6 +728,28 @@ def cmd_stable(path):
     return 0
 
 
+def cmd_ticks(path, low, high):
+    # The systems of the event file (lib/rt/rawfile/README.md) that hold a clock.tick of a second in low..high.
+    data = open(path, 'rb').read()
+    offset, opened, systems = 64, None, set()
+    while offset + 16 <= len(data):
+        _, size, system, kind, _, _ = struct.unpack_from('<IIHBBI', data, offset)
+        if size < 16 or offset + size > len(data):
+            break
+        if kind == 1:
+            length = struct.unpack_from('<I', data, offset + 16)[0]
+            time_us = struct.unpack_from('<q', data, offset + 40)[0]
+            opened = time_us if opened is None else opened
+            if length == 16:
+                missed, at_s, asked_s, zero = struct.unpack_from('<IIII', data, offset + 48)
+                if zero == 0 and missed < at_s and asked_s <= at_s and abs((time_us - opened) / 1e6 - at_s) < 3:
+                    if int(low) <= at_s <= int(high):
+                        systems.add(system)
+        offset += size
+    print(len(systems))
+    return 0
+
+
 def cmd_note(body, hdr, path):
     try:
         text = tool_text(load(body, hdr).get('result'))
@@ -705,7 +767,7 @@ COMMANDS = {
     'tmpdir': cmd_tmpdir, 'rmtree': cmd_rmtree, 'gen': cmd_gen, 'jstr': cmd_jstr,
     'mcpname': cmd_mcpname, 'tools': cmd_tools, 'call': cmd_call,
     'catalog': cmd_catalog, 'required': cmd_required, 'actions': cmd_actions, 'sametools': cmd_sametools,
-    'freeport': cmd_freeport,
+    'freeport': cmd_freeport, 'ticks': cmd_ticks, 'more': cmd_more, 'count': cmd_count,
     'note': cmd_note, 'localgap': cmd_localgap, 'futuredate': cmd_futuredate, 'stable': cmd_stable,
     'localday': cmd_localday, 'iban': cmd_iban, 'md5': cmd_md5, 'desclen': cmd_desclen,
 }
@@ -772,6 +834,8 @@ DATA=
 SERVER_LOG=
 SERVER_PID=
 ENFORCE_PID=
+IDLE_PID=
+IDLE_STARTED=
 LAST_PID=
 
 b64url() { base64 -w0 | tr '+/' '-_' | tr -d '='; }
@@ -800,6 +864,7 @@ stop_server() { # <pid> [signal]
 cleanup() {
   [ -z "$SERVER_PID" ] || stop_server "$SERVER_PID" KILL
   [ -z "$ENFORCE_PID" ] || stop_server "$ENFORCE_PID" KILL
+  [ -z "$IDLE_PID" ] || stop_server "$IDLE_PID" KILL
   py rmtree "$T"
 }
 
@@ -920,6 +985,11 @@ if [ -n "$CLUBD_BIN" ]; then
   else
     fail "[startup] a valid credentials file starts the service" "log: $(head -c 300 "$SERVER_LOG")"
   fi
+  # The quiet instance of section 15: nothing ever calls it. It runs beside the other checks.
+  mkdir -p "$T/data-idle"
+  start_server "$T/data-idle" "$(py freeport)" "$CRED_OK" "$T/idle.log"
+  IDLE_PID=$LAST_PID
+  IDLE_STARTED=$SECONDS
 fi
 
 STATUS=000
@@ -1428,14 +1498,20 @@ fi
 
 
 # --------------------------------------------------------------------------
-# 5. The tool catalogue: 15 family tools over 15 toolsets (99 actions), stable order, valid
+# 5. The tool catalogue: the family tools and their actions, stable order, valid
 #    schemas, annotations that are the union of each family's actions.
 # --------------------------------------------------------------------------
 list_any c-list
 check_status "[catalog] tools/list returns 200" 200
 cp "$BODY" "$T/catalog.b"
 cp "$HDR" "$T/catalog.h"
-emit_lines < <(py catalog "$BODY" "$HDR" "[catalog]")
+SAID_FAMILIES=-
+SAID_ACTIONS=-
+if [ "$MANAGED" = 1 ]; then
+  SAID_FAMILIES=$(sed -n 's/^tools .* families \([0-9]*\) of .*/\1/p' "$SERVER_LOG" | head -1)
+  SAID_ACTIONS=$(sed -n 's/^tools .* actions \([0-9]*\) of .*/\1/p' "$SERVER_LOG" | head -1)
+fi
+emit_lines < <(py catalog "$BODY" "$HDR" "[catalog]" "$SAID_FAMILIES" "$SAID_ACTIONS")
 
 list_any c-list2
 if cmp -s "$T/catalog.b" "$BODY"; then
@@ -1479,10 +1555,24 @@ while read -r old_tool family action; do
     BAD="$BAD $family/$action"
   fi
 done < <(py actions)
-if [ -z "$BAD" ]; then
-  pass "[families] each of the ${#FAMILY_OF[@]} actions answers a call with a tool result"
+MORE=0
+# The actions ACTIONS does not name come from the server's catalog and can erase or send: they are called only on
+# our own throwaway server, never on an address someone gave us.
+if [ "$MANAGED" = 1 ]; then
+  while read -r family action; do
+    MORE=$((MORE + 1))
+    tcall_raw act "$A" "$family" '{"action":"'"$action"'"}'
+    if [ "$STATUS" != 200 ] || ! py chk "$BODY" "$HDR" "isobj(r) and len(t) > 0" >/dev/null 2>&1; then
+      BAD="$BAD $family/$action"
+    fi
+  done < <(py more "$T/catalog.b" "$T/catalog.h")
 else
-  fail "[families] each of the ${#FAMILY_OF[@]} actions answers a call with a tool result" "no tool result:$BAD"
+  skip "[families] the actions only the catalog names answer a call with a tool result" "external mode: they can erase or send, and what stands behind the address is unknown"
+fi
+if [ -z "$BAD" ]; then
+  pass "[families] each of the $((${#FAMILY_OF[@]} + MORE)) actions answers a call with a tool result"
+else
+  fail "[families] each of the $((${#FAMILY_OF[@]} + MORE)) actions answers a call with a tool result" "no tool result:$BAD"
 fi
 tcall_raw fam-missing "$A" people '{"name":"Nobody"}'
 ck "[families] a call without action is a tool error that lists the actions" \
@@ -2110,7 +2200,7 @@ if [ "$MANAGED" = 1 ]; then
     fi
     list_any en-list2
     if [ "$STATUS" = 200 ]; then
-      expect "[enforce] tools/list without a token is served" "isobj(r) and len(r.get('tools', [])) == len(FAMILIES)"
+      expect "[enforce] tools/list without a token is served" "isobj(r) and len(r.get('tools', [])) == $(py count "$T/catalog.b" "$T/catalog.h")"
     else
       fail "[enforce] tools/list without a token is served" "HTTP $STATUS"
     fi
@@ -2227,27 +2317,35 @@ else
 fi
 
 # --------------------------------------------------------------------------
-# 15. A quiet server: with nothing to do and no outside system configured, the only records it appends are
-#     its ticks (stored by design in wave 5: 15 tick bindings, about 1,000 bytes a second, ruling CQ3), and it
-#     prints nothing but access lines and, per outside host, that its secret is not there (ruling CQ3).
+# 15. A quiet server. The host's clock ticks only the seconds a module asked for (lib/drv/clock/README.md, "the
+#     asked clock"), so it is judged by those seconds, not by a rate. The quiet instance has no calls and no
+#     secrets: its declarations are paced out in about the first half minute, and the start steps that do not yet
+#     know a time ask for second 60 (CLOCKWAKE_UNKNOWN_S), so clock ticks of several systems must be stored then,
+#     and none in seconds 45 to 55, which nothing asks for. The other instance prints only its table sizes, the
+#     serving and ready lines, access lines and, per outside host, that its secret is not there (ruling CQ3).
 # --------------------------------------------------------------------------
 if [ "$MANAGED" = 1 ]; then
-  SIZE1=$(stat -c %s "$DATA/events.raw" 2>/dev/null)
-  T1=$(date +%s)
-  sleep 10
-  SIZE2=$(stat -c %s "$DATA/events.raw" 2>/dev/null)
-  SECONDS_IDLE=$(( $(date +%s) - T1 ))
-  GROWTH=$(( ${SIZE2:-0} - ${SIZE1:-0} ))
-  if [ -n "$SIZE1" ] && [ -n "$SIZE2" ] && [ "$GROWTH" -ge $((250 * SECONDS_IDLE)) ] && [ "$GROWTH" -le $((1500 * (SECONDS_IDLE + 1))) ]; then
-    pass "[idle] $SECONDS_IDLE idle seconds append only the ticks to the event file ($GROWTH bytes, 250 to 1,500 a second)"
+  WAIT=$((IDLE_STARTED + 70 - SECONDS))
+  [ "$WAIT" -le 0 ] || sleep "$WAIT"
+  ASKED=$(py ticks "$T/data-idle/events.raw" 60 66 2>/dev/null)
+  BETWEEN=$(py ticks "$T/data-idle/events.raw" 45 55 2>/dev/null)
+  stop_server "$IDLE_PID" KILL
+  IDLE_PID=
+  if [ "${ASKED:-0}" -ge 2 ]; then
+    pass "[idle] a quiet server stores the ticks of the second its start steps asked for (60; $ASKED systems)"
   else
-    fail "[idle] idle seconds append only the ticks to the event file" "events.raw was ${SIZE1:-missing} bytes, then ${SIZE2:-missing} after $SECONDS_IDLE s"
+    fail "[idle] a quiet server stores the ticks of the second its start steps asked for (60)" "${ASKED:-no} systems with a tick in seconds 60 to 66; log: $(head -c 300 "$T/idle.log")"
   fi
-  ODD=$(grep -Ev '^(serving |ready$|clubd: access |clubd: https: [a-z0-9.-]+: the [a-z]+ could not be filled \(no secret\); last secret asked: [A-Z0-9_]+$)' "$SERVER_LOG" | head -3)
-  if [ -z "$ODD" ]; then
-    pass "[idle] the server's own output holds only the serving and ready lines, access lines and missing-secret lines"
+  if [ "${BETWEEN:-x}" = 0 ]; then
+    pass "[idle] a quiet server stores no tick in seconds 45 to 55, which nothing asked for"
   else
-    fail "[idle] the server's own output holds only the serving and ready lines, access lines and missing-secret lines" "$ODD"
+    fail "[idle] a quiet server stores no tick in seconds 45 to 55, which nothing asked for" "${BETWEEN:-unreadable} systems with a tick"
+  fi
+  ODD=$(grep -Ev '^(tools [0-9]+ of [0-9]+, actions [0-9]+ of [0-9]+, families [0-9]+ of [0-9]+, list bytes [0-9]+ of [0-9]+$|serving |ready$|clubd: access |clubd: https: [a-z0-9.-]+: the [a-z]+ could not be filled \(no secret\); last secret asked: [A-Z0-9_]+$)' "$SERVER_LOG" | head -3)
+  if [ -z "$ODD" ]; then
+    pass "[idle] the server's own output holds only the table sizes, the serving and ready lines, access lines and missing-secret lines"
+  else
+    fail "[idle] the server's own output holds only the table sizes, the serving and ready lines, access lines and missing-secret lines" "$ODD"
   fi
   LEAK=
   for needle in "@example.com" "conf-" "eyJ" "${ISSUER#https://}" "$AUDIENCE" "SECRET" "not-a-real-signature"; do
@@ -2261,7 +2359,7 @@ if [ "$MANAGED" = 1 ]; then
     fail "[idle] the log never holds a caller's email, a token, the issuer or the audience" "found:$LEAK"
   fi
 else
-  skip "[idle] a quiet server appends nothing; the log holds no secrets" "needs CLUBD_BIN (the log file and the data directory)"
+  skip "[idle] a quiet server ticks only asked seconds; the log holds no secrets" "needs CLUBD_BIN (the log file and the data directory)"
 fi
 
 # --------------------------------------------------------------------------

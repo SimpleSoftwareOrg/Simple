@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "placerule",
+    srcs = [
+        "src/placerule_order.c",
+        "src/placerule_place.c",
+    ],
+    headers = ["placerule.h"],
+    exported_deps = ["//lib/ds/demand:demand"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "placerule_kit",
+    srcs = ["tests/placerule_kit.c"],
+    headers = ["tests/placerule_kit.h"],
+    exported_deps = [
+        ":placerule",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(name = "placerule_order_test", srcs = ["tests/placerule_order_test.c"], deps = [":placerule_kit"])
+
+c_test(name = "placerule_fits_test", srcs = ["tests/placerule_fits_test.c"], deps = [":placerule_kit"])
+
+c_test(name = "placerule_place_test", srcs = ["tests/placerule_place_test.c"], deps = [":placerule_kit"])
+
+c_fuzz(name = "placerule_fuzz", srcs = ["tests/placerule_fuzz.c"], deps = [":placerule_kit"])

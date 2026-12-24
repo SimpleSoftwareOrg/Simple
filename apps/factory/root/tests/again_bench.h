@@ -24,6 +24,7 @@ bool again_bench_refuses(const char *action, uint64_t run_id, const char *want);
 const run_ledger_row *again_bench_row(uint64_t run_id);
 void again_bench_newer(bool harvest, bool publish);
 void again_bench_report(void);
+void again_bench_agent(int32_t code, int32_t exec_error);
 void again_bench_apply_other(void);
 bool again_bench_shows(const char *action, uint64_t run_id);
 void again_bench_scan(char letter, int32_t code);

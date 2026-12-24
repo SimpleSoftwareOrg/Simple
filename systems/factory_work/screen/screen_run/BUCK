@@ -11,6 +11,7 @@ c_library(
         "src/screen_run_glue.h",
     ],
     deps = [
+        "//lib/fmt/hmac:hmac",
         "//lib/fmt/jpull:jpull",
         "//lib/mod/ui/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
@@ -31,6 +32,18 @@ c_test(
     deps = [
         ":screen_run",
         "//lib/base/core:core",
+        "//systems/factory_work/screen/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "screen_again_test",
+    srcs = ["tests/screen_again_test.c"],
+    deps = [
+        ":screen_run",
+        "//lib/base/core:core",
+        "//lib/mod/ui/catalog:catalog",
+        "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/screen/catalog:catalog",
     ],
 )

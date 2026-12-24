@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "systems/factory_work/run/listing/listing.h"
 #include "systems/factory_work/run/run_book/run_book.h"
@@ -8,6 +9,8 @@
 static const uint64_t RUN_LEDGER_MIX = 1099511628211u;
 
 enum { RUN_LEDGER_SIGNAL_EXIT = 128, RUN_LEDGER_SIGNALS = 64 };
+
+enum { RUN_LEDGER_EXIT_NO_WAY = 69, RUN_LEDGER_EXIT_HOUR_FULL = 75, RUN_LEDGER_EXIT_NO_CONTAINER = 125 };
 
 uint32_t run_ledger_index(const run_ledger_book *book, uint64_t run_id) {
     uint32_t used;
@@ -126,8 +129,25 @@ static bool exit_of_signal(const run_ledger_row *row) {
     return row->exit_code > RUN_LEDGER_SIGNAL_EXIT && row->exit_code <= RUN_LEDGER_SIGNAL_EXIT + RUN_LEDGER_SIGNALS;
 }
 
+static bool no_container(const run_ledger_row *row) {
+    return row->cause == RUN_AGENT_CAUSE_EXIT && row->exit_code == RUN_LEDGER_EXIT_NO_CONTAINER;
+}
+
+static bool did_nothing(const run_ledger_row *row) {
+    return run_ledger_has_said(row) && row->said.commands == 0u && row->said.message == 0u;
+}
+
+bool run_ledger_never_started(const run_ledger_row *row) {
+    if (row == NULL) return false;
+    if (row->cause == RUN_AGENT_CAUSE_REFUSED) return true;
+    if (row->cause != RUN_AGENT_CAUSE_EXIT) return false;
+    if (no_container(row)) return did_nothing(row);
+    return row->exit_code == RUN_LEDGER_EXIT_NO_WAY || row->exit_code == RUN_LEDGER_EXIT_HOUR_FULL;
+}
+
 bool run_ledger_cut_off(const run_ledger_row *row) {
     if (row == NULL) return false;
+    if (run_ledger_never_started(row) || no_container(row)) return true;
     if (row->cause == RUN_AGENT_CAUSE_LOST || row->cause == RUN_AGENT_CAUSE_KILLED) return true;
     return row->cause == RUN_AGENT_CAUSE_SIGNAL || exit_of_signal(row);
 }
@@ -194,12 +214,29 @@ bool run_ledger_may_follow(const run_ledger_row *row) {
     return run_ledger_worth_a_look(row) && run_ledger_has_patch(row);
 }
 
+bool run_ledger_unchanged(const run_ledger_book *book, const run_ledger_row *row) {
+    const run_ledger_row *parent;
+    if (book == NULL || row == NULL || row->phase != RUN_PHASE_READY || row->parent == 0u) return false;
+    if (run_ledger_never_started(row) || !run_ledger_may_follow(row)) return false;
+    parent = run_ledger_find(book, row->parent);
+    return run_ledger_has_patch(parent) && memcmp(parent->patch, row->patch, sizeof row->patch) == 0;
+}
+
 const run_ledger_row *run_ledger_follower(const run_ledger_book *book, uint64_t run_id) {
     if (run_id == 0u) return NULL;
     for (uint32_t index = rows_used(book); index > 0u; index--) {
         if (book->rows[index - 1u].parent == run_id) return &book->rows[index - 1u];
     }
     return NULL;
+}
+
+uint64_t run_ledger_pressed_after(const run_ledger_book *book, uint64_t run_id) {
+    if (run_id == 0u) return 0;
+    for (uint32_t index = rows_used(book); index > 0u; index--) {
+        const run_ledger_row *row = &book->rows[index - 1u];
+        if (row->parent == run_id && row->source == RUN_SOURCE_SCREEN) return row->run_id;
+    }
+    return 0;
 }
 
 const run_ledger_row *run_ledger_continued_by(const run_ledger_book *book, uint64_t run_id) {
@@ -209,6 +246,11 @@ const run_ledger_row *run_ledger_continued_by(const run_ledger_book *book, uint6
         if (row->parent == run_id && run_ledger_works(row)) return row;
     }
     return NULL;
+}
+
+bool run_ledger_goes_on(const run_ledger_book *book, const run_ledger_row *row) {
+    if (!run_ledger_may_follow(row) || row->tries >= RUN_TRIES_MAX) return false;
+    return run_ledger_continued_by(book, row->run_id) == NULL;
 }
 
 static uint8_t ending_of_success(uint8_t verdict) {
@@ -222,6 +264,7 @@ bool run_ledger_ran_out(const run_ledger_row *row) {
 static uint8_t ending_of_agent(const run_ledger_row *row) {
     if (row->cause == RUN_AGENT_CAUSE_LOST) return RUN_ENDING_LOST;
     if (row->cause == RUN_AGENT_CAUSE_STOPPED) return RUN_ENDING_STOPPED;
+    if (run_ledger_never_started(row)) return RUN_ENDING_NOT_STARTED;
     if (row->outcome == RUN_AGENT_CRASHED) return RUN_ENDING_CRASHED;
     if (row->outcome == RUN_AGENT_TIMEOUT) return RUN_ENDING_TIMEOUT;
     if (row->outcome == RUN_AGENT_QUOTA) return RUN_ENDING_QUOTA;

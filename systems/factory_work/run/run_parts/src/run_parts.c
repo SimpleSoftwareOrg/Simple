@@ -2,7 +2,7 @@
 #include <stdint.h>
 
 #include "systems/factory_work/run/run_parts/run_parts.h"
-#include "systems/factory_work/run/run_parts/src/run_parts_disk.h"
+#include "systems/factory_work/run/run_parts/src/run_parts_again.h"
 
 static const run_screen_prop root_props[] = {
     {"child", "\"run_page\""},
@@ -68,10 +68,11 @@ static const run_screen_prop issue_row_props[] = {
 static const run_screen_prop issue_text_props[] = {
     {"text", "{\"@call\":\"formatString\",\"args\":{\"value\":\"#${id} ${t}\"}}"},
     {"weight", "1"},
+    {"juiVerbatim", "true"},
 };
 static const run_screen_prop issue_start_props[] = {
     {"child", "\"issue_start_label\""},
-    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Start ${id}\"}}}"},
+    {"@accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Start ${id}\"}}}"},
     {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"listed\":true,\"issue\":{\"@path\":\"id\"},"
                "\"minutes\":{\"@path\":\"/minutes\"},\"steps\":{\"@path\":\"/steps\"}}}}"},
 };
@@ -100,13 +101,14 @@ static const run_screen_prop earlier_row_props[] = {
 static const run_screen_prop earlier_text_props[] = {
     {"text", "{\"@path\":\"t\"}"},
     {"weight", "1"},
+    {"juiVerbatim", "true"},
 };
 static const run_screen_prop earlier_publishes_props[] = {
     {"children", "{\"path\":\"publish\",\"componentId\":\"earlier_publish\"}"},
 };
 static const run_screen_prop earlier_publish_props[] = {
     {"child", "\"earlier_publish_label\""},
-    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Publish ${id}\"}}}"},
+    {"@accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Publish ${id}\"}}}"},
     {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
 };
 static const run_screen_prop earlier_publish_label_props[] = {
@@ -117,7 +119,7 @@ static const run_screen_prop earlier_drops_props[] = {
 };
 static const run_screen_prop earlier_drop_props[] = {
     {"child", "\"earlier_drop_label\""},
-    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Discard ${id}\"}}}"},
+    {"@accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Discard ${id}\"}}}"},
     {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
 };
 static const run_screen_prop earlier_drop_label_props[] = {
@@ -128,7 +130,7 @@ static const run_screen_prop earlier_discards_props[] = {
 };
 static const run_screen_prop earlier_discard_props[] = {
     {"child", "\"earlier_discard_label\""},
-    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Discard ${id}\"}}}"},
+    {"@accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Discard ${id}\"}}}"},
     {"action", "{\"event\":{\"name\":\"discard\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
 };
 static const run_screen_prop earlier_discard_label_props[] = {
@@ -139,7 +141,7 @@ static const run_screen_prop earlier_retries_props[] = {
 };
 static const run_screen_prop earlier_retry_props[] = {
     {"child", "\"earlier_retry_label\""},
-    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Retry ${id}\"}}}"},
+    {"@accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Retry ${id}\"}}}"},
     {"action", "{\"event\":{\"name\":\"retry\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
 };
 static const run_screen_prop earlier_retry_label_props[] = {
@@ -182,6 +184,7 @@ static const run_screen_prop run_phase_props[] = {
 };
 static const run_screen_prop run_facts_props[] = {
     {"text", "{\"@path\":\"/facts\"}"},
+    {"juiVerbatim", "true"},
 };
 static const run_screen_prop run_result_props[] = {
     {"text", "{\"@path\":\"/result\"}"},
@@ -209,7 +212,7 @@ static const run_screen_prop run_stop_label_props[] = {
 };
 static const run_screen_prop run_stopped_props[] = {
     {"child", "\"run_stopped_label\""},
-    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Stop, this run has ended\"}}}"},
+    {"@accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Stop, this run has ended\"}}}"},
     {"action", "{\"event\":{\"name\":\"stop\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
     {"@checks", "[{\"condition\":{\"@path\":\"/can/stop\"},\"message\":\"This run has ended\"}]"},
 };
@@ -277,6 +280,7 @@ static const run_screen_prop patch_title_props[] = {
 };
 static const run_screen_prop patch_name_props[] = {
     {"text", "{\"@path\":\"/patch/name\"}"},
+    {"juiVerbatim", "true"},
 };
 static const run_screen_prop patch_facts_props[] = {
     {"text", "{\"@path\":\"/patch/facts\"}"},
@@ -480,5 +484,5 @@ static const run_screen_part run_screen_parts[] = {
 
 const run_screen_part *run_screen_part_at(uint32_t index) {
     const uint32_t count = sizeof run_screen_parts / sizeof run_screen_parts[0];
-    return index < count ? &run_screen_parts[index] : run_screen_disk_part_at(index - count);
+    return index < count ? &run_screen_parts[index] : run_screen_again_part_at(index - count);
 }

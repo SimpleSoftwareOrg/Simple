@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "hwline",
+    srcs = [
+        "src/hwline_names.c",
+        "src/hwline_read.c",
+        "src/hwline_write.c",
+    ],
+    headers = [
+        "hwline.h",
+        "src/hwline_names.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "hwline_test",
+    srcs = ["tests/hwline_test.c"],
+    deps = [":hwline"],
+)
+
+c_fuzz(
+    name = "hwline_fuzz",
+    srcs = ["tests/hwline_fuzz.c"],
+    deps = [":hwline"],
+)

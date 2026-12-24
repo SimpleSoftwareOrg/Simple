@@ -170,12 +170,19 @@ static void t_a_press_opens_a_part_of_the_patch(ctest_t *test) {
     CHECK_EQ_U64(test, verb_of("patch", "run"), SCREEN_RUN_NONE);
 }
 
+static void t_a_press_opens_the_note(ctest_t *test) {
+    run_show_asked want = {.run_id = 715, .what = RUN_SHOW_NOTE};
+    CHECK(test, shows("patch", "run", "{\"run\":\"715\",\"what\":5}", &want));
+}
+
 static void t_the_module_emits_the_ask(ctest_t *test) {
     const ev_handler *handler = &screen_run_module.handlers[0];
     CHECK_EQ_STR(test, screen_run_module.name, "screen.run");
     CHECK_EQ_U64(test, screen_run_module.handler_count, 1u);
     CHECK_EQ_U64(test, handler->kind, SCREEN_UI_ACTION);
-    CHECK_EQ_U64(test, handler->emit_count, 3u);
+    CHECK_EQ_U64(test, handler->emit_count, 4u);
+    CHECK_EQ_U64(test, handler->emits[3].kind, RUN_AGAIN_ASKED);
+    CHECK(test, handler->emits[3].entry == &run_again_asked_entry);
     CHECK_EQ_U64(test, handler->emits[2].kind, RUN_START_ASKED);
     CHECK(test, handler->emits[2].entry == &run_start_asked_entry);
     CHECK_EQ_U64(test, handler->emits[1].kind, RUN_SHOW_ASKED);
@@ -187,6 +194,7 @@ static void t_the_module_emits_the_ask(ctest_t *test) {
 }
 
 CTEST_SUITE("screen_run",
+            {"a_press_opens_the_note", t_a_press_opens_the_note},
             {"every_action_has_its_verb", t_every_action_has_its_verb},
             {"other_lines_are_ignored", t_other_lines_are_ignored},
             {"the_issue_is_text_or_a_number", t_the_issue_is_text_or_a_number},

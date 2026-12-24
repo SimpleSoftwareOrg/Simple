@@ -19,6 +19,13 @@ static bool say_changed_setup(posting_view_buf *buf, const posting_view_ctx *ctx
     return true;
 }
 
+static void say_nowhere(posting_view_buf *buf, const posting_view_ctx *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posts_entry *entry = posts_find(ctx->facts.posts, post_id);
+    approval_words_post post = {.content = ctx->facts.content, .post_id = post_id};
+    if (entry != NULL) post.channel = entry->channel;
+    approval_words_put_nowhere_note(buf, &post);
+}
+
 static void format_period_lines(posting_view_buf *buf, const posting_view_ctx *ctx) {
     ev_bytes tail = ctx->tail;
     uint32_t approved = answer_words_approved(tail, ctx->scratch->approved_ids[0]);
@@ -29,6 +36,7 @@ static void format_period_lines(posting_view_buf *buf, const posting_view_ctx *c
         if (!say_changed_setup(buf, ctx, tail.bytes + start, idx - start)) answer_words_period_line(buf, tail.bytes + start, idx - start);
         if (idx - start >= 36u && tail.bytes[start + 33u] == '1') {
             if (own < approved) posting_view_say_approved(buf, ctx, own, approved);
+            if (own < approved) say_nowhere(buf, ctx, ctx->scratch->approved_ids[own]);
             posting_view_buf_raw(buf, "\n", 1u);
             own += 1u;
         }
@@ -69,28 +77,32 @@ static void put_answer_words(posting_view_buf *buf, const posting_view_ctx *ctx)
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
+static approval_words_post answered_post(const posting_view_ctx *ctx) {
+    const posts_entry *entry = posts_find(ctx->facts.posts, ctx->answer->post_id);
+    approval_words_post post = {.content = ctx->facts.content, .post_id = ctx->answer->post_id};
+    if (entry == NULL) return post;
+    post.channel = entry->channel;
+    post.state = entry->state;
+    post.next = posting_facts_next_change(&ctx->facts, entry);
+    return post;
+}
+
 static void render_schedule(posting_view_buf *buf, const posting_view_ctx *ctx) {
+    const approval_words_post post = answered_post(ctx);
+    approval_words_put_nowhere(buf, &post);
     put_answer_words(buf, ctx);
     if (posting_view_say_scheduled(buf, ctx)) return;
     answer_words_scheduled(buf, ctx->answer);
 }
 
-static void put_what_goes_out(posting_view_buf *buf, const posting_view_ctx *ctx) {
-    const posts_entry *entry = posts_find(ctx->facts.posts, ctx->answer->post_id);
-    approval_words_post post = {.content = ctx->facts.content, .post_id = ctx->answer->post_id};
-    if (entry != NULL) {
-        post.channel = entry->channel;
-        post.state = entry->state;
-        post.next = posting_facts_next_change(&ctx->facts, entry);
-    }
-    approval_words_approved_for(buf, &post);
-}
-
 static void render_decision(posting_view_buf *buf, const posting_view_ctx *ctx) {
+    const approval_words_post post = answered_post(ctx);
+    const bool is_approved = ctx->answer->action == POSTING_TOOL_APPROVE;
+    if (is_approved) approval_words_put_nowhere(buf, &post);
     answer_words_decided(buf, ctx->answer);
     memcpy(ctx->scratch->approved_ids[0], ctx->answer->post_id, EDITORIAL_ID_BYTES);
-    if (ctx->answer->action == POSTING_TOOL_APPROVE) {
-        put_what_goes_out(buf, ctx);
+    if (is_approved) {
+        approval_words_approved_for(buf, &post);
         posting_view_say_approved(buf, ctx, 0u, 1u);
     }
     posting_view_buf_raw(buf, "\n", 1u);

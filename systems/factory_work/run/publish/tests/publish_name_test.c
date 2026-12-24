@@ -54,10 +54,29 @@ static void t_a_title_cannot_skip_the_checks(ctest_t *test) {
     CHECK(test, plain("[sk\xe2\x80\x8bip ci] [#skip ci@]", "skip ci skip ci"));
 }
 
+static const char *cut_family(void) {
+    static char want[PUBLISH_TITLE_MAX - 3];
+    memset(want, 'a', sizeof want - 1u);
+    memcpy(want + (PUBLISH_TITLE_MAX - 8), "\U0001F468", 4u);
+    want[sizeof want - 1u] = '\0';
+    return want;
+}
+
 static void t_a_title_hides_nothing(ctest_t *test) {
     CHECK(test, plain("a\xc2\x85" "b\xc2\xad" "c\xd8\x9c" "d\xe1\xa0\x8e" "e\xe2\x80\x8b" "f", "abcdef"));
     CHECK(test, plain("a\xe2\x80\xae" "b\xe2\x81\xa6" "c\xef\xbb\xbf" "d\xef\xbf\xb9" "e\xf3\xa0\x81\x81" "f", "abcdef"));
     CHECK(test, plain("a\xc2\xa0\xe2\x80\xa6z", "a\xc2\xa0\xe2\x80\xa6z"));
+}
+
+static void t_a_title_keeps_an_emoji_whole(ctest_t *test) {
+    static char title[LONG_TITLE];
+    CHECK(test, plain("Party \u2764\uFE0F!", "Party \u2764\uFE0F!"));
+    CHECK(test, plain("\U0001F468\u200D\U0001F469\u200D\U0001F467", "\U0001F468\u200D\U0001F469\u200D\U0001F467"));
+    CHECK(test, plain("a\uFE0F\uFE0Fb", "ab"));
+    CHECK(test, plain("\u2764#\uFE0F:\u200D//", "\u2764//"));
+    memset(title, 'a', sizeof title);
+    memcpy(title + (PUBLISH_TITLE_MAX - 8), "\U0001F468\u200D\U0001F469", 11u);
+    CHECK(test, titled(title, PUBLISH_TITLE_MAX + 3u, cut_family()));
 }
 
 static void t_a_title_links_no_issue(ctest_t *test) {
@@ -92,6 +111,7 @@ CTEST_SUITE("publish_name",
             {"a_hostile_title_is_plain", t_a_hostile_title_is_plain},
             {"a_title_cannot_skip_the_checks", t_a_title_cannot_skip_the_checks},
             {"a_title_hides_nothing", t_a_title_hides_nothing},
+            {"a_title_keeps_an_emoji_whole", t_a_title_keeps_an_emoji_whole},
             {"a_title_links_no_issue", t_a_title_links_no_issue},
             {"an_empty_title_names_the_issue", t_an_empty_title_names_the_issue},
             {"a_long_title_is_cut_at_a_border", t_a_long_title_is_cut_at_a_border})

@@ -16,6 +16,7 @@
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/editorial/pub_follow/pub_follow.h"
+#include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/editorial/pub_marks/pub_marks.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
@@ -84,6 +85,7 @@ schedule_state *posting_ask_bench_schedule(void);
 week_batch_state *posting_ask_bench_week_batch(void);
 pub_follow_state *posting_ask_bench_follow(void);
 pub_marks_state *posting_ask_bench_marks(void);
+posting_alerts_state *posting_ask_bench_alerts(void);
 
 void posting_ask_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num);
 void posting_ask_bench_hex(const uint8_t *bytes, size_t len, char *out);

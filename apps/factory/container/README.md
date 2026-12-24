@@ -131,6 +131,11 @@ crashing program leaves its memory as `core.N` in the run's folder on the host. 
 
 A run with agy's login
 gets a second 2 GiB tmpfs, `/run/factory/tmp`, for the programs that a build makes and starts (#839); it counts in the container's
-memory as well. The login's copy is under `HOME`, not there. Measured with JUI's main of 23 December 2026, twice in one container:
-`gate_job.sh` held at most 907 MiB of it, `build.sh linux` none, nothing stayed after either, and the container's memory peak was
-3.6 GiB of 8 GiB.
+memory as well. The login's copy is under `HOME`, not there. `build.sh linux` uses none of it, and nothing stays after either. The
+most that `gate_job.sh` held of its 2,048 MiB grows with JUI; compare the next one with these:
+
+| JUI's main | most in `/run/factory/tmp` | the container's memory peak, of 8,192 MiB, with `build.sh linux` |
+|---|---|---|
+| 23 December 2026 | 907 MiB | 3,644 MiB |
+| 24 December 2026, c3d7439 | 994 MiB | 3,874 MiB |
+| 24 December 2026, fccfce8e | 1,053 MiB | 3,979 MiB |

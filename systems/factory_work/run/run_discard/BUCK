@@ -46,3 +46,12 @@ c_test(
     srcs = ["tests/run_discard_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "run_discard_ends_test",
+    srcs = ["tests/run_discard_ends_test.c"],
+    deps = [
+        ":bench",
+        "//systems/factory_work/run/run_keep:ends_once",
+    ],
+)

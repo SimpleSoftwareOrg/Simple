@@ -18,7 +18,7 @@ no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (o
 `run_ledger_row` is 496 bytes: the run id, the ask, start and end times, the five token counters, cost, parent run id, the issue,
 wall limit, patch counters and hash, pull and its state, exit code, test totals, phase, outcome, cause, stage, reason,
 verdict, report flag, base and report hash, whether the pull conflicts with main, whether a person asked for the discard, the counts of
-the agent's Done-when answers, follow-up tries, the issue's title at Start
+the agent's Done-when answers, follow-up tries, who started it (`source`, a window or the tool), the issue's title at Start
 (`title_bytes`, at most 200 bytes), and in 40 bytes what is known of the agent's words (`said`: size and hash of the stored
 text, commands, failed ones, status, message).
 
@@ -81,8 +81,10 @@ All readers accept NULL and an empty book.
 | `run_ledger_title(row, list_text)` | the title a publish of the run takes: the one the brief read at Start, else the listed one |
 | `run_ledger_freed(row)` | whether the factory, and no person, discards or discarded the run after its merge: phase 8 or 9, `pull_state` 2, `by_hand` 0 |
 | `run_ledger_has_patch(row)` | whether a stored patch is named: size and hash are not 0 |
-| `run_ledger_may_follow(row)` | whether Publish is allowed and there is a patch |
+| `run_ledger_may_follow(row)` | whether another run may go on from its patch: a stored, good patch that no publish refused for good, also of a run that was cut off |
+| `run_ledger_goes_on(book, row)` | whether a person is offered that: `run_ledger_may_follow`, fewer than `RUN_TRIES_MAX` tries, and no run at work on it |
 | `run_ledger_follower(book, run_id)` | the newest row with this run as `parent`, else NULL (`run_id` 0 gives NULL) |
+| `run_ledger_pressed_after(book, run_id)` | the number of the newest row with this run as `parent` that a press in a window started, else 0 |
 | `run_ledger_continued_by(book, run_id)` | the newest working row with this run as `parent`, else NULL (`run_id` 0 gives NULL) |
 | `run_ledger_has_said(row)`, `run_ledger_has_words(row)` | whether the agent's words are stored; the second also with only a report, but not for a run made before `run.said`: its report passed an older key scan |
 | `run_ledger_conflicts(row)` | whether its pull request is open and conflicts with main |
@@ -96,7 +98,7 @@ All readers accept NULL and an empty book.
 | verb | true when |
 |---|---|
 | stop (2) | phase 1 with `base[0] != 0`, or phase 2 |
-| publish (3) | phase 4 and `verdict` 0, and `refused` 0: no publish was refused for good (reason 13, the patch or the text of the pull request contains the model key; trying again would send the same). `refused` keeps that reason whatever happens to the run later, so a discard that failed offers no Publish either |
+| publish (3) | phase 4 and `verdict` 0, and `refused` 0: no publish was refused for good (reason 13, the patch or the text of the pull request contains a key or a login token; trying again would send the same). `refused` keeps that reason whatever happens to the run later, so a discard that failed offers no Publish either |
 | discard (4) | phase 4, 6 or 7 |
 | retry (5) | phase 4, 6, 7 or 9 |
 

@@ -219,7 +219,8 @@ static void t_settle_a_lost_edit_that_is_not_online(ctest_t *test) {
     settle_cancel_deletes(test);
 }
 
-static void t_settle_a_lost_deletion_ends_with_withdraw(ctest_t *test) {
+static void t_settle_a_lost_deletion_ends_with_the_word_of_a_person(ctest_t *test) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
     settle_publish(test, &settle_ok);
     settle_call(test, POSTING_TOOL_WITHDRAW, settle_post, "");
     settle_answer(test, &settle_lost);
@@ -227,7 +228,11 @@ static void t_settle_a_lost_deletion_ends_with_withdraw(ctest_t *test) {
     CHECK_EQ_U64(test, settle_alerts(POSTING_ALERT_UNKNOWN_GAVE_UP), 1);
     settle_restart(test);
     settle_call(test, POSTING_TOOL_WITHDRAW, settle_post, "");
-    CHECK(test, settle_said("Withdrawn post "));
+    CHECK(test, settle_said("the old message may still be online"));
+    e2e_drain_editorial(&settle_bench, 3u);
+    CHECK_EQ_U64(test, settle_alerts(POSTING_ALERT_UNKNOWN_GAVE_UP), 1);
+    (void)settle_state(1u, pub_id);
+    settle_call(test, POSTING_TOOL_RESOLVE, pub_id, ",\"outcome\":\"not_online\"");
     e2e_drain_editorial(&settle_bench, 3u);
     CHECK_EQ_U64(test, settle_alerts(POSTING_ALERT_UNKNOWN_GAVE_UP), 0);
     CHECK_EQ_I64(test, e2e_tick_channels(&settle_bench, 5u), EVSTEP_DONE);
@@ -268,6 +273,8 @@ static void t_settle_online_without_a_number_a_person_deletes_it(ctest_t *test) 
     CHECK_EQ_U64(test, settle_requests(), 1u);
     CHECK_EQ_U64(test, settle_alerts(POSTING_ALERT_PUB_ATTENTION), 1u);
     settle_call(test, POSTING_TOOL_WITHDRAW, settle_post, "");
+    CHECK_EQ_U64(test, settle_alerts(POSTING_ALERT_PUB_ATTENTION), 1u);
+    settle_call(test, POSTING_TOOL_RESOLVE, pub_id, ",\"outcome\":\"not_online\"");
     CHECK_EQ_U64(test, settle_alerts(POSTING_ALERT_PUB_ATTENTION), 0u);
 }
 
@@ -376,4 +383,4 @@ CTEST_SUITE("posting_resolve_system",
             {"an_edited_message_is_deleted_too", t_settle_an_edited_message_is_deleted_too},
             {"a_lost_edit_that_is_online", t_settle_a_lost_edit_that_is_online},
             {"a_lost_edit_that_is_not_online", t_settle_a_lost_edit_that_is_not_online},
-            {"a_lost_deletion_ends_with_withdraw", t_settle_a_lost_deletion_ends_with_withdraw})
+            {"a_lost_deletion_ends_with_the_word_of_a_person", t_settle_a_lost_deletion_ends_with_the_word_of_a_person})

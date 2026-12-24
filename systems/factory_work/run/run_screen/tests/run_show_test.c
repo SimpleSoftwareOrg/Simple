@@ -16,6 +16,7 @@ static const char SHOWN[] =
     "+ 8 ++ b/other.md\n";
 
 static char many[LONG_BYTES];
+enum { NOTE_SPLIT = RUN_SCREEN_NOTE_MAX - 4 };
 static char stored[LONG_BYTES];
 
 static const run_screen_patch *shown(void) {
@@ -286,7 +287,172 @@ static void t_the_places_to_look_at_reach_the_page(ctest_t *test) {
     CHECK(test, shown()->marked == 1u && shown()->lines[0] == 3u && shown()->rows == 4u);
 }
 
+static void sent(ctest_t *test, uint64_t run_id, const char *note) {
+    static unsigned char payload[sizeof(run_follows) + RUN_NOTE_MAX];
+    run_follows follows = {.run_id = run_id, .parent = RUN, .note_bytes = strlen(note) & UINT16_MAX, .tries = 1u};
+    memset(follows.base, 'a', sizeof follows.base);
+    memcpy(payload, &follows, sizeof follows);
+    memcpy(payload + sizeof follows, note, follows.note_bytes);
+    CHECK_EQ_I64(test, screen_bench_run(run_id), EVTEST_OK);
+    CHECK_EQ_I64(test, screen_bench_step(RUN_FOLLOWS, payload, (sizeof follows + follows.note_bytes) & UINT32_MAX), EVTEST_OK);
+}
+
+static void open_note(ctest_t *test, uint64_t run_id) {
+    CHECK_EQ_I64(test, screen_bench_show(run_id, 0, RUN_SHOW_NOTE), EVTEST_OK);
+    CHECK(test, shown()->open == 1u && shown()->what == RUN_SHOW_NOTE && shown()->run_id == run_id);
+}
+
+static void t_a_sent_note_is_shown_as_typed(ctest_t *test) {
+    ready_run(test, PATCH);
+    sent(test, NEXT, "Count the ticket once.\n# not a heading");
+    open_note(test, NEXT);
+    CHECK(test, shown()->status == RUN_SHOW_WHOLE && shown()->parts == 1u);
+    static const char drawn[] = " Count the ticket once.\n # not a heading\n";
+    CHECK_EQ_MEM(test, shown()->text, shown()->text_bytes, drawn, sizeof drawn - 1u);
+    CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
+}
+
+static void t_a_run_that_followed_nothing_has_no_note(ctest_t *test) {
+    ready_run(test, PATCH);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_NOTE), EVTEST_OK);
+    CHECK(test, shown()->open == 0u && screen_bench_kinds(RUN_SHOW_PART) == 0u);
+}
+
+static void t_a_long_note_is_cut_between_letters(ctest_t *test) {
+    ready_run(test, PATCH);
+    memset(many, 'a', NOTE_SPLIT);
+    memcpy(many + NOTE_SPLIT, "\xd0\xb9 and more", sizeof "\xd0\xb9 and more");
+    sent(test, NEXT, many);
+    CHECK_EQ_U64(test, run_screen_note_of(screen_bench_view(), NEXT)->bytes, RUN_SCREEN_NOTE_MAX - 1u);
+    CHECK(test, strncmp(run_screen_note_of(screen_bench_view(), NEXT)->text + NOTE_SPLIT, "...", 3u) == 0);
+    many[RUN_SCREEN_NOTE_MAX] = '\0';
+    sent(test, NEXT, many);
+    CHECK_EQ_U64(test, run_screen_note_of(screen_bench_view(), NEXT)->bytes, RUN_SCREEN_NOTE_MAX);
+    CHECK_EQ_U64(test, run_screen_note_of(screen_bench_view(), NEXT)->cut, 0u);
+}
+
+static void t_the_four_newest_notes_are_kept(ctest_t *test) {
+    ready_run(test, PATCH);
+    for (uint32_t index = 0; index <= RUN_SCREEN_NOTES; index++) sent(test, (uint64_t)NEXT + index, "a note");
+    CHECK(test, run_screen_note_of(screen_bench_view(), NEXT) == NULL);
+    CHECK(test, run_screen_note_of(screen_bench_view(), (uint64_t)NEXT + 1u) != NULL);
+    open_note(test, NEXT);
+    CHECK(test, shown()->status == RUN_SHOW_LOST && shown()->text_bytes == 0u);
+}
+
+static void t_a_note_of_line_ends_fits_the_page(ctest_t *test) {
+    ready_run(test, PATCH);
+    memset(many, '\n', RUN_NOTE_MAX);
+    many[RUN_NOTE_MAX] = '\0';
+    sent(test, NEXT, many);
+    open_note(test, NEXT);
+    CHECK(test, shown()->status == RUN_SHOW_WHOLE && shown()->parts == 1u);
+    CHECK(test, shown()->text_bytes > RUN_SCREEN_NOTE_MAX && strstr(shown()->text, "...") != NULL);
+}
+
+static void check_text_gone(ctest_t *test) {
+    CHECK(test, shown()->open == 1u && shown()->status == RUN_SHOW_LOST && shown()->text_bytes == 0u && shown()->rows == 0u);
+    CHECK(test, strstr(shown()->text, "secret words") == NULL);
+    CHECK_EQ_U64(test, run_screen_note_of(screen_bench_view(), NEXT)->bytes, 0u);
+    CHECK_EQ_U64(test, run_screen_note_of(screen_bench_view(), NEXT)->text[0], 0u);
+}
+
+static void t_a_refusal_takes_the_note_off_the_open_page(ctest_t *test) {
+    run_brief_failed failed = {.run_id = NEXT, .step = 1u, .reason = RUN_BRIEF_WHY_SECRET};
+    run_show_part late = {.run_id = NEXT, .parts = 1u, .text_bytes = sizeof " secret words\n" - 1u, .what = RUN_SHOW_NOTE};
+    unsigned char payload[sizeof late + sizeof " secret words\n" - 1u];
+    uint64_t drawn;
+    ready_run(test, PATCH);
+    sent(test, NEXT, "secret words");
+    open_note(test, NEXT);
+    drawn = shown()->key;
+    CHECK(test, shown()->text_bytes > 0u);
+    CHECK_EQ_I64(test, screen_bench_step(RUN_BRIEF_FAILED, &failed, sizeof failed), EVTEST_OK);
+    CHECK(test, shown()->key != drawn);
+    check_text_gone(test);
+    memcpy(payload, &late, sizeof late);
+    memcpy(payload + sizeof late, " secret words\n", late.text_bytes);
+    CHECK_EQ_I64(test, screen_bench_step(RUN_SHOW_PART, payload, sizeof payload), EVTEST_OK);
+    check_text_gone(test);
+}
+
+static bool state_holds(const char *words) {
+    const unsigned char *bytes = (const void *)screen_bench_view();
+    size_t len = strlen(words);
+    for (size_t offset = 0; offset + len <= sizeof(run_view); offset++) {
+        if (memcmp(bytes + offset, words, len) == 0) return true;
+    }
+    return false;
+}
+
+static void refused_after(ctest_t *test, uint8_t what_closes) {
+    run_brief_failed failed = {.run_id = NEXT, .step = 1u, .reason = RUN_BRIEF_WHY_SECRET};
+    ready_run(test, PATCH);
+    sent(test, NEXT, "secret words");
+    open_note(test, NEXT);
+    if (what_closes != 0u) CHECK_EQ_I64(test, screen_bench_show(what_closes == RUN_SHOW_DISK ? 0u : NEXT, 0, what_closes), EVTEST_OK);
+    else CHECK_EQ_I64(test, screen_bench_run((uint64_t)NEXT + 1u), EVTEST_OK);
+    CHECK(test, state_holds("secret words"));
+    CHECK_EQ_I64(test, screen_bench_step(RUN_BRIEF_FAILED, &failed, sizeof failed), EVTEST_OK);
+    CHECK(test, !state_holds("secret words"));
+}
+
+static void t_a_refusal_after_the_page_closed_leaves_no_word_in_the_state(ctest_t *test) {
+    refused_after(test, RUN_SHOW_LOG);
+    refused_after(test, RUN_SHOW_DISK);
+    refused_after(test, 0u);
+}
+
+static void t_the_next_follow_up_closes_an_open_note(ctest_t *test) {
+    ready_run(test, PATCH);
+    sent(test, NEXT, "the first");
+    open_note(test, NEXT);
+    for (uint32_t index = 1; index <= RUN_SCREEN_NOTES; index++) sent(test, (uint64_t)NEXT + index, "a later one");
+    CHECK(test, shown()->open == 0u);
+    open_note(test, NEXT);
+    CHECK(test, shown()->status == RUN_SHOW_LOST && shown()->text_bytes == 0u);
+    open_note(test, (uint64_t)NEXT + RUN_SCREEN_NOTES);
+    CHECK_EQ_MEM(test, shown()->text, shown()->text_bytes, " a later one\n", sizeof " a later one\n" - 1u);
+}
+
+static void t_a_retry_of_a_follow_up_has_no_note(ctest_t *test) {
+    run_answered retried = {.run_id = (uint64_t)NEXT + 1u, .issue = SCREEN_BENCH_ISSUE, .verb = RUN_VERB_RETRY,
+                            .source = RUN_SOURCE_SCREEN, .answer = RUN_ANSWER_TAKEN};
+    const run_ledger_row *row;
+    ready_run(test, PATCH);
+    sent(test, NEXT, "a note");
+    CHECK_EQ_I64(test, screen_bench_reply(&retried), EVTEST_OK);
+    row = run_ledger_find(screen_bench_ledger(), retried.run_id);
+    CHECK(test, row != NULL && row->parent == 0u);
+    CHECK_EQ_I64(test, screen_bench_show(retried.run_id, 0, RUN_SHOW_NOTE), EVTEST_OK);
+    CHECK(test, shown()->open == 0u && screen_bench_kinds(RUN_SHOW_PART) == 0u);
+}
+
+static void check_withheld(ctest_t *test, uint8_t reason) {
+    run_brief_failed failed = {.run_id = NEXT, .step = 1u, .reason = reason};
+    ready_run(test, PATCH);
+    sent(test, NEXT, "a note with something in it");
+    CHECK_EQ_I64(test, screen_bench_step(RUN_BRIEF_FAILED, &failed, sizeof failed), EVTEST_OK);
+    open_note(test, NEXT);
+    CHECK(test, shown()->status == RUN_SHOW_LOST && shown()->text_bytes == 0u && shown()->text[0] == '\0');
+}
+
+static void t_a_note_the_scan_did_not_pass_is_not_shown(ctest_t *test) {
+    check_withheld(test, RUN_BRIEF_WHY_SECRET);
+    check_withheld(test, RUN_BRIEF_WHY_UNCHECKED);
+}
+
 CTEST_SUITE("run_show",
+            {"a_closed_page_keeps_no_refused_word", t_a_refusal_after_the_page_closed_leaves_no_word_in_the_state},
+            {"a_refusal_takes_the_note_off_the_open_page", t_a_refusal_takes_the_note_off_the_open_page},
+            {"the_next_follow_up_closes_an_open_note", t_the_next_follow_up_closes_an_open_note},
+            {"a_retry_of_a_follow_up_has_no_note", t_a_retry_of_a_follow_up_has_no_note},
+            {"a_sent_note_is_shown_as_typed", t_a_sent_note_is_shown_as_typed},
+            {"a_run_that_followed_nothing_has_no_note", t_a_run_that_followed_nothing_has_no_note},
+            {"a_long_note_is_cut_between_letters", t_a_long_note_is_cut_between_letters},
+            {"the_four_newest_notes_are_kept", t_the_four_newest_notes_are_kept},
+            {"a_note_of_line_ends_fits_the_page", t_a_note_of_line_ends_fits_the_page},
+            {"a_note_the_scan_did_not_pass_is_not_shown", t_a_note_the_scan_did_not_pass_is_not_shown},
             {"a_press_opens_the_stored_patch", t_a_press_opens_the_stored_patch},
             {"the_log_comes_back", t_the_log_comes_back},
             {"the_disk_page_opens_without_a_run", t_the_disk_page_opens_without_a_run},

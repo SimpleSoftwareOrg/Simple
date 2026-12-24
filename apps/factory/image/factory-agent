@@ -6,6 +6,7 @@ brief=/work/brief/brief.md
 keyfile=/run/factory/model.key
 login=/run/factory/agy-login
 out=/run/factory/out
+tools=/work/repo/gate/toolchains/prefetched/jui-tools
 token=antigravity-cli/antigravity-oauth-token-unified
 prompt="Your task is in the file $brief. Read all of it with your file tool first, then do exactly what it says."
 fail() {
@@ -28,9 +29,19 @@ else
   [ "$#" -le 1 ] && [[ "$model" == opencode-go/?* ]] || fail 64 "usage: factory-agent [opencode-go/MODEL]"
 fi
 [ -r "$brief" ] || fail 66 "no brief at $brief"
+jui_tools() {
+  local program folder
+  export JUI_TOOLS_CACHE=/cache/jui-tools
+  mkdir -p "$JUI_TOOLS_CACHE"
+  for program in "$tools"/esbuild-*/package/bin/esbuild; do
+    folder="${program%/package/bin/esbuild}"
+    [ ! -x "$program" ] || ln -sfn "$folder" "$JUI_TOOLS_CACHE/${folder##*/}"
+  done
+}
 places() {
   mkdir -p "$HOME" /cache/tmp /cache/buck2-client /cache/data /cache/state /cache/xdg-cache /work/repo/.git/factory
   chmod 700 /cache/buck2-client
+  jui_tools
   export TMPDIR=/cache/tmp XDG_DATA_HOME=/cache/data XDG_STATE_HOME=/cache/state XDG_CACHE_HOME=/cache/xdg-cache
   cd /work/repo
 }
@@ -78,7 +89,7 @@ stays_in_memory() {
   [ "$(ulimit -H -c)" = 0 ] || fail 66 "the login is copied only into memory, and this container may write core files"
 }
 with_agy() {
-  local codes held=/tmp/factory-agy temp=/run/factory/tmp tools=/work/repo/gate/toolchains/prefetched/jui-tools
+  local codes held=/tmp/factory-agy temp=/run/factory/tmp
   [ -s "$login/$token" ] || fail 66 "no login at $login"
   factory-log --agy-login "$login/$token" < /dev/null 2> /dev/null || fail 66 "the login holds no token that the log could hide"
   places
@@ -89,7 +100,6 @@ with_agy() {
   ! starts "$HOME" || fail 66 "a program can be started beside the login, in $HOME"
   bridge
   export TMPDIR="$temp"
-  [ ! -d "$tools" ] || export JUI_TOOLS_CACHE="$tools"
   (umask 077 && cp -R "$login" "$HOME/.gemini") || fail 66 "the login could not be copied"
   chmod -R u+w "$HOME/.gemini"
   set +e

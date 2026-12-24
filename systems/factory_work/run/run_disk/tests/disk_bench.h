@@ -31,6 +31,7 @@ enum {
 extern const int64_t disk_bench_t0;
 
 bool disk_bench_open(void);
+const evtest *disk_bench_view(void);
 void disk_bench_advance(uint64_t seconds);
 int64_t disk_bench_now(void);
 evtest_rc disk_bench_watch(uint8_t value);
