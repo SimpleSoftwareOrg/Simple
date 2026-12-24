@@ -348,7 +348,7 @@ static bool desk_app_close_number(desk_app *app) {
     return true;
 }
 
-static const input_state *desk_app_input_state(const desk_app *app) {
+const input_state *desk_app_input_state(const desk_app *app) {
     uint32_t bytes = 0u;
     const input_state *input = desk_app_selector_state(app, app->sel_input, &bytes);
     return bytes == sizeof *input ? input : NULL;

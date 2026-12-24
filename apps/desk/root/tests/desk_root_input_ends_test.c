@@ -80,6 +80,20 @@ static bool ends_deliver(uint16_t kind, const void *payload, uint32_t len) {
     return desk_app_deliver(&ends_kit.app, &delivery);
 }
 
+static void t_the_lock_during_a_chord_ends_it(ctest_t *test) {
+    static const guest_input_key_wanted wanted = {.key_code = GUEST_KEY_TAB, .modifiers = GUEST_MOD_SHIFT};
+    CHECK(test, ends_open());
+    CHECK(test, desk_app_enqueue_host(&ends_kit.app, GUEST_INPUT_KEY_WANTED, &wanted, sizeof wanted));
+    CHECK(test, ends_until("\\"data\\":\\"shift\\"},\\"down\\":true", 1u));
+    CHECK_EQ_U64(test, ends_input()->active_kind, INPUT_ACTIVE_KEY);
+    ends_kit.lock_file_present = 1u;
+    CHECK(test, desk_kit_run_turns(&ends_kit, 4u, 1000u));
+    ends_kit.lock_file_present = 0u;
+    CHECK(test, desk_kit_run_turns(&ends_kit, 10u, 1000u));
+    ends_check_rest_and_next(test, 0u);
+    CHECK(test, !desk_app_keys_any(&ends_kit.app.mon_keys_down));
+}
+
 static void t_the_monitor_going_down_ends_the_click(ctest_t *test) {
     guest_monitor_down down = {.session_num = 1u, .reason = 1u};
     CHECK(test, ends_click_up_to(ENDS_BUTTON_DOWN));
@@ -162,6 +176,7 @@ static void t_a_new_app_ends_the_click(ctest_t *test) {
 }
 
 CTEST_SUITE("desk_root_input_ends",
+            {"the_lock_during_a_chord_ends_it", t_the_lock_during_a_chord_ends_it},
             {"the_lock_after_the_move_ends_the_click", t_the_lock_after_the_move_ends_the_click},
             {"the_lock_while_the_button_is_down_lets_it_go", t_the_lock_while_the_button_is_down_lets_it_go},
             {"the_monitor_going_down_ends_the_click", t_the_monitor_going_down_ends_the_click},

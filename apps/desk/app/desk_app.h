@@ -345,6 +345,7 @@ bool desk_app_deliver(void *context, const evhost_delivery *delivery);
 void desk_app_queue_cancel_monitor(desk_app *app);
 bool desk_app_host_locked(const desk_app *app);
 bool desk_app_holds_any(const desk_app *app);
+const struct input_state *desk_app_input_state(const desk_app *app);
 uint8_t desk_app_number_key(const desk_app *app, uint16_t mon_key);
 bool desk_app_half_typed(const desk_app *app);
 bool desk_app_enqueue_host(desk_app *app, uint16_t kind, const void *payload, uint32_t len);

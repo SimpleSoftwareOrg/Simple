@@ -1,5 +1,7 @@
 #include "apps/desk/keys/desk_keys.h"
 
+#include <stddef.h>
+
 void desk_app_keys_set(desk_app_keys *keys, uint16_t driver_key, bool down) {
     if (driver_key == 0u || driver_key > GUESTMON_KEY_CODE_MAX) return;
     uint32_t place = driver_key - 1u;
@@ -54,6 +56,12 @@ void desk_keys_done(desk_app_keys *down, desk_release *release) {
 void desk_keys_failed(desk_release *release) {
     if (release->active != 0u && release->refused < DESK_APP_RELEASE_TRIES) release->refused++;
     desk_keys_answered(release);
+}
+
+void desk_keys_assume_held(desk_app_keys *down) {
+    static const uint16_t codes[] = {GUESTMON_KEY_SHIFT, GUESTMON_KEY_CTRL, GUESTMON_KEY_ALT, GUESTMON_KEY_ALT_RIGHT,
+                                     GUESTMON_KEY_SPACE};
+    for (size_t index = 0u; index < sizeof codes / sizeof codes[0]; index++) desk_app_keys_set(down, codes[index], true);
 }
 
 uint16_t desk_keys_next(const desk_app_keys *down) {

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/desk/app/desk_app.h"
+#include "systems/desk/guest/input/input.h"
 #include "lib/fmt/url/url.h"
 #include "lib/mod/framecheck/catalog/framecheck_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
@@ -263,6 +264,11 @@ static desk_app_rc desk_app_open_and_clear(desk_app *app) {
     return DESK_APP_OK;
 }
 
+static void desk_app_assume_keys_held(desk_app *app) {
+    const input_state *input = desk_app_input_state(app);
+    if (input == NULL || input->active_kind != INPUT_ACTIVE_IDLE) desk_keys_assume_held(&app->mon_keys_down);
+}
+
 desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_app_config *config) {
     desk_app_rc opened;
     if (app == NULL || memory == NULL) return DESK_APP_E_ARG;
@@ -277,6 +283,7 @@ desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_ap
     opened = desk_app_open_and_clear(app);
     if (opened != DESK_APP_OK) return opened;
     desk_app_lookup_selectors(app);
+    desk_app_assume_keys_held(app);
     app->open = 1u;
     return DESK_APP_OK;
 }
