@@ -1,7 +1,7 @@
 #include "ctest/ctest.h"
 #include "lib/sim/landsim/tests/landsim_kit.h"
 
-enum { SIX = 6, COMMON = 0, OTHER_COMMON = 7, FIRST = 1, SECOND = 3, BROKEN_S = 50, REPAIR_S = 7000 };
+enum { SIX = 6, COMMON = 0, OTHER_COMMON = 7, FIRST = 1, SECOND = 3, BROKEN_S = 50, REPAIR_S = 7000, USELESS_S = 4000, LONG_S = 1000000, SEEDS = 20 };
 
 static void check_score(ctest_t *test, uint32_t landed, uint32_t sent_back) {
     CHECK_EQ_U64(test, kit_score.landed, landed);
@@ -98,12 +98,33 @@ static void check_repairs_first(ctest_t *test, uint32_t repairs) {
     for (uint32_t change = 0; change < SIX; change++) CHECK(test, kit_landed_s(change) > kit_log[landing].time_s);
 }
 
-static void check_only_looks_at_main(ctest_t *test) {
+static void check_only_looks(ctest_t *test, uint32_t repair_looks) {
     const uint32_t red = kit_next(LANDLINE_MAIN_RED, 0);
     const uint32_t landed = kit_next(LANDLINE_LANDED, 0);
-    uint32_t runs = 0;
-    for (uint32_t index = red; index < landed; index++) runs += kit_log[index].kind == LANDSIM_RUN_ASKED ? 1u : 0;
-    CHECK_EQ_U64(test, runs, (kit_log[landed].time_s - kit_log[red].time_s) / LANDSIM_LOOK_S);
+    uint32_t looks[2] = {0};
+    for (uint32_t index = red; index < landed; index++) {
+        if (kit_log[index].kind == LANDSIM_RUN_ASKED) looks[kit_log[index].run_is_on_repairs]++;
+    }
+    CHECK_EQ_U64(test, looks[false], (kit_log[landed].time_s - kit_log[red].time_s) / LANDSIM_LOOK_S);
+    CHECK_EQ_U64(test, looks[true], repair_looks);
+}
+
+static void t_a_flaky_check_that_is_broken_on_main_lands_with_its_repair(ctest_t *test) {
+    const uint32_t rates[][2] = {{3, 19}, {7, 11}, {19, 20}};
+    for (uint32_t world = 0; world < 3 * SEEDS; world++) {
+        break_main(1, false);
+        kit_plan.config.seed = world / 3 + 1u;
+        kit_plan.config.machines = 1u + world / 3 % 3;
+        kit_plan.checks[COMMON].unsteady = true;
+        kit_plan.config.faults.unsteady_reds = rates[world % 3][0];
+        kit_plan.config.faults.unsteady_runs = rates[world % 3][1];
+        kit_setup.ends_s = LONG_S;
+        CHECK(test, kit_run());
+        CHECK_EQ_U64(test, kit_score.fates[SIX + 1], LANDSCORE_LANDED);
+        CHECK_EQ_U64(test, kit_score.left_over, 0);
+        CHECK_EQ_U64(test, kit_score.wrong_landings, 0);
+        CHECK_EQ_U64(test, kit_log[kit_next(LANDLINE_LANDED, 0)].time_s, kit_landed_s(SIX + 1));
+    }
 }
 
 static void t_a_broken_main_sends_nobody_back_and_lands_only_its_repairs(ctest_t *test) {
@@ -113,7 +134,7 @@ static void t_a_broken_main_sends_nobody_back_and_lands_only_its_repairs(ctest_t
     CHECK_EQ_U64(test, kit_count(LANDLINE_MAIN_RED), 1);
     CHECK_EQ_U64(test, kit_count(LANDLINE_MAIN_GREEN), 0);
     check_repairs_first(test, 1);
-    check_only_looks_at_main(test);
+    check_only_looks(test, 0);
 }
 
 static void t_two_faults_of_main_wait_for_both_repairs(ctest_t *test) {
@@ -125,14 +146,17 @@ static void t_two_faults_of_main_wait_for_both_repairs(ctest_t *test) {
 }
 
 static void t_a_repair_that_mends_nothing_lands_with_the_real_one(ctest_t *test) {
+    uint32_t ended;
     break_main(1, false);
-    kit_plan.changes[SIX + 2] = (landworld_change){.edits = 1ull << COMMON, .arrives_s = REPAIR_S - 3000, .repair = true};
+    kit_plan.changes[SIX + 2] = (landworld_change){.edits = 1ull << COMMON, .arrives_s = USELESS_S, .repair = true};
     kit_plan.added++;
     CHECK(test, kit_run());
     check_score(test, SIX + 2, 0);
     CHECK_EQ_U64(test, kit_landed_s(SIX + 2), kit_landed_s(SIX + 1));
     check_repairs_first(test, 1);
-    check_only_looks_at_main(test);
+    ended = kit_next(LANDLINE_BUILD_ENDED, kit_next(LANDLINE_MAIN_RED, 0));
+    CHECK(test, kit_log[ended].time_s > USELESS_S);
+    check_only_looks(test, 1u + (REPAIR_S - 1u - kit_log[ended].time_s) / LANDSIM_LOOK_S);
 }
 
 static void t_a_main_mended_from_outside_lets_the_line_go_on(ctest_t *test) {
@@ -151,6 +175,7 @@ CTEST_SUITE("landsim_faults",
             {"the_later_of_a_pair_lands_when_the_first_is_taken_back", t_the_later_of_a_pair_lands_when_the_first_is_taken_back},
             {"a_change_that_is_taken_back_leaves_the_line", t_a_change_that_is_taken_back_leaves_the_line},
             {"a_broken_main_sends_nobody_back_and_lands_only_its_repairs", t_a_broken_main_sends_nobody_back_and_lands_only_its_repairs},
+            {"a_flaky_check_that_is_broken_on_main_lands_with_its_repair", t_a_flaky_check_that_is_broken_on_main_lands_with_its_repair},
             {"two_faults_of_main_wait_for_both_repairs", t_two_faults_of_main_wait_for_both_repairs},
             {"a_repair_that_mends_nothing_lands_with_the_real_one", t_a_repair_that_mends_nothing_lands_with_the_real_one},
             {"a_main_mended_from_outside_lets_the_line_go_on", t_a_main_mended_from_outside_lets_the_line_go_on})

@@ -34,7 +34,8 @@ bool landsim_fold(landsim_state *state, const landsim_record *record) {
     if (run->machine >= LANDWORLD_MACHINES || run->key.check >= LANDWORLD_CHECKS) return false;
     if (record->kind == LANDSIM_RUN_ASKED) {
         state->runs[run->machine] = *run;
-        state->looked_s[run->key.check] = record->time_s;
+        if (record->run_is_on_repairs) state->repairs_looked_s[run->key.check] = record->time_s;
+        else state->looked_s[run->key.check] = record->time_s;
         return take_job(state, run->number, run->machine, record->time_s);
     }
     if (record->kind != LANDSIM_RUN_ANSWERED || !state->is_busy[run->machine] || state->last_jobs[run->machine] != run->number) return false;

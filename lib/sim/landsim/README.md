@@ -5,8 +5,8 @@ land), `landblame` (whose fault a red is), `landbook` (what each run said) and a
 
 Start a world, fill a `landsim_setup` (log, capacity, slots of a machine, end, the three functions of the rules) and call
 `landsim_run` once. It goes from event to event up to `ends_s` and closes the score. It says false when it had to stop
-before: the log was full, or the world refused an order. All storage is the caller's. A `landsim` is about 80 KiB and
-a record about 330 bytes, so keep them in static storage.
+before: the log was full, the world refused an order, or `blame` gave an answer that does not fit its question. All storage
+is the caller's. A `landsim` is about 85 KiB and a record about 330 bytes, so keep them in static storage.
 
 - **Log.** Each step is a record, written before anything is done about it: a fact of the line, `run asked` or `run
   answered`. `landsim_fold` is the only thing that changes the state; the same log gives the same bytes again. Builds and
@@ -24,8 +24,11 @@ a record about 330 bytes, so keep them in static storage.
   of a row to a run, because that one goes to a second machine.
 - **Verdicts.** `CHANGE`: the change left, with the check and the one it was held behind. `TOGETHER`: held. `UNSTEADY`: red
   cleared. `MAIN`: main red.
-- **Red main.** The marked checks run on main again every 10 minutes. One green takes the mark away.
-- **Other rules.** A replaced `blame` must name a step of its question, and not step 0 as the guilty one.
+- **Red main.** The marked checks run on main again every 10 minutes. One green takes the mark away. When a marked check is
+  red in the build of all waiting repairs, it runs on that stack too: at once, then every 10 minutes. One green clears
+  that red. So the repair of a check that is flaky as well lands in the end; reds alone blame nobody and never stop this.
+- **Other rules.** A replaced `blame` must name a step of its question: at least 1 for `CHANGE` and `RUN_ALONE`, at least 2
+  for `TOGETHER`. Any other answer, `NO_QUESTION` too, ends the run without a fact.
 
 ## Wrong blame through unsteady checks
 
@@ -43,5 +46,6 @@ late and repeated answers.
 
 `tests/landsim_fold_test.c` covers the fold, `tests/landsim_faults_test.c` each planted fault,
 `tests/landsim_flaky_test.c` unsteady checks and the table above, `tests/landsim_work_test.c` machines, void jobs, the full
-line and the full log, `tests/landsim_bad_rules_test.c` three bad rules that the score sees,
+line and the full log, `tests/landsim_bad_rules_test.c` three bad rules that the score sees
+and answers that do not fit,
 `tests/landsim_random_test.c` 100 random worlds, `tests/landsim_fuzz.c` any world, also with bad machines.

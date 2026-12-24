@@ -41,13 +41,22 @@ static landworld_stack tree_of(const landsim *sim, const red_check *red, const l
     return (landworld_stack){.changes = {stack.changes[stack.count - 1u]}, .count = 1};
 }
 
-static landblame_answer blame(const landsim *sim, red_check *red) {
-    landblame_answer answer = sim->setup->blame(&red->asked);
-    if (answer.kind != LANDBLAME_RUN_ALONE) return answer;
-    const landworld_stack one = tree_of(sim, red, &answer);
-    red->asked.alone_step = answer.step;
-    red->asked.alone = landsim_seen(sim, &one, red->check);
-    return sim->setup->blame(&red->asked);
+static bool is_usable(const red_check *red, const landblame_answer *answer) {
+    static const uint32_t least_steps[] = {[LANDBLAME_RUN_ALONE] = 1, [LANDBLAME_CHANGE] = 1, [LANDBLAME_TOGETHER] = 2, [LANDBLAME_MAIN] = 0};
+    if (answer->kind == LANDBLAME_NO_QUESTION || answer->kind > LANDBLAME_MAIN) return false;
+    return answer->step < red->asked.count && answer->step >= least_steps[answer->kind];
+}
+
+static bool blame(landsim *sim, red_check *red, landblame_answer *answer) {
+    *answer = sim->setup->blame(&red->asked);
+    if (is_usable(red, answer) && answer->kind == LANDBLAME_RUN_ALONE) {
+        const landworld_stack one = tree_of(sim, red, answer);
+        red->asked.alone_step = answer->step;
+        red->asked.alone = landsim_seen(sim, &one, red->check);
+        *answer = sim->setup->blame(&red->asked);
+    }
+    if (!is_usable(red, answer)) sim->stuck = true;
+    return !sim->stuck;
 }
 
 static void do_answer(landsim *sim, const red_check *red, const landblame_answer *answer, uint32_t build) {
@@ -57,7 +66,7 @@ static void do_answer(landsim *sim, const red_check *red, const landblame_answer
     const landline_change *changes = sim->state.line.changes;
     landline_fact *fact = &sim->next.fact;
     if (facts[answer->kind] == LANDLINE_NO_FACT) {
-        landsim_ask_run(sim, &tree, red->check, answer->other_machine);
+        landsim_ask_run(sim, &tree, red->check, answer->other_machine ? LANDSIM_OTHER_MACHINE : LANDSIM_ANY_MACHINE);
         return;
     }
     sim->next = (landsim_record){.kind = LANDSIM_FACT, .fact = {.kind = facts[answer->kind], .check = red->check, .build = build}};
@@ -71,15 +80,44 @@ static void do_answer(landsim *sim, const red_check *red, const landblame_answer
     landworld_send_back(sim->world, tree.changes[tree.count - 1u]);
 }
 
+static bool is_marked(const landline *line, uint32_t check) {
+    for (uint32_t index = 0; index < line->mark_count; index++) {
+        if (line->marks[index].check == check) return true;
+    }
+    return false;
+}
+
+static bool is_all_repairs(const landline *line, uint32_t depth) {
+    if (line->changes[depth - 1u].repair == 0) return false;
+    return depth == LANDLINE_REPAIR_STACK || depth == landline_waiting(line) || line->changes[depth].repair == 0;
+}
+
+static void look_at_repairs(landsim *sim, uint32_t depth, uint32_t check, uint32_t build) {
+    const landworld_stack stack = landsim_stack(&sim->state.line, depth);
+    const landline_fact fact = {.kind = LANDLINE_RED_CLEARED, .check = check, .build = build};
+    if (!is_all_repairs(&sim->state.line, depth)) return;
+    if (landsim_seen(sim, &stack, check).green) landsim_put_fact(sim, &fact);
+    else if (sim->state.repairs_looked_s[check] + LANDSIM_LOOK_S <= sim->world->now_s) landsim_ask_run(sim, &stack, check, LANDSIM_LOOK_AT_REPAIRS);
+}
+
+static void ask_whose_fault(landsim *sim, uint32_t depth, uint32_t check, uint32_t build) {
+    red_check red = {.check = check};
+    landblame_answer answer;
+    ask_question(sim, depth, &red);
+    if (blame(sim, &red, &answer)) do_answer(sim, &red, &answer, build);
+}
+
 static void judge_build(landsim *sim, const landline_build *build, uint32_t depth) {
     const uint32_t records = sim->records;
     for (uint32_t index = 0; index < build->reds && index < LANDLINE_NAMED_REDS && sim->records == records; index++) {
-        red_check red = {.check = build->named_reds[index]};
-        if ((build->cleared >> index & 1u) != 0 || sim->is_judged[red.check]) continue;
-        sim->is_judged[red.check] = true;
-        ask_question(sim, depth, &red);
-        const landblame_answer answer = blame(sim, &red);
-        do_answer(sim, &red, &answer, build->number);
+        const uint32_t check = build->named_reds[index];
+        if ((build->cleared >> index & 1u) != 0 || sim->is_judged[check]) continue;
+        if (is_marked(&sim->state.line, check)) {
+            look_at_repairs(sim, depth, check, build->number);
+            continue;
+        }
+        sim->is_judged[check] = true;
+        ask_whose_fault(sim, depth, check, build->number);
     }
 }
 
@@ -87,7 +125,6 @@ void landsim_judge(landsim *sim) {
     const landline *line = &sim->state.line;
     const uint32_t records = sim->records;
     memset(sim->is_judged, 0, sizeof sim->is_judged);
-    for (uint32_t index = 0; index < line->mark_count; index++) sim->is_judged[line->marks[index].check] = true;
     for (uint32_t depth = 1; depth <= LANDWORLD_STACK && depth <= landline_waiting(line); depth++) {
         for (uint32_t index = 0; index < LANDLINE_BUILDS && sim->records == records; index++) {
             const landline_build *build = &line->builds[index];

@@ -25,6 +25,29 @@ static landrule_landing any_green(const landline *line) {
     return (landrule_landing){.reason = LANDRULE_NO_BUILD};
 }
 
+static landblame_answer g_bad;
+
+static landblame_answer bad_answer(const landblame_question *question) {
+    const landblame_answer answer = landblame_next(question);
+    return answer.kind == LANDBLAME_CHANGE ? g_bad : answer;
+}
+
+static void t_an_answer_that_names_no_step_ends_the_run(ctest_t *test) {
+    const landblame_answer answers[] = {{.kind = LANDBLAME_CHANGE},
+                                        {.kind = LANDBLAME_NO_QUESTION},
+                                        {.kind = LANDBLAME_CHANGE, .step = LANDBLAME_STEPS},
+                                        {.kind = LANDBLAME_RUN_ALONE},
+                                        {.kind = LANDBLAME_TOGETHER, .step = 1}};
+    for (uint32_t index = 0; index < sizeof answers / sizeof answers[0]; index++) {
+        kit_small(SIX);
+        kit_plant(0, LANDWORLD_BREAKS, COMMON, 0);
+        kit_setup.blame = bad_answer;
+        g_bad = answers[index];
+        CHECK(test, !kit_run());
+        CHECK_EQ_U64(test, kit_count(LANDLINE_HELD) + kit_count(LANDLINE_LEFT), 0);
+    }
+}
+
 static void t_blaming_the_last_change_is_wrong_blame(ctest_t *test) {
     kit_small(SIX);
     kit_plant(GUILTY, LANDWORLD_BREAKS, COMMON, 0);
@@ -67,6 +90,7 @@ static void t_one_red_as_proof_is_wrong_blame(ctest_t *test) {
 }
 
 CTEST_SUITE("landsim_bad_rules",
+            {"an_answer_that_names_no_step_ends_the_run", t_an_answer_that_names_no_step_ends_the_run},
             {"blaming_the_last_change_is_wrong_blame", t_blaming_the_last_change_is_wrong_blame},
             {"landing_on_a_green_that_is_no_longer_current_is_seen", t_landing_on_a_green_that_is_no_longer_current_is_seen},
             {"one_red_as_proof_is_wrong_blame", t_one_red_as_proof_is_wrong_blame})

@@ -72,7 +72,7 @@ static void look_at_main(landsim *sim) {
         const landline_fact fact = {.kind = LANDLINE_MAIN_GREEN, .check = line->marks[index].check};
         bool is_due = sim->state.looked_s[fact.check] + LANDSIM_LOOK_S <= sim->world->now_s;
         if (landsim_seen(sim, &nothing, fact.check).green) landsim_put_fact(sim, &fact);
-        else if (is_due) landsim_ask_run(sim, &nothing, fact.check, false);
+        else if (is_due) landsim_ask_run(sim, &nothing, fact.check, LANDSIM_ANY_MACHINE);
     }
 }
 
@@ -107,7 +107,10 @@ static uint32_t next_time(const landsim *sim) {
         take_earlier(sim, &next_s, sim->state.began_s[machine] + LANDSIM_VOID_S);
         take_earlier(sim, &next_s, sim->state.began_s[machine] + LANDRULE_VOID_S);
     }
-    for (uint32_t index = 0; index < line->mark_count; index++) take_earlier(sim, &next_s, sim->state.looked_s[line->marks[index].check] + LANDSIM_LOOK_S);
+    for (uint32_t index = 0; index < line->mark_count; index++) {
+        take_earlier(sim, &next_s, sim->state.looked_s[line->marks[index].check] + LANDSIM_LOOK_S);
+        take_earlier(sim, &next_s, sim->state.repairs_looked_s[line->marks[index].check] + LANDSIM_LOOK_S);
+    }
     return next_s;
 }
 

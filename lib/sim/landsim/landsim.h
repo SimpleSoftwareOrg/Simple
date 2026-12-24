@@ -15,6 +15,7 @@ typedef struct landsim_record {
     uint32_t time_s;
     landbook_run run;
     bool run_is_void;
+    bool run_is_on_repairs;
     landline_fact fact;
     uint64_t red_trees[LANDLINE_NAMED_REDS];
 } landsim_record;
@@ -27,6 +28,7 @@ typedef struct landsim_state {
     uint32_t last_jobs[LANDWORLD_MACHINES];
     uint32_t began_s[LANDWORLD_MACHINES];
     uint32_t looked_s[LANDWORLD_CHECKS];
+    uint32_t repairs_looked_s[LANDWORLD_CHECKS];
     uint32_t newest;
 } landsim_state;
 

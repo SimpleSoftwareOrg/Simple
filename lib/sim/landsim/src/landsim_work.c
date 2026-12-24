@@ -49,11 +49,12 @@ static void open_job(landsim *sim, uint32_t machine, landworld_rc rc) {
     if (rc != LANDWORLD_OK) sim->stuck = true;
 }
 
-void landsim_ask_run(landsim *sim, const landworld_stack *stack, uint32_t check, bool other_machine) {
+void landsim_ask_run(landsim *sim, const landworld_stack *stack, uint32_t check, landsim_wish wish) {
     const landbook_key key = {landworld_key(sim->world, stack, check), check};
-    const uint32_t machine = free_machine(sim, &key, other_machine);
+    const uint32_t machine = free_machine(sim, &key, wish == LANDSIM_OTHER_MACHINE);
     const landworld_order order = {.stack = *stack, .machine = machine, .slots = sim->setup->machine_slots};
     sim->next = (landsim_record){.kind = LANDSIM_RUN_ASKED, .run = {.key = key, .number = sim->state.newest + 1u, .machine = machine}};
+    sim->next.run_is_on_repairs = wish == LANDSIM_LOOK_AT_REPAIRS;
     if (machine == NO_MACHINE || !landsim_put(sim)) return;
     open_job(sim, machine, landworld_run(sim->world, &order, check, &sim->answers[machine]));
     landscore_ran(sim->score, &sim->answers[machine]);
