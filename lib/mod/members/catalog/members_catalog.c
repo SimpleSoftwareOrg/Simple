@@ -45,6 +45,27 @@ static const ev_field people_person_removed_fields[] = {
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(people_person_removed, reserved), .count = 7},
 };
 
+static const ev_field people_team_joined_fields[] = {
+    {.name = "act", .scalar = EV_U64, .offset = offsetof(people_team_joined, act), .count = 1,
+     .bounded = true, .low = 1, .high = INT64_MAX},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(people_team_joined, person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "project", .scalar = EV_U32, .offset = offsetof(people_team_joined, project), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+};
+
+static const ev_field people_team_left_fields[] = {
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(people_team_left, person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "project", .scalar = EV_U32, .offset = offsetof(people_team_left, project), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "by_person", .scalar = EV_U32, .offset = offsetof(people_team_left, by_person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "why", .scalar = EV_U8, .offset = offsetof(people_team_left, why), .count = 1,
+     .bounded = true, .low = PEOPLE_TEAM_TAKEN_OUT, .high = PEOPLE_TEAM_REMOVED},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(people_team_left, reserved), .count = 3},
+};
+
 static const ev_field people_invite_made_fields[] = {
     {.name = "until_us", .scalar = EV_I64, .offset = offsetof(people_invite_made, until_us), .count = 1,
      .bounded = true, .low = 1, .high = INT64_MAX},
@@ -87,6 +108,14 @@ const ev_entry people_person_removed_entry = {
     .name = "members.person_removed", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_person_removed),
     .fields = people_person_removed_fields, .field_count = sizeof people_person_removed_fields / sizeof people_person_removed_fields[0]};
 
+const ev_entry people_team_joined_entry = {
+    .name = "members.team_joined", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_team_joined),
+    .fields = people_team_joined_fields, .field_count = sizeof people_team_joined_fields / sizeof people_team_joined_fields[0]};
+
+const ev_entry people_team_left_entry = {
+    .name = "members.team_left", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_team_left),
+    .fields = people_team_left_fields, .field_count = sizeof people_team_left_fields / sizeof people_team_left_fields[0]};
+
 const ev_entry people_invite_made_entry = {
     .name = "members.invite_made", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_invite_made),
     .fields = people_invite_made_fields, .field_count = sizeof people_invite_made_fields / sizeof people_invite_made_fields[0],
@@ -101,6 +130,8 @@ static const ev_entry *const people_entries[] = {
     &people_owner_accepted_entry,
     &people_person_added_entry,
     &people_person_removed_entry,
+    &people_team_joined_entry,
+    &people_team_left_entry,
     &people_invite_made_entry,
     &people_invite_ended_entry,
 };

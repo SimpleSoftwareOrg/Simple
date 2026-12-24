@@ -1,8 +1,9 @@
 # passkeys library catalog
 
-The `passkeys` library catalog (`EV_SCOPE_LIBRARY`): the passkeys of each person, and who is signed in. It defines no kind numbers; an
-application gives them. Every entry is external and consumed. These events are kept for ever: a field never changes, a range only
-grows, a new event comes at the end.
+The `passkeys` library catalog (`EV_SCOPE_LIBRARY`): the passkeys of each person, and who is signed in. It defines no kind numbers;
+an application gives them. Every entry is external and consumed. These events are kept for ever: a field never changes, a new event
+comes at the end. A range only grows, but the bytes of a text cannot grow where that raises the longest tail: the hash of the entry
+contains the longest tail.
 
 A library's name stands in front of each of its entries (`lib/rt/evcat` refuses others): `passkey.added` of the plan is
 `passkeys.added` here.

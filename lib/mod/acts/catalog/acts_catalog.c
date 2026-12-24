@@ -8,7 +8,7 @@ static const ev_field acts_asked_fields[] = {
     {.name = "asker", .scalar = EV_U32, .offset = offsetof(acts_asked, asker), .count = 1},
     {.name = "whose", .scalar = EV_U32, .offset = offsetof(acts_asked, whose), .count = 1},
     {.name = "kind", .scalar = EV_U16, .offset = offsetof(acts_asked, kind), .count = 1,
-     .bounded = true, .low = ACTS_NEW_VERSION, .high = ACTS_PAPER_OPENER},
+     .bounded = true, .low = ACTS_NEW_VERSION, .high = ACTS_INTO_TEAM},
     {.name = "text_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(acts_asked, text_bytes), .count = 1,
      .bounded = true, .low = 1, .high = ACTS_TEXT_MOST},
     {.name = "scope_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(acts_asked, scope_bytes), .count = 1,

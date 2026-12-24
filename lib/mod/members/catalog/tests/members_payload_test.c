@@ -34,6 +34,8 @@ static const people_owners_set least_owners_set = {.count = 0};
 static const people_owner_accepted least_owner_accepted = {.person = 1, .how = 1};
 static const people_person_added least_person_added = {.person = 1, .address_bytes = 1};
 static const people_person_removed least_person_removed = {.person = 1, .by_person = 1, .why = 1};
+static const people_team_joined least_team_joined = {.act = 1, .person = 1, .project = 1};
+static const people_team_left least_team_left = {.person = 1, .project = 1, .by_person = 1, .why = 1};
 static const people_invite_made least_invite_made = {.until_us = 1, .invite = 1, .by_person = 1, .address_bytes = 1};
 static const people_invite_ended least_invite_ended = {.invite = 1, .how = 1};
 
@@ -42,6 +44,8 @@ static const people_owner_accepted most_owner_accepted = {.act = INT64_MAX, .per
 static const people_person_added most_person_added = {.act = INT64_MAX, .person = UINT32_MAX, .by_person = UINT32_MAX,
     .invite = UINT32_MAX, .address_bytes = 64, .name_bytes = 64};
 static const people_person_removed most_person_removed = {.person = UINT32_MAX, .by_person = UINT32_MAX, .why = 2};
+static const people_team_joined most_team_joined = {.act = INT64_MAX, .person = UINT32_MAX, .project = UINT32_MAX};
+static const people_team_left most_team_left = {.person = UINT32_MAX, .project = UINT32_MAX, .by_person = UINT32_MAX, .why = 3};
 static const people_invite_made most_invite_made = {.until_us = INT64_MAX, .invite = UINT32_MAX, .by_person = UINT32_MAX,
     .address_bytes = 64, .name_bytes = 64};
 static const people_invite_ended most_invite_ended = {.invite = UINT32_MAX, .how = 3};
@@ -55,6 +59,10 @@ static const good_case good_cases[] = {
     {&people_person_added_entry, &most_person_added, 24, 128},
     {&people_person_removed_entry, &least_person_removed, 16, 0},
     {&people_person_removed_entry, &most_person_removed, 16, 0},
+    {&people_team_joined_entry, &least_team_joined, 16, 0},
+    {&people_team_joined_entry, &most_team_joined, 16, 0},
+    {&people_team_left_entry, &least_team_left, 16, 0},
+    {&people_team_left_entry, &most_team_left, 16, 0},
     {&people_invite_made_entry, &least_invite_made, 56, 1},
     {&people_invite_made_entry, &most_invite_made, 56, 128},
     {&people_invite_ended_entry, &least_invite_ended, 8, 0},
@@ -77,6 +85,15 @@ static const bad_case bad_cases[] = {
     {&people_person_removed_entry, offsetof(people_person_removed, by_person), 4, 0},
     {&people_person_removed_entry, offsetof(people_person_removed, why), 1, 0},
     {&people_person_removed_entry, offsetof(people_person_removed, why), 1, 3},
+    {&people_team_joined_entry, offsetof(people_team_joined, act), 8, 0},
+    {&people_team_joined_entry, offsetof(people_team_joined, act), 8, (uint64_t)INT64_MAX + 1u},
+    {&people_team_joined_entry, offsetof(people_team_joined, person), 4, 0},
+    {&people_team_joined_entry, offsetof(people_team_joined, project), 4, 0},
+    {&people_team_left_entry, offsetof(people_team_left, person), 4, 0},
+    {&people_team_left_entry, offsetof(people_team_left, project), 4, 0},
+    {&people_team_left_entry, offsetof(people_team_left, by_person), 4, 0},
+    {&people_team_left_entry, offsetof(people_team_left, why), 1, 0},
+    {&people_team_left_entry, offsetof(people_team_left, why), 1, 4},
     {&people_invite_made_entry, offsetof(people_invite_made, until_us), 8, 0},
     {&people_invite_made_entry, offsetof(people_invite_made, invite), 4, 0},
     {&people_invite_made_entry, offsetof(people_invite_made, by_person), 4, 0},
@@ -92,6 +109,7 @@ static const spare_case spare_cases[] = {
     {&people_owners_set_entry, 1, 3},
     {&people_owner_accepted_entry, 13, 3},
     {&people_person_removed_entry, 9, 7},
+    {&people_team_left_entry, 13, 3},
     {&people_invite_made_entry, 52, 4},
     {&people_invite_ended_entry, 5, 3},
 };
@@ -175,6 +193,14 @@ static void t_person_removed_refuses_wrong_lengths_spare_bytes_and_numbers(ctest
     expect_event(test, &people_person_removed_entry, 7, 4);
 }
 
+static void t_team_joined_refuses_wrong_lengths_and_numbers(ctest_t *test) {
+    expect_event(test, &people_team_joined_entry, 0, 4);
+}
+
+static void t_team_left_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
+    expect_event(test, &people_team_left_entry, 3, 5);
+}
+
 static void t_invite_made_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
     expect_event(test, &people_invite_made_entry, 4, 6);
 }
@@ -196,6 +222,9 @@ static void t_codes_keep_their_numbers(ctest_t *test) {
     CHECK_EQ_U64(test, PEOPLE_BY_TOUCH, 2);
     CHECK_EQ_U64(test, PEOPLE_TAKEN_OUT, 1);
     CHECK_EQ_U64(test, PEOPLE_LEFT, 2);
+    CHECK_EQ_U64(test, PEOPLE_TEAM_TAKEN_OUT, 1);
+    CHECK_EQ_U64(test, PEOPLE_TEAM_WENT, 2);
+    CHECK_EQ_U64(test, PEOPLE_TEAM_REMOVED, 3);
     CHECK_EQ_U64(test, PEOPLE_INVITE_USED, 1);
     CHECK_EQ_U64(test, PEOPLE_INVITE_WITHDRAWN, 2);
     CHECK_EQ_U64(test, PEOPLE_INVITE_LATE, 3);
@@ -206,6 +235,8 @@ CTEST_SUITE("members_payload",
             {"owner_accepted_refuses_wrong_lengths_spare_bytes_and_numbers", t_owner_accepted_refuses_wrong_lengths_spare_bytes_and_numbers},
             {"person_added_refuses_wrong_lengths_and_numbers", t_person_added_refuses_wrong_lengths_and_numbers},
             {"person_removed_refuses_wrong_lengths_spare_bytes_and_numbers", t_person_removed_refuses_wrong_lengths_spare_bytes_and_numbers},
+            {"team_joined_refuses_wrong_lengths_and_numbers", t_team_joined_refuses_wrong_lengths_and_numbers},
+            {"team_left_refuses_wrong_lengths_spare_bytes_and_numbers", t_team_left_refuses_wrong_lengths_spare_bytes_and_numbers},
             {"invite_made_refuses_wrong_lengths_spare_bytes_and_numbers", t_invite_made_refuses_wrong_lengths_spare_bytes_and_numbers},
             {"invite_ended_refuses_wrong_lengths_spare_bytes_and_numbers", t_invite_ended_refuses_wrong_lengths_spare_bytes_and_numbers},
             {"the_list_of_owners_is_as_long_as_its_count", t_the_list_of_owners_is_as_long_as_its_count},

@@ -2,7 +2,8 @@
 
 The `keyring` library catalog (`EV_SCOPE_LIBRARY`): which keys exist, which machines can open them, and the locked book they lie in.
 It defines no kind numbers; an application gives them. Every entry is external and consumed. These events are kept for ever: a field
-never changes, a range only grows, a new event comes at the end.
+never changes, a new event comes at the end. A range only grows, but the bytes of a text cannot grow where that raises the longest
+tail: the hash of the entry contains the longest tail.
 
 **No event has a field for a value.** A key is named, counted and marked by a fingerprint, and never shown.
 
@@ -46,7 +47,8 @@ Each field with its place, type and range. A field without a range takes every v
 - `act` is the number of the `acts.asked` that was agreed. In `key_changed` it is 0 when there was no touch: a key that the server
   renewed, or one found or missing at the start. `person` is 0 then, too.
 - `fingerprint` is the one of `lib/fmt/keybook`: made with a secret salt, so nobody can guess the key from it. Zeros when there is no value.
-- `key` is numbered from 1. `version` 0 means: not known. `whose` is the person the key belongs to, 0 for all.
+- `key` is numbered from 1. The keys of the book and the logins share one numbering, because `key_used` and `key_stale` carry only `key`:
+  a login never has the number of a key. `version` 0 means: not known. `whose` is the person the key belongs to, 0 for all.
 - `action`: 1 set, 2 back, 3 removed, 4 renewed by the server, 5 found at the start, 6 missing at the start: the numbers of the key page
   (`lib/drv/keyserve`). `form`: 1 key, 2 login of an account.
 - `key_used`: `times` is how often since the last such line; `place` is the application's own number of a place.

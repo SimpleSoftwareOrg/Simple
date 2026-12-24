@@ -36,9 +36,9 @@ static const acts_agreed least_agreed = {.act = 1, .person = 1, .key = 1, .rando
 static const acts_ended least_ended = {.act = 1, .how = 1, .asking_part = 1};
 
 static const acts_asked most_asked = {.until_us = INT64_MAX, .reference = UINT64_MAX, .asker = UINT32_MAX,
-    .whose = UINT32_MAX, .kind = 10, .text_bytes = 2048, .scope_bytes = 128, .asker_class = 3, .asking_part = 5};
+    .whose = UINT32_MAX, .kind = 11, .text_bytes = 2048, .scope_bytes = 128, .asker_class = 3, .asking_part = 5};
 static const acts_agreed most_agreed = {.act = INT64_MAX, .reference = UINT64_MAX, .person = UINT32_MAX, .key = UINT32_MAX,
-    .random_bytes = 32, .asking_part = 5, .device_bytes = 256, .client_bytes = 512, .signature_bytes = 72};
+    .random_bytes = 32, .asking_part = 5, .device_bytes = 256, .client_bytes = 1024, .signature_bytes = 72};
 static const acts_ended most_ended = {.act = INT64_MAX, .reference = UINT64_MAX, .by_person = UINT32_MAX, .how = 5,
     .asking_part = 5};
 
@@ -46,7 +46,7 @@ static const good_case good_cases[] = {
     {&acts_asked_entry, &least_asked, 64, 1},
     {&acts_asked_entry, &most_asked, 64, 2176},
     {&acts_agreed_entry, &least_agreed, 32, 78},
-    {&acts_agreed_entry, &most_agreed, 32, 872},
+    {&acts_agreed_entry, &most_agreed, 32, 1384},
     {&acts_ended_entry, &least_ended, 24, 0},
     {&acts_ended_entry, &most_ended, 24, 0},
 };
@@ -54,7 +54,7 @@ static const good_case good_cases[] = {
 static const bad_case bad_cases[] = {
     {&acts_asked_entry, offsetof(acts_asked, until_us), 8, 0},
     {&acts_asked_entry, offsetof(acts_asked, kind), 2, 0},
-    {&acts_asked_entry, offsetof(acts_asked, kind), 2, 11},
+    {&acts_asked_entry, offsetof(acts_asked, kind), 2, 12},
     {&acts_asked_entry, offsetof(acts_asked, text_bytes), 2, 0},
     {&acts_asked_entry, offsetof(acts_asked, text_bytes), 2, 2049},
     {&acts_asked_entry, offsetof(acts_asked, scope_bytes), 2, 129},
@@ -73,7 +73,7 @@ static const bad_case bad_cases[] = {
     {&acts_agreed_entry, offsetof(acts_agreed, device_bytes), 2, 36},
     {&acts_agreed_entry, offsetof(acts_agreed, device_bytes), 2, 257},
     {&acts_agreed_entry, offsetof(acts_agreed, client_bytes), 2, 0},
-    {&acts_agreed_entry, offsetof(acts_agreed, client_bytes), 2, 513},
+    {&acts_agreed_entry, offsetof(acts_agreed, client_bytes), 2, 1025},
     {&acts_agreed_entry, offsetof(acts_agreed, signature_bytes), 2, 7},
     {&acts_agreed_entry, offsetof(acts_agreed, signature_bytes), 2, 73},
     {&acts_ended_entry, offsetof(acts_ended, act), 8, 0},
@@ -209,7 +209,7 @@ static void t_an_answer_names_the_question_it_belongs_to(ctest_t *test) {
 
 static void t_the_largest_events_stay_below_the_event_limit(ctest_t *test) {
     CHECK_EQ_U64(test, evcat_payload_max(&acts_asked_entry), 64 + 2048 + 128);
-    CHECK_EQ_U64(test, evcat_payload_max(&acts_agreed_entry), 32 + 32 + 256 + 512 + 72);
+    CHECK_EQ_U64(test, evcat_payload_max(&acts_agreed_entry), 32 + 32 + 256 + 1024 + 72);
     CHECK(test, evcat_payload_max(&acts_asked_entry) < EV_MAX_PAYLOAD_BYTES);
     CHECK(test, evcat_payload_max(&acts_agreed_entry) < EV_MAX_PAYLOAD_BYTES);
 }
@@ -225,6 +225,7 @@ static void t_kinds_of_act_keep_their_numbers(ctest_t *test) {
     CHECK_EQ_U64(test, ACTS_STANDING_YES, 8);
     CHECK_EQ_U64(test, ACTS_MONEY_LIMIT, 9);
     CHECK_EQ_U64(test, ACTS_PAPER_OPENER, 10);
+    CHECK_EQ_U64(test, ACTS_INTO_TEAM, 11);
 }
 
 static void t_codes_keep_their_numbers(ctest_t *test) {

@@ -36,9 +36,11 @@ static void t_members_lock_names_the_library_and_each_entry_once(ctest_t *test) 
     CHECK_EQ_U64(test, count_lines("1 members.owner_accepted "), 1);
     CHECK_EQ_U64(test, count_lines("2 members.person_added "), 1);
     CHECK_EQ_U64(test, count_lines("3 members.person_removed "), 1);
-    CHECK_EQ_U64(test, count_lines("4 members.invite_made "), 1);
-    CHECK_EQ_U64(test, count_lines("5 members.invite_ended "), 1);
-    CHECK_EQ_U64(test, count_lines("head 6 "), 1);
+    CHECK_EQ_U64(test, count_lines("4 members.team_joined "), 1);
+    CHECK_EQ_U64(test, count_lines("5 members.team_left "), 1);
+    CHECK_EQ_U64(test, count_lines("6 members.invite_made "), 1);
+    CHECK_EQ_U64(test, count_lines("7 members.invite_ended "), 1);
+    CHECK_EQ_U64(test, count_lines("head 8 "), 1);
 }
 
 CTEST_SUITE("members_lock",
