@@ -168,7 +168,7 @@ static bool walk_plans_a_pack(ctest_t *test) {
 }
 
 static void t_walk_a_person_posts_the_pack(ctest_t *test) {
-    static const char *const STORIES[] = {"Im", "IR", "xIm", "xIR", "hIm", "hIR"};
+    static const char *const STORIES[] = {"Im", "IR", "xIm", "xIR", "hIm", "hIR", "ZIBS", "ZSIB", "QIS"};
     CHECK(test, walk_plans_a_pack(test) && walk_take_named(test, "manual_posted"));
     CHECK_EQ_U64(test, walk_online(), 1);
     CHECK_EQ_U64(test, walk_now()->finding_count, 0);

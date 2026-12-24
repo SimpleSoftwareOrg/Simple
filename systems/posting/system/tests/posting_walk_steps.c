@@ -118,9 +118,10 @@ static bool walk_approve_as_told(ctest_t *test, const walk_step *step) {
 static const posting_bench_record *walk_pack_tool(ctest_t *test, uint8_t action, const char *args) {
     static _Alignas(8) unsigned char room[sizeof(call_request) + WALK_PACK_ARGS];
     const uint32_t length = (uint32_t)strlen(args);
+    const uint32_t started = approval_kit_count(EV_KIND_STARTED);
     const call_request request = {.ticket = {.conn = WALK_PACK_CONN, .person = APPROVAL_KIT_PERSON,
                                              .tool = (uint16_t)(ASSIST_MANUAL_TOOL_FIRST + action), .caller = CALL_CALLER_PERSON},
-                                  .starts = approval_kit_count(EV_KIND_STARTED), .address = {.system = 1, .slot = ASSIST_SCOPE}, .args_bytes = length};
+                                  .starts = started > 1u ? started + 1u : started, .address = {.system = 1, .slot = ASSIST_SCOPE}, .args_bytes = length};
     const posting_bench_record *record;
     call_reply reply;
     if (length > WALK_PACK_ARGS) return NULL;
