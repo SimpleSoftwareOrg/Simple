@@ -18,6 +18,7 @@ c_library(
         "//systems/posting/editorial/need_words:need_words",
         "//systems/posting/editorial/resolve_words:resolve_words",
         "//systems/posting/editorial/sent_words:sent_words",
+        "//systems/posting/editorial/week_words:week_words",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_halt:posting_halt",
         "//systems/posting/shared/posting_missed:posting_missed",
