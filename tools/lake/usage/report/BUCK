@@ -1,0 +1,49 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "report",
+    srcs = [
+        "src/usage_report_add.c",
+        "src/usage_report_run.c",
+        "src/usage_report_write.c",
+    ],
+    headers = [
+        "src/usage_report_write.h",
+        "usage_report.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/ds/slotindex:slotindex",
+        "//lib/fmt/eutime:eutime",
+        "//tools/lake/usage/lines:lines",
+        "//tools/lake/usage/owner:owner",
+        "//tools/lake/usage/price:price",
+        "//tools/lake/usage/record:record",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "usage-report",
+    srcs = ["src/usage_report_main.c"],
+    deps = [
+        ":report",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_library(
+    name = "report_kit",
+    srcs = ["tests/report_kit.c"],
+    headers = ["tests/report_kit.h"],
+    exported_deps = [
+        ":report",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_test(name = "usage_report_test", srcs = ["tests/usage_report_test.c"], deps = [":report_kit"])
+
+c_test(name = "usage_report_edge_test", srcs = ["tests/usage_report_edge_test.c"], deps = [":report_kit"])

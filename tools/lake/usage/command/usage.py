@@ -1,7 +1,8 @@
-"""usage.py CONFIG STATE_DIRECTORY PROGRAM_DIRECTORY: share, reset and forecast of every limit window.
+"""usage.py [--parquet] CONFIG STATE_DIRECTORY PROGRAM_DIRECTORY: limits, tokens and list prices of every account.
 
-Reads the usage histories that CONFIG names, keeps their samples in STATE_DIRECTORY/limits.tsv, runs usage-windows of
-PROGRAM_DIRECTORY and writes windows.tsv. README.md has the words of CONFIG, the columns and the exit codes.
+Reads the usage histories, transcripts and session files that CONFIG names, keeps what they say in tables of
+STATE_DIRECTORY, runs usage-windows, usage-collect and usage-report of PROGRAM_DIRECTORY and prints the result.
+README.md has the words of CONFIG, the tables and the exit codes.
 """
 
 import collections
@@ -15,7 +16,7 @@ import subprocess
 import sys
 import time
 
-DONE, USAGE, CONFIG, STATE, SOURCE, OUTPUT, BUSY = 0, 1, 2, 3, 4, 6, 7
+DONE, USAGE, CONFIG, STATE, SOURCE, DUCKDB, OUTPUT, BUSY = range(8)
 WINDOWS = {"sd": "seven_day", "fh": "five_hour"}
 TEXT = re.compile(r"[ -~]{0,64}")
 NAME = re.compile(r"[ -~]{1,64}")
@@ -25,10 +26,40 @@ NUMBER = re.compile(r"0|[1-9][0-9]{0,18}")
 TIME_MOST = 2**63 - 1
 SHARE_MOST = 2**32 - 1
 LIMIT_COLUMNS = 8
+OWNER_COLUMNS = 3
 PROGRAM_SECONDS = 60
+COLLECT_SECONDS = 3600
+DAY_MS = 86400000
+DAYS_SHOWN = 7
+SESSIONS_SHOWN = 20
+SESSION_KEYS = ("cliSessionId", "lastAssistantCliSessionId")
+UNFIT = re.compile(rb"[\x00-\x1f\x7f]")
+PATH_MOST = 512
+HERE = os.path.dirname(os.path.abspath(__file__))
+PRICES = os.path.join(HERE, os.pardir, "price", "prices.tsv")
+DUCKDB_PIN = "duckdb==2.0.1"
 HEADER = ("ACCOUNT", "WINDOW", "USED", "RESET", "POINTS/H", "EMPTY AT", "STATE", "NEWEST")
 
-Config = collections.namedtuple("Config", "histories anchors")
+TOKENS_HEADER = ("ANSWERS", "FRESH", "CACHE READ", "WRITE 5M", "WRITE 1H", "TEXT", "THINKING", "LIST PRICE", "UNPRICED",
+                 "PARTIAL")
+PARQUET = """
+import os, sys
+import duckdb
+sql, rows, folder = sys.argv[1:]
+connection = duckdb.connect()
+connection.execute("SET VARIABLE answers = '" + rows.replace("'", "''") + "'")
+connection.execute(open(sql, encoding="utf-8").read())
+os.makedirs(folder, exist_ok=True)
+for (day,) in connection.execute("SELECT DISTINCT day FROM answers ORDER BY day").fetchall():
+    path = os.path.join(folder, day + ".parquet")
+    connection.execute("SET VARIABLE day = '" + day + "'")
+    connection.execute("COPY (FROM answers_of_day()) TO '" + path.replace("'", "''") + ".new' (FORMAT parquet)")
+    with open(path + ".new", "rb") as stream:
+        os.fsync(stream.fileno())
+    os.replace(path + ".new", path)
+"""
+
+Config = collections.namedtuple("Config", "histories anchors transcripts owners pins")
 
 
 class Stop(Exception):
@@ -51,19 +82,41 @@ def limit_line(account, window, time_ms, share="", reset="", source=""):
     return "\t".join((account, "", window, str(time_ms), str(share), str(reset), "0", source))
 
 
-def read_history(config, words):
+def read_history(config, text):
+    words = text.split(None, 1)
     if len(words) != 2 or not ACCOUNT.fullmatch(words[0]):
         raise ValueError("history ACCOUNT FILE")
     config.histories.append((words[0], os.path.expanduser(words[1])))
 
 
-def read_reset(config, words):
-    parts = words[1].split() if len(words) == 2 else []
-    if len(parts) != 2 or not ACCOUNT.fullmatch(words[0]) or not WORD.fullmatch(parts[0]):
+def read_reset(config, text):
+    words = text.split()
+    if len(words) != 3 or not ACCOUNT.fullmatch(words[0]) or not WORD.fullmatch(words[1]):
         raise ValueError("reset ACCOUNT WINDOW TIME")
-    at_ms = time_from(parts[1])
-    config.anchors.append(limit_line(words[0], WINDOWS.get(parts[0], parts[0]), at_ms, reset=at_ms,
+    at_ms = time_from(words[2])
+    config.anchors.append(limit_line(words[0], WINDOWS.get(words[1], words[1]), at_ms, reset=at_ms,
                                      source="configuration"))
+
+
+def read_claude(config, text):
+    if not text:
+        raise ValueError("claude DIRECTORY")
+    config.transcripts.append(os.path.expanduser(text))
+
+
+def read_owners_word(config, text):
+    words = text.split(None, 1)
+    if len(words) != 2 or not ACCOUNT.fullmatch(words[0]):
+        raise ValueError("owners ACCOUNT DIRECTORY")
+    config.owners.append((words[0], os.path.expanduser(words[1])))
+
+
+def read_pin(config, text):
+    words = text.split()
+    if len(words) != 2 or not ACCOUNT.fullmatch(words[0]) or not WORD.fullmatch(words[1]):
+        raise ValueError("pin ACCOUNT SESSION")
+    if config.pins.setdefault(words[1], words[0]) != words[0]:
+        raise ValueError("this session is pinned to two accounts")
 
 
 def time_from(text):
@@ -76,7 +129,8 @@ def time_from(text):
     return int(moment.timestamp()) * 1000
 
 
-CONFIG_WORDS = {"history": read_history, "reset": read_reset}
+CONFIG_WORDS = {"history": read_history, "reset": read_reset, "claude": read_claude, "owners": read_owners_word,
+                "pin": read_pin}
 
 
 def read_config(path):
@@ -85,15 +139,15 @@ def read_config(path):
             lines = stream.read().split("\n")
     except (OSError, UnicodeDecodeError):
         raise Stop(CONFIG, "the configuration cannot be read") from None
-    config = Config([], [])
+    config = Config([], [], [], [], {})
     for number, line in enumerate(lines, 1):
-        words = line.split(None, 2)
+        words = line.split(None, 1)
         if not words or words[0].startswith("#"):
             continue
         if words[0] not in CONFIG_WORDS:
             raise Stop(CONFIG, "configuration line %d: unknown word" % number)
         try:
-            CONFIG_WORDS[words[0]](config, [word.strip() for word in words[1:]])
+            CONFIG_WORDS[words[0]](config, words[1].strip() if len(words) == 2 else "")
         except ValueError as error:
             raise Stop(CONFIG, "configuration line %d: %s" % (number, error)) from None
     return config
@@ -152,6 +206,98 @@ def collect(config):
     return found, whole
 
 
+def walk(directory):
+    """The files below a directory: folder and name, as bytes. A folder that vanishes on the way is left out."""
+    top = os.fsencode(directory)
+
+    def refuse(error):
+        if error.filename == top or not isinstance(error, FileNotFoundError):
+            raise error
+    for folder, folders, names in os.walk(top, onerror=refuse):
+        folders.sort()
+        for name in sorted(names):
+            yield folder, name
+
+
+def session_owners(config):
+    """The account of each session that an app names, and whether every folder could be read."""
+    found, whole, bad, disagree = {}, True, 0, set()
+    for number, (account, directory) in enumerate(config.owners, 1):
+        try:
+            paths = [os.path.join(folder, name) for folder, name in walk(directory)
+                     if name.startswith(b"local_") and name.endswith(b".json")]
+        except OSError:
+            say("session folder %d (%s) cannot be read; the others go on" % (number, account))
+            whole = False
+            continue
+        for path in paths:
+            sessions = sessions_of(path)
+            bad += not sessions
+            disagree.update(session for session in sessions if found.setdefault(session, account) != account)
+    if bad:
+        say("%d session files name no session" % bad)
+    return found, disagree, whole
+
+
+def sessions_of(path):
+    try:
+        with open(path, "rb") as stream:
+            session_file = json.load(stream)
+        found = [session_file.get(key) for key in SESSION_KEYS]
+    except (OSError, ValueError, AttributeError, RecursionError):
+        return []
+    return [session for session in found if isinstance(session, str) and WORD.fullmatch(session)]
+
+
+def is_owner(line):
+    columns = line.split("\t")
+    return (len(columns) == OWNER_COLUMNS and WORD.fullmatch(columns[0]) is not None
+            and ACCOUNT.fullmatch(columns[1]) is not None and columns[2] in ("app", "pin"))
+
+
+def join_owners(old, config):
+    """Session to (account, source): a pin beats all, then what was known, then the apps in the order of the file."""
+    known = dict((session, (account, source)) for session, account, source in (line.split("\t") for line in old)
+                 if source == "app")
+    found, disagree, whole = session_owners(config)
+    for session, account in found.items():
+        if known.setdefault(session, (account, "app"))[0] != account:
+            disagree.add(session)
+    known.update((session, (account, "pin")) for session, account in config.pins.items())
+    disagree -= config.pins.keys()
+    if disagree:
+        say("%d sessions have more than one account in the apps; the first stays" % len(disagree))
+    return known, whole
+
+
+def transcript_list(config):
+    """The lines for usage-collect in its order, and whether every folder could be read."""
+    found, whole, unfit = {}, True, 0
+    for number, directory in enumerate(config.transcripts, 1):
+        try:
+            paths = [os.path.join(os.path.abspath(folder), name) for folder, name in walk(directory)
+                     if name.endswith(b".jsonl")]
+        except OSError:
+            say("transcript folder %d cannot be read; the others go on" % number)
+            whole = False
+            continue
+        for path in paths:
+            if UNFIT.search(path) or len(path) > PATH_MOST:
+                unfit += 1
+                continue
+            try:
+                state = os.lstat(path)
+            except OSError:
+                continue
+            if stat.S_ISREG(state.st_mode):
+                found[path] = (max(state.st_mtime_ns // 1000, 0), state.st_ino, state.st_size)
+    if unfit:
+        say("%d transcripts left out: a control character in the path, or more than %d bytes" % (unfit, PATH_MOST))
+    order = sorted((changed, path, inode, size) for path, (changed, inode, size) in found.items())
+    return b"".join(b"claude\t-\t-\t%d\t%d\t%d\t%s\n" % (inode, size, changed, path)
+                    for changed, path, inode, size in order), whole
+
+
 def is_limit(line):
     columns = line.split("\t")
     if len(columns) != LIMIT_COLUMNS or not all(TEXT.fullmatch(columns[place]) for place in (0, 1, 2, 7)):
@@ -172,20 +318,22 @@ def text_of(lines):
     return "".join(line + "\n" for line in sorted(lines, key=order_of))
 
 
-def read_limits(path):
+def read_table(path, is_line, torn=False):
+    """The lines of a table as a set, and its text; a missing table is empty, a torn end may be allowed."""
+    name = os.path.basename(path)
     try:
         with open(path, "rb") as stream:
             text = stream.read().decode("ascii")
     except FileNotFoundError:
         return set(), ""
     except (OSError, UnicodeDecodeError):
-        raise Stop(STATE, "limits.tsv cannot be read; nothing is changed") from None
+        raise Stop(STATE, "%s cannot be read; no table is changed" % name) from None
     lines = text.split("\n")
-    if lines.pop() != "":
-        raise Stop(STATE, "limits.tsv has no end of line at its end; nothing is changed")
+    if lines.pop() != "" and not torn:
+        raise Stop(STATE, "%s has no end of line at its end; no table is changed" % name)
     for number, line in enumerate(lines, 1):
-        if not is_limit(line):
-            raise Stop(STATE, "limits.tsv line %d is damaged; nothing is changed" % number)
+        if not is_line(line):
+            raise Stop(STATE, "%s line %d is damaged; no table is changed" % (name, number))
     return set(lines), text
 
 
@@ -226,16 +374,47 @@ def open_state(path):
     return lock
 
 
-def run_windows(directory, now_ms, text):
-    program = os.path.join(directory, "usage-windows")
+def run_program(directory, name, arguments, text=b"", seconds=PROGRAM_SECONDS, good=(0,)):
     try:
-        done = subprocess.run([program, str(now_ms)], input=text.encode("ascii"), stdout=subprocess.PIPE,
-                              timeout=PROGRAM_SECONDS, check=False)
+        done = subprocess.run([os.path.join(directory, name)] + arguments, input=text, capture_output=True,
+                              timeout=seconds, check=False)
     except (OSError, subprocess.TimeoutExpired):
-        raise Stop(OUTPUT, "usage-windows did not run to its end") from None
-    if done.returncode != 0:
-        raise Stop(OUTPUT, "usage-windows ended with code %d" % done.returncode)
-    return done.stdout.decode("ascii")
+        raise Stop(OUTPUT, "%s did not run to its end" % name) from None
+    if done.returncode not in good:
+        raise Stop(STATE if done.returncode == 3 else OUTPUT, "%s ended with code %d" % (name, done.returncode))
+    return done
+
+
+def run_windows(directory, now_ms, text):
+    return run_program(directory, "usage-windows", [str(now_ms)], text.encode("ascii")).stdout.decode("ascii")
+
+
+def run_collect(directory, state, listing):
+    """Adds the new answers of the listed transcripts; tells whether all of them could be read."""
+    done = run_program(directory, "usage-collect", [state], listing, COLLECT_SECONDS, (0, 4))
+    counts = dict(re.findall(r"^([a-z-]+) ([0-9]+)$", done.stderr.decode("ascii", "replace"), re.MULTILINE))
+    doubts = ["%s %s" % (counts[word], word) for word in ("unreadable", "different", "odd", "malformed", "too-long")
+              if counts.get(word, "0") != "0"]
+    if doubts:
+        say("transcripts: " + ", ".join(doubts))
+    return done.returncode == 0
+
+
+def run_report(directory, state):
+    run_program(directory, "usage-report", [state, PRICES])
+    with open(os.path.join(state, "tokens.tsv"), encoding="ascii") as stream:
+        return [line.split("\t") for line in stream.read().splitlines()]
+
+
+def run_duckdb(code, arguments):
+    command = [os.environ.get("LAKE_UV") or "uv", "run", "--offline", "--no-project", "--with", DUCKDB_PIN]
+    try:
+        done = subprocess.run(command + ["python", "-I", "-c", code] + arguments, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.DEVNULL, stderr=None if arguments else subprocess.DEVNULL,
+                              timeout=COLLECT_SECONDS, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return done.returncode == 0
 
 
 def tenths(text):
@@ -258,36 +437,133 @@ def shown(line):
             tenths(rate) if rate else "-", ends, state, clock(newest) if newest else "-")
 
 
-def print_table(text):
-    rows = [HEADER] + [shown(line) for line in text.splitlines()]
-    widths = [max(len(row[place]) for row in rows) for place in range(len(HEADER))]
+def print_table(rows):
+    widths = [max(len(row[place]) for row in rows) for place in range(len(rows[0]))]
     for row in rows:
         print("  ".join(cell.ljust(width) for cell, width in zip(row, widths)).rstrip())
 
 
-def run(arguments, now_ms):
+def dollars(micro):
+    return "$%d.%02d" % divmod((int(micro) + 5000) // 10000, 100) if micro else "-"
+
+
+def weight(row):
+    """Orders by list price, then by tokens."""
+    return int(row[9] or 0), sum(int(text or 0) for text in row[3:9])
+
+
+def print_tokens(rows, now_ms):
+    first = datetime.datetime.fromtimestamp((now_ms - (DAYS_SHOWN - 1) * DAY_MS) // 1000, datetime.timezone.utc)
+    days = sorted(row for row in rows if row[0] == "day" and row[1] >= first.strftime("%Y-%m-%d"))
+    parts = [("DAY (UTC)", days)]
+    for title, dimension, most in (("MODEL", "model", None), ("ACCOUNT", "account", None),
+                                   ("SESSION", "session", SESSIONS_SHOWN), ("AGENT TYPE", "agent_type", None)):
+        parts.append((title, sorted((row for row in rows if row[0] == dimension), key=weight, reverse=True)[:most]))
+    for title, part in parts:
+        print()
+        print_table([(title,) + TOKENS_HEADER] + [
+            (row[1], row[2]) + tuple(text or "-" for text in row[3:9]) + (dollars(row[9]), row[10], row[11]) for row in part])
+    print("\nList prices, not what was paid. Runs of the factory are not in these numbers unless their streams lie in a\n"
+          "configured folder.")
+
+
+def with_accounts(refusals, owners):
+    """The refusals whose session has an account, as limit lines with that account."""
+    found, lost = set(), 0
+    for line in refusals:
+        account, session, rest = line.split("\t", 2)
+        account = account or owners.get(session, ("",))[0]
+        if account:
+            found.add("\t".join((account, session, rest)))
+        else:
+            lost += 1
+    return found, lost
+
+
+class State:
+    """The tables of the state folder that this script keeps."""
+
+    def __init__(self, path):
+        self.path = path
+        self.texts = {}
+        self.limits = {line for line in self.read("limits.tsv", is_limit) if not line.endswith("\ttranscript")}
+        self.owner_lines = self.read("owners.tsv", is_owner)
+        self.read("refusals.tsv", is_limit, torn=True)
+
+    def read(self, name, is_line, torn=False):
+        lines, self.texts[name] = read_table(os.path.join(self.path, name), is_line, torn)
+        return lines
+
+    def write(self, name, text):
+        if text != self.texts[name]:
+            replace(os.path.join(self.path, name), text)
+            self.texts[name] = text
+
+    def join_refusals(self, owners):
+        """All limits: the samples, and each refusal once under the account of its session."""
+        refusals = self.read("refusals.tsv", is_limit, torn=True)
+        self.write("refusals.tsv", text_of(refusals))
+        found, lost = with_accounts(refusals, owners)
+        self.write("limits.tsv", text_of(self.limits | found))
+        return self.limits | found, lost
+
+
+def run_tokens(config, state, programs):
+    listing, whole = transcript_list(config)
+    return run_collect(programs, state.path, listing) and whole
+
+
+def write_parquet(state):
+    arguments = [os.path.join(HERE, "usage.sql"), os.path.join(state, "answers.tsv"), os.path.join(state, "parquet")]
+    if not os.path.exists(arguments[1]):
+        return
+    if not run_duckdb(PARQUET, arguments):
+        raise Stop(OUTPUT, "DuckDB could not write the Parquet files")
+
+
+def run_locked(config, path, programs, now_ms):
+    state = State(path)
+    new, whole = collect(config)
+    state.limits |= new
+    owners, owners_whole = join_owners(state.owner_lines, config)
+    state.write("owners.tsv", "".join("%s\t%s\t%s\n" % ((session,) + owners[session]) for session in sorted(owners)))
+    limits, lost = state.join_refusals(owners)
+    if config.transcripts:
+        whole = run_tokens(config, state, programs) and whole
+        limits, lost = state.join_refusals(owners)
+    if lost:
+        say("%d refused calls belong to no known account; `owners` or `pin` can name it" % lost)
+    windows = run_windows(programs, now_ms, text_of(limits | set(config.anchors)))
+    replace(os.path.join(path, "windows.tsv"), windows)
+    print_table([HEADER] + [shown(line) for line in windows.splitlines()])
+    if config.transcripts:
+        print_tokens(run_report(programs, path), now_ms)
+    return DONE if whole and owners_whole else SOURCE
+
+
+def run(arguments, now_ms, parquet=False):
     config_path, state, programs = arguments
     config = read_config(config_path)
+    if parquet and not config.transcripts:
+        raise Stop(CONFIG, "--parquet needs a `claude` line in the configuration")
+    if parquet and not run_duckdb("import duckdb", []):
+        raise Stop(DUCKDB, "%s does not start through uv, offline; nothing is changed" % DUCKDB_PIN)
     state = os.path.abspath(state)
     with open_state(state):
-        limits = os.path.join(state, "limits.tsv")
-        old, old_text = read_limits(limits)
-        new, whole = collect(config)
-        text = text_of(old | new)
-        if text != old_text:
-            replace(limits, text)
-        windows = run_windows(programs, now_ms, text_of(old | new | set(config.anchors)))
-        replace(os.path.join(state, "windows.tsv"), windows)
-        print_table(windows)
-    return DONE if whole else SOURCE
+        code = run_locked(config, state, programs, now_ms)
+        if parquet:
+            write_parquet(state)
+    return code
 
 
 def main(arguments):
+    parquet = "--parquet" in arguments
+    arguments = [argument for argument in arguments if argument != "--parquet"]
     if len(arguments) != 3:
-        say("usage.py CONFIG STATE_DIRECTORY PROGRAM_DIRECTORY")
+        say("usage.py [--parquet] CONFIG STATE_DIRECTORY PROGRAM_DIRECTORY")
         return USAGE
     try:
-        return run(arguments, time.time_ns() // 1000000)
+        return run(arguments, time.time_ns() // 1000000, parquet)
     except Stop as stop:
         say(str(stop))
         return stop.code
