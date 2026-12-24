@@ -88,6 +88,7 @@ bool manual_ask_emit_text_blob(const manual_ask_run *run, const unsigned char *b
 
 typedef struct manual_ask_list_json {
     const manual_summary_page *page;
+    const posting_content_state *content;
     size_t offset;
 } manual_ask_list_json;
 

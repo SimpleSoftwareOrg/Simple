@@ -133,6 +133,8 @@ static const ev_bind posting_watch_binds[] = {
 
 static const ev_bind posting_assist_binds[] = {{0, EDITORIAL_PUB_DUE}};
 
+static const ev_bind posting_manual_binds[] = {{0, EDITORIAL_PUB_DUE}, {1, EDITORIAL_POST_WITHDRAWN}};
+
 static const ev_bind posting_manual_ask_binds[] = {
     {0, EDITORIAL_POSTING_EDITOR_SET},
     {1, EDITORIAL_POSTING_APPROVER_SET},
@@ -221,7 +223,7 @@ static const ev_instance posting_assist_instances[POSTING_ASSIST_INSTANCES] = {
     {.module = &desk_jobs_module, .state = &posting_desk_jobs_state, .state_bytes = sizeof posting_desk_jobs_state,
      .binds = posting_assist_binds, .bind_count = 1},
     {.module = &manual_module, .state = &posting_manual_state, .state_bytes = sizeof posting_manual_state,
-     .binds = posting_assist_binds, .bind_count = 1},
+     .binds = posting_manual_binds, .bind_count = 2},
     {.module = &desk_ask_module, .state = &posting_desk_ask_state, .state_bytes = sizeof posting_desk_ask_state},
     {.module = &declare_module, .state = &posting_assist_declare_state,
      .initial = &posting_assist_declare_initial, .state_bytes = sizeof posting_assist_declare_state},

@@ -97,6 +97,15 @@ const char *need_words_pack(bool event_ahead) {
     return "the event has begun or is over: call manual_posted if it was posted, else manual_skip";
 }
 
+const char *need_words_opened_pack(void) {
+    return "this text was withdrawn, do not post it now; was it posted already? call manual_posted if it was posted, else manual_skip";
+}
+
+const char *need_words_withdrawn_pack(void) {
+    return "This text waited to be posted by hand: do not post it now. After a few seconds call `waiting`: if it still names this post, somebody"
+           " has opened the text to post it, and the row says what to do.";
+}
+
 void need_words_put_drafts(posting_view_buf *buf, const need_words_drafts *drafts) {
     posting_view_buf_cstr(buf, "alert kind=drafts_wait channel=");
     posting_view_buf_u64(buf, drafts->channel);

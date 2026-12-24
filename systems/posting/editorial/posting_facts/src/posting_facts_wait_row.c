@@ -131,6 +131,12 @@ static void format_wait_stopped(const posting_view_facts *facts, const publicati
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
+static const char *pack_todo(const posting_view_facts *facts, const publications_record *rec) {
+    const uint32_t slot = facts->content == NULL ? POSTING_BOOK_PUBS : posting_book_find_pub(facts->content->pubs, rec->pub_id);
+    if (slot < POSTING_BOOK_PUBS && facts->content->pubs[slot].sent.withdrawn_for != 0) return need_words_opened_pack();
+    return need_words_pack(posting_rows_ahead(facts, posts_find(facts->posts, rec->post_id)));
+}
+
 static void format_wait_pub(const posting_view_facts *facts, const publications_record *rec,
                             posting_view_buf *buf) {
     if (posting_view_held_group(facts, rec) != POSTING_VIEW_GROUP_NONE) {
@@ -143,7 +149,7 @@ static void format_wait_pub(const posting_view_facts *facts, const publications_
     posting_view_buf_cstr(buf, posting_view_pub_action_name(rec->state, rec->reason));
     if (facts->order->pub_waits[rec - facts->pubs->records] == POSTING_VIEW_GROUP_PACKS) {
         posting_view_buf_cstr(buf, " do=");
-        posting_view_buf_cstr(buf, need_words_pack(posting_rows_ahead(facts, posts_find(facts->posts, rec->post_id))));
+        posting_view_buf_cstr(buf, pack_todo(facts, rec));
     }
     format_wait_pub_reason(buf, facts->pubs, rec);
     posting_names_append_tail(buf, facts, posts_find(facts->posts, rec->post_id), " channel=");

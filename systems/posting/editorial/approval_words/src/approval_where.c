@@ -31,6 +31,7 @@ static const char *no_new_place(const posting_content_approval *found) {
     if (found->without_number != 0) return "is not decided yet, settle the post that is online first";
     if (found->is_live != 0) return "is online already";
     if (found->edits_live != 0) return "changes the post that is live";
+    if (found->in_a_pack != 0) return "is not sent until somebody says whether the old text was posted by hand";
     if (found->older_live == POSTING_CONTENT_LIVE_LEAVING) return "is not sent until it is certain that the old post is gone";
     if (found->older_live != 0) return "is not sent while the old post is online, because this channel cannot change that one";
     if (found->route_why == POSTING_APPROVAL_NO_ROUTE) return "goes nowhere, no rule sends this event to this channel";

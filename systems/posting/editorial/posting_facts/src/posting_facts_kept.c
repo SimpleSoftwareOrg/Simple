@@ -44,11 +44,18 @@ static bool waits_for_the_deletion(const posting_view_facts *facts, const public
     return text_is_kept(entry->state) && pub_follow_deletion_waits(facts->follow, record->pub_id, record->channel);
 }
 
+static lost_words_step pack_step(const posting_view_facts *facts, const posts_entry *entry) {
+    return (lost_words_step){.action = "manual_posted", .pub_id = posting_book_opened_pack(facts->content->pubs, entry->post_id),
+                             .todo = "the old text was opened to be posted by hand; was it posted already? call manual_posted if it was posted, else"
+                                     " manual_skip; after that the new text can be planned"};
+}
+
 static lost_words_step step_on_its_way(const posting_view_facts *facts, const posts_entry *entry) {
     static const lost_words_step WAITS = {
         .action = "show", .todo = "nothing, the old post may still go out and is deleted first; after that the new text can be planned"};
     posting_content_approval found;
     if (!text_is_kept(entry->state) || !posting_content_approval_of(facts->content, entry->post_id, &found)) return (lost_words_step){0};
+    if (found.in_a_pack != 0) return pack_step(facts, entry);
     return found.older_live == POSTING_CONTENT_LIVE_LEAVING ? WAITS : (lost_words_step){0};
 }
 

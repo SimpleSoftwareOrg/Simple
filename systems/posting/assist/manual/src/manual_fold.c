@@ -58,6 +58,7 @@ static void clear_pending_pub(manual_state *state, const uint8_t pub_id[ASSIST_I
     for (uint32_t idx = 0; idx < MANUAL_PENDING_CAP; idx++) {
         if (state->pending_used[idx] != 0 && memcmp(state->pending_due[idx].pub_id, pub_id, ASSIST_ID_BYTES) == 0) {
             state->pending_used[idx] = 0;
+            state->pending_withdrawn_by[idx] = 0;
             memset(&state->pending_due[idx], 0, sizeof state->pending_due[idx]);
             if (state->pending_count > 0) state->pending_count -= 1u;
         }
@@ -101,6 +102,7 @@ static void clear_first_pending(manual_state *state) {
     for (uint32_t idx = 0; idx < MANUAL_PENDING_CAP; idx++) {
         if (state->pending_used[idx] != 0) {
             state->pending_used[idx] = 0;
+            state->pending_withdrawn_by[idx] = 0;
             memset(&state->pending_due[idx], 0, sizeof state->pending_due[idx]);
             if (state->pending_count > 0) state->pending_count -= 1u;
             return;
@@ -168,6 +170,28 @@ void manual_manual_on_alerted(void *raw_state, const ev_head *head, const assist
         return;
     }
     state->open_packs[slot].alerted = 1;
+}
+
+void manual_manual_on_audited(void *raw_state, const ev_head *head, const assist_manual_audited *event) {
+    manual_state *state = raw_state;
+    uint32_t slot;
+    (void)head;
+    if (event->action != ASSIST_MANUAL_ACTION_PACK || event->outcome != ASSIST_AUDIT_ALLOWED) return;
+    slot = manual_find_open_by_pub(state, event->pub_id);
+    if (slot != MANUAL_NO_SLOT) state->open_packs[slot].shown = 1;
+}
+
+void manual_manual_on_post_withdrawn(void *raw_state, const ev_head *head, const editorial_post_withdrawn *event) {
+    manual_state *state = raw_state;
+    (void)head;
+    for (uint32_t slot = 0; slot < MANUAL_OPEN_CAP; slot++) {
+        manual_open_pack *pack = &state->open_packs[slot];
+        if (pack->state == MANUAL_PACK_OPEN && memcmp(pack->post_id, event->post_id, ASSIST_ID_BYTES) == 0) pack->withdrawn_by = event->person;
+    }
+    for (uint32_t idx = 0; idx < MANUAL_PENDING_CAP; idx++) {
+        if (state->pending_used[idx] == 0 || memcmp(state->pending_due[idx].post_id, event->post_id, ASSIST_ID_BYTES) != 0) continue;
+        state->pending_withdrawn_by[idx] = event->person;
+    }
 }
 
 static bool link_event_valid(const assist_manual_link_recorded *event, ev_bytes tail) {

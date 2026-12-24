@@ -10,6 +10,9 @@ typedef struct manual_ask_answer {
     core_str_t post;
 } manual_ask_answer;
 
+static const char MANUAL_ASK_WITHDRAWN[] = "this text was withdrawn, do not post it now; was it posted already? call manual_posted if it was posted,"
+                                           " else manual_skip";
+
 static void manual_ask_fill_text_line(rows *builder, const void *subject) {
     const manual_ask_answer *answer = subject;
     rows_begin(builder, 1u);
@@ -111,7 +114,12 @@ static void manual_ask_put_hex(json_writer_t *writer, const char *key, const uin
     manual_ask_put_kv(writer, key, (core_str_t){hex, len * 2u});
 }
 
-static void manual_ask_write_list_item(json_writer_t *writer, const manual_pack_summary *item) {
+static bool manual_ask_is_withdrawn(const posting_content_state *content, const uint8_t pub_id[ASSIST_ID_BYTES]) {
+    const uint32_t slot = content == NULL ? POSTING_BOOK_PUBS : posting_book_find_pub(content->pubs, pub_id);
+    return slot < POSTING_BOOK_PUBS && content->pubs[slot].sent.withdrawn_for != 0;
+}
+
+static void manual_ask_write_list_item(json_writer_t *writer, const posting_content_state *content, const manual_pack_summary *item) {
     json_w_begin_object(writer);
     manual_ask_put_hex(writer, "pub_id", item->pub_id, ASSIST_ID_BYTES);
     manual_ask_put_hex(writer, "post_id", item->post_id, ASSIST_ID_BYTES);
@@ -125,19 +133,21 @@ static void manual_ask_write_list_item(json_writer_t *writer, const manual_pack_
     json_w_u64(writer, item->attempt);
     json_w_key(writer, core_str_from_cstr("alerted"));
     json_w_bool(writer, item->alerted != 0u);
+    if (manual_ask_is_withdrawn(content, item->pub_id)) manual_ask_put_kv(writer, "do", core_str_from_cstr(MANUAL_ASK_WITHDRAWN));
     json_w_end_object(writer);
 }
 
-static void manual_ask_write_list_body(json_writer_t *writer, const manual_summary_page *page, size_t offset) {
+static void manual_ask_write_list_body(json_writer_t *writer, const manual_ask_list_json *spec) {
+    const manual_summary_page *page = spec->page;
     manual_ask_put_kv(writer, "status", core_str_from_cstr("ok"));
     json_w_key(writer, core_str_from_cstr("total"));
     json_w_u64(writer, page->total);
     json_w_key(writer, core_str_from_cstr("offset"));
-    json_w_u64(writer, offset);
+    json_w_u64(writer, spec->offset);
     json_w_key(writer, core_str_from_cstr("items"));
     json_w_begin_array(writer);
     for (size_t idx = 0u; idx < page->cap && idx < page->total; idx++) {
-        manual_ask_write_list_item(writer, &page->items[idx]);
+        manual_ask_write_list_item(writer, spec->content, &page->items[idx]);
     }
     json_w_end_array(writer);
 }
@@ -149,7 +159,7 @@ bool manual_ask_build_list_json(char *buf, size_t cap, const manual_ask_list_jso
         return false;
     }
     json_w_begin_object(&writer);
-    manual_ask_write_list_body(&writer, spec->page, spec->offset);
+    manual_ask_write_list_body(&writer, spec);
     json_w_end_object(&writer);
     if (!json_w_done(&writer)) return false;
     *out = core_buf_str(&target);

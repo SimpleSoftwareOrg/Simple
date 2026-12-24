@@ -22,6 +22,7 @@ _Static_assert(POSTING_BOOK_PUB_DUE == EDITORIAL_PUB_DUE_STATE, "the book knows 
 _Static_assert(POSTING_BOOK_PUB_IN_FLIGHT == EDITORIAL_PUB_IN_FLIGHT_STATE, "the book knows a send on its way");
 _Static_assert(POSTING_BOOK_PUB_UNKNOWN == EDITORIAL_PUB_UNKNOWN_STATE, "the book knows a lost answer");
 _Static_assert(POSTING_BOOK_PUB_WAITS == EDITORIAL_PUB_WAITS_PERSON_STATE, "the book knows a send that waits");
+_Static_assert(POSTING_BOOK_WAIT_MANUAL == EDITORIAL_WAIT_MANUAL, "the book knows a send that a person makes");
 _Static_assert(POSTING_BOOK_WAIT_UNKNOWN == EDITORIAL_WAIT_UNKNOWN, "the book knows why a send waits");
 _Static_assert(POSTING_BOOK_PUB_LIVE == EDITORIAL_PUB_LIVE_STATE, "the book knows a post that is online");
 _Static_assert(POSTING_BOOK_MODE_API == EDITORIAL_MODE_API, "the book knows a send over the channel's own way");

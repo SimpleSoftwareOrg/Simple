@@ -22,7 +22,7 @@ enum {
     MANUAL_PUB_KEY_INPUT_BYTES = ASSIST_ID_BYTES + 4 + 1,
     MANUAL_OPEN_PACK_BYTES = 96,
     MANUAL_HISTORY_RECORD_BYTES = 552,
-    MANUAL_STATE_BYTES = 2270568
+    MANUAL_STATE_BYTES = 2270824
 };
 
 enum {
@@ -58,7 +58,9 @@ typedef struct manual_open_pack {
     uint8_t state;
     uint8_t channel;
     uint8_t alerted;
-    uint8_t reserved[7];
+    uint8_t shown;
+    uint8_t reserved[2];
+    uint32_t withdrawn_by;
     uint8_t approval_hash[ASSIST_HASH_BYTES];
 } manual_open_pack;
 
@@ -87,6 +89,7 @@ typedef struct manual_state {
     uint8_t reserved[6];
     char image_base[MANUAL_IMAGE_BASE_MAX];
     editorial_pub_due pending_due[MANUAL_PENDING_CAP];
+    uint32_t pending_withdrawn_by[MANUAL_PENDING_CAP];
     uint8_t pending_used[MANUAL_PENDING_CAP];
     uint32_t pending_count;
     uint32_t wake_s;
@@ -237,7 +240,7 @@ typedef struct manual_summary_page {
 
 _Static_assert(sizeof(manual_open_pack) == MANUAL_OPEN_PACK_BYTES, "manual_open_pack is 96 bytes");
 _Static_assert(sizeof(manual_history_record) == MANUAL_HISTORY_RECORD_BYTES, "manual_history_record is 552 bytes");
-_Static_assert(sizeof(manual_state) == MANUAL_STATE_BYTES, "manual_state is 2,270,568 bytes");
+_Static_assert(sizeof(manual_state) == MANUAL_STATE_BYTES, "manual_state is 2,270,824 bytes");
 _Static_assert(MANUAL_STATE_BYTES <= EV_MAX_STATE_BYTES, "manual_state fits EV_MAX_STATE_BYTES");
 _Static_assert(MANUAL_OPEN_CAP == ASSIST_MANUAL_OPEN_MAX, "open pack cap matches catalog");
 _Static_assert(MANUAL_HISTORY_CAP == 4096, "history cap matches publications cap");

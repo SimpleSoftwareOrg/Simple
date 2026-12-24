@@ -54,6 +54,8 @@ const char *need_words_do(uint8_t need);
 bool need_words_lacks_picture(uint8_t need);
 bool need_words_lacks_part(uint8_t need);
 const char *need_words_pack(bool event_ahead);
+const char *need_words_opened_pack(void);
+const char *need_words_withdrawn_pack(void);
 void need_words_put_drafts(posting_view_buf *buf, const need_words_drafts *drafts);
 void need_words_refuse_pictures(posting_view_buf *buf, const need_words_post *post, const posting_when_place *place);
 

@@ -192,6 +192,7 @@ static void pc_note_post(const posting_content_state *state, const posting_conte
     posting_book_note_post(post, pc_channel_has(state, post->channel, EDITORIAL_CHAN_CAN_EDIT), dest);
     if (dest->older_live == 0 && posting_book_withdrawn_send(state->pubs, post->post_id, post->revision)) {
         dest->older_live = POSTING_CONTENT_LIVE_LEAVING;
+        dest->in_a_pack = posting_book_opened_pack(state->pubs, post->post_id) != NULL ? 1u : 0u;
     }
     dest->without_number = pc_without_number(state, post) != NULL ? 1u : 0u;
 }

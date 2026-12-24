@@ -105,7 +105,21 @@ const uint8_t *posting_book_other_send(const posting_book_pub *pubs, const posti
     return NULL;
 }
 
+static bool is_with_a_person(const posting_book_pub *pub) {
+    return pub->state == POSTING_BOOK_PUB_WAITS && pub->wait_reason == POSTING_BOOK_WAIT_MANUAL;
+}
+
+const uint8_t *posting_book_opened_pack(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {
+    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
+        const posting_book_pub *pub = &pubs[slot];
+        if (pub->used == 0 || pub->sent.withdrawn_for == 0 || !is_with_a_person(pub)) continue;
+        if (same_id(pub->post_id, post_id)) return pub->pub_id;
+    }
+    return NULL;
+}
+
 static bool is_under_way(const posting_book_pub *pub) {
+    if (is_with_a_person(pub)) return true;
     if (pub->state == POSTING_BOOK_PUB_IN_FLIGHT && pub->mode == POSTING_BOOK_MODE_DESK) return true;
     return pub->sent.is_under_way != 0 && (pub->state == POSTING_BOOK_PUB_DUE || pub->state == POSTING_BOOK_PUB_IN_FLIGHT);
 }

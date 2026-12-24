@@ -9,6 +9,15 @@ static void manual_thunk_pub_due(const ev_view *view, const ev_head *head, const
 static void manual_thunk_clock_tick(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     clock_tick event; memcpy(&event, payload, sizeof event); manual_on_clock_tick(view, head, &event, out);
 }
+static void manual_thunk_post_withdrawn(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    editorial_post_withdrawn event; memcpy(&event, payload, sizeof event); manual_on_post_withdrawn(view, head, &event, out);
+}
+static void manual_manual_thunk_audited(void *state, const ev_head *head, const unsigned char *payload) {
+    assist_manual_audited event; memcpy(&event, payload, sizeof event); manual_manual_on_audited(state, head, &event);
+}
+static void manual_manual_thunk_post_withdrawn(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_withdrawn event; memcpy(&event, payload, sizeof event); manual_manual_on_post_withdrawn(state, head, &event);
+}
 static void manual_manual_thunk_opened(void *state, const ev_head *head, const unsigned char *payload) {
     assist_manual_opened event; memcpy(&event, payload, sizeof event); manual_manual_on_opened(state, head, &event);
 }
@@ -33,13 +42,14 @@ static void manual_manual_thunk_clock_wake(void *state, const ev_head *head, con
     clock_wake event; memcpy(&event, payload, sizeof event); manual_manual_on_clock_wake(state, head, &event);
 }
 
-static const ev_entry *const manual_slots[] = {&editorial_pub_due_entry};
+static const ev_entry *const manual_slots[] = {&editorial_pub_due_entry, &editorial_post_withdrawn_entry};
 static const ev_emit manual_wake_emits[] = {
     {.kind = ASSIST_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 static const ev_emit manual_tick_emits[] = {
     {.kind = ASSIST_MANUAL_OPENED, .most = 1, .entry = &assist_manual_opened_entry},
     {.kind = ASSIST_MANUAL_ALERTED, .most = 1, .entry = &assist_manual_alerted_entry},
+    {.kind = ASSIST_MANUAL_CLOSED, .most = 2, .entry = &assist_manual_closed_entry},
     {.kind = ASSIST_REJECTED, .most = 1, .entry = &assist_rejected_entry},
     {.kind = ASSIST_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
@@ -47,7 +57,9 @@ static const ev_handler manual_handlers[] = {
     {.kind = MANUAL_SLOT_PUB_DUE, .least = sizeof(editorial_pub_due), .entry = &editorial_pub_due_entry,
      .handle = manual_thunk_pub_due, .emits = manual_wake_emits, .emit_count = 1},
     {.kind = ASSIST_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
-     .handle = manual_thunk_clock_tick, .emits = manual_tick_emits, .emit_count = 4},
+     .handle = manual_thunk_clock_tick, .emits = manual_tick_emits, .emit_count = 5},
+    {.kind = MANUAL_SLOT_POST_WITHDRAWN, .least = sizeof(editorial_post_withdrawn), .entry = &editorial_post_withdrawn_entry,
+     .handle = manual_thunk_post_withdrawn, .emits = manual_wake_emits, .emit_count = 1},
 };
 static const ev_read manual_reads[] = {
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
@@ -68,14 +80,18 @@ static const ev_fold manual_manual_folds[] = {
      .fold = manual_manual_thunk_clock_tick},
     {.kind = ASSIST_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
      .fold = manual_manual_thunk_clock_wake},
+    {.kind = ASSIST_MANUAL_AUDITED, .least = sizeof(assist_manual_audited), .entry = &assist_manual_audited_entry,
+     .fold = manual_manual_thunk_audited},
+    {.kind = MANUAL_SLOT_POST_WITHDRAWN, .least = sizeof(editorial_post_withdrawn), .entry = &editorial_post_withdrawn_entry,
+     .fold = manual_manual_thunk_post_withdrawn},
 };
 static const ev_selector manual_selectors[] = {
-    {.name = "assist.manual", .offset = 0, .bytes = sizeof(manual_state), .folds = manual_manual_folds, .fold_count = 7},
+    {.name = "assist.manual", .offset = 0, .bytes = sizeof(manual_state), .folds = manual_manual_folds, .fold_count = 9},
 };
 const ev_module manual_module = {
-    .name = "assist.manual", .handlers = manual_handlers, .handler_count = 2,
+    .name = "assist.manual", .handlers = manual_handlers, .handler_count = 3,
     .reads = manual_reads, .read_count = 2, .selectors = manual_selectors, .selector_count = 1,
-    .slots = manual_slots, .slot_count = 1,
+    .slots = manual_slots, .slot_count = 2,
     .state_bytes = sizeof(manual_state), .scratch_bytes = sizeof(manual_outcome),
 };
 
@@ -88,6 +104,11 @@ bool manual_emit_opened(ev_out *out, const assist_manual_opened *event) {
 }
 bool manual_emit_alerted(ev_out *out, const assist_manual_alerted *event) {
     unsigned char *payload = ev_reserve(out, ASSIST_MANUAL_ALERTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+}
+bool manual_emit_closed(ev_out *out, const assist_manual_closed *event) {
+    unsigned char *payload = ev_reserve(out, ASSIST_MANUAL_CLOSED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event); ev_commit(out); return true;
 }

@@ -48,6 +48,12 @@ static const char OLD_LEAVING[] = "the old post was withdrawn, and it is not cer
 static const char WAIT_FOR_OLD[] = " If `alerts` says that the old post may still be online, do what it says; otherwise wait until it is deleted. Then"
                                    " approve the new text, if nobody has yet, and call schedule.";
 
+static const char OLD_IN_A_PACK[] = "the old text was opened to be posted by hand before it was withdrawn, and nobody has said whether it was posted,"
+                                    " so the new text is not sent.";
+
+static const char ASK_FOR_OLD[] = " Was the old text posted already? `waiting` names it: call manual_posted if it was posted, else manual_skip. Then"
+                                  " approve the new text, if nobody has yet, and call schedule.";
+
 static const char WRITE_TEXT[] = " Call edit with text set to the whole text of the post, then approve, then schedule.";
 
 static const char BY_HAND[] = " If it is online, correct or delete it there by hand.";
@@ -220,7 +226,7 @@ static bool is_leaving(const approval_words_case *item) {
 }
 
 static const char *old_post_advice(const approval_words_case *item) {
-    if (is_leaving(item) && item->found->phase == POSTING_PHASE_AHEAD) return WAIT_FOR_OLD;
+    if (is_leaving(item) && item->found->phase == POSTING_PHASE_AHEAD) return item->found->in_a_pack != 0 ? ASK_FOR_OLD : WAIT_FOR_OLD;
     if (item->why == POSTING_APPROVAL_EDIT_ONLY && item->found->older_live == POSTING_CONTENT_LIVE_KEPT) return KEPT;
     if (item->why == POSTING_APPROVAL_OLD_ONLINE && item->found->phase != POSTING_PHASE_AHEAD) return LEAVE_IT;
     return what_to_do(item->why);
@@ -234,7 +240,7 @@ static const char *advice_of(const approval_words_case *item) {
 }
 
 static const char *plain_words_of(const approval_words_case *item) {
-    if (is_leaving(item)) return OLD_LEAVING;
+    if (is_leaving(item)) return item->found->in_a_pack != 0 ? OLD_IN_A_PACK : OLD_LEAVING;
     return item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->too_long != 0 ? TOO_LONG : PLAIN_WORDS[item->why];
 }
 

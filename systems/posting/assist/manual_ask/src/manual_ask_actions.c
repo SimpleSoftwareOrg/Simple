@@ -44,7 +44,7 @@ static bool manual_ask_list_json_of(const manual_ask_run *run, manual_summary_pa
     sub_page.items = offset < all_page->total ? &all_page->items[offset] : NULL;
     sub_page.cap = offset < all_page->total ? all_page->total - (size_t)offset : 0u;
     if (sub_page.cap > (size_t)limit) sub_page.cap = (size_t)limit;
-    manual_ask_list_json list_spec = {.page = &sub_page, .offset = (size_t)offset};
+    manual_ask_list_json list_spec = {.page = &sub_page, .content = run->facts.content, .offset = (size_t)offset};
     if (!manual_ask_build_list_json(run->scratch->json, sizeof run->scratch->json, &list_spec, &body)) {
         return false;
     }

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/pub_follow/pub_follow_left_words.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
@@ -13,11 +14,25 @@ static void posting_ask_emit_ok_reply(const posting_ask_run *run, const editoria
     posting_ask_emit_reply(run, &spec);
 }
 
+static bool is_with_a_person(const publications_book *pubs, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const uint32_t count = publications_count(pubs);
+    for (uint32_t index = 0; index < count; index++) {
+        const publications_record *record = publications_at(pubs, index);
+        if (record->state != EDITORIAL_PUB_WAITS_PERSON_STATE || record->reason != EDITORIAL_WAIT_MANUAL) continue;
+        if (memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return true;
+    }
+    return false;
+}
+
 static void put_withdraw_words(const posting_ask_run *run, const posts_entry *withdrawn, posting_view_buf *words) {
     const uint8_t *unclear = posting_ask_unclear_pub(run, withdrawn->post_id);
     const pub_follow_facts facts = {.follow = run->facts.follow, .pubs = run->facts.pubs, .content = run->facts.content};
     if (posting_ask_settle(run, withdrawn, words) == 0u && !posting_ask_tell_held(run, withdrawn, words)) {
         pub_follow_left_tell(words, &facts, withdrawn);
+    }
+    if (is_with_a_person(run->facts.pubs, withdrawn->post_id)) {
+        posting_view_buf_cstr(words, words->used > 0 ? " " : "");
+        posting_view_buf_cstr(words, need_words_withdrawn_pack());
     }
     if (unclear != NULL) resolve_words_blocked(words, words->used > 0 ? " Look at the channel: " : "Look at the channel: ", unclear);
 }
