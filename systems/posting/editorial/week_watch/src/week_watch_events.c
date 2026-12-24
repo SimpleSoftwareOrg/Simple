@@ -35,16 +35,29 @@ const week_watch_event *week_watch_current(const week_watch_state *state, const 
     return slot < WEEK_WATCH_EVENTS ? &state->events[slot] : NULL;
 }
 
+bool week_watch_was_removed(const week_watch_state *state, const uint8_t *event_id) {
+    for (uint32_t index = 0; index < WEEK_WATCH_GONE; index++) {
+        if (week_watch_same_id(state->gone[index], event_id)) return true;
+    }
+    return false;
+}
+
+/* A free place, else the place of the event that starts first. */
+static uint32_t week_watch_room(week_watch_state *state) {
+    uint32_t first = 0;
+    for (uint32_t index = 0; index < WEEK_WATCH_EVENTS; index++) {
+        const week_watch_event *event = &state->events[index];
+        if (event->has_core == 0 && event->name_len == 0) return index;
+        if (event->start_utc < state->events[first].start_utc) first = index;
+    }
+    state->events_lost += 1u;
+    return first;
+}
+
 static week_watch_event *week_watch_seat(week_watch_state *state, const uint8_t *event_id) {
     uint32_t slot = week_watch_slot(state, event_id);
     if (slot < WEEK_WATCH_EVENTS) return &state->events[slot];
-    for (slot = 0; slot < WEEK_WATCH_EVENTS; slot++) {
-        if (state->events[slot].has_core == 0 && state->events[slot].name_len == 0) break;
-    }
-    if (slot == WEEK_WATCH_EVENTS) {
-        slot = state->next_event++ % WEEK_WATCH_EVENTS;
-        state->events_lost += 1u;
-    }
+    slot = week_watch_room(state);
     memset(&state->events[slot], 0, sizeof state->events[slot]);
     memcpy(state->events[slot].event_id, event_id, WEEK_WATCH_ID_BYTES);
     return &state->events[slot];
@@ -75,4 +88,5 @@ void week_watch_event_name(week_watch_state *state, const uint8_t event_id[WEEK_
 void week_watch_event_removed(week_watch_state *state, const uint8_t event_id[WEEK_WATCH_ID_BYTES]) {
     uint32_t slot = week_watch_slot(state, event_id);
     if (slot < WEEK_WATCH_EVENTS) memset(&state->events[slot], 0, sizeof state->events[slot]);
+    memcpy(state->gone[state->next_gone++ % WEEK_WATCH_GONE], event_id, WEEK_WATCH_ID_BYTES);
 }

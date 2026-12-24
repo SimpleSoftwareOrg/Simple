@@ -11,6 +11,7 @@
 enum {
     WEEK_WATCH_EVENTS = 64,
     WEEK_WATCH_POSTS = 32,
+    WEEK_WATCH_GONE = 64,
     WEEK_WATCH_SEEN = 16,
     WEEK_WATCH_ID_BYTES = 16,
     WEEK_WATCH_HASH_BYTES = 32,
@@ -29,7 +30,8 @@ typedef enum week_watch_kind {
     WEEK_WATCH_RENAMED = 4,
     WEEK_WATCH_NEW = 5,
     WEEK_WATCH_NOT_PUBLIC = 6,
-    WEEK_WATCH_CALLED_ON = 7
+    WEEK_WATCH_CALLED_ON = 7,
+    WEEK_WATCH_UNWATCHED = 8
 } week_watch_kind;
 
 typedef struct week_watch_event {
@@ -71,8 +73,9 @@ typedef struct week_watch_state {
     posting_zone_setting zone;
     week_watch_event events[WEEK_WATCH_EVENTS];
     week_watch_post posts[WEEK_WATCH_POSTS];
+    uint8_t gone[WEEK_WATCH_GONE][WEEK_WATCH_ID_BYTES];
     uint32_t events_lost;
-    uint32_t next_event;
+    uint32_t next_gone;
 } week_watch_state;
 
 typedef struct week_watch_change {

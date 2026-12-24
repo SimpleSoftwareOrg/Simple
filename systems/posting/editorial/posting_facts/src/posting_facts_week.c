@@ -29,10 +29,11 @@ static void week_put_moved(posting_view_buf *buf, const week_watch_state *week, 
 static void week_put_dated(posting_view_buf *buf, const week_watch_state *week, const week_watch_change *change) {
     static const char *const before[] = {
         [WEEK_WATCH_CALLED_OFF] = ": was ", [WEEK_WATCH_REMOVED] = ": was ", [WEEK_WATCH_NEW] = ": new on ",
-        [WEEK_WATCH_CALLED_ON] = ": on again, "};
+        [WEEK_WATCH_CALLED_ON] = ": on again, ", [WEEK_WATCH_UNWATCHED] = ": on "};
     static const char *const after[] = {
         [WEEK_WATCH_CALLED_OFF] = ", now cancelled", [WEEK_WATCH_REMOVED] = ", now removed",
-        [WEEK_WATCH_NEW] = "", [WEEK_WATCH_CALLED_ON] = ""};
+        [WEEK_WATCH_NEW] = "", [WEEK_WATCH_CALLED_ON] = "",
+        [WEEK_WATCH_UNWATCHED] = ", not watched any more: look at it in the calendar"};
     const week_watch_event *event = change->before != NULL ? change->before : change->after;
     posting_view_buf_cstr(buf, before[change->kind]);
     week_put_time(buf, week, event->start_utc);

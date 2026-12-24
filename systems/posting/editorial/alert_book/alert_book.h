@@ -16,7 +16,7 @@ enum {
     POSTING_ALERTS_LINKS = 1024,
     POSTING_ALERTS_RECORD_BYTES = 88,
     POSTING_ALERTS_LINK_BYTES = 56,
-    POSTING_ALERTS_STATE_BYTES = 392416
+    POSTING_ALERTS_STATE_BYTES = 393440
 };
 
 enum { POSTING_ALERT_FINISHED_S = 604800 };
@@ -97,7 +97,7 @@ _Static_assert(offsetof(posting_alert_record, week_day) == 64, "alert week_day i
 _Static_assert(offsetof(posting_alert_record, left_out) == 68, "alert left_out is at 68");
 _Static_assert(offsetof(posting_alert_record, total) == 70, "alert total is at 70");
 _Static_assert(sizeof(posting_alert_link) == POSTING_ALERTS_LINK_BYTES, "an alert link is 56 bytes");
-_Static_assert(sizeof(posting_alerts_state) == POSTING_ALERTS_STATE_BYTES, "posting alerts state is 392416 bytes");
+_Static_assert(sizeof(posting_alerts_state) == POSTING_ALERTS_STATE_BYTES, "posting alerts state is 393440 bytes");
 _Static_assert(offsetof(posting_alert_record, due_utc) == 72, "alert due time is at 72");
 _Static_assert(offsetof(posting_alerts_state, site_ids) == 102432, "alert site map is at 102432");
 
