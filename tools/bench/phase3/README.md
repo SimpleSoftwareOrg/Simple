@@ -235,8 +235,11 @@ its rounds.
   holds 544. 10 payloads changed: the tool's `declare.row`, its verdict and the copy of that for each of the seven other systems, and the
   OPEN record. The file before it had 944,648 bytes and 4,959 records. No bound changed.
 - With the test bot in the words of `posting_rule_set` it was written again: 944,912 bytes and the same 4,959 records (4,958 folded), and the
-  prefix holds 544. 10 payloads changed, the same ones as above, for that tool. `small-prev.raw` is now the file before it (944,656 bytes,
-  4,959 records). No bound changed.
+  prefix holds 544. 10 payloads changed, the same ones as above, for that tool. The file before it had 944,656 bytes and
+  4,959 records. No bound changed.
+- With the new words of `posting_approve_period` it was written again: 945,056 bytes and the same 4,959 records (4,958 folded), and the
+  prefix holds 544. 10 payloads changed, the same ones as above, for that tool; no sequence number and no time moved, only the places in
+  the file (72 bytes for each of the two rows). `small-prev.raw` is now the file before it (944,912 bytes, 4,959 records). No bound changed.
 
 ## Layout
 
