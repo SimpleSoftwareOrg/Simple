@@ -9,6 +9,8 @@ static const uint64_t RUN_LEDGER_MIX = 1099511628211u;
 
 enum { RUN_LEDGER_SIGNAL_EXIT = 128, RUN_LEDGER_SIGNALS = 64 };
 
+enum { RUN_LEDGER_EXIT_NO_WAY = 69, RUN_LEDGER_EXIT_HOUR_FULL = 75, RUN_LEDGER_EXIT_NO_CONTAINER = 125 };
+
 uint32_t run_ledger_index(const run_ledger_book *book, uint64_t run_id) {
     uint32_t used;
     if (book == NULL) return RUN_LEDGER_ROWS;
@@ -126,8 +128,17 @@ static bool exit_of_signal(const run_ledger_row *row) {
     return row->exit_code > RUN_LEDGER_SIGNAL_EXIT && row->exit_code <= RUN_LEDGER_SIGNAL_EXIT + RUN_LEDGER_SIGNALS;
 }
 
+bool run_ledger_never_started(const run_ledger_row *row) {
+    if (row == NULL) return false;
+    if (row->cause == RUN_AGENT_CAUSE_REFUSED) return true;
+    if (row->cause != RUN_AGENT_CAUSE_EXIT) return false;
+    if (row->exit_code == RUN_LEDGER_EXIT_NO_CONTAINER) return true;
+    return row->exit_code == RUN_LEDGER_EXIT_NO_WAY || row->exit_code == RUN_LEDGER_EXIT_HOUR_FULL;
+}
+
 bool run_ledger_cut_off(const run_ledger_row *row) {
     if (row == NULL) return false;
+    if (run_ledger_never_started(row)) return true;
     if (row->cause == RUN_AGENT_CAUSE_LOST || row->cause == RUN_AGENT_CAUSE_KILLED) return true;
     return row->cause == RUN_AGENT_CAUSE_SIGNAL || exit_of_signal(row);
 }
@@ -222,6 +233,7 @@ bool run_ledger_ran_out(const run_ledger_row *row) {
 static uint8_t ending_of_agent(const run_ledger_row *row) {
     if (row->cause == RUN_AGENT_CAUSE_LOST) return RUN_ENDING_LOST;
     if (row->cause == RUN_AGENT_CAUSE_STOPPED) return RUN_ENDING_STOPPED;
+    if (run_ledger_never_started(row)) return RUN_ENDING_NOT_STARTED;
     if (row->outcome == RUN_AGENT_CRASHED) return RUN_ENDING_CRASHED;
     if (row->outcome == RUN_AGENT_TIMEOUT) return RUN_ENDING_TIMEOUT;
     if (row->outcome == RUN_AGENT_QUOTA) return RUN_ENDING_QUOTA;

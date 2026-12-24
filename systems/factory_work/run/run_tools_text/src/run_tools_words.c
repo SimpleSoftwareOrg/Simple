@@ -21,11 +21,12 @@ static const char *const unfinished_words[RUN_ENDING_KINDS] = {
     "not finished: the agent failed",
     "",
     "",
+    "not finished: the agent did not start",
 };
 
 static const char *const ending_words[RUN_ENDING_KINDS] = {
     "", "crashed: the factory was restarted", "stopped", "crashed", "timed out", "the model's limit is reached", "agent failed",
-    "ended without changes", "ended with a refused patch"};
+    "ended without changes", "ended with a refused patch", "the agent did not start"};
 
 static const char *const outcome_words[] = {"none", "success", "agent failed", "timed out", "the model's limit is reached", "crashed"};
 
