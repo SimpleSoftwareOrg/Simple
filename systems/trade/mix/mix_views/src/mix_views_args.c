@@ -96,12 +96,10 @@ bool mix_views_parse_range(mix_views_run *run, bool with_category) {
     args_rc date;
     args_rc from_rc;
     args_rc to_rc;
-    args_field first;
-    args_field last;
     if (!known(run, range_names, with_category ? RANGE_KEYS : PLAIN_RANGE_KEYS)) return false;
     date = argday_day_2000(run->reader, &date_field, &night);
-    first = args_old_spelling(run->reader, &from_field, "from");
-    last = args_old_spelling(run->reader, &to_field, "to");
+    args_field first = args_old_spelling(run->reader, &from_field, "from");
+    args_field last = args_old_spelling(run->reader, &to_field, "to");
     from_rc = argday_day_2000(run->reader, &first, &run->query.first);
     to_rc = argday_day_2000(run->reader, &last, &run->query.last);
     if (date == ARGS_GIVEN) {
