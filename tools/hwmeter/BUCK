@@ -137,6 +137,8 @@ c_library(
     deps = [":hwturn"],
     exported_deps = [
         ":hwdisk",
+        ":hwheat",
+        ":hwnet",
         ":hwread",
         "//lib/fmt/hwline:hwline",
     ],
@@ -334,4 +336,58 @@ c_fuzz(
     name = "hwdisk_fuzz",
     srcs = ["tests/hwdisk_fuzz.c"],
     deps = [":hwdisk"],
+)
+
+c_library(
+    name = "hwnet",
+    srcs = ["src/hwnet.c"],
+    headers = ["hwnet.h"],
+    deps = [
+        ":hwparts",
+        "//lib/fmt/kerntables:kerntables",
+    ],
+    exported_deps = [
+        ":hwread",
+        "//lib/fmt/hwline:hwline",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hwheat",
+    srcs = ["src/hwheat.c"],
+    headers = ["hwheat.h"],
+    exported_deps = [
+        ":hwdisk",
+        ":hwread",
+        "//lib/fmt/hwline:hwline",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "hwnet_test",
+    srcs = ["tests/hwnet_test.c"],
+    deps = [
+        ":hwnet",
+        ":hwtree",
+    ],
+)
+
+c_test(
+    name = "hwheat_test",
+    srcs = ["tests/hwheat_test.c"],
+    deps = [
+        ":hwheat",
+        ":hwtree",
+    ],
+)
+
+c_fuzz(
+    name = "hwnet_fuzz",
+    srcs = ["tests/hwnet_fuzz.c"],
+    deps = [
+        ":hwheat",
+        ":hwnet",
+    ],
 )

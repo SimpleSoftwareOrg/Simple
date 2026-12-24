@@ -73,6 +73,7 @@ static void hwprint_test_begin(void) {
     world.steady_ms = TEST_STARTED_MS;
     world.stop_ms = INT64_MAX;
     world.writes_allowed = TEST_LINES;
+    memset(&test_loop.heat, 0, sizeof test_loop.heat);
     test_loop.ops = &test_ops;
     test_loop.reader.ops = &hwtree_ops;
     hwtree_host();
@@ -180,6 +181,11 @@ static int hwprint_test_folders(int count, char *first, char *second) {
     hwprint_test_begin();
     hwtree_put("/proc/diskstats", "8 0 sda 1 0 2 3 4 0 5 6 0 7 0\n");
     hwtree_put("/sys/dev/block/8:0/device/uevent", "MAJOR=8\n");
+    hwtree_put("/sys/dev/block/8:0/device/hwmon/hwmon1/temp1_input", "31000\n");
+    hwtree_put("/sys/class/hwmon/hwmon0/name", "coretemp\n");
+    hwtree_put("/sys/class/hwmon/hwmon0/temp1_input", "62000\n");
+    hwtree_put("/proc/net/dev", "eth0: 1 1 0 0 0 0 0 0 1 1 0 0 0 0 0 0\n");
+    hwtree_put("/sys/class/net/eth0/speed", "1000\n");
     hwtree_space("/first", (hwspace){1000, 400, {8, 0}});
     hwtree_space("/second", (hwspace){2000, 500, {0, 9}});
     return hwprint_main(count, arguments, &test_loop);
@@ -193,6 +199,10 @@ static void hwprint_test_watched(ctest_t *test) {
     hwprint_test_line(test, 1, 1000, 9000);
     CHECK_EQ_I64(test, test_line.value[HWLINE_DISK0_FREE_KIB], 400);
     CHECK_EQ_I64(test, test_line.value[HWLINE_DISK0_BUSY], 0);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK0_HEAT], 31);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_CPU_HEAT], 62);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_NET_SIZE_KIB], 122070);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_NET_OUT_KIB], 0);
     CHECK_EQ_I64(test, test_line.value[HWLINE_DISK1_FREE_KIB], 500);
     CHECK_EQ_I64(test, test_line.value[HWLINE_DISK1_BUSY], HWLINE_UNKNOWN);
     CHECK_EQ_I64(test, test_line.value[HWLINE_WRITE_OPS], 0);

@@ -17,6 +17,8 @@ code 0: done, or stopped by SIGTERM or SIGINT; 1: a clock or the output failed; 
 | `hwread.h` | one snapshot of processor, memory, swap and pressure, read through a table of functions |
 | `hwturn.h` | two snapshots become one line |
 | `hwdisk.h` | disks and watched folders: the snapshot, and two of them into the line |
+| `hwnet.h` | network cards: the same |
+| `hwheat.h` | temperatures, once a minute |
 | `hwloop.h` | waits for the next whole second of the steady clock and writes the line |
 | `hwprint.h` | the command `print` |
 | `hwname.h` | the names of the files, and the time in them |
@@ -39,7 +41,7 @@ code 0: done, or stopped by SIGTERM or SIGINT; 1: a clock or the output failed; 
   With several groups `*_wait_ours` is the highest.
 - `cpu_ours_limit` and `mem_ours_limit` are the sum over the given groups, empty when one of them has no limit.
 - A late loop does not catch up: `span_ms` is the time that really passed, the rates use it, and `SECONDS` counts passed seconds, not lines.
-- `self_cpu_us` is the program's own processor time per second. Network and temperature are not read yet; their fields are empty.
+- `self_cpu_us` is the program's own processor time per second.
 
 - `bent` counts the dimensions of a line whose parts had to be cut to fit. That is normal on a busy machine while `others` is near 0: the
   numbers are read a few milliseconds apart. A group that is a level and a given group too, such as `/` in a container, is read once.
@@ -56,6 +58,19 @@ code 0: done, or stopped by SIGTERM or SIGINT; 1: a clock or the output failed; 
   device has numbers of its own. A file system without a device in `/proc/diskstats`, such as an overlay, has its space and empty disk fields.
 - A device is the same as before only with the same number and name. A new, vanished or exchanged one, or one whose counters went back, gives empty
   fields for one line.
+
+## Network and temperature
+
+- **All real cards together** (`net_in_kib`, `net_out_kib`): those where `/sys/class/net/NAME/device/uevent` can be read, so bridges and virtual
+  cards do not count twice. Without any real card, as in a container, everything but `lo` counts; with nothing left the fields are empty. At
+  most 256 cards. The totals are those of the network namespace of the program. A card that comes, goes or starts anew: empty for one line.
+- `net_size_kib` is the sum of the known link speeds, one direction. A card without a link has none. It is empty when no speed is known.
+- **Temperatures** are read every 60 seconds and repeated in between. `cpu_heat` is the highest `temp1_input` of the sensors `k10temp`, `coretemp`,
+  `zenpower` and `cpu_thermal` among `hwmon0` to `hwmon31`. `disk0_heat` and `disk1_heat` belong to the disks below the watched folders; no
+  other disk is asked, because the question is a command to the disk. Sensors are looked for at the start and again when reading fails.
+- **What can stay empty without root**: temperatures, when the machine has no such sensor (most virtual machines), when the kernel module is not
+  loaded (`drivetemp` for SATA disks), for dm and md devices, and below 0 degrees; `net_size_kib` on wireless and some virtual cards;
+  `*_ours` of disks, when the `io` controller is not handed to the group.
 
 ## The files
 

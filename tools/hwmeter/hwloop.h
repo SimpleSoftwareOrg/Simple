@@ -6,6 +6,8 @@
 
 #include "lib/fmt/hwline/hwline.h"
 #include "tools/hwmeter/hwdisk.h"
+#include "tools/hwmeter/hwheat.h"
+#include "tools/hwmeter/hwnet.h"
 #include "tools/hwmeter/hwread.h"
 
 typedef struct hwloop_now {
@@ -31,6 +33,7 @@ typedef struct hwloop_look {
     hwloop_now now;
     hwshot shot;
     hwdisk_shot disks;
+    hwnet_shot cards;
 } hwloop_look;
 
 typedef struct hwloop {
@@ -39,6 +42,7 @@ typedef struct hwloop {
     hwread reader;
     hwlevel_set set;
     hwdisk_folders folders;
+    hwheat heat;
     hwloop_look looks[2];
     hwline line;
     char text[HWLINE_LONGEST];
