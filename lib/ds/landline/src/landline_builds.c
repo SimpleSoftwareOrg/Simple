@@ -25,6 +25,17 @@ static landline_build *place_for(landline *line, uint64_t digest) {
     return oldest;
 }
 
+uint32_t landline_tried(const landline *line) {
+    uint32_t deepest = 0;
+    for (uint32_t index = 0; index < LANDLINE_BUILDS; index++) {
+        const landline_build *build = &line->builds[index];
+        uint32_t depth;
+        if (build->number == 0 || (build->how != LANDLINE_RUNNING && build->how != LANDLINE_DONE)) continue;
+        if (landline_depth_of(line, build->digest, &depth) && depth > deepest) deepest = depth;
+    }
+    return deepest;
+}
+
 landline_rc landline_start_build(landline *line, const landline_fact *fact) {
     landline_build *build;
     if (fact->build <= line->newest_build) return LANDLINE_BUILD_KNOWN;

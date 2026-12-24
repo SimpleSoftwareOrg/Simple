@@ -51,6 +51,36 @@ landline_rc landline_hold(landline *line, const landline_fact *fact) {
     return LANDLINE_APPLIED;
 }
 
+static landline_rc match_first(const landline *line, uint32_t index, uint32_t tried) {
+    if (line->landing != 0) return LANDLINE_LANDING_OPEN;
+    if (index == line->count) return LANDLINE_NO_SUCH_SEAT;
+    if (index >= landline_waiting(line)) return LANDLINE_HELD_ALREADY;
+    return index < tried ? LANDLINE_IS_TRIED : LANDLINE_APPLIED;
+}
+
+static void make_place(landline *line, uint32_t place, uint32_t end) {
+    for (uint32_t index = 0; index < line->count; index++) {
+        landline_change *change = &line->changes[index];
+        if (change->place >= place && change->place < end) change->place++;
+    }
+}
+
+landline_rc landline_put_first(landline *line, const landline_fact *fact) {
+    uint32_t index = landline_find(line, fact->seat);
+    uint32_t first = landline_tried(line);
+    landline_rc answer = match_first(line, index, first);
+    landline_change change;
+    if (answer != LANDLINE_APPLIED) return answer;
+    change = line->changes[index];
+    while (line->changes[first].repair > change.repair) first++;
+    if (first == index) return LANDLINE_FIRST_ALREADY;
+    change.place = line->changes[first].place;
+    make_place(line, change.place, line->changes[index].place);
+    landline_take(line, index, 1);
+    landline_put(line, &change, first, landline_waiting(line));
+    return LANDLINE_APPLIED;
+}
+
 void landline_free_held(landline *line) {
     for (uint32_t index = landline_waiting(line); index < line->count; index++) {
         landline_change change = line->changes[index];
