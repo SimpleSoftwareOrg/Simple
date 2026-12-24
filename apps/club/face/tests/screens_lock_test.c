@@ -111,6 +111,33 @@ static void t_a_reserved_word_is_no_block_and_no_page(ctest_t *test) {
     CHECK_EQ_I64(test, FACELOCK_E_RESERVED, 11);
 }
 
+static const char *const BEFORE_MORE = "family day 1 20\nfamily bar 21 40\nblock day 1 tonight\nblock bar 21 products\n";
+static const char *const WITH_MORE =
+    "family day 1 20\nfamily bar 21 40\nblock day 1 tonight\nblock bar 21 products\nfamily day 121 140\n";
+
+static facelock_verdict verdict_with_more(const char *line) {
+    static char text[256];
+    int wrote = snprintf(text, sizeof text, "%s%s", WITH_MORE, line);
+    return wrote > 0 ? verdict_of(text) : FACELOCK_E_FULL;
+}
+
+static void t_a_family_may_get_a_further_range(ctest_t *test) {
+    CHECK_EQ_I64(test, verdict_with_more("block day 121 x\n"), FACELOCK_OK);
+    CHECK_EQ_I64(test, verdict_with_more("block day 140 x\n"), FACELOCK_OK);
+    CHECK_EQ_I64(test, verdict_with_more("block day 2 x\n"), FACELOCK_OK);
+    CHECK_EQ_I64(test, verdict_with_more("block day 141 x\n"), FACELOCK_E_RANGE);
+    CHECK_EQ_I64(test, verdict_with_more("block day 21 x\n"), FACELOCK_E_RANGE);
+    CHECK_EQ_I64(test, facelock_same(text_of(WITH_MORE), text_of(WITH_MORE)), FACELOCK_OK);
+    CHECK_EQ_I64(test, facelock_same(text_of(WITH_MORE), text_of(BEFORE_MORE)), FACELOCK_E_EXTRA);
+}
+
+static void t_a_further_range_overlaps_nothing(ctest_t *test) {
+    CHECK_EQ_I64(test, verdict_with_more("family day 140 160\n"), FACELOCK_E_OVERLAP);
+    CHECK_EQ_I64(test, verdict_with_more("family bar 130 150\n"), FACELOCK_E_OVERLAP);
+    CHECK_EQ_I64(test, verdict_with_more("family day 21 30\n"), FACELOCK_E_OVERLAP);
+    CHECK_EQ_I64(test, verdict_with_more("family knowhow 141 160\nblock knowhow 141 x\n"), FACELOCK_OK);
+}
+
 static void t_an_added_line_must_be_held_too(ctest_t *test) {
     const char *grown = "family day 1 20\nfamily bar 21 40\nblock day 1 tonight\nblock bar 21 products\npage day 1 tonight\nblock day 2 links\n";
     CHECK_EQ_I64(test, verdict_of(grown), FACELOCK_OK);
@@ -133,9 +160,9 @@ static void t_a_number_outside_its_family_range_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, verdict_of("family bar 21 40\nblock bar 41 products\n"), FACELOCK_E_RANGE);
 }
 
-static void t_a_family_is_declared_once_and_ranges_do_not_overlap(ctest_t *test) {
+static void t_a_family_is_declared_and_ranges_do_not_overlap(ctest_t *test) {
     CHECK_EQ_I64(test, verdict_of("block day 1 tonight\n"), FACELOCK_E_FAMILY);
-    CHECK_EQ_I64(test, verdict_of("family day 1 20\nfamily day 21 40\n"), FACELOCK_E_FAMILY);
+    CHECK_EQ_I64(test, verdict_of("family day 1 20\nfamily day 20 40\n"), FACELOCK_E_OVERLAP);
     CHECK_EQ_I64(test, verdict_of("family day 1 20\nfamily bar 20 40\n"), FACELOCK_E_OVERLAP);
     CHECK_EQ_I64(test, verdict_of("family day 1 20\nfamily bar 21 40\n"), FACELOCK_OK);
 }
@@ -197,6 +224,8 @@ CTEST_SUITE("face_screens_lock", {"the_lock_and_its_held_copy_are_sound", t_the_
             {"a_removed_line_is_missing", t_a_removed_line_is_missing},
             {"a_renumbered_line_is_missing", t_a_renumbered_line_is_missing},
             {"an_added_line_must_be_held_too", t_an_added_line_must_be_held_too},
+            {"a_family_may_get_a_further_range", t_a_family_may_get_a_further_range},
+            {"a_further_range_overlaps_nothing", t_a_further_range_overlaps_nothing},
             {"the_same_lines_in_another_order_are_red", t_the_same_lines_in_another_order_are_red},
             {"a_source_name_may_hold_a_dot", t_a_source_name_may_hold_a_dot},
             {"two_underscores_and_a_copy_sign_are_refused", t_two_underscores_and_a_copy_sign_are_refused},
@@ -204,7 +233,7 @@ CTEST_SUITE("face_screens_lock", {"the_lock_and_its_held_copy_are_sound", t_the_
             {"a_doubled_number_is_refused_within_a_kind", t_a_doubled_number_is_refused_within_a_kind},
             {"a_doubled_name_is_refused_within_a_kind", t_a_doubled_name_is_refused_within_a_kind},
             {"a_number_outside_its_family_range_is_refused", t_a_number_outside_its_family_range_is_refused},
-            {"a_family_is_declared_once_and_ranges_do_not_overlap", t_a_family_is_declared_once_and_ranges_do_not_overlap},
+            {"a_family_is_declared_and_ranges_do_not_overlap", t_a_family_is_declared_and_ranges_do_not_overlap},
             {"a_line_of_the_wrong_shape_is_refused", t_a_line_of_the_wrong_shape_is_refused},
             {"the_longest_name_and_the_largest_number_pass", t_the_longest_name_and_the_largest_number_pass},
             {"sixteen_families_pass_and_seventeen_are_too_many", t_sixteen_families_pass_and_seventeen_are_too_many},

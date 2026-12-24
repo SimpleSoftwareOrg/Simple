@@ -209,9 +209,6 @@ static facelock_verdict facelock_families(void) {
         const facelock_family *one = &g_book.families[index];
         for (uint32_t before = 0; before < index; before++) {
             const facelock_family *other = &g_book.families[before];
-            if (core_str_eq(one->name, other->name)) {
-                return FACELOCK_E_FAMILY;
-            }
             if (one->first <= other->last && other->first <= one->last) {
                 return FACELOCK_E_OVERLAP;
             }
@@ -220,13 +217,19 @@ static facelock_verdict facelock_families(void) {
     return FACELOCK_OK;
 }
 
-static const facelock_family *facelock_family_of(core_str_t name) {
+static facelock_verdict facelock_in_family(core_str_t name, uint32_t number) {
+    facelock_verdict verdict = FACELOCK_E_FAMILY;
     for (uint32_t index = 0; index < g_book.family_count; index++) {
-        if (core_str_eq(g_book.families[index].name, name)) {
-            return &g_book.families[index];
+        const facelock_family *family = &g_book.families[index];
+        if (!core_str_eq(family->name, name)) {
+            continue;
         }
+        if (number >= family->first && number <= family->last) {
+            return FACELOCK_OK;
+        }
+        verdict = FACELOCK_E_RANGE;
     }
-    return NULL;
+    return verdict;
 }
 
 static facelock_verdict facelock_unique(uint32_t index) {
@@ -250,14 +253,10 @@ static facelock_verdict facelock_entries(void) {
     facelock_verdict verdict = FACELOCK_OK;
     for (uint32_t index = 0; verdict == FACELOCK_OK && index < g_book.entry_count; index++) {
         const facelock_entry *entry = &g_book.entries[index];
-        const facelock_family *family = facelock_family_of(entry->family);
-        if (family == NULL) {
-            return FACELOCK_E_FAMILY;
+        verdict = facelock_in_family(entry->family, entry->number);
+        if (verdict == FACELOCK_OK) {
+            verdict = facelock_unique(index);
         }
-        if (entry->number < family->first || entry->number > family->last) {
-            return FACELOCK_E_RANGE;
-        }
-        verdict = facelock_unique(index);
     }
     return verdict;
 }
