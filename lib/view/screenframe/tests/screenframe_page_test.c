@@ -95,6 +95,16 @@ static void t_rows_without_an_id_lead_to_claude(ctest_t *test) {
     CHECK(test, page_kit_part(kit, "shifts_list__more") != NULL && page_kit_part(kit, "shifts_list__next") == NULL);
 }
 
+static void t_the_button_for_the_next_ones_waits_for_an_answer(ctest_t *test) {
+    page_kit *kit = page_with(page_kit_post, PAGE_POSTS);
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "waiting_list__next") != NULL);
+    kit->page.next_answered = false;
+    CHECK(test, page_kit_write(kit) && page_kit_part(kit, "waiting_list__more") != NULL);
+    CHECK(test, page_kit_part(kit, "waiting_list__next") == NULL && page_kit_word(kit, "after__waiting")[0] == '\0');
+    CHECK(test, strstr(page_kit_lines(), "_next") == NULL && strstr(page_kit_lines(), "Show the next ones") == NULL);
+    CHECK(test, strstr(page_kit_word(kit, "more__waiting"), ". Ask Claude for the whole list.") != NULL);
+}
+
 static void t_two_lists_too_long_both_say_so(ctest_t *test) {
     const char *document = screendoc_kit_edited(page_document(), (screendoc_kit_edit){"\"diary.upcoming\",\"rows\":5", "\"diary.upcoming\",\"rows\":40"});
     page_kit *kit = page_kit_begin(document);
@@ -238,6 +248,7 @@ CTEST_SUITE("screenframe_page", {"forty_long_posts_come_page_by_page_each_once",
             {"short_rows_end_where_the_page_draws_no_more", t_short_rows_end_where_the_page_draws_no_more},
             {"a_later_page_says_where_it_stands", t_a_later_page_says_where_it_stands},
             {"rows_without_an_id_lead_to_claude", t_rows_without_an_id_lead_to_claude},
+            {"the_button_for_the_next_ones_waits_for_an_answer", t_the_button_for_the_next_ones_waits_for_an_answer},
             {"two_lists_too_long_both_say_so", t_two_lists_too_long_both_say_so},
             {"alerts_get_shorter_only_after_all_others", t_alerts_get_shorter_only_after_all_others},
             {"a_page_without_a_name_is_not_written", t_a_page_without_a_name_is_not_written},

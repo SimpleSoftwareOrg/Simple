@@ -46,6 +46,18 @@ let an action skip it must first replace this check:** without the page a senten
 "Close to it" names only what differs in one letter of four, or holds the word that was written. It looks through all reads and presses of
 the rules, so the caller passes only those this person may use.
 
+## Which columns a document shows
+
+After `screendoc_check` each source knows what the document uses under its rows. Every reference goes through one place (`screendoc_column_named`):
+a path, a `${...}`, a picture, a label for readers, a value of a press, a list inside a row. So whatever is accepted there is marked there.
+
+| Function | Says |
+|---|---|
+| `screendoc_shows_column`, `screendoc_shows_list` | the column or list with this place in the table of the read is used under this source |
+
+Two sources of one read are marked apart; `screendoc_part.source` says to which source a part in rows belongs. A table has at most 256 columns and 64 lists; `screendoc_rules_sound` is false above that, and past
+the last mark nothing counts as shown.
+
 ## Three counts
 
 They take the checked document and a `screendoc_feed`: the data as the page will get it, `{"source":{"rows":[],"none":[],"may":[]}}`, and how
@@ -89,6 +101,7 @@ With `feed == NULL` the counts take no data: no rows, and each `may` list drawn 
 | `screendoc_count_test` | the three counts |
 | `screendoc_hidden_test` | ways to hide an alert: weight, width, cards, icons, long text; no setting for a colour, no part that covers |
 | `screendoc_verbatim_test` | each Text of four screens without `juiVerbatim`, or with another value |
+| `screendoc_shown_test` | which columns and lists count as shown, two sources of one read, the most columns of a table |
 | `screendoc_limits_test` | each limit at its edge, the arena, unsound rules |
 | `screendoc_weight_test` | the two weights of a document at their edge, and which words count as computed |
 | `screendoc_fuzz` | edits of the four screens, or raw bytes; a document that passes also goes through the counts |

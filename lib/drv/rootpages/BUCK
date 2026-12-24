@@ -17,6 +17,7 @@ c_library(
         "//lib/drv/rootslots:rootslots",
         "//lib/drv/secrets:secrets",
         "//lib/fmt/keyset:keyset",
+        "//lib/fmt/url:url",
         "//lib/io/posix_listen:posix_listen",
         "//lib/rt/evcontract:evcontract",
     ],
@@ -50,4 +51,11 @@ c_test(
     ],
 )
 
-c_fuzz(name = "rootpages_lines_fuzz", srcs = ["tests/rootpages_lines_fuzz.c"], deps = [":rootpages"])
+c_fuzz(
+    name = "rootpages_lines_fuzz",
+    srcs = ["tests/rootpages_lines_fuzz.c"],
+    deps = [
+        ":rootpages",
+        "//lib/fmt/url:url",
+    ],
+)

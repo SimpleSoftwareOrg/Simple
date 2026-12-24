@@ -70,14 +70,19 @@ static void kit_event_name(core_buf_t *rows, uint32_t event) {
     core_buf_put_u64(rows, event);
 }
 
+static void kit_event_id(core_buf_t *rows, uint32_t event) {
+    core_buf_put_str(rows, core_str_from_cstr("{\"id\":\"e1000000-0000-0000-0000-0000000000"));
+    core_buf_put_str(rows, core_str_from_cstr(event < 10 ? "0" : ""));
+    core_buf_put_u64(rows, event);
+}
+
 static core_str_t kit_event_rows(void) {
     core_buf_t rows;
     if (!core_buf_init(&rows, kit_rows, sizeof kit_rows)) return (core_str_t){NULL, 0};
     core_buf_put_str(&rows, core_str_from_cstr("{\"result\":[{\"results\":["));
     for (uint32_t event = 1; event <= keys_kit_sent.events; event++) {
         core_buf_put_str(&rows, core_str_from_cstr(event == 1 ? "" : ","));
-        core_buf_put_str(&rows, core_str_from_cstr("{\"id\":\"e1000000-0000-0000-0000-00000000000"));
-        core_buf_put_u64(&rows, event);
+        kit_event_id(&rows, event);
         core_buf_put_str(&rows, core_str_from_cstr("\",\"starts\":\""));
         kit_event_day(&rows, event);
         core_buf_put_str(&rows, core_str_from_cstr("T19:30:00+00:00\",\"ends\":\""));

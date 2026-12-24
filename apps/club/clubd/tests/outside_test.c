@@ -142,8 +142,8 @@ static core_str_t outside_links(size_t address_bytes) {
         more = core_str_split_once(names, core_str_from_cstr(" "), &name, &rest);
         if (!more) name = names;
         core_buf_put_str(&text, name);
-        core_buf_put_str(&text, core_str_from_cstr("=https://"));
-        for (size_t sign = 8; sign < address_bytes; sign++) core_buf_put_str(&text, core_str_from_cstr("a"));
+        core_buf_put_str(&text, core_str_from_cstr("=https://d.example/"));
+        for (size_t sign = 18; sign < address_bytes; sign++) core_buf_put_str(&text, core_str_from_cstr("a"));
         if (more) core_buf_put_str(&text, outside_word("links_parted_by"));
         names = rest;
     }

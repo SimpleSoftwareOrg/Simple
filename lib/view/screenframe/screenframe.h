@@ -181,7 +181,8 @@ typedef struct screenframe_page {
     uint32_t note_count;
     uint32_t link_count;
     bool trying;
-    uint8_t reserved[7];
+    bool next_answered;
+    uint8_t reserved[6];
 } screenframe_page;
 
 bool screenframe_page_write(core_buf_t *lines, const screenframe_page *page, core_arena_t *arena);

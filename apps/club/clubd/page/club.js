@@ -276,6 +276,15 @@ async function start() {
   });
 }
 
+function rolled(event) {
+  const screen = byId("screen").getBoundingClientRect();
+  if (!event.isTrusted || event.ctrlKey || byId("stage").contains(event.target)) return;
+  const clientX = screen.x + screen.width / 2;
+  const clientY = screen.y + screen.height / 2;
+  const { deltaX, deltaY, deltaMode } = event;
+  document.elementFromPoint(clientX, clientY)?.dispatchEvent(new WheelEvent("wheel", { deltaX, deltaY, deltaMode, clientX, clientY, bubbles: true, cancelable: true }));
+}
+
 function turned() {
   if (document.hidden) {
     hidden = Date.now();
@@ -294,6 +303,7 @@ byId("notice-link").addEventListener("click", () => notes[ORDER.find((kind) => n
 byId("screen").addEventListener("pointerdown", back);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => setTimeout(tint, DRAWN_MS, FRAMES));
 document.addEventListener("visibilitychange", turned);
+addEventListener("wheel", rolled, { passive: true });
 addEventListener("online", () => (notes.away ? look() : null));
 addEventListener("pageshow", (event) => (event.persisted ? look() : null));
 say("wait", LOADING);

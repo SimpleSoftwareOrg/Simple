@@ -9,6 +9,7 @@
 #include "apps/club/clubd/club_style.h"
 #include "apps/club/clubd/clubd_page_reads.h"
 #include "apps/club/clubd/page_first.h"
+#include "apps/club/clubd/page_first_narrow.h"
 #include "lib/view/words/words.h"
 
 enum {
@@ -17,6 +18,8 @@ enum {
     CLUB_MICROS = 1000,
     CLUB_UTC_OFFSET_S = 7200
 };
+
+_Static_assert(ROOT_PAGE_LINK_BYTES <= SCREENFRAME_LINK_BYTES, "a link that the settings take fits on the page");
 
 typedef struct clubd_page_desk {
     const root_memory *memory;
@@ -48,6 +51,8 @@ static const clubd_link_words clubd_page_links[ROOT_PAGE_LINKS] = {
 
 static const pagelook_words clubd_page_sources[] = {
     {.source = "next", .name = "Your next shift", .area = "the shifts", .calm = "No shift is known for you."},
+    {.source = "tonight", .name = "Tonight", .area = "the calendar", .calm = "No night is planned for tonight.",
+     .one = "night", .many = "nights"},
     {.source = "nights", .name = "The coming nights", .area = "the calendar", .calm = "No nights are planned yet.",
      .one = "night", .many = "nights"},
     {.source = "shifts", .name = "Your shifts", .area = "the shifts", .calm = "New shifts stand here as soon as they are entered.",
@@ -115,6 +120,11 @@ static uint32_t clubd_page_put_note(clubd_page_desk *desk, uint8_t standing) {
     return 1;
 }
 
+static core_str_t clubd_page_document(uint32_t wide) {
+    if (wide < CLUB_NARROW_BELOW) return (core_str_t){(const char *)clubd_page_first_narrow, clubd_page_first_narrow_len};
+    return (core_str_t){(const char *)clubd_page_first, clubd_page_first_len};
+}
+
 static pagelook_page clubd_page_of(clubd_page_desk *desk, const pageserve_ask *ask, bool first) {
     pagelook_page page = {.screen = core_str_from_cstr("first"), .notes = desk->notes, .links = desk->shown,
                           .note_count = clubd_page_put_note(desk, ask->person.standing)};
@@ -123,7 +133,7 @@ static pagelook_page clubd_page_of(clubd_page_desk *desk, const pageserve_ask *a
         page.note_count++;
         return page;
     }
-    page.document = (core_str_t){(const char *)clubd_page_first, clubd_page_first_len};
+    page.document = clubd_page_document(ask->wide);
     page.rules = &clubd_page_rules;
     page.words = clubd_page_sources;
     page.word_count = sizeof clubd_page_sources / sizeof clubd_page_sources[0];
