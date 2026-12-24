@@ -67,12 +67,26 @@ static void week_put_brand(posting_view_buf *buf, const week_watch_post *post, c
     posting_view_buf_cstr(buf, ")");
 }
 
+void posting_facts_put_week_left_out(posting_view_buf *buf, const posting_view_facts *facts) {
+    uint8_t first[EDITORIAL_ID_BYTES] = {0};
+    uint32_t count = facts->alerts == NULL ? 0u : week_watch_left_out_count(&facts->alerts->week, first);
+    posting_view_buf_cstr(buf, "events are not watched for ");
+    posting_view_buf_u64(buf, count);
+    posting_view_buf_cstr(buf, " hand-written post(s), this one among them: 32 others are watched already");
+}
+
 bool posting_facts_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id,
                             const char *lead) {
     static week_watch_change changes[WEEK_LINES_CHANGES];
     const week_watch_state *week = facts->alerts == NULL ? NULL : &facts->alerts->week;
     const week_watch_post *post = week == NULL ? NULL : week_watch_find(week, post_id);
     uint32_t count;
+    if (week == NULL) return false;
+    if (week_watch_is_left_out(week, post_id)) {
+        posting_view_buf_cstr(buf, lead);
+        posting_view_buf_cstr(buf, "events of these days are not watched for this post: 32 hand-written posts are watched");
+        return true;
+    }
     if (post == NULL) return false;
     count = week_watch_changes(week, post, post->online.set != 0 ? &post->online : &post->written, facts->now_utc,
                                changes, WEEK_LINES_CHANGES);

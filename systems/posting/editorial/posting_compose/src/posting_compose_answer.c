@@ -107,11 +107,12 @@ static void put_watched(rows *builder, const posting_compose_answer *answer) {
     if (rules_utc_to_local(answer->zone, answer->watch_start_utc, &local)) {
         first = posting_zone_day_from_civil(local.year, local.month, local.day);
     }
-    rows_literal(builder, "watched: a change to an event of ");
+    rows_literal(builder, answer->watch_full ? "events of these days are not watched for this post: "
+                                              : "watched: a change to an event of ");
     put_day(builder, first);
     rows_literal(builder, " to ");
     put_day(builder, first + POSTING_COMPOSE_WATCHED_DAYS - 1);
-    rows_literal(builder, " is listed in alerts\n");
+    rows_literal(builder, answer->watch_full ? "; 32 hand-written posts are watched already\n" : " is listed in alerts\n");
 }
 
 static void fill_answer(rows *builder, const void *subject) {

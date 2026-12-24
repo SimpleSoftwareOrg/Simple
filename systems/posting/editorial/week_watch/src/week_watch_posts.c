@@ -14,19 +14,77 @@ const week_watch_post *week_watch_find(const week_watch_state *state, const uint
     return slot < WEEK_WATCH_POSTS ? &state->posts[slot] : NULL;
 }
 
-/* A free place, else the place of the post whose week is the oldest. */
+static uint32_t week_watch_left_out_slot(const week_watch_state *state, const uint8_t *post_id) {
+    for (uint32_t index = 0; index < WEEK_WATCH_POSTS; index++) {
+        if (state->left_out[index].used != 0 && week_watch_same_id(state->left_out[index].post_id, post_id)) return index;
+    }
+    return WEEK_WATCH_POSTS;
+}
+
+static void week_watch_leave_out(week_watch_state *state, const week_watch_written *written) {
+    uint32_t slot = week_watch_left_out_slot(state, written->post_id);
+    for (uint32_t index = 0; slot == WEEK_WATCH_POSTS && index < WEEK_WATCH_POSTS; index++) {
+        if (state->left_out[index].used == 0) slot = index;
+    }
+    if (slot == WEEK_WATCH_POSTS) return;
+    memcpy(state->left_out[slot].post_id, written->post_id, WEEK_WATCH_ID_BYTES);
+    state->left_out[slot].start_utc = written->start_utc;
+    state->left_out[slot].used = 1u;
+}
+
+/* The place the post has, else a free one; NULL when the watch is full. */
 static week_watch_post *week_watch_post_seat(week_watch_state *state, const uint8_t *post_id) {
     uint32_t slot = week_watch_post_slot(state, post_id);
-    uint32_t oldest = 0;
     if (slot < WEEK_WATCH_POSTS) return &state->posts[slot];
     for (slot = 0; slot < WEEK_WATCH_POSTS && state->posts[slot].used != 0; slot++) {
-        if (state->posts[slot].start_utc < state->posts[oldest].start_utc) oldest = slot;
     }
-    if (slot == WEEK_WATCH_POSTS) slot = oldest;
+    if (slot == WEEK_WATCH_POSTS) return NULL;
     memset(&state->posts[slot], 0, sizeof state->posts[slot]);
     memcpy(state->posts[slot].post_id, post_id, WEEK_WATCH_ID_BYTES);
     state->posts[slot].used = 1u;
     return &state->posts[slot];
+}
+
+static void week_watch_forget_left_out(week_watch_state *state, const uint8_t *post_id) {
+    uint32_t slot = week_watch_left_out_slot(state, post_id);
+    if (slot < WEEK_WATCH_POSTS) memset(&state->left_out[slot], 0, sizeof state->left_out[slot]);
+}
+
+bool week_watch_expire(week_watch_state *state, int64_t now_utc, uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
+    for (uint32_t index = 0; index < WEEK_WATCH_POSTS; index++) {
+        if (state->left_out[index].used != 0 && week_watch_passed(state, state->left_out[index].start_utc, now_utc)) {
+            memset(&state->left_out[index], 0, sizeof state->left_out[index]);
+        }
+    }
+    for (uint32_t index = 0; index < WEEK_WATCH_POSTS; index++) {
+        if (state->posts[index].used == 0 || !week_watch_passed(state, state->posts[index].start_utc, now_utc)) continue;
+        memcpy(post_id, state->posts[index].post_id, WEEK_WATCH_ID_BYTES);
+        memset(&state->posts[index], 0, sizeof state->posts[index]);
+        return true;
+    }
+    return false;
+}
+
+bool week_watch_full(const week_watch_state *state, int64_t now_utc) {
+    for (uint32_t index = 0; index < WEEK_WATCH_POSTS; index++) {
+        if (state->posts[index].used == 0) return false;
+        if (week_watch_passed(state, state->posts[index].start_utc, now_utc)) return false;
+    }
+    return true;
+}
+
+bool week_watch_is_left_out(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
+    return week_watch_left_out_slot(state, post_id) < WEEK_WATCH_POSTS;
+}
+
+uint32_t week_watch_left_out_count(const week_watch_state *state, uint8_t first_post_id[WEEK_WATCH_ID_BYTES]) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < WEEK_WATCH_POSTS; index++) {
+        if (state->left_out[index].used == 0) continue;
+        if (count == 0) memcpy(first_post_id, state->left_out[index].post_id, WEEK_WATCH_ID_BYTES);
+        count += 1u;
+    }
+    return count;
 }
 
 static void week_watch_take_mark(const week_watch_state *state, int64_t week_start_utc, week_watch_mark *mark) {
@@ -43,6 +101,11 @@ static void week_watch_take_mark(const week_watch_state *state, int64_t week_sta
 
 void week_watch_text(week_watch_state *state, const week_watch_written *written) {
     week_watch_post *post = week_watch_post_seat(state, written->post_id);
+    if (post == NULL) {
+        week_watch_leave_out(state, written);
+        return;
+    }
+    week_watch_forget_left_out(state, written->post_id);
     post->revision = written->revision;
     post->brand = written->brand;
     post->channel = written->channel;
@@ -80,6 +143,7 @@ const uint8_t *week_watch_edited(week_watch_state *state, const uint8_t pub_id[W
 
 void week_watch_drop(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
     uint32_t slot = week_watch_post_slot(state, post_id);
+    week_watch_forget_left_out(state, post_id);
     if (slot < WEEK_WATCH_POSTS) memset(&state->posts[slot], 0, sizeof state->posts[slot]);
 }
 
