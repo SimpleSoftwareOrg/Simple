@@ -22,7 +22,10 @@ Each line has four words parted by one space and ends with a line feed. There ar
 | `family NAME FIRST LAST` | the family `NAME` owns the numbers `FIRST` to `LAST`, for each kind |
 | `KIND FAMILY NUMBER NAME` | one entry; `KIND` is `block`, `page`, `setting` or `source` |
 
-A name is 1 to 24 bytes, a lower-case letter and then lower-case letters, digits or `_`. A number is 1 to 65,535 without
+A name is 1 to 24 bytes, a lower-case letter and then lower-case letters, digits or `_`, without `__`. The name of a `source` may be
+several such names parted by dots (`pos.list_products`), at most 24 bytes together. No block and no page is named `new`, `first` or
+`all`, or begins with `my_`, `list_`, `all_` or `club_`; no block is named `menu`, which is a page, and no block ends in `_` and a
+digit, which marks a copy. A number is 1 to 65,535 without
 a leading zero. At most 16 families and 512 entries; the file is at most 32,768 bytes. Ranges of two families do not
 overlap. Within one kind, a number and a name stand once. A number lies in the range of its family.
 
@@ -31,10 +34,11 @@ A new block is one new line, the same in `screens.list` and in `tests/screens.li
 ## What the test sees, and what it does not
 
 The test is red when a line of the held copy is not in the lock (removed or renumbered), when the lock has a line that
-the held copy does not have, and when a line breaks a rule above.
+the held copy does not have, when the same lines stand in another order, and when a line breaks a rule above. The order
+counts because the place of a block line in the list is the number a build knows it by.
 
 It cannot see a change made in both files at once: the test has no older version to compare with. A reader of the pull
-request has to look for removed or changed lines in the two files. It does not check reserved names, and it does not
+request has to look for removed or changed lines in the two files. It does not
 check that a name of the lock is used by a block or a page.
 
 The ranges may be changed until a stored sheet can name a block.

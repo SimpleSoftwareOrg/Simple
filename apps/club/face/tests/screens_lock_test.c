@@ -62,6 +62,55 @@ static void t_a_renumbered_line_is_missing(ctest_t *test) {
     CHECK_EQ_I64(test, facelock_same(text_of(moved), text_of(SAMPLE)), FACELOCK_E_MISSING);
 }
 
+static void t_the_same_lines_in_another_order_are_red(ctest_t *test) {
+    const char *swapped = "family day 1 20\nfamily bar 21 40\nblock bar 21 products\nblock day 1 tonight\npage day 1 tonight\n";
+    CHECK_EQ_I64(test, verdict_of(swapped), FACELOCK_OK);
+    CHECK_EQ_I64(test, facelock_same(text_of(swapped), text_of(SAMPLE)), FACELOCK_E_ORDER);
+    CHECK_EQ_I64(test, FACELOCK_E_ORDER, 10);
+}
+
+static void t_a_source_name_may_hold_a_dot(ctest_t *test) {
+    CHECK_EQ_I64(test, verdict_of("family bar 21 40\nsource bar 21 pos.list_products\n"), FACELOCK_OK);
+    CHECK_EQ_I64(test, verdict_of("family bar 21 40\nsource bar 21 pos.\n"), FACELOCK_E_LINE);
+    CHECK_EQ_I64(test, verdict_of("family bar 21 40\nsource bar 21 .pos\n"), FACELOCK_E_LINE);
+    CHECK_EQ_I64(test, verdict_of("family bar 21 40\nsource bar 21 pos..list\n"), FACELOCK_E_LINE);
+    CHECK_EQ_I64(test, verdict_of("family bar 21 40\nblock bar 21 pos.list\n"), FACELOCK_E_LINE);
+    CHECK_EQ_I64(test, verdict_of("family bar 21 40\nsource bar 21 abcd.efghijklmnopqrstuvw\n"), FACELOCK_OK);
+    CHECK_EQ_I64(test, verdict_of("family bar 21 40\nsource bar 21 abcd.efghijklmnopqrstuvwx\n"), FACELOCK_E_LINE);
+}
+
+static facelock_verdict verdict_of_entry(const char *kind, const char *name) {
+    static char text[128];
+    int wrote = snprintf(text, sizeof text, "family day 1 20\n%s day 1 %s\n", kind, name);
+    return wrote > 0 ? verdict_of(text) : FACELOCK_E_FULL;
+}
+
+static void t_two_underscores_and_a_copy_sign_are_refused(ctest_t *test) {
+    static const char *const kinds[] = {"block", "page", "setting", "source"};
+    for (size_t index = 0; index < 4; index++) {
+        CHECK_EQ_I64(test, verdict_of_entry(kinds[index], "re__stock"), FACELOCK_E_LINE);
+    }
+    CHECK_EQ_I64(test, verdict_of_entry("block", "restock_2"), FACELOCK_E_RESERVED);
+    CHECK_EQ_I64(test, verdict_of_entry("block", "restock_0"), FACELOCK_E_RESERVED);
+    CHECK_EQ_I64(test, verdict_of_entry("block", "restock_10"), FACELOCK_OK);
+    CHECK_EQ_I64(test, verdict_of_entry("setting", "rows_2"), FACELOCK_OK);
+}
+
+static void t_a_reserved_word_is_no_block_and_no_page(ctest_t *test) {
+    static const char *const reserved[] = {"new", "first", "all", "my_shelf", "list_shelf", "all_shelf", "club_shelf"};
+    for (size_t index = 0; index < sizeof reserved / sizeof reserved[0]; index++) {
+        CHECK_EQ_I64(test, verdict_of_entry("block", reserved[index]), FACELOCK_E_RESERVED);
+        CHECK_EQ_I64(test, verdict_of_entry("page", reserved[index]), FACELOCK_E_RESERVED);
+        CHECK_EQ_I64(test, verdict_of_entry("setting", reserved[index]), FACELOCK_OK);
+    }
+    CHECK_EQ_I64(test, verdict_of_entry("block", "menu"), FACELOCK_E_RESERVED);
+    CHECK_EQ_I64(test, verdict_of_entry("page", "menu"), FACELOCK_OK);
+    CHECK_EQ_I64(test, verdict_of_entry("source", "pos.list_products"), FACELOCK_OK);
+    CHECK_EQ_I64(test, verdict_of_entry("block", "newer"), FACELOCK_OK);
+    CHECK_EQ_I64(test, verdict_of_entry("block", "mine"), FACELOCK_OK);
+    CHECK_EQ_I64(test, FACELOCK_E_RESERVED, 11);
+}
+
 static void t_an_added_line_must_be_held_too(ctest_t *test) {
     const char *grown = "family day 1 20\nfamily bar 21 40\nblock day 1 tonight\nblock bar 21 products\npage day 1 tonight\nblock day 2 links\n";
     CHECK_EQ_I64(test, verdict_of(grown), FACELOCK_OK);
@@ -148,6 +197,10 @@ CTEST_SUITE("face_screens_lock", {"the_lock_and_its_held_copy_are_sound", t_the_
             {"a_removed_line_is_missing", t_a_removed_line_is_missing},
             {"a_renumbered_line_is_missing", t_a_renumbered_line_is_missing},
             {"an_added_line_must_be_held_too", t_an_added_line_must_be_held_too},
+            {"the_same_lines_in_another_order_are_red", t_the_same_lines_in_another_order_are_red},
+            {"a_source_name_may_hold_a_dot", t_a_source_name_may_hold_a_dot},
+            {"two_underscores_and_a_copy_sign_are_refused", t_two_underscores_and_a_copy_sign_are_refused},
+            {"a_reserved_word_is_no_block_and_no_page", t_a_reserved_word_is_no_block_and_no_page},
             {"a_doubled_number_is_refused_within_a_kind", t_a_doubled_number_is_refused_within_a_kind},
             {"a_doubled_name_is_refused_within_a_kind", t_a_doubled_name_is_refused_within_a_kind},
             {"a_number_outside_its_family_range_is_refused", t_a_number_outside_its_family_range_is_refused},

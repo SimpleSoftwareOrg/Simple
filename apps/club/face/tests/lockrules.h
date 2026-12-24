@@ -17,7 +17,9 @@ typedef enum {
     FACELOCK_E_NUMBER = 6,
     FACELOCK_E_NAME = 7,
     FACELOCK_E_MISSING = 8,
-    FACELOCK_E_EXTRA = 9
+    FACELOCK_E_EXTRA = 9,
+    FACELOCK_E_ORDER = 10,
+    FACELOCK_E_RESERVED = 11
 } facelock_verdict;
 
 facelock_verdict facelock_check(core_str_t text);

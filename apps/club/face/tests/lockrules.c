@@ -82,6 +82,64 @@ static bool facelock_name(core_str_t name) {
     return true;
 }
 
+static bool facelock_two_underscores(core_str_t name) {
+    return core_str_find(name, core_str_from_cstr("__")) != CORE_NPOS;
+}
+
+static bool facelock_source_name(core_str_t name) {
+    core_str_t part = {NULL, 0};
+    core_str_t tail = {NULL, 0};
+    core_str_t rest = name;
+    if (name.len > FACELOCK_NAME_MAX) {
+        return false;
+    }
+    while (core_str_split_once(rest, core_str_from_cstr("."), &part, &tail)) {
+        if (!facelock_name(part)) {
+            return false;
+        }
+        rest = tail;
+    }
+    return facelock_name(rest);
+}
+
+static bool facelock_entry_name(core_str_t kind, core_str_t name) {
+    if (facelock_two_underscores(name)) {
+        return false;
+    }
+    if (core_str_eq(kind, core_str_from_cstr("source"))) {
+        return facelock_source_name(name);
+    }
+    return facelock_name(name);
+}
+
+static bool facelock_copy_sign(core_str_t name) {
+    return name.len >= 2 && name.ptr[name.len - 2] == '_' && name.ptr[name.len - 1] >= '0' && name.ptr[name.len - 1] <= '9';
+}
+
+static bool facelock_reserved_word(core_str_t kind, core_str_t name) {
+    static const char *const words[] = {"new", "first", "all"};
+    static const char *const beginnings[] = {"my_", "list_", "all_", "club_"};
+    for (size_t index = 0; index < sizeof words / sizeof words[0]; index++) {
+        if (core_str_eq(name, core_str_from_cstr(words[index]))) {
+            return true;
+        }
+    }
+    for (size_t index = 0; index < sizeof beginnings / sizeof beginnings[0]; index++) {
+        if (core_str_starts_with(name, core_str_from_cstr(beginnings[index]))) {
+            return true;
+        }
+    }
+    return core_str_eq(name, core_str_from_cstr("menu")) && core_str_eq(kind, core_str_from_cstr("block"));
+}
+
+static bool facelock_reserved(core_str_t kind, core_str_t name) {
+    bool block = core_str_eq(kind, core_str_from_cstr("block"));
+    if (!block && !core_str_eq(kind, core_str_from_cstr("page"))) {
+        return false;
+    }
+    return facelock_reserved_word(kind, name) || (block && facelock_copy_sign(name));
+}
+
 static bool facelock_kind(core_str_t kind) {
     static const char *const kinds[] = {"block", "page", "setting", "source"};
     for (size_t index = 0; index < sizeof kinds / sizeof kinds[0]; index++) {
@@ -108,9 +166,12 @@ static facelock_verdict facelock_add_family(const core_str_t *fields) {
 
 static facelock_verdict facelock_add_entry(const core_str_t *fields) {
     facelock_entry entry = {fields[0], fields[1], fields[3], 0};
-    if (!facelock_kind(entry.kind) || !facelock_name(entry.family) || !facelock_name(entry.name) ||
+    if (!facelock_kind(entry.kind) || !facelock_name(entry.family) || !facelock_entry_name(entry.kind, entry.name) ||
         !facelock_number(fields[2], &entry.number)) {
         return FACELOCK_E_LINE;
+    }
+    if (facelock_reserved(entry.kind, entry.name)) {
+        return FACELOCK_E_RESERVED;
     }
     if (g_book.entry_count >= FACELOCK_ENTRIES_MAX) {
         return FACELOCK_E_FULL;
@@ -229,5 +290,8 @@ facelock_verdict facelock_same(core_str_t lock, core_str_t held) {
     if (!facelock_covers(lock, held)) {
         return FACELOCK_E_MISSING;
     }
-    return facelock_covers(held, lock) ? FACELOCK_OK : FACELOCK_E_EXTRA;
+    if (!facelock_covers(held, lock)) {
+        return FACELOCK_E_EXTRA;
+    }
+    return core_str_eq(lock, held) ? FACELOCK_OK : FACELOCK_E_ORDER;
 }
