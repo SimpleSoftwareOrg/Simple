@@ -3,7 +3,7 @@
 The run screen's module of the `run` subsystem of the `factory` system (#294, #302, #309). It is pure: no I/O, no allocation. It
 decides nothing: a press becomes `run.asked` in `screen.run`, and `run.order` answers it. What a run is doing is in
 `run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (63,792 bytes) with the screen's run, the last
-48 lines of its stderr, the rows of its patch (whole lines, at most 2,048 bytes), the last refused press, the time of the last
+48 lines of the stderr of the run it follows, the rows of its patch (whole lines, at most 2,048 bytes), the last refused press, the time of the last
 tick, the open part of a patch or of the agent's words, and the
 notes of the four newest follow-ups.
 
@@ -11,10 +11,11 @@ notes of the four newest follow-ups.
 |---|---|---|
 | `run.answered` | `clock.wake` | a start or a retry was taken, or the age of the issue list changes sooner than the pending wake |
 | `run.issues.listed` | `clock.wake` after 60 s | the list says how old it is |
-| `proc.output_stored` | `clock.wake {1, 0}` | a stderr chunk of the screen's run was stored |
+| `proc.output_stored` | `clock.wake {1, 0}` | a stderr chunk of the followed run was stored |
 | `clock.tick` | `run.output.wanted` (at most 48 lines from the next unseen one, or the last 48), `clock.wake` 1 s after the tick | `run.output` knows more stderr lines than the screen holds |
 | `clock.tick` | `clock.wake` 10 s after the tick | nothing new, and the agent of a live run has not ended: the seconds move |
 | `clock.tick` | `clock.wake` when the list is 1, 5, 15 or 60 minutes old | the list is younger than an hour: at most four wakes for one reading, none after |
+| `run.show.asked` | `run.output.wanted` (the last 48 lines of the run followed from now on), `clock.wake` after 1 s | the press changes which run is followed; only the wake when an open page of another run's log gives way to a part that is still to be read |
 | `run.show.asked` (`what` 4) | `clock.wake` after 1 s | the next tick begins the minutes of the disk page |
 | `clock.tick` | `clock.wake` 60 s after the tick | the disk page is open: its ages move; closed, it asks for nothing |
 | `rt.started` | `clock.wake` | one of the wakes above |
@@ -28,17 +29,35 @@ notes of the four newest follow-ups.
 
 Folds: `run.answered` (a taken start or retry begins the run and clears the log; a taken stop marks it as stopping; an answer to
 the screen, `source` 1, is kept when it is a refusal and cleared when it is not; answers to tools are not shown),
-`run.patch.ready` (the rows), `run.output.window` (only the screen's run, stderr), `run.show.part` (opens that part in place of the log), `run.show.asked`
-(`what` 1 goes back to the log, a new run closes a patch; `what` 4 opens the disk page, which a new run leaves open), and the clock records. Reads: `run.screen`,
+`run.patch.ready` (the rows), `run.output.window` (only the followed run, stderr), `run.show.part` (opens that part in place of the log), `run.show.asked`
+(`what` 1 goes back to the log, with a run number it opens the page of that run's log; a new run closes a patch and that page; `what` 4 opens the disk page, which a new run leaves open), and the clock records. Reads: `run.screen`,
 `run.output` and `run.ledger`.
 
 **Of the streams only stream 2, stderr, is ever shown.** The agent's stdout can hold the model key; only its last message and its
 commands are shown, taken out and checked for the key by a program of the host (`../run_said`). As a second guard the appender puts stars over
 whatever `hide_step` calls hidden, judged on the whole line before it is cut into pieces: the screen and `factory_log` hide the same words.
 
-Asking only on ticks makes the screen ask at most once a second. A window that starts after the held lines (more than 48 new
+**The followed run** (`run_screen_followed`) is the newest one, or the run whose log page is open. Only its lines are held: when it
+changes, the held lines go and the last 48 of the other run are asked for. An answer reads at most two stored pieces, and an agent
+that prints now and then leaves one line or a few in each. So one look asks up to six times (`RUN_SCREEN_ASKS`), each time from
+where the answer before it ends (`run_output_next`): the 48 lines come oldest first, up to twelve pieces at once and twelve
+more every second. As long as lines are missing at the end and fewer than 48 are held, the page
+and the card say "Reading the log: 12 of 48 lines"; a run that only prints faster than it is read is not called that.
+
+Apart from that change, asking only on ticks makes the screen look at most once a second. A window that starts after the held lines (more than 48 new
 lines, or lines the output index evicted) restarts the held lines there. An empty window that is not `whole` is skipped. A line
 that a later chunk continues is shown up to the end of its first chunk only.
+
+No action's context may hold a value that changes by itself while a run works or a page is reloaded (a time, a count, the
+facts), or the window refuses the press ("Not sent: the page has just changed", jui#1447). A context names the thing, never
+its state: the row's `id`, the typed `/issue`, `/minutes`, `/steps`, and on the patch page `/patch/run`, `/patch/back`,
+`/patch/next`, `/patch/what`. `run_names_test` holds every action of the parts to this list. Publish names the run only: that
+the shown patch is still the checked one is the server's check, not the window's.
+
+The card's buttons stand right under the run's phase, time and issue, none of which changes its number of lines while the run
+works; what does (tokens, how much of the log is read, the reason it ended, the words about it) comes below them. On the log
+page the buttons come first too, then the facts and the note, which appears, changes and goes, then the log; Close stands
+before Stop, so that it does not take the place of Stop when the run ends.
 
 ## The look (`run_screen_look.h`)
 
@@ -63,18 +82,18 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"id", "t"}`) |
 | The run: its state as a coloured heading, its time, issue with its title (at most 80 bytes; 40 in "Earlier runs") and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
-| A second run at work (the run that works and is not the card's): one row above the card, there while that run is preparing, running or collecting, in a Column so that no scroll bar lies over its button, with its state, time and one Stop, "Stop run N", grey when it cannot be pressed; a run whose container cannot be removed says that instead of its state and time, in the card's words; its log is not shown. A Start refused because of that run says "run N's container is stuck". Publishing and discarding stay in "Earlier runs": a run is in the row or in the list, never both and never neither. While both work the card's button says "Stop run N" too | `/other`: `{"id", "t", "stop": [{"id", "on"}]}`, `/stop` |
+| A second run at work (the run that works and is not the card's): one row above the card, there from the start of the card's run until the next start, also when its run has ended meanwhile: it then says how the run ended and its Stop is grey, so the card and its buttons stay where they are; in a Column so that no scroll bar lies over its button, with its state, time and one Stop, "Stop run N", grey when it cannot be pressed; a run whose container cannot be removed says that instead of its state and time, in the card's words; Log opens the page of its log. A Start refused because of that run says "run N's container is stuck". Publishing and discarding stay in "Earlier runs": a run at work is in the row only, one that has ended is in the list, also while its row still stands; no action is in both. As long as the row stands the card's button says "Stop run N" too | `/other`: `{"id", "t", "stop": [{"id", "on"}]}`, `/stop` |
 | Stop, Publish, Patch, Agent says, Retry, Discard: only those that can be pressed now (and a grey Stop, see Buttons), and no row without one | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
-| Earlier runs: 5 of the runs other than the newest and other than a second one at work (a run that is being published or discarded always has one of the 5), first those with a good patch that no publish refused for good (`run_ledger_worth_a_look`), then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "drop", "discard", "retry"}`, each of the last four an array with the run or empty |
+| Earlier runs: 5 of the runs other than the newest and other than a second one still at work (a run that is being published or discarded always has one of the 5), first those with a good patch that no publish refused for good (`run_ledger_worth_a_look`), then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "drop", "discard", "retry"}`, each of the last four an array with the run or empty |
 | Patch, on the card | `/can/patch` |
 | Agent says, on the card | `/can/said` |
-| The patch page and the agent's page, see below | `/patch`: `{"run", "title", "facts", "note", "back", "next", "words", "what", "name", "chain", "held", "publish", "earlier", "later", "said", "patch"}`, or `{}` |
+| The patch page and the agent's page, see below | `/patch`: `{"run", "title", "facts", "note", "back", "next", "words", "what", "name", "chain", "held", "publish", "earlier", "later", "said", "patch", "stop"}`, or `{}` |
 | Another try with a note, see below | `/again`: `{}`, a map of typed texts that only the window writes; `/nav`: `{"route", "stack"}`, which side of the page is open. Both are sent once |
 | The disk page, see below | `/disk`: the object of `../disk_page`, or `{}` while the page is closed |
 | Log | a `LogView` of the JUI log catalog, at most 40 lines shown |
 | Result | `/result` (with whether there is a report and, with a report and a stored patch, how many Done-when items the agent calls met), `/pull` (with its address: JUI opens no links; ", conflicts with main" while it is open), `/files` (8 rows, then how many more) |
 
-Actions: `start {"issue", "minutes", "steps"}` (a Start in the list takes the two limits of the form too), `stop`, `publish`, `discard` and `retry` with `{"run"}`, `issues`; `again {"run", "patch", "note"}` (another try from this patch, `patch` the 64 hex digits of its hash); `patch {"run", "part", "what"}` (`what` 2 or none the patch, 3 the agent's words), `disks` and `log`, which change only what is shown. `/run` is the id of the run the card
+Actions: `start {"issue", "minutes", "steps"}` (a Start in the list takes the two limits of the form too), `stop`, `publish`, `discard` and `retry` with `{"run"}`, `issues`; `again {"run", "patch", "note"}` (another try from this patch, `patch` the 64 hex digits of its hash); `patch {"run", "part", "what"}` (`what` 2 or none the patch, 3 the agent's words), `disks` and `log` (with `{"run"}` it opens that run's log, without it closes the open page), which change only what is shown. `/run` is the id of the run the card
 shows, as text; a button sends it back, so a press never hits a run that started after the drawing. All texts are in `../run_say` and
 `../run_words`, with a sentence for every reason and verdict.
 A run that ended without a usable patch is never "Ready": its heading says how it ended (`run_ledger_ending`), and `/why` what
@@ -86,6 +105,11 @@ A run whose agent never started counts the same (`run_ledger_never_started`: the
 125 and the agent's output was read and holds no command and no message): its heading is "Not finished: the agent did not start". Its patch
 is as hard to lose as any good one: Discard opens the patch page, and the server asks for that page (`run_ledger_worth_a_look`). An issue's title comes from outside: it is data, never a
 template. Bytes of a file name outside printable ASCII are shown as `?`.
+
+**The log page.** "Log" in the row of the other run at work opens "Log of run N" in the place of the patch page: the run's state and
+time, its facts as on its card, the log with its end followed, Stop and Close. Words are hidden as on the card. While the newest run
+works the page says that its log is not followed, and `factory_log` says it too. When the page's run ends the page stays, says how it
+ended and has only Close: publishing is done on the patch page. A new start closes it.
 
 **The patch page.** A person who publishes sees what goes out. `Patch` puts a page in place of the heading (its room is needed), the form, the lists and
 the run's card: the run and its state, the first 8 digits of the patch's hash (the card says the same ones), the size, which part this is, and the
@@ -136,7 +160,7 @@ the text alone. The label says how much the field takes, 500 letters; the event 
 button off with "Write a note first"; one of invisible characters alone is refused by `run.order`: "a value was not allowed".
 
 One line under the facts says where the run stands, the first of these that holds: a run is at work on this patch (then Publish is off, and `run.order`
-refuses it too), a run went on from it, three tries were made, it went on from another run itself.
+refuses it too), a run that went on from it at any remove is published, publishing or still at work (Publish is off then too), a run went on from it, three tries were made, it went on from another run itself.
 
 The answer to such a press has the verb retry. `again` in the selector tells the two apart: the ask of the window sets it, the next answer to
 a retry settles it, an answer to another press leaves it, and a start of the program forgets an ask without an answer. Only this answer stands beside the
@@ -156,7 +180,8 @@ page, and `Note` opens "Note sent for run N": the words the follow-up was starte
 An older one says "The note is no longer kept.". A note that the scan for keys refused, or could not check, is not shown and the page says
 which of the two, also when the page stood open as the scan refused it (the fold then drops the text); a run that failed
 for another reason before its agent started shows it. "Retry" starts a run from scratch: no parent, no note, no button. The card of a failed follow-up says so ("Retry starts from
-scratch, without the note."), and while the run it came from can still be continued also where to send the note again. No tool answer, commit message or pull
+scratch, without the note."), and while the run it came from can still be continued also where to send the note again. Not after
+the three clone failures that say "start the issue again": a note from the same patch would fail the same way. No tool answer, commit message or pull
 request holds the note.
 
 **The disk page.** "Disks" puts a page in place of the heading, the form, the lists and the run's card: what the watch does, a line for every

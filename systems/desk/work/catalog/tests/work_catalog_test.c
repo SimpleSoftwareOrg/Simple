@@ -9,7 +9,7 @@
 static void t_work_catalog_pins_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_STR(test, work_catalog.name, "desk.work");
     CHECK_EQ_U64(test, work_catalog.scope, 2);
-    CHECK_EQ_U64(test, work_catalog.entry_count, 85);
+    CHECK_EQ_U64(test, work_catalog.entry_count, 96);
     CHECK_EQ_U64(test, WORK_PLAYBOOK_LOADED, 8192);
     CHECK_EQ_U64(test, WORK_RUN_WANTED, 8193);
     CHECK_EQ_U64(test, WORK_RUN_STARTED, 8194);
@@ -42,7 +42,7 @@ static void t_work_catalog_pins_stop_reasons_and_enums(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_STOP_VM_GONE, 9);
     CHECK_EQ_U64(test, WORK_STOP_VERIFIER_REFUSED, 10);
     CHECK_EQ_U64(test, WORK_STOP_CONTROL_MISSING, 11);
-    CHECK_EQ_U64(test, WORK_STOP_MAX, 11);
+    CHECK_EQ_U64(test, WORK_STOP_MAX, 14);
     CHECK_EQ_U64(test, WORK_RESULT_NONE, 0);
     CHECK_EQ_U64(test, WORK_RESULT_DONE, 1);
     CHECK_EQ_U64(test, WORK_RESULT_STOPPED, 2);
@@ -54,7 +54,8 @@ static void t_work_catalog_pins_stop_reasons_and_enums(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_RUN_FLAG_DRY_RUN, 1);
     CHECK_EQ_U64(test, WORK_RUN_FLAG_PREPARE_ONLY, 2);
     CHECK_EQ_U64(test, WORK_REJECT_BUSY, 1);
-    CHECK_EQ_U64(test, WORK_REJECT_MAX, 9);
+    CHECK_EQ_U64(test, WORK_REJECT_NOT_RELEASED, 10);
+    CHECK_EQ_U64(test, WORK_REJECT_MAX, 10);
 }
 
 static void t_work_catalog_pins_step_and_verify_enums(ctest_t *test) {
@@ -116,16 +117,16 @@ static void t_work_output_ranges_checked(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&work_run_ended_entry, raw_ended, 48), EVCAT_VALID);
     CHECK_EQ_I64(test, evcat_values(&work_step_started_entry, raw_started, 16), EVCAT_VALID);
     CHECK_EQ_I64(test, evcat_values(&work_rejected_entry, raw_rejected, 16), EVCAT_VALID);
-    ended.stop_reason = 12;
+    ended.stop_reason = 15;
     started.step_kind = 7;
-    rejected.reason = 10;
+    rejected.reason = 11;
     memcpy(raw_ended, &ended, sizeof ended);
     memcpy(raw_started, &started, sizeof started);
     memcpy(raw_rejected, &rejected, sizeof rejected);
     CHECK_EQ_I64(test, evcat_values(&work_run_ended_entry, raw_ended, 48), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, evcat_values(&work_step_started_entry, raw_started, 16), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, evcat_values(&work_rejected_entry, raw_rejected, 16), EVCAT_OUT_OF_RANGE);
-    ended.stop_reason = 11;
+    ended.stop_reason = 14;
     memcpy(raw_ended, &ended, sizeof ended);
     CHECK_EQ_I64(test, evcat_values(&work_run_ended_entry, raw_ended, 48), EVCAT_VALID);
 }
@@ -160,7 +161,7 @@ static void t_work_evidence_entries_pin_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_RETENTION_SET, 8214);
     CHECK_EQ_U64(test, WORK_FRAME_REMOVED, 8215);
     CHECK_EQ_U64(test, WORK_VERIFY_USAGE, 8216);
-    CHECK_EQ_U64(test, WORK_ENTRIES, 85);
+    CHECK_EQ_U64(test, WORK_ENTRIES, 96);
     CHECK_EQ_U64(test, WORK_RETENTION_KEEP, 1);
     CHECK_EQ_U64(test, WORK_RETENTION_SHORT, 2);
     CHECK_EQ_U64(test, WORK_SHORT_SPAN_DEFAULT_S, 86400);
@@ -271,7 +272,7 @@ static void t_work_seams_entries_pin_kinds_and_sizes(ctest_t *test) {
 }
 
 static void t_work_club_entries_pin_kinds_and_sizes(ctest_t *test) {
-    CHECK_EQ_U64(test, work_catalog.library_count, 4);
+    CHECK_EQ_U64(test, work_catalog.library_count, 5);
     CHECK_EQ_U64(test, WORK_CLOCK_TICK, 8235);
     CHECK_EQ_U64(test, WORK_CLOCK_WAKE, 8236);
     CHECK_EQ_U64(test, WORK_IO_BLOB_STORED, 8237);
@@ -425,7 +426,7 @@ static void t_work_catalog_pins_locate_and_control_values(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_PHASE_MAX, 4);
     CHECK_EQ_U64(test, WORK_STEP_FLAG_LOCATE, 8);
     CHECK_EQ_U64(test, WORK_STOP_CONTROL_MISSING, 11);
-    CHECK_EQ_U64(test, WORK_STOP_MAX, 11);
+    CHECK_EQ_U64(test, WORK_STOP_MAX, 14);
 }
 
 CTEST_SUITE("work_catalog",

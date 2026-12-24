@@ -1,6 +1,7 @@
 #include <errno.h>
 #include <stdio.h>
 
+#include "lib/io/posix_fs/posix_fs.h"
 #include "tools/hwmeter/hwsys.h"
 
 static int64_t hwsys_read_text(void *ctx, const char *path, char *into, size_t capacity) {
@@ -19,4 +20,10 @@ static int64_t hwsys_read_text(void *ctx, const char *path, char *into, size_t c
     return length;
 }
 
-const hwread_ops hwsys_reading = {hwsys_read_text};
+const hwread_ops hwsys_reading = {hwsys_read_text, hwsys_space};
+
+bool hwsys_open_folder(void *ctx, const char *path, ports_kfs_t *folder) {
+    char byte;
+    *folder = posix_fs_port(ctx);
+    return hwsys_read_text(NULL, path, &byte, sizeof byte) == -EISDIR && posix_fs_open(ctx, &posix_fs_sys_libc, NULL, path, 0) == PORTS_KFS_OK;
+}

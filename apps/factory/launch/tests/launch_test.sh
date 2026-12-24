@@ -182,8 +182,12 @@ agy_refused() {
   check "refused: $want" 2 "$code"
   grep -q -F "$want" "$work/out" || fail "it does not say: $want"
 }
-mkdir -p "$work/way"
-touch "$work/way/hosts" "$work/way/ca.crt" "$work/way/bridge.cfg"
+make_way() {
+  mkdir -p "$work/way/$1/box"
+  touch "$work/way/$1/box/hosts" "$work/way/$1/box/bridge.cfg"
+  echo "certificate $1" > "$work/way/$1/box/ca.crt"
+}
+make_way 1
 printf 403 > "$work/answer"
 agy_ready=(FACTORY_ENGINE=agy "FACTORY_AGY_LOGIN_DIR=$work/login" "FACTORY_AGY_OUT_DIR=$work/way")
 agy_case "${agy_ready[@]}" FACTORY_MODEL=gemini-helium-low
@@ -295,13 +299,44 @@ printf '%s\n' '{"refresh_token":"planted-agy-login-0123456789"}' > "$token_file"
 chmod 600 "$token_file"
 agy_refused "FACTORY_AGY_OUT_DIR is missing" "${agy_ready[@]:0:2}"
 printf 200 > "$work/answer"
-agy_refused "the way out of FACTORY_AGY_OUT_DIR does not answer" "${agy_ready[@]}"
+agy_refused "the way out of place 1 in FACTORY_AGY_OUT_DIR does not answer" "${agy_ready[@]}"
 rm "$work/answer"
-agy_refused "the way out of FACTORY_AGY_OUT_DIR does not answer" "${agy_ready[@]}"
+agy_refused "the way out of place 1 in FACTORY_AGY_OUT_DIR does not answer" "${agy_ready[@]}"
+printf 403 > "$work/answer"
+rm "$work/way/1/box/hosts"
+agy_refused "no way out of place 1 in the folder of FACTORY_AGY_OUT_DIR" "${agy_ready[@]}"
+make_way 1
+touch "$work/way/hosts"
+agy_refused "FACTORY_AGY_OUT_DIR names the folder of one place" "${agy_ready[@]}"
 rm "$work/way/hosts"
-agy_refused "no way out in the folder of FACTORY_AGY_OUT_DIR" "${agy_ready[@]}"
+agy_refused "FACTORY_AGY_OUT_DIR names the folder of one place" "${agy_ready[@]:0:2}" "FACTORY_AGY_OUT_DIR=$work/way/1/box"
 agy_refused "FACTORY_MODEL_KEY_FILE is missing" FACTORY_ENGINE=opencode
-agy_refused "FACTORY_ENGINE=agy works on one run at a time" "${agy_ready[@]}" FACTORY_RUNS_AT_ONCE=2
+two=("${agy_ready[@]}" FACTORY_RUNS_AT_ONCE=2)
+mkdir -p "$work/big"
+printf '#!/bin/sh\necho "Mem: 64000 30000 1000 100 9000 30000"\n' > "$work/big/free"
+printf '#!/bin/sh\nprintf "Avail\\n90G\\n"\n' > "$work/big/df"
+chmod 755 "$work/big/free" "$work/big/df"
+old_path="$PATH"
+export PATH="$work/big:$PATH"
+agy_refused "no way out of place 2" "${two[@]}"
+make_way 2
+printf 429 > "$work/answer"
+agy_refused "the way out of place 2 has used up this hour's requests" "${two[@]}"
+printf 403 > "$work/answer"
+cp "$work/way/1/box/ca.crt" "$work/way/2/box/ca.crt"
+agy_refused "have the same certificate" "${two[@]}"
+rm -rf "$work/way/2"
+ln -s 1 "$work/way/2"
+agy_refused "the two places of FACTORY_AGY_OUT_DIR are one folder" "${two[@]}"
+rm "$work/way/2"
+make_way 2
+rm -f "$work/factory.pid"
+agy_case "${two[@]}"
+await test -s "$work/factory.pid"
+check "two ways out, each answering, start two runs" 1 "$(grep -c '^FACTORY_RUNS_AT_ONCE=2$' "$work/dir/credentials")"
+kill -TERM "$runner"
+ended
+export PATH="$old_path"
 agy_refused "FACTORY_ENGINE must be opencode or agy" FACTORY_ENGINE=codex
 cp "$work/good" "$work/settings"
 echo "launch_test: agy's login is checked before the start ok"
@@ -347,8 +382,12 @@ for name in FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY
 done
 mkdir "$work/little"
 printf '#!/bin/sh\nprintf "Avail\\n25G\\n"\n' > "$work/little/df"
-printf '#!/bin/sh\necho "Mem: 63000 40000 1000 100 9000 12288"\n' > "$work/little/free"
-chmod 755 "$work/little/df" "$work/little/free"
+free_says() {
+  printf '#!/bin/sh\necho "Mem: %s"\n' "$1" > "$work/little/free"
+  chmod 755 "$work/little/free"
+}
+chmod 755 "$work/little/df"
+free_says "64000 40000 1000 100 9000 30000"
 runs_case() {
   printf '%s\n' "$2" | cat "$work/good" - > "$work/settings"
   rm -rf "$work/dir"
@@ -363,13 +402,19 @@ runs_case() {
 }
 runs_case 'FACTORY_RUNS_AT_ONCE must be 1 or 2' FACTORY_RUNS_AT_ONCE=3
 runs_case 'less than 30 GB free' FACTORY_RUNS_AT_ONCE=2
-grep -q 'only 12 GB of memory available' "$work/out" || fail "two runs with little memory are not warned of"
+free_says "31900 9000 1000 100 9000 30000"
+runs_case 'this one has 31: take out FACTORY_RUNS_AT_ONCE' FACTORY_RUNS_AT_ONCE=2
+free_says ""
+runs_case 'free does not say it: take out FACTORY_RUNS_AT_ONCE' FACTORY_RUNS_AT_ONCE=2
+free_says "64000 40000 1000 100 9000 19000"
+runs_case 'only 18 GB of memory available: starting with one run' FACTORY_RUNS_AT_ONCE=2 written
+grep -q '^FACTORY_RUNS_AT_ONCE=1$' "$work/dir/credentials" || fail "it did not start with one run"
 runs_case 'only 25 GB free' FACTORY_RUNS_AT_ONCE=1 written
 if grep -q 'of memory available' "$work/out"; then fail "one run is warned of memory"; fi
 grep -q '^FACTORY_RUNS_AT_ONCE=1$' "$work/dir/credentials" || fail "the number of runs is not in the credentials"
 runs_case 'only 25 GB free' '# no number of runs' written
 if grep -q '^FACTORY_RUNS_AT_ONCE' "$work/dir/credentials"; then fail "a number of runs was made up"; fi
-echo "launch_test: the number of runs and the disk it needs ok"
+echo "launch_test: the number of runs, the memory and the disk it needs ok"
 mkdir "$work/no-timeout"
 ln -s /usr/bin/* "$work/no-timeout/"
 rm "$work/no-timeout/timeout"

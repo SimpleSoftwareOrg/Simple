@@ -5,9 +5,10 @@
 #include <string.h>
 
 #include "lib/rt/evcat/evcat.h"
+#include "lib/rt/evcat/tests/model_rows.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 
-enum { OWN_ENTRIES = 85, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 83, REC_RANGE_ROWS = 22 };
+enum { OWN_ENTRIES = 96, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 85, REC_RANGE_ROWS = 27, MODEL_ROWS_MAX = 128 };
 
 _Static_assert(OWN_ENTRIES == WORK_ENTRIES, "work_values_fuzz covers every entry");
 
@@ -99,6 +100,17 @@ static const shape shapes[OWN_ENTRIES] = {
     {48, 0, 0, {9, 3}, {0, 0}, {0, 0}, {0, 0}},
     {40, 6144, 48, {34, 6}, {32, 2}, {0, 0}, {5, 3}},
     {40, 7168, 112, {34, 6}, {32, 2}, {0, 0}, {7, 1}},
+    {88, 512, 8, {85, 3}, {80, 2}, {0, 0}, {0, 0}},
+    {72, 0, 0, {0, 0}, {0, 0}, {0, 0}, {0, 0}},
+    {8, 0, 0, {0, 0}, {0, 0}, {0, 0}, {0, 0}},
+    {88, 0, 0, {83, 1}, {0, 0}, {0, 0}, {0, 0}},
+    {40, 0, 0, {17, 7}, {0, 0}, {0, 0}, {0, 0}},
+    {24, 0, 0, {0, 0}, {0, 0}, {0, 0}, {0, 0}},
+    {80, 0, 0, {78, 2}, {0, 0}, {0, 0}, {0, 0}},
+    {16, 0, 0, {13, 3}, {0, 0}, {0, 0}, {0, 0}},
+    {16, 0, 0, {12, 4}, {0, 0}, {0, 0}, {0, 0}},
+    {80, 0, 0, {76, 4}, {0, 0}, {0, 0}, {0, 0}},
+    {16, 0, 0, {13, 3}, {0, 0}, {0, 0}, {0, 0}},
 };
 
 static const range_row ranges[RANGE_ROWS] = {
@@ -108,7 +120,7 @@ static const range_row ranges[RANGE_ROWS] = {
     {5, 36, 2, 0, 63},          {5, 38, 1, 1, 8},           {7, 36, 2, 0, 63},
     {8, 36, 2, 0, 63},          {8, 38, 1, 1, 4},           {9, 36, 2, 0, 63},
     {9, 38, 1, 1, 4},           {9, 39, 1, 0, WORK_STOP_MAX}, {9, 40, 1, 0, 2},
-    {10, 4, 2, 1, 9},           {12, 36, 2, 0, 63},         {13, 36, 2, 0, 63},
+    {10, 4, 2, 1, 10},           {12, 36, 2, 0, 63},         {13, 36, 2, 0, 63},
     {13, 38, 2, 1, 12},         {14, 68, 2, 0, 63},         {14, 70, 1, 1, 8},
     {14, 71, 1, 1, 10},         {15, 36, 2, 0, 63},         {15, 38, 1, 0, 1},
     {15, 39, 1, 0, WORK_STOP_MAX}, {15, 40, 1, 0, 10},         {15, 41, 1, 0, 12},
@@ -132,6 +144,7 @@ static const range_row ranges[RANGE_ROWS] = {
     {81, 80, 1, 1, 2}, {81, 81, 1, 0, 100}, {82, 8, 1, 1, 7},
     {83, 32, 2, 1, 128},
     {84, 32, 2, 1, 64},
+    {92, 12, 1, 5, 50}, {95, 12, 1, 1, 4},
 };
 
 static const range_row rec_ranges[REC_RANGE_ROWS] = {
@@ -143,6 +156,7 @@ static const range_row rec_ranges[REC_RANGE_ROWS] = {
     {83, 12, 2, 1, 1280}, {83, 14, 2, 1, 800},
     {84, 2, 1, 0, 1}, {84, 3, 1, 0, 100}, {84, 5, 1, 0, 4}, {84, 6, 1, 0, 64},
     {84, 8, 2, 0, 1279}, {84, 10, 2, 0, 799}, {84, 12, 2, 1, 1280}, {84, 14, 2, 1, 800},
+    {85, 0, 4, 0, 30000}, {85, 4, 1, 1, 9}, {85, 5, 1, 0, 15}, {85, 6, 1, 0, 63}, {85, 7, 1, 0, 10},
 };
 
 static const range_row extra_ranges[] = {
@@ -195,6 +209,14 @@ static const range_row extra_ranges[] = {
     {80, 23, 1, 0, 1}, {80, 24, 1, 0, 1}, {80, 25, 1, 0, 4},
     {80, 26, 1, 0, 3}, {80, 27, 1, 0, 3}, {80, 28, 1, 0, 3}, {80, 29, 1, 0, 3},
     {80, 30, 2, 0, 256}, {80, 32, 2, 0, 256}, {80, 34, 2, 0, 256}, {80, 36, 2, 0, 256},
+    {85, 64, 1, 0, 64}, {85, 65, 1, 0, 64}, {85, 66, 1, 0, 64}, {85, 67, 1, 0, 64}, {85, 68, 1, 0, 64},
+    {85, 69, 1, 0, 64}, {85, 70, 1, 0, 64}, {85, 71, 1, 0, 64}, {85, 72, 1, 0, 64}, {85, 73, 1, 0, 64},
+    {85, 74, 1, 0, 64}, {85, 75, 1, 0, 64}, {85, 76, 1, 0, 64}, {85, 77, 1, 0, 64}, {85, 78, 1, 0, 64},
+    {85, 79, 1, 0, 64}, {85, 80, 2, 1, 64}, {85, 82, 1, 1, 16}, {85, 83, 1, 1, 7}, {85, 84, 1, 0, 1}, {86, 70, 2, 1, 64},
+    {87, 4, 2, 0, 63}, {87, 6, 1, 0, 63}, {87, 7, 1, 0, 7}, {88, 76, 2, 0, 63}, {88, 78, 1, 1, 5},
+    {88, 79, 1, 0, 15}, {88, 80, 1, 0, 7}, {88, 81, 1, 1, 63}, {88, 82, 1, 0, 3}, {89, 16, 1, 1, 14}, {90, 8, 2, 0, 63},
+    {90, 10, 1, 0, 63}, {90, 11, 1, 1, 63}, {90, 13, 1, 0, 5}, {90, 14, 1, 0, 15}, {90, 15, 1, 0, 7},
+    {91, 72, 4, 1, 4294967295}, {91, 76, 1, 0, 1}, {91, 77, 1, 1, 2},
 };
 
 static unsigned char buffer[PAYLOAD_CAP];
@@ -404,12 +426,34 @@ static bool work_screen_fuzz_model(uint32_t length) {
 
 bool work_control_fuzz_model(const unsigned char *buffer, uint32_t length);
 
+static model_row catalog_rows[2 * MODEL_ROWS_MAX];
+
+static size_t rows_of(uint8_t entry, const range_row *table, size_t count, model_row *rows) {
+    size_t used = 0;
+    for (size_t index = 0; index < count; index++) {
+        if (table[index].entry != entry) continue;
+        require(used < MODEL_ROWS_MAX);
+        rows[used++] = (model_row){table[index].offset, table[index].bytes, 1u, table[index].low, table[index].high};
+    }
+    return used;
+}
+
+static void require_model_rows(uint8_t entry) {
+    const ev_entry *catalog = work_catalog.entries[entry];
+    size_t used = rows_of(entry, ranges, RANGE_ROWS, catalog_rows);
+    used += rows_of(entry, extra_ranges, sizeof extra_ranges / sizeof extra_ranges[0], catalog_rows + used);
+    require(model_rows_equal(&(model_part){catalog->name, catalog->fields, catalog->field_count, catalog_rows, used}));
+    used = rows_of(entry, rec_ranges, REC_RANGE_ROWS, catalog_rows);
+    require(model_rows_equal(&(model_part){catalog->name, catalog->tail_fields, catalog->tail_field_count, catalog_rows, used}));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t entry;
     uint32_t length;
     evcat_validity layout;
     if (size < HEADER_BYTES) return 0;
     entry = data[0] % OWN_ENTRIES;
+    require_model_rows(entry);
     length = (uint32_t)(size - HEADER_BYTES > PAYLOAD_CAP ? PAYLOAD_CAP : size - HEADER_BYTES);
     memset(buffer, 0, sizeof buffer);
     memcpy(buffer, data + HEADER_BYTES, length);

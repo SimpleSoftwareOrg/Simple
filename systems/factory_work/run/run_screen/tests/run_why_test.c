@@ -8,6 +8,7 @@
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
 static const char goes_on[] = "Goes on from run 990.";
+static const char gone_on[] = " Goes on from run 990.";
 
 enum { PARENT = 990, NO_WAY_OUT = 69, HOUR_FULL = 75, NO_DOCKER = 125, WORDS_BYTES = 1024 };
 
@@ -95,6 +96,71 @@ static bool follower_says(uint8_t first_byte, const char *want) {
     return !core_buf_overflow(&text) && strstr(core_buf_cstr(&text), want) != NULL;
 }
 
+static run_ledger_book chain;
+static run_screen_sight chain_sight;
+
+static void hold_later(uint32_t pull) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    row->verdict = RUN_PATCH_GOOD;
+    row->outcome = RUN_AGENT_SUCCESS;
+    chain = (run_ledger_book){.used = 3};
+    for (uint32_t index = 0; index < chain.used; index++) {
+        chain.rows[index] = *row;
+        chain.rows[index].run_id = row->run_id + index;
+        chain.rows[index].parent = index == 0u ? 0u : row->run_id + index - 1u;
+    }
+    chain.rows[2].pull = pull;
+    chain_sight = look_kit_sight;
+    chain_sight.ledger = &chain;
+}
+
+static const char *earlier_line(uint32_t pull) {
+    core_buf_t text;
+    hold_later(pull);
+    (void)core_buf_init(&text, room, sizeof room);
+    run_screen_say_earlier(&text, &chain_sight, &chain.rows[0]);
+    return core_buf_cstr(&text);
+}
+
+static void t_a_continued_run_says_which_run_went_on(ctest_t *test) {
+    CHECK(test, strstr(earlier_line(0), ", run 1001 went on from this one") != NULL);
+    CHECK(test, strstr(earlier_line(0), "is published") == NULL);
+    CHECK(test, strstr(earlier_line(7), ", run 1002 went on from this one and is published") != NULL);
+}
+
+static void t_a_published_successor_ends_publishing_of_the_runs_before_it(ctest_t *test) {
+    hold_later(7);
+    CHECK(test, !run_ledger_may_publish(&chain, &chain.rows[0]) && !run_ledger_may_publish(&chain, &chain.rows[1]));
+    hold_later(0);
+    CHECK(test, run_ledger_may_publish(&chain, &chain.rows[0]));
+}
+
+static void t_a_closed_pull_request_of_a_successor_keeps_publish_off(ctest_t *test) {
+    hold_later(7);
+    chain.rows[2].pull_state = RUN_PULL_CLOSED;
+    CHECK(test, !run_ledger_may_publish(&chain, &chain.rows[0]));
+    CHECK(test, run_ledger_can(&chain.rows[0], RUN_VERB_RETRY));
+}
+
+static void t_publish_waits_while_a_successor_is_publishing(ctest_t *test) {
+    hold_later(0);
+    CHECK(test, run_ledger_may_publish(&chain, &chain.rows[0]));
+    chain.rows[2].phase = RUN_PHASE_PUBLISHING;
+    CHECK(test, !run_ledger_may_publish(&chain, &chain.rows[0]) && !run_ledger_may_publish(&chain, &chain.rows[1]));
+    CHECK(test, run_ledger_publishing_after(&chain, chain.rows[0].run_id) == &chain.rows[2]);
+    chain.rows[2].phase = RUN_PHASE_READY;
+    CHECK(test, run_ledger_may_publish(&chain, &chain.rows[0]));
+}
+
+static void t_publish_waits_while_any_later_run_is_at_work(ctest_t *test) {
+    hold_later(0);
+    chain.rows[2].phase = RUN_PHASE_RUNNING;
+    CHECK(test, !run_ledger_may_publish(&chain, &chain.rows[0]) && !run_ledger_may_publish(&chain, &chain.rows[1]));
+    CHECK(test, run_ledger_working_after(&chain, chain.rows[0].run_id) == &chain.rows[2]);
+    CHECK(test, run_ledger_went_on_from(&chain, &chain.rows[2], chain.rows[0].run_id));
+    CHECK(test, !run_ledger_went_on_from(&chain, &chain.rows[0], chain.rows[2].run_id));
+}
+
 static void t_a_follow_up_that_changed_nothing_says_so(ctest_t *test) {
     CHECK(test, follower_says(1, "No change against run "));
     CHECK(test, !follower_says(2, "No change against run "));
@@ -120,7 +186,9 @@ static bool follow_up_is(uint32_t tries, uint8_t cause, int32_t exit_code, const
     row->tries = tries & UINT8_MAX;
     (void)core_buf_init(&text, room, sizeof room);
     run_screen_say_why(&text, &look_kit_sight);
-    return !core_buf_overflow(&text) && strcmp(core_buf_cstr(&text), want) == 0;
+    size_t head = strlen(want);
+    const char *said = core_buf_cstr(&text);
+    return !core_buf_overflow(&text) && strncmp(said, want, head) == 0 && strcmp(said + head, gone_on) == 0;
 }
 
 static void t_a_follow_up_that_never_started_keeps_its_note_in_mind(ctest_t *test) {
@@ -138,17 +206,24 @@ static bool parent_is_said(uint8_t phase, uint64_t parent, bool wanted) {
     return !core_buf_overflow(&text) && (strstr(core_buf_cstr(&text), goes_on) != NULL) == wanted;
 }
 
-static void t_a_follow_up_at_work_names_its_parent(ctest_t *test) {
+static void t_a_follow_up_names_its_parent_to_the_end(ctest_t *test) {
     CHECK(test, parent_is_said(RUN_PHASE_PREPARING, PARENT, true));
     CHECK(test, parent_is_said(RUN_PHASE_RUNNING, PARENT, true));
     CHECK(test, parent_is_said(RUN_PHASE_HARVESTING, PARENT, true));
-    CHECK(test, parent_is_said(RUN_PHASE_READY, PARENT, false));
+    CHECK(test, parent_is_said(RUN_PHASE_READY, PARENT, true));
+    CHECK(test, parent_is_said(RUN_PHASE_PUBLISHED, PARENT, true));
+    CHECK(test, parent_is_said(RUN_PHASE_FAILED, PARENT, true));
     CHECK(test, parent_is_said(RUN_PHASE_RUNNING, 0, false));
 }
 
 CTEST_SUITE("run_why",
             {"a_follow_up_that_never_started_keeps_its_note_in_mind", t_a_follow_up_that_never_started_keeps_its_note_in_mind},
-            {"a_follow_up_at_work_names_its_parent", t_a_follow_up_at_work_names_its_parent},
+            {"a_follow_up_names_its_parent_to_the_end", t_a_follow_up_names_its_parent_to_the_end},
+            {"a_continued_run_says_which_run_went_on", t_a_continued_run_says_which_run_went_on},
+            {"a_published_successor_ends_publishing_of_the_runs_before_it", t_a_published_successor_ends_publishing_of_the_runs_before_it},
+            {"a_closed_pull_request_of_a_successor_keeps_publish_off", t_a_closed_pull_request_of_a_successor_keeps_publish_off},
+            {"publish_waits_while_a_successor_is_publishing", t_publish_waits_while_a_successor_is_publishing},
+            {"publish_waits_while_any_later_run_is_at_work", t_publish_waits_while_any_later_run_is_at_work},
             {"an_agent_without_its_way_out_says_what_to_do", t_an_agent_without_its_way_out_says_what_to_do},
             {"an_agent_after_a_full_hour_says_when_to_try_again", t_an_agent_after_a_full_hour_says_when_to_try_again},
             {"an_agent_that_never_started_is_said_to_have_not", t_an_agent_that_never_started_is_said_to_have_not},

@@ -1,0 +1,44 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landsim",
+    srcs = [
+        "src/landsim_fold.c",
+        "src/landsim_run.c",
+        "src/landsim_verdict.c",
+        "src/landsim_work.c",
+    ],
+    headers = [
+        "landsim.h",
+        "src/landsim_internal.h",
+    ],
+    exported_deps = [
+        "//lib/ds/landblame:landblame",
+        "//lib/ds/landbook:landbook",
+        "//lib/ds/landline:landline",
+        "//lib/ds/landrule:landrule",
+        "//lib/sim/landworld:landworld",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "landsim_kit",
+    srcs = ["tests/landsim_kit.c"],
+    headers = ["tests/landsim_kit.h"],
+    exported_deps = [":landsim"],
+)
+
+c_test(name = "landsim_faults_test", srcs = ["tests/landsim_faults_test.c"], deps = [":landsim_kit"])
+
+c_test(name = "landsim_flaky_test", srcs = ["tests/landsim_flaky_test.c"], deps = [":landsim_kit"])
+
+c_test(name = "landsim_work_test", srcs = ["tests/landsim_work_test.c"], deps = [":landsim_kit"])
+
+c_test(name = "landsim_bad_rules_test", srcs = ["tests/landsim_bad_rules_test.c"], deps = [":landsim_kit"])
+
+c_test(name = "landsim_fold_test", srcs = ["tests/landsim_fold_test.c"], deps = [":landsim"])
+
+c_test(name = "landsim_random_test", srcs = ["tests/landsim_random_test.c"], deps = [":landsim_kit"])
+
+c_fuzz(name = "landsim_fuzz", srcs = ["tests/landsim_fuzz.c"], deps = [":landsim"])

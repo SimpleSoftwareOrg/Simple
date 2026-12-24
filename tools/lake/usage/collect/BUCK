@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "collect",
+    srcs = [
+        "src/usage_collect.c",
+        "src/usage_collect_marks.c",
+        "src/usage_kinds.c",
+        "src/usage_tables.c",
+    ],
+    headers = [
+        "src/usage_collect_parts.h",
+        "usage_collect.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//tools/lake/usage/lines:lines",
+        "//tools/lake/usage/list:list",
+        "//tools/lake/usage/marks:marks",
+        "//tools/lake/usage/read:read",
+        "//tools/lake/usage/record:record",
+        "//tools/lake/usage/seen:seen",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "usage-collect",
+    srcs = ["src/usage_collect_main.c"],
+    deps = [
+        ":collect",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_library(
+    name = "collect_kit",
+    srcs = ["tests/collect_kit.c"],
+    headers = ["tests/collect_kit.h"],
+    exported_deps = [
+        ":collect",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_test(name = "usage_collect_test", srcs = ["tests/usage_collect_test.c"], deps = [":collect_kit"])
+
+c_test(name = "usage_collect_marks_test", srcs = ["tests/usage_collect_marks_test.c"], deps = [":collect_kit"])
+
+c_test(name = "usage_collect_streams_test", srcs = ["tests/usage_collect_streams_test.c"], deps = [":collect_kit"])
+
+c_test(name = "usage_collect_edge_test", srcs = ["tests/usage_collect_edge_test.c"], deps = [":collect_kit"])

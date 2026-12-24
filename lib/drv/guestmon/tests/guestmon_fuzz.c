@@ -102,7 +102,7 @@ static void gm_fuzz_push_one(gm_fuzz_cursor *cursor, uint64_t req_num, uint32_t 
         sent = guestmon_kit_push_key(req_num, (uint16_t)(1u + (gm_fuzz_byte(cursor) % 64u)), 1u);
     } else {
         guestmon_kit.shot_mode = KIT_SHOT_WRITE_OK;
-        guestmon_kit.shot_size = 16u;
+        guestmon_kit.shot_size = 64u;
         sent = guestmon_kit_push_shot(req_num);
     }
     if (sent) {

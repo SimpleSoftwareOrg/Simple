@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/desk/app/desk_app.h"
+#include "systems/desk/guest/input/input.h"
 #include "lib/fmt/url/url.h"
 #include "lib/mod/framecheck/catalog/framecheck_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
@@ -59,6 +60,14 @@ static const drv_binding desk_app_loop_bindings[DESK_APP_LOOP_BINDINGS] = {
     {.system = DESK_APP_SYSTEM, .kind = WORK_FRAMECHECK_WANTED, .driver = 3u},
 };
 
+static uint16_t desk_app_bind_pages(drv_binding *bindings, uint16_t count) {
+    bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = WORK_PAGE_ASKED, .driver = 4u};
+    count++;
+    bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = WORK_PAGE_STOPPED, .driver = 4u};
+    count++;
+    return count;
+}
+
 uint16_t desk_app_fill_bindings(const desk_app *app, drv_binding *bindings) {
     uint16_t count = 0u;
     for (uint16_t index = 0u; index < DESK_APP_LOOP_BINDINGS; index++) {
@@ -75,7 +84,7 @@ uint16_t desk_app_fill_bindings(const desk_app *app, drv_binding *bindings) {
                                         .driver = 2u};
         count++;
     }
-    return count;
+    return app->memory->pages.ready ? desk_app_bind_pages(bindings, count) : count;
 }
 
 const ev_application desk_application = {
@@ -102,6 +111,7 @@ static uint32_t desk_app_u32_of(uint64_t value) {
 static bool desk_app_base_ports_ok(const desk_app_config *cfg) {
     if (!desk_app_kfs_ok(cfg->data_files) || !desk_app_kfs_ok(cfg->blob_files)) return false;
     if (!desk_app_kfs_ok(cfg->shots_files) || cfg->creds_dir.ops == NULL) return false;
+    if (cfg->shots_reader.ops == NULL || cfg->shots_reader.ops->read_once == NULL) return false;
     if (cfg->creds_dir.ops->read_all == NULL || cfg->lock.ops == NULL) return false;
     return cfg->lock.ops->acquire != NULL && cfg->lock.ops->release != NULL;
 }
@@ -254,6 +264,14 @@ static desk_app_rc desk_app_open_and_clear(desk_app *app) {
     return DESK_APP_OK;
 }
 
+static void desk_app_assume_keys_held(desk_app *app) {
+    const input_state *input = desk_app_input_state(app);
+    if (input == NULL) return;
+    uint8_t cut = input->cut_at_start;
+    if (cut == INPUT_ACTIVE_IDLE || cut == INPUT_ACTIVE_CLICK || cut == INPUT_ACTIVE_MOVE) return;
+    desk_keys_assume_held(&app->mon_keys_down, cut != INPUT_ACTIVE_KEY);
+}
+
 desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_app_config *config) {
     desk_app_rc opened;
     if (app == NULL || memory == NULL) return DESK_APP_E_ARG;
@@ -269,6 +287,7 @@ desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_ap
     if (opened != DESK_APP_OK) return opened;
     desk_app_lookup_selectors(app);
     app->open = 1u;
+    desk_app_assume_keys_held(app);
     return DESK_APP_OK;
 }
 

@@ -32,7 +32,13 @@ static const char *desk_sp_success_name(uint8_t kind) {
     if (kind == DESK_CTL_REQ_REST) return "rested";
     if (kind == DESK_CTL_REQ_ENABLE) return "enabled";
     if (kind == DESK_CTL_REQ_DISABLE) return "disabled";
+    if (kind == DESK_CTL_REQ_LOOK) return "released";
+    if (kind == DESK_CTL_REQ_NOLOOK) return "taken_back";
     return "none";
+}
+
+static uint8_t desk_sp_turns_on(uint8_t kind) {
+    return kind == DESK_CTL_REQ_ENABLE || kind == DESK_CTL_REQ_LOOK ? 1u : 0u;
 }
 
 static int64_t desk_sp_rest_until(const desk_ctl_clear_req *req) {
@@ -57,12 +63,10 @@ static void desk_sp_copy_site(char *dst, size_t cap, core_str_t site) {
 }
 
 static void desk_sp_set_outcome(desk_ctl_state *ctl, const desk_sp_note *note) {
+    const char *command = desk_ctl_request_name(note->kind);
     desk_sp_copy_site(ctl->last_control_site, sizeof ctl->last_control_site, note->site);
     desk_sp_copy_text(ctl->last_control_command, sizeof ctl->last_control_command,
-                      note->kind == DESK_CTL_REQ_CLEAR ? "clear" :
-                      (note->kind == DESK_CTL_REQ_REST ? "rest" :
-                       (note->kind == DESK_CTL_REQ_ENABLE ? "enable" :
-                        (note->kind == DESK_CTL_REQ_DISABLE ? "disable" : "unknown"))));
+                      command == NULL ? "unknown" : command);
     desk_sp_copy_text(ctl->last_control_outcome, sizeof ctl->last_control_outcome, note->outcome);
     desk_sp_copy_text(ctl->last_control_reason, sizeof ctl->last_control_reason, note->reason);
     if (note->kind == DESK_CTL_REQ_CLEAR) {
@@ -88,7 +92,7 @@ static void desk_sp_scan_from_req(const desk_ctl_clear_req *req,
     scan->req_time_us = req->req_time_us;
     scan->kind = req->kind;
     scan->rest_until_us = desk_sp_rest_until(req);
-    scan->enabled = req->kind == DESK_CTL_REQ_ENABLE ? 1u : 0u;
+    scan->enabled = desk_sp_turns_on(req->kind);
 }
 
 static void desk_sp_scan_from_pending(const desk_ctl_pending_clear *pending, desk_sp_scan_ctx *scan) {
@@ -129,11 +133,24 @@ static bool desk_sp_match_rested(const desk_sp_scan_ctx *scan, const rawfile_rec
            memcmp(rested.site_key, scan->site_key, WORK_HASH_BYTES) == 0;
 }
 
+static bool desk_sp_match_looking(const desk_sp_scan_ctx *scan, const rawfile_record *record) {
+    work_site_looking_set changed;
+    if (record->head.kind != WORK_SITE_LOOKING_SET || record->head.len < sizeof changed ||
+        record->payload == NULL) return false;
+    memcpy(&changed, record->payload, sizeof changed);
+    return changed.changed_time_us == scan->req_time_us && changed.released == scan->enabled &&
+           changed.sender == WORK_SENT_BY_HOST &&
+           memcmp(changed.site_key, scan->site_key, WORK_HASH_BYTES) == 0;
+}
+
 static bool desk_sp_record_matches(const desk_sp_scan_ctx *scan, const rawfile_record *record) {
     if (scan->kind == DESK_CTL_REQ_CLEAR) return desk_sp_match_clear(scan, record);
     if (scan->kind == DESK_CTL_REQ_REST) return desk_sp_match_rested(scan, record);
     if (scan->kind == DESK_CTL_REQ_ENABLE || scan->kind == DESK_CTL_REQ_DISABLE) {
         return desk_sp_match_enabled(scan, record);
+    }
+    if (scan->kind == DESK_CTL_REQ_LOOK || scan->kind == DESK_CTL_REQ_NOLOOK) {
+        return desk_sp_match_looking(scan, record);
     }
     return false;
 }
@@ -199,7 +216,7 @@ static void desk_sp_queue_pending(desk_ctl_state *ctl, const desk_ctl_spool_ctx 
     ctl->pending_clear.active = 1u;
     ctl->pending_clear.name_len = desk_ctl_u8_from_u32(desk_ctl_u32_from_size(ctx->file_name.len));
     ctl->pending_clear.kind = ctx->req->kind;
-    ctl->pending_clear.enabled = ctx->req->kind == DESK_CTL_REQ_ENABLE ? 1u : 0u;
+    ctl->pending_clear.enabled = desk_sp_turns_on(ctx->req->kind);
     ctl->pending_clear.person_id = person_id;
     ctl->pending_clear.req_time_us = ctx->req->req_time_us;
     ctl->pending_clear.rest_until_us = ctx->req->kind == DESK_CTL_REQ_REST ? desk_sp_rest_until(ctx->req) : 0;
@@ -224,11 +241,47 @@ static bool desk_sp_clear_blocked(desk_app *app, desk_ctl_state *ctl,
         desk_sp_reject(ctl, ctx, "refused", "console_locked");
         return true;
     }
-    if (run != NULL && run_is_active(run)) {
+    if (run != NULL && (run_is_active(run) || run->page_active != 0u)) {
         desk_sp_reject(ctl, ctx, "refused", "run_active");
         return true;
     }
     return false;
+}
+
+static bool desk_sp_look_blocked(const desk_app *app, desk_ctl_state *ctl, const desk_ctl_spool_ctx *ctx) {
+    const desk_pages_plan *loaded = &app->memory->pages.loaded;
+    if (!app->memory->pages.ready || !loaded->ready || loaded->site.name_len != ctx->req->site_len ||
+        memcmp(loaded->site.name, ctx->req->site_name, ctx->req->site_len) != 0) {
+        desk_sp_reject(ctl, ctx, "refused", "no_page_plan_of_site");
+        return true;
+    }
+    if (!desk_pages_own_test(loaded)) {
+        desk_sp_reject(ctl, ctx, "refused", "not_our_test_pages");
+        return true;
+    }
+    return false;
+}
+
+static bool desk_sp_blocked(desk_app *app, desk_ctl_state *ctl, const desk_ctl_spool_ctx *ctx) {
+    if (ctx->req->kind == DESK_CTL_REQ_CLEAR) return desk_sp_clear_blocked(app, ctl, ctx);
+    return ctx->req->kind == DESK_CTL_REQ_LOOK && desk_sp_look_blocked(app, ctl, ctx);
+}
+
+static bool desk_sp_push_looking(desk_app *app, const desk_ctl_clear_req *req,
+                                 const uint8_t site_key[WORK_HASH_BYTES], uint32_t person_id) {
+    work_site_looking_set event = {.changed_time_us = req->req_time_us, .person_id = person_id,
+                                   .released = desk_sp_turns_on(req->kind), .sender = WORK_SENT_BY_HOST};
+    memcpy(event.site_key, site_key, WORK_HASH_BYTES);
+    if (event.released != 0u) memcpy(event.site_hash, app->memory->pages.loaded.site_hash, WORK_HASH_BYTES);
+    return desk_app_push_input(app, WORK_SITE_LOOKING_SET, &event, sizeof event) == DESK_APP_OK;
+}
+
+static bool desk_sp_push_enabled(desk_app *app, const desk_ctl_clear_req *req,
+                                 const uint8_t site_key[WORK_HASH_BYTES], uint32_t person_id) {
+    work_site_enabled_set event = {.changed_time_us = req->req_time_us, .person_id = person_id,
+                                   .enabled = req->kind == DESK_CTL_REQ_ENABLE ? 1u : 0u};
+    memcpy(event.site_key, site_key, WORK_HASH_BYTES);
+    return desk_app_push_input(app, WORK_SITE_ENABLED_SET, &event, sizeof event) == DESK_APP_OK;
 }
 
 static bool desk_sp_push_request(desk_app *app, const desk_ctl_clear_req *req,
@@ -245,12 +298,10 @@ static bool desk_sp_push_request(desk_app *app, const desk_ctl_clear_req *req,
         memcpy(event.site_key, site_key, WORK_HASH_BYTES);
         return desk_app_push_input(app, WORK_SITE_RESTED, &event, sizeof event) == DESK_APP_OK;
     }
-    {
-        work_site_enabled_set event = {.changed_time_us = req->req_time_us, .person_id = person_id,
-                                       .enabled = req->kind == DESK_CTL_REQ_ENABLE ? 1u : 0u};
-        memcpy(event.site_key, site_key, WORK_HASH_BYTES);
-        return desk_app_push_input(app, WORK_SITE_ENABLED_SET, &event, sizeof event) == DESK_APP_OK;
+    if (req->kind == DESK_CTL_REQ_LOOK || req->kind == DESK_CTL_REQ_NOLOOK) {
+        return desk_sp_push_looking(app, req, site_key, person_id);
     }
+    return desk_sp_push_enabled(app, req, site_key, person_id);
 }
 
 void desk_ctl_spool_handle(desk_app *app, desk_ctl_state *ctl, const desk_ctl_spool_ctx *ctx) {
@@ -265,7 +316,7 @@ void desk_ctl_spool_handle(desk_app *app, desk_ctl_state *ctl, const desk_ctl_sp
         desk_sp_reject(ctl, ctx, desk_sp_success_name(ctx->req->kind), "already_applied");
         return;
     }
-    if (ctx->req->kind == DESK_CTL_REQ_CLEAR && desk_sp_clear_blocked(app, ctl, ctx)) return;
+    if (desk_sp_blocked(app, ctl, ctx)) return;
     if (!desk_sp_push_request(app, ctx->req, site_key, person_id)) return;
     desk_sp_queue_pending(ctl, ctx, site_key, person_id);
 }

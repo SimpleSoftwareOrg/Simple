@@ -209,3 +209,25 @@ void site_rest_state_on_rested(site_rest_state *state, const ev_head *head,
                                  .run_id = 0u, .stop_reason = WORK_STOP_NONE};
     site_rest_extend_rest(site, &spec);
 }
+
+static void site_rest_take_release_back(site_rest_state *state, const uint8_t site_key[WORK_HASH_BYTES]) {
+    site_rest_site *site = site_rest_find_site(state, site_key);
+    if (site == NULL) return;
+    site->looking = 0u;
+    memset(site->looking_hash, 0, sizeof site->looking_hash);
+}
+
+void site_rest_state_on_looking_set(site_rest_state *state, const ev_head *head,
+                                    const work_site_looking_set *event) {
+    site_rest_site *site;
+    if (event->released == 0u) {
+        site_rest_take_release_back(state, event->site_key);
+        return;
+    }
+    if (event->released > 1u || event->sender != WORK_SENT_BY_HOST) return;
+    if (event->person_id == 0u || event->changed_time_us <= 0) return;
+    site = site_rest_alloc_site(state, event->site_key, head->time_us);
+    if (site == NULL) return;
+    site->looking = 1u;
+    memcpy(site->looking_hash, event->site_hash, sizeof site->looking_hash);
+}

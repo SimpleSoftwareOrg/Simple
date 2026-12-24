@@ -3,9 +3,11 @@ import json
 import os
 import re
 import socket
+import stat
 import time
 
 PAUSE = 0.005
+SHOT_MAX = 16 << 20  # 1280 x 800 points without any packing are 4 MB
 LAYOUT = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "altgr.json"), encoding="utf-8"))
 PLAIN = {" ": ["spc"], "\n": ["ret"], "-": ["minus"], ".": ["dot"], "/": ["slash"], ",": ["comma"], ":": ["shift", "semicolon"],
          "_": ["shift", "minus"], "!": ["shift", "1"], "&": ["shift", "7"], "=": ["equal"]}
@@ -85,12 +87,29 @@ class Input:
         sign-in page, or when the reader is silent for any other reason: then nobody knows what the screen shows."""
         self.may_look(reader)
         try:
-            self.command("screendump", filename=path, format="png")
+            self.screen(path)
             self.may_look(reader)
         except BaseException:
             if os.path.exists(path):
                 os.remove(path)
             raise
+
+    def screen(self, path):
+        """The picture itself, without asking whether it may be taken. QEMU can put anything into its folder, also a link: only a plain file is taken over."""
+        inside = os.path.abspath(self.folder) + "/shots/screen.png"
+        self.command("screendump", filename=inside, format="png")
+        try:
+            handle = os.open(inside, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with open(handle, "rb") as file:
+                if not stat.S_ISREG(os.fstat(handle).st_mode):
+                    raise Stop("no picture: QEMU's file is not a plain file")
+                data = file.read(SHOT_MAX + 1)
+        finally:
+            os.unlink(inside)
+        if len(data) > SHOT_MAX:
+            raise Stop("no picture: QEMU's file is too large")
+        with open(path, "wb") as file:
+            file.write(data)
 
     def may_look(self, reader):
         if os.path.exists(self.folder + "/config/person"):
@@ -163,14 +182,15 @@ class Reader:
 
     def wait(self, what, test, seconds=15):
         """Asks until test(address, items) gives something."""
-        limit = time.monotonic() + seconds
+        limit, asked, silent = time.monotonic() + seconds, 0, 0
         while time.monotonic() < limit:
             page = self.ask()
+            asked, silent = asked + 1, silent + (page is None)
             found = page and test(*page)
             if found:
                 return found
             time.sleep(0.2)
-        raise Stop(f"did not see: {what}")
+        raise Stop(f"did not see: {what} (the reader was asked {asked} times and gave no answer {silent} times)")
 
 
 def settled(reader, seconds=30):
@@ -188,11 +208,11 @@ def settled(reader, seconds=30):
 
 
 def taken(reader, what, test, seconds=15):
-    """After a click or a text: looks whether its effect shows. If not, NotTaken."""
+    """After a click or a text: looks whether its effect shows. If not, NotTaken. It says how often the reader was silent: then the effect may be there, unseen."""
     try:
         return reader.wait(what, test, seconds)
-    except Stop:
-        raise NotTaken(f"not taken: {what}; it was done once and is not done again") from None
+    except Stop as why:
+        raise NotTaken(f"not taken: {what}; it was done once and is not done again; {why}") from None
 
 
 def reached(reader, row, point):

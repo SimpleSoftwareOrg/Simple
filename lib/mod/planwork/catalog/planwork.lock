@@ -1,0 +1,69 @@
+lock 1 planwork library
+0 planwork.work_asked fb132bc812a90d691f633abb22b03e474591d2c7e124d60a93e3d306c69a9c22
+range field own 1 9223372036854775807
+range field after 0 9223372036854775807
+range field item.seq 0 9223372036854775807
+range field wall_limit_ms 1 604800000
+range field asker 1 65534
+range field work_class 1 2
+range field level 1 4
+range field form 1 2
+1 planwork.work_answered 255fa5d25705db10d0d9a67fe20d69edbe605dff230207e62c07c8d53452142a
+range field own 1 9223372036854775807
+range field asked 1 9223372036854775807
+range field job 0 9223372036854775807
+range field last_try.seq 0 9223372036854775807
+range field asker 1 65534
+range field outcome 1 5
+range field reason 0 5
+range field cause 0 7
+2 planwork.work_withdrawn f4fcc9b8c091e93688ca601bc5bd1393db3176543938b74dd3f010928e626ccd
+range field own 1 9223372036854775807
+range field asker 1 65534
+3 planwork.job_shared 5b76003299d473e7882bad58bf084356f1aec7ab2fa37f11757a00c03c4c5bfa
+range field own 1 9223372036854775807
+range field item.seq 1 9223372036854775807
+range field item.cluster 1 4294967295
+range field item.epoch 1 4294967295
+range field asker 1 65534
+4 planwork.limits_set 4d86492bf735c832d6748ead5be497c8809644a57da644980fd86e631333c34d
+5 planwork.capacity_judged 413fa4ba3d90aa82be29992b7f3bae1fd056136aeb592ac4c1e6ef2aaaf28de1
+range field dimension 1 5
+range field verdict 1 3
+6 planwork.work_used efbcc6a314e0e5b0401bff7d2e73be178af8d3dd729f19d2a37987542e3a8e9c
+range field job 1 9223372036854775807
+range field item.seq 0 9223372036854775807
+range field parts 1 65535
+range field at_least 0 7
+7 planwork.work_waits 824cf317d5fb4053547a43385899df572d5be46787d3ef1437354a8ec6b8b9b4
+range field item.seq 1 9223372036854775807
+range field item.cluster 1 4294967295
+range field item.epoch 1 4294967295
+range field account_free_at_s -1 9223372036854775807
+range field level 1 4
+range field held_by 0 3
+range field open 0 1
+8 planwork.day_planned 70c330a74783f169a9f5d9d9e1ee18f2f80c2e32d8abe671f02f393ebf9ae369
+range field count 0 10
+range record item.seq 1 9223372036854775807
+range record item.cluster 1 4294967295
+range record item.epoch 1 4294967295
+range record held_by 0 4
+9 planwork.piece_opened 94d564636b9a612c841eaee1d980477fb6cc5d233035d783a57e96ff059c6976
+range field item.seq 1 9223372036854775807
+range field item.cluster 1 4294967295
+range field item.epoch 1 4294967295
+range field days 1 366
+range field name_bytes 1 120
+10 planwork.piece_used b81bfc2c801cd931a335f4e8274890113bc82f96b0ac3a1e2c6653e397913bdd
+range field item.seq 1 9223372036854775807
+range field item.cluster 1 4294967295
+range field item.epoch 1 4294967295
+range field job 0 9223372036854775807
+11 planwork.piece_judged 29506104162425d83a79f2689f94ddf1709e4f085d26376438d44047cb41ca11
+range field item.seq 1 9223372036854775807
+range field item.cluster 1 4294967295
+range field item.epoch 1 4294967295
+range field verdict 1 3
+range field reason 1 4
+head 12 ee31e727c77d264e09c3b0ea6d87baa27f0d70269d04c837835f482de098f56d

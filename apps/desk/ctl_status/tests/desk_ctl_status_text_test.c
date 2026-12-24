@@ -50,7 +50,7 @@ static void t_desk_ctl_status_refusal_stop_name(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_STOP_VERIFIER_REFUSED, 10u);
     CHECK_EQ_STR(test, desk_ctl_status_stop_reason_name(WORK_STOP_VERIFIER_REFUSED), "verifier_refused");
     CHECK_EQ_STR(test, desk_ctl_status_stop_reason_name(9u), "vm_gone");
-    CHECK_EQ_STR(test, desk_ctl_status_stop_reason_name(12u), "unknown");
+    CHECK_EQ_STR(test, desk_ctl_status_stop_reason_name(WORK_STOP_MAX + 1u), "unknown");
 }
 
 static void t_desk_ctl_status_control_missing_name(ctest_t *test) {

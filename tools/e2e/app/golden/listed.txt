@@ -466,30 +466,30 @@ case listed
  "part":{"type":"string","enum":["schedule","hours"],"description":"export: schedule as approved, hours as worked."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":false}},
- {"name":"sales","title":"Sales detail","description":"Sales per receipt and per product, from the point of sale. Read-only.
+ {"name":"sales","title":"Sales detail","description":"Sales per receipt and per product, from the point of sale. Reads, except set_entries and set_scheme (immediate; they change only how visitors are counted) and backfill (runs in the background without waiting; it only adds detail).
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
  \\u000a- status (get_sales_status): How much sales detail is kept. No arguments.
  \\u000a- receipts (list_sales_receipts): One night's receipts with their lines. Arguments: date (required), register, hour, offset.
- \\u000a- products (list_sales_products): Sales per product for a night or a range. Arguments: date, from, to, category.
- \\u000a- categories (list_sales_categories): Sales per category for a night or a range. Arguments: date, from, to.
+ \\u000a- products (list_sales_products): Sales per product for a night or a range. Arguments: date, from_date, to_date, category.
+ \\u000a- categories (list_sales_categories): Sales per category for a night or a range. Arguments: date, from_date, to_date.
  \\u000a- hours (list_sales_hours): One night's sales hour by hour. Arguments: date (required).
- \\u000a- backfill (backfill_sales_lines): Read past nights' receipt lines again from the point of sale. Arguments: from (required), to (required).
+ \\u000a- backfill (backfill_sales_lines): Read past nights' receipt lines again from the point of sale. Arguments: from_date (required), to_date (required).
  \\u000a- attendance (list_sales_attendance): One night's visitors by entry price, with comps. Arguments: date (required), hour.
- \\u000a- nights (list_sales_nights): Visitors and spend per visitor, night by night. Arguments: from (required), to (required).
+ \\u000a- nights (list_sales_nights): Visitors and spend per visitor, night by night. Arguments: from_date (required), to_date (required).
  \\u000a- set_entries (set_sales_entries): Add products to the entry products. Arguments: products (required).
- \\u000a- set_scheme (set_sales_scheme): Set the visitors per entry ticket for a series or a night. Arguments: series, date, from, rows (required).
+ \\u000a- set_scheme (set_sales_scheme): Set the visitors per entry ticket for a series or a night. Arguments: series_id, date, from_date, rows (required).
  \\u000a- schemes (list_sales_schemes): The visitors per entry ticket, per series and night. No arguments.
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["status","receipts","products","categories","hours","backfill","attendance","nights","set_entries","set_scheme","schemes"],"description":"What to do: one of the actions in the tool description."},
  "date":{"type":"string","description":"receipts, hours, attendance: the night, YYYY-MM-DD; products, categories. set_scheme: one night, YYYY-MM-DD"},
  "register":{"type":"string","enum":["door","bar","other"],"description":"receipts."},
  "hour":{"type":"integer","minimum":0,"maximum":23,"description":"receipts, attendance."},
  "offset":{"type":"integer","minimum":0,"maximum":16384,"description":"receipts."},
- "from":{"type":"string","description":"products, categories. backfill, nights: the first night, YYYY-MM-DD; set_scheme: with series: the first night it holds, YYYY-MM-DD"},
- "to":{"type":"string","description":"products, categories. backfill, nights: the last night, YYYY-MM-DD"},
+ "from_date":{"type":"string","description":"products, categories. backfill, nights: the first night, YYYY-MM-DD; set_scheme: with series_id: the first night it holds, YYYY-MM-DD"},
+ "to_date":{"type":"string","description":"products, categories. backfill, nights: the last night, YYYY-MM-DD"},
  "category":{"type":"string","description":"products."},
  "products":{"type":"array","maxItems":8,"uniqueItems":true,"items":{"type":"integer","minimum":1,"maximum":4294967295},
  "description":"set_entries."},
- "series":{"type":"string","description":"set_scheme: a series id; give this or date"},
+ "series_id":{"type":"string","description":"set_scheme: a series id; give this or date"},
  "rows":{"type":"array","maxItems":8,"items":{"type":"object","properties":{"who":{"type":"string","description":"who the ticket is for, at most 31 bytes"},
  "product":{"type":"integer","minimum":1,"maximum":4294967295},
  "price":{"type":["number","string"],"description":"euro, 0 to 1000"},
@@ -498,7 +498,7 @@ case listed
  "description":"set_scheme."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true}},
- {"name":"knowhow","title":"Know-how","description":"The venue's how-to articles: staff read and add them, owners change and restore them.
+ {"name":"knowhow","title":"Know-how","description":"The venue's how-to articles: staff read and add them, owners change and restore them. Changes are immediate.
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
  \\u000a- status (get_knowhow_status): Whether the know-how base is open and what it has received. No arguments.
  \\u000a- create (create_knowhow_article): Write a new article (staff; owners-only access needs an owner). Arguments: title (required), body, steps, tags, category, access.
@@ -547,8 +547,8 @@ case listed
  \\u000a- set (set_recipe): Set what one sold product drains from stock. Arguments: product (required), components (required).
  \\u000a- remove (remove_recipe): Remove a product's recipe. Arguments: product (required).
  \\u000a- set_size (set_stock_size): Set a stock item's bottle or pack size. Arguments: stock (required), size (required), unit (required).
- \\u000a- missing (list_missing_recipes): Products sold on some nights that have no recipe, with quantities. Arguments: date, from, to.
- \\u000a- drain (get_stock_drain): What some nights' sales drained from stock, in bottles or packs. Arguments: date, from, to.
+ \\u000a- missing (list_missing_recipes): Products sold on some nights that have no recipe, with quantities. Arguments: date, from_date, to_date.
+ \\u000a- drain (get_stock_drain): What some nights' sales drained from stock, in bottles or packs. Arguments: date, from_date, to_date.
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["list","get","set","remove","set_size","missing","drain"],"description":"What to do: one of the actions in the tool description."},
  "category":{"type":["string","integer"],"description":"list: Only products of this POS category, by its name or number."},
  "missing_only":{"type":"boolean","default":false,"description":"list: Only menu products that have no recipe yet."},
@@ -561,9 +561,9 @@ case listed
  "stock":{"type":["integer","string"],"description":"set_size: The POS product id of a stock item."},
  "size":{"type":["number","string"],"description":"set_size: The bottle or pack: more than 0, at most 100000, at most three decimals."},
  "unit":{"type":"string","enum":["ml","piece"],"description":"set_size."},
- "date":{"type":"string","description":"missing, drain: One night, YYYY-MM-DD (the night that starts on that day). Instead of from and to."},
- "from":{"type":"string","description":"missing, drain: The first night, YYYY-MM-DD."},
- "to":{"type":"string","description":"missing, drain: The last night, YYYY-MM-DD; at most 400 nights after from."}},
+ "date":{"type":"string","description":"missing, drain: One night, YYYY-MM-DD (the night that starts on that day). Instead of from_date and to_date."},
+ "from_date":{"type":"string","description":"missing, drain: The first night, YYYY-MM-DD."},
+ "to_date":{"type":"string","description":"missing, drain: The last night, YYYY-MM-DD; at most 400 nights after from_date."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":true}},
  {"name":"supply","title":"Supply and prices","description":"Suppliers, their articles and net pack prices, from price lists and invoice lines. Changes are immediate.
@@ -576,9 +576,9 @@ case listed
  \\u000a- set_article (set_article): Add or change one article of a supplier. Arguments: supplier (required), code (required), name (required), unit (required), pack (required), stock.
  \\u000a- submit_prices (submit_prices): Record net pack prices from a supplier's price list. Arguments: supplier (required), effective (required), rows (required).
  \\u000a- prices (get_prices): One article's price history, or each article's latest price. Arguments: supplier (required), code, offset.
- \\u000a- restock (get_restock_cost): What some nights' drained stock costs to restock, net and with VAT. Arguments: date, from, to.
- \\u000a- contribution (get_contribution): Net income less staff and restock per night, also per visitor. Arguments: date, from, to.
- \\u000a- order (get_restock_order): Whole packs to order from one supplier to restock some nights. Arguments: supplier (required), from (required), to (required).
+ \\u000a- restock (get_restock_cost): What some nights' drained stock costs to restock, net and with VAT. Arguments: date, from_date, to_date.
+ \\u000a- contribution (get_contribution): Net income less staff and restock per night, also per visitor. Arguments: date, from_date, to_date.
+ \\u000a- order (get_restock_order): Whole packs to order from one supplier to restock some nights. Arguments: supplier (required), from_date (required), to_date (required).
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["set_invoice_lines","invoice_lines","suppliers","set_supplier","articles","set_article","submit_prices","prices","restock","contribution","order"],"description":"What to do: one of the actions in the tool description."},
  "invoice_id":{"type":"integer","minimum":1,"maximum":8192,"description":"set_invoice_lines: The invoice the lines belong to. invoice_lines: The invoice whose lines are shown."},
  "lines":{"type":"array","maxItems":256,"description":"set_invoice_lines: The line items in the order printed.","items":{"type":"object","properties":{"code":{"type":"string","description":"The supplier's article code, at most 24 bytes; empty when none is printed."},
@@ -603,31 +603,31 @@ case listed
  "required":["code","net_price","vat_percent"],"additionalProperties":false},
  "description":"submit_prices."},
  "date":{"type":"string","description":"restock, contribution: One night, YYYY-MM-DD."},
- "from":{"type":"string","description":"restock, contribution: The first night, YYYY-MM-DD; with to, instead of date. order: The first night whose drain to restock, YYYY-MM-DD."},
- "to":{"type":"string","description":"restock, contribution, order: The last night, YYYY-MM-DD; at most 62 nights from from."}},
+ "from_date":{"type":"string","description":"restock, contribution: The first night, YYYY-MM-DD; with to_date, instead of date. order: The first night whose drain to restock, YYYY-MM-DD."},
+ "to_date":{"type":"string","description":"restock, contribution, order: The last night, YYYY-MM-DD; at most 62 nights from from_date."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true}},
- {"name":"cases","title":"Case files","description":"Incident case files, kept indefinitely: owners and the people they grant.
+ {"name":"cases","title":"Case files","description":"Incident cases, kept indefinitely, for owners and those they grant. Changes are immediate.
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
- \\u000a- open (open_case): Open a new case file (owners). Arguments: title (required), description, place (required), night, status, assignee, reason.
- \\u000a- get (get_case): Read a case you may see. Arguments: case (required).
- \\u000a- list (list_cases): The cases you may see, newest first. Arguments: offset.
- \\u000a- grant (grant_case_access): Let a person view or add to a case (owners). Arguments: case (required), person (required), level, until.
- \\u000a- revoke (revoke_case_access): End a person's access to a case (owners). Arguments: case (required), person (required).
- \\u000a- status (get_cases_status): How full the case files are; a warning from 80%. No arguments.
- \\u000a- set_person (set_case_person): Make or change an alias profile (owners). Arguments: profile, alias, description, contacts.
- \\u000a- person (get_case_person): Read a profile you may see. Arguments: profile (required).
- \\u000a- people (list_case_people): The profiles you may see. Arguments: offset.
- \\u000a- role (set_case_role): Set a profile's role in a case (owners). Arguments: case (required), profile (required), role (required).
- \\u000a- relate (relate_cases): Link two cases or unlink them (owners). Arguments: case (required), other (required), related.
- \\u000a- entry (add_case_entry): Add a text entry to a case you may add to. Arguments: case (required), text (required), source.
- \\u000a- entries (list_case_entries): Read a case's entries, oldest first. Arguments: case (required), offset.
- \\u000a- action (set_case_action): Add or change an action of a case. Arguments: case (required), number, what, due, assignee.
- \\u000a- done (complete_case_action): Mark a case action done or open again. Arguments: case (required), number (required), result, done.
- \\u000a- outcome (set_case_outcome): Record an outcome or a door ban (owners). Arguments: case (required), profile (required), outcome (required), day, from, until, scope, series, authority, reference.
- \\u000a- bans (list_case_bans): The door bans active this club night. Arguments: offset.
- \\u000a- audit (get_case_audit): Who saw or changed the case files (owners). Arguments: show, case, profile, person, from, until, offset.
- \\u000a- erase (erase_case_data): Erase a case or a profile for good (owners). Arguments: case, profile, reason (required), confirm.
+ \\u000a- open (open_case): Open (owners). Arguments: title (required), description, place (required), night, status, assignee, reason.
+ \\u000a- get (get_case): Read a case. Arguments: case (required).
+ \\u000a- list (list_cases): Cases, newest first. Arguments: offset.
+ \\u000a- grant (grant_case_access): Grant (owners). Arguments: case (required), person (required), level, until.
+ \\u000a- revoke (revoke_case_access): Revoke (owners). Arguments: case (required), person (required).
+ \\u000a- status (get_cases_status): How full the files are. No arguments.
+ \\u000a- set_person (set_case_person): Set profile (owners). Arguments: profile, alias, description, contacts.
+ \\u000a- person (get_case_person): Read a profile. Arguments: profile (required).
+ \\u000a- people (list_case_people): Profiles. Arguments: offset.
+ \\u000a- role (set_case_role): Set role (owners). Arguments: case (required), profile (required), role (required).
+ \\u000a- relate (relate_cases): Link cases (owners). Arguments: case (required), other (required), related.
+ \\u000a- entry (add_case_entry): Add entry. Arguments: case (required), text (required), source.
+ \\u000a- entries (list_case_entries): Entries, oldest first. Arguments: case (required), offset.
+ \\u000a- action (set_case_action): Add or change action. Arguments: case (required), number, what, due, assignee.
+ \\u000a- done (complete_case_action): Mark done. Arguments: case (required), number (required), result, done.
+ \\u000a- outcome (set_case_outcome): Outcome, ban (owners). Arguments: case (required), profile (required), outcome (required), day, from, until, scope, series, authority, reference.
+ \\u000a- bans (list_case_bans): Active bans. Arguments: offset.
+ \\u000a- audit (get_case_audit): Audit (owners). Arguments: show, case, profile, person, from, until, offset.
+ \\u000a- erase (erase_case_data): Erase for good, cannot be undone (owners). Arguments: case, profile, reason (required), confirm.
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["open","get","list","grant","revoke","status","set_person","person","people","role","relate","entry","entries","action","done","outcome","bans","audit","erase"],"description":"What to do: one of the actions in the tool description."},
  "title":{"type":"string","description":"open: 1 to 160 bytes, no control characters. Use an alias, never a real name."},
  "description":{"type":"string","description":"open: What happened, at most 16000 bytes; new line and tab are its only control characters. Name people by alias, never by real name. set_person: How to recognise the person, at most 3000 bytes. Use an alias, never a real name."},
@@ -830,7 +830,7 @@ case listed
  "message":{"type":"string","minLength":1,"maxLength":128,"description":"resolve."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false}},
- {"name":"inbox","title":"Inbox","description":"Inbound messages and threads from Telegram, reviews and webhooks, with reply approval and source setup.
+ {"name":"inbox","title":"Inbox","description":"Inbound messages and threads, with reply approval. reply_approve sends the reply; erase_thread deletes and cannot be undone; retention_set sets when text is deleted. Actions: waiting, get, seen, dismiss, reply_draft, reply_draft_model, reply_rewrite, reply_approve, reply_withdraw, reply_resolve, audit, settings, access_grant, access_revoke, window_set, retention_set, erase_thread, link_thread_person, unlink_thread_person, submit, known, source_settings, source_set, caller_add, caller_remove.
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
  \\u000a- waiting (inbox_waiting): List waiting inbox threads, oldest first, with channel and answer windows. Arguments: offset.
  \\u000a- get (inbox_get): Show one inbox thread's metadata and text blob references, never inline text. Arguments: thread_id (required), offset.

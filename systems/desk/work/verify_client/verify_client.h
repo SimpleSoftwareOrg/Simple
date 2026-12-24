@@ -134,7 +134,8 @@ typedef struct verify_client_pending {
     uint8_t control;
     uint8_t label_len;
     char label[WORK_CONTROL_LABEL_BYTES];
-    uint8_t reserved[2];
+    uint8_t refused;
+    uint8_t reserved;
 } verify_client_pending;
 
 typedef struct verify_client_run {

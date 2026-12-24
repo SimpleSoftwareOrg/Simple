@@ -13,6 +13,7 @@ desk_worker serve --data DIR --blobs DIR --shots DIR --credentials PATH \
   [--club-path PATH] [--club-secret NAME] [--verifier-secret NAME] \
   [--media-dir PATH] [--guest-media-dir PATH] \
   [--width N] [--height N] [--verifier-timeout SEC] [--qmp-timeout MS] \
+  [--reader-socket PATH] [--guest-folder DIR] \
   [--settings PATH] [--status PATH] [--spool DIR] [--owner-uid UID]
 
 desk_worker guest-args --settings PATH [--program PATH]
@@ -26,12 +27,16 @@ desk_worker rest SITE MINUTES --spool DIR
 desk_worker enable SITE --spool DIR
 
 desk_worker disable SITE --spool DIR
+
+desk_worker look SITE --spool DIR
+
+desk_worker nolook SITE --spool DIR
 ```
 
 Exit codes: `0` success or clean stop, `1` worker not running, stale status, or failure, `2` bad CLI usage.
 All arguments are validated before any directory or file is opened.
-`status` opens only the status file directory and the net-counter directory. `clear`, `rest`, `enable`, and
-`disable` open only the spool directory. `guest-args` opens only the settings file, checks its owner, mode, and
+`status` opens only the status file directory and the net-counter directory. `clear`, `rest`, `enable`,
+`disable`, `look`, and `nolook` open only the spool directory. `guest-args` opens only the settings file, checks its owner, mode, and
 symlink status as for other commands, prints the program path (`--program`, default `qemu-system-x86_64`) then one
 argument per line, and exits `0`; a bad settings value prints one line `desk_worker: <key>: <reason>` and exits `1`.
 The optional `--socket PATH` supplies the monitor socket default when `guest_monitor_socket_path` is absent.
@@ -101,7 +106,7 @@ virtio-keyboard-pci
 -device
 virtio-tablet-pci
 -netdev
-user,id=net,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:3128-cmd:socat -t 300 - UNIX-CONNECT:/fixture/filter/socket/filter.sock
+user,id=net,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:3128-cmd:socat -t 300 FD:0,,shut-down UNIX-CONNECT:/fixture/filter/socket/filter.sock
 -device
 virtio-net-pci,netdev=net
 -virtfs
@@ -137,6 +142,8 @@ enable=virtio_input_queue_full
    - `site ID NAME` (ID `1..65535`, name `[a-z][a-z0-9_]{2,31}`, max 32)
    - `playbook FILENAME SHA256HEX` (file in settings directory; hash must match)
    - `readback FILENAME SHA256HEX` (optional standalone read-back script; hash must match)
+   - `page_plan FILENAME SHA256HEX` and `page_site FILENAME SHA256HEX` (optional, only together, and only with
+     `--reader-socket`: a format 2 plan and the reviewed description of its site)
    - `site_hours ENABLED START_MIN_UTC END_MIN_UTC` (`0|1`, `0..1439`, global)
    - `site_rest WARN_S OTHER_S GAP_S` (`3600..2592000`, `0..2592000`, `0..86400`, global)
    - `step_classes PLAYBOOK_SHA256HEX keep,short,...` (`1..64` items)
@@ -169,7 +176,9 @@ enable=virtio_input_queue_full
 7. When a site stops, inspect the console over the SSH lock wrapper, fix the issue, and close the console.
    Confirm `console_locked=false` and `input_events_since_lock=0` and `capture_events_since_lock=0`.
 8. Run `desk_worker clear SITE --spool DIR`, `rest SITE MINUTES --spool DIR`, `enable SITE --spool DIR`, or
-   `disable SITE --spool DIR` as `--owner-uid`.
+   `disable SITE --spool DIR` as `--owner-uid`. `look SITE` releases a site for page plans that only look, with the
+   description loaded now, and `nolook SITE` takes that back and stops such a run. `look` works for our own test pages only
+   (every host below `.test.example`): a command on the host does not prove who gave it. A changed description needs a new `look`.
    The worker processes spool files in name order, checks file owner and mode (`!0022`) and spool mode
    (`0700`), checks `events.raw` so each request runs at most once across crashes, refuses an unknown site,
    emits the matching site entry, stores it before removing the file, and updates `last_control_site`,
@@ -190,12 +199,19 @@ enable=virtio_input_queue_full
   `ArrowUp`, `Space`); `Shift+Tab` is emitted via `work.playbook_mods_set` (kind 8264).
 - Status file: max `8192` bytes, atomic replace with mode `0600`, written at most once per `1000` ms
   (heartbeat every `2000` ms); site blocks that do not fit are omitted and marked `sites_truncated=true`.
+- Page plan and site description: max `32768` bytes each. A question to the reader goes over `--reader-socket`,
+  the guest's `guest_reader_socket_path`. Without that option no question is ever asked.
+- Guest folder: `--guest-folder` is the run folder of the guest. The worker reads `hosts` in it and writes
+  `config/start.html`, nothing else, and never makes a folder. Both are opened anew for each link, because the folder is
+  new after each start of the guest. Without that option no link is written, and a page run stops before its first key.
+  Until a person's yes for a run is built it opens pages below `.test.example` only: `page_run` refuses the start of any
+  other plan, and `apps/desk/link` writes no other link.
 - Net-counter file: read with a bounded read of at most `64` bytes; digits only, no overflow; format
   `refused_count <packets> <bytes>` written by the root counter service and timer from `tools/deskimage`.
   Install that generator's `# deskimage: counter` script as `/usr/local/libexec/desk-net-counter` (mode `0755`)
   together with the `desk-net-counter.service` and `desk-net-counter.timer` units.
 - Request file: max `160` bytes, mode `0600`, filename `<20d>-<16hex>.req`.
-  Forms: `clear|enable|disable 1 SITE TIME_US NONCE_HEX` and `rest 1 SITE MINUTES TIME_US NONCE_HEX`.
+  Forms: `clear|enable|disable|look|nolook 1 SITE TIME_US NONCE_HEX` and `rest 1 SITE MINUTES TIME_US NONCE_HEX`.
   `MINUTES` is `1..43200` (1 minute to the 30-day warning rest cap).
 - Spool files from wrong owners, writable by others, symlinks, or invalid text are ignored and counted in
   `spool_ignored`.

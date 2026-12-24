@@ -3,6 +3,7 @@
 ulimit -Sc 0  # the programs that get the disk's key leave no core dump
 DESK_IMAGE=${DESK_IMAGE:-$DESK_HOME/image}
 DESK_LOCK=$DESK_HOME/guest.lock
+DESK_GUEST=$DESK_HOME/guest.scope # one line: the last guest's scope and its run folder. QEMU does not see it.
 DESK_BUILD_LOCK=$DESK_HOME/build.lock
 DESK_SOCKETS=(read.sock qmp.sock stop.sock vnc.sock)
 DESK_MARK=.desk-run
@@ -70,6 +71,20 @@ desk_fetch() {
   return 1
 }
 
+# Beside a profile stands its state during a run: copying, kept, used, good or back. It is written before the step that it names.
+desk_profile_state() {
+  [ -e "$1.state" ] || { echo none; return; }
+  local state
+  state=$(cat "$1.state")
+  case $state in copying | kept | used | good | back) echo "$state" ;; *) desk_fail "$1.state says nothing that is known; nothing was changed" ;; esac
+}
+desk_profile_say() {
+  echo "$2" > "$1.state.new"
+  sync "$1.state.new"
+  mv -f "$1.state.new" "$1.state"
+  sync "$(dirname "$1")"
+}
+
 # desk_page_ok URL HOSTS_FILE: https; no user part, no port, no quotes.
 desk_page_ok() {
   [ ${#1} -le 2000 ] && [[ $1 =~ ^https://([a-z0-9.-]+)(/[A-Za-z0-9/_.~%?=\&+-]*)$ ]] || return 1
@@ -115,19 +130,38 @@ desk_profile_opens() {
     -c 'read -q 0 512' > /dev/null 2>&1
 }
 
-desk_running() { ! flock -n "$DESK_LOCK" true; }
+# The guest and all that belongs to it is one scope of the user's systemd. QEMU holds the desk's lock and could give it back while it runs on, so the lock
+# alone never says that no guest runs. Who holds the lock itself asks desk_guest_left; everybody else asks desk_running.
+desk_scope() { [ -f "$DESK_GUEST" ] && grep -oxE 'desk-[0-9]+-[0-9]+\.scope /.*' "$DESK_GUEST"; }
+desk_scope_runs() { case $(systemctl --user show -p ActiveState --value "$1" 2> /dev/null) in inactive | failed) return 1 ;; esac; } # no answer: it may run
+desk_scope_kill() { systemctl --user --quiet kill --signal="$2" "$1" 2> /dev/null; } # false when there is none
+desk_guest_left() { local line; line=$(desk_scope) && desk_scope_runs "${line%% *}"; }
+desk_running() { ! flock -n "$DESK_LOCK" true || desk_guest_left; }
 
 # desk_folder_ours FOLDER: made by start.sh. desk_folder_free FOLDER: new or empty.
 desk_folder_ours() { [ -O "$1" ] && [ -f "$1/$DESK_MARK" ]; }
 desk_folder_free() { [ ! -e "$1" ] || { [ -d "$1" ] && [ -O "$1" ] && [ -z "$(ls -A "$1")" ]; }; }
 
-desk_clear_sockets() { local name; for name in "${DESK_SOCKETS[@]}"; do rm -f "$1/$name"; done; rm -f "$1/qemu.pid"; }
+desk_clear_sockets() { local name; for name in "${DESK_SOCKETS[@]}"; do rm -f "$1/$name"; done; rm -f "$1/qemu.pid"; [ ! -f "$1/$DESK_MARK" ] || rm -rf "${1:?}/qemu"; }
+
+# desk_clear_run FOLDER: all that a run leaves in its own folder, but for the pictures in media. Only while the caller has the desk.
+# media and shots stay the same folders: the program that runs the desk can have them open from one guest to the next.
+desk_clear_run() {
+  local name folder=${1:?}
+  desk_clear_sockets "$folder"
+  rm -rf "${folder:?}/config"
+  rm -f "$folder/hosts" "$folder/console.log" "$folder/qemu.log"
+  for name in media shots; do [ -d "$folder/$name" ] && [ ! -L "$folder/$name" ] || { rm -f "$folder/$name"; mkdir "$folder/$name"; }; done
+  find "$folder/shots" -mindepth 1 -delete
+}
 
 # desk_tidy FOLDER: only while no guest runs. Another start may have the desk already, and then the sockets are its own.
-desk_tidy() { (exec 9> "$DESK_LOCK"; flock -n 9 || exit 0; desk_clear_sockets "$1"); }
+desk_tidy() { (exec 9> "$DESK_LOCK"; flock -n 9 && ! desk_guest_left || exit 0; desk_clear_sockets "$1"); }
 
-# desk_guest_ours PID FOLDER: QEMU itself, started for this folder, and holding the desk's lock.
+# desk_guest_ours PID FOLDER: QEMU itself, started for this folder, in the scope that start.sh noted for it, with the desk's lock open.
 desk_guest_ours() {
+  local line
+  line=$(desk_scope) && [ "${line#* }" = "$(readlink -f "$2")" ] && [[ $(cat "/proc/$1/cgroup" 2> /dev/null) == */"${line%% *}" ]] || return 1
   [[ $1 =~ ^[1-9][0-9]*$ ]] && [[ $(readlink "/proc/$1/exe") =~ /qemu-system-x86_64(\ \(deleted\))?$ ]] || return 1
   { tr '\0' '\n' < "/proc/$1/cmdline"; } 2> /dev/null | grep -qxF -- "$2/qemu.pid" || return 1
   [ -n "$(find "/proc/$1/fd" -lname "$(readlink -f "$DESK_LOCK")" 2> /dev/null)" ]
@@ -147,4 +181,12 @@ desk_checks() {
   before=$(grep -c '^  ok ' "$notes" || true)
   "$@" | tee -a "$notes"
   [ "$(grep -c '^  ok ' "$notes" || true)" -gt "$before" ] || desk_fail "no check ran in ${1##*/}"
+}
+
+# When a test stops: a picture of the screen, what the reader says of the windows, and the logs. Only ever made-up pages. The guest must still run.
+desk_keep_evidence() {
+  mkdir -p -m 700 "$3"
+  ! desk_running || timeout 60 "$1/test/stopped.py" "$2" "$3" || true
+  cp "$2"/*.log "$4" "$3/" 2> /dev/null || true
+  echo "== FAILED. What is known is in $3: $(ls "$3" | tr '\n' ' ')"
 }

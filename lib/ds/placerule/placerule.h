@@ -6,7 +6,7 @@
 
 #include "lib/ds/demand/demand.h"
 
-enum { PLACERULE_AGING_MS = 120000, PLACERULE_WAIT_MOST_MS = 1073741824 };
+enum { PLACERULE_AGING_MS = 120000, PLACERULE_WAIT_MOST_MS = 1073741824, PLACERULE_SPEED_MILLI = 1000 };
 
 static const uint32_t PLACERULE_NO_MACHINE = UINT32_MAX;
 
@@ -24,6 +24,7 @@ typedef struct placerule_machine {
     uint32_t held_space_kib;
     uint32_t burst_kib[2];
     uint32_t running;
+    uint32_t speed_milli;
     bool open;
 } placerule_machine;
 

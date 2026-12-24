@@ -86,10 +86,12 @@ static void ex_append(const sw_op_t *op, size_t k, int err, sw_expect_t *x) {
     x->tail = "";
     bool accepted = (x->letter == 'W') ? sw_count(op->clean_log, k - 1u, 'W') > 0u
                                        : sw_count(op->clean_log, strlen(op->clean_log), 'W') > 0u;
+    bool created = op->clean_log[1] != 'a';
     if (x->letter == 'Z') {
-        x->tail = "C";
+        x->tail = created ? "CL" : "C";
     } else if (x->letter == 'W' || x->letter == 'S' || x->letter == 's') {
-        x->tail = accepted ? "TC" : "C"; /* roll back to the previous size when bytes were accepted, then close */
+        /* roll back to the previous size when bytes were accepted, close, then remove a file this call made */
+        x->tail = accepted ? (created ? "TCL" : "TC") : (created ? "CL" : "C");
     }
 }
 
@@ -103,10 +105,8 @@ static void chk_append(ctest_t *t, kit_rig_t *r, const sw_expect_t *x, bool exis
         CHECK(t, !r->kf.dir_dirty);
     } else if (existed) {
         CHECK(t, kf_is(&r->kf, "k", "old", 3)); /* rolled back */
-    } else if (x->letter == 'A') {
-        CHECK(t, p == NULL);
     } else {
-        CHECK(t, p != NULL && n == 0u); /* created, rolled back to empty, not removed */
+        CHECK(t, p == NULL); /* never created, or removed again */
     }
 }
 

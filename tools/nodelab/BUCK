@@ -1,0 +1,148 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "wirepass",
+    srcs = [
+        "src/wirepass.c",
+        "src/wirerules.c",
+    ],
+    headers = [
+        "wirepass.h",
+        "wirerules.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "wireloop",
+    srcs = [
+        "src/nodewire.c",
+        "src/wireloop.c",
+        "src/wiresock.c",
+    ],
+    headers = [
+        "nodewire.h",
+        "wireloop.h",
+        "wiresock.h",
+    ],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_unix:posix_unix",
+    ],
+    exported_deps = [
+        ":wirepass",
+        "//lib/base/ports:ports",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "nodewire",
+    srcs = ["src/nodewire_main.c"],
+    deps = [":wireloop"],
+)
+
+c_test(
+    name = "wirerules_test",
+    srcs = ["tests/wirerules_test.c"],
+    deps = [":wirepass"],
+)
+
+c_test(
+    name = "wirepass_test",
+    srcs = ["tests/wirepass_test.c"],
+    deps = [":wirepass"],
+)
+
+c_library(
+    name = "wirekit",
+    srcs = [],
+    headers = ["tests/wirekit.h"],
+    exported_deps = [":wireloop"],
+)
+
+c_test(
+    name = "wireloop_test",
+    srcs = [
+        "tests/wirekit.c",
+        "tests/wireloop_test.c",
+    ],
+    deps = [
+        ":wirekit",
+        "//lib/io/posix_clock:posix_clock",
+    ],
+)
+
+c_test(
+    name = "nodewire_test",
+    srcs = [
+        "tests/nodewire_test.c",
+        "tests/wirekit.c",
+    ],
+    deps = [":wirekit"],
+)
+
+c_library(
+    name = "labjudge_run",
+    srcs = [
+        "src/labdigest.c",
+        "src/labfiles.c",
+        "src/labjudge.c",
+        "src/labline.c",
+    ],
+    headers = [
+        "labdigest.h",
+        "labjudge.h",
+        "labline.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "labwork_run",
+    srcs = ["src/labwork.c"],
+    headers = ["labwork.h"],
+    deps = [
+        ":labjudge_run",
+        "//lib/io/posix_clock:posix_clock",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "labwork",
+    srcs = ["src/labwork_main.c"],
+    deps = [":labwork_run"],
+)
+
+c_binary(
+    name = "labjudge",
+    srcs = ["src/labjudge_main.c"],
+    deps = [":labjudge_run"],
+)
+
+c_test(
+    name = "labjudge_test",
+    srcs = ["tests/labjudge_test.c"],
+    deps = [":labjudge_run"],
+)
+
+c_test(
+    name = "labwork_test",
+    srcs = ["tests/labwork_test.c"],
+    deps = [
+        ":labjudge_run",
+        ":labwork_run",
+    ],
+)
+
+c_fuzz(
+    name = "labjudge_fuzz",
+    srcs = ["tests/labjudge_fuzz.c"],
+    deps = [":labjudge_run"],
+)

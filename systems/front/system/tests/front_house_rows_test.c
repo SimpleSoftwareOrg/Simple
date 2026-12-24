@@ -14,7 +14,8 @@ static void t_the_knowhow_family_row_is_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, HOUSE_FAMILY_INDEX, FRONT_LEGACY_FAMILIES + 1u);
     CHECK_EQ_STR(test, family->name, "knowhow");
     CHECK_EQ_STR(test, family->title, "Know-how");
-    CHECK_EQ_STR(test, family->summary, "The venue's how-to articles: staff read and add them, owners change and restore them.");
+    CHECK_EQ_STR(test, family->summary, "The venue's how-to articles: staff read and add them, owners change and restore them. "
+                 "Changes are immediate.");
     CHECK_EQ_U64(test, family->order, HOUSE_FAMILY_INDEX);
 }
 

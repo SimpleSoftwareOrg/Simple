@@ -95,7 +95,7 @@ static void t_clear_refused_reasons_pinned(ctest_t *test) {
     CHECK_EQ_I64(test, site_rest_bench_clear(40u, 0u, WORK_STOP_NONE, site_rest_bench_time_us(8)), EVTEST_OK);
     CHECK(test, site_rest_bench_get_clear_refused(0u, &refused));
     CHECK_EQ_U64(test, refused.reason, 3u);
-    CHECK_EQ_I64(test, site_rest_bench_clear(40u, 1u, 12u, site_rest_bench_time_us(9)), EVTEST_OK);
+    CHECK_EQ_I64(test, site_rest_bench_clear(40u, 1u, WORK_STOP_MAX + 1u, site_rest_bench_time_us(9)), EVTEST_OK);
     CHECK(test, site_rest_bench_get_clear_refused(0u, &refused));
     CHECK_EQ_U64(test, refused.reason, 4u);
 }
