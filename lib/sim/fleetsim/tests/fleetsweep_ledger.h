@@ -34,6 +34,7 @@ typedef struct fleetsweep_try {
     bool begun;
     bool lives;
     bool unsure;
+    bool died;
     bool kept;
     bool stored;
 } fleetsweep_try;

@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "lib/sim/fleetsim/tests/fleetsweep.h"
 
-enum { HOSTS = 3, WALL_MS = 600000, ROWS = 8, SEED = 906, HOUR_MS = 3600000 };
+enum { HOSTS = 3, WALL_MS = 600000, ROWS = 8, SEED = 906, HOUR_MS = 3600000, LAST_ASK_MS = 1985000 };
 
 typedef struct fixed_run {
     uint32_t start_ms;
@@ -96,6 +96,25 @@ static void t_a_run_whose_job_is_never_asked_is_red(ctest_t *test) {
     CHECK_EQ_U64(test, result.broken, 1u << FLEETSWEEP_RUNS);
 }
 
+static void run_with_the_head_down(uint32_t job_count, fleetsweep_result *result) {
+    static fleetsweep_plan plan;
+    plan = *plan_of(&eight_crashes);
+    plan.fault_count = 1;
+    plan.faults[0] = (fleetsim_fault){.at_ms = 1, .lasts_ms = LAST_ASK_MS, .kind = FLEETSIM_PROCESS_KILL};
+    plan.jobs[0].at_ms = 1000;
+    plan.jobs[1] = plan.jobs[0];
+    plan.job_count = job_count;
+    fleetsweep_run(&plan, FLEETSWEEP_NO_PLANT, result);
+}
+
+static void t_the_last_of_the_asks_is_good_and_one_more_is_red(ctest_t *test) {
+    static fleetsweep_result result;
+    run_with_the_head_down(1, &result);
+    CHECK_EQ_U64(test, result.broken, 0);
+    run_with_the_head_down(2, &result);
+    CHECK(test, fleetsweep_found(&result, FLEETSWEEP_RUNS));
+}
+
 static void t_a_red_run_says_its_seed_and_its_fault_rows(ctest_t *test) {
     static char text[FLEETSWEEP_TEXT_BYTES];
     static fleetsweep_result result;
@@ -112,4 +131,5 @@ CTEST_SUITE("fleetsweep_fixed",
     {"exclusive_work_whose_placement_the_head_forgot", t_exclusive_work_whose_placement_the_head_forgot},
     {"a_job_is_dropped_after_eight_crashes_and_that_is_no_find", t_a_job_is_dropped_after_eight_crashes_and_that_is_no_find},
     {"a_run_whose_job_is_never_asked_is_red", t_a_run_whose_job_is_never_asked_is_red},
+    {"the_last_of_the_asks_is_good_and_one_more_is_red", t_the_last_of_the_asks_is_good_and_one_more_is_red},
     {"a_red_run_says_its_seed_and_its_fault_rows", t_a_red_run_says_its_seed_and_its_fault_rows})

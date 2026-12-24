@@ -60,6 +60,19 @@ static void t_a_box_port_that_says_gone_while_the_box_starts(ctest_t *test) {
     check_found(test, FLEETSWEEP_EARLY_GONE, 18, FLEETSWEEP_ONE_START);
 }
 
+static void t_an_end_file_lost_on_a_machine_that_lives(ctest_t *test) {
+    check_found(test, FLEETSWEEP_END_LOST, 1, FLEETSWEEP_KEPT_END);
+}
+
+static void t_a_lost_end_is_found_at_once_though_the_node_writes_its_own(ctest_t *test) {
+    static fleetsweep_plan plan;
+    static fleetsweep_result result;
+    fleetsweep_plan_make(&plan, 2);
+    fleetsweep_run(&plan, FLEETSWEEP_END_LOST, &result);
+    CHECK(test, fleetsweep_found(&result, FLEETSWEEP_KEPT_END));
+    CHECK(test, result.finds[FLEETSWEEP_KEPT_END].world_ms < result.world_ms);
+}
+
 CTEST_SUITE("fleetsweep_plant",
     {"a_box_that_starts_before_its_record_is_synced", t_a_box_that_starts_before_its_record_is_synced},
     {"the_list_of_closed_keys_deleted_at_a_restart", t_the_list_of_closed_keys_deleted_at_a_restart},
@@ -69,4 +82,6 @@ CTEST_SUITE("fleetsweep_plant",
     {"a_wait_is_red_90_s_after_the_120_s_that_follow_the_last_fault", t_a_wait_is_red_90_s_after_the_120_s_that_follow_the_last_fault},
     {"a_placement_that_sees_twice_the_memory", t_a_placement_that_sees_twice_the_memory},
     {"one_random_draw_more", t_one_random_draw_more},
-    {"a_box_port_that_says_gone_while_the_box_starts", t_a_box_port_that_says_gone_while_the_box_starts})
+    {"a_box_port_that_says_gone_while_the_box_starts", t_a_box_port_that_says_gone_while_the_box_starts},
+    {"an_end_file_lost_on_a_machine_that_lives", t_an_end_file_lost_on_a_machine_that_lives},
+    {"a_lost_end_is_found_at_once_though_the_node_writes_its_own", t_a_lost_end_is_found_at_once_though_the_node_writes_its_own})

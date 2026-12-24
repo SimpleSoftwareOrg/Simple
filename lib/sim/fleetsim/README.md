@@ -67,17 +67,18 @@ program from `BEGAN`, `ENDED` and `FAULTED`; it never asks head or node. It read
 
 | Check | Holds in each run |
 |---|---|
-| 0 | the run could be made, and no process stopped that the script did not stop |
+| 0 | the run could be made with at most 200 asks, and no process stopped that the script did not stop |
 | 1 | no key starts twice, and none has both a start and a stored `not_started` |
 | 2 | exclusive work never lives twice at the same time |
-| 3 | every end that reached the disk is in its end file or, with the same figures, as `ended` in the head's log |
+| 3 | every end is in its end file or, with the same figures, as `ended` in the head's log |
 | 4 | each stored job has one result, equal to the ledger's, or `job_dropped` with 8 tries that have no result in the ledger |
 | 5 | from 120 s after the last fault, no job waits longer than 90 s while it has a place or fits on a reachable machine |
 | 6 | the demand of the open tries never exceeds a machine |
 | 7 | a second run of the seed gives the same trace, and the head's log folds to the state the head had |
 
-A job waits when no box of it is starting or running. An end whose machine died before the end file was on the disk is no end for check 3:
-nobody can know it. A delay counts as a fault until its last frame can have arrived.
+A job waits when no box of it is starting or running. Check 3 looks for the end file right after each end, and excuses only an end whose
+machine crashed before the file was on the disk: nobody can know it. An end that the node wrote itself, because it found none, does
+not count. A delay counts as a fault until its last frame can have arrived.
 
 `fleetsweep FIRST_SEED SEEDS [PLANTED_FAULT]` runs any range and ends with 1 when a run was red. A red run prints its seed and its fault
 rows, in the form of the table in `tests/fleetsweep_fixed_test.c`: a find is kept there, because a seed means another run as
@@ -98,3 +99,4 @@ red; `tests/fleetsweep_plant_test.c` keeps a seed for each, and `tests/fleetswee
 | 6 | a placement that sees twice the memory | 6 |
 | 7 | one random draw more in the second run | 7 |
 | 8 | a box port that says "gone" while the box is starting | 1 |
+| 9 | the end file of every fourth box is not written, on a machine that lives | 3 |

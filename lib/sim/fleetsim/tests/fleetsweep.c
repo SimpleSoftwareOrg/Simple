@@ -58,12 +58,22 @@ static bool ask(uint32_t index) {
     return row->number != 0;
 }
 
+static bool may_ask(void) {
+    return world.ask_count < FLEETSWEEP_ASKS;
+}
+
+static bool ask_until_stored(uint32_t index) {
+    bool good = may_ask();
+    while (good && !ask(index)) good = may_ask() && run(world.fleet.world_ms + RETRY_MS);
+    return good;
+}
+
 static bool ask_all(void) {
     bool good = true;
     for (uint32_t index = 0; good && index < world.plan->job_count; index++) {
         const uint32_t at_ms = world.plan->jobs[index].at_ms;
         if (at_ms > world.fleet.world_ms) good = run(at_ms);
-        while (good && !ask(index)) good = world.ask_count < FLEETSWEEP_ASKS && run(world.fleet.world_ms + RETRY_MS);
+        good = good && ask_until_stored(index);
     }
     return good;
 }

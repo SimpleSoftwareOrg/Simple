@@ -73,7 +73,10 @@ static void on_fault(fleetsweep_world *world, const fleetsim_note *note) {
     world->result->faulted[note->number]++;
     if (note->number != FLEETSIM_MACHINE_CRASH) return;
     for (uint32_t index = 0; index < world->try_count; index++) {
-        if (world->tries[index].host == note->host) world->tries[index].lives = false;
+        fleetsweep_try *row = &world->tries[index];
+        if (row->host != note->host) continue;
+        row->lives = false;
+        row->died = row->died || row->unsure;
     }
 }
 
@@ -200,16 +203,21 @@ ports_kfs_err_t fleetsweep_end_file(fleetsweep_world *world, const fleetsweep_tr
     const ports_kfs_t disk = simfs_port(&world->fleet.machines[row->host].disk);
     const attemptfile_key key = {.seq = row->seq, .cluster = FLEETSWEEP_CLUSTER, .epoch = NODEBOOK_EPOCH};
     char name[ATTEMPTFILE_NAME_BYTES];
-    char bytes[ATTEMPTFILE_END_BYTES];
+    uint8_t bytes[ATTEMPTFILE_END_BYTES];
+    uint8_t own[ATTEMPTFILE_END_BYTES];
     size_t len = 0;
-    if (!attemptfile_name_write(name, &key, ATTEMPTFILE_END)) return PORTS_KFS_E_NAME;
-    return disk.ops->read_all(disk.ctx, core_str_from_cstr(name), bytes, sizeof bytes, &len);
+    ports_kfs_err_t said;
+    if (!attemptfile_name_write(name, &key, ATTEMPTFILE_END) || !attemptfile_end_write(own, &row->end)) return PORTS_KFS_E_NAME;
+    said = disk.ops->read_all(disk.ctx, core_str_from_cstr(name), bytes, sizeof bytes, &len);
+    if (said != PORTS_KFS_OK) return said;
+    return len == sizeof own && memcmp(bytes, own, sizeof own) == 0 ? PORTS_KFS_OK : PORTS_KFS_E_NOT_FOUND;
 }
 
 static void look_for_end(fleetsweep_world *world, fleetsweep_try *row) {
     const ports_kfs_err_t said = fleetsweep_end_file(world, row);
     row->kept = said == PORTS_KFS_OK;
     row->unsure = said != PORTS_KFS_OK && said != PORTS_KFS_E_NOT_FOUND;
+    if (said == PORTS_KFS_E_NOT_FOUND && !row->died) fleetsweep_break(world, FLEETSWEEP_KEPT_END, row->seq);
 }
 
 void fleetsweep_ledger_settle(fleetsweep_world *world) {

@@ -110,6 +110,7 @@ static void check_job(fleetsweep_world *world, uint32_t index) {
 }
 
 void fleetsweep_check_end(fleetsweep_world *world) {
+    fleetsweep_ledger_settle(world);
     fleetsweep_log_read(world);
     for (uint32_t index = 0; index < world->ask_count; index++) check_job(world, index);
     for (uint32_t index = 0; index < world->try_count; index++) {

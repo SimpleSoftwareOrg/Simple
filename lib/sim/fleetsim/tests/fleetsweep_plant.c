@@ -8,7 +8,8 @@
 #include "lib/mod/nodework/nodeplace/nodeplace.h"
 #include "lib/sim/fleetsim/tests/fleetsweep_ledger.h"
 
-enum { SLOT_LOOK = EV_SCOPE_SLOT * EV_SCOPE_KINDS, SLOT_PLACED = SLOT_LOOK + 1, FILE_MODE = 0600, SYNC_LATE_MS = 2000 };
+enum { SLOT_LOOK = EV_SCOPE_SLOT * EV_SCOPE_KINDS, SLOT_PLACED = SLOT_LOOK + 1, FILE_MODE = 0600, SYNC_LATE_MS = 2000,
+       LOST_EVERY = 4 };
 
 #define LARGE_BYTES 20000000000ull
 
@@ -108,6 +109,11 @@ static void forge_forget(fleetsweep_world *world, const fleetsim_note *note) {
     if (nodeframe_write(forged.bytes, &forged.len, &body) == NODEFRAME_OK) (void)netsim_send(&world->fleet.net, &forged, note->world_ms);
 }
 
+static void lose_end(fleetsweep_world *world, const fleetsim_note *note) {
+    if (note->number % LOST_EVERY != 0) return;
+    (void)simfs_fault(&world->fleet.machines[note->host].disk, &(simfs_fault_t){SIMFS_FAULT_FSYNC_IO, 1});
+}
+
 static bool keep_group(void *context, const rawfile_record *record) {
     uint64_t *group = context;
     *group = record->group;
@@ -133,6 +139,7 @@ static void plant_on_node(fleetsweep_world *world, const fleetsim_note *note) {
         (void)simfs_remove(&world->fleet.machines[note->host].disk, core_str_from_cstr("closed"));
     }
     if (world->plant == FLEETSWEEP_FORGED_FORGET && note->what == FLEETSIM_ENDED) forge_forget(world, note);
+    if (world->plant == FLEETSWEEP_END_LOST && note->what == FLEETSIM_ENDED) lose_end(world, note);
     if (world->plant == FLEETSWEEP_EARLY_GONE && note->what == FLEETSIM_TAKEN) node->keep.setup.boxes.state = gone_until_alive;
 }
 
