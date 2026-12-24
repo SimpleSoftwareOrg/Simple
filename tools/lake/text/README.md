@@ -15,12 +15,15 @@ is no scanner of our own.
 **A folder with data about people is never named in the configuration.** gitleaks knows forms, not meanings. It does not find:
 
 - names of people, addresses in words, birthdays, card numbers, passwords without a known form
-- a bank number in small letters, a phone number without `+`, `00`, a leading `0` or groups of three, three and four
+- a bank number in small letters
+- a phone number without `+`, `00` or a leading `0`, other than in groups of three, three and four; one with a leading `0` in rare
+  groups, such as `0999 1 23 45 67`
 - a key that is split, broken over lines, packed or encrypted; keys in base64 only by luck
 - one or two lines from the middle of a key, or a line of it with less than 60 characters at its top
+- key text without its BEGIN line when a number stands before each line
 
 A line goes as a whole, so good words near a find go too. So does a line of one word with 4, 8 or 12 letters right behind the
-text of a key: it could be the key's last line.
+text of a key: it could be the key's last line. So does a row of numbers that looks like a phone number, such as `04 00 00 00 00`.
 
 ## Configuration
 
@@ -35,8 +38,8 @@ stands there twice, stops the program with its number before anything is written
 | `documents PROJECT DIR` | `*.md` below `DIR` |
 
 `PROJECT` has letters, digits and `_.-`. Nothing is found by itself. Links and folders that begin with a dot are left out.
-Of a transcript these stay out: tool output, tool inputs, thinking, summaries, and what the program itself puts in as a user
-message (reminders, notices, output of commands).
+What a human typed while the agent was busy is taken too. Of a transcript these stay out: tool output, tool inputs, thinking,
+summaries, and what the program itself puts in as a user message (reminders, notices, output of commands).
 
 ```
 index ~/invented/index
@@ -50,7 +53,12 @@ documents amber ~/invented/amber/docs
 `clean.py` gives up to 4 MiB of texts to gitleaks over standard input, never through a file. `clean.toml` has the rules of
 gitleaks without `generic-api-key`, three token rules of `apps/factory/leaks`, and our own: bank number, mail address, phone
 number, private network address, private key also without its END line, and lines of base64 for a key without its BEGIN line.
-Our `private-key` has the name of the one of gitleaks and so takes its place; that one would reach from one text into the next.
+Our `private-key` takes the place of the one of gitleaks, which would reach from one text into the next.
+
+**The rules of gitleaks are a copy without its allowlists.** With `useDefault` they cannot be left out, and they drop each find with
+`false` in it, also a whole key with `"disabled":false` behind it. So a newer gitleaks brings no new rules by itself:
+`test_the_rules_of_gitleaks_are_those_of_the_program_without_its_allowlists` compares the copy with the program and turns red.
+Its rules for files of certain names are left out; they see nothing in standard input.
 
 - A line with a find becomes `[removed: RULE]`; several lines of one find become one such line. The path of a file is cleaned too.
 - gitleaks runs with `--ignore-gitleaks-allow`; without it a line with `gitleaks:allow` is skipped.
@@ -58,7 +66,7 @@ Our `private-key` has the name of the one of gitleaks and so takes its place; th
 - gitleaks cuts its input after 100,000 to 125,000 bytes, if need be inside a token. So a long text is given in pieces of up to 24 kB
   that share 8 kB, and only between pieces there is an empty line, where gitleaks likes to cut.
 - One message or document is never divided over two batches. One above 4 MiB or with a zero byte, a damaged line and a line above
-  8 MiB are refused and counted. A line above 16,000 bytes becomes `[removed: long-line]`.
+  8 MiB are refused and counted. Bytes that are no UTF-8 become `\ufffd`. A line above 16,000 bytes becomes `[removed: long-line]`.
 
 ## Index
 

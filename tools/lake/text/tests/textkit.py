@@ -45,6 +45,13 @@ BEGIN = "-----BEGIN PRIVATE" + " KEY-----"
 END = "-----END PRIVATE" + " KEY-----"
 KEY = key_lines("key")
 SERVICE = service_key("service")
+
+
+def key_in_one_line(name, more):
+    """A file of a cloud service: the whole key in one line, and other fields behind it."""
+    return '{"private_key":"%s\\n%s\\n%s\\n",%s' % (BEGIN, "\\n".join(key_lines(name)), END, more)
+
+
 PLANTED = {
     "service key": [SERVICE],
     "service key that asks to be allowed": ["x " + service_key("allowed") + " # gitleaks" + ":allow"],
@@ -61,14 +68,32 @@ PLANTED = {
     "bank number in one piece": ["to BG11ABCD12345678901234 please"],
     "short bank number": ["to NO11 1234 5678 901 please"],
     "mail address": ["ask invented.person@mail.example today"],
+    "mail address that begins with true": ["ask trueman.jones@mail.example today"],
+    "mail address with false in it": ["ask jan.falsetti@mail.example today"],
+    "mail address that ends in null": ["ask jan.invented@mail.null today"],
+    "mail address with the alphabet": ["ask abcdefghijklmnopqrstuvwxyz@mail.example today"],
+    "service key with false in it": [service_key("false")[:-8] + "FalseXyz"],
+    "login that begins with test": ["curl -u invented:test9876words https://mail.example/ today"],
+    "key in one line before false": [key_in_one_line("before false", '"disabled":false}')],
+    "key in one line before null": [key_in_one_line("before null", '"owner":null')],
     "phone number": ["call +359 00 123 4567 today"],
     "phone number at home": ["call 0999123456 today"],
     "phone number in groups": ["call (555) 010-1234 today"],
+    "phone number in pairs": ["call 0999 12 34 56 today"],
+    "phone number in pairs with hyphens": ["call 0999-12-34-57 today"],
+    "phone number in pairs only": ["call 09 12 34 56 78 today"],
+    "phone number with a short area code": ["call 09 981 2345 today"],
+    "phone number with an area code in brackets": ["call (09) 981 23 45 today"],
+    "phone number in groups of four": ["call 099 7946 0958 today"],
+    "phone number with a long area code": ["call 09999 960123 today"],
     "private network address": ["on 192.168.77.88:80 now"],
     "private network address of ten": ["on http://10.77.88.99/x now"],
     "private network address, version 6": ["on fd77:88::99 now"],
 }
-KEYS = {"key": 8, "no end": 8, "no begin": 8, "quoted": 8, "quoted, no end": 8, "indented": 3, "program": 8, "headers": 2}
+KEYS = {"key": 8, "no end": 8, "no begin": 8, "quoted": 8, "quoted, no end": 8, "indented": 3, "program": 8, "headers": 2,
+        "before false": 8, "before null": 8}
 SECRETS = [line for name, count in KEYS.items() for line in key_lines(name, count)] + [
     SERVICE, service_key("allowed"), google_token("google"), "BG11 ABCD", "BG11ABCD", "NO11 1234", "invented.person", "123 4567",
-    "0999123456", "010-1234", "192.168.77.88", "10.77.88.99", "fd77:88"]
+    "0999123456", "010-1234", "192.168.77.88", "10.77.88.99", "fd77:88",
+    "trueman", "falsetti", "jan.invented", "abcdefghijklm", service_key("false")[:-8], "test9876", "12 34 5", "12-34-57", "981 23",
+    "7946 0958", "960123"]

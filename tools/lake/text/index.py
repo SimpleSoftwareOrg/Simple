@@ -123,8 +123,19 @@ def time_of(row):
         return None
 
 
+def as_message(row):
+    """A message typed while the agent was busy stands in an attachment; here it gets the form of all others."""
+    note = row.get("attachment")
+    if row.get("type") != "attachment" or not isinstance(note, dict) or note.get("type") != "queued_command":
+        return row
+    sender = note.get("origin")
+    typed = isinstance(sender, dict) and sender.get("kind") == "human"
+    return {**note, "type": "user", "message": {"content": note.get("prompt")}} if typed else row
+
+
 def spoken(row):
     """What the user or the assistant wrote in this row; empty for tool output, thinking and what the program put in."""
+    row = as_message(row)
     message, sender = row.get("message"), row.get("origin")
     if row.get("type") not in ("user", "assistant") or not isinstance(message, dict) or any(row.get(name) for name in NOT_SPOKEN):
         return ""
@@ -140,7 +151,8 @@ def spoken(row):
 def message_of(line, place):
     try:
         row = json.loads(line if len(line) <= LINE_MOST else b"")
-        return Message(row.get("type"), time_of(row), spoken(row).encode("utf-8", "replace"), place, 0)
+        origin = "assistant" if row.get("type") == "assistant" else "user"
+        return Message(origin, time_of(row), spoken(row).encode("utf-8", "replace"), place, 0)
     except (ValueError, AttributeError, RecursionError):
         return Message(None, None, b"", place, 1)
 
@@ -158,7 +170,8 @@ def read_transcript(stream, source):
 
 
 def read_document(stream, source):
-    yield Message("document", source.changed // 1000000, stream.read(clean.BATCH_MOST + 1), source.size, 0)
+    text = stream.read(clean.BATCH_MOST + 1).decode("utf-8", "replace").encode("utf-8")
+    yield Message("document", source.changed // 1000000, text, source.size, 0)
 
 
 READERS = {"transcripts": (".jsonl", read_transcript), "documents": (".md", read_document)}
@@ -224,8 +237,7 @@ def passages_of(text):
             passage = b""
         while len(line) > PASSAGE_MOST:
             end = line.rfind(b" ", 1, PASSAGE_MOST) + 1 or PASSAGE_MOST
-            while line[end] & 0xC0 == 0x80:
-                end -= 1
+            end = next((place for place in range(end, end - 4, -1) if line[place] & 0xC0 != 0x80), end)
             yield line[:end]
             line = line[end:]
         passage += line

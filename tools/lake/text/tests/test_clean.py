@@ -1,6 +1,8 @@
 import pathlib
+import re
 import sys
 import tempfile
+import tomllib
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -11,6 +13,8 @@ clean = textkit.load("clean")
 FALSE_FRIENDS = """the share 0.0512345678 of version 1.2.3
 at 2026-01-02 03:04:05 or 2026-01-02T03:04:05Z on 127.0.0.1:80
 commit dd8730134abcdd8730134abcdd8730134abcdd87 and SHA1 of it
+01.02.2026 12:30, 01.02.26 12:30, 01-02-2026 10:20:30, 2026-01-02 03-04-05 and backup-2026-01-02-03-04-05
+2026-01-02 1234 5678, 2026/01/02 123 4567, mode 0644 0755 and 0.05 123 4567
 12,345,678 rows, 1234567890 bytes, port 18050, #1234, +12 lines
 tools/lake/text/clean.py and @someone and a@b
 
@@ -75,6 +79,17 @@ class Clean(unittest.TestCase):
 
     def test_a_report_with_another_exit_code_is_refused(self):
         self.refuses(self.program('#!/bin/sh\n"%s" "$@"\nexit 1\n' % textkit.GITLEAKS))
+
+    def test_the_rules_of_gitleaks_are_those_of_the_program_without_its_allowlists(self):
+        own = re.search(rb'title = "gitleaks config"[\t\n\r -~]*', pathlib.Path(textkit.GITLEAKS).read_bytes())[0]
+        rules = {rule.pop("id"): rule for rule in tomllib.loads(own.decode("ascii"))["rules"]}
+        ours = tomllib.loads(clean.RULES.read_text(encoding="utf-8"))
+        self.assertEqual(sorted(ours), ["rules", "title"])
+        self.assertFalse([rule["id"] for rule in ours["rules"] if any("allow" in word for word in rule)])
+        taken = {rule.pop("id"): rule for rule in ours["rules"]}
+        for name, rule in rules.items():
+            if name not in ("generic-api-key", "private-key") and "path" not in rule:
+                self.assertEqual(taken.get(name), {word: rule[word] for word in rule if word not in ("description", "allowlists")}, name)
 
     def test_ordinary_technical_text_stays_byte_for_byte(self):
         self.assertEqual(self.one(FALSE_FRIENDS), FALSE_FRIENDS)

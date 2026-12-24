@@ -1,5 +1,6 @@
 import contextlib
 import io
+import itertools
 import json
 import os
 import pathlib
@@ -32,6 +33,12 @@ def said(role, content, **more):
 
 def spoken(role, text):
     return said(role, [{"type": "text", "text": text}])
+
+
+def queued(prompt, sender, **more):
+    """A message that reached the agent while it was busy."""
+    note = {"type": "queued_command", "commandMode": "prompt", "prompt": prompt, "origin": sender and {"kind": sender}, **more}
+    return json.dumps({"type": "attachment", "timestamp": "2026-01-02T03:04:05.678Z", "attachment": note}) + "\n"
 
 
 class Home(unittest.TestCase):
@@ -137,10 +144,18 @@ class Taken(Home):
                    said("user", MARKER, origin={"kind": "task-notification"}), said("user", "typed", origin={"kind": "human"}),
                    said("user", "<local-command-stdout>" + MARKER), said("user", "<bash-stdout>" + MARKER),
                    said("user", "kept <system-reminder>" + MARKER + "\n</system-reminder>words"),
-                   json.dumps({"type": "attachment", "text": MARKER}) + "\n")
+                   queued(MARKER, "task-notification", commandMode="task-notification"), queued(MARKER, "peer", isMeta=True),
+                   queued(MARKER, "coordinator"), queued(MARKER, None), queued(MARKER, "human", type="invented"))
         self.good()
         self.assertEqual(self.texts(), ["asked", "answered", "asked in one text", "typed", "kept words"])
         self.assertFalse(self.stored(MARKER))
+
+    def test_what_a_human_typed_while_the_agent_was_busy_is_taken(self):
+        self.write("one.jsonl", spoken("user", "asked"), queued("typed meanwhile", "human"),
+                   queued([{"type": "text", "text": "typed with a picture"}, {"type": "image", "source": MARKER}], "human"))
+        self.good()
+        self.assertEqual([(row[3], row[4], row[5]) for row in self.rows()],
+                         [("user", 1767323045678, text) for text in ("asked", "typed meanwhile", "typed with a picture")])
 
     def test_a_passage_knows_project_path_number_origin_and_time(self):
         self.write("one.jsonl", spoken("user", "first"), spoken("assistant", "second"))
@@ -178,6 +193,23 @@ class Taken(Home):
         self.assertTrue(all(len(text.encode()) <= 2048 for text in texts))
         self.assertEqual("".join(text for text in texts if "word" not in text), "x" + "\u20ac" * 2500)
         self.assertEqual(" ".join(text for text in texts if "word" in text), ("word " * 1500).strip())
+
+    def test_bytes_that_are_no_text_become_marks_and_the_next_document_is_read(self):
+        for name, before in (("one.md", b""), ("two.md", b"x"), ("three.md", b"words " * 300)):
+            (self.notes / name).write_bytes(before + b"\xaf" * 3000)
+        self.note("zebra.md", "good words")
+        self.good()
+        texts = self.texts()
+        self.assertEqual(sum(text.count("\ufffd") for text in texts), 9000)
+        self.assertTrue(all(len(text.encode()) <= 2048 for text in texts))
+        self.assertEqual(self.hits("good"), 1)
+
+    def test_a_cut_moves_on_also_where_no_character_begins(self):
+        for text in (b"\xaf" * 5000, b"x" + b"\xaf" * 5000, b"x \xaf" * 2000):
+            parts = list(itertools.islice(index.passages_of(text), 100))
+            self.assertEqual(b"".join(parts), text)
+            self.assertLess(len(parts), 5)
+            self.assertLessEqual(max(map(len, parts)), 2048)
 
     def test_a_word_with_an_underscore_is_one_word(self):
         self.note("one.md", "call usage_time_read here")
