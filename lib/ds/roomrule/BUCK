@@ -1,0 +1,35 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "roomrule",
+    srcs = [
+        "src/roomrule_brake.c",
+        "src/roomrule_lets.c",
+        "src/roomrule_room.c",
+    ],
+    headers = ["roomrule.h"],
+    exported_deps = ["//lib/ds/demand:demand"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "roomrule_kit",
+    srcs = ["tests/roomrule_kit.c"],
+    headers = ["tests/roomrule_kit.h"],
+    exported_deps = [":roomrule"],
+)
+
+c_test(name = "roomrule_room_test", srcs = ["tests/roomrule_room_test.c"], deps = [":roomrule_kit"])
+
+c_test(name = "roomrule_writers_test", srcs = ["tests/roomrule_writers_test.c"], deps = [":roomrule_kit"])
+
+c_test(
+    name = "roomrule_days_test",
+    srcs = ["tests/roomrule_days_test.c"],
+    deps = [
+        ":roomrule_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "roomrule_fuzz", srcs = ["tests/roomrule_fuzz.c"], deps = [":roomrule_kit"])
