@@ -30,6 +30,8 @@ let stale = false;
 let drops = 0;
 let blocked = 0;
 let said = 0;
+let keying = false;
+const HELD_KEYS = ["Control", "Alt", "Shift", "Meta", "CapsLock", "Insert"];
 let saying = "";
 let from = null;
 
@@ -197,8 +199,20 @@ function heard(source, message) {
   if (message.type === "action") message.json.split("\n").filter(Boolean).forEach(acted);
 }
 
+function keyed(event) {
+  if (event.repeat || HELD_KEYS.includes(event.key)) return;
+  keying = true;
+  stale = false;
+  pressed = Math.min(event.timeStamp, performance.now());
+  if (unsettled(pressed)) pressed = 0;
+}
+
+function released(event) {
+  if (!HELD_KEYS.includes(event.key)) keying = false;
+}
+
 function activated(event) {
-  if (!event.target.closest?.("[data-jui-a11y]")) return;
+  if (keying || !event.target.closest?.("[data-jui-a11y]")) return;
   pressed = performance.now();
   stale = unsettled(pressed);
   if (stale) held();
@@ -219,10 +233,9 @@ export async function openShell(name, table, keeps, lists) {
   window.addEventListener("drop", guard, true);
   byId("screen").addEventListener("pointerdown", down);
   byId("screen").addEventListener("pointerup", up);
-  window.addEventListener("keydown", () => {
-    stale = false;
-    pressed = performance.now();
-  }, true);
+  window.addEventListener("keydown", keyed, true);
+  window.addEventListener("keyup", (event) => setTimeout(released, 0, event), true);
+  window.addEventListener("blur", released);
   window.addEventListener("click", activated, true);
   timer = setTimeout(cannot, DRAW_MS);
   setTimeout(slow, SLOW_MS);
