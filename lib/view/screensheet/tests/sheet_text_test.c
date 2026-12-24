@@ -131,12 +131,40 @@ static void t_the_longest_sheet_is_at_most_65535(ctest_t *test) {
     CHECK(test, screensheet_write(&g_sheet, 65535, &written));
 }
 
+static void t_names_end_at_24_values_at_48_and_titles_at_40(ctest_t *test) {
+    CHECK(test, text_comes_back("order abcdefghijklmnopqrstuvwx", CLUB_MAX));
+    CHECK(test, !text_reads("order abcdefghijklmnopqrstuvwxy", CLUB_MAX));
+    CHECK(test, text_comes_back("set a k 123456789012345678901234567890123456789012345678", CLUB_MAX));
+    CHECK(test, !text_reads("set a k 1234567890123456789012345678901234567890123456789", CLUB_MAX));
+    CHECK(test, text_comes_back("title 1234567890123456789012345678901234567890", CLUB_MAX));
+    CHECK(test, !text_reads("title 12345678901234567890123456789012345678901", CLUB_MAX));
+    CHECK_EQ_U64(test, SCREENSHEET_FULL, 1);
+    CHECK_EQ_U64(test, SCREENSHEET_HALF, 2);
+    CHECK_EQ_U64(test, SCREENSHEET_THIRD, 3);
+}
+
+static bool text_is_refused(void) {
+    core_buf_t written;
+    return core_buf_init(&written, g_out, sizeof g_out) && !screensheet_write(&g_sheet, CLUB_MAX, &written) && core_buf_len(&written) == 0;
+}
+
+static void t_counts_and_lengths_that_disagree_are_not_written(ctest_t *test) {
+    CHECK(test, text_reads("order a", CLUB_MAX));
+    g_sheet.has_order = 0;
+    CHECK(test, text_is_refused());
+    CHECK(test, text_reads("title Abcd", CLUB_MAX));
+    g_sheet.title_bytes = SCREENLINE_TITLE_BYTES + 1;
+    CHECK(test, text_is_refused());
+}
+
 CTEST_SUITE("screensheet_text",
     { "what_is_written_is_what_was_read", t_what_is_written_is_what_was_read },
     { "lines_in_another_order_are_not_a_sheet", t_lines_in_another_order_are_not_a_sheet },
     { "a_name_stands_once_and_sorted_lists_are_sorted", t_a_name_stands_once_and_sorted_lists_are_sorted },
     { "a_known_line_is_read_strictly", t_a_known_line_is_read_strictly },
     { "a_hidden_sign_in_the_title_is_not_written", t_a_hidden_sign_in_the_title_is_not_written },
+    { "names_end_at_24_values_at_48_and_titles_at_40", t_names_end_at_24_values_at_48_and_titles_at_40 },
+    { "counts_and_lengths_that_disagree_are_not_written", t_counts_and_lengths_that_disagree_are_not_written },
     { "the_longest_sheet_is_at_most_65535", t_the_longest_sheet_is_at_most_65535 },
     { "a_sheet_of_1024_bytes_passes_and_1025_does_not", t_a_sheet_of_1024_bytes_passes_and_1025_does_not },
     { "the_room_of_4096_is_handed_in", t_the_room_of_4096_is_handed_in },

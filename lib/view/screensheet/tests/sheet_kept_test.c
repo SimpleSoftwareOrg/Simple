@@ -88,11 +88,23 @@ static void t_a_kept_line_with_a_known_word_is_not_written(ctest_t *test) {
     CHECK_EQ_U64(test, core_buf_len(&written), 0);
 }
 
+static void t_a_kept_room_with_an_empty_or_indented_line_is_not_written(ctest_t *test) {
+    static const char *const bad[] = {"later\n\nlater", " later"};
+    core_buf_t written;
+    for (size_t index = 0; index < 2; index++) {
+        CHECK(test, read_in_room("", 100));
+        core_buf_put_str(&g_sheet.kept, core_str_from_cstr(bad[index]));
+        CHECK(test, core_buf_init(&written, g_out, sizeof g_out));
+        CHECK(test, !screensheet_write(&g_sheet, CLUB_MAX, &written));
+    }
+}
+
 CTEST_SUITE("screensheet_kept",
     { "unknown_lines_survive_and_stand_at_the_end", t_unknown_lines_survive_and_stand_at_the_end },
     { "only_the_six_words_are_known", t_only_the_six_words_are_known },
     { "a_line_of_647_is_kept_in_a_room_of_647", t_a_line_of_647_is_kept_in_a_room_of_647 },
     { "in_a_room_of_646_the_sheet_is_shown_and_marked", t_in_a_room_of_646_the_sheet_is_shown_and_marked },
     { "a_kept_line_with_a_known_word_is_not_written", t_a_kept_line_with_a_known_word_is_not_written },
+    { "a_kept_room_with_an_empty_or_indented_line_is_not_written", t_a_kept_room_with_an_empty_or_indented_line_is_not_written },
     { "a_line_after_a_full_room_is_not_kept", t_a_line_after_a_full_room_is_not_kept },
     { "an_unreadable_sheet_leaves_nothing_kept", t_an_unreadable_sheet_leaves_nothing_kept })
