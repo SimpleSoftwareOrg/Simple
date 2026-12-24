@@ -65,6 +65,10 @@ for keyfile in key raw-key; do
   check "stdout is the event stream, untouched ($keyfile)" "$(cat "$here/events.jsonl")" "$(cat "$work/out")"
   check "stderr has one readable line per event ($keyfile)" "$(cat "$here/events.log")" "$(cat "$work/err")"
 done
+mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools"
+folder=/work/repo/gate/toolchains/prefetched
+check "JUI's tools are named where they are mounted, for OpenCode" 7 "$(status inside --volume="$work/key:/run/factory/model.key:ro" \
+  --volume="$work/opencode:/usr/local/bin/opencode:ro" --volume="$work/toolchains:$folder:ro" --env=STUB_TOOLS="$folder/jui-tools" "$tag" factory-agent)"
 printf '#!/bin/sh\nexit 69\n' > "$work/ends"
 chmod 755 "$work/ends"
 check "69 from OpenCode is passed on as 1" 1 "$(status inside --volume="$work/key:/run/factory/model.key:ro" \
@@ -166,9 +170,7 @@ check "and it says so" "factory-agent: the runs before used up this hour's reque
 before="$(login_state)"
 check "the exit code is agy's" 7 "$(status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test)"
 check "the original login is unchanged" "$before" "$(login_state)"
-mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools"
-folder=/work/repo/gate/toolchains/prefetched
-check "JUI's tools are named where they are mounted" 7 "$(status inside "${with_login[@]}" \
+check "JUI's tools are named where they are mounted, for agy" 7 "$(status inside "${with_login[@]}" \
   --volume="$work/toolchains:$folder:ro" --env=STUB_TOOLS="$folder/jui-tools" "$tag" factory-agent agy gemini-test)"
 check "69 from agy itself is not the 69 of a missing way out" 1 \
   "$(status inside "${with_login[@]}" --env=STUB_ENDS=69 "$tag" factory-agent agy gemini-test)"

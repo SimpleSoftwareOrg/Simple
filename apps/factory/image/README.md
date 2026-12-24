@@ -40,6 +40,9 @@ otherwise OpenCode's exit code, but 1 when that is 69 or 75 (see below).
   updates, `init` and `user_input` are left out, and the key is replaced by `[key]`), and whatever OpenCode itself writes there. An event of
   an unexpected shape gives the line `event: unreadable`; stdout has it unchanged like every other.
 
+For both engines: when the toolchains folder holds `jui-tools` (`../launch/tools-folder` makes such a folder), `JUI_TOOLS_CACHE` names it, and
+JUI's checks download nothing. An esbuild version that is not in it would be fetched, which only a container with a network can do.
+
 The key is in OpenCode's environment, so the agent's own shell commands can read it, as they can read the mounted file.
 
 ## factory-agent agy gemini-MODEL
@@ -56,8 +59,6 @@ before the start, because the page tells what to do about it: when the agent its
   the run, and it is gone with the container in any case.
 - **Temporary files.** `TMPDIR` is `/run/factory/tmp`, a memory disk of 2 GiB on which programs start, so that a build can run what it
   made (#839). The start is refused (66, nothing copied) when nothing starts there, or when something starts in `$HOME`, beside the login.
-- **JUI's tools.** When the toolchains folder holds `jui-tools` (`../launch/tools-folder` makes such a folder), `JUI_TOOLS_CACHE` names it:
-  JUI's checks then download nothing.
 - **The way out.** The container has no network. `/run/factory/out` is the folder of `apps/factory/out`: the start opens port 443 of the loopback
   address as its inner end and asks for an address that is not listed until the refusal (403) comes, for up to 10 seconds. An open port
   alone says nothing: the inner end opens it also when nobody is behind it. agy trusts that way's own certificate (`SSL_CERT_FILE`).

@@ -65,7 +65,10 @@ apps/factory/launch/tools-folder TREE TOOLCHAINS PACKAGE OUT
 as text, decide what is taken. `PACKAGE` is npm's `@esbuild/linux-x64` package of that version, which you download. `TOOLCHAINS` is
 the folder of prefetched toolchain trees; `OUT` is a new folder with copies of them and `jui-tools/`, and `FACTORY_TOOLCHAINS` names it.
 The script downloads nothing, and when the sum is wrong or `OUT` exists, it makes nothing. When JUI raises its esbuild version, make the
-folder anew from the new main.
+folder anew from the new main. The launcher says when that is due: at each start, as its last line, and once more when it changes while the factory
+runs (it looks after each refresh, one minute apart). It reads JUI's pinned version from its own local mirror, asks no network for it and refuses
+nothing; without a version there it says "could not be compared". The line goes to the launcher's stderr. An operator's script that starts the
+launcher as a service has to show the end of that output, or nobody reads it; later warnings can push the line out of a short end.
 
 ## Start and stop
 
