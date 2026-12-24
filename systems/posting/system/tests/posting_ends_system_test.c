@@ -10,6 +10,15 @@
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum { ENDS_POST = 31, ENDS_CHANNEL = 1 };
+enum {
+    ENDS_SEEN_BOT = 0xEE,
+    ENDS_SEEN_FEED = 0xEC,
+    ENDS_SEEN_BUSINESS = 0xEE,
+    ENDS_SEEN_CONTAINER = 0x1EC,
+    ENDS_SEEN_PUBLISH = 0xEE
+};
+_Static_assert((ENDS_SEEN_BOT | ENDS_SEEN_FEED | ENDS_SEEN_BUSINESS) == 0xEE, "the sends see every result together");
+_Static_assert((ENDS_SEEN_CONTAINER | ENDS_SEEN_PUBLISH) == 0x1EE, "the two steps see every result together");
 enum { ENDS_BOT = 1, ENDS_BUSINESS = 3, ENDS_FEED = 4, ENDS_PHOTO = 5 };
 
 typedef enum ends_stage {
@@ -268,14 +277,29 @@ static void ends_walk(ctest_t *test, const ends_case *given) {
     }
 }
 
-static void t_ends_send_leaves_book_and_queue_alike(ctest_t *test) {
-    static const ends_case cases[7] = {
-        {ENDS_STAGE_SEND, ENDS_BOT, 1u}, {ENDS_STAGE_SEND, ENDS_BOT, 2u}, {ENDS_STAGE_SEND, ENDS_BOT, 3u},
-        {ENDS_STAGE_SEND, ENDS_FEED, 1u}, {ENDS_STAGE_SEND, ENDS_BUSINESS, 1u}, {ENDS_STAGE_SEND, ENDS_BUSINESS, 2u},
-        {ENDS_STAGE_SEND, ENDS_BUSINESS, 3u}};
+static void ends_walk_classes(ctest_t *test, ends_stage stage, uint8_t service, uint8_t classes) {
+    for (uint8_t outcome_class = 1u; outcome_class <= classes; outcome_class++) {
+        ends_case given = {stage, service, outcome_class};
+        ends_walk(test, &given);
+    }
+}
+
+static void t_ends_bot_send_leaves_book_and_queue_alike(ctest_t *test) {
     ends_seen = 0u;
-    for (uint32_t index = 0; index < 7u; index++) ends_walk(test, &cases[index]);
-    CHECK_EQ_U64(test, ends_seen, 0xEEu);
+    ends_walk_classes(test, ENDS_STAGE_SEND, ENDS_BOT, 3u);
+    CHECK_EQ_U64(test, ends_seen, ENDS_SEEN_BOT);
+}
+
+static void t_ends_feed_send_leaves_book_and_queue_alike(ctest_t *test) {
+    ends_seen = 0u;
+    ends_walk_classes(test, ENDS_STAGE_SEND, ENDS_FEED, 1u);
+    CHECK_EQ_U64(test, ends_seen, ENDS_SEEN_FEED);
+}
+
+static void t_ends_business_send_leaves_book_and_queue_alike(ctest_t *test) {
+    ends_seen = 0u;
+    ends_walk_classes(test, ENDS_STAGE_SEND, ENDS_BUSINESS, 3u);
+    CHECK_EQ_U64(test, ends_seen, ENDS_SEEN_BUSINESS);
 }
 
 static void t_ends_check_leaves_book_and_queue_alike(ctest_t *test) {
@@ -283,24 +307,24 @@ static void t_ends_check_leaves_book_and_queue_alike(ctest_t *test) {
     ends_walk(test, &given);
 }
 
-static void t_ends_two_steps_leave_book_and_queue_alike(ctest_t *test) {
+static void t_ends_container_leaves_book_and_queue_alike(ctest_t *test) {
     ends_seen = 0u;
-    for (uint8_t outcome_class = 1u; outcome_class <= 2u; outcome_class++) {
-        ends_case container = {ENDS_STAGE_CONTAINER, ENDS_PHOTO, outcome_class};
-        ends_case publish = {ENDS_STAGE_PUBLISH, ENDS_PHOTO, outcome_class};
-        ends_walk(test, &container);
-        ends_walk(test, &publish);
-    }
-    CHECK_EQ_U64(test, ends_seen, 0x1EEu);
+    ends_walk_classes(test, ENDS_STAGE_CONTAINER, ENDS_PHOTO, 2u);
+    CHECK_EQ_U64(test, ends_seen, ENDS_SEEN_CONTAINER);
 }
 
-static void t_ends_edit_and_delete_leave_book_and_queue_alike(ctest_t *test) {
-    for (uint8_t outcome_class = 1u; outcome_class <= 2u; outcome_class++) {
-        ends_case edited = {ENDS_STAGE_EDIT, ENDS_BOT, outcome_class};
-        ends_case removed = {ENDS_STAGE_DELETE, ENDS_BOT, outcome_class};
-        ends_walk(test, &edited);
-        ends_walk(test, &removed);
-    }
+static void t_ends_publish_leaves_book_and_queue_alike(ctest_t *test) {
+    ends_seen = 0u;
+    ends_walk_classes(test, ENDS_STAGE_PUBLISH, ENDS_PHOTO, 2u);
+    CHECK_EQ_U64(test, ends_seen, ENDS_SEEN_PUBLISH);
+}
+
+static void t_ends_edit_leaves_book_and_queue_alike(ctest_t *test) {
+    ends_walk_classes(test, ENDS_STAGE_EDIT, ENDS_BOT, 2u);
+}
+
+static void t_ends_delete_leaves_book_and_queue_alike(ctest_t *test) {
+    ends_walk_classes(test, ENDS_STAGE_DELETE, ENDS_BOT, 2u);
 }
 
 static bool ends_withdraw_because(uint8_t reason) {
@@ -350,7 +374,11 @@ static void t_ends_what_cannot_be_deleted_is_told_to_a_person(ctest_t *test) {
 CTEST_SUITE("posting_ends_system",
             {"a_post_withdrawn_in_the_air_is_deleted", t_ends_a_post_withdrawn_in_the_air_is_deleted},
             {"what_cannot_be_deleted_is_told_to_a_person", t_ends_what_cannot_be_deleted_is_told_to_a_person},
-            {"send_leaves_book_and_queue_alike", t_ends_send_leaves_book_and_queue_alike},
+            {"bot_send_leaves_book_and_queue_alike", t_ends_bot_send_leaves_book_and_queue_alike},
+            {"feed_send_leaves_book_and_queue_alike", t_ends_feed_send_leaves_book_and_queue_alike},
+            {"business_send_leaves_book_and_queue_alike", t_ends_business_send_leaves_book_and_queue_alike},
             {"check_leaves_book_and_queue_alike", t_ends_check_leaves_book_and_queue_alike},
-            {"two_steps_leave_book_and_queue_alike", t_ends_two_steps_leave_book_and_queue_alike},
-            {"edit_and_delete_leave_book_and_queue_alike", t_ends_edit_and_delete_leave_book_and_queue_alike})
+            {"container_leaves_book_and_queue_alike", t_ends_container_leaves_book_and_queue_alike},
+            {"publish_leaves_book_and_queue_alike", t_ends_publish_leaves_book_and_queue_alike},
+            {"edit_leaves_book_and_queue_alike", t_ends_edit_leaves_book_and_queue_alike},
+            {"delete_leaves_book_and_queue_alike", t_ends_delete_leaves_book_and_queue_alike})

@@ -193,20 +193,36 @@ static void t_every_call_goes_out_while_nothing_changed(ctest_t *test) {
     for (check_way way = CHECK_AT_ONCE; way < CHECK_WAYS; way++) check_one_way(test, CHECK_NOTHING, way);
 }
 
-static void t_no_call_follows_a_change_at_any_step(ctest_t *test) {
-    for (check_change change = CHECK_CANCELLED; change < CHECK_CHANGES; change++) check_one_way(test, change, CHECK_AT_ONCE);
+static void check_post_changes(ctest_t *test, check_way way) {
+    for (check_change change = CHECK_CANCELLED; change < CHECK_PLACE_MOVED; change++) check_one_way(test, change, way);
 }
 
-static void t_no_call_follows_a_change_and_a_restart(ctest_t *test) {
-    for (check_change change = CHECK_CANCELLED; change < CHECK_CHANGES; change++) {
-        check_one_way(test, change, CHECK_AFTER_RESTART);
-    }
+static void check_setup_changes(ctest_t *test, check_way way) {
+    for (check_change change = CHECK_PLACE_MOVED; change < CHECK_CHANGES; change++) check_one_way(test, change, way);
 }
 
-static void t_no_call_follows_a_change_while_switched_off(ctest_t *test) {
-    for (check_change change = CHECK_CANCELLED; change < CHECK_CHANGES; change++) {
-        check_one_way(test, change, CHECK_AFTER_SWITCH_ON);
-    }
+static void t_no_call_follows_a_change_of_the_post_at_any_step(ctest_t *test) {
+    check_post_changes(test, CHECK_AT_ONCE);
+}
+
+static void t_no_call_follows_a_change_of_the_setup_at_any_step(ctest_t *test) {
+    check_setup_changes(test, CHECK_AT_ONCE);
+}
+
+static void t_no_call_follows_a_change_of_the_post_and_a_restart(ctest_t *test) {
+    check_post_changes(test, CHECK_AFTER_RESTART);
+}
+
+static void t_no_call_follows_a_change_of_the_setup_and_a_restart(ctest_t *test) {
+    check_setup_changes(test, CHECK_AFTER_RESTART);
+}
+
+static void t_no_call_follows_a_change_of_the_post_while_switched_off(ctest_t *test) {
+    check_post_changes(test, CHECK_AFTER_SWITCH_ON);
+}
+
+static void t_no_call_follows_a_change_of_the_setup_while_switched_off(ctest_t *test) {
+    check_setup_changes(test, CHECK_AFTER_SWITCH_ON);
 }
 
 static void check_repeat(ctest_t *test, const check_place *place, uint16_t operation) {
@@ -228,7 +244,12 @@ static void t_the_channel_itself_checks_every_call(ctest_t *test) {
 
 CTEST_SUITE("posting_call_check_system",
             {"every_call_goes_out_while_nothing_changed", t_every_call_goes_out_while_nothing_changed},
-            {"no_call_follows_a_change_at_any_step", t_no_call_follows_a_change_at_any_step},
-            {"no_call_follows_a_change_and_a_restart", t_no_call_follows_a_change_and_a_restart},
-            {"no_call_follows_a_change_while_switched_off", t_no_call_follows_a_change_while_switched_off},
+            {"no_call_follows_a_change_of_the_post_at_any_step", t_no_call_follows_a_change_of_the_post_at_any_step},
+            {"no_call_follows_a_change_of_the_setup_at_any_step", t_no_call_follows_a_change_of_the_setup_at_any_step},
+            {"no_call_follows_a_change_of_the_post_and_a_restart", t_no_call_follows_a_change_of_the_post_and_a_restart},
+            {"no_call_follows_a_change_of_the_setup_and_a_restart", t_no_call_follows_a_change_of_the_setup_and_a_restart},
+            {"no_call_follows_a_change_of_the_post_while_switched_off",
+             t_no_call_follows_a_change_of_the_post_while_switched_off},
+            {"no_call_follows_a_change_of_the_setup_while_switched_off",
+             t_no_call_follows_a_change_of_the_setup_while_switched_off},
             {"the_channel_itself_checks_every_call", t_the_channel_itself_checks_every_call})

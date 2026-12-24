@@ -6,9 +6,9 @@
 #include "ctest/ctest.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 
-enum { FRONT_NUMBER = CLUB_FRONT + 1, LEAST_POINTS = 12, CALL_CASES = 3 };
+enum { FRONT_NUMBER = CLUB_FRONT + 1, LEAST_POINTS = 12, CALL_CASES = 5 };
 
-static const club_sim_range call_ranges[CALL_CASES] = {{1, 10}, {11, 22}, {23, 34}};
+static const club_sim_range call_ranges[CALL_CASES] = {{1, 5}, {6, 10}, {11, 16}, {17, 22}, {23, 34}};
 
 static const char LIST[] = "\"action\":\"list\"";
 
@@ -55,16 +55,28 @@ static uint32_t sweep(ctest_t *test, club_sim_range range) {
     return answered;
 }
 
-static void t_a_reply_never_leaves_before_its_commit_at_points_1_to_10(ctest_t *test) {
-    CHECK(test, sweep(test, call_ranges[0]) < call_ranges[0].last);
+static void sweep_before_the_answer(ctest_t *test, club_sim_range range) {
+    CHECK(test, sweep(test, range) <= range.last - range.first);
 }
 
-static void t_a_reply_never_leaves_before_its_commit_at_points_11_to_22(ctest_t *test) {
-    CHECK(test, sweep(test, call_ranges[1]) > 0);
+static void t_a_reply_never_leaves_before_its_commit_at_points_1_to_5(ctest_t *test) {
+    sweep_before_the_answer(test, call_ranges[0]);
+}
+
+static void t_a_reply_never_leaves_before_its_commit_at_points_6_to_10(ctest_t *test) {
+    sweep_before_the_answer(test, call_ranges[1]);
+}
+
+static void t_a_reply_never_leaves_before_its_commit_at_points_11_to_16(ctest_t *test) {
+    sweep_before_the_answer(test, call_ranges[2]);
+}
+
+static void t_a_reply_never_leaves_before_its_commit_at_points_17_to_22(ctest_t *test) {
+    CHECK(test, sweep(test, call_ranges[3]) > 0);
 }
 
 static void t_a_reply_never_leaves_before_its_commit_at_points_23_to_34(ctest_t *test) {
-    CHECK(test, sweep(test, call_ranges[2]) > 0);
+    CHECK(test, sweep(test, call_ranges[4]) > 0);
 }
 
 static void t_the_split_sweeps_cover_every_crash_point_of_a_call_once(ctest_t *test) {
@@ -74,10 +86,14 @@ static void t_the_split_sweeps_cover_every_crash_point_of_a_call_once(ctest_t *t
 }
 
 CTEST_SUITE("club_crash_call",
-            {"a_reply_never_leaves_before_its_commit_at_points_1_to_10",
-             t_a_reply_never_leaves_before_its_commit_at_points_1_to_10},
-            {"a_reply_never_leaves_before_its_commit_at_points_11_to_22",
-             t_a_reply_never_leaves_before_its_commit_at_points_11_to_22},
+            {"a_reply_never_leaves_before_its_commit_at_points_1_to_5",
+             t_a_reply_never_leaves_before_its_commit_at_points_1_to_5},
+            {"a_reply_never_leaves_before_its_commit_at_points_6_to_10",
+             t_a_reply_never_leaves_before_its_commit_at_points_6_to_10},
+            {"a_reply_never_leaves_before_its_commit_at_points_11_to_16",
+             t_a_reply_never_leaves_before_its_commit_at_points_11_to_16},
+            {"a_reply_never_leaves_before_its_commit_at_points_17_to_22",
+             t_a_reply_never_leaves_before_its_commit_at_points_17_to_22},
             {"a_reply_never_leaves_before_its_commit_at_points_23_to_34",
              t_a_reply_never_leaves_before_its_commit_at_points_23_to_34},
             {"the_split_sweeps_cover_every_crash_point_of_a_call_once",

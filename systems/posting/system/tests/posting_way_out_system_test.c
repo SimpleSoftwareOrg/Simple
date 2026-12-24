@@ -5,7 +5,7 @@
 
 enum { WAY_BOT = 1, WAY_STORY = 32, WAY_NAME = 24, WAY_STEPS = 12, WAY_SUBJECT = 32, WAY_ROW = 1024,
        WAY_MOVED = APPROVAL_KIT_START + 3600, WAY_MOVED_AGAIN = APPROVAL_KIT_START + 7200, WAY_CANCELLED = 3,
-       WAY_STARTS = 15, WAY_IN_AIR = 3, WAY_TAILS = 9, WAY_REFUSALS = 6 };
+       WAY_STARTS = 5, WAY_IN_AIR = 3, WAY_TAILS = 9, WAY_REFUSALS = 6 };
 
 typedef struct way_step {
     char name[WAY_NAME];
@@ -13,8 +13,9 @@ typedef struct way_step {
     char by_hand;
 } way_step;
 
-static const char *const WAY_BEGINNINGS[WAY_STARTS] = {
-    "s", "sc", "scl", "scx", "scf", "sclw", "sclwc", "sclwcd", "sclwcx", "sclwcf", "sclma", "sclmac", "sclmacl", "sclmacx", "sclmacf"};
+static const char *const WAY_SENDING[WAY_STARTS] = {"s", "sc", "scl", "scx", "scf"};
+static const char *const WAY_WITHDRAWN[WAY_STARTS] = {"sclw", "sclwc", "sclwcd", "sclwcx", "sclwcf"};
+static const char *const WAY_MOVED_ONCE[WAY_STARTS] = {"sclma", "sclmac", "sclmacl", "sclmacx", "sclmacf"};
 static const char *const WAY_WAITING[WAY_IN_AIR] = {"sc", "sclwc", "sclmac"};
 static const char WAY_RIGHT_ANSWER[] = "ldl";
 static const char *const WAY_CHANGES[WAY_TAILS] = {"", "w", "e", "er", "ea", "eap", "eam", "k", "m"};
@@ -197,14 +198,26 @@ static void way_judge(ctest_t *test, const char *story) {
     CHECK(test, is_open);
 }
 
-static void t_way_out_of_every_state_and_every_named_step_works(ctest_t *test) {
+static void way_judge_changes(ctest_t *test, const char *const beginnings[WAY_STARTS]) {
     char story[WAY_STORY];
     for (size_t start = 0; start < WAY_STARTS; start++) {
         for (size_t tail = 0; tail < WAY_TAILS; tail++) {
-            (void)snprintf(story, sizeof story, "%s%s", WAY_BEGINNINGS[start], WAY_CHANGES[tail]);
+            (void)snprintf(story, sizeof story, "%s%s", beginnings[start], WAY_CHANGES[tail]);
             way_judge(test, story);
         }
     }
+}
+
+static void t_way_out_of_every_state_of_a_sending_and_every_named_step_works(ctest_t *test) {
+    way_judge_changes(test, WAY_SENDING);
+}
+
+static void t_way_out_of_every_state_of_a_withdrawal_and_every_named_step_works(ctest_t *test) {
+    way_judge_changes(test, WAY_WITHDRAWN);
+}
+
+static void t_way_out_of_every_state_of_a_correction_and_every_named_step_works(ctest_t *test) {
+    way_judge_changes(test, WAY_MOVED_ONCE);
 }
 
 static void way_answer_late(ctest_t *test, size_t start, char answer) {
@@ -278,7 +291,12 @@ static void t_way_out_of_a_rejected_text_whatever_the_channel_can(ctest_t *test)
 CTEST_SUITE("posting_way_out",
             {"of_a_rejected_text_whatever_the_channel_can", t_way_out_of_a_rejected_text_whatever_the_channel_can},
             {"when_the_number_of_a_live_post_is_not_known", t_way_out_when_the_number_of_a_live_post_is_not_known},
-            {"out_of_every_state_and_every_named_step_works", t_way_out_of_every_state_and_every_named_step_works},
+            {"out_of_every_state_of_a_sending_and_every_named_step_works",
+             t_way_out_of_every_state_of_a_sending_and_every_named_step_works},
+            {"out_of_every_state_of_a_withdrawal_and_every_named_step_works",
+             t_way_out_of_every_state_of_a_withdrawal_and_every_named_step_works},
+            {"out_of_every_state_of_a_correction_and_every_named_step_works",
+             t_way_out_of_every_state_of_a_correction_and_every_named_step_works},
             {"when_the_answer_comes_after_the_change", t_way_out_when_the_answer_comes_after_the_change},
             {"when_a_new_text_follows_a_lost_deletion", t_way_out_when_a_new_text_follows_a_lost_deletion},
             {"when_a_refused_deletion_is_repeated", t_way_out_when_a_refused_deletion_is_repeated},
