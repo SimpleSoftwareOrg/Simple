@@ -142,23 +142,35 @@ static bool leave_approval(const posting_ask_run *run, const posts_entry *entry)
     return posting_ask_emit_post_stale(run->out, &stale);
 }
 
+static void answer_edited(const posting_ask_run *run, const editorial_posting_edit_blob *event, const posts_entry *entry, const char *text) {
+    const text_signs_found *signs = &run->scratch->signs;
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    posting_ask_answer_spec spec = {.post_id = event->post_id, .event_id = entry->event_id,
+                                    .revision = event->revision, .count = event->text_bytes,
+                                    .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED,
+                                    .has_blob = 1u, .tail = run->scratch->answer_tail, .tail_bytes = 64u};
+    if (signs->tabs + signs->breaks == 0u) {
+        posting_fields_format_hex(event->blob_hash, SHA256_BYTES, run->scratch->answer_tail);
+    } else {
+        text_signs_say_changed(&words, signs);
+        text_signs_put_stored(&words, (core_str_t){text, event->text_bytes});
+        spec.has_blob = 0u;
+        if (!posting_values_narrow_u16(words.used, &spec.tail_bytes)) return;
+    }
+    posting_ask_emit_reply(run, &spec);
+}
+
 static void emit_edit_ok(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                          const posts_entry *entry, const char *text) {
     editorial_draft_wanted wanted;
     unsigned char *tail;
-    posting_ask_answer_spec spec;
     if (!leave_approval(run, entry)) return;
     edit_fact_pack(&wanted, &run->scratch->draft_fact);
     tail = posting_ask_emit_edit_wanted(run->out, &wanted, event->text_bytes);
     if (tail == NULL) return;
     if (event->text_bytes > 0) memcpy(tail, text, event->text_bytes);
     ev_commit(run->out);
-    posting_fields_format_hex(event->blob_hash, SHA256_BYTES, run->scratch->answer_tail);
-    spec = (posting_ask_answer_spec){.post_id = event->post_id, .event_id = entry->event_id,
-                                     .revision = event->revision, .count = event->text_bytes,
-                                     .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED,
-                                     .has_blob = 1u, .tail = run->scratch->answer_tail, .tail_bytes = 64u};
-    posting_ask_emit_reply(run, &spec);
+    answer_edited(run, event, entry, text);
 }
 
 static bool caption_refused(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -176,9 +188,33 @@ static bool new_picture_refused(const posting_ask_run *run, const uint8_t post_i
     return true;
 }
 
+static bool signs_are_refused(const posting_ask_run *run, core_str_t *text) {
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    text_signs_found *signs = &run->scratch->signs;
+    *signs = text_signs_look(*text);
+    if (signs->tabs + signs->breaks + signs->refused == 0u) return false;
+    if (text_signs_clean(text, (char *)run->scratch->edit_buf, sizeof run->scratch->edit_buf) &&
+        posting_values_narrow_u16(text->len, &run->scratch->edit_event.text_bytes)) return false;
+    text_signs_say_refused(&words, *text, signs);
+    posting_ask_refuse_saying(run, run->scratch->edit_event.post_id, POSTING_REASON_UNSEEN_SIGN, &words);
+    return true;
+}
+
+static void store_edit(const posting_ask_run *run, const posts_entry *entry, const editorial_posting_edit_blob *event, const char *text) {
+    if (event->has_images != 0 && new_picture_refused(run, event->post_id)) return;
+    build_edit_req(run, event, entry, text);
+    if (caption_refused(run, event->post_id)) return;
+    if (!posts_edit(run->facts.posts, &run->scratch->draft_req, &run->scratch->draft_fact, &run->scratch->rejected)) {
+        posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, run->scratch->rejected.reason);
+        return;
+    }
+    emit_edit_ok(run, event, entry, text);
+}
+
 void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                              const char *text) {
     const posts_entry *entry = posts_find(run->facts.posts, event->post_id);
+    core_str_t cleaned = {text, event->text_bytes};
     if (entry == NULL) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
         return;
@@ -188,14 +224,8 @@ void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_NO_TEXT);
         return;
     }
-    if (event->has_images != 0 && new_picture_refused(run, event->post_id)) return;
-    build_edit_req(run, event, entry, text);
-    if (caption_refused(run, event->post_id)) return;
-    if (!posts_edit(run->facts.posts, &run->scratch->draft_req, &run->scratch->draft_fact, &run->scratch->rejected)) {
-        posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, run->scratch->rejected.reason);
-        return;
-    }
-    emit_edit_ok(run, event, entry, text);
+    run->scratch->edit_event = *event;
+    if (!signs_are_refused(run, &cleaned)) store_edit(run, entry, &run->scratch->edit_event, cleaned.ptr);
 }
 
 void posting_ask_on_posting_edit_blob(const ev_view *view, const ev_head *head,

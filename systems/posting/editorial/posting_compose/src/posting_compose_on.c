@@ -145,10 +145,16 @@ static void answer_created(const posting_compose_run *run, const posting_compose
                                      .audit_outcome = POSTING_AUDIT_ALLOWED, .reason = POSTING_REASON_OK,
                                      .next = core_str_from_cstr(
                                          "next: show the post, then approve it with the content hash shown\n")};
+    posting_view_buf changed = {.data = run->scratch->words, .cap = sizeof run->scratch->words};
     if (input->pictured) {
         answer.picture = input->image;
         answer.next = core_str_from_cstr("next: open this address once and look at the picture before you approve; "
                                          "then show the post and approve it with the content hash shown\n");
+    }
+    if (run->scratch->signs.tabs + run->scratch->signs.breaks > 0u) {
+        text_signs_say_changed(&changed, &run->scratch->signs);
+        answer.words = (core_str_t){changed.data, changed.used};
+        answer.stored = input->text;
     }
     posting_compose_answer_call(run, &answer);
 }

@@ -183,6 +183,7 @@ void posting_view_render_simple(const posting_view_ctx *ctx) {
         reply = (posting_view_buf){.data = ctx->scratch->show_buf, .cap = POSTING_VIEW_SHOW_MAX};
         answer_words_edited(&reply, ctx->answer, ctx->tail, is_sent_right_now(ctx));
         posting_view_put_replaced(&reply, ctx);
+        answer_words_changed_text(&reply, ctx->answer, ctx->tail);
     } else if (action == POSTING_TOOL_SCHEDULE) {
         render_schedule(&reply, ctx);
     } else if (action == POSTING_TOOL_RESOLVE) {

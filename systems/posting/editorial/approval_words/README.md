@@ -18,7 +18,7 @@ same functions, and the facts come from `posting_content_approval_of`, the check
 | `approval_words_send_why` | Why this post cannot go out: the cause of the approval, and after it the cause of the pictures. |
 | `approval_words_refuse` | Writes lead, cause and what to do. Returns false and writes nothing when the approval holds. |
 | `approval_words_put_why` | The cause alone, without the next step. |
-| `approval_words_show` | The lines `content_hash:`, `button:`, `place:`, `starts:`, `ends:` and, if there is one, the cause, for `show`. |
+| `approval_words_show` | The lines `content_hash:`, `unseen:` (only when the text of a draft, of an approved or scheduled post, or of a stale one that can be approved again holds signs nobody can see, `text_signs`), `button:`, `place:`, `starts:`, `ends:` and, if there is one, the cause, for `show`. |
 | `approval_words_approved_for` | `; it goes to ...`, for the answer of `approve`. It ends in `, with the TEST bot` where that is so. |
 | `approval_words_put_nowhere` | The first sentence of the answer of `approve` and `schedule` when the post has no destination yet: what is missing, and the call that sets it. Writes nothing when it has one. |
 | `approval_words_put_nowhere_note` | The same in the line of a post in `approve_period`. |

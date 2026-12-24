@@ -18,6 +18,7 @@ c_library(
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
+        "//systems/posting/editorial/text_signs:text_signs",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_pictures:posting_pictures",
@@ -64,6 +65,12 @@ c_test(
     name = "posting_compose_picture_test",
     srcs = ["tests/posting_compose_picture_test.c"],
     deps = [":bench"],
+)
+
+c_test(
+    name = "posting_compose_signs_test",
+    srcs = ["tests/posting_compose_signs_test.c"],
+    deps = [":bench", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(

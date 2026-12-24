@@ -135,7 +135,7 @@ void answer_words_edited(posting_view_buf *buf, const editorial_posting_answered
     posting_view_buf_hex(buf, answer->post_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, " revision=");
     posting_view_buf_u64(buf, answer->revision);
-    if (tail.len == 64u && tail.bytes != NULL) {
+    if (answer->has_blob != 0u && tail.len == 64u && tail.bytes != NULL) {
         posting_view_buf_cstr(buf, " text_blob=");
         posting_view_buf_plain(buf, (const char *)tail.bytes, 64u);
         posting_view_buf_cstr(buf, " bytes=");
@@ -144,6 +144,11 @@ void answer_words_edited(posting_view_buf *buf, const editorial_posting_answered
     posting_view_buf_cstr(buf, is_being_sent ? "\nNothing of this new text goes out before it is approved. The post is being sent right now with its"
                                                " older text, and the channel has not answered yet. Wait a minute, then call waiting: it names the next step.\n"
                                              : "\nNothing goes out before it is approved: call show, then approve.\n");
+}
+
+void answer_words_changed_text(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail) {
+    if (answer->has_blob != 0u || tail.bytes == NULL) return;
+    posting_view_buf_raw(buf, (const char *)tail.bytes, tail.len);
 }
 
 void answer_words_scheduled(posting_view_buf *buf, const editorial_posting_answered *answer) {

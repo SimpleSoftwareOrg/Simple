@@ -50,6 +50,7 @@ c_library(
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/sent_words:sent_words",
+        "//systems/posting/editorial/text_signs:text_signs",
         "//systems/posting/shared/posting_desk_json:posting_desk_json",
         "//systems/posting/shared/posting_phase:posting_phase",
     ],
@@ -174,6 +175,12 @@ c_test(
 c_test(
     name = "posting_ask_audit_inline_test",
     srcs = ["tests/posting_ask_audit_kit.c", "tests/posting_ask_audit_inline_test.c"],
+    deps = [":bench", "//lib/fmt/sha256:sha256", "//systems/posting/editorial/posting_view:posting_view"],
+)
+
+c_test(
+    name = "posting_ask_signs_test",
+    srcs = ["tests/posting_ask_audit_kit.c", "tests/posting_ask_signs_test.c"],
     deps = [":bench", "//lib/fmt/sha256:sha256", "//systems/posting/editorial/posting_view:posting_view"],
 )
 
